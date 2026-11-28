@@ -7,3 +7,4 @@
 2026-11-28T01:25:02Z hotel text translated with the website's translations
 Hotel tabs as cards with headline numbers (matches stayodds.com); Explore filter no longer flashes into the folded Duo rail
 Insights: Share card and Copy link on every insight, matching stayodds.com
+Balanced StayOdds key and wordmark on share cards and the home header
