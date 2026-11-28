@@ -1,8 +1,17 @@
 name: Over-the-air update (Android)
+# A push to ota.txt sends the latest app code to Android phones over the air.
+# iOS: run this workflow by hand with "Include iOS" ticked once Apple has approved 1.0. Build 15 is on the
+# production channel with runtime 1.0.0 and has no native changes since, so iOS gets the same update.
 on:
   push:
     branches: [app-duo-foldables-and-website-parity]
     paths: [.github/workflows/ota-update.yml, ota.txt]
+  workflow_dispatch:
+    inputs:
+      ios:
+        description: "Include iOS (only after Apple has approved the app)"
+        type: boolean
+        default: false
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -16,6 +25,7 @@ jobs:
       - name: Publish to preview and production
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          PLATFORM: ${{ inputs.ios && 'all' || 'android' }}
         run: |
-          npx eas-cli@latest update --channel preview --platform android --message "$(tail -1 ota.txt | cut -c22-)" --non-interactive
-          npx eas-cli@latest update --channel production --platform android --message "$(tail -1 ota.txt | cut -c22-)" --non-interactive
+          npx eas-cli@latest update --channel preview --platform "$PLATFORM" --message "$(tail -1 ota.txt | cut -c22-)" --non-interactive
+          npx eas-cli@latest update --channel production --platform "$PLATFORM" --message "$(tail -1 ota.txt | cut -c22-)" --non-interactive
