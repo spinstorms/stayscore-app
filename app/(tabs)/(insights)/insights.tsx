@@ -683,7 +683,7 @@ function BrandTabs({ index, value, onChange }: { index: BrandIndex; value: strin
 }
 
 function ChipRow({ label, wrap, children }: { label: string; wrap: boolean; children: React.ReactNode }) {
-  const ref = useRef<ScrollView>(null);
+  const ref = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [x, setX] = useState(0);
   const [atEnd, setAtEnd] = useState(false);
   const [viewW, setViewW] = useState(0);
