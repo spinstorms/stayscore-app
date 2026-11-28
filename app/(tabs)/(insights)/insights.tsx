@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import * as Clipboard from 'expo-clipboard';
 import * as Sharing from 'expo-sharing';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -15,6 +16,14 @@ import { lazyTab } from '../../../components/LazyTab';
 import { withRailShortcuts } from '../../../components/RailShortcuts';
 
 const n = (x: number) => x.toLocaleString('en-GB');
+// Same links as the Share / Copy link buttons on stayodds.com/insights/: each insight opens at its own place.
+const ANCHORS: Record<string, string> = {
+  'Guests versus awards': 'h1a', 'Hotel brands': 'brands-chart', 'Critics versus guests': 'h4a', Awards: 'h5a',
+  'Price and value': 'price-chart', Destinations: 'destinations-chart', "Guests' favourites": 'favourites',
+  'Next-door rivals': 'next-door', 'Our stays vs guests': 'our-stays', 'The critics': 'telegraph', Dining: 'dining',
+  'Is the water free?': 'water', 'Best value': 'value',
+};
+let INSIGHTS_UPDATED = '';
 const fmt = (x: number) => String(Number(x.toFixed(1)));
 
 /** Same sections, order and wording as stayodds.com/insights/. */
@@ -28,6 +37,7 @@ export function InsightsScreen() {
 
   useEffect(() => {
     loadSiteInsights().then((x) => {
+      INSIGHTS_UPDATED = x?.updated || '';
       setD(x);
       setLoading(false);
     });
@@ -378,23 +388,30 @@ function Panel({ eyebrow, title, sub, children }: { eyebrow: string; title: stri
   const [busy, setBusy] = useState(false);
   // Share this insight as a picture, like Compare's share card: the panel with the StayOdds
   // logo on top and the link underneath, then the phone's own share sheet.
+  const [copied, setCopied] = useState(false);
+  const link = ANCHORS[eyebrow] ? `${INSIGHTS_PAGE_URL}#${ANCHORS[eyebrow]}` : INSIGHTS_PAGE_URL;
+  const copyLink = async () => {
+    await Clipboard.setStringAsync(link).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
   const share = async () => {
     if (busy) return;
     setBusy(true);
-    const message = `${title} | StayOdds guest insights ${INSIGHTS_PAGE_URL}`;
+    const message = `${title} | StayOdds guest insights ${link}`;
     try {
       if (Platform.OS === 'web') {
-        await Share.share({ title, message, url: INSIGHTS_PAGE_URL });
+        await Share.share({ title, message, url: link });
         return;
       }
       const uri = await shotRef.current?.capture?.();
       if (uri && (await Sharing.isAvailableAsync())) {
         await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: title, UTI: 'public.png' });
       } else {
-        await Share.share({ title, message, url: INSIGHTS_PAGE_URL });
+        await Share.share({ title, message, url: link });
       }
     } catch {
-      await Share.share({ title, message, url: INSIGHTS_PAGE_URL }).catch(() => {});
+      await Share.share({ title, message, url: link }).catch(() => {});
     } finally {
       setBusy(false);
     }
@@ -408,26 +425,27 @@ function Panel({ eyebrow, title, sub, children }: { eyebrow: string; title: stri
           <Text style={styles.shareBrandText}>
             StayOdds<Text style={{ color: Colors.coral }}>.</Text>
           </Text>
+          <Text style={styles.shareKicker}>{t('GUEST INSIGHTS')}</Text>
         </View>
-        <Text style={[styles.eyebrow, { paddingRight: 44 }]}>{t(eyebrow)}</Text>
+        <Text style={styles.eyebrow}>{t(eyebrow)}</Text>
         <Text style={styles.h2}>{t(title)}</Text>
         <Text style={styles.sub}>{t(sub)}</Text>
         <View style={{ gap: 10 }}>{children}</View>
-        <Text style={styles.shareFoot}>stayodds.com/insights · real guest scores, not adverts</Text>
+        <Text style={styles.shareFoot}>
+          stayodds.com/insights · {t('Guest scores from 20+ reviews')}{INSIGHTS_UPDATED ? ` · ${INSIGHTS_UPDATED}` : ''}
+        </Text>
       </ViewShot>
-      <Pressable
-        onPress={share}
-        style={styles.shareBtn}
-        hitSlop={6}
-        accessibilityRole="button"
-        accessibilityLabel={`Share: ${title}`}
-      >
-        {busy ? (
-          <ActivityIndicator size="small" color={Colors.accent} />
-        ) : (
-          <Ionicons name="share-outline" size={18} color={Colors.accentDark} />
-        )}
-      </Pressable>
+      {/* Same two buttons as the website: a share card (picture) and a link to this insight */}
+      <View style={styles.shareRow}>
+        <Pressable onPress={share} style={[styles.sharePill, styles.sharePillMain]} accessibilityRole="button" accessibilityLabel={`${t('Share')}: ${t(title)}`}>
+          {busy ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Ionicons name="share-outline" size={16} color="#FFFFFF" />}
+          <Text style={[styles.sharePillText, { color: '#FFFFFF' }]}>{t('Share')}</Text>
+        </Pressable>
+        <Pressable onPress={copyLink} style={styles.sharePill} accessibilityRole="button" accessibilityLabel={`${t('Copy link')}: ${t(title)}`}>
+          <Ionicons name={copied ? 'checkmark' : 'link-outline'} size={16} color={Colors.inkPrimary} />
+          <Text style={styles.sharePillText}>{copied ? t('Copied') : t('Copy link')}</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -490,19 +508,11 @@ const styles = StyleSheet.create({
   sub: { fontSize: 14, color: Colors.inkSecondary, lineHeight: 20 },
   panel: { backgroundColor: Colors.sandCard, borderRadius: 18, borderWidth: 1, borderColor: Colors.sandBorder, padding: 18, gap: 6 },
   panelWrap: { position: 'relative' },
-  shareBtn: {
-    position: 'absolute',
-    top: 10,
-    right: 10,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Colors.accentSoft,
-    borderWidth: 1,
-    borderColor: Colors.accentBorder,
-  },
+  shareRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 8 },
+  sharePill: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, borderColor: '#EDE4D8', backgroundColor: '#FFFFFF' },
+  sharePillMain: { backgroundColor: '#E8501A', borderColor: '#E8501A' },
+  sharePillText: { fontSize: 13.5, fontWeight: '700', color: Colors.inkPrimary },
+  shareKicker: { marginLeft: 'auto', fontSize: 11, fontWeight: '800', letterSpacing: 1.5, color: '#C2410C' },
   shareBrand: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 6 },
   shareLogo: { width: 22, height: 22, borderRadius: 6 },
   shareBrandText: { fontSize: 14, fontWeight: '900', color: Colors.inkPrimary, letterSpacing: -0.3 },

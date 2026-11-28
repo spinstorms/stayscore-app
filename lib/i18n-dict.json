@@ -2429,5 +2429,57 @@
   "fa": "برای قیمت‌ها تاریخ را انتخاب کنید",
   "zh-Hans": "选择日期查看实时价格",
   "ko": "날짜를 선택해 실시간 요금 확인"
+ },
+ "Copy link": {
+  "es": "Copiar enlace",
+  "pt-BR": "Copiar link",
+  "fr": "Copier le lien",
+  "de": "Link kopieren",
+  "it": "Copia link",
+  "ar": "نسخ الرابط",
+  "ja": "リンクをコピー",
+  "id": "Salin tautan",
+  "fa": "کپی پیوند",
+  "zh-Hans": "复制链接",
+  "ko": "링크 복사"
+ },
+ "Copied": {
+  "es": "Copiado",
+  "pt-BR": "Copiado",
+  "fr": "Copié",
+  "de": "Kopiert",
+  "it": "Copiato",
+  "ar": "تم النسخ",
+  "ja": "コピーしました",
+  "id": "Disalin",
+  "fa": "کپی شد",
+  "zh-Hans": "已复制",
+  "ko": "복사됨"
+ },
+ "GUEST INSIGHTS": {
+  "es": "DATOS DE HUÉSPEDES",
+  "pt-BR": "INSIGHTS DE HÓSPEDES",
+  "fr": "ANALYSES CLIENTS",
+  "de": "GÄSTE-EINBLICKE",
+  "it": "DATI DEGLI OSPITI",
+  "ar": "رؤى الضيوف",
+  "ja": "宿泊客インサイト",
+  "id": "WAWASAN TAMU",
+  "fa": "بینش مهمانان",
+  "zh-Hans": "住客洞察",
+  "ko": "투숙객 인사이트"
+ },
+ "Guest scores from 20+ reviews": {
+  "es": "Puntuaciones de 20+ opiniones",
+  "pt-BR": "Notas de 20+ avaliações",
+  "fr": "Notes issues de 20+ avis",
+  "de": "Bewertungen aus 20+ Rezensionen",
+  "it": "Punteggi da 20+ recensioni",
+  "ar": "تقييمات من 20+ مراجعة",
+  "ja": "20件以上のレビューに基づくスコア",
+  "id": "Skor dari 20+ ulasan",
+  "fa": "امتیاز از ۲۰+ نظر",
+  "zh-Hans": "基于20条以上点评的评分",
+  "ko": "20개 이상 리뷰 기반 점수"
  }
 }
