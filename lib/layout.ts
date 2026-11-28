@@ -57,7 +57,8 @@ export function useRailInsets(opts?: { rail?: boolean }) {
   const insets = useSafeAreaInsets();
   const { isSplitScreen } = useAdaptiveLayout();
   // the Android rail floats over the screen, so tab screens keep their content clear of it
-  const androidRail = opts?.rail !== false && process.env.EXPO_OS === 'android' && isSplitScreen;
+  // web (stayodds web app and the store screenshots) uses the same floating rail and bar as Android
+  const androidRail = opts?.rail !== false && process.env.EXPO_OS !== 'ios' && isSplitScreen;
   return { left: insets.left + (androidRail ? ANDROID_RAIL_WIDTH : 0), right: insets.right };
 }
 
@@ -70,7 +71,7 @@ export function useTabSideInsetStyle() {
 export function useAndroidBarSpace() {
   const insets = useSafeAreaInsets();
   const { isSplitScreen } = useAdaptiveLayout();
-  return process.env.EXPO_OS === 'android' && !isSplitScreen ? ANDROID_BAR_HEIGHT + insets.bottom + 16 : 0;
+  return process.env.EXPO_OS !== 'ios' && !isSplitScreen ? ANDROID_BAR_HEIGHT + insets.bottom + 16 : 0;
 }
 
 /**
