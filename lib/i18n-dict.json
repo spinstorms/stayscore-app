@@ -2559,5 +2559,44 @@
   "fa": "برای بیشتر بکشید ←",
   "zh-Hans": "滑动查看更多 →",
   "ko": "밀어서 더 보기 →"
+ },
+ "All brands": {
+  "es": "Todas las marcas",
+  "pt-BR": "Todas as marcas",
+  "fr": "Toutes les marques",
+  "de": "Alle Marken",
+  "it": "Tutti i marchi",
+  "ar": "جميع العلامات",
+  "ja": "すべてのブランド",
+  "id": "Semua merek",
+  "fa": "همه برندها",
+  "zh-Hans": "所有品牌",
+  "ko": "모든 브랜드"
+ },
+ "Search brands": {
+  "es": "Buscar marcas",
+  "pt-BR": "Buscar marcas",
+  "fr": "Rechercher des marques",
+  "de": "Marken suchen",
+  "it": "Cerca marchi",
+  "ar": "ابحث عن العلامات",
+  "ja": "ブランドを検索",
+  "id": "Cari merek",
+  "fa": "جستجوی برندها",
+  "zh-Hans": "搜索品牌",
+  "ko": "브랜드 검색"
+ },
+ "No brand matches that.": {
+  "es": "Ninguna marca coincide.",
+  "pt-BR": "Nenhuma marca corresponde.",
+  "fr": "Aucune marque ne correspond.",
+  "de": "Keine Marke passt dazu.",
+  "it": "Nessun marchio corrisponde.",
+  "ar": "لا توجد علامة مطابقة.",
+  "ja": "該当するブランドはありません。",
+  "id": "Tidak ada merek yang cocok.",
+  "fa": "برندی پیدا نشد.",
+  "zh-Hans": "没有匹配的品牌。",
+  "ko": "일치하는 브랜드가 없습니다."
  }
 }

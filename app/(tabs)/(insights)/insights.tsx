@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import * as Sharing from 'expo-sharing';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Image, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import ViewShot from 'react-native-view-shot';
 import { openExternalUrl } from '../../../lib/api';
 import { useAdaptiveLayout } from '../../../lib/layout';
@@ -531,6 +531,13 @@ const styles = StyleSheet.create({
   panelWrap: { position: 'relative' },
   bLbl: { fontSize: 11, fontWeight: '800', letterSpacing: 1.4, color: Colors.inkMuted, textTransform: 'uppercase' },
   bRow: { gap: 8, paddingBottom: 4 },
+  bSep: { width: 1, height: 26, backgroundColor: '#E2D8C6', marginHorizontal: 2 },
+  bAll: { minHeight: 38, paddingHorizontal: 14, borderRadius: 999, borderWidth: 2, borderColor: '#E8501A', backgroundColor: '#FFFFFF', justifyContent: 'center' },
+  bAllText: { fontSize: 13.5, fontWeight: '800', color: '#C2410C' },
+  bSheet: { flex: 1, backgroundColor: '#FFFFFF', paddingTop: 12 },
+  bSheetHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingBottom: 8, borderBottomWidth: 1, borderColor: '#F3ECE2' },
+  bSearch: { flex: 1, borderWidth: 1.5, borderColor: '#EDE4D8', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, color: Colors.inkPrimary },
+  bItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 13, borderBottomWidth: 1, borderColor: '#F6F0E7' },
   bHint: { fontSize: 11, fontWeight: '700', letterSpacing: 0, textTransform: 'none', color: '#C2410C' },
   bNav: { position: 'absolute', right: 0, top: 0, width: 38, height: 38, borderRadius: 19, borderWidth: 1.5, borderColor: '#E8501A', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
   bChip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 38, paddingHorizontal: 13, borderRadius: 999, borderWidth: 1.5, borderColor: '#EDE4D8', backgroundColor: '#FFFFFF' },
@@ -660,9 +667,13 @@ const ordn = (x: number) => ordinal(x);
 const hotelsWord = (k: number) => `${k} ${k === 1 ? 'hotel' : 'hotels'}`;
 
 function BrandTabs({ index, value, onChange }: { index: BrandIndex; value: string; onChange: (k: string) => void }) {
-  // wide screens: every chip wraps onto rows; phones: one swipeable row with an arrow and "swipe for more"
+  // Same as stayodds.com (layout B): one row of all hotels, the groups and the biggest brands, then
+  // "All N brands", which opens a sheet listing every brand with search.
   const { width } = useWindowDimensions();
-  const wrap = width >= 700;
+  const showTop = width >= 700;
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const top = index.order.slice(0, 4);
   const chip = (k: string, label: string, n?: number) => {
     const on = value === k;
     return (
@@ -672,62 +683,47 @@ function BrandTabs({ index, value, onChange }: { index: BrandIndex; value: strin
       </Pressable>
     );
   };
-  const groups = [chip('all', t('All hotels')), ...index.groups.map((k) => chip(k, index.tabs[k].name.replace(' (all brands)', ''), index.tabs[k].n))];
-  const brands = index.order.map((k) => chip(k, index.tabs[k].name, index.tabs[k].n));
+  const pickedOutside = value !== 'all' && index.tabs[value] && index.tabs[value].kind === 'brand' && (!showTop || !top.includes(value));
+  const all = [...index.order].sort((x, y) => index.tabs[x].name.localeCompare(index.tabs[y].name));
+  const shown = q.trim() ? all.filter((k) => index.tabs[k].name.toLowerCase().includes(q.trim().toLowerCase())) : all;
   return (
-    <View style={{ width: '100%', gap: 6 }}>
-      <ChipRow label={t('Hotel groups')} wrap={wrap}>{groups}</ChipRow>
-      <ChipRow label={t('Brands')} wrap={wrap}>{brands}</ChipRow>
+    <View style={[styles.bRow, { width: '100%', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }]}>
+      {chip('all', t('All hotels'))}
+      {index.groups.map((k) => chip(k, index.tabs[k].name.replace(' (all brands)', ''), index.tabs[k].n))}
+      {showTop ? <View style={styles.bSep} /> : null}
+      {showTop ? top.map((k) => chip(k, index.tabs[k].name, index.tabs[k].n)) : null}
+      {pickedOutside ? chip(value, index.tabs[value].name, index.tabs[value].n) : null}
+      <Pressable onPress={() => { setQ(''); setOpen(true); }} style={styles.bAll} accessibilityRole="button">
+        <Text style={styles.bAllText}>{`${t('All brands')} (${index.order.length}) ▾`}</Text>
+      </Pressable>
+      <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
+        <View style={styles.bSheet}>
+          <View style={styles.bSheetHead}>
+            <TextInput
+              value={q}
+              onChangeText={setQ}
+              placeholder={`${t('Search brands')}…`}
+              placeholderTextColor={Colors.inkMuted}
+              style={styles.bSearch}
+              autoCorrect={false}
+              clearButtonMode="while-editing"
+            />
+            <Pressable onPress={() => setOpen(false)} style={{ padding: 10 }} accessibilityRole="button" accessibilityLabel={t('Close')}>
+              <Ionicons name="close" size={24} color={Colors.inkPrimary} />
+            </Pressable>
+          </View>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
+            {shown.map((k) => (
+              <Pressable key={k} onPress={() => { setOpen(false); onChange(k); }} style={styles.bItem}>
+                <Text style={[styles.bTitle, value === k && { color: '#C2410C' }]}>{index.tabs[k].name}</Text>
+                <Text style={styles.bChipN}>{index.tabs[k].n}</Text>
+              </Pressable>
+            ))}
+            {!shown.length ? <Text style={[styles.sub, { padding: 16 }]}>{t('No brand matches that.')}</Text> : null}
+          </ScrollView>
+        </View>
+      </Modal>
     </View>
-  );
-}
-
-function ChipRow({ label, wrap, children }: { label: string; wrap: boolean; children: React.ReactNode }) {
-  const ref = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const [x, setX] = useState(0);
-  const [atEnd, setAtEnd] = useState(false);
-  const [viewW, setViewW] = useState(0);
-  if (wrap) {
-    return (
-      <>
-        <Text style={styles.bLbl}>{label}</Text>
-        <View style={[styles.bRow, { flexDirection: 'row', flexWrap: 'wrap' }]}>{children}</View>
-      </>
-    );
-  }
-  return (
-    <>
-      <Text style={styles.bLbl}>
-        {label}
-        {!atEnd ? <Text style={styles.bHint}>  {t('swipe for more →')}</Text> : null}
-      </Text>
-      <View style={{ position: 'relative' }} onLayout={(e) => setViewW(e.nativeEvent.layout.width)}>
-        <ScrollView
-          ref={ref}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={[styles.bRow, { paddingRight: 52 }]}
-          scrollEventThrottle={64}
-          onScroll={(e) => {
-            const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
-            setX(contentOffset.x);
-            setAtEnd(contentOffset.x + layoutMeasurement.width >= contentSize.width - 4);
-          }}
-        >
-          {children}
-        </ScrollView>
-        {!atEnd ? (
-          <Pressable
-            onPress={() => ref.current?.scrollTo({ x: x + viewW * 0.8, animated: true })}
-            style={styles.bNav}
-            accessibilityRole="button"
-            accessibilityLabel={`${label}: ${t('swipe for more →')}`}
-          >
-            <Ionicons name="chevron-forward" size={18} color="#C2410C" />
-          </Pressable>
-        ) : null}
-      </View>
-    </>
   );
 }
 
