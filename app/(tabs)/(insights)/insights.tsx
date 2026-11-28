@@ -531,6 +531,8 @@ const styles = StyleSheet.create({
   panelWrap: { position: 'relative' },
   bLbl: { fontSize: 11, fontWeight: '800', letterSpacing: 1.4, color: Colors.inkMuted, textTransform: 'uppercase' },
   bRow: { gap: 8, paddingBottom: 4 },
+  bHint: { fontSize: 11, fontWeight: '700', letterSpacing: 0, textTransform: 'none', color: '#C2410C' },
+  bNav: { position: 'absolute', right: 0, top: 0, width: 38, height: 38, borderRadius: 19, borderWidth: 1.5, borderColor: '#E8501A', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
   bChip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 38, paddingHorizontal: 13, borderRadius: 999, borderWidth: 1.5, borderColor: '#EDE4D8', backgroundColor: '#FFFFFF' },
   bChipOn: { backgroundColor: '#E8501A', borderColor: '#E8501A' },
   bChipText: { fontSize: 13.5, fontWeight: '700', color: Colors.inkPrimary },
@@ -658,6 +660,9 @@ const ordn = (x: number) => ordinal(x);
 const hotelsWord = (k: number) => `${k} ${k === 1 ? 'hotel' : 'hotels'}`;
 
 function BrandTabs({ index, value, onChange }: { index: BrandIndex; value: string; onChange: (k: string) => void }) {
+  // wide screens: every chip wraps onto rows; phones: one swipeable row with an arrow and "swipe for more"
+  const { width } = useWindowDimensions();
+  const wrap = width >= 700;
   const chip = (k: string, label: string, n?: number) => {
     const on = value === k;
     return (
@@ -667,18 +672,62 @@ function BrandTabs({ index, value, onChange }: { index: BrandIndex; value: strin
       </Pressable>
     );
   };
+  const groups = [chip('all', t('All hotels')), ...index.groups.map((k) => chip(k, index.tabs[k].name.replace(' (all brands)', ''), index.tabs[k].n))];
+  const brands = index.order.map((k) => chip(k, index.tabs[k].name, index.tabs[k].n));
   return (
     <View style={{ width: '100%', gap: 6 }}>
-      <Text style={styles.bLbl}>{t('Hotel groups')}</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bRow}>
-        {chip('all', t('All hotels'))}
-        {index.groups.map((k) => chip(k, index.tabs[k].name.replace(' (all brands)', ''), index.tabs[k].n))}
-      </ScrollView>
-      <Text style={styles.bLbl}>{t('Brands')}</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bRow}>
-        {index.order.map((k) => chip(k, index.tabs[k].name, index.tabs[k].n))}
-      </ScrollView>
+      <ChipRow label={t('Hotel groups')} wrap={wrap}>{groups}</ChipRow>
+      <ChipRow label={t('Brands')} wrap={wrap}>{brands}</ChipRow>
     </View>
+  );
+}
+
+function ChipRow({ label, wrap, children }: { label: string; wrap: boolean; children: React.ReactNode }) {
+  const ref = useRef<ScrollView>(null);
+  const [x, setX] = useState(0);
+  const [atEnd, setAtEnd] = useState(false);
+  const [viewW, setViewW] = useState(0);
+  if (wrap) {
+    return (
+      <>
+        <Text style={styles.bLbl}>{label}</Text>
+        <View style={[styles.bRow, { flexDirection: 'row', flexWrap: 'wrap' }]}>{children}</View>
+      </>
+    );
+  }
+  return (
+    <>
+      <Text style={styles.bLbl}>
+        {label}
+        {!atEnd ? <Text style={styles.bHint}>  {t('swipe for more →')}</Text> : null}
+      </Text>
+      <View style={{ position: 'relative' }} onLayout={(e) => setViewW(e.nativeEvent.layout.width)}>
+        <ScrollView
+          ref={ref}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={[styles.bRow, { paddingRight: 52 }]}
+          scrollEventThrottle={64}
+          onScroll={(e) => {
+            const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+            setX(contentOffset.x);
+            setAtEnd(contentOffset.x + layoutMeasurement.width >= contentSize.width - 4);
+          }}
+        >
+          {children}
+        </ScrollView>
+        {!atEnd ? (
+          <Pressable
+            onPress={() => ref.current?.scrollTo({ x: x + viewW * 0.8, animated: true })}
+            style={styles.bNav}
+            accessibilityRole="button"
+            accessibilityLabel={`${label}: ${t('swipe for more →')}`}
+          >
+            <Ionicons name="chevron-forward" size={18} color="#C2410C" />
+          </Pressable>
+        ) : null}
+      </View>
+    </>
   );
 }
 

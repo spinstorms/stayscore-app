@@ -2546,5 +2546,18 @@
   "fa": "کمترین ارزش در برابر قیمت",
   "zh-Hans": "最不值",
   "ko": "가격 대비 가장 아쉬운 곳"
+ },
+ "swipe for more →": {
+  "es": "desliza para ver más →",
+  "pt-BR": "deslize para ver mais →",
+  "fr": "glissez pour voir plus →",
+  "de": "wischen für mehr →",
+  "it": "scorri per altri →",
+  "ar": "اسحب للمزيد ←",
+  "ja": "スワイプでもっと見る →",
+  "id": "geser untuk lainnya →",
+  "fa": "برای بیشتر بکشید ←",
+  "zh-Hans": "滑动查看更多 →",
+  "ko": "밀어서 더 보기 →"
  }
 }

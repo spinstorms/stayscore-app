@@ -23,6 +23,7 @@ over-the-air updates), then `eas build --platform ios --profile production` and 
 
 ## Changes since build 15
 
+- Brand tabs: wrap onto rows on wide screens; phones get an arrow button and 'swipe for more'
 - Price against quality by brand on Insights: which brands give the most for the money, each brand's value panel, and which brand inside each group is worth its price
 - Brand and hotel-group tabs on Insights (Marriott, Hilton, Hyatt, IHG, Accor and 45 brands), each with shareable insights
 - Share card and Copy link on every insight; balanced StayOdds key and wordmark on share cards and the home header
