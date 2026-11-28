@@ -10,3 +10,4 @@ Insights: Share card and Copy link on every insight, matching stayodds.com
 Balanced StayOdds key and wordmark on share cards and the home header
 Brand and hotel-group insights, price against quality by brand
 Brand tabs: wrap on wide screens, arrow and swipe hint on phones
+Brand picker: one row plus an All brands sheet with search
