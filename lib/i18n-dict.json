@@ -1474,7 +1474,7 @@
   "fr": "Marques",
   "de": "Marken",
   "it": "Marchi",
-  "ar": "العلامات",
+  "ar": "العلامات التجارية",
   "ja": "ブランド",
   "id": "Merek",
   "fa": "برندها",
@@ -2481,5 +2481,44 @@
   "fa": "امتیاز از ۲۰+ نظر",
   "zh-Hans": "基于20条以上点评的评分",
   "ko": "20개 이상 리뷰 기반 점수"
+ },
+ "Hotel groups": {
+  "es": "Grupos hoteleros",
+  "pt-BR": "Grupos hoteleiros",
+  "fr": "Groupes hôteliers",
+  "de": "Hotelgruppen",
+  "it": "Gruppi alberghieri",
+  "ar": "مجموعات الفنادق",
+  "ja": "ホテルグループ",
+  "id": "Grup hotel",
+  "fa": "گروه‌های هتلداری",
+  "zh-Hans": "酒店集团",
+  "ko": "호텔 그룹"
+ },
+ "All hotels": {
+  "es": "Todos los hoteles",
+  "pt-BR": "Todos os hotéis",
+  "fr": "Tous les hôtels",
+  "de": "Alle Hotels",
+  "it": "Tutti gli hotel",
+  "ar": "جميع الفنادق",
+  "ja": "すべてのホテル",
+  "id": "Semua hotel",
+  "fa": "همه هتل‌ها",
+  "zh-Hans": "所有酒店",
+  "ko": "모든 호텔"
+ },
+ "Couldn't load this brand. Pull to refresh and try again.": {
+  "es": "No se pudo cargar esta marca. Desliza para actualizar e inténtalo de nuevo.",
+  "pt-BR": "Não foi possível carregar esta marca. Puxe para atualizar e tente novamente.",
+  "fr": "Impossible de charger cette marque. Tirez pour actualiser et réessayez.",
+  "de": "Diese Marke konnte nicht geladen werden. Zum Aktualisieren ziehen und erneut versuchen.",
+  "it": "Impossibile caricare questo marchio. Trascina per aggiornare e riprova.",
+  "ar": "تعذر تحميل هذه العلامة. اسحب للتحديث وحاول مرة أخرى.",
+  "ja": "このブランドを読み込めませんでした。引っ張って更新し、もう一度お試しください。",
+  "id": "Merek ini tidak dapat dimuat. Tarik untuk memuat ulang dan coba lagi.",
+  "fa": "این برند بارگیری نشد. برای تازه‌سازی بکشید و دوباره امتحان کنید.",
+  "zh-Hans": "无法加载此品牌。下拉刷新后重试。",
+  "ko": "이 브랜드를 불러올 수 없습니다. 당겨서 새로고침한 뒤 다시 시도하세요."
  }
 }

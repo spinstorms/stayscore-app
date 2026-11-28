@@ -34,6 +34,12 @@ export function InsightsScreen() {
   const [d, setD] = useState<SiteInsights | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  // brand and hotel-group tabs, the same as stayodds.com/insights/ (#brand=<key>)
+  const [brand, setBrand] = useState('all');
+  const [bIndex, setBIndex] = useState<BrandIndex | null>(null);
+  useEffect(() => {
+    fetch(`${INSIGHTS_PAGE_URL}brands/index.json?v=${Date.now()}`).then((r) => r.json()).then(setBIndex).catch(() => {});
+  }, []);
 
   useEffect(() => {
     loadSiteInsights().then((x) => {
@@ -110,6 +116,11 @@ export function InsightsScreen() {
         </Text>
       </View>
 
+      {bIndex ? <BrandTabs index={bIndex} value={brand} onChange={setBrand} /> : null}
+      {brand !== 'all' ? (
+        <BrandView key={brand} brandKey={brand} open={open} />
+      ) : (
+      <>
       <Panel eyebrow="Guests versus awards" title="Award winners guests don't love"
         sub="Award-winning hotels that rank lowest with guests in their own country, ranked against the other hotels in that country on StayOdds (countries with 10 or more hotels).">
         {d.disappoint.map((r) => {
@@ -379,17 +390,19 @@ export function InsightsScreen() {
           Interactive charts on stayodds.com ↗
         </Text>
       </Text>
+      </>
+      )}
     </ScrollView>
   );
 }
 
-function Panel({ eyebrow, title, sub, children }: { eyebrow: string; title: string; sub: string; children: React.ReactNode }) {
+function Panel({ eyebrow, title, sub, children, link: linkOverride }: { eyebrow: string; title: string; sub: string; children: React.ReactNode; link?: string }) {
   const shotRef = useRef<React.ComponentRef<typeof ViewShot>>(null);
   const [busy, setBusy] = useState(false);
   // Share this insight as a picture, like Compare's share card: the panel with the StayOdds
   // logo on top and the link underneath, then the phone's own share sheet.
   const [copied, setCopied] = useState(false);
-  const link = ANCHORS[eyebrow] ? `${INSIGHTS_PAGE_URL}#${ANCHORS[eyebrow]}` : INSIGHTS_PAGE_URL;
+  const link = linkOverride || (ANCHORS[eyebrow] ? `${INSIGHTS_PAGE_URL}#${ANCHORS[eyebrow]}` : INSIGHTS_PAGE_URL);
   const copyLink = async () => {
     await Clipboard.setStringAsync(link).catch(() => {});
     setCopied(true);
@@ -508,6 +521,23 @@ const styles = StyleSheet.create({
   sub: { fontSize: 14, color: Colors.inkSecondary, lineHeight: 20 },
   panel: { backgroundColor: Colors.sandCard, borderRadius: 18, borderWidth: 1, borderColor: Colors.sandBorder, padding: 18, gap: 6 },
   panelWrap: { position: 'relative' },
+  bLbl: { fontSize: 11, fontWeight: '800', letterSpacing: 1.4, color: Colors.inkMuted, textTransform: 'uppercase' },
+  bRow: { gap: 8, paddingBottom: 4 },
+  bChip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 38, paddingHorizontal: 13, borderRadius: 999, borderWidth: 1.5, borderColor: '#EDE4D8', backgroundColor: '#FFFFFF' },
+  bChipOn: { backgroundColor: '#E8501A', borderColor: '#E8501A' },
+  bChipText: { fontSize: 13.5, fontWeight: '700', color: Colors.inkPrimary },
+  bChipN: { fontSize: 11.5, fontWeight: '800', color: Colors.inkMuted },
+  bRowItem: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
+  bRank: { width: 22, textAlign: 'right', fontWeight: '800', color: Colors.inkMuted },
+  bTitle: { fontSize: 14.5, fontWeight: '700', color: Colors.inkPrimary },
+  bTag: { fontSize: 11, fontWeight: '600', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 99, backgroundColor: '#FFE3D8', color: Colors.inkPrimary, overflow: 'hidden' },
+  bBar: { width: 70, height: 8, borderRadius: 5, backgroundColor: '#EEE7DC' },
+  bBarFill: { height: 8, borderRadius: 5, backgroundColor: '#E8501A' },
+  bVal: { width: 40, textAlign: 'right', fontWeight: '800', fontSize: 15, color: Colors.inkPrimary },
+  bStats: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  bStat: { flexGrow: 1, flexBasis: 140, borderWidth: 1, borderColor: '#EDE4D8', borderRadius: 12, padding: 12, backgroundColor: '#FFFFFF' },
+  bStatBig: { fontSize: 24, fontWeight: '800', color: Colors.inkPrimary },
+  bMore: { alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 14, minHeight: 38, justifyContent: 'center', borderRadius: 999, borderWidth: 1.5, borderColor: '#EDE4D8', backgroundColor: '#FFFFFF' },
   shareRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 8 },
   sharePill: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, borderColor: '#EDE4D8', backgroundColor: '#FFFFFF' },
   sharePillMain: { backgroundColor: '#E8501A', borderColor: '#E8501A' },
@@ -571,3 +601,142 @@ const styles = StyleSheet.create({
 });
 
 export default lazyTab(withRailShortcuts(InsightsScreen));
+
+
+// ---- Brand and hotel-group tabs (same data as stayodds.com/insights/brands/) ------------------------------------------
+type BrandIndex = { order: string[]; groups: string[]; tabs: Record<string, { name: string; kind: string; n: number; median: number }> };
+type BHotel = {
+  id: string; name: string; where: string; country: string; g: number; rc: number; brand: string;
+  local: { rank: number; of: number; in: string } | null; awards: string[]; ours: number | null; tel: number | null;
+  beaten: { id: string; name: string; g: number } | null;
+};
+type BrandData = {
+  name: string; kind: string; n: number; median: number; min: number; max: number;
+  place?: { rank: number; of: number }; hotels: BHotel[]; countries: { country: string; n: number; median: number }[];
+  awards: { with: { n: number; median: number } | null; without: { n: number; median: number } | null };
+  water: { n: number; free: number } | null; local: { n: number; topQuarter: number };
+  bands: { band: string; n: number; median: number }[]; ours: BHotel[]; tel: BHotel[]; beaten: BHotel[];
+  members?: { brand: string; n: number; median: number; min: number; max: number }[];
+};
+const ordn = (x: number) => ordinal(x);
+const hotelsWord = (k: number) => `${k} ${k === 1 ? 'hotel' : 'hotels'}`;
+
+function BrandTabs({ index, value, onChange }: { index: BrandIndex; value: string; onChange: (k: string) => void }) {
+  const chip = (k: string, label: string, n?: number) => {
+    const on = value === k;
+    return (
+      <Pressable key={k} onPress={() => onChange(k)} style={[styles.bChip, on && styles.bChipOn]} accessibilityRole="tab" accessibilityState={{ selected: on }}>
+        <Text style={[styles.bChipText, on && { color: '#FFFFFF' }]}>{label}</Text>
+        {n ? <Text style={[styles.bChipN, on && { color: '#FFFFFF' }]}>{n}</Text> : null}
+      </Pressable>
+    );
+  };
+  return (
+    <View style={{ width: '100%', gap: 6 }}>
+      <Text style={styles.bLbl}>{t('Hotel groups')}</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bRow}>
+        {chip('all', t('All hotels'))}
+        {index.groups.map((k) => chip(k, index.tabs[k].name.replace(' (all brands)', ''), index.tabs[k].n))}
+      </ScrollView>
+      <Text style={styles.bLbl}>{t('Brands')}</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bRow}>
+        {index.order.map((k) => chip(k, index.tabs[k].name, index.tabs[k].n))}
+      </ScrollView>
+    </View>
+  );
+}
+
+function BRow({ rank, title, sub, value, score, onPress, chips }: { rank?: number; title: string; sub?: string; value: string; score: number; onPress?: () => void; chips?: string[] }) {
+  return (
+    <Pressable onPress={onPress} disabled={!onPress} style={styles.bRowItem}>
+      <Text style={styles.bRank}>{rank ?? ''}</Text>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={[styles.bTitle, onPress && { color: Colors.accentDark }]} numberOfLines={2}>{title}</Text>
+        {sub ? <Text style={styles.muted}>{sub}</Text> : null}
+        {chips && chips.length ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 3 }}>
+            {chips.map((c) => <Text key={c} style={styles.bTag}>{c}</Text>)}
+          </View>
+        ) : null}
+      </View>
+      <View style={styles.bBar}><View style={[styles.bBarFill, { width: `${Math.max(2, Math.min(100, ((score - 70) / 30) * 100))}%` }]} /></View>
+      <Text style={styles.bVal}>{value}</Text>
+    </Pressable>
+  );
+}
+
+function BrandView({ brandKey, open }: { brandKey: string; open: (id: string) => void }) {
+  const [d, setD] = useState<BrandData | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [all, setAll] = useState(false);
+  useEffect(() => {
+    fetch(`${INSIGHTS_PAGE_URL}brands/${brandKey}.json?v=${Date.now()}`).then((r) => r.json()).then(setD).catch(() => setFailed(true));
+  }, [brandKey]);
+  if (failed) return <Text style={styles.sub}>{t("Couldn't load this brand. Pull to refresh and try again.")}</Text>;
+  if (!d) return <ActivityIndicator style={{ marginTop: 30 }} color={Colors.accent} />;
+  const nm = d.name.replace(' (all brands)', '');
+  const group = d.kind === 'group';
+  const link = `${INSIGHTS_PAGE_URL}#brand=${brandKey}`;
+  const fmt1 = (x: number) => String(Number(x.toFixed(1)));
+  const shown = all ? d.hotels : d.hotels.slice(0, 15);
+  const beaten = [...d.beaten].sort((a, b) => (b.beaten!.g - b.g) - (a.beaten!.g - a.g)).slice(0, 8);
+  return (
+    <>
+      <Panel link={link} eyebrow={group ? 'Hotel group' : 'Brand'} title={`${nm}: how guests rate it`} sub={`Every number uses ${nm} hotels with a guest score from 20 or more reviews.`}>
+        <View style={styles.bStats}>
+          <View style={styles.bStat}><Text style={styles.bStatBig}>{fmt1(d.median)}</Text><Text style={styles.muted}>typical guest score ({hotelsWord(d.n)})</Text></View>
+          {d.place ? <View style={styles.bStat}><Text style={styles.bStatBig}>{ordn(d.place.rank)}</Text><Text style={styles.muted}>of {d.place.of} brands on StayOdds</Text></View> : null}
+          <View style={styles.bStat}><Text style={styles.bStatBig}>{d.min}–{d.max}</Text><Text style={styles.muted}>lowest to highest-rated hotel</Text></View>
+          {d.local.n ? <View style={styles.bStat}><Text style={styles.bStatBig}>{d.local.topQuarter} of {d.local.n}</Text><Text style={styles.muted}>in the top quarter of their area</Text></View> : null}
+          {d.water ? <View style={styles.bStat}><Text style={styles.bStatBig}>{Math.round((d.water.free / d.water.n) * 100)}%</Text><Text style={styles.muted}>free bottled water ({d.water.free} of {d.water.n})</Text></View> : null}
+        </View>
+        {d.awards.with && d.awards.without ? (
+          <Note>Awards: {d.awards.with.n} award-winning {nm} hotels have a typical guest score of {fmt1(d.awards.with.median)}, against {fmt1(d.awards.without.median)} for its {hotelsWord(d.awards.without.n)} without a major award.</Note>
+        ) : null}
+      </Panel>
+      {group && d.members ? (
+        <Panel link={link} eyebrow={`Brands in ${nm}`} title={`Which ${nm} brand do guests rate highest?`} sub="Typical guest score of each brand in the group.">
+          {d.members.map((m, i) => <BRow key={m.brand} rank={i + 1} title={m.brand} sub={`${hotelsWord(m.n)} · ${m.min}–${m.max}`} score={m.median} value={fmt1(m.median)} />)}
+        </Panel>
+      ) : null}
+      <Panel link={link} eyebrow="Every hotel" title={`Every ${nm} hotel, ranked by guests`} sub="Guest score out of 100, with where each ranks among StayOdds hotels in its area.">
+        {shown.map((h, i) => (
+          <BRow key={h.id} rank={i + 1} title={h.name} onPress={() => open(h.id)}
+            sub={`${h.where} · ${n(h.rc)} reviews${group ? ` · ${h.brand}` : ''}`}
+            chips={[...(h.local ? [`${ordn(h.local.rank)} of ${h.local.of} in ${h.local.in}`] : []), ...h.awards, ...(h.ours != null ? [`Our stay ${h.ours}`] : [])]}
+            score={h.g} value={String(h.g)} />
+        ))}
+        {!all && d.hotels.length > 15 ? (
+          <Pressable onPress={() => setAll(true)} style={styles.bMore}><Text style={styles.bChipText}>Show all {d.hotels.length} hotels</Text></Pressable>
+        ) : null}
+      </Panel>
+      {d.countries.length >= 2 ? (
+        <Panel link={link} eyebrow="Destinations" title={`Where ${nm} guests are happiest`} sub="Typical guest score by country (countries with 2 or more rated hotels).">
+          {d.countries.map((c, i) => <BRow key={c.country} rank={i + 1} title={c.country} sub={hotelsWord(c.n)} score={c.median} value={fmt1(c.median)} />)}
+        </Panel>
+      ) : null}
+      {d.bands.length >= 2 ? (
+        <Panel link={link} eyebrow="Price and value" title={`Does a pricier ${nm} mean happier guests?`} sub="Typical guest score at each price level (from our latest nightly price checks).">
+          {d.bands.map((b) => <BRow key={b.band} title={b.band} sub={hotelsWord(b.n)} score={b.median} value={fmt1(b.median)} />)}
+        </Panel>
+      ) : null}
+      {beaten.length ? (
+        <Panel link={link} eyebrow="Local rivals" title={`Where a nearby hotel beats ${nm}`} sub={`${d.beaten.length} of ${d.n} ${nm} hotels have a hotel nearby, at the same price or less, that guests rate at least 2 points higher. The biggest gaps:`}>
+          {beaten.map((h) => (
+            <BRow key={h.id} title={`${h.name} ${h.g}`} sub={`${h.beaten!.name} ${h.beaten!.g}`} onPress={() => open(h.beaten!.id)} score={h.beaten!.g} value={`+${h.beaten!.g - h.g}`} />
+          ))}
+        </Panel>
+      ) : null}
+      {d.ours.length ? (
+        <Panel link={link} eyebrow="Our stays vs guests" title={`The ${nm} hotels we filmed`} sub="Our own score from the stay next to the guests' score.">
+          {d.ours.map((h, i) => <BRow key={h.id} rank={i + 1} title={h.name} onPress={() => open(h.id)} sub={`Guests ${h.g} · us ${h.ours}`} score={h.ours!} value={`${h.ours! - h.g > 0 ? '+' : ''}${h.ours! - h.g}`} />)}
+        </Panel>
+      ) : null}
+      {d.tel.length ? (
+        <Panel link={link} eyebrow="The critics" title={`The Telegraph vs guests on ${nm}`} sub="The Telegraph's score (out of 10, shown ×10) next to the guests'.">
+          {d.tel.map((h, i) => <BRow key={h.id} rank={i + 1} title={h.name} onPress={() => open(h.id)} sub={`Guests ${h.g} · Telegraph ${h.tel! / 10}/10`} score={h.tel!} value={`${h.tel! - h.g > 0 ? '+' : ''}${h.tel! - h.g}`} />)}
+        </Panel>
+      ) : null}
+    </>
+  );
+}
