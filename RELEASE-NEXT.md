@@ -23,6 +23,7 @@ over-the-air updates), then `eas build --platform ios --profile production` and 
 
 ## Changes since build 15
 
+- Every 'Nth of N' (hotel pages, award winners, brand tabs) opens the full ranked list, this hotel highlighted
 - Brand picker (layout B): one row of all hotels, groups and top brands, plus an 'All brands' sheet with search
 - Price against quality by brand on Insights: which brands give the most for the money, each brand's value panel, and which brand inside each group is worth its price
 - Brand and hotel-group tabs on Insights (Marriott, Hilton, Hyatt, IHG, Accor and 45 brands), each with shareable insights

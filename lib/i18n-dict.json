@@ -2598,5 +2598,83 @@
   "fa": "برندی پیدا نشد.",
   "zh-Hans": "没有匹配的品牌。",
   "ko": "일치하는 브랜드가 없습니다."
+ },
+ "See all": {
+  "es": "Ver todo",
+  "pt-BR": "Ver tudo",
+  "fr": "Tout voir",
+  "de": "Alle ansehen",
+  "it": "Vedi tutti",
+  "ar": "عرض الكل",
+  "ja": "すべて見る",
+  "id": "Lihat semua",
+  "fa": "مشاهده همه",
+  "zh-Hans": "查看全部",
+  "ko": "모두 보기"
+ },
+ "hotels ranked by guest score (20+ reviews)": {
+  "es": "hoteles por puntuación de huéspedes (20+ opiniones)",
+  "pt-BR": "hotéis por nota dos hóspedes (20+ avaliações)",
+  "fr": "hôtels classés par note des clients (20+ avis)",
+  "de": "Hotels nach Gästebewertung (20+ Rezensionen)",
+  "it": "hotel per punteggio degli ospiti (20+ recensioni)",
+  "ar": "فندقًا مرتبة حسب تقييم الضيوف (20+ مراجعة)",
+  "ja": "軒（宿泊客スコア順、レビュー20件以上）",
+  "id": "hotel menurut skor tamu (20+ ulasan)",
+  "fa": "هتل بر اساس امتیاز مهمانان (۲۰+ نظر)",
+  "zh-Hans": "家酒店，按住客评分排序（20条以上点评）",
+  "ko": "개 호텔, 투숙객 점수순 (리뷰 20개 이상)"
+ },
+ "this hotel": {
+  "es": "este hotel",
+  "pt-BR": "este hotel",
+  "fr": "cet hôtel",
+  "de": "dieses Hotel",
+  "it": "questo hotel",
+  "ar": "هذا الفندق",
+  "ja": "このホテル",
+  "id": "hotel ini",
+  "fa": "این هتل",
+  "zh-Hans": "本酒店",
+  "ko": "이 호텔"
+ },
+ "Couldn’t load this list": {
+  "es": "No se pudo cargar la lista",
+  "pt-BR": "Não foi possível carregar a lista",
+  "fr": "Impossible de charger la liste",
+  "de": "Liste konnte nicht geladen werden",
+  "it": "Impossibile caricare l'elenco",
+  "ar": "تعذر تحميل القائمة",
+  "ja": "リストを読み込めませんでした",
+  "id": "Daftar tidak dapat dimuat",
+  "fa": "فهرست بارگیری نشد",
+  "zh-Hans": "无法加载列表",
+  "ko": "목록을 불러올 수 없습니다"
+ },
+ "reviews": {
+  "es": "opiniones",
+  "pt-BR": "avaliações",
+  "fr": "avis",
+  "de": "Bewertungen",
+  "it": "recensioni",
+  "ar": "مراجعة",
+  "ja": "件のレビュー",
+  "id": "ulasan",
+  "fa": "نظر",
+  "zh-Hans": "条点评",
+  "ko": "개 리뷰"
+ },
+ "from": {
+  "es": "desde",
+  "pt-BR": "a partir de",
+  "fr": "dès",
+  "de": "ab",
+  "it": "da",
+  "ar": "من",
+  "ja": "〜",
+  "id": "mulai",
+  "fa": "از",
+  "zh-Hans": "起",
+  "ko": "부터"
  }
 }

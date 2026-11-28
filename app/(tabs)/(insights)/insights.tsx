@@ -11,6 +11,7 @@ import { ordinal } from '../../../lib/ranks';
 import { INSIGHTS_PAGE_URL, loadSiteInsights, SITE_URL, TIER_ORDER, type RangeStat, type SiteInsights } from '../../../lib/siteInsights';
 import { useStayOdds } from '../../../lib/store';
 import { t } from '../../../lib/i18n';
+import { RankListModal, rankListFor, rankSlug } from '../../../components/RankListModal';
 import { Colors } from '../../../lib/theme';
 import { lazyTab } from '../../../components/LazyTab';
 import { withRailShortcuts } from '../../../components/RailShortcuts';
@@ -36,6 +37,7 @@ export function InsightsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   // brand and hotel-group tabs, the same as stayodds.com/insights/ (#brand=<key>)
   const [brand, setBrand] = useState('all');
+  const [rankList, setRankList] = useState<{ key: string; me: string } | null>(null);
   const [bIndex, setBIndex] = useState<BrandIndex | null>(null);
   useEffect(() => {
     fetch(`${INSIGHTS_PAGE_URL}brands/index.json?v=${Date.now()}`).then((r) => r.json()).then(setBIndex).catch(() => {});
@@ -116,9 +118,10 @@ export function InsightsScreen() {
         </Text>
       </View>
 
+      <RankListModal listKey={rankList?.key ?? null} me={rankList?.me} onClose={() => setRankList(null)} onOpenHotel={open} />
       {bIndex ? <BrandTabs index={bIndex} value={brand} onChange={setBrand} /> : null}
       {brand !== 'all' ? (
-        <BrandView key={brand} brandKey={brand} open={open} />
+        <BrandView key={brand} brandKey={brand} open={open} openList={(id) => rankListFor(id, 'area').then((k) => k && setRankList({ key: k, me: id }))} />
       ) : (
       <>
       {bIndex && bIndex.value && bIndex.value.length ? (
@@ -151,9 +154,12 @@ export function InsightsScreen() {
                 <Text style={styles.muted}>guests' best</Text>
                 <Text style={styles.muted}>guests' worst</Text>
               </View>
-              <Text style={styles.rankBig}>
-                {ordinal(r.rank)} of {r.of}
-              </Text>
+              <Pressable onPress={() => setRankList({ key: rankSlug('area', 'country', r.group), me: r.id })} accessibilityRole="button">
+                <Text style={styles.rankBig}>
+                  {ordinal(r.rank)} of {r.of}
+                  <Text style={{ fontSize: 13, fontWeight: '800' }}>{`  ${t('See all')} ›`}</Text>
+                </Text>
+              </Pressable>
               <Text style={styles.small}>
                 {r.group} hotels on StayOdds · {r.guest}/100 from {n(r.reviews)} reviews
               </Text>
@@ -727,7 +733,7 @@ function BrandTabs({ index, value, onChange }: { index: BrandIndex; value: strin
   );
 }
 
-function BRow({ rank, title, sub, value, score, onPress, chips }: { rank?: number; title: string; sub?: string; value: string; score: number; onPress?: () => void; chips?: string[] }) {
+function BRow({ rank, title, sub, value, score, onPress, chips, onFirstChip }: { rank?: number; title: string; sub?: string; value: string; score: number; onPress?: () => void; chips?: string[]; onFirstChip?: () => void }) {
   return (
     <Pressable onPress={onPress} disabled={!onPress} style={styles.bRowItem}>
       <Text style={styles.bRank}>{rank ?? ''}</Text>
@@ -736,7 +742,15 @@ function BRow({ rank, title, sub, value, score, onPress, chips }: { rank?: numbe
         {sub ? <Text style={styles.muted}>{sub}</Text> : null}
         {chips && chips.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 3 }}>
-            {chips.map((c) => <Text key={c} style={styles.bTag}>{c}</Text>)}
+            {chips.map((c, i) =>
+              i === 0 && onFirstChip ? (
+                <Pressable key={c} onPress={onFirstChip} hitSlop={6}>
+                  <Text style={[styles.bTag, { backgroundColor: '#EEF2F6' }]}>{`${c} ›`}</Text>
+                </Pressable>
+              ) : (
+                <Text key={c} style={styles.bTag}>{c}</Text>
+              ),
+            )}
           </View>
         ) : null}
       </View>
@@ -746,7 +760,7 @@ function BRow({ rank, title, sub, value, score, onPress, chips }: { rank?: numbe
   );
 }
 
-function BrandView({ brandKey, open }: { brandKey: string; open: (id: string) => void }) {
+function BrandView({ brandKey, open, openList }: { brandKey: string; open: (id: string) => void; openList: (id: string) => void }) {
   const [d, setD] = useState<BrandData | null>(null);
   const [failed, setFailed] = useState(false);
   const [all, setAll] = useState(false);
@@ -800,6 +814,7 @@ function BrandView({ brandKey, open }: { brandKey: string; open: (id: string) =>
           <BRow key={h.id} rank={i + 1} title={h.name} onPress={() => open(h.id)}
             sub={`${h.where} · ${n(h.rc)} reviews${group ? ` · ${h.brand}` : ''}`}
             chips={[...(h.local ? [`${ordn(h.local.rank)} of ${h.local.of} in ${h.local.in}`] : []), ...h.awards, ...(h.ours != null ? [`Our stay ${h.ours}`] : [])]}
+            onFirstChip={h.local ? () => openList(h.id) : undefined}
             score={h.g} value={String(h.g)} />
         ))}
         {!all && d.hotels.length > 15 ? (

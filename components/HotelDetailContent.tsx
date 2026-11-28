@@ -22,6 +22,7 @@ import { ShareCardModal } from './ShareCardModal';
 import { InlineVideo } from './video/InlineVideo';
 import { WhenBox } from './WhenBox';
 import { t } from '../lib/i18n';
+import { RankListModal, rankListFor } from './RankListModal';
 import { getTripadvisor } from '../lib/tripadvisor';
 
 const formatTaDate = (d: string) => {
@@ -68,12 +69,13 @@ function ScoreBar({
   );
 }
 
-function RankScale({ title, r }: { title: string; r: RankEntry }) {
+function RankScale({ title, r, onPress }: { title: string; r: RankEntry; onPress?: () => void }) {
   const pos = r.of <= 1 ? 0 : Math.round(((r.rank - 1) / (r.of - 1)) * 100);
   return (
-    <View style={{ marginTop: 12 }}>
+    <Pressable style={{ marginTop: 12 }} onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined}>
       <Text style={styles.rankTitle}>
         {title} <Text style={{ color: Colors.accent }}>{ordinal(r.rank)} of {r.of}</Text>
+        {onPress ? <Text style={styles.rankMore}>{`  ${t('See all')} ${r.of} ›`}</Text> : null}
       </Text>
       <View style={styles.rankTrack}>
         <View style={[styles.rankDot, { left: `${pos}%` }]} />
@@ -84,7 +86,7 @@ function RankScale({ title, r }: { title: string; r: RankEntry }) {
         </Text>
         <Text style={styles.rankFootText}>Lowest: {r.low}</Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -179,6 +181,11 @@ export function HotelDetailContent({ hotel, isSidePane = false, when }: Props) {
   const brandInfo = getBrandCategories(hotel);
   const partnerInfo = getPartnerPrograms(hotel);
   const bestMonths = getBestMonths(hotel);
+  // the full list behind each "Nth of N" (same lists as the website)
+  const [rankList, setRankList] = useState<string | null>(null);
+  const openRankList = (kind: 'area' | 'price') => {
+    rankListFor(hotel.id, kind).then((k) => k && setRankList(k));
+  };
   // Headline number on each tab card (same as the website)
   const { width: winW } = useWindowDimensions();
   const tabsInRow = !isSidePane && winW >= 700;
@@ -385,11 +392,12 @@ export function HotelDetailContent({ hotel, isSidePane = false, when }: Props) {
               <Text style={styles.rankSub}>
                 Against other StayOdds hotels nearby, and against hotels at a similar price. Left is the best-rated.
               </Text>
-              <RankScale title={`In ${ranks.area.group}:`} r={ranks.area} />
+              <RankScale title={`In ${ranks.area.group}:`} r={ranks.area} onPress={() => openRankList('area')} />
               {ranks.price ? (
                 <RankScale
                   title={`At a similar price (${ranks.price.group} a night${ranks.price.where ? ` in ${ranks.price.where}` : ', worldwide'}):`}
                   r={ranks.price}
+                  onPress={() => openRankList('price')}
                 />
               ) : null}
               {nearby.length && o.guest100 != null ? (
@@ -570,6 +578,7 @@ export function HotelDetailContent({ hotel, isSidePane = false, when }: Props) {
         </View>
       </View>
 
+      <RankListModal listKey={rankList} me={hotel.id} onClose={() => setRankList(null)} onOpenHotel={(id) => router.push({ pathname: '/hotel/[id]', params: { id } })} />
       {/* Same as stayodds.com (Nov 2026): the details sit in four tab cards, Scores first and Prices last.
           Each card shows its headline number and what's inside; wide screens put them in a row,
           phones stack them as rows. The open card is orange. */}
@@ -1223,6 +1232,7 @@ const styles = StyleSheet.create({
   rankBox: { marginTop: 14, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#E3E8EF', backgroundColor: '#FFFBF8' },
   rankHeading: { fontSize: 16, fontWeight: '800', color: Colors.accent },
   rankSub: { fontSize: 12, color: '#64748B', marginTop: 4, lineHeight: 17 },
+  rankMore: { color: '#C2410C', fontWeight: '800', fontSize: 13 },
   rankTitle: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
   rankTrack: { height: 8, borderRadius: 99, backgroundColor: 'rgba(100,110,130,0.18)', marginTop: 10, marginBottom: 4 },
   rankDot: {
