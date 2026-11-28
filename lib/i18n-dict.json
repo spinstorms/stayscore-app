@@ -2520,5 +2520,31 @@
   "fa": "این برند بارگیری نشد. برای تازه‌سازی بکشید و دوباره امتحان کنید.",
   "zh-Hans": "无法加载此品牌。下拉刷新后重试。",
   "ko": "이 브랜드를 불러올 수 없습니다. 당겨서 새로고침한 뒤 다시 시도하세요."
+ },
+ "Best value": {
+  "es": "Mejor relación calidad-precio",
+  "pt-BR": "Melhor custo-benefício",
+  "fr": "Meilleur rapport qualité-prix",
+  "de": "Bestes Preis-Leistungs-Verhältnis",
+  "it": "Miglior rapporto qualità-prezzo",
+  "ar": "أفضل قيمة",
+  "ja": "最もお得",
+  "id": "Nilai terbaik",
+  "fa": "بهترین ارزش",
+  "zh-Hans": "最高性价比",
+  "ko": "최고의 가성비"
+ },
+ "Least for the money": {
+  "es": "Lo que menos ofrece por su precio",
+  "pt-BR": "O que menos entrega pelo preço",
+  "fr": "Le moins bon rapport qualité-prix",
+  "de": "Am wenigsten fürs Geld",
+  "it": "Il meno conveniente",
+  "ar": "الأقل قيمة مقابل السعر",
+  "ja": "価格に見合わない",
+  "id": "Paling kurang sepadan",
+  "fa": "کمترین ارزش در برابر قیمت",
+  "zh-Hans": "最不值",
+  "ko": "가격 대비 가장 아쉬운 곳"
  }
 }

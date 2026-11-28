@@ -121,6 +121,14 @@ export function InsightsScreen() {
         <BrandView key={brand} brandKey={brand} open={open} />
       ) : (
       <>
+      {bIndex && bIndex.value && bIndex.value.length ? (
+        <Panel link={`${INSIGHTS_PAGE_URL}#brand-value`} eyebrow="Price and quality" title="Which luxury brands give the most for the money?"
+          sub="Each brand's typical nightly price, and how far its hotels score above or below other StayOdds hotels at the same price level (brands with 3 or more priced hotels). Prices are indicative, from our latest nightly price check.">
+          {bIndex.value.map((v, i) => (
+            <VRow key={v.key} rank={i + 1} title={v.brand} sub={`${v.n} priced hotels${v.group ? ` · ${v.group}` : ''}`} price={v.price} vs={v.vs} onPress={() => setBrand(v.key)} />
+          ))}
+        </Panel>
+      ) : null}
       <Panel eyebrow="Guests versus awards" title="Award winners guests don't love"
         sub="Award-winning hotels that rank lowest with guests in their own country, ranked against the other hotels in that country on StayOdds (countries with 10 or more hotels).">
         {d.disappoint.map((r) => {
@@ -534,6 +542,9 @@ const styles = StyleSheet.create({
   bBar: { width: 70, height: 8, borderRadius: 5, backgroundColor: '#EEE7DC' },
   bBarFill: { height: 8, borderRadius: 5, backgroundColor: '#E8501A' },
   bVal: { width: 40, textAlign: 'right', fontWeight: '800', fontSize: 15, color: Colors.inkPrimary },
+  dvTrack: { width: 90, height: 10, position: 'relative' },
+  dvMid: { position: 'absolute', left: '50%', top: -3, bottom: -3, width: 1, backgroundColor: '#E2D8C6' },
+  dvFill: { position: 'absolute', top: 0, bottom: 0, borderRadius: 5 },
   bStats: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   bStat: { flexGrow: 1, flexBasis: 140, borderWidth: 1, borderColor: '#EDE4D8', borderRadius: 12, padding: 12, backgroundColor: '#FFFFFF' },
   bStatBig: { fontSize: 24, fontWeight: '800', color: Colors.inkPrimary },
@@ -604,7 +615,7 @@ export default lazyTab(withRailShortcuts(InsightsScreen));
 
 
 // ---- Brand and hotel-group tabs (same data as stayodds.com/insights/brands/) ------------------------------------------
-type BrandIndex = { order: string[]; groups: string[]; tabs: Record<string, { name: string; kind: string; n: number; median: number }> };
+type BrandIndex = { order: string[]; groups: string[]; tabs: Record<string, { name: string; kind: string; n: number; median: number }>; value?: { key: string; brand: string; group: string; n: number; price: number; vs: number }[] };
 type BHotel = {
   id: string; name: string; where: string; country: string; g: number; rc: number; brand: string;
   local: { rank: number; of: number; in: string } | null; awards: string[]; ours: number | null; tel: number | null;
@@ -616,8 +627,33 @@ type BrandData = {
   awards: { with: { n: number; median: number } | null; without: { n: number; median: number } | null };
   water: { n: number; free: number } | null; local: { n: number; topQuarter: number };
   bands: { band: string; n: number; median: number }[]; ours: BHotel[]; tel: BHotel[]; beaten: BHotel[];
-  members?: { brand: string; n: number; median: number; min: number; max: number }[];
+  members?: { brand: string; n: number; median: number; min: number; max: number; value: BValue | null }[];
+  value: BValue | null;
 };
+type BPick = { id: string; name: string; g: number; gbp: number; vs: number; where: string };
+type BValue = { n: number; price: number; vs: number; beats: number; best: BPick; worst: BPick };
+const sgn = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${String(Number(Math.abs(x).toFixed(1)))}`;
+const gbp = (x: number) => `£${x.toLocaleString('en-GB')}`;
+
+/** price against quality: a bar either side of zero (green above its price level, orange below) */
+function VRow({ rank, title, sub, price, vs, onPress }: { rank?: number; title: string; sub?: string; price: number; vs: number; onPress?: () => void }) {
+  const w = Math.min(50, (Math.abs(vs) / 6) * 50);
+  return (
+    <Pressable onPress={onPress} disabled={!onPress} style={styles.bRowItem}>
+      <Text style={styles.bRank}>{rank ?? ''}</Text>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={[styles.bTitle, onPress && { color: Colors.accentDark }]} numberOfLines={2}>{title}</Text>
+        {sub ? <Text style={styles.muted}>{sub}</Text> : null}
+      </View>
+      <Text style={[styles.muted, { width: 58, textAlign: 'right', fontWeight: '700' }]}>{gbp(price)}</Text>
+      <View style={styles.dvTrack}>
+        <View style={styles.dvMid} />
+        <View style={[styles.dvFill, vs >= 0 ? { left: '50%', backgroundColor: '#1F8A4C' } : { right: '50%', backgroundColor: '#E8501A' }, { width: `${w}%` }]} />
+      </View>
+      <Text style={styles.bVal}>{sgn(vs)}</Text>
+    </Pressable>
+  );
+}
 const ordn = (x: number) => ordinal(x);
 const hotelsWord = (k: number) => `${k} ${k === 1 ? 'hotel' : 'hotels'}`;
 
@@ -694,6 +730,21 @@ function BrandView({ brandKey, open }: { brandKey: string; open: (id: string) =>
           <Note>Awards: {d.awards.with.n} award-winning {nm} hotels have a typical guest score of {fmt1(d.awards.with.median)}, against {fmt1(d.awards.without.median)} for its {hotelsWord(d.awards.without.n)} without a major award.</Note>
         ) : null}
       </Panel>
+      {d.value ? (
+        <Panel link={link} eyebrow="Price and quality" title={`Is ${nm} worth what it costs?`}
+          sub={`A typical ${nm} night costs ${gbp(d.value.price)}. On average its hotels score ${d.value.vs > 0 ? `${sgn(d.value.vs)} points above` : d.value.vs < 0 ? `${sgn(-d.value.vs).replace('+', '')} points below` : 'the same as'} other StayOdds hotels at the same price level, and ${d.value.beats} of ${d.value.n} beat their price level. Prices are indicative, from our latest nightly price check.`}>
+          <BRow title={`${t('Best value')}: ${d.value.best.name}`} sub={`Guests ${d.value.best.g} · from ${gbp(d.value.best.gbp)}`} onPress={() => open(d.value!.best.id)} score={d.value.best.g} value={sgn(d.value.best.vs)} />
+          <BRow title={`${t('Least for the money')}: ${d.value.worst.name}`} sub={`Guests ${d.value.worst.g} · from ${gbp(d.value.worst.gbp)}`} onPress={() => open(d.value!.worst.id)} score={d.value.worst.g} value={sgn(d.value.worst.vs)} />
+        </Panel>
+      ) : null}
+      {group && d.members && d.members.filter((m) => m.value).length >= 2 ? (
+        <Panel link={link} eyebrow="Price and quality" title={`Which ${nm} brand gives the most for the money?`}
+          sub="Each brand's typical nightly price, and how far its hotels score above or below other StayOdds hotels at the same price level. A pricier brand isn't always the better-rated one.">
+          {d.members.filter((m) => m.value).sort((a, b) => b.value!.vs - a.value!.vs).map((m, i) => (
+            <VRow key={m.brand} rank={i + 1} title={m.brand} sub={`${m.value!.n} priced hotels · guests ${String(Number(m.median.toFixed(1)))}`} price={m.value!.price} vs={m.value!.vs} />
+          ))}
+        </Panel>
+      ) : null}
       {group && d.members ? (
         <Panel link={link} eyebrow={`Brands in ${nm}`} title={`Which ${nm} brand do guests rate highest?`} sub="Typical guest score of each brand in the group.">
           {d.members.map((m, i) => <BRow key={m.brand} rank={i + 1} title={m.brand} sub={`${hotelsWord(m.n)} · ${m.min}–${m.max}`} score={m.median} value={fmt1(m.median)} />)}
