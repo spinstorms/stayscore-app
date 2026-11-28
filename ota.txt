@@ -11,3 +11,4 @@ Balanced StayOdds key and wordmark on share cards and the home header
 Brand and hotel-group insights, price against quality by brand
 Brand tabs: wrap on wide screens, arrow and swipe hint on phones
 Brand picker: one row plus an All brands sheet with search
+Every 'Nth of N' opens the full ranked list
