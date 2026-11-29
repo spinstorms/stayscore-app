@@ -708,7 +708,7 @@ export function HotelDetailContent({ hotel, isSidePane = false, when }: Props) {
                 <Text style={[styles.googleAttr, { marginTop: 2, fontWeight: '600' }]}>{[ta.k, ...(ta.a || [])].filter(Boolean).join(' · ')}</Text>
               ) : null}
               <Text style={[styles.googleAttr, { marginTop: 2, fontWeight: '500' }]}>
-                Source: Tripadvisor{ta.d ? ` · last checked ${formatTaDate(ta.d)}` : ''}
+                Source: Tripadvisor
               </Text>
             </View>
             {ta.u ? <Text style={styles.googleAttr}>Read reviews ↗</Text> : null}

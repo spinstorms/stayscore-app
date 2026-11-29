@@ -110,7 +110,7 @@ export function InsightsScreen() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={Colors.accent} />}
     >
       <View style={[styles.header, { width: '100%' }]}>
-        <Text style={styles.eyebrow}>StayOdds insights{d.updated ? ` · updated ${d.updated}` : ''}</Text>
+        <Text style={styles.eyebrow}>StayOdds insights</Text>
         <Text style={styles.h1}>{t('How guests really rate luxury hotels')}</Text>
         <Text style={styles.sub}>
           What {d.nHotels || 'our'} luxury hotels look like when you put real guest reviews next to the critics, the awards, the
@@ -377,7 +377,7 @@ export function InsightsScreen() {
 
       {d.value.length ? (
         <Panel eyebrow="Best value" title="Guest scores of 95+ for the lowest prices"
-          sub={`Hotels guests rate 95 or higher (300+ reviews), cheapest first. Each price was checked on ${d.valueChecked || 'our last check'} for 2 nights, 2 adults on three dates about 1, 2 and 4 months ahead; we show the middle price per night, and only for hotels whose booking listing we confirmed is the same hotel. Prices change, so check your own dates.`}>
+          sub={`Hotels guests rate 95 or higher (300+ reviews), cheapest first. Each price was checked for 2 nights, 2 adults on three dates about 1, 2 and 4 months ahead; we show the middle price per night, and only for hotels whose booking listing we confirmed is the same hotel. Prices change, so check your own dates.`}>
           {d.value.map((v) => (
             <View key={v.id} style={styles.listRow}>
               <Text style={styles.body}>
@@ -460,7 +460,7 @@ function Panel({ eyebrow, title, sub, children, link: linkOverride }: { eyebrow:
         <Text style={styles.sub}>{t(sub)}</Text>
         <View style={{ gap: 10 }}>{children}</View>
         <Text style={styles.shareFoot}>
-          stayodds.com/insights · {t('Guest scores from 20+ reviews')}{INSIGHTS_UPDATED ? ` · ${INSIGHTS_UPDATED}` : ''}
+          stayodds.com/insights · {t('Guest scores from 20+ reviews')}
         </Text>
       </ViewShot>
       {/* Same two buttons as the website: a share card (picture) and a link to this insight */}
