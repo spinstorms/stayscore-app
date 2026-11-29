@@ -17,3 +17,4 @@ New share cards: hotel photo, every rating source, ranks, winner and reasons; sq
 Hotel tabs scroll down to their section
 Guest score shows every source; Android sheets clear the status bar
 Remove rating dates
+2026-11-29 11:05 UTC No last-updated dates next to guest ratings or on Insights
