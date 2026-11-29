@@ -14,3 +14,4 @@ Brand picker: one row plus an All brands sheet with search
 Every 'Nth of N' opens the full ranked list
 Tap any hotel photo to open a full-screen swipeable viewer
 New share cards: hotel photo, every rating source, ranks, winner and reasons; square, wide and story
+Hotel tabs scroll down to their section
