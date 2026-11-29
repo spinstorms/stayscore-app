@@ -16,3 +16,4 @@ Tap any hotel photo to open a full-screen swipeable viewer
 New share cards: hotel photo, every rating source, ranks, winner and reasons; square, wide and story
 Hotel tabs scroll down to their section
 Guest score shows every source; Android sheets clear the status bar
+Remove rating dates
