@@ -44,6 +44,8 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - name: Build
+        env:
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
         run: |
           EXTRA=""
           if [ "${{ inputs.profile }}" = "production" ] && [ "${{ inputs.submit }}" = "true" ]; then EXTRA="--auto-submit"; fi
