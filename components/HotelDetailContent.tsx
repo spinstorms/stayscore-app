@@ -108,6 +108,7 @@ export function HotelDetailContent({ hotel, isSidePane = false, when }: Props) {
   // "Full details below": jumps past the booking buttons to the StayOdds breakdown
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [detailsY, setDetailsY] = useState(0);
+  const [tabsH, setTabsH] = useState(0);
   const [tab, setTab] = useState<DetailTab>('scores');
   const [photoAt, setPhotoAt] = useState<number | null>(null);
   const jumpToDetails = () => scrollRef.current?.scrollTo({ y: Math.max(0, detailsY - 8), animated: true });
@@ -593,7 +594,7 @@ export function HotelDetailContent({ hotel, isSidePane = false, when }: Props) {
       {/* Same as stayodds.com (Nov 2026): the details sit in four tab cards, Scores first and Prices last.
           Each card shows its headline number and what's inside; wide screens put them in a row,
           phones stack them as rows. The open card is orange. */}
-      <View style={[styles.tabBar, tabsInRow && styles.tabBarRow]} onLayout={(e) => setDetailsY(e.nativeEvent.layout.y)}>
+      <View style={[styles.tabBar, tabsInRow && styles.tabBarRow]} onLayout={(e) => { setDetailsY(e.nativeEvent.layout.y); setTabsH(e.nativeEvent.layout.height); }}>
         {DETAIL_TABS.map((d) => {
           const on = tab === d.key;
           const num = tabNums[d.key];
@@ -603,7 +604,10 @@ export function HotelDetailContent({ hotel, isSidePane = false, when }: Props) {
           return (
             <Pressable
               key={d.key}
-              onPress={() => setTab(d.key)}
+              onPress={() => {
+                setTab(d.key);
+                setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, detailsY + tabsH - 4), animated: true }), 60);
+              }}
               style={({ pressed }) => [styles.tabCard, tabsInRow ? styles.tabCardCol : styles.tabCardRow, on && styles.tabCardOn, pressed && !on && { borderColor: TAB_ORANGE }]}
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
