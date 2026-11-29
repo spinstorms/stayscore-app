@@ -170,15 +170,15 @@ function Column({ F, v, u, s, row, photoH, maxPills }: { F: CardFacts; v: Verdic
   );
   if (row) {
     return (
-      <View style={{ flexDirection: 'row', gap: 26 * k, alignItems: 'center', height: photoH }}>
-        <Photo uri={F.photo} style={{ width: '46%', height: photoH }} u={k} badge={badge} radius={22 * k} />
+      <View style={{ flexDirection: 'row', gap: 26 * k, alignItems: 'center', flex: 1, maxHeight: photoH }}>
+        <Photo uri={F.photo} style={{ width: '46%', height: '100%' }} u={k} badge={badge} radius={22 * k} />
         {info}
       </View>
     );
   }
   return (
     <View style={{ flex: 1, gap: 18 * k }}>
-      <Photo uri={F.photo} style={{ height: photoH }} u={k} badge={badge} radius={22 * k} />
+      <Photo uri={F.photo} style={{ flex: 1, minHeight: 90 * u, maxHeight: photoH }} u={k} badge={badge} radius={22 * k} />
       {info}
     </View>
   );
@@ -193,8 +193,8 @@ export function CompareCard({ list, v, format, w }: { list: CardFacts[]; v: Verd
   const pad = (wide ? 64 : story ? 56 : 48) * u;
   const tfs = (wide ? 44 : story ? 52 : 34) * u;
   const vfs = (wide ? 22 : story ? 25 : 19) * u;
-  const s = story ? (n === 2 ? 1.15 : 1.0) : wide ? (n === 2 ? 1.35 : 1.08) : n === 2 ? 1.0 : 0.82;
-  const photoH = (story ? (n === 2 ? 520 : 360) : wide ? (n === 2 ? 380 : 330) : n === 2 ? 330 : 280) * u;
+  const s = story ? (n === 2 ? 1.15 : 1.0) : wide ? (n === 2 ? 1.25 : 1.0) : n === 2 ? 1.0 : 0.82;
+  const photoH = (story ? (n === 2 ? 560 : 400) : wide ? 470 : 400) * u;
   return (
     <View style={{ width: W, height: H, backgroundColor: C.bg, overflow: 'hidden', paddingHorizontal: pad, paddingTop: (wide ? 56 : story ? 72 : 48) * u, paddingBottom: (story ? 52 : wide ? 44 : 36) * u, gap: (story ? 26 : 18) * u }}>
       <Header u={u} size={wide ? 38 : story ? 40 : 32} tag={tag} />
@@ -203,7 +203,7 @@ export function CompareCard({ list, v, format, w }: { list: CardFacts[]; v: Verd
         {story ? (
           list.map((F) => <Column key={F.id} F={F} v={v} u={u} s={s} row photoH={photoH} maxPills={3} />)
         ) : (
-          <View style={{ flexDirection: 'row', gap: (wide ? 40 : n === 2 ? 28 : 20) * u }}>
+          <View style={{ flex: 1, flexDirection: 'row', gap: (wide ? 40 : n === 2 ? 28 : 20) * u }}>
             {list.map((F) => <Column key={F.id} F={F} v={v} u={u} s={s} row={false} photoH={photoH} maxPills={4} />)}
           </View>
         )}
