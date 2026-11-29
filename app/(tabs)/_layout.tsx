@@ -55,7 +55,7 @@ export default function TabsLayout() {
         name="map"
         options={{
           title: 'Map',
-          headerShown: false,
+          headerTitle: 'World Hotel Map',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="map-outline" size={size} color={typeof color === 'string' ? color : Colors.accent} />
           ),
