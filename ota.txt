@@ -12,3 +12,4 @@ Brand and hotel-group insights, price against quality by brand
 Brand tabs: wrap on wide screens, arrow and swipe hint on phones
 Brand picker: one row plus an All brands sheet with search
 Every 'Nth of N' opens the full ranked list
+Tap any hotel photo to open a full-screen swipeable viewer
