@@ -1,8 +1,15 @@
-import type { HotelMapProps } from './types';
+import { forwardRef, useImperativeHandle } from 'react';
+import type { HotelMapProps, NativeHotelMapHandle } from './types';
 
 /** Web: no native map; the screen uses the dot map instead. */
 export const nativeMapAvailable = false;
 
-export function NativeHotelMap(_props: HotelMapProps) {
-  return null;
-}
+export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
+  function NativeHotelMapWeb(_props, ref) {
+    useImperativeHandle(ref, () => ({
+      flyToBounds() {},
+      flyToHotel() {},
+    }));
+    return null;
+  }
+);

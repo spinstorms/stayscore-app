@@ -19,3 +19,4 @@ Guest score shows every source; Android sheets clear the status bar
 Remove rating dates
 2026-11-29 11:05 UTC No last-updated dates next to guest ratings or on Insights
 2026-11-29 19:59 UTC Expansion data refresh: 1,653 hotels, 1,313 Tripadvisor ratings, guest ranks, Aman & map pins
+2026-11-29 22:38 UTC Map redesign: 3D satellite globe, floating dark stays sheet & tap-to-fly
