@@ -2676,5 +2676,83 @@
   "fa": "از",
   "zh-Hans": "起",
   "ko": "부터"
+ },
+ "Photos": {
+  "es": "Fotos",
+  "pt-BR": "Fotos",
+  "fr": "Photos",
+  "de": "Fotos",
+  "it": "Foto",
+  "ar": "الصور",
+  "ja": "写真",
+  "id": "Foto",
+  "fa": "عکس‌ها",
+  "zh-Hans": "照片",
+  "ko": "사진"
+ },
+ "Photo": {
+  "es": "Foto",
+  "pt-BR": "Foto",
+  "fr": "Photo",
+  "de": "Foto",
+  "it": "Foto",
+  "ar": "صورة",
+  "ja": "写真",
+  "id": "Foto",
+  "fa": "عکس",
+  "zh-Hans": "照片",
+  "ko": "사진"
+ },
+ "photo": {
+  "es": "foto",
+  "pt-BR": "foto",
+  "fr": "photo",
+  "de": "Foto",
+  "it": "foto",
+  "ar": "صورة",
+  "ja": "写真",
+  "id": "foto",
+  "fa": "عکس",
+  "zh-Hans": "照片",
+  "ko": "사진"
+ },
+ "Previous photo": {
+  "es": "Foto anterior",
+  "pt-BR": "Foto anterior",
+  "fr": "Photo précédente",
+  "de": "Vorheriges Foto",
+  "it": "Foto precedente",
+  "ar": "الصورة السابقة",
+  "ja": "前の写真",
+  "id": "Foto sebelumnya",
+  "fa": "عکس قبلی",
+  "zh-Hans": "上一张",
+  "ko": "이전 사진"
+ },
+ "Next photo": {
+  "es": "Foto siguiente",
+  "pt-BR": "Próxima foto",
+  "fr": "Photo suivante",
+  "de": "Nächstes Foto",
+  "it": "Foto successiva",
+  "ar": "الصورة التالية",
+  "ja": "次の写真",
+  "id": "Foto berikutnya",
+  "fa": "عکس بعدی",
+  "zh-Hans": "下一张",
+  "ko": "다음 사진"
+ },
+ "Close ✕": {
+  "es": "Cerrar ✕",
+  "pt-BR": "Fechar ✕",
+  "fr": "Fermer ✕",
+  "de": "Schließen ✕",
+  "it": "Chiudi ✕",
+  "ar": "إغلاق ✕",
+  "ja": "閉じる ✕",
+  "id": "Tutup ✕",
+  "fa": "بستن ✕",
+  "zh-Hans": "关闭 ✕",
+  "ko": "닫기 ✕"
  }
 }

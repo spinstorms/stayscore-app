@@ -23,6 +23,7 @@ import { InlineVideo } from './video/InlineVideo';
 import { WhenBox } from './WhenBox';
 import { t } from '../lib/i18n';
 import { RankListModal, rankListFor } from './RankListModal';
+import { PhotoViewerModal } from './PhotoViewerModal';
 import { getTripadvisor } from '../lib/tripadvisor';
 
 const formatTaDate = (d: string) => {
@@ -108,6 +109,7 @@ export function HotelDetailContent({ hotel, isSidePane = false, when }: Props) {
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [detailsY, setDetailsY] = useState(0);
   const [tab, setTab] = useState<DetailTab>('scores');
+  const [photoAt, setPhotoAt] = useState<number | null>(null);
   const jumpToDetails = () => scrollRef.current?.scrollTo({ y: Math.max(0, detailsY - 8), animated: true });
   const [showExplainer, setShowExplainer] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
@@ -197,6 +199,8 @@ export function HotelDetailContent({ hotel, isSidePane = false, when }: Props) {
     prices: priceFrom,
   };
   const guestProfile = getGuestProfile(hotel);
+  const galleryRest = (hotel.gallery || []).filter((u) => u && u !== hotel.thumbnail);
+  const allPhotos = [hotel.thumbnail, ...galleryRest].filter(Boolean) as string[];
   const roomTip = getRoomTipInfo(hotel);
 
   return (
@@ -209,18 +213,25 @@ export function HotelDetailContent({ hotel, isSidePane = false, when }: Props) {
     >
       {/* Hero Media & Summary */}
       <View style={styles.heroCard}>
-        <Image source={{ uri: hotel.thumbnail }} style={styles.heroImage} />
-        {/* photo-first: a strip of the hotel's own photos under the hero */}
-        {hotel.gallery && hotel.gallery.filter((u) => u !== hotel.thumbnail).length >= 2 ? (
+        <Pressable onPress={() => setPhotoAt(0)} accessibilityRole="imagebutton" accessibilityLabel={`${hotel.name}, ${t('Photos')}`}>
+          <Image source={{ uri: hotel.thumbnail }} style={styles.heroImage} />
+        </Pressable>
+        {/* photo-first: a strip of the hotel's own photos under the hero; every one opens full size */}
+        {galleryRest.length >= 2 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoStrip}>
-            {hotel.gallery
-              .filter((u) => u !== hotel.thumbnail)
-              .slice(0, 6)
-              .map((u) => (
-                <Image key={u} source={{ uri: u }} style={styles.photoStripImg} accessibilityLabel={hotel.name} />
-              ))}
+            {galleryRest.slice(0, 6).map((u, k) => (
+              <Pressable key={u} onPress={() => setPhotoAt(k + 1)} accessibilityRole="imagebutton" accessibilityLabel={`${t('Photo')} ${k + 2}`}>
+                <Image source={{ uri: u }} style={styles.photoStripImg} />
+                {k === 5 && galleryRest.length > 6 ? (
+                  <View style={styles.photoMore}>
+                    <Text style={styles.photoMoreTxt}>+{galleryRest.length - 6}</Text>
+                  </View>
+                ) : null}
+              </Pressable>
+            ))}
           </ScrollView>
         ) : null}
+        <PhotoViewerModal photos={allPhotos} start={photoAt} name={hotel.name} onClose={() => setPhotoAt(null)} />
         {hotel.photoCredit ? (
           <Pressable onPress={() => openExternalUrl(hotel.photoCredit!.url)}>
             <Text style={{ fontSize: 11, color: Colors.inkMuted, paddingHorizontal: 14, paddingTop: 6 }}>
@@ -1260,6 +1271,8 @@ const styles = StyleSheet.create({
   heroImage: { width: '100%', height: 205, backgroundColor: Colors.charcoal },
   photoStrip: { gap: 6, paddingHorizontal: 8, paddingTop: 8 },
   photoStripImg: { width: 132, height: 88, borderRadius: 10, backgroundColor: Colors.sandBorder },
+  photoMore: { ...StyleSheet.absoluteFillObject, borderRadius: 10, backgroundColor: 'rgba(20,16,12,0.55)', alignItems: 'center', justifyContent: 'center' },
+  photoMoreTxt: { color: '#fff', fontSize: 20, fontWeight: '800' },
   heroBody: { padding: 14 },
   badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
   pill: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, borderWidth: 1 },

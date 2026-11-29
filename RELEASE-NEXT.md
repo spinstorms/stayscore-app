@@ -17,6 +17,7 @@ over-the-air updates), then `eas build --platform ios --profile production` and 
 
 ## Store listing (needs no build either, but must wait until 1.0 is approved)
 
+- Hotel photos open full size: tap the main photo or any small photo for a full-screen, swipeable viewer with every photo (+N on the last thumbnail). (PhotoViewerModal.tsx)
 - Replace the iPad screenshots: the ones with Apple show the side menu over the page. Fixed set is on the
   `mockups` branch under `store/` (made from commit `f04a395` or later).
 - Upload fresh iPhone screenshots too, so they show the tab cards.
