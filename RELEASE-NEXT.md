@@ -17,6 +17,7 @@ over-the-air updates), then `eas build --platform ios --profile production` and 
 
 ## Store listing (needs no build either, but must wait until 1.0 is approved)
 
+- Expanded directory to 1,653 hotels (256 brand batch + 38 T+L World's Best 2026 + 5 Aman hotels), refreshed bundled Tripadvisor ratings (1,313 hotels), Google ratings (1,298), and guest ranks, plus all remaining map pins and verified photos (29 Nov).
 - No 'last checked/updated' dates next to guest ratings or on Insights (Oliver, 29 Nov).
 - Guest score: the box says Guests (not Google Guests) and lists every source (Tripadvisor, Google, verified booking guests) with rating and review count; the combined score always beats a Google-only one; app cache v24 so everyone recalculates. Share, ranked-list and brand sheets no longer sit under Android's status bar (lib/useSheetTop.ts).
 - Hotel tabs: tapping a tab scrolls down to its section. (HotelDetailContent.tsx)
