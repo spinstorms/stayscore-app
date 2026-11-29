@@ -6,6 +6,7 @@ import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View
 
 import { Colors } from '../lib/theme';
 import { t } from '../lib/i18n';
+import { useSheetTop } from '../lib/useSheetTop';
 
 const BASE = 'https://stayodds.com/insights/ranks/';
 type Row = { id: string; name: string; where: string; g: number; rc: number; gbp: number | null };
@@ -43,6 +44,7 @@ export function RankListModal({
 }) {
   const [d, setD] = useState<{ title: string; rows: Row[] } | null>(null);
   const [failed, setFailed] = useState(false);
+  const sheetTop = useSheetTop();
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   useEffect(() => {
     setD(null);
@@ -60,7 +62,7 @@ export function RankListModal({
   const lo = d ? Math.min(...d.rows.map((r) => r.g)) - 2 : 0;
   return (
     <Modal visible={!!listKey} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <View style={styles.sheet}>
+      <View style={[styles.sheet, sheetTop ? { paddingTop: sheetTop } : null]}>
         <View style={styles.head}>
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>{d ? t(d.title) : failed ? t('Couldn’t load this list') : '…'}</Text>

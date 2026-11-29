@@ -17,6 +17,7 @@ over-the-air updates), then `eas build --platform ios --profile production` and 
 
 ## Store listing (needs no build either, but must wait until 1.0 is approved)
 
+- Guest score: the box says Guests (not Google Guests) and lists every source (Tripadvisor, Google, verified booking guests) with rating and review count; the combined score always beats a Google-only one; app cache v24 so everyone recalculates. Share, ranked-list and brand sheets no longer sit under Android's status bar (lib/useSheetTop.ts).
 - Hotel tabs: tapping a tab scrolls down to its section. (HotelDetailContent.tsx)
 - New share cards (hotel, head to head, top 3): light sand design with the hotel's own photo, every rating source with review counts, ranks, price, best months, and the winner with reasons (or tie-breakers). Square, wide 16:9 and story sizes. (ShareCardV2.tsx, lib/shareCard.ts, reads stayodds.com/data/share-facts.json)
 - Hotel photos open full size: tap the main photo or any small photo for a full-screen, swipeable viewer with every photo (+N on the last thumbnail). (PhotoViewerModal.tsx)

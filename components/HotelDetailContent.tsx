@@ -489,7 +489,7 @@ export function HotelDetailContent({ hotel, isSidePane = false, when }: Props) {
                   • <Text style={styles.explainerStrong}>Published Critics (/100):</Text> Only critics with a real numeric score. Comments-only reviews (like The Points Guy) and official awards are linked separately without invented numbers.
                 </Text>
                 <Text style={styles.explainerBullet}>
-                  • <Text style={styles.explainerStrong}>Google Guests (/5★):</Text> Live Google guest rating (stars × 20 = 100%).
+                  • <Text style={styles.explainerStrong}>Guests:</Text> Every saved guest rating (Tripadvisor, Google and verified booking guests) as a % of its maximum, weighted by how many reviews each has.
                 </Text>
                 <Text style={styles.explainerBullet}>
                   • <Text style={styles.explainerStrong}>Fixed weights:</Text> 40/30/30 (all three) • 55/45 (two with our stay) • 35/65 (Critics + Guests) • 100% (one numeric source).
@@ -809,7 +809,7 @@ export function HotelDetailContent({ hotel, isSidePane = false, when }: Props) {
           </View>
           <View style={styles.weightBox}>
             <Text style={styles.weightPct}>{o.weights.guests}%</Text>
-            <Text style={styles.weightLbl}>Google Guests</Text>
+            <Text style={styles.weightLbl}>{t("Guests")}</Text>
             <Text style={styles.weightVal}>
               {o.guest100 != null
                 ? o.verifiedGuest
@@ -819,6 +819,22 @@ export function HotelDetailContent({ hotel, isSidePane = false, when }: Props) {
             </Text>
           </View>
         </View>
+        {(hotel.verifiedGuest?.licensed as any)?.sources?.length ? (
+          <View style={styles.guestSources}>
+            <Text style={styles.guestSourcesHead}>
+              {t("Guest score")}: {o.guest100}% {t("from")} {Number(hotel.verifiedGuest?.licensed?.reviewCount || 0).toLocaleString('en-GB')} {t("reviews, weighted by how many each source has")}
+            </Text>
+            {((hotel.verifiedGuest?.licensed as any).sources as { name: string; rating: number; scale: number; reviewCount?: number | null }[]).map((s) => (
+              <View key={s.name} style={styles.guestSourceRow}>
+                <Text style={styles.guestSourceName}>{s.name}</Text>
+                <Text style={styles.guestSourceVal}>
+                  {Number(s.rating).toFixed(1)}/{s.scale === 5 ? 5 : 10}
+                  {s.reviewCount ? ` · ${Number(s.reviewCount).toLocaleString('en-GB')} ${t("reviews")}` : ''}
+                </Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
         {o.unverifiedEditorial && o.unverifiedEditorial.length > 0 ? (
           <View style={[styles.noticeBox, { marginTop: 10, backgroundColor: '#FFFBEB', borderColor: '#FDE68A' }]}>
             <Text style={[styles.noticeTitle, { color: '#92400E' }]}>Score Verification Transparency</Text>
@@ -1461,6 +1477,11 @@ const styles = StyleSheet.create({
     borderColor: Colors.borderSoft,
   },
   weightPct: { fontSize: 18, fontWeight: '900', color: Colors.accent },
+  guestSources: { marginTop: 12, gap: 6, backgroundColor: '#FFFFFF', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: Colors.border },
+  guestSourcesHead: { fontSize: 13, color: Colors.inkSecondary, marginBottom: 2 },
+  guestSourceRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
+  guestSourceName: { fontSize: 14, fontWeight: '700', color: Colors.inkPrimary },
+  guestSourceVal: { fontSize: 14, color: Colors.inkPrimary },
   weightLbl: { fontSize: 10.5, fontWeight: '700', color: Colors.inkMuted, marginTop: 2, textAlign: 'center' },
   weightVal: { fontSize: 12, fontWeight: '800', color: Colors.inkPrimary, marginTop: 4 },
 

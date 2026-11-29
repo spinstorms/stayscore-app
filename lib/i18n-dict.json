@@ -2754,5 +2754,31 @@
   "fa": "بستن ✕",
   "zh-Hans": "关闭 ✕",
   "ko": "닫기 ✕"
+ },
+ "Guest score": {
+  "es": "Puntuación de huéspedes",
+  "pt-BR": "Nota dos hóspedes",
+  "fr": "Note des clients",
+  "de": "Gästebewertung",
+  "it": "Punteggio ospiti",
+  "ar": "تقييم النزلاء",
+  "ja": "宿泊客スコア",
+  "id": "Skor tamu",
+  "fa": "امتیاز مهمانان",
+  "zh-Hans": "住客评分",
+  "ko": "투숙객 점수"
+ },
+ "reviews, weighted by how many each source has": {
+  "es": "reseñas, ponderadas por cuántas tiene cada fuente",
+  "pt-BR": "avaliações, ponderadas pelo número de cada fonte",
+  "fr": "avis, pondérés selon le nombre de chaque source",
+  "de": "Bewertungen, gewichtet nach Anzahl je Quelle",
+  "it": "recensioni, ponderate per quante ne ha ogni fonte",
+  "ar": "مراجعة، مرجّحة بعدد مراجعات كل مصدر",
+  "ja": "件のレビュー（各ソースの件数で加重）",
+  "id": "ulasan, dibobot menurut jumlah tiap sumber",
+  "fa": "نظر، وزن‌دهی‌شده بر اساس تعداد هر منبع",
+  "zh-Hans": "条评价，按各来源评价数量加权",
+  "ko": "개 리뷰, 출처별 리뷰 수로 가중"
  }
 }

@@ -19,6 +19,7 @@ import {
 import ViewShot from 'react-native-view-shot';
 import { factsFor, loadShareFacts, ShareFormat, Verdict, verdictFor } from '../lib/shareCard';
 import { CompareCard, SingleCard } from './ShareCardV2';
+import { useSheetTop } from '../lib/useSheetTop';
 import { openExternalUrl } from '../lib/api';
 import { getCleanCardPhotoUrl } from '../lib/insights';
 import {
@@ -223,6 +224,7 @@ export function ShareCardModal(props: ShareCardModalProps) {
 
   const isStory = format === '9:16';
   const [factsTick, setFactsTick] = useState(0);
+  const sheetTop = useSheetTop();
   useEffect(() => {
     if (visible) loadShareFacts().then(() => setFactsTick((t) => t + 1));
   }, [visible]);
@@ -498,7 +500,7 @@ export function ShareCardModal(props: ShareCardModalProps) {
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <View style={styles.modalWrap}>
-        <View style={styles.modalHeader}>
+        <View style={[styles.modalHeader, sheetTop ? { paddingTop: sheetTop + 10 } : null]}>
           <View style={{ flex: 1 }}>
             <Text style={styles.modalEyebrow}>STAYODDS SHARE CARD</Text>
             <Text style={styles.modalTitle} numberOfLines={1}>

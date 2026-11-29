@@ -171,6 +171,19 @@ export function getVerifiedGuestScore(
   const vg = hotel.verifiedGuest;
   if (!vg) return null;
 
+  if (vg.licensed && typeof vg.licensed.normalized100 === 'number' && vg.licensed.normalized100 > 0) {
+    const rc = typeof vg.licensed.reviewCount === 'number' ? vg.licensed.reviewCount : null;
+    return {
+      sourceName: vg.licensed.sourceName || 'Guest Reviews',
+      rating: vg.licensed.rating ?? Number((vg.licensed.normalized100 / 10).toFixed(1)),
+      scale: vg.licensed.scale || 10,
+      reviewCount: rc,
+      normalized100: dampenThinGuestScore(Math.round(vg.licensed.normalized100), rc),
+      verifiedAt: vg.licensed.verifiedAt || null,
+      attribution: vg.licensed.attribution || 'Verified Guest Score',
+    };
+  }
+
   if (vg.google && typeof vg.google.rating === 'number' && vg.google.rating > 0) {
     const rc = typeof vg.google.reviewCount === 'number' ? vg.google.reviewCount : null;
     return {
@@ -182,19 +195,6 @@ export function getVerifiedGuestScore(
       verifiedAt: vg.google.verifiedAt || null,
       attribution: 'Powered by Google',
       googleMapsUri: vg.google.googleMapsUri || null,
-    };
-  }
-
-  if (vg.licensed && typeof vg.licensed.normalized100 === 'number' && vg.licensed.normalized100 > 0) {
-    const rc = typeof vg.licensed.reviewCount === 'number' ? vg.licensed.reviewCount : null;
-    return {
-      sourceName: vg.licensed.sourceName || 'Guest Reviews',
-      rating: vg.licensed.rating ?? Number((vg.licensed.normalized100 / 10).toFixed(1)),
-      scale: vg.licensed.scale || 10,
-      reviewCount: rc,
-      normalized100: dampenThinGuestScore(Math.round(vg.licensed.normalized100), rc),
-      verifiedAt: vg.licensed.verifiedAt || null,
-      attribution: vg.licensed.attribution || 'Verified Guest Score',
     };
   }
 

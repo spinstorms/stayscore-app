@@ -15,6 +15,7 @@ import { RankListModal, rankListFor, rankSlug } from '../../../components/RankLi
 import { Colors } from '../../../lib/theme';
 import { lazyTab } from '../../../components/LazyTab';
 import { withRailShortcuts } from '../../../components/RailShortcuts';
+import { useSheetTop } from '../../../lib/useSheetTop';
 
 const n = (x: number) => x.toLocaleString('en-GB');
 // Same links as the Share / Copy link buttons on stayodds.com/insights/: each insight opens at its own place.
@@ -677,6 +678,7 @@ function BrandTabs({ index, value, onChange }: { index: BrandIndex; value: strin
   // "All N brands", which opens a sheet listing every brand with search.
   const { width } = useWindowDimensions();
   const showTop = width >= 700;
+  const sheetTop = useSheetTop();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const top = index.order.slice(0, 4);
@@ -703,7 +705,7 @@ function BrandTabs({ index, value, onChange }: { index: BrandIndex; value: strin
         <Text style={styles.bAllText}>{`${t('All brands')} (${index.order.length}) ▾`}</Text>
       </Pressable>
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
-        <View style={styles.bSheet}>
+        <View style={[styles.bSheet, sheetTop ? { paddingTop: sheetTop } : null]}>
           <View style={styles.bSheetHead}>
             <TextInput
               value={q}
