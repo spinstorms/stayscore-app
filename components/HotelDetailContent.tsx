@@ -1271,7 +1271,7 @@ const styles = StyleSheet.create({
   heroImage: { width: '100%', height: 205, backgroundColor: Colors.charcoal },
   photoStrip: { gap: 6, paddingHorizontal: 8, paddingTop: 8 },
   photoStripImg: { width: 132, height: 88, borderRadius: 10, backgroundColor: Colors.sandBorder },
-  photoMore: { ...StyleSheet.absoluteFillObject, borderRadius: 10, backgroundColor: 'rgba(20,16,12,0.55)', alignItems: 'center', justifyContent: 'center' },
+  photoMore: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 10, backgroundColor: 'rgba(20,16,12,0.55)', alignItems: 'center', justifyContent: 'center' },
   photoMoreTxt: { color: '#fff', fontSize: 20, fontWeight: '800' },
   heroBody: { padding: 14 },
   badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
