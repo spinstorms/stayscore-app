@@ -9,6 +9,27 @@ import type { AffiliateDeal, Hotel, VideoItem } from './types';
 
 const LIVE_BASE_URL = BRAND.liveApiBaseUrl;
 
+
+const MACRO_REGIONS = ['Europe', 'Asia', 'Maldives & Indian Ocean', 'Australia & Pacific', 'Americas', 'Caribbean & Mexico', 'Middle East', 'Africa'];
+const COUNTRY_REGION: Record<string, string> = {
+  Thailand: 'Asia', Indonesia: 'Asia', 'Sri Lanka': 'Asia', Kenya: 'Africa', 'United States': 'Americas', USA: 'Americas',
+  'Saint Barthélemy': 'Caribbean & Mexico', 'Costa Rica': 'Americas', Belize: 'Americas',
+};
+/** Keep every hotel in one of the 8 map regions so a stray value never becomes its own one-hotel chip. */
+function canonRegion(country: string, region: string): string {
+  if (MACRO_REGIONS.includes(region)) return region;
+  if (COUNTRY_REGION[country]) return COUNTRY_REGION[country];
+  const r = region.toLowerCase();
+  if (r.includes('maldives') || r.includes('indian ocean')) return 'Maldives & Indian Ocean';
+  if (r.includes('caribbean') || r.includes('mexico')) return 'Caribbean & Mexico';
+  if (r.includes('australia') || r.includes('pacific')) return 'Australia & Pacific';
+  if (r.includes('europe')) return 'Europe';
+  if (r.includes('middle east')) return 'Middle East';
+  if (r.includes('africa')) return 'Africa';
+  if (r.includes('america')) return 'Americas';
+  return region ? 'Asia' : 'Global';
+}
+
 export function resolveHotelThumbnail(id: string, rawHero?: string | null): string {
   const hero = String(rawHero || '').trim();
   const isBlocked =
@@ -208,7 +229,7 @@ export function buildPayload(raw: RawDirectory): StayOddsPayload {
       name: String(p.name || ''),
       location: String(p.city || ''),
       country: String(p.country || ''),
-      region: String(p.region || 'Global'),
+      region: canonRegion(String(p.country || ''), String(p.region || '')),
       lat: Number(p.lat || 0),
       lng: Number(p.lng || 0),
       brand: String(p.brand || ''),
