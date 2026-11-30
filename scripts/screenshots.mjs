@@ -32,7 +32,9 @@ const targets = [
   ['android-fold-open', { viewport: { width: 673, height: 841 }, deviceScaleFactor: 2.6, isMobile: true, hasTouch: true }],
 ];
 fs.mkdirSync('mockups', { recursive: true });
-const browser = await chromium.launch();
+const browser = await chromium.launch({
+  args: ['--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+});
 const errors = [];
 for (const [label, device] of targets) {
   const ctx = await browser.newContext({ ...device });
@@ -50,10 +52,10 @@ for (const [label, device] of targets) {
   }
   await ctx.close();
 }
-// Store screenshots at the exact sizes Apple and Google ask for
+// Store screenshots at the exact sizes Apple and Google ask for (7 distinct screens, zero duplicates)
 const storeScreens = [
   ['1-home', '/'],
-  ['2-search', '/?q=Maldives%20in%20March'],
+  ['2-map-globe', '/map'],
   ['3-explore', '/explore'],
   ['4-hotel', '/hotel/the-ungasan-bali'],
   ['5-compare', '/compare'],
@@ -64,6 +66,7 @@ const storeTargets = [
   ['apple-iphone-6.9', { viewport: { width: 440, height: 956 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }], // 1320x2868
   ['apple-iphone-6.3', { viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }], // 1206x2622
   ['apple-duo', { viewport: { width: 699, height: 1017 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }], // 1398x2034
+  ['apple-duo-open', { viewport: { width: 951, height: 669 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }], // 1902x1338
   ['apple-ipad-13', { viewport: { width: 1032, height: 1376 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }], // 2064x2752
   ['google-phone', { viewport: { width: 360, height: 640 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }], // 1080x1920
   ['google-tablet-7', { viewport: { width: 600, height: 960 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }], // 1200x1920
@@ -75,7 +78,7 @@ for (const [label, device] of storeTargets) {
   for (const [name, path] of storeScreens) {
     const page = await ctx.newPage();
     await page.goto(BASE + path, { waitUntil: 'networkidle', timeout: 60000 }).catch(() => {});
-    await page.waitForTimeout(6000);
+    await page.waitForTimeout(path === '/map' ? 8000 : 6000);
     await page.screenshot({ path: `mockups/store/${label}__${name}.png` });
     await page.close();
   }
