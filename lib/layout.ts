@@ -79,9 +79,11 @@ export function useFoldablePosture(): {
  */
 export function useAdaptiveLayout() {
   const { width, height } = useWindowDimensions();
-  // 600+ wide and reasonably tall = unfolded foldable, iPhone Duo inner display or tablet.
-  // The height check keeps landscape phones (about 400 tall) on the single-column layout.
-  const isSplitScreen = width >= 600 && height >= 500;
+  // Side-by-side split screen only on wide tablets (>= 760pt) or landscape unfolded foldables / iPhone Duo
+  // (width > height && width >= 600). Open vertical (portrait) iPhone Duo stays full-width single-column
+  // so cards breathe and the right pane is never crushed into a narrow sliver.
+  const isSplitScreen =
+    (width >= 760 && height >= 500) || (width >= 600 && height >= 500 && width > height);
   const isWideDesktop = width >= 1100;
   const gridColumns = width >= 1100 ? 3 : isSplitScreen ? 2 : 1;
 

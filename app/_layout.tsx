@@ -1,15 +1,3 @@
-import {
-  Fraunces_600SemiBold,
-  Fraunces_700Bold,
-} from '@expo-google-fonts/fraunces';
-import {
-  PlusJakartaSans_400Regular,
-  PlusJakartaSans_500Medium,
-  PlusJakartaSans_600SemiBold,
-  PlusJakartaSans_700Bold,
-  PlusJakartaSans_800ExtraBold,
-} from '@expo-google-fonts/plus-jakarta-sans';
-import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
@@ -21,17 +9,6 @@ import { StayOddsProvider } from '../lib/store';
 import { Colors, Fonts, useThemeColors } from '../lib/theme';
 
 export default function RootLayout() {
-  // Load Fraunces (editorial serif) + Plus Jakarta Sans (geometric UI sans) non-blockingly
-  useFonts({
-    Fraunces_600SemiBold,
-    Fraunces_700Bold,
-    PlusJakartaSans_400Regular,
-    PlusJakartaSans_500Medium,
-    PlusJakartaSans_600SemiBold,
-    PlusJakartaSans_700Bold,
-    PlusJakartaSans_800ExtraBold,
-  });
-
   // the whole app redraws in the new language when it changes
   const lang = useLanguage();
   const { isDark } = useThemeColors();

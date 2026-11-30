@@ -255,7 +255,7 @@ export function StayOddsHomeScreen() {
             thumbnail={h.thumbnail}
             gallery={h.gallery}
             height={256}
-            dotsBottom={106}
+            dotsBottom={94}
             onPress={() => handleOpenHotel(h)}
           />
 
@@ -1044,10 +1044,10 @@ const styles = StyleSheet.create({
   loadingText: { color: Colors.inkSecondary, fontSize: 14, fontFamily: Fonts.sansSemi, fontWeight: '600' },
 
   splitRoot: { flex: 1, flexDirection: 'row', backgroundColor: Colors.sand },
-  splitLeft: { width: '42%', minWidth: 320, borderRightWidth: 1, borderRightColor: Colors.border },
+  splitLeft: { width: '42%', minWidth: 320, borderRightWidth: 1, borderRightColor: Colors.border, overflow: 'hidden' },
   splitLeftHalf: { width: '50%', minWidth: 0 },
   splitPaneEqual: { flex: 1, minWidth: 0 },
-  splitRight: { flex: 1 },
+  splitRight: { flex: 1, minWidth: 0, overflow: 'hidden' },
 
   compareBanner: {
     flexDirection: 'row',
@@ -1153,11 +1153,11 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: '50%',
     left: '50%',
-    width: 56,
-    height: 56,
-    marginLeft: -28,
-    marginTop: -40,
-    borderRadius: 28,
+    width: 54,
+    height: 54,
+    marginLeft: -27,
+    marginTop: -60,
+    borderRadius: 27,
     backgroundColor: '#E62117',
     borderWidth: 3,
     borderColor: '#FFFFFF',

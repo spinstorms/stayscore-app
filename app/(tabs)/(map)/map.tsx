@@ -563,7 +563,9 @@ export function WorldMapScreen() {
               router.push({ pathname: '/hotel/[id]', params: { id: hotel.id } });
             }}
           >
-            <Text style={styles.primaryBtnText}>{t('Full Breakdown →')}</Text>
+            <Text style={styles.primaryBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+              {t('Full Breakdown →')}
+            </Text>
           </Pressable>
 
           <Pressable
@@ -631,11 +633,12 @@ export function WorldMapScreen() {
         data={carouselHotels}
         keyExtractor={(item) => item.id}
         horizontal
+        style={{ flexGrow: 0 }}
         showsHorizontalScrollIndicator={false}
         decelerationRate="fast"
         snapToInterval={carouselCardWidth + CAROUSEL_GAP}
         snapToAlignment="start"
-        contentContainerStyle={{ gap: CAROUSEL_GAP, paddingRight: 16 }}
+        contentContainerStyle={{ gap: CAROUSEL_GAP, paddingRight: 16, alignItems: 'flex-start' }}
         onMomentumScrollEnd={onCarouselSnap}
         getItemLayout={(_, index) => ({
           length: carouselCardWidth + CAROUSEL_GAP,
@@ -1139,9 +1142,9 @@ const styles = StyleSheet.create({
   tabletopBottom: {
     flex: 1,
     backgroundColor: '#0D151C',
-    paddingTop: 10,
-    gap: 10,
-    justifyContent: 'space-between',
+    paddingTop: 12,
+    gap: 12,
+    justifyContent: 'flex-start',
   },
 
   /* Right-side Floating Map Controls */

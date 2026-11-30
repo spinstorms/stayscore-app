@@ -1,13 +1,13 @@
 import { useColorScheme } from 'react-native';
 
 export const Fonts = {
-  serif: 'Fraunces_600SemiBold',
-  serifBold: 'Fraunces_700Bold',
-  sans: 'PlusJakartaSans_500Medium',
-  sansRegular: 'PlusJakartaSans_400Regular',
-  sansSemi: 'PlusJakartaSans_600SemiBold',
-  sansBold: 'PlusJakartaSans_700Bold',
-  sansExtra: 'PlusJakartaSans_800ExtraBold',
+  serif: undefined,
+  serifBold: undefined,
+  sans: undefined,
+  sansRegular: undefined,
+  sansSemi: undefined,
+  sansBold: undefined,
+  sansExtra: undefined,
 } as const;
 
 export const LightColors = {
