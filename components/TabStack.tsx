@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAdaptiveLayout, useAndroidBarSpace, useTabSideInsetStyle } from '../lib/layout';
 import { Colors } from '../lib/theme';
 
-type Tone = 'default' | 'uncharted' | 'sand' | 'band' | 'bandSand';
+type Tone = 'default' | 'uncharted' | 'sand' | 'band' | 'bandSand' | 'map';
 /** Colour zones, as on stayodds.com: hotels in sea-glass, the channel in orange, choosing in sand */
 export const TONES: Record<Tone, { header: string; tint: string; title: string; bg: string }> = {
   default: { header: Colors.bgWhite, tint: Colors.accent, title: Colors.inkPrimary, bg: Colors.bgCanvas },
@@ -14,6 +14,8 @@ export const TONES: Record<Tone, { header: string; tint: string; title: string; 
   // orange title band over a light page, as on stayodds.com's map, insights and holidays pages
   band: { header: Colors.uncharted, tint: '#FFFFFF', title: '#FFFFFF', bg: Colors.bgCanvas },
   bandSand: { header: Colors.uncharted, tint: '#FFFFFF', title: '#FFFFFF', bg: Colors.sand },
+  // the map runs edge to edge in the globe's own dark colour, so no light strip shows above it
+  map: { header: '#07131A', tint: '#FFFFFF', title: '#FFFFFF', bg: '#07131A' },
 };
 
 export function StayOddsWordmark() {

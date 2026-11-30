@@ -29,6 +29,9 @@ let INSIGHTS_UPDATED = '';
 const fmt = (x: number) => String(Number(x.toFixed(1)));
 
 /** Same sections, order and wording as stayodds.com/insights/. */
+/** two panels side by side from this window width (the open iPhone Duo is about 950) */
+const TWO_COL_MIN = 800;
+
 export function InsightsScreen() {
   const router = useRouter();
   const { hotels } = useStayOdds();
@@ -99,8 +102,8 @@ export function InsightsScreen() {
   const pr = d.price;
 
   const gridStyle = isSplitScreen ? styles.grid2 : undefined;
-  // iPad and wide screens: the panels sit two side by side
-  const twoCol = winWidth >= 1000;
+  // iPhone Duo open (about 950 wide), iPad and wide screens: the panels sit two side by side
+  const twoCol = winWidth >= TWO_COL_MIN;
 
   return (
     <ScrollView
@@ -446,7 +449,7 @@ function Panel({ eyebrow, title, sub, children, link: linkOverride }: { eyebrow:
   };
   const { width: panelWinW } = useWindowDimensions();
   return (
-    <View style={[styles.panelWrap, panelWinW >= 1000 && { width: '49%' }]}>
+    <View style={[styles.panelWrap, panelWinW >= TWO_COL_MIN && { width: '49%' }]}>
       <ViewShot ref={shotRef} options={{ format: 'png', quality: 1, result: 'tmpfile' }} style={styles.panel}>
         <View style={styles.shareBrand}>
           <Image source={require('../../../assets/images/stayodds-logo-white.png')} style={styles.shareLogo} />

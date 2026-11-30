@@ -88,7 +88,11 @@ export function WorldMapScreen() {
   const insets = useSafeAreaInsets();
   const railInsets = useRailInsets();
   const androidBarSpace = useAndroidBarSpace();
-  const { isSplitScreen } = useAdaptiveLayout();
+  const { isSplitScreen, width: winW, height: winH } = useAdaptiveLayout();
+  // wide but short window (iPhone Duo half-open "attach" position, landscape phones): the panels
+  // dock to the left at a fixed width so most of the globe stays visible
+  const shortLandscape = !isSplitScreen && winW > winH && winW >= 560;
+  const DOCK_W = 360;
 
   const [viewportId, setViewportId] = useState<string>('world');
   const params = useLocalSearchParams<{ scope?: string; awards?: string; match?: string }>();
@@ -744,7 +748,9 @@ export function WorldMapScreen() {
           <View
             style={[
               styles.mobileTopWrap,
-              { top: topOffset, left: leftInset, right: rightInset + 54 },
+              shortLandscape
+                ? { top: topOffset, left: leftInset, width: DOCK_W }
+                : { top: topOffset, left: leftInset, right: rightInset + 54 },
             ]}
             pointerEvents="box-none"
           >
@@ -785,7 +791,9 @@ export function WorldMapScreen() {
             <View
               style={[
                 styles.bottomSheetGlass,
-                { bottom: mobileBottomOffset, left: leftInset, right: rightInset },
+                shortLandscape
+                  ? { bottom: Math.max(insets.bottom, 10) + 6, left: leftInset, width: DOCK_W }
+                  : { bottom: mobileBottomOffset, left: leftInset, right: rightInset },
               ]}
             >
               <View style={styles.sheetTopBar}>
@@ -817,7 +825,7 @@ export function WorldMapScreen() {
                     </Text>
                   </Pressable>
 
-                  <View style={styles.miniLegendRow}>
+                  <View style={[styles.miniLegendRow, shortLandscape && { display: 'none' }]}>
                     <View style={[styles.legendDot, { backgroundColor: Colors.uncharted }]} />
                     <Text style={styles.miniLegendText}>{t('Our stays')}</Text>
                     <View style={[styles.legendDot, { backgroundColor: Colors.accent }]} />
@@ -840,8 +848,8 @@ export function WorldMapScreen() {
               {renderSelectedCard()}
 
               {sheetExpanded ? (
-                renderStaysList(220)
-              ) : visibleHotels.length > 1 ? (
+                renderStaysList(shortLandscape ? Math.max(120, winH - 330) : 220)
+              ) : visibleHotels.length > 1 && !shortLandscape ? (
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}

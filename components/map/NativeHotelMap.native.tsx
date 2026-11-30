@@ -26,20 +26,20 @@ const googleKey = (
 // read at run time leaves it out, so checking it here wrongly fell back to the dot map.
 export const nativeMapAvailable = IOS || process.env.EXPO_OS === 'android' || Boolean(googleKey);
 
-// Round badges with the Sun & Key (square, so they never stretch).
-// iPhone: 24pt badges from @2x/@3x files, so iOS draws them pin-sharp at their true size.
-// Android: the bitmap is drawn in pixels, so it keeps its own larger file.
-const PIN_ANDROID = { maxWidth: 34, maxHeight: 34 };
+// Small round dots (a white ring around the colour), so the globe stays readable with 1,600 hotels.
+// iPhone: 13pt dots from @2x/@3x files, so iOS draws them sharp at their true size.
+// Android: the bitmap is drawn in pixels, so it keeps its own file.
+const PIN_ANDROID = { maxWidth: 40, maxHeight: 40 };
 const PIN_SRC = IOS
   ? {
-      ours: require('../../assets/images/pins/pin-ours.png'),
-      global: require('../../assets/images/pins/pin-global.png'),
-      saved: require('../../assets/images/pins/pin-saved.png'),
+      ours: require('../../assets/images/pins/dot-ours.png'),
+      global: require('../../assets/images/pins/dot-global.png'),
+      saved: require('../../assets/images/pins/dot-saved.png'),
     }
   : {
-      ours: require('../../assets/images/pins/pin-ours-android.png'),
-      global: require('../../assets/images/pins/pin-global-android.png'),
-      saved: require('../../assets/images/pins/pin-saved-android.png'),
+      ours: require('../../assets/images/pins/dot-ours-android.png'),
+      global: require('../../assets/images/pins/dot-global-android.png'),
+      saved: require('../../assets/images/pins/dot-saved-android.png'),
     };
 const PIN_OPTS = IOS ? undefined : PIN_ANDROID;
 
