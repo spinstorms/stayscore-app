@@ -4,7 +4,6 @@ import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -13,14 +12,17 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ExploreCardGallery } from '../../../components/ExploreCardGallery';
 import { HotelDetailContent } from '../../../components/HotelDetailContent';
-import { StayOddsWordmark } from '../../../components/TabStack';
+import { lazyTab } from '../../../components/LazyTab';
+import { withRailShortcuts } from '../../../components/RailShortcuts';
+import { ShortlistModal } from '../../../components/ShortlistModal';
+import { SplitComparePane } from '../../../components/SplitComparePane';
 import { RequestResortModal } from '../../../components/SupportModals';
+import { StayOddsWordmark } from '../../../components/TabStack';
 import { getHotelVideoUrl, openExternalUrl } from '../../../lib/api';
 import { BRAND } from '../../../lib/brand';
-import { getBrandCategories, getMonthShortName, getPartnerPrograms, isBestInMonth } from '../../../lib/insights';
-import { formatPersonalScore, useAdaptiveLayout } from '../../../lib/layout';
-import { computeStayOdds, getTonePalette, getTripAdvisorUrl, isVisitedProperty } from '../../../lib/scoring';
 import {
   FEATURE_FILTERS,
   getForbesRank,
@@ -28,49 +30,62 @@ import {
   getW50BestRank,
   type VerifiedFeature,
 } from '../../../lib/features';
-import { useStayOdds } from '../../../lib/store';
-import { Colors } from '../../../lib/theme';
-import type { Hotel } from '../../../lib/types';
-import { lazyTab } from '../../../components/LazyTab';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { withRailShortcuts } from '../../../components/RailShortcuts';
-import { routes } from '../../../lib/nav';
+import { lightImpact } from '../../../lib/haptics';
 import { t } from '../../../lib/i18n';
+import { getBrandCategories, getMonthShortName, getPartnerPrograms, isBestInMonth } from '../../../lib/insights';
+import { formatPersonalScore, useAdaptiveLayout, useFoldablePosture } from '../../../lib/layout';
+import { routes } from '../../../lib/nav';
+import { computeStayOdds, getTripAdvisorUrl, isVisitedProperty } from '../../../lib/scoring';
+import { useStayOdds } from '../../../lib/store';
+import { Colors, Fonts, useThemeColors } from '../../../lib/theme';
+import type { Hotel } from '../../../lib/types';
 
 type Scope = 'all' | 'visited' | 'world' | 'saved';
 const IOS = process.env.EXPO_OS === 'ios';
 const stripEmoji = (s: string) => s.replace(/^[^A-Za-z0-9']+\s*/, '');
+
 export function StayOddsHomeScreen() {
   const router = useRouter();
+  const { colors, isDark } = useThemeColors();
   const { isSplitScreen, isWideDesktop } = useAdaptiveLayout();
+  const { isBook, foldGap } = useFoldablePosture();
   const {
     hotels,
     visitedCount,
     worldCount,
     shortlist,
+    tripCollections,
     toggleShortlist,
     isShortlisted,
+    selectedExploreHotelId,
+    setSelectedExploreHotelId,
+    setCompareA,
+    setCompareB,
     loading,
     refreshing,
     refresh,
   } = useStayOdds();
 
   const [scope, setScope] = useState<Scope>('all');
+  const [activeCollectionId, setActiveCollectionId] = useState<string>('all');
   const [region, setRegion] = useState('All');
   const [feature, setFeature] = useState<VerifiedFeature>('all');
   const [selectedMonth, setSelectedMonth] = useState<number>(0);
   const [search, setSearch] = useState('');
-  const [selectedId, setSelectedId] = useState<string>('taaktana-labuan-bajo');
   const [requestOpen, setRequestOpen] = useState(false);
-  // Android/web: the less-used filter rows sit behind a "Filters" chip so the front screen stays calm.
   const [filtersOpen, setFiltersOpen] = useState(false);
+
+  // Named Trip Shortlists sheet state
+  const [shortlistTarget, setShortlistTarget] = useState<{ id: string | null; name?: string } | null>(
+    null
+  );
+
+  // 1-Tap Split Compare state (dual-pane tablet / unfolded foldable)
+  const [compareMode, setCompareMode] = useState<'idle' | 'picking' | 'active'>('idle');
+  const [compareSecondId, setCompareSecondId] = useState<string | null>(null);
+
   const insets = useSafeAreaInsets();
-  // Filters go in the rail on iPhone and the open Duo. On the folded Duo the rail already holds
-  // the clock, the shortcuts and the tabs, so the filters stay in the page there instead.
   const foldedDuo = IOS && !isSplitScreen && (insets.left > 40 || insets.right > 40);
-  // Insets are all 0 for the first frame before iOS reports them, which briefly made the folded
-  // Duo look like an iPhone and put the filter button in its rail. Wait for real insets (every
-  // iPhone has a top inset) before choosing.
   const insetsKnown = insets.top > 0;
   const railFilters = IOS && insetsKnown && !foldedDuo;
 
@@ -83,11 +98,18 @@ export function StayOddsHomeScreen() {
     if (scope === 'visited') return hotels.filter(isVisitedProperty);
     if (scope === 'world') return hotels.filter((h) => !isVisitedProperty(h));
     if (scope === 'saved') {
+      if (activeCollectionId !== 'all') {
+        const col = tripCollections.find((c) => c.id === activeCollectionId);
+        if (col) {
+          const set = new Set(col.hotelIds);
+          return hotels.filter((h) => set.has(h.id));
+        }
+      }
       const set = new Set(shortlist);
       return hotels.filter((h) => set.has(h.id));
     }
     return hotels;
-  }, [hotels, scope, shortlist]);
+  }, [hotels, scope, shortlist, tripCollections, activeCollectionId]);
 
   const regions = useMemo(() => {
     const MACRO_ORDER = [
@@ -108,7 +130,6 @@ export function StayOddsHomeScreen() {
     return ['All', ...ordered];
   }, [scopedHotels]);
 
-  // Scores worked out once per hotel, not again inside every sort comparison
   const oddsCache = useMemo(() => new Map<string, ReturnType<typeof computeStayOdds>>(), [hotels]);
   const oddsOf = (h: Hotel) => {
     let o = oddsCache.get(h.id);
@@ -173,22 +194,48 @@ export function StayOddsHomeScreen() {
   }, [scopedHotels, region, feature, selectedMonth, search]);
 
   const selectedHotel = useMemo(
-    () => hotels.find((h) => h.id === selectedId) || filtered[0] || hotels[0] || null,
-    [hotels, filtered, selectedId]
+    () => hotels.find((h) => h.id === selectedExploreHotelId) || filtered[0] || hotels[0] || null,
+    [hotels, filtered, selectedExploreHotelId]
+  );
+
+  const compareSecondHotel = useMemo(
+    () => (compareSecondId ? hotels.find((h) => h.id === compareSecondId) || null : null),
+    [hotels, compareSecondId]
   );
 
   const handleOpenHotel = (h: Hotel) => {
+    lightImpact();
     if (isSplitScreen) {
-      setSelectedId(h.id);
+      if (compareMode === 'picking' || compareMode === 'active') {
+        if (selectedHotel && h.id === selectedHotel.id) {
+          setCompareMode('idle');
+          setCompareSecondId(null);
+          return;
+        }
+        setCompareSecondId(h.id);
+        setCompareMode('active');
+        return;
+      }
+      setSelectedExploreHotelId(h.id);
     } else {
+      setSelectedExploreHotelId(h.id);
       router.push({ pathname: '/hotel/[id]', params: { id: h.id } });
     }
   };
 
+  const handleHeartPress = (h: Hotel) => {
+    if (!isShortlisted(h.id)) {
+      toggleShortlist(h.id);
+    } else {
+      lightImpact();
+    }
+    setShortlistTarget({ id: h.id, name: h.name });
+  };
+
   const renderCard = ({ item: h, index }: { item: Hotel; index: number }) => {
     const o = computeStayOdds(h);
-    const palette = getTonePalette(o.statusTone);
     const active = isSplitScreen && selectedHotel?.id === h.id;
+    const isCompareSecond = isSplitScreen && compareMode === 'active' && compareSecondId === h.id;
     const topAward = o.officialAwards?.[0]?.label;
     const saved = isShortlisted(h.id);
     const isVerifiedTrack = o.scoreTrack === 'verified';
@@ -196,15 +243,28 @@ export function StayOddsHomeScreen() {
     return (
       <Pressable
         onPress={() => handleOpenHotel(h)}
-        style={[styles.card, active && styles.cardSelected]}
+        style={[
+          styles.card,
+          { backgroundColor: colors.sandCard, borderColor: colors.sandBorder },
+          active && { borderColor: colors.accent, borderWidth: 2 },
+          isCompareSecond && { borderColor: colors.uncharted, borderWidth: 2 },
+        ]}
       >
-        <View style={styles.cardHeroWrap}>
-          <Image source={{ uri: h.thumbnail }} style={styles.cardHeroImg} resizeMode="cover" />
-          {/* our video review: a YouTube play button right on the photo */}
+        <View style={[styles.cardHeroWrap, { backgroundColor: colors.navy }]}>
+          <ExploreCardGallery
+            thumbnail={h.thumbnail}
+            gallery={h.gallery}
+            height={256}
+            dotsBottom={106}
+            onPress={() => handleOpenHotel(h)}
+          />
+
+          {/* Our video review: YouTube play button right on the photo */}
           {h.videoId ? (
             <Pressable
               style={styles.playBtn}
               onPress={() => {
+                lightImpact();
                 const url = getHotelVideoUrl(h);
                 if (url) openExternalUrl(url);
               }}
@@ -217,8 +277,8 @@ export function StayOddsHomeScreen() {
           ) : null}
 
           {/* Top overlay: tier pill + heart shortlist toggle + floating Two-Track ring */}
-          <View style={styles.cardHeroTop}>
-            <View style={styles.topLeftPills}>
+          <View style={styles.cardHeroTop} pointerEvents="box-none">
+            <View style={styles.topLeftPills} pointerEvents="none">
               <View style={styles.rankBadge}>
                 <Text style={styles.rankBadgeText}>#{index + 1}</Text>
               </View>
@@ -226,21 +286,26 @@ export function StayOddsHomeScreen() {
                 style={[
                   styles.heroTag,
                   {
-                    backgroundColor: isVerifiedTrack ? Colors.accent : 'rgba(15, 23, 42, 0.78)',
+                    backgroundColor: isVerifiedTrack ? colors.uncharted : 'rgba(15, 23, 42, 0.78)',
                   },
                 ]}
               >
                 <Text style={styles.heroTagText}>{o.scoreTrackLabel}</Text>
               </View>
+              {isCompareSecond ? (
+                <View style={[styles.heroTag, { backgroundColor: colors.accent }]}>
+                  <Text style={styles.heroTagText}>VS B</Text>
+                </View>
+              ) : null}
             </View>
 
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Pressable
                 onPress={(e) => {
                   e.stopPropagation?.();
-                  toggleShortlist(h.id);
+                  handleHeartPress(h);
                 }}
-                accessibilityLabel={saved ? 'Remove from shortlist' : 'Save to shortlist'}
+                accessibilityLabel={saved ? 'Manage trip shortlists' : 'Save to shortlist'}
                 style={{
                   width: 36,
                   height: 36,
@@ -263,24 +328,38 @@ export function StayOddsHomeScreen() {
                 style={[
                   styles.ring,
                   isVerifiedTrack
-                    ? { backgroundColor: Colors.accent, borderColor: '#FFFFFF', borderWidth: 2.5 }
-                    : { backgroundColor: 'rgba(248, 250, 252, 0.94)', borderColor: '#0F766E', borderWidth: 2 },
+                    ? { backgroundColor: colors.uncharted, borderColor: '#FFFFFF', borderWidth: 2.5 }
+                    : {
+                        backgroundColor: isDark ? 'rgba(30, 28, 26, 0.94)' : 'rgba(248, 250, 252, 0.94)',
+                        borderColor: colors.accent,
+                        borderWidth: 2,
+                      },
                 ]}
               >
-                <Text style={[styles.ringPct, { color: isVerifiedTrack ? '#FFFFFF' : '#0F172A' }]}>
+                <Text
+                  style={[
+                    styles.ringPct,
+                    { color: isVerifiedTrack ? '#FFFFFF' : colors.inkPrimary },
+                  ]}
+                >
                   {o.greatStayOdds != null ? `${o.greatStayOdds}%` : topAward ? '★' : '—'}
                 </Text>
-                <Text style={[styles.ringLabel, { color: isVerifiedTrack ? '#FFFFFF' : '#0F766E' }]}>
+                <Text
+                  style={[
+                    styles.ringLabel,
+                    { color: isVerifiedTrack ? '#FFFFFF' : colors.accent },
+                  ]}
+                >
                   {o.greatStayOdds != null ? (isVerifiedTrack ? 'VERIFIED' : 'MARKET') : topAward ? 'AWARD' : 'OPEN'}
                 </Text>
               </View>
             </View>
           </View>
 
-          {/* Bottom frosted light glass overlay panel (Option 3 signature) */}
-          <View style={styles.cardBottomOverlay}>
+          {/* Bottom frosted overlay panel (adapts to Light & Dark mode) */}
+          <View style={styles.cardBottomOverlay} pointerEvents="box-none">
             {topAward ? (
-              <View style={styles.awardPill}>
+              <View style={[styles.awardPill, { backgroundColor: colors.teal }]} pointerEvents="none">
                 <Ionicons name="ribbon-outline" size={11} color="#FFFFFF" />
                 <Text style={styles.awardPillText} numberOfLines={1}>
                   {topAward}
@@ -288,13 +367,24 @@ export function StayOddsHomeScreen() {
               </View>
             ) : null}
 
-            <View style={styles.frostedInfoBox}>
+            <View
+              style={[
+                styles.frostedInfoBox,
+                {
+                  backgroundColor: isDark
+                    ? 'rgba(24, 22, 20, 0.92)'
+                    : 'rgba(255, 255, 255, 0.94)',
+                  borderWidth: isDark ? 1 : 0,
+                  borderColor: 'rgba(255, 255, 255, 0.08)',
+                },
+              ]}
+            >
               <View style={styles.frostedTopRow}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.hotelName} numberOfLines={1}>
+                  <Text style={[styles.hotelName, { color: colors.inkPrimary }]} numberOfLines={1}>
                     {h.name}
                   </Text>
-                  <Text style={styles.hotelLoc} numberOfLines={1}>
+                  <Text style={[styles.hotelLoc, { color: colors.inkSecondary }]} numberOfLines={1}>
                     {h.location}, {h.country}
                     {h.brand ? ` • ${h.brand}` : ''}
                   </Text>
@@ -304,16 +394,19 @@ export function StayOddsHomeScreen() {
                     e.stopPropagation?.();
                     openExternalUrl(getTripAdvisorUrl(h));
                   }}
-                  style={styles.taChip}
+                  style={[
+                    styles.taChip,
+                    { backgroundColor: colors.bgWhite, borderColor: colors.border },
+                  ]}
                 >
-                  <Text style={styles.taChipText}>TripAdvisor</Text>
-                  <Ionicons name="open-outline" size={11} color={Colors.inkSecondary} />
+                  <Text style={[styles.taChipText, { color: colors.inkSecondary }]}>TripAdvisor</Text>
+                  <Ionicons name="open-outline" size={11} color={colors.inkSecondary} />
                 </Pressable>
               </View>
 
               <View style={styles.frostedStatsRow}>
-                <Text style={styles.statText}>
-                  <Text style={styles.statBold}>
+                <Text style={[styles.statText, { color: colors.inkSecondary }]}>
+                  <Text style={[styles.statBold, { color: colors.inkPrimary }]}>
                     {o.personalScoreLabel
                       ? o.personalScoreLabel.replace(/ /g, '')
                       : o.firstHand
@@ -326,18 +419,25 @@ export function StayOddsHomeScreen() {
                   </Text>{' '}
                   {o.firstHand ? 'My Stay' : 'Tier'}
                 </Text>
-                <Text style={styles.statDot}>•</Text>
-                <Text style={styles.statText}>
-                  <Text style={[styles.statBold, o.verifiedGuest && { color: Colors.teal }]}>
+                <Text style={[styles.statDot, { color: colors.inkMuted }]}>•</Text>
+                <Text style={[styles.statText, { color: colors.inkSecondary }]}>
+                  <Text
+                    style={[
+                      styles.statBold,
+                      { color: o.verifiedGuest ? colors.teal : colors.inkPrimary },
+                    ]}
+                  >
                     {o.verifiedGuest
                       ? `${o.verifiedGuest.rating.toFixed(1)}/${o.verifiedGuest.scale}`
                       : 'Live'}
                   </Text>{' '}
                   Guests
                 </Text>
-                <Text style={styles.statDot}>•</Text>
-                <Text style={styles.statText}>
-                  <Text style={styles.statBold}>{o.opinionGap.deltaLabel}</Text>
+                <Text style={[styles.statDot, { color: colors.inkMuted }]}>•</Text>
+                <Text style={[styles.statText, { color: colors.inkSecondary }]}>
+                  <Text style={[styles.statBold, { color: colors.inkPrimary }]}>
+                    {o.opinionGap.deltaLabel}
+                  </Text>
                 </Text>
               </View>
             </View>
@@ -360,13 +460,11 @@ export function StayOddsHomeScreen() {
   ].filter(Boolean);
   const clearFilters = () => {
     setScope('all');
+    setActiveCollectionId('all');
     setFeature('all');
     setSelectedMonth(0);
   };
 
-  // iOS: filters and destinations live in the native header. On iPhone Duo the system moves
-  // these icon buttons into the side rail, so the folded front screen keeps just search,
-  // regions and the hotels.
   const iosToolbar = railFilters ? (
     <Stack.Toolbar placement="right">
       <Stack.Toolbar.Menu
@@ -375,7 +473,7 @@ export function StayOddsHomeScreen() {
             ? 'line.3.horizontal.decrease.circle.fill'
             : 'line.3.horizontal.decrease.circle'
         }
-        accessibilityLabel={t("Filters")}
+        accessibilityLabel={t('Filters')}
       >
         <Stack.Toolbar.Menu title="Show" inline>
           {(['all', 'visited', 'world', 'saved'] as const).map((val) => (
@@ -406,8 +504,11 @@ export function StayOddsHomeScreen() {
           ))}
         </Stack.Toolbar.Menu>
         <Stack.Toolbar.Menu title="More" inline>
+          <Stack.Toolbar.MenuAction icon="briefcase" onPress={() => setShortlistTarget({ id: null })}>
+            Trip Shortlists
+          </Stack.Toolbar.MenuAction>
           <Stack.Toolbar.MenuAction icon="trophy" onPress={() => router.push('/awards')}>
-            {t("Award lists")}
+            {t('Award lists')}
           </Stack.Toolbar.MenuAction>
           <Stack.Toolbar.MenuAction icon="plus.circle" onPress={() => setRequestOpen(true)}>
             Request a resort
@@ -419,70 +520,187 @@ export function StayOddsHomeScreen() {
           ) : null}
         </Stack.Toolbar.Menu>
       </Stack.Toolbar.Menu>
-      {/* One button only: the Duo rail also holds the tabs, and more buttons ran into them.
-          Holidays and Insights are tabs; award lists are in this menu. */}
     </Stack.Toolbar>
   ) : null;
 
   const listHeader = (
-    <View style={styles.navyHeaderPanel}>
+    <View style={[styles.navyHeaderPanel, { backgroundColor: colors.sand }]}>
       {!IOS && isSplitScreen ? (
-        <View style={{ marginTop: 6, marginBottom: 12 }}>
+        <View style={{ marginTop: 6, marginBottom: 8 }}>
           <StayOddsWordmark />
         </View>
       ) : null}
-      <View style={styles.searchWrap}>
-        <Ionicons name="search" size={17} color={Colors.inkSecondary} />
+
+      {/* 1-Tap Split Compare Picking Banner */}
+      {isSplitScreen && compareMode !== 'idle' && selectedHotel ? (
+        <View
+          style={[
+            styles.compareBanner,
+            {
+              backgroundColor: isDark ? '#2B1B14' : '#FFF5EE',
+              borderColor: colors.uncharted,
+            },
+          ]}
+        >
+          <Ionicons name="git-compare" size={16} color={colors.uncharted} />
+          <Text style={[styles.compareBannerText, { color: colors.inkPrimary }]} numberOfLines={2}>
+            {compareMode === 'picking'
+              ? `Tap any hotel below to compare with ${selectedHotel.name}`
+              : `Comparing ${selectedHotel.name} — tap another hotel to swap`}
+          </Text>
+          <Pressable
+            onPress={() => {
+              lightImpact();
+              setCompareMode('idle');
+              setCompareSecondId(null);
+            }}
+            hitSlop={8}
+            style={[styles.compareCancelPill, { backgroundColor: colors.bgWhite, borderColor: colors.border }]}
+          >
+            <Text style={[styles.compareCancelText, { color: colors.inkPrimary }]}>Done</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      <View
+        style={[
+          styles.searchWrap,
+          { backgroundColor: colors.bgWhite, borderColor: colors.border },
+        ]}
+      >
+        <Ionicons name="search" size={17} color={colors.inkSecondary} />
         <TextInput
           value={search}
           onChangeText={setSearch}
           placeholder={`Search ${BRAND.name}: Maldives, Bali, Four Seasons...`}
-          placeholderTextColor={Colors.inkMuted}
-          style={styles.searchInput}
+          placeholderTextColor={colors.inkMuted}
+          style={[styles.searchInput, { color: colors.inkPrimary }]}
           returnKeyType="search"
         />
         {search ? (
           <Pressable onPress={() => setSearch('')}>
-            <Ionicons name="close-circle" size={17} color={Colors.inkSecondary} />
+            <Ionicons name="close-circle" size={17} color={colors.inkSecondary} />
           </Pressable>
         ) : null}
       </View>
 
       {railFilters ? null : (
-      <View style={styles.scopeBar}>
-        {(
-          [
-            ['all', `All (${hotels.length})`],
-            ['visited', `Verified (${visitedCount})`],
-            ['world', `Global (${worldCount})`],
-            ['saved', `♥ ${savedCount}`],
-          ] as const
-        ).map(([val, lbl]) => (
+        <View style={[styles.scopeBar, { backgroundColor: colors.bgWhite, borderColor: colors.border }]}>
+          {(
+            [
+              ['all', `All (${hotels.length})`],
+              ['visited', `Verified (${visitedCount})`],
+              ['world', `Global (${worldCount})`],
+              ['saved', `♥ ${savedCount}`],
+            ] as const
+          ).map(([val, lbl]) => (
+            <Pressable
+              key={val}
+              onPress={() => {
+                lightImpact();
+                setScope(val);
+                setRegion('All');
+              }}
+              style={[
+                styles.scopeBtn,
+                scope === val && { backgroundColor: colors.accent },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.scopeText,
+                  { color: scope === val ? '#FFFFFF' : colors.inkSecondary },
+                ]}
+                numberOfLines={1}
+              >
+                {lbl}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+
+      {/* Named Trip Shortlists row when viewing Saved */}
+      {scope === 'saved' ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.regionRow}>
           <Pressable
-            key={val}
             onPress={() => {
-              setScope(val);
-              setRegion('All');
+              lightImpact();
+              setActiveCollectionId('all');
             }}
-            style={[styles.scopeBtn, scope === val && styles.scopeBtnActive]}
+            style={[
+              styles.tripPill,
+              {
+                backgroundColor: activeCollectionId === 'all' ? '#E11D48' : colors.bgWhite,
+                borderColor: activeCollectionId === 'all' ? '#E11D48' : colors.border,
+              },
+            ]}
           >
-            <Text style={[styles.scopeText, scope === val && styles.scopeTextActive]} numberOfLines={1}>
-              {lbl}
+            <Ionicons
+              name="heart"
+              size={12}
+              color={activeCollectionId === 'all' ? '#FFFFFF' : '#E11D48'}
+            />
+            <Text
+              style={[
+                styles.tripPillText,
+                { color: activeCollectionId === 'all' ? '#FFFFFF' : colors.inkPrimary },
+              ]}
+            >
+              All Saved ({savedCount})
             </Text>
           </Pressable>
-        ))}
-      </View>
-      )}
+
+          {tripCollections.map((col) => {
+            const on = activeCollectionId === col.id;
+            return (
+              <Pressable
+                key={col.id}
+                onPress={() => {
+                  lightImpact();
+                  setActiveCollectionId(col.id);
+                }}
+                style={[
+                  styles.tripPill,
+                  {
+                    backgroundColor: on ? colors.accent : colors.bgWhite,
+                    borderColor: on ? colors.accent : colors.border,
+                  },
+                ]}
+              >
+                <Ionicons name="briefcase-outline" size={12} color={on ? '#FFFFFF' : colors.accent} />
+                <Text style={[styles.tripPillText, { color: on ? '#FFFFFF' : colors.inkPrimary }]}>
+                  {col.name} ({col.hotelIds.length})
+                </Text>
+              </Pressable>
+            );
+          })}
+
+          <Pressable
+            onPress={() => {
+              lightImpact();
+              setShortlistTarget({ id: null });
+            }}
+            style={[
+              styles.tripPill,
+              { backgroundColor: colors.accentSoft, borderColor: colors.accentBorder },
+            ]}
+          >
+            <Ionicons name="add" size={14} color={colors.accent} />
+            <Text style={[styles.tripPillText, { color: colors.accent }]}>New Trip</Text>
+          </Pressable>
+        </ScrollView>
+      ) : null}
 
       {railFilters ? (
         activeFilterLabels.length ? (
-          <View style={styles.activeFilters}>
-            <Ionicons name="funnel" size={12} color={Colors.inkSecondary} />
-            <Text style={styles.activeFiltersText} numberOfLines={1}>
+          <View style={[styles.activeFilters, { backgroundColor: colors.bgWhite, borderColor: colors.border }]}>
+            <Ionicons name="funnel" size={12} color={colors.inkSecondary} />
+            <Text style={[styles.activeFiltersText, { color: colors.inkSecondary }]} numberOfLines={1}>
               {activeFilterLabels.join(' · ')}
             </Text>
             <Pressable onPress={clearFilters} hitSlop={8}>
-              <Text style={styles.activeFiltersClear}>{t("Clear")}</Text>
+              <Text style={[styles.activeFiltersClear, { color: colors.uncharted }]}>{t('Clear')}</Text>
             </Pressable>
           </View>
         ) : null
@@ -490,24 +708,50 @@ export function StayOddsHomeScreen() {
         <View style={styles.quickLinks}>
           <Pressable
             onPress={() => setFiltersOpen((o) => !o)}
-            style={[styles.quickLink, (filtersOpen || activeFilterLabels.length > 0) && styles.quickLinkOn]}
+            style={[
+              styles.quickLink,
+              { backgroundColor: colors.bgWhite, borderColor: colors.border },
+              (filtersOpen || activeFilterLabels.length > 0) && {
+                backgroundColor: colors.accentSoft,
+                borderColor: colors.accent,
+              },
+            ]}
           >
-            <Ionicons name="options-outline" size={15} color={Colors.inkPrimary} />
-            <Text style={styles.quickLinkText} numberOfLines={1}>
-              {t('Filters')}{activeFilterLabels.length ? ` (${activeFilterLabels.length})` : ''}
+            <Ionicons name="options-outline" size={15} color={colors.inkPrimary} />
+            <Text style={[styles.quickLinkText, { color: colors.inkPrimary }]} numberOfLines={1}>
+              {t('Filters')}
+              {activeFilterLabels.length ? ` (${activeFilterLabels.length})` : ''}
             </Text>
           </Pressable>
-          <Pressable onPress={() => router.push('/awards')} style={styles.quickLink} accessibilityLabel={t("Award lists")}>
-            <Ionicons name="trophy-outline" size={15} color={Colors.inkPrimary} />
-            <Text style={styles.quickLinkText} numberOfLines={1}>{t("Awards")}</Text>
+          <Pressable
+            onPress={() => router.push('/awards')}
+            style={[styles.quickLink, { backgroundColor: colors.bgWhite, borderColor: colors.border }]}
+            accessibilityLabel={t('Award lists')}
+          >
+            <Ionicons name="trophy-outline" size={15} color={colors.inkPrimary} />
+            <Text style={[styles.quickLinkText, { color: colors.inkPrimary }]} numberOfLines={1}>
+              {t('Awards')}
+            </Text>
           </Pressable>
-          <Pressable onPress={() => router.push(routes.holidays() as never)} style={styles.quickLink} accessibilityLabel={t("Holidays")}>
-            <Ionicons name="gift-outline" size={15} color={Colors.inkPrimary} />
-            <Text style={styles.quickLinkText} numberOfLines={1}>{t("Holidays")}</Text>
+          <Pressable
+            onPress={() => router.push(routes.holidays() as never)}
+            style={[styles.quickLink, { backgroundColor: colors.bgWhite, borderColor: colors.border }]}
+            accessibilityLabel={t('Holidays')}
+          >
+            <Ionicons name="gift-outline" size={15} color={colors.inkPrimary} />
+            <Text style={[styles.quickLinkText, { color: colors.inkPrimary }]} numberOfLines={1}>
+              {t('Holidays')}
+            </Text>
           </Pressable>
-          <Pressable onPress={() => router.push(routes.insights() as never)} style={styles.quickLink} accessibilityLabel="Guest insights">
-            <Ionicons name="stats-chart-outline" size={15} color={Colors.inkPrimary} />
-            <Text style={styles.quickLinkText} numberOfLines={1}>{t("Insights")}</Text>
+          <Pressable
+            onPress={() => router.push(routes.insights() as never)}
+            style={[styles.quickLink, { backgroundColor: colors.bgWhite, borderColor: colors.border }]}
+            accessibilityLabel="Guest insights"
+          >
+            <Ionicons name="stats-chart-outline" size={15} color={colors.inkPrimary} />
+            <Text style={[styles.quickLinkText, { color: colors.inkPrimary }]} numberOfLines={1}>
+              {t('Insights')}
+            </Text>
           </Pressable>
         </View>
       )}
@@ -518,89 +762,130 @@ export function StayOddsHomeScreen() {
           return (
             <Pressable
               key={r}
-              onPress={() => setRegion(r)}
-              style={[styles.regionPill, isActive && styles.regionPillActive]}
+              onPress={() => {
+                lightImpact();
+                setRegion(r);
+              }}
+              style={[
+                styles.regionPill,
+                {
+                  backgroundColor: isActive ? colors.accent : colors.bgWhite,
+                  borderColor: isActive ? colors.accent : colors.border,
+                },
+              ]}
             >
-              <Text style={[styles.regionText, isActive && styles.regionTextActive]}>{r === 'All' ? t('All') : t(r)}</Text>
+              <Text
+                style={[
+                  styles.regionText,
+                  { color: isActive ? '#FFFFFF' : colors.inkSecondary },
+                ]}
+              >
+                {r === 'All' ? t('All') : t(r)}
+              </Text>
             </Pressable>
           );
         })}
         {railFilters ? null : (
           <Pressable
             onPress={() => setRequestOpen(true)}
-            style={[styles.regionPill, { borderColor: Colors.accent, backgroundColor: 'rgba(11, 122, 122, 0.22)' }]}
+            style={[
+              styles.regionPill,
+              { borderColor: colors.accent, backgroundColor: colors.accentSoft },
+            ]}
           >
-            <Text style={[styles.regionText, { color: Colors.inkPrimary, fontWeight: '700' }]}>+ Request Resort</Text>
+            <Text style={[styles.regionText, { color: colors.accent, fontWeight: '700' }]}>
+              + Request Resort
+            </Text>
           </Pressable>
         )}
       </ScrollView>
 
       {!railFilters && filtersOpen ? (
         <>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={[styles.regionRow, { paddingTop: 2 }]}
-      >
-        {FEATURE_FILTERS.map((f) => {
-          const isActive = feature === f.id;
-          return (
-            <Pressable
-              key={f.id}
-              onPress={() => setFeature(f.id)}
-              style={[
-                styles.regionPill,
-                {
-                  borderColor: isActive ? '#38BDF8' : Colors.border,
-                  backgroundColor: isActive ? 'rgba(56, 189, 248, 0.22)' : Colors.sandCard,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.regionText,
-                  { color: isActive ? '#075985' : Colors.inkSecondary, fontSize: 11.5 },
-                ]}
-              >
-                {f.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={[styles.regionRow, { paddingTop: 2 }]}
+          >
+            {FEATURE_FILTERS.map((f) => {
+              const isActive = feature === f.id;
+              return (
+                <Pressable
+                  key={f.id}
+                  onPress={() => {
+                    lightImpact();
+                    setFeature(f.id);
+                  }}
+                  style={[
+                    styles.regionPill,
+                    {
+                      borderColor: isActive ? '#38BDF8' : colors.border,
+                      backgroundColor: isActive
+                        ? isDark
+                          ? 'rgba(56, 189, 248, 0.25)'
+                          : 'rgba(56, 189, 248, 0.18)'
+                        : colors.bgWhite,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.regionText,
+                      {
+                        color: isActive ? (isDark ? '#7DD3FC' : '#075985') : colors.inkSecondary,
+                        fontSize: 11.5,
+                      },
+                    ]}
+                  >
+                    {f.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={[styles.regionRow, { paddingTop: 2 }]}
-      >
-        {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((m) => {
-          const isActive = selectedMonth === m;
-          const label = m === 0 ? '☀ Any Month' : getMonthShortName(m);
-          return (
-            <Pressable
-              key={m}
-              onPress={() => setSelectedMonth(m)}
-              style={[
-                styles.regionPill,
-                {
-                  borderColor: isActive ? '#FBBF24' : Colors.border,
-                  backgroundColor: isActive ? 'rgba(251, 191, 36, 0.22)' : Colors.sandCard,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.regionText,
-                  { color: isActive ? '#92400E' : Colors.inkSecondary, fontSize: 11 },
-                ]}
-              >
-                {label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={[styles.regionRow, { paddingTop: 2 }]}
+          >
+            {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((m) => {
+              const isActive = selectedMonth === m;
+              const label = m === 0 ? '☀ Any Month' : getMonthShortName(m);
+              return (
+                <Pressable
+                  key={m}
+                  onPress={() => {
+                    lightImpact();
+                    setSelectedMonth(m);
+                  }}
+                  style={[
+                    styles.regionPill,
+                    {
+                      borderColor: isActive ? '#FBBF24' : colors.border,
+                      backgroundColor: isActive
+                        ? isDark
+                          ? 'rgba(251, 191, 36, 0.25)'
+                          : 'rgba(251, 191, 36, 0.22)'
+                        : colors.bgWhite,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.regionText,
+                      {
+                        color: isActive ? (isDark ? '#FDE68A' : '#92400E') : colors.inkSecondary,
+                        fontSize: 11,
+                      },
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
         </>
       ) : null}
     </View>
@@ -611,16 +896,16 @@ export function StayOddsHomeScreen() {
       <Ionicons
         name={scope === 'saved' ? 'heart-outline' : 'search-outline'}
         size={34}
-        color={Colors.inkMuted}
+        color={colors.inkMuted}
       />
-      <Text style={{ fontSize: 15, fontWeight: '700', color: Colors.inkPrimary, textAlign: 'center' }}>
+      <Text style={{ fontSize: 15, fontFamily: Fonts.sansBold, fontWeight: '700', color: colors.inkPrimary, textAlign: 'center' }}>
         {scope === 'saved' && savedCount === 0
           ? 'Your Shortlist is empty'
           : 'No resorts matched these filters'}
       </Text>
-      <Text style={{ fontSize: 13, color: Colors.inkSecondary, textAlign: 'center', lineHeight: 19 }}>
+      <Text style={{ fontSize: 13, fontFamily: Fonts.sans, color: colors.inkSecondary, textAlign: 'center', lineHeight: 19 }}>
         {scope === 'saved' && savedCount === 0
-          ? 'Tap the heart icon on any hotel card or breakdown page to save favourites right on your device.'
+          ? 'Tap the heart icon on any hotel card or breakdown page to organize trips right on your device.'
           : 'Try switching back to All or clearing a filter pill.'}
       </Text>
     </View>
@@ -628,18 +913,43 @@ export function StayOddsHomeScreen() {
 
   if (loading && !hotels.length) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={Colors.accent} />
-        <Text style={styles.loadingText}>Loading {BRAND.name} directory…</Text>
+      <View style={[styles.center, { backgroundColor: colors.sand }]}>
+        <ActivityIndicator size="large" color={colors.accent} />
+        <Text style={[styles.loadingText, { color: colors.inkSecondary }]}>
+          Loading {BRAND.name} directory…
+        </Text>
       </View>
     );
   }
 
+  const modals = (
+    <>
+      <RequestResortModal visible={requestOpen} onClose={() => setRequestOpen(false)} />
+      <ShortlistModal
+        visible={Boolean(shortlistTarget)}
+        hotelId={shortlistTarget?.id ?? null}
+        hotelName={shortlistTarget?.name}
+        onClose={() => setShortlistTarget(null)}
+      />
+    </>
+  );
+
   if (isSplitScreen) {
+    const showSplitCompare =
+      compareMode === 'active' && selectedHotel && compareSecondHotel && selectedHotel.id !== compareSecondHotel.id;
+    const creaseWidth = isBook ? foldGap : foldGap > 0 ? foldGap : 0;
+
     return (
-      <View style={styles.splitRoot}>
+      <View style={[styles.splitRoot, { backgroundColor: colors.sand }]}>
         {iosToolbar}
-        <View style={[styles.splitLeft, !isWideDesktop && styles.splitLeftHalf]}>
+        <View
+          style={[
+            styles.splitLeft,
+            { borderRightColor: colors.border },
+            isBook ? styles.splitPaneEqual : !isWideDesktop && styles.splitLeftHalf,
+            creaseWidth > 0 && { borderRightWidth: 0 },
+          ]}
+        >
           <FlatList
             data={filtered}
             keyExtractor={(item) => item.id}
@@ -647,19 +957,72 @@ export function StayOddsHomeScreen() {
             ListHeaderComponent={listHeader}
             ListEmptyComponent={emptyList}
             contentContainerStyle={styles.listContent}
-            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={Colors.accent} />}
+            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
           />
         </View>
+
+        {/* Clear crease band on unfolded foldables / iPhone Duo book pose */}
+        {creaseWidth > 0 ? (
+          <View
+            style={{
+              width: creaseWidth,
+              backgroundColor: colors.sand,
+              borderLeftWidth: 1,
+              borderRightWidth: 1,
+              borderColor: colors.borderSoft,
+            }}
+          />
+        ) : null}
+
         <View style={styles.splitRight}>
-          {selectedHotel ? <HotelDetailContent hotel={selectedHotel} isSidePane /> : null}
+          {showSplitCompare ? (
+            <SplitComparePane
+              hotelA={selectedHotel}
+              hotelB={compareSecondHotel}
+              onSwap={() => {
+                const prevA = selectedHotel.id;
+                setSelectedExploreHotelId(compareSecondHotel.id);
+                setCompareSecondId(prevA);
+              }}
+              onOpenFullCompare={() => {
+                setCompareA(selectedHotel.id);
+                setCompareB(compareSecondHotel.id);
+                router.push('/compare');
+              }}
+              onExitCompare={() => {
+                setCompareMode('idle');
+                setCompareSecondId(null);
+              }}
+              onSelectSingle={(h) => {
+                setSelectedExploreHotelId(h.id);
+                setCompareMode('idle');
+                setCompareSecondId(null);
+              }}
+            />
+          ) : selectedHotel ? (
+            <HotelDetailContent
+              hotel={selectedHotel}
+              isSidePane
+              comparingActive={compareMode !== 'idle'}
+              onStartCompare={() => {
+                lightImpact();
+                if (compareMode === 'idle') {
+                  setCompareMode('picking');
+                } else {
+                  setCompareMode('idle');
+                  setCompareSecondId(null);
+                }
+              }}
+            />
+          ) : null}
         </View>
-        <RequestResortModal visible={requestOpen} onClose={() => setRequestOpen(false)} />
+        {modals}
       </View>
     );
   }
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { backgroundColor: colors.sand }]}>
       {iosToolbar}
       <FlatList
         data={filtered}
@@ -668,9 +1031,9 @@ export function StayOddsHomeScreen() {
         ListHeaderComponent={listHeader}
         ListEmptyComponent={emptyList}
         contentContainerStyle={styles.listContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={Colors.accent} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
       />
-      <RequestResortModal visible={requestOpen} onClose={() => setRequestOpen(false)} />
+      {modals}
     </View>
   );
 }
@@ -678,90 +1041,113 @@ export function StayOddsHomeScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.sand },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: Colors.sand },
-  loadingText: { color: Colors.inkSecondary, fontSize: 14, fontWeight: '600' },
+  loadingText: { color: Colors.inkSecondary, fontSize: 14, fontFamily: Fonts.sansSemi, fontWeight: '600' },
 
   splitRoot: { flex: 1, flexDirection: 'row', backgroundColor: Colors.sand },
   splitLeft: { width: '42%', minWidth: 320, borderRightWidth: 1, borderRightColor: Colors.border },
-  // Foldables and iPhone Duo fold down the middle: an even split keeps the crease between list and detail.
   splitLeftHalf: { width: '50%', minWidth: 0 },
+  splitPaneEqual: { flex: 1, minWidth: 0 },
   splitRight: { flex: 1 },
 
+  compareBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 14,
+    borderWidth: 1.5,
+  },
+  compareBannerText: {
+    flex: 1,
+    fontSize: 12.5,
+    fontFamily: Fonts.sansBold,
+    fontWeight: '700',
+    lineHeight: 17,
+  },
+  compareCancelPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  compareCancelText: { fontSize: 11.5, fontFamily: Fonts.sansBold, fontWeight: '700' },
+
   listContent: { paddingBottom: 34, gap: 14 },
-  quickLinks: { flexDirection: 'row', gap: 6, marginBottom: 10 },
-  quickLinkOn: { backgroundColor: 'rgba(11, 122, 122, 0.22)', borderColor: Colors.accent },
+  quickLinks: { flexDirection: 'row', gap: 6, marginBottom: 4 },
   activeFilters: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginBottom: 8,
+    marginBottom: 4,
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 10,
-    backgroundColor: Colors.sand,
+    borderWidth: 1,
   },
-  activeFiltersText: { flex: 1, color: Colors.inkSecondary, fontSize: 12.5, fontWeight: '600' },
-  activeFiltersClear: { color: '#FDBA74', fontSize: 12.5, fontWeight: '700' },
+  activeFiltersText: { flex: 1, fontSize: 12.5, fontFamily: Fonts.sansSemi, fontWeight: '600' },
+  activeFiltersClear: { fontSize: 12.5, fontFamily: Fonts.sansBold, fontWeight: '700' },
   quickLink: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 5,
     paddingVertical: 9,
     borderRadius: 12,
-    backgroundColor: Colors.sand,
     borderWidth: 1,
-    borderColor: Colors.border,
   },
-  quickLinkText: { color: Colors.inkPrimary, fontWeight: '700', fontSize: 12 },
+  quickLinkText: { fontFamily: Fonts.sansBold, fontWeight: '700', fontSize: 12 },
 
   navyHeaderPanel: {
-    backgroundColor: Colors.sand,
     paddingHorizontal: 14,
     paddingTop: 6,
-    paddingBottom: 18,
+    paddingBottom: 14,
     borderBottomLeftRadius: 24,
     borderBottomRightRadius: 24,
-    gap: 11,
+    gap: 10,
     marginBottom: 4,
   },
   searchWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: Colors.sand,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: Colors.border,
     paddingHorizontal: 13,
     paddingVertical: 10,
   },
-  searchInput: { flex: 1, fontSize: 14, color: Colors.inkPrimary },
+  searchInput: { flex: 1, fontSize: 14, fontFamily: Fonts.sans },
 
   scopeBar: {
     flexDirection: 'row',
-    backgroundColor: Colors.sand,
     borderRadius: 999,
+    borderWidth: 1,
     padding: 3,
     gap: 4,
   },
   scopeBtn: { flex: 1, paddingVertical: 7, borderRadius: 999, alignItems: 'center' },
-  scopeBtnActive: { backgroundColor: Colors.accent },
-  scopeText: { fontSize: 11.5, fontWeight: '700', color: Colors.inkSecondary },
-  scopeTextActive: { color: '#FFFFFF' },
+  scopeText: { fontSize: 11.5, fontFamily: Fonts.sansBold, fontWeight: '700' },
+
+  tripPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  tripPillText: { fontSize: 12, fontFamily: Fonts.sansBold, fontWeight: '700' },
 
   regionRow: { gap: 8, paddingVertical: 2 },
   regionPill: {
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 999,
-    backgroundColor: Colors.sand,
     borderWidth: 1,
-    borderColor: Colors.border,
   },
-  regionPillActive: { backgroundColor: Colors.accent, borderColor: Colors.accent },
-  regionText: { fontSize: 12, fontWeight: '700', color: Colors.inkSecondary },
-  regionTextActive: { color: '#FFFFFF' },
+  regionText: { fontSize: 12, fontFamily: Fonts.sansBold, fontWeight: '700' },
 
   playBtn: {
     position: 'absolute',
@@ -782,10 +1168,8 @@ const styles = StyleSheet.create({
   },
   card: {
     marginHorizontal: 14,
-    backgroundColor: Colors.sandCard,
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: Colors.sandBorder,
     overflow: 'hidden',
     shadowColor: '#0F172A',
     shadowOpacity: 0.08,
@@ -793,18 +1177,9 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 3,
   },
-  cardSelected: {
-    borderColor: Colors.accent,
-    borderWidth: 2,
-  },
   cardHeroWrap: {
     position: 'relative',
     height: 256,
-    backgroundColor: Colors.navy,
-  },
-  cardHeroImg: {
-    width: '100%',
-    height: '100%',
   },
   cardHeroTop: {
     position: 'absolute',
@@ -814,6 +1189,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
+    zIndex: 6,
   },
   topLeftPills: {
     flexDirection: 'row',
@@ -827,25 +1203,24 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 999,
   },
-  rankBadgeText: { fontSize: 10.5, fontWeight: '800', color: '#FFFFFF' },
+  rankBadgeText: { fontSize: 10.5, fontFamily: Fonts.sansExtra, fontWeight: '800', color: '#FFFFFF' },
   heroTag: {
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
   },
-  heroTagText: { fontSize: 10.5, fontWeight: '800', color: '#FFFFFF' },
+  heroTagText: { fontSize: 10.5, fontFamily: Fonts.sansExtra, fontWeight: '800', color: '#FFFFFF' },
 
   ring: {
     width: 56,
     height: 56,
     borderRadius: 28,
     borderWidth: 3.5,
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ringPct: { fontSize: 15, fontWeight: '900', color: Colors.navy, lineHeight: 17 },
-  ringLabel: { fontSize: 7.5, fontWeight: '800', color: Colors.inkMuted, letterSpacing: 0.4 },
+  ringPct: { fontSize: 15, fontFamily: Fonts.sansExtra, fontWeight: '900', lineHeight: 17 },
+  ringLabel: { fontSize: 7.5, fontFamily: Fonts.sansExtra, fontWeight: '800', letterSpacing: 0.4 },
 
   cardBottomOverlay: {
     position: 'absolute',
@@ -853,21 +1228,20 @@ const styles = StyleSheet.create({
     right: 10,
     bottom: 10,
     gap: 6,
+    zIndex: 6,
   },
   awardPill: {
     alignSelf: 'flex-end',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: Colors.teal,
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
-  awardPillText: { fontSize: 10.5, fontWeight: '800', color: '#FFFFFF' },
+  awardPillText: { fontSize: 10.5, fontFamily: Fonts.sansExtra, fontWeight: '800', color: '#FFFFFF' },
 
   frostedInfoBox: {
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
     borderRadius: 16,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -879,17 +1253,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
   },
-  hotelName: { fontSize: 16.5, fontWeight: '800', color: Colors.navy },
-  hotelLoc: { fontSize: 11.5, color: Colors.inkSecondary, marginTop: 1 },
+  hotelName: { fontSize: 16.5, fontFamily: Fonts.serifBold, fontWeight: '700' },
+  hotelLoc: { fontSize: 11.5, fontFamily: Fonts.sans, marginTop: 1 },
   frostedStatsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     flexWrap: 'wrap',
   },
-  statText: { fontSize: 11.5, color: Colors.inkSecondary, fontWeight: '500' },
-  statBold: { fontWeight: '800', color: Colors.navy },
-  statDot: { fontSize: 11, color: Colors.inkMuted },
+  statText: { fontSize: 11.5, fontFamily: Fonts.sans, fontWeight: '500' },
+  statBold: { fontFamily: Fonts.sansExtra, fontWeight: '800' },
+  statDot: { fontSize: 11 },
 
   taChip: {
     flexDirection: 'row',
@@ -899,10 +1273,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: Colors.border,
-    backgroundColor: '#FFFFFF',
   },
-  taChipText: { fontSize: 10.5, fontWeight: '700', color: Colors.inkSecondary },
+  taChipText: { fontSize: 10.5, fontFamily: Fonts.sansBold, fontWeight: '700' },
 });
 
 export default lazyTab(withRailShortcuts(StayOddsHomeScreen));

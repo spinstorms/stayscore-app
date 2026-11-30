@@ -1,15 +1,79 @@
+import { useHinge, type Hinge } from 'expo-hinge';
 import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+export type FoldablePosture = 'tabletop' | 'book' | 'flat' | 'closed' | 'standard';
+export type VerticalBarEdge = 'left' | 'right' | null;
+
+/** 40pt clearance band around the horizontal/vertical fold hinge so controls never sit on the crease. */
+export const FOLD_DIVISION_BAND = 40;
+
+/**
+ * Unified foldable & iPhone Duo posture hook powered by `expo-hinge` (iOS 27.1+ UIHingeInteraction
+ * & Android Jetpack WindowManager FoldingFeature) + `react-native-safe-area-context`.
+ */
+export function useFoldablePosture(): {
+  hinge: Hinge | null;
+  posture: FoldablePosture;
+  isTabletop: boolean;
+  isBook: boolean;
+  isUnfolded: boolean;
+  foldGap: number;
+  verticalBarEdge: VerticalBarEdge;
+  safeEdges: { top: number; bottom: number; left: number; right: number };
+} {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  let hinge: Hinge | null = null;
+  try {
+    hinge = useHinge();
+  } catch {
+    hinge = null;
+  }
+
+  const verticalBarEdge: VerticalBarEdge =
+    insets.left > 40 ? 'left' : insets.right > 40 ? 'right' : null;
+
+  let posture: FoldablePosture = 'standard';
+  if (hinge) {
+    const partial =
+      hinge.status === 'partiallyOpen' ||
+      (hinge.status !== 'closed' && hinge.angle >= 45 && hinge.angle <= 155);
+    if (hinge.status === 'closed' || hinge.angle < 15) {
+      posture = 'closed';
+    } else if (partial) {
+      // Horizontal hinge (wider than tall) = tabletop pose; vertical hinge (taller or square book) = book pose
+      posture = width >= height ? 'tabletop' : 'book';
+    } else if (hinge.status === 'fullyOpen' && width >= 600) {
+      posture = 'flat';
+    }
+  }
+
+  const isTabletop = posture === 'tabletop';
+  const isBook = posture === 'book';
+  const isUnfolded = posture === 'flat' || posture === 'book';
+  const foldGap = isTabletop || isBook ? FOLD_DIVISION_BAND : posture === 'flat' ? 16 : 0;
+
+  return {
+    hinge,
+    posture,
+    isTabletop,
+    isBook,
+    isUnfolded,
+    foldGap,
+    verticalBarEdge,
+    safeEdges: {
+      top: insets.top,
+      bottom: insets.bottom,
+      left: insets.left,
+      right: insets.right,
+    },
+  };
+}
 
 /**
  * Adaptive layout hook for standard phones, iPhone Duo (outer + inner display),
  * Android foldables (Galaxy Z Fold / Pixel Fold) and iPads.
- *
- * Reference sizes (points):
- *  - iPhone Duo outer display: 466 x 678, with an 84pt rail inset on one side
- *  - iPhone Duo inner display: 951 x 669 open (landscape), 669 x 951 in portrait
- *  - iPhone Duo Split View window: 469 wide
- *  - Galaxy Z Fold / Pixel Fold inner display: roughly 600-700 wide unfolded
  *
  * Always read at render time: the window changes size on fold/unfold and in Split View.
  */
@@ -33,7 +97,7 @@ export function useAdaptiveLayout() {
 
 /**
  * Left/right safe-area padding for a screen's content. On iPhone Duo the system rail
- * (header, toolbar and tab controls) sits on the left or right edge with an 84pt inset;
+ * (header, toolbar and tab controls) sits on the left or right edge (`verticalBarEdge`);
  * on landscape phones this keeps content clear of the notch. Zero everywhere else.
  */
 export function useSideInsetStyle() {
@@ -50,14 +114,12 @@ export const ANDROID_BAR_HEIGHT = 64;
 
 /**
  * Space taken by the rail on each side of a tab screen: the iPhone Duo's system rail (safe-area
- * inset), or the floating rail on unfolded Android, which now floats over the screen.
+ * inset on whichever `verticalBarEdge` holds the rail), or the floating rail on unfolded Android.
  * `rail: false` for pushed screens, where Android has no rail.
  */
 export function useRailInsets(opts?: { rail?: boolean }) {
   const insets = useSafeAreaInsets();
   const { isSplitScreen } = useAdaptiveLayout();
-  // the Android rail floats over the screen, so tab screens keep their content clear of it
-  // web (stayodds web app and the store screenshots) uses the same floating rail and bar as Android
   const androidRail = opts?.rail !== false && process.env.EXPO_OS !== 'ios' && isSplitScreen;
   return { left: insets.left + (androidRail ? ANDROID_RAIL_WIDTH : 0), right: insets.right };
 }
@@ -75,10 +137,7 @@ export function useAndroidBarSpace() {
 }
 
 /**
- * Seamless rail: the screen's own colours run underneath the rail instead of stopping beside it.
- *  - root: on the screen's outer view, so its background covers the rail area
- *  - pad: on the content, so text and buttons stay clear of the rail
- *  - band(h): on a full-width coloured strip (a banner) inside padded content, so it reaches the edge too
+ * Seamless rail helper retained for compatibility.
  */
 export function useBleed(opts?: { rail?: boolean }) {
   const { left: l, right: r } = useRailInsets(opts);

@@ -1,9 +1,24 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { fetchStayOddsData, loadBundledSnapshot, loadCachedDataWithMeta } from './api';
+import { lightImpact } from './haptics';
 import type { AffiliateDeal, Hotel, VideoItem } from './types';
 
 const SHORTLIST_STORAGE_KEY = 'stayodds_shortlist_v1';
+const COLLECTIONS_STORAGE_KEY = 'stayodds_trip_collections_v1';
+
+export interface TripCollection {
+  id: string;
+  name: string;
+  hotelIds: string[];
+  createdAt: number;
+}
+
+export interface PersistedMapCamera {
+  latitude: number;
+  longitude: number;
+  zoom: number;
+}
 
 interface StayOddsContextValue {
   hotels: Hotel[];
@@ -19,12 +34,27 @@ interface StayOddsContextValue {
   compareB: string;
   compareC: string | null;
   shortlist: string[];
+  tripCollections: TripCollection[];
+  /** Preserved across fold/unfold transitions between outer and inner displays */
+  selectedExploreHotelId: string;
+  setSelectedExploreHotelId: (id: string) => void;
+  mapViewportId: string;
+  setMapViewportId: (id: string) => void;
+  selectedMapHotelId: string | null;
+  setSelectedMapHotelId: (id: string | null) => void;
+  lastMapCamera: PersistedMapCamera | null;
+  setLastMapCamera: (cam: PersistedMapCamera | null) => void;
   setCompareA: (id: string) => void;
   setCompareB: (id: string) => void;
   setCompareC: (id: string | null) => void;
   pushToCompare: (id: string) => void;
   toggleShortlist: (id: string) => void;
   isShortlisted: (id: string) => boolean;
+  createTripCollection: (name: string, initialHotelId?: string) => TripCollection | null;
+  renameTripCollection: (collectionId: string, name: string) => void;
+  deleteTripCollection: (collectionId: string) => void;
+  toggleHotelInCollection: (collectionId: string, hotelId: string) => void;
+  getCollectionsForHotel: (hotelId: string) => TripCollection[];
   refresh: () => Promise<void>;
 }
 
@@ -44,6 +74,13 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
   const [compareB, setCompareB] = useState('st-regis-bali');
   const [compareC, setCompareC] = useState<string | null>(null);
   const [shortlist, setShortlist] = useState<string[]>([]);
+  const [tripCollections, setTripCollections] = useState<TripCollection[]>([]);
+
+  // Preserved across fold/unfold posture changes
+  const [selectedExploreHotelId, setSelectedExploreHotelId] = useState('taaktana-labuan-bajo');
+  const [mapViewportId, setMapViewportId] = useState('world');
+  const [selectedMapHotelId, setSelectedMapHotelId] = useState<string | null>(null);
+  const [lastMapCamera, setLastMapCamera] = useState<PersistedMapCamera | null>(null);
 
   const hydrate = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -75,7 +112,31 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
       })
       .catch(() => {});
 
-    const apply = (data: { hotels: Hotel[]; visitedCount: number; worldCount: number; videos: VideoItem[]; shorts: VideoItem[]; deals: AffiliateDeal[] }) => {
+    AsyncStorage.getItem(COLLECTIONS_STORAGE_KEY)
+      .then((raw) => {
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          const valid = parsed.filter(
+            (c): c is TripCollection =>
+              c &&
+              typeof c.id === 'string' &&
+              typeof c.name === 'string' &&
+              Array.isArray(c.hotelIds)
+          );
+          setTripCollections(valid);
+        }
+      })
+      .catch(() => {});
+
+    const apply = (data: {
+      hotels: Hotel[];
+      visitedCount: number;
+      worldCount: number;
+      videos: VideoItem[];
+      shorts: VideoItem[];
+      deals: AffiliateDeal[];
+    }) => {
       setHotels(data.hotels);
       setVisitedCount(data.visitedCount);
       setWorldCount(data.worldCount);
@@ -84,8 +145,7 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
       setDeals(data.deals);
       setLoading(false);
     };
-    // Open instantly: the last saved copy, or the copy bundled into the app. Then refresh quietly
-    // in the background (no spinner) when the saved copy is older than 12 hours.
+
     loadCachedDataWithMeta()
       .then((cached) => {
         if (cached && cached.data.hotels.length) {
@@ -113,16 +173,136 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
     [compareA]
   );
 
-  const toggleShortlist = useCallback((id: string) => {
-    setShortlist((prev) => {
-      const exists = prev.includes(id);
-      const next = exists ? prev.filter((x) => x !== id) : [id, ...prev];
-      AsyncStorage.setItem(SHORTLIST_STORAGE_KEY, JSON.stringify(next)).catch(() => {});
-      return next;
-    });
+  const persistCollections = useCallback((next: TripCollection[]) => {
+    AsyncStorage.setItem(COLLECTIONS_STORAGE_KEY, JSON.stringify(next)).catch(() => {});
   }, []);
 
-  const isShortlisted = useCallback((id: string) => shortlist.includes(id), [shortlist]);
+  const persistShortlist = useCallback((next: string[]) => {
+    AsyncStorage.setItem(SHORTLIST_STORAGE_KEY, JSON.stringify(next)).catch(() => {});
+  }, []);
+
+  const toggleShortlist = useCallback(
+    (id: string) => {
+      lightImpact();
+      setShortlist((prev) => {
+        const exists = prev.includes(id);
+        const next = exists ? prev.filter((x) => x !== id) : [id, ...prev];
+        persistShortlist(next);
+        if (exists) {
+          // Removing from All Saved also removes from named trip collections
+          setTripCollections((cols) => {
+            const updated = cols.map((c) =>
+              c.hotelIds.includes(id) ? { ...c, hotelIds: c.hotelIds.filter((h) => h !== id) } : c
+            );
+            persistCollections(updated);
+            return updated;
+          });
+        }
+        return next;
+      });
+    },
+    [persistShortlist, persistCollections]
+  );
+
+  const createTripCollection = useCallback(
+    (rawName: string, initialHotelId?: string): TripCollection | null => {
+      const name = rawName.trim();
+      if (!name) return null;
+      lightImpact();
+      const created: TripCollection = {
+        id: `trip_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        name,
+        hotelIds: initialHotelId ? [initialHotelId] : [],
+        createdAt: Date.now(),
+      };
+      setTripCollections((prev) => {
+        const next = [created, ...prev];
+        persistCollections(next);
+        return next;
+      });
+      if (initialHotelId) {
+        setShortlist((prev) => {
+          if (prev.includes(initialHotelId)) return prev;
+          const next = [initialHotelId, ...prev];
+          persistShortlist(next);
+          return next;
+        });
+      }
+      return created;
+    },
+    [persistCollections, persistShortlist]
+  );
+
+  const renameTripCollection = useCallback(
+    (collectionId: string, rawName: string) => {
+      const name = rawName.trim();
+      if (!name) return;
+      setTripCollections((prev) => {
+        const next = prev.map((c) => (c.id === collectionId ? { ...c, name } : c));
+        persistCollections(next);
+        return next;
+      });
+    },
+    [persistCollections]
+  );
+
+  const deleteTripCollection = useCallback(
+    (collectionId: string) => {
+      lightImpact();
+      setTripCollections((prev) => {
+        const next = prev.filter((c) => c.id !== collectionId);
+        persistCollections(next);
+        return next;
+      });
+    },
+    [persistCollections]
+  );
+
+  const toggleHotelInCollection = useCallback(
+    (collectionId: string, hotelId: string) => {
+      lightImpact();
+      setTripCollections((prev) => {
+        let added = false;
+        const next = prev.map((c) => {
+          if (c.id !== collectionId) return c;
+          const has = c.hotelIds.includes(hotelId);
+          if (!has) added = true;
+          return {
+            ...c,
+            hotelIds: has ? c.hotelIds.filter((x) => x !== hotelId) : [hotelId, ...c.hotelIds],
+          };
+        });
+        persistCollections(next);
+        if (added) {
+          setShortlist((cur) => {
+            if (cur.includes(hotelId)) return cur;
+            const sNext = [hotelId, ...cur];
+            persistShortlist(sNext);
+            return sNext;
+          });
+        }
+        return next;
+      });
+    },
+    [persistCollections, persistShortlist]
+  );
+
+  const allShortlistSet = useMemo(() => {
+    const s = new Set(shortlist);
+    for (const c of tripCollections) {
+      for (const hid of c.hotelIds) s.add(hid);
+    }
+    return s;
+  }, [shortlist, tripCollections]);
+
+  const effectiveShortlist = useMemo(() => Array.from(allShortlistSet), [allShortlistSet]);
+
+  const isShortlisted = useCallback((id: string) => allShortlistSet.has(id), [allShortlistSet]);
+
+  const getCollectionsForHotel = useCallback(
+    (hotelId: string) => tripCollections.filter((c) => c.hotelIds.includes(hotelId)),
+    [tripCollections]
+  );
 
   return (
     <StayOddsContext.Provider
@@ -139,13 +319,27 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
         compareA,
         compareB,
         compareC,
-        shortlist,
+        shortlist: effectiveShortlist,
+        tripCollections,
+        selectedExploreHotelId,
+        setSelectedExploreHotelId,
+        mapViewportId,
+        setMapViewportId,
+        selectedMapHotelId,
+        setSelectedMapHotelId,
+        lastMapCamera,
+        setLastMapCamera,
         setCompareA,
         setCompareB,
         setCompareC,
         pushToCompare,
         toggleShortlist,
         isShortlisted,
+        createTripCollection,
+        renameTripCollection,
+        deleteTripCollection,
+        toggleHotelInCollection,
+        getCollectionsForHotel,
         refresh: () => hydrate(true),
       }}
     >

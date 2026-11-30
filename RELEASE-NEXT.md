@@ -1,21 +1,18 @@
-# Next iOS release: what's waiting and how to ship it
+# Next Release: StayOdds v1.0.1 (Native EAS Binary Rebuild — iOS & Android)
 
-Apple is reviewing **1.0 (build 15)**, built from commit `d997efc`. Everything below was made after that build.
+Apple approved **1.0 (build 15)**, which is live on the App Store without OTA updates. **v1.0.1** (`ios.buildNumber: "2"`, `android.versionCode: 2`) adds new native modules (`expo-hinge`, `expo-glass-effect`, bundled `Fraunces` & `Plus Jakarta Sans` fonts, automatic Dark Mode) and therefore ships as a fresh native EAS binary build for both iOS and Android (`eas build --platform all --profile production`).
 
-## How it reaches iPhones (no new build needed)
+## v1.0.1 Cross-Platform UI/UX & Foldable Upgrade (30 Nov)
 
-Build 15 is on the `production` update channel with runtime `1.0.0`, and nothing native has changed since
-(`app.json`, `package.json`, `eas.json` and plugins are unchanged). So once Apple approves 1.0:
+- **Bottom Navigation Consistency (`FloatingTabBar.tsx`, `app/(tabs)/_layout.tsx`):** Folded Android phones now use the exact same 5-tab bar as iOS (`Home`, `Explore`, `Map`, `Compare`, `Insights`), with `Watch` and `Deals` moved to compact Liquid Glass header pills on `TripHome.tsx`.
+- **Map Clustering, Score-Pill Pins & Synced Carousel (`lib/mapCluster.ts`, `NativeHotelMap.native.tsx`, `map.tsx`):** Dense markers cluster into count bubbles when zoomed out and expand into color-coded StayOdds % score pills (`96%` burnt-orange for Uncharted Verified, teal for Global, rose for Saved) when zoomed in. Added a horizontal swipeable bottom card carousel synced with the map camera and a collapsible tablet/foldable drawer shrinking to a floating pill (`World · N stays`).
+- **Home Discovery Chips & Explore Card Carousels (`TripHome.tsx`, `ExploreCardGallery.tsx`, `explore.tsx`):** Added 1-tap horizontal discovery chips (`3 MICHELIN Keys`, `Maldives Overwater`, `Best Value 5★`, `Hidden Gems`, `Winter Sun`) under the Home search bar and horizontal swipeable photo galleries with pagination dots directly on Explore cards.
+- **1-Tap Split Compare (`SplitComparePane.tsx`, `HotelDetailContent.tsx`, `explore.tsx`):** Added a `"Compare with…"` button in the dual-pane Explore detail header so tapping a second hotel turns the right pane into an instant side-by-side StayOdds category breakdown.
+- **Named Trip Shortlists (`lib/store.tsx`, `ShortlistModal.tsx`):** Upgraded saved hotels so users can organize favourites into named trip collections (e.g., `Maldives 2027`, `Japan & Vietnam`) alongside `All Saved`.
+- **Editorial Typography, Adaptive Dark Mode, Haptics & iOS 26+ Liquid Glass (`lib/theme.ts`, `GlassSurface.tsx`, `lib/haptics.ts`):** Enabled `"userInterfaceStyle": "automatic"` with warm-charcoal Dark Mode (`#141312` canvas / `#1E1C1A` elevated cards), bundled `Fraunces` serif + `Plus Jakarta Sans`, added `expo-haptics` light impact feedback, and wrapped floating map/header controls in `expo-glass-effect` (`GlassView`) guarded by `isGlassEffectAPIAvailable()` and `AccessibilityInfo.isReduceTransparencyEnabled()`.
+- **iPhone Duo & Android Foldable Posture Support (`lib/layout.ts`, `map.tsx`, `HotelDetailContent.tsx`, `explore.tsx`, `compare.tsx`):** Integrated `expo-hinge` + `react-native-safe-area-context` for unified Tabletop (`40pt` horizontal fold division band splitting Map/YouTube video on top and carousel/scorecard on bottom), Book/Unfolded vertical crease clearance in Explore & Compare, `verticalBarEdge` safe-area padding, and fold-preserved hotel/map camera state. Verified `eas.json` uses `"image": "latest"` (SDK 58 / Xcode 27.1+) for edge-to-edge iPhone Duo builds.
 
-1. Run **Over-the-air update (Android)** by hand in GitHub Actions with **Include iOS** ticked.
-2. iPhones and iPads pick up every change below the next time the app opens. No EAS build is used.
-
-Only build a new binary if a change needs native code (a new package with native code, app.json
-permissions, icons, splash, plugins). If one is ever needed: bump `version` in app.json to 1.0.1 **at build
-time only** (the update channel follows the app version, so bumping early would cut existing phones off
-over-the-air updates), then `eas build --platform ios --profile production` and submit.
-
-## Store listing (needs no build either, but must wait until 1.0 is approved)
+## Earlier changes included in v1.0.1 (since iOS build 15)
 
 - Photo viewer & hero formatting + Telegraph links: fixed full-screen PhotoViewerModal so the thumbnail strip no longer squeezes photos into a thin letterbox strip, gave hotel hero photos generous responsive proportions on wide Duo/tablet screens, and removed isthewaterfree.com redirect links from Telegraph/third-party critic reviews (30 Nov).
 - Hotel groups & Insights accuracy: fixed loose brand matching so City of Dreams - Morpheus is no longer classified under Dreams Resorts / Hyatt, independent "Auberge" inns aren't grouped into Auberge Resorts, added Unbound/Curio/Orient Express to parent groups, and labelled Local rivals explicitly with "Beaten by" (30 Nov).

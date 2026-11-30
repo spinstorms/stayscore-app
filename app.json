@@ -2,15 +2,15 @@
   "expo": {
     "name": "StayOdds",
     "slug": "stayodds",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "stayodds",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.stayodds.app",
-      "buildNumber": "1",
+      "buildNumber": "2",
       "infoPlist": {
         "UIRequiresFullScreen": false,
         "ITSAppUsesNonExemptEncryption": false,
@@ -21,7 +21,7 @@
     },
     "android": {
       "package": "com.stayodds.app",
-      "versionCode": 1,
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#EFE9D8",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

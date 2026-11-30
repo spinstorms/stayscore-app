@@ -28,12 +28,13 @@ import {
   getPartnerPrograms,
   getVerifiedRoomTip,
 } from '../../../lib/insights';
-import { formatPersonalScore, useAdaptiveLayout } from '../../../lib/layout';
+import { formatPersonalScore, useAdaptiveLayout, useFoldablePosture } from '../../../lib/layout';
+import { lightImpact } from '../../../lib/haptics';
 import { formatCriticSlot, getPropertyStatusMeta } from '../../../lib/propertyStatus';
 import { computeStayOdds, getTonePalette, getTripAdvisorUrl, isVisitedProperty } from '../../../lib/scoring';
 import { buildStayOddsPick } from '../../../lib/pick';
 import { useStayOdds } from '../../../lib/store';
-import { Colors } from '../../../lib/theme';
+import { Colors, Fonts, useThemeColors } from '../../../lib/theme';
 import type { Hotel } from '../../../lib/types';
 import { lazyTab } from '../../../components/LazyTab';
 import { withRailShortcuts } from '../../../components/RailShortcuts';
@@ -52,6 +53,9 @@ function matchesHotelQuery(h: Hotel, rawQuery: string): boolean {
 function CompareScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ a?: string; b?: string; c?: string }>();
+  const { colors } = useThemeColors();
+  const { foldGap } = useFoldablePosture();
+  const splitGap = Math.max(12, foldGap);
   const {
     hotels,
     compareA,
@@ -167,6 +171,7 @@ function CompareScreen() {
   }, [hotels, pickerQuery, pickerScope, shortlist, pickerTarget]);
 
   const handleToggleThreeWay = () => {
+    lightImpact();
     if (compareC) {
       setCompareC(null);
       setInlineSearchC('');
@@ -180,6 +185,7 @@ function CompareScreen() {
 
   const handleSwap = () => {
     if (!hotelA || !hotelB) return;
+    lightImpact();
     const prevA = hotelA.id;
     setCompareA(hotelB.id);
     setCompareB(prevA);
@@ -209,6 +215,7 @@ function CompareScreen() {
   };
 
   const handleSelectHotel = (id: string) => {
+    lightImpact();
     if (pickerTarget === 'A') setCompareA(id);
     else if (pickerTarget === 'B') setCompareB(id);
     else if (pickerTarget === 'C') setCompareC(id);
@@ -400,8 +407,11 @@ function CompareScreen() {
       <View
         style={[
           styles.vsCard,
+          { backgroundColor: colors.bgWhite, borderColor: colors.border },
           isSplitScreen && !isThreeWay && styles.vsCardHalf,
-          isSplitScreen && !isThreeWay && gridWidth > 0 ? { width: (gridWidth - 2 * horizontalPadding - 12) / 2 } : null,
+          isSplitScreen && !isThreeWay && gridWidth > 0
+            ? { width: (gridWidth - 2 * horizontalPadding - splitGap) / 2 }
+            : null,
         ]}
       >
         <View style={styles.cardHeroWrap}>
@@ -446,7 +456,7 @@ function CompareScreen() {
             ) : null}
           </View>
 
-          <Text style={styles.hotelName} numberOfLines={2}>
+          <Text style={[styles.hotelName, { color: colors.inkPrimary, fontFamily: Fonts.serifBold }]} numberOfLines={2}>
             {hotel.name}
           </Text>
           <Text style={styles.hotelLoc}>
@@ -674,20 +684,22 @@ function CompareScreen() {
   };
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { backgroundColor: colors.sand }]}>
       <ScrollView
         contentContainerStyle={{ paddingBottom: 36 }}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={Colors.accent} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
       >
-        <View style={[styles.arenaHeader, { paddingHorizontal: horizontalPadding }]}>
+        <View style={[styles.arenaHeader, { backgroundColor: colors.sand, paddingHorizontal: horizontalPadding }]}>
           <View style={styles.arenaTitleRow}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.arenaEyebrow}>HEAD-TO-HEAD {BRAND.name.toUpperCase()} ARENA</Text>
-              <Text style={styles.arenaTitle}>
+              <Text style={[styles.arenaEyebrow, { color: colors.accent }]}>
+                HEAD-TO-HEAD {BRAND.name.toUpperCase()} ARENA
+              </Text>
+              <Text style={[styles.arenaTitle, { color: colors.inkPrimary, fontFamily: Fonts.serifBold }]}>
                 {isThreeWay ? 'Compare 3 Luxury Stays' : 'Compare Any 2 Luxury Stays'}
               </Text>
-              <Text style={styles.arenaSub}>
+              <Text style={[styles.arenaSub, { color: colors.inkSecondary }]}>
                 Zero guessed numbers — green ★ highlights verified winners across {hotels.length} luxury stays.
               </Text>
             </View>
@@ -702,7 +714,7 @@ function CompareScreen() {
               <Pressable
                 style={[
                   styles.swapBtn,
-                  copiedLink && { backgroundColor: Colors.teal, borderColor: Colors.teal },
+                  copiedLink && { backgroundColor: colors.teal, borderColor: colors.teal },
                 ]}
                 onPress={handleShareVsLink}
                 accessibilityLabel="Copy shareable Head-to-Head comparison link"
@@ -719,26 +731,29 @@ function CompareScreen() {
             <Pressable
               style={[
                 styles.shareBannerBtn,
-                { flex: 1, marginBottom: 0, justifyContent: 'center' },
-                isThreeWay && { backgroundColor: 'rgba(124, 58, 237, 0.10)', borderColor: '#C4B5FD' },
+                { flex: 1, marginBottom: 0, justifyContent: 'center', backgroundColor: colors.bgWhite, borderColor: colors.border },
+                isThreeWay && { backgroundColor: 'rgba(124, 58, 237, 0.14)', borderColor: '#C4B5FD' },
               ]}
               onPress={handleToggleThreeWay}
             >
               <Ionicons
                 name={isThreeWay ? 'remove-circle-outline' : 'add-circle-outline'}
                 size={15}
-                color={isThreeWay ? '#6D28D9' : Colors.accentDark}
+                color={isThreeWay ? '#8B5CF6' : colors.accent}
               />
-              <Text style={[styles.shareBannerTxt, { color: isThreeWay ? '#6D28D9' : Colors.accentDark }]} numberOfLines={1}>
+              <Text style={[styles.shareBannerTxt, { color: isThreeWay ? '#8B5CF6' : colors.accent }]} numberOfLines={1}>
                 {isThreeWay ? t('Back to 2 hotels') : t('Add a 3rd hotel')}
               </Text>
             </Pressable>
           </View>
 
           {hotelA && hotelB ? (
-            <Pressable style={styles.shareBannerBtn} onPress={() => setShowShareModal(true)}>
-              <Ionicons name="share-outline" size={16} color={Colors.accentDark} />
-              <Text style={styles.shareBannerTxt} numberOfLines={1}>
+            <Pressable
+              style={[styles.shareBannerBtn, { backgroundColor: colors.bgWhite, borderColor: colors.border }]}
+              onPress={() => setShowShareModal(true)}
+            >
+              <Ionicons name="share-outline" size={16} color={colors.accent} />
+              <Text style={[styles.shareBannerTxt, { color: colors.accent }]} numberOfLines={1}>
                 {isThreeWay ? t('Share this 3-hotel comparison') : t('Share this comparison')}
               </Text>
             </Pressable>
@@ -759,6 +774,7 @@ function CompareScreen() {
               <Pressable
                 key={m.label}
                 onPress={() => {
+                  lightImpact();
                   if (hotels.some((x) => x.id === m.a) && hotels.some((x) => x.id === m.b)) {
                     setCompareA(m.a);
                     setCompareB(m.b);
@@ -769,12 +785,12 @@ function CompareScreen() {
                   paddingHorizontal: 11,
                   paddingVertical: 6,
                   borderRadius: 999,
-                  backgroundColor: Colors.bgCanvas,
+                  backgroundColor: colors.bgWhite,
                   borderWidth: 1,
-                  borderColor: Colors.border,
+                  borderColor: colors.border,
                 }}
               >
-                <Text style={{ color: Colors.inkPrimary, fontSize: 11.5, fontWeight: '600' }}>{m.label}</Text>
+                <Text style={{ color: colors.inkPrimary, fontSize: 11.5, fontFamily: Fonts.sansSemi, fontWeight: '600' }}>{m.label}</Text>
               </Pressable>
             ))}
           </ScrollView>
@@ -783,7 +799,7 @@ function CompareScreen() {
             <View
               style={{
                 alignSelf: 'flex-start',
-                backgroundColor: Colors.teal,
+                backgroundColor: colors.teal,
                 paddingHorizontal: 10,
                 paddingVertical: 4,
                 borderRadius: 999,
@@ -796,7 +812,13 @@ function CompareScreen() {
             </View>
           ) : null}
 
-          <View style={[styles.selectorRow, (!isSplitScreen || isThreeWay) && styles.selectorCol]}>
+          <View
+            style={[
+              styles.selectorRow,
+              isSplitScreen && !isThreeWay && { gap: splitGap },
+              (!isSplitScreen || isThreeWay) && styles.selectorCol,
+            ]}
+          >
             {renderSelectorBlock('A', hotelA, oddsA, inlineSearchA, setInlineSearchA, inlineMatchesA)}
             {renderSelectorBlock('B', hotelB, oddsB, inlineSearchB, setInlineSearchB, inlineMatchesB)}
             {isThreeWay
@@ -806,49 +828,50 @@ function CompareScreen() {
         </View>
 
         {pick ? (
-          <View style={[styles.pickBox, { marginHorizontal: horizontalPadding }]}>
-            <Text style={styles.pickEyebrow}>WHICH SHOULD YOU CHOOSE?</Text>
-            <Text style={styles.pickTitle}>{pick.title}</Text>
+          <View style={[styles.pickBox, { marginHorizontal: horizontalPadding, backgroundColor: colors.bgWhite, borderColor: colors.border }]}>
+            <Text style={[styles.pickEyebrow, { color: colors.accent }]}>WHICH SHOULD YOU CHOOSE?</Text>
+            <Text style={[styles.pickTitle, { color: colors.inkPrimary, fontFamily: Fonts.serifBold }]}>{pick.title}</Text>
             {pick.why.map((t) => (
-              <Text key={t} style={styles.pickLine}>
+              <Text key={t} style={[styles.pickLine, { color: colors.inkPrimary }]}>
                 • {t}
               </Text>
             ))}
             {pick.consider.map((t) => (
-              <Text key={t} style={[styles.pickLine, styles.pickConsider]}>
+              <Text key={t} style={[styles.pickLine, styles.pickConsider, { color: colors.inkSecondary }]}>
                 • {t}
               </Text>
             ))}
-            <Text style={styles.pickFoot}>Worked out from the scores, review counts and awards below. Nothing is estimated.</Text>
+            <Text style={[styles.pickFoot, { color: colors.inkMuted }]}>Worked out from the scores, review counts and awards below. Nothing is estimated.</Text>
           </View>
         ) : null}
 
         {hotelA && hotelB ? (
           <View style={[styles.genWrap, { marginHorizontal: horizontalPadding }]}>
             {genInsights ? (
-              <View style={styles.genCard}>
+              <View style={[styles.genCard, { backgroundColor: colors.bgWhite, borderColor: colors.border }]}>
                 <View style={styles.genHead}>
-                  <Text style={styles.pickEyebrow}>INSIGHTS FOR THESE {isThreeWay && hotelC ? '3' : '2'} HOTELS</Text>
+                  <Text style={[styles.pickEyebrow, { color: colors.accent }]}>INSIGHTS FOR THESE {isThreeWay && hotelC ? '3' : '2'} HOTELS</Text>
                   <Pressable onPress={() => setGenInsights(null)} hitSlop={8}>
-                    <Ionicons name="close" size={18} color={Colors.inkMuted} />
+                    <Ionicons name="close" size={18} color={colors.inkMuted} />
                   </Pressable>
                 </View>
                 {genInsights.map((g) => (
                   <View key={g.title} style={styles.genRow}>
                     <Text style={styles.genIcon}>{g.icon}</Text>
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={styles.genTitle}>{g.title}</Text>
-                      <Text style={styles.genText}>{g.text}</Text>
+                      <Text style={[styles.genTitle, { color: colors.inkPrimary }]}>{g.title}</Text>
+                      <Text style={[styles.genText, { color: colors.inkSecondary }]}>{g.text}</Text>
                     </View>
                   </View>
                 ))}
-                <Text style={styles.pickFoot}>Worked out from the guest reviews, critics, our stays, awards, prices and seasons on StayOdds. Nothing is estimated.</Text>
+                <Text style={[styles.pickFoot, { color: colors.inkMuted }]}>Worked out from the guest reviews, critics, our stays, awards, prices and seasons on StayOdds. Nothing is estimated.</Text>
               </View>
             ) : (
               <Pressable
-                style={styles.genBtn}
+                style={[styles.genBtn, { backgroundColor: colors.accent }]}
                 accessibilityRole="button"
                 onPress={async () => {
+                  lightImpact();
                   const r = await loadGuestRanks();
                   setGenInsights(
                     buildCompareInsights([hotelA, hotelB, ...(isThreeWay && hotelC ? [hotelC] : [])], {
@@ -859,7 +882,7 @@ function CompareScreen() {
                 }}
               >
                 <Ionicons name="sparkles" size={16} color="#FFFFFF" />
-                <Text style={styles.genBtnText}>{t("Generate insights for these hotels")}</Text>
+                <Text style={styles.genBtnText}>{t('Generate insights for these hotels')}</Text>
               </Pressable>
             )}
           </View>
@@ -870,7 +893,7 @@ function CompareScreen() {
             onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)}
             style={[
               styles.vsGrid,
-              isSplitScreen && !isThreeWay ? styles.vsGridRow : styles.vsGridCol,
+              isSplitScreen && !isThreeWay ? [styles.vsGridRow, { gap: splitGap }] : styles.vsGridCol,
               { paddingHorizontal: horizontalPadding },
             ]}
           >
@@ -880,7 +903,7 @@ function CompareScreen() {
           </View>
         ) : (
           <View style={styles.emptyBox}>
-            <Text style={styles.emptyText}>{t("Loading luxury stays...")}</Text>
+            <Text style={[styles.emptyText, { color: colors.inkSecondary }]}>{t('Loading luxury stays...')}</Text>
           </View>
         )}
       </ScrollView>

@@ -242,7 +242,10 @@ export function parseTripQuery(raw: string): TripQuery {
     p.chips.push('★ Points brands');
   }
 
-  if (/\ball[- ]?inclusive\b/i.test(text)) {
+  if (/\bhidden\s*gems?\b/i.test(text)) {
+    p.style = 'hidden_gems';
+    p.chips.push('💎 Hidden Gems');
+  } else if (/\ball[- ]?inclusive\b/i.test(text)) {
     p.style = 'allinclusive';
     p.chips.push('🍽️ All-inclusive');
   } else if (/\b(?:overwater|water villa)\b/i.test(text)) {
@@ -328,7 +331,14 @@ export function matchTrip(hotels: Hotel[], q: TripQuery): Hotel[] {
     }
     if (q.month && !isBestInMonth(h, q.month)) return false;
     if (feat && feat.id !== 'all' && !feat.match(h)) return false;
-    if (q.style !== 'all') {
+    if (q.style === 'hidden_gems') {
+      const guestScore = h.verifiedGuest?.licensed?.normalized100 ?? 0;
+      const reviewCount = h.verifiedGuest?.licensed?.reviewCount ?? 0;
+      const majorAwards = (h.officialAwards || []).filter((a) =>
+        /50 best|3\s*michelin|forbes five/i.test(String(a.label || ''))
+      ).length;
+      if (guestScore < 93 || reviewCount < 20 || majorAwards > 0) return false;
+    } else if (q.style !== 'all') {
       const re = STYLE_WORDS[q.style];
       const beachFact = q.style === 'beach' && Boolean(h.keyFacts?.beachOrReef);
       if (re && !beachFact && !re.test(hotelText(h))) return false;
@@ -342,8 +352,6 @@ export function matchTrip(hotels: Hotel[], q: TripQuery): Hotel[] {
       const brands = getBrandCategories(h).allBrands.join(' ').toLowerCase();
       if (!brands.includes(q.brand.toLowerCase()) && !String(h.brand).toLowerCase().includes(q.brand.toLowerCase())) return false;
     }
-    // a named place matches where the hotel is, not its wider region ("Maldives" must not pull in
-    // Mauritius just because both sit in "Maldives & Indian Ocean")
     const haystack = q.placeSearch ? `${h.name} ${h.location} ${h.country}` : hotelText(h);
     if (search && !haystack.toLowerCase().includes(search)) return false;
     return true;

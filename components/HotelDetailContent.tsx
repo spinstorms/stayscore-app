@@ -11,14 +11,16 @@ import {
   getPartnerPrograms,
   getRoomTipInfo,
 } from '../lib/insights';
-import { formatPersonalScore } from '../lib/layout';
+import { formatPersonalScore, FOLD_DIVISION_BAND, useFoldablePosture } from '../lib/layout';
+import { lightImpact } from '../lib/haptics';
 import { Alternative, HotelExtras, HotelRanks, NearbyHotel, loadGuestRanks, ordinal, RankEntry } from '../lib/ranks';
 import { getPropertyStatusMeta } from '../lib/propertyStatus';
 import { computeStayOdds, getTonePalette, getTripAdvisorUrl, isScoreUnverified } from '../lib/scoring';
 import { useStayOdds } from '../lib/store';
-import { Colors } from '../lib/theme';
+import { Colors, Fonts, useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
 import { ShareCardModal } from './ShareCardModal';
+import { ShortlistModal } from './ShortlistModal';
 import { InlineVideo } from './video/InlineVideo';
 import { WhenBox } from './WhenBox';
 import { t } from '../lib/i18n';
@@ -36,6 +38,9 @@ interface Props {
   isSidePane?: boolean;
   /** quick-date key to preselect, e.g. 'christmas' (from the Holidays screen) */
   when?: string;
+  /** 1-Tap Split Compare trigger rendered in the dual-pane Explore detail header */
+  onStartCompare?: () => void;
+  comparingActive?: boolean;
 }
 
 function ScoreBar({
@@ -100,9 +105,26 @@ const DETAIL_TABS = [
 const TAB_ORANGE = '#E8501A';
 type DetailTab = (typeof DETAIL_TABS)[number]['key'];
 
-export function HotelDetailContent({ hotel, isSidePane = false, when }: Props) {
+export function HotelDetailContent({
+  hotel,
+  isSidePane = false,
+  when,
+  onStartCompare,
+  comparingActive = false,
+}: Props) {
   const router = useRouter();
-  const { hotels, setCompareA, setCompareB, setCompareC, pushToCompare, toggleShortlist, isShortlisted } = useStayOdds();
+  const { colors, isDark } = useThemeColors();
+  const { isTabletop } = useFoldablePosture();
+  const {
+    hotels,
+    setCompareA,
+    setCompareB,
+    setCompareC,
+    pushToCompare,
+    toggleShortlist,
+    isShortlisted,
+    getCollectionsForHotel,
+  } = useStayOdds();
   const [liveGoogle, setLiveGoogle] = useState<LiveGoogleRating | null>(null);
   const ta = getTripadvisor(hotel.id);
   // "Full details below": jumps past the booking buttons to the StayOdds breakdown
@@ -114,7 +136,9 @@ export function HotelDetailContent({ hotel, isSidePane = false, when }: Props) {
   const jumpToDetails = () => scrollRef.current?.scrollTo({ y: Math.max(0, detailsY - 8), animated: true });
   const [showExplainer, setShowExplainer] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [showShortlistModal, setShowShortlistModal] = useState(false);
   const saved = isShortlisted(hotel.id);
+  const savedTrips = getCollectionsForHotel(hotel.id);
   const [ranks, setRanks] = useState<HotelRanks | null>(null);
   const [alts, setAlts] = useState<Alternative[]>([]);
   const [extras, setExtras] = useState<HotelExtras | null>(null);
@@ -204,23 +228,31 @@ export function HotelDetailContent({ hotel, isSidePane = false, when }: Props) {
   const allPhotos = [hotel.thumbnail, ...galleryRest].filter(Boolean) as string[];
   const roomTip = getRoomTipInfo(hotel);
 
-  return (
-    <>
+  const tabletopSplit = isTabletop && !isSidePane;
+
+  const scorecardScroll = (
     <ScrollView
       ref={scrollRef}
-      style={styles.scroll}
+      style={[styles.scroll, { backgroundColor: colors.sand }]}
       contentContainerStyle={[styles.content, isSidePane && styles.contentSidePane]}
       showsVerticalScrollIndicator={false}
     >
       {/* Hero Media & Summary */}
-      <View style={styles.heroCard}>
-        <Pressable onPress={() => setPhotoAt(0)} accessibilityRole="imagebutton" accessibilityLabel={`${hotel.name}, ${t('Photos')}`}>
-          <Image
-            source={{ uri: hotel.thumbnail }}
-            style={[styles.heroImage, { height: isSidePane ? 240 : Math.min(440, Math.max(245, Math.round(winW * 0.58))) }]}
-            resizeMode="cover"
-          />
-        </Pressable>
+      <View
+        style={[
+          styles.heroCard,
+          { backgroundColor: colors.bgWhite, borderColor: colors.border },
+        ]}
+      >
+        {!tabletopSplit ? (
+          <Pressable onPress={() => setPhotoAt(0)} accessibilityRole="imagebutton" accessibilityLabel={`${hotel.name}, ${t('Photos')}`}>
+            <Image
+              source={{ uri: hotel.thumbnail }}
+              style={[styles.heroImage, { height: isSidePane ? 240 : Math.min(440, Math.max(245, Math.round(winW * 0.58))) }]}
+              resizeMode="cover"
+            />
+          </Pressable>
+        ) : null}
         {/* photo-first: a strip of the hotel's own photos under the hero; every one opens full size */}
         {galleryRest.length >= 2 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoStrip}>
@@ -239,29 +271,89 @@ export function HotelDetailContent({ hotel, isSidePane = false, when }: Props) {
         <PhotoViewerModal photos={allPhotos} start={photoAt} name={hotel.name} onClose={() => setPhotoAt(null)} />
         {hotel.photoCredit ? (
           <Pressable onPress={() => openExternalUrl(hotel.photoCredit!.url)}>
-            <Text style={{ fontSize: 11, color: Colors.inkMuted, paddingHorizontal: 14, paddingTop: 6 }}>
+            <Text style={{ fontSize: 11, color: colors.inkMuted, paddingHorizontal: 14, paddingTop: 6 }}>
               {hotel.photoCredit.text}
             </Text>
           </Pressable>
         ) : null}
         <View style={styles.heroBody}>
-          <Text style={styles.title}>{hotel.name}</Text>
-          <Text style={styles.subtitle}>
-            {hotel.location}, {hotel.country}
-            {brandInfo.primaryBrand !== 'Independent & Boutique'
-              ? ` • ${brandInfo.primaryBrand}${brandInfo.parentGroup ? ` (${brandInfo.parentGroup})` : ''}`
-              : ''}
-            {hotel.priceRange ? ` • ${hotel.priceRange}` : ''}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.title, { color: colors.inkPrimary, fontFamily: Fonts.serifBold }]}>
+                {hotel.name}
+              </Text>
+              <Text style={[styles.subtitle, { color: colors.inkSecondary }]}>
+                {hotel.location}, {hotel.country}
+                {brandInfo.primaryBrand !== 'Independent & Boutique'
+                  ? ` • ${brandInfo.primaryBrand}${brandInfo.parentGroup ? ` (${brandInfo.parentGroup})` : ''}`
+                  : ''}
+                {hotel.priceRange ? ` • ${hotel.priceRange}` : ''}
+              </Text>
+            </View>
+
+            {/* 1-Tap Split Compare button in iPad / unfolded foldable Explore right pane */}
+            {isSidePane && onStartCompare ? (
+              <Pressable
+                onPress={() => {
+                  lightImpact();
+                  onStartCompare();
+                }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  paddingHorizontal: 12,
+                  paddingVertical: 8,
+                  borderRadius: 999,
+                  backgroundColor: comparingActive ? colors.uncharted : colors.accentSoft,
+                  borderWidth: 1,
+                  borderColor: comparingActive ? colors.uncharted : colors.accentBorder,
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Compare with another hotel"
+              >
+                <Ionicons
+                  name="git-compare-outline"
+                  size={14}
+                  color={comparingActive ? '#FFFFFF' : colors.accent}
+                />
+                <Text
+                  style={{
+                    fontSize: 12,
+                    fontFamily: Fonts.sansBold,
+                    fontWeight: '700',
+                    color: comparingActive ? '#FFFFFF' : colors.accent,
+                  }}
+                >
+                  {comparingActive ? 'Picking…' : 'Compare with…'}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
 
           {/* Score story first (Nov 2026 redesign): StayOdds %, verdict, us-vs-guests gap, Check prices */}
-          <View style={styles.scoreCard}>
+          <View
+            style={[
+              styles.scoreCard,
+              { backgroundColor: colors.sandCard, borderColor: colors.border },
+            ]}
+          >
             <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
-              <View style={[styles.ring, { borderColor: (o.greatStayOdds ?? 0) >= 82 ? Colors.accent : '#F59E0B' }]}>
-                <Text style={styles.ringBig}>{o.greatStayOdds != null ? `${o.greatStayOdds}%` : '—'}</Text>
-                <Text style={styles.ringSmall}>StayOdds</Text>
+              <View
+                style={[
+                  styles.ring,
+                  {
+                    backgroundColor: colors.bgWhite,
+                    borderColor: (o.greatStayOdds ?? 0) >= 82 ? colors.accent : '#F59E0B',
+                  },
+                ]}
+              >
+                <Text style={[styles.ringBig, { color: colors.inkPrimary, fontFamily: Fonts.sansExtra }]}>
+                  {o.greatStayOdds != null ? `${o.greatStayOdds}%` : '—'}
+                </Text>
+                <Text style={[styles.ringSmall, { color: colors.inkMuted }]}>StayOdds</Text>
               </View>
-              <Text style={styles.soVerdict}>{t(verdict)}</Text>
+              <Text style={[styles.soVerdict, { color: colors.inkPrimary }]}>{t(verdict)}</Text>
             </View>
             {/* the score comes first: point people to how it's worked out, before any prices */}
             <Pressable
@@ -504,8 +596,8 @@ export function HotelDetailContent({ hotel, isSidePane = false, when }: Props) {
 
 
           {/* Primary Actions (Mobile-Compliant Booking Routing) */}
-          {videoUrl ? (
-            // Our video review plays right here
+          {videoUrl && !tabletopSplit ? (
+            // Our video review plays right here (or pinned to top half in Tabletop pose)
             <InlineVideo
               url={videoUrl}
               aspect={hotel.coverageType === 'Short Tour' ? 9 / 16 : 16 / 9}
@@ -516,14 +608,18 @@ export function HotelDetailContent({ hotel, isSidePane = false, when }: Props) {
 
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pressable
-              style={[styles.btnCompare, { flex: 1 }]}
+              style={[
+                styles.btnCompare,
+                { flex: 1, backgroundColor: colors.accentSoft, borderColor: colors.accentBorder },
+              ]}
               onPress={() => {
+                lightImpact();
                 pushToCompare(hotel.id);
                 router.push('/compare');
               }}
             >
-              <Ionicons name="git-compare-outline" size={15} color={Colors.accentDark} />
-              <Text style={styles.btnCompareText}>{t("Compare VS")}</Text>
+              <Ionicons name="git-compare-outline" size={15} color={colors.accent} />
+              <Text style={[styles.btnCompareText, { color: colors.accent }]}>{t('Compare VS')}</Text>
             </Pressable>
 
             <Pressable
@@ -531,24 +627,32 @@ export function HotelDetailContent({ hotel, isSidePane = false, when }: Props) {
                 styles.btnCompare,
                 {
                   flex: 1,
-                  backgroundColor: saved ? '#FFF1F2' : Colors.bgWhite,
-                  borderColor: saved ? '#F43F5E' : Colors.border,
+                  backgroundColor: saved ? (isDark ? '#2E1A22' : '#FFF1F2') : colors.bgWhite,
+                  borderColor: saved ? '#F43F5E' : colors.border,
                 },
               ]}
-              onPress={() => toggleShortlist(hotel.id)}
+              onPress={() => {
+                if (!saved) toggleShortlist(hotel.id);
+                else lightImpact();
+                setShowShortlistModal(true);
+              }}
             >
               <Ionicons
                 name={saved ? 'heart' : 'heart-outline'}
                 size={15}
-                color={saved ? '#E11D48' : Colors.inkSecondary}
+                color={saved ? '#E11D48' : colors.inkSecondary}
               />
               <Text
                 style={[
                   styles.btnCompareText,
-                  { color: saved ? '#BE123C' : Colors.inkPrimary },
+                  { color: saved ? (isDark ? '#FB7185' : '#BE123C') : colors.inkPrimary },
                 ]}
               >
-                {saved ? 'Saved' : 'Shortlist'}
+                {saved
+                  ? savedTrips.length > 0
+                    ? `Saved · ${savedTrips.length} ${savedTrips.length === 1 ? 'trip' : 'trips'}`
+                    : 'Saved · Trips'
+                  : 'Shortlist'}
               </Text>
             </Pressable>
           </View>
@@ -1247,13 +1351,114 @@ export function HotelDetailContent({ hotel, isSidePane = false, when }: Props) {
         </View>
       ) : null}
     </ScrollView>
-    <ShareCardModal
-      visible={showShareModal}
-      onClose={() => setShowShareModal(false)}
-      mode="single"
-      hotel={hotel}
-      odds={o}
-    />
+  );
+
+  const modals = (
+    <>
+      <ShareCardModal
+        visible={showShareModal}
+        onClose={() => setShowShareModal(false)}
+        mode="single"
+        hotel={hotel}
+        odds={o}
+      />
+      <ShortlistModal
+        visible={showShortlistModal}
+        hotelId={hotel.id}
+        hotelName={hotel.name}
+        onClose={() => setShowShortlistModal(false)}
+      />
+    </>
+  );
+
+  if (tabletopSplit) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.sand }}>
+        {/* Top Half: Embedded YouTube review video or full-bleed hero photo */}
+        <View style={{ flex: 1, backgroundColor: '#0D1114', justifyContent: 'center', overflow: 'hidden' }}>
+          {videoUrl ? (
+            <View style={{ paddingHorizontal: 14, width: '100%' }}>
+              <InlineVideo
+                url={videoUrl}
+                aspect={16 / 9}
+                badge={hotel.coverageType === 'Short Tour' ? 'Our short' : 'Our video review'}
+              />
+            </View>
+          ) : (
+            <Pressable
+              style={{ flex: 1 }}
+              onPress={() => setPhotoAt(0)}
+              accessibilityRole="imagebutton"
+              accessibilityLabel={`${hotel.name}, ${t('Photos')}`}
+            >
+              <Image source={{ uri: hotel.thumbnail }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  left: 14,
+                  right: 14,
+                  bottom: 12,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  backgroundColor: 'rgba(13, 18, 22, 0.82)',
+                  paddingHorizontal: 14,
+                  paddingVertical: 10,
+                  borderRadius: 16,
+                }}
+              >
+                <View style={{ flex: 1, paddingRight: 10 }}>
+                  <Text style={{ color: '#FFFFFF', fontSize: 16, fontFamily: Fonts.serifBold, fontWeight: '700' }} numberOfLines={1}>
+                    {hotel.name}
+                  </Text>
+                  <Text style={{ color: 'rgba(226, 232, 240, 0.85)', fontSize: 12 }} numberOfLines={1}>
+                    {hotel.location}, {hotel.country}
+                  </Text>
+                </View>
+                <View
+                  style={{
+                    paddingHorizontal: 10,
+                    paddingVertical: 6,
+                    borderRadius: 999,
+                    backgroundColor: o.firstHand ? colors.uncharted : colors.accent,
+                  }}
+                >
+                  <Text style={{ color: '#FFFFFF', fontSize: 13, fontFamily: Fonts.sansExtra, fontWeight: '800' }}>
+                    {o.greatStayOdds != null ? `${o.greatStayOdds}%` : '—'}
+                  </Text>
+                </View>
+              </View>
+            </Pressable>
+          )}
+        </View>
+
+        {/* 40pt Empty Fold-Division Band — zero controls overlap the horizontal fold crease */}
+        <View
+          style={{
+            height: FOLD_DIVISION_BAND,
+            backgroundColor: colors.sand,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderTopWidth: 1,
+            borderBottomWidth: 1,
+            borderColor: colors.border,
+          }}
+        >
+          <View style={{ width: 44, height: 4, borderRadius: 2, backgroundColor: colors.border }} />
+        </View>
+
+        {/* Bottom Half: Full StayOdds scorecard, ratings & controls */}
+        <View style={{ flex: 1 }}>{scorecardScroll}</View>
+        {modals}
+      </View>
+    );
+  }
+
+  return (
+    <>
+      {scorecardScroll}
+      {modals}
     </>
   );
 }
