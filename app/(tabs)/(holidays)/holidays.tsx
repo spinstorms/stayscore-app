@@ -9,6 +9,7 @@ import { useStayOdds } from '../../../lib/store';
 import { Colors } from '../../../lib/theme';
 import type { Hotel } from '../../../lib/types';
 import { lazyTab } from '../../../components/LazyTab';
+import { UnchartedHubBar } from '../../../components/UnchartedHubBar';
 import { t } from '../../../lib/i18n';
 
 type Filter = 'top' | 'w50' | 'keys' | 'stars' | '';
@@ -133,6 +134,7 @@ export function HolidaysScreen() {
       contentContainerStyle={[styles.content, { paddingHorizontal: horizontalPadding }]}
       contentInsetAdjustmentBehavior="automatic"
     >
+      <UnchartedHubBar active="holidays" />
       <Text style={styles.eyebrow}>{t("Holiday dates")}</Text>
       <Text style={styles.h1}>{t("Where to stay this Christmas, New Year or Easter")}</Text>
       <Text style={styles.sub}>Pick your holiday. Every hotel below then opens with those dates already chosen, ready to check prices.</Text>

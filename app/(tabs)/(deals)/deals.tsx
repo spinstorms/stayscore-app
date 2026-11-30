@@ -19,6 +19,7 @@ import { useStayOdds } from '../../../lib/store';
 import { Colors } from '../../../lib/theme';
 import type { AffiliateDeal } from '../../../lib/types';
 import { lazyTab } from '../../../components/LazyTab';
+import { UnchartedHubBar } from '../../../components/UnchartedHubBar';
 import { t } from '../../../lib/i18n';
 
 type DealSection = 'all' | 'promos' | 'gear';
@@ -100,8 +101,9 @@ export function DealsScreen() {
         </View>
       </View>
 
-      {/* Search */}
+      {/* Sliding Watch · Deals · Holidays Hub Switcher */}
       <View style={{ paddingHorizontal: horizontalPadding, paddingTop: 14 }}>
+        <UnchartedHubBar active="deals" />
         <View style={styles.searchBar}>
           <Ionicons name="search" size={16} color={Colors.inkMuted} />
           <TextInput

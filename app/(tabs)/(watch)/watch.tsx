@@ -18,6 +18,7 @@ import { useStayOdds } from '../../../lib/store';
 import { Colors } from '../../../lib/theme';
 import type { VideoItem } from '../../../lib/types';
 import { lazyTab } from '../../../components/LazyTab';
+import { UnchartedHubBar } from '../../../components/UnchartedHubBar';
 import { t } from '../../../lib/i18n';
 
 export function WatchScreen() {
@@ -133,8 +134,9 @@ export function WatchScreen() {
         </Pressable>
       </View>
 
-      {/* Search & Categories */}
+      {/* Sliding Watch · Deals · Holidays Hub Switcher */}
       <View style={{ paddingHorizontal: horizontalPadding, paddingTop: 14 }}>
+        <UnchartedHubBar active="watch" />
         <View style={styles.searchBar}>
           <Ionicons name="search" size={16} color={Colors.inkMuted} />
           <TextInput

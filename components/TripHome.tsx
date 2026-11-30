@@ -320,6 +320,25 @@ export function TripHome() {
                 <Text style={styles.headerPillText}>{t('Deals')}</Text>
               </GlassSurface>
             </Pressable>
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                router.push(routes.holidays() as never);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={t('Holidays')}
+            >
+              <GlassSurface
+                glassStyle="regular"
+                interactive
+                colorScheme="dark"
+                style={styles.headerPill}
+                fallbackStyle={styles.headerPillFallback}
+              >
+                <Ionicons name="gift-outline" size={14} color="#FFFFFF" />
+                <Text style={styles.headerPillText}>{t('Holidays')}</Text>
+              </GlassSurface>
+            </Pressable>
           </View>
 
           <Pressable
@@ -352,7 +371,7 @@ export function TripHome() {
               paddingBottom: insets.bottom + 28,
               paddingLeft: sideInset + horizontalPadding,
               paddingRight: sideInset + horizontalPadding,
-              maxWidth: 560 + sideInset * 2,
+              maxWidth: 680 + sideInset * 2,
             },
           ]}
         >

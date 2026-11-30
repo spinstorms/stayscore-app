@@ -30,7 +30,7 @@ export default function TabsLayout() {
 
   if (IOS) {
     return (
-      <NativeTabs tintColor={colors.accent}>
+      <NativeTabs tintColor={colors.accent} minimizeBehavior="onScrollDown">
         <NativeTabs.Trigger name="(trip)">
           <NativeTabs.Trigger.Icon sf={{ default: 'sparkles', selected: 'sparkles' }} md="auto_awesome" />
           <NativeTabs.Trigger.Label>{tr('Home')}</NativeTabs.Trigger.Label>

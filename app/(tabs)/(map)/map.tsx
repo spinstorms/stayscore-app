@@ -443,7 +443,7 @@ export function WorldMapScreen() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pillRow}>
         {(
           [
-            ['all', `All (${hotels.length.toLocaleString()})`],
+            ['all', `All (${hotels.filter((h) => typeof h.lat === 'number' && typeof h.lng === 'number' && (Math.abs(h.lat) >= 0.01 || Math.abs(h.lng) >= 0.01)).length.toLocaleString()})`],
             ['visited', 'Verified'],
             ['saved', `♥ ${shortlist.length}`],
           ] as const
@@ -727,7 +727,7 @@ export function WorldMapScreen() {
     <View
       style={[
         styles.rightControlsWrap,
-        { top: isTabletop ? Math.max(insets.top, 12) + 8 : rightControlsTop, right: rightInset },
+        { top: isTabletop ? Math.max(insets.top, 12) + 8 : rightControlsTop, right: rightInset + 8 },
       ]}
       pointerEvents="box-none"
     >
@@ -1733,4 +1733,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default lazyTab(withRailShortcuts(WorldMapScreen));
+export default lazyTab(WorldMapScreen);
