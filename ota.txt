@@ -22,3 +22,4 @@ Remove rating dates
 2026-11-29 22:38 UTC Map redesign: 3D satellite globe, floating dark stays sheet & tap-to-fly
 2026-11-29 23:26 UTC Map fix: every hotel back in the 8 regions (no more one-hotel Thailand/Bali chips)
 2026-11-30 01:54 UTC Map pins corrected: about 480 hotels moved to their exact spot (Google Maps / OpenStreetMap checked)
+2026-11-30 02:11 UTC Map: small dot pins, panels docked in Duo attach position; Insights two columns on open Duo; corrected hotel links
