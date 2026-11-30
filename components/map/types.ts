@@ -15,6 +15,8 @@ export interface MapCameraState {
   latitude: number;
   longitude: number;
   zoom: number;
+  latitudeDelta?: number;
+  longitudeDelta?: number;
 }
 
 export interface NativeHotelMapHandle {

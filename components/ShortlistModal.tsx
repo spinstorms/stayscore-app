@@ -13,6 +13,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lightImpact } from '../lib/haptics';
+import { getMonthShortName } from '../lib/insights';
+import { shareTripShortlist } from '../lib/shareShortlist';
 import { useStayOdds } from '../lib/store';
 import { Fonts, useThemeColors } from '../lib/theme';
 
@@ -23,32 +25,56 @@ interface ShortlistModalProps {
   onClose: () => void;
 }
 
-const SUGGESTED_TRIPS = ['Maldives 2027', 'Japan & Vietnam', 'Europe Summer', 'Winter Sun'];
+const SUGGESTED_TRIPS = [
+  { name: 'Maldives 2027', month: 2 },
+  { name: 'Japan & Vietnam', month: 4 },
+  { name: 'Europe Summer', month: 7 },
+  { name: 'Winter Sun', month: 1 },
+];
+
+const MONTHS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
 /**
  * Named Trip Shortlists sheet: organize favourites into named trip collections
- * alongside "All Saved", or create a new trip collection in one tap.
+ * with optional target travel months (for Best Season weather badges) and 1-tap share links.
  */
 export function ShortlistModal({ visible, hotelId, hotelName, onClose }: ShortlistModalProps) {
   const insets = useSafeAreaInsets();
   const { colors, isDark } = useThemeColors();
   const {
+    hotels,
     tripCollections,
     isShortlisted,
     toggleShortlist,
     createTripCollection,
+    setTripCollectionMonth,
     deleteTripCollection,
     toggleHotelInCollection,
   } = useStayOdds();
 
   const [newTripName, setNewTripName] = useState('');
+  const [newTripMonth, setNewTripMonth] = useState<number>(0);
+  const [editingMonthId, setEditingMonthId] = useState<string | null>(null);
+  const [sharedToast, setSharedToast] = useState<string | null>(null);
+
   const saved = hotelId ? isShortlisted(hotelId) : false;
 
-  const handleCreate = (nameOverride?: string) => {
+  const handleCreate = (nameOverride?: string, monthOverride?: number) => {
     const raw = (nameOverride ?? newTripName).trim();
     if (!raw) return;
-    createTripCollection(raw, hotelId ?? undefined);
+    const m = monthOverride ?? newTripMonth;
+    createTripCollection(raw, hotelId ?? undefined, m > 0 ? m : undefined);
     setNewTripName('');
+    setNewTripMonth(0);
+  };
+
+  const handleShareTrip = async (colId: string, name: string, hotelIds: string[], targetMonth?: number) => {
+    const idSet = new Set(hotelIds);
+    const matched = hotels.filter((h) => idSet.has(h.id));
+    if (!matched.length) return;
+    await shareTripShortlist({ tripName: name, hotels: matched, targetMonth });
+    setSharedToast(colId);
+    setTimeout(() => setSharedToast(null), 2000);
   };
 
   return (
@@ -92,8 +118,8 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
             </Pressable>
           </View>
 
-          <ScrollView style={{ maxHeight: 340 }} showsVerticalScrollIndicator={false}>
-            {/* All Saved toggle (when opened for a specific hotel) */}
+          <ScrollView style={{ maxHeight: 400 }} showsVerticalScrollIndicator={false}>
+            {/* All Saved toggle */}
             {hotelId ? (
               <Pressable
                 onPress={() => toggleShortlist(hotelId)}
@@ -133,58 +159,137 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
 
             {tripCollections.map((col) => {
               const inCol = hotelId ? col.hotelIds.includes(hotelId) : false;
+              const isEditingMonth = editingMonthId === col.id;
               return (
                 <View
                   key={col.id}
                   style={[
-                    styles.row,
+                    styles.tripBlock,
                     {
                       backgroundColor: inCol ? colors.accentSoft : colors.bgCanvas,
                       borderColor: inCol ? colors.accent : colors.border,
                     },
                   ]}
                 >
-                  <Pressable
-                    style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 11 }}
-                    onPress={() => {
-                      if (hotelId) {
-                        toggleHotelInCollection(col.id, hotelId);
-                      } else {
+                  <View style={styles.tripTopRow}>
+                    <Pressable
+                      style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 11 }}
+                      onPress={() => {
+                        if (hotelId) {
+                          toggleHotelInCollection(col.id, hotelId);
+                        } else {
+                          lightImpact();
+                        }
+                      }}
+                    >
+                      <View style={[styles.rowIcon, { backgroundColor: inCol ? colors.accent : colors.slateSoft }]}>
+                        <Ionicons
+                          name="briefcase-outline"
+                          size={16}
+                          color={inCol ? '#FFFFFF' : colors.inkSecondary}
+                        />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.rowTitle, { color: colors.inkPrimary }]} numberOfLines={1}>
+                          {col.name}
+                        </Text>
+                        <Text style={[styles.rowSub, { color: colors.inkSecondary }]}>
+                          {col.hotelIds.length} {col.hotelIds.length === 1 ? 'hotel' : 'hotels'}
+                          {col.targetMonth ? ` · Target: ${getMonthShortName(col.targetMonth)}` : ''}
+                        </Text>
+                      </View>
+                      {hotelId ? (
+                        <Ionicons
+                          name={inCol ? 'checkmark-circle' : 'ellipse-outline'}
+                          size={22}
+                          color={inCol ? colors.accent : colors.inkMuted}
+                        />
+                      ) : null}
+                    </Pressable>
+
+                    {/* Target Month toggle */}
+                    <Pressable
+                      onPress={() => {
                         lightImpact();
-                      }
-                    }}
-                  >
-                    <View style={[styles.rowIcon, { backgroundColor: inCol ? colors.accent : colors.slateSoft }]}>
+                        setEditingMonthId(isEditingMonth ? null : col.id);
+                      }}
+                      hitSlop={6}
+                      style={[
+                        styles.miniAction,
+                        { backgroundColor: col.targetMonth ? colors.accentSoft : colors.bgWhite, borderColor: colors.border },
+                      ]}
+                      accessibilityLabel={`Set target travel month for ${col.name}`}
+                    >
                       <Ionicons
-                        name="briefcase-outline"
-                        size={16}
-                        color={inCol ? '#FFFFFF' : colors.inkSecondary}
+                        name="calendar-outline"
+                        size={14}
+                        color={col.targetMonth ? colors.accent : colors.inkSecondary}
                       />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.rowTitle, { color: colors.inkPrimary }]} numberOfLines={1}>
-                        {col.name}
-                      </Text>
-                      <Text style={[styles.rowSub, { color: colors.inkSecondary }]}>
-                        {col.hotelIds.length} {col.hotelIds.length === 1 ? 'hotel' : 'hotels'}
-                      </Text>
-                    </View>
-                    {hotelId ? (
-                      <Ionicons
-                        name={inCol ? 'checkmark-circle' : 'ellipse-outline'}
-                        size={22}
-                        color={inCol ? colors.accent : colors.inkMuted}
-                      />
+                    </Pressable>
+
+                    {/* 1-tap Share Trip comparison link */}
+                    {col.hotelIds.length > 0 ? (
+                      <Pressable
+                        onPress={() => handleShareTrip(col.id, col.name, col.hotelIds, col.targetMonth)}
+                        hitSlop={6}
+                        style={[styles.miniAction, { backgroundColor: colors.bgWhite, borderColor: colors.border }]}
+                        accessibilityLabel={`Share ${col.name}`}
+                      >
+                        <Ionicons
+                          name={sharedToast === col.id ? 'checkmark' : 'share-outline'}
+                          size={14}
+                          color={sharedToast === col.id ? colors.teal : colors.inkSecondary}
+                        />
+                      </Pressable>
                     ) : null}
-                  </Pressable>
-                  <Pressable
-                    onPress={() => deleteTripCollection(col.id)}
-                    hitSlop={8}
-                    style={{ paddingLeft: 6 }}
-                    accessibilityLabel={`Delete ${col.name}`}
-                  >
-                    <Ionicons name="trash-outline" size={16} color={colors.inkMuted} />
-                  </Pressable>
+
+                    <Pressable
+                      onPress={() => deleteTripCollection(col.id)}
+                      hitSlop={6}
+                      style={{ paddingLeft: 2 }}
+                      accessibilityLabel={`Delete ${col.name}`}
+                    >
+                      <Ionicons name="trash-outline" size={16} color={colors.inkMuted} />
+                    </Pressable>
+                  </View>
+
+                  {/* Inline target travel month selector */}
+                  {isEditingMonth ? (
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={styles.monthRow}
+                    >
+                      {MONTHS.map((m) => {
+                        const on = (col.targetMonth ?? 0) === m;
+                        return (
+                          <Pressable
+                            key={m}
+                            onPress={() => {
+                              setTripCollectionMonth(col.id, m > 0 ? m : undefined);
+                              setEditingMonthId(null);
+                            }}
+                            style={[
+                              styles.monthChip,
+                              {
+                                backgroundColor: on ? colors.accent : colors.bgWhite,
+                                borderColor: on ? colors.accent : colors.border,
+                              },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.monthChipText,
+                                { color: on ? '#FFFFFF' : colors.inkSecondary },
+                              ]}
+                            >
+                              {m === 0 ? 'Any' : getMonthShortName(m)}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </ScrollView>
+                  ) : null}
                 </View>
               );
             })}
@@ -220,20 +325,63 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
               </Pressable>
             </View>
 
+            {/* Target travel month for new trip (auto weather badges) */}
+            <View style={{ marginTop: 8 }}>
+              <Text style={[styles.monthHelper, { color: colors.inkMuted }]}>
+                Target travel month (optional — shows Best Season ✓ badges)
+              </Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.monthRow}
+              >
+                {MONTHS.map((m) => {
+                  const on = newTripMonth === m;
+                  return (
+                    <Pressable
+                      key={m}
+                      onPress={() => {
+                        lightImpact();
+                        setNewTripMonth(m);
+                      }}
+                      style={[
+                        styles.monthChip,
+                        {
+                          backgroundColor: on ? colors.accent : colors.bgCanvas,
+                          borderColor: on ? colors.accent : colors.border,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.monthChipText,
+                          { color: on ? '#FFFFFF' : colors.inkSecondary },
+                        ]}
+                      >
+                        {m === 0 ? 'Any month' : getMonthShortName(m)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </View>
+
             {/* Quick suggestions when user has no collections yet */}
             {tripCollections.length === 0 ? (
               <View style={styles.suggestionsRow}>
                 {SUGGESTED_TRIPS.map((idea) => (
                   <Pressable
-                    key={idea}
-                    onPress={() => handleCreate(idea)}
+                    key={idea.name}
+                    onPress={() => handleCreate(idea.name, idea.month)}
                     style={[
                       styles.suggestionPill,
                       { backgroundColor: colors.bgCanvas, borderColor: colors.border },
                     ]}
                   >
                     <Ionicons name="add" size={13} color={colors.accent} />
-                    <Text style={[styles.suggestionText, { color: colors.inkSecondary }]}>{idea}</Text>
+                    <Text style={[styles.suggestionText, { color: colors.inkSecondary }]}>
+                      {idea.name} · {getMonthShortName(idea.month)}
+                    </Text>
                   </Pressable>
                 ))}
               </View>
@@ -284,6 +432,26 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: 8,
   },
+  tripBlock: {
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 12,
+    marginBottom: 8,
+    gap: 10,
+  },
+  tripTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  miniAction: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   rowIcon: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   rowTitle: { fontSize: 14.5, fontFamily: Fonts.sansBold, fontWeight: '700' },
   rowSub: { fontSize: 12, fontFamily: Fonts.sans, marginTop: 1 },
@@ -299,6 +467,15 @@ const styles = StyleSheet.create({
   },
   addBtn: { paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12 },
   addBtnText: { color: '#FFFFFF', fontSize: 13.5, fontFamily: Fonts.sansBold, fontWeight: '700' },
+  monthHelper: { fontSize: 11.5, marginBottom: 6 },
+  monthRow: { gap: 6, paddingVertical: 2 },
+  monthChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  monthChipText: { fontSize: 11.5, fontWeight: '700' },
   suggestionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 10 },
   suggestionPill: {
     flexDirection: 'row',

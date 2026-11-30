@@ -170,7 +170,12 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     );
 
     const handleCameraEvent = useCallback(
-      (e: { coordinates: { latitude?: number; longitude?: number }; zoom: number }) => {
+      (e: {
+        coordinates: { latitude?: number; longitude?: number };
+        zoom: number;
+        latitudeDelta?: number;
+        longitudeDelta?: number;
+      }) => {
         const z = typeof e.zoom === 'number' && !Number.isNaN(e.zoom) ? e.zoom : currentZoomRef.current;
         currentZoomRef.current = z;
         const qz = Math.round(z * 2) / 2;
@@ -184,6 +189,8 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
             latitude: e.coordinates.latitude,
             longitude: e.coordinates.longitude,
             zoom: z,
+            latitudeDelta: e.latitudeDelta,
+            longitudeDelta: e.longitudeDelta,
           });
         }
       },

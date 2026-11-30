@@ -17,6 +17,7 @@ interface ExploreCardGalleryProps {
   height?: number;
   dotsBottom?: number;
   onPress?: () => void;
+  onLongPress?: () => void;
 }
 
 /**
@@ -29,6 +30,7 @@ export function ExploreCardGallery({
   height = 256,
   dotsBottom = 104,
   onPress,
+  onLongPress,
 }: ExploreCardGalleryProps) {
   const photos = useMemo(() => {
     const seen = new Set<string>();
@@ -88,6 +90,8 @@ export function ExploreCardGallery({
           renderItem={({ item }) => (
             <Pressable
               onPress={onPress}
+              onLongPress={onLongPress}
+              delayLongPress={320}
               style={{ width, height }}
               accessibilityRole="imagebutton"
               accessibilityLabel="Open hotel breakdown"

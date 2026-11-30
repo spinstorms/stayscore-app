@@ -6,11 +6,14 @@ import type { AffiliateDeal, Hotel, VideoItem } from './types';
 
 const SHORTLIST_STORAGE_KEY = 'stayodds_shortlist_v1';
 const COLLECTIONS_STORAGE_KEY = 'stayodds_trip_collections_v1';
+const RECENT_SEARCHES_KEY = 'stayodds_recent_searches_v1';
 
 export interface TripCollection {
   id: string;
   name: string;
   hotelIds: string[];
+  /** Optional target travel month (1-12) for automatic Best Season / Off-Peak weather badges */
+  targetMonth?: number;
   createdAt: number;
 }
 
@@ -18,6 +21,8 @@ export interface PersistedMapCamera {
   latitude: number;
   longitude: number;
   zoom: number;
+  latitudeDelta?: number;
+  longitudeDelta?: number;
 }
 
 interface StayOddsContextValue {
@@ -35,6 +40,9 @@ interface StayOddsContextValue {
   compareC: string | null;
   shortlist: string[];
   tripCollections: TripCollection[];
+  recentSearches: string[];
+  addRecentSearch: (q: string) => void;
+  clearRecentSearches: () => void;
   /** Preserved across fold/unfold transitions between outer and inner displays */
   selectedExploreHotelId: string;
   setSelectedExploreHotelId: (id: string) => void;
@@ -50,8 +58,9 @@ interface StayOddsContextValue {
   pushToCompare: (id: string) => void;
   toggleShortlist: (id: string) => void;
   isShortlisted: (id: string) => boolean;
-  createTripCollection: (name: string, initialHotelId?: string) => TripCollection | null;
+  createTripCollection: (name: string, initialHotelId?: string, targetMonth?: number) => TripCollection | null;
   renameTripCollection: (collectionId: string, name: string) => void;
+  setTripCollectionMonth: (collectionId: string, month?: number) => void;
   deleteTripCollection: (collectionId: string) => void;
   toggleHotelInCollection: (collectionId: string, hotelId: string) => void;
   getCollectionsForHotel: (hotelId: string) => TripCollection[];
@@ -75,6 +84,7 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
   const [compareC, setCompareC] = useState<string | null>(null);
   const [shortlist, setShortlist] = useState<string[]>([]);
   const [tripCollections, setTripCollections] = useState<TripCollection[]>([]);
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
 
   // Preserved across fold/unfold posture changes
   const [selectedExploreHotelId, setSelectedExploreHotelId] = useState('taaktana-labuan-bajo');
@@ -129,6 +139,16 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
       })
       .catch(() => {});
 
+    AsyncStorage.getItem(RECENT_SEARCHES_KEY)
+      .then((raw) => {
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          setRecentSearches(parsed.filter((x): x is string => typeof x === 'string' && x.trim().length > 0).slice(0, 6));
+        }
+      })
+      .catch(() => {});
+
     const apply = (data: {
       hotels: Hotel[];
       visitedCount: number;
@@ -164,6 +184,22 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
       });
   }, [hydrate]);
 
+  const addRecentSearch = useCallback((raw: string) => {
+    const q = raw.trim();
+    if (q.length < 2) return;
+    setRecentSearches((prev) => {
+      const next = [q, ...prev.filter((item) => item.toLowerCase() !== q.toLowerCase())].slice(0, 6);
+      AsyncStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+  }, []);
+
+  const clearRecentSearches = useCallback(() => {
+    lightImpact();
+    setRecentSearches([]);
+    AsyncStorage.removeItem(RECENT_SEARCHES_KEY).catch(() => {});
+  }, []);
+
   const pushToCompare = useCallback(
     (id: string) => {
       if (id === compareA) return;
@@ -189,7 +225,6 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
         const next = exists ? prev.filter((x) => x !== id) : [id, ...prev];
         persistShortlist(next);
         if (exists) {
-          // Removing from All Saved also removes from named trip collections
           setTripCollections((cols) => {
             const updated = cols.map((c) =>
               c.hotelIds.includes(id) ? { ...c, hotelIds: c.hotelIds.filter((h) => h !== id) } : c
@@ -205,7 +240,7 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
   );
 
   const createTripCollection = useCallback(
-    (rawName: string, initialHotelId?: string): TripCollection | null => {
+    (rawName: string, initialHotelId?: string, targetMonth?: number): TripCollection | null => {
       const name = rawName.trim();
       if (!name) return null;
       lightImpact();
@@ -213,6 +248,7 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
         id: `trip_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         name,
         hotelIds: initialHotelId ? [initialHotelId] : [],
+        targetMonth: targetMonth && targetMonth >= 1 && targetMonth <= 12 ? targetMonth : undefined,
         createdAt: Date.now(),
       };
       setTripCollections((prev) => {
@@ -239,6 +275,22 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
       if (!name) return;
       setTripCollections((prev) => {
         const next = prev.map((c) => (c.id === collectionId ? { ...c, name } : c));
+        persistCollections(next);
+        return next;
+      });
+    },
+    [persistCollections]
+  );
+
+  const setTripCollectionMonth = useCallback(
+    (collectionId: string, month?: number) => {
+      lightImpact();
+      setTripCollections((prev) => {
+        const next = prev.map((c) =>
+          c.id === collectionId
+            ? { ...c, targetMonth: month && month >= 1 && month <= 12 ? month : undefined }
+            : c
+        );
         persistCollections(next);
         return next;
       });
@@ -321,6 +373,9 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
         compareC,
         shortlist: effectiveShortlist,
         tripCollections,
+        recentSearches,
+        addRecentSearch,
+        clearRecentSearches,
         selectedExploreHotelId,
         setSelectedExploreHotelId,
         mapViewportId,
@@ -337,6 +392,7 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
         isShortlisted,
         createTripCollection,
         renameTripCollection,
+        setTripCollectionMonth,
         deleteTripCollection,
         toggleHotelInCollection,
         getCollectionsForHotel,

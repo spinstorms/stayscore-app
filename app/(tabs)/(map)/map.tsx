@@ -19,7 +19,7 @@ import { GlassSurface } from '../../../components/GlassSurface';
 import { lazyTab } from '../../../components/LazyTab';
 import { DotMap } from '../../../components/map/DotMap';
 import { NativeHotelMap, nativeMapAvailable } from '../../../components/map/NativeHotelMap';
-import type { MapStyleMode, NativeHotelMapHandle } from '../../../components/map/types';
+import type { MapBounds, MapCameraState, MapStyleMode, NativeHotelMapHandle } from '../../../components/map/types';
 import { withRailShortcuts } from '../../../components/RailShortcuts';
 import { ShortlistModal } from '../../../components/ShortlistModal';
 import { openExternalUrl } from '../../../lib/api';
@@ -165,6 +165,15 @@ export function WorldMapScreen() {
   const [mapStyle, setMapStyle] = useState<MapStyleMode>('hybrid');
   const [shortlistTarget, setShortlistTarget] = useState<{ id: string; name: string } | null>(null);
 
+  // "Search this area" state (Airbnb / Apple Maps pattern)
+  const [areaBounds, setAreaBounds] = useState<MapBounds | null>(null);
+  const [pendingAreaBounds, setPendingAreaBounds] = useState<MapBounds | null>(null);
+  const [showSearchArea, setShowSearchArea] = useState<boolean>(false);
+  const suppressAreaUntilRef = useRef<number>(Date.now() + 1800);
+  const suppressAreaPrompt = useCallback(() => {
+    suppressAreaUntilRef.current = Date.now() + 1400;
+  }, []);
+
   const toggleAward = (id: AwardFilterId) => {
     lightImpact();
     setAwards((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]));
@@ -208,12 +217,59 @@ export function WorldMapScreen() {
   const visibleHotels = useMemo(
     () =>
       awardMatched.filter((h) => {
+        if (areaBounds) {
+          return (
+            h.lat >= areaBounds.minLat &&
+            h.lat <= areaBounds.maxLat &&
+            h.lng >= areaBounds.minLng &&
+            h.lng <= areaBounds.maxLng
+          );
+        }
         if (viewport.countryFilter && !viewport.countryFilter.includes(h.country)) return false;
         if (viewport.regionFilter && h.region !== viewport.regionFilter) return false;
         return true;
       }),
-    [awardMatched, viewport]
+    [awardMatched, viewport, areaBounds]
   );
+
+  const handleCameraMove = useCallback(
+    (cam: MapCameraState) => {
+      setLastMapCamera(cam);
+      const latSpan =
+        typeof cam.latitudeDelta === 'number' && cam.latitudeDelta > 0
+          ? cam.latitudeDelta
+          : 180 / Math.pow(2, Math.max(1, cam.zoom));
+      const lngSpan =
+        typeof cam.longitudeDelta === 'number' && cam.longitudeDelta > 0
+          ? cam.longitudeDelta
+          : 360 / Math.pow(2, Math.max(1, cam.zoom));
+      const nextBounds: MapBounds = {
+        minLat: cam.latitude - latSpan / 2,
+        maxLat: cam.latitude + latSpan / 2,
+        minLng: cam.longitude - lngSpan / 2,
+        maxLng: cam.longitude + lngSpan / 2,
+      };
+      setPendingAreaBounds(nextBounds);
+      if (Date.now() > suppressAreaUntilRef.current && cam.zoom >= 3.2) {
+        setShowSearchArea(true);
+      }
+    },
+    [setLastMapCamera]
+  );
+
+  const handleApplySearchArea = useCallback(() => {
+    if (!pendingAreaBounds) return;
+    lightImpact();
+    setAreaBounds(pendingAreaBounds);
+    setShowSearchArea(false);
+    setSheetVisible(true);
+  }, [pendingAreaBounds]);
+
+  const handleClearSearchArea = useCallback(() => {
+    lightImpact();
+    setAreaBounds(null);
+    setShowSearchArea(false);
+  }, []);
 
   const savedKey = shortlist.join(',');
   const colorFor = useCallback(
@@ -279,19 +335,25 @@ export function WorldMapScreen() {
       if (fly) {
         const target =
           visibleHotels.find((h) => h.id === id) || hotels.find((h) => h.id === id);
-        if (target) mapRef.current?.flyToHotel(target, 14.2);
+        if (target) {
+          suppressAreaPrompt();
+          mapRef.current?.flyToHotel(target, 14.2);
+        }
       }
     },
-    [hotels, scrollCarouselToHotel, setSelectedMapHotelId, visibleHotels]
+    [hotels, scrollCarouselToHotel, setSelectedMapHotelId, suppressAreaPrompt, visibleHotels]
   );
 
   const handleSelectRegion = useCallback(
     (rv: RegionViewport) => {
       lightImpact();
+      suppressAreaPrompt();
+      setAreaBounds(null);
+      setShowSearchArea(false);
       setViewportId(rv.id);
       mapRef.current?.flyToBounds(rv);
     },
-    [setViewportId]
+    [setViewportId, suppressAreaPrompt]
   );
 
   const handleCycleStyle = useCallback(() => {
@@ -302,13 +364,17 @@ export function WorldMapScreen() {
   const handleFlyToSelected = useCallback(() => {
     if (!selectedHotel) return;
     lightImpact();
+    suppressAreaPrompt();
     mapRef.current?.flyToHotel(selectedHotel, 14.8);
-  }, [selectedHotel]);
+  }, [selectedHotel, suppressAreaPrompt]);
 
   const handleFlyToRegion = useCallback(() => {
     lightImpact();
+    suppressAreaPrompt();
+    setAreaBounds(null);
+    setShowSearchArea(false);
     mapRef.current?.flyToBounds(viewport);
-  }, [viewport]);
+  }, [suppressAreaPrompt, viewport]);
 
   const openWebMap = () => {
     const q = viewport.regionFilter ? `?region=${encodeURIComponent(viewport.regionFilter)}` : '';
@@ -707,7 +773,7 @@ export function WorldMapScreen() {
           scoreFor={scoreFor}
           bounds={viewport}
           initialCamera={lastMapCamera}
-          onCameraMove={setLastMapCamera}
+          onCameraMove={handleCameraMove}
           mapStyle={mapStyle}
           pinKind={pinKind}
         />
@@ -722,6 +788,58 @@ export function WorldMapScreen() {
       )}
     </View>
   );
+
+  const searchAreaPill =
+    showSearchArea || areaBounds ? (
+      <View
+        pointerEvents="box-none"
+        style={{
+          position: 'absolute',
+          top: isTabletop
+            ? Math.max(insets.top, 12) + 8
+            : isSplitScreen
+              ? topOffset
+              : topOffset + 62,
+          left: 0,
+          right: 0,
+          alignItems: 'center',
+          zIndex: 28,
+        }}
+      >
+        {showSearchArea ? (
+          <Pressable onPress={handleApplySearchArea} accessibilityRole="button" accessibilityLabel="Search this area">
+            <GlassSurface
+              style={styles.reopenPillGlass}
+              fallbackBackground="rgba(13, 21, 28, 0.9)"
+              fallbackBorderColor="rgba(255, 255, 255, 0.24)"
+              tintColor="rgba(13, 21, 28, 0.52)"
+              colorScheme="dark"
+              interactive
+            >
+              <Ionicons name="search" size={14} color="#FF8B5E" />
+              <Text style={styles.reopenPillText}>{t('Search this area')}</Text>
+            </GlassSurface>
+          </Pressable>
+        ) : areaBounds ? (
+          <Pressable onPress={handleClearSearchArea} accessibilityRole="button" accessibilityLabel="Clear area filter">
+            <GlassSurface
+              style={styles.reopenPillGlass}
+              fallbackBackground="rgba(15, 118, 110, 0.92)"
+              fallbackBorderColor="rgba(94, 234, 212, 0.45)"
+              tintColor="rgba(15, 118, 110, 0.6)"
+              colorScheme="dark"
+              interactive
+            >
+              <Ionicons name="locate" size={14} color="#FFFFFF" />
+              <Text style={styles.reopenPillText}>
+                {visibleHotels.length.toLocaleString()} in this area
+              </Text>
+              <Ionicons name="close-circle" size={15} color="rgba(255,255,255,0.85)" />
+            </GlassSurface>
+          </Pressable>
+        ) : null}
+      </View>
+    ) : null;
 
   const rightControls = nativeMapAvailable ? (
     <View
@@ -810,6 +928,7 @@ export function WorldMapScreen() {
         <View style={styles.tabletopTop}>
           {mapCanvas}
           {rightControls}
+          {searchAreaPill}
           <GlassSurface
             style={[styles.tabletopPill, { top: Math.max(insets.top, 12) + 8, left: leftInset }]}
             fallbackBackground="rgba(13, 21, 28, 0.86)"
@@ -819,7 +938,7 @@ export function WorldMapScreen() {
           >
             <Ionicons name="bed" size={13} color="#EA580C" />
             <Text style={styles.reopenPillText}>
-              {t(viewport.label)} · {visibleHotels.length.toLocaleString()} stays
+              {areaBounds ? 'In this area' : t(viewport.label)} · {visibleHotels.length.toLocaleString()} stays
             </Text>
           </GlassSurface>
         </View>
@@ -853,6 +972,7 @@ export function WorldMapScreen() {
 
       {mapCanvas}
       {rightControls}
+      {searchAreaPill}
 
       {/* Unfolded Foldable / iPad / Wide Desktop: Collapsible Floating Left Drawer */}
       {isSplitScreen ? (

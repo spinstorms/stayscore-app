@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExploreCardGallery } from '../../../components/ExploreCardGallery';
 import { HotelDetailContent } from '../../../components/HotelDetailContent';
+import { HotelQuickActionsModal } from '../../../components/HotelQuickActionsModal';
 import { lazyTab } from '../../../components/LazyTab';
 import { withRailShortcuts } from '../../../components/RailShortcuts';
 import { ShortlistModal } from '../../../components/ShortlistModal';
@@ -36,6 +37,7 @@ import { getBrandCategories, getMonthShortName, getPartnerPrograms, isBestInMont
 import { formatPersonalScore, useAdaptiveLayout, useFoldablePosture } from '../../../lib/layout';
 import { routes } from '../../../lib/nav';
 import { computeStayOdds, getTripAdvisorUrl, isVisitedProperty } from '../../../lib/scoring';
+import { shareTripShortlist } from '../../../lib/shareShortlist';
 import { useStayOdds } from '../../../lib/store';
 import { Colors, Fonts, useThemeColors } from '../../../lib/theme';
 import type { Hotel } from '../../../lib/types';
@@ -43,6 +45,7 @@ import type { Hotel } from '../../../lib/types';
 type Scope = 'all' | 'visited' | 'world' | 'saved';
 const IOS = process.env.EXPO_OS === 'ios';
 const stripEmoji = (s: string) => s.replace(/^[^A-Za-z0-9']+\s*/, '');
+const TRENDING_DESTINATIONS = ['Maldives', 'Kyoto', 'Amalfi', 'Bali', 'Bora Bora', 'Swiss Alps'];
 
 export function StayOddsHomeScreen() {
   const router = useRouter();
@@ -55,12 +58,16 @@ export function StayOddsHomeScreen() {
     worldCount,
     shortlist,
     tripCollections,
+    recentSearches,
+    addRecentSearch,
+    clearRecentSearches,
     toggleShortlist,
     isShortlisted,
     selectedExploreHotelId,
     setSelectedExploreHotelId,
     setCompareA,
     setCompareB,
+    pushToCompare,
     loading,
     refreshing,
     refresh,
@@ -72,8 +79,13 @@ export function StayOddsHomeScreen() {
   const [feature, setFeature] = useState<VerifiedFeature>('all');
   const [selectedMonth, setSelectedMonth] = useState<number>(0);
   const [search, setSearch] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [sharedShortlistToast, setSharedShortlistToast] = useState(false);
+
+  // Contextual Long-Press Preview & Quick Actions sheet
+  const [quickActionHotel, setQuickActionHotel] = useState<Hotel | null>(null);
 
   // Named Trip Shortlists sheet state
   const [shortlistTarget, setShortlistTarget] = useState<{ id: string | null; name?: string } | null>(
@@ -94,22 +106,27 @@ export function StayOddsHomeScreen() {
     [hotels, shortlist]
   );
 
+  const activeTripCollection = useMemo(
+    () =>
+      scope === 'saved' && activeCollectionId !== 'all'
+        ? tripCollections.find((c) => c.id === activeCollectionId) || null
+        : null,
+    [scope, activeCollectionId, tripCollections]
+  );
+
   const scopedHotels = useMemo(() => {
     if (scope === 'visited') return hotels.filter(isVisitedProperty);
     if (scope === 'world') return hotels.filter((h) => !isVisitedProperty(h));
     if (scope === 'saved') {
-      if (activeCollectionId !== 'all') {
-        const col = tripCollections.find((c) => c.id === activeCollectionId);
-        if (col) {
-          const set = new Set(col.hotelIds);
-          return hotels.filter((h) => set.has(h.id));
-        }
+      if (activeTripCollection) {
+        const set = new Set(activeTripCollection.hotelIds);
+        return hotels.filter((h) => set.has(h.id));
       }
       const set = new Set(shortlist);
       return hotels.filter((h) => set.has(h.id));
     }
     return hotels;
-  }, [hotels, scope, shortlist, tripCollections, activeCollectionId]);
+  }, [hotels, scope, shortlist, activeTripCollection]);
 
   const regions = useMemo(() => {
     const MACRO_ORDER = [
@@ -239,10 +256,19 @@ export function StayOddsHomeScreen() {
     const topAward = o.officialAwards?.[0]?.label;
     const saved = isShortlisted(h.id);
     const isVerifiedTrack = o.scoreTrack === 'verified';
+    const tripMonth = activeTripCollection?.targetMonth;
+    const tripBestSeason = tripMonth ? isBestInMonth(h, tripMonth) : null;
+
+    const handleCardLongPress = () => {
+      lightImpact();
+      setQuickActionHotel(h);
+    };
 
     return (
       <Pressable
         onPress={() => handleOpenHotel(h)}
+        onLongPress={handleCardLongPress}
+        delayLongPress={320}
         style={[
           styles.card,
           { backgroundColor: colors.sandCard, borderColor: colors.sandBorder },
@@ -257,6 +283,7 @@ export function StayOddsHomeScreen() {
             height={256}
             dotsBottom={94}
             onPress={() => handleOpenHotel(h)}
+            onLongPress={handleCardLongPress}
           />
 
           {/* Our video review: YouTube play button right on the photo */}
@@ -292,6 +319,22 @@ export function StayOddsHomeScreen() {
               >
                 <Text style={styles.heroTagText}>{o.scoreTrackLabel}</Text>
               </View>
+              {tripMonth ? (
+                <View
+                  style={[
+                    styles.heroTag,
+                    {
+                      backgroundColor: tripBestSeason ? '#059669' : '#B45309',
+                    },
+                  ]}
+                >
+                  <Text style={styles.heroTagText}>
+                    {tripBestSeason
+                      ? `Best Season ✓ ${getMonthShortName(tripMonth)}`
+                      : `Off-Peak ⚠ ${getMonthShortName(tripMonth)}`}
+                  </Text>
+                </View>
+              ) : null}
               {isCompareSecond ? (
                 <View style={[styles.heroTag, { backgroundColor: colors.accent }]}>
                   <Text style={styles.heroTagText}>VS B</Text>
@@ -565,24 +608,77 @@ export function StayOddsHomeScreen() {
       <View
         style={[
           styles.searchWrap,
-          { backgroundColor: colors.bgWhite, borderColor: colors.border },
+          { backgroundColor: colors.bgWhite, borderColor: searchFocused ? colors.accent : colors.border },
         ]}
       >
-        <Ionicons name="search" size={17} color={colors.inkSecondary} />
+        <Ionicons name="search" size={17} color={searchFocused ? colors.accent : colors.inkSecondary} />
         <TextInput
           value={search}
           onChangeText={setSearch}
+          onFocus={() => setSearchFocused(true)}
+          onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
+          onSubmitEditing={() => {
+            if (search.trim()) addRecentSearch(search);
+          }}
           placeholder={`Search ${BRAND.name}: Maldives, Bali, Four Seasons...`}
           placeholderTextColor={colors.inkMuted}
           style={[styles.searchInput, { color: colors.inkPrimary }]}
           returnKeyType="search"
         />
         {search ? (
-          <Pressable onPress={() => setSearch('')}>
+          <Pressable
+            onPress={() => {
+              lightImpact();
+              setSearch('');
+            }}
+          >
             <Ionicons name="close-circle" size={17} color={colors.inkSecondary} />
           </Pressable>
         ) : null}
       </View>
+
+      {/* Quick-Switch Recent & Trending Destinations when search is focused */}
+      {searchFocused && !search.trim() ? (
+        <View style={{ gap: 6 }}>
+          {recentSearches.length > 0 ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.regionRow}>
+              {recentSearches.map((term) => (
+                <Pressable
+                  key={`rec-${term}`}
+                  onPress={() => {
+                    lightImpact();
+                    setSearch(term);
+                    addRecentSearch(term);
+                  }}
+                  style={[styles.tripPill, { backgroundColor: colors.bgWhite, borderColor: colors.border }]}
+                >
+                  <Ionicons name="time-outline" size={12} color={colors.inkMuted} />
+                  <Text style={[styles.tripPillText, { color: colors.inkPrimary }]}>{term}</Text>
+                </Pressable>
+              ))}
+              <Pressable onPress={clearRecentSearches} style={{ justifyContent: 'center', paddingHorizontal: 6 }}>
+                <Text style={{ fontSize: 11.5, fontWeight: '700', color: colors.inkMuted }}>Clear</Text>
+              </Pressable>
+            </ScrollView>
+          ) : null}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.regionRow}>
+            {TRENDING_DESTINATIONS.map((dest) => (
+              <Pressable
+                key={`tr-${dest}`}
+                onPress={() => {
+                  lightImpact();
+                  setSearch(dest);
+                  addRecentSearch(dest);
+                }}
+                style={[styles.tripPill, { backgroundColor: colors.accentSoft, borderColor: colors.accentBorder }]}
+              >
+                <Ionicons name="flame-outline" size={12} color={colors.accent} />
+                <Text style={[styles.tripPillText, { color: colors.accent }]}>{dest}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
 
       {railFilters ? null : (
         <View style={[styles.scopeBar, { backgroundColor: colors.bgWhite, borderColor: colors.border }]}>
@@ -670,11 +766,47 @@ export function StayOddsHomeScreen() {
               >
                 <Ionicons name="briefcase-outline" size={12} color={on ? '#FFFFFF' : colors.accent} />
                 <Text style={[styles.tripPillText, { color: on ? '#FFFFFF' : colors.inkPrimary }]}>
-                  {col.name} ({col.hotelIds.length})
+                  {col.name}
+                  {col.targetMonth ? ` · ${getMonthShortName(col.targetMonth)}` : ''} ({col.hotelIds.length})
                 </Text>
               </Pressable>
             );
           })}
+
+          {scopedHotels.length > 0 ? (
+            <Pressable
+              onPress={async () => {
+                await shareTripShortlist({
+                  tripName: activeTripCollection ? activeTripCollection.name : 'My StayOdds Shortlist',
+                  hotels: scopedHotels,
+                  targetMonth: activeTripCollection?.targetMonth,
+                });
+                setSharedShortlistToast(true);
+                setTimeout(() => setSharedShortlistToast(false), 2000);
+              }}
+              style={[
+                styles.tripPill,
+                {
+                  backgroundColor: sharedShortlistToast ? colors.teal : colors.bgWhite,
+                  borderColor: sharedShortlistToast ? colors.teal : colors.border,
+                },
+              ]}
+            >
+              <Ionicons
+                name={sharedShortlistToast ? 'checkmark' : 'share-outline'}
+                size={13}
+                color={sharedShortlistToast ? '#FFFFFF' : colors.inkPrimary}
+              />
+              <Text
+                style={[
+                  styles.tripPillText,
+                  { color: sharedShortlistToast ? '#FFFFFF' : colors.inkPrimary },
+                ]}
+              >
+                {sharedShortlistToast ? 'Link Copied!' : 'Share Trip'}
+              </Text>
+            </Pressable>
+          ) : null}
 
           <Pressable
             onPress={() => {
@@ -930,6 +1062,17 @@ export function StayOddsHomeScreen() {
         hotelId={shortlistTarget?.id ?? null}
         hotelName={shortlistTarget?.name}
         onClose={() => setShortlistTarget(null)}
+      />
+      <HotelQuickActionsModal
+        hotel={quickActionHotel}
+        saved={quickActionHotel ? isShortlisted(quickActionHotel.id) : false}
+        onClose={() => setQuickActionHotel(null)}
+        onOpenFull={(h) => handleOpenHotel(h)}
+        onCompare={(h) => {
+          pushToCompare(h.id);
+          router.push('/compare');
+        }}
+        onSaveToTrip={(h) => handleHeartPress(h)}
       />
     </>
   );
