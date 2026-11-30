@@ -17,6 +17,8 @@ over-the-air updates), then `eas build --platform ios --profile production` and 
 
 ## Store listing (needs no build either, but must wait until 1.0 is approved)
 
+- Award lists & map filters: added Travel + Leisure World's Best 100 and LA LISTE Top 1000 lists, explainers, and map filters to match stayodds.com; updated MICHELIN 1 Key total to 2,017 (30 Nov).
+- Map tab redesign & Duo layout: 3D satellite map on iOS, floating dark stays sheet, small 13pt dot pins, dark top strip, docked panels in Duo attach/landscape mode, 2-column Insights on open Duo, strict 8-region map chips, and corrected hotel pins (cache v26, 29–30 Nov).
 - Expanded directory to 1,653 hotels (256 brand batch + 38 T+L World's Best 2026 + 5 Aman hotels), refreshed bundled Tripadvisor ratings (1,313 hotels), Google ratings (1,298), and guest ranks, plus all remaining map pins and verified photos (29 Nov).
 - No 'last checked/updated' dates next to guest ratings or on Insights (Oliver, 29 Nov).
 - Guest score: the box says Guests (not Google Guests) and lists every source (Tripadvisor, Google, verified booking guests) with rating and review count; the combined score always beats a Google-only one; app cache v24 so everyone recalculates. Share, ranked-list and brand sheets no longer sit under Android's status bar (lib/useSheetTop.ts).

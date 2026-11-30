@@ -5,10 +5,14 @@ import { FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native
 import { openExternalUrl } from '../lib/api';
 import {
   AWARD_LISTS,
+  LALISTE_EXPLAINER,
   MICHELIN_EXPLAINER,
+  TL_EXPLAINER,
   W50_EXPLAINER,
   awardList,
   guestScore,
+  laListeScore,
+  tlRank,
   w50Rank,
   type AwardListId,
 } from '../lib/awards';
@@ -25,14 +29,22 @@ export default function AwardListsScreen() {
   const [active, setActive] = useState<AwardListId>(initial);
   const def = AWARD_LISTS.find((l) => l.id === active)!;
   const rows = useMemo(() => awardList(hotels, active), [hotels, active]);
-  const isRank = active === 'w50';
-  const explainer = isRank ? W50_EXPLAINER : MICHELIN_EXPLAINER;
+  const explainer =
+    active === 'w50'
+      ? W50_EXPLAINER
+      : active === 'tl100'
+        ? TL_EXPLAINER
+        : active === 'laliste'
+          ? LALISTE_EXPLAINER
+          : MICHELIN_EXPLAINER;
 
   const renderItem = ({ item, index }: { item: Hotel; index: number }) => {
     const g = guestScore(item);
+    const ll = active === 'laliste' ? laListeScore(item) : null;
+    const rankNum = active === 'w50' ? w50Rank(item) : active === 'tl100' ? tlRank(item) : index + 1;
     return (
       <Pressable style={styles.row} onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: item.id } })}>
-        <Text style={styles.rank}>{isRank ? w50Rank(item) : index + 1}</Text>
+        <Text style={styles.rank}>{rankNum}</Text>
         <Image source={{ uri: item.thumbnail }} style={styles.thumb} />
         <View style={styles.rowBody}>
           <Text style={styles.name} numberOfLines={2}>
@@ -43,8 +55,17 @@ export default function AwardListsScreen() {
           </Text>
         </View>
         <View style={styles.scoreBox}>
-          <Text style={styles.score}>{g ?? '—'}</Text>
-          <Text style={styles.scoreLbl}>{g != null ? 'guests' : 'no score'}</Text>
+          {active === 'laliste' && ll != null ? (
+            <>
+              <Text style={styles.score}>{ll}</Text>
+              <Text style={styles.scoreLbl}>LA LISTE</Text>
+            </>
+          ) : (
+            <>
+              <Text style={styles.score}>{g ?? '—'}</Text>
+              <Text style={styles.scoreLbl}>{g != null ? 'guests' : 'no score'}</Text>
+            </>
+          )}
         </View>
       </Pressable>
     );

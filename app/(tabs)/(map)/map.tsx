@@ -104,10 +104,10 @@ export function WorldMapScreen() {
 
   React.useEffect(() => {
     const sc = params.scope ? String(params.scope) : '';
-    if (sc === 'w50') {
-      // legacy single-award scope -> award filter (the website migrates it the same way)
+    if (sc === 'w50' || sc === 'tl100' || sc === 'laliste') {
+      // single-award scope -> award filter (the website migrates it the same way)
       setScope('all');
-      setAwards((a) => (a.includes('w50') ? a : [...a, 'w50']));
+      setAwards((a) => (a.includes(sc) ? a : [...a, sc]));
     } else if (sc && AWARD_SCOPES.includes(sc)) {
       setScope(sc as MapScope);
     }
@@ -306,7 +306,7 @@ export function WorldMapScreen() {
                 style={[styles.glassPill, styles.glassPillActive]}
               >
                 <Text style={[styles.glassPillText, styles.glassPillTextActive]}>
-                  {l.id === 'w50' ? "World's 50 Best" : `MICHELIN ${l.short}`} ✕
+                  {l.id === 'w50' ? "World's 50 Best" : l.id === 'tl100' ? "T+L World's Best 100" : l.id === 'laliste' ? 'LA LISTE Top 1000' : `MICHELIN ${l.short}`} ✕
                 </Text>
               </Pressable>
             ))
