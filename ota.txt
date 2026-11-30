@@ -24,3 +24,4 @@ Remove rating dates
 2026-11-30 01:54 UTC Map pins corrected: about 480 hotels moved to their exact spot (Google Maps / OpenStreetMap checked)
 2026-11-30 02:11 UTC Map: small dot pins, panels docked in Duo attach position; Insights two columns on open Duo; corrected hotel links
 2026-11-30 11:53 UTC Awards: T+L World's Best 100 & LA LISTE Top 1000 lists and map filters + 2026 MICHELIN Keys & LA LISTE hotels (cache v27)
+2026-11-30 15:58 UTC Hotel groups & Insights: remove Morpheus from Hyatt/Dreams, tighten Auberge/Secrets matching, clarify Local rivals label

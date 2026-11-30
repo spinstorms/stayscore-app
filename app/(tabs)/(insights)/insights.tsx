@@ -839,7 +839,7 @@ function BrandView({ brandKey, open, openList }: { brandKey: string; open: (id: 
       {beaten.length ? (
         <Panel link={link} eyebrow="Local rivals" title={`Where a nearby hotel beats ${nm}`} sub={`${d.beaten.length} of ${d.n} ${nm} hotels have a hotel nearby, at the same price or less, that guests rate at least 2 points higher. The biggest gaps:`}>
           {beaten.map((h) => (
-            <BRow key={h.id} title={`${h.name} ${h.g}`} sub={`${h.beaten!.name} ${h.beaten!.g}`} onPress={() => open(h.beaten!.id)} score={h.beaten!.g} value={`+${h.beaten!.g - h.g}`} />
+            <BRow key={h.id} title={`${h.name} ${h.g}`} sub={`Beaten by ${h.beaten!.name} ${h.beaten!.g}`} onPress={() => open(h.beaten!.id)} score={h.beaten!.g} value={`+${h.beaten!.g - h.g}`} />
           ))}
         </Panel>
       ) : null}
