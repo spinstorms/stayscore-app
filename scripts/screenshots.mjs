@@ -45,8 +45,8 @@ for (const [label, device] of targets) {
     page.on('requestfailed', (r) => errors.push(`${label} ${path} request failed: ${r.url().slice(0, 160)} ${r.failure()?.errorText}`));
     page.on('response', (r) => { if (r.status() >= 400) errors.push(`${label} ${path} HTTP ${r.status()}: ${r.url().slice(0, 160)}`); });
     await page.goto(BASE + path, { waitUntil: 'networkidle', timeout: 60000 }).catch(() => {});
-    await page.waitForTimeout(6000); // live data loads from the StayOdds database
-    await page.screenshot({ path: `mockups/${label}__${name}.png` });
+    await page.waitForTimeout(path.startsWith('/map') ? 7000 : 5000); // live data loads from the StayOdds database
+    await page.screenshot({ path: `mockups/${label}__${name}.png`, animations: 'disabled', timeout: 60000 }).catch((e) => errors.push(`${label} ${path} screenshot failed: ${e.message}`));
     if (label === 'iphone-15-pro' && name === '01-explore') fs.writeFileSync('mockups/explore.html', await page.content());
     await page.close();
   }
@@ -78,8 +78,8 @@ for (const [label, device] of storeTargets) {
   for (const [name, path] of storeScreens) {
     const page = await ctx.newPage();
     await page.goto(BASE + path, { waitUntil: 'networkidle', timeout: 60000 }).catch(() => {});
-    await page.waitForTimeout(path === '/map' ? 8000 : 6000);
-    await page.screenshot({ path: `mockups/store/${label}__${name}.png` });
+    await page.waitForTimeout(path === '/map' ? 8000 : 5000);
+    await page.screenshot({ path: `mockups/store/${label}__${name}.png`, animations: 'disabled', timeout: 60000 }).catch((e) => errors.push(`store ${label} ${path} screenshot failed: ${e.message}`));
     await page.close();
   }
   await ctx.close();

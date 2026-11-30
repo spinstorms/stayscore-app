@@ -161,6 +161,8 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
           },
           center: startCenter,
           zoom: startZoom,
+          pixelRatio: Math.min((typeof window !== 'undefined' ? window.devicePixelRatio : 1) || 1, 2),
+          fadeDuration: 0,
           attributionControl: false,
           dragRotate: true,
         });
