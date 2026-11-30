@@ -17,6 +17,7 @@ over-the-air updates), then `eas build --platform ios --profile production` and 
 
 ## Store listing (needs no build either, but must wait until 1.0 is approved)
 
+- Photo viewer & hero formatting + Telegraph links: fixed full-screen PhotoViewerModal so the thumbnail strip no longer squeezes photos into a thin letterbox strip, gave hotel hero photos generous responsive proportions on wide Duo/tablet screens, and removed isthewaterfree.com redirect links from Telegraph/third-party critic reviews (30 Nov).
 - Hotel groups & Insights accuracy: fixed loose brand matching so City of Dreams - Morpheus is no longer classified under Dreams Resorts / Hyatt, independent "Auberge" inns aren't grouped into Auberge Resorts, added Unbound/Curio/Orient Express to parent groups, and labelled Local rivals explicitly with "Beaten by" (30 Nov).
 - Award lists & map filters: added Travel + Leisure World's Best 100 and LA LISTE Top 1000 lists, explainers, and map filters to match stayodds.com; updated MICHELIN 1 Key total to 2,017 (30 Nov).
 - Map tab redesign & Duo layout: 3D satellite map on iOS, floating dark stays sheet, small 13pt dot pins, dark top strip, docked panels in Duo attach/landscape mode, 2-column Insights on open Duo, strict 8-region map chips, and corrected hotel pins (cache v26, 29–30 Nov).

@@ -215,14 +215,18 @@ export function HotelDetailContent({ hotel, isSidePane = false, when }: Props) {
       {/* Hero Media & Summary */}
       <View style={styles.heroCard}>
         <Pressable onPress={() => setPhotoAt(0)} accessibilityRole="imagebutton" accessibilityLabel={`${hotel.name}, ${t('Photos')}`}>
-          <Image source={{ uri: hotel.thumbnail }} style={styles.heroImage} />
+          <Image
+            source={{ uri: hotel.thumbnail }}
+            style={[styles.heroImage, { height: isSidePane ? 240 : Math.min(440, Math.max(245, Math.round(winW * 0.58))) }]}
+            resizeMode="cover"
+          />
         </Pressable>
         {/* photo-first: a strip of the hotel's own photos under the hero; every one opens full size */}
         {galleryRest.length >= 2 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoStrip}>
             {galleryRest.slice(0, 6).map((u, k) => (
               <Pressable key={u} onPress={() => setPhotoAt(k + 1)} accessibilityRole="imagebutton" accessibilityLabel={`${t('Photo')} ${k + 2}`}>
-                <Image source={{ uri: u }} style={styles.photoStripImg} />
+                <Image source={{ uri: u }} style={styles.photoStripImg} resizeMode="cover" />
                 {k === 5 && galleryRest.length > 6 ? (
                   <View style={styles.photoMore}>
                     <Text style={styles.photoMoreTxt}>+{galleryRest.length - 6}</Text>
@@ -915,15 +919,13 @@ export function HotelDetailContent({ hotel, isSidePane = false, when }: Props) {
             ))}
             {o.editorialRatings.map((item, idx) => {
               const unverified = isScoreUnverified(item);
-              return (
-                <Pressable
-                  key={`${item.sourceName}-${idx}`}
-                  style={styles.sourceRow}
-                  onPress={() => openExternalUrl(item.sourceUrl)}
-                >
+              const isDirectLink = Boolean(item.sourceUrl) && !/isthewaterfree\.com/i.test(item.sourceUrl);
+              const cleanTakeaway = (item.takeaway || '').replace(/\s*\(as listed by isthewaterfree\.com\)/gi, '').trim();
+              const inner = (
+                <>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.sourceTitle}>{item.sourceName} ↗</Text>
-                    {item.takeaway ? <Text style={styles.sourceBody}>{item.takeaway}</Text> : null}
+                    <Text style={styles.sourceTitle}>{item.sourceName}{isDirectLink ? ' ↗' : ''}</Text>
+                    {cleanTakeaway ? <Text style={styles.sourceBody}>{cleanTakeaway}</Text> : null}
                   </View>
                   <View style={[styles.sourceScorePill, unverified && { backgroundColor: '#FEF3C7' }]}>
                     <Text style={[styles.sourceScoreText, unverified && { color: '#92400E' }]}>
@@ -931,10 +933,25 @@ export function HotelDetailContent({ hotel, isSidePane = false, when }: Props) {
                         ? 'Score awarded — unverified'
                         : item.normalized100 != null
                         ? item.rawScore || `${item.normalized100}/100`
-                        : 'Review ↗'}
+                        : isDirectLink
+                        ? 'Review ↗'
+                        : 'Review'}
                     </Text>
                   </View>
+                </>
+              );
+              return isDirectLink ? (
+                <Pressable
+                  key={`${item.sourceName}-${idx}`}
+                  style={styles.sourceRow}
+                  onPress={() => openExternalUrl(item.sourceUrl)}
+                >
+                  {inner}
                 </Pressable>
+              ) : (
+                <View key={`${item.sourceName}-${idx}`} style={styles.sourceRow}>
+                  {inner}
+                </View>
               );
             })}
           </View>

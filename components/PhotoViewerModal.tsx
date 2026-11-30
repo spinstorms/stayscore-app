@@ -56,6 +56,11 @@ export function PhotoViewerModal({
     if (n !== i) setI(n);
   };
 
+  // Explicit stage height so the thumbnail FlatList never splits the screen 50/50 and crushes photos
+  const topBarH = 54;
+  const stripH = photos.length > 1 ? 78 : 0;
+  const stageH = Math.max(240, height - insets.top - insets.bottom - topBarH - stripH);
+
   return (
     <Modal visible={start != null} animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
       <View style={[s.wrap, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
@@ -68,54 +73,61 @@ export function PhotoViewerModal({
           </Pressable>
         </View>
         {start != null ? (
-          <FlatList
-            ref={list}
-            data={photos}
-            horizontal
-            pagingEnabled
-            initialScrollIndex={start}
-            getItemLayout={(_, k) => ({ length: width, offset: width * k, index: k })}
-            showsHorizontalScrollIndicator={false}
-            onMomentumScrollEnd={onEnd}
-            keyExtractor={(u, k) => `${k}-${u}`}
-            style={{ flex: 1 }}
-            renderItem={({ item, index }) => (
-              <View style={{ width, flex: 1, justifyContent: 'center' }}>
-                <Image
-                  source={{ uri: bigPhoto(item) }}
-                  style={{ width, height: Math.min(height * 0.7, width * 0.8) }}
-                  resizeMode="contain"
-                  accessibilityLabel={`${name}, ${t('photo')} ${index + 1}`}
-                />
-              </View>
-            )}
-          />
+          <View style={[s.stage, { height: stageH }]}>
+            <FlatList
+              ref={list}
+              data={photos}
+              horizontal
+              pagingEnabled
+              initialScrollIndex={start}
+              getItemLayout={(_, k) => ({ length: width, offset: width * k, index: k })}
+              showsHorizontalScrollIndicator={false}
+              onMomentumScrollEnd={onEnd}
+              keyExtractor={(u, k) => `${k}-${u}`}
+              style={{ flex: 1 }}
+              renderItem={({ item, index }) => (
+                <View style={[s.slide, { width, height: stageH }]}>
+                  <Image
+                    source={{ uri: bigPhoto(item) }}
+                    style={{ width: width - 20, height: stageH - 12, borderRadius: 14 }}
+                    resizeMode="contain"
+                    accessibilityLabel={`${name}, ${t('photo')} ${index + 1}`}
+                  />
+                </View>
+              )}
+            />
+            {photos.length > 1 && width >= 600 ? (
+              <>
+                <Pressable onPress={() => go(i - 1)} style={[s.nav, { left: 14 }]} accessibilityLabel={t('Previous photo')}>
+                  <Text style={s.navTxt}>‹</Text>
+                </Pressable>
+                <Pressable onPress={() => go(i + 1)} style={[s.nav, { right: 14 }]} accessibilityLabel={t('Next photo')}>
+                  <Text style={s.navTxt}>›</Text>
+                </Pressable>
+              </>
+            ) : null}
+          </View>
         ) : null}
-        {photos.length > 1 && width >= 700 ? (
-          <>
-            <Pressable onPress={() => go(i - 1)} style={[s.nav, { left: 14 }]} accessibilityLabel={t('Previous photo')}>
-              <Text style={s.navTxt}>‹</Text>
-            </Pressable>
-            <Pressable onPress={() => go(i + 1)} style={[s.nav, { right: 14 }]} accessibilityLabel={t('Next photo')}>
-              <Text style={s.navTxt}>›</Text>
-            </Pressable>
-          </>
+        {photos.length > 1 ? (
+          <View style={s.stripWrap}>
+            <FlatList
+              ref={strip}
+              data={photos}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={s.stripList}
+              contentContainerStyle={s.strip}
+              keyExtractor={(u, k) => `s${k}-${u}`}
+              getItemLayout={(_, k) => ({ length: 76, offset: 12 + 76 * k, index: k })}
+              onScrollToIndexFailed={() => {}}
+              renderItem={({ item, index }) => (
+                <Pressable onPress={() => go(index)} accessibilityLabel={`${t('Photo')} ${index + 1}`}>
+                  <Image source={{ uri: item }} style={[s.thumb, index === i && s.thumbOn]} resizeMode="cover" />
+                </Pressable>
+              )}
+            />
+          </View>
         ) : null}
-        <FlatList
-          ref={strip}
-          data={photos}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={s.strip}
-          keyExtractor={(u, k) => `s${k}-${u}`}
-          getItemLayout={(_, k) => ({ length: 72, offset: 12 + 72 * k, index: k })}
-          onScrollToIndexFailed={() => {}}
-          renderItem={({ item, index }) => (
-            <Pressable onPress={() => go(index)} accessibilityLabel={`${t('Photo')} ${index + 1}`}>
-              <Image source={{ uri: item }} style={[s.thumb, index === i && s.thumbOn]} />
-            </Pressable>
-          )}
-        />
       </View>
     </Modal>
   );
@@ -123,22 +135,27 @@ export function PhotoViewerModal({
 
 const s = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: '#0C0A08' },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 10, gap: 12 },
+  top: { height: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, gap: 12 },
   cap: { color: '#fff', fontSize: 15, fontWeight: '600', flex: 1 },
   close: { backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
   closeTxt: { color: '#fff', fontWeight: '700' },
+  stage: { position: 'relative', justifyContent: 'center' },
+  slide: { alignItems: 'center', justifyContent: 'center' },
   nav: {
     position: 'absolute',
-    top: '45%',
+    top: '50%',
+    marginTop: -26,
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    backgroundColor: 'rgba(255,255,255,0.18)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   navTxt: { color: '#fff', fontSize: 30, lineHeight: 34 },
-  strip: { gap: 8, paddingHorizontal: 12, paddingVertical: 12 },
-  thumb: { width: 64, height: 44, borderRadius: 8, opacity: 0.55 },
+  stripWrap: { height: 78, flexGrow: 0, flexShrink: 0, justifyContent: 'center' },
+  stripList: { flexGrow: 0 },
+  strip: { gap: 8, paddingHorizontal: 12, alignItems: 'center' },
+  thumb: { width: 68, height: 48, borderRadius: 8, opacity: 0.55 },
   thumbOn: { opacity: 1, borderWidth: 2, borderColor: '#E8501A' },
 });
