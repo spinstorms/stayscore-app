@@ -54,12 +54,14 @@ export function TabStack({
   title,
   wordmark,
   hideHeader,
+  transparentHeader,
   tone,
 }: {
   screen: string;
   title: string;
   wordmark?: boolean;
   hideHeader?: boolean;
+  transparentHeader?: boolean;
   tone?: Tone;
 }) {
   const { colors } = useThemeColors();
@@ -68,28 +70,33 @@ export function TabStack({
   const barSpace = useAndroidBarSpace();
   const insets = useSafeAreaInsets();
   const { isSplitScreen } = useAdaptiveLayout();
-  const compactChrome = hideHeader || (process.env.EXPO_OS !== 'ios' && isSplitScreen);
+  const iosTransparent = process.env.EXPO_OS === 'ios' && Boolean(transparentHeader);
+  const compactChrome = hideHeader || (!iosTransparent && Boolean(transparentHeader)) || (process.env.EXPO_OS !== 'ios' && isSplitScreen);
   return (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: t.header },
+        headerStyle: { backgroundColor: iosTransparent ? 'transparent' : t.header },
+        headerTransparent: iosTransparent,
         headerTintColor: t.tint,
         headerTitleStyle: { fontWeight: '700', color: t.title, fontFamily: Fonts.sansBold },
         headerTitleAlign: 'left',
         headerShadowVisible: false,
-        headerShown: !compactChrome,
+        headerShown: iosTransparent ? true : !compactChrome,
         contentStyle: {
           backgroundColor: t.bg,
-          ...(hideHeader ? null : sidePadding),
-          ...(compactChrome && !hideHeader ? { paddingTop: insets.top } : null),
-          ...(process.env.EXPO_OS === 'android' && isSplitScreen && !hideHeader ? { paddingBottom: insets.bottom } : null),
-          ...(barSpace && !hideHeader ? { paddingBottom: barSpace } : null),
+          ...(hideHeader || transparentHeader ? null : sidePadding),
+          ...(compactChrome && !hideHeader && !transparentHeader ? { paddingTop: insets.top } : null),
+          ...(process.env.EXPO_OS === 'android' && isSplitScreen && !hideHeader && !transparentHeader ? { paddingBottom: insets.bottom } : null),
+          ...(barSpace && !hideHeader && !transparentHeader ? { paddingBottom: barSpace } : null),
         },
       }}
     >
       <Stack.Screen
         name={screen}
-        options={{ title, headerTitle: wordmark ? () => <StayOddsWordmark /> : title }}
+        options={{
+          title: iosTransparent ? '' : title,
+          headerTitle: iosTransparent ? '' : wordmark ? () => <StayOddsWordmark /> : title,
+        }}
       />
     </Stack>
   );

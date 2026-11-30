@@ -1853,4 +1853,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default lazyTab(WorldMapScreen);
+export default lazyTab(withRailShortcuts(WorldMapScreen));

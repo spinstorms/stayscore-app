@@ -53,7 +53,18 @@ function matchesHotelQuery(h: Hotel, rawQuery: string): boolean {
 function CompareScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ a?: string; b?: string; c?: string }>();
-  const { colors } = useThemeColors();
+  const { colors, isDark } = useThemeColors();
+  const sc = {
+    bg: isDark ? '#1F1B18' : '#FFEFE4',
+    border: isDark ? '#342B24' : '#F2D7C3',
+    pill: isDark ? '#2B2521' : '#FFFFFF',
+    ink: isDark ? '#F5F2EC' : '#1B1A17',
+    sub: isDark ? '#C2B9AD' : '#4A443C',
+    muted: isDark ? '#948B80' : '#6B6257',
+    orange: '#E8501A',
+    deep: isDark ? '#FF7A47' : '#C2410C',
+    quiet: isDark ? '#635A52' : '#B4A596',
+  };
   const { foldGap } = useFoldablePosture();
   const splitGap = Math.max(12, foldGap);
   const {
@@ -403,92 +414,145 @@ function CompareScreen() {
         ? '#0F766E'
         : Colors.inkSecondary;
 
+    const validScores = [
+      { id: hotelA?.id, s: oddsA?.greatStayOdds ?? -1 },
+      { id: hotelB?.id, s: oddsB?.greatStayOdds ?? -1 },
+      ...(isThreeWay && hotelC ? [{ id: hotelC.id, s: oddsC?.greatStayOdds ?? -1 }] : []),
+    ].filter((x) => x.s >= 0);
+    const maxOdds = validScores.length >= 2 ? Math.max(...validScores.map((x) => x.s)) : -1;
+    const winnersWithMax = validScores.filter((x) => x.s === maxOdds);
+    const isOddsWinner = winnersWithMax.length === 1 && winnersWithMax[0].id === hotel.id;
+    const isQuietContender = winnersWithMax.length === 1 && winnersWithMax[0].id !== hotel.id;
+
     return (
       <View
         style={[
           styles.vsCard,
-          { backgroundColor: colors.bgWhite, borderColor: colors.border },
+          {
+            backgroundColor: sc.bg,
+            borderColor: isOddsWinner ? sc.orange : sc.border,
+            borderWidth: isOddsWinner ? 1.5 : 1,
+            borderRadius: 24,
+            padding: 14,
+          },
           isSplitScreen && !isThreeWay && styles.vsCardHalf,
           isSplitScreen && !isThreeWay && gridWidth > 0
             ? { width: (gridWidth - 2 * horizontalPadding - splitGap) / 2 }
             : null,
         ]}
       >
-        <View style={styles.cardHeroWrap}>
+        {/* Unobstructed ShareCardV2 Rounded Photo + Winner Pill */}
+        <View
+          style={{
+            height: 178,
+            borderRadius: 18,
+            overflow: 'hidden',
+            backgroundColor: isDark ? '#2A2420' : '#F6C9AD',
+            position: 'relative',
+          }}
+        >
           <Image source={{ uri: hotel.thumbnail }} style={styles.cardHeroImg} resizeMode="cover" />
           <View style={styles.cardHeroTopBadges}>
+            {isOddsWinner ? (
+              <View style={{ backgroundColor: sc.orange, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 }}>
+                <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>Higher StayOdds</Text>
+              </View>
+            ) : (
+              <View
+                style={[
+                  styles.sidePill,
+                  { backgroundColor: 'rgba(27, 26, 23, 0.72)' },
+                ]}
+              >
+                <Text style={styles.sidePillText}>HOTEL {side}</Text>
+              </View>
+            )}
             <View
-              style={[
-                styles.sidePill,
-                side === 'A'
-                  ? styles.sidePillA
-                  : side === 'B'
-                  ? styles.sidePillB
-                  : { backgroundColor: '#7C3AED' },
-              ]}
+              style={{
+                backgroundColor: o.firstHand ? sc.orange : 'rgba(27, 26, 23, 0.72)',
+                paddingHorizontal: 9,
+                paddingVertical: 4,
+                borderRadius: 999,
+              }}
             >
-              <Text style={styles.sidePillText}>HOTEL {side}</Text>
-            </View>
-            <View style={[styles.scopeBadge, o.firstHand ? styles.scopeVisited : styles.scopeGlobal]}>
               <Text style={styles.scopeBadgeText}>{o.tierLabel}</Text>
             </View>
           </View>
-          <View style={[styles.scoreBadge, { borderColor: palette.ring }]}>
-            <Text style={[styles.scoreBadgeNum, { color: palette.color }]}>
-              {o.greatStayOdds != null ? `${o.greatStayOdds}%` : '—'}
-            </Text>
-            <Text style={styles.scoreBadgeSub}>{BRAND.name.toUpperCase()}</Text>
-          </View>
         </View>
 
-        <View style={styles.cardBody}>
-          <View style={styles.cardBadgeRow}>
-            <View style={[styles.consensusChip, { backgroundColor: palette.soft, borderColor: palette.border }]}>
-              <Text style={[styles.consensusChipTxt, { color: palette.color }]}>{o.statusBadge}</Text>
+        {/* ShareCardV2 Oversized Score + Title + Pure-White Fact Pills */}
+        <View style={{ paddingTop: 12, gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+            <Text
+              style={{
+                fontSize: 48,
+                fontWeight: '900',
+                color: isQuietContender ? sc.quiet : sc.orange,
+                letterSpacing: -2.2,
+                lineHeight: 50,
+              }}
+            >
+              {o.greatStayOdds != null ? `${o.greatStayOdds}%` : '—'}
+            </Text>
+            <View style={{ backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
+              <Text style={{ fontSize: 11, fontWeight: '800', color: sc.deep }}>{o.statusBadge}</Text>
             </View>
-            <View style={styles.deltaChip}>
-              <Text style={styles.deltaChipTxt}>Gap: {o.opinionGap.deltaLabel}</Text>
-            </View>
-            {guestProfile.badgeLabel ? (
-              <View style={[styles.deltaChip, { backgroundColor: '#F0F9FF', borderColor: '#BAE6FD' }]}>
-                <Text style={[styles.deltaChipTxt, { color: '#0369A1' }]}>{guestProfile.badgeLabel}</Text>
-              </View>
-            ) : null}
           </View>
 
-          <Text style={[styles.hotelName, { color: colors.inkPrimary, fontFamily: Fonts.serifBold }]} numberOfLines={2}>
+          <Text style={{ fontSize: 19, fontWeight: '800', color: sc.ink, lineHeight: 23, letterSpacing: -0.3 }} numberOfLines={2}>
             {hotel.name}
           </Text>
-          <Text style={styles.hotelLoc}>
+          <Text style={{ fontSize: 12.5, color: sc.sub, lineHeight: 17 }}>
             {hotel.location}, {hotel.country}
+            {hotel.priceRange ? ` · ${hotel.priceRange}` : ''}
             {brandInfo.primaryBrand !== 'Independent & Boutique'
-              ? ` · ${brandInfo.primaryBrand}${brandInfo.parentGroup ? ` (${brandInfo.parentGroup})` : ''}`
+              ? ` · ${brandInfo.primaryBrand}`
               : ''}
           </Text>
 
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
-            <View style={[styles.deltaChip, { backgroundColor: '#F0FDFA', borderColor: '#99F6E4' }]}>
-              <Text style={[styles.deltaChipTxt, { color: '#0F766E' }]}>☀ {bestMonths.shortLabel}</Text>
+          {/* Crisp Pure-White Fact Pills (ShareCardV2 Signature) */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4, marginBottom: 8 }}>
+            {o.verifiedGuest ? (
+              <View style={{ backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
+                <Text style={{ fontSize: 11.5, fontWeight: '600', color: sc.ink }}>
+                  <Text style={{ fontWeight: '800', color: sc.deep }}>
+                    {o.verifiedGuest.rating.toFixed(1)}/{o.verifiedGuest.scale}
+                  </Text>{' '}
+                  Guests
+                </Text>
+              </View>
+            ) : null}
+            <View style={{ backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
+              <Text style={{ fontSize: 11.5, fontWeight: '700', color: sc.ink }}>
+                ☀ {bestMonths.shortLabel}
+              </Text>
             </View>
-            {o.founderVsMarketLabel ? (
-              <View style={[styles.deltaChip, { backgroundColor: '#FFF7ED', borderColor: '#FDBA74' }]}>
-                <Text style={[styles.deltaChipTxt, { color: '#9A3412' }]}>{o.founderVsMarketLabel}</Text>
+            {o.officialAwards[0]?.label ? (
+              <View style={{ backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
+                <Text style={{ fontSize: 11.5, fontWeight: '700', color: sc.deep }} numberOfLines={1}>
+                  {o.officialAwards[0].label}
+                </Text>
               </View>
             ) : null}
             {partnerInfo.preferredProgram ? (
-              <View style={[styles.deltaChip, { backgroundColor: '#FFF7ED', borderColor: '#FED7AA' }]}>
-                <Text style={[styles.deltaChipTxt, { color: '#C2410C' }]}>✨ {partnerInfo.preferredProgram}</Text>
+              <View style={{ backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
+                <Text style={{ fontSize: 11.5, fontWeight: '700', color: sc.deep }}>✨ {partnerInfo.preferredProgram}</Text>
+              </View>
+            ) : null}
+            {guestProfile.badgeLabel ? (
+              <View style={{ backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
+                <Text style={{ fontSize: 11.5, fontWeight: '600', color: sc.sub }}>{guestProfile.badgeLabel}</Text>
               </View>
             ) : null}
           </View>
 
           {/* Property Status & Works Strip */}
-          <View style={[styles.statusBox, { backgroundColor: statusBg, borderColor: statusBorder }]}>
+          <View style={[styles.statusBox, { backgroundColor: sc.pill, borderColor: statusBorder }]}>
             <View style={styles.statusBoxHead}>
               <Text style={[styles.statusBoxTitle, { color: statusInk }]}>PROPERTY STATUS &amp; WORKS</Text>
               <Text style={[styles.statusBoxBadge, { color: statusInk }]}>{st.badge}</Text>
             </View>
-            <Text style={styles.statusBoxText}>{st.shortSummary}</Text>
+            <Text style={[styles.statusBoxText, { color: sc.sub }]}>{st.shortSummary}</Text>
             {st.sourceUrl ? (
               <Pressable onPress={() => openExternalUrl(st.sourceUrl)} style={{ marginTop: 4 }}>
                 <Text style={styles.statusSourceLink}>Verified source ↗</Text>
@@ -497,12 +561,12 @@ function CompareScreen() {
           </View>
 
           {/* Opinion Gap Callout */}
-          <View style={styles.opinionMiniBox}>
-            <Text style={styles.opinionMiniTitle}>{o.opinionGap.title}</Text>
-            <Text style={styles.opinionMiniText}>{o.opinionGap.headline}</Text>
+          <View style={[styles.opinionMiniBox, { backgroundColor: sc.pill, borderColor: sc.border }]}>
+            <Text style={[styles.opinionMiniTitle, { color: sc.ink }]}>{o.opinionGap.title}</Text>
+            <Text style={[styles.opinionMiniText, { color: sc.sub }]}>{o.opinionGap.headline}</Text>
           </View>
 
-          <View style={styles.metricsBox}>
+          <View style={[styles.metricsBox, { backgroundColor: sc.pill, borderColor: sc.border }]}>
             {renderMetricRow(
               o.scoreTrack === 'verified' ? 'StayOdds (Uncharted Verified)' : o.scoreTrackLabel,
               oddsA?.greatStayOdds,
@@ -828,43 +892,90 @@ function CompareScreen() {
         </View>
 
         {pick ? (
-          <View style={[styles.pickBox, { marginHorizontal: horizontalPadding, backgroundColor: colors.bgWhite, borderColor: colors.border }]}>
-            <Text style={[styles.pickEyebrow, { color: colors.accent }]}>WHICH SHOULD YOU CHOOSE?</Text>
-            <Text style={[styles.pickTitle, { color: colors.inkPrimary, fontFamily: Fonts.serifBold }]}>{pick.title}</Text>
-            {pick.why.map((t) => (
-              <Text key={t} style={[styles.pickLine, { color: colors.inkPrimary }]}>
-                • {t}
-              </Text>
-            ))}
-            {pick.consider.map((t) => (
-              <Text key={t} style={[styles.pickLine, styles.pickConsider, { color: colors.inkSecondary }]}>
-                • {t}
-              </Text>
-            ))}
-            <Text style={[styles.pickFoot, { color: colors.inkMuted }]}>Worked out from the scores, review counts and awards below. Nothing is estimated.</Text>
+          <View
+            style={[
+              styles.pickBox,
+              {
+                marginHorizontal: horizontalPadding,
+                backgroundColor: sc.bg,
+                borderColor: sc.border,
+                borderRadius: 22,
+                padding: 16,
+              },
+            ]}
+          >
+            <Text style={[styles.pickEyebrow, { color: sc.deep }]}>WHICH SHOULD YOU CHOOSE?</Text>
+            <Text style={[styles.pickTitle, { color: sc.ink, fontWeight: '800', letterSpacing: -0.3 }]}>{pick.title}</Text>
+            <View
+              style={{
+                backgroundColor: sc.pill,
+                borderRadius: 16,
+                padding: 13,
+                marginTop: 6,
+                marginBottom: 8,
+                gap: 6,
+              }}
+            >
+              {pick.why.map((t) => (
+                <Text key={t} style={[styles.pickLine, { color: sc.ink, marginBottom: 0 }]}>
+                  <Text style={{ color: sc.orange, fontWeight: '800' }}>• </Text>
+                  {t}
+                </Text>
+              ))}
+              {pick.consider.map((t) => (
+                <Text key={t} style={[styles.pickLine, styles.pickConsider, { color: sc.sub, marginBottom: 0 }]}>
+                  <Text style={{ color: sc.muted, fontWeight: '700' }}>• </Text>
+                  {t}
+                </Text>
+              ))}
+            </View>
+            <Text style={[styles.pickFoot, { color: sc.muted }]}>Worked out from the scores, review counts and awards below. Nothing is estimated.</Text>
           </View>
         ) : null}
 
         {hotelA && hotelB ? (
           <View style={[styles.genWrap, { marginHorizontal: horizontalPadding }]}>
             {genInsights ? (
-              <View style={[styles.genCard, { backgroundColor: colors.bgWhite, borderColor: colors.border }]}>
+              <View
+                style={[
+                  styles.genCard,
+                  {
+                    backgroundColor: sc.bg,
+                    borderColor: sc.border,
+                    borderRadius: 22,
+                    padding: 16,
+                  },
+                ]}
+              >
                 <View style={styles.genHead}>
-                  <Text style={[styles.pickEyebrow, { color: colors.accent }]}>INSIGHTS FOR THESE {isThreeWay && hotelC ? '3' : '2'} HOTELS</Text>
+                  <Text style={[styles.pickEyebrow, { color: sc.deep }]}>INSIGHTS FOR THESE {isThreeWay && hotelC ? '3' : '2'} HOTELS</Text>
                   <Pressable onPress={() => setGenInsights(null)} hitSlop={8}>
-                    <Ionicons name="close" size={18} color={colors.inkMuted} />
+                    <Ionicons name="close" size={18} color={sc.muted} />
                   </Pressable>
                 </View>
-                {genInsights.map((g) => (
-                  <View key={g.title} style={styles.genRow}>
-                    <Text style={styles.genIcon}>{g.icon}</Text>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={[styles.genTitle, { color: colors.inkPrimary }]}>{g.title}</Text>
-                      <Text style={[styles.genText, { color: colors.inkSecondary }]}>{g.text}</Text>
+                <View style={{ gap: 8, marginTop: 4 }}>
+                  {genInsights.map((g) => (
+                    <View
+                      key={g.title}
+                      style={[
+                        styles.genRow,
+                        {
+                          backgroundColor: sc.pill,
+                          borderRadius: 14,
+                          padding: 11,
+                          marginBottom: 0,
+                        },
+                      ]}
+                    >
+                      <Text style={styles.genIcon}>{g.icon}</Text>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={[styles.genTitle, { color: sc.ink }]}>{g.title}</Text>
+                        <Text style={[styles.genText, { color: sc.sub }]}>{g.text}</Text>
+                      </View>
                     </View>
-                  </View>
-                ))}
-                <Text style={[styles.pickFoot, { color: colors.inkMuted }]}>Worked out from the guest reviews, critics, our stays, awards, prices and seasons on StayOdds. Nothing is estimated.</Text>
+                  ))}
+                </View>
+                <Text style={[styles.pickFoot, { color: sc.muted, marginTop: 10 }]}>Worked out from the guest reviews, critics, our stays, awards, prices and seasons on StayOdds. Nothing is estimated.</Text>
               </View>
             ) : (
               <Pressable

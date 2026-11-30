@@ -273,7 +273,7 @@ export function TripHome() {
           if (h > 0 && Math.abs(h - heroH) > 1) setHeroH(h);
         }}
       >
-        {/* Top floating header pills: Watch & Deals on the left + Language switcher on the right */}
+        {/* Top floating header bar: Watch & Deals on folded Android only (iOS puts them in the side rail) + Language pill */}
         <View
           style={[
             styles.topBarRow,
@@ -281,65 +281,69 @@ export function TripHome() {
           ]}
           pointerEvents="box-none"
         >
-          <View style={styles.headerPillsLeft}>
-            <Pressable
-              onPress={() => {
-                lightImpact();
-                router.push(routes.watch() as never);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={t('Watch')}
-            >
-              <GlassSurface
-                glassStyle="regular"
-                interactive
-                colorScheme="dark"
-                style={styles.headerPill}
-                fallbackStyle={styles.headerPillFallback}
+          {process.env.EXPO_OS !== 'ios' && !isSplitScreen ? (
+            <View style={styles.headerPillsLeft}>
+              <Pressable
+                onPress={() => {
+                  lightImpact();
+                  router.push(routes.watch() as never);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={t('Watch')}
               >
-                <Ionicons name="play-circle-outline" size={15} color="#FFFFFF" />
-                <Text style={styles.headerPillText}>{t('Watch')}</Text>
-              </GlassSurface>
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                lightImpact();
-                router.push(routes.deals() as never);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={t('Deals')}
-            >
-              <GlassSurface
-                glassStyle="regular"
-                interactive
-                colorScheme="dark"
-                style={styles.headerPill}
-                fallbackStyle={styles.headerPillFallback}
+                <GlassSurface
+                  glassStyle="regular"
+                  interactive
+                  colorScheme="dark"
+                  style={styles.headerPill}
+                  fallbackStyle={styles.headerPillFallback}
+                >
+                  <Ionicons name="play-circle-outline" size={15} color="#FFFFFF" />
+                  <Text style={styles.headerPillText}>{t('Watch')}</Text>
+                </GlassSurface>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  lightImpact();
+                  router.push(routes.deals() as never);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={t('Deals')}
               >
-                <Ionicons name="pricetag-outline" size={14} color="#FFFFFF" />
-                <Text style={styles.headerPillText}>{t('Deals')}</Text>
-              </GlassSurface>
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                lightImpact();
-                router.push(routes.holidays() as never);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={t('Holidays')}
-            >
-              <GlassSurface
-                glassStyle="regular"
-                interactive
-                colorScheme="dark"
-                style={styles.headerPill}
-                fallbackStyle={styles.headerPillFallback}
+                <GlassSurface
+                  glassStyle="regular"
+                  interactive
+                  colorScheme="dark"
+                  style={styles.headerPill}
+                  fallbackStyle={styles.headerPillFallback}
+                >
+                  <Ionicons name="pricetag-outline" size={14} color="#FFFFFF" />
+                  <Text style={styles.headerPillText}>{t('Deals')}</Text>
+                </GlassSurface>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  lightImpact();
+                  router.push(routes.holidays() as never);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={t('Holidays')}
               >
-                <Ionicons name="gift-outline" size={14} color="#FFFFFF" />
-                <Text style={styles.headerPillText}>{t('Holidays')}</Text>
-              </GlassSurface>
-            </Pressable>
-          </View>
+                <GlassSurface
+                  glassStyle="regular"
+                  interactive
+                  colorScheme="dark"
+                  style={styles.headerPill}
+                  fallbackStyle={styles.headerPillFallback}
+                >
+                  <Ionicons name="gift-outline" size={14} color="#FFFFFF" />
+                  <Text style={styles.headerPillText}>{t('Holidays')}</Text>
+                </GlassSurface>
+              </Pressable>
+            </View>
+          ) : (
+            <View />
+          )}
 
           <Pressable
             onPress={() => {

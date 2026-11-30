@@ -259,6 +259,17 @@ export function StayOddsHomeScreen() {
     const tripMonth = activeTripCollection?.targetMonth;
     const tripBestSeason = tripMonth ? isBestInMonth(h, tripMonth) : null;
 
+    const sc = {
+      bg: isDark ? '#1F1B18' : '#FFEFE4',
+      border: isDark ? '#342B24' : '#F2D7C3',
+      pill: isDark ? '#2B2521' : '#FFFFFF',
+      ink: isDark ? '#F5F2EC' : '#1B1A17',
+      sub: isDark ? '#C2B9AD' : '#4A443C',
+      muted: isDark ? '#948B80' : '#6B6257',
+      orange: '#E8501A',
+      deep: isDark ? '#FF7A47' : '#C2410C',
+    };
+
     const handleCardLongPress = () => {
       lightImpact();
       setQuickActionHotel(h);
@@ -271,26 +282,233 @@ export function StayOddsHomeScreen() {
         delayLongPress={320}
         style={[
           styles.card,
-          { backgroundColor: colors.sandCard, borderColor: colors.sandBorder },
-          active && { borderColor: colors.accent, borderWidth: 2 },
-          isCompareSecond && { borderColor: colors.uncharted, borderWidth: 2 },
+          {
+            backgroundColor: sc.bg,
+            borderColor: sc.border,
+            padding: 14,
+            gap: 10,
+          },
+          active && { borderColor: sc.orange, borderWidth: 2 },
+          isCompareSecond && { borderColor: colors.accent, borderWidth: 2 },
         ]}
       >
-        <View style={[styles.cardHeroWrap, { backgroundColor: colors.navy }]}>
+        {/* Top Score + Identity Row (ShareCardV2 SingleCard aesthetic) */}
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+          <View style={{ alignItems: 'flex-start' }}>
+            <Text
+              style={{
+                fontSize: 40,
+                fontWeight: '900',
+                color: sc.orange,
+                letterSpacing: -1.8,
+                lineHeight: 42,
+              }}
+            >
+              {o.greatStayOdds != null ? `${o.greatStayOdds}%` : topAward ? '★' : '—'}
+            </Text>
+            <Text
+              style={{
+                fontSize: 9.5,
+                fontWeight: '800',
+                color: sc.deep,
+                letterSpacing: 0.9,
+                marginTop: 1,
+              }}
+            >
+              {isVerifiedTrack ? 'VERIFIED' : 'STAYODDS'}
+            </Text>
+          </View>
+
+          <View style={{ flex: 1, minWidth: 0, paddingTop: 2 }}>
+            <Text
+              style={{
+                fontSize: 17.5,
+                fontWeight: '800',
+                color: sc.ink,
+                lineHeight: 21,
+                letterSpacing: -0.3,
+              }}
+              numberOfLines={2}
+            >
+              {h.name}
+            </Text>
+            <Text
+              style={{
+                fontSize: 12.5,
+                color: sc.sub,
+                marginTop: 2,
+              }}
+              numberOfLines={1}
+            >
+              {h.location}, {h.country}
+              {h.brand ? ` · ${h.brand}` : ''}
+            </Text>
+          </View>
+
+          <Pressable
+            onPress={(e) => {
+              e.stopPropagation?.();
+              handleHeartPress(h);
+            }}
+            accessibilityLabel={saved ? 'Manage trip shortlists' : 'Save to shortlist'}
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 18,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: saved ? (isDark ? '#3B1D24' : '#FFF1F2') : sc.pill,
+              borderWidth: 1,
+              borderColor: saved ? '#F43F5E' : sc.border,
+            }}
+          >
+            <Ionicons
+              name={saved ? 'heart' : 'heart-outline'}
+              size={18}
+              color={saved ? '#E11D48' : sc.sub}
+            />
+          </Pressable>
+        </View>
+
+        {/* Pure-White ShareCardV2 Fact Pills */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          <View
+            style={{
+              backgroundColor: isVerifiedTrack ? sc.orange : sc.pill,
+              borderRadius: 999,
+              paddingHorizontal: 10,
+              paddingVertical: 5,
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 11.5,
+                fontWeight: '800',
+                color: isVerifiedTrack ? '#FFFFFF' : sc.ink,
+              }}
+            >
+              #{index + 1} · {o.scoreTrackLabel}
+            </Text>
+          </View>
+
+          {o.firstHand ? (
+            <View style={{ backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
+              <Text style={{ fontSize: 11.5, fontWeight: '600', color: sc.ink }}>
+                <Text style={{ fontWeight: '800', color: sc.deep }}>
+                  {o.personalScoreLabel
+                    ? o.personalScoreLabel.replace(/ /g, '')
+                    : `${formatPersonalScore(h.overall)}/5`}
+                </Text>{' '}
+                My Stay
+              </Text>
+            </View>
+          ) : null}
+
+          {o.verifiedGuest ? (
+            <View style={{ backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
+              <Text style={{ fontSize: 11.5, fontWeight: '600', color: sc.ink }}>
+                <Text style={{ fontWeight: '800', color: sc.deep }}>
+                  {o.verifiedGuest.rating.toFixed(1)}/{o.verifiedGuest.scale}
+                </Text>{' '}
+                Guests
+                {o.verifiedGuest.reviewCount ? ` · ${o.verifiedGuest.reviewCount.toLocaleString()}` : ''}
+              </Text>
+            </View>
+          ) : null}
+
+          {topAward ? (
+            <View style={{ backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
+              <Text style={{ fontSize: 11.5, fontWeight: '700', color: sc.deep }} numberOfLines={1}>
+                {topAward}
+              </Text>
+            </View>
+          ) : null}
+
+          {tripMonth ? (
+            <View
+              style={{
+                backgroundColor: tripBestSeason ? '#059669' : '#B45309',
+                borderRadius: 999,
+                paddingHorizontal: 10,
+                paddingVertical: 5,
+              }}
+            >
+              <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#FFFFFF' }}>
+                {tripBestSeason
+                  ? `Best Season ✓ ${getMonthShortName(tripMonth)}`
+                  : `Off-Peak ⚠ ${getMonthShortName(tripMonth)}`}
+              </Text>
+            </View>
+          ) : null}
+
+          {isCompareSecond ? (
+            <View
+              style={{
+                backgroundColor: colors.accent,
+                borderRadius: 999,
+                paddingHorizontal: 10,
+                paddingVertical: 5,
+              }}
+            >
+              <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#FFFFFF' }}>VS B</Text>
+            </View>
+          ) : null}
+
+          <Pressable
+            onPress={(e) => {
+              e.stopPropagation?.();
+              openExternalUrl(getTripAdvisorUrl(h));
+            }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 3,
+              backgroundColor: sc.pill,
+              borderRadius: 999,
+              paddingHorizontal: 9,
+              paddingVertical: 5,
+            }}
+          >
+            <Text style={{ fontSize: 11, fontWeight: '700', color: sc.muted }}>TripAdvisor</Text>
+            <Ionicons name="open-outline" size={11} color={sc.muted} />
+          </Pressable>
+        </View>
+
+        {/* Clean Unobstructed Rounded Photo Gallery */}
+        <View
+          style={{
+            borderRadius: 18,
+            overflow: 'hidden',
+            backgroundColor: isDark ? '#2A2420' : '#F6C9AD',
+            position: 'relative',
+          }}
+        >
           <ExploreCardGallery
             thumbnail={h.thumbnail}
             gallery={h.gallery}
-            height={256}
-            dotsBottom={94}
+            height={204}
+            dotsBottom={10}
             onPress={() => handleOpenHotel(h)}
             onLongPress={handleCardLongPress}
           />
 
-          {/* Our video review: YouTube play button right on the photo */}
           {h.videoId ? (
             <Pressable
-              style={styles.playBtn}
-              onPress={() => {
+              style={{
+                position: 'absolute',
+                top: 10,
+                left: 10,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 5,
+                backgroundColor: '#E62117',
+                borderRadius: 999,
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                zIndex: 5,
+              }}
+              onPress={(e) => {
+                e.stopPropagation?.();
                 lightImpact();
                 const url = getHotelVideoUrl(h);
                 if (url) openExternalUrl(url);
@@ -299,192 +517,10 @@ export function StayOddsHomeScreen() {
               accessibilityRole="button"
               accessibilityLabel={`Watch our video of ${h.name}`}
             >
-              <Ionicons name="play" size={24} color="#FFFFFF" style={{ marginLeft: 3 }} />
+              <Ionicons name="play" size={12} color="#FFFFFF" />
+              <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>Watch review</Text>
             </Pressable>
           ) : null}
-
-          {/* Top overlay: tier pill + heart shortlist toggle + floating Two-Track ring */}
-          <View style={styles.cardHeroTop} pointerEvents="box-none">
-            <View style={styles.topLeftPills} pointerEvents="none">
-              <View style={styles.rankBadge}>
-                <Text style={styles.rankBadgeText}>#{index + 1}</Text>
-              </View>
-              <View
-                style={[
-                  styles.heroTag,
-                  {
-                    backgroundColor: isVerifiedTrack ? colors.uncharted : 'rgba(15, 23, 42, 0.78)',
-                  },
-                ]}
-              >
-                <Text style={styles.heroTagText}>{o.scoreTrackLabel}</Text>
-              </View>
-              {tripMonth ? (
-                <View
-                  style={[
-                    styles.heroTag,
-                    {
-                      backgroundColor: tripBestSeason ? '#059669' : '#B45309',
-                    },
-                  ]}
-                >
-                  <Text style={styles.heroTagText}>
-                    {tripBestSeason
-                      ? `Best Season ✓ ${getMonthShortName(tripMonth)}`
-                      : `Off-Peak ⚠ ${getMonthShortName(tripMonth)}`}
-                  </Text>
-                </View>
-              ) : null}
-              {isCompareSecond ? (
-                <View style={[styles.heroTag, { backgroundColor: colors.accent }]}>
-                  <Text style={styles.heroTagText}>VS B</Text>
-                </View>
-              ) : null}
-            </View>
-
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Pressable
-                onPress={(e) => {
-                  e.stopPropagation?.();
-                  handleHeartPress(h);
-                }}
-                accessibilityLabel={saved ? 'Manage trip shortlists' : 'Save to shortlist'}
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 18,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: saved ? '#FFF1F2' : 'rgba(15, 23, 42, 0.72)',
-                  borderWidth: 1.5,
-                  borderColor: saved ? '#F43F5E' : 'rgba(255, 255, 255, 0.25)',
-                }}
-              >
-                <Ionicons
-                  name={saved ? 'heart' : 'heart-outline'}
-                  size={18}
-                  color={saved ? '#E11D48' : '#FFFFFF'}
-                />
-              </Pressable>
-
-              <View
-                style={[
-                  styles.ring,
-                  isVerifiedTrack
-                    ? { backgroundColor: colors.uncharted, borderColor: '#FFFFFF', borderWidth: 2.5 }
-                    : {
-                        backgroundColor: isDark ? 'rgba(30, 28, 26, 0.94)' : 'rgba(248, 250, 252, 0.94)',
-                        borderColor: colors.accent,
-                        borderWidth: 2,
-                      },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.ringPct,
-                    { color: isVerifiedTrack ? '#FFFFFF' : colors.inkPrimary },
-                  ]}
-                >
-                  {o.greatStayOdds != null ? `${o.greatStayOdds}%` : topAward ? '★' : '—'}
-                </Text>
-                <Text
-                  style={[
-                    styles.ringLabel,
-                    { color: isVerifiedTrack ? '#FFFFFF' : colors.accent },
-                  ]}
-                >
-                  {o.greatStayOdds != null ? (isVerifiedTrack ? 'VERIFIED' : 'MARKET') : topAward ? 'AWARD' : 'OPEN'}
-                </Text>
-              </View>
-            </View>
-          </View>
-
-          {/* Bottom frosted overlay panel (adapts to Light & Dark mode) */}
-          <View style={styles.cardBottomOverlay} pointerEvents="box-none">
-            {topAward ? (
-              <View style={[styles.awardPill, { backgroundColor: colors.teal }]} pointerEvents="none">
-                <Ionicons name="ribbon-outline" size={11} color="#FFFFFF" />
-                <Text style={styles.awardPillText} numberOfLines={1}>
-                  {topAward}
-                </Text>
-              </View>
-            ) : null}
-
-            <View
-              style={[
-                styles.frostedInfoBox,
-                {
-                  backgroundColor: isDark
-                    ? 'rgba(24, 22, 20, 0.92)'
-                    : 'rgba(255, 255, 255, 0.94)',
-                  borderWidth: isDark ? 1 : 0,
-                  borderColor: 'rgba(255, 255, 255, 0.08)',
-                },
-              ]}
-            >
-              <View style={styles.frostedTopRow}>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.hotelName, { color: colors.inkPrimary }]} numberOfLines={1}>
-                    {h.name}
-                  </Text>
-                  <Text style={[styles.hotelLoc, { color: colors.inkSecondary }]} numberOfLines={1}>
-                    {h.location}, {h.country}
-                    {h.brand ? ` • ${h.brand}` : ''}
-                  </Text>
-                </View>
-                <Pressable
-                  onPress={(e) => {
-                    e.stopPropagation?.();
-                    openExternalUrl(getTripAdvisorUrl(h));
-                  }}
-                  style={[
-                    styles.taChip,
-                    { backgroundColor: colors.bgWhite, borderColor: colors.border },
-                  ]}
-                >
-                  <Text style={[styles.taChipText, { color: colors.inkSecondary }]}>TripAdvisor</Text>
-                  <Ionicons name="open-outline" size={11} color={colors.inkSecondary} />
-                </Pressable>
-              </View>
-
-              <View style={styles.frostedStatsRow}>
-                <Text style={[styles.statText, { color: colors.inkSecondary }]}>
-                  <Text style={[styles.statBold, { color: colors.inkPrimary }]}>
-                    {o.personalScoreLabel
-                      ? o.personalScoreLabel.replace(/ /g, '')
-                      : o.firstHand
-                      ? `${formatPersonalScore(h.overall)}/5`
-                      : o.visited
-                      ? h.coverageType === 'Short Tour'
-                        ? 'Short'
-                        : 'Filmed'
-                      : 'Global'}
-                  </Text>{' '}
-                  {o.firstHand ? 'My Stay' : 'Tier'}
-                </Text>
-                <Text style={[styles.statDot, { color: colors.inkMuted }]}>•</Text>
-                <Text style={[styles.statText, { color: colors.inkSecondary }]}>
-                  <Text
-                    style={[
-                      styles.statBold,
-                      { color: o.verifiedGuest ? colors.teal : colors.inkPrimary },
-                    ]}
-                  >
-                    {o.verifiedGuest
-                      ? `${o.verifiedGuest.rating.toFixed(1)}/${o.verifiedGuest.scale}`
-                      : 'Live'}
-                  </Text>{' '}
-                  Guests
-                </Text>
-                <Text style={[styles.statDot, { color: colors.inkMuted }]}>•</Text>
-                <Text style={[styles.statText, { color: colors.inkSecondary }]}>
-                  <Text style={[styles.statBold, { color: colors.inkPrimary }]}>
-                    {o.opinionGap.deltaLabel}
-                  </Text>
-                </Text>
-              </View>
-            </View>
-          </View>
         </View>
       </Pressable>
     );

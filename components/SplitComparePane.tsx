@@ -5,8 +5,8 @@ import { lightImpact } from '../lib/haptics';
 import { getBestMonths } from '../lib/insights';
 import { formatPersonalScore } from '../lib/layout';
 import { buildStayOddsPick } from '../lib/pick';
-import { computeStayOdds, getTonePalette } from '../lib/scoring';
-import { Fonts, useThemeColors } from '../lib/theme';
+import { computeStayOdds } from '../lib/scoring';
+import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
 
 interface SplitComparePaneProps {
@@ -28,8 +28,9 @@ interface CompareRow {
 }
 
 /**
- * 1-Tap Split Compare pane rendered on the right half of iPad / unfolded foldable Explore views.
- * Lets users compare two properties side-by-side across StayOdds categories without leaving Explore.
+ * 1-Tap Split Compare pane styled in StayOdds' signature ShareCardV2 design:
+ * warm apricot card (#FFEFE4), oversized orange winner score (#E8501A) vs quiet taupe (#B4A596),
+ * pure-white fact pills, and uncluttered rounded photography.
  */
 export function SplitComparePane({
   hotelA,
@@ -51,8 +52,27 @@ export function SplitComparePane({
     [hotelA, hotelB, oddsA, oddsB]
   );
 
-  const palA = getTonePalette(oddsA.statusTone);
-  const palB = getTonePalette(oddsB.statusTone);
+  const sc = {
+    bg: isDark ? '#1F1B18' : '#FFEFE4',
+    border: isDark ? '#342B24' : '#F2D7C3',
+    pill: isDark ? '#2B2521' : '#FFFFFF',
+    ink: isDark ? '#F5F2EC' : '#1B1A17',
+    sub: isDark ? '#C2B9AD' : '#4A443C',
+    muted: isDark ? '#948B80' : '#6B6257',
+    orange: '#E8501A',
+    deep: isDark ? '#FF7A47' : '#C2410C',
+    quiet: isDark ? '#635A52' : '#B4A596',
+  };
+
+  const scoreA = oddsA.greatStayOdds ?? -1;
+  const scoreB = oddsB.greatStayOdds ?? -1;
+  const winnerId =
+    scoreA >= 0 && scoreB >= 0 && scoreA !== scoreB
+      ? scoreA > scoreB
+        ? hotelA.id
+        : hotelB.id
+      : null;
+
   const bestA = getBestMonths(hotelA);
   const bestB = getBestMonths(hotelB);
 
@@ -129,121 +149,129 @@ export function SplitComparePane({
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      {/* Top Action Header */}
-      <View style={[styles.topBar, { backgroundColor: colors.bgWhite, borderColor: colors.border }]}>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.kicker, { color: colors.accent }]}>1-TAP SPLIT COMPARE</Text>
-          <Text style={[styles.heading, { color: colors.inkPrimary }]} numberOfLines={1}>
-            Side-by-Side Breakdown
-          </Text>
-        </View>
-        <View style={styles.topActions}>
-          <Pressable
-            onPress={() => {
-              lightImpact();
-              onSwap();
-            }}
-            style={[styles.actionPill, { backgroundColor: colors.bgCanvas, borderColor: colors.border }]}
-          >
-            <Ionicons name="swap-horizontal" size={14} color={colors.inkPrimary} />
-            <Text style={[styles.actionPillText, { color: colors.inkPrimary }]}>Swap</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => {
-              lightImpact();
-              onOpenFullCompare();
-            }}
-            style={[styles.actionPill, { backgroundColor: colors.accent, borderColor: colors.accent }]}
-          >
-            <Ionicons name="expand-outline" size={13} color="#FFFFFF" />
-            <Text style={[styles.actionPillText, { color: '#FFFFFF' }]}>Full Compare</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => {
-              lightImpact();
-              onExitCompare();
-            }}
-            style={[styles.closeBtn, { backgroundColor: colors.bgCanvas, borderColor: colors.border }]}
-            accessibilityLabel="Exit split compare"
-          >
-            <Ionicons name="close" size={16} color={colors.inkPrimary} />
-          </Pressable>
-        </View>
-      </View>
-
-      {/* Pick / Verdict Banner */}
-      {pick ? (
-        <View
-          style={[
-            styles.pickBanner,
-            {
-              backgroundColor: isDark ? '#182C2B' : '#F0FDFA',
-              borderColor: isDark ? '#1F4B47' : '#99F6E4',
-            },
-          ]}
-        >
-          <View style={[styles.pickIcon, { backgroundColor: colors.accent }]}>
-            <Ionicons name="sparkles" size={14} color="#FFFFFF" />
-          </View>
+      {/* ShareCardV2 Warm Apricot Container */}
+      <View style={[styles.shareCardShell, { backgroundColor: sc.bg, borderColor: sc.border }]}>
+        {/* Top Action Header */}
+        <View style={styles.topBar}>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.pickHeadline, { color: colors.inkPrimary }]}>
-              {pick.title}
+            <Text style={[styles.kicker, { color: sc.deep }]}>HEAD TO HEAD</Text>
+            <Text style={[styles.heading, { color: sc.ink }]} numberOfLines={1}>
+              {pick ? pick.title : 'Side-by-Side'}
             </Text>
-            {pick.why?.[0] ? (
-              <Text style={[styles.pickSub, { color: colors.inkSecondary }]}>
-                {pick.why[0]}
-              </Text>
-            ) : null}
+          </View>
+          <View style={styles.topActions}>
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                onSwap();
+              }}
+              style={[styles.actionPill, { backgroundColor: sc.pill }]}
+            >
+              <Ionicons name="swap-horizontal" size={14} color={sc.ink} />
+              <Text style={[styles.actionPillText, { color: sc.ink }]}>Swap</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                onOpenFullCompare();
+              }}
+              style={[styles.actionPill, { backgroundColor: sc.orange }]}
+            >
+              <Ionicons name="expand-outline" size={13} color="#FFFFFF" />
+              <Text style={[styles.actionPillText, { color: '#FFFFFF' }]}>Full</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                onExitCompare();
+              }}
+              style={[styles.closeBtn, { backgroundColor: sc.pill }]}
+              accessibilityLabel="Exit split compare"
+            >
+              <Ionicons name="close" size={16} color={sc.ink} />
+            </Pressable>
           </View>
         </View>
-      ) : null}
 
-      {/* Dual Hotel Cards */}
-      <View style={styles.dualCards}>
-        {(
-          [
-            { h: hotelA, o: oddsA, pal: palA, tag: 'HOTEL A', tagBg: colors.uncharted },
-            { h: hotelB, o: oddsB, pal: palB, tag: 'HOTEL B', tagBg: colors.accent },
-          ] as const
-        ).map(({ h, o, pal, tag, tagBg }) => (
-          <Pressable
-            key={h.id}
-            onPress={() => {
-              lightImpact();
-              onSelectSingle(h);
-            }}
-            style={[styles.miniCard, { backgroundColor: colors.bgWhite, borderColor: colors.border }]}
-          >
-            <View style={styles.miniImgWrap}>
-              <Image source={{ uri: h.thumbnail }} style={styles.miniImg} resizeMode="cover" />
-              <View style={[styles.miniTag, { backgroundColor: tagBg }]}>
-                <Text style={styles.miniTagText}>{tag}</Text>
-              </View>
-              <View style={[styles.miniRing, { borderColor: pal.ring }]}>
-                <Text style={[styles.miniRingNum, { color: pal.color }]}>
+        {/* ShareCardV2 Side-by-Side Columns */}
+        <View style={styles.dualCards}>
+          {(
+            [
+              { h: hotelA, o: oddsA },
+              { h: hotelB, o: oddsB },
+            ] as const
+          ).map(({ h, o }) => {
+            const isWin = winnerId === h.id;
+            const isQuiet = Boolean(winnerId && !isWin);
+            return (
+              <Pressable
+                key={h.id}
+                onPress={() => {
+                  lightImpact();
+                  onSelectSingle(h);
+                }}
+                style={styles.col}
+              >
+                <View style={styles.photoWrap}>
+                  <Image source={{ uri: h.thumbnail }} style={styles.photo} resizeMode="cover" />
+                  {isWin ? (
+                    <View style={[styles.winBadge, { backgroundColor: sc.orange }]}>
+                      <Text style={styles.winBadgeText}>Higher StayOdds</Text>
+                    </View>
+                  ) : null}
+                </View>
+
+                <Text
+                  style={[
+                    styles.giantScore,
+                    { color: isQuiet ? sc.quiet : sc.orange },
+                  ]}
+                >
                   {o.greatStayOdds != null ? `${o.greatStayOdds}%` : '—'}
                 </Text>
-              </View>
-            </View>
-            <View style={styles.miniBody}>
-              <Text style={[styles.miniName, { color: colors.inkPrimary }]} numberOfLines={2}>
-                {h.name}
-              </Text>
-              <Text style={[styles.miniLoc, { color: colors.inkSecondary }]} numberOfLines={1}>
-                {h.location}, {h.country}
-              </Text>
-              <Text style={[styles.miniTier, { color: o.firstHand ? colors.uncharted : colors.accent }]} numberOfLines={1}>
-                {o.tierLabel}
-              </Text>
-            </View>
-          </Pressable>
-        ))}
+                <Text style={[styles.colName, { color: sc.ink }]} numberOfLines={2}>
+                  {h.name}
+                </Text>
+                <Text style={[styles.colLoc, { color: sc.sub }]} numberOfLines={1}>
+                  {h.location}, {h.country}
+                </Text>
+
+                <View style={styles.pillStack}>
+                  {o.verifiedGuest ? (
+                    <View style={[styles.factPill, { backgroundColor: sc.pill }]}>
+                      <Text style={[styles.factPillText, { color: sc.ink }]} numberOfLines={1}>
+                        <Text style={{ color: sc.deep, fontWeight: '800' }}>
+                          {o.verifiedGuest.rating.toFixed(1)}/{o.verifiedGuest.scale}
+                        </Text>{' '}
+                        Guests
+                      </Text>
+                    </View>
+                  ) : null}
+                  {o.officialAwards[0]?.label ? (
+                    <View style={[styles.factPill, { backgroundColor: sc.pill }]}>
+                      <Text style={[styles.factPillText, { color: sc.deep, fontWeight: '700' }]} numberOfLines={1}>
+                        {o.officialAwards[0].label}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {/* White Verdict Box (ShareCardV2 Signature) */}
+        {pick?.why?.[0] ? (
+          <View style={[styles.verdictBox, { backgroundColor: sc.pill }]}>
+            <Text style={[styles.verdictText, { color: sc.ink }]}>{pick.why[0]}</Text>
+          </View>
+        ) : null}
       </View>
 
-      {/* Category Comparison Matrix */}
-      <View style={[styles.matrixCard, { backgroundColor: colors.bgWhite, borderColor: colors.border }]}>
-        <Text style={[styles.sectionTitle, { color: colors.inkPrimary }]}>Category Comparison</Text>
-        <Text style={[styles.sectionSub, { color: colors.inkSecondary }]}>
+      {/* Clean White Category Matrix */}
+      <View style={[styles.matrixCard, { backgroundColor: sc.pill, borderColor: sc.border }]}>
+        <Text style={[styles.sectionTitle, { color: sc.ink }]}>Category Breakdown</Text>
+        <Text style={[styles.sectionSub, { color: sc.muted }]}>
           Tap another hotel in the list on the left to swap Hotel B instantly.
         </Text>
 
@@ -256,12 +284,12 @@ export function SplitComparePane({
           return (
             <View key={r.label} style={[styles.rowBlock, { borderTopColor: colors.borderSoft }]}>
               <View style={styles.rowHeader}>
-                <Text style={[styles.rowVal, { color: aWins ? colors.uncharted : colors.inkPrimary }]}>
+                <Text style={[styles.rowVal, { color: aWins ? sc.orange : sc.ink }]}>
                   {aWins ? '★ ' : ''}
                   {r.textA}
                 </Text>
-                <Text style={[styles.rowLabel, { color: colors.inkMuted }]}>{r.label}</Text>
-                <Text style={[styles.rowVal, { color: bWins ? colors.accent : colors.inkPrimary }]}>
+                <Text style={[styles.rowLabel, { color: sc.muted }]}>{r.label}</Text>
+                <Text style={[styles.rowVal, { color: bWins ? sc.orange : sc.ink, textAlign: 'right' }]}>
                   {r.textB}
                   {bWins ? ' ★' : ''}
                 </Text>
@@ -273,7 +301,7 @@ export function SplitComparePane({
                       styles.barFill,
                       {
                         width: `${pctA}%`,
-                        backgroundColor: aWins ? colors.uncharted : colors.inkMuted,
+                        backgroundColor: aWins ? sc.orange : sc.quiet,
                         alignSelf: 'flex-end',
                       },
                     ]}
@@ -285,7 +313,7 @@ export function SplitComparePane({
                       styles.barFill,
                       {
                         width: `${pctB}%`,
-                        backgroundColor: bWins ? colors.accent : colors.inkMuted,
+                        backgroundColor: bWins ? sc.orange : sc.quiet,
                       },
                     ]}
                   />
@@ -295,17 +323,13 @@ export function SplitComparePane({
           );
         })}
 
-        {/* Best Months Comparison */}
         <View style={[styles.rowBlock, { borderTopColor: colors.borderSoft }]}>
           <View style={styles.rowHeader}>
-            <Text style={[styles.rowMeta, { color: colors.inkPrimary, flex: 1 }]} numberOfLines={1}>
+            <Text style={[styles.rowMeta, { color: sc.ink, flex: 1 }]} numberOfLines={1}>
               {bestA?.shortLabel || 'Year-round'}
             </Text>
-            <Text style={[styles.rowLabel, { color: colors.inkMuted }]}>Best Months</Text>
-            <Text
-              style={[styles.rowMeta, { color: colors.inkPrimary, flex: 1, textAlign: 'right' }]}
-              numberOfLines={1}
-            >
+            <Text style={[styles.rowLabel, { color: sc.muted }]}>Best Months</Text>
+            <Text style={[styles.rowMeta, { color: sc.ink, flex: 1, textAlign: 'right' }]} numberOfLines={1}>
               {bestB?.shortLabel || 'Year-round'}
             </Text>
           </View>
@@ -318,90 +342,87 @@ export function SplitComparePane({
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
   content: { padding: 14, gap: 12, paddingBottom: 40 },
+  shareCardShell: {
+    borderRadius: 24,
+    borderWidth: 1,
+    padding: 16,
+    gap: 14,
+  },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
-    padding: 12,
-    borderRadius: 16,
-    borderWidth: 1,
   },
-  kicker: { fontSize: 10, fontFamily: Fonts.sansExtra, fontWeight: '800', letterSpacing: 1 },
-  heading: { fontSize: 17, fontFamily: Fonts.serifBold, fontWeight: '700', marginTop: 1 },
+  kicker: { fontSize: 10.5, fontWeight: '800', letterSpacing: 1.4 },
+  heading: { fontSize: 18, fontWeight: '800', marginTop: 2, letterSpacing: -0.3 },
   topActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   actionPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 4,
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 999,
-    borderWidth: 1,
   },
-  actionPillText: { fontSize: 11.5, fontFamily: Fonts.sansBold, fontWeight: '700' },
+  actionPillText: { fontSize: 11.5, fontWeight: '700' },
   closeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 1,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pickBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    padding: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-  },
-  pickIcon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  pickHeadline: { fontSize: 13.5, fontFamily: Fonts.sansBold, fontWeight: '700' },
-  pickSub: { fontSize: 12, fontFamily: Fonts.sans, marginTop: 2 },
-  dualCards: { flexDirection: 'row', gap: 10 },
-  miniCard: {
-    flex: 1,
+  dualCards: { flexDirection: 'row', gap: 12 },
+  col: { flex: 1, gap: 5 },
+  photoWrap: {
+    height: 132,
     borderRadius: 16,
-    borderWidth: 1,
     overflow: 'hidden',
+    backgroundColor: '#F6C9AD',
+    position: 'relative',
   },
-  miniImgWrap: { height: 116, position: 'relative' },
-  miniImg: { width: '100%', height: '100%' },
-  miniTag: {
+  photo: { width: '100%', height: '100%' },
+  winBadge: {
     position: 'absolute',
     top: 8,
     left: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
     borderRadius: 999,
   },
-  miniTagText: { color: '#FFFFFF', fontSize: 9.5, fontFamily: Fonts.sansExtra, fontWeight: '800' },
-  miniRing: {
-    position: 'absolute',
-    right: 8,
-    bottom: 8,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 2.5,
-    backgroundColor: 'rgba(255,255,255,0.95)',
-    alignItems: 'center',
-    justifyContent: 'center',
+  winBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
+  giantScore: {
+    fontSize: 40,
+    fontWeight: '900',
+    letterSpacing: -1.8,
+    lineHeight: 44,
+    marginTop: 4,
   },
-  miniRingNum: { fontSize: 12.5, fontFamily: Fonts.sansExtra, fontWeight: '800' },
-  miniBody: { padding: 10, gap: 2 },
-  miniName: { fontSize: 14, fontFamily: Fonts.serifBold, fontWeight: '700', lineHeight: 18 },
-  miniLoc: { fontSize: 11, fontFamily: Fonts.sans },
-  miniTier: { fontSize: 10.5, fontFamily: Fonts.sansBold, fontWeight: '700', marginTop: 2 },
+  colName: { fontSize: 14.5, fontWeight: '800', lineHeight: 18 },
+  colLoc: { fontSize: 11.5 },
+  pillStack: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 3 },
+  factPill: {
+    borderRadius: 999,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    maxWidth: '100%',
+  },
+  factPillText: { fontSize: 11, fontWeight: '600' },
+  verdictBox: {
+    borderRadius: 14,
+    paddingHorizontal: 13,
+    paddingVertical: 10,
+  },
+  verdictText: { fontSize: 13, fontWeight: '600', lineHeight: 18 },
   matrixCard: {
-    borderRadius: 18,
+    borderRadius: 20,
     borderWidth: 1,
-    padding: 14,
+    padding: 15,
     gap: 4,
   },
-  sectionTitle: { fontSize: 16, fontFamily: Fonts.serifBold, fontWeight: '700' },
-  sectionSub: { fontSize: 12, fontFamily: Fonts.sans, marginBottom: 8 },
+  sectionTitle: { fontSize: 15.5, fontWeight: '800' },
+  sectionSub: { fontSize: 12, marginBottom: 8 },
   rowBlock: {
     borderTopWidth: 1,
     paddingTop: 10,
@@ -414,9 +435,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
   },
-  rowLabel: { fontSize: 11.5, fontFamily: Fonts.sansBold, fontWeight: '700', textAlign: 'center' },
-  rowVal: { fontSize: 13.5, fontFamily: Fonts.sansExtra, fontWeight: '800', minWidth: 58 },
-  rowMeta: { fontSize: 12, fontFamily: Fonts.sansSemi, fontWeight: '600' },
+  rowLabel: { fontSize: 11.5, fontWeight: '700', textAlign: 'center' },
+  rowVal: { fontSize: 13.5, fontWeight: '800', minWidth: 58 },
+  rowMeta: { fontSize: 12, fontWeight: '600' },
   dualBarWrap: { flexDirection: 'row', gap: 6, height: 7 },
   barTrackLeft: { flex: 1, borderRadius: 4, overflow: 'hidden', justifyContent: 'center' },
   barTrackRight: { flex: 1, borderRadius: 4, overflow: 'hidden', justifyContent: 'center' },

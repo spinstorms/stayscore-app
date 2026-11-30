@@ -20,7 +20,7 @@ export function RailShortcuts() {
   const { height } = useWindowDimensions();
   if (!IOS) return null;
 
-  const compactRail = height < 640;
+  const compactRail = height < 520;
 
   if (compactRail) {
     return (
