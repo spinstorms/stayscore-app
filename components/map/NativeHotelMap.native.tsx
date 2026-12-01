@@ -205,7 +205,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
             ? 'IMAGERY'
             : 'STANDARD';
 
-      // Score-pill & cluster-bubble native annotations on Apple Maps
+      // Score-pill & cluster-bubble native annotations on Apple Maps (ShareCardV2 burnt orange)
       const appleAnnotations = clusterItems.map((item) => {
         if (item.type === 'cluster') {
           return {
@@ -215,8 +215,8 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
             backgroundColor: item.hasSaved
               ? '#E11D48'
               : item.hasOurs
-                ? '#EA580C'
-                : '#0F2B33',
+                ? '#E8501A'
+                : '#2B2521',
             textColor: '#FFFFFF',
             anchor: { x: 0.5, y: 0.5 },
           };
@@ -227,15 +227,15 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
           : item.kind === 'saved'
             ? '#E11D48'
             : item.kind === 'ours'
-              ? '#EA580C'
-              : '#0F766E';
+              ? '#C2410C'
+              : '#E8501A';
         const pillText = item.scorePct != null ? `${item.scorePct}%` : '★';
         return {
           id: item.id,
           coordinates: { latitude: item.lat, longitude: item.lng },
           text: pillText,
           backgroundColor: pillBg,
-          textColor: isSelected ? '#0F172A' : '#FFFFFF',
+          textColor: isSelected ? '#1B1A17' : '#FFFFFF',
           anchor: { x: 0.5, y: 0.5 },
         };
       });

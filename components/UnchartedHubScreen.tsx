@@ -1,6 +1,7 @@
-import { Stack } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
+import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { DealsScreen } from '../app/(tabs)/(deals)/deals';
 import { HolidaysScreen } from '../app/(tabs)/(holidays)/holidays';
@@ -23,11 +24,12 @@ const TITLES: Record<HubSection, string> = {
 };
 
 /**
- * Unified Trips · Watch · Deals · Holidays Hub with true spring slide-over transitions
- * and synced iOS Duo side-rail active highlight (`selected`), matching the
- * fluid sliding feel of the lower NativeTabs rail.
+ * Unified Trips · Watch · Deals · Holidays Hub with true spring slide-over transitions,
+ * always-visible `← Home` return pill + native back button, and synced iOS Duo
+ * side-rail active highlight (`selected`).
  */
 export function UnchartedHubScreen({ initialSection }: { initialSection: HubSection }) {
+  const router = useRouter();
   const [active, setActive] = useState<HubSection>(initialSection);
   const [visited, setVisited] = useState<Record<HubSection, boolean>>({
     trips: initialSection === 'trips',
@@ -47,6 +49,15 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
     lightImpact();
     setVisited((prev) => (prev[next] ? prev : { ...prev, [next]: true }));
     setActive(next);
+  };
+
+  const goHome = () => {
+    lightImpact();
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/' as never);
+    }
   };
 
   useEffect(() => {
@@ -72,13 +83,17 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
   }));
 
   const pageBg = isDark ? '#141210' : '#FAF6F0';
+  const pillBg = isDark ? '#26211D' : '#FFEFE4';
+  const pillBorder = isDark ? '#342B24' : '#F2D7C3';
+  const pillInk = isDark ? '#F5F2EC' : '#1B1A17';
 
   return (
     <View style={[styles.screen, { backgroundColor: pageBg }]} onLayout={onContainerLayout}>
-      <Stack.Screen options={{ title: t(TITLES[active]) }} />
+      <Stack.Screen options={{ title: t(TITLES[active]), headerBackVisible: true }} />
 
+      {/* Place hub section shortcuts on the RIGHT toolbar so iOS keeps the native Back button on the LEFT */}
       {IOS ? (
-        <Stack.Toolbar placement="left">
+        <Stack.Toolbar placement="right">
           <Stack.Toolbar.Button
             icon={active === 'trips' ? 'suitcase.fill' : 'suitcase'}
             selected={active === 'trips'}
@@ -107,7 +122,18 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
       ) : null}
 
       <View style={[styles.barWrap, { paddingHorizontal: horizontalPadding }]}>
-        <UnchartedHubBar active={active} onSelect={select} />
+        <Pressable
+          onPress={goHome}
+          accessibilityRole="button"
+          accessibilityLabel={t('Return to Home')}
+          style={[styles.homePill, { backgroundColor: pillBg, borderColor: pillBorder }]}
+        >
+          <Ionicons name="arrow-back" size={16} color="#E8501A" />
+          <Text style={[styles.homePillText, { color: pillInk }]}>{t('Home')}</Text>
+        </Pressable>
+        <View style={{ flex: 1 }}>
+          <UnchartedHubBar active={active} onSelect={select} />
+        </View>
       </View>
 
       {paneW > 0 ? (
@@ -132,7 +158,27 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
 
 const styles = StyleSheet.create({
   screen: { flex: 1, overflow: 'hidden' },
-  barWrap: { paddingTop: 10, paddingBottom: 2 },
+  barWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingTop: 10,
+    paddingBottom: 2,
+  },
+  homePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 999,
+    borderWidth: 1,
+    marginBottom: 12,
+  },
+  homePillText: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
   track: { flex: 1, flexDirection: 'row' },
   pane: { flex: 1, height: '100%' },
 });

@@ -20,24 +20,45 @@ import { t } from '../lib/i18n';
 import { getBestMonths, getMonthShortName, isBestInMonth } from '../lib/insights';
 import { useAdaptiveLayout, useRailInsets } from '../lib/layout';
 import { computeStayOdds } from '../lib/scoring';
-import { shareTripShortlist } from '../lib/shareShortlist';
 import { useStayOdds, type TripCollection } from '../lib/store';
 import { useThemeColors } from '../lib/theme';
+import {
+  addDaysIso,
+  computeTripSchedule,
+  defaultStartDateForMonth,
+  distanceKmBetween,
+  exportTripItinerary,
+  exportTripToCalendarIcs,
+  formatFullDateIso,
+  legPairKey,
+  TRANSPORT_MODES,
+  type TransportLeg,
+  type TransportMode,
+  type TripPlanMeta,
+} from '../lib/tripExport';
 import type { Hotel } from '../lib/types';
+import { TripRouteMap } from './TripRouteMap';
 import { UnchartedHubBar } from './UnchartedHubBar';
 
-const NIGHTS_STORAGE_KEY = 'stayodds_trip_nights_v1';
-const ORDER_STORAGE_KEY = 'stayodds_trip_order_v1';
+const TRIP_META_STORAGE_KEY = 'stayodds_trip_plan_meta_v2';
+const LEGACY_NIGHTS_KEY = 'stayodds_trip_nights_v1';
+const LEGACY_ORDER_KEY = 'stayodds_trip_order_v1';
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
 const STARTER_TRIPS: { name: string; month: number; subtitle: string; query: string }[] = [
-  { name: 'Maldives Escape', month: 2, subtitle: 'Feb · Overwater villas', query: 'maldives' },
-  { name: 'Japan Luxury', month: 10, subtitle: 'Oct · Kyoto & Tokyo', query: 'japan' },
-  { name: 'Mediterranean Summer', month: 6, subtitle: 'Jun · Italy & Greece', query: 'italy' },
+  { name: 'Thailand Escape', month: 1, subtitle: 'Jan · Bangkok, Samui & Phuket', query: 'thailand' },
+  { name: 'Maldives Luxury', month: 2, subtitle: 'Feb · Overwater villas', query: 'maldives' },
+  { name: 'Japan Highlights', month: 10, subtitle: 'Oct · Kyoto & Tokyo', query: 'japan' },
 ];
 
-type NightsMap = Record<string, Record<string, number>>;
-type OrderMap = Record<string, string[]>;
+type AllMetaMap = Record<string, TripPlanMeta>;
+
+const EMPTY_META: TripPlanMeta = {
+  nightsByHotel: {},
+  rateByHotel: {},
+  order: [],
+  legsByPair: {},
+};
 
 export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const router = useRouter();
@@ -62,35 +83,84 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   } = useStayOdds();
 
   const [selectedTripId, setSelectedTripId] = useState<string | null>(tripCollections[0]?.id ?? null);
-  const [nightsMap, setNightsMap] = useState<NightsMap>({});
-  const [orderMap, setOrderMap] = useState<OrderMap>({});
+  const [metaMap, setMetaMap] = useState<AllMetaMap>({});
 
-  // Create trip modal state
+  // Create trip modal
   const [createOpen, setCreateOpen] = useState(false);
   const [newTripName, setNewTripName] = useState('');
   const [newTripMonth, setNewTripMonth] = useState<number | undefined>(undefined);
 
-  // Hotel picker modal state
+  // Hotel picker modal
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerSearch, setPickerSearch] = useState('');
-  const [shareToast, setShareToast] = useState<string | null>(null);
+
+  // Transport leg modal
+  const [legEditor, setLegEditor] = useState<{
+    from: Hotel;
+    to: Hotel;
+    mode: TransportMode;
+    carrier: string;
+    duration: string;
+    cost: string;
+    notes: string;
+  } | null>(null);
+
+  // Nightly rate editor modal
+  const [rateEditor, setRateEditor] = useState<{ hotel: Hotel; rate: string } | null>(null);
+
+  // Toast banner
+  const [toast, setToast] = useState<string | null>(null);
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2600);
+  };
 
   useEffect(() => {
-    AsyncStorage.getItem(NIGHTS_STORAGE_KEY)
-      .then((raw) => {
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') setNightsMap(parsed);
-      })
-      .catch(() => {});
-    AsyncStorage.getItem(ORDER_STORAGE_KEY)
-      .then((raw) => {
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') setOrderMap(parsed);
+    Promise.all([
+      AsyncStorage.getItem(TRIP_META_STORAGE_KEY),
+      AsyncStorage.getItem(LEGACY_NIGHTS_KEY),
+      AsyncStorage.getItem(LEGACY_ORDER_KEY),
+    ])
+      .then(([rawMeta, rawNights, rawOrder]) => {
+        if (rawMeta) {
+          const parsed = JSON.parse(rawMeta);
+          if (parsed && typeof parsed === 'object') {
+            setMetaMap(parsed);
+            return;
+          }
+        }
+        // Migrate v1 nights & order seamlessly if present
+        const migrated: AllMetaMap = {};
+        const nightsObj = rawNights ? JSON.parse(rawNights) : {};
+        const orderObj = rawOrder ? JSON.parse(rawOrder) : {};
+        const ids = new Set([...Object.keys(nightsObj || {}), ...Object.keys(orderObj || {})]);
+        for (const id of ids) {
+          migrated[id] = {
+            nightsByHotel: nightsObj?.[id] || {},
+            rateByHotel: {},
+            order: Array.isArray(orderObj?.[id]) ? orderObj[id] : [],
+            legsByPair: {},
+          };
+        }
+        if (Object.keys(migrated).length) setMetaMap(migrated);
       })
       .catch(() => {});
   }, []);
+
+  const persistMeta = (updater: (prev: AllMetaMap) => AllMetaMap) => {
+    setMetaMap((prev) => {
+      const next = updater(prev);
+      AsyncStorage.setItem(TRIP_META_STORAGE_KEY, JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+  };
+
+  const updateActiveMeta = (tripId: string, patch: (cur: TripPlanMeta) => TripPlanMeta) => {
+    persistMeta((prev) => ({
+      ...prev,
+      [tripId]: patch(prev[tripId] || { ...EMPTY_META }),
+    }));
+  };
 
   useEffect(() => {
     if (!tripCollections.length) {
@@ -113,16 +183,65 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     [tripCollections, selectedTripId]
   );
 
+  const activeMeta: TripPlanMeta = useMemo(
+    () => (activeTrip ? metaMap[activeTrip.id] || EMPTY_META : EMPTY_META),
+    [activeTrip, metaMap]
+  );
+
+  const startDateIso = useMemo(
+    () => activeMeta.startDate || defaultStartDateForMonth(activeTrip?.targetMonth),
+    [activeMeta.startDate, activeTrip?.targetMonth]
+  );
+
   const orderedStopHotels: Hotel[] = useMemo(() => {
     if (!activeTrip) return [];
-    const customOrder = orderMap[activeTrip.id] || [];
+    const customOrder = activeMeta.order || [];
     const idSet = new Set(activeTrip.hotelIds);
     const orderedIds = [
       ...customOrder.filter((id) => idSet.has(id)),
       ...activeTrip.hotelIds.filter((id) => !customOrder.includes(id)),
     ];
     return orderedIds.map((id) => hotelById.get(id)).filter((h): h is Hotel => Boolean(h));
-  }, [activeTrip, orderMap, hotelById]);
+  }, [activeTrip, activeMeta.order, hotelById]);
+
+  const schedule = useMemo(
+    () =>
+      computeTripSchedule(
+        startDateIso,
+        orderedStopHotels,
+        activeMeta.nightsByHotel,
+        activeMeta.rateByHotel
+      ),
+    [startDateIso, orderedStopHotels, activeMeta.nightsByHotel, activeMeta.rateByHotel]
+  );
+
+  const totalNights = useMemo(() => schedule.reduce((s, x) => s + x.nights, 0), [schedule]);
+
+  const { hotelSubtotal, transportSubtotal, estimatedTotal } = useMemo(() => {
+    let hSum = 0;
+    let hasHotelCost = false;
+    for (const s of schedule) {
+      if (s.stopCost != null) {
+        hSum += s.stopCost;
+        hasHotelCost = true;
+      }
+    }
+    let tSum = 0;
+    for (let i = 0; i < schedule.length - 1; i++) {
+      const leg = activeMeta.legsByPair[legPairKey(schedule[i].hotel.id, schedule[i + 1].hotel.id)];
+      if (leg?.cost && leg.cost > 0) tSum += leg.cost;
+    }
+    const tot = hasHotelCost || tSum > 0 ? hSum + tSum : null;
+    return { hotelSubtotal: hSum, transportSubtotal: tSum, estimatedTotal: tot };
+  }, [schedule, activeMeta.legsByPair]);
+
+  const avgOdds = useMemo(() => {
+    const vals = orderedStopHotels
+      .map((h) => computeStayOdds(h).greatStayOdds)
+      .filter((v): v is number => typeof v === 'number');
+    if (!vals.length) return null;
+    return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+  }, [orderedStopHotels]);
 
   const pickerResults: Hotel[] = useMemo(() => {
     if (!pickerOpen) return [];
@@ -155,16 +274,28 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     warnText: isDark ? '#FCD34D' : '#92400E',
   };
 
-  const getNights = (tripId: string, hotelId: string) => nightsMap[tripId]?.[hotelId] ?? 3;
+  const shiftStartDate = (tripId: string, days: number) => {
+    lightImpact();
+    const nextIso = addDaysIso(startDateIso, days);
+    updateActiveMeta(tripId, (cur) => ({ ...cur, startDate: nextIso }));
+  };
+
+  const setTripMonth = (tripId: string, month?: number) => {
+    lightImpact();
+    setTripCollectionMonth(tripId, month);
+    if (month) {
+      updateActiveMeta(tripId, (cur) => ({
+        ...cur,
+        startDate: defaultStartDateForMonth(month),
+      }));
+    }
+  };
 
   const setNights = (tripId: string, hotelId: string, delta: number) => {
     lightImpact();
-    setNightsMap((prev) => {
-      const cur = prev[tripId]?.[hotelId] ?? 3;
-      const next = Math.max(1, Math.min(21, cur + delta));
-      const updated: NightsMap = { ...prev, [tripId]: { ...(prev[tripId] || {}), [hotelId]: next } };
-      AsyncStorage.setItem(NIGHTS_STORAGE_KEY, JSON.stringify(updated)).catch(() => {});
-      return updated;
+    updateActiveMeta(tripId, (cur) => {
+      const n = Math.max(1, Math.min(21, (cur.nightsByHotel[hotelId] ?? 3) + delta));
+      return { ...cur, nightsByHotel: { ...cur.nightsByHotel, [hotelId]: n } };
     });
   };
 
@@ -177,11 +308,71 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     const copy = [...ids];
     const [item] = copy.splice(idx, 1);
     copy.splice(target, 0, item);
-    setOrderMap((prev) => {
-      const updated = { ...prev, [tripId]: copy };
-      AsyncStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(updated)).catch(() => {});
-      return updated;
+    updateActiveMeta(tripId, (cur) => ({ ...cur, order: copy }));
+  };
+
+  const openLegEditor = (from: Hotel, to: Hotel) => {
+    lightImpact();
+    const existing = activeMeta.legsByPair[legPairKey(from.id, to.id)];
+    const dist = distanceKmBetween(from, to);
+    const defaultMode: TransportMode = dist != null && dist < 80 ? 'transfer' : 'flight';
+    setLegEditor({
+      from,
+      to,
+      mode: existing?.mode || defaultMode,
+      carrier: existing?.carrier || '',
+      duration: existing?.duration || '',
+      cost: existing?.cost ? String(existing.cost) : '',
+      notes: existing?.notes || '',
     });
+  };
+
+  const saveLegEditor = () => {
+    if (!activeTrip || !legEditor) return;
+    lightImpact();
+    const key = legPairKey(legEditor.from.id, legEditor.to.id);
+    const parsedCost = Number(legEditor.cost.replace(/[^0-9.]/g, ''));
+    const leg: TransportLeg = {
+      mode: legEditor.mode,
+      carrier: legEditor.carrier.trim() || undefined,
+      duration: legEditor.duration.trim() || undefined,
+      cost: Number.isFinite(parsedCost) && parsedCost > 0 ? Math.round(parsedCost) : undefined,
+      notes: legEditor.notes.trim() || undefined,
+    };
+    updateActiveMeta(activeTrip.id, (cur) => ({
+      ...cur,
+      legsByPair: { ...cur.legsByPair, [key]: leg },
+    }));
+    setLegEditor(null);
+    showToast('Transport leg saved');
+  };
+
+  const clearLegEditor = () => {
+    if (!activeTrip || !legEditor) return;
+    lightImpact();
+    const key = legPairKey(legEditor.from.id, legEditor.to.id);
+    updateActiveMeta(activeTrip.id, (cur) => {
+      const nextLegs = { ...cur.legsByPair };
+      delete nextLegs[key];
+      return { ...cur, legsByPair: nextLegs };
+    });
+    setLegEditor(null);
+  };
+
+  const saveRateEditor = () => {
+    if (!activeTrip || !rateEditor) return;
+    lightImpact();
+    const num = Number(rateEditor.rate.replace(/[^0-9.]/g, ''));
+    updateActiveMeta(activeTrip.id, (cur) => {
+      const nextRates = { ...cur.rateByHotel };
+      if (Number.isFinite(num) && num > 0) {
+        nextRates[rateEditor.hotel.id] = Math.round(num);
+      } else {
+        delete nextRates[rateEditor.hotel.id];
+      }
+      return { ...cur, rateByHotel: nextRates };
+    });
+    setRateEditor(null);
   };
 
   const handleCreateTrip = () => {
@@ -190,6 +381,12 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     const created = createTripCollection(name, undefined, newTripMonth);
     if (created) {
       setSelectedTripId(created.id);
+      if (newTripMonth) {
+        updateActiveMeta(created.id, (cur) => ({
+          ...cur,
+          startDate: defaultStartDateForMonth(newTripMonth),
+        }));
+      }
       setNewTripName('');
       setNewTripMonth(undefined);
       setCreateOpen(false);
@@ -208,6 +405,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       for (const extra of matches.slice(1)) {
         toggleHotelInCollection(created.id, extra.id);
       }
+      updateActiveMeta(created.id, (cur) => ({
+        ...cur,
+        startDate: defaultStartDateForMonth(tpl.month),
+      }));
       setSelectedTripId(created.id);
     }
   };
@@ -236,17 +437,31 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     router.push('/compare' as never);
   };
 
-  const handleShareTrip = async () => {
-    if (!activeTrip || !orderedStopHotels.length) return;
-    const url = await shareTripShortlist({
+  const handleOpenFullMap = () => {
+    if (!activeTrip) return;
+    lightImpact();
+    router.push(`/map?trip=${encodeURIComponent(activeTrip.id)}` as never);
+  };
+
+  const handleCalendarExport = async () => {
+    if (!activeTrip || !schedule.length) return;
+    const ok = await exportTripToCalendarIcs({
       tripName: activeTrip.name,
-      hotels: orderedStopHotels,
+      schedule,
+      legsByPair: activeMeta.legsByPair,
       targetMonth: activeTrip.targetMonth,
     });
-    if (url) {
-      setShareToast('Trip comparison link copied');
-      setTimeout(() => setShareToast(null), 2200);
-    }
+    if (ok) showToast('Calendar file (.ics) ready — tap Calendar to save');
+  };
+
+  const handleItineraryExport = async () => {
+    if (!activeTrip || !schedule.length) return;
+    const ok = await exportTripItinerary({
+      tripName: activeTrip.name,
+      schedule,
+      legsByPair: activeMeta.legsByPair,
+    });
+    if (ok) showToast('Full itinerary copied & ready to share');
   };
 
   const handleDeleteTrip = (trip: TripCollection) => {
@@ -263,17 +478,214 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     ]);
   };
 
-  const totalNights = activeTrip
-    ? orderedStopHotels.reduce((sum, h) => sum + getNights(activeTrip.id, h.id), 0)
-    : 0;
+  const renderTimeline = () => {
+    if (!activeTrip) return null;
+    if (!schedule.length) {
+      return (
+        <View style={[styles.emptyStops, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}>
+          <Text style={[styles.emptyStopsTitle, { color: sc.ink }]}>No hotels added yet</Text>
+          <Text style={[styles.emptyStopsSub, { color: sc.sub }]}>
+            Tap "Add Hotels" to build your luxury route across all {hotels.length.toLocaleString()} stays.
+          </Text>
+        </View>
+      );
+    }
 
-  const avgOdds = useMemo(() => {
-    const vals = orderedStopHotels
-      .map((h) => computeStayOdds(h).greatStayOdds)
-      .filter((v): v is number => typeof v === 'number');
-    if (!vals.length) return null;
-    return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
-  }, [orderedStopHotels]);
+    return (
+      <View style={styles.timelineWrap}>
+        {schedule.map((item, idx) => {
+          const { hotel: h, stopNumber, nights, rangeLabel, nightlyRate, stopCost } = item;
+          const odds = computeStayOdds(h).greatStayOdds;
+          const bestMonths = getBestMonths(h);
+          const bestSeason = activeTrip.targetMonth ? isBestInMonth(h, activeTrip.targetMonth) : null;
+          const nextStop = schedule[idx + 1];
+          const pairKey = nextStop ? legPairKey(h.id, nextStop.hotel.id) : null;
+          const leg = pairKey ? activeMeta.legsByPair[pairKey] : undefined;
+          const distKm = nextStop ? distanceKmBetween(h, nextStop.hotel) : null;
+          const modeObj = leg ? TRANSPORT_MODES.find((m) => m.key === leg.mode) || TRANSPORT_MODES[0] : null;
+
+          return (
+            <View key={h.id}>
+              {/* Hotel Stop Card */}
+              <View style={[styles.stopCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}>
+                <View style={styles.stopTopRow}>
+                  <View style={styles.stopBadgeGroup}>
+                    <View style={[styles.stopBadge, { backgroundColor: sc.orange }]}>
+                      <Text style={styles.stopBadgeText}>STOP {stopNumber}</Text>
+                    </View>
+                    <Text style={[styles.dateRangeText, { color: sc.deep }]}>
+                      {rangeLabel} · {nights}n
+                    </Text>
+                  </View>
+
+                  {bestSeason !== null ? (
+                    <View style={[styles.seasonBadge, { backgroundColor: bestSeason ? sc.okBg : sc.warnBg }]}>
+                      <Text style={[styles.seasonBadgeText, { color: bestSeason ? sc.okText : sc.warnText }]}>
+                        {bestSeason ? '✓ Best Season' : `⚠ Off-Peak`}
+                      </Text>
+                    </View>
+                  ) : (
+                    <Text style={[styles.bestMonthsHint, { color: sc.sub }]} numberOfLines={1}>
+                      Best: {bestMonths.shortLabel}
+                    </Text>
+                  )}
+                </View>
+
+                <Pressable
+                  onPress={() => {
+                    lightImpact();
+                    router.push({ pathname: '/hotel/[id]', params: { id: h.id } });
+                  }}
+                  style={styles.stopMain}
+                >
+                  {h.thumbnail ? (
+                    <Image source={{ uri: h.thumbnail }} style={styles.stopThumb} />
+                  ) : (
+                    <View style={[styles.stopThumb, { backgroundColor: sc.pillBg }]} />
+                  )}
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                    <Text style={[styles.stopName, { color: sc.ink }]} numberOfLines={2}>
+                      {h.name}
+                    </Text>
+                    <Text style={[styles.stopMeta, { color: sc.sub }]} numberOfLines={1}>
+                      {h.location}, {h.country}
+                    </Text>
+                    <Pressable
+                      onPress={(e) => {
+                        e.stopPropagation?.();
+                        lightImpact();
+                        setRateEditor({ hotel: h, rate: nightlyRate != null ? String(nightlyRate) : '' });
+                      }}
+                      style={styles.rateRow}
+                    >
+                      <Text style={[styles.stopPrice, { color: sc.deep }]}>
+                        {stopCost != null && nightlyRate != null
+                          ? `Est. $${stopCost.toLocaleString()} ($${nightlyRate.toLocaleString()}/nt)`
+                          : h.priceRange || '+ Set nightly rate'}
+                      </Text>
+                      <Ionicons name="create-outline" size={12} color={sc.deep} />
+                    </Pressable>
+                  </View>
+                  <View style={styles.stopOddsBox}>
+                    <Text style={[styles.stopOddsNum, { color: sc.orange }]}>
+                      {odds != null ? `${odds}%` : '—'}
+                    </Text>
+                    <Text style={[styles.stopOddsLbl, { color: sc.deep }]}>STAYODDS</Text>
+                  </View>
+                </Pressable>
+
+                {/* Nights stepper + Reorder + Remove */}
+                <View style={[styles.stopControls, { borderTopColor: sc.cardBorder }]}>
+                  <View style={[styles.stepper, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}>
+                    <Pressable onPress={() => setNights(activeTrip.id, h.id, -1)} style={styles.stepperBtn} hitSlop={6}>
+                      <Ionicons name="remove" size={15} color={sc.ink} />
+                    </Pressable>
+                    <Text style={[styles.stepperText, { color: sc.ink }]}>
+                      {nights} {nights === 1 ? 'night' : 'nights'}
+                    </Text>
+                    <Pressable onPress={() => setNights(activeTrip.id, h.id, 1)} style={styles.stepperBtn} hitSlop={6}>
+                      <Ionicons name="add" size={15} color={sc.ink} />
+                    </Pressable>
+                  </View>
+
+                  <View style={styles.reorderGroup}>
+                    <Pressable
+                      onPress={() => moveStop(activeTrip.id, h.id, -1)}
+                      disabled={idx === 0}
+                      style={[
+                        styles.miniBtn,
+                        { backgroundColor: sc.pillBg, borderColor: sc.cardBorder, opacity: idx === 0 ? 0.35 : 1 },
+                      ]}
+                      accessibilityLabel="Move stop up"
+                    >
+                      <Ionicons name="chevron-up" size={15} color={sc.ink} />
+                    </Pressable>
+                    <Pressable
+                      onPress={() => moveStop(activeTrip.id, h.id, 1)}
+                      disabled={idx === schedule.length - 1}
+                      style={[
+                        styles.miniBtn,
+                        {
+                          backgroundColor: sc.pillBg,
+                          borderColor: sc.cardBorder,
+                          opacity: idx === schedule.length - 1 ? 0.35 : 1,
+                        },
+                      ]}
+                      accessibilityLabel="Move stop down"
+                    >
+                      <Ionicons name="chevron-down" size={15} color={sc.ink} />
+                    </Pressable>
+                    <Pressable
+                      onPress={() => {
+                        lightImpact();
+                        toggleHotelInCollection(activeTrip.id, h.id);
+                      }}
+                      style={[styles.miniBtn, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
+                      accessibilityLabel="Remove hotel from trip"
+                    >
+                      <Ionicons name="close" size={15} color={sc.muted} />
+                    </Pressable>
+                  </View>
+                </View>
+              </View>
+
+              {/* Transport Connector Leg between Stop i and Stop i+1 */}
+              {nextStop ? (
+                <View style={styles.connectorWrap}>
+                  <View style={[styles.connectorLine, { backgroundColor: sc.cardBorder }]} />
+                  <Pressable
+                    onPress={() => openLegEditor(h, nextStop.hotel)}
+                    style={[
+                      styles.legCard,
+                      { backgroundColor: sc.pillBg, borderColor: leg ? sc.orange : sc.cardBorder },
+                    ]}
+                  >
+                    <View style={[styles.legIconBadge, { backgroundColor: sc.cardBg }]}>
+                      <Ionicons
+                        name={(modeObj?.icon as keyof typeof Ionicons.glyphMap) || 'airplane-outline'}
+                        size={16}
+                        color={sc.orange}
+                      />
+                    </View>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      {leg && modeObj ? (
+                        <>
+                          <Text style={[styles.legTitle, { color: sc.ink }]} numberOfLines={1}>
+                            {modeObj.emoji} {modeObj.label} · {h.location} → {nextStop.hotel.location}
+                          </Text>
+                          <Text style={[styles.legMeta, { color: sc.sub }]} numberOfLines={1}>
+                            {[
+                              distKm != null ? `${distKm.toLocaleString()} km` : null,
+                              leg.duration,
+                              leg.carrier,
+                              leg.cost ? `$${leg.cost.toLocaleString()}` : null,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ') || 'Tap to add flight / transfer details'}
+                          </Text>
+                        </>
+                      ) : (
+                        <>
+                          <Text style={[styles.legAddTitle, { color: sc.deep }]} numberOfLines={1}>
+                            + Add transport · {h.location} → {nextStop.hotel.location}
+                          </Text>
+                          <Text style={[styles.legMeta, { color: sc.muted }]} numberOfLines={1}>
+                            {distKm != null ? `~${distKm.toLocaleString()} km · ` : ''}Flight, seaplane, boat, train or transfer
+                          </Text>
+                        </>
+                      )}
+                    </View>
+                    <Ionicons name="chevron-forward" size={15} color={sc.muted} />
+                  </Pressable>
+                  <View style={[styles.connectorLine, { backgroundColor: sc.cardBorder }]} />
+                </View>
+              ) : null}
+            </View>
+          );
+        })}
+      </View>
+    );
+  };
 
   return (
     <View style={[styles.root, { backgroundColor: sc.pageBg }]}>
@@ -284,7 +696,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           {
             paddingLeft: horizontalPadding + (embedded ? 0 : iosLeft),
             paddingRight: horizontalPadding + (embedded ? 0 : iosRight),
-            paddingBottom: insets.bottom + 56,
+            paddingBottom: insets.bottom + 64,
           },
         ]}
         contentInsetAdjustmentBehavior={embedded ? 'never' : 'automatic'}
@@ -293,10 +705,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
 
         <View style={styles.headerBlock}>
           <Text style={[styles.eyebrow, { color: sc.deep }]}>{t('Trip Builder')}</Text>
-          <Text style={[styles.h1, { color: sc.ink }]}>{t('Build Your Luxury Trip')}</Text>
-          <Text style={[styles.sub, { color: sc.sub }]}>
-            Pick hotels across all {hotels.length.toLocaleString()} stays, check weather for your travel month, set nights per stop, and compare them side by side.
-          </Text>
+          <Text style={[styles.h1, { color: sc.ink }]}>{t('Plan & Map Your Luxury Trip')}</Text>
         </View>
 
         {/* Trip selector pills + New Trip CTA */}
@@ -345,7 +754,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             </View>
             <Text style={[styles.emptyTitle, { color: sc.ink }]}>Start your first itinerary</Text>
             <Text style={[styles.emptySub, { color: sc.sub }]}>
-              Create a custom trip from scratch, import your saved shortlist, or tap a curated starter route below.
+              Pick hotels, plot them on the map, add flights or transfers between stops, then save straight to Calendar.
             </Text>
 
             <View style={styles.emptyActions}>
@@ -394,7 +803,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           </View>
         ) : (
           <>
-            {/* Active Trip ShareCardV2 Summary Panel */}
+            {/* Active Trip Summary + Start Date + Export Bar */}
             <View style={[styles.summaryCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}>
               <View style={styles.summaryTopRow}>
                 <View style={{ flex: 1, minWidth: 0 }}>
@@ -412,79 +821,82 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 ) : null}
               </View>
 
-              <View style={styles.statsRow}>
+              {/* Start Date + Budget Pills */}
+              <View style={styles.metaBarRow}>
+                <View style={[styles.dateStepper, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}>
+                  <Pressable onPress={() => shiftStartDate(activeTrip.id, -1)} style={styles.dateStepBtn} hitSlop={6}>
+                    <Ionicons name="chevron-back" size={14} color={sc.deep} />
+                  </Pressable>
+                  <Ionicons name="calendar-outline" size={13} color={sc.orange} />
+                  <Text style={[styles.dateStepText, { color: sc.ink }]}>{formatFullDateIso(startDateIso)}</Text>
+                  <Pressable onPress={() => shiftStartDate(activeTrip.id, 1)} style={styles.dateStepBtn} hitSlop={6}>
+                    <Ionicons name="chevron-forward" size={14} color={sc.deep} />
+                  </Pressable>
+                  <Pressable
+                    onPress={() => shiftStartDate(activeTrip.id, 7)}
+                    style={[styles.weekPill, { backgroundColor: sc.cardBg }]}
+                  >
+                    <Text style={[styles.weekPillText, { color: sc.deep }]}>+1w</Text>
+                  </Pressable>
+                </View>
+
                 <View style={[styles.statPill, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}>
-                  <Ionicons name="bed-outline" size={14} color={sc.orange} />
+                  <Ionicons name="moon-outline" size={13} color={sc.orange} />
                   <Text style={[styles.statPillText, { color: sc.ink }]}>
-                    {orderedStopHotels.length} {orderedStopHotels.length === 1 ? 'hotel' : 'hotels'}
+                    {orderedStopHotels.length} stops · {totalNights}n
                   </Text>
                 </View>
-                <View style={[styles.statPill, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}>
-                  <Ionicons name="moon-outline" size={14} color={sc.orange} />
-                  <Text style={[styles.statPillText, { color: sc.ink }]}>
-                    {totalNights} {totalNights === 1 ? 'night' : 'nights'}
-                  </Text>
-                </View>
-                {activeTrip.targetMonth ? (
+
+                {estimatedTotal != null ? (
                   <View style={[styles.statPill, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}>
-                    <Ionicons name="calendar-outline" size={14} color={sc.orange} />
+                    <Ionicons name="cash-outline" size={13} color={sc.orange} />
                     <Text style={[styles.statPillText, { color: sc.ink }]}>
-                      {getMonthShortName(activeTrip.targetMonth)}
+                      Est. ${estimatedTotal.toLocaleString()}
+                      {transportSubtotal > 0 ? ` (incl. $${transportSubtotal.toLocaleString()} transit)` : ''}
                     </Text>
                   </View>
                 ) : null}
               </View>
 
-              {/* Month Picker Strip for Seasonality Validation */}
-              <View style={{ gap: 6 }}>
-                <Text style={[styles.monthLabel, { color: sc.sub }]}>
-                  Travel month (checks weather odds for every stop):
-                </Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.monthStrip}>
-                  <Pressable
-                    onPress={() => {
-                      lightImpact();
-                      setTripCollectionMonth(activeTrip.id, undefined);
-                    }}
-                    style={[
-                      styles.monthChip,
-                      {
-                        backgroundColor: !activeTrip.targetMonth ? sc.orange : sc.pillBg,
-                        borderColor: !activeTrip.targetMonth ? sc.orange : sc.cardBorder,
-                      },
-                    ]}
-                  >
-                    <Text style={[styles.monthChipText, { color: !activeTrip.targetMonth ? '#FFFFFF' : sc.ink }]}>
-                      Any
-                    </Text>
-                  </Pressable>
-                  {MONTHS.map((m) => {
-                    const on = activeTrip.targetMonth === m;
-                    return (
-                      <Pressable
-                        key={m}
-                        onPress={() => {
-                          lightImpact();
-                          setTripCollectionMonth(activeTrip.id, m);
-                        }}
-                        style={[
-                          styles.monthChip,
-                          {
-                            backgroundColor: on ? sc.orange : sc.pillBg,
-                            borderColor: on ? sc.orange : sc.cardBorder,
-                          },
-                        ]}
-                      >
-                        <Text style={[styles.monthChipText, { color: on ? '#FFFFFF' : sc.ink }]}>
-                          {getMonthShortName(m)}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              </View>
+              {/* Month Picker Strip */}
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.monthStrip}>
+                <Pressable
+                  onPress={() => setTripMonth(activeTrip.id, undefined)}
+                  style={[
+                    styles.monthChip,
+                    {
+                      backgroundColor: !activeTrip.targetMonth ? sc.orange : sc.pillBg,
+                      borderColor: !activeTrip.targetMonth ? sc.orange : sc.cardBorder,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.monthChipText, { color: !activeTrip.targetMonth ? '#FFFFFF' : sc.ink }]}>
+                    Any
+                  </Text>
+                </Pressable>
+                {MONTHS.map((m) => {
+                  const on = activeTrip.targetMonth === m;
+                  return (
+                    <Pressable
+                      key={m}
+                      onPress={() => setTripMonth(activeTrip.id, m)}
+                      style={[
+                        styles.monthChip,
+                        {
+                          backgroundColor: on ? sc.orange : sc.pillBg,
+                          borderColor: on ? sc.orange : sc.cardBorder,
+                        },
+                      ]}
+                    >
+                      <Text style={[styles.monthChipText, { color: on ? '#FFFFFF' : sc.ink }]}>
+                        {getMonthShortName(m)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
 
-              {/* Action Buttons */}
+              {/* Action Bar: Add Hotels · Save to Calendar (.ics) · Export · Compare · Delete */}
               <View style={styles.actionRow}>
                 <Pressable
                   onPress={() => {
@@ -492,10 +904,37 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     setPickerSearch('');
                     setPickerOpen(true);
                   }}
-                  style={[styles.primaryCta, { backgroundColor: sc.orange, flex: 1 }]}
+                  style={[styles.primaryCta, { backgroundColor: sc.orange }]}
                 >
-                  <Ionicons name="add" size={18} color="#FFFFFF" />
+                  <Ionicons name="add" size={17} color="#FFFFFF" />
                   <Text style={styles.primaryCtaText}>Add Hotels</Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={handleCalendarExport}
+                  disabled={!schedule.length}
+                  style={[
+                    styles.primaryCta,
+                    {
+                      backgroundColor: sc.deep,
+                      opacity: schedule.length ? 1 : 0.45,
+                    },
+                  ]}
+                >
+                  <Ionicons name="calendar" size={15} color="#FFFFFF" />
+                  <Text style={styles.primaryCtaText}>Save to Calendar (.ics)</Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={handleItineraryExport}
+                  disabled={!schedule.length}
+                  style={[
+                    styles.secondaryCta,
+                    { backgroundColor: sc.pillBg, borderColor: sc.cardBorder, opacity: schedule.length ? 1 : 0.45 },
+                  ]}
+                >
+                  <Ionicons name="share-outline" size={15} color={sc.orange} />
+                  <Text style={[styles.secondaryCtaText, { color: sc.ink }]}>Export Trip</Text>
                 </Pressable>
 
                 <Pressable
@@ -505,27 +944,12 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     {
                       backgroundColor: sc.pillBg,
                       borderColor: sc.cardBorder,
-                      opacity: orderedStopHotels.length >= 2 ? 1 : 0.55,
+                      opacity: orderedStopHotels.length >= 2 ? 1 : 0.5,
                     },
                   ]}
                 >
-                  <Ionicons name="git-compare-outline" size={16} color={sc.orange} />
+                  <Ionicons name="git-compare-outline" size={15} color={sc.orange} />
                   <Text style={[styles.secondaryCtaText, { color: sc.ink }]}>Compare</Text>
-                </Pressable>
-
-                <Pressable
-                  onPress={handleShareTrip}
-                  style={[
-                    styles.iconActionBtn,
-                    {
-                      backgroundColor: sc.pillBg,
-                      borderColor: sc.cardBorder,
-                      opacity: orderedStopHotels.length > 0 ? 1 : 0.5,
-                    },
-                  ]}
-                  accessibilityLabel="Share trip"
-                >
-                  <Ionicons name="share-outline" size={17} color={sc.ink} />
                 </Pressable>
 
                 <Pressable
@@ -537,156 +961,57 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 </Pressable>
               </View>
 
-              {shareToast ? (
-                <Text style={[styles.toastText, { color: sc.deep }]}>✓ {shareToast}</Text>
-              ) : null}
+              {toast ? <Text style={[styles.toastText, { color: sc.deep }]}>✓ {toast}</Text> : null}
             </View>
 
-            {/* Stops List */}
-            {orderedStopHotels.length === 0 ? (
-              <View style={[styles.emptyStops, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}>
-                <Text style={[styles.emptyStopsTitle, { color: sc.ink }]}>No hotels added yet</Text>
-                <Text style={[styles.emptyStopsSub, { color: sc.sub }]}>
-                  Tap "Add Hotels" above to pick luxury stays from all {hotels.length.toLocaleString()} properties.
-                </Text>
-              </View>
-            ) : (
-              <View style={isSplitScreen ? styles.stopsGrid : styles.stopsStack}>
-                {orderedStopHotels.map((h, idx) => {
-                  const odds = computeStayOdds(h).greatStayOdds;
-                  const nights = getNights(activeTrip.id, h.id);
-                  const bestMonths = getBestMonths(h);
-                  const bestSeason = activeTrip.targetMonth ? isBestInMonth(h, activeTrip.targetMonth) : null;
-
-                  return (
-                    <View
-                      key={h.id}
-                      style={[
-                        styles.stopCard,
-                        { backgroundColor: sc.cardBg, borderColor: sc.cardBorder },
-                        isSplitScreen && styles.stopCardWide,
-                      ]}
-                    >
-                      <View style={styles.stopTopRow}>
-                        <View style={[styles.stopBadge, { backgroundColor: sc.orange }]}>
-                          <Text style={styles.stopBadgeText}>STOP {idx + 1}</Text>
-                        </View>
-
-                        {bestSeason !== null ? (
-                          <View
-                            style={[
-                              styles.seasonBadge,
-                              { backgroundColor: bestSeason ? sc.okBg : sc.warnBg },
-                            ]}
-                          >
-                            <Text style={[styles.seasonBadgeText, { color: bestSeason ? sc.okText : sc.warnText }]}>
-                              {bestSeason
-                                ? `✓ Best Season (${getMonthShortName(activeTrip.targetMonth!)})`
-                                : `⚠ Off-Peak · Best: ${bestMonths.shortLabel}`}
-                            </Text>
-                          </View>
-                        ) : (
-                          <Text style={[styles.bestMonthsHint, { color: sc.sub }]} numberOfLines={1}>
-                            Best: {bestMonths.shortLabel}
-                          </Text>
-                        )}
+            {/* Unfolded 2-column Magazine Spread (Map left, Timeline right) vs Folded Stacked */}
+            {isSplitScreen && orderedStopHotels.length > 0 ? (
+              <View style={styles.splitColumns}>
+                <View style={styles.leftMapCol}>
+                  <TripRouteMap
+                    stops={orderedStopHotels}
+                    totalNights={totalNights}
+                    estimatedTotal={estimatedTotal}
+                    avgOdds={avgOdds}
+                    height={390}
+                    onSelectStop={(h) => router.push({ pathname: '/hotel/[id]', params: { id: h.id } })}
+                    onOpenFullMap={handleOpenFullMap}
+                  />
+                  {estimatedTotal != null ? (
+                    <View style={[styles.budgetCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}>
+                      <Text style={[styles.summaryEyebrow, { color: sc.deep }]}>ESTIMATED TRIP BUDGET</Text>
+                      <View style={styles.budgetRow}>
+                        <Text style={[styles.budgetLbl, { color: sc.sub }]}>Hotels ({totalNights} nights)</Text>
+                        <Text style={[styles.budgetVal, { color: sc.ink }]}>${hotelSubtotal.toLocaleString()}</Text>
                       </View>
-
-                      <Pressable
-                        onPress={() => {
-                          lightImpact();
-                          router.push({ pathname: '/hotel/[id]', params: { id: h.id } });
-                        }}
-                        style={styles.stopMain}
-                      >
-                        {h.thumbnail ? (
-                          <Image source={{ uri: h.thumbnail }} style={styles.stopThumb} />
-                        ) : (
-                          <View style={[styles.stopThumb, { backgroundColor: sc.pillBg }]} />
-                        )}
-                        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                          <Text style={[styles.stopName, { color: sc.ink }]} numberOfLines={2}>
-                            {h.name}
-                          </Text>
-                          <Text style={[styles.stopMeta, { color: sc.sub }]} numberOfLines={1}>
-                            {h.location}, {h.country}
-                          </Text>
-                          {h.priceRange ? (
-                            <Text style={[styles.stopPrice, { color: sc.muted }]}>{h.priceRange}</Text>
-                          ) : null}
-                        </View>
-                        <View style={styles.stopOddsBox}>
-                          <Text style={[styles.stopOddsNum, { color: sc.orange }]}>
-                            {odds != null ? `${odds}%` : '—'}
-                          </Text>
-                          <Text style={[styles.stopOddsLbl, { color: sc.deep }]}>STAYODDS</Text>
-                        </View>
-                      </Pressable>
-
-                      {/* Bottom Controls: Nights Stepper + Reorder + Remove */}
-                      <View style={[styles.stopControls, { borderTopColor: sc.cardBorder }]}>
-                        <View style={[styles.stepper, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}>
-                          <Pressable
-                            onPress={() => setNights(activeTrip.id, h.id, -1)}
-                            style={styles.stepperBtn}
-                            hitSlop={6}
-                          >
-                            <Ionicons name="remove" size={15} color={sc.ink} />
-                          </Pressable>
-                          <Text style={[styles.stepperText, { color: sc.ink }]}>
-                            {nights} {nights === 1 ? 'night' : 'nights'}
-                          </Text>
-                          <Pressable
-                            onPress={() => setNights(activeTrip.id, h.id, 1)}
-                            style={styles.stepperBtn}
-                            hitSlop={6}
-                          >
-                            <Ionicons name="add" size={15} color={sc.ink} />
-                          </Pressable>
-                        </View>
-
-                        <View style={styles.reorderGroup}>
-                          <Pressable
-                            onPress={() => moveStop(activeTrip.id, h.id, -1)}
-                            disabled={idx === 0}
-                            style={[
-                              styles.miniBtn,
-                              { backgroundColor: sc.pillBg, borderColor: sc.cardBorder, opacity: idx === 0 ? 0.35 : 1 },
-                            ]}
-                            accessibilityLabel="Move stop up"
-                          >
-                            <Ionicons name="chevron-up" size={15} color={sc.ink} />
-                          </Pressable>
-                          <Pressable
-                            onPress={() => moveStop(activeTrip.id, h.id, 1)}
-                            disabled={idx === orderedStopHotels.length - 1}
-                            style={[
-                              styles.miniBtn,
-                              {
-                                backgroundColor: sc.pillBg,
-                                borderColor: sc.cardBorder,
-                                opacity: idx === orderedStopHotels.length - 1 ? 0.35 : 1,
-                              },
-                            ]}
-                            accessibilityLabel="Move stop down"
-                          >
-                            <Ionicons name="chevron-down" size={15} color={sc.ink} />
-                          </Pressable>
-                          <Pressable
-                            onPress={() => {
-                              lightImpact();
-                              toggleHotelInCollection(activeTrip.id, h.id);
-                            }}
-                            style={[styles.miniBtn, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
-                            accessibilityLabel="Remove hotel from trip"
-                          >
-                            <Ionicons name="close" size={15} color={sc.muted} />
-                          </Pressable>
-                        </View>
+                      <View style={styles.budgetRow}>
+                        <Text style={[styles.budgetLbl, { color: sc.sub }]}>Flights & Transfers</Text>
+                        <Text style={[styles.budgetVal, { color: sc.ink }]}>${transportSubtotal.toLocaleString()}</Text>
+                      </View>
+                      <View style={[styles.budgetRow, styles.budgetTotalRow, { borderTopColor: sc.cardBorder }]}>
+                        <Text style={[styles.budgetTotalLbl, { color: sc.ink }]}>Estimated Total</Text>
+                        <Text style={[styles.budgetTotalVal, { color: sc.orange }]}>${estimatedTotal.toLocaleString()}</Text>
                       </View>
                     </View>
-                  );
-                })}
+                  ) : null}
+                </View>
+
+                <View style={styles.rightTimelineCol}>{renderTimeline()}</View>
+              </View>
+            ) : (
+              <View style={{ gap: 14 }}>
+                {orderedStopHotels.length > 0 ? (
+                  <TripRouteMap
+                    stops={orderedStopHotels}
+                    totalNights={totalNights}
+                    estimatedTotal={estimatedTotal}
+                    avgOdds={avgOdds}
+                    height={230}
+                    onSelectStop={(h) => router.push({ pathname: '/hotel/[id]', params: { id: h.id } })}
+                    onOpenFullMap={handleOpenFullMap}
+                  />
+                ) : null}
+                {renderTimeline()}
               </View>
             )}
           </>
@@ -714,15 +1039,12 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             <TextInput
               value={newTripName}
               onChangeText={setNewTripName}
-              placeholder="e.g. Honeymoon in Maldives & Dubai"
+              placeholder="e.g. Thailand Island Hopping"
               placeholderTextColor={sc.muted}
               autoFocus
               returnKeyType="done"
               onSubmitEditing={handleCreateTrip}
-              style={[
-                styles.input,
-                { backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink },
-              ]}
+              style={[styles.input, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
             />
 
             <Text style={[styles.monthLabel, { color: sc.sub }]}>Target travel month (optional):</Text>
@@ -735,10 +1057,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     onPress={() => setNewTripMonth(on ? undefined : m)}
                     style={[
                       styles.monthChip,
-                      {
-                        backgroundColor: on ? sc.orange : sc.cardBg,
-                        borderColor: on ? sc.orange : sc.cardBorder,
-                      },
+                      { backgroundColor: on ? sc.orange : sc.cardBg, borderColor: on ? sc.orange : sc.cardBorder },
                     ]}
                   >
                     <Text style={[styles.monthChipText, { color: on ? '#FFFFFF' : sc.ink }]}>
@@ -763,6 +1082,139 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         </View>
       </Modal>
 
+      {/* Transport Leg Modal */}
+      <Modal
+        visible={Boolean(legEditor)}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setLegEditor(null)}
+      >
+        <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setLegEditor(null)} />
+          {legEditor ? (
+            <View style={[styles.modalCard, { backgroundColor: sc.pageBg, borderColor: sc.cardBorder }]}>
+              <View style={styles.modalHead}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.eyebrow, { color: sc.deep }]}>TRANSPORT BETWEEN STOPS</Text>
+                  <Text style={[styles.modalTitle, { color: sc.ink }]} numberOfLines={1}>
+                    {legEditor.from.location} → {legEditor.to.location}
+                  </Text>
+                </View>
+                <Pressable onPress={() => setLegEditor(null)} hitSlop={10}>
+                  <Ionicons name="close" size={22} color={sc.ink} />
+                </Pressable>
+              </View>
+
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.monthStrip}>
+                {TRANSPORT_MODES.map((m) => {
+                  const on = legEditor.mode === m.key;
+                  return (
+                    <Pressable
+                      key={m.key}
+                      onPress={() => setLegEditor({ ...legEditor, mode: m.key })}
+                      style={[
+                        styles.modeChip,
+                        { backgroundColor: on ? sc.orange : sc.cardBg, borderColor: on ? sc.orange : sc.cardBorder },
+                      ]}
+                    >
+                      <Text style={[styles.modeChipText, { color: on ? '#FFFFFF' : sc.ink }]}>
+                        {m.emoji} {m.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+
+              <TextInput
+                value={legEditor.carrier}
+                onChangeText={(v) => setLegEditor({ ...legEditor, carrier: v })}
+                placeholder="Flight / Carrier (e.g. Bangkok Airways PG125)"
+                placeholderTextColor={sc.muted}
+                style={[styles.input, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
+              />
+
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <TextInput
+                  value={legEditor.duration}
+                  onChangeText={(v) => setLegEditor({ ...legEditor, duration: v })}
+                  placeholder="Duration (e.g. 1h 05m)"
+                  placeholderTextColor={sc.muted}
+                  style={[styles.input, { flex: 1, backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
+                />
+                <TextInput
+                  value={legEditor.cost}
+                  onChangeText={(v) => setLegEditor({ ...legEditor, cost: v })}
+                  placeholder="Est. Cost ($)"
+                  placeholderTextColor={sc.muted}
+                  keyboardType="numeric"
+                  style={[styles.input, { width: 120, backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
+                />
+              </View>
+
+              <TextInput
+                value={legEditor.notes}
+                onChangeText={(v) => setLegEditor({ ...legEditor, notes: v })}
+                placeholder="Notes (e.g. Private airport transfer included)"
+                placeholderTextColor={sc.muted}
+                style={[styles.input, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
+              />
+
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <Pressable onPress={saveLegEditor} style={[styles.primaryCta, { flex: 1, backgroundColor: sc.orange }]}>
+                  <Text style={styles.primaryCtaText}>Save Transport</Text>
+                </Pressable>
+                <Pressable
+                  onPress={clearLegEditor}
+                  style={[styles.secondaryCta, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
+                >
+                  <Text style={[styles.secondaryCtaText, { color: sc.muted }]}>Clear</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
+        </View>
+      </Modal>
+
+      {/* Nightly Rate Modal */}
+      <Modal
+        visible={Boolean(rateEditor)}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setRateEditor(null)}
+      >
+        <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setRateEditor(null)} />
+          {rateEditor ? (
+            <View style={[styles.modalCard, { backgroundColor: sc.pageBg, borderColor: sc.cardBorder }]}>
+              <View style={styles.modalHead}>
+                <Text style={[styles.modalTitle, { color: sc.ink }]} numberOfLines={1}>
+                  Nightly Rate ($)
+                </Text>
+                <Pressable onPress={() => setRateEditor(null)} hitSlop={10}>
+                  <Ionicons name="close" size={22} color={sc.ink} />
+                </Pressable>
+              </View>
+              <Text style={[styles.sub, { color: sc.sub }]}>{rateEditor.hotel.name}</Text>
+              <TextInput
+                value={rateEditor.rate}
+                onChangeText={(v) => setRateEditor({ ...rateEditor, rate: v })}
+                placeholder="e.g. 650"
+                placeholderTextColor={sc.muted}
+                keyboardType="numeric"
+                autoFocus
+                onSubmitEditing={saveRateEditor}
+                style={[styles.input, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
+              />
+              <Pressable onPress={saveRateEditor} style={[styles.primaryCta, { backgroundColor: sc.orange }]}>
+                <Text style={styles.primaryCtaText}>Save Rate</Text>
+              </Pressable>
+            </View>
+          ) : null}
+        </View>
+      </Modal>
+
       {/* Hotel Picker Modal */}
       <Modal
         visible={pickerOpen}
@@ -781,10 +1233,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               <Text style={[styles.eyebrow, { color: sc.deep }]}>ADD TO {activeTrip?.name.toUpperCase() || 'TRIP'}</Text>
               <Text style={[styles.modalTitle, { color: sc.ink }]}>Pick Hotels</Text>
             </View>
-            <Pressable
-              onPress={() => setPickerOpen(false)}
-              style={[styles.doneBtn, { backgroundColor: sc.orange }]}
-            >
+            <Pressable onPress={() => setPickerOpen(false)} style={[styles.doneBtn, { backgroundColor: sc.orange }]}>
               <Text style={styles.doneBtnText}>Done</Text>
             </Pressable>
           </View>
@@ -868,11 +1317,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   screen: { flex: 1 },
-  content: { paddingTop: 14, gap: 14, maxWidth: 1100, width: '100%', alignSelf: 'center' },
-  headerBlock: { gap: 4 },
-  eyebrow: { fontSize: 11.5, fontWeight: '800', letterSpacing: 1.4, textTransform: 'uppercase' },
-  h1: { fontSize: 28, fontWeight: '900', letterSpacing: -0.6, lineHeight: 33 },
-  sub: { fontSize: 14, lineHeight: 20 },
+  content: { paddingTop: 10, gap: 12, maxWidth: 1180, width: '100%', alignSelf: 'center' },
+  headerBlock: { gap: 2 },
+  eyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.4, textTransform: 'uppercase' },
+  h1: { fontSize: 26, fontWeight: '900', letterSpacing: -0.6, lineHeight: 31 },
+  sub: { fontSize: 13.5, lineHeight: 19 },
   tripTabs: { gap: 8, paddingVertical: 2 },
   tripPill: {
     flexDirection: 'row',
@@ -900,7 +1349,7 @@ const styles = StyleSheet.create({
   emptyCard: { borderRadius: 24, borderWidth: 1, padding: 20, gap: 14, alignItems: 'center' },
   emptyIconWrap: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center' },
   emptyTitle: { fontSize: 20, fontWeight: '900', letterSpacing: -0.3, textAlign: 'center' },
-  emptySub: { fontSize: 14, lineHeight: 20, textAlign: 'center', maxWidth: 420 },
+  emptySub: { fontSize: 14, lineHeight: 20, textAlign: 'center', maxWidth: 440 },
   emptyActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
   starterHeading: { fontSize: 10.5, fontWeight: '800', letterSpacing: 1.2, marginTop: 6 },
   starterStack: { width: '100%', gap: 10 },
@@ -909,63 +1358,89 @@ const styles = StyleSheet.create({
   starterTitle: { fontSize: 15, fontWeight: '800' },
   starterSub: { fontSize: 12.5 },
   starterTap: { fontSize: 12.5, fontWeight: '800', marginTop: 4 },
-  summaryCard: { borderRadius: 24, borderWidth: 1, padding: 16, gap: 12 },
+  summaryCard: { borderRadius: 24, borderWidth: 1, padding: 16, gap: 11 },
   summaryTopRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
   summaryEyebrow: { fontSize: 10.5, fontWeight: '800', letterSpacing: 1.1 },
   summaryTitle: { fontSize: 22, fontWeight: '900', letterSpacing: -0.4, marginTop: 2 },
   avgOddsBox: { alignItems: 'flex-end' },
   avgOddsNum: { fontSize: 32, fontWeight: '900', letterSpacing: -1, lineHeight: 34 },
   avgOddsLbl: { fontSize: 9, fontWeight: '800', letterSpacing: 0.8 },
-  statsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  statPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
+  metaBarRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  dateStepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  dateStepBtn: { padding: 3 },
+  dateStepText: { fontSize: 12.5, fontWeight: '800' },
+  weekPill: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, marginLeft: 2 },
+  weekPillText: { fontSize: 11, fontWeight: '800' },
+  statPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
   statPillText: { fontSize: 12.5, fontWeight: '700' },
   monthLabel: { fontSize: 12.5, fontWeight: '600' },
   monthStrip: { gap: 6, paddingVertical: 2 },
   monthChip: { paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
   monthChipText: { fontSize: 12.5, fontWeight: '800' },
-  actionRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
+  modeChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1 },
+  modeChipText: { fontSize: 13, fontWeight: '800' },
+  actionRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 2 },
   primaryCta: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingHorizontal: 16,
-    paddingVertical: 11,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderRadius: 14,
   },
-  primaryCtaText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  primaryCtaText: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' },
   secondaryCta: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingHorizontal: 13,
+    paddingVertical: 10,
     borderRadius: 14,
     borderWidth: 1,
   },
-  secondaryCtaText: { fontSize: 13.5, fontWeight: '800' },
-  iconActionBtn: { width: 42, height: 42, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  secondaryCtaText: { fontSize: 13, fontWeight: '800' },
+  iconActionBtn: { width: 40, height: 40, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   toastText: { fontSize: 12.5, fontWeight: '800' },
+  splitColumns: { flexDirection: 'row', gap: 16, alignItems: 'flex-start' },
+  leftMapCol: { flex: 0.95, gap: 12 },
+  rightTimelineCol: { flex: 1.05 },
+  budgetCard: { borderRadius: 20, borderWidth: 1, padding: 14, gap: 8 },
+  budgetRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  budgetLbl: { fontSize: 13, fontWeight: '600' },
+  budgetVal: { fontSize: 13.5, fontWeight: '800' },
+  budgetTotalRow: { paddingTop: 8, marginTop: 2, borderTopWidth: 1 },
+  budgetTotalLbl: { fontSize: 14, fontWeight: '900' },
+  budgetTotalVal: { fontSize: 17, fontWeight: '900' },
   emptyStops: { borderRadius: 20, borderWidth: 1, padding: 20, alignItems: 'center', gap: 6 },
   emptyStopsTitle: { fontSize: 16, fontWeight: '800' },
   emptyStopsSub: { fontSize: 13.5, textAlign: 'center', lineHeight: 19 },
-  stopsStack: { gap: 12 },
-  stopsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  stopCard: { borderRadius: 22, borderWidth: 1, padding: 14, gap: 12 },
-  stopCardWide: { width: '48.5%', flexGrow: 1 },
+  timelineWrap: { gap: 0 },
+  stopCard: { borderRadius: 22, borderWidth: 1, padding: 14, gap: 11 },
   stopTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
+  stopBadgeGroup: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   stopBadge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
   stopBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '900', letterSpacing: 0.8 },
+  dateRangeText: { fontSize: 12, fontWeight: '800' },
   seasonBadge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
   seasonBadgeText: { fontSize: 11, fontWeight: '800' },
   bestMonthsHint: { fontSize: 11.5, fontWeight: '700' },
   stopMain: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  stopThumb: { width: 76, height: 64, borderRadius: 12 },
+  stopThumb: { width: 74, height: 64, borderRadius: 12 },
   stopName: { fontSize: 16, fontWeight: '800', letterSpacing: -0.2 },
   stopMeta: { fontSize: 12.5 },
-  stopPrice: { fontSize: 11.5, fontWeight: '700', marginTop: 2 },
-  stopOddsBox: { alignItems: 'flex-end', minWidth: 64 },
+  rateRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3 },
+  stopPrice: { fontSize: 12, fontWeight: '800' },
+  stopOddsBox: { alignItems: 'flex-end', minWidth: 62 },
   stopOddsNum: { fontSize: 26, fontWeight: '900', letterSpacing: -0.8, lineHeight: 28 },
   stopOddsLbl: { fontSize: 8.5, fontWeight: '800', letterSpacing: 0.7 },
   stopControls: {
@@ -980,11 +1455,27 @@ const styles = StyleSheet.create({
   stepperText: { fontSize: 13, fontWeight: '800', minWidth: 60, textAlign: 'center' },
   reorderGroup: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   miniBtn: { width: 32, height: 32, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  connectorWrap: { alignItems: 'center', paddingHorizontal: 14 },
+  connectorLine: { width: 2, height: 10 },
+  legCard: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  legIconBadge: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  legTitle: { fontSize: 13.5, fontWeight: '800' },
+  legAddTitle: { fontSize: 13, fontWeight: '800' },
+  legMeta: { fontSize: 12, marginTop: 1 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(12,10,8,0.55)', justifyContent: 'center', padding: 20 },
-  modalCard: { borderRadius: 24, borderWidth: 1, padding: 20, gap: 14, maxWidth: 440, width: '100%', alignSelf: 'center' },
-  modalHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  modalTitle: { fontSize: 21, fontWeight: '900', letterSpacing: -0.4 },
-  input: { borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, fontWeight: '600' },
+  modalCard: { borderRadius: 24, borderWidth: 1, padding: 20, gap: 12, maxWidth: 440, width: '100%', alignSelf: 'center' },
+  modalHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  modalTitle: { fontSize: 20, fontWeight: '900', letterSpacing: -0.4 },
+  input: { borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 11, fontSize: 14.5, fontWeight: '600' },
   pickerRoot: { flex: 1, paddingHorizontal: 16, gap: 12 },
   pickerHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   doneBtn: { paddingHorizontal: 16, paddingVertical: 9, borderRadius: 999 },

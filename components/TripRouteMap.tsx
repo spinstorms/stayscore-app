@@ -1,0 +1,167 @@
+import { Ionicons } from '@expo/vector-icons';
+import React from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { lightImpact } from '../lib/haptics';
+import { useThemeColors } from '../lib/theme';
+import type { Hotel } from '../lib/types';
+
+export interface TripRouteMapProps {
+  stops: Hotel[];
+  totalNights: number;
+  estimatedTotal: number | null;
+  avgOdds: number | null;
+  height?: number;
+  onSelectStop?: (hotel: Hotel) => void;
+  onOpenFullMap?: () => void;
+}
+
+/** Web fallback route visualizer for Trip Builder. Native iOS/Android use TripRouteMap.native.tsx. */
+export function TripRouteMap({
+  stops,
+  totalNights,
+  estimatedTotal,
+  avgOdds,
+  height = 220,
+  onSelectStop,
+  onOpenFullMap,
+}: TripRouteMapProps) {
+  const { isDark } = useThemeColors();
+  const geoStops = stops.filter(
+    (h) => typeof h.lat === 'number' && typeof h.lng === 'number' && Number.isFinite(h.lat) && Number.isFinite(h.lng)
+  );
+  if (!geoStops.length) return null;
+
+  const lats = geoStops.map((h) => h.lat);
+  const lngs = geoStops.map((h) => h.lng);
+  const minLat = Math.min(...lats);
+  const maxLat = Math.max(...lats);
+  const minLng = Math.min(...lngs);
+  const maxLng = Math.max(...lngs);
+  const spanLat = Math.max(0.5, maxLat - minLat);
+  const spanLng = Math.max(0.5, maxLng - minLng);
+
+  const sc = {
+    bg: isDark ? '#1A1714' : '#F3ECE2',
+    border: isDark ? '#342B24' : '#F2D7C3',
+    pillBg: isDark ? '#1F1B18' : '#FFEFE4',
+    btnBg: isDark ? '#2B2521' : '#FFFFFF',
+    ink: isDark ? '#F5F2EC' : '#1B1A17',
+    deep: isDark ? '#FF7A47' : '#C2410C',
+    orange: '#E8501A',
+  };
+
+  const summaryBits = [
+    `${stops.length} ${stops.length === 1 ? 'Stop' : 'Stops'}`,
+    `${totalNights} ${totalNights === 1 ? 'Night' : 'Nights'}`,
+    estimatedTotal != null && estimatedTotal > 0 ? `Est. $${estimatedTotal.toLocaleString()}` : null,
+    avgOdds != null ? `${avgOdds}% Avg` : null,
+  ].filter(Boolean);
+
+  return (
+    <View style={[styles.wrap, { height, backgroundColor: sc.bg, borderColor: sc.border }]}>
+      {geoStops.map((h, i) => {
+        const xPct = geoStops.length === 1 ? 50 : 18 + ((h.lng - minLng) / spanLng) * 64;
+        const yPct = geoStops.length === 1 ? 45 : 22 + (1 - (h.lat - minLat) / spanLat) * 48;
+        return (
+          <Pressable
+            key={h.id}
+            onPress={() => {
+              if (onSelectStop) {
+                lightImpact();
+                onSelectStop(h);
+              }
+            }}
+            style={[styles.pinWrap, { left: `${xPct}%`, top: `${yPct}%` }]}
+          >
+            <View style={styles.pinCircle}>
+              <Text style={styles.pinNum}>{i + 1}</Text>
+            </View>
+            <Text style={[styles.pinLbl, { color: sc.ink, backgroundColor: sc.btnBg }]} numberOfLines={1}>
+              {h.location}
+            </Text>
+          </Pressable>
+        );
+      })}
+
+      {onOpenFullMap ? (
+        <Pressable
+          onPress={() => {
+            lightImpact();
+            onOpenFullMap();
+          }}
+          style={[styles.fullMapBtn, { backgroundColor: sc.btnBg, borderColor: sc.border }]}
+        >
+          <Ionicons name="map-outline" size={14} color={sc.orange} />
+          <Text style={[styles.fullMapText, { color: sc.ink }]}>Plot on Full Map</Text>
+        </Pressable>
+      ) : null}
+
+      <View style={[styles.summaryStrip, { backgroundColor: sc.pillBg, borderColor: sc.border }]}>
+        <Text style={[styles.summaryText, { color: sc.ink }]} numberOfLines={1}>
+          {summaryBits.join(' · ')}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: {
+    width: '100%',
+    borderRadius: 22,
+    borderWidth: 1,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  pinWrap: {
+    position: 'absolute',
+    alignItems: 'center',
+    transform: [{ translateX: -16 }, { translateY: -16 }],
+  },
+  pinCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#E8501A',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+  },
+  pinNum: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
+  pinLbl: {
+    marginTop: 2,
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    borderRadius: 6,
+    fontSize: 10,
+    fontWeight: '800',
+    maxWidth: 100,
+    overflow: 'hidden',
+  },
+  fullMapBtn: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  fullMapText: { fontSize: 12, fontWeight: '800' },
+  summaryStrip: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    bottom: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    alignItems: 'center',
+  },
+  summaryText: { fontSize: 12.5, fontWeight: '800' },
+});

@@ -95,6 +95,7 @@ export function WorldMapScreen() {
   const {
     hotels,
     shortlist,
+    tripCollections,
     isShortlisted,
     toggleShortlist,
     pushToCompare,
@@ -121,13 +122,20 @@ export function WorldMapScreen() {
   const viewportId = mapViewportId;
   const setViewportId = setMapViewportId;
 
-  const params = useLocalSearchParams<{ scope?: string; awards?: string; match?: string }>();
+  const params = useLocalSearchParams<{ scope?: string; awards?: string; match?: string; trip?: string }>();
   const [scope, setScope] = useState<MapScope>('all');
+  const [activeTripId, setActiveTripId] = useState<string | null>(params.trip ? String(params.trip) : null);
   const [awards, setAwards] = useState<AwardFilterId[]>([]);
   const [awardMatch, setAwardMatch] = useState<'all' | 'any'>('all');
   const [dining, setDining] = useState<DiningMap>({});
 
   React.useEffect(() => {
+    if (params.trip) {
+      setActiveTripId(String(params.trip));
+      setAreaBounds(null);
+      setViewportId('world');
+      setSheetVisible(true);
+    }
     const sc = params.scope ? String(params.scope) : '';
     if (sc === 'w50' || sc === 'tl100' || sc === 'laliste') {
       setScope('all');
@@ -142,7 +150,7 @@ export function WorldMapScreen() {
       setAwards(ids);
     }
     if (params.match === 'any') setAwardMatch('any');
-  }, [params.scope, params.awards, params.match]);
+  }, [params.scope, params.awards, params.match, params.trip, setViewportId]);
 
   React.useEffect(() => {
     let active = true;
@@ -162,7 +170,7 @@ export function WorldMapScreen() {
   const [sheetExpanded, setSheetExpanded] = useState<boolean>(false);
   const [filtersOpen, setFiltersOpen] = useState<boolean>(false);
   const [awardsOpen, setAwardsOpen] = useState<boolean>(false);
-  const [mapStyle, setMapStyle] = useState<MapStyleMode>('hybrid');
+  const [mapStyle, setMapStyle] = useState<MapStyleMode>('standard');
   const [shortlistTarget, setShortlistTarget] = useState<{ id: string; name: string } | null>(null);
 
   // "Search this area" state (Airbnb / Apple Maps pattern)
@@ -185,6 +193,14 @@ export function WorldMapScreen() {
   );
 
   const shortlistSet = useMemo(() => new Set(shortlist), [shortlist]);
+  const activeTrip = useMemo(
+    () => (activeTripId ? tripCollections.find((c) => c.id === activeTripId) || null : null),
+    [activeTripId, tripCollections]
+  );
+  const activeTripSet = useMemo(
+    () => (activeTrip ? new Set(activeTrip.hotelIds) : null),
+    [activeTrip]
+  );
 
   // Cached StayOdds % lookup for map score-pill pins
   const oddsCache = useMemo(() => {
@@ -202,21 +218,23 @@ export function WorldMapScreen() {
     return hotels.filter((h) => {
       if (typeof h.lat !== 'number' || typeof h.lng !== 'number') return false;
       if (Math.abs(h.lat) < 0.01 && Math.abs(h.lng) < 0.01) return false;
+      if (activeTripSet) return activeTripSet.has(h.id);
       if (scope === 'visited' && !isVisitedProperty(h)) return false;
       if (scope === 'saved' && !shortlistSet.has(h.id)) return false;
       if (AWARD_SCOPES.includes(scope) && !matchesAwardList(h, scope as AwardListId)) return false;
       return true;
     });
-  }, [hotels, scope, shortlistSet]);
+  }, [hotels, scope, shortlistSet, activeTripSet]);
 
   const awardMatched = useMemo(
-    () => applyAwardFilters(scopeBase, awards, awardMatch, dining),
-    [scopeBase, awards, awardMatch, dining]
+    () => (activeTripSet ? scopeBase : applyAwardFilters(scopeBase, awards, awardMatch, dining)),
+    [scopeBase, awards, awardMatch, dining, activeTripSet]
   );
 
   const visibleHotels = useMemo(
     () =>
       awardMatched.filter((h) => {
+        if (activeTripSet) return true;
         if (areaBounds) {
           return (
             h.lat >= areaBounds.minLat &&
@@ -229,8 +247,32 @@ export function WorldMapScreen() {
         if (viewport.regionFilter && h.region !== viewport.regionFilter) return false;
         return true;
       }),
-    [awardMatched, viewport, areaBounds]
+    [awardMatched, viewport, areaBounds, activeTripSet]
   );
+
+  // Auto-fit map bounds whenever plotting a specific Trip on the full map
+  React.useEffect(() => {
+    if (!activeTrip || !visibleHotels.length) return;
+    suppressAreaPrompt();
+    const lats = visibleHotels.map((h) => h.lat);
+    const lngs = visibleHotels.map((h) => h.lng);
+    const minLat = Math.min(...lats);
+    const maxLat = Math.max(...lats);
+    const minLng = Math.min(...lngs);
+    const maxLng = Math.max(...lngs);
+    const padLat = Math.max(0.5, (maxLat - minLat) * 0.35);
+    const padLng = Math.max(0.5, (maxLng - minLng) * 0.35);
+    setSelectedMapHotelId(visibleHotels[0].id);
+    const timer = setTimeout(() => {
+      mapRef.current?.flyToBounds({
+        minLat: minLat - padLat,
+        maxLat: maxLat + padLat,
+        minLng: minLng - padLng,
+        maxLng: maxLng + padLng,
+      });
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [activeTrip, visibleHotels, suppressAreaPrompt, setSelectedMapHotelId]);
 
   const handleCameraMove = useCallback(
     (cam: MapCameraState) => {
@@ -507,6 +549,23 @@ export function WorldMapScreen() {
   const renderFiltersBlock = () => (
     <View style={styles.filterBlock}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pillRow}>
+        {activeTrip ? (
+          <Pressable
+            onPress={() => {
+              lightImpact();
+              setActiveTripId(null);
+            }}
+            style={[styles.glassPill, styles.glassPillActive]}
+          >
+            <View style={styles.inlineIconRow}>
+              <Ionicons name="briefcase" size={12} color="#FFFFFF" />
+              <Text style={[styles.glassPillText, styles.glassPillTextActive]}>
+                Trip: {activeTrip.name} ({activeTrip.hotelIds.length}) ✕
+              </Text>
+            </View>
+          </Pressable>
+        ) : null}
+
         {(
           [
             ['all', `All (${hotels.filter((h) => typeof h.lat === 'number' && typeof h.lng === 'number' && (Math.abs(h.lat) >= 0.01 || Math.abs(h.lng) >= 0.01)).length.toLocaleString()})`],
@@ -514,12 +573,13 @@ export function WorldMapScreen() {
             ['saved', `♥ ${shortlist.length}`],
           ] as const
         ).map(([k, lbl]) => {
-          const active = scope === k;
+          const active = !activeTrip && scope === k;
           return (
             <Pressable
               key={k}
               onPress={() => {
                 lightImpact();
+                setActiveTripId(null);
                 setScope(k);
               }}
               style={[styles.glassPill, active && styles.glassPillActive]}
@@ -549,11 +609,14 @@ export function WorldMapScreen() {
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pillRow}>
         {REGION_VIEWPORTS.map((rv) => {
-          const active = rv.id === viewportId;
+          const active = !activeTrip && rv.id === viewportId;
           return (
             <Pressable
               key={rv.id}
-              onPress={() => handleSelectRegion(rv)}
+              onPress={() => {
+                setActiveTripId(null);
+                handleSelectRegion(rv);
+              }}
               style={[styles.regionChip, active && styles.regionChipActive]}
             >
               <Text style={[styles.regionChipText, active && styles.regionChipTextActive]}>
@@ -569,7 +632,6 @@ export function WorldMapScreen() {
   const renderHotelCardItem = (hotel: Hotel, cardWidth?: number) => {
     const o = oddsCache.get(hotel.id) || computeStayOdds(hotel);
     const saved = isShortlisted(hotel.id);
-    const toneRing = getTonePalette(o.statusTone).ring;
     const isOurs = isVisitedProperty(hotel);
     const isActive = selectedHotel?.id === hotel.id;
 
@@ -592,13 +654,13 @@ export function WorldMapScreen() {
               <View
                 style={[
                   styles.bedMiniIcon,
-                  { backgroundColor: saved ? '#E11D48' : isOurs ? '#EA580C' : '#0F766E' },
+                  { backgroundColor: saved ? '#E11D48' : '#E8501A' },
                 ]}
               >
                 <Ionicons name="bed" size={11} color="#FFFFFF" />
               </View>
               <Text
-                style={[styles.selectedTier, { color: isOurs ? '#FF8B5E' : '#4FD1C5' }]}
+                style={[styles.selectedTier, { color: isOurs ? '#C2410C' : '#9A3412' }]}
                 numberOfLines={1}
               >
                 {o.tierLabel}
@@ -613,11 +675,11 @@ export function WorldMapScreen() {
             </Text>
           </View>
 
-          <View style={[styles.oddsRing, { borderColor: toneRing }]}>
+          <View style={styles.oddsRing}>
             <Text style={styles.oddsRingNum}>
               {o.greatStayOdds != null ? `${o.greatStayOdds}%` : '—'}
             </Text>
-            <Text style={styles.oddsRingLbl}>ODDS</Text>
+            <Text style={styles.oddsRingLbl}>STAYODDS</Text>
           </View>
         </Pressable>
 
@@ -641,7 +703,7 @@ export function WorldMapScreen() {
             }
             onPress={() => openInMaps(hotel)}
           >
-            <Ionicons name="navigate-outline" size={14} color="#E2E8F0" />
+            <Ionicons name="navigate-outline" size={14} color="#1B1A17" />
             <Text style={styles.secondaryBtnText}>{t('Maps')}</Text>
           </Pressable>
 
@@ -653,7 +715,7 @@ export function WorldMapScreen() {
               router.push('/compare');
             }}
           >
-            <Ionicons name="git-compare-outline" size={14} color="#E2E8F0" />
+            <Ionicons name="git-compare-outline" size={14} color="#1B1A17" />
             <Text style={styles.secondaryBtnText}>VS</Text>
           </Pressable>
 
@@ -665,7 +727,7 @@ export function WorldMapScreen() {
             <Ionicons
               name={saved ? 'heart' : 'heart-outline'}
               size={15}
-              color={saved ? '#FB7185' : '#E2E8F0'}
+              color={saved ? '#E11D48' : '#1B1A17'}
             />
           </Pressable>
         </View>
@@ -1442,12 +1504,12 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.14)',
   },
   glassPillActive: {
-    backgroundColor: '#EA580C',
+    backgroundColor: '#E8501A',
     borderColor: '#FF8B5E',
   },
   glassPillTealActive: {
-    backgroundColor: '#0F766E',
-    borderColor: '#2DD4BF',
+    backgroundColor: '#C2410C',
+    borderColor: '#FF8B5E',
   },
   glassPillText: {
     color: 'rgba(241, 245, 249, 0.86)',
@@ -1501,8 +1563,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.2)',
   },
   matchBtnActive: {
-    backgroundColor: '#0F766E',
-    borderColor: '#2DD4BF',
+    backgroundColor: '#E8501A',
+    borderColor: '#FF8B5E',
   },
   matchBtnText: {
     color: '#E2E8F0',
@@ -1513,7 +1575,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   webLinkText: {
-    color: '#4FD1C5',
+    color: '#FF8B5E',
     fontSize: 11.5,
     fontWeight: '700',
     textDecorationLine: 'underline',
@@ -1527,8 +1589,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.12)',
   },
   regionChipActive: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#FFFFFF',
+    backgroundColor: '#FFEFE4',
+    borderColor: '#FFEFE4',
   },
   regionChipText: {
     color: 'rgba(226, 232, 240, 0.88)',
@@ -1537,7 +1599,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   regionChipTextActive: {
-    color: Colors.navy,
+    color: '#C2410C',
     fontFamily: Fonts.sansExtra,
     fontWeight: '800',
   },
@@ -1546,16 +1608,16 @@ const styles = StyleSheet.create({
   bottomSheetGlass: {
     position: 'absolute',
     zIndex: 25,
-    backgroundColor: 'rgba(13, 21, 28, 0.9)',
+    backgroundColor: 'rgba(20, 18, 16, 0.88)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.16)',
+    borderColor: 'rgba(242, 215, 195, 0.22)',
     borderRadius: 24,
     paddingHorizontal: 12,
     paddingTop: 6,
     paddingBottom: 12,
     gap: 10,
     shadowColor: '#000',
-    shadowOpacity: 0.48,
+    shadowOpacity: 0.42,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
     elevation: 12,
@@ -1571,7 +1633,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 4,
     borderRadius: 2,
-    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+    backgroundColor: 'rgba(255, 239, 228, 0.35)',
   },
   bottomHeaderRow: {
     flexDirection: 'row',
@@ -1586,10 +1648,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.09)',
+    backgroundColor: 'rgba(255, 239, 228, 0.12)',
   },
   listToggleText: {
-    color: '#E2E8F0',
+    color: '#FFEFE4',
     fontSize: 11.5,
     fontFamily: Fonts.sansBold,
     fontWeight: '700',
@@ -1605,7 +1667,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   miniLegendText: {
-    color: 'rgba(203, 213, 225, 0.72)',
+    color: 'rgba(242, 215, 195, 0.8)',
     fontSize: 10,
     fontFamily: Fonts.sansSemi,
     fontWeight: '600',
@@ -1615,22 +1677,23 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: 13,
-    backgroundColor: 'rgba(255, 255, 255, 0.09)',
+    backgroundColor: 'rgba(255, 239, 228, 0.12)',
     alignItems: 'center',
     justifyContent: 'center',
   },
 
-  /* Selected Hotel Dark Card (used in both Drawer & Synced Carousel) */
+  /* Selected Hotel ShareCardV2 Apricot Card */
   selectedCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.07)',
-    borderRadius: 18,
-    padding: 11,
+    backgroundColor: '#FFEFE4',
+    borderRadius: 20,
+    padding: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
+    borderColor: '#F2D7C3',
     gap: 10,
   },
   selectedCardActive: {
-    borderColor: 'rgba(234, 88, 12, 0.65)',
+    borderColor: '#E8501A',
+    borderWidth: 2,
   },
   selectedTop: {
     flexDirection: 'row',
@@ -1638,10 +1701,10 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   selectedThumb: {
-    width: 56,
-    height: 56,
+    width: 58,
+    height: 58,
     borderRadius: 13,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    backgroundColor: '#FFFFFF',
   },
   bedBadgeRow: {
     flexDirection: 'row',
@@ -1656,52 +1719,51 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   selectedTier: {
-    fontSize: 10.5,
+    fontSize: 10,
     fontFamily: Fonts.sansExtra,
     fontWeight: '800',
     textTransform: 'uppercase',
-    letterSpacing: 0.4,
+    letterSpacing: 0.5,
   },
   selectedTitle: {
-    color: '#FFFFFF',
+    color: '#1B1A17',
     fontSize: 15.5,
     fontFamily: Fonts.serifBold,
-    fontWeight: '700',
+    fontWeight: '800',
     marginTop: 2,
   },
   selectedLoc: {
-    color: 'rgba(203, 213, 225, 0.8)',
+    color: '#4A443C',
     fontSize: 12,
     fontFamily: Fonts.sans,
     marginTop: 1,
   },
   oddsRing: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    borderWidth: 2.5,
-    backgroundColor: 'rgba(8, 14, 20, 0.8)',
-    alignItems: 'center',
+    alignItems: 'flex-end',
     justifyContent: 'center',
+    minWidth: 56,
   },
   oddsRingNum: {
-    color: '#FFFFFF',
-    fontSize: 13,
+    color: '#E8501A',
+    fontSize: 24,
     fontFamily: Fonts.sansExtra,
     fontWeight: '900',
+    letterSpacing: -0.8,
+    lineHeight: 26,
   },
   oddsRingLbl: {
-    color: 'rgba(203, 213, 225, 0.72)',
+    color: '#C2410C',
     fontSize: 8,
     fontFamily: Fonts.sansBold,
-    fontWeight: '700',
+    fontWeight: '800',
+    letterSpacing: 0.7,
   },
   actionRow: {
     flexDirection: 'row',
     gap: 7,
   },
   primaryBtn: {
-    backgroundColor: '#EA580C',
+    backgroundColor: '#E8501A',
     paddingVertical: 10,
     paddingHorizontal: 12,
     borderRadius: 12,
@@ -1722,16 +1784,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 10,
     borderRadius: 12,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.14)',
+    borderColor: '#F2D7C3',
   },
   savedBtnActive: {
-    backgroundColor: 'rgba(225, 29, 72, 0.24)',
-    borderColor: 'rgba(251, 113, 133, 0.55)',
+    backgroundColor: '#FFF1F2',
+    borderColor: '#F43F5E',
   },
   secondaryBtnText: {
-    color: '#F1F5F9',
+    color: '#1B1A17',
     fontSize: 12,
     fontFamily: Fonts.sansBold,
     fontWeight: '800',
