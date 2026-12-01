@@ -1,1 +1,4 @@
-Rilis pertama.
+Yang baru di StayOdds 1.0.1:
+• Perencana Perjalanan baru: susun rute multi-hotel, cek harga kamar live sesuai jumlah malam dalam GBP, EUR, USD & mata uang lainnya, catat penerbangan/transfer, ekspor ke Kalender (.ics), dan bagikan Kartu Rute + Peta.
+• Kini mencakup 3.900+ hotel mewah termasuk MICHELIN Keys 2026, World's 50 Best, Forbes, T+L Top 100 & LA LISTE.
+• Peta bola dunia 3D, Mode Gelap penuh, serta tata letak khusus untuk iPhone Duo, ponsel lipat & iPad.

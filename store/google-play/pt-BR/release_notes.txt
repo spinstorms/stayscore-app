@@ -1,1 +1,4 @@
-Primeira versão.
+Novidades no StayOdds 1.0.1:
+• Novo Planejador de Viagens: monte roteiros com vários hotéis, consulte preços ao vivo por noites em GBP, EUR, USD e mais moedas, registre voos e traslados, exporte para o Calendário (.ics) e compartilhe cartões com mapa da rota.
+• Expandido para mais de 3.900 hotéis de luxo (Chaves MICHELIN 2026, World's 50 Best, Forbes, T+L Top 100 e LA LISTE).
+• Globo 3D interativo, novos cartões de comparação, Modo Escuro completo e layouts aprimorados para iPhone Duo, dobráveis e iPad.

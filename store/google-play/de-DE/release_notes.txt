@@ -1,1 +1,4 @@
-Erste Version.
+Neu in StayOdds 1.0.1:
+• Neuer Reiseplaner: Multi-Hotel-Routen planen, Live-Preise für gewählte Nächte in GBP, EUR, USD und weiteren Währungen abrufen, Flüge & Transfers erfassen, als Kalender (.ics) exportieren und Reisekarten mit Karte teilen.
+• Jetzt über 3.900 Luxushotels inkl. MICHELIN Keys 2026, World's 50 Best, Forbes, T+L Top 100 & LA LISTE.
+• Interaktiver 3D-Globus, vollständiger Dark Mode und optimierte Layouts für iPhone Duo, Foldables & iPad.

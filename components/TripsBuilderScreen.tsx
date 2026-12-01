@@ -731,22 +731,20 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                           style={{
                             flexDirection: 'row',
                             alignItems: 'center',
-                            gap: 4,
                             backgroundColor: sc.okBg,
                             borderRadius: 999,
-                            paddingHorizontal: 8,
+                            paddingHorizontal: 9,
                             paddingVertical: 3,
                             alignSelf: 'flex-start',
                           }}
                         >
-                          <Ionicons name="flash" size={11} color={sc.okText} />
                           <Text style={[styles.stopPrice, { color: sc.okText }]}>
                             Live · {fmtLocal(item.liveRate.total)} ({nights}n · {fmtLocal(item.liveRate.perNight)}/nt
                             {item.liveRate.refundable ? ' · Refundable' : ''})
                           </Text>
                         </View>
                       ) : fetchingLive && h.nuiteeHotelId ? (
-                        <Text style={[styles.stopPrice, { color: sc.deep }]}>⚡ Checking live price…</Text>
+                        <Text style={[styles.stopPrice, { color: sc.deep }]}>Checking live price…</Text>
                       ) : (
                         <Text style={[styles.stopPrice, { color: sc.deep }]}>
                           {stopCost != null && nightlyRate != null
@@ -842,7 +840,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                       {leg && modeObj ? (
                         <>
                           <Text style={[styles.legTitle, { color: sc.ink }]} numberOfLines={1}>
-                            {modeObj.emoji} {modeObj.label} · {h.location} → {nextStop.hotel.location}
+                            {modeObj.label} · {h.location} → {nextStop.hotel.location}
                           </Text>
                           <Text style={[styles.legMeta, { color: sc.sub }]} numberOfLines={1}>
                             {[
@@ -917,7 +915,6 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   { backgroundColor: on ? sc.orange : sc.cardBg, borderColor: on ? sc.orange : sc.cardBorder },
                 ]}
               >
-                <Ionicons name="briefcase-outline" size={14} color={on ? '#FFFFFF' : sc.deep} />
                 <Text style={[styles.tripPillText, { color: on ? '#FFFFFF' : sc.ink }]} numberOfLines={1}>
                   {trip.name}
                 </Text>
@@ -935,16 +932,12 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             }}
             style={[styles.newTripBtn, { backgroundColor: sc.pillBg, borderColor: sc.orange }]}
           >
-            <Ionicons name="add" size={16} color={sc.orange} />
-            <Text style={[styles.newTripBtnText, { color: sc.orange }]}>{t('New Trip')}</Text>
+            <Text style={[styles.newTripBtnText, { color: sc.orange }]}>+ {t('New Trip')}</Text>
           </Pressable>
         </ScrollView>
 
         {!activeTrip ? (
           <View style={[styles.emptyCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}>
-            <View style={[styles.emptyIconWrap, { backgroundColor: sc.pillBg }]}>
-              <Ionicons name="airplane-outline" size={28} color={sc.orange} />
-            </View>
             <Text style={[styles.emptyTitle, { color: sc.ink }]}>Start your first itinerary</Text>
             <Text style={[styles.emptySub, { color: sc.sub }]}>
               Pick hotels, plot them on the map, add flights or transfers between stops, then save straight to Calendar.
@@ -958,8 +951,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 }}
                 style={[styles.primaryCta, { backgroundColor: sc.orange }]}
               >
-                <Ionicons name="add-circle-outline" size={17} color="#FFFFFF" />
-                <Text style={styles.primaryCtaText}>Create Custom Trip</Text>
+                <Text style={styles.primaryCtaText}>+ Create Custom Trip</Text>
               </Pressable>
 
               {shortlist.length > 0 ? (
@@ -967,7 +959,6 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   onPress={handleImportShortlist}
                   style={[styles.secondaryCta, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
                 >
-                  <Ionicons name="heart-outline" size={16} color={sc.deep} />
                   <Text style={[styles.secondaryCtaText, { color: sc.ink }]}>
                     Import Saved ({shortlist.length})
                   </Text>
@@ -1020,7 +1011,6 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   <Pressable onPress={() => shiftStartDate(activeTrip.id, -1)} style={styles.dateStepBtn} hitSlop={6}>
                     <Ionicons name="chevron-back" size={14} color={sc.deep} />
                   </Pressable>
-                  <Ionicons name="calendar-outline" size={13} color={sc.orange} />
                   <Text style={[styles.dateStepText, { color: sc.ink }]}>{formatFullDateIso(startDateIso)}</Text>
                   <Pressable onPress={() => shiftStartDate(activeTrip.id, 1)} style={styles.dateStepBtn} hitSlop={6}>
                     <Ionicons name="chevron-forward" size={14} color={sc.deep} />
@@ -1040,7 +1030,6 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   }}
                   style={[styles.statPill, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
                 >
-                  <Ionicons name="sunny-outline" size={13} color={sc.orange} />
                   <Text style={[styles.statPillText, { color: sc.ink }]}>
                     {activeTrip.targetMonth ? getMonthShortName(activeTrip.targetMonth) : 'Any month'}
                   </Text>
@@ -1061,7 +1050,6 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 </Pressable>
 
                 <View style={[styles.statPill, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}>
-                  <Ionicons name="moon-outline" size={13} color={sc.orange} />
                   <Text style={[styles.statPillText, { color: sc.ink }]}>
                     {orderedStopHotels.length} stops · {totalNights}n
                   </Text>
@@ -1069,11 +1057,6 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
 
                 {estimatedTotalLocal != null ? (
                   <View style={[styles.statPill, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}>
-                    <Ionicons
-                      name={liveCount > 0 ? 'flash' : 'cash-outline'}
-                      size={13}
-                      color={liveCount > 0 ? sc.okText : sc.orange}
-                    />
                     <Text style={[styles.statPillText, { color: liveCount > 0 ? sc.okText : sc.ink }]}>
                       {liveCount > 0 ? `Live ${fmtLocal(estimatedTotalLocal)}` : `Est. ${fmtLocal(estimatedTotalLocal)}`}
                     </Text>
@@ -1096,16 +1079,12 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                       },
                     ]}
                   >
-                    {fetchingLive ? (
-                      <ActivityIndicator size="small" color={sc.okText} />
-                    ) : (
-                      <Ionicons name="flash" size={13} color={sc.okText} />
-                    )}
+                    {fetchingLive ? <ActivityIndicator size="small" color={sc.okText} /> : null}
                     <Text style={[styles.statPillText, { color: sc.okText }]}>
                       {fetchingLive
                         ? 'Checking live…'
                         : liveCount > 0
-                        ? `${liveCount}/${schedule.length} Live ↻`
+                        ? `${liveCount}/${schedule.length} Live`
                         : 'Get Live Prices'}
                     </Text>
                   </Pressable>
@@ -1122,8 +1101,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   }}
                   style={[styles.primaryCta, { backgroundColor: sc.orange }]}
                 >
-                  <Ionicons name="add" size={17} color="#FFFFFF" />
-                  <Text style={styles.primaryCtaText}>Add Hotels</Text>
+                  <Text style={styles.primaryCtaText}>+ Add Hotels</Text>
                 </Pressable>
 
                 <Pressable
@@ -1141,7 +1119,6 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     },
                   ]}
                 >
-                  <Ionicons name="image-outline" size={15} color="#FFFFFF" />
                   <Text style={styles.primaryCtaText}>Share Card + Map</Text>
                 </Pressable>
 
@@ -1155,7 +1132,6 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     { backgroundColor: sc.pillBg, borderColor: sc.cardBorder },
                   ]}
                 >
-                  <Ionicons name="ellipsis-horizontal" size={16} color={sc.orange} />
                   <Text style={[styles.secondaryCtaText, { color: sc.ink }]}>Export &amp; More</Text>
                   <Ionicons name="chevron-down" size={13} color={sc.muted} />
                 </Pressable>
@@ -1676,7 +1652,6 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 },
               ]}
             >
-              <Ionicons name="calendar-outline" size={18} color={sc.orange} />
               <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>
                 Save to Calendar (.ics)
               </Text>
@@ -1699,7 +1674,6 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 },
               ]}
             >
-              <Ionicons name="share-outline" size={18} color={sc.orange} />
               <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>
                 Share Text Itinerary ({currency})
               </Text>
@@ -1722,7 +1696,6 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 },
               ]}
             >
-              <Ionicons name="git-compare-outline" size={18} color={sc.orange} />
               <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>
                 Compare Stops Side-by-Side
               </Text>

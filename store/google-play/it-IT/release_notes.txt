@@ -1,1 +1,4 @@
-Prima versione.
+Novità in StayOdds 1.0.1:
+• Nuovo Trip Builder: crea itinerari con più hotel, controlla prezzi live per le notti scelte in GBP, EUR, USD e altre valute, aggiungi voli e transfer, esporta nel Calendario (.ics) e condividi una scheda con mappa del percorso.
+• Oltre 3.900 hotel di lusso con Chiavi MICHELIN 2026, World's 50 Best, Forbes, T+L Top 100 e LA LISTE.
+• Globo 3D interattivo, Modalità Scura completa e layout perfezionati per iPhone Duo, pieghevoli e iPad.

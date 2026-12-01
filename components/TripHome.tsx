@@ -298,7 +298,6 @@ export function TripHome() {
                 accessibilityLabel={t('Plan Trip')}
                 style={[styles.headerPill, { backgroundColor: '#E8501A', borderColor: 'rgba(255,255,255,0.45)', borderWidth: 1 }]}
               >
-                <Ionicons name="briefcase" size={14} color="#FFFFFF" />
                 <Text style={[styles.headerPillText, { fontWeight: '900' }]}>
                   {tripCollections.length ? `${t('Plan Trip')} (${tripCollections.length})` : t('Plan Trip')}
                 </Text>
@@ -376,7 +375,6 @@ export function TripHome() {
                 accessibilityLabel={t('Plan Trip')}
                 style={[styles.headerPill, { backgroundColor: '#E8501A', borderColor: 'rgba(255,255,255,0.45)', borderWidth: 1 }]}
               >
-                <Ionicons name="briefcase" size={14} color="#FFFFFF" />
                 <Text style={[styles.headerPillText, { fontWeight: '900' }]}>
                   {tripCollections.length ? `${t('Plan Trip')} (${tripCollections.length})` : t('Plan Trip')}
                 </Text>

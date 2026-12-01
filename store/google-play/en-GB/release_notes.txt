@@ -1,1 +1,5 @@
-First release.
+What's new in StayOdds 1.0.1:
+• New Trip Builder: string together multi-hotel itineraries, check live multi-night room pricing in GBP, EUR, USD and 6 more currencies, log flights & transfers, export to Apple/Google Calendar (.ics), and share a branded Trip Card with an embedded route map.
+• Expanded to 3,900+ luxury hotels including 2026 MICHELIN Keys, World's 50 Best, Forbes, Travel + Leisure World's Best 100 & LA LISTE Top 1000.
+• Upgraded 3D Apple Maps globe with StayOdds score-pill pins and a synced swipeable hotel carousel.
+• Redesigned ShareCard comparisons, full Dark Mode across Insights and Deals, and refined iPhone Duo, foldable and iPad layouts.
