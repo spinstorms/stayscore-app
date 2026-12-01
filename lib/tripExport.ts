@@ -193,6 +193,83 @@ export function formatFullDateIso(iso: string): string {
   return `${MONTHS_SHORT[dt.getUTCMonth()]} ${dt.getUTCDate()}, ${dt.getUTCFullYear()}`;
 }
 
+const LIVE_HOTEL_RATES_URL = 'https://yfupehkygkkccybefuam.supabase.co/functions/v1/live-hotel-rates';
+
+export interface LiveStopRate {
+  total: number;
+  perNight: number;
+  nights: number;
+  currency: TripCurrencyCode;
+  refundable: boolean;
+}
+
+const liveStopRateCache = new Map<string, LiveStopRate | null>();
+
+export function liveStopRateKey(
+  nuiteeHotelId: string,
+  checkIn: string,
+  checkOut: string,
+  currency: TripCurrencyCode
+): string {
+  return `${nuiteeHotelId}|${checkIn}|${checkOut}|${currency}`;
+}
+
+export function getCachedLiveStopRate(
+  nuiteeHotelId: string | null | undefined,
+  checkIn: string,
+  checkOut: string,
+  currency: TripCurrencyCode
+): LiveStopRate | null | undefined {
+  if (!nuiteeHotelId) return undefined;
+  const k = liveStopRateKey(nuiteeHotelId, checkIn, checkOut, currency);
+  return liveStopRateCache.has(k) ? liveStopRateCache.get(k) : undefined;
+}
+
+/** Fetch real-time multi-night hotel price from StayOdds live-hotel-rates edge function. */
+export async function fetchLiveStopRate(
+  nuiteeHotelId: string,
+  checkIn: string,
+  checkOut: string,
+  currency: TripCurrencyCode,
+  adults = 2,
+  force = false
+): Promise<LiveStopRate | null> {
+  if (!nuiteeHotelId) return null;
+  const k = liveStopRateKey(nuiteeHotelId, checkIn, checkOut, currency);
+  if (!force && liveStopRateCache.has(k)) {
+    return liveStopRateCache.get(k) ?? null;
+  }
+  try {
+    const url =
+      `${LIVE_HOTEL_RATES_URL}?hotel_ids=${encodeURIComponent(nuiteeHotelId)}` +
+      `&checkin=${encodeURIComponent(checkIn)}&checkout=${encodeURIComponent(checkOut)}` +
+      `&adults=${adults}&currency=${encodeURIComponent(currency)}`;
+    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (!res.ok) {
+      liveStopRateCache.set(k, null);
+      return null;
+    }
+    const data = await res.json();
+    const r = data?.rates?.[nuiteeHotelId];
+    if (r && typeof r.total === 'number' && Number.isFinite(r.total) && r.total > 0) {
+      const nights = Math.max(1, Number(r.nights || 1));
+      const parsed: LiveStopRate = {
+        total: Math.round(r.total),
+        perNight: Math.round(r.perNight || r.total / nights),
+        nights,
+        currency,
+        refundable: Boolean(r.refundable),
+      };
+      liveStopRateCache.set(k, parsed);
+      return parsed;
+    }
+    liveStopRateCache.set(k, null);
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export interface ScheduledStop {
   hotel: Hotel;
   stopNumber: number;
@@ -202,13 +279,18 @@ export interface ScheduledStop {
   rangeLabel: string;
   nightlyRate: number | null;
   stopCost: number | null;
+  liveRate?: LiveStopRate | null;
+  isLive?: boolean;
 }
 
 export function computeTripSchedule(
   startDateIso: string,
   stops: Hotel[],
   nightsByHotel: Record<string, number>,
-  rateByHotel: Record<string, number>
+  rateByHotel: Record<string, number>,
+  liveRatesByKey?: Record<string, LiveStopRate | null>,
+  currency: TripCurrencyCode = 'GBP',
+  fxRates: Record<TripCurrencyCode, number> = DEFAULT_USD_RATES
 ): ScheduledStop[] {
   let cursor = startDateIso;
   return stops.map((hotel, idx) => {
@@ -217,8 +299,22 @@ export function computeTripSchedule(
     const checkOut = addDaysIso(cursor, nights);
     cursor = checkOut;
     const customRate = rateByHotel[hotel.id];
-    const nightlyRate =
-      typeof customRate === 'number' && customRate > 0 ? customRate : parseIndicativeRate(hotel.priceRange);
+    const hasCustom = typeof customRate === 'number' && customRate > 0;
+    const liveKey = hotel.nuiteeHotelId ? liveStopRateKey(hotel.nuiteeHotelId, checkIn, checkOut, currency) : '';
+    const liveRate = liveKey && liveRatesByKey ? liveRatesByKey[liveKey] ?? null : null;
+    const isLive = Boolean(!hasCustom && liveRate);
+    const nightlyRate = hasCustom
+      ? customRate
+      : liveRate
+      ? convertToUsd(liveRate.perNight, currency, fxRates)
+      : parseIndicativeRate(hotel.priceRange);
+    const stopCost = hasCustom
+      ? customRate * nights
+      : liveRate
+      ? convertToUsd(liveRate.total, currency, fxRates)
+      : nightlyRate != null
+      ? nightlyRate * nights
+      : null;
     return {
       hotel,
       stopNumber: idx + 1,
@@ -227,7 +323,9 @@ export function computeTripSchedule(
       checkOut,
       rangeLabel: `${formatShortDateIso(checkIn)} – ${formatShortDateIso(checkOut)}`,
       nightlyRate,
-      stopCost: nightlyRate != null ? nightlyRate * nights : null,
+      stopCost,
+      liveRate,
+      isLive,
     };
   });
 }

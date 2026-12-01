@@ -21,7 +21,7 @@ function withSavedRatings(raw: RawDirectory): RawDirectory {
     },
   };
 }
-const CACHE_KEY = 'stayodds_supabase_cache_v27';
+const CACHE_KEY = 'stayodds_supabase_cache_v28';
 
 
 

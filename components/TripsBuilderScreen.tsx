@@ -1,8 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   FlatList,
   Image,
@@ -32,13 +33,17 @@ import {
   distanceKmBetween,
   exportTripItinerary,
   exportTripToCalendarIcs,
+  fetchLiveStopRate,
   formatFullDateIso,
   formatTripMoney,
+  getCachedLiveStopRate,
   getCurrencySymbol,
   legPairKey,
+  liveStopRateKey,
   loadTripFxRates,
   TRANSPORT_MODES,
   TRIP_CURRENCIES,
+  type LiveStopRate,
   type TransportLeg,
   type TransportMode,
   type TripCurrencyCode,
@@ -239,36 +244,152 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     return orderedIds.map((id) => hotelById.get(id)).filter((h): h is Hotel => Boolean(h));
   }, [activeTrip, activeMeta.order, hotelById]);
 
+  const [liveRates, setLiveRates] = useState<Record<string, LiveStopRate | null>>({});
+  const [fetchingLive, setFetchingLive] = useState(false);
+  const liveFetchSeqRef = useRef(0);
+
   const schedule = useMemo(
     () =>
       computeTripSchedule(
         startDateIso,
         orderedStopHotels,
         activeMeta.nightsByHotel,
-        activeMeta.rateByHotel
+        activeMeta.rateByHotel,
+        liveRates,
+        currency,
+        fxRates
       ),
-    [startDateIso, orderedStopHotels, activeMeta.nightsByHotel, activeMeta.rateByHotel]
+    [startDateIso, orderedStopHotels, activeMeta.nightsByHotel, activeMeta.rateByHotel, liveRates, currency, fxRates]
   );
+
+  const scheduleLiveSig = useMemo(
+    () =>
+      schedule
+        .map((s) => `${s.hotel.nuiteeHotelId || ''}:${s.checkIn}:${s.checkOut}`)
+        .join('|') + `|${currency}`,
+    [schedule, currency]
+  );
+
+  const hasLiveCapable = useMemo(
+    () => schedule.some((s) => Boolean(s.hotel.nuiteeHotelId)),
+    [schedule]
+  );
+
+  const fetchLiveRatesForTrip = useCallback(
+    async (force = false) => {
+      const targets = schedule.filter((s) => Boolean(s.hotel.nuiteeHotelId));
+      if (!targets.length) return;
+
+      // Seed any already-cached live rates immediately
+      if (!force) {
+        const cachedPatch: Record<string, LiveStopRate | null> = {};
+        let anyCached = false;
+        for (const s of targets) {
+          const nid = s.hotel.nuiteeHotelId!;
+          const cached = getCachedLiveStopRate(nid, s.checkIn, s.checkOut, currency);
+          if (cached !== undefined) {
+            cachedPatch[liveStopRateKey(nid, s.checkIn, s.checkOut, currency)] = cached;
+            anyCached = true;
+          }
+        }
+        if (anyCached) {
+          setLiveRates((prev) => ({ ...prev, ...cachedPatch }));
+        }
+      }
+
+      const toFetch = targets.filter((s) => {
+        const nid = s.hotel.nuiteeHotelId!;
+        return force || getCachedLiveStopRate(nid, s.checkIn, s.checkOut, currency) === undefined;
+      });
+      if (!toFetch.length) return;
+
+      const seq = ++liveFetchSeqRef.current;
+      setFetchingLive(true);
+
+      const queue = [...toFetch];
+      const results: Record<string, LiveStopRate | null> = {};
+      const worker = async () => {
+        while (queue.length && liveFetchSeqRef.current === seq) {
+          const s = queue.shift()!;
+          const nid = s.hotel.nuiteeHotelId!;
+          const k = liveStopRateKey(nid, s.checkIn, s.checkOut, currency);
+          const rate = await fetchLiveStopRate(nid, s.checkIn, s.checkOut, currency, 2, force);
+          results[k] = rate;
+        }
+      };
+
+      await Promise.all([worker(), worker(), worker()]);
+      if (liveFetchSeqRef.current === seq) {
+        setLiveRates((prev) => ({ ...prev, ...results }));
+        setFetchingLive(false);
+        if (force) {
+          const found = Object.values(results).filter(Boolean).length;
+          showToast(found > 0 ? `Updated live prices for ${found} hotel${found === 1 ? '' : 's'}` : 'No live rooms returned for those dates');
+        }
+      }
+    },
+    [schedule, currency]
+  );
+
+  useEffect(() => {
+    if (!activeTrip || !hasLiveCapable) return;
+    fetchLiveRatesForTrip(false);
+    return () => {
+      liveFetchSeqRef.current += 1;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTrip?.id, scheduleLiveSig]);
 
   const totalNights = useMemo(() => schedule.reduce((s, x) => s + x.nights, 0), [schedule]);
 
-  const { hotelSubtotal, transportSubtotal, estimatedTotal } = useMemo(() => {
+  const fmtLocal = (amt: number) => `${curSymbol}${Math.round(amt).toLocaleString()}`;
+
+  const {
+    hotelSubtotal,
+    transportSubtotal,
+    estimatedTotal,
+    hotelSubtotalLocal,
+    transportSubtotalLocal,
+    estimatedTotalLocal,
+    liveCount,
+  } = useMemo(() => {
     let hSum = 0;
+    let hSumLocal = 0;
     let hasHotelCost = false;
+    let liveStops = 0;
     for (const s of schedule) {
-      if (s.stopCost != null) {
+      if (s.isLive && s.liveRate) {
+        liveStops += 1;
+        hSumLocal += s.liveRate.total;
+        if (s.stopCost != null) hSum += s.stopCost;
+        hasHotelCost = true;
+      } else if (s.stopCost != null) {
         hSum += s.stopCost;
+        hSumLocal += convertFromUsd(s.stopCost, currency, fxRates);
         hasHotelCost = true;
       }
     }
     let tSum = 0;
+    let tSumLocal = 0;
     for (let i = 0; i < schedule.length - 1; i++) {
       const leg = activeMeta.legsByPair[legPairKey(schedule[i].hotel.id, schedule[i + 1].hotel.id)];
-      if (leg?.cost && leg.cost > 0) tSum += leg.cost;
+      if (leg?.cost && leg.cost > 0) {
+        tSum += leg.cost;
+        tSumLocal += convertFromUsd(leg.cost, currency, fxRates);
+      }
     }
     const tot = hasHotelCost || tSum > 0 ? hSum + tSum : null;
-    return { hotelSubtotal: hSum, transportSubtotal: tSum, estimatedTotal: tot };
-  }, [schedule, activeMeta.legsByPair]);
+    const totLocal = hasHotelCost || tSumLocal > 0 ? hSumLocal + tSumLocal : null;
+    return {
+      hotelSubtotal: hSum,
+      transportSubtotal: tSum,
+      estimatedTotal: tot,
+      hotelSubtotalLocal: hSumLocal,
+      transportSubtotalLocal: tSumLocal,
+      estimatedTotalLocal: totLocal,
+      liveCount: liveStops,
+    };
+  }, [schedule, activeMeta.legsByPair, currency, fxRates]);
 
   const avgOdds = useMemo(() => {
     const vals = orderedStopHotels
@@ -595,16 +716,44 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                         lightImpact();
                         setRateEditor({
                           hotel: h,
-                          rate: nightlyRate != null ? String(convertFromUsd(nightlyRate, currency, fxRates)) : '',
+                          rate:
+                            item.isLive && item.liveRate
+                              ? String(item.liveRate.perNight)
+                              : nightlyRate != null
+                              ? String(convertFromUsd(nightlyRate, currency, fxRates))
+                              : '',
                         });
                       }}
                       style={styles.rateRow}
                     >
-                      <Text style={[styles.stopPrice, { color: sc.deep }]}>
-                        {stopCost != null && nightlyRate != null
-                          ? `Est. ${fmtMoney(stopCost)} (${fmtMoney(nightlyRate)}/nt)`
-                          : h.priceRange || `+ Set nightly rate (${curSymbol.trim()})`}
-                      </Text>
+                      {item.isLive && item.liveRate ? (
+                        <View
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 4,
+                            backgroundColor: sc.okBg,
+                            borderRadius: 999,
+                            paddingHorizontal: 8,
+                            paddingVertical: 3,
+                            alignSelf: 'flex-start',
+                          }}
+                        >
+                          <Ionicons name="flash" size={11} color={sc.okText} />
+                          <Text style={[styles.stopPrice, { color: sc.okText }]}>
+                            Live · {fmtLocal(item.liveRate.total)} ({nights}n · {fmtLocal(item.liveRate.perNight)}/nt
+                            {item.liveRate.refundable ? ' · Refundable' : ''})
+                          </Text>
+                        </View>
+                      ) : fetchingLive && h.nuiteeHotelId ? (
+                        <Text style={[styles.stopPrice, { color: sc.deep }]}>⚡ Checking live price…</Text>
+                      ) : (
+                        <Text style={[styles.stopPrice, { color: sc.deep }]}>
+                          {stopCost != null && nightlyRate != null
+                            ? `Est. ${fmtMoney(stopCost)} (${fmtMoney(nightlyRate)}/nt)`
+                            : h.priceRange || `+ Set nightly rate (${curSymbol.trim()})`}
+                        </Text>
+                      )}
                       <Ionicons name="create-outline" size={12} color={sc.deep} />
                     </Pressable>
                   </View>
@@ -918,13 +1067,48 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   </Text>
                 </View>
 
-                {estimatedTotal != null ? (
+                {estimatedTotalLocal != null ? (
                   <View style={[styles.statPill, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}>
-                    <Ionicons name="cash-outline" size={13} color={sc.orange} />
-                    <Text style={[styles.statPillText, { color: sc.ink }]}>
-                      Est. {fmtMoney(estimatedTotal)}
+                    <Ionicons
+                      name={liveCount > 0 ? 'flash' : 'cash-outline'}
+                      size={13}
+                      color={liveCount > 0 ? sc.okText : sc.orange}
+                    />
+                    <Text style={[styles.statPillText, { color: liveCount > 0 ? sc.okText : sc.ink }]}>
+                      {liveCount > 0 ? `Live ${fmtLocal(estimatedTotalLocal)}` : `Est. ${fmtLocal(estimatedTotalLocal)}`}
                     </Text>
                   </View>
+                ) : null}
+
+                {hasLiveCapable ? (
+                  <Pressable
+                    onPress={() => {
+                      lightImpact();
+                      fetchLiveRatesForTrip(true);
+                    }}
+                    disabled={fetchingLive}
+                    style={[
+                      styles.statPill,
+                      {
+                        backgroundColor: sc.okBg,
+                        borderColor: sc.okText,
+                        opacity: fetchingLive ? 0.75 : 1,
+                      },
+                    ]}
+                  >
+                    {fetchingLive ? (
+                      <ActivityIndicator size="small" color={sc.okText} />
+                    ) : (
+                      <Ionicons name="flash" size={13} color={sc.okText} />
+                    )}
+                    <Text style={[styles.statPillText, { color: sc.okText }]}>
+                      {fetchingLive
+                        ? 'Checking live…'
+                        : liveCount > 0
+                        ? `${liveCount}/${schedule.length} Live ↻`
+                        : 'Get Live Prices'}
+                    </Text>
+                  </Pressable>
                 ) : null}
               </View>
 
@@ -988,26 +1172,32 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     stops={orderedStopHotels}
                     totalNights={totalNights}
                     estimatedTotal={estimatedTotal}
-                    estimatedTotalLabel={estimatedTotal != null ? fmtMoney(estimatedTotal) : null}
+                    estimatedTotalLabel={estimatedTotalLocal != null ? fmtLocal(estimatedTotalLocal) : null}
                     avgOdds={avgOdds}
                     height={390}
                     onSelectStop={(h) => router.push({ pathname: '/hotel/[id]', params: { id: h.id } })}
                     onOpenFullMap={handleOpenFullMap}
                   />
-                  {estimatedTotal != null ? (
+                  {estimatedTotalLocal != null ? (
                     <View style={[styles.budgetCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}>
-                      <Text style={[styles.summaryEyebrow, { color: sc.deep }]}>ESTIMATED TRIP BUDGET ({currency})</Text>
+                      <Text style={[styles.summaryEyebrow, { color: sc.deep }]}>
+                        {liveCount > 0 ? `LIVE + ESTIMATED BUDGET (${currency})` : `ESTIMATED TRIP BUDGET (${currency})`}
+                      </Text>
                       <View style={styles.budgetRow}>
-                        <Text style={[styles.budgetLbl, { color: sc.sub }]}>Hotels ({totalNights} nights)</Text>
-                        <Text style={[styles.budgetVal, { color: sc.ink }]}>{fmtMoney(hotelSubtotal)}</Text>
+                        <Text style={[styles.budgetLbl, { color: sc.sub }]}>
+                          Hotels ({totalNights} nights{liveCount > 0 ? ` · ${liveCount}/${schedule.length} live` : ''})
+                        </Text>
+                        <Text style={[styles.budgetVal, { color: sc.ink }]}>{fmtLocal(hotelSubtotalLocal)}</Text>
                       </View>
                       <View style={styles.budgetRow}>
                         <Text style={[styles.budgetLbl, { color: sc.sub }]}>Flights & Transfers</Text>
-                        <Text style={[styles.budgetVal, { color: sc.ink }]}>{fmtMoney(transportSubtotal)}</Text>
+                        <Text style={[styles.budgetVal, { color: sc.ink }]}>{fmtLocal(transportSubtotalLocal)}</Text>
                       </View>
                       <View style={[styles.budgetRow, styles.budgetTotalRow, { borderTopColor: sc.cardBorder }]}>
-                        <Text style={[styles.budgetTotalLbl, { color: sc.ink }]}>Estimated Total</Text>
-                        <Text style={[styles.budgetTotalVal, { color: sc.orange }]}>{fmtMoney(estimatedTotal)}</Text>
+                        <Text style={[styles.budgetTotalLbl, { color: sc.ink }]}>
+                          {liveCount === schedule.length && schedule.length > 0 ? 'Live Trip Total' : 'Estimated Total'}
+                        </Text>
+                        <Text style={[styles.budgetTotalVal, { color: sc.orange }]}>{fmtLocal(estimatedTotalLocal)}</Text>
                       </View>
                     </View>
                   ) : null}
@@ -1022,7 +1212,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     stops={orderedStopHotels}
                     totalNights={totalNights}
                     estimatedTotal={estimatedTotal}
-                    estimatedTotalLabel={estimatedTotal != null ? fmtMoney(estimatedTotal) : null}
+                    estimatedTotalLabel={estimatedTotalLocal != null ? fmtLocal(estimatedTotalLocal) : null}
                     avgOdds={avgOdds}
                     height={230}
                     onSelectStop={(h) => router.push({ pathname: '/hotel/[id]', params: { id: h.id } })}
@@ -1046,7 +1236,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           legsByPair={activeMeta.legsByPair}
           totalNights={totalNights}
           estimatedTotal={estimatedTotal}
-          estimatedTotalLabel={estimatedTotal != null ? fmtMoney(estimatedTotal) : null}
+          estimatedTotalLabel={estimatedTotalLocal != null ? fmtLocal(estimatedTotalLocal) : null}
           avgOdds={avgOdds}
         />
       ) : null}

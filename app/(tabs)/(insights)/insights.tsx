@@ -29,8 +29,8 @@ let INSIGHTS_UPDATED = '';
 const fmt = (x: number) => String(Number(x.toFixed(1)));
 
 /** Same sections, order and wording as stayodds.com/insights/. */
-/** Two panels side by side on unfolded Duo (both portrait ~669pt and landscape ~950pt) & iPad. */
-const TWO_COL_MIN = 620;
+/** Two panels side by side on unfolded Android foldables (~577dp+ after 96dp rail), unfolded Duo & iPad. */
+const TWO_COL_MIN = 540;
 const InsightsColWidthContext = React.createContext<number | null>(null);
 const InsightsDarkContext = React.createContext<boolean>(false);
 
@@ -132,11 +132,12 @@ export function InsightsScreen() {
   const pr = d.price;
 
   const gridStyle = isSplitScreen ? styles.grid2 : undefined;
-  // Measure actual ScrollView viewport width (already inset from the Duo rail by TabStack)
+  // Measure actual ScrollView viewport width (already inset from the Duo/Android floating rail).
+  // Unfolded Android foldables (e.g. Z Fold / Pixel Fold ~673dp minus 96dp rail = ~577dp) reliably fit 2 columns.
   const effectiveW = contentW > 0 ? contentW : winWidth;
-  const twoCol = effectiveW >= TWO_COL_MIN;
+  const twoCol = isSplitScreen || effectiveW >= TWO_COL_MIN;
   const innerW = Math.max(240, Math.min(effectiveW, twoCol ? 1400 : 960) - horizontalPadding * 2);
-  const colWidth = twoCol ? Math.floor((innerW - 14) / 2) : null;
+  const colWidth = twoCol ? Math.floor((innerW - 16) / 2) : null;
 
   return (
     <InsightsDarkContext.Provider value={isDark}>

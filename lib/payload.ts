@@ -241,6 +241,7 @@ export function buildPayload(raw: RawDirectory): StayOddsPayload {
       coverageType: fh?.coverage_type || 'Global Directory',
       tier: p.tier || 'global_directory',
       googlePlaceId: p.google_place_id || null,
+      nuiteeHotelId: p.nuitee_hotel_id || null,
       thumbnail: resolveHotelThumbnail(id, p.hero_image_url),
       photoCredit: photoCreditFrom(p.image_license_source, resolveHotelThumbnail(id, p.hero_image_url)),
       scores: rated && fh
