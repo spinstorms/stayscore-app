@@ -441,7 +441,7 @@ export function TripHome() {
       {/* Clean Airy Header (no giant hero banner squeezing the page down) */}
       <View
         style={{
-          paddingTop: insets.top + 10,
+          paddingTop: insets.top + (process.env.EXPO_OS === 'ios' && width >= 580 ? 54 : 10),
           paddingLeft: insets.left + horizontalPadding,
           paddingRight: insets.right + horizontalPadding,
           paddingBottom: 6,

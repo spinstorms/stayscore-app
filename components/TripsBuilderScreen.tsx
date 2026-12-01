@@ -1,3 +1,4 @@
+import { openExternalUrl } from '../lib/api';
 import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
@@ -332,20 +333,55 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     setSheetSnap((cur) => (cur === 'peek' ? 'mid' : cur === 'mid' ? 'full' : 'peek'));
   };
 
-  // Inline search right on the Trip Map so users can find hotels on the map & add them directly
+  // Inline search right on the Trip Map so users can find hotels on the map & add them directly (supports price filter e.g. "Bangkok £150")
   const [mapSearch, setMapSearch] = useState('');
   const [mapFocusHotel, setMapFocusHotel] = useState<Hotel | null>(null);
+  const parsedMapQuery = useMemo(() => {
+    const raw = mapSearch.trim();
+    const priceMatch = raw.match(/(?:under|max|<=|<|below)?\s*([£$€])?\s*(\d{2,4})(?:\s*(gbp|usd|eur|£|\$|€))?/i);
+    let maxNightlyUsd: number | null = null;
+    let priceLabel: string | null = null;
+    let textQuery = raw;
+    if (priceMatch && (priceMatch[1] || priceMatch[3] || /under|max|<=|<|below/i.test(priceMatch[0]))) {
+      const amount = Number(priceMatch[2]);
+      const sym = (priceMatch[1] || priceMatch[3] || '$').toLowerCase();
+      const usdMult = sym === '£' || sym === 'gbp' ? 1.27 : sym === '€' || sym === 'eur' ? 1.09 : 1;
+      maxNightlyUsd = Math.round(amount * usdMult);
+      const dispSym = sym === '£' || sym === 'gbp' ? '£' : sym === '€' || sym === 'eur' ? '€' : '$';
+      priceLabel = `≤ ${dispSym}${amount}/night`;
+      textQuery = raw.replace(priceMatch[0], '').replace(/\s+/g, ' ').trim();
+    }
+    return { textQuery: textQuery.toLowerCase(), maxNightlyUsd, priceLabel };
+  }, [mapSearch]);
+
   const mapSearchResults: Hotel[] = useMemo(() => {
-    const q = mapSearch.trim().toLowerCase();
-    if (q.length < 2) return [];
+    const { textQuery, maxNightlyUsd } = parsedMapQuery;
+    if (textQuery.length < 2 && maxNightlyUsd == null) return [];
     return hotels
       .filter((h) => {
-        const hay = `${h.name} ${h.location} ${h.country} ${h.region || ''} ${h.brand || ''}`.toLowerCase();
-        return hay.includes(q);
+        if (textQuery.length >= 2) {
+          const hay = `${h.name} ${h.location} ${h.country} ${h.region || ''} ${h.brand || ''}`.toLowerCase();
+          const tokens = textQuery.split(/\s+/).filter(Boolean);
+          if (!tokens.every((tok) => hay.includes(tok))) return false;
+        }
+        if (maxNightlyUsd != null) {
+          // Estimate nightly USD from priceRange (e.g. "£120–£180/night") or priceBand
+          const pr = String((h as unknown as { priceRange?: string }).priceRange || '');
+          const nums = pr.match(/\d{2,4}/g)?.map(Number) || [];
+          let estUsd: number | null = null;
+          if (nums.length) {
+            const mult = pr.includes('£') ? 1.27 : pr.includes('€') ? 1.09 : 1;
+            estUsd = Math.round(nums[0] * mult);
+          } else if (typeof (h as unknown as { nightlyUsd?: number }).nightlyUsd === 'number') {
+            estUsd = (h as unknown as { nightlyUsd: number }).nightlyUsd;
+          }
+          if (estUsd != null && estUsd > maxNightlyUsd * 1.15) return false;
+        }
+        return true;
       })
       .sort((a, b) => (computeStayOdds(b).greatStayOdds ?? 0) - (computeStayOdds(a).greatStayOdds ?? 0))
       .slice(0, 14);
-  }, [mapSearch, hotels]);
+  }, [parsedMapQuery, hotels]);
 
   const [liveRates, setLiveRates] = useState<Record<string, LiveStopRate | null>>({});
   const [fetchingLive, setFetchingLive] = useState(false);
@@ -1062,29 +1098,31 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           />
         ) : null}
 
-        {/* Attention-Grabber Hero Scoreboard: % StayOdds + Total Price Front & Center */}
-        <View style={[styles.summaryCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}>
-          <View style={styles.heroStatsGrid}>
-            {/* Left Big Spotlight: % StayOdds */}
+        {/* Compact Hero Scoreboard: % StayOdds + Live Total */}
+        <View style={[styles.summaryCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder, padding: 10, gap: 8 }]}>
+          <View style={[styles.heroStatsGrid, { gap: 8 }]}>
             <View
               style={[
                 styles.heroStatTile,
                 {
+                  paddingVertical: 8,
+                  paddingHorizontal: 10,
                   backgroundColor: isDark ? '#2B1F19' : '#FFF3EA',
                   borderColor: isDark ? '#543322' : '#F6C5A8',
                 },
               ]}
             >
-              <Text style={[styles.heroStatBig, { color: sc.orange }]}>
-                {avgOdds != null ? `${avgOdds}%` : '—'}
-              </Text>
-              <Text style={[styles.heroStatLbl, { color: sc.deep }]}>TRIP STAYODDS</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+                <Text style={[styles.heroStatBig, { color: sc.orange, fontSize: 22, lineHeight: 26 }]}>
+                  {avgOdds != null ? `${avgOdds}%` : '—'}
+                </Text>
+                <Text style={[styles.heroStatLbl, { color: sc.deep }]}>STAYODDS</Text>
+              </View>
               <Text style={[styles.heroStatSub, { color: sc.sub }]} numberOfLines={1}>
-                {orderedStopHotels.length} {orderedStopHotels.length === 1 ? 'stop' : 'stops'} · {totalNights} nights
+                {orderedStopHotels.length} {orderedStopHotels.length === 1 ? 'stop' : 'stops'} · {totalNights}n
               </Text>
             </View>
 
-            {/* Right Big Spotlight: Total Price (Tap to Refresh Live Rates) */}
             <Pressable
               onPress={() => {
                 lightImpact();
@@ -1094,12 +1132,14 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               style={[
                 styles.heroStatTile,
                 {
+                  paddingVertical: 8,
+                  paddingHorizontal: 10,
                   backgroundColor: liveCount > 0 ? sc.okBg : sc.pillBg,
                   borderColor: liveCount > 0 ? sc.okText : sc.cardBorder,
                 },
               ]}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%', overflow: 'hidden' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%', overflow: 'hidden' }}>
                 {fetchingLive ? <ActivityIndicator size="small" color={sc.okText} /> : null}
                 <Text
                   style={[
@@ -1107,8 +1147,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     {
                       color: liveCount > 0 ? sc.okText : sc.ink,
                       flexShrink: 1,
-                      fontSize: estimatedTotalLocal != null ? 24 : 18,
-                      lineHeight: estimatedTotalLocal != null ? 28 : 22,
+                      fontSize: estimatedTotalLocal != null ? 21 : 16,
+                      lineHeight: 26,
                     },
                   ]}
                   numberOfLines={1}
@@ -1118,26 +1158,19 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   {estimatedTotalLocal != null ? fmtLocal(estimatedTotalLocal) : 'Add dates'}
                 </Text>
               </View>
-              <Text
-                style={[
-                  styles.heroStatLbl,
-                  { color: liveCount > 0 ? sc.okText : sc.deep },
-                ]}
-                numberOfLines={1}
-              >
+              <Text style={[styles.heroStatSub, { color: liveCount > 0 ? sc.okText : sc.sub }]} numberOfLines={1}>
                 {fetchingLive
-                  ? 'CHECKING LIVE…'
+                  ? 'Checking live…'
                   : liveCount > 0
-                  ? `LIVE TOTAL · ${liveCount}/${schedule.length} LIVE`
-                  : 'EST. TRIP TOTAL'}
-              </Text>
-              <Text style={[styles.heroStatSub, { color: sc.sub }]} numberOfLines={1}>
-                {hasLiveCapable && liveCount === 0 ? 'Tap for live prices' : `${currency} · ${totalNights}n`}
+                  ? `Live · ${liveCount}/${schedule.length} · ${currency}`
+                  : hasLiveCapable
+                  ? 'Tap for live prices'
+                  : `${currency} · ${totalNights}n`}
               </Text>
             </Pressable>
           </View>
 
-          {/* Single Clean Compact Controls Row */}
+          {/* Compact Controls Row */}
           <View style={styles.metaBarRow}>
             <View style={[styles.dateStepper, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}>
               <Pressable onPress={() => shiftStartDate(activeTrip.id, -1)} style={styles.dateStepBtn} hitSlop={6}>
@@ -1182,17 +1215,43 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             </Pressable>
           </View>
 
-          {/* Single Row 3-Action Bar */}
-          <View style={styles.actionRow}>
+          {/* Primary Action Bar: Big + Add Hotel & + Add Flight + Compact Share/More */}
+          <View style={[styles.actionRow, { gap: 8 }]}>
             <Pressable
               onPress={() => {
                 lightImpact();
                 setPickerSearch('');
                 setPickerOpen(true);
               }}
-              style={[styles.primaryCta, { backgroundColor: sc.orange, flex: 1 }]}
+              style={[styles.primaryCta, { backgroundColor: sc.orange, flex: 1, flexDirection: 'row', gap: 5, paddingVertical: 10 }]}
             >
-              <Text style={styles.primaryCtaText} numberOfLines={1}>+ Hotels</Text>
+              <Ionicons name="add-circle" size={16} color="#FFFFFF" />
+              <Text style={styles.primaryCtaText} numberOfLines={1}>{t('Add Hotel')}</Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                if (orderedStopHotels.length >= 2) {
+                  openLegEditor(orderedStopHotels[0], orderedStopHotels[1]);
+                } else {
+                  const dest = orderedStopHotels[0]?.location || orderedStopHotels[0]?.country || 'Bangkok';
+                  openExternalUrl(`https://www.google.com/travel/flights?q=Flights+to+${encodeURIComponent(dest)}`);
+                }
+              }}
+              style={[
+                styles.primaryCta,
+                {
+                  backgroundColor: '#1B1A17',
+                  flex: 1,
+                  flexDirection: 'row',
+                  gap: 5,
+                  paddingVertical: 10,
+                },
+              ]}
+            >
+              <Ionicons name="airplane" size={15} color="#FF8C5A" />
+              <Text style={styles.primaryCtaText} numberOfLines={1}>{t('Add Flight')}</Text>
             </Pressable>
 
             <Pressable
@@ -1202,16 +1261,18 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 setShareCardOpen(true);
               }}
               disabled={!schedule.length}
+              accessibilityLabel="Share Trip Card"
               style={[
-                styles.primaryCta,
+                styles.secondaryCta,
                 {
-                  backgroundColor: '#1B1A17',
+                  backgroundColor: sc.pillBg,
+                  borderColor: sc.cardBorder,
                   opacity: schedule.length ? 1 : 0.45,
-                  flex: 1.15,
+                  paddingHorizontal: 11,
                 },
               ]}
             >
-              <Text style={styles.primaryCtaText} numberOfLines={1}>Share Card</Text>
+              <Ionicons name="share-outline" size={16} color={sc.ink} />
             </Pressable>
 
             <Pressable
@@ -1219,13 +1280,13 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 lightImpact();
                 setActionsMenuOpen(true);
               }}
+              accessibilityLabel="More trip actions"
               style={[
                 styles.secondaryCta,
-                { backgroundColor: sc.pillBg, borderColor: sc.cardBorder },
+                { backgroundColor: sc.pillBg, borderColor: sc.cardBorder, paddingHorizontal: 11 },
               ]}
             >
-              <Text style={[styles.secondaryCtaText, { color: sc.ink }]}>More</Text>
-              <Ionicons name="chevron-down" size={13} color={sc.muted} />
+              <Ionicons name="ellipsis-horizontal" size={16} color={sc.ink} />
             </Pressable>
           </View>
 
@@ -1282,11 +1343,16 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     if (!v.trim()) setMapFocusHotel(null);
                     else if (sheetSnap === 'full') setSheetSnap('peek');
                   }}
-                  placeholder="Search map to add hotels (e.g. Bali, Bulgari, Tokyo)…"
+                  placeholder="Search hotels or price (e.g. Bangkok £150, Bali)…"
                   placeholderTextColor="rgba(255,255,255,0.65)"
                   style={styles.mapSearchInput}
                   returnKeyType="search"
                 />
+                {parsedMapQuery.priceLabel ? (
+                  <View style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, marginRight: 4 }}>
+                    <Text style={{ color: '#FFFFFF', fontSize: 10.5, fontWeight: '800' }}>{parsedMapQuery.priceLabel}</Text>
+                  </View>
+                ) : null}
                 {mapSearch.trim() ? (
                   <Pressable
                     onPress={() => {
@@ -1388,55 +1454,6 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                       ? `${fmtLocal(estimatedTotalLocal)}${liveCount > 0 ? ' live' : ''}`
                       : currency}
                   </Text>
-                </Pressable>
-              </View>
-
-              <View style={styles.circleActionRow}>
-                <Pressable
-                  onPress={() => {
-                    lightImpact();
-                    setPickerSearch('');
-                    setPickerOpen(true);
-                  }}
-                  style={styles.circleActionItem}
-                >
-                  <View style={[styles.circleActionBtn, { backgroundColor: 'rgba(255,255,255,0.84)' }]}>
-                    <Ionicons name="add" size={26} color="#1B1A17" />
-                  </View>
-                  <Text style={styles.circleActionLabel}>Add Stay</Text>
-                </Pressable>
-
-                <Pressable
-                  onPress={() => {
-                    lightImpact();
-                    if (hasLiveCapable) fetchLiveRatesForTrip(true);
-                    else setCurrencyMenuOpen(true);
-                  }}
-                  style={styles.circleActionItem}
-                >
-                  <View style={[styles.circleActionBtn, { backgroundColor: 'rgba(255,255,255,0.22)' }]}>
-                    {fetchingLive ? (
-                      <ActivityIndicator size="small" color="#FFFFFF" />
-                    ) : (
-                      <Text style={styles.circleActionCode}>{currency}</Text>
-                    )}
-                  </View>
-                  <Text style={styles.circleActionLabel}>Live Rates</Text>
-                </Pressable>
-
-                <Pressable
-                  disabled={!schedule.length}
-                  onPress={() => {
-                    if (!schedule.length) return;
-                    lightImpact();
-                    setShareCardOpen(true);
-                  }}
-                  style={[styles.circleActionItem, !schedule.length && { opacity: 0.45 }]}
-                >
-                  <View style={[styles.circleActionBtn, { backgroundColor: '#E8501A' }]}>
-                    <Ionicons name="share-outline" size={22} color="#FFFFFF" />
-                  </View>
-                  <Text style={styles.circleActionLabel}>Share Card</Text>
                 </Pressable>
               </View>
             </View>

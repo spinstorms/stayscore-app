@@ -953,6 +953,93 @@ export function WorldMapScreen() {
         >
           {renderFiltersBlock()}
           {renderSyncedCarousel()}
+
+          {/* Fill the lower half-folded canvas with Selected Hotel Quick Verdict + Top in View */}
+          {(() => {
+            const active = selectedHotel || carouselHotels[0];
+            if (!active) return null;
+            const ao = computeStayOdds(active);
+            const quickList = carouselHotels.filter((h) => h.id !== active.id).slice(0, 3);
+            return (
+              <View style={{ marginTop: 10, gap: 8, flex: 1 }}>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    backgroundColor: 'rgba(255,255,255,0.06)',
+                    borderWidth: 1,
+                    borderColor: 'rgba(255,255,255,0.1)',
+                    borderRadius: 14,
+                    paddingHorizontal: 12,
+                    paddingVertical: 9,
+                    gap: 10,
+                  }}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: '#FF8C5A', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 }}>
+                      {ao.scoreTrackLabel.toUpperCase()} · {active.brand || active.country}
+                    </Text>
+                    <Text style={{ color: '#F5F2EC', fontSize: 12.5, fontWeight: '700', marginTop: 2 }} numberOfLines={1}>
+                      {active.standout || active.verdict || `${active.location}, ${active.country}`}
+                    </Text>
+                  </View>
+                  <Pressable
+                    onPress={() => {
+                      lightImpact();
+                      router.push({ pathname: '/hotel/[id]', params: { id: active.id } } as never);
+                    }}
+                    style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6 }}
+                  >
+                    <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>{t('Details')} →</Text>
+                  </Pressable>
+                </View>
+
+                {quickList.length ? (
+                  <View style={{ gap: 6 }}>
+                    <Text style={{ color: 'rgba(255,255,255,0.55)', fontSize: 10, fontWeight: '800', letterSpacing: 0.7 }}>
+                      {t('MORE TOP STAYS IN VIEW')}
+                    </Text>
+                    {quickList.map((h) => {
+                      const ho = computeStayOdds(h);
+                      return (
+                        <Pressable
+                          key={h.id}
+                          onPress={() => {
+                            lightImpact();
+                            router.push({ pathname: '/hotel/[id]', params: { id: h.id } } as never);
+                          }}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            backgroundColor: 'rgba(255,255,255,0.05)',
+                            borderRadius: 12,
+                            paddingHorizontal: 10,
+                            paddingVertical: 7,
+                          }}
+                        >
+                          <View style={{ flex: 1, paddingRight: 8 }}>
+                            <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '700' }} numberOfLines={1}>
+                              {h.name}
+                            </Text>
+                            <Text style={{ color: 'rgba(255,255,255,0.62)', fontSize: 10.5 }} numberOfLines={1}>
+                              {h.location}, {h.country}
+                            </Text>
+                          </View>
+                          <View style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
+                            <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '900' }}>
+                              {ho.greatStayOdds != null ? `${ho.greatStayOdds}%` : '★'}
+                            </Text>
+                          </View>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ) : null}
+              </View>
+            );
+          })()}
         </View>
         {shortlistModalNode}
       </View>
