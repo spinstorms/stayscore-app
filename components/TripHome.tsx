@@ -747,266 +747,274 @@ export function TripHome() {
           </View>
         ) : (
           <>
-            {/* 1. Killer Feature: 3D Trip Planner Spotlight */}
-            {(() => {
-              const spotlightTrip = tripCollections[0];
-              const stopCount = spotlightTrip?.hotelIds?.length ?? 0;
-              return (
+            {/* Option C: Centered Circular Feature Storyline */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{
+                flexGrow: 1,
+                justifyContent: 'center',
+                gap: twoCol ? 20 : 14,
+                paddingVertical: 6,
+                paddingHorizontal: 4,
+              }}
+            >
+              {[
+                {
+                  key: 'trips',
+                  label: t('My Trips'),
+                  sub: tripCollections[0]?.hotelIds?.length ? `${tripCollections[0].hotelIds.length} stops` : '3D Globe',
+                  ring: '#E8501A',
+                  icon: 'globe-outline' as const,
+                  bg: '#1D1916',
+                  iconColor: '#FF8C5A',
+                  onPress: () => router.push(routes.trips() as never),
+                },
+                {
+                  key: 'youtube',
+                  label: 'YouTube',
+                  sub: t('Filmed'),
+                  ring: '#DC2626',
+                  icon: 'play' as const,
+                  bg: '#DC2626',
+                  iconColor: '#FFFFFF',
+                  onPress: () => router.push(routes.watch() as never),
+                },
+                {
+                  key: 'top',
+                  label: t('Top Rated'),
+                  sub: '95%+',
+                  ring: '#0F766E',
+                  icon: 'star' as const,
+                  bg: '#0F766E',
+                  iconColor: '#FFFFFF',
+                  onPress: () => router.push('/explore' as never),
+                },
+                {
+                  key: 'brands',
+                  label: t('Luxury Brands'),
+                  sub: '59+',
+                  ring: '#1D1916',
+                  icon: 'ribbon-outline' as const,
+                  bg: '#2A231E',
+                  iconColor: '#FF8C5A',
+                  onPress: () => router.push('/brands' as never),
+                },
+                {
+                  key: 'insights',
+                  label: t('Guest Insights'),
+                  sub: t('Verdict'),
+                  ring: '#B45309',
+                  icon: 'bar-chart-outline' as const,
+                  bg: '#B45309',
+                  iconColor: '#FFFFFF',
+                  onPress: () => router.push(routes.insights() as never),
+                },
+                {
+                  key: 'map',
+                  label: t('3D Globe'),
+                  sub: t('Global'),
+                  ring: '#0369A1',
+                  icon: 'map-outline' as const,
+                  bg: '#0369A1',
+                  iconColor: '#FFFFFF',
+                  onPress: () => router.push(routes.map() as never),
+                },
+              ].map((item) => (
                 <Pressable
+                  key={item.key}
                   onPress={() => {
                     lightImpact();
-                    router.push(routes.trips() as never);
+                    item.onPress();
                   }}
-                  style={{
-                    backgroundColor: '#1D1916',
-                    borderRadius: 24,
-                    padding: 18,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 14,
-                    shadowColor: '#1B1A17',
-                    shadowOpacity: 0.16,
-                    shadowRadius: 16,
-                    shadowOffset: { width: 0, height: 8 },
-                    elevation: 6,
-                  }}
+                  style={{ alignItems: 'center', width: 70 }}
                 >
-                  <View style={{ flex: 1, gap: 4 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                      <Ionicons name="globe-outline" size={13} color="#FF8C5A" />
-                      <Text style={{ fontSize: 10.5, fontWeight: '800', letterSpacing: 1.2, color: '#FF8C5A', textTransform: 'uppercase' }}>
-                        {t('3D TRIP PLANNER')}
-                      </Text>
-                    </View>
-                    <Text style={{ fontSize: 18, fontWeight: '900', color: '#FFFFFF', letterSpacing: -0.3 }} numberOfLines={1}>
-                      {spotlightTrip ? spotlightTrip.name : t('Multi-Hotel Trip Planner')}
-                    </Text>
-                    <Text style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.78)', lineHeight: 17 }} numberOfLines={2}>
-                      {stopCount > 0
-                        ? `${stopCount} ${stopCount === 1 ? 'stop' : 'stops'} · ${t('Live rates · Route map · Share card')}`
-                        : t('Build & explore your multi-hotel route on our 3D globe.')}
-                    </Text>
-                  </View>
-                  <View style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                    <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '800' }}>{t('Plan trip')}</Text>
-                    <Ionicons name="arrow-forward" size={14} color="#FFFFFF" />
-                  </View>
-                </Pressable>
-              );
-            })()}
-
-            {/* 2. Single Tabbed Featured Stays Carousel (Top Rated | Filmed by Us) */}
-            {(topRatedHotels.length > 0 || filmedStays.length > 0) ? (
-              <View style={styles.section}>
-                <View style={styles.rowBetween}>
                   <View
                     style={{
-                      flexDirection: 'row',
-                      backgroundColor: isDark ? '#251F1B' : '#EFE6DA',
-                      borderColor: isDark ? '#3E322A' : '#E2D3C3',
-                      borderWidth: 1,
-                      borderRadius: 999,
+                      width: 60,
+                      height: 60,
+                      borderRadius: 30,
                       padding: 3,
+                      borderWidth: 2.5,
+                      borderColor: item.ring,
+                      alignItems: 'center',
+                      justifyContent: 'center',
                     }}
                   >
-                    <Pressable
-                      onPress={() => {
-                        lightImpact();
-                        setHomeFeedTab('top');
-                      }}
+                    <View
                       style={{
-                        paddingHorizontal: 12,
-                        paddingVertical: 6,
-                        borderRadius: 999,
-                        backgroundColor: homeFeedTab === 'top' ? '#1D1916' : 'transparent',
+                        width: '100%',
+                        height: '100%',
+                        borderRadius: 26,
+                        backgroundColor: item.bg,
+                        alignItems: 'center',
+                        justifyContent: 'center',
                       }}
                     >
-                      <Text style={{ fontSize: 12, fontWeight: '800', color: homeFeedTab === 'top' ? '#FFFFFF' : colors.inkSecondary }}>
-                        {t('Top Rated')}
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      onPress={() => {
-                        lightImpact();
-                        setHomeFeedTab('filmed');
-                      }}
-                      style={{
-                        paddingHorizontal: 12,
-                        paddingVertical: 6,
-                        borderRadius: 999,
-                        backgroundColor: homeFeedTab === 'filmed' ? '#1D1916' : 'transparent',
-                      }}
-                    >
-                      <Text style={{ fontSize: 12, fontWeight: '800', color: homeFeedTab === 'filmed' ? '#FFFFFF' : colors.inkSecondary }}>
-                        {t('Filmed by Us')}
-                      </Text>
-                    </Pressable>
+                      <Ionicons name={item.icon} size={22} color={item.iconColor} />
+                    </View>
                   </View>
+                  <Text
+                    style={{
+                      marginTop: 6,
+                      fontSize: 11.5,
+                      fontWeight: '800',
+                      color: colors.inkPrimary,
+                      textAlign: 'center',
+                    }}
+                    numberOfLines={1}
+                  >
+                    {item.label}
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: '600',
+                      color: colors.inkSecondary,
+                      textAlign: 'center',
+                    }}
+                    numberOfLines={1}
+                  >
+                    {item.sub}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
 
+            {/* Single Calm 2-Card Spotlight Pairing (Side-by-side on Duo/Tablet, stacked on Phone) */}
+            <View style={twoCol ? styles.grid : { gap: 14 }}>
+              {/* Card 1: 3D Trip Route Photo Spotlight */}
+              {(() => {
+                const spotlightTrip = tripCollections[0];
+                const stopIds = spotlightTrip?.hotelIds ?? [];
+                const stopHotels = stopIds
+                  .map((id) => hotels.find((h) => h.id === id))
+                  .filter((h): h is Hotel => Boolean(h));
+                const coverHotel = stopHotels[0] || topRatedHotels[0]?.hotel;
+                const routeLine = stopHotels.length
+                  ? stopHotels.slice(0, 3).map((h) => h.name.split(',')[0]).join(' → ')
+                  : t('Build & explore your multi-hotel route on our 3D globe.');
+                return (
                   <Pressable
                     onPress={() => {
                       lightImpact();
-                      router.push((homeFeedTab === 'filmed' ? routes.watch() : '/explore') as never);
+                      router.push(routes.trips() as never);
                     }}
-                    hitSlop={8}
+                    style={[
+                      twoCol ? styles.cardHalf : { width: '100%' },
+                      {
+                        minHeight: 220,
+                        borderRadius: 24,
+                        overflow: 'hidden',
+                        backgroundColor: '#1D1916',
+                        padding: 16,
+                        justifyContent: 'space-between',
+                        shadowColor: '#1B1A17',
+                        shadowOpacity: 0.16,
+                        shadowRadius: 16,
+                        shadowOffset: { width: 0, height: 8 },
+                        elevation: 6,
+                      },
+                    ]}
                   >
-                    <Text style={[styles.seeAll, { color: colors.accent }]}>
-                      {homeFeedTab === 'filmed' ? t('All videos →') : `${t('See all')} →`}
-                    </Text>
-                  </Pressable>
-                </View>
-
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 2, paddingRight: 8 }}>
-                  {(homeFeedTab === 'top' ? topRatedHotels.slice(0, 6).map((x) => x.hotel) : filmedStays.slice(0, 6)).map((h) => {
-                    const odds = computeStayOdds(h).greatStayOdds;
-                    return (
-                      <Pressable
-                        key={h.id}
-                        onPress={() => open(h)}
-                        style={{
-                          width: 210,
-                          height: 148,
-                          borderRadius: 18,
-                          overflow: 'hidden',
-                          backgroundColor: '#1D1916',
-                          justifyContent: 'space-between',
-                          padding: 10,
-                        }}
-                      >
-                        <ExpoImage source={resolveHotelPhotoSource(h.id, h.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
-                        <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.34)' }]} />
-                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 2 }}>
-                          <View style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>
-                            <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '900' }}>{odds}%</Text>
-                          </View>
-                          {homeFeedTab === 'filmed' ? (
-                            <View style={{ backgroundColor: 'rgba(20,18,16,0.72)', borderRadius: 999, paddingHorizontal: 7, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                              <Ionicons name="videocam" size={10} color="#FF8C5A" />
-                              <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '700' }}>{t('Filmed')}</Text>
-                            </View>
-                          ) : null}
-                        </View>
-                        <View style={{ zIndex: 2, backgroundColor: 'rgba(20,18,16,0.68)', borderRadius: 12, paddingHorizontal: 9, paddingVertical: 6 }}>
-                          <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }} numberOfLines={1}>
-                            {h.name}
-                          </Text>
-                          <Text style={{ color: 'rgba(255,255,255,0.78)', fontSize: 11, fontWeight: '600', marginTop: 1 }} numberOfLines={1}>
-                            {h.country}
-                          </Text>
-                        </View>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              </View>
-            ) : null}
-
-            {/* 3. YouTube Hero Spotlight */}
-            {videos.length ? (
-              <View
-                style={{
-                  backgroundColor: '#1D1916',
-                  borderRadius: 24,
-                  padding: 16,
-                  gap: 12,
-                  shadowColor: '#1B1A17',
-                  shadowOpacity: 0.16,
-                  shadowRadius: 16,
-                  shadowOffset: { width: 0, height: 8 },
-                  elevation: 6,
-                }}
-              >
-                <View style={styles.rowBetween}>
-                  <View>
-                    <Text style={{ fontSize: 10.5, fontWeight: '800', letterSpacing: 1.2, color: '#FF8C5A', textTransform: 'uppercase' }}>
-                      {t('THE UNCHARTED ITINERARY')}
-                    </Text>
-                    <Text style={{ fontSize: 18, fontWeight: '900', color: '#FFFFFF', marginTop: 2 }}>
-                      {t('Watch our latest stays')}
-                    </Text>
-                  </View>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Pressable
-                      style={styles.subChipInline}
-                      accessibilityRole="button"
-                      accessibilityLabel="Subscribe on YouTube"
-                      onPress={() => openExternalUrl(`${BRAND.youtubeChannelUrl}?sub_confirmation=1`)}
-                    >
-                      <Ionicons name="logo-youtube" size={14} color="#FFFFFF" />
-                      <Text style={styles.subChipInlineText}>{t('Subscribe')}</Text>
-                    </Pressable>
-                    <Pressable
-                      onPress={() => router.push(routes.watch() as never)}
-                      hitSlop={8}
-                      style={{
-                        backgroundColor: 'rgba(255,255,255,0.12)',
-                        borderRadius: 999,
-                        paddingHorizontal: 11,
-                        paddingVertical: 6,
-                      }}
-                    >
-                      <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700' }}>{t('All videos →')}</Text>
-                    </Pressable>
-                  </View>
-                </View>
-                <View style={twoCol ? styles.grid : { gap: 12 }}>
-                  {videos.slice(0, twoCol ? 2 : 1).map((v) => (
-                    <View key={v.id} style={twoCol ? [styles.cardHalf, { gap: 7 }] : { gap: 7, maxWidth: 640 }}>
-                      <InlineVideo url={v.url} thumbnail={v.thumbnail || v.fallbackThumbnail} badge="The Uncharted Itinerary" style={{ borderRadius: 16 }} />
-                      <Text style={[styles.cardName, { color: '#FFFFFF', fontSize: 14.5 }]} numberOfLines={2}>
-                        {v.title}
+                    {coverHotel?.thumbnail ? (
+                      <ExpoImage
+                        source={resolveHotelPhotoSource(coverHotel.id, coverHotel.thumbnail)}
+                        style={StyleSheet.absoluteFill}
+                        contentFit="cover"
+                        cachePolicy="memory-disk"
+                      />
+                    ) : null}
+                    <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.48)' }]} />
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 2 }}>
+                      <View style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
+                        <Text style={{ color: '#FFFFFF', fontSize: 10.5, fontWeight: '900', letterSpacing: 0.8 }}>
+                          {t('3D TRIP PLANNER')}
+                        </Text>
+                      </View>
+                      <View style={{ backgroundColor: 'rgba(20,18,16,0.72)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
+                        <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>
+                          {stopIds.length > 0 ? `${stopIds.length} stops` : t('Open route')}
+                        </Text>
+                      </View>
+                    </View>
+                    <View style={{ zIndex: 2, backgroundColor: 'rgba(20,18,16,0.72)', borderRadius: 16, padding: 12, gap: 3 }}>
+                      <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900', letterSpacing: -0.3 }} numberOfLines={1}>
+                        {spotlightTrip ? spotlightTrip.name : t('Multi-Hotel Trip Planner')}
+                      </Text>
+                      <Text style={{ color: 'rgba(255,255,255,0.82)', fontSize: 12, fontWeight: '600' }} numberOfLines={2}>
+                        {routeLine}
                       </Text>
                     </View>
-                  ))}
-                </View>
-              </View>
-            ) : null}
+                  </Pressable>
+                );
+              })()}
 
-            {/* 4. Clean 2-Tile Explore Strip (Luxury Brands + Guest Insights) */}
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Pressable
-                onPress={() => {
-                  lightImpact();
-                  router.push('/brands' as never);
-                }}
-                style={{
-                  flex: 1,
-                  backgroundColor: isDark ? '#251F1B' : '#FFFFFF',
-                  borderColor: isDark ? '#3E322A' : '#E5D6C6',
-                  borderWidth: 1,
-                  borderRadius: 20,
-                  padding: 14,
-                  gap: 4,
-                }}
-              >
-                <Ionicons name="ribbon-outline" size={20} color="#E8501A" />
-                <Text style={{ fontSize: 15, fontWeight: '800', color: colors.inkPrimary }}>{t('Luxury Brands')}</Text>
-                <Text style={{ fontSize: 12, color: colors.inkSecondary }} numberOfLines={1}>
-                  {t('Compare brands & logos →')}
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => {
-                  lightImpact();
-                  router.push(routes.insights() as never);
-                }}
-                style={{
-                  flex: 1,
-                  backgroundColor: isDark ? '#251F1B' : '#FFFFFF',
-                  borderColor: isDark ? '#3E322A' : '#E5D6C6',
-                  borderWidth: 1,
-                  borderRadius: 20,
-                  padding: 14,
-                  gap: 4,
-                }}
-              >
-                <Ionicons name="bar-chart-outline" size={20} color="#E8501A" />
-                <Text style={{ fontSize: 15, fontWeight: '800', color: colors.inkPrimary }}>{t('Guest Insights')}</Text>
-                <Text style={{ fontSize: 12, color: colors.inkSecondary }} numberOfLines={1}>
-                  {t('Data, value & rankings →')}
-                </Text>
-              </Pressable>
+              {/* Card 2: The Uncharted Itinerary YouTube Spotlight */}
+              {videos.length ? (
+                <View
+                  style={[
+                    twoCol ? styles.cardHalf : { width: '100%' },
+                    {
+                      backgroundColor: '#1D1916',
+                      borderRadius: 24,
+                      padding: 16,
+                      justifyContent: 'space-between',
+                      gap: 10,
+                      shadowColor: '#1B1A17',
+                      shadowOpacity: 0.16,
+                      shadowRadius: 16,
+                      shadowOffset: { width: 0, height: 8 },
+                      elevation: 6,
+                    },
+                  ]}
+                >
+                  <View style={styles.rowBetween}>
+                    <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
+                      <Text style={{ fontSize: 10, fontWeight: '800', letterSpacing: 1.1, color: '#FF8C5A', textTransform: 'uppercase' }}>
+                        {t('THE UNCHARTED ITINERARY')}
+                      </Text>
+                      <Text style={{ fontSize: 16.5, fontWeight: '900', color: '#FFFFFF', marginTop: 1 }} numberOfLines={1}>
+                        {t('Watch our latest stays')}
+                      </Text>
+                    </View>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Pressable
+                        style={styles.subChipInline}
+                        accessibilityRole="button"
+                        accessibilityLabel="Subscribe on YouTube"
+                        onPress={() => openExternalUrl(`${BRAND.youtubeChannelUrl}?sub_confirmation=1`)}
+                      >
+                        <Ionicons name="logo-youtube" size={13} color="#FFFFFF" />
+                        <Text style={styles.subChipInlineText}>{t('Subscribe')}</Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => router.push(routes.watch() as never)}
+                        hitSlop={8}
+                        style={{
+                          backgroundColor: 'rgba(255,255,255,0.12)',
+                          borderRadius: 999,
+                          paddingHorizontal: 10,
+                          paddingVertical: 5,
+                        }}
+                      >
+                        <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '700' }}>{t('All')}</Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                  <View style={{ gap: 6 }}>
+                    <InlineVideo
+                      url={videos[0].url}
+                      thumbnail={videos[0].thumbnail || videos[0].fallbackThumbnail}
+                      badge="The Uncharted Itinerary"
+                      style={{ borderRadius: 16 }}
+                    />
+                    <Text style={[styles.cardName, { color: '#FFFFFF', fontSize: 13.5 }]} numberOfLines={1}>
+                      {videos[0].title}
+                    </Text>
+                  </View>
+                </View>
+              ) : null}
             </View>
           </>
         )}
