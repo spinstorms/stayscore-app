@@ -260,7 +260,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     [orderedStopHotels]
   );
   const hasTopMap = Boolean(!embedded && activeTrip && hasGeoStops);
-  const topMapHeight = Math.max(twoCol ? 310 : 280, insets.top + (twoCol ? 250 : 210));
+  const topMapHeight = Math.max(twoCol ? 360 : 335, insets.top + (twoCol ? 300 : 265));
 
   const [liveRates, setLiveRates] = useState<Record<string, LiveStopRate | null>>({});
   const [fetchingLive, setFetchingLive] = useState(false);
@@ -434,9 +434,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
 
   const sc = {
     pageBg: isDark ? '#141210' : '#FAF6F0',
-    cardBg: isDark ? '#1F1B18' : '#FFEFE4',
-    cardBorder: isDark ? '#342B24' : '#F2D7C3',
-    pillBg: isDark ? '#2B2521' : '#FFFFFF',
+    cardBg: isDark ? '#221E1B' : '#FFFFFF',
+    cardBorder: isDark ? '#383029' : '#ECE0D3',
+    pillBg: isDark ? '#2E2824' : '#FAF6F0',
     ink: isDark ? '#F5F2EC' : '#1B1A17',
     sub: isDark ? '#C2B9AD' : '#4A443C',
     muted: isDark ? '#948B80' : '#6B6257',
@@ -1171,16 +1171,13 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         automaticallyAdjustContentInsets={false}
         automaticallyAdjustsScrollIndicatorInsets={false}
       >
-        {hasTopMap ? (
+        {hasTopMap && activeTrip ? (
           <>
-            {/* Full-Bleed Top Route Map spanning across the full screen width & underneath the side menu rail */}
+            {/* Full-Bleed 3D Satellite Route Map spanning across the full screen width & underneath the side menu rail */}
             <View style={styles.topMapHero}>
               <View
                 pointerEvents="none"
-                style={[
-                  styles.topMapBounceFill,
-                  { backgroundColor: isDark ? '#1A242B' : '#CFE2EE' },
-                ]}
+                style={[styles.topMapBounceFill, { backgroundColor: '#05080D' }]}
               />
               <TripRouteMap
                 stops={orderedStopHotels}
@@ -1191,7 +1188,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 height={topMapHeight}
                 fullBleed
                 rightInset={railInsets.right}
-                bottomInset={34}
+                bottomInset={38}
                 onSelectStop={(h) => router.push({ pathname: '/hotel/[id]', params: { id: h.id } })}
                 onOpenFullMap={handleOpenFullMap}
               />
@@ -1203,18 +1200,97 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               </View>
             </View>
 
-            {/* Rounded Rail-Safe Sheet rising cleanly over the bottom edge of the full-bleed map */}
+            {/* Liquid Glass Frosted Sheet rising over the 3D Globe (IMG_0413–0415 style) */}
             <View
               style={[
                 styles.topMapSheet,
                 {
-                  backgroundColor: sc.pageBg,
+                  backgroundColor: isDark ? '#1D1B19' : '#2D2B28',
                   paddingLeft: padL,
                   paddingRight: padR,
+                  paddingBottom: 24,
                 },
               ]}
             >
-              <View style={styles.sheetInner}>{renderActiveTripBody()}</View>
+              <View style={styles.sheetInner}>
+                <View style={styles.sheetGrabber} />
+
+                {/* Floating Glass Header: Trip Title + Dates + Live Score & Total */}
+                <View style={styles.glassTripHeader}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={styles.glassTripTitle} numberOfLines={1}>
+                      {activeTrip.name}
+                    </Text>
+                    <Text style={styles.glassTripSub} numberOfLines={1}>
+                      {formatFullDateIso(startDateIso)} · {orderedStopHotels.length}{' '}
+                      {orderedStopHotels.length === 1 ? 'stop' : 'stops'} · {totalNights}n
+                    </Text>
+                  </View>
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Text style={styles.glassTripOdds}>
+                      {avgOdds != null ? `${avgOdds}%` : '—'}
+                    </Text>
+                    <Text style={styles.glassTripTotal}>
+                      {estimatedTotalLocal != null
+                        ? `${fmtLocal(estimatedTotalLocal)}${liveCount > 0 ? ' live' : ''}`
+                        : currency}
+                    </Text>
+                  </View>
+                </View>
+
+                {/* 3 Iconic Circular Liquid Glass Action Buttons */}
+                <View style={styles.circleActionRow}>
+                  <Pressable
+                    onPress={() => {
+                      lightImpact();
+                      setPickerSearch('');
+                      setPickerOpen(true);
+                    }}
+                    style={styles.circleActionItem}
+                  >
+                    <View style={[styles.circleActionBtn, { backgroundColor: 'rgba(255,255,255,0.82)' }]}>
+                      <Ionicons name="add" size={26} color="#1B1A17" />
+                    </View>
+                    <Text style={styles.circleActionLabel}>Add Stay</Text>
+                  </Pressable>
+
+                  <Pressable
+                    onPress={() => {
+                      lightImpact();
+                      if (hasLiveCapable) fetchLiveRatesForTrip(true);
+                      else setCurrencyMenuOpen(true);
+                    }}
+                    style={styles.circleActionItem}
+                  >
+                    <View style={[styles.circleActionBtn, { backgroundColor: 'rgba(255,255,255,0.22)' }]}>
+                      {fetchingLive ? (
+                        <ActivityIndicator size="small" color="#FFFFFF" />
+                      ) : (
+                        <Text style={styles.circleActionCode}>{currency}</Text>
+                      )}
+                    </View>
+                    <Text style={styles.circleActionLabel}>Live Rates</Text>
+                  </Pressable>
+
+                  <Pressable
+                    disabled={!schedule.length}
+                    onPress={() => {
+                      if (!schedule.length) return;
+                      lightImpact();
+                      setShareCardOpen(true);
+                    }}
+                    style={[styles.circleActionItem, !schedule.length && { opacity: 0.45 }]}
+                  >
+                    <View style={[styles.circleActionBtn, { backgroundColor: '#E8501A' }]}>
+                      <Ionicons name="share-outline" size={22} color="#FFFFFF" />
+                    </View>
+                    <Text style={styles.circleActionLabel}>Share Card</Text>
+                  </Pressable>
+                </View>
+
+                {/* Pure-White Floating Cards Below */}
+                {renderActiveTripBody()}
+              </View>
             </View>
           </>
         ) : (
@@ -1824,10 +1900,84 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   topMapSheet: {
-    marginTop: -22,
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    paddingTop: 16,
+    marginTop: -28,
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+    borderTopWidth: 1,
+    borderColor: 'rgba(255,255,255,0.16)',
+    paddingTop: 12,
+  },
+  sheetGrabber: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: 'rgba(255,255,255,0.38)',
+    alignSelf: 'center',
+    marginBottom: 4,
+  },
+  glassTripHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingHorizontal: 2,
+  },
+  glassTripTitle: {
+    color: '#FFFFFF',
+    fontSize: 21,
+    fontWeight: '900',
+    letterSpacing: -0.4,
+  },
+  glassTripSub: {
+    color: 'rgba(255,255,255,0.75)',
+    fontSize: 13,
+    fontWeight: '600',
+    marginTop: 2,
+  },
+  glassTripOdds: {
+    color: '#FF7A47',
+    fontSize: 24,
+    fontWeight: '900',
+    letterSpacing: -0.7,
+    lineHeight: 26,
+  },
+  glassTripTotal: {
+    color: '#86EFAC',
+    fontSize: 12,
+    fontWeight: '800',
+    marginTop: 2,
+  },
+  circleActionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    paddingVertical: 6,
+  },
+  circleActionItem: {
+    alignItems: 'center',
+    gap: 6,
+  },
+  circleActionBtn: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+  },
+  circleActionCode: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '900',
+    letterSpacing: 0.4,
+  },
+  circleActionLabel: {
+    color: 'rgba(255,255,255,0.88)',
+    fontSize: 11.5,
+    fontWeight: '700',
   },
   sheetInner: {
     maxWidth: 1040,

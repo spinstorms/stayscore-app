@@ -10,6 +10,7 @@ import { getBestMonths } from '../lib/insights';
 import { lightImpact } from '../lib/haptics';
 import { InlineVideo } from './video/InlineVideo';
 import { useAdaptiveLayout } from '../lib/layout';
+import { computeStayOdds } from '../lib/scoring';
 import { useStayOdds } from '../lib/store';
 import { Colors, Fonts, useThemeColors } from '../lib/theme';
 import { matchTrip, nextSurprise, parseTripQuery, sortTripResults } from '../lib/tripQuery';
@@ -30,75 +31,135 @@ const DISCOVERY_CHIPS: { label: string; query: string; icon: keyof typeof Ionico
   { label: 'Winter Sun', query: 'Winter sun in January', icon: 'sunny-outline' },
 ];
 
-// Sharp on any screen: a wide photo for landscape (2560px) and a tall crop for portrait phones,
-// foldables and iPads (1440 x 2560). Photos from Wikimedia Commons, credited on screen as their
-// licences ask.
-const SLIDES = [
+const DEST_SLIDES = [
   {
+    key: 'dest-maldives',
+    kind: 'dest' as const,
     wide: require('../assets/images/hero/maldives.jpg'),
     tall: require('../assets/images/hero/maldives-tall.jpg'),
-    place: 'Maldives',
+    title: 'Maldives',
+    subtitle: 'Overwater villas & atolls',
+    query: 'Maldives',
     credit: 'Photo: dronepicr, CC BY 2.0',
   },
   {
+    key: 'dest-bora',
+    kind: 'dest' as const,
     wide: require('../assets/images/hero/bora-bora.jpg'),
     tall: require('../assets/images/hero/bora-bora-tall.jpg'),
-    place: 'Bora Bora',
+    title: 'Bora Bora',
+    subtitle: 'South Pacific lagoons',
+    query: 'Bora Bora',
     credit: 'Photo: The TerraMar Project, CC BY 2.0',
   },
   {
+    key: 'dest-seychelles',
+    kind: 'dest' as const,
     wide: require('../assets/images/hero/seychelles.jpg'),
     tall: require('../assets/images/hero/seychelles-tall.jpg'),
-    place: 'Seychelles',
+    title: 'Seychelles',
+    subtitle: 'Granite coves & private islands',
+    query: 'Seychelles',
     credit: 'Photo: Norbert Nagel, CC BY-SA 4.0',
   },
   {
+    key: 'dest-bali',
+    kind: 'dest' as const,
     wide: require('../assets/images/hero/bali.jpg'),
     tall: require('../assets/images/hero/bali-tall.jpg'),
-    place: 'Bali',
+    title: 'Bali',
+    subtitle: 'Clifftop resorts & jungle sanctuaries',
+    query: 'Bali',
     credit: 'Photo: Vyacheslav Argenberg, CC BY 4.0',
   },
 ];
 
-/** Full-screen photos that slowly cross-fade, built into the app so they show instantly. */
+type BannerSlide =
+  | (typeof DEST_SLIDES)[number]
+  | {
+      key: string;
+      kind: 'hotel';
+      hotel: Hotel;
+      uri: string;
+      title: string;
+      subtitle: string;
+      odds: number;
+    };
+
 const HERO_TOP_BLEED = 140;
 
-function Slideshow({ captionInset, height }: { captionInset: { right: number; bottom: number }; height: number }) {
-  const fades = useRef(SLIDES.map((_, i) => new Animated.Value(i === 0 ? 1 : 0))).current;
-  const [i, setI] = useState(0);
+function RotatingTopBanner({
+  slides,
+  height,
+  captionInset,
+  onPressSlide,
+}: {
+  slides: BannerSlide[];
+  height: number;
+  captionInset: { left: number; right: number; bottom: number };
+  onPressSlide: (slide: BannerSlide) => void;
+}) {
+  const [idx, setIdx] = useState(0);
+  const fade = useRef(new Animated.Value(1)).current;
+  const safeIdx = slides.length ? idx % slides.length : 0;
+  const current = slides[safeIdx] || DEST_SLIDES[0];
+
   useEffect(() => {
-    const t = setInterval(() => {
-      setI((cur) => {
-        const next = (cur + 1) % SLIDES.length;
-        Animated.parallel([
-          Animated.timing(fades[cur], { toValue: 0, duration: 1400, useNativeDriver: true }),
-          Animated.timing(fades[next], { toValue: 1, duration: 1400, useNativeDriver: true }),
-        ]).start();
-        return next;
+    if (slides.length <= 1) return;
+    const timer = setInterval(() => {
+      Animated.timing(fade, { toValue: 0.35, duration: 280, useNativeDriver: true }).start(() => {
+        setIdx((cur) => (cur + 1) % slides.length);
+        Animated.timing(fade, { toValue: 1, duration: 480, useNativeDriver: true }).start();
       });
-    }, 5500);
-    return () => clearInterval(t);
-  }, [fades]);
-  const { width } = useWindowDimensions();
-  const tall = height > width * 1.05;
+    }, 5200);
+    return () => clearInterval(timer);
+  }, [slides.length, fade]);
+
   const fullH = height + HERO_TOP_BLEED;
-  // Bleed HERO_TOP_BLEED above y=0 so the hero photo always reaches the very top bezel
-  // on iPhone Duo / iOS 27 (and during pull-down bounce) with zero gap.
+  const imgSource =
+    current.kind === 'hotel' ? { uri: current.uri } : current.wide;
+
   return (
-    <View style={[styles.slides, { top: -HERO_TOP_BLEED, height: fullH }]} pointerEvents="none">
-      {SLIDES.map((sl, k) => (
-        <Animated.Image
-          key={sl.place}
-          source={tall ? sl.tall : sl.wide}
-          resizeMode="cover"
-          style={[styles.slideImg, { height: fullH, opacity: fades[k] }]}
-        />
-      ))}
-      <View style={styles.heroShade} />
-      <View style={[styles.placeBox, captionInset]}>
-        <Text style={styles.place}>{SLIDES[i].place}</Text>
-        <Text style={styles.credit}>{SLIDES[i].credit}</Text>
-      </View>
+    <View style={[styles.slides, { top: -HERO_TOP_BLEED, height: fullH }]}>
+      <Animated.Image
+        source={imgSource}
+        resizeMode="cover"
+        style={[styles.slideImg, { height: fullH, opacity: fade }]}
+      />
+      <View style={styles.heroShade} pointerEvents="none" />
+      <Pressable
+        onPress={() => onPressSlide(current)}
+        accessibilityRole="button"
+        style={[
+          styles.bannerSpotlight,
+          {
+            left: captionInset.left,
+            right: captionInset.right,
+            bottom: captionInset.bottom,
+          },
+        ]}
+      >
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.bannerKicker} numberOfLines={1}>
+            {current.kind === 'hotel' ? 'TOP RATED STAY' : 'DESTINATION SPOTLIGHT'}
+          </Text>
+          <Text style={styles.bannerTitle} numberOfLines={1}>
+            {current.title}
+          </Text>
+          <Text style={styles.bannerSub} numberOfLines={1}>
+            {current.subtitle}
+          </Text>
+        </View>
+        {current.kind === 'hotel' ? (
+          <View style={styles.bannerOddsPill}>
+            <Text style={styles.bannerOddsNum}>{current.odds}%</Text>
+          </View>
+        ) : (
+          <View style={styles.bannerExplorePill}>
+            <Text style={styles.bannerExploreText}>Explore →</Text>
+          </View>
+        )}
+      </Pressable>
     </View>
   );
 }
@@ -201,6 +262,56 @@ export function TripHome() {
       .slice(0, 4);
   }, [hotels, monthName, filmedStays]);
 
+  const topRatedHotels = useMemo(() => {
+    return hotels
+      .filter((h) => Boolean(h.thumbnail && /^https?:\/\//i.test(h.thumbnail)))
+      .map((h) => ({ hotel: h, odds: computeStayOdds(h).greatStayOdds ?? 0, rev: h.verifiedGuest?.licensed?.reviewCount ?? 0 }))
+      .filter((x) => x.odds >= 93)
+      .sort((a, b) => b.odds - a.odds || b.rev - a.rev)
+      .slice(0, 8);
+  }, [hotels]);
+
+  const bannerSlides: BannerSlide[] = useMemo(() => {
+    const out: BannerSlide[] = [];
+    const featuredHotels = topRatedHotels.slice(0, 4);
+    const maxLen = Math.max(DEST_SLIDES.length, featuredHotels.length);
+    for (let k = 0; k < maxLen; k++) {
+      if (featuredHotels[k]) {
+        const { hotel: h, odds } = featuredHotels[k];
+        out.push({
+          key: `hotel-${h.id}`,
+          kind: 'hotel',
+          hotel: h,
+          uri: h.thumbnail,
+          title: h.name,
+          subtitle: `${h.location}, ${h.country}${h.brand ? ` · ${h.brand}` : ''}`,
+          odds,
+        });
+      }
+      if (DEST_SLIDES[k]) out.push(DEST_SLIDES[k]);
+    }
+    return out.length ? out : DEST_SLIDES;
+  }, [topRatedHotels]);
+
+  const activeTripPreview = useMemo(() => {
+    const first = tripCollections[0];
+    if (!first) return null;
+    const stopHotels = first.hotelIds
+      .map((id) => hotels.find((h) => h.id === id))
+      .filter((h): h is Hotel => Boolean(h));
+    const oddsVals = stopHotels
+      .map((h) => computeStayOdds(h).greatStayOdds)
+      .filter((v): v is number => typeof v === 'number');
+    const avg = oddsVals.length ? Math.round(oddsVals.reduce((a, b) => a + b, 0) / oddsVals.length) : null;
+    return {
+      name: first.name,
+      count: first.hotelIds.length,
+      avgOdds: avg,
+    };
+  }, [tripCollections, hotels]);
+
+  const bannerHeight = Math.max(twoCol ? 236 : 214, insets.top + (twoCol ? 180 : 164));
+
   return (
     <ScrollView
       ref={scrollRef}
@@ -273,22 +384,25 @@ export function TripHome() {
       </Modal>
       {focused ? <StatusBar style="light" /> : null}
       <View
-        style={[styles.hero, { minHeight: heroHeight }]}
-        onLayout={(e) => {
-          const h = Math.round(e.nativeEvent.layout.height);
-          if (h > 0 && Math.abs(h - heroH) > 1) setHeroH(h);
-        }}
+        style={[styles.hero, { minHeight: bannerHeight, height: bannerHeight }]}
       >
-        {/* Top floating header bar: secondary shortcuts on folded Android only (iOS & unfolded put them in the side rail) + Language pill */}
+        {/* Top floating header bar: StayOdds wordmark + secondary shortcuts on folded Android + Language pill */}
         <View
           style={[
             styles.topBarRow,
-            { top: insets.top + 10, left: insets.left + 14, right: insets.right + 14 },
+            { top: insets.top + 10, left: insets.left + 16, right: insets.right + 16 },
           ]}
           pointerEvents="box-none"
         >
-          {process.env.EXPO_OS !== 'ios' && !isSplitScreen ? (
-            <View style={styles.headerPillsLeft}>
+          <View style={styles.bannerBrandRow}>
+            <Image source={require('../assets/images/stayodds-logo.png')} style={styles.bannerLogo} />
+            <Text style={styles.bannerWordmark}>
+              StayOdds<Text style={{ color: '#E8501A' }}>.</Text>
+            </Text>
+          </View>
+
+          <View style={styles.headerPillsLeft}>
+            {process.env.EXPO_OS !== 'ios' && !isSplitScreen ? (
               <Pressable
                 onPress={() => {
                   lightImpact();
@@ -308,140 +422,91 @@ export function TripHome() {
                   <Text style={styles.headerPillText}>{t('Insights')}</Text>
                 </GlassSurface>
               </Pressable>
-              <Pressable
-                onPress={() => {
-                  lightImpact();
-                  router.push(routes.watch() as never);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={t('Watch')}
-              >
-                <GlassSurface
-                  glassStyle="regular"
-                  interactive
-                  colorScheme="dark"
-                  style={styles.headerPill}
-                  fallbackStyle={styles.headerPillFallback}
-                >
-                  <Ionicons name="play-circle-outline" size={15} color="#FFFFFF" />
-                  <Text style={styles.headerPillText}>{t('Watch')}</Text>
-                </GlassSurface>
-              </Pressable>
-              <Pressable
-                onPress={() => {
-                  lightImpact();
-                  router.push(routes.deals() as never);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={t('Deals')}
-              >
-                <GlassSurface
-                  glassStyle="regular"
-                  interactive
-                  colorScheme="dark"
-                  style={styles.headerPill}
-                  fallbackStyle={styles.headerPillFallback}
-                >
-                  <Ionicons name="pricetag-outline" size={14} color="#FFFFFF" />
-                  <Text style={styles.headerPillText}>{t('Deals')}</Text>
-                </GlassSurface>
-              </Pressable>
-              <Pressable
-                onPress={() => {
-                  lightImpact();
-                  router.push(routes.holidays() as never);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={t('Holidays')}
-              >
-                <GlassSurface
-                  glassStyle="regular"
-                  interactive
-                  colorScheme="dark"
-                  style={styles.headerPill}
-                  fallbackStyle={styles.headerPillFallback}
-                >
-                  <Ionicons name="gift-outline" size={14} color="#FFFFFF" />
-                  <Text style={styles.headerPillText}>{t('Holidays')}</Text>
-                </GlassSurface>
-              </Pressable>
-            </View>
-          ) : (
-            <View />
-          )}
+            ) : null}
 
-          <Pressable
-            onPress={() => {
-              lightImpact();
-              setLangOpen(true);
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={t('Language')}
-          >
-            <GlassSurface
-              glassStyle="regular"
-              interactive
-              colorScheme="dark"
-              style={styles.headerPill}
-              fallbackStyle={styles.headerPillFallback}
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                setLangOpen(true);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={t('Language')}
             >
-              <Ionicons name="globe-outline" size={15} color="#FFFFFF" />
-              <Text style={styles.headerPillText}>{getLanguage().split('-')[0].toUpperCase()}</Text>
-            </GlassSurface>
-          </Pressable>
+              <GlassSurface
+                glassStyle="regular"
+                interactive
+                colorScheme="dark"
+                style={styles.headerPill}
+                fallbackStyle={styles.headerPillFallback}
+              >
+                <Ionicons name="globe-outline" size={15} color="#FFFFFF" />
+                <Text style={styles.headerPillText}>{getLanguage().split('-')[0].toUpperCase()}</Text>
+              </GlassSurface>
+            </Pressable>
+          </View>
         </View>
 
-        <Slideshow height={Math.max(heroH, heroHeight)} captionInset={{ right: insets.right + 16, bottom: insets.bottom + 14 }} />
+        <RotatingTopBanner
+          slides={bannerSlides}
+          height={bannerHeight}
+          captionInset={{
+            left: insets.left + 16,
+            right: insets.right + 16,
+            bottom: 34,
+          }}
+          onPressSlide={(sl) => {
+            if (sl.kind === 'hotel') {
+              open(sl.hotel);
+            } else {
+              run(sl.query);
+            }
+          }}
+        />
+      </View>
+
+      {/* Option A: ShareCard Bento Warm-Sand Sheet rising cleanly over the bottom edge of the rotating banner */}
+      <View
+        style={[
+          styles.bodyWrap,
+          styles.bentoSheet,
+          { backgroundColor: colors.sand },
+        ]}
+      >
+      <View style={[styles.body, { paddingLeft: insets.left + horizontalPadding, paddingRight: insets.right + horizontalPadding, paddingTop: 18 }]}>
+        {/* 1. Smart "Where to go" Search Pill */}
         <View
           style={[
-            styles.heroInner,
+            styles.bentoSearchPill,
             {
-              paddingTop: insets.top + 52,
-              paddingBottom: 24,
-              paddingLeft: width >= 600 ? sideInset + 24 : insets.left + 16,
-              paddingRight: width >= 600 ? sideInset + 24 : insets.right + 16,
-              maxWidth: width >= 600 ? 640 + sideInset * 2 : undefined,
+              backgroundColor: isDark ? '#221E1B' : '#FFFFFF',
+              borderColor: isDark ? '#383029' : '#E6D6C5',
             },
           ]}
         >
-          <View style={styles.brandRow}>
-            <Image source={require('../assets/images/stayodds-logo.png')} style={styles.logo} />
-            <Text style={styles.wordmark}>
-              StayOdds<Text style={{ color: '#E8501A' }}>.</Text>
-            </Text>
-          </View>
-          <Text style={styles.h1}>{t('Where to next?')}</Text>
-
-          {/* 1. Smart "Where to go" search pill */}
-          <View
-            style={[
-              styles.searchPill,
-              isDark && { backgroundColor: 'rgba(26, 24, 22, 0.94)', borderColor: 'rgba(255,255,255,0.16)' },
-            ]}
+          <Ionicons name="search" size={18} color={isDark ? '#A39A8E' : '#8A7D70'} style={{ marginLeft: 4 }} />
+          <TextInput
+            value={text}
+            onChangeText={setText}
+            onSubmitEditing={() => run(text)}
+            placeholder={width < 430 ? t('Maldives in Jan, Bulgari, 3 Keys…') : t('Maldives in Jan, Bulgari, 3 MICHELIN Keys…')}
+            placeholderTextColor={isDark ? '#9A9084' : '#7D7166'}
+            style={[styles.searchPillInput, { color: colors.inkPrimary }]}
+            returnKeyType="go"
+            accessibilityLabel="Describe your trip in plain English"
+          />
+          <Pressable
+            style={[styles.searchPillAction, { backgroundColor: '#E8501A' }]}
+            accessibilityRole="button"
+            onPress={() => (text.trim() && text.trim() !== query ? run(text) : run(nextSurprise(query)))}
           >
-            <Ionicons name="search" size={17} color={isDark ? '#A39A8E' : '#64748B'} style={{ marginLeft: 4 }} />
-            <TextInput
-              value={text}
-              onChangeText={setText}
-              onSubmitEditing={() => run(text)}
-              placeholder={width < 430 ? t('Maldives in Jan…') : t('Sunny Caribbean in Jan, Tokyo…')}
-              placeholderTextColor={isDark ? '#A39A8E' : '#94A3B8'}
-              style={[styles.searchPillInput, isDark && { color: '#F5F2EC' }]}
-              returnKeyType="go"
-              accessibilityLabel="Describe your trip in plain English"
-            />
-            <Pressable
-              style={[styles.searchPillAction, { backgroundColor: '#E8501A' }]}
-              accessibilityRole="button"
-              onPress={() => (text.trim() && text.trim() !== query ? run(text) : run(nextSurprise(query)))}
-            >
-              <Text style={styles.searchPillActionText}>
-                {text.trim() && text.trim() !== query ? t('Go') : t('Surprise')}
-              </Text>
-            </Pressable>
-          </View>
+            <Text style={styles.searchPillActionText}>
+              {text.trim() && text.trim() !== query ? t('Ask') : t('Surprise')}
+            </Text>
+          </Pressable>
+        </View>
 
-          {/* 2. Prominent Hero Trip Planner Button */}
+        {/* 2. Option A 2-Tile Hero Bento: Trip Planner (Left) + 3D Globe & Compare VS (Right) */}
+        <View style={styles.bentoRow}>
           <Pressable
             onPress={() => {
               lightImpact();
@@ -449,73 +514,126 @@ export function TripHome() {
             }}
             accessibilityRole="button"
             accessibilityLabel={t('Open Trip Planner')}
-            style={styles.heroTripBtn}
+            style={[
+              styles.bentoTripTile,
+              {
+                backgroundColor: isDark ? '#2A211B' : '#FFEFE4',
+                borderColor: isDark ? '#4B3527' : '#F2D7C3',
+              },
+            ]}
           >
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={styles.heroTripTitle} numberOfLines={1}>
-                {tripCollections.length
-                  ? `${t('Trip Planner')} · ${tripCollections.length} ${tripCollections.length === 1 ? 'trip' : 'trips'}`
-                  : t('Multi-Hotel Trip Planner')}
+            <View style={styles.bentoTripTop}>
+              <Text style={[styles.bentoKicker, { color: isDark ? '#FF8B5E' : '#C2410C' }]}>
+                {t('TRIP PLANNER')}
               </Text>
-              <Text style={styles.heroTripSub} numberOfLines={1}>
-                {t('Live nightly rates · Route map · Share card')}
+              <View style={[styles.bentoBadge, { backgroundColor: isDark ? '#3A2E26' : '#FFFFFF' }]}>
+                <Text style={[styles.bentoBadgeText, { color: colors.inkPrimary }]}>
+                  {activeTripPreview
+                    ? `${activeTripPreview.count} ${activeTripPreview.count === 1 ? 'stop' : 'stops'}`
+                    : t('New')}
+                </Text>
+              </View>
+            </View>
+            <View style={{ gap: 2 }}>
+              <Text style={[styles.bentoTripTitle, { color: colors.inkPrimary }]} numberOfLines={2}>
+                {activeTripPreview ? activeTripPreview.name : t('Multi-Hotel Trip Planner')}
+              </Text>
+              <Text style={[styles.bentoTripSub, { color: colors.inkSecondary }]} numberOfLines={1}>
+                {activeTripPreview
+                  ? `${activeTripPreview.avgOdds != null ? `${activeTripPreview.avgOdds}% avg · ` : ''}${t('Live rates & map')}`
+                  : t('Live rates · Route map · Share card')}
               </Text>
             </View>
-            <View style={styles.heroTripGoPill}>
-              <Text style={styles.heroTripGoText}>{t('Plan →')}</Text>
-            </View>
+            <Text style={styles.bentoActionLink}>
+              {activeTripPreview ? `${t('Open route')} →` : `${t('Plan trip')} →`}
+            </Text>
           </Pressable>
 
-          {/* 3. Quick destination pills */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.discoveryRow}
-          >
-            {DISCOVERY_CHIPS.slice(0, 4).map((chip) => {
-              const active = query.toLowerCase() === chip.query.toLowerCase();
-              return (
-                <Pressable
-                  key={chip.label}
-                  onPress={() => run(chip.query)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  style={[
-                    styles.discoveryChip,
-                    active && styles.discoveryChipActive,
-                  ]}
-                >
-                  <Text style={[styles.discoveryChipText, active && styles.discoveryChipTextActive]}>
-                    {chip.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+          <View style={styles.bentoRightCol}>
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                router.push(routes.map() as never);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={t('Open 3D Globe Map')}
+              style={[
+                styles.bentoMapTile,
+                {
+                  backgroundColor: isDark ? '#1A2B36' : '#D5E9F4',
+                  borderColor: isDark ? '#2D4759' : '#BBD8E8',
+                },
+              ]}
+            >
+              <View style={styles.bentoMapDot} />
+              <View>
+                <Text style={[styles.bentoMiniTitle, { color: isDark ? '#F5F2EC' : '#1B1A17' }]}>
+                  {t('3D Globe')}
+                </Text>
+                <Text style={[styles.bentoMiniSub, { color: isDark ? '#B7D4E6' : '#3B5568' }]}>
+                  {hotels.length ? `${hotels.length.toLocaleString()} stays` : '3,967 stays'}
+                </Text>
+              </View>
+            </Pressable>
+
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                router.push('/compare' as never);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={t('Compare Hotels')}
+              style={styles.bentoCompareTile}
+            >
+              <Text style={styles.bentoCompareText}>{t('Compare VS')}</Text>
+              <Text style={styles.bentoCompareArrow}>→</Text>
+            </Pressable>
+          </View>
         </View>
 
-        {/* Quiet bottom-left scroll hint */}
-        <Pressable
-          onPress={() => {
-            lightImpact();
-            scrollRef.current?.scrollTo({ y: heroHeight - 24, animated: true });
-          }}
-          style={[styles.scrollHint, { left: insets.left + 16, bottom: insets.bottom + 14 }]}
-          accessibilityRole="button"
-          accessibilityLabel={t('Scroll for filmed stays and picks')}
+        {/* 3. Quick Discovery Filter Strip */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.discoveryRow}
         >
-          <Ionicons name="chevron-down" size={14} color="rgba(255,255,255,0.88)" />
-          <Text style={styles.scrollHintText}>{t('Filmed stays & picks')}</Text>
-        </Pressable>
-      </View>
+          {DISCOVERY_CHIPS.map((chip) => {
+            const active = query.toLowerCase() === chip.query.toLowerCase();
+            return (
+              <Pressable
+                key={chip.label}
+                onPress={() => run(chip.query)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                style={[
+                  styles.bentoFilterPill,
+                  {
+                    backgroundColor: active
+                      ? '#1B1A17'
+                      : isDark
+                        ? '#221E1B'
+                        : '#FFFFFF',
+                    borderColor: active
+                      ? '#1B1A17'
+                      : isDark
+                        ? '#383029'
+                        : '#E6D6C5',
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.bentoFilterText,
+                    { color: active ? '#FFFFFF' : colors.inkPrimary },
+                  ]}
+                >
+                  {chip.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
 
-      <View
-        style={[
-          styles.bodyWrap,
-          { backgroundColor: colors.sand },
-        ]}
-      >
-      <View style={[styles.body, { paddingLeft: insets.left + horizontalPadding, paddingRight: insets.right + horizontalPadding }]}>
         {query ? (
           <View style={styles.section}>
             <View style={styles.understood}>
@@ -560,43 +678,54 @@ export function TripHome() {
               </Text>
             )}
           </View>
-        ) : (
-          /* Compact, high-contrast Trip Planner Feature Card right on the Home screen */
-          <View
-            style={[
-              styles.tripFeatureCard,
-              {
-                backgroundColor: isDark ? '#221E1B' : '#FFFFFF',
-                borderColor: isDark ? '#36302B' : '#DFCFC0',
-              },
-            ]}
-          >
-            <View style={styles.tripFeatureTop}>
-              <View style={{ flex: 1, gap: 3 }}>
-                <Text style={[styles.eyebrow, { color: colors.accent }]}>{t('Trip Planner')}</Text>
-                <Text style={[styles.tripFeatureTitle, { color: colors.inkPrimary }]}>
-                  {t('Build a multi-hotel itinerary')}
-                </Text>
-                <Text style={[styles.tripFeatureSub, { color: colors.inkSecondary }]}>
-                  {t('Live multi-night rates · Route map · Share card')}
-                </Text>
-              </View>
+        ) : topRatedHotels.length ? (
+          /* 4. Option A Swipeable ShareCardV2 Carousel (% Score Above Photo) */
+          <View style={styles.section}>
+            <View style={styles.rowBetween}>
+              <Text style={[styles.eyebrow, { color: colors.inkSecondary }]}>{t('TOP STAYODDS RIGHT NOW')}</Text>
               <Pressable
-                style={styles.tripFeatureBtn}
                 onPress={() => {
                   lightImpact();
-                  router.push(routes.trips() as never);
+                  router.push('/explore' as never);
                 }}
-                accessibilityRole="button"
-                accessibilityLabel={t('Open Trip Planner')}
               >
-                <Text style={styles.tripFeatureBtnText}>
-                  {tripCollections.length ? `${t('Open')} (${tripCollections.length})` : t('Start →')}
+                <Text style={[styles.seeAll, { color: colors.accent }]}>
+                  All {hotels.length.toLocaleString()} →
                 </Text>
               </Pressable>
             </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.shareStrip}
+            >
+              {topRatedHotels.map(({ hotel: h, odds }) => (
+                <Pressable
+                  key={h.id}
+                  onPress={() => open(h)}
+                  style={[
+                    styles.miniShareCard,
+                    {
+                      backgroundColor: isDark ? '#251F1B' : '#FFEFE4',
+                      borderColor: isDark ? '#3E322A' : '#F2D7C3',
+                    },
+                  ]}
+                >
+                  <View style={styles.miniShareHead}>
+                    <Text style={styles.miniShareOdds}>{odds}%</Text>
+                    <Text style={[styles.miniShareLoc, { color: colors.inkSecondary }]} numberOfLines={1}>
+                      {h.country}
+                    </Text>
+                  </View>
+                  <Text style={[styles.miniShareName, { color: colors.inkPrimary }]} numberOfLines={1}>
+                    {h.name}
+                  </Text>
+                  <Image source={{ uri: h.thumbnail }} style={styles.miniShareImg} resizeMode="cover" />
+                </Pressable>
+              ))}
+            </ScrollView>
           </View>
-        )}
+        ) : null}
 
         {videos.length ? (
           <View style={styles.section}>
@@ -1034,5 +1163,269 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontFamily: Fonts.sansBold,
     fontWeight: '800',
+  },
+  bannerBrandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  bannerLogo: {
+    width: 26,
+    height: 26,
+    borderRadius: 7,
+  },
+  bannerWordmark: {
+    color: '#FFFFFF',
+    fontSize: 21,
+    fontFamily: Fonts.serifBold,
+    fontWeight: '800',
+    letterSpacing: -0.5,
+    textShadowColor: 'rgba(0,0,0,0.35)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
+  },
+  bannerSpotlight: {
+    position: 'absolute',
+    zIndex: 5,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  bannerKicker: {
+    color: 'rgba(255,255,255,0.88)',
+    fontSize: 10,
+    fontFamily: Fonts.sansExtra,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+  },
+  bannerTitle: {
+    color: '#FFFFFF',
+    fontSize: 20,
+    fontFamily: Fonts.serifBold,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+    textShadowColor: 'rgba(0,0,0,0.4)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 5,
+  },
+  bannerSub: {
+    color: 'rgba(255,255,255,0.88)',
+    fontSize: 12,
+    fontFamily: Fonts.sansSemi,
+    fontWeight: '600',
+  },
+  bannerOddsPill: {
+    backgroundColor: '#FFEFE4',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 16,
+    shadowColor: '#000',
+    shadowOpacity: 0.22,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+  },
+  bannerOddsNum: {
+    color: '#E8501A',
+    fontSize: 20,
+    fontFamily: Fonts.sansExtra,
+    fontWeight: '900',
+    letterSpacing: -0.6,
+  },
+  bannerExplorePill: {
+    backgroundColor: 'rgba(15, 28, 36, 0.62)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.35)',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+  },
+  bannerExploreText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontFamily: Fonts.sansBold,
+    fontWeight: '800',
+  },
+  bentoSheet: {
+    marginTop: -22,
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    zIndex: 4,
+  },
+  bentoSearchPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: 18,
+    borderWidth: 1,
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+    shadowColor: '#1B1A17',
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
+  },
+  bentoRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 12,
+  },
+  bentoTripTile: {
+    flex: 1.32,
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 13,
+    justifyContent: 'space-between',
+    minHeight: 132,
+    gap: 8,
+  },
+  bentoTripTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  bentoKicker: {
+    fontSize: 10.5,
+    fontFamily: Fonts.sansExtra,
+    fontWeight: '800',
+    letterSpacing: 0.9,
+  },
+  bentoBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  bentoBadgeText: {
+    fontSize: 11,
+    fontFamily: Fonts.sansBold,
+    fontWeight: '800',
+  },
+  bentoTripTitle: {
+    fontSize: 16.5,
+    fontFamily: Fonts.serifBold,
+    fontWeight: '800',
+    lineHeight: 20,
+  },
+  bentoTripSub: {
+    fontSize: 12,
+    fontFamily: Fonts.sans,
+  },
+  bentoActionLink: {
+    color: '#E8501A',
+    fontSize: 12.5,
+    fontFamily: Fonts.sansBold,
+    fontWeight: '800',
+  },
+  bentoRightCol: {
+    flex: 1,
+    gap: 10,
+  },
+  bentoMapTile: {
+    flex: 1,
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 12,
+    justifyContent: 'space-between',
+    minHeight: 78,
+  },
+  bentoMapDot: {
+    width: 11,
+    height: 11,
+    borderRadius: 6,
+    backgroundColor: '#E8501A',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    alignSelf: 'flex-end',
+  },
+  bentoMiniTitle: {
+    fontSize: 14,
+    fontFamily: Fonts.sansBold,
+    fontWeight: '800',
+  },
+  bentoMiniSub: {
+    fontSize: 11.5,
+    fontFamily: Fonts.sansSemi,
+    fontWeight: '600',
+  },
+  bentoCompareTile: {
+    borderRadius: 16,
+    backgroundColor: '#1B1A17',
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  bentoCompareText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontFamily: Fonts.sansBold,
+    fontWeight: '800',
+  },
+  bentoCompareArrow: {
+    color: '#FF8B5E',
+    fontSize: 14,
+    fontWeight: '900',
+  },
+  bentoFilterPill: {
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    marginTop: 12,
+  },
+  bentoFilterText: {
+    fontSize: 12.5,
+    fontFamily: Fonts.sansBold,
+    fontWeight: '700',
+  },
+  shareStrip: {
+    gap: 10,
+    paddingVertical: 2,
+  },
+  miniShareCard: {
+    width: 166,
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 11,
+    gap: 6,
+  },
+  miniShareHead: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  miniShareOdds: {
+    color: '#E8501A',
+    fontSize: 26,
+    fontFamily: Fonts.sansExtra,
+    fontWeight: '900',
+    letterSpacing: -0.8,
+    lineHeight: 28,
+  },
+  miniShareLoc: {
+    fontSize: 11,
+    fontFamily: Fonts.sansSemi,
+    fontWeight: '600',
+    flexShrink: 1,
+  },
+  miniShareName: {
+    fontSize: 13.5,
+    fontFamily: Fonts.serifBold,
+    fontWeight: '700',
+  },
+  seeAll: {
+    fontSize: 12.5,
+    fontFamily: Fonts.sansBold,
+    fontWeight: '800',
+  },
+  miniShareImg: {
+    width: '100%',
+    height: 82,
+    borderRadius: 12,
+    backgroundColor: '#E8DDD0',
   },
 });

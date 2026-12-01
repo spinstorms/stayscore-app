@@ -172,7 +172,7 @@ export function TripRouteMap({
             }
           }}
           properties={{
-            mapType: 'STANDARD' as never,
+            mapType: (fullBleed ? 'HYBRID' : 'STANDARD') as never,
             elevation: 'REALISTIC' as never,
           }}
           uiSettings={{
