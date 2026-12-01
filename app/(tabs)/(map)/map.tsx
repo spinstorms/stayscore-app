@@ -1,12 +1,12 @@
 import { fmtNum } from '../../../lib/format';
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  Image,
   NativeScrollEvent,
   NativeSyntheticEvent,
   Pressable,
@@ -646,7 +646,7 @@ export function WorldMapScreen() {
           onPress={() => handleSelectById(hotel.id, true, false)}
           accessibilityLabel={`Fly to ${hotel.name}`}
         >
-          <Image source={{ uri: hotel.thumbnail }} style={styles.selectedThumb} />
+          <Image source={{ uri: hotel.thumbnail }} style={styles.selectedThumb} contentFit="cover" cachePolicy="memory-disk" />
           <View style={{ flex: 1 }}>
             <View style={styles.bedBadgeRow}>
               <View

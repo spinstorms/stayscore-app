@@ -126,6 +126,8 @@ export function TripRouteMap({
     return cameraFor(bounds);
   }, [geoStops, geoSearchPins, focusHotel, bounds]);
 
+  const initialCameraRef = useRef(camera);
+
   const stopKey = `${geoStops.map((h) => h.id).join(',')}|${geoSearchPins.map((h) => h.id).join(',')}|${focusHotel?.id || ''}`;
 
   const [tourIdx, setTourIdx] = useState<number | null>(null);
@@ -255,7 +257,7 @@ export function TripRouteMap({
         <AppleMaps.View
           ref={appleRef}
           style={StyleSheet.absoluteFill}
-          cameraPosition={camera}
+          cameraPosition={initialCameraRef.current}
           colorScheme={'LIGHT' as never}
           markers={[]}
           annotations={[
@@ -319,7 +321,7 @@ export function TripRouteMap({
         <GoogleMaps.View
           ref={googleRef}
           style={StyleSheet.absoluteFill}
-          cameraPosition={camera}
+          cameraPosition={initialCameraRef.current}
           colorScheme={isDark ? ('DARK' as never) : ('LIGHT' as never)}
           markers={geoStops.map((h, i) => ({
             id: h.id,

@@ -3,6 +3,7 @@ import { buildFlightStatusUrl, checkStarlinkStatus } from '../lib/flights';
 import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -10,7 +11,6 @@ import {
   Alert,
   Animated,
   FlatList,
-  Image,
   Modal,
   PanResponder,
   Pressable,

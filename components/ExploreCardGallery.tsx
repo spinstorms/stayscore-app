@@ -1,7 +1,7 @@
+import { Image } from 'expo-image';
 import React, { useMemo, useRef, useState } from 'react';
 import {
   FlatList,
-  Image,
   LayoutChangeEvent,
   NativeScrollEvent,
   NativeSyntheticEvent,
@@ -58,7 +58,14 @@ export function ExploreCardGallery({
     return (
       <View style={[styles.wrap, { height }]}>
         {photos[0] ? (
-          <Image source={{ uri: photos[0] }} style={styles.img} resizeMode="cover" />
+          <Image
+            source={{ uri: photos[0] }}
+            style={styles.img}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+            transition={140}
+            recyclingKey={photos[0]}
+          />
         ) : null}
       </View>
     );
@@ -96,12 +103,26 @@ export function ExploreCardGallery({
               accessibilityRole="imagebutton"
               accessibilityLabel="Open hotel breakdown"
             >
-              <Image source={{ uri: item }} style={styles.img} resizeMode="cover" />
+              <Image
+                source={{ uri: item }}
+                style={styles.img}
+                contentFit="cover"
+                cachePolicy="memory-disk"
+                transition={140}
+                recyclingKey={item}
+              />
             </Pressable>
           )}
         />
       ) : (
-        <Image source={{ uri: photos[0] }} style={styles.img} resizeMode="cover" />
+        <Image
+          source={{ uri: photos[0] }}
+          style={styles.img}
+          contentFit="cover"
+          cachePolicy="memory-disk"
+          transition={140}
+          recyclingKey={photos[0]}
+        />
       )}
 
       {/* Pagination dots positioned clear of top pills and bottom frosted card */}

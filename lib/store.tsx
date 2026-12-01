@@ -379,7 +379,7 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
     if (prefetchedRef.current || !hotels.length) return;
     prefetchedRef.current = true;
     const urls = hotels
-      .slice(0, 24)
+      .slice(0, 12)
       .map((h) => h.thumbnail)
       .filter((u): u is string => typeof u === 'string' && u.startsWith('http'));
     if (urls.length > 0) {
