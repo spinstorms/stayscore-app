@@ -11,6 +11,7 @@ import { openExternalUrl } from '../../../lib/api';
 import { useAdaptiveLayout } from '../../../lib/layout';
 import { ordinal } from '../../../lib/ranks';
 import { INSIGHTS_PAGE_URL, loadSiteInsights, SITE_URL, TIER_ORDER, type RangeStat, type SiteInsights } from '../../../lib/siteInsights';
+import { resolveBrandLogoSource, resolveHotelPhotoSource } from '../../../lib/bundledMedia';
 import { useStayOdds } from '../../../lib/store';
 import { t } from '../../../lib/i18n';
 import { RankListModal, rankListFor, rankSlug } from '../../../components/RankListModal';
@@ -277,14 +278,14 @@ export function InsightsScreen() {
                 }}
               >
                 {topHotel?.thumbnail ? (
-                  <Image source={{ uri: topHotel.thumbnail }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+                  <Image source={resolveHotelPhotoSource(topHotel.id, topHotel.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
                 ) : null}
                 <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.50)' }]} />
 
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 2 }}>
                   {logoUrl ? (
                     <View style={{ backgroundColor: '#FFFFFF', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 4, maxWidth: 112 }}>
-                      <Image source={{ uri: logoUrl }} style={{ width: 78, height: 18 }} contentFit="contain" cachePolicy="memory-disk" />
+                      <Image source={resolveBrandLogoSource(b.logo || b.brand, logoUrl) || { uri: logoUrl }} style={{ width: 78, height: 18 }} contentFit="contain" cachePolicy="memory-disk" />
                     </View>
                   ) : (
                     <View style={{ backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 }}>
@@ -643,7 +644,7 @@ function RangeRows({ rows, min }: { rows: { label: string; stat: RangeStat; logo
       {rows.map((r) => (
         <Pressable key={r.label} onPress={() => setOpenRow(openRow === r.label ? null : r.label)} style={styles.rrRow}>
           <View style={styles.rrLabelRow}>
-            {r.logo ? <Image source={{ uri: SITE_URL + r.logo }} style={styles.rrLogo} contentFit="contain" cachePolicy="memory-disk" /> : null}
+            {r.logo ? <Image source={resolveBrandLogoSource(r.logo, SITE_URL + r.logo) || { uri: SITE_URL + r.logo }} style={styles.rrLogo} contentFit="contain" cachePolicy="memory-disk" /> : null}
             <Text style={styles.rrLabel} numberOfLines={1}>
               {r.label}
             </Text>
@@ -862,7 +863,8 @@ function BrandStoryLogo({ uri, label }: { uri: string; label: string }) {
   }, [uri]);
   const words = label.replace(/[^A-Za-z0-9\s&]/g, '').trim().split(/\s+/).filter(Boolean);
   const initials = !words.length ? 'H' : words.length === 1 ? words[0].slice(0, 2).toUpperCase() : (words[0][0] + words[1][0]).toUpperCase();
-  if (failed) {
+  const src = resolveBrandLogoSource(uri, uri);
+  if (failed || !src) {
     return (
       <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: '#1D1916', alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ fontSize: 13, fontWeight: '900', color: '#FF8C5A', letterSpacing: 0.5 }}>{initials}</Text>
@@ -871,7 +873,7 @@ function BrandStoryLogo({ uri, label }: { uri: string; label: string }) {
   }
   return (
     <Image
-      source={{ uri }}
+      source={src}
       style={{ width: 42, height: 42 }}
       contentFit="contain"
       cachePolicy="memory-disk"

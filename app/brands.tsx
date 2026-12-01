@@ -7,6 +7,7 @@ import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { useAdaptiveLayout, useSideInsetStyle } from '../lib/layout';
 import { computeStayOdds } from '../lib/scoring';
+import { resolveBrandLogoSource } from '../lib/bundledMedia';
 import { SITE_URL } from '../lib/siteInsights';
 import { useStayOdds } from '../lib/store';
 import { useThemeColors } from '../lib/theme';
@@ -68,15 +69,16 @@ function BrandCircleLogo({ name }: { name: string }) {
   const [failed, setFailed] = useState(false);
   const words = name.replace(/[^A-Za-z0-9\s&]/g, '').trim().split(/\s+/).filter(Boolean);
   const initials = !words.length ? 'H' : words.length === 1 ? words[0].slice(0, 2).toUpperCase() : (words[0][0] + words[1][0]).toUpperCase();
+  const src = resolveBrandLogoSource(brandSlug(name), logoUriForBrand(name));
   return (
     <View style={styles.logoRing}>
-      {failed ? (
+      {failed || !src ? (
         <View style={styles.monoCircle}>
           <Text style={styles.monoText}>{initials}</Text>
         </View>
       ) : (
         <Image
-          source={{ uri: logoUriForBrand(name) }}
+          source={src}
           style={styles.logoImg}
           contentFit="contain"
           cachePolicy="memory-disk"

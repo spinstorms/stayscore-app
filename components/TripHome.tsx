@@ -21,6 +21,7 @@ import { routes } from '../lib/nav';
 import { openExternalUrl } from '../lib/api';
 import { BRAND } from '../lib/brand';
 import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../lib/i18n';
+import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 
 const guest = (h: Hotel) => h.verifiedGuest?.licensed?.normalized100 ?? 0;
 const SHOW = 24;
@@ -235,7 +236,7 @@ export function TripHome() {
         onPress={() => open(h)}
       >
         {h.thumbnail ? (
-          <ExpoImage source={{ uri: h.thumbnail }} style={[styles.cardImg, { borderRadius: 14 }]} contentFit="cover" cachePolicy="memory-disk" />
+          <ExpoImage source={resolveHotelPhotoSource(h.id, h.thumbnail)} style={[styles.cardImg, { borderRadius: 14 }]} contentFit="cover" cachePolicy="memory-disk" />
         ) : (
           <View style={[styles.cardImg, { borderRadius: 14 }]} />
         )}
@@ -873,7 +874,7 @@ export function TripHome() {
                           padding: 10,
                         }}
                       >
-                        <ExpoImage source={{ uri: h.thumbnail }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+                        <ExpoImage source={resolveHotelPhotoSource(h.id, h.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
                         <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.34)' }]} />
                         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 2 }}>
                           <View style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>
