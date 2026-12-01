@@ -436,110 +436,71 @@ export function TripHome() {
           </View>
         </View>
       </Modal>
-      {focused ? <StatusBar style="light" /> : null}
+      {focused ? <StatusBar style={isDark ? 'light' : 'dark'} /> : null}
+
+      {/* Clean Airy Header (no giant hero banner squeezing the page down) */}
       <View
-        style={[styles.hero, { minHeight: bannerHeight, height: bannerHeight }]}
+        style={{
+          paddingTop: insets.top + 10,
+          paddingLeft: insets.left + horizontalPadding,
+          paddingRight: insets.right + horizontalPadding,
+          paddingBottom: 6,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          backgroundColor: colors.sand,
+        }}
       >
-        {/* Top floating header bar: StayOdds wordmark + secondary shortcuts on folded Android + Language pill */}
-        <View
-          style={[
-            styles.topBarRow,
-            { top: insets.top + 10, left: insets.left + 16, right: insets.right + 16 },
-          ]}
-          pointerEvents="box-none"
-        >
-          <View style={styles.bannerBrandRow}>
-            <Image source={require('../assets/images/stayodds-logo.png')} style={styles.bannerLogo} />
-            <Text style={styles.bannerWordmark}>
-              StayOdds<Text style={{ color: '#E8501A' }}>.</Text>
-            </Text>
-          </View>
-
-          <View style={styles.headerPillsLeft}>
-            <Pressable
-              onPress={() => {
-                lightImpact();
-                router.push(routes.watch() as never);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={t('Watch our YouTube hotel reviews')}
-              style={styles.ytTopPill}
-            >
-              <Ionicons name="logo-youtube" size={16} color="#FFFFFF" />
-              <Text style={styles.ytTopPillText}>{t('Watch')}</Text>
-            </Pressable>
-
-            {process.env.EXPO_OS !== 'ios' && !isSplitScreen ? (
-              <Pressable
-                onPress={() => {
-                  lightImpact();
-                  router.push(routes.insights() as never);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={t('Insights')}
-              >
-                <GlassSurface
-                  glassStyle="regular"
-                  interactive
-                  colorScheme="dark"
-                  style={styles.headerPill}
-                  fallbackStyle={styles.headerPillFallback}
-                >
-                  <Ionicons name="stats-chart-outline" size={14} color="#FFFFFF" />
-                  <Text style={styles.headerPillText}>{t('Insights')}</Text>
-                </GlassSurface>
-              </Pressable>
-            ) : null}
-
-            <Pressable
-              onPress={() => {
-                lightImpact();
-                setLangOpen(true);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={t('Language')}
-            >
-              <GlassSurface
-                glassStyle="regular"
-                interactive
-                colorScheme="dark"
-                style={styles.headerPill}
-                fallbackStyle={styles.headerPillFallback}
-              >
-                <Ionicons name="globe-outline" size={15} color="#FFFFFF" />
-                <Text style={styles.headerPillText}>{getLanguage().split('-')[0].toUpperCase()}</Text>
-              </GlassSurface>
-            </Pressable>
-          </View>
+        <View style={styles.bannerBrandRow}>
+          <Image source={require('../assets/images/stayodds-logo.png')} style={styles.bannerLogo} />
+          <Text style={[styles.bannerWordmark, { color: colors.inkPrimary, textShadowColor: 'transparent' }]}>
+            StayOdds<Text style={{ color: '#E8501A' }}>.</Text>
+          </Text>
         </View>
 
-        <RotatingTopBanner
-          slides={bannerSlides}
-          height={bannerHeight}
-          captionInset={{
-            left: insets.left + 16,
-            right: insets.right + 16,
-            bottom: 34,
-          }}
-          onPressSlide={(sl) => {
-            if (sl.kind === 'hotel') {
-              open(sl.hotel);
-            } else {
-              run(sl.query);
-            }
-          }}
-        />
+        <View style={styles.headerPillsLeft}>
+          <Pressable
+            onPress={() => {
+              lightImpact();
+              router.push(routes.watch() as never);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t('Watch our YouTube hotel reviews')}
+            style={styles.ytTopPill}
+          >
+            <Ionicons name="logo-youtube" size={16} color="#FFFFFF" />
+            <Text style={styles.ytTopPillText}>{t('Watch')}</Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => {
+              lightImpact();
+              setLangOpen(true);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t('Language')}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 5,
+              paddingHorizontal: 11,
+              paddingVertical: 7,
+              borderRadius: 999,
+              backgroundColor: isDark ? '#251F1B' : '#FFFFFF',
+              borderWidth: 1,
+              borderColor: isDark ? '#3A312B' : '#E5D6C6',
+            }}
+          >
+            <Ionicons name="globe-outline" size={15} color={colors.inkPrimary} />
+            <Text style={{ fontSize: 12, fontWeight: '800', color: colors.inkPrimary }}>
+              {getLanguage().split('-')[0].toUpperCase()}
+            </Text>
+          </Pressable>
+        </View>
       </View>
 
-      {/* Option A: ShareCard Bento Warm-Sand Sheet rising cleanly over the bottom edge of the rotating banner */}
-      <View
-        style={[
-          styles.bodyWrap,
-          styles.bentoSheet,
-          { backgroundColor: colors.sand },
-        ]}
-      >
-      <View style={[styles.body, { paddingLeft: insets.left + horizontalPadding, paddingRight: insets.right + horizontalPadding, paddingTop: 18 }]}>
+      <View style={[styles.bodyWrap, { backgroundColor: colors.sand }]}>
+      <View style={[styles.body, { paddingLeft: insets.left + horizontalPadding, paddingRight: insets.right + horizontalPadding, paddingTop: 10 }]}>
         {/* 1. Smart "Where to go" Search Pill */}
         <View
           style={[
@@ -774,7 +735,7 @@ export function TripHome() {
                     style={[
                       twoCol ? styles.cardHalf : { width: '100%' },
                       {
-                        minHeight: 220,
+                        minHeight: 280,
                         borderRadius: 24,
                         overflow: 'hidden',
                         backgroundColor: '#1D1916',
@@ -796,7 +757,7 @@ export function TripHome() {
                         cachePolicy="memory-disk"
                       />
                     ) : null}
-                    <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.48)' }]} />
+                    <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.38)' }]} />
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 2 }}>
                       <View style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
                         <Text style={{ color: '#FFFFFF', fontSize: 10.5, fontWeight: '900', letterSpacing: 0.8 }}>
@@ -809,11 +770,11 @@ export function TripHome() {
                         </Text>
                       </View>
                     </View>
-                    <View style={{ zIndex: 2, backgroundColor: 'rgba(20,18,16,0.72)', borderRadius: 16, padding: 12, gap: 3 }}>
+                    <View style={{ zIndex: 2, backgroundColor: 'rgba(20,18,16,0.74)', borderRadius: 16, padding: 13, gap: 3 }}>
                       <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900', letterSpacing: -0.3 }} numberOfLines={1}>
                         {spotlightTrip ? spotlightTrip.name : t('Multi-Hotel Trip Planner')}
                       </Text>
-                      <Text style={{ color: 'rgba(255,255,255,0.82)', fontSize: 12, fontWeight: '600' }} numberOfLines={2}>
+                      <Text style={{ color: 'rgba(255,255,255,0.84)', fontSize: 12.5, fontWeight: '600' }} numberOfLines={2}>
                         {routeLine}
                       </Text>
                     </View>
@@ -821,71 +782,129 @@ export function TripHome() {
                 );
               })()}
 
-              {/* Card 2: The Uncharted Itinerary YouTube Spotlight */}
-              {videos.length ? (
-                <View
-                  style={[
-                    twoCol ? styles.cardHalf : { width: '100%' },
-                    {
-                      backgroundColor: '#1D1916',
-                      borderRadius: 24,
-                      padding: 16,
-                      justifyContent: 'space-between',
-                      gap: 10,
-                      shadowColor: '#1B1A17',
-                      shadowOpacity: 0.16,
-                      shadowRadius: 16,
-                      shadowOffset: { width: 0, height: 8 },
-                      elevation: 6,
-                    },
-                  ]}
-                >
-                  <View style={styles.rowBetween}>
-                    <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
-                      <Text style={{ fontSize: 10, fontWeight: '800', letterSpacing: 1.1, color: '#FF8C5A', textTransform: 'uppercase' }}>
-                        {t('THE UNCHARTED ITINERARY')}
-                      </Text>
-                      <Text style={{ fontSize: 16.5, fontWeight: '900', color: '#FFFFFF', marginTop: 1 }} numberOfLines={1}>
-                        {t('Watch our latest stays')}
-                      </Text>
+              {/* Card 2: The Uncharted Itinerary YouTube Spotlight (clean hotel photo or destination area photo, never busy YT thumbnail) */}
+              {videos.length ? (() => {
+                const v = videos[0];
+                const titleLower = (v.title || '').toLowerCase();
+                // 1. Try exact videoId match or hotel name match
+                let matchedHotel =
+                  hotels.find((h) => h.videoId && h.videoId === v.id && h.thumbnail) ||
+                  hotels.find((h) => {
+                    const shortName = h.name.split(',')[0].replace(/^The\s+/i, '').trim().toLowerCase();
+                    return shortName.length >= 5 && titleLower.includes(shortName) && h.thumbnail;
+                  });
+                // 2. If vlog / no exact hotel match, match destination area mentioned in title (e.g. Bali, Maldives, Thailand, Tokyo...)
+                if (!matchedHotel) {
+                  const areaKeywords = ['bali', 'lombok', 'gili', 'maldives', 'bangkok', 'thailand', 'tokyo', 'japan', 'dubai', 'seychelles', 'greece', 'italy', 'paris', 'london', 'switzerland', 'singapore', 'vietnam', 'krabi', 'koh samui'];
+                  const areaHit = areaKeywords.find((kw) => titleLower.includes(kw));
+                  if (areaHit) {
+                    matchedHotel =
+                      hotels.find((h) => h.thumbnail && (`${h.location} ${h.country}`).toLowerCase().includes(areaHit) && h.visitedByUs) ||
+                      hotels.find((h) => h.thumbnail && (`${h.location} ${h.country}`).toLowerCase().includes(areaHit));
+                  }
+                }
+                const cleanPhoto = matchedHotel
+                  ? resolveHotelPhotoSource(matchedHotel.id, matchedHotel.thumbnail)
+                  : require('../assets/images/hero/bali.jpg');
+
+                return (
+                  <Pressable
+                    onPress={() => {
+                      lightImpact();
+                      openExternalUrl(v.url);
+                    }}
+                    style={[
+                      twoCol ? styles.cardHalf : { width: '100%' },
+                      {
+                        minHeight: 280,
+                        borderRadius: 24,
+                        overflow: 'hidden',
+                        backgroundColor: '#1D1916',
+                        padding: 16,
+                        justifyContent: 'space-between',
+                        shadowColor: '#1B1A17',
+                        shadowOpacity: 0.16,
+                        shadowRadius: 16,
+                        shadowOffset: { width: 0, height: 8 },
+                        elevation: 6,
+                      },
+                    ]}
+                  >
+                    <ExpoImage
+                      source={cleanPhoto}
+                      style={StyleSheet.absoluteFill}
+                      contentFit="cover"
+                      cachePolicy="memory-disk"
+                    />
+                    <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.42)' }]} />
+
+                    <View style={[styles.rowBetween, { zIndex: 2 }]}>
+                      <View style={{ backgroundColor: 'rgba(20,18,16,0.74)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                        <Ionicons name="logo-youtube" size={12} color="#FF4E45" />
+                        <Text style={{ fontSize: 10, fontWeight: '900', letterSpacing: 0.8, color: '#FFFFFF', textTransform: 'uppercase' }}>
+                          {t('THE UNCHARTED ITINERARY')}
+                        </Text>
+                      </View>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Pressable
+                          style={styles.subChipInline}
+                          accessibilityRole="button"
+                          accessibilityLabel="Subscribe on YouTube"
+                          onPress={(e) => {
+                            e.stopPropagation?.();
+                            openExternalUrl(`${BRAND.youtubeChannelUrl}?sub_confirmation=1`);
+                          }}
+                        >
+                          <Text style={styles.subChipInlineText}>{t('Subscribe')}</Text>
+                        </Pressable>
+                        <Pressable
+                          onPress={(e) => {
+                            e.stopPropagation?.();
+                            router.push(routes.watch() as never);
+                          }}
+                          hitSlop={8}
+                          style={{
+                            backgroundColor: 'rgba(20,18,16,0.74)',
+                            borderRadius: 999,
+                            paddingHorizontal: 10,
+                            paddingVertical: 5,
+                          }}
+                        >
+                          <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '700' }}>{t('All')}</Text>
+                        </Pressable>
+                      </View>
                     </View>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                      <Pressable
-                        style={styles.subChipInline}
-                        accessibilityRole="button"
-                        accessibilityLabel="Subscribe on YouTube"
-                        onPress={() => openExternalUrl(`${BRAND.youtubeChannelUrl}?sub_confirmation=1`)}
-                      >
-                        <Ionicons name="logo-youtube" size={13} color="#FFFFFF" />
-                        <Text style={styles.subChipInlineText}>{t('Subscribe')}</Text>
-                      </Pressable>
-                      <Pressable
-                        onPress={() => router.push(routes.watch() as never)}
-                        hitSlop={8}
+
+                    <View style={{ alignItems: 'center', justifyContent: 'center', zIndex: 2 }}>
+                      <View
                         style={{
-                          backgroundColor: 'rgba(255,255,255,0.12)',
-                          borderRadius: 999,
-                          paddingHorizontal: 10,
-                          paddingVertical: 5,
+                          width: 54,
+                          height: 54,
+                          borderRadius: 27,
+                          backgroundColor: 'rgba(255,255,255,0.92)',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          shadowColor: '#000',
+                          shadowOpacity: 0.25,
+                          shadowRadius: 10,
+                          shadowOffset: { width: 0, height: 4 },
                         }}
                       >
-                        <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '700' }}>{t('All')}</Text>
-                      </Pressable>
+                        <Ionicons name="play" size={24} color="#1D1916" style={{ marginLeft: 3 }} />
+                      </View>
                     </View>
-                  </View>
-                  <View style={{ gap: 6 }}>
-                    <InlineVideo
-                      url={videos[0].url}
-                      thumbnail={videos[0].thumbnail || videos[0].fallbackThumbnail}
-                      badge="The Uncharted Itinerary"
-                      style={{ borderRadius: 16 }}
-                    />
-                    <Text style={[styles.cardName, { color: '#FFFFFF', fontSize: 13.5 }]} numberOfLines={1}>
-                      {videos[0].title}
-                    </Text>
-                  </View>
-                </View>
-              ) : null}
+
+                    <View style={{ zIndex: 2, backgroundColor: 'rgba(20,18,16,0.74)', borderRadius: 16, padding: 13, gap: 2 }}>
+                      <Text style={{ color: '#FF8C5A', fontSize: 10, fontWeight: '800', letterSpacing: 0.8, textTransform: 'uppercase' }}>
+                        {t('Watch our latest stays')}
+                      </Text>
+                      <Text style={{ color: '#FFFFFF', fontSize: 15.5, fontWeight: '900', lineHeight: 20 }} numberOfLines={2}>
+                        {v.title}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })() : null}
             </View>
           </>
         )}

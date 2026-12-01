@@ -55,3 +55,4 @@ Remove rating dates
 2026-12-01T17:14:13Z fix-brand-explore-filter-and-compare-white-line
 2026-12-01T17:49:46Z push-option-c-centered-home-to-1.0.1
 2026-12-01T17:56:53Z clean-option-c-home-no-duplicates
+2026-12-01T18:06:28Z remove-hero-banner-clean-hotel-photo-watch-card
