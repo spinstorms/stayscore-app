@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -641,36 +642,355 @@ export function StayOddsHomeScreen() {
         </View>
       ) : null}
 
+      {/* Unified Dark Espresso Passport Cockpit + Visual Storyline (Option A + Photo Story Bubbles) */}
       <View
-        style={[
-          styles.searchWrap,
-          { backgroundColor: colors.bgWhite, borderColor: searchFocused ? colors.accent : colors.border },
-        ]}
+        style={{
+          backgroundColor: '#1D1916',
+          borderRadius: 24,
+          padding: 14,
+          gap: 11,
+          shadowColor: '#1B1A17',
+          shadowOpacity: 0.16,
+          shadowRadius: 16,
+          shadowOffset: { width: 0, height: 8 },
+          elevation: 6,
+        }}
       >
-        <Ionicons name="search" size={17} color={searchFocused ? colors.accent : colors.inkSecondary} />
-        <TextInput
-          value={search}
-          onChangeText={setSearch}
-          onFocus={() => setSearchFocused(true)}
-          onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
-          onSubmitEditing={() => {
-            if (search.trim()) addRecentSearch(search);
-          }}
-          placeholder={`Search ${BRAND.name}: Maldives, Bali, Four Seasons...`}
-          placeholderTextColor={colors.inkMuted}
-          style={[styles.searchInput, { color: colors.inkPrimary }]}
-          returnKeyType="search"
-        />
-        {search ? (
-          <Pressable
-            onPress={() => {
-              lightImpact();
-              setSearch('');
+        {/* Top Row: Kicker + Compact Scope Pills */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+          <Text
+            style={{
+              fontSize: 10.5,
+              fontWeight: '800',
+              letterSpacing: 1.2,
+              color: '#FF8C5A',
+              textTransform: 'uppercase',
             }}
           >
-            <Ionicons name="close-circle" size={17} color={colors.inkSecondary} />
-          </Pressable>
-        ) : null}
+            EXPLORE {hotels.length.toLocaleString()} LUXURY STAYS
+          </Text>
+          {railFilters ? null : (
+            <View style={{ flexDirection: 'row', gap: 6 }}>
+              {(
+                [
+                  ['all', t('All')],
+                  ['visited', `▶ ${visitedCount}`],
+                  ['saved', `♥ ${savedCount}`],
+                ] as const
+              ).map(([val, lbl]) => {
+                const on = scope === val;
+                return (
+                  <Pressable
+                    key={val}
+                    onPress={() => {
+                      lightImpact();
+                      setScope(val);
+                      setRegion('All');
+                    }}
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 4,
+                      borderRadius: 999,
+                      backgroundColor: on ? '#E8501A' : 'rgba(255,255,255,0.12)',
+                      borderWidth: 1,
+                      borderColor: on ? '#E8501A' : 'rgba(255,255,255,0.16)',
+                    }}
+                  >
+                    <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700' }} numberOfLines={1}>
+                      {lbl}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+        </View>
+
+        {/* Crisp Pure-White Search Bar with Inline Filters Pill */}
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            backgroundColor: '#FFFFFF',
+            borderRadius: 16,
+            paddingLeft: 13,
+            paddingRight: 7,
+            paddingVertical: 6,
+          }}
+        >
+          <Ionicons name="search" size={16} color={searchFocused ? '#E8501A' : '#6B6257'} />
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
+            onSubmitEditing={() => {
+              if (search.trim()) addRecentSearch(search);
+            }}
+            placeholder={`Search ${BRAND.name}: Maldives, Bali, Four Seasons...`}
+            placeholderTextColor="#8B8176"
+            style={[styles.searchInput, { color: '#1B1A17', paddingVertical: 4 }]}
+            returnKeyType="search"
+          />
+          {search ? (
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                setSearch('');
+              }}
+              hitSlop={8}
+            >
+              <Ionicons name="close-circle" size={17} color="#6B6257" />
+            </Pressable>
+          ) : null}
+          {railFilters ? null : (
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                setFiltersOpen((o) => !o);
+              }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4,
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                borderRadius: 11,
+                backgroundColor: filtersOpen || activeFilterLabels.length > 0 ? '#E8501A' : '#FFEFE4',
+              }}
+            >
+              <Ionicons
+                name="options-outline"
+                size={14}
+                color={filtersOpen || activeFilterLabels.length > 0 ? '#FFFFFF' : '#C2410C'}
+              />
+              <Text
+                style={{
+                  fontSize: 11.5,
+                  fontWeight: '800',
+                  color: filtersOpen || activeFilterLabels.length > 0 ? '#FFFFFF' : '#C2410C',
+                }}
+              >
+                {t('Filters')}
+                {activeFilterLabels.length ? ` (${activeFilterLabels.length})` : ''}
+              </Text>
+            </Pressable>
+          )}
+        </View>
+
+        {/* Visual Storyline — Instagram / Facebook Story-style Circular Photo Bubbles (Zero Icons/Emoji) */}
+        {(() => {
+          const pickRegionThumb = (regionMatch: string) =>
+            hotels.find((h) => h.region === regionMatch && h.thumbnail && /^https?:\/\//i.test(h.thumbnail))?.thumbnail;
+          const pickAwardThumb = () =>
+            hotels.find((h) => (h.officialAwards?.length ?? 0) > 0 && h.thumbnail && /^https?:\/\//i.test(h.thumbnail))?.thumbnail;
+          const pickTopThumb = () =>
+            hotels.find((h) => h.visitedByUs && h.thumbnail && /^https?:\/\//i.test(h.thumbnail))?.thumbnail;
+
+          type StoryBubble = {
+            key: string;
+            label: string;
+            localSrc?: number;
+            uri?: string;
+            active: boolean;
+            ringHot?: boolean;
+            showPlay?: boolean;
+            onPress: () => void;
+          };
+
+          const storyBubbles: StoryBubble[] = [
+            {
+              key: 'story-all',
+              label: t('All'),
+              localSrc: require('../../../assets/images/hero/seychelles.jpg'),
+              active: scope === 'all' && region === 'All',
+              onPress: () => {
+                lightImpact();
+                setScope('all');
+                setRegion('All');
+              },
+            },
+            {
+              key: 'story-filmed',
+              label: t('Filmed'),
+              localSrc: require('../../../assets/images/hero/maldives.jpg'),
+              active: scope === 'visited',
+              ringHot: true,
+              showPlay: true,
+              onPress: () => {
+                lightImpact();
+                setScope('visited');
+                setRegion('All');
+              },
+            },
+            {
+              key: 'story-maldives',
+              label: 'Maldives',
+              localSrc: require('../../../assets/images/hero/maldives.jpg'),
+              active: region === 'Maldives & Indian Ocean',
+              onPress: () => {
+                lightImpact();
+                setScope('all');
+                setRegion('Maldives & Indian Ocean');
+              },
+            },
+            {
+              key: 'story-asia',
+              label: t('Asia'),
+              localSrc: require('../../../assets/images/hero/bali.jpg'),
+              active: region === 'Asia',
+              onPress: () => {
+                lightImpact();
+                setScope('all');
+                setRegion('Asia');
+              },
+            },
+            {
+              key: 'story-europe',
+              label: t('Europe'),
+              uri: pickRegionThumb('Europe'),
+              localSrc: require('../../../assets/images/hero/bora-bora.jpg'),
+              active: region === 'Europe',
+              onPress: () => {
+                lightImpact();
+                setScope('all');
+                setRegion('Europe');
+              },
+            },
+            {
+              key: 'story-awards',
+              label: t('Awards'),
+              uri: pickAwardThumb(),
+              localSrc: require('../../../assets/images/hero/seychelles.jpg'),
+              active: false,
+              ringHot: true,
+              onPress: () => {
+                lightImpact();
+                router.push('/awards');
+              },
+            },
+            {
+              key: 'story-insights',
+              label: t('Insights'),
+              uri: pickTopThumb(),
+              localSrc: require('../../../assets/images/hero/bali.jpg'),
+              active: false,
+              ringHot: true,
+              onPress: () => {
+                lightImpact();
+                router.push(routes.insights() as never);
+              },
+            },
+            {
+              key: 'story-holidays',
+              label: t('Holidays'),
+              localSrc: require('../../../assets/images/hero/bora-bora.jpg'),
+              active: false,
+              onPress: () => {
+                lightImpact();
+                router.push(routes.holidays() as never);
+              },
+            },
+          ];
+
+          const covered = new Set(['All', 'Maldives & Indian Ocean', 'Asia', 'Europe']);
+          for (const r of regions) {
+            if (covered.has(r)) continue;
+            storyBubbles.push({
+              key: `story-reg-${r}`,
+              label: t(r).split('&')[0].trim(),
+              uri: pickRegionThumb(r),
+              localSrc: require('../../../assets/images/hero/seychelles.jpg'),
+              active: region === r,
+              onPress: () => {
+                lightImpact();
+                setScope('all');
+                setRegion(r);
+              },
+            });
+          }
+
+          return (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 12, paddingTop: 2, paddingBottom: 2, paddingRight: 6 }}
+            >
+              {storyBubbles.map((b) => {
+                const imgSource = b.uri ? { uri: b.uri } : b.localSrc!;
+                const ringColor = b.active
+                  ? '#E8501A'
+                  : b.ringHot
+                  ? '#FF7A45'
+                  : 'rgba(255,255,255,0.28)';
+                return (
+                  <Pressable
+                    key={b.key}
+                    onPress={b.onPress}
+                    style={{ alignItems: 'center', width: 64 }}
+                  >
+                    <View
+                      style={{
+                        width: 58,
+                        height: 58,
+                        borderRadius: 29,
+                        padding: 2.5,
+                        borderWidth: b.active ? 2.5 : 2,
+                        borderColor: ringColor,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        position: 'relative',
+                      }}
+                    >
+                      <Image
+                        source={imgSource}
+                        style={{
+                          width: 49,
+                          height: 49,
+                          borderRadius: 24.5,
+                          backgroundColor: '#2E2823',
+                        }}
+                        resizeMode="cover"
+                      />
+                      {b.showPlay ? (
+                        <View
+                          style={{
+                            position: 'absolute',
+                            bottom: 0,
+                            right: 0,
+                            width: 19,
+                            height: 19,
+                            borderRadius: 9.5,
+                            backgroundColor: '#DC2626',
+                            borderWidth: 2,
+                            borderColor: '#1D1916',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <Ionicons name="play" size={9} color="#FFFFFF" style={{ marginLeft: 1 }} />
+                        </View>
+                      ) : null}
+                    </View>
+                    <Text
+                      style={{
+                        marginTop: 5,
+                        fontSize: 11,
+                        fontWeight: b.active ? '800' : '600',
+                        color: b.active ? '#FF8C5A' : 'rgba(255,255,255,0.88)',
+                        textAlign: 'center',
+                      }}
+                      numberOfLines={1}
+                    >
+                      {b.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          );
+        })()}
       </View>
 
       {/* Quick-Switch Recent & Trending Destinations when search is focused */}
@@ -715,42 +1035,6 @@ export function StayOddsHomeScreen() {
           </ScrollView>
         </View>
       ) : null}
-
-      {railFilters ? null : (
-        <View style={[styles.scopeBar, { backgroundColor: colors.bgWhite, borderColor: colors.border }]}>
-          {(
-            [
-              ['all', `All (${hotels.length})`],
-              ['visited', `Verified (${visitedCount})`],
-              ['world', `Global (${worldCount})`],
-              ['saved', `♥ ${savedCount}`],
-            ] as const
-          ).map(([val, lbl]) => (
-            <Pressable
-              key={val}
-              onPress={() => {
-                lightImpact();
-                setScope(val);
-                setRegion('All');
-              }}
-              style={[
-                styles.scopeBtn,
-                scope === val && { backgroundColor: colors.accent },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.scopeText,
-                  { color: scope === val ? '#FFFFFF' : colors.inkSecondary },
-                ]}
-                numberOfLines={1}
-              >
-                {lbl}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      )}
 
       {/* Named Trip Shortlists row when viewing Saved */}
       {scope === 'saved' ? (
@@ -874,113 +1158,17 @@ export function StayOddsHomeScreen() {
         </ScrollView>
       ) : null}
 
-      {railFilters ? (
-        activeFilterLabels.length ? (
-          <View style={[styles.activeFilters, { backgroundColor: colors.bgWhite, borderColor: colors.border }]}>
-            <Ionicons name="funnel" size={12} color={colors.inkSecondary} />
-            <Text style={[styles.activeFiltersText, { color: colors.inkSecondary }]} numberOfLines={1}>
-              {activeFilterLabels.join(' · ')}
-            </Text>
-            <Pressable onPress={clearFilters} hitSlop={8}>
-              <Text style={[styles.activeFiltersClear, { color: colors.uncharted }]}>{t('Clear')}</Text>
-            </Pressable>
-          </View>
-        ) : null
-      ) : (
-        <View style={styles.quickLinks}>
-          <Pressable
-            onPress={() => setFiltersOpen((o) => !o)}
-            style={[
-              styles.quickLink,
-              { backgroundColor: colors.bgWhite, borderColor: colors.border },
-              (filtersOpen || activeFilterLabels.length > 0) && {
-                backgroundColor: colors.accentSoft,
-                borderColor: colors.accent,
-              },
-            ]}
-          >
-            <Ionicons name="options-outline" size={15} color={colors.inkPrimary} />
-            <Text style={[styles.quickLinkText, { color: colors.inkPrimary }]} numberOfLines={1}>
-              {t('Filters')}
-              {activeFilterLabels.length ? ` (${activeFilterLabels.length})` : ''}
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => router.push('/awards')}
-            style={[styles.quickLink, { backgroundColor: colors.bgWhite, borderColor: colors.border }]}
-            accessibilityLabel={t('Award lists')}
-          >
-            <Ionicons name="trophy-outline" size={15} color={colors.inkPrimary} />
-            <Text style={[styles.quickLinkText, { color: colors.inkPrimary }]} numberOfLines={1}>
-              {t('Awards')}
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => router.push(routes.holidays() as never)}
-            style={[styles.quickLink, { backgroundColor: colors.bgWhite, borderColor: colors.border }]}
-            accessibilityLabel={t('Holidays')}
-          >
-            <Ionicons name="gift-outline" size={15} color={colors.inkPrimary} />
-            <Text style={[styles.quickLinkText, { color: colors.inkPrimary }]} numberOfLines={1}>
-              {t('Holidays')}
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => router.push(routes.insights() as never)}
-            style={[styles.quickLink, { backgroundColor: colors.bgWhite, borderColor: colors.border }]}
-            accessibilityLabel="Guest insights"
-          >
-            <Ionicons name="stats-chart-outline" size={15} color={colors.inkPrimary} />
-            <Text style={[styles.quickLinkText, { color: colors.inkPrimary }]} numberOfLines={1}>
-              {t('Insights')}
-            </Text>
+      {railFilters && activeFilterLabels.length ? (
+        <View style={[styles.activeFilters, { backgroundColor: colors.bgWhite, borderColor: colors.border }]}>
+          <Ionicons name="funnel" size={12} color={colors.inkSecondary} />
+          <Text style={[styles.activeFiltersText, { color: colors.inkSecondary }]} numberOfLines={1}>
+            {activeFilterLabels.join(' · ')}
+          </Text>
+          <Pressable onPress={clearFilters} hitSlop={8}>
+            <Text style={[styles.activeFiltersClear, { color: colors.uncharted }]}>{t('Clear')}</Text>
           </Pressable>
         </View>
-      )}
-
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.regionRow}>
-        {regions.map((r) => {
-          const isActive = region === r;
-          return (
-            <Pressable
-              key={r}
-              onPress={() => {
-                lightImpact();
-                setRegion(r);
-              }}
-              style={[
-                styles.regionPill,
-                {
-                  backgroundColor: isActive ? colors.accent : colors.bgWhite,
-                  borderColor: isActive ? colors.accent : colors.border,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.regionText,
-                  { color: isActive ? '#FFFFFF' : colors.inkSecondary },
-                ]}
-              >
-                {r === 'All' ? t('All') : t(r)}
-              </Text>
-            </Pressable>
-          );
-        })}
-        {railFilters ? null : (
-          <Pressable
-            onPress={() => setRequestOpen(true)}
-            style={[
-              styles.regionPill,
-              { borderColor: colors.accent, backgroundColor: colors.accentSoft },
-            ]}
-          >
-            <Text style={[styles.regionText, { color: colors.accent, fontWeight: '700' }]}>
-              + Request Resort
-            </Text>
-          </Pressable>
-        )}
-      </ScrollView>
+      ) : null}
 
       {!railFilters && filtersOpen ? (
         <>

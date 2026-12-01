@@ -72,7 +72,10 @@ export default function AwardListsScreen() {
   };
 
   const header = (
-    <View>
+    <View style={styles.cockpit}>
+      <Text style={styles.cockpitKicker}>OFFICIAL LUXURY DISTINCTIONS</Text>
+      <Text style={styles.h1}>{def.title}</Text>
+      <Text style={styles.note}>{def.note(rows.length)}</Text>
       <View style={styles.tabs}>
         {AWARD_LISTS.map((l) => (
           <Pressable key={l.id} onPress={() => setActive(l.id)} style={[styles.tab, active === l.id && styles.tabOn]}>
@@ -80,14 +83,12 @@ export default function AwardListsScreen() {
           </Pressable>
         ))}
       </View>
-      <Text style={styles.h1}>{def.title}</Text>
-      <Text style={styles.note}>{def.note(rows.length)}</Text>
       <Pressable
         style={styles.mapBtn}
         onPress={() => router.push(routes.map(active) as never)}
       >
-        <Ionicons name="map-outline" size={16} color="#FFFFFF" />
-        <Text style={styles.mapBtnText}>Show these hotels on the map</Text>
+        <Ionicons name="globe-outline" size={16} color="#FFFFFF" />
+        <Text style={styles.mapBtnText}>Explore these hotels on 3D Globe →</Text>
       </Pressable>
     </View>
   );
@@ -127,15 +128,27 @@ export default function AwardListsScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#FAF6F0' },
   content: { padding: 16, paddingBottom: 44 },
-  tabs: { flexDirection: 'row', gap: 8, marginBottom: 14, flexWrap: 'wrap' },
-  tab: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: '#F2D7C3', backgroundColor: '#FFEFE4' },
+  cockpit: {
+    backgroundColor: '#1D1916',
+    borderRadius: 24,
+    padding: 18,
+    marginBottom: 14,
+    shadowColor: '#1B1A17',
+    shadowOpacity: 0.16,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 6,
+  },
+  cockpitKicker: { fontSize: 10.5, fontWeight: '800', letterSpacing: 1.2, color: '#FF8C5A', marginBottom: 4 },
+  tabs: { flexDirection: 'row', gap: 7, marginTop: 12, marginBottom: 14, flexWrap: 'wrap' },
+  tab: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', backgroundColor: 'rgba(255,255,255,0.10)' },
   tabOn: { backgroundColor: '#E8501A', borderColor: '#E8501A' },
-  tabText: { fontSize: 13, fontWeight: '700', color: '#4A443C' },
+  tabText: { fontSize: 12.5, fontWeight: '700', color: 'rgba(255,255,255,0.88)' },
   tabTextOn: { color: '#FFFFFF' },
-  h1: { fontSize: 24, fontWeight: '900', color: '#1B1A17', letterSpacing: -0.4 },
-  note: { fontSize: 13.5, color: '#4A443C', marginTop: 4, marginBottom: 12 },
-  mapBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', backgroundColor: '#E8501A', paddingHorizontal: 15, paddingVertical: 10, borderRadius: 999, marginBottom: 14 },
-  mapBtnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
+  h1: { fontSize: 23, fontWeight: '900', color: '#FFFFFF', letterSpacing: -0.4 },
+  note: { fontSize: 13.5, color: 'rgba(255,255,255,0.78)', marginTop: 4, lineHeight: 19 },
+  mapBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#E8501A', paddingHorizontal: 16, paddingVertical: 11, borderRadius: 14 },
+  mapBtnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13.5 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFEFE4', borderRadius: 18, padding: 12, marginBottom: 9, borderWidth: 1, borderColor: '#F2D7C3' },
   rank: { width: 30, textAlign: 'center', fontSize: 16, fontWeight: '900', color: '#E8501A' },
   thumb: { width: 56, height: 56, borderRadius: 12, backgroundColor: '#FFFFFF' },

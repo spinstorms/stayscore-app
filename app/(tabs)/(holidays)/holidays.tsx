@@ -170,76 +170,94 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
       contentInsetAdjustmentBehavior="never"
     >
       {!embedded ? <UnchartedHubBar active="holidays" /> : null}
-      <Text style={[styles.eyebrow, { color: sc.deep }]}>{t('Holiday dates')}</Text>
-      <Text style={[styles.h1, { color: sc.ink }]}>{t('Where to stay this Christmas, New Year or Easter')}</Text>
-      <Text style={[styles.sub, { color: sc.sub }]}>
-        Pick your holiday. Every hotel below then opens with those dates already chosen, ready to check prices.
-      </Text>
+      <View
+        style={{
+          backgroundColor: '#1D1916',
+          borderRadius: 24,
+          padding: 18,
+          marginBottom: 16,
+          gap: 12,
+          shadowColor: '#1B1A17',
+          shadowOpacity: 0.16,
+          shadowRadius: 16,
+          shadowOffset: { width: 0, height: 8 },
+          elevation: 6,
+        }}
+      >
+        <View>
+          <Text style={[styles.eyebrow, { color: '#FF8C5A', marginBottom: 4 }]}>{t('Holiday dates')}</Text>
+          <Text style={[styles.h1, { color: '#FFFFFF', marginBottom: 4 }]}>{t('Where to stay this Christmas, New Year or Easter')}</Text>
+          <Text style={[styles.sub, { color: 'rgba(255,255,255,0.78)', marginBottom: 0 }]}>
+            {shortDate(q.checkin)} – {shortDate(q.checkout)} · {nights} night{nights === 1 ? '' : 's'} pre-filled on every hotel below.
+          </Text>
+        </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-        {dates.map((d) => {
-          const on = d.key === cur;
-          return (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          {dates.map((d) => {
+            const on = d.key === cur;
+            return (
+              <Pressable
+                key={d.key}
+                onPress={() => setCur(d.key)}
+                style={[
+                  styles.q,
+                  {
+                    backgroundColor: on ? '#E8501A' : 'rgba(255,255,255,0.10)',
+                    borderColor: on ? '#E8501A' : 'rgba(255,255,255,0.16)',
+                  },
+                ]}
+                accessibilityState={{ selected: on }}
+              >
+                <Text style={[styles.qLabel, { color: '#FFFFFF' }]}>{d.label}</Text>
+                <Text style={[styles.qDates, { color: on ? '#FFEFE4' : 'rgba(255,255,255,0.72)' }]}>
+                  {shortDate(d.checkin)} – {shortDate(d.checkout)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 7 }}>
+          {FILTERS.map(([f, label]) => (
             <Pressable
-              key={d.key}
-              onPress={() => setCur(d.key)}
+              key={f || 'all'}
+              onPress={() => {
+                setFilter(f);
+                setLimit(PAGE);
+              }}
               style={[
-                styles.q,
-                { backgroundColor: sc.cardBg, borderColor: sc.cardBorder },
-                on && { backgroundColor: sc.orange, borderColor: sc.orange },
+                styles.filter,
+                {
+                  backgroundColor: filter === f ? '#E8501A' : 'rgba(255,255,255,0.10)',
+                  borderColor: filter === f ? '#E8501A' : 'rgba(255,255,255,0.16)',
+                },
               ]}
-              accessibilityState={{ selected: on }}
             >
-              <Text style={[styles.qLabel, { color: on ? '#FFFFFF' : sc.ink }]}>{d.label}</Text>
-              <Text style={[styles.qDates, { color: on ? '#FFEFE4' : sc.sub }]}>
-                {shortDate(d.checkin)} – {shortDate(d.checkout)}
-              </Text>
+              <Text style={[styles.filterText, { color: '#FFFFFF' }]}>{label}</Text>
             </Pressable>
-          );
-        })}
-      </ScrollView>
-      <View style={[styles.pickedBanner, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}>
-        <Text style={[styles.picked, { color: sc.deep }]}>
-          {shortDate(q.checkin)} – {shortDate(q.checkout)} · {nights} night{nights === 1 ? '' : 's'}
-        </Text>
-        <Text style={[styles.pickedSub, { color: sc.sub }]}>Every hotel below opens with these dates pre-filled.</Text>
-      </View>
+          ))}
+        </ScrollView>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-        {FILTERS.map(([f, label]) => (
-          <Pressable
-            key={f || 'all'}
-            onPress={() => {
-              setFilter(f);
-              setLimit(PAGE);
-            }}
-            style={[
-              styles.filter,
-              { backgroundColor: sc.cardBg, borderColor: sc.cardBorder },
-              filter === f && { backgroundColor: sc.orange, borderColor: sc.orange },
-            ]}
-          >
-            <Text style={[styles.filterText, { color: filter === f ? '#FFFFFF' : sc.deep }]}>{label}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
-      <View style={styles.regions}>
-        {['', ...regions].map((r) => (
-          <Pressable
-            key={r || 'all'}
-            onPress={() => {
-              setRegion(r);
-              setLimit(PAGE);
-            }}
-            style={[
-              styles.region,
-              { backgroundColor: sc.pillBg, borderColor: sc.cardBorder },
-              region === r && { backgroundColor: sc.orange, borderColor: sc.orange },
-            ]}
-          >
-            <Text style={[styles.regionText, { color: region === r ? '#FFFFFF' : sc.ink }]}>{r || 'All'}</Text>
-          </Pressable>
-        ))}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+          {['', ...regions].map((r) => (
+            <Pressable
+              key={r || 'all'}
+              onPress={() => {
+                setRegion(r);
+                setLimit(PAGE);
+              }}
+              style={[
+                styles.region,
+                {
+                  backgroundColor: region === r ? '#FFFFFF' : 'rgba(255,255,255,0.08)',
+                  borderColor: region === r ? '#FFFFFF' : 'rgba(255,255,255,0.14)',
+                },
+              ]}
+            >
+              <Text style={[styles.regionText, { color: region === r ? '#1B1A17' : 'rgba(255,255,255,0.85)' }]}>{r || 'All regions'}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
       </View>
 
       {filmedShown.length ? (

@@ -122,20 +122,43 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
       })
       .catch(() => {});
 
-    AsyncStorage.getItem(COLLECTIONS_STORAGE_KEY)
-      .then((raw) => {
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          const valid = parsed.filter(
-            (c): c is TripCollection =>
-              c &&
-              typeof c.id === 'string' &&
-              typeof c.name === 'string' &&
-              Array.isArray(c.hotelIds)
-          );
-          setTripCollections(valid);
+    Promise.all([
+      AsyncStorage.getItem(COLLECTIONS_STORAGE_KEY),
+      AsyncStorage.getItem('stayodds_showcase_trip_seeded_v1'),
+    ])
+      .then(([raw, seeded]) => {
+        let valid: TripCollection[] = [];
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            valid = parsed.filter(
+              (c): c is TripCollection =>
+                c &&
+                typeof c.id === 'string' &&
+                typeof c.name === 'string' &&
+                Array.isArray(c.hotelIds)
+            );
+          }
         }
+        if (valid.length === 0 && !seeded) {
+          const showcase: TripCollection = {
+            id: 'trip_showcase_asia_maldives',
+            name: 'Grand Asia & Maldives',
+            hotelIds: [
+              'capella-bangkok',
+              'st-regis-bali',
+              'the-sira-lombok',
+              'taaktana-labuan-bajo',
+              'w-maldives',
+            ],
+            targetMonth: 7,
+            createdAt: Date.now(),
+          };
+          valid = [showcase];
+          AsyncStorage.setItem(COLLECTIONS_STORAGE_KEY, JSON.stringify(valid)).catch(() => {});
+          AsyncStorage.setItem('stayodds_showcase_trip_seeded_v1', '1').catch(() => {});
+        }
+        setTripCollections(valid);
       })
       .catch(() => {});
 

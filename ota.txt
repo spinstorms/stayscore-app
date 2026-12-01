@@ -43,3 +43,5 @@ Remove rating dates
 2026-12-01 14:04 UTC Option A Apple Design Award Compare tab redesign: Photo-First VS Stage with floating VS orb, clean single-row action bar, compact no-image Winner Verdict Strip, and collapsible Curated Matchups drawer
 
 2026-12-01 14:18 UTC Add prominent Insights button right inside every hotel detail action bar (Compare VS, Shortlist, Share Card, Insights)
+
+2026-12-01 14:27 UTC Unified Apple Design Award overhaul: Dark Espresso Passport Cockpit + circular photo Storyline in Explore, pre-made Grand Asia & Maldives showcase trip on iOS & Android, plus Dark Cockpit redesigns for Watch, Holidays, Awards & Deals

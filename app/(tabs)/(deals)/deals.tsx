@@ -94,25 +94,25 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
         </View>
       ) : null}
 
-      {/* ShareCardV2 Warm Apricot / Dark Charcoal Header Card */}
+      {/* Unified Dark Espresso Perks & Kit Cockpit */}
       <View
         style={[
           styles.banner,
           {
             marginHorizontal: horizontalPadding,
             marginTop: embedded ? 4 : 8,
-            backgroundColor: dc.cardBg,
-            borderColor: dc.border,
+            backgroundColor: '#1D1916',
+            borderColor: '#2E2722',
           },
         ]}
       >
-        <Text style={[styles.bannerEyebrow, { color: dc.deep }]}>{t('PERSONALLY CURATED PERKS & FILMING KIT')}</Text>
-        <Text style={[styles.bannerTitle, { color: dc.ink }]}>{t('Our Active Discount Codes & Gear')}</Text>
-        <Text style={[styles.bannerSub, { color: dc.sub }]}>
+        <Text style={[styles.bannerEyebrow, { color: '#FF8C5A' }]}>{t('PERSONALLY CURATED PERKS & FILMING KIT')}</Text>
+        <Text style={[styles.bannerTitle, { color: '#FFFFFF' }]}>{t('Our Active Discount Codes & Gear')}</Text>
+        <Text style={[styles.bannerSub, { color: 'rgba(255,255,255,0.78)' }]}>
           Tap any code to copy instantly — our hand-picked travel eSIM discounts, points offers, and filming kit.
         </Text>
 
-        <View style={[styles.segmentWrap, { backgroundColor: dc.surface, borderColor: dc.border }]}>
+        <View style={[styles.segmentWrap, { backgroundColor: 'rgba(255,255,255,0.10)', borderColor: 'rgba(255,255,255,0.16)' }]}>
           {(
             [
               ['all', `All (${deals.length})`],
@@ -125,7 +125,7 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
               style={[styles.segBtn, section === key && styles.segBtnActive]}
               onPress={() => setSection(key)}
             >
-              <Text style={[styles.segText, { color: dc.sub }, section === key && styles.segTextActive]}>{label}</Text>
+              <Text style={[styles.segText, { color: 'rgba(255,255,255,0.82)' }, section === key && styles.segTextActive]}>{label}</Text>
             </Pressable>
           ))}
         </View>
