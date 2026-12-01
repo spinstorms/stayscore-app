@@ -21,7 +21,7 @@ import { lazyTab } from '../../../components/LazyTab';
 import { UnchartedHubBar } from '../../../components/UnchartedHubBar';
 import { t } from '../../../lib/i18n';
 
-export function WatchScreen() {
+export function WatchScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const { videos, shorts, refreshing, refresh } = useStayOdds();
   const { isSplitScreen, gridColumns, horizontalPadding } = useAdaptiveLayout();
 
@@ -61,12 +61,11 @@ export function WatchScreen() {
         !isFeatured && isSplitScreen && { flex: 1, minWidth: '47%' },
       ]}
     >
-      {/* Tap to play right here, like the play buttons on stayodds.com */}
       <InlineVideo
         url={video.url}
         thumbnail={video.thumbnail || video.fallbackThumbnail}
         badge={video.category || undefined}
-        style={{ borderRadius: 0 }}
+        style={{ borderRadius: 16 }}
       />
 
       <View style={styles.videoBody}>
@@ -87,20 +86,17 @@ export function WatchScreen() {
         ) : null}
 
         {video.summary?.bestFor ? (
-          <View style={[styles.bestForPill, isFeatured && styles.bestForPillDark]}>
-            <Ionicons name="sparkles" size={12} color={isFeatured ? '#FDBA74' : Colors.accent} />
-            <Text
-              style={[styles.bestForText, isFeatured && { color: '#FDE68A' }]}
-              numberOfLines={1}
-            >
+          <View style={styles.bestForPill}>
+            <Ionicons name="sparkles" size={12} color="#C2410C" />
+            <Text style={styles.bestForText} numberOfLines={1}>
               Best for: {video.summary.bestFor}
             </Text>
           </View>
         ) : null}
 
         <Pressable style={styles.watchRow} onPress={() => openExternalUrl(video.url)}>
-          <Ionicons name="logo-youtube" size={15} color={isFeatured ? Colors.accent : '#EF4444'} />
-          <Text style={[styles.watchCta, isFeatured && { color: '#FFFFFF' }]}>
+          <Ionicons name="logo-youtube" size={15} color="#DC2626" />
+          <Text style={styles.watchCta}>
             Open on YouTube (comments, subscribe)
           </Text>
         </Pressable>
@@ -111,18 +107,24 @@ export function WatchScreen() {
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={{ paddingBottom: 36 }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={Colors.accent} />}
+      contentContainerStyle={{ paddingBottom: 40 }}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor="#E8501A" />}
     >
-      {/* Channel Banner */}
-      <View style={[styles.channelBanner, { paddingHorizontal: horizontalPadding }]}>
+      {!embedded ? (
+        <View style={{ paddingHorizontal: horizontalPadding, paddingTop: 12 }}>
+          <UnchartedHubBar active="watch" />
+        </View>
+      ) : null}
+
+      {/* ShareCardV2 Warm Apricot Editorial Header Card */}
+      <View style={[styles.channelBanner, { marginHorizontal: horizontalPadding }]}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.bannerEyebrow}>{t("THE UNCHARTED ITINERARY ON YOUTUBE")}</Text>
+          <Text style={styles.bannerEyebrow}>{t('THE UNCHARTED ITINERARY ON YOUTUBE')}</Text>
           <Text style={styles.bannerTitle}>
-            {videos.length} Full Reviews & {shorts.length} Travel Shorts
+            {videos.length} Full Reviews &amp; {shorts.length} Travel Shorts
           </Text>
           <Text style={styles.bannerSub}>
-            Personally curated episodes from The Uncharted Itinerary — hotel tours, flight reviews, and camera tests.
+            Personally filmed episodes — luxury hotel tours, flight reviews, and camera tests.
           </Text>
         </View>
         <Pressable
@@ -130,25 +132,23 @@ export function WatchScreen() {
           onPress={() => openExternalUrl('https://www.youtube.com/@TheUnchartedItinerary?sub_confirmation=1')}
         >
           <Ionicons name="logo-youtube" size={16} color="#FFFFFF" />
-          <Text style={styles.subBtnText}>{t("Subscribe")}</Text>
+          <Text style={styles.subBtnText}>{t('Subscribe')}</Text>
         </Pressable>
       </View>
 
-      {/* Sliding Watch · Deals · Holidays Hub Switcher */}
-      <View style={{ paddingHorizontal: horizontalPadding, paddingTop: 14 }}>
-        <UnchartedHubBar active="watch" />
+      <View style={{ paddingHorizontal: horizontalPadding, paddingTop: 12 }}>
         <View style={styles.searchBar}>
-          <Ionicons name="search" size={16} color={Colors.inkMuted} />
+          <Ionicons name="search" size={16} color="#6B6257" />
           <TextInput
             style={styles.searchInput}
             value={query}
             onChangeText={setQuery}
-            placeholder={t("Search episodes, hotels, destinations, or cameras...")}
-            placeholderTextColor={Colors.inkMuted}
+            placeholder={t('Search episodes, hotels, destinations, or cameras...')}
+            placeholderTextColor="#6B6257"
           />
           {query ? (
             <Pressable onPress={() => setQuery('')}>
-              <Ionicons name="close-circle" size={18} color={Colors.inkMuted} />
+              <Ionicons name="close-circle" size={18} color="#6B6257" />
             </Pressable>
           ) : null}
         </View>
@@ -172,7 +172,7 @@ export function WatchScreen() {
         ))}
       </ScrollView>
 
-      {/* Featured Latest Episode (Dark Charcoal Spotlight) */}
+      {/* Featured Latest Episode */}
       {featuredVideo ? (
         <View style={{ paddingHorizontal: horizontalPadding, marginBottom: 18 }}>
           {renderVideoCard(featuredVideo, true)}
@@ -184,10 +184,10 @@ export function WatchScreen() {
         <View style={styles.shortsSection}>
           <View style={[styles.sectionHeader, { paddingHorizontal: horizontalPadding }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Ionicons name="flash" size={16} color={Colors.accent} />
+              <Ionicons name="flash" size={16} color="#E8501A" />
               <Text style={styles.sectionTitle}>Quick Resort Shorts ({shorts.length})</Text>
             </View>
-            <Text style={styles.sectionHint}>{t("Swipe →")}</Text>
+            <Text style={styles.sectionHint}>{t('Swipe →')}</Text>
           </View>
           <FlatList
             horizontal
@@ -197,7 +197,7 @@ export function WatchScreen() {
             contentContainerStyle={{ paddingHorizontal: horizontalPadding, gap: 10 }}
             renderItem={({ item }) => (
               <View style={styles.shortCard}>
-                <InlineVideo url={item.url} thumbnail={item.thumbnail || item.fallbackThumbnail} aspect={9 / 16} badge="SHORT" style={{ borderRadius: 14 }} />
+                <InlineVideo url={item.url} thumbnail={item.thumbnail || item.fallbackThumbnail} aspect={9 / 16} badge="SHORT" style={{ borderRadius: 16 }} />
                 <Text style={styles.shortTitleBelow} numberOfLines={2}>
                   {item.title}
                 </Text>
@@ -221,26 +221,28 @@ export function WatchScreen() {
 }
 
 const styles = StyleSheet.create({
-  shortTitleBelow: { fontSize: 12.5, fontWeight: '700', color: '#FFFFFF', marginTop: 6 },
-  // The Uncharted Itinerary zone: the channel's orange, as on stayodds.com
-  // the whole page in the channel's orange, with white cards (option A)
-  screen: { flex: 1, backgroundColor: Colors.uncharted },
+  shortTitleBelow: { fontSize: 12.5, fontWeight: '700', color: '#1B1A17', marginTop: 6 },
+  screen: { flex: 1, backgroundColor: '#FAF6F0' },
   channelBanner: {
-    backgroundColor: '#E8501A',
-    paddingVertical: 18,
+    backgroundColor: '#FFEFE4',
+    borderWidth: 1,
+    borderColor: '#F2D7C3',
+    borderRadius: 22,
+    padding: 16,
+    marginTop: 8,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
   },
-  bannerEyebrow: { fontSize: 10, fontWeight: '800', color: 'rgba(255,255,255,0.85)', letterSpacing: 0.9 },
-  bannerTitle: { fontSize: 19, fontWeight: '800', color: '#FFFFFF', marginTop: 2 },
-  bannerSub: { fontSize: 12, color: 'rgba(255,255,255,0.92)', marginTop: 4, lineHeight: 17 },
+  bannerEyebrow: { fontSize: 10, fontWeight: '800', color: '#C2410C', letterSpacing: 0.9 },
+  bannerTitle: { fontSize: 19, fontWeight: '800', color: '#1B1A17', marginTop: 2 },
+  bannerSub: { fontSize: 12.5, color: '#4A443C', marginTop: 4, lineHeight: 17 },
   subBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     backgroundColor: '#DC2626',
-    paddingHorizontal: 12,
+    paddingHorizontal: 13,
     paddingVertical: 9,
     borderRadius: 999,
   },
@@ -272,15 +274,17 @@ const styles = StyleSheet.create({
   filterPillTextActive: { color: '#FFFFFF' },
 
   videoCard: {
-    backgroundColor: Colors.bgWhite,
-    borderRadius: 16,
+    backgroundColor: '#FFEFE4',
+    borderRadius: 22,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: '#F2D7C3',
+    padding: 10,
     overflow: 'hidden',
   },
   featuredCard: {
-    backgroundColor: Colors.charcoal,
-    borderColor: '#2E323A',
+    backgroundColor: '#FFEFE4',
+    borderColor: '#E8501A',
+    borderWidth: 1.5,
   },
   thumbWrap: { position: 'relative', height: 180, backgroundColor: '#111' },
   featuredThumbWrap: { height: 210 },
@@ -299,7 +303,7 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: 'rgba(11, 122, 122, 0.94)',
+    backgroundColor: 'rgba(232, 80, 26, 0.94)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -314,37 +318,37 @@ const styles = StyleSheet.create({
   },
   catBadgeText: { color: '#FFFFFF', fontSize: 10.5, fontWeight: '700' },
 
-  videoBody: { padding: 14 },
-  videoTitle: { fontSize: 16, fontWeight: '800', color: Colors.inkPrimary, lineHeight: 21 },
-  featuredTitle: { color: '#FFFFFF', fontSize: 18 },
-  videoMeta: { fontSize: 12, color: Colors.inkMuted, marginTop: 4 },
-  featuredMeta: { color: '#B8BDC7' },
-  videoSummary: { fontSize: 13, color: Colors.inkSecondary, marginTop: 8, lineHeight: 19 },
-  featuredSummary: { color: '#E2E5EC' },
+  videoBody: { paddingTop: 12, paddingHorizontal: 4, paddingBottom: 4 },
+  videoTitle: { fontSize: 16.5, fontWeight: '800', color: '#1B1A17', lineHeight: 21 },
+  featuredTitle: { color: '#1B1A17', fontSize: 18.5 },
+  videoMeta: { fontSize: 12, color: '#6B6257', marginTop: 4 },
+  featuredMeta: { color: '#6B6257' },
+  videoSummary: { fontSize: 13, color: '#4A443C', marginTop: 8, lineHeight: 19 },
+  featuredSummary: { color: '#4A443C' },
 
   bestForPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
     marginTop: 10,
-    backgroundColor: Colors.accentSoft,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 8,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
     alignSelf: 'flex-start',
   },
-  bestForPillDark: { backgroundColor: 'rgba(11, 122, 122, 0.18)' },
-  bestForText: { fontSize: 11.5, fontWeight: '700', color: Colors.accentDark },
+  bestForPillDark: { backgroundColor: '#FFFFFF' },
+  bestForText: { fontSize: 11.5, fontWeight: '700', color: '#C2410C' },
 
   watchRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 },
-  watchCta: { fontSize: 12.5, fontWeight: '800', color: Colors.inkPrimary },
+  watchCta: { fontSize: 12.5, fontWeight: '800', color: '#1B1A17' },
 
   shortsSection: {
-    backgroundColor: Colors.bgWarm,
+    backgroundColor: '#FFEFE4',
     paddingVertical: 16,
     borderTopWidth: 1,
     borderBottomWidth: 1,
-    borderColor: Colors.accentBorder,
+    borderColor: '#F2D7C3',
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -352,8 +356,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 10,
   },
-  sectionTitle: { fontSize: 16, fontWeight: '800', color: '#FFFFFF' },
-  sectionHint: { fontSize: 12, fontWeight: '700', color: Colors.accent },
+  sectionTitle: { fontSize: 17, fontWeight: '800', color: '#1B1A17' },
+  sectionHint: { fontSize: 12, fontWeight: '700', color: '#C2410C' },
 
   shortCard: { width: 150 },
   shortImg: { width: '100%', height: '100%' },
@@ -372,7 +376,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: Colors.accent,
+    backgroundColor: '#E8501A',
     paddingHorizontal: 7,
     paddingVertical: 3,
     borderRadius: 999,

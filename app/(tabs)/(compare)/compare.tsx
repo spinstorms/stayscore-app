@@ -259,15 +259,21 @@ function CompareScreen() {
     const display = side === 'A' ? displayA : side === 'B' ? displayB : displayC || '—';
 
     return (
-      <View style={[styles.metricRow, wins && styles.metricRowWin]}>
-        <Text style={styles.metricLabel}>{label}</Text>
+      <View style={[styles.metricRow, wins && { backgroundColor: isDark ? '#32221A' : '#FFF1E8', borderRadius: 10, paddingHorizontal: 8, marginHorizontal: -8 }]}>
+        <Text style={[styles.metricLabel, { color: sc.sub }]}>{label}</Text>
         <View style={styles.metricValWrap}>
-          {wins && <Ionicons name="star" size={12} color={Colors.emerald} />}
-          <Text style={[styles.metricVal, wins && styles.metricValWin]}>{display}</Text>
+          {wins && <Ionicons name="star" size={12} color={sc.orange} />}
+          <Text style={[styles.metricVal, { color: sc.ink }, wins && { color: sc.deep, fontWeight: '800' }]}>{display}</Text>
         </View>
       </View>
     );
   };
+
+  const compareOddsVals = [oddsA?.greatStayOdds, oddsB?.greatStayOdds, isThreeWay ? oddsC?.greatStayOdds : null].filter(
+    (v): v is number => v != null
+  );
+  const topCompareOdds = compareOddsVals.length >= 2 ? Math.max(...compareOddsVals) : null;
+  const topCompareTies = topCompareOdds != null ? compareOddsVals.filter((v) => v === topCompareOdds).length : 0;
 
   const renderSelectorBlock = (
     side: 'A' | 'B' | 'C',
@@ -278,47 +284,60 @@ function CompareScreen() {
     matches: Hotel[]
   ) => {
     const hasQuery = query.trim().length > 0;
+    const isLeading =
+      topCompareOdds != null &&
+      topCompareTies === 1 &&
+      selectedOdds?.greatStayOdds === topCompareOdds;
     return (
-      <View style={styles.selectorCard}>
+      <View
+        style={[
+          styles.selectorCard,
+          {
+            backgroundColor: isLeading ? sc.bg : sc.pill,
+            borderColor: isLeading ? sc.orange : sc.border,
+            borderWidth: isLeading ? 1.5 : 1,
+            borderRadius: 18,
+          },
+        ]}
+      >
         <Pressable style={styles.selectorTop} onPress={() => setPickerTarget(side)}>
           <View style={{ flex: 1 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text
-                style={[
-                  styles.selectorTag,
-                  side === 'B' && { color: '#38BDF8' },
-                  side === 'C' && { color: '#C084FC' },
-                ]}
-              >
-                HOTEL {side}
-              </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Text style={[styles.selectorTag, { color: sc.deep }]}>HOTEL {side}</Text>
+                {isLeading ? (
+                  <View style={{ backgroundColor: sc.orange, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 }}>
+                    <Text style={{ color: '#FFFFFF', fontSize: 9.5, fontWeight: '800' }}>★ WINNER</Text>
+                  </View>
+                ) : null}
+              </View>
               {side === 'C' ? (
                 <Pressable onPress={() => setCompareC(null)} hitSlop={8}>
-                  <Text style={{ fontSize: 11, fontWeight: '700', color: '#FDA4AF' }}>✕ Remove</Text>
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: sc.deep }}>✕ Remove</Text>
                 </Pressable>
               ) : null}
             </View>
-            <Text style={styles.selectorName} numberOfLines={1}>
+            <Text style={[styles.selectorName, { color: sc.ink }]} numberOfLines={1}>
               {selected ? selected.name : `Select Hotel ${side}...`}
             </Text>
-            <Text style={styles.selectorMeta} numberOfLines={1}>
+            <Text style={[styles.selectorMeta, { color: sc.sub }]} numberOfLines={1}>
               {selected && selectedOdds
-                ? `${selected.location}, ${selected.country} · ${selectedOdds.tierLabel}`
+                ? `${selected.location}, ${selected.country}${selectedOdds.greatStayOdds != null ? ` · ${selectedOdds.greatStayOdds}% StayOdds` : ''}`
                 : 'Tap to browse all hotels'}
             </Text>
           </View>
-          <Ionicons name="chevron-down" size={18} color={Colors.inkMuted} />
+          <Ionicons name="chevron-down" size={18} color={sc.muted} />
         </Pressable>
 
         {/* Fast Inline Search Input inside Selector */}
-        <View style={styles.inlineSearchWrap}>
-          <Ionicons name="search" size={14} color={Colors.inkMuted} />
+        <View style={[styles.inlineSearchWrap, { backgroundColor: sc.pill, borderColor: sc.border, borderRadius: 12 }]}>
+          <Ionicons name="search" size={14} color={sc.muted} />
           <TextInput
-            style={styles.inlineSearchInput}
+            style={[styles.inlineSearchInput, { color: sc.ink }]}
             value={query}
             onChangeText={setQuery}
             placeholder={`Search Hotel ${side} (name, city, country, brand)...`}
-            placeholderTextColor={Colors.inkMuted}
+            placeholderTextColor={sc.muted}
             returnKeyType="search"
           />
           {hasQuery ? (
@@ -327,7 +346,7 @@ function CompareScreen() {
               hitSlop={8}
               accessibilityLabel={`Clear Hotel ${side} search`}
             >
-              <Ionicons name="close-circle" size={16} color={Colors.inkMuted} />
+              <Ionicons name="close-circle" size={16} color={sc.muted} />
             </Pressable>
           ) : null}
         </View>
@@ -700,27 +719,27 @@ function CompareScreen() {
           <View style={styles.ctaRow}>
             {hotel.bookingUrl ? (
               <Pressable
-                style={[styles.btnPrimary, { flex: 1 }]}
+                style={[styles.btnPrimary, { flex: 1, backgroundColor: sc.orange, borderRadius: 999 }]}
                 onPress={() => openExternalUrl(hotel.bookingUrl)}
               >
-                <Ionicons name="bed-outline" size={15} color={Colors.accentInk} />
-                <Text style={styles.btnPrimaryText}>{t("Check Live Rates")}</Text>
+                <Ionicons name="bed-outline" size={15} color="#FFFFFF" />
+                <Text style={styles.btnPrimaryText}>{t('Check Live Rates')}</Text>
               </Pressable>
             ) : null}
             {videoUrl ? (
-              <Pressable style={styles.btnDark} onPress={() => openExternalUrl(videoUrl)}>
+              <Pressable style={[styles.btnDark, { borderRadius: 999 }]} onPress={() => openExternalUrl(videoUrl)}>
                 <Ionicons name="logo-youtube" size={15} color="#FFFFFF" />
-                <Text style={styles.btnDarkText}>{t("Watch")}</Text>
+                <Text style={styles.btnDarkText}>{t('Watch')}</Text>
               </Pressable>
             ) : null}
           </View>
 
           <Pressable
-            style={styles.btnOutline}
+            style={[styles.btnOutline, { backgroundColor: sc.pill, borderColor: sc.border, borderRadius: 999 }]}
             onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: hotel.id } })}
           >
-            <Text style={styles.btnOutlineText}>{t("Open Full Breakdown")}</Text>
-            <Ionicons name="arrow-forward" size={14} color={Colors.accent} />
+            <Text style={[styles.btnOutlineText, { color: sc.ink }]}>{t('Open Full Breakdown')}</Text>
+            <Ionicons name="arrow-forward" size={14} color={sc.orange} />
           </Pressable>
 
           <Pressable
@@ -735,12 +754,12 @@ function CompareScreen() {
               paddingHorizontal: 9,
               borderRadius: 999,
               borderWidth: 1,
-              borderColor: Colors.border,
-              backgroundColor: Colors.bgWhite,
+              borderColor: sc.border,
+              backgroundColor: sc.pill,
             }}
           >
-            <Text style={{ fontSize: 11.5, fontWeight: '600', color: Colors.inkMuted }}>TripAdvisor</Text>
-            <Ionicons name="open-outline" size={11.5} color={Colors.inkMuted} />
+            <Text style={{ fontSize: 11.5, fontWeight: '600', color: sc.muted }}>TripAdvisor</Text>
+            <Ionicons name="open-outline" size={11.5} color={sc.muted} />
           </Pressable>
         </View>
       </View>
@@ -757,35 +776,32 @@ function CompareScreen() {
         <View style={[styles.arenaHeader, { backgroundColor: colors.sand, paddingHorizontal: horizontalPadding }]}>
           <View style={styles.arenaTitleRow}>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.arenaEyebrow, { color: colors.accent }]}>
+              <Text style={[styles.arenaEyebrow, { color: sc.deep }]}>
                 HEAD-TO-HEAD {BRAND.name.toUpperCase()} ARENA
               </Text>
-              <Text style={[styles.arenaTitle, { color: colors.inkPrimary, fontFamily: Fonts.serifBold }]}>
+              <Text style={[styles.arenaTitle, { color: sc.ink, fontFamily: Fonts.serifBold }]}>
                 {isThreeWay ? 'Compare 3 Luxury Stays' : 'Compare Any 2 Luxury Stays'}
               </Text>
-              <Text style={[styles.arenaSub, { color: colors.inkSecondary }]}>
-                Zero guessed numbers — green ★ highlights verified winners across {hotels.length} luxury stays.
+              <Text style={[styles.arenaSub, { color: sc.sub }]}>
+                Zero guessed numbers — orange ★ highlights verified winners across {hotels.length} luxury stays.
               </Text>
             </View>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Pressable
-                style={styles.shareCardBtn}
+                style={[styles.shareCardBtn, { backgroundColor: sc.orange, borderColor: sc.orange }]}
                 onPress={() => setShowShareModal(true)}
                 accessibilityLabel="Open branded VS Scorecard share modal"
               >
                 <Ionicons name="image-outline" size={18} color="#FFFFFF" />
               </Pressable>
               <Pressable
-                style={[
-                  styles.swapBtn,
-                  copiedLink && { backgroundColor: colors.teal, borderColor: colors.teal },
-                ]}
+                style={[styles.swapBtn, { backgroundColor: copiedLink ? '#16A34A' : sc.orange }]}
                 onPress={handleShareVsLink}
                 accessibilityLabel="Copy shareable Head-to-Head comparison link"
               >
                 <Ionicons name={copiedLink ? 'checkmark' : 'link-outline'} size={19} color="#FFFFFF" />
               </Pressable>
-              <Pressable style={styles.swapBtn} onPress={handleSwap} accessibilityLabel="Swap hotels">
+              <Pressable style={[styles.swapBtn, { backgroundColor: sc.orange }]} onPress={handleSwap} accessibilityLabel="Swap hotels">
                 <Ionicons name="swap-horizontal" size={20} color="#FFFFFF" />
               </Pressable>
             </View>
@@ -795,17 +811,17 @@ function CompareScreen() {
             <Pressable
               style={[
                 styles.shareBannerBtn,
-                { flex: 1, marginBottom: 0, justifyContent: 'center', backgroundColor: colors.bgWhite, borderColor: colors.border },
-                isThreeWay && { backgroundColor: 'rgba(124, 58, 237, 0.14)', borderColor: '#C4B5FD' },
+                { flex: 1, marginBottom: 0, justifyContent: 'center', backgroundColor: sc.pill, borderColor: sc.border, borderRadius: 999 },
+                isThreeWay && { backgroundColor: sc.bg, borderColor: sc.orange },
               ]}
               onPress={handleToggleThreeWay}
             >
               <Ionicons
                 name={isThreeWay ? 'remove-circle-outline' : 'add-circle-outline'}
                 size={15}
-                color={isThreeWay ? '#8B5CF6' : colors.accent}
+                color={sc.deep}
               />
-              <Text style={[styles.shareBannerTxt, { color: isThreeWay ? '#8B5CF6' : colors.accent }]} numberOfLines={1}>
+              <Text style={[styles.shareBannerTxt, { color: sc.ink }]} numberOfLines={1}>
                 {isThreeWay ? t('Back to 2 hotels') : t('Add a 3rd hotel')}
               </Text>
             </Pressable>
@@ -813,11 +829,11 @@ function CompareScreen() {
 
           {hotelA && hotelB ? (
             <Pressable
-              style={[styles.shareBannerBtn, { backgroundColor: colors.bgWhite, borderColor: colors.border }]}
+              style={[styles.shareBannerBtn, { backgroundColor: sc.pill, borderColor: sc.border, borderRadius: 999 }]}
               onPress={() => setShowShareModal(true)}
             >
-              <Ionicons name="share-outline" size={16} color={colors.accent} />
-              <Text style={[styles.shareBannerTxt, { color: colors.accent }]} numberOfLines={1}>
+              <Ionicons name="share-outline" size={16} color={sc.deep} />
+              <Text style={[styles.shareBannerTxt, { color: sc.ink }]} numberOfLines={1}>
                 {isThreeWay ? t('Share this 3-hotel comparison') : t('Share this comparison')}
               </Text>
             </Pressable>
@@ -849,12 +865,12 @@ function CompareScreen() {
                   paddingHorizontal: 11,
                   paddingVertical: 6,
                   borderRadius: 999,
-                  backgroundColor: colors.bgWhite,
+                  backgroundColor: sc.pill,
                   borderWidth: 1,
-                  borderColor: colors.border,
+                  borderColor: sc.border,
                 }}
               >
-                <Text style={{ color: colors.inkPrimary, fontSize: 11.5, fontFamily: Fonts.sansSemi, fontWeight: '600' }}>{m.label}</Text>
+                <Text style={{ color: sc.ink, fontSize: 11.5, fontFamily: Fonts.sansSemi, fontWeight: '600' }}>{m.label}</Text>
               </Pressable>
             ))}
           </ScrollView>
@@ -863,7 +879,7 @@ function CompareScreen() {
             <View
               style={{
                 alignSelf: 'flex-start',
-                backgroundColor: colors.teal,
+                backgroundColor: sc.orange,
                 paddingHorizontal: 10,
                 paddingVertical: 4,
                 borderRadius: 999,
@@ -899,12 +915,21 @@ function CompareScreen() {
                 marginHorizontal: horizontalPadding,
                 backgroundColor: sc.bg,
                 borderColor: sc.border,
+                borderTopColor: sc.orange,
+                borderTopWidth: 4,
                 borderRadius: 22,
                 padding: 16,
               },
             ]}
           >
-            <Text style={[styles.pickEyebrow, { color: sc.deep }]}>WHICH SHOULD YOU CHOOSE?</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 4 }}>
+              <Text style={[styles.pickEyebrow, { color: sc.deep, marginBottom: 0 }]}>WHICH SHOULD YOU CHOOSE?</Text>
+              {topCompareOdds != null && topCompareTies === 1 ? (
+                <View style={{ backgroundColor: sc.orange, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
+                  <Text style={{ color: '#FFFFFF', fontSize: 10.5, fontWeight: '800' }}>★ HIGHER STAYODDS ({topCompareOdds}%)</Text>
+                </View>
+              ) : null}
+            </View>
             <Text style={[styles.pickTitle, { color: sc.ink, fontWeight: '800', letterSpacing: -0.3 }]}>{pick.title}</Text>
             <View
               style={{
@@ -979,7 +1004,7 @@ function CompareScreen() {
               </View>
             ) : (
               <Pressable
-                style={[styles.genBtn, { backgroundColor: colors.accent }]}
+                style={[styles.genBtn, { backgroundColor: sc.orange, borderRadius: 999 }]}
                 accessibilityRole="button"
                 onPress={async () => {
                   lightImpact();

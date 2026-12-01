@@ -20,12 +20,18 @@ export function RailShortcuts() {
   const { height } = useWindowDimensions();
   if (!IOS) return null;
 
-  const compactRail = height < 520;
+  const compactRail = height < 580;
 
   if (compactRail) {
     return (
       <Stack.Toolbar placement="left">
-        <Stack.Toolbar.Menu icon="ellipsis.circle" accessibilityLabel={t('Watch, Deals & Holidays')}>
+        <Stack.Toolbar.Menu icon="ellipsis.circle" accessibilityLabel={t('Trips, Watch, Deals & Holidays')}>
+          <Stack.Toolbar.MenuAction
+            icon="suitcase"
+            onPress={() => router.push(routes.trips() as never)}
+          >
+            {t('My Trips')}
+          </Stack.Toolbar.MenuAction>
           <Stack.Toolbar.MenuAction
             icon="play.circle"
             onPress={() => router.push(routes.watch() as never)}
@@ -51,6 +57,11 @@ export function RailShortcuts() {
 
   return (
     <Stack.Toolbar placement="left">
+      <Stack.Toolbar.Button
+        icon="suitcase"
+        accessibilityLabel={t('My Trips')}
+        onPress={() => router.push(routes.trips() as never)}
+      />
       <Stack.Toolbar.Button
         icon="play.circle"
         accessibilityLabel={t('Watch our stays')}

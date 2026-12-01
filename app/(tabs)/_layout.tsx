@@ -19,6 +19,7 @@ const TABS: { name: string; label: string; ion: IonName; ionOn: IonName; wideOnl
   { name: '(map)', label: 'Map', ion: 'map-outline', ionOn: 'map' },
   { name: '(compare)', label: 'Compare', ion: 'git-compare-outline', ionOn: 'git-compare' },
   { name: '(insights)', label: 'Insights', ion: 'stats-chart-outline', ionOn: 'stats-chart' },
+  { name: '(trips)', label: 'Trips', ion: 'briefcase-outline', ionOn: 'briefcase', wideOnly: true },
   { name: '(holidays)', label: 'Holidays', ion: 'gift-outline', ionOn: 'gift', wideOnly: true },
   { name: '(watch)', label: 'Watch', ion: 'play-circle-outline', ionOn: 'play-circle', wideOnly: true },
   { name: '(deals)', label: 'Deals', ion: 'pricetag-outline', ionOn: 'pricetag', wideOnly: true },

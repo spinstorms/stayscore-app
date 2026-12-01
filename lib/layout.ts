@@ -24,12 +24,7 @@ export function useFoldablePosture(): {
 } {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  let hinge: Hinge | null = null;
-  try {
-    hinge = useHinge();
-  } catch {
-    hinge = null;
-  }
+  const hinge: Hinge | null = useHinge();
 
   const verticalBarEdge: VerticalBarEdge =
     insets.left > 40 ? 'left' : insets.right > 40 ? 'right' : null;
@@ -42,8 +37,10 @@ export function useFoldablePosture(): {
     if (hinge.status === 'closed' || hinge.angle < 15) {
       posture = 'closed';
     } else if (partial) {
-      // Horizontal hinge (wider than tall) = tabletop pose; vertical hinge (taller or square book) = book pose
-      posture = width >= height ? 'tabletop' : 'book';
+      // On book-style foldables (iPhone Duo, Galaxy Z Fold, Pixel Fold), the hinge runs
+      // VERTICALLY in wide landscape/book orientation (width >= height -> book mode) and
+      // HORIZONTALLY only when rotated sideways into laptop/clamshell pose (height > width -> tabletop).
+      posture = height > width ? 'tabletop' : 'book';
     } else if (hinge.status === 'fullyOpen' && width >= 600) {
       posture = 'flat';
     }

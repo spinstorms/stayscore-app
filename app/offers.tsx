@@ -1,4 +1,7 @@
-import { DealsScreen } from './(tabs)/(deals)/deals';
+import React from 'react';
+import { UnchartedHubScreen } from '../components/UnchartedHubScreen';
 
-// iPhone: a page opened from the rail's shortcut group; Android has it as a tab
-export default DealsScreen;
+// Unified sliding hub starting on Deals
+export default function OffersRoute() {
+  return <UnchartedHubScreen initialSection="deals" />;
+}

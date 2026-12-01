@@ -36,6 +36,9 @@ export function InsightsScreen() {
   const router = useRouter();
   const { hotels } = useStayOdds();
   const { isSplitScreen, horizontalPadding, width: winWidth } = useAdaptiveLayout();
+  const rail = useRailInsets();
+  const iosLeft = process.env.EXPO_OS === 'ios' ? rail.left : 0;
+  const iosRight = process.env.EXPO_OS === 'ios' ? rail.right : 0;
   const [d, setD] = useState<SiteInsights | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -75,8 +78,28 @@ export function InsightsScreen() {
 
   if (loading && !d) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={Colors.accent} />
+      <View style={[styles.center, { backgroundColor: '#FAF6F0', padding: 24 }]}>
+        <View
+          style={{
+            backgroundColor: '#FFEFE4',
+            borderColor: '#F2D7C3',
+            borderWidth: 1,
+            borderRadius: 24,
+            padding: 24,
+            alignItems: 'center',
+            gap: 10,
+            maxWidth: 320,
+            width: '100%',
+          }}
+        >
+          <ActivityIndicator size="large" color="#E8501A" />
+          <Text style={{ fontSize: 16, fontWeight: '800', color: '#1B1A17', textAlign: 'center' }}>
+            Loading StayOdds Insights
+          </Text>
+          <Text style={{ fontSize: 13, color: '#4A443C', textAlign: 'center', lineHeight: 18 }}>
+            Comparing real guest ratings against MICHELIN Keys, awards & nightly rates…
+          </Text>
+        </View>
       </View>
     );
   }
@@ -104,10 +127,6 @@ export function InsightsScreen() {
   const gridStyle = isSplitScreen ? styles.grid2 : undefined;
   // iPhone Duo open (about 950 wide), iPad and wide screens: the panels sit two side by side
   const twoCol = winWidth >= TWO_COL_MIN;
-
-  const rail = useRailInsets();
-  const iosLeft = process.env.EXPO_OS === 'ios' ? rail.left : 0;
-  const iosRight = process.env.EXPO_OS === 'ios' ? rail.right : 0;
 
   return (
     <ScrollView

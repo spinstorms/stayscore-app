@@ -6,6 +6,7 @@ import { BRAND } from '../lib/brand';
 import { useLanguage, t } from '../lib/i18n';
 import { useSideInsetStyle } from '../lib/layout';
 import { StayOddsProvider } from '../lib/store';
+import { StayOddsSplashOverlay } from '../components/StayOddsSplashOverlay';
 import { Colors, Fonts, useThemeColors } from '../lib/theme';
 
 export default function RootLayout() {
@@ -18,25 +19,30 @@ export default function RootLayout() {
       <StayOddsProvider>
         <StatusBar style={isDark ? 'light' : 'dark'} />
         <RootStack key={lang} />
+        <StayOddsSplashOverlay />
       </StayOddsProvider>
     </SafeAreaProvider>
   );
 }
 
-// The Uncharted Itinerary's pages (videos, deals) in the channel's orange
-const UNCHARTED_HEADER = {
-  headerStyle: { backgroundColor: Colors.uncharted },
-  headerTintColor: '#FFFFFF',
-  headerTitleStyle: { fontWeight: '700' as const, color: '#FFFFFF', fontFamily: Fonts.sansBold },
-};
-
 function RootStack() {
   // Pushed screens (hotel breakdown, award lists) keep their content clear of the iPhone Duo rail.
   const sidePadding = useSideInsetStyle();
   const insets = useSafeAreaInsets();
-  const { colors } = useThemeColors();
+  const { colors, isDark } = useThemeColors();
   // Android draws edge to edge: keep pushed screens (hotel pages, award lists) above the navigation bar
   const bottomPad = process.env.EXPO_OS === 'android' ? { paddingBottom: insets.bottom } : null;
+
+  const hubHeader = {
+    headerStyle: { backgroundColor: isDark ? '#141210' : '#FAF6F0' },
+    headerTintColor: '#E8501A',
+    headerTitleStyle: {
+      fontWeight: '800' as const,
+      color: isDark ? '#F5F2EC' : '#1B1A17',
+      fontFamily: Fonts.sansBold,
+    },
+    contentStyle: { backgroundColor: isDark ? '#141210' : '#FAF6F0', ...sidePadding, ...bottomPad },
+  };
 
   return (
     <Stack
@@ -51,28 +57,39 @@ function RootStack() {
       {/* The tabs pad their own screens, so the system tab bar / rail itself stays at the edge. */}
       <Stack.Screen name="(tabs)" options={{ headerShown: false, contentStyle: { backgroundColor: colors.bgCanvas } }} />
       <Stack.Screen name="awards" options={{ title: t('Award Lists'), headerBackTitle: 'Back' }} />
-      {/* iPhone / folded phone shortcuts (Watch, Deals, Holiday dates) */}
+      {/* Unified sliding Hub pages (Trips · Watch · Deals · Holidays) */}
+      <Stack.Screen
+        name="trips"
+        options={{
+          title: t('My Trips'),
+          headerBackTitle: 'Back',
+          ...hubHeader,
+        }}
+      />
       <Stack.Screen
         name="videos"
         options={{
           title: t('Episodes & Shorts'),
           headerBackTitle: 'Back',
-          ...UNCHARTED_HEADER,
-          animation: 'none',
-          contentStyle: { backgroundColor: Colors.uncharted, ...sidePadding, ...bottomPad },
+          ...hubHeader,
         }}
       />
       <Stack.Screen
         name="offers"
         options={{
-          title: t('Deals'),
+          title: t('Deals & Gear'),
           headerBackTitle: 'Back',
-          ...UNCHARTED_HEADER,
-          animation: 'none',
-          contentStyle: { backgroundColor: Colors.uncharted, ...sidePadding, ...bottomPad },
+          ...hubHeader,
         }}
       />
-      <Stack.Screen name="holiday-dates" options={{ title: t('Holiday Dates'), headerBackTitle: 'Back', animation: 'none' }} />
+      <Stack.Screen
+        name="holiday-dates"
+        options={{
+          title: t('Holiday Dates'),
+          headerBackTitle: 'Back',
+          ...hubHeader,
+        }}
+      />
       <Stack.Screen
         name="hotel/[id]"
         options={{

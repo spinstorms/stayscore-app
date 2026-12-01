@@ -1,0 +1,291 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
+import { useStayOdds } from '../lib/store';
+import { Fonts, useThemeColors } from '../lib/theme';
+
+const HERO_IMG = require('../assets/images/hero/maldives.jpg');
+const BRAND_MARK = require('../assets/images/stayodds-logo-white.png');
+
+const SUBTITLES = [
+  '3,971 luxury hotels · Real guest odds',
+  'Zero paid rankings · Verified stays only',
+  'Matching weather, dining & guest consensus',
+];
+
+/**
+ * Editorial ShareCardV2 launch overlay displayed on cold app start while hotel
+ * data hydrates. Uses bundled local photography + smooth spring/fade exit so
+ * the app opens with magazine polish instead of a blank spinner.
+ */
+export function StayOddsSplashOverlay() {
+  const { hotels } = useStayOdds();
+  const { isDark } = useThemeColors();
+  const [mounted, setMounted] = useState(true);
+  const [minBeatDone, setMinBeatDone] = useState(false);
+  const [hardCapDone, setHardCapDone] = useState(false);
+  const [lineIdx, setLineIdx] = useState(0);
+
+  const opacity = useRef(new Animated.Value(1)).current;
+  const scale = useRef(new Animated.Value(0.96)).current;
+  const progress = useRef(new Animated.Value(0.08)).current;
+  const pulse = useRef(new Animated.Value(1)).current;
+  const exitedRef = useRef(false);
+
+  useEffect(() => {
+    Animated.spring(scale, {
+      toValue: 1,
+      damping: 18,
+      stiffness: 160,
+      useNativeDriver: true,
+    }).start();
+
+    Animated.timing(progress, {
+      toValue: 0.88,
+      duration: 1400,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+
+    const pulseLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1.06, duration: 700, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: 700, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      ])
+    );
+    pulseLoop.start();
+
+    const beatTimer = setTimeout(() => setMinBeatDone(true), 850);
+    const capTimer = setTimeout(() => setHardCapDone(true), 2600);
+    const lineTimer = setInterval(() => setLineIdx((i) => (i + 1) % SUBTITLES.length), 1050);
+
+    return () => {
+      pulseLoop.stop();
+      clearTimeout(beatTimer);
+      clearTimeout(capTimer);
+      clearInterval(lineTimer);
+    };
+  }, [scale, progress, pulse]);
+
+  const ready = (hotels.length > 0 && minBeatDone) || hardCapDone;
+
+  useEffect(() => {
+    if (!ready || exitedRef.current) return;
+    exitedRef.current = true;
+    Animated.timing(progress, {
+      toValue: 1,
+      duration: 180,
+      useNativeDriver: false,
+    }).start();
+    Animated.parallel([
+      Animated.timing(opacity, {
+        toValue: 0,
+        duration: 380,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(scale, {
+        toValue: 1.04,
+        duration: 380,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    ]).start(() => setMounted(false));
+  }, [ready, opacity, scale, progress]);
+
+  if (!mounted) return null;
+
+  const sc = {
+    pageBg: isDark ? '#141210' : '#FAF6F0',
+    cardBg: isDark ? '#1F1B18' : '#FFEFE4',
+    cardBorder: isDark ? '#342B24' : '#F2D7C3',
+    trackBg: isDark ? '#2E2620' : '#F2D7C3',
+    ink: isDark ? '#F5F2EC' : '#1B1A17',
+    sub: isDark ? '#C2B9AD' : '#4A443C',
+    orange: '#E8501A',
+    deep: isDark ? '#FF7A47' : '#C2410C',
+  };
+
+  const barWidth = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['8%', '100%'],
+  });
+
+  return (
+    <Animated.View
+      pointerEvents={ready ? 'none' : 'auto'}
+      style={[
+        styles.overlay,
+        { backgroundColor: sc.pageBg, opacity },
+      ]}
+    >
+      <Animated.View
+        style={[
+          styles.card,
+          { backgroundColor: sc.cardBg, borderColor: sc.cardBorder, transform: [{ scale }] },
+        ]}
+      >
+        <View style={styles.photoWrap}>
+          <Image source={HERO_IMG} style={styles.photo} resizeMode="cover" />
+          <View style={styles.photoShade} />
+          <View style={styles.photoTopRow}>
+            <View style={styles.brandChip}>
+              <Image source={BRAND_MARK} style={styles.brandIcon} />
+              <Text style={styles.brandChipText}>THE UNCHARTED ITINERARY</Text>
+            </View>
+          </View>
+          <Animated.View style={[styles.scoreBadge, { transform: [{ scale: pulse }] }]}>
+            <Text style={styles.scoreNum}>96%</Text>
+            <Text style={styles.scoreLbl}>STAYODDS</Text>
+          </Animated.View>
+        </View>
+
+        <View style={styles.body}>
+          <Text style={[styles.wordmark, { color: sc.ink }]}>
+            StayOdds<Text style={{ color: sc.orange }}>.</Text>
+          </Text>
+          <Text style={[styles.tagline, { color: sc.deep }]}>KNOW YOUR ODDS BEFORE YOU BOOK</Text>
+          <Text style={[styles.subline, { color: sc.sub }]} numberOfLines={1}>
+            {SUBTITLES[lineIdx]}
+          </Text>
+
+          <View style={[styles.progressTrack, { backgroundColor: sc.trackBg }]}>
+            <Animated.View style={[styles.progressFill, { width: barWidth, backgroundColor: sc.orange }]} />
+          </View>
+        </View>
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  overlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 9999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  card: {
+    width: '100%',
+    maxWidth: 360,
+    borderRadius: 28,
+    borderWidth: 1,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 10,
+  },
+  photoWrap: {
+    width: '100%',
+    height: 210,
+    position: 'relative',
+  },
+  photo: {
+    width: '100%',
+    height: '100%',
+  },
+  photoShade: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(18, 12, 8, 0.24)',
+  },
+  photoTopRow: {
+    position: 'absolute',
+    top: 14,
+    left: 14,
+    right: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  brandChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(20, 18, 16, 0.62)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  brandIcon: {
+    width: 16,
+    height: 16,
+    borderRadius: 4,
+  },
+  brandChipText: {
+    color: '#FFFFFF',
+    fontSize: 9.5,
+    fontWeight: '800',
+    letterSpacing: 1,
+  },
+  scoreBadge: {
+    position: 'absolute',
+    right: 14,
+    bottom: 14,
+    backgroundColor: '#E8501A',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 18,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOpacity: 0.22,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  scoreNum: {
+    color: '#FFFFFF',
+    fontSize: 22,
+    fontWeight: '900',
+    letterSpacing: -0.7,
+    lineHeight: 24,
+  },
+  scoreLbl: {
+    color: '#FFEFE4',
+    fontSize: 8.5,
+    fontWeight: '800',
+    letterSpacing: 0.9,
+  },
+  body: {
+    paddingHorizontal: 22,
+    paddingTop: 18,
+    paddingBottom: 22,
+    alignItems: 'center',
+    gap: 6,
+  },
+  wordmark: {
+    fontSize: 32,
+    fontFamily: Fonts.serifBold,
+    fontWeight: '900',
+    letterSpacing: -0.9,
+  },
+  tagline: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    letterSpacing: 1.4,
+  },
+  subline: {
+    fontSize: 13,
+    fontWeight: '600',
+    marginTop: 2,
+    textAlign: 'center',
+  },
+  progressTrack: {
+    width: '100%',
+    height: 5,
+    borderRadius: 999,
+    overflow: 'hidden',
+    marginTop: 12,
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: 999,
+  },
+});

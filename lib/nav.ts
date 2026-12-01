@@ -4,6 +4,7 @@ const IOS = process.env.EXPO_OS === 'ios';
 
 export const routes = {
   map: (scope?: string) => `/map${scope ? `?scope=${scope}` : ''}`,
+  trips: () => (IOS ? '/trips' : '/my-trips'),
   holidays: () => (IOS ? '/holiday-dates' : '/holidays'),
   insights: () => '/insights',
   deals: () => (IOS ? '/offers' : '/deals'),

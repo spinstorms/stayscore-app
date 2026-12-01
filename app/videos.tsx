@@ -1,4 +1,7 @@
-import { WatchScreen } from './(tabs)/(watch)/watch';
+import React from 'react';
+import { UnchartedHubScreen } from '../components/UnchartedHubScreen';
 
-// iPhone: a page opened from the rail's shortcut group; Android has it as a tab
-export default WatchScreen;
+// Unified sliding hub starting on Watch (Episodes & Shorts)
+export default function VideosRoute() {
+  return <UnchartedHubScreen initialSection="watch" />;
+}

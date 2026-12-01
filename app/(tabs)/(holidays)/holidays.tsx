@@ -6,7 +6,7 @@ import { holidayDates, saveDates, shortDate, nightsBetween, type QuickDateKey } 
 import { useAdaptiveLayout, useRailInsets } from '../../../lib/layout';
 import { loadGuestRanks } from '../../../lib/ranks';
 import { useStayOdds } from '../../../lib/store';
-import { Colors } from '../../../lib/theme';
+import { useThemeColors } from '../../../lib/theme';
 import type { Hotel } from '../../../lib/types';
 import { lazyTab } from '../../../components/LazyTab';
 import { UnchartedHubBar } from '../../../components/UnchartedHubBar';
@@ -40,22 +40,26 @@ const stars = (h: Hotel, dining: DiningMap) =>
   }, 0);
 function tags(h: Hotel, dining: DiningMap): Filter[] {
   const [g, rc] = guest(h);
-  const t: Filter[] = [];
-  if ((g || 0) >= 93 && rc >= 300) t.push('top');
-  if (w50Rank(h)) t.push('w50');
-  if (michelinKeys(h)) t.push('keys');
-  if (stars(h, dining)) t.push('stars');
-  return t;
+  const out: Filter[] = [];
+  if ((g || 0) >= 93 && rc >= 300) out.push('top');
+  if (w50Rank(h)) out.push('w50');
+  if (michelinKeys(h)) out.push('keys');
+  if (stars(h, dining)) out.push('stars');
+  return out;
 }
 const byGuest = (a: Hotel, b: Hotel) =>
   (guest(b)[0] || 0) - (guest(a)[0] || 0) || guest(b)[1] - guest(a)[1] || a.name.localeCompare(b.name);
 
 /** The website's /holidays/ page: pick a holiday, and every hotel opens with those dates set. */
-export function HolidaysScreen() {
+export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
   const router = useRouter();
   const params = useLocalSearchParams<{ when?: string }>();
   const { hotels } = useStayOdds();
   const { isSplitScreen, horizontalPadding } = useAdaptiveLayout();
+  const { isDark } = useThemeColors();
+  const rail = useRailInsets();
+  const iosLeft = process.env.EXPO_OS === 'ios' ? rail.left : 0;
+  const iosRight = process.env.EXPO_OS === 'ios' ? rail.right : 0;
   const dates = useMemo(() => holidayDates(), []);
   const [cur, setCur] = useState<QuickDateKey>(
     dates.some((q) => q.key === params.when) ? (params.when as QuickDateKey) : 'christmas'
@@ -92,76 +96,118 @@ export function HolidaysScreen() {
   const favMatch = fav.filter(ok);
   const nights = nightsBetween(q.checkin, q.checkout);
 
+  const sc = {
+    pageBg: isDark ? '#141210' : '#FAF6F0',
+    cardBg: isDark ? '#1F1B18' : '#FFEFE4',
+    cardBorder: isDark ? '#342B24' : '#F2D7C3',
+    pillBg: isDark ? '#2B2521' : '#FFFFFF',
+    ink: isDark ? '#F5F2EC' : '#1B1A17',
+    sub: isDark ? '#C2B9AD' : '#4A443C',
+    muted: isDark ? '#948B80' : '#6B6257',
+    orange: '#E8501A',
+    deep: isDark ? '#FF7A47' : '#C2410C',
+  };
+
   const Row = ({ h }: { h: Hotel }) => {
     const [g] = guest(h);
     const w = w50Rank(h);
     const k = michelinKeys(h);
     const st = stars(h, dining);
     return (
-      <View style={[styles.row, isSplitScreen && styles.rowWide]}>
+      <View
+        style={[
+          styles.row,
+          { backgroundColor: sc.cardBg, borderColor: sc.cardBorder },
+          isSplitScreen && styles.rowWide,
+        ]}
+      >
         <Pressable onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: h.id, when: cur } })} style={styles.rowMain}>
-          {h.thumbnail ? <Image source={{ uri: h.thumbnail }} style={styles.thumb} /> : <View style={styles.thumb} />}
+          {h.thumbnail ? <Image source={{ uri: h.thumbnail }} style={styles.thumb} /> : <View style={[styles.thumb, { backgroundColor: sc.pillBg }]} />}
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Text style={styles.name} numberOfLines={2}>
+            <Text style={[styles.name, { color: sc.ink }]} numberOfLines={2}>
               {h.name}
             </Text>
-            <Text style={styles.meta} numberOfLines={1}>
+            <Text style={[styles.meta, { color: sc.sub }]} numberOfLines={1}>
               {h.location}, {h.country}
             </Text>
             <View style={styles.badges}>
-              {h.visitedByUs ? <Text style={[styles.badge, styles.badgeFilm]}>▶ We filmed it</Text> : null}
-              {w ? <Text style={styles.badge}>No. {w} World's 50 Best</Text> : null}
-              {k ? <Text style={styles.badge}>{k} MICHELIN Key{k > 1 ? 's' : ''}</Text> : null}
-              {st ? <Text style={styles.badge}>{st}-star restaurant</Text> : null}
+              {h.visitedByUs ? (
+                <Text style={[styles.badge, { backgroundColor: isDark ? '#3A2117' : '#FFFFFF', color: sc.deep }]}>▶ We filmed it</Text>
+              ) : null}
+              {w ? (
+                <Text style={[styles.badge, { backgroundColor: sc.pillBg, color: sc.ink }]}>No. {w} World's 50 Best</Text>
+              ) : null}
+              {k ? (
+                <Text style={[styles.badge, { backgroundColor: sc.pillBg, color: sc.ink }]}>{k} MICHELIN Key{k > 1 ? 's' : ''}</Text>
+              ) : null}
+              {st ? (
+                <Text style={[styles.badge, { backgroundColor: sc.pillBg, color: sc.ink }]}>{st}-star restaurant</Text>
+              ) : null}
             </View>
           </View>
           <View style={styles.score}>
-            <Text style={styles.scoreNum}>{g ?? '—'}</Text>
-            <Text style={styles.scoreLbl}>{g != null ? 'guest score' : 'no guest score yet'}</Text>
-            {h.priceRange ? <Text style={styles.from}>from {h.priceRange}</Text> : null}
+            <Text style={[styles.scoreNum, { color: sc.orange }]}>{g != null ? `${g}%` : '—'}</Text>
+            <Text style={[styles.scoreLbl, { color: sc.deep }]}>{g != null ? 'GUEST ODDS' : 'PENDING'}</Text>
+            {h.priceRange ? <Text style={[styles.from, { color: sc.sub }]}>from {h.priceRange}</Text> : null}
           </View>
         </Pressable>
-        <Pressable style={styles.cta} onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: h.id, when: cur } })}>
+        <Pressable
+          style={[styles.cta, { backgroundColor: sc.orange }]}
+          onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: h.id, when: cur } })}
+        >
           <Text style={styles.ctaText}>Check {q.label} prices →</Text>
         </Pressable>
       </View>
     );
   };
 
-  const rail = useRailInsets();
-  const iosLeft = process.env.EXPO_OS === 'ios' ? rail.left : 0;
-  const iosRight = process.env.EXPO_OS === 'ios' ? rail.right : 0;
-
   return (
     <ScrollView
-      style={styles.screen}
+      style={[styles.screen, { backgroundColor: sc.pageBg }]}
       contentContainerStyle={[
         styles.content,
-        { paddingLeft: horizontalPadding + iosLeft, paddingRight: horizontalPadding + iosRight },
+        {
+          paddingLeft: horizontalPadding + (embedded ? 0 : iosLeft),
+          paddingRight: horizontalPadding + (embedded ? 0 : iosRight),
+        },
       ]}
-      contentInsetAdjustmentBehavior="automatic"
+      contentInsetAdjustmentBehavior={embedded ? 'never' : 'automatic'}
     >
-      <UnchartedHubBar active="holidays" />
-      <Text style={styles.eyebrow}>{t("Holiday dates")}</Text>
-      <Text style={styles.h1}>{t("Where to stay this Christmas, New Year or Easter")}</Text>
-      <Text style={styles.sub}>Pick your holiday. Every hotel below then opens with those dates already chosen, ready to check prices.</Text>
+      {!embedded ? <UnchartedHubBar active="holidays" /> : null}
+      <Text style={[styles.eyebrow, { color: sc.deep }]}>{t('Holiday dates')}</Text>
+      <Text style={[styles.h1, { color: sc.ink }]}>{t('Where to stay this Christmas, New Year or Easter')}</Text>
+      <Text style={[styles.sub, { color: sc.sub }]}>
+        Pick your holiday. Every hotel below then opens with those dates already chosen, ready to check prices.
+      </Text>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
         {dates.map((d) => {
           const on = d.key === cur;
           return (
-            <Pressable key={d.key} onPress={() => setCur(d.key)} style={[styles.q, on && styles.qOn]} accessibilityState={{ selected: on }}>
-              <Text style={[styles.qLabel, on && { color: '#FFFFFF' }]}>{d.label}</Text>
-              <Text style={[styles.qDates, on && { color: '#DCFCE7' }]}>
+            <Pressable
+              key={d.key}
+              onPress={() => setCur(d.key)}
+              style={[
+                styles.q,
+                { backgroundColor: sc.cardBg, borderColor: sc.cardBorder },
+                on && { backgroundColor: sc.orange, borderColor: sc.orange },
+              ]}
+              accessibilityState={{ selected: on }}
+            >
+              <Text style={[styles.qLabel, { color: on ? '#FFFFFF' : sc.ink }]}>{d.label}</Text>
+              <Text style={[styles.qDates, { color: on ? '#FFEFE4' : sc.sub }]}>
                 {shortDate(d.checkin)} – {shortDate(d.checkout)}
               </Text>
             </Pressable>
           );
         })}
       </ScrollView>
-      <Text style={styles.picked}>
-        {shortDate(q.checkin)} – {shortDate(q.checkout)} · {nights} night{nights === 1 ? '' : 's'}. Every hotel below opens with these dates.
-      </Text>
+      <View style={[styles.pickedBanner, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}>
+        <Text style={[styles.picked, { color: sc.deep }]}>
+          {shortDate(q.checkin)} – {shortDate(q.checkout)} · {nights} night{nights === 1 ? '' : 's'}
+        </Text>
+        <Text style={[styles.pickedSub, { color: sc.sub }]}>Every hotel below opens with these dates pre-filled.</Text>
+      </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
         {FILTERS.map(([f, label]) => (
@@ -171,9 +217,13 @@ export function HolidaysScreen() {
               setFilter(f);
               setLimit(PAGE);
             }}
-            style={[styles.filter, filter === f && styles.filterOn]}
+            style={[
+              styles.filter,
+              { backgroundColor: sc.cardBg, borderColor: sc.cardBorder },
+              filter === f && { backgroundColor: sc.orange, borderColor: sc.orange },
+            ]}
           >
-            <Text style={[styles.filterText, filter === f && { color: '#FFFFFF' }]}>{label}</Text>
+            <Text style={[styles.filterText, { color: filter === f ? '#FFFFFF' : sc.deep }]}>{label}</Text>
           </Pressable>
         ))}
       </ScrollView>
@@ -185,18 +235,22 @@ export function HolidaysScreen() {
               setRegion(r);
               setLimit(PAGE);
             }}
-            style={[styles.region, region === r && styles.regionOn]}
+            style={[
+              styles.region,
+              { backgroundColor: sc.pillBg, borderColor: sc.cardBorder },
+              region === r && { backgroundColor: sc.orange, borderColor: sc.orange },
+            ]}
           >
-            <Text style={[styles.regionText, region === r && { color: '#FFFFFF' }]}>{r || 'All'}</Text>
+            <Text style={[styles.regionText, { color: region === r ? '#FFFFFF' : sc.ink }]}>{r || 'All'}</Text>
           </Pressable>
         ))}
       </View>
 
       {filmedShown.length ? (
         <View style={styles.section}>
-          <Text style={styles.h2}>{t("Stays we've filmed")}</Text>
-          <Text style={styles.sub}>{filmedShown.length} hotels we checked into ourselves, best guest score first.</Text>
-          <View style={isSplitScreen ? styles.grid : undefined}>
+          <Text style={[styles.h2, { color: sc.ink }]}>{t("Stays we've filmed")}</Text>
+          <Text style={[styles.sub, { color: sc.sub }]}>{filmedShown.length} hotels we checked into ourselves, best guest score first.</Text>
+          <View style={isSplitScreen ? styles.grid : styles.stack}>
             {filmedShown.map((h) => (
               <Row key={h.id} h={h} />
             ))}
@@ -206,22 +260,22 @@ export function HolidaysScreen() {
 
       {favMatch.length ? (
         <View style={styles.section}>
-          <Text style={styles.h2}>{TITLES[filter]}</Text>
-          <Text style={styles.sub}>{favMatch.length} hotels, best guest score first.</Text>
-          <View style={isSplitScreen ? styles.grid : undefined}>
+          <Text style={[styles.h2, { color: sc.ink }]}>{TITLES[filter]}</Text>
+          <Text style={[styles.sub, { color: sc.sub }]}>{favMatch.length} hotels, best guest score first.</Text>
+          <View style={isSplitScreen ? styles.grid : styles.stack}>
             {favMatch.slice(0, limit).map((h) => (
               <Row key={h.id} h={h} />
             ))}
           </View>
           {favMatch.length > limit ? (
-            <Pressable style={styles.more} onPress={() => setLimit(limit + PAGE)}>
-              <Text style={styles.moreText}>Show more ({favMatch.length - limit} more)</Text>
+            <Pressable style={[styles.more, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]} onPress={() => setLimit(limit + PAGE)}>
+              <Text style={[styles.moreText, { color: sc.deep }]}>Show more ({favMatch.length - limit} more)</Text>
             </Pressable>
           ) : null}
         </View>
       ) : null}
 
-      <Text style={styles.note}>
+      <Text style={[styles.note, { color: sc.muted }]}>
         Guest scores are verified licensed guest ratings. “From” prices are indicative (middle of three sample dates); your holiday
         dates usually cost more, so the live price for your dates is the one to go by.
       </Text>
@@ -230,45 +284,44 @@ export function HolidaysScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.bgCanvas },
-  content: { paddingTop: 16, paddingBottom: 40, gap: 10, maxWidth: 1100, width: '100%', alignSelf: 'center' },
-  eyebrow: { fontSize: 11.5, fontWeight: '800', letterSpacing: 1.4, textTransform: 'uppercase', color: Colors.accent },
-  h1: { fontSize: 26, fontWeight: '900', color: Colors.inkPrimary, letterSpacing: -0.5, lineHeight: 31 },
-  h2: { fontSize: 20, fontWeight: '800', color: Colors.inkPrimary },
-  sub: { fontSize: 14, color: Colors.inkSecondary, lineHeight: 20 },
+  screen: { flex: 1 },
+  content: { paddingTop: 14, paddingBottom: 44, gap: 10, maxWidth: 1100, width: '100%', alignSelf: 'center' },
+  eyebrow: { fontSize: 11.5, fontWeight: '800', letterSpacing: 1.4, textTransform: 'uppercase' },
+  h1: { fontSize: 26, fontWeight: '900', letterSpacing: -0.5, lineHeight: 31 },
+  h2: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
+  sub: { fontSize: 14, lineHeight: 20 },
   chipRow: { gap: 8, paddingVertical: 2 },
-  q: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#D1D5DB', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 9, minHeight: 44 },
-  qOn: { backgroundColor: '#16A34A', borderColor: '#16A34A' },
-  qLabel: { fontSize: 14, fontWeight: '800', color: Colors.inkPrimary },
-  qDates: { fontSize: 12, color: Colors.inkMuted },
-  picked: { fontSize: 14, fontWeight: '700', color: '#15803D' },
-  filter: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: '#FDBA74', backgroundColor: '#FFF7ED', minHeight: 40, justifyContent: 'center' },
-  filterOn: { backgroundColor: Colors.accent, borderColor: Colors.accent },
-  filterText: { fontSize: 13.5, fontWeight: '700', color: '#9A3412' },
+  q: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, minHeight: 46 },
+  qLabel: { fontSize: 14, fontWeight: '800' },
+  qDates: { fontSize: 12, marginTop: 1 },
+  pickedBanner: { borderRadius: 16, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, gap: 2 },
+  picked: { fontSize: 14, fontWeight: '800' },
+  pickedSub: { fontSize: 12.5 },
+  filter: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1, minHeight: 40, justifyContent: 'center' },
+  filterText: { fontSize: 13.5, fontWeight: '700' },
   regions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  region: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(100,110,130,0.35)' },
-  regionOn: { backgroundColor: '#0B2540', borderColor: '#0B2540' },
-  regionText: { fontSize: 12.5, fontWeight: '600', color: Colors.inkPrimary },
-  section: { gap: 6, marginTop: 12 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 },
-  row: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: Colors.border, gap: 10 },
+  region: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
+  regionText: { fontSize: 12.5, fontWeight: '700' },
+  section: { gap: 8, marginTop: 12 },
+  stack: { gap: 10 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  row: { padding: 14, borderRadius: 20, borderWidth: 1, gap: 12 },
   rowWide: { width: '48%', flexGrow: 1 },
   rowMain: { flexDirection: 'row', gap: 12, alignItems: 'center' },
-  thumb: { width: 84, height: 64, borderRadius: 10, backgroundColor: '#E5E7EB' },
-  name: { fontSize: 15, fontWeight: '800', color: Colors.inkPrimary },
-  meta: { fontSize: 12.5, color: Colors.inkSecondary },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 2 },
-  badge: { fontSize: 10.5, fontWeight: '700', color: Colors.inkPrimary, backgroundColor: '#EEF2F7', borderRadius: 99, paddingHorizontal: 7, paddingVertical: 2, overflow: 'hidden' },
-  badgeFilm: { backgroundColor: '#FFE4D6', color: '#9A3412' },
-  score: { alignItems: 'flex-end', maxWidth: 92 },
-  scoreNum: { fontSize: 20, fontWeight: '900', color: Colors.inkPrimary },
-  scoreLbl: { fontSize: 10.5, color: Colors.inkMuted, textAlign: 'right' },
-  from: { fontSize: 11.5, color: Colors.inkSecondary, marginTop: 2, textAlign: 'right' },
-  cta: { backgroundColor: '#16A34A', borderRadius: 10, paddingVertical: 10, alignItems: 'center' },
+  thumb: { width: 84, height: 68, borderRadius: 12 },
+  name: { fontSize: 15.5, fontWeight: '800', letterSpacing: -0.2 },
+  meta: { fontSize: 12.5 },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 3 },
+  badge: { fontSize: 10.5, fontWeight: '700', borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
+  score: { alignItems: 'flex-end', minWidth: 68 },
+  scoreNum: { fontSize: 26, fontWeight: '900', letterSpacing: -0.8, lineHeight: 28 },
+  scoreLbl: { fontSize: 9, fontWeight: '800', letterSpacing: 0.7, textAlign: 'right' },
+  from: { fontSize: 11, marginTop: 3, textAlign: 'right', fontWeight: '600' },
+  cta: { borderRadius: 12, paddingVertical: 10, alignItems: 'center' },
   ctaText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13.5 },
-  more: { alignSelf: 'center', marginTop: 14, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(100,110,130,0.4)' },
-  moreText: { fontWeight: '700', color: Colors.inkPrimary },
-  note: { fontSize: 12.5, color: Colors.inkMuted, lineHeight: 18, marginTop: 18 },
+  more: { alignSelf: 'center', marginTop: 10, paddingHorizontal: 20, paddingVertical: 11, borderRadius: 999, borderWidth: 1 },
+  moreText: { fontWeight: '800', fontSize: 13.5 },
+  note: { fontSize: 12.5, lineHeight: 18, marginTop: 16 },
 });
 
 export default lazyTab(HolidaysScreen);

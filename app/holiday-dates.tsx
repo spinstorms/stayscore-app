@@ -1,4 +1,7 @@
-import { HolidaysScreen } from './(tabs)/(holidays)/holidays';
+import React from 'react';
+import { UnchartedHubScreen } from '../components/UnchartedHubScreen';
 
-// iPhone: a page opened from the rail's shortcut group; Android has it as a tab
-export default HolidaysScreen;
+// Unified sliding hub starting on Holiday Dates
+export default function HolidayDatesRoute() {
+  return <UnchartedHubScreen initialSection="holidays" />;
+}

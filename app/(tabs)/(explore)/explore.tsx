@@ -823,8 +823,8 @@ export function StayOddsHomeScreen() {
               style={[
                 styles.tripPill,
                 {
-                  backgroundColor: sharedShortlistToast ? colors.teal : colors.bgWhite,
-                  borderColor: sharedShortlistToast ? colors.teal : colors.border,
+                  backgroundColor: sharedShortlistToast ? '#E8501A' : colors.bgWhite,
+                  borderColor: sharedShortlistToast ? '#E8501A' : colors.border,
                 },
               ]}
             >
@@ -843,6 +843,20 @@ export function StayOddsHomeScreen() {
               </Text>
             </Pressable>
           ) : null}
+
+          <Pressable
+            onPress={() => {
+              lightImpact();
+              router.push(routes.trips() as never);
+            }}
+            style={[
+              styles.tripPill,
+              { backgroundColor: '#E8501A', borderColor: '#E8501A' },
+            ]}
+          >
+            <Ionicons name="briefcase-outline" size={13} color="#FFFFFF" />
+            <Text style={[styles.tripPillText, { color: '#FFFFFF' }]}>Trip Builder →</Text>
+          </Pressable>
 
           <Pressable
             onPress={() => {

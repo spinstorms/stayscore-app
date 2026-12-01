@@ -112,7 +112,7 @@ export function TripHome() {
   const focused = useIsFocused();
   const { colors, isDark } = useThemeColors();
   const [langOpen, setLangOpen] = useState(false);
-  const { hotels, deals, videos } = useStayOdds();
+  const { hotels, deals, videos, tripCollections } = useStayOdds();
   const { isSplitScreen, horizontalPadding } = useAdaptiveLayout();
   const params = useLocalSearchParams<{ q?: string }>();
   const initial = typeof params.q === 'string' ? params.q : '';
@@ -291,6 +291,27 @@ export function TripHome() {
               <Pressable
                 onPress={() => {
                   lightImpact();
+                  router.push(routes.trips() as never);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={t('Trips')}
+              >
+                <GlassSurface
+                  glassStyle="regular"
+                  interactive
+                  colorScheme="dark"
+                  style={styles.headerPill}
+                  fallbackStyle={styles.headerPillFallback}
+                >
+                  <Ionicons name="briefcase-outline" size={14} color="#FFFFFF" />
+                  <Text style={styles.headerPillText}>
+                    {tripCollections.length ? `${t('Trips')} (${tripCollections.length})` : t('Trips')}
+                  </Text>
+                </GlassSurface>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  lightImpact();
                   router.push(routes.watch() as never);
                 }}
                 accessibilityRole="button"
@@ -350,25 +371,50 @@ export function TripHome() {
             <View />
           )}
 
-          <Pressable
-            onPress={() => {
-              lightImpact();
-              setLangOpen(true);
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={t('Language')}
-          >
-            <GlassSurface
-              glassStyle="regular"
-              interactive
-              colorScheme="dark"
-              style={styles.headerPill}
-              fallbackStyle={styles.headerPillFallback}
+          <View style={styles.headerPillsLeft}>
+            {process.env.EXPO_OS === 'ios' || isSplitScreen ? (
+              <Pressable
+                onPress={() => {
+                  lightImpact();
+                  router.push(routes.trips() as never);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={t('My Trips')}
+              >
+                <GlassSurface
+                  glassStyle="regular"
+                  interactive
+                  colorScheme="dark"
+                  style={styles.headerPill}
+                  fallbackStyle={styles.headerPillFallback}
+                >
+                  <Ionicons name="briefcase-outline" size={14} color="#FFFFFF" />
+                  <Text style={styles.headerPillText}>
+                    {tripCollections.length ? `${t('Trips')} (${tripCollections.length})` : t('Trips')}
+                  </Text>
+                </GlassSurface>
+              </Pressable>
+            ) : null}
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                setLangOpen(true);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={t('Language')}
             >
-              <Ionicons name="globe-outline" size={15} color="#FFFFFF" />
-              <Text style={styles.headerPillText}>{getLanguage().split('-')[0].toUpperCase()}</Text>
-            </GlassSurface>
-          </Pressable>
+              <GlassSurface
+                glassStyle="regular"
+                interactive
+                colorScheme="dark"
+                style={styles.headerPill}
+                fallbackStyle={styles.headerPillFallback}
+              >
+                <Ionicons name="globe-outline" size={15} color="#FFFFFF" />
+                <Text style={styles.headerPillText}>{getLanguage().split('-')[0].toUpperCase()}</Text>
+              </GlassSurface>
+            </Pressable>
+          </View>
         </View>
 
         <Slideshow height={Math.max(heroH, heroHeight)} captionInset={{ right: insets.right + 16, bottom: insets.bottom + 14 }} />
@@ -378,16 +424,16 @@ export function TripHome() {
             {
               paddingTop: insets.top + 56,
               paddingBottom: insets.bottom + 28,
-              paddingLeft: sideInset + horizontalPadding,
-              paddingRight: sideInset + horizontalPadding,
-              maxWidth: 680 + sideInset * 2,
+              paddingLeft: width >= 600 ? sideInset + 24 : insets.left + 16,
+              paddingRight: width >= 600 ? sideInset + 24 : insets.right + 16,
+              maxWidth: width >= 600 ? 640 + sideInset * 2 : undefined,
             },
           ]}
         >
           <View style={styles.brandRow}>
             <Image source={require('../assets/images/stayodds-logo.png')} style={styles.logo} />
             <Text style={styles.wordmark}>
-              StayOdds<Text style={{ color: Colors.coral }}>.</Text>
+              StayOdds<Text style={{ color: '#E8501A' }}>.</Text>
             </Text>
           </View>
           <Text style={styles.h1}>{t('Where do you want to go?')}</Text>
@@ -404,23 +450,23 @@ export function TripHome() {
               isDark && { backgroundColor: 'rgba(26, 24, 22, 0.94)', borderColor: 'rgba(255,255,255,0.16)' },
             ]}
           >
-            <Ionicons name="search" size={18} color={isDark ? '#A39A8E' : '#64748B'} style={{ marginLeft: 4 }} />
+            <Ionicons name="search" size={17} color={isDark ? '#A39A8E' : '#64748B'} style={{ marginLeft: 4 }} />
             <TextInput
               value={text}
               onChangeText={setText}
               onSubmitEditing={() => run(text)}
-              placeholder={t('e.g. sunny Caribbean in January')}
+              placeholder={width < 430 ? t('e.g. Maldives in Jan') : t('e.g. sunny Caribbean in January')}
               placeholderTextColor={isDark ? '#A39A8E' : '#94A3B8'}
               style={[styles.searchPillInput, isDark && { color: '#F5F2EC' }]}
               returnKeyType="go"
               accessibilityLabel="Describe your trip in plain English"
             />
             <Pressable
-              style={[styles.searchPillAction, { backgroundColor: colors.accent }]}
+              style={[styles.searchPillAction, { backgroundColor: '#E8501A' }]}
               accessibilityRole="button"
               onPress={() => (text.trim() && text.trim() !== query ? run(text) : run(nextSurprise(query)))}
             >
-              <Ionicons name={text.trim() && text.trim() !== query ? 'arrow-forward' : 'sparkles'} size={15} color="#FFFFFF" />
+              <Ionicons name={text.trim() && text.trim() !== query ? 'arrow-forward' : 'sparkles'} size={14} color="#FFFFFF" />
               <Text style={styles.searchPillActionText}>
                 {text.trim() && text.trim() !== query ? t('Go') : t('Surprise')}
               </Text>
