@@ -316,16 +316,6 @@ function withStayOddsAndroidWidgetFiles(config) {
 function withStayOddsAndroidWidgetManifest(config) {
   return withAndroidManifest(config, (mod) => {
     const manifest = mod.modResults.manifest;
-    manifest['uses-permission'] = manifest['uses-permission'] || [];
-    const hasPostNotif = manifest['uses-permission'].some(
-      (p) => p?.$?.['android:name'] === 'android.permission.POST_NOTIFICATIONS'
-    );
-    if (!hasPostNotif) {
-      manifest['uses-permission'].push({
-        $: { 'android:name': 'android.permission.POST_NOTIFICATIONS' },
-      });
-    }
-
     const app = manifest.application?.[0];
     if (!app) return mod;
     app.receiver = app.receiver || [];

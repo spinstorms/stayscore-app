@@ -5,7 +5,9 @@ name: Check app and make screen mock-ups
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, app-duo-foldables-and-website-parity]
+    # only when someone asks for fresh mock-ups / store screenshots (edit mockups.txt), not on every push
+    paths: [mockups.txt, scripts/screenshots.mjs, .github/workflows/mockups.yml]
 
 permissions:
   contents: write

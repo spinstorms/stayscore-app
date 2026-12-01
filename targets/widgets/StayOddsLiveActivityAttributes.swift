@@ -16,7 +16,7 @@ public struct StayOddsTripAttributes: ActivityAttributes {
       targetDate: Date,
       stayOdds: Int? = nil,
       hasStarlink: Bool = false,
-      statusLabel: String = "ON TIME"
+      statusLabel: String = "TRIP"
     ) {
       self.subtitle = subtitle
       self.targetDate = targetDate

@@ -6,9 +6,9 @@ import { Fonts, useThemeColors } from '../lib/theme';
 const HERO_IMG = require('../assets/images/hero/maldives.jpg');
 const BRAND_MARK = require('../assets/images/stayodds-logo-white.png');
 
-const SUBTITLES = [
-  '3,971 luxury hotels · Real guest odds',
-  'Zero paid rankings · Verified stays only',
+const subtitlesFor = (count: number) => [
+  count ? `${count.toLocaleString('en-GB')} luxury hotels · Real guest odds` : 'Luxury hotels · Real guest odds',
+  'No paid rankings · Real guests vs the critics',
   'Matching weather, dining & guest consensus',
 ];
 
@@ -19,6 +19,7 @@ const SUBTITLES = [
  */
 export function StayOddsSplashOverlay() {
   const { hotels } = useStayOdds();
+  const SUBTITLES = subtitlesFor(hotels.length);
   const { isDark } = useThemeColors();
   const [mounted, setMounted] = useState(true);
   const [minBeatDone, setMinBeatDone] = useState(false);

@@ -234,7 +234,7 @@ struct FlightsWatchView: View {
         }
 
         Section("Trip Flights") {
-          let flights = store.snapshot.flights ?? StayOddsWidgetSnapshot.placeholder.flights ?? []
+          let flights = store.snapshot.flights ?? []
           if flights.isEmpty {
             Text("Add a flight leg in StayOdds Trips to see flight times & Starlink Wi-Fi status here.")
               .font(.footnote)

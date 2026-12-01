@@ -414,7 +414,7 @@ function CompareScreen() {
             }}
             numberOfLines={1}
           >
-            {selected ? `${selected.location}, ${selected.country}` : 'Search 3,967 luxury hotels'}
+            {selected ? `${selected.location}, ${selected.country}` : `Search ${hotels.length ? hotels.length.toLocaleString('en-GB') + ' ' : ''}luxury hotels`}
           </Text>
         </View>
       </Pressable>

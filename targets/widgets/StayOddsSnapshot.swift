@@ -102,7 +102,7 @@ public struct StayOddsWidgetSnapshot: Codable {
         duration: "6h 45m",
         departureEpochMs: nil,
         starlinkStatus: "live",
-        starlinkBadge: "🛰 Starlink Wi-Fi Live"
+        starlinkBadge: "🛰 Starlink Wi-Fi across the fleet"
       )
     ]
   )

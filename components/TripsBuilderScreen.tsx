@@ -1930,7 +1930,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             <TextInput
               value={pickerSearch}
               onChangeText={setPickerSearch}
-              placeholder="Search 3,971 luxury hotels, cities, brands..."
+              placeholder={`Search ${hotels.length ? hotels.length.toLocaleString('en-GB') + ' ' : ''}luxury hotels, cities, brands...`}
               placeholderTextColor={sc.muted}
               style={[styles.searchInput, { color: sc.ink }]}
               clearButtonMode="while-editing"

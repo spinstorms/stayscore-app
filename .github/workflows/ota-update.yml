@@ -1,5 +1,5 @@
 name: Over-the-air update (iOS & Android)
-# A push to ota.txt sends the latest app code to both iOS and Android phones over the air (runtime 1.0.1).
+# A push to ota.txt sends the latest app code to both iOS and Android phones over the air (to phones on the same app version, e.g. 1.1.0).
 on:
   push:
     branches: [app-duo-foldables-and-website-parity]
@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: "22", cache: npm }
       - run: npm ci
+      - name: Bundle the latest hotel data (so the app opens with every hotel, even offline)
+        run: node scripts/snapshot-data.mjs
       - name: Check the Expo token is set
         run: test -n "${{ secrets.EXPO_TOKEN }}" || (echo "EXPO_TOKEN secret is missing" && exit 1)
       - name: Publish to preview and production (iOS + Android)

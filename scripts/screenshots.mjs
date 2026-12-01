@@ -52,15 +52,16 @@ for (const [label, device] of targets) {
   }
   await ctx.close();
 }
-// Store screenshots at the exact sizes Apple and Google ask for (7 distinct screens, zero duplicates)
+// Store screenshots at the exact sizes Apple and Google ask for (8 distinct screens: Google Play allows 8, Apple 10)
 const storeScreens = [
   ['1-home', '/'],
-  ['2-map-globe', '/map'],
-  ['3-explore', '/explore'],
-  ['4-hotel', '/hotel/the-ungasan-bali'],
-  ['5-compare', '/compare'],
-  ['6-insights', '/insights'],
-  ['7-watch', '/watch'],
+  ['2-trips', '/my-trips'],
+  ['3-map-globe', '/map'],
+  ['4-explore', '/explore'],
+  ['5-hotel', '/hotel/the-ungasan-bali'],
+  ['6-compare', '/compare'],
+  ['7-insights', '/insights'],
+  ['8-watch', '/watch'],
 ];
 const storeTargets = [
   ['apple-iphone-6.9', { viewport: { width: 440, height: 956 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }], // 1320x2868

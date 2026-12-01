@@ -123,7 +123,9 @@ export function buildWidgetSnapshot(args: {
 
   // 1. Next upcoming trip
   let upcomingTrip: WidgetTripSnapshot | null = null;
-  const firstTrip = tripCollections.find((t) => t.hotelIds.length > 0) ?? tripCollections[0];
+  // the built-in example trip is not the user's own trip, so widgets, Siri and the Watch never show it as "your next trip"
+  const ownTrips = tripCollections.filter((t) => t.id !== 'trip_showcase_asia_maldives');
+  const firstTrip = ownTrips.find((t) => t.hotelIds.length > 0) ?? ownTrips[0];
   if (firstTrip) {
     const daysUntil = estimateDaysUntilMonth(firstTrip.targetMonth);
     const stops: WidgetTripStop[] = firstTrip.hotelIds

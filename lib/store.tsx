@@ -144,7 +144,8 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
         }
         const hasPopulatedTrip = valid.some((c) => c.hotelIds.length > 0);
         const shouldSeedShowcase =
-          (!seeded || valid.length === 0 || (process.env.EXPO_OS === 'android' && !hasPopulatedTrip)) &&
+          // once only: if someone deletes the example trip it stays deleted
+          !seeded &&
           !valid.some((c) => c.id === 'trip_showcase_asia_maldives');
         if (shouldSeedShowcase) {
           const showcase: TripCollection = {

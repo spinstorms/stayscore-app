@@ -11,93 +11,42 @@ interface AirlineRule {
   codes: string[];
   names: string[];
   airlineName: string;
+  /** 'live' = fitted across the airline's fleet; 'rolling_out' = only some aircraft so far */
   status: StarlinkStatus;
-  detail: string;
 }
 
+/**
+ * Airlines that have publicly confirmed Starlink Wi-Fi (hand-checked Dec 2026 from airline and press
+ * announcements). Only the airline is known here, never the aircraft on a given flight, so the wording
+ * never promises Wi-Fi on a specific flight. Review this list every few months.
+ */
 const STARLINK_AIRLINES: AirlineRule[] = [
-  {
-    codes: ['QR'],
-    names: ['qatar'],
-    airlineName: 'Qatar Airways',
-    status: 'live',
-    detail: 'Free gate-to-gate Starlink Wi-Fi live across Boeing 777 & expanding to A350 fleet.',
-  },
-  {
-    codes: ['HA'],
-    names: ['hawaiian'],
-    airlineName: 'Hawaiian Airlines',
-    status: 'live',
-    detail: 'Free high-speed Starlink Wi-Fi live on A330 & A321neo transpacific flights.',
-  },
-  {
-    codes: ['BT'],
-    names: ['airbaltic', 'air baltic'],
-    airlineName: 'airBaltic',
-    status: 'live',
-    detail: 'Free Starlink Wi-Fi live across the Airbus A220-300 fleet.',
-  },
-  {
-    codes: ['XE'],
-    names: ['jsx'],
-    airlineName: 'JSX',
-    status: 'live',
-    detail: 'Free Starlink Wi-Fi live on all JSX semi-private jets.',
-  },
-  {
-    codes: ['ZG'],
-    names: ['zipair'],
-    airlineName: 'ZIPAIR Tokyo',
-    status: 'live',
-    detail: 'Starlink Wi-Fi fleet equipped on Tokyo long-haul Boeing 787 routes.',
-  },
-  {
-    codes: ['AF'],
-    names: ['air france'],
-    airlineName: 'Air France',
-    status: 'rolling_out',
-    detail: 'Free ultra-high-speed Starlink Wi-Fi rolling out fleet-wide (Flying Blue login).',
-  },
-  {
-    codes: ['UA'],
-    names: ['united'],
-    airlineName: 'United Airlines',
-    status: 'rolling_out',
-    detail: 'Free Starlink Wi-Fi rolling out across regional & mainline fleets (MileagePlus).',
-  },
-  {
-    codes: ['SK'],
-    names: ['sas', 'scandinavian'],
-    airlineName: 'SAS Scandinavian Airlines',
-    status: 'rolling_out',
-    detail: 'Free Starlink Wi-Fi rolling out across SAS fleet for EuroBonus members.',
-  },
-  {
-    codes: ['WS'],
-    names: ['westjet'],
-    airlineName: 'WestJet',
-    status: 'rolling_out',
-    detail: 'Free Starlink Wi-Fi rolling out across WestJet Boeing 737 fleet.',
-  },
-  {
-    codes: ['VS'],
-    names: ['virgin atlantic'],
-    airlineName: 'Virgin Atlantic',
-    status: 'rolling_out',
-    detail: 'Starlink Wi-Fi fleet rollout announced for long-haul A350, B787 & A330neo.',
-  },
-  {
-    codes: ['BA', 'IB', 'EI'],
-    names: ['british airways', 'iberia', 'aer lingus'],
-    airlineName: 'IAG (BA / Iberia / Aer Lingus)',
-    status: 'rolling_out',
-    detail: 'IAG group Starlink high-speed Wi-Fi fleet rollout underway.',
-  },
+  { codes: ['QR'], names: ['qatar'], airlineName: 'Qatar Airways', status: 'live' },
+  { codes: ['HA'], names: ['hawaiian'], airlineName: 'Hawaiian Airlines', status: 'live' },
+  { codes: ['BT'], names: ['airbaltic', 'air baltic'], airlineName: 'airBaltic', status: 'live' },
+  { codes: ['XE'], names: ['jsx'], airlineName: 'JSX', status: 'live' },
+  { codes: ['ZG'], names: ['zipair'], airlineName: 'ZIPAIR', status: 'live' },
+  { codes: ['EK'], names: ['emirates'], airlineName: 'Emirates', status: 'rolling_out' },
+  { codes: ['UA'], names: ['united airlines'], airlineName: 'United Airlines', status: 'rolling_out' },
+  { codes: ['AF'], names: ['air france'], airlineName: 'Air France', status: 'rolling_out' },
+  { codes: ['SK'], names: ['sas', 'scandinavian'], airlineName: 'SAS', status: 'rolling_out' },
+  { codes: ['WS'], names: ['westjet'], airlineName: 'WestJet', status: 'rolling_out' },
+  { codes: ['VS'], names: ['virgin atlantic'], airlineName: 'Virgin Atlantic', status: 'rolling_out' },
+  { codes: ['AS'], names: ['alaska airlines'], airlineName: 'Alaska Airlines', status: 'rolling_out' },
+  { codes: ['WN'], names: ['southwest'], airlineName: 'Southwest Airlines', status: 'rolling_out' },
+  { codes: ['NZ'], names: ['air new zealand'], airlineName: 'Air New Zealand', status: 'rolling_out' },
+  { codes: ['CM'], names: ['copa'], airlineName: 'Copa Airlines', status: 'rolling_out' },
+  { codes: ['BA'], names: ['british airways'], airlineName: 'British Airways', status: 'rolling_out' },
+  { codes: ['IB'], names: ['iberia'], airlineName: 'Iberia', status: 'rolling_out' },
+  { codes: ['EI'], names: ['aer lingus'], airlineName: 'Aer Lingus', status: 'rolling_out' },
+  { codes: ['VY'], names: ['vueling'], airlineName: 'Vueling', status: 'rolling_out' },
 ];
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
  * Checks whether a flight number (e.g. "QR 836", "AF166") or airline name (e.g. "Qatar Airways")
- * has Starlink in-flight Wi-Fi live or rolling out.
+ * belongs to an airline that has Starlink Wi-Fi on all or some of its aircraft.
  */
 export function checkStarlinkStatus(carrierOrFlight?: string | null): StarlinkInfo {
   const raw = (carrierOrFlight || '').trim();
@@ -111,13 +60,17 @@ export function checkStarlinkStatus(carrierOrFlight?: string | null): StarlinkIn
 
   for (const rule of STARLINK_AIRLINES) {
     const codeHit = iata ? rule.codes.includes(iata) : false;
-    const nameHit = rule.names.some((n) => lower.includes(n));
+    // whole words only, so "sas" doesn't match "Kansas"
+    const nameHit = rule.names.some((n) => new RegExp(`\\b${escapeRe(n)}\\b`).test(lower));
     if (codeHit || nameHit) {
+      const fleetWide = rule.status === 'live';
       return {
         status: rule.status,
         airlineName: rule.airlineName,
-        badge: rule.status === 'live' ? '🛰 Starlink Wi-Fi Live' : '🛰 Starlink Rolling Out',
-        detail: rule.detail,
+        badge: fleetWide ? '🛰 Starlink Wi-Fi across the fleet' : '🛰 Starlink Wi-Fi on some aircraft',
+        detail: fleetWide
+          ? `${rule.airlineName} has fitted Starlink Wi-Fi across its fleet. Check your aircraft before you fly.`
+          : `${rule.airlineName} is adding Starlink Wi-Fi, so far on some aircraft only. Check your aircraft before you fly.`,
       };
     }
   }

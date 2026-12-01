@@ -139,7 +139,7 @@ struct FlightStarlinkComplicationView: View {
   let entry: WatchComplicationEntry
 
   var body: some View {
-    let flight = (entry.snapshot.flights ?? StayOddsWidgetSnapshot.placeholder.flights ?? []).first
+    let flight = (entry.snapshot.flights ?? []).first
     switch family {
     case .accessoryRectangular:
       VStack(alignment: .leading, spacing: 2) {
