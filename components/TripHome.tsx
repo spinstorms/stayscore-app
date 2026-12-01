@@ -572,135 +572,6 @@ export function TripHome() {
           </Pressable>
         </View>
 
-        {/* 2. Option A 2-Tile Hero Bento: Trip Planner (Left) + 3D Globe & Compare VS (Right) */}
-        <View style={styles.bentoRow}>
-          <Pressable
-            onPress={() => {
-              lightImpact();
-              router.push(routes.trips() as never);
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={t('Open Trip Planner')}
-            style={[
-              styles.bentoTripTile,
-              {
-                backgroundColor: isDark ? '#2A211B' : '#FFEFE4',
-                borderColor: isDark ? '#4B3527' : '#F2D7C3',
-              },
-            ]}
-          >
-            <View style={styles.bentoTripTop}>
-              <Text style={[styles.bentoKicker, { color: isDark ? '#FF8B5E' : '#C2410C' }]}>
-                {t('TRIP PLANNER')}
-              </Text>
-              <View style={[styles.bentoBadge, { backgroundColor: isDark ? '#3A2E26' : '#FFFFFF' }]}>
-                <Text style={[styles.bentoBadgeText, { color: colors.inkPrimary }]}>
-                  {activeTripPreview
-                    ? `${activeTripPreview.count} ${activeTripPreview.count === 1 ? 'stop' : 'stops'}`
-                    : t('New')}
-                </Text>
-              </View>
-            </View>
-            <View style={{ gap: 2 }}>
-              <Text style={[styles.bentoTripTitle, { color: colors.inkPrimary }]} numberOfLines={2}>
-                {activeTripPreview ? activeTripPreview.name : t('Multi-Hotel Trip Planner')}
-              </Text>
-              <Text style={[styles.bentoTripSub, { color: colors.inkSecondary }]} numberOfLines={1}>
-                {activeTripPreview
-                  ? `${activeTripPreview.avgOdds != null ? `${activeTripPreview.avgOdds}% avg · ` : ''}${t('Live rates & map')}`
-                  : t('Live rates · Route map · Share card')}
-              </Text>
-            </View>
-            <Text style={styles.bentoActionLink}>
-              {activeTripPreview ? `${t('Open route')} →` : `${t('Plan trip')} →`}
-            </Text>
-          </Pressable>
-
-          <View style={styles.bentoRightCol}>
-            <Pressable
-              onPress={() => {
-                lightImpact();
-                router.push(routes.map() as never);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={t('Open 3D Globe Map')}
-              style={[
-                styles.bentoMapTile,
-                {
-                  backgroundColor: isDark ? '#1A2B36' : '#D5E9F4',
-                  borderColor: isDark ? '#2D4759' : '#BBD8E8',
-                },
-              ]}
-            >
-              <View style={styles.bentoMapDot} />
-              <View>
-                <Text style={[styles.bentoMiniTitle, { color: isDark ? '#F5F2EC' : '#1B1A17' }]}>
-                  {t('3D Globe')}
-                </Text>
-                <Text style={[styles.bentoMiniSub, { color: isDark ? '#B7D4E6' : '#3B5568' }]}>
-                  {hotels.length ? `${fmtNum(hotels.length)} stays` : '3,967 stays'}
-                </Text>
-              </View>
-            </Pressable>
-
-            <Pressable
-              onPress={() => {
-                lightImpact();
-                router.push('/compare' as never);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={t('Compare Hotels')}
-              style={styles.bentoCompareTile}
-            >
-              <Text style={styles.bentoCompareText}>{t('Compare VS')}</Text>
-              <Text style={styles.bentoCompareArrow}>→</Text>
-            </Pressable>
-          </View>
-        </View>
-
-        {/* 3. Quick Discovery Filter Strip */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.discoveryRow}
-        >
-          {DISCOVERY_CHIPS.map((chip) => {
-            const active = query.toLowerCase() === chip.query.toLowerCase();
-            return (
-              <Pressable
-                key={chip.label}
-                onPress={() => run(chip.query)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                style={[
-                  styles.bentoFilterPill,
-                  {
-                    backgroundColor: active
-                      ? '#1B1A17'
-                      : isDark
-                        ? '#221E1B'
-                        : '#FFFFFF',
-                    borderColor: active
-                      ? '#1B1A17'
-                      : isDark
-                        ? '#383029'
-                        : '#E6D6C5',
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.bentoFilterText,
-                    { color: active ? '#FFFFFF' : colors.inkPrimary },
-                  ]}
-                >
-                  {chip.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-
         {query ? (
           <View style={styles.section}>
             <View style={styles.understood}>
@@ -762,8 +633,8 @@ export function TripHome() {
               {[
                 {
                   key: 'trips',
-                  label: t('My Trips'),
-                  sub: tripCollections[0]?.hotelIds?.length ? `${tripCollections[0].hotelIds.length} stops` : '3D Globe',
+                  label: t('Trips'),
+                  sub: tripCollections[0]?.hotelIds?.length ? `${tripCollections[0].hotelIds.length} stops` : '3D',
                   ring: '#E8501A',
                   icon: 'globe-outline' as const,
                   bg: '#1D1916',
@@ -792,7 +663,7 @@ export function TripHome() {
                 },
                 {
                   key: 'brands',
-                  label: t('Luxury Brands'),
+                  label: t('Brands'),
                   sub: '59+',
                   ring: '#1D1916',
                   icon: 'ribbon-outline' as const,
@@ -802,7 +673,7 @@ export function TripHome() {
                 },
                 {
                   key: 'insights',
-                  label: t('Guest Insights'),
+                  label: t('Insights'),
                   sub: t('Verdict'),
                   ring: '#B45309',
                   icon: 'bar-chart-outline' as const,
@@ -812,7 +683,7 @@ export function TripHome() {
                 },
                 {
                   key: 'map',
-                  label: t('3D Globe'),
+                  label: t('Map'),
                   sub: t('Global'),
                   ring: '#0369A1',
                   icon: 'map-outline' as const,
