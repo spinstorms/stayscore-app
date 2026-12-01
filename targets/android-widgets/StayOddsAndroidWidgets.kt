@@ -90,6 +90,30 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
 }
 
 class PinnedHotelWidgetProvider : AppWidgetProvider() {
+  companion object {
+    const val ACTION_PREV = "com.stayodds.app.widgets.PINNED_PREV"
+    const val ACTION_NEXT = "com.stayodds.app.widgets.PINNED_NEXT"
+    private const val KEY_INDEX = "stayodds_android_pinned_idx"
+  }
+
+  override fun onReceive(context: Context, intent: Intent) {
+    super.onReceive(context, intent)
+    if (intent.action == ACTION_PREV || intent.action == ACTION_NEXT) {
+      val list = readSnapshot(context)?.optJSONArray("shortlist")
+      val count = list?.length() ?: 0
+      if (count > 1) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val cur = prefs.getInt(KEY_INDEX, 0)
+        val delta = if (intent.action == ACTION_NEXT) 1 else -1
+        val next = (cur + delta + count * 10) % count
+        prefs.edit().putInt(KEY_INDEX, next).apply()
+      }
+      val manager = AppWidgetManager.getInstance(context)
+      val ids = manager.getAppWidgetIds(android.content.ComponentName(context, PinnedHotelWidgetProvider::class.java))
+      onUpdate(context, manager, ids)
+    }
+  }
+
   override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
     ids.forEach { render(context, manager, it, manager.getAppWidgetOptions(it)) }
   }
@@ -98,9 +122,25 @@ class PinnedHotelWidgetProvider : AppWidgetProvider() {
     render(context, manager, id, newOptions)
   }
 
+  private fun broadcastIntent(context: Context, action: String, reqCode: Int): PendingIntent {
+    val intent = Intent(context, PinnedHotelWidgetProvider::class.java).apply {
+      this.action = action
+    }
+    return PendingIntent.getBroadcast(
+      context,
+      reqCode,
+      intent,
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+  }
+
   private fun render(context: Context, manager: AppWidgetManager, id: Int, options: Bundle?) {
     val views = RemoteViews(context.packageName, R.layout.stayodds_widget_card)
-    val hotel = readSnapshot(context)?.optJSONArray("shortlist")?.optJSONObject(0)
+    val list = readSnapshot(context)?.optJSONArray("shortlist")
+    val count = list?.length() ?: 0
+    val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    val idx = if (count > 0) ((prefs.getInt(KEY_INDEX, 0) % count) + count) % count else 0
+    val hotel = if (count > 0) list?.optJSONObject(idx) else null
     val expanded = isExpandedWidget(options)
 
     val name = hotel?.optString("name")?.takeIf { it.isNotBlank() } ?: "Capella Bangkok"
@@ -122,6 +162,14 @@ class PinnedHotelWidgetProvider : AppWidgetProvider() {
     views.setTextViewText(R.id.widget_title, name)
     views.setTextViewText(R.id.widget_badge, odds)
     views.setTextViewText(R.id.widget_detail, detail)
+    if (count > 1) {
+      views.setViewVisibility(R.id.widget_nav_bar, View.VISIBLE)
+      views.setTextViewText(R.id.widget_page_label, "${idx + 1} / $count")
+      views.setOnClickPendingIntent(R.id.widget_prev_btn, broadcastIntent(context, ACTION_PREV, 201))
+      views.setOnClickPendingIntent(R.id.widget_next_btn, broadcastIntent(context, ACTION_NEXT, 202))
+    } else {
+      views.setViewVisibility(R.id.widget_nav_bar, View.GONE)
+    }
     views.setOnClickPendingIntent(R.id.widget_root, deepLinkPendingIntent(context, link, 102))
     manager.updateAppWidget(id, views)
   }

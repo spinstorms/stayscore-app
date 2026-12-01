@@ -315,7 +315,18 @@ function withStayOddsAndroidWidgetFiles(config) {
 
 function withStayOddsAndroidWidgetManifest(config) {
   return withAndroidManifest(config, (mod) => {
-    const app = mod.modResults.manifest.application?.[0];
+    const manifest = mod.modResults.manifest;
+    manifest['uses-permission'] = manifest['uses-permission'] || [];
+    const hasPostNotif = manifest['uses-permission'].some(
+      (p) => p?.$?.['android:name'] === 'android.permission.POST_NOTIFICATIONS'
+    );
+    if (!hasPostNotif) {
+      manifest['uses-permission'].push({
+        $: { 'android:name': 'android.permission.POST_NOTIFICATIONS' },
+      });
+    }
+
+    const app = manifest.application?.[0];
     if (!app) return mod;
     app.receiver = app.receiver || [];
 
@@ -324,21 +335,28 @@ function withStayOddsAndroidWidgetManifest(config) {
         name: '.widgets.TripCountdownWidgetProvider',
         label: 'StayOdds Trip Countdown',
         resource: '@xml/widget_trip_countdown_info',
+        extraActions: [],
       },
       {
         name: '.widgets.PinnedHotelWidgetProvider',
         label: 'StayOdds Pinned Hotel',
         resource: '@xml/widget_pinned_hotel_info',
+        extraActions: [
+          'com.stayodds.app.widgets.PINNED_PREV',
+          'com.stayodds.app.widgets.PINNED_NEXT',
+        ],
       },
       {
         name: '.widgets.ShortlistWatchlistWidgetProvider',
         label: 'StayOdds Shortlist Watchlist',
         resource: '@xml/widget_shortlist_watchlist_info',
+        extraActions: [],
       },
       {
         name: '.widgets.LatestFilmedWidgetProvider',
         label: 'StayOdds Latest Filmed Stay',
         resource: '@xml/widget_latest_filmed_info',
+        extraActions: [],
       },
     ];
 
@@ -353,7 +371,10 @@ function withStayOddsAndroidWidgetManifest(config) {
           },
           'intent-filter': [
             {
-              action: [{ $: { 'android:name': 'android.appwidget.action.APPWIDGET_UPDATE' } }],
+              action: [
+                { $: { 'android:name': 'android.appwidget.action.APPWIDGET_UPDATE' } },
+                ...r.extraActions.map((act) => ({ $: { 'android:name': act } })),
+              ],
             },
           ],
           'meta-data': [

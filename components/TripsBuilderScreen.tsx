@@ -25,7 +25,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { getBestMonths, getMonthShortName, isBestInMonth } from '../lib/insights';
-import { useAdaptiveLayout, useAndroidBarSpace, useRailInsets } from '../lib/layout';
+import { useAdaptiveLayout, useAndroidBarSpace, useFoldablePosture, useRailInsets } from '../lib/layout';
 import { computeStayOdds } from '../lib/scoring';
 import { useStayOdds, type TripCollection } from '../lib/store';
 import { useThemeColors } from '../lib/theme';
@@ -269,14 +269,26 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const { height: winH } = useWindowDimensions();
   const topMapHeight = Math.max(twoCol ? 360 : 335, insets.top + (twoCol ? 300 : 265));
 
+  const { isTabletop, foldGap } = useFoldablePosture();
+
   // True floating swipeable sheet over full-screen interactive 3D map (peek / mid / full)
+  // In Foldable Tabletop Mode (half-folded clamshell), lock the deck neatly below the horizontal hinge
+  // so the upper screen becomes a pure unobstructed 3D Fly My Trip cinema.
   const peekH = 124;
-  const midH = Math.max(290, Math.min(430, Math.round(winH * 0.48)));
+  const midH = isTabletop
+    ? Math.max(240, Math.round(winH * 0.46) - Math.round(foldGap / 2))
+    : Math.max(290, Math.min(430, Math.round(winH * 0.48)));
   const fullH = Math.max(420, Math.round(winH - Math.max(insets.top, 20) - 96));
   const [sheetSnap, setSheetSnap] = useState<'peek' | 'mid' | 'full'>('mid');
   const sheetHeightAnim = useRef(new Animated.Value(midH)).current;
   const sheetHeightValRef = useRef(midH);
   const dragStartRef = useRef(midH);
+
+  useEffect(() => {
+    if (isTabletop && sheetSnap === 'full') {
+      setSheetSnap('mid');
+    }
+  }, [isTabletop, sheetSnap]);
 
   useEffect(() => {
     const target = sheetSnap === 'peek' ? peekH : sheetSnap === 'full' ? fullH : midH;

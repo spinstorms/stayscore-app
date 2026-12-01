@@ -70,11 +70,22 @@ export interface LiveActivityPayload {
   targetTimestampMs: number;
 }
 
+export interface MaterialYouPalette {
+  accent: string;
+  accentSoft: string;
+  surfaceLight: string;
+  surfaceDark: string;
+  accentDark: string;
+}
+
 type NativeBridge = {
   syncSnapshot?: (json: string, appGroup: string) => Promise<void> | void;
   startLiveActivity?: (payload: Record<string, unknown>) => Promise<boolean>;
   endLiveActivity?: () => Promise<boolean>;
   indexSpotlight?: (hotelsJson: string) => Promise<number>;
+  getMaterialYouPalette?: () => Promise<MaterialYouPalette | null>;
+  startLiveFlightNotification?: (payload: Record<string, unknown>) => Promise<boolean>;
+  endLiveFlightNotification?: () => Promise<boolean>;
 };
 
 function getNativeBridge(): NativeBridge | null {
@@ -274,6 +285,45 @@ export async function endTripLiveActivity(): Promise<boolean> {
     const bridge = getNativeBridge();
     if (!bridge?.endLiveActivity) return false;
     return await bridge.endLiveActivity();
+  } catch {
+    return false;
+  }
+}
+
+export async function getMaterialYouPalette(): Promise<MaterialYouPalette | null> {
+  if (Platform.OS !== 'android') return null;
+  try {
+    const bridge = getNativeBridge();
+    if (!bridge?.getMaterialYouPalette) return null;
+    return await bridge.getMaterialYouPalette();
+  } catch {
+    return null;
+  }
+}
+
+export async function startAndroidLiveFlightNotification(payload: {
+  title: string;
+  subtitle: string;
+  hasStarlink?: boolean;
+  progress?: number;
+  deepLink?: string;
+}): Promise<boolean> {
+  if (Platform.OS !== 'android') return false;
+  try {
+    const bridge = getNativeBridge();
+    if (!bridge?.startLiveFlightNotification) return false;
+    return await bridge.startLiveFlightNotification(payload);
+  } catch {
+    return false;
+  }
+}
+
+export async function endAndroidLiveFlightNotification(): Promise<boolean> {
+  if (Platform.OS !== 'android') return false;
+  try {
+    const bridge = getNativeBridge();
+    if (!bridge?.endLiveFlightNotification) return false;
+    return await bridge.endLiveFlightNotification();
   } catch {
     return false;
   }
