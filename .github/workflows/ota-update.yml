@@ -1,7 +1,5 @@
-name: Over-the-air update (Android)
-# A push to ota.txt sends the latest app code to Android phones over the air.
-# iOS: run this workflow by hand with "Include iOS" ticked once Apple has approved 1.0. Build 15 is on the
-# production channel with runtime 1.0.0 and has no native changes since, so iOS gets the same update.
+name: Over-the-air update (iOS & Android)
+# A push to ota.txt sends the latest app code to both iOS and Android phones over the air (runtime 1.0.1).
 on:
   push:
     branches: [app-duo-foldables-and-website-parity]
@@ -9,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       ios:
-        description: "Include iOS (only after Apple has approved the app)"
+        description: "Include iOS (enabled by default)"
         type: boolean
-        default: false
+        default: true
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -22,10 +20,10 @@ jobs:
       - run: npm ci
       - name: Check the Expo token is set
         run: test -n "${{ secrets.EXPO_TOKEN }}" || (echo "EXPO_TOKEN secret is missing" && exit 1)
-      - name: Publish to preview and production
+      - name: Publish to preview and production (iOS + Android)
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          PLATFORM: ${{ inputs.ios && 'all' || 'android' }}
+          PLATFORM: ${{ github.event_name == 'workflow_dispatch' && !inputs.ios && 'android' || 'all' }}
         run: |
           npx eas-cli@latest update --channel preview --platform "$PLATFORM" --message "$(tail -1 ota.txt | cut -c22-)" --non-interactive
           npx eas-cli@latest update --channel production --platform "$PLATFORM" --message "$(tail -1 ota.txt | cut -c22-)" --non-interactive
