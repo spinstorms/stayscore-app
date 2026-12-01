@@ -270,7 +270,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const topMapHeight = Math.max(twoCol ? 360 : 335, insets.top + (twoCol ? 300 : 265));
 
   // True floating swipeable sheet over full-screen interactive 3D map (peek / mid / full)
-  const peekH = 194;
+  const peekH = 124;
   const midH = Math.max(290, Math.min(430, Math.round(winH * 0.48)));
   const fullH = Math.max(420, Math.round(winH - Math.max(insets.top, 20) - 96));
   const [sheetSnap, setSheetSnap] = useState<'peek' | 'mid' | 'full'>('mid');
@@ -1459,7 +1459,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               </View>
             </View>
 
-            {/* Scrollable Pure-White Floating Cards inside the Sheet */}
+            {/* Scrollable Pure-White Floating Cards inside the Sheet, or Compact Stop Strip in Peek Mode */}
             {sheetSnap !== 'peek' ? (
               <ScrollView
                 style={styles.floatingSheetScroll}
@@ -1469,7 +1469,91 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               >
                 {renderActiveTripBody()}
               </ScrollView>
-            ) : null}
+            ) : (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 10, gap: 8, alignItems: 'center' }}
+              >
+                <Pressable
+                  onPress={() => {
+                    lightImpact();
+                    setPickerSearch('');
+                    setPickerOpen(true);
+                  }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                    backgroundColor: '#E8501A',
+                    borderRadius: 999,
+                    paddingHorizontal: 10,
+                    paddingVertical: 6,
+                  }}
+                >
+                  <Ionicons name="add" size={13} color="#FFFFFF" />
+                  <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>{t('Hotel')}</Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => {
+                    lightImpact();
+                    if (orderedStopHotels.length >= 2) {
+                      openLegEditor(orderedStopHotels[0], orderedStopHotels[1]);
+                    } else {
+                      const dest = orderedStopHotels[0]?.location || orderedStopHotels[0]?.country || 'Bangkok';
+                      openExternalUrl(`https://www.google.com/travel/flights?q=Flights+to+${encodeURIComponent(dest)}`);
+                    }
+                  }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                    backgroundColor: 'rgba(255,255,255,0.14)',
+                    borderWidth: 1,
+                    borderColor: 'rgba(255,255,255,0.2)',
+                    borderRadius: 999,
+                    paddingHorizontal: 10,
+                    paddingVertical: 6,
+                  }}
+                >
+                  <Ionicons name="airplane" size={12} color="#FF8C5A" />
+                  <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>{t('Flight')}</Text>
+                </Pressable>
+
+                {orderedStopHotels.map((h, idx) => {
+                  const odds = computeStayOdds(h).greatStayOdds;
+                  return (
+                    <Pressable
+                      key={h.id}
+                      onPress={() => {
+                        lightImpact();
+                        setMapFocusHotel(h);
+                      }}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 6,
+                        backgroundColor: 'rgba(255,255,255,0.10)',
+                        borderWidth: 1,
+                        borderColor: 'rgba(255,255,255,0.16)',
+                        borderRadius: 999,
+                        paddingHorizontal: 10,
+                        paddingVertical: 6,
+                      }}
+                    >
+                      <Text style={{ color: '#FF8C5A', fontSize: 11, fontWeight: '900' }}>{idx + 1}</Text>
+                      <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '700', maxWidth: 140 }} numberOfLines={1}>
+                        {h.name}
+                      </Text>
+                      {odds != null ? (
+                        <Text style={{ color: '#FF8C5A', fontSize: 11, fontWeight: '900' }}>{odds}%</Text>
+                      ) : null}
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            )}
           </Animated.View>
         </View>
       ) : (
