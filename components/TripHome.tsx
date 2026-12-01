@@ -579,14 +579,14 @@ export function TripHome() {
           </View>
         ) : (
           <>
-            {/* Option C: Centered Circular Feature Storyline */}
+            {/* Option C: Centered Circular Feature Storyline with lush photo rings */}
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={{
                 flexGrow: 1,
                 justifyContent: 'center',
-                gap: twoCol ? 20 : 14,
+                gap: twoCol ? 22 : 14,
                 paddingVertical: 6,
                 paddingHorizontal: 4,
               }}
@@ -599,7 +599,8 @@ export function TripHome() {
                   ring: '#E8501A',
                   icon: 'globe-outline' as const,
                   bg: '#1D1916',
-                  iconColor: '#FF8C5A',
+                  iconColor: '#FFFFFF',
+                  photo: require('../assets/images/hero/thumb-maldives.jpg'),
                   onPress: () => router.push(routes.trips() as never),
                 },
                 {
@@ -610,6 +611,7 @@ export function TripHome() {
                   icon: 'play' as const,
                   bg: '#DC2626',
                   iconColor: '#FFFFFF',
+                  photo: require('../assets/images/hero/thumb-bali.jpg'),
                   onPress: () => router.push(routes.watch() as never),
                 },
                 {
@@ -620,16 +622,18 @@ export function TripHome() {
                   icon: 'star' as const,
                   bg: '#0F766E',
                   iconColor: '#FFFFFF',
+                  photo: require('../assets/images/hero/thumb-bora-bora.jpg'),
                   onPress: () => router.push('/explore' as never),
                 },
                 {
                   key: 'brands',
                   label: t('Brands'),
                   sub: '59+',
-                  ring: '#1D1916',
+                  ring: '#E8501A',
                   icon: 'ribbon-outline' as const,
                   bg: '#2A231E',
                   iconColor: '#FF8C5A',
+                  photo: null,
                   onPress: () => router.push('/brands' as never),
                 },
                 {
@@ -638,8 +642,9 @@ export function TripHome() {
                   sub: t('Verdict'),
                   ring: '#B45309',
                   icon: 'bar-chart-outline' as const,
-                  bg: '#B45309',
-                  iconColor: '#FFFFFF',
+                  bg: '#2A211B',
+                  iconColor: '#FF8C5A',
+                  photo: null,
                   onPress: () => router.push(routes.insights() as never),
                 },
                 {
@@ -650,6 +655,7 @@ export function TripHome() {
                   icon: 'map-outline' as const,
                   bg: '#0369A1',
                   iconColor: '#FFFFFF',
+                  photo: require('../assets/images/hero/thumb-seychelles.jpg'),
                   onPress: () => router.push(routes.map() as never),
                 },
               ].map((item) => (
@@ -679,11 +685,18 @@ export function TripHome() {
                         height: '100%',
                         borderRadius: 26,
                         backgroundColor: item.bg,
+                        overflow: 'hidden',
                         alignItems: 'center',
                         justifyContent: 'center',
                       }}
                     >
-                      <Ionicons name={item.icon} size={22} color={item.iconColor} />
+                      {item.photo ? (
+                        <>
+                          <ExpoImage source={item.photo} style={StyleSheet.absoluteFill} contentFit="cover" />
+                          <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.36)' }]} />
+                        </>
+                      ) : null}
+                      <Ionicons name={item.icon} size={21} color={item.iconColor} />
                     </View>
                   </View>
                   <Text
@@ -786,14 +799,12 @@ export function TripHome() {
               {videos.length ? (() => {
                 const v = videos[0];
                 const titleLower = (v.title || '').toLowerCase();
-                // 1. Try exact videoId match or hotel name match
                 let matchedHotel =
                   hotels.find((h) => h.videoId && h.videoId === v.id && h.thumbnail) ||
                   hotels.find((h) => {
                     const shortName = h.name.split(',')[0].replace(/^The\s+/i, '').trim().toLowerCase();
                     return shortName.length >= 5 && titleLower.includes(shortName) && h.thumbnail;
                   });
-                // 2. If vlog / no exact hotel match, match destination area mentioned in title (e.g. Bali, Maldives, Thailand, Tokyo...)
                 if (!matchedHotel) {
                   const areaKeywords = ['bali', 'lombok', 'gili', 'maldives', 'bangkok', 'thailand', 'tokyo', 'japan', 'dubai', 'seychelles', 'greece', 'italy', 'paris', 'london', 'switzerland', 'singapore', 'vietnam', 'krabi', 'koh samui'];
                   const areaHit = areaKeywords.find((kw) => titleLower.includes(kw));
@@ -906,6 +917,60 @@ export function TripHome() {
                 );
               })() : null}
             </View>
+
+            {/* Bottom Anchor Strip: Sleek low-profile Top StayOdds photo tiles (fills unfolded canvas cleanly) */}
+            {topRatedHotels.length ? (
+              <View style={{ gap: 10, marginTop: 4 }}>
+                <View style={styles.rowBetween}>
+                  <Text style={[styles.eyebrow, { color: colors.inkSecondary }]}>{t('TOP STAYODDS RIGHT NOW')}</Text>
+                  <Pressable
+                    onPress={() => {
+                      lightImpact();
+                      router.push('/explore' as never);
+                    }}
+                    hitSlop={8}
+                  >
+                    <Text style={[styles.seeAll, { color: colors.accent }]}>{t('See all')} →</Text>
+                  </Pressable>
+                </View>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 8 }}>
+                  {topRatedHotels.slice(0, 6).map(({ hotel: h, odds }) => (
+                    <Pressable
+                      key={h.id}
+                      onPress={() => open(h)}
+                      style={{
+                        width: 204,
+                        height: 128,
+                        borderRadius: 18,
+                        overflow: 'hidden',
+                        backgroundColor: '#1D1916',
+                        padding: 10,
+                        justifyContent: 'space-between',
+                      }}
+                    >
+                      <ExpoImage
+                        source={resolveHotelPhotoSource(h.id, h.thumbnail)}
+                        style={StyleSheet.absoluteFill}
+                        contentFit="cover"
+                        cachePolicy="memory-disk"
+                      />
+                      <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.34)' }]} />
+                      <View style={{ alignSelf: 'flex-start', backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, zIndex: 2 }}>
+                        <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>{odds}%</Text>
+                      </View>
+                      <View style={{ zIndex: 2, backgroundColor: 'rgba(20,18,16,0.72)', borderRadius: 11, paddingHorizontal: 9, paddingVertical: 5 }}>
+                        <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }} numberOfLines={1}>
+                          {h.name}
+                        </Text>
+                        <Text style={{ color: 'rgba(255,255,255,0.78)', fontSize: 10.5, fontWeight: '600' }} numberOfLines={1}>
+                          {h.country}
+                        </Text>
+                      </View>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </View>
+            ) : null}
           </>
         )}
       </View>
