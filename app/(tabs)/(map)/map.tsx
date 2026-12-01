@@ -443,8 +443,9 @@ export function WorldMapScreen() {
     );
   }
 
-  const topOffset = Math.max(insets.top, 20) + 10;
-  const rightControlsTop = Math.max(insets.top, 28) + 14;
+  const isIpadIos = process.env.EXPO_OS === 'ios' && winW >= 740;
+  const topOffset = Math.max(insets.top, 20) + (isIpadIos ? 58 : 10);
+  const rightControlsTop = Math.max(insets.top, 28) + (isIpadIos ? 54 : 14);
   const leftInset = railInsets.left + 12;
   const rightInset = railInsets.right + 12;
   const railOnSide = insets.left > 40 || insets.right > 40;

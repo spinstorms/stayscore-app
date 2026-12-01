@@ -1267,7 +1267,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             pointerEvents="box-none"
             style={[
               styles.floatingTopStack,
-              { top: Math.max(insets.top, 12) + (twoCol ? 6 : 58) },
+              { top: Math.max(insets.top, 12) + (process.env.EXPO_OS === 'ios' && twoCol ? 62 : twoCol ? 10 : 58) },
             ]}
           >
             {renderTripTabs(true)}
