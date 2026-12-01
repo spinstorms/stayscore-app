@@ -1,4 +1,6 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
+import { checkStarlinkStatus } from './flights';
 import { computeStayOdds, getVerifiedAwards } from './scoring';
 import type { TripCollection } from './store';
 import type { Hotel, VideoItem } from './types';
@@ -50,11 +52,60 @@ export interface WidgetFilmSnapshot {
   deepLink: string;
 }
 
+export interface WidgetFlightSnapshot {
+  id: string;
+  flightCode: string;
+  route: string;
+  duration?: string;
+  departureEpochMs?: number;
+  starlinkStatus?: 'live' | 'rolling_out' | 'none';
+  starlinkBadge?: string;
+}
+
 export interface StayOddsWidgetSnapshot {
   updatedAt: number;
   upcomingTrip: WidgetTripSnapshot | null;
   shortlist: WidgetHotelSnapshot[];
   latestFilm: WidgetFilmSnapshot | null;
+  /** flight legs the user added to their next trip (Apple Watch Flights page + complication) */
+  flights?: WidgetFlightSnapshot[];
+}
+
+/** Same key the Trip Planner saves its plan under (components/TripsBuilderScreen.tsx). */
+const TRIP_META_STORAGE_KEY = 'stayodds_trip_plan_meta_v2';
+
+/** The flight legs the user typed into their next own trip, in trip order. Nothing is invented. */
+async function readTripFlights(tripId: string | undefined, hotelIds: string[], byId: Map<string, Hotel>): Promise<WidgetFlightSnapshot[]> {
+  if (!tripId) return [];
+  try {
+    const raw = await AsyncStorage.getItem(TRIP_META_STORAGE_KEY);
+    const meta = raw ? JSON.parse(raw)?.[tripId] : null;
+    if (!meta) return [];
+    const order: string[] = Array.isArray(meta.order) && meta.order.length
+      ? [...meta.order.filter((id: string) => hotelIds.includes(id)), ...hotelIds.filter((id) => !meta.order.includes(id))]
+      : hotelIds;
+    const legs = meta.legsByPair || {};
+    const out: WidgetFlightSnapshot[] = [];
+    for (let i = 0; i < order.length - 1; i++) {
+      const leg = legs[`${order[i]}__${order[i + 1]}`];
+      if (!leg || leg.mode !== 'flight') continue;
+      const from = byId.get(order[i]);
+      const to = byId.get(order[i + 1]);
+      if (!from || !to) continue;
+      const sl = checkStarlinkStatus(leg.carrier);
+      out.push({
+        id: `${order[i]}__${order[i + 1]}`,
+        flightCode: leg.carrier || 'Flight',
+        route: `${from.location} → ${to.location}`,
+        duration: leg.duration || undefined,
+        starlinkStatus: sl.status,
+        starlinkBadge: sl.badge || undefined,
+      });
+    }
+    return out.slice(0, 6);
+  } catch {
+    return [];
+  }
 }
 
 export interface LiveActivityPayload {
@@ -224,6 +275,12 @@ export function buildWidgetSnapshot(args: {
 }
 
 let lastPayloadHash = '';
+let lastArgs: Parameters<typeof syncWidgetsAndWatch>[0] | null = null;
+
+/** Re-sends the widget / Watch snapshot after the Trip Planner saves a change (dates, flights). */
+export function resyncWidgetsAndWatch(): void {
+  if (lastArgs) void syncWidgetsAndWatch(lastArgs);
+}
 let spotlightIndexedCount = 0;
 
 export async function syncWidgetsAndWatch(args: {
@@ -234,12 +291,19 @@ export async function syncWidgetsAndWatch(args: {
 }): Promise<void> {
   if (Platform.OS === 'web') return;
   try {
+    lastArgs = args;
     const snapshot = buildWidgetSnapshot(args);
+    if (snapshot.upcomingTrip) {
+      const byId = new Map(args.hotels.map((h) => [h.id, h] as const));
+      const trip = args.tripCollections.find((t) => t.id === snapshot.upcomingTrip!.id);
+      snapshot.flights = await readTripFlights(trip?.id, trip?.hotelIds ?? [], byId);
+    }
     const json = JSON.stringify(snapshot);
+    const hash = JSON.stringify({ ...snapshot, updatedAt: 0 });
     const bridge = getNativeBridge();
 
-    if (json !== lastPayloadHash) {
-      lastPayloadHash = json;
+    if (hash !== lastPayloadHash) {
+      lastPayloadHash = hash;
       if (bridge?.syncSnapshot) {
         await bridge.syncSnapshot(json, APP_GROUP_ID);
       }
@@ -307,7 +371,8 @@ export async function startAndroidLiveFlightNotification(payload: {
   title: string;
   subtitle: string;
   hasStarlink?: boolean;
-  progress?: number;
+  /** when set, the notification shows a live countdown to this time */
+  targetTimestampMs?: number;
   deepLink?: string;
 }): Promise<boolean> {
   if (Platform.OS !== 'android') return false;
@@ -329,4 +394,14 @@ export async function endAndroidLiveFlightNotification(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/**
+ * Android 12+ wallpaper colours (Material You). Read once per launch and shared, so the tab bar can
+ * pick up the phone's own accent. Returns null on iOS, older Android, or builds without the bridge.
+ */
+let materialYouPromise: Promise<MaterialYouPalette | null> | null = null;
+export function loadMaterialYouPalette(): Promise<MaterialYouPalette | null> {
+  if (!materialYouPromise) materialYouPromise = getMaterialYouPalette();
+  return materialYouPromise;
 }

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { selectionTick } from '../lib/haptics';
 import { ANDROID_BAR_HEIGHT, ANDROID_RAIL_PILL } from '../lib/layout';
 import { Fonts, useThemeColors } from '../lib/theme';
+import { loadMaterialYouPalette, type MaterialYouPalette } from '../lib/widgetSync';
 
 export type FloatingTab = {
   name: string;
@@ -204,7 +205,20 @@ export const FloatingTabBar = memo(function FloatingTabBar({
 
   const m3Surface = isDark ? 'rgba(29, 25, 22, 0.96)' : 'rgba(252, 247, 241, 0.97)';
   const m3Outline = isDark ? 'rgba(255, 226, 209, 0.13)' : 'rgba(120, 68, 42, 0.12)';
-  const m3ActivePill = isDark ? 'rgba(232, 80, 26, 0.26)' : 'rgba(232, 80, 26, 0.16)';
+  // Android 12+: the active pill takes the phone's Material You wallpaper accent; icons keep StayOdds colours
+  const [monet, setMonet] = useState<MaterialYouPalette | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadMaterialYouPalette().then((p) => alive && setMonet(p)).catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const m3ActivePill = monet
+    ? (isDark ? monet.accentDark : monet.accentSoft) + (isDark ? '55' : 'CC')
+    : isDark
+      ? 'rgba(232, 80, 26, 0.26)'
+      : 'rgba(232, 80, 26, 0.16)';
 
   return (
     <View

@@ -1,5 +1,6 @@
 import { openExternalUrl } from '../lib/api';
 import { buildFlightStatusUrl, checkStarlinkStatus } from '../lib/flights';
+import { resyncWidgetsAndWatch, startAndroidLiveFlightNotification, startTripLiveActivity } from '../lib/widgetSync';
 import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,6 +14,8 @@ import {
   FlatList,
   Modal,
   PanResponder,
+  PermissionsAndroid,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -202,7 +205,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const persistMeta = (updater: (prev: AllMetaMap) => AllMetaMap) => {
     setMetaMap((prev) => {
       const next = updater(prev);
-      AsyncStorage.setItem(TRIP_META_STORAGE_KEY, JSON.stringify(next)).catch(() => {});
+      AsyncStorage.setItem(TRIP_META_STORAGE_KEY, JSON.stringify(next))
+        .then(() => resyncWidgetsAndWatch())
+        .catch(() => {});
       return next;
     });
   };
@@ -765,6 +770,70 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       fxRates,
     });
     if (ok) showToast('Calendar file (.ics) ready — tap Calendar to save');
+  };
+
+  /**
+   * Countdown to the next check-in on the Lock Screen / Dynamic Island (iOS Live Activity) or as an
+   * ongoing notification (Android). Uses only what the user planned: the stop, its date and any flight they typed.
+   */
+  const handleLiveCountdown = async () => {
+    if (!activeTrip || !schedule.length) return;
+    lightImpact();
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const nextIdx = schedule.findIndex((s) => s.checkIn >= todayIso);
+    if (nextIdx < 0) {
+      showToast('This trip has no check-in coming up');
+      return;
+    }
+    const next = schedule[nextIdx];
+    // hotels usually open check-in mid-afternoon; the countdown runs to 3pm local time on check-in day
+    const targetMs = new Date(`${next.checkIn}T15:00:00`).getTime();
+    const prev = nextIdx > 0 ? schedule[nextIdx - 1] : null;
+    const leg = prev ? activeMeta.legsByPair[legPairKey(prev.hotel.id, next.hotel.id)] : undefined;
+    const flying = leg?.mode === 'flight';
+    const starlink = flying ? checkStarlinkStatus(leg?.carrier) : null;
+    const hasStarlink = starlink?.status === 'live';
+    const odds = computeStayOdds(next.hotel).greatStayOdds;
+    const subtitle = `Check-in ${formatFullDateIso(next.checkIn)} · ${next.hotel.location}`;
+    const deepLink = 'stayodds://my-trips';
+
+    if (Platform.OS === 'ios') {
+      if (targetMs - Date.now() > 12 * 3600 * 1000) {
+        showToast('The Lock Screen countdown can start in the 12 hours before check-in');
+        return;
+      }
+      const ok = await startTripLiveActivity({
+        tripName: activeTrip.name,
+        title: next.hotel.name,
+        subtitle,
+        flightCode: flying ? leg?.carrier : undefined,
+        mode: flying ? 'flight' : 'checkin',
+        deepLink,
+        stayOdds: odds,
+        hasStarlink,
+        statusLabel: 'CHECK-IN',
+        targetTimestampMs: targetMs,
+      });
+      showToast(ok ? 'Countdown added to your Lock Screen' : 'Turn on Live Activities for StayOdds in Settings');
+      return;
+    }
+    if (Platform.OS === 'android') {
+      if (typeof Platform.Version === 'number' && Platform.Version >= 33) {
+        const res = await PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS' as never);
+        if (res !== PermissionsAndroid.RESULTS.GRANTED) {
+          showToast('Allow notifications for StayOdds to see the countdown');
+          return;
+        }
+      }
+      const ok = await startAndroidLiveFlightNotification({
+        title: next.hotel.name,
+        subtitle,
+        hasStarlink,
+        targetTimestampMs: targetMs,
+        deepLink,
+      });
+      showToast(ok ? 'Countdown added to your notifications' : 'Update StayOdds to use the countdown');
+    }
   };
 
   const handleItineraryExport = async () => {
@@ -2144,6 +2213,30 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 Save to Calendar (.ics)
               </Text>
             </Pressable>
+
+            {Platform.OS === 'ios' || Platform.OS === 'android' ? (
+              <Pressable
+                disabled={!schedule.length}
+                onPress={() => {
+                  setActionsMenuOpen(false);
+                  handleLiveCountdown();
+                }}
+                style={[
+                  styles.secondaryCta,
+                  {
+                    justifyContent: 'flex-start',
+                    paddingVertical: 13,
+                    backgroundColor: sc.pillBg,
+                    borderColor: sc.cardBorder,
+                    opacity: schedule.length ? 1 : 0.45,
+                  },
+                ]}
+              >
+                <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>
+                  {Platform.OS === 'ios' ? 'Check-in countdown on Lock Screen' : 'Check-in countdown notification'}
+                </Text>
+              </Pressable>
+            ) : null}
 
             <Pressable
               disabled={!schedule.length}

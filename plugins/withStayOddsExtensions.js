@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const {
+  IOSConfig,
   withAndroidManifest,
   withDangerousMod,
   withEntitlementsPlist,
@@ -54,6 +55,14 @@ function withStayOddsIosFiles(config) {
     async (mod) => {
       const projectRoot = mod.modRequest.projectRoot;
       const iosRoot = mod.modRequest.platformProjectRoot;
+
+      // 0. Siri / Shortcuts phrases must live in the app target itself (iOS only reads App Intents from there)
+      const intentsSrc = path.join(projectRoot, 'targets', 'app', 'StayOddsAppIntents.swift');
+      if (fs.existsSync(intentsSrc)) {
+        const appDir = path.join(iosRoot, mod.modRequest.projectName || 'StayOdds');
+        fs.mkdirSync(appDir, { recursive: true });
+        fs.copyFileSync(intentsSrc, path.join(appDir, 'StayOddsAppIntents.swift'));
+      }
 
       // 1. Copy iOS WidgetKit extension sources + logos + resort artwork
       const widgetsSrc = path.join(projectRoot, 'targets', 'widgets');
@@ -149,6 +158,17 @@ function withStayOddsXcodeTargets(config) {
       xcodeProject.hash.project.objects.PBXTargetDependency || {};
     xcodeProject.hash.project.objects.PBXContainerItemProxy =
       xcodeProject.hash.project.objects.PBXContainerItemProxy || {};
+
+    // 0. Siri / Shortcuts App Intents compiled into the main app target
+    const appName = mod.modRequest.projectName || 'StayOdds';
+    const intentsPath = `${appName}/StayOddsAppIntents.swift`;
+    if (!xcodeProject.hasFile(intentsPath)) {
+      IOSConfig.XcodeUtils.addBuildSourceFileToGroup({
+        filepath: intentsPath,
+        groupName: appName,
+        project: xcodeProject,
+      });
+    }
 
     // 1. Add StayOddsWidgets (app_extension) target if not present
     if (!xcodeProject.pbxTargetByName('StayOddsWidgets')) {
@@ -316,6 +336,11 @@ function withStayOddsAndroidWidgetFiles(config) {
 function withStayOddsAndroidWidgetManifest(config) {
   return withAndroidManifest(config, (mod) => {
     const manifest = mod.modResults.manifest;
+    // Android 13+ asks before showing the optional trip countdown notification
+    manifest['uses-permission'] = manifest['uses-permission'] || [];
+    if (!manifest['uses-permission'].some((p) => p?.$?.['android:name'] === 'android.permission.POST_NOTIFICATIONS')) {
+      manifest['uses-permission'].push({ $: { 'android:name': 'android.permission.POST_NOTIFICATIONS' } });
+    }
     const app = manifest.application?.[0];
     if (!app) return mod;
     app.receiver = app.receiver || [];
