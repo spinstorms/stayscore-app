@@ -45,3 +45,5 @@ Remove rating dates
 2026-12-01 14:18 UTC Add prominent Insights button right inside every hotel detail action bar (Compare VS, Shortlist, Share Card, Insights)
 
 2026-12-01 14:27 UTC Unified Apple Design Award overhaul: Dark Espresso Passport Cockpit + circular photo Storyline in Explore, pre-made Grand Asia & Maldives showcase trip on iOS & Android, plus Dark Cockpit redesigns for Watch, Holidays, Awards & Deals
+
+2026-12-01 14:35 UTC Dark Espresso Insights Cockpit + interactive Brand Photo & Logo Cards in Insights tab + staged 179 brand logos in assets/brand-logos for upcoming 1.0.2 binary

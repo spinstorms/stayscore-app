@@ -156,13 +156,28 @@ export function InsightsScreen() {
       contentInsetAdjustmentBehavior="never"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={Colors.accent} />}
     >
-      <View style={[styles.header, { width: '100%' }]}>
-        <Text style={styles.eyebrow}>StayOdds insights</Text>
-        <Text style={styles.h1}>{t('How guests really rate luxury hotels')}</Text>
-        <Text style={styles.sub}>
-          What {d.nHotels || 'our'} luxury hotels look like when you put real guest reviews next to the critics, the awards, the
-          price and the destination. Every chart uses hotels with a guest score from 20 or more reviews, and every rank is among
-          the hotels on StayOdds.
+      <View
+        style={{
+          width: '100%',
+          backgroundColor: '#1D1916',
+          borderRadius: 24,
+          padding: 20,
+          marginBottom: 14,
+          shadowColor: '#1B1A17',
+          shadowOpacity: 0.16,
+          shadowRadius: 16,
+          shadowOffset: { width: 0, height: 8 },
+          elevation: 6,
+        }}
+      >
+        <Text style={{ fontSize: 10.5, fontWeight: '800', letterSpacing: 1.2, color: '#FF8C5A', textTransform: 'uppercase', marginBottom: 4 }}>
+          STAYODDS INSIGHTS · DATA INTELLIGENCE
+        </Text>
+        <Text style={{ fontSize: 25, fontWeight: '900', color: '#FFFFFF', letterSpacing: -0.4, lineHeight: 30 }}>
+          {t('How guests really rate luxury hotels')}
+        </Text>
+        <Text style={{ fontSize: 13.5, color: 'rgba(255,255,255,0.80)', marginTop: 6, lineHeight: 19 }}>
+          What {d.nHotels || 'our'} luxury hotels look like when you put real guest reviews next to the critics, awards, nightly price and destination.
         </Text>
       </View>
 
@@ -221,13 +236,80 @@ export function InsightsScreen() {
       </Panel>
 
       <Panel eyebrow="Hotel brands" title="How guests rate each luxury brand"
-        sub="Dot = the brand's typical (median) hotel. Thick bar = the middle half of its hotels. Thin line = best to worst hotel. Brands with 8 or more rated hotels.">
+        sub="Tap any brand card to explore its full portfolio, top-rated flagship hotel, and guest score spread.">
+        {/* Interactive Visual Brand Cards with Top-Rated Hotel Photo + Brand Logo */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingBottom: 14 }}>
+          {brands.slice(0, 16).map((b) => {
+            const bestNameLower = (b.best || '').toLowerCase();
+            const brandLower = b.brand.toLowerCase();
+            const topHotel =
+              hotels.find((h) => bestNameLower && h.name.toLowerCase() === bestNameLower && h.thumbnail) ||
+              hotels.find((h) => (h.brand || '').toLowerCase().includes(brandLower) && h.thumbnail);
+            const brandKeyMatch = bIndex?.tabs
+              ? Object.entries(bIndex.tabs).find(([, v]) => v.name.toLowerCase() === brandLower)?.[0]
+              : undefined;
+            const logoUrl = b.logo ? (b.logo.startsWith('http') ? b.logo : `${SITE_URL}${b.logo}`) : null;
+            return (
+              <Pressable
+                key={b.brand}
+                onPress={() => {
+                  if (brandKeyMatch) setBrand(brandKeyMatch);
+                  else if (topHotel) open(topHotel.id);
+                }}
+                style={{
+                  width: 196,
+                  height: 154,
+                  borderRadius: 18,
+                  overflow: 'hidden',
+                  backgroundColor: '#1D1916',
+                  borderWidth: 1,
+                  borderColor: '#3A312B',
+                  justifyContent: 'space-between',
+                  padding: 11,
+                }}
+              >
+                {topHotel?.thumbnail ? (
+                  <Image source={{ uri: topHotel.thumbnail }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+                ) : null}
+                <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.50)' }]} />
+
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 2 }}>
+                  {logoUrl ? (
+                    <View style={{ backgroundColor: '#FFFFFF', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 4, maxWidth: 112 }}>
+                      <Image source={{ uri: logoUrl }} style={{ width: 78, height: 18 }} resizeMode="contain" />
+                    </View>
+                  ) : (
+                    <View style={{ backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 }}>
+                      <Text style={{ color: '#FFFFFF', fontSize: 10.5, fontWeight: '800' }} numberOfLines={1}>{b.brand}</Text>
+                    </View>
+                  )}
+                  <View style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>
+                    <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>{fmt(b.median)}%</Text>
+                  </View>
+                </View>
+
+                <View style={{ zIndex: 2 }}>
+                  <Text style={{ color: '#FFFFFF', fontSize: 14.5, fontWeight: '800' }} numberOfLines={1}>
+                    {b.brand}
+                  </Text>
+                  <Text style={{ color: 'rgba(255,255,255,0.86)', fontSize: 11, fontWeight: '600', marginTop: 1 }} numberOfLines={1}>
+                    ★ {b.best || `${b.n} rated hotels`}
+                  </Text>
+                  <Text style={{ color: '#FF9B70', fontSize: 10.5, fontWeight: '700', marginTop: 2 }}>
+                    {b.n} hotels · Range {b.min}–{b.max} →
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
         <RangeRows min={70} rows={brands.map((b) => ({ label: b.brand, logo: b.logo, stat: b, detail: `Best: ${b.best} · Lowest: ${b.worst}` }))} />
         <Note>
           {steady && wide
             ? `Most consistent: ${steady.brand}, where every rated hotel scores between ${steady.min} and ${steady.max}. Widest spread: ${wide.brand}, from ${wide.min} to ${wide.max}. `
             : ''}
-          Tap a brand to see its best and lowest-rated hotel.
+          Tap any brand card or row to explore its hotels.
         </Note>
       </Panel>
 
