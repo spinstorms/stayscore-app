@@ -224,9 +224,84 @@ export function StayOddsHomeScreen() {
   }, [scopedHotels, region, feature, selectedMonth, search]);
 
   const selectedHotel = useMemo(
-    () => hotels.find((h) => h.id === selectedExploreHotelId) || filtered[0] || hotels[0] || null,
+    () =>
+      filtered.find((h) => h.id === selectedExploreHotelId) ||
+      filtered[0] ||
+      hotels.find((h) => h.id === selectedExploreHotelId) ||
+      hotels[0] ||
+      null,
     [hotels, filtered, selectedExploreHotelId]
   );
+
+  // When a brand is selected/searched on unfolded Duo/Foldable screens, compute live Brand Insights
+  // for the right pane so both halves reflect the chosen brand cleanly.
+  const activeBrandInsights = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q || filtered.length === 0) return null;
+    const brandCounts = new Map<string, number>();
+    for (const h of filtered) {
+      const b = (h.brand || '').trim();
+      if (b) brandCounts.set(b, (brandCounts.get(b) || 0) + 1);
+    }
+    let dominantBrand: string | null = null;
+    let dominantCount = 0;
+    for (const [b, c] of brandCounts.entries()) {
+      if (c > dominantCount) {
+        dominantBrand = b;
+        dominantCount = c;
+      }
+    }
+    const matchesBrandQuery =
+      dominantBrand &&
+      (dominantBrand.toLowerCase().includes(q) ||
+        q.includes(dominantBrand.toLowerCase()) ||
+        dominantCount / filtered.length >= 0.75);
+    if (!matchesBrandQuery || !dominantBrand) return null;
+
+    let oddsSum = 0;
+    let oddsN = 0;
+    let guestSum = 0;
+    let guestN = 0;
+    let criticSum = 0;
+    let criticN = 0;
+    let awardTotal = 0;
+    for (const h of filtered) {
+      const o = oddsOf(h);
+      if (o.greatStayOdds != null) {
+        oddsSum += o.greatStayOdds;
+        oddsN += 1;
+      }
+      if (o.guest100 != null) {
+        guestSum += o.guest100;
+        guestN += 1;
+      }
+      if (o.critic100 != null) {
+        criticSum += o.critic100;
+        criticN += 1;
+      }
+      awardTotal += o.officialAwards.length;
+    }
+    return {
+      brandName: dominantBrand,
+      count: filtered.length,
+      avgOdds: oddsN ? Math.round(oddsSum / oddsN) : null,
+      avgGuest: guestN ? Math.round(guestSum / guestN) : null,
+      avgCritic: criticN ? Math.round(criticSum / criticN) : null,
+      awardTotal,
+      slug: dominantBrand.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+    };
+  }, [search, filtered]);
+
+  // Prefetch top visible Explore thumbnails so first-load cards render crisply without blank stalls
+  useEffect(() => {
+    const urls = filtered
+      .slice(0, 16)
+      .map((h) => h.thumbnail)
+      .filter((u): u is string => typeof u === 'string' && u.startsWith('http'));
+    if (urls.length > 0) {
+      Image.prefetch(urls, 'memory-disk').catch(() => {});
+    }
+  }, [filtered]);
 
   const compareSecondHotel = useMemo(
     () => (compareSecondId ? hotels.find((h) => h.id === compareSecondId) || null : null),
@@ -1369,6 +1444,75 @@ export function StayOddsHomeScreen() {
         ) : null}
 
         <View style={styles.splitRight}>
+          {activeBrandInsights ? (
+            <View
+              style={{
+                marginHorizontal: 14,
+                marginTop: 12,
+                marginBottom: 4,
+                padding: 12,
+                borderRadius: 18,
+                backgroundColor: isDark ? '#231D19' : '#FFF4EC',
+                borderWidth: 1,
+                borderColor: isDark ? '#3D2E25' : '#F2D7C3',
+                gap: 8,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 10, fontWeight: '800', letterSpacing: 0.7, color: '#E8501A' }}>
+                    BRAND INSIGHTS · {activeBrandInsights.count} {activeBrandInsights.count === 1 ? 'PROPERTY' : 'PROPERTIES'}
+                  </Text>
+                  <Text style={{ fontSize: 16, fontWeight: '900', color: isDark ? '#F5F2EC' : '#1B1A17' }} numberOfLines={1}>
+                    {activeBrandInsights.brandName}
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => {
+                    lightImpact();
+                    router.push({
+                      pathname: '/(tabs)/(insights)/insights',
+                      params: { brand: activeBrandInsights.slug },
+                    } as never);
+                  }}
+                  style={{
+                    backgroundColor: '#E8501A',
+                    paddingHorizontal: 11,
+                    paddingVertical: 6,
+                    borderRadius: 999,
+                  }}
+                >
+                  <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>Brand Report →</Text>
+                </Pressable>
+              </View>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <View style={{ flex: 1, backgroundColor: isDark ? '#1A1613' : '#FFFFFF', borderRadius: 12, padding: 8 }}>
+                  <Text style={{ fontSize: 9.5, fontWeight: '700', color: colors.inkMuted }}>AVG STAYODDS</Text>
+                  <Text style={{ fontSize: 16, fontWeight: '900', color: '#E8501A' }}>
+                    {activeBrandInsights.avgOdds != null ? `${activeBrandInsights.avgOdds}%` : '—'}
+                  </Text>
+                </View>
+                <View style={{ flex: 1, backgroundColor: isDark ? '#1A1613' : '#FFFFFF', borderRadius: 12, padding: 8 }}>
+                  <Text style={{ fontSize: 9.5, fontWeight: '700', color: colors.inkMuted }}>GUESTS</Text>
+                  <Text style={{ fontSize: 16, fontWeight: '900', color: isDark ? '#F5F2EC' : '#1B1A17' }}>
+                    {activeBrandInsights.avgGuest != null ? `${activeBrandInsights.avgGuest}%` : '—'}
+                  </Text>
+                </View>
+                <View style={{ flex: 1, backgroundColor: isDark ? '#1A1613' : '#FFFFFF', borderRadius: 12, padding: 8 }}>
+                  <Text style={{ fontSize: 9.5, fontWeight: '700', color: colors.inkMuted }}>CRITICS</Text>
+                  <Text style={{ fontSize: 16, fontWeight: '900', color: isDark ? '#F5F2EC' : '#1B1A17' }}>
+                    {activeBrandInsights.avgCritic != null ? `${activeBrandInsights.avgCritic}%` : '—'}
+                  </Text>
+                </View>
+                <View style={{ flex: 1, backgroundColor: isDark ? '#1A1613' : '#FFFFFF', borderRadius: 12, padding: 8 }}>
+                  <Text style={{ fontSize: 9.5, fontWeight: '700', color: colors.inkMuted }}>AWARDS</Text>
+                  <Text style={{ fontSize: 16, fontWeight: '900', color: isDark ? '#F5F2EC' : '#1B1A17' }}>
+                    {activeBrandInsights.awardTotal}
+                  </Text>
+                </View>
+              </View>
+            </View>
+          ) : null}
           {showSplitCompare ? (
             <SplitComparePane
               hotelA={selectedHotel}

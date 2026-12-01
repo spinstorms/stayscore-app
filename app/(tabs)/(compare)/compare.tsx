@@ -1,12 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
+import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { buildCompareInsights, type CompareInsight } from '../../../lib/compareInsights';
 import { loadGuestRanks } from '../../../lib/ranks';
 import {
   FlatList,
-  Image,
   Modal,
   Platform,
   Pressable,
@@ -21,6 +21,7 @@ import {
 import { ShareCardModal } from '../../../components/ShareCardModal';
 import { getHotelVideoUrl, openExternalUrl } from '../../../lib/api';
 import { BRAND } from '../../../lib/brand';
+import { resolveHotelPhotoSource } from '../../../lib/bundledMedia';
 import {
   getBestMonths,
   getBrandCategories,
@@ -312,8 +313,15 @@ function CompareScreen() {
         accessibilityRole="button"
         accessibilityLabel={`Change Hotel ${side}`}
       >
-        {selected?.thumbnail ? (
-          <Image source={{ uri: selected.thumbnail }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        {selected ? (
+          <Image
+            source={resolveHotelPhotoSource(selected.id, selected.thumbnail)}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+            priority="high"
+            transition={150}
+          />
         ) : null}
         <View
           style={[
@@ -486,7 +494,14 @@ function CompareScreen() {
             position: 'relative',
           }}
         >
-          <Image source={{ uri: hotel.thumbnail }} style={styles.cardHeroImg} resizeMode="cover" />
+          <Image
+            source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail)}
+            style={styles.cardHeroImg}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+            priority="high"
+            transition={150}
+          />
           <View style={styles.cardHeroTopBadges}>
             {isOddsWinner ? (
               <View style={{ backgroundColor: sc.orange, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 }}>
@@ -1233,7 +1248,13 @@ function CompareScreen() {
                   style={[styles.pickerItem, isSelected && styles.pickerItemSelected]}
                   onPress={() => handleSelectHotel(item.id)}
                 >
-                  <Image source={{ uri: item.thumbnail }} style={styles.pickerThumb} />
+                  <Image
+                    source={resolveHotelPhotoSource(item.id, item.thumbnail)}
+                    style={styles.pickerThumb}
+                    contentFit="cover"
+                    cachePolicy="memory-disk"
+                    transition={120}
+                  />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.pickerName} numberOfLines={1}>
                       {item.name}

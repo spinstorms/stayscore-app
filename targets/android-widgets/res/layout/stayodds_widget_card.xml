@@ -13,10 +13,12 @@
     android:scaleType="centerCrop"
     android:src="@drawable/widget_maldives" />
 
-  <View
+  <ImageView
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/stayodds_widget_scrim" />
+    android:contentDescription=""
+    android:scaleType="fitXY"
+    android:src="@drawable/stayodds_widget_scrim" />
 
   <LinearLayout
     android:layout_width="match_parent"

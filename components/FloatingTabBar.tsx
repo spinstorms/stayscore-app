@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import React from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { lightImpact, selectionTick } from '../lib/haptics';
+import { selectionTick } from '../lib/haptics';
 import { ANDROID_BAR_HEIGHT, ANDROID_RAIL_PILL } from '../lib/layout';
 import { Fonts, useThemeColors } from '../lib/theme';
 
@@ -17,19 +17,30 @@ export type FloatingTab = {
 
 /**
  * Android's Material 3 Expressive adaptive navigation:
- * - Folded phones: Material 3 tonal-pill floating dock with active icon capsule & native ink ripples
- * - Unfolded foldables / tablets: Material 3 Left Navigation Rail with Trips expressive FAB pill & full hub tabs
+ * - Folded phones: Material 3 floating pill dock with smooth rounded active capsule & native ripples
+ * - Unfolded foldables / tablets: Compact, vertically centered Material 3 Navigation Rail (7 items,
+ *   no duplicate Deals/Holidays — Hub opens the Watch · Deals · Holidays top switcher) with unified
+ *   smooth-pill active state parity across every tab.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function FloatingTabBar({ state, tabs, rail }: { state: any; tabs: FloatingTab[]; rail: boolean }) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { colors, isDark } = useThemeColors();
-  const shown = tabs.filter((t) => rail || !t.wideOnly);
 
-  const m3Surface = isDark ? 'rgba(29, 25, 22, 0.97)' : 'rgba(252, 247, 241, 0.97)';
-  const m3Outline = isDark ? 'rgba(255, 226, 209, 0.12)' : 'rgba(120, 68, 42, 0.12)';
-  const m3ActivePill = isDark ? 'rgba(255, 122, 71, 0.24)' : 'rgba(232, 80, 26, 0.16)';
+  // Keep the unfolded rail crisp & airy (no duplicate Deals/Holidays since Hub has them at top)
+  const shown = tabs.filter((t) => {
+    if (!rail) return !t.wideOnly;
+    return t.name !== '(deals)' && t.name !== '(holidays)';
+  });
+
+  const activeRouteName = state.routes[state.index]?.name;
+  const isInHub =
+    activeRouteName === '(watch)' || activeRouteName === '(deals)' || activeRouteName === '(holidays)';
+
+  const m3Surface = isDark ? 'rgba(29, 25, 22, 0.96)' : 'rgba(252, 247, 241, 0.97)';
+  const m3Outline = isDark ? 'rgba(255, 226, 209, 0.13)' : 'rgba(120, 68, 42, 0.12)';
+  const m3ActivePill = isDark ? 'rgba(232, 80, 26, 0.24)' : 'rgba(232, 80, 26, 0.15)';
   const m3Ripple = isDark ? 'rgba(255, 138, 92, 0.22)' : 'rgba(232, 80, 26, 0.14)';
 
   return (
@@ -37,7 +48,7 @@ export function FloatingTabBar({ state, tabs, rail }: { state: any; tabs: Floati
       pointerEvents="box-none"
       style={
         rail
-          ? [styles.railWrap, { top: insets.top + 10, bottom: insets.bottom + 10, left: insets.left + 10 }]
+          ? [styles.railWrap, { top: insets.top + 14, bottom: insets.bottom + 14, left: insets.left + 10 }]
           : [styles.barWrap, { bottom: insets.bottom + 8, left: insets.left + 12, right: insets.right + 12 }]
       }
     >
@@ -54,24 +65,17 @@ export function FloatingTabBar({ state, tabs, rail }: { state: any; tabs: Floati
         {shown.map((t) => {
           const route = state.routes.find((r: { name: string }) => r.name === t.name);
           if (!route) return null;
-          const focused = state.routes[state.index]?.name === t.name;
-          const isTrips = t.name === '(trips)';
+          const focused =
+            activeRouteName === t.name || (rail && t.name === '(watch)' && isInHub);
           const onPress = () => {
-            if (!focused) {
-              if (isTrips) lightImpact();
-              else selectionTick();
+            if (activeRouteName !== t.name) {
+              selectionTick();
               const href = TAB_HREF[t.name];
               if (href) router.navigate(href as never);
             }
           };
 
-          const iconColor = focused
-            ? colors.accent
-            : isTrips
-              ? isDark
-                ? '#FF8A5C'
-                : '#D94816'
-              : colors.inkMuted;
+          const tint = focused ? colors.accent : colors.inkMuted;
 
           return (
             <Pressable
@@ -79,46 +83,41 @@ export function FloatingTabBar({ state, tabs, rail }: { state: any; tabs: Floati
               onPress={onPress}
               android_ripple={
                 Platform.OS === 'android'
-                  ? { color: m3Ripple, borderless: false, radius: rail ? 34 : 38 }
+                  ? { color: m3Ripple, borderless: true, radius: 28 }
                   : undefined
               }
               accessibilityRole="tab"
               accessibilityState={{ selected: focused }}
-              accessibilityLabel={t.label}
+              accessibilityLabel={rail && t.name === '(watch)' ? 'Hub' : t.label}
               style={({ pressed }) => [
                 rail ? styles.railItem : styles.barItem,
                 pressed && { transform: [{ scale: 0.94 }] },
               ]}
             >
-              {/* Material 3 Expressive Tonal Indicator Pill behind icon */}
+              {/* Smooth full-capsule Material 3 active indicator (identical across all tabs) */}
               <View
                 style={[
                   rail ? styles.railIndicator : styles.barIndicator,
                   focused && { backgroundColor: m3ActivePill },
-                  !focused && isTrips && {
-                    backgroundColor: isDark ? 'rgba(232, 80, 26, 0.16)' : 'rgba(232, 80, 26, 0.10)',
-                    borderWidth: 1,
-                    borderColor: isDark ? 'rgba(255, 138, 92, 0.42)' : 'rgba(232, 80, 26, 0.30)',
-                  },
                 ]}
               >
                 <Ionicons
-                  name={focused || isTrips ? t.ionOn : t.ion}
+                  name={focused ? t.ionOn : t.ion}
                   size={focused ? 21 : 20}
-                  color={iconColor}
+                  color={tint}
                 />
               </View>
               <Text
                 style={[
                   styles.label,
                   {
-                    color: focused ? colors.accent : isTrips ? iconColor : colors.inkMuted,
+                    color: tint,
                     fontWeight: focused ? '800' : '600',
                   },
                 ]}
                 numberOfLines={1}
               >
-                {t.label}
+                {rail && t.name === '(watch)' ? 'Hub' : t.label}
               </Text>
             </Pressable>
           );
@@ -141,49 +140,61 @@ const TAB_HREF: Record<string, string> = {
 };
 
 const styles = StyleSheet.create({
-  railWrap: { position: 'absolute', width: ANDROID_RAIL_PILL, justifyContent: 'center', zIndex: 20, elevation: 20 },
+  railWrap: {
+    position: 'absolute',
+    width: ANDROID_RAIL_PILL,
+    justifyContent: 'center',
+    zIndex: 20,
+    elevation: 20,
+  },
   barWrap: { position: 'absolute', height: ANDROID_BAR_HEIGHT + 4, zIndex: 20, elevation: 20 },
   pill: {
-    borderRadius: 32,
+    borderRadius: 36,
     borderWidth: 1,
     elevation: 10,
     shadowColor: '#1A110B',
-    shadowOpacity: 0.16,
+    shadowOpacity: 0.18,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 5 },
     overflow: 'hidden',
   },
-  railPill: { flex: 1, paddingVertical: 14, justifyContent: 'space-evenly', alignItems: 'center' },
-  barPill: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 6 },
+  railPill: {
+    paddingVertical: 14,
+    gap: 8,
+    alignItems: 'center',
+  },
+  barPill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    paddingHorizontal: 6,
+  },
   railItem: {
     alignItems: 'center',
     justifyContent: 'center',
     width: ANDROID_RAIL_PILL - 10,
-    paddingVertical: 5,
-    borderRadius: 20,
+    paddingVertical: 4,
     gap: 3,
-    overflow: 'hidden',
   },
   barItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 5,
-    borderRadius: 22,
     gap: 2,
-    overflow: 'hidden',
   },
   railIndicator: {
-    width: 52,
+    width: 50,
     height: 30,
-    borderRadius: 15,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },
   barIndicator: {
-    width: 54,
+    width: 52,
     height: 30,
-    borderRadius: 15,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },

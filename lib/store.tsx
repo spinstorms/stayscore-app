@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { Image } from 'expo-image';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchStayOddsData, loadBundledSnapshot, loadCachedDataWithMeta } from './api';
 import { lightImpact } from './haptics';
 import type { AffiliateDeal, Hotel, VideoItem } from './types';
@@ -372,6 +373,19 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
   }, [shortlist, tripCollections]);
 
   const effectiveShortlist = useMemo(() => Array.from(allShortlistSet), [allShortlistSet]);
+
+  const prefetchedRef = useRef(false);
+  useEffect(() => {
+    if (prefetchedRef.current || !hotels.length) return;
+    prefetchedRef.current = true;
+    const urls = hotels
+      .slice(0, 24)
+      .map((h) => h.thumbnail)
+      .filter((u): u is string => typeof u === 'string' && u.startsWith('http'));
+    if (urls.length > 0) {
+      Image.prefetch(urls, 'memory-disk').catch(() => {});
+    }
+  }, [hotels]);
 
   useEffect(() => {
     if (!hotels.length && !tripCollections.length) return;
