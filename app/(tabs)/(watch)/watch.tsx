@@ -223,7 +223,7 @@ export function WatchScreen({ embedded = false }: { embedded?: boolean } = {}) {
 
 const styles = StyleSheet.create({
   shortTitleBelow: { fontSize: 12.5, fontWeight: '700', color: '#FFFFFF', marginTop: 6 },
-  screen: { flex: 1, backgroundColor: '#FAF6F0' },
+  screen: { flex: 1, backgroundColor: '#E8501A' },
   channelBanner: {
     backgroundColor: '#1D1916',
     borderWidth: 1,

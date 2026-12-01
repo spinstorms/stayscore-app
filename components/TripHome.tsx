@@ -784,7 +784,7 @@ export function TripHome() {
                   <Text style={[styles.miniShareName, { color: colors.inkPrimary }]} numberOfLines={1}>
                     {h.name}
                   </Text>
-                  <Image source={{ uri: h.thumbnail }} style={styles.miniShareImg} resizeMode="cover" />
+                  <ExpoImage source={{ uri: h.thumbnail }} style={styles.miniShareImg} contentFit="cover" cachePolicy="memory-disk" />
                 </Pressable>
               ))}
             </ScrollView>
@@ -859,14 +859,88 @@ export function TripHome() {
                 <Text style={[styles.clear, { color: '#E8501A' }]}>{t('All videos →')}</Text>
               </Pressable>
             </View>
-            <View style={twoCol ? styles.grid : { gap: 10 }}>{filmedStays.map((h) => renderCard(h, isTablet ? 3 : 2))}</View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 2, paddingRight: 8 }}>
+              {filmedStays.map((h) => {
+                const odds = computeStayOdds(h).greatStayOdds;
+                return (
+                  <Pressable
+                    key={h.id}
+                    onPress={() => open(h)}
+                    style={{
+                      width: 210,
+                      height: 148,
+                      borderRadius: 18,
+                      overflow: 'hidden',
+                      backgroundColor: '#1D1916',
+                      justifyContent: 'space-between',
+                      padding: 10,
+                    }}
+                  >
+                    <ExpoImage source={{ uri: h.thumbnail }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+                    <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.36)' }]} />
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 2 }}>
+                      <View style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>
+                        <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '900' }}>{odds}%</Text>
+                      </View>
+                      <View style={{ backgroundColor: 'rgba(20,18,16,0.72)', borderRadius: 999, paddingHorizontal: 7, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                        <Ionicons name="videocam" size={10} color="#FF8C5A" />
+                        <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '700' }}>{t('Filmed')}</Text>
+                      </View>
+                    </View>
+                    <View style={{ zIndex: 2, backgroundColor: 'rgba(20,18,16,0.68)', borderRadius: 12, paddingHorizontal: 9, paddingVertical: 6 }}>
+                      <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }} numberOfLines={1}>
+                        {h.name}
+                      </Text>
+                      <Text style={{ color: 'rgba(255,255,255,0.78)', fontSize: 11, fontWeight: '600', marginTop: 1 }} numberOfLines={1}>
+                        {h.country}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
           </View>
         ) : null}
 
         {monthPicks.length ? (
           <View style={styles.section}>
             <Text style={[styles.eyebrow, { color: '#C2410C' }]}>{t('Best for {m}', { m: monthName })}</Text>
-            <View style={twoCol ? styles.grid : { gap: 10 }}>{monthPicks.map((h) => renderCard(h, isTablet ? 3 : 2))}</View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 2, paddingRight: 8 }}>
+              {monthPicks.map((h) => {
+                const odds = computeStayOdds(h).greatStayOdds;
+                return (
+                  <Pressable
+                    key={h.id}
+                    onPress={() => open(h)}
+                    style={{
+                      width: 210,
+                      height: 148,
+                      borderRadius: 18,
+                      overflow: 'hidden',
+                      backgroundColor: '#1D1916',
+                      justifyContent: 'space-between',
+                      padding: 10,
+                    }}
+                  >
+                    <ExpoImage source={{ uri: h.thumbnail }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+                    <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.36)' }]} />
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 2 }}>
+                      <View style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>
+                        <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '900' }}>{odds}%</Text>
+                      </View>
+                    </View>
+                    <View style={{ zIndex: 2, backgroundColor: 'rgba(20,18,16,0.68)', borderRadius: 12, paddingHorizontal: 9, paddingVertical: 6 }}>
+                      <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }} numberOfLines={1}>
+                        {h.name}
+                      </Text>
+                      <Text style={{ color: 'rgba(255,255,255,0.78)', fontSize: 11, fontWeight: '600', marginTop: 1 }} numberOfLines={1}>
+                        {h.country}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
           </View>
         ) : null}
 

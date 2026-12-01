@@ -9,10 +9,9 @@ import { routes } from '../lib/nav';
 import { useThemeColors } from '../lib/theme';
 import { GlassSurface } from './GlassSurface';
 
-export type HubSection = 'trips' | 'watch' | 'deals' | 'holidays';
+export type HubSection = 'watch' | 'deals' | 'holidays';
 
 const ITEMS: { key: HubSection; label: string; icon: keyof typeof Ionicons.glyphMap; route: () => string }[] = [
-  { key: 'trips', label: 'Trips', icon: 'briefcase-outline', route: routes.trips },
   { key: 'watch', label: 'Watch', icon: 'play-circle-outline', route: routes.watch },
   { key: 'deals', label: 'Deals', icon: 'pricetag-outline', route: routes.deals },
   { key: 'holidays', label: 'Holidays', icon: 'gift-outline', route: routes.holidays },

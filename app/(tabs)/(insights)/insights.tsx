@@ -3,7 +3,8 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import * as Sharing from 'expo-sharing';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Image } from 'expo-image';
+import { ActivityIndicator, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import ViewShot from 'react-native-view-shot';
 import { openExternalUrl } from '../../../lib/api';
 import { useAdaptiveLayout } from '../../../lib/layout';
@@ -269,14 +270,14 @@ export function InsightsScreen() {
                 }}
               >
                 {topHotel?.thumbnail ? (
-                  <Image source={{ uri: topHotel.thumbnail }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+                  <Image source={{ uri: topHotel.thumbnail }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
                 ) : null}
                 <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.50)' }]} />
 
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 2 }}>
                   {logoUrl ? (
                     <View style={{ backgroundColor: '#FFFFFF', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 4, maxWidth: 112 }}>
-                      <Image source={{ uri: logoUrl }} style={{ width: 78, height: 18 }} resizeMode="contain" />
+                      <Image source={{ uri: logoUrl }} style={{ width: 78, height: 18 }} contentFit="contain" cachePolicy="memory-disk" />
                     </View>
                   ) : (
                     <View style={{ backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 }}>
@@ -634,7 +635,7 @@ function RangeRows({ rows, min }: { rows: { label: string; stat: RangeStat; logo
       {rows.map((r) => (
         <Pressable key={r.label} onPress={() => setOpenRow(openRow === r.label ? null : r.label)} style={styles.rrRow}>
           <View style={styles.rrLabelRow}>
-            {r.logo ? <Image source={{ uri: SITE_URL + r.logo }} style={styles.rrLogo} resizeMode="contain" /> : null}
+            {r.logo ? <Image source={{ uri: SITE_URL + r.logo }} style={styles.rrLogo} contentFit="contain" cachePolicy="memory-disk" /> : null}
             <Text style={styles.rrLabel} numberOfLines={1}>
               {r.label}
             </Text>
@@ -846,6 +847,31 @@ function VRow({ rank, title, sub, price, vs, onPress }: { rank?: number; title: 
 const ordn = (x: number) => ordinal(x);
 const hotelsWord = (k: number) => `${k} ${k === 1 ? 'hotel' : 'hotels'}`;
 
+function BrandStoryLogo({ uri, label }: { uri: string; label: string }) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    setFailed(false);
+  }, [uri]);
+  const words = label.replace(/[^A-Za-z0-9\s&]/g, '').trim().split(/\s+/).filter(Boolean);
+  const initials = !words.length ? 'H' : words.length === 1 ? words[0].slice(0, 2).toUpperCase() : (words[0][0] + words[1][0]).toUpperCase();
+  if (failed) {
+    return (
+      <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: '#1D1916', alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ fontSize: 13, fontWeight: '900', color: '#FF8C5A', letterSpacing: 0.5 }}>{initials}</Text>
+      </View>
+    );
+  }
+  return (
+    <Image
+      source={{ uri }}
+      style={{ width: 42, height: 42 }}
+      contentFit="contain"
+      cachePolicy="memory-disk"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 function BrandTabs({ index, value, onChange }: { index: BrandIndex; value: string; onChange: (k: string) => void }) {
   // Same as stayodds.com (layout B): one row of all hotels, the groups and the biggest brands, then
   // "All N brands", which opens a sheet listing every brand with search.
@@ -870,6 +896,7 @@ function BrandTabs({ index, value, onChange }: { index: BrandIndex; value: strin
   const shown = q.trim() ? all.filter((k) => index.tabs[k].name.toLowerCase().includes(q.trim().toLowerCase())) : all;
   const storyKeys = ['all', ...index.groups, ...top, ...(pickedOutside ? [value] : [])];
   const logoForKey = (k: string): string | null => {
+    const clean = k.replace(/^group-/, '');
     const slugMap: Record<string, string> = {
       accor: 'accor',
       hilton: 'hilton-honors',
@@ -888,7 +915,7 @@ function BrandTabs({ index, value, onChange }: { index: BrandIndex; value: strin
       belmond: 'belmond',
       oneandonly: 'oneandonly',
     };
-    const slug = slugMap[k] || k;
+    const slug = slugMap[clean] || clean;
     return `${SITE_URL}/assets/brand-logos/${slug}.png`;
   };
   return (
@@ -926,11 +953,7 @@ function BrandTabs({ index, value, onChange }: { index: BrandIndex; value: strin
                 {isAll ? (
                   <Ionicons name="globe-outline" size={24} color="#FF8C5A" />
                 ) : (
-                  <Image
-                    source={{ uri: logoUri! }}
-                    style={{ width: 42, height: 42 }}
-                    resizeMode="contain"
-                  />
+                  <BrandStoryLogo uri={logoUri!} label={label} />
                 )}
               </View>
               <Text
@@ -1052,10 +1075,39 @@ function BrandView({ brandKey, open, openList }: { brandKey: string; open: (id: 
   const [failed, setFailed] = useState(false);
   const [all, setAll] = useState(false);
   useEffect(() => {
-    fetch(`${INSIGHTS_PAGE_URL}brands/${brandKey}.json?v=${Date.now()}`).then((r) => r.json()).then(setD).catch(() => setFailed(true));
+    let alive = true;
+    setD(null);
+    setFailed(false);
+    setAll(false);
+    fetch(`${INSIGHTS_PAGE_URL}brands/${encodeURIComponent(brandKey)}.json?v=${Date.now()}`)
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .then((data) => {
+        if (alive) setD(data);
+      })
+      .catch(() => {
+        if (alive) setFailed(true);
+      });
+    return () => {
+      alive = false;
+    };
   }, [brandKey]);
-  if (failed) return <Text style={styles.sub}>{t("Couldn't load this brand. Pull to refresh and try again.")}</Text>;
-  if (!d) return <ActivityIndicator style={{ marginTop: 30 }} color={Colors.accent} />;
+  if (failed) {
+    return (
+      <View style={{ width: '100%', paddingVertical: 24, alignItems: 'center' }}>
+        <Text style={styles.sub}>{t("Couldn't load this brand. Pull to refresh and try again.")}</Text>
+      </View>
+    );
+  }
+  if (!d) {
+    return (
+      <View style={{ width: '100%', paddingVertical: 40, alignItems: 'center' }}>
+        <ActivityIndicator color={Colors.accent} />
+      </View>
+    );
+  }
   const nm = d.name.replace(' (all brands)', '');
   const group = d.kind === 'group';
   const link = `${INSIGHTS_PAGE_URL}#brand=${brandKey}`;

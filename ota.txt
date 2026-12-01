@@ -49,3 +49,4 @@ Remove rating dates
 2026-12-01 14:35 UTC Dark Espresso Insights Cockpit + interactive Brand Photo & Logo Cards in Insights tab + staged 179 brand logos in assets/brand-logos for upcoming 1.0.2 binary
 
 2026-12-01 15:00 UTC Fix iPhone Duo Hermes OOM crash (160x160 story thumbs + expo-image), fix iPhone Pro Max rail overlap & modal close safe-area, fix Trip Planner Add dates overflow, add prominent StayOdds Gap pill on hotel cards, upgrade Insights BrandTabs to circular Brand Logo Storyline, redesign Home bottom Watch Cinema & Filmed cards, and stage all card-photos + brand-logos in GitHub
+2026-12-01T15:40:26Z polish-insights-watch-hub-home-expo-image

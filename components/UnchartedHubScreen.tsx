@@ -11,31 +11,30 @@ import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { useAdaptiveLayout, useSideInsetStyle } from '../lib/layout';
 import { useThemeColors } from '../lib/theme';
-import { TripsBuilderScreen } from './TripsBuilderScreen';
+import { routes } from '../lib/nav';
 import { HubSection, UnchartedHubBar } from './UnchartedHubBar';
 
 const IOS = process.env.EXPO_OS === 'ios';
-const ORDER: HubSection[] = ['trips', 'watch', 'deals', 'holidays'];
+const ORDER: HubSection[] = ['watch', 'deals', 'holidays'];
 
 const TITLES: Record<HubSection, string> = {
-  trips: 'My Trips',
   watch: 'Episodes & Shorts',
   deals: 'Deals & Gear',
   holidays: 'Holiday Dates',
 };
 
 /**
- * Unified Trips · Watch · Deals · Holidays Hub with true spring slide-over transitions,
+ * Unified Watch · Deals · Holidays Hub with true spring slide-over transitions,
  * compact single-row top switcher on Duo/wide screens, and synced orange backdrop on Watch.
  */
-export function UnchartedHubScreen({ initialSection }: { initialSection: HubSection }) {
+export function UnchartedHubScreen({ initialSection }: { initialSection: HubSection | 'trips' }) {
   const router = useRouter();
-  const [active, setActive] = useState<HubSection>(initialSection);
+  const safeInitial: HubSection = initialSection === 'trips' ? 'watch' : initialSection;
+  const [active, setActive] = useState<HubSection>(safeInitial);
   const [visited, setVisited] = useState<Record<HubSection, boolean>>({
-    trips: initialSection === 'trips',
-    watch: initialSection === 'watch',
-    deals: initialSection === 'deals',
-    holidays: initialSection === 'holidays',
+    watch: safeInitial === 'watch',
+    deals: safeInitial === 'deals',
+    holidays: safeInitial === 'holidays',
   });
   const [paneW, setPaneW] = useState(0);
   const { isDark } = useThemeColors();
@@ -45,7 +44,13 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
   const bottomPad = process.env.EXPO_OS === 'android' ? { paddingBottom: insets.bottom } : null;
   const inlineTopBar = isSplitScreen || width >= 540;
 
-  const index = ORDER.indexOf(active);
+  useEffect(() => {
+    if (initialSection === 'trips') {
+      router.replace(routes.trips() as never);
+    }
+  }, [initialSection, router]);
+
+  const index = Math.max(0, ORDER.indexOf(active));
   const offset = useSharedValue(0);
 
   const select = (next: HubSection) => {
@@ -109,12 +114,6 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
       {IOS ? (
         <Stack.Toolbar placement="right">
           <Stack.Toolbar.Button
-            icon={active === 'trips' ? 'suitcase.fill' : 'suitcase'}
-            selected={active === 'trips'}
-            accessibilityLabel={t('My Trips')}
-            onPress={() => select('trips')}
-          />
-          <Stack.Toolbar.Button
             icon={active === 'watch' ? 'play.circle.fill' : 'play.circle'}
             selected={active === 'watch'}
             accessibilityLabel={t('Watch our stays')}
@@ -158,9 +157,6 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
 
       {paneW > 0 ? (
         <Animated.View style={[styles.track, { width: paneW * ORDER.length }, trackStyle]}>
-          <View style={[styles.pane, { width: paneW }]}>
-            {visited.trips ? <TripsBuilderScreen embedded /> : null}
-          </View>
           <View style={[styles.pane, { width: paneW }]}>
             {visited.watch ? <WatchScreen embedded /> : null}
           </View>
