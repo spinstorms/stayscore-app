@@ -1098,16 +1098,21 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 },
               ]}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%', overflow: 'hidden' }}>
                 {fetchingLive ? <ActivityIndicator size="small" color={sc.okText} /> : null}
                 <Text
                   style={[
                     styles.heroPriceBig,
-                    { color: liveCount > 0 ? sc.okText : sc.ink },
+                    {
+                      color: liveCount > 0 ? sc.okText : sc.ink,
+                      flexShrink: 1,
+                      fontSize: estimatedTotalLocal != null ? 24 : 18,
+                      lineHeight: estimatedTotalLocal != null ? 28 : 22,
+                    },
                   ]}
                   numberOfLines={1}
                   adjustsFontSizeToFit
-                  minimumFontScale={0.72}
+                  minimumFontScale={0.68}
                 >
                   {estimatedTotalLocal != null ? fmtLocal(estimatedTotalLocal) : 'Add dates'}
                 </Text>
@@ -1117,6 +1122,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   styles.heroStatLbl,
                   { color: liveCount > 0 ? sc.okText : sc.deep },
                 ]}
+                numberOfLines={1}
               >
                 {fetchingLive
                   ? 'CHECKING LIVE…'
@@ -1258,7 +1264,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           {/* 2. Floating Top Overlay: Trip Selector Pills + Inline Map Search-to-Add */}
           <View
             pointerEvents="box-none"
-            style={[styles.floatingTopStack, { top: Math.max(insets.top, 12) + 6 }]}
+            style={[
+              styles.floatingTopStack,
+              { top: Math.max(insets.top, 12) + (twoCol ? 6 : 58) },
+            ]}
           >
             {renderTripTabs(true)}
 

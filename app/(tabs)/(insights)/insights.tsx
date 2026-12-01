@@ -868,16 +868,125 @@ function BrandTabs({ index, value, onChange }: { index: BrandIndex; value: strin
   const pickedOutside = value !== 'all' && index.tabs[value] && index.tabs[value].kind === 'brand' && (!showTop || !top.includes(value));
   const all = [...index.order].sort((x, y) => index.tabs[x].name.localeCompare(index.tabs[y].name));
   const shown = q.trim() ? all.filter((k) => index.tabs[k].name.toLowerCase().includes(q.trim().toLowerCase())) : all;
+  const storyKeys = ['all', ...index.groups, ...top, ...(pickedOutside ? [value] : [])];
+  const logoForKey = (k: string): string | null => {
+    const slugMap: Record<string, string> = {
+      accor: 'accor',
+      hilton: 'hilton-honors',
+      hyatt: 'world-of-hyatt',
+      ihg: 'ihg-one-rewards',
+      marriott: 'marriott-bonvoy',
+      'four-seasons': 'four-seasons',
+      'ritz-carlton': 'ritz-carlton',
+      'st-regis': 'st-regis',
+      'mandarin-oriental': 'mandarin-oriental',
+      aman: 'aman',
+      rosewood: 'rosewood',
+      bulgari: 'bulgari-hotels',
+      'park-hyatt': 'park-hyatt',
+      'six-senses': 'six-senses',
+      belmond: 'belmond',
+      oneandonly: 'oneandonly',
+    };
+    const slug = slugMap[k] || k;
+    return `${SITE_URL}/assets/brand-logos/${slug}.png`;
+  };
   return (
-    <View style={[styles.bRow, { width: '100%', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }]}>
-      {chip('all', t('All hotels'))}
-      {index.groups.map((k) => chip(k, index.tabs[k].name.replace(' (all brands)', ''), index.tabs[k].n))}
-      {showTop ? <View style={styles.bSep} /> : null}
-      {showTop ? top.map((k) => chip(k, index.tabs[k].name, index.tabs[k].n)) : null}
-      {pickedOutside ? chip(value, index.tabs[value].name, index.tabs[value].n) : null}
-      <Pressable onPress={() => { setQ(''); setOpen(true); }} style={styles.bAll} accessibilityRole="button">
-        <Text style={styles.bAllText}>{`${t('All brands')} (${index.order.length}) ▾`}</Text>
-      </Pressable>
+    <View style={{ width: '100%', marginBottom: 14 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 4, paddingRight: 8 }}>
+        {storyKeys.map((k) => {
+          const on = value === k;
+          const isAll = k === 'all';
+          const tabMeta = !isAll ? index.tabs[k] : null;
+          const label = isAll ? t('All') : (tabMeta?.name || k).replace(' (all brands)', '');
+          const cnt = tabMeta?.n;
+          const logoUri = !isAll ? logoForKey(k) : null;
+          return (
+            <Pressable
+              key={k}
+              onPress={() => onChange(k)}
+              style={{ alignItems: 'center', width: 68 }}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+            >
+              <View
+                style={{
+                  width: 58,
+                  height: 58,
+                  borderRadius: 29,
+                  padding: 3,
+                  borderWidth: on ? 2.5 : 2,
+                  borderColor: on ? '#E8501A' : isDark ? '#3A322B' : '#E2D3C3',
+                  backgroundColor: isAll ? '#1D1916' : '#FFFFFF',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  overflow: 'hidden',
+                }}
+              >
+                {isAll ? (
+                  <Ionicons name="globe-outline" size={24} color="#FF8C5A" />
+                ) : (
+                  <Image
+                    source={{ uri: logoUri! }}
+                    style={{ width: 42, height: 42 }}
+                    resizeMode="contain"
+                  />
+                )}
+              </View>
+              <Text
+                style={{
+                  marginTop: 5,
+                  fontSize: 11,
+                  fontWeight: on ? '800' : '700',
+                  color: on ? '#E8501A' : isDark ? '#F5F2EC' : '#1B1A17',
+                  textAlign: 'center',
+                }}
+                numberOfLines={1}
+              >
+                {label}
+              </Text>
+              {cnt ? (
+                <Text style={{ fontSize: 10, fontWeight: '600', color: isDark ? '#9E948A' : '#6B6257' }}>
+                  {cnt}
+                </Text>
+              ) : null}
+            </Pressable>
+          );
+        })}
+
+        <Pressable
+          onPress={() => { setQ(''); setOpen(true); }}
+          style={{ alignItems: 'center', width: 68 }}
+          accessibilityRole="button"
+        >
+          <View
+            style={{
+              width: 58,
+              height: 58,
+              borderRadius: 29,
+              borderWidth: 2,
+              borderColor: '#E8501A',
+              backgroundColor: '#FFEFE4',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Text style={{ fontSize: 13, fontWeight: '900', color: '#E8501A' }}>+{index.order.length}</Text>
+          </View>
+          <Text
+            style={{
+              marginTop: 5,
+              fontSize: 11,
+              fontWeight: '800',
+              color: '#E8501A',
+              textAlign: 'center',
+            }}
+            numberOfLines={1}
+          >
+            {t('All brands')}
+          </Text>
+        </Pressable>
+      </ScrollView>
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
         <View style={[styles.bSheet, sheetTop ? { paddingTop: sheetTop } : null]}>
           <View style={styles.bSheetHead}>

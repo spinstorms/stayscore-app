@@ -537,13 +537,42 @@ export function HotelDetailContent({
                 </Text>
                 <Text style={[styles.scScoreCaption, { color: sc.sub }]}>StayOdds score</Text>
               </View>
-              {propStatus.tone === 'danger' || propStatus.tone === 'warn' ? (
-                <View style={[styles.scAlertBadge, { backgroundColor: propStatus.tone === 'danger' ? '#FEE2E2' : '#FEF3C7' }]}>
-                  <Text style={{ fontSize: 11, fontWeight: '800', color: propStatus.tone === 'danger' ? '#991B1B' : '#92400E' }}>
-                    {propStatus.badge}
-                  </Text>
-                </View>
-              ) : null}
+              <View style={{ alignItems: 'flex-end', gap: 6, flexShrink: 1 }}>
+                {gap.delta100 != null ? (
+                  <View
+                    style={{
+                      backgroundColor: Math.abs(gap.delta100) <= 3 ? '#FFFFFF' : gap.delta100 < 0 ? '#DCFCE7' : '#FEF3C7',
+                      borderWidth: 1,
+                      borderColor: Math.abs(gap.delta100) <= 3 ? sc.border : gap.delta100 < 0 ? '#86EFAC' : '#FCD34D',
+                      borderRadius: 999,
+                      paddingHorizontal: 10,
+                      paddingVertical: 5,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: 11.5,
+                        fontWeight: '800',
+                        color: Math.abs(gap.delta100) <= 3 ? sc.deep : gap.delta100 < 0 ? '#166534' : '#92400E',
+                      }}
+                      numberOfLines={1}
+                    >
+                      {Math.abs(gap.delta100) <= 3
+                        ? `StayOdds Gap: ${gap.delta100 === 0 ? '0' : gap.delta100 > 0 ? `+${gap.delta100}` : gap.delta100} · Aligned`
+                        : gap.delta100 < 0
+                        ? `StayOdds Gap: +${Math.abs(gap.delta100)} Guests`
+                        : `StayOdds Gap: -${gap.delta100} vs Critics`}
+                    </Text>
+                  </View>
+                ) : null}
+                {propStatus.tone === 'danger' || propStatus.tone === 'warn' ? (
+                  <View style={[styles.scAlertBadge, { backgroundColor: propStatus.tone === 'danger' ? '#FEE2E2' : '#FEF3C7' }]}>
+                    <Text style={{ fontSize: 11, fontWeight: '800', color: propStatus.tone === 'danger' ? '#991B1B' : '#92400E' }}>
+                      {propStatus.badge}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
             </View>
 
             <View style={{ gap: 3 }}>
@@ -640,6 +669,32 @@ export function HotelDetailContent({
                   <View style={{ backgroundColor: sc.pill, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 }}>
                     <Text style={{ fontSize: 11, fontWeight: '800', color: sc.deep }}>{o.statusBadge}</Text>
                   </View>
+                  {gap.delta100 != null ? (
+                    <View
+                      style={{
+                        backgroundColor: Math.abs(gap.delta100) <= 3 ? sc.pill : gap.delta100 < 0 ? '#DCFCE7' : '#FEF3C7',
+                        borderWidth: 1,
+                        borderColor: Math.abs(gap.delta100) <= 3 ? sc.border : gap.delta100 < 0 ? '#86EFAC' : '#FCD34D',
+                        paddingHorizontal: 10,
+                        paddingVertical: 4,
+                        borderRadius: 999,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 11,
+                          fontWeight: '800',
+                          color: Math.abs(gap.delta100) <= 3 ? sc.deep : gap.delta100 < 0 ? '#166534' : '#92400E',
+                        }}
+                      >
+                        {Math.abs(gap.delta100) <= 3
+                          ? `Gap: ${gap.delta100 === 0 ? '0' : gap.delta100 > 0 ? `+${gap.delta100}` : gap.delta100} Aligned`
+                          : gap.delta100 < 0
+                          ? `Gap: +${Math.abs(gap.delta100)} Guests`
+                          : `Gap: -${gap.delta100} vs Critics`}
+                      </Text>
+                    </View>
+                  ) : null}
                   {isSidePane && onStartCompare ? (
                     <Pressable
                       onPress={() => {

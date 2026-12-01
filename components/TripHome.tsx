@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Image as ExpoImage } from 'expo-image';
 import { Animated, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassSurface } from './GlassSurface';
@@ -212,35 +213,82 @@ export function TripHome() {
     router.push({ pathname: '/hotel/[id]', params: { id: h.id } });
   };
   const renderCard = (h: Hotel, _cols: 2 | 3 = 2) => {
-    const g = guest(h);
+    const o = computeStayOdds(h);
+    const odds = o.greatStayOdds ?? guest(h);
+    const gapDelta = o.opinionGap.delta100;
     const best = getBestMonths(h);
     return (
       <Pressable
         key={h.id}
         style={[
           styles.card,
-          { backgroundColor: colors.sandCard, borderColor: colors.sandBorder },
+          {
+            backgroundColor: isDark ? '#251F1B' : '#FFEFE4',
+            borderColor: isDark ? '#3E322A' : '#F2D7C3',
+            borderRadius: 20,
+            padding: 12,
+          },
           twoCol && styles.cardHalf,
         ]}
         onPress={() => open(h)}
       >
-        {h.thumbnail ? <Image source={{ uri: h.thumbnail }} style={styles.cardImg} /> : <View style={styles.cardImg} />}
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        {h.thumbnail ? (
+          <ExpoImage source={{ uri: h.thumbnail }} style={[styles.cardImg, { borderRadius: 14 }]} contentFit="cover" cachePolicy="memory-disk" />
+        ) : (
+          <View style={[styles.cardImg, { borderRadius: 14 }]} />
+        )}
+        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
           <Text style={[styles.cardName, { color: colors.inkPrimary }]} numberOfLines={2}>
             {h.name}
           </Text>
           <Text style={[styles.cardMeta, { color: colors.inkSecondary }]} numberOfLines={1}>
             {h.location}, {h.country}
           </Text>
-          <Text style={[styles.cardMeta, { color: colors.inkSecondary }]} numberOfLines={1}>
-            Best: {best.shortLabel}
-            {h.priceRange ? ` · from ${h.priceRange}` : ''}
-          </Text>
-          {h.visitedByUs ? <Text style={[styles.filmed, { color: colors.unchartedDark }]}>▶ {t('We stayed and filmed it')}</Text> : null}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 2 }}>
+            <View style={{ backgroundColor: isDark ? '#332A24' : '#FFFFFF', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
+              <Text style={{ fontSize: 10.5, fontWeight: '700', color: colors.inkSecondary }}>☀ {best.shortLabel}</Text>
+            </View>
+            {gapDelta != null ? (
+              <View
+                style={{
+                  backgroundColor: Math.abs(gapDelta) <= 3 ? (isDark ? '#332A24' : '#FFFFFF') : gapDelta < 0 ? '#DCFCE7' : '#FEF3C7',
+                  borderRadius: 999,
+                  paddingHorizontal: 8,
+                  paddingVertical: 2,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 10.5,
+                    fontWeight: '800',
+                    color: Math.abs(gapDelta) <= 3 ? '#C2410C' : gapDelta < 0 ? '#166534' : '#92400E',
+                  }}
+                >
+                  {Math.abs(gapDelta) <= 3
+                    ? 'Aligned'
+                    : gapDelta < 0
+                    ? `+${Math.abs(gapDelta)} Guests`
+                    : `-${gapDelta} Gap`}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+          {h.visitedByUs ? <Text style={[styles.filmed, { color: '#C2410C', marginTop: 1 }]}>▶ {t('Filmed stay')}</Text> : null}
         </View>
-        <View style={styles.score}>
-          <Text style={[styles.scoreNum, { color: colors.accent }]}>{g || '—'}</Text>
-          <Text style={[styles.scoreLbl, { color: colors.inkMuted }]}>{t('guests')}</Text>
+        <View
+          style={[
+            styles.score,
+            {
+              backgroundColor: isDark ? '#332A24' : '#FFFFFF',
+              borderRadius: 14,
+              paddingHorizontal: 10,
+              paddingVertical: 8,
+              minWidth: 56,
+            },
+          ]}
+        >
+          <Text style={[styles.scoreNum, { color: '#E8501A', fontWeight: '900' }]}>{odds ? `${odds}%` : '—'}</Text>
+          <Text style={[styles.scoreLbl, { color: '#C2410C', fontWeight: '800', fontSize: 9 }]}>ODDS</Text>
         </View>
       </Pressable>
     );
@@ -744,10 +792,29 @@ export function TripHome() {
         ) : null}
 
         {videos.length ? (
-          <View style={styles.section}>
+          <View
+            style={{
+              backgroundColor: '#1D1916',
+              borderRadius: 24,
+              padding: 16,
+              gap: 12,
+              shadowColor: '#1B1A17',
+              shadowOpacity: 0.16,
+              shadowRadius: 16,
+              shadowOffset: { width: 0, height: 8 },
+              elevation: 6,
+            }}
+          >
             <View style={styles.rowBetween}>
-              <Text style={[styles.eyebrow, { color: colors.accent }]}>{t('Watch our latest stay')}</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View>
+                <Text style={{ fontSize: 10.5, fontWeight: '800', letterSpacing: 1.2, color: '#FF8C5A', textTransform: 'uppercase' }}>
+                  {t('THE UNCHARTED ITINERARY')}
+                </Text>
+                <Text style={{ fontSize: 18, fontWeight: '900', color: '#FFFFFF', marginTop: 2 }}>
+                  {t('Watch our latest stays')}
+                </Text>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Pressable
                   style={styles.subChipInline}
                   accessibilityRole="button"
@@ -757,16 +824,25 @@ export function TripHome() {
                   <Ionicons name="logo-youtube" size={14} color="#FFFFFF" />
                   <Text style={styles.subChipInlineText}>{t('Subscribe')}</Text>
                 </Pressable>
-                <Pressable onPress={() => router.push(routes.watch() as never)} hitSlop={8}>
-                  <Text style={[styles.clear, { color: colors.accentDark }]}>{t('All videos →')}</Text>
+                <Pressable
+                  onPress={() => router.push(routes.watch() as never)}
+                  hitSlop={8}
+                  style={{
+                    backgroundColor: 'rgba(255,255,255,0.12)',
+                    borderRadius: 999,
+                    paddingHorizontal: 11,
+                    paddingVertical: 6,
+                  }}
+                >
+                  <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700' }}>{t('All videos →')}</Text>
                 </Pressable>
               </View>
             </View>
-            <View style={twoCol ? styles.grid : undefined}>
+            <View style={twoCol ? styles.grid : { gap: 12 }}>
               {videos.slice(0, twoCol ? 2 : 1).map((v) => (
-                <View key={v.id} style={twoCol ? [styles.cardHalf, { gap: 6 }] : { gap: 6, maxWidth: 640 }}>
-                  <InlineVideo url={v.url} thumbnail={v.thumbnail || v.fallbackThumbnail} badge="The Uncharted Itinerary" />
-                  <Text style={[styles.cardName, { color: colors.inkPrimary }]} numberOfLines={2}>
+                <View key={v.id} style={twoCol ? [styles.cardHalf, { gap: 7 }] : { gap: 7, maxWidth: 640 }}>
+                  <InlineVideo url={v.url} thumbnail={v.thumbnail || v.fallbackThumbnail} badge="The Uncharted Itinerary" style={{ borderRadius: 16 }} />
+                  <Text style={[styles.cardName, { color: '#FFFFFF', fontSize: 14.5 }]} numberOfLines={2}>
                     {v.title}
                   </Text>
                 </View>
@@ -778,19 +854,19 @@ export function TripHome() {
         {filmedStays.length ? (
           <View style={styles.section}>
             <View style={styles.rowBetween}>
-              <Text style={[styles.eyebrow, { color: colors.accent }]}>{t('Hotels we stayed at and filmed')}</Text>
+              <Text style={[styles.eyebrow, { color: '#C2410C' }]}>{t('Hotels we stayed at and filmed')}</Text>
               <Pressable onPress={() => router.push(routes.watch() as never)} hitSlop={8}>
-                <Text style={[styles.clear, { color: colors.accentDark }]}>{t('All videos →')}</Text>
+                <Text style={[styles.clear, { color: '#E8501A' }]}>{t('All videos →')}</Text>
               </Pressable>
             </View>
-            <View style={twoCol ? styles.grid : undefined}>{filmedStays.map((h) => renderCard(h, isTablet ? 3 : 2))}</View>
+            <View style={twoCol ? styles.grid : { gap: 10 }}>{filmedStays.map((h) => renderCard(h, isTablet ? 3 : 2))}</View>
           </View>
         ) : null}
 
         {monthPicks.length ? (
           <View style={styles.section}>
-            <Text style={[styles.eyebrow, { color: colors.accent }]}>{t('Best for {m}', { m: monthName })}</Text>
-            <View style={twoCol ? styles.grid : undefined}>{monthPicks.map((h) => renderCard(h, isTablet ? 3 : 2))}</View>
+            <Text style={[styles.eyebrow, { color: '#C2410C' }]}>{t('Best for {m}', { m: monthName })}</Text>
+            <View style={twoCol ? styles.grid : { gap: 10 }}>{monthPicks.map((h) => renderCard(h, isTablet ? 3 : 2))}</View>
           </View>
         ) : null}
 

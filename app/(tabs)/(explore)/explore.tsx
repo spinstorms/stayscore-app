@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
+import { Image } from 'expo-image';
 import {
   ActivityIndicator,
   FlatList,
-  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -803,7 +803,7 @@ export function StayOddsHomeScreen() {
             {
               key: 'story-all',
               label: t('All'),
-              localSrc: require('../../../assets/images/hero/seychelles.jpg'),
+              localSrc: require('../../../assets/images/hero/thumb-seychelles.jpg'),
               active: scope === 'all' && region === 'All',
               onPress: () => {
                 lightImpact();
@@ -814,7 +814,7 @@ export function StayOddsHomeScreen() {
             {
               key: 'story-filmed',
               label: t('Filmed'),
-              localSrc: require('../../../assets/images/hero/maldives.jpg'),
+              localSrc: require('../../../assets/images/hero/thumb-maldives.jpg'),
               active: scope === 'visited',
               ringHot: true,
               showPlay: true,
@@ -827,7 +827,7 @@ export function StayOddsHomeScreen() {
             {
               key: 'story-maldives',
               label: 'Maldives',
-              localSrc: require('../../../assets/images/hero/maldives.jpg'),
+              localSrc: require('../../../assets/images/hero/thumb-maldives.jpg'),
               active: region === 'Maldives & Indian Ocean',
               onPress: () => {
                 lightImpact();
@@ -838,7 +838,7 @@ export function StayOddsHomeScreen() {
             {
               key: 'story-asia',
               label: t('Asia'),
-              localSrc: require('../../../assets/images/hero/bali.jpg'),
+              localSrc: require('../../../assets/images/hero/thumb-bali.jpg'),
               active: region === 'Asia',
               onPress: () => {
                 lightImpact();
@@ -850,7 +850,7 @@ export function StayOddsHomeScreen() {
               key: 'story-europe',
               label: t('Europe'),
               uri: pickRegionThumb('Europe'),
-              localSrc: require('../../../assets/images/hero/bora-bora.jpg'),
+              localSrc: require('../../../assets/images/hero/thumb-bora-bora.jpg'),
               active: region === 'Europe',
               onPress: () => {
                 lightImpact();
@@ -862,7 +862,7 @@ export function StayOddsHomeScreen() {
               key: 'story-awards',
               label: t('Awards'),
               uri: pickAwardThumb(),
-              localSrc: require('../../../assets/images/hero/seychelles.jpg'),
+              localSrc: require('../../../assets/images/hero/thumb-seychelles.jpg'),
               active: false,
               ringHot: true,
               onPress: () => {
@@ -874,7 +874,7 @@ export function StayOddsHomeScreen() {
               key: 'story-insights',
               label: t('Insights'),
               uri: pickTopThumb(),
-              localSrc: require('../../../assets/images/hero/bali.jpg'),
+              localSrc: require('../../../assets/images/hero/thumb-bali.jpg'),
               active: false,
               ringHot: true,
               onPress: () => {
@@ -885,7 +885,7 @@ export function StayOddsHomeScreen() {
             {
               key: 'story-holidays',
               label: t('Holidays'),
-              localSrc: require('../../../assets/images/hero/bora-bora.jpg'),
+              localSrc: require('../../../assets/images/hero/thumb-bora-bora.jpg'),
               active: false,
               onPress: () => {
                 lightImpact();
@@ -901,7 +901,7 @@ export function StayOddsHomeScreen() {
               key: `story-reg-${r}`,
               label: t(r).split('&')[0].trim(),
               uri: pickRegionThumb(r),
-              localSrc: require('../../../assets/images/hero/seychelles.jpg'),
+              localSrc: require('../../../assets/images/hero/thumb-seychelles.jpg'),
               active: region === r,
               onPress: () => {
                 lightImpact();
@@ -951,7 +951,8 @@ export function StayOddsHomeScreen() {
                           borderRadius: 24.5,
                           backgroundColor: '#2E2823',
                         }}
-                        resizeMode="cover"
+                        contentFit="cover"
+                        cachePolicy="memory-disk"
                       />
                       {b.showPlay ? (
                         <View
