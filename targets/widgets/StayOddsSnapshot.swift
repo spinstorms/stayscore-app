@@ -47,11 +47,22 @@ public struct WidgetFilmSnapshot: Codable, Identifiable, Hashable {
   public let deepLink: String
 }
 
+public struct WidgetFlightSnapshot: Codable, Identifiable, Hashable {
+  public let id: String
+  public let flightCode: String
+  public let route: String
+  public let duration: String?
+  public let departureEpochMs: Double?
+  public let starlinkStatus: String? // "live" | "rolling_out" | "none"
+  public let starlinkBadge: String?
+}
+
 public struct StayOddsWidgetSnapshot: Codable {
   public let updatedAt: Double
   public let upcomingTrip: WidgetTripSnapshot?
   public let shortlist: [WidgetHotelSnapshot]
   public let latestFilm: WidgetFilmSnapshot?
+  public let flights: [WidgetFlightSnapshot]?
 
   public static let placeholder = StayOddsWidgetSnapshot(
     updatedAt: Date().timeIntervalSince1970 * 1000,
@@ -82,7 +93,18 @@ public struct StayOddsWidgetSnapshot: Codable {
       stayOdds: 95,
       publishedLabel: "2026-11-28",
       deepLink: "stayodds://watch"
-    )
+    ),
+    flights: [
+      WidgetFlightSnapshot(
+        id: "flight-demo-1",
+        flightCode: "QR 836",
+        route: "DOH → BKK",
+        duration: "6h 45m",
+        departureEpochMs: nil,
+        starlinkStatus: "live",
+        starlinkBadge: "🛰 Starlink Wi-Fi Live"
+      )
+    ]
   )
 }
 

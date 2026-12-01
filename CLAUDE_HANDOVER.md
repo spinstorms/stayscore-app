@@ -91,3 +91,31 @@ Both native folders are generated via Continuous Native Generation (`npx expo pr
    - Add `AppIntent` customization toggles (show hotel brand logo vs. StayOdds logo, photo vs. minimal editorial style).
 3. **Wire new Asia budget hotels into the nightly/live StayOdds directory pipeline:** Run the `uncharted-itinerary-live` directory builder / `stayodds-directory.json` enrichment so the 16 newly added Asia Courtyard/Moxy/Aloft/HGI/Hyatt Place properties also get live Google/Tripadvisor guest scores and appear in `stayodds-index.json`.
 4. **Always run `npx tsc --noEmit` before pushing** and **ask Oliver before triggering any paid/limited EAS native build** (use `ota-update.yml` for free JS-only updates).
+
+---
+
+## 6. Just Added (v1.1.1 Native-Ready + Live in JS OTA) — Flights, Starlink Wi-Fi & Multi-Size Watch Complications
+
+- **Starlink In-Flight Wi-Fi Detector (`lib/flights.ts`):**
+  - `checkStarlinkStatus(carrierOrFlight)` detects airlines with Starlink Aviation live (`QR` Qatar Airways, `HA` Hawaiian, `BT` airBaltic, `XE` JSX, `ZG` ZIPAIR) or rolling out (`AF` Air France, `UA` United, `SK` SAS, `WS` WestJet, `VS` Virgin Atlantic, `BA`/`IB`/`EI` IAG).
+  - Wired into the Trip Planner Leg Editor (`components/TripsBuilderScreen.tsx`) with an instant emerald `🛰 Starlink Wi-Fi` card + one-tap **Check live flight times →** Google Flights status link.
+- **Small Pinned Hotel Widget Fix (`targets/widgets/StayOddsWidgets.swift`):**
+  - Fixed `.systemSmall` score pill truncation (`...`) by stacking the coral `%` pill cleanly above the hotel name in a `VStack`.
+- **Apple Watch Companion Upgrade (`targets/watch/StayOddsWatchApp.swift`):**
+  - Added a 3rd vertical tab (`FlightsWatchView`) with an interactive **Flight Timer** (`Start / Pause / Reset`) + synced **Trip Flights** list showing route, duration, and `🛰 Starlink Wi-Fi` badges.
+- **Multi-Size Apple Watch Complications (`targets/watch/StayOddsWatchComplications.swift`):**
+  - Built 3 complications supporting all 4 watchOS sizes (`accessoryCircular`, `accessoryCorner`, `accessoryRectangular`, `accessoryInline`):
+    1. `TripCountdownComplication`
+    2. `PinnedHotelComplication`
+    3. `FlightStarlinkComplication`
+  - **Note for Claude (next native build):** On watchOS 10+, for complications to appear in the Watch Face Gallery, register a dedicated watchOS WidgetKit extension target (`com.stayodds.app.watchkitapp.widgets`) in `plugins/withStayOddsExtensions.js` & `app.json` (`appExtensions`) with `StayOddsWatchComplications.swift` + `@main WidgetBundle` (and add its provisioning profile on EAS once).
+- **Optional Live Flight Times APIs (when ready to go beyond Google Flight Status deep links):**
+  - **AeroDataBox (via RapidAPI):** Easiest/cheapest JSON REST API for flight number → real-time departure/arrival times, gate, aircraft type (B777/A350/A321neo — which can even refine Starlink probability by aircraft!).
+  - **FlightAware AeroAPI:** Gold-standard live flight tracking & delay webhooks.
+  - **iOS Dynamic Island / Live Activities (`ActivityKit`):** Ideal next step for active flight countdowns and check-in day countdowns on Lock Screen.
+- **Widget Functionality Ideas for v1.2:**
+  - Interactive iOS 17 `AppIntent` **Next / Prev** arrows on the Shortlist & Trip widgets to cycle hotels directly on the Home Screen without opening the app.
+  - **Exact per-hotel photo + hotel brand logo** (e.g. Four Seasons / Capella / Aman logo from `assets/brand-logos/`) synced into `group.com.stayodds.app`.
+  - **Rotating Trip Countdown timeline** cycling through each stop's city, country, and hotel photo every 20 minutes.
+  - **Deals & Holidays Redesign (`6ceba01`):** Deals is now emerald-teal with `eSIMs & Travel` / `Promo Codes` / `Shopping & Gear` tabs; Holidays is midnight-slate & champagne-gold; orange `#E8501A` is reserved exclusively for **Watch**; `UnchartedHubBar` uses consistent floating Apple Liquid Glass across all 3 screens.
+

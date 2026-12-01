@@ -192,6 +192,92 @@ struct ShortlistWatchView: View {
   }
 }
 
+struct FlightsWatchView: View {
+  @ObservedObject var store: WatchDataStore
+  @State private var timerRunning = false
+  @State private var timerStart = Date()
+  @State private var elapsedSeconds: Int = 0
+  private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+
+  private var formattedTimer: String {
+    let h = elapsedSeconds / 3600
+    let m = (elapsedSeconds % 3600) / 60
+    let s = elapsedSeconds % 60
+    return String(format: "%02d:%02d:%02d", h, m, s)
+  }
+
+  var body: some View {
+    NavigationStack {
+      List {
+        Section("Flight Timer") {
+          VStack(alignment: .leading, spacing: 6) {
+            Text(formattedTimer)
+              .font(.system(size: 24, weight: .black, design: .monospaced))
+              .foregroundStyle(Color(red: 1.0, green: 0.549, blue: 0.353))
+            HStack(spacing: 8) {
+              Button(timerRunning ? "Pause" : "Start") {
+                if !timerRunning {
+                  timerStart = Date().addingTimeInterval(TimeInterval(-elapsedSeconds))
+                }
+                timerRunning.toggle()
+              }
+              .tint(Color(red: 0.910, green: 0.314, blue: 0.102))
+              if elapsedSeconds > 0 {
+                Button("Reset") {
+                  timerRunning = false
+                  elapsedSeconds = 0
+                }
+              }
+            }
+          }
+          .padding(.vertical, 4)
+        }
+
+        Section("Trip Flights") {
+          let flights = store.snapshot.flights ?? StayOddsWidgetSnapshot.placeholder.flights ?? []
+          if flights.isEmpty {
+            Text("Add a flight leg in StayOdds Trips to see flight times & Starlink Wi-Fi status here.")
+              .font(.footnote)
+              .foregroundStyle(.secondary)
+          } else {
+            ForEach(flights) { fl in
+              VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                  Text(fl.flightCode)
+                    .font(.system(size: 14, weight: .black))
+                  Spacer()
+                  if let dur = fl.duration {
+                    Text(dur)
+                      .font(.caption2)
+                      .foregroundStyle(.secondary)
+                  }
+                }
+                Text(fl.route)
+                  .font(.caption)
+                  .foregroundStyle(.white.opacity(0.85))
+                if let badge = fl.starlinkBadge {
+                  Text(badge)
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(Color(red: 0.369, green: 0.918, blue: 0.831))
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(Color(red: 0.08, green: 0.22, blue: 0.20), in: Capsule())
+                }
+              }
+              .padding(.vertical, 2)
+            }
+          }
+        }
+      }
+      .navigationTitle("Flights")
+      .onReceive(ticker) { _ in
+        if timerRunning {
+          elapsedSeconds = max(0, Int(Date().timeIntervalSince(timerStart)))
+        }
+      }
+    }
+  }
+}
+
 @main
 struct StayOddsWatchApp: App {
   @StateObject private var store = WatchDataStore()
@@ -200,6 +286,7 @@ struct StayOddsWatchApp: App {
     WindowGroup {
       TabView {
         TripsWatchView(store: store)
+        FlightsWatchView(store: store)
         ShortlistWatchView(store: store)
       }
       .tabViewStyle(.verticalPage)

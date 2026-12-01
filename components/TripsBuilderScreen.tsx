@@ -1,4 +1,5 @@
 import { openExternalUrl } from '../lib/api';
+import { buildFlightStatusUrl, checkStarlinkStatus } from '../lib/flights';
 import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
@@ -1666,10 +1667,60 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               <TextInput
                 value={legEditor.carrier}
                 onChangeText={(v) => setLegEditor({ ...legEditor, carrier: v })}
-                placeholder="Flight / Carrier (e.g. Bangkok Airways PG125)"
+                placeholder="Flight / Carrier (e.g. QR 836, Qatar Airways, Air France)"
                 placeholderTextColor={sc.muted}
                 style={[styles.input, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
               />
+
+              {(() => {
+                const sl = checkStarlinkStatus(legEditor.carrier);
+                const hasCarrier = legEditor.carrier.trim().length >= 3;
+                if (!sl.badge && !hasCarrier) return null;
+                return (
+                  <View style={{ gap: 6, marginTop: -2, marginBottom: 4 }}>
+                    {sl.badge ? (
+                      <View
+                        style={{
+                          backgroundColor: isDark ? '#132B27' : '#ECFDF5',
+                          borderColor: isDark ? '#1F4D44' : '#A7F3D0',
+                          borderWidth: 1,
+                          borderRadius: 12,
+                          paddingHorizontal: 10,
+                          paddingVertical: 8,
+                          gap: 2,
+                        }}
+                      >
+                        <Text style={{ fontSize: 12, fontWeight: '800', color: isDark ? '#5EEAD4' : '#0F766E' }}>
+                          {sl.badge} · {sl.airlineName}
+                        </Text>
+                        <Text style={{ fontSize: 11, color: sc.sub, lineHeight: 15 }}>{sl.detail}</Text>
+                      </View>
+                    ) : null}
+                    {hasCarrier && legEditor.mode === 'flight' ? (
+                      <Pressable
+                        onPress={() => openExternalUrl(buildFlightStatusUrl(legEditor.carrier))}
+                        style={{
+                          alignSelf: 'flex-start',
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 5,
+                          paddingHorizontal: 10,
+                          paddingVertical: 6,
+                          borderRadius: 999,
+                          backgroundColor: sc.pillBg,
+                          borderWidth: 1,
+                          borderColor: sc.cardBorder,
+                        }}
+                      >
+                        <Ionicons name="time-outline" size={13} color={sc.deep} />
+                        <Text style={{ fontSize: 11.5, fontWeight: '800', color: sc.ink }}>
+                          Check live flight times →
+                        </Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                );
+              })()}
 
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <TextInput

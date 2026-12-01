@@ -282,25 +282,44 @@ struct PinnedHotelWidgetView: View {
         }
       }
       Spacer(minLength: 2)
-      HStack(alignment: .firstTextBaseline, spacing: 8) {
-        Text(h.stayOdds.map { "\($0)%" } ?? "—")
-          .font(.system(size: family == .systemSmall ? 28 : 34, weight: .black, design: .rounded))
-          .foregroundStyle(.white)
-          .padding(.horizontal, 8).padding(.vertical, 2)
-          .background(Brand.coral, in: RoundedRectangle(cornerRadius: 10))
-        VStack(alignment: .leading, spacing: 1) {
+      if family == .systemSmall {
+        VStack(alignment: .leading, spacing: 4) {
+          Text(h.stayOdds.map { "\($0)%" } ?? "—")
+            .font(.system(size: 26, weight: .black, design: .rounded))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 9).padding(.vertical, 2)
+            .background(Brand.coral, in: RoundedRectangle(cornerRadius: 10))
+            .fixedSize()
           Text(h.name)
-            .font(.system(size: 14, weight: .black))
+            .font(.system(size: 13.5, weight: .black))
             .foregroundStyle(.white)
             .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
-            .lineLimit(family == .systemSmall ? 2 : 1)
+            .lineLimit(2)
           Text(h.country)
-            .font(.system(size: 11, weight: .semibold))
+            .font(.system(size: 10.5, weight: .semibold))
             .foregroundStyle(.white.opacity(0.85))
             .lineLimit(1)
         }
-      }
-      if family != .systemSmall {
+      } else {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+          Text(h.stayOdds.map { "\($0)%" } ?? "—")
+            .font(.system(size: 34, weight: .black, design: .rounded))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 8).padding(.vertical, 2)
+            .background(Brand.coral, in: RoundedRectangle(cornerRadius: 10))
+            .fixedSize()
+          VStack(alignment: .leading, spacing: 1) {
+            Text(h.name)
+              .font(.system(size: 14, weight: .black))
+              .foregroundStyle(.white)
+              .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
+              .lineLimit(1)
+            Text(h.country)
+              .font(.system(size: 11, weight: .semibold))
+              .foregroundStyle(.white.opacity(0.85))
+              .lineLimit(1)
+          }
+        }
         HStack(spacing: 6) {
           pillar("GUESTS", h.guestScore.map { "\($0)%" } ?? "—")
           pillar("CRITICS", h.criticScore.map { "\($0)%" } ?? "—")
