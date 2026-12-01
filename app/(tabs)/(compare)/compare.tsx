@@ -1269,9 +1269,7 @@ const styles = StyleSheet.create({
   arenaHeader: {
     backgroundColor: Colors.sand,
     paddingTop: 18,
-    paddingBottom: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.sandBorder,
+    paddingBottom: 14,
   },
   arenaTitleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 12 },
   arenaEyebrow: { fontSize: 10.5, fontWeight: '800', color: Colors.accent, letterSpacing: 0.9 },

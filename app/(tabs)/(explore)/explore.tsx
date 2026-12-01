@@ -1,7 +1,7 @@
 import { fmtNum } from '../../../lib/format';
 import { Ionicons } from '@expo/vector-icons';
-import { Stack, useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Image } from 'expo-image';
 import {
   ActivityIndicator,
@@ -75,12 +75,23 @@ export function StayOddsHomeScreen() {
     refresh,
   } = useStayOdds();
 
+  const params = useLocalSearchParams<{ q?: string }>();
+  const initialQ = typeof params.q === 'string' ? params.q : '';
   const [scope, setScope] = useState<Scope>('all');
   const [activeCollectionId, setActiveCollectionId] = useState<string>('all');
   const [region, setRegion] = useState('All');
   const [feature, setFeature] = useState<VerifiedFeature>('all');
   const [selectedMonth, setSelectedMonth] = useState<number>(0);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialQ);
+  useEffect(() => {
+    if (typeof params.q === 'string' && params.q.trim()) {
+      setSearch(params.q.trim());
+      setScope('all');
+      setRegion('All');
+      setFeature('all');
+      setSelectedMonth(0);
+    }
+  }, [params.q]);
   const [searchFocused, setSearchFocused] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
