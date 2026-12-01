@@ -10,19 +10,19 @@ import { t as tr } from '../../lib/i18n';
 const IOS = process.env.EXPO_OS === 'ios';
 
 type IonName = keyof typeof Ionicons.glyphMap;
-// Standardize folded Android phones to the exact same 5-tab bar as iOS:
-// Home, Explore, Map, Compare, Insights.
-// Holidays, Watch, and Deals appear in the unfolded side rail (wideOnly) and as compact header pills on TripHome.
+// Standardize folded phones & iPhone Duo primary rail to the exact same 5 core tabs:
+// Home, Trips, Explore, Map, Compare.
+// Insights, Watch, Deals, and Holidays sit in the secondary shortcut rail (wideOnly on Android, RailShortcuts on iOS).
 const TABS: { name: string; label: string; ion: IonName; ionOn: IonName; wideOnly?: boolean }[] = [
   { name: '(trip)', label: 'Home', ion: 'sparkles-outline', ionOn: 'sparkles' },
-  { name: '(trips)', label: 'Trips', ion: 'briefcase-outline', ionOn: 'briefcase', wideOnly: true },
+  { name: '(trips)', label: 'Trips', ion: 'briefcase-outline', ionOn: 'briefcase' },
   { name: '(explore)', label: 'Explore', ion: 'search-outline', ionOn: 'search' },
   { name: '(map)', label: 'Map', ion: 'map-outline', ionOn: 'map' },
   { name: '(compare)', label: 'Compare', ion: 'git-compare-outline', ionOn: 'git-compare' },
-  { name: '(insights)', label: 'Insights', ion: 'stats-chart-outline', ionOn: 'stats-chart' },
-  { name: '(holidays)', label: 'Holidays', ion: 'gift-outline', ionOn: 'gift', wideOnly: true },
+  { name: '(insights)', label: 'Insights', ion: 'stats-chart-outline', ionOn: 'stats-chart', wideOnly: true },
   { name: '(watch)', label: 'Watch', ion: 'play-circle-outline', ionOn: 'play-circle', wideOnly: true },
   { name: '(deals)', label: 'Deals', ion: 'pricetag-outline', ionOn: 'pricetag', wideOnly: true },
+  { name: '(holidays)', label: 'Holidays', ion: 'gift-outline', ionOn: 'gift', wideOnly: true },
 ];
 
 export default function TabsLayout() {
@@ -36,6 +36,10 @@ export default function TabsLayout() {
           <NativeTabs.Trigger.Icon sf={{ default: 'sparkles', selected: 'sparkles' }} md="auto_awesome" />
           <NativeTabs.Trigger.Label>{tr('Home')}</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="(trips)">
+          <NativeTabs.Trigger.Icon sf={{ default: 'suitcase', selected: 'suitcase.fill' }} md="work" />
+          <NativeTabs.Trigger.Label>{tr('Trips')}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
         <NativeTabs.Trigger name="(explore)">
           <NativeTabs.Trigger.Icon sf={{ default: 'magnifyingglass', selected: 'magnifyingglass' }} md="search" />
           <NativeTabs.Trigger.Label>{tr('Explore')}</NativeTabs.Trigger.Label>
@@ -47,10 +51,6 @@ export default function TabsLayout() {
         <NativeTabs.Trigger name="(compare)">
           <NativeTabs.Trigger.Icon sf="arrow.left.arrow.right" md="compare_arrows" />
           <NativeTabs.Trigger.Label>{tr('Compare')}</NativeTabs.Trigger.Label>
-        </NativeTabs.Trigger>
-        <NativeTabs.Trigger name="(insights)">
-          <NativeTabs.Trigger.Icon sf="chart.bar" md="bar_chart" />
-          <NativeTabs.Trigger.Label>{tr('Insights')}</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
       </NativeTabs>
     );

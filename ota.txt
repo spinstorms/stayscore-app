@@ -29,3 +29,4 @@ Remove rating dates
 2026-12-01 03:50 UTC Duo compact headers, Watch orange rail, Trip dropdowns & route map PNG, Insights white cards & dark mode, Deals dark mode, twilight compass splash & Android Trips rail fix
 2026-12-01 04:33 UTC Live multi-night trip pricing (GBP/EUR/USD via live-hotel-rates, cache v28) & 2-column Insights on Android foldables
 2026-12-01 04:48 UTC Remove calendar, currency and button icons from Trip Planner UI + update v1.0.1 App Store metadata & artwork
+2026-12-01 06:02 UTC Declutter 3D Maps beside Duo rail, promote Trips to main tab/rail, redesign minimal Home screen with Trip Planner card, HD bstatic & Bora Bora hero

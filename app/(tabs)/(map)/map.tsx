@@ -903,74 +903,7 @@ export function WorldMapScreen() {
       </View>
     ) : null;
 
-  const rightControls = nativeMapAvailable ? (
-    <View
-      style={[
-        styles.rightControlsWrap,
-        { top: isTabletop ? Math.max(insets.top, 12) + 8 : rightControlsTop, right: rightInset + 8 },
-      ]}
-      pointerEvents="box-none"
-    >
-      <GlassSurface
-        style={styles.rightControlsGlass}
-        fallbackBackground="rgba(255, 250, 245, 0.92)"
-        fallbackBorderColor="rgba(242, 215, 195, 0.95)"
-        tintColor="rgba(255, 250, 245, 0.85)"
-        colorScheme="light"
-      >
-        <Pressable
-          style={styles.controlBtn}
-          onPress={handleCycleStyle}
-          accessibilityRole="button"
-          accessibilityLabel={`Switch map style, currently ${mapStyleLabel(mapStyle)}`}
-        >
-          <Ionicons
-            name={
-              mapStyle === 'standard'
-                ? 'map-outline'
-                : mapStyle === 'satellite'
-                  ? 'layers-outline'
-                  : 'earth-outline'
-            }
-            size={19}
-            color="#1B1A17"
-          />
-        </Pressable>
-
-        <View style={[styles.controlDivider, { backgroundColor: 'rgba(27, 26, 23, 0.14)' }]} />
-
-        <Pressable
-          style={styles.controlBtn}
-          onPress={handleFlyToSelected}
-          accessibilityRole="button"
-          accessibilityLabel="Zoom to selected hotel"
-        >
-          <Ionicons name="navigate" size={17} color="#E8501A" />
-        </Pressable>
-
-        <View style={[styles.controlDivider, { backgroundColor: 'rgba(27, 26, 23, 0.14)' }]} />
-
-        <Pressable
-          style={styles.controlBtn}
-          onPress={handleFlyToRegion}
-          accessibilityRole="button"
-          accessibilityLabel="Zoom out to region globe"
-        >
-          <Ionicons name="globe-outline" size={19} color="#1B1A17" />
-        </Pressable>
-      </GlassSurface>
-
-      <GlassSurface
-        style={styles.styleBadge}
-        fallbackBackground="rgba(255, 250, 245, 0.92)"
-        fallbackBorderColor="rgba(242, 215, 195, 0.95)"
-        tintColor="rgba(255, 250, 245, 0.85)"
-        colorScheme="light"
-      >
-        <Text style={[styles.styleBadgeText, { color: '#1B1A17' }]}>{mapStyleLabel(mapStyle)}</Text>
-      </GlassSurface>
-    </View>
-  ) : null;
+  const rightControls = null;
 
   const shortlistModalNode = (
     <ShortlistModal
@@ -1033,7 +966,6 @@ export function WorldMapScreen() {
       <StatusBar style="light" />
 
       {mapCanvas}
-      {rightControls}
       {searchAreaPill}
 
       {/* Unfolded Foldable / iPad / Wide Desktop: Collapsible Floating Left Drawer */}
@@ -1058,6 +990,37 @@ export function WorldMapScreen() {
                   {t(viewport.label)}
                 </Text>
               </View>
+
+              {nativeMapAvailable ? (
+                <>
+                  <Pressable
+                    style={styles.circleIconBtn}
+                    onPress={handleCycleStyle}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Switch map style, currently ${mapStyleLabel(mapStyle)}`}
+                  >
+                    <Ionicons
+                      name={
+                        mapStyle === 'standard'
+                          ? 'map-outline'
+                          : mapStyle === 'satellite'
+                            ? 'layers-outline'
+                            : 'earth-outline'
+                      }
+                      size={16}
+                      color="#FFFFFF"
+                    />
+                  </Pressable>
+                  <Pressable
+                    style={styles.circleIconBtn}
+                    onPress={handleFlyToRegion}
+                    accessibilityRole="button"
+                    accessibilityLabel="Reset globe view"
+                  >
+                    <Ionicons name="globe-outline" size={16} color="#FFFFFF" />
+                  </Pressable>
+                </>
+              ) : null}
 
               <Pressable
                 style={styles.circleIconBtn}
@@ -1099,39 +1062,72 @@ export function WorldMapScreen() {
             {renderStaysList()}
           </View>
         ) : (
-          <Pressable
-            style={[styles.reopenTouchWrap, { top: topOffset, left: leftInset }]}
-            onPress={() => {
-              lightImpact();
-              setSheetVisible(true);
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={`Expand ${viewport.label} stays drawer`}
+          <View
+            style={[
+              styles.reopenTouchWrap,
+              { top: topOffset, left: leftInset, flexDirection: 'row', alignItems: 'center', gap: 8 },
+            ]}
           >
-            <GlassSurface
-              style={styles.reopenPillGlass}
-              fallbackBackground="rgba(13, 21, 28, 0.88)"
-              fallbackBorderColor="rgba(255, 255, 255, 0.18)"
-              tintColor="rgba(13, 21, 28, 0.45)"
-              colorScheme="dark"
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                setSheetVisible(true);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Expand ${viewport.label} stays drawer`}
             >
-              <Ionicons name="bed" size={15} color="#EA580C" />
-              <Text style={styles.reopenPillText}>
-                {t(viewport.label)} · {visibleHotels.length.toLocaleString()} stays
-              </Text>
-              <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.7)" />
-            </GlassSurface>
-          </Pressable>
+              <GlassSurface
+                style={styles.reopenPillGlass}
+                fallbackBackground="rgba(13, 21, 28, 0.88)"
+                fallbackBorderColor="rgba(255, 255, 255, 0.18)"
+                tintColor="rgba(13, 21, 28, 0.45)"
+                colorScheme="dark"
+              >
+                <Ionicons name="bed" size={15} color="#EA580C" />
+                <Text style={styles.reopenPillText}>
+                  {t(viewport.label)} · {visibleHotels.length.toLocaleString()} stays
+                </Text>
+                <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.7)" />
+              </GlassSurface>
+            </Pressable>
+            {nativeMapAvailable ? (
+              <Pressable
+                onPress={handleCycleStyle}
+                accessibilityRole="button"
+                accessibilityLabel={`Switch map style, currently ${mapStyleLabel(mapStyle)}`}
+              >
+                <GlassSurface
+                  style={[styles.reopenPillGlass, { paddingHorizontal: 11 }]}
+                  fallbackBackground="rgba(13, 21, 28, 0.88)"
+                  fallbackBorderColor="rgba(255, 255, 255, 0.18)"
+                  tintColor="rgba(13, 21, 28, 0.45)"
+                  colorScheme="dark"
+                >
+                  <Ionicons
+                    name={
+                      mapStyle === 'standard'
+                        ? 'map-outline'
+                        : mapStyle === 'satellite'
+                          ? 'layers-outline'
+                          : 'earth-outline'
+                    }
+                    size={16}
+                    color="#FFFFFF"
+                  />
+                </GlassSurface>
+              </Pressable>
+            ) : null}
+          </View>
         )
       ) : (
-        /* Folded Phone / iPhone Portrait: Liquid Glass Top Pill + Synced Swipeable Bottom Carousel */
+        /* Folded Phone / iPhone Portrait: Single Sleek Top Pill (zero right-edge clutter beside Duo rail) */
         <>
           <View
             style={[
               styles.mobileTopWrap,
               shortLandscape
                 ? { top: topOffset, left: leftInset, width: DOCK_W }
-                : { top: topOffset, left: leftInset, right: rightInset + 54 },
+                : { top: topOffset, left: leftInset, right: rightInset + 8 },
             ]}
             pointerEvents="box-none"
           >
@@ -1142,31 +1138,65 @@ export function WorldMapScreen() {
               tintColor="rgba(13, 21, 28, 0.48)"
               colorScheme="dark"
             >
-              <Pressable
-                style={styles.mobileHeaderMain}
-                onPress={() => {
-                  lightImpact();
-                  setFiltersOpen((v) => !v);
-                }}
-              >
-                <View style={styles.mobileBedDot}>
-                  <Ionicons name="bed" size={12} color="#FFFFFF" />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.mobileHeaderTitle} numberOfLines={1}>
-                    {t(viewport.label)}
-                  </Text>
-                  <Text style={styles.mobileHeaderSub} numberOfLines={1}>
-                    {visibleHotels.length.toLocaleString()} {visibleHotels.length === 1 ? 'stay' : 'stays'}
-                    {awards.length ? ` • ${awards.length} awards` : ''}
-                  </Text>
-                </View>
-                <Ionicons
-                  name={filtersOpen ? 'chevron-up' : 'options-outline'}
-                  size={17}
-                  color="#E2E8F0"
-                />
-              </Pressable>
+              <View style={styles.mobileHeaderMain}>
+                <Pressable
+                  style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}
+                  onPress={() => {
+                    lightImpact();
+                    setFiltersOpen((v) => !v);
+                  }}
+                >
+                  <View style={styles.mobileBedDot}>
+                    <Ionicons name="bed" size={12} color="#FFFFFF" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.mobileHeaderTitle} numberOfLines={1}>
+                      {t(viewport.label)}
+                    </Text>
+                    <Text style={styles.mobileHeaderSub} numberOfLines={1}>
+                      {visibleHotels.length.toLocaleString()} {visibleHotels.length === 1 ? 'stay' : 'stays'}
+                      {awards.length ? ` • ${awards.length} awards` : ''}
+                    </Text>
+                  </View>
+                </Pressable>
+
+                {nativeMapAvailable ? (
+                  <Pressable
+                    style={styles.circleIconBtn}
+                    onPress={handleCycleStyle}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Switch map style, currently ${mapStyleLabel(mapStyle)}`}
+                  >
+                    <Ionicons
+                      name={
+                        mapStyle === 'standard'
+                          ? 'map-outline'
+                          : mapStyle === 'satellite'
+                            ? 'layers-outline'
+                            : 'earth-outline'
+                      }
+                      size={16}
+                      color="#E2E8F0"
+                    />
+                  </Pressable>
+                ) : null}
+
+                <Pressable
+                  style={styles.circleIconBtn}
+                  onPress={() => {
+                    lightImpact();
+                    setFiltersOpen((v) => !v);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Toggle map filters"
+                >
+                  <Ionicons
+                    name={filtersOpen ? 'chevron-up' : 'options-outline'}
+                    size={16}
+                    color={filtersOpen || awards.length > 0 ? '#FF8B5E' : '#E2E8F0'}
+                  />
+                </Pressable>
+              </View>
 
               {filtersOpen ? (
                 <View style={styles.mobileFiltersInner}>{renderFiltersBlock()}</View>

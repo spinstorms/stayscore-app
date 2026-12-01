@@ -43,7 +43,8 @@ export function resolveHotelThumbnail(id: string, rawHero?: string | null): stri
   const missingPlaceholder = /\/assets\/placeholders\/([^/?]+)\.webp/.exec(hero);
   if (missingPlaceholder && !PLACEHOLDER_IDS.has(missingPlaceholder[1])) return ownPlaceholder;
   if (!isBlocked && /^https?:\/\//i.test(hero)) {
-    return hero.includes('uncharteditinerary.com/assets/') && !hero.includes('?') ? `${hero}?v=169` : hero;
+    const hdHero = hero.includes('bstatic.com') ? hero.replace(/\/max\d+(?:x\d+)?\//, '/max1280x900/') : hero;
+    return hdHero.includes('uncharteditinerary.com/assets/') && !hdHero.includes('?') ? `${hdHero}?v=169` : hdHero;
   }
   if (!isBlocked && hero.startsWith('assets/')) return `${LIVE_BASE_URL}/${hero}?v=169`;
   return ownPlaceholder;

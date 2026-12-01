@@ -276,7 +276,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
             compassEnabled: false,
             scaleBarEnabled: false,
             myLocationButtonEnabled: false,
-            togglePitchEnabled: true,
+            togglePitchEnabled: false,
           }}
         />
       );

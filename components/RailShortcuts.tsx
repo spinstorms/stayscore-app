@@ -7,13 +7,8 @@ import { routes } from '../lib/nav';
 const IOS = process.env.EXPO_OS === 'ios';
 
 /**
- * iPhone & iPhone Duo shortcut group (`Watch`, `Deals`, `Holidays`).
- *
- * On tall screens (unfolded Duo / iPad / regular portrait iPhone), all three shortcuts
- * sit cleanly in the toolbar with plenty of separation from the 5-tab rail.
- * On compact/short screens (`height < 640`, e.g. folded or half-open landscape iPhone Duo),
- * they collapse into a single compact Liquid Glass menu icon so the top toolbar capsule
- * NEVER crowds or overlaps the 5-tab NativeTabs rail.
+ * iPhone & iPhone Duo secondary shortcut group (`Insights`, `Watch`, `Deals`, `Holidays`).
+ * Primary 5 tabs in NativeTabs are now: `Home`, `Trips`, `Explore`, `Map`, `Compare`.
  */
 export function RailShortcuts() {
   const router = useRouter();
@@ -25,12 +20,12 @@ export function RailShortcuts() {
   if (compactRail) {
     return (
       <Stack.Toolbar placement="left">
-        <Stack.Toolbar.Menu icon="ellipsis.circle" accessibilityLabel={t('Trips, Watch, Deals & Holidays')}>
+        <Stack.Toolbar.Menu icon="ellipsis.circle" accessibilityLabel={t('Insights, Watch, Deals & Holidays')}>
           <Stack.Toolbar.MenuAction
-            icon="suitcase"
-            onPress={() => router.push(routes.trips() as never)}
+            icon="chart.bar"
+            onPress={() => router.push(routes.insights() as never)}
           >
-            {t('My Trips')}
+            {t('Insights')}
           </Stack.Toolbar.MenuAction>
           <Stack.Toolbar.MenuAction
             icon="play.circle"
@@ -58,9 +53,9 @@ export function RailShortcuts() {
   return (
     <Stack.Toolbar placement="left">
       <Stack.Toolbar.Button
-        icon="suitcase"
-        accessibilityLabel={t('My Trips')}
-        onPress={() => router.push(routes.trips() as never)}
+        icon="chart.bar"
+        accessibilityLabel={t('Insights')}
+        onPress={() => router.push(routes.insights() as never)}
       />
       <Stack.Toolbar.Button
         icon="play.circle"

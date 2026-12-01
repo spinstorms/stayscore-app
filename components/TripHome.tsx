@@ -279,7 +279,7 @@ export function TripHome() {
           if (h > 0 && Math.abs(h - heroH) > 1) setHeroH(h);
         }}
       >
-        {/* Top floating header bar: Watch & Deals on folded Android only (iOS puts them in the side rail) + Language pill */}
+        {/* Top floating header bar: secondary shortcuts on folded Android only (iOS & unfolded put them in the side rail) + Language pill */}
         <View
           style={[
             styles.topBarRow,
@@ -292,15 +292,21 @@ export function TripHome() {
               <Pressable
                 onPress={() => {
                   lightImpact();
-                  router.push(routes.trips() as never);
+                  router.push(routes.insights() as never);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={t('Plan Trip')}
-                style={[styles.headerPill, { backgroundColor: '#E8501A', borderColor: 'rgba(255,255,255,0.45)', borderWidth: 1 }]}
+                accessibilityLabel={t('Insights')}
               >
-                <Text style={[styles.headerPillText, { fontWeight: '900' }]}>
-                  {tripCollections.length ? `${t('Plan Trip')} (${tripCollections.length})` : t('Plan Trip')}
-                </Text>
+                <GlassSurface
+                  glassStyle="regular"
+                  interactive
+                  colorScheme="dark"
+                  style={styles.headerPill}
+                  fallbackStyle={styles.headerPillFallback}
+                >
+                  <Ionicons name="stats-chart-outline" size={14} color="#FFFFFF" />
+                  <Text style={styles.headerPillText}>{t('Insights')}</Text>
+                </GlassSurface>
               </Pressable>
               <Pressable
                 onPress={() => {
@@ -364,42 +370,25 @@ export function TripHome() {
             <View />
           )}
 
-          <View style={styles.headerPillsLeft}>
-            {process.env.EXPO_OS === 'ios' || isSplitScreen ? (
-              <Pressable
-                onPress={() => {
-                  lightImpact();
-                  router.push(routes.trips() as never);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={t('Plan Trip')}
-                style={[styles.headerPill, { backgroundColor: '#E8501A', borderColor: 'rgba(255,255,255,0.45)', borderWidth: 1 }]}
-              >
-                <Text style={[styles.headerPillText, { fontWeight: '900' }]}>
-                  {tripCollections.length ? `${t('Plan Trip')} (${tripCollections.length})` : t('Plan Trip')}
-                </Text>
-              </Pressable>
-            ) : null}
-            <Pressable
-              onPress={() => {
-                lightImpact();
-                setLangOpen(true);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={t('Language')}
+          <Pressable
+            onPress={() => {
+              lightImpact();
+              setLangOpen(true);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t('Language')}
+          >
+            <GlassSurface
+              glassStyle="regular"
+              interactive
+              colorScheme="dark"
+              style={styles.headerPill}
+              fallbackStyle={styles.headerPillFallback}
             >
-              <GlassSurface
-                glassStyle="regular"
-                interactive
-                colorScheme="dark"
-                style={styles.headerPill}
-                fallbackStyle={styles.headerPillFallback}
-              >
-                <Ionicons name="globe-outline" size={15} color="#FFFFFF" />
-                <Text style={styles.headerPillText}>{getLanguage().split('-')[0].toUpperCase()}</Text>
-              </GlassSurface>
-            </Pressable>
-          </View>
+              <Ionicons name="globe-outline" size={15} color="#FFFFFF" />
+              <Text style={styles.headerPillText}>{getLanguage().split('-')[0].toUpperCase()}</Text>
+            </GlassSurface>
+          </Pressable>
         </View>
 
         <Slideshow height={Math.max(heroH, heroHeight)} captionInset={{ right: insets.right + 16, bottom: insets.bottom + 14 }} />
@@ -407,8 +396,8 @@ export function TripHome() {
           style={[
             styles.heroInner,
             {
-              paddingTop: insets.top + 56,
-              paddingBottom: insets.bottom + 28,
+              paddingTop: insets.top + 54,
+              paddingBottom: insets.bottom + 30,
               paddingLeft: width >= 600 ? sideInset + 24 : insets.left + 16,
               paddingRight: width >= 600 ? sideInset + 24 : insets.right + 16,
               maxWidth: width >= 600 ? 640 + sideInset * 2 : undefined,
@@ -421,14 +410,9 @@ export function TripHome() {
               StayOdds<Text style={{ color: '#E8501A' }}>.</Text>
             </Text>
           </View>
-          <Text style={styles.h1}>{t('Where do you want to go?')}</Text>
-          <Text style={styles.lead}>
-            {t('Real guest odds for {n} luxury hotels — no paid rankings.', {
-              n: ready ? hotels.length.toLocaleString(getLanguage()) : '3,900+',
-            })}
-          </Text>
+          <Text style={styles.h1}>{t('Where to next?')}</Text>
 
-          {/* Airbnb / Perplexity-inspired floating pill search bar with inline Surprise / Go action */}
+          {/* Smart "Where to go" search pill */}
           <View
             style={[
               styles.searchPill,
@@ -440,7 +424,7 @@ export function TripHome() {
               value={text}
               onChangeText={setText}
               onSubmitEditing={() => run(text)}
-              placeholder={width < 430 ? t('e.g. Maldives in Jan') : t('e.g. sunny Caribbean in January')}
+              placeholder={width < 430 ? t('Maldives in Jan…') : t('Sunny Caribbean in Jan, Tokyo…')}
               placeholderTextColor={isDark ? '#A39A8E' : '#94A3B8'}
               style={[styles.searchPillInput, isDark && { color: '#F5F2EC' }]}
               returnKeyType="go"
@@ -451,20 +435,32 @@ export function TripHome() {
               accessibilityRole="button"
               onPress={() => (text.trim() && text.trim() !== query ? run(text) : run(nextSurprise(query)))}
             >
-              <Ionicons name={text.trim() && text.trim() !== query ? 'arrow-forward' : 'sparkles'} size={14} color="#FFFFFF" />
               <Text style={styles.searchPillActionText}>
                 {text.trim() && text.trim() !== query ? t('Go') : t('Surprise')}
               </Text>
             </Pressable>
           </View>
 
-          {/* Single serene row of frosted discovery pills */}
+          {/* Clean single-row Trip Planner CTA + quick destination pills (zero extra icons) */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.discoveryRow}
           >
-            {DISCOVERY_CHIPS.map((chip) => {
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                router.push(routes.trips() as never);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={t('Open Trip Planner')}
+              style={[styles.discoveryChip, { backgroundColor: '#E8501A', borderColor: 'rgba(255,255,255,0.45)' }]}
+            >
+              <Text style={[styles.discoveryChipText, { fontWeight: '800' }]}>
+                {tripCollections.length ? `${t('Trip Planner')} (${tripCollections.length})` : t('Trip Planner →')}
+              </Text>
+            </Pressable>
+            {DISCOVERY_CHIPS.slice(0, 4).map((chip) => {
               const active = query.toLowerCase() === chip.query.toLowerCase();
               return (
                 <Pressable
@@ -477,7 +473,6 @@ export function TripHome() {
                     active && styles.discoveryChipActive,
                   ]}
                 >
-                  <Ionicons name={chip.icon} size={13} color={active ? '#0D1110' : '#FFFFFF'} />
                   <Text style={[styles.discoveryChipText, active && styles.discoveryChipTextActive]}>
                     {chip.label}
                   </Text>
@@ -487,7 +482,7 @@ export function TripHome() {
           </ScrollView>
         </View>
 
-        {/* Quiet bottom-left scroll hint to discover filmed stays & seasonal picks */}
+        {/* Quiet bottom-left scroll hint */}
         <Pressable
           onPress={() => {
             lightImpact();
@@ -495,10 +490,10 @@ export function TripHome() {
           }}
           style={[styles.scrollHint, { left: insets.left + 16, bottom: insets.bottom + 14 }]}
           accessibilityRole="button"
-          accessibilityLabel={t('Scroll for filmed stays and picks')}
+          accessibilityLabel={t('Scroll for trip planner and picks')}
         >
           <Ionicons name="chevron-down" size={14} color="rgba(255,255,255,0.88)" />
-          <Text style={styles.scrollHintText}>{t('Filmed stays & picks')}</Text>
+          <Text style={styles.scrollHintText}>{t('Explore below')}</Text>
         </Pressable>
       </View>
 
@@ -553,7 +548,43 @@ export function TripHome() {
               </Text>
             )}
           </View>
-        ) : null}
+        ) : (
+          /* Compact, high-contrast Trip Planner Feature Card right on the Home screen */
+          <View
+            style={[
+              styles.tripFeatureCard,
+              {
+                backgroundColor: isDark ? '#221E1B' : '#FFFFFF',
+                borderColor: isDark ? '#36302B' : '#DFCFC0',
+              },
+            ]}
+          >
+            <View style={styles.tripFeatureTop}>
+              <View style={{ flex: 1, gap: 3 }}>
+                <Text style={[styles.eyebrow, { color: colors.accent }]}>{t('Trip Planner')}</Text>
+                <Text style={[styles.tripFeatureTitle, { color: colors.inkPrimary }]}>
+                  {t('Build a multi-hotel itinerary')}
+                </Text>
+                <Text style={[styles.tripFeatureSub, { color: colors.inkSecondary }]}>
+                  {t('Live multi-night rates · Route map · Share card')}
+                </Text>
+              </View>
+              <Pressable
+                style={styles.tripFeatureBtn}
+                onPress={() => {
+                  lightImpact();
+                  router.push(routes.trips() as never);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={t('Open Trip Planner')}
+              >
+                <Text style={styles.tripFeatureBtnText}>
+                  {tripCollections.length ? `${t('Open')} (${tripCollections.length})` : t('Start →')}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        )}
 
         {videos.length ? (
           <View style={styles.section}>
@@ -916,4 +947,43 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   quickText: { fontSize: 13.5, fontFamily: Fonts.sansBold, fontWeight: '700', color: Colors.inkPrimary },
+  tripFeatureCard: {
+    marginTop: 18,
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 16,
+    shadowColor: '#1B1A17',
+    shadowOpacity: 0.06,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 3,
+  },
+  tripFeatureTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  tripFeatureTitle: {
+    fontSize: 18,
+    fontFamily: Fonts.serifBold,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+  },
+  tripFeatureSub: {
+    fontSize: 13,
+    fontFamily: Fonts.sans,
+    lineHeight: 18,
+  },
+  tripFeatureBtn: {
+    backgroundColor: '#E8501A',
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+  },
+  tripFeatureBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13.5,
+    fontFamily: Fonts.sansBold,
+    fontWeight: '800',
+  },
 });
