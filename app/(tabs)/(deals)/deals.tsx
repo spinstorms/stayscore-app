@@ -94,7 +94,7 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
         </View>
       ) : null}
 
-      {/* Unified Dark Espresso Perks & Kit Cockpit */}
+      {/* Unified Dark Espresso Perks & Kit Cockpit with Integrated Search */}
       <View
         style={[
           styles.banner,
@@ -103,21 +103,52 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
             marginTop: embedded ? 4 : 8,
             backgroundColor: '#1D1916',
             borderColor: '#2E2722',
+            gap: 10,
           },
         ]}
       >
-        <Text style={[styles.bannerEyebrow, { color: '#FF8C5A' }]}>{t('PERSONALLY CURATED PERKS & FILMING KIT')}</Text>
-        <Text style={[styles.bannerTitle, { color: '#FFFFFF' }]}>{t('Our Active Discount Codes & Gear')}</Text>
-        <Text style={[styles.bannerSub, { color: 'rgba(255,255,255,0.78)' }]}>
-          Tap any code to copy instantly — our hand-picked travel eSIM discounts, points offers, and filming kit.
-        </Text>
+        <View style={{ gap: 3 }}>
+          <Text style={[styles.bannerEyebrow, { color: '#FF8C5A' }]}>{t('CURATED VIP PERKS & FILMING KIT')}</Text>
+          <Text style={[styles.bannerTitle, { color: '#FFFFFF' }]}>{t('Deals, Codes & Travel Gear')}</Text>
+          <Text style={[styles.bannerSub, { color: 'rgba(255,255,255,0.74)' }]}>
+            Tap any code to copy instantly — our hand-picked eSIM discounts, points offers, and filming kit.
+          </Text>
+        </View>
 
-        <View style={[styles.segmentWrap, { backgroundColor: 'rgba(255,255,255,0.10)', borderColor: 'rgba(255,255,255,0.16)' }]}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            backgroundColor: 'rgba(255,255,255,0.10)',
+            borderColor: 'rgba(255,255,255,0.16)',
+            borderWidth: 1,
+            borderRadius: 14,
+            paddingHorizontal: 12,
+            height: 42,
+          }}
+        >
+          <Ionicons name="search" size={16} color="rgba(255,255,255,0.65)" />
+          <TextInput
+            style={{ flex: 1, color: '#FFFFFF', fontSize: 13.5, fontWeight: '600' }}
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search eSIM, Amex, Holafly, DJI, Wise…"
+            placeholderTextColor="rgba(255,255,255,0.5)"
+          />
+          {query ? (
+            <Pressable onPress={() => setQuery('')} hitSlop={8}>
+              <Ionicons name="close-circle" size={18} color="rgba(255,255,255,0.7)" />
+            </Pressable>
+          ) : null}
+        </View>
+
+        <View style={[styles.segmentWrap, { backgroundColor: 'rgba(255,255,255,0.08)', borderColor: 'rgba(255,255,255,0.14)' }]}>
           {(
             [
               ['all', `All (${deals.length})`],
-              ['promos', `Deals & Codes (${promoCount})`],
-              ['gear', `Travel & Gear (${gearCount})`],
+              ['promos', `Codes (${promoCount})`],
+              ['gear', `Filming Kit (${gearCount})`],
             ] as const
           ).map(([key, label]) => (
             <Pressable
@@ -125,36 +156,18 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
               style={[styles.segBtn, section === key && styles.segBtnActive]}
               onPress={() => setSection(key)}
             >
-              <Text style={[styles.segText, { color: 'rgba(255,255,255,0.82)' }, section === key && styles.segTextActive]}>{label}</Text>
+              <Text style={[styles.segText, { color: 'rgba(255,255,255,0.78)' }, section === key && styles.segTextActive]}>{label}</Text>
             </Pressable>
           ))}
         </View>
       </View>
 
-      <View style={{ paddingHorizontal: horizontalPadding, paddingTop: 12 }}>
-        <View style={[styles.searchBar, { backgroundColor: dc.surface, borderColor: dc.border }]}>
-          <Ionicons name="search" size={16} color={dc.muted} />
-          <TextInput
-            style={[styles.searchInput, { color: dc.ink }]}
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search eSIM, Amex, Holafly, DJI, Insta360, Wise..."
-            placeholderTextColor={dc.muted}
-          />
-          {query ? (
-            <Pressable onPress={() => setQuery('')}>
-              <Ionicons name="close-circle" size={18} color={dc.muted} />
-            </Pressable>
-          ) : null}
-        </View>
-      </View>
-
-      {/* Deals Adaptive Grid */}
+      {/* Redesigned VIP Voucher & Gear Cards */}
       <View
         style={[
           styles.dealsGrid,
           isSplitScreen && styles.dealsGridWide,
-          { paddingHorizontal: horizontalPadding },
+          { paddingHorizontal: horizontalPadding, marginTop: 14 },
         ]}
       >
         {filteredDeals.map((deal) => {
@@ -164,64 +177,125 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
             <View
               key={deal.id}
               style={[
-                styles.dealCard,
-                { backgroundColor: dc.cardBg, borderColor: dc.border },
-                deal.featured && styles.dealCardFeatured,
+                {
+                  backgroundColor: isDark ? '#1D1916' : '#FFFFFF',
+                  borderColor: isDark ? '#342B24' : 'rgba(255,255,255,0.6)',
+                  borderWidth: 1,
+                  borderRadius: 22,
+                  padding: 16,
+                  gap: 10,
+                  shadowColor: '#1B1A17',
+                  shadowOpacity: 0.14,
+                  shadowRadius: 14,
+                  shadowOffset: { width: 0, height: 6 },
+                  elevation: 4,
+                },
                 isSplitScreen && {
                   width: gridColumns >= 3 ? '31.8%' : '48.6%',
                 },
               ]}
             >
-              <View style={styles.dealTopRow}>
-                <View style={[styles.catChip, { backgroundColor: dc.surface }]}>
-                  <Text style={[styles.catChipText, { color: dc.deep }]}>
-                    {deal.category || (isPromo ? 'Travel Perk' : 'Gear')}
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <View
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderRadius: 11,
+                      backgroundColor: isPromo ? '#FFEFE4' : '#1D1916',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Ionicons
+                      name={isPromo ? 'pricetag' : 'camera'}
+                      size={16}
+                      color={isPromo ? '#E8501A' : '#FF8C5A'}
+                    />
+                  </View>
+                  <Text style={{ fontSize: 11.5, fontWeight: '800', color: dc.deep, textTransform: 'uppercase', letterSpacing: 0.7 }}>
+                    {deal.category || (isPromo ? 'Travel Perk' : 'Filming Kit')}
                   </Text>
                 </View>
                 {deal.badge ? (
-                  <View style={styles.badgePill}>
-                    <Text style={styles.badgeText}>{deal.badge}</Text>
+                  <View style={{ backgroundColor: '#1D1916', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 }}>
+                    <Text style={{ color: '#FF8C5A', fontSize: 10.5, fontWeight: '800' }}>{deal.badge}</Text>
                   </View>
                 ) : null}
               </View>
 
-              <Text style={[styles.dealTitle, { color: dc.ink }]}>{deal.title}</Text>
-              {deal.description ? (
-                <Text style={[styles.dealDesc, { color: dc.sub }]}>{deal.description}</Text>
-              ) : null}
+              <View style={{ gap: 4 }}>
+                <Text style={{ fontSize: 17, fontWeight: '900', color: dc.ink, letterSpacing: -0.3 }} numberOfLines={2}>
+                  {deal.title}
+                </Text>
+                {deal.description ? (
+                  <Text style={{ fontSize: 13, color: dc.sub, lineHeight: 18.5 }} numberOfLines={3}>
+                    {deal.description}
+                  </Text>
+                ) : null}
+              </View>
 
               {deal.promoCode ? (
                 <Pressable
-                  style={[
-                    styles.codeRow,
-                    { backgroundColor: dc.surface },
-                    isCopied && [styles.codeRowCopied, { backgroundColor: dc.copiedBg }],
-                  ]}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    borderWidth: 1.5,
+                    borderStyle: 'dashed',
+                    borderColor: isCopied ? '#16A34A' : '#E8501A',
+                    backgroundColor: isCopied ? (isDark ? '#132A1C' : '#F0FDF4') : isDark ? '#26201C' : '#FFF6F0',
+                    borderRadius: 14,
+                    paddingHorizontal: 12,
+                    paddingVertical: 10,
+                  }}
                   onPress={() => handleCopyCode(deal)}
                 >
                   <View>
-                    <Text style={[styles.codeLabel, { color: dc.muted }]}>{t('PROMO CODE')}</Text>
-                    <Text style={[styles.codeValue, { color: dc.ink }]}>{deal.promoCode}</Text>
+                    <Text style={{ fontSize: 9.5, fontWeight: '800', letterSpacing: 1, color: dc.muted }}>
+                      {t('TAP TO COPY CODE')}
+                    </Text>
+                    <Text style={{ fontSize: 16, fontWeight: '900', color: dc.ink, letterSpacing: 1.2, marginTop: 1 }}>
+                      {deal.promoCode}
+                    </Text>
                   </View>
-                  <View style={[styles.copyPill, isCopied && styles.copyPillCopied]}>
-                    <Ionicons
-                      name={isCopied ? 'checkmark' : 'copy-outline'}
-                      size={14}
-                      color="#FFFFFF"
-                    />
-                    <Text style={styles.copyPillText}>
-                      {isCopied ? 'Copied!' : 'Copy'}
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 5,
+                      backgroundColor: isCopied ? '#16A34A' : '#1D1916',
+                      borderRadius: 999,
+                      paddingHorizontal: 12,
+                      paddingVertical: 7,
+                    }}
+                  >
+                    <Ionicons name={isCopied ? 'checkmark' : 'copy-outline'} size={13} color="#FFFFFF" />
+                    <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>
+                      {isCopied ? 'Copied' : 'Copy'}
                     </Text>
                   </View>
                 </Pressable>
               ) : null}
 
               <Pressable
-                style={[styles.ctaBtn, !isPromo && { backgroundColor: dc.ctaDark }]}
+                style={{
+                  marginTop: 'auto',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  backgroundColor: isPromo ? '#E8501A' : '#1D1916',
+                  borderRadius: 999,
+                  paddingVertical: 12,
+                  paddingHorizontal: 16,
+                }}
                 onPress={() => openExternalUrl(deal.url)}
               >
-                <Text style={styles.ctaBtnText}>{deal.buttonLabel || 'Claim Offer'}</Text>
-                <Ionicons name="open-outline" size={14} color="#FFFFFF" />
+                <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }}>
+                  {deal.buttonLabel || (isPromo ? 'Claim Offer' : 'View Gear')}
+                </Text>
+                <Ionicons name="arrow-forward" size={14} color="#FFFFFF" />
               </Pressable>
             </View>
           );

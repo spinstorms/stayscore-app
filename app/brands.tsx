@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { Stack, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { useAdaptiveLayout, useSideInsetStyle } from '../lib/layout';
@@ -49,15 +49,19 @@ const SLUG_MAP: Record<string, string> = {
   'anantara': 'anantara',
 };
 
-function logoUriForBrand(name: string): string {
+function brandSlug(name: string): string {
   const lower = name.trim().toLowerCase();
-  const slug =
+  return (
     SLUG_MAP[lower] ||
     lower
       .replace(/&/g, 'and')
       .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '');
-  return `${SITE_URL}/assets/brand-logos/${slug}.png`;
+      .replace(/^-+|-+$/g, '')
+  );
+}
+
+function logoUriForBrand(name: string): string {
+  return `${SITE_URL}/assets/brand-logos/${brandSlug(name)}.png`;
 }
 
 function BrandCircleLogo({ name }: { name: string }) {
@@ -90,6 +94,7 @@ export default function BrandsScreen() {
   const { horizontalPadding, isSplitScreen, width } = useAdaptiveLayout();
   const sidePadding = useSideInsetStyle();
   const [q, setQ] = useState('');
+  const [pickedBrand, setPickedBrand] = useState<{ name: string; count: number; median: number | null } | null>(null);
 
   const brandRows = useMemo(() => {
     const map = new Map<string, { name: string; count: number; scores: number[]; topId: string; topOdds: number; thumb?: string }>();
@@ -167,7 +172,7 @@ export default function BrandsScreen() {
               key={b.name}
               onPress={() => {
                 lightImpact();
-                router.push({ pathname: '/(tabs)/(explore)/explore', params: { q: b.name } } as never);
+                setPickedBrand({ name: b.name, count: b.count, median: b.median });
               }}
               style={[
                 styles.card,
@@ -196,6 +201,87 @@ export default function BrandsScreen() {
           ))}
         </View>
       </ScrollView>
+
+      <Modal visible={Boolean(pickedBrand)} transparent animationType="fade" onRequestClose={() => setPickedBrand(null)}>
+        <Pressable
+          style={{ flex: 1, backgroundColor: 'rgba(18,15,13,0.56)', justifyContent: 'center', alignItems: 'center', padding: 20 }}
+          onPress={() => setPickedBrand(null)}
+        >
+          {pickedBrand ? (
+            <Pressable
+              onPress={() => {}}
+              style={{
+                width: '100%',
+                maxWidth: 380,
+                backgroundColor: isDark ? '#1D1916' : '#FFFFFF',
+                borderColor: cardBorder,
+                borderWidth: 1,
+                borderRadius: 26,
+                padding: 20,
+                gap: 14,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <BrandCircleLogo name={pickedBrand.name} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 18, fontWeight: '900', color: ink }}>{pickedBrand.name}</Text>
+                  <Text style={{ fontSize: 13, color: muted, marginTop: 2 }}>
+                    {pickedBrand.count} hotels{pickedBrand.median != null ? ` · ${pickedBrand.median}% median StayOdds` : ''}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={{ gap: 10 }}>
+                <Pressable
+                  onPress={() => {
+                    const slug = brandSlug(pickedBrand.name);
+                    setPickedBrand(null);
+                    router.push({ pathname: '/(tabs)/(insights)/insights', params: { brand: slug } } as never);
+                  }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    backgroundColor: '#1D1916',
+                    borderRadius: 16,
+                    paddingHorizontal: 16,
+                    paddingVertical: 14,
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <Ionicons name="bar-chart" size={18} color="#FF8C5A" />
+                    <Text style={{ color: '#FFFFFF', fontSize: 14.5, fontWeight: '800' }}>{t('View Brand Insights')}</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.7)" />
+                </Pressable>
+
+                <Pressable
+                  onPress={() => {
+                    const name = pickedBrand.name;
+                    setPickedBrand(null);
+                    router.push({ pathname: '/(tabs)/(explore)/explore', params: { q: name } } as never);
+                  }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    backgroundColor: '#E8501A',
+                    borderRadius: 16,
+                    paddingHorizontal: 16,
+                    paddingVertical: 14,
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <Ionicons name="bed" size={18} color="#FFFFFF" />
+                    <Text style={{ color: '#FFFFFF', fontSize: 14.5, fontWeight: '800' }}>{t('Browse Brand Hotels')}</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color="#FFFFFF" />
+                </Pressable>
+              </View>
+            </Pressable>
+          ) : null}
+        </Pressable>
+      </Modal>
     </View>
   );
 }

@@ -1,5 +1,5 @@
 import { fmtNum } from '../../../lib/format';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import * as Sharing from 'expo-sharing';
@@ -52,7 +52,13 @@ export function InsightsScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   // brand and hotel-group tabs, the same as stayodds.com/insights/ (#brand=<key>)
-  const [brand, setBrand] = useState('all');
+  const params = useLocalSearchParams<{ brand?: string }>();
+  const [brand, setBrand] = useState(typeof params.brand === 'string' && params.brand ? params.brand : 'all');
+  useEffect(() => {
+    if (typeof params.brand === 'string' && params.brand) {
+      setBrand(params.brand);
+    }
+  }, [params.brand]);
   const [rankList, setRankList] = useState<{ key: string; me: string } | null>(null);
   const [bIndex, setBIndex] = useState<BrandIndex | null>(null);
   useEffect(() => {

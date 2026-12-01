@@ -466,7 +466,7 @@ function CompareScreen() {
           {
             backgroundColor: sc.bg,
             borderColor: isOddsWinner ? sc.orange : sc.border,
-            borderWidth: isOddsWinner ? 1.5 : 1,
+            borderWidth: isOddsWinner ? 2 : 1,
             borderRadius: 24,
             padding: 14,
           },
@@ -482,7 +482,7 @@ function CompareScreen() {
             height: 178,
             borderRadius: 18,
             overflow: 'hidden',
-            backgroundColor: isDark ? '#2A2420' : '#F6C9AD',
+            backgroundColor: '#1D1916',
             position: 'relative',
           }}
         >
@@ -990,7 +990,7 @@ function CompareScreen() {
                 marginBottom: 14,
                 backgroundColor: sc.bg,
                 borderColor: sc.orange,
-                borderWidth: 1.5,
+                borderWidth: 2,
                 borderRadius: 20,
                 paddingHorizontal: 16,
                 paddingVertical: 13,
