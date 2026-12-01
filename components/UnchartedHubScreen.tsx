@@ -91,10 +91,9 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
     transform: [{ translateX: offset.value }],
   }));
 
-  const pageBg = '#E8501A';
-  const pillBg = '#FFFFFF';
-  const pillBorder = 'rgba(255,255,255,0.4)';
-  const pillInk = '#1B1A17';
+  const isWatch = active === 'watch';
+  const pageBg = isWatch ? '#E8501A' : isDark ? '#12100E' : '#FAF6F0';
+  const headerInk = isWatch ? '#FFFFFF' : isDark ? '#F5F2EC' : '#1B1A17';
 
   return (
     <View style={[styles.screen, { backgroundColor: pageBg }]} onLayout={onContainerLayout}>
@@ -102,14 +101,15 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
         options={{
           title: t(TITLES[active]),
           headerBackVisible: true,
-          headerStyle: { backgroundColor: '#E8501A' },
-          headerTintColor: '#FFFFFF',
-          headerTitleStyle: { fontWeight: '800', color: '#FFFFFF' },
+          headerShadowVisible: false,
+          headerStyle: { backgroundColor: pageBg },
+          headerTintColor: headerInk,
+          headerTitleStyle: { fontWeight: '800', color: headerInk },
           contentStyle: { backgroundColor: pageBg, ...sidePadding, ...bottomPad },
         }}
       />
 
-      {/* Place hub section shortcuts on the RIGHT toolbar so iOS keeps the native Back button on the LEFT */}
+      {/* Native iOS Liquid Glass right toolbar replaces any redundant in-body switcher */}
       {IOS ? (
         <Stack.Toolbar placement="right">
           <Stack.Toolbar.Button
@@ -125,34 +125,17 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
             onPress={() => select('deals')}
           />
           <Stack.Toolbar.Button
-            icon={active === 'holidays' ? 'gift.fill' : 'gift'}
+            icon={active === 'holidays' ? 'calendar.circle.fill' : 'calendar'}
             selected={active === 'holidays'}
             accessibilityLabel={t('Holiday dates')}
             onPress={() => select('holidays')}
           />
         </Stack.Toolbar>
-      ) : null}
-
-      <View
-        style={[
-          styles.barWrap,
-          inlineTopBar && styles.barWrapInline,
-          { paddingHorizontal: horizontalPadding },
-        ]}
-      >
-        <Pressable
-          onPress={goHome}
-          accessibilityRole="button"
-          accessibilityLabel={t('Return to Home')}
-          style={[styles.homePill, { backgroundColor: pillBg, borderColor: pillBorder }]}
-        >
-          <Ionicons name="arrow-back" size={14} color="#E8501A" />
-          <Text style={[styles.homePillText, { color: pillInk }]}>{t('Home')}</Text>
-        </Pressable>
-        <View style={inlineTopBar ? styles.barFlex : undefined}>
-          <UnchartedHubBar active={active} onSelect={select} onOrange />
+      ) : (
+        <View style={[styles.barWrap, { paddingHorizontal: horizontalPadding }]}>
+          <UnchartedHubBar active={active} onSelect={select} onOrange={isWatch} />
         </View>
-      </View>
+      )}
 
       {paneW > 0 ? (
         <Animated.View style={[styles.track, { width: paneW * ORDER.length }, trackStyle]}>
