@@ -96,15 +96,15 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
   const nights = nightsBetween(q.checkin, q.checkout);
 
   const sc = {
-    pageBg: '#E8501A',
-    cardBg: isDark ? '#1F1B18' : '#FFFFFF',
-    cardBorder: isDark ? '#342B24' : 'rgba(255,255,255,0.45)',
-    pillBg: isDark ? '#2B2521' : '#FFEFE4',
+    pageBg: isDark ? '#12100E' : '#FAF6F0',
+    cardBg: isDark ? '#1D1A17' : '#FFFFFF',
+    cardBorder: isDark ? '#2E2823' : '#E7DDD0',
+    pillBg: isDark ? '#28231F' : '#F3ECE2',
     ink: isDark ? '#F5F2EC' : '#1B1A17',
     sub: isDark ? '#C2B9AD' : '#4A443C',
     muted: isDark ? '#948B80' : '#6B6257',
-    orange: '#E8501A',
-    deep: isDark ? '#FF7A47' : '#C2410C',
+    orange: isDark ? '#E2B778' : '#1E293B',
+    deep: isDark ? '#E2B778' : '#9A6B2F',
   };
 
   const Row = ({ h }: { h: Hotel }) => {
@@ -131,7 +131,7 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
             </Text>
             <View style={styles.badges}>
               {h.visitedByUs ? (
-                <Text style={[styles.badge, { backgroundColor: isDark ? '#3A2117' : '#FFFFFF', color: sc.deep }]}>▶ We filmed it</Text>
+                <Text style={[styles.badge, { backgroundColor: isDark ? '#2C2319' : '#FDF6E7', color: sc.deep }]}>▶ We filmed it</Text>
               ) : null}
               {w ? (
                 <Text style={[styles.badge, { backgroundColor: sc.pillBg, color: sc.ink }]}>No. {w} World's 50 Best</Text>
@@ -145,16 +145,16 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
             </View>
           </View>
           <View style={styles.score}>
-            <Text style={[styles.scoreNum, { color: sc.orange }]}>{g != null ? `${g}%` : '—'}</Text>
+            <Text style={[styles.scoreNum, { color: isDark ? '#E2B778' : '#1E293B' }]}>{g != null ? `${g}%` : '—'}</Text>
             <Text style={[styles.scoreLbl, { color: sc.deep }]}>{g != null ? 'GUEST ODDS' : 'PENDING'}</Text>
             {h.priceRange ? <Text style={[styles.from, { color: sc.sub }]}>from {h.priceRange}</Text> : null}
           </View>
         </Pressable>
         <Pressable
-          style={[styles.cta, { backgroundColor: sc.orange }]}
+          style={[styles.cta, { backgroundColor: isDark ? '#E2B778' : '#161B24' }]}
           onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: h.id, when: cur } })}
         >
-          <Text style={styles.ctaText}>Check {q.label} prices →</Text>
+          <Text style={[styles.ctaText, { color: isDark ? '#161B24' : '#FFFFFF' }]}>Check {q.label} prices →</Text>
         </Pressable>
       </View>
     );
@@ -167,6 +167,7 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
         styles.content,
         {
           paddingHorizontal: horizontalPadding,
+          paddingTop: 0,
         },
       ]}
       contentInsetAdjustmentBehavior="never"
@@ -174,12 +175,14 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
       {!embedded ? <UnchartedHubBar active="holidays" /> : null}
       <View
         style={{
-          backgroundColor: '#1D1916',
+          backgroundColor: '#161B24',
+          borderWidth: 1,
+          borderColor: '#252E3D',
           borderRadius: 24,
           padding: 18,
           marginBottom: 16,
           gap: 12,
-          shadowColor: '#1B1A17',
+          shadowColor: '#0E131B',
           shadowOpacity: 0.16,
           shadowRadius: 16,
           shadowOffset: { width: 0, height: 8 },
@@ -187,7 +190,7 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
         }}
       >
         <View>
-          <Text style={[styles.eyebrow, { color: '#FF8C5A', marginBottom: 4 }]}>{t('Holiday dates')}</Text>
+          <Text style={[styles.eyebrow, { color: '#E2B778', marginBottom: 4 }]}>{t('SEASONAL LUXURY GETAWAYS')}</Text>
           <Text style={[styles.h1, { color: '#FFFFFF', marginBottom: 4 }]}>{t('Where to stay this Christmas, New Year or Easter')}</Text>
           <Text style={[styles.sub, { color: 'rgba(255,255,255,0.78)', marginBottom: 0 }]}>
             {shortDate(q.checkin)} – {shortDate(q.checkout)} · {nights} night{nights === 1 ? '' : 's'} pre-filled on every hotel below.
@@ -204,14 +207,14 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
                 style={[
                   styles.q,
                   {
-                    backgroundColor: on ? '#E8501A' : 'rgba(255,255,255,0.10)',
-                    borderColor: on ? '#E8501A' : 'rgba(255,255,255,0.16)',
+                    backgroundColor: on ? '#E2B778' : 'rgba(255,255,255,0.09)',
+                    borderColor: on ? '#E2B778' : 'rgba(255,255,255,0.16)',
                   },
                 ]}
                 accessibilityState={{ selected: on }}
               >
-                <Text style={[styles.qLabel, { color: '#FFFFFF' }]}>{d.label}</Text>
-                <Text style={[styles.qDates, { color: on ? '#FFEFE4' : 'rgba(255,255,255,0.72)' }]}>
+                <Text style={[styles.qLabel, { color: on ? '#161B24' : '#FFFFFF' }]}>{d.label}</Text>
+                <Text style={[styles.qDates, { color: on ? '#3A2C18' : 'rgba(255,255,255,0.72)' }]}>
                   {shortDate(d.checkin)} – {shortDate(d.checkout)}
                 </Text>
               </Pressable>
@@ -230,12 +233,12 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
               style={[
                 styles.filter,
                 {
-                  backgroundColor: filter === f ? '#E8501A' : 'rgba(255,255,255,0.10)',
-                  borderColor: filter === f ? '#E8501A' : 'rgba(255,255,255,0.16)',
+                  backgroundColor: filter === f ? '#FFFFFF' : 'rgba(255,255,255,0.09)',
+                  borderColor: filter === f ? '#FFFFFF' : 'rgba(255,255,255,0.16)',
                 },
               ]}
             >
-              <Text style={[styles.filterText, { color: '#FFFFFF' }]}>{label}</Text>
+              <Text style={[styles.filterText, { color: filter === f ? '#161B24' : '#FFFFFF' }]}>{label}</Text>
             </Pressable>
           ))}
         </ScrollView>

@@ -22,7 +22,12 @@ import { lazyTab } from '../../../components/LazyTab';
 import { UnchartedHubBar } from '../../../components/UnchartedHubBar';
 import { t } from '../../../lib/i18n';
 
-type DealSection = 'all' | 'promos' | 'gear';
+type DealSection = 'all' | 'travel' | 'promos' | 'gear';
+
+function isTravelBenefit(d: AffiliateDeal): boolean {
+  const hay = `${d.title} ${d.category || ''} ${d.description || ''}`.toLowerCase();
+  return /esim|airalo|holafly|wise|revolut|amex|points|card|lounge|priority|vpn|insurance|flight|transfer|booking|hotel|marriott|hilton|hyatt/.test(hay);
+}
 
 export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const { deals, refreshing, refresh } = useStayOdds();
@@ -30,16 +35,16 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const { isDark } = useThemeColors();
 
   const dc = {
-    pageBg: '#E8501A',
-    cardBg: isDark ? '#211D1A' : '#FFFFFF',
-    surface: isDark ? '#191614' : '#FFF7F2',
-    border: isDark ? '#352D27' : 'rgba(255,255,255,0.45)',
+    pageBg: isDark ? '#12100E' : '#FAF6F0',
+    cardBg: isDark ? '#1D1A17' : '#FFFFFF',
+    surface: isDark ? '#191614' : '#F3ECE2',
+    border: isDark ? '#2E2823' : '#E7DDD0',
     ink: isDark ? '#F5F2EC' : '#1B1A17',
     sub: isDark ? '#C8BFB5' : '#4A443C',
     muted: isDark ? '#9E948A' : '#6B6257',
-    deep: isDark ? '#FF8454' : '#C2410C',
-    copiedBg: isDark ? '#132A1C' : '#F0FDF4',
-    ctaDark: isDark ? '#332C26' : '#1B1A17',
+    deep: isDark ? '#34D399' : '#0F766E',
+    copiedBg: isDark ? '#132A1C' : '#ECFDF5',
+    ctaDark: isDark ? '#F5F2EC' : '#1B1A17',
   };
 
   const [section, setSection] = useState<DealSection>('all');
@@ -48,20 +53,16 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const [requestOpen, setRequestOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
 
-  const promoCount = useMemo(
-    () => deals.filter((d) => d.section === 'Promotions & Codes').length,
-    [deals]
-  );
-  const gearCount = useMemo(
-    () => deals.filter((d) => d.section !== 'Promotions & Codes').length,
-    [deals]
-  );
+  const travelCount = useMemo(() => deals.filter(isTravelBenefit).length, [deals]);
+  const promoCount = useMemo(() => deals.filter((d) => Boolean(d.promoCode) || d.section === 'Promotions & Codes').length, [deals]);
+  const gearCount = useMemo(() => deals.filter((d) => !isTravelBenefit(d) && d.section !== 'Promotions & Codes').length, [deals]);
 
   const filteredDeals = useMemo(() => {
     const q = query.trim().toLowerCase();
     return deals.filter((d) => {
-      if (section === 'promos' && d.section !== 'Promotions & Codes') return false;
-      if (section === 'gear' && d.section === 'Promotions & Codes') return false;
+      if (section === 'travel' && !isTravelBenefit(d)) return false;
+      if (section === 'promos' && !d.promoCode && d.section !== 'Promotions & Codes') return false;
+      if (section === 'gear' && (isTravelBenefit(d) || d.section === 'Promotions & Codes')) return false;
       if (!q) return true;
       return (
         d.title.toLowerCase().includes(q) ||
@@ -85,33 +86,33 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
   return (
     <ScrollView
       style={[styles.screen, { backgroundColor: dc.pageBg }]}
-      contentContainerStyle={{ paddingBottom: 40 }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor="#FFFFFF" />}
+      contentContainerStyle={{ paddingBottom: 48 }}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={dc.deep} />}
     >
       {!embedded ? (
-        <View style={{ paddingHorizontal: horizontalPadding, paddingTop: 10 }}>
-          <UnchartedHubBar active="deals" onOrange />
+        <View style={{ paddingHorizontal: horizontalPadding }}>
+          <UnchartedHubBar active="deals" />
         </View>
       ) : null}
 
-      {/* Unified Dark Espresso Perks & Kit Cockpit with Integrated Search */}
+      {/* Editorial Emerald-Slate Travel Perks & Shopping Cockpit */}
       <View
         style={[
           styles.banner,
           {
             marginHorizontal: horizontalPadding,
-            marginTop: embedded ? 4 : 8,
-            backgroundColor: '#1D1916',
-            borderColor: '#2E2722',
-            gap: 10,
+            marginTop: embedded ? 4 : 6,
+            backgroundColor: isDark ? '#1B2220' : '#13201E',
+            borderColor: isDark ? '#2B3A36' : '#1E332F',
+            gap: 12,
           },
         ]}
       >
-        <View style={{ gap: 3 }}>
-          <Text style={[styles.bannerEyebrow, { color: '#FF8C5A' }]}>{t('CURATED VIP PERKS & FILMING KIT')}</Text>
-          <Text style={[styles.bannerTitle, { color: '#FFFFFF' }]}>{t('Deals, Codes & Travel Gear')}</Text>
-          <Text style={[styles.bannerSub, { color: 'rgba(255,255,255,0.74)' }]}>
-            Tap any code to copy instantly — our hand-picked eSIM discounts, points offers, and filming kit.
+        <View style={{ gap: 4 }}>
+          <Text style={[styles.bannerEyebrow, { color: '#5EEAD4' }]}>{t('TRAVEL BENEFITS, ESIMS & GEAR')}</Text>
+          <Text style={[styles.bannerTitle, { color: '#FFFFFF' }]}>{t('Curated Perks & Travel Essentials')}</Text>
+          <Text style={[styles.bannerSub, { color: 'rgba(255,255,255,0.78)' }]}>
+            Separated into travel benefits (eSIMs, lounges, points cards) and shopping & filming gear. Tap any code to copy instantly.
           </Text>
         </View>
 
@@ -128,13 +129,13 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
             height: 42,
           }}
         >
-          <Ionicons name="search" size={16} color="rgba(255,255,255,0.65)" />
+          <Ionicons name="search" size={16} color="rgba(255,255,255,0.68)" />
           <TextInput
             style={{ flex: 1, color: '#FFFFFF', fontSize: 13.5, fontWeight: '600' }}
             value={query}
             onChangeText={setQuery}
-            placeholder="Search eSIM, Amex, Holafly, DJI, Wise…"
-            placeholderTextColor="rgba(255,255,255,0.5)"
+            placeholder="Search eSIM, Holafly, Wise, Amex, luggage, DJI…"
+            placeholderTextColor="rgba(255,255,255,0.52)"
           />
           {query ? (
             <Pressable onPress={() => setQuery('')} hitSlop={8}>
@@ -143,23 +144,36 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
           ) : null}
         </View>
 
-        <View style={[styles.segmentWrap, { backgroundColor: 'rgba(255,255,255,0.08)', borderColor: 'rgba(255,255,255,0.14)' }]}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           {(
             [
               ['all', `All (${deals.length})`],
-              ['promos', `Codes (${promoCount})`],
-              ['gear', `Filming Kit (${gearCount})`],
+              ['travel', `eSIMs & Travel (${travelCount})`],
+              ['promos', `Promo Codes (${promoCount})`],
+              ['gear', `Shopping & Gear (${gearCount})`],
             ] as const
-          ).map(([key, label]) => (
-            <Pressable
-              key={key}
-              style={[styles.segBtn, section === key && styles.segBtnActive]}
-              onPress={() => setSection(key)}
-            >
-              <Text style={[styles.segText, { color: 'rgba(255,255,255,0.78)' }, section === key && styles.segTextActive]}>{label}</Text>
-            </Pressable>
-          ))}
-        </View>
+          ).map(([key, label]) => {
+            const on = section === key;
+            return (
+              <Pressable
+                key={key}
+                style={{
+                  paddingHorizontal: 13,
+                  paddingVertical: 8,
+                  borderRadius: 999,
+                  backgroundColor: on ? '#FFFFFF' : 'rgba(255,255,255,0.10)',
+                  borderWidth: 1,
+                  borderColor: on ? '#FFFFFF' : 'rgba(255,255,255,0.16)',
+                }}
+                onPress={() => setSection(key)}
+              >
+                <Text style={{ fontSize: 12, fontWeight: '800', color: on ? '#13201E' : 'rgba(255,255,255,0.86)' }}>
+                  {label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
       </View>
 
       {/* Redesigned VIP Voucher & Gear Cards */}
@@ -202,24 +216,26 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
                       width: 34,
                       height: 34,
                       borderRadius: 11,
-                      backgroundColor: isPromo ? '#FFEFE4' : '#1D1916',
+                      backgroundColor: isTravelBenefit(deal)
+                        ? isDark ? '#152B27' : '#E6F7F4'
+                        : isDark ? '#25211D' : '#F3ECE2',
                       alignItems: 'center',
                       justifyContent: 'center',
                     }}
                   >
                     <Ionicons
-                      name={isPromo ? 'pricetag' : 'camera'}
+                      name={isTravelBenefit(deal) ? 'wifi' : isPromo ? 'pricetag' : 'bag-handle'}
                       size={16}
-                      color={isPromo ? '#E8501A' : '#FF8C5A'}
+                      color={isTravelBenefit(deal) ? dc.deep : dc.ink}
                     />
                   </View>
                   <Text style={{ fontSize: 11.5, fontWeight: '800', color: dc.deep, textTransform: 'uppercase', letterSpacing: 0.7 }}>
-                    {deal.category || (isPromo ? 'Travel Perk' : 'Filming Kit')}
+                    {deal.category || (isTravelBenefit(deal) ? 'Travel Benefit' : 'Shopping & Gear')}
                   </Text>
                 </View>
                 {deal.badge ? (
-                  <View style={{ backgroundColor: '#1D1916', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 }}>
-                    <Text style={{ color: '#FF8C5A', fontSize: 10.5, fontWeight: '800' }}>{deal.badge}</Text>
+                  <View style={{ backgroundColor: isDark ? '#152B27' : '#13201E', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 }}>
+                    <Text style={{ color: '#5EEAD4', fontSize: 10.5, fontWeight: '800' }}>{deal.badge}</Text>
                   </View>
                 ) : null}
               </View>
@@ -243,8 +259,8 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
                     justifyContent: 'space-between',
                     borderWidth: 1.5,
                     borderStyle: 'dashed',
-                    borderColor: isCopied ? '#16A34A' : '#E8501A',
-                    backgroundColor: isCopied ? (isDark ? '#132A1C' : '#F0FDF4') : isDark ? '#26201C' : '#FFF6F0',
+                    borderColor: isCopied ? '#16A34A' : dc.deep,
+                    backgroundColor: isCopied ? (isDark ? '#132A1C' : '#F0FDF4') : isDark ? '#152422' : '#F0FAF8',
                     borderRadius: 14,
                     paddingHorizontal: 12,
                     paddingVertical: 10,

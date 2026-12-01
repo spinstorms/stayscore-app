@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LayoutChangeEvent, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
@@ -14,12 +15,12 @@ export type HubSection = 'watch' | 'deals' | 'holidays';
 const ITEMS: { key: HubSection; label: string; icon: keyof typeof Ionicons.glyphMap; route: () => string }[] = [
   { key: 'watch', label: 'Watch', icon: 'play-circle-outline', route: routes.watch },
   { key: 'deals', label: 'Deals', icon: 'pricetag-outline', route: routes.deals },
-  { key: 'holidays', label: 'Holidays', icon: 'gift-outline', route: routes.holidays },
+  { key: 'holidays', label: 'Holidays', icon: 'calendar-outline', route: routes.holidays },
 ];
 
 /**
- * Sliding Liquid Glass segmented switcher for Trips · Watch · Deals · Holidays.
- * Mirrors the fluid sliding selection pill feel of the native iOS 26/27 tab rail.
+ * Consistent floating Apple Liquid Glass segmented switcher for Watch · Deals · Holidays.
+ * Automatically clears the status bar and iPadOS/foldable floating top-left toolbar.
  */
 export function UnchartedHubBar({
   active,
@@ -32,6 +33,8 @@ export function UnchartedHubBar({
 }) {
   const router = useRouter();
   const { isDark } = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const [barW, setBarW] = useState(0);
   const activeIndex = ITEMS.findIndex((i) => i.key === active);
   const translateX = useSharedValue(0);
@@ -39,6 +42,7 @@ export function UnchartedHubBar({
   const PAD = 4;
   const segW = barW > 0 ? (barW - PAD * 2) / ITEMS.length : 0;
   const compact = barW > 0 && barW < 340;
+  const topPad = Math.max(insets.top, 8) + (process.env.EXPO_OS === 'ios' && width >= 580 ? 52 : 6);
 
   useEffect(() => {
     if (segW > 0) {
@@ -62,18 +66,18 @@ export function UnchartedHubBar({
     }
   };
 
-  const sliderBg = onOrange ? '#FFFFFF' : isDark ? '#FF6B35' : '#E8501A';
-  const activeText = onOrange ? '#C2410C' : '#FFFFFF';
+  const sliderBg = onOrange ? '#FFFFFF' : isDark ? '#F5F2EC' : '#1D1916';
+  const activeText = onOrange ? '#C2410C' : isDark ? '#1D1916' : '#FFFFFF';
   const ink = onOrange ? '#FFFFFF' : isDark ? '#F5F2EC' : '#1B1A17';
-  const sub = onOrange ? 'rgba(255,255,255,0.9)' : isDark ? '#C4B9AD' : '#4A443C';
+  const sub = onOrange ? 'rgba(255,255,255,0.88)' : isDark ? '#B9AFA4' : '#575049';
 
   return (
-    <View style={styles.outer} onLayout={onLayout}>
+    <View style={[styles.outer, { paddingTop: topPad }]} onLayout={onLayout}>
       <GlassSurface
         style={styles.pill}
-        fallbackBackground={onOrange ? 'rgba(130, 32, 6, 0.34)' : isDark ? '#26211D' : '#FFEFE4'}
-        fallbackBorderColor={onOrange ? 'rgba(255,255,255,0.34)' : isDark ? '#342B24' : '#F2D7C3'}
-        tintColor={onOrange ? 'rgba(130, 32, 6, 0.35)' : isDark ? 'rgba(38, 33, 29, 0.7)' : 'rgba(255, 239, 228, 0.85)'}
+        fallbackBackground={onOrange ? 'rgba(130, 32, 6, 0.30)' : isDark ? 'rgba(34, 30, 27, 0.78)' : 'rgba(255, 255, 255, 0.76)'}
+        fallbackBorderColor={onOrange ? 'rgba(255,255,255,0.32)' : isDark ? 'rgba(255,255,255,0.12)' : 'rgba(29, 25, 22, 0.10)'}
+        tintColor={onOrange ? 'rgba(130, 32, 6, 0.32)' : isDark ? 'rgba(34, 30, 27, 0.65)' : 'rgba(255, 255, 255, 0.68)'}
         colorScheme={onOrange || isDark ? 'dark' : 'light'}
         interactive
       >
