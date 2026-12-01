@@ -34,6 +34,20 @@ function withStayOddsIosEntitlements(config) {
   });
 }
 
+const WIDGET_ARTWORK_FILES = [
+  { src: ['assets', 'images', 'stayodds-logo-white.png'], dest: 'stayodds-logo-white.png' },
+  { src: ['assets', 'images', 'stayodds-logo.png'], dest: 'stayodds-logo.png' },
+  { src: ['targets', 'artwork', 'widget_maldives.jpg'], dest: 'widget_maldives.jpg' },
+  { src: ['targets', 'artwork', 'widget_bora_bora.jpg'], dest: 'widget_bora_bora.jpg' },
+  { src: ['targets', 'artwork', 'widget_bali.jpg'], dest: 'widget_bali.jpg' },
+  { src: ['targets', 'artwork', 'widget_seychelles.jpg'], dest: 'widget_seychelles.jpg' },
+];
+
+const WATCH_ARTWORK_FILES = [
+  { src: ['assets', 'images', 'stayodds-logo-white.png'], dest: 'stayodds-logo-white.png' },
+  { src: ['targets', 'artwork', 'widget_maldives.jpg'], dest: 'widget_maldives.jpg' },
+];
+
 function withStayOddsIosFiles(config) {
   return withDangerousMod(config, [
     'ios',
@@ -41,18 +55,30 @@ function withStayOddsIosFiles(config) {
       const projectRoot = mod.modRequest.projectRoot;
       const iosRoot = mod.modRequest.platformProjectRoot;
 
-      // 1. Copy iOS WidgetKit extension sources
+      // 1. Copy iOS WidgetKit extension sources + logos + resort artwork
       const widgetsSrc = path.join(projectRoot, 'targets', 'widgets');
       const widgetsDest = path.join(iosRoot, 'StayOddsWidgets');
       copyDirRecursive(widgetsSrc, widgetsDest);
+      for (const f of WIDGET_ARTWORK_FILES) {
+        const from = path.join(projectRoot, ...f.src);
+        if (fs.existsSync(from)) {
+          fs.copyFileSync(from, path.join(widgetsDest, f.dest));
+        }
+      }
 
-      // 2. Copy watchOS companion app sources + shared StayOddsSnapshot.swift
+      // 2. Copy watchOS companion app sources + shared StayOddsSnapshot.swift + artwork
       const watchSrc = path.join(projectRoot, 'targets', 'watch');
       const watchDest = path.join(iosRoot, 'StayOddsWatch');
       copyDirRecursive(watchSrc, watchDest);
       const sharedSnap = path.join(widgetsSrc, 'StayOddsSnapshot.swift');
       if (fs.existsSync(sharedSnap)) {
         fs.copyFileSync(sharedSnap, path.join(watchDest, 'StayOddsSnapshot.swift'));
+      }
+      for (const f of WATCH_ARTWORK_FILES) {
+        const from = path.join(projectRoot, ...f.src);
+        if (fs.existsSync(from)) {
+          fs.copyFileSync(from, path.join(watchDest, f.dest));
+        }
       }
       return mod;
     },
@@ -109,7 +135,12 @@ function withStayOddsXcodeTargets(config) {
         widgetTarget.uuid
       );
       xcodeProject.addBuildPhase([], 'PBXFrameworksBuildPhase', 'Frameworks', widgetTarget.uuid);
-      xcodeProject.addBuildPhase([], 'PBXResourcesBuildPhase', 'Resources', widgetTarget.uuid);
+      xcodeProject.addBuildPhase(
+        WIDGET_ARTWORK_FILES.map((f) => `StayOddsWidgets/${f.dest}`),
+        'PBXResourcesBuildPhase',
+        'Resources',
+        widgetTarget.uuid
+      );
 
       configureTargetBuildSettings(xcodeProject, 'StayOddsWidgets', {
         PRODUCT_BUNDLE_IDENTIFIER: `"${WIDGET_BUNDLE_ID}"`,
@@ -151,7 +182,12 @@ function withStayOddsXcodeTargets(config) {
         watchTarget.uuid
       );
       xcodeProject.addBuildPhase([], 'PBXFrameworksBuildPhase', 'Frameworks', watchTarget.uuid);
-      xcodeProject.addBuildPhase([], 'PBXResourcesBuildPhase', 'Resources', watchTarget.uuid);
+      xcodeProject.addBuildPhase(
+        WATCH_ARTWORK_FILES.map((f) => `StayOddsWatch/${f.dest}`),
+        'PBXResourcesBuildPhase',
+        'Resources',
+        watchTarget.uuid
+      );
 
       configureTargetBuildSettings(xcodeProject, 'StayOddsWatch', {
         PRODUCT_BUNDLE_IDENTIFIER: `"${WATCH_BUNDLE_ID}"`,
@@ -199,10 +235,25 @@ function withStayOddsAndroidWidgetFiles(config) {
       }
 
       // Copy res/layout, res/drawable, res/xml
-      copyDirRecursive(
-        path.join(srcRoot, 'res'),
-        path.join(androidRoot, 'app', 'src', 'main', 'res')
-      );
+      const resDest = path.join(androidRoot, 'app', 'src', 'main', 'res');
+      copyDirRecursive(path.join(srcRoot, 'res'), resDest);
+
+      // Copy StayOdds white logo + resort artwork into res/drawable/
+      const drawableDest = path.join(resDest, 'drawable');
+      fs.mkdirSync(drawableDest, { recursive: true });
+      const androidArt = [
+        { src: ['assets', 'images', 'stayodds-logo-white.png'], dest: 'stayodds_logo_white.png' },
+        { src: ['targets', 'artwork', 'widget_maldives.jpg'], dest: 'widget_maldives.jpg' },
+        { src: ['targets', 'artwork', 'widget_bora_bora.jpg'], dest: 'widget_bora_bora.jpg' },
+        { src: ['targets', 'artwork', 'widget_bali.jpg'], dest: 'widget_bali.jpg' },
+        { src: ['targets', 'artwork', 'widget_seychelles.jpg'], dest: 'widget_seychelles.jpg' },
+      ];
+      for (const f of androidArt) {
+        const from = path.join(projectRoot, ...f.src);
+        if (fs.existsSync(from)) {
+          fs.copyFileSync(from, path.join(drawableDest, f.dest));
+        }
+      }
       return mod;
     },
   ]);

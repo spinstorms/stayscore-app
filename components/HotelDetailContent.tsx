@@ -1,11 +1,13 @@
 import { fmtNum } from '../lib/format';
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchLiveGoogleRating, getHotelVideoUrl, LiveGoogleRating, openExternalUrl } from '../lib/api';
 import { BRAND } from '../lib/brand';
+import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import {
   getBestMonths,
   getBrandCategories,
@@ -486,7 +488,7 @@ export function HotelDetailContent({
               accessibilityLabel={`${hotel.name}, ${t('Photos')}`}
               style={styles.duoHeroWrap}
             >
-              <Image source={{ uri: hotel.thumbnail }} style={styles.duoHeroImg} resizeMode="cover" />
+              <Image source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail)} style={styles.duoHeroImg} contentFit="cover" cachePolicy="memory-disk" />
               {allPhotos.length > 1 ? (
                 <View style={styles.photoCountPill}>
                   <Ionicons name="images-outline" size={12} color="#FFFFFF" />
@@ -500,9 +502,10 @@ export function HotelDetailContent({
                 {allPhotos.slice(0, 6).map((u, k) => (
                   <Pressable key={u} onPress={() => setPhotoAt(k)} accessibilityRole="imagebutton" accessibilityLabel={`${t('Photo')} ${k + 1}`}>
                     <Image
-                      source={{ uri: u }}
+                      source={k === 0 ? resolveHotelPhotoSource(hotel.id, u) : { uri: u }}
                       style={[styles.duoThumbImg, k === 0 && { borderWidth: 2, borderColor: sc.ink }]}
-                      resizeMode="cover"
+                      contentFit="cover"
+                      cachePolicy="memory-disk"
                     />
                   </Pressable>
                 ))}
@@ -625,9 +628,10 @@ export function HotelDetailContent({
               style={styles.bHeroWrap}
             >
               <Image
-                source={{ uri: hotel.thumbnail }}
+                source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail)}
                 style={[styles.bHeroImg, { height: isSidePane ? 225 : Math.min(360, Math.max(260, Math.round(winW * 0.68))) }]}
-                resizeMode="cover"
+                contentFit="cover"
+                cachePolicy="memory-disk"
               />
               {allPhotos.length > 1 ? (
                 <View style={[styles.photoCountPill, { bottom: 34, right: 12 + railR }]}>
@@ -728,7 +732,7 @@ export function HotelDetailContent({
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bThumbStrip}>
                 {galleryRest.slice(0, 6).map((u, k) => (
                   <Pressable key={u} onPress={() => setPhotoAt(k + 1)} accessibilityRole="imagebutton" accessibilityLabel={`${t('Photo')} ${k + 2}`}>
-                    <Image source={{ uri: u }} style={styles.bThumbImg} resizeMode="cover" />
+                    <Image source={{ uri: u }} style={styles.bThumbImg} contentFit="cover" cachePolicy="memory-disk" />
                     {k === 5 && galleryRest.length > 6 ? (
                       <View style={styles.photoMore}>
                         <Text style={styles.photoMoreTxt}>+{galleryRest.length - 6}</Text>
@@ -1727,7 +1731,7 @@ export function HotelDetailContent({
               accessibilityRole="imagebutton"
               accessibilityLabel={`${hotel.name}, ${t('Photos')}`}
             >
-              <Image source={{ uri: hotel.thumbnail }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+              <Image source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail)} style={{ width: '100%', height: '100%' }} contentFit="cover" cachePolicy="memory-disk" />
               <View
                 pointerEvents="none"
                 style={{

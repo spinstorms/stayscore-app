@@ -1,6 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import React, { useMemo } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact } from '../lib/haptics';
 import { getBestMonths } from '../lib/insights';
 import { formatPersonalScore } from '../lib/layout';
@@ -213,7 +215,7 @@ export function SplitComparePane({
                 style={styles.col}
               >
                 <View style={styles.photoWrap}>
-                  <Image source={{ uri: h.thumbnail }} style={styles.photo} resizeMode="cover" />
+                  <Image source={resolveHotelPhotoSource(h.id, h.thumbnail)} style={styles.photo} contentFit="cover" cachePolicy="memory-disk" />
                   {isWin ? (
                     <View style={[styles.winBadge, { backgroundColor: sc.orange }]}>
                       <Text style={styles.winBadgeText}>Higher StayOdds</Text>

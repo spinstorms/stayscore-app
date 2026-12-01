@@ -1,13 +1,63 @@
 import AppIntents
 import SwiftUI
+import UIKit
 import WidgetKit
 
-// MARK: - Brand Palette
+// MARK: - Brand Palette & Bundled Artwork Loader
 private enum Brand {
   static let espresso = Color(red: 0.114, green: 0.098, blue: 0.086)
   static let coral = Color(red: 0.910, green: 0.314, blue: 0.102)
   static let apricot = Color(red: 1.0, green: 0.549, blue: 0.353)
   static let sand = Color(red: 0.980, green: 0.965, blue: 0.941)
+}
+
+private func loadBundleUIImage(_ name: String, ext: String) -> UIImage? {
+  guard let path = Bundle.main.path(forResource: name, ofType: ext) else { return nil }
+  return UIImage(contentsOfFile: path)
+}
+
+private struct StayOddsLogoMark: View {
+  var light: Bool = true
+  var height: CGFloat = 14
+
+  var body: some View {
+    if let uiImg = loadBundleUIImage(light ? "stayodds-logo-white" : "stayodds-logo", ext: "png") {
+      Image(uiImage: uiImg)
+        .resizable()
+        .aspectRatio(contentMode: .fit)
+        .frame(height: height)
+    } else {
+      Text("STAYODDS")
+        .font(.system(size: 10, weight: .black))
+        .foregroundStyle(light ? .white : Brand.coral)
+    }
+  }
+}
+
+private struct ResortArtworkBackdrop: View {
+  let imageName: String
+  var topOpacity: Double = 0.38
+  var bottomOpacity: Double = 0.84
+
+  var body: some View {
+    ZStack {
+      Brand.espresso
+      if let uiImg = loadBundleUIImage(imageName, ext: "jpg") {
+        Image(uiImage: uiImg)
+          .resizable()
+          .aspectRatio(contentMode: .fill)
+      }
+      LinearGradient(
+        colors: [
+          Color.black.opacity(topOpacity),
+          Color.black.opacity(0.42),
+          Color.black.opacity(bottomOpacity),
+        ],
+        startPoint: .top,
+        endPoint: .bottom
+      )
+    }
+  }
 }
 
 // MARK: - 1. Trip Countdown & Itinerary Widget (Smart Stack High Priority when <= 7 days)
@@ -66,27 +116,35 @@ struct TripCountdownWidgetView: View {
         }
       case .systemMedium:
         VStack(alignment: .leading, spacing: 8) {
-          HStack {
-            VStack(alignment: .leading, spacing: 2) {
-              Text("3D TRIP PLANNER").font(.system(size: 10, weight: .heavy)).foregroundStyle(Brand.apricot)
-              Text(entry.trip?.name ?? "Plan Your Trip").font(.system(size: 17, weight: .black)).foregroundStyle(.white).lineLimit(1)
+          HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 3) {
+              HStack(spacing: 6) {
+                StayOddsLogoMark(light: true, height: 12)
+                Text("· TRIP PLANNER").font(.system(size: 9, weight: .heavy)).foregroundStyle(Brand.apricot)
+              }
+              Text(entry.trip?.name ?? "Plan Your Trip")
+                .font(.system(size: 17, weight: .black))
+                .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
+                .lineLimit(1)
             }
             Spacer()
             if let days = entry.trip?.daysUntil {
               VStack(spacing: 0) {
-                Text("\(days)").font(.system(size: 20, weight: .black, design: .rounded)).foregroundStyle(.white)
-                Text("DAYS").font(.system(size: 8, weight: .heavy)).foregroundStyle(.white.opacity(0.85))
+                Text("\(days)").font(.system(size: 19, weight: .black, design: .rounded)).foregroundStyle(.white)
+                Text("DAYS").font(.system(size: 8, weight: .heavy)).foregroundStyle(.white.opacity(0.9))
               }
               .padding(.horizontal, 10).padding(.vertical, 5)
               .background(Brand.coral, in: RoundedRectangle(cornerRadius: 12))
             }
           }
+          Spacer(minLength: 2)
           if let stops = entry.trip?.stops.prefix(3), !stops.isEmpty {
             VStack(spacing: 4) {
               ForEach(Array(stops.enumerated()), id: \.element.id) { idx, stop in
                 HStack(spacing: 6) {
-                  Text("\(idx + 1)").font(.system(size: 10, weight: .black)).foregroundStyle(Brand.espresso)
-                    .frame(width: 16, height: 16).background(Brand.apricot, in: Circle())
+                  Text("\(idx + 1)").font(.system(size: 9.5, weight: .black)).foregroundStyle(Brand.espresso)
+                    .frame(width: 15, height: 15).background(Brand.apricot, in: Circle())
                   Text(stop.name).font(.system(size: 12, weight: .bold)).foregroundStyle(.white).lineLimit(1)
                   Spacer()
                   if let odds = stop.stayOdds {
@@ -95,28 +153,38 @@ struct TripCountdownWidgetView: View {
                 }
               }
             }
+            .padding(.horizontal, 8).padding(.vertical, 6)
+            .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
           }
         }
         .padding(14)
-        .containerBackground(Brand.espresso, for: .widget)
+        .containerBackground(for: .widget) {
+          ResortArtworkBackdrop(imageName: "widget_maldives", topOpacity: 0.42, bottomOpacity: 0.86)
+        }
       default: // systemSmall
-        VStack(alignment: .leading, spacing: 6) {
-          Text("UPCOMING TRIP").font(.system(size: 9, weight: .heavy)).foregroundStyle(Brand.apricot)
-          Text(entry.trip?.name ?? "Plan a Trip").font(.system(size: 15, weight: .black)).foregroundStyle(.white).lineLimit(2)
+        VStack(alignment: .leading, spacing: 5) {
+          StayOddsLogoMark(light: true, height: 12)
+          Text(entry.trip?.name ?? "Plan a Trip")
+            .font(.system(size: 14, weight: .black))
+            .foregroundStyle(.white)
+            .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
+            .lineLimit(2)
           Spacer()
-          HStack(alignment: .lastTextBaseline) {
+          HStack(alignment: .lastTextBaseline, spacing: 4) {
             if let days = entry.trip?.daysUntil {
-              Text("\(days)d").font(.system(size: 28, weight: .black, design: .rounded)).foregroundStyle(Brand.coral)
-              Text("to go").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.75))
+              Text("\(days)d").font(.system(size: 27, weight: .black, design: .rounded)).foregroundStyle(.white)
+              Text("to go").font(.system(size: 11, weight: .bold)).foregroundStyle(Brand.apricot)
             } else {
-              Text("\(entry.trip?.stopCount ?? 0)").font(.system(size: 28, weight: .black, design: .rounded)).foregroundStyle(Brand.coral)
-              Text("stops").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.75))
+              Text("\(entry.trip?.stopCount ?? 0)").font(.system(size: 27, weight: .black, design: .rounded)).foregroundStyle(.white)
+              Text("stops").font(.system(size: 11, weight: .bold)).foregroundStyle(Brand.apricot)
             }
           }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .containerBackground(Brand.espresso, for: .widget)
+        .containerBackground(for: .widget) {
+          ResortArtworkBackdrop(imageName: "widget_maldives", topOpacity: 0.35, bottomOpacity: 0.85)
+        }
       }
     }
     .widgetURL(URL(string: entry.trip?.deepLink ?? "stayodds://trips"))
@@ -205,23 +273,35 @@ struct PinnedHotelWidgetView: View {
     let h = entry.hotel ?? StayOddsWidgetSnapshot.placeholder.shortlist.first!
     VStack(alignment: .leading, spacing: 8) {
       HStack {
-        Text("STAYODDS SCORECARD").font(.system(size: 9.5, weight: .heavy)).foregroundStyle(Brand.coral)
+        StayOddsLogoMark(light: true, height: 12)
         Spacer()
         if let gap = h.gapLabel {
-          Text(gap).font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
+          Text(gap).font(.system(size: 9.5, weight: .bold)).foregroundStyle(.white)
             .padding(.horizontal, 7).padding(.vertical, 2)
-            .background(Brand.espresso, in: Capsule())
+            .background(Color.black.opacity(0.55), in: Capsule())
         }
       }
-      HStack(alignment: .firstTextBaseline, spacing: 6) {
-        Text(h.stayOdds.map { "\($0)%" } ?? "—").font(.system(size: family == .systemSmall ? 30 : 36, weight: .black, design: .rounded)).foregroundStyle(Brand.coral)
+      Spacer(minLength: 2)
+      HStack(alignment: .firstTextBaseline, spacing: 8) {
+        Text(h.stayOdds.map { "\($0)%" } ?? "—")
+          .font(.system(size: family == .systemSmall ? 28 : 34, weight: .black, design: .rounded))
+          .foregroundStyle(.white)
+          .padding(.horizontal, 8).padding(.vertical, 2)
+          .background(Brand.coral, in: RoundedRectangle(cornerRadius: 10))
         VStack(alignment: .leading, spacing: 1) {
-          Text(h.name).font(.system(size: 14, weight: .black)).foregroundStyle(Brand.espresso).lineLimit(family == .systemSmall ? 2 : 1)
-          Text(h.country).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1)
+          Text(h.name)
+            .font(.system(size: 14, weight: .black))
+            .foregroundStyle(.white)
+            .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
+            .lineLimit(family == .systemSmall ? 2 : 1)
+          Text(h.country)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(.white.opacity(0.85))
+            .lineLimit(1)
         }
       }
       if family != .systemSmall {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
           pillar("GUESTS", h.guestScore.map { "\($0)%" } ?? "—")
           pillar("CRITICS", h.criticScore.map { "\($0)%" } ?? "—")
           pillar("AWARD", h.awardLabel ?? "Verified")
@@ -229,18 +309,20 @@ struct PinnedHotelWidgetView: View {
       }
     }
     .padding(14)
-    .containerBackground(Brand.sand, for: .widget)
+    .containerBackground(for: .widget) {
+      ResortArtworkBackdrop(imageName: "widget_bora_bora", topOpacity: 0.34, bottomOpacity: 0.86)
+    }
     .widgetURL(URL(string: h.deepLink))
   }
 
   private func pillar(_ title: String, _ value: String) -> some View {
-    VStack(alignment: .leading, spacing: 2) {
-      Text(title).font(.system(size: 8.5, weight: .heavy)).foregroundStyle(.secondary)
-      Text(value).font(.system(size: 12.5, weight: .black)).foregroundStyle(Brand.espresso).lineLimit(1)
+    VStack(alignment: .leading, spacing: 1) {
+      Text(title).font(.system(size: 8, weight: .heavy)).foregroundStyle(.white.opacity(0.75))
+      Text(value).font(.system(size: 12, weight: .black)).foregroundStyle(.white).lineLimit(1)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(8)
-    .background(Color.white, in: RoundedRectangle(cornerRadius: 12))
+    .padding(.horizontal, 8).padding(.vertical, 6)
+    .background(Color.black.opacity(0.48), in: RoundedRectangle(cornerRadius: 10))
   }
 }
 
@@ -285,31 +367,40 @@ struct ShortlistWatchlistView: View {
     let limit = family == .systemLarge ? 5 : 3
     VStack(alignment: .leading, spacing: 8) {
       HStack {
-        Text("SHORTLIST WATCHLIST").font(.system(size: 10, weight: .heavy)).foregroundStyle(Brand.coral)
+        HStack(spacing: 6) {
+          StayOddsLogoMark(light: true, height: 12)
+          Text("· WATCHLIST").font(.system(size: 9.5, weight: .heavy)).foregroundStyle(Brand.apricot)
+        }
         Spacer()
-        Text("Compare →").font(.system(size: 10.5, weight: .bold)).foregroundStyle(Brand.espresso)
+        Text("Compare →").font(.system(size: 10.5, weight: .bold)).foregroundStyle(.white)
       }
-      ForEach(Array(entry.hotels.prefix(limit))) { h in
-        HStack {
-          VStack(alignment: .leading, spacing: 1) {
-            Text(h.name).font(.system(size: 13, weight: .bold)).foregroundStyle(Brand.espresso).lineLimit(1)
-            Text(h.country).font(.system(size: 10.5, weight: .medium)).foregroundStyle(.secondary).lineLimit(1)
+      VStack(spacing: 6) {
+        ForEach(Array(entry.hotels.prefix(limit))) { h in
+          HStack {
+            VStack(alignment: .leading, spacing: 1) {
+              Text(h.name).font(.system(size: 12.5, weight: .bold)).foregroundStyle(.white).lineLimit(1)
+              Text(h.country).font(.system(size: 10, weight: .medium)).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
+            }
+            Spacer()
+            if let gap = h.gapLabel {
+              Text(gap).font(.system(size: 9.5, weight: .bold)).foregroundStyle(.white.opacity(0.8))
+            }
+            Text(h.stayOdds.map { "\($0)%" } ?? "—")
+              .font(.system(size: 12, weight: .black, design: .rounded))
+              .foregroundStyle(.white)
+              .padding(.horizontal, 8).padding(.vertical, 3)
+              .background(Brand.coral, in: Capsule())
           }
-          Spacer()
-          if let gap = h.gapLabel {
-            Text(gap).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
-          }
-          Text(h.stayOdds.map { "\($0)%" } ?? "—")
-            .font(.system(size: 13, weight: .black, design: .rounded))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 8).padding(.vertical, 3)
-            .background(Brand.coral, in: Capsule())
+          .padding(.horizontal, 8).padding(.vertical, 4)
+          .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
         }
       }
       Spacer(minLength: 0)
     }
     .padding(14)
-    .containerBackground(Brand.sand, for: .widget)
+    .containerBackground(for: .widget) {
+      ResortArtworkBackdrop(imageName: "widget_seychelles", topOpacity: 0.48, bottomOpacity: 0.88)
+    }
     .widgetURL(URL(string: "stayodds://compare"))
   }
 }
@@ -352,20 +443,30 @@ struct LatestFilmedView: View {
     let f = entry.film ?? StayOddsWidgetSnapshot.placeholder.latestFilm!
     VStack(alignment: .leading, spacing: 6) {
       HStack {
-        Text("UNCHARTED FILM").font(.system(size: 9.5, weight: .heavy)).foregroundStyle(.white.opacity(0.9))
+        StayOddsLogoMark(light: true, height: 12)
         Spacer()
         if let odds = f.stayOdds {
-          Text("\(odds)%").font(.system(size: 12, weight: .black)).foregroundStyle(Brand.espresso)
-            .padding(.horizontal, 7).padding(.vertical, 2)
-            .background(Color.white, in: Capsule())
+          Text("\(odds)%").font(.system(size: 12, weight: .black)).foregroundStyle(.white)
+            .padding(.horizontal, 8).padding(.vertical, 2)
+            .background(Brand.coral, in: Capsule())
         }
       }
       Spacer()
-      Text(f.title).font(.system(size: 14, weight: .black)).foregroundStyle(.white).lineLimit(3)
-      Text("▶ Watch on StayOdds").font(.system(size: 10.5, weight: .bold)).foregroundStyle(.white.opacity(0.85))
+      Text("NEW FILM").font(.system(size: 9, weight: .heavy)).foregroundStyle(Brand.apricot)
+      Text(f.title)
+        .font(.system(size: 14, weight: .black))
+        .foregroundStyle(.white)
+        .shadow(color: .black.opacity(0.55), radius: 2, y: 1)
+        .lineLimit(2)
+      HStack(spacing: 4) {
+        Image(systemName: "play.circle.fill").font(.system(size: 12)).foregroundStyle(Brand.coral)
+        Text("Watch on StayOdds").font(.system(size: 10.5, weight: .bold)).foregroundStyle(.white.opacity(0.92))
+      }
     }
     .padding(14)
-    .containerBackground(Brand.coral, for: .widget)
+    .containerBackground(for: .widget) {
+      ResortArtworkBackdrop(imageName: "widget_bali", topOpacity: 0.34, bottomOpacity: 0.88)
+    }
     .widgetURL(URL(string: f.deepLink))
   }
 }

@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
+import { Image } from 'expo-image';
 import React from 'react';
-import { Image, Modal, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getHotelVideoUrl, openExternalUrl } from '../lib/api';
+import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact } from '../lib/haptics';
 import { openInMaps } from '../lib/openInMaps';
 import { computeStayOdds } from '../lib/scoring';
@@ -87,7 +89,7 @@ export function HotelQuickActionsModal({
               },
             ]}
           >
-            <Image source={{ uri: hotel.thumbnail }} style={styles.thumb} resizeMode="cover" />
+            <Image source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail)} style={styles.thumb} contentFit="cover" cachePolicy="memory-disk" />
             <View style={{ flex: 1 }}>
               <Text style={[styles.tier, { color: odds.firstHand ? colors.uncharted : colors.accent }]}>
                 {odds.scoreTrackLabel.toUpperCase()}

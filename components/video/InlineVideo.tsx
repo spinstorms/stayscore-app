@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import React, { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { openExternalUrl } from '../../lib/api';
 import { Colors } from '../../lib/theme';
 import { youtubeId } from './youtube';
@@ -38,7 +39,7 @@ export function InlineVideo({
           accessibilityLabel="Play video"
           onPress={() => (id ? setPlaying(true) : openExternalUrl(url))}
         >
-          {thumb ? <Image source={{ uri: thumb }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
+          {thumb ? <Image source={{ uri: thumb }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
           <View style={styles.scrim} />
           <View style={styles.center}>
             <View style={styles.play}>

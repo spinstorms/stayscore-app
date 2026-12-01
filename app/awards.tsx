@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { openExternalUrl } from '../lib/api';
+import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import {
   AWARD_LISTS,
   LALISTE_EXPLAINER,
@@ -45,7 +47,7 @@ export default function AwardListsScreen() {
     return (
       <Pressable style={styles.row} onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: item.id } })}>
         <Text style={styles.rank}>{rankNum}</Text>
-        <Image source={{ uri: item.thumbnail }} style={styles.thumb} />
+        <Image source={resolveHotelPhotoSource(item.id, item.thumbnail)} style={styles.thumb} contentFit="cover" cachePolicy="memory-disk" />
         <View style={styles.rowBody}>
           <Text style={styles.name} numberOfLines={2}>
             {item.name}

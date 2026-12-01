@@ -1,6 +1,12 @@
 import SwiftUI
+import UIKit
 import WatchConnectivity
 import Combine
+
+private func loadWatchImage(_ name: String, ext: String) -> UIImage? {
+  guard let path = Bundle.main.path(forResource: name, ofType: ext) else { return nil }
+  return UIImage(contentsOfFile: path)
+}
 
 final class WatchDataStore: NSObject, ObservableObject, WCSessionDelegate {
   @Published var snapshot: StayOddsWidgetSnapshot = SnapshotStore.load()
@@ -54,22 +60,46 @@ struct TripsWatchView: View {
       List {
         if let trip = store.snapshot.upcomingTrip {
           Section {
-            VStack(alignment: .leading, spacing: 4) {
-              Text("UPCOMING TRIP")
-                .font(.system(size: 10, weight: .heavy))
-                .foregroundStyle(Color(red: 1.0, green: 0.549, blue: 0.353))
-              Text(trip.name)
-                .font(.headline)
-              if let days = trip.daysUntil {
-                Text("In \(days) days · \(trip.stopCount) stops")
-                  .font(.caption2)
-                  .foregroundStyle(.secondary)
-              } else {
-                Text("\(trip.stopCount) luxury stops")
-                  .font(.caption2)
-                  .foregroundStyle(.secondary)
+            ZStack(alignment: .bottomLeading) {
+              if let bg = loadWatchImage("widget_maldives", ext: "jpg") {
+                Image(uiImage: bg)
+                  .resizable()
+                  .aspectRatio(contentMode: .fill)
+                  .frame(height: 92)
+                  .clipped()
+                  .overlay(
+                    LinearGradient(
+                      colors: [Color.black.opacity(0.25), Color.black.opacity(0.82)],
+                      startPoint: .top,
+                      endPoint: .bottom
+                    )
+                  )
+                  .clipShape(RoundedRectangle(cornerRadius: 12))
               }
+              VStack(alignment: .leading, spacing: 3) {
+                if let logo = loadWatchImage("stayodds-logo-white", ext: "png") {
+                  Image(uiImage: logo)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(height: 11)
+                }
+                Text(trip.name)
+                  .font(.system(size: 14, weight: .black))
+                  .foregroundStyle(.white)
+                  .lineLimit(2)
+                if let days = trip.daysUntil {
+                  Text("In \(days) days · \(trip.stopCount) stops")
+                    .font(.caption2)
+                    .foregroundStyle(Color(red: 1.0, green: 0.549, blue: 0.353))
+                } else {
+                  Text("\(trip.stopCount) luxury stops")
+                    .font(.caption2)
+                    .foregroundStyle(Color(red: 1.0, green: 0.549, blue: 0.353))
+                }
+              }
+              .padding(8)
             }
+            .listRowInsets(EdgeInsets())
           }
 
           Section("Itinerary Stops") {

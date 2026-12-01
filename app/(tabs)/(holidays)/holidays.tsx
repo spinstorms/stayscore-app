@@ -1,7 +1,9 @@
+import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { michelinKeys, w50Rank, type DiningMap } from '../../../lib/awards';
+import { resolveHotelPhotoSource } from '../../../lib/bundledMedia';
 import { holidayDates, saveDates, shortDate, nightsBetween, type QuickDateKey } from '../../../lib/dates';
 import { useAdaptiveLayout } from '../../../lib/layout';
 import { loadGuestRanks } from '../../../lib/ranks';
@@ -119,7 +121,7 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
         ]}
       >
         <Pressable onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: h.id, when: cur } })} style={styles.rowMain}>
-          {h.thumbnail ? <Image source={{ uri: h.thumbnail }} style={styles.thumb} /> : <View style={[styles.thumb, { backgroundColor: sc.pillBg }]} />}
+          {h.thumbnail ? <Image source={resolveHotelPhotoSource(h.id, h.thumbnail)} style={styles.thumb} contentFit="cover" cachePolicy="memory-disk" /> : <View style={[styles.thumb, { backgroundColor: sc.pillBg }]} />}
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <Text style={[styles.name, { color: sc.ink }]} numberOfLines={2}>
               {h.name}

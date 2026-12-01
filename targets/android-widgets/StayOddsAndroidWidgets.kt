@@ -78,7 +78,8 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
       }
     }
 
-    views.setTextViewText(R.id.widget_eyebrow, "STAYODDS · 3D TRIP PLANNER")
+    views.setImageViewResource(R.id.widget_bg_art, R.drawable.widget_maldives)
+    views.setTextViewText(R.id.widget_eyebrow, "· TRIP PLANNER")
     views.setTextViewText(R.id.widget_title, title)
     views.setTextViewText(R.id.widget_badge, badge)
     views.setTextViewText(R.id.widget_detail, detail)
@@ -116,7 +117,8 @@ class PinnedHotelWidgetProvider : AppWidgetProvider() {
       "$country${if (gap.isNotEmpty()) " · $gap" else ""}"
     }
 
-    views.setTextViewText(R.id.widget_eyebrow, "PINNED HOTEL SCORECARD")
+    views.setImageViewResource(R.id.widget_bg_art, R.drawable.widget_bora_bora)
+    views.setTextViewText(R.id.widget_eyebrow, "· SCORECARD")
     views.setTextViewText(R.id.widget_title, name)
     views.setTextViewText(R.id.widget_badge, odds)
     views.setTextViewText(R.id.widget_detail, detail)
@@ -154,7 +156,8 @@ class ShortlistWatchlistWidgetProvider : AppWidgetProvider() {
       }
     }
 
-    views.setTextViewText(R.id.widget_eyebrow, "SHORTLIST WATCHLIST")
+    views.setImageViewResource(R.id.widget_bg_art, R.drawable.widget_seychelles)
+    views.setTextViewText(R.id.widget_eyebrow, "· WATCHLIST")
     views.setTextViewText(R.id.widget_title, "Top Saved Resorts")
     views.setTextViewText(R.id.widget_badge, if (count > 0) "$count" else "VS")
     views.setTextViewText(R.id.widget_detail, lines)
@@ -180,10 +183,11 @@ class LatestFilmedWidgetProvider : AppWidgetProvider() {
     val odds = if (film != null && !film.isNull("stayOdds")) "${film.optInt("stayOdds")}%" else "▶"
     val link = film?.optString("deepLink")?.takeIf { it.isNotBlank() } ?: "stayodds://watch"
 
-    views.setTextViewText(R.id.widget_eyebrow, "THE UNCHARTED ITINERARY")
+    views.setImageViewResource(R.id.widget_bg_art, R.drawable.widget_bali)
+    views.setTextViewText(R.id.widget_eyebrow, "· NEW FILM")
     views.setTextViewText(R.id.widget_title, title)
     views.setTextViewText(R.id.widget_badge, odds)
-    views.setTextViewText(R.id.widget_detail, "Tap to watch our latest luxury hotel review")
+    views.setTextViewText(R.id.widget_detail, "▶ Watch our latest luxury hotel review")
     views.setOnClickPendingIntent(R.id.widget_root, deepLinkPendingIntent(context, link, 104))
     manager.updateAppWidget(id, views)
   }
