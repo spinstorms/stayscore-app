@@ -80,6 +80,36 @@ function withStayOddsIosFiles(config) {
           fs.copyFileSync(from, path.join(watchDest, f.dest));
         }
       }
+
+      // 3. Create minimal watchOS Assets.xcassets with 1024x1024 AppIcon so TestFlight validation passes
+      const watchIconDir = path.join(watchDest, 'Assets.xcassets', 'AppIcon.appiconset');
+      fs.mkdirSync(watchIconDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(watchDest, 'Assets.xcassets', 'Contents.json'),
+        JSON.stringify({ info: { author: 'xcode', version: 1 } }, null, 2)
+      );
+      const mainIcon = path.join(projectRoot, 'assets', 'images', 'icon.png');
+      if (fs.existsSync(mainIcon)) {
+        fs.copyFileSync(mainIcon, path.join(watchIconDir, 'AppIcon-1024.png'));
+      }
+      fs.writeFileSync(
+        path.join(watchIconDir, 'Contents.json'),
+        JSON.stringify(
+          {
+            images: [
+              {
+                filename: 'AppIcon-1024.png',
+                idiom: 'universal',
+                platform: 'watchos',
+                size: '1024x1024',
+              },
+            ],
+            info: { author: 'xcode', version: 1 },
+          },
+          null,
+          2
+        )
+      );
       return mod;
     },
   ]);
@@ -111,6 +141,14 @@ function configureTargetBuildSettings(xcodeProject, targetName, settings) {
 function withStayOddsXcodeTargets(config) {
   return withXcodeProject(config, (mod) => {
     const xcodeProject = mod.modResults;
+    const mainTarget = xcodeProject.getFirstTarget();
+    const marketingVersion = `"${config.version || '1.1.0'}"`;
+
+    // Ensure PBXTargetDependency & PBXContainerItemProxy sections exist so addTargetDependency writes them
+    xcodeProject.hash.project.objects.PBXTargetDependency =
+      xcodeProject.hash.project.objects.PBXTargetDependency || {};
+    xcodeProject.hash.project.objects.PBXContainerItemProxy =
+      xcodeProject.hash.project.objects.PBXContainerItemProxy || {};
 
     // 1. Add StayOddsWidgets (app_extension) target if not present
     if (!xcodeProject.pbxTargetByName('StayOddsWidgets')) {
@@ -150,12 +188,12 @@ function withStayOddsXcodeTargets(config) {
         SWIFT_VERSION: '5.0',
         TARGETED_DEVICE_FAMILY: '"1,2"',
         GENERATE_INFOPLIST_FILE: 'NO',
-        MARKETING_VERSION: '"1.1.0"',
+        MARKETING_VERSION: marketingVersion,
         CURRENT_PROJECT_VERSION: '1',
       });
     }
 
-    // 2. Add StayOddsWatch (watch2_app) target if not present
+    // 2. Add StayOddsWatch (single-target watchOS 10+ SwiftUI app) if not present
     if (!xcodeProject.pbxTargetByName('StayOddsWatch')) {
       const watchTarget = xcodeProject.addTarget(
         'StayOddsWatch',
@@ -163,6 +201,12 @@ function withStayOddsXcodeTargets(config) {
         'StayOddsWatch',
         WATCH_BUNDLE_ID
       );
+      // Upgrade productType to modern single-target watchOS app (WKApplication = true, no legacy WatchKit Extension)
+      const nativeTargets = xcodeProject.pbxNativeTargetSection();
+      if (nativeTargets[watchTarget.uuid]) {
+        nativeTargets[watchTarget.uuid].productType = '"com.apple.product-type.application"';
+      }
+
       const watchGroup = xcodeProject.addPbxGroup(
         [],
         'StayOddsWatch',
@@ -183,7 +227,10 @@ function withStayOddsXcodeTargets(config) {
       );
       xcodeProject.addBuildPhase([], 'PBXFrameworksBuildPhase', 'Frameworks', watchTarget.uuid);
       xcodeProject.addBuildPhase(
-        WATCH_ARTWORK_FILES.map((f) => `StayOddsWatch/${f.dest}`),
+        [
+          ...WATCH_ARTWORK_FILES.map((f) => `StayOddsWatch/${f.dest}`),
+          'StayOddsWatch/Assets.xcassets',
+        ],
         'PBXResourcesBuildPhase',
         'Resources',
         watchTarget.uuid
@@ -193,13 +240,15 @@ function withStayOddsXcodeTargets(config) {
         PRODUCT_BUNDLE_IDENTIFIER: `"${WATCH_BUNDLE_ID}"`,
         INFOPLIST_FILE: '"StayOddsWatch/Info.plist"',
         CODE_SIGN_ENTITLEMENTS: '"StayOddsWatch/StayOddsWatch.entitlements"',
+        ASSETCATALOG_COMPILER_APPICON_NAME: 'AppIcon',
         SDKROOT: 'watchos',
+        SUPPORTED_PLATFORMS: '"watchos watchsimulator"',
         WATCHOS_DEPLOYMENT_TARGET: '10.0',
         SWIFT_VERSION: '5.0',
         TARGETED_DEVICE_FAMILY: '"4"',
         SKIP_INSTALL: 'YES',
         GENERATE_INFOPLIST_FILE: 'NO',
-        MARKETING_VERSION: '"1.1.0"',
+        MARKETING_VERSION: marketingVersion,
         CURRENT_PROJECT_VERSION: '1',
       });
     }
