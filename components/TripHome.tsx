@@ -402,6 +402,19 @@ export function TripHome() {
           </View>
 
           <View style={styles.headerPillsLeft}>
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                router.push(routes.watch() as never);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={t('Watch our YouTube hotel reviews')}
+              style={styles.ytTopPill}
+            >
+              <Ionicons name="logo-youtube" size={16} color="#FFFFFF" />
+              <Text style={styles.ytTopPillText}>{t('Watch')}</Text>
+            </Pressable>
+
             {process.env.EXPO_OS !== 'ios' && !isSplitScreen ? (
               <Pressable
                 onPress={() => {
@@ -1416,6 +1429,25 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontFamily: Fonts.serifBold,
     fontWeight: '700',
+  },
+  ytTopPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    minHeight: 34,
+    paddingHorizontal: 11,
+    borderRadius: 999,
+    backgroundColor: '#DC2626',
+    shadowColor: '#000',
+    shadowOpacity: 0.24,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  ytTopPillText: {
+    color: '#FFFFFF',
+    fontSize: 12.5,
+    fontFamily: Fonts.sansBold,
+    fontWeight: '800',
   },
   seeAll: {
     fontSize: 12.5,

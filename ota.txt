@@ -35,3 +35,5 @@ Remove rating dates
 2026-12-01 12:12 UTC Full-bleed top Trip Planner map under side rail, Bulgari/Marriott & Park Hyatt/Hyatt brand sync, and refreshed 2,016 Tripadvisor / 2,124 Google / 3,651 guest ranks (cache v29)
 2026-12-01 13:12 UTC Option A ShareCard Bento Home with rotating top-rated hotels & destination banner + Liquid Glass 3D Globe Trip Planner & Map cards (keeping original fonts)
 2026-12-01 13:33 UTC True floating swipeable Liquid Glass Trip Planner sheet over full-screen 3D map + inline Search Map & Add hotels + remove stayodds.com map link
+
+2026-12-01 13:41 UTC Add prominent red YouTube Watch pill in Home screen top-right bar feeding into @TheUnchartedItinerary hotel reviews
