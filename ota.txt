@@ -37,3 +37,5 @@ Remove rating dates
 2026-12-01 13:33 UTC True floating swipeable Liquid Glass Trip Planner sheet over full-screen 3D map + inline Search Map & Add hotels + remove stayodds.com map link
 
 2026-12-01 13:41 UTC Add prominent red YouTube Watch pill in Home screen top-right bar feeding into @TheUnchartedItinerary hotel reviews
+
+2026-12-01 13:58 UTC Use crisp bundled 2.5K local hero images (Maldives, Bora Bora, Seychelles, Bali) on Home banner with clickable top-rated hotel spotlights (zero blur, zero server bandwidth)

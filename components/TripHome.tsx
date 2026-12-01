@@ -272,25 +272,28 @@ export function TripHome() {
   }, [hotels]);
 
   const bannerSlides: BannerSlide[] = useMemo(() => {
-    const out: BannerSlide[] = [];
-    const featuredHotels = topRatedHotels.slice(0, 4);
-    const maxLen = Math.max(DEST_SLIDES.length, featuredHotels.length);
-    for (let k = 0; k < maxLen; k++) {
-      if (featuredHotels[k]) {
-        const { hotel: h, odds } = featuredHotels[k];
-        out.push({
-          key: `hotel-${h.id}`,
-          kind: 'hotel',
-          hotel: h,
-          uri: h.thumbnail,
-          title: h.name,
-          subtitle: `${h.location}, ${h.country}${h.brand ? ` · ${h.brand}` : ''}`,
-          odds,
-        });
-      }
-      if (DEST_SLIDES[k]) out.push(DEST_SLIDES[k]);
-    }
-    return out.length ? out : DEST_SLIDES;
+    // Always use bundled 2.5K local hero images (zero server bandwidth, Retina crisp)
+    // and optionally pair each destination with its highest-rated hotel for 1-tap opening.
+    const destKeywords: Record<string, string[]> = {
+      maldives: ['maldives'],
+      'bora-bora': ['bora bora', 'french polynesia'],
+      seychelles: ['seychelles'],
+      bali: ['bali', 'indonesia'],
+    };
+    return DEST_SLIDES.map((slide) => {
+      const kws = destKeywords[slide.key] || [];
+      const match = topRatedHotels.find(({ hotel: h }) => {
+        const hay = `${h.name} ${h.location} ${h.country}`.toLowerCase();
+        return kws.some((kw) => hay.includes(kw));
+      });
+      if (!match) return slide;
+      return {
+        ...slide,
+        hotel: match.hotel,
+        odds: match.odds,
+        subtitle: `${slide.subtitle} · Top pick: ${match.hotel.name}`,
+      };
+    });
   }, [topRatedHotels]);
 
   const activeTripPreview = useMemo(() => {
