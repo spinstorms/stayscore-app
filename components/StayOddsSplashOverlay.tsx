@@ -95,9 +95,9 @@ export function StayOddsSplashOverlay() {
   if (!mounted) return null;
 
   const sc = {
-    pageBg: '#E8501A',
+    pageBg: '#0B1720',
     cardBg: isDark ? '#1F1B18' : '#FFEFE4',
-    cardBorder: isDark ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.55)',
+    cardBorder: isDark ? 'rgba(255,220,185,0.22)' : 'rgba(255,244,232,0.52)',
     trackBg: isDark ? '#2E2620' : '#F2D7C3',
     ink: isDark ? '#F5F2EC' : '#1B1A17',
     sub: isDark ? '#C2B9AD' : '#4A443C',
@@ -118,6 +118,22 @@ export function StayOddsSplashOverlay() {
         { backgroundColor: sc.pageBg, opacity },
       ]}
     >
+      {/* Luxury Blurred Coastal Twilight + Architectural Compass Rings Backdrop */}
+      <Image
+        source={HERO_IMG}
+        blurRadius={26}
+        resizeMode="cover"
+        style={styles.bgBlurPhoto}
+      />
+      <View style={styles.bgTwilightScrim} pointerEvents="none" />
+      <View style={styles.bgWarmGlowTop} pointerEvents="none" />
+      <View style={styles.bgWarmGlowBottom} pointerEvents="none" />
+      <View style={styles.compassRingOuter} pointerEvents="none" />
+      <View style={styles.compassRingMid} pointerEvents="none" />
+      <View style={styles.compassRingInner} pointerEvents="none" />
+      <View style={styles.meridianH} pointerEvents="none" />
+      <View style={styles.meridianV} pointerEvents="none" />
+
       <Animated.View
         style={[
           styles.card,
@@ -153,6 +169,10 @@ export function StayOddsSplashOverlay() {
           </View>
         </View>
       </Animated.View>
+
+      <Text style={styles.bottomWatermark} pointerEvents="none">
+        LUXURY HOTEL INTELLIGENCE · REAL RATINGS ONLY
+      </Text>
     </Animated.View>
   );
 }
@@ -168,6 +188,90 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
+    overflow: 'hidden',
+  },
+  bgBlurPhoto: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    opacity: 0.42,
+    transform: [{ scale: 1.15 }],
+  },
+  bgTwilightScrim: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(9, 20, 29, 0.72)',
+  },
+  bgWarmGlowTop: {
+    position: 'absolute',
+    top: -120,
+    right: -80,
+    width: 340,
+    height: 340,
+    borderRadius: 170,
+    backgroundColor: 'rgba(232, 80, 26, 0.22)',
+  },
+  bgWarmGlowBottom: {
+    position: 'absolute',
+    bottom: -140,
+    left: -90,
+    width: 380,
+    height: 380,
+    borderRadius: 190,
+    backgroundColor: 'rgba(217, 160, 102, 0.16)',
+  },
+  compassRingOuter: {
+    position: 'absolute',
+    width: 640,
+    height: 640,
+    borderRadius: 320,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 226, 198, 0.11)',
+  },
+  compassRingMid: {
+    position: 'absolute',
+    width: 490,
+    height: 490,
+    borderRadius: 245,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: 'rgba(255, 226, 198, 0.16)',
+  },
+  compassRingInner: {
+    position: 'absolute',
+    width: 360,
+    height: 360,
+    borderRadius: 180,
+    borderWidth: 1,
+    borderColor: 'rgba(232, 80, 26, 0.22)',
+  },
+  meridianH: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    height: 1,
+    backgroundColor: 'rgba(255, 232, 210, 0.08)',
+  },
+  meridianV: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    width: 1,
+    backgroundColor: 'rgba(255, 232, 210, 0.08)',
+  },
+  bottomWatermark: {
+    position: 'absolute',
+    bottom: 28,
+    color: 'rgba(255, 236, 218, 0.56)',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 2.2,
+    textAlign: 'center',
   },
   card: {
     width: '100%',
@@ -176,10 +280,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     overflow: 'hidden',
     shadowColor: '#000',
-    shadowOpacity: 0.12,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 12 },
-    elevation: 10,
+    shadowOpacity: 0.32,
+    shadowRadius: 30,
+    shadowOffset: { width: 0, height: 16 },
+    elevation: 14,
   },
   photoWrap: {
     width: '100%',

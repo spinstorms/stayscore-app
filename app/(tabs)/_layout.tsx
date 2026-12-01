@@ -15,11 +15,11 @@ type IonName = keyof typeof Ionicons.glyphMap;
 // Holidays, Watch, and Deals appear in the unfolded side rail (wideOnly) and as compact header pills on TripHome.
 const TABS: { name: string; label: string; ion: IonName; ionOn: IonName; wideOnly?: boolean }[] = [
   { name: '(trip)', label: 'Home', ion: 'sparkles-outline', ionOn: 'sparkles' },
+  { name: '(trips)', label: 'Trips', ion: 'briefcase-outline', ionOn: 'briefcase', wideOnly: true },
   { name: '(explore)', label: 'Explore', ion: 'search-outline', ionOn: 'search' },
   { name: '(map)', label: 'Map', ion: 'map-outline', ionOn: 'map' },
   { name: '(compare)', label: 'Compare', ion: 'git-compare-outline', ionOn: 'git-compare' },
   { name: '(insights)', label: 'Insights', ion: 'stats-chart-outline', ionOn: 'stats-chart' },
-  { name: '(trips)', label: 'Trips', ion: 'briefcase-outline', ionOn: 'briefcase', wideOnly: true },
   { name: '(holidays)', label: 'Holidays', ion: 'gift-outline', ionOn: 'gift', wideOnly: true },
   { name: '(watch)', label: 'Watch', ion: 'play-circle-outline', ionOn: 'play-circle', wideOnly: true },
   { name: '(deals)', label: 'Deals', ion: 'pricetag-outline', ionOn: 'pricetag', wideOnly: true },

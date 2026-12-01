@@ -295,20 +295,13 @@ export function TripHome() {
                   router.push(routes.trips() as never);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={t('Trips')}
+                accessibilityLabel={t('Plan Trip')}
+                style={[styles.headerPill, { backgroundColor: '#E8501A', borderColor: 'rgba(255,255,255,0.45)', borderWidth: 1 }]}
               >
-                <GlassSurface
-                  glassStyle="regular"
-                  interactive
-                  colorScheme="dark"
-                  style={styles.headerPill}
-                  fallbackStyle={styles.headerPillFallback}
-                >
-                  <Ionicons name="briefcase-outline" size={14} color="#FFFFFF" />
-                  <Text style={styles.headerPillText}>
-                    {tripCollections.length ? `${t('Trips')} (${tripCollections.length})` : t('Trips')}
-                  </Text>
-                </GlassSurface>
+                <Ionicons name="briefcase" size={14} color="#FFFFFF" />
+                <Text style={[styles.headerPillText, { fontWeight: '900' }]}>
+                  {tripCollections.length ? `${t('Plan Trip')} (${tripCollections.length})` : t('Plan Trip')}
+                </Text>
               </Pressable>
               <Pressable
                 onPress={() => {
@@ -380,20 +373,13 @@ export function TripHome() {
                   router.push(routes.trips() as never);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={t('My Trips')}
+                accessibilityLabel={t('Plan Trip')}
+                style={[styles.headerPill, { backgroundColor: '#E8501A', borderColor: 'rgba(255,255,255,0.45)', borderWidth: 1 }]}
               >
-                <GlassSurface
-                  glassStyle="regular"
-                  interactive
-                  colorScheme="dark"
-                  style={styles.headerPill}
-                  fallbackStyle={styles.headerPillFallback}
-                >
-                  <Ionicons name="briefcase-outline" size={14} color="#FFFFFF" />
-                  <Text style={styles.headerPillText}>
-                    {tripCollections.length ? `${t('Trips')} (${tripCollections.length})` : t('Trips')}
-                  </Text>
-                </GlassSurface>
+                <Ionicons name="briefcase" size={14} color="#FFFFFF" />
+                <Text style={[styles.headerPillText, { fontWeight: '900' }]}>
+                  {tripCollections.length ? `${t('Plan Trip')} (${tripCollections.length})` : t('Plan Trip')}
+                </Text>
               </Pressable>
             ) : null}
             <Pressable

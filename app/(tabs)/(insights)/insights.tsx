@@ -12,7 +12,7 @@ import { INSIGHTS_PAGE_URL, loadSiteInsights, SITE_URL, TIER_ORDER, type RangeSt
 import { useStayOdds } from '../../../lib/store';
 import { t } from '../../../lib/i18n';
 import { RankListModal, rankListFor, rankSlug } from '../../../components/RankListModal';
-import { Colors } from '../../../lib/theme';
+import { Colors, useThemeColors } from '../../../lib/theme';
 import { lazyTab } from '../../../components/LazyTab';
 import { withRailShortcuts } from '../../../components/RailShortcuts';
 import { useSheetTop } from '../../../lib/useSheetTop';
@@ -32,11 +32,19 @@ const fmt = (x: number) => String(Number(x.toFixed(1)));
 /** Two panels side by side on unfolded Duo (both portrait ~669pt and landscape ~950pt) & iPad. */
 const TWO_COL_MIN = 620;
 const InsightsColWidthContext = React.createContext<number | null>(null);
+const InsightsDarkContext = React.createContext<boolean>(false);
+
+function useInsightsStyles() {
+  const isDark = React.useContext(InsightsDarkContext);
+  return { styles: isDark ? DARK_STYLES : LIGHT_STYLES, isDark };
+}
 
 export function InsightsScreen() {
   const router = useRouter();
   const { hotels } = useStayOdds();
   const { isSplitScreen, horizontalPadding, width: winWidth } = useAdaptiveLayout();
+  const { isDark } = useThemeColors();
+  const styles = isDark ? DARK_STYLES : LIGHT_STYLES;
   const [contentW, setContentW] = useState(0);
   const [d, setD] = useState<SiteInsights | null>(null);
   const [loading, setLoading] = useState(true);
@@ -77,11 +85,11 @@ export function InsightsScreen() {
 
   if (loading && !d) {
     return (
-      <View style={[styles.center, { backgroundColor: '#FAF6F0', padding: 24 }]}>
+      <View style={[styles.center, { padding: 24 }]}>
         <View
           style={{
-            backgroundColor: '#FFFFFF',
-            borderColor: '#E5C4AA',
+            backgroundColor: isDark ? '#221E1B' : '#FFFFFF',
+            borderColor: isDark ? '#3A322B' : '#DFCFC0',
             borderWidth: 1,
             borderRadius: 24,
             padding: 24,
@@ -92,10 +100,10 @@ export function InsightsScreen() {
           }}
         >
           <ActivityIndicator size="large" color="#E8501A" />
-          <Text style={{ fontSize: 16, fontWeight: '800', color: '#141210', textAlign: 'center' }}>
+          <Text style={{ fontSize: 16, fontWeight: '800', color: isDark ? '#F7F3ED' : '#141210', textAlign: 'center' }}>
             Loading StayOdds Insights
           </Text>
-          <Text style={{ fontSize: 13.5, color: '#3A342E', textAlign: 'center', lineHeight: 19 }}>
+          <Text style={{ fontSize: 13.5, color: isDark ? '#CFC6BC' : '#3A342E', textAlign: 'center', lineHeight: 19 }}>
             Comparing real guest ratings against MICHELIN Keys, awards & nightly rates…
           </Text>
         </View>
@@ -131,6 +139,7 @@ export function InsightsScreen() {
   const colWidth = twoCol ? Math.floor((innerW - 14) / 2) : null;
 
   return (
+    <InsightsDarkContext.Provider value={isDark}>
     <InsightsColWidthContext.Provider value={colWidth}>
     <ScrollView
       style={styles.screen}
@@ -446,6 +455,7 @@ export function InsightsScreen() {
       )}
     </ScrollView>
     </InsightsColWidthContext.Provider>
+    </InsightsDarkContext.Provider>
   );
 }
 
@@ -456,6 +466,7 @@ function Panel({ eyebrow, title, sub, children, link: linkOverride }: { eyebrow:
   // logo on top and the link underneath, then the phone's own share sheet.
   const [copied, setCopied] = useState(false);
   const colWidth = React.useContext(InsightsColWidthContext);
+  const { styles, isDark } = useInsightsStyles();
   const link = linkOverride || (ANCHORS[eyebrow] ? `${INSIGHTS_PAGE_URL}#${ANCHORS[eyebrow]}` : INSIGHTS_PAGE_URL);
   const copyLink = async () => {
     await Clipboard.setStringAsync(link).catch(() => {});
@@ -512,7 +523,7 @@ function Panel({ eyebrow, title, sub, children, link: linkOverride }: { eyebrow:
           <Text style={[styles.sharePillText, { color: '#FFFFFF' }]}>{t('Share')}</Text>
         </Pressable>
         <Pressable onPress={copyLink} style={styles.sharePill} accessibilityRole="button" accessibilityLabel={`${t('Copy link')}: ${t(title)}`}>
-          <Ionicons name={copied ? 'checkmark' : 'link-outline'} size={16} color="#141210" />
+          <Ionicons name={copied ? 'checkmark' : 'link-outline'} size={16} color={isDark ? '#F5F2EC' : '#141210'} />
           <Text style={styles.sharePillText}>{copied ? t('Copied') : t('Copy link')}</Text>
         </Pressable>
       </View>
@@ -521,11 +532,13 @@ function Panel({ eyebrow, title, sub, children, link: linkOverride }: { eyebrow:
 }
 
 function Note({ children }: { children: React.ReactNode }) {
+  const { styles } = useInsightsStyles();
   return <Text style={styles.note}>{children}</Text>;
 }
 
 /** Dot + range rows (the website's range charts): thin line = best to worst, thick bar = middle half, dot = median. */
 function RangeRows({ rows, min }: { rows: { label: string; stat: RangeStat; logo?: string; detail?: string }[]; min: number }) {
+  const { styles } = useInsightsStyles();
   const [openRow, setOpenRow] = useState<string | null>(null);
   const pos = (v: number) => Math.max(0, Math.min(100, ((v - min) / (100 - min)) * 100));
   return (
@@ -566,111 +579,142 @@ function RangeRows({ rows, min }: { rows: { label: string; stat: RangeStat; logo
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#FAF6F0' },
-  content: { paddingTop: 14, paddingBottom: 44, gap: 14, maxWidth: 960, width: '100%', alignSelf: 'center' },
-  contentTwoCol: { maxWidth: 1400, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', rowGap: 16, columnGap: 14 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24, backgroundColor: '#FAF6F0' },
-  header: { gap: 6 },
-  eyebrow: { fontSize: 11.5, fontWeight: '800', letterSpacing: 1.3, textTransform: 'uppercase', color: '#9A3412' },
-  h1: { fontSize: 27, fontWeight: '900', color: '#141210', letterSpacing: -0.5, lineHeight: 31 },
-  h2: { fontSize: 19, fontWeight: '800', color: '#141210', lineHeight: 24 },
-  sub: { fontSize: 14, color: '#2F2A25', lineHeight: 20 },
-  panel: { backgroundColor: '#FFF6EE', borderRadius: 22, borderWidth: 1, borderColor: '#E5C4AA', padding: 16, gap: 8, overflow: 'hidden' },
-  panelWrap: { position: 'relative' },
-  bLbl: { fontSize: 11, fontWeight: '800', letterSpacing: 1.3, color: '#9A3412', textTransform: 'uppercase' },
-  bRow: { gap: 8, paddingBottom: 4 },
-  bSep: { width: 1, height: 26, backgroundColor: '#E5C4AA', marginHorizontal: 2 },
-  bAll: { minHeight: 38, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, borderColor: '#D94614', backgroundColor: '#FFFFFF', justifyContent: 'center' },
-  bAllText: { fontSize: 13.5, fontWeight: '800', color: '#9A3412' },
-  bSheet: { flex: 1, backgroundColor: '#FAF6F0', paddingTop: 12 },
-  bSheetHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingBottom: 8, borderBottomWidth: 1, borderColor: '#E5C4AA' },
-  bSearch: { flex: 1, borderWidth: 1.5, borderColor: '#E5C4AA', backgroundColor: '#FFFFFF', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, color: '#141210' },
-  bItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 13, borderBottomWidth: 1, borderColor: '#E5C4AA' },
-  bHint: { fontSize: 11, fontWeight: '700', letterSpacing: 0, textTransform: 'none', color: '#9A3412' },
-  bNav: { position: 'absolute', right: 0, top: 0, width: 38, height: 38, borderRadius: 19, borderWidth: 1.5, borderColor: '#D94614', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
-  bChip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 38, paddingHorizontal: 13, borderRadius: 999, borderWidth: 1, borderColor: '#DFC2AA', backgroundColor: '#FFFFFF' },
-  bChipOn: { backgroundColor: '#E8501A', borderColor: '#E8501A' },
-  bChipText: { fontSize: 13.5, fontWeight: '700', color: '#141210' },
-  bChipN: { fontSize: 11.5, fontWeight: '800', color: '#4A433B' },
-  bRowItem: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 },
-  bRank: { width: 22, textAlign: 'right', fontWeight: '800', color: '#9A3412' },
-  bTitle: { fontSize: 14.5, fontWeight: '700', color: '#141210' },
-  bTag: { fontSize: 11, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 99, backgroundColor: '#FFFFFF', color: '#9A3412', overflow: 'hidden', borderWidth: 1, borderColor: '#EAD0BC' },
-  bBar: { width: 58, height: 9, borderRadius: 999, backgroundColor: '#FFFFFF', overflow: 'hidden', borderWidth: 1, borderColor: '#EAD0BC' },
-  bBarFill: { height: 9, borderRadius: 999, backgroundColor: '#E8501A' },
-  bVal: { width: 40, textAlign: 'right', fontWeight: '900', fontSize: 14.5, color: '#D94614' },
-  dvTrack: { width: 72, height: 10, position: 'relative' },
-  dvMid: { position: 'absolute', left: '50%', top: -3, bottom: -3, width: 1, backgroundColor: '#C9AD96' },
-  dvFill: { position: 'absolute', top: 0, bottom: 0, borderRadius: 5 },
-  bStats: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  bStat: { flexGrow: 1, flexBasis: '44%', minWidth: 120, borderWidth: 1, borderColor: '#E5C4AA', borderRadius: 14, padding: 12, backgroundColor: '#FFFFFF' },
-  bStatBig: { fontSize: 25, fontWeight: '900', color: '#D94614', letterSpacing: -0.6 },
-  bMore: { alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 14, minHeight: 38, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: '#DFC2AA', backgroundColor: '#FFFFFF' },
-  shareRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 8 },
-  sharePill: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: '#DFC2AA', backgroundColor: '#FFFFFF' },
-  sharePillMain: { backgroundColor: '#E8501A', borderColor: '#E8501A' },
-  sharePillText: { fontSize: 13.5, fontWeight: '700', color: '#141210' },
-  shareBrand: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, marginBottom: 4 },
-  shareBrandLeft: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
-  shareLogo: { width: 18, height: 18, borderRadius: 5 },
-  shareBrandText: { fontSize: 18, fontWeight: '900', color: '#141210', letterSpacing: -0.3 },
-  shareKicker: { fontSize: 10.5, fontWeight: '800', letterSpacing: 1.1, color: '#9A3412', flexShrink: 1 },
-  shareFoot: { marginTop: 8, fontSize: 11.5, fontWeight: '600', color: '#4A433B' },
-  note: { borderTopWidth: 1, borderTopColor: '#E5C4AA', paddingTop: 12, marginTop: 4, fontSize: 14, color: '#2F2A25', lineHeight: 20 },
-  body: { fontSize: 14, color: '#141210', lineHeight: 20 },
-  small: { fontSize: 12.5, color: '#2F2A25', lineHeight: 18 },
-  muted: { fontSize: 12, color: '#4A433B' },
-  bold: { fontWeight: '800', color: '#141210' },
-  accentBold: { fontWeight: '800', color: '#D94614' },
-  link: { fontWeight: '700', color: '#141210', textDecorationLine: 'underline', textDecorationColor: '#D94614' },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
-  tag: {
-    alignSelf: 'flex-start',
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#9A3412',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#EAD0BC',
-    borderRadius: 99,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    overflow: 'hidden',
-  },
-  rowBlock: { gap: 4, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: '#F2D7C3' },
-  track: { height: 14, borderRadius: 99, backgroundColor: '#FFFFFF', marginTop: 6, justifyContent: 'center' },
-  trackFill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 99, backgroundColor: '#F9CBB4' },
-  trackDot: { position: 'absolute', width: 20, height: 20, marginLeft: -10, borderRadius: 10, backgroundColor: '#E8501A', borderWidth: 3, borderColor: '#FFFFFF' },
-  trackEnds: { flexDirection: 'row', justifyContent: 'space-between' },
-  rankBig: { fontSize: 18, fontWeight: '900', color: '#E8501A' },
-  listRow: { paddingVertical: 4 },
-  grid2: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  idea: { flexGrow: 1, flexBasis: 240, borderWidth: 1, borderColor: '#F2D7C3', backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14, gap: 4, marginBottom: 2 },
-  ideaTitle: { fontSize: 15.5, fontWeight: '800', color: '#1B1A17' },
-  bigNum: { fontSize: 32, fontWeight: '900', color: '#E8501A', letterSpacing: -0.8 },
-  oursRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  oursBarWrap: { flex: 1, flexDirection: 'row' },
-  oursPos: { justifyContent: 'flex-start', borderLeftWidth: 2, borderLeftColor: '#E2CBB8' },
-  oursNeg: { justifyContent: 'flex-end', borderRightWidth: 2, borderRightColor: '#E2CBB8' },
-  oursBar: { height: 10, borderRadius: 99 },
-  oursGap: { width: 40, textAlign: 'right', fontWeight: '800', color: '#1B1A17' },
-  waterRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  waterTrack: { flex: 1, height: 12, borderRadius: 99, backgroundColor: '#FFFFFF', overflow: 'hidden' },
-  cta: { alignSelf: 'flex-start', backgroundColor: '#E8501A', borderRadius: 12, paddingHorizontal: 18, paddingVertical: 11 },
-  ctaText: { color: '#FFFFFF', fontWeight: '800', fontSize: 14 },
-  foot: { fontSize: 12, color: '#6B6257', lineHeight: 18 },
-  rrAxis: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 },
-  rrRow: { paddingVertical: 6, gap: 4 },
-  rrLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  rrLogo: { width: 28, height: 18 },
-  rrLabel: { flex: 1, fontSize: 13, fontWeight: '700', color: '#1B1A17' },
-  rrValue: { fontSize: 13, fontWeight: '800', color: '#E8501A' },
-  rrTrack: { height: 16, justifyContent: 'center' },
-  rrThin: { position: 'absolute', height: 2, backgroundColor: '#D6BFA9', borderRadius: 1 },
-  rrThick: { position: 'absolute', height: 8, backgroundColor: '#F9CBB4', borderRadius: 4 },
-  rrDot: { position: 'absolute', width: 12, height: 12, marginLeft: -6, borderRadius: 6, backgroundColor: '#E8501A' },
-});
+function makeStyles(isDark: boolean) {
+  const pageBg = isDark ? '#12100E' : '#EFE6DA';
+  const panelBg = isDark ? '#221E1B' : '#FFFFFF';
+  const subSurface = isDark ? '#191614' : '#FAF4EC';
+  const border = isDark ? '#3A322B' : '#DFCFC0';
+  const borderSoft = isDark ? '#2F2822' : '#EBE0D4';
+  const ink = isDark ? '#F7F3ED' : '#141210';
+  const body = isDark ? '#D4CBC1' : '#2F2A25';
+  const muted = isDark ? '#A59B90' : '#574E45';
+  const accent = '#E8501A';
+  const deep = isDark ? '#FF8454' : '#9A3412';
+  const barTrack = isDark ? '#302923' : '#F2E7DA';
+  const barWarm = isDark ? '#7C351B' : '#F9CBB4';
+
+  return StyleSheet.create({
+    screen: { flex: 1, backgroundColor: pageBg },
+    content: { paddingTop: 10, paddingBottom: 44, gap: 14, maxWidth: 960, width: '100%', alignSelf: 'center' },
+    contentTwoCol: { maxWidth: 1400, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', rowGap: 16, columnGap: 14 },
+    center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24, backgroundColor: pageBg },
+    header: { gap: 6 },
+    eyebrow: { fontSize: 11.5, fontWeight: '800', letterSpacing: 1.3, textTransform: 'uppercase', color: deep },
+    h1: { fontSize: 27, fontWeight: '900', color: ink, letterSpacing: -0.5, lineHeight: 31 },
+    h2: { fontSize: 19, fontWeight: '800', color: ink, lineHeight: 24 },
+    sub: { fontSize: 14, color: body, lineHeight: 20 },
+    panel: {
+      backgroundColor: panelBg,
+      borderRadius: 22,
+      borderWidth: 1,
+      borderColor: border,
+      padding: 16,
+      gap: 8,
+      overflow: 'hidden',
+      shadowColor: '#000',
+      shadowOpacity: isDark ? 0.22 : 0.06,
+      shadowRadius: 12,
+      shadowOffset: { width: 0, height: 4 },
+      elevation: 2,
+    },
+    panelWrap: { position: 'relative' },
+    bLbl: { fontSize: 11, fontWeight: '800', letterSpacing: 1.3, color: deep, textTransform: 'uppercase' },
+    bRow: { gap: 8, paddingBottom: 4 },
+    bSep: { width: 1, height: 26, backgroundColor: border, marginHorizontal: 2 },
+    bAll: { minHeight: 38, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, borderColor: accent, backgroundColor: panelBg, justifyContent: 'center' },
+    bAllText: { fontSize: 13.5, fontWeight: '800', color: deep },
+    bSheet: { flex: 1, backgroundColor: pageBg, paddingTop: 12 },
+    bSheetHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingBottom: 8, borderBottomWidth: 1, borderColor: border },
+    bSearch: { flex: 1, borderWidth: 1.5, borderColor: border, backgroundColor: panelBg, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, color: ink },
+    bItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 13, borderBottomWidth: 1, borderColor: borderSoft },
+    bHint: { fontSize: 11, fontWeight: '700', letterSpacing: 0, textTransform: 'none', color: deep },
+    bNav: { position: 'absolute', right: 0, top: 0, width: 38, height: 38, borderRadius: 19, borderWidth: 1.5, borderColor: accent, backgroundColor: panelBg, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
+    bChip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 38, paddingHorizontal: 13, borderRadius: 999, borderWidth: 1, borderColor: border, backgroundColor: panelBg },
+    bChipOn: { backgroundColor: accent, borderColor: accent },
+    bChipText: { fontSize: 13.5, fontWeight: '700', color: ink },
+    bChipN: { fontSize: 11.5, fontWeight: '800', color: muted },
+    bRowItem: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 },
+    bRank: { width: 22, textAlign: 'right', fontWeight: '800', color: deep },
+    bTitle: { fontSize: 14.5, fontWeight: '700', color: ink },
+    bTag: { fontSize: 11, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 99, backgroundColor: subSurface, color: deep, overflow: 'hidden', borderWidth: 1, borderColor: borderSoft },
+    bBar: { width: 58, height: 9, borderRadius: 999, backgroundColor: barTrack, overflow: 'hidden', borderWidth: 1, borderColor: borderSoft },
+    bBarFill: { height: 9, borderRadius: 999, backgroundColor: accent },
+    bVal: { width: 40, textAlign: 'right', fontWeight: '900', fontSize: 14.5, color: deep },
+    dvTrack: { width: 72, height: 10, position: 'relative' },
+    dvMid: { position: 'absolute', left: '50%', top: -3, bottom: -3, width: 1, backgroundColor: border },
+    dvFill: { position: 'absolute', top: 0, bottom: 0, borderRadius: 5 },
+    bStats: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    bStat: { flexGrow: 1, flexBasis: '44%', minWidth: 120, borderWidth: 1, borderColor: borderSoft, borderRadius: 14, padding: 12, backgroundColor: subSurface },
+    bStatBig: { fontSize: 25, fontWeight: '900', color: accent, letterSpacing: -0.6 },
+    bMore: { alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 14, minHeight: 38, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: border, backgroundColor: subSurface },
+    shareRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 8 },
+    sharePill: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: border, backgroundColor: panelBg },
+    sharePillMain: { backgroundColor: accent, borderColor: accent },
+    sharePillText: { fontSize: 13.5, fontWeight: '700', color: ink },
+    shareBrand: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, marginBottom: 4 },
+    shareBrandLeft: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
+    shareLogo: { width: 18, height: 18, borderRadius: 5 },
+    shareBrandText: { fontSize: 18, fontWeight: '900', color: ink, letterSpacing: -0.3 },
+    shareKicker: { fontSize: 10.5, fontWeight: '800', letterSpacing: 1.1, color: deep, flexShrink: 1 },
+    shareFoot: { marginTop: 8, fontSize: 11.5, fontWeight: '600', color: muted },
+    note: { borderTopWidth: 1, borderTopColor: borderSoft, paddingTop: 12, marginTop: 4, fontSize: 14, color: body, lineHeight: 20 },
+    body: { fontSize: 14, color: ink, lineHeight: 20 },
+    small: { fontSize: 12.5, color: body, lineHeight: 18 },
+    muted: { fontSize: 12, color: muted },
+    bold: { fontWeight: '800', color: ink },
+    accentBold: { fontWeight: '800', color: deep },
+    link: { fontWeight: '700', color: ink, textDecorationLine: 'underline', textDecorationColor: accent },
+    tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+    tag: {
+      alignSelf: 'flex-start',
+      fontSize: 11,
+      fontWeight: '700',
+      color: deep,
+      backgroundColor: subSurface,
+      borderWidth: 1,
+      borderColor: borderSoft,
+      borderRadius: 99,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      overflow: 'hidden',
+    },
+    rowBlock: { gap: 4, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: borderSoft },
+    track: { height: 14, borderRadius: 99, backgroundColor: barTrack, marginTop: 6, justifyContent: 'center' },
+    trackFill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 99, backgroundColor: barWarm },
+    trackDot: { position: 'absolute', width: 20, height: 20, marginLeft: -10, borderRadius: 10, backgroundColor: accent, borderWidth: 3, borderColor: panelBg },
+    trackEnds: { flexDirection: 'row', justifyContent: 'space-between' },
+    rankBig: { fontSize: 18, fontWeight: '900', color: accent },
+    listRow: { paddingVertical: 4 },
+    grid2: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+    idea: { flexGrow: 1, flexBasis: 240, borderWidth: 1, borderColor: borderSoft, backgroundColor: subSurface, borderRadius: 16, padding: 14, gap: 4, marginBottom: 2 },
+    ideaTitle: { fontSize: 15.5, fontWeight: '800', color: ink },
+    bigNum: { fontSize: 32, fontWeight: '900', color: accent, letterSpacing: -0.8 },
+    oursRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    oursBarWrap: { flex: 1, flexDirection: 'row' },
+    oursPos: { justifyContent: 'flex-start', borderLeftWidth: 2, borderLeftColor: border },
+    oursNeg: { justifyContent: 'flex-end', borderRightWidth: 2, borderRightColor: border },
+    oursBar: { height: 10, borderRadius: 99 },
+    oursGap: { width: 40, textAlign: 'right', fontWeight: '800', color: ink },
+    waterRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    waterTrack: { flex: 1, height: 12, borderRadius: 99, backgroundColor: barTrack, overflow: 'hidden' },
+    cta: { alignSelf: 'flex-start', backgroundColor: accent, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 11 },
+    ctaText: { color: '#FFFFFF', fontWeight: '800', fontSize: 14 },
+    foot: { fontSize: 12, color: muted, lineHeight: 18 },
+    rrAxis: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 },
+    rrRow: { paddingVertical: 6, gap: 4 },
+    rrLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    rrLogo: { width: 28, height: 18 },
+    rrLabel: { flex: 1, fontSize: 13, fontWeight: '700', color: ink },
+    rrValue: { fontSize: 13, fontWeight: '800', color: accent },
+    rrTrack: { height: 16, justifyContent: 'center' },
+    rrThin: { position: 'absolute', height: 2, backgroundColor: border, borderRadius: 1 },
+    rrThick: { position: 'absolute', height: 8, backgroundColor: barWarm, borderRadius: 4 },
+    rrDot: { position: 'absolute', width: 12, height: 12, marginLeft: -6, borderRadius: 6, backgroundColor: accent },
+  });
+}
+
+const LIGHT_STYLES = makeStyles(false);
+const DARK_STYLES = makeStyles(true);
 
 export default lazyTab(withRailShortcuts(InsightsScreen));
 
@@ -698,12 +742,13 @@ const gbp = (x: number) => `£${x.toLocaleString('en-GB')}`;
 
 /** price against quality: a bar either side of zero (green above its price level, orange below) */
 function VRow({ rank, title, sub, price, vs, onPress }: { rank?: number; title: string; sub?: string; price: number; vs: number; onPress?: () => void }) {
+  const { styles, isDark } = useInsightsStyles();
   const w = Math.min(50, (Math.abs(vs) / 6) * 50);
   return (
     <Pressable onPress={onPress} disabled={!onPress} style={styles.bRowItem}>
       <Text style={styles.bRank}>{rank ?? ''}</Text>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={[styles.bTitle, onPress && { color: Colors.accentDark }]} numberOfLines={2}>{title}</Text>
+        <Text style={[styles.bTitle, onPress && { color: isDark ? '#FF8454' : Colors.accentDark }]} numberOfLines={2}>{title}</Text>
         {sub ? <Text style={styles.muted}>{sub}</Text> : null}
       </View>
       <Text style={[styles.muted, { width: 58, textAlign: 'right', fontWeight: '700' }]}>{gbp(price)}</Text>
@@ -721,6 +766,7 @@ const hotelsWord = (k: number) => `${k} ${k === 1 ? 'hotel' : 'hotels'}`;
 function BrandTabs({ index, value, onChange }: { index: BrandIndex; value: string; onChange: (k: string) => void }) {
   // Same as stayodds.com (layout B): one row of all hotels, the groups and the biggest brands, then
   // "All N brands", which opens a sheet listing every brand with search.
+  const { styles, isDark } = useInsightsStyles();
   const { width } = useWindowDimensions();
   const showTop = width >= 700;
   const sheetTop = useSheetTop();
@@ -756,19 +802,19 @@ function BrandTabs({ index, value, onChange }: { index: BrandIndex; value: strin
               value={q}
               onChangeText={setQ}
               placeholder={`${t('Search brands')}…`}
-              placeholderTextColor={Colors.inkMuted}
+              placeholderTextColor={isDark ? '#A59B90' : Colors.inkMuted}
               style={styles.bSearch}
               autoCorrect={false}
               clearButtonMode="while-editing"
             />
             <Pressable onPress={() => setOpen(false)} style={{ padding: 10 }} accessibilityRole="button" accessibilityLabel={t('Close')}>
-              <Ionicons name="close" size={24} color={Colors.inkPrimary} />
+              <Ionicons name="close" size={24} color={isDark ? '#F7F3ED' : Colors.inkPrimary} />
             </Pressable>
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
             {shown.map((k) => (
               <Pressable key={k} onPress={() => { setOpen(false); onChange(k); }} style={styles.bItem}>
-                <Text style={[styles.bTitle, value === k && { color: '#C2410C' }]}>{index.tabs[k].name}</Text>
+                <Text style={[styles.bTitle, value === k && { color: isDark ? '#FF8454' : '#C2410C' }]}>{index.tabs[k].name}</Text>
                 <Text style={styles.bChipN}>{index.tabs[k].n}</Text>
               </Pressable>
             ))}
@@ -781,18 +827,19 @@ function BrandTabs({ index, value, onChange }: { index: BrandIndex; value: strin
 }
 
 function BRow({ rank, title, sub, value, score, onPress, chips, onFirstChip }: { rank?: number; title: string; sub?: string; value: string; score: number; onPress?: () => void; chips?: string[]; onFirstChip?: () => void }) {
+  const { styles, isDark } = useInsightsStyles();
   return (
     <Pressable onPress={onPress} disabled={!onPress} style={styles.bRowItem}>
       <Text style={styles.bRank}>{rank ?? ''}</Text>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={[styles.bTitle, onPress && { color: Colors.accentDark }]} numberOfLines={2}>{title}</Text>
+        <Text style={[styles.bTitle, onPress && { color: isDark ? '#FF8454' : Colors.accentDark }]} numberOfLines={2}>{title}</Text>
         {sub ? <Text style={styles.muted}>{sub}</Text> : null}
         {chips && chips.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 3 }}>
             {chips.map((c, i) =>
               i === 0 && onFirstChip ? (
                 <Pressable key={c} onPress={onFirstChip} hitSlop={6}>
-                  <Text style={[styles.bTag, { backgroundColor: '#EEF2F6' }]}>{`${c} ›`}</Text>
+                  <Text style={[styles.bTag, !isDark && { backgroundColor: '#EEF2F6' }]}>{`${c} ›`}</Text>
                 </Pressable>
               ) : (
                 <Text key={c} style={styles.bTag}>{c}</Text>
@@ -808,6 +855,7 @@ function BRow({ rank, title, sub, value, score, onPress, chips, onFirstChip }: {
 }
 
 function BrandView({ brandKey, open, openList }: { brandKey: string; open: (id: string) => void; openList: (id: string) => void }) {
+  const { styles } = useInsightsStyles();
   const [d, setD] = useState<BrandData | null>(null);
   const [failed, setFailed] = useState(false);
   const [all, setAll] = useState(false);

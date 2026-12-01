@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.28)',
     borderRadius: 22,
     padding: 16,
-    marginTop: 8,
+    marginTop: 2,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,

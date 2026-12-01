@@ -3,12 +3,13 @@ import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DealsScreen } from '../app/(tabs)/(deals)/deals';
 import { HolidaysScreen } from '../app/(tabs)/(holidays)/holidays';
 import { WatchScreen } from '../app/(tabs)/(watch)/watch';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
-import { useAdaptiveLayout } from '../lib/layout';
+import { useAdaptiveLayout, useSideInsetStyle } from '../lib/layout';
 import { useThemeColors } from '../lib/theme';
 import { TripsBuilderScreen } from './TripsBuilderScreen';
 import { HubSection, UnchartedHubBar } from './UnchartedHubBar';
@@ -25,8 +26,7 @@ const TITLES: Record<HubSection, string> = {
 
 /**
  * Unified Trips · Watch · Deals · Holidays Hub with true spring slide-over transitions,
- * always-visible `← Home` return pill + native back button, and synced iOS Duo
- * side-rail active highlight (`selected`).
+ * compact single-row top switcher on Duo/wide screens, and synced orange backdrop on Watch.
  */
 export function UnchartedHubScreen({ initialSection }: { initialSection: HubSection }) {
   const router = useRouter();
@@ -39,7 +39,11 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
   });
   const [paneW, setPaneW] = useState(0);
   const { isDark } = useThemeColors();
-  const { horizontalPadding } = useAdaptiveLayout();
+  const { horizontalPadding, isSplitScreen, width } = useAdaptiveLayout();
+  const sidePadding = useSideInsetStyle();
+  const insets = useSafeAreaInsets();
+  const bottomPad = process.env.EXPO_OS === 'android' ? { paddingBottom: insets.bottom } : null;
+  const inlineTopBar = isSplitScreen || width >= 540;
 
   const index = ORDER.indexOf(active);
   const offset = useSharedValue(0);
@@ -97,6 +101,7 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
           headerStyle: { backgroundColor: isWatch ? '#E8501A' : pageBg },
           headerTintColor: isWatch ? '#FFFFFF' : '#E8501A',
           headerTitleStyle: { fontWeight: '800', color: isWatch ? '#FFFFFF' : pillInk },
+          contentStyle: { backgroundColor: pageBg, ...sidePadding, ...bottomPad },
         }}
       />
 
@@ -130,28 +135,25 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
         </Stack.Toolbar>
       ) : null}
 
-      <View style={[styles.barWrap, { paddingHorizontal: horizontalPadding }]}>
-        <View style={styles.topUtilityRow}>
-          <Pressable
-            onPress={goHome}
-            accessibilityRole="button"
-            accessibilityLabel={t('Return to Home')}
-            style={[styles.homePill, { backgroundColor: pillBg, borderColor: pillBorder }]}
-          >
-            <Ionicons name="arrow-back" size={15} color="#E8501A" />
-            <Text style={[styles.homePillText, { color: pillInk }]}>{t('Home')}</Text>
-          </Pressable>
-          <Text
-            style={[
-              styles.sectionLabel,
-              { color: isWatch ? '#FFFFFF' : isDark ? '#F5F2EC' : '#1B1A17' },
-            ]}
-            numberOfLines={1}
-          >
-            {t(TITLES[active])}
-          </Text>
+      <View
+        style={[
+          styles.barWrap,
+          inlineTopBar && styles.barWrapInline,
+          { paddingHorizontal: horizontalPadding },
+        ]}
+      >
+        <Pressable
+          onPress={goHome}
+          accessibilityRole="button"
+          accessibilityLabel={t('Return to Home')}
+          style={[styles.homePill, { backgroundColor: pillBg, borderColor: pillBorder }]}
+        >
+          <Ionicons name="arrow-back" size={14} color="#E8501A" />
+          <Text style={[styles.homePillText, { color: pillInk }]}>{t('Home')}</Text>
+        </Pressable>
+        <View style={inlineTopBar ? styles.barFlex : undefined}>
+          <UnchartedHubBar active={active} onSelect={select} onOrange={isWatch} />
         </View>
-        <UnchartedHubBar active={active} onSelect={select} onOrange={isWatch} />
       </View>
 
       {paneW > 0 ? (
@@ -177,33 +179,34 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
 const styles = StyleSheet.create({
   screen: { flex: 1, overflow: 'hidden' },
   barWrap: {
-    gap: 10,
-    paddingTop: 10,
+    gap: 6,
+    paddingTop: 4,
     paddingBottom: 2,
   },
-  topUtilityRow: {
+  barWrapInline: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     gap: 10,
+    paddingTop: 2,
+    paddingBottom: 4,
+  },
+  barFlex: {
+    flex: 1,
+    minWidth: 0,
   },
   homePill: {
+    alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 13,
-    paddingVertical: 8,
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
     borderRadius: 999,
     borderWidth: 1,
   },
   homePillText: {
     fontSize: 13,
     fontWeight: '800',
-  },
-  sectionLabel: {
-    fontSize: 13.5,
-    fontWeight: '800',
-    letterSpacing: -0.2,
   },
   track: { flex: 1, flexDirection: 'row' },
   pane: { flex: 1, height: '100%' },

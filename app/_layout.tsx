@@ -71,7 +71,14 @@ function RootStack() {
         options={{
           title: t('Episodes & Shorts'),
           headerBackTitle: 'Back',
-          ...hubHeader,
+          headerStyle: { backgroundColor: '#E8501A' },
+          headerTintColor: '#FFFFFF',
+          headerTitleStyle: {
+            fontWeight: '800' as const,
+            color: '#FFFFFF',
+            fontFamily: Fonts.sansBold,
+          },
+          contentStyle: { backgroundColor: '#E8501A', ...sidePadding, ...bottomPad },
         }}
       />
       <Stack.Screen

@@ -281,7 +281,7 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { paddingTop: 14, paddingBottom: 44, gap: 10, maxWidth: 1100, width: '100%', alignSelf: 'center' },
+  content: { paddingTop: 4, paddingBottom: 44, gap: 10, maxWidth: 1100, width: '100%', alignSelf: 'center' },
   eyebrow: { fontSize: 11.5, fontWeight: '800', letterSpacing: 1.4, textTransform: 'uppercase' },
   h1: { fontSize: 26, fontWeight: '900', letterSpacing: -0.5, lineHeight: 31 },
   h2: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },

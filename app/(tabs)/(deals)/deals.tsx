@@ -16,7 +16,7 @@ import { openExternalUrl } from '../../../lib/api';
 import { BRAND } from '../../../lib/brand';
 import { useAdaptiveLayout } from '../../../lib/layout';
 import { useStayOdds } from '../../../lib/store';
-import { Colors } from '../../../lib/theme';
+import { useThemeColors } from '../../../lib/theme';
 import type { AffiliateDeal } from '../../../lib/types';
 import { lazyTab } from '../../../components/LazyTab';
 import { UnchartedHubBar } from '../../../components/UnchartedHubBar';
@@ -27,6 +27,20 @@ type DealSection = 'all' | 'promos' | 'gear';
 export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const { deals, refreshing, refresh } = useStayOdds();
   const { isSplitScreen, gridColumns, horizontalPadding } = useAdaptiveLayout();
+  const { isDark } = useThemeColors();
+
+  const dc = {
+    pageBg: isDark ? '#12100E' : '#FAF6F0',
+    cardBg: isDark ? '#211D1A' : '#FFEFE4',
+    surface: isDark ? '#191614' : '#FFFFFF',
+    border: isDark ? '#352D27' : '#F2D7C3',
+    ink: isDark ? '#F5F2EC' : '#1B1A17',
+    sub: isDark ? '#C8BFB5' : '#4A443C',
+    muted: isDark ? '#9E948A' : '#6B6257',
+    deep: isDark ? '#FF8454' : '#C2410C',
+    copiedBg: isDark ? '#132A1C' : '#F0FDF4',
+    ctaDark: isDark ? '#332C26' : '#1B1A17',
+  };
 
   const [section, setSection] = useState<DealSection>('all');
   const [query, setQuery] = useState('');
@@ -70,25 +84,35 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
 
   return (
     <ScrollView
-      style={styles.screen}
+      style={[styles.screen, { backgroundColor: dc.pageBg }]}
       contentContainerStyle={{ paddingBottom: 40 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor="#E8501A" />}
     >
       {!embedded ? (
-        <View style={{ paddingHorizontal: horizontalPadding, paddingTop: 12 }}>
+        <View style={{ paddingHorizontal: horizontalPadding, paddingTop: 10 }}>
           <UnchartedHubBar active="deals" />
         </View>
       ) : null}
 
-      {/* ShareCardV2 Warm Apricot Header Card */}
-      <View style={[styles.banner, { marginHorizontal: horizontalPadding }]}>
-        <Text style={styles.bannerEyebrow}>{t('PERSONALLY CURATED PERKS & FILMING KIT')}</Text>
-        <Text style={styles.bannerTitle}>{t('Our Active Discount Codes & Gear')}</Text>
-        <Text style={styles.bannerSub}>
+      {/* ShareCardV2 Warm Apricot / Dark Charcoal Header Card */}
+      <View
+        style={[
+          styles.banner,
+          {
+            marginHorizontal: horizontalPadding,
+            marginTop: embedded ? 4 : 8,
+            backgroundColor: dc.cardBg,
+            borderColor: dc.border,
+          },
+        ]}
+      >
+        <Text style={[styles.bannerEyebrow, { color: dc.deep }]}>{t('PERSONALLY CURATED PERKS & FILMING KIT')}</Text>
+        <Text style={[styles.bannerTitle, { color: dc.ink }]}>{t('Our Active Discount Codes & Gear')}</Text>
+        <Text style={[styles.bannerSub, { color: dc.sub }]}>
           Tap any code to copy instantly — our hand-picked travel eSIM discounts, points offers, and filming kit.
         </Text>
 
-        <View style={styles.segmentWrap}>
+        <View style={[styles.segmentWrap, { backgroundColor: dc.surface, borderColor: dc.border }]}>
           {(
             [
               ['all', `All (${deals.length})`],
@@ -101,25 +125,25 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
               style={[styles.segBtn, section === key && styles.segBtnActive]}
               onPress={() => setSection(key)}
             >
-              <Text style={[styles.segText, section === key && styles.segTextActive]}>{label}</Text>
+              <Text style={[styles.segText, { color: dc.sub }, section === key && styles.segTextActive]}>{label}</Text>
             </Pressable>
           ))}
         </View>
       </View>
 
       <View style={{ paddingHorizontal: horizontalPadding, paddingTop: 12 }}>
-        <View style={styles.searchBar}>
-          <Ionicons name="search" size={16} color="#6B6257" />
+        <View style={[styles.searchBar, { backgroundColor: dc.surface, borderColor: dc.border }]}>
+          <Ionicons name="search" size={16} color={dc.muted} />
           <TextInput
-            style={styles.searchInput}
+            style={[styles.searchInput, { color: dc.ink }]}
             value={query}
             onChangeText={setQuery}
             placeholder="Search eSIM, Amex, Holafly, DJI, Insta360, Wise..."
-            placeholderTextColor="#6B6257"
+            placeholderTextColor={dc.muted}
           />
           {query ? (
             <Pressable onPress={() => setQuery('')}>
-              <Ionicons name="close-circle" size={18} color="#6B6257" />
+              <Ionicons name="close-circle" size={18} color={dc.muted} />
             </Pressable>
           ) : null}
         </View>
@@ -141,6 +165,7 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
               key={deal.id}
               style={[
                 styles.dealCard,
+                { backgroundColor: dc.cardBg, borderColor: dc.border },
                 deal.featured && styles.dealCardFeatured,
                 isSplitScreen && {
                   width: gridColumns >= 3 ? '31.8%' : '48.6%',
@@ -148,8 +173,8 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
               ]}
             >
               <View style={styles.dealTopRow}>
-                <View style={styles.catChip}>
-                  <Text style={styles.catChipText}>
+                <View style={[styles.catChip, { backgroundColor: dc.surface }]}>
+                  <Text style={[styles.catChipText, { color: dc.deep }]}>
                     {deal.category || (isPromo ? 'Travel Perk' : 'Gear')}
                   </Text>
                 </View>
@@ -160,19 +185,23 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
                 ) : null}
               </View>
 
-              <Text style={styles.dealTitle}>{deal.title}</Text>
+              <Text style={[styles.dealTitle, { color: dc.ink }]}>{deal.title}</Text>
               {deal.description ? (
-                <Text style={styles.dealDesc}>{deal.description}</Text>
+                <Text style={[styles.dealDesc, { color: dc.sub }]}>{deal.description}</Text>
               ) : null}
 
               {deal.promoCode ? (
                 <Pressable
-                  style={[styles.codeRow, isCopied && styles.codeRowCopied]}
+                  style={[
+                    styles.codeRow,
+                    { backgroundColor: dc.surface },
+                    isCopied && [styles.codeRowCopied, { backgroundColor: dc.copiedBg }],
+                  ]}
                   onPress={() => handleCopyCode(deal)}
                 >
                   <View>
-                    <Text style={styles.codeLabel}>{t('PROMO CODE')}</Text>
-                    <Text style={styles.codeValue}>{deal.promoCode}</Text>
+                    <Text style={[styles.codeLabel, { color: dc.muted }]}>{t('PROMO CODE')}</Text>
+                    <Text style={[styles.codeValue, { color: dc.ink }]}>{deal.promoCode}</Text>
                   </View>
                   <View style={[styles.copyPill, isCopied && styles.copyPillCopied]}>
                     <Ionicons
@@ -188,7 +217,7 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
               ) : null}
 
               <Pressable
-                style={[styles.ctaBtn, !isPromo && styles.ctaBtnDark]}
+                style={[styles.ctaBtn, !isPromo && { backgroundColor: dc.ctaDark }]}
                 onPress={() => openExternalUrl(deal.url)}
               >
                 <Text style={styles.ctaBtnText}>{deal.buttonLabel || 'Claim Offer'}</Text>
@@ -204,18 +233,18 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
         style={{
           marginHorizontal: horizontalPadding,
           marginTop: 18,
-          backgroundColor: '#FFEFE4',
+          backgroundColor: dc.cardBg,
           borderWidth: 1,
-          borderColor: '#F2D7C3',
+          borderColor: dc.border,
           borderRadius: 22,
           padding: 16,
           gap: 10,
         }}
       >
-        <Text style={{ color: '#1B1A17', fontSize: 15.5, fontWeight: '800' }}>
+        <Text style={{ color: dc.ink, fontSize: 15.5, fontWeight: '800' }}>
           StayOdds. Community &amp; Support
         </Text>
-        <Text style={{ color: '#4A443C', fontSize: 12.5, lineHeight: 18 }}>
+        <Text style={{ color: dc.sub, fontSize: 12.5, lineHeight: 18 }}>
           Missing a resort, spotted a renovation, or want to read how our scoring works?
         </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -233,34 +262,39 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
           <Pressable
             onPress={() => setFeedbackOpen(true)}
             style={{
-              backgroundColor: '#FFFFFF',
+              backgroundColor: dc.surface,
               borderWidth: 1,
-              borderColor: '#F2D7C3',
+              borderColor: dc.border,
               paddingHorizontal: 14,
               paddingVertical: 10,
               borderRadius: 999,
             }}
           >
-            <Text style={{ color: '#1B1A17', fontSize: 12.5, fontWeight: '700' }}>{t('Send Feedback')}</Text>
+            <Text style={{ color: dc.ink, fontSize: 12.5, fontWeight: '700' }}>{t('Send Feedback')}</Text>
           </Pressable>
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 4 }}>
           <Pressable onPress={() => openExternalUrl(BRAND.aboutUrl)}>
-            <Text style={{ color: '#C2410C', fontSize: 12.5, fontWeight: '700' }}>About Us ↗</Text>
+            <Text style={{ color: dc.deep, fontSize: 12.5, fontWeight: '700' }}>About Us ↗</Text>
           </Pressable>
           <Pressable onPress={() => openExternalUrl(BRAND.faqUrl)}>
-            <Text style={{ color: '#C2410C', fontSize: 12.5, fontWeight: '700' }}>FAQ &amp; Scoring ↗</Text>
+            <Text style={{ color: dc.deep, fontSize: 12.5, fontWeight: '700' }}>FAQ &amp; Scoring ↗</Text>
           </Pressable>
           <Pressable onPress={() => openExternalUrl(BRAND.contactUrl)}>
-            <Text style={{ color: '#C2410C', fontSize: 12.5, fontWeight: '700' }}>Contact ↗</Text>
+            <Text style={{ color: dc.deep, fontSize: 12.5, fontWeight: '700' }}>Contact ↗</Text>
           </Pressable>
         </View>
       </View>
 
       {/* Affiliate Disclosure */}
-      <View style={[styles.disclosure, { marginHorizontal: horizontalPadding }]}>
-        <Ionicons name="information-circle-outline" size={16} color="#6B6257" />
-        <Text style={styles.disclosureText}>
+      <View
+        style={[
+          styles.disclosure,
+          { marginHorizontal: horizontalPadding, backgroundColor: dc.surface, borderColor: dc.border },
+        ]}
+      >
+        <Ionicons name="information-circle-outline" size={16} color={dc.muted} />
+        <Text style={[styles.disclosureText, { color: dc.muted }]}>
           Disclosure: Links on this screen may be affiliate or referral links. If you book or purchase through them, The Uncharted Itinerary earns a small commission at no extra cost to you. As an Amazon Associate, we earn from qualifying purchases.
         </Text>
       </View>

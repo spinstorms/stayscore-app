@@ -116,6 +116,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   // Share image modal
   const [shareCardOpen, setShareCardOpen] = useState(false);
 
+  // Compact dropdown modals (Currency, Month, Export/More)
+  const [currencyMenuOpen, setCurrencyMenuOpen] = useState(false);
+  const [monthMenuOpen, setMonthMenuOpen] = useState(false);
+  const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
+
   // Transport leg modal
   const [legEditor, setLegEditor] = useState<{
     from: Hotel;
@@ -731,6 +736,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         contentContainerStyle={[
           styles.content,
           {
+            paddingTop: embedded ? 4 : 10,
             paddingHorizontal: horizontalPadding,
             paddingBottom: insets.bottom + 64,
           },
@@ -739,10 +745,12 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       >
         {!embedded ? <UnchartedHubBar active="trips" /> : null}
 
-        <View style={styles.headerBlock}>
-          <Text style={[styles.eyebrow, { color: sc.deep }]}>{t('Trip Builder')}</Text>
-          <Text style={[styles.h1, { color: sc.ink }]}>{t('Plan & Map Your Luxury Trip')}</Text>
-        </View>
+        {!embedded ? (
+          <View style={styles.headerBlock}>
+            <Text style={[styles.eyebrow, { color: sc.deep }]}>{t('Trip Builder')}</Text>
+            <Text style={[styles.h1, { color: sc.ink }]}>{t('Plan & Map Your Luxury Trip')}</Text>
+          </View>
+        ) : null}
 
         {/* Trip selector pills + New Trip CTA */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tripTabs}>
@@ -839,7 +847,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           </View>
         ) : (
           <>
-            {/* Active Trip Summary + Start Date + Export Bar */}
+            {/* Active Trip Summary + Compact Dropdowns + Streamlined Action Bar */}
             <View style={[styles.summaryCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}>
               <View style={styles.summaryTopRow}>
                 <View style={{ flex: 1, minWidth: 0 }}>
@@ -857,7 +865,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 ) : null}
               </View>
 
-              {/* Start Date + Budget Pills */}
+              {/* Start Date + Compact Month & Currency Dropdowns + Budget Pill */}
               <View style={styles.metaBarRow}>
                 <View style={[styles.dateStepper, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}>
                   <Pressable onPress={() => shiftStartDate(activeTrip.id, -1)} style={styles.dateStepBtn} hitSlop={6}>
@@ -876,6 +884,33 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   </Pressable>
                 </View>
 
+                <Pressable
+                  onPress={() => {
+                    lightImpact();
+                    setMonthMenuOpen(true);
+                  }}
+                  style={[styles.statPill, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
+                >
+                  <Ionicons name="sunny-outline" size={13} color={sc.orange} />
+                  <Text style={[styles.statPillText, { color: sc.ink }]}>
+                    {activeTrip.targetMonth ? getMonthShortName(activeTrip.targetMonth) : 'Any month'}
+                  </Text>
+                  <Ionicons name="chevron-down" size={13} color={sc.muted} />
+                </Pressable>
+
+                <Pressable
+                  onPress={() => {
+                    lightImpact();
+                    setCurrencyMenuOpen(true);
+                  }}
+                  style={[styles.statPill, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
+                >
+                  <Text style={[styles.statPillText, { color: sc.ink }]}>
+                    {TRIP_CURRENCIES.find((c) => c.code === currency)?.label || currency}
+                  </Text>
+                  <Ionicons name="chevron-down" size={13} color={sc.muted} />
+                </Pressable>
+
                 <View style={[styles.statPill, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}>
                   <Ionicons name="moon-outline" size={13} color={sc.orange} />
                   <Text style={[styles.statPillText, { color: sc.ink }]}>
@@ -888,75 +923,12 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     <Ionicons name="cash-outline" size={13} color={sc.orange} />
                     <Text style={[styles.statPillText, { color: sc.ink }]}>
                       Est. {fmtMoney(estimatedTotal)}
-                      {transportSubtotal > 0 ? ` (incl. ${fmtMoney(transportSubtotal)} transit)` : ''}
                     </Text>
                   </View>
                 ) : null}
               </View>
 
-              {/* Currency Converter Strip (GBP, EUR, USD, AUD, CAD, CHF, JPY, SGD, AED) */}
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.monthStrip}>
-                {TRIP_CURRENCIES.map((c) => {
-                  const on = currency === c.code;
-                  return (
-                    <Pressable
-                      key={c.code}
-                      onPress={() => selectCurrency(c.code)}
-                      style={[
-                        styles.monthChip,
-                        {
-                          backgroundColor: on ? '#1B1A17' : sc.pillBg,
-                          borderColor: on ? '#1B1A17' : sc.cardBorder,
-                        },
-                      ]}
-                    >
-                      <Text style={[styles.monthChipText, { color: on ? '#FFFFFF' : sc.ink }]}>
-                        {c.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-
-              {/* Month Picker Strip */}
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.monthStrip}>
-                <Pressable
-                  onPress={() => setTripMonth(activeTrip.id, undefined)}
-                  style={[
-                    styles.monthChip,
-                    {
-                      backgroundColor: !activeTrip.targetMonth ? sc.orange : sc.pillBg,
-                      borderColor: !activeTrip.targetMonth ? sc.orange : sc.cardBorder,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.monthChipText, { color: !activeTrip.targetMonth ? '#FFFFFF' : sc.ink }]}>
-                    Any
-                  </Text>
-                </Pressable>
-                {MONTHS.map((m) => {
-                  const on = activeTrip.targetMonth === m;
-                  return (
-                    <Pressable
-                      key={m}
-                      onPress={() => setTripMonth(activeTrip.id, m)}
-                      style={[
-                        styles.monthChip,
-                        {
-                          backgroundColor: on ? sc.orange : sc.pillBg,
-                          borderColor: on ? sc.orange : sc.cardBorder,
-                        },
-                      ]}
-                    >
-                      <Text style={[styles.monthChipText, { color: on ? '#FFFFFF' : sc.ink }]}>
-                        {getMonthShortName(m)}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-
-              {/* Action Bar: Add Hotels · Share Image · Save to Calendar (.ics) · Export · Compare · Delete */}
+              {/* Streamlined 3-Button Action Bar */}
               <View style={styles.actionRow}>
                 <Pressable
                   onPress={() => {
@@ -986,57 +958,22 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   ]}
                 >
                   <Ionicons name="image-outline" size={15} color="#FFFFFF" />
-                  <Text style={styles.primaryCtaText}>Share Image</Text>
+                  <Text style={styles.primaryCtaText}>Share Card + Map</Text>
                 </Pressable>
 
                 <Pressable
-                  onPress={handleCalendarExport}
-                  disabled={!schedule.length}
-                  style={[
-                    styles.primaryCta,
-                    {
-                      backgroundColor: sc.deep,
-                      opacity: schedule.length ? 1 : 0.45,
-                    },
-                  ]}
-                >
-                  <Ionicons name="calendar" size={15} color="#FFFFFF" />
-                  <Text style={styles.primaryCtaText}>Save to Calendar (.ics)</Text>
-                </Pressable>
-
-                <Pressable
-                  onPress={handleItineraryExport}
-                  disabled={!schedule.length}
+                  onPress={() => {
+                    lightImpact();
+                    setActionsMenuOpen(true);
+                  }}
                   style={[
                     styles.secondaryCta,
-                    { backgroundColor: sc.pillBg, borderColor: sc.cardBorder, opacity: schedule.length ? 1 : 0.45 },
+                    { backgroundColor: sc.pillBg, borderColor: sc.cardBorder },
                   ]}
                 >
-                  <Ionicons name="share-outline" size={15} color={sc.orange} />
-                  <Text style={[styles.secondaryCtaText, { color: sc.ink }]}>Export Trip</Text>
-                </Pressable>
-
-                <Pressable
-                  onPress={handleCompareTrip}
-                  style={[
-                    styles.secondaryCta,
-                    {
-                      backgroundColor: sc.pillBg,
-                      borderColor: sc.cardBorder,
-                      opacity: orderedStopHotels.length >= 2 ? 1 : 0.5,
-                    },
-                  ]}
-                >
-                  <Ionicons name="git-compare-outline" size={15} color={sc.orange} />
-                  <Text style={[styles.secondaryCtaText, { color: sc.ink }]}>Compare</Text>
-                </Pressable>
-
-                <Pressable
-                  onPress={() => handleDeleteTrip(activeTrip)}
-                  style={[styles.iconActionBtn, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
-                  accessibilityLabel="Delete trip"
-                >
-                  <Ionicons name="trash-outline" size={16} color={sc.muted} />
+                  <Ionicons name="ellipsis-horizontal" size={16} color={sc.orange} />
+                  <Text style={[styles.secondaryCtaText, { color: sc.ink }]}>Export &amp; More</Text>
+                  <Ionicons name="chevron-down" size={13} color={sc.muted} />
                 </Pressable>
               </View>
 
@@ -1405,6 +1342,224 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             }}
           />
         </View>
+      </Modal>
+
+      {/* Currency Dropdown Modal */}
+      <Modal
+        visible={currencyMenuOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setCurrencyMenuOpen(false)}
+      >
+        <Pressable style={styles.modalBackdrop} onPress={() => setCurrencyMenuOpen(false)}>
+          <Pressable
+            style={[styles.modalCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}
+            onPress={() => {}}
+          >
+            <Text style={[styles.modalTitle, { color: sc.ink }]}>Select Currency</Text>
+            <Text style={[styles.sub, { color: sc.sub }]}>
+              Live exchange rates applied to hotel rates, transport legs, and exports.
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {TRIP_CURRENCIES.map((c) => {
+                const on = currency === c.code;
+                return (
+                  <Pressable
+                    key={c.code}
+                    onPress={() => {
+                      selectCurrency(c.code);
+                      setCurrencyMenuOpen(false);
+                    }}
+                    style={[
+                      styles.monthChip,
+                      {
+                        paddingHorizontal: 14,
+                        paddingVertical: 10,
+                        backgroundColor: on ? sc.orange : sc.pillBg,
+                        borderColor: on ? sc.orange : sc.cardBorder,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.monthChipText, { color: on ? '#FFFFFF' : sc.ink }]}>{c.label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* Travel Month Dropdown Modal */}
+      <Modal
+        visible={monthMenuOpen && Boolean(activeTrip)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setMonthMenuOpen(false)}
+      >
+        <Pressable style={styles.modalBackdrop} onPress={() => setMonthMenuOpen(false)}>
+          <Pressable
+            style={[styles.modalCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}
+            onPress={() => {}}
+          >
+            <Text style={[styles.modalTitle, { color: sc.ink }]}>Travel Month</Text>
+            <Text style={[styles.sub, { color: sc.sub }]}>
+              Highlights best weather season badges for each stop.
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              <Pressable
+                onPress={() => {
+                  if (activeTrip) setTripMonth(activeTrip.id, undefined);
+                  setMonthMenuOpen(false);
+                }}
+                style={[
+                  styles.monthChip,
+                  {
+                    paddingHorizontal: 14,
+                    paddingVertical: 10,
+                    backgroundColor: !activeTrip?.targetMonth ? sc.orange : sc.pillBg,
+                    borderColor: !activeTrip?.targetMonth ? sc.orange : sc.cardBorder,
+                  },
+                ]}
+              >
+                <Text style={[styles.monthChipText, { color: !activeTrip?.targetMonth ? '#FFFFFF' : sc.ink }]}>
+                  Any month
+                </Text>
+              </Pressable>
+              {MONTHS.map((m) => {
+                const on = activeTrip?.targetMonth === m;
+                return (
+                  <Pressable
+                    key={m}
+                    onPress={() => {
+                      if (activeTrip) setTripMonth(activeTrip.id, m);
+                      setMonthMenuOpen(false);
+                    }}
+                    style={[
+                      styles.monthChip,
+                      {
+                        paddingHorizontal: 14,
+                        paddingVertical: 10,
+                        backgroundColor: on ? sc.orange : sc.pillBg,
+                        borderColor: on ? sc.orange : sc.cardBorder,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.monthChipText, { color: on ? '#FFFFFF' : sc.ink }]}>
+                      {getMonthShortName(m)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* Export & More Action Sheet Modal */}
+      <Modal
+        visible={actionsMenuOpen && Boolean(activeTrip)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setActionsMenuOpen(false)}
+      >
+        <Pressable style={styles.modalBackdrop} onPress={() => setActionsMenuOpen(false)}>
+          <Pressable
+            style={[styles.modalCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder, gap: 10 }]}
+            onPress={() => {}}
+          >
+            <Text style={[styles.modalTitle, { color: sc.ink }]}>Export &amp; Trip Options</Text>
+
+            <Pressable
+              disabled={!schedule.length}
+              onPress={() => {
+                setActionsMenuOpen(false);
+                handleCalendarExport();
+              }}
+              style={[
+                styles.secondaryCta,
+                {
+                  justifyContent: 'flex-start',
+                  paddingVertical: 13,
+                  backgroundColor: sc.pillBg,
+                  borderColor: sc.cardBorder,
+                  opacity: schedule.length ? 1 : 0.45,
+                },
+              ]}
+            >
+              <Ionicons name="calendar-outline" size={18} color={sc.orange} />
+              <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>
+                Save to Calendar (.ics)
+              </Text>
+            </Pressable>
+
+            <Pressable
+              disabled={!schedule.length}
+              onPress={() => {
+                setActionsMenuOpen(false);
+                handleItineraryExport();
+              }}
+              style={[
+                styles.secondaryCta,
+                {
+                  justifyContent: 'flex-start',
+                  paddingVertical: 13,
+                  backgroundColor: sc.pillBg,
+                  borderColor: sc.cardBorder,
+                  opacity: schedule.length ? 1 : 0.45,
+                },
+              ]}
+            >
+              <Ionicons name="share-outline" size={18} color={sc.orange} />
+              <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>
+                Share Text Itinerary ({currency})
+              </Text>
+            </Pressable>
+
+            <Pressable
+              disabled={orderedStopHotels.length < 2}
+              onPress={() => {
+                setActionsMenuOpen(false);
+                handleCompareTrip();
+              }}
+              style={[
+                styles.secondaryCta,
+                {
+                  justifyContent: 'flex-start',
+                  paddingVertical: 13,
+                  backgroundColor: sc.pillBg,
+                  borderColor: sc.cardBorder,
+                  opacity: orderedStopHotels.length >= 2 ? 1 : 0.45,
+                },
+              ]}
+            >
+              <Ionicons name="git-compare-outline" size={18} color={sc.orange} />
+              <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>
+                Compare Stops Side-by-Side
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => {
+                setActionsMenuOpen(false);
+                if (activeTrip) handleDeleteTrip(activeTrip);
+              }}
+              style={[
+                styles.secondaryCta,
+                {
+                  justifyContent: 'flex-start',
+                  paddingVertical: 13,
+                  backgroundColor: sc.pillBg,
+                  borderColor: sc.cardBorder,
+                },
+              ]}
+            >
+              <Ionicons name="trash-outline" size={18} color="#DC2626" />
+              <Text style={[styles.secondaryCtaText, { color: '#DC2626', fontSize: 14.5 }]}>
+                Delete Trip
+              </Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
       </Modal>
     </View>
   );

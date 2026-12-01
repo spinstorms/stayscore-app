@@ -50,10 +50,12 @@ export function FloatingTabBar({ state, tabs, rail }: { state: any; tabs: Floati
           const route = state.routes.find((r: { name: string }) => r.name === t.name);
           if (!route) return null;
           const focused = state.routes[state.index]?.name === t.name;
+          const isTrips = t.name === '(trips)';
           const onPress = () => {
             if (!focused) {
               lightImpact();
-              router.navigate(TAB_HREF[t.name] as never);
+              const href = TAB_HREF[t.name];
+              if (href) router.navigate(href as never);
             }
           };
           return (
@@ -66,15 +68,20 @@ export function FloatingTabBar({ state, tabs, rail }: { state: any; tabs: Floati
               style={[
                 rail ? styles.railItem : styles.barItem,
                 focused && { backgroundColor: colors.accentSoft },
+                !focused && isTrips && {
+                  backgroundColor: isDark ? 'rgba(232, 80, 26, 0.22)' : 'rgba(232, 80, 26, 0.13)',
+                  borderWidth: 1,
+                  borderColor: isDark ? 'rgba(255, 122, 71, 0.45)' : 'rgba(232, 80, 26, 0.35)',
+                },
               ]}
             >
               <Ionicons
-                name={focused ? t.ionOn : t.ion}
+                name={focused || isTrips ? t.ionOn : t.ion}
                 size={22}
-                color={focused ? colors.accent : colors.inkMuted}
+                color={focused || isTrips ? colors.accent : colors.inkMuted}
               />
               <Text
-                style={[styles.label, { color: focused ? colors.accent : colors.inkMuted }]}
+                style={[styles.label, { color: focused || isTrips ? colors.accent : colors.inkMuted }]}
                 numberOfLines={1}
               >
                 {t.label}
@@ -89,6 +96,7 @@ export function FloatingTabBar({ state, tabs, rail }: { state: any; tabs: Floati
 
 const TAB_HREF: Record<string, string> = {
   '(trip)': '/',
+  '(trips)': '/my-trips',
   '(explore)': '/explore',
   '(map)': '/map',
   '(compare)': '/compare',

@@ -18,6 +18,7 @@ import {
 import ViewShot from 'react-native-view-shot';
 import { lightImpact } from '../lib/haptics';
 import { computeStayOdds } from '../lib/scoring';
+import { buildStaticRouteMapLayout } from '../lib/staticRouteMap';
 import { cardSize } from './ShareCardV2';
 import type { ShareFormat } from '../lib/shareCard';
 import {
@@ -52,6 +53,117 @@ export interface TripShareCardModalProps {
   avgOdds: number | null;
 }
 
+function RouteMapSnapshot({
+  schedule,
+  width,
+  height,
+  u,
+}: {
+  schedule: ScheduledStop[];
+  width: number;
+  height: number;
+  u: number;
+}) {
+  const layout = useMemo(
+    () =>
+      buildStaticRouteMapLayout(
+        schedule.map((s) => s.hotel),
+        width,
+        height
+      ),
+    [schedule, width, height]
+  );
+
+  if (!layout) return null;
+
+  const pinSz = Math.max(18, 28 * u);
+  return (
+    <View
+      style={{
+        width,
+        height,
+        borderRadius: 22 * u,
+        overflow: 'hidden',
+        backgroundColor: '#E6EFF4',
+        borderWidth: Math.max(1, 1.5 * u),
+        borderColor: C.line,
+        position: 'relative',
+      }}
+    >
+      {layout.tiles.map((tile) => (
+        <Image
+          key={tile.key}
+          source={{ uri: tile.url }}
+          style={{
+            position: 'absolute',
+            left: tile.left,
+            top: tile.top,
+            width: tile.size,
+            height: tile.size,
+          }}
+          resizeMode="cover"
+        />
+      ))}
+
+      {layout.segments.map((seg) => (
+        <View
+          key={seg.key}
+          style={{
+            position: 'absolute',
+            left: seg.cx - seg.length / 2,
+            top: seg.cy - 2 * u,
+            width: seg.length,
+            height: Math.max(2.5, 4 * u),
+            backgroundColor: C.orange,
+            borderRadius: 999,
+            opacity: 0.92,
+            transform: [{ rotate: `${seg.angleDeg}deg` }],
+          }}
+        />
+      ))}
+
+      {layout.pins.map((pin) => (
+        <View
+          key={pin.id}
+          style={{
+            position: 'absolute',
+            left: pin.x - pinSz / 2,
+            top: pin.y - pinSz / 2,
+            width: pinSz,
+            height: pinSz,
+            borderRadius: pinSz / 2,
+            backgroundColor: C.orange,
+            borderWidth: Math.max(1.5, 2.5 * u),
+            borderColor: '#FFFFFF',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Text style={{ color: '#FFFFFF', fontSize: Math.max(10, 14 * u), fontWeight: '900' }}>
+            {pin.stopNumber}
+          </Text>
+        </View>
+      ))}
+
+      <View
+        style={{
+          position: 'absolute',
+          right: 10 * u,
+          bottom: 8 * u,
+          backgroundColor: 'rgba(255,255,255,0.88)',
+          borderRadius: 999,
+          paddingHorizontal: 8 * u,
+          paddingVertical: 2 * u,
+        }}
+      >
+        <Text style={{ fontSize: Math.max(8, 10 * u), fontWeight: '700', color: C.sub }}>
+          © OpenStreetMap · CARTO
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 function TripCardCanvas({
   tripName,
   startDateIso,
@@ -67,7 +179,7 @@ function TripCardCanvas({
   const { W, H, u } = cardSize(format, w);
   const wide = format === '16:9';
   const story = format === '9:16';
-  const maxStops = story ? 5 : wide ? 4 : 4;
+  const maxStops = story ? 4 : wide ? 4 : 3;
   const shown = schedule.slice(0, maxStops);
   const extraCount = Math.max(0, schedule.length - shown.length);
 
@@ -78,19 +190,19 @@ function TripCardCanvas({
     return `${formatFullDateIso(first.checkIn)} – ${formatFullDateIso(last.checkOut)}`;
   }, [schedule, startDateIso]);
 
-  const padX = (wide ? 64 : story ? 56 : 48) * u;
-  const padY = (wide ? 52 : story ? 68 : 44) * u;
-  const headerSize = (wide ? 38 : story ? 40 : 32) * u;
+  const padX = (wide ? 60 : story ? 52 : 44) * u;
+  const padY = (wide ? 46 : story ? 60 : 38) * u;
+  const headerSize = (wide ? 36 : story ? 38 : 30) * u;
 
   const stopCards = (
-    <View style={{ gap: (story ? 18 : wide ? 16 : 12) * u, flex: 1, justifyContent: 'center' }}>
+    <View style={{ gap: (story ? 14 : wide ? 14 : 10) * u, flex: 1, justifyContent: 'center' }}>
       {shown.map((stop, idx) => {
         const odds = computeStayOdds(stop.hotel).greatStayOdds;
         const nextStop = idx < shown.length - 1 ? shown[idx + 1] : null;
         const leg = nextStop ? legsByPair[legPairKey(stop.hotel.id, nextStop.hotel.id)] : undefined;
         const modeInfo = leg ? TRANSPORT_MODES.find((m) => m.key === leg.mode) : undefined;
-        const imgW = (story ? 156 : wide ? 164 : 132) * u;
-        const imgH = (story ? 124 : wide ? 118 : 98) * u;
+        const imgW = (story ? 146 : wide ? 154 : 120) * u;
+        const imgH = (story ? 112 : wide ? 110 : 88) * u;
         return (
           <React.Fragment key={stop.hotel.id}>
             <View
@@ -98,9 +210,9 @@ function TripCardCanvas({
                 flexDirection: 'row',
                 alignItems: 'center',
                 backgroundColor: '#FFFFFF',
-                borderRadius: 22 * u,
-                padding: (story ? 16 : 12) * u,
-                gap: (story ? 18 : 14) * u,
+                borderRadius: 20 * u,
+                padding: (story ? 14 : 10) * u,
+                gap: (story ? 16 : 12) * u,
                 borderWidth: Math.max(1, 1.5 * u),
                 borderColor: C.line,
               }}
@@ -109,7 +221,7 @@ function TripCardCanvas({
                 style={{
                   width: imgW,
                   height: imgH,
-                  borderRadius: 15 * u,
+                  borderRadius: 14 * u,
                   overflow: 'hidden',
                   backgroundColor: '#F6C9AD',
                   position: 'relative',
@@ -121,35 +233,35 @@ function TripCardCanvas({
                 <View
                   style={{
                     position: 'absolute',
-                    top: 8 * u,
-                    left: 8 * u,
+                    top: 6 * u,
+                    left: 6 * u,
                     backgroundColor: C.orange,
                     borderRadius: 999,
-                    paddingHorizontal: 10 * u,
-                    paddingVertical: 3 * u,
+                    paddingHorizontal: 9 * u,
+                    paddingVertical: 2 * u,
                   }}
                 >
-                  <Text style={{ color: '#FFFFFF', fontSize: (story ? 15 : 13) * u, fontWeight: '900' }}>
+                  <Text style={{ color: '#FFFFFF', fontSize: (story ? 14 : 12) * u, fontWeight: '900' }}>
                     STOP {stop.stopNumber}
                   </Text>
                 </View>
               </View>
 
-              <View style={{ flex: 1, minWidth: 0, gap: 4 * u }}>
+              <View style={{ flex: 1, minWidth: 0, gap: 3 * u }}>
                 <Text
-                  style={{ fontSize: (story ? 28 : wide ? 26 : 23) * u, fontWeight: '800', color: C.ink }}
+                  style={{ fontSize: (story ? 26 : wide ? 24 : 21) * u, fontWeight: '800', color: C.ink }}
                   numberOfLines={1}
                 >
                   {stop.hotel.name}
                 </Text>
                 <Text
-                  style={{ fontSize: (story ? 20 : wide ? 19 : 16) * u, color: C.sub, fontWeight: '600' }}
+                  style={{ fontSize: (story ? 19 : wide ? 18 : 15) * u, color: C.sub, fontWeight: '600' }}
                   numberOfLines={1}
                 >
                   {stop.hotel.location}, {stop.hotel.country}
                 </Text>
                 <Text
-                  style={{ fontSize: (story ? 18 : wide ? 17 : 15) * u, color: C.deep, fontWeight: '800' }}
+                  style={{ fontSize: (story ? 17 : wide ? 16 : 14) * u, color: C.deep, fontWeight: '800' }}
                   numberOfLines={1}
                 >
                   {stop.rangeLabel} · {stop.nights} {stop.nights === 1 ? 'night' : 'nights'}
@@ -159,18 +271,18 @@ function TripCardCanvas({
               <View style={{ alignItems: 'flex-end', paddingLeft: 6 * u }}>
                 <Text
                   style={{
-                    fontSize: (story ? 44 : wide ? 44 : 38) * u,
+                    fontSize: (story ? 40 : wide ? 40 : 34) * u,
                     fontWeight: '900',
                     color: C.orange,
-                    letterSpacing: -1.5 * u,
-                    lineHeight: (story ? 46 : wide ? 46 : 40) * u,
+                    letterSpacing: -1.4 * u,
+                    lineHeight: (story ? 42 : wide ? 42 : 36) * u,
                   }}
                 >
                   {odds != null ? `${odds}%` : '★'}
                 </Text>
                 <Text
                   style={{
-                    fontSize: (story ? 12 : 11) * u,
+                    fontSize: (story ? 11 : 10) * u,
                     fontWeight: '800',
                     color: C.deep,
                     letterSpacing: 1 * u,
@@ -189,11 +301,11 @@ function TripCardCanvas({
                     borderRadius: 999,
                     borderWidth: Math.max(1, 1.2 * u),
                     borderColor: C.line,
-                    paddingHorizontal: 16 * u,
-                    paddingVertical: 5 * u,
+                    paddingHorizontal: 14 * u,
+                    paddingVertical: 4 * u,
                   }}
                 >
-                  <Text style={{ fontSize: (story ? 16 : 14) * u, fontWeight: '700', color: C.deep }}>
+                  <Text style={{ fontSize: (story ? 15 : 13) * u, fontWeight: '700', color: C.deep }}>
                     {modeInfo?.emoji ?? '✈'} {leg.carrier || modeInfo?.label || 'Transfer'}
                     {leg.duration ? ` · ${leg.duration}` : ''}
                   </Text>
@@ -204,7 +316,7 @@ function TripCardCanvas({
         );
       })}
       {extraCount > 0 ? (
-        <Text style={{ fontSize: 18 * u, fontWeight: '800', color: C.deep, textAlign: 'center' }}>
+        <Text style={{ fontSize: 16 * u, fontWeight: '800', color: C.deep, textAlign: 'center' }}>
           + {extraCount} more {extraCount === 1 ? 'stop' : 'stops'} on stayodds.com/trips
         </Text>
       ) : null}
@@ -212,21 +324,21 @@ function TripCardCanvas({
   );
 
   const statPills = (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 * u }}>
-      <View style={{ backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 18 * u, paddingVertical: 8 * u }}>
-        <Text style={{ fontSize: (story ? 22 : wide ? 22 : 18) * u, fontWeight: '800', color: C.ink }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 * u }}>
+      <View style={{ backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 16 * u, paddingVertical: 7 * u }}>
+        <Text style={{ fontSize: (story ? 20 : wide ? 20 : 17) * u, fontWeight: '800', color: C.ink }}>
           <Text style={{ color: C.deep }}>{schedule.length}</Text> {schedule.length === 1 ? 'Stop' : 'Stops'} ·{' '}
           <Text style={{ color: C.deep }}>{totalNights}</Text> {totalNights === 1 ? 'Night' : 'Nights'}
         </Text>
       </View>
-      <View style={{ backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 18 * u, paddingVertical: 8 * u }}>
-        <Text style={{ fontSize: (story ? 22 : wide ? 22 : 18) * u, fontWeight: '700', color: C.ink }}>
+      <View style={{ backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 16 * u, paddingVertical: 7 * u }}>
+        <Text style={{ fontSize: (story ? 20 : wide ? 20 : 17) * u, fontWeight: '700', color: C.ink }}>
           {dateSpan}
         </Text>
       </View>
       {estimatedTotalLabel || (estimatedTotal != null && estimatedTotal > 0) ? (
-        <View style={{ backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 18 * u, paddingVertical: 8 * u }}>
-          <Text style={{ fontSize: (story ? 22 : wide ? 22 : 18) * u, fontWeight: '800', color: C.deep }}>
+        <View style={{ backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 16 * u, paddingVertical: 7 * u }}>
+          <Text style={{ fontSize: (story ? 20 : wide ? 20 : 17) * u, fontWeight: '800', color: C.deep }}>
             Est. {estimatedTotalLabel || `$${estimatedTotal!.toLocaleString()}`}
           </Text>
         </View>
@@ -235,8 +347,9 @@ function TripCardCanvas({
   );
 
   if (wide) {
+    const leftW = 640 * u;
     return (
-      <View style={{ width: W, height: H, backgroundColor: C.bg, overflow: 'hidden', paddingHorizontal: padX, paddingVertical: padY, gap: 28 * u }}>
+      <View style={{ width: W, height: H, backgroundColor: C.bg, overflow: 'hidden', paddingHorizontal: padX, paddingVertical: padY, gap: 22 * u }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 * u }}>
             <Image source={require('../assets/images/stayodds-key.png')} style={{ width: headerSize, height: headerSize }} />
@@ -249,36 +362,42 @@ function TripCardCanvas({
           </Text>
         </View>
 
-        <View style={{ flex: 1, flexDirection: 'row', gap: 46 * u, alignItems: 'center' }}>
-          <View style={{ width: 620 * u, gap: 18 * u }}>
-            {avgOdds != null ? (
-              <View>
-                <Text style={{ fontSize: 152 * u, fontWeight: '900', color: C.orange, letterSpacing: -6 * u, lineHeight: 156 * u }}>
-                  {avgOdds}%
-                </Text>
-                <Text style={{ fontSize: 22 * u, fontWeight: '800', color: C.deep, letterSpacing: 2 * u }}>
-                  AVG STAYODDS SCORE
-                </Text>
-              </View>
-            ) : null}
-            <Text style={{ fontSize: 54 * u, fontWeight: '900', color: C.ink, lineHeight: 60 * u }} numberOfLines={2}>
-              {tripName}
-            </Text>
+        <View style={{ flex: 1, flexDirection: 'row', gap: 40 * u, alignItems: 'stretch' }}>
+          <View style={{ width: leftW, gap: 14 * u, justifyContent: 'space-between' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 * u }}>
+              <Text style={{ flex: 1, fontSize: 48 * u, fontWeight: '900', color: C.ink, lineHeight: 52 * u }} numberOfLines={2}>
+                {tripName}
+              </Text>
+              {avgOdds != null ? (
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Text style={{ fontSize: 84 * u, fontWeight: '900', color: C.orange, letterSpacing: -3 * u, lineHeight: 86 * u }}>
+                    {avgOdds}%
+                  </Text>
+                  <Text style={{ fontSize: 13 * u, fontWeight: '800', color: C.deep, letterSpacing: 1.4 * u }}>
+                    AVG ODDS
+                  </Text>
+                </View>
+              ) : null}
+            </View>
             {statPills}
+            <RouteMapSnapshot schedule={schedule} width={leftW} height={295 * u} u={u} />
           </View>
           <View style={{ flex: 1 }}>{stopCards}</View>
         </View>
 
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 19 * u, fontWeight: '700', color: C.muted }}>stayodds.com/trips</Text>
-          <Text style={{ fontSize: 19 * u, fontWeight: '700', color: C.muted }}>Real ratings only, nothing made up</Text>
+          <Text style={{ fontSize: 18 * u, fontWeight: '700', color: C.muted }}>stayodds.com/trips</Text>
+          <Text style={{ fontSize: 18 * u, fontWeight: '700', color: C.muted }}>Real ratings only, nothing made up</Text>
         </View>
       </View>
     );
   }
 
+  const innerMapW = W - padX * 2;
+  const mapH = (story ? 350 : 230) * u;
+
   return (
-    <View style={{ width: W, height: H, backgroundColor: C.bg, overflow: 'hidden', paddingHorizontal: padX, paddingVertical: padY, gap: (story ? 22 : 16) * u }}>
+    <View style={{ width: W, height: H, backgroundColor: C.bg, overflow: 'hidden', paddingHorizontal: padX, paddingVertical: padY, gap: (story ? 18 : 13) * u }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 * u }}>
           <Image source={require('../assets/images/stayodds-key.png')} style={{ width: headerSize, height: headerSize }} />
@@ -291,18 +410,18 @@ function TripCardCanvas({
         </Text>
       </View>
 
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16 * u }}>
-        <View style={{ flex: 1, gap: 6 * u }}>
-          <Text style={{ fontSize: (story ? 56 : 44) * u, fontWeight: '900', color: C.ink, lineHeight: (story ? 62 : 48) * u }} numberOfLines={2}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 14 * u }}>
+        <View style={{ flex: 1, gap: 4 * u }}>
+          <Text style={{ fontSize: (story ? 52 : 40) * u, fontWeight: '900', color: C.ink, lineHeight: (story ? 56 : 44) * u }} numberOfLines={2}>
             {tripName}
           </Text>
         </View>
         {avgOdds != null ? (
           <View style={{ alignItems: 'flex-end' }}>
-            <Text style={{ fontSize: (story ? 98 : 82) * u, fontWeight: '900', color: C.orange, letterSpacing: -3.5 * u, lineHeight: (story ? 100 : 84) * u }}>
+            <Text style={{ fontSize: (story ? 88 : 74) * u, fontWeight: '900', color: C.orange, letterSpacing: -3 * u, lineHeight: (story ? 90 : 76) * u }}>
               {avgOdds}%
             </Text>
-            <Text style={{ fontSize: (story ? 15 : 13) * u, fontWeight: '800', color: C.deep, letterSpacing: 1.2 * u }}>
+            <Text style={{ fontSize: (story ? 14 : 12) * u, fontWeight: '800', color: C.deep, letterSpacing: 1.2 * u }}>
               AVG ODDS
             </Text>
           </View>
@@ -310,11 +429,12 @@ function TripCardCanvas({
       </View>
 
       {statPills}
+      <RouteMapSnapshot schedule={schedule} width={innerMapW} height={mapH} u={u} />
       {stopCards}
 
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text style={{ fontSize: (story ? 21 : 17) * u, fontWeight: '700', color: C.muted }}>stayodds.com/trips</Text>
-        <Text style={{ fontSize: (story ? 21 : 17) * u, fontWeight: '700', color: C.muted }}>Real ratings only, nothing made up</Text>
+        <Text style={{ fontSize: (story ? 20 : 16) * u, fontWeight: '700', color: C.muted }}>stayodds.com/trips</Text>
+        <Text style={{ fontSize: (story ? 20 : 16) * u, fontWeight: '700', color: C.muted }}>Real ratings only, nothing made up</Text>
       </View>
     </View>
   );
