@@ -105,7 +105,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     setCompareC,
   } = useStayOdds();
 
-  const [selectedTripId, setSelectedTripId] = useState<string | null>(tripCollections[0]?.id ?? null);
+  const [selectedTripId, setSelectedTripId] = useState<string | null>(
+    () => (tripCollections.find((c) => c.hotelIds.length > 0) ?? tripCollections[0])?.id ?? null
+  );
   const [metaMap, setMetaMap] = useState<AllMetaMap>({});
   const [currency, setCurrency] = useState<TripCurrencyCode>('GBP');
   const [fxRates, setFxRates] = useState<Record<TripCurrencyCode, number>>(DEFAULT_USD_RATES);
@@ -218,7 +220,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       return;
     }
     if (!selectedTripId || !tripCollections.some((c) => c.id === selectedTripId)) {
-      setSelectedTripId(tripCollections[0].id);
+      const firstPopulated = tripCollections.find((c) => c.hotelIds.length > 0);
+      setSelectedTripId((firstPopulated ?? tripCollections[0]).id);
     }
   }, [tripCollections, selectedTripId]);
 

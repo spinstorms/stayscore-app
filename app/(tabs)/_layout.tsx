@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { FloatingTabBar } from '../../components/FloatingTabBar';
 import { NativeTabs } from 'expo-router/native-tabs';
-import React from 'react';
+import React, { useCallback, useMemo } from 'react';
+import { Easing } from 'react-native';
 import { useAdaptiveLayout } from '../../lib/layout';
 import { useThemeColors } from '../../lib/theme';
 import { t as tr } from '../../lib/i18n';
@@ -25,9 +26,56 @@ const TABS: { name: string; label: string; ion: IonName; ionOn: IonName; wideOnl
   { name: '(holidays)', label: 'Holidays', ion: 'gift-outline', ionOn: 'gift', wideOnly: true },
 ];
 
+const TAB_TRANSITION_SPEC = {
+  animation: 'timing' as const,
+  config: {
+    duration: 190,
+    easing: Easing.out(Easing.cubic),
+  },
+};
+
 export default function TabsLayout() {
   const { isSplitScreen } = useAdaptiveLayout();
   const { colors } = useThemeColors();
+
+  const labelled = useMemo(() => TABS.map((t) => ({ ...t, label: tr(t.label) })), []);
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const renderTabBar = useCallback(
+    (props: any) => (
+      <FloatingTabBar
+        state={props.state}
+        tabs={labelled}
+        rail={isSplitScreen}
+        navigateToTab={props.navigateToTab}
+        emitter={props.emitter}
+      />
+    ),
+    [labelled, isSplitScreen]
+  );
+
+  // Material 3 Expressive Fade-Through running 100% on the native UI driver:
+  // subtle vertical glide on the left rail, subtle horizontal glide on the bottom dock.
+  const sceneStyleInterpolator = useCallback(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    ({ current }: { current: { progress: any } }) => {
+      const opacity = current.progress.interpolate({
+        inputRange: [-1, -0.35, 0, 0.35, 1],
+        outputRange: [0, 0.25, 1, 0.25, 0],
+      });
+      const shift = current.progress.interpolate({
+        inputRange: [-1, 0, 1],
+        outputRange: isSplitScreen ? [-14, 0, 14] : [-20, 0, 20],
+      });
+      return {
+        sceneStyle: {
+          opacity,
+          transform: [isSplitScreen ? { translateY: shift } : { translateX: shift }],
+        },
+      };
+    },
+    [isSplitScreen]
+  );
 
   if (IOS) {
     return (
@@ -56,14 +104,16 @@ export default function TabsLayout() {
     );
   }
 
-  const labelled = TABS.map((t) => ({ ...t, label: tr(t.label) }));
   return (
     <Tabs
-      tabBar={(props) => <FloatingTabBar state={props.state} tabs={labelled} rail={isSplitScreen} />}
+      tabBar={renderTabBar}
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: colors.bgCanvas },
         tabBarPosition: 'bottom',
+        animation: 'fade',
+        transitionSpec: TAB_TRANSITION_SPEC,
+        sceneStyleInterpolator,
       }}
     >
       {TABS.map((t) => (

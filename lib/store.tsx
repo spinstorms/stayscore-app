@@ -142,7 +142,11 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
             );
           }
         }
-        if (!seeded && !valid.some((c) => c.id === 'trip_showcase_asia_maldives')) {
+        const hasPopulatedTrip = valid.some((c) => c.hotelIds.length > 0);
+        const shouldSeedShowcase =
+          (!seeded || valid.length === 0 || (process.env.EXPO_OS === 'android' && !hasPopulatedTrip)) &&
+          !valid.some((c) => c.id === 'trip_showcase_asia_maldives');
+        if (shouldSeedShowcase) {
           const showcase: TripCollection = {
             id: 'trip_showcase_asia_maldives',
             name: 'Grand Asia & Maldives',
@@ -156,7 +160,7 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
             targetMonth: 7,
             createdAt: Date.now(),
           };
-          valid = [...valid, showcase];
+          valid = hasPopulatedTrip ? [...valid, showcase] : [showcase, ...valid];
           AsyncStorage.setItem(COLLECTIONS_STORAGE_KEY, JSON.stringify(valid)).catch(() => {});
           AsyncStorage.setItem('stayodds_showcase_trip_seeded_v2', '1').catch(() => {});
         }

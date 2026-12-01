@@ -1,13 +1,21 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
+import { Platform } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { enableFreeze } from 'react-native-screens';
 import { BRAND } from '../lib/brand';
 import { useLanguage, t } from '../lib/i18n';
 import { useSideInsetStyle } from '../lib/layout';
 import { StayOddsProvider } from '../lib/store';
 import { StayOddsSplashOverlay } from '../components/StayOddsSplashOverlay';
 import { Colors, Fonts, useThemeColors } from '../lib/theme';
+
+// Freeze inactive tabs & background stack screens so heavy off-screen views
+// (Map, Explore, Compare, Trips) don't burn Android JS/UI frames while hidden.
+if (Platform.OS !== 'web') {
+  enableFreeze(true);
+}
 
 export default function RootLayout() {
   // the whole app redraws in the new language when it changes
@@ -51,6 +59,7 @@ function RootStack() {
         headerTintColor: colors.accent,
         headerTitleStyle: { fontWeight: '700', color: colors.inkPrimary, fontFamily: Fonts.sansBold },
         headerShadowVisible: false,
+        animation: Platform.OS === 'android' ? 'fade_from_bottom' : 'default',
         contentStyle: { backgroundColor: colors.bgCanvas, ...sidePadding, ...bottomPad },
       }}
     >

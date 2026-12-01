@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { selectionTick } from '../lib/haptics';
 import { ANDROID_BAR_HEIGHT, ANDROID_RAIL_PILL } from '../lib/layout';
@@ -15,33 +16,195 @@ export type FloatingTab = {
   wideOnly?: boolean;
 };
 
+type ItemLayout = { x: number; y: number; width: number; height: number };
+
+const INDICATOR_W_RAIL = 52;
+const INDICATOR_W_BAR = 54;
+const INDICATOR_H = 32;
+const INDICATOR_RADIUS = INDICATOR_H / 2;
+
+const SPRING_PILL = { damping: 22, stiffness: 300, mass: 0.72 };
+const SPRING_PRESS = { damping: 20, stiffness: 380, mass: 0.5 };
+
+const TabItem = memo(function TabItem({
+  tab,
+  focused,
+  rail,
+  tint,
+  onPress,
+  onLayoutItem,
+}: {
+  tab: FloatingTab;
+  focused: boolean;
+  rail: boolean;
+  tint: string;
+  onPress: () => void;
+  onLayoutItem: (name: string, layout: ItemLayout) => void;
+}) {
+  const pressScale = useSharedValue(1);
+  const iconScale = useSharedValue(focused ? 1 : 0.96);
+
+  useEffect(() => {
+    iconScale.value = withSpring(focused ? 1.06 : 0.96, SPRING_PRESS);
+  }, [focused, iconScale]);
+
+  const itemAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: pressScale.value }],
+  }));
+
+  const iconAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: iconScale.value }],
+  }));
+
+  const handleLayout = useCallback(
+    (e: LayoutChangeEvent) => {
+      const { x, y, width, height } = e.nativeEvent.layout;
+      onLayoutItem(tab.name, { x, y, width, height });
+    },
+    [onLayoutItem, tab.name]
+  );
+
+  const labelText = rail && tab.name === '(watch)' ? 'Hub' : tab.label;
+
+  return (
+    <Pressable
+      onPress={onPress}
+      onPressIn={() => {
+        pressScale.value = withSpring(0.92, SPRING_PRESS);
+      }}
+      onPressOut={() => {
+        pressScale.value = withSpring(1, SPRING_PRESS);
+      }}
+      onLayout={handleLayout}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: focused }}
+      accessibilityLabel={labelText}
+      style={rail ? styles.railItem : styles.barItem}
+    >
+      <Animated.View style={[styles.itemInner, itemAnimStyle]}>
+        <Animated.View style={[rail ? styles.railIndicatorSlot : styles.barIndicatorSlot, iconAnimStyle]}>
+          <Ionicons name={focused ? tab.ionOn : tab.ion} size={focused ? 21 : 20} color={tint} />
+        </Animated.View>
+        <Text
+          style={[
+            styles.label,
+            {
+              color: tint,
+              fontWeight: focused ? '800' : '600',
+            },
+          ]}
+          numberOfLines={1}
+        >
+          {labelText}
+        </Text>
+      </Animated.View>
+    </Pressable>
+  );
+});
+
 /**
  * Android's Material 3 Expressive adaptive navigation:
- * - Folded phones: Material 3 floating pill dock with smooth rounded active capsule & native ripples
+ * - Folded phones: Material 3 floating pill dock with Reanimated spring-gliding rounded capsule
  * - Unfolded foldables / tablets: Compact, vertically centered Material 3 Navigation Rail (7 items,
- *   no duplicate Deals/Holidays — Hub opens the Watch · Deals · Holidays top switcher) with unified
- *   smooth-pill active state parity across every tab.
+ *   no duplicate Deals/Holidays — Hub opens the Watch · Deals · Holidays top switcher) with a single
+ *   gliding capsule indicator and zero square ripple artifacts.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function FloatingTabBar({ state, tabs, rail }: { state: any; tabs: FloatingTab[]; rail: boolean }) {
+export const FloatingTabBar = memo(function FloatingTabBar({
+  state,
+  tabs,
+  rail,
+  navigateToTab,
+  emitter,
+}: {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  state: any;
+  tabs: FloatingTab[];
+  rail: boolean;
+  navigateToTab?: (routeKey: string) => void;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  emitter?: any;
+}) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { colors, isDark } = useThemeColors();
 
   // Keep the unfolded rail crisp & airy (no duplicate Deals/Holidays since Hub has them at top)
-  const shown = tabs.filter((t) => {
-    if (!rail) return !t.wideOnly;
-    return t.name !== '(deals)' && t.name !== '(holidays)';
-  });
+  const shown = useMemo(
+    () =>
+      tabs.filter((t) => {
+        if (!rail) return !t.wideOnly;
+        return t.name !== '(deals)' && t.name !== '(holidays)';
+      }),
+    [tabs, rail]
+  );
 
-  const activeRouteName = state.routes[state.index]?.name;
+  const activeRouteName: string | undefined = state.routes[state.index]?.name;
   const isInHub =
     activeRouteName === '(watch)' || activeRouteName === '(deals)' || activeRouteName === '(holidays)';
+  const visualActiveName = rail && isInHub ? '(watch)' : activeRouteName;
+
+  const [layouts, setLayouts] = useState<Record<string, ItemLayout>>({});
+  const hasPositionedRef = useRef(false);
+
+  const indicatorX = useSharedValue(0);
+  const indicatorY = useSharedValue(0);
+  const indicatorOpacity = useSharedValue(0);
+
+  // Reset initial-snap flag when switching between rail and bottom bar
+  useEffect(() => {
+    hasPositionedRef.current = false;
+    setLayouts({});
+    indicatorOpacity.value = 0;
+  }, [rail, indicatorOpacity]);
+
+  const handleItemLayout = useCallback((name: string, layout: ItemLayout) => {
+    setLayouts((prev) => {
+      const existing = prev[name];
+      if (
+        existing &&
+        Math.abs(existing.x - layout.x) < 0.5 &&
+        Math.abs(existing.y - layout.y) < 0.5 &&
+        Math.abs(existing.width - layout.width) < 0.5 &&
+        Math.abs(existing.height - layout.height) < 0.5
+      ) {
+        return prev;
+      }
+      return { ...prev, [name]: layout };
+    });
+  }, []);
+
+  const indicatorW = rail ? INDICATOR_W_RAIL : INDICATOR_W_BAR;
+
+  useEffect(() => {
+    if (!visualActiveName) return;
+    const target = layouts[visualActiveName];
+    if (!target) return;
+
+    // Position the capsule directly behind the icon slot (top padding + centered horizontally)
+    const itemPadTop = rail ? 4 : 5;
+    const nextX = target.x + (target.width - indicatorW) / 2;
+    const nextY = target.y + itemPadTop;
+
+    if (!hasPositionedRef.current) {
+      hasPositionedRef.current = true;
+      indicatorX.value = nextX;
+      indicatorY.value = nextY;
+      indicatorOpacity.value = 1;
+    } else {
+      indicatorX.value = withSpring(nextX, SPRING_PILL);
+      indicatorY.value = withSpring(nextY, SPRING_PILL);
+      indicatorOpacity.value = 1;
+    }
+  }, [visualActiveName, layouts, rail, indicatorW, indicatorX, indicatorY, indicatorOpacity]);
+
+  const glidingPillStyle = useAnimatedStyle(() => ({
+    opacity: indicatorOpacity.value,
+    transform: [{ translateX: indicatorX.value }, { translateY: indicatorY.value }],
+  }));
 
   const m3Surface = isDark ? 'rgba(29, 25, 22, 0.96)' : 'rgba(252, 247, 241, 0.97)';
   const m3Outline = isDark ? 'rgba(255, 226, 209, 0.13)' : 'rgba(120, 68, 42, 0.12)';
-  const m3ActivePill = isDark ? 'rgba(232, 80, 26, 0.24)' : 'rgba(232, 80, 26, 0.15)';
-  const m3Ripple = isDark ? 'rgba(255, 138, 92, 0.22)' : 'rgba(232, 80, 26, 0.14)';
+  const m3ActivePill = isDark ? 'rgba(232, 80, 26, 0.26)' : 'rgba(232, 80, 26, 0.16)';
 
   return (
     <View
@@ -62,14 +225,40 @@ export function FloatingTabBar({ state, tabs, rail }: { state: any; tabs: Floati
           },
         ]}
       >
+        {/* Single spring-gliding rounded capsule indicator — never square, never flashes */}
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.glidingIndicator,
+            {
+              width: indicatorW,
+              height: INDICATOR_H,
+              borderRadius: INDICATOR_RADIUS,
+              backgroundColor: m3ActivePill,
+            },
+            glidingPillStyle,
+          ]}
+        />
+
         {shown.map((t) => {
-          const route = state.routes.find((r: { name: string }) => r.name === t.name);
+          const route = state.routes.find((r: { name: string; key: string }) => r.name === t.name);
           if (!route) return null;
-          const focused =
-            activeRouteName === t.name || (rail && t.name === '(watch)' && isInHub);
+          const focused = visualActiveName === t.name;
+
           const onPress = () => {
-            if (activeRouteName !== t.name) {
-              selectionTick();
+            if (activeRouteName === t.name) return;
+            selectionTick();
+            if (emitter) {
+              const event = emitter.emit({
+                type: 'tabPress',
+                target: route.key,
+                canPreventDefault: true,
+              });
+              if (event?.defaultPrevented) return;
+            }
+            if (navigateToTab && route.key) {
+              navigateToTab(route.key);
+            } else {
               const href = TAB_HREF[t.name];
               if (href) router.navigate(href as never);
             }
@@ -78,54 +267,21 @@ export function FloatingTabBar({ state, tabs, rail }: { state: any; tabs: Floati
           const tint = focused ? colors.accent : colors.inkMuted;
 
           return (
-            <Pressable
+            <TabItem
               key={t.name}
+              tab={t}
+              focused={focused}
+              rail={rail}
+              tint={tint}
               onPress={onPress}
-              android_ripple={
-                Platform.OS === 'android'
-                  ? { color: m3Ripple, borderless: true, radius: 28 }
-                  : undefined
-              }
-              accessibilityRole="tab"
-              accessibilityState={{ selected: focused }}
-              accessibilityLabel={rail && t.name === '(watch)' ? 'Hub' : t.label}
-              style={({ pressed }) => [
-                rail ? styles.railItem : styles.barItem,
-                pressed && { transform: [{ scale: 0.94 }] },
-              ]}
-            >
-              {/* Smooth full-capsule Material 3 active indicator (identical across all tabs) */}
-              <View
-                style={[
-                  rail ? styles.railIndicator : styles.barIndicator,
-                  focused && { backgroundColor: m3ActivePill },
-                ]}
-              >
-                <Ionicons
-                  name={focused ? t.ionOn : t.ion}
-                  size={focused ? 21 : 20}
-                  color={tint}
-                />
-              </View>
-              <Text
-                style={[
-                  styles.label,
-                  {
-                    color: tint,
-                    fontWeight: focused ? '800' : '600',
-                  },
-                ]}
-                numberOfLines={1}
-              >
-                {rail && t.name === '(watch)' ? 'Hub' : t.label}
-              </Text>
-            </Pressable>
+              onLayoutItem={handleItemLayout}
+            />
           );
         })}
       </View>
     </View>
   );
-}
+});
 
 const TAB_HREF: Record<string, string> = {
   '(trip)': '/',
@@ -149,6 +305,7 @@ const styles = StyleSheet.create({
   },
   barWrap: { position: 'absolute', height: ANDROID_BAR_HEIGHT + 4, zIndex: 20, elevation: 20 },
   pill: {
+    position: 'relative',
     borderRadius: 36,
     borderWidth: 1,
     elevation: 10,
@@ -170,31 +327,42 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
     paddingHorizontal: 6,
   },
+  glidingIndicator: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    overflow: 'hidden',
+  },
   railItem: {
     alignItems: 'center',
     justifyContent: 'center',
     width: ANDROID_RAIL_PILL - 10,
     paddingVertical: 4,
-    gap: 3,
+    borderRadius: 18,
+    overflow: 'hidden',
   },
   barItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 5,
-    gap: 2,
+    borderRadius: 20,
+    overflow: 'hidden',
   },
-  railIndicator: {
-    width: 50,
-    height: 30,
-    borderRadius: 999,
+  itemInner: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
+  },
+  railIndicatorSlot: {
+    width: INDICATOR_W_RAIL,
+    height: INDICATOR_H,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  barIndicator: {
-    width: 52,
-    height: 30,
-    borderRadius: 999,
+  barIndicatorSlot: {
+    width: INDICATOR_W_BAR,
+    height: INDICATOR_H,
     alignItems: 'center',
     justifyContent: 'center',
   },

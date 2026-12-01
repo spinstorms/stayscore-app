@@ -1427,6 +1427,11 @@ export function StayOddsHomeScreen() {
             ListEmptyComponent={emptyList}
             contentContainerStyle={styles.listContent}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
+            removeClippedSubviews={process.env.EXPO_OS === 'android'}
+            initialNumToRender={6}
+            maxToRenderPerBatch={6}
+            windowSize={7}
+            updateCellsBatchingPeriod={40}
           />
         </View>
 
@@ -1570,6 +1575,11 @@ export function StayOddsHomeScreen() {
         ListEmptyComponent={emptyList}
         contentContainerStyle={styles.listContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
+        removeClippedSubviews={process.env.EXPO_OS === 'android'}
+        initialNumToRender={6}
+        maxToRenderPerBatch={6}
+        windowSize={7}
+        updateCellsBatchingPeriod={40}
       />
       {modals}
     </View>

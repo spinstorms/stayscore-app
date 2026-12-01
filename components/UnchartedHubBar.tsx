@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 4,
-    borderRadius: 999,
+    borderRadius: 24,
     position: 'relative',
     overflow: 'hidden',
   },
@@ -159,7 +159,8 @@ const styles = StyleSheet.create({
     top: 4,
     bottom: 4,
     left: 4,
-    borderRadius: 999,
+    borderRadius: 20,
+    overflow: 'hidden',
   },
   tab: {
     flex: 1,
