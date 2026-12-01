@@ -525,7 +525,7 @@ export function TripHome() {
           <Pressable
             style={[styles.searchPillAction, { backgroundColor: '#E8501A' }]}
             accessibilityRole="button"
-            onPress={() => (text.trim() && text.trim() !== query ? run(text) : run(nextSurprise(query)))}
+            onPress={() => (text.trim() && text.trim() !== query ? run(text) : run(nextSurprise(query, hotels)))}
           >
             <Text style={styles.searchPillActionText}>
               {text.trim() && text.trim() !== query ? t('Ask') : t('Surprise')}

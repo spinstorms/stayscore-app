@@ -125,7 +125,7 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
 
     Promise.all([
       AsyncStorage.getItem(COLLECTIONS_STORAGE_KEY),
-      AsyncStorage.getItem('stayodds_showcase_trip_seeded_v1'),
+      AsyncStorage.getItem('stayodds_showcase_trip_seeded_v2'),
     ])
       .then(([raw, seeded]) => {
         let valid: TripCollection[] = [];
@@ -141,7 +141,7 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
             );
           }
         }
-        if (valid.length === 0 && !seeded) {
+        if (!seeded && !valid.some((c) => c.id === 'trip_showcase_asia_maldives')) {
           const showcase: TripCollection = {
             id: 'trip_showcase_asia_maldives',
             name: 'Grand Asia & Maldives',
@@ -155,9 +155,9 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
             targetMonth: 7,
             createdAt: Date.now(),
           };
-          valid = [showcase];
+          valid = [...valid, showcase];
           AsyncStorage.setItem(COLLECTIONS_STORAGE_KEY, JSON.stringify(valid)).catch(() => {});
-          AsyncStorage.setItem('stayodds_showcase_trip_seeded_v1', '1').catch(() => {});
+          AsyncStorage.setItem('stayodds_showcase_trip_seeded_v2', '1').catch(() => {});
         }
         setTripCollections(valid);
       })

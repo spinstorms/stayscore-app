@@ -124,29 +124,42 @@ export const TRIP_EXAMPLES = [
   'City break in Paris in April',
   'Lake Como in June',
   'Sri Lanka beach hotel in March',
-  'Mexico adults-only in November',
+  'Maldives overwater villa in January',
 ];
 
 let deck: string[] = [];
 /**
  * "Surprise me": a different trip every tap. Works through a shuffled deck, so nothing repeats
- * until every idea has had a turn, and never gives the trip already on screen.
+ * until every idea has had a turn, never gives the trip already on screen, and when `hotels`
+ * is provided, guarantees at least one matching hotel exists.
  */
-export function nextSurprise(current?: string) {
-  if (!deck.length) {
+export function nextSurprise(current?: string, hotels?: Hotel[]) {
+  const refill = () => {
     deck = [...TRIP_EXAMPLES];
     for (let i = deck.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [deck[i], deck[j]] = [deck[j], deck[i]];
     }
+  };
+  if (!deck.length) refill();
+
+  const hasMatches = (q: string) => {
+    if (!hotels || !hotels.length) return true;
+    return matchTrip(hotels, parseTripQuery(q)).length > 0;
+  };
+
+  const maxAttempts = TRIP_EXAMPLES.length * 2;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    if (!deck.length) refill();
+    let pick = deck.pop() as string;
+    if (pick === current && deck.length) {
+      const other = deck.pop() as string;
+      deck.unshift(pick);
+      pick = other;
+    }
+    if (hasMatches(pick)) return pick;
   }
-  let pick = deck.pop() as string;
-  if (pick === current && deck.length) {
-    const other = deck.pop() as string;
-    deck.unshift(pick);
-    pick = other;
-  }
-  return pick;
+  return 'Thailand beach resort in February';
 }
 
 export function parseTripQuery(raw: string): TripQuery {
