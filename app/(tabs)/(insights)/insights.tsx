@@ -6,7 +6,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Image, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import ViewShot from 'react-native-view-shot';
 import { openExternalUrl } from '../../../lib/api';
-import { useAdaptiveLayout } from '../../../lib/layout';
+import { useAdaptiveLayout, useRailInsets } from '../../../lib/layout';
 import { ordinal } from '../../../lib/ranks';
 import { INSIGHTS_PAGE_URL, loadSiteInsights, SITE_URL, TIER_ORDER, type RangeStat, type SiteInsights } from '../../../lib/siteInsights';
 import { useStayOdds } from '../../../lib/store';
@@ -105,10 +105,18 @@ export function InsightsScreen() {
   // iPhone Duo open (about 950 wide), iPad and wide screens: the panels sit two side by side
   const twoCol = winWidth >= TWO_COL_MIN;
 
+  const rail = useRailInsets();
+  const iosLeft = process.env.EXPO_OS === 'ios' ? rail.left : 0;
+  const iosRight = process.env.EXPO_OS === 'ios' ? rail.right : 0;
+
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={[styles.content, { paddingHorizontal: horizontalPadding }, twoCol && styles.contentTwoCol]}
+      contentContainerStyle={[
+        styles.content,
+        { paddingLeft: horizontalPadding + iosLeft, paddingRight: horizontalPadding + iosRight },
+        twoCol && styles.contentTwoCol,
+      ]}
       contentInsetAdjustmentBehavior="automatic"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={Colors.accent} />}
     >

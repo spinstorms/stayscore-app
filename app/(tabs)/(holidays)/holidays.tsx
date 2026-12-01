@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { michelinKeys, w50Rank, type DiningMap } from '../../../lib/awards';
 import { holidayDates, saveDates, shortDate, nightsBetween, type QuickDateKey } from '../../../lib/dates';
-import { useAdaptiveLayout } from '../../../lib/layout';
+import { useAdaptiveLayout, useRailInsets } from '../../../lib/layout';
 import { loadGuestRanks } from '../../../lib/ranks';
 import { useStayOdds } from '../../../lib/store';
 import { Colors } from '../../../lib/theme';
@@ -128,10 +128,17 @@ export function HolidaysScreen() {
     );
   };
 
+  const rail = useRailInsets();
+  const iosLeft = process.env.EXPO_OS === 'ios' ? rail.left : 0;
+  const iosRight = process.env.EXPO_OS === 'ios' ? rail.right : 0;
+
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={[styles.content, { paddingHorizontal: horizontalPadding }]}
+      contentContainerStyle={[
+        styles.content,
+        { paddingLeft: horizontalPadding + iosLeft, paddingRight: horizontalPadding + iosRight },
+      ]}
       contentInsetAdjustmentBehavior="automatic"
     >
       <UnchartedHubBar active="holidays" />

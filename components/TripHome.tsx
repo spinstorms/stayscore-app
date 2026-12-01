@@ -61,6 +61,8 @@ const SLIDES = [
 ];
 
 /** Full-screen photos that slowly cross-fade, built into the app so they show instantly. */
+const HERO_TOP_BLEED = 140;
+
 function Slideshow({ captionInset, height }: { captionInset: { right: number; bottom: number }; height: number }) {
   const fades = useRef(SLIDES.map((_, i) => new Animated.Value(i === 0 ? 1 : 0))).current;
   const [i, setI] = useState(0);
@@ -79,16 +81,17 @@ function Slideshow({ captionInset, height }: { captionInset: { right: number; bo
   }, [fades]);
   const { width } = useWindowDimensions();
   const tall = height > width * 1.05;
-  // sized from the measured photo screen: on Android a full-size picture inside a box that
-  // only has a minimum height stopped short and left a dark gap under it
+  const fullH = height + HERO_TOP_BLEED;
+  // Bleed HERO_TOP_BLEED above y=0 so the hero photo always reaches the very top bezel
+  // on iPhone Duo / iOS 27 (and during pull-down bounce) with zero gap.
   return (
-    <View style={[styles.slides, { height }]} pointerEvents="none">
+    <View style={[styles.slides, { top: -HERO_TOP_BLEED, height: fullH }]} pointerEvents="none">
       {SLIDES.map((sl, k) => (
         <Animated.Image
           key={sl.place}
           source={tall ? sl.tall : sl.wide}
           resizeMode="cover"
-          style={[styles.slideImg, { height, opacity: fades[k] }]}
+          style={[styles.slideImg, { height: fullH, opacity: fades[k] }]}
         />
       ))}
       <View style={styles.heroShade} />
@@ -131,7 +134,7 @@ export function TripHome() {
   const insets = { ...safe, left: rail.left, right: rail.right };
   const sideInset = Math.max(insets.left, insets.right);
   const [viewH, setViewH] = useState(height);
-  const heroHeight = isTablet ? Math.max(460, Math.round(viewH * 0.62)) : Math.max(460, viewH);
+  const heroHeight = Math.max(460, viewH);
   const [heroH, setHeroH] = useState(heroHeight);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const scrollRef = useRef<any>(null);
@@ -204,6 +207,8 @@ export function TripHome() {
       contentContainerStyle={{ paddingBottom: insets.bottom + 90 }}
       keyboardShouldPersistTaps="handled"
       contentInsetAdjustmentBehavior="never"
+      automaticallyAdjustContentInsets={false}
+      automaticallyAdjustsScrollIndicatorInsets={false}
       onLayout={(e) => {
         const h = Math.round(e.nativeEvent.layout.height);
         if (h > 0 && Math.abs(h - viewH) > 1) setViewH(h);
@@ -386,21 +391,43 @@ export function TripHome() {
             </Text>
           </View>
           <Text style={styles.h1}>{t('Where do you want to go?')}</Text>
-          <TextInput
-            value={text}
-            onChangeText={setText}
-            onSubmitEditing={() => run(text)}
-            placeholder={t('e.g. sunny Caribbean in January')}
-            placeholderTextColor={isDark ? '#A39A8E' : '#94A3B8'}
-            style={[
-              styles.askInput,
-              isDark && { backgroundColor: '#1E1C1A', color: '#F5F2EC', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
-            ]}
-            returnKeyType="go"
-            accessibilityLabel="Describe your trip in plain English"
-          />
+          <Text style={styles.lead}>
+            {t('Real guest odds for {n} luxury hotels — no paid rankings.', {
+              n: ready ? hotels.length.toLocaleString(getLanguage()) : '3,900+',
+            })}
+          </Text>
 
-          {/* 1-tap horizontal Discovery Chips right beneath the search bar */}
+          {/* Airbnb / Perplexity-inspired floating pill search bar with inline Surprise / Go action */}
+          <View
+            style={[
+              styles.searchPill,
+              isDark && { backgroundColor: 'rgba(26, 24, 22, 0.94)', borderColor: 'rgba(255,255,255,0.16)' },
+            ]}
+          >
+            <Ionicons name="search" size={18} color={isDark ? '#A39A8E' : '#64748B'} style={{ marginLeft: 4 }} />
+            <TextInput
+              value={text}
+              onChangeText={setText}
+              onSubmitEditing={() => run(text)}
+              placeholder={t('e.g. sunny Caribbean in January')}
+              placeholderTextColor={isDark ? '#A39A8E' : '#94A3B8'}
+              style={[styles.searchPillInput, isDark && { color: '#F5F2EC' }]}
+              returnKeyType="go"
+              accessibilityLabel="Describe your trip in plain English"
+            />
+            <Pressable
+              style={[styles.searchPillAction, { backgroundColor: colors.accent }]}
+              accessibilityRole="button"
+              onPress={() => (text.trim() && text.trim() !== query ? run(text) : run(nextSurprise(query)))}
+            >
+              <Ionicons name={text.trim() && text.trim() !== query ? 'arrow-forward' : 'sparkles'} size={15} color="#FFFFFF" />
+              <Text style={styles.searchPillActionText}>
+                {text.trim() && text.trim() !== query ? t('Go') : t('Surprise')}
+              </Text>
+            </Pressable>
+          </View>
+
+          {/* Single serene row of frosted discovery pills */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -427,48 +454,29 @@ export function TripHome() {
               );
             })}
           </ScrollView>
-
-          <Pressable
-            style={[styles.genBtn, { backgroundColor: colors.accent }]}
-            accessibilityRole="button"
-            onPress={() => (text.trim() && text.trim() !== query ? run(text) : run(nextSurprise(query)))}
-          >
-            <Ionicons name="sparkles" size={18} color="#FFFFFF" />
-            <Text style={styles.genBtnText}>{text.trim() && text.trim() !== query ? t('Find my hotels') : t('Surprise me')}</Text>
-          </Pressable>
-          <Text style={styles.tagline}>
-            {t("Find the hotel that's right for your trip, not the one with the best advert.")}
-          </Text>
-          <Text style={styles.lead}>
-            {t('Real guest scores, critics and our own filmed stays for {n} luxury hotels.', {
-              n: ready ? hotels.length.toLocaleString(getLanguage()) : '3,900+',
-            })}
-          </Text>
-          <View style={styles.watchRow}>
-            <Pressable
-              style={styles.watchBtn}
-              accessibilityRole="button"
-              onPress={() => {
-                lightImpact();
-                router.push(routes.watch() as never);
-              }}
-            >
-              <Ionicons name="play-circle" size={18} color="#FFFFFF" />
-              <Text style={styles.watchBtnText}>{t('Watch our stays')}</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.watchBtn, styles.subBtn]}
-              accessibilityRole="button"
-              accessibilityLabel="Subscribe on YouTube"
-              onPress={() => openExternalUrl(`${BRAND.youtubeChannelUrl}?sub_confirmation=1`)}
-            >
-              <Ionicons name="logo-youtube" size={18} color="#FFFFFF" />
-              <Text style={styles.watchBtnText}>{t('Subscribe')}</Text>
-            </Pressable>
-          </View>
         </View>
+
+        {/* Quiet bottom-left scroll hint to discover filmed stays & seasonal picks */}
+        <Pressable
+          onPress={() => {
+            lightImpact();
+            scrollRef.current?.scrollTo({ y: heroHeight - 24, animated: true });
+          }}
+          style={[styles.scrollHint, { left: insets.left + 16, bottom: insets.bottom + 14 }]}
+          accessibilityRole="button"
+          accessibilityLabel={t('Scroll for filmed stays and picks')}
+        >
+          <Ionicons name="chevron-down" size={14} color="rgba(255,255,255,0.88)" />
+          <Text style={styles.scrollHintText}>{t('Filmed stays & picks')}</Text>
+        </Pressable>
       </View>
 
+      <View
+        style={[
+          styles.bodyWrap,
+          { backgroundColor: colors.sand },
+        ]}
+      >
       <View style={[styles.body, { paddingLeft: insets.left + horizontalPadding, paddingRight: insets.right + horizontalPadding }]}>
         {query ? (
           <View style={styles.section}>
@@ -520,9 +528,20 @@ export function TripHome() {
           <View style={styles.section}>
             <View style={styles.rowBetween}>
               <Text style={[styles.eyebrow, { color: colors.accent }]}>{t('Watch our latest stay')}</Text>
-              <Pressable onPress={() => router.push(routes.watch() as never)} hitSlop={8}>
-                <Text style={[styles.clear, { color: colors.accentDark }]}>{t('All videos →')}</Text>
-              </Pressable>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Pressable
+                  style={styles.subChipInline}
+                  accessibilityRole="button"
+                  accessibilityLabel="Subscribe on YouTube"
+                  onPress={() => openExternalUrl(`${BRAND.youtubeChannelUrl}?sub_confirmation=1`)}
+                >
+                  <Ionicons name="logo-youtube" size={14} color="#FFFFFF" />
+                  <Text style={styles.subChipInlineText}>{t('Subscribe')}</Text>
+                </Pressable>
+                <Pressable onPress={() => router.push(routes.watch() as never)} hitSlop={8}>
+                  <Text style={[styles.clear, { color: colors.accentDark }]}>{t('All videos →')}</Text>
+                </Pressable>
+              </View>
             </View>
             <View style={isSplitScreen ? styles.grid : undefined}>
               {videos.slice(0, isSplitScreen ? 2 : 1).map((v) => (
@@ -574,13 +593,87 @@ export function TripHome() {
           <Ionicons name="chevron-forward" size={20} color="#FFFFFF" />
         </Pressable>
       </View>
+      </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.sand },
-  hero: { justifyContent: 'center', overflow: 'hidden', backgroundColor: Colors.navy },
+  hero: { justifyContent: 'center', overflow: 'visible', backgroundColor: Colors.navy },
+  bodyWrap: { position: 'relative', zIndex: 2 },
+  searchPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.6)',
+    paddingLeft: 14,
+    paddingRight: 6,
+    paddingVertical: 6,
+    marginTop: 4,
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
+  },
+  searchPillInput: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 16,
+    fontFamily: Fonts.sans,
+    color: Colors.inkPrimary,
+    paddingVertical: 9,
+  },
+  searchPillAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 15,
+    paddingVertical: 10,
+    borderRadius: 999,
+  },
+  searchPillActionText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontFamily: Fonts.sansBold,
+    fontWeight: '700',
+  },
+  scrollHint: {
+    position: 'absolute',
+    zIndex: 5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: 'rgba(10, 22, 30, 0.42)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.24)',
+  },
+  scrollHintText: {
+    color: 'rgba(255, 255, 255, 0.9)',
+    fontSize: 11.5,
+    fontWeight: '600',
+  },
+  subChipInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#DC2626',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  subChipInlineText: {
+    color: '#FFFFFF',
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
   topBarRow: {
     position: 'absolute',
     zIndex: 6,
