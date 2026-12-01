@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchLiveGoogleRating, getHotelVideoUrl, LiveGoogleRating, openExternalUrl } from '../lib/api';
 import { BRAND } from '../lib/brand';
 import {
@@ -257,7 +258,10 @@ export function HotelDetailContent({
 
   const tabletopSplit = isTabletop && !isSidePane;
   // Concept C: unfolded iPhone Duo / Galaxy Z Fold / iPad wide 2-column Magazine Spread
-  const duoSpread = !isSidePane && !tabletopSplit && winW >= 740;
+  const insets = useSafeAreaInsets();
+  const railL = !isSidePane ? insets.left : 0;
+  const railR = !isSidePane ? insets.right : 0;
+  const duoSpread = !isSidePane && !tabletopSplit && winW - railL - railR >= 740;
   const openPricesTab = () => {
     lightImpact();
     setTab('prices');
@@ -460,7 +464,7 @@ export function HotelDetailContent({
 
       {/* CONCEPT C: Unfolded iPhone Duo / Foldable / Tablet 2-Column Magazine Spread */}
       {duoSpread ? (
-        <View style={styles.duoSpreadRow}>
+        <View style={[styles.duoSpreadRow, { paddingLeft: railL, paddingRight: railR }]}>
           {/* Left Column: Unobstructed tall rounded photography + thumbnail strip + filmed video preview */}
           <View style={styles.duoLeftCol}>
             <Pressable
@@ -584,7 +588,7 @@ export function HotelDetailContent({
                 resizeMode="cover"
               />
               {allPhotos.length > 1 ? (
-                <View style={[styles.photoCountPill, { bottom: 34 }]}>
+                <View style={[styles.photoCountPill, { bottom: 34, right: 12 + railR }]}>
                   <Ionicons name="images-outline" size={12} color="#FFFFFF" />
                   <Text style={styles.photoCountText}>1 / {allPhotos.length}</Text>
                 </View>
@@ -599,6 +603,8 @@ export function HotelDetailContent({
                 backgroundColor: sc.bg,
                 borderColor: sc.border,
                 marginTop: tabletopSplit ? 0 : -24,
+                paddingLeft: 18 + railL,
+                paddingRight: 18 + railR,
               },
             ]}
           >
@@ -678,7 +684,14 @@ export function HotelDetailContent({
       )}
 
       {/* Detailed Tabs Section — 100% of StayOdds Data Preserved */}
-      <View style={[styles.detailBody, !duoSpread && { paddingHorizontal: 14 }]}>
+      <View
+        style={[
+          styles.detailBody,
+          duoSpread
+            ? { paddingLeft: railL, paddingRight: railR }
+            : { paddingLeft: 14 + railL, paddingRight: 14 + railR },
+        ]}
+      >
         {duoSpread ? segmentedTabs : null}
 
         <RankListModal
@@ -1568,6 +1581,8 @@ export function HotelDetailContent({
         {
           backgroundColor: isDark ? 'rgba(26, 22, 19, 0.96)' : 'rgba(255, 255, 255, 0.97)',
           borderTopColor: sc.border,
+          paddingLeft: 16 + railL,
+          paddingRight: 16 + railR,
         },
       ]}
     >

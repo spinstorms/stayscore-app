@@ -110,7 +110,7 @@ function RootStack() {
         options={{
           title: `${BRAND.name} Breakdown`,
           headerBackTitle: 'Back',
-          contentStyle: { backgroundColor: colors.sand, ...sidePadding, ...bottomPad },
+          contentStyle: { backgroundColor: colors.sand, ...bottomPad },
         }}
       />
     </Stack>

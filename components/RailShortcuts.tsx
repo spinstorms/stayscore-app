@@ -1,6 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
 import React from 'react';
 import { useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../lib/i18n';
 import { routes } from '../lib/nav';
 
@@ -9,13 +10,17 @@ const IOS = process.env.EXPO_OS === 'ios';
 /**
  * iPhone & iPhone Duo secondary shortcut group (`Insights`, `Watch`, `Deals`, `Holidays`).
  * Primary 5 tabs in NativeTabs are now: `Home`, `Trips`, `Explore`, `Map`, `Compare`.
+ * Collapses to a single compact menu icon whenever a Duo side rail is present so active
+ * Live Activities (podcasts, timers, navigation) NEVER push the two rail pills into each other.
  */
 export function RailShortcuts() {
   const router = useRouter();
   const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   if (!IOS) return null;
 
-  const compactRail = height < 580;
+  const hasDuoRail = insets.right > 40 || insets.left > 40;
+  const compactRail = hasDuoRail || height < 760;
 
   if (compactRail) {
     return (
