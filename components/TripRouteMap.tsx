@@ -9,6 +9,7 @@ export interface TripRouteMapProps {
   stops: Hotel[];
   totalNights: number;
   estimatedTotal: number | null;
+  estimatedTotalLabel?: string | null;
   avgOdds: number | null;
   height?: number;
   onSelectStop?: (hotel: Hotel) => void;
@@ -20,6 +21,7 @@ export function TripRouteMap({
   stops,
   totalNights,
   estimatedTotal,
+  estimatedTotalLabel,
   avgOdds,
   height = 220,
   onSelectStop,
@@ -53,7 +55,11 @@ export function TripRouteMap({
   const summaryBits = [
     `${stops.length} ${stops.length === 1 ? 'Stop' : 'Stops'}`,
     `${totalNights} ${totalNights === 1 ? 'Night' : 'Nights'}`,
-    estimatedTotal != null && estimatedTotal > 0 ? `Est. $${estimatedTotal.toLocaleString()}` : null,
+    estimatedTotalLabel
+      ? `Est. ${estimatedTotalLabel}`
+      : estimatedTotal != null && estimatedTotal > 0
+        ? `Est. $${estimatedTotal.toLocaleString()}`
+        : null,
     avgOdds != null ? `${avgOdds}% Avg` : null,
   ].filter(Boolean);
 

@@ -23,7 +23,8 @@ import { t } from '../../../lib/i18n';
 
 export function WatchScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const { videos, shorts, refreshing, refresh } = useStayOdds();
-  const { isSplitScreen, gridColumns, horizontalPadding } = useAdaptiveLayout();
+  const { isSplitScreen, width: winW, horizontalPadding } = useAdaptiveLayout();
+  const twoCol = isSplitScreen || winW >= 620;
 
   const [category, setCategory] = useState('All');
   const [query, setQuery] = useState('');
@@ -58,14 +59,14 @@ export function WatchScreen({ embedded = false }: { embedded?: boolean } = {}) {
       style={[
         styles.videoCard,
         isFeatured && styles.featuredCard,
-        !isFeatured && isSplitScreen && { flex: 1, minWidth: '47%' },
+        !isFeatured && twoCol && { flexBasis: '48%', flexGrow: 1 },
       ]}
     >
       <InlineVideo
         url={video.url}
         thumbnail={video.thumbnail || video.fallbackThumbnail}
         badge={video.category || undefined}
-        style={{ borderRadius: 16 }}
+        style={{ borderRadius: 14 }}
       />
 
       <View style={styles.videoBody}>
@@ -107,16 +108,16 @@ export function WatchScreen({ embedded = false }: { embedded?: boolean } = {}) {
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={{ paddingBottom: 40 }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor="#E8501A" />}
+      contentContainerStyle={{ paddingBottom: 44 }}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor="#FFFFFF" />}
     >
       {!embedded ? (
         <View style={{ paddingHorizontal: horizontalPadding, paddingTop: 12 }}>
-          <UnchartedHubBar active="watch" />
+          <UnchartedHubBar active="watch" onOrange />
         </View>
       ) : null}
 
-      {/* ShareCardV2 Warm Apricot Editorial Header Card */}
+      {/* The Uncharted Itinerary YouTube Channel Orange Header */}
       <View style={[styles.channelBanner, { marginHorizontal: horizontalPadding }]}>
         <View style={{ flex: 1 }}>
           <Text style={styles.bannerEyebrow}>{t('THE UNCHARTED ITINERARY ON YOUTUBE')}</Text>
@@ -184,7 +185,7 @@ export function WatchScreen({ embedded = false }: { embedded?: boolean } = {}) {
         <View style={styles.shortsSection}>
           <View style={[styles.sectionHeader, { paddingHorizontal: horizontalPadding }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Ionicons name="flash" size={16} color="#E8501A" />
+              <Ionicons name="flash" size={16} color="#FFFFFF" />
               <Text style={styles.sectionTitle}>Quick Resort Shorts ({shorts.length})</Text>
             </View>
             <Text style={styles.sectionHint}>{t('Swipe →')}</Text>
@@ -212,7 +213,7 @@ export function WatchScreen({ embedded = false }: { embedded?: boolean } = {}) {
         <Text style={styles.sectionTitle}>
           More Episodes ({remainingVideos.length})
         </Text>
-        <View style={[styles.episodesGrid, gridColumns >= 2 && styles.episodesGridWide]}>
+        <View style={[styles.episodesGrid, twoCol && styles.episodesGridWide]}>
           {remainingVideos.map((v) => renderVideoCard(v, false))}
         </View>
       </View>
@@ -221,12 +222,12 @@ export function WatchScreen({ embedded = false }: { embedded?: boolean } = {}) {
 }
 
 const styles = StyleSheet.create({
-  shortTitleBelow: { fontSize: 12.5, fontWeight: '700', color: '#1B1A17', marginTop: 6 },
-  screen: { flex: 1, backgroundColor: '#FAF6F0' },
+  shortTitleBelow: { fontSize: 12.5, fontWeight: '700', color: '#FFFFFF', marginTop: 6 },
+  screen: { flex: 1, backgroundColor: '#E8501A' },
   channelBanner: {
-    backgroundColor: '#FFEFE4',
+    backgroundColor: 'rgba(130, 32, 6, 0.28)',
     borderWidth: 1,
-    borderColor: '#F2D7C3',
+    borderColor: 'rgba(255, 255, 255, 0.28)',
     borderRadius: 22,
     padding: 16,
     marginTop: 8,
@@ -234,14 +235,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
-  bannerEyebrow: { fontSize: 10, fontWeight: '800', color: '#C2410C', letterSpacing: 0.9 },
-  bannerTitle: { fontSize: 19, fontWeight: '800', color: '#1B1A17', marginTop: 2 },
-  bannerSub: { fontSize: 12.5, color: '#4A443C', marginTop: 4, lineHeight: 17 },
+  bannerEyebrow: { fontSize: 10.5, fontWeight: '800', color: '#FFE4D6', letterSpacing: 1.0 },
+  bannerTitle: { fontSize: 19.5, fontWeight: '900', color: '#FFFFFF', marginTop: 2 },
+  bannerSub: { fontSize: 12.5, color: 'rgba(255,255,255,0.92)', marginTop: 4, lineHeight: 17 },
   subBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     backgroundColor: '#DC2626',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.28)',
     paddingHorizontal: 13,
     paddingVertical: 9,
     borderRadius: 999,
@@ -252,38 +255,43 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: Colors.bgWhite,
-    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: 'rgba(255,255,255,0.5)',
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
-  searchInput: { flex: 1, fontSize: 14, color: Colors.inkPrimary },
+  searchInput: { flex: 1, fontSize: 14, color: '#141210' },
   pillRow: { gap: 8, paddingVertical: 12 },
   filterPill: {
-    paddingHorizontal: 13,
+    paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 999,
-    backgroundColor: Colors.bgWhite,
+    backgroundColor: 'rgba(255,255,255,0.2)',
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: 'rgba(255,255,255,0.36)',
   },
-  filterPillActive: { backgroundColor: Colors.uncharted, borderColor: Colors.uncharted },
-  filterPillText: { fontSize: 12.5, fontWeight: '700', color: Colors.inkSecondary },
-  filterPillTextActive: { color: '#FFFFFF' },
+  filterPillActive: { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
+  filterPillText: { fontSize: 12.5, fontWeight: '700', color: '#FFFFFF' },
+  filterPillTextActive: { color: '#C2410C', fontWeight: '800' },
 
   videoCard: {
-    backgroundColor: '#FFEFE4',
-    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#F2D7C3',
+    borderColor: 'rgba(255,255,255,0.65)',
     padding: 10,
     overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
   },
   featuredCard: {
-    backgroundColor: '#FFEFE4',
-    borderColor: '#E8501A',
+    backgroundColor: '#FFFFFF',
+    borderColor: '#FFFFFF',
     borderWidth: 1.5,
   },
   thumbWrap: { position: 'relative', height: 180, backgroundColor: '#111' },
@@ -319,36 +327,36 @@ const styles = StyleSheet.create({
   catBadgeText: { color: '#FFFFFF', fontSize: 10.5, fontWeight: '700' },
 
   videoBody: { paddingTop: 12, paddingHorizontal: 4, paddingBottom: 4 },
-  videoTitle: { fontSize: 16.5, fontWeight: '800', color: '#1B1A17', lineHeight: 21 },
-  featuredTitle: { color: '#1B1A17', fontSize: 18.5 },
-  videoMeta: { fontSize: 12, color: '#6B6257', marginTop: 4 },
-  featuredMeta: { color: '#6B6257' },
-  videoSummary: { fontSize: 13, color: '#4A443C', marginTop: 8, lineHeight: 19 },
-  featuredSummary: { color: '#4A443C' },
+  videoTitle: { fontSize: 16.5, fontWeight: '800', color: '#141210', lineHeight: 21 },
+  featuredTitle: { color: '#141210', fontSize: 18.5 },
+  videoMeta: { fontSize: 12, color: '#4A433B', marginTop: 4 },
+  featuredMeta: { color: '#4A433B' },
+  videoSummary: { fontSize: 13, color: '#2F2A25', marginTop: 8, lineHeight: 19 },
+  featuredSummary: { color: '#2F2A25' },
 
   bestForPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
     marginTop: 10,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#FFEFE4',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 999,
     alignSelf: 'flex-start',
   },
-  bestForPillDark: { backgroundColor: '#FFFFFF' },
-  bestForText: { fontSize: 11.5, fontWeight: '700', color: '#C2410C' },
+  bestForPillDark: { backgroundColor: '#FFEFE4' },
+  bestForText: { fontSize: 11.5, fontWeight: '700', color: '#9A3412' },
 
   watchRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 },
-  watchCta: { fontSize: 12.5, fontWeight: '800', color: '#1B1A17' },
+  watchCta: { fontSize: 12.5, fontWeight: '800', color: '#141210' },
 
   shortsSection: {
-    backgroundColor: '#FFEFE4',
+    backgroundColor: 'rgba(130, 32, 6, 0.24)',
     paddingVertical: 16,
     borderTopWidth: 1,
     borderBottomWidth: 1,
-    borderColor: '#F2D7C3',
+    borderColor: 'rgba(255, 255, 255, 0.22)',
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -356,8 +364,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 10,
   },
-  sectionTitle: { fontSize: 17, fontWeight: '800', color: '#1B1A17' },
-  sectionHint: { fontSize: 12, fontWeight: '700', color: '#C2410C' },
+  sectionTitle: { fontSize: 17.5, fontWeight: '900', color: '#FFFFFF' },
+  sectionHint: { fontSize: 12, fontWeight: '700', color: '#FFE4D6' },
 
   shortCard: { width: 150 },
   shortImg: { width: '100%', height: '100%' },

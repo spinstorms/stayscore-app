@@ -128,6 +128,7 @@ export function TripHome() {
 
   const ready = hotels.length > 0;
   const { height, width } = useWindowDimensions();
+  const twoCol = isSplitScreen || width >= 620;
   const isTablet = isSplitScreen && Math.min(width, height) >= 700;
   const safe = useSafeAreaInsets();
   const rail = useRailInsets();
@@ -158,7 +159,7 @@ export function TripHome() {
         style={[
           styles.card,
           { backgroundColor: colors.sandCard, borderColor: colors.sandBorder },
-          isSplitScreen && styles.cardHalf,
+          twoCol && styles.cardHalf,
         ]}
         onPress={() => open(h)}
       >
@@ -550,7 +551,7 @@ export function TripHome() {
                 <Text style={[styles.h2, { color: colors.inkPrimary }]}>
                   {results.length} hotel{results.length === 1 ? '' : 's'} match, best first
                 </Text>
-                <View style={isSplitScreen ? styles.grid : undefined}>
+                <View style={twoCol ? styles.grid : undefined}>
                   {results.slice(0, limit).map((h) => renderCard(h))}
                 </View>
                 {results.length > limit ? (
@@ -589,9 +590,9 @@ export function TripHome() {
                 </Pressable>
               </View>
             </View>
-            <View style={isSplitScreen ? styles.grid : undefined}>
-              {videos.slice(0, isSplitScreen ? 2 : 1).map((v) => (
-                <View key={v.id} style={isSplitScreen ? [styles.cardHalf, { gap: 6 }] : { gap: 6, maxWidth: 640 }}>
+            <View style={twoCol ? styles.grid : undefined}>
+              {videos.slice(0, twoCol ? 2 : 1).map((v) => (
+                <View key={v.id} style={twoCol ? [styles.cardHalf, { gap: 6 }] : { gap: 6, maxWidth: 640 }}>
                   <InlineVideo url={v.url} thumbnail={v.thumbnail || v.fallbackThumbnail} badge="The Uncharted Itinerary" />
                   <Text style={[styles.cardName, { color: colors.inkPrimary }]} numberOfLines={2}>
                     {v.title}
@@ -610,14 +611,14 @@ export function TripHome() {
                 <Text style={[styles.clear, { color: colors.accentDark }]}>{t('All videos →')}</Text>
               </Pressable>
             </View>
-            <View style={isSplitScreen ? styles.grid : undefined}>{filmedStays.map((h) => renderCard(h, isTablet ? 3 : 2))}</View>
+            <View style={twoCol ? styles.grid : undefined}>{filmedStays.map((h) => renderCard(h, isTablet ? 3 : 2))}</View>
           </View>
         ) : null}
 
         {monthPicks.length ? (
           <View style={styles.section}>
             <Text style={[styles.eyebrow, { color: colors.accent }]}>{t('Best for {m}', { m: monthName })}</Text>
-            <View style={isSplitScreen ? styles.grid : undefined}>{monthPicks.map((h) => renderCard(h, isTablet ? 3 : 2))}</View>
+            <View style={twoCol ? styles.grid : undefined}>{monthPicks.map((h) => renderCard(h, isTablet ? 3 : 2))}</View>
           </View>
         ) : null}
 

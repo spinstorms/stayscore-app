@@ -9,6 +9,94 @@ import type { Hotel } from './types';
 
 export type TransportMode = 'flight' | 'seaplane' | 'boat' | 'train' | 'transfer';
 
+export type TripCurrencyCode = 'GBP' | 'EUR' | 'USD' | 'AUD' | 'CAD' | 'CHF' | 'JPY' | 'SGD' | 'AED';
+
+export interface TripCurrencyInfo {
+  code: TripCurrencyCode;
+  symbol: string;
+  label: string;
+}
+
+export const TRIP_CURRENCIES: TripCurrencyInfo[] = [
+  { code: 'GBP', symbol: '£', label: '£ GBP' },
+  { code: 'EUR', symbol: '€', label: '€ EUR' },
+  { code: 'USD', symbol: '$', label: '$ USD' },
+  { code: 'AUD', symbol: 'A$', label: 'A$ AUD' },
+  { code: 'CAD', symbol: 'C$', label: 'C$ CAD' },
+  { code: 'CHF', symbol: 'CHF ', label: 'CHF' },
+  { code: 'JPY', symbol: '¥', label: '¥ JPY' },
+  { code: 'SGD', symbol: 'S$', label: 'S$ SGD' },
+  { code: 'AED', symbol: 'AED ', label: 'AED' },
+];
+
+export const DEFAULT_USD_RATES: Record<TripCurrencyCode, number> = {
+  USD: 1,
+  GBP: 0.79,
+  EUR: 0.92,
+  AUD: 1.54,
+  CAD: 1.40,
+  CHF: 0.88,
+  JPY: 152,
+  SGD: 1.34,
+  AED: 3.6725,
+};
+
+let cachedFxRates: Record<TripCurrencyCode, number> | null = null;
+let fxPromise: Promise<Record<TripCurrencyCode, number>> | null = null;
+
+/** Fetch live free ECB exchange rates (from USD) via Frankfurter API, with instant offline fallback. */
+export async function loadTripFxRates(): Promise<Record<TripCurrencyCode, number>> {
+  if (cachedFxRates) return cachedFxRates;
+  if (!fxPromise) {
+    fxPromise = fetch('https://api.frankfurter.app/latest?from=USD&to=GBP,EUR,AUD,CAD,CHF,JPY,SGD')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        const next: Record<TripCurrencyCode, number> = { ...DEFAULT_USD_RATES };
+        if (data && data.rates && typeof data.rates === 'object') {
+          for (const k of ['GBP', 'EUR', 'AUD', 'CAD', 'CHF', 'JPY', 'SGD'] as TripCurrencyCode[]) {
+            const v = Number(data.rates[k]);
+            if (Number.isFinite(v) && v > 0) next[k] = v;
+          }
+        }
+        cachedFxRates = next;
+        return next;
+      })
+      .catch(() => ({ ...DEFAULT_USD_RATES }));
+  }
+  return fxPromise;
+}
+
+export function getCurrencySymbol(code: TripCurrencyCode): string {
+  return TRIP_CURRENCIES.find((c) => c.code === code)?.symbol ?? '$';
+}
+
+export function convertFromUsd(
+  usdAmount: number,
+  currency: TripCurrencyCode,
+  rates: Record<TripCurrencyCode, number> = DEFAULT_USD_RATES
+): number {
+  const rate = rates[currency] ?? DEFAULT_USD_RATES[currency] ?? 1;
+  return Math.round(usdAmount * rate);
+}
+
+export function convertToUsd(
+  localAmount: number,
+  currency: TripCurrencyCode,
+  rates: Record<TripCurrencyCode, number> = DEFAULT_USD_RATES
+): number {
+  const rate = rates[currency] ?? DEFAULT_USD_RATES[currency] ?? 1;
+  return Math.round(localAmount / (rate || 1));
+}
+
+export function formatTripMoney(
+  usdAmount: number,
+  currency: TripCurrencyCode = 'GBP',
+  rates: Record<TripCurrencyCode, number> = DEFAULT_USD_RATES
+): string {
+  const converted = convertFromUsd(usdAmount, currency, rates);
+  return `${getCurrencySymbol(currency)}${converted.toLocaleString()}`;
+}
+
 export interface TransportLeg {
   mode: TransportMode;
   carrier?: string;
@@ -165,8 +253,11 @@ export function generateTripIcs(opts: {
   schedule: ScheduledStop[];
   legsByPair: Record<string, TransportLeg>;
   targetMonth?: number;
+  currency?: TripCurrencyCode;
+  fxRates?: Record<TripCurrencyCode, number>;
 }): string {
-  const { tripName, schedule, legsByPair, targetMonth } = opts;
+  const { tripName, schedule, legsByPair, targetMonth, currency = 'GBP', fxRates = DEFAULT_USD_RATES } = opts;
+  const fmt = (usd: number) => formatTripMoney(usd, currency, fxRates);
   const nowStamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
   const lines: string[] = [
     'BEGIN:VCALENDAR',
@@ -194,7 +285,7 @@ export function generateTripIcs(opts: {
       odds != null ? `StayOdds: ${odds}%` : null,
       seasonNote,
       nightlyRate != null && stopCost != null
-        ? `Estimated Rate: $${nightlyRate.toLocaleString()}/night · Total ~$${stopCost.toLocaleString()}`
+        ? `Estimated Rate (${currency}): ${fmt(nightlyRate)}/night · Total ~${fmt(stopCost)}`
         : hotel.priceRange
           ? `Indicative Rate: ${hotel.priceRange}`
           : null,
@@ -225,7 +316,7 @@ export function generateTripIcs(opts: {
           leg.carrier ? `Carrier / Details: ${leg.carrier}` : null,
           leg.duration ? `Duration: ${leg.duration}` : null,
           dist != null ? `Distance: ~${dist.toLocaleString()} km` : null,
-          leg.cost ? `Estimated Cost: $${leg.cost.toLocaleString()}` : null,
+          leg.cost ? `Estimated Cost (${currency}): ${fmt(leg.cost)}` : null,
           leg.notes ? `Notes: ${leg.notes}` : null,
         ].filter(Boolean);
 
@@ -251,8 +342,11 @@ export function buildTripSummaryText(opts: {
   tripName: string;
   schedule: ScheduledStop[];
   legsByPair: Record<string, TransportLeg>;
+  currency?: TripCurrencyCode;
+  fxRates?: Record<TripCurrencyCode, number>;
 }): { text: string; compareUrl: string } {
-  const { tripName, schedule, legsByPair } = opts;
+  const { tripName, schedule, legsByPair, currency = 'GBP', fxRates = DEFAULT_USD_RATES } = opts;
+  const fmt = (usd: number) => formatTripMoney(usd, currency, fxRates);
   const top = schedule.slice(0, 3).map((s) => s.hotel);
   const compareUrl =
     top.length === 1
@@ -267,7 +361,7 @@ export function buildTripSummaryText(opts: {
   let transportTotal = 0;
   const totalNights = schedule.reduce((s, x) => s + x.nights, 0);
   const lines: string[] = [
-    `✈️ ${tripName.toUpperCase()} — StayOdds Itinerary`,
+    `✈️ ${tripName.toUpperCase()} — StayOdds Itinerary (${currency})`,
     `${schedule.length} stops · ${totalNights} nights${schedule[0] ? ` · Starts ${formatFullDateIso(schedule[0].checkIn)}` : ''}`,
     '',
   ];
@@ -278,7 +372,7 @@ export function buildTripSummaryText(opts: {
     lines.push(
       `STOP ${item.stopNumber}: ${item.hotel.name} (${item.hotel.location}, ${item.hotel.country})`,
       `  Dates: ${item.rangeLabel} (${item.nights} night${item.nights === 1 ? '' : 's'})`,
-      `  StayOdds: ${odds != null ? `${odds}%` : '—'}${item.stopCost != null ? ` · Est. $${item.stopCost.toLocaleString()} ($${item.nightlyRate}/nt)` : ''}`,
+      `  StayOdds: ${odds != null ? `${odds}%` : '—'}${item.stopCost != null && item.nightlyRate != null ? ` · Est. ${fmt(item.stopCost)} (${fmt(item.nightlyRate)}/nt)` : ''}`,
       `  Link: https://stayodds.com/stayodds/${encodeURIComponent(item.hotel.id)}/`
     );
     const next = schedule[idx + 1];
@@ -289,7 +383,7 @@ export function buildTripSummaryText(opts: {
         if (leg.cost) transportTotal += leg.cost;
         const m = TRANSPORT_MODES.find((x) => x.key === leg.mode) || TRANSPORT_MODES[0];
         lines.push(
-          `  ↳ ${m.emoji} ${m.label}: ${[leg.carrier, leg.duration, dist != null ? `~${dist} km` : null, leg.cost ? `$${leg.cost}` : null].filter(Boolean).join(' · ')}`
+          `  ↳ ${m.emoji} ${m.label}: ${[leg.carrier, leg.duration, dist != null ? `~${dist} km` : null, leg.cost ? fmt(leg.cost) : null].filter(Boolean).join(' · ')}`
         );
       } else if (dist != null) {
         lines.push(`  ↳ Transfer: ~${dist.toLocaleString()} km to ${next.hotel.location}`);
@@ -300,8 +394,8 @@ export function buildTripSummaryText(opts: {
 
   if (hotelTotal > 0 || transportTotal > 0) {
     lines.push(
-      `Estimated Total: $${(hotelTotal + transportTotal).toLocaleString()}` +
-        (transportTotal > 0 ? ` (Hotels $${hotelTotal.toLocaleString()} + Transport $${transportTotal.toLocaleString()})` : '')
+      `Estimated Total (${currency}): ${fmt(hotelTotal + transportTotal)}` +
+        (transportTotal > 0 ? ` (Hotels ${fmt(hotelTotal)} + Transport ${fmt(transportTotal)})` : '')
     );
   }
   lines.push(`Compare on StayOdds: ${compareUrl}`);
@@ -313,6 +407,8 @@ export async function exportTripToCalendarIcs(opts: {
   schedule: ScheduledStop[];
   legsByPair: Record<string, TransportLeg>;
   targetMonth?: number;
+  currency?: TripCurrencyCode;
+  fxRates?: Record<TripCurrencyCode, number>;
 }): Promise<boolean> {
   if (!opts.schedule.length) return false;
   lightImpact();
@@ -360,6 +456,8 @@ export async function exportTripItinerary(opts: {
   tripName: string;
   schedule: ScheduledStop[];
   legsByPair: Record<string, TransportLeg>;
+  currency?: TripCurrencyCode;
+  fxRates?: Record<TripCurrencyCode, number>;
 }): Promise<boolean> {
   if (!opts.schedule.length) return false;
   lightImpact();

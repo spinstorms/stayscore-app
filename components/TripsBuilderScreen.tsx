@@ -18,29 +18,39 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { getBestMonths, getMonthShortName, isBestInMonth } from '../lib/insights';
-import { useAdaptiveLayout, useRailInsets } from '../lib/layout';
+import { useAdaptiveLayout } from '../lib/layout';
 import { computeStayOdds } from '../lib/scoring';
 import { useStayOdds, type TripCollection } from '../lib/store';
 import { useThemeColors } from '../lib/theme';
 import {
   addDaysIso,
   computeTripSchedule,
+  convertFromUsd,
+  convertToUsd,
+  DEFAULT_USD_RATES,
   defaultStartDateForMonth,
   distanceKmBetween,
   exportTripItinerary,
   exportTripToCalendarIcs,
   formatFullDateIso,
+  formatTripMoney,
+  getCurrencySymbol,
   legPairKey,
+  loadTripFxRates,
   TRANSPORT_MODES,
+  TRIP_CURRENCIES,
   type TransportLeg,
   type TransportMode,
+  type TripCurrencyCode,
   type TripPlanMeta,
 } from '../lib/tripExport';
 import type { Hotel } from '../lib/types';
 import { TripRouteMap } from './TripRouteMap';
+import { TripShareCardModal } from './TripShareCardModal';
 import { UnchartedHubBar } from './UnchartedHubBar';
 
 const TRIP_META_STORAGE_KEY = 'stayodds_trip_plan_meta_v2';
+const TRIP_CURRENCY_STORAGE_KEY = 'stayodds_trip_currency_v1';
 const LEGACY_NIGHTS_KEY = 'stayodds_trip_nights_v1';
 const LEGACY_ORDER_KEY = 'stayodds_trip_order_v1';
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -63,10 +73,8 @@ const EMPTY_META: TripPlanMeta = {
 export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { isSplitScreen, horizontalPadding } = useAdaptiveLayout();
-  const rail = useRailInsets();
-  const iosLeft = process.env.EXPO_OS === 'ios' ? rail.left : 0;
-  const iosRight = process.env.EXPO_OS === 'ios' ? rail.right : 0;
+  const { isSplitScreen, width: winW, horizontalPadding } = useAdaptiveLayout();
+  const twoCol = isSplitScreen || winW >= 640;
   const { isDark } = useThemeColors();
 
   const {
@@ -84,6 +92,17 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
 
   const [selectedTripId, setSelectedTripId] = useState<string | null>(tripCollections[0]?.id ?? null);
   const [metaMap, setMetaMap] = useState<AllMetaMap>({});
+  const [currency, setCurrency] = useState<TripCurrencyCode>('GBP');
+  const [fxRates, setFxRates] = useState<Record<TripCurrencyCode, number>>(DEFAULT_USD_RATES);
+
+  const fmtMoney = (usd: number) => formatTripMoney(usd, currency, fxRates);
+  const curSymbol = getCurrencySymbol(currency);
+
+  const selectCurrency = (next: TripCurrencyCode) => {
+    lightImpact();
+    setCurrency(next);
+    AsyncStorage.setItem(TRIP_CURRENCY_STORAGE_KEY, next).catch(() => {});
+  };
 
   // Create trip modal
   const [createOpen, setCreateOpen] = useState(false);
@@ -93,6 +112,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   // Hotel picker modal
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerSearch, setPickerSearch] = useState('');
+
+  // Share image modal
+  const [shareCardOpen, setShareCardOpen] = useState(false);
 
   // Transport leg modal
   const [legEditor, setLegEditor] = useState<{
@@ -116,6 +138,14 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   };
 
   useEffect(() => {
+    loadTripFxRates().then(setFxRates).catch(() => {});
+    AsyncStorage.getItem(TRIP_CURRENCY_STORAGE_KEY)
+      .then((saved) => {
+        if (saved && TRIP_CURRENCIES.some((c) => c.code === saved)) {
+          setCurrency(saved as TripCurrencyCode);
+        }
+      })
+      .catch(() => {});
     Promise.all([
       AsyncStorage.getItem(TRIP_META_STORAGE_KEY),
       AsyncStorage.getItem(LEGACY_NIGHTS_KEY),
@@ -322,7 +352,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       mode: existing?.mode || defaultMode,
       carrier: existing?.carrier || '',
       duration: existing?.duration || '',
-      cost: existing?.cost ? String(existing.cost) : '',
+      cost: existing?.cost ? String(convertFromUsd(existing.cost, currency, fxRates)) : '',
       notes: existing?.notes || '',
     });
   };
@@ -336,7 +366,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       mode: legEditor.mode,
       carrier: legEditor.carrier.trim() || undefined,
       duration: legEditor.duration.trim() || undefined,
-      cost: Number.isFinite(parsedCost) && parsedCost > 0 ? Math.round(parsedCost) : undefined,
+      cost: Number.isFinite(parsedCost) && parsedCost > 0 ? convertToUsd(parsedCost, currency, fxRates) : undefined,
       notes: legEditor.notes.trim() || undefined,
     };
     updateActiveMeta(activeTrip.id, (cur) => ({
@@ -366,7 +396,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     updateActiveMeta(activeTrip.id, (cur) => {
       const nextRates = { ...cur.rateByHotel };
       if (Number.isFinite(num) && num > 0) {
-        nextRates[rateEditor.hotel.id] = Math.round(num);
+        nextRates[rateEditor.hotel.id] = convertToUsd(num, currency, fxRates);
       } else {
         delete nextRates[rateEditor.hotel.id];
       }
@@ -450,6 +480,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       schedule,
       legsByPair: activeMeta.legsByPair,
       targetMonth: activeTrip.targetMonth,
+      currency,
+      fxRates,
     });
     if (ok) showToast('Calendar file (.ics) ready — tap Calendar to save');
   };
@@ -460,6 +492,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       tripName: activeTrip.name,
       schedule,
       legsByPair: activeMeta.legsByPair,
+      currency,
+      fxRates,
     });
     if (ok) showToast('Full itinerary copied & ready to share');
   };
@@ -554,14 +588,17 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                       onPress={(e) => {
                         e.stopPropagation?.();
                         lightImpact();
-                        setRateEditor({ hotel: h, rate: nightlyRate != null ? String(nightlyRate) : '' });
+                        setRateEditor({
+                          hotel: h,
+                          rate: nightlyRate != null ? String(convertFromUsd(nightlyRate, currency, fxRates)) : '',
+                        });
                       }}
                       style={styles.rateRow}
                     >
                       <Text style={[styles.stopPrice, { color: sc.deep }]}>
                         {stopCost != null && nightlyRate != null
-                          ? `Est. $${stopCost.toLocaleString()} ($${nightlyRate.toLocaleString()}/nt)`
-                          : h.priceRange || '+ Set nightly rate'}
+                          ? `Est. ${fmtMoney(stopCost)} (${fmtMoney(nightlyRate)}/nt)`
+                          : h.priceRange || `+ Set nightly rate (${curSymbol.trim()})`}
                       </Text>
                       <Ionicons name="create-outline" size={12} color={sc.deep} />
                     </Pressable>
@@ -658,7 +695,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                               distKm != null ? `${distKm.toLocaleString()} km` : null,
                               leg.duration,
                               leg.carrier,
-                              leg.cost ? `$${leg.cost.toLocaleString()}` : null,
+                              leg.cost ? fmtMoney(leg.cost) : null,
                             ]
                               .filter(Boolean)
                               .join(' · ') || 'Tap to add flight / transfer details'}
@@ -694,12 +731,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         contentContainerStyle={[
           styles.content,
           {
-            paddingLeft: horizontalPadding + (embedded ? 0 : iosLeft),
-            paddingRight: horizontalPadding + (embedded ? 0 : iosRight),
+            paddingHorizontal: horizontalPadding,
             paddingBottom: insets.bottom + 64,
           },
         ]}
-        contentInsetAdjustmentBehavior={embedded ? 'never' : 'automatic'}
+        contentInsetAdjustmentBehavior="never"
       >
         {!embedded ? <UnchartedHubBar active="trips" /> : null}
 
@@ -783,7 +819,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             </View>
 
             <Text style={[styles.starterHeading, { color: sc.deep }]}>OR START WITH A CURATED ROUTE</Text>
-            <View style={isSplitScreen ? styles.starterGridWide : styles.starterStack}>
+            <View style={twoCol ? styles.starterGridWide : styles.starterStack}>
               {STARTER_TRIPS.map((tpl) => (
                 <Pressable
                   key={tpl.name}
@@ -791,7 +827,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   style={[
                     styles.starterCard,
                     { backgroundColor: sc.pillBg, borderColor: sc.cardBorder },
-                    isSplitScreen && { flex: 1 },
+                    twoCol && { flex: 1 },
                   ]}
                 >
                   <Text style={[styles.starterTitle, { color: sc.ink }]}>{tpl.name}</Text>
@@ -851,12 +887,36 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   <View style={[styles.statPill, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}>
                     <Ionicons name="cash-outline" size={13} color={sc.orange} />
                     <Text style={[styles.statPillText, { color: sc.ink }]}>
-                      Est. ${estimatedTotal.toLocaleString()}
-                      {transportSubtotal > 0 ? ` (incl. $${transportSubtotal.toLocaleString()} transit)` : ''}
+                      Est. {fmtMoney(estimatedTotal)}
+                      {transportSubtotal > 0 ? ` (incl. ${fmtMoney(transportSubtotal)} transit)` : ''}
                     </Text>
                   </View>
                 ) : null}
               </View>
+
+              {/* Currency Converter Strip (GBP, EUR, USD, AUD, CAD, CHF, JPY, SGD, AED) */}
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.monthStrip}>
+                {TRIP_CURRENCIES.map((c) => {
+                  const on = currency === c.code;
+                  return (
+                    <Pressable
+                      key={c.code}
+                      onPress={() => selectCurrency(c.code)}
+                      style={[
+                        styles.monthChip,
+                        {
+                          backgroundColor: on ? '#1B1A17' : sc.pillBg,
+                          borderColor: on ? '#1B1A17' : sc.cardBorder,
+                        },
+                      ]}
+                    >
+                      <Text style={[styles.monthChipText, { color: on ? '#FFFFFF' : sc.ink }]}>
+                        {c.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
 
               {/* Month Picker Strip */}
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.monthStrip}>
@@ -896,7 +956,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 })}
               </ScrollView>
 
-              {/* Action Bar: Add Hotels · Save to Calendar (.ics) · Export · Compare · Delete */}
+              {/* Action Bar: Add Hotels · Share Image · Save to Calendar (.ics) · Export · Compare · Delete */}
               <View style={styles.actionRow}>
                 <Pressable
                   onPress={() => {
@@ -908,6 +968,25 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 >
                   <Ionicons name="add" size={17} color="#FFFFFF" />
                   <Text style={styles.primaryCtaText}>Add Hotels</Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => {
+                    if (!schedule.length) return;
+                    lightImpact();
+                    setShareCardOpen(true);
+                  }}
+                  disabled={!schedule.length}
+                  style={[
+                    styles.primaryCta,
+                    {
+                      backgroundColor: '#1B1A17',
+                      opacity: schedule.length ? 1 : 0.45,
+                    },
+                  ]}
+                >
+                  <Ionicons name="image-outline" size={15} color="#FFFFFF" />
+                  <Text style={styles.primaryCtaText}>Share Image</Text>
                 </Pressable>
 
                 <Pressable
@@ -965,13 +1044,14 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             </View>
 
             {/* Unfolded 2-column Magazine Spread (Map left, Timeline right) vs Folded Stacked */}
-            {isSplitScreen && orderedStopHotels.length > 0 ? (
+            {twoCol && orderedStopHotels.length > 0 ? (
               <View style={styles.splitColumns}>
                 <View style={styles.leftMapCol}>
                   <TripRouteMap
                     stops={orderedStopHotels}
                     totalNights={totalNights}
                     estimatedTotal={estimatedTotal}
+                    estimatedTotalLabel={estimatedTotal != null ? fmtMoney(estimatedTotal) : null}
                     avgOdds={avgOdds}
                     height={390}
                     onSelectStop={(h) => router.push({ pathname: '/hotel/[id]', params: { id: h.id } })}
@@ -979,18 +1059,18 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   />
                   {estimatedTotal != null ? (
                     <View style={[styles.budgetCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}>
-                      <Text style={[styles.summaryEyebrow, { color: sc.deep }]}>ESTIMATED TRIP BUDGET</Text>
+                      <Text style={[styles.summaryEyebrow, { color: sc.deep }]}>ESTIMATED TRIP BUDGET ({currency})</Text>
                       <View style={styles.budgetRow}>
                         <Text style={[styles.budgetLbl, { color: sc.sub }]}>Hotels ({totalNights} nights)</Text>
-                        <Text style={[styles.budgetVal, { color: sc.ink }]}>${hotelSubtotal.toLocaleString()}</Text>
+                        <Text style={[styles.budgetVal, { color: sc.ink }]}>{fmtMoney(hotelSubtotal)}</Text>
                       </View>
                       <View style={styles.budgetRow}>
                         <Text style={[styles.budgetLbl, { color: sc.sub }]}>Flights & Transfers</Text>
-                        <Text style={[styles.budgetVal, { color: sc.ink }]}>${transportSubtotal.toLocaleString()}</Text>
+                        <Text style={[styles.budgetVal, { color: sc.ink }]}>{fmtMoney(transportSubtotal)}</Text>
                       </View>
                       <View style={[styles.budgetRow, styles.budgetTotalRow, { borderTopColor: sc.cardBorder }]}>
                         <Text style={[styles.budgetTotalLbl, { color: sc.ink }]}>Estimated Total</Text>
-                        <Text style={[styles.budgetTotalVal, { color: sc.orange }]}>${estimatedTotal.toLocaleString()}</Text>
+                        <Text style={[styles.budgetTotalVal, { color: sc.orange }]}>{fmtMoney(estimatedTotal)}</Text>
                       </View>
                     </View>
                   ) : null}
@@ -1005,6 +1085,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     stops={orderedStopHotels}
                     totalNights={totalNights}
                     estimatedTotal={estimatedTotal}
+                    estimatedTotalLabel={estimatedTotal != null ? fmtMoney(estimatedTotal) : null}
                     avgOdds={avgOdds}
                     height={230}
                     onSelectStop={(h) => router.push({ pathname: '/hotel/[id]', params: { id: h.id } })}
@@ -1017,6 +1098,21 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           </>
         )}
       </ScrollView>
+
+      {activeTrip && schedule.length > 0 ? (
+        <TripShareCardModal
+          visible={shareCardOpen}
+          onClose={() => setShareCardOpen(false)}
+          tripName={activeTrip.name}
+          startDateIso={startDateIso}
+          schedule={schedule}
+          legsByPair={activeMeta.legsByPair}
+          totalNights={totalNights}
+          estimatedTotal={estimatedTotal}
+          estimatedTotalLabel={estimatedTotal != null ? fmtMoney(estimatedTotal) : null}
+          avgOdds={avgOdds}
+        />
+      ) : null}
 
       {/* Create New Trip Modal */}
       <Modal
@@ -1145,7 +1241,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 <TextInput
                   value={legEditor.cost}
                   onChangeText={(v) => setLegEditor({ ...legEditor, cost: v })}
-                  placeholder="Est. Cost ($)"
+                  placeholder={`Cost (${curSymbol.trim()})`}
                   placeholderTextColor={sc.muted}
                   keyboardType="numeric"
                   style={[styles.input, { width: 120, backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
@@ -1190,7 +1286,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             <View style={[styles.modalCard, { backgroundColor: sc.pageBg, borderColor: sc.cardBorder }]}>
               <View style={styles.modalHead}>
                 <Text style={[styles.modalTitle, { color: sc.ink }]} numberOfLines={1}>
-                  Nightly Rate ($)
+                  Nightly Rate ({curSymbol.trim()} {currency})
                 </Text>
                 <Pressable onPress={() => setRateEditor(null)} hitSlop={10}>
                   <Ionicons name="close" size={22} color={sc.ink} />

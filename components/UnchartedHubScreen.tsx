@@ -82,14 +82,23 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
     transform: [{ translateX: offset.value }],
   }));
 
-  const pageBg = isDark ? '#141210' : '#FAF6F0';
-  const pillBg = isDark ? '#26211D' : '#FFEFE4';
-  const pillBorder = isDark ? '#342B24' : '#F2D7C3';
-  const pillInk = isDark ? '#F5F2EC' : '#1B1A17';
+  const isWatch = active === 'watch';
+  const pageBg = isWatch ? '#E8501A' : isDark ? '#141210' : '#FAF6F0';
+  const pillBg = isWatch ? '#FFFFFF' : isDark ? '#26211D' : '#FFEFE4';
+  const pillBorder = isWatch ? 'rgba(255,255,255,0.4)' : isDark ? '#342B24' : '#F2D7C3';
+  const pillInk = isWatch ? '#1B1A17' : isDark ? '#F5F2EC' : '#1B1A17';
 
   return (
     <View style={[styles.screen, { backgroundColor: pageBg }]} onLayout={onContainerLayout}>
-      <Stack.Screen options={{ title: t(TITLES[active]), headerBackVisible: true }} />
+      <Stack.Screen
+        options={{
+          title: t(TITLES[active]),
+          headerBackVisible: true,
+          headerStyle: { backgroundColor: isWatch ? '#E8501A' : pageBg },
+          headerTintColor: isWatch ? '#FFFFFF' : '#E8501A',
+          headerTitleStyle: { fontWeight: '800', color: isWatch ? '#FFFFFF' : pillInk },
+        }}
+      />
 
       {/* Place hub section shortcuts on the RIGHT toolbar so iOS keeps the native Back button on the LEFT */}
       {IOS ? (
@@ -122,18 +131,27 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
       ) : null}
 
       <View style={[styles.barWrap, { paddingHorizontal: horizontalPadding }]}>
-        <Pressable
-          onPress={goHome}
-          accessibilityRole="button"
-          accessibilityLabel={t('Return to Home')}
-          style={[styles.homePill, { backgroundColor: pillBg, borderColor: pillBorder }]}
-        >
-          <Ionicons name="arrow-back" size={16} color="#E8501A" />
-          <Text style={[styles.homePillText, { color: pillInk }]}>{t('Home')}</Text>
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <UnchartedHubBar active={active} onSelect={select} />
+        <View style={styles.topUtilityRow}>
+          <Pressable
+            onPress={goHome}
+            accessibilityRole="button"
+            accessibilityLabel={t('Return to Home')}
+            style={[styles.homePill, { backgroundColor: pillBg, borderColor: pillBorder }]}
+          >
+            <Ionicons name="arrow-back" size={15} color="#E8501A" />
+            <Text style={[styles.homePillText, { color: pillInk }]}>{t('Home')}</Text>
+          </Pressable>
+          <Text
+            style={[
+              styles.sectionLabel,
+              { color: isWatch ? '#FFFFFF' : isDark ? '#F5F2EC' : '#1B1A17' },
+            ]}
+            numberOfLines={1}
+          >
+            {t(TITLES[active])}
+          </Text>
         </View>
+        <UnchartedHubBar active={active} onSelect={select} onOrange={isWatch} />
       </View>
 
       {paneW > 0 ? (
@@ -159,25 +177,33 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
 const styles = StyleSheet.create({
   screen: { flex: 1, overflow: 'hidden' },
   barWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: 10,
     paddingTop: 10,
     paddingBottom: 2,
+  },
+  topUtilityRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
   },
   homePill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
     borderRadius: 999,
     borderWidth: 1,
-    marginBottom: 12,
   },
   homePillText: {
     fontSize: 13,
     fontWeight: '800',
+  },
+  sectionLabel: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    letterSpacing: -0.2,
   },
   track: { flex: 1, flexDirection: 'row' },
   pane: { flex: 1, height: '100%' },

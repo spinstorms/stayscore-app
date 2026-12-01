@@ -25,9 +25,11 @@ const ITEMS: { key: HubSection; label: string; icon: keyof typeof Ionicons.glyph
 export function UnchartedHubBar({
   active,
   onSelect,
+  onOrange = false,
 }: {
   active: HubSection;
   onSelect?: (section: HubSection) => void;
+  onOrange?: boolean;
 }) {
   const router = useRouter();
   const { isDark } = useThemeColors();
@@ -37,6 +39,7 @@ export function UnchartedHubBar({
 
   const PAD = 4;
   const segW = barW > 0 ? (barW - PAD * 2) / ITEMS.length : 0;
+  const compact = barW > 0 && barW < 340;
 
   useEffect(() => {
     if (segW > 0) {
@@ -60,18 +63,19 @@ export function UnchartedHubBar({
     }
   };
 
-  const orange = isDark ? '#FF6B35' : '#E8501A';
-  const ink = isDark ? '#F5F2EC' : '#1B1A17';
-  const sub = isDark ? '#C4B9AD' : '#4A443C';
+  const sliderBg = onOrange ? '#FFFFFF' : isDark ? '#FF6B35' : '#E8501A';
+  const activeText = onOrange ? '#C2410C' : '#FFFFFF';
+  const ink = onOrange ? '#FFFFFF' : isDark ? '#F5F2EC' : '#1B1A17';
+  const sub = onOrange ? 'rgba(255,255,255,0.9)' : isDark ? '#C4B9AD' : '#4A443C';
 
   return (
     <View style={styles.outer} onLayout={onLayout}>
       <GlassSurface
         style={styles.pill}
-        fallbackBackground={isDark ? '#26211D' : '#FFEFE4'}
-        fallbackBorderColor={isDark ? '#342B24' : '#F2D7C3'}
-        tintColor={isDark ? 'rgba(38, 33, 29, 0.7)' : 'rgba(255, 239, 228, 0.85)'}
-        colorScheme={isDark ? 'dark' : 'light'}
+        fallbackBackground={onOrange ? 'rgba(130, 32, 6, 0.34)' : isDark ? '#26211D' : '#FFEFE4'}
+        fallbackBorderColor={onOrange ? 'rgba(255,255,255,0.34)' : isDark ? '#342B24' : '#F2D7C3'}
+        tintColor={onOrange ? 'rgba(130, 32, 6, 0.35)' : isDark ? 'rgba(38, 33, 29, 0.7)' : 'rgba(255, 239, 228, 0.85)'}
+        colorScheme={onOrange || isDark ? 'dark' : 'light'}
         interactive
       >
         {segW > 0 ? (
@@ -81,7 +85,7 @@ export function UnchartedHubBar({
               styles.slider,
               {
                 width: segW,
-                backgroundColor: orange,
+                backgroundColor: sliderBg,
               },
               indicatorStyle,
             ]}
@@ -93,7 +97,7 @@ export function UnchartedHubBar({
           return (
             <Pressable
               key={item.key}
-              style={styles.tab}
+              style={[styles.tab, compact && styles.tabCompact]}
               accessibilityRole="tab"
               accessibilityState={{ selected: isOn }}
               onPress={() => {
@@ -108,16 +112,19 @@ export function UnchartedHubBar({
             >
               <Ionicons
                 name={item.icon}
-                size={15}
-                color={isOn ? '#FFFFFF' : sub}
+                size={compact ? 14 : 15}
+                color={isOn ? activeText : sub}
               />
               <Text
                 style={[
                   styles.label,
-                  { color: isOn ? '#FFFFFF' : ink },
+                  compact && styles.labelCompact,
+                  { color: isOn ? activeText : ink },
                   isOn && { fontWeight: '800' },
                 ]}
                 numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.82}
               >
                 {t(item.label)}
               </Text>
@@ -132,9 +139,9 @@ export function UnchartedHubBar({
 const styles = StyleSheet.create({
   outer: {
     width: '100%',
-    maxWidth: 420,
+    maxWidth: 520,
     alignSelf: 'center',
-    marginBottom: 12,
+    marginBottom: 10,
   },
   pill: {
     flexDirection: 'row',
@@ -157,12 +164,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
+    minHeight: 38,
     paddingVertical: 8,
-    paddingHorizontal: 8,
+    paddingHorizontal: 6,
     zIndex: 1,
+  },
+  tabCompact: {
+    gap: 3,
+    paddingHorizontal: 4,
   },
   label: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
+  },
+  labelCompact: {
+    fontSize: 11.5,
   },
 });

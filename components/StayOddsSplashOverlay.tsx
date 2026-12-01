@@ -95,9 +95,9 @@ export function StayOddsSplashOverlay() {
   if (!mounted) return null;
 
   const sc = {
-    pageBg: isDark ? '#141210' : '#FAF6F0',
+    pageBg: '#E8501A',
     cardBg: isDark ? '#1F1B18' : '#FFEFE4',
-    cardBorder: isDark ? '#342B24' : '#F2D7C3',
+    cardBorder: isDark ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.55)',
     trackBg: isDark ? '#2E2620' : '#F2D7C3',
     ink: isDark ? '#F5F2EC' : '#1B1A17',
     sub: isDark ? '#C2B9AD' : '#4A443C',

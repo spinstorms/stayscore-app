@@ -907,56 +907,196 @@ function CompareScreen() {
           </View>
         </View>
 
-        {pick ? (
-          <View
-            style={[
-              styles.pickBox,
-              {
-                marginHorizontal: horizontalPadding,
-                backgroundColor: sc.bg,
-                borderColor: sc.border,
-                borderTopColor: sc.orange,
-                borderTopWidth: 4,
-                borderRadius: 22,
-                padding: 16,
-              },
-            ]}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 4 }}>
-              <Text style={[styles.pickEyebrow, { color: sc.deep, marginBottom: 0 }]}>WHICH SHOULD YOU CHOOSE?</Text>
-              {topCompareOdds != null && topCompareTies === 1 ? (
-                <View style={{ backgroundColor: sc.orange, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-                  <Text style={{ color: '#FFFFFF', fontSize: 10.5, fontWeight: '800' }}>★ HIGHER STAYODDS ({topCompareOdds}%)</Text>
-                </View>
-              ) : null}
-            </View>
-            <Text style={[styles.pickTitle, { color: sc.ink, fontWeight: '800', letterSpacing: -0.3 }]}>{pick.title}</Text>
+        {pick ? (() => {
+          const candidates = [
+            hotelA && oddsA ? { hotel: hotelA, odds: oddsA } : null,
+            hotelB && oddsB ? { hotel: hotelB, odds: oddsB } : null,
+            isThreeWay && hotelC && oddsC ? { hotel: hotelC, odds: oddsC } : null,
+          ].filter((x): x is { hotel: Hotel; odds: ReturnType<typeof computeStayOdds> } => Boolean(x));
+          const sorted = [...candidates].sort((x, y) => (y.odds.greatStayOdds ?? -1) - (x.odds.greatStayOdds ?? -1));
+          const winEntry = sorted[0] ?? null;
+          const runnerEntry = sorted[1] ?? null;
+          const isClearWin =
+            winEntry &&
+            winEntry.odds.greatStayOdds != null &&
+            (!runnerEntry || runnerEntry.odds.greatStayOdds == null || winEntry.odds.greatStayOdds > runnerEntry.odds.greatStayOdds);
+          const margin =
+            isClearWin && runnerEntry?.odds.greatStayOdds != null && winEntry?.odds.greatStayOdds != null
+              ? winEntry.odds.greatStayOdds - runnerEntry.odds.greatStayOdds
+              : null;
+
+          return (
             <View
-              style={{
-                backgroundColor: sc.pill,
-                borderRadius: 16,
-                padding: 13,
-                marginTop: 6,
-                marginBottom: 8,
-                gap: 6,
-              }}
+              style={[
+                styles.pickBox,
+                {
+                  marginHorizontal: horizontalPadding,
+                  backgroundColor: sc.bg,
+                  borderColor: sc.orange,
+                  borderWidth: 1.5,
+                  borderRadius: 26,
+                  padding: 16,
+                  gap: 12,
+                },
+              ]}
             >
-              {pick.why.map((t) => (
-                <Text key={t} style={[styles.pickLine, { color: sc.ink, marginBottom: 0 }]}>
-                  <Text style={{ color: sc.orange, fontWeight: '800' }}>• </Text>
-                  {t}
-                </Text>
-              ))}
-              {pick.consider.map((t) => (
-                <Text key={t} style={[styles.pickLine, styles.pickConsider, { color: sc.sub, marginBottom: 0 }]}>
-                  <Text style={{ color: sc.muted, fontWeight: '700' }}>• </Text>
-                  {t}
-                </Text>
-              ))}
+              {/* ShareCardV2 Header Strip */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+                  <Image source={require('../../../assets/images/stayodds-key.png')} style={{ width: 20, height: 20 }} />
+                  <Text style={{ fontSize: 15, fontWeight: '900', color: sc.ink, letterSpacing: -0.3 }}>
+                    StayOdds<Text style={{ color: sc.orange }}>.</Text>
+                  </Text>
+                  <Text style={[styles.pickEyebrow, { color: sc.deep, marginBottom: 0, marginLeft: 2 }]}>
+                    {isClearWin ? 'OVERALL WINNER' : 'HEAD-TO-HEAD VERDICT'}
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => {
+                    lightImpact();
+                    setShowShareModal(true);
+                  }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 5,
+                    backgroundColor: sc.orange,
+                    borderRadius: 999,
+                    paddingHorizontal: 12,
+                    paddingVertical: 6,
+                  }}
+                >
+                  <Ionicons name="image-outline" size={13} color="#FFFFFF" />
+                  <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>Share Card</Text>
+                </Pressable>
+              </View>
+
+              {/* ShareCardV2 Hero Spotlight: Photo + Oversized % + Winner Identity */}
+              {winEntry ? (
+                <View style={{ flexDirection: isSplitScreen ? 'row' : 'column', gap: 14, alignItems: isSplitScreen ? 'center' : 'stretch' }}>
+                  <View
+                    style={{
+                      width: isSplitScreen ? 220 : '100%',
+                      height: isSplitScreen ? 142 : 168,
+                      borderRadius: 18,
+                      overflow: 'hidden',
+                      backgroundColor: isDark ? '#2A2420' : '#F6C9AD',
+                      position: 'relative',
+                    }}
+                  >
+                    {winEntry.hotel.thumbnail ? (
+                      <Image source={{ uri: winEntry.hotel.thumbnail }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+                    ) : null}
+                    <View
+                      style={{
+                        position: 'absolute',
+                        top: 10,
+                        left: 10,
+                        backgroundColor: sc.orange,
+                        borderRadius: 999,
+                        paddingHorizontal: 10,
+                        paddingVertical: 4,
+                      }}
+                    >
+                      <Text style={{ color: '#FFFFFF', fontSize: 10.5, fontWeight: '800' }}>
+                        {isClearWin ? '★ STAYODDS PICK' : '★ CLOSE CALL'}
+                      </Text>
+                    </View>
+                    {margin != null && margin > 0 ? (
+                      <View
+                        style={{
+                          position: 'absolute',
+                          bottom: 10,
+                          right: 10,
+                          backgroundColor: 'rgba(20, 18, 16, 0.78)',
+                          borderRadius: 999,
+                          paddingHorizontal: 9,
+                          paddingVertical: 4,
+                        }}
+                      >
+                        <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>+{margin} pts ahead</Text>
+                      </View>
+                    ) : null}
+                  </View>
+
+                  <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+                      <Text
+                        style={{
+                          fontSize: 54,
+                          fontWeight: '900',
+                          color: sc.orange,
+                          letterSpacing: -2.4,
+                          lineHeight: 56,
+                        }}
+                      >
+                        {winEntry.odds.greatStayOdds != null ? `${winEntry.odds.greatStayOdds}%` : '—'}
+                      </Text>
+                      <View style={{ backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
+                        <Text style={{ fontSize: 11, fontWeight: '800', color: sc.deep }}>
+                          {winEntry.odds.statusBadge}
+                        </Text>
+                      </View>
+                    </View>
+                    <Text style={{ fontSize: 21, fontWeight: '900', color: sc.ink, lineHeight: 25, letterSpacing: -0.4 }} numberOfLines={2}>
+                      {isClearWin ? winEntry.hotel.name : pick.title}
+                    </Text>
+                    <Text style={{ fontSize: 13, color: sc.sub, fontWeight: '600' }} numberOfLines={1}>
+                      {winEntry.hotel.location}, {winEntry.hotel.country}
+                      {runnerEntry ? ` · vs ${runnerEntry.hotel.name} (${runnerEntry.odds.greatStayOdds ?? '—'}%)` : ''}
+                    </Text>
+                  </View>
+                </View>
+              ) : (
+                <Text style={[styles.pickTitle, { color: sc.ink, fontWeight: '800', letterSpacing: -0.3 }]}>{pick.title}</Text>
+              )}
+
+              {/* Crisp Pure-White ShareCardV2 Verdict Pills */}
+              <View style={{ gap: 7 }}>
+                {pick.why.map((line) => (
+                  <View
+                    key={line}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'flex-start',
+                      gap: 8,
+                      backgroundColor: sc.pill,
+                      borderRadius: 14,
+                      paddingHorizontal: 13,
+                      paddingVertical: 9,
+                      borderWidth: 1,
+                      borderColor: sc.border,
+                    }}
+                  >
+                    <Ionicons name="checkmark-circle" size={16} color={sc.orange} style={{ marginTop: 1 }} />
+                    <Text style={[styles.pickLine, { color: sc.ink, marginBottom: 0, flex: 1, fontWeight: '600' }]}>{line}</Text>
+                  </View>
+                ))}
+                {pick.consider.map((line) => (
+                  <View
+                    key={line}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'flex-start',
+                      gap: 8,
+                      backgroundColor: isDark ? '#241F1B' : 'rgba(255,255,255,0.68)',
+                      borderRadius: 14,
+                      paddingHorizontal: 13,
+                      paddingVertical: 8,
+                    }}
+                  >
+                    <Ionicons name="information-circle-outline" size={16} color={sc.deep} style={{ marginTop: 1 }} />
+                    <Text style={[styles.pickLine, { color: sc.sub, marginBottom: 0, flex: 1 }]}>{line}</Text>
+                  </View>
+                ))}
+              </View>
+
+              <Text style={[styles.pickFoot, { color: sc.muted }]}>
+                stayodds.com · Worked out from real scores, review counts and awards below. Nothing is estimated.
+              </Text>
             </View>
-            <Text style={[styles.pickFoot, { color: sc.muted }]}>Worked out from the scores, review counts and awards below. Nothing is estimated.</Text>
-          </View>
-        ) : null}
+          );
+        })() : null}
 
         {hotelA && hotelB ? (
           <View style={[styles.genWrap, { marginHorizontal: horizontalPadding }]}>

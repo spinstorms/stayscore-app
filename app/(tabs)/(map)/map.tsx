@@ -170,7 +170,7 @@ export function WorldMapScreen() {
   const [sheetExpanded, setSheetExpanded] = useState<boolean>(false);
   const [filtersOpen, setFiltersOpen] = useState<boolean>(false);
   const [awardsOpen, setAwardsOpen] = useState<boolean>(false);
-  const [mapStyle, setMapStyle] = useState<MapStyleMode>('standard');
+  const [mapStyle, setMapStyle] = useState<MapStyleMode>('hybrid');
   const [shortlistTarget, setShortlistTarget] = useState<{ id: string; name: string } | null>(null);
 
   // "Search this area" state (Airbnb / Apple Maps pattern)
@@ -872,23 +872,23 @@ export function WorldMapScreen() {
           <Pressable onPress={handleApplySearchArea} accessibilityRole="button" accessibilityLabel="Search this area">
             <GlassSurface
               style={styles.reopenPillGlass}
-              fallbackBackground="rgba(13, 21, 28, 0.9)"
-              fallbackBorderColor="rgba(255, 255, 255, 0.24)"
-              tintColor="rgba(13, 21, 28, 0.52)"
-              colorScheme="dark"
+              fallbackBackground="rgba(255, 250, 245, 0.94)"
+              fallbackBorderColor="rgba(232, 80, 26, 0.35)"
+              tintColor="rgba(255, 250, 245, 0.86)"
+              colorScheme="light"
               interactive
             >
-              <Ionicons name="search" size={14} color="#FF8B5E" />
-              <Text style={styles.reopenPillText}>{t('Search this area')}</Text>
+              <Ionicons name="search" size={14} color="#E8501A" />
+              <Text style={[styles.reopenPillText, { color: '#1B1A17' }]}>{t('Search this area')}</Text>
             </GlassSurface>
           </Pressable>
         ) : areaBounds ? (
           <Pressable onPress={handleClearSearchArea} accessibilityRole="button" accessibilityLabel="Clear area filter">
             <GlassSurface
               style={styles.reopenPillGlass}
-              fallbackBackground="rgba(15, 118, 110, 0.92)"
-              fallbackBorderColor="rgba(94, 234, 212, 0.45)"
-              tintColor="rgba(15, 118, 110, 0.6)"
+              fallbackBackground="rgba(232, 80, 26, 0.94)"
+              fallbackBorderColor="rgba(255, 255, 255, 0.45)"
+              tintColor="rgba(232, 80, 26, 0.85)"
               colorScheme="dark"
               interactive
             >
@@ -896,7 +896,7 @@ export function WorldMapScreen() {
               <Text style={styles.reopenPillText}>
                 {visibleHotels.length.toLocaleString()} in this area
               </Text>
-              <Ionicons name="close-circle" size={15} color="rgba(255,255,255,0.85)" />
+              <Ionicons name="close-circle" size={15} color="rgba(255,255,255,0.9)" />
             </GlassSurface>
           </Pressable>
         ) : null}
@@ -913,10 +913,10 @@ export function WorldMapScreen() {
     >
       <GlassSurface
         style={styles.rightControlsGlass}
-        fallbackBackground="rgba(13, 21, 28, 0.84)"
-        fallbackBorderColor="rgba(255, 255, 255, 0.16)"
-        tintColor="rgba(13, 21, 28, 0.45)"
-        colorScheme="dark"
+        fallbackBackground="rgba(255, 250, 245, 0.92)"
+        fallbackBorderColor="rgba(242, 215, 195, 0.95)"
+        tintColor="rgba(255, 250, 245, 0.85)"
+        colorScheme="light"
       >
         <Pressable
           style={styles.controlBtn}
@@ -933,11 +933,11 @@ export function WorldMapScreen() {
                   : 'earth-outline'
             }
             size={19}
-            color="#FFFFFF"
+            color="#1B1A17"
           />
         </Pressable>
 
-        <View style={styles.controlDivider} />
+        <View style={[styles.controlDivider, { backgroundColor: 'rgba(27, 26, 23, 0.14)' }]} />
 
         <Pressable
           style={styles.controlBtn}
@@ -945,10 +945,10 @@ export function WorldMapScreen() {
           accessibilityRole="button"
           accessibilityLabel="Zoom to selected hotel"
         >
-          <Ionicons name="navigate" size={17} color="#FF8B5E" />
+          <Ionicons name="navigate" size={17} color="#E8501A" />
         </Pressable>
 
-        <View style={styles.controlDivider} />
+        <View style={[styles.controlDivider, { backgroundColor: 'rgba(27, 26, 23, 0.14)' }]} />
 
         <Pressable
           style={styles.controlBtn}
@@ -956,18 +956,18 @@ export function WorldMapScreen() {
           accessibilityRole="button"
           accessibilityLabel="Zoom out to region globe"
         >
-          <Ionicons name="globe-outline" size={19} color="#FFFFFF" />
+          <Ionicons name="globe-outline" size={19} color="#1B1A17" />
         </Pressable>
       </GlassSurface>
 
       <GlassSurface
         style={styles.styleBadge}
-        fallbackBackground="rgba(13, 21, 28, 0.84)"
-        fallbackBorderColor="rgba(255, 255, 255, 0.15)"
-        tintColor="rgba(13, 21, 28, 0.45)"
-        colorScheme="dark"
+        fallbackBackground="rgba(255, 250, 245, 0.92)"
+        fallbackBorderColor="rgba(242, 215, 195, 0.95)"
+        tintColor="rgba(255, 250, 245, 0.85)"
+        colorScheme="light"
       >
-        <Text style={styles.styleBadgeText}>{mapStyleLabel(mapStyle)}</Text>
+        <Text style={[styles.styleBadgeText, { color: '#1B1A17' }]}>{mapStyleLabel(mapStyle)}</Text>
       </GlassSurface>
     </View>
   ) : null;

@@ -28,7 +28,6 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": true,
       "config": {
         "googleMaps": {
@@ -48,7 +47,7 @@
         {
           "image": "./assets/images/splash-icon.png",
           "resizeMode": "contain",
-          "backgroundColor": "#EFE9D8"
+          "backgroundColor": "#E8501A"
         }
       ],
       "expo-sharing",

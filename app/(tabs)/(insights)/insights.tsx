@@ -6,7 +6,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Image, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import ViewShot from 'react-native-view-shot';
 import { openExternalUrl } from '../../../lib/api';
-import { useAdaptiveLayout, useRailInsets } from '../../../lib/layout';
+import { useAdaptiveLayout } from '../../../lib/layout';
 import { ordinal } from '../../../lib/ranks';
 import { INSIGHTS_PAGE_URL, loadSiteInsights, SITE_URL, TIER_ORDER, type RangeStat, type SiteInsights } from '../../../lib/siteInsights';
 import { useStayOdds } from '../../../lib/store';
@@ -29,16 +29,15 @@ let INSIGHTS_UPDATED = '';
 const fmt = (x: number) => String(Number(x.toFixed(1)));
 
 /** Same sections, order and wording as stayodds.com/insights/. */
-/** two panels side by side from this window width (the open iPhone Duo is about 950) */
-const TWO_COL_MIN = 800;
+/** Two panels side by side on unfolded Duo (both portrait ~669pt and landscape ~950pt) & iPad. */
+const TWO_COL_MIN = 620;
+const InsightsColWidthContext = React.createContext<number | null>(null);
 
 export function InsightsScreen() {
   const router = useRouter();
   const { hotels } = useStayOdds();
   const { isSplitScreen, horizontalPadding, width: winWidth } = useAdaptiveLayout();
-  const rail = useRailInsets();
-  const iosLeft = process.env.EXPO_OS === 'ios' ? rail.left : 0;
-  const iosRight = process.env.EXPO_OS === 'ios' ? rail.right : 0;
+  const [contentW, setContentW] = useState(0);
   const [d, setD] = useState<SiteInsights | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -81,8 +80,8 @@ export function InsightsScreen() {
       <View style={[styles.center, { backgroundColor: '#FAF6F0', padding: 24 }]}>
         <View
           style={{
-            backgroundColor: '#FFEFE4',
-            borderColor: '#F2D7C3',
+            backgroundColor: '#FFFFFF',
+            borderColor: '#E5C4AA',
             borderWidth: 1,
             borderRadius: 24,
             padding: 24,
@@ -93,10 +92,10 @@ export function InsightsScreen() {
           }}
         >
           <ActivityIndicator size="large" color="#E8501A" />
-          <Text style={{ fontSize: 16, fontWeight: '800', color: '#1B1A17', textAlign: 'center' }}>
+          <Text style={{ fontSize: 16, fontWeight: '800', color: '#141210', textAlign: 'center' }}>
             Loading StayOdds Insights
           </Text>
-          <Text style={{ fontSize: 13, color: '#4A443C', textAlign: 'center', lineHeight: 18 }}>
+          <Text style={{ fontSize: 13.5, color: '#3A342E', textAlign: 'center', lineHeight: 19 }}>
             Comparing real guest ratings against MICHELIN Keys, awards & nightly rates…
           </Text>
         </View>
@@ -125,18 +124,26 @@ export function InsightsScreen() {
   const pr = d.price;
 
   const gridStyle = isSplitScreen ? styles.grid2 : undefined;
-  // iPhone Duo open (about 950 wide), iPad and wide screens: the panels sit two side by side
-  const twoCol = winWidth >= TWO_COL_MIN;
+  // Measure actual ScrollView viewport width (already inset from the Duo rail by TabStack)
+  const effectiveW = contentW > 0 ? contentW : winWidth;
+  const twoCol = effectiveW >= TWO_COL_MIN;
+  const innerW = Math.max(240, Math.min(effectiveW, twoCol ? 1400 : 960) - horizontalPadding * 2);
+  const colWidth = twoCol ? Math.floor((innerW - 14) / 2) : null;
 
   return (
+    <InsightsColWidthContext.Provider value={colWidth}>
     <ScrollView
       style={styles.screen}
+      onLayout={(e) => {
+        const w = Math.round(e.nativeEvent.layout.width);
+        if (w > 0 && Math.abs(w - contentW) > 2) setContentW(w);
+      }}
       contentContainerStyle={[
         styles.content,
-        { paddingLeft: horizontalPadding + iosLeft, paddingRight: horizontalPadding + iosRight },
+        { paddingHorizontal: horizontalPadding },
         twoCol && styles.contentTwoCol,
       ]}
-      contentInsetAdjustmentBehavior="automatic"
+      contentInsetAdjustmentBehavior="never"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={Colors.accent} />}
     >
       <View style={[styles.header, { width: '100%' }]}>
@@ -438,6 +445,7 @@ export function InsightsScreen() {
       </>
       )}
     </ScrollView>
+    </InsightsColWidthContext.Provider>
   );
 }
 
@@ -447,6 +455,7 @@ function Panel({ eyebrow, title, sub, children, link: linkOverride }: { eyebrow:
   // Share this insight as a picture, like Compare's share card: the panel with the StayOdds
   // logo on top and the link underneath, then the phone's own share sheet.
   const [copied, setCopied] = useState(false);
+  const colWidth = React.useContext(InsightsColWidthContext);
   const link = linkOverride || (ANCHORS[eyebrow] ? `${INSIGHTS_PAGE_URL}#${ANCHORS[eyebrow]}` : INSIGHTS_PAGE_URL);
   const copyLink = async () => {
     await Clipboard.setStringAsync(link).catch(() => {});
@@ -474,16 +483,19 @@ function Panel({ eyebrow, title, sub, children, link: linkOverride }: { eyebrow:
       setBusy(false);
     }
   };
-  const { width: panelWinW } = useWindowDimensions();
   return (
-    <View style={[styles.panelWrap, panelWinW >= TWO_COL_MIN && { width: '49%' }]}>
+    <View style={[styles.panelWrap, colWidth ? { width: colWidth } : { width: '100%' }]}>
       <ViewShot ref={shotRef} options={{ format: 'png', quality: 1, result: 'tmpfile' }} style={styles.panel}>
         <View style={styles.shareBrand}>
-          <Image source={require('../../../assets/images/stayodds-logo-white.png')} style={styles.shareLogo} />
-          <Text style={styles.shareBrandText}>
-            StayOdds<Text style={{ color: Colors.coral }}>.</Text>
+          <View style={styles.shareBrandLeft}>
+            <Image source={require('../../../assets/images/stayodds-logo-white.png')} style={styles.shareLogo} />
+            <Text style={styles.shareBrandText} numberOfLines={1}>
+              StayOdds<Text style={{ color: '#E8501A' }}>.</Text>
+            </Text>
+          </View>
+          <Text style={styles.shareKicker} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+            {t('GUEST INSIGHTS')}
           </Text>
-          <Text style={styles.shareKicker}>{t('GUEST INSIGHTS')}</Text>
         </View>
         <Text style={styles.eyebrow}>{t(eyebrow)}</Text>
         <Text style={styles.h2}>{t(title)}</Text>
@@ -500,7 +512,7 @@ function Panel({ eyebrow, title, sub, children, link: linkOverride }: { eyebrow:
           <Text style={[styles.sharePillText, { color: '#FFFFFF' }]}>{t('Share')}</Text>
         </Pressable>
         <Pressable onPress={copyLink} style={styles.sharePill} accessibilityRole="button" accessibilityLabel={`${t('Copy link')}: ${t(title)}`}>
-          <Ionicons name={copied ? 'checkmark' : 'link-outline'} size={16} color={Colors.inkPrimary} />
+          <Ionicons name={copied ? 'checkmark' : 'link-outline'} size={16} color="#141210" />
           <Text style={styles.sharePillText}>{copied ? t('Copied') : t('Copy link')}</Text>
         </Pressable>
       </View>
@@ -556,68 +568,71 @@ function RangeRows({ rows, min }: { rows: { label: string; stat: RangeStat; logo
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#FAF6F0' },
-  content: { paddingTop: 16, paddingBottom: 44, gap: 16, maxWidth: 960, width: '100%', alignSelf: 'center' },
-  contentTwoCol: { maxWidth: 1400, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start' },
+  content: { paddingTop: 14, paddingBottom: 44, gap: 14, maxWidth: 960, width: '100%', alignSelf: 'center' },
+  contentTwoCol: { maxWidth: 1400, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', rowGap: 16, columnGap: 14 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24, backgroundColor: '#FAF6F0' },
   header: { gap: 6 },
-  eyebrow: { fontSize: 11.5, fontWeight: '800', letterSpacing: 1.4, textTransform: 'uppercase', color: '#C2410C' },
-  h1: { fontSize: 28, fontWeight: '900', color: '#1B1A17', letterSpacing: -0.5, lineHeight: 32 },
-  h2: { fontSize: 19, fontWeight: '800', color: '#1B1A17', lineHeight: 24 },
-  sub: { fontSize: 14, color: '#4A443C', lineHeight: 20 },
-  panel: { backgroundColor: '#FFEFE4', borderRadius: 22, borderWidth: 1, borderColor: '#F2D7C3', padding: 18, gap: 8 },
+  eyebrow: { fontSize: 11.5, fontWeight: '800', letterSpacing: 1.3, textTransform: 'uppercase', color: '#9A3412' },
+  h1: { fontSize: 27, fontWeight: '900', color: '#141210', letterSpacing: -0.5, lineHeight: 31 },
+  h2: { fontSize: 19, fontWeight: '800', color: '#141210', lineHeight: 24 },
+  sub: { fontSize: 14, color: '#2F2A25', lineHeight: 20 },
+  panel: { backgroundColor: '#FFF6EE', borderRadius: 22, borderWidth: 1, borderColor: '#E5C4AA', padding: 16, gap: 8, overflow: 'hidden' },
   panelWrap: { position: 'relative' },
-  bLbl: { fontSize: 11, fontWeight: '800', letterSpacing: 1.4, color: '#C2410C', textTransform: 'uppercase' },
+  bLbl: { fontSize: 11, fontWeight: '800', letterSpacing: 1.3, color: '#9A3412', textTransform: 'uppercase' },
   bRow: { gap: 8, paddingBottom: 4 },
-  bSep: { width: 1, height: 26, backgroundColor: '#F2D7C3', marginHorizontal: 2 },
-  bAll: { minHeight: 38, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, borderColor: '#E8501A', backgroundColor: '#FFFFFF', justifyContent: 'center' },
-  bAllText: { fontSize: 13.5, fontWeight: '800', color: '#C2410C' },
+  bSep: { width: 1, height: 26, backgroundColor: '#E5C4AA', marginHorizontal: 2 },
+  bAll: { minHeight: 38, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, borderColor: '#D94614', backgroundColor: '#FFFFFF', justifyContent: 'center' },
+  bAllText: { fontSize: 13.5, fontWeight: '800', color: '#9A3412' },
   bSheet: { flex: 1, backgroundColor: '#FAF6F0', paddingTop: 12 },
-  bSheetHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingBottom: 8, borderBottomWidth: 1, borderColor: '#F2D7C3' },
-  bSearch: { flex: 1, borderWidth: 1.5, borderColor: '#F2D7C3', backgroundColor: '#FFFFFF', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, color: '#1B1A17' },
-  bItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 13, borderBottomWidth: 1, borderColor: '#F2D7C3' },
-  bHint: { fontSize: 11, fontWeight: '700', letterSpacing: 0, textTransform: 'none', color: '#C2410C' },
-  bNav: { position: 'absolute', right: 0, top: 0, width: 38, height: 38, borderRadius: 19, borderWidth: 1.5, borderColor: '#E8501A', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
-  bChip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 38, paddingHorizontal: 13, borderRadius: 999, borderWidth: 1, borderColor: '#F2D7C3', backgroundColor: '#FFEFE4' },
+  bSheetHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingBottom: 8, borderBottomWidth: 1, borderColor: '#E5C4AA' },
+  bSearch: { flex: 1, borderWidth: 1.5, borderColor: '#E5C4AA', backgroundColor: '#FFFFFF', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, color: '#141210' },
+  bItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 13, borderBottomWidth: 1, borderColor: '#E5C4AA' },
+  bHint: { fontSize: 11, fontWeight: '700', letterSpacing: 0, textTransform: 'none', color: '#9A3412' },
+  bNav: { position: 'absolute', right: 0, top: 0, width: 38, height: 38, borderRadius: 19, borderWidth: 1.5, borderColor: '#D94614', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
+  bChip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 38, paddingHorizontal: 13, borderRadius: 999, borderWidth: 1, borderColor: '#DFC2AA', backgroundColor: '#FFFFFF' },
   bChipOn: { backgroundColor: '#E8501A', borderColor: '#E8501A' },
-  bChipText: { fontSize: 13.5, fontWeight: '700', color: '#1B1A17' },
-  bChipN: { fontSize: 11.5, fontWeight: '800', color: '#6B6257' },
-  bRowItem: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
-  bRank: { width: 22, textAlign: 'right', fontWeight: '800', color: '#C2410C' },
-  bTitle: { fontSize: 14.5, fontWeight: '700', color: '#1B1A17' },
-  bTag: { fontSize: 11, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 99, backgroundColor: '#FFFFFF', color: '#C2410C', overflow: 'hidden' },
-  bBar: { width: 74, height: 9, borderRadius: 999, backgroundColor: '#FFFFFF', overflow: 'hidden' },
+  bChipText: { fontSize: 13.5, fontWeight: '700', color: '#141210' },
+  bChipN: { fontSize: 11.5, fontWeight: '800', color: '#4A433B' },
+  bRowItem: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 },
+  bRank: { width: 22, textAlign: 'right', fontWeight: '800', color: '#9A3412' },
+  bTitle: { fontSize: 14.5, fontWeight: '700', color: '#141210' },
+  bTag: { fontSize: 11, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 99, backgroundColor: '#FFFFFF', color: '#9A3412', overflow: 'hidden', borderWidth: 1, borderColor: '#EAD0BC' },
+  bBar: { width: 58, height: 9, borderRadius: 999, backgroundColor: '#FFFFFF', overflow: 'hidden', borderWidth: 1, borderColor: '#EAD0BC' },
   bBarFill: { height: 9, borderRadius: 999, backgroundColor: '#E8501A' },
-  bVal: { width: 42, textAlign: 'right', fontWeight: '900', fontSize: 15, color: '#E8501A' },
-  dvTrack: { width: 90, height: 10, position: 'relative' },
-  dvMid: { position: 'absolute', left: '50%', top: -3, bottom: -3, width: 1, backgroundColor: '#E2CBB8' },
+  bVal: { width: 40, textAlign: 'right', fontWeight: '900', fontSize: 14.5, color: '#D94614' },
+  dvTrack: { width: 72, height: 10, position: 'relative' },
+  dvMid: { position: 'absolute', left: '50%', top: -3, bottom: -3, width: 1, backgroundColor: '#C9AD96' },
   dvFill: { position: 'absolute', top: 0, bottom: 0, borderRadius: 5 },
   bStats: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  bStat: { flexGrow: 1, flexBasis: 140, borderWidth: 1, borderColor: '#F2D7C3', borderRadius: 14, padding: 12, backgroundColor: '#FFFFFF' },
-  bStatBig: { fontSize: 26, fontWeight: '900', color: '#E8501A', letterSpacing: -0.6 },
-  bMore: { alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 14, minHeight: 38, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: '#F2D7C3', backgroundColor: '#FFFFFF' },
+  bStat: { flexGrow: 1, flexBasis: '44%', minWidth: 120, borderWidth: 1, borderColor: '#E5C4AA', borderRadius: 14, padding: 12, backgroundColor: '#FFFFFF' },
+  bStatBig: { fontSize: 25, fontWeight: '900', color: '#D94614', letterSpacing: -0.6 },
+  bMore: { alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 14, minHeight: 38, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: '#DFC2AA', backgroundColor: '#FFFFFF' },
   shareRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 8 },
-  sharePill: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: '#F2D7C3', backgroundColor: '#FFFFFF' },
+  sharePill: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: '#DFC2AA', backgroundColor: '#FFFFFF' },
   sharePillMain: { backgroundColor: '#E8501A', borderColor: '#E8501A' },
-  sharePillText: { fontSize: 13.5, fontWeight: '700', color: '#1B1A17' },
-  shareKicker: { marginLeft: 'auto', fontSize: 11, fontWeight: '800', letterSpacing: 1.5, color: '#C2410C' },
-  shareBrand: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 6 },
+  sharePillText: { fontSize: 13.5, fontWeight: '700', color: '#141210' },
+  shareBrand: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, marginBottom: 4 },
+  shareBrandLeft: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
   shareLogo: { width: 18, height: 18, borderRadius: 5 },
-  shareBrandText: { fontSize: 21, fontWeight: '900', color: '#1B1A17', letterSpacing: -0.3 },
-  shareFoot: { marginTop: 8, fontSize: 11, fontWeight: '600', color: '#6B6257' },
-  note: { borderTopWidth: 1, borderTopColor: '#F2D7C3', paddingTop: 12, marginTop: 4, fontSize: 14, color: '#4A443C', lineHeight: 20 },
-  body: { fontSize: 14, color: '#1B1A17', lineHeight: 20 },
-  small: { fontSize: 12.5, color: '#4A443C', lineHeight: 18 },
-  muted: { fontSize: 11.5, color: '#6B6257' },
-  bold: { fontWeight: '800', color: '#1B1A17' },
-  accentBold: { fontWeight: '800', color: '#E8501A' },
-  link: { fontWeight: '700', color: '#1B1A17', textDecorationLine: 'underline', textDecorationColor: '#E8501A' },
+  shareBrandText: { fontSize: 18, fontWeight: '900', color: '#141210', letterSpacing: -0.3 },
+  shareKicker: { fontSize: 10.5, fontWeight: '800', letterSpacing: 1.1, color: '#9A3412', flexShrink: 1 },
+  shareFoot: { marginTop: 8, fontSize: 11.5, fontWeight: '600', color: '#4A433B' },
+  note: { borderTopWidth: 1, borderTopColor: '#E5C4AA', paddingTop: 12, marginTop: 4, fontSize: 14, color: '#2F2A25', lineHeight: 20 },
+  body: { fontSize: 14, color: '#141210', lineHeight: 20 },
+  small: { fontSize: 12.5, color: '#2F2A25', lineHeight: 18 },
+  muted: { fontSize: 12, color: '#4A433B' },
+  bold: { fontWeight: '800', color: '#141210' },
+  accentBold: { fontWeight: '800', color: '#D94614' },
+  link: { fontWeight: '700', color: '#141210', textDecorationLine: 'underline', textDecorationColor: '#D94614' },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   tag: {
     alignSelf: 'flex-start',
     fontSize: 11,
     fontWeight: '700',
-    color: '#C2410C',
+    color: '#9A3412',
     backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#EAD0BC',
     borderRadius: 99,
     paddingHorizontal: 8,
     paddingVertical: 2,

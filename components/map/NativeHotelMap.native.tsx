@@ -65,6 +65,13 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
   ) {
     const appleRef = useRef<AppleMaps.MapView | null>(null);
     const googleRef = useRef<GoogleMaps.MapView | null>(null);
+    const mountedRef = useRef(true);
+    React.useEffect(() => {
+      mountedRef.current = true;
+      return () => {
+        mountedRef.current = false;
+      };
+    }, []);
 
     const startCam = useRef(
       persistedCamera
@@ -86,13 +93,22 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
 
     const setCamera = useCallback(
       (lat: number, lng: number, zoom: number, duration = 700) => {
+        if (!mountedRef.current) return;
         currentZoomRef.current = zoom;
         setQuantizedZoom(Math.round(zoom * 2) / 2);
         const coords = { latitude: lat, longitude: lng };
-        if (IOS) {
-          appleRef.current?.setCameraPosition({ coordinates: coords, zoom });
-        } else {
-          googleRef.current?.setCameraPosition({ coordinates: coords, zoom, duration });
+        try {
+          if (IOS) {
+            Promise.resolve(
+              appleRef.current?.setCameraPosition({ coordinates: coords, zoom })
+            ).catch(() => {});
+          } else {
+            Promise.resolve(
+              googleRef.current?.setCameraPosition({ coordinates: coords, zoom, duration })
+            ).catch(() => {});
+          }
+        } catch {
+          // Ignore native view tag race when map unmounts during tab/fold switch
         }
       },
       []
@@ -216,7 +232,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
               ? '#E11D48'
               : item.hasOurs
                 ? '#E8501A'
-                : '#2B2521',
+                : '#3A342E',
             textColor: '#FFFFFF',
             anchor: { x: 0.5, y: 0.5 },
           };
@@ -245,7 +261,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
           ref={appleRef}
           style={StyleSheet.absoluteFill}
           cameraPosition={startCam}
-          colorScheme={styleMode === 'standard' ? ('AUTOMATIC' as never) : ('DARK' as never)}
+          colorScheme={'LIGHT' as never}
           markers={[]}
           annotations={appleAnnotations}
           onMarkerClick={(m) => handleItemTap(m.id)}
@@ -260,7 +276,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
             compassEnabled: false,
             scaleBarEnabled: false,
             myLocationButtonEnabled: false,
-            togglePitchEnabled: false,
+            togglePitchEnabled: true,
           }}
         />
       );

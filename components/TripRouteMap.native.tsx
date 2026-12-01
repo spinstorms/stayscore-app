@@ -13,6 +13,7 @@ export interface TripRouteMapProps {
   stops: Hotel[];
   totalNights: number;
   estimatedTotal: number | null;
+  estimatedTotalLabel?: string | null;
   avgOdds: number | null;
   height?: number;
   onSelectStop?: (hotel: Hotel) => void;
@@ -23,6 +24,7 @@ export function TripRouteMap({
   stops,
   totalNights,
   estimatedTotal,
+  estimatedTotalLabel,
   avgOdds,
   height = 240,
   onSelectStop,
@@ -31,6 +33,13 @@ export function TripRouteMap({
   const { isDark } = useThemeColors();
   const appleRef = useRef<AppleMaps.MapView | null>(null);
   const googleRef = useRef<GoogleMaps.MapView | null>(null);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const geoStops = useMemo(
     () =>
@@ -75,11 +84,15 @@ export function TripRouteMap({
   const stopKey = geoStops.map((h) => h.id).join(',');
 
   useEffect(() => {
-    if (!geoStops.length) return;
-    if (IOS) {
-      appleRef.current?.setCameraPosition(camera);
-    } else {
-      googleRef.current?.setCameraPosition({ ...camera, duration: 550 });
+    if (!geoStops.length || !mountedRef.current) return;
+    try {
+      if (IOS) {
+        Promise.resolve(appleRef.current?.setCameraPosition(camera)).catch(() => {});
+      } else {
+        Promise.resolve(googleRef.current?.setCameraPosition({ ...camera, duration: 550 })).catch(() => {});
+      }
+    } catch {
+      // Ignore native view tag race on unmount
     }
   }, [stopKey, camera, geoStops.length]);
 
@@ -102,7 +115,11 @@ export function TripRouteMap({
   const summaryBits = [
     `${stops.length} ${stops.length === 1 ? 'Stop' : 'Stops'}`,
     `${totalNights} ${totalNights === 1 ? 'Night' : 'Nights'}`,
-    estimatedTotal != null && estimatedTotal > 0 ? `Est. $${estimatedTotal.toLocaleString()}` : null,
+    estimatedTotalLabel
+      ? `Est. ${estimatedTotalLabel}`
+      : estimatedTotal != null && estimatedTotal > 0
+        ? `Est. $${estimatedTotal.toLocaleString()}`
+        : null,
     avgOdds != null ? `${avgOdds}% Avg` : null,
   ].filter(Boolean);
 
@@ -113,7 +130,7 @@ export function TripRouteMap({
           ref={appleRef}
           style={StyleSheet.absoluteFill}
           cameraPosition={camera}
-          colorScheme={isDark ? ('DARK' as never) : ('LIGHT' as never)}
+          colorScheme={'LIGHT' as never}
           markers={[]}
           annotations={geoStops.map((h, i) => ({
             id: h.id,
@@ -144,13 +161,13 @@ export function TripRouteMap({
           }}
           properties={{
             mapType: 'STANDARD' as never,
-            elevation: 'FLAT' as never,
+            elevation: 'REALISTIC' as never,
           }}
           uiSettings={{
             compassEnabled: false,
             scaleBarEnabled: false,
             myLocationButtonEnabled: false,
-            togglePitchEnabled: false,
+            togglePitchEnabled: true,
           }}
         />
       ) : (

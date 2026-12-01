@@ -15,7 +15,7 @@ on:
       profile:
         description: "Build profile"
         type: choice
-        options: [preview, production]
+        options: [preview, production, simulator, development]
         default: preview
       platform:
         description: "Platform"
@@ -44,7 +44,12 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - name: Build
+        env:
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
         run: |
+          if [ -n "$GOOGLE_MAPS_API_KEY" ]; then
+            eas env:create --name GOOGLE_MAPS_API_KEY --value "$GOOGLE_MAPS_API_KEY" --environment preview --environment production --environment development --visibility secret --force --non-interactive || true
+          fi
           EXTRA=""
           if [ "${{ inputs.profile }}" = "production" ] && [ "${{ inputs.submit }}" = "true" ]; then EXTRA="--auto-submit"; fi
           eas build --profile ${{ inputs.profile }} --platform ${{ inputs.platform }} --non-interactive --no-wait $EXTRA
