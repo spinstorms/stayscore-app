@@ -539,10 +539,6 @@ export function WorldMapScreen() {
           </Text>
         </View>
       ) : null}
-
-      <Pressable onPress={openWebMap} hitSlop={6}>
-        <Text style={styles.webLinkText}>{t('Open the full map on stayodds.com ↗')}</Text>
-      </Pressable>
     </View>
   );
 

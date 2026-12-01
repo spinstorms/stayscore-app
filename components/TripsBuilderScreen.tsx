@@ -5,14 +5,17 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
+  Animated,
   FlatList,
   Image,
   Modal,
+  PanResponder,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -260,7 +263,88 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     [orderedStopHotels]
   );
   const hasTopMap = Boolean(!embedded && activeTrip && hasGeoStops);
+  const { height: winH } = useWindowDimensions();
   const topMapHeight = Math.max(twoCol ? 360 : 335, insets.top + (twoCol ? 300 : 265));
+
+  // True floating swipeable sheet over full-screen interactive 3D map (peek / mid / full)
+  const peekH = 194;
+  const midH = Math.max(290, Math.min(430, Math.round(winH * 0.48)));
+  const fullH = Math.max(420, Math.round(winH - Math.max(insets.top, 20) - 96));
+  const [sheetSnap, setSheetSnap] = useState<'peek' | 'mid' | 'full'>('mid');
+  const sheetHeightAnim = useRef(new Animated.Value(midH)).current;
+  const sheetHeightValRef = useRef(midH);
+  const dragStartRef = useRef(midH);
+
+  useEffect(() => {
+    const target = sheetSnap === 'peek' ? peekH : sheetSnap === 'full' ? fullH : midH;
+    sheetHeightValRef.current = target;
+    Animated.spring(sheetHeightAnim, {
+      toValue: target,
+      useNativeDriver: false,
+      damping: 22,
+      stiffness: 220,
+    }).start();
+  }, [sheetSnap, peekH, midH, fullH, sheetHeightAnim]);
+
+  const snapToHeight = useCallback(
+    (h: number) => {
+      const dPeek = Math.abs(h - peekH);
+      const dMid = Math.abs(h - midH);
+      const dFull = Math.abs(h - fullH);
+      const next: 'peek' | 'mid' | 'full' =
+        dPeek <= dMid && dPeek <= dFull ? 'peek' : dFull <= dMid ? 'full' : 'mid';
+      setSheetSnap(next);
+      const target = next === 'peek' ? peekH : next === 'full' ? fullH : midH;
+      sheetHeightValRef.current = target;
+      Animated.spring(sheetHeightAnim, {
+        toValue: target,
+        useNativeDriver: false,
+        damping: 22,
+        stiffness: 220,
+      }).start();
+    },
+    [peekH, midH, fullH, sheetHeightAnim]
+  );
+
+  const sheetPanResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 8 && Math.abs(g.dy) > Math.abs(g.dx),
+        onPanResponderGrant: () => {
+          dragStartRef.current = sheetHeightValRef.current;
+        },
+        onPanResponderMove: (_, g) => {
+          const next = Math.max(peekH - 18, Math.min(fullH + 18, dragStartRef.current - g.dy));
+          sheetHeightValRef.current = next;
+          sheetHeightAnim.setValue(next);
+        },
+        onPanResponderRelease: (_, g) => {
+          const projected = dragStartRef.current - g.dy - g.vy * 140;
+          snapToHeight(projected);
+        },
+      }),
+    [peekH, fullH, sheetHeightAnim, snapToHeight]
+  );
+
+  const cycleSheetSnap = () => {
+    lightImpact();
+    setSheetSnap((cur) => (cur === 'peek' ? 'mid' : cur === 'mid' ? 'full' : 'peek'));
+  };
+
+  // Inline search right on the Trip Map so users can find hotels on the map & add them directly
+  const [mapSearch, setMapSearch] = useState('');
+  const [mapFocusHotel, setMapFocusHotel] = useState<Hotel | null>(null);
+  const mapSearchResults: Hotel[] = useMemo(() => {
+    const q = mapSearch.trim().toLowerCase();
+    if (q.length < 2) return [];
+    return hotels
+      .filter((h) => {
+        const hay = `${h.name} ${h.location} ${h.country} ${h.region || ''} ${h.brand || ''}`.toLowerCase();
+        return hay.includes(q);
+      })
+      .sort((a, b) => (computeStayOdds(b).greatStayOdds ?? 0) - (computeStayOdds(a).greatStayOdds ?? 0))
+      .slice(0, 14);
+  }, [mapSearch, hotels]);
 
   const [liveRates, setLiveRates] = useState<Record<string, LiveStopRate | null>>({});
   const [fetchingLive, setFetchingLive] = useState(false);
@@ -1147,207 +1231,287 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: sc.pageBg }]}>
-      <ScrollView
-        style={[styles.screen, { backgroundColor: sc.pageBg }]}
-        contentContainerStyle={
-          hasTopMap
-            ? {
-                paddingTop: 0,
-                paddingHorizontal: 0,
-                paddingBottom: bottomPad,
-              }
-            : [
-                styles.content,
-                {
-                  paddingTop: embedded ? 4 : Math.max(insets.top, 12) + 8,
-                  paddingLeft: padL,
-                  paddingRight: padR,
-                  paddingBottom: bottomPad,
-                },
-              ]
-        }
-        contentInsetAdjustmentBehavior="never"
-        automaticallyAdjustContentInsets={false}
-        automaticallyAdjustsScrollIndicatorInsets={false}
-      >
-        {hasTopMap && activeTrip ? (
-          <>
-            {/* Full-Bleed 3D Satellite Route Map spanning across the full screen width & underneath the side menu rail */}
-            <View style={styles.topMapHero}>
-              <View
-                pointerEvents="none"
-                style={[styles.topMapBounceFill, { backgroundColor: '#05080D' }]}
-              />
-              <TripRouteMap
-                stops={orderedStopHotels}
-                totalNights={totalNights}
-                estimatedTotal={estimatedTotal}
-                estimatedTotalLabel={estimatedTotalLocal != null ? fmtLocal(estimatedTotalLocal) : null}
-                avgOdds={avgOdds}
-                height={topMapHeight}
-                fullBleed
-                rightInset={railInsets.right}
-                bottomInset={38}
-                onSelectStop={(h) => router.push({ pathname: '/hotel/[id]', params: { id: h.id } })}
-                onOpenFullMap={handleOpenFullMap}
-              />
-              <View
-                pointerEvents="box-none"
-                style={[styles.floatingTabsOverlay, { top: Math.max(insets.top, 12) + 6 }]}
-              >
-                {renderTripTabs(true)}
-              </View>
-            </View>
+    <View style={[styles.root, { backgroundColor: hasTopMap ? '#05080D' : sc.pageBg }]}>
+      {hasTopMap && activeTrip ? (
+        <View style={styles.root}>
+          {/* 1. Full-Screen 100% Interactive 3D Satellite Map behind the side rail and floating sheet */}
+          <TripRouteMap
+            stops={orderedStopHotels}
+            totalNights={totalNights}
+            estimatedTotal={estimatedTotal}
+            estimatedTotalLabel={estimatedTotalLocal != null ? fmtLocal(estimatedTotalLocal) : null}
+            avgOdds={avgOdds}
+            fullBleed
+            fillParent
+            rightInset={railInsets.right}
+            searchPins={mapSearchResults}
+            focusHotel={mapFocusHotel}
+            onSelectStop={(h) => router.push({ pathname: '/hotel/[id]', params: { id: h.id } })}
+            onSelectSearchPin={(h) => {
+              toggleHotelInCollection(activeTrip.id, h.id);
+              setMapFocusHotel(null);
+              setMapSearch('');
+              showToast(`Added ${h.name} to ${activeTrip.name}`);
+            }}
+          />
 
-            {/* Liquid Glass Frosted Sheet rising over the 3D Globe (IMG_0413–0415 style) */}
-            <View
-              style={[
-                styles.topMapSheet,
-                {
-                  backgroundColor: isDark ? '#1D1B19' : '#2D2B28',
-                  paddingLeft: padL,
-                  paddingRight: padR,
-                  paddingBottom: 24,
-                },
-              ]}
-            >
-              <View style={styles.sheetInner}>
+          {/* 2. Floating Top Overlay: Trip Selector Pills + Inline Map Search-to-Add */}
+          <View
+            pointerEvents="box-none"
+            style={[styles.floatingTopStack, { top: Math.max(insets.top, 12) + 6 }]}
+          >
+            {renderTripTabs(true)}
+
+            <View style={{ paddingLeft: padL, paddingRight: padR, marginTop: 8 }}>
+              <View style={[styles.mapSearchBar, styles.floatingPillShadow]}>
+                <Ionicons name="search" size={16} color="#E8501A" />
+                <TextInput
+                  value={mapSearch}
+                  onChangeText={(v) => {
+                    setMapSearch(v);
+                    if (!v.trim()) setMapFocusHotel(null);
+                    else if (sheetSnap === 'full') setSheetSnap('peek');
+                  }}
+                  placeholder="Search map to add hotels (e.g. Bali, Bulgari, Tokyo)…"
+                  placeholderTextColor="rgba(255,255,255,0.65)"
+                  style={styles.mapSearchInput}
+                  returnKeyType="search"
+                />
+                {mapSearch.trim() ? (
+                  <Pressable
+                    onPress={() => {
+                      setMapSearch('');
+                      setMapFocusHotel(null);
+                    }}
+                    hitSlop={8}
+                  >
+                    <Ionicons name="close-circle" size={18} color="rgba(255,255,255,0.75)" />
+                  </Pressable>
+                ) : null}
+              </View>
+
+              {mapSearchResults.length > 0 ? (
+                <View style={styles.mapSearchDropdown}>
+                  <ScrollView
+                    style={{ maxHeight: 205 }}
+                    keyboardShouldPersistTaps="handled"
+                    nestedScrollEnabled
+                  >
+                    {mapSearchResults.map((h) => {
+                      const inTrip = activeTrip.hotelIds.includes(h.id);
+                      const odds = computeStayOdds(h).greatStayOdds;
+                      return (
+                        <View key={h.id} style={styles.mapSearchRow}>
+                          <Pressable
+                            style={{ flex: 1, minWidth: 0 }}
+                            onPress={() => {
+                              lightImpact();
+                              setMapFocusHotel(h);
+                              setSheetSnap('peek');
+                            }}
+                          >
+                            <Text style={styles.mapSearchTitle} numberOfLines={1}>
+                              {h.name}
+                            </Text>
+                            <Text style={styles.mapSearchSub} numberOfLines={1}>
+                              {h.location}, {h.country}
+                              {odds != null ? ` · ${odds}%` : ''}
+                            </Text>
+                          </Pressable>
+                          <Pressable
+                            onPress={() => {
+                              lightImpact();
+                              toggleHotelInCollection(activeTrip.id, h.id);
+                              showToast(inTrip ? `Removed ${h.name}` : `Added ${h.name}`);
+                            }}
+                            style={[
+                              styles.mapSearchAddBtn,
+                              { backgroundColor: inTrip ? '#166534' : '#E8501A' },
+                            ]}
+                          >
+                            <Text style={styles.mapSearchAddText}>{inTrip ? '✓ Added' : '+ Add'}</Text>
+                          </Pressable>
+                        </View>
+                      );
+                    })}
+                  </ScrollView>
+                </View>
+              ) : null}
+            </View>
+          </View>
+
+          {/* 3. TRUE Floating, Swipeable Liquid Glass Bottom Sheet (rounded on all 4 corners) */}
+          <Animated.View
+            style={[
+              styles.floatingGlassSheet,
+              {
+                height: sheetHeightAnim,
+                left: 10 + (embedded ? 0 : railInsets.left),
+                right: 10 + (embedded ? 0 : railInsets.right),
+                bottom: Math.max(insets.bottom, barSpace, 10),
+                backgroundColor: isDark ? 'rgba(28, 26, 24, 0.94)' : 'rgba(42, 39, 36, 0.91)',
+              },
+            ]}
+          >
+            {/* Draggable / Tappable Top Header & 3 Circular Glass Buttons */}
+            <View {...sheetPanResponder.panHandlers} style={styles.floatingSheetHandleZone}>
+              <Pressable onPress={cycleSheetSnap} hitSlop={10} style={styles.grabberHit}>
                 <View style={styles.sheetGrabber} />
+              </Pressable>
 
-                {/* Floating Glass Header: Trip Title + Dates + Live Score & Total */}
-                <View style={styles.glassTripHeader}>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={styles.glassTripTitle} numberOfLines={1}>
-                      {activeTrip.name}
-                    </Text>
-                    <Text style={styles.glassTripSub} numberOfLines={1}>
-                      {formatFullDateIso(startDateIso)} · {orderedStopHotels.length}{' '}
-                      {orderedStopHotels.length === 1 ? 'stop' : 'stops'} · {totalNights}n
-                    </Text>
+              <View style={styles.glassTripHeader}>
+                <Pressable onPress={cycleSheetSnap} style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={styles.glassTripTitle} numberOfLines={1}>
+                    {activeTrip.name}
+                  </Text>
+                  <Text style={styles.glassTripSub} numberOfLines={1}>
+                    {formatFullDateIso(startDateIso)} · {orderedStopHotels.length}{' '}
+                    {orderedStopHotels.length === 1 ? 'stop' : 'stops'} · {totalNights}n
+                  </Text>
+                </Pressable>
+                <Pressable onPress={cycleSheetSnap} style={{ alignItems: 'flex-end' }}>
+                  <Text style={styles.glassTripOdds}>
+                    {avgOdds != null ? `${avgOdds}%` : '—'}
+                  </Text>
+                  <Text style={styles.glassTripTotal}>
+                    {estimatedTotalLocal != null
+                      ? `${fmtLocal(estimatedTotalLocal)}${liveCount > 0 ? ' live' : ''}`
+                      : currency}
+                  </Text>
+                </Pressable>
+              </View>
+
+              <View style={styles.circleActionRow}>
+                <Pressable
+                  onPress={() => {
+                    lightImpact();
+                    setPickerSearch('');
+                    setPickerOpen(true);
+                  }}
+                  style={styles.circleActionItem}
+                >
+                  <View style={[styles.circleActionBtn, { backgroundColor: 'rgba(255,255,255,0.84)' }]}>
+                    <Ionicons name="add" size={26} color="#1B1A17" />
                   </View>
-                  <View style={{ alignItems: 'flex-end' }}>
-                    <Text style={styles.glassTripOdds}>
-                      {avgOdds != null ? `${avgOdds}%` : '—'}
-                    </Text>
-                    <Text style={styles.glassTripTotal}>
-                      {estimatedTotalLocal != null
-                        ? `${fmtLocal(estimatedTotalLocal)}${liveCount > 0 ? ' live' : ''}`
-                        : currency}
-                    </Text>
+                  <Text style={styles.circleActionLabel}>Add Stay</Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => {
+                    lightImpact();
+                    if (hasLiveCapable) fetchLiveRatesForTrip(true);
+                    else setCurrencyMenuOpen(true);
+                  }}
+                  style={styles.circleActionItem}
+                >
+                  <View style={[styles.circleActionBtn, { backgroundColor: 'rgba(255,255,255,0.22)' }]}>
+                    {fetchingLive ? (
+                      <ActivityIndicator size="small" color="#FFFFFF" />
+                    ) : (
+                      <Text style={styles.circleActionCode}>{currency}</Text>
+                    )}
                   </View>
-                </View>
+                  <Text style={styles.circleActionLabel}>Live Rates</Text>
+                </Pressable>
 
-                {/* 3 Iconic Circular Liquid Glass Action Buttons */}
-                <View style={styles.circleActionRow}>
-                  <Pressable
-                    onPress={() => {
-                      lightImpact();
-                      setPickerSearch('');
-                      setPickerOpen(true);
-                    }}
-                    style={styles.circleActionItem}
-                  >
-                    <View style={[styles.circleActionBtn, { backgroundColor: 'rgba(255,255,255,0.82)' }]}>
-                      <Ionicons name="add" size={26} color="#1B1A17" />
-                    </View>
-                    <Text style={styles.circleActionLabel}>Add Stay</Text>
-                  </Pressable>
-
-                  <Pressable
-                    onPress={() => {
-                      lightImpact();
-                      if (hasLiveCapable) fetchLiveRatesForTrip(true);
-                      else setCurrencyMenuOpen(true);
-                    }}
-                    style={styles.circleActionItem}
-                  >
-                    <View style={[styles.circleActionBtn, { backgroundColor: 'rgba(255,255,255,0.22)' }]}>
-                      {fetchingLive ? (
-                        <ActivityIndicator size="small" color="#FFFFFF" />
-                      ) : (
-                        <Text style={styles.circleActionCode}>{currency}</Text>
-                      )}
-                    </View>
-                    <Text style={styles.circleActionLabel}>Live Rates</Text>
-                  </Pressable>
-
-                  <Pressable
-                    disabled={!schedule.length}
-                    onPress={() => {
-                      if (!schedule.length) return;
-                      lightImpact();
-                      setShareCardOpen(true);
-                    }}
-                    style={[styles.circleActionItem, !schedule.length && { opacity: 0.45 }]}
-                  >
-                    <View style={[styles.circleActionBtn, { backgroundColor: '#E8501A' }]}>
-                      <Ionicons name="share-outline" size={22} color="#FFFFFF" />
-                    </View>
-                    <Text style={styles.circleActionLabel}>Share Card</Text>
-                  </Pressable>
-                </View>
-
-                {/* Pure-White Floating Cards Below */}
-                {renderActiveTripBody()}
+                <Pressable
+                  disabled={!schedule.length}
+                  onPress={() => {
+                    if (!schedule.length) return;
+                    lightImpact();
+                    setShareCardOpen(true);
+                  }}
+                  style={[styles.circleActionItem, !schedule.length && { opacity: 0.45 }]}
+                >
+                  <View style={[styles.circleActionBtn, { backgroundColor: '#E8501A' }]}>
+                    <Ionicons name="share-outline" size={22} color="#FFFFFF" />
+                  </View>
+                  <Text style={styles.circleActionLabel}>Share Card</Text>
+                </Pressable>
               </View>
             </View>
-          </>
-        ) : (
-          <>
-            {renderTripTabs(false)}
 
-            {!activeTrip ? (
-              <View style={[styles.emptyCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}>
-                <Text style={[styles.emptyTitle, { color: sc.ink }]}>Start your first trip</Text>
-                <View style={styles.emptyActions}>
+            {/* Scrollable Pure-White Floating Cards inside the Sheet */}
+            {sheetSnap !== 'peek' ? (
+              <ScrollView
+                style={styles.floatingSheetScroll}
+                contentContainerStyle={styles.floatingSheetScrollContent}
+                showsVerticalScrollIndicator={false}
+                nestedScrollEnabled
+              >
+                {renderActiveTripBody()}
+              </ScrollView>
+            ) : null}
+          </Animated.View>
+        </View>
+      ) : (
+        <ScrollView
+          style={[styles.screen, { backgroundColor: sc.pageBg }]}
+          contentContainerStyle={[
+            styles.content,
+            {
+              paddingTop: embedded ? 4 : Math.max(insets.top, 12) + 8,
+              paddingLeft: padL,
+              paddingRight: padR,
+              paddingBottom: bottomPad,
+            },
+          ]}
+          contentInsetAdjustmentBehavior="never"
+          automaticallyAdjustContentInsets={false}
+          automaticallyAdjustsScrollIndicatorInsets={false}
+        >
+          {renderTripTabs(false)}
+
+          {!activeTrip ? (
+            <View style={[styles.emptyCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}>
+              <Text style={[styles.emptyTitle, { color: sc.ink }]}>Start your first trip</Text>
+              <View style={styles.emptyActions}>
+                <Pressable
+                  onPress={() => {
+                    lightImpact();
+                    setCreateOpen(true);
+                  }}
+                  style={[styles.primaryCta, { backgroundColor: sc.orange }]}
+                >
+                  <Text style={styles.primaryCtaText}>+ Create Custom Trip</Text>
+                </Pressable>
+
+                {shortlist.length > 0 ? (
                   <Pressable
-                    onPress={() => {
-                      lightImpact();
-                      setCreateOpen(true);
-                    }}
-                    style={[styles.primaryCta, { backgroundColor: sc.orange }]}
+                    onPress={handleImportShortlist}
+                    style={[styles.secondaryCta, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
                   >
-                    <Text style={styles.primaryCtaText}>+ Create Custom Trip</Text>
+                    <Text style={[styles.secondaryCtaText, { color: sc.ink }]}>
+                      Import Saved ({shortlist.length})
+                    </Text>
                   </Pressable>
-
-                  {shortlist.length > 0 ? (
-                    <Pressable
-                      onPress={handleImportShortlist}
-                      style={[styles.secondaryCta, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
-                    >
-                      <Text style={[styles.secondaryCtaText, { color: sc.ink }]}>
-                        Import Saved ({shortlist.length})
-                      </Text>
-                    </Pressable>
-                  ) : null}
-                </View>
-
-                <Text style={[styles.starterHeading, { color: sc.deep }]}>1-TAP STARTER ROUTES</Text>
-                <View style={twoCol ? styles.starterGridWide : styles.starterStack}>
-                  {STARTER_TRIPS.map((tpl) => (
-                    <Pressable
-                      key={tpl.name}
-                      onPress={() => handleStarterTrip(tpl)}
-                      style={[
-                        styles.starterCard,
-                        { backgroundColor: sc.pillBg, borderColor: sc.cardBorder },
-                        twoCol && { flex: 1 },
-                      ]}
-                    >
-                      <Text style={[styles.starterTitle, { color: sc.ink }]}>{tpl.name}</Text>
-                      <Text style={[styles.starterSub, { color: sc.sub }]}>{tpl.subtitle}</Text>
-                      <Text style={[styles.starterTap, { color: sc.orange }]}>Launch →</Text>
-                    </Pressable>
-                  ))}
-                </View>
+                ) : null}
               </View>
-            ) : (
-              renderActiveTripBody()
-            )}
-          </>
-        )}
-      </ScrollView>
+
+              <Text style={[styles.starterHeading, { color: sc.deep }]}>1-TAP STARTER ROUTES</Text>
+              <View style={twoCol ? styles.starterGridWide : styles.starterStack}>
+                {STARTER_TRIPS.map((tpl) => (
+                  <Pressable
+                    key={tpl.name}
+                    onPress={() => handleStarterTrip(tpl)}
+                    style={[
+                      styles.starterCard,
+                      { backgroundColor: sc.pillBg, borderColor: sc.cardBorder },
+                      twoCol && { flex: 1 },
+                    ]}
+                  >
+                    <Text style={[styles.starterTitle, { color: sc.ink }]}>{tpl.name}</Text>
+                    <Text style={[styles.starterSub, { color: sc.sub }]}>{tpl.subtitle}</Text>
+                    <Text style={[styles.starterTap, { color: sc.orange }]}>Launch →</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          ) : (
+            renderActiveTripBody()
+          )}
+        </ScrollView>
+      )}
 
       {activeTrip && schedule.length > 0 ? (
         <TripShareCardModal
@@ -1899,6 +2063,105 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     elevation: 4,
   },
+  floatingTopStack: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    zIndex: 20,
+  },
+  mapSearchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(26, 24, 22, 0.84)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.22)',
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    maxWidth: 460,
+  },
+  mapSearchInput: {
+    flex: 1,
+    color: '#FFFFFF',
+    fontSize: 13.5,
+    fontWeight: '600',
+    padding: 0,
+  },
+  mapSearchDropdown: {
+    marginTop: 6,
+    borderRadius: 20,
+    backgroundColor: 'rgba(26, 24, 22, 0.94)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.18)',
+    overflow: 'hidden',
+    maxWidth: 460,
+    shadowColor: '#000',
+    shadowOpacity: 0.35,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 10,
+  },
+  mapSearchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 13,
+    paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'rgba(255, 255, 255, 0.12)',
+  },
+  mapSearchTitle: {
+    color: '#FFFFFF',
+    fontSize: 13.5,
+    fontWeight: '800',
+  },
+  mapSearchSub: {
+    color: 'rgba(255, 255, 255, 0.72)',
+    fontSize: 11.5,
+    marginTop: 1,
+  },
+  mapSearchAddBtn: {
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  mapSearchAddText: {
+    color: '#FFFFFF',
+    fontSize: 11.5,
+    fontWeight: '800',
+  },
+  floatingGlassSheet: {
+    position: 'absolute',
+    zIndex: 25,
+    borderRadius: 30,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.18)',
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOpacity: 0.42,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 14,
+  },
+  floatingSheetHandleZone: {
+    paddingHorizontal: 16,
+    paddingTop: 6,
+    paddingBottom: 6,
+    gap: 6,
+  },
+  grabberHit: {
+    alignItems: 'center',
+    paddingVertical: 5,
+  },
+  floatingSheetScroll: {
+    flex: 1,
+  },
+  floatingSheetScrollContent: {
+    paddingHorizontal: 14,
+    paddingBottom: 18,
+    gap: 12,
+  },
   topMapSheet: {
     marginTop: -28,
     borderTopLeftRadius: 32,
@@ -1908,12 +2171,11 @@ const styles = StyleSheet.create({
     paddingTop: 12,
   },
   sheetGrabber: {
-    width: 40,
+    width: 42,
     height: 4,
     borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.38)',
+    backgroundColor: 'rgba(255,255,255,0.42)',
     alignSelf: 'center',
-    marginBottom: 4,
   },
   glassTripHeader: {
     flexDirection: 'row',

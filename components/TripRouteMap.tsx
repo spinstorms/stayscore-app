@@ -12,9 +12,13 @@ export interface TripRouteMapProps {
   avgOdds: number | null;
   height?: number;
   fullBleed?: boolean;
+  fillParent?: boolean;
   rightInset?: number;
   bottomInset?: number;
+  searchPins?: Hotel[];
+  focusHotel?: Hotel | null;
   onSelectStop?: (hotel: Hotel) => void;
+  onSelectSearchPin?: (hotel: Hotel) => void;
   onOpenFullMap?: () => void;
 }
 
@@ -27,6 +31,7 @@ export function TripRouteMap({
   avgOdds,
   height = 220,
   fullBleed = false,
+  fillParent = false,
   rightInset = 0,
   bottomInset = 34,
   onSelectStop,

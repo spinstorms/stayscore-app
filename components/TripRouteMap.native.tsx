@@ -16,9 +16,13 @@ export interface TripRouteMapProps {
   avgOdds: number | null;
   height?: number;
   fullBleed?: boolean;
+  fillParent?: boolean;
   rightInset?: number;
   bottomInset?: number;
+  searchPins?: Hotel[];
+  focusHotel?: Hotel | null;
   onSelectStop?: (hotel: Hotel) => void;
+  onSelectSearchPin?: (hotel: Hotel) => void;
   onOpenFullMap?: () => void;
 }
 
@@ -30,9 +34,13 @@ export function TripRouteMap({
   avgOdds,
   height = 240,
   fullBleed = false,
+  fillParent = false,
   rightInset = 0,
   bottomInset = 34,
+  searchPins = [],
+  focusHotel = null,
   onSelectStop,
+  onSelectSearchPin,
   onOpenFullMap,
 }: TripRouteMapProps) {
   const { isDark } = useThemeColors();
@@ -58,15 +66,30 @@ export function TripRouteMap({
     [stops]
   );
 
+  const geoSearchPins = useMemo(() => {
+    const stopIds = new Set(geoStops.map((h) => h.id));
+    return searchPins
+      .filter(
+        (h) =>
+          !stopIds.has(h.id) &&
+          typeof h.lat === 'number' &&
+          typeof h.lng === 'number' &&
+          Number.isFinite(h.lat) &&
+          Number.isFinite(h.lng)
+      )
+      .slice(0, 18);
+  }, [searchPins, geoStops]);
+
   const bounds = useMemo(() => {
-    if (!geoStops.length) return { minLat: -10, maxLat: 45, minLng: -10, maxLng: 110 };
-    const lats = geoStops.map((h) => h.lat);
-    const lngs = geoStops.map((h) => h.lng);
+    const allPts = geoSearchPins.length ? [...geoSearchPins] : geoStops;
+    if (!allPts.length) return { minLat: -10, maxLat: 45, minLng: -10, maxLng: 110 };
+    const lats = allPts.map((h) => h.lat);
+    const lngs = allPts.map((h) => h.lng);
     const minLat = Math.min(...lats);
     const maxLat = Math.max(...lats);
     const minLng = Math.min(...lngs);
     const maxLng = Math.max(...lngs);
-    const padFactor = fullBleed ? 0.42 : 0.28;
+    const padFactor = fullBleed ? 0.45 : 0.28;
     const padLat = Math.max(0.35, (maxLat - minLat) * padFactor);
     const padLng = Math.max(0.35, (maxLng - minLng) * padFactor);
     return {
@@ -75,22 +98,35 @@ export function TripRouteMap({
       minLng: minLng - padLng,
       maxLng: maxLng + padLng,
     };
-  }, [geoStops, fullBleed]);
+  }, [geoStops, geoSearchPins, fullBleed]);
 
   const camera = useMemo(() => {
-    if (geoStops.length === 1) {
+    if (
+      focusHotel &&
+      typeof focusHotel.lat === 'number' &&
+      typeof focusHotel.lng === 'number' &&
+      Number.isFinite(focusHotel.lat) &&
+      Number.isFinite(focusHotel.lng)
+    ) {
       return {
-        coordinates: { latitude: geoStops[0].lat, longitude: geoStops[0].lng },
+        coordinates: { latitude: focusHotel.lat, longitude: focusHotel.lng },
+        zoom: 12.5,
+      };
+    }
+    const allPts = geoSearchPins.length ? geoSearchPins : geoStops;
+    if (allPts.length === 1) {
+      return {
+        coordinates: { latitude: allPts[0].lat, longitude: allPts[0].lng },
         zoom: 11,
       };
     }
     return cameraFor(bounds);
-  }, [geoStops, bounds]);
+  }, [geoStops, geoSearchPins, focusHotel, bounds]);
 
-  const stopKey = geoStops.map((h) => h.id).join(',');
+  const stopKey = `${geoStops.map((h) => h.id).join(',')}|${geoSearchPins.map((h) => h.id).join(',')}|${focusHotel?.id || ''}`;
 
   useEffect(() => {
-    if (!geoStops.length || !mountedRef.current) return;
+    if ((!geoStops.length && !geoSearchPins.length && !focusHotel) || !mountedRef.current) return;
     try {
       if (IOS) {
         Promise.resolve(appleRef.current?.setCameraPosition(camera)).catch(() => {});
@@ -100,7 +136,7 @@ export function TripRouteMap({
     } catch {
       // Ignore native view tag race on unmount
     }
-  }, [stopKey, camera, geoStops.length]);
+  }, [stopKey, camera, geoStops.length, geoSearchPins.length, focusHotel]);
 
   const polylineCoords = useMemo(
     () => geoStops.map((h) => ({ latitude: h.lat, longitude: h.lng })),
@@ -116,7 +152,7 @@ export function TripRouteMap({
     orange: '#E8501A',
   };
 
-  if (!geoStops.length) return null;
+  if (!geoStops.length && !fillParent) return null;
 
   const summaryBits = [
     `${stops.length} ${stops.length === 1 ? 'Stop' : 'Stops'}`,
@@ -133,8 +169,9 @@ export function TripRouteMap({
     <View
       style={[
         styles.wrap,
-        { height, borderColor: sc.border },
-        fullBleed && { borderRadius: 0, borderWidth: 0 },
+        fillParent ? StyleSheet.absoluteFill : { height },
+        { borderColor: sc.border },
+        (fullBleed || fillParent) && { borderRadius: 0, borderWidth: 0 },
       ]}
     >
       {IOS ? (
@@ -144,14 +181,24 @@ export function TripRouteMap({
           cameraPosition={camera}
           colorScheme={'LIGHT' as never}
           markers={[]}
-          annotations={geoStops.map((h, i) => ({
-            id: h.id,
-            coordinates: { latitude: h.lat, longitude: h.lng },
-            text: String(i + 1),
-            backgroundColor: '#E8501A',
-            textColor: '#FFFFFF',
-            anchor: { x: 0.5, y: 0.5 },
-          }))}
+          annotations={[
+            ...geoStops.map((h, i) => ({
+              id: h.id,
+              coordinates: { latitude: h.lat, longitude: h.lng },
+              text: String(i + 1),
+              backgroundColor: '#E8501A',
+              textColor: '#FFFFFF',
+              anchor: { x: 0.5, y: 0.5 },
+            })),
+            ...geoSearchPins.map((h) => ({
+              id: `search:${h.id}`,
+              coordinates: { latitude: h.lat, longitude: h.lng },
+              text: '+',
+              backgroundColor: '#0F766E',
+              textColor: '#FFFFFF',
+              anchor: { x: 0.5, y: 0.5 },
+            })),
+          ]}
           polylines={
             polylineCoords.length >= 2
               ? [
@@ -165,6 +212,15 @@ export function TripRouteMap({
               : []
           }
           onAnnotationClick={(a) => {
+            if (typeof a.id === 'string' && a.id.startsWith('search:')) {
+              const rawId = a.id.slice(7);
+              const found = geoSearchPins.find((h) => h.id === rawId);
+              if (found && onSelectSearchPin) {
+                lightImpact();
+                onSelectSearchPin(found);
+              }
+              return;
+            }
             const found = geoStops.find((h) => h.id === a.id);
             if (found && onSelectStop) {
               lightImpact();
@@ -172,7 +228,7 @@ export function TripRouteMap({
             }
           }}
           properties={{
-            mapType: (fullBleed ? 'HYBRID' : 'STANDARD') as never,
+            mapType: (fullBleed || fillParent ? 'HYBRID' : 'STANDARD') as never,
             elevation: 'REALISTIC' as never,
           }}
           uiSettings={{
