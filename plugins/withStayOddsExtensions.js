@@ -1,0 +1,276 @@
+const fs = require('fs');
+const path = require('path');
+const {
+  withAndroidManifest,
+  withDangerousMod,
+  withEntitlementsPlist,
+  withXcodeProject,
+} = require('@expo/config-plugins');
+
+const APP_GROUP_ID = 'group.com.stayodds.app';
+const WIDGET_BUNDLE_ID = 'com.stayodds.app.widgets';
+const WATCH_BUNDLE_ID = 'com.stayodds.app.watchkitapp';
+
+function copyDirRecursive(src, dest) {
+  if (!fs.existsSync(src)) return;
+  fs.mkdirSync(dest, { recursive: true });
+  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    const srcPath = path.join(src, entry.name);
+    const destPath = path.join(dest, entry.name);
+    if (entry.isDirectory()) {
+      copyDirRecursive(srcPath, destPath);
+    } else {
+      fs.copyFileSync(srcPath, destPath);
+    }
+  }
+}
+
+function withStayOddsIosEntitlements(config) {
+  return withEntitlementsPlist(config, (mod) => {
+    const groups = new Set(mod.modResults['com.apple.security.application-groups'] || []);
+    groups.add(APP_GROUP_ID);
+    mod.modResults['com.apple.security.application-groups'] = Array.from(groups);
+    return mod;
+  });
+}
+
+function withStayOddsIosFiles(config) {
+  return withDangerousMod(config, [
+    'ios',
+    async (mod) => {
+      const projectRoot = mod.modRequest.projectRoot;
+      const iosRoot = mod.modRequest.platformProjectRoot;
+
+      // 1. Copy iOS WidgetKit extension sources
+      const widgetsSrc = path.join(projectRoot, 'targets', 'widgets');
+      const widgetsDest = path.join(iosRoot, 'StayOddsWidgets');
+      copyDirRecursive(widgetsSrc, widgetsDest);
+
+      // 2. Copy watchOS companion app sources + shared StayOddsSnapshot.swift
+      const watchSrc = path.join(projectRoot, 'targets', 'watch');
+      const watchDest = path.join(iosRoot, 'StayOddsWatch');
+      copyDirRecursive(watchSrc, watchDest);
+      const sharedSnap = path.join(widgetsSrc, 'StayOddsSnapshot.swift');
+      if (fs.existsSync(sharedSnap)) {
+        fs.copyFileSync(sharedSnap, path.join(watchDest, 'StayOddsSnapshot.swift'));
+      }
+      return mod;
+    },
+  ]);
+}
+
+function configureTargetBuildSettings(xcodeProject, targetName, settings) {
+  const configs = xcodeProject.pbxXCBuildConfigurationSection();
+  const nativeTargets = xcodeProject.pbxNativeTargetSection();
+  let configListUuid = null;
+  for (const key of Object.keys(nativeTargets)) {
+    const t = nativeTargets[key];
+    if (t && typeof t === 'object' && (t.name === targetName || t.name === `"${targetName}"`)) {
+      configListUuid = t.buildConfigurationList;
+      break;
+    }
+  }
+  if (!configListUuid) return;
+  const configLists = xcodeProject.pbxXCConfigurationList();
+  const list = configLists[configListUuid];
+  if (!list || !Array.isArray(list.buildConfigurations)) return;
+
+  for (const ref of list.buildConfigurations) {
+    const cfg = configs[ref.value];
+    if (!cfg || !cfg.buildSettings) continue;
+    Object.assign(cfg.buildSettings, settings);
+  }
+}
+
+function withStayOddsXcodeTargets(config) {
+  return withXcodeProject(config, (mod) => {
+    const xcodeProject = mod.modResults;
+
+    // 1. Add StayOddsWidgets (app_extension) target if not present
+    if (!xcodeProject.pbxTargetByName('StayOddsWidgets')) {
+      const widgetTarget = xcodeProject.addTarget(
+        'StayOddsWidgets',
+        'app_extension',
+        'StayOddsWidgets',
+        WIDGET_BUNDLE_ID
+      );
+      const widgetGroup = xcodeProject.addPbxGroup(
+        [],
+        'StayOddsWidgets',
+        'StayOddsWidgets'
+      );
+      const mainGroupId = xcodeProject.getFirstProject().firstProject.mainGroup;
+      xcodeProject.addToPbxGroup(widgetGroup.uuid, mainGroupId);
+
+      xcodeProject.addBuildPhase(
+        ['StayOddsWidgets/StayOddsSnapshot.swift', 'StayOddsWidgets/StayOddsWidgets.swift'],
+        'PBXSourcesBuildPhase',
+        'Sources',
+        widgetTarget.uuid
+      );
+      xcodeProject.addBuildPhase([], 'PBXFrameworksBuildPhase', 'Frameworks', widgetTarget.uuid);
+      xcodeProject.addBuildPhase([], 'PBXResourcesBuildPhase', 'Resources', widgetTarget.uuid);
+
+      configureTargetBuildSettings(xcodeProject, 'StayOddsWidgets', {
+        PRODUCT_BUNDLE_IDENTIFIER: `"${WIDGET_BUNDLE_ID}"`,
+        INFOPLIST_FILE: '"StayOddsWidgets/Info.plist"',
+        CODE_SIGN_ENTITLEMENTS: '"StayOddsWidgets/StayOddsWidgets.entitlements"',
+        IPHONEOS_DEPLOYMENT_TARGET: '17.0',
+        SWIFT_VERSION: '5.0',
+        TARGETED_DEVICE_FAMILY: '"1,2"',
+        GENERATE_INFOPLIST_FILE: 'NO',
+        MARKETING_VERSION: '"1.1.0"',
+        CURRENT_PROJECT_VERSION: '1',
+      });
+    }
+
+    // 2. Add StayOddsWatch (watch2_app) target if not present
+    if (!xcodeProject.pbxTargetByName('StayOddsWatch')) {
+      const watchTarget = xcodeProject.addTarget(
+        'StayOddsWatch',
+        'watch2_app',
+        'StayOddsWatch',
+        WATCH_BUNDLE_ID
+      );
+      const watchGroup = xcodeProject.addPbxGroup(
+        [],
+        'StayOddsWatch',
+        'StayOddsWatch'
+      );
+      const mainGroupId = xcodeProject.getFirstProject().firstProject.mainGroup;
+      xcodeProject.addToPbxGroup(watchGroup.uuid, mainGroupId);
+
+      xcodeProject.addBuildPhase(
+        [
+          'StayOddsWatch/StayOddsSnapshot.swift',
+          'StayOddsWatch/StayOddsWatchApp.swift',
+          'StayOddsWatch/StayOddsWatchComplications.swift',
+        ],
+        'PBXSourcesBuildPhase',
+        'Sources',
+        watchTarget.uuid
+      );
+      xcodeProject.addBuildPhase([], 'PBXFrameworksBuildPhase', 'Frameworks', watchTarget.uuid);
+      xcodeProject.addBuildPhase([], 'PBXResourcesBuildPhase', 'Resources', watchTarget.uuid);
+
+      configureTargetBuildSettings(xcodeProject, 'StayOddsWatch', {
+        PRODUCT_BUNDLE_IDENTIFIER: `"${WATCH_BUNDLE_ID}"`,
+        INFOPLIST_FILE: '"StayOddsWatch/Info.plist"',
+        CODE_SIGN_ENTITLEMENTS: '"StayOddsWatch/StayOddsWatch.entitlements"',
+        SDKROOT: 'watchos',
+        WATCHOS_DEPLOYMENT_TARGET: '10.0',
+        SWIFT_VERSION: '5.0',
+        TARGETED_DEVICE_FAMILY: '"4"',
+        SKIP_INSTALL: 'YES',
+        GENERATE_INFOPLIST_FILE: 'NO',
+        MARKETING_VERSION: '"1.1.0"',
+        CURRENT_PROJECT_VERSION: '1',
+      });
+    }
+
+    return mod;
+  });
+}
+
+function withStayOddsAndroidWidgetFiles(config) {
+  return withDangerousMod(config, [
+    'android',
+    async (mod) => {
+      const projectRoot = mod.modRequest.projectRoot;
+      const androidRoot = mod.modRequest.platformProjectRoot;
+      const srcRoot = path.join(projectRoot, 'targets', 'android-widgets');
+
+      // Copy Kotlin AppWidgetProvider file
+      const ktDestDir = path.join(
+        androidRoot,
+        'app',
+        'src',
+        'main',
+        'java',
+        'com',
+        'stayodds',
+        'app',
+        'widgets'
+      );
+      fs.mkdirSync(ktDestDir, { recursive: true });
+      const ktSrc = path.join(srcRoot, 'StayOddsAndroidWidgets.kt');
+      if (fs.existsSync(ktSrc)) {
+        fs.copyFileSync(ktSrc, path.join(ktDestDir, 'StayOddsAndroidWidgets.kt'));
+      }
+
+      // Copy res/layout, res/drawable, res/xml
+      copyDirRecursive(
+        path.join(srcRoot, 'res'),
+        path.join(androidRoot, 'app', 'src', 'main', 'res')
+      );
+      return mod;
+    },
+  ]);
+}
+
+function withStayOddsAndroidWidgetManifest(config) {
+  return withAndroidManifest(config, (mod) => {
+    const app = mod.modResults.manifest.application?.[0];
+    if (!app) return mod;
+    app.receiver = app.receiver || [];
+
+    const receivers = [
+      {
+        name: '.widgets.TripCountdownWidgetProvider',
+        label: 'StayOdds Trip Countdown',
+        resource: '@xml/widget_trip_countdown_info',
+      },
+      {
+        name: '.widgets.PinnedHotelWidgetProvider',
+        label: 'StayOdds Pinned Hotel',
+        resource: '@xml/widget_pinned_hotel_info',
+      },
+      {
+        name: '.widgets.ShortlistWatchlistWidgetProvider',
+        label: 'StayOdds Shortlist Watchlist',
+        resource: '@xml/widget_shortlist_watchlist_info',
+      },
+      {
+        name: '.widgets.LatestFilmedWidgetProvider',
+        label: 'StayOdds Latest Filmed Stay',
+        resource: '@xml/widget_latest_filmed_info',
+      },
+    ];
+
+    for (const r of receivers) {
+      const exists = app.receiver.some((x) => x?.$?.['android:name'] === r.name);
+      if (!exists) {
+        app.receiver.push({
+          $: {
+            'android:name': r.name,
+            'android:label': r.label,
+            'android:exported': 'true',
+          },
+          'intent-filter': [
+            {
+              action: [{ $: { 'android:name': 'android.appwidget.action.APPWIDGET_UPDATE' } }],
+            },
+          ],
+          'meta-data': [
+            {
+              $: {
+                'android:name': 'android.appwidget.provider',
+                'android:resource': r.resource,
+              },
+            },
+          ],
+        });
+      }
+    }
+    return mod;
+  });
+}
+
+module.exports = function withStayOddsExtensions(config) {
+  config = withStayOddsIosEntitlements(config);
+  config = withStayOddsIosFiles(config);
+  config = withStayOddsXcodeTargets(config);
+  config = withStayOddsAndroidWidgetFiles(config);
+  config = withStayOddsAndroidWidgetManifest(config);
+  return config;
+};

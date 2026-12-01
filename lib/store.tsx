@@ -3,6 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { fetchStayOddsData, loadBundledSnapshot, loadCachedDataWithMeta } from './api';
 import { lightImpact } from './haptics';
 import type { AffiliateDeal, Hotel, VideoItem } from './types';
+import { syncWidgetsAndWatch } from './widgetSync';
 
 const SHORTLIST_STORAGE_KEY = 'stayodds_shortlist_v1';
 const COLLECTIONS_STORAGE_KEY = 'stayodds_trip_collections_v1';
@@ -371,6 +372,16 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
   }, [shortlist, tripCollections]);
 
   const effectiveShortlist = useMemo(() => Array.from(allShortlistSet), [allShortlistSet]);
+
+  useEffect(() => {
+    if (!hotels.length && !tripCollections.length) return;
+    void syncWidgetsAndWatch({
+      hotels,
+      shortlist: effectiveShortlist,
+      tripCollections,
+      videos,
+    });
+  }, [hotels, effectiveShortlist, tripCollections, videos]);
 
   const isShortlisted = useCallback((id: string) => allShortlistSet.has(id), [allShortlistSet]);
 

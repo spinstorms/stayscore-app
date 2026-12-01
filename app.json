@@ -11,6 +11,11 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.stayodds.app",
       "buildNumber": "2",
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.com.stayodds.app"
+        ]
+      },
       "infoPlist": {
         "UIRequiresFullScreen": false,
         "ITSAppUsesNonExemptEncryption": false,
@@ -51,7 +56,8 @@
         }
       ],
       "expo-sharing",
-      "expo-maps"
+      "expo-maps",
+      "./plugins/withStayOddsExtensions"
     ],
     "experiments": {
       "typedRoutes": true
@@ -63,7 +69,33 @@
       "apiBaseUrl": "https://uncharteditinerary.com",
       "websiteUrl": "https://uncharteditinerary.com",
       "eas": {
-        "projectId": "e621c691-ee57-434a-aade-abd7bbb908c1"
+        "projectId": "e621c691-ee57-434a-aade-abd7bbb908c1",
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [
+                {
+                  "targetName": "StayOddsWidgets",
+                  "bundleIdentifier": "com.stayodds.app.widgets",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.com.stayodds.app"
+                    ]
+                  }
+                },
+                {
+                  "targetName": "StayOddsWatch",
+                  "bundleIdentifier": "com.stayodds.app.watchkitapp",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.com.stayodds.app"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        }
       }
     },
     "owner": "uncharteditinerarys-team",
