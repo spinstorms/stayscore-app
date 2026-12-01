@@ -1,7 +1,8 @@
 {
   "platforms": ["apple", "android"],
   "apple": {
-    "modules": ["StayOddsWidgetBridgeModule"]
+    "modules": ["StayOddsWidgetBridgeModule"],
+    "podspecPath": "StayOddsWidgetBridge.podspec"
   },
   "android": {
     "modules": ["com.stayodds.widgetbridge.StayOddsWidgetBridgeModule"]
