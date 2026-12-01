@@ -47,6 +47,8 @@ const SUBBRAND_PARENT_MAP: Record<string, string> = {
   'Element by Westin': 'Marriott Bonvoy',
   Sheraton: 'Marriott Bonvoy',
   Westin: 'Marriott Bonvoy',
+  'Bulgari Hotels': 'Marriott Bonvoy',
+  Bulgari: 'Marriott Bonvoy',
   'Park Hyatt': 'World of Hyatt',
   Alila: 'World of Hyatt',
   Andaz: 'World of Hyatt',
@@ -240,7 +242,9 @@ export function getPartnerPrograms(hotel: Hotel): PartnerPrograms {
   const { primaryBrand, parentGroup } = getBrandCategories(hotel);
   const preferredProgram = PREFERRED_PARTNER_MAP[primaryBrand] || null;
   let pointsProgram: string | null = null;
-  if (parentGroup && parentGroup !== 'LVMH Hospitality') {
+  if (primaryBrand === 'Bulgari Hotels' || primaryBrand === 'Bulgari') {
+    pointsProgram = null;
+  } else if (parentGroup && parentGroup !== 'LVMH Hospitality') {
     pointsProgram = parentGroup === 'Accor' ? 'Accor ALL' : parentGroup;
   } else if (
     ['Marriott Bonvoy', 'World of Hyatt', 'Hilton Honors', 'IHG One Rewards'].includes(primaryBrand)

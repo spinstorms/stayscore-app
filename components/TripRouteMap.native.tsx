@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { AppleMaps, GoogleMaps } from 'expo-maps';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -16,6 +15,9 @@ export interface TripRouteMapProps {
   estimatedTotalLabel?: string | null;
   avgOdds: number | null;
   height?: number;
+  fullBleed?: boolean;
+  rightInset?: number;
+  bottomInset?: number;
   onSelectStop?: (hotel: Hotel) => void;
   onOpenFullMap?: () => void;
 }
@@ -27,6 +29,9 @@ export function TripRouteMap({
   estimatedTotalLabel,
   avgOdds,
   height = 240,
+  fullBleed = false,
+  rightInset = 0,
+  bottomInset = 34,
   onSelectStop,
   onOpenFullMap,
 }: TripRouteMapProps) {
@@ -61,15 +66,16 @@ export function TripRouteMap({
     const maxLat = Math.max(...lats);
     const minLng = Math.min(...lngs);
     const maxLng = Math.max(...lngs);
-    const padLat = Math.max(0.35, (maxLat - minLat) * 0.28);
-    const padLng = Math.max(0.35, (maxLng - minLng) * 0.28);
+    const padFactor = fullBleed ? 0.42 : 0.28;
+    const padLat = Math.max(0.35, (maxLat - minLat) * padFactor);
+    const padLng = Math.max(0.35, (maxLng - minLng) * padFactor);
     return {
       minLat: minLat - padLat,
       maxLat: maxLat + padLat,
       minLng: minLng - padLng,
       maxLng: maxLng + padLng,
     };
-  }, [geoStops]);
+  }, [geoStops, fullBleed]);
 
   const camera = useMemo(() => {
     if (geoStops.length === 1) {
@@ -124,7 +130,13 @@ export function TripRouteMap({
   ].filter(Boolean);
 
   return (
-    <View style={[styles.wrap, { height, borderColor: sc.border }]}>
+    <View
+      style={[
+        styles.wrap,
+        { height, borderColor: sc.border },
+        fullBleed && { borderRadius: 0, borderWidth: 0 },
+      ]}
+    >
       {IOS ? (
         <AppleMaps.View
           ref={appleRef}
@@ -167,7 +179,7 @@ export function TripRouteMap({
             compassEnabled: false,
             scaleBarEnabled: false,
             myLocationButtonEnabled: false,
-            togglePitchEnabled: true,
+            togglePitchEnabled: false,
           }}
         />
       ) : (
@@ -219,19 +231,25 @@ export function TripRouteMap({
             lightImpact();
             onOpenFullMap();
           }}
-          style={[styles.fullMapBtn, { backgroundColor: sc.btnBg, borderColor: sc.border }]}
+          style={[
+            styles.fullMapBtn,
+            { backgroundColor: sc.btnBg, borderColor: sc.border },
+            fullBleed
+              ? { top: undefined, bottom: bottomInset, right: 14 + rightInset }
+              : null,
+          ]}
         >
-          <Ionicons name="map-outline" size={14} color={sc.orange} />
-          <Text style={[styles.fullMapText, { color: sc.ink }]}>Plot on Full Map</Text>
-          <Ionicons name="open-outline" size={12} color={sc.deep} />
+          <Text style={[styles.fullMapText, { color: sc.ink }]}>Full Map →</Text>
         </Pressable>
       ) : null}
 
-      <View style={[styles.summaryStrip, { backgroundColor: sc.pillBg, borderColor: sc.border }]}>
-        <Text style={[styles.summaryText, { color: sc.ink }]} numberOfLines={1}>
-          {summaryBits.join(' · ')}
-        </Text>
-      </View>
+      {!fullBleed ? (
+        <View style={[styles.summaryStrip, { backgroundColor: sc.pillBg, borderColor: sc.border }]}>
+          <Text style={[styles.summaryText, { color: sc.ink }]} numberOfLines={1}>
+            {summaryBits.join(' · ')}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }

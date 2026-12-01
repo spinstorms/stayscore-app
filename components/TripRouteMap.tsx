@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { lightImpact } from '../lib/haptics';
@@ -12,6 +11,9 @@ export interface TripRouteMapProps {
   estimatedTotalLabel?: string | null;
   avgOdds: number | null;
   height?: number;
+  fullBleed?: boolean;
+  rightInset?: number;
+  bottomInset?: number;
   onSelectStop?: (hotel: Hotel) => void;
   onOpenFullMap?: () => void;
 }
@@ -24,6 +26,9 @@ export function TripRouteMap({
   estimatedTotalLabel,
   avgOdds,
   height = 220,
+  fullBleed = false,
+  rightInset = 0,
+  bottomInset = 34,
   onSelectStop,
   onOpenFullMap,
 }: TripRouteMapProps) {
@@ -64,7 +69,13 @@ export function TripRouteMap({
   ].filter(Boolean);
 
   return (
-    <View style={[styles.wrap, { height, backgroundColor: sc.bg, borderColor: sc.border }]}>
+    <View
+      style={[
+        styles.wrap,
+        { height, backgroundColor: sc.bg, borderColor: sc.border },
+        fullBleed && { borderRadius: 0, borderWidth: 0 },
+      ]}
+    >
       {geoStops.map((h, i) => {
         const xPct = geoStops.length === 1 ? 50 : 18 + ((h.lng - minLng) / spanLng) * 64;
         const yPct = geoStops.length === 1 ? 45 : 22 + (1 - (h.lat - minLat) / spanLat) * 48;
@@ -95,18 +106,25 @@ export function TripRouteMap({
             lightImpact();
             onOpenFullMap();
           }}
-          style={[styles.fullMapBtn, { backgroundColor: sc.btnBg, borderColor: sc.border }]}
+          style={[
+            styles.fullMapBtn,
+            { backgroundColor: sc.btnBg, borderColor: sc.border },
+            fullBleed
+              ? { top: undefined, bottom: bottomInset, right: 14 + rightInset }
+              : null,
+          ]}
         >
-          <Ionicons name="map-outline" size={14} color={sc.orange} />
-          <Text style={[styles.fullMapText, { color: sc.ink }]}>Plot on Full Map</Text>
+          <Text style={[styles.fullMapText, { color: sc.ink }]}>Full Map →</Text>
         </Pressable>
       ) : null}
 
-      <View style={[styles.summaryStrip, { backgroundColor: sc.pillBg, borderColor: sc.border }]}>
-        <Text style={[styles.summaryText, { color: sc.ink }]} numberOfLines={1}>
-          {summaryBits.join(' · ')}
-        </Text>
-      </View>
+      {!fullBleed ? (
+        <View style={[styles.summaryStrip, { backgroundColor: sc.pillBg, borderColor: sc.border }]}>
+          <Text style={[styles.summaryText, { color: sc.ink }]} numberOfLines={1}>
+            {summaryBits.join(' · ')}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }
