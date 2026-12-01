@@ -167,7 +167,12 @@ function withStayOddsXcodeTargets(config) {
       xcodeProject.addToPbxGroup(widgetGroup.uuid, mainGroupId);
 
       xcodeProject.addBuildPhase(
-        ['StayOddsWidgets/StayOddsSnapshot.swift', 'StayOddsWidgets/StayOddsWidgets.swift'],
+        [
+          'StayOddsWidgets/StayOddsSnapshot.swift',
+          'StayOddsWidgets/StayOddsLiveActivityAttributes.swift',
+          'StayOddsWidgets/StayOddsLiveActivity.swift',
+          'StayOddsWidgets/StayOddsWidgets.swift',
+        ],
         'PBXSourcesBuildPhase',
         'Sources',
         widgetTarget.uuid

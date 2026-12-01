@@ -1,8 +1,10 @@
+import { Ionicons } from '@expo/vector-icons';
 import { fmtNum } from '../lib/format';
 import { AppleMaps, GoogleMaps } from 'expo-maps';
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { lightImpact } from '../lib/haptics';
+import { arrivalPulse, celebrationBurst, lightImpact, mediumImpact, selectionTick } from '../lib/haptics';
+import { computeStayOdds } from '../lib/scoring';
 import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
 import { cameraFor } from './map/types';
@@ -126,7 +128,81 @@ export function TripRouteMap({
 
   const stopKey = `${geoStops.map((h) => h.id).join(',')}|${geoSearchPins.map((h) => h.id).join(',')}|${focusHotel?.id || ''}`;
 
+  const [tourIdx, setTourIdx] = useState<number | null>(null);
+  const tourTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const stopTour = useCallback(
+    (resetOverview = true) => {
+      if (tourTimerRef.current) {
+        clearTimeout(tourTimerRef.current);
+        tourTimerRef.current = null;
+      }
+      setTourIdx(null);
+      if (resetOverview && mountedRef.current) {
+        try {
+          if (IOS) {
+            Promise.resolve(appleRef.current?.setCameraPosition(camera)).catch(() => {});
+          } else {
+            Promise.resolve(googleRef.current?.setCameraPosition({ ...camera, duration: 700 })).catch(() => {});
+          }
+        } catch {
+          // ignore
+        }
+      }
+    },
+    [camera]
+  );
+
+  const flyToStop = useCallback(
+    (idx: number) => {
+      const target = geoStops[idx];
+      if (!target || !mountedRef.current) return;
+      const flyCam = {
+        coordinates: { latitude: target.lat, longitude: target.lng },
+        zoom: 13.8,
+      };
+      arrivalPulse();
+      try {
+        if (IOS) {
+          Promise.resolve(appleRef.current?.setCameraPosition(flyCam)).catch(() => {});
+        } else {
+          Promise.resolve(googleRef.current?.setCameraPosition({ ...flyCam, duration: 950 })).catch(() => {});
+        }
+      } catch {
+        // ignore
+      }
+    },
+    [geoStops]
+  );
+
+  const startTour = useCallback(() => {
+    if (geoStops.length < 2) return;
+    mediumImpact();
+    setTourIdx(0);
+  }, [geoStops.length]);
+
   useEffect(() => {
+    if (tourIdx === null) return;
+    if (!geoStops.length || tourIdx >= geoStops.length) {
+      celebrationBurst();
+      stopTour(true);
+      return;
+    }
+    flyToStop(tourIdx);
+    tourTimerRef.current = setTimeout(() => {
+      if (!mountedRef.current) return;
+      setTourIdx((prev) => (prev === null ? null : prev + 1));
+    }, 3200);
+    return () => {
+      if (tourTimerRef.current) {
+        clearTimeout(tourTimerRef.current);
+        tourTimerRef.current = null;
+      }
+    };
+  }, [tourIdx, geoStops.length, flyToStop, stopTour]);
+
+  useEffect(() => {
+    if (tourIdx !== null) return;
     if ((!geoStops.length && !geoSearchPins.length && !focusHotel) || !mountedRef.current) return;
     try {
       if (IOS) {
@@ -137,7 +213,7 @@ export function TripRouteMap({
     } catch {
       // Ignore native view tag race on unmount
     }
-  }, [stopKey, camera, geoStops.length, geoSearchPins.length, focusHotel]);
+  }, [stopKey, camera, geoStops.length, geoSearchPins.length, focusHotel, tourIdx]);
 
   const polylineCoords = useMemo(
     () => geoStops.map((h) => ({ latitude: h.lat, longitude: h.lng })),
@@ -282,6 +358,100 @@ export function TripRouteMap({
         />
       )}
 
+      {geoStops.length >= 2 ? (
+        <Pressable
+          onPress={() => {
+            if (tourIdx !== null) {
+              selectionTick();
+              stopTour(true);
+            } else {
+              startTour();
+            }
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={tourIdx !== null ? 'Stop 3D trip flyover' : 'Fly my trip in 3D'}
+          style={[
+            styles.flyBtn,
+            {
+              backgroundColor: tourIdx !== null ? '#E8501A' : 'rgba(20, 17, 15, 0.86)',
+              borderColor: tourIdx !== null ? '#FF8B5E' : 'rgba(255,255,255,0.2)',
+            },
+            fullBleed
+              ? { top: undefined, bottom: bottomInset, left: 14 }
+              : { top: 12, left: 12 },
+          ]}
+        >
+          <Ionicons
+            name={tourIdx !== null ? 'stop' : 'airplane'}
+            size={13}
+            color="#FFFFFF"
+          />
+          <Text style={styles.flyBtnText}>
+            {tourIdx !== null ? 'Stop Tour' : 'Fly My Trip'}
+          </Text>
+        </Pressable>
+      ) : null}
+
+      {tourIdx !== null && geoStops[tourIdx] ? (() => {
+        const activeStop = geoStops[tourIdx];
+        const activeOdds = computeStayOdds(activeStop).greatStayOdds;
+        return (
+          <View
+            style={[
+              styles.tourCard,
+              fullBleed
+                ? { bottom: bottomInset + 44, left: 14, right: 14 + rightInset }
+                : { bottom: 12, left: 12, right: 12 },
+            ]}
+          >
+            <Pressable
+              onPress={() => {
+                selectionTick();
+                const prev = (tourIdx - 1 + geoStops.length) % geoStops.length;
+                setTourIdx(prev);
+              }}
+              hitSlop={8}
+              style={styles.tourStepBtn}
+            >
+              <Ionicons name="chevron-back" size={16} color="#FFFFFF" />
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                if (onSelectStop) onSelectStop(activeStop);
+              }}
+              style={{ flex: 1 }}
+            >
+              <Text style={styles.tourKicker}>
+                STOP {tourIdx + 1} OF {geoStops.length} · 3D FLYOVER
+              </Text>
+              <Text style={styles.tourTitle} numberOfLines={1}>
+                {activeStop.name}
+              </Text>
+              <Text style={styles.tourSub} numberOfLines={1}>
+                {activeStop.location}, {activeStop.country}
+              </Text>
+            </Pressable>
+            {activeOdds != null ? (
+              <View style={styles.tourScorePill}>
+                <Text style={styles.tourScoreText}>{activeOdds}%</Text>
+              </View>
+            ) : null}
+            <Pressable
+              onPress={() => {
+                selectionTick();
+                const next = (tourIdx + 1) % geoStops.length;
+                setTourIdx(next);
+              }}
+              hitSlop={8}
+              style={styles.tourStepBtn}
+            >
+              <Ionicons name="chevron-forward" size={16} color="#FFFFFF" />
+            </Pressable>
+          </View>
+        );
+      })() : null}
+
       {onOpenFullMap ? (
         <Pressable
           onPress={() => {
@@ -300,7 +470,7 @@ export function TripRouteMap({
         </Pressable>
       ) : null}
 
-      {!fullBleed ? (
+      {!fullBleed && tourIdx === null ? (
         <View style={[styles.summaryStrip, { backgroundColor: sc.pillBg, borderColor: sc.border }]}>
           <Text style={[styles.summaryText, { color: sc.ink }]} numberOfLines={1}>
             {summaryBits.join(' · ')}
@@ -318,6 +488,78 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     overflow: 'hidden',
     position: 'relative',
+  },
+  flyBtn: {
+    position: 'absolute',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    shadowColor: '#000',
+    shadowOpacity: 0.22,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+  },
+  flyBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.2,
+  },
+  tourCard: {
+    position: 'absolute',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    borderRadius: 18,
+    backgroundColor: 'rgba(20, 17, 15, 0.92)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.16)',
+    shadowColor: '#000',
+    shadowOpacity: 0.28,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  tourStepBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tourKicker: {
+    color: '#FF8B5E',
+    fontSize: 9.5,
+    fontWeight: '800',
+    letterSpacing: 0.7,
+  },
+  tourTitle: {
+    color: '#FFFFFF',
+    fontSize: 13.5,
+    fontWeight: '900',
+    marginTop: 1,
+  },
+  tourSub: {
+    color: 'rgba(255,255,255,0.74)',
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  tourScorePill: {
+    backgroundColor: '#E8501A',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  tourScoreText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '900',
   },
   fullMapBtn: {
     position: 'absolute',

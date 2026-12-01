@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
-import { lightImpact } from '../lib/haptics';
+import { lightImpact, verdictFanfare } from '../lib/haptics';
 import { getBestMonths } from '../lib/insights';
 import { formatPersonalScore } from '../lib/layout';
 import { buildStayOddsPick } from '../lib/pick';
@@ -74,6 +75,12 @@ export function SplitComparePane({
         ? hotelA.id
         : hotelB.id
       : null;
+
+  useEffect(() => {
+    if (winnerId) {
+      verdictFanfare();
+    }
+  }, [winnerId, hotelA.id, hotelB.id]);
 
   const bestA = getBestMonths(hotelA);
   const bestB = getBestMonths(hotelB);
@@ -217,9 +224,12 @@ export function SplitComparePane({
                 <View style={styles.photoWrap}>
                   <Image source={resolveHotelPhotoSource(h.id, h.thumbnail)} style={styles.photo} contentFit="cover" cachePolicy="memory-disk" />
                   {isWin ? (
-                    <View style={[styles.winBadge, { backgroundColor: sc.orange }]}>
+                    <Animated.View
+                      entering={FadeInDown.springify().damping(16).stiffness(180)}
+                      style={[styles.winBadge, { backgroundColor: sc.orange }]}
+                    >
                       <Text style={styles.winBadgeText}>Higher StayOdds</Text>
-                    </View>
+                    </Animated.View>
                   ) : null}
                 </View>
 

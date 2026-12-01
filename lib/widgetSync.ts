@@ -57,8 +57,24 @@ export interface StayOddsWidgetSnapshot {
   latestFilm: WidgetFilmSnapshot | null;
 }
 
+export interface LiveActivityPayload {
+  tripName: string;
+  title: string;
+  subtitle: string;
+  flightCode?: string;
+  mode: 'flight' | 'checkin';
+  deepLink: string;
+  stayOdds?: number | null;
+  hasStarlink?: boolean;
+  statusLabel?: string;
+  targetTimestampMs: number;
+}
+
 type NativeBridge = {
   syncSnapshot?: (json: string, appGroup: string) => Promise<void> | void;
+  startLiveActivity?: (payload: Record<string, unknown>) => Promise<boolean>;
+  endLiveActivity?: () => Promise<boolean>;
+  indexSpotlight?: (hotelsJson: string) => Promise<number>;
 };
 
 function getNativeBridge(): NativeBridge | null {
@@ -195,6 +211,7 @@ export function buildWidgetSnapshot(args: {
 }
 
 let lastPayloadHash = '';
+let spotlightIndexedCount = 0;
 
 export async function syncWidgetsAndWatch(args: {
   hotels: Hotel[];
@@ -206,14 +223,58 @@ export async function syncWidgetsAndWatch(args: {
   try {
     const snapshot = buildWidgetSnapshot(args);
     const json = JSON.stringify(snapshot);
-    if (json === lastPayloadHash) return;
-    lastPayloadHash = json;
-
     const bridge = getNativeBridge();
-    if (bridge?.syncSnapshot) {
-      await bridge.syncSnapshot(json, APP_GROUP_ID);
+
+    if (json !== lastPayloadHash) {
+      lastPayloadHash = json;
+      if (bridge?.syncSnapshot) {
+        await bridge.syncSnapshot(json, APP_GROUP_ID);
+      }
+    }
+
+    // Index top curated hotels into iOS CoreSpotlight once per session when native bridge supports it
+    if (
+      Platform.OS === 'ios' &&
+      bridge?.indexSpotlight &&
+      args.hotels.length > 0 &&
+      spotlightIndexedCount === 0
+    ) {
+      spotlightIndexedCount = args.hotels.length;
+      const topSpotlight = args.hotels.slice(0, 600).map((h) => ({
+        id: h.id,
+        name: h.name,
+        location: h.location,
+        country: h.country,
+        stayOdds: computeStayOdds(h).greatStayOdds,
+      }));
+      void bridge.indexSpotlight(JSON.stringify(topSpotlight)).catch(() => {});
     }
   } catch {
     // Never interrupt app UX if widget bridge is unavailable
+  }
+}
+
+export async function startTripLiveActivity(payload: LiveActivityPayload): Promise<boolean> {
+  if (Platform.OS !== 'ios') return false;
+  try {
+    const bridge = getNativeBridge();
+    if (!bridge?.startLiveActivity) return false;
+    return await bridge.startLiveActivity({
+      ...payload,
+      stayOdds: payload.stayOdds ?? undefined,
+    });
+  } catch {
+    return false;
+  }
+}
+
+export async function endTripLiveActivity(): Promise<boolean> {
+  if (Platform.OS !== 'ios') return false;
+  try {
+    const bridge = getNativeBridge();
+    if (!bridge?.endLiveActivity) return false;
+    return await bridge.endLiveActivity();
+  } catch {
+    return false;
   }
 }

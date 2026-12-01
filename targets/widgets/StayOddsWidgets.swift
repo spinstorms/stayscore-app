@@ -240,25 +240,66 @@ struct SelectHotelIntent: WidgetConfigurationIntent {
 }
 
 @available(iOS 17.0, *)
+struct CycleShortlistIntent: AppIntent {
+  static var title: LocalizedStringResource = "Cycle Shortlisted Resort"
+  static var description = IntentDescription("Step forward or backward through your shortlisted resorts right on the Home Screen.")
+
+  @Parameter(title: "Step")
+  var step: Int
+
+  init() {
+    self.step = 1
+  }
+
+  init(step: Int) {
+    self.step = step
+  }
+
+  func perform() async throws -> some IntentResult {
+    let list = SnapshotStore.load().shortlist
+    guard !list.isEmpty else { return .result() }
+    let defaults = UserDefaults(suiteName: "group.com.stayodds.app")
+    let current = defaults?.integer(forKey: "stayodds_widget_shortlist_idx") ?? 0
+    let next = (current + step + list.count * 10) % list.count
+    defaults?.set(next, forKey: "stayodds_widget_shortlist_idx")
+    defaults?.synchronize()
+    WidgetCenter.shared.reloadTimelines(ofKind: "PinnedHotelWidget")
+    return .result()
+  }
+}
+
+@available(iOS 17.0, *)
 struct PinnedHotelEntry: TimelineEntry {
   let date: Date
   let hotel: WidgetHotelSnapshot?
+  let index: Int
+  let total: Int
 }
 
 @available(iOS 17.0, *)
 struct PinnedHotelProvider: AppIntentTimelineProvider {
+  private func resolveHotel(for configuration: SelectHotelIntent) -> (WidgetHotelSnapshot?, Int, Int) {
+    let list = SnapshotStore.load().shortlist
+    guard !list.isEmpty else { return (nil, 0, 0) }
+    if let sel = configuration.hotel, let idx = list.firstIndex(where: { $0.id == sel.id }) {
+      return (list[idx], idx, list.count)
+    }
+    let defaults = UserDefaults(suiteName: "group.com.stayodds.app")
+    let stored = defaults?.integer(forKey: "stayodds_widget_shortlist_idx") ?? 0
+    let safeIdx = ((stored % list.count) + list.count) % list.count
+    return (list[safeIdx], safeIdx, list.count)
+  }
+
   func placeholder(in context: Context) -> PinnedHotelEntry {
-    PinnedHotelEntry(date: Date(), hotel: StayOddsWidgetSnapshot.placeholder.shortlist.first)
+    PinnedHotelEntry(date: Date(), hotel: StayOddsWidgetSnapshot.placeholder.shortlist.first, index: 0, total: 3)
   }
   func snapshot(for configuration: SelectHotelIntent, in context: Context) async -> PinnedHotelEntry {
-    let list = SnapshotStore.load().shortlist
-    let match = configuration.hotel.flatMap { sel in list.first(where: { $0.id == sel.id }) } ?? list.first
-    return PinnedHotelEntry(date: Date(), hotel: match)
+    let (match, idx, total) = resolveHotel(for: configuration)
+    return PinnedHotelEntry(date: Date(), hotel: match, index: idx, total: total)
   }
   func timeline(for configuration: SelectHotelIntent, in context: Context) async -> Timeline<PinnedHotelEntry> {
-    let list = SnapshotStore.load().shortlist
-    let match = configuration.hotel.flatMap { sel in list.first(where: { $0.id == sel.id }) } ?? list.first
-    let entry = PinnedHotelEntry(date: Date(), hotel: match)
+    let (match, idx, total) = resolveHotel(for: configuration)
+    let entry = PinnedHotelEntry(date: Date(), hotel: match, index: idx, total: total)
     let next = Calendar.current.date(byAdding: .hour, value: 4, to: Date()) ?? Date().addingTimeInterval(14400)
     return Timeline(entries: [entry], policy: .after(next))
   }
@@ -275,7 +316,29 @@ struct PinnedHotelWidgetView: View {
       HStack {
         StayOddsLogoMark(light: true, height: 12)
         Spacer()
-        if let gap = h.gapLabel {
+        if entry.total > 1 && family != .systemSmall {
+          HStack(spacing: 4) {
+            Button(intent: CycleShortlistIntent(step: -1)) {
+              Image(systemName: "chevron.left")
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 22, height: 22)
+                .background(Color.black.opacity(0.45), in: Circle())
+            }
+            .buttonStyle(.plain)
+            Text("\(entry.index + 1)/\(entry.total)")
+              .font(.system(size: 9.5, weight: .bold, design: .rounded))
+              .foregroundStyle(.white.opacity(0.85))
+            Button(intent: CycleShortlistIntent(step: 1)) {
+              Image(systemName: "chevron.right")
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 22, height: 22)
+                .background(Color.black.opacity(0.45), in: Circle())
+            }
+            .buttonStyle(.plain)
+          }
+        } else if let gap = h.gapLabel {
           Text(gap).font(.system(size: 9.5, weight: .bold)).foregroundStyle(.white)
             .padding(.horizontal, 7).padding(.vertical, 2)
             .background(Color.black.opacity(0.55), in: Capsule())
@@ -512,5 +575,10 @@ struct StayOddsWidgetBundle: WidgetBundle {
     }
     ShortlistWatchlistWidget()
     LatestFilmedWidget()
+    #if canImport(ActivityKit)
+    if #available(iOS 16.2, *) {
+      StayOddsTripLiveActivity()
+    }
+    #endif
   }
 }
