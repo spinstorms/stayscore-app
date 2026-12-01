@@ -53,3 +53,4 @@ Remove rating dates
 2026-12-01T16:09:16Z fix-libicucore-crash-insights-grid-orange-hub-brands-calm-home
 2026-12-01T16:51:25Z ultra-calm-home-deals-redesign-brands-choice-100pct-i18n
 2026-12-01T17:14:13Z fix-brand-explore-filter-and-compare-white-line
+2026-12-01T17:49:46Z push-option-c-centered-home-to-1.0.1
