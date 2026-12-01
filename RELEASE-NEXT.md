@@ -1,3 +1,5 @@
+> **Current release is 1.1.0** — see `store/RELEASE-1.1.0.md` for the TestFlight/App Store/Play text and checklist. The 1.0.1 notes below are history.
+
 # Next Release: StayOdds v1.0.1 (Native EAS Binary Rebuild — iOS & Android)
 
 Apple approved **1.0 (build 15)**, which is live on the App Store without OTA updates. **v1.0.1** (`ios.buildNumber: "2"`, `android.versionCode: 2`) adds new native modules (`expo-hinge`, `expo-glass-effect`, bundled `Fraunces` & `Plus Jakarta Sans` fonts, automatic Dark Mode) and therefore ships as a fresh native EAS binary build for both iOS and Android (`eas build --platform all --profile production`).

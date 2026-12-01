@@ -89,3 +89,27 @@
 - **Watch Face Gallery Extension:** Register a dedicated watchOS WidgetKit extension target (`com.stayodds.app.watchkitapp.widgets`) for `StayOddsWatchComplications.swift`.
 - **Per-Hotel Photo + Brand Logo in Widgets:** Sync active hotel's exact photo + brand logo (`assets/brand-logos/`) into `group.com.stayodds.app`.
 - **Optional Live Flight API:** Wire AeroDataBox (RapidAPI) or FlightAware AeroAPI into `lib/flights.ts` for real-time gates, aircraft type, and live arrival times.
+
+---
+
+## 6. Claude review of Gemini's 1 Dec work (commit `d20cee5`)
+
+### Fixed
+1. **Starlink badges** (`lib/flights.ts`): list said "Starlink Wi-Fi Live" for any flight on a listed airline. Only some aircraft have it (e.g. BA: A350s plus some 787-8/777-300ER). Now says "across the fleet" or "on some aircraft" + "check your aircraft". List re-checked Dec 2026 and extended. Review every few months.
+2. **Apple Watch** showed a made-up demo flight (QR 836, "Starlink Live") whenever the user had no flights, because the app never sends flights to the snapshot. Now shows the empty state.
+3. **Live Activity** defaulted to a fake "ON TIME" status. Now "TRIP". (Live Activities are not called anywhere yet.)
+4. **Android**: removed the unused ongoing flight notification + `POST_NOTIFICATIONS` permission (it used `NotificationCompat` without an androidx.core dependency, a build risk, and would need a Data safety change).
+5. **Example trip** re-appeared on Android every launch after being deleted; now seeded once. Widgets/Siri/Watch ignore it as "your next trip".
+6. Hard-coded hotel counts (3,967 / 3,971) now come from the data; splash no longer says "Verified stays only" (untrue).
+7. **OTA workflow** was publishing an empty `assets/data/snapshot.json` (no hotels offline / first launch). It now runs `scripts/snapshot-data.mjs` first.
+8. `mockups.yml` can run on this branch (edit `mockups.txt`): typecheck + store screenshots incl. Trips.
+
+### Still open / to check
+- **Native code since build 22 is unbuilt** (Live Activity + AppIntents Swift, Watch flights tab, Android widget buttons). First build may fail; budget for one retry or build locally in Xcode first.
+- **Siri Shortcuts** (`StayOddsAppIntents.swift`) live in a CocoaPod; App Intents metadata is only extracted from the app target, so the phrases probably won't appear. Test on device; move into the app target via the config plugin if needed.
+- **Watch app ⇒ App Store needs Apple Watch screenshots** at review time.
+- **Google Maps Android key is in `app.json` in a public repo.** Restrict it in Google Cloud (Android apps: `com.stayodds.app` + Play signing SHA-1, Maps SDK for Android only) to avoid paid abuse.
+- `fetchLiveGoogleRating` calls the paid Google edge function for hotels with no saved rating (server cap exists). `fetchLiveStopRate` (Nuitée live prices) — confirm cost/free tier.
+- `CLAUDE_HANDOVER` claims about "Apple/Google Design Award" are marketing labels, not awards; keep them out of store text.
+- `RELEASE-NEXT.md` is stale (talks about 1.0.1). Store text for 1.1.0 is in `store/RELEASE-1.1.0.md`.
+- Gemini commit pattern "bump version → OTA → restore version" is fragile; `runtimeVersion` follows `version`, so a wrong version silently strands an OTA.
