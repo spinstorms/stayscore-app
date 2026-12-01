@@ -1,3 +1,4 @@
+import { fmtNum } from '../../../lib/format';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
@@ -18,7 +19,7 @@ import { lazyTab } from '../../../components/LazyTab';
 import { withRailShortcuts } from '../../../components/RailShortcuts';
 import { useSheetTop } from '../../../lib/useSheetTop';
 
-const n = (x: number) => x.toLocaleString('en-GB');
+const n = (x: number) => fmtNum(x);
 // Same links as the Share / Copy link buttons on stayodds.com/insights/: each insight opens at its own place.
 const ANCHORS: Record<string, string> = {
   'Guests versus awards': 'h1a', 'Hotel brands': 'brands-chart', 'Critics versus guests': 'h4a', Awards: 'h5a',
@@ -152,7 +153,7 @@ export function InsightsScreen() {
       contentContainerStyle={[
         styles.content,
         { paddingHorizontal: horizontalPadding },
-        twoCol && styles.contentTwoCol,
+        twoCol && { maxWidth: 1400 },
       ]}
       contentInsetAdjustmentBehavior="never"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={Colors.accent} />}
@@ -163,7 +164,6 @@ export function InsightsScreen() {
           backgroundColor: '#1D1916',
           borderRadius: 24,
           padding: 20,
-          marginBottom: 14,
           shadowColor: '#1B1A17',
           shadowOpacity: 0.16,
           shadowRadius: 16,
@@ -184,6 +184,7 @@ export function InsightsScreen() {
 
       <RankListModal listKey={rankList?.key ?? null} me={rankList?.me} onClose={() => setRankList(null)} onOpenHotel={open} />
       {bIndex ? <BrandTabs index={bIndex} value={brand} onChange={setBrand} /> : null}
+      <View style={twoCol ? styles.contentTwoCol : { width: '100%', gap: 14 }}>
       {brand !== 'all' ? (
         <BrandView key={brand} brandKey={brand} open={open} openList={(id) => rankListFor(id, 'area').then((k) => k && setRankList({ key: k, me: id }))} />
       ) : (
@@ -537,6 +538,7 @@ export function InsightsScreen() {
       </Text>
       </>
       )}
+      </View>
     </ScrollView>
     </InsightsColWidthContext.Provider>
     </InsightsDarkContext.Provider>
@@ -822,7 +824,7 @@ type BrandData = {
 type BPick = { id: string; name: string; g: number; gbp: number; vs: number; where: string };
 type BValue = { n: number; price: number; vs: number; beats: number; best: BPick; worst: BPick };
 const sgn = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${String(Number(Math.abs(x).toFixed(1)))}`;
-const gbp = (x: number) => `£${x.toLocaleString('en-GB')}`;
+const gbp = (x: number) => `£${fmtNum(x)}`;
 
 /** price against quality: a bar either side of zero (green above its price level, orange below) */
 function VRow({ rank, title, sub, price, vs, onPress }: { rank?: number; title: string; sub?: string; price: number; vs: number; onPress?: () => void }) {

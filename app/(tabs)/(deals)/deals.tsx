@@ -30,10 +30,10 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const { isDark } = useThemeColors();
 
   const dc = {
-    pageBg: isDark ? '#12100E' : '#FAF6F0',
-    cardBg: isDark ? '#211D1A' : '#FFEFE4',
-    surface: isDark ? '#191614' : '#FFFFFF',
-    border: isDark ? '#352D27' : '#F2D7C3',
+    pageBg: '#E8501A',
+    cardBg: isDark ? '#211D1A' : '#FFFFFF',
+    surface: isDark ? '#191614' : '#FFF7F2',
+    border: isDark ? '#352D27' : 'rgba(255,255,255,0.45)',
     ink: isDark ? '#F5F2EC' : '#1B1A17',
     sub: isDark ? '#C8BFB5' : '#4A443C',
     muted: isDark ? '#9E948A' : '#6B6257',
@@ -86,11 +86,11 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
     <ScrollView
       style={[styles.screen, { backgroundColor: dc.pageBg }]}
       contentContainerStyle={{ paddingBottom: 40 }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor="#E8501A" />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor="#FFFFFF" />}
     >
       {!embedded ? (
         <View style={{ paddingHorizontal: horizontalPadding, paddingTop: 10 }}>
-          <UnchartedHubBar active="deals" />
+          <UnchartedHubBar active="deals" onOrange />
         </View>
       ) : null}
 

@@ -1,3 +1,4 @@
+import { fmtNum } from '../lib/format';
 // The full list behind every "3rd of 28": every hotel in that list ranked by guests, this hotel highlighted.
 // Same lists as stayodds.com (/insights/ranks/), rebuilt with the website.
 import { Ionicons } from '@expo/vector-icons';
@@ -93,8 +94,8 @@ export function RankListModal({
                     {r.name}
                   </Text>
                   <Text style={styles.meta}>
-                    {r.where} · {r.rc.toLocaleString('en-GB')} {t('reviews')}
-                    {r.gbp ? ` · ${t('from')} £${r.gbp.toLocaleString('en-GB')}` : ''}
+                    {r.where} · {fmtNum(r.rc)} {t('reviews')}
+                    {r.gbp ? ` · ${t('from')} £${fmtNum(r.gbp)}` : ''}
                     {mine ? ` · ${t('this hotel')}` : ''}
                   </Text>
                 </View>

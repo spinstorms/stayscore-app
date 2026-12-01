@@ -1,3 +1,4 @@
+import { fmtNum } from '../lib/format';
 import React from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import {
@@ -162,7 +163,7 @@ function Column({ F, v, u, s, row, photoH, maxPills }: { F: CardFacts; v: Verdic
       <Text style={{ fontSize: 28 * k, fontWeight: '800', color: C.ink, lineHeight: 32 * k }} numberOfLines={2}>{F.name}</Text>
       <Text style={{ fontSize: 17 * k, color: C.sub, lineHeight: 22 * k }} numberOfLines={2}>
         {F.where}
-        {F.gbp ? ` · from £${F.gbp.toLocaleString('en-GB')} a night` : ''}
+        {F.gbp ? ` · from £${fmtNum(F.gbp)} a night` : ''}
       </Text>
       {F.closed ? <Text style={{ fontSize: 17 * k, fontWeight: '800', color: '#B91C1C' }}>{F.closed}</Text> : null}
       <Pills pills={colPills(F, maxPills)} fs={17 * k} />

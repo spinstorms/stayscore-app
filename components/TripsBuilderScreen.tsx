@@ -1,3 +1,4 @@
+import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -444,7 +445,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
 
   const totalNights = useMemo(() => schedule.reduce((s, x) => s + x.nights, 0), [schedule]);
 
-  const fmtLocal = (amt: number) => `${curSymbol}${Math.round(amt).toLocaleString()}`;
+  const fmtLocal = (amt: number) => `${curSymbol}${fmtNum(Math.round(amt))}`;
 
   const {
     hotelSubtotal,
@@ -747,7 +748,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         <View style={[styles.emptyStops, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}>
           <Text style={[styles.emptyStopsTitle, { color: sc.ink }]}>No hotels added yet</Text>
           <Text style={[styles.emptyStopsSub, { color: sc.sub }]}>
-            Tap "Add Hotels" to build your luxury route across all {hotels.length.toLocaleString()} stays.
+            Tap "Add Hotels" to build your luxury route across all {fmtNum(hotels.length)} stays.
           </Text>
         </View>
       );
@@ -946,7 +947,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                           </Text>
                           <Text style={[styles.legMeta, { color: sc.sub }]} numberOfLines={1}>
                             {[
-                              distKm != null ? `${distKm.toLocaleString()} km` : null,
+                              distKm != null ? `${fmtNum(distKm)} km` : null,
                               leg.duration,
                               leg.carrier,
                               leg.cost ? fmtMoney(leg.cost) : null,
@@ -961,7 +962,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                             + Add transport · {h.location} → {nextStop.hotel.location}
                           </Text>
                           <Text style={[styles.legMeta, { color: sc.muted }]} numberOfLines={1}>
-                            {distKm != null ? `~${distKm.toLocaleString()} km · ` : ''}Flight, seaplane, boat, train or transfer
+                            {distKm != null ? `~${fmtNum(distKm)} km · ` : ''}Flight, seaplane, boat, train or transfer
                           </Text>
                         </>
                       )}
@@ -2296,50 +2297,50 @@ const styles = StyleSheet.create({
   starterTitle: { fontSize: 15, fontWeight: '800' },
   starterSub: { fontSize: 12.5 },
   starterTap: { fontSize: 12.5, fontWeight: '800', marginTop: 4 },
-  summaryCard: { borderRadius: 24, borderWidth: 1, padding: 14, gap: 11 },
-  heroStatsGrid: { flexDirection: 'row', gap: 10 },
+  summaryCard: { borderRadius: 20, borderWidth: 1, padding: 11, gap: 8 },
+  heroStatsGrid: { flexDirection: 'row', gap: 8 },
   heroStatTile: {
     flex: 1,
-    borderRadius: 18,
+    borderRadius: 14,
     borderWidth: 1.5,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    gap: 2,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    gap: 1,
     justifyContent: 'center',
   },
-  heroStatBig: { fontSize: 36, fontWeight: '900', letterSpacing: -1.2, lineHeight: 38 },
-  heroPriceBig: { fontSize: 28, fontWeight: '900', letterSpacing: -0.8, lineHeight: 34 },
-  heroStatLbl: { fontSize: 10, fontWeight: '900', letterSpacing: 0.9, marginTop: 2 },
-  heroStatSub: { fontSize: 12, fontWeight: '600', marginTop: 1 },
-  summaryTopRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
-  summaryEyebrow: { fontSize: 10.5, fontWeight: '800', letterSpacing: 1.1 },
-  summaryTitle: { fontSize: 22, fontWeight: '900', letterSpacing: -0.4, marginTop: 2 },
+  heroStatBig: { fontSize: 26, fontWeight: '900', letterSpacing: -0.8, lineHeight: 28 },
+  heroPriceBig: { fontSize: 22, fontWeight: '900', letterSpacing: -0.6, lineHeight: 26 },
+  heroStatLbl: { fontSize: 9.5, fontWeight: '900', letterSpacing: 0.8, marginTop: 1 },
+  heroStatSub: { fontSize: 11, fontWeight: '600' },
+  summaryTopRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
+  summaryEyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 1.0 },
+  summaryTitle: { fontSize: 18, fontWeight: '900', letterSpacing: -0.3, marginTop: 1 },
   avgOddsBox: { alignItems: 'flex-end' },
-  avgOddsNum: { fontSize: 32, fontWeight: '900', letterSpacing: -1, lineHeight: 34 },
-  avgOddsLbl: { fontSize: 9, fontWeight: '800', letterSpacing: 0.8 },
-  metaBarRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  avgOddsNum: { fontSize: 26, fontWeight: '900', letterSpacing: -0.8, lineHeight: 28 },
+  avgOddsLbl: { fontSize: 8.5, fontWeight: '800', letterSpacing: 0.8 },
+  metaBarRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   dateStepper: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
+    gap: 4,
+    paddingHorizontal: 7,
+    paddingVertical: 4,
     borderRadius: 999,
     borderWidth: 1,
   },
-  dateStepBtn: { padding: 3 },
-  dateStepText: { fontSize: 12.5, fontWeight: '800' },
-  weekPill: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, marginLeft: 2 },
-  weekPillText: { fontSize: 11, fontWeight: '800' },
-  statPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
-  statPillText: { fontSize: 12.5, fontWeight: '700' },
-  monthLabel: { fontSize: 12.5, fontWeight: '600' },
-  monthStrip: { gap: 6, paddingVertical: 2 },
-  monthChip: { paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
-  monthChipText: { fontSize: 12.5, fontWeight: '800' },
-  modeChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1 },
-  modeChipText: { fontSize: 13, fontWeight: '800' },
-  actionRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 2 },
+  dateStepBtn: { padding: 2 },
+  dateStepText: { fontSize: 12, fontWeight: '800' },
+  weekPill: { paddingHorizontal: 6, paddingVertical: 1.5, borderRadius: 999, marginLeft: 2 },
+  weekPillText: { fontSize: 10.5, fontWeight: '800' },
+  statPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 999, borderWidth: 1 },
+  statPillText: { fontSize: 12, fontWeight: '700' },
+  monthLabel: { fontSize: 12, fontWeight: '600' },
+  monthStrip: { gap: 5, paddingVertical: 1 },
+  monthChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: 1 },
+  monthChipText: { fontSize: 12, fontWeight: '800' },
+  modeChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
+  modeChipText: { fontSize: 12.5, fontWeight: '800' },
+  actionRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 1 },
   primaryCta: {
     flexDirection: 'row',
     alignItems: 'center',

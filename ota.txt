@@ -50,3 +50,4 @@ Remove rating dates
 
 2026-12-01 15:00 UTC Fix iPhone Duo Hermes OOM crash (160x160 story thumbs + expo-image), fix iPhone Pro Max rail overlap & modal close safe-area, fix Trip Planner Add dates overflow, add prominent StayOdds Gap pill on hotel cards, upgrade Insights BrandTabs to circular Brand Logo Storyline, redesign Home bottom Watch Cinema & Filmed cards, and stage all card-photos + brand-logos in GitHub
 2026-12-01T15:40:26Z polish-insights-watch-hub-home-expo-image
+2026-12-01T16:09:16Z fix-libicucore-crash-insights-grid-orange-hub-brands-calm-home

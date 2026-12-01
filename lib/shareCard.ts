@@ -1,3 +1,4 @@
+import { fmtNum } from './format';
 /** Share cards v2 (Nov 2026): the same facts and wording as the website's cards (assets/stayodds-share-card.js). */
 import { getPropertyStatusMeta } from './propertyStatus';
 import type { StayOddsResult } from './scoring';
@@ -54,7 +55,7 @@ export function loadShareFacts(): Promise<Record<string, RawFacts>> {
   return FACTS_P;
 }
 
-export const num = (n: number) => Number(n || 0).toLocaleString('en-GB');
+export const num = (n: number) => fmtNum(Number(n || 0));
 export const ord = (n: number) => {
   const s = ['th', 'st', 'nd', 'rd'];
   const v = n % 100;

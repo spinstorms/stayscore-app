@@ -1,0 +1,261 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { Stack, useRouter } from 'expo-router';
+import React, { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { lightImpact } from '../lib/haptics';
+import { t } from '../lib/i18n';
+import { useAdaptiveLayout, useSideInsetStyle } from '../lib/layout';
+import { computeStayOdds } from '../lib/scoring';
+import { SITE_URL } from '../lib/siteInsights';
+import { useStayOdds } from '../lib/store';
+import { useThemeColors } from '../lib/theme';
+
+const SLUG_MAP: Record<string, string> = {
+  accor: 'accor',
+  hilton: 'hilton-honors',
+  hyatt: 'world-of-hyatt',
+  ihg: 'ihg-one-rewards',
+  marriott: 'marriott-bonvoy',
+  'four seasons': 'four-seasons',
+  'the ritz-carlton': 'ritz-carlton',
+  'ritz-carlton': 'ritz-carlton',
+  'st. regis': 'st-regis',
+  'mandarin oriental': 'mandarin-oriental',
+  aman: 'aman',
+  rosewood: 'rosewood',
+  bulgari: 'bulgari-hotels',
+  'park hyatt': 'park-hyatt',
+  'six senses': 'six-senses',
+  belmond: 'belmond',
+  'one&only': 'oneandonly',
+  'waldorf astoria': 'waldorf-astoria',
+  'fairmont': 'fairmont',
+  'raffles': 'raffles',
+  'peninsula': 'the-peninsula',
+  'the peninsula': 'the-peninsula',
+  'shangri-la': 'shangri-la',
+  'oberoi': 'oberoi',
+  'auberge': 'auberge-resorts',
+  'capella': 'capella',
+  'banyan tree': 'banyan-tree',
+  'edition': 'edition',
+  'w hotels': 'w-hotels',
+  'conrad': 'conrad',
+  'intercontinental': 'intercontinental',
+  'sofitel': 'sofitel',
+  'kempinski': 'kempinski',
+  'jumeirah': 'jumeirah',
+  'anantara': 'anantara',
+};
+
+function logoUriForBrand(name: string): string {
+  const lower = name.trim().toLowerCase();
+  const slug =
+    SLUG_MAP[lower] ||
+    lower
+      .replace(/&/g, 'and')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  return `${SITE_URL}/assets/brand-logos/${slug}.png`;
+}
+
+function BrandCircleLogo({ name }: { name: string }) {
+  const [failed, setFailed] = useState(false);
+  const words = name.replace(/[^A-Za-z0-9\s&]/g, '').trim().split(/\s+/).filter(Boolean);
+  const initials = !words.length ? 'H' : words.length === 1 ? words[0].slice(0, 2).toUpperCase() : (words[0][0] + words[1][0]).toUpperCase();
+  return (
+    <View style={styles.logoRing}>
+      {failed ? (
+        <View style={styles.monoCircle}>
+          <Text style={styles.monoText}>{initials}</Text>
+        </View>
+      ) : (
+        <Image
+          source={{ uri: logoUriForBrand(name) }}
+          style={styles.logoImg}
+          contentFit="contain"
+          cachePolicy="memory-disk"
+          onError={() => setFailed(true)}
+        />
+      )}
+    </View>
+  );
+}
+
+export default function BrandsScreen() {
+  const router = useRouter();
+  const { hotels } = useStayOdds();
+  const { isDark } = useThemeColors();
+  const { horizontalPadding, isSplitScreen, width } = useAdaptiveLayout();
+  const sidePadding = useSideInsetStyle();
+  const [q, setQ] = useState('');
+
+  const brandRows = useMemo(() => {
+    const map = new Map<string, { name: string; count: number; scores: number[]; topId: string; topOdds: number; thumb?: string }>();
+    for (const h of hotels) {
+      const b = (h.brand || '').trim();
+      if (!b || b.toLowerCase() === 'independent') continue;
+      const odds = computeStayOdds(h).greatStayOdds;
+      const cur = map.get(b) || { name: b, count: 0, scores: [], topId: h.id, topOdds: -1, thumb: h.thumbnail };
+      cur.count += 1;
+      if (odds != null) {
+        cur.scores.push(odds);
+        if (odds > cur.topOdds) {
+          cur.topOdds = odds;
+          cur.topId = h.id;
+          if (h.thumbnail) cur.thumb = h.thumbnail;
+        }
+      }
+      map.set(b, cur);
+    }
+    const list = Array.from(map.values())
+      .filter((x) => x.count >= 2)
+      .map((x) => {
+        const sorted = [...x.scores].sort((a, b) => a - b);
+        const median = sorted.length ? sorted[Math.floor(sorted.length / 2)] : null;
+        return { ...x, median };
+      })
+      .sort((a, b) => b.count - a.count || (b.median ?? 0) - (a.median ?? 0));
+    const needle = q.trim().toLowerCase();
+    return needle ? list.filter((x) => x.name.toLowerCase().includes(needle)) : list;
+  }, [hotels, q]);
+
+  const cols = isSplitScreen || width >= 720 ? 3 : 2;
+  const pageBg = isDark ? '#141210' : '#FAF6F0';
+  const cardBg = isDark ? '#1F1B18' : '#FFFFFF';
+  const cardBorder = isDark ? '#342B24' : '#E8DCCE';
+  const ink = isDark ? '#F5F2EC' : '#1B1A17';
+  const muted = isDark ? '#9E948A' : '#6B6257';
+
+  return (
+    <View style={[styles.screen, { backgroundColor: pageBg }]}>
+      <Stack.Screen
+        options={{
+          title: t('Luxury Brands'),
+          headerBackVisible: true,
+          headerStyle: { backgroundColor: pageBg },
+          headerTintColor: '#E8501A',
+          headerTitleStyle: { fontWeight: '800', color: ink },
+          contentStyle: { backgroundColor: pageBg, ...sidePadding },
+        }}
+      />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: horizontalPadding, paddingTop: 10, paddingBottom: 40, gap: 14 }}>
+        <View style={styles.hero}>
+          <Text style={styles.eyebrow}>STAYODDS BRANDS DIRECTORY</Text>
+          <Text style={styles.heroTitle}>{t('Luxury hotel brands compared')}</Text>
+          <Text style={styles.heroSub}>
+            Explore {brandRows.length} global luxury brands ranked by portfolio size and real guest StayOdds.
+          </Text>
+          <View style={styles.searchWrap}>
+            <Ionicons name="search" size={16} color="rgba(255,255,255,0.65)" />
+            <TextInput
+              value={q}
+              onChangeText={setQ}
+              placeholder={t('Filter brands (e.g. Four Seasons, Aman, Hyatt)…')}
+              placeholderTextColor="rgba(255,255,255,0.55)"
+              style={styles.searchInput}
+              autoCorrect={false}
+              clearButtonMode="while-editing"
+            />
+          </View>
+        </View>
+
+        <View style={styles.grid}>
+          {brandRows.map((b) => (
+            <Pressable
+              key={b.name}
+              onPress={() => {
+                lightImpact();
+                router.push({ pathname: '/(tabs)/(explore)/explore', params: { q: b.name } } as never);
+              }}
+              style={[
+                styles.card,
+                {
+                  width: cols === 3 ? '31.8%' : '48%',
+                  backgroundColor: cardBg,
+                  borderColor: cardBorder,
+                },
+              ]}
+            >
+              <View style={styles.cardTop}>
+                <BrandCircleLogo name={b.name} />
+                {b.median != null ? (
+                  <View style={styles.oddsBadge}>
+                    <Text style={styles.oddsText}>{b.median}%</Text>
+                  </View>
+                ) : null}
+              </View>
+              <Text style={[styles.brandName, { color: ink }]} numberOfLines={1}>
+                {b.name}
+              </Text>
+              <Text style={[styles.brandMeta, { color: muted }]}>
+                {b.count} {b.count === 1 ? 'hotel' : 'hotels'}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  hero: {
+    backgroundColor: '#1D1916',
+    borderRadius: 24,
+    padding: 20,
+    gap: 6,
+  },
+  eyebrow: { fontSize: 10.5, fontWeight: '800', letterSpacing: 1.2, color: '#FF8C5A' },
+  heroTitle: { fontSize: 24, fontWeight: '900', color: '#FFFFFF', letterSpacing: -0.4 },
+  heroSub: { fontSize: 13.5, color: 'rgba(255,255,255,0.8)', lineHeight: 19 },
+  searchWrap: {
+    marginTop: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(255,255,255,0.10)',
+    borderColor: 'rgba(255,255,255,0.16)',
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    height: 42,
+  },
+  searchInput: { flex: 1, color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
+  card: {
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 14,
+    gap: 6,
+  },
+  cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
+  logoRing: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#E5D6C6',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    padding: 4,
+  },
+  logoImg: { width: 36, height: 36 },
+  monoCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#1D1916',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  monoText: { fontSize: 12, fontWeight: '900', color: '#FF8C5A' },
+  oddsBadge: { backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
+  oddsText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
+  brandName: { fontSize: 14.5, fontWeight: '800' },
+  brandMeta: { fontSize: 12, fontWeight: '600' },
+});

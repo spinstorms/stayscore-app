@@ -91,11 +91,10 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
     transform: [{ translateX: offset.value }],
   }));
 
-  const isWatch = active === 'watch';
-  const pageBg = isWatch ? '#E8501A' : isDark ? '#141210' : '#FAF6F0';
-  const pillBg = isWatch ? '#FFFFFF' : isDark ? '#26211D' : '#FFEFE4';
-  const pillBorder = isWatch ? 'rgba(255,255,255,0.4)' : isDark ? '#342B24' : '#F2D7C3';
-  const pillInk = isWatch ? '#1B1A17' : isDark ? '#F5F2EC' : '#1B1A17';
+  const pageBg = '#E8501A';
+  const pillBg = '#FFFFFF';
+  const pillBorder = 'rgba(255,255,255,0.4)';
+  const pillInk = '#1B1A17';
 
   return (
     <View style={[styles.screen, { backgroundColor: pageBg }]} onLayout={onContainerLayout}>
@@ -103,9 +102,9 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
         options={{
           title: t(TITLES[active]),
           headerBackVisible: true,
-          headerStyle: { backgroundColor: isWatch ? '#E8501A' : pageBg },
-          headerTintColor: isWatch ? '#FFFFFF' : '#E8501A',
-          headerTitleStyle: { fontWeight: '800', color: isWatch ? '#FFFFFF' : pillInk },
+          headerStyle: { backgroundColor: '#E8501A' },
+          headerTintColor: '#FFFFFF',
+          headerTitleStyle: { fontWeight: '800', color: '#FFFFFF' },
           contentStyle: { backgroundColor: pageBg, ...sidePadding, ...bottomPad },
         }}
       />
@@ -151,7 +150,7 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
           <Text style={[styles.homePillText, { color: pillInk }]}>{t('Home')}</Text>
         </Pressable>
         <View style={inlineTopBar ? styles.barFlex : undefined}>
-          <UnchartedHubBar active={active} onSelect={select} onOrange={isWatch} />
+          <UnchartedHubBar active={active} onSelect={select} onOrange />
         </View>
       </View>
 

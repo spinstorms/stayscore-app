@@ -94,10 +94,10 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
   const nights = nightsBetween(q.checkin, q.checkout);
 
   const sc = {
-    pageBg: isDark ? '#141210' : '#FAF6F0',
-    cardBg: isDark ? '#1F1B18' : '#FFEFE4',
-    cardBorder: isDark ? '#342B24' : '#F2D7C3',
-    pillBg: isDark ? '#2B2521' : '#FFFFFF',
+    pageBg: '#E8501A',
+    cardBg: isDark ? '#1F1B18' : '#FFFFFF',
+    cardBorder: isDark ? '#342B24' : 'rgba(255,255,255,0.45)',
+    pillBg: isDark ? '#2B2521' : '#FFEFE4',
     ink: isDark ? '#F5F2EC' : '#1B1A17',
     sub: isDark ? '#C2B9AD' : '#4A443C',
     muted: isDark ? '#948B80' : '#6B6257',

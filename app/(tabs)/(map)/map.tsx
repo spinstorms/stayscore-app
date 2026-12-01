@@ -1,3 +1,4 @@
+import { fmtNum } from '../../../lib/format';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -564,7 +565,7 @@ export function WorldMapScreen() {
 
         {(
           [
-            ['all', `All (${hotels.filter((h) => typeof h.lat === 'number' && typeof h.lng === 'number' && (Math.abs(h.lat) >= 0.01 || Math.abs(h.lng) >= 0.01)).length.toLocaleString()})`],
+            ['all', `All (${fmtNum(hotels.filter((h) => typeof h.lat === 'number' && typeof h.lng === 'number' && (Math.abs(h.lat) >= 0.01 || Math.abs(h.lng) >= 0.01)).length)})`],
             ['visited', 'Verified'],
             ['saved', `♥ ${shortlist.length}`],
           ] as const
@@ -741,7 +742,7 @@ export function WorldMapScreen() {
               : 'No hotels matched this map filter'}
           </Text>
           <Text style={styles.emptySub}>
-            Switch to World or All to see all {hotels.length.toLocaleString()} plotted luxury properties.
+            Switch to World or All to see all {fmtNum(hotels.length)} plotted luxury properties.
           </Text>
         </View>
       );
@@ -890,7 +891,7 @@ export function WorldMapScreen() {
             >
               <Ionicons name="locate" size={14} color="#FFFFFF" />
               <Text style={styles.reopenPillText}>
-                {visibleHotels.length.toLocaleString()} in this area
+                {fmtNum(visibleHotels.length)} in this area
               </Text>
               <Ionicons name="close-circle" size={15} color="rgba(255,255,255,0.9)" />
             </GlassSurface>
@@ -929,7 +930,7 @@ export function WorldMapScreen() {
           >
             <Ionicons name="bed" size={13} color="#EA580C" />
             <Text style={styles.reopenPillText}>
-              {areaBounds ? 'In this area' : t(viewport.label)} · {visibleHotels.length.toLocaleString()} stays
+              {areaBounds ? 'In this area' : t(viewport.label)} · {fmtNum(visibleHotels.length)} stays
             </Text>
           </GlassSurface>
         </View>
@@ -980,7 +981,7 @@ export function WorldMapScreen() {
             <View style={styles.sheetHeader}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.sheetKicker}>
-                  STAYS • {visibleHotels.length.toLocaleString()}
+                  STAYS • {fmtNum(visibleHotels.length)}
                 </Text>
                 <Text style={styles.sheetTitle} numberOfLines={1}>
                   {t(viewport.label)}
@@ -1081,7 +1082,7 @@ export function WorldMapScreen() {
               >
                 <Ionicons name="bed" size={15} color="#EA580C" />
                 <Text style={styles.reopenPillText}>
-                  {t(viewport.label)} · {visibleHotels.length.toLocaleString()} stays
+                  {t(viewport.label)} · {fmtNum(visibleHotels.length)} stays
                 </Text>
                 <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.7)" />
               </GlassSurface>
@@ -1150,7 +1151,7 @@ export function WorldMapScreen() {
                       {t(viewport.label)}
                     </Text>
                     <Text style={styles.mobileHeaderSub} numberOfLines={1}>
-                      {visibleHotels.length.toLocaleString()} {visibleHotels.length === 1 ? 'stay' : 'stays'}
+                      {fmtNum(visibleHotels.length)} {visibleHotels.length === 1 ? 'stay' : 'stays'}
                       {awards.length ? ` • ${awards.length} awards` : ''}
                     </Text>
                   </View>
@@ -1234,7 +1235,7 @@ export function WorldMapScreen() {
                       color="#E2E8F0"
                     />
                     <Text style={styles.listToggleText}>
-                      {sheetExpanded ? 'Carousel' : `All ${visibleHotels.length.toLocaleString()} Stays`}
+                      {sheetExpanded ? 'Carousel' : `All ${fmtNum(visibleHotels.length)} Stays`}
                     </Text>
                   </Pressable>
 
@@ -1284,7 +1285,7 @@ export function WorldMapScreen() {
               >
                 <Ionicons name="bed" size={15} color="#EA580C" />
                 <Text style={styles.reopenPillText}>
-                  {t(viewport.label)} · {visibleHotels.length.toLocaleString()} stays
+                  {t(viewport.label)} · {fmtNum(visibleHotels.length)} stays
                 </Text>
               </GlassSurface>
             </Pressable>

@@ -1,3 +1,4 @@
+import { fmtNum } from '../lib/format';
 import { AppleMaps, GoogleMaps } from 'expo-maps';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -160,7 +161,7 @@ export function TripRouteMap({
     estimatedTotalLabel
       ? `Est. ${estimatedTotalLabel}`
       : estimatedTotal != null && estimatedTotal > 0
-        ? `Est. $${estimatedTotal.toLocaleString()}`
+        ? `Est. $${fmtNum(estimatedTotal)}`
         : null,
     avgOdds != null ? `${avgOdds}% Avg` : null,
   ].filter(Boolean);

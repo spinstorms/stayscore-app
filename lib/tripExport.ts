@@ -1,3 +1,4 @@
+import { fmtNum } from './format';
 import * as Clipboard from 'expo-clipboard';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
@@ -94,7 +95,7 @@ export function formatTripMoney(
   rates: Record<TripCurrencyCode, number> = DEFAULT_USD_RATES
 ): string {
   const converted = convertFromUsd(usdAmount, currency, rates);
-  return `${getCurrencySymbol(currency)}${converted.toLocaleString()}`;
+  return `${getCurrencySymbol(currency)}${fmtNum(converted)}`;
 }
 
 export interface TransportLeg {
@@ -413,7 +414,7 @@ export function generateTripIcs(opts: {
           `${modeObj.emoji} ${modeObj.label}: ${hotel.location} → ${next.hotel.location}`,
           leg.carrier ? `Carrier / Details: ${leg.carrier}` : null,
           leg.duration ? `Duration: ${leg.duration}` : null,
-          dist != null ? `Distance: ~${dist.toLocaleString()} km` : null,
+          dist != null ? `Distance: ~${fmtNum(dist)} km` : null,
           leg.cost ? `Estimated Cost (${currency}): ${fmt(leg.cost)}` : null,
           leg.notes ? `Notes: ${leg.notes}` : null,
         ].filter(Boolean);
@@ -484,7 +485,7 @@ export function buildTripSummaryText(opts: {
           `  ↳ ${m.emoji} ${m.label}: ${[leg.carrier, leg.duration, dist != null ? `~${dist} km` : null, leg.cost ? fmt(leg.cost) : null].filter(Boolean).join(' · ')}`
         );
       } else if (dist != null) {
-        lines.push(`  ↳ Transfer: ~${dist.toLocaleString()} km to ${next.hotel.location}`);
+        lines.push(`  ↳ Transfer: ~${fmtNum(dist)} km to ${next.hotel.location}`);
       }
     }
     lines.push('');

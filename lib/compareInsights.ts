@@ -1,3 +1,4 @@
+import { fmtNum } from './format';
 import { getForbesRank, getMichelinKeyCount, getW50BestRank } from './features';
 import { getBestMonths, getGuestProfile } from './insights';
 import type { HotelExtras, HotelRanks } from './ranks';
@@ -24,7 +25,7 @@ interface Extra {
 const short = (h: Hotel) => h.name.replace(/,.*$/, '').replace(/^The /, '');
 const reviews = (h: Hotel) => Number(h.verifiedGuest?.licensed?.reviewCount || 0);
 const guest = (h: Hotel) => h.verifiedGuest?.licensed?.normalized100 ?? null;
-const n = (x: number) => x.toLocaleString('en-GB');
+const n = (x: number) => fmtNum(x);
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
 function km(a: Hotel, b: Hotel) {

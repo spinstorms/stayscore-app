@@ -1,3 +1,4 @@
+import { fmtNum } from '../../../lib/format';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
@@ -412,7 +413,7 @@ export function StayOddsHomeScreen() {
                   {o.verifiedGuest.rating.toFixed(1)}/{o.verifiedGuest.scale}
                 </Text>{' '}
                 Guests
-                {o.verifiedGuest.reviewCount ? ` · ${o.verifiedGuest.reviewCount.toLocaleString()}` : ''}
+                {o.verifiedGuest.reviewCount ? ` · ${fmtNum(o.verifiedGuest.reviewCount)}` : ''}
               </Text>
             </View>
           ) : null}
@@ -667,7 +668,7 @@ export function StayOddsHomeScreen() {
               textTransform: 'uppercase',
             }}
           >
-            EXPLORE {hotels.length.toLocaleString()} LUXURY STAYS
+            EXPLORE {fmtNum(hotels.length)} LUXURY STAYS
           </Text>
           {railFilters ? null : (
             <View style={{ flexDirection: 'row', gap: 6 }}>

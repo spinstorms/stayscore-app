@@ -1,3 +1,4 @@
+import { fmtNum } from '../lib/format';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
@@ -221,7 +222,7 @@ export function HotelDetailContent({
   const priceFrom = (hotel.priceRange || '').match(/[£$€][\d,]+/)?.[0] ?? '';
   const tabNums: Record<DetailTab, string> = {
     scores: o.greatStayOdds != null ? `${o.greatStayOdds}%` : '',
-    guests: o.verifiedGuest?.reviewCount ? o.verifiedGuest.reviewCount.toLocaleString() : '',
+    guests: o.verifiedGuest?.reviewCount ? fmtNum(o.verifiedGuest.reviewCount) : '',
     before: bestMonths?.shortLabel && bestMonths.shortLabel.length <= 12 ? bestMonths.shortLabel : '',
     prices: priceFrom,
   };
@@ -279,7 +280,7 @@ export function HotelDetailContent({
           </Text>
           <Text style={[styles.scStatSub, { color: sc.sub }]} numberOfLines={1}>
             {o.verifiedGuest.reviewCount
-              ? `${o.verifiedGuest.reviewCount.toLocaleString()} guests`
+              ? `${fmtNum(o.verifiedGuest.reviewCount)} guests`
               : t('Guests')}
           </Text>
         </View>
@@ -844,7 +845,7 @@ export function HotelDetailContent({
             <View style={{ flex: 1, paddingRight: 8 }}>
               <Text style={styles.googleStripText}>
                 Live Google Rating: {validLiveGoogle.rating.toFixed(1)} ★
-                {validLiveGoogle.reviewCount ? ` (${validLiveGoogle.reviewCount.toLocaleString()} reviews)` : ''}
+                {validLiveGoogle.reviewCount ? ` (${fmtNum(validLiveGoogle.reviewCount)} reviews)` : ''}
               </Text>
               <Text style={[styles.googleAttr, { marginTop: 2, fontWeight: '500' }]}>
                 {liveGoogle?.policyNotice || 'Reviews are not verified by Google.'}
@@ -852,22 +853,27 @@ export function HotelDetailContent({
             </View>
             <Text style={styles.googleAttr}>Powered by Google</Text>
           </Pressable>
-        ) : liveGoogle && liveGoogle.googleMapsUri ? (
+        ) : (
           <Pressable
             style={styles.googleStrip}
-            onPress={() => liveGoogle.googleMapsUri && openExternalUrl(liveGoogle.googleMapsUri)}
+            onPress={() =>
+              openExternalUrl(
+                liveGoogle?.googleMapsUri ||
+                  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${hotel.name} ${hotel.location || hotel.country || ''}`)}`
+              )
+            }
           >
-            <Text style={styles.googleStripText}>Check live reviews on Google Maps ↗</Text>
+            <Text style={styles.googleStripText}>Check live guest reviews on Google Maps ↗</Text>
             <Text style={styles.googleAttr}>Google Maps</Text>
           </Pressable>
-        ) : null}
+        )}
 
         {/* Tripadvisor, saved from stayodds.com with the date it was checked (no live Tripadvisor calls) */}
         {ta ? (
           <Pressable style={styles.googleStrip} onPress={() => ta.u && openExternalUrl(ta.u)} disabled={!ta.u}>
             <View style={{ flex: 1, paddingRight: 8 }}>
               <Text style={styles.googleStripText}>
-                Tripadvisor: {ta.r.toFixed(1)} / 5{ta.n ? ` from ${ta.n.toLocaleString()} reviews` : ''}
+                Tripadvisor: {ta.r.toFixed(1)} / 5{ta.n ? ` from ${fmtNum(ta.n)} reviews` : ''}
               </Text>
               {ta.k || ta.a?.length ? (
                 <Text style={[styles.googleAttr, { marginTop: 2, fontWeight: '600' }]}>{[ta.k, ...(ta.a || [])].filter(Boolean).join(' · ')}</Text>
@@ -878,7 +884,19 @@ export function HotelDetailContent({
             </View>
             {ta.u ? <Text style={styles.googleAttr}>Read reviews ↗</Text> : null}
           </Pressable>
-        ) : null}
+        ) : (
+          <Pressable
+            style={styles.googleStrip}
+            onPress={() =>
+              openExternalUrl(
+                `https://www.tripadvisor.com/Search?q=${encodeURIComponent(`${hotel.name} ${hotel.location || hotel.country || ''}`)}`
+              )
+            }
+          >
+            <Text style={styles.googleStripText}>Check guest reviews on Tripadvisor ↗</Text>
+            <Text style={styles.googleAttr}>Tripadvisor</Text>
+          </Pressable>
+        )}
 
         {o.firstHand && o.opinionGap.narrative ? (
           <Text style={styles.gapNarrative}>
@@ -986,7 +1004,7 @@ export function HotelDetailContent({
         ) : null}
         {o.verifiedGuest?.reviewCount ? (
           <Text style={[styles.gapNote, { color: sc.sub, marginTop: gap.left100 != null ? 10 : 0 }]}>
-            {o.verifiedGuest.reviewCount.toLocaleString()} guest reviews rate it {o.verifiedGuest.rating.toFixed(1)}/{o.verifiedGuest.scale}
+            {fmtNum(o.verifiedGuest.reviewCount)} guest reviews rate it {o.verifiedGuest.rating.toFixed(1)}/{o.verifiedGuest.scale}
             {o.personalScoreLabel ? ` · our filmed stay ${o.personalScoreLabel}` : ''}.
           </Text>
         ) : null}
@@ -1076,7 +1094,7 @@ export function HotelDetailContent({
                     {a.name}
                   </Text>
                   <Text style={[styles.altMeta, { color: sc.sub }]}>
-                    <Text style={{ color: sc.deep, fontWeight: '700' }}>{a.g}</Text>/100 · {a.rc.toLocaleString()}
+                    <Text style={{ color: sc.deep, fontWeight: '700' }}>{a.g}</Text>/100 · {fmtNum(a.rc)}
                     {a.band ? ` · ${a.band}` : ''}
                   </Text>
                 </Pressable>
@@ -1132,14 +1150,14 @@ export function HotelDetailContent({
         {(hotel.verifiedGuest?.licensed as any)?.sources?.length ? (
           <View style={styles.guestSources}>
             <Text style={styles.guestSourcesHead}>
-              {t("Guest score")}: {o.guest100}% {t("from")} {Number(hotel.verifiedGuest?.licensed?.reviewCount || 0).toLocaleString('en-GB')} {t("reviews, weighted by how many each source has")}
+              {t("Guest score")}: {o.guest100}% {t("from")} {fmtNum(Number(hotel.verifiedGuest?.licensed?.reviewCount || 0))} {t("reviews, weighted by how many each source has")}
             </Text>
             {((hotel.verifiedGuest?.licensed as any).sources as { name: string; rating: number; scale: number; reviewCount?: number | null }[]).map((s) => (
               <View key={s.name} style={styles.guestSourceRow}>
                 <Text style={styles.guestSourceName}>{s.name}</Text>
                 <Text style={styles.guestSourceVal}>
                   {Number(s.rating).toFixed(1)}/{s.scale === 5 ? 5 : 10}
-                  {s.reviewCount ? ` · ${Number(s.reviewCount).toLocaleString('en-GB')} ${t("reviews")}` : ''}
+                  {s.reviewCount ? ` · ${fmtNum(Number(s.reviewCount))} ${t("reviews")}` : ''}
                 </Text>
               </View>
             ))}

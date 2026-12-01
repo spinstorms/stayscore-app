@@ -1,3 +1,4 @@
+import { fmtNum, currentMonthName } from '../lib/format';
 import { useRailInsets } from '../lib/layout';
 import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
@@ -301,7 +302,7 @@ export function TripHome() {
         .slice(0, 4),
     [hotels]
   );
-  const monthName = new Date().toLocaleString('en-GB', { month: 'long' });
+  const monthName = currentMonthName();
   const monthPicks = useMemo(() => {
     const q = parseTripQuery(monthName);
     const filmedIds = new Set(filmedStays.map((h) => h.id));
@@ -635,7 +636,7 @@ export function TripHome() {
                   {t('3D Globe')}
                 </Text>
                 <Text style={[styles.bentoMiniSub, { color: isDark ? '#B7D4E6' : '#3B5568' }]}>
-                  {hotels.length ? `${hotels.length.toLocaleString()} stays` : '3,967 stays'}
+                  {hotels.length ? `${fmtNum(hotels.length)} stays` : '3,967 stays'}
                 </Text>
               </View>
             </Pressable>
@@ -754,7 +755,7 @@ export function TripHome() {
                 }}
               >
                 <Text style={[styles.seeAll, { color: colors.accent }]}>
-                  All {hotels.length.toLocaleString()} →
+                  All {fmtNum(hotels.length)} →
                 </Text>
               </Pressable>
             </View>
@@ -763,7 +764,7 @@ export function TripHome() {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.shareStrip}
             >
-              {topRatedHotels.map(({ hotel: h, odds }) => (
+              {topRatedHotels.slice(0, 6).map(({ hotel: h, odds }) => (
                 <Pressable
                   key={h.id}
                   onPress={() => open(h)}
@@ -860,7 +861,7 @@ export function TripHome() {
               </Pressable>
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 2, paddingRight: 8 }}>
-              {filmedStays.map((h) => {
+              {filmedStays.slice(0, 5).map((h) => {
                 const odds = computeStayOdds(h).greatStayOdds;
                 return (
                   <Pressable
@@ -902,47 +903,50 @@ export function TripHome() {
           </View>
         ) : null}
 
-        {monthPicks.length ? (
-          <View style={styles.section}>
-            <Text style={[styles.eyebrow, { color: '#C2410C' }]}>{t('Best for {m}', { m: monthName })}</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 2, paddingRight: 8 }}>
-              {monthPicks.map((h) => {
-                const odds = computeStayOdds(h).greatStayOdds;
-                return (
-                  <Pressable
-                    key={h.id}
-                    onPress={() => open(h)}
-                    style={{
-                      width: 210,
-                      height: 148,
-                      borderRadius: 18,
-                      overflow: 'hidden',
-                      backgroundColor: '#1D1916',
-                      justifyContent: 'space-between',
-                      padding: 10,
-                    }}
-                  >
-                    <ExpoImage source={{ uri: h.thumbnail }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
-                    <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.36)' }]} />
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 2 }}>
-                      <View style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>
-                        <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '900' }}>{odds}%</Text>
-                      </View>
-                    </View>
-                    <View style={{ zIndex: 2, backgroundColor: 'rgba(20,18,16,0.68)', borderRadius: 12, paddingHorizontal: 9, paddingVertical: 6 }}>
-                      <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }} numberOfLines={1}>
-                        {h.name}
-                      </Text>
-                      <Text style={{ color: 'rgba(255,255,255,0.78)', fontSize: 11, fontWeight: '600', marginTop: 1 }} numberOfLines={1}>
-                        {h.country}
-                      </Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </View>
-        ) : null}
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Pressable
+            onPress={() => {
+              lightImpact();
+              router.push('/brands' as never);
+            }}
+            style={{
+              flex: 1,
+              backgroundColor: isDark ? '#251F1B' : '#FFFFFF',
+              borderColor: isDark ? '#3E322A' : '#E5D6C6',
+              borderWidth: 1,
+              borderRadius: 20,
+              padding: 14,
+              gap: 4,
+            }}
+          >
+            <Ionicons name="ribbon-outline" size={20} color="#E8501A" />
+            <Text style={{ fontSize: 15, fontWeight: '800', color: colors.inkPrimary }}>{t('Luxury Brands')}</Text>
+            <Text style={{ fontSize: 12, color: colors.inkSecondary }} numberOfLines={1}>
+              {t('Compare brands & logos →')}
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              lightImpact();
+              router.push(routes.insights() as never);
+            }}
+            style={{
+              flex: 1,
+              backgroundColor: isDark ? '#251F1B' : '#FFFFFF',
+              borderColor: isDark ? '#3E322A' : '#E5D6C6',
+              borderWidth: 1,
+              borderRadius: 20,
+              padding: 14,
+              gap: 4,
+            }}
+          >
+            <Ionicons name="bar-chart-outline" size={20} color="#E8501A" />
+            <Text style={{ fontSize: 15, fontWeight: '800', color: colors.inkPrimary }}>{t('Guest Insights')}</Text>
+            <Text style={{ fontSize: 12, color: colors.inkSecondary }} numberOfLines={1}>
+              {t('Data, value & rankings →')}
+            </Text>
+          </Pressable>
+        </View>
 
         <Pressable
           style={[styles.deals, { backgroundColor: isDark ? '#1E1C1A' : Colors.navy, borderWidth: isDark ? 1 : 0, borderColor: colors.border }]}

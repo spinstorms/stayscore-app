@@ -1,3 +1,4 @@
+import { fmtNum } from '../lib/format';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { lightImpact } from '../lib/haptics';
@@ -68,7 +69,7 @@ export function TripRouteMap({
     estimatedTotalLabel
       ? `Est. ${estimatedTotalLabel}`
       : estimatedTotal != null && estimatedTotal > 0
-        ? `Est. $${estimatedTotal.toLocaleString()}`
+        ? `Est. $${fmtNum(estimatedTotal)}`
         : null,
     avgOdds != null ? `${avgOdds}% Avg` : null,
   ].filter(Boolean);

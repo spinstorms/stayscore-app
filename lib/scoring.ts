@@ -1,3 +1,4 @@
+import { fmtNum } from './format';
 import { getTripadvisor } from './tripadvisor';
 import { Colors } from './theme';
 import type { EditorialRating, Hotel, LinkedYoutubeReview, OfficialAward } from './types';
@@ -287,7 +288,7 @@ function computeStayOddsUncached(
   const evidenceParts: string[] = [];
   if (guest100 != null) {
     const rc = verifiedGuest && typeof verifiedGuest.reviewCount === 'number' ? verifiedGuest.reviewCount : 0;
-    evidenceParts.push(rc > 0 ? `${rc.toLocaleString('en-GB')} review${rc === 1 ? '' : 's'}` : 'guest reviews');
+    evidenceParts.push(rc > 0 ? `${fmtNum(rc)} review${rc === 1 ? '' : 's'}` : 'guest reviews');
   }
   if (critic100 != null && scoredEditorial.length) {
     evidenceParts.push(`${scoredEditorial.length} critic${scoredEditorial.length === 1 ? '' : 's'}`);

@@ -1,3 +1,4 @@
+import { fmtNum } from '../lib/format';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import * as Sharing from 'expo-sharing';
@@ -339,7 +340,7 @@ function TripCardCanvas({
       {estimatedTotalLabel || (estimatedTotal != null && estimatedTotal > 0) ? (
         <View style={{ backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 16 * u, paddingVertical: 7 * u }}>
           <Text style={{ fontSize: (story ? 20 : wide ? 20 : 17) * u, fontWeight: '800', color: C.deep }}>
-            Est. {estimatedTotalLabel || `$${estimatedTotal!.toLocaleString()}`}
+            Est. {estimatedTotalLabel || `$${fmtNum(estimatedTotal!)}`}
           </Text>
         </View>
       ) : null}

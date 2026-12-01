@@ -29,7 +29,7 @@ export const LightColors = {
 
   // Colour zones, matching stayodds.com:
   // - The Uncharted Itinerary (videos, deals, our own stays): the channel's orange
-  uncharted: '#FF5D22',
+  uncharted: '#E8501A',
   unchartedDark: '#C2410C',
   unchartedTint: '#FFF5EE',
   unchartedBorder: '#FFD4C2',
@@ -85,7 +85,7 @@ export const DarkColors: typeof LightColors = {
 
   coral: '#F47A5E',
 
-  uncharted: '#FF5D22',
+  uncharted: '#E8501A',
   unchartedDark: '#FF7A47',
   unchartedTint: '#2A1A14',
   unchartedBorder: '#5A2D1C',
