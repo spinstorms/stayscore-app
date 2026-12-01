@@ -918,9 +918,9 @@ export function TripHome() {
               })() : null}
             </View>
 
-            {/* Bottom Anchor Strip: Sleek low-profile Top StayOdds photo tiles (fills unfolded canvas cleanly) */}
+            {/* Bottom Editorial Showcase: 4-col grid on iPad/wide screens, sleek horizontal strip on phones */}
             {topRatedHotels.length ? (
-              <View style={{ gap: 10, marginTop: 4 }}>
+              <View style={{ gap: 12, marginTop: twoCol ? 10 : 4 }}>
                 <View style={styles.rowBetween}>
                   <Text style={[styles.eyebrow, { color: colors.inkSecondary }]}>{t('TOP STAYODDS RIGHT NOW')}</Text>
                   <Pressable
@@ -933,44 +933,208 @@ export function TripHome() {
                     <Text style={[styles.seeAll, { color: colors.accent }]}>{t('See all')} →</Text>
                   </Pressable>
                 </View>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 8 }}>
-                  {topRatedHotels.slice(0, 6).map(({ hotel: h, odds }) => (
-                    <Pressable
-                      key={h.id}
-                      onPress={() => open(h)}
-                      style={{
-                        width: 204,
-                        height: 128,
-                        borderRadius: 18,
-                        overflow: 'hidden',
-                        backgroundColor: '#1D1916',
-                        padding: 10,
-                        justifyContent: 'space-between',
-                      }}
-                    >
-                      <ExpoImage
-                        source={resolveHotelPhotoSource(h.id, h.thumbnail)}
-                        style={StyleSheet.absoluteFill}
-                        contentFit="cover"
-                        cachePolicy="memory-disk"
-                      />
-                      <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.34)' }]} />
-                      <View style={{ alignSelf: 'flex-start', backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, zIndex: 2 }}>
-                        <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>{odds}%</Text>
-                      </View>
-                      <View style={{ zIndex: 2, backgroundColor: 'rgba(20,18,16,0.72)', borderRadius: 11, paddingHorizontal: 9, paddingVertical: 5 }}>
-                        <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }} numberOfLines={1}>
-                          {h.name}
-                        </Text>
-                        <Text style={{ color: 'rgba(255,255,255,0.78)', fontSize: 10.5, fontWeight: '600' }} numberOfLines={1}>
-                          {h.country}
-                        </Text>
-                      </View>
-                    </Pressable>
-                  ))}
-                </ScrollView>
+
+                {twoCol ? (
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+                    {topRatedHotels.slice(0, width >= 1024 ? 8 : 4).map(({ hotel: h, odds }) => (
+                      <Pressable
+                        key={h.id}
+                        onPress={() => open(h)}
+                        style={{
+                          width: width >= 1024 ? '23.8%' : '48.5%',
+                          height: 164,
+                          borderRadius: 20,
+                          overflow: 'hidden',
+                          backgroundColor: '#1D1916',
+                          padding: 12,
+                          justifyContent: 'space-between',
+                        }}
+                      >
+                        <ExpoImage
+                          source={resolveHotelPhotoSource(h.id, h.thumbnail)}
+                          style={StyleSheet.absoluteFill}
+                          contentFit="cover"
+                          cachePolicy="memory-disk"
+                        />
+                        <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.34)' }]} />
+                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 2 }}>
+                          <View style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 }}>
+                            <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>{odds}%</Text>
+                          </View>
+                          {h.visitedByUs ? (
+                            <View style={{ backgroundColor: 'rgba(20,18,16,0.74)', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>
+                              <Text style={{ color: '#FF8C5A', fontSize: 9.5, fontWeight: '800' }}>▶ FILMED</Text>
+                            </View>
+                          ) : null}
+                        </View>
+                        <View style={{ zIndex: 2, backgroundColor: 'rgba(20,18,16,0.76)', borderRadius: 13, paddingHorizontal: 10, paddingVertical: 7 }}>
+                          <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }} numberOfLines={1}>
+                            {h.name}
+                          </Text>
+                          <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 11, fontWeight: '600' }} numberOfLines={1}>
+                            {h.location ? `${h.location}, ${h.country}` : h.country}
+                          </Text>
+                        </View>
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 8 }}>
+                    {topRatedHotels.slice(0, 6).map(({ hotel: h, odds }) => (
+                      <Pressable
+                        key={h.id}
+                        onPress={() => open(h)}
+                        style={{
+                          width: 204,
+                          height: 128,
+                          borderRadius: 18,
+                          overflow: 'hidden',
+                          backgroundColor: '#1D1916',
+                          padding: 10,
+                          justifyContent: 'space-between',
+                        }}
+                      >
+                        <ExpoImage
+                          source={resolveHotelPhotoSource(h.id, h.thumbnail)}
+                          style={StyleSheet.absoluteFill}
+                          contentFit="cover"
+                          cachePolicy="memory-disk"
+                        />
+                        <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.34)' }]} />
+                        <View style={{ alignSelf: 'flex-start', backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, zIndex: 2 }}>
+                          <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>{odds}%</Text>
+                        </View>
+                        <View style={{ zIndex: 2, backgroundColor: 'rgba(20,18,16,0.72)', borderRadius: 11, paddingHorizontal: 9, paddingVertical: 5 }}>
+                          <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }} numberOfLines={1}>
+                            {h.name}
+                          </Text>
+                          <Text style={{ color: 'rgba(255,255,255,0.78)', fontSize: 10.5, fontWeight: '600' }} numberOfLines={1}>
+                            {h.country}
+                          </Text>
+                        </View>
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                )}
               </View>
             ) : null}
+
+            {/* Large-Screen Bonus Sections (iPad / Unfolded Fold / macOS): Filmed Stays + Destination Jumpers */}
+            {twoCol ? (() => {
+              const filmedPicks = hotels
+                .filter((h) => h.visitedByUs && h.thumbnail)
+                .map((h) => ({ hotel: h, odds: computeStayOdds(h).greatStayOdds }))
+                .sort((a, b) => (b.odds ?? 0) - (a.odds ?? 0))
+                .slice(0, 3);
+              const destinations = [
+                { name: 'Maldives', photo: require('../assets/images/hero/thumb-maldives.jpg') },
+                { name: 'Bali', photo: require('../assets/images/hero/thumb-bali.jpg') },
+                { name: 'Bora Bora', photo: require('../assets/images/hero/thumb-bora-bora.jpg') },
+                { name: 'Seychelles', photo: require('../assets/images/hero/thumb-seychelles.jpg') },
+                { name: 'Thailand', photo: require('../assets/images/hero/thumb-bali.jpg') },
+                { name: 'Italy', photo: require('../assets/images/hero/thumb-seychelles.jpg') },
+              ];
+              return (
+                <View style={{ gap: 18, marginTop: 10 }}>
+                  {filmedPicks.length ? (
+                    <View style={{ gap: 10 }}>
+                      <View style={styles.rowBetween}>
+                        <Text style={[styles.eyebrow, { color: colors.inkSecondary }]}>{t('FILMED BY US · RECENT STAYS')}</Text>
+                        <Pressable
+                          onPress={() => {
+                            lightImpact();
+                            router.push(routes.watch() as never);
+                          }}
+                          hitSlop={8}
+                        >
+                          <Text style={[styles.seeAll, { color: colors.accent }]}>{t('Watch all')} →</Text>
+                        </Pressable>
+                      </View>
+                      <View style={{ flexDirection: 'row', gap: 12 }}>
+                        {filmedPicks.map(({ hotel: h, odds }) => (
+                          <Pressable
+                            key={h.id}
+                            onPress={() => open(h)}
+                            style={{
+                              flex: 1,
+                              height: 152,
+                              borderRadius: 20,
+                              overflow: 'hidden',
+                              backgroundColor: '#1D1916',
+                              padding: 12,
+                              justifyContent: 'space-between',
+                            }}
+                          >
+                            <ExpoImage
+                              source={resolveHotelPhotoSource(h.id, h.thumbnail)}
+                              style={StyleSheet.absoluteFill}
+                              contentFit="cover"
+                              cachePolicy="memory-disk"
+                            />
+                            <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.36)' }]} />
+                            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 2 }}>
+                              <View style={{ backgroundColor: 'rgba(20,18,16,0.78)', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                                <Ionicons name="play" size={10} color="#E8501A" />
+                                <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '800' }}>{t('FILMED')}</Text>
+                              </View>
+                              {odds != null ? (
+                                <View style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>
+                                  <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '900' }}>{odds}%</Text>
+                                </View>
+                              ) : null}
+                            </View>
+                            <View style={{ zIndex: 2, backgroundColor: 'rgba(20,18,16,0.76)', borderRadius: 13, paddingHorizontal: 10, paddingVertical: 6 }}>
+                              <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }} numberOfLines={1}>
+                                {h.name}
+                              </Text>
+                              <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 11, fontWeight: '600' }} numberOfLines={1}>
+                                {h.location}, {h.country}
+                              </Text>
+                            </View>
+                          </Pressable>
+                        ))}
+                      </View>
+                    </View>
+                  ) : null}
+
+                  <View style={{ gap: 10 }}>
+                    <Text style={[styles.eyebrow, { color: colors.inkSecondary }]}>{t('EXPLORE BY DESTINATION')}</Text>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                      {destinations.map((dest) => (
+                        <Pressable
+                          key={dest.name}
+                          onPress={() => {
+                            lightImpact();
+                            router.push({ pathname: '/explore', params: { q: dest.name } } as never);
+                          }}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 8,
+                            paddingVertical: 6,
+                            paddingLeft: 6,
+                            paddingRight: 14,
+                            borderRadius: 999,
+                            backgroundColor: isDark ? '#241F1B' : '#FFFFFF',
+                            borderWidth: 1,
+                            borderColor: isDark ? '#383029' : '#E5D6C6',
+                          }}
+                        >
+                          <ExpoImage
+                            source={dest.photo}
+                            style={{ width: 28, height: 28, borderRadius: 14 }}
+                            contentFit="cover"
+                          />
+                          <Text style={{ fontSize: 13, fontWeight: '800', color: colors.inkPrimary }}>
+                            {dest.name}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  </View>
+                </View>
+              );
+            })() : null}
           </>
         )}
       </View>
