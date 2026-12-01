@@ -94,6 +94,7 @@ function CompareScreen() {
   const [inlineSearchC, setInlineSearchC] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [showMatchups, setShowMatchups] = useState(false);
 
   // Support shareable deep-links (?a=slug1&b=slug2&c=slug3)
   useEffect(() => {
@@ -279,121 +280,136 @@ function CompareScreen() {
     side: 'A' | 'B' | 'C',
     selected: Hotel | null,
     selectedOdds: ReturnType<typeof computeStayOdds> | null,
-    query: string,
-    setQuery: (v: string) => void,
-    matches: Hotel[]
+    _query: string,
+    _setQuery: (v: string) => void,
+    _matches: Hotel[]
   ) => {
-    const hasQuery = query.trim().length > 0;
     const isLeading =
       topCompareOdds != null &&
       topCompareTies === 1 &&
       selectedOdds?.greatStayOdds === topCompareOdds;
     return (
-      <View
-        style={[
-          styles.selectorCard,
+      <Pressable
+        onPress={() => {
+          lightImpact();
+          setPickerTarget(side);
+        }}
+        style={({ pressed }) => [
           {
-            backgroundColor: isLeading ? sc.bg : sc.pill,
+            flex: 1,
+            minHeight: isSplitScreen ? 182 : 158,
+            borderRadius: 22,
+            overflow: 'hidden',
+            backgroundColor: isDark ? '#26211D' : '#2C241E',
+            borderWidth: isLeading ? 2 : 1,
             borderColor: isLeading ? sc.orange : sc.border,
-            borderWidth: isLeading ? 1.5 : 1,
-            borderRadius: 18,
+            position: 'relative',
+            justifyContent: 'space-between',
+            padding: 14,
+            opacity: pressed ? 0.94 : 1,
           },
         ]}
+        accessibilityRole="button"
+        accessibilityLabel={`Change Hotel ${side}`}
       >
-        <Pressable style={styles.selectorTop} onPress={() => setPickerTarget(side)}>
-          <View style={{ flex: 1 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Text style={[styles.selectorTag, { color: sc.deep }]}>HOTEL {side}</Text>
-                {isLeading ? (
-                  <View style={{ backgroundColor: sc.orange, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 }}>
-                    <Text style={{ color: '#FFFFFF', fontSize: 9.5, fontWeight: '800' }}>★ WINNER</Text>
-                  </View>
-                ) : null}
-              </View>
-              {side === 'C' ? (
-                <Pressable onPress={() => setCompareC(null)} hitSlop={8}>
-                  <Text style={{ fontSize: 11, fontWeight: '700', color: sc.deep }}>✕ Remove</Text>
-                </Pressable>
-              ) : null}
-            </View>
-            <Text style={[styles.selectorName, { color: sc.ink }]} numberOfLines={1}>
-              {selected ? selected.name : `Select Hotel ${side}...`}
-            </Text>
-            <Text style={[styles.selectorMeta, { color: sc.sub }]} numberOfLines={1}>
-              {selected && selectedOdds
-                ? `${selected.location}, ${selected.country}${selectedOdds.greatStayOdds != null ? ` · ${selectedOdds.greatStayOdds}% StayOdds` : ''}`
-                : 'Tap to browse all hotels'}
-            </Text>
-          </View>
-          <Ionicons name="chevron-down" size={18} color={sc.muted} />
-        </Pressable>
+        {selected?.thumbnail ? (
+          <Image source={{ uri: selected.thumbnail }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        ) : null}
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: 'rgba(18, 15, 13, 0.44)' },
+          ]}
+        />
 
-        {/* Fast Inline Search Input inside Selector */}
-        <View style={[styles.inlineSearchWrap, { backgroundColor: sc.pill, borderColor: sc.border, borderRadius: 12 }]}>
-          <Ionicons name="search" size={14} color={sc.muted} />
-          <TextInput
-            style={[styles.inlineSearchInput, { color: sc.ink }]}
-            value={query}
-            onChangeText={setQuery}
-            placeholder={`Search Hotel ${side} (name, city, country, brand)...`}
-            placeholderTextColor={sc.muted}
-            returnKeyType="search"
-          />
-          {hasQuery ? (
-            <Pressable
-              onPress={() => setQuery('')}
-              hitSlop={8}
-              accessibilityLabel={`Clear Hotel ${side} search`}
+        {/* Top Row: Frosted "Tap to change" / Winner Pill + StayOdds % Badge */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, zIndex: 2 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4,
+                paddingHorizontal: 10,
+                paddingVertical: 5,
+                borderRadius: 999,
+                backgroundColor: isLeading ? sc.orange : 'rgba(20, 18, 16, 0.62)',
+                borderWidth: 1,
+                borderColor: isLeading ? sc.orange : 'rgba(255,255,255,0.28)',
+              }}
             >
-              <Ionicons name="close-circle" size={16} color={sc.muted} />
-            </Pressable>
+              <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>
+                {isLeading ? '★ LEADER' : `HOTEL ${side} · Change`}
+              </Text>
+              <Ionicons name="chevron-down" size={12} color="#FFFFFF" />
+            </View>
+            {side === 'C' ? (
+              <Pressable
+                onPress={(e) => {
+                  e.stopPropagation?.();
+                  setCompareC(null);
+                }}
+                hitSlop={8}
+                style={{
+                  width: 24,
+                  height: 24,
+                  borderRadius: 12,
+                  backgroundColor: 'rgba(20, 18, 16, 0.72)',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Ionicons name="close" size={13} color="#FFFFFF" />
+              </Pressable>
+            ) : null}
+          </View>
+
+          {selectedOdds?.greatStayOdds != null ? (
+            <View
+              style={{
+                backgroundColor: sc.orange,
+                paddingHorizontal: 11,
+                paddingVertical: 4,
+                borderRadius: 999,
+              }}
+            >
+              <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '900', letterSpacing: -0.3 }}>
+                {selectedOdds.greatStayOdds}%
+              </Text>
+            </View>
           ) : null}
         </View>
 
-        {hasQuery ? (
-          matches.length > 0 ? (
-            <View style={styles.inlineResultsList}>
-              {matches.map((item) => {
-                const isActive = item.id === selected?.id;
-                return (
-                  <Pressable
-                    key={item.id}
-                    style={[styles.inlineResultRow, isActive && styles.inlineResultRowActive]}
-                    onPress={() => {
-                      if (side === 'A') setCompareA(item.id);
-                      else if (side === 'B') setCompareB(item.id);
-                      else setCompareC(item.id);
-                      setQuery('');
-                    }}
-                  >
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.inlineResultName} numberOfLines={1}>
-                        {item.name}
-                      </Text>
-                      <Text style={styles.inlineResultSub} numberOfLines={1}>
-                        {item.location}, {item.country}
-                        {item.brand ? ` · ${item.brand}` : ''}
-                      </Text>
-                    </View>
-                    <Ionicons
-                      name={isActive ? 'checkmark-circle' : 'add-circle-outline'}
-                      size={17}
-                      color={isActive ? Colors.teal : Colors.accent}
-                    />
-                  </Pressable>
-                );
-              })}
-            </View>
-          ) : (
-            <View style={styles.inlineEmptyState}>
-              <Text style={styles.inlineEmptyText}>
-                No hotels matched &ldquo;{query.trim()}&rdquo;. Clear search or try a city, country, or brand.
-              </Text>
-            </View>
-          )
-        ) : null}
-      </View>
+        {/* Bottom Row: Hotel Title + Location */}
+        <View style={{ zIndex: 2, paddingTop: 22 }}>
+          <Text
+            style={{
+              color: '#FFFFFF',
+              fontSize: 18,
+              fontWeight: '800',
+              fontFamily: Fonts.serifBold,
+              lineHeight: 22,
+              textShadowColor: 'rgba(0,0,0,0.45)',
+              textShadowOffset: { width: 0, height: 1 },
+              textShadowRadius: 6,
+            }}
+            numberOfLines={2}
+          >
+            {selected ? selected.name : `Tap to pick Hotel ${side}`}
+          </Text>
+          <Text
+            style={{
+              color: 'rgba(255,255,255,0.88)',
+              fontSize: 12,
+              fontWeight: '600',
+              marginTop: 2,
+            }}
+            numberOfLines={1}
+          >
+            {selected ? `${selected.location}, ${selected.country}` : 'Search 3,967 luxury hotels'}
+          </Text>
+        </View>
+      </Pressable>
     );
   };
 
@@ -773,140 +789,182 @@ function CompareScreen() {
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
       >
-        <View style={[styles.arenaHeader, { backgroundColor: colors.sand, paddingHorizontal: horizontalPadding }]}>
-          <View style={styles.arenaTitleRow}>
-            <View style={{ flex: 1 }}>
+        <View style={[styles.arenaHeader, { backgroundColor: colors.sand, paddingHorizontal: horizontalPadding, paddingBottom: 10 }]}>
+          {/* Clean Single-Row Editorial Header */}
+          <View style={[styles.arenaTitleRow, { alignItems: 'center', marginBottom: 14 }]}>
+            <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[styles.arenaEyebrow, { color: sc.deep }]}>
-                HEAD-TO-HEAD {BRAND.name.toUpperCase()} ARENA
+                HEAD-TO-HEAD ARENA
               </Text>
-              <Text style={[styles.arenaTitle, { color: sc.ink, fontFamily: Fonts.serifBold }]}>
-                {isThreeWay ? 'Compare 3 Luxury Stays' : 'Compare Any 2 Luxury Stays'}
-              </Text>
-              <Text style={[styles.arenaSub, { color: sc.sub }]}>
-                Zero guessed numbers — orange ★ highlights verified winners across {hotels.length} luxury stays.
+              <Text style={[styles.arenaTitle, { color: sc.ink, fontFamily: Fonts.serifBold, marginBottom: 0 }]}>
+                {isThreeWay ? 'Compare 3 Stays' : 'Compare Luxury Stays'}
               </Text>
             </View>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
               <Pressable
-                style={[styles.shareCardBtn, { backgroundColor: sc.orange, borderColor: sc.orange }]}
-                onPress={() => setShowShareModal(true)}
-                accessibilityLabel="Open branded VS Scorecard share modal"
-              >
-                <Ionicons name="image-outline" size={18} color="#FFFFFF" />
-              </Pressable>
-              <Pressable
-                style={[styles.swapBtn, { backgroundColor: copiedLink ? '#16A34A' : sc.orange }]}
-                onPress={handleShareVsLink}
-                accessibilityLabel="Copy shareable Head-to-Head comparison link"
-              >
-                <Ionicons name={copiedLink ? 'checkmark' : 'link-outline'} size={19} color="#FFFFFF" />
-              </Pressable>
-              <Pressable style={[styles.swapBtn, { backgroundColor: sc.orange }]} onPress={handleSwap} accessibilityLabel="Swap hotels">
-                <Ionicons name="swap-horizontal" size={20} color="#FFFFFF" />
-              </Pressable>
-            </View>
-          </View>
-
-          <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
-            <Pressable
-              style={[
-                styles.shareBannerBtn,
-                { flex: 1, marginBottom: 0, justifyContent: 'center', backgroundColor: sc.pill, borderColor: sc.border, borderRadius: 999 },
-                isThreeWay && { backgroundColor: sc.bg, borderColor: sc.orange },
-              ]}
-              onPress={handleToggleThreeWay}
-            >
-              <Ionicons
-                name={isThreeWay ? 'remove-circle-outline' : 'add-circle-outline'}
-                size={15}
-                color={sc.deep}
-              />
-              <Text style={[styles.shareBannerTxt, { color: sc.ink }]} numberOfLines={1}>
-                {isThreeWay ? t('Back to 2 hotels') : t('Add a 3rd hotel')}
-              </Text>
-            </Pressable>
-          </View>
-
-          {hotelA && hotelB ? (
-            <Pressable
-              style={[styles.shareBannerBtn, { backgroundColor: sc.pill, borderColor: sc.border, borderRadius: 999 }]}
-              onPress={() => setShowShareModal(true)}
-            >
-              <Ionicons name="share-outline" size={16} color={sc.deep} />
-              <Text style={[styles.shareBannerTxt, { color: sc.ink }]} numberOfLines={1}>
-                {isThreeWay ? t('Share this 3-hotel comparison') : t('Share this comparison')}
-              </Text>
-            </Pressable>
-          ) : null}
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 7, paddingBottom: 10 }}
-          >
-            {[
-              { label: 'FS Jimbaran vs St. Regis Bali', a: 'four-seasons-jimbaran', b: 'st-regis-bali' },
-              { label: 'W Maldives vs Soneva Jani', a: 'w-maldives', b: 'soneva-jani' },
-              { label: "The Sira vs TA'AKTANA", a: 'the-sira-lombok', b: 'taaktana-labuan-bajo' },
-              { label: 'Capella Bangkok vs Aman Tokyo', a: 'capella-bangkok', b: 'aman-tokyo' },
-              { label: 'Amanzoe vs FS Astir Palace', a: 'amanzoe', b: 'four-seasons-astir-palace-athens' },
-            ].map((m) => (
-              <Pressable
-                key={m.label}
-                onPress={() => {
-                  lightImpact();
-                  if (hotels.some((x) => x.id === m.a) && hotels.some((x) => x.id === m.b)) {
-                    setCompareA(m.a);
-                    setCompareB(m.b);
-                    setCompareC(null);
-                  }
-                }}
+                onPress={handleToggleThreeWay}
                 style={{
-                  paddingHorizontal: 11,
-                  paddingVertical: 6,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 4,
+                  paddingHorizontal: 12,
+                  paddingVertical: 8,
                   borderRadius: 999,
+                  backgroundColor: isThreeWay ? sc.bg : sc.pill,
+                  borderWidth: 1,
+                  borderColor: isThreeWay ? sc.orange : sc.border,
+                }}
+              >
+                <Ionicons name={isThreeWay ? 'remove' : 'add'} size={14} color={sc.ink} />
+                <Text style={{ color: sc.ink, fontSize: 12, fontWeight: '700' }}>
+                  {isThreeWay ? '2 Hotels' : '3rd'}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={handleSwap}
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 17,
                   backgroundColor: sc.pill,
                   borderWidth: 1,
                   borderColor: sc.border,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+                accessibilityLabel="Swap hotels"
+              >
+                <Ionicons name="swap-horizontal" size={16} color={sc.ink} />
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  lightImpact();
+                  setShowShareModal(true);
+                }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  paddingHorizontal: 13,
+                  paddingVertical: 8,
+                  borderRadius: 999,
+                  backgroundColor: sc.orange,
                 }}
               >
-                <Text style={{ color: sc.ink, fontSize: 11.5, fontFamily: Fonts.sansSemi, fontWeight: '600' }}>{m.label}</Text>
+                <Ionicons name="share-outline" size={14} color="#FFFFFF" />
+                <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>Share Card</Text>
               </Pressable>
-            ))}
-          </ScrollView>
-
-          {copiedLink ? (
-            <View
-              style={{
-                alignSelf: 'flex-start',
-                backgroundColor: sc.orange,
-                paddingHorizontal: 10,
-                paddingVertical: 4,
-                borderRadius: 999,
-                marginBottom: 10,
-              }}
-            >
-              <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '700' }}>
-                ✓ Shareable VS link copied!
-              </Text>
             </View>
-          ) : null}
-
-          <View
-            style={[
-              styles.selectorRow,
-              isSplitScreen && !isThreeWay && { gap: splitGap },
-              (!isSplitScreen || isThreeWay) && styles.selectorCol,
-            ]}
-          >
-            {renderSelectorBlock('A', hotelA, oddsA, inlineSearchA, setInlineSearchA, inlineMatchesA)}
-            {renderSelectorBlock('B', hotelB, oddsB, inlineSearchB, setInlineSearchB, inlineMatchesB)}
-            {isThreeWay
-              ? renderSelectorBlock('C', hotelC, oddsC, inlineSearchC, setInlineSearchC, inlineMatchesC)
-              : null}
           </View>
+
+          {/* Photo-First VS Stage */}
+          <View style={{ position: 'relative' }}>
+            <View
+              style={[
+                styles.selectorRow,
+                isSplitScreen && !isThreeWay && { gap: splitGap },
+                (!isSplitScreen || isThreeWay) && styles.selectorCol,
+              ]}
+            >
+              {renderSelectorBlock('A', hotelA, oddsA, inlineSearchA, setInlineSearchA, inlineMatchesA)}
+              {renderSelectorBlock('B', hotelB, oddsB, inlineSearchB, setInlineSearchB, inlineMatchesB)}
+              {isThreeWay
+                ? renderSelectorBlock('C', hotelC, oddsC, inlineSearchC, setInlineSearchC, inlineMatchesC)
+                : null}
+            </View>
+            {isSplitScreen && !isThreeWay ? (
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  left: '50%',
+                  top: '50%',
+                  marginLeft: -21,
+                  marginTop: -21,
+                  width: 42,
+                  height: 42,
+                  borderRadius: 21,
+                  backgroundColor: '#171513',
+                  borderWidth: 3,
+                  borderColor: colors.sand,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  zIndex: 10,
+                }}
+              >
+                <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900', letterSpacing: 0.5 }}>VS</Text>
+              </View>
+            ) : null}
+          </View>
+
+          {/* Hideable Curated Matchups Drawer */}
+          <Pressable
+            onPress={() => {
+              lightImpact();
+              setShowMatchups((v) => !v);
+            }}
+            style={{
+              marginTop: 12,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingHorizontal: 14,
+              paddingVertical: 10,
+              borderRadius: 15,
+              backgroundColor: sc.pill,
+              borderWidth: 1,
+              borderColor: sc.border,
+            }}
+          >
+            <Text style={{ color: sc.sub, fontSize: 12.5, fontWeight: '700', flex: 1 }} numberOfLines={1}>
+              ✨ Curated Matchups (FS Jimbaran vs St. Regis, W Maldives vs Soneva Jani…)
+            </Text>
+            <Text style={{ color: sc.orange, fontSize: 12, fontWeight: '800', marginLeft: 8 }}>
+              {showMatchups ? 'Hide ▴' : 'Show ▾'}
+            </Text>
+          </Pressable>
+
+          {showMatchups ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 7, paddingTop: 10, paddingBottom: 2 }}
+            >
+              {[
+                { label: 'FS Jimbaran vs St. Regis Bali', a: 'four-seasons-jimbaran', b: 'st-regis-bali' },
+                { label: 'W Maldives vs Soneva Jani', a: 'w-maldives', b: 'soneva-jani' },
+                { label: "The Sira vs TA'AKTANA", a: 'the-sira-lombok', b: 'taaktana-labuan-bajo' },
+                { label: 'Capella Bangkok vs Aman Tokyo', a: 'capella-bangkok', b: 'aman-tokyo' },
+                { label: 'Amanzoe vs FS Astir Palace', a: 'amanzoe', b: 'four-seasons-astir-palace-athens' },
+              ].map((m) => (
+                <Pressable
+                  key={m.label}
+                  onPress={() => {
+                    lightImpact();
+                    if (hotels.some((x) => x.id === m.a) && hotels.some((x) => x.id === m.b)) {
+                      setCompareA(m.a);
+                      setCompareB(m.b);
+                      setCompareC(null);
+                      setShowMatchups(false);
+                    }
+                  }}
+                  style={{
+                    paddingHorizontal: 12,
+                    paddingVertical: 7,
+                    borderRadius: 999,
+                    backgroundColor: sc.bg,
+                    borderWidth: 1,
+                    borderColor: sc.border,
+                  }}
+                >
+                  <Text style={{ color: sc.ink, fontSize: 12, fontFamily: Fonts.sansSemi, fontWeight: '700' }}>{m.label}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          ) : null}
         </View>
 
+        {/* Option A Compact No-Image Winner Verdict Strip */}
         {pick ? (() => {
           const candidates = [
             hotelA && oddsA ? { hotel: hotelA, odds: oddsA } : null,
@@ -927,173 +985,75 @@ function CompareScreen() {
 
           return (
             <View
-              style={[
-                styles.pickBox,
-                {
-                  marginHorizontal: horizontalPadding,
-                  backgroundColor: sc.bg,
-                  borderColor: sc.orange,
-                  borderWidth: 1.5,
-                  borderRadius: 26,
-                  padding: 16,
-                  gap: 12,
-                },
-              ]}
+              style={{
+                marginHorizontal: horizontalPadding,
+                marginBottom: 14,
+                backgroundColor: sc.bg,
+                borderColor: sc.orange,
+                borderWidth: 1.5,
+                borderRadius: 20,
+                paddingHorizontal: 16,
+                paddingVertical: 13,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 12,
+              }}
             >
-              {/* ShareCardV2 Header Strip */}
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-                  <Image source={require('../../../assets/images/stayodds-key.png')} style={{ width: 20, height: 20 }} />
-                  <Text style={{ fontSize: 15, fontWeight: '900', color: sc.ink, letterSpacing: -0.3 }}>
-                    StayOdds<Text style={{ color: sc.orange }}>.</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, flex: 1, minWidth: 220 }}>
+                <View style={{ alignItems: 'flex-start' }}>
+                  <Text
+                    style={{
+                      fontSize: 38,
+                      fontWeight: '900',
+                      color: sc.orange,
+                      letterSpacing: -1.8,
+                      lineHeight: 40,
+                    }}
+                  >
+                    {winEntry?.odds.greatStayOdds != null ? `${winEntry.odds.greatStayOdds}%` : '—'}
                   </Text>
-                  <Text style={[styles.pickEyebrow, { color: sc.deep, marginBottom: 0, marginLeft: 2 }]}>
-                    {isClearWin ? 'OVERALL WINNER' : 'HEAD-TO-HEAD VERDICT'}
-                  </Text>
+                  {margin != null && margin > 0 ? (
+                    <View style={{ backgroundColor: sc.orange, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2, marginTop: 2 }}>
+                      <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '800' }}>+{margin} pts ahead</Text>
+                    </View>
+                  ) : null}
                 </View>
-                <Pressable
-                  onPress={() => {
-                    lightImpact();
-                    setShowShareModal(true);
-                  }}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 5,
-                    backgroundColor: sc.orange,
-                    borderRadius: 999,
-                    paddingHorizontal: 12,
-                    paddingVertical: 6,
-                  }}
-                >
-                  <Ionicons name="image-outline" size={13} color="#FFFFFF" />
-                  <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>Share Card</Text>
-                </Pressable>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={{ fontSize: 10.5, fontWeight: '800', letterSpacing: 0.9, color: sc.deep, textTransform: 'uppercase' }}>
+                    {isClearWin ? '★ STAYODDS PICK' : '★ CLOSE CALL'}
+                  </Text>
+                  <Text style={{ fontSize: 16, fontWeight: '800', color: sc.ink, lineHeight: 20 }} numberOfLines={1}>
+                    {isClearWin && winEntry ? winEntry.hotel.name : pick.title}
+                  </Text>
+                  {pick.why[0] ? (
+                    <Text style={{ fontSize: 12.5, color: sc.sub, marginTop: 2, lineHeight: 17 }} numberOfLines={2}>
+                      {pick.why[0]}
+                    </Text>
+                  ) : null}
+                </View>
               </View>
 
-              {/* ShareCardV2 Hero Spotlight: Photo + Oversized % + Winner Identity */}
-              {winEntry ? (
-                <View style={{ flexDirection: isSplitScreen ? 'row' : 'column', gap: 14, alignItems: isSplitScreen ? 'center' : 'stretch' }}>
-                  <View
-                    style={{
-                      width: isSplitScreen ? 220 : '100%',
-                      height: isSplitScreen ? 142 : 168,
-                      borderRadius: 18,
-                      overflow: 'hidden',
-                      backgroundColor: isDark ? '#2A2420' : '#F6C9AD',
-                      position: 'relative',
-                    }}
-                  >
-                    {winEntry.hotel.thumbnail ? (
-                      <Image source={{ uri: winEntry.hotel.thumbnail }} style={StyleSheet.absoluteFill} resizeMode="cover" />
-                    ) : null}
-                    <View
-                      style={{
-                        position: 'absolute',
-                        top: 10,
-                        left: 10,
-                        backgroundColor: sc.orange,
-                        borderRadius: 999,
-                        paddingHorizontal: 10,
-                        paddingVertical: 4,
-                      }}
-                    >
-                      <Text style={{ color: '#FFFFFF', fontSize: 10.5, fontWeight: '800' }}>
-                        {isClearWin ? '★ STAYODDS PICK' : '★ CLOSE CALL'}
-                      </Text>
-                    </View>
-                    {margin != null && margin > 0 ? (
-                      <View
-                        style={{
-                          position: 'absolute',
-                          bottom: 10,
-                          right: 10,
-                          backgroundColor: 'rgba(20, 18, 16, 0.78)',
-                          borderRadius: 999,
-                          paddingHorizontal: 9,
-                          paddingVertical: 4,
-                        }}
-                      >
-                        <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>+{margin} pts ahead</Text>
-                      </View>
-                    ) : null}
-                  </View>
-
-                  <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
-                      <Text
-                        style={{
-                          fontSize: 54,
-                          fontWeight: '900',
-                          color: sc.orange,
-                          letterSpacing: -2.4,
-                          lineHeight: 56,
-                        }}
-                      >
-                        {winEntry.odds.greatStayOdds != null ? `${winEntry.odds.greatStayOdds}%` : '—'}
-                      </Text>
-                      <View style={{ backgroundColor: sc.pill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-                        <Text style={{ fontSize: 11, fontWeight: '800', color: sc.deep }}>
-                          {winEntry.odds.statusBadge}
-                        </Text>
-                      </View>
-                    </View>
-                    <Text style={{ fontSize: 21, fontWeight: '900', color: sc.ink, lineHeight: 25, letterSpacing: -0.4 }} numberOfLines={2}>
-                      {isClearWin ? winEntry.hotel.name : pick.title}
-                    </Text>
-                    <Text style={{ fontSize: 13, color: sc.sub, fontWeight: '600' }} numberOfLines={1}>
-                      {winEntry.hotel.location}, {winEntry.hotel.country}
-                      {runnerEntry ? ` · vs ${runnerEntry.hotel.name} (${runnerEntry.odds.greatStayOdds ?? '—'}%)` : ''}
-                    </Text>
-                  </View>
-                </View>
-              ) : (
-                <Text style={[styles.pickTitle, { color: sc.ink, fontWeight: '800', letterSpacing: -0.3 }]}>{pick.title}</Text>
-              )}
-
-              {/* Crisp Pure-White ShareCardV2 Verdict Pills */}
-              <View style={{ gap: 7 }}>
-                {pick.why.map((line) => (
-                  <View
-                    key={line}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'flex-start',
-                      gap: 8,
-                      backgroundColor: sc.pill,
-                      borderRadius: 14,
-                      paddingHorizontal: 13,
-                      paddingVertical: 9,
-                      borderWidth: 1,
-                      borderColor: sc.border,
-                    }}
-                  >
-                    <Ionicons name="checkmark-circle" size={16} color={sc.orange} style={{ marginTop: 1 }} />
-                    <Text style={[styles.pickLine, { color: sc.ink, marginBottom: 0, flex: 1, fontWeight: '600' }]}>{line}</Text>
-                  </View>
-                ))}
-                {pick.consider.map((line) => (
-                  <View
-                    key={line}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'flex-start',
-                      gap: 8,
-                      backgroundColor: isDark ? '#241F1B' : 'rgba(255,255,255,0.68)',
-                      borderRadius: 14,
-                      paddingHorizontal: 13,
-                      paddingVertical: 8,
-                    }}
-                  >
-                    <Ionicons name="information-circle-outline" size={16} color={sc.deep} style={{ marginTop: 1 }} />
-                    <Text style={[styles.pickLine, { color: sc.sub, marginBottom: 0, flex: 1 }]}>{line}</Text>
-                  </View>
-                ))}
-              </View>
-
-              <Text style={[styles.pickFoot, { color: sc.muted }]}>
-                stayodds.com · Worked out from real scores, review counts and awards below. Nothing is estimated.
-              </Text>
+              <Pressable
+                onPress={handleShareVsLink}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  paddingHorizontal: 12,
+                  paddingVertical: 8,
+                  borderRadius: 999,
+                  backgroundColor: copiedLink ? '#16A34A' : sc.pill,
+                  borderWidth: 1,
+                  borderColor: copiedLink ? '#16A34A' : sc.border,
+                }}
+              >
+                <Ionicons name={copiedLink ? 'checkmark' : 'link-outline'} size={14} color={copiedLink ? '#FFFFFF' : sc.ink} />
+                <Text style={{ color: copiedLink ? '#FFFFFF' : sc.ink, fontSize: 12, fontWeight: '700' }}>
+                  {copiedLink ? 'Copied' : 'Copy Link'}
+                </Text>
+              </Pressable>
             </View>
           );
         })() : null}

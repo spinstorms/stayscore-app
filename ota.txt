@@ -39,3 +39,5 @@ Remove rating dates
 2026-12-01 13:41 UTC Add prominent red YouTube Watch pill in Home screen top-right bar feeding into @TheUnchartedItinerary hotel reviews
 
 2026-12-01 13:58 UTC Use crisp bundled 2.5K local hero images (Maldives, Bora Bora, Seychelles, Bali) on Home banner with clickable top-rated hotel spotlights (zero blur, zero server bandwidth)
+
+2026-12-01 14:04 UTC Option A Apple Design Award Compare tab redesign: Photo-First VS Stage with floating VS orb, clean single-row action bar, compact no-image Winner Verdict Strip, and collapsible Curated Matchups drawer
