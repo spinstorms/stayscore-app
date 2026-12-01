@@ -14,6 +14,7 @@ import {
 } from '../lib/insights';
 import { formatPersonalScore, FOLD_DIVISION_BAND, useFoldablePosture } from '../lib/layout';
 import { lightImpact } from '../lib/haptics';
+import { routes } from '../lib/nav';
 import { Alternative, HotelExtras, HotelRanks, NearbyHotel, loadGuestRanks, ordinal, RankEntry } from '../lib/ranks';
 import { getPropertyStatusMeta } from '../lib/propertyStatus';
 import { computeStayOdds, getTonePalette, getTripAdvisorUrl, isScoreUnverified } from '../lib/scoring';
@@ -445,6 +446,17 @@ export function HotelDetailContent({
       >
         <Ionicons name="share-outline" size={15} color={sc.deep} />
         <Text style={[styles.scActionText, { color: sc.ink }]}>{t('Share Card')}</Text>
+      </Pressable>
+
+      <Pressable
+        style={[styles.scActionBtn, { backgroundColor: sc.card, borderColor: sc.border }]}
+        onPress={() => {
+          lightImpact();
+          router.push(routes.insights() as never);
+        }}
+      >
+        <Ionicons name="stats-chart-outline" size={15} color={sc.deep} />
+        <Text style={[styles.scActionText, { color: sc.ink }]}>{t('Insights')}</Text>
       </Pressable>
     </View>
   );
@@ -1903,10 +1915,13 @@ const styles = StyleSheet.create({
   },
   scActionRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   },
   scActionBtn: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: '22%',
+    minWidth: 96,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
