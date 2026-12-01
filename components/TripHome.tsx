@@ -396,8 +396,8 @@ export function TripHome() {
           style={[
             styles.heroInner,
             {
-              paddingTop: insets.top + 54,
-              paddingBottom: insets.bottom + 30,
+              paddingTop: insets.top + 52,
+              paddingBottom: 24,
               paddingLeft: width >= 600 ? sideInset + 24 : insets.left + 16,
               paddingRight: width >= 600 ? sideInset + 24 : insets.right + 16,
               maxWidth: width >= 600 ? 640 + sideInset * 2 : undefined,
@@ -412,7 +412,7 @@ export function TripHome() {
           </View>
           <Text style={styles.h1}>{t('Where to next?')}</Text>
 
-          {/* Smart "Where to go" search pill */}
+          {/* 1. Smart "Where to go" search pill */}
           <View
             style={[
               styles.searchPill,
@@ -441,25 +441,37 @@ export function TripHome() {
             </Pressable>
           </View>
 
-          {/* Clean single-row Trip Planner CTA + quick destination pills (zero extra icons) */}
+          {/* 2. Prominent Hero Trip Planner Button */}
+          <Pressable
+            onPress={() => {
+              lightImpact();
+              router.push(routes.trips() as never);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t('Open Trip Planner')}
+            style={styles.heroTripBtn}
+          >
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.heroTripTitle} numberOfLines={1}>
+                {tripCollections.length
+                  ? `${t('Trip Planner')} · ${tripCollections.length} ${tripCollections.length === 1 ? 'trip' : 'trips'}`
+                  : t('Multi-Hotel Trip Planner')}
+              </Text>
+              <Text style={styles.heroTripSub} numberOfLines={1}>
+                {t('Live nightly rates · Route map · Share card')}
+              </Text>
+            </View>
+            <View style={styles.heroTripGoPill}>
+              <Text style={styles.heroTripGoText}>{t('Plan →')}</Text>
+            </View>
+          </Pressable>
+
+          {/* 3. Quick destination pills */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.discoveryRow}
           >
-            <Pressable
-              onPress={() => {
-                lightImpact();
-                router.push(routes.trips() as never);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={t('Open Trip Planner')}
-              style={[styles.discoveryChip, { backgroundColor: '#E8501A', borderColor: 'rgba(255,255,255,0.45)' }]}
-            >
-              <Text style={[styles.discoveryChipText, { fontWeight: '800' }]}>
-                {tripCollections.length ? `${t('Trip Planner')} (${tripCollections.length})` : t('Trip Planner →')}
-              </Text>
-            </Pressable>
             {DISCOVERY_CHIPS.slice(0, 4).map((chip) => {
               const active = query.toLowerCase() === chip.query.toLowerCase();
               return (
@@ -490,10 +502,10 @@ export function TripHome() {
           }}
           style={[styles.scrollHint, { left: insets.left + 16, bottom: insets.bottom + 14 }]}
           accessibilityRole="button"
-          accessibilityLabel={t('Scroll for trip planner and picks')}
+          accessibilityLabel={t('Scroll for filmed stays and picks')}
         >
           <Ionicons name="chevron-down" size={14} color="rgba(255,255,255,0.88)" />
-          <Text style={styles.scrollHintText}>{t('Explore below')}</Text>
+          <Text style={styles.scrollHintText}>{t('Filmed stays & picks')}</Text>
         </Pressable>
       </View>
 
@@ -662,7 +674,44 @@ export function TripHome() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.sand },
-  hero: { justifyContent: 'center', overflow: 'visible', backgroundColor: Colors.navy },
+  hero: { justifyContent: 'flex-start', overflow: 'visible', backgroundColor: Colors.navy },
+  heroTripBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: 'rgba(20, 18, 16, 0.72)',
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.34)',
+    paddingLeft: 16,
+    paddingRight: 10,
+    paddingVertical: 10,
+  },
+  heroTripTitle: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontFamily: Fonts.sansExtra,
+    fontWeight: '800',
+    letterSpacing: -0.2,
+  },
+  heroTripSub: {
+    color: 'rgba(255, 255, 255, 0.82)',
+    fontSize: 12,
+    fontFamily: Fonts.sans,
+    marginTop: 1,
+  },
+  heroTripGoPill: {
+    backgroundColor: '#E8501A',
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+  },
+  heroTripGoText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontFamily: Fonts.sansBold,
+    fontWeight: '800',
+  },
   bodyWrap: { position: 'relative', zIndex: 2 },
   searchPill: {
     flexDirection: 'row',

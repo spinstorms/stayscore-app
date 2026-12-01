@@ -890,16 +890,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         ]}
         contentInsetAdjustmentBehavior="never"
       >
-        {!embedded ? <UnchartedHubBar active="trips" /> : null}
-
-        {!embedded ? (
-          <View style={styles.headerBlock}>
-            <Text style={[styles.eyebrow, { color: sc.deep }]}>{t('Trip Builder')}</Text>
-            <Text style={[styles.h1, { color: sc.ink }]}>{t('Plan & Map Your Luxury Trip')}</Text>
-          </View>
-        ) : null}
-
-        {/* Trip selector pills + New Trip CTA */}
+        {/* Trip selector pills + New Trip CTA right at the top */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tripTabs}>
           {tripCollections.map((trip) => {
             const on = activeTrip?.id === trip.id;
@@ -938,11 +929,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
 
         {!activeTrip ? (
           <View style={[styles.emptyCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}>
-            <Text style={[styles.emptyTitle, { color: sc.ink }]}>Start your first itinerary</Text>
-            <Text style={[styles.emptySub, { color: sc.sub }]}>
-              Pick hotels, plot them on the map, add flights or transfers between stops, then save straight to Calendar.
-            </Text>
-
+            <Text style={[styles.emptyTitle, { color: sc.ink }]}>Start your first trip</Text>
             <View style={styles.emptyActions}>
               <Pressable
                 onPress={() => {
@@ -966,7 +953,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               ) : null}
             </View>
 
-            <Text style={[styles.starterHeading, { color: sc.deep }]}>OR START WITH A CURATED ROUTE</Text>
+            <Text style={[styles.starterHeading, { color: sc.deep }]}>1-TAP STARTER ROUTES</Text>
             <View style={twoCol ? styles.starterGridWide : styles.starterStack}>
               {STARTER_TRIPS.map((tpl) => (
                 <Pressable
@@ -980,32 +967,97 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 >
                   <Text style={[styles.starterTitle, { color: sc.ink }]}>{tpl.name}</Text>
                   <Text style={[styles.starterSub, { color: sc.sub }]}>{tpl.subtitle}</Text>
-                  <Text style={[styles.starterTap, { color: sc.orange }]}>Create 3-stop trip →</Text>
+                  <Text style={[styles.starterTap, { color: sc.orange }]}>Launch →</Text>
                 </Pressable>
               ))}
             </View>
           </View>
         ) : (
           <>
-            {/* Active Trip Summary + Compact Dropdowns + Streamlined Action Bar */}
+            {/* 1. Interactive Route Map Moved Right to the Top (on stacked screens) */}
+            {!twoCol && orderedStopHotels.length > 0 ? (
+              <TripRouteMap
+                stops={orderedStopHotels}
+                totalNights={totalNights}
+                estimatedTotal={estimatedTotal}
+                estimatedTotalLabel={estimatedTotalLocal != null ? fmtLocal(estimatedTotalLocal) : null}
+                avgOdds={avgOdds}
+                height={240}
+                onSelectStop={(h) => router.push({ pathname: '/hotel/[id]', params: { id: h.id } })}
+                onOpenFullMap={handleOpenFullMap}
+              />
+            ) : null}
+
+            {/* 2. Fun Attention-Grabber Hero Card: % StayOdds + Total Price Front & Center */}
             <View style={[styles.summaryCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}>
-              <View style={styles.summaryTopRow}>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={[styles.summaryEyebrow, { color: sc.deep }]}>ACTIVE ITINERARY</Text>
-                  <Text style={[styles.summaryTitle, { color: sc.ink }]} numberOfLines={2}>
-                    {activeTrip.name}
+              <View style={styles.heroStatsGrid}>
+                {/* Left Big Spotlight: % StayOdds */}
+                <View
+                  style={[
+                    styles.heroStatTile,
+                    {
+                      backgroundColor: isDark ? '#2B1F19' : '#FFF3EA',
+                      borderColor: isDark ? '#543322' : '#F6C5A8',
+                    },
+                  ]}
+                >
+                  <Text style={[styles.heroStatBig, { color: sc.orange }]}>
+                    {avgOdds != null ? `${avgOdds}%` : '—'}
+                  </Text>
+                  <Text style={[styles.heroStatLbl, { color: sc.deep }]}>TRIP STAYODDS</Text>
+                  <Text style={[styles.heroStatSub, { color: sc.sub }]} numberOfLines={1}>
+                    {orderedStopHotels.length} {orderedStopHotels.length === 1 ? 'stop' : 'stops'} · {totalNights} nights
                   </Text>
                 </View>
 
-                {avgOdds != null ? (
-                  <View style={styles.avgOddsBox}>
-                    <Text style={[styles.avgOddsNum, { color: sc.orange }]}>{avgOdds}%</Text>
-                    <Text style={[styles.avgOddsLbl, { color: sc.deep }]}>AVG STAYODDS</Text>
+                {/* Right Big Spotlight: Total Price (Tap to Refresh Live Rates) */}
+                <Pressable
+                  onPress={() => {
+                    lightImpact();
+                    if (hasLiveCapable) fetchLiveRatesForTrip(true);
+                    else setCurrencyMenuOpen(true);
+                  }}
+                  style={[
+                    styles.heroStatTile,
+                    {
+                      backgroundColor: liveCount > 0 ? sc.okBg : sc.pillBg,
+                      borderColor: liveCount > 0 ? sc.okText : sc.cardBorder,
+                    },
+                  ]}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    {fetchingLive ? <ActivityIndicator size="small" color={sc.okText} /> : null}
+                    <Text
+                      style={[
+                        styles.heroPriceBig,
+                        { color: liveCount > 0 ? sc.okText : sc.ink },
+                      ]}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.72}
+                    >
+                      {estimatedTotalLocal != null ? fmtLocal(estimatedTotalLocal) : 'Add dates'}
+                    </Text>
                   </View>
-                ) : null}
+                  <Text
+                    style={[
+                      styles.heroStatLbl,
+                      { color: liveCount > 0 ? sc.okText : sc.deep },
+                    ]}
+                  >
+                    {fetchingLive
+                      ? 'CHECKING LIVE…'
+                      : liveCount > 0
+                      ? `LIVE TOTAL · ${liveCount}/${schedule.length} LIVE`
+                      : 'EST. TRIP TOTAL'}
+                  </Text>
+                  <Text style={[styles.heroStatSub, { color: sc.sub }]} numberOfLines={1}>
+                    {hasLiveCapable && liveCount === 0 ? 'Tap for live prices' : `${currency} · ${totalNights}n`}
+                  </Text>
+                </Pressable>
               </View>
 
-              {/* Start Date + Compact Month & Currency Dropdowns + Budget Pill */}
+              {/* Single Clean Compact Controls Row */}
               <View style={styles.metaBarRow}>
                 <View style={[styles.dateStepper, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}>
                   <Pressable onPress={() => shiftStartDate(activeTrip.id, -1)} style={styles.dateStepBtn} hitSlop={6}>
@@ -1026,19 +1078,6 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 <Pressable
                   onPress={() => {
                     lightImpact();
-                    setMonthMenuOpen(true);
-                  }}
-                  style={[styles.statPill, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
-                >
-                  <Text style={[styles.statPillText, { color: sc.ink }]}>
-                    {activeTrip.targetMonth ? getMonthShortName(activeTrip.targetMonth) : 'Any month'}
-                  </Text>
-                  <Ionicons name="chevron-down" size={13} color={sc.muted} />
-                </Pressable>
-
-                <Pressable
-                  onPress={() => {
-                    lightImpact();
                     setCurrencyMenuOpen(true);
                   }}
                   style={[styles.statPill, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
@@ -1049,49 +1088,21 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   <Ionicons name="chevron-down" size={13} color={sc.muted} />
                 </Pressable>
 
-                <View style={[styles.statPill, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}>
+                <Pressable
+                  onPress={() => {
+                    lightImpact();
+                    setMonthMenuOpen(true);
+                  }}
+                  style={[styles.statPill, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
+                >
                   <Text style={[styles.statPillText, { color: sc.ink }]}>
-                    {orderedStopHotels.length} stops · {totalNights}n
+                    {activeTrip.targetMonth ? getMonthShortName(activeTrip.targetMonth) : 'Month'}
                   </Text>
-                </View>
-
-                {estimatedTotalLocal != null ? (
-                  <View style={[styles.statPill, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}>
-                    <Text style={[styles.statPillText, { color: liveCount > 0 ? sc.okText : sc.ink }]}>
-                      {liveCount > 0 ? `Live ${fmtLocal(estimatedTotalLocal)}` : `Est. ${fmtLocal(estimatedTotalLocal)}`}
-                    </Text>
-                  </View>
-                ) : null}
-
-                {hasLiveCapable ? (
-                  <Pressable
-                    onPress={() => {
-                      lightImpact();
-                      fetchLiveRatesForTrip(true);
-                    }}
-                    disabled={fetchingLive}
-                    style={[
-                      styles.statPill,
-                      {
-                        backgroundColor: sc.okBg,
-                        borderColor: sc.okText,
-                        opacity: fetchingLive ? 0.75 : 1,
-                      },
-                    ]}
-                  >
-                    {fetchingLive ? <ActivityIndicator size="small" color={sc.okText} /> : null}
-                    <Text style={[styles.statPillText, { color: sc.okText }]}>
-                      {fetchingLive
-                        ? 'Checking live…'
-                        : liveCount > 0
-                        ? `${liveCount}/${schedule.length} Live`
-                        : 'Get Live Prices'}
-                    </Text>
-                  </Pressable>
-                ) : null}
+                  <Ionicons name="chevron-down" size={13} color={sc.muted} />
+                </Pressable>
               </View>
 
-              {/* Streamlined 3-Button Action Bar */}
+              {/* Single Row 3-Action Bar */}
               <View style={styles.actionRow}>
                 <Pressable
                   onPress={() => {
@@ -1099,9 +1110,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     setPickerSearch('');
                     setPickerOpen(true);
                   }}
-                  style={[styles.primaryCta, { backgroundColor: sc.orange }]}
+                  style={[styles.primaryCta, { backgroundColor: sc.orange, flex: 1 }]}
                 >
-                  <Text style={styles.primaryCtaText}>+ Add Hotels</Text>
+                  <Text style={styles.primaryCtaText} numberOfLines={1}>+ Hotels</Text>
                 </Pressable>
 
                 <Pressable
@@ -1116,10 +1127,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     {
                       backgroundColor: '#1B1A17',
                       opacity: schedule.length ? 1 : 0.45,
+                      flex: 1.15,
                     },
                   ]}
                 >
-                  <Text style={styles.primaryCtaText}>Share Card + Map</Text>
+                  <Text style={styles.primaryCtaText} numberOfLines={1}>Share Card</Text>
                 </Pressable>
 
                 <Pressable
@@ -1132,7 +1144,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     { backgroundColor: sc.pillBg, borderColor: sc.cardBorder },
                   ]}
                 >
-                  <Text style={[styles.secondaryCtaText, { color: sc.ink }]}>Export &amp; More</Text>
+                  <Text style={[styles.secondaryCtaText, { color: sc.ink }]}>More</Text>
                   <Ionicons name="chevron-down" size={13} color={sc.muted} />
                 </Pressable>
               </View>
@@ -1140,7 +1152,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               {toast ? <Text style={[styles.toastText, { color: sc.deep }]}>✓ {toast}</Text> : null}
             </View>
 
-            {/* Unfolded 2-column Magazine Spread (Map left, Timeline right) vs Folded Stacked */}
+            {/* Unfolded 2-column Magazine Spread (Map left, Timeline right) vs Folded Timeline */}
             {twoCol && orderedStopHotels.length > 0 ? (
               <View style={styles.splitColumns}>
                 <View style={styles.leftMapCol}>
@@ -1154,49 +1166,12 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     onSelectStop={(h) => router.push({ pathname: '/hotel/[id]', params: { id: h.id } })}
                     onOpenFullMap={handleOpenFullMap}
                   />
-                  {estimatedTotalLocal != null ? (
-                    <View style={[styles.budgetCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}>
-                      <Text style={[styles.summaryEyebrow, { color: sc.deep }]}>
-                        {liveCount > 0 ? `LIVE + ESTIMATED BUDGET (${currency})` : `ESTIMATED TRIP BUDGET (${currency})`}
-                      </Text>
-                      <View style={styles.budgetRow}>
-                        <Text style={[styles.budgetLbl, { color: sc.sub }]}>
-                          Hotels ({totalNights} nights{liveCount > 0 ? ` · ${liveCount}/${schedule.length} live` : ''})
-                        </Text>
-                        <Text style={[styles.budgetVal, { color: sc.ink }]}>{fmtLocal(hotelSubtotalLocal)}</Text>
-                      </View>
-                      <View style={styles.budgetRow}>
-                        <Text style={[styles.budgetLbl, { color: sc.sub }]}>Flights & Transfers</Text>
-                        <Text style={[styles.budgetVal, { color: sc.ink }]}>{fmtLocal(transportSubtotalLocal)}</Text>
-                      </View>
-                      <View style={[styles.budgetRow, styles.budgetTotalRow, { borderTopColor: sc.cardBorder }]}>
-                        <Text style={[styles.budgetTotalLbl, { color: sc.ink }]}>
-                          {liveCount === schedule.length && schedule.length > 0 ? 'Live Trip Total' : 'Estimated Total'}
-                        </Text>
-                        <Text style={[styles.budgetTotalVal, { color: sc.orange }]}>{fmtLocal(estimatedTotalLocal)}</Text>
-                      </View>
-                    </View>
-                  ) : null}
                 </View>
 
                 <View style={styles.rightTimelineCol}>{renderTimeline()}</View>
               </View>
             ) : (
-              <View style={{ gap: 14 }}>
-                {orderedStopHotels.length > 0 ? (
-                  <TripRouteMap
-                    stops={orderedStopHotels}
-                    totalNights={totalNights}
-                    estimatedTotal={estimatedTotal}
-                    estimatedTotalLabel={estimatedTotalLocal != null ? fmtLocal(estimatedTotalLocal) : null}
-                    avgOdds={avgOdds}
-                    height={230}
-                    onSelectStop={(h) => router.push({ pathname: '/hotel/[id]', params: { id: h.id } })}
-                    onOpenFullMap={handleOpenFullMap}
-                  />
-                ) : null}
-                {renderTimeline()}
-              </View>
+              renderTimeline()
             )}
           </>
         )}
@@ -1772,7 +1747,21 @@ const styles = StyleSheet.create({
   starterTitle: { fontSize: 15, fontWeight: '800' },
   starterSub: { fontSize: 12.5 },
   starterTap: { fontSize: 12.5, fontWeight: '800', marginTop: 4 },
-  summaryCard: { borderRadius: 24, borderWidth: 1, padding: 16, gap: 11 },
+  summaryCard: { borderRadius: 24, borderWidth: 1, padding: 14, gap: 11 },
+  heroStatsGrid: { flexDirection: 'row', gap: 10 },
+  heroStatTile: {
+    flex: 1,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 2,
+    justifyContent: 'center',
+  },
+  heroStatBig: { fontSize: 36, fontWeight: '900', letterSpacing: -1.2, lineHeight: 38 },
+  heroPriceBig: { fontSize: 28, fontWeight: '900', letterSpacing: -0.8, lineHeight: 34 },
+  heroStatLbl: { fontSize: 10, fontWeight: '900', letterSpacing: 0.9, marginTop: 2 },
+  heroStatSub: { fontSize: 12, fontWeight: '600', marginTop: 1 },
   summaryTopRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
   summaryEyebrow: { fontSize: 10.5, fontWeight: '800', letterSpacing: 1.1 },
   summaryTitle: { fontSize: 22, fontWeight: '900', letterSpacing: -0.4, marginTop: 2 },

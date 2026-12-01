@@ -31,3 +31,4 @@ Remove rating dates
 2026-12-01 04:48 UTC Remove calendar, currency and button icons from Trip Planner UI + update v1.0.1 App Store metadata & artwork
 2026-12-01 06:02 UTC Declutter 3D Maps beside Duo rail, promote Trips to main tab/rail, redesign minimal Home screen with Trip Planner card, HD bstatic & Bora Bora hero
 2026-12-01 06:06 UTC Fix Duo rail Live Activity collision (single compact menu pill) + edge-to-edge full-bleed hotel hero photo behind Duo rail with rail-safe card/CTA padding
+2026-12-01 09:49 UTC Upper Home hero + dedicated Trip Planner hero button; Trip Planner map at top + punchy % StayOdds & Total Price spotlight scoreboard
