@@ -157,6 +157,7 @@ export function legTimesLine(lt: LegTimes): string | null {
   if (!lt.arriveLocal && !lt.arriveHome) return null;
   const parts: string[] = [];
   if (lt.arriveLocal) parts.push(`lands ${lt.arriveLocal}${lt.arrivePlace ? ` ${lt.arrivePlace}` : ''}`);
-  if (lt.arriveHome) parts.push(`${lt.arriveHome} ${lt.homeName}`);
+  if (lt.arriveHome && lt.arriveHome === lt.arriveLocal) parts.push(`same time as ${lt.homeName}`);
+  else if (lt.arriveHome) parts.push(`${lt.arriveHome} ${lt.homeName}`);
   return parts.join(' · ');
 }

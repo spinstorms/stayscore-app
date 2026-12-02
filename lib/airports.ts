@@ -229,19 +229,30 @@ export function airportsInText(text?: string | null): Airport[] {
   return found.sort((x, y) => x.at - y.at).map((f) => f.a);
 }
 
-/** A sensible home airport from the phone's region, used only when a trip's flights don't say where home is. */
+/** A sensible home airport from the phone's time zone (e.g. Europe/London → LHR), used only when a trip's flights don't say where home is.
+ * (Not the language setting: many UK phones are set to US English.) */
 export function homeAirportGuess(): Airport | null {
-  let region = '';
+  let zone = '';
   try {
-    region = (Intl.DateTimeFormat().resolvedOptions().locale.split('-')[1] || '').toUpperCase();
+    zone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
   } catch {
-    region = '';
+    zone = '';
   }
-  const byRegion: Record<string, string> = { GB: 'LHR', IE: 'DUB', FR: 'CDG', DE: 'FRA', NL: 'AMS', ES: 'MAD', IT: 'FCO', US: 'JFK', CA: 'YYZ', AU: 'SYD', SG: 'SIN', AE: 'DXB', ID: 'CGK', TH: 'BKK' };
-  return airportByCode(byRegion[region]);
+  const byZone: Record<string, string> = {
+    'Europe/London': 'LHR', 'Europe/Dublin': 'DUB', 'Europe/Paris': 'CDG', 'Europe/Berlin': 'FRA', 'Europe/Amsterdam': 'AMS',
+    'Europe/Madrid': 'MAD', 'Europe/Rome': 'FCO', 'Europe/Zurich': 'ZRH', 'Europe/Vienna': 'VIE', 'Europe/Lisbon': 'LIS',
+    'Asia/Dubai': 'DXB', 'Asia/Singapore': 'SIN', 'Asia/Jakarta': 'CGK', 'Asia/Makassar': 'DPS', 'Asia/Bangkok': 'BKK',
+    'Asia/Hong_Kong': 'HKG', 'Asia/Tokyo': 'HND', 'Australia/Sydney': 'SYD', 'Australia/Melbourne': 'MEL',
+    'America/New_York': 'JFK', 'America/Chicago': 'ORD', 'America/Denver': 'DEN', 'America/Los_Angeles': 'LAX', 'America/Toronto': 'YYZ',
+  };
+  if (byZone[zone]) return airportByCode(byZone[zone]);
+  // otherwise any listed airport in the same zone
+  for (const code of Object.keys(TZ_LOOKUP())) if (TZ_LOOKUP()[code] === zone) return airportByCode(code);
+  return null;
 }
 
 /** IANA time zone of each listed airport (for "lands 19:05 Singapore · 11:05 at home"). */
+const TZ_LOOKUP = () => TZ;
 const TZ: Record<string, string> = {
   LHR: 'Europe/London', LGW: 'Europe/London', STN: 'Europe/London', LTN: 'Europe/London', LCY: 'Europe/London', MAN: 'Europe/London',
   BHX: 'Europe/London', EDI: 'Europe/London', GLA: 'Europe/London', BRS: 'Europe/London', NCL: 'Europe/London', DUB: 'Europe/Dublin',

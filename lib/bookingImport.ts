@@ -1,3 +1,4 @@
+import { airportByCode, airportsInText, airportTimeZone, localTimeToDate } from './airports';
 /**
  * Reads booking confirmations (email text, a shared PDF's text, text recognised in a screenshot, or calendar
  * events) and pulls out flights, boats / seaplanes / trains / transfers and hotel stays.
@@ -24,6 +25,8 @@ export interface ImportedLeg {
   departTime?: string;
   arriveTime?: string;
   arriveDate?: string;
+  /** e.g. "2h 15m", worked out from the times and airport time zones */
+  duration?: string;
   bookingRef?: string;
   seat?: string;
   terminal?: string;
@@ -175,6 +178,20 @@ function bookingRefNear(text: string): string | undefined {
   return undefined;
 }
 
+/** "2h 15m" from local departure/arrival times and both airports' time zones. */
+function flightDuration(date?: string, dep?: string, arr?: string, from?: string, to?: string): string | undefined {
+  const fz = airportTimeZone(from);
+  const tz = airportTimeZone(to);
+  if (!date || !dep || !arr || !fz || !tz) return undefined;
+  const d = localTimeToDate(date, dep, fz);
+  let a = localTimeToDate(date, arr, tz);
+  if (!d || !a) return undefined;
+  while (a.getTime() <= d.getTime()) a = new Date(a.getTime() + 86400000);
+  const mins = Math.round((a.getTime() - d.getTime()) / 60000);
+  if (mins <= 0 || mins > 20 * 60) return undefined;
+  return `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, '0')}m`;
+}
+
 function parseFlights(text: string, source: string, now: Date): ImportedLeg[] {
   const upper = text.toUpperCase();
   const dates = findDates(text, now);
@@ -209,9 +226,17 @@ function parseFlights(text: string, source: string, now: Date): ImportedLeg[] {
     const pair = windowText.match(/\(?\b([A-Z]{3})\b\)?\s*(?:-|–|—|→|>|TO)\s*\(?\b([A-Z]{3})\b\)?/);
     let fromCode: string | undefined;
     let toCode: string | undefined;
+    // airports written by name ("Heathrow (London)", "Keflavik (Reykjavik)") in this flight's own text
+    const named = airportsInText(text.slice(start, end)).filter((a) => !KNOWN_AIRLINES[a.code]);
     if (pair && !NOT_AIRPORTS.has(pair[1]) && !NOT_AIRPORTS.has(pair[2]) && pair[1] !== pair[2]) {
       fromCode = pair[1];
       toCode = pair[2];
+    } else if (named.length >= 2 && named[0].code !== named[1].code) {
+      fromCode = named[0].code;
+      toCode = named[1].code;
+    } else if (airports.length >= 2 && airports[0] !== airports[1] && airportByCode(airports[0]) && airportByCode(airports[1])) {
+      fromCode = airports[0];
+      toCode = airports[1];
     } else if (airports.length >= 2 && airports[0] !== airports[1]) {
       fromCode = airports[0];
       toCode = airports[1];
@@ -237,6 +262,7 @@ function parseFlights(text: string, source: string, now: Date): ImportedLeg[] {
       date: d?.iso,
       departTime: t1?.hhmm,
       arriveTime: t2?.hhmm,
+      duration: flightDuration(d?.iso, t1?.hhmm, t2?.hhmm, fromCode, toCode),
       seat: seat?.[1],
       terminal: terminal?.[1],
       bookingRef: bookingRefNear(text),

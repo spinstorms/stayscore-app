@@ -1092,6 +1092,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           date: lg.date,
           departTime: lg.departTime,
           arriveTime: lg.arriveTime,
+          duration: lg.duration,
           fromCode: lg.fromCode,
           toCode: lg.toCode,
           bookingRef: lg.bookingRef,
@@ -1407,7 +1408,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 </Text>
                 <Text style={[styles.legMeta, { color: sc.sub }]} numberOfLines={1}>
                   {[
-                    leg.date ? `${formatFullDateIso(leg.date)}${leg.departTime ? ` ${leg.departTime}` : ''}` : null,
+                    leg.date ? `${formatFullDateIso(leg.date)}${leg.departTime ? ` ${leg.departTime}${leg.arriveTime ? `–${leg.arriveTime}` : ''}` : ''}` : null,
+                    leg.duration || null,
+                    leg.terminal ? `T${leg.terminal}` : null,
                     leg.seat ? `${t('Seat')} ${leg.seat}` : null,
                     leg.bookingRef ? `${t('Ref')} ${leg.bookingRef}` : null,
                   ]
@@ -1653,7 +1656,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                           </Text>
                           <Text style={[styles.legMeta, { color: sc.sub }]} numberOfLines={1}>
                             {[
-                              leg.date ? `${formatFullDateIso(leg.date)}${leg.departTime ? ` ${leg.departTime}` : ''}` : null,
+                              leg.date ? `${formatFullDateIso(leg.date)}${leg.departTime ? ` ${leg.departTime}${leg.arriveTime ? `–${leg.arriveTime}` : ''}` : ''}` : null,
                               distKm != null ? `${fmtNum(distKm)} km` : null,
                               leg.duration,
                               leg.carrier,
