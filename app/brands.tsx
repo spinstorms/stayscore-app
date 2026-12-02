@@ -11,6 +11,7 @@ import { resolveBrandLogoSource } from '../lib/bundledMedia';
 import { SITE_URL } from '../lib/siteInsights';
 import { useStayOdds } from '../lib/store';
 import { useThemeColors } from '../lib/theme';
+import { routes } from '../lib/nav';
 
 const SLUG_MAP: Record<string, string> = {
   accor: 'accor',
@@ -238,7 +239,7 @@ export default function BrandsScreen() {
                   onPress={() => {
                     const slug = brandSlug(pickedBrand.name);
                     setPickedBrand(null);
-                    router.push({ pathname: '/(tabs)/(insights)/insights', params: { brand: slug } } as never);
+                    router.push(`${routes.insights()}?brand=${encodeURIComponent(slug)}` as never);
                   }}
                   style={{
                     flexDirection: 'row',

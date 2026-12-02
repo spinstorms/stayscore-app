@@ -1475,10 +1475,7 @@ export function StayOddsHomeScreen() {
                 <Pressable
                   onPress={() => {
                     lightImpact();
-                    router.push({
-                      pathname: '/(tabs)/(insights)/insights',
-                      params: { brand: activeBrandInsights.slug },
-                    } as never);
+                    router.push(`${routes.insights()}?brand=${encodeURIComponent(activeBrandInsights.slug)}` as never);
                   }}
                   style={{
                     backgroundColor: '#E8501A',

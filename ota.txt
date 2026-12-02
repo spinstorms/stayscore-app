@@ -84,3 +84,4 @@ Remove rating dates
 2026-12-02T17:34:22Z booking import: several bookings in one screenshot/email (e.g. same hotel twice) become separate stops; later imports add a repeat stop instead of moving the first
 2026-12-02T17:36:25Z trip map: flight lines even when only a flight number was entered (airports from notes, nearest airport to the hotel, home airport), live plane along the route during the flight
 2026-12-02T17:40:04Z trips: listed in date order (next trip first), planner opens on the next trip
+2026-12-02T17:45:43Z Brand Report button opens the brand report (was falling back to Explore on iPhone/iPad)
