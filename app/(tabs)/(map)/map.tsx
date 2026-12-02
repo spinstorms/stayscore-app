@@ -1,6 +1,7 @@
 import { fmtNum } from '../../../lib/format';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { findNearby, getCurrentLocation, getLocationStatus, requestLocation } from '../../../lib/nearby';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
@@ -123,7 +124,7 @@ export function WorldMapScreen() {
   const viewportId = mapViewportId;
   const setViewportId = setMapViewportId;
 
-  const params = useLocalSearchParams<{ scope?: string; awards?: string; match?: string; trip?: string }>();
+  const params = useLocalSearchParams<{ scope?: string; awards?: string; match?: string; trip?: string; hotel?: string; near?: string; t?: string }>();
   const [scope, setScope] = useState<MapScope>('all');
   const [activeTripId, setActiveTripId] = useState<string | null>(params.trip ? String(params.trip) : null);
   const [awards, setAwards] = useState<AwardFilterId[]>([]);
@@ -410,6 +411,62 @@ export function WorldMapScreen() {
     suppressAreaPrompt();
     mapRef.current?.flyToHotel(selectedHotel, 14.8);
   }, [selectedHotel, suppressAreaPrompt]);
+
+  // Best odds near you: show the blue dot, fly to the user and open the top-scoring hotel around them
+  const [showUserLocation, setShowUserLocation] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const handleNearMe = useCallback(async () => {
+    lightImpact();
+    setLocating(true);
+    try {
+      let status = await getLocationStatus();
+      if (status !== 'always' && status !== 'whenInUse') status = await requestLocation();
+      if (status !== 'always' && status !== 'whenInUse') return;
+      const here = await getCurrentLocation();
+      if (!here) return;
+      setShowUserLocation(true);
+      setActiveTripId(null);
+      setAreaBounds(null);
+      setShowSearchArea(false);
+      setViewportId('world');
+      suppressAreaPrompt();
+      mapRef.current?.flyToCoordinates?.(here.lat, here.lng, 10.5);
+      const best = findNearby(hotels, here, 1)[0];
+      if (best) {
+        setTimeout(() => handleSelectById(best.hotel.id, false, true), 900);
+      }
+    } finally {
+      setLocating(false);
+    }
+  }, [handleSelectById, hotels, setViewportId, suppressAreaPrompt]);
+
+  // Opened from a hotel page ("Show on map"): fly straight to that hotel
+  React.useEffect(() => {
+    const id = params.hotel ? String(params.hotel) : '';
+    if (!id) return;
+    setActiveTripId(null);
+    setAreaBounds(null);
+    setShowSearchArea(false);
+    setViewportId('world');
+    const t1 = setTimeout(() => handleSelectById(id, true, true), 450);
+    return () => clearTimeout(t1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.hotel, params.t]);
+  React.useEffect(() => {
+    if (params.near) void handleNearMe();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.near, params.t]);
+
+  const nearMeButton = nativeMapAvailable ? (
+    <Pressable
+      style={styles.circleIconBtn}
+      onPress={() => void handleNearMe()}
+      accessibilityRole="button"
+      accessibilityLabel="Show the top-scoring hotels near me"
+    >
+      {locating ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Ionicons name="navigate" size={16} color="#FFFFFF" />}
+    </Pressable>
+  ) : null;
 
   const handleFlyToRegion = useCallback(() => {
     lightImpact();
@@ -836,6 +893,7 @@ export function WorldMapScreen() {
           onCameraMove={handleCameraMove}
           mapStyle={mapStyle}
           pinKind={pinKind}
+          showUserLocation={showUserLocation}
         />
       ) : (
         <DotMap
@@ -1078,6 +1136,7 @@ export function WorldMapScreen() {
 
               {nativeMapAvailable ? (
                 <>
+                  {nearMeButton}
                   <Pressable
                     style={styles.circleIconBtn}
                     onPress={handleCycleStyle}
@@ -1177,6 +1236,27 @@ export function WorldMapScreen() {
             </Pressable>
             {nativeMapAvailable ? (
               <Pressable
+                onPress={() => void handleNearMe()}
+                accessibilityRole="button"
+                accessibilityLabel="Show the top-scoring hotels near me"
+              >
+                <GlassSurface
+                  style={[styles.reopenPillGlass, { paddingHorizontal: 11 }]}
+                  fallbackBackground="rgba(13, 21, 28, 0.88)"
+                  fallbackBorderColor="rgba(255, 255, 255, 0.18)"
+                  tintColor="rgba(13, 21, 28, 0.45)"
+                  colorScheme="dark"
+                >
+                  {locating ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <Ionicons name="navigate" size={16} color="#FFFFFF" />
+                  )}
+                </GlassSurface>
+              </Pressable>
+            ) : null}
+            {nativeMapAvailable ? (
+              <Pressable
                 onPress={handleCycleStyle}
                 accessibilityRole="button"
                 accessibilityLabel={`Switch map style, currently ${mapStyleLabel(mapStyle)}`}
@@ -1245,6 +1325,7 @@ export function WorldMapScreen() {
                   </View>
                 </Pressable>
 
+                {nearMeButton}
                 {nativeMapAvailable ? (
                   <Pressable
                     style={styles.circleIconBtn}

@@ -411,6 +411,21 @@ export function HotelDetailContent({
         <Text style={[styles.scActionText, { color: sc.ink }]}>{t('Compare VS')}</Text>
       </Pressable>
 
+      {typeof hotel.lat === 'number' && typeof hotel.lng === 'number' && !(hotel.lat === 0 && hotel.lng === 0) ? (
+        <Pressable
+          style={[styles.scActionBtn, { backgroundColor: sc.card, borderColor: sc.border }]}
+          onPress={() => {
+            lightImpact();
+            router.navigate({ pathname: '/map', params: { hotel: hotel.id, t: String(Date.now()) } } as never);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={`Show ${hotel.name} on the map`}
+        >
+          <Ionicons name="map-outline" size={15} color={sc.deep} />
+          <Text style={[styles.scActionText, { color: sc.ink }]}>{t('Map')}</Text>
+        </Pressable>
+      ) : null}
+
       <Pressable
         style={[
           styles.scActionBtn,

@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image as ExpoImage } from 'expo-image';
+import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
@@ -26,6 +27,7 @@ import { ScoreRing } from './ScoreRing';
 /** Home's first section: the highest-scoring hotels around you, with the score as the hero. */
 export function NearbyTopCard({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h: Hotel) => void }) {
   const { colors, isDark } = useThemeColors();
+  const router = useRouter();
   const [status, setStatus] = useState<LocationStatus>('notDetermined');
   const [here, setHere] = useState<LatLng | null>(null);
   const [busy, setBusy] = useState(false);
@@ -136,9 +138,22 @@ export function NearbyTopCard({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h:
     <View style={styles.wrap}>
       <View style={styles.head}>
         <Ionicons name="navigate" size={15} color="#E8501A" />
-        <Text style={[styles.title, { color: colors.inkPrimary }]} accessibilityRole="header">
+        <Text style={[styles.title, { color: colors.inkPrimary, flex: 1 }]} accessibilityRole="header">
           {t('Top StayOdds near you')}
         </Text>
+        <Pressable
+          onPress={() => {
+            lightImpact();
+            router.navigate({ pathname: '/map', params: { near: '1', t: String(Date.now()) } } as never);
+          }}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t('See the hotels near me on the map')}
+          style={styles.mapLink}
+        >
+          <Ionicons name="map-outline" size={14} color="#E8501A" />
+          <Text style={styles.mapLinkText}>{t('Map')}</Text>
+        </Pressable>
       </View>
       {Platform.OS === 'android' && !isDark ? (
         // Android light (Material You): a list with score rings
@@ -283,6 +298,8 @@ const styles = StyleSheet.create({
   },
   askTitle: { fontSize: 16, fontWeight: '800' },
   askSub: { fontSize: 12.5, marginTop: 2, lineHeight: 17 },
+  mapLink: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, borderWidth: 1.5, borderColor: '#E8501A' },
+  mapLinkText: { color: '#E8501A', fontWeight: '800', fontSize: 13 },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 22, padding: 10 },
   listImg: { width: 60, height: 60, borderRadius: 16 },
   listName: { fontSize: 15, fontWeight: '700', color: '#231A15' },

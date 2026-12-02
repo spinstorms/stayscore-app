@@ -27,6 +27,8 @@ export interface NativeHotelMapHandle {
 
 export interface HotelMapProps {
   hotels: Hotel[];
+  /** show the blue "you are here" dot (location permission already granted) */
+  showUserLocation?: boolean;
   selectedId: string | null;
   onSelect: (id: string) => void;
   colorFor: (h: Hotel) => string;

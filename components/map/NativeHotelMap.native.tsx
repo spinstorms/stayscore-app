@@ -60,6 +60,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       mapStyle,
       satellite,
       pinKind,
+      showUserLocation,
     },
     ref
   ) {
@@ -271,6 +272,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
             mapType: appleMapType as never,
             elevation: 'REALISTIC' as never,
             emphasis: 'AUTOMATIC' as never,
+            isMyLocationEnabled: Boolean(showUserLocation),
           }}
           uiSettings={{
             compassEnabled: false,
@@ -327,6 +329,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         properties={{
           mapType: googleMapType as never,
           isBuildingEnabled: true,
+          isMyLocationEnabled: Boolean(showUserLocation),
         }}
         uiSettings={{
           compassEnabled: false,
