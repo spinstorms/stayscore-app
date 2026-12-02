@@ -166,6 +166,7 @@ export default function LegEditorSheet({
     setMore(Boolean(seed && (seed.form.seat || seed.form.terminal || seed.form.bookingRef || seed.form.cost || seed.form.notes)));
     setZonesOpen(false);
     setRouteNote(null);
+    setSchedOffer(null);
     guessed.current = Boolean(seed?.guessedCodes);
   }, [seed]);
 
@@ -173,48 +174,67 @@ export default function LegEditorSheet({
   const flying = f?.mode === 'flight' || f?.mode === 'seaplane';
   const flightNo = f ? normaliseFlightNumber(f.carrier) : null;
 
-  // the usual times for a flight number fill empty time boxes (never overwrites what you typed)
-  const fillTimes = async (no: string) => {
-    const sch = await fetchFlightSchedule(no);
-    if (!sch?.departTime) return false;
-    setF((cur) => {
-      if (!cur || normaliseFlightNumber(cur.carrier) !== no || normTime(cur.departTime)) return cur;
-      return {
-        ...cur,
-        departTime: sch.departTime || cur.departTime,
-        arriveTime: normTime(cur.arriveTime) ? cur.arriveTime : sch.arriveTime || cur.arriveTime,
-        fromCode: cur.fromCode || sch.fromCode || '',
-        toCode: cur.toCode || sch.toCode || '',
-      };
-    });
-    return true;
-  };
+  // usual times offered when the ones typed differ from the airline's schedule
+  const [schedOffer, setSchedOffer] = useState<{ departTime: string; arriveTime: string } | null>(null);
 
+  /**
+   * Flight number → airports and usual times. The airline schedule (looked up by the real flight number) wins;
+   * the free route database is only a fallback, because it is keyed by radio callsign, which for some airlines
+   * (e.g. BA 803) belongs to a different route. Airports or times you typed are never replaced without asking.
+   */
   const findRoute = async (force: boolean) => {
     if (!f || !flightNo) return;
-    const needTimes = !normTime(f.departTime);
-    if (!force && f.fromCode && f.toCode && !guessed.current && !needTimes) return;
+    const userAirports = Boolean(f.fromCode && f.toCode && !guessed.current);
+    if (!force && userAirports && normTime(f.departTime) && normTime(f.arriveTime)) return;
     setBusy(true);
-    const [r, gotTimes] = await Promise.all([
-      !force && f.fromCode && f.toCode && !guessed.current ? Promise.resolve(null) : lookupFlightRoute(flightNo),
-      needTimes ? fillTimes(flightNo) : Promise.resolve(false),
-    ]);
+    setSchedOffer(null);
+    const sch = await fetchFlightSchedule(flightNo);
+    const r = sch?.fromCode && sch?.toCode ? null : await lookupFlightRoute(flightNo);
     setBusy(false);
-    const timesNote = gotTimes ? ' ' + t('Times filled from its usual schedule; check against your booking.') : '';
-    if (!r) {
-      if (gotTimes) setRouteNote(t('{flight}: usual times filled in. Check against your booking.', { flight: flightNo }));
-      else if (force) setRouteNote(t('Couldn’t find {flight}. Add the airports from your booking.', { flight: flightNo }));
-      return;
+    const from = sch?.fromCode || r?.fromCode || null;
+    const to = sch?.toCode || r?.toCode || null;
+    const fromName = (from && airportByCode(from)?.name) || r?.fromCity || from || '';
+    const toName = (to && airportByCode(to)?.name) || r?.toCity || to || '';
+    const notes: string[] = [];
+    if (from && to) {
+      const differs = userAirports && (f.fromCode.toUpperCase() !== from || f.toCode.toUpperCase() !== to);
+      if (!userAirports || (force && !sch)) {
+        guessed.current = false;
+        set({ fromCode: from, toCode: to });
+        notes.push(t('{flight} usually flies {from} → {to}.', { flight: flightNo, from: fromName, to: toName }));
+      } else if (differs) {
+        // a schedule match is reliable; the callsign database is not, so we only mention it
+        if (sch && force) {
+          set({ fromCode: from, toCode: to });
+          notes.push(t('{flight} usually flies {from} → {to}.', { flight: flightNo, from: fromName, to: toName }));
+        } else {
+          notes.push(
+            t('Our lookup says {flight} flies {from} → {to}; your airports are kept. Check the flight number.', {
+              flight: flightNo,
+              from: fromName,
+              to: toName,
+            })
+          );
+        }
+      }
     }
-    guessed.current = false;
-    set({ fromCode: r.fromCode, toCode: r.toCode });
-    setRouteNote(
-      t('{flight} usually flies {from} → {to}. Routes can change, so check your booking.', {
-        flight: r.flight,
-        from: r.fromCity || r.fromCode,
-        to: r.toCity || r.toCode,
-      }) + timesNote
-    );
+    if (sch?.departTime && sch.arriveTime) {
+      const typedDep = normTime(f.departTime);
+      const typedArr = normTime(f.arriveTime);
+      if (!typedDep) {
+        setF((cur) =>
+          cur && normaliseFlightNumber(cur.carrier) === flightNo
+            ? { ...cur, departTime: sch.departTime || '', arriveTime: normTime(cur.arriveTime) ? cur.arriveTime : sch.arriveTime || '' }
+            : cur
+        );
+        notes.push(t('Usual times filled in.'));
+      } else if (typedDep !== sch.departTime || (typedArr && typedArr !== sch.arriveTime)) {
+        setSchedOffer({ departTime: sch.departTime, arriveTime: sch.arriveTime });
+        notes.push(t('Its usual times are {dep} → {arr}.', { dep: sch.departTime, arr: sch.arriveTime }));
+      }
+    }
+    if (notes.length) setRouteNote(`${notes.join(' ')} ${t('Check against your booking.')}`);
+    else if (force) setRouteNote(t('Couldn’t find {flight}. Add the airports from your booking.', { flight: flightNo }));
   };
   useEffect(() => {
     if (!flightNo || !flying) return;
@@ -309,6 +329,20 @@ export default function LegEditorSheet({
                 ) : null}
               </View>
               {routeNote ? <Text style={{ color: c.sub, fontSize: 12 }}>{routeNote}</Text> : null}
+              {schedOffer ? (
+                <Pressable
+                  onPress={() => {
+                    set({ departTime: schedOffer.departTime, arriveTime: schedOffer.arriveTime });
+                    setSchedOffer(null);
+                  }}
+                  style={{ alignSelf: 'flex-start', backgroundColor: c.pillBg, borderColor: c.cardBorder, borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}
+                  accessibilityRole="button"
+                >
+                  <Text style={{ color: c.orange, fontWeight: '900', fontSize: 13 }}>
+                    {t('Use {dep} → {arr}', { dep: schedOffer.departTime, arr: schedOffer.arriveTime })}
+                  </Text>
+                </Pressable>
+              ) : null}
             </View>
 
             {flying ? (
