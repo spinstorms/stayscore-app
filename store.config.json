@@ -318,6 +318,7 @@
       "phone": "+44 7703 324804",
       "demoRequired": false,
       "notes": "StayOdds needs no account or login. Open Home to search 3,900+ luxury hotels or tap Plan Trip to test the Trip Builder with live multi-night room pricing, currency conversion, route maps, and Calendar (.ics) export. Explore, 3D Map, Compare, and Insights all work immediately without sign-in. Hotel scores come from verified guest reviews, published critics, and our filmed stays. Booking links open partner sites in the browser and may be affiliate links."
-    }
+    },
+    "version": "1.2.0"
   }
 }
