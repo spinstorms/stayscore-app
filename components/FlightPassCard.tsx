@@ -19,6 +19,7 @@ export default function FlightPassCard({
   isDark,
   onPress,
   compact,
+  hideHeader,
 }: {
   lt: LegTimes;
   carrier?: string;
@@ -29,6 +30,8 @@ export default function FlightPassCard({
   isDark: boolean;
   onPress?: () => void;
   compact?: boolean;
+  /** the flight number and date are already shown above (the map's "Next flight" card) */
+  hideHeader?: boolean;
 }) {
   const live = liveFlightLine(useLiveFlight(carrier, date, lt.depart));
   const ink = isDark ? '#FFFFFF' : '#14110F';
@@ -73,7 +76,7 @@ export default function FlightPassCard({
         .filter(Boolean)
         .join(', ')}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6, display: hideHeader ? 'none' : 'flex' }}>
         <Text style={{ color: sub, fontSize: 11, fontWeight: '900', letterSpacing: 0.6 }} numberOfLines={1}>
           {[carrier?.toUpperCase(), when?.toUpperCase()].filter(Boolean).join('  ·  ')}
         </Text>
@@ -112,7 +115,7 @@ export default function FlightPassCard({
       </View>
 
       {lt.departLocal ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: compact ? 6 : 8 }}>
           {homeLand ? chip('home', `Lands ${homeLand} ${lt.homeName}`, ink) : null}
           {diff ? chip('time-outline', diff) : null}
           {p != null ? chip('airplane', `${Math.round(p * 100)}% there`, sky) : null}
