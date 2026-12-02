@@ -1,1 +1,2 @@
 2026-12-01T23:39:21Z fresh 1.1.0 store screenshots (Trips added)
+2026-12-02T00:14:08Z typecheck 1.1.1 build 23 changes
