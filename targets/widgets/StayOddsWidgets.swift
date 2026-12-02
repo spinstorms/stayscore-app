@@ -72,9 +72,15 @@ private struct PhotoBackdrop: View {
     ZStack {
       Brand.espresso
       if let img = SharedArtwork.picture(imageKey: imageKey, regionKey: regionKey, fallback: fallback) {
-        Image(uiImage: img)
-          .resizable()
-          .aspectRatio(contentMode: .fill)
+        // Color.clear takes the space it is given; the photo fills it and is clipped, so a photo's own size
+        // can never stretch the widget's layout
+        Color.clear
+          .overlay(
+            Image(uiImage: img)
+              .resizable()
+              .aspectRatio(contentMode: .fill)
+          )
+          .clipped()
       }
       LinearGradient(
         colors: [Color.black.opacity(topOpacity), Color.black.opacity(0.36), Color.black.opacity(bottomOpacity)],
@@ -88,16 +94,19 @@ private struct PhotoBackdrop: View {
 /// The hotel brand's own logo on a small white tile.
 private struct BrandLogoChip: View {
   let logoKey: String?
-  var height: CGFloat = 16
+  var height: CGFloat = 20
 
   var body: some View {
     if let img = SharedArtwork.logo(logoKey) {
+      // size the plate to the logo itself, so a wide plate never hides a small logo
+      let aspect = img.size.height > 0 ? img.size.width / img.size.height : 3
+      let w = min(height * aspect, height * 4.2)
       Image(uiImage: img)
         .resizable()
+        .interpolation(.high)
         .aspectRatio(contentMode: .fit)
-        .frame(height: height)
-        .frame(maxWidth: height * 3.6)
-        .padding(.horizontal, 6)
+        .frame(width: w, height: w / max(aspect, 0.1))
+        .padding(.horizontal, 5)
         .padding(.vertical, 3)
         .background(Color.white, in: RoundedRectangle(cornerRadius: 6))
         .accessibilityHidden(true)
@@ -272,7 +281,7 @@ struct TripCountdownWidgetView: View {
                     .font(.system(size: 9.5, weight: .medium)).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
                 }
                 Spacer()
-                BrandLogoChip(logoKey: stop.logoKey, height: 11)
+                BrandLogoChip(logoKey: stop.logoKey, height: 14)
                 Text(pct(stop.stayOdds)).font(.system(size: 12, weight: .black)).foregroundStyle(Brand.apricot)
               }
             }
@@ -486,7 +495,7 @@ struct PinnedHotelWidgetView: View {
 
   var body: some View {
     let h = entry.hotel ?? StayOddsWidgetSnapshot.placeholder.shortlist.first!
-    VStack(alignment: .leading, spacing: 8) {
+    VStack(alignment: .leading, spacing: family == .systemMedium ? 5 : 8) {
       HStack(spacing: 6) {
         if entry.style == .minimal {
           Text("STAYODDS").font(.system(size: 9, weight: .black)).foregroundStyle(Brand.coral)
@@ -519,10 +528,10 @@ struct PinnedHotelWidgetView: View {
             .accessibilityLabel("Next hotel")
           }
         } else if entry.style != .minimal {
-          BrandLogoChip(logoKey: h.logoKey, height: 12)
+          BrandLogoChip(logoKey: h.logoKey, height: 16)
         }
       }
-      Spacer(minLength: 2)
+      Spacer(minLength: 0)
       if family == .systemSmall {
         VStack(alignment: .leading, spacing: 3) {
           Text(pct(h.stayOdds))
@@ -543,7 +552,7 @@ struct PinnedHotelWidgetView: View {
       } else {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
           Text(pct(h.stayOdds))
-            .font(.system(size: 34, weight: .black, design: .rounded))
+            .font(.system(size: family == .systemMedium ? 28 : 34, weight: .black, design: .rounded))
             .foregroundStyle(entry.style == .minimal ? Brand.coral : .white)
             .padding(.horizontal, entry.style == .minimal ? 0 : 8).padding(.vertical, 2)
             .background(entry.style == .minimal ? Color.clear : Brand.coral, in: RoundedRectangle(cornerRadius: 10))
@@ -555,14 +564,19 @@ struct PinnedHotelWidgetView: View {
           }
         }
         // why it scores what it does: guests, critics & awards, our own stay
-        VStack(spacing: 5) {
+        // Medium has room for two bars: "Our stay" replaces critics when we've stayed there
+        VStack(spacing: family == .systemMedium ? 3 : 5) {
           ScoreBar(title: "Guests", value: pct(h.guestScore), fraction: Double(h.guestScore ?? 0) / 100, light: onPhoto)
-          ScoreBar(title: "Critics & awards", value: pct(h.criticScore), fraction: Double(h.criticScore ?? 0) / 100, light: onPhoto)
-          if let ours = h.ourStay {
+          if family == .systemMedium, let ours = h.ourStay {
+            ScoreBar(title: "Our stay", value: ours, fraction: Double(h.ourStay100 ?? 0) / 100, light: onPhoto)
+          } else {
+            ScoreBar(title: "Critics & awards", value: pct(h.criticScore), fraction: Double(h.criticScore ?? 0) / 100, light: onPhoto)
+          }
+          if family != .systemMedium, let ours = h.ourStay {
             ScoreBar(title: "Our stay", value: ours, fraction: Double(h.ourStay100 ?? 0) / 100, light: onPhoto)
           }
         }
-        .padding(8)
+        .padding(family == .systemMedium ? 6 : 8)
         .background(onPhoto ? Color.black.opacity(0.42) : Brand.espresso.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
         if family == .systemLarge {
           HStack(spacing: 6) {
@@ -579,7 +593,7 @@ struct PinnedHotelWidgetView: View {
         }
       }
     }
-    .padding(14)
+    .padding(family == .systemMedium ? 12 : 14)
     .containerBackground(for: .widget) {
       switch entry.style {
       case .photo:
@@ -652,7 +666,7 @@ struct ShortlistWatchlistView: View {
               Text(h.country).font(.system(size: 10, weight: .medium)).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
             }
             Spacer()
-            BrandLogoChip(logoKey: h.logoKey, height: 11)
+            BrandLogoChip(logoKey: h.logoKey, height: 16)
             if let gap = h.gapLabel, family == .systemLarge {
               Text(gap).font(.system(size: 9.5, weight: .bold)).foregroundStyle(.white.opacity(0.8))
             }
@@ -809,24 +823,32 @@ struct HeadToHeadView: View {
   }
 
   private func side(_ h: WidgetHotelSnapshot, winner: Bool, lead: Int) -> some View {
-    ZStack(alignment: .bottomLeading) {
-      PhotoBackdrop(imageKey: h.imageKey, regionKey: h.regionKey, topOpacity: 0.25, bottomOpacity: 0.85)
-      VStack(alignment: .leading, spacing: 3) {
-        BrandLogoChip(logoKey: h.logoKey, height: 10)
-        Spacer()
-        Text(pct(h.stayOdds))
-          .font(.system(size: 26, weight: .black, design: .rounded))
-          .foregroundStyle(winner ? Brand.apricot : .white)
-        Text(h.name).font(.system(size: 12, weight: .black)).foregroundStyle(.white).lineLimit(2)
-        if winner && lead > 0 {
-          Text("+\(lead) pts ahead").font(.system(size: 9.5, weight: .heavy)).foregroundStyle(.white)
-            .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(Brand.coral, in: Capsule())
-        }
+    // The photo sits behind the text and is clipped to this half, so a wide photo can no longer push the
+    // hotel's name and score off the edge.
+    VStack(alignment: .leading, spacing: 3) {
+      BrandLogoChip(logoKey: h.logoKey, height: 14)
+      Spacer(minLength: 0)
+      Text(pct(h.stayOdds))
+        .font(.system(size: 26, weight: .black, design: .rounded))
+        .foregroundStyle(winner ? Brand.apricot : .white)
+        .minimumScaleFactor(0.7)
+      Text(h.name)
+        .font(.system(size: 12, weight: .black))
+        .foregroundStyle(.white)
+        .lineLimit(2)
+        .minimumScaleFactor(0.8)
+        .multilineTextAlignment(.leading)
+      if winner && lead > 0 {
+        Text("+\(lead) pts ahead").font(.system(size: 9.5, weight: .heavy)).foregroundStyle(.white)
+          .padding(.horizontal, 6).padding(.vertical, 2)
+          .background(Brand.coral, in: Capsule())
       }
-      .padding(12)
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .padding(12)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+    .background {
+      PhotoBackdrop(imageKey: h.imageKey, regionKey: h.regionKey, topOpacity: 0.25, bottomOpacity: 0.85)
+    }
     .clipped()
     .accessibilityElement(children: .combine)
   }

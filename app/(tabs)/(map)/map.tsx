@@ -452,6 +452,28 @@ export function WorldMapScreen() {
     return () => clearTimeout(t1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.hotel, params.t]);
+  // First open: if StayOdds already has your location, start on the best-scoring hotel near you
+  // (instead of a fixed default hotel). Never asks for permission here.
+  const autoNearDone = useRef(false);
+  React.useEffect(() => {
+    if (autoNearDone.current || selectedMapHotelId || params.hotel || params.trip || params.near || !hotels.length) return;
+    autoNearDone.current = true;
+    void (async () => {
+      const status = await getLocationStatus();
+      if (status !== 'always' && status !== 'whenInUse') return;
+      const here = (await getCurrentLocation()) ?? null;
+      if (!here) return;
+      const best = findNearby(hotels, here, 1)[0];
+      if (!best) return;
+      setShowUserLocation(true);
+      setViewportId('world');
+      suppressAreaPrompt();
+      mapRef.current?.flyToCoordinates?.(here.lat, here.lng, 10.5);
+      setTimeout(() => handleSelectById(best.hotel.id, false, true), 900);
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hotels.length]);
+
   React.useEffect(() => {
     if (params.near) void handleNearMe();
     // eslint-disable-next-line react-hooks/exhaustive-deps
