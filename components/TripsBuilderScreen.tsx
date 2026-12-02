@@ -414,6 +414,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       from: { lat: number; lng: number; code?: string };
       to: { lat: number; lng: number; code?: string };
       progress?: number;
+      estimated?: boolean;
     }[] = [];
     const geo = (h?: Hotel) =>
       h && typeof h.lat === 'number' && typeof h.lng === 'number' && Number.isFinite(h.lat) && Number.isFinite(h.lng)
@@ -465,6 +466,21 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       addLeg(`leg${i}`, activeMeta.legsByPair[legPairKey(stops[i].id, stops[i + 1].id)], stops[i], stops[i + 1]);
     }
     addLeg('depart', dep, stops[stops.length - 1], undefined);
+    // no flight entered yet for getting there / going home: show the likely route (home airport → nearest airport),
+    // drawn fainter, when it's far enough away that you'd fly
+    const far = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
+      const r = Math.PI / 180;
+      const h = Math.sin(((b.lat - a.lat) * r) / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lng - a.lng) * r) / 2) ** 2;
+      return 12742 * Math.asin(Math.sqrt(h)) > 400;
+    };
+    const firstAp = near(stops[0]);
+    const lastAp = near(stops[stops.length - 1]);
+    if (!arr && home && firstAp && home.code !== firstAp.code && far(home, firstAp)) {
+      out.push({ id: 'arrive:est', kind: 'flight', from: home, to: firstAp, estimated: true });
+    }
+    if (!dep && home && lastAp && home.code !== lastAp.code && far(home, lastAp) && !(firstAp && lastAp.code === firstAp.code && !arr)) {
+      out.push({ id: 'depart:est', kind: 'flight', from: lastAp, to: home, estimated: true });
+    }
     return out;
   }, [orderedStopHotels, activeMeta.arrivalLeg, activeMeta.departureLeg, activeMeta.legsByPair, nowTick]);
 
@@ -882,6 +898,14 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     });
   };
 
+  // nearest listed airport to a hotel (prefills the flight form; you can change it)
+  const airportNear = (h?: Hotel) =>
+    h && typeof h.lat === 'number' && typeof h.lng === 'number' && Number.isFinite(h.lat) && Number.isFinite(h.lng)
+      ? nearestAirport(h.lat, h.lng)?.code || ''
+      : '';
+  const homeCode = () =>
+    activeMeta.arrivalLeg?.fromCode || activeMeta.departureLeg?.toCode || homeAirportGuess()?.code || '';
+
   const openLegEditor = (from: Hotel, to: Hotel) => {
     lightImpact();
     const existing = activeMeta.legsByPair[legPairKey(from.id, to.id)];
@@ -897,8 +921,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       notes: existing?.notes || '',
       date: existing?.date || '',
       departTime: existing?.departTime || '',
-      fromCode: existing?.fromCode || '',
-      toCode: existing?.toCode || '',
+      fromCode: existing?.fromCode || (!existing && defaultMode === 'flight' ? airportNear(from) : ''),
+      toCode: existing?.toCode || (!existing && defaultMode === 'flight' ? airportNear(to) : ''),
       slot: 'pair',
       base: existing,
     });
@@ -919,8 +943,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       notes: existing?.notes || '',
       date: existing?.date || '',
       departTime: existing?.departTime || '',
-      fromCode: existing?.fromCode || '',
-      toCode: existing?.toCode || '',
+      fromCode: existing?.fromCode || (!existing ? (slot === 'arrival' ? homeCode() : airportNear(stop)) : ''),
+      toCode: existing?.toCode || (!existing ? (slot === 'arrival' ? airportNear(stop) : homeCode()) : ''),
       slot,
       base: existing,
     });

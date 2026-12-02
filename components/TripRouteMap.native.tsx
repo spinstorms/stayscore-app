@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { fmtNum } from '../lib/format';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppleMaps, GoogleMaps } from 'expo-maps';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -44,6 +45,8 @@ export interface TripJourney {
   to: TripJourneyPoint;
   /** 0–1 while the flight is in the air: a plane is drawn this far along the route */
   progress?: number;
+  /** a likely route (no flight entered yet): drawn fainter */
+  estimated?: boolean;
 }
 
 /** Point a fraction f of the way along the great circle from a to b (matches the curved flight line). */
@@ -275,8 +278,8 @@ export function TripRouteMap({
           { latitude: j.from.lat, longitude: j.from.lng },
           { latitude: j.to.lat, longitude: j.to.lng },
         ],
-        color: j.kind === 'flight' ? '#38BDF8' : 'rgba(255,255,255,0.85)',
-        width: j.kind === 'flight' ? 3 : 2,
+        color: j.kind === 'flight' ? (j.estimated ? 'rgba(56,189,248,0.45)' : '#38BDF8') : 'rgba(255,255,255,0.85)',
+        width: j.kind === 'flight' ? (j.estimated ? 2 : 3) : 2,
         flight: j.kind === 'flight',
       })),
     [journeys]
@@ -302,6 +305,27 @@ export function TripRouteMap({
     ink: isDark ? '#F5F2EC' : '#1B1A17',
     deep: isDark ? '#FF7A47' : '#C2410C',
     orange: '#E8501A',
+  };
+
+  // one-time, dismissible note: routes and plane positions are worked out on the phone, not live flight tracking
+  const hasFlights = journeys.some((j) => j.kind === 'flight');
+  const hasLive = livePlanes.length > 0;
+  const noteKey = hasLive ? 'stayodds_note_live_plane_v1' : 'stayodds_note_flight_routes_v1';
+  const [noteHidden, setNoteHidden] = useState(true);
+  useEffect(() => {
+    if (!hasFlights) return;
+    let alive = true;
+    AsyncStorage.getItem(noteKey)
+      .then((v) => alive && setNoteHidden(v === '1'))
+      .catch(() => alive && setNoteHidden(false));
+    return () => {
+      alive = false;
+    };
+  }, [hasFlights, noteKey]);
+  const dismissNote = () => {
+    lightImpact();
+    setNoteHidden(true);
+    AsyncStorage.setItem(noteKey, '1').catch(() => {});
   };
 
   if (!geoStops.length && !fillParent) return null;
@@ -605,11 +629,44 @@ export function TripRouteMap({
           </Text>
         </View>
       ) : null}
+      {hasFlights && !noteHidden ? (
+        <View style={[styles.flightNote, { bottom: bottomInset + 10 }]} pointerEvents="box-none">
+          <Ionicons name="information-circle" size={16} color="#7DD3FC" />
+          <Text style={styles.flightNoteText}>
+            {hasLive
+              ? 'The plane’s position is estimated from the scheduled times, not live tracking. Check delays with your airline.'
+              : 'Flight lines and times come from the details in your trip, not live flight data. Schedules can change, so check with your airline.'}
+          </Text>
+          <Pressable onPress={dismissNote} hitSlop={10} accessibilityRole="button" accessibilityLabel="Dismiss note">
+            <Ionicons name="close" size={16} color="rgba(255,255,255,0.8)" />
+          </Pressable>
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  flightNote: {
+    position: 'absolute',
+    left: 12,
+    right: 64,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(11,25,40,0.88)',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    maxWidth: 520,
+  },
+  flightNoteText: {
+    flex: 1,
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '600',
+    lineHeight: 16,
+  },
   wrap: {
     width: '100%',
     borderRadius: 22,
