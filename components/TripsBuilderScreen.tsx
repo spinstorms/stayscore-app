@@ -311,19 +311,53 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const linkParams = useLocalSearchParams<{ trip?: string }>();
   useEffect(() => {
     const want = typeof linkParams.trip === 'string' ? linkParams.trip : '';
-    if (want && tripCollections.some((c) => c.id === want)) setSelectedTripId(want);
+    if (want && tripCollections.some((c) => c.id === want)) {
+      userPickedTripRef.current = true;
+      setSelectedTripId(want);
+    }
   }, [linkParams.trip, tripCollections]);
+
+  // Trips in date order: the next one coming up first, then trips with no dates, then past trips (most recent first);
+  // the example trip always last
+  const sortedTrips = useMemo(() => {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const startOf = (c: TripCollection) => metaMap[c.id]?.startDate || '';
+    const endOf = (c: TripCollection) => {
+      const m = metaMap[c.id];
+      if (!m?.startDate) return '';
+      const nights = (m.order?.length ? m.order : c.hotelIds).reduce((n, id) => n + (m.nightsByHotel?.[id] ?? 3), 0);
+      return addDaysIso(m.startDate, nights);
+    };
+    const rank = (c: TripCollection) => {
+      if (c.id === SHOWCASE_TRIP_ID) return 3;
+      const st = startOf(c);
+      if (!st) return 1;
+      return endOf(c) >= todayIso ? 0 : 2;
+    };
+    return [...tripCollections].sort((a, b) => {
+      const ra = rank(a);
+      const rb = rank(b);
+      if (ra !== rb) return ra - rb;
+      if (ra === 0) return startOf(a).localeCompare(startOf(b));
+      if (ra === 2) return startOf(b).localeCompare(startOf(a));
+      return 0;
+    });
+  }, [tripCollections, metaMap]);
+  const userPickedTripRef = useRef(false);
 
   useEffect(() => {
     if (!tripCollections.length) {
       if (selectedTripId !== null) setSelectedTripId(null);
       return;
     }
+    const soonest = sortedTrips.find((c) => c.hotelIds.length > 0) ?? sortedTrips[0];
     if (!selectedTripId || !tripCollections.some((c) => c.id === selectedTripId)) {
-      const firstPopulated = tripCollections.find((c) => c.hotelIds.length > 0);
-      setSelectedTripId((firstPopulated ?? tripCollections[0]).id);
+      setSelectedTripId(soonest.id);
+    } else if (!userPickedTripRef.current && soonest && soonest.id !== selectedTripId) {
+      // dates load after the first render: open on the trip coming up next unless you've picked one
+      setSelectedTripId(soonest.id);
     }
-  }, [tripCollections, selectedTripId]);
+  }, [tripCollections, selectedTripId, sortedTrips]);
 
   const hotelById = useMemo(() => {
     const m = new Map<string, Hotel>();
@@ -945,6 +979,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       const created = createTripCollection(t('My trip'));
       if (!created) return;
       tripOrNull = created;
+      userPickedTripRef.current = true;
       setSelectedTripId(created.id);
     }
     const trip = tripOrNull as TripCollection;
@@ -1110,6 +1145,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     if (!name) return;
     const created = createTripCollection(name, undefined, newTripMonth);
     if (created) {
+      userPickedTripRef.current = true;
       setSelectedTripId(created.id);
       if (newTripMonth) {
         updateActiveMeta(created.id, (cur) => ({
@@ -1139,6 +1175,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         ...cur,
         startDate: defaultStartDateForMonth(tpl.month),
       }));
+      userPickedTripRef.current = true;
       setSelectedTripId(created.id);
     }
   };
@@ -1151,6 +1188,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       for (const id of shortlist.slice(1, 8)) {
         toggleHotelInCollection(created.id, id);
       }
+      userPickedTripRef.current = true;
       setSelectedTripId(created.id);
     }
   };
@@ -1611,17 +1649,19 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         floatingOverMap && { paddingLeft: padL, paddingRight: padR, paddingVertical: 4 },
       ]}
     >
-      {tripCollections.map((trip) => {
+      {sortedTrips.map((trip) => {
         const on = activeTrip?.id === trip.id;
         return (
           <Pressable
             key={trip.id}
             onPress={() => {
               lightImpact();
+              userPickedTripRef.current = true;
               setSelectedTripId(trip.id);
             }}
             onLongPress={() => {
               lightImpact();
+              userPickedTripRef.current = true;
               setSelectedTripId(trip.id);
               setRenaming({ id: trip.id, name: trip.name });
               setSwitcherOpen(true);
@@ -2325,7 +2365,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             </Pressable>
           </View>
           <ScrollView style={{ marginTop: 6 }} keyboardShouldPersistTaps="handled">
-            {tripCollections.map((trip) => {
+            {sortedTrips.map((trip) => {
               const on = trip.id === activeTrip?.id;
               const editing = renaming?.id === trip.id;
               return (
@@ -2365,7 +2405,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                       style={{ flex: 1, minWidth: 0 }}
                       onPress={() => {
                         lightImpact();
-                        setSelectedTripId(trip.id);
+                        userPickedTripRef.current = true;
+              setSelectedTripId(trip.id);
                         setSwitcherOpen(false);
                       }}
                       accessibilityRole="button"
