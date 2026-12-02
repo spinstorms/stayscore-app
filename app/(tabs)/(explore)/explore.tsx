@@ -403,7 +403,7 @@ export function StayOddsHomeScreen() {
                 marginTop: 1,
               }}
             >
-              {isVerifiedTrack ? 'VERIFIED' : 'STAYODDS'}
+              {isVerifiedTrack ? 'VERIFIED' : o.greatStayOdds == null && topAward ? 'AWARD-WINNING' : 'STAYODDS'}
             </Text>
           </View>
 

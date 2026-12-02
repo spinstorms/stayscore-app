@@ -85,3 +85,4 @@ Remove rating dates
 2026-12-02T17:36:25Z trip map: flight lines even when only a flight number was entered (airports from notes, nearest airport to the hotel, home airport), live plane along the route during the flight
 2026-12-02T17:40:04Z trips: listed in date order (next trip first), planner opens on the next trip
 2026-12-02T17:45:43Z Brand Report button opens the brand report (was falling back to Explore on iPhone/iPad)
+2026-12-02T17:46:27Z explore: award-only hotels labelled Award-winning under the star
