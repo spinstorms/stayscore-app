@@ -67,6 +67,7 @@ import {
 import type { Hotel } from '../lib/types';
 import { BookingImportModal } from './BookingImportModal';
 import { exactDatesKey } from '../lib/dates';
+import { airportByCode } from '../lib/airports';
 import { DateRangePicker } from './DateRangePicker';
 import { FeatureTip } from './FeatureTip';
 import type { ImportedItem, ImportedLeg, ImportedStay } from '../lib/bookingImport';
@@ -190,6 +191,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     notes: string;
     date: string;
     departTime: string;
+    fromCode: string;
+    toCode: string;
     /** which leg is edited: between two stops (default), getting there, or going home */
     slot?: 'pair' | 'arrival' | 'departure';
     base?: TransportLeg;
@@ -326,6 +329,43 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       })
       .filter((h): h is Hotel => Boolean(h));
   }, [activeTrip, activeMeta.order, hotelById]);
+
+  // Flights with known airports (e.g. LHR → KEF), plus the drive from the airport to the hotel, for the map
+  const tripJourneys = useMemo(() => {
+    const out: {
+      id: string;
+      kind: 'flight' | 'ground';
+      from: { lat: number; lng: number; code?: string };
+      to: { lat: number; lng: number; code?: string };
+    }[] = [];
+    const geo = (h?: Hotel) =>
+      h && typeof h.lat === 'number' && typeof h.lng === 'number' && Number.isFinite(h.lat) && Number.isFinite(h.lng)
+        ? { lat: h.lat, lng: h.lng }
+        : null;
+    const ap = (code?: string) => {
+      const a = airportByCode(code);
+      return a ? { lat: a.lat, lng: a.lng, code: a.code } : null;
+    };
+    const addLeg = (id: string, leg: TransportLeg | undefined, before?: Hotel, after?: Hotel) => {
+      if (!leg) return;
+      const from = ap(leg.fromCode);
+      const to = ap(leg.toCode);
+      const kind: 'flight' | 'ground' = leg.mode === 'flight' || leg.mode === 'seaplane' ? 'flight' : 'ground';
+      if (from && to) out.push({ id: `${id}:air`, kind, from, to });
+      const b = geo(before);
+      const a = geo(after);
+      if (b && from) out.push({ id: `${id}:out`, kind: 'ground', from: b, to: from });
+      if (a && to) out.push({ id: `${id}:in`, kind: 'ground', from: to, to: a });
+    };
+    const stops = orderedStopHotels;
+    if (!stops.length) return out;
+    addLeg('arrive', activeMeta.arrivalLeg, undefined, stops[0]);
+    for (let i = 0; i < stops.length - 1; i++) {
+      addLeg(`leg${i}`, activeMeta.legsByPair[legPairKey(stops[i].id, stops[i + 1].id)], stops[i], stops[i + 1]);
+    }
+    addLeg('depart', activeMeta.departureLeg, stops[stops.length - 1], undefined);
+    return out;
+  }, [orderedStopHotels, activeMeta.arrivalLeg, activeMeta.departureLeg, activeMeta.legsByPair]);
 
   const hasGeoStops = useMemo(
     () =>
@@ -756,6 +796,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       notes: existing?.notes || '',
       date: existing?.date || '',
       departTime: existing?.departTime || '',
+      fromCode: existing?.fromCode || '',
+      toCode: existing?.toCode || '',
       slot: 'pair',
       base: existing,
     });
@@ -776,6 +818,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       notes: existing?.notes || '',
       date: existing?.date || '',
       departTime: existing?.departTime || '',
+      fromCode: existing?.fromCode || '',
+      toCode: existing?.toCode || '',
       slot,
       base: existing,
     });
@@ -797,6 +841,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       notes: legEditor.notes.trim() || undefined,
       date: dateOk ? legEditor.date.trim() : undefined,
       departTime: timeOk ? legEditor.departTime.trim().padStart(5, '0') : undefined,
+      fromCode: /^[A-Za-z]{3}$/.test(legEditor.fromCode.trim()) ? legEditor.fromCode.trim().toUpperCase() : undefined,
+      toCode: /^[A-Za-z]{3}$/.test(legEditor.toCode.trim()) ? legEditor.toCode.trim().toUpperCase() : undefined,
     };
     const slot = legEditor.slot || 'pair';
     updateActiveMeta(activeTrip.id, (cur) =>
@@ -1550,6 +1596,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         {embedded && hasGeoStops ? (
           <TripRouteMap
             stops={orderedStopHotels}
+            journeys={tripJourneys}
             totalNights={totalNights}
             estimatedTotal={estimatedTotal}
             estimatedTotalLabel={estimatedTotalLocal != null ? fmtLocal(estimatedTotalLocal) : null}
@@ -1784,6 +1831,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           {/* 1. Full-Screen 100% Interactive 3D Satellite Map behind the side rail and floating sheet */}
           <TripRouteMap
             stops={orderedStopHotels}
+            journeys={tripJourneys}
             totalNights={totalNights}
             estimatedTotal={estimatedTotal}
             estimatedTotalLabel={estimatedTotalLocal != null ? fmtLocal(estimatedTotalLocal) : null}
@@ -2420,6 +2468,34 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   );
                 })}
               </ScrollView>
+
+              {legEditor.mode === 'flight' || legEditor.mode === 'seaplane' ? (
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {(['fromCode', 'toCode'] as const).map((k) => {
+                    const ap = airportByCode(legEditor[k]);
+                    return (
+                      <View key={k} style={{ flex: 1 }}>
+                        <TextInput
+                          value={legEditor[k]}
+                          onChangeText={(v) => setLegEditor({ ...legEditor, [k]: v.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase() })}
+                          placeholder={k === 'fromCode' ? t('From airport (e.g. LHR)') : t('To airport (e.g. KEF)')}
+                          placeholderTextColor={sc.muted}
+                          autoCapitalize="characters"
+                          autoCorrect={false}
+                          maxLength={3}
+                          style={[styles.input, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
+                          accessibilityLabel={k === 'fromCode' ? t('From airport code') : t('To airport code')}
+                        />
+                        {ap ? (
+                          <Text style={{ color: sc.sub, fontSize: 11.5, marginTop: 3, marginLeft: 4 }} numberOfLines={1}>
+                            ✈ {ap.name}
+                          </Text>
+                        ) : null}
+                      </View>
+                    );
+                  })}
+                </View>
+              ) : null}
 
               <TextInput
                 value={legEditor.carrier}

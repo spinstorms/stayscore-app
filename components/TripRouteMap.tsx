@@ -21,6 +21,8 @@ export interface TripRouteMapProps {
   onSelectStop?: (hotel: Hotel) => void;
   onSelectSearchPin?: (hotel: Hotel) => void;
   onOpenFullMap?: () => void;
+  /** drawn on the native map only */
+  journeys?: { id: string; kind: 'flight' | 'ground'; from: { lat: number; lng: number; code?: string }; to: { lat: number; lng: number; code?: string } }[];
 }
 
 /** Web fallback route visualizer for Trip Builder. Native iOS/Android use TripRouteMap.native.tsx. */

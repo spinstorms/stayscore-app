@@ -27,6 +27,21 @@ export interface TripRouteMapProps {
   onSelectStop?: (hotel: Hotel) => void;
   onSelectSearchPin?: (hotel: Hotel) => void;
   onOpenFullMap?: () => void;
+  /** flights, boats and transfers with known airports/places, drawn as their own lines (e.g. LHR → KEF) */
+  journeys?: TripJourney[];
+}
+
+export interface TripJourneyPoint {
+  lat: number;
+  lng: number;
+  /** IATA code shown on the map, e.g. LHR */
+  code?: string;
+}
+export interface TripJourney {
+  id: string;
+  kind: 'flight' | 'ground';
+  from: TripJourneyPoint;
+  to: TripJourneyPoint;
 }
 
 export function TripRouteMap({
@@ -45,6 +60,7 @@ export function TripRouteMap({
   onSelectStop,
   onSelectSearchPin,
   onOpenFullMap,
+  journeys = [],
 }: TripRouteMapProps) {
   const { isDark } = useThemeColors();
   const appleRef = useRef<AppleMaps.MapView | null>(null);
@@ -83,8 +99,20 @@ export function TripRouteMap({
       .slice(0, 18);
   }, [searchPins, geoStops]);
 
+  const airportPins = useMemo(() => {
+    const seen = new Map<string, TripJourneyPoint>();
+    for (const j of journeys) {
+      for (const p of [j.from, j.to]) {
+        if (p.code && !seen.has(p.code)) seen.set(p.code, p);
+      }
+    }
+    return [...seen.values()];
+  }, [journeys]);
+
   const bounds = useMemo(() => {
-    const allPts = geoSearchPins.length ? [...geoSearchPins] : geoStops;
+    const allPts: { lat: number; lng: number }[] = geoSearchPins.length
+      ? [...geoSearchPins]
+      : [...geoStops, ...journeys.flatMap((j) => [j.from, j.to])];
     if (!allPts.length) return { minLat: -10, maxLat: 45, minLng: -10, maxLng: 110 };
     const lats = allPts.map((h) => h.lat);
     const lngs = allPts.map((h) => h.lng);
@@ -101,7 +129,7 @@ export function TripRouteMap({
       minLng: minLng - padLng,
       maxLng: maxLng + padLng,
     };
-  }, [geoStops, geoSearchPins, fullBleed]);
+  }, [geoStops, geoSearchPins, fullBleed, journeys]);
 
   const camera = useMemo(() => {
     if (
@@ -117,18 +145,18 @@ export function TripRouteMap({
       };
     }
     const allPts = geoSearchPins.length ? geoSearchPins : geoStops;
-    if (allPts.length === 1) {
+    if (allPts.length === 1 && !journeys.length) {
       return {
         coordinates: { latitude: allPts[0].lat, longitude: allPts[0].lng },
         zoom: 11,
       };
     }
     return cameraFor(bounds);
-  }, [geoStops, geoSearchPins, focusHotel, bounds]);
+  }, [geoStops, geoSearchPins, focusHotel, bounds, journeys.length]);
 
   const initialCameraRef = useRef(camera);
 
-  const stopKey = `${geoStops.map((h) => h.id).join(',')}|${geoSearchPins.map((h) => h.id).join(',')}|${focusHotel?.id || ''}`;
+  const stopKey = `${geoStops.map((h) => h.id).join(',')}|${geoSearchPins.map((h) => h.id).join(',')}|${focusHotel?.id || ''}|${journeys.map((j) => j.id).join(',')}`;
 
   const [tourIdx, setTourIdx] = useState<number | null>(null);
   const tourTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -222,6 +250,22 @@ export function TripRouteMap({
     [geoStops]
   );
 
+  // flights in sky blue (curved, great-circle), ground transfers from the airport in a thin light line
+  const journeyLines = useMemo(
+    () =>
+      journeys.map((j) => ({
+        id: `journey:${j.id}`,
+        coordinates: [
+          { latitude: j.from.lat, longitude: j.from.lng },
+          { latitude: j.to.lat, longitude: j.to.lng },
+        ],
+        color: j.kind === 'flight' ? '#38BDF8' : 'rgba(255,255,255,0.85)',
+        width: j.kind === 'flight' ? 3 : 2,
+        flight: j.kind === 'flight',
+      })),
+    [journeys]
+  );
+
   const sc = {
     border: isDark ? '#342B24' : '#F2D7C3',
     pillBg: isDark ? 'rgba(31, 27, 24, 0.94)' : 'rgba(255, 239, 228, 0.95)',
@@ -264,8 +308,19 @@ export function TripRouteMap({
             ...geoStops.map((h, i) => ({
               id: h.id,
               coordinates: { latitude: h.lat, longitude: h.lng },
-              text: String(i + 1),
+              text: (() => {
+                const o = computeStayOdds(h).greatStayOdds;
+                return o != null ? `${i + 1} · ${o}%` : String(i + 1);
+              })(),
               backgroundColor: '#E8501A',
+              textColor: '#FFFFFF',
+              anchor: { x: 0.5, y: 0.5 },
+            })),
+            ...airportPins.map((p) => ({
+              id: `airport:${p.code}`,
+              coordinates: { latitude: p.lat, longitude: p.lng },
+              text: `✈ ${p.code}`,
+              backgroundColor: '#0B3B5C',
               textColor: '#FFFFFF',
               anchor: { x: 0.5, y: 0.5 },
             })),
@@ -278,8 +333,15 @@ export function TripRouteMap({
               anchor: { x: 0.5, y: 0.5 },
             })),
           ]}
-          polylines={
-            polylineCoords.length >= 2
+          polylines={[
+            ...journeyLines.map((l) => ({
+              id: l.id,
+              coordinates: l.coordinates,
+              color: l.color,
+              width: l.width,
+              contourStyle: (l.flight ? 'GEODESIC' : 'STRAIGHT') as never,
+            })),
+            ...(polylineCoords.length >= 2
               ? [
                   {
                     id: 'trip-route',
@@ -288,9 +350,10 @@ export function TripRouteMap({
                     width: 3.5,
                   },
                 ]
-              : []
-          }
+              : []),
+          ]}
           onAnnotationClick={(a) => {
+            if (typeof a.id === 'string' && a.id.startsWith('airport:')) return;
             if (typeof a.id === 'string' && a.id.startsWith('search:')) {
               const rawId = a.id.slice(7);
               const found = geoSearchPins.find((h) => h.id === rawId);
@@ -323,16 +386,35 @@ export function TripRouteMap({
           style={StyleSheet.absoluteFill}
           cameraPosition={initialCameraRef.current}
           colorScheme={isDark ? ('DARK' as never) : ('LIGHT' as never)}
-          markers={geoStops.map((h, i) => ({
-            id: h.id,
-            coordinates: { latitude: h.lat, longitude: h.lng },
-            title: `Stop ${i + 1}: ${h.name}`,
-            snippet: `${h.location}, ${h.country}`,
-            anchor: { x: 0.5, y: 0.5 },
-            zIndex: 20 + i,
-          }))}
-          polylines={
-            polylineCoords.length >= 2
+          markers={[
+            ...geoStops.map((h, i) => {
+              const o = computeStayOdds(h).greatStayOdds;
+              return {
+                id: h.id,
+                coordinates: { latitude: h.lat, longitude: h.lng },
+                title: `Stop ${i + 1}: ${h.name}`,
+                snippet: `${o != null ? `${o}% StayOdds · ` : ''}${h.location}, ${h.country}`,
+                anchor: { x: 0.5, y: 0.5 },
+                zIndex: 20 + i,
+              };
+            }),
+            ...airportPins.map((p) => ({
+              id: `airport:${p.code}`,
+              coordinates: { latitude: p.lat, longitude: p.lng },
+              title: `✈ ${p.code}`,
+              anchor: { x: 0.5, y: 0.5 },
+              zIndex: 5,
+            })),
+          ]}
+          polylines={[
+            ...journeyLines.map((l) => ({
+              id: l.id,
+              coordinates: l.coordinates,
+              color: l.color,
+              width: l.flight ? 5 : 3,
+              geodesic: l.flight,
+            })),
+            ...(polylineCoords.length >= 2
               ? [
                   {
                     id: 'trip-route',
@@ -342,8 +424,8 @@ export function TripRouteMap({
                     geodesic: true,
                   },
                 ]
-              : []
-          }
+              : []),
+          ]}
           onMarkerClick={(m) => {
             const found = geoStops.find((h) => h.id === m.id);
             if (found && onSelectStop) {

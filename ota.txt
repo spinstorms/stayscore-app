@@ -69,3 +69,4 @@ Remove rating dates
 2026-12-02T14:19:55Z trips-repeat-stays
 2026-12-02T14:30:29Z guide-menu-and-feature-tips
 2026-12-02T14:37:10Z any-dates-live-price-trip-switcher-import-button
+2026-12-02T14:39:55Z trip-map-flight-lines
