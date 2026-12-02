@@ -70,6 +70,7 @@ import { bookingComSearchUrl, datedBookingUrl, exactDatesKey, isOwnSiteUrl } fro
 import { LivePriceBreakdown } from './LivePriceBreakdown';
 import { type Airport, airportByCode, airportsInText, homeAirportGuess, nearestAirport } from '../lib/airports';
 import FlightTimesStrip from './FlightTimesStrip';
+import { directionsDeepLink } from '../lib/directions';
 import { lookupFlightRoute, normaliseFlightNumber, primeFlightRoutes } from '../lib/flightLookup';
 import { flightDuration } from '../lib/bookingImport';
 import { HOME_ZONES, homeZoneLabel, legTimes, legTimesLine, setHomeTimeZone, useHomeTimeZone } from '../lib/homeTime';
@@ -1368,7 +1369,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     const hasStarlink = starlink?.status === 'live';
     const odds = computeStayOdds(next.hotel).greatStayOdds;
     const subtitle = `Check-in ${formatFullDateIso(next.checkIn)} · ${next.hotel.location}`;
-    const deepLink = 'stayodds://my-trips';
+    // on a drive to the hotel (no flight), tapping the Lock Screen / CarPlay countdown opens directions there
+    const deepLink =
+      !flying && typeof next.hotel.lat === 'number' && typeof next.hotel.lng === 'number' && !(next.hotel.lat === 0 && next.hotel.lng === 0)
+        ? directionsDeepLink(next.hotel.lat, next.hotel.lng, next.hotel.name, next.hotel.id)
+        : 'stayodds://my-trips';
 
     if (Platform.OS === 'ios') {
       if (targetMs - Date.now() > 12 * 3600 * 1000) {

@@ -7,6 +7,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { ScoreRing } from './ScoreRing';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { openDirections } from '../lib/directions';
 import { fetchLiveGoogleRating, getHotelVideoUrl, LiveGoogleRating, openExternalUrl } from '../lib/api';
 import { BRAND } from '../lib/brand';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
@@ -425,6 +426,21 @@ export function HotelDetailContent({
         >
           <Ionicons name="map-outline" size={15} color={sc.deep} />
           <Text style={[styles.scActionText, { color: sc.ink }]}>{t('Map')}</Text>
+        </Pressable>
+      ) : null}
+
+      {typeof hotel.lat === 'number' && typeof hotel.lng === 'number' && !(hotel.lat === 0 && hotel.lng === 0) ? (
+        <Pressable
+          style={[styles.scActionBtn, { backgroundColor: sc.card, borderColor: sc.border }]}
+          onPress={() => {
+            lightImpact();
+            void openDirections(hotel.lat as number, hotel.lng as number, hotel.name);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={`Directions to ${hotel.name}`}
+        >
+          <Ionicons name="navigate-outline" size={15} color={sc.deep} />
+          <Text style={[styles.scActionText, { color: sc.ink }]}>{t('Drive there')}</Text>
         </Pressable>
       ) : null}
 
