@@ -5,7 +5,7 @@ import Foundation
 @available(iOS 16.0, *)
 struct CheckNextTripIntent: AppIntent {
   static var title: LocalizedStringResource = "Check My Next StayOdds Trip"
-  static var description = IntentDescription("Ask Siri for your upcoming StayOdds luxury trip itinerary and hotel scores.")
+  static var description = IntentDescription("See your next StayOdds trip: dates, stops and hotel scores.")
   static var openAppWhenRun: Bool = false
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -28,7 +28,7 @@ struct CheckNextTripIntent: AppIntent {
 @available(iOS 16.0, *)
 struct CheckTopShortlistIntent: AppIntent {
   static var title: LocalizedStringResource = "Check My Top StayOdds Hotel"
-  static var description = IntentDescription("Ask Siri for the highest-rated resort on your StayOdds shortlist.")
+  static var description = IntentDescription("See the highest-scoring hotel on your StayOdds shortlist.")
   static var openAppWhenRun: Bool = false
 
   func perform() async throws -> some IntentResult & ProvidesDialog {

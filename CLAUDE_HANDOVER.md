@@ -138,3 +138,9 @@ Gemini listed these as done but only put them under "v1.2 ideas" (section 5); co
 ## 9. App Store 1.1.0 status (2 Dec 01:17)
 - Build 22 attached, text replaced with the store pack copy, App Review notes updated (no "screen recording" claim, 3,900+ hotels, new 1.1 section). Saved.
 - **Images not uploaded yet:** the App Store Connect page blocks loading files from outside Apple, Chrome wasn't connected, and Mac folder access was refused. Files are in `promo-artwork/final/` and a zip went to Oliver. Once they're in, press Add for Review → Submit.
+
+## 10. Build 23 rejected at processing (ITMS-90626), 2 Dec 01:47
+Apple refused build 23 (1.1.1) because two App Intent descriptions contained the word "Siri". Fixed in
+`targets/app/StayOddsAppIntents.swift` (no "Siri" anywhere in intent titles or descriptions now). Build 23 will not
+appear in TestFlight; the fix ships in the next iOS build. 1.1.0 (build 22) was submitted to App Review at 01:40 and is
+unaffected (its intents were not in the app target).
