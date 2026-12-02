@@ -525,7 +525,7 @@ let lastReminderHash = '';
  * Check-in reminders: 3 days before (10:00) and 2 days before (15:00, i.e. 48 hours before a usual check-in)
  * each planned stay, using only the dates in the user's own trip plan. Older app builds simply skip this.
  */
-async function scheduleCheckinReminders(trips: WidgetTripSnapshot[]): Promise<void> {
+async function scheduleCheckinReminders(trips: WidgetTripSnapshot[], flights: WidgetFlightSnapshot[] = []): Promise<void> {
   const bridge = getNativeBridge();
   if (!bridge?.scheduleReminders) return;
   const now = Date.now();
@@ -542,6 +542,19 @@ async function scheduleCheckinReminders(trips: WidgetTripSnapshot[]): Promise<vo
       const b = at(2, 15);
       if (b > now) list.push({ id: `ci2-${t.id}-${st.id}`, title: `48 hours to ${st.name}`, body: `Check-in ${st.checkInLabel || ''} · ${st.location}. Time to check your transfer.`, fireAtMs: b, url });
     }
+  }
+  // flights with a real departure time entered: online check-in (most airlines open it about 24h before) and time to
+  // head to the airport. Ids start with "ci" so the native side replaces them along with the hotel ones.
+  for (const f of flights) {
+    if (f.mode && f.mode !== 'flight') continue;
+    if (!f.departureEpochMs || !f.departTime) continue;
+    const route = f.route || '';
+    const code = f.flightCode || 'Your flight';
+    const url = 'stayodds://trips';
+    const c = f.departureEpochMs - 24 * 3600000;
+    if (c > now) list.push({ id: `ciF24-${f.id}`, title: `${code}: online check-in should be open`, body: `${route} departs ${f.departTime} tomorrow. Most airlines open check-in 24 hours before, so check yours and pick your seat.`, fireAtMs: c, url });
+    const g = f.departureEpochMs - 4 * 3600000;
+    if (g > now) list.push({ id: `ciF4-${f.id}`, title: `${code} leaves in 4 hours`, body: `${route} at ${f.departTime}${f.terminal ? ` · Terminal ${f.terminal}` : ''}. Time to head to the airport.`, fireAtMs: g, url });
   }
   list.sort((x, y) => x.fireAtMs - y.fireAtMs);
   const json = JSON.stringify(list.slice(0, 40)); // iOS keeps at most 64 pending
@@ -648,7 +661,7 @@ export async function syncWidgetsAndWatch(args: {
       snapshot.flights = snapshot.legs.filter((l) => l.mode === 'flight').slice(0, 6);
     }
     for (const t of snapshot.trips ?? []) await applyTripPlan(t, t.id);
-    void scheduleCheckinReminders(snapshot.trips ?? []);
+    void scheduleCheckinReminders(snapshot.trips ?? [], snapshot.legs ?? []);
     // best odds near the last place StayOdds saw the user (Watch, Near Me widget fallback)
     const here = await getLastLocation();
     if (here) {

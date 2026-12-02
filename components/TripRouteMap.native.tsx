@@ -320,7 +320,7 @@ export function TripRouteMap({
   );
 
   // flights still to come (or in the air), soonest first, for the "Upcoming flights" box on the full-screen trip map
-  const [flightsOpen, setFlightsOpen] = useState(true);
+  const [flightsOpen, setFlightsOpen] = useState(false);
   const [flightIdx, setFlightIdx] = useState(0);
   const upcoming = useMemo(() => {
     const now = Date.now();
@@ -336,6 +336,25 @@ export function TripRouteMap({
   }, [journeys, homeZone]);
 
   const cur = upcoming[Math.min(flightIdx, Math.max(upcoming.length - 1, 0))];
+  // the full flight card only opens by itself from 24 hours before take-off (or in the air); before that it's a slim pill
+  const curDepartMs = cur?.lt.depart?.getTime();
+  const flightSoon = Boolean(cur && (typeof cur.j.progress === 'number' || (curDepartMs && curDepartMs - Date.now() < 24 * 3600000)));
+  // only when "soon" flips (not when paging between flights), so a tap on the pager never snaps it shut
+  useEffect(() => {
+    setFlightsOpen(flightSoon);
+  }, [flightSoon]);
+  const flightCountdown = (() => {
+    if (!cur) return '';
+    if (typeof cur.j.progress === 'number') return 'in the air';
+    const leg = cur.j.leg as TransportLeg;
+    const ms = curDepartMs ?? (leg.date ? new Date(`${leg.date}T12:00:00`).getTime() : NaN);
+    if (!Number.isFinite(ms)) return '';
+    const h = (ms - Date.now()) / 3600000;
+    if (h < 1) return 'boarding soon';
+    if (h < 24) return `in ${Math.round(h)}h`;
+    const d = Math.round(h / 24);
+    return d === 1 ? 'tomorrow' : `in ${d} days`;
+  })();
 
   // a label halfway along each entered flight (tap it for the details)
   const flightLabels = useMemo(
@@ -700,7 +719,26 @@ export function TripRouteMap({
           </Text>
         </View>
       ) : null}
-      {(fullBleed || fillParent) && !pickedJourney && upcoming.length ? (
+      {(fullBleed || fillParent) && !pickedJourney && upcoming.length && !flightsOpen ? (
+        <Pressable
+          onPress={() => {
+            lightImpact();
+            setFlightsOpen(true);
+          }}
+          style={[styles.flightPill, { top: safe.top + 178, right: 12 + rightInset, backgroundColor: isDark ? 'rgba(21,17,15,0.92)' : 'rgba(255,255,255,0.94)', borderColor: sc.border }]}
+          accessibilityRole="button"
+          accessibilityLabel={`Next flight ${(cur.j.leg as TransportLeg).carrier || ''} ${cur.j.from.code || ''} to ${cur.j.to.code || ''}, ${flightCountdown}. Show details`}
+        >
+          <Ionicons name="airplane" size={12} color={isDark ? '#38BDF8' : '#0284C7'} />
+          <Text style={{ color: sc.ink, fontWeight: '900', fontSize: 12 }} numberOfLines={1}>
+            {[(cur.j.leg as TransportLeg).carrier, cur.j.from.code && cur.j.to.code ? `${cur.j.from.code}→${cur.j.to.code}` : null].filter(Boolean).join(' · ')}
+          </Text>
+          {flightCountdown ? <Text style={{ color: isDark ? '#B9AFA4' : '#5B544C', fontWeight: '800', fontSize: 11.5 }}>{flightCountdown}</Text> : null}
+          {upcoming.length > 1 ? <Text style={{ color: isDark ? '#B9AFA4' : '#5B544C', fontWeight: '800', fontSize: 11 }}>{`+${upcoming.length - 1}`}</Text> : null}
+          <Ionicons name="chevron-down" size={13} color={sc.ink} />
+        </Pressable>
+      ) : null}
+      {(fullBleed || fillParent) && !pickedJourney && upcoming.length && flightsOpen ? (
         <View style={[styles.flightCard, { top: safe.top + 178, right: 12 + rightInset, paddingVertical: 10, backgroundColor: isDark ? '#15110F' : '#FFFFFF', borderColor: sc.border }]}>
           <Pressable onPress={() => setFlightsOpen((o) => !o)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} accessibilityRole="button" accessibilityLabel={flightsOpen ? 'Hide flights' : 'Show flights'}>
             <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: isDark ? 'rgba(56,189,248,0.16)' : 'rgba(2,132,199,0.12)', alignItems: 'center', justifyContent: 'center' }}>
@@ -842,6 +880,22 @@ export function TripRouteMap({
 }
 
 const styles = StyleSheet.create({
+  flightPill: {
+    position: 'absolute',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    maxWidth: 300,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
+  },
   flightCard: {
     position: 'absolute',
     left: 12,
