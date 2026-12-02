@@ -58,3 +58,4 @@ Remove rating dates
 2026-12-01T18:06:28Z remove-hero-banner-clean-hotel-photo-watch-card
 2026-12-01T18:12:28Z polish-unfolded-home-photo-rings-anchor-strip
 2026-12-02T00:26:57Z deals-redesign-swipeable-hub-1.1.1
+2026-12-02 01:10 iPhone shortcuts menu (6ddfe30)
