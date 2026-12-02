@@ -9,6 +9,19 @@ import type { AffiliateDeal, Hotel, VideoItem } from './types';
 import { syncWidgetsAndWatch } from './widgetSync';
 
 const SHORTLIST_STORAGE_KEY = 'stayodds_shortlist_v1';
+export const SHOWCASE_TRIP_ID = 'trip_showcase_asia_maldives';
+/** The example trip shown to new users; it can be hidden and brought back from My trips. */
+function makeShowcaseTrip(): TripCollection {
+  return {
+    id: SHOWCASE_TRIP_ID,
+    name: 'Grand Asia & Maldives',
+    hotelIds: ['capella-bangkok', 'st-regis-bali', 'the-sira-lombok', 'taaktana-labuan-bajo', 'w-maldives'],
+    targetMonth: 7,
+    createdAt: Date.now(),
+    isExample: true,
+  } as TripCollection;
+}
+
 const COLLECTIONS_STORAGE_KEY = 'stayodds_trip_collections_v1';
 const RECENT_SEARCHES_KEY = 'stayodds_recent_searches_v1';
 
@@ -66,6 +79,7 @@ interface StayOddsContextValue {
   renameTripCollection: (collectionId: string, name: string) => void;
   setTripCollectionMonth: (collectionId: string, month?: number) => void;
   deleteTripCollection: (collectionId: string) => void;
+  showExampleTrip: () => void;
   toggleHotelInCollection: (collectionId: string, hotelId: string) => void;
   getCollectionsForHotel: (hotelId: string) => TripCollection[];
   refresh: () => Promise<void>;
@@ -150,19 +164,7 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
           !seeded &&
           !valid.some((c) => c.id === 'trip_showcase_asia_maldives');
         if (shouldSeedShowcase) {
-          const showcase: TripCollection = {
-            id: 'trip_showcase_asia_maldives',
-            name: 'Grand Asia & Maldives',
-            hotelIds: [
-              'capella-bangkok',
-              'st-regis-bali',
-              'the-sira-lombok',
-              'taaktana-labuan-bajo',
-              'w-maldives',
-            ],
-            targetMonth: 7,
-            createdAt: Date.now(),
-          };
+          const showcase = makeShowcaseTrip();
           valid = hasPopulatedTrip ? [...valid, showcase] : [showcase, ...valid];
           AsyncStorage.setItem(COLLECTIONS_STORAGE_KEY, JSON.stringify(valid)).catch(() => {});
           AsyncStorage.setItem('stayodds_showcase_trip_seeded_v2', '1').catch(() => {});
@@ -360,6 +362,16 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
     [persistCollections]
   );
 
+  /** Brings the example trip back (as a demo) after it was hidden. */
+  const showExampleTrip = useCallback(() => {
+    setTripCollections((prev) => {
+      if (prev.some((c) => c.id === SHOWCASE_TRIP_ID)) return prev;
+      const next = [...prev, makeShowcaseTrip()];
+      persistCollections(next);
+      return next;
+    });
+  }, [persistCollections]);
+
   const deleteTripCollection = useCallback(
     (collectionId: string) => {
       lightImpact();
@@ -480,6 +492,7 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
         renameTripCollection,
         setTripCollectionMonth,
         deleteTripCollection,
+        showExampleTrip,
         toggleHotelInCollection,
         getCollectionsForHotel,
         refresh: () => hydrate(true),

@@ -32,7 +32,7 @@ import { t } from '../lib/i18n';
 import { getBestMonths, getMonthShortName, isBestInMonth } from '../lib/insights';
 import { useAdaptiveLayout, useAndroidBarSpace, useFoldablePosture, useRailInsets } from '../lib/layout';
 import { computeStayOdds } from '../lib/scoring';
-import { useStayOdds, type TripCollection } from '../lib/store';
+import { SHOWCASE_TRIP_ID, useStayOdds, type TripCollection } from '../lib/store';
 import { useThemeColors } from '../lib/theme';
 import {
   addDaysIso,
@@ -122,6 +122,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     tripCollections,
     createTripCollection,
     renameTripCollection,
+    showExampleTrip,
     deleteTripCollection,
     setTripCollectionMonth,
     toggleHotelInCollection,
@@ -2276,6 +2277,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                         {trip.name}
                       </Text>
                       <Text style={{ color: sc.sub, fontSize: 13, marginTop: 2 }}>
+                        {trip.id === SHOWCASE_TRIP_ID ? `${t('Example trip')} · ` : ''}
                         {trip.hotelIds.length} {trip.hotelIds.length === 1 ? t('hotel') : t('hotels')}
                         {on ? ` · ${t('Open now')}` : ''}
                       </Text>
@@ -2307,6 +2309,24 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                       <Ionicons name="pencil" size={15} color={sc.ink} />
                     </Pressable>
                   )}
+                  {!editing ? (
+                    <Pressable
+                      onPress={() => {
+                        if (trip.id === SHOWCASE_TRIP_ID) {
+                          lightImpact();
+                          deleteTripCollection(trip.id);
+                          showToast(t('Example trip hidden. Bring it back below any time.'));
+                        } else {
+                          handleDeleteTrip(trip);
+                        }
+                      }}
+                      hitSlop={8}
+                      style={[styles.miniBtn, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
+                      accessibilityLabel={trip.id === SHOWCASE_TRIP_ID ? t('Hide the example trip') : `${t('Delete')} ${trip.name}`}
+                    >
+                      <Ionicons name={trip.id === SHOWCASE_TRIP_ID ? 'eye-off-outline' : 'trash-outline'} size={15} color={sc.muted} />
+                    </Pressable>
+                  ) : null}
                 </View>
               );
             })}
@@ -2322,6 +2342,19 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           >
             <Text style={styles.primaryCtaText}>+ {t('New trip')}</Text>
           </Pressable>
+          {!tripCollections.some((c) => c.id === SHOWCASE_TRIP_ID) ? (
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                showExampleTrip();
+                showToast(t('Example trip is back'));
+              }}
+              style={{ alignItems: 'center', paddingVertical: 12 }}
+              accessibilityRole="button"
+            >
+              <Text style={{ color: sc.orange, fontWeight: '800', fontSize: 14 }}>{t('Show the example trip (demo)')}</Text>
+            </Pressable>
+          ) : null}
         </View>
       </Modal>
       <BookingImportModal
