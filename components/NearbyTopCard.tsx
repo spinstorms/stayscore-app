@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image as ExpoImage } from 'expo-image';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, AppState, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
@@ -79,6 +79,23 @@ export function NearbyTopCard({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h:
 
   const toggleAlerts = async (on: boolean) => {
     lightImpact();
+    if (on && Platform.OS === 'android') {
+      // Google Play requires this disclosure before asking for background location
+      const ok = await new Promise<boolean>((resolve) =>
+        Alert.alert(
+          t('Nearby alerts use your location'),
+          t(
+            'StayOdds collects location data to alert you when you pass a hotel scoring 85% or more, even when the app is closed or not in use. Your location stays on your phone and is never shared or sold. On the next screens, choose "Allow all the time".'
+          ),
+          [
+            { text: t('Not now'), style: 'cancel', onPress: () => resolve(false) },
+            { text: t('Continue'), onPress: () => resolve(true) },
+          ],
+          { cancelable: true, onDismiss: () => resolve(false) }
+        )
+      );
+      if (!ok) return;
+    }
     setAlerts((a) => ({ ...a, enabled: on }));
     const s = await setNearbyAlerts(on, 85);
     if (s === 'unsupported') setAlerts({ enabled: false, supported: false });

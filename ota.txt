@@ -60,3 +60,4 @@ Remove rating dates
 2026-12-02T00:26:57Z deals-redesign-swipeable-hub-1.1.1
 2026-12-02 01:10 iPhone shortcuts menu (6ddfe30)
 2026-12-02T04:19:03Z android-redesign-material-you-light-photo-dark-1.2.0
+2026-12-02T11:03:28Z android-background-location-disclosure
