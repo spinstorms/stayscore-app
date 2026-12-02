@@ -542,7 +542,32 @@ export async function syncWidgetsAndWatch(args: {
   if (Platform.OS === 'web') return;
   try {
     lastArgs = args;
-    const snapshot = buildWidgetSnapshot(args);
+    // widgets, Watch and Siri show the trip coming up next (by its start date), not the newest trip
+    let ordered = args.tripCollections;
+    try {
+      const raw = await AsyncStorage.getItem(TRIP_META_STORAGE_KEY);
+      const metaAll = raw ? JSON.parse(raw) : {};
+      const today = new Date().toISOString().slice(0, 10);
+      const start = (id: string): string => metaAll?.[id]?.startDate || '';
+      const end = (t: TripCollection): string => {
+        const m = metaAll?.[t.id];
+        if (!m?.startDate) return '';
+        const n = ((m.order?.length ? m.order : t.hotelIds) as string[]).reduce((a: number, id: string) => a + (m.nightsByHotel?.[id] ?? 3), 0);
+        const d = new Date(`${m.startDate}T12:00:00Z`);
+        d.setUTCDate(d.getUTCDate() + n);
+        return d.toISOString().slice(0, 10);
+      };
+      const rank = (t: TripCollection) => (!start(t.id) ? 1 : end(t) >= today ? 0 : 2);
+      ordered = [...args.tripCollections].sort((a, b) => {
+        const ra = rank(a);
+        const rb = rank(b);
+        if (ra !== rb) return ra - rb;
+        return ra === 0 ? start(a.id).localeCompare(start(b.id)) : ra === 2 ? start(b.id).localeCompare(start(a.id)) : 0;
+      });
+    } catch {
+      ordered = args.tripCollections;
+    }
+    const snapshot = buildWidgetSnapshot({ ...args, tripCollections: ordered });
     if (snapshot.upcomingTrip) {
       const byId = new Map(args.hotels.map((h) => [h.id, h] as const));
       const trip = args.tripCollections.find((t) => t.id === snapshot.upcomingTrip!.id);
