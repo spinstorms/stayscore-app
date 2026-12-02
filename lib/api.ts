@@ -77,7 +77,7 @@ interface CachedEnvelope {
 
 let inFlightDirectoryFetch: Promise<StayOddsPayload> | null = null;
 
-function parseCachedPayload(raw: string | null): { data: StayOddsPayload; isFresh: boolean } | null {
+function parseCachedPayload(raw: string | null): { data: StayOddsPayload; isFresh: boolean; ageMs?: number } | null {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw);

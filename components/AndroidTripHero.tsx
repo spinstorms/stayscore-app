@@ -91,7 +91,7 @@ export function AndroidTripHero({ hotels, trips }: { hotels: Hotel[]; trips: Tri
 
 const styles = StyleSheet.create({
   darkCard: { height: 200, borderRadius: 28, overflow: 'hidden', marginBottom: 12, backgroundColor: '#2A231E' },
-  darkShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(20,14,10,0.25)' },
+  darkShade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(20,14,10,0.25)' },
   // the score sits on its own dark glass panel, so it reads on bright photos (white hotels, sky, sea)
   darkInner: {
     position: 'absolute',

@@ -1,3 +1,4 @@
+import type { TransportLeg } from '../lib/tripExport';
 import { fmtNum } from '../lib/format';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -22,7 +23,21 @@ export interface TripRouteMapProps {
   onSelectSearchPin?: (hotel: Hotel) => void;
   onOpenFullMap?: () => void;
   /** drawn on the native map only */
-  journeys?: { id: string; kind: 'flight' | 'ground'; from: { lat: number; lng: number; code?: string }; to: { lat: number; lng: number; code?: string } }[];
+  journeys?: TripJourney[];
+  /** native only: "Edit" on a flight's details card */
+  onEditJourney?: (journey: TripJourney) => void;
+}
+
+/** Same shape as the native map's journeys (TripRouteMap.native.tsx). */
+export interface TripJourney {
+  id: string;
+  kind: 'flight' | 'ground';
+  from: { lat: number; lng: number; code?: string };
+  to: { lat: number; lng: number; code?: string };
+  progress?: number;
+  estimated?: boolean;
+  leg?: TransportLeg;
+  editSlot?: unknown;
 }
 
 /** Web fallback route visualizer for Trip Builder. Native iOS/Android use TripRouteMap.native.tsx. */
