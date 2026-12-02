@@ -3,7 +3,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ScoreRing } from './ScoreRing';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchLiveGoogleRating, getHotelVideoUrl, LiveGoogleRating, openExternalUrl } from '../lib/api';
 import { BRAND } from '../lib/brand';
@@ -660,6 +661,10 @@ export function HotelDetailContent({
           >
             {/* Header Row: Giant Orange StayOdds % + Hotel Name + Location */}
             <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 14 }}>
+              {Platform.OS === 'android' && !isDark ? (
+                // Android light (Material You): the score as a ring
+                <ScoreRing value={o.greatStayOdds} size={104} thickness={9} fill={sc.bg} track="#FFC4A8" color="#C2410C" caption="StayOdds" />
+              ) : (
               <View style={{ alignItems: 'flex-start' }}>
                 <Text
                   style={[styles.scBigScoreCompact, { color: sc.orange }]}
@@ -670,6 +675,7 @@ export function HotelDetailContent({
                 </Text>
                 <Text style={[styles.scScoreCaption, { color: sc.sub }]}>StayOdds</Text>
               </View>
+              )}
               <View style={{ flex: 1, minWidth: 0, gap: 3, paddingTop: 2 }}>
                 <Text style={[styles.scTitleCompact, { color: sc.ink }]} numberOfLines={3}>
                   {hotel.name}

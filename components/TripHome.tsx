@@ -24,6 +24,7 @@ import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../lib/i18n';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { NearbyTopCard } from './NearbyTopCard';
 import { WelcomeTour } from './WelcomeTour';
+import { AndroidTripHero } from './AndroidTripHero';
 
 const guest = (h: Hotel) => h.verifiedGuest?.licensed?.normalized100 ?? 0;
 const SHOW = 24;
@@ -506,6 +507,9 @@ export function TripHome() {
 
       <View style={[styles.bodyWrap, { backgroundColor: colors.sand }]}>
       <View style={[styles.body, { paddingLeft: insets.left + horizontalPadding, paddingRight: insets.right + horizontalPadding, paddingTop: 10 }]}>
+        {/* Android 1.2.0: trip score first (Material You card in light mode, photo-led in dark mode) */}
+        {!query ? <AndroidTripHero hotels={hotels} trips={tripCollections} /> : null}
+
         {/* 1. Smart "Where to go" Search Pill */}
         <View
           style={[

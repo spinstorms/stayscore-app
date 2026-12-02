@@ -203,7 +203,8 @@ export const FloatingTabBar = memo(function FloatingTabBar({
     transform: [{ translateX: indicatorX.value }, { translateY: indicatorY.value }],
   }));
 
-  const m3Surface = isDark ? 'rgba(29, 25, 22, 0.96)' : 'rgba(252, 247, 241, 0.97)';
+  // 1.2.0 Android look: dark = photo-led cinema (direction A), light = Material You tonal (direction B)
+  const m3Surface = isDark ? 'rgba(33, 26, 22, 0.97)' : 'rgba(246, 230, 221, 0.98)';
   const m3Outline = isDark ? 'rgba(255, 226, 209, 0.13)' : 'rgba(120, 68, 42, 0.12)';
   // Android 12+: the active pill takes the phone's Material You wallpaper accent; icons keep StayOdds colours
   const [monet, setMonet] = useState<MaterialYouPalette | null>(null);
@@ -214,11 +215,7 @@ export const FloatingTabBar = memo(function FloatingTabBar({
       alive = false;
     };
   }, []);
-  const m3ActivePill = monet
-    ? (isDark ? monet.accentDark : monet.accentSoft) + (isDark ? '55' : 'CC')
-    : isDark
-      ? 'rgba(232, 80, 26, 0.26)'
-      : 'rgba(232, 80, 26, 0.16)';
+  const m3ActivePill = isDark ? '#E8501A' : monet ? monet.accentSoft + 'EE' : '#FFC4A8';
 
   return (
     <View
@@ -278,7 +275,7 @@ export const FloatingTabBar = memo(function FloatingTabBar({
             }
           };
 
-          const tint = focused ? colors.accent : colors.inkMuted;
+          const tint = focused ? (isDark ? '#FFFFFF' : '#7C2D12') : isDark ? 'rgba(255,255,255,0.72)' : '#5A4A42';
 
           return (
             <TabItem

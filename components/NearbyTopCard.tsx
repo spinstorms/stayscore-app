@@ -21,6 +21,7 @@ import {
 import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
 import { resyncWidgetsAndWatch } from '../lib/widgetSync';
+import { ScoreRing } from './ScoreRing';
 
 /** Home's first section: the highest-scoring hotels around you, with the score as the hero. */
 export function NearbyTopCard({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h: Hotel) => void }) {
@@ -122,6 +123,40 @@ export function NearbyTopCard({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h:
           {t('Top StayOdds near you')}
         </Text>
       </View>
+      {Platform.OS === 'android' && !isDark ? (
+        // Android light (Material You): a list with score rings
+        <View style={{ gap: 8 }}>
+          {nearby.slice(0, 5).map((n) => (
+            <Pressable
+              key={n.hotel.id}
+              onPress={() => onOpen(n.hotel)}
+              style={styles.listRow}
+              accessibilityRole="button"
+              accessibilityLabel={`${n.hotel.name}, StayOdds score ${n.score} percent, ${formatDistance(n.distanceKm)} away`}
+            >
+              {n.hotel.thumbnail ? (
+                <ExpoImage
+                  source={resolveHotelPhotoSource(n.hotel.id, n.hotel.thumbnail)}
+                  style={styles.listImg}
+                  contentFit="cover"
+                  cachePolicy="memory-disk"
+                />
+              ) : (
+                <View style={[styles.listImg, { backgroundColor: '#F6E6DD' }]} />
+              )}
+              <View style={{ flex: 1 }}>
+                <Text style={styles.listName} numberOfLines={1}>
+                  {n.hotel.name}
+                </Text>
+                <Text style={styles.listMeta} numberOfLines={1}>
+                  {formatDistance(n.distanceKm)} · {n.hotel.location}
+                </Text>
+              </View>
+              <ScoreRing value={n.score} size={54} thickness={6} fill="#FFFFFF" track="#F6D9CB" color="#C2410C" label={`${n.score}`} />
+            </Pressable>
+          ))}
+        </View>
+      ) : (
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 8 }}>
         {nearby.map((n, i) => (
           <Pressable
@@ -160,6 +195,7 @@ export function NearbyTopCard({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h:
           </Pressable>
         ))}
       </ScrollView>
+      )}
       {alerts.supported ? (
         <View style={[styles.alertRow, { backgroundColor: cardBg, borderColor: border }]}>
           <Ionicons name="notifications-outline" size={17} color="#E8501A" />
@@ -230,6 +266,10 @@ const styles = StyleSheet.create({
   },
   askTitle: { fontSize: 16, fontWeight: '800' },
   askSub: { fontSize: 12.5, marginTop: 2, lineHeight: 17 },
+  listRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 22, padding: 10 },
+  listImg: { width: 60, height: 60, borderRadius: 16 },
+  listName: { fontSize: 15, fontWeight: '700', color: '#231A15' },
+  listMeta: { fontSize: 12.5, color: '#6B5E57', marginTop: 2 },
   alertRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, borderWidth: 1, padding: 12 },
   alertTitle: { fontSize: 14, fontWeight: '800' },
   alertSub: { fontSize: 12, marginTop: 2, lineHeight: 16 },
