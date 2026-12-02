@@ -911,26 +911,33 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         cursor = addDaysIso(cursor, cur.nightsByHotel[id] ?? 3);
       }
       let datedImport = false;
-      // two bookings at the same hotel on different dates (e.g. Bangkok before and after Samui) become two stops
-      const seenInImport = new Map<string, string[]>();
+      // two bookings at the same hotel on different dates (e.g. Bangkok before and after Samui) become two stops,
+      // also when the second booking is imported later: a stop already holding another booking's date is never moved
+      const booked: Record<string, string> = { ...(cur.bookedCheckIn || {}) };
+      const claimed = new Set<string>();
+      const keysFor = (hid: string) => all.filter((k) => baseHotelId(k) === hid);
       for (const st of stays) {
         if (!st.hotelId) continue;
-        let key = st.hotelId;
-        const prevDates = seenInImport.get(st.hotelId) || [];
-        if (st.checkIn && prevDates.length && !prevDates.includes(st.checkIn)) {
+        const existing = keysFor(st.hotelId);
+        let key =
+          (st.checkIn && existing.find((k) => !claimed.has(k) && booked[k] === st.checkIn)) ||
+          existing.find((k) => !claimed.has(k) && !booked[k]) ||
+          (!st.checkIn ? existing.find((k) => !claimed.has(k)) : undefined);
+        if (!key) {
           let n = 2;
           while (all.includes(`${st.hotelId}${REPEAT_STAY_SEP}${n}`)) n += 1;
           key = `${st.hotelId}${REPEAT_STAY_SEP}${n}`;
           all.push(key);
         }
-        if (st.checkIn) seenInImport.set(st.hotelId, [...prevDates, st.checkIn]);
-        else if (!prevDates.length) seenInImport.set(st.hotelId, prevDates);
+        claimed.add(key);
         if (st.checkIn) {
           checkIns[key] = st.checkIn;
+          booked[key] = st.checkIn;
           datedImport = true;
         }
         if (st.nights) next.nightsByHotel[key] = Math.min(21, Math.max(1, st.nights));
       }
+      next.bookedCheckIn = booked;
       const dated = all.filter((id) => checkIns[id]).sort((a, b) => checkIns[a].localeCompare(checkIns[b]));
       next.order = [...dated, ...all.filter((id) => !checkIns[id])];
       if (datedImport && dated.length) next.startDate = checkIns[dated[0]];

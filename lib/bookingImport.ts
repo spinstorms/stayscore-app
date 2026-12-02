@@ -310,14 +310,78 @@ export function matchHotel(text: string, hotels: Hotel[]): Hotel | undefined {
   return best;
 }
 
+function allBookingRefs(text: string): string[] {
+  const re = /(?:booking|confirmation|reservation|record locator|PNR|reference|ref\.?|conf\.?)\s*(?:reference|number|no\.?|code|#)?\s*[:#]?\s*([A-Z0-9]{5,10})\b/gi;
+  const out: string[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    const v = m[1].toUpperCase();
+    if (REF_WORDS.has(v)) continue;
+    if ((/\d/.test(v) || /^[A-Z]{6}$/.test(m[1])) && !out.includes(v)) out.push(v);
+  }
+  return out;
+}
+
+/**
+ * One confirmation or screenshot can hold several bookings (e.g. the same hotel before and after another stop).
+ * Split at each "check-in" and read each part on its own, so every booking becomes its own stay.
+ */
 function parseStays(text: string, source: string, now: Date, hotels: Hotel[]): ImportedStay[] {
+  const marks: number[] = [];
+  const re = /check[\s-]?in(?![\s-]?time)/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    // ignore a second "check-in" within a few lines of the first (e.g. "Check-in: 14:00" under the date)
+    if (!marks.length || m.index - marks[marks.length - 1] > 40) marks.push(m.index);
+  }
+  if (marks.length >= 2) {
+    const fallbackHotel = matchHotel(text, hotels);
+    const refs = allBookingRefs(text);
+    const parts: ImportedStay[] = [];
+    marks.forEach((at, i) => {
+      // include a little text above each check-in (hotel name / reference usually sit just above it)
+      const from = i === 0 ? 0 : Math.max(marks[i - 1] + 40, at - 160);
+      const seg = text.slice(from, marks[i + 1] ?? text.length);
+      const one = parseOneStay(seg, source, now, hotels, fallbackHotel)[0];
+      if (!one?.checkIn) return;
+      if (refs.length === marks.length) one.bookingRef = refs[i];
+      if (!parts.some((p) => p.checkIn === one.checkIn && p.hotelId === one.hotelId)) parts.push(one);
+    });
+    if (parts.length >= 2) return parts;
+  }
+  // lists of upcoming stays (hotel apps) often show "9 Jan – 12 Jan" with no "check-in" word: one stay per date range
+  const hotel = matchHotel(text, hotels);
+  if (hotel) {
+    const ds = findDates(text, now).sort((x, y) => x.index - y.index);
+    const ranges: ImportedStay[] = [];
+    for (let i = 0; i + 1 < ds.length; i++) {
+      const a = ds[i];
+      const b = ds[i + 1];
+      const n = Math.round((Date.parse(b.iso) - Date.parse(a.iso)) / 86400000);
+      if (b.index - a.index < 30 && n > 0 && n < 60) {
+        if (!ranges.some((r) => r.checkIn === a.iso)) {
+          ranges.push({ kind: 'stay', hotelName: hotel.name, hotelId: hotel.id, checkIn: a.iso, checkOut: b.iso, nights: n, source });
+        }
+        i++;
+      }
+    }
+    if (ranges.length >= 2) {
+      const refs = allBookingRefs(text);
+      if (refs.length === ranges.length) ranges.forEach((r, i) => (r.bookingRef = refs[i]));
+      return ranges;
+    }
+  }
+  return parseOneStay(text, source, now, hotels);
+}
+
+function parseOneStay(text: string, source: string, now: Date, hotels: Hotel[], fallbackHotel?: Hotel): ImportedStay[] {
   const ci = /check[\s-]?in|arrival|arrive|from\b/i;
   const co = /check[\s-]?out|departure|depart|until|to\b/i;
   const ciM = text.match(new RegExp(`(?:${ci.source})[^\\n]{0,60}`, 'i'));
   const coM = text.match(new RegExp(`(?:${co.source})[^\\n]{0,60}`, 'i'));
   const looksLikeStay = /check[\s-]?in|check[\s-]?out|nights?\b|room|suite|villa|reservation/i.test(text);
   if (!looksLikeStay) return [];
-  const hotel = matchHotel(text, hotels);
+  const hotel = matchHotel(text, hotels) || fallbackHotel;
   const dIn = ciM ? findDates(ciM[0], now)[0]?.iso : undefined;
   const dOut = coM ? findDates(coM[0], now)[0]?.iso : undefined;
   let checkIn = dIn;
@@ -329,7 +393,8 @@ function parseStays(text: string, source: string, now: Date, hotels: Hotel[]): I
   }
   const nightsM = text.match(/\b(\d{1,2})\s+nights?\b/i);
   let nights = nightsM ? +nightsM[1] : undefined;
-  if (!nights && checkIn && checkOut) {
+  if (checkIn && checkOut) {
+    // the dates are the truth; a "3 nights" nearby may belong to another booking on the same screen
     const n = Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86400000);
     if (n > 0 && n < 60) nights = n;
   }

@@ -126,6 +126,8 @@ export interface TripPlanMeta {
   arrivalLeg?: TransportLeg;
   /** going home: the flight / boat after the last stop */
   departureLeg?: TransportLeg;
+  /** check-in date taken from a booking (screenshot / email / calendar), by stop id; lets a second booking at the same hotel become its own stop */
+  bookedCheckIn?: Record<string, string>;
 }
 
 export const TRANSPORT_MODES: { key: TransportMode; label: string; emoji: string; icon: string }[] = [
