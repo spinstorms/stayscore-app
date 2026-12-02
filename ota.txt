@@ -75,3 +75,4 @@ Remove rating dates
 2026-12-02T15:23:51Z hide-or-show-example-trip
 2026-12-02T15:24:54Z deals-redesign
 2026-12-02T16:01:09Z trip-import-once-price-no-autokeyboard
+2026-12-02T16:11:20Z deals: five shelves + From us, inline codes

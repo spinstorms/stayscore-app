@@ -15,18 +15,24 @@ import { useThemeColors } from '../../../lib/theme';
 import type { AffiliateDeal } from '../../../lib/types';
 
 /**
- * Deals: the same design as uncharteditinerary.com/links — "Codes to copy" tickets first, then a few clear
- * shelves of tidy rows (no wall of identical orange cards).
+ * Deals: the same design as uncharteditinerary.com/links: five shelves grouped by what each offer is for,
+ * with any discount code shown on its own row (copy, then tap through).
  */
 type Shelf = { id: string; title: string; sub: string; test: (d: AffiliateDeal) => boolean };
+const txt = (d: AffiliateDeal) => `${d.category || ''} ${d.title || ''}`;
 const SHELVES: Shelf[] = [
-  { id: 'codes', title: 'Codes to copy', sub: 'Copy the code, then tap through.', test: (d) => Boolean(d.promoCode) },
-  { id: 'money', title: 'Money, points & hotels', sub: 'The cards and booking perks that pay for the next stay.', test: (d) => /points|card|money|booking/i.test(d.category || '') },
-  { id: 'connected', title: 'Stay connected', sub: 'Data from the moment the plane lands.', test: (d) => /esim|connect/i.test(d.category || '') },
-  { id: 'trip', title: 'On the trip', sub: 'Transfers, tours and the little things.', test: (d) => /tour|experience|flight|comfort|perk|creator/i.test(d.category || '') },
-  { id: 'kit', title: 'Our filming kit', sub: 'The cameras and tech behind every hotel film.', test: (d) => /camera|tech|gadget/i.test(d.category || '') },
-  { id: 'packing', title: 'Packing & beach', sub: 'What goes in the case for a resort week.', test: (d) => /luggage|packing|beach|resort/i.test(d.category || '') },
+  { id: 'trip', title: 'For your trip', sub: "Data, money, transfers and tours once you're there.", test: (d) => d.category !== 'Our sites' && /esim|connect|tour|experience|travel money|transfer/i.test(txt(d)) },
+  { id: 'getting', title: 'Getting there: points, cards & booking', sub: 'The cards, points and booking sites that pay for the next stay.', test: (d) => /points|card|hotels? & booking|booking|flight(s)?$|kiwi/i.test(txt(d)) && !/pillow|earplug|comfort/i.test(txt(d)) },
+  { id: 'packing', title: 'Packing for the trip', sub: 'What goes in the case: chargers, trackers, beach kit and comfort for the flight.', test: (d) => /luggage|packing|beach|resort|gadget|tech|comfort/i.test(d.category || '') },
+  { id: 'kit', title: 'Our filming kit', sub: 'The cameras and microphones behind every hotel film.', test: (d) => /camera/i.test(d.category || '') },
+  { id: 'us', title: 'From us', sub: 'Our free hotel tools and guides.', test: (d) => d.category === 'Our sites' },
+  { id: 'other', title: 'Other perks', sub: "Useful offers that aren't about travel.", test: () => true },
 ];
+/** Old video descriptions linked to our own sites; those aren't deals. */
+const OWN_SITE = /(^|\/\/)([a-z0-9-]+\.)?(uncharteditinerary\.com|stayodds\.com)(\/|$)/i;
+/** "Agoda Hotel Partner (via Travelpayouts)" reads like admin notes: show the plain name. */
+const cleanTitle = (t: string) =>
+  String(t || '').replace(/\s*\(via Travelpayouts\)/i, '').replace(/\s+Hotel Partner\b/i, '').replace(/\s+Partner Program(me)?\b/i, '').trim();
 const MONO = ['#E8501A', '#1F3A5F', '#0F766E', '#7C3AED', '#B45309', '#BE185D', '#334155'];
 
 function monogram(title: string) {
@@ -37,8 +43,8 @@ function monogram(title: string) {
 }
 
 function shelfOf(d: AffiliateDeal): string {
-  for (const sh of SHELVES.slice(1)) if (sh.test(d)) return sh.id;
-  return d.section === 'Shopping & Gear' ? 'kit' : 'trip';
+  for (const sh of SHELVES) if (sh.test(d)) return sh.id;
+  return 'other';
 }
 
 export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
@@ -63,6 +69,7 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return deals
+      .filter((d) => (d.category === 'Our sites' || !OWN_SITE.test(d.url || '')))
       .filter((d) => !q || [d.title, d.category, d.badge, d.description, d.promoCode].filter(Boolean).join(' ').toLowerCase().includes(q))
       .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
   }, [deals, query]);
@@ -71,7 +78,7 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
     () =>
       SHELVES.map((sh) => ({
         ...sh,
-        items: sh.id === 'codes' ? filtered.filter(sh.test) : filtered.filter((d) => !d.promoCode && shelfOf(d) === sh.id),
+        items: filtered.filter((d) => shelfOf(d) === sh.id),
       })).filter((sh) => sh.items.length && (!active || active === sh.id)),
     [filtered, active]
   );
@@ -108,7 +115,7 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
       <View style={{ paddingHorizontal: horizontalPadding, paddingTop: 10, gap: 6 }}>
         <Text style={[s.kicker, { color: c.coral }]}>{t('DEALS')}</Text>
         <Text style={[s.h1, { color: c.ink }]} accessibilityRole="header">
-          {t('The codes and kit we actually use')}
+          {t('The travel perks and kit we actually use')}
         </Text>
         <Text style={[s.lead, { color: c.sub }]}>
           {t('Discount codes, points cards and the cameras behind our hotel films. Only things we use ourselves.')}
@@ -120,7 +127,7 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
         <Pressable onPress={() => setActive(null)} style={[s.chip, { borderColor: c.line, backgroundColor: !active ? c.ink : c.card }]}>
           <Text style={[s.chipText, { color: !active ? c.page : c.ink }]}>{t('All')}</Text>
         </Pressable>
-        {SHELVES.filter((sh) => (sh.id === 'codes' ? deals.some(sh.test) : deals.some((d) => !d.promoCode && shelfOf(d) === sh.id))).map((sh) => {
+        {SHELVES.filter((sh) => deals.some((d) => (d.category === 'Our sites' || !OWN_SITE.test(d.url || '')) && shelfOf(d) === sh.id)).map((sh) => {
           const on = active === sh.id;
           return (
             <Pressable
@@ -163,37 +170,7 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
             <Text style={{ color: c.sub, fontSize: 13.5, marginTop: 2 }}>{t(sh.sub)}</Text>
           </View>
 
-          {sh.id === 'codes' ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: horizontalPadding, gap: 12 }}>
-              {sh.items.map((d) => (
-                <View key={d.id} style={[s.ticket, { backgroundColor: c.card, borderColor: c.line }]}>
-                  <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-                    <Mono title={d.title} size={42} />
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={[s.benefit, { color: c.coral }]} numberOfLines={2}>
-                        {d.badge || t('Offer code')}
-                      </Text>
-                      <Text style={{ color: c.ink, fontWeight: '800', fontSize: 14 }} numberOfLines={2}>
-                        {d.title}
-                      </Text>
-                    </View>
-                  </View>
-                  <View style={[s.dash, { borderColor: c.line }]} />
-                  <Pressable onPress={() => void copy(d)} style={[s.code, { backgroundColor: c.soft }]} accessibilityLabel={`${t('Copy code')} ${d.promoCode}`}>
-                    <Text style={[s.codeText, { color: c.ink }]}>{d.promoCode}</Text>
-                    <View style={[s.copyBtn, { backgroundColor: copiedId === d.id ? '#16A34A' : c.ink }]}>
-                      <Text style={{ color: copiedId === d.id ? '#FFFFFF' : c.page, fontWeight: '800', fontSize: 12.5 }}>
-                        {copiedId === d.id ? t('Copied ✓') : t('Copy')}
-                      </Text>
-                    </View>
-                  </Pressable>
-                  <Pressable onPress={() => openExternalUrl(d.url)} accessibilityRole="link">
-                    <Text style={{ color: c.ink, fontWeight: '800', fontSize: 14 }}>{d.buttonLabel || t('Use code')} ↗</Text>
-                  </Pressable>
-                </View>
-              ))}
-            </ScrollView>
-          ) : (
+          {(
             <View style={[s.list, { marginHorizontal: horizontalPadding, backgroundColor: c.card, borderColor: c.line }]}>
               {sh.items.map((d, i) => (
                 <Pressable
@@ -205,7 +182,7 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
                   <Mono title={d.title} size={40} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={{ color: c.ink, fontWeight: '800', fontSize: 15 }} numberOfLines={2}>
-                      {d.title}
+                      {cleanTitle(d.title)}
                     </Text>
                     {d.description ? (
                       <Text style={{ color: c.sub, fontSize: 13, lineHeight: 18, marginTop: 2 }} numberOfLines={2}>
@@ -214,6 +191,16 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
                     ) : null}
                     {d.badge ? (
                       <Text style={[s.badge, { color: c.coral, backgroundColor: c.soft }]}>{d.badge}</Text>
+                    ) : null}
+                    {d.promoCode ? (
+                      <Pressable onPress={() => void copy(d)} style={[s.code, { backgroundColor: c.soft, marginTop: 8, alignSelf: 'flex-start', gap: 10 }]} accessibilityLabel={`${t('Copy code')} ${d.promoCode}`}>
+                        <Text style={[s.codeText, { color: c.ink, fontSize: 14 }]}>{d.promoCode}</Text>
+                        <View style={[s.copyBtn, { paddingVertical: 5, backgroundColor: copiedId === d.id ? '#16A34A' : c.ink }]}>
+                          <Text style={{ color: copiedId === d.id ? '#FFFFFF' : c.page, fontWeight: '800', fontSize: 12 }}>
+                            {copiedId === d.id ? t('Copied ✓') : t('Copy')}
+                          </Text>
+                        </View>
+                      </Pressable>
                     ) : null}
                   </View>
                   <View style={[s.get, { borderColor: c.ink }]}>
