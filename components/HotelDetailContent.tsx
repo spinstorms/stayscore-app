@@ -649,10 +649,36 @@ export function HotelDetailContent({
             >
               <Image
                 source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail)}
-                style={[styles.bHeroImg, { height: isSidePane ? 225 : Math.min(360, Math.max(260, Math.round(winW * 0.68))) }]}
+                style={[
+                  styles.bHeroImg,
+                  {
+                    height: isSidePane
+                      ? 225
+                      : Platform.OS === 'android'
+                        ? Math.min(440, Math.max(320, Math.round(winW * 0.95)))
+                        : Math.min(360, Math.max(260, Math.round(winW * 0.68))),
+                  },
+                ]}
                 contentFit="cover"
                 cachePolicy="memory-disk"
               />
+              {Platform.OS === 'android' && !isSidePane ? (
+                // Android: the big photo-led header — the StayOdds score in large orange numbers over the photo
+                <>
+                  <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.12)' }]} />
+                  <View pointerEvents="none" style={styles.aHeroShadeMid} />
+                  <View pointerEvents="none" style={styles.aHeroShadeLow} />
+                  <View pointerEvents="none" style={[styles.aHeroText, { left: 20 + railL, right: 20 + railR }]}>
+                    <Text
+                      style={styles.aHeroScore}
+                      accessibilityLabel={o.greatStayOdds != null ? `StayOdds score ${o.greatStayOdds} percent` : 'StayOdds score not available yet'}
+                    >
+                      {o.greatStayOdds != null ? `${o.greatStayOdds}%` : '—'}
+                    </Text>
+                    <Text style={styles.aHeroLabel}>STAYODDS</Text>
+                  </View>
+                </>
+              ) : null}
               {allPhotos.length > 1 ? (
                 <View style={[styles.photoCountPill, { bottom: 34, right: 12 + railR }]}>
                   <Ionicons name="images-outline" size={12} color="#FFFFFF" />
@@ -676,8 +702,8 @@ export function HotelDetailContent({
           >
             {/* Header Row: Giant Orange StayOdds % + Hotel Name + Location */}
             <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 14 }}>
-              {Platform.OS === 'android' && !isDark ? (
-                // Android light (Material You): the score as a ring
+              {Platform.OS === 'android' && !isSidePane && !tabletopSplit ? null : Platform.OS === 'android' && !isDark ? (
+                // Android light (Material You): the score as a ring (side pane / tabletop, where there's no photo header)
                 <ScoreRing value={o.greatStayOdds} size={104} thickness={9} fill={sc.bg} track="#FFC4A8" color="#C2410C" caption="StayOdds" />
               ) : (
               <View style={{ alignItems: 'flex-start' }}>
@@ -2019,6 +2045,11 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: '800',
   },
+  aHeroShadeMid: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '55%', backgroundColor: 'rgba(20,14,10,0.28)' },
+  aHeroShadeLow: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '32%', backgroundColor: 'rgba(20,14,10,0.42)' },
+  aHeroText: { position: 'absolute', bottom: 40 },
+  aHeroScore: { color: '#FF7A3D', fontSize: 84, fontWeight: '900', letterSpacing: -3, lineHeight: 88, textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 8 },
+  aHeroLabel: { color: '#FFFFFF', fontSize: 12, fontWeight: '900', letterSpacing: 2, marginTop: -2 },
   scActionRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
