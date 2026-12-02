@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openExternalUrl } from '../lib/api';
@@ -156,6 +156,13 @@ export function WelcomeTour() {
   }, []);
 
   const slides = mode === 'welcome' ? SLIDES : WHATS_NEW;
+  // open the guide only once the tour has gone (a browser can't show over a closing modal on iPhone)
+  const pendingGuide = useRef(false);
+  const flushGuide = () => {
+    if (!pendingGuide.current) return;
+    pendingGuide.current = false;
+    setTimeout(() => void openExternalUrl(GUIDE_URL), 60);
+  };
 
   const finish = async (askLocation: boolean) => {
     lightImpact();
@@ -208,8 +215,9 @@ export function WelcomeTour() {
           {last ? (
             <Pressable
               onPress={() => {
+                pendingGuide.current = true;
                 void finish(false);
-                void openExternalUrl(GUIDE_URL);
+                setTimeout(flushGuide, 650); // the tour unmounts, so wait for its fade-out
               }}
               accessibilityRole="link"
               hitSlop={8}

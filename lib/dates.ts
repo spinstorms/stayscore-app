@@ -163,3 +163,19 @@ export function datedBookingUrl(baseUrl: string, d: TripDates): string {
   }
   return baseUrl;
 }
+
+
+/** True for our own pages (stayodds.com / Uncharted Itinerary), which can't take a booking. */
+export function isOwnSiteUrl(url?: string | null): boolean {
+  return !url || /(^|\.)(stayodds\.com|uncharteditinerary\.com)$/i.test(hostOf(url));
+}
+
+/** A dated Booking.com search for a hotel, used when we have no partner link for it yet. */
+export function bookingComSearchUrl(query: string, d: TripDates): string {
+  const p = new URLSearchParams({ ss: query, group_adults: String(d.adults || 2), no_rooms: '1' });
+  if (isValidRange(d)) {
+    p.set('checkin', d.checkin);
+    p.set('checkout', d.checkout);
+  }
+  return `https://www.booking.com/searchresults.html?${p.toString()}`;
+}

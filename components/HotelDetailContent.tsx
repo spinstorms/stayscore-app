@@ -1722,6 +1722,7 @@ export function HotelDetailContent({
             priceFrom={hotel.priceRange ? hotel.priceRange.replace(/\s*\/\s*night/i, '') : undefined}
             when={when}
             nuiteeHotelId={hotel.nuiteeHotelId || undefined}
+            searchQuery={[hotel.name, hotel.location, hotel.country].filter(Boolean).join(', ')}
           />
           <View style={[styles.vipBox, { backgroundColor: isDark ? '#2B2521' : '#FAF6F0', borderColor: sc.border }]}>
             <Ionicons name="sparkles-outline" size={14} color={sc.sub} />

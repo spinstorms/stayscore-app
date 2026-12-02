@@ -3,7 +3,9 @@ import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
+  bookingComSearchUrl,
   datedBookingUrl,
+  isOwnSiteUrl,
   defaultDates,
   findQuickDate,
   isValidRange,
@@ -24,6 +26,7 @@ import {
   type TripCurrencyCode,
 } from '../lib/tripExport';
 import { DateRangePicker } from './DateRangePicker';
+import { LivePriceBreakdown } from './LivePriceBreakdown';
 import { Colors } from '../lib/theme';
 import { routes } from '../lib/nav';
 import { t } from '../lib/i18n';
@@ -38,12 +41,15 @@ export function WhenBox({
   priceFrom,
   when,
   nuiteeHotelId,
+  searchQuery,
 }: {
   bookingUrl?: string;
   priceFrom?: string;
   when?: string;
   /** when set, shows the live room price for the chosen dates */
   nuiteeHotelId?: string;
+  /** "Hotel name, town, country": used to search a booking site when there's no partner link */
+  searchQuery?: string;
 }) {
   const router = useRouter();
   const quick = useMemo(() => quickDates(), []);
@@ -113,7 +119,10 @@ export function WhenBox({
   const label = picked ? rangeLabel(dates) : '';
   const isCustom = picked && !quick.some((q) => q.checkin === dates.checkin && q.checkout === dates.checkout);
   const money = (n: number) => `${getCurrencySymbol(currency)}${Math.round(n).toLocaleString('en-GB')}`;
-  const url = bookingUrl ? datedBookingUrl(bookingUrl, dates) : '';
+  // our own hotel page can't take a booking, so search Booking.com for the hotel on these dates instead
+  const ownSite = isOwnSiteUrl(bookingUrl);
+  const url = !ownSite && bookingUrl ? datedBookingUrl(bookingUrl, dates) : searchQuery ? bookingComSearchUrl(searchQuery, dates) : '';
+  const partnerLabel = ownSite ? 'Booking.com' : bookingUrl && /marriott|prf\.hn/i.test(bookingUrl) ? 'Marriott.com' : t('partner site');
 
   return (
     <View style={styles.box}>
@@ -181,19 +190,11 @@ export function WhenBox({
           {live.state === 'loading' ? (
             <Text style={styles.liveMuted}>{t('Checking live prices…')}</Text>
           ) : live.state === 'ok' && live.rate ? (
-            <>
-              <Text style={styles.liveBig}>
-                {t('Live')} · {money(live.rate.total)}{' '}
-                <Text style={styles.liveSmall}>
-                  ({live.rate.nights} {live.rate.nights === 1 ? t('night') : t('nights')} · {money(live.rate.perNight)}/{t('night')}
-                  {live.rate.refundable ? ` · ${t('Refundable')}` : ''})
-                </Text>
-              </Text>
-              <Text style={styles.liveMuted}>
-                {t('Cheapest available room for')} {dates.adults} {dates.adults === 1 ? t('adult') : t('adults')},{' '}
-                {shortDate(dates.checkin)} – {shortDate(dates.checkout)}. {t('Taxes and room type can change the final price.')}
-              </Text>
-            </>
+            <LivePriceBreakdown
+              rate={live.rate}
+              adults={dates.adults}
+              rangeLabel={`${shortDate(dates.checkin)} – ${shortDate(dates.checkout)}`}
+            />
           ) : live.state === 'none' ? (
             <Text style={styles.liveMuted}>{t('No live rooms returned for these dates. Try other dates or check prices below.')}</Text>
           ) : null}
@@ -209,12 +210,12 @@ export function WhenBox({
           update({ checkin: ci, checkout: co, adults: dates.adults });
         }}
       />
-      {bookingUrl ? (
-        <Pressable style={styles.btnPrice} onPress={() => openExternalUrl(url)}>
+      {url ? (
+        <Pressable style={styles.btnPrice} onPress={() => openExternalUrl(url)} accessibilityRole="link">
           <Text style={styles.btnPriceText}>
             {isValidRange(dates) && picked
-              ? `Check prices · ${shortDate(dates.checkin)}–${shortDate(dates.checkout)} ↗`
-              : `Check prices${priceFrom ? ` · from ${priceFrom}` : ''} ↗`}
+              ? `${t('Book on')} ${partnerLabel} · ${shortDate(dates.checkin)}–${shortDate(dates.checkout)} ↗`
+              : `${t('Check prices on')} ${partnerLabel}${priceFrom ? ` · from ${priceFrom}` : ''} ↗`}
           </Text>
         </Pressable>
       ) : null}

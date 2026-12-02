@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openExternalUrl } from '../lib/api';
@@ -36,6 +36,19 @@ export function GuideSheet() {
   }, []);
 
   const close = () => setOpen(false);
+  // Opening the browser while this sheet is still sliding away leaves an invisible screen on iPhone
+  // (the browser can't show over a closing sheet). So: close first, open the page once it's gone.
+  const pendingUrl = useRef<string | null>(null);
+  const openAfterClose = (url: string) => {
+    pendingUrl.current = url;
+    setOpen(false);
+    setTimeout(flushPending, Platform.OS === 'ios' ? 900 : 350); // backup if onDismiss doesn't fire
+  };
+  const flushPending = () => {
+    const u = pendingUrl.current;
+    pendingUrl.current = null;
+    if (u) setTimeout(() => void openExternalUrl(u), 60);
+  };
   const section = (anchor: string) => `${GUIDE_URL}#${anchor}`;
 
   const rows: { icon: IonName; title: string; sub: string; run: () => void }[] = [
@@ -44,8 +57,7 @@ export function GuideSheet() {
       title: 'Full user guide',
       sub: 'Every feature, step by step',
       run: () => {
-        close();
-        void openExternalUrl(GUIDE_URL);
+        openAfterClose(GUIDE_URL);
       },
     },
     ...(Platform.OS === 'ios'
@@ -55,8 +67,7 @@ export function GuideSheet() {
             title: 'Siri, Shortcuts and Control Centre',
             sub: 'What to say and how to set it up',
             run: () => {
-              close();
-              void openExternalUrl(section('siri'));
+              openAfterClose(section('siri'));
             },
           },
         ]
@@ -66,8 +77,7 @@ export function GuideSheet() {
       title: 'Widgets',
       sub: Platform.OS === 'ios' ? 'Home Screen, Lock Screen, StandBy, CarPlay, Mac' : 'Add StayOdds to your home screen',
       run: () => {
-        close();
-        void openExternalUrl(section('widgets'));
+        openAfterClose(section('widgets'));
       },
     },
     {
@@ -99,7 +109,7 @@ export function GuideSheet() {
   ];
 
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={close}>
+    <Modal visible={open} transparent animationType="slide" onRequestClose={close} onDismiss={flushPending}>
       <Pressable style={styles.backdrop} onPress={close} accessibilityLabel={t('Close')} />
       <View style={[styles.sheet, { backgroundColor: isDark ? '#1C1916' : '#FFFFFF', paddingBottom: insets.bottom + 16 }]}>
         <View style={styles.handle} />

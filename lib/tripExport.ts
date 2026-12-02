@@ -228,11 +228,24 @@ export function formatFullDateIso(iso: string): string {
 const LIVE_HOTEL_RATES_URL = 'https://yfupehkygkkccybefuam.supabase.co/functions/v1/live-hotel-rates';
 
 export interface LiveStopRate {
+  /** all-in: the public price paid online plus taxes and fees charged at the hotel */
   total: number;
   perNight: number;
   nights: number;
   currency: TripCurrencyCode;
   refundable: boolean;
+  /** paid when booking */
+  prepaid?: number;
+  /** resort fee, city tax etc. paid at the hotel */
+  payAtHotel?: number;
+  fees?: { name: string; amount: number }[];
+  room?: string;
+  board?: string;
+  offers?: number;
+  flexibleTotal?: number | null;
+  breakfastTotal?: number | null;
+  lowestWholesale?: number;
+  fetchedAt?: string;
 }
 
 const liveStopRateCache = new Map<string, LiveStopRate | null>();
@@ -285,12 +298,23 @@ export async function fetchLiveStopRate(
     const r = data?.rates?.[nuiteeHotelId];
     if (r && typeof r.total === 'number' && Number.isFinite(r.total) && r.total > 0) {
       const nights = Math.max(1, Number(r.nights || 1));
+      const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : undefined);
       const parsed: LiveStopRate = {
         total: Math.round(r.total),
         perNight: Math.round(r.perNight || r.total / nights),
         nights,
         currency,
         refundable: Boolean(r.refundable),
+        prepaid: num(r.prepaid),
+        payAtHotel: num(r.payAtHotel),
+        fees: Array.isArray(r.fees) ? r.fees.filter((f: any) => f && typeof f.amount === 'number') : undefined,
+        room: typeof r.room === 'string' ? r.room : undefined,
+        board: typeof r.board === 'string' ? r.board : undefined,
+        offers: num(r.offers),
+        flexibleTotal: num(r.flexibleTotal) ?? null,
+        breakfastTotal: num(r.breakfastTotal) ?? null,
+        lowestWholesale: num(r.lowestWholesale),
+        fetchedAt: typeof data?.fetchedAt === 'string' ? data.fetchedAt : new Date().toISOString(),
       };
       liveStopRateCache.set(k, parsed);
       return parsed;

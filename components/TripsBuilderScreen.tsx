@@ -66,7 +66,8 @@ import {
 } from '../lib/tripExport';
 import type { Hotel } from '../lib/types';
 import { BookingImportModal } from './BookingImportModal';
-import { exactDatesKey } from '../lib/dates';
+import { bookingComSearchUrl, datedBookingUrl, exactDatesKey, isOwnSiteUrl } from '../lib/dates';
+import { LivePriceBreakdown } from './LivePriceBreakdown';
 import { airportByCode } from '../lib/airports';
 import { DateRangePicker } from './DateRangePicker';
 import { FeatureTip } from './FeatureTip';
@@ -2644,10 +2645,53 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 if (!st) return null;
                 return (
                   <View style={{ gap: 6 }}>
+                    {st.liveRate ? (
+                      <View style={{ backgroundColor: sc.okBg, borderRadius: 12, padding: 10 }}>
+                        <LivePriceBreakdown rate={st.liveRate} adults={2} rangeLabel={`${st.rangeLabel}`} dark={isDark} />
+                      </View>
+                    ) : (
+                      <Text style={[styles.sub, { color: sc.sub }]}>
+                        {rateEditor.hotel.nuiteeHotelId
+                          ? `${t('No live price yet for')} ${st.rangeLabel} (${st.nights}n).`
+                          : `${t('This stop is')} ${st.rangeLabel} (${st.nights}n). ${t('Live prices aren\'t available for this hotel, so type the nightly rate you were quoted.')}`}
+                      </Text>
+                    )}
+                    {rateEditor.hotel.nuiteeHotelId ? (
+                      <Pressable
+                        onPress={() => {
+                          lightImpact();
+                          void fetchLiveRatesForTrip(true);
+                        }}
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6 }}
+                        accessibilityRole="button"
+                      >
+                        <Ionicons name="refresh" size={15} color={sc.orange} />
+                        <Text style={{ color: sc.orange, fontWeight: '800', fontSize: 14 }}>
+                          {fetchingLive ? t('Checking live prices…') : t('Get the live price again')}
+                        </Text>
+                      </Pressable>
+                    ) : null}
+                    <Pressable
+                      onPress={() => {
+                        lightImpact();
+                        const h = rateEditor.hotel;
+                        const own = isOwnSiteUrl(h.bookingUrl);
+                        const d = { checkin: st.checkIn, checkout: st.checkOut, adults: 2 };
+                        const url = !own && h.bookingUrl
+                          ? datedBookingUrl(h.bookingUrl, d)
+                          : bookingComSearchUrl([h.name, h.location, h.country].filter(Boolean).join(', '), d);
+                        void openExternalUrl(url);
+                      }}
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6 }}
+                      accessibilityRole="link"
+                    >
+                      <Ionicons name="open-outline" size={15} color={sc.orange} />
+                      <Text style={{ color: sc.orange, fontWeight: '800', fontSize: 14 }}>
+                        {t('See rooms and book for these dates')}
+                      </Text>
+                    </Pressable>
                     <Text style={[styles.sub, { color: sc.sub }]}>
-                      {st.isLive && st.liveRate
-                        ? `${t('Live price is the cheapest available room for 2 adults')}, ${st.rangeLabel} (${st.nights}n). ${t('Change the trip start date or nights to move these dates, or type your own rate below.')}`
-                        : `${t('This stop is')} ${st.rangeLabel} (${st.nights}n). ${t('Type the nightly rate you were quoted.')}`}
+                      {t('Booked or quoted a different price? Type your nightly rate below and the trip uses it instead.')}
                     </Text>
                     <Pressable
                       onPress={() => {
