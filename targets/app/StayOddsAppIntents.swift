@@ -82,17 +82,28 @@ private enum HotelCatalog {
   }
 }
 
+/// Entities whose id starts with this aren't a match: Siri didn't find the name, so StayOdds opens on a search.
+let stayOddsSearchPrefix = "search:"
+
+@MainActor
+func openStayOddsSearch(_ text: String) async {
+  let q = text.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? text
+  if let url = URL(string: "stayodds://explore?q=\(q)") {
+    await UIApplication.shared.open(url)
+  }
+}
+
 /// Lets the app refresh Siri's list of hotel and place names after it saves the catalogue.
 @objc(StayOddsShortcutsUpdater)
 public class StayOddsShortcutsUpdater: NSObject {
   @objc public static func update() {
-    if #available(iOS 16.0, *) {
+    if #available(iOS 16.4, *) {
       StayOddsAppShortcuts.updateAppShortcutParameters()
     }
   }
 }
 
-@available(iOS 16.0, *)
+@available(iOS 16.4, *)
 struct StayOddsHotelEntity: AppEntity {
   let id: String
   let name: String
@@ -107,7 +118,7 @@ struct StayOddsHotelEntity: AppEntity {
   }
 }
 
-@available(iOS 16.0, *)
+@available(iOS 16.4, *)
 struct StayOddsHotelQuery: EntityStringQuery {
   private func entity(_ h: CatalogHotel) -> StayOddsHotelEntity {
     StayOddsHotelEntity(id: h.id, name: h.n, place: [h.l, h.c].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "), score: h.s)
@@ -116,7 +127,12 @@ struct StayOddsHotelQuery: EntityStringQuery {
     HotelCatalog.all().filter { identifiers.contains($0.id) }.map(entity)
   }
   func entities(matching string: String) async throws -> [StayOddsHotelEntity] {
-    Array(HotelCatalog.search(string).prefix(12)).map(entity)
+    let hits = Array(HotelCatalog.search(string).prefix(12)).map(entity)
+    if !hits.isEmpty { return hits }
+    // not sure which hotel: offer to open StayOdds on a search rather than doing nothing
+    let text = string.trimmingCharacters(in: .whitespaces)
+    guard !text.isEmpty else { return [] }
+    return [StayOddsHotelEntity(id: stayOddsSearchPrefix + text, name: text, place: "Search StayOdds", score: nil)]
   }
   /// Names Siri listens for in "What's the StayOdds score for <hotel>": the best-scoring hotels.
   func suggestedEntities() async throws -> [StayOddsHotelEntity] {
@@ -125,7 +141,7 @@ struct StayOddsHotelQuery: EntityStringQuery {
 }
 
 // MARK: - Places (every country and town with StayOdds hotels)
-@available(iOS 16.0, *)
+@available(iOS 16.4, *)
 struct StayOddsPlaceEntity: AppEntity {
   let id: String
   let name: String
@@ -139,7 +155,7 @@ struct StayOddsPlaceEntity: AppEntity {
   }
 }
 
-@available(iOS 16.0, *)
+@available(iOS 16.4, *)
 struct StayOddsPlaceQuery: EntityStringQuery {
   private func entity(_ p: (name: String, hotels: [CatalogHotel])) -> StayOddsPlaceEntity {
     StayOddsPlaceEntity(id: HotelCatalog.fold(p.name), name: p.name, count: p.hotels.count)
@@ -150,10 +166,13 @@ struct StayOddsPlaceQuery: EntityStringQuery {
   func entities(matching string: String) async throws -> [StayOddsPlaceEntity] {
     let q = HotelCatalog.fold(string)
     guard !q.isEmpty else { return [] }
-    return HotelCatalog.places()
+    let hits = HotelCatalog.places()
       .filter { HotelCatalog.fold($0.name).hasPrefix(q) || HotelCatalog.fold($0.name).contains(q) }
       .prefix(12)
       .map(entity)
+    if !hits.isEmpty { return Array(hits) }
+    let text = string.trimmingCharacters(in: .whitespaces)
+    return [StayOddsPlaceEntity(id: stayOddsSearchPrefix + text, name: text, count: 0)]
   }
   func suggestedEntities() async throws -> [StayOddsPlaceEntity] {
     Array(HotelCatalog.places().prefix(250)).map(entity)
@@ -161,8 +180,8 @@ struct StayOddsPlaceQuery: EntityStringQuery {
 }
 
 // MARK: - "What's the StayOdds score for ..."
-@available(iOS 16.0, *)
-struct HotelScoreIntent: AppIntent {
+@available(iOS 16.4, *)
+struct HotelScoreIntent: AppIntent, ForegroundContinuableIntent {
   static var title: LocalizedStringResource = "Get a Hotel's StayOdds Score"
   static var description = IntentDescription("Hear a hotel's StayOdds score, built from guest reviews, critics, awards and our own stays.")
   static var openAppWhenRun: Bool = false
@@ -171,6 +190,12 @@ struct HotelScoreIntent: AppIntent {
   var hotel: StayOddsHotelEntity
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
+    if hotel.id.hasPrefix(stayOddsSearchPrefix) {
+      let text = String(hotel.id.dropFirst(stayOddsSearchPrefix.count))
+      throw needsToContinueInForegroundError("I'm not sure which hotel that is, so I'll search StayOdds for \(text).") {
+        await openStayOddsSearch(text)
+      }
+    }
     if let score = hotel.score {
       return .result(dialog: "\(hotel.name) in \(hotel.place) scores \(score) percent on StayOdds.")
     }
@@ -179,8 +204,8 @@ struct HotelScoreIntent: AppIntent {
 }
 
 // MARK: - "Best hotels in Iceland on StayOdds" (answers out loud)
-@available(iOS 16.0, *)
-struct TopHotelsInPlaceIntent: AppIntent {
+@available(iOS 16.4, *)
+struct TopHotelsInPlaceIntent: AppIntent, ForegroundContinuableIntent {
   static var title: LocalizedStringResource = "Best Hotels in a Destination"
   static var description = IntentDescription("Hear the best-scoring StayOdds hotels in a country or town.")
   static var openAppWhenRun: Bool = false
@@ -190,8 +215,11 @@ struct TopHotelsInPlaceIntent: AppIntent {
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
     let key = place.id
-    guard let match = HotelCatalog.places().first(where: { HotelCatalog.fold($0.name) == key }), !match.hotels.isEmpty else {
-      return .result(dialog: "StayOdds doesn't have hotels in \(place.name) yet.")
+    guard !key.hasPrefix(stayOddsSearchPrefix),
+          let match = HotelCatalog.places().first(where: { HotelCatalog.fold($0.name) == key }), !match.hotels.isEmpty else {
+      throw needsToContinueInForegroundError("I couldn't find StayOdds hotels in \(place.name), so I'll open a search.") {
+        await openStayOddsSearch(place.name)
+      }
     }
     let top = match.hotels.prefix(3).map { h -> String in
       if let s = h.s { return "\(h.n), \(s) percent" }
@@ -203,7 +231,7 @@ struct TopHotelsInPlaceIntent: AppIntent {
 }
 
 // MARK: - "Show Bali hotels in StayOdds" (opens the app on them)
-@available(iOS 16.0, *)
+@available(iOS 16.4, *)
 struct ShowDestinationHotelsIntent: AppIntent {
   static var title: LocalizedStringResource = "Show Hotels in a Destination"
   static var description = IntentDescription("Open StayOdds on the best-scoring hotels in a destination.")
@@ -222,7 +250,7 @@ struct ShowDestinationHotelsIntent: AppIntent {
   }
 }
 
-@available(iOS 16.0, *)
+@available(iOS 16.4, *)
 struct CheckNextTripIntent: AppIntent {
   static var title: LocalizedStringResource = "Check My Next StayOdds Trip"
   static var description = IntentDescription("See your next StayOdds trip: dates, stops and hotel scores.")
@@ -245,7 +273,7 @@ struct CheckNextTripIntent: AppIntent {
   }
 }
 
-@available(iOS 16.0, *)
+@available(iOS 16.4, *)
 struct CheckTopShortlistIntent: AppIntent {
   static var title: LocalizedStringResource = "Check My Top StayOdds Hotel"
   static var description = IntentDescription("See the highest-scoring hotel on your StayOdds shortlist.")
@@ -269,7 +297,7 @@ struct CheckTopShortlistIntent: AppIntent {
   }
 }
 
-@available(iOS 16.0, *)
+@available(iOS 16.4, *)
 struct StayOddsAppShortcuts: AppShortcutsProvider {
   static var appShortcuts: [AppShortcut] {
     AppShortcut(
