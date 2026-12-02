@@ -56,6 +56,10 @@ jobs:
             export EXPO_ASC_KEY_ID=MRP6H63ULN
             export EXPO_ASC_ISSUER_ID=69a6de86-ba6b-47e3-e053-5b8c7c11a4d1
             export EXPO_APPLE_TEAM_ID=28FL3NRRMJ
+            export EXPO_APPLE_TEAM_TYPE=INDIVIDUAL
+            # App IDs and their App Group are set up in the developer portal; an API key can't link App Groups,
+            # so EAS only creates/uses the provisioning profiles and skips syncing capabilities.
+            export EXPO_NO_CAPABILITY_SYNC=1
           fi
           if [ -n "$GOOGLE_MAPS_API_KEY" ]; then
             eas env:create --name GOOGLE_MAPS_API_KEY --value "$GOOGLE_MAPS_API_KEY" --environment preview --environment production --environment development --visibility secret --force --non-interactive || true
