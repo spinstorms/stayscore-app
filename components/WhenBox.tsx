@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   bookingComSearchUrl,
+  bookingOptions,
   datedBookingUrl,
   isOwnSiteUrl,
   defaultDates,
@@ -42,6 +43,8 @@ export function WhenBox({
   when,
   nuiteeHotelId,
   searchQuery,
+  hotelName,
+  brand,
 }: {
   bookingUrl?: string;
   priceFrom?: string;
@@ -50,6 +53,8 @@ export function WhenBox({
   nuiteeHotelId?: string;
   /** "Hotel name, town, country": used to search a booking site when there's no partner link */
   searchQuery?: string;
+  hotelName?: string;
+  brand?: string;
 }) {
   const router = useRouter();
   const quick = useMemo(() => quickDates(), []);
@@ -219,6 +224,29 @@ export function WhenBox({
           </Text>
         </Pressable>
       ) : null}
+      {hotelName ? (
+        <View style={{ gap: 6 }}>
+          <Text style={styles.adultsLabel}>{t('Or see rooms on')}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {bookingOptions(hotelName, (searchQuery || '').replace(hotelName, '').replace(/^,\s*/, ''), brand || '', dates)
+              .filter((o) => !url.includes(o.url.split('/')[2] || '@'))
+              .map((o) => (
+                <Pressable
+                  key={o.label}
+                  onPress={() => openExternalUrl(o.url)}
+                  style={styles.altBtn}
+                  accessibilityRole="link"
+                  accessibilityLabel={`${t('See rooms on')} ${o.label}`}
+                >
+                  <Text style={styles.altBtnText}>{o.label} ↗</Text>
+                </Pressable>
+              ))}
+          </View>
+          <Text style={styles.liveMuted}>
+            {t('Each site has its own rooms: if one is sold out for your dates, another may still have them.')}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -261,6 +289,8 @@ const styles = StyleSheet.create({
   holidaysLinkText: { fontSize: 13, fontWeight: '700', color: Colors.accentDark },
   btnPrice: { backgroundColor: '#16A34A', borderRadius: 12, minHeight: 46, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   btnPriceText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  altBtn: { borderWidth: 1, borderColor: '#16A34A', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, minHeight: 36, justifyContent: 'center' },
+  altBtnText: { color: '#166534', fontWeight: '800', fontSize: 13 },
   liveBox: { backgroundColor: '#ECFDF3', borderRadius: 12, padding: 11, gap: 3 },
   liveBig: { fontSize: 16, fontWeight: '900', color: '#166534' },
   liveSmall: { fontSize: 13, fontWeight: '700', color: '#166534' },

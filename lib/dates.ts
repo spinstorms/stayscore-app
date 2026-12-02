@@ -179,3 +179,46 @@ export function bookingComSearchUrl(query: string, d: TripDates): string {
   }
   return `https://www.booking.com/searchresults.html?${p.toString()}`;
 }
+
+
+const MARRIOTT_FAMILY =
+  /marriott|ritz[- ]?carlton|st\.? regis|edition|luxury collection|w hotels?|\bw [a-z]|jw |bulgari|bvlgari|westin|sheraton|le m[eé]ridien|autograph|design hotels|tribute|renaissance|gaylord|delta hotels|aloft|moxy|element|courtyard|four points|ac hotels?|protea|city express|fairfield|springhill|residence inn|towneplace/i;
+
+export interface BookingOption {
+  label: string;
+  url: string;
+}
+
+/** Other places to see rooms for a hotel on the chosen dates (plain search links until our affiliate links are in). */
+export function bookingOptions(name: string, place: string, brand: string, d: TripDates): BookingOption[] {
+  const q = [name, place].filter(Boolean).join(', ');
+  const ad = String(d.adults || 2);
+  const ok = isValidRange(d);
+  const us = (x: string) => `${x.slice(5, 7)}/${x.slice(8, 10)}/${x.slice(0, 4)}`;
+  const out: BookingOption[] = [];
+  if (MARRIOTT_FAMILY.test(`${brand} ${name}`)) {
+    const p = new URLSearchParams({ 'destinationAddress.destination': q, roomCount: '1', numAdultsPerRoom: ad });
+    if (ok) {
+      p.set('fromDate', us(d.checkin));
+      p.set('toDate', us(d.checkout));
+    }
+    out.push({ label: 'Marriott.com', url: `https://www.marriott.com/search/findHotels.mi?${p.toString()}` });
+  }
+  out.push({ label: 'Booking.com', url: bookingComSearchUrl(q, d) });
+  const ex = new URLSearchParams({ destination: q, adults: ad, rooms: '1' });
+  if (ok) {
+    ex.set('startDate', d.checkin);
+    ex.set('endDate', d.checkout);
+  }
+  out.push({ label: 'Expedia', url: `https://www.expedia.co.uk/Hotel-Search?${ex.toString()}` });
+  out.push({ label: 'Hotels.com', url: `https://uk.hotels.com/Hotel-Search?${ex.toString()}` });
+  const ag = new URLSearchParams({ textToSearch: q, adults: ad, rooms: '1' });
+  if (ok) {
+    ag.set('checkIn', d.checkin);
+    ag.set('los', String(nightsBetween(d.checkin, d.checkout)));
+  }
+  out.push({ label: 'Agoda', url: `https://www.agoda.com/search?${ag.toString()}` });
+  const gq = ok ? `${q} ${d.checkin} to ${d.checkout}` : q;
+  out.push({ label: 'Google Hotels', url: `https://www.google.com/travel/search?q=${encodeURIComponent(gq)}` });
+  return out;
+}
