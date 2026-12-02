@@ -124,3 +124,17 @@
 - **runtimeVersion follows version:** OTAs from this branch now go to 1.1.1. Build 22 / App Store 1.1.0 users no longer receive branch OTAs.
 - **Deals redesign + swipeable Watch/Deals/Holidays hub** (commit 74456f7) is JS only: ship by OTA once build 23 is on TestFlight. Website Deals page: needs push access to `uncharted-itinerary-live` (add_repo was refused this session).
 - **Local Mac builds:** `npx expo run:ios` fails on Node 26 (Metro exports error). Use Node 22: `brew install node@22 && export PATH="$(brew --prefix node@22)/bin:$PATH"`.
+
+---
+
+## 8. Build 24 list (agreed with Oliver, 2 Dec 01:15 — do NOT build until he says go)
+Gemini listed these as done but only put them under "v1.2 ideas" (section 5); confirmed missing on every branch.
+1. **Hotel brand logos in widgets + Watch:** copy `assets/brand-logos/` (179 PNGs, 2.2 MB) into the iOS widget extension, the Watch app and Android `res/drawable-nodpi`; write each hotel's brand slug into the widget snapshot; show the logo on Pinned Hotel, Shortlist and Trip Countdown.
+2. **Widget style choice (iOS):** an AppIntent configuration on every widget: Photo / Light / Dark / Minimal.
+3. **More Android widget layouts:** small 2×2 score, wide trip card, logo-led hotel card (separate providers + layouts, resizable, with previews).
+4. **Watch face gallery fix:** `StayOddsWatchComplications.swift` needs its own watchOS WidgetKit extension target (`com.stayodds.app.watchkitapp.widgets`), or the complications may not appear in the face gallery.
+5. Then the award list Oliver asked for (suggestions sent 2 Dec): StandBy, Control Center controls, App Intents entities, Share Extension, TipKit, accessibility pass, Wear OS app + tiles, Glance widgets with generated previews, Quick Settings tile, predictive back, collaborative trips.
+
+## 9. App Store 1.1.0 status (2 Dec 01:17)
+- Build 22 attached, text replaced with the store pack copy, App Review notes updated (no "screen recording" claim, 3,900+ hotels, new 1.1 section). Saved.
+- **Images not uploaded yet:** the App Store Connect page blocks loading files from outside Apple, Chrome wasn't connected, and Mac folder access was refused. Files are in `promo-artwork/final/` and a zip went to Oliver. Once they're in, press Add for Review → Submit.
