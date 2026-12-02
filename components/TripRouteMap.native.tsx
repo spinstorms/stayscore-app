@@ -12,7 +12,8 @@ import type { Hotel } from '../lib/types';
 import { cameraFor } from './map/types';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import type { TransportLeg } from '../lib/tripExport';
-import FlightTimesStrip from './FlightTimesStrip';
+import FlightTimesStrip, { LiveFlightText } from './FlightTimesStrip';
+import { alongRoute, flightRoute } from '../lib/flightPath';
 
 const IOS = process.env.EXPO_OS === 'ios' && parseInt(String(Platform.Version), 10) >= 17;
 
@@ -58,18 +59,10 @@ export interface TripJourney {
   editSlot?: unknown;
 }
 
-/** Point a fraction f of the way along the great circle from a to b (matches the curved flight line). */
-function alongGreatCircle(a: TripJourneyPoint, b: TripJourneyPoint, f: number): { latitude: number; longitude: number } {
-  const r = Math.PI / 180;
-  const [la1, lo1, la2, lo2] = [a.lat * r, a.lng * r, b.lat * r, b.lng * r];
-  const d = 2 * Math.asin(Math.sqrt(Math.sin((la2 - la1) / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin((lo2 - lo1) / 2) ** 2));
-  if (!d) return { latitude: a.lat, longitude: a.lng };
-  const A = Math.sin((1 - f) * d) / Math.sin(d);
-  const B = Math.sin(f * d) / Math.sin(d);
-  const x = A * Math.cos(la1) * Math.cos(lo1) + B * Math.cos(la2) * Math.cos(lo2);
-  const y = A * Math.cos(la1) * Math.sin(lo1) + B * Math.cos(la2) * Math.sin(lo2);
-  const z = A * Math.sin(la1) + B * Math.sin(la2);
-  return { latitude: Math.atan2(z, Math.sqrt(x * x + y * y)) / r, longitude: Math.atan2(y, x) / r };
+/** Point a fraction f of the way along a flight's drawn route (matches the line on the map). */
+function routePoint(a: TripJourneyPoint, b: TripJourneyPoint, f: number): { latitude: number; longitude: number } {
+  const p = alongRoute(flightRoute(a, b), f);
+  return { latitude: p.lat, longitude: p.lng };
 }
 
 export function TripRouteMap({
@@ -303,10 +296,8 @@ export function TripRouteMap({
     () =>
       journeys.map((j) => ({
         id: `journey:${j.id}`,
-        coordinates: [
-          { latitude: j.from.lat, longitude: j.from.lng },
-          { latitude: j.to.lat, longitude: j.to.lng },
-        ],
+        // flights follow a rough usual route around closed airspace; ground transfers stay straight
+        coordinates: (j.kind === 'flight' ? flightRoute(j.from, j.to) : [j.from, j.to]).map((p) => ({ latitude: p.lat, longitude: p.lng })),
         color: j.kind === 'flight' ? (j.estimated ? 'rgba(56,189,248,0.45)' : '#38BDF8') : 'rgba(255,255,255,0.85)',
         width: j.kind === 'flight' ? (j.estimated ? 2 : 3) : 2,
         flight: j.kind === 'flight',
@@ -321,7 +312,7 @@ export function TripRouteMap({
         .filter((j) => j.kind === 'flight' && typeof j.progress === 'number')
         .map((j) => ({
           id: `plane:${j.id}`,
-          coordinates: alongGreatCircle(j.from, j.to, j.progress as number),
+          coordinates: routePoint(j.from, j.to, j.progress as number),
           label: `✈ ${j.from.code || ''}→${j.to.code || ''} ${Math.round((j.progress as number) * 100)}%`,
         })),
     [journeys]
@@ -349,7 +340,7 @@ export function TripRouteMap({
         .filter((j) => j.kind === 'flight' && j.leg && !j.estimated && typeof j.progress !== 'number')
         .map((j) => ({
           id: `flight:${j.id}`,
-          coordinates: alongGreatCircle(j.from, j.to, 0.5),
+          coordinates: routePoint(j.from, j.to, 0.5),
           label: `✈ ${j.leg?.carrier || `${j.from.code || ''}→${j.to.code || ''}`}`,
         })),
     [journeys]
@@ -706,7 +697,7 @@ export function TripRouteMap({
         </View>
       ) : null}
       {(fullBleed || fillParent) && !pickedJourney && upcoming.length ? (
-        <View style={[styles.flightCard, { top: safe.top + 150, right: 12 + rightInset, paddingVertical: 8, backgroundColor: isDark ? 'rgba(23,18,15,0.94)' : 'rgba(255,255,255,0.96)', borderColor: sc.border }]}>
+        <View style={[styles.flightCard, { top: safe.top + 178, right: 12 + rightInset, paddingVertical: 8, backgroundColor: isDark ? 'rgba(23,18,15,0.94)' : 'rgba(255,255,255,0.96)', borderColor: sc.border }]}>
           <Pressable onPress={() => setFlightsOpen((o) => !o)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} accessibilityRole="button">
             <Ionicons name="airplane" size={14} color="#0284C7" />
             <Text style={{ flex: 1, color: sc.ink, fontWeight: '900', fontSize: 13 }}>
@@ -744,6 +735,7 @@ export function TripRouteMap({
                     <Text style={{ color: isDark ? '#7DD3FC' : '#0369A1', fontWeight: '700', fontSize: 12 }} numberOfLines={1}>
                       {[times, lt.durationLabel, home].filter(Boolean).join(' · ')}
                     </Text>
+                    <LiveFlightText flight={leg.carrier} date={leg.date} depart={lt.depart} fontSize={11} />
                   </Pressable>
                 );
               })
@@ -751,7 +743,7 @@ export function TripRouteMap({
           {flightsOpen && hasFlights && !noteHidden ? (
             <Pressable onPress={dismissNote} style={{ marginTop: 7 }} accessibilityRole="button" accessibilityLabel="Dismiss note">
               <Text style={{ color: isDark ? '#C2B9AD' : '#4A443C', fontSize: 10.5 }}>
-                Times come from your trip, not live tracking; ≈ means estimated. Check with your airline. ✕
+                Times come from your trip; ≈ means estimated. On the day, gate and delays show in green. Check with your airline. ✕
               </Text>
             </Pressable>
           ) : null}
@@ -767,7 +759,7 @@ export function TripRouteMap({
               styles.flightCard,
               // full-screen trip map: the trip sheet covers the bottom, so the card sits at the top, under the trip chips and search
               fullBleed || fillParent
-                ? { top: safe.top + 150, right: 12 + rightInset }
+                ? { top: safe.top + 178, right: 12 + rightInset }
                 : { bottom: bottomInset + 10 },
               { backgroundColor: isDark ? '#17120F' : '#FFFFFF', borderColor: sc.border },
             ]}
@@ -789,6 +781,8 @@ export function TripRouteMap({
               lt={lt}
               fromCode={pickedJourney.from.code}
               toCode={pickedJourney.to.code}
+              flight={leg.carrier}
+              date={leg.date}
               colors={{ ink: sc.ink, sub: isDark ? '#C2B9AD' : '#4A443C', accent: isDark ? '#38BDF8' : '#0369A1', bg: isDark ? '#221E1B' : '#FAF6F0', border: sc.border }}
             />
             {[leg.terminal ? `Terminal ${leg.terminal}` : null, leg.seat ? `Seat ${leg.seat}` : null, leg.bookingRef ? `Ref ${leg.bookingRef}` : null].filter(Boolean).length ? (
@@ -813,7 +807,7 @@ export function TripRouteMap({
       })() : null}
       {hasFlights && !noteHidden && !pickedJourney && !((fullBleed || fillParent) && upcoming.length) ? (
         <View
-          style={[styles.flightNote, fullBleed || fillParent ? { top: safe.top + 150, right: 12 + rightInset } : { bottom: bottomInset + 10 }]}
+          style={[styles.flightNote, fullBleed || fillParent ? { top: safe.top + 178, right: 12 + rightInset } : { bottom: bottomInset + 10 }]}
           pointerEvents="box-none"
         >
           <Ionicons name="information-circle" size={16} color="#7DD3FC" />

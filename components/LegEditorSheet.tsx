@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { airportByCode, estimateFlightMinutes } from '../lib/airports';
 import { lookupFlightRoute, normaliseFlightNumber } from '../lib/flightLookup';
+import { fetchFlightSchedule } from '../lib/flightStatus';
 import { HOME_ZONES, homeZoneLabel, legTimes, parseDurationMinutes } from '../lib/homeTime';
 import { lightImpact } from '../lib/haptics';
 import { openExternalUrl } from '../lib/api';
@@ -172,14 +173,37 @@ export default function LegEditorSheet({
   const flying = f?.mode === 'flight' || f?.mode === 'seaplane';
   const flightNo = f ? normaliseFlightNumber(f.carrier) : null;
 
+  // the usual times for a flight number fill empty time boxes (never overwrites what you typed)
+  const fillTimes = async (no: string) => {
+    const sch = await fetchFlightSchedule(no);
+    if (!sch?.departTime) return false;
+    setF((cur) => {
+      if (!cur || normaliseFlightNumber(cur.carrier) !== no || normTime(cur.departTime)) return cur;
+      return {
+        ...cur,
+        departTime: sch.departTime || cur.departTime,
+        arriveTime: normTime(cur.arriveTime) ? cur.arriveTime : sch.arriveTime || cur.arriveTime,
+        fromCode: cur.fromCode || sch.fromCode || '',
+        toCode: cur.toCode || sch.toCode || '',
+      };
+    });
+    return true;
+  };
+
   const findRoute = async (force: boolean) => {
     if (!f || !flightNo) return;
-    if (!force && f.fromCode && f.toCode && !guessed.current) return;
+    const needTimes = !normTime(f.departTime);
+    if (!force && f.fromCode && f.toCode && !guessed.current && !needTimes) return;
     setBusy(true);
-    const r = await lookupFlightRoute(flightNo);
+    const [r, gotTimes] = await Promise.all([
+      !force && f.fromCode && f.toCode && !guessed.current ? Promise.resolve(null) : lookupFlightRoute(flightNo),
+      needTimes ? fillTimes(flightNo) : Promise.resolve(false),
+    ]);
     setBusy(false);
+    const timesNote = gotTimes ? ' ' + t('Times filled from its usual schedule; check against your booking.') : '';
     if (!r) {
-      if (force) setRouteNote(t('Couldn’t find {flight}. Add the airports from your booking.', { flight: flightNo }));
+      if (gotTimes) setRouteNote(t('{flight}: usual times filled in. Check against your booking.', { flight: flightNo }));
+      else if (force) setRouteNote(t('Couldn’t find {flight}. Add the airports from your booking.', { flight: flightNo }));
       return;
     }
     guessed.current = false;
@@ -189,7 +213,7 @@ export default function LegEditorSheet({
         flight: r.flight,
         from: r.fromCity || r.fromCode,
         to: r.toCity || r.toCode,
-      })
+      }) + timesNote
     );
   };
   useEffect(() => {

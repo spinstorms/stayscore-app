@@ -1,6 +1,7 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import type { LegTimes } from '../lib/homeTime';
+import { liveFlightLine, useLiveFlight } from '../lib/flightStatus';
 
 type Colors = { ink: string; sub: string; accent: string; bg: string; border: string };
 
@@ -21,13 +22,19 @@ export default function FlightTimesStrip({
   toCode,
   colors,
   compact,
+  flight,
+  date,
 }: {
   lt: LegTimes;
   fromCode?: string;
   toCode?: string;
   colors: Colors;
   compact?: boolean;
+  /** flight number + departure date: on the day, adds gate, terminal and delay from the free live check */
+  flight?: string;
+  date?: string;
 }) {
+  const live = liveFlightLine(useLiveFlight(flight, date, lt.depart));
   // with only the airports known, still show the route and the time difference (times appear once entered)
   if (!lt.departLocal && !lt.arriveLocal && !lt.arrivePlace) return null;
   const big = compact ? 17 : 22;
@@ -100,6 +107,13 @@ export default function FlightTimesStrip({
       ) : diffLine ? (
         <Text style={{ color: colors.sub, fontSize: 11.5, fontWeight: '700' }}>🕒 {diffLine}</Text>
       ) : null}
+      {live ? <Text style={{ color: '#059669', fontSize: 12, fontWeight: '800' }}>🟢 {live}</Text> : null}
     </View>
   );
+}
+
+/** One green "Live: Gate 12 · on time" line for a flight, shown only on the day before take-off. */
+export function LiveFlightText({ flight, date, depart, fontSize = 11.5 }: { flight?: string; date?: string; depart?: Date; fontSize?: number }) {
+  const live = liveFlightLine(useLiveFlight(flight, date, depart));
+  return live ? <Text style={{ color: '#059669', fontSize, fontWeight: '800' }} numberOfLines={2}>🟢 {live}</Text> : null;
 }
