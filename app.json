@@ -137,7 +137,8 @@
                     "com.apple.security.application-groups": [
                       "group.com.stayodds.app"
                     ]
-                  }
+                  },
+                  "parentBundleIdentifier": "com.stayodds.app.watchkitapp"
                 },
                 {
                   "targetName": "StayOddsShare",
