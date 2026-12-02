@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import {
+  LayoutChangeEvent,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -21,6 +23,7 @@ import type { AffiliateDeal } from '../../../lib/types';
 import { lazyTab } from '../../../components/LazyTab';
 import { UnchartedHubBar } from '../../../components/UnchartedHubBar';
 import { t } from '../../../lib/i18n';
+import { selectionTick } from '../../../lib/haptics';
 
 type DealSection = 'all' | 'travel' | 'promos' | 'gear';
 
@@ -42,7 +45,7 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
     ink: isDark ? '#F5F2EC' : '#1B1A17',
     sub: isDark ? '#C8BFB5' : '#4A443C',
     muted: isDark ? '#9E948A' : '#6B6257',
-    deep: isDark ? '#34D399' : '#0F766E',
+    deep: isDark ? '#FF8A5C' : '#C2410C',
     copiedBg: isDark ? '#132A1C' : '#ECFDF5',
     ctaDark: isDark ? '#F5F2EC' : '#1B1A17',
   };
@@ -95,24 +98,12 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
         </View>
       ) : null}
 
-      {/* Editorial Emerald-Slate Travel Perks & Shopping Cockpit */}
-      <View
-        style={[
-          styles.banner,
-          {
-            marginHorizontal: horizontalPadding,
-            marginTop: embedded ? 4 : 6,
-            backgroundColor: isDark ? '#1B2220' : '#13201E',
-            borderColor: isDark ? '#2B3A36' : '#1E332F',
-            gap: 12,
-          },
-        ]}
-      >
-        <View style={{ gap: 4 }}>
-          <Text style={[styles.bannerEyebrow, { color: '#5EEAD4' }]}>{t('TRAVEL BENEFITS, ESIMS & GEAR')}</Text>
-          <Text style={[styles.bannerTitle, { color: '#FFFFFF' }]}>{t('Curated Perks & Travel Essentials')}</Text>
-          <Text style={[styles.bannerSub, { color: 'rgba(255,255,255,0.78)' }]}>
-            Separated into travel benefits (eSIMs, lounges, points cards) and shopping & filming gear. Tap any code to copy instantly.
+      {/* Header: search + sliding section switcher (same sand / coral look as the rest of the app) */}
+      <View style={{ marginHorizontal: horizontalPadding, marginTop: embedded ? 6 : 8, gap: 12 }}>
+        <View style={{ gap: 3 }}>
+          <Text style={{ fontSize: 24, fontWeight: '900', color: dc.ink, letterSpacing: -0.4 }}>{t('Deals & Codes')}</Text>
+          <Text style={{ fontSize: 13, color: dc.sub, lineHeight: 18 }}>
+            {t('Travel perks, eSIMs and the gear we film with. Tap a code to copy it.')}
           </Text>
         </View>
 
@@ -121,69 +112,60 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
             flexDirection: 'row',
             alignItems: 'center',
             gap: 8,
-            backgroundColor: 'rgba(255,255,255,0.10)',
-            borderColor: 'rgba(255,255,255,0.16)',
+            backgroundColor: dc.cardBg,
+            borderColor: dc.border,
             borderWidth: 1,
             borderRadius: 14,
             paddingHorizontal: 12,
-            height: 42,
+            height: 44,
           }}
         >
-          <Ionicons name="search" size={16} color="rgba(255,255,255,0.68)" />
+          <Ionicons name="search" size={16} color={dc.muted} />
           <TextInput
-            style={{ flex: 1, color: '#FFFFFF', fontSize: 13.5, fontWeight: '600' }}
+            style={{ flex: 1, color: dc.ink, fontSize: 14, fontWeight: '600' }}
             value={query}
             onChangeText={setQuery}
-            placeholder="Search eSIM, Holafly, Wise, Amex, luggage, DJI…"
-            placeholderTextColor="rgba(255,255,255,0.52)"
+            placeholder={t('Search eSIMs, cards, luggage, cameras…')}
+            placeholderTextColor={dc.muted}
           />
           {query ? (
             <Pressable onPress={() => setQuery('')} hitSlop={8}>
-              <Ionicons name="close-circle" size={18} color="rgba(255,255,255,0.7)" />
+              <Ionicons name="close-circle" size={18} color={dc.muted} />
             </Pressable>
           ) : null}
         </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-          {(
-            [
-              ['all', `All (${deals.length})`],
-              ['travel', `eSIMs & Travel (${travelCount})`],
-              ['promos', `Promo Codes (${promoCount})`],
-              ['gear', `Shopping & Gear (${gearCount})`],
-            ] as const
-          ).map(([key, label]) => {
-            const on = section === key;
-            return (
-              <Pressable
-                key={key}
-                style={{
-                  paddingHorizontal: 13,
-                  paddingVertical: 8,
-                  borderRadius: 999,
-                  backgroundColor: on ? '#FFFFFF' : 'rgba(255,255,255,0.10)',
-                  borderWidth: 1,
-                  borderColor: on ? '#FFFFFF' : 'rgba(255,255,255,0.16)',
-                }}
-                onPress={() => setSection(key)}
-              >
-                <Text style={{ fontSize: 12, fontWeight: '800', color: on ? '#13201E' : 'rgba(255,255,255,0.86)' }}>
-                  {label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        <SectionSwitcher
+          value={section}
+          onChange={(k) => {
+            if (k !== section) selectionTick();
+            setSection(k);
+          }}
+          items={[
+            { key: 'all', label: t('All'), count: deals.length },
+            { key: 'travel', label: t('Travel'), count: travelCount },
+            { key: 'promos', label: t('Codes'), count: promoCount },
+            { key: 'gear', label: t('Gear'), count: gearCount },
+          ]}
+          colors={{ track: dc.surface, border: dc.border, pill: isDark ? '#F5F2EC' : '#1D1916', on: isDark ? '#1D1916' : '#FFFFFF', off: dc.sub, count: dc.muted }}
+        />
       </View>
 
       {/* Redesigned VIP Voucher & Gear Cards */}
-      <View
+      <Animated.View
+        key={section}
+        entering={FadeIn.duration(220)}
         style={[
           styles.dealsGrid,
           isSplitScreen && styles.dealsGridWide,
-          { paddingHorizontal: horizontalPadding, marginTop: 14 },
+          { paddingHorizontal: horizontalPadding, marginTop: 4 },
         ]}
       >
+        {filteredDeals.length === 0 ? (
+          <Text style={{ color: dc.muted, fontSize: 13.5, paddingVertical: 24, textAlign: 'center' }}>
+            {t('Nothing matches that search.')}
+          </Text>
+        ) : null}
         {filteredDeals.map((deal) => {
           const isPromo = deal.section === 'Promotions & Codes';
           const isCopied = copiedId === deal.id;
@@ -193,16 +175,16 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
               style={[
                 {
                   backgroundColor: isDark ? '#1D1916' : '#FFFFFF',
-                  borderColor: isDark ? '#342B24' : 'rgba(255,255,255,0.6)',
+                  borderColor: dc.border,
                   borderWidth: 1,
                   borderRadius: 22,
                   padding: 16,
                   gap: 10,
                   shadowColor: '#1B1A17',
-                  shadowOpacity: 0.14,
-                  shadowRadius: 14,
-                  shadowOffset: { width: 0, height: 6 },
-                  elevation: 4,
+                  shadowOpacity: 0.06,
+                  shadowRadius: 10,
+                  shadowOffset: { width: 0, height: 4 },
+                  elevation: 1,
                 },
                 isSplitScreen && {
                   width: gridColumns >= 3 ? '31.8%' : '48.6%',
@@ -217,7 +199,7 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
                       height: 34,
                       borderRadius: 11,
                       backgroundColor: isTravelBenefit(deal)
-                        ? isDark ? '#152B27' : '#E6F7F4'
+                        ? isDark ? '#2A1A12' : '#FDEBE1'
                         : isDark ? '#25211D' : '#F3ECE2',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -234,8 +216,8 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
                   </Text>
                 </View>
                 {deal.badge ? (
-                  <View style={{ backgroundColor: isDark ? '#152B27' : '#13201E', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 }}>
-                    <Text style={{ color: '#5EEAD4', fontSize: 10.5, fontWeight: '800' }}>{deal.badge}</Text>
+                  <View style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 }}>
+                    <Text style={{ color: '#FFFFFF', fontSize: 10.5, fontWeight: '800' }}>{deal.badge}</Text>
                   </View>
                 ) : null}
               </View>
@@ -260,7 +242,7 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
                     borderWidth: 1.5,
                     borderStyle: 'dashed',
                     borderColor: isCopied ? '#16A34A' : dc.deep,
-                    backgroundColor: isCopied ? (isDark ? '#132A1C' : '#F0FDF4') : isDark ? '#152422' : '#F0FAF8',
+                    backgroundColor: isCopied ? (isDark ? '#132A1C' : '#F0FDF4') : isDark ? '#221812' : '#FFF6F0',
                     borderRadius: 14,
                     paddingHorizontal: 12,
                     paddingVertical: 10,
@@ -316,7 +298,7 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
             </View>
           );
         })}
-      </View>
+      </Animated.View>
 
       {/* StayOdds Hub, Feedback & Resort Request */}
       <View
@@ -392,6 +374,72 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
       <RequestResortModal visible={requestOpen} onClose={() => setRequestOpen(false)} />
       <QuickFeedbackModal visible={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </ScrollView>
+  );
+}
+
+type SwitcherItem = { key: DealSection; label: string; count: number };
+
+/** Four equal segments with one pill that springs to the chosen section. */
+function SectionSwitcher({
+  value,
+  onChange,
+  items,
+  colors,
+}: {
+  value: DealSection;
+  onChange: (k: DealSection) => void;
+  items: SwitcherItem[];
+  colors: { track: string; border: string; pill: string; on: string; off: string; count: string };
+}) {
+  const [w, setW] = useState(0);
+  const PAD = 4;
+  const segW = w > 0 ? (w - PAD * 2) / items.length : 0;
+  const idx = Math.max(0, items.findIndex((i) => i.key === value));
+  const x = useSharedValue(0);
+
+  useEffect(() => {
+    if (segW > 0) x.value = withSpring(idx * segW, { damping: 22, stiffness: 260, mass: 0.7 });
+  }, [idx, segW, x]);
+
+  const pillStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+
+  const onLayout = (e: LayoutChangeEvent) => {
+    const nw = Math.round(e.nativeEvent.layout.width);
+    if (nw > 0 && nw !== w) {
+      setW(nw);
+      x.value = idx * ((nw - PAD * 2) / items.length);
+    }
+  };
+
+  return (
+    <View
+      onLayout={onLayout}
+      style={{ flexDirection: 'row', backgroundColor: colors.track, borderColor: colors.border, borderWidth: 1, borderRadius: 999, padding: PAD }}
+    >
+      {segW > 0 ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[{ position: 'absolute', top: PAD, bottom: PAD, left: PAD, width: segW, borderRadius: 999, backgroundColor: colors.pill }, pillStyle]}
+        />
+      ) : null}
+      {items.map((it) => {
+        const on = it.key === value;
+        return (
+          <Pressable
+            key={it.key}
+            onPress={() => onChange(it.key)}
+            style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 8, flexDirection: 'row', gap: 5 }}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+          >
+            <Text style={{ fontSize: 13, fontWeight: '800', color: on ? colors.on : colors.off }} numberOfLines={1}>
+              {it.label}
+            </Text>
+            <Text style={{ fontSize: 11, fontWeight: '700', color: on ? colors.on : colors.count, opacity: on ? 0.75 : 1 }}>{it.count}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 

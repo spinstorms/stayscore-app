@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { interpolateColor, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DealsScreen } from '../app/(tabs)/(deals)/deals';
 import { HolidaysScreen } from '../app/(tabs)/(holidays)/holidays';
@@ -51,13 +52,21 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
   }, [initialSection, router]);
 
   const index = Math.max(0, ORDER.indexOf(active));
-  const offset = useSharedValue(0);
+  const scrollX = useSharedValue(index * paneW);
+  const pagerRef = useRef<Animated.ScrollView>(null);
+
+  // Mount the other two sections shortly after opening, so swiping or tapping to them never stalls
+  useEffect(() => {
+    const id = setTimeout(() => setVisited({ watch: true, deals: true, holidays: true }), 700);
+    return () => clearTimeout(id);
+  }, []);
 
   const select = (next: HubSection) => {
     if (next === active) return;
     lightImpact();
     setVisited((prev) => (prev[next] ? prev : { ...prev, [next]: true }));
     setActive(next);
+    if (paneW > 0) pagerRef.current?.scrollTo({ x: ORDER.indexOf(next) * paneW, animated: true });
   };
 
   const goHome = () => {
@@ -69,26 +78,38 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
     }
   };
 
-  useEffect(() => {
-    if (paneW > 0) {
-      offset.value = withSpring(-index * paneW, {
-        damping: 24,
-        stiffness: 230,
-        mass: 0.78,
-      });
-    }
-  }, [index, paneW, offset]);
-
   const onContainerLayout = (e: LayoutChangeEvent) => {
     const w = Math.round(e.nativeEvent.layout.width);
     if (w > 0 && w !== paneW) {
       setPaneW(w);
-      offset.value = -index * w;
+      scrollX.value = index * w;
+      requestAnimationFrame(() => pagerRef.current?.scrollTo({ x: index * w, animated: false }));
     }
   };
 
-  const trackStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: offset.value }],
+  const onScroll = useAnimatedScrollHandler((e) => {
+    scrollX.value = e.contentOffset.x;
+  });
+
+  // a swipe settles on a section: make it the active one (header title, toolbar, colours)
+  const onMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (paneW <= 0) return;
+    const i = Math.round(e.nativeEvent.contentOffset.x / paneW);
+    const next = ORDER[Math.min(ORDER.length - 1, Math.max(0, i))];
+    if (next !== active) {
+      lightImpact();
+      setVisited((prev) => (prev[next] ? prev : { ...prev, [next]: true }));
+      setActive(next);
+    }
+  };
+
+  const creamBg = isDark ? '#12100E' : '#FAF6F0';
+  // Watch's orange fades into the cream of Deals and Holidays as you swipe, instead of jumping
+  const bgStyle = useAnimatedStyle(() => ({
+    backgroundColor:
+      paneW > 0
+        ? interpolateColor(scrollX.value, [0, paneW, paneW * 2], ['#E8501A', creamBg, creamBg])
+        : active === 'watch' ? '#E8501A' : creamBg,
   }));
 
   const isWatch = active === 'watch';
@@ -97,6 +118,7 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
 
   return (
     <View style={[styles.screen, { backgroundColor: pageBg }]} onLayout={onContainerLayout}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, bgStyle]} />
       <Stack.Screen
         options={{
           title: t(TITLES[active]),
@@ -138,7 +160,18 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
       )}
 
       {paneW > 0 ? (
-        <Animated.View style={[styles.track, { width: paneW * ORDER.length }, trackStyle]}>
+        <Animated.ScrollView
+          ref={pagerRef}
+          horizontal
+          pagingEnabled
+          bounces={false}
+          showsHorizontalScrollIndicator={false}
+          scrollEventThrottle={16}
+          onScroll={onScroll}
+          onMomentumScrollEnd={onMomentumEnd}
+          contentOffset={{ x: index * paneW, y: 0 }}
+          style={styles.track}
+        >
           <View style={[styles.pane, { width: paneW }]}>
             {visited.watch ? <WatchScreen embedded /> : null}
           </View>
@@ -148,7 +181,7 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
           <View style={[styles.pane, { width: paneW }]}>
             {visited.holidays ? <HolidaysScreen embedded /> : null}
           </View>
-        </Animated.View>
+        </Animated.ScrollView>
       ) : null}
     </View>
   );
@@ -186,6 +219,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '800',
   },
-  track: { flex: 1, flexDirection: 'row' },
+  track: { flex: 1 },
   pane: { flex: 1, height: '100%' },
 });
