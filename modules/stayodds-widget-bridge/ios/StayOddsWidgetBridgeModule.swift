@@ -184,6 +184,12 @@ public class StayOddsWidgetBridgeModule: Module {
       guard let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) else { return false }
       do {
         try json.data(using: .utf8)?.write(to: base.appendingPathComponent("hotel-catalog.json"), options: .atomic)
+        // let Siri learn the new hotel and place names (StayOddsShortcutsUpdater lives in the app target)
+        if let cls = NSClassFromString("StayOddsShortcutsUpdater") {
+          let updater = cls as AnyObject
+          let sel = NSSelectorFromString("update")
+          if updater.responds(to: sel) { _ = updater.perform(sel) }
+        }
         return true
       } catch {
         return false

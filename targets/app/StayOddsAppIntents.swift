@@ -22,20 +22,73 @@ private enum HotelCatalog {
 
   static func fold(_ s: String) -> String {
     s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
-      .replacingOccurrences(of: "the ", with: "")
+      .replacingOccurrences(of: "&", with: " and ")
+      .replacingOccurrences(of: "-", with: " ")
+      .replacingOccurrences(of: ",", with: " ")
+      .replacingOccurrences(of: "'", with: "")
       .trimmingCharacters(in: .whitespaces)
   }
 
+  /// Words that say nothing about which hotel is meant ("the", "hotel", "resort", "score"...).
+  static let filler: Set<String> = [
+    "the", "a", "an", "and", "of", "at", "in", "on", "by", "for", "hotel", "hotels", "resort", "resorts", "spa",
+    "stayodds", "stay", "odds", "score", "rating", "rated", "whats", "what", "is", "its", "me", "show",
+  ]
+
+  static func words(_ s: String) -> [String] {
+    fold(s).split(separator: " ").map(String.init).filter { !$0.isEmpty && !filler.contains($0) }
+  }
+
+  /// Ranks every hotel by how many of the spoken words it matches, so a half-heard name
+  /// ("Four Seasons Coastal movie" for Four Seasons Koh Samui) still finds the right hotel.
   static func search(_ text: String) -> [CatalogHotel] {
-    let q = fold(text)
+    let q = words(text)
     guard !q.isEmpty else { return [] }
-    let words = q.split(separator: " ").map(String.init)
-    return all()
-      .filter { h in
-        let hay = fold("\(h.n) \(h.l ?? "") \(h.c ?? "")")
-        return words.allSatisfy { hay.contains($0) }
+    var scored: [(CatalogHotel, Double)] = []
+    for h in all() {
+      let nameWords = words(h.n)
+      let placeWords = words("\(h.l ?? "") \(h.c ?? "")")
+      var hits = 0.0
+      for w in q {
+        if nameWords.contains(w) { hits += 1 }
+        else if nameWords.contains(where: { $0.hasPrefix(w) || (w.count >= 4 && w.hasPrefix($0) && $0.count >= 3) }) { hits += 0.7 }
+        else if placeWords.contains(w) || placeWords.contains(where: { $0.hasPrefix(w) }) { hits += 0.8 }
       }
-      .sorted { ($0.s ?? 0) > ($1.s ?? 0) }
+      let need = q.count <= 2 ? Double(q.count) : Double(q.count) * 0.5
+      if hits >= need && hits > 0 {
+        scored.append((h, hits + Double(h.s ?? 0) / 1000))
+      }
+    }
+    return scored.sorted { $0.1 > $1.1 }.map { $0.0 }
+  }
+
+  /// Every country and town in the catalogue, best hotels first.
+  static func places() -> [(name: String, hotels: [CatalogHotel])] {
+    var map: [String: (String, [CatalogHotel])] = [:]
+    for h in all() {
+      for raw in [h.c, h.l] {
+        guard let p = raw?.trimmingCharacters(in: .whitespaces), !p.isEmpty else { continue }
+        let k = fold(p)
+        var cur = map[k] ?? (p, [])
+        cur.1.append(h)
+        map[k] = cur
+      }
+    }
+    return map.values
+      .map { entry -> (name: String, hotels: [CatalogHotel]) in
+        (name: entry.0, hotels: entry.1.sorted { a, b in (a.s ?? 0) > (b.s ?? 0) })
+      }
+      .sorted { a, b in a.hotels.count > b.hotels.count }
+  }
+}
+
+/// Lets the app refresh Siri's list of hotel and place names after it saves the catalogue.
+@objc(StayOddsShortcutsUpdater)
+public class StayOddsShortcutsUpdater: NSObject {
+  @objc public static func update() {
+    if #available(iOS 16.0, *) {
+      StayOddsAppShortcuts.updateAppShortcutParameters()
+    }
   }
 }
 
@@ -65,8 +118,45 @@ struct StayOddsHotelQuery: EntityStringQuery {
   func entities(matching string: String) async throws -> [StayOddsHotelEntity] {
     Array(HotelCatalog.search(string).prefix(12)).map(entity)
   }
+  /// Names Siri listens for in "What's the StayOdds score for <hotel>": the best-scoring hotels.
   func suggestedEntities() async throws -> [StayOddsHotelEntity] {
-    Array(HotelCatalog.all().sorted { ($0.s ?? 0) > ($1.s ?? 0) }.prefix(20)).map(entity)
+    Array(HotelCatalog.all().sorted { ($0.s ?? 0) > ($1.s ?? 0) }.prefix(400)).map(entity)
+  }
+}
+
+// MARK: - Places (every country and town with StayOdds hotels)
+@available(iOS 16.0, *)
+struct StayOddsPlaceEntity: AppEntity {
+  let id: String
+  let name: String
+  let count: Int
+
+  static var typeDisplayRepresentation: TypeDisplayRepresentation = "Destination"
+  static var defaultQuery = StayOddsPlaceQuery()
+
+  var displayRepresentation: DisplayRepresentation {
+    DisplayRepresentation(title: "\(name)", subtitle: "\(count) hotels")
+  }
+}
+
+@available(iOS 16.0, *)
+struct StayOddsPlaceQuery: EntityStringQuery {
+  private func entity(_ p: (name: String, hotels: [CatalogHotel])) -> StayOddsPlaceEntity {
+    StayOddsPlaceEntity(id: HotelCatalog.fold(p.name), name: p.name, count: p.hotels.count)
+  }
+  func entities(for identifiers: [String]) async throws -> [StayOddsPlaceEntity] {
+    HotelCatalog.places().filter { identifiers.contains(HotelCatalog.fold($0.name)) }.map(entity)
+  }
+  func entities(matching string: String) async throws -> [StayOddsPlaceEntity] {
+    let q = HotelCatalog.fold(string)
+    guard !q.isEmpty else { return [] }
+    return HotelCatalog.places()
+      .filter { HotelCatalog.fold($0.name).hasPrefix(q) || HotelCatalog.fold($0.name).contains(q) }
+      .prefix(12)
+      .map(entity)
+  }
+  func suggestedEntities() async throws -> [StayOddsPlaceEntity] {
+    Array(HotelCatalog.places().prefix(250)).map(entity)
   }
 }
 
@@ -82,45 +172,49 @@ struct HotelScoreIntent: AppIntent {
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
     if let score = hotel.score {
-      return .result(dialog: "\(hotel.name) scores \(score) percent on StayOdds.")
+      return .result(dialog: "\(hotel.name) in \(hotel.place) scores \(score) percent on StayOdds.")
     }
     return .result(dialog: "\(hotel.name) doesn't have a StayOdds score yet.")
   }
 }
 
-// MARK: - "Show Bali hotels in StayOdds"
+// MARK: - "Best hotels in Iceland on StayOdds" (answers out loud)
 @available(iOS 16.0, *)
-enum StayOddsDestination: String, AppEnum {
-  case bali, maldives, thailand, japan, dubai, paris, london, italy, greece, mexico, boraBora, seychelles, singapore, newYork, morocco
+struct TopHotelsInPlaceIntent: AppIntent {
+  static var title: LocalizedStringResource = "Best Hotels in a Destination"
+  static var description = IntentDescription("Hear the best-scoring StayOdds hotels in a country or town.")
+  static var openAppWhenRun: Bool = false
 
-  static var typeDisplayRepresentation: TypeDisplayRepresentation = "Destination"
-  static var caseDisplayRepresentations: [StayOddsDestination: DisplayRepresentation] = [
-    .bali: "Bali", .maldives: "Maldives", .thailand: "Thailand", .japan: "Japan", .dubai: "Dubai",
-    .paris: "Paris", .london: "London", .italy: "Italy", .greece: "Greece", .mexico: "Mexico",
-    .boraBora: "Bora Bora", .seychelles: "Seychelles", .singapore: "Singapore", .newYork: "New York", .morocco: "Morocco",
-  ]
+  @Parameter(title: "Destination", requestValueDialog: "Which country or town?")
+  var place: StayOddsPlaceEntity
 
-  var searchText: String {
-    switch self {
-    case .boraBora: return "Bora Bora"
-    case .newYork: return "New York"
-    default: return rawValue.prefix(1).uppercased() + rawValue.dropFirst()
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    let key = place.id
+    guard let match = HotelCatalog.places().first(where: { HotelCatalog.fold($0.name) == key }), !match.hotels.isEmpty else {
+      return .result(dialog: "StayOdds doesn't have hotels in \(place.name) yet.")
     }
+    let top = match.hotels.prefix(3).map { h -> String in
+      if let s = h.s { return "\(h.n), \(s) percent" }
+      return h.n
+    }
+    let more = match.hotels.count > 3 ? " Open StayOdds to see all \(match.hotels.count)." : ""
+    return .result(dialog: "The best StayOdds hotels in \(match.name) are \(top.joined(separator: "; ")).\(more)")
   }
 }
 
+// MARK: - "Show Bali hotels in StayOdds" (opens the app on them)
 @available(iOS 16.0, *)
 struct ShowDestinationHotelsIntent: AppIntent {
   static var title: LocalizedStringResource = "Show Hotels in a Destination"
   static var description = IntentDescription("Open StayOdds on the best-scoring hotels in a destination.")
   static var openAppWhenRun: Bool = true
 
-  @Parameter(title: "Destination")
-  var place: StayOddsDestination
+  @Parameter(title: "Destination", requestValueDialog: "Which country or town?")
+  var place: StayOddsPlaceEntity
 
   @MainActor
   func perform() async throws -> some IntentResult {
-    let q = place.searchText.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? place.searchText
+    let q = place.name.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? place.name
     if let url = URL(string: "stayodds://explore?q=\(q)") {
       await UIApplication.shared.open(url)
     }
@@ -179,6 +273,42 @@ struct CheckTopShortlistIntent: AppIntent {
 struct StayOddsAppShortcuts: AppShortcutsProvider {
   static var appShortcuts: [AppShortcut] {
     AppShortcut(
+      intent: HotelScoreIntent(),
+      phrases: [
+        "What's the \(.applicationName) score for \(\.$hotel)",
+        "What's \(\.$hotel) rated on \(.applicationName)",
+        "How good is \(\.$hotel) on \(.applicationName)",
+        "\(.applicationName) score for \(\.$hotel)",
+        "What's a hotel's score in \(.applicationName)",
+        "Get a hotel score from \(.applicationName)",
+      ],
+      shortTitle: "Hotel Score",
+      systemImageName: "percent"
+    )
+    AppShortcut(
+      intent: TopHotelsInPlaceIntent(),
+      phrases: [
+        "Best hotels in \(\.$place) on \(.applicationName)",
+        "List hotels in \(\.$place) on \(.applicationName)",
+        "What are the best \(\.$place) hotels on \(.applicationName)",
+        "Top hotels in \(\.$place) with \(.applicationName)",
+        "Best hotels on \(.applicationName)",
+      ],
+      shortTitle: "Best Hotels In…",
+      systemImageName: "list.number"
+    )
+    AppShortcut(
+      intent: ShowDestinationHotelsIntent(),
+      phrases: [
+        "Show \(\.$place) hotels in \(.applicationName)",
+        "Show me hotels in \(\.$place) on \(.applicationName)",
+        "Find hotels in \(\.$place) on \(.applicationName)",
+        "Open \(\.$place) in \(.applicationName)",
+      ],
+      shortTitle: "Show Destination",
+      systemImageName: "globe"
+    )
+    AppShortcut(
       intent: CheckNextTripIntent(),
       phrases: [
         "Check my next trip in \(.applicationName)",
@@ -195,24 +325,6 @@ struct StayOddsAppShortcuts: AppShortcutsProvider {
       ],
       shortTitle: "Top Shortlist Hotel",
       systemImageName: "star.fill"
-    )
-    AppShortcut(
-      intent: HotelScoreIntent(),
-      phrases: [
-        "What's a hotel's score in \(.applicationName)",
-        "Get a hotel score from \(.applicationName)"
-      ],
-      shortTitle: "Hotel Score",
-      systemImageName: "percent"
-    )
-    AppShortcut(
-      intent: ShowDestinationHotelsIntent(),
-      phrases: [
-        "Show \(\.$place) hotels in \(.applicationName)",
-        "Find hotels in \(\.$place) on \(.applicationName)"
-      ],
-      shortTitle: "Destination Hotels",
-      systemImageName: "globe"
     )
   }
 }
