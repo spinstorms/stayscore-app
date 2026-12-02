@@ -125,3 +125,49 @@ export function alongRoute(pts: LL[], f: number): LL {
   }
   return pts[pts.length - 1];
 }
+
+const smoothMemo = new Map<string, LL[]>();
+
+/**
+ * The drawn line: the corridor route densified along great circles, then corners rounded off
+ * (Chaikin cutting on the sphere) so it reads like a flown path rather than a zig-zag.
+ */
+export function smoothFlightPath(from: LL, to: LL): LL[] {
+  const key = `${from.lat},${from.lng}>${to.lat},${to.lng}`;
+  const hit = smoothMemo.get(key);
+  if (hit) return hit;
+  const hops = flightRoute(from, to);
+  const dense: LL[] = [hops[0]];
+  for (let i = 1; i < hops.length; i++) {
+    const n = Math.max(1, Math.ceil(distKm(hops[i - 1], hops[i]) / 250));
+    for (let k = 1; k <= n; k++) dense.push(alongGC(hops[i - 1], hops[i], k / n));
+  }
+  if (hops.length <= 2) {
+    smoothMemo.set(key, dense);
+    return dense;
+  }
+  type V = [number, number, number];
+  const toV = (p: LL): V => [Math.cos(p.lat * R) * Math.cos(p.lng * R), Math.cos(p.lat * R) * Math.sin(p.lng * R), Math.sin(p.lat * R)];
+  const toLL = (v: V): LL => {
+    const m = Math.hypot(v[0], v[1], v[2]) || 1;
+    return { lat: Math.asin(v[2] / m) / R, lng: Math.atan2(v[1], v[0]) / R };
+  };
+  let vs: V[] = dense.map(toV);
+  for (let it = 0; it < 4; it++) {
+    const out: V[] = [vs[0]];
+    for (let i = 0; i < vs.length - 1; i++) {
+      const a = vs[i], b = vs[i + 1];
+      out.push([0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1], 0.75 * a[2] + 0.25 * b[2]]);
+      out.push([0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1], 0.25 * a[2] + 0.75 * b[2]]);
+    }
+    out.push(vs[vs.length - 1]);
+    vs = out;
+  }
+  // thin back out to a sensible number of points for the map
+  const step = Math.max(1, Math.floor(vs.length / 160));
+  const res = vs.filter((_, i) => i % step === 0 || i === vs.length - 1).map(toLL);
+  res[0] = from;
+  res[res.length - 1] = to;
+  smoothMemo.set(key, res);
+  return res;
+}

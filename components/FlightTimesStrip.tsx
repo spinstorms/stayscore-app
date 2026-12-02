@@ -2,6 +2,8 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import type { LegTimes } from '../lib/homeTime';
 import { liveFlightLine, useLiveFlight } from '../lib/flightStatus';
+import { useThemeColors } from '../lib/theme';
+import FlightPassCard from './FlightPassCard';
 
 type Colors = { ink: string; sub: string; accent: string; bg: string; border: string };
 
@@ -34,80 +36,22 @@ export default function FlightTimesStrip({
   flight?: string;
   date?: string;
 }) {
-  const live = liveFlightLine(useLiveFlight(flight, date, lt.depart));
+  const { isDark } = useThemeColors();
   // with only the airports known, still show the route and the time difference (times appear once entered)
   if (!lt.departLocal && !lt.arriveLocal && !lt.arrivePlace) return null;
-  const big = compact ? 17 : 22;
-  const homeDep = lt.departHome ?? (lt.departDiffLabel === 'same time' ? lt.departLocal : undefined);
-  const homeArr = lt.arriveHome ?? (lt.diffLabel === 'same time' ? lt.arriveLocal : undefined);
-  const [arrTime, arrDay] = (lt.arriveLocal || '').split(' ');
-  const showHome =
-    (homeDep && homeDep !== lt.departLocal) || (homeArr && homeArr !== lt.arriveLocal) || lt.diffLabel !== 'same time';
-  const diffLine = aheadText(lt.diffLabel, lt.arrivePlace, lt.homeName);
-  const end = (code: string | undefined, place: string | undefined) =>
-    [code, place && place !== code ? place : null].filter(Boolean).join(' · ');
   return (
     <View
       style={{
         marginTop: 6,
-        borderRadius: 12,
+        borderRadius: 14,
         borderWidth: 1,
         borderColor: colors.border,
         backgroundColor: colors.bg,
-        paddingVertical: compact ? 7 : 10,
-        paddingHorizontal: 10,
-        gap: 6,
+        paddingVertical: compact ? 9 : 12,
+        paddingHorizontal: 12,
       }}
-      accessible
-      accessibilityLabel={[
-        lt.departLocal ? `Departs ${lt.departLocal} ${lt.departPlace || ''}` : '',
-        lt.durationLabel ? `flight ${lt.durationLabel}` : '',
-        lt.arriveLocal ? `lands ${lt.arriveLocal} ${lt.arrivePlace || ''} local time` : '',
-        homeArr ? `${homeArr} in ${lt.homeName}` : '',
-        diffLine || '',
-      ]
-        .filter(Boolean)
-        .join(', ')}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <View style={{ minWidth: 70 }}>
-          <Text style={{ color: colors.ink, fontSize: big, fontWeight: '900', fontVariant: ['tabular-nums'] }}>
-            {lt.departLocal || '--:--'}
-          </Text>
-          <Text style={{ color: colors.sub, fontSize: 11, fontWeight: '700' }} numberOfLines={1}>
-            {end(fromCode, lt.departPlace) || 'Departs'}
-          </Text>
-        </View>
-        <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 6 }}>
-          <Text style={{ color: colors.accent, fontSize: 12, fontWeight: '900' }}>
-            ✈ {lt.durationLabel || 'add duration'}
-          </Text>
-          <View style={{ height: 2, alignSelf: 'stretch', backgroundColor: colors.accent, opacity: 0.35, borderRadius: 1, marginTop: 3 }} />
-          <Text style={{ color: colors.sub, fontSize: 10, marginTop: 2 }}>local times</Text>
-        </View>
-        <View style={{ minWidth: 70, alignItems: 'flex-end' }}>
-          <Text style={{ color: colors.ink, fontSize: big, fontWeight: '900', fontVariant: ['tabular-nums'] }}>
-            {arrTime ? `${lt.estimated ? '≈' : ''}${arrTime}` : '--:--'}
-            {arrDay ? <Text style={{ fontSize: 11, color: colors.accent }}> {arrDay}</Text> : null}
-          </Text>
-          <Text style={{ color: colors.sub, fontSize: 11, fontWeight: '700' }} numberOfLines={1}>
-            {end(toCode, lt.arrivePlace) || 'Lands'}
-          </Text>
-        </View>
-      </View>
-      {showHome && (homeDep || homeArr || diffLine) ? (
-        <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 5, gap: 2 }}>
-          {homeDep || homeArr ? (
-            <Text style={{ color: colors.ink, fontSize: 12, fontWeight: '700' }}>
-              🏠 In {lt.homeName}: {[homeDep ? `leaves ${homeDep}` : null, homeArr ? `lands ${lt.estimated ? '≈' : ''}${homeArr}` : null].filter(Boolean).join(' · ')}
-            </Text>
-          ) : null}
-          {diffLine ? <Text style={{ color: colors.accent, fontSize: 12, fontWeight: '800' }}>🕒 {diffLine}</Text> : null}
-        </View>
-      ) : diffLine ? (
-        <Text style={{ color: colors.sub, fontSize: 11.5, fontWeight: '700' }}>🕒 {diffLine}</Text>
-      ) : null}
-      {live ? <Text style={{ color: '#059669', fontSize: 12, fontWeight: '800' }}>🟢 {live}</Text> : null}
+      <FlightPassCard lt={lt} carrier={flight} date={date} fromCode={fromCode} toCode={toCode} isDark={isDark} compact={compact} />
     </View>
   );
 }

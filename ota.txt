@@ -99,3 +99,4 @@ Remove rating dates
 2026-12-02T20:18:37Z Upcoming flights box on the trip map; flight editor: clearer hh:mm placeholders, warns on past dates, typed dates without a year pick the next one, route and time difference show before times are entered
 2026-12-02T20:41:07Z flight times from schedule, day-of live status, realistic flight routes, card below search
 2026-12-02T22:00:46Z affiliate links for partner booking sites
+2026-12-02T22:05:26Z boarding-pass flight cards, smooth realistic routes

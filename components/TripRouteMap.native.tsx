@@ -12,8 +12,9 @@ import type { Hotel } from '../lib/types';
 import { cameraFor } from './map/types';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import type { TransportLeg } from '../lib/tripExport';
-import FlightTimesStrip, { LiveFlightText } from './FlightTimesStrip';
-import { alongRoute, flightRoute } from '../lib/flightPath';
+import FlightTimesStrip from './FlightTimesStrip';
+import FlightPassCard from './FlightPassCard';
+import { alongRoute, smoothFlightPath } from '../lib/flightPath';
 
 const IOS = process.env.EXPO_OS === 'ios' && parseInt(String(Platform.Version), 10) >= 17;
 
@@ -61,7 +62,7 @@ export interface TripJourney {
 
 /** Point a fraction f of the way along a flight's drawn route (matches the line on the map). */
 function routePoint(a: TripJourneyPoint, b: TripJourneyPoint, f: number): { latitude: number; longitude: number } {
-  const p = alongRoute(flightRoute(a, b), f);
+  const p = alongRoute(smoothFlightPath(a, b), f);
   return { latitude: p.lat, longitude: p.lng };
 }
 
@@ -297,7 +298,7 @@ export function TripRouteMap({
       journeys.map((j) => ({
         id: `journey:${j.id}`,
         // flights follow a rough usual route around closed airspace; ground transfers stay straight
-        coordinates: (j.kind === 'flight' ? flightRoute(j.from, j.to) : [j.from, j.to]).map((p) => ({ latitude: p.lat, longitude: p.lng })),
+        coordinates: (j.kind === 'flight' ? smoothFlightPath(j.from, j.to) : [j.from, j.to]).map((p) => ({ latitude: p.lat, longitude: p.lng })),
         color: j.kind === 'flight' ? (j.estimated ? 'rgba(56,189,248,0.45)' : '#38BDF8') : 'rgba(255,255,255,0.85)',
         width: j.kind === 'flight' ? (j.estimated ? 2 : 3) : 2,
         flight: j.kind === 'flight',
@@ -697,26 +698,39 @@ export function TripRouteMap({
         </View>
       ) : null}
       {(fullBleed || fillParent) && !pickedJourney && upcoming.length ? (
-        <View style={[styles.flightCard, { top: safe.top + 178, right: 12 + rightInset, paddingVertical: 8, backgroundColor: isDark ? 'rgba(23,18,15,0.94)' : 'rgba(255,255,255,0.96)', borderColor: sc.border }]}>
-          <Pressable onPress={() => setFlightsOpen((o) => !o)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} accessibilityRole="button">
-            <Ionicons name="airplane" size={14} color="#0284C7" />
+        <View style={[styles.flightCard, { top: safe.top + 178, right: 12 + rightInset, paddingVertical: 10, backgroundColor: isDark ? 'rgba(18,15,13,0.92)' : 'rgba(255,255,255,0.95)', borderColor: sc.border }]}>
+          <Pressable onPress={() => setFlightsOpen((o) => !o)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} accessibilityRole="button" accessibilityLabel={flightsOpen ? 'Hide flights' : 'Show flights'}>
+            <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: isDark ? 'rgba(56,189,248,0.16)' : 'rgba(2,132,199,0.12)', alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="airplane" size={12} color={isDark ? '#38BDF8' : '#0284C7'} />
+            </View>
             <Text style={{ flex: 1, color: sc.ink, fontWeight: '900', fontSize: 13 }}>
-              {upcoming.length === 1 ? 'Upcoming flight' : `Upcoming flights (${upcoming.length})`}
+              {typeof upcoming[0].j.progress === 'number' ? 'In the air' : 'Next flight'}
+              {upcoming.length > 1 ? <Text style={{ color: isDark ? '#B9AFA4' : '#5B544C', fontWeight: '700' }}>{`  ·  ${upcoming.length} ahead`}</Text> : null}
             </Text>
             <Ionicons name={flightsOpen ? 'chevron-up' : 'chevron-down'} size={16} color={sc.ink} />
           </Pressable>
-          {flightsOpen
-            ? upcoming.slice(0, 3).map(({ j, lt }) => {
+          {flightsOpen ? (
+            <View style={{ marginTop: 8 }}>
+              <FlightPassCard
+                compact
+                isDark={isDark}
+                lt={upcoming[0].lt}
+                carrier={(upcoming[0].j.leg as TransportLeg).carrier}
+                date={(upcoming[0].j.leg as TransportLeg).date}
+                fromCode={upcoming[0].j.from.code}
+                toCode={upcoming[0].j.to.code}
+                progress={typeof upcoming[0].j.progress === 'number' ? upcoming[0].j.progress : undefined}
+                onPress={() => {
+                  lightImpact();
+                  setPicked(upcoming[0].j.id);
+                }}
+              />
+              {upcoming.slice(1, 3).map(({ j, lt }) => {
                 const leg = j.leg as TransportLeg;
-                const est = lt.estimated ? '≈' : '';
                 const when = leg.date
                   ? new Date(`${leg.date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
                   : null;
-                const times = lt.departLocal
-                  ? `${lt.departLocal} → ${est}${lt.arriveLocal || '?'}${lt.arrivePlace ? ` ${lt.arrivePlace}` : ''}`
-                  : 'Add the departure time';
-                const home =
-                  lt.arriveHome && lt.arriveHome !== lt.arriveLocal ? `${est}${lt.arriveHome} ${lt.homeName}` : lt.diffLabel === 'same time' ? `same time as ${lt.homeName}` : null;
+                const right = lt.departLocal ? `${lt.departLocal} → ${lt.estimated ? '≈' : ''}${lt.arriveLocal || '?'}` : 'add time';
                 return (
                   <Pressable
                     key={j.id}
@@ -724,22 +738,23 @@ export function TripRouteMap({
                       lightImpact();
                       setPicked(j.id);
                     }}
-                    style={{ marginTop: 7 }}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: sc.border }}
                     accessibilityRole="button"
-                    accessibilityLabel={`Flight ${leg.carrier || ''} ${j.from.code || ''} to ${j.to.code || ''}`}
+                    accessibilityLabel={`Then flight ${leg.carrier || ''} ${j.from.code || ''} to ${j.to.code || ''} ${when || ''}`}
                   >
-                    <Text style={{ color: sc.ink, fontWeight: '800', fontSize: 12.5 }} numberOfLines={1}>
-                      {[leg.carrier, `${j.from.code || ''} → ${j.to.code || ''}`, when].filter(Boolean).join(' · ')}
-                      {typeof j.progress === 'number' ? `  ·  ✈ ${Math.round(j.progress * 100)}%` : ''}
+                    <Text style={{ color: isDark ? '#B9AFA4' : '#5B544C', fontSize: 11, fontWeight: '900' }}>THEN</Text>
+                    <Text style={{ flex: 1, color: sc.ink, fontSize: 12.5, fontWeight: '800' }} numberOfLines={1}>
+                      {[`${j.from.code || ''} → ${j.to.code || ''}`, when].filter(Boolean).join(' · ')}
                     </Text>
-                    <Text style={{ color: isDark ? '#7DD3FC' : '#0369A1', fontWeight: '700', fontSize: 12 }} numberOfLines={1}>
-                      {[times, lt.durationLabel, home].filter(Boolean).join(' · ')}
+                    <Text style={{ color: isDark ? '#38BDF8' : '#0284C7', fontSize: 12, fontWeight: '800' }} numberOfLines={1}>
+                      {right}
                     </Text>
-                    <LiveFlightText flight={leg.carrier} date={leg.date} depart={lt.depart} fontSize={11} />
+                    <Ionicons name="chevron-forward" size={14} color={isDark ? '#B9AFA4' : '#5B544C'} />
                   </Pressable>
                 );
-              })
-            : null}
+              })}
+            </View>
+          ) : null}
           {flightsOpen && hasFlights && !noteHidden ? (
             <Pressable onPress={dismissNote} style={{ marginTop: 7 }} accessibilityRole="button" accessibilityLabel="Dismiss note">
               <Text style={{ color: isDark ? '#C2B9AD' : '#4A443C', fontSize: 10.5 }}>
