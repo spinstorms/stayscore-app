@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppleMaps, GoogleMaps } from 'expo-maps';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { arrivalPulse, celebrationBurst, lightImpact, mediumImpact, selectionTick } from '../lib/haptics';
 import { computeStayOdds } from '../lib/scoring';
 import { useThemeColors } from '../lib/theme';
@@ -92,6 +93,7 @@ export function TripRouteMap({
 }: TripRouteMapProps) {
   const { isDark } = useThemeColors();
   const homeZone = useHomeTimeZone();
+  const safe = useSafeAreaInsets();
   const [picked, setPicked] = useState<string | null>(null);
   const pickedJourney = picked ? journeys.find((j) => j.id === picked) || null : null;
   // a tap on a flight's line, label, plane or airport opens its details
@@ -693,7 +695,16 @@ export function TripRouteMap({
         const lt = legTimes(leg, homeZone);
         const head = [leg.carrier, `${pickedJourney.from.code || ''} → ${pickedJourney.to.code || ''}`, leg.date].filter(Boolean).join(' · ');
         return (
-          <View style={[styles.flightCard, { bottom: bottomInset + 10, backgroundColor: isDark ? '#17120F' : '#FFFFFF', borderColor: sc.border }]}>
+          <View
+            style={[
+              styles.flightCard,
+              // full-screen trip map: the trip sheet covers the bottom, so the card sits at the top, under the trip chips and search
+              fullBleed || fillParent
+                ? { top: safe.top + 150, right: 12 + rightInset }
+                : { bottom: bottomInset + 10 },
+              { backgroundColor: isDark ? '#17120F' : '#FFFFFF', borderColor: sc.border },
+            ]}
+          >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Ionicons name="airplane" size={16} color="#0284C7" />
               <Text style={{ flex: 1, color: sc.ink, fontWeight: '900', fontSize: 14 }} numberOfLines={1}>
@@ -734,7 +745,10 @@ export function TripRouteMap({
         );
       })() : null}
       {hasFlights && !noteHidden && !pickedJourney ? (
-        <View style={[styles.flightNote, { bottom: bottomInset + 10 }]} pointerEvents="box-none">
+        <View
+          style={[styles.flightNote, fullBleed || fillParent ? { top: safe.top + 150, right: 12 + rightInset } : { bottom: bottomInset + 10 }]}
+          pointerEvents="box-none"
+        >
           <Ionicons name="information-circle" size={16} color="#7DD3FC" />
           <Text style={styles.flightNoteText}>
             {hasLive
