@@ -2798,7 +2798,14 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         <View
           style={[
             styles.pickerRoot,
-            { backgroundColor: sc.pageBg, paddingTop: Math.max(insets.top, 16), paddingBottom: insets.bottom + 12 },
+            {
+              backgroundColor: sc.pageBg,
+              paddingTop: Math.max(insets.top, 16),
+              paddingBottom: insets.bottom + 12,
+              // keep clear of side status rails (iPhone Duo / landscape)
+              paddingLeft: 16 + Math.max(insets.left, railInsets.left),
+              paddingRight: 16 + Math.max(insets.right, railInsets.right),
+            },
           ]}
         >
           <View style={styles.pickerHeader}>
