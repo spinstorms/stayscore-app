@@ -1091,6 +1091,26 @@ struct NearMeHotel {
   let place: String
   let score: Int
   let km: Double
+  var lat: Double? = nil
+  var lng: Double? = nil
+}
+
+/// Apple Maps driving directions (opens on the phone, or in CarPlay when connected). Free: a maps link.
+func stayOddsDirectionsURL(lat: Double?, lng: Double?, name: String) -> URL? {
+  guard let lat = lat, let lng = lng else { return nil }
+  let q = name.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+  return URL(string: "maps://?daddr=\(lat),\(lng)&dirflg=d&q=\(q)")
+}
+
+/// Hotel coordinates from the catalog the app saves into the App Group (id → name, lat, lng).
+func stayOddsCatalogCoords(_ id: String) -> (name: String, lat: Double, lng: Double)? {
+  struct Row: Decodable { let id: String; let n: String; let a: Double?; let o: Double? }
+  let base = id.components(separatedBy: "~r").first ?? id
+  guard let dir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: stayOddsAppGroup),
+        let data = try? Data(contentsOf: dir.appendingPathComponent("hotel-catalog.json")),
+        let rows = try? JSONDecoder().decode([Row].self, from: data),
+        let r = rows.first(where: { $0.id == base }), let a = r.a, let o = r.o else { return nil }
+  return (r.n, a, o)
 }
 
 struct NearMeEntry: TimelineEntry {
@@ -1127,7 +1147,7 @@ struct NearMeProvider: TimelineProvider {
       guard let s = r.s, let a = r.a, let o = r.o else { return nil }
       let km = distanceKm(lat, lng, a, o)
       let place = [r.l, r.c].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
-      return NearMeHotel(id: r.id, name: r.n, place: place, score: s, km: km)
+      return NearMeHotel(id: r.id, name: r.n, place: place, score: s, km: km, lat: a, lng: o)
     }
     for radius in [25.0, 60.0, 150.0, 300.0, 500.0] {
       let inRange = all.filter { $0.km <= radius }
@@ -1234,6 +1254,15 @@ struct NearMeView: View {
                 }
               }
               .accessibilityLabel("\(h.name), \(h.score) percent")
+              .overlay(alignment: .trailing) {
+                if let u = stayOddsDirectionsURL(lat: h.lat, lng: h.lng, name: h.name) {
+                  Link(destination: u) {
+                    Image(systemName: "arrow.triangle.turn.up.right.circle.fill")
+                      .font(.system(size: 22)).foregroundStyle(Brand.apricot)
+                  }
+                  .accessibilityLabel("Directions to \(h.name)")
+                }
+              }
             }
             Spacer(minLength: 0)
           }
@@ -1268,7 +1297,11 @@ struct NearMeView: View {
         Color.clear
       }
     }
-    .widgetURL(URL(string: top.map { "stayodds://hotel/\($0.id)" } ?? "stayodds://explore"))
+    .widgetURL(
+      family == .systemSmall
+        ? (top.flatMap { stayOddsDirectionsURL(lat: $0.lat, lng: $0.lng, name: $0.name) } ?? URL(string: top.map { "stayodds://hotel/\($0.id)" } ?? "stayodds://explore"))
+        : URL(string: top.map { "stayodds://hotel/\($0.id)" } ?? "stayodds://explore")
+    )
   }
 }
 
@@ -1279,7 +1312,7 @@ struct NearMeWidget: Widget {
       NearMeView(entry: entry)
     }
     .configurationDisplayName("Best odds near you")
-    .description("The highest-scoring hotels around you. Works in StandBy and CarPlay.")
+    .description("The highest-scoring hotels around you. Tap for directions. Works in StandBy and CarPlay.")
     .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
     .containerBackgroundRemovable(false)
@@ -1314,6 +1347,78 @@ struct StayOddsCompareControl: ControlWidget {
   }
 }
 
+// MARK: - 9. Drive to your hotel (CarPlay, StandBy, Home Screen)
+struct DriveHotelEntry: TimelineEntry {
+  let date: Date
+  let tripName: String?
+  let stop: WidgetTripStop?
+  let lat: Double?
+  let lng: Double?
+}
+
+struct DriveHotelProvider: TimelineProvider {
+  static func load() -> DriveHotelEntry {
+    let trip = SnapshotStore.loadIfSynced()?.upcomingTrip
+    let stop = trip?.stops.first
+    let c = stop.flatMap { stayOddsCatalogCoords($0.id) }
+    return DriveHotelEntry(date: Date(), tripName: trip?.name, stop: stop, lat: c?.lat, lng: c?.lng)
+  }
+  func placeholder(in context: Context) -> DriveHotelEntry {
+    DriveHotelEntry(date: Date(), tripName: "Your trip", stop: nil, lat: nil, lng: nil)
+  }
+  func getSnapshot(in context: Context, completion: @escaping (DriveHotelEntry) -> Void) { completion(Self.load()) }
+  func getTimeline(in context: Context, completion: @escaping (Timeline<DriveHotelEntry>) -> Void) {
+    completion(Timeline(entries: [Self.load()], policy: .after(Date().addingTimeInterval(3600))))
+  }
+}
+
+struct DriveHotelView: View {
+  let entry: DriveHotelEntry
+  var body: some View {
+    let s = entry.stop
+    VStack(alignment: .leading, spacing: 2) {
+      HStack(spacing: 4) {
+        Image(systemName: "car.fill").font(.system(size: 9, weight: .bold))
+        Text("YOUR HOTEL").font(.system(size: 9, weight: .heavy))
+      }
+      .foregroundStyle(Brand.apricot)
+      Spacer()
+      if let odds = s?.stayOdds {
+        Text("\(odds)%").font(.system(size: 34, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot)
+          .minimumScaleFactor(0.6)
+      }
+      Text(s?.name ?? "Add a trip in StayOdds").font(.system(size: 13, weight: .black)).foregroundStyle(.white).lineLimit(2)
+      HStack(spacing: 4) {
+        Image(systemName: "arrow.triangle.turn.up.right.diamond.fill").font(.system(size: 11))
+        Text(s == nil ? "Plan a trip" : (entry.lat == nil ? "Open trip" : "Drive there")).font(.system(size: 11, weight: .heavy))
+      }
+      .foregroundStyle(.white.opacity(0.9))
+    }
+    .padding(14)
+    .containerBackground(for: .widget) {
+      PhotoBackdrop(imageKey: s?.imageKey, regionKey: s?.regionKey, topOpacity: 0.45, bottomOpacity: 0.9)
+    }
+    .widgetURL(
+      s.flatMap { stayOddsDirectionsURL(lat: entry.lat, lng: entry.lng, name: $0.name) } ?? URL(string: "stayodds://my-trips")
+    )
+  }
+}
+
+struct DriveHotelWidget: Widget {
+  let kind = "DriveHotelWidget"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: DriveHotelProvider()) { entry in
+      DriveHotelView(entry: entry)
+    }
+    .configurationDisplayName("Drive to your hotel")
+    .description("Your trip's hotel with its StayOdds score. Tap for directions. Made for CarPlay and StandBy.")
+    .supportedFamilies([.systemSmall])
+    // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
+    .containerBackgroundRemovable(false)
+    .contentMarginsDisabled()
+  }
+}
+
 // MARK: - WidgetBundle Entry Point
 @main
 struct StayOddsWidgetBundle: WidgetBundle {
@@ -1328,6 +1433,7 @@ struct StayOddsWidgetBundle: WidgetBundle {
     NextLegWidget()
     TopPickWidget()
     NearMeWidget()
+    DriveHotelWidget()
     #if canImport(ActivityKit)
     if #available(iOS 16.2, *) {
       StayOddsTripLiveActivity()

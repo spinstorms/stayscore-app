@@ -10,6 +10,8 @@ private struct CatalogHotel: Decodable {
   let l: String?
   let c: String?
   let s: Int?
+  let a: Double?
+  let o: Double?
 }
 
 private enum HotelCatalog {
@@ -297,9 +299,159 @@ struct CheckTopShortlistIntent: AppIntent {
   }
 }
 
+
+// MARK: - In the car: "best hotel near me" and directions (Apple Maps shows in CarPlay)
+func stayOddsMapsURL(lat: Double, lng: Double, name: String) -> URL? {
+  let q = name.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+  return URL(string: "maps://?daddr=\(lat),\(lng)&dirflg=d&q=\(q)")
+}
+
+/// The last place the app saved (it updates as you move when "hotels near me" alerts are on).
+func stayOddsWhereAmI() async -> (Double, Double)? {
+  let d = UserDefaults(suiteName: "group.com.stayodds.app")
+  if let la = d?.object(forKey: "stayodds_last_lat") as? Double, let lo = d?.object(forKey: "stayodds_last_lng") as? Double {
+    return (la, lo)
+  }
+  return nil
+}
+
+private func stayOddsKm(_ a: Double, _ b: Double, _ c: Double, _ d: Double) -> Double {
+  let r = Double.pi / 180
+  let x = sin((c - a) * r / 2), y = sin((d - b) * r / 2)
+  let h = x * x + cos(a * r) * cos(c * r) * y * y
+  return 6371 * 2 * atan2(sqrt(h), sqrt(1 - h))
+}
+
+private func stayOddsDistanceWords(_ km: Double) -> String {
+  if km < 1 { return "under a kilometre away" }
+  if km < 10 { return String(format: "%.1f kilometres away", km) }
+  return "\(Int(km.rounded())) kilometres away"
+}
+
+struct StayOddsCarError: Error, CustomLocalizedStringResourceConvertible {
+  let message: String
+  var localizedStringResource: LocalizedStringResource { "\(message)" }
+}
+
+@available(iOS 16.4, *)
+struct BestHotelNearMeIntent: AppIntent, ForegroundContinuableIntent {
+  static var title: LocalizedStringResource = "Best StayOdds Hotel Near Me"
+  static var description = IntentDescription("Hear the best-scoring hotel around you, then get driving directions in Maps.")
+  static var openAppWhenRun: Bool = false
+
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    guard let here = await stayOddsWhereAmI() else {
+      throw StayOddsCarError(message: "I don't know where you are yet. Open StayOdds once and allow location, then ask me again.")
+    }
+    let lat = here.0
+    let lng = here.1
+    let near = HotelCatalog.all().compactMap { h -> (CatalogHotel, Double, Int)? in
+      guard let s = h.s, let a = h.a, let o = h.o else { return nil }
+      return (h, stayOddsKm(lat, lng, a, o), s)
+    }
+    var pick: (CatalogHotel, Double, Int)?
+    for radius in [25.0, 60.0, 150.0] {
+      let inRange = near.filter { $0.1 <= radius }
+      if !inRange.isEmpty {
+        pick = inRange.max { $0.2 != $1.2 ? $0.2 < $1.2 : $0.1 > $1.1 }
+        break
+      }
+    }
+    guard let best = pick, let a = best.0.a, let o = best.0.o else {
+      throw StayOddsCarError(message: "There are no StayOdds hotels within 150 kilometres of you yet.")
+    }
+    let h = best.0
+    let said = "The best StayOdds hotel near you is \(h.n), \(best.2) percent, \(stayOddsDistanceWords(best.1))."
+    guard let url = stayOddsMapsURL(lat: a, lng: o, name: h.n) else { return .result(dialog: "\(said)") }
+    try await requestConfirmation(result: .result(dialog: "\(said) Do you want directions?"), confirmationActionName: .go)
+    throw needsToContinueInForegroundError("Opening directions to \(h.n) in Maps.") {
+      await UIApplication.shared.open(url)
+    }
+  }
+}
+
+@available(iOS 16.4, *)
+struct DirectionsToHotelIntent: AppIntent, ForegroundContinuableIntent {
+  static var title: LocalizedStringResource = "Directions to a StayOdds Hotel"
+  static var description = IntentDescription("Get driving directions to a hotel in Maps.")
+  static var openAppWhenRun: Bool = false
+
+  @Parameter(title: "Hotel", requestValueDialog: "Which hotel?")
+  var hotel: StayOddsHotelEntity
+
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    guard let h = HotelCatalog.all().first(where: { $0.id == hotel.id }), let a = h.a, let o = h.o else {
+      throw StayOddsCarError(message: "I don't have a location for that hotel yet.")
+    }
+    guard let url = stayOddsMapsURL(lat: a, lng: o, name: h.n) else {
+      return .result(dialog: "I couldn't open directions to \(h.n).")
+    }
+    throw needsToContinueInForegroundError("Opening directions to \(h.n) in Maps.") {
+      await UIApplication.shared.open(url)
+    }
+  }
+}
+
+@available(iOS 16.4, *)
+struct DriveToMyHotelIntent: AppIntent, ForegroundContinuableIntent {
+  static var title: LocalizedStringResource = "Drive to My StayOdds Hotel"
+  static var description = IntentDescription("Directions to the hotel on your next StayOdds trip.")
+  static var openAppWhenRun: Bool = false
+
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    let defaults = UserDefaults(suiteName: "group.com.stayodds.app")
+    guard let raw = defaults?.string(forKey: "stayodds_widget_snapshot_v1"),
+          let data = raw.data(using: .utf8),
+          let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+          let trip = json["upcomingTrip"] as? [String: Any],
+          let stops = trip["stops"] as? [[String: Any]],
+          let first = stops.first, let sid = first["id"] as? String else {
+      throw StayOddsCarError(message: "You don't have a StayOdds trip yet. Open StayOdds to plan one.")
+    }
+    let base = sid.components(separatedBy: "~r").first ?? sid
+    guard let h = HotelCatalog.all().first(where: { $0.id == base }), let a = h.a, let o = h.o else {
+      throw StayOddsCarError(message: "I don't have a location for your hotel yet.")
+    }
+    guard let url = stayOddsMapsURL(lat: a, lng: o, name: h.n) else {
+      return .result(dialog: "I couldn't open directions to \(h.n).")
+    }
+    throw needsToContinueInForegroundError("Opening directions to \(h.n) in Maps.") {
+      await UIApplication.shared.open(url)
+    }
+  }
+}
+
 @available(iOS 16.4, *)
 struct StayOddsAppShortcuts: AppShortcutsProvider {
   static var appShortcuts: [AppShortcut] {
+    AppShortcut(
+      intent: BestHotelNearMeIntent(),
+      phrases: [
+        "Best hotel near me on \(.applicationName)",
+        "Find the best hotel near me with \(.applicationName)",
+        "What's the best \(.applicationName) hotel near me",
+      ],
+      shortTitle: "Best Hotel Near Me",
+      systemImageName: "location.fill"
+    )
+    AppShortcut(
+      intent: DriveToMyHotelIntent(),
+      phrases: [
+        "Drive to my hotel with \(.applicationName)",
+        "Take me to my \(.applicationName) hotel",
+      ],
+      shortTitle: "Drive to My Hotel",
+      systemImageName: "car.fill"
+    )
+    AppShortcut(
+      intent: DirectionsToHotelIntent(),
+      phrases: [
+        "Directions to \(\.$hotel) with \(.applicationName)",
+        "Drive to \(\.$hotel) with \(.applicationName)",
+      ],
+      shortTitle: "Directions to a Hotel",
+      systemImageName: "arrow.triangle.turn.up.right.diamond.fill"
+    )
     AppShortcut(
       intent: HotelScoreIntent(),
       phrases: [
