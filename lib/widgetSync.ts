@@ -6,6 +6,7 @@ import { checkStarlinkStatus } from './flights';
 import { findNearby, getLastLocation, refreshNearbyAlerts } from './nearby';
 import { computeStayOdds, getVerifiedAwards } from './scoring';
 import type { TripCollection } from './store';
+import { getHomeTimeZone, legTimes } from './homeTime';
 import type { Hotel, VideoItem } from './types';
 
 export const APP_GROUP_ID = 'group.com.stayodds.app';
@@ -101,6 +102,16 @@ export interface WidgetFlightSnapshot {
   seat?: string;
   terminal?: string;
   bookingRef?: string;
+  /** local arrival at the destination, e.g. "17:00 +1d" (1.2.1+ widgets/Watch) */
+  arriveLocal?: string;
+  /** the same moment at home, e.g. "09:00 +1d" */
+  arriveHome?: string;
+  /** home short name, e.g. "UK" */
+  homeName?: string;
+  /** destination vs home, e.g. "+8h" */
+  zoneDiff?: string;
+  /** e.g. "Singapore" */
+  arrivePlace?: string;
 }
 
 export interface StayOddsWidgetSnapshot {
@@ -147,12 +158,14 @@ type RawLeg = {
   departTime?: string;
   fromCode?: string;
   toCode?: string;
+  arriveTime?: string;
   seat?: string;
   terminal?: string;
   bookingRef?: string;
 };
 
-function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string): WidgetFlightSnapshot {
+function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string, homeZone?: string): WidgetFlightSnapshot {
+  const lt = homeZone ? legTimes(leg, homeZone) : null;
   const sl = checkStarlinkStatus(leg.mode === 'flight' ? leg.carrier : '');
   const label = { flight: 'Flight', seaplane: 'Seaplane', boat: 'Boat', train: 'Train', transfer: 'Transfer' }[leg.mode || 'flight'] || 'Transport';
   return {
@@ -161,7 +174,13 @@ function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string): WidgetFl
     flightCode: leg.carrier || label,
     route: leg.fromCode && leg.toCode ? `${leg.fromCode} → ${leg.toCode}` : fallbackRoute,
     duration: leg.duration || undefined,
-    departureEpochMs: legEpoch(leg.date, leg.departTime),
+    // the real moment, from the departure airport's own time zone when we know it
+    departureEpochMs: lt?.depart ? lt.depart.getTime() : legEpoch(leg.date, leg.departTime),
+    arriveLocal: lt?.arriveLocal,
+    arriveHome: lt?.arriveHome,
+    homeName: lt?.homeName,
+    zoneDiff: lt?.diffLabel,
+    arrivePlace: lt?.arrivePlace,
     departTime: leg.departTime || undefined,
     dateLabel: legDateLabel(leg.date),
     seat: leg.seat || undefined,
@@ -175,6 +194,7 @@ function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string): WidgetFl
 /** Every transport leg the user entered or imported for their next trip, in trip order. Nothing is invented. */
 async function readTripLegs(tripId: string | undefined, hotelIds: string[], byId: Map<string, Hotel>): Promise<WidgetFlightSnapshot[]> {
   if (!tripId) return [];
+  const home = await getHomeTimeZone().catch(() => undefined);
   try {
     const raw = await AsyncStorage.getItem(TRIP_META_STORAGE_KEY);
     const meta = raw ? JSON.parse(raw)?.[tripId] : null;
@@ -186,15 +206,15 @@ async function readTripLegs(tripId: string | undefined, hotelIds: string[], byId
     const out: WidgetFlightSnapshot[] = [];
     const first = byId.get(baseHotelId(order[0]));
     const last = byId.get(baseHotelId(order[order.length - 1]));
-    if (meta.arrivalLeg && first) out.push(toLegSnapshot('arrival', meta.arrivalLeg, `→ ${first.location}`));
+    if (meta.arrivalLeg && first) out.push(toLegSnapshot('arrival', meta.arrivalLeg, `→ ${first.location}`, home));
     for (let i = 0; i < order.length - 1; i++) {
       const leg = legs[`${order[i]}__${order[i + 1]}`];
       const from = byId.get(baseHotelId(order[i]));
       const to = byId.get(baseHotelId(order[i + 1]));
       if (!leg || !from || !to) continue;
-      out.push(toLegSnapshot(`${order[i]}__${order[i + 1]}`, leg, `${from.location} → ${to.location}`));
+      out.push(toLegSnapshot(`${order[i]}__${order[i + 1]}`, leg, `${from.location} → ${to.location}`, home));
     }
-    if (meta.departureLeg && last) out.push(toLegSnapshot('departure', meta.departureLeg, `${last.location} →`));
+    if (meta.departureLeg && last) out.push(toLegSnapshot('departure', meta.departureLeg, `${last.location} →`, home));
     return out.slice(0, 10);
   } catch {
     return [];

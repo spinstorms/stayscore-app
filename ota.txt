@@ -89,3 +89,4 @@ Remove rating dates
 2026-12-02T17:49:58Z trips: flight form prefilled with airports; likely route drawn faintly before a flight is added; dismissible note that flight lines/plane are not live data
 2026-12-02T17:52:05Z widgets/Watch/Siri show the trip coming up next by date
 2026-12-02T18:08:22Z welcome tour explains StayOdds with the live hotel count; Suggest a hotel and Send feedback everywhere (tour, Home, Guide, More)
+2026-12-02T18:10:52Z flights show landing time locally and at home (home time zone setting), live status link, exact plane progress

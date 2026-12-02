@@ -240,3 +240,107 @@ export function homeAirportGuess(): Airport | null {
   const byRegion: Record<string, string> = { GB: 'LHR', IE: 'DUB', FR: 'CDG', DE: 'FRA', NL: 'AMS', ES: 'MAD', IT: 'FCO', US: 'JFK', CA: 'YYZ', AU: 'SYD', SG: 'SIN', AE: 'DXB', ID: 'CGK', TH: 'BKK' };
   return airportByCode(byRegion[region]);
 }
+
+/** IANA time zone of each listed airport (for "lands 19:05 Singapore · 11:05 at home"). */
+const TZ: Record<string, string> = {
+  LHR: 'Europe/London', LGW: 'Europe/London', STN: 'Europe/London', LTN: 'Europe/London', LCY: 'Europe/London', MAN: 'Europe/London',
+  BHX: 'Europe/London', EDI: 'Europe/London', GLA: 'Europe/London', BRS: 'Europe/London', NCL: 'Europe/London', DUB: 'Europe/Dublin',
+  KEF: 'Atlantic/Reykjavik', CDG: 'Europe/Paris', ORY: 'Europe/Paris', AMS: 'Europe/Amsterdam', FRA: 'Europe/Berlin', MUC: 'Europe/Berlin',
+  ZRH: 'Europe/Zurich', GVA: 'Europe/Zurich', VIE: 'Europe/Vienna', CPH: 'Europe/Copenhagen', OSL: 'Europe/Oslo', ARN: 'Europe/Stockholm',
+  HEL: 'Europe/Helsinki', TOS: 'Europe/Oslo', BCN: 'Europe/Madrid', MAD: 'Europe/Madrid', PMI: 'Europe/Madrid', IBZ: 'Europe/Madrid',
+  AGP: 'Europe/Madrid', LIS: 'Europe/Lisbon', FAO: 'Europe/Lisbon', FNC: 'Atlantic/Madeira', FCO: 'Europe/Rome', MXP: 'Europe/Rome',
+  LIN: 'Europe/Rome', VCE: 'Europe/Rome', NAP: 'Europe/Rome', FLR: 'Europe/Rome', PSA: 'Europe/Rome', CTA: 'Europe/Rome', OLB: 'Europe/Rome',
+  NCE: 'Europe/Paris', ATH: 'Europe/Athens', JTR: 'Europe/Athens', JMK: 'Europe/Athens', HER: 'Europe/Athens', IST: 'Europe/Istanbul',
+  DBV: 'Europe/Zagreb', SPU: 'Europe/Zagreb', MLA: 'Europe/Malta', PRG: 'Europe/Prague', BUD: 'Europe/Budapest', DXB: 'Asia/Dubai',
+  AUH: 'Asia/Dubai', DOH: 'Asia/Qatar', MCT: 'Asia/Muscat', BAH: 'Asia/Bahrain', RUH: 'Asia/Riyadh', JED: 'Asia/Riyadh', AMM: 'Asia/Amman',
+  TLV: 'Asia/Jerusalem', CAI: 'Africa/Cairo', RAK: 'Africa/Casablanca', CMN: 'Africa/Casablanca', CPT: 'Africa/Johannesburg',
+  JNB: 'Africa/Johannesburg', NBO: 'Africa/Nairobi', ZNZ: 'Africa/Dar_es_Salaam', SEZ: 'Indian/Mahe', MRU: 'Indian/Mauritius',
+  MLE: 'Indian/Maldives', BKK: 'Asia/Bangkok', DMK: 'Asia/Bangkok', USM: 'Asia/Bangkok', HKT: 'Asia/Bangkok', KBV: 'Asia/Bangkok',
+  CNX: 'Asia/Bangkok', SIN: 'Asia/Singapore', KUL: 'Asia/Kuala_Lumpur', LGK: 'Asia/Kuala_Lumpur', PEN: 'Asia/Kuala_Lumpur',
+  DPS: 'Asia/Makassar', CGK: 'Asia/Jakarta', LOP: 'Asia/Makassar', MNL: 'Asia/Manila', CEB: 'Asia/Manila', SGN: 'Asia/Ho_Chi_Minh',
+  HAN: 'Asia/Ho_Chi_Minh', DAD: 'Asia/Ho_Chi_Minh', PQC: 'Asia/Ho_Chi_Minh', REP: 'Asia/Phnom_Penh', HKG: 'Asia/Hong_Kong',
+  MFM: 'Asia/Macau', TPE: 'Asia/Taipei', PVG: 'Asia/Shanghai', PEK: 'Asia/Shanghai', ICN: 'Asia/Seoul', NRT: 'Asia/Tokyo', HND: 'Asia/Tokyo',
+  KIX: 'Asia/Tokyo', CTS: 'Asia/Tokyo', OKA: 'Asia/Tokyo', DEL: 'Asia/Kolkata', BOM: 'Asia/Kolkata', GOI: 'Asia/Kolkata', JAI: 'Asia/Kolkata',
+  UDR: 'Asia/Kolkata', CMB: 'Asia/Colombo', KTM: 'Asia/Kathmandu', PBH: 'Asia/Thimphu', SYD: 'Australia/Sydney', MEL: 'Australia/Melbourne',
+  BNE: 'Australia/Brisbane', PER: 'Australia/Perth', AKL: 'Pacific/Auckland', ZQN: 'Pacific/Auckland', NAN: 'Pacific/Fiji',
+  PPT: 'Pacific/Tahiti', BOB: 'Pacific/Tahiti', JFK: 'America/New_York', EWR: 'America/New_York', BOS: 'America/New_York',
+  IAD: 'America/New_York', MIA: 'America/New_York', MCO: 'America/New_York', ATL: 'America/New_York', ORD: 'America/Chicago',
+  DFW: 'America/Chicago', DEN: 'America/Denver', LAS: 'America/Los_Angeles', LAX: 'America/Los_Angeles', SFO: 'America/Los_Angeles',
+  SEA: 'America/Los_Angeles', HNL: 'Pacific/Honolulu', OGG: 'Pacific/Honolulu', YYZ: 'America/Toronto', YVR: 'America/Vancouver',
+  YUL: 'America/Toronto', MEX: 'America/Mexico_City', CUN: 'America/Cancun', SJD: 'America/Mazatlan', PVR: 'America/Mexico_City',
+  NAS: 'America/Nassau', MBJ: 'America/Jamaica', BGI: 'America/Barbados', ANU: 'America/Antigua', UVF: 'America/St_Lucia',
+  SXM: 'America/Lower_Princes', PUJ: 'America/Santo_Domingo', GRU: 'America/Sao_Paulo', GIG: 'America/Sao_Paulo',
+  EZE: 'America/Argentina/Buenos_Aires', SCL: 'America/Santiago', LIM: 'America/Lima', CUZ: 'America/Lima', BOG: 'America/Bogota',
+  CTG: 'America/Bogota', SJO: 'America/Costa_Rica', LIR: 'America/Costa_Rica',
+};
+
+export function airportTimeZone(code?: string | null): string | null {
+  return code ? TZ[code.trim().toUpperCase()] ?? null : null;
+}
+
+/** The phone's own time zone (e.g. Europe/London); used as "home" unless the user picks another. */
+export function deviceTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  } catch {
+    return 'UTC';
+  }
+}
+
+/** Minutes a zone is ahead of UTC at a given moment (handles summer time). */
+export function zoneOffsetMinutes(timeZone: string, at: Date): number {
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+    }).formatToParts(at);
+    const v = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+    const asUtc = Date.UTC(v('year'), v('month') - 1, v('day'), v('hour') % 24, v('minute'), v('second'));
+    return Math.round((asUtc - at.getTime()) / 60000);
+  } catch {
+    return 0;
+  }
+}
+
+/** A local wall-clock time at an airport (date YYYY-MM-DD + HH:MM) as a real moment. */
+export function localTimeToDate(dateIso: string, hhmm: string, timeZone: string): Date | null {
+  const [y, m, d] = dateIso.split('-').map(Number);
+  const [h, mi] = hhmm.split(':').map(Number);
+  if ([y, m, d, h, mi].some((n) => !Number.isFinite(n))) return null;
+  const guess = Date.UTC(y, m - 1, d, h, mi);
+  let off = zoneOffsetMinutes(timeZone, new Date(guess));
+  off = zoneOffsetMinutes(timeZone, new Date(guess - off * 60000));
+  return new Date(guess - off * 60000);
+}
+
+/** "16:05" (and "+1" if the day differs) for a moment shown in a zone. */
+export function formatInZone(at: Date, timeZone: string, refDateIso?: string): string {
+  try {
+    const f = new Intl.DateTimeFormat('en-GB', { timeZone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit', year: 'numeric', month: '2-digit', day: '2-digit' });
+    const parts = f.formatToParts(at);
+    const v = (t: string) => parts.find((p) => p.type === t)?.value || '';
+    const time = `${v('hour')}:${v('minute')}`;
+    if (!refDateIso) return time;
+    const day = `${v('year')}-${v('month')}-${v('day')}`;
+    const diff = Math.round((Date.parse(day) - Date.parse(refDateIso)) / 86400000);
+    return diff ? `${time} ${diff > 0 ? '+' : ''}${diff}d` : time;
+  } catch {
+    return '';
+  }
+}
+
+/** Short place name for a zone: "UK", "Singapore", "New York". */
+export function zoneShortName(timeZone: string): string {
+  const special: Record<string, string> = { 'Europe/London': 'UK', 'America/New_York': 'New York', 'America/Los_Angeles': 'LA', 'Asia/Makassar': 'Bali' };
+  if (special[timeZone]) return special[timeZone];
+  const last = timeZone.split('/').pop() || timeZone;
+  return last.replace(/_/g, ' ');
+}
+
+/** Hours between two zones right now, e.g. "+8h" (Singapore vs UK in winter). */
+export function zoneDifferenceLabel(fromZone: string, toZone: string, at = new Date()): string {
+  const diff = (zoneOffsetMinutes(toZone, at) - zoneOffsetMinutes(fromZone, at)) / 60;
+  if (!diff) return 'same time';
+  const h = Math.abs(diff);
+  const txt = Number.isInteger(h) ? `${h}h` : `${Math.floor(h)}h${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+  return `${diff > 0 ? '+' : '−'}${txt}`;
+}

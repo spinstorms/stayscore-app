@@ -69,6 +69,7 @@ import { BookingImportModal } from './BookingImportModal';
 import { bookingComSearchUrl, datedBookingUrl, exactDatesKey, isOwnSiteUrl } from '../lib/dates';
 import { LivePriceBreakdown } from './LivePriceBreakdown';
 import { type Airport, airportByCode, airportsInText, homeAirportGuess, nearestAirport } from '../lib/airports';
+import { HOME_ZONES, homeZoneLabel, legTimes, legTimesLine, setHomeTimeZone, useHomeTimeZone } from '../lib/homeTime';
 import { DateRangePicker } from './DateRangePicker';
 import { FeatureTip } from './FeatureTip';
 import type { ImportedItem, ImportedLeg, ImportedStay } from '../lib/bookingImport';
@@ -104,15 +105,21 @@ const tripsCommandListeners = new Set<(c: TripsCommand) => void>();
 /** How far along a flight is right now (0–1), from its date and local departure/arrival times; undefined when not flying.
  * Local times are turned into UTC roughly from each airport's longitude (no network lookup). */
 function flightProgress(leg: TransportLeg, fromLng: number, toLng: number, now: number): number | undefined {
-  if (!leg.date || !leg.departTime || !leg.arriveTime) return undefined;
-  const [y, mo, d] = leg.date.split('-').map(Number);
-  const hm = (t: string) => t.split(':').map(Number);
-  const [dh, dm] = hm(leg.departTime);
-  const [ah, am] = hm(leg.arriveTime);
-  if ([y, mo, d, dh, dm, ah, am].some((n) => !Number.isFinite(n))) return undefined;
-  const dep = Date.UTC(y, mo - 1, d, dh, dm) - (Math.round(fromLng / 15) * 3600000);
-  let arr = Date.UTC(y, mo - 1, d, ah, am) - (Math.round(toLng / 15) * 3600000);
-  while (arr <= dep) arr += 86400000;
+  // exact when both airports' time zones are known; otherwise a rough guess from longitude
+  const lt = legTimes(leg, 'UTC');
+  let dep = lt.depart?.getTime();
+  let arr = lt.arrive?.getTime();
+  if (dep == null || arr == null) {
+    if (!leg.date || !leg.departTime || !leg.arriveTime) return undefined;
+    const [y, mo, d] = leg.date.split('-').map(Number);
+    const hm = (t: string) => t.split(':').map(Number);
+    const [dh, dm] = hm(leg.departTime);
+    const [ah, am] = hm(leg.arriveTime);
+    if ([y, mo, d, dh, dm, ah, am].some((n) => !Number.isFinite(n))) return undefined;
+    dep = Date.UTC(y, mo - 1, d, dh, dm) - Math.round(fromLng / 15) * 3600000;
+    arr = Date.UTC(y, mo - 1, d, ah, am) - Math.round(toLng / 15) * 3600000;
+    while (arr <= dep) arr += 86400000;
+  }
   if (arr - dep > 20 * 3600000) return undefined;
   if (now < dep || now > arr) return undefined;
   return (now - dep) / (arr - dep);
@@ -344,6 +351,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     });
   }, [tripCollections, metaMap]);
   const userPickedTripRef = useRef(false);
+  // home time: flight arrivals also show the time back home (e.g. lands 17:00 Singapore · 09:00 UK)
+  const homeZone = useHomeTimeZone();
+  const [zonePickerOpen, setZonePickerOpen] = useState(false);
 
   useEffect(() => {
     if (!tripCollections.length) {
@@ -969,6 +979,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       fromCode: /^[A-Za-z]{3}$/.test(legEditor.fromCode.trim()) ? legEditor.fromCode.trim().toUpperCase() : undefined,
       toCode: /^[A-Za-z]{3}$/.test(legEditor.toCode.trim()) ? legEditor.toCode.trim().toUpperCase() : undefined,
     };
+    // with a duration, work out the local arrival time (so the map, widgets and Watch can use it)
+    if (leg.duration && leg.date && leg.departTime && leg.toCode) {
+      const lt = legTimes({ ...leg, arriveTime: undefined }, homeZone);
+      if (lt.arriveHHMM) leg.arriveTime = lt.arriveHHMM;
+    }
     const slot = legEditor.slot || 'pair';
     updateActiveMeta(activeTrip.id, (cur) =>
       slot === 'arrival'
@@ -1399,6 +1414,14 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     .filter(Boolean)
                     .join(' · ') || t('Tap to add the time')}
                 </Text>
+                {(() => {
+                  const line = legTimesLine(legTimes(leg, homeZone));
+                  return line ? (
+                    <Text style={[styles.legMeta, { color: '#38BDF8', fontWeight: '700' }]} numberOfLines={1}>
+                      {line}
+                    </Text>
+                  ) : null;
+                })()}
               </>
             ) : (
               <Text style={[styles.legAddTitle, { color: sc.deep }]} numberOfLines={1}>
@@ -1639,6 +1662,14 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                               .filter(Boolean)
                               .join(' · ') || 'Tap to add flight / transfer details'}
                           </Text>
+                          {(() => {
+                            const line = legTimesLine(legTimes(leg, homeZone));
+                            return line ? (
+                              <Text style={[styles.legMeta, { color: '#38BDF8', fontWeight: '700' }]} numberOfLines={1}>
+                                {line}
+                              </Text>
+                            ) : null;
+                          })()}
                         </>
                       ) : (
                         <>
@@ -2547,6 +2578,33 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         />
       ) : null}
 
+      <Modal visible={zonePickerOpen} transparent animationType="fade" onRequestClose={() => setZonePickerOpen(false)}>
+        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 22 }} onPress={() => setZonePickerOpen(false)}>
+          <Pressable style={{ backgroundColor: sc.cardBg, borderRadius: 20, padding: 16, maxHeight: '80%', maxWidth: 460, width: '100%', alignSelf: 'center' }}>
+            <Text style={{ color: sc.ink, fontSize: 18, fontWeight: '900', marginBottom: 4 }}>{t('Your home time')}</Text>
+            <Text style={{ color: sc.sub, fontSize: 13, marginBottom: 10 }}>
+              {t('Flights show the local time where you land and the time at home.')}
+            </Text>
+            <ScrollView>
+              {HOME_ZONES.map((z) => (
+                <Pressable
+                  key={z.zone}
+                  onPress={() => {
+                    lightImpact();
+                    void setHomeTimeZone(z.zone);
+                    setZonePickerOpen(false);
+                  }}
+                  style={{ paddingVertical: 11, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+                >
+                  <Text style={{ color: sc.ink, fontSize: 15, fontWeight: z.zone === homeZone ? '800' : '500' }}>{z.label}</Text>
+                  {z.zone === homeZone ? <Ionicons name="checkmark" size={18} color={sc.orange} /> : null}
+                </Pressable>
+              ))}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
       {/* Create New Trip Modal */}
       <Modal
         visible={createOpen}
@@ -2789,6 +2847,54 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   style={[styles.input, { width: 120, backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
                 />
               </View>
+
+              {legEditor.mode === 'flight' || legEditor.mode === 'seaplane' ? (
+                (() => {
+                  const lt = legTimes(
+                    {
+                      date: /^\d{4}-\d{2}-\d{2}$/.test(legEditor.date.trim()) ? legEditor.date.trim() : undefined,
+                      departTime: /^\d{1,2}:\d{2}$/.test(legEditor.departTime.trim()) ? legEditor.departTime.trim().padStart(5, '0') : undefined,
+                      duration: legEditor.duration,
+                      arriveTime: legEditor.duration.trim() ? undefined : legEditor.base?.arriveTime,
+                      fromCode: legEditor.fromCode.trim().toUpperCase(),
+                      toCode: legEditor.toCode.trim().toUpperCase(),
+                    },
+                    homeZone
+                  );
+                  const line = legTimesLine(lt);
+                  return (
+                    <View style={{ borderRadius: 12, padding: 10, backgroundColor: sc.pillBg, borderWidth: 1, borderColor: sc.cardBorder, gap: 4 }}>
+                      <Text style={{ color: sc.ink, fontSize: 13, fontWeight: '700' }}>
+                        {line || t('Add the date, departure time, duration and airports to see when you land, in local time and at home.')}
+                      </Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        <Text style={{ color: sc.sub, fontSize: 12 }}>
+                          {t('Home time: {zone}', { zone: homeZoneLabel(homeZone) })}
+                          {lt.diffLabel && lt.arrivePlace ? ` · ${lt.arrivePlace} ${lt.diffLabel}` : ''}
+                        </Text>
+                        <Pressable onPress={() => setZonePickerOpen(true)} hitSlop={8} accessibilityRole="button">
+                          <Text style={{ color: sc.orange, fontSize: 12, fontWeight: '800' }}>{t('Change')}</Text>
+                        </Pressable>
+                      </View>
+                      {/^[A-Za-z0-9]{2}\s?\d{1,4}[A-Za-z]?$/.test(legEditor.carrier.trim()) ? (
+                        <Pressable
+                          onPress={() =>
+                            void openExternalUrl(
+                              `https://www.google.com/search?q=${encodeURIComponent(`${legEditor.carrier.trim().replace(/\s+/g, '')} flight status`)}`
+                            )
+                          }
+                          hitSlop={8}
+                          accessibilityRole="link"
+                        >
+                          <Text style={{ color: sc.orange, fontSize: 12, fontWeight: '800' }}>
+                            {t('Check live status and delays on Google ↗')}
+                          </Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  );
+                })()
+              ) : null}
 
               <TextInput
                 value={legEditor.notes}

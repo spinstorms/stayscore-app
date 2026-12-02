@@ -1,0 +1,162 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useState } from 'react';
+import {
+  airportTimeZone,
+  deviceTimeZone,
+  formatInZone,
+  localTimeToDate,
+  zoneDifferenceLabel,
+  zoneShortName,
+} from './airports';
+
+/**
+ * "Home time": flights show the local time where you land AND the time back home, so you always know
+ * what time it is for the people you left behind. Home is saved the first time it's needed (the phone's
+ * zone then, normally while you're at home) so it doesn't drift as the phone changes zone abroad.
+ */
+const KEY = 'stayodds_home_time_zone_v1';
+let cached: string | null = null;
+const listeners = new Set<(z: string) => void>();
+
+export async function getHomeTimeZone(): Promise<string> {
+  if (cached) return cached;
+  try {
+    const saved = await AsyncStorage.getItem(KEY);
+    if (saved) {
+      cached = saved;
+      return saved;
+    }
+  } catch {
+    // fall through
+  }
+  cached = deviceTimeZone();
+  AsyncStorage.setItem(KEY, cached).catch(() => undefined);
+  return cached;
+}
+
+export async function setHomeTimeZone(zone: string): Promise<void> {
+  cached = zone;
+  listeners.forEach((l) => l(zone));
+  await AsyncStorage.setItem(KEY, zone).catch(() => undefined);
+}
+
+export function useHomeTimeZone(): string {
+  const [zone, setZone] = useState<string>(cached || deviceTimeZone());
+  useEffect(() => {
+    let alive = true;
+    void getHomeTimeZone().then((z) => alive && setZone(z));
+    listeners.add(setZone);
+    return () => {
+      alive = false;
+      listeners.delete(setZone);
+    };
+  }, []);
+  return zone;
+}
+
+/** Common home zones for the picker. */
+export const HOME_ZONES: { zone: string; label: string }[] = [
+  { zone: 'Europe/London', label: 'UK (London)' },
+  { zone: 'Europe/Dublin', label: 'Ireland' },
+  { zone: 'Europe/Paris', label: 'Central Europe (Paris, Berlin, Rome)' },
+  { zone: 'Europe/Athens', label: 'Eastern Europe (Athens)' },
+  { zone: 'Asia/Dubai', label: 'Dubai' },
+  { zone: 'Asia/Kolkata', label: 'India' },
+  { zone: 'Asia/Singapore', label: 'Singapore / Malaysia' },
+  { zone: 'Asia/Jakarta', label: 'Jakarta' },
+  { zone: 'Asia/Makassar', label: 'Bali' },
+  { zone: 'Asia/Bangkok', label: 'Thailand' },
+  { zone: 'Asia/Hong_Kong', label: 'Hong Kong' },
+  { zone: 'Asia/Tokyo', label: 'Japan' },
+  { zone: 'Australia/Sydney', label: 'Sydney' },
+  { zone: 'Pacific/Auckland', label: 'New Zealand' },
+  { zone: 'America/New_York', label: 'US East (New York)' },
+  { zone: 'America/Chicago', label: 'US Central (Chicago)' },
+  { zone: 'America/Denver', label: 'US Mountain (Denver)' },
+  { zone: 'America/Los_Angeles', label: 'US West (Los Angeles)' },
+  { zone: 'America/Toronto', label: 'Toronto' },
+  { zone: 'America/Sao_Paulo', label: 'Brazil (São Paulo)' },
+];
+
+export function homeZoneLabel(zone: string): string {
+  return zoneShortName(zone);
+}
+
+/** "13h", "11h 30m", "1h 05m", "90m", "1:05" → minutes. */
+export function parseDurationMinutes(s?: string | null): number | null {
+  if (!s) return null;
+  const t = s.trim().toLowerCase();
+  const colon = t.match(/^(\d{1,2}):(\d{2})$/);
+  if (colon) return +colon[1] * 60 + +colon[2];
+  const h = t.match(/(\d+(?:\.\d+)?)\s*h/);
+  const m = t.match(/(\d+)\s*m/);
+  if (!h && !m) return null;
+  const mins = Math.round((h ? parseFloat(h[1]) * 60 : 0) + (m ? +m[1] : 0));
+  return mins > 0 && mins < 24 * 60 ? mins : null;
+}
+
+export interface LegTimes {
+  /** departure as a real moment */
+  depart?: Date;
+  /** arrival as a real moment */
+  arrive?: Date;
+  /** "17:00 +1d" in the arrival airport's own time */
+  arriveLocal?: string;
+  /** "09:00 +1d" at home */
+  arriveHome?: string;
+  /** "20:00" at home, when you leave from abroad */
+  departHome?: string;
+  /** arrival place short name, e.g. "Singapore" */
+  arrivePlace?: string;
+  /** home short name, e.g. "UK" */
+  homeName: string;
+  /** destination vs home right now, e.g. "+8h" */
+  diffLabel?: string;
+  /** HH:MM local arrival (no day marker), to save on the leg */
+  arriveHHMM?: string;
+}
+
+type LegLike = { date?: string; departTime?: string; arriveTime?: string; duration?: string; fromCode?: string; toCode?: string };
+
+/** Departure/arrival in local and home time for a leg, from its date, times, duration and airports. */
+export function legTimes(leg: LegLike | undefined | null, homeZone: string): LegTimes {
+  const homeName = zoneShortName(homeZone);
+  const out: LegTimes = { homeName };
+  if (!leg) return out;
+  const fromZ = airportTimeZone(leg.fromCode);
+  const toZ = airportTimeZone(leg.toCode);
+  if (toZ) {
+    out.arrivePlace = zoneShortName(toZ);
+    out.diffLabel = zoneDifferenceLabel(homeZone, toZ);
+  }
+  if (!leg.date || !leg.departTime || !fromZ) return out;
+  const dep = localTimeToDate(leg.date, leg.departTime, fromZ);
+  if (!dep) return out;
+  out.depart = dep;
+  if (fromZ !== homeZone) out.departHome = formatInZone(dep, homeZone, leg.date);
+  let arr: Date | null = null;
+  if (leg.arriveTime && toZ) {
+    arr = localTimeToDate(leg.date, leg.arriveTime, toZ);
+    while (arr && arr.getTime() <= dep.getTime()) arr = new Date(arr.getTime() + 86400000);
+  } else {
+    const mins = parseDurationMinutes(leg.duration);
+    if (mins) arr = new Date(dep.getTime() + mins * 60000);
+  }
+  if (!arr) return out;
+  out.arrive = arr;
+  if (toZ) {
+    out.arriveLocal = formatInZone(arr, toZ, leg.date);
+    out.arriveHHMM = formatInZone(arr, toZ);
+  }
+  if (!toZ || toZ !== homeZone) out.arriveHome = formatInZone(arr, homeZone, leg.date);
+  return out;
+}
+
+/** One line for a leg: "lands 17:00 +1d Singapore · 09:00 +1d UK". */
+export function legTimesLine(lt: LegTimes): string | null {
+  if (!lt.arriveLocal && !lt.arriveHome) return null;
+  const parts: string[] = [];
+  if (lt.arriveLocal) parts.push(`lands ${lt.arriveLocal}${lt.arrivePlace ? ` ${lt.arrivePlace}` : ''}`);
+  if (lt.arriveHome) parts.push(`${lt.arriveHome} ${lt.homeName}`);
+  return parts.join(' · ');
+}
