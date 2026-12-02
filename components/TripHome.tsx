@@ -5,7 +5,7 @@ import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image as ExpoImage } from 'expo-image';
-import { Animated, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Animated, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassSurface } from './GlassSurface';
 import { getBestMonths } from '../lib/insights';
@@ -24,6 +24,8 @@ import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../lib/i18n';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { NearbyTopCard } from './NearbyTopCard';
 import { openWhatsNew, WelcomeTour } from './WelcomeTour';
+import { FeatureTip } from './FeatureTip';
+import { GuideSheet, openGuide } from './GuideSheet';
 import { AndroidTripHero } from './AndroidTripHero';
 
 const guest = (h: Hotel) => h.verifiedGuest?.licensed?.normalized100 ?? 0;
@@ -386,6 +388,7 @@ export function TripHome() {
       }}
     >
       <WelcomeTour />
+      <GuideSheet />
       <Modal
         visible={langOpen}
         transparent
@@ -590,6 +593,23 @@ export function TripHome() {
           <>
             {/* Scores first: the highest-scoring hotels around you */}
             <NearbyTopCard hotels={hotels} onOpen={open} />
+            {Platform.OS === 'ios' ? (
+              <FeatureTip
+                id="home_siri"
+                icon="mic-outline"
+                pointer="none"
+                title="Ask Siri for a score"
+                body={'Say "Hey Siri, what\'s a hotel\'s score in StayOdds" or "Show Bali hotels in StayOdds". More in Guide.'}
+              />
+            ) : Platform.OS === 'android' ? (
+              <FeatureTip
+                id="home_widgets"
+                icon="apps-outline"
+                pointer="none"
+                title="Scores on your home screen"
+                body="Long-press your home screen, tap Widgets and pick StayOdds, e.g. Best odds near you. More in Guide."
+              />
+            ) : null}
 
             {/* Option C: Centered Circular Feature Storyline with lush photo rings */}
             <ScrollView
@@ -647,6 +667,17 @@ export function TripHome() {
                   iconColor: '#FFFFFF',
                   photo: null,
                   onPress: () => openWhatsNew(),
+                },
+                {
+                  key: 'guide',
+                  label: t('Guide'),
+                  sub: t('Help'),
+                  ring: '#E8501A',
+                  icon: 'help-circle-outline' as const,
+                  bg: '#2A231E',
+                  iconColor: '#FF8C5A',
+                  photo: null,
+                  onPress: () => openGuide(),
                 },
                 {
                   key: 'brands',

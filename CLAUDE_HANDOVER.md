@@ -172,3 +172,5 @@ Full list for Oliver: Doc "StayOdds 1.2.0: every new feature" (claude.ai artifac
 - 2026-12-02: Play — location declaration + 8 changes submitted for review. Next: closed testing (Google Group), 12 testers / 14 days, then production.
 
 - 2026-12-02: Trips can hold the same hotel more than once (repeat stops `<hotelId>~r<n>` in meta.order; helpers `baseHotelId`/`orderedStopIds` in lib/tripExport.ts). New ↻ "stay again" button on each stop card; removing the first stay promotes the next; booking import turns two bookings at one hotel into two stops. Website planner (uil assets/stayodds-trips.js) uses the same format. Shipped by OTA.
+
+- 2026-12-02: Guide: Home › Guide circle opens GuideSheet (full guide at stayodds.com/guide/, Siri and widget sections, replay welcome tour, What's new, show tips again). FeatureTip = one-time inline hints (max 2 per session, only after the welcome tour): home_siri (iOS) / home_widgets (Android), trip_menu, trip_stay_again, hotel_map. Tour last slide links to the full guide.

@@ -1,4 +1,5 @@
 import { fmtNum } from '../lib/format';
+import { FeatureTip } from './FeatureTip';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
@@ -635,6 +636,13 @@ export function HotelDetailContent({
             </View>
 
             {quickActionBar}
+            <FeatureTip
+              id="hotel_map"
+              icon="map-outline"
+              pointer="none"
+              title="See it on the map"
+              body="Tap Map to jump to this hotel on the map, with the scores of every hotel around it."
+            />
           </View>
         </View>
       ) : (
@@ -805,6 +813,13 @@ export function HotelDetailContent({
             ) : null}
 
             {quickActionBar}
+            <FeatureTip
+              id="hotel_map"
+              icon="map-outline"
+              pointer="none"
+              title="See it on the map"
+              body="Tap Map to jump to this hotel on the map, with the scores of every hotel around it."
+            />
             {segmentedTabs}
           </View>
         </View>

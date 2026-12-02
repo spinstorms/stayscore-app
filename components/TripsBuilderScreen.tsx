@@ -66,6 +66,7 @@ import {
 } from '../lib/tripExport';
 import type { Hotel } from '../lib/types';
 import { BookingImportModal } from './BookingImportModal';
+import { FeatureTip } from './FeatureTip';
 import type { ImportedItem, ImportedLeg, ImportedStay } from '../lib/bookingImport';
 import { onShareReceived, takeSharedPayload } from '../lib/bookingImportNative';
 import { TripRouteMap } from './TripRouteMap';
@@ -1193,6 +1194,13 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
 
     return (
       <View style={styles.timelineWrap}>
+        <FeatureTip
+          id="trip_menu"
+          icon="ellipsis-horizontal"
+          pointer="none"
+          title="Import bookings and plan together"
+          body="Tap ••• at the top of your trip to import a booking email, screenshot or calendar event, share the trip to edit together, or sync your devices."
+        />
         {endLegCard('arrival')}
         {schedule.map((item, idx) => {
           const { hotel: h, stopNumber, nights, rangeLabel, nightlyRate, stopCost } = item;
@@ -1366,6 +1374,15 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 </View>
               </View>
 
+              {idx === 0 && schedule.length >= 2 ? (
+                <FeatureTip
+                  id="trip_stay_again"
+                  icon="repeat"
+                  pointer="none"
+                  title="Going back to the same hotel?"
+                  body="Tap ↻ on a stop to stay there again later in the trip, e.g. Bangkok before and after the islands."
+                />
+              ) : null}
               {/* Transport Connector Leg between Stop i and Stop i+1 */}
               {nextStop ? (
                 <View style={styles.connectorWrap}>

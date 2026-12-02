@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { openExternalUrl } from '../lib/api';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { requestLocation } from '../lib/nearby';
@@ -12,10 +13,15 @@ const SEEN_KEY = 'stayodds_welcome_tour_v1';
 const WHATS_NEW_KEY = 'stayodds_whats_new_1_2_v1';
 
 /** Opens the "What's new" tour from anywhere (the Home shortcut uses it). */
-const openListeners = new Set<() => void>();
+const openListeners = new Set<(mode: 'welcome' | 'new') => void>();
 export function openWhatsNew() {
-  openListeners.forEach((l) => l());
+  openListeners.forEach((l) => l('new'));
 }
+/** Replays the three-screen welcome tour (from the Guide menu). */
+export function openWelcomeTour() {
+  openListeners.forEach((l) => l('welcome'));
+}
+export const GUIDE_URL = 'https://stayodds.com/guide/';
 
 type IonName = keyof typeof Ionicons.glyphMap;
 
@@ -137,8 +143,8 @@ export function WelcomeTour() {
         }
       })
       .catch(() => undefined);
-    const open = () => {
-      setMode('new');
+    const open = (m: 'welcome' | 'new') => {
+      setMode(m);
       setIndex(0);
       setVisible(true);
     };
@@ -199,6 +205,18 @@ export function WelcomeTour() {
           >
             <Text style={styles.primaryText}>{last ? (mode === 'welcome' ? t('Show hotels near me') : t('Done')) : t('Next')}</Text>
           </Pressable>
+          {last ? (
+            <Pressable
+              onPress={() => {
+                void finish(false);
+                void openExternalUrl(GUIDE_URL);
+              }}
+              accessibilityRole="link"
+              hitSlop={8}
+            >
+              <Text style={[styles.secondary, { color: '#E8501A' }]}>{t('Read the full user guide')}</Text>
+            </Pressable>
+          ) : null}
           {last && mode === 'welcome' ? (
             <Pressable onPress={() => void finish(false)} accessibilityRole="button" hitSlop={8}>
               <Text style={[styles.secondary, { color: colors.inkSecondary }]}>{t('Not now')}</Text>
