@@ -24,6 +24,7 @@ private struct StayOddsLogoMark: View {
     if let uiImg = loadBundleUIImage(light ? "stayodds-logo-white" : "stayodds-logo", ext: "png") {
       Image(uiImage: uiImg)
         .resizable()
+        .keepColoursWhenTinted()
         .aspectRatio(contentMode: .fit)
         .frame(height: height)
     } else {
@@ -45,6 +46,7 @@ private struct ResortArtworkBackdrop: View {
       if let uiImg = loadBundleUIImage(imageName, ext: "jpg") {
         Image(uiImage: uiImg)
           .resizable()
+          .keepColoursWhenTinted()
           .aspectRatio(contentMode: .fill)
       }
       LinearGradient(
@@ -78,6 +80,7 @@ private struct PhotoBackdrop: View {
           .overlay(
             Image(uiImage: img)
               .resizable()
+              .keepColoursWhenTinted()
               .aspectRatio(contentMode: .fill)
           )
           .clipped()
@@ -104,6 +107,7 @@ private struct BrandLogoChip: View {
       Image(uiImage: img)
         .resizable()
         .interpolation(.high)
+        .keepColoursWhenTinted()
         .aspectRatio(contentMode: .fit)
         .frame(width: w, height: w / max(aspect, 0.1))
         .padding(.horizontal, 5)
@@ -140,6 +144,44 @@ private struct ScoreBar: View {
 }
 
 private func pct(_ v: Int?) -> String { v.map { "\($0)%" } ?? "—" }
+
+// MARK: - Tinted and Clear Home Screens (iOS 18+): the system turns every shape and picture into a single
+// tint, so coloured pills became blank white blocks and logos white squares. Pictures keep their own colours,
+// and filled pills become outlined ones, so text stays readable in every Home Screen style.
+extension Image {
+  @ViewBuilder func keepColoursWhenTinted() -> some View {
+    if #available(iOS 18.0, *) {
+      self.widgetAccentedRenderingMode(.fullColor)
+    } else {
+      self
+    }
+  }
+}
+
+enum FillShape { case capsule, circle, rounded(CGFloat) }
+
+struct AccentSafeFill: ViewModifier {
+  @Environment(\.widgetRenderingMode) private var mode
+  let color: Color
+  let shape: FillShape
+
+  func body(content: Content) -> some View {
+    if mode == .fullColor {
+      switch shape {
+      case .capsule: content.background(color, in: Capsule())
+      case .circle: content.background(color, in: Circle())
+      case .rounded(let r): content.background(color, in: RoundedRectangle(cornerRadius: r))
+      }
+    } else {
+      switch shape {
+      case .capsule: content.overlay(Capsule().stroke(Color.white.opacity(0.7), lineWidth: 1))
+      case .circle: content.overlay(Circle().stroke(Color.white.opacity(0.7), lineWidth: 1))
+      case .rounded(let r): content.overlay(RoundedRectangle(cornerRadius: r).stroke(Color.white.opacity(0.7), lineWidth: 1))
+      }
+    }
+  }
+}
+
 
 private func legLine(_ leg: WidgetFlightSnapshot) -> String {
   [leg.flightCode == leg.modeLabel ? nil : leg.flightCode, leg.route].compactMap { $0 }.joined(separator: " · ")
@@ -277,7 +319,7 @@ struct TripCountdownWidgetView: View {
                 Text("DAYS").font(.system(size: 8, weight: .heavy)).foregroundStyle(.white.opacity(0.9))
               }
               .padding(.horizontal, 10).padding(.vertical, 5)
-              .background(Brand.coral, in: RoundedRectangle(cornerRadius: 12))
+              .modifier(AccentSafeFill(color: Brand.coral, shape: .rounded(12)))
             }
           }
           Spacer(minLength: 2)
@@ -286,7 +328,7 @@ struct TripCountdownWidgetView: View {
               ForEach(Array(stops.enumerated()), id: \.element.id) { idx, stop in
                 HStack(spacing: 6) {
                   Text("\(idx + 1)").font(.system(size: 9.5, weight: .black)).foregroundStyle(Brand.espresso)
-                    .frame(width: 15, height: 15).background(Brand.apricot, in: Circle())
+                    .frame(width: 15, height: 15).modifier(AccentSafeFill(color: Brand.apricot, shape: .circle))
                   Text(stop.name).font(.system(size: 12, weight: .bold)).foregroundStyle(.white).lineLimit(1)
                   Spacer()
                   if let odds = stop.stayOdds {
@@ -331,7 +373,7 @@ struct TripCountdownWidgetView: View {
             ForEach(Array((entry.trip?.stops ?? []).prefix(4).enumerated()), id: \.element.id) { idx, stop in
               HStack(spacing: 7) {
                 Text("\(idx + 1)").font(.system(size: 9.5, weight: .black)).foregroundStyle(Brand.espresso)
-                  .frame(width: 16, height: 16).background(Brand.apricot, in: Circle())
+                  .frame(width: 16, height: 16).modifier(AccentSafeFill(color: Brand.apricot, shape: .circle))
                 VStack(alignment: .leading, spacing: 0) {
                   Text(stop.name).font(.system(size: 12.5, weight: .bold)).foregroundStyle(.white).lineLimit(1)
                   Text([stop.checkInLabel, "\(stop.nights)n", stop.location].compactMap { $0 }.joined(separator: " · "))
@@ -789,7 +831,7 @@ struct ShortlistWatchlistView: View {
               .font(.system(size: 12, weight: .black, design: .rounded))
               .foregroundStyle(.white)
               .padding(.horizontal, 8).padding(.vertical, 3)
-              .background(Brand.coral, in: Capsule())
+              .modifier(AccentSafeFill(color: Brand.coral, shape: .capsule))
           }
           .padding(.horizontal, 8).padding(.vertical, 4)
           .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
@@ -850,7 +892,7 @@ struct LatestFilmedView: View {
         if let odds = f.stayOdds {
           Text("\(odds)%").font(.system(size: 12, weight: .black)).foregroundStyle(.white)
             .padding(.horizontal, 8).padding(.vertical, 2)
-            .background(Brand.coral, in: Capsule())
+            .modifier(AccentSafeFill(color: Brand.coral, shape: .capsule))
         }
       }
       Spacer()
@@ -949,7 +991,7 @@ struct HeadToHeadView: View {
       if lead > 0 {
         Text("+\(lead) pts ahead").font(.system(size: 9, weight: .heavy)).foregroundStyle(.white)
           .padding(.horizontal, 6).padding(.vertical, 2)
-          .background(Brand.coral, in: Capsule())
+          .modifier(AccentSafeFill(color: Brand.coral, shape: .capsule))
       }
     }
     .padding(12)
@@ -1010,7 +1052,7 @@ struct HeadToHeadView: View {
       if winner && lead > 0 {
         Text("+\(lead) pts ahead").font(.system(size: 9.5, weight: .heavy)).foregroundStyle(.white)
           .padding(.horizontal, 6).padding(.vertical, 2)
-          .background(Brand.coral, in: Capsule())
+          .modifier(AccentSafeFill(color: Brand.coral, shape: .capsule))
       }
     }
     .padding(12)
