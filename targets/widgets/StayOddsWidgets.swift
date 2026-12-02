@@ -387,9 +387,13 @@ struct TripCountdownWidgetView: View {
         } else {
           Label(entry.trip?.name ?? "StayOdds", systemImage: "suitcase")
         }
-      default: // systemSmall
+      default: // systemSmall (also StandBy and CarPlay)
         VStack(alignment: .leading, spacing: 5) {
-          StayOddsLogoMark(light: true, height: 12)
+          HStack {
+            StayOddsLogoMark(light: true, height: 12)
+            Spacer(minLength: 2)
+            TripFlipper(index: entry.index, total: entry.total)
+          }
           Text(entry.trip?.name ?? "Plan a Trip")
             .font(.system(size: 14, weight: .black))
             .foregroundStyle(.white)
@@ -714,8 +718,53 @@ struct ShortlistWatchlistView: View {
   let entry: ShortlistEntry
 
   var body: some View {
+    if family == .accessoryRectangular {
+      VStack(alignment: .leading, spacing: 1) {
+        Text("STAYODDS WATCHLIST").font(.system(size: 9, weight: .heavy))
+        ForEach(Array(entry.hotels.prefix(2))) { h in
+          Text("\(h.name) \(pct(h.stayOdds))").font(.system(size: 12, weight: .bold)).lineLimit(1)
+        }
+      }
+      .containerBackground(for: .widget) { Color.clear }
+      .widgetURL(URL(string: "stayodds://compare"))
+    } else if family == .systemSmall {
+      smallBody
+    } else {
+      fullBody
+    }
+  }
+
+  /// Small (Home Screen, StandBy, CarPlay): the top three saved hotels and their scores.
+  private var smallBody: some View {
+    VStack(alignment: .leading, spacing: 5) {
+      HStack(spacing: 5) {
+        StayOddsLogoMark(light: true, height: 10)
+        Text("WATCHLIST").font(.system(size: 8.5, weight: .heavy)).foregroundStyle(Brand.apricot)
+      }
+      Spacer(minLength: 0)
+      ForEach(Array(entry.hotels.prefix(3))) { h in
+        HStack(spacing: 4) {
+          Text(h.name).font(.system(size: 11, weight: .bold)).foregroundStyle(.white).lineLimit(1)
+          Spacer(minLength: 2)
+          Text(h.stayOdds.map { "\($0)%" } ?? "—")
+            .font(.system(size: 11, weight: .black, design: .rounded))
+            .foregroundStyle(Brand.apricot)
+        }
+      }
+      if entry.hotels.isEmpty {
+        Text("Save hotels in StayOdds to watch them here.").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+      }
+    }
+    .padding(12)
+    .containerBackground(for: .widget) {
+      PhotoBackdrop(imageKey: entry.hotels.first?.imageKey, regionKey: entry.hotels.first?.regionKey, fallback: "widget_seychelles", topOpacity: 0.5, bottomOpacity: 0.9)
+    }
+    .widgetURL(URL(string: "stayodds://compare"))
+  }
+
+  private var fullBody: some View {
     let limit = family == .systemLarge ? 5 : 3
-    VStack(alignment: .leading, spacing: 8) {
+    return VStack(alignment: .leading, spacing: 8) {
       HStack {
         HStack(spacing: 6) {
           StayOddsLogoMark(light: true, height: 12)
@@ -764,7 +813,7 @@ struct ShortlistWatchlistWidget: Widget {
     }
     .configurationDisplayName("Shortlist Watchlist")
     .description("Compare your top saved resorts side-by-side.")
-    .supportedFamilies([.systemMedium, .systemLarge])
+    .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular])
     // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
     .containerBackgroundRemovable(false)
   }
@@ -859,9 +908,59 @@ struct HeadToHeadProvider: TimelineProvider {
 }
 
 struct HeadToHeadView: View {
+  @Environment(\.widgetFamily) var family
   let entry: HeadToHeadEntry
 
   var body: some View {
+    if family == .accessoryRectangular, let pair = entry.pair {
+      let aWins = (pair.a.stayOdds ?? 0) >= (pair.b.stayOdds ?? 0)
+      VStack(alignment: .leading, spacing: 1) {
+        Text("HEAD-TO-HEAD").font(.system(size: 9, weight: .heavy))
+        Text("\(pair.a.name) \(pct(pair.a.stayOdds))\(aWins ? " ✓" : "")").font(.system(size: 12, weight: .bold)).lineLimit(1)
+        Text("\(pair.b.name) \(pct(pair.b.stayOdds))\(aWins ? "" : " ✓")").font(.system(size: 12, weight: .bold)).lineLimit(1)
+      }
+      .containerBackground(for: .widget) { Color.clear }
+      .widgetURL(URL(string: "stayodds://compare"))
+    } else if family == .systemSmall, let pair = entry.pair {
+      smallBody(pair)
+    } else {
+      fullBody
+    }
+  }
+
+  /// Small (Home Screen, StandBy, CarPlay): the winner's photo, both scores, and by how much.
+  private func smallBody(_ pair: WidgetCompareSnapshot) -> some View {
+    let aWins = (pair.a.stayOdds ?? 0) >= (pair.b.stayOdds ?? 0)
+    let win = aWins ? pair.a : pair.b
+    let lose = aWins ? pair.b : pair.a
+    let lead = abs((pair.a.stayOdds ?? 0) - (pair.b.stayOdds ?? 0))
+    return VStack(alignment: .leading, spacing: 3) {
+      HStack(spacing: 5) {
+        StayOddsLogoMark(light: true, height: 10)
+        Text("HEAD-TO-HEAD").font(.system(size: 8.5, weight: .heavy)).foregroundStyle(Brand.apricot)
+      }
+      Spacer(minLength: 0)
+      Text(pct(win.stayOdds)).font(.system(size: 24, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot)
+      Text(win.name).font(.system(size: 11.5, weight: .black)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8)
+      HStack(spacing: 4) {
+        Text("VS").font(.system(size: 8, weight: .black)).foregroundStyle(.white.opacity(0.75))
+        Text("\(lose.name) \(pct(lose.stayOdds))").font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+      }
+      if lead > 0 {
+        Text("+\(lead) pts ahead").font(.system(size: 9, weight: .heavy)).foregroundStyle(.white)
+          .padding(.horizontal, 6).padding(.vertical, 2)
+          .background(Brand.coral, in: Capsule())
+      }
+    }
+    .padding(12)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    .containerBackground(for: .widget) {
+      PhotoBackdrop(imageKey: win.imageKey, regionKey: win.regionKey, topOpacity: 0.3, bottomOpacity: 0.9)
+    }
+    .widgetURL(URL(string: "stayodds://compare"))
+  }
+
+  @ViewBuilder private var fullBody: some View {
     if let pair = entry.pair {
       let aWins = (pair.a.stayOdds ?? 0) >= (pair.b.stayOdds ?? 0)
       let lead = abs((pair.a.stayOdds ?? 0) - (pair.b.stayOdds ?? 0))
@@ -932,7 +1031,7 @@ struct HeadToHeadWidget: Widget {
     }
     .configurationDisplayName("Head-to-Head")
     .description("The two hotels you last compared, and which one scores higher.")
-    .supportedFamilies([.systemMedium])
+    .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
     // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
     .containerBackgroundRemovable(false)
     .contentMarginsDisabled()
