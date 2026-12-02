@@ -96,3 +96,4 @@ Remove rating dates
 2026-12-02T19:17:09Z Drive there button on every hotel (Apple Maps / Google Maps, shows in CarPlay & Android Auto); check-in countdown taps open directions to the hotel
 2026-12-02T19:46:06Z simpler flight editor (no freeze), arrival time for delays, estimated flight times marked ≈, tap flights on the map, swipe to delete stops and transport with undo, data refreshes only when it changes
 2026-12-02T20:10:46Z trip map: flight details card and note sit above the trip sheet (were hidden under it)
+2026-12-02T20:18:37Z Upcoming flights box on the trip map; flight editor: clearer hh:mm placeholders, warns on past dates, typed dates without a year pick the next one, route and time difference show before times are entered

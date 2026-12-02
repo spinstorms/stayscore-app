@@ -28,7 +28,8 @@ export default function FlightTimesStrip({
   colors: Colors;
   compact?: boolean;
 }) {
-  if (!lt.departLocal && !lt.arriveLocal) return null;
+  // with only the airports known, still show the route and the time difference (times appear once entered)
+  if (!lt.departLocal && !lt.arriveLocal && !lt.arrivePlace) return null;
   const big = compact ? 17 : 22;
   const homeDep = lt.departHome ?? (lt.departDiffLabel === 'same time' ? lt.departLocal : undefined);
   const homeArr = lt.arriveHome ?? (lt.diffLabel === 'same time' ? lt.arriveLocal : undefined);

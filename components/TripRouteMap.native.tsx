@@ -327,6 +327,21 @@ export function TripRouteMap({
     [journeys]
   );
 
+  // flights still to come (or in the air), soonest first, for the "Upcoming flights" box on the full-screen trip map
+  const [flightsOpen, setFlightsOpen] = useState(true);
+  const upcoming = useMemo(() => {
+    const now = Date.now();
+    return journeys
+      .filter((j) => j.kind === 'flight' && j.leg && !j.estimated)
+      .map((j) => ({ j, lt: legTimes(j.leg as TransportLeg, homeZone) }))
+      .filter(({ lt, j }) => {
+        if (lt.arrive) return lt.arrive.getTime() > now;
+        if (j.leg?.date) return j.leg.date >= new Date(now - 86400000).toISOString().slice(0, 10);
+        return true;
+      })
+      .sort((a, b) => (a.lt.depart?.getTime() ?? Infinity) - (b.lt.depart?.getTime() ?? Infinity) || String(a.j.leg?.date).localeCompare(String(b.j.leg?.date)));
+  }, [journeys, homeZone]);
+
   // a label halfway along each entered flight (tap it for the details)
   const flightLabels = useMemo(
     () =>
@@ -690,6 +705,58 @@ export function TripRouteMap({
           </Text>
         </View>
       ) : null}
+      {(fullBleed || fillParent) && !pickedJourney && upcoming.length ? (
+        <View style={[styles.flightCard, { top: safe.top + 150, right: 12 + rightInset, paddingVertical: 8, backgroundColor: isDark ? 'rgba(23,18,15,0.94)' : 'rgba(255,255,255,0.96)', borderColor: sc.border }]}>
+          <Pressable onPress={() => setFlightsOpen((o) => !o)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} accessibilityRole="button">
+            <Ionicons name="airplane" size={14} color="#0284C7" />
+            <Text style={{ flex: 1, color: sc.ink, fontWeight: '900', fontSize: 13 }}>
+              {upcoming.length === 1 ? 'Upcoming flight' : `Upcoming flights (${upcoming.length})`}
+            </Text>
+            <Ionicons name={flightsOpen ? 'chevron-up' : 'chevron-down'} size={16} color={sc.ink} />
+          </Pressable>
+          {flightsOpen
+            ? upcoming.slice(0, 3).map(({ j, lt }) => {
+                const leg = j.leg as TransportLeg;
+                const est = lt.estimated ? '≈' : '';
+                const when = leg.date
+                  ? new Date(`${leg.date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+                  : null;
+                const times = lt.departLocal
+                  ? `${lt.departLocal} → ${est}${lt.arriveLocal || '?'}${lt.arrivePlace ? ` ${lt.arrivePlace}` : ''}`
+                  : 'Add the departure time';
+                const home =
+                  lt.arriveHome && lt.arriveHome !== lt.arriveLocal ? `${est}${lt.arriveHome} ${lt.homeName}` : lt.diffLabel === 'same time' ? `same time as ${lt.homeName}` : null;
+                return (
+                  <Pressable
+                    key={j.id}
+                    onPress={() => {
+                      lightImpact();
+                      setPicked(j.id);
+                    }}
+                    style={{ marginTop: 7 }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Flight ${leg.carrier || ''} ${j.from.code || ''} to ${j.to.code || ''}`}
+                  >
+                    <Text style={{ color: sc.ink, fontWeight: '800', fontSize: 12.5 }} numberOfLines={1}>
+                      {[leg.carrier, `${j.from.code || ''} → ${j.to.code || ''}`, when].filter(Boolean).join(' · ')}
+                      {typeof j.progress === 'number' ? `  ·  ✈ ${Math.round(j.progress * 100)}%` : ''}
+                    </Text>
+                    <Text style={{ color: isDark ? '#7DD3FC' : '#0369A1', fontWeight: '700', fontSize: 12 }} numberOfLines={1}>
+                      {[times, lt.durationLabel, home].filter(Boolean).join(' · ')}
+                    </Text>
+                  </Pressable>
+                );
+              })
+            : null}
+          {flightsOpen && hasFlights && !noteHidden ? (
+            <Pressable onPress={dismissNote} style={{ marginTop: 7 }} accessibilityRole="button" accessibilityLabel="Dismiss note">
+              <Text style={{ color: isDark ? '#C2B9AD' : '#4A443C', fontSize: 10.5 }}>
+                Times come from your trip, not live tracking; ≈ means estimated. Check with your airline. ✕
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
       {pickedJourney?.leg ? (() => {
         const leg = pickedJourney.leg;
         const lt = legTimes(leg, homeZone);
@@ -744,7 +811,7 @@ export function TripRouteMap({
           </View>
         );
       })() : null}
-      {hasFlights && !noteHidden && !pickedJourney ? (
+      {hasFlights && !noteHidden && !pickedJourney && !((fullBleed || fillParent) && upcoming.length) ? (
         <View
           style={[styles.flightNote, fullBleed || fillParent ? { top: safe.top + 150, right: 12 + rightInset } : { bottom: bottomInset + 10 }]}
           pointerEvents="box-none"

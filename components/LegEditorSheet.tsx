@@ -78,7 +78,12 @@ export function normDate(v: string, fallbackYear = new Date().getFullYear()): st
   m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})$/);
   if (m) return iso(m[3].length === 2 ? 2000 + +m[3] : +m[3], +m[2], +m[1]);
   m = s.match(/^(\d{1,2})\s*([a-z]{3})[a-z]*\.?\s*(\d{4})?$/);
-  if (m && MONTHS.includes(m[2])) return iso(m[3] ? +m[3] : fallbackYear, MONTHS.indexOf(m[2]) + 1, +m[1]);
+  if (m && MONTHS.includes(m[2])) {
+    if (m[3]) return iso(+m[3], MONTHS.indexOf(m[2]) + 1, +m[1]);
+    // no year typed: the next time that date comes round (13 Jan typed in December means next January)
+    const thisYear = iso(fallbackYear, MONTHS.indexOf(m[2]) + 1, +m[1]);
+    return thisYear && thisYear < new Date().toISOString().slice(0, 10) ? iso(fallbackYear + 1, MONTHS.indexOf(m[2]) + 1, +m[1]) : thisYear;
+  }
   return '';
 }
 function iso(y: number, mo: number, d: number): string {
@@ -324,7 +329,7 @@ export default function LegEditorSheet({
                     value={f.date}
                     onChangeText={(v) => set({ date: v })}
                     onBlur={() => normDate(f.date) && set({ date: normDate(f.date) })}
-                    placeholder="11 Dec"
+                    placeholder="e.g. 13 Jan"
                     placeholderTextColor={c.muted}
                     autoCorrect={false}
                     style={inputStyle}
@@ -336,7 +341,7 @@ export default function LegEditorSheet({
                     value={f.departTime}
                     onChangeText={(v) => set({ departTime: v })}
                     onBlur={() => normTime(f.departTime) && set({ departTime: normTime(f.departTime) })}
-                    placeholder="07:25"
+                    placeholder="hh:mm"
                     placeholderTextColor={c.muted}
                     keyboardType="numbers-and-punctuation"
                     style={inputStyle}
@@ -348,7 +353,7 @@ export default function LegEditorSheet({
                     value={f.arriveTime}
                     onChangeText={(v) => set({ arriveTime: v })}
                     onBlur={() => normTime(f.arriveTime) && set({ arriveTime: normTime(f.arriveTime) })}
-                    placeholder={autoArrive ? `≈${autoArrive}` : '10:40'}
+                    placeholder={autoArrive ? `≈${autoArrive}` : 'hh:mm'}
                     placeholderTextColor={c.muted}
                     keyboardType="numbers-and-punctuation"
                     style={inputStyle}
@@ -365,6 +370,16 @@ export default function LegEditorSheet({
                   style={[...inputStyle, { flex: 1, paddingVertical: 8 }]}
                 />
               </View>
+              {normDate(f.date) && normDate(f.date) < new Date().toISOString().slice(0, 10) ? (
+                <Text style={{ color: '#F59E0B', fontSize: 12, fontWeight: '700' }}>
+                  {t('That date has already passed. Check the year.')}
+                </Text>
+              ) : null}
+              {!normTime(f.departTime) && flying ? (
+                <Text style={{ color: c.sub, fontSize: 11.5 }}>
+                  {t('Add the departure time to see when you land, in local and {home} time, and to follow the flight on the map.', { home: homeZoneLabel(homeZone) })}
+                </Text>
+              ) : null}
               {durHint ? <Text style={{ color: c.sub, fontSize: 11.5 }}>{durHint}</Text> : null}
               {flying ? (
                 <Text style={{ color: c.muted, fontSize: 11.5 }}>
