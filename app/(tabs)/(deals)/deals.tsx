@@ -52,7 +52,7 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const { horizontalPadding } = useAdaptiveLayout();
   const { isDark } = useThemeColors();
   const c = {
-    page: isDark ? '#14110F' : '#FBF7F2',
+    page: isDark ? '#17120F' : '#FBF7F2',
     card: isDark ? '#1E1915' : '#FFFFFF',
     line: isDark ? '#3A302A' : '#EADFD3',
     ink: isDark ? '#F5EEE8' : '#1F1A16',

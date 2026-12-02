@@ -97,7 +97,7 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
 
   // same palette as Watch and Deals (and the website)
   const sc = {
-    pageBg: isDark ? '#14110F' : '#FBF7F2',
+    pageBg: isDark ? '#17120F' : '#FBF7F2',
     cardBg: isDark ? '#1E1915' : '#FFFFFF',
     cardBorder: isDark ? '#3A302A' : '#EADFD3',
     pillBg: isDark ? '#2A211B' : '#FFF1E8',

@@ -5,10 +5,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAdaptiveLayout, useAndroidBarSpace, useTabSideInsetStyle } from '../lib/layout';
 import { Colors, Fonts, useThemeColors, type ThemePalette } from '../lib/theme';
 
-type Tone = 'default' | 'uncharted' | 'sand' | 'band' | 'bandSand' | 'map';
+type Tone = 'default' | 'hub' | 'uncharted' | 'sand' | 'band' | 'bandSand' | 'map';
 
 function resolveTone(tone: Tone, colors: ThemePalette) {
   switch (tone) {
+    case 'hub': {
+      // Watch / Deals / Holidays: the frame (status bar strip, rail gutter, header) is the page colour, so there's
+      // no orange border around a dark page; orange stays as the accent inside the page.
+      const dark = colors.bgCanvas !== Colors.bgCanvas;
+      const page = dark ? HUB_PAGE.dark : HUB_PAGE.light;
+      return { header: page, tint: colors.uncharted, title: dark ? '#F5EEE8' : '#1F1A16', bg: page };
+    }
     case 'uncharted':
       return { header: colors.uncharted, tint: '#FFFFFF', title: '#FFFFFF', bg: colors.uncharted };
     case 'sand':
@@ -24,7 +31,11 @@ function resolveTone(tone: Tone, colors: ThemePalette) {
   }
 }
 
+/** Page colour shared by the Watch, Deals and Holidays screens: warm espresso at night, cream by day. */
+export const HUB_PAGE = { dark: '#17120F', light: '#FBF7F2' };
+
 export const TONES: Record<Tone, { header: string; tint: string; title: string; bg: string }> = {
+  hub: { header: HUB_PAGE.light, tint: Colors.uncharted, title: '#1F1A16', bg: HUB_PAGE.light },
   default: { header: Colors.bgWhite, tint: Colors.accent, title: Colors.inkPrimary, bg: Colors.bgCanvas },
   uncharted: { header: Colors.uncharted, tint: '#FFFFFF', title: '#FFFFFF', bg: Colors.uncharted },
   sand: { header: Colors.sand, tint: Colors.accentDark, title: Colors.inkPrimary, bg: Colors.sand },
