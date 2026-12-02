@@ -133,7 +133,7 @@ export function distanceKm(a: LatLng, b: LatLng): number {
  * Highest-scoring hotels near a point. Hotels within the first radius that has at least `limit` scored hotels,
  * sorted by score; if nothing is within 500 km, the nearest scored hotels anywhere.
  */
-export function findNearby(hotels: Hotel[], here: LatLng, limit = 10): NearbyHotel[] {
+export function findNearby(hotels: Hotel[], here: LatLng, limit = 10, minInRange = Math.min(limit, 5)): NearbyHotel[] {
   const all: NearbyHotel[] = [];
   for (const h of hotels) {
     if (typeof h.lat !== 'number' || typeof h.lng !== 'number' || (h.lat === 0 && h.lng === 0)) continue;
@@ -143,7 +143,7 @@ export function findNearby(hotels: Hotel[], here: LatLng, limit = 10): NearbyHot
   }
   for (const radius of [25, 60, 150, 300, 500]) {
     const inRange = all.filter((x) => x.distanceKm <= radius);
-    if (inRange.length >= Math.min(limit, 5) || radius === 500) {
+    if (inRange.length >= minInRange || radius === 500) {
       if (inRange.length > 0) {
         return inRange.sort((a, b) => b.score - a.score || a.distanceKm - b.distanceKm).slice(0, limit);
       }

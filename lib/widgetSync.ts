@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
-import { BRAND_LOGO_ASSETS } from './bundledMedia';
+import { BRAND_LOGO_ASSETS, CARD_PHOTO_ASSETS } from './bundledMedia';
 import { checkStarlinkStatus } from './flights';
 import { findNearby, getLastLocation, refreshNearbyAlerts } from './nearby';
 import { computeStayOdds, getVerifiedAwards } from './scoring';
@@ -290,9 +290,48 @@ export function widgetImageKey(id: string): string {
   return `h_${id.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 70)}`;
 }
 
+/** Asks photo services for a larger copy, so widget and Watch photos stay sharp. */
+function sharpen(url: string): string {
+  return url
+    .replace(/=w\d+-h\d+(-[a-z-]+)?$/i, '=w1400-h1000$1')
+    .replace(/([?&])w=\d{2,3}(?=&|$)/, '$1w=1400')
+    .replace(/([?&])width=\d{2,3}(?=&|$)/, '$1width=1400');
+}
+
+/** The best photo of the hotel itself for widgets: the site's card photo, the hotel's gallery, then its thumbnail. */
+export function widgetPhotoUrl(h: Hotel): string | null {
+  if (CARD_PHOTO_ASSETS[h.id]) return `https://uncharteditinerary.com/assets/card-photos/${h.id}.webp`;
+  const thumb = typeof h.thumbnail === 'string' ? h.thumbnail : '';
+  if (thumb.startsWith('https') && !thumb.includes('/placeholders/')) return sharpen(thumb);
+  const g = (h.gallery ?? []).find((u) => typeof u === 'string' && u.startsWith('https'));
+  return g ? sharpen(g) : null;
+}
+
+/**
+ * A photo for every country we have hotels in: the best-scoring hotel there that has a real photo. Used behind a
+ * hotel that has no photo of its own, so an English hotel never shows the Maldives.
+ */
+let countryPhotoCache: { size: number; map: Map<string, string> } | null = null;
+function countryPhoto(hotels: Hotel[], country: string | undefined): string | null {
+  if (!country) return null;
+  if (!countryPhotoCache || countryPhotoCache.size !== hotels.length) {
+    const best = new Map<string, { score: number; url: string }>();
+    for (const h of hotels) {
+      const url = widgetPhotoUrl(h);
+      if (!url || !h.country) continue;
+      const score = computeStayOdds(h).greatStayOdds ?? 0;
+      const cur = best.get(h.country);
+      if (!cur || score > cur.score) best.set(h.country, { score, url });
+    }
+    countryPhotoCache = { size: hotels.length, map: new Map([...best].map(([k, v]) => [k, v.url])) };
+  }
+  return countryPhotoCache.map.get(country) ?? null;
+}
+
 function visualFor(h: Hotel): WidgetVisual {
   return {
-    imageKey: typeof h.thumbnail === 'string' && h.thumbnail.startsWith('https') ? widgetImageKey(h.id) : undefined,
+    // every hotel gets a photo key: its own photo, or its country's (filled in by the image cache below)
+    imageKey: widgetImageKey(h.id),
     regionKey: widgetRegionKey(h),
     logoKey: widgetLogoKey(h.brand),
     brand: h.brand || undefined,
@@ -537,10 +576,13 @@ export async function syncWidgetsAndWatch(args: {
         }
         if (snapshot.latestFilm?.hotelId) ids.add(snapshot.latestFilm.hotelId);
         for (const n of snapshot.nearby ?? []) ids.add(n.id);
+        // the Near Me widget ranks hotels itself (top 3 within the first radius holding 3), so cache those too
+        if (here) for (const n of findNearby(args.hotels, here, 3, 3)) ids.add(n.hotel.id);
         const jobs = [...ids]
           .map((id) => byId.get(id))
-          .filter((h): h is Hotel => Boolean(h && typeof h.thumbnail === 'string' && h.thumbnail.startsWith('https')))
-          .map((h) => ({ key: widgetImageKey(h.id), url: h.thumbnail }));
+          .filter((h): h is Hotel => Boolean(h))
+          .map((h) => ({ key: widgetImageKey(h.id), url: widgetPhotoUrl(h) ?? countryPhoto(args.hotels, h.country) }))
+          .filter((j): j is { key: string; url: string } => Boolean(j.url));
         if (jobs.length) void bridge.cacheWidgetImages(JSON.stringify(jobs), APP_GROUP_ID).catch(() => 0);
       }
     }

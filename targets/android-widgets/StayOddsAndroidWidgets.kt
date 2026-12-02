@@ -55,7 +55,7 @@ internal fun applyBackdrop(views: RemoteViews, context: Context, imageKey: Strin
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, bounds)
         var sample = 1
-        while (bounds.outWidth / (sample * 2) >= 500 && bounds.outHeight / (sample * 2) >= 300) sample *= 2
+        while (bounds.outWidth / (sample * 2) >= 900 && bounds.outHeight / (sample * 2) >= 600) sample *= 2
         val bmp = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
         if (bmp != null) {
           views.setImageViewBitmap(R.id.widget_bg_art, bmp)

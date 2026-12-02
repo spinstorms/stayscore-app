@@ -90,8 +90,9 @@ private enum WidgetImageCache {
       let file = dir.appendingPathComponent("\(safeKey(job.key)).jpg")
       if let attrs = try? FileManager.default.attributesOfItem(atPath: file.path),
          let modified = attrs[.modificationDate] as? Date,
-         Date().timeIntervalSince(modified) < 14 * 24 * 3600 {
-        continue // fresh enough
+         Date().timeIntervalSince(modified) < 14 * 24 * 3600,
+         let bytes = attrs[.size] as? NSNumber, bytes.intValue > 140_000 {
+        continue // fresh and already the sharp (1.2.1+) size
       }
       guard let url = URL(string: job.url), url.scheme == "https" else { continue }
       do {
@@ -99,13 +100,13 @@ private enum WidgetImageCache {
         req.timeoutInterval = 20
         let (data, resp) = try await URLSession.shared.data(for: req)
         guard (resp as? HTTPURLResponse)?.statusCode ?? 0 < 400, let img = UIImage(data: data) else { continue }
-        let maxSide: CGFloat = 700
+        let maxSide: CGFloat = 1200 // sharp on the large widget, StandBy and CarPlay
         let scale = min(1, maxSide / max(img.size.width, img.size.height))
         let size = CGSize(width: max(1, img.size.width * scale), height: max(1, img.size.height * scale))
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         let small = UIGraphicsImageRenderer(size: size, format: format).image { _ in img.draw(in: CGRect(origin: .zero, size: size)) }
-        if let jpg = small.jpegData(compressionQuality: 0.78) {
+        if let jpg = small.jpegData(compressionQuality: 0.86) {
           try jpg.write(to: file, options: .atomic)
           saved += 1
         }
