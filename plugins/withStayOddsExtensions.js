@@ -408,6 +408,13 @@ function withStayOddsAndroidWidgetManifest(config) {
     if (!manifest['uses-permission'].some((p) => p?.$?.['android:name'] === 'android.permission.POST_NOTIFICATIONS')) {
       manifest['uses-permission'].push({ $: { 'android:name': 'android.permission.POST_NOTIFICATIONS' } });
     }
+    // Location is optional: phones and tablets without GPS can still install StayOdds (they just skip "near you")
+    manifest['uses-feature'] = manifest['uses-feature'] || [];
+    for (const name of ['android.hardware.location', 'android.hardware.location.gps', 'android.hardware.location.network']) {
+      const existing = manifest['uses-feature'].find((f) => f?.$?.['android:name'] === name);
+      if (existing) existing.$['android:required'] = 'false';
+      else manifest['uses-feature'].push({ $: { 'android:name': name, 'android:required': 'false' } });
+    }
     const app = manifest.application?.[0];
     if (!app) return mod;
 
