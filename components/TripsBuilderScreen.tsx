@@ -1120,9 +1120,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
    * Countdown to the next check-in on the Lock Screen / Dynamic Island (iOS Live Activity) or as an
    * ongoing notification (Android). Uses only what the user planned: the stop, its date and any flight they typed.
    */
-  const handleLiveCountdown = async () => {
+  const handleLiveCountdown = async (silent = false) => {
     if (!activeTrip || !schedule.length) return;
-    lightImpact();
+    if (!silent) lightImpact();
     const todayIso = new Date().toISOString().slice(0, 10);
     const nextIdx = schedule.findIndex((s) => s.checkIn >= todayIso);
     if (nextIdx < 0) {
@@ -1143,8 +1143,20 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
 
     if (Platform.OS === 'ios') {
       if (targetMs - Date.now() > 12 * 3600 * 1000) {
-        showToast('The Lock Screen countdown can start in the 12 hours before check-in');
+        if (!silent) {
+          const hrs = Math.round((targetMs - Date.now()) / 3600000);
+          const when = hrs > 48 ? `${Math.round(hrs / 24)} days` : `${hrs} hours`;
+          showToast(
+            `Check-in is in ${when}. Apple only allows a Lock Screen countdown in the last 12 hours, so it will start by itself when you open StayOdds then. Until then, add the Next leg widget to your Lock Screen.`
+          );
+        }
         return;
+      }
+      if (silent) {
+        // start it once per stop, automatically, when the app is opened inside the 12-hour window
+        const key = `liveCountdownStarted:${activeTrip.id}:${next.hotel.id}:${next.checkIn}`;
+        if (await AsyncStorage.getItem(key)) return;
+        await AsyncStorage.setItem(key, '1');
       }
       const ok = await startTripLiveActivity({
         tripName: activeTrip.name,
@@ -1158,7 +1170,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         statusLabel: 'CHECK-IN',
         targetTimestampMs: targetMs,
       });
-      showToast(ok ? 'Countdown added to your Lock Screen' : 'Turn on Live Activities for StayOdds in Settings');
+      if (!silent || ok) showToast(ok ? 'Countdown added to your Lock Screen' : 'Turn on Live Activities for StayOdds in Settings');
       return;
     }
     if (Platform.OS === 'android') {
@@ -1590,6 +1602,14 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       </Pressable>
     </ScrollView>
   );
+
+  // iOS: start the Lock Screen countdown automatically when the app is opened in the 12 hours before the next check-in
+  useEffect(() => {
+    if (Platform.OS !== 'ios' || !activeTrip || !schedule.length) return;
+    const id = setTimeout(() => void handleLiveCountdown(true), 1500);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTrip?.id, schedule.length]);
 
   const renderActiveTripBody = () => {
     if (!activeTrip) return null;
