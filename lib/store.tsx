@@ -3,7 +3,7 @@ import { noteGoodMoment } from './nearby';
 import { noteLocalChange, startSync } from './sync';
 import { Image } from 'expo-image';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { fetchStayOddsData, loadBundledSnapshot, loadCachedDataWithMeta } from './api';
+import { fetchStayOddsData, loadBundledSnapshot, loadCachedDataWithMeta, onBackgroundRefresh } from './api';
 import { lightImpact } from './haptics';
 import type { AffiliateDeal, Hotel, VideoItem } from './types';
 import { syncWidgetsAndWatch } from './widgetSync';
@@ -109,6 +109,21 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
   const [mapViewportId, setMapViewportId] = useState('world');
   const [selectedMapHotelId, setSelectedMapHotelId] = useState<string | null>(null);
   const [lastMapCamera, setLastMapCamera] = useState<PersistedMapCamera | null>(null);
+
+  // newer data fetched quietly in the background replaces what's on screen
+  useEffect(
+    () =>
+      onBackgroundRefresh((data) => {
+        if (!data?.hotels?.length) return;
+        setHotels(data.hotels);
+        setVisitedCount(data.visitedCount);
+        setWorldCount(data.worldCount);
+        setVideos(data.videos);
+        setShorts(data.shorts);
+        setDeals(data.deals);
+      }),
+    []
+  );
 
   const hydrate = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);

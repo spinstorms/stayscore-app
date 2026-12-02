@@ -98,13 +98,13 @@ function parseCachedPayload(raw: string | null): { data: StayOddsPayload; isFres
         ? Date.parse(data.updatedAt)
         : 0;
     const ageMs = Number.isFinite(cachedAt) && cachedAt > 0 ? Date.now() - cachedAt : Infinity;
-    return { data, isFresh: ageMs >= 0 && ageMs < CACHE_TTL_MS };
+    return { data, isFresh: ageMs >= 0 && ageMs < CACHE_TTL_MS, ageMs };
   } catch {
     return null;
   }
 }
 
-export async function loadCachedDataWithMeta(): Promise<{ data: StayOddsPayload; isFresh: boolean } | null> {
+export async function loadCachedDataWithMeta(): Promise<{ data: StayOddsPayload; isFresh: boolean; ageMs?: number } | null> {
   try {
     const raw = await readBig(CACHE_KEY);
     return parseCachedPayload(raw);
@@ -124,12 +124,29 @@ export async function loadCachedData(): Promise<StayOddsPayload | null> {
  * Uses a 60-minute client cache and in-flight deduplication to minimize Supabase egress
  * while failing gracefully to live Supabase queries if storage is unavailable.
  */
+const backgroundRefreshListeners = new Set<(d: StayOddsPayload) => void>();
+/** Called when a quiet background refresh brings newer data (so open screens update without a restart). */
+export function onBackgroundRefresh(l: (d: StayOddsPayload) => void): () => void {
+  backgroundRefreshListeners.add(l);
+  return () => backgroundRefreshListeners.delete(l);
+}
+
 export async function fetchStayOddsData(options?: { forceRefresh?: boolean }): Promise<StayOddsPayload> {
   const forceRefresh = Boolean(options?.forceRefresh);
 
   if (!forceRefresh) {
     const cached = await loadCachedDataWithMeta();
     if (cached && cached.isFresh && cached.data.hotels.length > 0) {
+      // show the saved copy straight away; if it's over an hour old, quietly fetch fixes (photos, pins, scores)
+      // so they show next time the screen reads the data, without waiting the full cache lifetime
+      if ((cached.ageMs ?? 0) > 60 * 60 * 1000 && !inFlightDirectoryFetch) {
+        inFlightDirectoryFetch = fetchStayOddsDataFromNetwork()
+          .catch(() => cached.data)
+          .finally(() => {
+            inFlightDirectoryFetch = null;
+          });
+        void inFlightDirectoryFetch.then((fresh) => backgroundRefreshListeners.forEach((l) => l(fresh)));
+      }
       return cached.data;
     }
   }
