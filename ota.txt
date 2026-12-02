@@ -73,3 +73,4 @@ Remove rating dates
 2026-12-02T15:03:20Z guide-open-fix-live-price-breakdown-booking-links
 2026-12-02T15:16:47Z more-booking-options
 2026-12-02T15:23:51Z hide-or-show-example-trip
+2026-12-02T15:24:54Z deals-redesign
