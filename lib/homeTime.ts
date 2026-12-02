@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import {
   airportTimeZone,
   deviceTimeZone,
+  estimateFlightMinutes,
   formatInZone,
   localTimeToDate,
   zoneDifferenceLabel,
@@ -122,6 +123,8 @@ export interface LegTimes {
   durationLabel?: string;
   /** departure place vs home, e.g. "+8h" */
   departDiffLabel?: string;
+  /** no duration or arrival time was entered: the flight length is a typical one for the distance */
+  estimated?: boolean;
 }
 
 type LegLike = { date?: string; departTime?: string; arriveTime?: string; duration?: string; fromCode?: string; toCode?: string };
@@ -153,14 +156,18 @@ export function legTimes(leg: LegLike | undefined | null, homeZone: string): Leg
     arr = localTimeToDate(leg.date, leg.arriveTime, toZ);
     while (arr && arr.getTime() <= dep.getTime()) arr = new Date(arr.getTime() + 86400000);
   } else {
-    const mins = parseDurationMinutes(leg.duration);
+    let mins = parseDurationMinutes(leg.duration);
+    if (!mins) {
+      mins = estimateFlightMinutes(leg.fromCode, leg.toCode) || 0;
+      if (mins) out.estimated = true;
+    }
     if (mins) arr = new Date(dep.getTime() + mins * 60000);
   }
   if (!arr) return out;
   out.arrive = arr;
   if (!out.durationLabel) {
     const m = Math.round((arr.getTime() - dep.getTime()) / 60000);
-    if (m > 0 && m < 36 * 60) out.durationLabel = `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
+    if (m > 0 && m < 36 * 60) out.durationLabel = `${out.estimated ? '≈' : ''}${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
   }
   if (toZ) {
     out.arriveLocal = formatInZone(arr, toZ, leg.date);

@@ -70,8 +70,10 @@ import { bookingComSearchUrl, datedBookingUrl, exactDatesKey, isOwnSiteUrl } fro
 import { LivePriceBreakdown } from './LivePriceBreakdown';
 import { type Airport, airportByCode, airportsInText, homeAirportGuess, nearestAirport } from '../lib/airports';
 import FlightTimesStrip from './FlightTimesStrip';
+import LegEditorSheet, { type LegEditorSeed } from './LegEditorSheet';
+import SwipeToDelete from './SwipeToDelete';
 import { directionsDeepLink } from '../lib/directions';
-import { lookupFlightRoute, normaliseFlightNumber, primeFlightRoutes } from '../lib/flightLookup';
+import { lookupFlightRoute, primeFlightRoutes } from '../lib/flightLookup';
 import { flightDuration } from '../lib/bookingImport';
 import { HOME_ZONES, homeZoneLabel, legTimes, legTimesLine, setHomeTimeZone, useHomeTimeZone } from '../lib/homeTime';
 import { DateRangePicker } from './DateRangePicker';
@@ -241,6 +243,14 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const showToast = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 2600);
+  };
+  // swipe-to-delete leaves a few seconds to undo
+  const [undo, setUndo] = useState<{ label: string; run: () => void } | null>(null);
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const offerUndo = (label: string, run: () => void) => {
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+    setUndo({ label, run });
+    undoTimer.current = setTimeout(() => setUndo(null), 5000);
   };
 
   useEffect(() => {
@@ -429,6 +439,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       to: { lat: number; lng: number; code?: string };
       progress?: number;
       estimated?: boolean;
+      leg?: TransportLeg;
+      editSlot?: { slot: 'arrival' | 'departure' } | { from: Hotel; to: Hotel };
     }[] = [];
     const geo = (h?: Hotel) =>
       h && typeof h.lat === 'number' && typeof h.lng === 'number' && Number.isFinite(h.lat) && Number.isFinite(h.lng)
@@ -468,7 +480,15 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         if (!to) to = after ? near(after) : id === 'depart' ? home : null;
       }
       if (from && to && from.code !== to.code) {
-        out.push({ id: `${id}:air`, kind, from, to, progress: kind === 'flight' ? flightProgress(leg, from.lng, to.lng, nowTick) : undefined });
+        out.push({
+          id: `${id}:air`,
+          kind,
+          from,
+          to,
+          progress: kind === 'flight' ? flightProgress(leg, from.lng, to.lng, nowTick) : undefined,
+          leg: { ...leg, fromCode: leg.fromCode || from.code, toCode: leg.toCode || to.code },
+          editSlot: id === 'arrive' ? { slot: 'arrival' } : id === 'depart' ? { slot: 'departure' } : before && after ? { from: before, to: after } : undefined,
+        });
       }
       const b = geo(before);
       const a = geo(after);
@@ -834,50 +854,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     border: sc.cardBorder,
   };
 
-  // Flight number → airports, from a free public route database (no key, no cost), cached on the phone.
-  const [routeNote, setRouteNote] = useState<string | null>(null);
-  const [routeBusy, setRouteBusy] = useState(false);
-  const prefillCodesRef = useRef<string | null>(null);
-  const legEditorOpen = !!legEditor;
   useEffect(() => {
     primeFlightRoutes();
   }, []);
-  useEffect(() => {
-    prefillCodesRef.current = legEditor ? `${legEditor.fromCode}|${legEditor.toCode}` : null;
-    setRouteNote(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [legEditorOpen]);
-  const findFlightRoute = async (force: boolean) => {
-    const ed = legEditor;
-    if (!ed || (ed.mode !== 'flight' && ed.mode !== 'seaplane')) return;
-    const fn = normaliseFlightNumber(ed.carrier);
-    if (!fn) return;
-    const codes = `${ed.fromCode}|${ed.toCode}`;
-    const guessOnly = !ed.base?.fromCode && !ed.base?.toCode && codes === prefillCodesRef.current;
-    if (!force && !(!ed.fromCode && !ed.toCode) && !guessOnly) return;
-    setRouteBusy(true);
-    const r = await lookupFlightRoute(fn);
-    setRouteBusy(false);
-    if (!r) {
-      if (force) setRouteNote(t('Couldn’t find {flight} in the public flight database. Add the airports from your booking.', { flight: fn }));
-      return;
-    }
-    setLegEditor((cur) => (cur ? { ...cur, fromCode: r.fromCode, toCode: r.toCode } : cur));
-    prefillCodesRef.current = `${r.fromCode}|${r.toCode}`;
-    setRouteNote(
-      t('{flight} usually flies {from} → {to}. Routes can change by season, so check it matches your booking.', {
-        flight: fn,
-        from: r.fromCity ? `${r.fromCity} (${r.fromCode})` : r.fromCode,
-        to: r.toCity ? `${r.toCity} (${r.toCode})` : r.toCode,
-      })
-    );
-  };
-  useEffect(() => {
-    if (!legEditor || !normaliseFlightNumber(legEditor.carrier)) return;
-    const tm = setTimeout(() => void findFlightRoute(false), 700);
-    return () => clearTimeout(tm);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [legEditor?.carrier, legEditor?.mode]);
 
   const shiftStartDate = (tripId: string, days: number) => {
     lightImpact();
@@ -965,6 +944,33 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     });
   };
 
+  const swipeDeleteLeg = (slot: 'arrival' | 'departure' | 'pair', from?: Hotel, to?: Hotel) => {
+    if (!activeTrip) return;
+    const tripId = activeTrip.id;
+    const before = activeMeta;
+    updateActiveMeta(tripId, (cur) => {
+      if (slot === 'arrival') return { ...cur, arrivalLeg: undefined };
+      if (slot === 'departure') return { ...cur, departureLeg: undefined };
+      const nextLegs = { ...cur.legsByPair };
+      if (from && to) delete nextLegs[legPairKey(from.id, to.id)];
+      return { ...cur, legsByPair: nextLegs };
+    });
+    offerUndo(t('Transport deleted'), () => updateActiveMeta(tripId, () => before));
+  };
+
+  const swipeDeleteStop = (h: Hotel) => {
+    if (!activeTrip) return;
+    const tripId = activeTrip.id;
+    const before = activeMeta;
+    const base = baseHotelId(h.id);
+    removeStop(tripId, h.id);
+    offerUndo(t('{name} removed', { name: h.name }), () => {
+      const col = tripCollections.find((c) => c.id === tripId);
+      if (col && !col.hotelIds.includes(base)) toggleHotelInCollection(tripId, base);
+      updateActiveMeta(tripId, () => before);
+    });
+  };
+
   // nearest listed airport to a hotel (prefills the flight form; you can change it)
   const airportNear = (h?: Hotel) =>
     h && typeof h.lat === 'number' && typeof h.lng === 'number' && Number.isFinite(h.lat) && Number.isFinite(h.lng)
@@ -1017,30 +1023,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     });
   };
 
-  const saveLegEditor = () => {
+  const saveLeg = (leg: TransportLeg) => {
     if (!activeTrip || !legEditor) return;
-    lightImpact();
     const key = legPairKey(legEditor.from.id, legEditor.to.id);
-    const parsedCost = Number(legEditor.cost.replace(/[^0-9.]/g, ''));
-    const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(legEditor.date.trim());
-    const timeOk = /^\d{1,2}:\d{2}$/.test(legEditor.departTime.trim());
-    const leg: TransportLeg = {
-      ...(legEditor.base || {}),
-      mode: legEditor.mode,
-      carrier: legEditor.carrier.trim() || undefined,
-      duration: legEditor.duration.trim() || undefined,
-      cost: Number.isFinite(parsedCost) && parsedCost > 0 ? convertToUsd(parsedCost, currency, fxRates) : undefined,
-      notes: legEditor.notes.trim() || undefined,
-      date: dateOk ? legEditor.date.trim() : undefined,
-      departTime: timeOk ? legEditor.departTime.trim().padStart(5, '0') : undefined,
-      fromCode: /^[A-Za-z]{3}$/.test(legEditor.fromCode.trim()) ? legEditor.fromCode.trim().toUpperCase() : undefined,
-      toCode: /^[A-Za-z]{3}$/.test(legEditor.toCode.trim()) ? legEditor.toCode.trim().toUpperCase() : undefined,
-    };
-    // with a duration, work out the local arrival time (so the map, widgets and Watch can use it)
-    if (leg.duration && leg.date && leg.departTime && leg.toCode) {
-      const lt = legTimes({ ...leg, arriveTime: undefined }, homeZone);
-      if (lt.arriveHHMM) leg.arriveTime = lt.arriveHHMM;
-    }
     const slot = legEditor.slot || 'pair';
     updateActiveMeta(activeTrip.id, (cur) =>
       slot === 'arrival'
@@ -1050,8 +1035,41 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         : { ...cur, legsByPair: { ...cur.legsByPair, [key]: leg } }
     );
     setLegEditor(null);
-    showToast('Transport leg saved');
+    showToast(t('Saved'));
   };
+
+  // what the editor opens with
+  const legSeed = useMemo<LegEditorSeed | null>(() => {
+    if (!legEditor) return null;
+    const b = legEditor.base;
+    return {
+      eyebrow:
+        legEditor.slot === 'arrival' ? t('GETTING THERE') : legEditor.slot === 'departure' ? t('GOING HOME') : t('TRANSPORT BETWEEN STOPS'),
+      title:
+        legEditor.slot === 'arrival'
+          ? t('To {place}', { place: legEditor.to.location })
+          : legEditor.slot === 'departure'
+          ? t('From {place}', { place: legEditor.from.location })
+          : `${legEditor.from.location} → ${legEditor.to.location}`,
+      form: {
+        mode: legEditor.mode,
+        carrier: legEditor.carrier,
+        fromCode: legEditor.fromCode,
+        toCode: legEditor.toCode,
+        date: legEditor.date,
+        departTime: legEditor.departTime,
+        arriveTime: b?.arriveTime || '',
+        duration: b?.arriveTime ? '' : legEditor.duration,
+        cost: legEditor.cost,
+        notes: legEditor.notes,
+        seat: b?.seat || '',
+        terminal: b?.terminal || '',
+        bookingRef: b?.bookingRef || '',
+      },
+      guessedCodes: !b?.fromCode && !b?.toCode,
+      isNew: !b,
+    };
+  }, [legEditor]);
 
   const clearLegEditor = () => {
     if (!activeTrip || !legEditor) return;
@@ -1472,6 +1490,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       const modeObj = leg ? TRANSPORT_MODES.find((m) => m.key === leg.mode) : undefined;
       const route = leg?.fromCode && leg?.toCode ? `${leg.fromCode} → ${leg.toCode}` : null;
       return (
+        <SwipeToDelete enabled={Boolean(leg)} onDelete={() => swipeDeleteLeg(slot)}>
         <Pressable
           onPress={() => openEndLegEditor(slot)}
           accessibilityRole="button"
@@ -1523,6 +1542,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           </View>
           <Ionicons name="chevron-forward" size={15} color={sc.muted} />
         </Pressable>
+        </SwipeToDelete>
       );
     };
 
@@ -1550,6 +1570,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           return (
             <View key={h.id}>
               {/* Hotel Stop Card */}
+              <SwipeToDelete label={t('Remove')} onDelete={() => swipeDeleteStop(h)}>
               <View style={[styles.stopCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}>
                 <View style={styles.stopTopRow}>
                   <View style={styles.stopBadgeGroup}>
@@ -1707,6 +1728,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   </View>
                 </View>
               </View>
+              </SwipeToDelete>
 
               {idx === 0 && schedule.length >= 2 ? (
                 <FeatureTip
@@ -1721,6 +1743,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               {nextStop ? (
                 <View style={styles.connectorWrap}>
                   <View style={[styles.connectorLine, { backgroundColor: sc.cardBorder }]} />
+                  <SwipeToDelete enabled={Boolean(leg)} onDelete={() => swipeDeleteLeg('pair', h, nextStop.hotel)}>
                   <Pressable
                     onPress={() => openLegEditor(h, nextStop.hotel)}
                     style={[
@@ -1777,6 +1800,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     </View>
                     <Ionicons name="chevron-forward" size={15} color={sc.muted} />
                   </Pressable>
+                  </SwipeToDelete>
                   <View style={[styles.connectorLine, { backgroundColor: sc.cardBorder }]} />
                 </View>
               ) : null}
@@ -1879,6 +1903,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           <TripRouteMap
             stops={orderedStopHotels}
             journeys={tripJourneys}
+            onEditJourney={(j) => {
+              const es = j.editSlot as { slot?: 'arrival' | 'departure'; from?: Hotel; to?: Hotel } | undefined;
+              if (es?.slot) openEndLegEditor(es.slot);
+              else if (es?.from && es?.to) openLegEditor(es.from, es.to);
+            }}
             totalNights={totalNights}
             estimatedTotal={estimatedTotal}
             estimatedTotalLabel={estimatedTotalLocal != null ? fmtLocal(estimatedTotalLocal) : null}
@@ -2117,6 +2146,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           <TripRouteMap
             stops={orderedStopHotels}
             journeys={tripJourneys}
+            onEditJourney={(j) => {
+              const es = j.editSlot as { slot?: 'arrival' | 'departure'; from?: Hotel; to?: Hotel } | undefined;
+              if (es?.slot) openEndLegEditor(es.slot);
+              else if (es?.from && es?.to) openLegEditor(es.from, es.to);
+            }}
             totalNights={totalNights}
             estimatedTotal={estimatedTotal}
             estimatedTotalLabel={estimatedTotalLocal != null ? fmtLocal(estimatedTotalLocal) : null}
@@ -2762,277 +2796,40 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         </View>
       </Modal>
 
-      {/* Transport Leg Modal */}
-      <Modal
-        visible={Boolean(legEditor)}
-        transparent
-        animationType="fade"
-        statusBarTranslucent
-        onRequestClose={() => setLegEditor(null)}
-      >
-        <View style={styles.modalBackdrop}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setLegEditor(null)} />
-          {legEditor ? (
-            <View style={[styles.modalCard, { backgroundColor: sc.pageBg, borderColor: sc.cardBorder }]}>
-              <View style={styles.modalHead}>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.eyebrow, { color: sc.deep }]}>
-                    {legEditor.slot === 'arrival'
-                      ? t('GETTING THERE')
-                      : legEditor.slot === 'departure'
-                      ? t('GOING HOME')
-                      : t('TRANSPORT BETWEEN STOPS')}
-                  </Text>
-                  <Text style={[styles.modalTitle, { color: sc.ink }]} numberOfLines={1}>
-                    {legEditor.slot === 'arrival'
-                      ? t('To {place}', { place: legEditor.to.location })
-                      : legEditor.slot === 'departure'
-                      ? t('From {place}', { place: legEditor.from.location })
-                      : `${legEditor.from.location} → ${legEditor.to.location}`}
-                  </Text>
-                </View>
-                <Pressable onPress={() => setLegEditor(null)} hitSlop={10}>
-                  <Ionicons name="close" size={22} color={sc.ink} />
-                </Pressable>
-              </View>
+      {/* Transport leg editor (its own component: typing doesn't re-render the whole trip) */}
+      <LegEditorSheet
+        seed={legSeed}
+        base={legEditor?.base}
+        homeZone={homeZone}
+        onChangeHomeZone={(z) => void setHomeTimeZone(z)}
+        onSave={saveLeg}
+        onClear={clearLegEditor}
+        onClose={() => setLegEditor(null)}
+        colors={{ ...sc, accent: stripColors.accent }}
+        curSymbol={curSymbol}
+        costToUsd={(n) => convertToUsd(n, currency, fxRates)}
+      />
 
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.monthStrip}>
-                {TRANSPORT_MODES.map((m) => {
-                  const on = legEditor.mode === m.key;
-                  return (
-                    <Pressable
-                      key={m.key}
-                      onPress={() => setLegEditor({ ...legEditor, mode: m.key })}
-                      style={[
-                        styles.modeChip,
-                        { backgroundColor: on ? sc.orange : sc.cardBg, borderColor: on ? sc.orange : sc.cardBorder },
-                      ]}
-                    >
-                      <Text style={[styles.modeChipText, { color: on ? '#FFFFFF' : sc.ink }]}>
-                        {m.emoji} {m.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-
-              {legEditor.mode === 'flight' || legEditor.mode === 'seaplane' ? (
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  {(['fromCode', 'toCode'] as const).map((k) => {
-                    const ap = airportByCode(legEditor[k]);
-                    return (
-                      <View key={k} style={{ flex: 1 }}>
-                        <TextInput
-                          value={legEditor[k]}
-                          onChangeText={(v) => setLegEditor({ ...legEditor, [k]: v.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase() })}
-                          placeholder={k === 'fromCode' ? t('From airport (e.g. LHR)') : t('To airport (e.g. KEF)')}
-                          placeholderTextColor={sc.muted}
-                          autoCapitalize="characters"
-                          autoCorrect={false}
-                          maxLength={3}
-                          style={[styles.input, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
-                          accessibilityLabel={k === 'fromCode' ? t('From airport code') : t('To airport code')}
-                        />
-                        {ap ? (
-                          <Text style={{ color: sc.sub, fontSize: 11.5, marginTop: 3, marginLeft: 4 }} numberOfLines={1}>
-                            ✈ {ap.name}
-                          </Text>
-                        ) : null}
-                      </View>
-                    );
-                  })}
-                </View>
-              ) : null}
-
-              <TextInput
-                value={legEditor.carrier}
-                onChangeText={(v) => setLegEditor({ ...legEditor, carrier: v })}
-                placeholder="Flight / Carrier (e.g. QR 836, Qatar Airways, Air France)"
-                placeholderTextColor={sc.muted}
-                style={[styles.input, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
-              />
-              {(legEditor.mode === 'flight' || legEditor.mode === 'seaplane') && normaliseFlightNumber(legEditor.carrier) ? (
-                <View style={{ gap: 4 }}>
-                  <Pressable onPress={() => void findFlightRoute(true)} hitSlop={8} accessibilityRole="button">
-                    <Text style={{ color: sc.orange, fontSize: 12.5, fontWeight: '800' }}>
-                      {routeBusy
-                        ? t('Looking up {flight}…', { flight: normaliseFlightNumber(legEditor.carrier) || '' })
-                        : t('✈ Fill in the airports for {flight}', { flight: normaliseFlightNumber(legEditor.carrier) || '' })}
-                    </Text>
-                  </Pressable>
-                  {routeNote ? <Text style={{ color: sc.sub, fontSize: 11.5 }}>{routeNote}</Text> : null}
-                </View>
-              ) : null}
-
-              {(() => {
-                const sl = checkStarlinkStatus(legEditor.carrier);
-                const hasCarrier = legEditor.carrier.trim().length >= 3;
-                if (!sl.badge && !hasCarrier) return null;
-                return (
-                  <View style={{ gap: 6, marginTop: -2, marginBottom: 4 }}>
-                    {sl.badge ? (
-                      <View
-                        style={{
-                          backgroundColor: isDark ? '#132B27' : '#ECFDF5',
-                          borderColor: isDark ? '#1F4D44' : '#A7F3D0',
-                          borderWidth: 1,
-                          borderRadius: 12,
-                          paddingHorizontal: 10,
-                          paddingVertical: 8,
-                          gap: 2,
-                        }}
-                      >
-                        <Text style={{ fontSize: 12, fontWeight: '800', color: isDark ? '#5EEAD4' : '#0F766E' }}>
-                          {sl.badge} · {sl.airlineName}
-                        </Text>
-                        <Text style={{ fontSize: 11, color: sc.sub, lineHeight: 15 }}>{sl.detail}</Text>
-                      </View>
-                    ) : null}
-                    {hasCarrier && legEditor.mode === 'flight' ? (
-                      <Pressable
-                        onPress={() => openExternalUrl(buildFlightStatusUrl(legEditor.carrier))}
-                        style={{
-                          alignSelf: 'flex-start',
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          gap: 5,
-                          paddingHorizontal: 10,
-                          paddingVertical: 6,
-                          borderRadius: 999,
-                          backgroundColor: sc.pillBg,
-                          borderWidth: 1,
-                          borderColor: sc.cardBorder,
-                        }}
-                      >
-                        <Ionicons name="time-outline" size={13} color={sc.deep} />
-                        <Text style={{ fontSize: 11.5, fontWeight: '800', color: sc.ink }}>
-                          Check live flight times →
-                        </Text>
-                      </Pressable>
-                    ) : null}
-                  </View>
-                );
-              })()}
-
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <TextInput
-                  value={legEditor.date}
-                  onChangeText={(v) => setLegEditor({ ...legEditor, date: v })}
-                  placeholder={t('Date (YYYY-MM-DD)')}
-                  placeholderTextColor={sc.muted}
-                  autoCapitalize="none"
-                  accessibilityLabel={t('Departure date')}
-                  style={[styles.input, { flex: 1, backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
-                />
-                <TextInput
-                  value={legEditor.departTime}
-                  onChangeText={(v) => setLegEditor({ ...legEditor, departTime: v })}
-                  placeholder={t('Departs (14:30)')}
-                  placeholderTextColor={sc.muted}
-                  keyboardType="numbers-and-punctuation"
-                  accessibilityLabel={t('Departure time')}
-                  style={[styles.input, { width: 130, backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
-                />
-              </View>
-
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <TextInput
-                  value={legEditor.duration}
-                  onChangeText={(v) => setLegEditor({ ...legEditor, duration: v })}
-                  placeholder="Duration (e.g. 1h 05m)"
-                  placeholderTextColor={sc.muted}
-                  style={[styles.input, { flex: 1, backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
-                />
-                <TextInput
-                  value={legEditor.cost}
-                  onChangeText={(v) => setLegEditor({ ...legEditor, cost: v })}
-                  placeholder={`Cost (${curSymbol.trim()})`}
-                  placeholderTextColor={sc.muted}
-                  keyboardType="numeric"
-                  style={[styles.input, { width: 120, backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
-                />
-              </View>
-
-              {legEditor.mode === 'flight' || legEditor.mode === 'seaplane' ? (
-                (() => {
-                  const lt = legTimes(
-                    {
-                      date: /^\d{4}-\d{2}-\d{2}$/.test(legEditor.date.trim()) ? legEditor.date.trim() : undefined,
-                      departTime: /^\d{1,2}:\d{2}$/.test(legEditor.departTime.trim()) ? legEditor.departTime.trim().padStart(5, '0') : undefined,
-                      duration: legEditor.duration,
-                      arriveTime: legEditor.duration.trim() ? undefined : legEditor.base?.arriveTime,
-                      fromCode: legEditor.fromCode.trim().toUpperCase(),
-                      toCode: legEditor.toCode.trim().toUpperCase(),
-                    },
-                    homeZone
-                  );
-                  const line = legTimesLine(lt);
-                  return (
-                    <View style={{ borderRadius: 12, padding: 10, backgroundColor: sc.pillBg, borderWidth: 1, borderColor: sc.cardBorder, gap: 4 }}>
-                      {lt.departLocal && (lt.arriveLocal || lt.departPlace) ? (
-                        <FlightTimesStrip
-                          lt={lt}
-                          fromCode={legEditor.fromCode.trim().toUpperCase()}
-                          toCode={legEditor.toCode.trim().toUpperCase()}
-                          colors={stripColors}
-                        />
-                      ) : (
-                        <Text style={{ color: sc.ink, fontSize: 13, fontWeight: '700' }}>
-                          {line || t('Add the date, departure time, duration and airports to see when you land, in local time and at home.')}
-                        </Text>
-                      )}
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                        <Text style={{ color: sc.sub, fontSize: 12 }}>
-                          {t('Home time: {zone}', { zone: homeZoneLabel(homeZone) })}
-                          {lt.diffLabel && lt.arrivePlace ? ` · ${lt.arrivePlace} ${lt.diffLabel}` : ''}
-                        </Text>
-                        <Pressable onPress={() => setZonePickerOpen(true)} hitSlop={8} accessibilityRole="button">
-                          <Text style={{ color: sc.orange, fontSize: 12, fontWeight: '800' }}>{t('Change')}</Text>
-                        </Pressable>
-                      </View>
-                      {/^[A-Za-z0-9]{2}\s?\d{1,4}[A-Za-z]?$/.test(legEditor.carrier.trim()) ? (
-                        <Pressable
-                          onPress={() =>
-                            void openExternalUrl(
-                              `https://www.google.com/search?q=${encodeURIComponent(`${legEditor.carrier.trim().replace(/\s+/g, '')} flight status`)}`
-                            )
-                          }
-                          hitSlop={8}
-                          accessibilityRole="link"
-                        >
-                          <Text style={{ color: sc.orange, fontSize: 12, fontWeight: '800' }}>
-                            {t('Check live status and delays on Google ↗')}
-                          </Text>
-                        </Pressable>
-                      ) : null}
-                    </View>
-                  );
-                })()
-              ) : null}
-
-              <TextInput
-                value={legEditor.notes}
-                onChangeText={(v) => setLegEditor({ ...legEditor, notes: v })}
-                placeholder="Notes (e.g. Private airport transfer included)"
-                placeholderTextColor={sc.muted}
-                style={[styles.input, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
-              />
-
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Pressable onPress={saveLegEditor} style={[styles.primaryCta, { flex: 1, backgroundColor: sc.orange }]}>
-                  <Text style={styles.primaryCtaText}>Save Transport</Text>
-                </Pressable>
-                <Pressable
-                  onPress={clearLegEditor}
-                  style={[styles.secondaryCta, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
-                >
-                  <Text style={[styles.secondaryCtaText, { color: sc.muted }]}>Clear</Text>
-                </Pressable>
-              </View>
-            </View>
-          ) : null}
+      {undo ? (
+        <View style={styles.undoBar} pointerEvents="box-none">
+          <View style={[styles.undoInner, { backgroundColor: isDark ? '#F5F2EC' : '#1B1A17' }]}>
+            <Text style={{ flex: 1, color: isDark ? '#1B1A17' : '#FFFFFF', fontWeight: '800', fontSize: 13.5 }} numberOfLines={1}>
+              {undo.label}
+            </Text>
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                undo.run();
+                setUndo(null);
+              }}
+              hitSlop={10}
+              accessibilityRole="button"
+            >
+              <Text style={{ color: sc.orange, fontWeight: '900', fontSize: 14 }}>{t('Undo')}</Text>
+            </Pressable>
+          </View>
         </View>
-      </Modal>
+      ) : null}
 
       {/* Nightly Rate Modal */}
       <Modal
@@ -3849,6 +3646,22 @@ const styles = StyleSheet.create({
   secondaryCtaText: { fontSize: 13, fontWeight: '800' },
   iconActionBtn: { width: 40, height: 40, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   toastText: { fontSize: 12.5, fontWeight: '800' },
+  undoBar: { position: 'absolute', left: 16, right: 16, bottom: 110, alignItems: 'center' },
+  undoInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 16,
+    maxWidth: 480,
+    width: '100%',
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 8,
+  },
   splitColumns: { flexDirection: 'row', gap: 16, alignItems: 'flex-start' },
   leftMapCol: { flex: 0.95, gap: 12 },
   rightTimelineCol: { flex: 1.05 },

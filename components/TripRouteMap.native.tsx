@@ -9,6 +9,9 @@ import { computeStayOdds } from '../lib/scoring';
 import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
 import { cameraFor } from './map/types';
+import { legTimes, useHomeTimeZone } from '../lib/homeTime';
+import type { TransportLeg } from '../lib/tripExport';
+import FlightTimesStrip from './FlightTimesStrip';
 
 const IOS = process.env.EXPO_OS === 'ios' && parseInt(String(Platform.Version), 10) >= 17;
 
@@ -30,6 +33,8 @@ export interface TripRouteMapProps {
   onOpenFullMap?: () => void;
   /** flights, boats and transfers with known airports/places, drawn as their own lines (e.g. LHR → KEF) */
   journeys?: TripJourney[];
+  /** open the editor for a flight tapped on the map */
+  onEditJourney?: (j: TripJourney) => void;
 }
 
 export interface TripJourneyPoint {
@@ -47,6 +52,9 @@ export interface TripJourney {
   progress?: number;
   /** a likely route (no flight entered yet): drawn fainter */
   estimated?: boolean;
+  /** the flight as entered, for the details card when its line or label is tapped */
+  leg?: TransportLeg;
+  editSlot?: unknown;
 }
 
 /** Point a fraction f of the way along the great circle from a to b (matches the curved flight line). */
@@ -80,8 +88,27 @@ export function TripRouteMap({
   onSelectSearchPin,
   onOpenFullMap,
   journeys = [],
+  onEditJourney,
 }: TripRouteMapProps) {
   const { isDark } = useThemeColors();
+  const homeZone = useHomeTimeZone();
+  const [picked, setPicked] = useState<string | null>(null);
+  const pickedJourney = picked ? journeys.find((j) => j.id === picked) || null : null;
+  // a tap on a flight's line, label, plane or airport opens its details
+  const pickFromId = (raw: unknown): boolean => {
+    if (typeof raw !== 'string') return false;
+    const m = raw.match(/^(?:flight|plane|journey):(.+)$/);
+    let id = m ? m[1] : null;
+    if (!id && raw.startsWith('airport:')) {
+      const code = raw.slice(8);
+      id = journeys.find((j) => j.kind === 'flight' && j.leg && (j.from.code === code || j.to.code === code))?.id || null;
+    }
+    const j = id ? journeys.find((x) => x.id === id && x.kind === 'flight') : null;
+    if (!j) return false;
+    lightImpact();
+    setPicked(j.id);
+    return true;
+  };
   const appleRef = useRef<AppleMaps.MapView | null>(null);
   const googleRef = useRef<GoogleMaps.MapView | null>(null);
   const mountedRef = useRef(true);
@@ -298,6 +325,19 @@ export function TripRouteMap({
     [journeys]
   );
 
+  // a label halfway along each entered flight (tap it for the details)
+  const flightLabels = useMemo(
+    () =>
+      journeys
+        .filter((j) => j.kind === 'flight' && j.leg && !j.estimated && typeof j.progress !== 'number')
+        .map((j) => ({
+          id: `flight:${j.id}`,
+          coordinates: alongGreatCircle(j.from, j.to, 0.5),
+          label: `✈ ${j.leg?.carrier || `${j.from.code || ''}→${j.to.code || ''}`}`,
+        })),
+    [journeys]
+  );
+
   const sc = {
     border: isDark ? '#342B24' : '#F2D7C3',
     pillBg: isDark ? 'rgba(31, 27, 24, 0.94)' : 'rgba(255, 239, 228, 0.95)',
@@ -385,6 +425,14 @@ export function TripRouteMap({
               textColor: '#FFFFFF',
               anchor: { x: 0.5, y: 0.5 },
             })),
+            ...flightLabels.map((p) => ({
+              id: p.id,
+              coordinates: p.coordinates,
+              text: p.label,
+              backgroundColor: 'rgba(2,132,199,0.92)',
+              textColor: '#FFFFFF',
+              anchor: { x: 0.5, y: 0.5 },
+            })),
             ...geoSearchPins.map((h) => ({
               id: `search:${h.id}`,
               coordinates: { latitude: h.lat, longitude: h.lng },
@@ -413,7 +461,9 @@ export function TripRouteMap({
                 ]
               : []),
           ]}
+          {...({ onPolylineClick: (e: { id?: string }) => pickFromId(e?.id) } as object)}
           onAnnotationClick={(a) => {
+            if (pickFromId(a.id)) return;
             if (typeof a.id === 'string' && (a.id.startsWith('airport:') || a.id.startsWith('plane:'))) return;
             if (typeof a.id === 'string' && a.id.startsWith('search:')) {
               const rawId = a.id.slice(7);
@@ -473,6 +523,13 @@ export function TripRouteMap({
               anchor: { x: 0.5, y: 0.5 },
               zIndex: 30,
             })),
+            ...flightLabels.map((p) => ({
+              id: p.id,
+              coordinates: p.coordinates,
+              title: p.label,
+              anchor: { x: 0.5, y: 0.5 },
+              zIndex: 25,
+            })),
           ]}
           polylines={[
             ...journeyLines.map((l) => ({
@@ -494,7 +551,9 @@ export function TripRouteMap({
                 ]
               : []),
           ]}
+          {...({ onPolylineClick: (e: { id?: string }) => pickFromId(e?.id) } as object)}
           onMarkerClick={(m) => {
+            if (pickFromId(m.id)) return;
             const found = geoStops.find((h) => h.id === m.id);
             if (found && onSelectStop) {
               lightImpact();
@@ -629,7 +688,52 @@ export function TripRouteMap({
           </Text>
         </View>
       ) : null}
-      {hasFlights && !noteHidden ? (
+      {pickedJourney?.leg ? (() => {
+        const leg = pickedJourney.leg;
+        const lt = legTimes(leg, homeZone);
+        const head = [leg.carrier, `${pickedJourney.from.code || ''} → ${pickedJourney.to.code || ''}`, leg.date].filter(Boolean).join(' · ');
+        return (
+          <View style={[styles.flightCard, { bottom: bottomInset + 10, backgroundColor: isDark ? '#17120F' : '#FFFFFF', borderColor: sc.border }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Ionicons name="airplane" size={16} color="#0284C7" />
+              <Text style={{ flex: 1, color: sc.ink, fontWeight: '900', fontSize: 14 }} numberOfLines={1}>
+                {head}
+              </Text>
+              {typeof pickedJourney.progress === 'number' ? (
+                <Text style={{ color: '#0284C7', fontWeight: '900', fontSize: 12 }}>{Math.round(pickedJourney.progress * 100)}%</Text>
+              ) : null}
+              <Pressable onPress={() => setPicked(null)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close flight details">
+                <Ionicons name="close" size={20} color={sc.ink} />
+              </Pressable>
+            </View>
+            <FlightTimesStrip
+              compact
+              lt={lt}
+              fromCode={pickedJourney.from.code}
+              toCode={pickedJourney.to.code}
+              colors={{ ink: sc.ink, sub: isDark ? '#C2B9AD' : '#4A443C', accent: isDark ? '#38BDF8' : '#0369A1', bg: isDark ? '#221E1B' : '#FAF6F0', border: sc.border }}
+            />
+            {[leg.terminal ? `Terminal ${leg.terminal}` : null, leg.seat ? `Seat ${leg.seat}` : null, leg.bookingRef ? `Ref ${leg.bookingRef}` : null].filter(Boolean).length ? (
+              <Text style={{ color: sc.ink, fontSize: 12, marginTop: 6 }}>
+                {[leg.terminal ? `Terminal ${leg.terminal}` : null, leg.seat ? `Seat ${leg.seat}` : null, leg.bookingRef ? `Ref ${leg.bookingRef}` : null].filter(Boolean).join(' · ')}
+              </Text>
+            ) : null}
+            {onEditJourney ? (
+              <Pressable
+                onPress={() => {
+                  setPicked(null);
+                  onEditJourney(pickedJourney);
+                }}
+                style={{ marginTop: 8, alignSelf: 'flex-start' }}
+                accessibilityRole="button"
+              >
+                <Text style={{ color: sc.orange, fontWeight: '900', fontSize: 13 }}>Edit or update times →</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        );
+      })() : null}
+      {hasFlights && !noteHidden && !pickedJourney ? (
         <View style={[styles.flightNote, { bottom: bottomInset + 10 }]} pointerEvents="box-none">
           <Ionicons name="information-circle" size={16} color="#7DD3FC" />
           <Text style={styles.flightNoteText}>
@@ -647,6 +751,19 @@ export function TripRouteMap({
 }
 
 const styles = StyleSheet.create({
+  flightCard: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 12,
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 8,
+  },
   flightNote: {
     position: 'absolute',
     left: 12,

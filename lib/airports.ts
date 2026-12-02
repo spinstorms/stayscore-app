@@ -328,11 +328,32 @@ export function deviceTimeZone(): string {
 }
 
 /** Minutes a zone is ahead of UTC at a given moment (handles summer time). */
+// Building an Intl formatter is slow (very slow on Android), so keep one per time zone
+const OFFSET_FMT = new Map<string, Intl.DateTimeFormat>();
+const CLOCK_FMT = new Map<string, Intl.DateTimeFormat>();
+function offsetFormatter(timeZone: string): Intl.DateTimeFormat {
+  let f = OFFSET_FMT.get(timeZone);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-GB', {
+      timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+    });
+    OFFSET_FMT.set(timeZone, f);
+  }
+  return f;
+}
+function clockFormatter(timeZone: string): Intl.DateTimeFormat {
+  let f = CLOCK_FMT.get(timeZone);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-GB', { timeZone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit', year: 'numeric', month: '2-digit', day: '2-digit' });
+    CLOCK_FMT.set(timeZone, f);
+  }
+  return f;
+}
+
 export function zoneOffsetMinutes(timeZone: string, at: Date): number {
   try {
-    const parts = new Intl.DateTimeFormat('en-GB', {
-      timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
-    }).formatToParts(at);
+    if (!Number.isFinite(at.getTime())) return 0;
+    const parts = offsetFormatter(timeZone).formatToParts(at);
     const v = (t: string) => Number(parts.find((p) => p.type === t)?.value);
     const asUtc = Date.UTC(v('year'), v('month') - 1, v('day'), v('hour') % 24, v('minute'), v('second'));
     return Math.round((asUtc - at.getTime()) / 60000);
@@ -355,8 +376,8 @@ export function localTimeToDate(dateIso: string, hhmm: string, timeZone: string)
 /** "16:05" (and "+1" if the day differs) for a moment shown in a zone. */
 export function formatInZone(at: Date, timeZone: string, refDateIso?: string): string {
   try {
-    const f = new Intl.DateTimeFormat('en-GB', { timeZone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit', year: 'numeric', month: '2-digit', day: '2-digit' });
-    const parts = f.formatToParts(at);
+    if (!Number.isFinite(at.getTime())) return '';
+    const parts = clockFormatter(timeZone).formatToParts(at);
     const v = (t: string) => parts.find((p) => p.type === t)?.value || '';
     const time = `${v('hour')}:${v('minute')}`;
     if (!refDateIso) return time;
@@ -383,4 +404,14 @@ export function zoneDifferenceLabel(fromZone: string, toZone: string, at = new D
   const h = Math.abs(diff);
   const txt = Number.isInteger(h) ? `${h}h` : `${Math.floor(h)}h${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
   return `${diff > 0 ? '+' : '−'}${txt}`;
+}
+
+/** Typical gate-to-gate time between two airports (great-circle distance at ~820 km/h plus 30 minutes), or null. */
+export function estimateFlightMinutes(fromCode?: string | null, toCode?: string | null): number | null {
+  const a = airportByCode(fromCode);
+  const b = airportByCode(toCode);
+  if (!a || !b || a.code === b.code) return null;
+  const k = km(a.lat, a.lng, b.lat, b.lng);
+  if (k < 50) return null;
+  return Math.round((k / 820) * 60 / 5) * 5 + 30;
 }
