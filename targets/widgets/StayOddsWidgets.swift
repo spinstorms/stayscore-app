@@ -1122,9 +1122,10 @@ struct NearMeProvider: TimelineProvider {
   }
 
   func placeholder(in context: Context) -> NearMeEntry {
+    // neutral sample for the widget gallery, so it never looks like a real hotel near the user
     NearMeEntry(date: Date(), hotels: [
-      NearMeHotel(id: "capella-bangkok", name: "Capella Bangkok", place: "Bangkok, Thailand", score: 97, km: 2.4),
-      NearMeHotel(id: "the-sukhothai-bangkok", name: "The Sukhothai", place: "Bangkok, Thailand", score: 93, km: 3.1),
+      NearMeHotel(id: "sample", name: "Top hotel near you", place: "Your area", score: 95, km: 2.4),
+      NearMeHotel(id: "sample-2", name: "Runner-up near you", place: "Your area", score: 91, km: 5.0),
     ], hasLocation: true)
   }
 
