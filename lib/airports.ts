@@ -185,3 +185,58 @@ export function airportByCode(code?: string | null): Airport | null {
   const a = A[c];
   return a ? { code: c, lat: a[0], lng: a[1], name: a[2] } : null;
 }
+
+function km(aLat: number, aLng: number, bLat: number, bLng: number): number {
+  const r = Math.PI / 180;
+  const dLat = (bLat - aLat) * r;
+  const dLng = (bLng - aLng) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(aLat * r) * Math.cos(bLat * r) * Math.sin(dLng / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+
+/** The closest listed airport to a point (e.g. a hotel), if one is within maxKm. */
+export function nearestAirport(lat: number, lng: number, maxKm = 220): Airport | null {
+  let best: Airport | null = null;
+  let bestD = maxKm;
+  for (const [code, [la, ln, name]] of Object.entries(A)) {
+    const d = km(lat, lng, la, ln);
+    if (d < bestD) {
+      bestD = d;
+      best = { code, lat: la, lng: ln, name };
+    }
+  }
+  return best;
+}
+
+/** Finds airports written in free text: IATA codes we know ("LHR → KEF") or names ("Heathrow", "Keflavik"), in order. */
+export function airportsInText(text?: string | null): Airport[] {
+  if (!text) return [];
+  const found: { at: number; a: Airport }[] = [];
+  const re = /\b([A-Z]{3})\b/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    const a = airportByCode(m[1]);
+    if (a && !found.some((f) => f.a.code === a.code)) found.push({ at: m.index, a });
+  }
+  const low = text.toLowerCase();
+  for (const [code, [la, ln, name]] of Object.entries(A)) {
+    for (const part of name.toLowerCase().split(/[ ,]+/)) {
+      if (part.length < 6 || ['london', 'airport', 'international'].includes(part)) continue;
+      const at = low.indexOf(part);
+      if (at >= 0 && !found.some((f) => f.a.code === code)) found.push({ at, a: { code, lat: la, lng: ln, name } });
+    }
+  }
+  return found.sort((x, y) => x.at - y.at).map((f) => f.a);
+}
+
+/** A sensible home airport from the phone's region, used only when a trip's flights don't say where home is. */
+export function homeAirportGuess(): Airport | null {
+  let region = '';
+  try {
+    region = (Intl.DateTimeFormat().resolvedOptions().locale.split('-')[1] || '').toUpperCase();
+  } catch {
+    region = '';
+  }
+  const byRegion: Record<string, string> = { GB: 'LHR', IE: 'DUB', FR: 'CDG', DE: 'FRA', NL: 'AMS', ES: 'MAD', IT: 'FCO', US: 'JFK', CA: 'YYZ', AU: 'SYD', SG: 'SIN', AE: 'DXB', ID: 'CGK', TH: 'BKK' };
+  return airportByCode(byRegion[region]);
+}

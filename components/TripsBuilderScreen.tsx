@@ -68,7 +68,7 @@ import type { Hotel } from '../lib/types';
 import { BookingImportModal } from './BookingImportModal';
 import { bookingComSearchUrl, datedBookingUrl, exactDatesKey, isOwnSiteUrl } from '../lib/dates';
 import { LivePriceBreakdown } from './LivePriceBreakdown';
-import { airportByCode } from '../lib/airports';
+import { type Airport, airportByCode, airportsInText, homeAirportGuess, nearestAirport } from '../lib/airports';
 import { DateRangePicker } from './DateRangePicker';
 import { FeatureTip } from './FeatureTip';
 import type { ImportedItem, ImportedLeg, ImportedStay } from '../lib/bookingImport';
@@ -100,6 +100,24 @@ const EMPTY_META: TripPlanMeta = {
 /** Commands from the Trips toolbar (the side / top button on iPhone, iPad and Mac). */
 export type TripsCommand = 'import' | 'trips' | 'share';
 const tripsCommandListeners = new Set<(c: TripsCommand) => void>();
+
+/** How far along a flight is right now (0–1), from its date and local departure/arrival times; undefined when not flying.
+ * Local times are turned into UTC roughly from each airport's longitude (no network lookup). */
+function flightProgress(leg: TransportLeg, fromLng: number, toLng: number, now: number): number | undefined {
+  if (!leg.date || !leg.departTime || !leg.arriveTime) return undefined;
+  const [y, mo, d] = leg.date.split('-').map(Number);
+  const hm = (t: string) => t.split(':').map(Number);
+  const [dh, dm] = hm(leg.departTime);
+  const [ah, am] = hm(leg.arriveTime);
+  if ([y, mo, d, dh, dm, ah, am].some((n) => !Number.isFinite(n))) return undefined;
+  const dep = Date.UTC(y, mo - 1, d, dh, dm) - (Math.round(fromLng / 15) * 3600000);
+  let arr = Date.UTC(y, mo - 1, d, ah, am) - (Math.round(toLng / 15) * 3600000);
+  while (arr <= dep) arr += 86400000;
+  if (arr - dep > 20 * 3600000) return undefined;
+  if (now < dep || now > arr) return undefined;
+  return (now - dep) / (arr - dep);
+}
+
 export function sendTripsCommand(c: TripsCommand) {
   tripsCommandListeners.forEach((l) => l(c));
 }
@@ -339,6 +357,21 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       .filter((h): h is Hotel => Boolean(h));
   }, [activeTrip, activeMeta.order, hotelById]);
 
+  // ticks once a minute while one of this trip's flights is in the air (or about to be), to move the plane on the map
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  const flightToday = useMemo(() => {
+    const legs = [activeMeta.arrivalLeg, activeMeta.departureLeg, ...Object.values(activeMeta.legsByPair || {})];
+    const today = new Date();
+    const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const days = [iso(new Date(today.getTime() - 86400000)), iso(today)];
+    return legs.some((l) => l && (l.mode === 'flight' || l.mode === 'seaplane') && l.date && days.includes(l.date));
+  }, [activeMeta.arrivalLeg, activeMeta.departureLeg, activeMeta.legsByPair]);
+  useEffect(() => {
+    if (!flightToday) return;
+    const t = setInterval(() => setNowTick(Date.now()), 60000);
+    return () => clearInterval(t);
+  }, [flightToday]);
+
   // Flights with known airports (e.g. LHR → KEF), plus the drive from the airport to the hotel, for the map
   const tripJourneys = useMemo(() => {
     const out: {
@@ -346,6 +379,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       kind: 'flight' | 'ground';
       from: { lat: number; lng: number; code?: string };
       to: { lat: number; lng: number; code?: string };
+      progress?: number;
     }[] = [];
     const geo = (h?: Hotel) =>
       h && typeof h.lat === 'number' && typeof h.lng === 'number' && Number.isFinite(h.lat) && Number.isFinite(h.lng)
@@ -355,26 +389,50 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       const a = airportByCode(code);
       return a ? { lat: a.lat, lng: a.lng, code: a.code } : null;
     };
+    const pt = (a: Airport | null) => (a ? { lat: a.lat, lng: a.lng, code: a.code } : null);
+    const near = (h?: Hotel) => {
+      const g = geo(h);
+      return g ? pt(nearestAirport(g.lat, g.lng)) : null;
+    };
+    // airports written on the leg (codes or names in the notes, e.g. "London Heathrow → Reykjavik")
+    const fromText = (leg: TransportLeg) => airportsInText([leg.notes, leg.carrier].filter(Boolean).join(' '));
+    const isAir = (leg?: TransportLeg) => leg?.mode === 'flight' || leg?.mode === 'seaplane';
+    const stops = orderedStopHotels;
+    if (!stops.length) return out;
+    const arr = activeMeta.arrivalLeg;
+    const dep = activeMeta.departureLeg;
+    // home: where the flight out leaves from / the flight back lands, else a guess from the phone's region
+    const arrText = arr ? fromText(arr) : [];
+    const depText = dep ? fromText(dep) : [];
+    const home =
+      ap(arr?.fromCode) || ap(dep?.toCode) || (arrText.length >= 2 ? pt(arrText[0]) : null) ||
+      (depText.length >= 2 ? pt(depText[depText.length - 1]) : null) || pt(homeAirportGuess());
     const addLeg = (id: string, leg: TransportLeg | undefined, before?: Hotel, after?: Hotel) => {
       if (!leg) return;
-      const from = ap(leg.fromCode);
-      const to = ap(leg.toCode);
-      const kind: 'flight' | 'ground' = leg.mode === 'flight' || leg.mode === 'seaplane' ? 'flight' : 'ground';
-      if (from && to) out.push({ id: `${id}:air`, kind, from, to });
+      const txt = fromText(leg);
+      const kind: 'flight' | 'ground' = isAir(leg) ? 'flight' : 'ground';
+      let from = ap(leg.fromCode) || (txt.length >= 2 ? pt(txt[0]) : null);
+      let to = ap(leg.toCode) || (txt.length >= 2 ? pt(txt[txt.length - 1]) : null);
+      if (kind === 'flight') {
+        // fill gaps from the hotels either side (nearest airport) and from home for the flights out and back
+        if (!from) from = before ? near(before) : id === 'arrive' ? home : null;
+        if (!to) to = after ? near(after) : id === 'depart' ? home : null;
+      }
+      if (from && to && from.code !== to.code) {
+        out.push({ id: `${id}:air`, kind, from, to, progress: kind === 'flight' ? flightProgress(leg, from.lng, to.lng, nowTick) : undefined });
+      }
       const b = geo(before);
       const a = geo(after);
       if (b && from) out.push({ id: `${id}:out`, kind: 'ground', from: b, to: from });
       if (a && to) out.push({ id: `${id}:in`, kind: 'ground', from: to, to: a });
     };
-    const stops = orderedStopHotels;
-    if (!stops.length) return out;
-    addLeg('arrive', activeMeta.arrivalLeg, undefined, stops[0]);
+    addLeg('arrive', arr, undefined, stops[0]);
     for (let i = 0; i < stops.length - 1; i++) {
       addLeg(`leg${i}`, activeMeta.legsByPair[legPairKey(stops[i].id, stops[i + 1].id)], stops[i], stops[i + 1]);
     }
-    addLeg('depart', activeMeta.departureLeg, stops[stops.length - 1], undefined);
+    addLeg('depart', dep, stops[stops.length - 1], undefined);
     return out;
-  }, [orderedStopHotels, activeMeta.arrivalLeg, activeMeta.departureLeg, activeMeta.legsByPair]);
+  }, [orderedStopHotels, activeMeta.arrivalLeg, activeMeta.departureLeg, activeMeta.legsByPair, nowTick]);
 
   const hasGeoStops = useMemo(
     () =>

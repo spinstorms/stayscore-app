@@ -42,6 +42,22 @@ export interface TripJourney {
   kind: 'flight' | 'ground';
   from: TripJourneyPoint;
   to: TripJourneyPoint;
+  /** 0–1 while the flight is in the air: a plane is drawn this far along the route */
+  progress?: number;
+}
+
+/** Point a fraction f of the way along the great circle from a to b (matches the curved flight line). */
+function alongGreatCircle(a: TripJourneyPoint, b: TripJourneyPoint, f: number): { latitude: number; longitude: number } {
+  const r = Math.PI / 180;
+  const [la1, lo1, la2, lo2] = [a.lat * r, a.lng * r, b.lat * r, b.lng * r];
+  const d = 2 * Math.asin(Math.sqrt(Math.sin((la2 - la1) / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin((lo2 - lo1) / 2) ** 2));
+  if (!d) return { latitude: a.lat, longitude: a.lng };
+  const A = Math.sin((1 - f) * d) / Math.sin(d);
+  const B = Math.sin(f * d) / Math.sin(d);
+  const x = A * Math.cos(la1) * Math.cos(lo1) + B * Math.cos(la2) * Math.cos(lo2);
+  const y = A * Math.cos(la1) * Math.sin(lo1) + B * Math.cos(la2) * Math.sin(lo2);
+  const z = A * Math.sin(la1) + B * Math.sin(la2);
+  return { latitude: Math.atan2(z, Math.sqrt(x * x + y * y)) / r, longitude: Math.atan2(y, x) / r };
 }
 
 export function TripRouteMap({
@@ -266,6 +282,19 @@ export function TripRouteMap({
     [journeys]
   );
 
+  // flights in the air right now: a plane along the line, with how far it has got
+  const livePlanes = useMemo(
+    () =>
+      journeys
+        .filter((j) => j.kind === 'flight' && typeof j.progress === 'number')
+        .map((j) => ({
+          id: `plane:${j.id}`,
+          coordinates: alongGreatCircle(j.from, j.to, j.progress as number),
+          label: `✈ ${j.from.code || ''}→${j.to.code || ''} ${Math.round((j.progress as number) * 100)}%`,
+        })),
+    [journeys]
+  );
+
   const sc = {
     border: isDark ? '#342B24' : '#F2D7C3',
     pillBg: isDark ? 'rgba(31, 27, 24, 0.94)' : 'rgba(255, 239, 228, 0.95)',
@@ -324,6 +353,14 @@ export function TripRouteMap({
               textColor: '#FFFFFF',
               anchor: { x: 0.5, y: 0.5 },
             })),
+            ...livePlanes.map((p) => ({
+              id: p.id,
+              coordinates: p.coordinates,
+              text: p.label,
+              backgroundColor: '#0284C7',
+              textColor: '#FFFFFF',
+              anchor: { x: 0.5, y: 0.5 },
+            })),
             ...geoSearchPins.map((h) => ({
               id: `search:${h.id}`,
               coordinates: { latitude: h.lat, longitude: h.lng },
@@ -353,7 +390,7 @@ export function TripRouteMap({
               : []),
           ]}
           onAnnotationClick={(a) => {
-            if (typeof a.id === 'string' && a.id.startsWith('airport:')) return;
+            if (typeof a.id === 'string' && (a.id.startsWith('airport:') || a.id.startsWith('plane:'))) return;
             if (typeof a.id === 'string' && a.id.startsWith('search:')) {
               const rawId = a.id.slice(7);
               const found = geoSearchPins.find((h) => h.id === rawId);
@@ -404,6 +441,13 @@ export function TripRouteMap({
               title: `✈ ${p.code}`,
               anchor: { x: 0.5, y: 0.5 },
               zIndex: 5,
+            })),
+            ...livePlanes.map((p) => ({
+              id: p.id,
+              coordinates: p.coordinates,
+              title: p.label,
+              anchor: { x: 0.5, y: 0.5 },
+              zIndex: 30,
             })),
           ]}
           polylines={[
