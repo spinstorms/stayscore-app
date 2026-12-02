@@ -79,7 +79,7 @@ export default function FlightTimesStrip({
         </View>
         <View style={{ minWidth: 70, alignItems: 'flex-end' }}>
           <Text style={{ color: colors.ink, fontSize: big, fontWeight: '900', fontVariant: ['tabular-nums'] }}>
-            {arrTime || '--:--'}
+            {arrTime ? `${lt.estimated ? '≈' : ''}${arrTime}` : '--:--'}
             {arrDay ? <Text style={{ fontSize: 11, color: colors.accent }}> {arrDay}</Text> : null}
           </Text>
           <Text style={{ color: colors.sub, fontSize: 11, fontWeight: '700' }} numberOfLines={1}>
@@ -91,7 +91,7 @@ export default function FlightTimesStrip({
         <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 5, gap: 2 }}>
           {homeDep || homeArr ? (
             <Text style={{ color: colors.ink, fontSize: 12, fontWeight: '700' }}>
-              🏠 In {lt.homeName}: {[homeDep ? `leaves ${homeDep}` : null, homeArr ? `lands ${homeArr}` : null].filter(Boolean).join(' · ')}
+              🏠 In {lt.homeName}: {[homeDep ? `leaves ${homeDep}` : null, homeArr ? `lands ${lt.estimated ? '≈' : ''}${homeArr}` : null].filter(Boolean).join(' · ')}
             </Text>
           ) : null}
           {diffLine ? <Text style={{ color: colors.accent, fontSize: 12, fontWeight: '800' }}>🕒 {diffLine}</Text> : null}

@@ -94,3 +94,4 @@ Remove rating dates
 2026-12-02T18:36:42Z flight number fills in the airports (free public route lookup); big clear flight times strip: local depart/land, flight length, home time and time difference
 2026-12-02T18:55:28Z Watch, Deals and Holidays: no orange frame; header, status-bar strip and rail gutter match the page (warm espresso at night, cream by day)
 2026-12-02T19:17:09Z Drive there button on every hotel (Apple Maps / Google Maps, shows in CarPlay & Android Auto); check-in countdown taps open directions to the hotel
+2026-12-02T19:46:06Z simpler flight editor (no freeze), arrival time for delays, estimated flight times marked ≈, tap flights on the map, swipe to delete stops and transport with undo, data refreshes only when it changes

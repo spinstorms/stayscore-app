@@ -176,8 +176,9 @@ function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string, homeZone?
     duration: leg.duration || undefined,
     // the real moment, from the departure airport's own time zone when we know it
     departureEpochMs: lt?.depart ? lt.depart.getTime() : legEpoch(leg.date, leg.departTime),
-    arriveLocal: lt?.arriveLocal,
-    arriveHome: lt?.arriveHome,
+    // an estimated landing (no flight time entered) is marked ≈ so it's never mistaken for the schedule
+    arriveLocal: lt?.arriveLocal ? `${lt.estimated ? '≈' : ''}${lt.arriveLocal}` : undefined,
+    arriveHome: lt?.arriveHome ? `${lt.estimated ? '≈' : ''}${lt.arriveHome}` : undefined,
     homeName: lt?.homeName,
     zoneDiff: lt?.diffLabel,
     arrivePlace: lt?.arrivePlace,

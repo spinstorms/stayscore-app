@@ -26,7 +26,6 @@ export default function SwipeToDelete({
     () =>
       PanResponder.create({
         onMoveShouldSetPanResponder: (_e, g) => enabled && g.dx < -12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.6,
-        onMoveShouldSetPanResponderCapture: (_e, g) => enabled && g.dx < -18 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
         onPanResponderTerminationRequest: () => false,
         onPanResponderMove: (_e, g) => {
           const dx = Math.min(0, g.dx);

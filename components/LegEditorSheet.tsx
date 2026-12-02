@@ -232,7 +232,12 @@ export default function LegEditorSheet({
             </Pressable>
           </View>
 
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 14, paddingBottom: 6 }} showsVerticalScrollIndicator={false}>
+          <ScrollView
+            style={{ flexGrow: 0, flexShrink: 1 }}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ gap: 14, paddingBottom: 6 }}
+            showsVerticalScrollIndicator={false}
+          >
             {/* 1. how */}
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
               {TRANSPORT_MODES.map((m) => {

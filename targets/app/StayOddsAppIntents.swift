@@ -328,6 +328,7 @@ private func stayOddsDistanceWords(_ km: Double) -> String {
   return "\(Int(km.rounded())) kilometres away"
 }
 
+@available(iOS 16.0, *)
 struct StayOddsCarError: Error, CustomLocalizedStringResourceConvertible {
   let message: String
   var localizedStringResource: LocalizedStringResource { "\(message)" }
@@ -363,9 +364,9 @@ struct BestHotelNearMeIntent: AppIntent, ForegroundContinuableIntent {
     let h = best.0
     let said = "The best StayOdds hotel near you is \(h.n), \(best.2) percent, \(stayOddsDistanceWords(best.1))."
     guard let url = stayOddsMapsURL(lat: a, lng: o, name: h.n) else { return .result(dialog: "\(said)") }
-    try await requestConfirmation(result: .result(dialog: "\(said) Do you want directions?"), confirmationActionName: .go)
-    throw needsToContinueInForegroundError("Opening directions to \(h.n) in Maps.") {
-      await UIApplication.shared.open(url)
+    // Siri reads this and asks to continue; saying yes opens Maps with directions (works in CarPlay)
+    throw needsToContinueInForegroundError("\(said) Want directions?") {
+      _ = await UIApplication.shared.open(url)
     }
   }
 }
@@ -387,7 +388,7 @@ struct DirectionsToHotelIntent: AppIntent, ForegroundContinuableIntent {
       return .result(dialog: "I couldn't open directions to \(h.n).")
     }
     throw needsToContinueInForegroundError("Opening directions to \(h.n) in Maps.") {
-      await UIApplication.shared.open(url)
+      _ = await UIApplication.shared.open(url)
     }
   }
 }
@@ -416,7 +417,7 @@ struct DriveToMyHotelIntent: AppIntent, ForegroundContinuableIntent {
       return .result(dialog: "I couldn't open directions to \(h.n).")
     }
     throw needsToContinueInForegroundError("Opening directions to \(h.n) in Maps.") {
-      await UIApplication.shared.open(url)
+      _ = await UIApplication.shared.open(url)
     }
   }
 }
