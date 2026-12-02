@@ -36,9 +36,26 @@ export function clusterHotels(
   zoom: number,
   pinKind: (h: Hotel) => PinKind,
   scoreFor: (h: Hotel) => number | null,
-  selectedId: string | null
+  selectedId: string | null,
+  view: MapBounds | null = null
 ): MapClusterItem[] {
   if (!hotels.length) return [];
+
+  // Only build pins around what's on screen (keeps zoomed-in maps fast with thousands of hotels)
+  if (view) {
+    const inView = hotels.filter(
+      (h) =>
+        h.id === selectedId ||
+        (h.lat >= view.minLat && h.lat <= view.maxLat && h.lng >= view.minLng && h.lng <= view.maxLng)
+    );
+    // Very dense areas: keep the best-scoring 250 pins (plus the selected one)
+    if (inView.length > 250 && zoom >= 6.5) {
+      inView.sort((a, b) => (b.id === selectedId ? 1 : 0) - (a.id === selectedId ? 1 : 0) || (scoreFor(b) ?? -1) - (scoreFor(a) ?? -1));
+      inView.length = 250;
+    }
+    hotels = inView;
+    if (!hotels.length) return [];
+  }
 
   // Choose grid cell size in degrees based on camera zoom level
   let cellDeg = 0;

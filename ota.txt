@@ -80,3 +80,4 @@ Remove rating dates
 2026-12-02T16:42:26Z lock screen countdown auto-start + clearer message
 2026-12-02T16:44:40Z pick hotels sheet clear of side status bar
 2026-12-02T16:51:27Z home: all upcoming trips, soonest first, swipeable, sharper photos
+2026-12-02T17:20:34Z explore map: only build pins near the screen (faster), carousel stays local to you/the hotel you picked

@@ -127,6 +127,8 @@ export function WorldMapScreen() {
   const params = useLocalSearchParams<{ scope?: string; awards?: string; match?: string; trip?: string; hotel?: string; near?: string; t?: string }>();
   const [scope, setScope] = useState<MapScope>('all');
   const [activeTripId, setActiveTripId] = useState<string | null>(params.trip ? String(params.trip) : null);
+  // Where the bottom carousel is centred (your location / a hotel you opened / a pin you tapped)
+  const [carouselAnchor, setCarouselAnchor] = useState<{ lat: number; lng: number } | null>(null);
   const [awards, setAwards] = useState<AwardFilterId[]>([]);
   const [awardMatch, setAwardMatch] = useState<'all' | 'any'>('all');
   const [dining, setDining] = useState<DiningMap>({});
@@ -305,6 +307,10 @@ export function WorldMapScreen() {
     if (!pendingAreaBounds) return;
     lightImpact();
     setAreaBounds(pendingAreaBounds);
+    setCarouselAnchor({
+      lat: (pendingAreaBounds.minLat + pendingAreaBounds.maxLat) / 2,
+      lng: (pendingAreaBounds.minLng + pendingAreaBounds.maxLng) / 2,
+    });
     setShowSearchArea(false);
     setSheetVisible(true);
   }, [pendingAreaBounds]);
@@ -347,14 +353,29 @@ export function WorldMapScreen() {
     [selectedHotel, oddsCache]
   );
 
-  // Synced bottom carousel items (prioritizing Uncharted Verified + top odds, always including active hotel)
+  // Where the carousel is centred: your location, a hotel you opened, or a pin you tapped.
+  // Swiping the carousel never moves it, so the cards stay local and the map doesn't jump around the world.
+
+  // Synced bottom carousel items: hotels around the anchor (best odds first), always including the active hotel
   const carouselHotels = useMemo(() => {
-    const slice = visibleHotels.slice(0, 60);
+    let slice: Hotel[];
+    if (!activeTripSet && carouselAnchor) {
+      slice = findNearby(visibleHotels, carouselAnchor, 40).map((n) => n.hotel);
+    } else {
+      slice = visibleHotels.slice(0, 60);
+    }
     if (selectedHotel && !slice.some((h) => h.id === selectedHotel.id)) {
       return [selectedHotel, ...slice.slice(0, 59)];
     }
     return slice;
-  }, [visibleHotels, selectedHotel]);
+  }, [visibleHotels, carouselAnchor, activeTripSet, selectedHotel]);
+
+  // No location yet: the first hotel shown becomes the anchor (fixed, so swiping doesn't reshuffle)
+  React.useEffect(() => {
+    if (!carouselAnchor && selectedHotel && !activeTripSet) {
+      setCarouselAnchor({ lat: selectedHotel.lat, lng: selectedHotel.lng });
+    }
+  }, [carouselAnchor, selectedHotel, activeTripSet]);
 
   const scrollCarouselToHotel = useCallback(
     (id: string) => {
@@ -425,6 +446,7 @@ export function WorldMapScreen() {
       const here = await getCurrentLocation();
       if (!here) return;
       setShowUserLocation(true);
+      setCarouselAnchor(here);
       setActiveTripId(null);
       setAreaBounds(null);
       setShowSearchArea(false);
@@ -444,6 +466,8 @@ export function WorldMapScreen() {
   React.useEffect(() => {
     const id = params.hotel ? String(params.hotel) : '';
     if (!id) return;
+    const opened = hotels.find((h) => h.id === id);
+    if (opened) setCarouselAnchor({ lat: opened.lat, lng: opened.lng });
     setActiveTripId(null);
     setAreaBounds(null);
     setShowSearchArea(false);
@@ -466,6 +490,7 @@ export function WorldMapScreen() {
       const best = findNearby(hotels, here, 1)[0];
       if (!best) return;
       setShowUserLocation(true);
+      setCarouselAnchor(here);
       setViewportId('world');
       suppressAreaPrompt();
       mapRef.current?.flyToCoordinates?.(here.lat, here.lng, 10.5);
@@ -872,6 +897,7 @@ export function WorldMapScreen() {
           <Pressable
             key={hotel.id}
             onPress={() => {
+              setCarouselAnchor({ lat: hotel.lat, lng: hotel.lng });
               handleSelectById(hotel.id, true);
               if (!isSplitScreen && !isTabletop) setSheetExpanded(false);
             }}
@@ -907,7 +933,11 @@ export function WorldMapScreen() {
           ref={mapRef}
           hotels={visibleHotels}
           selectedId={selectedHotel?.id ?? null}
-          onSelect={(id) => handleSelectById(id, true, true)}
+          onSelect={(id) => {
+            const tapped = hotels.find((h) => h.id === id);
+            if (tapped) setCarouselAnchor({ lat: tapped.lat, lng: tapped.lng });
+            handleSelectById(id, true, true);
+          }}
           colorFor={colorFor}
           scoreFor={scoreFor}
           bounds={viewport}
@@ -921,7 +951,11 @@ export function WorldMapScreen() {
         <DotMap
           hotels={visibleHotels}
           selectedId={selectedHotel?.id ?? null}
-          onSelect={(id) => handleSelectById(id, false, true)}
+          onSelect={(id) => {
+            const tapped = hotels.find((h) => h.id === id);
+            if (tapped) setCarouselAnchor({ lat: tapped.lat, lng: tapped.lng });
+            handleSelectById(id, false, true);
+          }}
           colorFor={colorFor}
           bounds={viewport}
         />

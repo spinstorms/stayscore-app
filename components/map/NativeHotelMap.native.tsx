@@ -25,6 +25,27 @@ const googleKey = (
  * Google Maps key is in app.json (android.config.googleMaps.apiKey). Without a key Android
  * falls back to the built-in dot map.
  */
+
+/** Screen area around a camera, padded by one screen each way and snapped to a grid so small pans don't rebuild pins. Null = no culling (zoomed out / across the date line). */
+function paddedViewBox(lat: number, lng: number, zoom: number, latDelta?: number, lngDelta?: number): MapBounds | null {
+  if (!(zoom >= 4.8)) return null;
+  const latSpan = latDelta && latDelta > 0 ? latDelta : 180 / Math.pow(2, Math.max(1, zoom));
+  const lngSpan = lngDelta && lngDelta > 0 ? lngDelta : 360 / Math.pow(2, Math.max(1, zoom));
+  const step = Math.max(latSpan, lngSpan) / 2;
+  const snap = (v: number) => Math.round(v / step) * step;
+  const cLat = snap(lat);
+  const cLng = snap(lng);
+  const minLng = cLng - lngSpan * 1.5;
+  const maxLng = cLng + lngSpan * 1.5;
+  if (minLng < -180 || maxLng > 180) return null;
+  return {
+    minLat: Math.max(-90, cLat - latSpan * 1.5),
+    maxLat: Math.min(90, cLat + latSpan * 1.5),
+    minLng,
+    maxLng,
+  };
+}
+
 export const nativeMapAvailable = IOS || process.env.EXPO_OS === 'android' || Boolean(googleKey);
 
 const PIN_ANDROID = { maxWidth: 44, maxHeight: 44 };
@@ -90,6 +111,24 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       Math.round((startCam.zoom ?? 2) * 2) / 2
     );
     const currentZoomRef = useRef<number>(startCam.zoom ?? 2);
+    // Visible area (padded, snapped to a coarse grid) so we only build pins near the screen.
+    // Without this, zooming in turned all ~4,000 hotels into individual native annotations.
+    const [viewBox, setViewBox] = useState<MapBounds | null>(() =>
+      paddedViewBox(startCam.coordinates.latitude, startCam.coordinates.longitude, startCam.zoom ?? 2)
+    );
+    const updateViewBox = useCallback(
+      (lat: number, lng: number, zoom: number, latDelta?: number, lngDelta?: number) => {
+        const next = paddedViewBox(lat, lng, zoom, latDelta, lngDelta);
+        setViewBox((prev) =>
+          prev && next &&
+          prev.minLat === next.minLat && prev.maxLat === next.maxLat &&
+          prev.minLng === next.minLng && prev.maxLng === next.maxLng
+            ? prev
+            : next
+        );
+      },
+      []
+    );
     const styleMode = resolveStyle(mapStyle, satellite);
 
     const setCamera = useCallback(
@@ -97,6 +136,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         if (!mountedRef.current) return;
         currentZoomRef.current = zoom;
         setQuantizedZoom(Math.round(zoom * 2) / 2);
+        updateViewBox(lat, lng, zoom);
         const coords = { latitude: lat, longitude: lng };
         try {
           if (IOS) {
@@ -112,7 +152,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
           // Ignore native view tag race when map unmounts during tab/fold switch
         }
       },
-      []
+      [updateViewBox]
     );
 
     useImperativeHandle(
@@ -157,8 +197,8 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     );
 
     const clusterItems = useMemo(
-      () => clusterHotels(hotels, quantizedZoom, resolvePinKind, resolveScore, selectedId),
-      [hotels, quantizedZoom, resolvePinKind, resolveScore, selectedId]
+      () => clusterHotels(hotels, quantizedZoom, resolvePinKind, resolveScore, selectedId, viewBox),
+      [hotels, quantizedZoom, resolvePinKind, resolveScore, selectedId, viewBox]
     );
 
     const clusterLookup = useMemo(() => {
@@ -197,6 +237,9 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         currentZoomRef.current = z;
         const qz = Math.round(z * 2) / 2;
         setQuantizedZoom((prev) => (prev === qz ? prev : qz));
+        if (typeof e.coordinates?.latitude === 'number' && typeof e.coordinates?.longitude === 'number') {
+          updateViewBox(e.coordinates.latitude, e.coordinates.longitude, z, e.latitudeDelta, e.longitudeDelta);
+        }
         if (
           onCameraMove &&
           typeof e.coordinates?.latitude === 'number' &&
@@ -211,7 +254,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
           });
         }
       },
-      [onCameraMove]
+      [onCameraMove, updateViewBox]
     );
 
     if (IOS) {
