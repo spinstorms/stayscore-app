@@ -15,12 +15,13 @@ const IOS = process.env.EXPO_OS === 'ios';
  */
 export function RailShortcuts() {
   const router = useRouter();
-  const { height } = useWindowDimensions();
+  const { height, width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   if (!IOS) return null;
 
   const hasDuoRail = insets.right > 40 || insets.left > 40;
-  const compactRail = hasDuoRail || height < 760;
+  // phones get one menu: four separate buttons crowd the centred StayOdds wordmark (Explore) on iPhone
+  const compactRail = hasDuoRail || height < 760 || width < 600;
 
   if (compactRail) {
     return (
