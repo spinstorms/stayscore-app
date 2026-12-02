@@ -66,6 +66,8 @@ import {
 } from '../lib/tripExport';
 import type { Hotel } from '../lib/types';
 import { BookingImportModal } from './BookingImportModal';
+import { exactDatesKey } from '../lib/dates';
+import { DateRangePicker } from './DateRangePicker';
 import { FeatureTip } from './FeatureTip';
 import type { ImportedItem, ImportedLeg, ImportedStay } from '../lib/bookingImport';
 import { onShareReceived, takeSharedPayload } from '../lib/bookingImportNative';
@@ -93,6 +95,13 @@ const EMPTY_META: TripPlanMeta = {
   legsByPair: {},
 };
 
+/** Commands from the Trips toolbar (the side / top button on iPhone, iPad and Mac). */
+export type TripsCommand = 'import' | 'trips' | 'share';
+const tripsCommandListeners = new Set<(c: TripsCommand) => void>();
+export function sendTripsCommand(c: TripsCommand) {
+  tripsCommandListeners.forEach((l) => l(c));
+}
+
 export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -110,6 +119,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     shortlist,
     tripCollections,
     createTripCollection,
+    renameTripCollection,
     deleteTripCollection,
     setTripCollectionMonth,
     toggleHotelInCollection,
@@ -151,6 +161,23 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const [currencyMenuOpen, setCurrencyMenuOpen] = useState(false);
   const [monthMenuOpen, setMonthMenuOpen] = useState(false);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
+  const [startPickerOpen, setStartPickerOpen] = useState(false);
+  useEffect(() => {
+    const l = (c: TripsCommand) => {
+      if (c === 'import') setImportOpen(true);
+      else if (c === 'share') setSyncOpen(true);
+      else {
+        setRenaming(null);
+        setSwitcherOpen(true);
+      }
+    };
+    tripsCommandListeners.add(l);
+    return () => {
+      tripsCommandListeners.delete(l);
+    };
+  }, []);
 
   // Transport leg modal
   const [legEditor, setLegEditor] = useState<{
@@ -1461,6 +1488,13 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               lightImpact();
               setSelectedTripId(trip.id);
             }}
+            onLongPress={() => {
+              lightImpact();
+              setSelectedTripId(trip.id);
+              setRenaming({ id: trip.id, name: trip.name });
+              setSwitcherOpen(true);
+            }}
+            accessibilityHint={t('Long-press to rename')}
             style={[
               styles.tripPill,
               {
@@ -1604,7 +1638,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               <Pressable onPress={() => shiftStartDate(activeTrip.id, -1)} style={styles.dateStepBtn} hitSlop={6}>
                 <Ionicons name="chevron-back" size={14} color={sc.deep} />
               </Pressable>
-              <Text style={[styles.dateStepText, { color: sc.ink }]}>{formatFullDateIso(startDateIso)}</Text>
+              <Pressable onPress={() => setStartPickerOpen(true)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('Pick the trip start date')}>
+                <Text style={[styles.dateStepText, { color: sc.ink, textDecorationLine: 'underline' }]}>{formatFullDateIso(startDateIso)}</Text>
+              </Pressable>
               <Pressable onPress={() => shiftStartDate(activeTrip.id, 1)} style={styles.dateStepBtn} hitSlop={6}>
                 <Ionicons name="chevron-forward" size={14} color={sc.deep} />
               </Pressable>
@@ -1680,6 +1716,21 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             >
               <Ionicons name="airplane" size={15} color="#FF8C5A" />
               <Text style={styles.primaryCtaText} numberOfLines={1}>{t('Add Flight')}</Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                setImportOpen(true);
+              }}
+              accessibilityLabel={t('Import bookings')}
+              style={[
+                styles.secondaryCta,
+                { backgroundColor: sc.pillBg, borderColor: sc.orange, paddingHorizontal: 11, flexDirection: 'row', gap: 4 },
+              ]}
+            >
+              <Ionicons name="download-outline" size={16} color={sc.orange} />
+              <Text style={{ color: sc.orange, fontWeight: '800', fontSize: 13 }}>{t('Import')}</Text>
             </Pressable>
 
             <Pressable
@@ -1864,10 +1915,27 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               </Pressable>
 
               <View style={styles.glassTripHeader}>
-                <Pressable onPress={cycleSheetSnap} style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={styles.glassTripTitle} numberOfLines={1}>
-                    {activeTrip.name}
-                  </Text>
+                <Pressable
+                  onPress={() => {
+                    lightImpact();
+                    setRenaming(null);
+                    setSwitcherOpen(true);
+                  }}
+                  style={{ flex: 1, minWidth: 0 }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${activeTrip.name}. ${t('Switch, rename or add trips')}`}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Text style={[styles.glassTripTitle, { flexShrink: 1 }]} numberOfLines={1}>
+                      {activeTrip.name}
+                    </Text>
+                    <Ionicons name="chevron-down-circle" size={20} color="rgba(255,255,255,0.8)" />
+                    {tripCollections.length > 1 ? (
+                      <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12, fontWeight: '800' }}>
+                        {tripCollections.length} {t('trips')}
+                      </Text>
+                    ) : null}
+                  </View>
                   <Text style={styles.glassTripSub} numberOfLines={1}>
                     {formatFullDateIso(startDateIso)} · {orderedStopHotels.length}{' '}
                     {orderedStopHotels.length === 1 ? 'stop' : 'stops'} · {totalNights}n
@@ -1946,6 +2014,27 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 >
                   <Ionicons name="airplane" size={12} color="#FF8C5A" />
                   <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>{t('Flight')}</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    lightImpact();
+                    setImportOpen(true);
+                  }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                    backgroundColor: 'rgba(255,255,255,0.14)',
+                    borderWidth: 1,
+                    borderColor: '#FF8C5A',
+                    borderRadius: 999,
+                    paddingHorizontal: 10,
+                    paddingVertical: 6,
+                  }}
+                  accessibilityLabel={t('Import bookings')}
+                >
+                  <Ionicons name="download-outline" size={12} color="#FF8C5A" />
+                  <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>{t('Import')}</Text>
                 </Pressable>
 
                 {orderedStopHotels.map((h, idx) => {
@@ -2053,6 +2142,139 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       )}
 
       <SyncShareModal visible={syncOpen} onClose={() => setSyncOpen(false)} trip={activeTrip} />
+      <DateRangePicker
+        single
+        title={t('Trip start date')}
+        visible={startPickerOpen}
+        checkin={startDateIso}
+        checkout={startDateIso}
+        onClose={() => setStartPickerOpen(false)}
+        onDone={(d) => {
+          setStartPickerOpen(false);
+          if (activeTrip) updateActiveMeta(activeTrip.id, (cur) => ({ ...cur, startDate: d }));
+        }}
+      />
+
+      {/* Trip switcher: every trip, rename, new trip */}
+      <Modal visible={switcherOpen} transparent animationType="slide" onRequestClose={() => setSwitcherOpen(false)}>
+        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' }} onPress={() => setSwitcherOpen(false)} />
+        <View
+          style={{
+            backgroundColor: sc.pageBg,
+            borderTopLeftRadius: 26,
+            borderTopRightRadius: 26,
+            padding: 18,
+            paddingBottom: insets.bottom + 16,
+            maxHeight: '80%',
+            width: '100%',
+            maxWidth: 620,
+            alignSelf: 'center',
+          }}
+        >
+          <View style={styles.modalHead}>
+            <Text style={[styles.modalTitle, { color: sc.ink }]}>{t('My trips')}</Text>
+            <Pressable onPress={() => setSwitcherOpen(false)} hitSlop={10} accessibilityLabel={t('Close')}>
+              <Ionicons name="close" size={22} color={sc.ink} />
+            </Pressable>
+          </View>
+          <ScrollView style={{ marginTop: 6 }} keyboardShouldPersistTaps="handled">
+            {tripCollections.map((trip) => {
+              const on = trip.id === activeTrip?.id;
+              const editing = renaming?.id === trip.id;
+              return (
+                <View
+                  key={trip.id}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 10,
+                    paddingVertical: 10,
+                    paddingHorizontal: 12,
+                    marginBottom: 8,
+                    borderRadius: 16,
+                    borderWidth: 1.5,
+                    borderColor: on ? sc.orange : sc.cardBorder,
+                    backgroundColor: sc.cardBg,
+                  }}
+                >
+                  {editing ? (
+                    <TextInput
+                      value={renaming.name}
+                      onChangeText={(v) => setRenaming({ id: trip.id, name: v })}
+                      autoFocus
+                      selectTextOnFocus
+                      returnKeyType="done"
+                      maxLength={60}
+                      onSubmitEditing={() => {
+                        const n = renaming.name.trim();
+                        if (n) renameTripCollection(trip.id, n);
+                        setRenaming(null);
+                      }}
+                      style={[styles.input, { flex: 1, marginVertical: 0, backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
+                      accessibilityLabel={t('Trip name')}
+                    />
+                  ) : (
+                    <Pressable
+                      style={{ flex: 1, minWidth: 0 }}
+                      onPress={() => {
+                        lightImpact();
+                        setSelectedTripId(trip.id);
+                        setSwitcherOpen(false);
+                      }}
+                      accessibilityRole="button"
+                    >
+                      <Text style={{ color: sc.ink, fontSize: 16, fontWeight: '800' }} numberOfLines={1}>
+                        {trip.name}
+                      </Text>
+                      <Text style={{ color: sc.sub, fontSize: 13, marginTop: 2 }}>
+                        {trip.hotelIds.length} {trip.hotelIds.length === 1 ? t('hotel') : t('hotels')}
+                        {on ? ` · ${t('Open now')}` : ''}
+                      </Text>
+                    </Pressable>
+                  )}
+                  {editing ? (
+                    <Pressable
+                      onPress={() => {
+                        lightImpact();
+                        const n = renaming.name.trim();
+                        if (n) renameTripCollection(trip.id, n);
+                        setRenaming(null);
+                      }}
+                      style={[styles.doneBtn, { backgroundColor: sc.orange }]}
+                      accessibilityRole="button"
+                    >
+                      <Text style={styles.doneBtnText}>{t('Save')}</Text>
+                    </Pressable>
+                  ) : (
+                    <Pressable
+                      onPress={() => {
+                        lightImpact();
+                        setRenaming({ id: trip.id, name: trip.name });
+                      }}
+                      hitSlop={8}
+                      style={[styles.miniBtn, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
+                      accessibilityLabel={`${t('Rename')} ${trip.name}`}
+                    >
+                      <Ionicons name="pencil" size={15} color={sc.ink} />
+                    </Pressable>
+                  )}
+                </View>
+              );
+            })}
+          </ScrollView>
+          <Pressable
+            onPress={() => {
+              lightImpact();
+              setSwitcherOpen(false);
+              setTimeout(() => setCreateOpen(true), 300);
+            }}
+            style={[styles.primaryCta, { backgroundColor: sc.orange, marginTop: 6 }]}
+            accessibilityRole="button"
+          >
+            <Text style={styles.primaryCtaText}>+ {t('New trip')}</Text>
+          </Pressable>
+        </View>
+      </Modal>
       <BookingImportModal
         visible={importOpen}
         onClose={() => {
@@ -2341,6 +2563,36 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 </Pressable>
               </View>
               <Text style={[styles.sub, { color: sc.sub }]}>{rateEditor.hotel.name}</Text>
+              {(() => {
+                const st = schedule.find((x) => x.hotel.id === rateEditor.hotel.id);
+                if (!st) return null;
+                return (
+                  <View style={{ gap: 6 }}>
+                    <Text style={[styles.sub, { color: sc.sub }]}>
+                      {st.isLive && st.liveRate
+                        ? `${t('Live price is the cheapest available room for 2 adults')}, ${st.rangeLabel} (${st.nights}n). ${t('Change the trip start date or nights to move these dates, or type your own rate below.')}`
+                        : `${t('This stop is')} ${st.rangeLabel} (${st.nights}n). ${t('Type the nightly rate you were quoted.')}`}
+                    </Text>
+                    <Pressable
+                      onPress={() => {
+                        lightImpact();
+                        setRateEditor(null);
+                        router.push({
+                          pathname: '/hotel/[id]',
+                          params: { id: baseHotelId(rateEditor.hotel.id), when: exactDatesKey(st.checkIn, st.checkOut) },
+                        });
+                      }}
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6 }}
+                      accessibilityRole="button"
+                    >
+                      <Ionicons name="calendar-outline" size={15} color={sc.orange} />
+                      <Text style={{ color: sc.orange, fontWeight: '800', fontSize: 14 }}>
+                        {t('Check live prices for any dates')}
+                      </Text>
+                    </Pressable>
+                  </View>
+                );
+              })()}
               <TextInput
                 value={rateEditor.rate}
                 onChangeText={(v) => setRateEditor({ ...rateEditor, rate: v })}
@@ -2579,6 +2831,18 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             onPress={() => {}}
           >
             <Text style={[styles.modalTitle, { color: sc.ink }]}>Export &amp; Trip Options</Text>
+
+            <Pressable
+              onPress={() => {
+                setActionsMenuOpen(false);
+                if (activeTrip) setRenaming({ id: activeTrip.id, name: activeTrip.name });
+                setSwitcherOpen(true);
+              }}
+              style={[styles.secondaryCta, { justifyContent: 'flex-start', paddingVertical: 13, backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>{t('Rename trip · All my trips · New trip')}</Text>
+            </Pressable>
 
             <Pressable
               onPress={() => {

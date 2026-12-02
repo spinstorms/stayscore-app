@@ -14,7 +14,16 @@ import {
   shortDate,
   type TripDates,
 } from '../lib/dates';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { openExternalUrl } from '../lib/api';
+import {
+  fetchLiveStopRate,
+  getCurrencySymbol,
+  TRIP_CURRENCIES,
+  type LiveStopRate,
+  type TripCurrencyCode,
+} from '../lib/tripExport';
+import { DateRangePicker } from './DateRangePicker';
 import { Colors } from '../lib/theme';
 import { routes } from '../lib/nav';
 import { t } from '../lib/i18n';
@@ -24,7 +33,18 @@ import { t } from '../lib/i18n';
  * New Year, Valentine's, Easter, summer), remembered between hotels, and carried into the
  * booking link. `when` preselects a quick date (from the Holidays screen or a ?when= link).
  */
-export function WhenBox({ bookingUrl, priceFrom, when }: { bookingUrl?: string; priceFrom?: string; when?: string }) {
+export function WhenBox({
+  bookingUrl,
+  priceFrom,
+  when,
+  nuiteeHotelId,
+}: {
+  bookingUrl?: string;
+  priceFrom?: string;
+  when?: string;
+  /** when set, shows the live room price for the chosen dates */
+  nuiteeHotelId?: string;
+}) {
   const router = useRouter();
   const quick = useMemo(() => quickDates(), []);
   const [dates, setDates] = useState<TripDates>(() => {
@@ -61,7 +81,38 @@ export function WhenBox({ bookingUrl, priceFrom, when }: { bookingUrl?: string; 
     saveDates(d);
   };
 
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [currency, setCurrency] = useState<TripCurrencyCode>('GBP');
+  const [live, setLive] = useState<{ state: 'idle' | 'loading' | 'none' | 'ok'; rate?: LiveStopRate }>({ state: 'idle' });
+
+  useEffect(() => {
+    AsyncStorage.getItem('stayodds_trip_currency_v1')
+      .then((c) => {
+        if (c && TRIP_CURRENCIES.some((x) => x.code === c)) setCurrency(c as TripCurrencyCode);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    if (!nuiteeHotelId || !picked || !isValidRange(dates)) {
+      setLive({ state: 'idle' });
+      return;
+    }
+    let alive = true;
+    setLive({ state: 'loading' });
+    fetchLiveStopRate(nuiteeHotelId, dates.checkin, dates.checkout, currency, dates.adults)
+      .then((r) => {
+        if (alive) setLive(r ? { state: 'ok', rate: r } : { state: 'none' });
+      })
+      .catch(() => alive && setLive({ state: 'none' }));
+    return () => {
+      alive = false;
+    };
+  }, [nuiteeHotelId, picked, dates.checkin, dates.checkout, dates.adults, currency]);
+
   const label = picked ? rangeLabel(dates) : '';
+  const isCustom = picked && !quick.some((q) => q.checkin === dates.checkin && q.checkout === dates.checkout);
+  const money = (n: number) => `${getCurrencySymbol(currency)}${Math.round(n).toLocaleString('en-GB')}`;
   const url = bookingUrl ? datedBookingUrl(bookingUrl, dates) : '';
 
   return (
@@ -71,6 +122,19 @@ export function WhenBox({ bookingUrl, priceFrom, when }: { bookingUrl?: string; 
         {label ? <Text style={styles.picked}>{label}</Text> : null}
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickRow}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('Pick your own dates')}
+          onPress={() => setPickerOpen(true)}
+          style={[styles.chip, isCustom && styles.chipOn]}
+        >
+          <Text style={[styles.chipLabel, isCustom && styles.chipLabelOn]}>
+            <Ionicons name="calendar-outline" size={13} /> {t('Your dates')}
+          </Text>
+          <Text style={[styles.chipDates, isCustom && styles.chipDatesOn]}>
+            {isCustom ? `${shortDate(dates.checkin)} – ${shortDate(dates.checkout)}` : t('Pick any dates')}
+          </Text>
+        </Pressable>
         {quick.map((q) => {
           const on = picked && q.checkin === dates.checkin && q.checkout === dates.checkout;
           return (
@@ -112,6 +176,39 @@ export function WhenBox({ bookingUrl, priceFrom, when }: { bookingUrl?: string; 
           <Text style={styles.holidaysLinkText}>{t("Holiday ideas →")}</Text>
         </Pressable>
       </View>
+      {nuiteeHotelId && picked ? (
+        <View style={styles.liveBox} accessibilityLiveRegion="polite">
+          {live.state === 'loading' ? (
+            <Text style={styles.liveMuted}>{t('Checking live prices…')}</Text>
+          ) : live.state === 'ok' && live.rate ? (
+            <>
+              <Text style={styles.liveBig}>
+                {t('Live')} · {money(live.rate.total)}{' '}
+                <Text style={styles.liveSmall}>
+                  ({live.rate.nights} {live.rate.nights === 1 ? t('night') : t('nights')} · {money(live.rate.perNight)}/{t('night')}
+                  {live.rate.refundable ? ` · ${t('Refundable')}` : ''})
+                </Text>
+              </Text>
+              <Text style={styles.liveMuted}>
+                {t('Cheapest available room for')} {dates.adults} {dates.adults === 1 ? t('adult') : t('adults')},{' '}
+                {shortDate(dates.checkin)} – {shortDate(dates.checkout)}. {t('Taxes and room type can change the final price.')}
+              </Text>
+            </>
+          ) : live.state === 'none' ? (
+            <Text style={styles.liveMuted}>{t('No live rooms returned for these dates. Try other dates or check prices below.')}</Text>
+          ) : null}
+        </View>
+      ) : null}
+      <DateRangePicker
+        visible={pickerOpen}
+        checkin={picked ? dates.checkin : undefined}
+        checkout={picked ? dates.checkout : undefined}
+        onClose={() => setPickerOpen(false)}
+        onDone={(ci, co) => {
+          setPickerOpen(false);
+          update({ checkin: ci, checkout: co, adults: dates.adults });
+        }}
+      />
       {bookingUrl ? (
         <Pressable style={styles.btnPrice} onPress={() => openExternalUrl(url)}>
           <Text style={styles.btnPriceText}>
@@ -163,4 +260,8 @@ const styles = StyleSheet.create({
   holidaysLinkText: { fontSize: 13, fontWeight: '700', color: Colors.accentDark },
   btnPrice: { backgroundColor: '#16A34A', borderRadius: 12, minHeight: 46, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   btnPriceText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  liveBox: { backgroundColor: '#ECFDF3', borderRadius: 12, padding: 11, gap: 3 },
+  liveBig: { fontSize: 16, fontWeight: '900', color: '#166534' },
+  liveSmall: { fontSize: 13, fontWeight: '700', color: '#166534' },
+  liveMuted: { fontSize: 12.5, color: '#3F5D49', lineHeight: 17 },
 });

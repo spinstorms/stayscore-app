@@ -138,7 +138,8 @@ export function HotelDetailContent({
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [detailsY, setDetailsY] = useState(0);
   const [tabsH, setTabsH] = useState(0);
-  const [tab, setTab] = useState<DetailTab>('scores');
+  // a trip stop opens straight on Prices with its exact dates (when=YYYY-MM-DD_YYYY-MM-DD)
+  const [tab, setTab] = useState<DetailTab>(() => (when && when.includes('_') ? 'prices' : 'scores'));
   const [photoAt, setPhotoAt] = useState<number | null>(null);
   const jumpToDetails = () => scrollRef.current?.scrollTo({ y: Math.max(0, detailsY - 8), animated: true });
   const [showExplainer, setShowExplainer] = useState(false);
@@ -1720,6 +1721,7 @@ export function HotelDetailContent({
             bookingUrl={hotel.bookingUrl}
             priceFrom={hotel.priceRange ? hotel.priceRange.replace(/\s*\/\s*night/i, '') : undefined}
             when={when}
+            nuiteeHotelId={hotel.nuiteeHotelId || undefined}
           />
           <View style={[styles.vipBox, { backgroundColor: isDark ? '#2B2521' : '#FAF6F0', borderColor: sc.border }]}>
             <Ionicons name="sparkles-outline" size={14} color={sc.sub} />

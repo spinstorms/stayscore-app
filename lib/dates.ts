@@ -5,7 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  * quick dates are the next upcoming occurrence of each, worked out from today, and the
  * chosen dates are remembered and carried into booking links.
  */
-export type QuickDateKey = 'weekend' | 'christmas' | 'newyear' | 'valentines' | 'easter' | 'summer';
+export type QuickDateKey = 'weekend' | 'christmas' | 'newyear' | 'valentines' | 'easter' | 'summer' | 'custom';
 
 export interface QuickDate {
   key: QuickDateKey;
@@ -78,7 +78,16 @@ export function holidayDates(): QuickDate[] {
 }
 
 export function findQuickDate(key?: string | null): QuickDate | undefined {
-  return key ? quickDates().find((q) => q.key === key) : undefined;
+  if (!key) return undefined;
+  // exact dates from a trip stop: "YYYY-MM-DD_YYYY-MM-DD"
+  const m = /^(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})$/.exec(key);
+  if (m && m[2] > m[1]) return { key: 'custom', label: 'Your dates', checkin: m[1], checkout: m[2] };
+  return quickDates().find((q) => q.key === key);
+}
+
+/** Link param for exact dates, read back by findQuickDate. */
+export function exactDatesKey(checkin: string, checkout: string): string {
+  return `${checkin}_${checkout}`;
 }
 
 export function defaultDates(): TripDates {

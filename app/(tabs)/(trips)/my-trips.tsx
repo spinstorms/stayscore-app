@@ -1,5 +1,15 @@
+import React from 'react';
 import { lazyTab } from '../../../components/LazyTab';
-import { withRailShortcuts } from '../../../components/RailShortcuts';
-import { TripsBuilderScreen } from '../../../components/TripsBuilderScreen';
+import { TripsToolbar } from '../../../components/RailShortcuts';
+import { sendTripsCommand, TripsBuilderScreen } from '../../../components/TripsBuilderScreen';
 
-export default lazyTab(withRailShortcuts(TripsBuilderScreen));
+function MyTrips() {
+  return (
+    <>
+      <TripsToolbar onCommand={sendTripsCommand} />
+      <TripsBuilderScreen />
+    </>
+  );
+}
+
+export default lazyTab(MyTrips);

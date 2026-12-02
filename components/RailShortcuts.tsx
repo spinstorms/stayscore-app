@@ -94,3 +94,44 @@ export function withRailShortcuts<P extends object>(Screen: React.ComponentType<
   WithShortcuts.displayName = `WithShortcuts(${Screen.displayName || Screen.name || 'Screen'})`;
   return WithShortcuts;
 }
+
+/**
+ * Trips screen version of the shortcut button: the button itself imports bookings (the most
+ * useful action there), and the menu beside it holds trips, sharing and the other pages.
+ */
+export function TripsToolbar({ onCommand }: { onCommand: (c: 'import' | 'trips' | 'share') => void }) {
+  const router = useRouter();
+  if (!IOS) return null;
+  return (
+    <Stack.Toolbar placement="left">
+      <Stack.Toolbar.Button
+        icon="square.and.arrow.down"
+        accessibilityLabel={t('Import bookings')}
+        onPress={() => onCommand('import')}
+      />
+      <Stack.Toolbar.Menu icon="ellipsis.circle" accessibilityLabel={t('Trips and more')}>
+        <Stack.Toolbar.MenuAction icon="square.and.arrow.down" onPress={() => onCommand('import')}>
+          {t('Import bookings')}
+        </Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction icon="suitcase" onPress={() => onCommand('trips')}>
+          {t('My trips · rename · new trip')}
+        </Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction icon="person.2" onPress={() => onCommand('share')}>
+          {t('Plan together · sync devices')}
+        </Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction icon="chart.bar" onPress={() => router.push(routes.insights() as never)}>
+          {t('Insights')}
+        </Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction icon="play.circle" onPress={() => router.push(routes.watch() as never)}>
+          {t('Watch our stays')}
+        </Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction icon="tag" onPress={() => router.push(routes.deals() as never)}>
+          {t('Deals')}
+        </Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction icon="gift" onPress={() => router.push(routes.holidays() as never)}>
+          {t('Holiday dates')}
+        </Stack.Toolbar.MenuAction>
+      </Stack.Toolbar.Menu>
+    </Stack.Toolbar>
+  );
+}
