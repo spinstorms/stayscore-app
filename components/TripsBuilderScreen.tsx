@@ -7,7 +7,7 @@ import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -288,6 +288,13 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       [tripId]: patch(prev[tripId] || { ...EMPTY_META }),
     }));
   };
+
+  // Home's trip cards open the Trip Planner on that trip
+  const linkParams = useLocalSearchParams<{ trip?: string }>();
+  useEffect(() => {
+    const want = typeof linkParams.trip === 'string' ? linkParams.trip : '';
+    if (want && tripCollections.some((c) => c.id === want)) setSelectedTripId(want);
+  }, [linkParams.trip, tripCollections]);
 
   useEffect(() => {
     if (!tripCollections.length) {

@@ -27,6 +27,9 @@ import { openWhatsNew, WelcomeTour } from './WelcomeTour';
 import { FeatureTip } from './FeatureTip';
 import { GuideSheet, openGuide } from './GuideSheet';
 import { AndroidTripHero } from './AndroidTripHero';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { SHOWCASE_TRIP_ID } from '../lib/store';
+import { TripSpotlightCarousel } from './TripSpotlightCarousel';
 
 const guest = (h: Hotel) => h.verifiedGuest?.licensed?.normalized100 ?? 0;
 const SHOW = 24;
@@ -370,6 +373,32 @@ export function TripHome() {
       avgOdds: avg,
     };
   }, [tripCollections, hotels]);
+
+  // trip start dates live in the Trip Planner's saved plan; soonest trip first, example trip only when you have none
+  const [tripStarts, setTripStarts] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!focused) return;
+    AsyncStorage.getItem('stayodds_trip_plan_meta_v2')
+      .then((raw) => {
+        const meta = raw ? (JSON.parse(raw) as Record<string, { startDate?: string }>) : {};
+        const out: Record<string, string> = {};
+        for (const [id, m] of Object.entries(meta || {})) if (m?.startDate) out[id] = m.startDate;
+        setTripStarts(out);
+      })
+      .catch(() => {});
+  }, [focused, tripCollections]);
+  const upcomingTrips = useMemo(() => {
+    const own = tripCollections.filter((tr) => tr.id !== SHOWCASE_TRIP_ID && tr.hotelIds.length > 0);
+    const list = own.length ? own : tripCollections.filter((tr) => tr.hotelIds.length > 0).slice(0, 1);
+    const today = new Date().toISOString().slice(0, 10);
+    const key = (id: string) => {
+      const d = tripStarts[id];
+      return d && d >= today ? d : d ? `9${d}` : '99999';
+    };
+    return [...list]
+      .sort((x, y) => key(x.id).localeCompare(key(y.id)))
+      .map((tr) => ({ trip: tr, start: tripStarts[tr.id] }));
+  }, [tripCollections, tripStarts]);
 
   const bannerHeight = Math.max(twoCol ? 236 : 214, insets.top + (twoCol ? 180 : 164));
 
@@ -782,72 +811,18 @@ export function TripHome() {
 
             {/* Single Calm 2-Card Spotlight Pairing (Side-by-side on Duo/Tablet, stacked on Phone) */}
             <View style={twoCol ? styles.grid : { gap: 14 }}>
-              {/* Card 1: 3D Trip Route Photo Spotlight */}
-              {(() => {
-                const spotlightTrip = tripCollections[0];
-                const stopIds = spotlightTrip?.hotelIds ?? [];
-                const stopHotels = stopIds
-                  .map((id) => hotels.find((h) => h.id === id))
-                  .filter((h): h is Hotel => Boolean(h));
-                const coverHotel = stopHotels[0] || topRatedHotels[0]?.hotel;
-                const routeLine = stopHotels.length
-                  ? stopHotels.slice(0, 3).map((h) => h.name.split(',')[0]).join(' → ')
-                  : t('Build & explore your multi-hotel route on our 3D globe.');
-                return (
-                  <Pressable
-                    onPress={() => {
-                      lightImpact();
-                      router.push(routes.trips() as never);
-                    }}
-                    style={[
-                      twoCol ? styles.cardHalf : { width: '100%' },
-                      {
-                        minHeight: 280,
-                        borderRadius: 24,
-                        overflow: 'hidden',
-                        backgroundColor: '#1D1916',
-                        padding: 16,
-                        justifyContent: 'space-between',
-                        shadowColor: '#1B1A17',
-                        shadowOpacity: 0.16,
-                        shadowRadius: 16,
-                        shadowOffset: { width: 0, height: 8 },
-                        elevation: 6,
-                      },
-                    ]}
-                  >
-                    {coverHotel?.thumbnail ? (
-                      <ExpoImage
-                        source={resolveHotelPhotoSource(coverHotel.id, coverHotel.thumbnail)}
-                        style={StyleSheet.absoluteFill}
-                        contentFit="cover"
-                        cachePolicy="memory-disk"
-                      />
-                    ) : null}
-                    <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.38)' }]} />
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 2 }}>
-                      <View style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-                        <Text style={{ color: '#FFFFFF', fontSize: 10.5, fontWeight: '900', letterSpacing: 0.8 }}>
-                          {t('3D TRIP PLANNER')}
-                        </Text>
-                      </View>
-                      <View style={{ backgroundColor: 'rgba(20,18,16,0.72)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-                        <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>
-                          {stopIds.length > 0 ? `${stopIds.length} stops` : t('Open route')}
-                        </Text>
-                      </View>
-                    </View>
-                    <View style={{ zIndex: 2, backgroundColor: 'rgba(20,18,16,0.74)', borderRadius: 16, padding: 13, gap: 3 }}>
-                      <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900', letterSpacing: -0.3 }} numberOfLines={1}>
-                        {spotlightTrip ? spotlightTrip.name : t('Multi-Hotel Trip Planner')}
-                      </Text>
-                      <Text style={{ color: 'rgba(255,255,255,0.84)', fontSize: 12.5, fontWeight: '600' }} numberOfLines={2}>
-                        {routeLine}
-                      </Text>
-                    </View>
-                  </Pressable>
-                );
-              })()}
+              {/* Card 1: your trips, soonest first — swipe sideways when there's more than one */}
+              <View style={twoCol ? styles.cardHalf : { width: '100%' }}>
+                <TripSpotlightCarousel
+                  trips={upcomingTrips}
+                  hotels={hotels}
+                  fallbackHotel={topRatedHotels[0]?.hotel}
+                  onOpen={(tripId) => {
+                    lightImpact();
+                    router.push({ pathname: routes.trips() as never, params: tripId ? { trip: tripId } : {} } as never);
+                  }}
+                />
+              </View>
 
               {/* Card 2: The Uncharted Itinerary YouTube Spotlight (clean hotel photo or destination area photo, never busy YT thumbnail) */}
               {videos.length ? (() => {

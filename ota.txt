@@ -79,3 +79,4 @@ Remove rating dates
 2026-12-02T16:26:44Z watch/holidays redesign, More menu, hero legibility, dock fix
 2026-12-02T16:42:26Z lock screen countdown auto-start + clearer message
 2026-12-02T16:44:40Z pick hotels sheet clear of side status bar
+2026-12-02T16:51:27Z home: all upcoming trips, soonest first, swipeable, sharper photos
