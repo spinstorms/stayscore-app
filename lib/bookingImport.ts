@@ -179,7 +179,7 @@ function bookingRefNear(text: string): string | undefined {
 }
 
 /** "2h 15m" from local departure/arrival times and both airports' time zones. */
-function flightDuration(date?: string, dep?: string, arr?: string, from?: string, to?: string): string | undefined {
+export function flightDuration(date?: string, dep?: string, arr?: string, from?: string, to?: string): string | undefined {
   const fz = airportTimeZone(from);
   const tz = airportTimeZone(to);
   if (!date || !dep || !arr || !fz || !tz) return undefined;

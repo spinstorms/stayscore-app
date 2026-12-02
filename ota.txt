@@ -91,3 +91,4 @@ Remove rating dates
 2026-12-02T18:08:22Z welcome tour explains StayOdds with the live hotel count; Suggest a hotel and Send feedback everywhere (tour, Home, Guide, More)
 2026-12-02T18:10:52Z flights show landing time locally and at home (home time zone setting), live status link, exact plane progress
 2026-12-02T18:29:56Z flight import reads airport names (Heathrow, Keflavik), arrival times and flight length; rows show times, length, terminal and landing time at home; home airport from time zone
+2026-12-02T18:36:42Z flight number fills in the airports (free public route lookup); big clear flight times strip: local depart/land, flight length, home time and time difference

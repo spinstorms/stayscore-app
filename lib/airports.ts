@@ -183,7 +183,34 @@ export function airportByCode(code?: string | null): Airport | null {
   if (!code) return null;
   const c = code.trim().toUpperCase();
   const a = A[c];
-  return a ? { code: c, lat: a[0], lng: a[1], name: a[2] } : null;
+  if (a) return { code: c, lat: a[0], lng: a[1], name: a[2] };
+  const x = EXTRA[c];
+  return x ? { code: c, lat: x.lat, lng: x.lng, name: x.name } : null;
+}
+
+/** Airports learned at run time (from the public flight-route lookup), beyond the bundled list. */
+const EXTRA: Record<string, { lat: number; lng: number; name: string; tz?: string }> = {};
+const COUNTRY_TZ: Record<string, string> = {
+  GB: 'Europe/London', IE: 'Europe/Dublin', IS: 'Atlantic/Reykjavik', FR: 'Europe/Paris', DE: 'Europe/Berlin',
+  IT: 'Europe/Rome', ES: 'Europe/Madrid', PT: 'Europe/Lisbon', NL: 'Europe/Amsterdam', BE: 'Europe/Brussels',
+  CH: 'Europe/Zurich', AT: 'Europe/Vienna', SE: 'Europe/Stockholm', NO: 'Europe/Oslo', DK: 'Europe/Copenhagen',
+  FI: 'Europe/Helsinki', PL: 'Europe/Warsaw', CZ: 'Europe/Prague', HU: 'Europe/Budapest', GR: 'Europe/Athens',
+  HR: 'Europe/Zagreb', TR: 'Europe/Istanbul', CY: 'Asia/Nicosia', MT: 'Europe/Malta', MA: 'Africa/Casablanca',
+  EG: 'Africa/Cairo', ZA: 'Africa/Johannesburg', KE: 'Africa/Nairobi', TZ: 'Africa/Dar_es_Salaam', RW: 'Africa/Kigali',
+  AE: 'Asia/Dubai', QA: 'Asia/Qatar', SA: 'Asia/Riyadh', OM: 'Asia/Muscat', BH: 'Asia/Bahrain', IL: 'Asia/Jerusalem',
+  JO: 'Asia/Amman', IN: 'Asia/Kolkata', LK: 'Asia/Colombo', MV: 'Indian/Maldives', MU: 'Indian/Mauritius',
+  SC: 'Indian/Mahe', TH: 'Asia/Bangkok', VN: 'Asia/Ho_Chi_Minh', KH: 'Asia/Phnom_Penh', SG: 'Asia/Singapore',
+  MY: 'Asia/Kuala_Lumpur', PH: 'Asia/Manila', HK: 'Asia/Hong_Kong', MO: 'Asia/Macau', TW: 'Asia/Taipei',
+  CN: 'Asia/Shanghai', JP: 'Asia/Tokyo', KR: 'Asia/Seoul', NZ: 'Pacific/Auckland', FJ: 'Pacific/Fiji',
+  PF: 'Pacific/Tahiti', JM: 'America/Jamaica', BS: 'America/Nassau', BB: 'America/Barbados', CR: 'America/Costa_Rica',
+  CO: 'America/Bogota', PE: 'America/Lima', AR: 'America/Argentina/Buenos_Aires', CL: 'America/Santiago',
+};
+
+/** Remember an airport we didn't bundle, with its time zone when the country has just one. */
+export function registerAirport(code: string, lat: number, lng: number, name: string, countryIso?: string): void {
+  const c = code.trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(c) || A[c]) return;
+  EXTRA[c] = { lat, lng, name, tz: countryIso ? COUNTRY_TZ[countryIso.toUpperCase()] : undefined };
 }
 
 function km(aLat: number, aLng: number, bLat: number, bLng: number): number {
@@ -286,7 +313,9 @@ const TZ: Record<string, string> = {
 };
 
 export function airportTimeZone(code?: string | null): string | null {
-  return code ? TZ[code.trim().toUpperCase()] ?? null : null;
+  if (!code) return null;
+  const c = code.trim().toUpperCase();
+  return TZ[c] ?? EXTRA[c]?.tz ?? null;
 }
 
 /** The phone's own time zone (e.g. Europe/London); used as "home" unless the user picks another. */

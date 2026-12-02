@@ -114,6 +114,14 @@ export interface LegTimes {
   diffLabel?: string;
   /** HH:MM local arrival (no day marker), to save on the leg */
   arriveHHMM?: string;
+  /** departure in the departure airport's own time, e.g. "07:25" */
+  departLocal?: string;
+  /** departure place short name, e.g. "London" */
+  departPlace?: string;
+  /** flight length, e.g. "3h 15m" (from the duration, or worked out from the times) */
+  durationLabel?: string;
+  /** departure place vs home, e.g. "+8h" */
+  departDiffLabel?: string;
 }
 
 type LegLike = { date?: string; departTime?: string; arriveTime?: string; duration?: string; fromCode?: string; toCode?: string };
@@ -129,6 +137,12 @@ export function legTimes(leg: LegLike | undefined | null, homeZone: string): Leg
     out.arrivePlace = zoneShortName(toZ);
     out.diffLabel = zoneDifferenceLabel(homeZone, toZ);
   }
+  if (fromZ) {
+    out.departPlace = zoneShortName(fromZ);
+    out.departDiffLabel = zoneDifferenceLabel(homeZone, fromZ);
+  }
+  if (leg.departTime) out.departLocal = leg.departTime;
+  if (leg.duration && parseDurationMinutes(leg.duration)) out.durationLabel = leg.duration;
   if (!leg.date || !leg.departTime || !fromZ) return out;
   const dep = localTimeToDate(leg.date, leg.departTime, fromZ);
   if (!dep) return out;
@@ -144,6 +158,10 @@ export function legTimes(leg: LegLike | undefined | null, homeZone: string): Leg
   }
   if (!arr) return out;
   out.arrive = arr;
+  if (!out.durationLabel) {
+    const m = Math.round((arr.getTime() - dep.getTime()) / 60000);
+    if (m > 0 && m < 36 * 60) out.durationLabel = `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
+  }
   if (toZ) {
     out.arriveLocal = formatInZone(arr, toZ, leg.date);
     out.arriveHHMM = formatInZone(arr, toZ);

@@ -69,6 +69,9 @@ import { BookingImportModal } from './BookingImportModal';
 import { bookingComSearchUrl, datedBookingUrl, exactDatesKey, isOwnSiteUrl } from '../lib/dates';
 import { LivePriceBreakdown } from './LivePriceBreakdown';
 import { type Airport, airportByCode, airportsInText, homeAirportGuess, nearestAirport } from '../lib/airports';
+import FlightTimesStrip from './FlightTimesStrip';
+import { lookupFlightRoute, normaliseFlightNumber, primeFlightRoutes } from '../lib/flightLookup';
+import { flightDuration } from '../lib/bookingImport';
 import { HOME_ZONES, homeZoneLabel, legTimes, legTimesLine, setHomeTimeZone, useHomeTimeZone } from '../lib/homeTime';
 import { DateRangePicker } from './DateRangePicker';
 import { FeatureTip } from './FeatureTip';
@@ -822,6 +825,59 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     warnText: isDark ? '#FCD34D' : '#92400E',
   };
 
+  const stripColors = {
+    ink: sc.ink,
+    sub: sc.sub,
+    accent: isDark ? '#38BDF8' : '#0369A1',
+    bg: sc.cardBg,
+    border: sc.cardBorder,
+  };
+
+  // Flight number → airports, from a free public route database (no key, no cost), cached on the phone.
+  const [routeNote, setRouteNote] = useState<string | null>(null);
+  const [routeBusy, setRouteBusy] = useState(false);
+  const prefillCodesRef = useRef<string | null>(null);
+  const legEditorOpen = !!legEditor;
+  useEffect(() => {
+    primeFlightRoutes();
+  }, []);
+  useEffect(() => {
+    prefillCodesRef.current = legEditor ? `${legEditor.fromCode}|${legEditor.toCode}` : null;
+    setRouteNote(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [legEditorOpen]);
+  const findFlightRoute = async (force: boolean) => {
+    const ed = legEditor;
+    if (!ed || (ed.mode !== 'flight' && ed.mode !== 'seaplane')) return;
+    const fn = normaliseFlightNumber(ed.carrier);
+    if (!fn) return;
+    const codes = `${ed.fromCode}|${ed.toCode}`;
+    const guessOnly = !ed.base?.fromCode && !ed.base?.toCode && codes === prefillCodesRef.current;
+    if (!force && !(!ed.fromCode && !ed.toCode) && !guessOnly) return;
+    setRouteBusy(true);
+    const r = await lookupFlightRoute(fn);
+    setRouteBusy(false);
+    if (!r) {
+      if (force) setRouteNote(t('Couldn’t find {flight} in the public flight database. Add the airports from your booking.', { flight: fn }));
+      return;
+    }
+    setLegEditor((cur) => (cur ? { ...cur, fromCode: r.fromCode, toCode: r.toCode } : cur));
+    prefillCodesRef.current = `${r.fromCode}|${r.toCode}`;
+    setRouteNote(
+      t('{flight} usually flies {from} → {to}. Routes can change by season, so check it matches your booking.', {
+        flight: fn,
+        from: r.fromCity ? `${r.fromCity} (${r.fromCode})` : r.fromCode,
+        to: r.toCity ? `${r.toCity} (${r.toCode})` : r.toCode,
+      })
+    );
+  };
+  useEffect(() => {
+    if (!legEditor || !normaliseFlightNumber(legEditor.carrier)) return;
+    const tm = setTimeout(() => void findFlightRoute(false), 700);
+    return () => clearTimeout(tm);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [legEditor?.carrier, legEditor?.mode]);
+
   const shiftStartDate = (tripId: string, days: number) => {
     lightImpact();
     const nextIso = addDaysIso(startDateIso, days);
@@ -1012,6 +1068,29 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   };
 
   /** Adds what the booking import found: hotels (with their dates and nights) and the transport between them. */
+  // flights in an import with no airports (e.g. just "BA 800" on a screenshot) get them from the free route lookup
+  const applyImportWithRoutes = async (items: ImportedItem[]) => {
+    const out = await Promise.all(
+      items.map(async (it) => {
+        if (it.kind !== 'transport' || it.mode !== 'flight' || (it.fromCode && it.toCode)) return it;
+        const r = await lookupFlightRoute(it.code || it.carrier);
+        if (!r) return it;
+        const ok =
+          (!it.fromCode && !it.toCode) || (it.fromCode && it.fromCode === r.fromCode) || (it.toCode && it.toCode === r.toCode);
+        if (!ok) return it;
+        const fromCode = it.fromCode || r.fromCode;
+        const toCode = it.toCode || r.toCode;
+        return {
+          ...it,
+          fromCode,
+          toCode,
+          duration: it.duration || flightDuration(it.date, it.departTime, it.arriveTime, fromCode, toCode),
+        } as ImportedLeg;
+      })
+    );
+    applyImport(out);
+  };
+
   const applyImport = (items: ImportedItem[]) => {
     let tripOrNull: TripCollection | null = activeTrip;
     if (!tripOrNull) {
@@ -1418,7 +1497,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     .join(' · ') || t('Tap to add the time')}
                 </Text>
                 {(() => {
-                  const line = legTimesLine(legTimes(leg, homeZone));
+                  const lt = legTimes(leg, homeZone);
+                  if (leg.mode === 'flight' || leg.mode === 'seaplane')
+                    return <FlightTimesStrip compact lt={lt} fromCode={leg.fromCode} toCode={leg.toCode} colors={stripColors} />;
+                  const line = legTimesLine(lt);
                   return line ? (
                     <Text style={[styles.legMeta, { color: '#38BDF8', fontWeight: '700' }]} numberOfLines={1}>
                       {line}
@@ -1666,7 +1748,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                               .join(' · ') || 'Tap to add flight / transfer details'}
                           </Text>
                           {(() => {
-                            const line = legTimesLine(legTimes(leg, homeZone));
+                            const lt = legTimes(leg, homeZone);
+                            if (leg.mode === 'flight' || leg.mode === 'seaplane')
+                              return <FlightTimesStrip compact lt={lt} fromCode={leg.fromCode} toCode={leg.toCode} colors={stripColors} />;
+                            const line = legTimesLine(lt);
                             return line ? (
                               <Text style={[styles.legMeta, { color: '#38BDF8', fontWeight: '700' }]} numberOfLines={1}>
                                 {line}
@@ -2563,7 +2648,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         tripName={activeTrip?.name}
         initialText={importInitial?.text}
         initialLabel={importInitial?.label}
-        onApply={applyImport}
+        onApply={(items) => void applyImportWithRoutes(items)}
       />
 
       {activeTrip && schedule.length > 0 ? (
@@ -2761,6 +2846,18 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 placeholderTextColor={sc.muted}
                 style={[styles.input, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
               />
+              {(legEditor.mode === 'flight' || legEditor.mode === 'seaplane') && normaliseFlightNumber(legEditor.carrier) ? (
+                <View style={{ gap: 4 }}>
+                  <Pressable onPress={() => void findFlightRoute(true)} hitSlop={8} accessibilityRole="button">
+                    <Text style={{ color: sc.orange, fontSize: 12.5, fontWeight: '800' }}>
+                      {routeBusy
+                        ? t('Looking up {flight}…', { flight: normaliseFlightNumber(legEditor.carrier) || '' })
+                        : t('✈ Fill in the airports for {flight}', { flight: normaliseFlightNumber(legEditor.carrier) || '' })}
+                    </Text>
+                  </Pressable>
+                  {routeNote ? <Text style={{ color: sc.sub, fontSize: 11.5 }}>{routeNote}</Text> : null}
+                </View>
+              ) : null}
 
               {(() => {
                 const sl = checkStarlinkStatus(legEditor.carrier);
@@ -2867,9 +2964,18 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   const line = legTimesLine(lt);
                   return (
                     <View style={{ borderRadius: 12, padding: 10, backgroundColor: sc.pillBg, borderWidth: 1, borderColor: sc.cardBorder, gap: 4 }}>
-                      <Text style={{ color: sc.ink, fontSize: 13, fontWeight: '700' }}>
-                        {line || t('Add the date, departure time, duration and airports to see when you land, in local time and at home.')}
-                      </Text>
+                      {lt.departLocal && (lt.arriveLocal || lt.departPlace) ? (
+                        <FlightTimesStrip
+                          lt={lt}
+                          fromCode={legEditor.fromCode.trim().toUpperCase()}
+                          toCode={legEditor.toCode.trim().toUpperCase()}
+                          colors={stripColors}
+                        />
+                      ) : (
+                        <Text style={{ color: sc.ink, fontSize: 13, fontWeight: '700' }}>
+                          {line || t('Add the date, departure time, duration and airports to see when you land, in local time and at home.')}
+                        </Text>
+                      )}
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                         <Text style={{ color: sc.sub, fontSize: 12 }}>
                           {t('Home time: {zone}', { zone: homeZoneLabel(homeZone) })}
