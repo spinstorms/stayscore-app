@@ -113,3 +113,14 @@
 - `CLAUDE_HANDOVER` claims about "Apple/Google Design Award" are marketing labels, not awards; keep them out of store text.
 - `RELEASE-NEXT.md` is stale (talks about 1.0.1). Store text for 1.1.0 is in `store/RELEASE-1.1.0.md`.
 - Gemini commit pattern "bump version → OTA → restore version" is fragile; `runtimeVersion` follows `version`, so a wrong version silently strands an OTA.
+
+---
+
+## 7. Status 2 Dec 2026, 00:30 (Claude)
+
+- **App Store:** version 1.1.0 created in App Store Connect (Prepare for Submission). Oliver chose to submit **build 22** (tested, has widgets + Watch). Screenshots still to upload: Oliver rejected composited/stretched slides; real captures are being taken from the Xcode simulator (iPhone 18 Pro Max 1320x2868, iPad Pro 13" M5 2064x2752) on his Mac. Apple Watch screenshots (422x514) received from his Watch.
+- **Header artwork (App Store "Header and Search Results"):** Oliver rejected the Maldives-photo version. Redo on a clean background using the simulator captures (Trip Planner + map).
+- **Build 23 = version 1.1.1** (commit e7d15d9): EAS iOS production 4a202e61 (auto-submit to TestFlight) and Android production bd1c5829 started. Adds: Lock Screen / Dynamic Island check-in countdown, Android countdown notification, Material You tab pill, Siri phrases in the app target, Spotlight tap opens hotel, Watch flights from the trip plan, small widget badge fix.
+- **runtimeVersion follows version:** OTAs from this branch now go to 1.1.1. Build 22 / App Store 1.1.0 users no longer receive branch OTAs.
+- **Deals redesign + swipeable Watch/Deals/Holidays hub** (commit 74456f7) is JS only: ship by OTA once build 23 is on TestFlight. Website Deals page: needs push access to `uncharted-itinerary-live` (add_repo was refused this session).
+- **Local Mac builds:** `npx expo run:ios` fails on Node 26 (Metro exports error). Use Node 22: `brew install node@22 && export PATH="$(brew --prefix node@22)/bin:$PATH"`.
