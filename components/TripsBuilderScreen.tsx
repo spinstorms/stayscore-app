@@ -1767,6 +1767,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               <Text style={styles.primaryCtaText} numberOfLines={1}>{t('Add Flight')}</Text>
             </Pressable>
 
+            {/* iPhone, iPad and Mac have Import on the toolbar button; Android has no toolbar, so it stays here */}
+            {Platform.OS !== 'ios' ? (
             <Pressable
               onPress={() => {
                 lightImpact();
@@ -1781,6 +1783,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               <Ionicons name="download-outline" size={16} color={sc.orange} />
               <Text style={{ color: sc.orange, fontWeight: '800', fontSize: 13 }}>{t('Import')}</Text>
             </Pressable>
+            ) : null}
 
             <Pressable
               onPress={() => {
@@ -2065,6 +2068,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   <Ionicons name="airplane" size={12} color="#FF8C5A" />
                   <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>{t('Flight')}</Text>
                 </Pressable>
+                {Platform.OS !== 'ios' ? (
                 <Pressable
                   onPress={() => {
                     lightImpact();
@@ -2086,6 +2090,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   <Ionicons name="download-outline" size={12} color="#FF8C5A" />
                   <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>{t('Import')}</Text>
                 </Pressable>
+                ) : null}
 
                 {orderedStopHotels.map((h, idx) => {
                   const odds = computeStayOdds(h).greatStayOdds;
@@ -2752,7 +2757,6 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 placeholder="e.g. 650"
                 placeholderTextColor={sc.muted}
                 keyboardType="numeric"
-                autoFocus
                 onSubmitEditing={saveRateEditor}
                 style={[styles.input, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
               />
