@@ -49,8 +49,12 @@ import {
   formatTripMoney,
   getCachedLiveStopRate,
   getCurrencySymbol,
+  baseHotelId,
+  isRepeatStay,
   legPairKey,
   liveStopRateKey,
+  orderedStopIds,
+  REPEAT_STAY_SEP,
   loadTripFxRates,
   TRANSPORT_MODES,
   TRIP_CURRENCIES,
@@ -286,13 +290,13 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
 
   const orderedStopHotels: Hotel[] = useMemo(() => {
     if (!activeTrip) return [];
-    const customOrder = activeMeta.order || [];
-    const idSet = new Set(activeTrip.hotelIds);
-    const orderedIds = [
-      ...customOrder.filter((id) => idSet.has(id)),
-      ...activeTrip.hotelIds.filter((id) => !customOrder.includes(id)),
-    ];
-    return orderedIds.map((id) => hotelById.get(id)).filter((h): h is Hotel => Boolean(h));
+    // repeat stays (same hotel again later in the trip) get their own stop id, `<hotelId>~r<n>`
+    return orderedStopIds(activeTrip.hotelIds, activeMeta.order)
+      .map((id) => {
+        const h = hotelById.get(baseHotelId(id));
+        return h ? (id === h.id ? h : { ...h, id }) : null;
+      })
+      .filter((h): h is Hotel => Boolean(h));
   }, [activeTrip, activeMeta.order, hotelById]);
 
   const hasGeoStops = useMemo(
@@ -660,6 +664,55 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     updateActiveMeta(tripId, (cur) => ({ ...cur, order: copy }));
   };
 
+  /** Add the same hotel again as a later stop (e.g. back to Bangkok after Samui). */
+  const stayAgain = (tripId: string, stopId: string) => {
+    lightImpact();
+    const base = baseHotelId(stopId);
+    const ids = orderedStopHotels.map((h) => h.id);
+    let n = 2;
+    while (ids.includes(`${base}${REPEAT_STAY_SEP}${n}`)) n += 1;
+    const key = `${base}${REPEAT_STAY_SEP}${n}`;
+    updateActiveMeta(tripId, (cur) => ({
+      ...cur,
+      order: [...ids, key],
+      nightsByHotel: { ...cur.nightsByHotel, [key]: cur.nightsByHotel[key] ?? 1 },
+    }));
+    const h = hotelById.get(base);
+    showToast(`Added ${h?.name || 'hotel'} again as the last stop`);
+  };
+
+  /** Remove one stop. A repeat stay only leaves the order; removing the first stay of a hotel that
+   * appears again promotes its next stay so that stay keeps its place. */
+  const removeStop = (tripId: string, stopId: string) => {
+    lightImpact();
+    const ids = orderedStopHotels.map((h) => h.id);
+    const base = baseHotelId(stopId);
+    const repeats = ids.filter((id) => id !== stopId && baseHotelId(id) === base);
+    if (!isRepeatStay(stopId) && !repeats.length) {
+      toggleHotelInCollection(tripId, stopId);
+      return;
+    }
+    updateActiveMeta(tripId, (cur) => {
+      const nights = { ...cur.nightsByHotel };
+      const rates = { ...cur.rateByHotel };
+      let order = ids.filter((id) => id !== stopId);
+      if (!isRepeatStay(stopId)) {
+        const promote = repeats[0];
+        order = order.map((id) => (id === promote ? base : id));
+        if (nights[promote] != null) nights[base] = nights[promote];
+        else delete nights[base];
+        if (rates[promote] != null) rates[base] = rates[promote];
+        else delete rates[base];
+        delete nights[promote];
+        delete rates[promote];
+      } else {
+        delete nights[stopId];
+        delete rates[stopId];
+      }
+      return { ...cur, order, nightsByHotel: nights, rateByHotel: rates };
+    });
+  };
+
   const openLegEditor = (from: Hotel, to: Hotel) => {
     lightImpact();
     const existing = activeMeta.legsByPair[legPairKey(from.id, to.id)];
@@ -775,13 +828,25 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         cursor = addDaysIso(cursor, cur.nightsByHotel[id] ?? 3);
       }
       let datedImport = false;
+      // two bookings at the same hotel on different dates (e.g. Bangkok before and after Samui) become two stops
+      const seenInImport = new Map<string, string[]>();
       for (const st of stays) {
         if (!st.hotelId) continue;
+        let key = st.hotelId;
+        const prevDates = seenInImport.get(st.hotelId) || [];
+        if (st.checkIn && prevDates.length && !prevDates.includes(st.checkIn)) {
+          let n = 2;
+          while (all.includes(`${st.hotelId}${REPEAT_STAY_SEP}${n}`)) n += 1;
+          key = `${st.hotelId}${REPEAT_STAY_SEP}${n}`;
+          all.push(key);
+        }
+        if (st.checkIn) seenInImport.set(st.hotelId, [...prevDates, st.checkIn]);
+        else if (!prevDates.length) seenInImport.set(st.hotelId, prevDates);
         if (st.checkIn) {
-          checkIns[st.hotelId] = st.checkIn;
+          checkIns[key] = st.checkIn;
           datedImport = true;
         }
-        if (st.nights) next.nightsByHotel[st.hotelId] = Math.min(21, Math.max(1, st.nights));
+        if (st.nights) next.nightsByHotel[key] = Math.min(21, Math.max(1, st.nights));
       }
       const dated = all.filter((id) => checkIns[id]).sort((a, b) => checkIns[a].localeCompare(checkIns[b]));
       next.order = [...dated, ...all.filter((id) => !checkIns[id])];
@@ -948,9 +1013,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       return;
     }
     lightImpact();
-    setCompareA(orderedStopHotels[0].id);
-    setCompareB(orderedStopHotels[1].id);
-    setCompareC(orderedStopHotels[2]?.id ?? null);
+    const uniq = [...new Set(orderedStopHotels.map((h) => baseHotelId(h.id)))];
+    if (uniq.length < 2) return;
+    setCompareA(uniq[0]);
+    setCompareB(uniq[1]);
+    setCompareC(uniq[2] ?? null);
     router.push('/compare' as never);
   };
 
@@ -1168,7 +1235,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 <Pressable
                   onPress={() => {
                     lightImpact();
-                    router.push({ pathname: '/hotel/[id]', params: { id: h.id } });
+                    router.push({ pathname: '/hotel/[id]', params: { id: baseHotelId(h.id) } });
                   }}
                   style={styles.stopMain}
                 >
@@ -1253,6 +1320,14 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
 
                   <View style={styles.reorderGroup}>
                     <Pressable
+                      onPress={() => stayAgain(activeTrip.id, h.id)}
+                      style={[styles.miniBtn, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
+                      accessibilityLabel={`Stay at ${h.name} again later in the trip`}
+                      hitSlop={4}
+                    >
+                      <Ionicons name="repeat" size={15} color={sc.ink} />
+                    </Pressable>
+                    <Pressable
                       onPress={() => moveStop(activeTrip.id, h.id, -1)}
                       disabled={idx === 0}
                       style={[
@@ -1280,11 +1355,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     </Pressable>
                     <Pressable
                       onPress={() => {
-                        lightImpact();
-                        toggleHotelInCollection(activeTrip.id, h.id);
+                        removeStop(activeTrip.id, h.id);
                       }}
                       style={[styles.miniBtn, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
-                      accessibilityLabel="Remove hotel from trip"
+                      accessibilityLabel="Remove this stop from the trip"
                     >
                       <Ionicons name="close" size={15} color={sc.muted} />
                     </Pressable>
@@ -1430,7 +1504,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             estimatedTotalLabel={estimatedTotalLocal != null ? fmtLocal(estimatedTotalLocal) : null}
             avgOdds={avgOdds}
             height={230}
-            onSelectStop={(h) => router.push({ pathname: '/hotel/[id]', params: { id: h.id } })}
+            onSelectStop={(h) => router.push({ pathname: '/hotel/[id]', params: { id: baseHotelId(h.id) } })}
             onOpenFullMap={handleOpenFullMap}
           />
         ) : null}
@@ -1651,7 +1725,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             rightInset={railInsets.right}
             searchPins={mapSearchResults}
             focusHotel={mapFocusHotel}
-            onSelectStop={(h) => router.push({ pathname: '/hotel/[id]', params: { id: h.id } })}
+            onSelectStop={(h) => router.push({ pathname: '/hotel/[id]', params: { id: baseHotelId(h.id) } })}
             onSelectSearchPin={(h) => {
               toggleHotelInCollection(activeTrip.id, h.id);
               setMapFocusHotel(null);

@@ -1,3 +1,4 @@
+import { baseHotelId, orderedStopIds } from './tripExport';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { BRAND_LOGO_ASSETS, CARD_PHOTO_ASSETS } from './bundledMedia';
@@ -179,17 +180,17 @@ async function readTripLegs(tripId: string | undefined, hotelIds: string[], byId
     const meta = raw ? JSON.parse(raw)?.[tripId] : null;
     if (!meta) return [];
     const order: string[] = Array.isArray(meta.order) && meta.order.length
-      ? [...meta.order.filter((id: string) => hotelIds.includes(id)), ...hotelIds.filter((id) => !meta.order.includes(id))]
+      ? orderedStopIds(hotelIds, meta.order)
       : hotelIds;
     const legs = meta.legsByPair || {};
     const out: WidgetFlightSnapshot[] = [];
-    const first = byId.get(order[0]);
-    const last = byId.get(order[order.length - 1]);
+    const first = byId.get(baseHotelId(order[0]));
+    const last = byId.get(baseHotelId(order[order.length - 1]));
     if (meta.arrivalLeg && first) out.push(toLegSnapshot('arrival', meta.arrivalLeg, `→ ${first.location}`));
     for (let i = 0; i < order.length - 1; i++) {
       const leg = legs[`${order[i]}__${order[i + 1]}`];
-      const from = byId.get(order[i]);
-      const to = byId.get(order[i + 1]);
+      const from = byId.get(baseHotelId(order[i]));
+      const to = byId.get(baseHotelId(order[i + 1]));
       if (!leg || !from || !to) continue;
       out.push(toLegSnapshot(`${order[i]}__${order[i + 1]}`, leg, `${from.location} → ${to.location}`));
     }

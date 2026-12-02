@@ -168,3 +168,7 @@ Full list for Oliver: Doc "StayOdds 1.2.0: every new feature" (claude.ai artifac
 - App Store Connect: make iPad app available on Vision Pro and Mac (Pricing & Availability).
 - Store listing text in 11 languages; Sign in with Apple/Google (needs Supabase provider config); Android redesign (mock-ups sent: directions A dark photo-led / B Material You).
 - Shared-trip registry is not in the personal sync doc yet (shared trips don't appear on a newly linked device).
+
+- 2026-12-02: Play — location declaration + 8 changes submitted for review. Next: closed testing (Google Group), 12 testers / 14 days, then production.
+
+- 2026-12-02: Trips can hold the same hotel more than once (repeat stops `<hotelId>~r<n>` in meta.order; helpers `baseHotelId`/`orderedStopIds` in lib/tripExport.ts). New ↻ "stay again" button on each stop card; removing the first stay promotes the next; booking import turns two bookings at one hotel into two stops. Website planner (uil assets/stayodds-trips.js) uses the same format. Shipped by OTA.

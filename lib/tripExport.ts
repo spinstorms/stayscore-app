@@ -136,6 +136,23 @@ export const TRANSPORT_MODES: { key: TransportMode; label: string; emoji: string
   { key: 'transfer', label: 'Private Car', emoji: '🚘', icon: 'car-outline' },
 ];
 
+/** A hotel can appear more than once in a trip (e.g. Bangkok → Samui → back to Bangkok).
+ * Repeat stays live only in meta.order as `<hotelId>~r<n>`; every link or lookup uses the base id. */
+export const REPEAT_STAY_SEP = '~r';
+export function baseHotelId(stopId: string): string {
+  const i = stopId.indexOf(REPEAT_STAY_SEP);
+  return i > 0 ? stopId.slice(0, i) : stopId;
+}
+export function isRepeatStay(stopId: string): boolean {
+  return stopId.indexOf(REPEAT_STAY_SEP) > 0;
+}
+/** Ordered stop ids (repeat stays included) for a trip's hotel list and saved order. */
+export function orderedStopIds(hotelIds: string[], order: string[] | undefined): string[] {
+  const idSet = new Set(hotelIds);
+  const custom = (order || []).filter((id) => idSet.has(baseHotelId(id)));
+  return [...custom, ...hotelIds.filter((id) => !custom.includes(id))];
+}
+
 export function legPairKey(fromId: string, toId: string): string {
   return `${fromId}__${toId}`;
 }
@@ -390,7 +407,7 @@ export function generateTripIcs(opts: {
         ? 'Best Season ✓'
         : `Off-Peak (Best: ${best.shortLabel})`
       : `Best Months: ${best.shortLabel}`;
-    const hotelUrl = `https://stayodds.com/stayodds/${encodeURIComponent(hotel.id)}/`;
+    const hotelUrl = `https://stayodds.com/stayodds/${encodeURIComponent(baseHotelId(hotel.id))}/`;
 
     const descParts = [
       `Trip: ${tripName} (Stop ${stopNumber} of ${schedule.length})`,
@@ -463,10 +480,10 @@ export function buildTripSummaryText(opts: {
   const top = schedule.slice(0, 3).map((s) => s.hotel);
   const compareUrl =
     top.length === 1
-      ? `https://stayodds.com/stayodds/${encodeURIComponent(top[0].id)}/`
+      ? `https://stayodds.com/stayodds/${encodeURIComponent(baseHotelId(top[0].id))}/`
       : top.length >= 2
         ? `https://stayodds.com/?${top
-            .map((h, i) => `${['a', 'b', 'c'][i]}=${encodeURIComponent(h.id)}`)
+            .map((h, i) => `${['a', 'b', 'c'][i]}=${encodeURIComponent(baseHotelId(h.id))}`)
             .join('&')}`
         : 'https://stayodds.com/';
 
@@ -486,7 +503,7 @@ export function buildTripSummaryText(opts: {
       `STOP ${item.stopNumber}: ${item.hotel.name} (${item.hotel.location}, ${item.hotel.country})`,
       `  Dates: ${item.rangeLabel} (${item.nights} night${item.nights === 1 ? '' : 's'})`,
       `  StayOdds: ${odds != null ? `${odds}%` : '—'}${item.stopCost != null && item.nightlyRate != null ? ` · Est. ${fmt(item.stopCost)} (${fmt(item.nightlyRate)}/nt)` : ''}`,
-      `  Link: https://stayodds.com/stayodds/${encodeURIComponent(item.hotel.id)}/`
+      `  Link: https://stayodds.com/stayodds/${encodeURIComponent(baseHotelId(item.hotel.id))}/`
     );
     const next = schedule[idx + 1];
     if (next) {
