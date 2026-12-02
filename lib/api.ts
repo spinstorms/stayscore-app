@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { affiliateUrl } from './affiliate';
 import savedTripadvisor from '../assets/data/tripadvisor.json';
 import savedGoogle from '../assets/data/google-ratings.json';
 import * as WebBrowser from 'expo-web-browser';
@@ -344,6 +345,7 @@ export async function fetchLiveGoogleRating(placeId?: string | null): Promise<Li
 
 export async function openExternalUrl(url: string) {
   if (!url) return;
+  url = affiliateUrl(url); // partner booking sites → Travelpayouts tracked link (same destination page)
   try {
     if (url.includes('youtube.com') || url.includes('youtu.be')) {
       const canOpen = await Linking.canOpenURL(url);
