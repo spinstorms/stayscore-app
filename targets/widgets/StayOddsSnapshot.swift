@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(UIKit)
+import UIKit
+#endif
 
 public let stayOddsAppGroup = "group.com.stayodds.app"
 public let stayOddsSnapshotKey = "stayodds_widget_snapshot_v1"
@@ -10,6 +13,11 @@ public struct WidgetTripStop: Codable, Identifiable, Hashable {
   public let country: String
   public let stayOdds: Int?
   public let nights: Int
+  public var checkInLabel: String? = nil
+  public var imageKey: String? = nil
+  public var regionKey: String? = nil
+  public var logoKey: String? = nil
+  public var brand: String? = nil
 }
 
 public struct WidgetTripSnapshot: Codable, Identifiable, Hashable {
@@ -21,6 +29,11 @@ public struct WidgetTripSnapshot: Codable, Identifiable, Hashable {
   public let stopCount: Int
   public let stops: [WidgetTripStop]
   public let deepLink: String
+  public var tripScore: Int? = nil
+  public var regionKey: String? = nil
+  public var imageKey: String? = nil
+  public var topRated: WidgetHotelSnapshot? = nil
+  public var startLabel: String? = nil
 }
 
 public struct WidgetHotelSnapshot: Codable, Identifiable, Hashable {
@@ -35,6 +48,17 @@ public struct WidgetHotelSnapshot: Codable, Identifiable, Hashable {
   public let gapLabel: String?
   public let awardLabel: String?
   public let deepLink: String
+  public var ourStay: String? = nil
+  public var ourStay100: Int? = nil
+  public var imageKey: String? = nil
+  public var regionKey: String? = nil
+  public var logoKey: String? = nil
+  public var brand: String? = nil
+}
+
+public struct WidgetCompareSnapshot: Codable, Hashable {
+  public let a: WidgetHotelSnapshot
+  public let b: WidgetHotelSnapshot
 }
 
 public struct WidgetFilmSnapshot: Codable, Identifiable, Hashable {
@@ -55,6 +79,36 @@ public struct WidgetFlightSnapshot: Codable, Identifiable, Hashable {
   public let departureEpochMs: Double?
   public let starlinkStatus: String? // "live" | "rolling_out" | "none"
   public let starlinkBadge: String?
+  public var mode: String? = nil // flight | seaplane | boat | train | transfer
+  public var departTime: String? = nil
+  public var dateLabel: String? = nil
+  public var seat: String? = nil
+  public var terminal: String? = nil
+  public var bookingRef: String? = nil
+
+  public var modeLabel: String {
+    switch mode ?? "flight" {
+    case "seaplane": return "Seaplane"
+    case "boat": return "Boat"
+    case "train": return "Train"
+    case "transfer": return "Transfer"
+    default: return "Flight"
+    }
+  }
+
+  public var symbolName: String {
+    switch mode ?? "flight" {
+    case "seaplane": return "airplane.circle"
+    case "boat": return "ferry"
+    case "train": return "tram"
+    case "transfer": return "car"
+    default: return "airplane"
+    }
+  }
+
+  public var departureDate: Date? {
+    departureEpochMs.map { Date(timeIntervalSince1970: $0 / 1000) }
+  }
 }
 
 public struct StayOddsWidgetSnapshot: Codable {
@@ -63,6 +117,21 @@ public struct StayOddsWidgetSnapshot: Codable {
   public let shortlist: [WidgetHotelSnapshot]
   public let latestFilm: WidgetFilmSnapshot?
   public let flights: [WidgetFlightSnapshot]?
+  public var legs: [WidgetFlightSnapshot]? = nil
+  public var compare: WidgetCompareSnapshot? = nil
+  /// top-scoring hotels near the user's last known position (1.2.0+)
+  public var nearby: [WidgetHotelSnapshot]? = nil
+
+  /** The next leg still ahead (by its departure time), else the first leg with no time. */
+  public var nextLeg: WidgetFlightSnapshot? {
+    let all = legs ?? flights ?? []
+    let now = Date()
+    if let timed = all.filter({ ($0.departureDate ?? .distantPast) > now.addingTimeInterval(-3600) })
+      .sorted(by: { ($0.departureDate ?? .distantFuture) < ($1.departureDate ?? .distantFuture) }).first {
+      return timed
+    }
+    return all.first(where: { $0.departureDate == nil })
+  }
 
   public static let placeholder = StayOddsWidgetSnapshot(
     updatedAt: Date().timeIntervalSince1970 * 1000,
@@ -109,6 +178,16 @@ public struct StayOddsWidgetSnapshot: Codable {
 }
 
 public enum SnapshotStore {
+  /// The phone's real data, or nil when the app has never synced to this device yet.
+  public static func loadIfSynced() -> StayOddsWidgetSnapshot? {
+    guard
+      let defaults = UserDefaults(suiteName: stayOddsAppGroup),
+      let raw = defaults.string(forKey: stayOddsSnapshotKey),
+      let data = raw.data(using: .utf8)
+    else { return nil }
+    return try? JSONDecoder().decode(StayOddsWidgetSnapshot.self, from: data)
+  }
+
   public static func load() -> StayOddsWidgetSnapshot {
     guard
       let defaults = UserDefaults(suiteName: stayOddsAppGroup),
@@ -120,4 +199,35 @@ public enum SnapshotStore {
     }
     return decoded
   }
+}
+
+
+/// Pictures for widgets and the Watch: a hotel photo saved by the app, else bundled destination artwork.
+public enum SharedArtwork {
+  #if canImport(UIKit)
+  public static func cachedPhoto(_ key: String?) -> UIImage? {
+    guard let key = key, !key.isEmpty,
+          let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: stayOddsAppGroup) else { return nil }
+    let url = base.appendingPathComponent("widget-images", isDirectory: true).appendingPathComponent("\(key).jpg")
+    guard let data = try? Data(contentsOf: url) else { return nil }
+    return UIImage(data: data)
+  }
+
+  public static func bundled(_ name: String, ext: String) -> UIImage? {
+    guard let path = Bundle.main.path(forResource: name, ofType: ext) else { return nil }
+    return UIImage(contentsOfFile: path)
+  }
+
+  /// hotel photo first, then the destination picture, then the default Maldives artwork
+  public static func picture(imageKey: String?, regionKey: String?, fallback: String = "widget_maldives") -> UIImage? {
+    if let img = cachedPhoto(imageKey) { return img }
+    if let r = regionKey, let img = bundled("widget_\(r)", ext: "jpg") { return img }
+    return bundled(fallback, ext: "jpg")
+  }
+
+  public static func logo(_ key: String?) -> UIImage? {
+    guard let key = key, !key.isEmpty else { return nil }
+    return bundled(key, ext: "png")
+  }
+  #endif
 }

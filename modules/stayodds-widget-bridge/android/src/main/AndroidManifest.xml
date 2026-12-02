@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- best odds near you: geofence alerts, and re-adding the geofences after the phone restarts -->
+    <receiver
+      android:name="com.stayodds.widgetbridge.StayOddsGeofenceReceiver"
+      android:exported="false" />
+    <receiver
+      android:name="com.stayodds.widgetbridge.StayOddsBootReceiver"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+      </intent-filter>
+    </receiver>
+  </application>
+</manifest>

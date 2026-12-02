@@ -1,6 +1,8 @@
 import ExpoModulesCore
+import UIKit
 import WidgetKit
 import WatchConnectivity
+import Security
 #if canImport(ActivityKit)
 import ActivityKit
 #endif
@@ -17,9 +19,175 @@ private struct SpotlightHotelDTO: Decodable {
   let stayOdds: Int?
 }
 
+/// Keeps the phone's WatchConnectivity session alive. Without an activated session on the phone, nothing ever
+/// reaches the Watch (it kept showing its built-in sample trip), so the session is activated as soon as the module
+/// loads and the latest snapshot is re-sent once activation completes.
+final class StayOddsWatchLink: NSObject, WCSessionDelegate {
+  static let shared = StayOddsWatchLink()
+  private var pendingJson: String?
+  private let lock = NSLock()
+
+  func activate() {
+    guard WCSession.isSupported() else { return }
+    let session = WCSession.default
+    if session.delegate == nil { session.delegate = self }
+    if session.activationState != .activated { session.activate() }
+  }
+
+  func send(_ json: String) {
+    lock.lock(); pendingJson = json; lock.unlock()
+    activate()
+    flush()
+  }
+
+  private func flush() {
+    guard WCSession.isSupported() else { return }
+    let session = WCSession.default
+    guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
+    lock.lock(); let json = pendingJson; lock.unlock()
+    guard let json = json else { return }
+    do {
+      try session.updateApplicationContext(["stayodds_widget_snapshot_v1": json, "sentAt": Date().timeIntervalSince1970])
+    } catch {
+      // the application context can be refused when it is too large; the Watch then keeps its last copy
+    }
+    if session.isReachable {
+      session.sendMessage(["stayodds_widget_snapshot_v1": json], replyHandler: nil, errorHandler: nil)
+    }
+  }
+
+  func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+    if activationState == .activated { flush() }
+  }
+  func sessionWatchStateDidChange(_ session: WCSession) { flush() }
+  func sessionReachabilityDidChange(_ session: WCSession) { flush() }
+  func sessionDidBecomeInactive(_ session: WCSession) {}
+  func sessionDidDeactivate(_ session: WCSession) { session.activate() }
+}
+
+private struct WidgetImageJob: Decodable {
+  let key: String
+  let url: String
+}
+
+/// Saves hotel and destination photos for the widgets into the shared App Group, small enough for widget memory.
+private enum WidgetImageCache {
+  static func folder(_ appGroup: String) -> URL? {
+    guard let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) else { return nil }
+    let dir = base.appendingPathComponent("widget-images", isDirectory: true)
+    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    return dir
+  }
+
+  static func safeKey(_ key: String) -> String {
+    String(key.unicodeScalars.map { CharacterSet.alphanumerics.contains($0) || $0 == "-" || $0 == "_" ? Character($0) : "_" }.prefix(80))
+  }
+
+  static func fetch(_ jobs: [WidgetImageJob], appGroup: String) async -> Int {
+    guard let dir = folder(appGroup) else { return 0 }
+    var saved = 0
+    for job in jobs.prefix(40) {
+      let file = dir.appendingPathComponent("\(safeKey(job.key)).jpg")
+      if let attrs = try? FileManager.default.attributesOfItem(atPath: file.path),
+         let modified = attrs[.modificationDate] as? Date,
+         Date().timeIntervalSince(modified) < 14 * 24 * 3600 {
+        continue // fresh enough
+      }
+      guard let url = URL(string: job.url), url.scheme == "https" else { continue }
+      do {
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 20
+        let (data, resp) = try await URLSession.shared.data(for: req)
+        guard (resp as? HTTPURLResponse)?.statusCode ?? 0 < 400, let img = UIImage(data: data) else { continue }
+        let maxSide: CGFloat = 700
+        let scale = min(1, maxSide / max(img.size.width, img.size.height))
+        let size = CGSize(width: max(1, img.size.width * scale), height: max(1, img.size.height * scale))
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let small = UIGraphicsImageRenderer(size: size, format: format).image { _ in img.draw(in: CGRect(origin: .zero, size: size)) }
+        if let jpg = small.jpegData(compressionQuality: 0.78) {
+          try jpg.write(to: file, options: .atomic)
+          saved += 1
+        }
+      } catch {
+        continue
+      }
+    }
+    return saved
+  }
+}
+
 public class StayOddsWidgetBridgeModule: Module {
   public func definition() -> ModuleDefinition {
     Name("StayOddsWidgetBridge")
+
+    OnCreate {
+      StayOddsWatchLink.shared.activate()
+    }
+
+    // MARK: best odds near you
+
+    AsyncFunction("nearbyStatus") { () -> [String: Any] in
+      return [
+        "status": StayOddsNearby.shared.status(),
+        "alerts": StayOddsNearby.shared.alertsEnabled,
+        "minScore": StayOddsNearby.shared.minScore
+      ]
+    }.runOnQueue(.main)
+
+    AsyncFunction("requestLocationPermission") { (promise: Promise) in
+      StayOddsNearby.shared.requestWhenInUse { status in promise.resolve(status) }
+    }.runOnQueue(.main)
+
+    AsyncFunction("getCurrentLocation") { (promise: Promise) in
+      StayOddsNearby.shared.currentLocation { loc in
+        if let loc = loc {
+          promise.resolve(["lat": loc.coordinate.latitude, "lng": loc.coordinate.longitude])
+        } else {
+          promise.resolve(nil)
+        }
+      }
+    }.runOnQueue(.main)
+
+    AsyncFunction("setNearbyAlerts") { (enabled: Bool, minScore: Int, promise: Promise) in
+      StayOddsNearby.shared.setAlerts(enabled: enabled, minScore: minScore) { status in promise.resolve(status) }
+    }.runOnQueue(.main)
+
+    AsyncFunction("requestReview") { () -> Bool in
+      StayOddsNearby.shared.requestReview()
+      return true
+    }
+
+    // MARK: sync key (kept in iCloud Keychain so the user's other Apple devices pick it up)
+
+    AsyncFunction("getSyncKey") { () -> String? in
+      return StayOddsSyncKeychain.read()
+    }
+
+    AsyncFunction("setSyncKey") { (value: String) -> Bool in
+      return StayOddsSyncKeychain.write(value)
+    }
+
+    AsyncFunction("cacheWidgetImages") { (jobsJson: String, appGroup: String) -> Int in
+      guard let data = jobsJson.data(using: .utf8),
+            let jobs = try? JSONDecoder().decode([WidgetImageJob].self, from: data) else { return 0 }
+      let n = await WidgetImageCache.fetch(jobs, appGroup: appGroup)
+      if n > 0, #available(iOS 14.0, *) {
+        WidgetCenter.shared.reloadAllTimelines()
+      }
+      return n
+    }
+
+    AsyncFunction("saveHotelCatalog") { (json: String, appGroup: String) -> Bool in
+      // compact list (id, name, place, score) for Siri / Shortcuts questions like "what's the score for ..."
+      guard let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) else { return false }
+      do {
+        try json.data(using: .utf8)?.write(to: base.appendingPathComponent("hotel-catalog.json"), options: .atomic)
+        return true
+      } catch {
+        return false
+      }
+    }
 
     AsyncFunction("syncSnapshot") { (json: String, appGroup: String) in
       // 1. Write lightweight JSON snapshot to shared App Group UserDefaults
@@ -28,13 +196,8 @@ public class StayOddsWidgetBridgeModule: Module {
         defaults.synchronize()
       }
 
-      // 2. Push to Apple Watch via WatchConnectivity when paired & active
-      if WCSession.isSupported() {
-        let session = WCSession.default
-        if session.activationState == .activated && session.isPaired {
-          try? session.updateApplicationContext(["stayodds_widget_snapshot_v1": json])
-        }
-      }
+      // 2. Push to Apple Watch (activates the session first if needed, then sends once it is ready)
+      StayOddsWatchLink.shared.send(json)
 
       // 3. Trigger immediate WidgetKit timeline reload
       if #available(iOS 14.0, *) {
@@ -120,5 +283,49 @@ public class StayOddsWidgetBridgeModule: Module {
       return 0
       #endif
     }
+  }
+}
+
+
+/// Stores the StayOdds sync space (code and key, as JSON) as a synchronizable keychain item, so iCloud Keychain carries
+/// it to the user's iPad and other iPhones and they sync without signing in.
+enum StayOddsSyncKeychain {
+  private static let service = "com.stayodds.sync"
+  private static let account = "sync-space"
+
+  static func read() -> String? {
+    let query: [String: Any] = [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: service,
+      kSecAttrAccount as String: account,
+      kSecAttrSynchronizable as String: kSecAttrSynchronizableAny,
+      kSecReturnData as String: true,
+      kSecMatchLimit as String: kSecMatchLimitOne
+    ]
+    var item: CFTypeRef?
+    guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
+          let data = item as? Data else { return nil }
+    return String(data: data, encoding: .utf8)
+  }
+
+  static func write(_ value: String) -> Bool {
+    guard let data = value.data(using: .utf8) else { return false }
+    let base: [String: Any] = [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: service,
+      kSecAttrAccount as String: account,
+      kSecAttrSynchronizable as String: kSecAttrSynchronizableAny
+    ]
+    SecItemDelete(base as CFDictionary)
+    if value.isEmpty { return true }
+    let add: [String: Any] = [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: service,
+      kSecAttrAccount as String: account,
+      kSecAttrSynchronizable as String: kCFBooleanTrue as Any,
+      kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock,
+      kSecValueData as String: data
+    ]
+    return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
   }
 }

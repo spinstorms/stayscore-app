@@ -1,0 +1,305 @@
+import ExpoModulesCore
+import UIKit
+import CoreLocation
+import UserNotifications
+import StoreKit
+import WidgetKit
+
+/// Shared with the widget extension and the Shortcuts intents.
+let stayOddsSharedGroup = "group.com.stayodds.app"
+
+/// One row of hotel-catalog.json (written by the app): id, name, place, country, score, latitude, longitude.
+struct NearbyCatalogHotel: Decodable {
+  let id: String
+  let n: String
+  let l: String?
+  let c: String?
+  let s: Int?
+  let a: Double?
+  let o: Double?
+}
+
+/// "Best odds near you": keeps the user's last known position in the App Group (for the Near Me widget, which also
+/// shows in CarPlay and StandBy) and, when the user turns on nearby alerts, watches the closest high-scoring hotels so
+/// a notification appears as they get close. Only iOS region monitoring and significant location changes are used, so
+/// the battery cost is tiny and nothing leaves the phone.
+final class StayOddsNearby: NSObject, CLLocationManagerDelegate, UNUserNotificationCenterDelegate {
+  static let shared = StayOddsNearby()
+
+  private let manager = CLLocationManager()
+  private var locationWaiters: [(CLLocation?) -> Void] = []
+  private var authWaiters: [(String) -> Void] = []
+  private var started = false
+  private let regionPrefix = "so_"
+
+  private var defaults: UserDefaults? { UserDefaults(suiteName: stayOddsSharedGroup) }
+
+  override init() {
+    super.init()
+    manager.delegate = self
+    manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+  }
+
+  // MARK: settings
+
+  var alertsEnabled: Bool { defaults?.bool(forKey: "stayodds_nearby_alerts") ?? false }
+
+  var minScore: Int {
+    let v = defaults?.integer(forKey: "stayodds_nearby_min") ?? 0
+    return v > 0 ? v : 85
+  }
+
+  func status() -> String {
+    switch manager.authorizationStatus {
+    case .authorizedAlways: return "always"
+    case .authorizedWhenInUse: return "whenInUse"
+    case .denied: return "denied"
+    case .restricted: return "restricted"
+    default: return "notDetermined"
+    }
+  }
+
+  private var isAuthorized: Bool {
+    let s = manager.authorizationStatus
+    return s == .authorizedAlways || s == .authorizedWhenInUse
+  }
+
+  // MARK: launch
+
+  /// Called at app launch (including when iOS relaunches the app in the background for a region entry).
+  func startup() {
+    if started { return }
+    started = true
+    let center = UNUserNotificationCenter.current()
+    if center.delegate == nil { center.delegate = self }
+    if alertsEnabled && manager.authorizationStatus == .authorizedAlways {
+      manager.startMonitoringSignificantLocationChanges()
+    }
+  }
+
+  // MARK: permissions
+
+  func requestWhenInUse(_ done: @escaping (String) -> Void) {
+    if manager.authorizationStatus == .notDetermined {
+      authWaiters.append(done)
+      manager.requestWhenInUseAuthorization()
+    } else {
+      done(status())
+    }
+  }
+
+  func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+    let s = status()
+    if s != "notDetermined" {
+      let waiters = authWaiters
+      authWaiters.removeAll()
+      waiters.forEach { $0(s) }
+    }
+    if alertsEnabled && manager.authorizationStatus == .authorizedAlways {
+      manager.startMonitoringSignificantLocationChanges()
+    }
+    if isAuthorized && !locationWaiters.isEmpty {
+      manager.requestLocation()
+    }
+  }
+
+  // MARK: location
+
+  func currentLocation(_ done: @escaping (CLLocation?) -> Void) {
+    guard isAuthorized else { done(nil); return }
+    if let last = manager.location, abs(last.timestamp.timeIntervalSinceNow) < 600 {
+      save(last)
+      done(last)
+      return
+    }
+    locationWaiters.append(done)
+    manager.requestLocation()
+  }
+
+  func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+    guard let loc = locations.last else { return }
+    save(loc)
+    let waiters = locationWaiters
+    locationWaiters.removeAll()
+    waiters.forEach { $0(loc) }
+    if alertsEnabled { refreshRegions(around: loc) }
+  }
+
+  func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+    let fallback = manager.location
+    let waiters = locationWaiters
+    locationWaiters.removeAll()
+    waiters.forEach { $0(fallback) }
+  }
+
+  /// Saves the position for the Near Me widget and refreshes widgets when the user has moved a fair way.
+  private func save(_ loc: CLLocation) {
+    guard let d = defaults else { return }
+    let oldLat = d.object(forKey: "stayodds_last_lat") as? Double
+    let oldLng = d.object(forKey: "stayodds_last_lng") as? Double
+    d.set(loc.coordinate.latitude, forKey: "stayodds_last_lat")
+    d.set(loc.coordinate.longitude, forKey: "stayodds_last_lng")
+    d.set(Date().timeIntervalSince1970, forKey: "stayodds_last_loc_at")
+    var moved = true
+    if let la = oldLat, let ln = oldLng {
+      moved = CLLocation(latitude: la, longitude: ln).distance(from: loc) > 400
+    }
+    if moved, #available(iOS 14.0, *) {
+      WidgetCenter.shared.reloadAllTimelines()
+    }
+  }
+
+  // MARK: catalog
+
+  private func loadCatalog() -> [NearbyCatalogHotel] {
+    guard let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: stayOddsSharedGroup),
+          let data = try? Data(contentsOf: base.appendingPathComponent("hotel-catalog.json")),
+          let list = try? JSONDecoder().decode([NearbyCatalogHotel].self, from: data) else { return [] }
+    return list
+  }
+
+  // MARK: alerts
+
+  /// Turns nearby alerts on or off. Asks for notification permission and "Always" location (iOS shows its own prompts).
+  func setAlerts(enabled: Bool, minScore: Int, done: @escaping (String) -> Void) {
+    defaults?.set(enabled, forKey: "stayodds_nearby_alerts")
+    if minScore > 0 { defaults?.set(minScore, forKey: "stayodds_nearby_min") }
+    if !enabled {
+      manager.stopMonitoringSignificantLocationChanges()
+      for region in manager.monitoredRegions where region.identifier.hasPrefix(regionPrefix) {
+        manager.stopMonitoring(for: region)
+      }
+      done(status())
+      return
+    }
+    let center = UNUserNotificationCenter.current()
+    if center.delegate == nil { center.delegate = self }
+    center.requestAuthorization(options: [.alert, .sound]) { _, _ in
+      DispatchQueue.main.async {
+        if self.manager.authorizationStatus != .authorizedAlways {
+          self.authWaiters.append(done)
+          self.manager.requestAlwaysAuthorization()
+          // iOS may not show a second prompt; answer anyway after a short wait
+          DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
+            if !self.authWaiters.isEmpty {
+              let waiters = self.authWaiters
+              self.authWaiters.removeAll()
+              waiters.forEach { $0(self.status()) }
+            }
+          }
+        } else {
+          done(self.status())
+        }
+        self.manager.startMonitoringSignificantLocationChanges()
+        if let loc = self.manager.location { self.refreshRegions(around: loc) }
+      }
+    }
+  }
+
+  /// Watches the 19 closest high-scoring hotels within 60 km (iOS allows 20 regions per app).
+  private func refreshRegions(around loc: CLLocation) {
+    guard CLLocationManager.isMonitoringAvailable(for: CLCircularRegion.self) else { return }
+    let threshold = minScore
+    let nearest = loadCatalog()
+      .compactMap { h -> (NearbyCatalogHotel, CLLocationDistance)? in
+        guard let s = h.s, s >= threshold, let a = h.a, let o = h.o else { return nil }
+        let d = CLLocation(latitude: a, longitude: o).distance(from: loc)
+        return d <= 60_000 ? (h, d) : nil
+      }
+      .sorted { $0.1 < $1.1 }
+      .prefix(19)
+    let wanted = Set(nearest.map { regionPrefix + $0.0.id })
+    for region in manager.monitoredRegions where region.identifier.hasPrefix(regionPrefix) && !wanted.contains(region.identifier) {
+      manager.stopMonitoring(for: region)
+    }
+    let existing = Set(manager.monitoredRegions.map { $0.identifier })
+    let radius = min(2500, manager.maximumRegionMonitoringDistance)
+    for (h, _) in nearest {
+      let id = regionPrefix + h.id
+      if existing.contains(id) { continue }
+      guard let a = h.a, let o = h.o else { continue }
+      let region = CLCircularRegion(center: CLLocationCoordinate2D(latitude: a, longitude: o), radius: radius, identifier: id)
+      region.notifyOnEntry = true
+      region.notifyOnExit = false
+      manager.startMonitoring(for: region)
+    }
+  }
+
+  func locationManager(_ manager: CLLocationManager, didEnterRegion region: CLRegion) {
+    guard alertsEnabled, region.identifier.hasPrefix(regionPrefix) else { return }
+    let id = String(region.identifier.dropFirst(regionPrefix.count))
+    guard let hotel = loadCatalog().first(where: { $0.id == id }), let score = hotel.s else { return }
+
+    // one alert per hotel per week
+    var lastSent = defaults?.dictionary(forKey: "stayodds_nearby_sent") as? [String: Double] ?? [:]
+    let now = Date().timeIntervalSince1970
+    if let t = lastSent[id], now - t < 7 * 24 * 3600 { return }
+    lastSent[id] = now
+    defaults?.set(lastSent, forKey: "stayodds_nearby_sent")
+
+    let content = UNMutableNotificationContent()
+    content.title = "\(hotel.n) is nearby"
+    let place = [hotel.l, hotel.c].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+    content.body = "StayOdds score \(score)%\(place.isEmpty ? "" : " · \(place)"). Tap to see why."
+    content.sound = .default
+    content.userInfo = ["url": "stayodds://hotel/\(id)"]
+    content.threadIdentifier = "stayodds-nearby"
+    let request = UNNotificationRequest(identifier: "nearby-\(id)", content: content, trigger: nil)
+    UNUserNotificationCenter.current().add(request, withCompletionHandler: nil)
+  }
+
+  func locationManager(_ manager: CLLocationManager, monitoringDidFailFor region: CLRegion?, withError error: Error) {
+    // a region can fail if the hotel list changes; the next significant move rebuilds the set
+  }
+
+  // MARK: notifications
+
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    willPresent notification: UNNotification,
+    withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+  ) {
+    if #available(iOS 14.0, *) {
+      completionHandler([.banner, .list, .sound])
+    } else {
+      completionHandler([.alert, .sound])
+    }
+  }
+
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    didReceive response: UNNotificationResponse,
+    withCompletionHandler completionHandler: @escaping () -> Void
+  ) {
+    if let link = response.notification.request.content.userInfo["url"] as? String,
+       let url = URL(string: link), url.scheme == "stayodds" {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+        UIApplication.shared.open(url, options: [:], completionHandler: nil)
+      }
+    }
+    completionHandler()
+  }
+
+  // MARK: rating prompt
+
+  func requestReview() {
+    DispatchQueue.main.async {
+      let scene = UIApplication.shared.connectedScenes
+        .first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene
+      if let scene = scene {
+        SKStoreReviewController.requestReview(in: scene)
+      }
+    }
+  }
+}
+
+/// Starts the nearby manager at launch, so a background relaunch for a region entry is handled.
+public class StayOddsNearbyAppDelegate: ExpoAppDelegateSubscriber {
+  public func application(
+    _ application: UIApplication,
+    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+  ) -> Bool {
+    StayOddsNearby.shared.startup()
+    return true
+  }
+}

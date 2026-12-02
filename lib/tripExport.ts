@@ -104,6 +104,16 @@ export interface TransportLeg {
   duration?: string;
   cost?: number;
   notes?: string;
+  /** local departure date YYYY-MM-DD (typed in or imported from a booking) */
+  date?: string;
+  /** local departure time HH:mm */
+  departTime?: string;
+  arriveTime?: string;
+  fromCode?: string;
+  toCode?: string;
+  bookingRef?: string;
+  seat?: string;
+  terminal?: string;
 }
 
 export interface TripPlanMeta {
@@ -112,6 +122,10 @@ export interface TripPlanMeta {
   rateByHotel: Record<string, number>;
   order: string[];
   legsByPair: Record<string, TransportLeg>;
+  /** getting there: the flight / boat before the first stop */
+  arrivalLeg?: TransportLeg;
+  /** going home: the flight / boat after the last stop */
+  departureLeg?: TransportLeg;
 }
 
 export const TRANSPORT_MODES: { key: TransportMode; label: string; emoji: string; icon: string }[] = [

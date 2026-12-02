@@ -59,7 +59,7 @@ export type ShareCardModalProps =
     };
 
 /** Pure React Native QR matrix renderer (100% Expo Go compatible, zero extra native SVG needed). */
-function QrMatrixBox({ value, size = 96 }: { value: string; size?: number }) {
+export function QrMatrixBox({ value, size = 96 }: { value: string; size?: number }) {
   const matrix = useMemo(() => {
     try {
       const qr = QRCode.create(value, { errorCorrectionLevel: 'M' });

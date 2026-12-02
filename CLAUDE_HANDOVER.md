@@ -144,3 +144,27 @@ Apple refused build 23 (1.1.1) because two App Intent descriptions contained the
 `targets/app/StayOddsAppIntents.swift` (no "Siri" anywhere in intent titles or descriptions now). Build 23 will not
 appear in TestFlight; the fix ships in the next iOS build. 1.1.0 (build 22) was submitted to App Review at 01:40 and is
 unaffected (its intents were not in the app target).
+
+---
+
+## 1.2.0 — what was added (2 Dec 2026, branch `parity`)
+
+Full list for Oliver: Doc "StayOdds 1.2.0: every new feature" (claude.ai artifact 2R52zB89KVMU6FsfPT7hv6).
+
+**Best odds near you**
+- `lib/nearby.ts` (location, `findNearby`, alerts, store-rating prompt `noteGoodMoment`), `components/NearbyTopCard.tsx` (first section on Home).
+- iOS native: `modules/stayodds-widget-bridge/ios/StayOddsNearby.swift` (CLLocationManager, 19 region monitors around top hotels ≥85%, significant-change refresh, local notification, `StayOddsNearbyAppDelegate` subscriber starts it at launch). Saves last position to App Group (`stayodds_last_lat/lng`) for the widget.
+- Android native: `NearbyGeofences.kt` (60 geofences + 25 km refresh fence, boot receiver, needs ACCESS_BACKGROUND_LOCATION → **Play Console background-location declaration + video required**).
+- Widgets: iOS `NearMeWidget` (systemSmall shows in CarPlay/StandBy) reads `hotel-catalog.json` (now has `a`/`o` coords) + last position; Android `NearMeWidgetProvider`; Watch complication "Best near you"; `snapshot.nearby` for the Watch.
+
+**Watch face complications** — new watchOS WidgetKit extension `StayOddsWatchWidgets` (`targets/watch-widgets/`, bundle `com.stayodds.app.watchkitapp.widgets`), embedded in the Watch app via `addTarget(..., 'watch2_extension')` *before* the Watch target's productType is changed. Watch app now reloads complication timelines when data arrives.
+
+**Sync & shared trips** — Supabase table `trip_spaces` + RPCs `space_get`/`space_put` (migration `uil/supabase/migrations/003_trip_spaces.sql`, applied 2 Dec via SQL editor). `lib/sync.ts` (personal space key in iCloud Keychain via `getSyncKey/setSyncKey`; QR link `stayodds://link?c=&k=`; shared trip link `https://stayodds.com/join?c=&k=` → `stayodds-src/join/index.html`, app route `app/join.tsx`). UI: `components/SyncShareModal.tsx` from Trips › actions menu.
+
+**Also** — `components/WelcomeTour.tsx` (3 screens, once), rating prompt after shortlist/trip creation, screen-reader labels on scores, Android widgets show hotel photos/trip score/next leg, Android `cacheWidgetImages`/`saveHotelCatalog`.
+
+**Left / follow-ups**
+- Play Console: background-location declaration (draft for Oliver) before 1.2.0 review.
+- App Store Connect: make iPad app available on Vision Pro and Mac (Pricing & Availability).
+- Store listing text in 11 languages; Sign in with Apple/Google (needs Supabase provider config); Android redesign (mock-ups sent: directions A dark photo-led / B Material You).
+- Shared-trip registry is not in the personal sync doc yet (shared trips don't appear on a newly linked device).

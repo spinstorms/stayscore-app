@@ -1,0 +1,236 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Image as ExpoImage } from 'expo-image';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, AppState, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { resolveHotelPhotoSource } from '../lib/bundledMedia';
+import { lightImpact } from '../lib/haptics';
+import { t } from '../lib/i18n';
+import {
+  findNearby,
+  formatDistance,
+  getCurrentLocation,
+  getLastLocation,
+  getLocationStatus,
+  getNearbyAlertState,
+  nearbySupported,
+  requestLocation,
+  setNearbyAlerts,
+  type LatLng,
+  type LocationStatus,
+} from '../lib/nearby';
+import { useThemeColors } from '../lib/theme';
+import type { Hotel } from '../lib/types';
+import { resyncWidgetsAndWatch } from '../lib/widgetSync';
+
+/** Home's first section: the highest-scoring hotels around you, with the score as the hero. */
+export function NearbyTopCard({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h: Hotel) => void }) {
+  const { colors, isDark } = useThemeColors();
+  const [status, setStatus] = useState<LocationStatus>('notDetermined');
+  const [here, setHere] = useState<LatLng | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [alerts, setAlerts] = useState<{ enabled: boolean; supported: boolean }>({ enabled: false, supported: false });
+
+  const locate = useCallback(async () => {
+    const loc = await getCurrentLocation();
+    if (loc) {
+      setHere(loc);
+      // the Watch, widgets and CarPlay pick up the new nearby list
+      resyncWidgetsAndWatch();
+    }
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const s = await getLocationStatus();
+      if (!alive) return;
+      setStatus(s);
+      const last = await getLastLocation();
+      if (alive && last) setHere(last);
+      if (s === 'always' || s === 'whenInUse') void locate();
+      const a = await getNearbyAlertState();
+      if (alive) setAlerts({ enabled: a.enabled, supported: a.supported });
+    })();
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') {
+        void getLocationStatus().then((s) => {
+          setStatus(s);
+          if (s === 'always' || s === 'whenInUse') void locate();
+        });
+      }
+    });
+    return () => {
+      alive = false;
+      sub.remove();
+    };
+  }, [locate]);
+
+  const nearby = useMemo(() => (here && hotels.length ? findNearby(hotels, here, 8) : []), [hotels, here]);
+
+  const allow = async () => {
+    lightImpact();
+    setBusy(true);
+    const s = await requestLocation();
+    setStatus(s);
+    if (s === 'always' || s === 'whenInUse') await locate();
+    setBusy(false);
+  };
+
+  const toggleAlerts = async (on: boolean) => {
+    lightImpact();
+    setAlerts((a) => ({ ...a, enabled: on }));
+    const s = await setNearbyAlerts(on, 85);
+    if (s === 'unsupported') setAlerts({ enabled: false, supported: false });
+    else setStatus(s === 'always' || s === 'whenInUse' ? s : status);
+    const a = await getNearbyAlertState();
+    setAlerts({ enabled: a.enabled, supported: a.supported });
+  };
+
+  if (!nearbySupported() || status === 'restricted' || status === 'unavailable') return null;
+
+  const cardBg = isDark ? '#221E1B' : '#FFFFFF';
+  const border = isDark ? '#383029' : '#E6D6C5';
+
+  if (!here || nearby.length === 0) {
+    if (status === 'denied') return null;
+    return (
+      <Pressable
+        onPress={allow}
+        style={[styles.ask, { backgroundColor: cardBg, borderColor: border }]}
+        accessibilityRole="button"
+        accessibilityLabel={t('Show the top-scoring hotels near me')}
+      >
+        <View style={styles.askIcon}>
+          <Ionicons name="navigate" size={18} color="#FFFFFF" />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.askTitle, { color: colors.inkPrimary }]}>{t('Best odds near you')}</Text>
+          <Text style={[styles.askSub, { color: colors.inkSecondary }]}>
+            {t('See the highest-scoring hotels around you. Your location stays on your phone.')}
+          </Text>
+        </View>
+        {busy ? <ActivityIndicator color="#E8501A" /> : <Ionicons name="chevron-forward" size={18} color={colors.inkSecondary} />}
+      </Pressable>
+    );
+  }
+
+  return (
+    <View style={styles.wrap}>
+      <View style={styles.head}>
+        <Ionicons name="navigate" size={15} color="#E8501A" />
+        <Text style={[styles.title, { color: colors.inkPrimary }]} accessibilityRole="header">
+          {t('Top StayOdds near you')}
+        </Text>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 8 }}>
+        {nearby.map((n, i) => (
+          <Pressable
+            key={n.hotel.id}
+            onPress={() => onOpen(n.hotel)}
+            style={[styles.card, { backgroundColor: cardBg, borderColor: border }]}
+            accessibilityRole="button"
+            accessibilityLabel={`${n.hotel.name}, StayOdds score ${n.score} percent, ${formatDistance(n.distanceKm)} away`}
+          >
+            {n.hotel.thumbnail ? (
+              <ExpoImage
+                source={resolveHotelPhotoSource(n.hotel.id, n.hotel.thumbnail)}
+                style={styles.img}
+                contentFit="cover"
+                cachePolicy="memory-disk"
+              />
+            ) : (
+              <View style={[styles.img, { backgroundColor: isDark ? '#332A24' : '#F3E3D6' }]} />
+            )}
+            <View style={styles.scorePill}>
+              <Text style={styles.score}>{n.score}%</Text>
+            </View>
+            {i === 0 ? (
+              <View style={styles.bestTag}>
+                <Text style={styles.bestTagText}>{t('Best nearby')}</Text>
+              </View>
+            ) : null}
+            <View style={{ padding: 10 }}>
+              <Text style={[styles.name, { color: colors.inkPrimary }]} numberOfLines={2}>
+                {n.hotel.name}
+              </Text>
+              <Text style={[styles.meta, { color: colors.inkSecondary }]} numberOfLines={1}>
+                {formatDistance(n.distanceKm)} · {n.hotel.location}
+              </Text>
+            </View>
+          </Pressable>
+        ))}
+      </ScrollView>
+      {alerts.supported ? (
+        <View style={[styles.alertRow, { backgroundColor: cardBg, borderColor: border }]}>
+          <Ionicons name="notifications-outline" size={17} color="#E8501A" />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.alertTitle, { color: colors.inkPrimary }]}>{t('Nearby alerts')}</Text>
+            <Text style={[styles.alertSub, { color: colors.inkSecondary }]}>
+              {Platform.OS === 'ios'
+                ? t('A heads-up when you pass a hotel scoring 85%+. Choose "Always" when asked.')
+                : t('A heads-up when you pass a hotel scoring 85%+. Choose "Allow all the time" when asked.')}
+            </Text>
+          </View>
+          <Switch
+            value={alerts.enabled}
+            onValueChange={(v) => void toggleAlerts(v)}
+            trackColor={{ true: '#E8501A', false: isDark ? '#4A3F37' : '#D9CBBE' }}
+            accessibilityLabel={t('Nearby alerts')}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { marginTop: 14, gap: 10 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  title: { fontSize: 20, fontWeight: '700' },
+  card: { width: 168, borderRadius: 18, borderWidth: 1, overflow: 'hidden' },
+  img: { width: '100%', height: 104 },
+  scorePill: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    backgroundColor: '#E8501A',
+    borderRadius: 14,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+  },
+  score: { color: '#FFFFFF', fontSize: 17, fontWeight: '900' },
+  bestTag: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    borderRadius: 10,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+  },
+  bestTagText: { color: '#FFFFFF', fontSize: 10.5, fontWeight: '800' },
+  name: { fontSize: 14, fontWeight: '800', lineHeight: 18 },
+  meta: { fontSize: 12, marginTop: 3 },
+  ask: {
+    marginTop: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 14,
+  },
+  askIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#E8501A',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  askTitle: { fontSize: 16, fontWeight: '800' },
+  askSub: { fontSize: 12.5, marginTop: 2, lineHeight: 17 },
+  alertRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, borderWidth: 1, padding: 12 },
+  alertTitle: { fontSize: 14, fontWeight: '800' },
+  alertSub: { fontSize: 12, marginTop: 2, lineHeight: 16 },
+});

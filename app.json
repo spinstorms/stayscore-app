@@ -2,7 +2,7 @@
   "expo": {
     "name": "StayOdds",
     "slug": "stayodds",
-    "version": "1.1.1",
+    "version": "1.2.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "stayodds",
@@ -19,10 +19,34 @@
       "infoPlist": {
         "UIRequiresFullScreen": false,
         "ITSAppUsesNonExemptEncryption": false,
-        "NSLocationWhenInUseUsageDescription": "StayOdds can show where you are on the hotel map so you can find luxury hotels near you. Your location stays on your phone.",
+        "NSLocationWhenInUseUsageDescription": "StayOdds uses your location to show the highest-scoring hotels near you, in the app, on your widgets and in CarPlay. Your location stays on your phone.",
         "CFBundleAllowMixedLocalizations": true,
         "CFBundleDevelopmentRegion": "en",
-        "NSSupportsLiveActivities": true
+        "NSSupportsLiveActivities": true,
+        "NSCalendarsFullAccessUsageDescription": "StayOdds looks for flights, transfers and hotel stays in your calendar so it can add them to your trip. Events stay on your phone.",
+        "NSCalendarsUsageDescription": "StayOdds looks for flights, transfers and hotel stays in your calendar so it can add them to your trip. Events stay on your phone.",
+        "LSSupportsOpeningDocumentsInPlace": false,
+        "CFBundleDocumentTypes": [
+          {
+            "CFBundleTypeName": "Booking PDF",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": [
+              "com.adobe.pdf"
+            ]
+          },
+          {
+            "CFBundleTypeName": "Booking screenshot",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": [
+              "public.png",
+              "public.jpeg",
+              "public.heic"
+            ]
+          }
+        ],
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "If you turn on nearby alerts, StayOdds lets you know when you pass close to a top-scoring hotel, even when the app is closed. Your location stays on your phone."
       }
     },
     "android": {
@@ -39,7 +63,15 @@
         "googleMaps": {
           "apiKey": "AIzaSyAkurUSqFAiIXe8iH163a3y-YmT2iBZAVw"
         }
-      }
+      },
+      "permissions": [
+        "android.permission.READ_CALENDAR",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.RECEIVE_BOOT_COMPLETED"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -87,6 +119,16 @@
                 {
                   "targetName": "StayOddsWatch",
                   "bundleIdentifier": "com.stayodds.app.watchkitapp",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.com.stayodds.app"
+                    ]
+                  }
+                },
+                {
+                  "targetName": "StayOddsWatchWidgets",
+                  "bundleIdentifier": "com.stayodds.app.watchkitapp.widgets",
+                  "parentBundleIdentifier": "com.stayodds.app.watchkitapp",
                   "entitlements": {
                     "com.apple.security.application-groups": [
                       "group.com.stayodds.app"

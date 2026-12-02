@@ -22,6 +22,8 @@ import { openExternalUrl } from '../lib/api';
 import { BRAND } from '../lib/brand';
 import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../lib/i18n';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
+import { NearbyTopCard } from './NearbyTopCard';
+import { WelcomeTour } from './WelcomeTour';
 
 const guest = (h: Hotel) => h.verifiedGuest?.licensed?.normalized100 ?? 0;
 const SHOW = 24;
@@ -234,6 +236,8 @@ export function TripHome() {
           twoCol && styles.cardHalf,
         ]}
         onPress={() => open(h)}
+        accessibilityRole="button"
+        accessibilityLabel={`${h.name}, ${h.location}. StayOdds score ${odds} percent`}
       >
         {h.thumbnail ? (
           <ExpoImage source={resolveHotelPhotoSource(h.id, h.thumbnail)} style={[styles.cardImg, { borderRadius: 14 }]} contentFit="cover" cachePolicy="memory-disk" />
@@ -380,6 +384,7 @@ export function TripHome() {
         if (h > 0 && Math.abs(h - viewH) > 1) setViewH(h);
       }}
     >
+      <WelcomeTour />
       <Modal
         visible={langOpen}
         transparent
@@ -579,6 +584,9 @@ export function TripHome() {
           </View>
         ) : (
           <>
+            {/* Scores first: the highest-scoring hotels around you */}
+            <NearbyTopCard hotels={hotels} onOpen={open} />
+
             {/* Option C: Centered Circular Feature Storyline with lush photo rings */}
             <ScrollView
               horizontal

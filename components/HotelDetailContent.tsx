@@ -536,7 +536,11 @@ export function HotelDetailContent({
           <View style={[styles.duoRightPanel, { backgroundColor: sc.bg, borderColor: sc.border }]}>
             <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
               <View>
-                <Text style={[styles.scBigScore, { color: sc.orange }]}>
+                <Text
+                  style={[styles.scBigScore, { color: sc.orange }]}
+                  maxFontSizeMultiplier={1.6}
+                  accessibilityLabel={o.greatStayOdds != null ? `StayOdds score ${o.greatStayOdds} percent` : 'StayOdds score not available yet'}
+                >
                   {o.greatStayOdds != null ? `${o.greatStayOdds}%` : '—'}
                 </Text>
                 <Text style={[styles.scScoreCaption, { color: sc.sub }]}>StayOdds score</Text>
@@ -657,7 +661,11 @@ export function HotelDetailContent({
             {/* Header Row: Giant Orange StayOdds % + Hotel Name + Location */}
             <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 14 }}>
               <View style={{ alignItems: 'flex-start' }}>
-                <Text style={[styles.scBigScoreCompact, { color: sc.orange }]}>
+                <Text
+                  style={[styles.scBigScoreCompact, { color: sc.orange }]}
+                  maxFontSizeMultiplier={1.6}
+                  accessibilityLabel={o.greatStayOdds != null ? `StayOdds score ${o.greatStayOdds} percent` : 'StayOdds score not available yet'}
+                >
                   {o.greatStayOdds != null ? `${o.greatStayOdds}%` : '—'}
                 </Text>
                 <Text style={[styles.scScoreCaption, { color: sc.sub }]}>StayOdds</Text>

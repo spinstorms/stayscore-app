@@ -5,12 +5,14 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
 import com.stayodds.app.R
 import org.json.JSONObject
+import java.io.File
 
 private const val PREFS_NAME = "stayodds_widget_prefs"
 private const val SNAPSHOT_KEY = "stayodds_widget_snapshot_v1"
@@ -44,6 +46,76 @@ internal fun isExpandedWidget(options: Bundle?): Boolean {
   return minW >= 220 || minH >= 160
 }
 
+/** Shows the hotel's photo (saved by the app in widget-images), else the bundled destination artwork. */
+internal fun applyBackdrop(views: RemoteViews, context: Context, imageKey: String?, fallbackRes: Int) {
+  if (!imageKey.isNullOrBlank()) {
+    try {
+      val file = File(File(context.filesDir, "widget-images"), "$imageKey.jpg")
+      if (file.exists()) {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, bounds)
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= 500 && bounds.outHeight / (sample * 2) >= 300) sample *= 2
+        val bmp = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
+        if (bmp != null) {
+          views.setImageViewBitmap(R.id.widget_bg_art, bmp)
+          return
+        }
+      }
+    } catch (_: Throwable) {}
+  }
+  views.setImageViewResource(R.id.widget_bg_art, fallbackRes)
+}
+
+internal fun regionArt(regionKey: String?, default: Int): Int = when (regionKey) {
+  "bali" -> R.drawable.widget_bali
+  "maldives" -> R.drawable.widget_maldives
+  "bora_bora" -> R.drawable.widget_bora_bora
+  "seychelles" -> R.drawable.widget_seychelles
+  else -> default
+}
+
+class NearMeWidgetProvider : AppWidgetProvider() {
+  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+    ids.forEach { render(context, manager, it, manager.getAppWidgetOptions(it)) }
+  }
+
+  override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
+    render(context, manager, id, newOptions)
+  }
+
+  private fun render(context: Context, manager: AppWidgetManager, id: Int, options: Bundle?) {
+    val views = RemoteViews(context.packageName, R.layout.stayodds_widget_card)
+    val list = readSnapshot(context)?.optJSONArray("nearby")
+    val count = list?.length() ?: 0
+    val top = if (count > 0) list!!.getJSONObject(0) else null
+    val expanded = isExpandedWidget(options)
+
+    val detail = buildString {
+      if (list != null && count > 0) {
+        val rows = if (expanded) minOf(4, count) else 1
+        for (i in 0 until rows) {
+          val h = list.getJSONObject(i)
+          val odds = if (!h.isNull("stayOdds")) "${h.optInt("stayOdds")}%" else "—"
+          if (i > 0) append("\n")
+          if (i == 0 && !expanded) append(h.optString("location")) else append("$odds · ${h.optString("name")}")
+        }
+      } else {
+        append("Open StayOdds and tap \"Best odds near you\" to see top hotels around you.")
+      }
+    }
+
+    applyBackdrop(views, context, top?.optString("imageKey"), regionArt(top?.optString("regionKey"), R.drawable.widget_maldives))
+    views.setTextViewText(R.id.widget_eyebrow, "· BEST NEAR YOU")
+    views.setTextViewText(R.id.widget_title, top?.optString("name")?.takeIf { it.isNotBlank() } ?: "Best odds near you")
+    views.setTextViewText(R.id.widget_badge, if (top != null && !top.isNull("stayOdds")) "${top.optInt("stayOdds")}%" else "📍")
+    views.setTextViewText(R.id.widget_detail, detail)
+    val link = top?.optString("deepLink")?.takeIf { it.isNotBlank() } ?: "stayodds://explore"
+    views.setOnClickPendingIntent(R.id.widget_root, deepLinkPendingIntent(context, link, 105))
+    manager.updateAppWidget(id, views)
+  }
+}
+
 class TripCountdownWidgetProvider : AppWidgetProvider() {
   override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
     ids.forEach { render(context, manager, it, manager.getAppWidgetOptions(it)) }
@@ -58,14 +130,24 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
     val trip = readSnapshot(context)?.optJSONObject("upcomingTrip")
     val expanded = isExpandedWidget(options)
 
-    val title = trip?.optString("name")?.takeIf { it.isNotBlank() } ?: "Grand Asia & Maldives"
+    val title = trip?.optString("name")?.takeIf { it.isNotBlank() } ?: "Plan your next trip"
     val days = if (trip != null && !trip.isNull("daysUntil")) trip.optInt("daysUntil") else -1
     val stopCount = trip?.optInt("stopCount", 5) ?: 5
     val badge = if (days >= 0) "${days}d" else "${stopCount} stops"
 
+    val snap = readSnapshot(context)
+    val tripScore = if (trip != null && !trip.isNull("tripScore")) trip.optInt("tripScore") else -1
+    val legs = snap?.optJSONArray("legs")
+    val nextLeg = legs?.optJSONObject(0)
     val detail = buildString {
-      if (days >= 0) append("In $days days · $stopCount luxury stops")
-      else append("$stopCount luxury stops planned")
+      if (days >= 0) append("In $days days · $stopCount stops")
+      else append("$stopCount stops planned")
+      if (tripScore > 0) append(" · Trip score $tripScore%")
+      if (nextLeg != null) {
+        val code = nextLeg.optString("flightCode")
+        val when_ = listOf(nextLeg.optString("dateLabel"), nextLeg.optString("departTime")).filter { it.isNotBlank() }.joinToString(" ")
+        append("\nNext: ${listOf(code, nextLeg.optString("route"), when_).filter { it.isNotBlank() }.joinToString(" · ")}")
+      }
       if (expanded && trip != null) {
         val stops = trip.optJSONArray("stops")
         if (stops != null && stops.length() > 0) {
@@ -78,7 +160,7 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
       }
     }
 
-    views.setImageViewResource(R.id.widget_bg_art, R.drawable.widget_maldives)
+    applyBackdrop(views, context, trip?.optString("imageKey"), regionArt(trip?.optString("regionKey"), R.drawable.widget_maldives))
     views.setTextViewText(R.id.widget_eyebrow, "· TRIP PLANNER")
     views.setTextViewText(R.id.widget_title, title)
     views.setTextViewText(R.id.widget_badge, badge)
@@ -157,7 +239,7 @@ class PinnedHotelWidgetProvider : AppWidgetProvider() {
       "$country${if (gap.isNotEmpty()) " · $gap" else ""}"
     }
 
-    views.setImageViewResource(R.id.widget_bg_art, R.drawable.widget_bora_bora)
+    applyBackdrop(views, context, hotel?.optString("imageKey"), regionArt(hotel?.optString("regionKey"), R.drawable.widget_bora_bora))
     views.setTextViewText(R.id.widget_eyebrow, "· SCORECARD")
     views.setTextViewText(R.id.widget_title, name)
     views.setTextViewText(R.id.widget_badge, odds)
@@ -204,7 +286,8 @@ class ShortlistWatchlistWidgetProvider : AppWidgetProvider() {
       }
     }
 
-    views.setImageViewResource(R.id.widget_bg_art, R.drawable.widget_seychelles)
+    val firstSaved = list?.optJSONObject(0)
+    applyBackdrop(views, context, firstSaved?.optString("imageKey"), regionArt(firstSaved?.optString("regionKey"), R.drawable.widget_seychelles))
     views.setTextViewText(R.id.widget_eyebrow, "· WATCHLIST")
     views.setTextViewText(R.id.widget_title, "Top Saved Resorts")
     views.setTextViewText(R.id.widget_badge, if (count > 0) "$count" else "VS")

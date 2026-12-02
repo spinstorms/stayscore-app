@@ -1,0 +1,271 @@
+import SwiftUI
+import WidgetKit
+
+// Watch face complications. The Watch app saves the snapshot the iPhone sends into the Watch's App Group, and these
+// read it from there. Before the first sync they show a plain StayOdds mark, never sample data.
+
+private let orange = Color(red: 1.0, green: 0.549, blue: 0.353)
+
+struct WatchComplicationEntry: TimelineEntry {
+  let date: Date
+  let snapshot: StayOddsWidgetSnapshot?
+}
+
+struct WatchComplicationProvider: TimelineProvider {
+  func placeholder(in context: Context) -> WatchComplicationEntry {
+    WatchComplicationEntry(date: Date(), snapshot: .placeholder)
+  }
+
+  func getSnapshot(in context: Context, completion: @escaping (WatchComplicationEntry) -> Void) {
+    let snap = SnapshotStore.loadIfSynced() ?? (context.isPreview ? .placeholder : nil)
+    completion(WatchComplicationEntry(date: Date(), snapshot: snap))
+  }
+
+  func getTimeline(in context: Context, completion: @escaping (Timeline<WatchComplicationEntry>) -> Void) {
+    let snap = SnapshotStore.loadIfSynced()
+    let now = Date()
+    var entries = [WatchComplicationEntry(date: now, snapshot: snap)]
+    // refresh at each upcoming hour so countdowns tick over without the phone
+    for h in 1...6 {
+      if let d = Calendar.current.date(byAdding: .hour, value: h, to: now) {
+        entries.append(WatchComplicationEntry(date: d, snapshot: snap))
+      }
+    }
+    completion(Timeline(entries: entries, policy: .atEnd))
+  }
+}
+
+private func pct(_ v: Int?) -> String { v.map { "\($0)%" } ?? "—" }
+
+private func countdown(to date: Date?, from now: Date) -> String? {
+  guard let date = date else { return nil }
+  let secs = date.timeIntervalSince(now)
+  if secs <= 0 { return "now" }
+  let hours = Int(secs / 3600)
+  if hours < 1 { return "\(max(1, Int(secs / 60)))m" }
+  if hours < 48 { return "\(hours)h" }
+  return "\(hours / 24)d"
+}
+
+// MARK: - 1. Trip: days to go and the trip score
+
+struct TripComplicationView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: WatchComplicationEntry
+
+  var body: some View {
+    let trip = entry.snapshot?.upcomingTrip
+    let days = trip?.daysUntil
+    switch family {
+    case .accessoryRectangular:
+      VStack(alignment: .leading, spacing: 1) {
+        HStack {
+          Text("STAYODDS TRIP").font(.system(size: 9, weight: .heavy)).foregroundStyle(orange)
+          Spacer()
+          if let score = trip?.tripScore {
+            Text("\(score)%").font(.system(size: 12, weight: .black, design: .rounded))
+          }
+        }
+        Text(trip?.name ?? "Plan a trip").font(.system(size: 13, weight: .black)).lineLimit(1)
+        Text(days.map { "In \($0) days · \(trip?.stopCount ?? 0) stops" } ?? (trip == nil ? "Open StayOdds on iPhone" : "\(trip?.stopCount ?? 0) stops"))
+          .font(.system(size: 11, weight: .semibold))
+          .foregroundStyle(.secondary)
+          .lineLimit(1)
+      }
+    case .accessoryInline:
+      if let d = days {
+        Label("\(d)d · \(trip?.name ?? "StayOdds trip")", systemImage: "suitcase.rolling")
+      } else {
+        Label(trip?.name ?? "StayOdds", systemImage: "suitcase.rolling")
+      }
+    default:
+      ZStack {
+        AccessoryWidgetBackground()
+        VStack(spacing: 0) {
+          Text(days.map { "\($0)d" } ?? pct(trip?.tripScore))
+            .font(.system(size: 16, weight: .black, design: .rounded))
+            .minimumScaleFactor(0.6)
+          Text(days != nil ? "TRIP" : "SCORE").font(.system(size: 7.5, weight: .heavy))
+        }
+      }
+      .widgetLabel(trip?.tripScore.map { "Trip score \($0)%" } ?? trip?.name ?? "StayOdds")
+    }
+  }
+}
+
+struct TripComplication: Widget {
+  let kind = "StayOddsWatchTripCountdown"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: WatchComplicationProvider()) { entry in
+      TripComplicationView(entry: entry).containerBackground(.clear, for: .widget)
+    }
+    .configurationDisplayName("Trip countdown")
+    .description("Days to your next trip and its StayOdds trip score.")
+    .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
+  }
+}
+
+// MARK: - 2. Hotel score: your top saved hotel
+
+struct HotelScoreComplicationView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: WatchComplicationEntry
+
+  var body: some View {
+    let top = entry.snapshot?.shortlist.first ?? entry.snapshot?.upcomingTrip?.topRated
+    switch family {
+    case .accessoryRectangular:
+      VStack(alignment: .leading, spacing: 1) {
+        HStack {
+          Text("STAYODDS").font(.system(size: 9, weight: .heavy)).foregroundStyle(orange)
+          Spacer()
+          Text(pct(top?.stayOdds)).font(.system(size: 13, weight: .black, design: .rounded))
+        }
+        Text(top?.name ?? "Save a hotel").font(.system(size: 13, weight: .bold)).lineLimit(1)
+        Text("Guests \(pct(top?.guestScore)) · Critics \(pct(top?.criticScore))")
+          .font(.system(size: 10.5))
+          .foregroundStyle(.secondary)
+          .lineLimit(1)
+      }
+    case .accessoryInline:
+      Label("\(pct(top?.stayOdds)) \(top?.name ?? "StayOdds")", systemImage: "star.fill")
+    default:
+      Gauge(value: Double(top?.stayOdds ?? 0), in: 0...100) {
+        Text("ODDS")
+      } currentValueLabel: {
+        Text(top?.stayOdds.map { "\($0)" } ?? "—").font(.system(size: 15, weight: .black, design: .rounded))
+      }
+      .gaugeStyle(.accessoryCircularCapacity)
+      .tint(orange)
+      .widgetLabel(top?.name ?? "StayOdds")
+    }
+  }
+}
+
+struct HotelScoreComplication: Widget {
+  let kind = "StayOddsWatchPinnedHotel"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: WatchComplicationProvider()) { entry in
+      HotelScoreComplicationView(entry: entry).containerBackground(.clear, for: .widget)
+    }
+    .configurationDisplayName("Hotel score")
+    .description("Your top saved hotel's StayOdds score, with guests and critics.")
+    .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
+  }
+}
+
+// MARK: - 3. Next leg: flight, seaplane, boat, train or drive
+
+struct NextLegComplicationView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: WatchComplicationEntry
+
+  var body: some View {
+    let leg = entry.snapshot?.nextLeg
+    let left = countdown(to: leg?.departureDate, from: entry.date)
+    switch family {
+    case .accessoryRectangular:
+      VStack(alignment: .leading, spacing: 1) {
+        HStack {
+          Image(systemName: leg?.symbolName ?? "airplane").font(.system(size: 10, weight: .bold)).foregroundStyle(orange)
+          Text(leg?.flightCode.isEmpty == false ? leg!.flightCode : (leg?.modeLabel.uppercased() ?? "NEXT LEG"))
+            .font(.system(size: 11, weight: .black))
+            .foregroundStyle(orange)
+            .lineLimit(1)
+          Spacer()
+          if let left = left {
+            Text(left).font(.system(size: 11, weight: .bold, design: .rounded))
+          }
+        }
+        Text(leg?.route ?? "Add travel in StayOdds").font(.system(size: 12.5, weight: .bold)).lineLimit(1)
+        Text([leg?.dateLabel, leg?.departTime, leg?.seat.map { "Seat \($0)" }].compactMap { $0 }.joined(separator: " · "))
+          .font(.system(size: 10, weight: .semibold))
+          .foregroundStyle(.secondary)
+          .lineLimit(1)
+      }
+    case .accessoryInline:
+      Label("\(leg?.route ?? "StayOdds")\(left.map { " · \($0)" } ?? "")", systemImage: leg?.symbolName ?? "airplane")
+    default:
+      ZStack {
+        AccessoryWidgetBackground()
+        VStack(spacing: 1) {
+          Image(systemName: leg?.symbolName ?? "airplane").font(.system(size: 12, weight: .bold))
+          Text(left ?? "—").font(.system(size: 11, weight: .black, design: .rounded)).minimumScaleFactor(0.6)
+        }
+      }
+      .widgetLabel(leg?.route ?? "Next leg")
+    }
+  }
+}
+
+struct NextLegComplication: Widget {
+  let kind = "StayOddsWatchFlightStarlink"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: WatchComplicationProvider()) { entry in
+      NextLegComplicationView(entry: entry).containerBackground(.clear, for: .widget)
+    }
+    .configurationDisplayName("Next leg")
+    .description("Countdown to your next flight, seaplane, boat, train or drive.")
+    .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
+  }
+}
+
+// MARK: - 4. Best odds near you
+
+struct NearMeComplicationView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: WatchComplicationEntry
+
+  var body: some View {
+    let top = entry.snapshot?.nearby?.first
+    switch family {
+    case .accessoryRectangular:
+      VStack(alignment: .leading, spacing: 1) {
+        HStack {
+          Image(systemName: "location.fill").font(.system(size: 9, weight: .bold)).foregroundStyle(orange)
+          Text("BEST NEAR YOU").font(.system(size: 9, weight: .heavy)).foregroundStyle(orange)
+          Spacer()
+          Text(pct(top?.stayOdds)).font(.system(size: 13, weight: .black, design: .rounded))
+        }
+        Text(top?.name ?? "Open StayOdds nearby").font(.system(size: 13, weight: .bold)).lineLimit(1)
+        Text(top.map { $0.location } ?? "Turn on location in StayOdds")
+          .font(.system(size: 10.5))
+          .foregroundStyle(.secondary)
+          .lineLimit(1)
+      }
+    case .accessoryInline:
+      Label("\(pct(top?.stayOdds)) \(top?.name ?? "Best near you")", systemImage: "location.fill")
+    default:
+      Gauge(value: Double(top?.stayOdds ?? 0), in: 0...100) {
+        Image(systemName: "location.fill")
+      } currentValueLabel: {
+        Text(top?.stayOdds.map { "\($0)" } ?? "—").font(.system(size: 15, weight: .black, design: .rounded))
+      }
+      .gaugeStyle(.accessoryCircularCapacity)
+      .tint(orange)
+      .widgetLabel(top?.name ?? "Best near you")
+    }
+  }
+}
+
+struct NearMeComplication: Widget {
+  let kind = "StayOddsWatchNearMe"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: WatchComplicationProvider()) { entry in
+      NearMeComplicationView(entry: entry).containerBackground(.clear, for: .widget)
+    }
+    .configurationDisplayName("Best near you")
+    .description("The highest-scoring hotel near where you are.")
+    .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
+  }
+}
+
+@main
+struct StayOddsWatchWidgetsBundle: WidgetBundle {
+  var body: some Widget {
+    TripComplication()
+    HotelScoreComplication()
+    NextLegComplication()
+    NearMeComplication()
+  }
+}

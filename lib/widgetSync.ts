@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
+import { BRAND_LOGO_ASSETS } from './bundledMedia';
 import { checkStarlinkStatus } from './flights';
+import { findNearby, getLastLocation, refreshNearbyAlerts } from './nearby';
 import { computeStayOdds, getVerifiedAwards } from './scoring';
 import type { TripCollection } from './store';
 import type { Hotel, VideoItem } from './types';
@@ -8,13 +10,26 @@ import type { Hotel, VideoItem } from './types';
 export const APP_GROUP_ID = 'group.com.stayodds.app';
 export const WIDGET_SNAPSHOT_KEY = 'stayodds_widget_snapshot_v1';
 
-export interface WidgetTripStop {
+/** Picture and brand details the widgets and Watch can show for a hotel (1.2.0+). */
+export interface WidgetVisual {
+  /** file name (without .jpg) of the hotel photo saved for the widgets in the App Group */
+  imageKey?: string;
+  /** bundled destination artwork when there is one: bali | maldives | bora_bora | seychelles */
+  regionKey?: string;
+  /** brand logo bundled with the widgets: logo_<slug>.png */
+  logoKey?: string;
+  brand?: string;
+}
+
+export interface WidgetTripStop extends WidgetVisual {
   id: string;
   name: string;
   location: string;
   country: string;
   stayOdds: number | null;
   nights: number;
+  /** "10 Oct" */
+  checkInLabel?: string;
 }
 
 export interface WidgetTripSnapshot {
@@ -26,9 +41,17 @@ export interface WidgetTripSnapshot {
   stopCount: number;
   stops: WidgetTripStop[];
   deepLink: string;
+  /** the trip's own average StayOdds (1.2.0+) */
+  tripScore?: number | null;
+  /** destination picture for the whole trip: the first stop's region or photo */
+  regionKey?: string;
+  imageKey?: string;
+  /** the best-scoring StayOdds hotel in the first stop's country that is not already in the trip */
+  topRated?: WidgetHotelSnapshot | null;
+  startLabel?: string;
 }
 
-export interface WidgetHotelSnapshot {
+export interface WidgetHotelSnapshot extends WidgetVisual {
   id: string;
   name: string;
   location: string;
@@ -40,6 +63,14 @@ export interface WidgetHotelSnapshot {
   gapLabel: string | null;
   awardLabel: string | null;
   deepLink: string;
+  /** our own stay score when we stayed there, e.g. "24/25" */
+  ourStay?: string | null;
+  ourStay100?: number | null;
+}
+
+export interface WidgetCompareSnapshot {
+  a: WidgetHotelSnapshot;
+  b: WidgetHotelSnapshot;
 }
 
 export interface WidgetFilmSnapshot {
@@ -60,6 +91,15 @@ export interface WidgetFlightSnapshot {
   departureEpochMs?: number;
   starlinkStatus?: 'live' | 'rolling_out' | 'none';
   starlinkBadge?: string;
+  /** flight | seaplane | boat | train | transfer (1.2.0+) */
+  mode?: string;
+  /** "14:30", local time at departure, as written in the booking */
+  departTime?: string;
+  /** "Sat 10 Oct" */
+  dateLabel?: string;
+  seat?: string;
+  terminal?: string;
+  bookingRef?: string;
 }
 
 export interface StayOddsWidgetSnapshot {
@@ -69,13 +109,70 @@ export interface StayOddsWidgetSnapshot {
   latestFilm: WidgetFilmSnapshot | null;
   /** flight legs the user added to their next trip (Apple Watch Flights page + complication) */
   flights?: WidgetFlightSnapshot[];
+  /** every leg with a mode: flights, seaplanes, boats, trains, transfers, in trip order (1.2.0+) */
+  legs?: WidgetFlightSnapshot[];
+  /** the two hotels last compared (1.2.0+) */
+  compare?: WidgetCompareSnapshot | null;
+  /** top-scoring hotels near the user's last known position (1.2.0+) */
+  nearby?: WidgetHotelSnapshot[];
 }
 
 /** Same key the Trip Planner saves its plan under (components/TripsBuilderScreen.tsx). */
 const TRIP_META_STORAGE_KEY = 'stayodds_trip_plan_meta_v2';
 
-/** The flight legs the user typed into their next own trip, in trip order. Nothing is invented. */
-async function readTripFlights(tripId: string | undefined, hotelIds: string[], byId: Map<string, Hotel>): Promise<WidgetFlightSnapshot[]> {
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function legEpoch(date?: string, time?: string): number | undefined {
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return undefined;
+  const [y, mo, d] = date.split('-').map(Number);
+  const [h, mi] = time && /^\d{1,2}:\d{2}$/.test(time) ? time.split(':').map(Number) : [12, 0];
+  // the phone's own time zone: close enough for a countdown, and never shown as an exact time
+  return new Date(y, mo - 1, d, h, mi).getTime();
+}
+
+function legDateLabel(date?: string): string | undefined {
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return undefined;
+  const [y, mo, d] = date.split('-').map(Number);
+  const dt = new Date(y, mo - 1, d);
+  return `${DAY_NAMES[dt.getDay()]} ${d} ${MONTH_NAMES[mo - 1]}`;
+}
+
+type RawLeg = {
+  mode?: string;
+  carrier?: string;
+  duration?: string;
+  date?: string;
+  departTime?: string;
+  fromCode?: string;
+  toCode?: string;
+  seat?: string;
+  terminal?: string;
+  bookingRef?: string;
+};
+
+function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string): WidgetFlightSnapshot {
+  const sl = checkStarlinkStatus(leg.mode === 'flight' ? leg.carrier : '');
+  const label = { flight: 'Flight', seaplane: 'Seaplane', boat: 'Boat', train: 'Train', transfer: 'Transfer' }[leg.mode || 'flight'] || 'Transport';
+  return {
+    id,
+    mode: leg.mode || 'flight',
+    flightCode: leg.carrier || label,
+    route: leg.fromCode && leg.toCode ? `${leg.fromCode} → ${leg.toCode}` : fallbackRoute,
+    duration: leg.duration || undefined,
+    departureEpochMs: legEpoch(leg.date, leg.departTime),
+    departTime: leg.departTime || undefined,
+    dateLabel: legDateLabel(leg.date),
+    seat: leg.seat || undefined,
+    terminal: leg.terminal || undefined,
+    bookingRef: leg.bookingRef || undefined,
+    starlinkStatus: sl.status,
+    starlinkBadge: sl.badge || undefined,
+  };
+}
+
+/** Every transport leg the user entered or imported for their next trip, in trip order. Nothing is invented. */
+async function readTripLegs(tripId: string | undefined, hotelIds: string[], byId: Map<string, Hotel>): Promise<WidgetFlightSnapshot[]> {
   if (!tripId) return [];
   try {
     const raw = await AsyncStorage.getItem(TRIP_META_STORAGE_KEY);
@@ -86,23 +183,18 @@ async function readTripFlights(tripId: string | undefined, hotelIds: string[], b
       : hotelIds;
     const legs = meta.legsByPair || {};
     const out: WidgetFlightSnapshot[] = [];
+    const first = byId.get(order[0]);
+    const last = byId.get(order[order.length - 1]);
+    if (meta.arrivalLeg && first) out.push(toLegSnapshot('arrival', meta.arrivalLeg, `→ ${first.location}`));
     for (let i = 0; i < order.length - 1; i++) {
       const leg = legs[`${order[i]}__${order[i + 1]}`];
-      if (!leg || leg.mode !== 'flight') continue;
       const from = byId.get(order[i]);
       const to = byId.get(order[i + 1]);
-      if (!from || !to) continue;
-      const sl = checkStarlinkStatus(leg.carrier);
-      out.push({
-        id: `${order[i]}__${order[i + 1]}`,
-        flightCode: leg.carrier || 'Flight',
-        route: `${from.location} → ${to.location}`,
-        duration: leg.duration || undefined,
-        starlinkStatus: sl.status,
-        starlinkBadge: sl.badge || undefined,
-      });
+      if (!leg || !from || !to) continue;
+      out.push(toLegSnapshot(`${order[i]}__${order[i + 1]}`, leg, `${from.location} → ${to.location}`));
     }
-    return out.slice(0, 6);
+    if (meta.departureLeg && last) out.push(toLegSnapshot('departure', meta.departureLeg, `${last.location} →`));
+    return out.slice(0, 10);
   } catch {
     return [];
   }
@@ -131,6 +223,8 @@ export interface MaterialYouPalette {
 
 type NativeBridge = {
   syncSnapshot?: (json: string, appGroup: string) => Promise<void> | void;
+  cacheWidgetImages?: (jobsJson: string, appGroup: string) => Promise<number>;
+  saveHotelCatalog?: (json: string, appGroup: string) => Promise<boolean>;
   startLiveActivity?: (payload: Record<string, unknown>) => Promise<boolean>;
   endLiveActivity?: () => Promise<boolean>;
   indexSpotlight?: (hotelsJson: string) => Promise<number>;
@@ -162,11 +256,78 @@ function estimateDaysUntilMonth(targetMonth?: number): number | null {
   return Math.max(0, Math.ceil((target.getTime() - now.getTime()) / (24 * 60 * 60 * 1000)));
 }
 
+const BRAND_SLUGS: Record<string, string> = {
+  'four seasons': 'four-seasons', 'ritz-carlton': 'ritz-carlton', 'the ritz-carlton': 'ritz-carlton', 'st. regis': 'st-regis',
+  'st regis': 'st-regis', 'the luxury collection': 'the-luxury-collection', 'luxury collection': 'the-luxury-collection',
+  'one&only': 'oneandonly', 'w hotels': 'w-hotels', 'six senses': 'six-senses', 'mandarin oriental': 'mandarin-oriental',
+  'park hyatt': 'park-hyatt', 'the peninsula': 'the-peninsula', 'peninsula': 'the-peninsula', 'banyan tree': 'banyan-tree',
+  'waldorf astoria': 'waldorf-astoria', 'auberge': 'auberge-resorts', 'auberge resorts collection': 'auberge-resorts',
+};
+
+function slugBrand(name: string): string {
+  const lower = name.trim().toLowerCase();
+  return BRAND_SLUGS[lower] || lower.replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+/** Brand logo bundled with the widgets (same files as the app), or nothing. */
+export function widgetLogoKey(brand?: string | null): string | undefined {
+  if (!brand) return undefined;
+  const slug = slugBrand(brand);
+  return BRAND_LOGO_ASSETS[slug] ? `logo_${slug.replace(/-/g, '_')}` : undefined;
+}
+
+/** Bundled destination artwork for the four places the widgets ship pictures of. */
+export function widgetRegionKey(h: Pick<Hotel, 'country' | 'location' | 'region'>): string | undefined {
+  const hay = `${h.location} ${h.country}`.toLowerCase();
+  if (/\bbali\b|ubud|uluwatu|seminyak|nusa dua|canggu|jimbaran|sanur/.test(hay)) return 'bali';
+  if (/maldives/.test(hay)) return 'maldives';
+  if (/bora bora|french polynesia|tahiti|moorea/.test(hay)) return 'bora_bora';
+  if (/seychelles/.test(hay)) return 'seychelles';
+  return undefined;
+}
+
+export function widgetImageKey(id: string): string {
+  return `h_${id.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 70)}`;
+}
+
+function visualFor(h: Hotel): WidgetVisual {
+  return {
+    imageKey: typeof h.thumbnail === 'string' && h.thumbnail.startsWith('https') ? widgetImageKey(h.id) : undefined,
+    regionKey: widgetRegionKey(h),
+    logoKey: widgetLogoKey(h.brand),
+    brand: h.brand || undefined,
+  };
+}
+
+function hotelSnapshot(h: Hotel): WidgetHotelSnapshot {
+  const odds = computeStayOdds(h);
+  const awards = getVerifiedAwards(h);
+  const delta = odds.opinionGap.delta100;
+  const gapLabel = delta != null ? (delta > 0 ? `+${delta} Guests` : delta < 0 ? `${delta} Gap` : 'Aligned') : null;
+  return {
+    id: h.id,
+    name: h.name,
+    location: h.location,
+    country: h.country,
+    stayOdds: odds.greatStayOdds,
+    guestScore: odds.guest100 ?? null,
+    criticScore: odds.critic100 ?? null,
+    gapDelta: delta ?? null,
+    gapLabel,
+    awardLabel: awards[0]?.label || awards[0]?.awardBody || null,
+    deepLink: `stayodds://hotel/${encodeURIComponent(h.id)}`,
+    ourStay: odds.personalScore25 != null ? `${odds.personalScore25}/${odds.personalScoreMax || 25}` : null,
+    ourStay100: odds.ours100 ?? null,
+    ...visualFor(h),
+  };
+}
+
 export function buildWidgetSnapshot(args: {
   hotels: Hotel[];
   shortlist: string[];
   tripCollections: TripCollection[];
   videos: VideoItem[];
+  compareIds?: string[];
 }): StayOddsWidgetSnapshot {
   const { hotels, shortlist, tripCollections, videos } = args;
   const byId = new Map<string, Hotel>();
@@ -190,8 +351,30 @@ export function buildWidgetSnapshot(args: {
         country: h.country,
         stayOdds: computeStayOdds(h).greatStayOdds,
         nights: 3,
+        ...visualFor(h),
       }));
+    const scored = stops.map((s) => s.stayOdds).filter((v): v is number => typeof v === 'number');
+    const firstStopHotel = stops[0] ? byId.get(stops[0].id) : undefined;
+    let topRated: WidgetHotelSnapshot | null = null;
+    if (firstStopHotel) {
+      const inTrip = new Set(firstTrip.hotelIds);
+      let best: Hotel | undefined;
+      let bestScore = -1;
+      for (const h of hotels) {
+        if (inTrip.has(h.id) || h.country !== firstStopHotel.country) continue;
+        const sc = computeStayOdds(h).greatStayOdds ?? -1;
+        if (sc > bestScore) {
+          best = h;
+          bestScore = sc;
+        }
+      }
+      if (best) topRated = hotelSnapshot(best);
+    }
     upcomingTrip = {
+      tripScore: scored.length ? Math.round(scored.reduce((a, b) => a + b, 0) / scored.length) : null,
+      regionKey: stops[0]?.regionKey,
+      imageKey: stops[0]?.imageKey,
+      topRated,
       id: firstTrip.id,
       name: firstTrip.name,
       targetMonth: firstTrip.targetMonth,
@@ -217,33 +400,14 @@ export function buildWidgetSnapshot(args: {
     shortlistHotels.push(...topFallback);
   }
 
-  const mappedShortlist: WidgetHotelSnapshot[] = shortlistHotels.map((h) => {
-    const odds = computeStayOdds(h);
-    const awards = getVerifiedAwards(h);
-    const delta = odds.opinionGap.delta100;
-    const gapLabel =
-      delta != null
-        ? delta > 0
-          ? `+${delta} Guests`
-          : delta < 0
-          ? `${delta} Gap`
-          : 'Aligned'
-        : null;
-    const awardLabel = awards[0]?.label || awards[0]?.awardBody || null;
-    return {
-      id: h.id,
-      name: h.name,
-      location: h.location,
-      country: h.country,
-      stayOdds: odds.greatStayOdds,
-      guestScore: odds.guest100 ?? null,
-      criticScore: odds.critic100 ?? null,
-      gapDelta: delta ?? null,
-      gapLabel,
-      awardLabel,
-      deepLink: `stayodds://hotel/${encodeURIComponent(h.id)}`,
-    };
-  });
+  const mappedShortlist: WidgetHotelSnapshot[] = shortlistHotels.map(hotelSnapshot);
+
+  // 2b. The two hotels last compared
+  let compare: WidgetCompareSnapshot | null = null;
+  const [ca, cb] = args.compareIds ?? [];
+  const ha = ca ? byId.get(ca) : undefined;
+  const hb = cb ? byId.get(cb) : undefined;
+  if (ha && hb && ha.id !== hb.id) compare = { a: hotelSnapshot(ha), b: hotelSnapshot(hb) };
 
   // 3. Latest filmed review
   let latestFilm: WidgetFilmSnapshot | null = null;
@@ -271,6 +435,7 @@ export function buildWidgetSnapshot(args: {
     upcomingTrip,
     shortlist: mappedShortlist,
     latestFilm,
+    compare,
   };
 }
 
@@ -282,12 +447,57 @@ export function resyncWidgetsAndWatch(): void {
   if (lastArgs) void syncWidgetsAndWatch(lastArgs);
 }
 let spotlightIndexedCount = 0;
+let catalogSaved = false;
+
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Uses the Trip Planner's own stop order, nights and start date, so widgets match the app exactly. */
+async function applyTripPlan(trip: WidgetTripSnapshot | null, tripId?: string): Promise<void> {
+  if (!trip || !tripId) return;
+  try {
+    const raw = await AsyncStorage.getItem(TRIP_META_STORAGE_KEY);
+    const meta = raw ? JSON.parse(raw)?.[tripId] : null;
+    if (!meta) return;
+    const order: string[] = Array.isArray(meta.order) ? meta.order : [];
+    if (order.length) {
+      const pos = (id: string) => {
+        const i = order.indexOf(id);
+        return i < 0 ? 999 : i;
+      };
+      trip.stops.sort((a, b) => pos(a.id) - pos(b.id));
+    }
+    const nights: Record<string, number> = meta.nightsByHotel || {};
+    for (const st of trip.stops) st.nights = Math.max(1, nights[st.id] ?? 3);
+    if (typeof meta.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(meta.startDate)) {
+      const [y, mo, d] = meta.startDate.split('-').map(Number);
+      const start = new Date(y, mo - 1, d);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const days = Math.round((start.getTime() - today.getTime()) / 86400000);
+      if (days >= 0) {
+        trip.daysUntil = days;
+        trip.isUrgent = days <= 7;
+      }
+      trip.startLabel = `${d} ${MONTH_SHORT[mo - 1]} ${y}`;
+      let cursor = start;
+      for (const st of trip.stops) {
+        st.checkInLabel = `${cursor.getDate()} ${MONTH_SHORT[cursor.getMonth()]}`;
+        cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + st.nights);
+      }
+    }
+    trip.regionKey = trip.stops[0]?.regionKey;
+    trip.imageKey = trip.stops[0]?.imageKey;
+  } catch {
+    // keep the plain snapshot
+  }
+}
 
 export async function syncWidgetsAndWatch(args: {
   hotels: Hotel[];
   shortlist: string[];
   tripCollections: TripCollection[];
   videos: VideoItem[];
+  compareIds?: string[];
 }): Promise<void> {
   if (Platform.OS === 'web') return;
   try {
@@ -296,7 +506,14 @@ export async function syncWidgetsAndWatch(args: {
     if (snapshot.upcomingTrip) {
       const byId = new Map(args.hotels.map((h) => [h.id, h] as const));
       const trip = args.tripCollections.find((t) => t.id === snapshot.upcomingTrip!.id);
-      snapshot.flights = await readTripFlights(trip?.id, trip?.hotelIds ?? [], byId);
+      await applyTripPlan(snapshot.upcomingTrip, trip?.id);
+      snapshot.legs = await readTripLegs(trip?.id, trip?.hotelIds ?? [], byId);
+      snapshot.flights = snapshot.legs.filter((l) => l.mode === 'flight').slice(0, 6);
+    }
+    // best odds near the last place StayOdds saw the user (Watch, Near Me widget fallback)
+    const here = await getLastLocation();
+    if (here) {
+      snapshot.nearby = findNearby(args.hotels, here, 5).map((n) => hotelSnapshot(n.hotel));
     }
     const json = JSON.stringify(snapshot);
     const hash = JSON.stringify({ ...snapshot, updatedAt: 0 });
@@ -307,6 +524,47 @@ export async function syncWidgetsAndWatch(args: {
       if (bridge?.syncSnapshot) {
         await bridge.syncSnapshot(json, APP_GROUP_ID);
       }
+      // hotel photos for the widgets (small copies, refreshed every two weeks at most)
+      if (bridge?.cacheWidgetImages) {
+        const byId = new Map(args.hotels.map((h) => [h.id, h] as const));
+        const ids = new Set<string>();
+        for (const st of snapshot.upcomingTrip?.stops ?? []) ids.add(st.id);
+        if (snapshot.upcomingTrip?.topRated) ids.add(snapshot.upcomingTrip.topRated.id);
+        for (const h of snapshot.shortlist) ids.add(h.id);
+        if (snapshot.compare) {
+          ids.add(snapshot.compare.a.id);
+          ids.add(snapshot.compare.b.id);
+        }
+        if (snapshot.latestFilm?.hotelId) ids.add(snapshot.latestFilm.hotelId);
+        for (const n of snapshot.nearby ?? []) ids.add(n.id);
+        const jobs = [...ids]
+          .map((id) => byId.get(id))
+          .filter((h): h is Hotel => Boolean(h && typeof h.thumbnail === 'string' && h.thumbnail.startsWith('https')))
+          .map((h) => ({ key: widgetImageKey(h.id), url: h.thumbnail }));
+        if (jobs.length) void bridge.cacheWidgetImages(JSON.stringify(jobs), APP_GROUP_ID).catch(() => 0);
+      }
+    }
+
+    // compact hotel list for Shortcuts questions ("what's the StayOdds score for ...")
+    if (bridge?.saveHotelCatalog && !catalogSaved && args.hotels.length > 50) {
+      catalogSaved = true;
+      const catalog = args.hotels
+        .map((h) => ({
+          id: h.id,
+          n: h.name,
+          l: h.location,
+          c: h.country,
+          s: computeStayOdds(h).greatStayOdds,
+          // coordinates for the Near Me widget and nearby alerts
+          ...(typeof h.lat === 'number' && typeof h.lng === 'number' && !(h.lat === 0 && h.lng === 0)
+            ? { a: Math.round(h.lat * 1e5) / 1e5, o: Math.round(h.lng * 1e5) / 1e5 }
+            : null),
+        }))
+        .filter((h) => typeof h.s === 'number');
+      void bridge
+        .saveHotelCatalog(JSON.stringify(catalog), APP_GROUP_ID)
+        .then(() => refreshNearbyAlerts())
+        .catch(() => false);
     }
 
     // Index top curated hotels into iOS CoreSpotlight once per session when native bridge supports it

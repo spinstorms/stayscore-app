@@ -1,10 +1,11 @@
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { enableFreeze } from 'react-native-screens';
 import { BRAND } from '../lib/brand';
+import { startShareWatcher } from '../lib/bookingImportNative';
 import { useLanguage, t } from '../lib/i18n';
 import { useSideInsetStyle } from '../lib/layout';
 import { StayOddsProvider } from '../lib/store';
@@ -34,6 +35,18 @@ export default function RootLayout() {
 }
 
 function RootStack() {
+  const router = useRouter();
+  // a booking shared to StayOdds from Gmail, Files or Photos opens the Trip Planner's import sheet
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    return startShareWatcher(() => {
+      try {
+        router.push('/my-trips');
+      } catch {
+        // the Trip Planner picks it up next time it opens
+      }
+    });
+  }, [router]);
   // Pushed screens (hotel breakdown, award lists) keep their content clear of the iPhone Duo rail.
   const sidePadding = useSideInsetStyle();
   const insets = useSafeAreaInsets();

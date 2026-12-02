@@ -1,3 +1,5 @@
+import { noteLocalChange, onSyncedMeta } from '../lib/sync';
+import { SyncShareModal } from './SyncShareModal';
 import { openExternalUrl } from '../lib/api';
 import { buildFlightStatusUrl, checkStarlinkStatus } from '../lib/flights';
 import { resyncWidgetsAndWatch, startAndroidLiveFlightNotification, startTripLiveActivity } from '../lib/widgetSync';
@@ -59,6 +61,9 @@ import {
   type TripPlanMeta,
 } from '../lib/tripExport';
 import type { Hotel } from '../lib/types';
+import { BookingImportModal } from './BookingImportModal';
+import type { ImportedItem, ImportedLeg, ImportedStay } from '../lib/bookingImport';
+import { onShareReceived, takeSharedPayload } from '../lib/bookingImportNative';
 import { TripRouteMap } from './TripRouteMap';
 import { TripShareCardModal } from './TripShareCardModal';
 
@@ -112,6 +117,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     () => (tripCollections.find((c) => c.hotelIds.length > 0) ?? tripCollections[0])?.id ?? null
   );
   const [metaMap, setMetaMap] = useState<AllMetaMap>({});
+  const [syncOpen, setSyncOpen] = useState(false);
   const [currency, setCurrency] = useState<TripCurrencyCode>('GBP');
   const [fxRates, setFxRates] = useState<Record<TripCurrencyCode, number>>(DEFAULT_USD_RATES);
 
@@ -150,7 +156,16 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     duration: string;
     cost: string;
     notes: string;
+    date: string;
+    departTime: string;
+    /** which leg is edited: between two stops (default), getting there, or going home */
+    slot?: 'pair' | 'arrival' | 'departure';
+    base?: TransportLeg;
   } | null>(null);
+
+  // Booking import sheet (paste / screenshot / calendar / share sheet)
+  const [importOpen, setImportOpen] = useState(false);
+  const [importInitial, setImportInitial] = useState<{ text: string; label?: string } | null>(null);
 
   // Nightly rate editor modal
   const [rateEditor, setRateEditor] = useState<{ hotel: Hotel; rate: string } | null>(null);
@@ -206,11 +221,29 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     setMetaMap((prev) => {
       const next = updater(prev);
       AsyncStorage.setItem(TRIP_META_STORAGE_KEY, JSON.stringify(next))
-        .then(() => resyncWidgetsAndWatch())
+        .then(() => {
+          resyncWidgetsAndWatch();
+          noteLocalChange();
+        })
         .catch(() => {});
       return next;
     });
   };
+
+  // plans edited on another device or by a trip partner
+  useEffect(
+    () =>
+      onSyncedMeta(() => {
+        AsyncStorage.getItem(TRIP_META_STORAGE_KEY)
+          .then((raw) => {
+            const parsed = raw ? JSON.parse(raw) : null;
+            if (parsed && typeof parsed === 'object') setMetaMap(parsed);
+            resyncWidgetsAndWatch();
+          })
+          .catch(() => {});
+      }),
+    []
+  );
 
   const updateActiveMeta = (tripId: string, patch: (cur: TripPlanMeta) => TripPlanMeta) => {
     persistMeta((prev) => ({
@@ -640,6 +673,30 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       duration: existing?.duration || '',
       cost: existing?.cost ? String(convertFromUsd(existing.cost, currency, fxRates)) : '',
       notes: existing?.notes || '',
+      date: existing?.date || '',
+      departTime: existing?.departTime || '',
+      slot: 'pair',
+      base: existing,
+    });
+  };
+
+  const openEndLegEditor = (slot: 'arrival' | 'departure') => {
+    if (!orderedStopHotels.length) return;
+    lightImpact();
+    const stop = slot === 'arrival' ? orderedStopHotels[0] : orderedStopHotels[orderedStopHotels.length - 1];
+    const existing = slot === 'arrival' ? activeMeta.arrivalLeg : activeMeta.departureLeg;
+    setLegEditor({
+      from: stop,
+      to: stop,
+      mode: existing?.mode || 'flight',
+      carrier: existing?.carrier || '',
+      duration: existing?.duration || '',
+      cost: existing?.cost ? String(convertFromUsd(existing.cost, currency, fxRates)) : '',
+      notes: existing?.notes || '',
+      date: existing?.date || '',
+      departTime: existing?.departTime || '',
+      slot,
+      base: existing,
     });
   };
 
@@ -648,17 +705,26 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     lightImpact();
     const key = legPairKey(legEditor.from.id, legEditor.to.id);
     const parsedCost = Number(legEditor.cost.replace(/[^0-9.]/g, ''));
+    const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(legEditor.date.trim());
+    const timeOk = /^\d{1,2}:\d{2}$/.test(legEditor.departTime.trim());
     const leg: TransportLeg = {
+      ...(legEditor.base || {}),
       mode: legEditor.mode,
       carrier: legEditor.carrier.trim() || undefined,
       duration: legEditor.duration.trim() || undefined,
       cost: Number.isFinite(parsedCost) && parsedCost > 0 ? convertToUsd(parsedCost, currency, fxRates) : undefined,
       notes: legEditor.notes.trim() || undefined,
+      date: dateOk ? legEditor.date.trim() : undefined,
+      departTime: timeOk ? legEditor.departTime.trim().padStart(5, '0') : undefined,
     };
-    updateActiveMeta(activeTrip.id, (cur) => ({
-      ...cur,
-      legsByPair: { ...cur.legsByPair, [key]: leg },
-    }));
+    const slot = legEditor.slot || 'pair';
+    updateActiveMeta(activeTrip.id, (cur) =>
+      slot === 'arrival'
+        ? { ...cur, arrivalLeg: leg }
+        : slot === 'departure'
+        ? { ...cur, departureLeg: leg }
+        : { ...cur, legsByPair: { ...cur.legsByPair, [key]: leg } }
+    );
     setLegEditor(null);
     showToast('Transport leg saved');
   };
@@ -667,13 +733,148 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     if (!activeTrip || !legEditor) return;
     lightImpact();
     const key = legPairKey(legEditor.from.id, legEditor.to.id);
+    const slot = legEditor.slot || 'pair';
     updateActiveMeta(activeTrip.id, (cur) => {
+      if (slot === 'arrival') return { ...cur, arrivalLeg: undefined };
+      if (slot === 'departure') return { ...cur, departureLeg: undefined };
       const nextLegs = { ...cur.legsByPair };
       delete nextLegs[key];
       return { ...cur, legsByPair: nextLegs };
     });
     setLegEditor(null);
   };
+
+  /** Adds what the booking import found: hotels (with their dates and nights) and the transport between them. */
+  const applyImport = (items: ImportedItem[]) => {
+    let tripOrNull: TripCollection | null = activeTrip;
+    if (!tripOrNull) {
+      const created = createTripCollection(t('My trip'));
+      if (!created) return;
+      tripOrNull = created;
+      setSelectedTripId(created.id);
+    }
+    const trip = tripOrNull as TripCollection;
+    const tripId = trip.id;
+    const stays = items.filter((i): i is ImportedStay => i.kind === 'stay');
+    const legs = items.filter((i): i is ImportedLeg => i.kind === 'transport');
+    const ids = new Set(trip.hotelIds);
+    for (const st of stays) {
+      if (st.hotelId && !ids.has(st.hotelId)) {
+        toggleHotelInCollection(tripId, st.hotelId);
+        ids.add(st.hotelId);
+      }
+    }
+    const currentOrder = trip.id === activeTrip?.id ? orderedStopHotels.map((h) => h.id) : [...trip.hotelIds];
+    updateActiveMeta(tripId, (cur) => {
+      const next: TripPlanMeta = { ...cur, nightsByHotel: { ...cur.nightsByHotel }, legsByPair: { ...cur.legsByPair } };
+      const all = [...currentOrder, ...[...ids].filter((id) => !currentOrder.includes(id))];
+      const checkIns: Record<string, string> = {};
+      let cursor = cur.startDate || startDateIso;
+      for (const id of currentOrder) {
+        checkIns[id] = cursor;
+        cursor = addDaysIso(cursor, cur.nightsByHotel[id] ?? 3);
+      }
+      let datedImport = false;
+      for (const st of stays) {
+        if (!st.hotelId) continue;
+        if (st.checkIn) {
+          checkIns[st.hotelId] = st.checkIn;
+          datedImport = true;
+        }
+        if (st.nights) next.nightsByHotel[st.hotelId] = Math.min(21, Math.max(1, st.nights));
+      }
+      const dated = all.filter((id) => checkIns[id]).sort((a, b) => checkIns[a].localeCompare(checkIns[b]));
+      next.order = [...dated, ...all.filter((id) => !checkIns[id])];
+      if (datedImport && dated.length) next.startDate = checkIns[dated[0]];
+      // where each stop sits once the import is in
+      const sched: { id: string; checkIn: string; checkOut: string }[] = [];
+      let c2 = next.startDate || startDateIso;
+      for (const id of next.order) {
+        const n = next.nightsByHotel[id] ?? 3;
+        sched.push({ id, checkIn: c2, checkOut: addDaysIso(c2, n) });
+        c2 = addDaysIso(c2, n);
+      }
+      let unplaced = 0;
+      for (const lg of legs) {
+        const leg: TransportLeg = {
+          mode: lg.mode,
+          carrier: lg.code || lg.carrier || undefined,
+          notes: [lg.code && lg.carrier ? lg.carrier : '', lg.fromName && lg.toName ? `${lg.fromName} → ${lg.toName}` : '']
+            .filter(Boolean)
+            .join(' · ') || undefined,
+          date: lg.date,
+          departTime: lg.departTime,
+          arriveTime: lg.arriveTime,
+          fromCode: lg.fromCode,
+          toCode: lg.toCode,
+          bookingRef: lg.bookingRef,
+          seat: lg.seat,
+          terminal: lg.terminal,
+        };
+        if (!sched.length) {
+          next.arrivalLeg = leg;
+          continue;
+        }
+        if (!lg.date) {
+          // no date: the first gap between stops that has no transport yet
+          let placed = false;
+          for (let i = 0; i < sched.length - 1; i++) {
+            const k = legPairKey(sched[i].id, sched[i + 1].id);
+            if (!next.legsByPair[k]) {
+              next.legsByPair[k] = leg;
+              placed = true;
+              break;
+            }
+          }
+          if (!placed) unplaced += 1;
+          continue;
+        }
+        if (lg.date <= sched[0].checkIn) {
+          next.arrivalLeg = leg;
+        } else if (lg.date >= sched[sched.length - 1].checkOut) {
+          next.departureLeg = leg;
+        } else {
+          let best = 0;
+          let bestD = Infinity;
+          for (let i = 0; i < sched.length - 1; i++) {
+            const d = Math.abs(Date.parse(sched[i].checkOut) - Date.parse(lg.date));
+            if (d < bestD) {
+              bestD = d;
+              best = i;
+            }
+          }
+          if (sched.length >= 2) next.legsByPair[legPairKey(sched[best].id, sched[best + 1].id)] = leg;
+          else next.departureLeg = leg;
+        }
+      }
+      if (unplaced) setTimeout(() => showToast(t('Some transport had no date; open a stop to add it')), 2800);
+      return next;
+    });
+    setImportOpen(false);
+    setImportInitial(null);
+    showToast(t('Added {n} from your bookings', { n: items.length }));
+  };
+
+  // Bookings shared to StayOdds from Mail, Gmail, Files or Photos open the import sheet
+  useEffect(() => {
+    let alive = true;
+    takeSharedPayload().then((p) => {
+      if (alive && p) {
+        setImportInitial({ text: p.extractedText || p.text || '', label: p.label });
+        setImportOpen(true);
+      }
+    });
+    const off = onShareReceived((p) => {
+      if (p && (p.text || p.extractedText)) {
+        setImportInitial({ text: p.extractedText || p.text || '', label: p.label });
+        setImportOpen(true);
+      }
+    });
+    return () => {
+      alive = false;
+      off();
+    };
+  }, []);
 
   const saveRateEditor = () => {
     if (!activeTrip || !rateEditor) return;
@@ -875,8 +1076,57 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       );
     }
 
+    const endLegCard = (slot: 'arrival' | 'departure') => {
+      const leg = slot === 'arrival' ? activeMeta.arrivalLeg : activeMeta.departureLeg;
+      const stop = slot === 'arrival' ? schedule[0]?.hotel : schedule[schedule.length - 1]?.hotel;
+      if (!stop) return null;
+      const modeObj = leg ? TRANSPORT_MODES.find((m) => m.key === leg.mode) : undefined;
+      const route = leg?.fromCode && leg?.toCode ? `${leg.fromCode} → ${leg.toCode}` : null;
+      return (
+        <Pressable
+          onPress={() => openEndLegEditor(slot)}
+          accessibilityRole="button"
+          style={[styles.legCard, { backgroundColor: sc.pillBg, borderColor: leg ? sc.orange : sc.cardBorder, marginVertical: 6 }]}
+        >
+          <View style={[styles.legIconBadge, { backgroundColor: sc.cardBg }]}>
+            <Ionicons
+              name={((modeObj?.icon as keyof typeof Ionicons.glyphMap) || (slot === 'arrival' ? 'airplane-outline' : 'home-outline'))}
+              size={16}
+              color={sc.orange}
+            />
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            {leg && modeObj ? (
+              <>
+                <Text style={[styles.legTitle, { color: sc.ink }]} numberOfLines={1}>
+                  {slot === 'arrival' ? t('Getting there') : t('Going home')} · {[modeObj.label, leg.carrier, route].filter(Boolean).join(' · ')}
+                </Text>
+                <Text style={[styles.legMeta, { color: sc.sub }]} numberOfLines={1}>
+                  {[
+                    leg.date ? `${formatFullDateIso(leg.date)}${leg.departTime ? ` ${leg.departTime}` : ''}` : null,
+                    leg.seat ? `${t('Seat')} ${leg.seat}` : null,
+                    leg.bookingRef ? `${t('Ref')} ${leg.bookingRef}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ') || t('Tap to add the time')}
+                </Text>
+              </>
+            ) : (
+              <Text style={[styles.legAddTitle, { color: sc.deep }]} numberOfLines={1}>
+                {slot === 'arrival'
+                  ? t('+ Getting there · flight or boat to {place}', { place: stop.location })
+                  : t('+ Going home · from {place}', { place: stop.location })}
+              </Text>
+            )}
+          </View>
+          <Ionicons name="chevron-forward" size={15} color={sc.muted} />
+        </Pressable>
+      );
+    };
+
     return (
       <View style={styles.timelineWrap}>
+        {endLegCard('arrival')}
         {schedule.map((item, idx) => {
           const { hotel: h, stopNumber, nights, rangeLabel, nightlyRate, stopCost } = item;
           const odds = computeStayOdds(h).greatStayOdds;
@@ -1068,6 +1318,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                           </Text>
                           <Text style={[styles.legMeta, { color: sc.sub }]} numberOfLines={1}>
                             {[
+                              leg.date ? `${formatFullDateIso(leg.date)}${leg.departTime ? ` ${leg.departTime}` : ''}` : null,
                               distKm != null ? `${fmtNum(distKm)} km` : null,
                               leg.duration,
                               leg.carrier,
@@ -1096,6 +1347,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             </View>
           );
         })}
+        {endLegCard('departure')}
       </View>
     );
   };
@@ -1709,6 +1961,20 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         </ScrollView>
       )}
 
+      <SyncShareModal visible={syncOpen} onClose={() => setSyncOpen(false)} trip={activeTrip} />
+      <BookingImportModal
+        visible={importOpen}
+        onClose={() => {
+          setImportOpen(false);
+          setImportInitial(null);
+        }}
+        hotels={hotels}
+        tripName={activeTrip?.name}
+        initialText={importInitial?.text}
+        initialLabel={importInitial?.label}
+        onApply={applyImport}
+      />
+
       {activeTrip && schedule.length > 0 ? (
         <TripShareCardModal
           visible={shareCardOpen}
@@ -1802,9 +2068,19 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             <View style={[styles.modalCard, { backgroundColor: sc.pageBg, borderColor: sc.cardBorder }]}>
               <View style={styles.modalHead}>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.eyebrow, { color: sc.deep }]}>TRANSPORT BETWEEN STOPS</Text>
+                  <Text style={[styles.eyebrow, { color: sc.deep }]}>
+                    {legEditor.slot === 'arrival'
+                      ? t('GETTING THERE')
+                      : legEditor.slot === 'departure'
+                      ? t('GOING HOME')
+                      : t('TRANSPORT BETWEEN STOPS')}
+                  </Text>
                   <Text style={[styles.modalTitle, { color: sc.ink }]} numberOfLines={1}>
-                    {legEditor.from.location} → {legEditor.to.location}
+                    {legEditor.slot === 'arrival'
+                      ? t('To {place}', { place: legEditor.to.location })
+                      : legEditor.slot === 'departure'
+                      ? t('From {place}', { place: legEditor.from.location })
+                      : `${legEditor.from.location} → ${legEditor.to.location}`}
                   </Text>
                 </View>
                 <Pressable onPress={() => setLegEditor(null)} hitSlop={10}>
@@ -1889,6 +2165,27 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   </View>
                 );
               })()}
+
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <TextInput
+                  value={legEditor.date}
+                  onChangeText={(v) => setLegEditor({ ...legEditor, date: v })}
+                  placeholder={t('Date (YYYY-MM-DD)')}
+                  placeholderTextColor={sc.muted}
+                  autoCapitalize="none"
+                  accessibilityLabel={t('Departure date')}
+                  style={[styles.input, { flex: 1, backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
+                />
+                <TextInput
+                  value={legEditor.departTime}
+                  onChangeText={(v) => setLegEditor({ ...legEditor, departTime: v })}
+                  placeholder={t('Departs (14:30)')}
+                  placeholderTextColor={sc.muted}
+                  keyboardType="numbers-and-punctuation"
+                  accessibilityLabel={t('Departure time')}
+                  style={[styles.input, { width: 130, backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
+                />
+              </View>
 
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <TextInput
@@ -2191,6 +2488,38 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             onPress={() => {}}
           >
             <Text style={[styles.modalTitle, { color: sc.ink }]}>Export &amp; Trip Options</Text>
+
+            <Pressable
+              onPress={() => {
+                setActionsMenuOpen(false);
+                setSyncOpen(true);
+              }}
+              style={[
+                styles.secondaryCta,
+                { justifyContent: 'flex-start', paddingVertical: 13, backgroundColor: sc.pillBg, borderColor: sc.orange },
+              ]}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>
+                {t('Share to plan together · Sync my devices')}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => {
+                setActionsMenuOpen(false);
+                setImportInitial(null);
+                setImportOpen(true);
+              }}
+              style={[
+                styles.secondaryCta,
+                { justifyContent: 'flex-start', paddingVertical: 13, backgroundColor: sc.pillBg, borderColor: sc.orange },
+              ]}
+            >
+              <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>
+                {t('Import bookings (email, screenshot, calendar)')}
+              </Text>
+            </Pressable>
 
             <Pressable
               disabled={!schedule.length}

@@ -1,4 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { noteGoodMoment } from './nearby';
+import { noteLocalChange, startSync } from './sync';
 import { Image } from 'expo-image';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchStayOddsData, loadBundledSnapshot, loadCachedDataWithMeta } from './api';
@@ -166,8 +168,10 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
           AsyncStorage.setItem('stayodds_showcase_trip_seeded_v2', '1').catch(() => {});
         }
         setTripCollections(valid);
+        collectionsRef.current = valid;
+        setCollectionsLoaded(true);
       })
-      .catch(() => {});
+      .catch(() => setCollectionsLoaded(true));
 
     AsyncStorage.getItem(RECENT_SEARCHES_KEY)
       .then((raw) => {
@@ -241,11 +245,37 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
 
   const persistCollections = useCallback((next: TripCollection[]) => {
     AsyncStorage.setItem(COLLECTIONS_STORAGE_KEY, JSON.stringify(next)).catch(() => {});
+    noteLocalChange();
   }, []);
 
   const persistShortlist = useCallback((next: string[]) => {
     AsyncStorage.setItem(SHORTLIST_STORAGE_KEY, JSON.stringify(next)).catch(() => {});
+    noteLocalChange();
   }, []);
+
+  // Sync between devices and shared trips: the engine reads the latest lists through refs and writes changes from
+  // other devices straight to state and storage (without counting them as local edits).
+  const shortlistRef = useRef<string[]>([]);
+  const collectionsRef = useRef<TripCollection[]>([]);
+  shortlistRef.current = shortlist;
+  collectionsRef.current = tripCollections;
+  const [collectionsLoaded, setCollectionsLoaded] = useState(false);
+  useEffect(() => {
+    if (!collectionsLoaded) return;
+    startSync({
+      getLocal: () => ({ shortlist: shortlistRef.current, trips: collectionsRef.current }),
+      applyRemote: ({ shortlist: nextShortlist, trips }) => {
+        collectionsRef.current = trips;
+        setTripCollections(trips);
+        AsyncStorage.setItem(COLLECTIONS_STORAGE_KEY, JSON.stringify(trips)).catch(() => {});
+        if (nextShortlist) {
+          shortlistRef.current = nextShortlist;
+          setShortlist(nextShortlist);
+          AsyncStorage.setItem(SHORTLIST_STORAGE_KEY, JSON.stringify(nextShortlist)).catch(() => {});
+        }
+      },
+    });
+  }, [collectionsLoaded]);
 
   const toggleShortlist = useCallback(
     (id: string) => {
@@ -254,6 +284,7 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
         const exists = prev.includes(id);
         const next = exists ? prev.filter((x) => x !== id) : [id, ...prev];
         persistShortlist(next);
+        if (!exists) void noteGoodMoment('shortlist');
         if (exists) {
           setTripCollections((cols) => {
             const updated = cols.map((c) =>
@@ -286,6 +317,7 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
         persistCollections(next);
         return next;
       });
+      void noteGoodMoment('trip');
       if (initialHotelId) {
         setShortlist((prev) => {
           if (prev.includes(initialHotelId)) return prev;
@@ -399,8 +431,9 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
       shortlist: effectiveShortlist,
       tripCollections,
       videos,
+      compareIds: [compareA, compareB],
     });
-  }, [hotels, effectiveShortlist, tripCollections, videos]);
+  }, [hotels, effectiveShortlist, tripCollections, videos, compareA, compareB]);
 
   const isShortlisted = useCallback((id: string) => allShortlistSet.has(id), [allShortlistSet]);
 

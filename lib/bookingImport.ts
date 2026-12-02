@@ -1,0 +1,442 @@
+/**
+ * Reads booking confirmations (email text, a shared PDF's text, text recognised in a screenshot, or calendar
+ * events) and pulls out flights, boats / seaplanes / trains / transfers and hotel stays.
+ *
+ * Runs entirely on the phone: nothing is sent anywhere. Only what is actually written in the booking is used; a
+ * field that can't be read is left empty for the traveller to fill in.
+ */
+import type { Hotel } from './types';
+import type { TransportMode } from './tripExport';
+
+export interface ImportedLeg {
+  kind: 'transport';
+  mode: TransportMode;
+  /** e.g. "QR 836" for flights, operator name for boats / transfers */
+  code?: string;
+  carrier?: string;
+  fromCode?: string;
+  toCode?: string;
+  fromName?: string;
+  toName?: string;
+  /** local date YYYY-MM-DD */
+  date?: string;
+  /** local time HH:mm */
+  departTime?: string;
+  arriveTime?: string;
+  arriveDate?: string;
+  bookingRef?: string;
+  seat?: string;
+  terminal?: string;
+  source: string;
+}
+
+export interface ImportedStay {
+  kind: 'stay';
+  hotelName: string;
+  checkIn?: string;
+  checkOut?: string;
+  nights?: number;
+  bookingRef?: string;
+  /** StayOdds hotel this booking matched, when the name is a confident match */
+  hotelId?: string;
+  source: string;
+}
+
+export type ImportedItem = ImportedLeg | ImportedStay;
+
+const MONTHS: Record<string, number> = {
+  jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3, apr: 4, april: 4, may: 5, jun: 6, june: 6,
+  jul: 7, july: 7, aug: 8, august: 8, sep: 9, sept: 9, september: 9, oct: 10, october: 10, nov: 11, november: 11,
+  dec: 12, december: 12,
+};
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+function isoDate(y: number, m: number, d: number): string | undefined {
+  if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31 && y >= 2000 && y <= 2100)) return undefined;
+  return `${y}-${pad(m)}-${pad(d)}`;
+}
+
+function guessYear(m: number, d: number, now = new Date()): number {
+  // bookings are for the future: a date that has already passed this year means next year
+  const y = now.getFullYear();
+  const candidate = new Date(y, m - 1, d);
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  return candidate < yesterday ? y + 1 : y;
+}
+
+/** Every date written in the text, in order, with the position it was found at. */
+export function findDates(text: string, now = new Date()): { iso: string; index: number }[] {
+  const out: { iso: string; index: number }[] = [];
+  const push = (iso: string | undefined, index: number) => {
+    if (iso && !out.some((o) => o.index === index)) out.push({ iso, index });
+  };
+  let m: RegExpExecArray | null;
+  // 2027-10-10
+  const reIso = /\b(20\d{2})-(\d{1,2})-(\d{1,2})\b/g;
+  while ((m = reIso.exec(text))) push(isoDate(+m[1], +m[2], +m[3]), m.index);
+  // 10 Oct 2027, 10 October, Sat 10 Oct 2027, 10OCT27, 10-Oct-2027
+  const reDmy = /\b(\d{1,2})(?:st|nd|rd|th)?[\s\-\/.]?(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[a-z]*\.?,?[\s\-\/.]?(\d{4}|\d{2})?(?![\d:])/gi;
+  while ((m = reDmy.exec(text))) {
+    const d = +m[1];
+    const mo = MONTHS[m[2].toLowerCase().slice(0, m[2].toLowerCase().startsWith('sept') ? 4 : 3)] ?? MONTHS[m[2].toLowerCase()];
+    let y = m[3] ? +m[3] : guessYear(mo, d, now);
+    if (y < 100) y += 2000;
+    push(isoDate(y, mo, d), m.index);
+  }
+  // October 10, 2027 / Oct 10
+  const reMdy = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?(?![\d:])/gi;
+  while ((m = reMdy.exec(text))) {
+    const key = m[1].toLowerCase();
+    const mo = MONTHS[key] ?? MONTHS[key.slice(0, 3)];
+    const d = +m[2];
+    const y = m[3] ? +m[3] : guessYear(mo, d, now);
+    push(isoDate(y, mo, d), m.index);
+  }
+  // 10/10/2027 (day first, as in the UK and most of the world, unless the first number can't be a day)
+  const reNum = /\b(\d{1,2})[\/.](\d{1,2})[\/.](20\d{2})\b/g;
+  while ((m = reNum.exec(text))) {
+    let d = +m[1];
+    let mo = +m[2];
+    if (mo > 12 && d <= 12) [d, mo] = [mo, d];
+    push(isoDate(+m[3], mo, d), m.index);
+  }
+  return out.sort((a, b) => a.index - b.index);
+}
+
+/** Times like 14:30, 2:30 pm, 1430h. */
+export function findTimes(text: string): { hhmm: string; index: number }[] {
+  const out: { hhmm: string; index: number }[] = [];
+  let m: RegExpExecArray | null;
+  const re = /\b([01]?\d|2[0-3])[:.h]([0-5]\d)\s*(am|pm|a\.m\.|p\.m\.)?(?!\d)/gi;
+  while ((m = re.exec(text))) {
+    let h = +m[1];
+    const ap = (m[3] || '').toLowerCase().replace(/\./g, '');
+    if (ap === 'pm' && h < 12) h += 12;
+    if (ap === 'am' && h === 12) h = 0;
+    out.push({ hhmm: `${pad(h)}:${m[2]}`, index: m.index });
+  }
+  return out;
+}
+
+const NOT_AIRPORTS = new Set([
+  'THE', 'AND', 'FOR', 'YOU', 'ARE', 'NOT', 'ALL', 'GMT', 'UTC', 'BST', 'CET', 'EST', 'PST', 'USD', 'GBP', 'EUR',
+  'AUD', 'CAD', 'CHF', 'JPY', 'SGD', 'AED', 'VAT', 'TAX', 'REF', 'PNR', 'SEAT', 'ROW', 'GATE', 'NON', 'YES', 'MON',
+  'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN', 'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT',
+  'NOV', 'DEC', 'ECO', 'BUS', 'FIR', 'PRE', 'ADT', 'CHD', 'INF', 'MRS', 'MR', 'MS', 'DR', 'BAG', 'KGS', 'NEW',
+]);
+
+// Airline codes are two characters; a few common ones are listed so "QR836" is not mistaken for something else.
+const FLIGHT_RE = /\b([A-Z][A-Z0-9]|[A-Z0-9][A-Z])\s?-?\s?(\d{1,4})\b/g;
+
+const KNOWN_AIRLINES: Record<string, string> = {
+  QR: 'Qatar Airways', EK: 'Emirates', EY: 'Etihad', BA: 'British Airways', VS: 'Virgin Atlantic', SQ: 'Singapore Airlines',
+  CX: 'Cathay Pacific', TG: 'Thai Airways', GA: 'Garuda Indonesia', MH: 'Malaysia Airlines', JL: 'Japan Airlines',
+  NH: 'ANA', KE: 'Korean Air', OZ: 'Asiana', LH: 'Lufthansa', AF: 'Air France', KL: 'KLM', TK: 'Turkish Airlines',
+  UA: 'United', AA: 'American Airlines', DL: 'Delta', AC: 'Air Canada', QF: 'Qantas', NZ: 'Air New Zealand',
+  UL: 'SriLankan', AI: 'Air India', '6E': 'IndiGo', FZ: 'flydubai', WY: 'Oman Air', SV: 'Saudia', IB: 'Iberia',
+  AY: 'Finnair', SK: 'SAS', LX: 'SWISS', OS: 'Austrian', EI: 'Aer Lingus', U2: 'easyJet', FR: 'Ryanair', W6: 'Wizz Air',
+  AK: 'AirAsia', FD: 'Thai AirAsia', QZ: 'Indonesia AirAsia', JQ: 'Jetstar', TR: 'Scoot', VN: 'Vietnam Airlines',
+  VJ: 'VietJet', PR: 'Philippine Airlines', CI: 'China Airlines', BR: 'EVA Air', CA: 'Air China', MU: 'China Eastern',
+  CZ: 'China Southern', HX: 'Hong Kong Airlines', PG: 'Bangkok Airways', Q2: 'Maldivian', '8Q': 'Maldivian', ID: 'Batik Air',
+};
+
+function looksLikeFlightCode(code: string, num: string, context: string): boolean {
+  if (KNOWN_AIRLINES[code]) return true;
+  // otherwise only when the word "flight" is close by
+  return /flight|flt|vuelo|vol\b|flug/i.test(context) && num.length >= 2 && !/^\d+$/.test(code);
+}
+
+function nearest<T extends { index: number }>(list: T[], index: number, maxDistance = 400, after = false): T | undefined {
+  let best: T | undefined;
+  let bestD = Infinity;
+  for (const x of list) {
+    const d = x.index - index;
+    if (after && d < -40) continue;
+    const ad = Math.abs(d);
+    if (ad < bestD && ad <= maxDistance) {
+      best = x;
+      bestD = ad;
+    }
+  }
+  return best;
+}
+
+const REF_WORDS = new Set(['REFERENCE', 'NUMBER', 'CONFIRMED', 'BOOKING', 'RESERVATION', 'LOCATOR', 'DETAILS', 'CODE']);
+
+function bookingRefNear(text: string): string | undefined {
+  const re = /(?:booking|confirmation|reservation|record locator|PNR|reference|ref\.?|conf\.?)\s*(?:reference|number|no\.?|code|#)?\s*[:#]?\s*([A-Z0-9]{5,10})\b/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    const v = m[1].toUpperCase();
+    if (REF_WORDS.has(v)) continue;
+    if (/\d/.test(v) || /^[A-Z]{6}$/.test(m[1])) return v;
+  }
+  return undefined;
+}
+
+function parseFlights(text: string, source: string, now: Date): ImportedLeg[] {
+  const upper = text.toUpperCase();
+  const dates = findDates(text, now);
+  const times = findTimes(text);
+  const legs: ImportedLeg[] = [];
+  const seen = new Set<string>();
+  // every flight number first, so each one only reads the text up to the next flight
+  const hits: { code: string; num: string; index: number }[] = [];
+  let m: RegExpExecArray | null;
+  FLIGHT_RE.lastIndex = 0;
+  while ((m = FLIGHT_RE.exec(upper))) {
+    const ctx = text.slice(Math.max(0, m.index - 60), m.index + 60);
+    if (looksLikeFlightCode(m[1], m[2], ctx)) hits.push({ code: m[1], num: m[2], index: m.index });
+  }
+  for (let h = 0; h < hits.length; h++) {
+    const { code, num } = hits[h];
+    const start = hits[h].index;
+    const end = h + 1 < hits.length ? hits[h + 1].index : Math.min(upper.length, start + 400);
+    const prevEnd = h > 0 ? hits[h - 1].index + 6 : Math.max(0, start - 160);
+    // this flight's own text: from the flight number to the next one (a little before it for the airline name)
+    const windowText = upper.slice(start, end);
+    const beforeText = upper.slice(Math.max(prevEnd, start - 160), start);
+    const airports = [...windowText.matchAll(/\b([A-Z]{3})\b/g)]
+      .map((a) => a[1])
+      .filter((a) => !NOT_AIRPORTS.has(a) && a !== code + num.slice(0, 1));
+    if (airports.length < 2) {
+      airports.unshift(
+        ...[...beforeText.matchAll(/\b([A-Z]{3})\b/g)].map((a) => a[1]).filter((a) => !NOT_AIRPORTS.has(a)).slice(-2)
+      );
+    }
+    // prefer an explicit "LHR - DOH", "LHR to DOH", "(LHR) → (DOH)" pair
+    const pair = windowText.match(/\(?\b([A-Z]{3})\b\)?\s*(?:-|–|—|→|>|TO)\s*\(?\b([A-Z]{3})\b\)?/);
+    let fromCode: string | undefined;
+    let toCode: string | undefined;
+    if (pair && !NOT_AIRPORTS.has(pair[1]) && !NOT_AIRPORTS.has(pair[2]) && pair[1] !== pair[2]) {
+      fromCode = pair[1];
+      toCode = pair[2];
+    } else if (airports.length >= 2 && airports[0] !== airports[1]) {
+      fromCode = airports[0];
+      toCode = airports[1];
+    }
+    const own = <T extends { index: number }>(list: T[]): T[] => list.filter((x) => x.index >= start && x.index < end);
+    const ownTimes = own(times);
+    const t1 = ownTimes[0] ?? nearest(times.filter((x) => x.index >= prevEnd && x.index < end), start, 200);
+    if (!fromCode && !t1) continue;
+    const key = `${code}${num}-${fromCode || ''}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const d = own(dates)[0] ?? nearest(dates.filter((x) => x.index >= prevEnd && x.index < end), start, 400);
+    const t2 = ownTimes[1];
+    const seat = windowText.match(/\bSEAT\s*:?\s*(\d{1,2}[A-K])\b/);
+    const terminal = windowText.match(/\bTERMINAL\s*:?\s*([0-9A-Z]{1,2})\b/);
+    legs.push({
+      kind: 'transport',
+      mode: 'flight',
+      code: `${code} ${num}`,
+      carrier: KNOWN_AIRLINES[code],
+      fromCode,
+      toCode,
+      date: d?.iso,
+      departTime: t1?.hhmm,
+      arriveTime: t2?.hhmm,
+      seat: seat?.[1],
+      terminal: terminal?.[1],
+      bookingRef: bookingRefNear(text),
+      source,
+    });
+  }
+  return legs;
+}
+
+const MODE_WORDS: { mode: TransportMode; re: RegExp }[] = [
+  { mode: 'seaplane', re: /\b(seaplane|sea\s?plane|float\s?plane|trans maldivian|TMA)\b/i },
+  { mode: 'boat', re: /\b(speedboat|speed boat|ferry|fast boat|boat transfer|yacht|catamaran|launch|dhoni)\b/i },
+  { mode: 'train', re: /\b(train|rail|shinkansen|eurostar|coach\s+\d+|carriage)\b/i },
+  { mode: 'transfer', re: /\b(private (?:car|transfer|driver)|car transfer|chauffeur|limousine|taxi|pick-?up|airport transfer|drive)\b/i },
+];
+
+function parseOtherTransport(text: string, source: string, now: Date, flightCount: number): ImportedLeg[] {
+  const out: ImportedLeg[] = [];
+  const dates = findDates(text, now);
+  const times = findTimes(text);
+  for (const { mode, re } of MODE_WORDS) {
+    const m = re.exec(text);
+    if (!m) continue;
+    // a hotel email that mentions "airport transfer" in passing still counts, but only with a date or time near it
+    const t = times.find((x) => x.index >= m.index && x.index - m.index < 300) ?? nearest(times, m.index, 300);
+    const d = dates.find((x) => x.index >= m.index && x.index - m.index < 300) ?? nearest(dates, m.index, 400);
+    if (!t && !d) continue;
+    if (mode === 'transfer' && flightCount > 0 && !/private|chauffeur|driver/i.test(m[0])) continue;
+    const around = text.slice(Math.max(0, m.index - 160), m.index + 260);
+    const fromTo = around.match(/from\s+([A-Z][\w'’.\- ]{2,40}?)\s+to\s+([A-Z][\w'’.\- ]{2,40}?)(?:[,.\n]|\s+on\b|\s+at\b|$)/);
+    const operator = around.match(/(?:operator|operated by|provider|company)\s*:?\s*([A-Z][\w&'’\- ]{2,40})/i);
+    out.push({
+      kind: 'transport',
+      mode,
+      carrier: operator?.[1]?.trim(),
+      fromName: fromTo?.[1]?.trim(),
+      toName: fromTo?.[2]?.trim(),
+      date: d?.iso,
+      departTime: t?.hhmm,
+      bookingRef: bookingRefNear(around) || bookingRefNear(text),
+      source,
+    });
+  }
+  return out;
+}
+
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9 ]+/g, ' ')
+    .replace(/\b(the|hotel|resort|and|spa|a|by|at|an)\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** Finds the StayOdds hotel a booking is for. Only accepts a strong name match. */
+export function matchHotel(text: string, hotels: Hotel[]): Hotel | undefined {
+  const hay = ` ${norm(text)} `;
+  let best: Hotel | undefined;
+  let bestLen = 0;
+  for (const h of hotels) {
+    const n = norm(h.name);
+    if (n.length < 5) continue;
+    if (hay.includes(` ${n} `) && n.length > bestLen) {
+      best = h;
+      bestLen = n.length;
+    }
+  }
+  return best;
+}
+
+function parseStays(text: string, source: string, now: Date, hotels: Hotel[]): ImportedStay[] {
+  const ci = /check[\s-]?in|arrival|arrive|from\b/i;
+  const co = /check[\s-]?out|departure|depart|until|to\b/i;
+  const ciM = text.match(new RegExp(`(?:${ci.source})[^\\n]{0,60}`, 'i'));
+  const coM = text.match(new RegExp(`(?:${co.source})[^\\n]{0,60}`, 'i'));
+  const looksLikeStay = /check[\s-]?in|check[\s-]?out|nights?\b|room|suite|villa|reservation/i.test(text);
+  if (!looksLikeStay) return [];
+  const hotel = matchHotel(text, hotels);
+  const dIn = ciM ? findDates(ciM[0], now)[0]?.iso : undefined;
+  const dOut = coM ? findDates(coM[0], now)[0]?.iso : undefined;
+  let checkIn = dIn;
+  let checkOut = dOut;
+  if (!checkIn || !checkOut) {
+    const all = findDates(text, now).map((d) => d.iso);
+    if (!checkIn) checkIn = all[0];
+    if (!checkOut) checkOut = all.find((d) => checkIn && d > checkIn);
+  }
+  const nightsM = text.match(/\b(\d{1,2})\s+nights?\b/i);
+  let nights = nightsM ? +nightsM[1] : undefined;
+  if (!nights && checkIn && checkOut) {
+    const n = Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86400000);
+    if (n > 0 && n < 60) nights = n;
+  }
+  if (!hotel && !checkIn) return [];
+  const nameLine = text.match(/(?:hotel|property|resort|stay at|staying at|welcome to)\s*:?\s*([A-Z][^\n,]{3,60})/i);
+  return [
+    {
+      kind: 'stay',
+      hotelName: hotel?.name || nameLine?.[1]?.trim() || 'Hotel booking',
+      hotelId: hotel?.id,
+      checkIn,
+      checkOut,
+      nights,
+      bookingRef: bookingRefNear(text),
+      source,
+    },
+  ];
+}
+
+/** Reads one booking (an email, PDF text, screenshot text or calendar event) and returns what it found. */
+export function parseBooking(text: string, hotels: Hotel[], source = 'Pasted text', now = new Date()): ImportedItem[] {
+  const clean = (text || '').replace(/\r/g, '').replace(/[ \t]+/g, ' ').slice(0, 60000);
+  if (clean.trim().length < 8) return [];
+  const flights = parseFlights(clean, source, now);
+  const other = parseOtherTransport(clean, source, now, flights.length);
+  const stays = flights.length && !/check[\s-]?in date|check[\s-]?out|nights?\b/i.test(clean) ? [] : parseStays(clean, source, now, hotels);
+  return [...flights, ...other, ...stays];
+}
+
+/** Calendar events from the native calendar reader. */
+export interface CalendarEventLite {
+  title: string;
+  location?: string;
+  notes?: string;
+  start: number; // epoch ms
+  end?: number;
+}
+
+export function parseCalendarEvents(events: CalendarEventLite[], hotels: Hotel[], now = new Date()): ImportedItem[] {
+  const out: ImportedItem[] = [];
+  for (const e of events) {
+    const start = new Date(e.start);
+    const date = `${start.getFullYear()}-${pad(start.getMonth() + 1)}-${pad(start.getDate())}`;
+    const time = `${pad(start.getHours())}:${pad(start.getMinutes())}`;
+    const text = [e.title, e.location, e.notes].filter(Boolean).join('\n');
+    const found = parseBooking(`${text}\n${date} ${time}`, hotels, `Calendar: ${e.title}`, now);
+    for (const f of found) {
+      if (f.kind === 'transport') {
+        f.date = f.date || date;
+        f.departTime = f.departTime || time;
+      } else if (f.kind === 'stay' && e.end) {
+        const end = new Date(e.end);
+        f.checkIn = f.checkIn || date;
+        f.checkOut = f.checkOut || `${end.getFullYear()}-${pad(end.getMonth() + 1)}-${pad(end.getDate())}`;
+      }
+      out.push(f);
+    }
+    // a calendar event titled with a StayOdds hotel name is a stay even without the usual words
+    if (!found.length) {
+      const h = matchHotel(text, hotels);
+      if (h && e.end) {
+        const end = new Date(e.end);
+        out.push({
+          kind: 'stay',
+          hotelName: h.name,
+          hotelId: h.id,
+          checkIn: date,
+          checkOut: `${end.getFullYear()}-${pad(end.getMonth() + 1)}-${pad(end.getDate())}`,
+          source: `Calendar: ${e.title}`,
+        });
+      }
+    }
+  }
+  return dedupe(out);
+}
+
+export function dedupe(items: ImportedItem[]): ImportedItem[] {
+  const seen = new Set<string>();
+  return items.filter((i) => {
+    const k = i.kind === 'transport' ? `t:${i.mode}:${i.code || i.carrier || ''}:${i.date || ''}:${i.departTime || ''}` : `s:${i.hotelId || i.hotelName}:${i.checkIn || ''}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+/** One-line summary for the import preview. */
+export function describeItem(i: ImportedItem): { title: string; detail: string } {
+  if (i.kind === 'stay') {
+    const dates = [i.checkIn, i.checkOut].filter(Boolean).map((d) => fmtShort(d!)).join(' – ');
+    return {
+      title: i.hotelName,
+      detail: [dates, i.nights ? `${i.nights} night${i.nights === 1 ? '' : 's'}` : '', i.bookingRef ? `Ref ${i.bookingRef}` : ''].filter(Boolean).join(' · '),
+    };
+  }
+  const label = { flight: 'Flight', seaplane: 'Seaplane', boat: 'Boat', train: 'Train', transfer: 'Transfer' }[i.mode];
+  const route = i.fromCode && i.toCode ? `${i.fromCode} → ${i.toCode}` : i.fromName && i.toName ? `${i.fromName} → ${i.toName}` : '';
+  return {
+    title: [label, i.code || i.carrier, route].filter(Boolean).join(' · '),
+    detail: [i.date ? fmtShort(i.date) : '', i.departTime ? `departs ${i.departTime}` : '', i.arriveTime ? `arrives ${i.arriveTime}` : '', i.seat ? `seat ${i.seat}` : '', i.bookingRef ? `Ref ${i.bookingRef}` : '']
+      .filter(Boolean)
+      .join(' · '),
+  };
+}
+
+function fmtShort(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${d} ${names[m - 1]} ${y}`;
+}

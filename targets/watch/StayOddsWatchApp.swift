@@ -2,14 +2,22 @@ import SwiftUI
 import UIKit
 import WatchConnectivity
 import Combine
+import WidgetKit
 
 private func loadWatchImage(_ name: String, ext: String) -> UIImage? {
   guard let path = Bundle.main.path(forResource: name, ofType: ext) else { return nil }
   return UIImage(contentsOfFile: path)
 }
 
+private let coral = Color(red: 0.910, green: 0.314, blue: 0.102)
+private let apricot = Color(red: 1.0, green: 0.549, blue: 0.353)
+
+/// Empty until the iPhone has sent real data, so the Watch never shows the built-in sample trip.
+private let emptySnapshot = StayOddsWidgetSnapshot(updatedAt: 0, upcomingTrip: nil, shortlist: [], latestFilm: nil, flights: nil)
+
 final class WatchDataStore: NSObject, ObservableObject, WCSessionDelegate {
-  @Published var snapshot: StayOddsWidgetSnapshot = SnapshotStore.load()
+  @Published var snapshot: StayOddsWidgetSnapshot = SnapshotStore.loadIfSynced() ?? emptySnapshot
+  @Published var hasSynced: Bool = SnapshotStore.loadIfSynced() != nil
 
   override init() {
     super.init()
@@ -22,9 +30,16 @@ final class WatchDataStore: NSObject, ObservableObject, WCSessionDelegate {
   }
 
   func reloadFromAppGroup() {
-    let loaded = SnapshotStore.load()
+    guard let loaded = SnapshotStore.loadIfSynced() else { return }
     DispatchQueue.main.async {
       self.snapshot = loaded
+      self.hasSynced = true
+    }
+  }
+
+  func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+    if let raw = message[stayOddsSnapshotKey] as? String {
+      applyRawJson(raw)
     }
   }
 
@@ -44,10 +59,13 @@ final class WatchDataStore: NSObject, ObservableObject, WCSessionDelegate {
     if let defaults = UserDefaults(suiteName: stayOddsAppGroup) {
       defaults.set(raw, forKey: stayOddsSnapshotKey)
     }
+    // refresh the watch face complications with the new data
+    WidgetCenter.shared.reloadAllTimelines()
     guard let data = raw.data(using: .utf8),
           let decoded = try? JSONDecoder().decode(StayOddsWidgetSnapshot.self, from: data) else { return }
     DispatchQueue.main.async {
       self.snapshot = decoded
+      self.hasSynced = true
     }
   }
 }
@@ -61,7 +79,7 @@ struct TripsWatchView: View {
         if let trip = store.snapshot.upcomingTrip {
           Section {
             ZStack(alignment: .bottomLeading) {
-              if let bg = loadWatchImage("widget_maldives", ext: "jpg") {
+              if let bg = loadWatchImage("widget_\(trip.regionKey ?? "maldives")", ext: "jpg") ?? loadWatchImage("widget_maldives", ext: "jpg") {
                 Image(uiImage: bg)
                   .resizable()
                   .aspectRatio(contentMode: .fill)
@@ -83,10 +101,19 @@ struct TripsWatchView: View {
                     .aspectRatio(contentMode: .fit)
                     .frame(height: 11)
                 }
-                Text(trip.name)
-                  .font(.system(size: 14, weight: .black))
-                  .foregroundStyle(.white)
-                  .lineLimit(2)
+                HStack(alignment: .firstTextBaseline) {
+                  Text(trip.name)
+                    .font(.system(size: 14, weight: .black))
+                    .foregroundStyle(.white)
+                    .lineLimit(2)
+                  Spacer(minLength: 2)
+                  if let score = trip.tripScore {
+                    Text("\(score)%")
+                      .font(.system(size: 15, weight: .black, design: .rounded))
+                      .foregroundStyle(apricot)
+                      .accessibilityLabel("Trip score \(score) percent")
+                  }
+                }
                 if let days = trip.daysUntil {
                   Text("In \(days) days · \(trip.stopCount) stops")
                     .font(.caption2)
@@ -109,7 +136,7 @@ struct TripsWatchView: View {
                   Text("\(idx + 1). \(stop.name)")
                     .font(.system(size: 13, weight: .bold))
                     .lineLimit(2)
-                  Text("\(stop.location) · \(stop.nights)n")
+                  Text([stop.checkInLabel, "\(stop.nights)n", stop.location].compactMap { $0 }.joined(separator: " · "))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 }
@@ -122,8 +149,21 @@ struct TripsWatchView: View {
               }
             }
           }
+          if let top = trip.topRated {
+            Section("Top-rated in \(top.country)") {
+              HStack {
+                Text(top.name).font(.system(size: 13, weight: .bold)).lineLimit(2)
+                Spacer()
+                Text(top.stayOdds.map { "\($0)%" } ?? "—")
+                  .font(.system(size: 13, weight: .black, design: .rounded))
+                  .foregroundStyle(coral)
+              }
+            }
+          }
         } else {
-          Text("Add a trip on StayOdds iPhone to see your stops here.")
+          Text(store.hasSynced
+               ? "Add a trip on StayOdds iPhone to see your stops here."
+               : "Open StayOdds on your iPhone to send your trips and scores to your Watch.")
             .font(.footnote)
             .foregroundStyle(.secondary)
         }
@@ -165,6 +205,13 @@ struct ShortlistWatchView: View {
                 VStack(alignment: .trailing) {
                   Text("CRITICS").font(.system(size: 9, weight: .heavy)).foregroundStyle(.secondary)
                   Text(hotel.criticScore.map { "\($0)%" } ?? "—").font(.system(size: 16, weight: .black))
+                }
+              }
+              if let ours = hotel.ourStay {
+                HStack {
+                  Text("OUR STAY").font(.system(size: 9, weight: .heavy)).foregroundStyle(.secondary)
+                  Spacer()
+                  Text(ours).font(.system(size: 16, weight: .black))
                 }
               }
               if let award = hotel.awardLabel {
@@ -233,16 +280,17 @@ struct FlightsWatchView: View {
           .padding(.vertical, 4)
         }
 
-        Section("Trip Flights") {
-          let flights = store.snapshot.flights ?? []
+        Section("Getting around") {
+          let flights = store.snapshot.legs ?? store.snapshot.flights ?? []
           if flights.isEmpty {
-            Text("Add a flight leg in StayOdds Trips to see flight times & Starlink Wi-Fi status here.")
+            Text("Add flights, seaplanes, boats or transfers in StayOdds Trips (or import a booking) to see them here.")
               .font(.footnote)
               .foregroundStyle(.secondary)
           } else {
             ForEach(flights) { fl in
               VStack(alignment: .leading, spacing: 4) {
                 HStack {
+                  Image(systemName: fl.symbolName).foregroundStyle(apricot)
                   Text(fl.flightCode)
                     .font(.system(size: 14, weight: .black))
                   Spacer()
@@ -255,6 +303,18 @@ struct FlightsWatchView: View {
                 Text(fl.route)
                   .font(.caption)
                   .foregroundStyle(.white.opacity(0.85))
+                if let d = fl.departureDate, d > Date() {
+                  Text(d, style: .relative)
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .foregroundStyle(apricot)
+                } else if fl.dateLabel != nil || fl.departTime != nil {
+                  Text([fl.dateLabel, fl.departTime].compactMap { $0 }.joined(separator: " · "))
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                }
+                if let seat = fl.seat {
+                  Text("Seat \(seat)").font(.caption2).foregroundStyle(.secondary)
+                }
                 if let badge = fl.starlinkBadge {
                   Text(badge)
                     .font(.system(size: 10, weight: .bold))
@@ -268,7 +328,7 @@ struct FlightsWatchView: View {
           }
         }
       }
-      .navigationTitle("Flights")
+      .navigationTitle("Travel")
       .onReceive(ticker) { _ in
         if timerRunning {
           elapsedSeconds = max(0, Int(Date().timeIntervalSince(timerStart)))

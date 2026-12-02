@@ -11,6 +11,7 @@ const {
 const APP_GROUP_ID = 'group.com.stayodds.app';
 const WIDGET_BUNDLE_ID = 'com.stayodds.app.widgets';
 const WATCH_BUNDLE_ID = 'com.stayodds.app.watchkitapp';
+const WATCH_WIDGETS_BUNDLE_ID = 'com.stayodds.app.watchkitapp.widgets';
 
 function copyDirRecursive(src, dest) {
   if (!fs.existsSync(src)) return;
@@ -44,9 +45,25 @@ const WIDGET_ARTWORK_FILES = [
   { src: ['targets', 'artwork', 'widget_seychelles.jpg'], dest: 'widget_seychelles.jpg' },
 ];
 
+// Brand logos for the widgets (same files the app shows), named logo_<slug>.png to match lib/widgetSync.ts
+const BRAND_LOGO_DIR = path.join(__dirname, '..', 'assets', 'brand-logos');
+const BRAND_LOGO_FILES = fs.existsSync(BRAND_LOGO_DIR)
+  ? fs
+      .readdirSync(BRAND_LOGO_DIR)
+      .filter((f) => f.toLowerCase().endsWith('.png'))
+      .map((f) => ({
+        src: ['assets', 'brand-logos', f],
+        dest: `logo_${f.replace(/\.png$/i, '').replace(/-/g, '_')}.png`,
+      }))
+  : [];
+WIDGET_ARTWORK_FILES.push(...BRAND_LOGO_FILES);
+
 const WATCH_ARTWORK_FILES = [
   { src: ['assets', 'images', 'stayodds-logo-white.png'], dest: 'stayodds-logo-white.png' },
   { src: ['targets', 'artwork', 'widget_maldives.jpg'], dest: 'widget_maldives.jpg' },
+  { src: ['targets', 'artwork', 'widget_bali.jpg'], dest: 'widget_bali.jpg' },
+  { src: ['targets', 'artwork', 'widget_bora_bora.jpg'], dest: 'widget_bora_bora.jpg' },
+  { src: ['targets', 'artwork', 'widget_seychelles.jpg'], dest: 'widget_seychelles.jpg' },
 ];
 
 function withStayOddsIosFiles(config) {
@@ -88,6 +105,14 @@ function withStayOddsIosFiles(config) {
         if (fs.existsSync(from)) {
           fs.copyFileSync(from, path.join(watchDest, f.dest));
         }
+      }
+
+      // 2b. Watch face complications (watchOS WidgetKit extension embedded in the Watch app)
+      const watchWidgetsSrc = path.join(projectRoot, 'targets', 'watch-widgets');
+      const watchWidgetsDest = path.join(iosRoot, 'StayOddsWatchWidgets');
+      copyDirRecursive(watchWidgetsSrc, watchWidgetsDest);
+      if (fs.existsSync(sharedSnap)) {
+        fs.copyFileSync(sharedSnap, path.join(watchWidgetsDest, 'StayOddsSnapshot.swift'));
       }
 
       // 3. Create minimal watchOS Assets.xcassets with 1024x1024 AppIcon so TestFlight validation passes
@@ -226,11 +251,49 @@ function withStayOddsXcodeTargets(config) {
         'StayOddsWatch',
         WATCH_BUNDLE_ID
       );
+      // Watch face complications: a watchOS WidgetKit extension. Added while the Watch target still has the watchapp2
+      // product type, so the xcode library embeds it in the Watch app (PlugIns) and makes the Watch app depend on it.
+      const watchWidgetsTarget = xcodeProject.addTarget(
+        'StayOddsWatchWidgets',
+        'watch2_extension',
+        'StayOddsWatchWidgets',
+        WATCH_WIDGETS_BUNDLE_ID
+      );
+
       // Upgrade productType to modern single-target watchOS app (WKApplication = true, no legacy WatchKit Extension)
       const nativeTargets = xcodeProject.pbxNativeTargetSection();
       if (nativeTargets[watchTarget.uuid]) {
         nativeTargets[watchTarget.uuid].productType = '"com.apple.product-type.application"';
       }
+      if (nativeTargets[watchWidgetsTarget.uuid]) {
+        nativeTargets[watchWidgetsTarget.uuid].productType = '"com.apple.product-type.app-extension"';
+      }
+      const watchWidgetsGroup = xcodeProject.addPbxGroup([], 'StayOddsWatchWidgets', 'StayOddsWatchWidgets');
+      xcodeProject.addToPbxGroup(watchWidgetsGroup.uuid, xcodeProject.getFirstProject().firstProject.mainGroup);
+      xcodeProject.addBuildPhase(
+        ['StayOddsWatchWidgets/StayOddsSnapshot.swift', 'StayOddsWatchWidgets/StayOddsWatchWidgets.swift'],
+        'PBXSourcesBuildPhase',
+        'Sources',
+        watchWidgetsTarget.uuid
+      );
+      xcodeProject.addBuildPhase([], 'PBXFrameworksBuildPhase', 'Frameworks', watchWidgetsTarget.uuid);
+      xcodeProject.addBuildPhase([], 'PBXResourcesBuildPhase', 'Resources', watchWidgetsTarget.uuid);
+      configureTargetBuildSettings(xcodeProject, 'StayOddsWatchWidgets', {
+        PRODUCT_BUNDLE_IDENTIFIER: `"${WATCH_WIDGETS_BUNDLE_ID}"`,
+        INFOPLIST_FILE: '"StayOddsWatchWidgets/Info.plist"',
+        CODE_SIGN_ENTITLEMENTS: '"StayOddsWatchWidgets/StayOddsWatchWidgets.entitlements"',
+        SDKROOT: 'watchos',
+        SUPPORTED_PLATFORMS: '"watchos watchsimulator"',
+        WATCHOS_DEPLOYMENT_TARGET: '10.0',
+        SWIFT_VERSION: '5.0',
+        TARGETED_DEVICE_FAMILY: '"4"',
+        SKIP_INSTALL: 'YES',
+        APPLICATION_EXTENSION_API_ONLY: 'YES',
+        GENERATE_INFOPLIST_FILE: 'NO',
+        MARKETING_VERSION: marketingVersion,
+        CURRENT_PROJECT_VERSION: '1',
+        LD_RUNPATH_SEARCH_PATHS: '"$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"',
+      });
 
       const watchGroup = xcodeProject.addPbxGroup(
         [],
@@ -244,7 +307,6 @@ function withStayOddsXcodeTargets(config) {
         [
           'StayOddsWatch/StayOddsSnapshot.swift',
           'StayOddsWatch/StayOddsWatchApp.swift',
-          'StayOddsWatch/StayOddsWatchComplications.swift',
         ],
         'PBXSourcesBuildPhase',
         'Sources',
@@ -343,6 +405,27 @@ function withStayOddsAndroidWidgetManifest(config) {
     }
     const app = manifest.application?.[0];
     if (!app) return mod;
+
+    // Share a booking email, PDF or screenshot to StayOdds (Gmail, Files, Photos) → Trip Planner import
+    const mainActivity = (app.activity || []).find((a) => a?.$?.['android:name'] === '.MainActivity');
+    if (mainActivity) {
+      mainActivity['intent-filter'] = mainActivity['intent-filter'] || [];
+      const hasShare = mainActivity['intent-filter'].some((f) =>
+        (f.action || []).some((a) => a?.$?.['android:name'] === 'android.intent.action.SEND')
+      );
+      if (!hasShare) {
+        mainActivity['intent-filter'].push({
+          action: [{ $: { 'android:name': 'android.intent.action.SEND' } }],
+          category: [{ $: { 'android:name': 'android.intent.category.DEFAULT' } }],
+          data: [
+            { $: { 'android:mimeType': 'text/plain' } },
+            { $: { 'android:mimeType': 'application/pdf' } },
+            { $: { 'android:mimeType': 'image/*' } },
+          ],
+        });
+      }
+    }
+
     app.receiver = app.receiver || [];
 
     const receivers = [
@@ -371,6 +454,12 @@ function withStayOddsAndroidWidgetManifest(config) {
         name: '.widgets.LatestFilmedWidgetProvider',
         label: 'StayOdds Latest Filmed Stay',
         resource: '@xml/widget_latest_filmed_info',
+        extraActions: [],
+      },
+      {
+        name: '.widgets.NearMeWidgetProvider',
+        label: 'StayOdds Best Near You',
+        resource: '@xml/widget_near_me_info',
         extraActions: [],
       },
     ];

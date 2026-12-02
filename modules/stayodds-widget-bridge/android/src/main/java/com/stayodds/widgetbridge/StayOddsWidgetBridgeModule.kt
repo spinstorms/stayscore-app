@@ -1,5 +1,8 @@
+@file:SuppressLint("MissingPermission", "NewApi")
+
 package com.stayodds.widgetbridge
 
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -11,6 +14,20 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import android.Manifest
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationManager
+import android.os.Handler
+import android.os.Looper
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import com.google.android.play.core.review.ReviewManagerFactory
+import expo.modules.kotlin.Promise
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import org.json.JSONArray
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
@@ -31,7 +48,8 @@ class StayOddsWidgetBridgeModule : Module() {
         "com.stayodds.app.widgets.TripCountdownWidgetProvider",
         "com.stayodds.app.widgets.PinnedHotelWidgetProvider",
         "com.stayodds.app.widgets.ShortlistWatchlistWidgetProvider",
-        "com.stayodds.app.widgets.LatestFilmedWidgetProvider"
+        "com.stayodds.app.widgets.LatestFilmedWidgetProvider",
+        "com.stayodds.app.widgets.NearMeWidgetProvider"
       )
       for (className in providers) {
         try {
@@ -48,6 +66,218 @@ class StayOddsWidgetBridgeModule : Module() {
           // Ignore if provider is not registered in this build
         }
       }
+    }
+
+
+    // ---- best odds near you ----
+
+    AsyncFunction("nearbyStatus") { ->
+      val context = appContext.reactContext ?: return@AsyncFunction null
+      mapOf(
+        "status" to locationStatus(context),
+        "alerts" to NearbyGeofences.isEnabled(context),
+        "minScore" to NearbyGeofences.minScore(context),
+        "background" to NearbyGeofences.hasBackground(context),
+        "alertsSupported" to true
+      )
+    }
+
+    AsyncFunction("requestLocationPermission") { promise: Promise ->
+      val context = appContext.reactContext
+      if (context == null) { promise.resolve("denied"); return@AsyncFunction }
+      if (locationStatus(context) == "whenInUse") { promise.resolve("whenInUse"); return@AsyncFunction }
+      val activity = appContext.currentActivity
+      if (activity == null) { promise.resolve(locationStatus(context)); return@AsyncFunction }
+      ActivityCompat.requestPermissions(
+        activity,
+        arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION),
+        7311
+      )
+      // wait for the system dialog to be answered (up to 30 seconds)
+      val handler = Handler(Looper.getMainLooper())
+      var waited = 0
+      val check = object : Runnable {
+        override fun run() {
+          val status = locationStatus(context)
+          if (status == "whenInUse" || waited >= 30000) {
+            promise.resolve(if (status == "whenInUse") status else "denied")
+          } else {
+            waited += 500
+            handler.postDelayed(this, 500)
+          }
+        }
+      }
+      handler.postDelayed(check, 800)
+    }
+
+    AsyncFunction("getCurrentLocation") { promise: Promise ->
+      val context = appContext.reactContext
+      if (context == null || locationStatus(context) != "whenInUse") { promise.resolve(null); return@AsyncFunction }
+      val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+      if (lm == null) { promise.resolve(null); return@AsyncFunction }
+      var best: Location? = null
+      try {
+        for (provider in lm.getProviders(true)) {
+          val loc = lm.getLastKnownLocation(provider) ?: continue
+          if (best == null || loc.time > best!!.time) best = loc
+        }
+      } catch (_: SecurityException) {}
+      val fresh = best != null && System.currentTimeMillis() - best!!.time < 15 * 60 * 1000L
+      if (fresh || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+        promise.resolve(best?.let { saveLocation(context, it); mapOf("lat" to it.latitude, "lng" to it.longitude) })
+        return@AsyncFunction
+      }
+      val provider = when {
+        lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
+        lm.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
+        else -> null
+      }
+      if (provider == null) {
+        promise.resolve(best?.let { mapOf("lat" to it.latitude, "lng" to it.longitude) })
+        return@AsyncFunction
+      }
+      var done = false
+      val handler = Handler(Looper.getMainLooper())
+      handler.postDelayed({
+        if (!done) {
+          done = true
+          promise.resolve(best?.let { mapOf("lat" to it.latitude, "lng" to it.longitude) })
+        }
+      }, 12000)
+      try {
+        lm.getCurrentLocation(provider, null, ContextCompat.getMainExecutor(context)) { loc ->
+          if (!done) {
+            done = true
+            val use = loc ?: best
+            promise.resolve(use?.let { saveLocation(context, it); mapOf("lat" to it.latitude, "lng" to it.longitude) })
+          }
+        }
+      } catch (_: SecurityException) {
+        if (!done) { done = true; promise.resolve(null) }
+      }
+    }
+
+    AsyncFunction("setNearbyAlerts") { enabled: Boolean, minScore: Int, promise: Promise ->
+      val context = appContext.reactContext
+      if (context == null) { promise.resolve("denied"); return@AsyncFunction }
+      if (!enabled) {
+        NearbyGeofences.disable(context)
+        promise.resolve(locationStatus(context))
+        return@AsyncFunction
+      }
+      val editor = NearbyGeofences.prefs(context).edit().putBoolean("enabled", true)
+      if (minScore > 0) editor.putInt("min", minScore)
+      editor.apply()
+      val activity = appContext.currentActivity
+      if (activity != null && Build.VERSION.SDK_INT >= 33 &&
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+      ) {
+        ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7312)
+      }
+      if (NearbyGeofences.hasBackground(context)) {
+        NearbyGeofences.refresh(context, null)
+        promise.resolve("always")
+        return@AsyncFunction
+      }
+      if (locationStatus(context) != "whenInUse" || activity == null) {
+        promise.resolve(locationStatus(context))
+        return@AsyncFunction
+      }
+      // Android asks for "Allow all the time" separately, after the notification prompt has been answered
+      val handler = Handler(Looper.getMainLooper())
+      handler.postDelayed({
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+          ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), 7313)
+        }
+        var waited = 0
+        val check = object : Runnable {
+          override fun run() {
+            if (NearbyGeofences.hasBackground(context)) {
+              NearbyGeofences.refresh(context, null)
+              promise.resolve("always")
+            } else if (waited >= 60000) {
+              promise.resolve("whenInUse")
+            } else {
+              waited += 1000
+              handler.postDelayed(this, 1000)
+            }
+          }
+        }
+        handler.postDelayed(check, 1000)
+      }, if (Build.VERSION.SDK_INT >= 33) 2500L else 300L)
+    }
+
+    AsyncFunction("refreshNearbyAlerts") { ->
+      val context = appContext.reactContext ?: return@AsyncFunction false
+      NearbyGeofences.refresh(context, null)
+      true
+    }
+
+    AsyncFunction("requestReview") { ->
+      val activity = appContext.currentActivity ?: return@AsyncFunction false
+      val manager = ReviewManagerFactory.create(activity)
+      manager.requestReviewFlow().addOnCompleteListener { task ->
+        if (task.isSuccessful) {
+          manager.launchReviewFlow(activity, task.result)
+        }
+      }
+      true
+    }
+
+    // ---- sync space (kept in app storage, which Android backs up to the user's Google account) ----
+
+    AsyncFunction("getSyncKey") { ->
+      val context = appContext.reactContext ?: return@AsyncFunction null
+      context.getSharedPreferences("stayodds_sync", Context.MODE_PRIVATE).getString("space", null)
+    }
+
+    AsyncFunction("setSyncKey") { value: String ->
+      val context = appContext.reactContext ?: return@AsyncFunction false
+      context.getSharedPreferences("stayodds_sync", Context.MODE_PRIVATE).edit().putString("space", value).apply()
+      true
+    }
+
+    // ---- widget artwork and hotel list (used by the Near Me widget) ----
+
+    AsyncFunction("saveHotelCatalog") { json: String, _appGroup: String ->
+      val context = appContext.reactContext ?: return@AsyncFunction false
+      try {
+        File(context.filesDir, "hotel-catalog.json").writeText(json)
+        true
+      } catch (_: Throwable) {
+        false
+      }
+    }
+
+    AsyncFunction("cacheWidgetImages") { jobsJson: String, _appGroup: String ->
+      val context = appContext.reactContext ?: return@AsyncFunction 0
+      val dir = File(context.filesDir, "widget-images").apply { mkdirs() }
+      var saved = 0
+      try {
+        val jobs = JSONArray(jobsJson)
+        for (i in 0 until minOf(jobs.length(), 40)) {
+          val job = jobs.getJSONObject(i)
+          val key = job.optString("key").filter { it.isLetterOrDigit() || it == '_' || it == '-' }
+          val url = job.optString("url")
+          if (key.isEmpty() || !url.startsWith("https://")) continue
+          val file = File(dir, "$key.jpg")
+          if (file.exists() && System.currentTimeMillis() - file.lastModified() < 14L * 24 * 3600 * 1000) continue
+          try {
+            val conn = URL(url).openConnection() as HttpURLConnection
+            conn.connectTimeout = 8000
+            conn.readTimeout = 12000
+            conn.inputStream.use { input ->
+              val bytes = input.readBytes()
+              if (bytes.size in 1..3_000_000) {
+                file.writeBytes(bytes)
+                saved++
+              }
+            }
+            conn.disconnect()
+          } catch (_: Throwable) {}
+        }
+      } catch (_: Throwable) {}
+      saved
     }
 
     /**
@@ -132,4 +362,19 @@ class StayOddsWidgetBridgeModule : Module() {
       true
     }
   }
+}
+
+private fun locationStatus(context: Context): String {
+  val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION)
+  val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
+  return if (coarse == PackageManager.PERMISSION_GRANTED || fine == PackageManager.PERMISSION_GRANTED) "whenInUse" else "notDetermined"
+}
+
+/** Keeps the last position for the Near Me widget. */
+private fun saveLocation(context: Context, loc: Location) {
+  context.getSharedPreferences("stayodds_widget_prefs", Context.MODE_PRIVATE).edit()
+    .putFloat("last_lat", loc.latitude.toFloat())
+    .putFloat("last_lng", loc.longitude.toFloat())
+    .putLong("last_loc_at", System.currentTimeMillis())
+    .apply()
 }
