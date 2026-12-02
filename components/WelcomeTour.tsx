@@ -9,6 +9,13 @@ import { requestLocation } from '../lib/nearby';
 import { useThemeColors } from '../lib/theme';
 
 const SEEN_KEY = 'stayodds_welcome_tour_v1';
+const WHATS_NEW_KEY = 'stayodds_whats_new_1_2_v1';
+
+/** Opens the "What's new" tour from anywhere (the Home shortcut uses it). */
+const openListeners = new Set<() => void>();
+export function openWhatsNew() {
+  openListeners.forEach((l) => l());
+}
 
 type IonName = keyof typeof Ionicons.glyphMap;
 
@@ -33,36 +40,128 @@ const SLIDES: { icon: IonName; big: string; title: string; body: string }[] = [
   },
 ];
 
+const IS_IOS = Platform.OS === 'ios';
+
+/** Every 1.2 feature and how to use it. Shown once to people who already had the app, and from Home any time. */
+const WHATS_NEW: { icon: IonName; big: string; title: string; body: string }[] = [
+  {
+    icon: 'navigate',
+    big: 'Near you',
+    title: 'Top StayOdds near you',
+    body: 'Home now opens on the best-scoring hotels around you. Tap Map to see them around your blue dot, or tap the arrow button on the map at any time.',
+  },
+  {
+    icon: 'notifications',
+    big: 'Alerts',
+    title: 'Nearby alerts',
+    body: IS_IOS
+      ? 'Tap Alerts beside Map and choose "Always". When you pass within about 2 km of a hotel scoring 85% or more, you get a heads-up (once a week per hotel). Your location stays on your phone.'
+      : 'Tap Alerts beside Map and choose "Allow all the time". When you pass within about 2 km of a hotel scoring 85% or more, you get a heads-up (once a week per hotel). Your location stays on your phone.',
+  },
+  {
+    icon: 'map',
+    big: 'Map',
+    title: 'Every hotel, on the map',
+    body: 'On any hotel page, tap Map to jump straight to it. Scores sit on the pins, and the drawer lists every stay in view.',
+  },
+  {
+    icon: 'apps',
+    big: 'Widgets',
+    title: 'Widgets with your scores',
+    body: IS_IOS
+      ? 'Touch and hold the Home Screen, tap Edit, then Add Widget and pick StayOdds: Best near you, Trip, Hotel Score, VS, Next leg, Top pick and Watchlist. Touch and hold a Hotel Score widget, then tap Edit Widget, to choose its style. They also work on the Lock Screen and in StandBy.'
+      : 'Touch and hold your home screen, tap Widgets and pick StayOdds: Best near you, Trip, Hotel Score, Watchlist and Latest film.',
+  },
+  ...(IS_IOS
+    ? [
+        {
+          icon: 'car-sport' as IonName,
+          big: 'CarPlay',
+          title: 'In the car and on your Mac',
+          body: 'CarPlay (iOS 26): on your iPhone go to Settings › General › CarPlay › your car › Widgets › Add Widget and choose StayOdds. Mac: System Settings › Desktop & Dock › turn on "Use iPhone widgets", then add StayOdds from Edit Widgets.',
+        },
+        {
+          icon: 'watch' as IonName,
+          big: 'Watch',
+          title: 'StayOdds on Apple Watch',
+          body: 'Open StayOdds on your Watch for your trip score, the top-rated hotels, every flight, boat and transfer with countdowns, and the flight timer. Watch face complications are coming in the next update.',
+        },
+      ]
+    : []),
+  {
+    icon: 'mail-open',
+    big: 'Import',
+    title: 'Import your bookings',
+    body: 'In Trips, tap ••• › Import bookings: paste a confirmation email, read a screenshot, or find bookings in your calendar. You can also share a booking email or PDF straight to StayOdds. Flights, boats and transfers land on your timeline.',
+  },
+  {
+    icon: 'people',
+    big: 'Together',
+    title: 'Sync and plan together',
+    body: 'In Trips, tap ••• › Share to plan together. Send the link and your partner can add hotels from their own phone. "Sync my devices" keeps your trips on all your phones and tablets.',
+  },
+  ...(IS_IOS
+    ? [
+        {
+          icon: 'mic' as IonName,
+          big: 'Shortcuts',
+          title: 'Ask for a score',
+          body: 'Say or type "What\'s a hotel\'s score in StayOdds" or "Show Bali hotels in StayOdds". In Control Centre, tap + to add the StayOdds My trip and Compare buttons.',
+        },
+      ]
+    : []),
+];
+
 /** Three-screen welcome for first launch. Shown once; never blocks anyone who has used the app before. */
 export function WelcomeTour() {
   const { colors, isDark } = useThemeColors();
   const insets = useSafeAreaInsets();
   const [visible, setVisible] = useState(false);
+  const [mode, setMode] = useState<'welcome' | 'new'>('welcome');
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
     let alive = true;
-    AsyncStorage.getItem(SEEN_KEY)
-      .then((v) => {
-        if (alive && !v) setVisible(true);
+    Promise.all([AsyncStorage.getItem(SEEN_KEY), AsyncStorage.getItem(WHATS_NEW_KEY)])
+      .then(([welcome, whatsNew]) => {
+        if (!alive) return;
+        if (!welcome) {
+          // brand-new: the short welcome; "What's new" stays on Home for later
+          setMode('welcome');
+          setVisible(true);
+          void AsyncStorage.setItem(WHATS_NEW_KEY, 'skip').catch(() => undefined);
+        } else if (!whatsNew) {
+          setMode('new');
+          setVisible(true);
+        }
       })
       .catch(() => undefined);
+    const open = () => {
+      setMode('new');
+      setIndex(0);
+      setVisible(true);
+    };
+    openListeners.add(open);
     return () => {
       alive = false;
+      openListeners.delete(open);
     };
   }, []);
+
+  const slides = mode === 'welcome' ? SLIDES : WHATS_NEW;
 
   const finish = async (askLocation: boolean) => {
     lightImpact();
     setVisible(false);
-    void AsyncStorage.setItem(SEEN_KEY, String(Date.now())).catch(() => undefined);
+    setIndex(0);
+    void AsyncStorage.setItem(mode === 'welcome' ? SEEN_KEY : WHATS_NEW_KEY, String(Date.now())).catch(() => undefined);
     if (askLocation) void requestLocation();
   };
 
   if (!visible) return null;
-  const slide = SLIDES[index];
-  const last = index === SLIDES.length - 1;
+  const slide = slides[Math.min(index, slides.length - 1)];
+  const last = index >= slides.length - 1;
 
   return (
     <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={() => void finish(false)}>
@@ -87,19 +186,20 @@ export function WelcomeTour() {
             {t(slide.title)}
           </Text>
           <Text style={[styles.body, { color: colors.inkSecondary }]}>{t(slide.body)}</Text>
-          <View style={styles.dots} accessibilityLabel={`${index + 1} of ${SLIDES.length}`}>
-            {SLIDES.map((s, i) => (
+          {mode === 'new' ? <Text style={styles.newTag}>{t("NEW IN STAYODDS 1.2")}</Text> : null}
+          <View style={styles.dots} accessibilityLabel={`${index + 1} of ${slides.length}`}>
+            {slides.map((s, i) => (
               <View key={s.title} style={[styles.dot, { backgroundColor: i === index ? '#E8501A' : isDark ? '#4A3F37' : '#E6D6C5' }]} />
             ))}
           </View>
           <Pressable
             style={styles.primary}
-            onPress={() => (last ? void finish(true) : setIndex(index + 1))}
+            onPress={() => (last ? void finish(mode === 'welcome') : setIndex(index + 1))}
             accessibilityRole="button"
           >
-            <Text style={styles.primaryText}>{last ? t('Show hotels near me') : t('Next')}</Text>
+            <Text style={styles.primaryText}>{last ? (mode === 'welcome' ? t('Show hotels near me') : t('Done')) : t('Next')}</Text>
           </Pressable>
-          {last ? (
+          {last && mode === 'welcome' ? (
             <Pressable onPress={() => void finish(false)} accessibilityRole="button" hitSlop={8}>
               <Text style={[styles.secondary, { color: colors.inkSecondary }]}>{t('Not now')}</Text>
             </Pressable>
@@ -127,6 +227,7 @@ const styles = StyleSheet.create({
   big: { fontSize: 40, fontWeight: '900', color: '#E8501A', marginTop: 14 },
   title: { fontSize: 22, fontWeight: '800', textAlign: 'center', marginTop: 6 },
   body: { fontSize: 15, lineHeight: 21, textAlign: 'center', marginTop: 10 },
+  newTag: { marginTop: 14, fontSize: 11.5, fontWeight: '900', letterSpacing: 1.2, color: '#E8501A' },
   dots: { flexDirection: 'row', gap: 6, marginTop: 20 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   primary: {

@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { Image as ExpoImage } from 'expo-image';
 import { useRouter } from 'expo-router';
@@ -32,6 +33,18 @@ export function NearbyTopCard({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h:
   const [here, setHere] = useState<LatLng | null>(null);
   const [busy, setBusy] = useState(false);
   const [alerts, setAlerts] = useState<{ enabled: boolean; supported: boolean }>({ enabled: false, supported: false });
+  // The full "Nearby alerts" card shows until alerts are turned on or the user taps "Not now"; after that it
+  // shrinks to a bell button beside "Map".
+  const [alertCardDismissed, setAlertCardDismissed] = useState(true);
+  useEffect(() => {
+    AsyncStorage.getItem('stayodds_alert_card_dismissed_v1')
+      .then((v) => setAlertCardDismissed(Boolean(v)))
+      .catch(() => setAlertCardDismissed(false));
+  }, []);
+  const dismissAlertCard = () => {
+    setAlertCardDismissed(true);
+    void AsyncStorage.setItem('stayodds_alert_card_dismissed_v1', '1').catch(() => undefined);
+  };
 
   const locate = useCallback(async () => {
     const loc = await getCurrentLocation();
@@ -99,6 +112,7 @@ export function NearbyTopCard({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h:
       if (!ok) return;
     }
     setAlerts((a) => ({ ...a, enabled: on }));
+    if (on) dismissAlertCard();
     const s = await setNearbyAlerts(on, 85);
     if (s === 'unsupported') setAlerts({ enabled: false, supported: false });
     else setStatus(s === 'always' || s === 'whenInUse' ? s : status);
@@ -141,6 +155,21 @@ export function NearbyTopCard({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h:
         <Text style={[styles.title, { color: colors.inkPrimary, flex: 1 }]} accessibilityRole="header">
           {t('Top StayOdds near you')}
         </Text>
+        {alerts.supported && (alerts.enabled || alertCardDismissed) ? (
+          <Pressable
+            onPress={() => void toggleAlerts(!alerts.enabled)}
+            hitSlop={8}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: alerts.enabled }}
+            accessibilityLabel={alerts.enabled ? t('Nearby alerts are on. Tap to turn off.') : t('Turn on nearby alerts')}
+            style={[styles.mapLink, alerts.enabled ? { backgroundColor: '#E8501A' } : null]}
+          >
+            <Ionicons name={alerts.enabled ? 'notifications' : 'notifications-outline'} size={14} color={alerts.enabled ? '#FFFFFF' : '#E8501A'} />
+            <Text style={[styles.mapLinkText, alerts.enabled ? { color: '#FFFFFF' } : null]}>
+              {alerts.enabled ? t('Alerts on') : t('Alerts')}
+            </Text>
+          </Pressable>
+        ) : null}
         <Pressable
           onPress={() => {
             lightImpact();
@@ -228,7 +257,7 @@ export function NearbyTopCard({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h:
         ))}
       </ScrollView>
       )}
-      {alerts.supported ? (
+      {alerts.supported && !alerts.enabled && !alertCardDismissed ? (
         <View style={[styles.alertRow, { backgroundColor: cardBg, borderColor: border }]}>
           <Ionicons name="notifications-outline" size={17} color="#E8501A" />
           <View style={{ flex: 1 }}>
@@ -239,12 +268,17 @@ export function NearbyTopCard({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h:
                 : t('A heads-up when you pass a hotel scoring 85%+. Choose "Allow all the time" when asked.')}
             </Text>
           </View>
-          <Switch
-            value={alerts.enabled}
-            onValueChange={(v) => void toggleAlerts(v)}
-            trackColor={{ true: '#E8501A', false: isDark ? '#4A3F37' : '#D9CBBE' }}
-            accessibilityLabel={t('Nearby alerts')}
-          />
+          <View style={{ alignItems: 'center', gap: 6 }}>
+            <Switch
+              value={alerts.enabled}
+              onValueChange={(v) => void toggleAlerts(v)}
+              trackColor={{ true: '#E8501A', false: isDark ? '#4A3F37' : '#D9CBBE' }}
+              accessibilityLabel={t('Nearby alerts')}
+            />
+            <Pressable onPress={dismissAlertCard} hitSlop={8} accessibilityRole="button">
+              <Text style={[styles.alertSub, { color: colors.inkSecondary, fontWeight: '700' }]}>{t('Not now')}</Text>
+            </Pressable>
+          </View>
         </View>
       ) : null}
     </View>

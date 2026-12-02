@@ -23,7 +23,7 @@ import { BRAND } from '../lib/brand';
 import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../lib/i18n';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { NearbyTopCard } from './NearbyTopCard';
-import { WelcomeTour } from './WelcomeTour';
+import { openWhatsNew, WelcomeTour } from './WelcomeTour';
 import { AndroidTripHero } from './AndroidTripHero';
 
 const guest = (h: Hotel) => h.verifiedGuest?.licensed?.normalized100 ?? 0;
@@ -636,6 +636,17 @@ export function TripHome() {
                   iconColor: '#FFFFFF',
                   photo: require('../assets/images/hero/thumb-bora-bora.jpg'),
                   onPress: () => router.push('/explore' as never),
+                },
+                {
+                  key: 'whatsnew',
+                  label: t("What's new"),
+                  sub: '1.2',
+                  ring: '#E8501A',
+                  icon: 'sparkles' as const,
+                  bg: '#E8501A',
+                  iconColor: '#FFFFFF',
+                  photo: null,
+                  onPress: () => openWhatsNew(),
                 },
                 {
                   key: 'brands',
