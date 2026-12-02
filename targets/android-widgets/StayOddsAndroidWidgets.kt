@@ -55,7 +55,9 @@ internal fun applyBackdrop(views: RemoteViews, context: Context, imageKey: Strin
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, bounds)
         var sample = 1
-        while (bounds.outWidth / (sample * 2) >= 900 && bounds.outHeight / (sample * 2) >= 600) sample *= 2
+        // keep the decoded photo at most ~1000 px wide/high: sharp, and well under the widget bitmap
+        // memory limit on small-screen phones (a too-large bitmap makes the launcher show "Can't load widget")
+        while (bounds.outWidth / sample > 1000 || bounds.outHeight / sample > 1000) sample *= 2
         val bmp = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
         if (bmp != null) {
           views.setImageViewBitmap(R.id.widget_bg_art, bmp)
