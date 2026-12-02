@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import savedTripadvisor from '../assets/data/tripadvisor.json';
 import savedGoogle from '../assets/data/google-ratings.json';
 import * as WebBrowser from 'expo-web-browser';
@@ -125,6 +126,37 @@ export async function loadCachedData(): Promise<StayOddsPayload | null> {
  * while failing gracefully to live Supabase queries if storage is unavailable.
  */
 const backgroundRefreshListeners = new Set<(d: StayOddsPayload) => void>();
+const DATA_VERSION_KEY = 'stayodds_data_version_v1';
+let lastVersionCheck = 0;
+
+/**
+ * Bandwidth-light freshness: a few-byte file on the website says when the hotel data really changed
+ * (new pins, photos, scores). Only then is the full directory downloaded again; otherwise the saved copy stays.
+ */
+async function refreshIfDataChanged(current: StayOddsPayload): Promise<void> {
+  if (Date.now() - lastVersionCheck < 30 * 60 * 1000) return;
+  lastVersionCheck = Date.now();
+  try {
+    const remote = await fetchLiveJson<{ v?: string }>('/data/data-version.json');
+    const v = remote?.v;
+    if (!v) return;
+    const seen = await AsyncStorage.getItem(DATA_VERSION_KEY);
+    if (seen === v) return;
+    if (inFlightDirectoryFetch) return;
+    inFlightDirectoryFetch = fetchStayOddsDataFromNetwork()
+      .catch(() => current)
+      .finally(() => {
+        inFlightDirectoryFetch = null;
+      });
+    const fresh = await inFlightDirectoryFetch;
+    if (fresh !== current) {
+      await AsyncStorage.setItem(DATA_VERSION_KEY, v);
+      backgroundRefreshListeners.forEach((l) => l(fresh));
+    }
+  } catch {
+    // keep the saved copy
+  }
+}
 /** Called when a quiet background refresh brings newer data (so open screens update without a restart). */
 export function onBackgroundRefresh(l: (d: StayOddsPayload) => void): () => void {
   backgroundRefreshListeners.add(l);
@@ -139,14 +171,7 @@ export async function fetchStayOddsData(options?: { forceRefresh?: boolean }): P
     if (cached && cached.isFresh && cached.data.hotels.length > 0) {
       // show the saved copy straight away; if it's over an hour old, quietly fetch fixes (photos, pins, scores)
       // so they show next time the screen reads the data, without waiting the full cache lifetime
-      if ((cached.ageMs ?? 0) > 60 * 60 * 1000 && !inFlightDirectoryFetch) {
-        inFlightDirectoryFetch = fetchStayOddsDataFromNetwork()
-          .catch(() => cached.data)
-          .finally(() => {
-            inFlightDirectoryFetch = null;
-          });
-        void inFlightDirectoryFetch.then((fresh) => backgroundRefreshListeners.forEach((l) => l(fresh)));
-      }
+      if ((cached.ageMs ?? 0) > 30 * 60 * 1000 && !inFlightDirectoryFetch) void refreshIfDataChanged(cached.data);
       return cached.data;
     }
   }
