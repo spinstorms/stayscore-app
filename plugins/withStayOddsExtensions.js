@@ -14,7 +14,7 @@ const WATCH_BUNDLE_ID = 'com.stayodds.app.watchkitapp';
 const WATCH_WIDGETS_BUNDLE_ID = 'com.stayodds.app.watchkitapp.widgets';
 // Watch face complications need their own App Store provisioning profile on EAS before they can be built.
 // Turn on once the profile for com.stayodds.app.watchkitapp.widgets is uploaded (and re-add it to app.json appExtensions).
-const INCLUDE_WATCH_COMPLICATIONS = false;
+const INCLUDE_WATCH_COMPLICATIONS = true;
 
 function copyDirRecursive(src, dest) {
   if (!fs.existsSync(src)) return;
