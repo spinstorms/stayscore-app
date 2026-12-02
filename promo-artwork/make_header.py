@@ -11,7 +11,7 @@ from PIL import Image, ImageCms
 from playwright.async_api import async_playwright
 
 H = pathlib.Path(__file__).parent
-trip, mapimg, out = sys.argv[1], sys.argv[2], pathlib.Path(sys.argv[3])
+openimg, foldimg, out = sys.argv[1], sys.argv[2], pathlib.Path(sys.argv[3])
 out.mkdir(parents=True, exist_ok=True)
 
 def uri(p, mime='image/png'):
@@ -19,7 +19,8 @@ def uri(p, mime='image/png'):
 
 FONT = uri(H / 'fraunces-latin-600-normal.woff2', 'font/woff2')
 LOGO = uri(H / 'stayodds-logo.png')
-ratio = Image.open(trip).width / Image.open(trip).height  # phone screen aspect (1320/2868 for 6.9")
+r_open = Image.open(openimg).width / Image.open(openimg).height
+r_fold = Image.open(foldimg).width / Image.open(foldimg).height
 
 ASSETS = [
     ('app-store-universal-5244x2950', 5244, 2950, (1921, 660, 1402, 962)),
@@ -43,8 +44,8 @@ def palm(bx, by, s, flip=1, col='#143F44'):
 
 def scene(W, Hh, safe, narrow, phones_cx):
     sx, sy, sw, sh = safe
-    hz = sy + sh*(0.97 if not narrow else 0.62)
-    R = sh*(0.62 if not narrow else 0.42)
+    hz = sy + sh*(0.97 if not narrow else 0.80)
+    R = sh*(0.98 if not narrow else 0.62)
     cx = phones_cx
     stripes = ''.join(f'<rect x="{cx-R}" y="{hz-R*k}" width="{2*R}" height="{R*0.035*(1+i*0.5)}" fill="url(#sky)"/>' for i,k in enumerate([0.14,0.26,0.37]))
     refl = ''.join(f'<rect x="{cx-R*(0.7-i*0.12)}" y="{hz+sh*0.03+i*sh*0.045}" width="{2*R*(0.7-i*0.12)}" height="{sh*0.012}" rx="{sh*0.006}" fill="#FF8A4C" opacity="{0.55-i*0.1}"/>' for i in range(5))
@@ -83,48 +84,58 @@ def scene(W, Hh, safe, narrow, phones_cx):
 def page(W, Hh, safe):
     sx, sy, sw, sh = safe
     narrow = sw / sh < 1.6
-    phone_h = sh * (0.98 if not narrow else 0.6)
-    phone_w = phone_h * ratio
-    bezel = phone_w * 0.035
-    phones_w = phone_w * 1.78
-    copy_w = sw if narrow else sw - phones_w - sh * 0.08
-    h1 = min(copy_w / 7.4, sh * 0.15) if not narrow else sh * 0.075
-    sun = max(W, Hh) * 0.55
+    k = 0.85 if narrow else 1.0
+    oh = sh*0.70*k; ow = oh*r_open            # open Duo screen
+    fh = sh*0.76*k; fw = fh*r_fold            # folded Duo screen
+    ob = oh*0.028; fb = fw*0.035              # bezels
+    OW, OH = ow+2*ob, oh+2*ob; FW, FH = fw+2*fb, fh+2*fb
+    ov = FW*0.28
+    gw = OW + FW - ov; gh = max(OH, FH)
+    copy_w = sw if narrow else sw - gw - sh*0.07
+    h1 = min(copy_w/7.0, sh*0.13) if not narrow else sh*0.06
+    gx_center = (sx + sw/2) if narrow else (sx + sw - gw/2)
+    pill = lambda t, on=False: f'<span class="pill{" on" if on else ""}">{t}</span>'
     return f"""<!doctype html><html><head><style>
 @font-face {{ font-family: Fraunces; src: url({FONT}) format('woff2'); }}
 * {{ margin:0; padding:0; box-sizing:border-box; }}
-body {{ width:{W}px; height:{Hh}px; overflow:hidden; font-family: Inter, sans-serif;
-  background:#FFF6EA; position:relative; }}
+body {{ width:{W}px; height:{Hh}px; overflow:hidden; font-family: Inter, sans-serif; background:#FFF6EA; position:relative; }}
 .bg {{ position:absolute; left:0; top:0; }}
-.sun {{ position:absolute; width:{sun}px; height:{sun}px; border-radius:50%;
-  left:{(sx + sw/2 if narrow else sx + sw - phones_w/2) - sun/2}px; top:{sy + sh/2 - sun/2}px;
-  background: radial-gradient(circle, rgba(232,80,26,.20) 0%, rgba(232,80,26,.10) 38%, rgba(232,80,26,0) 70%); }}
-.safe {{ position:absolute; left:{sx}px; top:{sy}px; width:{sw}px; height:{sh}px;
-  display:flex; align-items:center; justify-content:{'center' if narrow else 'space-between'}; {'flex-direction:column; gap:' + str(sh*0.04) + 'px; text-align:center;' if narrow else ''} }}
+.safe {{ position:absolute; left:{sx}px; top:{sy}px; width:{sw}px; height:{sh}px; display:flex; align-items:center;
+  justify-content:{'center' if narrow else 'space-between'}; {'flex-direction:column; gap:' + str(sh*0.035) + 'px; text-align:center;' if narrow else ''} }}
 .copy {{ width:{copy_w}px; color:#1B1A17; }}
-.brand {{ display:flex; align-items:center; {'justify-content:center;' if narrow else ''} gap:{h1*0.22}px; font-weight:800; font-size:{h1*0.42}px; color:#1B2A33; }}
-.brand img {{ width:{h1*0.6}px; height:{h1*0.6}px; border-radius:{h1*0.14}px; box-shadow:0 2px 8px rgba(0,0,0,.12); }}
+.brand {{ display:flex; align-items:center; {'justify-content:center;' if narrow else ''} gap:{h1*0.2}px; font-weight:800; font-size:{h1*0.38}px; color:#1B2A33; }}
+.brand img {{ width:{h1*0.55}px; height:{h1*0.55}px; border-radius:{h1*0.13}px; box-shadow:0 2px 8px rgba(0,0,0,.12); }}
 .brand b {{ color:#E8501A; }}
-h1 {{ font-family:Fraunces, serif; font-weight:600; font-size:{h1}px; line-height:1.02; letter-spacing:-1px; margin-top:{h1*0.32}px; }}
+.eyebrow {{ margin-top:{h1*0.3}px; font-weight:800; letter-spacing:.14em; font-size:{h1*0.2}px; color:#D24A17; }}
+h1 {{ font-family:Fraunces, serif; font-weight:600; font-size:{h1}px; line-height:1.02; letter-spacing:-1px; margin-top:{h1*0.12}px; }}
 h1 em {{ font-style:normal; color:#D24A17; }}
-.sub {{ margin-top:{h1*0.28}px; font-size:{h1*0.25}px; line-height:1.4; color:#4A443C; font-weight:600; max-width:{copy_w*0.95}px; {'margin-left:auto; margin-right:auto;' if narrow else ''} }}
-.phones {{ position:relative; width:{phones_w}px; height:{phone_h}px; }}
-.phone {{ position:absolute; top:0; width:{phone_w}px; height:{phone_h}px; border-radius:{phone_w*0.16}px; padding:{bezel}px;
-  background:#121212; box-shadow: 0 {phone_h*0.03}px {phone_h*0.07}px rgba(70,35,15,.28), inset 0 0 0 {bezel*0.18}px #3a3a3a; }}
-.phone img {{ display:block; width:100%; height:100%; border-radius:{phone_w*0.13}px; }}
-.p1 {{ left:0; z-index:2; }}
-.p2 {{ right:0; top:{phone_h*0.0}px; transform: scale(.94); transform-origin: right center; z-index:1; }}
+.sub {{ margin-top:{h1*0.22}px; font-size:{h1*0.215}px; line-height:1.4; color:#4A443C; font-weight:600; max-width:{copy_w*0.96}px; {'margin-left:auto; margin-right:auto;' if narrow else ''} }}
+.pills {{ margin-top:{h1*0.26}px; display:flex; gap:{h1*0.12}px; {'justify-content:center;' if narrow else ''} flex-wrap:wrap; }}
+.pill {{ font-weight:800; font-size:{h1*0.19}px; padding:{h1*0.09}px {h1*0.2}px; border-radius:999px; background:#fff; color:#1B2A33; box-shadow:0 2px 6px rgba(70,35,15,.12); }}
+.pill.on {{ background:#E8501A; color:#fff; }}
+.devs {{ position:relative; width:{gw}px; height:{gh}px; flex:none; }}
+.dev {{ position:absolute; background:#141414; box-shadow:0 {gh*0.03}px {gh*0.08}px rgba(40,25,15,.35), inset 0 0 0 {ob*0.2}px #3a3a3a; }}
+.dev img {{ display:block; width:100%; height:100%; }}
+.open {{ left:0; top:{(gh-OH)/2}px; width:{OW}px; height:{OH}px; padding:{ob}px; border-radius:{oh*0.06}px; }}
+.open img {{ border-radius:{oh*0.045}px; }}
+.open::after {{ content:''; position:absolute; left:50%; top:{ob}px; bottom:{ob}px; width:{ob*0.5}px; transform:translateX(-50%);
+  background:linear-gradient(90deg, rgba(0,0,0,0), rgba(0,0,0,.18), rgba(255,255,255,.10), rgba(0,0,0,0)); }}
+.fold {{ right:0; top:{(gh-FH)/2}px; width:{FW}px; height:{FH}px; padding:{fb}px; border-radius:{fw*0.13}px; z-index:2; }}
+.fold img {{ border-radius:{fw*0.105}px; }}
+.tag {{ position:absolute; font-weight:800; font-size:{gh*0.035}px; color:#fff; background:rgba(20,20,20,.78); padding:{gh*0.012}px {gh*0.03}px; border-radius:999px; bottom:{-gh*0.0}px; }}
 </style></head><body>
-{scene(W, Hh, safe, narrow, (sx + sw/2) if narrow else (sx + sw - phones_w/2))}
+{scene(W, Hh, safe, narrow, gx_center)}
 <div class="safe">
   <div class="copy">
     <div class="brand"><img src="{LOGO}"/><span>StayOdds<b>.</b></span></div>
+    <div class="eyebrow">NEW · 3D TRIP PLANNER</div>
     <h1>Plan the trip. {'' if narrow else '<br/>'}<em>Pick the right hotel.</em></h1>
-    <div class="sub">Multi-hotel trips on a 3D globe, and real guest scores next to the critics for 3,800+ luxury hotels.</div>
+    <div class="sub">Build a multi-hotel trip on a 3D globe with live rates and flights, then fly the route stop by stop. Made for iPhone Duo, folded or open.</div>
+    <div class="pills">{pill('3D Trip Planner', True)}{pill('Fly My Trip')}{pill('Built for iPhone Duo')}</div>
   </div>
-  <div class="phones">
-    <div class="phone p1"><img src="{uri(trip)}"/></div>
-    <div class="phone p2"><img src="{uri(mapimg)}"/></div>
+  <div class="devs">
+    <div class="dev open"><img src="{uri(openimg)}"/></div>
+    <div class="dev fold"><img src="{uri(foldimg)}"/></div>
   </div>
 </div>
 </body></html>"""
