@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LayoutChangeEvent, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { t as tr } from '../lib/i18n';
+import { routes } from '../lib/nav';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { selectionTick } from '../lib/haptics';
@@ -142,7 +144,10 @@ export const FloatingTabBar = memo(function FloatingTabBar({
   const activeRouteName: string | undefined = state.routes[state.index]?.name;
   const isInHub =
     activeRouteName === '(watch)' || activeRouteName === '(deals)' || activeRouteName === '(holidays)';
-  const visualActiveName = rail && isInHub ? '(watch)' : activeRouteName;
+  const inMore = isInHub || activeRouteName === '(insights)';
+  const visualActiveName = rail && isInHub ? '(watch)' : !rail && inMore ? 'more' : activeRouteName;
+  // Folded phones: Watch, Deals, Holidays and Insights live behind a "More" item (the rail shows them directly)
+  const [moreOpen, setMoreOpen] = useState(false);
 
   const [layouts, setLayouts] = useState<Record<string, ItemLayout>>({});
   const hasPositionedRef = useRef(false);
@@ -252,14 +257,15 @@ export const FloatingTabBar = memo(function FloatingTabBar({
         />
 
         {shown.map((t) => {
-          const route = state.routes.find((r: { name: string; key: string }) => r.name === t.name);
-          if (!route) return null;
+          // On some cold starts the navigator's state arrives before every tab route is registered; rendering nothing
+          // left an empty dark dock. Keep the button and fall back to plain navigation until the route exists.
+          const route = state.routes.find((r: { name: string; key: string }) => r.name === t.name) || { key: '', name: t.name };
           const focused = visualActiveName === t.name;
 
           const onPress = () => {
             if (activeRouteName === t.name) return;
             selectionTick();
-            if (emitter) {
+            if (emitter && route.key) {
               const event = emitter.emit({
                 type: 'tabPress',
                 target: route.key,
@@ -289,10 +295,71 @@ export const FloatingTabBar = memo(function FloatingTabBar({
             />
           );
         })}
+
+        {!rail ? (
+          <TabItem
+            key="more"
+            tab={MORE_TAB}
+            focused={visualActiveName === 'more'}
+            rail={false}
+            tint={visualActiveName === 'more' ? (isDark ? '#FFFFFF' : '#7C2D12') : isDark ? 'rgba(255,255,255,0.72)' : '#5A4A42'}
+            onPress={() => {
+              selectionTick();
+              setMoreOpen(true);
+            }}
+            onLayoutItem={handleItemLayout}
+          />
+        ) : null}
       </View>
+
+      <Modal visible={moreOpen} transparent animationType="fade" onRequestClose={() => setMoreOpen(false)} statusBarTranslucent>
+        <Pressable style={styles.moreScrim} onPress={() => setMoreOpen(false)} accessibilityLabel={tr('Close')}>
+          <Pressable
+            onPress={() => {}}
+            style={[styles.moreSheet, { paddingBottom: insets.bottom + 18, backgroundColor: isDark ? '#1E1814' : '#FFF8F3' }]}
+          >
+            <View style={[styles.moreHandle, { backgroundColor: isDark ? 'rgba(255,255,255,0.25)' : 'rgba(60,30,15,0.2)' }]} />
+            <Text style={[styles.moreTitle, { color: isDark ? '#FFFFFF' : '#1F1A16' }]}>{tr('More from StayOdds')}</Text>
+            <View style={styles.moreGrid}>
+              {MORE_ITEMS.map((it) => (
+                <Pressable
+                  key={it.key}
+                  onPress={() => {
+                    selectionTick();
+                    setMoreOpen(false);
+                    router.navigate(it.href() as never);
+                  }}
+                  style={({ pressed }) => [
+                    styles.moreTile,
+                    { backgroundColor: isDark ? '#2A211B' : '#FFFFFF', borderColor: isDark ? 'rgba(255,226,209,0.13)' : '#EADFD3', opacity: pressed ? 0.85 : 1 },
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={tr(it.label)}
+                >
+                  <View style={[styles.moreIcon, { backgroundColor: it.colour }]}>
+                    <Ionicons name={it.ion} size={22} color="#FFFFFF" />
+                  </View>
+                  <Text style={[styles.moreLabel, { color: isDark ? '#FFFFFF' : '#1F1A16' }]}>{tr(it.label)}</Text>
+                  <Text style={[styles.moreSub, { color: isDark ? '#C9BBAF' : '#6B6158' }]} numberOfLines={2}>
+                    {tr(it.sub)}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 });
+
+const MORE_TAB: FloatingTab = { name: 'more', label: 'More', ion: 'grid-outline', ionOn: 'grid' };
+const MORE_ITEMS: { key: string; label: string; sub: string; ion: keyof typeof Ionicons.glyphMap; colour: string; href: () => string }[] = [
+  { key: 'watch', label: 'Watch', sub: 'Our hotel films and travel shorts', ion: 'play', colour: '#E11D2E', href: routes.watch },
+  { key: 'deals', label: 'Deals', sub: 'Codes, points cards and our kit', ion: 'pricetag', colour: '#E8501A', href: routes.deals },
+  { key: 'holidays', label: 'Holidays', sub: 'Where to stay for Christmas, Easter and more', ion: 'gift', colour: '#0F766E', href: routes.holidays },
+  { key: 'insights', label: 'Insights', sub: 'What guests love and complain about', ion: 'stats-chart', colour: '#1F3A5F', href: routes.insights },
+];
 
 const TAB_HREF: Record<string, string> = {
   '(trip)': '/',
@@ -378,4 +445,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   label: { fontSize: 10.5, fontFamily: Fonts.sansBold, letterSpacing: 0.1 },
+  moreScrim: { flex: 1, backgroundColor: 'rgba(10,6,4,0.55)', justifyContent: 'flex-end' },
+  moreSheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 16, paddingTop: 10 },
+  moreHandle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, marginBottom: 14 },
+  moreTitle: { fontSize: 20, fontFamily: Fonts.sansBold, fontWeight: '900', marginBottom: 14, marginLeft: 4 },
+  moreGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  moreTile: { flexBasis: '47%', flexGrow: 1, borderWidth: 1, borderRadius: 20, padding: 14, gap: 6, minHeight: 128 },
+  moreIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
+  moreLabel: { fontSize: 16, fontWeight: '900' },
+  moreSub: { fontSize: 12.5, lineHeight: 17 },
 });

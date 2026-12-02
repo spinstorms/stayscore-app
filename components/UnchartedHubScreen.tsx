@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { interpolateColor, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DealsScreen } from '../app/(tabs)/(deals)/deals';
@@ -103,18 +103,10 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
     }
   };
 
-  const creamBg = isDark ? '#12100E' : '#FAF6F0';
-  // Watch's orange fades into the cream of Deals and Holidays as you swipe, instead of jumping
-  const bgStyle = useAnimatedStyle(() => ({
-    backgroundColor:
-      paneW > 0
-        ? interpolateColor(scrollX.value, [0, paneW, paneW * 2], ['#E8501A', creamBg, creamBg])
-        : active === 'watch' ? '#E8501A' : creamBg,
-  }));
-
-  const isWatch = active === 'watch';
-  const pageBg = isWatch ? '#E8501A' : isDark ? '#12100E' : '#FAF6F0';
-  const headerInk = isWatch ? '#FFFFFF' : isDark ? '#F5F2EC' : '#1B1A17';
+  // one calm page colour for all three sections (matches Deals, Watch and the website)
+  const pageBg = isDark ? '#14110F' : '#FBF7F2';
+  const bgStyle = useAnimatedStyle(() => ({ backgroundColor: pageBg }));
+  const headerInk = isDark ? '#F5F2EC' : '#1B1A17';
 
   return (
     <View style={[styles.screen, { backgroundColor: pageBg }]} onLayout={onContainerLayout}>
@@ -155,7 +147,7 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
         </Stack.Toolbar>
       ) : (
         <View style={[styles.barWrap, { paddingHorizontal: horizontalPadding }]}>
-          <UnchartedHubBar active={active} onSelect={select} onOrange={isWatch} />
+          <UnchartedHubBar active={active} onSelect={select} />
         </View>
       )}
 

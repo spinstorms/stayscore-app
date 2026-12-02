@@ -91,11 +91,33 @@ export function AndroidTripHero({ hotels, trips }: { hotels: Hotel[]; trips: Tri
 
 const styles = StyleSheet.create({
   darkCard: { height: 200, borderRadius: 28, overflow: 'hidden', marginBottom: 12, backgroundColor: '#2A231E' },
-  darkShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(20,14,10,0.45)' },
-  darkInner: { position: 'absolute', left: 18, right: 18, bottom: 16 },
-  darkEyebrow: { color: '#FFB08A', fontSize: 12.5, fontWeight: '800', letterSpacing: 1.2 },
-  darkScore: { color: '#FF7A3D', fontSize: 72, fontWeight: '900', letterSpacing: -2, lineHeight: 76 },
-  darkSub: { color: '#FFFFFF', fontSize: 14, fontWeight: '600', paddingBottom: 10, lineHeight: 19 },
+  darkShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(20,14,10,0.25)' },
+  // the score sits on its own dark glass panel, so it reads on bright photos (white hotels, sky, sea)
+  darkInner: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    bottom: 12,
+    backgroundColor: 'rgba(16,11,8,0.78)',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.12)',
+    paddingHorizontal: 14,
+    paddingTop: 10,
+    paddingBottom: 6,
+  },
+  darkEyebrow: { color: '#FFC7AA', fontSize: 12, fontWeight: '800', letterSpacing: 1.1 },
+  darkScore: {
+    color: '#FF8A50',
+    fontSize: 56,
+    fontWeight: '900',
+    letterSpacing: -1.5,
+    lineHeight: 60,
+    textShadowColor: 'rgba(0,0,0,0.5)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 6,
+  },
+  darkSub: { color: '#FFFFFF', fontSize: 14, fontWeight: '700', paddingBottom: 9, lineHeight: 19 },
   lightCard: {
     flexDirection: 'row',
     alignItems: 'center',
