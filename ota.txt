@@ -100,3 +100,4 @@ Remove rating dates
 2026-12-02T20:41:07Z flight times from schedule, day-of live status, realistic flight routes, card below search
 2026-12-02T22:00:46Z affiliate links for partner booking sites
 2026-12-02T22:05:26Z boarding-pass flight cards, smooth realistic routes
+2026-12-02T22:12:49Z all trips + reminders data for widgets/Watch, share-to-search

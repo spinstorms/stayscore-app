@@ -151,6 +151,65 @@ struct TripCountdownEntry: TimelineEntry {
   let trip: WidgetTripSnapshot?
   let relevance: TimelineEntryRelevance?
   var nextLeg: WidgetFlightSnapshot? = nil
+  /// which of the user's trips is showing (flip with the ‹ › buttons) and how many there are
+  var index: Int = 0
+  var total: Int = 1
+}
+
+/// The trip the Trip widget shows: the one picked with ‹ ›, else the next upcoming trip.
+func tripCountdownEntry(_ snap: StayOddsWidgetSnapshot) -> TripCountdownEntry {
+  let all = snap.allTrips
+  let saved = UserDefaults(suiteName: "group.com.stayodds.app")?.integer(forKey: "stayodds_widget_trip_idx") ?? 0
+  let idx = all.isEmpty ? 0 : ((saved % all.count) + all.count) % all.count
+  let trip = all.isEmpty ? snap.upcomingTrip : all[idx]
+  let rel: TimelineEntryRelevance? = (trip?.isUrgent == true) ? TimelineEntryRelevance(score: 100) : TimelineEntryRelevance(score: 25)
+  // the next leg belongs to the upcoming trip only
+  let leg = (trip?.id == snap.upcomingTrip?.id) ? snap.nextLeg : nil
+  return TripCountdownEntry(date: Date(), trip: trip, relevance: rel, nextLeg: leg, index: idx, total: max(all.count, 1))
+}
+
+@available(iOS 17.0, *)
+struct CycleTripIntent: AppIntent {
+  static var title: LocalizedStringResource = "Show Another Trip"
+  static var description = IntentDescription("Flip between your StayOdds trips on the Home Screen.")
+
+  @Parameter(title: "Step")
+  var step: Int
+
+  init() { self.step = 1 }
+  init(step: Int) { self.step = step }
+
+  func perform() async throws -> some IntentResult {
+    let count = SnapshotStore.load().allTrips.count
+    guard count > 1 else { return .result() }
+    let defaults = UserDefaults(suiteName: "group.com.stayodds.app")
+    let current = defaults?.integer(forKey: "stayodds_widget_trip_idx") ?? 0
+    defaults?.set(((current + step) % count + count) % count, forKey: "stayodds_widget_trip_idx")
+    WidgetCenter.shared.reloadTimelines(ofKind: "TripCountdownWidget")
+    return .result()
+  }
+}
+
+/// "‹ 2/3 ›" for flipping trips; hidden when there is only one trip.
+struct TripFlipper: View {
+  let index: Int
+  let total: Int
+  var body: some View {
+    if total > 1 {
+      HStack(spacing: 4) {
+        Button(intent: CycleTripIntent(step: -1)) {
+          Image(systemName: "chevron.left").font(.system(size: 10, weight: .black))
+        }.buttonStyle(.plain)
+        Text("\(index + 1)/\(total)").font(.system(size: 9.5, weight: .heavy, design: .rounded))
+        Button(intent: CycleTripIntent(step: 1)) {
+          Image(systemName: "chevron.right").font(.system(size: 10, weight: .black))
+        }.buttonStyle(.plain)
+      }
+      .foregroundStyle(.white)
+      .padding(.horizontal, 7).padding(.vertical, 3)
+      .background(Color.black.opacity(0.45), in: Capsule())
+    }
+  }
 }
 
 struct TripCountdownProvider: TimelineProvider {
@@ -159,15 +218,11 @@ struct TripCountdownProvider: TimelineProvider {
   }
 
   func getSnapshot(in context: Context, completion: @escaping (TripCountdownEntry) -> Void) {
-    let snap = SnapshotStore.load()
-    let rel: TimelineEntryRelevance? = (snap.upcomingTrip?.isUrgent == true) ? TimelineEntryRelevance(score: 100) : TimelineEntryRelevance(score: 25)
-    completion(TripCountdownEntry(date: Date(), trip: snap.upcomingTrip, relevance: rel, nextLeg: snap.nextLeg))
+    completion(tripCountdownEntry(SnapshotStore.load()))
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<TripCountdownEntry>) -> Void) {
-    let snap = SnapshotStore.load()
-    let rel: TimelineEntryRelevance? = (snap.upcomingTrip?.isUrgent == true) ? TimelineEntryRelevance(score: 100) : TimelineEntryRelevance(score: 25)
-    let entry = TripCountdownEntry(date: Date(), trip: snap.upcomingTrip, relevance: rel, nextLeg: snap.nextLeg)
+    let entry = tripCountdownEntry(SnapshotStore.load())
     let next = Calendar.current.date(byAdding: .hour, value: 3, to: Date()) ?? Date().addingTimeInterval(10800)
     completion(Timeline(entries: [entry], policy: .after(next)))
   }
@@ -215,6 +270,7 @@ struct TripCountdownWidgetView: View {
                 .lineLimit(1)
             }
             Spacer()
+            TripFlipper(index: entry.index, total: entry.total)
             if let days = entry.trip?.daysUntil {
               VStack(spacing: 0) {
                 Text("\(days)").font(.system(size: 19, weight: .black, design: .rounded)).foregroundStyle(.white)
@@ -257,6 +313,7 @@ struct TripCountdownWidgetView: View {
               if let start = entry.trip?.startLabel {
                 Text(start).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
               }
+              TripFlipper(index: entry.index, total: entry.total)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
@@ -289,14 +346,19 @@ struct TripCountdownWidgetView: View {
           .padding(8)
           .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 12))
           if let leg = entry.nextLeg {
-            HStack(spacing: 6) {
-              Image(systemName: leg.symbolName).font(.system(size: 12, weight: .bold)).foregroundStyle(Brand.apricot)
-              Text("NEXT · \(legLine(leg))").font(.system(size: 11, weight: .bold)).foregroundStyle(.white).lineLimit(1)
-              Spacer()
-              if let d = leg.departureDate, d > entry.date {
-                Text(d, style: .relative).font(.system(size: 10.5, weight: .heavy)).foregroundStyle(Brand.apricot).multilineTextAlignment(.trailing)
-              } else if let when = leg.dateLabel {
-                Text(when).font(.system(size: 10.5, weight: .bold)).foregroundStyle(.white.opacity(0.85))
+            VStack(alignment: .leading, spacing: 2) {
+              HStack(spacing: 6) {
+                Image(systemName: leg.symbolName).font(.system(size: 12, weight: .bold)).foregroundStyle(Brand.apricot)
+                Text("NEXT · \(legLine(leg))").font(.system(size: 11, weight: .bold)).foregroundStyle(.white).lineLimit(1)
+                Spacer()
+                if let d = leg.departureDate, d > entry.date {
+                  Text(d, style: .relative).font(.system(size: 10.5, weight: .heavy)).foregroundStyle(Brand.apricot).multilineTextAlignment(.trailing)
+                } else if let when = leg.dateLabel {
+                  Text(when).font(.system(size: 10.5, weight: .bold)).foregroundStyle(.white.opacity(0.85))
+                }
+              }
+              if let landing = leg.landingLine {
+                Text(landing).font(.system(size: 10, weight: .bold)).foregroundStyle(Brand.apricot).lineLimit(1)
               }
             }
             .padding(.horizontal, 8).padding(.vertical, 6)
@@ -951,6 +1013,9 @@ struct NextLegView: View {
             } else {
               Text([leg.dateLabel, leg.departTime].compactMap { $0 }.joined(separator: " · "))
                 .font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+            }
+            if let landing = leg.landingLine {
+              Text(landing).font(.system(size: 10, weight: .bold)).foregroundStyle(Brand.apricot).lineLimit(2).minimumScaleFactor(0.8)
             }
             if let seat = leg.seat {
               Text("Seat \(seat)").font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.8))

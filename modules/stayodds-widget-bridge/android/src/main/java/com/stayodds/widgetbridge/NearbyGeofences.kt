@@ -206,5 +206,6 @@ class StayOddsGeofenceReceiver : BroadcastReceiver() {
 class StayOddsBootReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     if (NearbyGeofences.isEnabled(context)) NearbyGeofences.refresh(context, null)
+    CheckinReminders.arm(context)
   }
 }

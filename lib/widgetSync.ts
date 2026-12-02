@@ -32,6 +32,12 @@ export interface WidgetTripStop extends WidgetVisual {
   nights: number;
   /** "10 Oct" */
   checkInLabel?: string;
+  /** check-in date "YYYY-MM-DD" from the trip plan (reminders, Watch) */
+  checkInISO?: string;
+  /** for directions from the Watch and widgets */
+  lat?: number;
+  lng?: number;
+  deepLink?: string;
 }
 
 export interface WidgetTripSnapshot {
@@ -127,6 +133,8 @@ export interface StayOddsWidgetSnapshot {
   compare?: WidgetCompareSnapshot | null;
   /** top-scoring hotels near the user's last known position (1.2.0+) */
   nearby?: WidgetHotelSnapshot[];
+  /** every trip of the user's own, soonest first, for flipping between trips on widgets and the Watch (1.2.1+) */
+  trips?: WidgetTripSnapshot[];
 }
 
 /** Same key the Trip Planner saves its plan under (components/TripsBuilderScreen.tsx). */
@@ -252,6 +260,8 @@ type NativeBridge = {
   indexSpotlight?: (hotelsJson: string) => Promise<number>;
   getMaterialYouPalette?: () => Promise<MaterialYouPalette | null>;
   startLiveFlightNotification?: (payload: Record<string, unknown>) => Promise<boolean>;
+  /** replaces all StayOdds check-in reminders with this list (1.2.1+ builds) */
+  scheduleReminders?: (json: string) => Promise<number>;
   endLiveFlightNotification?: () => Promise<boolean>;
 };
 
@@ -383,6 +393,57 @@ function hotelSnapshot(h: Hotel): WidgetHotelSnapshot {
   };
 }
 
+function buildTripSnapshot(trip: TripCollection, hotels: Hotel[], byId: Map<string, Hotel>): WidgetTripSnapshot {
+  const daysUntil = estimateDaysUntilMonth(trip.targetMonth);
+  const stops: WidgetTripStop[] = trip.hotelIds
+    .slice(0, 6)
+    .map((hid) => byId.get(hid))
+    .filter((h): h is Hotel => Boolean(h))
+    .map((h) => ({
+      id: h.id,
+      name: h.name,
+      location: h.location,
+      country: h.country,
+      stayOdds: computeStayOdds(h).greatStayOdds,
+      nights: 3,
+      lat: typeof h.lat === 'number' ? h.lat : undefined,
+      lng: typeof h.lng === 'number' ? h.lng : undefined,
+      deepLink: `stayodds://hotel/${encodeURIComponent(h.id)}`,
+      ...visualFor(h),
+    }));
+  const scored = stops.map((s) => s.stayOdds).filter((v): v is number => typeof v === 'number');
+  const firstStopHotel = stops[0] ? byId.get(stops[0].id) : undefined;
+  let topRated: WidgetHotelSnapshot | null = null;
+  if (firstStopHotel) {
+    const inTrip = new Set(trip.hotelIds);
+    let best: Hotel | undefined;
+    let bestScore = -1;
+    for (const h of hotels) {
+      if (inTrip.has(h.id) || h.country !== firstStopHotel.country) continue;
+      const sc = computeStayOdds(h).greatStayOdds ?? -1;
+      if (sc > bestScore) {
+        best = h;
+        bestScore = sc;
+      }
+    }
+    if (best) topRated = hotelSnapshot(best);
+  }
+  return {
+    tripScore: scored.length ? Math.round(scored.reduce((a, b) => a + b, 0) / scored.length) : null,
+    regionKey: stops[0]?.regionKey,
+    imageKey: stops[0]?.imageKey,
+    topRated,
+    id: trip.id,
+    name: trip.name,
+    targetMonth: trip.targetMonth,
+    daysUntil,
+    isUrgent: daysUntil != null && daysUntil <= 7,
+    stopCount: trip.hotelIds.length,
+    stops,
+    deepLink: 'stayodds://trips',
+  };
+}
+
 export function buildWidgetSnapshot(args: {
   hotels: Hotel[];
   shortlist: string[];
@@ -394,58 +455,15 @@ export function buildWidgetSnapshot(args: {
   const byId = new Map<string, Hotel>();
   for (const h of hotels) byId.set(h.id, h);
 
-  // 1. Next upcoming trip
-  let upcomingTrip: WidgetTripSnapshot | null = null;
+  // 1. Next upcoming trip (and every other trip, for flipping on widgets and the Watch)
   // the built-in example trip is not the user's own trip, so widgets, Siri and the Watch never show it as "your next trip"
   const ownTrips = tripCollections.filter((t) => t.id !== 'trip_showcase_asia_maldives');
   const firstTrip = ownTrips.find((t) => t.hotelIds.length > 0) ?? ownTrips[0];
-  if (firstTrip) {
-    const daysUntil = estimateDaysUntilMonth(firstTrip.targetMonth);
-    const stops: WidgetTripStop[] = firstTrip.hotelIds
-      .slice(0, 6)
-      .map((hid) => byId.get(hid))
-      .filter((h): h is Hotel => Boolean(h))
-      .map((h) => ({
-        id: h.id,
-        name: h.name,
-        location: h.location,
-        country: h.country,
-        stayOdds: computeStayOdds(h).greatStayOdds,
-        nights: 3,
-        ...visualFor(h),
-      }));
-    const scored = stops.map((s) => s.stayOdds).filter((v): v is number => typeof v === 'number');
-    const firstStopHotel = stops[0] ? byId.get(stops[0].id) : undefined;
-    let topRated: WidgetHotelSnapshot | null = null;
-    if (firstStopHotel) {
-      const inTrip = new Set(firstTrip.hotelIds);
-      let best: Hotel | undefined;
-      let bestScore = -1;
-      for (const h of hotels) {
-        if (inTrip.has(h.id) || h.country !== firstStopHotel.country) continue;
-        const sc = computeStayOdds(h).greatStayOdds ?? -1;
-        if (sc > bestScore) {
-          best = h;
-          bestScore = sc;
-        }
-      }
-      if (best) topRated = hotelSnapshot(best);
-    }
-    upcomingTrip = {
-      tripScore: scored.length ? Math.round(scored.reduce((a, b) => a + b, 0) / scored.length) : null,
-      regionKey: stops[0]?.regionKey,
-      imageKey: stops[0]?.imageKey,
-      topRated,
-      id: firstTrip.id,
-      name: firstTrip.name,
-      targetMonth: firstTrip.targetMonth,
-      daysUntil,
-      isUrgent: daysUntil != null && daysUntil <= 7,
-      stopCount: firstTrip.hotelIds.length,
-      stops,
-      deepLink: 'stayodds://trips',
-    };
-  }
+  const upcomingTrip: WidgetTripSnapshot | null = firstTrip ? buildTripSnapshot(firstTrip, hotels, byId) : null;
+  const trips = ownTrips
+    .filter((t) => t.hotelIds.length > 0)
+    .slice(0, 6)
+    .map((t) => buildTripSnapshot(t, hotels, byId));
 
   // 2. Top 5 shortlisted hotels (fall back to top StayOdds hotels if shortlist is empty)
   const shortlistHotels: Hotel[] = [];
@@ -494,10 +512,42 @@ export function buildWidgetSnapshot(args: {
   return {
     updatedAt: Date.now(),
     upcomingTrip,
+    trips,
     shortlist: mappedShortlist,
     latestFilm,
     compare,
   };
+}
+
+let lastReminderHash = '';
+
+/**
+ * Check-in reminders: 3 days before (10:00) and 2 days before (15:00, i.e. 48 hours before a usual check-in)
+ * each planned stay, using only the dates in the user's own trip plan. Older app builds simply skip this.
+ */
+async function scheduleCheckinReminders(trips: WidgetTripSnapshot[]): Promise<void> {
+  const bridge = getNativeBridge();
+  if (!bridge?.scheduleReminders) return;
+  const now = Date.now();
+  const list: { id: string; title: string; body: string; fireAtMs: number; url: string }[] = [];
+  for (const t of trips) {
+    for (const st of t.stops) {
+      if (!st.checkInISO) continue;
+      const [y, mo, d] = st.checkInISO.split('-').map(Number);
+      const at = (days: number, hour: number) => new Date(y, mo - 1, d - days, hour, 0).getTime();
+      const score = typeof st.stayOdds === 'number' ? ` (${st.stayOdds}% StayOdds)` : '';
+      const url = st.deepLink || 'stayodds://trips';
+      const a = at(3, 10);
+      if (a > now) list.push({ id: `ci3-${t.id}-${st.id}`, title: `3 days to ${st.name}`, body: `Check-in ${st.checkInLabel || ''}${score}. Tap for directions, times and your plan.`, fireAtMs: a, url });
+      const b = at(2, 15);
+      if (b > now) list.push({ id: `ci2-${t.id}-${st.id}`, title: `48 hours to ${st.name}`, body: `Check-in ${st.checkInLabel || ''} · ${st.location}. Time to check your transfer.`, fireAtMs: b, url });
+    }
+  }
+  list.sort((x, y) => x.fireAtMs - y.fireAtMs);
+  const json = JSON.stringify(list.slice(0, 40)); // iOS keeps at most 64 pending
+  if (json === lastReminderHash) return;
+  lastReminderHash = json;
+  await bridge.scheduleReminders(json).catch(() => 0);
 }
 
 let lastPayloadHash = '';
@@ -543,6 +593,7 @@ async function applyTripPlan(trip: WidgetTripSnapshot | null, tripId?: string): 
       let cursor = start;
       for (const st of trip.stops) {
         st.checkInLabel = `${cursor.getDate()} ${MONTH_SHORT[cursor.getMonth()]}`;
+        st.checkInISO = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
         cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + st.nights);
       }
     }
@@ -596,6 +647,8 @@ export async function syncWidgetsAndWatch(args: {
       snapshot.legs = await readTripLegs(trip?.id, trip?.hotelIds ?? [], byId);
       snapshot.flights = snapshot.legs.filter((l) => l.mode === 'flight').slice(0, 6);
     }
+    for (const t of snapshot.trips ?? []) await applyTripPlan(t, t.id);
+    void scheduleCheckinReminders(snapshot.trips ?? []);
     // best odds near the last place StayOdds saw the user (Watch, Near Me widget fallback)
     const here = await getLastLocation();
     if (here) {

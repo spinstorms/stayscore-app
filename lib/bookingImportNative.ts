@@ -1,3 +1,4 @@
+import { shareToQuery } from './pendingShare';
 /**
  * Phone features for booking import, from the StayOddsBookingImport native module (build 1.2.0+).
  * Every call is optional: on an older build, the web or Expo Go the functions report "not available" and the
@@ -99,17 +100,29 @@ let watching = false;
  * Watches for bookings shared to StayOdds (Android share sheet). Started once from the root layout; calls
  * onIncoming so the app can open the Trip Planner, where the import sheet picks the booking up.
  */
-export function startShareWatcher(onIncoming: () => void): () => void {
+export function startShareWatcher(onIncoming: () => void, onSearch?: (query: string) => void): () => void {
   if (watching) return () => {};
   watching = true;
   const m = mod();
   let sub: { remove: () => void } | undefined;
+  // a shared hotel page or map pin (short text, no booking words) becomes a hotel search instead of an import
+  const route = (p: SharedPayload): boolean => {
+    const t = p.text || '';
+    if (onSearch && t && !p.extractedText && t.length < 400 && !/(confirm|booking|reservation|check-?in|arrival|itinerary|\bnights?\b)/i.test(t)) {
+      const q = shareToQuery(t);
+      if (q) {
+        onSearch(q);
+        return false;
+      }
+    }
+    return deliver(p);
+  };
   (async () => {
     try {
       const p = await m?.getSharedPayload?.();
       if (p) {
         await m?.clearSharedPayload?.();
-        if (deliver(p)) onIncoming();
+        if (route(p)) onIncoming();
       }
     } catch {
       // ignore
@@ -118,7 +131,7 @@ export function startShareWatcher(onIncoming: () => void): () => void {
   try {
     sub = m?.addListener?.('onShare', (p: SharedPayload) => {
       void m?.clearSharedPayload?.();
-      if (deliver(p)) onIncoming();
+      if (route(p)) onIncoming();
     });
   } catch {
     sub = undefined;

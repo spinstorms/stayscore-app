@@ -117,6 +117,34 @@ class NearMeWidgetProvider : AppWidgetProvider() {
 }
 
 class TripCountdownWidgetProvider : AppWidgetProvider() {
+  companion object {
+    const val ACTION_PREV = "com.stayodds.app.widgets.TRIP_PREV"
+    const val ACTION_NEXT = "com.stayodds.app.widgets.TRIP_NEXT"
+    private const val KEY_INDEX = "stayodds_android_trip_idx"
+  }
+
+  /** every trip to flip through: the list when the app sent one, else just the upcoming trip */
+  private fun allTrips(snap: JSONObject?): List<JSONObject> {
+    val list = snap?.optJSONArray("trips")
+    if (list != null && list.length() > 0) return (0 until list.length()).mapNotNull { list.optJSONObject(it) }
+    return listOfNotNull(snap?.optJSONObject("upcomingTrip"))
+  }
+
+  override fun onReceive(context: Context, intent: Intent) {
+    super.onReceive(context, intent)
+    if (intent.action == ACTION_PREV || intent.action == ACTION_NEXT) {
+      val count = allTrips(readSnapshot(context)).size
+      if (count > 1) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val delta = if (intent.action == ACTION_NEXT) 1 else -1
+        prefs.edit().putInt(KEY_INDEX, (prefs.getInt(KEY_INDEX, 0) + delta + count * 10) % count).apply()
+      }
+      val manager = AppWidgetManager.getInstance(context)
+      val ids = manager.getAppWidgetIds(android.content.ComponentName(context, TripCountdownWidgetProvider::class.java))
+      onUpdate(context, manager, ids)
+    }
+  }
+
   override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
     ids.forEach { render(context, manager, it, manager.getAppWidgetOptions(it)) }
   }
@@ -125,9 +153,19 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
     render(context, manager, id, newOptions)
   }
 
+  private fun broadcastIntent(context: Context, action: String, reqCode: Int): PendingIntent {
+    val intent = Intent(context, TripCountdownWidgetProvider::class.java).apply { this.action = action }
+    return PendingIntent.getBroadcast(context, reqCode, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+  }
+
   private fun render(context: Context, manager: AppWidgetManager, id: Int, options: Bundle?) {
     val views = RemoteViews(context.packageName, R.layout.stayodds_widget_card)
-    val trip = readSnapshot(context)?.optJSONObject("upcomingTrip")
+    val snap = readSnapshot(context)
+    val trips = allTrips(snap)
+    val count = trips.size
+    val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    val idx = if (count > 0) ((prefs.getInt(KEY_INDEX, 0) % count) + count) % count else 0
+    val trip = if (count > 0) trips[idx] else null
     val expanded = isExpandedWidget(options)
 
     val title = trip?.optString("name")?.takeIf { it.isNotBlank() } ?: "Plan your next trip"
@@ -135,10 +173,10 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
     val stopCount = trip?.optInt("stopCount", 5) ?: 5
     val badge = if (days >= 0) "${days}d" else "${stopCount} stops"
 
-    val snap = readSnapshot(context)
     val tripScore = if (trip != null && !trip.isNull("tripScore")) trip.optInt("tripScore") else -1
-    val legs = snap?.optJSONArray("legs")
-    val nextLeg = legs?.optJSONObject(0)
+    // the next leg belongs to the upcoming trip only
+    val isUpcoming = trip?.optString("id") == snap?.optJSONObject("upcomingTrip")?.optString("id")
+    val nextLeg = if (isUpcoming) snap?.optJSONArray("legs")?.optJSONObject(0) else null
     val detail = buildString {
       if (days >= 0) append("In $days days · $stopCount stops")
       else append("$stopCount stops planned")
@@ -147,6 +185,14 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
         val code = nextLeg.optString("flightCode")
         val when_ = listOf(nextLeg.optString("dateLabel"), nextLeg.optString("departTime")).filter { it.isNotBlank() }.joinToString(" ")
         append("\nNext: ${listOf(code, nextLeg.optString("route"), when_).filter { it.isNotBlank() }.joinToString(" · ")}")
+        val local = nextLeg.optString("arriveLocal")
+        if (local.isNotBlank()) {
+          val home = nextLeg.optString("arriveHome")
+          val homeName = nextLeg.optString("homeName")
+          val place = nextLeg.optString("arrivePlace")
+          append("\nLands $local${if (place.isNotBlank()) " $place" else ""}")
+          if (home.isNotBlank() && home != local) append(" · $home${if (homeName.isNotBlank()) " $homeName" else ""}")
+        }
       }
       if (expanded && trip != null) {
         val stops = trip.optJSONArray("stops")
@@ -166,6 +212,14 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
     views.setTextViewText(R.id.widget_badge, badge)
     views.setTextViewText(R.id.widget_detail, detail)
     views.setViewVisibility(R.id.widget_detail, View.VISIBLE)
+    if (count > 1) {
+      views.setViewVisibility(R.id.widget_nav_bar, View.VISIBLE)
+      views.setTextViewText(R.id.widget_page_label, "${idx + 1} / $count")
+      views.setOnClickPendingIntent(R.id.widget_prev_btn, broadcastIntent(context, ACTION_PREV, 111))
+      views.setOnClickPendingIntent(R.id.widget_next_btn, broadcastIntent(context, ACTION_NEXT, 112))
+    } else {
+      views.setViewVisibility(R.id.widget_nav_bar, View.GONE)
+    }
     views.setOnClickPendingIntent(R.id.widget_root, deepLinkPendingIntent(context, "stayodds://trips", 101))
     manager.updateAppWidget(id, views)
   }

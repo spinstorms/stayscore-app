@@ -12,5 +12,23 @@
         <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
       </intent-filter>
     </receiver>
+    <!-- check-in reminders: 3 days and 48 hours before each planned stay -->
+    <receiver
+      android:name="com.stayodds.widgetbridge.StayOddsCheckinReceiver"
+      android:exported="false" />
+    <!-- Quick Settings tile: best hotel near me -->
+    <service
+      android:name="com.stayodds.widgetbridge.StayOddsNearbyTile"
+      android:exported="true"
+      android:label="Best hotel near me"
+      android:icon="@android:drawable/ic_menu_mylocation"
+      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.service.quicksettings.ACTIVE_TILE"
+        android:value="false" />
+    </service>
   </application>
 </manifest>

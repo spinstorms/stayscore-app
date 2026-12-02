@@ -280,6 +280,57 @@ final class StayOddsNearby: NSObject, CLLocationManagerDelegate, UNUserNotificat
     completionHandler()
   }
 
+  // MARK: check-in reminders
+
+  /// Replaces every pending StayOdds check-in reminder ("ci…" ids) with the list from the app.
+  /// Asks only for quiet (provisional) permission, so no pop-up appears; full permission keeps working as before.
+  func scheduleReminders(_ json: String, done: @escaping (Int) -> Void) {
+    let center = UNUserNotificationCenter.current()
+    if center.delegate == nil { center.delegate = self }
+    guard let data = json.data(using: .utf8),
+          let list = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] else {
+      done(0)
+      return
+    }
+    center.getPendingNotificationRequests { pending in
+      let old = pending.map { $0.identifier }.filter { $0.hasPrefix("ci") }
+      center.removePendingNotificationRequests(withIdentifiers: old)
+      center.getNotificationSettings { settings in
+        let add = {
+          var count = 0
+          for item in list {
+            guard let id = item["id"] as? String,
+                  let title = item["title"] as? String,
+                  let fire = item["fireAtMs"] as? Double else { continue }
+            let date = Date(timeIntervalSince1970: fire / 1000)
+            if date <= Date() { continue }
+            let content = UNMutableNotificationContent()
+            content.title = title
+            content.body = (item["body"] as? String) ?? ""
+            content.sound = .default
+            content.threadIdentifier = "stayodds-checkin"
+            content.userInfo = ["url": (item["url"] as? String) ?? "stayodds://trips"]
+            let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+            center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger), withCompletionHandler: nil)
+            count += 1
+          }
+          done(count)
+        }
+        switch settings.authorizationStatus {
+        case .notDetermined:
+          center.requestAuthorization(options: [.alert, .sound, .provisional]) { granted, _ in
+            if granted { add() } else { done(0) }
+          }
+        case .denied:
+          done(0)
+        default:
+          add()
+        }
+      }
+    }
+  }
+
   // MARK: rating prompt
 
   func requestReview() {

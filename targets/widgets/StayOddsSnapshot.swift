@@ -18,6 +18,10 @@ public struct WidgetTripStop: Codable, Identifiable, Hashable {
   public var regionKey: String? = nil
   public var logoKey: String? = nil
   public var brand: String? = nil
+  public var checkInISO: String? = nil
+  public var lat: Double? = nil
+  public var lng: Double? = nil
+  public var deepLink: String? = nil
 }
 
 public struct WidgetTripSnapshot: Codable, Identifiable, Hashable {
@@ -85,6 +89,21 @@ public struct WidgetFlightSnapshot: Codable, Identifiable, Hashable {
   public var seat: String? = nil
   public var terminal: String? = nil
   public var bookingRef: String? = nil
+  /// "17:00 +1d" at the destination, "09:00 +1d" at home, "UK", "+7h", "Bangkok" (1.2.1+)
+  public var arriveLocal: String? = nil
+  public var arriveHome: String? = nil
+  public var homeName: String? = nil
+  public var zoneDiff: String? = nil
+  public var arrivePlace: String? = nil
+
+  /// "Lands 16:00 +1d Bangkok · 09:00 +1d UK"
+  public var landingLine: String? {
+    guard let local = arriveLocal else { return nil }
+    var s = "Lands \(local)"
+    if let place = arrivePlace { s += " \(place)" }
+    if let home = arriveHome, let name = homeName, home != local { s += " · \(home) \(name)" }
+    return s
+  }
 
   public var modeLabel: String {
     switch mode ?? "flight" {
@@ -121,6 +140,14 @@ public struct StayOddsWidgetSnapshot: Codable {
   public var compare: WidgetCompareSnapshot? = nil
   /// top-scoring hotels near the user's last known position (1.2.0+)
   public var nearby: [WidgetHotelSnapshot]? = nil
+  /// every trip of the user's own, soonest first (1.2.1+)
+  public var trips: [WidgetTripSnapshot]? = nil
+
+  /// all trips to flip through: the list when the app sent one, else just the upcoming trip
+  public var allTrips: [WidgetTripSnapshot] {
+    if let t = trips, !t.isEmpty { return t }
+    return upcomingTrip.map { [$0] } ?? []
+  }
 
   /** The next leg still ahead (by its departure time), else the first leg with no time. */
   public var nextLeg: WidgetFlightSnapshot? {

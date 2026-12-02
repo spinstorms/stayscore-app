@@ -6,6 +6,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { enableFreeze } from 'react-native-screens';
 import { BRAND } from '../lib/brand';
 import { startShareWatcher } from '../lib/bookingImportNative';
+import { watchPendingShares } from '../lib/pendingShare';
 import { useLanguage, t } from '../lib/i18n';
 import { useSideInsetStyle } from '../lib/layout';
 import { StayOddsProvider } from '../lib/store';
@@ -41,13 +42,26 @@ function RootStack() {
   // a booking shared to StayOdds from Gmail, Files or Photos opens the Trip Planner's import sheet
   useEffect(() => {
     if (Platform.OS === 'web') return;
-    return startShareWatcher(() => {
+    const search = (q: string) => {
+      try {
+        router.push({ pathname: '/explore', params: { q } });
+      } catch {
+        // ignore
+      }
+    };
+    const stopShares = startShareWatcher(() => {
       try {
         router.push('/my-trips');
       } catch {
         // the Trip Planner picks it up next time it opens
       }
-    });
+    }, search);
+    // Share › StayOdds on iPhone (share extension): a hotel page or map pin opens a search for that hotel
+    const stopPending = watchPendingShares(search);
+    return () => {
+      stopShares();
+      stopPending();
+    };
   }, [router]);
   // Pushed screens (hotel breakdown, award lists) keep their content clear of the iPhone Duo rail.
   const sidePadding = useSideInsetStyle();

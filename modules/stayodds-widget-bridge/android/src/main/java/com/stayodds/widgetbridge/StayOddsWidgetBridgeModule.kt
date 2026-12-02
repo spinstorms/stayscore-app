@@ -207,6 +207,11 @@ class StayOddsWidgetBridgeModule : Module() {
       }, if (Build.VERSION.SDK_INT >= 33) 2500L else 300L)
     }
 
+    AsyncFunction("scheduleReminders") { json: String ->
+      val context = appContext.reactContext ?: return@AsyncFunction 0
+      CheckinReminders.schedule(context, json)
+    }
+
     AsyncFunction("refreshNearbyAlerts") { ->
       val context = appContext.reactContext ?: return@AsyncFunction false
       NearbyGeofences.refresh(context, null)

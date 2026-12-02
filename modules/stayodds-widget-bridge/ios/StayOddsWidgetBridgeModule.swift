@@ -154,6 +154,21 @@ public class StayOddsWidgetBridgeModule: Module {
       StayOddsNearby.shared.setAlerts(enabled: enabled, minScore: minScore) { status in promise.resolve(status) }
     }.runOnQueue(.main)
 
+    // Share › StayOdds: the link or text the share extension left for the app (read once, then cleared)
+    AsyncFunction("getPendingShare") { () -> String? in
+      let d = UserDefaults(suiteName: "group.com.stayodds.app")
+      guard let text = d?.string(forKey: "stayodds_pending_share"), !text.isEmpty else { return nil }
+      d?.removeObject(forKey: "stayodds_pending_share")
+      let at = d?.double(forKey: "stayodds_pending_share_at") ?? 0
+      // ignore anything older than a day
+      if at > 0 && Date().timeIntervalSince1970 - at > 86400 { return nil }
+      return text
+    }
+
+    AsyncFunction("scheduleReminders") { (json: String, promise: Promise) in
+      StayOddsNearby.shared.scheduleReminders(json) { count in promise.resolve(count) }
+    }
+
     AsyncFunction("requestReview") { () -> Bool in
       StayOddsNearby.shared.requestReview()
       return true

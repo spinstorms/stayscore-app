@@ -12,6 +12,7 @@ const APP_GROUP_ID = 'group.com.stayodds.app';
 const WIDGET_BUNDLE_ID = 'com.stayodds.app.widgets';
 const WATCH_BUNDLE_ID = 'com.stayodds.app.watchkitapp';
 const WATCH_WIDGETS_BUNDLE_ID = 'com.stayodds.app.watchkitapp.widgets';
+const SHARE_BUNDLE_ID = 'com.stayodds.app.share';
 // Watch face complications need their own App Store provisioning profile on EAS before they can be built.
 // Turn on once the profile for com.stayodds.app.watchkitapp.widgets is uploaded (and re-add it to app.json appExtensions).
 const INCLUDE_WATCH_COMPLICATIONS = true;
@@ -117,6 +118,9 @@ function withStayOddsIosFiles(config) {
       if (fs.existsSync(sharedSnap)) {
         fs.copyFileSync(sharedSnap, path.join(watchWidgetsDest, 'StayOddsSnapshot.swift'));
       }
+
+      // 2c. Share extension (Share › StayOdds)
+      copyDirRecursive(path.join(projectRoot, 'targets', 'share'), path.join(iosRoot, 'StayOddsShare'));
 
       // 3. Create minimal watchOS Assets.xcassets with 1024x1024 AppIcon so TestFlight validation passes
       const watchIconDir = path.join(watchDest, 'Assets.xcassets', 'AppIcon.appiconset');
@@ -345,6 +349,28 @@ function withStayOddsXcodeTargets(config) {
       });
     }
 
+    // 3. Share extension: Share › StayOdds from Safari, Maps, Instagram (saves the link for the app to look up)
+    if (!xcodeProject.pbxTargetByName('StayOddsShare')) {
+      const shareTarget = xcodeProject.addTarget('StayOddsShare', 'app_extension', 'StayOddsShare', SHARE_BUNDLE_ID);
+      const shareGroup = xcodeProject.addPbxGroup([], 'StayOddsShare', 'StayOddsShare');
+      xcodeProject.addToPbxGroup(shareGroup.uuid, xcodeProject.getFirstProject().firstProject.mainGroup);
+      xcodeProject.addBuildPhase(['StayOddsShare/ShareViewController.swift'], 'PBXSourcesBuildPhase', 'Sources', shareTarget.uuid);
+      xcodeProject.addBuildPhase([], 'PBXFrameworksBuildPhase', 'Frameworks', shareTarget.uuid);
+      xcodeProject.addBuildPhase([], 'PBXResourcesBuildPhase', 'Resources', shareTarget.uuid);
+      configureTargetBuildSettings(xcodeProject, 'StayOddsShare', {
+        PRODUCT_BUNDLE_IDENTIFIER: `"${SHARE_BUNDLE_ID}"`,
+        INFOPLIST_FILE: '"StayOddsShare/Info.plist"',
+        CODE_SIGN_ENTITLEMENTS: '"StayOddsShare/StayOddsShare.entitlements"',
+        IPHONEOS_DEPLOYMENT_TARGET: '17.0',
+        SWIFT_VERSION: '5.0',
+        TARGETED_DEVICE_FAMILY: '"1,2"',
+        GENERATE_INFOPLIST_FILE: 'NO',
+        APPLICATION_EXTENSION_API_ONLY: 'YES',
+        MARKETING_VERSION: marketingVersion,
+        CURRENT_PROJECT_VERSION: '1',
+      });
+    }
+
     return mod;
   });
 }
@@ -445,7 +471,7 @@ function withStayOddsAndroidWidgetManifest(config) {
         name: '.widgets.TripCountdownWidgetProvider',
         label: 'StayOdds Trip Countdown',
         resource: '@xml/widget_trip_countdown_info',
-        extraActions: [],
+        extraActions: ['com.stayodds.app.widgets.TRIP_PREV', 'com.stayodds.app.widgets.TRIP_NEXT'],
       },
       {
         name: '.widgets.PinnedHotelWidgetProvider',

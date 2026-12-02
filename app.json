@@ -133,6 +133,15 @@
                       "group.com.stayodds.app"
                     ]
                   }
+                },
+                {
+                  "targetName": "StayOddsShare",
+                  "bundleIdentifier": "com.stayodds.app.share",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.com.stayodds.app"
+                    ]
+                  }
                 }
               ]
             }
