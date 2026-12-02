@@ -124,16 +124,6 @@
                       "group.com.stayodds.app"
                     ]
                   }
-                },
-                {
-                  "targetName": "StayOddsWatchWidgets",
-                  "bundleIdentifier": "com.stayodds.app.watchkitapp.widgets",
-                  "parentBundleIdentifier": "com.stayodds.app.watchkitapp",
-                  "entitlements": {
-                    "com.apple.security.application-groups": [
-                      "group.com.stayodds.app"
-                    ]
-                  }
                 }
               ]
             }

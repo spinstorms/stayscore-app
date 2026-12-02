@@ -12,6 +12,9 @@ const APP_GROUP_ID = 'group.com.stayodds.app';
 const WIDGET_BUNDLE_ID = 'com.stayodds.app.widgets';
 const WATCH_BUNDLE_ID = 'com.stayodds.app.watchkitapp';
 const WATCH_WIDGETS_BUNDLE_ID = 'com.stayodds.app.watchkitapp.widgets';
+// Watch face complications need their own App Store provisioning profile on EAS before they can be built.
+// Turn on once the profile for com.stayodds.app.watchkitapp.widgets is uploaded (and re-add it to app.json appExtensions).
+const INCLUDE_WATCH_COMPLICATIONS = false;
 
 function copyDirRecursive(src, dest) {
   if (!fs.existsSync(src)) return;
@@ -253,7 +256,7 @@ function withStayOddsXcodeTargets(config) {
       );
       // Watch face complications: a watchOS WidgetKit extension. Added while the Watch target still has the watchapp2
       // product type, so the xcode library embeds it in the Watch app (PlugIns) and makes the Watch app depend on it.
-      const watchWidgetsTarget = xcodeProject.addTarget(
+      const watchWidgetsTarget = INCLUDE_WATCH_COMPLICATIONS && xcodeProject.addTarget(
         'StayOddsWatchWidgets',
         'watch2_extension',
         'StayOddsWatchWidgets',
@@ -265,9 +268,10 @@ function withStayOddsXcodeTargets(config) {
       if (nativeTargets[watchTarget.uuid]) {
         nativeTargets[watchTarget.uuid].productType = '"com.apple.product-type.application"';
       }
-      if (nativeTargets[watchWidgetsTarget.uuid]) {
+      if (watchWidgetsTarget && nativeTargets[watchWidgetsTarget.uuid]) {
         nativeTargets[watchWidgetsTarget.uuid].productType = '"com.apple.product-type.app-extension"';
       }
+      if (watchWidgetsTarget) {
       const watchWidgetsGroup = xcodeProject.addPbxGroup([], 'StayOddsWatchWidgets', 'StayOddsWatchWidgets');
       xcodeProject.addToPbxGroup(watchWidgetsGroup.uuid, xcodeProject.getFirstProject().firstProject.mainGroup);
       xcodeProject.addBuildPhase(
@@ -294,6 +298,7 @@ function withStayOddsXcodeTargets(config) {
         CURRENT_PROJECT_VERSION: '1',
         LD_RUNPATH_SEARCH_PATHS: '"$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"',
       });
+      }
 
       const watchGroup = xcodeProject.addPbxGroup(
         [],
