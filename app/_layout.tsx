@@ -10,6 +10,7 @@ import { useLanguage, t } from '../lib/i18n';
 import { useSideInsetStyle } from '../lib/layout';
 import { StayOddsProvider } from '../lib/store';
 import { StayOddsSplashOverlay } from '../components/StayOddsSplashOverlay';
+import { SupportHost } from '../components/SupportModals';
 import { Colors, Fonts, useThemeColors } from '../lib/theme';
 
 // Freeze inactive tabs & background stack screens so heavy off-screen views
@@ -29,6 +30,7 @@ export default function RootLayout() {
         <StatusBar style={isDark ? 'light' : 'dark'} />
         <RootStack key={lang} />
         <StayOddsSplashOverlay />
+        <SupportHost />
       </StayOddsProvider>
     </SafeAreaProvider>
   );

@@ -8,6 +8,7 @@ import { t } from '../lib/i18n';
 import { useThemeColors } from '../lib/theme';
 import { resetFeatureTips } from './FeatureTip';
 import { GUIDE_URL, openWelcomeTour, openWhatsNew } from './WelcomeTour';
+import { openFeedback, openSuggestHotel } from './SupportModals';
 
 const listeners = new Set<() => void>();
 /** Opens the Guide menu from anywhere (the Guide circle on Home). */
@@ -96,6 +97,24 @@ export function GuideSheet() {
       run: () => {
         close();
         setTimeout(openWhatsNew, 350);
+      },
+    },
+    {
+      icon: 'add-circle-outline',
+      title: 'Suggest a hotel',
+      sub: "Missing one? We'll add it with its score",
+      run: () => {
+        close();
+        setTimeout(openSuggestHotel, 350);
+      },
+    },
+    {
+      icon: 'chatbubble-ellipses-outline',
+      title: 'Send feedback or a feature idea',
+      sub: 'It comes straight to us',
+      run: () => {
+        close();
+        setTimeout(openFeedback, 350);
       },
     },
     {

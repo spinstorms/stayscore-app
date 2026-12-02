@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { openFeedback, openSuggestHotel } from './SupportModals';
 import { useRouter } from 'expo-router';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LayoutChangeEvent, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -327,7 +328,8 @@ export const FloatingTabBar = memo(function FloatingTabBar({
                   onPress={() => {
                     selectionTick();
                     setMoreOpen(false);
-                    router.navigate(it.href() as never);
+                    if (it.action) setTimeout(it.action, 300);
+                    else router.navigate(it.href() as never);
                   }}
                   style={({ pressed }) => [
                     styles.moreTile,
@@ -354,11 +356,13 @@ export const FloatingTabBar = memo(function FloatingTabBar({
 });
 
 const MORE_TAB: FloatingTab = { name: 'more', label: 'More', ion: 'grid-outline', ionOn: 'grid' };
-const MORE_ITEMS: { key: string; label: string; sub: string; ion: keyof typeof Ionicons.glyphMap; colour: string; href: () => string }[] = [
+const MORE_ITEMS: { key: string; label: string; sub: string; ion: keyof typeof Ionicons.glyphMap; colour: string; href: () => string; action?: () => void }[] = [
   { key: 'watch', label: 'Watch', sub: 'Our hotel films and travel shorts', ion: 'play', colour: '#E11D2E', href: routes.watch },
   { key: 'deals', label: 'Deals', sub: 'Codes, points cards and our kit', ion: 'pricetag', colour: '#E8501A', href: routes.deals },
   { key: 'holidays', label: 'Holidays', sub: 'Where to stay for Christmas, Easter and more', ion: 'gift', colour: '#0F766E', href: routes.holidays },
   { key: 'insights', label: 'Insights', sub: 'What guests love and complain about', ion: 'stats-chart', colour: '#1F3A5F', href: routes.insights },
+  { key: 'suggest', label: 'Suggest a hotel', sub: "Missing one? We'll add it with its score", ion: 'add-circle', colour: '#0F766E', href: () => '', action: () => openSuggestHotel() },
+  { key: 'feedback', label: 'Feedback', sub: 'Feature ideas or something not working', ion: 'chatbubble-ellipses', colour: '#1F1A16', href: () => '', action: () => openFeedback() },
 ];
 
 const TAB_HREF: Record<string, string> = {

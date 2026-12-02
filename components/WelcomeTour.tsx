@@ -8,6 +8,8 @@ import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { requestLocation } from '../lib/nearby';
 import { useThemeColors } from '../lib/theme';
+import { useStayOdds } from '../lib/store';
+import { openFeedback, openSuggestHotel } from './SupportModals';
 
 const SEEN_KEY = 'stayodds_welcome_tour_v1';
 const WHATS_NEW_KEY = 'stayodds_whats_new_1_2_v1';
@@ -26,6 +28,12 @@ export const GUIDE_URL = 'https://stayodds.com/guide/';
 type IonName = keyof typeof Ionicons.glyphMap;
 
 const SLIDES: { icon: IonName; big: string; title: string; body: string }[] = [
+  {
+    icon: 'search',
+    big: 'StayOdds',
+    title: 'Find the hotels worth booking',
+    body: 'StayOdds scores {count} hotels around the world, from guest reviews, critics, awards and our own stays, so you can see at a glance which are worth it. New hotels are added all the time.',
+  },
   {
     icon: 'ribbon',
     big: '94%',
@@ -118,13 +126,16 @@ const WHATS_NEW: { icon: IonName; big: string; title: string; body: string }[] =
     : []),
 ];
 
-/** Three-screen welcome for first launch. Shown once; never blocks anyone who has used the app before. */
+/** Four-screen welcome for first launch. Shown once; never blocks anyone who has used the app before. */
 export function WelcomeTour() {
   const { colors, isDark } = useThemeColors();
   const insets = useSafeAreaInsets();
   const [visible, setVisible] = useState(false);
   const [mode, setMode] = useState<'welcome' | 'new'>('welcome');
   const [index, setIndex] = useState(0);
+  const { hotels } = useStayOdds();
+  // "3,900+": rounded down to the hundred so it stays true as hotels are added
+  const countLabel = hotels.length >= 100 ? `${(Math.floor(hotels.length / 100) * 100).toLocaleString('en-GB')}+` : 'thousands of';
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
@@ -198,7 +209,7 @@ export function WelcomeTour() {
           <Text style={[styles.title, { color: colors.inkPrimary }]} accessibilityRole="header">
             {t(slide.title)}
           </Text>
-          <Text style={[styles.body, { color: colors.inkSecondary }]}>{t(slide.body)}</Text>
+          <Text style={[styles.body, { color: colors.inkSecondary }]}>{t(slide.body).replace('{count}', countLabel)}</Text>
           {mode === 'new' ? <Text style={styles.newTag}>{t("NEW IN STAYODDS 1.2")}</Text> : null}
           <View style={styles.dots} accessibilityLabel={`${index + 1} of ${slides.length}`}>
             {slides.map((s, i) => (
@@ -226,6 +237,32 @@ export function WelcomeTour() {
             </Pressable>
           ) : null}
           {last && mode === 'welcome' ? (
+            <View style={styles.helpRow}>
+              <Pressable
+                style={[styles.helpBtn, { borderColor: isDark ? '#4A3F37' : '#E6D6C5' }]}
+                onPress={() => {
+                  void finish(false);
+                  setTimeout(openSuggestHotel, 450);
+                }}
+                accessibilityRole="button"
+              >
+                <Ionicons name="add-circle-outline" size={16} color="#E8501A" />
+                <Text style={[styles.helpText, { color: colors.inkPrimary }]}>{t('Suggest a hotel')}</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.helpBtn, { borderColor: isDark ? '#4A3F37' : '#E6D6C5' }]}
+                onPress={() => {
+                  void finish(false);
+                  setTimeout(openFeedback, 450);
+                }}
+                accessibilityRole="button"
+              >
+                <Ionicons name="chatbubble-ellipses-outline" size={16} color="#E8501A" />
+                <Text style={[styles.helpText, { color: colors.inkPrimary }]}>{t('Send feedback')}</Text>
+              </Pressable>
+            </View>
+          ) : null}
+          {last && mode === 'welcome' ? (
             <Pressable onPress={() => void finish(false)} accessibilityRole="button" hitSlop={8}>
               <Text style={[styles.secondary, { color: colors.inkSecondary }]}>{t('Not now')}</Text>
             </Pressable>
@@ -240,6 +277,9 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', paddingHorizontal: 22 },
   card: { borderRadius: 26, padding: 24, alignItems: 'center', maxWidth: 460, width: '100%', alignSelf: 'center' },
   skip: { position: 'absolute', top: 16, right: 18 },
+  helpRow: { flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap', justifyContent: 'center' },
+  helpBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
+  helpText: { fontSize: 13.5, fontWeight: '700' },
   skipText: { fontSize: 14, fontWeight: '700' },
   iconWrap: {
     width: 60,

@@ -24,6 +24,7 @@ import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../lib/i18n';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { NearbyTopCard } from './NearbyTopCard';
 import { openWhatsNew, WelcomeTour } from './WelcomeTour';
+import { openFeedback, openSuggestHotel } from './SupportModals';
 import { FeatureTip } from './FeatureTip';
 import { GuideSheet, openGuide } from './GuideSheet';
 import { AndroidTripHero } from './AndroidTripHero';
@@ -696,6 +697,28 @@ export function TripHome() {
                   iconColor: '#FFFFFF',
                   photo: null,
                   onPress: () => openWhatsNew(),
+                },
+                {
+                  key: 'suggest',
+                  label: t('Suggest'),
+                  sub: t('a hotel'),
+                  ring: '#0F766E',
+                  icon: 'add-circle' as const,
+                  bg: '#0F766E',
+                  iconColor: '#FFFFFF',
+                  photo: null,
+                  onPress: () => openSuggestHotel(),
+                },
+                {
+                  key: 'feedback',
+                  label: t('Feedback'),
+                  sub: t('Ideas'),
+                  ring: '#E8501A',
+                  icon: 'chatbubble-ellipses' as const,
+                  bg: '#1F1A16',
+                  iconColor: '#FFFFFF',
+                  photo: null,
+                  onPress: () => openFeedback(),
                 },
                 {
                   key: 'guide',
