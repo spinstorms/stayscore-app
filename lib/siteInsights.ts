@@ -44,6 +44,11 @@ export interface SiteInsights {
   /** "updated 26 November 2026" line from the page */
   updated?: string;
   nHotels?: string;
+  /** headline numbers for the hero (site build from 3 Dec 2026) */
+  stats?: { hotels: number; reviews: number; brands: number; countries: number; top?: number };
+  /** site path of a photo / brand logo for every hotel the page names */
+  photos?: Record<string, string>;
+  hlogos?: Record<string, string>;
 }
 
 const STORE_KEY = 'stayodds_site_insights_v1';

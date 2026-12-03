@@ -15,6 +15,7 @@ import { resolveBrandLogoSource, resolveHotelPhotoSource } from '../../../lib/bu
 import { useStayOdds } from '../../../lib/store';
 import { t } from '../../../lib/i18n';
 import { RankListModal, rankListFor, rankSlug } from '../../../components/RankListModal';
+import { BrandPlate } from '../../../components/BrandPlate';
 import { Colors, useThemeColors } from '../../../lib/theme';
 import { lazyTab } from '../../../components/LazyTab';
 import { withRailShortcuts } from '../../../components/RailShortcuts';
@@ -91,6 +92,13 @@ export function InsightsScreen() {
       {name}
     </Text>
   );
+  const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
+  // the hotel's photo: bundled with the app when we have it, else the site's copy (no extra bandwidth either way)
+  const photoFor = (id: string) => {
+    const h = byId.get(id);
+    const site = d?.photos?.[id];
+    return resolveHotelPhotoSource(id, h?.thumbnail || (site ? (site.startsWith('http') ? site : SITE_URL + site) : undefined));
+  };
 
   if (loading && !d) {
     return (
@@ -187,6 +195,40 @@ export function InsightsScreen() {
         <Text style={{ fontSize: 13.5, color: 'rgba(255,255,255,0.80)', marginTop: 6, lineHeight: 19 }}>
           What {d.nHotels || 'our'} luxury hotels look like when you put real guest reviews next to the critics, awards, nightly price and destination.
         </Text>
+        {d.stats ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
+            {[
+              [d.stats.hotels >= 1e4 ? `${Math.round(d.stats.hotels / 1e3)}k` : n(d.stats.hotels), t('luxury hotels')],
+              [d.stats.reviews >= 1e6 ? `${(d.stats.reviews / 1e6).toFixed(1).replace(/\.0$/, '')}M` : n(d.stats.reviews), t('guest reviews')],
+              [String(d.stats.brands), t('brands')],
+              [String(d.stats.countries), t('countries')],
+            ].map(([v, l]) => (
+              <View key={l} style={{ flexGrow: 1, flexBasis: twoCol ? 120 : 70, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 11 }}>
+                <Text style={{ color: '#FF8B5E', fontSize: twoCol ? 26 : 21, fontWeight: '900', letterSpacing: -0.5 }}>{v}</Text>
+                <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 11.5, fontWeight: '700' }}>{l}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+        {d.favourites?.length ? (
+          // guests' three favourite hotels, in photos
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+            {d.favourites.slice(0, 3).map((f) => (
+              <Pressable key={f.id} onPress={() => open(f.id)} accessibilityRole="button" accessibilityLabel={`${f.name}, ${f.g} out of 100`} style={{ flex: 1, height: twoCol ? 170 : 120, borderRadius: 16, overflow: 'hidden', backgroundColor: '#2A231E', justifyContent: 'flex-end' }}>
+                <Image source={photoFor(f.id)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+                <View style={StyleSheet.absoluteFill} pointerEvents="none">
+                  {[0, 0, 0.15, 0.55, 0.85].map((o, k) => (
+                    <View key={k} style={{ flex: 1, backgroundColor: `rgba(12,10,8,${o})` }} />
+                  ))}
+                </View>
+                <View style={{ padding: 9 }}>
+                  <Text style={{ color: '#FF8B5E', fontSize: 18, fontWeight: '900' }}>{f.g}</Text>
+                  <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' }} numberOfLines={2}>{f.name}</Text>
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
       </View>
 
       <RankListModal listKey={rankList?.key ?? null} me={rankList?.me} onClose={() => setRankList(null)} onOpenHotel={open} />
@@ -210,7 +252,13 @@ export function InsightsScreen() {
           const pct = r.of > 1 ? ((r.rank - 1) / (r.of - 1)) * 100 : 0;
           return (
             <View key={r.id} style={styles.rowBlock}>
-              <Link id={r.id} name={r.name} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Image source={photoFor(r.id)} style={{ width: 52, height: 52, borderRadius: 12, backgroundColor: '#E7DCC8' }} contentFit="cover" cachePolicy="memory-disk" />
+                <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                  <Link id={r.id} name={r.name} />
+                  <BrandPlate brand={byId.get(r.id)?.brand} height={12} maxWidth={80} style={{ borderWidth: 1, borderColor: '#EFE4D8' }} />
+                </View>
+              </View>
               <View style={styles.tags}>
                 {r.awards.map((a) => (
                   <Text key={a} style={styles.tag}>
@@ -380,12 +428,36 @@ export function InsightsScreen() {
 
       <Panel eyebrow="Guests' favourites" title="The hotels guests rate highest"
         sub="Highest guest score from 500 or more reviews, so a handful of reviews can't put a hotel at the top. Ties are ordered by number of reviews.">
-        {d.favourites.map((f, i) => (
-          <Text key={f.id} style={[styles.body, styles.listRow]}>
-            {i + 1}. <Link id={f.id} name={f.name} /> <Text style={styles.muted}>· {f.where}</Text> ·{' '}
-            <Text style={styles.accentBold}>{f.g}</Text>/100 <Text style={styles.muted}>from {n(f.rc)} reviews</Text>
-          </Text>
-        ))}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          {d.favourites.map((f, i) => (
+            <Pressable
+              key={f.id}
+              onPress={() => open(f.id)}
+              accessibilityRole="button"
+              accessibilityLabel={`${i + 1}. ${f.name}, ${f.g} out of 100 from ${f.rc} reviews`}
+              style={{ flexBasis: twoCol ? '31%' : '47%', flexGrow: 1, height: 190, borderRadius: 18, overflow: 'hidden', backgroundColor: '#2A231E', justifyContent: 'flex-end' }}
+            >
+              <Image source={photoFor(f.id)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+              <View style={StyleSheet.absoluteFill} pointerEvents="none">
+                {[0.2, 0, 0.1, 0.5, 0.85].map((o, k) => (
+                  <View key={k} style={{ flex: 1, backgroundColor: `rgba(12,10,8,${o})` }} />
+                ))}
+              </View>
+              <View style={{ position: 'absolute', left: 9, top: 9, backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
+                <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>#{i + 1}</Text>
+              </View>
+              <BrandPlate brand={byId.get(f.id)?.brand} height={12} maxWidth={70} style={{ position: 'absolute', right: 9, top: 9 }} />
+              <View style={{ padding: 11 }}>
+                <Text style={{ color: '#FF8B5E', fontSize: 24, fontWeight: '900', letterSpacing: -0.5 }}>
+                  {f.g}
+                  <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700' }}>/100</Text>
+                </Text>
+                <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }} numberOfLines={2}>{f.name}</Text>
+                <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 11 }} numberOfLines={1}>{f.where} · {n(f.rc)} reviews</Text>
+              </View>
+            </Pressable>
+          ))}
+        </View>
       </Panel>
 
       <Panel eyebrow="Next-door rivals" title="Same street, very different stays"
