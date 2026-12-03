@@ -1,12 +1,11 @@
 name: Add or update packages (expo install)
 
 # Adds SDK-matched packages from here (the cloud workspace can't reach npm) and commits package.json + the lockfile.
+# Append a line of space-separated package names to install-packages.txt and push.
 on:
-  workflow_dispatch:
-    inputs:
-      packages:
-        description: "Packages, space separated (e.g. expo-observe expo-image)"
-        required: true
+  push:
+    branches-ignore: [main, mockups]
+    paths: [install-packages.txt]
 
 permissions:
   contents: write
@@ -21,12 +20,15 @@ jobs:
           node-version: "22"
       - run: npm ci --legacy-peer-deps
       - name: expo install
-        run: npx expo install ${{ inputs.packages }} -- --legacy-peer-deps
+        run: |
+          PKGS="$(tail -1 install-packages.txt)"
+          echo "installing: $PKGS"
+          npx expo install $PKGS -- --legacy-peer-deps
       - name: Commit
         run: |
           if git diff --quiet package.json package-lock.json; then echo "nothing changed"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add package.json package-lock.json
-          git commit -m "expo install ${{ inputs.packages }}"
+          git commit -m "expo install $(tail -1 install-packages.txt)"
           git push
