@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { findNearby, getCurrentLocation, getLocationStatus, requestLocation } from '../../../lib/nearby';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -117,6 +117,11 @@ export function WorldMapScreen() {
   const androidBarSpace = useAndroidBarSpace();
   const { isSplitScreen, width: winW, height: winH } = useAdaptiveLayout();
   const { isTabletop } = useFoldablePosture();
+  // Half-folded (tent or laptop pose) opens map-first: no panels or text, just the pins. Tap the pill for the split view.
+  const [mapGlanceOff, setMapGlanceOff] = useState(false);
+  useEffect(() => {
+    if (!isTabletop) setMapGlanceOff(false);
+  }, [isTabletop]);
 
   const shortLandscape = !isSplitScreen && !isTabletop && winW > winH && winW >= 560;
   const DOCK_W = 360;
@@ -347,6 +352,15 @@ export function WorldMapScreen() {
       null
     );
   }, [visibleHotels, hotels, selectedId]);
+
+  // in the half-folded map-first view, tapping a pin brings the split view back so you can see that hotel
+  const glanceSelRef = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    const id = selectedId ?? null;
+    if (glanceSelRef.current !== undefined && id && id !== glanceSelRef.current && isTabletop && !mapGlanceOff) setMapGlanceOff(true);
+    glanceSelRef.current = id;
+  }, [selectedId, isTabletop, mapGlanceOff]);
+
 
   const selectedOdds = useMemo(
     () => (selectedHotel ? oddsCache.get(selectedHotel.id) || computeStayOdds(selectedHotel) : null),
@@ -1028,6 +1042,35 @@ export function WorldMapScreen() {
 
   // Tabletop / Half-Folded Horizontal Pose:
   // Top Half = Interactive 3D Globe/Map; Middle = 40pt empty fold division band; Bottom Half = Synced Carousel & Controls
+  if (isTabletop && !mapGlanceOff) {
+    return (
+      <View style={styles.screen}>
+        <StatusBar style="light" />
+        {mapCanvas}
+        <Pressable
+          onPress={() => {
+            lightImpact();
+            setMapGlanceOff(true);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Show hotel details"
+          style={{ position: 'absolute', bottom: Math.max(insets.bottom, 12) + 10, right: rightInset + 14 }}
+        >
+          <GlassSurface
+            style={[styles.tabletopPill, { position: 'relative', top: 0, left: 0 }]}
+            fallbackBackground="rgba(13, 21, 28, 0.86)"
+            fallbackBorderColor="rgba(255, 255, 255, 0.16)"
+            tintColor="rgba(13, 21, 28, 0.45)"
+            colorScheme="dark"
+          >
+            <Ionicons name="bed" size={13} color="#EA580C" />
+            <Text style={styles.reopenPillText}>{fmtNum(visibleHotels.length)} stays</Text>
+            <Ionicons name="chevron-up" size={13} color="#FFFFFF" />
+          </GlassSurface>
+        </Pressable>
+      </View>
+    );
+  }
   if (isTabletop) {
     return (
       <View style={styles.screen}>

@@ -38,6 +38,8 @@ export interface TripRouteMapProps {
   journeys?: TripJourney[];
   /** open the editor for a flight tapped on the map */
   onEditJourney?: (j: TripJourney) => void;
+  /** half-folded (tent / tabletop) glance view: just the map, scores only on pins, no cards or buttons */
+  glance?: boolean;
 }
 
 export interface TripJourneyPoint {
@@ -84,6 +86,7 @@ export function TripRouteMap({
   onOpenFullMap,
   journeys = [],
   onEditJourney,
+  glance = false,
 }: TripRouteMapProps) {
   const { isDark } = useThemeColors();
   const homeZone = useHomeTimeZone();
@@ -434,6 +437,7 @@ export function TripRouteMap({
               coordinates: { latitude: h.lat, longitude: h.lng },
               text: (() => {
                 const o = computeStayOdds(h).greatStayOdds;
+                if (glance) return o != null ? `${o}%` : String(i + 1);
                 return o != null ? `${i + 1} · ${o}%` : String(i + 1);
               })(),
               backgroundColor: '#E8501A',
@@ -443,7 +447,7 @@ export function TripRouteMap({
             ...airportPins.map((p) => ({
               id: `airport:${p.code}`,
               coordinates: { latitude: p.lat, longitude: p.lng },
-              text: `✈ ${p.code}`,
+              text: glance ? p.code : `✈ ${p.code}`,
               backgroundColor: '#0B3B5C',
               textColor: '#FFFFFF',
               anchor: { x: 0.5, y: 0.5 },
@@ -456,7 +460,7 @@ export function TripRouteMap({
               textColor: '#FFFFFF',
               anchor: { x: 0.5, y: 0.5 },
             })),
-            ...flightLabels.map((p) => ({
+            ...(glance ? [] : flightLabels).map((p) => ({
               id: p.id,
               coordinates: p.coordinates,
               text: p.label,
@@ -554,7 +558,7 @@ export function TripRouteMap({
               anchor: { x: 0.5, y: 0.5 },
               zIndex: 30,
             })),
-            ...flightLabels.map((p) => ({
+            ...(glance ? [] : flightLabels).map((p) => ({
               id: p.id,
               coordinates: p.coordinates,
               title: p.label,
@@ -600,7 +604,7 @@ export function TripRouteMap({
         />
       )}
 
-      {geoStops.length >= 2 ? (
+      {geoStops.length >= 2 && !glance ? (
         <Pressable
           onPress={() => {
             if (tourIdx !== null) {
@@ -634,7 +638,7 @@ export function TripRouteMap({
         </Pressable>
       ) : null}
 
-      {tourIdx !== null && geoStops[tourIdx] ? (() => {
+      {tourIdx !== null && geoStops[tourIdx] && !glance ? (() => {
         const activeStop = geoStops[tourIdx];
         const activeOdds = computeStayOdds(activeStop).greatStayOdds;
         return (
@@ -694,7 +698,7 @@ export function TripRouteMap({
         );
       })() : null}
 
-      {onOpenFullMap ? (
+      {onOpenFullMap && !glance ? (
         <Pressable
           onPress={() => {
             lightImpact();
@@ -719,7 +723,7 @@ export function TripRouteMap({
           </Text>
         </View>
       ) : null}
-      {(fullBleed || fillParent) && !pickedJourney && upcoming.length && !flightsOpen ? (
+      {(fullBleed || fillParent) && !glance && !pickedJourney && upcoming.length && !flightsOpen ? (
         <Pressable
           onPress={() => {
             lightImpact();
@@ -738,7 +742,7 @@ export function TripRouteMap({
           <Ionicons name="chevron-down" size={13} color={sc.ink} />
         </Pressable>
       ) : null}
-      {(fullBleed || fillParent) && !pickedJourney && upcoming.length && flightsOpen ? (
+      {(fullBleed || fillParent) && !glance && !pickedJourney && upcoming.length && flightsOpen ? (
         <View style={[styles.flightCard, { top: safe.top + 178, right: 12 + rightInset, paddingVertical: 10, backgroundColor: isDark ? '#15110F' : '#FFFFFF', borderColor: sc.border }]}>
           <Pressable onPress={() => setFlightsOpen((o) => !o)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} accessibilityRole="button" accessibilityLabel={flightsOpen ? 'Hide flights' : 'Show flights'}>
             <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: isDark ? 'rgba(56,189,248,0.16)' : 'rgba(2,132,199,0.12)', alignItems: 'center', justifyContent: 'center' }}>
@@ -803,7 +807,7 @@ export function TripRouteMap({
           ) : null}
         </View>
       ) : null}
-      {pickedJourney?.leg ? (() => {
+      {pickedJourney?.leg && !glance ? (() => {
         const leg = pickedJourney.leg;
         const lt = legTimes(leg, homeZone);
         const head = [leg.carrier, `${pickedJourney.from.code || ''} → ${pickedJourney.to.code || ''}`, leg.date].filter(Boolean).join(' · ');
@@ -859,7 +863,7 @@ export function TripRouteMap({
           </View>
         );
       })() : null}
-      {hasFlights && !noteHidden && !pickedJourney && !((fullBleed || fillParent) && upcoming.length) ? (
+      {hasFlights && !glance && !noteHidden && !pickedJourney && !((fullBleed || fillParent) && upcoming.length) ? (
         <View
           style={[styles.flightNote, fullBleed || fillParent ? { top: safe.top + 178, right: 12 + rightInset } : { bottom: bottomInset + 10 }]}
           pointerEvents="box-none"

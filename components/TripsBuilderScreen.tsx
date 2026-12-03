@@ -534,6 +534,12 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const topMapHeight = Math.max(twoCol ? 360 : 335, insets.top + (twoCol ? 300 : 265));
 
   const { isTabletop, foldGap } = useFoldablePosture();
+  // Half-folded (tent or laptop pose): just the map with score-only pins. One tap on the chip brings the details back.
+  const [glanceOff, setGlanceOff] = useState(false);
+  useEffect(() => {
+    if (!isTabletop) setGlanceOff(false);
+  }, [isTabletop]);
+  const tripGlance = isTabletop && !glanceOff;
 
   // True floating swipeable sheet over full-screen interactive 3D map (peek / mid / full)
   // In Foldable Tabletop Mode (half-folded clamshell), lock the deck neatly below the horizontal hinge
@@ -2157,6 +2163,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             avgOdds={avgOdds}
             fullBleed
             fillParent
+            glance={tripGlance}
             rightInset={railInsets.right}
             searchPins={mapSearchResults}
             focusHotel={mapFocusHotel}
@@ -2169,6 +2176,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             }}
           />
 
+          {!tripGlance ? (
+          <>
           {/* 2. Floating Top Overlay: Trip Selector Pills + Inline Map Search-to-Add */}
           <View
             pointerEvents="box-none"
@@ -2261,7 +2270,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               ) : null}
             </View>
           </View>
+          </>
+          ) : null}
 
+          {!tripGlance ? (
+          <>
           {/* 3. TRUE Floating, Swipeable Liquid Glass Bottom Sheet (rounded on all 4 corners) */}
           <Animated.View
             style={[
@@ -2440,6 +2453,25 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               </ScrollView>
             )}
           </Animated.View>
+          </>
+          ) : null}
+          {tripGlance ? (
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                setGlanceOff(true);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`${activeTrip.name}${avgOdds != null ? `, ${avgOdds}% StayOdds` : ''}. Show trip details`}
+              style={[styles.glanceChip, { bottom: Math.max(insets.bottom, 12) + 10, right: 14 + railInsets.right }]}
+            >
+              <Text style={styles.glanceChipText} numberOfLines={1}>
+                {activeTrip.name}
+                {avgOdds != null ? <Text style={{ color: '#FF8B5E' }}>{`  ${avgOdds}%`}</Text> : null}
+              </Text>
+              <Ionicons name="chevron-up" size={14} color="#FFFFFF" />
+            </Pressable>
+          ) : null}
         </View>
       ) : (
         <ScrollView
@@ -3355,6 +3387,20 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     elevation: 4,
   },
+  glanceChip: {
+    position: 'absolute',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    maxWidth: 260,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 999,
+    backgroundColor: 'rgba(13, 17, 23, 0.82)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.16)',
+  },
+  glanceChipText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13.5, flexShrink: 1 },
   floatingTopStack: {
     position: 'absolute',
     left: 0,
