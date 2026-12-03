@@ -544,7 +544,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     [orderedStopHotels]
   );
   const hasTopMap = Boolean(!embedded && activeTrip && hasGeoStops);
-  const { height: winH, width: winW } = useWindowDimensions();
+  const { height: winH } = useWindowDimensions();
   // iPad and other big screens: the trip sheet is a side panel about half the width, the map stays visible beside it
   const sidePanelW = winW >= 900 ? Math.min(680, Math.max(560, Math.round(winW * 0.46))) : null;
   const topMapHeight = Math.max(twoCol ? 360 : 335, insets.top + (twoCol ? 300 : 265));
