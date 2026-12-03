@@ -114,3 +114,4 @@ Remove rating dates
 2026-12-03T13:58:04Z Home: near you, Score of the Day, Top StayOdds (2+ sources only), then trips; Android Material You card
 2026-12-03T14:08:22Z Score of the Day: Tripadvisor + Google required, our stays alternate with critics' picks, daily rotation, sources listed
 2026-12-03T14:43:41Z Home: shortcut circles back under the near-you scores
+2026-12-03T14:48:20Z Welcome tour v2 (score first), shown once to everyone

@@ -11,7 +11,8 @@ import { useThemeColors } from '../lib/theme';
 import { useStayOdds } from '../lib/store';
 import { openFeedback, openSuggestHotel } from './SupportModals';
 
-const SEEN_KEY = 'stayodds_welcome_tour_v1';
+// v2 (3 Dec 2026): the score-first welcome, shown once to everyone, existing users too
+const SEEN_KEY = 'stayodds_welcome_tour_v2';
 const WHATS_NEW_KEY = 'stayodds_whats_new_1_2_v1';
 
 /** Opens the "What's new" tour from anywhere (the Home shortcut uses it). */
@@ -29,22 +30,22 @@ type IonName = keyof typeof Ionicons.glyphMap;
 
 const SLIDES: { icon: IonName; big: string; title: string; body: string }[] = [
   {
-    icon: 'search',
-    big: 'StayOdds',
-    title: 'Find the hotels worth booking',
-    body: 'StayOdds scores {count} hotels around the world, from guest reviews, critics, awards and our own stays, so you can see at a glance which are worth it. New hotels are added all the time.',
+    icon: 'ribbon',
+    big: '93%',
+    title: 'One honest score for every hotel',
+    body: 'The odds you will love your stay, for {count} hotels, worked out from real reviews, top critics and our own stays. Not adverts.',
   },
   {
-    icon: 'ribbon',
-    big: '94%',
-    title: 'One score from every source',
-    body: 'Guests, critics, awards and our own stays, weighed into one honest StayOdds score. Tap any score to see how it was made.',
+    icon: 'people',
+    big: '3 sides',
+    title: 'Guests vs critics vs us',
+    body: "Real guests on Tripadvisor, Google and booking sites. Top critics: MICHELIN Keys, World's 50 Best, Forbes, Travel + Leisure, LA LISTE. And the hotels we've stayed in and filmed. When they agree, book with confidence.",
   },
   {
     icon: 'airplane',
     big: 'Trip 92%',
-    title: 'Score your whole trip',
-    body: 'Add hotels, flights, boats and transfers, or import a booking email, and see how good the whole trip will be before you book.',
+    title: 'Then plan the whole trip',
+    body: 'Build a multi-stop trip on a 3D globe with hotels, flights and transfers, live prices for every night, and keep it on your Lock Screen, Watch and in the car.',
   },
   {
     icon: 'navigate',
