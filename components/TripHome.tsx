@@ -552,7 +552,7 @@ export function TripHome() {
       </View>
 
       <View style={[styles.bodyWrap, { backgroundColor: colors.sand }]}>
-      <View style={[styles.body, { paddingLeft: insets.left + horizontalPadding, paddingRight: insets.right + horizontalPadding, paddingTop: 10 }]}>
+      <View style={[styles.body, { maxWidth: bigTablet ? 1700 : 1200, paddingLeft: insets.left + horizontalPadding, paddingRight: insets.right + horizontalPadding, paddingTop: 10 }]}>
 
         {/* 1. Smart "Where to go" Search Pill */}
         <View

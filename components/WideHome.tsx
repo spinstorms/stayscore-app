@@ -214,7 +214,7 @@ export function NextHotelCard({ hotels, trips, onOpen, height = 150 }: { hotels:
  * easy to read. The next flight (big departure time, route, landing), the hotel you check into (photo, score,
  * date, nights), a small satellite map of the trip and one tap to the trip planner.
  */
-export function NextTripPanel({ hotels, trips, onOpen, horizontal = false }: { hotels: Hotel[]; trips: TripCollection[]; onOpen: () => void; horizontal?: boolean }) {
+export function NextTripPanel({ hotels, trips, onOpen, horizontal = false, compact = false }: { hotels: Hotel[]; trips: TripCollection[]; onOpen: () => void; horizontal?: boolean; compact?: boolean }) {
   const next = useNextFlight(trips);
   const { trip, hotel, start, nights } = useNextHotel(hotels, trips);
   const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
@@ -301,7 +301,7 @@ export function NextTripPanel({ hotels, trips, onOpen, horizontal = false }: { h
 
   return (
     <View style={{ backgroundColor: PANEL, borderRadius: Platform.OS === 'android' ? 28 : 26, padding: 16, gap: 12, borderWidth: 1, borderColor: 'rgba(255,139,94,0.22)', flex: horizontal ? undefined : 1 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', display: compact ? 'none' : 'flex' }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={{ color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 1.2 }}>{t('YOUR NEXT TRIP')}</Text>
           <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '900' }} numberOfLines={1}>
@@ -320,8 +320,22 @@ export function NextTripPanel({ hotels, trips, onOpen, horizontal = false }: { h
         <>
           {flightBlock}
           {hotelBlock}
-          <View style={{ flex: 1 }} />
-          {mapAndButton}
+          {compact ? null : <View style={{ flex: 1 }} />}
+          {compact ? (
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                onOpen();
+              }}
+              accessibilityRole="button"
+              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#E8501A', borderRadius: Platform.OS === 'android' ? 24 : 16, paddingVertical: 12 }}
+            >
+              <Ionicons name="globe-outline" size={17} color="#FFFFFF" />
+              <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>{t('Open trip planner')}</Text>
+            </Pressable>
+          ) : (
+            mapAndButton
+          )}
         </>
       )}
     </View>
@@ -347,11 +361,16 @@ export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpen
       <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} squares={4} columns={4} fillWith={topPicks} />
       {landscape ? (
         <View style={{ flexDirection: 'row', gap: 18, alignItems: 'stretch' }}>
-          <View style={{ flex: 1.3, flexDirection: 'row' }}>
-            <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={520} />
+          <View style={{ flex: 1.15, flexDirection: 'row' }}>
+            <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={600} />
           </View>
-          <View style={{ flex: 1 }}>
-            <NextTripPanel hotels={hotels} trips={trips} onOpen={onOpenTrips} />
+          <View style={{ flex: 1, gap: 14 }}>
+            <View style={{ flexDirection: 'row' }}>
+              <TripMapTile hotels={hotels} trips={trips} height={270} onOpen={onOpenTrips} flex={1} glance>
+                <TripNameChip hotels={hotels} trips={trips} />
+              </TripMapTile>
+            </View>
+            <NextTripPanel hotels={hotels} trips={trips} onOpen={onOpenTrips} compact />
           </View>
         </View>
       ) : (
@@ -538,6 +557,28 @@ export function DuoHomeTop({ hotels, detailedHotels, trips, topPicks, onOpenHote
         <View style={{ flex: 1, flexDirection: 'row', marginTop: 14 }}>
           <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={330} />
         </View>
+      </View>
+    </View>
+  );
+}
+
+/** "YOUR NEXT TRIP · Iceland 89%" on the big map (iPad). */
+function TripNameChip({ hotels, trips }: { hotels: Hotel[]; trips: TripCollection[] }) {
+  const { trip } = useNextHotel(hotels, trips);
+  const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
+  if (!trip) return null;
+  const sc = trip.hotelIds
+    .map((id) => byId.get(id))
+    .filter((h): h is Hotel => Boolean(h))
+    .map((h) => computeStayOdds(h).greatStayOdds)
+    .filter((x): x is number => typeof x === 'number');
+  const score = sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : null;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 14, top: 14, backgroundColor: 'rgba(20,16,13,0.88)', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 9 }}>
+      <Text style={{ color: '#FFB38F', fontSize: 10.5, fontWeight: '900', letterSpacing: 1.2 }}>{t('YOUR NEXT TRIP')}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+        <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '900' }}>{trip.name}</Text>
+        {score != null ? <Text style={{ color: '#FF8B5E', fontSize: 20, fontWeight: '900' }}>{score}%</Text> : null}
       </View>
     </View>
   );

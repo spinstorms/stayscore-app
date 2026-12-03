@@ -80,12 +80,10 @@ export default function TabsLayout() {
 
   if (IOS) {
     return (
-      // iPad only: Apple's own sidebar (collapsible back to the top tab bar). iPhones, including the Duo with its
-      // side rail, keep the system tab bar / rail.
+      // the standard system tab bar everywhere (top bar on iPad, rail on the Duo); the iPad sidebar was tried and dropped
       <NativeTabs
         tintColor={colors.accent}
         minimizeBehavior="onScrollDown"
-        {...(Platform.OS === 'ios' && Platform.isPad ? { sidebarAdaptable: true, preferredPlacement: 'sidebar' as const } : {})}
       >
         <NativeTabs.Trigger name="(trip)">
           <NativeTabs.Trigger.Icon sf={{ default: 'sparkles', selected: 'sparkles' }} md="auto_awesome" />
