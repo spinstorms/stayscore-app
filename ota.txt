@@ -138,3 +138,4 @@ Remove rating dates
 2026-12-03T20:04:22Z Retry after lockfile sync: iPad sidebar, near you first, trip panel, half-width planner, Live-Activity flight cards
 2026-12-03T20:07:48Z Duo open: halves level, flight card fills the left page, bigger Score of the Day, one row near you and Top StayOdds
 2026-12-03T20:16:15Z Flight cards as a white departures board with UK time as big as local time; sidebar on iPad only (Duo keeps its rail)
+2026-12-03T20:20:04Z Score of the Day: reviews box instead of the text; more space above the shortcut chips

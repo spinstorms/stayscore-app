@@ -215,6 +215,7 @@ function PhotoTile({
   height,
   onPress,
   a11y,
+  badge,
 }: {
   photo: ReturnType<typeof resolveHotelPhotoSource>;
   label: string;
@@ -225,6 +226,8 @@ function PhotoTile({
   height: number;
   onPress: () => void;
   a11y: string;
+  /** small box in the bottom-right corner, e.g. "203 reviews" */
+  badge?: string;
 }) {
   return (
     <Pressable
@@ -253,14 +256,21 @@ function PhotoTile({
           </Text>
         </View>
       </View>
-      <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12 }}>
+      <View style={{ position: 'absolute', left: 12, right: badge ? 110 : 12, bottom: 12 }}>
         <Text style={{ color: '#FFFFFF', fontSize: 15.5, fontWeight: '900' }} numberOfLines={2}>
           {title}
         </Text>
-        <Text style={{ color: '#E5DED6', fontSize: 11.5, fontWeight: '600', marginTop: 2 }} numberOfLines={2}>
-          {sub}
-        </Text>
+        {sub ? (
+          <Text style={{ color: '#E5DED6', fontSize: 11.5, fontWeight: '600', marginTop: 2 }} numberOfLines={2}>
+            {sub}
+          </Text>
+        ) : null}
       </View>
+      {badge ? (
+        <View style={{ position: 'absolute', right: 12, bottom: 12, backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5 }}>
+          <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '900' }}>{badge}</Text>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -300,7 +310,11 @@ export function SotdPhotoTile({ hotels, onOpenHotel, height = 250 }: { hotels: H
       pct={sotd.odds}
       caption="STAYODDS"
       title={sotd.h.name}
-      sub={sourceNames(sotd.h).map((n) => (n === 'Verified booking guests' ? t('booking') : n)).join(' · ')}
+      sub=""
+      badge={(() => {
+        const n = Number(sotd.h.verifiedGuest?.licensed?.reviewCount || 0);
+        return n > 0 ? `${fmtNum(n)} ${t('reviews')}` : undefined;
+      })()}
       height={height}
       onPress={() => onOpenHotel(sotd.h)}
       a11y={`${t('Score of the day')}: ${sotd.h.name}, ${sotd.odds} percent`}

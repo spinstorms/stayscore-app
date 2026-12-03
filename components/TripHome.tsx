@@ -679,7 +679,7 @@ export function TripHome() {
               horizontal
               showsHorizontalScrollIndicator={false}
               // iPad (S1) keeps Home calm: the sidebar and tiles cover these
-              style={{ marginTop: 8, marginBottom: 18, flexGrow: 0, display: bigTablet ? 'none' : 'flex' }}
+              style={{ marginTop: 18, marginBottom: 18, flexGrow: 0, display: bigTablet ? 'none' : 'flex' }}
               contentContainerStyle={{ gap: 8, paddingRight: 8 }}
             >
               {[
