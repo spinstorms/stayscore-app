@@ -10,6 +10,8 @@ import { computeStayOdds } from '../lib/scoring';
 import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
 import { cameraFor } from './map/types';
+import { Image as SafeImage } from './SafeImage';
+import { resolveBrandLogoSource, resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import type { TransportLeg } from '../lib/tripExport';
 import FlightTimesStrip from './FlightTimesStrip';
@@ -45,6 +47,12 @@ export interface TripRouteMapProps {
   satellite?: boolean;
   /** where the flip clock sits (the trip planner lines it up with the trip pills) */
   flipClockTop?: number;
+  /** phones and the folded Duo: the flip clock as a slim full-width strip */
+  flipClockStrip?: boolean;
+  /** Home map: a big photo card (hotel, StayOdds %, brand logo) pointing at each stop, instead of only small pins */
+  hotelCards?: boolean;
+  /** width covered by a panel on the right of the map: the camera centres the stops in the space left of it */
+  coverRight?: number;
 }
 
 export interface TripJourneyPoint {
@@ -94,7 +102,13 @@ export function TripRouteMap({
   glance = false,
   satellite = false,
   flipClockTop,
+  flipClockStrip = false,
+  hotelCards = false,
+  coverRight = 0,
 }: TripRouteMapProps) {
+  // map size and live camera, so the hotel cards can be drawn over the right spot on the map
+  const [mapSize, setMapSize] = useState({ w: 0, h: 0 });
+  const [liveCam, setLiveCam] = useState<{ lat: number; lng: number; zoom: number; lngDelta?: number } | null>(null);
   const { isDark } = useThemeColors();
   const homeZone = useHomeTimeZone();
   const safe = useSafeAreaInsets();
@@ -184,9 +198,10 @@ export function TripRouteMap({
   }, [journeys]);
 
   const bounds = useMemo(() => {
+    const cardPts = hotelCards && stopPins.length > 3 ? stopPins.slice(0, 2).map((p) => p.h) : geoStops;
     const allPts: { lat: number; lng: number }[] = geoSearchPins.length
       ? [...geoSearchPins]
-      : [...geoStops, ...journeys.flatMap((j) => [j.from, j.to])];
+      : [...cardPts, ...journeys.flatMap((j) => [j.from, j.to])];
     if (!allPts.length) return { minLat: -10, maxLat: 45, minLng: -10, maxLng: 110 };
     const lats = allPts.map((h) => h.lat);
     const lngs = allPts.map((h) => h.lng);
@@ -194,16 +209,17 @@ export function TripRouteMap({
     const maxLat = Math.max(...lats);
     const minLng = Math.min(...lngs);
     const maxLng = Math.max(...lngs);
-    const padFactor = fullBleed ? 0.45 : 0.28;
-    const padLat = Math.max(0.35, (maxLat - minLat) * padFactor);
-    const padLng = Math.max(0.35, (maxLng - minLng) * padFactor);
+    const padFactor = fullBleed ? 0.45 : hotelCards ? 0.5 : 0.28;
+    const padLat = Math.max(hotelCards ? 0.12 : 0.35, (maxLat - minLat) * padFactor);
+    const padLng = Math.max(hotelCards ? 0.12 : 0.35, (maxLng - minLng) * padFactor);
     return {
       minLat: minLat - padLat,
-      maxLat: maxLat + padLat,
+      // room above the pins for the hotel cards
+      maxLat: maxLat + padLat * (hotelCards ? 2.2 : 1),
       minLng: minLng - padLng,
       maxLng: maxLng + padLng,
     };
-  }, [geoStops, geoSearchPins, fullBleed, journeys]);
+  }, [geoStops, geoSearchPins, fullBleed, journeys, hotelCards, stopPins]);
 
   const camera = useMemo(() => {
     if (
@@ -225,8 +241,17 @@ export function TripRouteMap({
         zoom: 11,
       };
     }
-    return cameraFor(bounds);
-  }, [geoStops, geoSearchPins, focusHotel, bounds, journeys.length]);
+    const base = cameraFor(bounds);
+    if (hotelCards && coverRight > 0 && mapSize.w > coverRight + 120) {
+      // keep the stops in the open part of the map, left of the panel: zoom out to fit it, then slide the centre right
+      const W = mapSize.w;
+      const free = W - coverRight;
+      const zoom = base.zoom - Math.log2(W / free);
+      const lngSpan = IOS ? 360 / Math.pow(2, zoom) : (360 * W) / (256 * Math.pow(2, zoom));
+      return { ...base, zoom, coordinates: { ...base.coordinates, longitude: base.coordinates.longitude + (lngSpan * coverRight) / W / 2 } };
+    }
+    return base;
+  }, [geoStops, geoSearchPins, focusHotel, bounds, journeys.length, hotelCards, coverRight, mapSize.w]);
 
   const initialCameraRef = useRef(camera);
 
@@ -429,6 +454,89 @@ export function TripRouteMap({
     AsyncStorage.setItem(noteKey, '1').catch(() => {});
   };
 
+  function onCam(e: { coordinates?: { latitude?: number; longitude?: number }; zoom?: number; longitudeDelta?: number }) {
+    const lat = e?.coordinates?.latitude;
+    const lng = e?.coordinates?.longitude;
+    if (typeof lat !== 'number' || typeof lng !== 'number' || typeof e.zoom !== 'number' || !Number.isFinite(e.zoom)) return;
+    const lngDelta = typeof e.longitudeDelta === 'number' && e.longitudeDelta > 0 ? e.longitudeDelta : undefined;
+    setLiveCam((c) =>
+      c && Math.abs(c.lat - lat) < 1e-6 && Math.abs(c.lng - lng) < 1e-6 && Math.abs(c.zoom - e.zoom!) < 1e-4 ? c : { lat, lng, zoom: e.zoom!, lngDelta }
+    );
+  }
+
+  /** where a point is on the map view, from the live camera (Web Mercator, which both map kits use) */
+  function project(lat: number, lng: number): { x: number; y: number } | null {
+    if (!liveCam || mapSize.w < 10) return null;
+    const W = mapSize.w;
+    const H = mapSize.h;
+    const span = liveCam.lngDelta ?? (IOS ? 360 / Math.pow(2, liveCam.zoom) : (360 * W) / (256 * Math.pow(2, liveCam.zoom)));
+    if (!(span > 0)) return null;
+    const dLng = ((lng - liveCam.lng + 540) % 360) - 180;
+    const k = W / ((span * Math.PI) / 180);
+    const my = (a: number) => Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, a)) * Math.PI) / 360));
+    const x = W / 2 + (dLng / span) * W;
+    const y = H / 2 - (my(lat) - my(liveCam.lat)) * k;
+    return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+  }
+
+  function renderHotelCards() {
+    const W = mapSize.w;
+    const H = mapSize.h;
+    if (!liveCam || W < 10) return null;
+    const cardW = W >= 900 ? 250 : W >= 560 ? 214 : 176;
+    const cardH = W >= 560 ? 66 : 56;
+    const placed: { l: number; t: number }[] = [];
+    const out: React.ReactNode[] = [];
+    for (const pin of stopPins) {
+      if (out.length >= 3) break;
+      const p = project(pin.h.lat as number, pin.h.lng as number);
+      if (!p) continue;
+      // off the map, or under the panel on the right
+      if (p.x < 8 || p.x > W - coverRight - 8 || p.y < cardH + 20 || p.y > H - 8) continue;
+      const l = Math.max(8, Math.min(W - coverRight - cardW - 8, p.x - cardW / 2));
+      const top = p.y - cardH - 16;
+      if (placed.some((q) => Math.abs(q.l - l) < cardW + 6 && Math.abs(q.t - top) < cardH + 6)) continue;
+      placed.push({ l, t: top });
+      const h = pin.h;
+      const known = pin.odds.filter((x): x is number => x != null);
+      const o = known.length ? Math.max(...known) : null;
+      const logo = h.brand ? resolveBrandLogoSource(h.brand.trim().toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')) : null;
+      const photo = resolveHotelPhotoSource(h.id, h.thumbnail);
+      const big = cardH > 60;
+      out.push(
+        <View key={`card:${h.id}`} pointerEvents="box-none" style={{ position: 'absolute', left: l, top, width: cardW }}>
+          <Pressable
+            onPress={() => {
+              lightImpact();
+              onSelectStop?.(h);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={`${h.name}${o != null ? `, ${o}% StayOdds` : ''}`}
+            style={styles.hotelCard}
+          >
+            <View style={[styles.hotelCardPhoto, { width: cardH - 12, height: cardH - 12 }]}>
+              {photo ? <SafeImage source={photo} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              {logo ? (
+                <SafeImage source={logo} style={{ width: big ? 64 : 52, height: big ? 14 : 12, marginBottom: 2 }} contentFit="contain" contentPosition="left" cachePolicy="memory-disk" />
+              ) : (
+                <Text style={styles.hotelCardKicker} numberOfLines={1}>{pin.nums.length > 1 ? `STOPS ${pin.nums.join(' · ')}` : `STOP ${pin.nums[0]}`}</Text>
+              )}
+              <Text style={[styles.hotelCardName, { fontSize: big ? 14 : 12.5 }]} numberOfLines={2}>
+                {h.name}
+                {pin.nums.length > 1 ? <Text style={{ color: '#8A7E72' }}>{`  +${pin.nums.length - 1}`}</Text> : null}
+              </Text>
+            </View>
+            {o != null ? <Text style={[styles.hotelCardPct, { fontSize: big ? 22 : 18 }]}>{o}%</Text> : null}
+          </Pressable>
+          <View style={[styles.hotelCardTip, { left: Math.max(14, Math.min(cardW - 28, p.x - l - 8)) }]} />
+        </View>
+      );
+    }
+    return out;
+  }
+
   if (!geoStops.length && !fillParent) return null;
 
   const summaryBits = [
@@ -450,6 +558,10 @@ export function TripRouteMap({
         { borderColor: sc.border },
         (fullBleed || fillParent) && { borderRadius: 0, borderWidth: 0 },
       ]}
+      onLayout={hotelCards ? (e) => {
+        const { width, height: hh } = e.nativeEvent.layout;
+        setMapSize((m) => (Math.abs(m.w - width) < 1 && Math.abs(m.h - hh) < 1 ? m : { w: width, h: hh }));
+      } : undefined}
     >
       {IOS ? (
         <AppleMaps.View
@@ -457,6 +569,7 @@ export function TripRouteMap({
           style={StyleSheet.absoluteFill}
           cameraPosition={initialCameraRef.current}
           colorScheme={'LIGHT' as never}
+          {...(hotelCards ? { onCameraMove: onCam } : {})}
           markers={[]}
           annotations={[
             ...stopPins.map(({ h, nums, odds }) => ({
@@ -471,7 +584,7 @@ export function TripRouteMap({
                     : nums.every((v, k) => k === 0 || v === nums[k - 1] + 1)
                       ? `${nums[0]}–${nums[nums.length - 1]}`
                       : nums.join(',');
-                if (glance) return o != null ? `${o}%` : n;
+                if (glance || (hotelCards && liveCam)) return o != null ? `${o}%` : n;
                 return o != null ? `${n} · ${o}%` : n;
               })(),
               backgroundColor: '#E8501A',
@@ -566,6 +679,7 @@ export function TripRouteMap({
           style={StyleSheet.absoluteFill}
           cameraPosition={initialCameraRef.current}
           colorScheme={isDark ? ('DARK' as never) : ('LIGHT' as never)}
+          {...(hotelCards ? { onCameraMove: onCam } : {})}
           markers={[
             ...geoStops.map((h, i) => {
               const o = computeStayOdds(h).greatStayOdds;
@@ -638,6 +752,19 @@ export function TripRouteMap({
         />
       )}
 
+      {hotelCards ? (
+        // the Home map is a postcard: a tap opens the trip, so the cards stay lined up with their hotels
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={() => {
+            lightImpact();
+            onOpenFullMap?.();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Open the trip map"
+        />
+      ) : null}
+      {hotelCards && tourIdx === null ? renderHotelCards() : null}
       {geoStops.length >= 2 && !glance ? (
         <Pressable
           onPress={() => {
@@ -767,6 +894,7 @@ export function TripRouteMap({
           countdown={flightCountdown}
           top={flipClockTop ?? safe.top + 178}
           right={12 + rightInset}
+          strip={flipClockStrip}
           onOpenCard={() => setFlightsOpen(true)}
         />
       ) : null}
@@ -912,6 +1040,37 @@ export function TripRouteMap({
 }
 
 const styles = StyleSheet.create({
+  hotelCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    padding: 6,
+    paddingRight: 11,
+    borderRadius: 16,
+    backgroundColor: '#FBF7F2',
+    borderWidth: 1,
+    borderColor: 'rgba(232,80,26,0.35)',
+    shadowColor: '#000',
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 8,
+  },
+  hotelCardPhoto: { borderRadius: 11, overflow: 'hidden', backgroundColor: '#E7DCC8' },
+  hotelCardKicker: { color: '#C2410C', fontSize: 9.5, fontWeight: '900', letterSpacing: 1 },
+  hotelCardName: { color: '#1B1A17', fontWeight: '900', letterSpacing: -0.2 },
+  hotelCardPct: { color: '#E8501A', fontWeight: '900', letterSpacing: -0.6 },
+  hotelCardTip: {
+    position: 'absolute',
+    bottom: -9,
+    width: 16,
+    height: 16,
+    backgroundColor: '#FBF7F2',
+    borderRightWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: 'rgba(232,80,26,0.35)',
+    transform: [{ rotate: '45deg' }],
+  },
   flightPill: {
     position: 'absolute',
     flexDirection: 'row',

@@ -1,4 +1,4 @@
-import { Image } from 'expo-image';
+import { Image } from './SafeImage';
 import React, { useMemo, useRef, useState } from 'react';
 import {
   FlatList,

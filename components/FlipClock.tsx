@@ -10,7 +10,7 @@ const POS_KEY = 'stayodds_flipclock_offset_v1';
 const MONO = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' });
 
 /** One flip tile: the digit folds in from the hinge whenever it changes. */
-function FlipDigit({ ch, big }: { ch: string; big: boolean }) {
+function FlipDigit({ ch, big, mid = false }: { ch: string; big: boolean; mid?: boolean }) {
   const flip = useRef(new Animated.Value(1)).current;
   const prev = useRef(ch);
   useEffect(() => {
@@ -19,15 +19,15 @@ function FlipDigit({ ch, big }: { ch: string; big: boolean }) {
     flip.setValue(0);
     Animated.timing(flip, { toValue: 1, duration: 260, useNativeDriver: true }).start();
   }, [ch, flip]);
-  const w = big ? 28 : 19;
-  const h = big ? 40 : 27;
+  const w = mid ? 23 : big ? 28 : 19;
+  const h = mid ? 32 : big ? 40 : 27;
   return (
     <View style={[styles.tile, { width: w, height: h, borderRadius: big ? 6 : 5 }]}>
       <View style={[styles.tileTop, { height: h / 2 }]} />
       <Animated.Text
         style={[
           styles.digit,
-          { fontSize: big ? 27 : 17, lineHeight: h, fontFamily: MONO, transform: [{ perspective: 300 }, { scaleY: flip }] },
+          { fontSize: mid ? 21 : big ? 27 : 17, lineHeight: h, fontFamily: MONO, transform: [{ perspective: 300 }, { scaleY: flip }] },
         ]}
       >
         {ch}
@@ -37,16 +37,16 @@ function FlipDigit({ ch, big }: { ch: string; big: boolean }) {
   );
 }
 
-function Tiles({ text, big }: { text: string; big: boolean }) {
+function Tiles({ text, big, mid = false }: { text: string; big: boolean; mid?: boolean }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: big ? 3 : 2 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: big || mid ? 3 : 2 }}>
       {text.split('').map((c, i) =>
         c === ':' ? (
-          <Text key={`c${i}`} style={[styles.colon, { fontSize: big ? 22 : 15, fontFamily: MONO }]}>
+          <Text key={`c${i}`} style={[styles.colon, { fontSize: mid ? 18 : big ? 22 : 15, fontFamily: MONO }]}>
             :
           </Text>
         ) : (
-          <FlipDigit key={`d${i}`} ch={c} big={big} />
+          <FlipDigit key={`d${i}`} ch={c} big={big} mid={mid} />
         ),
       )}
     </View>
@@ -73,6 +73,7 @@ export function FlipClock({
   top,
   right,
   onOpenCard,
+  strip = false,
 }: {
   lt: LegTimes;
   carrier?: string;
@@ -82,6 +83,8 @@ export function FlipClock({
   top: number;
   right: number;
   onOpenCard: () => void;
+  /** phones and the folded Duo: one slim row across the map, under the trip pills */
+  strip?: boolean;
 }) {
   const [mini, setMini] = useState(false);
   const [now, setNow] = useState(Date.now());
@@ -168,6 +171,51 @@ export function FlipClock({
         <Ionicons name="chevron-down" size={13} color="#E5DED6" />
       </Pressable>
       </Animated.View>
+    );
+  }
+
+  if (strip) {
+    const a11yS = inAir
+      ? `${carrier || 'Flight'} lands in ${left}, at ${local} ${place} time${home ? `, ${home} ${lt.homeName}` : ''}`
+      : `${carrier || 'Flight'} lands at ${local} ${place} time${home ? `, ${home} ${lt.homeName}` : ''}, ${countdown}`;
+    return (
+      <View style={[styles.strip, { top, right, left: 12 }]} accessibilityLabel={a11yS}>
+        <Pressable
+          onPress={() => {
+            lightImpact();
+            onOpenCard();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Show the full flight card"
+          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 }}
+        >
+          <View style={{ flexShrink: 1, minWidth: 0 }}>
+            <Text style={styles.eyebrow} numberOfLines={1}>
+              {inAir ? 'LANDS IN' : `LANDS ${toCode || ''}`}
+            </Text>
+            <Text style={[styles.sub, { marginTop: 2 }]} numberOfLines={1}>
+              {inAir ? `${local} ${place}`.trim() : countdown || carrier || ''}
+            </Text>
+          </View>
+          <View style={{ alignItems: 'center' }}>
+            <Tiles text={inAir && left ? left : local} big={false} mid />
+            <Text style={styles.stripCap} numberOfLines={1}>
+              {inAir ? 'to landing' : `${est ? '≈ ' : ''}${place || 'Local'}${localDay ? ` · ${localDay === '+1d' ? 'next day' : localDay}` : ''}`}
+            </Text>
+          </View>
+          {home ? (
+            <View style={{ alignItems: 'center' }}>
+              <Tiles text={home} big={false} />
+              <Text style={[styles.stripCap, { color: '#FF8B5E' }]} numberOfLines={1}>
+                {lt.homeName}
+              </Text>
+            </View>
+          ) : null}
+        </Pressable>
+        <Pressable onPress={toggle} hitSlop={10} accessibilityRole="button" accessibilityLabel="Make the flight clock smaller">
+          <Ionicons name="chevron-up" size={15} color="#C9BFB3" />
+        </Pressable>
+      </View>
     );
   }
 
@@ -258,6 +306,24 @@ const styles = StyleSheet.create({
   track: { height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.14)', marginTop: 7, overflow: 'hidden' },
   trackFill: { height: 4, backgroundColor: '#FF8B5E' },
   miniWrap: { position: 'absolute' },
+  strip: {
+    position: 'absolute',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(14,16,20,0.92)',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    shadowColor: '#000',
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
+  },
+  stripCap: { color: '#C9BFB3', fontSize: 10, fontWeight: '800', marginTop: 3, maxWidth: 110 },
   mini: {
     flexDirection: 'row',
     alignItems: 'center',

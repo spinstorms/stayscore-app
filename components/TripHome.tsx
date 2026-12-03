@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Image as ExpoImage } from 'expo-image';
+import { Image as ExpoImage } from './SafeImage';
 import { Animated, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassSurface } from './GlassSurface';
@@ -660,6 +660,7 @@ export function TripHome() {
                   mode={width > height && !fold.isTabletop ? 'book' : 'half'}
                   gap={fold.foldGap}
                   screenH={height}
+                  videos={videos}
                 />
               ) : (
                 /* iPhone (G): near-you squares, Score of the Day, trip box. The folded Duo's wider screen gets two rows. */
@@ -671,6 +672,7 @@ export function TripHome() {
                   onOpenHotel={open}
                   onOpenTrips={() => router.push('/my-trips' as never)}
                   rows={duoFolded ? 2 : 1}
+                  videos={videos}
                 />
               )}
               </>
@@ -965,8 +967,9 @@ export function TripHome() {
                 />
               </View>
 
-              {/* Card 2: The Uncharted Itinerary YouTube Spotlight (clean hotel photo or destination area photo, never busy YT thumbnail) */}
-              {videos.length ? (() => {
+              {/* Card 2: The Uncharted Itinerary YouTube Spotlight (clean hotel photo or destination area photo, never busy YT thumbnail).
+                  The Duo shows our newest films near the top instead, so not again down here. */}
+              {videos.length && !duoOpen && !duoFolded ? (() => {
                 const v = videos[0];
                 const titleLower = (v.title || '').toLowerCase();
                 let matchedHotel =

@@ -1,4 +1,4 @@
-import { Image } from 'expo-image';
+import { Image } from '../../../components/SafeImage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';

@@ -6,7 +6,7 @@ import { resyncWidgetsAndWatch, saveStaySchedule, startAndroidLiveFlightNotifica
 import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
+import { Image } from './SafeImage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -561,9 +561,16 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   // In Foldable Tabletop Mode (half-folded clamshell), lock the deck neatly below the horizontal hinge
   // so the upper screen becomes a pure unobstructed 3D Fly My Trip cinema.
   const peekH = 124;
+  // bottom of the search bar + trip pills (measured), and whether the flight clock strip sits under them
+  const [topStackBottom, setTopStackBottom] = useState(0);
+  const [clockRoom, setClockRoom] = useState(false);
+  const sheetBottomGap = Math.max(insets.bottom, barSpace, 10);
   const midH = isTabletop
     ? Math.max(240, Math.round(winH * 0.46) - Math.round(foldGap / 2))
-    : Math.max(290, Math.min(430, Math.round(winH * 0.48)));
+    : clockRoom && topStackBottom
+      ? // the sheet rises to just under the clock strip (about 66pt tall), keeping some map in view
+        Math.max(290, Math.min(Math.round(winH * (winW / winH >= 0.6 ? 0.64 : 0.54)), winH - sheetBottomGap - (topStackBottom + 6 + 66 + 10)))
+      : Math.max(290, Math.min(430, Math.round(winH * 0.48)));
   const fullH = Math.max(420, Math.round(winH - Math.max(insets.top, 20) - 96));
   const [sheetSnap, setSheetSnap] = useState<'peek' | 'mid' | 'full'>('mid');
   const sheetHeightAnim = useRef(new Animated.Value(midH)).current;
@@ -872,26 +879,32 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     return list.slice(0, 60);
   }, [pickerOpen, pickerSearch, hotels]);
 
+  // The trip sheet over the map is cream (the app's warm page colour) in light and dark mode alike; in dark mode it is a
+  // slightly deeper cream so it doesn't glare at night. Its cards, pills and pop-ups follow it.
+  const creamSheet = hasTopMap;
+  const scDark = isDark && !creamSheet;
+  const dimCream = isDark && creamSheet;
   const sc = {
-    pageBg: isDark ? '#141210' : '#FAF6F0',
-    cardBg: isDark ? '#221E1B' : '#FFFFFF',
-    cardBorder: isDark ? '#383029' : '#ECE0D3',
-    pillBg: isDark ? '#2E2824' : '#FAF6F0',
-    ink: isDark ? '#F5F2EC' : '#1B1A17',
-    sub: isDark ? '#C2B9AD' : '#4A443C',
-    muted: isDark ? '#948B80' : '#6B6257',
+    pageBg: scDark ? '#141210' : dimCream ? '#E6DCCB' : '#FAF6F0',
+    cardBg: scDark ? '#221E1B' : dimCream ? '#F3ECE0' : '#FFFFFF',
+    cardBorder: scDark ? '#383029' : dimCream ? '#D3C4AD' : '#ECE0D3',
+    pillBg: scDark ? '#2E2824' : dimCream ? '#EADFCF' : '#FAF6F0',
+    ink: scDark ? '#F5F2EC' : '#1B1A17',
+    sub: scDark ? '#C2B9AD' : '#4A443C',
+    muted: scDark ? '#948B80' : '#665D52',
     orange: '#E8501A',
-    deep: isDark ? '#FF7A47' : '#C2410C',
-    okBg: isDark ? '#173123' : '#DCFCE7',
-    okText: isDark ? '#86EFAC' : '#166534',
-    warnBg: isDark ? '#3B2314' : '#FEF3C7',
-    warnText: isDark ? '#FCD34D' : '#92400E',
+    deep: scDark ? '#FF7A47' : '#C2410C',
+    okBg: scDark ? '#173123' : '#DCFCE7',
+    okText: scDark ? '#86EFAC' : '#166534',
+    warnBg: scDark ? '#3B2314' : '#FEF3C7',
+    warnText: scDark ? '#FCD34D' : '#92400E',
   };
+  const sheetBg = creamSheet ? (isDark ? 'rgba(226,215,197,0.97)' : 'rgba(251,247,242,0.97)') : isDark ? 'rgba(28, 26, 24, 0.94)' : 'rgba(42, 39, 36, 0.91)';
 
   const stripColors = {
     ink: sc.ink,
     sub: sc.sub,
-    accent: isDark ? '#38BDF8' : '#0369A1',
+    accent: scDark ? '#38BDF8' : '#0369A1',
     bg: sc.cardBg,
     border: sc.cardBorder,
   };
@@ -1953,8 +1966,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   ? sc.orange
                   : floatingOverMap
                     ? isDark
-                      ? 'rgba(31, 27, 24, 0.94)'
-                      : 'rgba(255, 255, 255, 0.96)'
+                      ? 'rgba(234, 223, 207, 0.96)'
+                      : 'rgba(251, 247, 242, 0.97)'
                     : sc.cardBg,
                 borderColor: on ? sc.orange : sc.cardBorder,
               },
@@ -1981,8 +1994,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           {
             backgroundColor: floatingOverMap
               ? isDark
-                ? 'rgba(31, 27, 24, 0.94)'
-                : 'rgba(255, 255, 255, 0.96)'
+                ? 'rgba(234, 223, 207, 0.96)'
+                : 'rgba(251, 247, 242, 0.97)'
               : sc.pillBg,
             borderColor: sc.orange,
           },
@@ -2256,7 +2269,13 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   // (narrow screens) so the trip sheet doesn't cover it
   const topStackY = Math.max(insets.top, 12) + (process.env.EXPO_OS === 'ios' && twoCol ? 62 : twoCol ? 10 : 58);
   const hasFlightClock = tripJourneys.some((j) => j.kind === 'flight' && j.leg);
-  const clockBesidePills = hasFlightClock && !twoCol;
+  // phones and the folded Duo: the flight clock is a slim strip right under the trip pills (not a tall box beside them),
+  // and the trip sheet starts just below it, so neither covers the other
+  const clockBesidePills = false;
+  const clockStrip = hasFlightClock && !twoCol && !sidePanelW;
+  useEffect(() => {
+    setClockRoom(clockStrip);
+  }, [clockStrip]);
 
   return (
     <View style={[styles.root, { backgroundColor: hasTopMap ? '#05080D' : sc.pageBg }]}>
@@ -2279,7 +2298,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             fillParent
             glance={tripGlance}
             rightInset={railInsets.right}
-            flipClockTop={topStackY + 56}
+            flipClockTop={clockStrip && topStackBottom ? topStackBottom + 6 : topStackY + 56}
+            flipClockStrip={clockStrip}
             searchPins={mapSearchResults}
             focusHotel={mapFocusHotel}
             onSelectStop={(h) => router.push({ pathname: '/hotel/[id]', params: { id: baseHotelId(h.id) } })}
@@ -2300,6 +2320,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               styles.floatingTopStack,
               { top: topStackY },
             ]}
+            onLayout={(e) => {
+              const b = Math.round(e.nativeEvent.layout.y + e.nativeEvent.layout.height);
+              setTopStackBottom((v) => (Math.abs(v - b) < 2 ? v : b));
+            }}
           >
             <View style={{ paddingLeft: padL, paddingRight: padR, marginBottom: 8 }}>
               <View style={[styles.mapSearchBar, styles.floatingPillShadow]}>
@@ -2399,14 +2423,15 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 left: 10 + (embedded ? 0 : railInsets.left),
                 ...(sidePanelW ? { width: sidePanelW } : { right: 10 + (embedded ? 0 : railInsets.right) }),
                 bottom: Math.max(insets.bottom, barSpace, 10),
-                backgroundColor: isDark ? 'rgba(28, 26, 24, 0.94)' : 'rgba(42, 39, 36, 0.91)',
+                backgroundColor: sheetBg,
+                borderColor: creamSheet ? 'rgba(232,80,26,0.28)' : 'rgba(255, 255, 255, 0.18)',
               },
             ]}
           >
             {/* Draggable / Tappable Top Header & 3 Circular Glass Buttons */}
             <View {...sheetPanResponder.panHandlers} style={styles.floatingSheetHandleZone}>
               <Pressable onPress={cycleSheetSnap} hitSlop={10} style={styles.grabberHit}>
-                <View style={styles.sheetGrabber} />
+                <View style={[styles.sheetGrabber, creamSheet && { backgroundColor: 'rgba(27,26,23,0.28)' }]} />
               </Pressable>
 
               <View style={styles.glassTripHeader}>
@@ -2421,26 +2446,26 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   accessibilityLabel={`${activeTrip.name}. ${t('Switch, rename or add trips')}`}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Text style={[styles.glassTripTitle, { flexShrink: 1 }]} numberOfLines={1}>
+                    <Text style={[styles.glassTripTitle, { flexShrink: 1 }, creamSheet && { color: sc.ink }]} numberOfLines={1}>
                       {activeTrip.name}
                     </Text>
-                    <Ionicons name="chevron-down-circle" size={20} color="rgba(255,255,255,0.8)" />
+                    <Ionicons name="chevron-down-circle" size={20} color={creamSheet ? sc.orange : 'rgba(255,255,255,0.8)'} />
                     {tripCollections.length > 1 ? (
-                      <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12, fontWeight: '800' }}>
+                      <Text style={{ color: creamSheet ? sc.muted : 'rgba(255,255,255,0.7)', fontSize: 12, fontWeight: '800' }}>
                         {tripCollections.length} {t('trips')}
                       </Text>
                     ) : null}
                   </View>
-                  <Text style={styles.glassTripSub} numberOfLines={1}>
+                  <Text style={[styles.glassTripSub, creamSheet && { color: sc.sub }]} numberOfLines={1}>
                     {formatFullDateIso(startDateIso)} · {orderedStopHotels.length}{' '}
                     {orderedStopHotels.length === 1 ? 'stop' : 'stops'} · {totalNights}n
                   </Text>
                 </Pressable>
                 <Pressable onPress={cycleSheetSnap} style={{ alignItems: 'flex-end' }}>
-                  <Text style={styles.glassTripOdds}>
+                  <Text style={[styles.glassTripOdds, creamSheet && { color: sc.orange }]}>
                     {avgOdds != null ? `${avgOdds}%` : '—'}
                   </Text>
-                  <Text style={styles.glassTripTotal}>
+                  <Text style={[styles.glassTripTotal, creamSheet && { color: '#15803D' }]}>
                     {estimatedTotalLocal != null
                       ? `${fmtLocal(estimatedTotalLocal)}${liveCount > 0 ? ' live' : ''}`
                       : currency}
@@ -2499,16 +2524,16 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     flexDirection: 'row',
                     alignItems: 'center',
                     gap: 4,
-                    backgroundColor: 'rgba(255,255,255,0.14)',
+                    backgroundColor: creamSheet ? sc.cardBg : 'rgba(255,255,255,0.14)',
                     borderWidth: 1,
-                    borderColor: 'rgba(255,255,255,0.2)',
+                    borderColor: creamSheet ? sc.cardBorder : 'rgba(255,255,255,0.2)',
                     borderRadius: 999,
                     paddingHorizontal: 10,
                     paddingVertical: 6,
                   }}
                 >
-                  <Ionicons name="airplane" size={12} color="#FF8C5A" />
-                  <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>{t('Flight')}</Text>
+                  <Ionicons name="airplane" size={12} color={creamSheet ? sc.deep : '#FF8C5A'} />
+                  <Text style={{ color: creamSheet ? sc.ink : '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>{t('Flight')}</Text>
                 </Pressable>
                 {Platform.OS !== 'ios' ? (
                 <Pressable
@@ -2520,7 +2545,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     flexDirection: 'row',
                     alignItems: 'center',
                     gap: 4,
-                    backgroundColor: 'rgba(255,255,255,0.14)',
+                    backgroundColor: creamSheet ? sc.cardBg : 'rgba(255,255,255,0.14)',
                     borderWidth: 1,
                     borderColor: '#FF8C5A',
                     borderRadius: 999,
@@ -2529,8 +2554,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   }}
                   accessibilityLabel={t('Import bookings')}
                 >
-                  <Ionicons name="download-outline" size={12} color="#FF8C5A" />
-                  <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>{t('Import')}</Text>
+                  <Ionicons name="download-outline" size={12} color={creamSheet ? sc.deep : '#FF8C5A'} />
+                  <Text style={{ color: creamSheet ? sc.ink : '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>{t('Import')}</Text>
                 </Pressable>
                 ) : null}
 
@@ -2547,20 +2572,20 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                         flexDirection: 'row',
                         alignItems: 'center',
                         gap: 6,
-                        backgroundColor: 'rgba(255,255,255,0.10)',
+                        backgroundColor: creamSheet ? sc.cardBg : 'rgba(255,255,255,0.10)',
                         borderWidth: 1,
-                        borderColor: 'rgba(255,255,255,0.16)',
+                        borderColor: creamSheet ? sc.cardBorder : 'rgba(255,255,255,0.16)',
                         borderRadius: 999,
                         paddingHorizontal: 10,
                         paddingVertical: 6,
                       }}
                     >
-                      <Text style={{ color: '#FF8C5A', fontSize: 11, fontWeight: '900' }}>{idx + 1}</Text>
-                      <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '700', maxWidth: 140 }} numberOfLines={1}>
+                      <Text style={{ color: creamSheet ? sc.deep : '#FF8C5A', fontSize: 11, fontWeight: '900' }}>{idx + 1}</Text>
+                      <Text style={{ color: creamSheet ? sc.ink : '#FFFFFF', fontSize: 11.5, fontWeight: '700', maxWidth: 140 }} numberOfLines={1}>
                         {h.name}
                       </Text>
                       {odds != null ? (
-                        <Text style={{ color: '#FF8C5A', fontSize: 11, fontWeight: '900' }}>{odds}%</Text>
+                        <Text style={{ color: creamSheet ? sc.deep : '#FF8C5A', fontSize: 11, fontWeight: '900' }}>{odds}%</Text>
                       ) : null}
                     </Pressable>
                   );
@@ -3006,7 +3031,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   <View style={{ gap: 6 }}>
                     {st.liveRate ? (
                       <View style={{ backgroundColor: sc.okBg, borderRadius: 12, padding: 10 }}>
-                        <LivePriceBreakdown rate={st.liveRate} adults={2} rangeLabel={`${st.rangeLabel}`} dark={isDark} />
+                        <LivePriceBreakdown rate={st.liveRate} adults={2} rangeLabel={`${st.rangeLabel}`} dark={scDark} />
                       </View>
                     ) : (
                       <Text style={[styles.sub, { color: sc.sub }]}>

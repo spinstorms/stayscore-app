@@ -1,4 +1,4 @@
-import { Image as ExpoImage } from 'expo-image';
+import { Image as ExpoImage } from './SafeImage';
 import { useRouter } from 'expo-router';
 import React, { useMemo } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';

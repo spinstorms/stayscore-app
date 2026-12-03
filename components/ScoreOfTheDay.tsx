@@ -1,4 +1,4 @@
-import { Image as ExpoImage } from 'expo-image';
+import { Image as ExpoImage } from './SafeImage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';

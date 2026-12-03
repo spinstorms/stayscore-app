@@ -2,7 +2,7 @@ import { fmtNum } from '../../../lib/format';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Image } from 'expo-image';
+import { Image } from '../../../components/SafeImage';
 import {
   ActivityIndicator,
   FlatList,

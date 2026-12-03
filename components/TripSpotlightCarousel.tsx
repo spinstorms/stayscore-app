@@ -1,4 +1,4 @@
-import { Image as ExpoImage } from 'expo-image';
+import { Image as ExpoImage } from './SafeImage';
 import React, { useState } from 'react';
 import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
