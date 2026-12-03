@@ -30,6 +30,7 @@ export interface TripRouteMapProps {
   glance?: boolean;
   /** native only: satellite photo map */
   satellite?: boolean;
+  flipClockTop?: number;
 }
 
 /** Same shape as the native map's journeys (TripRouteMap.native.tsx). */

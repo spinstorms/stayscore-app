@@ -43,6 +43,8 @@ export interface TripRouteMapProps {
   glance?: boolean;
   /** satellite photo map (Home tiles) */
   satellite?: boolean;
+  /** where the flip clock sits (the trip planner lines it up with the trip pills) */
+  flipClockTop?: number;
 }
 
 export interface TripJourneyPoint {
@@ -91,6 +93,7 @@ export function TripRouteMap({
   onEditJourney,
   glance = false,
   satellite = false,
+  flipClockTop,
 }: TripRouteMapProps) {
   const { isDark } = useThemeColors();
   const homeZone = useHomeTimeZone();
@@ -762,7 +765,7 @@ export function TripRouteMap({
           toCode={cur.j.to.code}
           inAir={typeof cur.j.progress === 'number'}
           countdown={flightCountdown}
-          top={safe.top + 178}
+          top={flipClockTop ?? safe.top + 178}
           right={12 + rightInset}
           onOpenCard={() => setFlightsOpen(true)}
         />

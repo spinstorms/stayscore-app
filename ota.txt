@@ -140,3 +140,4 @@ Remove rating dates
 2026-12-03T20:16:15Z Flight cards as a white departures board with UK time as big as local time; sidebar on iPad only (Duo keeps its rail)
 2026-12-03T20:20:04Z Score of the Day: reviews box instead of the text; more space above the shortcut chips
 2026-12-03T20:23:56Z iPad: standard top bar back (no sidebar), full width, big satellite trip map with the flight and hotel under it
+2026-12-03T20:33:14Z iPad idea 1: wide satellite trip map with Fly My Trip + flight/hotel on it, Score of the Day beside near you, two latest films; Duo folded trip map: search above the trip pills, flip clock moved up beside them

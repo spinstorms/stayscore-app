@@ -644,6 +644,7 @@ export function TripHome() {
                 onOpenTrips={() => router.push('/my-trips' as never)}
                 landscape={width > height}
                 topPicks={topPickHotels}
+                videos={videos}
               />
             ) : (
               <>

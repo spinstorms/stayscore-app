@@ -11,7 +11,9 @@ import { computeStayOdds } from '../lib/scoring';
 import type { TripCollection } from '../lib/store';
 import { useThemeColors } from '../lib/theme';
 import type { TransportLeg } from '../lib/tripExport';
-import type { Hotel } from '../lib/types';
+import type { Hotel, VideoItem } from '../lib/types';
+import { openExternalUrl } from '../lib/api';
+import { fmtNum } from '../lib/format';
 import { NearbyTopCard } from './NearbyTopCard';
 import { SotdPhotoTile, TripPhotoTile, useHomeTrip } from './ScoreOfTheDay';
 import { TripRouteMap } from './TripRouteMap';
@@ -342,12 +344,77 @@ export function NextTripPanel({ hotels, trips, onOpen, horizontal = false, compa
   );
 }
 
+const AREA_WORDS = ['bali', 'lombok', 'gili', 'maldives', 'bangkok', 'thailand', 'tokyo', 'japan', 'dubai', 'seychelles', 'greece', 'italy', 'paris', 'london', 'switzerland', 'singapore', 'vietnam', 'krabi', 'koh samui', 'iceland'];
+
+/** A clean hotel or destination photo for a film (never the busy YouTube thumbnail). */
+function filmPhoto(v: VideoItem, hotels: Hotel[]) {
+  const title = (v.title || '').toLowerCase();
+  let h =
+    hotels.find((x) => x.videoId && x.videoId === v.id && x.thumbnail) ||
+    hotels.find((x) => {
+      const short = x.name.split(',')[0].replace(/^The\s+/i, '').trim().toLowerCase();
+      return short.length >= 5 && title.includes(short) && x.thumbnail;
+    });
+  if (!h) {
+    const area = AREA_WORDS.find((w) => title.includes(w));
+    if (area) h = hotels.find((x) => x.thumbnail && `${x.location} ${x.country}`.toLowerCase().includes(area) && x.visitedByUs) || hotels.find((x) => x.thumbnail && `${x.location} ${x.country}`.toLowerCase().includes(area));
+  }
+  return h ? resolveHotelPhotoSource(h.id, h.thumbnail) : require('../assets/images/hero/bali.jpg');
+}
+
+/** Our two newest filmed stays as big photo tiles; tap to watch on YouTube. */
+export function LatestFilms({ hotels, videos, height = 240 }: { hotels: Hotel[]; videos: VideoItem[]; height?: number }) {
+  const films = videos.filter((v) => !v.isShort).slice(0, 2);
+  if (!films.length) return null;
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Ionicons name="logo-youtube" size={18} color="#DC2626" />
+        <Text style={{ color: '#F4EDE3', fontSize: 20, fontWeight: '800', flex: 1 }}>{t('Our latest films')}</Text>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 16 }}>
+        {films.map((v, i) => (
+          <Pressable
+            key={v.id}
+            onPress={() => {
+              lightImpact();
+              openExternalUrl(v.url);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={`${t('Watch')}: ${v.title}`}
+            style={{ flex: 1, height, borderRadius: Platform.OS === 'android' ? 28 : 24, overflow: 'hidden', backgroundColor: '#1D1916', justifyContent: 'flex-end' }}
+          >
+            <ExpoImage source={filmPhoto(v, hotels)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+            <View style={StyleSheet.absoluteFill} pointerEvents="none">
+              {[0.35, 0.1, 0.05, 0.2, 0.55, 0.8].map((o, k) => (
+                <View key={k} style={{ flex: 1, backgroundColor: `rgba(12,10,8,${o})` }} />
+              ))}
+            </View>
+            <View style={{ position: 'absolute', left: 16, top: 14, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#DC2626', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
+              <Ionicons name="play" size={12} color="#FFFFFF" />
+              <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900', letterSpacing: 0.6 }}>{i === 0 ? t('NEW FILM') : t('FILMED STAY')}</Text>
+            </View>
+            <View style={{ padding: 16 }}>
+              <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900' }} numberOfLines={2}>
+                {v.title}
+              </Text>
+              {v.viewsText || v.views ? (
+                <Text style={{ color: '#E5DED6', fontSize: 12.5, fontWeight: '700', marginTop: 3 }}>{v.viewsText || `${fmtNum(v.views || 0)} ${t('views')}`}</Text>
+              ) : null}
+            </View>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 /**
- * iPad Home top: Best near you first (four big photos), then Score of the Day beside the "Your next trip" panel
- * (landscape), or Score of the Day full width with the trip panel laid out across underneath (upright).
- * Fewer, bigger boxes; navigation lives in Apple's sidebar.
+ * iPad Home top (idea 1 + Score of the Day): your next trip on a wide satellite map across the top, with
+ * "Fly my trip" and the flight + hotel floating on it; then Score of the Day beside a smaller 2×2 near-you grid;
+ * then our two newest films. Standard top tab bar, full width.
  */
-export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpenTrips, landscape, topPicks }: {
+export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpenTrips, landscape, topPicks, videos = [] }: {
   hotels: Hotel[];
   detailedHotels: Hotel[];
   trips: TripCollection[];
@@ -355,32 +422,28 @@ export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpen
   onOpenTrips: () => void;
   landscape: boolean;
   topPicks?: Hotel[];
+  videos?: VideoItem[];
 }) {
+  const mapH = landscape ? 440 : 460;
   return (
     <View style={{ gap: 22, marginTop: 8, marginBottom: 22 }}>
-      <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} squares={4} columns={4} fillWith={topPicks} />
-      {landscape ? (
-        <View style={{ flexDirection: 'row', gap: 18, alignItems: 'stretch' }}>
-          <View style={{ flex: 1.15, flexDirection: 'row' }}>
-            <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={600} />
-          </View>
-          <View style={{ flex: 1, gap: 14 }}>
-            <View style={{ flexDirection: 'row' }}>
-              <TripMapTile hotels={hotels} trips={trips} height={270} onOpen={onOpenTrips} flex={1} glance>
-                <TripNameChip hotels={hotels} trips={trips} />
-              </TripMapTile>
-            </View>
+      {/* the trip map, full width, with the flyover and the flight + hotel on it */}
+      <View style={{ flexDirection: 'row' }}>
+        <TripMapTile hotels={hotels} trips={trips} height={mapH} onOpen={onOpenTrips} flex={1}>
+          <View style={{ position: 'absolute', right: 14, top: 64, width: landscape ? 440 : 400 }} pointerEvents="box-none">
             <NextTripPanel hotels={hotels} trips={trips} onOpen={onOpenTrips} compact />
           </View>
+        </TripMapTile>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 18, alignItems: 'stretch' }}>
+        <View style={{ flex: 1, flexDirection: 'row' }}>
+          <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={landscape ? 545 : 470} />
         </View>
-      ) : (
-        <>
-          <View style={{ flexDirection: 'row' }}>
-            <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={420} />
-          </View>
-          <NextTripPanel hotels={hotels} trips={trips} onOpen={onOpenTrips} horizontal />
-        </>
-      )}
+        <View style={{ flex: 1 }}>
+          <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} squares={6} columns={3} fillWith={topPicks} />
+        </View>
+      </View>
+      <LatestFilms hotels={hotels} videos={videos} height={landscape ? 260 : 230} />
     </View>
   );
 }

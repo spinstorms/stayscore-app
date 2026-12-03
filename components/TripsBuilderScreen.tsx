@@ -2252,6 +2252,12 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     );
   };
 
+  // floating top stack on the trip map: search first, then the trip pills; the flip clock sits beside the pills
+  // (narrow screens) so the trip sheet doesn't cover it
+  const topStackY = Math.max(insets.top, 12) + (process.env.EXPO_OS === 'ios' && twoCol ? 62 : twoCol ? 10 : 58);
+  const hasFlightClock = tripJourneys.some((j) => j.kind === 'flight' && j.leg);
+  const clockBesidePills = hasFlightClock && !twoCol;
+
   return (
     <View style={[styles.root, { backgroundColor: hasTopMap ? '#05080D' : sc.pageBg }]}>
       {hasTopMap && activeTrip ? (
@@ -2273,6 +2279,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             fillParent
             glance={tripGlance}
             rightInset={railInsets.right}
+            flipClockTop={topStackY + 56}
             searchPins={mapSearchResults}
             focusHotel={mapFocusHotel}
             onSelectStop={(h) => router.push({ pathname: '/hotel/[id]', params: { id: baseHotelId(h.id) } })}
@@ -2291,12 +2298,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             pointerEvents="box-none"
             style={[
               styles.floatingTopStack,
-              { top: Math.max(insets.top, 12) + (process.env.EXPO_OS === 'ios' && twoCol ? 62 : twoCol ? 10 : 58) },
+              { top: topStackY },
             ]}
           >
-            {renderTripTabs(true)}
-
-            <View style={{ paddingLeft: padL, paddingRight: padR, marginTop: 8 }}>
+            <View style={{ paddingLeft: padL, paddingRight: padR, marginBottom: 8 }}>
               <View style={[styles.mapSearchBar, styles.floatingPillShadow]}>
                 <Ionicons name="search" size={16} color="#E8501A" />
                 <TextInput
@@ -2377,6 +2382,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 </View>
               ) : null}
             </View>
+            {/* trip pills under the search; on narrow screens they stop short of the flip clock on the right */}
+            <View style={{ paddingRight: clockBesidePills ? 190 : 0 }}>{renderTripTabs(true)}</View>
           </View>
           </>
           ) : null}
