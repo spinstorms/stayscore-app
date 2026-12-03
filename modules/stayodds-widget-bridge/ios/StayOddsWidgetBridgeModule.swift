@@ -263,7 +263,9 @@ public class StayOddsWidgetBridgeModule: Module {
           arriveTime: str("arriveTime"),
           imageKey: str("imageKey"),
           regionKey: str("regionKey"),
-          nights: payload["nights"] as? Int
+          nights: payload["nights"] as? Int,
+          seat: str("seat"),
+          terminal: str("terminal")
         )
         let state = StayOddsTripAttributes.ContentState(
           subtitle: subtitle,
@@ -273,10 +275,44 @@ public class StayOddsWidgetBridgeModule: Module {
           statusLabel: statusLabel,
           departAt: date("departAtMs"),
           arriveAt: date("arriveAtMs"),
-          homeArrive: str("homeArrive")
+          homeArrive: str("homeArrive"),
+          phase: str("phase"),
+          nightIndex: payload["nightIndex"] as? Int,
+          gate: str("gate")
         )
-        let content = ActivityContent(state: state, staleDate: targetDate.addingTimeInterval(3600))
+        // a flight goes stale when it lands, which flips the card to "Welcome to …" even if the app isn't opened
+        let stale = date("arriveAtMs") ?? targetDate.addingTimeInterval(3600)
+        let content = ActivityContent(state: state, staleDate: stale)
         _ = try? Activity<StayOddsTripAttributes>.request(attributes: attrs, content: content, pushType: nil)
+        return true
+      }
+      #endif
+      return false
+    }
+
+    // 1.3: change the running Live Activity (boarding, gate, landed, night 2 of 3…) without restarting it
+    AsyncFunction("updateLiveActivity") { (payload: [String: Any]) -> Bool in
+      #if canImport(ActivityKit)
+      if #available(iOS 16.2, *) {
+        guard let activity = Activity<StayOddsTripAttributes>.activities.first else { return false }
+        func str(_ k: String) -> String? { (payload[k] as? String).flatMap { $0.isEmpty ? nil : $0 } }
+        func date(_ k: String) -> Date? { (payload[k] as? Double).map { Date(timeIntervalSince1970: $0 / 1000.0) } }
+        var st = activity.content.state
+        if let v = str("subtitle") { st.subtitle = v }
+        if let v = date("targetTimestampMs") { st.targetDate = v }
+        if let v = payload["stayOdds"] as? Int { st.stayOdds = v }
+        if let v = payload["hasStarlink"] as? Bool { st.hasStarlink = v }
+        if let v = str("statusLabel") { st.statusLabel = v }
+        if let v = date("departAtMs") { st.departAt = v }
+        if let v = date("arriveAtMs") { st.arriveAt = v }
+        if let v = str("homeArrive") { st.homeArrive = v }
+        if let v = str("phase") { st.phase = v }
+        if let v = payload["nightIndex"] as? Int { st.nightIndex = v }
+        if let v = str("gate") { st.gate = v }
+        let alert: AlertConfiguration? = (payload["alertTitle"] as? String).map {
+          AlertConfiguration(title: LocalizedStringResource(stringLiteral: $0), body: LocalizedStringResource(stringLiteral: (payload["alertBody"] as? String) ?? ""), sound: .default)
+        }
+        await activity.update(ActivityContent(state: st, staleDate: st.arriveAt ?? st.targetDate.addingTimeInterval(3600)), alertConfiguration: alert)
         return true
       }
       #endif

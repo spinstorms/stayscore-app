@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Updates from 'expo-updates';
+import { refreshLiveActivity } from '../lib/widgetSync';
 import React, { useEffect, useRef, useState } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,6 +18,15 @@ export function UpdateReadyBanner() {
   const { isUpdatePending } = Updates.useUpdates();
   const [hidden, setHidden] = useState(false);
   const lastCheck = useRef(0);
+
+  // move a running flight Live Activity on (boarding / landed) whenever the app comes back
+  useEffect(() => {
+    void refreshLiveActivity();
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') void refreshLiveActivity();
+    });
+    return () => sub.remove();
+  }, []);
 
   useEffect(() => {
     if (!Updates.isEnabled || __DEV__) return;

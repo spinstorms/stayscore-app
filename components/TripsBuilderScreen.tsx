@@ -1460,6 +1460,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           : {}),
         imageKey: next.hotel.id,
         nights: next.nights,
+        seat: flying ? leg?.seat : undefined,
+        terminal: flying ? leg?.terminal : undefined,
       });
       if (!silent || ok) showToast(ok ? 'Countdown added to your Lock Screen' : 'Turn on Live Activities for StayOdds in Settings');
       return;

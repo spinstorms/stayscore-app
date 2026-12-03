@@ -15,6 +15,11 @@ public struct StayOddsTripAttributes: ActivityAttributes {
     public var arriveAt: Date?
     /** "08:00 at home" style line shown under the route */
     public var homeArrive: String?
+    /** "boarding" | "air" | "landed" | "stay" (nil = work it out from the times) */
+    public var phase: String?
+    /** hotel stays: which night tonight is (1-based) */
+    public var nightIndex: Int?
+    public var gate: String?
 
     public init(
       subtitle: String,
@@ -24,7 +29,10 @@ public struct StayOddsTripAttributes: ActivityAttributes {
       statusLabel: String = "TRIP",
       departAt: Date? = nil,
       arriveAt: Date? = nil,
-      homeArrive: String? = nil
+      homeArrive: String? = nil,
+      phase: String? = nil,
+      nightIndex: Int? = nil,
+      gate: String? = nil
     ) {
       self.subtitle = subtitle
       self.targetDate = targetDate
@@ -34,6 +42,9 @@ public struct StayOddsTripAttributes: ActivityAttributes {
       self.departAt = departAt
       self.arriveAt = arriveAt
       self.homeArrive = homeArrive
+      self.phase = phase
+      self.nightIndex = nightIndex
+      self.gate = gate
     }
   }
 
@@ -54,6 +65,8 @@ public struct StayOddsTripAttributes: ActivityAttributes {
   /** bundled destination artwork fallback (widget_<region>.jpg) */
   public var regionKey: String?
   public var nights: Int?
+  public var seat: String?
+  public var terminal: String?
 
   public init(
     tripName: String,
@@ -69,7 +82,9 @@ public struct StayOddsTripAttributes: ActivityAttributes {
     arriveTime: String? = nil,
     imageKey: String? = nil,
     regionKey: String? = nil,
-    nights: Int? = nil
+    nights: Int? = nil,
+    seat: String? = nil,
+    terminal: String? = nil
   ) {
     self.tripName = tripName
     self.title = title
@@ -85,6 +100,8 @@ public struct StayOddsTripAttributes: ActivityAttributes {
     self.imageKey = imageKey
     self.regionKey = regionKey
     self.nights = nights
+    self.seat = seat
+    self.terminal = terminal
   }
 }
 #endif

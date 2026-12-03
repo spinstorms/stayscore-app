@@ -260,6 +260,9 @@ export interface LiveActivityPayload {
   imageKey?: string;
   regionKey?: string;
   nights?: number;
+  seat?: string;
+  terminal?: string;
+  gate?: string;
 }
 
 export interface MaterialYouPalette {
@@ -275,6 +278,8 @@ type NativeBridge = {
   cacheWidgetImages?: (jobsJson: string, appGroup: string) => Promise<number>;
   saveHotelCatalog?: (json: string, appGroup: string) => Promise<boolean>;
   startLiveActivity?: (payload: Record<string, unknown>) => Promise<boolean>;
+  /** 1.3 builds: change the running Live Activity in place */
+  updateLiveActivity?: (payload: Record<string, unknown>) => Promise<boolean>;
   endLiveActivity?: () => Promise<boolean>;
   indexSpotlight?: (hotelsJson: string) => Promise<number>;
   getMaterialYouPalette?: () => Promise<MaterialYouPalette | null>;
@@ -781,12 +786,49 @@ export async function startTripLiveActivity(payload: LiveActivityPayload): Promi
   try {
     const bridge = getNativeBridge();
     if (!bridge?.startLiveActivity) return false;
-    return await bridge.startLiveActivity({
+    const ok = await bridge.startLiveActivity({
       ...payload,
       stayOdds: payload.stayOdds ?? undefined,
     });
+    if (ok) void AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify({ ...payload, phase: null })).catch(() => undefined);
+    return ok;
   } catch {
     return false;
+  }
+}
+
+const LIVE_PAYLOAD_KEY = 'stayodds_live_payload_v1';
+
+/**
+ * When the app comes back to the front, move a running flight Live Activity on: boarding in the last 45 minutes
+ * (with a gentle alert), landed after arrival. Needs a 1.3 build (updateLiveActivity); does nothing before that.
+ */
+export async function refreshLiveActivity(): Promise<void> {
+  if (Platform.OS !== 'ios') return;
+  try {
+    const bridge = getNativeBridge();
+    if (!bridge?.updateLiveActivity) return;
+    const raw = await AsyncStorage.getItem(LIVE_PAYLOAD_KEY);
+    if (!raw) return;
+    const p = JSON.parse(raw) as LiveActivityPayload & { phase?: string | null };
+    if (p.mode !== 'flight' || !p.departAtMs) return;
+    const now = Date.now();
+    const arrive = p.arriveAtMs ?? p.targetTimestampMs;
+    let phase: string | null = null;
+    if (now >= arrive) phase = 'landed';
+    else if (now < p.departAtMs && p.departAtMs - now < 45 * 60000) phase = 'boarding';
+    else if (now >= p.departAtMs) phase = 'air';
+    if (!phase || phase === p.phase) return;
+    const alert =
+      phase === 'boarding'
+        ? { alertTitle: `Boarding soon · ${p.flightCode ?? ''}`, alertBody: `${p.fromCode ?? ''} → ${p.toCode ?? ''}${p.gate ? ` · Gate ${p.gate}` : ''}` }
+        : phase === 'landed'
+        ? { alertTitle: `Welcome to ${p.toCity ?? p.toCode ?? 'your destination'}`, alertBody: 'Tap for directions to your hotel' }
+        : {};
+    const ok = await bridge.updateLiveActivity({ phase, ...alert });
+    if (ok) await AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify({ ...p, phase }));
+  } catch {
+    // never interrupt the app
   }
 }
 
@@ -795,6 +837,7 @@ export async function endTripLiveActivity(): Promise<boolean> {
   try {
     const bridge = getNativeBridge();
     if (!bridge?.endLiveActivity) return false;
+    void AsyncStorage.removeItem(LIVE_PAYLOAD_KEY).catch(() => undefined);
     return await bridge.endLiveActivity();
   } catch {
     return false;

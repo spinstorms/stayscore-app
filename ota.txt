@@ -129,3 +129,4 @@ Remove rating dates
 2026-12-03T19:21:03Z Trip box map shows the whole route; smaller top gap on iPad and unfolded Duo
 2026-12-03T19:31:05Z Live Activity data for the 1.3 redesign: route, times, hotel photo (ignored by current builds)
 2026-12-03T19:34:03Z Folded Duo: one row near you + score/trip photo tiles; open Duo spacing; satellite map tiles; photo flight card; flip clock next-day tag; trip photo hero
+2026-12-03T19:35:41Z Live Activity: boarding / landed updates when you open the app (needs the 1.3 build), seat + terminal sent
