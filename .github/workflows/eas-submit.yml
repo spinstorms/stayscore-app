@@ -1,0 +1,27 @@
+name: Submit an existing EAS build to the stores (no new build)
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        type: choice
+        options: [android, ios]
+        default: android
+      build_id:
+        description: "EAS build id"
+        required: true
+jobs:
+  submit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci --legacy-peer-deps
+      - run: npx eas-cli@latest submit --platform "${{ inputs.platform }}" --id "${{ inputs.build_id }}" --profile production --non-interactive --wait
