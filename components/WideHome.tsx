@@ -144,65 +144,150 @@ export function TripMapTile({ hotels, trips, height, onOpen, flex = 1.55, childr
   );
 }
 
+/** The hotel you check into next: the first stop of the trip with the next flight (or your first trip). */
+function useNextHotel(hotels: Hotel[], trips: TripCollection[]) {
+  const next = useNextFlight(trips);
+  const home = useHomeTrip(hotels, trips, 0);
+  const [meta, setMeta] = useState<{ start?: string; nights?: number } | null>(null);
+  const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
+  const trip = (next ? trips.find((tr) => tr.id === next.tripId) : undefined) ?? home.trip;
+  const hotel = trip ? trip.hotelIds.map((id) => byId.get(id)).find((h): h is Hotel => Boolean(h)) : undefined;
+  const tripId = trip?.id;
+  const hotelId = hotel?.id;
+  useEffect(() => {
+    if (!tripId) return;
+    AsyncStorage.getItem('stayodds_trip_plan_meta_v2')
+      .then((raw) => {
+        const m = raw ? JSON.parse(raw)?.[tripId] : null;
+        setMeta({ start: m?.startDate, nights: hotelId ? m?.nightsByHotel?.[hotelId] : undefined });
+      })
+      .catch(() => undefined);
+  }, [tripId, hotelId]);
+  return { trip, hotel, start: meta?.start, nights: meta?.nights ?? 3 };
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Photo card: the hotel you check into next, its score, the date and nights. Opens the trip planner. */
+export function NextHotelCard({ hotels, trips, onOpen, height = 150 }: { hotels: Hotel[]; trips: TripCollection[]; onOpen: () => void; height?: number }) {
+  const { hotel, start, nights } = useNextHotel(hotels, trips);
+  if (!hotel) return null;
+  const odds = computeStayOdds(hotel).greatStayOdds;
+  const d = start && /^\d{4}-\d{2}-\d{2}$/.test(start) ? `${Number(start.slice(8, 10))} ${MONTHS[Number(start.slice(5, 7)) - 1]}` : null;
+  return (
+    <Pressable
+      onPress={() => {
+        lightImpact();
+        onOpen();
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={`${t('Checking in at')} ${hotel.name}`}
+      android_ripple={{ color: 'rgba(255,255,255,0.12)' }}
+      style={{ height, borderRadius: Platform.OS === 'android' ? 24 : 20, overflow: 'hidden', backgroundColor: '#1D1916', justifyContent: 'flex-end' }}
+    >
+      <ExpoImage source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        {[0.25, 0.1, 0.2, 0.5, 0.78].map((o, i) => (
+          <View key={i} style={{ flex: 1, backgroundColor: `rgba(12,10,8,${o})` }} />
+        ))}
+      </View>
+      {odds != null ? (
+        <View style={{ position: 'absolute', right: 10, top: 10, backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2 }}>
+          <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }}>{odds}%</Text>
+        </View>
+      ) : null}
+      <View style={{ padding: 12 }}>
+        <Text style={{ color: '#FFB38F', fontSize: 10, fontWeight: '900', letterSpacing: 1 }}>{t('CHECKING IN')}</Text>
+        <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }} numberOfLines={1}>
+          {hotel.name}
+        </Text>
+        <Text style={{ color: '#E5DED6', fontSize: 11.5, fontWeight: '600' }} numberOfLines={1}>
+          {[d, `${nights} ${nights === 1 ? t('night') : t('nights')}`].filter(Boolean).join(' · ')}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
 /**
- * iPad Home top (version P4): the live trip map beside Score of the Day, then Best near you beside your next flight
- * and your other trip. Landscape uses two columns of tiles; portrait puts the map full width on top.
+ * iPad Home top (S1): a trip sidebar on the left (next flight on a photo, the hotel you check into next, a small
+ * satellite map, one tap to the trip planner) beside two big tiles (Score of the Day, your trip) and one row of
+ * near-you squares. Upright iPads lay the three trip cards in a row under the tiles instead.
  */
-export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpenTrips, landscape }: {
+export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpenTrips, landscape, topPicks }: {
   hotels: Hotel[];
   detailedHotels: Hotel[];
   trips: TripCollection[];
   onOpenHotel: (h: Hotel) => void;
   onOpenTrips: () => void;
   landscape: boolean;
+  topPicks?: Hotel[];
 }) {
-  const hasOther = trips.filter((tr) => tr.hotelIds.length > 0).length > 1;
+  const plannerButton = (
+    <Pressable
+      onPress={() => {
+        lightImpact();
+        onOpenTrips();
+      }}
+      accessibilityRole="button"
+      style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#E8501A', borderRadius: Platform.OS === 'android' ? 24 : 16, paddingVertical: 12 }}
+    >
+      <Ionicons name="globe-outline" size={17} color="#FFFFFF" />
+      <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>{t('Open trip planner')}</Text>
+    </Pressable>
+  );
+  const smallMap = (h: number) => (
+    <View style={{ flexDirection: 'row' }}>
+      <TripMapTile hotels={hotels} trips={trips} height={h} onOpen={onOpenTrips} flex={1} glance />
+    </View>
+  );
   if (landscape) {
     return (
-      <View style={{ gap: 16, marginBottom: 18 }}>
-        <View style={{ flexDirection: 'row', gap: 14 }}>
-          <TripMapTile hotels={hotels} trips={trips} height={380} onOpen={onOpenTrips} />
-          <View style={{ flex: 1, flexDirection: 'row' }}>
-            <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={380} />
-          </View>
+      <View style={{ flexDirection: 'row', gap: 22, marginTop: 12, marginBottom: 22 }}>
+        <View style={{ width: 250, gap: 12 }}>
+          <Text style={{ color: '#A89F94', fontSize: 11, fontWeight: '900', letterSpacing: 1.2, marginLeft: 4 }}>{t('YOUR NEXT TRIP')}</Text>
+          <NextFlightCard hotels={hotels} trips={trips} onOpen={onOpenTrips} />
+          <NextHotelCard hotels={hotels} trips={trips} onOpen={onOpenTrips} />
+          {smallMap(150)}
+          {plannerButton}
         </View>
-        <View style={{ flexDirection: 'row', gap: 14, alignItems: 'flex-start' }}>
-          <View style={{ flex: 1 }}>
-            <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} />
+        <View style={{ flex: 1, gap: 18 }}>
+          <View style={{ flexDirection: 'row', gap: 16 }}>
+            <View style={{ flex: 1.7, flexDirection: 'row' }}>
+              <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={430} />
+            </View>
+            <View style={{ flex: 1, flexDirection: 'row' }}>
+              <TripPhotoTile hotels={hotels} trips={trips} onOpenTrips={onOpenTrips} height={430} showFlight />
+            </View>
           </View>
-          <View style={{ flex: 1, gap: 12 }}>
-            <NextFlightCard hotels={hotels} trips={trips} onOpen={onOpenTrips} />
-            {hasOther ? (
-              <View style={{ flexDirection: 'row' }}>
-                <TripPhotoTile hotels={hotels} trips={trips} onOpenTrips={onOpenTrips} height={210} skip={1} label={t('YOUR OTHER TRIP')} />
-              </View>
-            ) : null}
-          </View>
+          <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} squares={4} columns={4} fillWith={topPicks} />
         </View>
       </View>
     );
   }
   return (
-    <View style={{ gap: 16, marginBottom: 18 }}>
-      <View style={{ flexDirection: 'row' }}>
-        <TripMapTile hotels={hotels} trips={trips} height={420} onOpen={onOpenTrips} />
-      </View>
+    <View style={{ gap: 16, marginTop: 12, marginBottom: 22 }}>
       <View style={{ flexDirection: 'row', gap: 14 }}>
-        <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={340} />
-        {hasOther ? (
-          <TripPhotoTile hotels={hotels} trips={trips} onOpenTrips={onOpenTrips} height={340} skip={1} label={t('YOUR OTHER TRIP')} />
-        ) : (
-          <TripPhotoTile hotels={hotels} trips={trips} onOpenTrips={onOpenTrips} height={340} />
-        )}
-      </View>
-      <View style={{ flexDirection: 'row', gap: 14, alignItems: 'flex-start' }}>
-        <View style={{ flex: 1.3 }}>
-          <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} />
+        <View style={{ flex: 1.4, flexDirection: 'row' }}>
+          <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={400} />
         </View>
+        <View style={{ flex: 1, flexDirection: 'row' }}>
+          <TripPhotoTile hotels={hotels} trips={trips} onOpenTrips={onOpenTrips} height={400} showFlight />
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}>
         <View style={{ flex: 1 }}>
           <NextFlightCard hotels={hotels} trips={trips} onOpen={onOpenTrips} />
         </View>
+        <View style={{ flex: 1 }}>
+          <NextHotelCard hotels={hotels} trips={trips} onOpen={onOpenTrips} height={170} />
+        </View>
+        <View style={{ flex: 1, gap: 8 }}>
+          {smallMap(118)}
+          {plannerButton}
+        </View>
       </View>
+      <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} squares={4} columns={4} fillWith={topPicks} />
     </View>
   );
 }

@@ -635,7 +635,7 @@ export function TripHome() {
             {/* Scores first: the highest-scoring hotels around you */}
             <DemoLiveBanner />
             {bigTablet ? (
-              /* iPad (P4): the trip on a live map beside Score of the Day, then near you beside your next flight */
+              /* iPad (S1): trip sidebar (next flight, next hotel, small map, trip planner) beside Score of the Day, your trip and near you */
               <WideHomeTop
                 hotels={hotels}
                 detailedHotels={detailedHotels}
@@ -643,6 +643,7 @@ export function TripHome() {
                 onOpenHotel={open}
                 onOpenTrips={() => router.push('/my-trips' as never)}
                 landscape={width > height}
+                topPicks={topPickHotels}
               />
             ) : (
               <>
@@ -677,7 +678,8 @@ export function TripHome() {
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              style={{ marginTop: 8, marginBottom: 18, flexGrow: 0 }}
+              // iPad (S1) keeps Home calm: the sidebar and tiles cover these
+              style={{ marginTop: 8, marginBottom: 18, flexGrow: 0, display: bigTablet ? 'none' : 'flex' }}
               contentContainerStyle={{ gap: 8, paddingRight: 8 }}
             >
               {[
