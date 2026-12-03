@@ -23,6 +23,7 @@ import { BRAND } from '../lib/brand';
 import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../lib/i18n';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { NearbyTopCard } from './NearbyTopCard';
+import { ScoreOfTheDay, hasDetailedScore } from './ScoreOfTheDay';
 import { openWhatsNew, WelcomeTour } from './WelcomeTour';
 import { openFeedback, openSuggestHotel } from './SupportModals';
 import { FeatureTip } from './FeatureTip';
@@ -324,14 +325,16 @@ export function TripHome() {
       .slice(0, 4);
   }, [hotels, monthName, filmedStays]);
 
+  // Home only shows scores backed by at least two guest sources, so every card has the full detail behind it
+  const detailedHotels = useMemo(() => hotels.filter(hasDetailedScore), [hotels]);
   const topRatedHotels = useMemo(() => {
-    return hotels
+    return detailedHotels
       .filter((h) => Boolean(h.thumbnail && /^https?:\/\//i.test(h.thumbnail)))
       .map((h) => ({ hotel: h, odds: computeStayOdds(h).greatStayOdds ?? 0, rev: h.verifiedGuest?.licensed?.reviewCount ?? 0 }))
       .filter((x) => x.odds >= 93)
       .sort((a, b) => b.odds - a.odds || b.rev - a.rev)
       .slice(0, 8);
-  }, [hotels]);
+  }, [detailedHotels]);
 
   const bannerSlides: BannerSlide[] = useMemo(() => {
     // Always use bundled 2.5K local hero images (zero server bandwidth, Retina crisp)
@@ -540,8 +543,6 @@ export function TripHome() {
 
       <View style={[styles.bodyWrap, { backgroundColor: colors.sand }]}>
       <View style={[styles.body, { paddingLeft: insets.left + horizontalPadding, paddingRight: insets.right + horizontalPadding, paddingTop: 10 }]}>
-        {/* Android 1.2.0: trip score first (Material You card in light mode, photo-led in dark mode) */}
-        {!query ? <AndroidTripHero hotels={hotels} trips={tripCollections} /> : null}
 
         {/* 1. Smart "Where to go" Search Pill */}
         <View
@@ -622,7 +623,111 @@ export function TripHome() {
         ) : (
           <>
             {/* Scores first: the highest-scoring hotels around you */}
-            <NearbyTopCard hotels={hotels} onOpen={open} />
+            <NearbyTopCard hotels={detailedHotels} onOpen={open} />
+            <ScoreOfTheDay hotels={hotels} onOpen={open} />
+            {/* Top StayOdds right now (second on Home, after the near-you scores and the score of the day) */}
+            {topRatedHotels.length ? (
+              <View style={{ gap: 12, marginTop: twoCol ? 10 : 4, marginBottom: 16 }}>
+                <View style={styles.rowBetween}>
+                  <Text style={[styles.h2, { color: colors.inkPrimary, marginBottom: 0 }]}>{t('Top StayOdds right now')}</Text>
+                  <Pressable
+                    onPress={() => {
+                      lightImpact();
+                      router.push('/explore' as never);
+                    }}
+                    hitSlop={8}
+                  >
+                    <Text style={[styles.seeAll, { color: colors.accent }]}>{t('See all')} →</Text>
+                  </Pressable>
+                </View>
+
+                {twoCol ? (
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+                    {topRatedHotels.slice(0, width >= 1024 ? 8 : 4).map(({ hotel: h, odds }) => (
+                      <Pressable
+                        key={h.id}
+                        onPress={() => open(h)}
+                        style={{
+                          width: width >= 1024 ? '23.8%' : '48.5%',
+                          height: 164,
+                          borderRadius: 20,
+                          overflow: 'hidden',
+                          backgroundColor: '#1D1916',
+                          padding: 12,
+                          justifyContent: 'space-between',
+                        }}
+                      >
+                        <ExpoImage
+                          source={resolveHotelPhotoSource(h.id, h.thumbnail)}
+                          style={StyleSheet.absoluteFill}
+                          contentFit="cover"
+                          cachePolicy="memory-disk"
+                        />
+                        <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.34)' }]} />
+                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 2 }}>
+                          <View style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 }}>
+                            <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '900', letterSpacing: -0.3 }}>{odds}%</Text>
+                          </View>
+                          {h.visitedByUs ? (
+                            <View style={{ backgroundColor: 'rgba(20,18,16,0.74)', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>
+                              <Text style={{ color: '#FF8C5A', fontSize: 9.5, fontWeight: '800' }}>▶ FILMED</Text>
+                            </View>
+                          ) : null}
+                        </View>
+                        <View style={{ zIndex: 2, backgroundColor: 'rgba(20,18,16,0.76)', borderRadius: 13, paddingHorizontal: 10, paddingVertical: 7 }}>
+                          <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }} numberOfLines={1}>
+                            {h.name}
+                          </Text>
+                          <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 11, fontWeight: '600' }} numberOfLines={1}>
+                            {h.location ? `${h.location}, ${h.country}` : h.country}
+                          </Text>
+                        </View>
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 8 }}>
+                    {topRatedHotels.slice(0, 6).map(({ hotel: h, odds }) => (
+                      <Pressable
+                        key={h.id}
+                        onPress={() => open(h)}
+                        style={{
+                          width: 204,
+                          height: 128,
+                          borderRadius: 18,
+                          overflow: 'hidden',
+                          backgroundColor: '#1D1916',
+                          padding: 10,
+                          justifyContent: 'space-between',
+                        }}
+                      >
+                        <ExpoImage
+                          source={resolveHotelPhotoSource(h.id, h.thumbnail)}
+                          style={StyleSheet.absoluteFill}
+                          contentFit="cover"
+                          cachePolicy="memory-disk"
+                        />
+                        <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.34)' }]} />
+                        <View style={{ alignSelf: 'flex-start', backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, zIndex: 2 }}>
+                          <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '900', letterSpacing: -0.3 }}>{odds}%</Text>
+                        </View>
+                        <View style={{ zIndex: 2, backgroundColor: 'rgba(20,18,16,0.72)', borderRadius: 11, paddingHorizontal: 9, paddingVertical: 5 }}>
+                          <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }} numberOfLines={1}>
+                            {h.name}
+                          </Text>
+                          <Text style={{ color: 'rgba(255,255,255,0.78)', fontSize: 10.5, fontWeight: '600' }} numberOfLines={1}>
+                            {h.country}
+                          </Text>
+                        </View>
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                )}
+              </View>
+            ) : null}
+
+            {/* Android: your next trip and its trip score (Material You), after the scores */}
+            <AndroidTripHero hotels={hotels} trips={tripCollections} />
             {Platform.OS === 'ios' ? (
               <FeatureTip
                 id="home_siri"
@@ -969,107 +1074,6 @@ export function TripHome() {
                 );
               })() : null}
             </View>
-
-            {/* Bottom Editorial Showcase: 4-col grid on iPad/wide screens, sleek horizontal strip on phones */}
-            {topRatedHotels.length ? (
-              <View style={{ gap: 12, marginTop: twoCol ? 10 : 4 }}>
-                <View style={styles.rowBetween}>
-                  <Text style={[styles.eyebrow, { color: colors.inkSecondary }]}>{t('TOP STAYODDS RIGHT NOW')}</Text>
-                  <Pressable
-                    onPress={() => {
-                      lightImpact();
-                      router.push('/explore' as never);
-                    }}
-                    hitSlop={8}
-                  >
-                    <Text style={[styles.seeAll, { color: colors.accent }]}>{t('See all')} →</Text>
-                  </Pressable>
-                </View>
-
-                {twoCol ? (
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-                    {topRatedHotels.slice(0, width >= 1024 ? 8 : 4).map(({ hotel: h, odds }) => (
-                      <Pressable
-                        key={h.id}
-                        onPress={() => open(h)}
-                        style={{
-                          width: width >= 1024 ? '23.8%' : '48.5%',
-                          height: 164,
-                          borderRadius: 20,
-                          overflow: 'hidden',
-                          backgroundColor: '#1D1916',
-                          padding: 12,
-                          justifyContent: 'space-between',
-                        }}
-                      >
-                        <ExpoImage
-                          source={resolveHotelPhotoSource(h.id, h.thumbnail)}
-                          style={StyleSheet.absoluteFill}
-                          contentFit="cover"
-                          cachePolicy="memory-disk"
-                        />
-                        <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.34)' }]} />
-                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 2 }}>
-                          <View style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 }}>
-                            <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>{odds}%</Text>
-                          </View>
-                          {h.visitedByUs ? (
-                            <View style={{ backgroundColor: 'rgba(20,18,16,0.74)', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>
-                              <Text style={{ color: '#FF8C5A', fontSize: 9.5, fontWeight: '800' }}>▶ FILMED</Text>
-                            </View>
-                          ) : null}
-                        </View>
-                        <View style={{ zIndex: 2, backgroundColor: 'rgba(20,18,16,0.76)', borderRadius: 13, paddingHorizontal: 10, paddingVertical: 7 }}>
-                          <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }} numberOfLines={1}>
-                            {h.name}
-                          </Text>
-                          <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 11, fontWeight: '600' }} numberOfLines={1}>
-                            {h.location ? `${h.location}, ${h.country}` : h.country}
-                          </Text>
-                        </View>
-                      </Pressable>
-                    ))}
-                  </View>
-                ) : (
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 8 }}>
-                    {topRatedHotels.slice(0, 6).map(({ hotel: h, odds }) => (
-                      <Pressable
-                        key={h.id}
-                        onPress={() => open(h)}
-                        style={{
-                          width: 204,
-                          height: 128,
-                          borderRadius: 18,
-                          overflow: 'hidden',
-                          backgroundColor: '#1D1916',
-                          padding: 10,
-                          justifyContent: 'space-between',
-                        }}
-                      >
-                        <ExpoImage
-                          source={resolveHotelPhotoSource(h.id, h.thumbnail)}
-                          style={StyleSheet.absoluteFill}
-                          contentFit="cover"
-                          cachePolicy="memory-disk"
-                        />
-                        <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.34)' }]} />
-                        <View style={{ alignSelf: 'flex-start', backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, zIndex: 2 }}>
-                          <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>{odds}%</Text>
-                        </View>
-                        <View style={{ zIndex: 2, backgroundColor: 'rgba(20,18,16,0.72)', borderRadius: 11, paddingHorizontal: 9, paddingVertical: 5 }}>
-                          <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }} numberOfLines={1}>
-                            {h.name}
-                          </Text>
-                          <Text style={{ color: 'rgba(255,255,255,0.78)', fontSize: 10.5, fontWeight: '600' }} numberOfLines={1}>
-                            {h.country}
-                          </Text>
-                        </View>
-                      </Pressable>
-                    ))}
-                  </ScrollView>
-                )}
-              </View>
-            ) : null}
 
             {/* Large-Screen Bonus Sections (iPad / Unfolded Fold / macOS): Filmed Stays + Destination Jumpers */}
             {twoCol ? (() => {
