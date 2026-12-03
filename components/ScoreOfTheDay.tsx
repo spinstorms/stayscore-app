@@ -7,7 +7,9 @@ import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { computeStayOdds } from '../lib/scoring';
 import { useThemeColors } from '../lib/theme';
+import type { TripCollection } from '../lib/store';
 import type { Hotel } from '../lib/types';
+import { ScoreRing } from './ScoreRing';
 
 function sourceNames(h: Hotel): string[] {
   return (((h.verifiedGuest?.licensed as { sources?: { name: string }[] } | undefined)?.sources ?? []) as { name: string }[]).map((s) => s.name);
@@ -130,3 +132,57 @@ const styles = StyleSheet.create({
   rowKey: { width: 72, fontSize: 13, fontWeight: '600' },
   rowVal: { flex: 1, fontSize: 13, fontWeight: '700' },
 });
+
+/**
+ * Home's trip tile (both platforms): your next trip and its trip score, the average StayOdds of its hotels,
+ * on a Material-style tonal card. Opens My Trips.
+ */
+export function TripScoreTile({ hotels, trips, onOpen }: { hotels: Hotel[]; trips: TripCollection[]; onOpen: () => void }) {
+  const { isDark } = useThemeColors();
+  const info = useMemo(() => {
+    const own = trips.filter((tr) => tr.id !== 'trip_showcase_asia_maldives' && tr.hotelIds.length > 0);
+    const trip = own[0] ?? trips.find((tr) => tr.hotelIds.length > 0);
+    if (!trip) return null;
+    const byId = new Map(hotels.map((h) => [h.id, h] as const));
+    const stops = trip.hotelIds.map((id) => byId.get(id)).filter((h): h is Hotel => Boolean(h));
+    const scores = stops.map((h) => computeStayOdds(h).greatStayOdds).filter((s): s is number => typeof s === 'number');
+    const score = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
+    return { trip, stops, score, example: trip.id === 'trip_showcase_asia_maldives' };
+  }, [hotels, trips]);
+  if (!info) return null;
+  const { trip, stops, score, example } = info;
+  const bg = isDark ? '#3B2A22' : '#FFDBC9';
+  const ink = isDark ? '#FFE9DE' : '#2B160C';
+  const names = stops.slice(0, 2).map((h) => h.name.split(',')[0]).join(', ');
+  return (
+    <View style={{ marginBottom: 14 }}>
+      <Text style={[styles.eyebrow, { color: isDark ? '#E3A07F' : '#8A3A14' }]}>{(example ? t('Example trip') : t('Your trip')).toUpperCase()}</Text>
+      <Pressable
+        onPress={() => {
+          lightImpact();
+          onOpen();
+        }}
+        android_ripple={{ color: 'rgba(163,58,12,0.12)' }}
+        accessibilityRole="button"
+        accessibilityLabel={`${trip.name}. ${t('Trip score')} ${score ?? ''} percent, the average of ${stops.length} hotels`}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: bg, borderRadius: 28, padding: 16, overflow: 'hidden' }}
+      >
+        <ScoreRing value={score} size={92} thickness={9} fill={bg} track={isDark ? '#5A4035' : '#FFC4A8'} color={isDark ? '#FF8B5E' : '#C2410C'} caption={t('Trip score')} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={{ color: ink, fontSize: 20, fontWeight: '900' }} numberOfLines={2}>
+            {trip.name}
+          </Text>
+          <Text style={{ color: ink, fontSize: 13, fontWeight: '700', marginTop: 3 }} numberOfLines={1}>
+            {`${stops.length} ${stops.length === 1 ? t('hotel') : t('hotels')} · ${t('average score')}`}
+          </Text>
+          {names ? (
+            <Text style={{ color: ink, opacity: 0.75, fontSize: 12, marginTop: 4 }} numberOfLines={2}>
+              {names}
+              {stops.length > 2 ? ` +${stops.length - 2}` : ''}
+            </Text>
+          ) : null}
+        </View>
+      </Pressable>
+    </View>
+  );
+}

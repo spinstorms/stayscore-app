@@ -23,12 +23,11 @@ import { BRAND } from '../lib/brand';
 import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../lib/i18n';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { NearbyTopCard } from './NearbyTopCard';
-import { ScoreOfTheDay, hasDetailedScore } from './ScoreOfTheDay';
+import { ScoreOfTheDay, TripScoreTile, hasDetailedScore } from './ScoreOfTheDay';
 import { openWhatsNew, WelcomeTour } from './WelcomeTour';
 import { openFeedback, openSuggestHotel } from './SupportModals';
 import { FeatureTip } from './FeatureTip';
 import { GuideSheet, openGuide } from './GuideSheet';
-import { AndroidTripHero } from './AndroidTripHero';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SHOWCASE_TRIP_ID } from '../lib/store';
 import { TripSpotlightCarousel } from './TripSpotlightCarousel';
@@ -624,17 +623,12 @@ export function TripHome() {
           <>
             {/* Scores first: the highest-scoring hotels around you */}
             <NearbyTopCard hotels={detailedHotels} onOpen={open} />
-            {/* Shortcut circles (Trips, YouTube, Guide, Brands, Insights…) right under the near-you scores */}
+            {/* Shortcuts as slim chips (Trips, YouTube, Guide, Brands, Insights…): navigation, so the scores stay the focus */}
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{
-                flexGrow: 1,
-                justifyContent: 'center',
-                gap: twoCol ? 22 : 14,
-                paddingVertical: 6,
-                paddingHorizontal: 4,
-              }}
+              style={{ marginTop: -2, marginBottom: 14 }}
+              contentContainerStyle={{ gap: 8, paddingRight: 8 }}
             >
               {[
                 {
@@ -754,67 +748,42 @@ export function TripHome() {
                     lightImpact();
                     item.onPress();
                   }}
-                  style={{ alignItems: 'center', width: 70 }}
+                  accessibilityRole="button"
+                  accessibilityLabel={item.label}
+                  android_ripple={{ color: 'rgba(232,80,26,0.12)', borderless: false }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 7,
+                    height: 38,
+                    paddingLeft: 5,
+                    paddingRight: 13,
+                    borderRadius: 999,
+                    backgroundColor: isDark ? '#221E1B' : '#FFFFFF',
+                    borderWidth: 1,
+                    borderColor: isDark ? '#383029' : '#E8DDD0',
+                    overflow: 'hidden',
+                  }}
                 >
-                  <View
-                    style={{
-                      width: 60,
-                      height: 60,
-                      borderRadius: 30,
-                      padding: 3,
-                      borderWidth: 2.5,
-                      borderColor: item.ring,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <View
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        borderRadius: 26,
-                        backgroundColor: item.bg,
-                        overflow: 'hidden',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      {item.photo ? (
-                        <>
-                          <ExpoImage source={item.photo} style={StyleSheet.absoluteFill} contentFit="cover" />
-                          <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.36)' }]} />
-                        </>
-                      ) : null}
-                      <Ionicons name={item.icon} size={21} color={item.iconColor} />
-                    </View>
+                  <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: item.bg, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+                    {item.photo ? <ExpoImage source={item.photo} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+                    {item.photo ? <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.3)' }]} /> : null}
+                    <Ionicons name={item.icon} size={14} color={item.iconColor} />
                   </View>
-                  <Text
-                    style={{
-                      marginTop: 6,
-                      fontSize: 11.5,
-                      fontWeight: '800',
-                      color: colors.inkPrimary,
-                      textAlign: 'center',
-                    }}
-                    numberOfLines={1}
-                  >
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: colors.inkPrimary }} numberOfLines={1}>
                     {item.label}
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: 10.5,
-                      fontWeight: '600',
-                      color: colors.inkSecondary,
-                      textAlign: 'center',
-                    }}
-                    numberOfLines={1}
-                  >
-                    {item.sub}
                   </Text>
                 </Pressable>
               ))}
             </ScrollView>
-            <ScoreOfTheDay hotels={hotels} onOpen={open} />
+            <View style={{ flexDirection: twoCol ? 'row' : 'column', gap: twoCol ? 14 : 0, alignItems: twoCol ? 'flex-start' : 'stretch' }}>
+              <View style={twoCol ? { flex: 3 } : undefined}>
+                <ScoreOfTheDay hotels={hotels} onOpen={open} />
+              </View>
+              <View style={twoCol ? { flex: 2 } : undefined}>
+                <TripScoreTile hotels={hotels} trips={tripCollections} onOpen={() => router.push('/my-trips' as never)} />
+              </View>
+            </View>
             {/* Top StayOdds right now (second on Home, after the near-you scores and the score of the day) */}
             {topRatedHotels.length ? (
               <View style={{ gap: 12, marginTop: twoCol ? 10 : 4, marginBottom: 16 }}>
@@ -916,8 +885,6 @@ export function TripHome() {
               </View>
             ) : null}
 
-            {/* Android: your next trip and its trip score (Material You), after the scores */}
-            <AndroidTripHero hotels={hotels} trips={tripCollections} />
             {Platform.OS === 'ios' ? (
               <FeatureTip
                 id="home_siri"
