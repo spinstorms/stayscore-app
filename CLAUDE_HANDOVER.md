@@ -29,7 +29,7 @@ You're picking up StayOdds from a Claude cloud session. That session and you sha
 - Store art: `promo-artwork/final-v3/` (`make_store_shots_v3.py`, `make_header_v3.py`). The 1.2.0 screenshots are locked; upload with the next version. The header can go through the Asset Library.
 
 ## Waiting for Oliver
-- Pick an iPad Pro Home layout (P1, P2 or P3 on the canvas), then build it for widths of 1000px and up.
+- iPad Pro Home: Oliver likes **P4** on the canvas (P1's sidebar with a next-flight + trip card at the bottom, plus P2's live trip globe as the big top-left tile next to Score of the Day; then Best near you list, Your other trip tile, Top StayOdds row). Waiting for his OK on the mock-up, then build it for widths of 1000px and up (keep the phone layout as Home D).
 
 ## Next native build (only when Oliver says go)
 - N1 **MUST**: real hotel photos on the Watch app and complications.
