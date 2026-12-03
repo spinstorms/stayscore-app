@@ -8,6 +8,7 @@ import { BRAND } from '../lib/brand';
 import { startShareWatcher } from '../lib/bookingImportNative';
 import { watchPendingShares } from '../lib/pendingShare';
 import { scheduleDemoLiveOnce } from '../lib/demoTrip';
+import { UpdateReadyBanner } from '../components/UpdateReadyBanner';
 import { useLanguage, t } from '../lib/i18n';
 import { useSideInsetStyle } from '../lib/layout';
 import { StayOddsProvider } from '../lib/store';
@@ -33,6 +34,7 @@ export default function RootLayout() {
         <RootStack key={lang} />
         <StayOddsSplashOverlay />
         <SupportHost />
+        {Platform.OS !== 'web' ? <UpdateReadyBanner /> : null}
       </StayOddsProvider>
     </SafeAreaProvider>
   );
