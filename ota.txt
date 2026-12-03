@@ -146,3 +146,4 @@ Remove rating dates
 2026-12-03T21:27:00Z Pixel Fold / Android tablet Home
 2026-12-03T21:35:32Z cards replace pins, recent pick card, live prices scroll
 2026-12-03T21:43:30Z first-hotel focus on spread trips + brand logos on Home
+2026-12-03T23:12:37Z tile logo position + photo viewer rail insets
