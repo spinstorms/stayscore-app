@@ -272,6 +272,11 @@ export function TripRouteMap({
         tourTimerRef.current = null;
       }
       setTourIdx(null);
+      lastFlyRef.current = null;
+      if (hopTimerRef.current) {
+        clearTimeout(hopTimerRef.current);
+        hopTimerRef.current = null;
+      }
       if (resetOverview && mountedRef.current) {
         try {
           if (IOS) {
@@ -287,6 +292,13 @@ export function TripRouteMap({
     [camera]
   );
 
+  // where the flyover camera last landed, so long hops (Bangkok → Bali) can rise up, cross and drop in quickly
+  const lastFlyRef = useRef<{ lat: number; lng: number } | null>(null);
+  const hopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (hopTimerRef.current) clearTimeout(hopTimerRef.current);
+  }, []);
+
   const flyToStop = useCallback(
     (idx: number) => {
       const target = geoStops[idx];
@@ -295,16 +307,38 @@ export function TripRouteMap({
         coordinates: { latitude: target.lat, longitude: target.lng },
         zoom: 13.8,
       };
-      arrivalPulse();
-      try {
-        if (IOS) {
-          Promise.resolve(appleRef.current?.setCameraPosition(flyCam)).catch(() => {});
-        } else {
-          Promise.resolve(googleRef.current?.setCameraPosition({ ...flyCam, duration: 950 })).catch(() => {});
+      const setCam = (cam: { coordinates: { latitude: number; longitude: number }; zoom: number }, ms: number) => {
+        try {
+          if (IOS) {
+            Promise.resolve(appleRef.current?.setCameraPosition(cam)).catch(() => {});
+          } else {
+            Promise.resolve(googleRef.current?.setCameraPosition({ ...cam, duration: ms })).catch(() => {});
+          }
+        } catch {
+          // ignore
         }
-      } catch {
-        // ignore
+      };
+      if (hopTimerRef.current) {
+        clearTimeout(hopTimerRef.current);
+        hopTimerRef.current = null;
       }
+      arrivalPulse();
+      const from = lastFlyRef.current;
+      lastFlyRef.current = { lat: target.lat as number, lng: target.lng as number };
+      // a long hop at street zoom makes the map stream thousands of tiles and crawl for minutes (Android):
+      // pull out to see both places, then drop into the next hotel, about 2 seconds in all
+      const span = from ? Math.max(Math.abs(from.lat - (target.lat as number)), Math.abs(from.lng - (target.lng as number))) : 0;
+      if (from && span > 2.5) {
+        const mid = { latitude: (from.lat + (target.lat as number)) / 2, longitude: (from.lng + (target.lng as number)) / 2 };
+        const outZoom = Math.max(2, Math.min(8, Math.log2(360 / (span * 1.8))));
+        setCam({ coordinates: mid, zoom: outZoom }, 700);
+        hopTimerRef.current = setTimeout(() => {
+          hopTimerRef.current = null;
+          if (mountedRef.current) setCam(flyCam, 1000);
+        }, 850);
+        return;
+      }
+      setCam(flyCam, 950);
     },
     [geoStops]
   );
