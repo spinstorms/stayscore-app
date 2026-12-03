@@ -31,8 +31,10 @@ export function PhotoViewerModal({
   name: string;
   onClose: () => void;
 }) {
-  const { width, height } = useWindowDimensions();
+  const { width: winW, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  // keep the photos, Close and the arrows clear of the iPhone Duo's side rail and any notch or camera
+  const width = Math.max(240, winW - insets.left - insets.right);
   const [i, setI] = useState(start ?? 0);
   const list = useRef<FlatList<string>>(null);
   const strip = useRef<FlatList<string>>(null);
@@ -63,7 +65,7 @@ export function PhotoViewerModal({
 
   return (
     <Modal visible={start != null} animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
-      <View style={[s.wrap, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+      <View style={[s.wrap, { paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }]}>
         <View style={s.top}>
           <Text style={s.cap} numberOfLines={1}>
             {name} · {i + 1} / {photos.length}
@@ -96,7 +98,7 @@ export function PhotoViewerModal({
                 </View>
               )}
             />
-            {photos.length > 1 && width >= 600 ? (
+            {photos.length > 1 && winW >= 600 ? (
               <>
                 <Pressable onPress={() => go(i - 1)} style={[s.nav, { left: 14 }]} accessibilityLabel={t('Previous photo')}>
                   <Text style={s.navTxt}>‹</Text>

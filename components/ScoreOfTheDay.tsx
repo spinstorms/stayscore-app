@@ -260,22 +260,23 @@ function PhotoTile({
           </Text>
         </View>
       </View>
-      <BrandPlate brand={brand} height={height > 270 ? 16 : 13} maxWidth={90} style={{ position: 'absolute', right: 12, top: 14 }} />
-      <View style={{ position: 'absolute', left: 12, right: badge ? 110 : 12, bottom: 12 }}>
+      {/* bottom: brand logo, name, then the reviews box, stacked so nothing covers the label or the name on narrow tiles */}
+      <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, gap: 6 }}>
+        <BrandPlate brand={brand} height={height > 270 ? 15 : 12} maxWidth={90} />
         <Text style={{ color: '#FFFFFF', fontSize: 15.5, fontWeight: '900' }} numberOfLines={2}>
           {title}
         </Text>
         {sub ? (
-          <Text style={{ color: '#E5DED6', fontSize: 11.5, fontWeight: '600', marginTop: 2 }} numberOfLines={2}>
+          <Text style={{ color: '#E5DED6', fontSize: 11.5, fontWeight: '600', marginTop: -4 }} numberOfLines={2}>
             {sub}
           </Text>
         ) : null}
+        {badge ? (
+          <View style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>{badge}</Text>
+          </View>
+        ) : null}
       </View>
-      {badge ? (
-        <View style={{ position: 'absolute', right: 12, bottom: 12, backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5 }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '900' }}>{badge}</Text>
-        </View>
-      ) : null}
     </Pressable>
   );
 }
