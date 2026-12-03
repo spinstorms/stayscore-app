@@ -1,5 +1,6 @@
 import { Image as ExpoImage } from 'expo-image';
-import React, { useMemo } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { fmtNum } from '../lib/format';
@@ -32,9 +33,9 @@ export function hasDetailedScore(h: Hotel): boolean {
  * Picked from fully sourced hotels that have critics or our own stay as well, rotating by date so it changes daily.
  * iOS: warm card with a photo. Android: Material You tonal card (28 dp corners, no shadow, system font).
  */
-export function ScoreOfTheDay({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h: Hotel) => void }) {
-  const { isDark } = useThemeColors();
-  const pick = useMemo(() => {
+/** Today's Score of the Day pick (shared by the card and the photo tile). */
+function useSotdPick(hotels: Hotel[]) {
+  return useMemo(() => {
     // Only hotels rated on Tripadvisor AND Google, scoring 90%+ and backed by critics or our own stay.
     // Hotels we stayed in and filmed alternate with critics' favourites, and the pick moves on every day.
     const ranked = hotels
@@ -53,6 +54,11 @@ export function ScoreOfTheDay({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h:
     const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
     return pool[day % pool.length];
   }, [hotels]);
+}
+
+export function ScoreOfTheDay({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h: Hotel) => void }) {
+  const { isDark } = useThemeColors();
+  const pick = useSotdPick(hotels);
   if (!pick) return null;
   const { h, odds } = pick;
   const g = h.verifiedGuest?.licensed;
@@ -183,6 +189,141 @@ export function TripScoreTile({ hotels, trips, onOpen }: { hotels: Hotel[]; trip
           ) : null}
         </View>
       </Pressable>
+    </View>
+  );
+}
+
+/** Soft dark shade at the top and bottom of a photo (stacked bands, no gradient library needed). */
+function PhotoShade() {
+  const bands = [0.62, 0.5, 0.36, 0.22, 0.1, 0, 0, 0.08, 0.24, 0.42, 0.58, 0.72];
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {bands.map((o, i) => (
+        <View key={i} style={{ flex: 1, backgroundColor: `rgba(12,10,8,${o})` }} />
+      ))}
+    </View>
+  );
+}
+
+function PhotoTile({
+  photo,
+  label,
+  pct,
+  caption,
+  title,
+  sub,
+  height,
+  onPress,
+  a11y,
+}: {
+  photo: ReturnType<typeof resolveHotelPhotoSource>;
+  label: string;
+  pct: number | null;
+  caption: string;
+  title: string;
+  sub: string;
+  height: number;
+  onPress: () => void;
+  a11y: string;
+}) {
+  return (
+    <Pressable
+      onPress={() => {
+        lightImpact();
+        onPress();
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      android_ripple={{ color: 'rgba(255,255,255,0.12)' }}
+      style={{ flex: 1, height, borderRadius: Platform.OS === 'android' ? 28 : 24, overflow: 'hidden', backgroundColor: '#1D1916' }}
+    >
+      {photo ? <ExpoImage source={photo} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
+      <PhotoShade />
+      <View style={{ position: 'absolute', left: 12, right: 12, top: 12 }}>
+        <Text style={{ color: '#FFB38F', fontSize: 10.5, fontWeight: '900', letterSpacing: 1 }} numberOfLines={1}>
+          {label}
+        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 2 }}>
+          <Text style={{ color: '#FF8B5E', fontSize: height > 270 ? 50 : 42, fontWeight: '900', letterSpacing: -1.5 }} numberOfLines={1} adjustsFontSizeToFit>
+            {pct != null ? `${pct}%` : '—'}
+          </Text>
+          <Text style={{ color: '#F4EDE3', fontSize: 10.5, fontWeight: '900' }}>{caption}</Text>
+        </View>
+      </View>
+      <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12 }}>
+        <Text style={{ color: '#FFFFFF', fontSize: 15.5, fontWeight: '900' }} numberOfLines={2}>
+          {title}
+        </Text>
+        <Text style={{ color: '#E5DED6', fontSize: 11.5, fontWeight: '600', marginTop: 2 }} numberOfLines={2}>
+          {sub}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+/**
+ * Home's two tall photo tiles side by side: Score of the Day and your trip (average score, days to go), percentages at
+ * the top of each photo so they line up with the near-you scores above.
+ */
+export function ScoreAndTripTiles({ hotels, trips, onOpenHotel, onOpenTrips, height = 250 }: {
+  hotels: Hotel[];
+  trips: TripCollection[];
+  onOpenHotel: (h: Hotel) => void;
+  onOpenTrips: () => void;
+  height?: number;
+}) {
+  const sotd = useSotdPick(hotels);
+  const [tripInfo, setTripInfo] = useState<{ days: number | null; flight?: string }>({ days: null });
+  const own = trips.filter((tr) => tr.id !== 'trip_showcase_asia_maldives' && tr.hotelIds.length > 0);
+  const trip = own[0] ?? trips.find((tr) => tr.hotelIds.length > 0);
+  const tripId = trip?.id;
+  useEffect(() => {
+    if (!tripId) return;
+    AsyncStorage.getItem('stayodds_trip_plan_meta_v2')
+      .then((raw) => {
+        const m = raw ? JSON.parse(raw)?.[tripId] : null;
+        const start = m?.startDate ? new Date(`${m.startDate}T12:00:00`).getTime() : NaN;
+        const days = Number.isFinite(start) ? Math.ceil((start - Date.now()) / 86400000) : null;
+        setTripInfo({ days, flight: m?.arrivalLeg?.carrier || undefined });
+      })
+      .catch(() => undefined);
+  }, [tripId]);
+  const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
+  const stops = (trip?.hotelIds ?? []).map((id) => byId.get(id)).filter((h): h is Hotel => Boolean(h));
+  const scores = stops.map((h) => computeStayOdds(h).greatStayOdds).filter((s): s is number => typeof s === 'number');
+  const tripScore = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
+  const first = stops[0];
+  if (!sotd && !trip) return null;
+  const when = tripInfo.days == null ? '' : tripInfo.days > 0 ? ` · ${tripInfo.days} ${tripInfo.days === 1 ? t('DAY') : t('DAYS')}` : tripInfo.days === 0 ? ` · ${t('TODAY')}` : '';
+  return (
+    <View style={{ flexDirection: 'row', gap: 10, marginBottom: 16 }}>
+      {sotd ? (
+        <PhotoTile
+          photo={resolveHotelPhotoSource(sotd.h.id, sotd.h.thumbnail)}
+          label={t('SCORE OF THE DAY')}
+          pct={sotd.odds}
+          caption="STAYODDS"
+          title={sotd.h.name}
+          sub={sourceNames(sotd.h).map((n) => (n === 'Verified booking guests' ? t('booking') : n)).join(' · ')}
+          height={height}
+          onPress={() => onOpenHotel(sotd.h)}
+          a11y={`${t('Score of the day')}: ${sotd.h.name}, ${sotd.odds} percent`}
+        />
+      ) : null}
+      {trip ? (
+        <PhotoTile
+          photo={first ? resolveHotelPhotoSource(first.id, first.thumbnail) : undefined}
+          label={`${trip.id === 'trip_showcase_asia_maldives' ? t('EXAMPLE TRIP') : t('YOUR TRIP')}${when}`}
+          pct={tripScore}
+          caption={t('TRIP')}
+          title={trip.name}
+          sub={[first?.name, tripInfo.flight].filter(Boolean).join(' · ') || `${stops.length} ${t('hotels')}`}
+          height={height}
+          onPress={onOpenTrips}
+          a11y={`${trip.name}. ${t('Trip score')} ${tripScore ?? ''} percent`}
+        />
+      ) : null}
     </View>
   );
 }
