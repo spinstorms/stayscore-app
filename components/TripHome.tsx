@@ -23,6 +23,7 @@ import { BRAND } from '../lib/brand';
 import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../lib/i18n';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { hasDetailedScore, RecentPickTile } from './ScoreOfTheDay';
+import { BrandPlate } from './BrandPlate';
 import { DemoLiveBanner } from './DemoLiveBanner';
 import { DuoHomeTop, PhoneHomeTop, WideHomeTop } from './WideHome';
 import { useRecentHotelViews } from '../lib/recentHotels';
@@ -879,11 +880,14 @@ export function TripHome() {
                           <View style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 }}>
                             <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '900', letterSpacing: -0.3 }}>{odds}%</Text>
                           </View>
-                          {h.visitedByUs ? (
-                            <View style={{ backgroundColor: 'rgba(20,18,16,0.74)', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>
-                              <Text style={{ color: '#FF8C5A', fontSize: 9.5, fontWeight: '800' }}>▶ FILMED</Text>
-                            </View>
-                          ) : null}
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                            {h.visitedByUs ? (
+                              <View style={{ backgroundColor: 'rgba(20,18,16,0.74)', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>
+                                <Text style={{ color: '#FF8C5A', fontSize: 9.5, fontWeight: '800' }}>▶ FILMED</Text>
+                              </View>
+                            ) : null}
+                            <BrandPlate brand={h.brand} height={14} maxWidth={90} />
+                          </View>
                         </View>
                         <View style={{ zIndex: 2, backgroundColor: 'rgba(20,18,16,0.76)', borderRadius: 13, paddingHorizontal: 10, paddingVertical: 7 }}>
                           <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }} numberOfLines={1}>

@@ -24,6 +24,7 @@ import { computeStayOdds } from '../lib/scoring';
 import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
 import { resyncWidgetsAndWatch } from '../lib/widgetSync';
+import { BrandPlate } from './BrandPlate';
 import { ScoreRing } from './ScoreRing';
 
 /** Home's first section: the highest-scoring hotels around you, with the score as the hero. */
@@ -245,6 +246,7 @@ export function NearbyTopCard({
                           ))}
                         </View>
                         <Text style={{ position: 'absolute', left: 8, bottom: 5, color: '#FFFFFF', fontSize: size > 130 ? 19 : 16, fontWeight: '900' }}>{n.score}%</Text>
+                        <BrandPlate brand={n.hotel.brand} height={size > 130 ? 12 : 10} maxWidth={size * 0.55} style={{ position: 'absolute', left: 7, top: 7 }} />
                       </View>
                       <Text style={{ color: colors.inkPrimary, fontSize: 12.5, fontWeight: '800', marginTop: 5 }} numberOfLines={1}>
                         {n.hotel.name}

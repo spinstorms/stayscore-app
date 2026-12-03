@@ -331,6 +331,12 @@ function slugBrand(name: string): string {
   return BRAND_SLUGS[lower] || lower.replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
+/** The hotel brand's bundled logo image (app-side), or null when we don't have one. */
+export function brandLogoSource(brand?: string | null): number | null {
+  if (!brand) return null;
+  return BRAND_LOGO_ASSETS[slugBrand(brand)] ?? null;
+}
+
 /** Brand logo bundled with the widgets (same files as the app), or nothing. */
 export function widgetLogoKey(brand?: string | null): string | undefined {
   if (!brand) return undefined;

@@ -11,7 +11,8 @@ import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
 import { cameraFor } from './map/types';
 import { Image as SafeImage } from './SafeImage';
-import { resolveBrandLogoSource, resolveHotelPhotoSource } from '../lib/bundledMedia';
+import { resolveHotelPhotoSource } from '../lib/bundledMedia';
+import { brandLogoSource } from '../lib/widgetSync';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import type { TransportLeg } from '../lib/tripExport';
 import FlightTimesStrip from './FlightTimesStrip';
@@ -198,7 +199,11 @@ export function TripRouteMap({
   }, [journeys]);
 
   const bounds = useMemo(() => {
-    const cardPts = hotelCards && stopPins.length > 3 ? stopPins.slice(0, 2).map((p) => p.h) : geoStops;
+    // Home map with hotel cards: a trip spread across countries (e.g. Bangkok → Bali → Maldives) would zoom out to the
+    // whole globe, so it shows the first hotel up close with its card instead
+    const spanOf = (pts: Hotel[]) =>
+      pts.length < 2 ? 0 : Math.max(Math.max(...pts.map((h) => h.lat as number)) - Math.min(...pts.map((h) => h.lat as number)), Math.max(...pts.map((h) => h.lng as number)) - Math.min(...pts.map((h) => h.lng as number)));
+    const cardPts = hotelCards && spanOf(geoStops) > 6 ? geoStops.slice(0, 1) : geoStops;
     const allPts: { lat: number; lng: number }[] = geoSearchPins.length
       ? [...geoSearchPins]
       : [...cardPts, ...journeys.flatMap((j) => [j.from, j.to])];
@@ -505,7 +510,7 @@ export function TripRouteMap({
       const h = pin.h;
       const known = pin.odds.filter((x): x is number => x != null);
       const o = known.length ? Math.max(...known) : null;
-      const logo = h.brand ? resolveBrandLogoSource(h.brand.trim().toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')) : null;
+      const logo = brandLogoSource(h.brand);
       const photo = resolveHotelPhotoSource(h.id, h.thumbnail);
       const big = cardH > 60;
       return (

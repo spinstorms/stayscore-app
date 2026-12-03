@@ -11,6 +11,7 @@ import { useThemeColors } from '../lib/theme';
 import type { TripCollection } from '../lib/store';
 import type { Hotel } from '../lib/types';
 import { ScoreRing } from './ScoreRing';
+import { BrandPlate } from './BrandPlate';
 
 function sourceNames(h: Hotel): string[] {
   return (((h.verifiedGuest?.licensed as { sources?: { name: string }[] } | undefined)?.sources ?? []) as { name: string }[]).map((s) => s.name);
@@ -216,6 +217,7 @@ function PhotoTile({
   onPress,
   a11y,
   badge,
+  brand,
 }: {
   photo: ReturnType<typeof resolveHotelPhotoSource>;
   label: string;
@@ -228,6 +230,8 @@ function PhotoTile({
   a11y: string;
   /** small box in the bottom-right corner, e.g. "203 reviews" */
   badge?: string;
+  /** hotel brand, for its logo plate in the top-right corner */
+  brand?: string | null;
 }) {
   return (
     <Pressable
@@ -256,6 +260,7 @@ function PhotoTile({
           </Text>
         </View>
       </View>
+      <BrandPlate brand={brand} height={height > 270 ? 16 : 13} maxWidth={90} style={{ position: 'absolute', right: 12, top: 14 }} />
       <View style={{ position: 'absolute', left: 12, right: badge ? 110 : 12, bottom: 12 }}>
         <Text style={{ color: '#FFFFFF', fontSize: 15.5, fontWeight: '900' }} numberOfLines={2}>
           {title}
@@ -310,6 +315,7 @@ export function SotdPhotoTile({ hotels, onOpenHotel, height = 250 }: { hotels: H
       pct={sotd.odds}
       caption="STAYODDS"
       title={sotd.h.name}
+      brand={sotd.h.brand}
       sub=""
       badge={(() => {
         const n = Number(sotd.h.verifiedGuest?.licensed?.reviewCount || 0);
@@ -345,6 +351,7 @@ export function TripPhotoTile({ hotels, trips, onOpenTrips, height = 250, skip =
       pct={tripScore}
       caption={t('TRIP')}
       title={trip.name}
+      brand={first?.brand}
       sub={
         showFlight && leg?.departTime
           ? `✈ ${leg.departTime} · ${[leg.carrier, leg.fromCode && leg.toCode ? `${leg.fromCode} → ${leg.toCode}` : null].filter(Boolean).join(' · ')}`
@@ -417,6 +424,7 @@ export function RecentPickTile({ hotels, recentIds, lastSearch, exclude = [], on
       pct={odds}
       caption="STAYODDS"
       title={pick.h.name}
+      brand={pick.h.brand}
       sub={[pick.h.location, pick.h.country].filter(Boolean).join(', ')}
       height={height}
       onPress={() => onOpenHotel(pick.h)}

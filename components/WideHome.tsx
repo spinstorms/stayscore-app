@@ -17,6 +17,7 @@ import { fmtNum } from '../lib/format';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import FlightPassCard from './FlightPassCard';
 import { NearbyTopCard } from './NearbyTopCard';
+import { BrandPlate } from './BrandPlate';
 import { SotdPhotoTile, TripPhotoTile, useHomeTrip } from './ScoreOfTheDay';
 import { TripRouteMap } from './TripRouteMap';
 
@@ -286,7 +287,10 @@ export function NextTripPanel({ hotels, trips, onOpen, horizontal = false, compa
         <ExpoImage source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ color: '#FFB38F', fontSize: 10.5, fontWeight: '900', letterSpacing: 1 }}>{t('CHECKING IN')}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text style={{ color: '#FFB38F', fontSize: 10.5, fontWeight: '900', letterSpacing: 1 }}>{t('CHECKING IN')}</Text>
+          <BrandPlate brand={hotel.brand} height={11} maxWidth={70} />
+        </View>
         <Text style={{ color: '#FFFFFF', fontSize: 15.5, fontWeight: '900' }} numberOfLines={2}>
           {hotel.name}
         </Text>

@@ -42,6 +42,7 @@ ITEMS = [
     ('N14', 'Version bumped past 1.2.0 (new runtime, so the new native code gets its own updates)', [('app.json', r'"version": "1\.(?!2\.0")\d+\.\d+"')]),
     ('N5b', 'Android Drive widget registered', [('plugins/withStayOddsExtensions.js', r'DriveHotelWidgetProvider'), ('targets/android-widgets/res/xml/widget_drive_hotel_info.xml', None)]),
     ('N16', 'Android widgets show the hotel brand logo (white plate), like iPhone', [('targets/android-widgets/StayOddsAndroidWidgets.kt', r'fun applyBrandLogo'), ('targets/android-widgets/res/layout/stayodds_widget_card.xml', r'widget_brand_logo'), ('plugins/withStayOddsExtensions.js', r"brand-logos'\)")]),
+    ('N17', 'Android widgets: bigger text on bigger widgets + hotel rows (score, name, logo) that fill the widget', [('targets/android-widgets/StayOddsAndroidWidgets.kt', r'fun fillHotelRows'), ('targets/android-widgets/StayOddsAndroidWidgets.kt', r'fun applyCardScale'), ('targets/android-widgets/res/layout/stayodds_widget_row.xml', r'row_logo'), ('targets/android-widgets/res/layout/stayodds_widget_card.xml', r'widget_rows')]),
     ('N13', 'Store screenshots v3 + header ready to upload', [('promo-artwork/final-v3/app-store-header-3840x1646.png', None), ('promo-artwork/final-v3/iphone-6.9/1.png', None)]),
 ]
 

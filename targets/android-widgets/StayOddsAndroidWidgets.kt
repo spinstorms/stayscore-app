@@ -8,6 +8,7 @@ import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import com.stayodds.app.R
@@ -69,6 +70,68 @@ internal fun applyBackdrop(views: RemoteViews, context: Context, imageKey: Strin
   views.setImageViewResource(R.id.widget_bg_art, fallbackRes)
 }
 
+/** The widget's height in dp (portrait max height when the launcher gives it). */
+internal fun widgetHeightDp(options: Bundle?): Int {
+  val maxH = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) ?: 0
+  if (maxH > 0) return maxH
+  return options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110) ?: 110
+}
+
+/** Bigger type on bigger widgets, so a large widget isn't small text in an empty box (iPhone widgets scale the same way). */
+internal fun applyCardScale(views: RemoteViews, options: Bundle?) {
+  val h = widgetHeightDp(options)
+  val big = h >= 260
+  val mid = h >= 170
+  views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, if (big) 22f else if (mid) 19f else 16f)
+  views.setTextViewTextSize(R.id.widget_detail, TypedValue.COMPLEX_UNIT_SP, if (big) 15.5f else if (mid) 13.5f else 12f)
+  views.setTextViewTextSize(R.id.widget_eyebrow, TypedValue.COMPLEX_UNIT_SP, if (big) 11.5f else 9.5f)
+  views.setTextViewTextSize(R.id.widget_badge, TypedValue.COMPLEX_UNIT_SP, if (big) 15f else 12f)
+}
+
+/**
+ * Hotel rows (score pill, name, brand logo) that fill the widget's height, instead of a cramped text list.
+ * Returns false when there is nothing to show (the caller keeps its text).
+ */
+internal fun fillHotelRows(context: Context, views: RemoteViews, items: List<JSONObject>, options: Bundle?, reqBase: Int, reserveDp: Int = 0): Boolean {
+  views.removeAllViews(R.id.widget_rows)
+  if (items.isEmpty()) {
+    views.setViewVisibility(R.id.widget_rows, View.GONE)
+    return false
+  }
+  val h = widgetHeightDp(options)
+  val big = h >= 260
+  val rowH = if (big) 46 else 38
+  // room under the top row and the title (and anything the caller keeps above the rows)
+  val free = h - 28 - 26 - (if (big) 34 else 26) - reserveDp
+  val n = maxOf(1, minOf(items.size, 6, free / rowH))
+  for (i in 0 until n) {
+    val item = items[i]
+    val row = RemoteViews(context.packageName, R.layout.stayodds_widget_row)
+    row.setTextViewText(R.id.row_pct, if (!item.isNull("stayOdds")) "${item.optInt("stayOdds")}%" else "—")
+    row.setTextViewText(R.id.row_name, item.optString("name"))
+    row.setTextViewTextSize(R.id.row_name, TypedValue.COMPLEX_UNIT_SP, if (big) 16f else 14f)
+    row.setTextViewTextSize(R.id.row_pct, TypedValue.COMPLEX_UNIT_SP, if (big) 15f else 13f)
+    val key = item.optString("logoKey")
+    val res = if (key.isBlank()) 0 else context.resources.getIdentifier(key, "drawable", context.packageName)
+    if (res != 0) {
+      row.setImageViewResource(R.id.row_logo, res)
+      row.setViewVisibility(R.id.row_logo_plate, View.VISIBLE)
+    } else {
+      row.setViewVisibility(R.id.row_logo_plate, View.GONE)
+    }
+    val link = item.optString("deepLink")
+    if (link.isNotBlank()) row.setOnClickPendingIntent(R.id.row_root, deepLinkPendingIntent(context, link, reqBase + i))
+    views.addView(R.id.widget_rows, row)
+  }
+  views.setViewVisibility(R.id.widget_rows, View.VISIBLE)
+  // each row carries its own logo, so the single logo under the top line would repeat the first one
+  views.setViewVisibility(R.id.widget_brand_plate, View.GONE)
+  return true
+}
+
+internal fun jsonList(arr: org.json.JSONArray?): List<JSONObject> =
+  if (arr == null) emptyList() else (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+
 /** The hotel brand's logo (bundled as res/drawable/logo_<slug>.png, the same key the app sends), else hidden. */
 internal fun applyBrandLogo(views: RemoteViews, context: Context, logoKey: String?) {
   val res = if (logoKey.isNullOrBlank()) 0 else context.resources.getIdentifier(logoKey, "drawable", context.packageName)
@@ -99,6 +162,8 @@ class NearMeWidgetProvider : AppWidgetProvider() {
 
   private fun render(context: Context, manager: AppWidgetManager, id: Int, options: Bundle?) {
     val views = RemoteViews(context.packageName, R.layout.stayodds_widget_card)
+    views.removeAllViews(R.id.widget_rows)
+    views.setViewVisibility(R.id.widget_rows, View.GONE)
     val list = readSnapshot(context)?.optJSONArray("nearby")
     val count = list?.length() ?: 0
     val top = if (count > 0) list!!.getJSONObject(0) else null
@@ -124,6 +189,9 @@ class NearMeWidgetProvider : AppWidgetProvider() {
     views.setTextViewText(R.id.widget_title, top?.optString("name")?.takeIf { it.isNotBlank() } ?: "Best odds near you")
     views.setTextViewText(R.id.widget_badge, if (top != null && !top.isNull("stayOdds")) "${top.optInt("stayOdds")}%" else "📍")
     views.setTextViewText(R.id.widget_detail, detail)
+    applyCardScale(views, options)
+    val nearRows = expanded && fillHotelRows(context, views, jsonList(list), options, 3200)
+    views.setViewVisibility(R.id.widget_detail, if (nearRows) View.GONE else View.VISIBLE)
     val link = top?.optString("deepLink")?.takeIf { it.isNotBlank() } ?: "stayodds://explore"
     views.setOnClickPendingIntent(R.id.widget_root, deepLinkPendingIntent(context, link, 105))
     manager.updateAppWidget(id, views)
@@ -174,6 +242,8 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
 
   private fun render(context: Context, manager: AppWidgetManager, id: Int, options: Bundle?) {
     val views = RemoteViews(context.packageName, R.layout.stayodds_widget_card)
+    views.removeAllViews(R.id.widget_rows)
+    views.setViewVisibility(R.id.widget_rows, View.GONE)
     val snap = readSnapshot(context)
     val trips = allTrips(snap)
     val count = trips.size
@@ -208,7 +278,7 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
           if (home.isNotBlank() && home != local) append(" · $home${if (homeName.isNotBlank()) " $homeName" else ""}")
         }
       }
-      if (expanded && trip != null) {
+      if (false && expanded && trip != null) {
         val stops = trip.optJSONArray("stops")
         if (stops != null && stops.length() > 0) {
           for (i in 0 until minOf(3, stops.length())) {
@@ -227,6 +297,12 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
     views.setTextViewText(R.id.widget_badge, badge)
     views.setTextViewText(R.id.widget_detail, detail)
     views.setViewVisibility(R.id.widget_detail, View.VISIBLE)
+    applyCardScale(views, options)
+    if (expanded && trip != null) {
+      // the trip's hotels as rows (score, name, logo) under the summary, as many as fit
+      val summaryLines = detail.count { it == '\n' } + 1
+      fillHotelRows(context, views, jsonList(trip.optJSONArray("stops")), options, 3300, reserveDp = summaryLines * 20 + (if (count > 1) 30 else 0))
+    }
     if (count > 1) {
       views.setViewVisibility(R.id.widget_nav_bar, View.VISIBLE)
       views.setTextViewText(R.id.widget_page_label, "${idx + 1} / $count")
@@ -287,6 +363,8 @@ class PinnedHotelWidgetProvider : AppWidgetProvider() {
 
   private fun render(context: Context, manager: AppWidgetManager, id: Int, options: Bundle?) {
     val views = RemoteViews(context.packageName, R.layout.stayodds_widget_card)
+    views.removeAllViews(R.id.widget_rows)
+    views.setViewVisibility(R.id.widget_rows, View.GONE)
     val list = readSnapshot(context)?.optJSONArray("shortlist")
     val count = list?.length() ?: 0
     val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -323,6 +401,7 @@ class PinnedHotelWidgetProvider : AppWidgetProvider() {
       views.setViewVisibility(R.id.widget_nav_bar, View.GONE)
     }
     views.setOnClickPendingIntent(R.id.widget_root, deepLinkPendingIntent(context, link, 102))
+    applyCardScale(views, options)
     manager.updateAppWidget(id, views)
   }
 }
@@ -338,6 +417,8 @@ class ShortlistWatchlistWidgetProvider : AppWidgetProvider() {
 
   private fun render(context: Context, manager: AppWidgetManager, id: Int, options: Bundle?) {
     val views = RemoteViews(context.packageName, R.layout.stayodds_widget_card)
+    views.removeAllViews(R.id.widget_rows)
+    views.setViewVisibility(R.id.widget_rows, View.GONE)
     val list = readSnapshot(context)?.optJSONArray("shortlist")
     val expanded = isExpandedWidget(options)
     val count = list?.length() ?: 0
@@ -363,6 +444,10 @@ class ShortlistWatchlistWidgetProvider : AppWidgetProvider() {
     views.setTextViewText(R.id.widget_title, "Top Saved Resorts")
     views.setTextViewText(R.id.widget_badge, if (count > 0) "$count" else "VS")
     views.setTextViewText(R.id.widget_detail, lines)
+    applyCardScale(views, options)
+    // saved hotels as rows with their scores and brand logos, as many as fit
+    val rowsShown = fillHotelRows(context, views, jsonList(list), options, 3100)
+    views.setViewVisibility(R.id.widget_detail, if (rowsShown) View.GONE else View.VISIBLE)
     views.setOnClickPendingIntent(R.id.widget_root, deepLinkPendingIntent(context, "stayodds://compare", 103))
     manager.updateAppWidget(id, views)
   }
@@ -379,6 +464,8 @@ class LatestFilmedWidgetProvider : AppWidgetProvider() {
 
   private fun render(context: Context, manager: AppWidgetManager, id: Int, options: Bundle?) {
     val views = RemoteViews(context.packageName, R.layout.stayodds_widget_card)
+    views.removeAllViews(R.id.widget_rows)
+    views.setViewVisibility(R.id.widget_rows, View.GONE)
     val film = readSnapshot(context)?.optJSONObject("latestFilm")
 
     val title = film?.optString("title")?.takeIf { it.isNotBlank() } ?: "Latest Uncharted Itinerary Stay"
@@ -391,6 +478,7 @@ class LatestFilmedWidgetProvider : AppWidgetProvider() {
     views.setTextViewText(R.id.widget_badge, odds)
     views.setTextViewText(R.id.widget_detail, "▶ Watch our latest luxury hotel review")
     views.setOnClickPendingIntent(R.id.widget_root, deepLinkPendingIntent(context, link, 104))
+    applyCardScale(views, options)
     manager.updateAppWidget(id, views)
   }
 }
@@ -420,6 +508,8 @@ class DriveHotelWidgetProvider : AppWidgetProvider() {
 
   private fun render(context: Context, manager: AppWidgetManager, id: Int) {
     val views = RemoteViews(context.packageName, R.layout.stayodds_widget_card)
+    views.removeAllViews(R.id.widget_rows)
+    views.setViewVisibility(R.id.widget_rows, View.GONE)
     val trip = readSnapshot(context)?.optJSONObject("upcomingTrip")
     val stops = trip?.optJSONArray("stops")
     // the next stay: the first stop whose check-in is today or later (else the first stop)
@@ -449,6 +539,7 @@ class DriveHotelWidgetProvider : AppWidgetProvider() {
     val click = if (!lat.isNaN() && !lng.isNaN() && !(lat == 0.0 && lng == 0.0)) navigationIntent(context, lat, lng, name, 106)
       else deepLinkPendingIntent(context, "stayodds://trips", 106)
     views.setOnClickPendingIntent(R.id.widget_root, click)
+    applyCardScale(views, manager.getAppWidgetOptions(id))
     manager.updateAppWidget(id, views)
   }
 }

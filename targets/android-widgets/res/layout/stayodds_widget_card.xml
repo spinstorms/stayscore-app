@@ -118,6 +118,16 @@
       android:textColor="#EFECE7"
       android:textSize="12sp" />
 
+    <!-- hotel rows (score, name, brand logo), sized to fill the widget; replaces the plain text list -->
+    <LinearLayout
+      android:id="@+id/widget_rows"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_marginTop="6dp"
+      android:layout_weight="1"
+      android:orientation="vertical"
+      android:visibility="gone" />
+
     <LinearLayout
       android:id="@+id/widget_nav_bar"
       android:layout_width="match_parent"
