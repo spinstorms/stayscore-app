@@ -26,6 +26,8 @@ export interface TripRouteMapProps {
   journeys?: TripJourney[];
   /** native only: "Edit" on a flight's details card */
   onEditJourney?: (journey: TripJourney) => void;
+  /** native only: half-folded (tent / tabletop) map-first glance view; ignored on web */
+  glance?: boolean;
 }
 
 /** Same shape as the native map's journeys (TripRouteMap.native.tsx). */
