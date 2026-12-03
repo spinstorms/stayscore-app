@@ -1440,6 +1440,25 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         hasStarlink,
         statusLabel: 'CHECK-IN',
         targetTimestampMs: targetMs,
+        // 1.3 builds draw the flight path and the hotel photo
+        ...(flying && leg?.fromCode && leg?.toCode
+          ? (() => {
+              const lt = legTimes(leg, homeZone);
+              return {
+                fromCode: leg.fromCode,
+                toCode: leg.toCode,
+                fromCity: lt.departPlace,
+                toCity: lt.arrivePlace,
+                departTime: leg.departTime,
+                arriveTime: leg.arriveTime,
+                departAtMs: lt.depart?.getTime(),
+                arriveAtMs: lt.arrive && !lt.estimated ? lt.arrive.getTime() : undefined,
+                homeArrive: lt.arriveHome ? `${lt.arriveHome.replace(/\s*[+-]\d+d$/, '')} at home` : undefined,
+              };
+            })()
+          : {}),
+        imageKey: next.hotel.id,
+        nights: next.nights,
       });
       if (!silent || ok) showToast(ok ? 'Countdown added to your Lock Screen' : 'Turn on Live Activities for StayOdds in Settings');
       return;

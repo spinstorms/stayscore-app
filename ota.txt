@@ -127,3 +127,4 @@ Remove rating dates
 2026-12-03T18:56:19Z Per-device Home: iPhone near-you squares + trip box with map; Duo folded 2 rows; Duo open book / half-open layouts; top picks fill empty space
 2026-12-03T19:12:42Z Home layout fixes: demo card spacing, near-you spacing, top gap, trip box route, merged map pins, Score of the Day caption
 2026-12-03T19:21:03Z Trip box map shows the whole route; smaller top gap on iPad and unfolded Duo
+2026-12-03T19:31:05Z Live Activity data for the 1.3 redesign: route, times, hotel photo (ignored by current builds)

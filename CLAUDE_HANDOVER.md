@@ -48,6 +48,7 @@ You're picking up StayOdds from a Claude cloud session. That session and you sha
 - N6: photo complications.
 - N7: crash on iOS 27.3 beta (CFNetwork/SDWebImage, from expo-image) plus crash reporting.
 - N8: Dynamic Island compact layout on the Duo (icon on the leading side; monospaced `Text(timerInterval:)` on the trailing side with minimumScaleFactor).
+- N9 **Live Activity redesign (code already in the branch, needs the build):** `targets/widgets/StayOddsLiveActivity.swift` rewritten: Flighty-style curved flight path (flown part in coral, plane rotated along the curve, system ProgressView bar underneath so it keeps moving), LHR/BKK codes with times and cities, destination hotel photo behind the card (App Group `widget-images/<hotelId>.jpg`, else bundled `widget_<region>.jpg`), Lands-in / Departs-in timer, "09:00 at home"; drive-to-hotel version with the hotel photo + score; Dynamic Island expanded = route + path, compact = plane icon + timer (also fixes N8), minimal = progress ring with plane. New optional fields in `StayOddsLiveActivityAttributes.swift` (both copies: targets/widgets and modules/stayodds-widget-bridge/ios, keep them identical) and read in the bridge's `startLiveActivity`. JS already sends them (demo + planner), older builds ignore them. **Compile it in Xcode first: it was written without a Swift compiler.** Mock-up: promo-artwork/live-activity/live-activity-redesign.png.
 - The new store screenshots.
 - Native modules worth adding while building: `expo-linear-gradient` (Home tiles currently use stacked Views instead).
 

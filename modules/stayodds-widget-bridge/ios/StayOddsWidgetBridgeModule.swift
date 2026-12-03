@@ -247,19 +247,33 @@ public class StayOddsWidgetBridgeModule: Module {
         let targetMs = (payload["targetTimestampMs"] as? Double) ?? (Date().addingTimeInterval(3600 * 4).timeIntervalSince1970 * 1000.0)
         let targetDate = Date(timeIntervalSince1970: targetMs / 1000.0)
 
+        func str(_ k: String) -> String? { (payload[k] as? String).flatMap { $0.isEmpty ? nil : $0 } }
+        func date(_ k: String) -> Date? { (payload[k] as? Double).map { Date(timeIntervalSince1970: $0 / 1000.0) } }
         let attrs = StayOddsTripAttributes(
           tripName: tripName,
           title: title,
           flightCode: flightCode,
           mode: mode,
-          deepLink: deepLink
+          deepLink: deepLink,
+          fromCode: str("fromCode"),
+          toCode: str("toCode"),
+          fromCity: str("fromCity"),
+          toCity: str("toCity"),
+          departTime: str("departTime"),
+          arriveTime: str("arriveTime"),
+          imageKey: str("imageKey"),
+          regionKey: str("regionKey"),
+          nights: payload["nights"] as? Int
         )
         let state = StayOddsTripAttributes.ContentState(
           subtitle: subtitle,
           targetDate: targetDate,
           stayOdds: stayOdds,
           hasStarlink: hasStarlink,
-          statusLabel: statusLabel
+          statusLabel: statusLabel,
+          departAt: date("departAtMs"),
+          arriveAt: date("arriveAtMs"),
+          homeArrive: str("homeArrive")
         )
         let content = ActivityContent(state: state, staleDate: targetDate.addingTimeInterval(3600))
         _ = try? Activity<StayOddsTripAttributes>.request(attributes: attrs, content: content, pushType: nil)

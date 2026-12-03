@@ -88,6 +88,20 @@ export async function startDemoLive(): Promise<boolean> {
       deepLink: 'stayodds://trips',
       statusLabel: 'DEMO',
       targetTimestampMs: target,
+      // a pretend flight already 30 minutes in, so the plane is on its way along the path
+      fromCode: 'LHR',
+      toCode: 'BKK',
+      fromCity: 'London',
+      toCity: 'Bangkok',
+      departTime: '21:35',
+      arriveTime: '15:00',
+      departAtMs: Date.now() - 30 * 60000,
+      arriveAtMs: target,
+      homeArrive: '09:00 at home',
+      imageKey: 'capella-bangkok',
+      regionKey: 'maldives',
+      stayOdds: 94,
+      nights: 3,
     });
   } else if (Platform.OS === 'android') {
     ok = await startAndroidLiveFlightNotification({

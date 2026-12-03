@@ -247,6 +247,19 @@ export interface LiveActivityPayload {
   hasStarlink?: boolean;
   statusLabel?: string;
   targetTimestampMs: number;
+  /** 1.3 builds: the flight path and the destination photo (older builds ignore these) */
+  fromCode?: string;
+  toCode?: string;
+  fromCity?: string;
+  toCity?: string;
+  departTime?: string;
+  arriveTime?: string;
+  departAtMs?: number;
+  arriveAtMs?: number;
+  homeArrive?: string;
+  imageKey?: string;
+  regionKey?: string;
+  nights?: number;
 }
 
 export interface MaterialYouPalette {
