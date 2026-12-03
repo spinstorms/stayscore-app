@@ -25,6 +25,21 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
       const id = q.id;
       return id ? `/hotel/${id}` : '/';
     }
+    // The Drive widget (and older widgets) hand over an Apple Maps link ("maps://?daddr=lat,lng&q=Hotel").
+    // iOS opens StayOdds with it, and the router used to read q= as a search. Go straight to the maps app instead.
+    if (/^maps:|maps\.apple\.com|[?&]daddr=/i.test(path)) {
+      const qs = path.includes('?') ? path.slice(path.indexOf('?') + 1) : '';
+      const q: Record<string, string> = {};
+      for (const part of qs.split('&')) {
+        const [k, v = ''] = part.split('=');
+        if (k) q[decodeURIComponent(k)] = decodeURIComponent(v.replace(/\+/g, ' '));
+      }
+      const [la, ln] = (q.daddr || q.ll || '').split(',');
+      const lat = Number(la);
+      const lng = Number(ln);
+      if (la && ln && Number.isFinite(lat) && Number.isFinite(lng)) void openDirections(lat, lng, q.q || undefined);
+      return '/my-trips';
+    }
   } catch {
     // fall through to normal routing
   }
