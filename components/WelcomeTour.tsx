@@ -190,7 +190,8 @@ export function WelcomeTour() {
 
   return (
     <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={() => void finish(false)}>
-      <View style={[styles.backdrop, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}>
+      {/* side insets too: the iPhone Duo outer screen puts the camera and status bar on the right edge */}
+      <View style={[styles.backdrop, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24, paddingLeft: insets.left + 22, paddingRight: insets.right + 22 }]}>
         <View style={[styles.card, { backgroundColor: isDark ? '#1C1916' : '#FFFFFF' }]}>
           <Pressable
             style={styles.skip}

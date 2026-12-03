@@ -247,7 +247,10 @@ function PhotoTile({
           <Text style={{ color: '#FF8B5E', fontSize: height > 270 ? 50 : 42, fontWeight: '900', letterSpacing: -1.5 }} numberOfLines={1} adjustsFontSizeToFit>
             {pct != null ? `${pct}%` : '—'}
           </Text>
-          <Text style={{ color: '#F4EDE3', fontSize: 10.5, fontWeight: '900' }}>{caption}</Text>
+          {/* narrow tiles (Duo outer screen, small phones): shrink the caption instead of letting it run off the photo */}
+          <Text style={{ color: '#F4EDE3', fontSize: 10.5, fontWeight: '900', flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+            {caption}
+          </Text>
         </View>
       </View>
       <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12 }}>
