@@ -25,6 +25,8 @@ jobs:
           echo "installing: $PKGS"
           # app.config.js is dynamic, so expo install can't add config plugins itself and exits 1: add them by hand afterwards
           npx expo install $PKGS -- --legacy-peer-deps || true
+      - name: Re-sync the lockfile the normal way (the update and build workflows run plain npm ci)
+        run: npm install --package-lock-only --no-audit --no-fund
       - name: Commit
         run: |
           if git diff --quiet package.json package-lock.json; then echo "nothing changed"; exit 0; fi
