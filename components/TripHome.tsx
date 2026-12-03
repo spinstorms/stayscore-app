@@ -847,7 +847,7 @@ export function TripHome() {
 
                 {twoCol ? (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-                    {topRatedHotels.slice(0, width >= 1024 ? 8 : 4).map(({ hotel: h, odds }) => (
+                    {topRatedHotels.slice(0, duoOpen ? 2 : width >= 1024 ? 8 : 4).map(({ hotel: h, odds }) => (
                       <Pressable
                         key={h.id}
                         onPress={() => open(h)}

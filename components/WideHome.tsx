@@ -50,7 +50,7 @@ export function useNextFlight(trips: TripCollection[]): NextFlight | null {
 }
 
 /** Dark card: next flight's departure time, route and landing, then the trip it belongs to with its score. */
-export function NextFlightCard({ hotels, trips, onOpen }: { hotels: Hotel[]; trips: TripCollection[]; onOpen: () => void }) {
+export function NextFlightCard({ hotels, trips, onOpen, fill = false }: { hotels: Hotel[]; trips: TripCollection[]; onOpen: () => void; fill?: boolean }) {
   const next = useNextFlight(trips);
   const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
   const trip = next ? trips.find((tr) => tr.id === next.tripId) : undefined;
@@ -72,13 +72,13 @@ export function NextFlightCard({ hotels, trips, onOpen }: { hotels: Hotel[]; tri
       }}
       accessibilityRole="button"
       android_ripple={{ color: 'rgba(255,255,255,0.12)' }}
-      style={{ backgroundColor: Platform.OS === 'android' ? '#2A211C' : '#141210', borderRadius: Platform.OS === 'android' ? 28 : 22, padding: 16, overflow: 'hidden', minHeight: 170, justifyContent: 'flex-end' }}
+      style={{ backgroundColor: Platform.OS === 'android' ? '#2A211C' : '#141210', borderRadius: Platform.OS === 'android' ? 28 : 22, padding: 16, overflow: 'hidden', minHeight: 170, justifyContent: 'flex-end', flex: fill ? 1 : undefined }}
     >
       {cover ? (
         <>
           <ExpoImage source={resolveHotelPhotoSource(cover.id, cover.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
           <View style={StyleSheet.absoluteFill} pointerEvents="none">
-            {[0.35, 0.2, 0.15, 0.3, 0.55, 0.75, 0.86].map((o, i) => (
+            {[0.45, 0.35, 0.4, 0.6, 0.78, 0.88, 0.92].map((o, i) => (
               <View key={i} style={{ flex: 1, backgroundColor: `rgba(12,10,8,${o})` }} />
             ))}
           </View>
@@ -504,18 +504,19 @@ export function DuoHomeTop({ hotels, detailedHotels, trips, topPicks, onOpenHote
   if (mode === 'book') {
     const mapH = Math.max(300, Math.round(screenH * 0.5));
     return (
-      <View style={{ flexDirection: 'row', gap: Math.max(16, gap), marginTop: 14, marginBottom: 18 }}>
+      // both halves end level: the flight card (on the destination photo) grows to fill the left page
+      <View style={{ flexDirection: 'row', gap: Math.max(16, gap), marginTop: 14, marginBottom: 18, alignItems: 'stretch' }}>
         <View style={{ flex: 1, gap: 12 }}>
           <View style={{ flexDirection: 'row' }}>
             <TripMapTile hotels={hotels} trips={trips} height={mapH} onOpen={onOpenTrips} flex={1} />
           </View>
-          <NextFlightCard hotels={hotels} trips={trips} onOpen={onOpenTrips} />
+          <NextFlightCard hotels={hotels} trips={trips} onOpen={onOpenTrips} fill />
         </View>
         <View style={{ flex: 1 }}>
           <View style={{ flexDirection: 'row' }}>
-            <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={210} />
+            <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={Math.max(240, Math.round(screenH * 0.36))} />
           </View>
-          <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} squares={6} columns={3} fillWith={topPicks} />
+          <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} squares={3} columns={3} fillWith={topPicks} />
         </View>
       </View>
     );
