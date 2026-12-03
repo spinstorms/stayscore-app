@@ -14,6 +14,7 @@ import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import type { TransportLeg } from '../lib/tripExport';
 import FlightTimesStrip from './FlightTimesStrip';
 import FlightPassCard from './FlightPassCard';
+import { FlipClock } from './FlipClock';
 import { alongRoute, smoothFlightPath } from '../lib/flightPath';
 
 const IOS = process.env.EXPO_OS === 'ios' && parseInt(String(Platform.Version), 10) >= 17;
@@ -342,10 +343,8 @@ export function TripRouteMap({
   // the full flight card only opens by itself from 24 hours before take-off (or in the air); before that it's a slim pill
   const curDepartMs = cur?.lt.depart?.getTime();
   const flightSoon = Boolean(cur && (typeof cur.j.progress === 'number' || (curDepartMs && curDepartMs - Date.now() < 24 * 3600000)));
-  // only when "soon" flips (not when paging between flights), so a tap on the pager never snaps it shut
-  useEffect(() => {
-    setFlightsOpen(flightSoon);
-  }, [flightSoon]);
+  // the corner flip clock stays as it is (open or mini, the user's choice); the full card opens only on a tap
+  void flightSoon;
   const flightCountdown = (() => {
     if (!cur) return '';
     if (typeof cur.j.progress === 'number') return 'in the air';
@@ -724,23 +723,16 @@ export function TripRouteMap({
         </View>
       ) : null}
       {(fullBleed || fillParent) && !glance && !pickedJourney && upcoming.length && !flightsOpen ? (
-        <Pressable
-          onPress={() => {
-            lightImpact();
-            setFlightsOpen(true);
-          }}
-          style={[styles.flightPill, { top: safe.top + 178, right: 12 + rightInset, backgroundColor: isDark ? 'rgba(21,17,15,0.92)' : 'rgba(255,255,255,0.94)', borderColor: sc.border }]}
-          accessibilityRole="button"
-          accessibilityLabel={`Next flight ${(cur.j.leg as TransportLeg).carrier || ''} ${cur.j.from.code || ''} to ${cur.j.to.code || ''}, ${flightCountdown}. Show details`}
-        >
-          <Ionicons name="airplane" size={12} color={isDark ? '#38BDF8' : '#0284C7'} />
-          <Text style={{ color: sc.ink, fontWeight: '900', fontSize: 12 }} numberOfLines={1}>
-            {[(cur.j.leg as TransportLeg).carrier, cur.j.from.code && cur.j.to.code ? `${cur.j.from.code}→${cur.j.to.code}` : null].filter(Boolean).join(' · ')}
-          </Text>
-          {flightCountdown ? <Text style={{ color: isDark ? '#B9AFA4' : '#5B544C', fontWeight: '800', fontSize: 11.5 }}>{flightCountdown}</Text> : null}
-          {upcoming.length > 1 ? <Text style={{ color: isDark ? '#B9AFA4' : '#5B544C', fontWeight: '800', fontSize: 11 }}>{`+${upcoming.length - 1}`}</Text> : null}
-          <Ionicons name="chevron-down" size={13} color={sc.ink} />
-        </Pressable>
+        <FlipClock
+          lt={cur.lt}
+          carrier={(cur.j.leg as TransportLeg).carrier}
+          toCode={cur.j.to.code}
+          inAir={typeof cur.j.progress === 'number'}
+          countdown={flightCountdown}
+          top={safe.top + 178}
+          right={12 + rightInset}
+          onOpenCard={() => setFlightsOpen(true)}
+        />
       ) : null}
       {(fullBleed || fillParent) && !glance && !pickedJourney && upcoming.length && flightsOpen ? (
         <View style={[styles.flightCard, { top: safe.top + 178, right: 12 + rightInset, paddingVertical: 10, backgroundColor: isDark ? '#15110F' : '#FFFFFF', borderColor: sc.border }]}>
