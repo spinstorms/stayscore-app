@@ -197,14 +197,16 @@ export function FlipClock({
       >
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 3, marginTop: 7 }}>
           <Tiles text={inAir && left ? left : local} big />
-          {!inAir && localDay ? <Text style={styles.dayTag}>{localDay}</Text> : null}
         </View>
         {inAir ? (
           <View style={styles.track}>
             <View style={[styles.trackFill, { width: `${Math.round(pct * 100)}%` as `${number}%` }]} />
           </View>
         ) : (
-          <Text style={styles.sub}>{`${est ? '≈ ' : ''}Local time${place ? ` · ${place}` : ''}`}</Text>
+          <Text style={styles.sub}>
+            {`${est ? '≈ ' : ''}Local time${place ? ` · ${place}` : ''}`}
+            {localDay ? <Text style={styles.dayTag}>{`  ${localDay === '+1d' ? 'next day' : localDay === '-1d' ? 'day before' : localDay}`}</Text> : null}
+          </Text>
         )}
         {inAir ? <Text style={styles.sub}>{`Lands ${local}${place ? ` ${place}` : ''}`}</Text> : null}
         {home ? (

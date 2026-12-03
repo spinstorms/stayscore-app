@@ -60,6 +60,8 @@ export function NextFlightCard({ hotels, trips, onOpen }: { hotels: Hotel[]; tri
     .map((h) => computeStayOdds(h).greatStayOdds)
     .filter((x): x is number => typeof x === 'number');
   const tripScore = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
+  // the hotel you're flying to (the trip's first stop) as the card's picture
+  const cover = trip ? trip.hotelIds.map((id) => byId.get(id)).find((h): h is Hotel => Boolean(h)) : undefined;
   const days = next ? Math.floor((new Date(next.leg.date + 'T00:00:00').getTime() - new Date(new Date().toDateString()).getTime()) / 86400000) : null;
   const when = days == null ? '' : days <= 0 ? t('TODAY') : days === 1 ? t('TOMORROW') : `${t('IN')} ${days} ${t('DAYS')}`;
   return (
@@ -70,8 +72,18 @@ export function NextFlightCard({ hotels, trips, onOpen }: { hotels: Hotel[]; tri
       }}
       accessibilityRole="button"
       android_ripple={{ color: 'rgba(255,255,255,0.12)' }}
-      style={{ backgroundColor: Platform.OS === 'android' ? '#2A211C' : '#141210', borderRadius: Platform.OS === 'android' ? 28 : 22, padding: 16 }}
+      style={{ backgroundColor: Platform.OS === 'android' ? '#2A211C' : '#141210', borderRadius: Platform.OS === 'android' ? 28 : 22, padding: 16, overflow: 'hidden', minHeight: 170, justifyContent: 'flex-end' }}
     >
+      {cover ? (
+        <>
+          <ExpoImage source={resolveHotelPhotoSource(cover.id, cover.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+          <View style={StyleSheet.absoluteFill} pointerEvents="none">
+            {[0.35, 0.2, 0.15, 0.3, 0.55, 0.75, 0.86].map((o, i) => (
+              <View key={i} style={{ flex: 1, backgroundColor: `rgba(12,10,8,${o})` }} />
+            ))}
+          </View>
+        </>
+      ) : null}
       {next ? (
         <>
           <Text style={{ color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 1 }} numberOfLines={1}>
@@ -123,6 +135,7 @@ export function TripMapTile({ hotels, trips, height, onOpen, flex = 1.55, childr
         height={height}
         bottomInset={12}
         glance={glance}
+        satellite
         onOpenFullMap={onOpen}
         onSelectStop={onOpen}
       />
@@ -295,6 +308,18 @@ type TopProps = {
 
 /** iPhone Home top: near-you squares, Score of the Day, then the trip box with its map and flight. */
 export function PhoneHomeTop({ hotels, detailedHotels, trips, topPicks, onOpenHotel, onOpenTrips, rows = 1 }: TopProps & { rows?: number }) {
+  if (rows > 1) {
+    // folded Duo: one row of near-you squares, then two big photo tiles side by side
+    return (
+      <View>
+        <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} squares={3} columns={3} fillWith={topPicks} />
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 16, marginBottom: 16 }}>
+          <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={270} />
+          <TripPhotoTile hotels={hotels} trips={trips} onOpenTrips={onOpenTrips} height={270} showFlight />
+        </View>
+      </View>
+    );
+  }
   return (
     <View>
       <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} squares={3 * rows} columns={3} fillWith={topPicks} />
@@ -320,7 +345,7 @@ export function DuoHomeTop({ hotels, detailedHotels, trips, topPicks, onOpenHote
   if (mode === 'book') {
     const mapH = Math.max(300, Math.round(screenH * 0.5));
     return (
-      <View style={{ flexDirection: 'row', gap: Math.max(16, gap), marginBottom: 18 }}>
+      <View style={{ flexDirection: 'row', gap: Math.max(16, gap), marginTop: 14, marginBottom: 18 }}>
         <View style={{ flex: 1, gap: 12 }}>
           <View style={{ flexDirection: 'row' }}>
             <TripMapTile hotels={hotels} trips={trips} height={mapH} onOpen={onOpenTrips} flex={1} />

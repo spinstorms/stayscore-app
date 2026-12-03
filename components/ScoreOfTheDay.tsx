@@ -267,7 +267,7 @@ function PhotoTile({
 
 /** The trip Home features (your first own trip, else the example), its stops, average score and days to go. */
 export function useHomeTrip(hotels: Hotel[], trips: TripCollection[], skip = 0) {
-  const [tripInfo, setTripInfo] = useState<{ days: number | null; flight?: string }>({ days: null });
+  const [tripInfo, setTripInfo] = useState<{ days: number | null; flight?: string; leg?: { carrier?: string; departTime?: string; fromCode?: string; toCode?: string } }>({ days: null });
   const own = trips.filter((tr) => tr.id !== 'trip_showcase_asia_maldives' && tr.hotelIds.length > 0);
   const withStops = [...own, ...trips.filter((tr) => tr.id === 'trip_showcase_asia_maldives' && tr.hotelIds.length > 0)];
   const trip = withStops[skip];
@@ -279,7 +279,7 @@ export function useHomeTrip(hotels: Hotel[], trips: TripCollection[], skip = 0) 
         const m = raw ? JSON.parse(raw)?.[tripId] : null;
         const start = m?.startDate ? new Date(`${m.startDate}T12:00:00`).getTime() : NaN;
         const days = Number.isFinite(start) ? Math.ceil((start - Date.now()) / 86400000) : null;
-        setTripInfo({ days, flight: m?.arrivalLeg?.carrier || undefined });
+        setTripInfo({ days, flight: m?.arrivalLeg?.carrier || undefined, leg: m?.arrivalLeg?.mode === 'flight' ? m.arrivalLeg : undefined });
       })
       .catch(() => undefined);
   }, [tripId]);
@@ -287,7 +287,7 @@ export function useHomeTrip(hotels: Hotel[], trips: TripCollection[], skip = 0) 
   const stops = (trip?.hotelIds ?? []).map((id) => byId.get(id)).filter((h): h is Hotel => Boolean(h));
   const scores = stops.map((h) => computeStayOdds(h).greatStayOdds).filter((x): x is number => typeof x === 'number');
   const tripScore = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
-  return { trip, stops, tripScore, days: tripInfo.days, flight: tripInfo.flight };
+  return { trip, stops, tripScore, days: tripInfo.days, flight: tripInfo.flight, leg: tripInfo.leg };
 }
 
 export function SotdPhotoTile({ hotels, onOpenHotel, height = 250 }: { hotels: Hotel[]; onOpenHotel: (h: Hotel) => void; height?: number }) {
@@ -308,15 +308,17 @@ export function SotdPhotoTile({ hotels, onOpenHotel, height = 250 }: { hotels: H
   );
 }
 
-export function TripPhotoTile({ hotels, trips, onOpenTrips, height = 250, skip = 0, label }: {
+export function TripPhotoTile({ hotels, trips, onOpenTrips, height = 250, skip = 0, label, showFlight = false }: {
   hotels: Hotel[];
   trips: TripCollection[];
   onOpenTrips: () => void;
   height?: number;
   skip?: number;
   label?: string;
+  /** show the trip's first flight (time, code, route) under the name */
+  showFlight?: boolean;
 }) {
-  const { trip, stops, tripScore, days, flight } = useHomeTrip(hotels, trips, skip);
+  const { trip, stops, tripScore, days, flight, leg } = useHomeTrip(hotels, trips, skip);
   if (!trip) return null;
   const first = stops[0];
   const when = days == null ? '' : days > 0 ? ` · ${days} ${days === 1 ? t('DAY') : t('DAYS')}` : days === 0 ? ` · ${t('TODAY')}` : '';
@@ -327,7 +329,11 @@ export function TripPhotoTile({ hotels, trips, onOpenTrips, height = 250, skip =
       pct={tripScore}
       caption={t('TRIP')}
       title={trip.name}
-      sub={[first?.name, flight].filter(Boolean).join(' · ') || `${stops.length} ${t('hotels')}`}
+      sub={
+        showFlight && leg?.departTime
+          ? `✈ ${leg.departTime} · ${[leg.carrier, leg.fromCode && leg.toCode ? `${leg.fromCode} → ${leg.toCode}` : null].filter(Boolean).join(' · ')}`
+          : [first?.name, flight].filter(Boolean).join(' · ') || `${stops.length} ${t('hotels')}`
+      }
       height={height}
       onPress={onOpenTrips}
       a11y={`${trip.name}. ${t('Trip score')} ${tripScore ?? ''} percent`}

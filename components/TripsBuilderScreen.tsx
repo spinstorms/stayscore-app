@@ -32,6 +32,7 @@ import { t } from '../lib/i18n';
 import { getBestMonths, getMonthShortName, isBestInMonth } from '../lib/insights';
 import { useAdaptiveLayout, useAndroidBarSpace, useFoldablePosture, useRailInsets } from '../lib/layout';
 import { computeStayOdds } from '../lib/scoring';
+import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { SHOWCASE_TRIP_ID, useStayOdds, type TripCollection } from '../lib/store';
 import { useThemeColors } from '../lib/theme';
 import {
@@ -1958,74 +1959,81 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
 
         {/* Compact Hero Scoreboard: % StayOdds + Live Total */}
         <View style={[styles.summaryCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder, padding: 10, gap: 8 }]}>
-          <View style={[styles.heroStatsGrid, { gap: 8 }]}>
-            <View
-              style={[
-                styles.heroStatTile,
-                {
-                  paddingVertical: 8,
-                  paddingHorizontal: 10,
-                  backgroundColor: isDark ? '#2B1F19' : '#FFF3EA',
-                  borderColor: isDark ? '#543322' : '#F6C5A8',
-                },
-              ]}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
-                <Text style={[styles.heroStatBig, { color: sc.orange, fontSize: 22, lineHeight: 26 }]}>
-                  {avgOdds != null ? `${avgOdds}%` : '—'}
-                </Text>
-                <Text style={[styles.heroStatLbl, { color: sc.deep }]}>STAYODDS</Text>
-              </View>
-              <Text style={[styles.heroStatSub, { color: sc.sub }]} numberOfLines={1}>
-                {orderedStopHotels.length} {orderedStopHotels.length === 1 ? 'stop' : 'stops'} · {totalNights}n
+          {/* Photo hero: the trip's hotels side by side, the trip score big, live total and each stop's score */}
+          <View style={{ height: 168, borderRadius: 18, overflow: 'hidden', backgroundColor: '#1D1916' }}>
+            <View style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>
+              {orderedStopHotels.slice(0, 4).map((h) => (
+                <Image key={h.id} source={resolveHotelPhotoSource(baseHotelId(h.id), h.thumbnail)} style={{ flex: 1, height: '100%' }} contentFit="cover" cachePolicy="memory-disk" />
+              ))}
+            </View>
+            <View style={StyleSheet.absoluteFill} pointerEvents="none">
+              {[0.7, 0.45, 0.2, 0.15, 0.35, 0.65, 0.85].map((o, i) => (
+                <View key={i} style={{ flex: 1, backgroundColor: `rgba(12,10,8,${o})` }} />
+              ))}
+            </View>
+            <View style={{ position: 'absolute', left: 14, top: 10 }}>
+              <Text style={{ color: '#FFB38F', fontSize: 10.5, fontWeight: '900', letterSpacing: 1 }}>{t('TRIP STAYODDS')}</Text>
+              <Text style={{ color: '#FF8B5E', fontSize: 46, fontWeight: '900', letterSpacing: -1.5, lineHeight: 50 }}>{avgOdds != null ? `${avgOdds}%` : '—'}</Text>
+              <Text style={{ color: '#F4EDE3', fontSize: 12, fontWeight: '700' }} numberOfLines={1}>
+                {orderedStopHotels.length} {orderedStopHotels.length === 1 ? t('stop') : t('stops')} · {totalNights} {totalNights === 1 ? t('night') : t('nights')}
               </Text>
             </View>
-
             <Pressable
               onPress={() => {
                 lightImpact();
                 if (hasLiveCapable) fetchLiveRatesForTrip(true);
                 else setCurrencyMenuOpen(true);
               }}
-              style={[
-                styles.heroStatTile,
-                {
-                  paddingVertical: 8,
-                  paddingHorizontal: 10,
-                  backgroundColor: liveCount > 0 ? sc.okBg : sc.pillBg,
-                  borderColor: liveCount > 0 ? sc.okText : sc.cardBorder,
-                },
-              ]}
+              accessibilityRole="button"
+              style={{
+                position: 'absolute',
+                right: 12,
+                top: 12,
+                maxWidth: '50%',
+                backgroundColor: liveCount > 0 ? 'rgba(16,185,129,0.92)' : 'rgba(20,18,16,0.82)',
+                borderRadius: 16,
+                paddingHorizontal: 12,
+                paddingVertical: 8,
+                alignItems: 'flex-end',
+              }}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%', overflow: 'hidden' }}>
-                {fetchingLive ? <ActivityIndicator size="small" color={sc.okText} /> : null}
-                <Text
-                  style={[
-                    styles.heroPriceBig,
-                    {
-                      color: liveCount > 0 ? sc.okText : sc.ink,
-                      flexShrink: 1,
-                      fontSize: estimatedTotalLocal != null ? 21 : 16,
-                      lineHeight: 26,
-                    },
-                  ]}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.68}
-                >
-                  {estimatedTotalLocal != null ? fmtLocal(estimatedTotalLocal) : 'Add dates'}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                {fetchingLive ? <ActivityIndicator size="small" color="#FFFFFF" /> : null}
+                <Text style={{ color: '#FFFFFF', fontSize: estimatedTotalLocal != null ? 22 : 15, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                  {estimatedTotalLocal != null ? fmtLocal(estimatedTotalLocal) : t('Add dates')}
                 </Text>
               </View>
-              <Text style={[styles.heroStatSub, { color: liveCount > 0 ? sc.okText : sc.sub }]} numberOfLines={1}>
+              <Text style={{ color: 'rgba(255,255,255,0.88)', fontSize: 11, fontWeight: '700' }} numberOfLines={1}>
                 {fetchingLive
-                  ? 'Checking live…'
+                  ? t('Checking live…')
                   : liveCount > 0
-                  ? `Live · ${liveCount}/${schedule.length} · ${currency}`
+                  ? `${t('Live')} · ${liveCount}/${schedule.length} · ${currency}`
                   : hasLiveCapable
-                  ? 'Tap for live prices'
+                  ? t('Tap for live prices')
                   : `${currency} · ${totalNights}n`}
               </Text>
             </Pressable>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ position: 'absolute', left: 0, right: 0, bottom: 10 }}
+              contentContainerStyle={{ gap: 6, paddingHorizontal: 12 }}
+            >
+              {orderedStopHotels.map((h, i) => {
+                const o = computeStayOdds(h).greatStayOdds;
+                return (
+                  <View key={h.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(20,18,16,0.78)', borderRadius: 999, paddingVertical: 4, paddingLeft: 4, paddingRight: 10 }}>
+                    <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: '#E8501A', alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900' }}>{i + 1}</Text>
+                    </View>
+                    <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800', maxWidth: 130 }} numberOfLines={1}>
+                      {h.name}
+                    </Text>
+                    {o != null ? <Text style={{ color: '#FF8B5E', fontSize: 12, fontWeight: '900' }}>{o}%</Text> : null}
+                  </View>
+                );
+              })}
+            </ScrollView>
           </View>
 
           {/* Compact Controls Row */}

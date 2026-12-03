@@ -41,6 +41,8 @@ export interface TripRouteMapProps {
   onEditJourney?: (j: TripJourney) => void;
   /** half-folded (tent / tabletop) glance view: just the map, scores only on pins, no cards or buttons */
   glance?: boolean;
+  /** satellite photo map (Home tiles) */
+  satellite?: boolean;
 }
 
 export interface TripJourneyPoint {
@@ -88,6 +90,7 @@ export function TripRouteMap({
   journeys = [],
   onEditJourney,
   glance = false,
+  satellite = false,
 }: TripRouteMapProps) {
   const { isDark } = useThemeColors();
   const homeZone = useHomeTimeZone();
@@ -427,7 +430,7 @@ export function TripRouteMap({
 
   const summaryBits = [
     `${stops.length} ${stops.length === 1 ? 'Stop' : 'Stops'}`,
-    `${totalNights} ${totalNights === 1 ? 'Night' : 'Nights'}`,
+    totalNights > 0 ? `${totalNights} ${totalNights === 1 ? 'Night' : 'Nights'}` : null,
     estimatedTotalLabel
       ? `Est. ${estimatedTotalLabel}`
       : estimatedTotal != null && estimatedTotal > 0
@@ -544,7 +547,7 @@ export function TripRouteMap({
             }
           }}
           properties={{
-            mapType: (fullBleed || fillParent ? 'HYBRID' : 'STANDARD') as never,
+            mapType: (satellite || fullBleed || fillParent ? 'HYBRID' : 'STANDARD') as never,
             elevation: 'REALISTIC' as never,
           }}
           uiSettings={{
@@ -623,7 +626,7 @@ export function TripRouteMap({
               onSelectStop(found);
             }
           }}
-          properties={{ mapType: 'NORMAL' as never }}
+          properties={{ mapType: (satellite ? 'HYBRID' : 'NORMAL') as never }}
           uiSettings={{
             compassEnabled: false,
             mapToolbarEnabled: false,

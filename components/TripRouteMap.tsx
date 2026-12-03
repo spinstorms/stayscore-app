@@ -28,6 +28,8 @@ export interface TripRouteMapProps {
   onEditJourney?: (journey: TripJourney) => void;
   /** native only: half-folded (tent / tabletop) map-first glance view; ignored on web */
   glance?: boolean;
+  /** native only: satellite photo map */
+  satellite?: boolean;
 }
 
 /** Same shape as the native map's journeys (TripRouteMap.native.tsx). */
