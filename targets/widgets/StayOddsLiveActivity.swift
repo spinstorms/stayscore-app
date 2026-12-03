@@ -33,7 +33,7 @@ private struct LiveModel {
   var phase: String {
     if let p = s.phase { return p }
     if a.mode == "stay" { return "stay" }
-    guard isFlight else { return "drive" }
+    guard isFlight else { return a.arrival == "drive" ? "drive" : "checkin" }
     if context.isStale || (arrive.map { $0 < Date() } ?? false) { return "landed" }
     if let d = depart, d > Date(), d.timeIntervalSinceNow < 45 * 60 { return "boarding" }
     return beforeDeparture ? "before" : "air"
@@ -392,6 +392,46 @@ private struct NightsLockScreen: View {
   }
 }
 
+/// No flight or drive planned: "Checking in at …" over a big photo of the hotel, its score and the countdown to check-in.
+@available(iOS 16.2, *)
+private struct CheckInLockScreen: View {
+  let m: LiveModel
+  var body: some View {
+    let n = m.a.nights ?? 0
+    VStack(alignment: .leading, spacing: 5) {
+      HStack(spacing: 6) {
+        Image(systemName: "key.fill").font(.system(size: 11, weight: .black)).foregroundStyle(LiveBrand.apricot)
+        Text("CHECK-IN · \(m.a.tripName.uppercased())").font(.system(size: 10, weight: .heavy)).foregroundStyle(LiveBrand.apricot).lineLimit(1)
+        Spacer(minLength: 4)
+        if let odds = m.s.stayOdds {
+          Text("\(odds)%")
+            .font(.system(size: 15, weight: .black, design: .rounded))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 8).padding(.vertical, 2)
+            .background(LiveBrand.coral, in: Capsule())
+        }
+      }
+      Text("Checking in at")
+        .font(.system(size: 12, weight: .semibold)).foregroundStyle(LiveBrand.sand)
+      Text(m.a.title)
+        .font(.system(size: 21, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+      HStack(alignment: .firstTextBaseline) {
+        Text(m.s.subtitle).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(.white.opacity(0.8)).lineLimit(1)
+        Spacer()
+        Text(timerInterval: Date()...max(Date(), m.s.targetDate), countsDown: true)
+          .font(.system(size: 20, weight: .black, design: .rounded)).foregroundStyle(LiveBrand.apricot).monospacedDigit()
+      }
+      if n > 0 {
+        HStack(spacing: 4) {
+          ForEach(0..<min(n, 10), id: \.self) { _ in Circle().fill(Color.white.opacity(0.6)).frame(width: 5, height: 5) }
+          Text("\(n) \(n == 1 ? "night" : "nights")").font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.75))
+        }
+      }
+    }
+    .padding(14)
+  }
+}
+
 // MARK: Widget
 
 @available(iOS 16.2, *)
@@ -402,13 +442,14 @@ struct StayOddsTripLiveActivity: Widget {
       Group {
         switch m.phase {
         case "stay": NightsLockScreen(m: m)
+        case "checkin": CheckInLockScreen(m: m)
         case "landed": LandedLockScreen(m: m)
         case "boarding" where m.hasRoute: BoardingLockScreen(m: m)
         default:
           if m.hasRoute { FlightLockScreen(m: m) } else { StayLockScreen(m: m) }
         }
       }
-      .background(PhotoBackdrop(image: (m.hasRoute || m.phase == "stay" || m.phase == "landed") ? m.photo : nil))
+      .background(PhotoBackdrop(image: (m.hasRoute || m.phase == "stay" || m.phase == "landed" || m.phase == "checkin") ? m.photo : nil))
       .activityBackgroundTint(LiveBrand.espresso)
       .activitySystemActionForegroundColor(.white)
       .widgetURL(URL(string: context.attributes.deepLink))
@@ -475,7 +516,7 @@ struct StayOddsTripLiveActivity: Widget {
         }
       } compactLeading: {
         // icon only, so narrow islands (the Duo) never squash the timer
-        Image(systemName: m.phase == "stay" ? "moon.stars.fill" : m.phase == "landed" ? "airplane.arrival" : m.isFlight ? "airplane" : "building.2.fill")
+        Image(systemName: m.phase == "checkin" ? "key.fill" : m.phase == "stay" ? "moon.stars.fill" : m.phase == "landed" ? "airplane.arrival" : m.isFlight ? "airplane" : "building.2.fill")
           .font(.system(size: 12, weight: .black))
           .foregroundStyle(m.phase == "landed" ? LiveBrand.emerald : LiveBrand.coral)
       } compactTrailing: {

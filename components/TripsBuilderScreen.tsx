@@ -1408,6 +1408,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     const odds = computeStayOdds(next.hotel).greatStayOdds;
     const subtitle = `Check-in ${formatFullDateIso(next.checkIn)} · ${next.hotel.location}`;
     // on a drive to the hotel (no flight), tapping the Lock Screen / CarPlay countdown opens directions there
+    // how you get there: a flight, a drive/transfer you planned, or nothing planned (a plain check-in card)
+    const arrival: 'flight' | 'drive' | 'none' = flying ? 'flight' : leg ? 'drive' : 'none';
     const deepLink =
       !flying && typeof next.hotel.lat === 'number' && typeof next.hotel.lng === 'number' && !(next.hotel.lat === 0 && next.hotel.lng === 0)
         ? directionsDeepLink(next.hotel.lat, next.hotel.lng, next.hotel.name, next.hotel.id)
@@ -1462,6 +1464,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         nights: next.nights,
         seat: flying ? leg?.seat : undefined,
         terminal: flying ? leg?.terminal : undefined,
+        arrival,
       });
       if (!silent || ok) showToast(ok ? 'Countdown added to your Lock Screen' : 'Turn on Live Activities for StayOdds in Settings');
       return;

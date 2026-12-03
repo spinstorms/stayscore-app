@@ -263,6 +263,8 @@ export interface LiveActivityPayload {
   seat?: string;
   terminal?: string;
   gate?: string;
+  /** 1.3: how you get to the hotel ('none' = a plain check-in card with the hotel photo) */
+  arrival?: 'flight' | 'drive' | 'none';
 }
 
 export interface MaterialYouPalette {

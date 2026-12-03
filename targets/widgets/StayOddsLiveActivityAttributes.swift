@@ -67,6 +67,8 @@ public struct StayOddsTripAttributes: ActivityAttributes {
   public var nights: Int?
   public var seat: String?
   public var terminal: String?
+  /** how you get to the hotel: "flight" | "drive" | "none" (no flight or drive planned: a plain check-in card) */
+  public var arrival: String?
 
   public init(
     tripName: String,
@@ -84,7 +86,8 @@ public struct StayOddsTripAttributes: ActivityAttributes {
     regionKey: String? = nil,
     nights: Int? = nil,
     seat: String? = nil,
-    terminal: String? = nil
+    terminal: String? = nil,
+    arrival: String? = nil
   ) {
     self.tripName = tripName
     self.title = title
@@ -102,6 +105,7 @@ public struct StayOddsTripAttributes: ActivityAttributes {
     self.nights = nights
     self.seat = seat
     self.terminal = terminal
+    self.arrival = arrival
   }
 }
 #endif
