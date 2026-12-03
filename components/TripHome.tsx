@@ -341,6 +341,8 @@ export function TripHome() {
       .sort((a, b) => b.odds - a.odds || b.rev - a.rev)
       .slice(0, 8);
   }, [detailedHotels]);
+  /** plain hotels for the near-you squares' "Top pick" fill-ins (topRatedHotels holds {hotel, odds, rev}) */
+  const topPickHotels = useMemo(() => topRatedHotels.map((x) => x.hotel), [topRatedHotels]);
 
   const bannerSlides: BannerSlide[] = useMemo(() => {
     // Always use bundled 2.5K local hero images (zero server bandwidth, Retina crisp)
@@ -489,7 +491,9 @@ export function TripHome() {
       {/* Clean Airy Header (no giant hero banner squeezing the page down) */}
       <View
         style={{
-          paddingTop: insets.top + (process.env.EXPO_OS === 'ios' && width >= 580 ? 54 : 10),
+          // iOS already insets this ScrollView by the safe area (status bar + the transparent nav bar's height),
+          // so adding insets.top again left a ~110pt gap above the wordmark on iPhone (and ~55pt on iPad).
+          paddingTop: process.env.EXPO_OS === 'ios' ? (width >= 580 ? 54 : 10) : insets.top + 10,
           paddingLeft: insets.left + horizontalPadding,
           paddingRight: insets.right + horizontalPadding,
           paddingBottom: 6,
@@ -648,7 +652,7 @@ export function TripHome() {
                   hotels={hotels}
                   detailedHotels={detailedHotels}
                   trips={tripCollections}
-                  topPicks={topRatedHotels}
+                  topPicks={topPickHotels}
                   onOpenHotel={open}
                   onOpenTrips={() => router.push('/my-trips' as never)}
                   mode={width > height && !fold.isTabletop ? 'book' : 'half'}
@@ -661,7 +665,7 @@ export function TripHome() {
                   hotels={hotels}
                   detailedHotels={detailedHotels}
                   trips={tripCollections}
-                  topPicks={topRatedHotels}
+                  topPicks={topPickHotels}
                   onOpenHotel={open}
                   onOpenTrips={() => router.push('/my-trips' as never)}
                   rows={duoFolded ? 2 : 1}

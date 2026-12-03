@@ -243,7 +243,7 @@ function PhotoTile({
         <Text style={{ color: '#FFB38F', fontSize: 10.5, fontWeight: '900', letterSpacing: 1 }} numberOfLines={1}>
           {label}
         </Text>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 2 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6, marginTop: 2 }}>
           <Text style={{ color: '#FF8B5E', fontSize: height > 270 ? 50 : 42, fontWeight: '900', letterSpacing: -1.5 }} numberOfLines={1} adjustsFontSizeToFit>
             {pct != null ? `${pct}%` : '—'}
           </Text>

@@ -202,7 +202,7 @@ export function NearbyTopCard({
       {squares && noLoc && nearbySupported() && status !== 'denied' && status !== 'restricted' && status !== 'unavailable' ? (
         <Pressable
           onPress={allow}
-          style={[styles.ask, { marginTop: 0, padding: 10, backgroundColor: cardBg, borderColor: border }]}
+          style={[styles.ask, { marginTop: 0, marginBottom: 8, padding: 10, backgroundColor: cardBg, borderColor: border }]}
           accessibilityRole="button"
           accessibilityLabel={t('Show the top-scoring hotels near me')}
         >

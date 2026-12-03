@@ -21,23 +21,36 @@ export function DemoLiveBanner() {
   }, []);
   if (!on) return null;
   const where = Platform.OS === 'ios' ? 'Lock Screen' : 'notifications';
+  const accent = isDark ? '#7CC4FF' : '#0369A1';
   return (
+    // a card of its own with clear space above, so it doesn't read as part of the search bar
     <View
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 10,
-        marginBottom: 14,
-        paddingVertical: 8,
-        paddingHorizontal: 12,
-        borderRadius: Platform.OS === 'android' ? 20 : 16,
-        backgroundColor: isDark ? '#1F2A33' : '#E7F1FB',
+        gap: 12,
+        marginTop: 12,
+        marginBottom: 16,
+        paddingVertical: 10,
+        paddingLeft: 10,
+        paddingRight: 10,
+        borderRadius: Platform.OS === 'android' ? 22 : 18,
+        backgroundColor: isDark ? '#1A242C' : '#EEF5FC',
+        borderWidth: 1,
+        borderColor: isDark ? '#2A3A47' : '#D3E5F6',
       }}
     >
-      <Ionicons name="airplane" size={16} color={isDark ? '#7CC4FF' : '#0369A1'} />
-      <Text style={{ flex: 1, color: colors.inkPrimary, fontSize: 12.5, fontWeight: '700' }} numberOfLines={2}>
-        {`Demo flight on your ${where}`}
-      </Text>
+      <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? '#24394A' : '#FFFFFF' }}>
+        <Ionicons name="airplane" size={18} color={accent} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={{ color: colors.inkPrimary, fontSize: 13.5, fontWeight: '800' }} numberOfLines={1}>
+          Demo flight is live
+        </Text>
+        <Text style={{ color: colors.inkSecondary, fontSize: 12, fontWeight: '600', marginTop: 1 }} numberOfLines={1}>
+          {`See it on your ${where}`}
+        </Text>
+      </View>
       <Pressable
         onPress={() => {
           lightImpact();
@@ -46,9 +59,9 @@ export function DemoLiveBanner() {
         hitSlop={8}
         accessibilityRole="button"
         accessibilityLabel="End the demo flight"
-        style={{ paddingHorizontal: 12, height: 34, borderRadius: 999, justifyContent: 'center', backgroundColor: isDark ? '#2C3A46' : '#FFFFFF' }}
+        style={{ paddingHorizontal: 14, height: 34, borderRadius: 999, justifyContent: 'center', backgroundColor: isDark ? '#2C3A46' : '#FFFFFF' }}
       >
-        <Text style={{ color: isDark ? '#7CC4FF' : '#0369A1', fontWeight: '800', fontSize: 13 }}>End</Text>
+        <Text style={{ color: accent, fontWeight: '800', fontSize: 13 }}>End</Text>
       </Pressable>
     </View>
   );

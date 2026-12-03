@@ -131,6 +131,28 @@ export function TripRouteMap({
     [stops]
   );
 
+  /** stops sitting almost on top of each other (e.g. several Bali hotels on a region-wide map) share one pin,
+   *  so their labels don't overlap: "2–4 · 93%" instead of three stacked pins */
+  const stopPins = useMemo(() => {
+    if (!geoStops.length) return [] as { h: Hotel; nums: number[]; odds: (number | null)[] }[];
+    const lats = geoStops.map((h) => h.lat as number);
+    const lngs = geoStops.map((h) => h.lng as number);
+    const span = Math.max(Math.max(...lats) - Math.min(...lats), Math.max(...lngs) - Math.min(...lngs), 0.01);
+    const near = span * 0.15; // a label pill is ~15% of the map wide
+    const pins: { h: Hotel; nums: number[]; odds: (number | null)[] }[] = [];
+    geoStops.forEach((h, i) => {
+      const o = computeStayOdds(h).greatStayOdds;
+      const hit = pins.find(
+        (p) => Math.abs((p.h.lat as number) - (h.lat as number)) < near && Math.abs((p.h.lng as number) - (h.lng as number)) < near
+      );
+      if (hit) {
+        hit.nums.push(i + 1);
+        hit.odds.push(o);
+      } else pins.push({ h, nums: [i + 1], odds: [o] });
+    });
+    return pins;
+  }, [geoStops]);
+
   const geoSearchPins = useMemo(() => {
     const stopIds = new Set(geoStops.map((h) => h.id));
     return searchPins
@@ -431,13 +453,20 @@ export function TripRouteMap({
           colorScheme={'LIGHT' as never}
           markers={[]}
           annotations={[
-            ...geoStops.map((h, i) => ({
+            ...stopPins.map(({ h, nums, odds }) => ({
               id: h.id,
               coordinates: { latitude: h.lat, longitude: h.lng },
               text: (() => {
-                const o = computeStayOdds(h).greatStayOdds;
-                if (glance) return o != null ? `${o}%` : String(i + 1);
-                return o != null ? `${i + 1} · ${o}%` : String(i + 1);
+                const known = odds.filter((x): x is number => x != null);
+                const o = known.length ? Math.max(...known) : null;
+                const n =
+                  nums.length === 1
+                    ? String(nums[0])
+                    : nums.every((v, k) => k === 0 || v === nums[k - 1] + 1)
+                      ? `${nums[0]}–${nums[nums.length - 1]}`
+                      : nums.join(',');
+                if (glance) return o != null ? `${o}%` : n;
+                return o != null ? `${n} · ${o}%` : n;
               })(),
               backgroundColor: '#E8501A',
               textColor: '#FFFFFF',
@@ -715,7 +744,8 @@ export function TripRouteMap({
         </Pressable>
       ) : null}
 
-      {!fullBleed && tourIdx === null ? (
+      {/* glance (tent view, trip-box thumbnail): pins only; the summary pill doesn't fit a small map */}
+      {!fullBleed && !glance && tourIdx === null ? (
         <View style={[styles.summaryStrip, { backgroundColor: sc.pillBg, borderColor: sc.border }]}>
           <Text style={[styles.summaryText, { color: sc.ink }]} numberOfLines={1}>
             {summaryBits.join(' · ')}

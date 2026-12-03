@@ -236,7 +236,7 @@ export function TripBox({ hotels, trips, onOpen, compact = false }: { hotels: Ho
           <Text style={{ color: '#FFFFFF', fontSize: 10.5, fontWeight: '900' }}>{t('MAP')}</Text>
         </View>
       </View>
-      <View style={{ flex: 1, minWidth: 0, gap: 6, paddingVertical: 2, paddingRight: 4 }}>
+      <View style={{ flex: 1, minWidth: 0, gap: 6, paddingVertical: 2, paddingRight: 4, justifyContent: 'space-between' }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={{ color: '#FFB38F', fontSize: 10, fontWeight: '900', letterSpacing: 1 }} numberOfLines={1}>
@@ -258,6 +258,11 @@ export function TripBox({ hotels, trips, onOpen, compact = false }: { hotels: Ho
                 .join(' · ')}
             </Text>
           </View>
+        ) : stops.length ? (
+          // no flight yet: the route instead, so the box has no empty black gap under the title
+          <Text style={{ color: '#C9BFB3', fontSize: 11.5, fontWeight: '600' }} numberOfLines={2}>
+            {`${stops.length} ${t('stops')} · ${stops.map((h) => (h.location || h.name).split(',')[0]).join(' → ')}`}
+          </Text>
         ) : null}
         <View style={{ flexDirection: 'row', gap: 5 }}>
           {stops.slice(0, compact ? 3 : 4).map((h) => (
