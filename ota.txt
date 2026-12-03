@@ -113,3 +113,4 @@ Remove rating dates
 2026-12-03T13:12:45Z FIX: bundled ratings back in app format (Tripadvisor + Google were ignored since 08:56); Tripadvisor under 20 reviews listed, not counted
 2026-12-03T13:58:04Z Home: near you, Score of the Day, Top StayOdds (2+ sources only), then trips; Android Material You card
 2026-12-03T14:08:22Z Score of the Day: Tripadvisor + Google required, our stays alternate with critics' picks, daily rotation, sources listed
+2026-12-03T14:43:41Z Home: shortcut circles back under the near-you scores
