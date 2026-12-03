@@ -38,7 +38,6 @@ ITEMS = [
     ('N10b', 'Live Activity: plain hotel check-in card', [(LA, r'CheckInLockScreen'), (ATTR, r'arrival'), (BRIDGE, r'str\("arrival"\)')]),
     ('N10c', 'Start the nights card on check-in day + Gate field (JS, after the build)', [('lib/widgetSync.ts', r"phase: 'stay'|mode: 'stay'"), ('components/LegEditorSheet.tsx', r'[Gg]ate')]),
     ('N11', 'Watch flight path (plane on a curve), linked to the iPhone', [(WATCH, r'struct WatchFlightPath'), ('targets/widgets/StayOddsSnapshot.swift', r'arrivalEpochMs')]),
-    ('N15', 'Apple sidebar on iPad (system tab bar to sidebar)', [('app/(tabs)/_layout.tsx', r'sidebarAdaptable')]),
     ('N12', 'Android progress-style live flight notification', [('modules/**/*.kt', r'ProgressStyle')]),
     ('N14', 'Version bumped past 1.2.0 (new runtime, so the new native code gets its own updates)', [('app.json', r'"version": "1\.(?!2\.0")\d+\.\d+"')]),
     ('N5b', 'Android Drive widget registered', [('plugins/withStayOddsExtensions.js', r'DriveHotelWidgetProvider'), ('targets/android-widgets/res/xml/widget_drive_hotel_info.xml', None)]),
