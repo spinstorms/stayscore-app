@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { FloatingTabBar } from '../../components/FloatingTabBar';
@@ -79,8 +80,13 @@ export default function TabsLayout() {
 
   if (IOS) {
     return (
-      // iPad (and the open Duo): Apple's own sidebar, which people can collapse back to the top tab bar
-      <NativeTabs tintColor={colors.accent} minimizeBehavior="onScrollDown" sidebarAdaptable preferredPlacement="sidebar">
+      // iPad only: Apple's own sidebar (collapsible back to the top tab bar). iPhones, including the Duo with its
+      // side rail, keep the system tab bar / rail.
+      <NativeTabs
+        tintColor={colors.accent}
+        minimizeBehavior="onScrollDown"
+        {...(Platform.OS === 'ios' && Platform.isPad ? { sidebarAdaptable: true, preferredPlacement: 'sidebar' as const } : {})}
+      >
         <NativeTabs.Trigger name="(trip)">
           <NativeTabs.Trigger.Icon sf={{ default: 'sparkles', selected: 'sparkles' }} md="auto_awesome" />
           <NativeTabs.Trigger.Label>{tr('Home')}</NativeTabs.Trigger.Label>
