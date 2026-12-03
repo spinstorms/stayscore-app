@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from './SafeImage';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
+import { recordHotelView } from '../lib/recentHotels';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { ScoreRing } from './ScoreRing';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -120,6 +121,10 @@ export function HotelDetailContent({
   onStartCompare,
   comparingActive = false,
 }: Props) {
+  // "You looked at" on Home
+  useEffect(() => {
+    void recordHotelView(hotel.id);
+  }, [hotel.id]);
   const router = useRouter();
   const { colors, isDark } = useThemeColors();
   const { isTabletop } = useFoldablePosture();
@@ -140,11 +145,13 @@ export function HotelDetailContent({
   const [detailsY, setDetailsY] = useState(0);
   // the tab bar sits inside the white sheet, so its own y is relative to that sheet; add the sheet's offset in the scroll view
   const [sheetY, setSheetY] = useState(0);
+  // open Duo / tablets: the tabs sit in the details section under the two-page spread, not in the photo sheet
+  const [bodyY, setBodyY] = useState(0);
   const [tabsH, setTabsH] = useState(0);
   // a trip stop opens straight on Prices with its exact dates (when=YYYY-MM-DD_YYYY-MM-DD)
   const [tab, setTab] = useState<DetailTab>(() => (when && when.includes('_') ? 'prices' : 'scores'));
   const [photoAt, setPhotoAt] = useState<number | null>(null);
-  const jumpToDetails = () => scrollRef.current?.scrollTo({ y: Math.max(0, sheetY + detailsY - 8), animated: true });
+  const jumpToDetails = () => scrollRef.current?.scrollTo({ y: Math.max(0, (duoSpread ? bodyY : sheetY) + detailsY - 8), animated: true });
   const [showExplainer, setShowExplainer] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showShortlistModal, setShowShortlistModal] = useState(false);
@@ -272,10 +279,11 @@ export function HotelDetailContent({
   const railL = !isSidePane ? insets.left : 0;
   const railR = !isSidePane ? insets.right : 0;
   const duoSpread = !isSidePane && !tabletopSplit && winW - railL - railR >= 740;
+  const tabsTop = () => (duoSpread ? bodyY + detailsY : sheetY + detailsY);
   const openPricesTab = () => {
     lightImpact();
     setTab('prices');
-    setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, sheetY + detailsY - 12), animated: true }), 80);
+    setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, tabsTop() - 12), animated: true }), 80);
   };
 
   // Compact ShareCardV2 stat pills (pure white rounded badges with burnt orange values)
@@ -847,6 +855,7 @@ export function HotelDetailContent({
 
       {/* Detailed Tabs Section — 100% of StayOdds Data Preserved */}
       <View
+        onLayout={(e) => setBodyY(e.nativeEvent.layout.y)}
         style={[
           styles.detailBody,
           duoSpread

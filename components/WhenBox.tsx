@@ -190,6 +190,22 @@ export function WhenBox({
           <Text style={styles.holidaysLinkText}>{t("Holiday ideas →")}</Text>
         </Pressable>
       </View>
+      {!picked ? (
+        // say what happens: live rooms and rates show right here once dates are picked (for hotels with live prices);
+        // otherwise the partner buttons below are the way to see prices
+        <Pressable
+          style={styles.liveBox}
+          onPress={() => setPickerOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={nuiteeHotelId ? t('Pick dates to see live prices here') : t('Pick dates')}
+        >
+          <Text style={styles.liveMuted}>
+            {nuiteeHotelId
+              ? t('Live prices: pick your dates above and today\'s rooms and rates appear right here.')
+              : t('Live prices aren\'t available for this hotel yet. Pick dates and the buttons below open the partner sites on those dates.')}
+          </Text>
+        </Pressable>
+      ) : null}
       {nuiteeHotelId && picked ? (
         <View style={styles.liveBox} accessibilityLiveRegion="polite">
           {live.state === 'loading' ? (

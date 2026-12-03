@@ -22,9 +22,10 @@ import { openExternalUrl } from '../lib/api';
 import { BRAND } from '../lib/brand';
 import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../lib/i18n';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
-import { hasDetailedScore } from './ScoreOfTheDay';
+import { hasDetailedScore, RecentPickTile } from './ScoreOfTheDay';
 import { DemoLiveBanner } from './DemoLiveBanner';
 import { DuoHomeTop, PhoneHomeTop, WideHomeTop } from './WideHome';
+import { useRecentHotelViews } from '../lib/recentHotels';
 import { openWhatsNew, WelcomeTour } from './WelcomeTour';
 import { openFeedback, openSuggestHotel } from './SupportModals';
 import { FeatureTip } from './FeatureTip';
@@ -186,7 +187,9 @@ export function TripHome() {
   const focused = useIsFocused();
   const { colors, isDark } = useThemeColors();
   const [langOpen, setLangOpen] = useState(false);
-  const { hotels, deals, videos, tripCollections } = useStayOdds();
+  const { hotels, deals, videos, tripCollections, recentSearches } = useStayOdds();
+  const recentViews = useRecentHotelViews();
+  const recentViewIds = useMemo(() => recentViews.map((e) => e.id), [recentViews]);
   const { isSplitScreen, horizontalPadding } = useAdaptiveLayout();
   const params = useLocalSearchParams<{ q?: string }>();
   const initial = typeof params.q === 'string' ? params.q : '';
@@ -343,6 +346,7 @@ export function TripHome() {
   }, [detailedHotels]);
   /** plain hotels for the near-you squares' "Top pick" fill-ins (topRatedHotels holds {hotel, odds, rev}) */
   const topPickHotels = useMemo(() => topRatedHotels.map((x) => x.hotel), [topRatedHotels]);
+  const topRatedIds = useMemo(() => topPickHotels.map((h) => h.id), [topPickHotels]);
 
   const bannerSlides: BannerSlide[] = useMemo(() => {
     // Always use bundled 2.5K local hero images (zero server bandwidth, Retina crisp)
@@ -967,6 +971,20 @@ export function TripHome() {
                 />
               </View>
 
+              {/* Duo: the films sit near the top, so the second card is the hotel you last looked at
+                  (or the best match for your last search, or today's hidden gem) */}
+              {twoCol && (duoOpen || duoFolded) ? (
+                <View style={[styles.cardHalf, { flexDirection: 'row' }]}>
+                  <RecentPickTile
+                    hotels={hotels}
+                    recentIds={recentViewIds}
+                    lastSearch={recentSearches[0]}
+                    exclude={topRatedIds}
+                    onOpenHotel={open}
+                    height={336}
+                  />
+                </View>
+              ) : null}
               {/* Card 2: The Uncharted Itinerary YouTube Spotlight (clean hotel photo or destination area photo, never busy YT thumbnail).
                   The Duo shows our newest films near the top instead, so not again down here. */}
               {videos.length && !duoOpen && !duoFolded ? (() => {

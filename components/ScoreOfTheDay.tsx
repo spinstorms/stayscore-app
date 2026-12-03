@@ -372,3 +372,55 @@ export function ScoreAndTripTiles({ hotels, trips, onOpenHotel, onOpenTrips, hei
     </View>
   );
 }
+
+/**
+ * The second card beside your trips (Duo, wide screens): the hotel you last looked at, else the best match for your
+ * last search, else a high-scoring hidden gem that changes every day.
+ */
+export function RecentPickTile({ hotels, recentIds, lastSearch, exclude = [], onOpenHotel, height = 300 }: {
+  hotels: Hotel[];
+  recentIds: string[];
+  lastSearch?: string;
+  exclude?: string[];
+  onOpenHotel: (h: Hotel) => void;
+  height?: number;
+}) {
+  const pick = useMemo(() => {
+    const byId = new Map(hotels.map((h) => [h.id, h] as const));
+    const seen = recentIds.map((id) => byId.get(id)).find((h): h is Hotel => Boolean(h));
+    if (seen) return { h: seen, label: t('YOU LOOKED AT') };
+    const scored = (list: Hotel[]) =>
+      list
+        .map((h) => ({ h, o: computeStayOdds(h).greatStayOdds ?? 0 }))
+        .filter((x) => x.o > 0)
+        .sort((a, b) => b.o - a.o);
+    const q = (lastSearch || '').trim().toLowerCase();
+    if (q.length >= 3) {
+      const words = q.split(/\s+/).filter((w) => w.length >= 3 && !/^\d|[£$€]/.test(w));
+      const hits = words.length
+        ? scored(hotels.filter((h) => words.every((w) => `${h.name} ${h.location} ${h.country} ${h.region || ''} ${h.brand || ''}`.toLowerCase().includes(w))))
+        : [];
+      if (hits[0]) return { h: hits[0].h, label: `${t('FROM YOUR SEARCH')} · ${lastSearch!.trim().toUpperCase()}` };
+    }
+    const skip = new Set(exclude);
+    const gems = scored(hotels.filter((h) => !skip.has(h.id) && h.thumbnail)).slice(8, 48);
+    if (!gems.length) return null;
+    const day = Math.floor(Date.now() / 86400000);
+    return { h: gems[day % gems.length].h, label: t('HIDDEN GEM') };
+  }, [hotels, recentIds, lastSearch, exclude]);
+  if (!pick) return null;
+  const odds = computeStayOdds(pick.h).greatStayOdds;
+  return (
+    <PhotoTile
+      photo={resolveHotelPhotoSource(pick.h.id, pick.h.thumbnail)}
+      label={pick.label}
+      pct={odds}
+      caption="STAYODDS"
+      title={pick.h.name}
+      sub={[pick.h.location, pick.h.country].filter(Boolean).join(', ')}
+      height={height}
+      onPress={() => onOpenHotel(pick.h)}
+      a11y={`${pick.label}: ${pick.h.name}${odds != null ? `, ${odds} percent` : ''}`}
+    />
+  );
+}

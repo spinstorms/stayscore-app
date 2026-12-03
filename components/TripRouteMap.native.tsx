@@ -479,31 +479,36 @@ export function TripRouteMap({
     return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
   }
 
-  function renderHotelCards() {
+  /** where each hotel card goes (at most 3, none overlapping, none under the right-hand panel) */
+  function layoutCards(): { pin: (typeof stopPins)[number]; l: number; top: number; p: { x: number; y: number }; cardW: number; cardH: number }[] {
     const W = mapSize.w;
     const H = mapSize.h;
-    if (!liveCam || W < 10) return null;
+    if (!hotelCards || !liveCam || W < 10 || tourIdx !== null) return [];
     const cardW = W >= 900 ? 250 : W >= 560 ? 214 : 176;
     const cardH = W >= 560 ? 66 : 56;
-    const placed: { l: number; t: number }[] = [];
-    const out: React.ReactNode[] = [];
+    const out: { pin: (typeof stopPins)[number]; l: number; top: number; p: { x: number; y: number }; cardW: number; cardH: number }[] = [];
     for (const pin of stopPins) {
       if (out.length >= 3) break;
       const p = project(pin.h.lat as number, pin.h.lng as number);
       if (!p) continue;
-      // off the map, or under the panel on the right
       if (p.x < 8 || p.x > W - coverRight - 8 || p.y < cardH + 20 || p.y > H - 8) continue;
       const l = Math.max(8, Math.min(W - coverRight - cardW - 8, p.x - cardW / 2));
       const top = p.y - cardH - 16;
-      if (placed.some((q) => Math.abs(q.l - l) < cardW + 6 && Math.abs(q.t - top) < cardH + 6)) continue;
-      placed.push({ l, t: top });
+      if (out.some((q) => Math.abs(q.l - l) < cardW + 6 && Math.abs(q.top - top) < cardH + 6)) continue;
+      out.push({ pin, l, top, p, cardW, cardH });
+    }
+    return out;
+  }
+
+  function renderHotelCards() {
+    return cardSpots.map(({ pin, l, top, p, cardW, cardH }) => {
       const h = pin.h;
       const known = pin.odds.filter((x): x is number => x != null);
       const o = known.length ? Math.max(...known) : null;
       const logo = h.brand ? resolveBrandLogoSource(h.brand.trim().toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')) : null;
       const photo = resolveHotelPhotoSource(h.id, h.thumbnail);
       const big = cardH > 60;
-      out.push(
+      return (
         <View key={`card:${h.id}`} pointerEvents="box-none" style={{ position: 'absolute', left: l, top, width: cardW }}>
           <Pressable
             onPress={() => {
@@ -533,9 +538,12 @@ export function TripRouteMap({
           <View style={[styles.hotelCardTip, { left: Math.max(14, Math.min(cardW - 28, p.x - l - 8)) }]} />
         </View>
       );
-    }
-    return out;
+    });
   }
+
+  const cardSpots = layoutCards();
+  // a hotel with its card doesn't also get the small % pin under it
+  const cardedIds = new Set(cardSpots.map((c) => c.pin.h.id));
 
   if (!geoStops.length && !fillParent) return null;
 
@@ -572,7 +580,7 @@ export function TripRouteMap({
           {...(hotelCards ? { onCameraMove: onCam } : {})}
           markers={[]}
           annotations={[
-            ...stopPins.map(({ h, nums, odds }) => ({
+            ...stopPins.filter((pin) => !cardedIds.has(pin.h.id)).map(({ h, nums, odds }) => ({
               id: h.id,
               coordinates: { latitude: h.lat, longitude: h.lng },
               text: (() => {
@@ -681,12 +689,12 @@ export function TripRouteMap({
           colorScheme={isDark ? ('DARK' as never) : ('LIGHT' as never)}
           {...(hotelCards ? { onCameraMove: onCam } : {})}
           markers={[
-            ...geoStops.map((h, i) => {
+            ...geoStops.filter((h) => !cardedIds.has(h.id)).map((h, i) => {
               const o = computeStayOdds(h).greatStayOdds;
               return {
                 id: h.id,
                 coordinates: { latitude: h.lat, longitude: h.lng },
-                title: `Stop ${i + 1}: ${h.name}`,
+                title: `Stop ${geoStops.indexOf(h) + 1}: ${h.name}`,
                 snippet: `${o != null ? `${o}% StayOdds · ` : ''}${h.location}, ${h.country}`,
                 anchor: { x: 0.5, y: 0.5 },
                 zIndex: 20 + i,
@@ -752,19 +760,7 @@ export function TripRouteMap({
         />
       )}
 
-      {hotelCards ? (
-        // the Home map is a postcard: a tap opens the trip, so the cards stay lined up with their hotels
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          onPress={() => {
-            lightImpact();
-            onOpenFullMap?.();
-          }}
-          accessibilityRole="button"
-          accessibilityLabel="Open the trip map"
-        />
-      ) : null}
-      {hotelCards && tourIdx === null ? renderHotelCards() : null}
+      {hotelCards ? renderHotelCards() : null}
       {geoStops.length >= 2 && !glance ? (
         <Pressable
           onPress={() => {
