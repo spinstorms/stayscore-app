@@ -125,3 +125,4 @@ Remove rating dates
 2026-12-03T18:25:49Z Home D: tall photo tiles (Score of the Day + your trip), globe trip button, taller on iPad/foldables
 2026-12-03T18:46:05Z iPad Home P4: live trip map beside Score of the Day, near you beside your next flight (landscape + portrait)
 2026-12-03T18:56:19Z Per-device Home: iPhone near-you squares + trip box with map; Duo folded 2 rows; Duo open book / half-open layouts; top picks fill empty space
+2026-12-03T19:12:42Z Home layout fixes: demo card spacing, near-you spacing, top gap, trip box route, merged map pins, Score of the Day caption
