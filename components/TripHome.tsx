@@ -629,7 +629,7 @@ export function TripHome() {
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              style={{ marginTop: -2, marginBottom: 14 }}
+              style={{ marginTop: 8, marginBottom: 18, flexGrow: 0 }}
               contentContainerStyle={{ gap: 8, paddingRight: 8 }}
             >
               {[

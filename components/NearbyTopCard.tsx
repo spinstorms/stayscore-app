@@ -152,8 +152,8 @@ export function NearbyTopCard({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h:
     <View style={styles.wrap}>
       <View style={styles.head}>
         <Ionicons name="navigate" size={15} color="#E8501A" />
-        <Text style={[styles.title, { color: colors.inkPrimary, flex: 1 }]} accessibilityRole="header">
-          {t('Top StayOdds near you')}
+        <Text style={[styles.title, { color: colors.inkPrimary, flex: 1 }]} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+          {t('Near you')}
         </Text>
         {alerts.supported && (alerts.enabled || alertCardDismissed) ? (
           <Pressable
@@ -165,9 +165,7 @@ export function NearbyTopCard({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h:
             style={[styles.mapLink, alerts.enabled ? { backgroundColor: '#E8501A' } : null]}
           >
             <Ionicons name={alerts.enabled ? 'notifications' : 'notifications-outline'} size={14} color={alerts.enabled ? '#FFFFFF' : '#E8501A'} />
-            <Text style={[styles.mapLinkText, alerts.enabled ? { color: '#FFFFFF' } : null]}>
-              {alerts.enabled ? t('Alerts on') : t('Alerts')}
-            </Text>
+            <Text style={[styles.mapLinkText, alerts.enabled ? { color: '#FFFFFF' } : null]}>{t('Alerts')}</Text>
           </Pressable>
         ) : null}
         <Pressable

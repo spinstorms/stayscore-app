@@ -1,11 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Dimensions, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { LegTimes } from '../lib/homeTime';
 import { lightImpact } from '../lib/haptics';
 
 const MODE_KEY = 'stayodds_flipclock_mode_v1';
+const POS_KEY = 'stayodds_flipclock_offset_v1';
 const MONO = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' });
 
 /** One flip tile: the digit folds in from the hinge whenever it changes. */
@@ -84,6 +85,38 @@ export function FlipClock({
 }) {
   const [mini, setMini] = useState(false);
   const [now, setNow] = useState(Date.now());
+  // drag it anywhere on the map: the offset from its corner is remembered
+  const pan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  const offset = useRef({ x: 0, y: 0 });
+  useEffect(() => {
+    AsyncStorage.getItem(POS_KEY)
+      .then((v) => {
+        const o = v ? JSON.parse(v) : null;
+        if (o && Number.isFinite(o.x) && Number.isFinite(o.y)) {
+          offset.current = o;
+          pan.setValue(o);
+        }
+      })
+      .catch(() => undefined);
+  }, [pan]);
+  const responder = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) + Math.abs(g.dy) > 6,
+      onMoveShouldSetPanResponderCapture: (_e, g) => Math.abs(g.dx) + Math.abs(g.dy) > 6,
+      onPanResponderMove: (_e, g) => pan.setValue({ x: offset.current.x + g.dx, y: offset.current.y + g.dy }),
+      onPanResponderRelease: (_e, g) => {
+        const { width, height } = Dimensions.get('window');
+        // keep it on screen: it starts top-right, so x can only go left (negative) and y down
+        const x = Math.min(0, Math.max(-(width - 200), offset.current.x + g.dx));
+        const y = Math.min(height - 360, Math.max(-120, offset.current.y + g.dy));
+        offset.current = { x, y };
+        Animated.spring(pan, { toValue: { x, y }, useNativeDriver: false, friction: 7 }).start();
+        void AsyncStorage.setItem(POS_KEY, JSON.stringify(offset.current)).catch(() => undefined);
+      },
+      onPanResponderTerminationRequest: () => false,
+    })
+  ).current;
+  const dragStyle = { transform: pan.getTranslateTransform() };
   useEffect(() => {
     AsyncStorage.getItem(MODE_KEY)
       .then((v) => setMini(v === 'mini'))
@@ -121,9 +154,10 @@ export function FlipClock({
   if (mini) {
     const label = inAir && left ? `Lands in ${left.replace(/^0/, '')}` : `${local}${localDay ? ` ${localDay}` : ''} ${toCode || ''}${home ? ` · ${home} ${lt.homeName}` : ''}`;
     return (
+      <Animated.View style={[styles.miniWrap, { top, right }, dragStyle]} {...responder.panHandlers}>
       <Pressable
         onPress={toggle}
-        style={[styles.mini, { top, right }]}
+        style={styles.mini}
         accessibilityRole="button"
         accessibilityLabel={`${label}. Show the flight clock`}
       >
@@ -133,6 +167,7 @@ export function FlipClock({
         </Text>
         <Ionicons name="chevron-down" size={13} color="#E5DED6" />
       </Pressable>
+      </Animated.View>
     );
   }
 
@@ -140,7 +175,7 @@ export function FlipClock({
     ? `${carrier || 'Flight'} lands in ${left}, at ${local} ${place} time, ${home} ${lt.homeName}`
     : `${carrier || 'Flight'} lands at ${local} ${place} time, ${home ? `${home} ${lt.homeName}, ` : ''}${countdown}`;
   return (
-    <View style={[styles.box, { top, right }]} accessibilityLabel={a11y}>
+    <Animated.View style={[styles.box, { top, right }, dragStyle]} accessibilityLabel={a11y} accessibilityHint="Drag to move it" {...responder.panHandlers}>
       <View style={styles.headRow}>
         <Text style={styles.eyebrow} numberOfLines={1}>
           {inAir ? 'LANDS IN' : `LANDS ${toCode || ''}`}
@@ -185,7 +220,7 @@ export function FlipClock({
           <Text style={styles.sub}>{countdown}</Text>
         ) : null}
       </Pressable>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -220,8 +255,8 @@ const styles = StyleSheet.create({
   divider: { height: 1, backgroundColor: 'rgba(255,255,255,0.12)', marginVertical: 8 },
   track: { height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.14)', marginTop: 7, overflow: 'hidden' },
   trackFill: { height: 4, backgroundColor: '#FF8B5E' },
+  miniWrap: { position: 'absolute' },
   mini: {
-    position: 'absolute',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
