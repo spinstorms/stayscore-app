@@ -1,5 +1,5 @@
 import { fmtNum, currentMonthName } from '../lib/format';
-import { useRailInsets } from '../lib/layout';
+import { useRailInsets, useFoldablePosture } from '../lib/layout';
 import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -22,10 +22,9 @@ import { openExternalUrl } from '../lib/api';
 import { BRAND } from '../lib/brand';
 import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../lib/i18n';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
-import { NearbyTopCard } from './NearbyTopCard';
-import { ScoreAndTripTiles, hasDetailedScore } from './ScoreOfTheDay';
+import { hasDetailedScore } from './ScoreOfTheDay';
 import { DemoLiveBanner } from './DemoLiveBanner';
-import { WideHomeTop } from './WideHome';
+import { DuoHomeTop, PhoneHomeTop, WideHomeTop } from './WideHome';
 import { openWhatsNew, WelcomeTour } from './WelcomeTour';
 import { openFeedback, openSuggestHotel } from './SupportModals';
 import { FeatureTip } from './FeatureTip';
@@ -208,6 +207,10 @@ export function TripHome() {
   const isTablet = isSplitScreen && Math.min(width, height) >= 700;
   // iPad-sized windows (not the unfolded Duo): the P4 Home with the live trip map
   const bigTablet = Math.min(width, height) >= 740 && width >= 740;
+  // Duo / foldables: open (600pt+ wide, smaller than an iPad) or folded (a wider-than-iPhone outer screen)
+  const fold = useFoldablePosture();
+  const duoOpen = !bigTablet && (width >= 600 || fold.isUnfolded || fold.isTabletop);
+  const duoFolded = !bigTablet && !duoOpen && height > width && width / height >= 0.6;
   const safe = useSafeAreaInsets();
   const rail = useRailInsets();
   const insets = { ...safe, left: rail.left, right: rail.right };
@@ -639,15 +642,31 @@ export function TripHome() {
               />
             ) : (
               <>
-              <NearbyTopCard hotels={detailedHotels} onOpen={open} />
-              {/* Version D: two tall photo tiles, Score of the Day and your trip (taller on iPad and foldables so nothing squishes) */}
-              <ScoreAndTripTiles
-                hotels={hotels}
-                trips={tripCollections}
-                onOpenHotel={open}
-                onOpenTrips={() => router.push('/my-trips' as never)}
-                height={width >= 1000 ? 340 : twoCol ? 300 : 250}
-              />
+              {duoOpen ? (
+                /* Unfolded Duo / foldables: book (side by side) or half-open / upright (map on top) */
+                <DuoHomeTop
+                  hotels={hotels}
+                  detailedHotels={detailedHotels}
+                  trips={tripCollections}
+                  topPicks={topRatedHotels}
+                  onOpenHotel={open}
+                  onOpenTrips={() => router.push('/my-trips' as never)}
+                  mode={width > height && !fold.isTabletop ? 'book' : 'half'}
+                  gap={fold.foldGap}
+                  screenH={height}
+                />
+              ) : (
+                /* iPhone (G): near-you squares, Score of the Day, trip box. The folded Duo's wider screen gets two rows. */
+                <PhoneHomeTop
+                  hotels={hotels}
+                  detailedHotels={detailedHotels}
+                  trips={tripCollections}
+                  topPicks={topRatedHotels}
+                  onOpenHotel={open}
+                  onOpenTrips={() => router.push('/my-trips' as never)}
+                  rows={duoFolded ? 2 : 1}
+                />
+              )}
               </>
             )}
             {/* Shortcuts as slim chips (Trips, YouTube, Guide, Brands, Insights…): navigation, so the scores stay the focus */}
@@ -803,34 +822,7 @@ export function TripHome() {
                 </Pressable>
               ))}
             </ScrollView>
-            {/* Plan a trip on the 3D globe: the trip planner front and centre (iPad shows the live map instead) */}
-            {bigTablet ? null : <Pressable
-              onPress={() => {
-                lightImpact();
-                router.push('/my-trips' as never);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={t('Plan a trip on the 3D globe')}
-              android_ripple={{ color: 'rgba(255,255,255,0.12)' }}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 10,
-                backgroundColor: Platform.OS === 'android' ? (isDark ? '#3B2A22' : '#2A211C') : '#1D1916',
-                borderRadius: Platform.OS === 'android' ? 28 : 18,
-                paddingVertical: twoCol ? 16 : 13,
-                paddingHorizontal: 16,
-                marginBottom: 18,
-                alignSelf: twoCol ? 'flex-start' : 'stretch',
-                minWidth: twoCol ? 420 : undefined,
-              }}
-            >
-              <Ionicons name="globe-outline" size={20} color="#FF8B5E" />
-              <Text style={{ flex: 1, color: '#FFFFFF', fontSize: 14.5, fontWeight: '800' }} numberOfLines={1}>
-                {t('Plan a trip on the 3D globe')}
-              </Text>
-              <Text style={{ color: '#FF8B5E', fontSize: 14, fontWeight: '900' }}>{t('Start')} ›</Text>
-            </Pressable>}
+            {/* (the trip box / live map now shows off the trip planner, so the separate globe button is gone) */}
             {/* Top StayOdds right now (second on Home, after the near-you scores and the score of the day) */}
             {topRatedHotels.length ? (
               <View style={{ gap: 12, marginTop: twoCol ? 10 : 4, marginBottom: 16 }}>

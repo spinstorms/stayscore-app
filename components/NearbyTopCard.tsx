@@ -20,13 +20,29 @@ import {
   type LatLng,
   type LocationStatus,
 } from '../lib/nearby';
+import { computeStayOdds } from '../lib/scoring';
 import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
 import { resyncWidgetsAndWatch } from '../lib/widgetSync';
 import { ScoreRing } from './ScoreRing';
 
 /** Home's first section: the highest-scoring hotels around you, with the score as the hero. */
-export function NearbyTopCard({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h: Hotel) => void }) {
+export function NearbyTopCard({
+  hotels,
+  onOpen,
+  squares,
+  columns = 3,
+  fillWith,
+}: {
+  hotels: Hotel[];
+  onOpen: (h: Hotel) => void;
+  /** show this many square photo tiles in a grid instead of the sideways row */
+  squares?: number;
+  columns?: number;
+  /** when fewer hotels are nearby than squares, fill the rest with these (top picks) so there's no empty space */
+  fillWith?: Hotel[];
+}) {
+  const [gridW, setGridW] = useState(0);
   const { colors, isDark } = useThemeColors();
   const router = useRouter();
   const [status, setStatus] = useState<LocationStatus>('notDetermined');
@@ -120,12 +136,13 @@ export function NearbyTopCard({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h:
     setAlerts({ enabled: a.enabled, supported: a.supported });
   };
 
-  if (!nearbySupported() || status === 'restricted' || status === 'unavailable') return null;
+  if (!squares && (!nearbySupported() || status === 'restricted' || status === 'unavailable')) return null;
 
   const cardBg = isDark ? '#221E1B' : '#FFFFFF';
   const border = isDark ? '#383029' : '#E6D6C5';
 
-  if (!here || nearby.length === 0) {
+  const noLoc = !here || nearby.length === 0;
+  if (noLoc && !squares) {
     if (status === 'denied') return null;
     return (
       <Pressable
@@ -153,7 +170,7 @@ export function NearbyTopCard({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h:
       <View style={styles.head}>
         <Ionicons name="navigate" size={15} color="#E8501A" />
         <Text style={[styles.title, { color: colors.inkPrimary, flex: 1 }]} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-          {t('Near you')}
+          {noLoc ? t('Top picks') : t('Near you')}
         </Text>
         {alerts.supported && (alerts.enabled || alertCardDismissed) ? (
           <Pressable
@@ -182,7 +199,66 @@ export function NearbyTopCard({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h:
           <Text style={styles.mapLinkText}>{t('Map')}</Text>
         </Pressable>
       </View>
-      {Platform.OS === 'android' && !isDark ? (
+      {squares && noLoc && nearbySupported() && status !== 'denied' && status !== 'restricted' && status !== 'unavailable' ? (
+        <Pressable
+          onPress={allow}
+          style={[styles.ask, { marginTop: 0, padding: 10, backgroundColor: cardBg, borderColor: border }]}
+          accessibilityRole="button"
+          accessibilityLabel={t('Show the top-scoring hotels near me')}
+        >
+          <View style={[styles.askIcon, { width: 28, height: 28 }]}>
+            <Ionicons name="navigate" size={14} color="#FFFFFF" />
+          </View>
+          <Text style={{ flex: 1, color: colors.inkPrimary, fontSize: 13, fontWeight: '700' }}>{t('Turn on location to see the best odds near you')}</Text>
+          {busy ? <ActivityIndicator color="#E8501A" /> : <Ionicons name="chevron-forward" size={16} color={colors.inkSecondary} />}
+        </Pressable>
+      ) : null}
+      {squares ? (
+        (() => {
+          const gap = 9;
+          const size = gridW ? Math.floor((gridW - gap * (columns - 1)) / columns) : 0;
+          const near = nearby.slice(0, squares).map((n) => ({ hotel: n.hotel, score: n.score, sub: `${formatDistance(n.distanceKm)} · ${n.hotel.location}` }));
+          const used = new Set(near.map((n) => n.hotel.id));
+          const extra = (fillWith ?? [])
+            .filter((h) => !used.has(h.id))
+            .slice(0, Math.max(0, squares - near.length))
+            .map((h) => ({ hotel: h, score: computeStayOdds(h).greatStayOdds ?? 0, sub: t('Top pick') }));
+          const items = [...near, ...extra];
+          return (
+            <View onLayout={(e) => setGridW(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
+              {size
+                ? items.map((n) => (
+                    <Pressable
+                      key={n.hotel.id}
+                      onPress={() => onOpen(n.hotel)}
+                      style={{ width: size }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${n.hotel.name}, StayOdds score ${n.score} percent, ${n.sub}`}
+                    >
+                      <View style={{ width: size, height: size, borderRadius: Platform.OS === 'android' ? 20 : 18, overflow: 'hidden', backgroundColor: isDark ? '#332A24' : '#F3E3D6' }}>
+                        {n.hotel.thumbnail ? (
+                          <ExpoImage source={resolveHotelPhotoSource(n.hotel.id, n.hotel.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+                        ) : null}
+                        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '45%' }} pointerEvents="none">
+                          {[0.05, 0.2, 0.38, 0.55].map((o, i) => (
+                            <View key={i} style={{ flex: 1, backgroundColor: `rgba(12,10,8,${o})` }} />
+                          ))}
+                        </View>
+                        <Text style={{ position: 'absolute', left: 8, bottom: 5, color: '#FFFFFF', fontSize: size > 130 ? 19 : 16, fontWeight: '900' }}>{n.score}%</Text>
+                      </View>
+                      <Text style={{ color: colors.inkPrimary, fontSize: 12.5, fontWeight: '800', marginTop: 5 }} numberOfLines={1}>
+                        {n.hotel.name}
+                      </Text>
+                      <Text style={{ color: colors.inkSecondary, fontSize: 11 }} numberOfLines={1}>
+                        {n.sub}
+                      </Text>
+                    </Pressable>
+                  ))
+                : null}
+            </View>
+          );
+        })()
+      ) : Platform.OS === 'android' && !isDark ? (
         // Android light (Material You): a list with score rings
         <View style={{ gap: 8 }}>
           {nearby.slice(0, 5).map((n) => (
