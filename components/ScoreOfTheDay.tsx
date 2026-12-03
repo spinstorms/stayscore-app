@@ -9,6 +9,16 @@ import { computeStayOdds } from '../lib/scoring';
 import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
 
+function sourceNames(h: Hotel): string[] {
+  return (((h.verifiedGuest?.licensed as { sources?: { name: string }[] } | undefined)?.sources ?? []) as { name: string }[]).map((s) => s.name);
+}
+
+/** Score of the Day needs the strongest evidence: Tripadvisor AND Google (booking guests too when we have them). */
+function bestEvidence(h: Hotel): boolean {
+  const n = sourceNames(h);
+  return n.includes('Tripadvisor') && n.includes('Google') && Boolean(h.thumbnail);
+}
+
 /** A hotel only shows on Home when its score rests on at least two guest sources (Google, Tripadvisor, booking guests). */
 export function hasDetailedScore(h: Hotel): boolean {
   const srcs = ((h.verifiedGuest?.licensed as { sources?: unknown[] } | undefined)?.sources ?? []) as unknown[];
@@ -23,20 +33,31 @@ export function hasDetailedScore(h: Hotel): boolean {
 export function ScoreOfTheDay({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h: Hotel) => void }) {
   const { isDark } = useThemeColors();
   const pick = useMemo(() => {
-    const pool = hotels
-      .filter((h) => hasDetailedScore(h) && ((h.officialAwards?.length ?? 0) > 0 || h.visitedByUs))
-      .map((h) => ({ h, odds: computeStayOdds(h).greatStayOdds ?? 0 }))
+    // Only hotels rated on Tripadvisor AND Google, scoring 90%+ and backed by critics or our own stay.
+    // Hotels we stayed in and filmed alternate with critics' favourites, and the pick moves on every day.
+    const ranked = hotels
+      .filter((h) => bestEvidence(h) && ((h.officialAwards?.length ?? 0) > 0 || h.visitedByUs))
+      .map((h) => ({ h, odds: computeStayOdds(h).greatStayOdds ?? 0, n: sourceNames(h).length }))
       .filter((x) => x.odds >= 90)
-      .sort((a, b) => b.odds - a.odds || a.h.id.localeCompare(b.h.id))
-      .slice(0, 30);
+      .sort((a, b) => b.n - a.n || b.odds - a.odds || a.h.id.localeCompare(b.h.id));
+    const ours = ranked.filter((x) => x.h.visitedByUs).slice(0, 20);
+    const critics = ranked.filter((x) => !x.h.visitedByUs).slice(0, 20);
+    const pool: typeof ranked = [];
+    for (let i = 0; i < Math.max(ours.length, critics.length); i++) {
+      if (ours[i]) pool.push(ours[i]);
+      if (critics[i]) pool.push(critics[i]);
+    }
     if (!pool.length) return null;
-    const day = Math.floor(Date.now() / 86400000);
+    const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
     return pool[day % pool.length];
   }, [hotels]);
   if (!pick) return null;
   const { h, odds } = pick;
   const g = h.verifiedGuest?.licensed;
-  const guests = g ? `${Number(g.rating).toFixed(1)}/10${g.reviewCount ? ` · ${fmtNum(Number(g.reviewCount))} ${t('reviews')}` : ''}` : '—';
+  const names = sourceNames(h).map((n) => (n === 'Verified booking guests' ? t('booking guests') : n));
+  const guests = g
+    ? `${Number(g.rating).toFixed(1)}/10${g.reviewCount ? ` · ${fmtNum(Number(g.reviewCount))} ${t('reviews')}` : ''}\n${names.join(' · ')}`
+    : '—';
   const critics = (h.officialAwards ?? []).slice(0, 2).map((a) => a.label).filter(Boolean).join(' · ') || t('Not on the critics’ lists yet');
   const ours = h.visitedByUs ? t('Stayed & filmed') : t('Not stayed yet');
   const android = Platform.OS === 'android';
