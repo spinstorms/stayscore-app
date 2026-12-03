@@ -138,11 +138,13 @@ export function HotelDetailContent({
   // "Full details below": jumps past the booking buttons to the StayOdds breakdown
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [detailsY, setDetailsY] = useState(0);
+  // the tab bar sits inside the white sheet, so its own y is relative to that sheet; add the sheet's offset in the scroll view
+  const [sheetY, setSheetY] = useState(0);
   const [tabsH, setTabsH] = useState(0);
   // a trip stop opens straight on Prices with its exact dates (when=YYYY-MM-DD_YYYY-MM-DD)
   const [tab, setTab] = useState<DetailTab>(() => (when && when.includes('_') ? 'prices' : 'scores'));
   const [photoAt, setPhotoAt] = useState<number | null>(null);
-  const jumpToDetails = () => scrollRef.current?.scrollTo({ y: Math.max(0, detailsY - 8), animated: true });
+  const jumpToDetails = () => scrollRef.current?.scrollTo({ y: Math.max(0, sheetY + detailsY - 8), animated: true });
   const [showExplainer, setShowExplainer] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showShortlistModal, setShowShortlistModal] = useState(false);
@@ -273,7 +275,7 @@ export function HotelDetailContent({
   const openPricesTab = () => {
     lightImpact();
     setTab('prices');
-    setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, detailsY - 12), animated: true }), 80);
+    setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, sheetY + detailsY - 12), animated: true }), 80);
   };
 
   // Compact ShareCardV2 stat pills (pure white rounded badges with burnt orange values)
@@ -317,7 +319,7 @@ export function HotelDetailContent({
               openExternalUrl(videoUrl);
             } else {
               setTab('guests');
-              setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, detailsY - 12), animated: true }), 80);
+              setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, sheetY + detailsY - 12), animated: true }), 80);
             }
           }}
           style={[styles.scStatPill, { backgroundColor: sc.pill }]}
@@ -714,6 +716,7 @@ export function HotelDetailContent({
           ) : null}
 
           <View
+            onLayout={(e) => setSheetY(e.nativeEvent.layout.y)}
             style={[
               styles.bSheet,
               {

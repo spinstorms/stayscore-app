@@ -109,3 +109,4 @@ Remove rating dates
 2026-12-03T08:47:52Z Foldables: half-folded (tent/laptop) map-first view on trip map and map tab
 2026-12-03T08:56:27Z Ratings refresh: latest Tripadvisor + Google (incl. Fairmont Windsor Park, The Langley)
 2026-12-03T09:16:31Z Ratings: +897 Tripadvisor, +1524 Google
+2026-12-03T13:03:28Z Check Live Prices scrolls to the Prices tab (was landing at the top)
