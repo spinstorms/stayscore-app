@@ -114,6 +114,8 @@ export interface TransportLeg {
   bookingRef?: string;
   seat?: string;
   terminal?: string;
+  /** departure gate (shown big on the boarding Live Activity) */
+  gate?: string;
 }
 
 export interface TripPlanMeta {

@@ -2,6 +2,7 @@ import ExpoModulesCore
 import UIKit
 import WidgetKit
 import WatchConnectivity
+import UserNotifications
 import Security
 #if canImport(ActivityKit)
 import ActivityKit
@@ -53,6 +54,65 @@ final class StayOddsWatchLink: NSObject, WCSessionDelegate {
     }
     if session.isReachable {
       session.sendMessage(["stayodds_widget_snapshot_v1": json], replyHandler: nil, errorHandler: nil)
+    }
+  }
+
+  /// N1/N6: small copies of the hotel photos for the Watch app and its complications (the Watch can't read the
+  /// iPhone's App Group). Each photo is sent once per change.
+  func sendPhotos(keys: [String], appGroup: String) {
+    guard WCSession.isSupported() else { return }
+    let session = WCSession.default
+    guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
+          let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) else { return }
+    let dir = base.appendingPathComponent("widget-images", isDirectory: true)
+    let sentKey = "stayodds_watch_photos_sent_v1"
+    var sent = UserDefaults.standard.dictionary(forKey: sentKey) as? [String: Double] ?? [:]
+    for key in keys.prefix(30) {
+      let file = dir.appendingPathComponent("\(key).jpg")
+      guard let attrs = try? FileManager.default.attributesOfItem(atPath: file.path),
+            let modified = (attrs[.modificationDate] as? Date)?.timeIntervalSince1970 else { continue }
+      if sent[key] == modified { continue }
+      guard let img = UIImage(contentsOfFile: file.path) else { continue }
+      let maxSide: CGFloat = 420
+      let scale = min(1, maxSide / max(img.size.width, img.size.height))
+      let size = CGSize(width: max(1, img.size.width * scale), height: max(1, img.size.height * scale))
+      let format = UIGraphicsImageRendererFormat()
+      format.scale = 1
+      let small = UIGraphicsImageRenderer(size: size, format: format).image { _ in img.draw(in: CGRect(origin: .zero, size: size)) }
+      guard let jpg = small.jpegData(compressionQuality: 0.8) else { continue }
+      let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("watch-\(key).jpg")
+      do {
+        try jpg.write(to: tmp, options: .atomic)
+        session.transferFile(tmp, metadata: ["stayodds_photo": key])
+        sent[key] = modified
+      } catch {
+        continue
+      }
+    }
+    UserDefaults.standard.set(sent, forKey: sentKey)
+  }
+
+  /// N2: the Watch's flight timer was started. Apple only lets an app start a Live Activity while it's open, so:
+  /// open → start it now; in the background → a notification that opens StayOdds and starts it with one tap.
+  func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+    handleWatchAction(message)
+  }
+  func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+    handleWatchAction(userInfo)
+  }
+  private func handleWatchAction(_ message: [String: Any]) {
+    guard (message["stayodds_action"] as? String) == "startFlight" else { return }
+    DispatchQueue.main.async {
+      if UIApplication.shared.applicationState == .active {
+        UIApplication.shared.open(URL(string: "stayodds://live-flight")!, options: [:], completionHandler: nil)
+      } else {
+        let content = UNMutableNotificationContent()
+        content.title = "Flight timer started on your Watch"
+        content.body = "Tap to put the flight on your Lock Screen and Dynamic Island."
+        content.userInfo = ["url": "stayodds://live-flight"]
+        content.sound = .default
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "stayodds-watch-flight", content: content, trigger: nil))
+      }
     }
   }
 
@@ -188,6 +248,8 @@ public class StayOddsWidgetBridgeModule: Module {
       guard let data = jobsJson.data(using: .utf8),
             let jobs = try? JSONDecoder().decode([WidgetImageJob].self, from: data) else { return 0 }
       let n = await WidgetImageCache.fetch(jobs, appGroup: appGroup)
+      // the Watch gets small copies too (trip cards and photo complications)
+      StayOddsWatchLink.shared.sendPhotos(keys: jobs.map { WidgetImageCache.safeKey($0.key) }, appGroup: appGroup)
       if n > 0, #available(iOS 14.0, *) {
         WidgetCenter.shared.reloadAllTimelines()
       }

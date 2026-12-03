@@ -2,7 +2,7 @@ import { noteLocalChange, onSyncedMeta } from '../lib/sync';
 import { SyncShareModal } from './SyncShareModal';
 import { openExternalUrl } from '../lib/api';
 import { buildFlightStatusUrl, checkStarlinkStatus } from '../lib/flights';
-import { resyncWidgetsAndWatch, startAndroidLiveFlightNotification, startTripLiveActivity } from '../lib/widgetSync';
+import { resyncWidgetsAndWatch, saveStaySchedule, startAndroidLiveFlightNotification, startTripLiveActivity, widgetImageKey } from '../lib/widgetSync';
 import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
@@ -698,6 +698,26 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     [startDateIso, orderedStopHotels, activeMeta.nightsByHotel, activeMeta.rateByHotel, liveRates, currency, fxRates]
   );
 
+  // N10c: remember this trip's stays so the app can show "Night 1 of 3" on the Lock Screen while you're there
+  useEffect(() => {
+    if (!activeTrip || !schedule.length) return;
+    void saveStaySchedule(
+      activeTrip.id,
+      activeTrip.name,
+      schedule.map((s) => ({
+        hotelId: s.hotel.id,
+        name: s.hotel.name,
+        location: s.hotel.location,
+        odds: computeStayOdds(s.hotel).greatStayOdds,
+        checkIn: s.checkIn,
+        checkOut: s.checkOut,
+        nights: s.nights,
+        lat: s.hotel.lat,
+        lng: s.hotel.lng,
+      }))
+    );
+  }, [activeTrip?.id, activeTrip?.name, schedule]);
+
   const scheduleLiveSig = useMemo(
     () =>
       schedule
@@ -1084,6 +1104,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         notes: legEditor.notes,
         seat: b?.seat || '',
         terminal: b?.terminal || '',
+        gate: b?.gate || '',
         bookingRef: b?.bookingRef || '',
       },
       guessedCodes: !b?.fromCode && !b?.toCode,
@@ -1460,10 +1481,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               };
             })()
           : {}),
-        imageKey: next.hotel.id,
+        imageKey: widgetImageKey(next.hotel.id),
         nights: next.nights,
         seat: flying ? leg?.seat : undefined,
         terminal: flying ? leg?.terminal : undefined,
+        gate: flying ? leg?.gate : undefined,
         arrival,
       });
       if (!silent || ok) showToast(ok ? 'Countdown added to your Lock Screen' : 'Turn on Live Activities for StayOdds in Settings');
@@ -1477,12 +1499,27 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           return;
         }
       }
+      const flt = flying && leg?.fromCode && leg?.toCode ? legTimes(leg, homeZone) : null;
       const ok = await startAndroidLiveFlightNotification({
         title: next.hotel.name,
         subtitle,
         hasStarlink,
         targetTimestampMs: targetMs,
         deepLink,
+        ...(flt && leg
+          ? {
+              flightCode: leg.carrier,
+              fromCode: leg.fromCode,
+              toCode: leg.toCode,
+              departTime: leg.departTime,
+              arriveTime: leg.arriveTime,
+              departAtMs: flt.depart?.getTime(),
+              arriveAtMs: flt.arrive && !flt.estimated ? flt.arrive.getTime() : undefined,
+              homeArrive: flt.arriveHome ? `${flt.arriveHome.replace(/\s*[+-]\d+d$/, '')} at home` : undefined,
+            }
+          : {}),
+        imageKey: widgetImageKey(next.hotel.id),
+        tripName: activeTrip.name,
       });
       showToast(ok ? 'Countdown added to your notifications' : 'Update StayOdds to use the countdown');
     }

@@ -46,7 +46,12 @@
             ]
           }
         ],
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "If you turn on nearby alerts, StayOdds lets you know when you pass close to a top-scoring hotel, even when the app is closed. Your location stays on your phone."
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "If you turn on nearby alerts, StayOdds lets you know when you pass close to a top-scoring hotel, even when the app is closed. Your location stays on your phone.",
+        "NSUserActivityTypes": [
+          "com.stayodds.app.flight",
+          "com.stayodds.app.hotel",
+          "com.stayodds.app.trip"
+        ]
       },
       "icon": {
         "light": "./assets/images/icon.png",

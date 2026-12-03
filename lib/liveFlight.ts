@@ -1,0 +1,74 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { isDemoLeg } from './demoTrip';
+import { getHomeTimeZone, legTimes } from './homeTime';
+import type { TransportLeg } from './tripExport';
+import { startTripLiveActivity } from './widgetSync';
+
+const META_KEY = 'stayodds_trip_plan_meta_v2';
+const COLLECTIONS_KEYS = ['stayodds_trip_collections_v1', 'stayodds_trip_collections'];
+
+/**
+ * Puts the next real flight on the Lock Screen / Dynamic Island (used when the Watch's flight timer is started:
+ * stayodds://live-flight). Picks the soonest flight that hasn't landed yet across all trips.
+ */
+export async function startNextFlightLive(): Promise<boolean> {
+  try {
+    const raw = await AsyncStorage.getItem(META_KEY);
+    const meta: Record<string, { arrivalLeg?: TransportLeg; departureLeg?: TransportLeg; legsByPair?: Record<string, TransportLeg> }> = raw ? JSON.parse(raw) : {};
+    let names: Record<string, string> = {};
+    for (const k of COLLECTIONS_KEYS) {
+      const c = await AsyncStorage.getItem(k).catch(() => null);
+      if (!c) continue;
+      try {
+        const arr = JSON.parse(c) as { id: string; name: string }[];
+        if (Array.isArray(arr)) names = Object.fromEntries(arr.map((x) => [x.id, x.name]));
+        break;
+      } catch {
+        // ignore
+      }
+    }
+    const home = await getHomeTimeZone();
+    const now = Date.now();
+    let best: { leg: TransportLeg; tripId: string; dep: number; arr?: number } | null = null;
+    for (const [tripId, m] of Object.entries(meta)) {
+      const legs = [m?.arrivalLeg, ...Object.values(m?.legsByPair || {}), m?.departureLeg].filter(Boolean) as TransportLeg[];
+      for (const leg of legs) {
+        if (leg.mode !== 'flight' || isDemoLeg(leg)) continue;
+        const lt = legTimes(leg, home);
+        const dep = lt.depart?.getTime();
+        if (!dep) continue;
+        const arr = lt.arrive && !lt.estimated ? lt.arrive.getTime() : undefined;
+        if ((arr ?? dep + 3 * 3600000) < now) continue;
+        if (!best || dep < best.dep) best = { leg, tripId, dep, arr };
+      }
+    }
+    if (!best) return false;
+    const { leg } = best;
+    const lt = legTimes(leg, home);
+    return await startTripLiveActivity({
+      tripName: names[best.tripId] || 'Your trip',
+      title: `${lt.departPlace || leg.fromCode || ''} → ${lt.arrivePlace || leg.toCode || ''}`,
+      subtitle: lt.arriveLocal ? `Lands ${lt.arriveLocal}${lt.arrivePlace ? ` ${lt.arrivePlace}` : ''}` : leg.carrier || '',
+      flightCode: leg.carrier,
+      mode: 'flight',
+      deepLink: 'stayodds://my-trips',
+      statusLabel: 'FLIGHT',
+      targetTimestampMs: best.arr ?? best.dep,
+      fromCode: leg.fromCode,
+      toCode: leg.toCode,
+      fromCity: lt.departPlace,
+      toCity: lt.arrivePlace,
+      departTime: leg.departTime,
+      arriveTime: leg.arriveTime,
+      departAtMs: best.dep,
+      arriveAtMs: best.arr,
+      homeArrive: lt.arriveHome ? `${lt.arriveHome.replace(/\s*[+-]\d+d$/, '')} at home` : undefined,
+      seat: leg.seat,
+      terminal: leg.terminal,
+      gate: (leg as TransportLeg & { gate?: string }).gate,
+      arrival: 'flight',
+    });
+  } catch {
+    return false;
+  }
+}

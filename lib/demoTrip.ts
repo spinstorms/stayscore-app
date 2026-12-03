@@ -98,7 +98,7 @@ export async function startDemoLive(): Promise<boolean> {
       departAtMs: Date.now() - 30 * 60000,
       arriveAtMs: target,
       homeArrive: '09:00 at home',
-      imageKey: 'capella-bangkok',
+      imageKey: 'h_capella-bangkok',
       regionKey: 'maldives',
       stayOdds: 94,
       nights: 3,
@@ -109,6 +109,17 @@ export async function startDemoLive(): Promise<boolean> {
       subtitle: 'Lands 15:00 Bangkok · 09:00 UK. End the demo from Home.',
       targetTimestampMs: target,
       deepLink: 'stayodds://trips',
+      flightCode: 'TG917',
+      fromCode: 'LHR',
+      toCode: 'BKK',
+      departTime: '21:35',
+      arriveTime: '15:00',
+      departAtMs: Date.now() - 30 * 60000,
+      arriveAtMs: target,
+      homeArrive: '09:00 at home',
+      imageKey: 'h_capella-bangkok',
+      tripName: 'Grand Asia & Maldives',
+      statusLabel: 'DEMO',
     });
   }
   await AsyncStorage.setItem(DEMO_LIVE_KEY, '1').catch(() => undefined);

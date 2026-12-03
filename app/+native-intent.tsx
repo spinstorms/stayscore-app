@@ -1,5 +1,6 @@
 import { setPendingSharedFile } from '../lib/bookingImportNative';
 import { openDirections } from '../lib/directions';
+import { startNextFlightLive } from '../lib/liveFlight';
 
 /**
  * A booking PDF or screenshot opened with StayOdds ("Open in StayOdds" / Share › StayOdds) arrives as a file link.
@@ -7,6 +8,11 @@ import { openDirections } from '../lib/directions';
  */
 export function redirectSystemPath({ path }: { path: string; initial: boolean }): string {
   try {
+    // The Watch's flight timer (or its notification): put the next flight on the Lock Screen, show the trip
+    if (/^(?:stayodds:\/\/|\/)?live-flight/i.test(path)) {
+      void startNextFlightLive();
+      return '/my-trips';
+    }
     if (/^(file|content):\/\//i.test(path)) {
       setPendingSharedFile(path);
       return '/my-trips';

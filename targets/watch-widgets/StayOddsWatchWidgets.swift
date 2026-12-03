@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import WidgetKit
 
 // Watch face complications. The Watch app saves the snapshot the iPhone sends into the Watch's App Group, and these
@@ -33,6 +34,38 @@ struct WatchComplicationProvider: TimelineProvider {
     }
     completion(Timeline(entries: entries, policy: .atEnd))
   }
+}
+
+/// N3 + N6: in the Smart Stack (and on faces that show backgrounds) each complication sits on the hotel's own photo,
+/// darkened so the score reads; with no photo yet, the dark StayOdds card. On tinted faces Apple shows it see-through.
+struct ComplicationBackdrop: View {
+  let photoKey: String?
+  var body: some View {
+    ZStack {
+      Color(red: 0.078, green: 0.071, blue: 0.063)
+      if let img = SharedArtwork.cachedPhoto(photoKey) {
+        Image(uiImage: img)
+          .resizable()
+          .scaledToFill()
+          .opacity(0.6)
+        LinearGradient(colors: [Color.black.opacity(0.55), Color.black.opacity(0.2), Color.black.opacity(0.7)], startPoint: .leading, endPoint: .trailing)
+      }
+    }
+  }
+}
+
+/// The photo each complication uses: the next trip's first hotel, your top saved hotel, the nearest top hotel.
+private func photoKey(id: String?, imageKey: String?) -> String? {
+  if let k = imageKey, !k.isEmpty { return k }
+  guard let id = id else { return nil }
+  // same naming as the app's widgetImageKey(): h_<id with odd characters as _>
+  let safe = String(id.unicodeScalars.map { CharacterSet.alphanumerics.contains($0) || $0 == "-" || $0 == "_" ? Character($0) : "_" }.prefix(70))
+  return "h_\(safe)"
+}
+
+private func tripPhotoKey(_ s: StayOddsWidgetSnapshot?) -> String? {
+  guard let stop = s?.upcomingTrip?.stops.first else { return nil }
+  return photoKey(id: stop.id, imageKey: stop.imageKey)
 }
 
 private func pct(_ v: Int?) -> String { v.map { "\($0)%" } ?? "—" }
@@ -97,7 +130,7 @@ struct TripComplication: Widget {
   let kind = "StayOddsWatchTripCountdown"
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: WatchComplicationProvider()) { entry in
-      TripComplicationView(entry: entry).containerBackground(.clear, for: .widget)
+      TripComplicationView(entry: entry).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: tripPhotoKey(entry.snapshot)) }
     }
     .configurationDisplayName("Trip countdown")
     .description("Days to your next trip and its StayOdds trip score.")
@@ -146,7 +179,7 @@ struct HotelScoreComplication: Widget {
   let kind = "StayOddsWatchPinnedHotel"
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: WatchComplicationProvider()) { entry in
-      HotelScoreComplicationView(entry: entry).containerBackground(.clear, for: .widget)
+      HotelScoreComplicationView(entry: entry).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: photoKey(id: entry.snapshot?.shortlist.first?.id, imageKey: entry.snapshot?.shortlist.first?.imageKey)) }
     }
     .configurationDisplayName("Hotel score")
     .description("Your top saved hotel's StayOdds score, with guests and critics.")
@@ -202,7 +235,7 @@ struct NextLegComplication: Widget {
   let kind = "StayOddsWatchFlightStarlink"
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: WatchComplicationProvider()) { entry in
-      NextLegComplicationView(entry: entry).containerBackground(.clear, for: .widget)
+      NextLegComplicationView(entry: entry).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: tripPhotoKey(entry.snapshot)) }
     }
     .configurationDisplayName("Next leg")
     .description("Countdown to your next flight, seaplane, boat, train or drive.")
@@ -252,7 +285,7 @@ struct NearMeComplication: Widget {
   let kind = "StayOddsWatchNearMe"
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: WatchComplicationProvider()) { entry in
-      NearMeComplicationView(entry: entry).containerBackground(.clear, for: .widget)
+      NearMeComplicationView(entry: entry).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: photoKey(id: entry.snapshot?.nearby?.first?.id, imageKey: entry.snapshot?.nearby?.first?.imageKey)) }
     }
     .configurationDisplayName("Best near you")
     .description("The highest-scoring hotel near where you are.")

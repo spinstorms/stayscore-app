@@ -95,6 +95,12 @@ public struct WidgetFlightSnapshot: Codable, Identifiable, Hashable {
   public var homeName: String? = nil
   public var zoneDiff: String? = nil
   public var arrivePlace: String? = nil
+  /** real landing moment (only when the flight's times are known), for the Watch flight path */
+  public var arrivalEpochMs: Double? = nil
+  public var fromCode: String? = nil
+  public var toCode: String? = nil
+
+  public var arrivalDate: Date? { arrivalEpochMs.map { Date(timeIntervalSince1970: $0 / 1000) } }
 
   /// "Lands 16:00 +1d Bangkok · 09:00 +1d UK"
   public var landingLine: String? {

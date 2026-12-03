@@ -500,6 +500,12 @@ function withStayOddsAndroidWidgetManifest(config) {
         resource: '@xml/widget_near_me_info',
         extraActions: [],
       },
+      {
+        name: '.widgets.DriveHotelWidgetProvider',
+        label: 'StayOdds Drive to your hotel',
+        resource: '@xml/widget_drive_hotel_info',
+        extraActions: [],
+      },
     ];
 
     for (const r of receivers) {

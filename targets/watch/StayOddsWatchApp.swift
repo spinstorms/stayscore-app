@@ -18,6 +18,8 @@ private let apricot = Color(red: 1.0, green: 0.549, blue: 0.353)
 private let emptySnapshot = StayOddsWidgetSnapshot(updatedAt: 0, upcomingTrip: nil, shortlist: [], latestFilm: nil, flights: nil)
 
 final class WatchDataStore: NSObject, ObservableObject, WCSessionDelegate {
+  /// bumps when a new photo arrives from the iPhone, so the cards redraw with it
+  @Published var photoVersion = 0
   @Published var snapshot: StayOddsWidgetSnapshot = SnapshotStore.loadIfSynced() ?? emptySnapshot
   @Published var hasSynced: Bool = SnapshotStore.loadIfSynced() != nil
 
@@ -54,6 +56,33 @@ final class WatchDataStore: NSObject, ObservableObject, WCSessionDelegate {
   func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
     if let raw = applicationContext[stayOddsSnapshotKey] as? String {
       applyRawJson(raw)
+    }
+  }
+
+  /// N1/N6: small hotel photos from the iPhone, saved where the Watch app and its complications read them
+  func session(_ session: WCSession, didReceive file: WCSessionFile) {
+    guard let key = file.metadata?["stayodds_photo"] as? String,
+          let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: stayOddsAppGroup) else { return }
+    let dir = base.appendingPathComponent("widget-images", isDirectory: true)
+    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    let dest = dir.appendingPathComponent("\(key).jpg")
+    try? FileManager.default.removeItem(at: dest)
+    do {
+      try FileManager.default.copyItem(at: file.fileURL, to: dest)
+      WidgetCenter.shared.reloadAllTimelines()
+      DispatchQueue.main.async { self.photoVersion += 1 }
+    } catch {}
+  }
+
+  /// N2: the flight timer started on the Watch also puts the flight on the iPhone (Lock Screen + Dynamic Island)
+  func startFlightOnPhone() {
+    guard WCSession.isSupported() else { return }
+    let session = WCSession.default
+    let msg: [String: Any] = ["stayodds_action": "startFlight", "at": Date().timeIntervalSince1970]
+    if session.isReachable {
+      session.sendMessage(msg, replyHandler: nil) { _ in session.transferUserInfo(msg) }
+    } else {
+      session.transferUserInfo(msg)
     }
   }
 
@@ -131,6 +160,7 @@ struct HotelScoreWatchView: View {
     .navigationTitle("Scorecard")
     .userActivity("com.stayodds.app.hotel") { activity in
       activity.title = hotel.name
+      activity.userInfo = ["url": "stayodds://hotel/\(hotel.id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? hotel.id)"]
       activity.webpageURL = URL(string: "https://stayodds.com/hotel/\(hotel.id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? hotel.id)/")
       activity.isEligibleForHandoff = true
     }
@@ -190,7 +220,12 @@ struct TripHeaderCard: View {
 
   var body: some View {
     ZStack(alignment: .bottomLeading) {
-      if let bg = loadWatchImage("widget_\(trip.regionKey ?? "maldives")", ext: "jpg") ?? loadWatchImage("widget_maldives", ext: "jpg") {
+      let cover = trip.stops.lazy.compactMap { stop -> UIImage? in
+        let safe = String(stop.id.unicodeScalars.map { CharacterSet.alphanumerics.contains($0) || $0 == "-" || $0 == "_" ? Character($0) : "_" }.prefix(70))
+        return SharedArtwork.cachedPhoto(stop.imageKey ?? "h_\(safe)")
+      }.first
+        ?? trip.regionKey.flatMap { loadWatchImage("widget_\($0)", ext: "jpg") }
+      if let bg = cover {
         Image(uiImage: bg)
           .resizable()
           .aspectRatio(contentMode: .fill)
@@ -200,6 +235,10 @@ struct TripHeaderCard: View {
             LinearGradient(colors: [Color.black.opacity(0.25), Color.black.opacity(0.82)], startPoint: .top, endPoint: .bottom)
           )
           .clipShape(RoundedRectangle(cornerRadius: 12))
+      } else {
+        RoundedRectangle(cornerRadius: 12)
+          .fill(LinearGradient(colors: [Color(red: 0.16, green: 0.13, blue: 0.11), Color(red: 0.08, green: 0.07, blue: 0.06)], startPoint: .top, endPoint: .bottom))
+          .frame(height: 92)
       }
       VStack(alignment: .leading, spacing: 3) {
         if let logo = loadWatchImage("stayodds-logo-white", ext: "png") {
@@ -269,6 +308,12 @@ struct TripDetailWatchView: View {
       }
     }
     .navigationTitle(trip.name)
+    // N4: open this trip on the iPhone (StayOdds icon in the app switcher / Lock Screen)
+    .userActivity("com.stayodds.app.trip") { activity in
+      activity.title = trip.name
+      activity.userInfo = ["url": "stayodds://my-trips?trip=\(trip.id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? trip.id)"]
+      activity.isEligibleForHandoff = true
+    }
   }
 }
 
@@ -374,6 +419,15 @@ struct FlightsWatchView: View {
   @State private var elapsedSeconds: Int = 0
   private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
+  /// the next flight with a departure time, for the plane-on-a-curve card
+  private var nextFlight: WidgetFlightSnapshot? {
+    let all = (store.snapshot.legs ?? store.snapshot.flights ?? []).filter { ($0.mode ?? "flight") == "flight" }
+    let now = Date()
+    return all.filter { ($0.arrivalDate ?? $0.departureDate?.addingTimeInterval(4 * 3600) ?? .distantPast) > now }
+      .sorted { ($0.departureDate ?? .distantFuture) < ($1.departureDate ?? .distantFuture) }
+      .first
+  }
+
   private var formattedTimer: String {
     let h = elapsedSeconds / 3600
     let m = (elapsedSeconds % 3600) / 60
@@ -384,6 +438,12 @@ struct FlightsWatchView: View {
   var body: some View {
     NavigationStack {
       List {
+        if let next = nextFlight {
+          Section {
+            WatchFlightPath(flight: next)
+              .listRowInsets(EdgeInsets())
+          }
+        }
         Section("Flight Timer") {
           VStack(alignment: .leading, spacing: 6) {
             Text(formattedTimer)
@@ -393,6 +453,8 @@ struct FlightsWatchView: View {
               Button(timerRunning ? "Pause" : "Start") {
                 if !timerRunning {
                   timerStart = Date().addingTimeInterval(TimeInterval(-elapsedSeconds))
+                  // first start: the flight goes on the iPhone's Lock Screen and Dynamic Island too
+                  if elapsedSeconds == 0 { store.startFlightOnPhone() }
                 }
                 timerRunning.toggle()
               }
@@ -462,11 +524,90 @@ struct FlightsWatchView: View {
         }
       }
       .navigationTitle("Travel")
+    .userActivity("com.stayodds.app.flight", isActive: timerRunning) { activity in
+      activity.title = "Flight"
+      activity.userInfo = ["url": "stayodds://live-flight"]
+      activity.isEligibleForHandoff = true
+    }
       .onReceive(ticker) { _ in
         if timerRunning {
           elapsedSeconds = max(0, Int(Date().timeIntervalSince(timerStart)))
         }
       }
+    }
+  }
+}
+
+/// N11: the flight as a plane on a curve (same design as the iPhone Live Activity): LHR ⟶ BKK, the flown part in
+/// coral, the plane tilted along the path, departs-in / lands-in countdown. Redraws every 30 seconds.
+struct WatchFlightPath: View {
+  let flight: WidgetFlightSnapshot
+
+  var body: some View {
+    TimelineView(.periodic(from: .now, by: 30)) { ctx in
+      let now = ctx.date
+      let dep = flight.departureDate
+      let arr = flight.arrivalDate
+      let p: Double = {
+        guard let d = dep, let a = arr, a > d else { return 0 }
+        return min(1, max(0, now.timeIntervalSince(d) / a.timeIntervalSince(d)))
+      }()
+      VStack(alignment: .leading, spacing: 4) {
+        HStack {
+          Image(systemName: "airplane").font(.system(size: 10, weight: .black)).foregroundStyle(apricot)
+          Text(flight.flightCode).font(.system(size: 11, weight: .heavy)).foregroundStyle(apricot)
+          Spacer()
+          if let badge = flight.starlinkBadge {
+            Text(badge).font(.system(size: 9, weight: .bold)).foregroundStyle(Color(red: 0.369, green: 0.918, blue: 0.831))
+          }
+        }
+        HStack(alignment: .center, spacing: 6) {
+          Text(flight.fromCode ?? "").font(.system(size: 17, weight: .black, design: .rounded))
+          GeometryReader { geo in
+            let w = geo.size.width, h = geo.size.height
+            let start = CGPoint(x: 3, y: h - 3), end = CGPoint(x: w - 3, y: h - 3), ctrl = CGPoint(x: w / 2, y: -h * 0.5)
+            let pt = CGPoint(
+              x: (1 - p) * (1 - p) * start.x + 2 * (1 - p) * p * ctrl.x + p * p * end.x,
+              y: (1 - p) * (1 - p) * start.y + 2 * (1 - p) * p * ctrl.y + p * p * end.y
+            )
+            let dx = 2 * (1 - p) * (ctrl.x - start.x) + 2 * p * (end.x - ctrl.x)
+            let dy = 2 * (1 - p) * (ctrl.y - start.y) + 2 * p * (end.y - ctrl.y)
+            ZStack {
+              Path { path in path.move(to: start); path.addQuadCurve(to: end, control: ctrl) }
+                .stroke(Color.white.opacity(0.3), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [2, 4]))
+              Path { path in path.move(to: start); path.addQuadCurve(to: end, control: ctrl) }
+                .trim(from: 0, to: p)
+                .stroke(coral, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+              ZStack {
+                Circle().fill(coral).frame(width: 16, height: 16)
+                Image(systemName: "airplane").font(.system(size: 8, weight: .black)).foregroundStyle(.white)
+                  .rotationEffect(.radians(atan2(Double(dy), Double(dx))))
+              }
+              .position(pt)
+            }
+          }
+          .frame(height: 26)
+          Text(flight.toCode ?? "").font(.system(size: 17, weight: .black, design: .rounded))
+        }
+        if let d = dep, d > now {
+          HStack(spacing: 4) {
+            Text("Departs in").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+            Text(d, style: .timer).font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(apricot).monospacedDigit()
+          }
+        } else if let a = arr, a > now {
+          HStack(spacing: 4) {
+            Text("Lands in").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+            Text(a, style: .timer).font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(apricot).monospacedDigit()
+          }
+        }
+        if let landing = flight.landingLine {
+          Text(landing).font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.8)).lineLimit(2)
+        }
+      }
+      .padding(10)
+      .background(
+        RoundedRectangle(cornerRadius: 14).fill(Color(red: 0.08, green: 0.07, blue: 0.06))
+      )
     }
   }
 }

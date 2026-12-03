@@ -49,7 +49,8 @@ class StayOddsWidgetBridgeModule : Module() {
         "com.stayodds.app.widgets.PinnedHotelWidgetProvider",
         "com.stayodds.app.widgets.ShortlistWatchlistWidgetProvider",
         "com.stayodds.app.widgets.LatestFilmedWidgetProvider",
-        "com.stayodds.app.widgets.NearMeWidgetProvider"
+        "com.stayodds.app.widgets.NearMeWidgetProvider",
+        "com.stayodds.app.widgets.DriveHotelWidgetProvider"
       )
       for (className in providers) {
         try {
@@ -355,6 +356,18 @@ class StayOddsWidgetBridgeModule : Module() {
         builder.setTimeoutAfter(targetMs - System.currentTimeMillis() + 6 * 3600 * 1000L)
       }
 
+      // N12: Android 16+ shows a flight as a progress bar with the plane travelling along it (LHR ⟶ BKK), the
+      // destination hotel photo and a promoted "live update" chip. Older Android keeps the countdown above.
+      val departMs = (payload["departAtMs"] as? Number)?.toLong()
+      val arriveMs = (payload["arriveAtMs"] as? Number)?.toLong()
+      if (Build.VERSION.SDK_INT >= 36 && departMs != null && arriveMs != null && arriveMs > departMs) {
+        try {
+          manager.notify(LIVE_NOTIFICATION_ID, buildFlightProgressNotification(context, payload, departMs, arriveMs, pending))
+          return@AsyncFunction true
+        } catch (_: Throwable) {
+          // fall back to the plain countdown
+        }
+      }
       manager.notify(LIVE_NOTIFICATION_ID, builder.build())
       true
     }
@@ -382,4 +395,74 @@ private fun saveLocation(context: Context, loc: Location) {
     .putFloat("last_lng", loc.longitude.toFloat())
     .putLong("last_loc_at", System.currentTimeMillis())
     .apply()
+}
+
+/** Android 16 (API 36) ProgressStyle flight notification: departure and landing points, the flown part in coral,
+ *  a plane as the tracker, the destination photo as the large icon. */
+@androidx.annotation.RequiresApi(36)
+private fun buildFlightProgressNotification(
+  context: Context,
+  payload: Map<String, Any?>,
+  departMs: Long,
+  arriveMs: Long,
+  pending: PendingIntent
+): android.app.Notification {
+  val now = System.currentTimeMillis()
+  val total = 1000
+  val progress = (((now - departMs).toDouble() / (arriveMs - departMs).toDouble()) * total).toInt().coerceIn(0, total)
+  val coral = Color.parseColor("#E8501A")
+  val apricot = Color.parseColor("#FF8C5A")
+  val style = android.app.Notification.ProgressStyle()
+    .setStyledByProgress(true)
+    .setProgressSegments(listOf(android.app.Notification.ProgressStyle.Segment(total).setColor(coral)))
+    .setProgressPoints(
+      listOf(
+        android.app.Notification.ProgressStyle.Point(0).setColor(apricot),
+        android.app.Notification.ProgressStyle.Point(total).setColor(apricot)
+      )
+    )
+    .setProgress(progress)
+  val planeRes = context.resources.getIdentifier("stayodds_plane", "drawable", context.packageName)
+  if (planeRes != 0) style.setProgressTrackerIcon(android.graphics.drawable.Icon.createWithResource(context, planeRes))
+
+  val from = (payload["fromCode"] as? String).orEmpty()
+  val to = (payload["toCode"] as? String).orEmpty()
+  val code = (payload["flightCode"] as? String).orEmpty()
+  val demo = (payload["statusLabel"] as? String)?.uppercase() == "DEMO"
+  val title = listOf(code, if (from.isNotEmpty() && to.isNotEmpty()) "$from → $to" else null).filterNotNull().filter { it.isNotEmpty() }.joinToString(" · ")
+  val lands = (payload["arriveTime"] as? String)?.let { "Lands $it" }
+  val home = payload["homeArrive"] as? String
+  val text = listOfNotNull(if (now < departMs) "Departs ${payload["departTime"] ?: ""}".trim() else lands, home).joinToString(" · ")
+
+  val b = android.app.Notification.Builder(context, "stayodds_live_trip")
+    .setSmallIcon(context.applicationInfo.icon)
+    .setContentTitle(if (demo) "DEMO · $title" else title.ifEmpty { (payload["title"] as? String) ?: "Your flight" })
+    .setContentText(text.ifEmpty { (payload["subtitle"] as? String).orEmpty() })
+    .setSubText((payload["tripName"] as? String) ?: "StayOdds")
+    .setColor(coral)
+    .setOngoing(true)
+    .setOnlyAlertOnce(true)
+    .setContentIntent(pending)
+    .setCategory(android.app.Notification.CATEGORY_PROGRESS)
+    .setStyle(style)
+    .setWhen(if (now < departMs) departMs else arriveMs)
+    .setUsesChronometer(true)
+    .setChronometerCountDown(true)
+    .setShowWhen(true)
+    .setTimeoutAfter((arriveMs - now).coerceAtLeast(0) + 6 * 3600 * 1000L)
+  // a "live update" chip in the status bar where the system allows it
+  b.extras.putBoolean("android.requestPromotedOngoing", true)
+  // the destination hotel's photo, if the widgets have saved it
+  val key = payload["imageKey"] as? String
+  if (!key.isNullOrBlank()) {
+    try {
+      val dir = File(context.filesDir, "widget-images")
+      val f = listOf(File(dir, "$key.jpg"), File(dir, "h_${key.replace(Regex("[^A-Za-z0-9_-]"), "_").take(70)}.jpg")).firstOrNull { it.exists() }
+      if (f != null) {
+        val bmp = android.graphics.BitmapFactory.decodeFile(f.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = 4 })
+        if (bmp != null) b.setLargeIcon(bmp)
+      }
+    } catch (_: Throwable) {}
+  }
+  return b.build()
 }

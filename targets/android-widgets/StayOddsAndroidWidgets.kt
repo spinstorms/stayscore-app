@@ -379,3 +379,60 @@ class LatestFilmedWidgetProvider : AppWidgetProvider() {
     manager.updateAppWidget(id, views)
   }
 }
+
+/**
+ * N5: "Drive to your hotel". One tap starts Google Maps turn-by-turn navigation to the next hotel on your trip
+ * (any maps app if Google Maps isn't installed). Shows the hotel's photo, score and check-in date.
+ */
+class DriveHotelWidgetProvider : AppWidgetProvider() {
+  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+    ids.forEach { render(context, manager, it) }
+  }
+
+  override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
+    render(context, manager, id)
+  }
+
+  private fun navigationIntent(context: Context, lat: Double, lng: Double, name: String, reqCode: Int): PendingIntent {
+    // google.navigation: starts turn-by-turn in Google Maps; the maps/dir link works without package checks
+    // (Android 11+ package visibility) and opens Google Maps navigation, or the browser if Maps isn't installed
+    val intent = Intent(
+      Intent.ACTION_VIEW,
+      Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$lat,$lng&travelmode=driving&dir_action=navigate")
+    ).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
+    return PendingIntent.getActivity(context, reqCode, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+  }
+
+  private fun render(context: Context, manager: AppWidgetManager, id: Int) {
+    val views = RemoteViews(context.packageName, R.layout.stayodds_widget_card)
+    val trip = readSnapshot(context)?.optJSONObject("upcomingTrip")
+    val stops = trip?.optJSONArray("stops")
+    // the next stay: the first stop whose check-in is today or later (else the first stop)
+    var stop: org.json.JSONObject? = null
+    val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+    if (stops != null) {
+      for (i in 0 until stops.length()) {
+        val s = stops.getJSONObject(i)
+        val iso = s.optString("checkInISO")
+        if (iso.isBlank() || iso >= today) { stop = s; break }
+      }
+      if (stop == null && stops.length() > 0) stop = stops.getJSONObject(0)
+    }
+    val name = stop?.optString("name")?.takeIf { it.isNotBlank() } ?: "Your next hotel"
+    applyBackdrop(views, context, stop?.optString("imageKey"), regionArt(stop?.optString("regionKey"), R.drawable.widget_maldives))
+    views.setTextViewText(R.id.widget_eyebrow, "· DRIVE TO YOUR HOTEL")
+    views.setTextViewText(R.id.widget_title, name)
+    views.setTextViewText(R.id.widget_badge, if (stop != null && !stop.isNull("stayOdds")) "${stop.optInt("stayOdds")}%" else "🚗")
+    views.setTextViewText(
+      R.id.widget_detail,
+      if (stop == null) "Add a hotel to a trip in StayOdds"
+      else listOfNotNull(stop.optString("checkInLabel").takeIf { it.isNotBlank() }?.let { "Check-in $it" }, "Tap to drive there").joinToString(" · ")
+    )
+    val lat = stop?.optDouble("lat", Double.NaN) ?: Double.NaN
+    val lng = stop?.optDouble("lng", Double.NaN) ?: Double.NaN
+    val click = if (!lat.isNaN() && !lng.isNaN() && !(lat == 0.0 && lng == 0.0)) navigationIntent(context, lat, lng, name, 106)
+      else deepLinkPendingIntent(context, "stayodds://trips", 106)
+    views.setOnClickPendingIntent(R.id.widget_root, click)
+    manager.updateAppWidget(id, views)
+  }
+}

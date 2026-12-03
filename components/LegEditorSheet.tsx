@@ -35,6 +35,8 @@ export interface LegForm {
   notes: string;
   seat: string;
   terminal: string;
+  /** optional so older callers keep working */
+  gate?: string;
   bookingRef: string;
 }
 
@@ -114,6 +116,7 @@ export function formToLeg(form: LegForm, base: TransportLeg | undefined, homeZon
     toCode: code(form.toCode),
     seat: form.seat.trim() || undefined,
     terminal: form.terminal.trim().replace(/^t\s*/i, '') || undefined,
+    gate: form.gate?.trim().toUpperCase() || undefined,
     bookingRef: form.bookingRef.trim().toUpperCase() || undefined,
     cost: Number.isFinite(parsedCost) && parsedCost > 0 ? costToUsd(parsedCost) : undefined,
     arriveTime: undefined,
@@ -164,7 +167,7 @@ export default function LegEditorSheet({
 
   useEffect(() => {
     setF(seed?.form ?? null);
-    setMore(Boolean(seed && (seed.form.seat || seed.form.terminal || seed.form.bookingRef || seed.form.cost || seed.form.notes)));
+    setMore(Boolean(seed && (seed.form.seat || seed.form.terminal || seed.form.gate || seed.form.bookingRef || seed.form.cost || seed.form.notes)));
     setZonesOpen(false);
     setRouteNote(null);
     setSchedOffer(null);
@@ -498,7 +501,7 @@ export default function LegEditorSheet({
 
             {/* 5. extras, folded away */}
             <Pressable onPress={() => setMore((m) => !m)} style={styles.moreRow} accessibilityRole="button">
-              <Text style={{ color: c.ink, fontWeight: '800', fontSize: 14 }}>{t('Seat, terminal, booking ref, cost, notes')}</Text>
+              <Text style={{ color: c.ink, fontWeight: '800', fontSize: 14 }}>{t('Seat, terminal, gate, booking ref, cost, notes')}</Text>
               <Ionicons name={more ? 'chevron-up' : 'chevron-down'} size={18} color={c.muted} />
             </Pressable>
             {more ? (
@@ -506,6 +509,7 @@ export default function LegEditorSheet({
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   <TextInput value={f.seat} onChangeText={(v) => set({ seat: v })} placeholder={t('Seat')} placeholderTextColor={c.muted} style={[...inputStyle, { flex: 1 }]} />
                   <TextInput value={f.terminal} onChangeText={(v) => set({ terminal: v })} placeholder={t('Terminal')} placeholderTextColor={c.muted} style={[...inputStyle, { flex: 1 }]} />
+                  <TextInput value={f.gate ?? ''} onChangeText={(v) => set({ gate: v })} placeholder={t('Gate')} placeholderTextColor={c.muted} autoCapitalize="characters" style={[...inputStyle, { flex: 1 }]} />
                 </View>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   <TextInput

@@ -95,6 +95,8 @@ export interface WidgetFlightSnapshot {
   id: string;
   flightCode: string;
   route: string;
+  fromCode?: string;
+  toCode?: string;
   duration?: string;
   departureEpochMs?: number;
   starlinkStatus?: 'live' | 'rolling_out' | 'none';
@@ -185,6 +187,8 @@ function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string, homeZone?
     mode: leg.mode || 'flight',
     flightCode: leg.carrier || label,
     route: leg.fromCode && leg.toCode ? `${leg.fromCode} → ${leg.toCode}` : fallbackRoute,
+    fromCode: leg.fromCode || undefined,
+    toCode: leg.toCode || undefined,
     duration: leg.duration || undefined,
     // the real moment, from the departure airport's own time zone when we know it
     departureEpochMs: lt?.depart ? lt.depart.getTime() : legEpoch(leg.date, leg.departTime),
@@ -800,6 +804,61 @@ export async function startTripLiveActivity(payload: LiveActivityPayload): Promi
 }
 
 const LIVE_PAYLOAD_KEY = 'stayodds_live_payload_v1';
+const STAY_SCHEDULE_KEY = 'stayodds_stay_schedule_v1';
+
+type StayRow = { hotelId: string; name: string; location?: string; odds: number | null; checkIn: string; checkOut: string; nights: number; lat?: number; lng?: number };
+
+/** The planner saves each trip's stays here, so the nights card can start without the hotel list loaded. */
+export async function saveStaySchedule(tripId: string, tripName: string, rows: StayRow[]): Promise<void> {
+  try {
+    const raw = await AsyncStorage.getItem(STAY_SCHEDULE_KEY);
+    const all: Record<string, { name: string; rows: StayRow[] }> = raw ? JSON.parse(raw) : {};
+    all[tripId] = { name: tripName, rows };
+    await AsyncStorage.setItem(STAY_SCHEDULE_KEY, JSON.stringify(all));
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * N10c: while you're staying at a trip's hotel (check-in day from 15:00 until 11:00 on check-out day), the
+ * Lock Screen shows "Night 2 of 3" with the hotel photo. Once per night; needs the 1.3 build (updateLiveActivity).
+ */
+async function startStayLiveIfDue(): Promise<void> {
+  const bridge = getNativeBridge();
+  if (!bridge?.updateLiveActivity || !bridge.startLiveActivity) return;
+  const raw = await AsyncStorage.getItem(STAY_SCHEDULE_KEY);
+  if (!raw) return;
+  const all: Record<string, { name: string; rows: StayRow[] }> = JSON.parse(raw);
+  const now = new Date();
+  for (const [tripId, trip] of Object.entries(all)) {
+    if (tripId === 'trip_showcase_asia_maldives') continue;
+    for (const r of trip.rows) {
+      const start = new Date(`${r.checkIn}T15:00:00`);
+      const end = new Date(`${r.checkOut}T11:00:00`);
+      if (!(now >= start && now < end)) continue;
+      const night = Math.min(r.nights, Math.max(1, Math.floor((now.getTime() - new Date(`${r.checkIn}T00:00:00`).getTime()) / 86400000) + 1));
+      const key = `stayodds_stay_live_${tripId}_${r.hotelId}_${night}`;
+      if (await AsyncStorage.getItem(key)) return;
+      await AsyncStorage.setItem(key, '1');
+      await startTripLiveActivity({
+        tripName: trip.name,
+        title: r.name,
+        subtitle: r.location || '',
+        mode: 'checkin',
+        deepLink: `stayodds://hotel/${encodeURIComponent(r.hotelId)}`,
+        stayOdds: r.odds,
+        statusLabel: 'CHECK-OUT',
+        targetTimestampMs: end.getTime(),
+        imageKey: widgetImageKey(r.hotelId),
+        nights: r.nights,
+        arrival: 'none',
+      });
+      await bridge.updateLiveActivity({ phase: 'stay', nightIndex: night });
+      return;
+    }
+  }
+}
 
 /**
  * When the app comes back to the front, move a running flight Live Activity on: boarding in the last 45 minutes
@@ -807,6 +866,7 @@ const LIVE_PAYLOAD_KEY = 'stayodds_live_payload_v1';
  */
 export async function refreshLiveActivity(): Promise<void> {
   if (Platform.OS !== 'ios') return;
+  void startStayLiveIfDue().catch(() => undefined);
   try {
     const bridge = getNativeBridge();
     if (!bridge?.updateLiveActivity) return;
@@ -864,6 +924,18 @@ export async function startAndroidLiveFlightNotification(payload: {
   /** when set, the notification shows a live countdown to this time */
   targetTimestampMs?: number;
   deepLink?: string;
+  /** Android 16+ builds (1.3): the flight as a progress bar with a plane; older builds ignore these */
+  flightCode?: string;
+  fromCode?: string;
+  toCode?: string;
+  departTime?: string;
+  arriveTime?: string;
+  departAtMs?: number;
+  arriveAtMs?: number;
+  homeArrive?: string;
+  imageKey?: string;
+  tripName?: string;
+  statusLabel?: string;
 }): Promise<boolean> {
   if (Platform.OS !== 'android') return false;
   try {
