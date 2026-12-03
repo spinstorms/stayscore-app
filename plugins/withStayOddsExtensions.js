@@ -421,6 +421,16 @@ function withStayOddsAndroidWidgetFiles(config) {
           fs.copyFileSync(from, path.join(drawableDest, f.dest));
         }
       }
+      // Hotel brand logos for the widgets, the same files and names as iOS (logo_<slug>.png); Android resource
+      // names allow only a-z, 0-9 and _, which logo_<slug with - as _> already is
+      const logoDir = path.join(projectRoot, 'assets', 'brand-logos');
+      if (fs.existsSync(logoDir)) {
+        for (const f of fs.readdirSync(logoDir)) {
+          if (!/^[a-z0-9-]+\.png$/.test(f)) continue;
+          const dest = `logo_${f.replace(/\.png$/, '').replace(/-/g, '_')}.png`;
+          fs.copyFileSync(path.join(logoDir, f), path.join(drawableDest, dest));
+        }
+      }
       return mod;
     },
   ]);

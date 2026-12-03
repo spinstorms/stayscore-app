@@ -69,6 +69,29 @@
         android:textStyle="bold" />
     </LinearLayout>
 
+    <!-- the hotel brand's own logo on a small white plate, like the iPhone widgets -->
+    <FrameLayout
+      android:id="@+id/widget_brand_plate"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="8dp"
+      android:background="@drawable/stayodds_widget_logo_plate"
+      android:paddingLeft="6dp"
+      android:paddingTop="3dp"
+      android:paddingRight="6dp"
+      android:paddingBottom="3dp"
+      android:visibility="gone">
+
+      <ImageView
+        android:id="@+id/widget_brand_logo"
+        android:layout_width="wrap_content"
+        android:layout_height="14dp"
+        android:maxWidth="84dp"
+        android:adjustViewBounds="true"
+        android:contentDescription="Hotel brand"
+        android:scaleType="fitCenter" />
+    </FrameLayout>
+
     <TextView
       android:id="@+id/widget_title"
       android:layout_width="match_parent"
