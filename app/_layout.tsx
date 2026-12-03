@@ -22,7 +22,7 @@ if (Platform.OS !== 'web') {
   enableFreeze(true);
 }
 
-export default function RootLayout() {
+function RootLayout() {
   // the whole app redraws in the new language when it changes
   const lang = useLanguage();
   const { isDark } = useThemeColors();
@@ -159,3 +159,21 @@ function RootStack() {
     </Stack>
   );
 }
+
+/**
+ * N7: crash and error reports (EAS Observe). Its native part arrives with the 1.3 build; 1.2 phones get the same
+ * JavaScript by update, so it's only switched on when the app's own version is 1.3 or later.
+ */
+function withObserve<T>(C: T): T {
+  try {
+    const runtime = String((require('expo-updates') as { runtimeVersion?: string }).runtimeVersion || '');
+    const [maj, min] = runtime.split('.').map((n) => Number(n) || 0);
+    if (!(maj > 1 || (maj === 1 && min >= 3))) return C;
+    const obs = require('expo-observe') as { ObserveRoot?: { wrap?: (c: T) => T } };
+    return obs.ObserveRoot?.wrap ? obs.ObserveRoot.wrap(C) : C;
+  } catch {
+    return C;
+  }
+}
+
+export default withObserve(RootLayout);

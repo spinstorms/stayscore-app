@@ -25,20 +25,23 @@ ANDROIDW = 'targets/android-widgets/StayOddsAndroidWidgets.kt'
 
 # id, title, [(file or glob, regex)]
 ITEMS = [
-    ('N1', 'Watch trip cards use each trip\'s own hotel photo', [(WATCH, r'cachedPhoto|SharedArtwork|widget-images')]),
-    ('N2', 'Watch flight timer starts the iPhone Live Activity', [(WATCH, r'startLiveActivity|"liveActivity"'), ('modules/stayodds-widget-bridge/ios/*.swift', r'didReceiveMessage[\s\S]*startLiveActivity|startLiveActivityFromWatch')]),
-    ('N3', 'Smart Stack dark background for complications', [(WATCHW, r'containerBackground\(.*for: \.widget')]),
-    ('N4', 'Handoff for trips (Watch -> iPhone)', [(WATCH, r'com\.stayodds\.app\.trip'), ('app/**/*.tsx', r'com\.stayodds\.app\.trip')]),
-    ('N5', 'Android Drive widget opens Google Maps navigation', [(ANDROIDW, r'google\.navigation:')]),
-    ('N6', 'Photo Watch complications', [(WATCHW, r'Image\(uiImage')]),
-    ('N7', 'Image library update + readable crash reports', [('package.json', r'"(@sentry/react-native|expo-insights|sentry-expo)"')]),
+    ('N1', 'Watch trip cards use each trip\'s own hotel photo', [(WATCH, r'SharedArtwork\.cachedPhoto'), (WATCH, r'didReceive file'), (BRIDGE, r'sendPhotos')]),
+    ('N2', 'Watch flight timer starts the iPhone Live Activity', [(WATCH, r'startFlightOnPhone'), (BRIDGE, r'handleWatchAction'), ('app/+native-intent.tsx', r'live-flight'), ('lib/liveFlight.ts', r'startNextFlightLive')]),
+    ('N3', 'Smart Stack dark background for complications', [(WATCHW, r'containerBackground\(for: \.widget\) \{ ComplicationBackdrop')]),
+    ('N4', 'Handoff for trips (Watch -> iPhone)', [(WATCH, r'com\.stayodds\.app\.trip'), ('modules/stayodds-widget-bridge/ios/StayOddsSpotlightAppDelegate.swift', r'com\.stayodds\.app\.'), ('app.json', r'com\.stayodds\.app\.trip')]),
+    ('N5', 'Android Drive widget opens Google Maps navigation', [(ANDROIDW, r'dir_action=navigate')]),
+    ('N6', 'Photo Watch complications', [(WATCHW, r'Image\(uiImage'), (WATCHW, r'ComplicationBackdrop\(photoKey')]),
+    ('N7', 'Image library update + crash reports (EAS Observe)', [('package.json', r'"expo-observe"'), ('package.json', r'"expo-image": "~58\.0\.(1[0-9]|[2-9][0-9])"'), ('app.json', r'"expo-observe"'), ('app/_layout.tsx', r'withObserve')]),
     ('N8', 'Dynamic Island compact: plane icon + short timer', [(LA, r'icon only, so narrow islands')]),
     ('N9', 'Live Activity: flight path, plane, destination photo', [(LA, r'struct FlightPath'), (LA, r'PhotoBackdrop'), (ATTR, r'departAt'), (BRIDGE, r'departAtMs')]),
     ('N10', 'Live Activity stages: boarding, landed, nights', [(LA, r'BoardingLockScreen'), (LA, r'LandedLockScreen'), (LA, r'NightsLockScreen'), (BRIDGE, r'"updateLiveActivity"'), ('lib/widgetSync.ts', r'refreshLiveActivity')]),
     ('N10b', 'Live Activity: plain hotel check-in card', [(LA, r'CheckInLockScreen'), (ATTR, r'arrival'), (BRIDGE, r'str\("arrival"\)')]),
     ('N10c', 'Start the nights card on check-in day + Gate field (JS, after the build)', [('lib/widgetSync.ts', r"phase: 'stay'|mode: 'stay'"), ('components/LegEditorSheet.tsx', r'[Gg]ate')]),
-    ('N11', 'Watch flight path (plane on a curve), linked to the iPhone', [(WATCH, r'FlightPath|flightPath')]),
+    ('N11', 'Watch flight path (plane on a curve), linked to the iPhone', [(WATCH, r'struct WatchFlightPath'), ('targets/widgets/StayOddsSnapshot.swift', r'arrivalEpochMs')]),
+    ('N15', 'Apple sidebar on iPad (system tab bar to sidebar)', [('app/(tabs)/_layout.tsx', r'sidebarAdaptable')]),
     ('N12', 'Android progress-style live flight notification', [('modules/**/*.kt', r'ProgressStyle')]),
+    ('N14', 'Version bumped past 1.2.0 (new runtime, so the new native code gets its own updates)', [('app.json', r'"version": "1\.(?!2\.0")\d+\.\d+"')]),
+    ('N5b', 'Android Drive widget registered', [('plugins/withStayOddsExtensions.js', r'DriveHotelWidgetProvider'), ('targets/android-widgets/res/xml/widget_drive_hotel_info.xml', None)]),
     ('N13', 'Store screenshots v3 + header ready to upload', [('promo-artwork/final-v3/app-store-header-3840x1646.png', None), ('promo-artwork/final-v3/iphone-6.9/1.png', None)]),
 ]
 

@@ -100,7 +100,8 @@
       ],
       "expo-sharing",
       "expo-maps",
-      "./plugins/withStayOddsExtensions"
+      "./plugins/withStayOddsExtensions",
+      "expo-observe"
     ],
     "experiments": {
       "typedRoutes": true
