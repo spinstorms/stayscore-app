@@ -110,3 +110,4 @@ Remove rating dates
 2026-12-03T08:56:27Z Ratings refresh: latest Tripadvisor + Google (incl. Fairmont Windsor Park, The Langley)
 2026-12-03T09:16:31Z Ratings: +897 Tripadvisor, +1524 Google
 2026-12-03T13:03:28Z Check Live Prices scrolls to the Prices tab (was landing at the top)
+2026-12-03T13:12:45Z FIX: bundled ratings back in app format (Tripadvisor + Google were ignored since 08:56); Tripadvisor under 20 reviews listed, not counted

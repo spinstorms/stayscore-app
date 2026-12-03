@@ -82,6 +82,11 @@ function combineGuestScores(gs?: Record<string, any> | null, ta?: SavedRating | 
     parts.push({ name: 'Google', rating: Number(gg.r), scale: 5, normalized100: pyRound(Number(gg.r) * 20), reviewCount: Number(gg.n), verifiedAt: gg.d || undefined });
   }
   if (!parts.length) return null;
+  // Tripadvisor with fewer than 20 reviews: listed for information only, never counted (same as the website)
+  const listed =
+    ta && ta.r != null && (ta.n || 0) > 0 && (ta.n || 0) < 20
+      ? [{ name: 'Tripadvisor', rating: Number(ta.r), scale: 5, reviewCount: Number(ta.n), url: ta.u || undefined, counted: false, why: 'under 20 reviews' }]
+      : undefined;
   const counts = parts.map((p) => p.reviewCount || 0);
   const total = counts.reduce((a, b) => a + b, 0);
   const n100 = total
@@ -97,6 +102,7 @@ function combineGuestScores(gs?: Record<string, any> | null, ta?: SavedRating | 
       attribution: parts.map((p) => p.name).join(' + '),
       verifiedAt: parts.map((p) => p.verifiedAt || '').sort().pop() || null,
       sources: parts,
+      ...(listed ? { listed } : {}),
     },
   } as Hotel['verifiedGuest'];
 }

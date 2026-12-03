@@ -1255,6 +1255,17 @@ export function HotelDetailContent({
                 </Text>
               </View>
             ))}
+            {(((hotel.verifiedGuest?.licensed as any)?.listed || []) as { name: string; rating: number; scale: number; reviewCount?: number | null }[]).map((s) => (
+              <View key={`listed-${s.name}`} style={[styles.guestSourceRow, { opacity: 0.7 }]}>
+                <Text style={styles.guestSourceName}>
+                  {s.name} <Text style={{ fontSize: 11 }}>({t('not counted: under 20 reviews')})</Text>
+                </Text>
+                <Text style={styles.guestSourceVal}>
+                  {Number(s.rating).toFixed(1)}/{s.scale === 5 ? 5 : 10}
+                  {s.reviewCount ? ` · ${fmtNum(Number(s.reviewCount))} ${t('reviews')}` : ''}
+                </Text>
+              </View>
+            ))}
           </View>
         ) : null}
         {o.unverifiedEditorial && o.unverifiedEditorial.length > 0 ? (
