@@ -25,6 +25,7 @@ import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { NearbyTopCard } from './NearbyTopCard';
 import { ScoreAndTripTiles, hasDetailedScore } from './ScoreOfTheDay';
 import { DemoLiveBanner } from './DemoLiveBanner';
+import { WideHomeTop } from './WideHome';
 import { openWhatsNew, WelcomeTour } from './WelcomeTour';
 import { openFeedback, openSuggestHotel } from './SupportModals';
 import { FeatureTip } from './FeatureTip';
@@ -205,6 +206,8 @@ export function TripHome() {
   const { height, width } = useWindowDimensions();
   const twoCol = isSplitScreen || width >= 620;
   const isTablet = isSplitScreen && Math.min(width, height) >= 700;
+  // iPad-sized windows (not the unfolded Duo): the P4 Home with the live trip map
+  const bigTablet = Math.min(width, height) >= 740 && width >= 740;
   const safe = useSafeAreaInsets();
   const rail = useRailInsets();
   const insets = { ...safe, left: rail.left, right: rail.right };
@@ -624,15 +627,29 @@ export function TripHome() {
           <>
             {/* Scores first: the highest-scoring hotels around you */}
             <DemoLiveBanner />
-            <NearbyTopCard hotels={detailedHotels} onOpen={open} />
-            {/* Version D: two tall photo tiles, Score of the Day and your trip (taller on iPad and foldables so nothing squishes) */}
-            <ScoreAndTripTiles
-              hotels={hotels}
-              trips={tripCollections}
-              onOpenHotel={open}
-              onOpenTrips={() => router.push('/my-trips' as never)}
-              height={width >= 1000 ? 340 : twoCol ? 300 : 250}
-            />
+            {bigTablet ? (
+              /* iPad (P4): the trip on a live map beside Score of the Day, then near you beside your next flight */
+              <WideHomeTop
+                hotels={hotels}
+                detailedHotels={detailedHotels}
+                trips={tripCollections}
+                onOpenHotel={open}
+                onOpenTrips={() => router.push('/my-trips' as never)}
+                landscape={width > height}
+              />
+            ) : (
+              <>
+              <NearbyTopCard hotels={detailedHotels} onOpen={open} />
+              {/* Version D: two tall photo tiles, Score of the Day and your trip (taller on iPad and foldables so nothing squishes) */}
+              <ScoreAndTripTiles
+                hotels={hotels}
+                trips={tripCollections}
+                onOpenHotel={open}
+                onOpenTrips={() => router.push('/my-trips' as never)}
+                height={width >= 1000 ? 340 : twoCol ? 300 : 250}
+              />
+              </>
+            )}
             {/* Shortcuts as slim chips (Trips, YouTube, Guide, Brands, Insights…): navigation, so the scores stay the focus */}
             <ScrollView
               horizontal
@@ -786,8 +803,8 @@ export function TripHome() {
                 </Pressable>
               ))}
             </ScrollView>
-            {/* Plan a trip on the 3D globe: the trip planner front and centre */}
-            <Pressable
+            {/* Plan a trip on the 3D globe: the trip planner front and centre (iPad shows the live map instead) */}
+            {bigTablet ? null : <Pressable
               onPress={() => {
                 lightImpact();
                 router.push('/my-trips' as never);
@@ -813,7 +830,7 @@ export function TripHome() {
                 {t('Plan a trip on the 3D globe')}
               </Text>
               <Text style={{ color: '#FF8B5E', fontSize: 14, fontWeight: '900' }}>{t('Start')} ›</Text>
-            </Pressable>
+            </Pressable>}
             {/* Top StayOdds right now (second on Home, after the near-you scores and the score of the day) */}
             {topRatedHotels.length ? (
               <View style={{ gap: 12, marginTop: twoCol ? 10 : 4, marginBottom: 16 }}>

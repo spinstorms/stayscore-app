@@ -123,3 +123,4 @@ Remove rating dates
 2026-12-03T17:41:59Z Flip clock draggable; Home spacing fixes (chips, near-you header, demo banner)
 2026-12-03T18:20:59Z 'A newer StayOdds is ready · Restart' banner; re-check updates on resume
 2026-12-03T18:25:49Z Home D: tall photo tiles (Score of the Day + your trip), globe trip button, taller on iPad/foldables
+2026-12-03T18:46:05Z iPad Home P4: live trip map beside Score of the Day, near you beside your next flight (landscape + portrait)

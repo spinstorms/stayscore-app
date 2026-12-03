@@ -262,21 +262,12 @@ function PhotoTile({
   );
 }
 
-/**
- * Home's two tall photo tiles side by side: Score of the Day and your trip (average score, days to go), percentages at
- * the top of each photo so they line up with the near-you scores above.
- */
-export function ScoreAndTripTiles({ hotels, trips, onOpenHotel, onOpenTrips, height = 250 }: {
-  hotels: Hotel[];
-  trips: TripCollection[];
-  onOpenHotel: (h: Hotel) => void;
-  onOpenTrips: () => void;
-  height?: number;
-}) {
-  const sotd = useSotdPick(hotels);
+/** The trip Home features (your first own trip, else the example), its stops, average score and days to go. */
+export function useHomeTrip(hotels: Hotel[], trips: TripCollection[], skip = 0) {
   const [tripInfo, setTripInfo] = useState<{ days: number | null; flight?: string }>({ days: null });
   const own = trips.filter((tr) => tr.id !== 'trip_showcase_asia_maldives' && tr.hotelIds.length > 0);
-  const trip = own[0] ?? trips.find((tr) => tr.hotelIds.length > 0);
+  const withStops = [...own, ...trips.filter((tr) => tr.id === 'trip_showcase_asia_maldives' && tr.hotelIds.length > 0)];
+  const trip = withStops[skip];
   const tripId = trip?.id;
   useEffect(() => {
     if (!tripId) return;
@@ -291,39 +282,68 @@ export function ScoreAndTripTiles({ hotels, trips, onOpenHotel, onOpenTrips, hei
   }, [tripId]);
   const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
   const stops = (trip?.hotelIds ?? []).map((id) => byId.get(id)).filter((h): h is Hotel => Boolean(h));
-  const scores = stops.map((h) => computeStayOdds(h).greatStayOdds).filter((s): s is number => typeof s === 'number');
+  const scores = stops.map((h) => computeStayOdds(h).greatStayOdds).filter((x): x is number => typeof x === 'number');
   const tripScore = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
+  return { trip, stops, tripScore, days: tripInfo.days, flight: tripInfo.flight };
+}
+
+export function SotdPhotoTile({ hotels, onOpenHotel, height = 250 }: { hotels: Hotel[]; onOpenHotel: (h: Hotel) => void; height?: number }) {
+  const sotd = useSotdPick(hotels);
+  if (!sotd) return null;
+  return (
+    <PhotoTile
+      photo={resolveHotelPhotoSource(sotd.h.id, sotd.h.thumbnail)}
+      label={t('SCORE OF THE DAY')}
+      pct={sotd.odds}
+      caption="STAYODDS"
+      title={sotd.h.name}
+      sub={sourceNames(sotd.h).map((n) => (n === 'Verified booking guests' ? t('booking') : n)).join(' · ')}
+      height={height}
+      onPress={() => onOpenHotel(sotd.h)}
+      a11y={`${t('Score of the day')}: ${sotd.h.name}, ${sotd.odds} percent`}
+    />
+  );
+}
+
+export function TripPhotoTile({ hotels, trips, onOpenTrips, height = 250, skip = 0, label }: {
+  hotels: Hotel[];
+  trips: TripCollection[];
+  onOpenTrips: () => void;
+  height?: number;
+  skip?: number;
+  label?: string;
+}) {
+  const { trip, stops, tripScore, days, flight } = useHomeTrip(hotels, trips, skip);
+  if (!trip) return null;
   const first = stops[0];
-  if (!sotd && !trip) return null;
-  const when = tripInfo.days == null ? '' : tripInfo.days > 0 ? ` · ${tripInfo.days} ${tripInfo.days === 1 ? t('DAY') : t('DAYS')}` : tripInfo.days === 0 ? ` · ${t('TODAY')}` : '';
+  const when = days == null ? '' : days > 0 ? ` · ${days} ${days === 1 ? t('DAY') : t('DAYS')}` : days === 0 ? ` · ${t('TODAY')}` : '';
+  return (
+    <PhotoTile
+      photo={first ? resolveHotelPhotoSource(first.id, first.thumbnail) : undefined}
+      label={`${label ?? (trip.id === 'trip_showcase_asia_maldives' ? t('EXAMPLE TRIP') : t('YOUR TRIP'))}${when}`}
+      pct={tripScore}
+      caption={t('TRIP')}
+      title={trip.name}
+      sub={[first?.name, flight].filter(Boolean).join(' · ') || `${stops.length} ${t('hotels')}`}
+      height={height}
+      onPress={onOpenTrips}
+      a11y={`${trip.name}. ${t('Trip score')} ${tripScore ?? ''} percent`}
+    />
+  );
+}
+
+/** Home's two tall photo tiles side by side (phones): Score of the Day and your trip, % at the top of each photo. */
+export function ScoreAndTripTiles({ hotels, trips, onOpenHotel, onOpenTrips, height = 250 }: {
+  hotels: Hotel[];
+  trips: TripCollection[];
+  onOpenHotel: (h: Hotel) => void;
+  onOpenTrips: () => void;
+  height?: number;
+}) {
   return (
     <View style={{ flexDirection: 'row', gap: 10, marginBottom: 16 }}>
-      {sotd ? (
-        <PhotoTile
-          photo={resolveHotelPhotoSource(sotd.h.id, sotd.h.thumbnail)}
-          label={t('SCORE OF THE DAY')}
-          pct={sotd.odds}
-          caption="STAYODDS"
-          title={sotd.h.name}
-          sub={sourceNames(sotd.h).map((n) => (n === 'Verified booking guests' ? t('booking') : n)).join(' · ')}
-          height={height}
-          onPress={() => onOpenHotel(sotd.h)}
-          a11y={`${t('Score of the day')}: ${sotd.h.name}, ${sotd.odds} percent`}
-        />
-      ) : null}
-      {trip ? (
-        <PhotoTile
-          photo={first ? resolveHotelPhotoSource(first.id, first.thumbnail) : undefined}
-          label={`${trip.id === 'trip_showcase_asia_maldives' ? t('EXAMPLE TRIP') : t('YOUR TRIP')}${when}`}
-          pct={tripScore}
-          caption={t('TRIP')}
-          title={trip.name}
-          sub={[first?.name, tripInfo.flight].filter(Boolean).join(' · ') || `${stops.length} ${t('hotels')}`}
-          height={height}
-          onPress={onOpenTrips}
-          a11y={`${trip.name}. ${t('Trip score')} ${tripScore ?? ''} percent`}
-        />
-      ) : null}
+      <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={height} />
+      <TripPhotoTile hotels={hotels} trips={trips} onOpenTrips={onOpenTrips} height={height} />
     </View>
   );
 }
