@@ -14,6 +14,8 @@ import type { TransportLeg } from '../lib/tripExport';
 import type { Hotel, VideoItem } from '../lib/types';
 import { openExternalUrl } from '../lib/api';
 import { fmtNum } from '../lib/format';
+import { legTimes, useHomeTimeZone } from '../lib/homeTime';
+import FlightPassCard from './FlightPassCard';
 import { NearbyTopCard } from './NearbyTopCard';
 import { SotdPhotoTile, TripPhotoTile, useHomeTrip } from './ScoreOfTheDay';
 import { TripRouteMap } from './TripRouteMap';
@@ -218,6 +220,7 @@ export function NextHotelCard({ hotels, trips, onOpen, height = 150 }: { hotels:
  */
 export function NextTripPanel({ hotels, trips, onOpen, horizontal = false, compact = false }: { hotels: Hotel[]; trips: TripCollection[]; onOpen: () => void; horizontal?: boolean; compact?: boolean }) {
   const next = useNextFlight(trips);
+  const homeZone = useHomeTimeZone();
   const { trip, hotel, start, nights } = useNextHotel(hotels, trips);
   const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
   if (!trip) return null;
@@ -234,34 +237,19 @@ export function NextTripPanel({ hotels, trips, onOpen, horizontal = false, compa
   const PANEL = Platform.OS === 'android' ? '#2E211A' : '#271C16';
   const INNER = 'rgba(255,255,255,0.06)';
 
+  // the approved departures-board card (split-flap local and UK times), not a plain line
   const flightBlock = next ? (
-    <Pressable onPress={onOpen} accessibilityRole="button" style={{ backgroundColor: INNER, borderRadius: 18, padding: 14, flex: horizontal ? 1 : undefined }}>
-      <Text style={{ color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>
-        {next.demo ? t('EXAMPLE FLIGHT') : t('NEXT FLIGHT')} · {when}
-      </Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 }}>
-        <View>
-          <Text style={{ color: '#FFFFFF', fontSize: 26, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{next.leg.departTime || '--:--'}</Text>
-          <Text style={{ color: '#FFB38F', fontSize: 13, fontWeight: '900' }}>{next.leg.fromCode || ''}</Text>
-        </View>
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text style={{ color: '#E5DED6', fontSize: 11, fontWeight: '800' }} numberOfLines={1}>
-            {next.leg.carrier || ''}
-          </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', width: '100%', marginTop: 2 }}>
-            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: '#FF8B5E' }} />
-            <View style={{ flex: 1, height: 2, backgroundColor: 'rgba(255,255,255,0.25)' }} />
-            <Ionicons name="airplane" size={16} color="#FF8B5E" />
-            <View style={{ flex: 1, height: 2, backgroundColor: 'rgba(255,255,255,0.25)' }} />
-            <View style={{ width: 7, height: 7, borderRadius: 4, borderWidth: 2, borderColor: '#FFFFFF' }} />
-          </View>
-        </View>
-        <View style={{ alignItems: 'flex-end' }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 26, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{next.leg.arriveTime || '--:--'}</Text>
-          <Text style={{ color: '#FFB38F', fontSize: 13, fontWeight: '900' }}>{next.leg.toCode || ''}</Text>
-        </View>
-      </View>
-    </Pressable>
+    <View style={{ flex: horizontal ? 1 : undefined }}>
+      <FlightPassCard
+        lt={legTimes(next.leg, homeZone)}
+        carrier={next.leg.carrier}
+        date={next.leg.date}
+        fromCode={next.leg.fromCode}
+        toCode={next.leg.toCode}
+        compact
+        onPress={onOpen}
+      />
+    </View>
   ) : null;
 
   const hotelBlock = hotel ? (
@@ -424,7 +412,7 @@ export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpen
   topPicks?: Hotel[];
   videos?: VideoItem[];
 }) {
-  const mapH = landscape ? 440 : 460;
+  const mapH = landscape ? 560 : 580;
   return (
     <View style={{ gap: 22, marginTop: 8, marginBottom: 22 }}>
       {/* the trip map, full width, with the flyover and the flight + hotel on it */}
@@ -435,7 +423,8 @@ export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpen
           </View>
         </TripMapTile>
       </View>
-      <View style={{ flexDirection: 'row', gap: 18, alignItems: 'stretch' }}>
+      {/* scores section on its own warm band, films on a deep red band, so the page reads in clear sections */}
+      <View style={{ flexDirection: 'row', gap: 18, alignItems: 'stretch', backgroundColor: '#1E1713', borderRadius: 30, padding: 16, borderWidth: 1, borderColor: 'rgba(255,139,94,0.14)' }}>
         <View style={{ flex: 1, flexDirection: 'row' }}>
           <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={landscape ? 545 : 470} />
         </View>
@@ -443,7 +432,9 @@ export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpen
           <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} squares={6} columns={3} fillWith={topPicks} />
         </View>
       </View>
-      <LatestFilms hotels={hotels} videos={videos} height={landscape ? 260 : 230} />
+      <View style={{ backgroundColor: '#22100F', borderRadius: 30, padding: 16, borderWidth: 1, borderColor: 'rgba(220,38,38,0.2)' }}>
+        <LatestFilms hotels={hotels} videos={videos} height={landscape ? 260 : 230} />
+      </View>
     </View>
   );
 }
