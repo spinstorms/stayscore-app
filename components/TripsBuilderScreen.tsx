@@ -544,7 +544,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     [orderedStopHotels]
   );
   const hasTopMap = Boolean(!embedded && activeTrip && hasGeoStops);
-  const { height: winH } = useWindowDimensions();
+  const { height: winH, width: winW } = useWindowDimensions();
+  // iPad and other big screens: the trip sheet is a side panel about half the width, the map stays visible beside it
+  const sidePanelW = winW >= 900 ? Math.min(680, Math.max(560, Math.round(winW * 0.46))) : null;
   const topMapHeight = Math.max(twoCol ? 360 : 335, insets.top + (twoCol ? 300 : 265));
 
   const { isTabletop, foldGap } = useFoldablePosture();
@@ -1570,14 +1572,20 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       if (!stop) return null;
       const modeObj = leg ? TRANSPORT_MODES.find((m) => m.key === leg.mode) : undefined;
       const route = leg?.fromCode && leg?.toCode ? `${leg.fromCode} → ${leg.toCode}` : null;
+      const isFlightLeg = leg?.mode === 'flight' || leg?.mode === 'seaplane';
       return (
         <SwipeToDelete enabled={Boolean(leg)} onDelete={() => swipeDeleteLeg(slot)}>
         <Pressable
           onPress={() => openEndLegEditor(slot)}
           accessibilityRole="button"
-          style={[styles.legCard, { backgroundColor: sc.pillBg, borderColor: leg ? sc.orange : sc.cardBorder, marginVertical: 6 }]}
+          style={[
+            styles.legCard,
+            isFlightLeg
+              ? { backgroundColor: 'transparent', borderColor: 'transparent', marginVertical: 4, paddingHorizontal: 0 }
+              : { backgroundColor: sc.pillBg, borderColor: leg ? sc.orange : sc.cardBorder, marginVertical: 6 },
+          ]}
         >
-          <View style={[styles.legIconBadge, { backgroundColor: sc.cardBg }]}>
+          <View style={[styles.legIconBadge, { backgroundColor: sc.cardBg, display: isFlightLeg ? 'none' : 'flex' }]}>
             <Ionicons
               name={((modeObj?.icon as keyof typeof Ionicons.glyphMap) || (slot === 'arrival' ? 'airplane-outline' : 'home-outline'))}
               size={16}
@@ -1587,6 +1595,22 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           <View style={{ flex: 1, minWidth: 0 }}>
             {leg && modeObj ? (
               <>
+                {leg.mode === 'flight' || leg.mode === 'seaplane' ? (
+                  // flights: one small label, then the Live-Activity-style card says the rest
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <Text style={{ color: sc.orange, fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>
+                      {(slot === 'arrival' ? t('Getting there') : t('Going home')).toUpperCase()}
+                    </Text>
+                    {[leg.terminal ? `T${leg.terminal}` : null, leg.gate ? `${t('Gate')} ${leg.gate}` : null, leg.seat ? `${t('Seat')} ${leg.seat}` : null, leg.bookingRef ? `${t('Ref')} ${leg.bookingRef}` : null]
+                      .filter(Boolean)
+                      .map((x) => (
+                        <View key={x as string} style={{ backgroundColor: sc.cardBg, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
+                          <Text style={{ color: sc.sub, fontSize: 11, fontWeight: '800' }}>{x}</Text>
+                        </View>
+                      ))}
+                  </View>
+                ) : (
+                  <>
                 <Text style={[styles.legTitle, { color: sc.ink }]} numberOfLines={1}>
                   {slot === 'arrival' ? t('Getting there') : t('Going home')} · {[modeObj.label, leg.carrier, route].filter(Boolean).join(' · ')}
                 </Text>
@@ -1601,6 +1625,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     .filter(Boolean)
                     .join(' · ') || t('Tap to add the time')}
                 </Text>
+                  </>
+                )}
                 {(() => {
                   const lt = legTimes(leg, homeZone);
                   if (leg.mode === 'flight' || leg.mode === 'seaplane')
@@ -2364,7 +2390,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               {
                 height: sheetHeightAnim,
                 left: 10 + (embedded ? 0 : railInsets.left),
-                right: 10 + (embedded ? 0 : railInsets.right),
+                ...(sidePanelW ? { width: sidePanelW } : { right: 10 + (embedded ? 0 : railInsets.right) }),
                 bottom: Math.max(insets.bottom, barSpace, 10),
                 backgroundColor: isDark ? 'rgba(28, 26, 24, 0.94)' : 'rgba(42, 39, 36, 0.91)',
               },

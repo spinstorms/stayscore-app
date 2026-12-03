@@ -79,7 +79,8 @@ export default function TabsLayout() {
 
   if (IOS) {
     return (
-      <NativeTabs tintColor={colors.accent} minimizeBehavior="onScrollDown">
+      // iPad (and the open Duo): Apple's own sidebar, which people can collapse back to the top tab bar
+      <NativeTabs tintColor={colors.accent} minimizeBehavior="onScrollDown" sidebarAdaptable preferredPlacement="sidebar">
         <NativeTabs.Trigger name="(trip)">
           <NativeTabs.Trigger.Icon sf={{ default: 'sparkles', selected: 'sparkles' }} md="auto_awesome" />
           <NativeTabs.Trigger.Label>{tr('Home')}</NativeTabs.Trigger.Label>

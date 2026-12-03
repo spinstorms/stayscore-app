@@ -39,18 +39,9 @@ export default function FlightTimesStrip({
   const { isDark } = useThemeColors();
   // with only the airports known, still show the route and the time difference (times appear once entered)
   if (!lt.departLocal && !lt.arriveLocal && !lt.arrivePlace) return null;
+  // the card is its own dark Live-Activity-style panel now, so no extra frame around it
   return (
-    <View
-      style={{
-        marginTop: 6,
-        borderRadius: 14,
-        borderWidth: 1,
-        borderColor: colors.border,
-        backgroundColor: colors.bg,
-        paddingVertical: compact ? 9 : 12,
-        paddingHorizontal: 12,
-      }}
-    >
+    <View style={{ marginTop: 8 }}>
       <FlightPassCard lt={lt} carrier={flight} date={date} fromCode={fromCode} toCode={toCode} isDark={isDark} compact={compact} />
     </View>
   );

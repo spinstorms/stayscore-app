@@ -23,7 +23,8 @@ jobs:
         run: |
           PKGS="$(tail -1 install-packages.txt)"
           echo "installing: $PKGS"
-          npx expo install $PKGS -- --legacy-peer-deps
+          # app.config.js is dynamic, so expo install can't add config plugins itself and exits 1: add them by hand afterwards
+          npx expo install $PKGS -- --legacy-peer-deps || true
       - name: Commit
         run: |
           if git diff --quiet package.json package-lock.json; then echo "nothing changed"; exit 0; fi
