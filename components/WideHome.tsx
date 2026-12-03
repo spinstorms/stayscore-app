@@ -425,39 +425,16 @@ export function LatestFilms({ hotels, videos, height = 240, fill = false, titleC
   );
 }
 
-/**
- * iPad Home top (idea 1 + Score of the Day): your next trip on a wide satellite map across the top, with
- * "Fly my trip" and the flight + hotel floating on it; then Score of the Day beside a smaller 2×2 near-you grid;
- * then our two newest films. Standard top tab bar, full width.
- */
-export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpenTrips, landscape, topPicks, videos = [] }: {
-  hotels: Hotel[];
-  detailedHotels: Hotel[];
-  trips: TripCollection[];
-  onOpenHotel: (h: Hotel) => void;
-  onOpenTrips: () => void;
-  landscape: boolean;
-  topPicks?: Hotel[];
-  videos?: VideoItem[];
-}) {
-  const mapH = landscape ? 560 : 580;
-  const list = useTripList(hotels, trips);
-  const [sel, setSel] = useState(0);
-  const idx = list.length ? Math.min(sel, list.length - 1) : 0;
-  const cur = list[idx];
-  const panelW = landscape ? 440 : 400;
+/** Trip buttons on the Home map (‹ Iceland · Thailand · … ›): the map and the trip details change together. */
+function TripPager({ list, idx, onPick, right }: { list: TripCollection[]; idx: number; onPick: (i: number) => void; right: number }) {
+  if (list.length < 2) return null;
   const step = (d: number) => {
-    if (list.length < 2) return;
     lightImpact();
-    setSel((idx + d + list.length) % list.length);
+    onPick((idx + d + list.length) % list.length);
   };
+  const setSel = onPick;
   return (
-    <View style={{ gap: 22, marginTop: 8, marginBottom: 22 }}>
-      {/* the trip map, full width, with big hotel cards on it and the trip's own flight + hotel panel; page through your trips */}
-      <View style={{ flexDirection: 'row' }}>
-        <TripMapTile hotels={hotels} trips={trips} tripId={cur?.id} height={mapH} onOpen={onOpenTrips} flex={1} hotelCards coverRight={panelW + 28}>
-          {list.length > 1 ? (
-            <View style={{ position: 'absolute', top: 12, left: 0, right: panelW + 28, alignItems: 'center' }} pointerEvents="box-none">
+            <View style={{ position: 'absolute', top: 12, left: 140, right: Math.max(right, 140), alignItems: 'center' }} pointerEvents="box-none">
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(20,17,15,0.88)', borderRadius: 999, padding: 4, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' }}>
                 <Pressable onPress={() => step(-1)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Previous trip')} style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)' }}>
                   <Ionicons name="chevron-back" size={17} color="#FFFFFF" />
@@ -483,7 +460,57 @@ export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpen
                 </Pressable>
               </View>
             </View>
-          ) : null}
+          
+  );
+}
+
+/**
+ * iPad Home top (idea 1 + Score of the Day): your next trip on a wide satellite map across the top, with
+ * "Fly my trip" and the flight + hotel floating on it; then Score of the Day beside a smaller 2×2 near-you grid;
+ * then our two newest films. Standard top tab bar, full width.
+ */
+export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpenTrips, landscape, topPicks, videos = [] }: {
+  hotels: Hotel[];
+  detailedHotels: Hotel[];
+  trips: TripCollection[];
+  onOpenHotel: (h: Hotel) => void;
+  onOpenTrips: () => void;
+  landscape: boolean;
+  topPicks?: Hotel[];
+  videos?: VideoItem[];
+}) {
+  const mapH = landscape ? 560 : 580;
+  const { colors } = useThemeColors();
+  const list = useTripList(hotels, trips);
+  const [sel, setSel] = useState(0);
+  const idx = list.length ? Math.min(sel, list.length - 1) : 0;
+  const cur = list[idx];
+  const panelW = landscape ? 440 : 400;
+  if (Platform.OS === 'android') {
+    // Android tablets and the Pixel Fold (open): the big map across the top, then Score of the Day beside the trip
+    // shown on the map, near you, and our newest films, on the page colour
+    return (
+      <View style={{ gap: 18, marginTop: 8, marginBottom: 18 }}>
+        <View style={{ flexDirection: 'row' }}>
+          <TripMapTile hotels={hotels} trips={trips} tripId={cur?.id} height={landscape ? 440 : 480} onOpen={onOpenTrips} flex={1} hotelCards>
+            <TripPager list={list} idx={idx} onPick={setSel} right={0} />
+          </TripMapTile>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 14 }}>
+          <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={landscape ? 320 : 340} />
+          <TripPhotoTile hotels={hotels} trips={trips} tripId={cur?.id} onOpenTrips={onOpenTrips} height={landscape ? 320 : 340} showFlight />
+        </View>
+        <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} squares={4} columns={4} fillWith={topPicks} />
+        <LatestFilms hotels={hotels} videos={videos} height={landscape ? 230 : 210} titleColor={colors.inkPrimary} />
+      </View>
+    );
+  }
+  return (
+    <View style={{ gap: 22, marginTop: 8, marginBottom: 22 }}>
+      {/* the trip map, full width, with big hotel cards on it and the trip's own flight + hotel panel; page through your trips */}
+      <View style={{ flexDirection: 'row' }}>
+        <TripMapTile hotels={hotels} trips={trips} tripId={cur?.id} height={mapH} onOpen={onOpenTrips} flex={1} hotelCards coverRight={panelW + 28}>
+          <TripPager list={list} idx={idx} onPick={setSel} right={panelW + 28} />
           <View style={{ position: 'absolute', right: 14, top: 64, width: panelW }} pointerEvents="box-none">
             <NextTripPanel hotels={hotels} trips={trips} tripId={cur?.id} onOpen={onOpenTrips} compact />
           </View>
@@ -608,6 +635,7 @@ type TopProps = {
 /** iPhone Home top: near-you squares, Score of the Day, then the trip box with its map and flight. */
 export function PhoneHomeTop({ hotels, detailedHotels, trips, topPicks, onOpenHotel, onOpenTrips, rows = 1, videos = [] }: TopProps & { rows?: number }) {
   const { colors } = useThemeColors();
+  const firstTrip = useTripList(hotels, trips)[0];
   if (rows > 1) {
     // folded Duo: one row of near-you squares, then two big photo tiles side by side
     return (
@@ -615,7 +643,7 @@ export function PhoneHomeTop({ hotels, detailedHotels, trips, topPicks, onOpenHo
         <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} squares={3} columns={3} fillWith={topPicks} />
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 16, marginBottom: 16 }}>
           <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={270} />
-          <TripPhotoTile hotels={hotels} trips={trips} onOpenTrips={onOpenTrips} height={270} showFlight />
+          <TripPhotoTile hotels={hotels} trips={trips} tripId={firstTrip?.id} onOpenTrips={onOpenTrips} height={270} showFlight />
         </View>
         {/* our two newest films, up here rather than at the bottom of the page */}
         <View style={{ marginBottom: 6 }}>

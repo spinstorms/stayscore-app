@@ -276,11 +276,11 @@ function PhotoTile({
 }
 
 /** The trip Home features (your first own trip, else the example), its stops, average score and days to go. */
-export function useHomeTrip(hotels: Hotel[], trips: TripCollection[], skip = 0) {
+export function useHomeTrip(hotels: Hotel[], trips: TripCollection[], skip = 0, pickId?: string) {
   const [tripInfo, setTripInfo] = useState<{ days: number | null; flight?: string; leg?: { carrier?: string; departTime?: string; fromCode?: string; toCode?: string } }>({ days: null });
   const own = trips.filter((tr) => tr.id !== 'trip_showcase_asia_maldives' && tr.hotelIds.length > 0);
   const withStops = [...own, ...trips.filter((tr) => tr.id === 'trip_showcase_asia_maldives' && tr.hotelIds.length > 0)];
-  const trip = withStops[skip];
+  const trip = (pickId ? withStops.find((tr) => tr.id === pickId) : undefined) ?? withStops[skip];
   const tripId = trip?.id;
   useEffect(() => {
     if (!tripId) return;
@@ -322,7 +322,9 @@ export function SotdPhotoTile({ hotels, onOpenHotel, height = 250 }: { hotels: H
   );
 }
 
-export function TripPhotoTile({ hotels, trips, onOpenTrips, height = 250, skip = 0, label, showFlight = false }: {
+export function TripPhotoTile({ hotels, trips, onOpenTrips, height = 250, skip = 0, label, showFlight = false, tripId }: {
+  /** show this trip (the one on the map) instead of the first */
+  tripId?: string;
   hotels: Hotel[];
   trips: TripCollection[];
   onOpenTrips: () => void;
@@ -332,7 +334,7 @@ export function TripPhotoTile({ hotels, trips, onOpenTrips, height = 250, skip =
   /** show the trip's first flight (time, code, route) under the name */
   showFlight?: boolean;
 }) {
-  const { trip, stops, tripScore, days, flight, leg } = useHomeTrip(hotels, trips, skip);
+  const { trip, stops, tripScore, days, flight, leg } = useHomeTrip(hotels, trips, skip, tripId);
   if (!trip) return null;
   const first = stops[0];
   const when = days == null ? '' : days > 0 ? ` · ${days} ${days === 1 ? t('DAY') : t('DAYS')}` : days === 0 ? ` · ${t('TODAY')}` : '';
