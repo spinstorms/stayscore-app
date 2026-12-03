@@ -33,6 +33,9 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      # Stops the build if anything on the next-build to-do list has no code yet (saves an EAS build)
+      - name: Next-build to-do check
+        run: python3 scripts/verify-next-build.py
       - uses: actions/setup-node@v4
         with:
           node-version: "22"

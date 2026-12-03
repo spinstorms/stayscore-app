@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""
+Before ANY native build (EAS, `eas build --local` or Xcode): check that every item on the next-build to-do list
+actually has its code in the repo. Run from the app repo root:
+
+    python3 scripts/verify-next-build.py
+
+Each item lists the files and patterns its code must contain. An item fails (✗) until all of them are found.
+The build must not start while anything is ✗, unless Oliver says to leave that item out.
+Keep this list in step with the tracker doc's next-build table and CLAUDE_HANDOVER.md: add a row here whenever
+an item is added there.
+"""
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+LA = 'targets/widgets/StayOddsLiveActivity.swift'
+ATTR = 'targets/widgets/StayOddsLiveActivityAttributes.swift'
+ATTR2 = 'modules/stayodds-widget-bridge/ios/StayOddsLiveActivityAttributes.swift'
+BRIDGE = 'modules/stayodds-widget-bridge/ios/StayOddsWidgetBridgeModule.swift'
+WATCH = 'targets/watch/StayOddsWatchApp.swift'
+WATCHW = 'targets/watch-widgets/StayOddsWatchWidgets.swift'
+ANDROIDW = 'targets/android-widgets/StayOddsAndroidWidgets.kt'
+
+# id, title, [(file or glob, regex)]
+ITEMS = [
+    ('N1', 'Watch trip cards use each trip\'s own hotel photo', [(WATCH, r'cachedPhoto|SharedArtwork|widget-images')]),
+    ('N2', 'Watch flight timer starts the iPhone Live Activity', [(WATCH, r'startLiveActivity|"liveActivity"'), ('modules/stayodds-widget-bridge/ios/*.swift', r'didReceiveMessage[\s\S]*startLiveActivity|startLiveActivityFromWatch')]),
+    ('N3', 'Smart Stack dark background for complications', [(WATCHW, r'containerBackground\(.*for: \.widget')]),
+    ('N4', 'Handoff for trips (Watch -> iPhone)', [(WATCH, r'com\.stayodds\.app\.trip'), ('app/**/*.tsx', r'com\.stayodds\.app\.trip')]),
+    ('N5', 'Android Drive widget opens Google Maps navigation', [(ANDROIDW, r'google\.navigation:')]),
+    ('N6', 'Photo Watch complications', [(WATCHW, r'Image\(uiImage')]),
+    ('N7', 'Image library update + readable crash reports', [('package.json', r'"(@sentry/react-native|expo-insights|sentry-expo)"')]),
+    ('N8', 'Dynamic Island compact: plane icon + short timer', [(LA, r'icon only, so narrow islands')]),
+    ('N9', 'Live Activity: flight path, plane, destination photo', [(LA, r'struct FlightPath'), (LA, r'PhotoBackdrop'), (ATTR, r'departAt'), (BRIDGE, r'departAtMs')]),
+    ('N10', 'Live Activity stages: boarding, landed, nights', [(LA, r'BoardingLockScreen'), (LA, r'LandedLockScreen'), (LA, r'NightsLockScreen'), (BRIDGE, r'"updateLiveActivity"'), ('lib/widgetSync.ts', r'refreshLiveActivity')]),
+    ('N10b', 'Live Activity: plain hotel check-in card', [(LA, r'CheckInLockScreen'), (ATTR, r'arrival'), (BRIDGE, r'str\("arrival"\)')]),
+    ('N10c', 'Start the nights card on check-in day + Gate field (JS, after the build)', [('lib/widgetSync.ts', r"phase: 'stay'|mode: 'stay'"), ('components/LegEditorSheet.tsx', r'[Gg]ate')]),
+    ('N11', 'Watch flight path (plane on a curve), linked to the iPhone', [(WATCH, r'FlightPath|flightPath')]),
+    ('N12', 'Android progress-style live flight notification', [('modules/**/*.kt', r'ProgressStyle')]),
+    ('N13', 'Store screenshots v3 + header ready to upload', [('promo-artwork/final-v3/app-store-header-3840x1646.png', None), ('promo-artwork/final-v3/iphone-6.9/1.png', None)]),
+]
+
+
+def files(pattern: str):
+    if any(ch in pattern for ch in '*?['):
+        return sorted(ROOT.glob(pattern))
+    p = ROOT / pattern
+    return [p] if p.exists() else []
+
+
+def check(pattern: str, regex):
+    found = files(pattern)
+    if not found:
+        return False, f'missing file {pattern}'
+    if regex is None:
+        return True, ''
+    rx = re.compile(regex)
+    for f in found:
+        try:
+            if rx.search(f.read_text(errors='ignore')):
+                return True, ''
+        except IsADirectoryError:
+            continue
+    return False, f'{pattern}: no /{regex}/'
+
+
+def main() -> int:
+    bad = 0
+    # the two copies of the Live Activity attributes must be identical or the build breaks
+    a, b = ROOT / ATTR, ROOT / ATTR2
+    if a.exists() and b.exists() and a.read_text() != b.read_text():
+        print('✗ Live Activity attribute files differ (targets/widgets vs modules/...): copy one over the other')
+        bad += 1
+    for code, title, checks in ITEMS:
+        misses = [why for ok, why in (check(p, r) for p, r in checks) if not ok]
+        print(f"{'✓' if not misses else '✗'} {code:5} {title}")
+        for m in misses:
+            print(f'        {m}')
+        bad += bool(misses)
+    print()
+    print('ALL READY for the build' if not bad else f'{bad} item(s) NOT ready: write them (or get Oliver to drop them) before building')
+    return 1 if bad else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -40,6 +40,7 @@ You're picking up StayOdds from a Claude cloud session. That session and you sha
 - iPad Pro Home: Oliver likes **P4** on the canvas (P1's sidebar with a next-flight + trip card at the bottom, plus P2's live trip globe as the big top-left tile next to Score of the Day; then Best near you list, Your other trip tile, Top StayOdds row). **Built and live by OTA (3 Dec 18:46)**: `components/WideHome.tsx` (`WideHomeTop`, `NextFlightCard`), used in TripHome when min(width,height) >= 740 (iPad); landscape = map beside Score of the Day, portrait = map full width on top. The existing iPad tab rail plays the role of P1's sidebar. Next: Oliver picks per-device designs on the canvas (iPhone E/F vs D, Duo folded, Duo open 1/2, Duo laptop pose) and we build each for its own window class.
 
 ## Next native build (only when Oliver says go)
+**Run `python3 scripts/verify-next-build.py` before any build. It lists every item below and shows ✗ for any without code. The EAS build workflow runs it too and stops.** Status on 3 Dec 19:45: ✓ N3, N8, N9, N10, N10b, N13; ✗ N1, N2, N4, N5, N6, N7, N10c, N11, N12 (code still to write).
 - N1 **MUST**: real hotel photos on the Watch app and complications.
 - N2 **MUST**: tapping the Watch flight timer opens the iPhone Live Activity or trip.
 - N3: Smart Stack background for complications.
