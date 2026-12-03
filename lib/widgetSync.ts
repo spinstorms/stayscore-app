@@ -118,6 +118,10 @@ export interface WidgetFlightSnapshot {
   zoneDiff?: string;
   /** e.g. "Singapore" */
   arrivePlace?: string;
+  /** landing as a real moment, only when the times are real (not estimated): drives the landing alert */
+  arrivalEpochMs?: number;
+  /** "09:00" landing at home, no day marker, for the landing alert */
+  arriveHomeHHMM?: string;
 }
 
 export interface StayOddsWidgetSnapshot {
@@ -190,6 +194,8 @@ function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string, homeZone?
     homeName: lt?.homeName,
     zoneDiff: lt?.diffLabel,
     arrivePlace: lt?.arrivePlace,
+    arrivalEpochMs: lt?.arrive && !lt.estimated ? lt.arrive.getTime() : undefined,
+    arriveHomeHHMM: lt?.arriveHome ? lt.arriveHome.replace(/\s*[+-]\d+d$/, '') : undefined,
     departTime: leg.departTime || undefined,
     dateLabel: legDateLabel(leg.date),
     seat: leg.seat || undefined,
@@ -553,6 +559,19 @@ async function scheduleCheckinReminders(trips: WidgetTripSnapshot[], flights: Wi
     const url = 'stayodds://trips';
     const c = f.departureEpochMs - 24 * 3600000;
     if (c > now) list.push({ id: `ciF24-${f.id}`, title: `${code}: online check-in should be open`, body: `${route} departs ${f.departTime} tomorrow. Most airlines open check-in 24 hours before, so check yours and pick your seat.`, fireAtMs: c, url });
+    // landing: the local time and the time back home, the moment you touch down
+    if (f.arrivalEpochMs && f.arrivalEpochMs > now) {
+      const local = (f.arriveLocal || '').replace(/\s*[+-]\d+d$/, '');
+      const place = f.arrivePlace || (f.route || '').split('→').pop()?.trim() || '';
+      const home = f.arriveHomeHHMM && f.homeName ? `It's ${f.arriveHomeHHMM} back home (${f.homeName}).` : '';
+      list.push({
+        id: `ciFL-${f.id}`,
+        title: `Landed${place ? ` in ${place}` : ''}${local ? ` · ${local} local time` : ''}`,
+        body: `${code} has landed. ${home} Have a great trip!`.replace(/\s+/g, ' ').trim(),
+        fireAtMs: f.arrivalEpochMs,
+        url,
+      });
+    }
     const g = f.departureEpochMs - 4 * 3600000;
     if (g > now) list.push({ id: `ciF4-${f.id}`, title: `${code} leaves in 4 hours`, body: `${route} at ${f.departTime}${f.terminal ? ` · Terminal ${f.terminal}` : ''}. Time to head to the airport.`, fireAtMs: g, url });
   }
