@@ -120,3 +120,14 @@ export function onDemoLiveChange(f: () => void): () => void {
   demoListeners.add(f);
   return () => demoListeners.delete(f);
 }
+
+/** "TG917|2027-07-09" for every demo flight: live lookups are refused for these, so the demo never uses any. */
+const DEMO_FLIGHT_KEYS = new Set(
+  [SHOWCASE_DEMO_META.arrivalLeg, SHOWCASE_DEMO_META.departureLeg, ...Object.values(SHOWCASE_DEMO_META.legsByPair)]
+    .filter((l): l is TransportLeg => Boolean(l && l.mode === 'flight' && l.carrier && l.date))
+    .map((l) => `${String(l.carrier).replace(/\s+/g, '').toUpperCase()}|${l.date}`)
+);
+export function isDemoFlight(flight?: string | null, date?: string | null): boolean {
+  if (!flight || !date) return false;
+  return DEMO_FLIGHT_KEYS.has(`${flight.replace(/\s+/g, '').toUpperCase()}|${date}`);
+}

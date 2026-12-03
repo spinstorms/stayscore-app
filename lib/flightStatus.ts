@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isDemoFlight } from './demoTrip';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { normaliseFlightNumber } from './flightLookup';
 import { BRAND } from './brand';
@@ -40,6 +41,8 @@ async function load(): Promise<Record<string, Entry>> {
 export async function fetchLiveFlight(carrier: string | undefined, date: string | undefined, depart: Date | undefined): Promise<LiveFlight | null> {
   const flight = normaliseFlightNumber(carrier);
   if (!flight || !date || !depart) return null;
+  // the example trip's demo flights never use a live lookup (those are kept for real trips)
+  if (isDemoFlight(flight, date)) return null;
   const toGo = depart.getTime() - Date.now();
   const cache = await load();
   const key = `${flight}|${date}`;
