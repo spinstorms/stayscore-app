@@ -78,6 +78,7 @@ import { flightDuration } from '../lib/bookingImport';
 import { HOME_ZONES, homeZoneLabel, legTimes, legTimesLine, setHomeTimeZone, useHomeTimeZone } from '../lib/homeTime';
 import { DateRangePicker } from './DateRangePicker';
 import { FeatureTip } from './FeatureTip';
+import { withShowcaseDemo } from '../lib/demoTrip';
 import type { ImportedItem, ImportedLeg, ImportedStay } from '../lib/bookingImport';
 import { onShareReceived, takeSharedPayload } from '../lib/bookingImportNative';
 import { TripRouteMap } from './TripRouteMap';
@@ -268,10 +269,22 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       AsyncStorage.getItem(LEGACY_ORDER_KEY),
     ])
       .then(([rawMeta, rawNights, rawOrder]) => {
+        // the example trip gets example flights once (never over anything the person changed)
+        const applyDemo = (m: AllMetaMap) => {
+          const withDemo = withShowcaseDemo(m);
+          if (!withDemo) {
+            setMetaMap(m);
+            return;
+          }
+          setMetaMap(withDemo);
+          AsyncStorage.setItem(TRIP_META_STORAGE_KEY, JSON.stringify(withDemo))
+            .then(() => resyncWidgetsAndWatch())
+            .catch(() => {});
+        };
         if (rawMeta) {
           const parsed = JSON.parse(rawMeta);
           if (parsed && typeof parsed === 'object') {
-            setMetaMap(parsed);
+            applyDemo(parsed);
             return;
           }
         }
@@ -288,7 +301,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             legsByPair: {},
           };
         }
-        if (Object.keys(migrated).length) setMetaMap(migrated);
+        applyDemo(migrated);
       })
       .catch(() => {});
   }, []);

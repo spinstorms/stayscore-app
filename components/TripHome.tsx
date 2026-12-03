@@ -24,6 +24,7 @@ import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../lib/i18n';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { NearbyTopCard } from './NearbyTopCard';
 import { ScoreOfTheDay, TripScoreTile, hasDetailedScore } from './ScoreOfTheDay';
+import { DemoLiveBanner } from './DemoLiveBanner';
 import { openWhatsNew, WelcomeTour } from './WelcomeTour';
 import { openFeedback, openSuggestHotel } from './SupportModals';
 import { FeatureTip } from './FeatureTip';
@@ -622,6 +623,7 @@ export function TripHome() {
         ) : (
           <>
             {/* Scores first: the highest-scoring hotels around you */}
+            <DemoLiveBanner />
             <NearbyTopCard hotels={detailedHotels} onOpen={open} />
             {/* Shortcuts as slim chips (Trips, YouTube, Guide, Brands, Insights…): navigation, so the scores stay the focus */}
             <ScrollView

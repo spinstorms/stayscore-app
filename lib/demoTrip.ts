@@ -1,0 +1,122 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppState, Platform } from 'react-native';
+import type { TransportLeg, TripPlanMeta } from './tripExport';
+import { legPairKey } from './tripExport';
+import { endAndroidLiveFlightNotification, endTripLiveActivity, startAndroidLiveFlightNotification, startTripLiveActivity } from './widgetSync';
+
+/**
+ * The example trip ("Grand Asia & Maldives") gets example flights so the flip clock, boarding passes, landing times
+ * and alerts can be seen working. They are marked as demo and never trigger a live flight lookup: live status is only
+ * looked up from 8 hours before a real departure, and these are in July 2027.
+ */
+export const SHOWCASE_ID = 'trip_showcase_asia_maldives';
+const DEMO = 'Demo flight: example times';
+
+const leg = (l: Omit<TransportLeg, 'notes'>): TransportLeg => ({ ...l, notes: DEMO });
+
+export const SHOWCASE_DEMO_META: TripPlanMeta = {
+  startDate: '2027-07-10',
+  order: ['capella-bangkok', 'st-regis-bali', 'the-sira-lombok', 'taaktana-labuan-bajo', 'w-maldives'],
+  nightsByHotel: { 'capella-bangkok': 3, 'st-regis-bali': 3, 'the-sira-lombok': 3, 'taaktana-labuan-bajo': 3, 'w-maldives': 4 },
+  rateByHotel: {},
+  arrivalLeg: leg({ mode: 'flight', carrier: 'TG917', fromCode: 'LHR', toCode: 'BKK', date: '2027-07-09', departTime: '21:35', arriveTime: '15:00', duration: '11h 25m' }),
+  legsByPair: {
+    [legPairKey('capella-bangkok', 'st-regis-bali')]: leg({ mode: 'flight', carrier: 'TG431', fromCode: 'BKK', toCode: 'DPS', date: '2027-07-13', departTime: '09:20', arriveTime: '14:40', duration: '4h 20m' }),
+    [legPairKey('st-regis-bali', 'the-sira-lombok')]: leg({ mode: 'boat', carrier: 'Fast boat', date: '2027-07-16', departTime: '09:00', duration: '2h 30m' }),
+    [legPairKey('the-sira-lombok', 'taaktana-labuan-bajo')]: leg({ mode: 'flight', carrier: 'IW 1830', fromCode: 'LOP', toCode: 'LBJ', date: '2027-07-19', departTime: '10:20', arriveTime: '11:45', duration: '1h 25m' }),
+    [legPairKey('taaktana-labuan-bajo', 'w-maldives')]: leg({ mode: 'flight', carrier: 'SQ 949', fromCode: 'LBJ', toCode: 'MLE', date: '2027-07-22', departTime: '07:40', arriveTime: '16:10', duration: '11h 30m' }),
+  },
+  departureLeg: leg({ mode: 'flight', carrier: 'EK 653', fromCode: 'MLE', toCode: 'LHR', date: '2027-07-26', departTime: '09:00', arriveTime: '18:05', duration: '13h 05m' }),
+};
+
+/** True for a leg that came from the example trip (so code can skip any network lookup for it). */
+export function isDemoLeg(l?: TransportLeg | null): boolean {
+  return Boolean(l?.notes && l.notes === DEMO);
+}
+
+/**
+ * Adds the example flights to the example trip once, without touching anything the person changed:
+ * only when that trip has no transport yet. Returns the updated map, or null when nothing changed.
+ */
+export function withShowcaseDemo<M extends Record<string, TripPlanMeta>>(map: M): M | null {
+  const cur = map[SHOWCASE_ID];
+  const hasLegs = cur && (cur.arrivalLeg || cur.departureLeg || Object.keys(cur.legsByPair || {}).length > 0);
+  if (hasLegs) return null;
+  const merged: TripPlanMeta = cur
+    ? {
+        ...cur,
+        startDate: cur.startDate || SHOWCASE_DEMO_META.startDate,
+        order: cur.order?.length ? cur.order : SHOWCASE_DEMO_META.order,
+        nightsByHotel: Object.keys(cur.nightsByHotel || {}).length ? cur.nightsByHotel : SHOWCASE_DEMO_META.nightsByHotel,
+        legsByPair: SHOWCASE_DEMO_META.legsByPair,
+        arrivalLeg: SHOWCASE_DEMO_META.arrivalLeg,
+        departureLeg: SHOWCASE_DEMO_META.departureLeg,
+      }
+    : SHOWCASE_DEMO_META;
+  return { ...map, [SHOWCASE_ID]: merged };
+}
+
+// ---- Demo Live Activity: shown once, so people can see it working; clearly labelled DEMO and easy to end ----
+
+const DEMO_LIVE_KEY = 'stayodds_demo_live_v1';
+const DEMO_LIVE_UNTIL_KEY = 'stayodds_demo_live_until_v1';
+const DEMO_MINUTES = 90;
+
+/** Start the demo once per install, ~10 seconds into the first session, so it is waiting at the top when the app closes. */
+export function scheduleDemoLiveOnce(): void {
+  AsyncStorage.getItem(DEMO_LIVE_KEY)
+    .then((done) => {
+      if (done) return;
+      setTimeout(() => {
+        if (AppState.currentState !== 'active') return; // Apple only allows starting one while the app is open
+        void startDemoLive();
+      }, 10000);
+    })
+    .catch(() => undefined);
+}
+
+export async function startDemoLive(): Promise<boolean> {
+  const target = Date.now() + DEMO_MINUTES * 60000;
+  let ok = false;
+  if (Platform.OS === 'ios') {
+    ok = await startTripLiveActivity({
+      tripName: 'Grand Asia & Maldives · demo',
+      title: 'London → Bangkok',
+      subtitle: 'Lands 15:00 Bangkok · 09:00 UK',
+      flightCode: 'TG917',
+      mode: 'flight',
+      deepLink: 'stayodds://trips',
+      statusLabel: 'DEMO',
+      targetTimestampMs: target,
+    });
+  } else if (Platform.OS === 'android') {
+    ok = await startAndroidLiveFlightNotification({
+      title: 'DEMO · TG917 London → Bangkok',
+      subtitle: 'Lands 15:00 Bangkok · 09:00 UK. End the demo from Home.',
+      targetTimestampMs: target,
+      deepLink: 'stayodds://trips',
+    });
+  }
+  await AsyncStorage.setItem(DEMO_LIVE_KEY, '1').catch(() => undefined);
+  if (ok) await AsyncStorage.setItem(DEMO_LIVE_UNTIL_KEY, String(target)).catch(() => undefined);
+  demoListeners.forEach((f) => f());
+  return ok;
+}
+
+export async function endDemoLive(): Promise<void> {
+  if (Platform.OS === 'ios') await endTripLiveActivity();
+  else if (Platform.OS === 'android') await endAndroidLiveFlightNotification();
+  await AsyncStorage.removeItem(DEMO_LIVE_UNTIL_KEY).catch(() => undefined);
+  demoListeners.forEach((f) => f());
+}
+
+export async function demoLiveRunning(): Promise<boolean> {
+  const v = await AsyncStorage.getItem(DEMO_LIVE_UNTIL_KEY).catch(() => null);
+  return Boolean(v && Number(v) > Date.now());
+}
+
+const demoListeners = new Set<() => void>();
+export function onDemoLiveChange(f: () => void): () => void {
+  demoListeners.add(f);
+  return () => demoListeners.delete(f);
+}

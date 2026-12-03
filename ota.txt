@@ -118,3 +118,4 @@ Remove rating dates
 2026-12-03T15:05:51Z Landing alert: local time + home time when your flight lands
 2026-12-03T15:09:00Z Trip map: flip clock (landing local + home time; countdown in the air; mini/open remembered)
 2026-12-03T15:13:52Z Home V3: near you, slim shortcut chips, Score of the Day + trip score, Top StayOdds
+2026-12-03T17:23:00Z Demo: example flights on Grand Asia & Maldives; one-time DEMO Live Activity / Android countdown with End on Home

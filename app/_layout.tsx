@@ -7,6 +7,7 @@ import { enableFreeze } from 'react-native-screens';
 import { BRAND } from '../lib/brand';
 import { startShareWatcher } from '../lib/bookingImportNative';
 import { watchPendingShares } from '../lib/pendingShare';
+import { scheduleDemoLiveOnce } from '../lib/demoTrip';
 import { useLanguage, t } from '../lib/i18n';
 import { useSideInsetStyle } from '../lib/layout';
 import { StayOddsProvider } from '../lib/store';
@@ -58,6 +59,8 @@ function RootStack() {
     }, search);
     // Share › StayOdds on iPhone (share extension): a hotel page or map pin opens a search for that hotel
     const stopPending = watchPendingShares(search);
+    // once per install: a demo flight Live Activity (iOS) or countdown notification (Android), labelled DEMO
+    scheduleDemoLiveOnce();
     return () => {
       stopShares();
       stopPending();
