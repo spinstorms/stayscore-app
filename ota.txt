@@ -107,3 +107,4 @@ Remove rating dates
 2026-12-03T00:47:10Z Refresh for 1.2.0 (29): latest hotels, slim flight pill, flight alerts
 2026-12-03T01:11:04Z Drive widget opens Apple Maps directions straight away (no more search)
 2026-12-03T08:47:52Z Foldables: half-folded (tent/laptop) map-first view on trip map and map tab
+2026-12-03T08:56:27Z Ratings refresh: latest Tripadvisor + Google (incl. Fairmont Windsor Park, The Langley)
