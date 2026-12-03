@@ -493,7 +493,7 @@ export function TripHome() {
         style={{
           // iOS already insets this ScrollView by the safe area (status bar + the transparent nav bar's height),
           // so adding insets.top again left a ~110pt gap above the wordmark on iPhone (and ~55pt on iPad).
-          paddingTop: process.env.EXPO_OS === 'ios' ? (width >= 580 ? 54 : 10) : insets.top + 10,
+          paddingTop: process.env.EXPO_OS === 'ios' ? (width >= 580 ? 24 : 10) : insets.top + 10,
           paddingLeft: insets.left + horizontalPadding,
           paddingRight: insets.right + horizontalPadding,
           paddingBottom: 6,

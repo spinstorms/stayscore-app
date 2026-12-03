@@ -230,7 +230,13 @@ export function TripBox({ hotels, trips, onOpen, compact = false }: { hotels: Ho
     >
       <View style={{ width: mapW, borderRadius: 14, overflow: 'hidden', backgroundColor: '#0B0D12', minHeight: compact ? 120 : 136 }} pointerEvents="none">
         {geo.length ? (
-          <TripRouteMap stops={geo} totalNights={0} estimatedTotal={null} avgOdds={tripScore} height={compact ? 140 : 160} glance />
+          // Apple Maps won't zoom out far enough on a ~100pt map, so the outer stops got cut off: draw a full-size
+          // map and shrink it ~4x, centred, so the whole route fits (pins read as small dots)
+          <View
+            style={{ position: 'absolute', left: '50%', top: '50%', width: mapW * 3.8, height: 684, marginLeft: -mapW * 1.9, marginTop: -342, transform: [{ scale: 1 / 3.8 }] }}
+          >
+            <TripRouteMap stops={geo} totalNights={0} estimatedTotal={null} avgOdds={tripScore} height={684} glance />
+          </View>
         ) : null}
         <View style={{ position: 'absolute', left: 6, top: 6, backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 7, paddingVertical: 1 }}>
           <Text style={{ color: '#FFFFFF', fontSize: 10.5, fontWeight: '900' }}>{t('MAP')}</Text>
