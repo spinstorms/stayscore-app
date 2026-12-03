@@ -145,3 +145,4 @@ Remove rating dates
 2026-12-03T21:05:32Z crash fix + iPad trip pager + hotel cards + Duo films + cream trip sheet
 2026-12-03T21:27:00Z Pixel Fold / Android tablet Home
 2026-12-03T21:35:32Z cards replace pins, recent pick card, live prices scroll
+2026-12-03T21:43:30Z first-hotel focus on spread trips + brand logos on Home
