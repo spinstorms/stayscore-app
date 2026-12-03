@@ -28,6 +28,14 @@ You're picking up StayOdds from a Claude cloud session. That session and you sha
   - Tent-mode map-first view on foldables
 - Store art: `promo-artwork/final-v3/` (`make_store_shots_v3.py`, `make_header_v3.py`). The 1.2.0 screenshots are locked; upload with the next version. The header can go through the Asset Library.
 
+
+## Home per device (live by OTA 3 Dec 19:00) — Oliver is reviewing on real devices
+- iPhone: `PhoneHomeTop` (WideHome.tsx): 3 near-you squares (`NearbyTopCard squares`, filled with top picks when fewer are nearby or location is off), Score of the Day photo tile, `TripBox` (trip map thumbnail, trip score, next flight, stop photos). The separate globe button was removed.
+- Duo folded (portrait, width/height >= 0.6): same with 2 rows of squares and a compact trip box.
+- Duo open (`DuoHomeTop`): book (landscape) = map + next flight left, Score of the Day + 6 squares right; half-open laptop pose or upright = map on top with the trip box on it, 6 squares + Score of the Day below. Landscape iPhones also get the book layout.
+- iPad (min side >= 740): `WideHomeTop` (P4).
+- Mock-ups for all of these are on the canvas (PhoneG, DuoFolded2, DuoOpen3, DuoLaptop2, iPadP4, iPadP4portrait).
+
 ## Waiting for Oliver
 - iPad Pro Home: Oliver likes **P4** on the canvas (P1's sidebar with a next-flight + trip card at the bottom, plus P2's live trip globe as the big top-left tile next to Score of the Day; then Best near you list, Your other trip tile, Top StayOdds row). **Built and live by OTA (3 Dec 18:46)**: `components/WideHome.tsx` (`WideHomeTop`, `NextFlightCard`), used in TripHome when min(width,height) >= 740 (iPad); landscape = map beside Score of the Day, portrait = map full width on top. The existing iPad tab rail plays the role of P1's sidebar. Next: Oliver picks per-device designs on the canvas (iPhone E/F vs D, Duo folded, Duo open 1/2, Duo laptop pose) and we build each for its own window class.
 
