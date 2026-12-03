@@ -9,11 +9,12 @@ import make_store_shots_v3 as m
 UP = Path("/mnt/user-data/uploads")
 OUT = m.ROOT / "final-v4"
 OUT.mkdir(exist_ok=True)
+_C = m.ROOT / "screens-9am"  # same screens with the clocks set to 9:41 (set_clocks_9am.py)
 SHOTS = {
-    "ipad": UP / "ede4cb92-image.png",      # iPad Home: satellite trip map + departures board
-    "duo": UP / "4e4ac18e-image.png",       # open Duo: hotel card on the map, Score of the Day, films
-    "iphone": UP / "8408a3de-image.png",    # iPhone hotel scorecard
-    "watch": UP / "17c50d85-image.png",     # Watch face with the StayOdds complication
+    "ipad": _C / "ipad.png",      # iPad Home: satellite trip map + departures board
+    "duo": _C / "duo.png",        # open Duo: hotel card on the map, Score of the Day, films
+    "iphone": _C / "iphone.png",  # iPhone hotel scorecard
+    "watch": _C / "watch.png",    # Watch face with the StayOdds complication
 }
 
 
