@@ -19,11 +19,8 @@ private func loadBundleUIImage(_ name: String, ext: String) -> UIImage? {
 private struct StayOddsLogoMark: View {
   var light: Bool = true
   var height: CGFloat = 14
-
-  // HIG: the key mark alone, a little bigger than the old wordmark row so it reads
-  var body: some View {
-    StayOddsKeyMark(size: height + 4)
-  }
+  // no logo in widgets (Oliver 4 Dec 15:48): the design itself says StayOdds
+  var body: some View { EmptyView() }
 }
 
 private struct ResortArtworkBackdrop: View {
@@ -203,13 +200,12 @@ private struct WFlap: View {
   }
 }
 
-/// The StayOdds key mark on its own: HIG says a small logo is all a widget needs (no app icon, no wordmark row).
+/// No mark at all (Oliver 4 Dec 15:48, "neat and tidy"): HIG says a widget seldom needs its logo, and the photos,
+/// amber flaps and orange scores already say StayOdds. Kept as a type so the layouts stay unchanged.
 private struct CPlusMark: View {
   var size: CGFloat = 12
   var wordmark: Bool = true
-  var body: some View {
-    StayOddsKeyMark(size: size * 1.4)
-  }
+  var body: some View { EmptyView() }
 }
 
 private struct StayOddsKeyMark: View {

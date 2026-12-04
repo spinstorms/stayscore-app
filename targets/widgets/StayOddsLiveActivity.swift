@@ -366,7 +366,6 @@ private struct FlightPhotoLockScreen: View {
         }
         Text(flightNo).font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.85))
         Spacer(minLength: 4)
-        StayOddsKey(size: 16)
       }
       // 2. the route, big, with the landing time on flaps
       HStack(alignment: .bottom) {
@@ -584,7 +583,6 @@ private struct BoardingLockScreen: View {
         Text("\(m.a.fromCode ?? "") → \(m.a.toCode ?? "")").font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.7))
         Spacer(minLength: 4)
         if m.isDemo { StatusPill(text: "Demo") }
-        StayOddsKey(size: 16)
       }
       HStack(alignment: .bottom) {
         VStack(alignment: .leading, spacing: 0) {
