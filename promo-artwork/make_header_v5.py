@@ -23,7 +23,7 @@ def serif(size):
     return f
 
 
-def make(W, H, apple=True):
+def make(W, H, apple=True, safe=False):
     img = Image.new("RGB", (W, H), CREAM)
     # faded resort photo on the right, melting into cream on the left
     ph = Image.open(m.ROOT.parent / "assets/images/hero/maldives.jpg").convert("RGB")
@@ -43,15 +43,23 @@ def make(W, H, apple=True):
     x0 = int(W * 0.052)
     block_h = 1240 * st
     y = int((H - block_h) / 2)
+    if safe:
+        # App Store header: iPhone crops about 9% off each side, iPad crops the top and bottom, so the words sit
+        # in from the left and in the middle band (no logo row: the app icon and name sit right under the header)
+        st *= 0.92
+        x0 = int(W * 0.125)
+        y = int(H * 0.25)
     try:
         ic = Image.open(m.ROOT.parent / "assets/images/icon.png").convert("RGBA").resize((int(150 * st), int(150 * st)))
         mk = Image.new("L", ic.size, 0)
         ImageDraw.Draw(mk).rounded_rectangle([0, 0, ic.width - 1, ic.height - 1], radius=int(34 * st), fill=255)
-        img.paste(ic, (x0, y), mk)
+        if not safe:
+            img.paste(ic, (x0, y), mk)
     except Exception:
         pass
-    d.text((x0 + int(180 * st), y + int(30 * st)), "StayOdds", font=m.F(m.SEMI, 80 * st), fill=INK)
-    y += int(225 * st)
+    if not safe:
+        d.text((x0 + int(180 * st), y + int(30 * st)), "StayOdds", font=m.F(m.SEMI, 80 * st), fill=INK)
+        y += int(225 * st)
     plat = "IPHONE  ·  IPHONE DUO  ·  IPAD  ·  APPLE WATCH" if apple else "PHONE  ·  FOLDABLE  ·  TABLET  ·  WIDGETS"
     d.text((x0, y), plat, font=m.F(m.SEMI, 44 * st), fill=m.ORANGE)
     y += int(95 * st)
@@ -64,6 +72,8 @@ def make(W, H, apple=True):
     d.text((x0, y + int(72 * st)), "3D trips, live flights, widgets, Siri & Watch." if apple else "3D trips, live flights, widgets & more.", font=sf, fill=(70, 62, 55))
     y += int(190 * st)
     chips = [["3,991 Luxury Hotels", "3D Trips & Flights"], ["Live Flight Clock", "Watch, Widgets & Siri" if apple else "Home-screen widgets"]]
+    if safe:
+        chips = [["3,991 Luxury Hotels", "Live Flight Clock"]]
     fc = m.F(m.SEMI, 46 * st)
     for r, row in enumerate(chips):
         cx = x0
@@ -85,7 +95,10 @@ def make(W, H, apple=True):
     text_right = x0 + int(1330 * st)
     sd = min(st * (1.12 if tall else 1.0), (W - text_right - int(40 * st)) / 2280)
     rx = W - int(3840 * st * 0.0)  # right edge reference
-    ox = max(text_right + int(20 * st), W - int(2280 * sd))  # left edge of the device group
+    if safe:
+        sd = min(sd, (W * 0.885 - text_right - int(40 * st)) / 2280)
+    right_edge = int(W * 0.885) if safe else W
+    ox = max(text_right + int(20 * st), right_edge - int(2280 * sd))  # left edge of the device group
     oy = int((H - 1500 * sd) / 2)
     ipad = Image.open(SHOTS["ipad"]).convert("RGB")
     tablet(img, ipad, ox + int(160 * sd), oy + int(40 * sd), int(1380 * sd))
@@ -100,6 +113,9 @@ def make(W, H, apple=True):
 
 
 if __name__ == "__main__":
+    hs = make(3840, 1646, safe=True)
+    hs.save(OUT / "stayodds-apple-header-safe-3840x1646.png", optimize=True)
+    hs.resize((1280, 549)).save("/tmp/v5-safe.png")
     for name, (w, h) in {"apple-header-3840x1646": (3840, 1646), "apple-search-3840x2560": (3840, 2560),
                          "apple-universal-5244x2950": (5244, 2950)}.items():
         im = make(w, h)
