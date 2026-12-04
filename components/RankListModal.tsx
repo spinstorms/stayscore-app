@@ -79,7 +79,7 @@ export function RankListModal({
             const mine = r.id === me;
             const w = Math.max(3, Math.round(((r.g - lo) / Math.max(1, 100 - lo)) * 100));
             return (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={r.id}
                 onPress={() => {
                   if (mine) return;

@@ -597,7 +597,7 @@ export function WorldMapScreen() {
       <View style={styles.awardsHeaderRow}>
         <Text style={styles.awardRowLabel}>{t('Awards (pick one or more)')}</Text>
         {awards.length > 0 ? (
-          <Pressable onPress={() => setAwards([])} hitSlop={8}>
+          <Pressable accessibilityRole="button" onPress={() => setAwards([])} hitSlop={8}>
             <Text style={styles.awardClearText}>{t('Clear')}</Text>
           </Pressable>
         ) : null}
@@ -606,7 +606,7 @@ export function WorldMapScreen() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pillRow}>
         {AWARD_SCOPES.includes(scope)
           ? AWARD_LISTS.filter((l) => l.id === scope).map((l) => (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={l.id}
                 onPress={() => setScope('all')}
                 style={[styles.glassPill, styles.glassPillActive]}
@@ -667,7 +667,7 @@ export function WorldMapScreen() {
     <View style={styles.filterBlock}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pillRow}>
         {activeTrip ? (
-          <Pressable
+          <Pressable accessibilityRole="button"
             onPress={() => {
               lightImpact();
               setActiveTripId(null);
@@ -692,7 +692,7 @@ export function WorldMapScreen() {
         ).map(([k, lbl]) => {
           const active = !activeTrip && scope === k;
           return (
-            <Pressable
+            <Pressable accessibilityRole="button"
               key={k}
               onPress={() => {
                 lightImpact();
@@ -706,7 +706,7 @@ export function WorldMapScreen() {
           );
         })}
 
-        <Pressable
+        <Pressable accessibilityRole="button"
           onPress={() => {
             lightImpact();
             setAwardsOpen((v) => !v);
@@ -728,7 +728,7 @@ export function WorldMapScreen() {
         {REGION_VIEWPORTS.map((rv) => {
           const active = !activeTrip && rv.id === viewportId;
           return (
-            <Pressable
+            <Pressable accessibilityRole="button"
               key={rv.id}
               onPress={() => {
                 setActiveTripId(null);
@@ -760,7 +760,7 @@ export function WorldMapScreen() {
           isActive && styles.selectedCardActive,
         ]}
       >
-        <Pressable
+        <Pressable accessibilityRole="button"
           style={styles.selectedTop}
           onPress={() => handleSelectById(hotel.id, true, false)}
           accessibilityLabel={`Fly to ${hotel.name}`}
@@ -801,7 +801,7 @@ export function WorldMapScreen() {
         </Pressable>
 
         <View style={styles.actionRow}>
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={[styles.primaryBtn, { flex: 1 }]}
             onPress={() => {
               lightImpact();
@@ -813,7 +813,7 @@ export function WorldMapScreen() {
             </Text>
           </Pressable>
 
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={styles.secondaryBtn}
             accessibilityLabel={
               process.env.EXPO_OS === 'ios' ? 'Open in Apple Maps' : 'Open in Google Maps'
@@ -824,7 +824,7 @@ export function WorldMapScreen() {
             <Text style={styles.secondaryBtnText}>{t('Maps')}</Text>
           </Pressable>
 
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={styles.secondaryBtn}
             onPress={() => {
               lightImpact();
@@ -836,7 +836,7 @@ export function WorldMapScreen() {
             <Text style={styles.secondaryBtnText}>VS</Text>
           </Pressable>
 
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={[styles.secondaryBtn, saved && styles.savedBtnActive]}
             onPress={() => handleSavePress(hotel)}
             accessibilityLabel={saved ? 'Manage saved trips' : 'Save hotel'}
@@ -909,7 +909,7 @@ export function WorldMapScreen() {
         const iconBg = saved ? '#E11D48' : isOurs ? '#EA580C' : '#0F766E';
 
         return (
-          <Pressable
+          <Pressable accessibilityRole="button"
             key={hotel.id}
             onPress={() => {
               setCarouselAnchor({ lat: hotel.lat, lng: hotel.lng });
@@ -1135,14 +1135,14 @@ export function WorldMapScreen() {
                   }}
                 >
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: '#FF8C5A', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 }}>
+                    <Text style={{ color: '#FF8C5A', fontSize: 11, fontWeight: '800', letterSpacing: 0.6 }}>
                       {ao.scoreTrackLabel.toUpperCase()} · {active.brand || active.country}
                     </Text>
                     <Text style={{ color: '#F5F2EC', fontSize: 12.5, fontWeight: '700', marginTop: 2 }} numberOfLines={1}>
                       {active.standout || active.verdict || `${active.location}, ${active.country}`}
                     </Text>
                   </View>
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     onPress={() => {
                       lightImpact();
                       router.push({ pathname: '/hotel/[id]', params: { id: active.id } } as never);
@@ -1155,13 +1155,13 @@ export function WorldMapScreen() {
 
                 {quickList.length ? (
                   <View style={{ gap: 6 }}>
-                    <Text style={{ color: 'rgba(255,255,255,0.55)', fontSize: 10, fontWeight: '800', letterSpacing: 0.7 }}>
+                    <Text style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11, fontWeight: '800', letterSpacing: 0.7 }}>
                       {t('MORE TOP STAYS IN VIEW')}
                     </Text>
                     {quickList.map((h) => {
                       const ho = computeStayOdds(h);
                       return (
-                        <Pressable
+                        <Pressable accessibilityRole="button"
                           key={h.id}
                           onPress={() => {
                             lightImpact();
@@ -1181,7 +1181,7 @@ export function WorldMapScreen() {
                             <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '700' }} numberOfLines={1}>
                               {h.name}
                             </Text>
-                            <Text style={{ color: 'rgba(255,255,255,0.62)', fontSize: 10.5 }} numberOfLines={1}>
+                            <Text style={{ color: 'rgba(255,255,255,0.62)', fontSize: 11 }} numberOfLines={1}>
                               {h.location}, {h.country}
                             </Text>
                           </View>
@@ -1404,7 +1404,7 @@ export function WorldMapScreen() {
               colorScheme="dark"
             >
               <View style={styles.mobileHeaderMain}>
-                <Pressable
+                <Pressable accessibilityRole="button"
                   style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}
                   onPress={() => {
                     lightImpact();
@@ -1480,7 +1480,7 @@ export function WorldMapScreen() {
               ]}
             >
               <View style={styles.sheetTopBar}>
-                <Pressable
+                <Pressable accessibilityRole="button"
                   style={styles.handleHitArea}
                   onPress={() => {
                     lightImpact();
@@ -1491,7 +1491,7 @@ export function WorldMapScreen() {
                 </Pressable>
 
                 <View style={styles.bottomHeaderRow}>
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     style={styles.listToggleBtn}
                     onPress={() => {
                       lightImpact();
@@ -1515,7 +1515,7 @@ export function WorldMapScreen() {
                     <Text style={styles.miniLegendText}>{t('Global')}</Text>
                   </View>
 
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     style={styles.smallCloseBtn}
                     onPress={() => {
                       lightImpact();
@@ -1538,7 +1538,7 @@ export function WorldMapScreen() {
               )}
             </View>
           ) : (
-            <Pressable
+            <Pressable accessibilityRole="button"
               style={[styles.reopenTouchWrap, styles.reopenBottomPos, { bottom: mobileBottomOffset + 4 }]}
               onPress={() => {
                 lightImpact();
@@ -1661,7 +1661,7 @@ const styles = StyleSheet.create({
   },
   styleBadgeText: {
     color: '#F1F5F9',
-    fontSize: 10.5,
+    fontSize: 11,
     fontFamily: Fonts.sansBold,
     fontWeight: '700',
   },
@@ -1964,7 +1964,7 @@ const styles = StyleSheet.create({
   },
   miniLegendText: {
     color: 'rgba(255, 255, 255, 0.78)',
-    fontSize: 10,
+    fontSize: 11,
     fontFamily: Fonts.sansSemi,
     fontWeight: '600',
     marginRight: 4,
@@ -2019,7 +2019,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   selectedTier: {
-    fontSize: 10,
+    fontSize: 11,
     fontFamily: Fonts.sansExtra,
     fontWeight: '800',
     textTransform: 'uppercase',
@@ -2053,7 +2053,7 @@ const styles = StyleSheet.create({
   },
   oddsRingLbl: {
     color: '#C2410C',
-    fontSize: 8,
+    fontSize: 11,
     fontFamily: Fonts.sansBold,
     fontWeight: '800',
     letterSpacing: 0.7,
@@ -2108,7 +2108,7 @@ const styles = StyleSheet.create({
   },
   listHeaderLabel: {
     color: 'rgba(148, 163, 184, 0.85)',
-    fontSize: 10.5,
+    fontSize: 11,
     fontFamily: Fonts.sansExtra,
     fontWeight: '800',
     letterSpacing: 0.6,

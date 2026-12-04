@@ -147,7 +147,7 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
   return (
     <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <View style={s.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Close')} />
+        <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Close')} />
         <View style={[s.sheet, { backgroundColor: c.bg, borderColor: c.border }]}>
           <View style={s.head}>
             <View style={{ flex: 1 }}>
@@ -156,7 +156,7 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
                 {tripName ? t('Add to {name}', { name: tripName }) : t('Add flights, boats and stays')}
               </Text>
             </View>
-            <Pressable onPress={onClose} hitSlop={10} accessibilityLabel={t('Close')}>
+            <Pressable accessibilityRole="button" onPress={onClose} hitSlop={10} accessibilityLabel={t('Close')}>
               <Ionicons name="close" size={22} color={c.ink} />
             </Pressable>
           </View>
@@ -182,7 +182,7 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
               style={[s.input, { backgroundColor: c.card, borderColor: c.border, color: c.ink }]}
             />
             {text.trim() ? (
-              <Pressable onPress={() => readText(text, t('Pasted text'))} style={[s.readBtn, { borderColor: c.orange }]}>
+              <Pressable accessibilityRole="button" onPress={() => readText(text, t('Pasted text'))} style={[s.readBtn, { borderColor: c.orange }]}>
                 <Text style={{ color: c.orange, fontWeight: '800', fontSize: 13 }}>{t('Read this text')}</Text>
               </Pressable>
             ) : null}

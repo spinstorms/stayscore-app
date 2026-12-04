@@ -117,7 +117,7 @@ export function TripRouteMap({
         const xPct = geoStops.length === 1 ? 50 : 18 + ((h.lng - minLng) / spanLng) * 64;
         const yPct = geoStops.length === 1 ? 45 : 22 + (1 - (h.lat - minLat) / spanLat) * 48;
         return (
-          <Pressable
+          <Pressable accessibilityRole="button"
             key={h.id}
             onPress={() => {
               if (onSelectStop) {
@@ -138,7 +138,7 @@ export function TripRouteMap({
       })}
 
       {onOpenFullMap ? (
-        <Pressable
+        <Pressable accessibilityRole="button"
           onPress={() => {
             lightImpact();
             onOpenFullMap();
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 1.5,
     borderRadius: 6,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     maxWidth: 100,
     overflow: 'hidden',

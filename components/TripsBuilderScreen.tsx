@@ -1727,7 +1727,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   )}
                 </View>
 
-                <Pressable
+                <Pressable accessibilityRole="button"
                   onPress={() => {
                     lightImpact();
                     router.push({ pathname: '/hotel/[id]', params: { id: baseHotelId(h.id) } });
@@ -1746,7 +1746,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     <Text style={[styles.stopMeta, { color: sc.sub }]} numberOfLines={1}>
                       {h.location}, {h.country}
                     </Text>
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       onPress={(e) => {
                         e.stopPropagation?.();
                         lightImpact();
@@ -1802,19 +1802,19 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 {/* Nights stepper + Reorder + Remove */}
                 <View style={[styles.stopControls, { borderTopColor: sc.cardBorder }]}>
                   <View style={[styles.stepper, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}>
-                    <Pressable onPress={() => setNights(activeTrip.id, h.id, -1)} style={styles.stepperBtn} hitSlop={6}>
+                    <Pressable accessibilityRole="button" onPress={() => setNights(activeTrip.id, h.id, -1)} style={styles.stepperBtn} hitSlop={6}>
                       <Ionicons name="remove" size={15} color={sc.ink} />
                     </Pressable>
                     <Text style={[styles.stepperText, { color: sc.ink }]}>
                       {nights} {nights === 1 ? 'night' : 'nights'}
                     </Text>
-                    <Pressable onPress={() => setNights(activeTrip.id, h.id, 1)} style={styles.stepperBtn} hitSlop={6}>
+                    <Pressable accessibilityRole="button" onPress={() => setNights(activeTrip.id, h.id, 1)} style={styles.stepperBtn} hitSlop={6}>
                       <Ionicons name="add" size={15} color={sc.ink} />
                     </Pressable>
                   </View>
 
                   <View style={styles.reorderGroup}>
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       onPress={() => stayAgain(activeTrip.id, h.id)}
                       style={[styles.miniBtn, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
                       accessibilityLabel={`Stay at ${h.name} again later in the trip`}
@@ -1822,7 +1822,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     >
                       <Ionicons name="repeat" size={15} color={sc.ink} />
                     </Pressable>
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       onPress={() => moveStop(activeTrip.id, h.id, -1)}
                       disabled={idx === 0}
                       style={[
@@ -1833,7 +1833,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     >
                       <Ionicons name="chevron-up" size={15} color={sc.ink} />
                     </Pressable>
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       onPress={() => moveStop(activeTrip.id, h.id, 1)}
                       disabled={idx === schedule.length - 1}
                       style={[
@@ -1848,7 +1848,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     >
                       <Ionicons name="chevron-down" size={15} color={sc.ink} />
                     </Pressable>
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       onPress={() => {
                         removeStop(activeTrip.id, h.id);
                       }}
@@ -1876,7 +1876,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 <View style={styles.connectorWrap}>
                   <View style={[styles.connectorLine, { backgroundColor: sc.cardBorder }]} />
                   <SwipeToDelete enabled={Boolean(leg)} onDelete={() => swipeDeleteLeg('pair', h, nextStop.hotel)}>
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     onPress={() => openLegEditor(h, nextStop.hotel)}
                     style={[
                       styles.legCard,
@@ -1956,7 +1956,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       {sortedTrips.map((trip) => {
         const on = activeTrip?.id === trip.id;
         return (
-          <Pressable
+          <Pressable accessibilityRole="button"
             key={trip.id}
             onPress={() => {
               lightImpact();
@@ -1996,7 +1996,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         );
       })}
 
-      <Pressable
+      <Pressable accessibilityRole="button"
         onPress={() => {
           lightImpact();
           setCreateOpen(true);
@@ -2062,7 +2062,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             </View>
             <SmoothShade stops={[[0.00, 0.7], [0.17, 0.45], [0.33, 0.2], [0.50, 0.15], [0.67, 0.35], [0.83, 0.65], [1.00, 0.85]]} />
             <View style={{ position: 'absolute', left: 14, top: 10 }}>
-              <Text style={{ color: '#FFB38F', fontSize: 10.5, fontWeight: '900', letterSpacing: 1 }}>{t('TRIP STAYODDS')}</Text>
+              <Text style={{ color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>{t('TRIP STAYODDS')}</Text>
               <Text style={{ color: '#FF8B5E', fontSize: 46, fontWeight: '900', letterSpacing: -1.5, lineHeight: 50 }}>{avgOdds != null ? `${avgOdds}%` : '—'}</Text>
               <Text style={{ color: '#F4EDE3', fontSize: 12, fontWeight: '700' }} numberOfLines={1}>
                 {orderedStopHotels.length} {orderedStopHotels.length === 1 ? t('stop') : t('stops')} · {totalNights} {totalNights === 1 ? t('night') : t('nights')}
@@ -2129,16 +2129,16 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           {/* Compact Controls Row */}
           <View style={styles.metaBarRow}>
             <View style={[styles.dateStepper, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}>
-              <Pressable onPress={() => shiftStartDate(activeTrip.id, -1)} style={styles.dateStepBtn} hitSlop={6}>
+              <Pressable accessibilityRole="button" onPress={() => shiftStartDate(activeTrip.id, -1)} style={styles.dateStepBtn} hitSlop={6}>
                 <Ionicons name="chevron-back" size={14} color={sc.deep} />
               </Pressable>
               <Pressable onPress={() => setStartPickerOpen(true)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('Pick the trip start date')}>
                 <Text style={[styles.dateStepText, { color: sc.ink, textDecorationLine: 'underline' }]}>{formatFullDateIso(startDateIso)}</Text>
               </Pressable>
-              <Pressable onPress={() => shiftStartDate(activeTrip.id, 1)} style={styles.dateStepBtn} hitSlop={6}>
+              <Pressable accessibilityRole="button" onPress={() => shiftStartDate(activeTrip.id, 1)} style={styles.dateStepBtn} hitSlop={6}>
                 <Ionicons name="chevron-forward" size={14} color={sc.deep} />
               </Pressable>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 onPress={() => shiftStartDate(activeTrip.id, 7)}
                 style={[styles.weekPill, { backgroundColor: sc.cardBg }]}
               >
@@ -2146,7 +2146,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               </Pressable>
             </View>
 
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={() => {
                 lightImpact();
                 setCurrencyMenuOpen(true);
@@ -2159,7 +2159,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               <Ionicons name="chevron-down" size={13} color={sc.muted} />
             </Pressable>
 
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={() => {
                 lightImpact();
                 setMonthMenuOpen(true);
@@ -2175,7 +2175,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
 
           {/* Primary Action Bar: Big + Add Hotel & + Add Flight + Compact Share/More */}
           <View style={[styles.actionRow, { gap: 8 }]}>
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={() => {
                 lightImpact();
                 setPickerSearch('');
@@ -2187,7 +2187,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               <Text style={styles.primaryCtaText} numberOfLines={1}>{t('Add Hotel')}</Text>
             </Pressable>
 
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={() => {
                 lightImpact();
                 if (orderedStopHotels.length >= 2) {
@@ -2214,7 +2214,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
 
             {/* iPhone, iPad and Mac have Import on the toolbar button; Android has no toolbar, so it stays here */}
             {Platform.OS !== 'ios' ? (
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={() => {
                 lightImpact();
                 setImportOpen(true);
@@ -2230,7 +2230,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             </Pressable>
             ) : null}
 
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={() => {
                 if (!schedule.length) return;
                 lightImpact();
@@ -2251,7 +2251,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               <Ionicons name="share-outline" size={16} color={sc.ink} />
             </Pressable>
 
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={() => {
                 lightImpact();
                 setActionsMenuOpen(true);
@@ -2354,11 +2354,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 />
                 {parsedMapQuery.priceLabel ? (
                   <View style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, marginRight: 4 }}>
-                    <Text style={{ color: '#FFFFFF', fontSize: 10.5, fontWeight: '800' }}>{parsedMapQuery.priceLabel}</Text>
+                    <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>{parsedMapQuery.priceLabel}</Text>
                   </View>
                 ) : null}
                 {mapSearch.trim() ? (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     onPress={() => {
                       setMapSearch('');
                       setMapFocusHotel(null);
@@ -2382,7 +2382,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                       const odds = computeStayOdds(h).greatStayOdds;
                       return (
                         <View key={h.id} style={styles.mapSearchRow}>
-                          <Pressable
+                          <Pressable accessibilityRole="button"
                             style={{ flex: 1, minWidth: 0 }}
                             onPress={() => {
                               lightImpact();
@@ -2398,7 +2398,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                               {odds != null ? ` · ${odds}%` : ''}
                             </Text>
                           </Pressable>
-                          <Pressable
+                          <Pressable accessibilityRole="button"
                             onPress={() => {
                               lightImpact();
                               toggleHotelInCollection(activeTrip.id, h.id);
@@ -2442,7 +2442,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           >
             {/* Draggable / Tappable Top Header & 3 Circular Glass Buttons */}
             <View {...sheetPanResponder.panHandlers} style={styles.floatingSheetHandleZone}>
-              <Pressable onPress={cycleSheetSnap} hitSlop={10} style={styles.grabberHit}>
+              <Pressable accessibilityRole="button" onPress={cycleSheetSnap} hitSlop={10} style={styles.grabberHit}>
                 <View style={[styles.sheetGrabber, creamSheet && { backgroundColor: 'rgba(27,26,23,0.28)' }]} />
               </Pressable>
 
@@ -2473,7 +2473,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     {orderedStopHotels.length === 1 ? 'stop' : 'stops'} · {totalNights}n
                   </Text>
                 </Pressable>
-                <Pressable onPress={cycleSheetSnap} style={{ alignItems: 'flex-end' }}>
+                <Pressable accessibilityRole="button" onPress={cycleSheetSnap} style={{ alignItems: 'flex-end' }}>
                   <Text style={[styles.glassTripOdds, creamSheet && { color: sc.orange }]}>
                     {avgOdds != null ? `${avgOdds}%` : '—'}
                   </Text>
@@ -2502,7 +2502,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 10, gap: 8, alignItems: 'center' }}
               >
-                <Pressable
+                <Pressable accessibilityRole="button"
                   onPress={() => {
                     lightImpact();
                     setPickerSearch('');
@@ -2522,7 +2522,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>{t('Hotel')}</Text>
                 </Pressable>
 
-                <Pressable
+                <Pressable accessibilityRole="button"
                   onPress={() => {
                     lightImpact();
                     if (orderedStopHotels.length >= 2) {
@@ -2548,7 +2548,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   <Text style={{ color: creamSheet ? sc.ink : '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>{t('Flight')}</Text>
                 </Pressable>
                 {Platform.OS !== 'ios' ? (
-                <Pressable
+                <Pressable accessibilityRole="button"
                   onPress={() => {
                     lightImpact();
                     setImportOpen(true);
@@ -2574,7 +2574,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 {orderedStopHotels.map((h, idx) => {
                   const odds = computeStayOdds(h).greatStayOdds;
                   return (
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       key={h.id}
                       onPress={() => {
                         lightImpact();
@@ -2647,7 +2647,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             <View style={[styles.emptyCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}>
               <Text style={[styles.emptyTitle, { color: sc.ink }]}>Start your first trip</Text>
               <View style={styles.emptyActions}>
-                <Pressable
+                <Pressable accessibilityRole="button"
                   onPress={() => {
                     lightImpact();
                     setCreateOpen(true);
@@ -2658,7 +2658,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 </Pressable>
 
                 {shortlist.length > 0 ? (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     onPress={handleImportShortlist}
                     style={[styles.secondaryCta, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
                   >
@@ -2672,7 +2672,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               <Text style={[styles.starterHeading, { color: sc.deep }]}>1-TAP STARTER ROUTES</Text>
               <View style={twoCol ? styles.starterGridWide : styles.starterStack}>
                 {STARTER_TRIPS.map((tpl) => (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     key={tpl.name}
                     onPress={() => handleStarterTrip(tpl)}
                     style={[
@@ -2710,7 +2710,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
 
       {/* Trip switcher: every trip, rename, new trip */}
       <Modal visible={switcherOpen} transparent animationType="slide" onRequestClose={() => setSwitcherOpen(false)}>
-        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' }} onPress={() => setSwitcherOpen(false)} />
+        <Pressable accessibilityRole="button" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' }} onPress={() => setSwitcherOpen(false)} />
         <View
           style={{
             backgroundColor: sc.pageBg,
@@ -2726,7 +2726,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         >
           <View style={styles.modalHead}>
             <Text style={[styles.modalTitle, { color: sc.ink }]}>{t('My trips')}</Text>
-            <Pressable onPress={() => setSwitcherOpen(false)} hitSlop={10} accessibilityLabel={t('Close')}>
+            <Pressable accessibilityRole="button" onPress={() => setSwitcherOpen(false)} hitSlop={10} accessibilityLabel={t('Close')}>
               <Ionicons name="close" size={22} color={sc.ink} />
             </Pressable>
           </View>
@@ -2801,7 +2801,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                       <Text style={styles.doneBtnText}>{t('Save')}</Text>
                     </Pressable>
                   ) : (
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       onPress={() => {
                         lightImpact();
                         setRenaming({ id: trip.id, name: trip.name });
@@ -2814,7 +2814,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     </Pressable>
                   )}
                   {!editing ? (
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       onPress={() => {
                         if (trip.id === SHOWCASE_TRIP_ID) {
                           lightImpact();
@@ -2879,15 +2879,15 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       ) : null}
 
       <Modal visible={zonePickerOpen} transparent animationType="fade" onRequestClose={() => setZonePickerOpen(false)}>
-        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 22 }} onPress={() => setZonePickerOpen(false)}>
-          <Pressable style={{ backgroundColor: sc.cardBg, borderRadius: 20, padding: 16, maxHeight: '80%', maxWidth: 460, width: '100%', alignSelf: 'center' }}>
+        <Pressable accessibilityRole="button" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 22 }} onPress={() => setZonePickerOpen(false)}>
+          <Pressable accessibilityRole="button" style={{ backgroundColor: sc.cardBg, borderRadius: 20, padding: 16, maxHeight: '80%', maxWidth: 460, width: '100%', alignSelf: 'center' }}>
             <Text style={{ color: sc.ink, fontSize: 18, fontWeight: '900', marginBottom: 4 }}>{t('Your home time')}</Text>
             <Text style={{ color: sc.sub, fontSize: 13, marginBottom: 10 }}>
               {t('Flights show the local time where you land and the time at home.')}
             </Text>
             <ScrollView>
               {HOME_ZONES.map((z) => (
-                <Pressable
+                <Pressable accessibilityRole="button"
                   key={z.zone}
                   onPress={() => {
                     lightImpact();
@@ -2914,11 +2914,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         onRequestClose={() => setCreateOpen(false)}
       >
         <View style={styles.modalBackdrop}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setCreateOpen(false)} />
+          <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={() => setCreateOpen(false)} />
           <View style={[styles.modalCard, { backgroundColor: sc.pageBg, borderColor: sc.cardBorder }]}>
             <View style={styles.modalHead}>
               <Text style={[styles.modalTitle, { color: sc.ink }]}>New Trip</Text>
-              <Pressable onPress={() => setCreateOpen(false)} hitSlop={10}>
+              <Pressable accessibilityRole="button" onPress={() => setCreateOpen(false)} hitSlop={10}>
                 <Ionicons name="close" size={22} color={sc.ink} />
               </Pressable>
             </View>
@@ -2939,7 +2939,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               {MONTHS.map((m) => {
                 const on = newTripMonth === m;
                 return (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     key={m}
                     onPress={() => setNewTripMonth(on ? undefined : m)}
                     style={[
@@ -2955,7 +2955,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               })}
             </ScrollView>
 
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={handleCreateTrip}
               disabled={!newTripName.trim()}
               style={[
@@ -3013,14 +3013,14 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         onRequestClose={() => setRateEditor(null)}
       >
         <View style={styles.modalBackdrop}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setRateEditor(null)} />
+          <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={() => setRateEditor(null)} />
           {rateEditor ? (
             <View style={[styles.modalCard, { backgroundColor: sc.pageBg, borderColor: sc.cardBorder }]}>
               <View style={styles.modalHead}>
                 <Text style={[styles.modalTitle, { color: sc.ink }]} numberOfLines={1}>
                   Nightly Rate ({curSymbol.trim()} {currency})
                 </Text>
-                <Pressable onPress={() => setRateEditor(null)} hitSlop={10}>
+                <Pressable accessibilityRole="button" onPress={() => setRateEditor(null)} hitSlop={10}>
                   <Ionicons name="close" size={22} color={sc.ink} />
                 </Pressable>
               </View>
@@ -3107,7 +3107,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 onSubmitEditing={saveRateEditor}
                 style={[styles.input, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
               />
-              <Pressable onPress={saveRateEditor} style={[styles.primaryCta, { backgroundColor: sc.orange }]}>
+              <Pressable accessibilityRole="button" onPress={saveRateEditor} style={[styles.primaryCta, { backgroundColor: sc.orange }]}>
                 <Text style={styles.primaryCtaText}>Save Rate</Text>
               </Pressable>
             </View>
@@ -3140,7 +3140,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               <Text style={[styles.eyebrow, { color: sc.deep }]}>ADD TO {activeTrip?.name.toUpperCase() || 'TRIP'}</Text>
               <Text style={[styles.modalTitle, { color: sc.ink }]}>Pick Hotels</Text>
             </View>
-            <Pressable onPress={() => setPickerOpen(false)} style={[styles.doneBtn, { backgroundColor: sc.orange }]}>
+            <Pressable accessibilityRole="button" onPress={() => setPickerOpen(false)} style={[styles.doneBtn, { backgroundColor: sc.orange }]}>
               <Text style={styles.doneBtnText}>Done</Text>
             </Pressable>
           </View>
@@ -3167,7 +3167,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               const odds = computeStayOdds(h).greatStayOdds;
               const bestSeason = activeTrip?.targetMonth ? isBestInMonth(h, activeTrip.targetMonth) : null;
               return (
-                <Pressable
+                <Pressable accessibilityRole="button"
                   onPress={() => {
                     if (!activeTrip) return;
                     lightImpact();
@@ -3225,8 +3225,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         animationType="fade"
         onRequestClose={() => setCurrencyMenuOpen(false)}
       >
-        <Pressable style={styles.modalBackdrop} onPress={() => setCurrencyMenuOpen(false)}>
-          <Pressable
+        <Pressable accessibilityRole="button" style={styles.modalBackdrop} onPress={() => setCurrencyMenuOpen(false)}>
+          <Pressable accessibilityRole="button"
             style={[styles.modalCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}
             onPress={() => {}}
           >
@@ -3238,7 +3238,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               {TRIP_CURRENCIES.map((c) => {
                 const on = currency === c.code;
                 return (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     key={c.code}
                     onPress={() => {
                       selectCurrency(c.code);
@@ -3270,8 +3270,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         animationType="fade"
         onRequestClose={() => setMonthMenuOpen(false)}
       >
-        <Pressable style={styles.modalBackdrop} onPress={() => setMonthMenuOpen(false)}>
-          <Pressable
+        <Pressable accessibilityRole="button" style={styles.modalBackdrop} onPress={() => setMonthMenuOpen(false)}>
+          <Pressable accessibilityRole="button"
             style={[styles.modalCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}
             onPress={() => {}}
           >
@@ -3280,7 +3280,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               Highlights best weather season badges for each stop.
             </Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 onPress={() => {
                   if (activeTrip) setTripMonth(activeTrip.id, undefined);
                   setMonthMenuOpen(false);
@@ -3302,7 +3302,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               {MONTHS.map((m) => {
                 const on = activeTrip?.targetMonth === m;
                 return (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     key={m}
                     onPress={() => {
                       if (activeTrip) setTripMonth(activeTrip.id, m);
@@ -3336,8 +3336,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         animationType="fade"
         onRequestClose={() => setActionsMenuOpen(false)}
       >
-        <Pressable style={styles.modalBackdrop} onPress={() => setActionsMenuOpen(false)}>
-          <Pressable
+        <Pressable accessibilityRole="button" style={styles.modalBackdrop} onPress={() => setActionsMenuOpen(false)}>
+          <Pressable accessibilityRole="button"
             style={[styles.modalCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder, gap: 10 }]}
             onPress={() => {}}
           >
@@ -3371,7 +3371,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               </Text>
             </Pressable>
 
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={() => {
                 setActionsMenuOpen(false);
                 setImportInitial(null);
@@ -3387,7 +3387,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               </Text>
             </Pressable>
 
-            <Pressable
+            <Pressable accessibilityRole="button"
               disabled={!schedule.length}
               onPress={() => {
                 setActionsMenuOpen(false);
@@ -3410,7 +3410,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             </Pressable>
 
             {Platform.OS === 'ios' || Platform.OS === 'android' ? (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 disabled={!schedule.length}
                 onPress={() => {
                   setActionsMenuOpen(false);
@@ -3433,7 +3433,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               </Pressable>
             ) : null}
 
-            <Pressable
+            <Pressable accessibilityRole="button"
               disabled={!schedule.length}
               onPress={() => {
                 setActionsMenuOpen(false);
@@ -3455,7 +3455,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               </Text>
             </Pressable>
 
-            <Pressable
+            <Pressable accessibilityRole="button"
               disabled={orderedStopHotels.length < 2}
               onPress={() => {
                 setActionsMenuOpen(false);
@@ -3477,7 +3477,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               </Text>
             </Pressable>
 
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={() => {
                 setActionsMenuOpen(false);
                 if (activeTrip) handleDeleteTrip(activeTrip);
@@ -3759,7 +3759,7 @@ const styles = StyleSheet.create({
   emptyTitle: { fontSize: 20, fontWeight: '900', letterSpacing: -0.3, textAlign: 'center' },
   emptySub: { fontSize: 14, lineHeight: 20, textAlign: 'center', maxWidth: 440 },
   emptyActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
-  starterHeading: { fontSize: 10.5, fontWeight: '800', letterSpacing: 1.2, marginTop: 6 },
+  starterHeading: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginTop: 6 },
   starterStack: { width: '100%', gap: 10 },
   starterGridWide: { width: '100%', flexDirection: 'row', gap: 10 },
   starterCard: { borderRadius: 16, borderWidth: 1, padding: 14, gap: 4 },
@@ -3779,14 +3779,14 @@ const styles = StyleSheet.create({
   },
   heroStatBig: { fontSize: 26, fontWeight: '900', letterSpacing: -0.8, lineHeight: 28 },
   heroPriceBig: { fontSize: 22, fontWeight: '900', letterSpacing: -0.6, lineHeight: 26 },
-  heroStatLbl: { fontSize: 9.5, fontWeight: '900', letterSpacing: 0.8, marginTop: 1 },
+  heroStatLbl: { fontSize: 11, fontWeight: '900', letterSpacing: 0.8, marginTop: 1 },
   heroStatSub: { fontSize: 11, fontWeight: '600' },
   summaryTopRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
-  summaryEyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 1.0 },
+  summaryEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.0 },
   summaryTitle: { fontSize: 18, fontWeight: '900', letterSpacing: -0.3, marginTop: 1 },
   avgOddsBox: { alignItems: 'flex-end' },
   avgOddsNum: { fontSize: 26, fontWeight: '900', letterSpacing: -0.8, lineHeight: 28 },
-  avgOddsLbl: { fontSize: 8.5, fontWeight: '800', letterSpacing: 0.8 },
+  avgOddsLbl: { fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
   metaBarRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   dateStepper: {
     flexDirection: 'row',
@@ -3800,7 +3800,7 @@ const styles = StyleSheet.create({
   dateStepBtn: { padding: 2 },
   dateStepText: { fontSize: 12, fontWeight: '800' },
   weekPill: { paddingHorizontal: 6, paddingVertical: 1.5, borderRadius: 999, marginLeft: 2 },
-  weekPillText: { fontSize: 10.5, fontWeight: '800' },
+  weekPillText: { fontSize: 11, fontWeight: '800' },
   statPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 999, borderWidth: 1 },
   statPillText: { fontSize: 12, fontWeight: '700' },
   monthLabel: { fontSize: 12, fontWeight: '600' },
@@ -3867,7 +3867,7 @@ const styles = StyleSheet.create({
   stopTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
   stopBadgeGroup: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   stopBadge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
-  stopBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '900', letterSpacing: 0.8 },
+  stopBadgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 },
   dateRangeText: { fontSize: 12, fontWeight: '800' },
   seasonBadge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
   seasonBadgeText: { fontSize: 11, fontWeight: '800' },
@@ -3880,7 +3880,7 @@ const styles = StyleSheet.create({
   stopPrice: { fontSize: 12, fontWeight: '800' },
   stopOddsBox: { alignItems: 'flex-end', minWidth: 62 },
   stopOddsNum: { fontSize: 26, fontWeight: '900', letterSpacing: -0.8, lineHeight: 28 },
-  stopOddsLbl: { fontSize: 8.5, fontWeight: '800', letterSpacing: 0.7 },
+  stopOddsLbl: { fontSize: 11, fontWeight: '800', letterSpacing: 0.7 },
   stopControls: {
     flexDirection: 'row',
     alignItems: 'center',

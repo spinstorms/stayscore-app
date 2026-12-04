@@ -279,7 +279,7 @@ export default function LegEditorSheet({
   return (
     <Modal visible transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={[styles.card, { backgroundColor: c.pageBg, borderColor: c.cardBorder }]}>
           <View style={styles.head}>
             <View style={{ flex: 1 }}>
@@ -304,7 +304,7 @@ export default function LegEditorSheet({
               {TRANSPORT_MODES.map((m) => {
                 const on = f.mode === m.key;
                 return (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     key={m.key}
                     onPress={() => set({ mode: m.key })}
                     style={[styles.chip, { backgroundColor: on ? c.orange : c.cardBg, borderColor: on ? c.orange : c.cardBorder }]}
@@ -478,7 +478,7 @@ export default function LegEditorSheet({
                     {HOME_ZONES.map((z) => {
                       const on = z.zone === homeZone;
                       return (
-                        <Pressable
+                        <Pressable accessibilityRole="button"
                           key={z.zone}
                           onPress={() => {
                             lightImpact();

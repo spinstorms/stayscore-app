@@ -88,11 +88,11 @@ export function DateRangePicker({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={t('Close')} />
+      <Pressable accessibilityRole="button" style={styles.backdrop} onPress={onClose} accessibilityLabel={t('Close')} />
       <View style={[styles.sheet, { backgroundColor: bg, paddingBottom: insets.bottom + 14 }]}>
         <View style={styles.head}>
           <Text style={[styles.title, { color: colors.inkPrimary }]}>{title || t('Your dates')}</Text>
-          <Pressable onPress={onClose} hitSlop={10} accessibilityLabel={t('Close')}>
+          <Pressable accessibilityRole="button" onPress={onClose} hitSlop={10} accessibilityLabel={t('Close')}>
             <Ionicons name="close" size={22} color={colors.inkPrimary} />
           </Pressable>
         </View>
@@ -108,7 +108,7 @@ export function DateRangePicker({
               : `${label(start)} → ${label(end)} · ${nights} ${nights === 1 ? t('night') : t('nights')}`}
         </Text>
         <View style={styles.monthRow}>
-          <Pressable
+          <Pressable accessibilityRole="button"
             disabled={!canBack}
             onPress={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
             hitSlop={10}
@@ -120,7 +120,7 @@ export function DateRangePicker({
           <Text style={[styles.month, { color: colors.inkPrimary }]}>
             {month.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
           </Text>
-          <Pressable
+          <Pressable accessibilityRole="button"
             onPress={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
             hitSlop={10}
             accessibilityLabel={t('Next month')}

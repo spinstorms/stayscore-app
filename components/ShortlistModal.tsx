@@ -90,7 +90,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.backdrop}
       >
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
+        <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
         <View
           style={[
             styles.sheet,
@@ -108,7 +108,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
                 {hotelName ? `Save ${hotelName}` : 'Manage Trip Collections'}
               </Text>
             </View>
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={onClose}
               hitSlop={10}
               style={[styles.closeBtn, { backgroundColor: colors.bgCanvas }]}
@@ -121,7 +121,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
           <ScrollView style={{ maxHeight: 400 }} showsVerticalScrollIndicator={false}>
             {/* All Saved toggle */}
             {hotelId ? (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 onPress={() => toggleShortlist(hotelId)}
                 style={[
                   styles.row,
@@ -172,7 +172,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
                   ]}
                 >
                   <View style={styles.tripTopRow}>
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 11 }}
                       onPress={() => {
                         if (hotelId) {
@@ -208,7 +208,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
                     </Pressable>
 
                     {/* Target Month toggle */}
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       onPress={() => {
                         lightImpact();
                         setEditingMonthId(isEditingMonth ? null : col.id);
@@ -229,7 +229,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
 
                     {/* 1-tap Share Trip comparison link */}
                     {col.hotelIds.length > 0 ? (
-                      <Pressable
+                      <Pressable accessibilityRole="button"
                         onPress={() => handleShareTrip(col.id, col.name, col.hotelIds, col.targetMonth)}
                         hitSlop={6}
                         style={[styles.miniAction, { backgroundColor: colors.bgWhite, borderColor: colors.border }]}
@@ -243,7 +243,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
                       </Pressable>
                     ) : null}
 
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       onPress={() => deleteTripCollection(col.id)}
                       hitSlop={6}
                       style={{ paddingLeft: 2 }}
@@ -263,7 +263,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
                       {MONTHS.map((m) => {
                         const on = (col.targetMonth ?? 0) === m;
                         return (
-                          <Pressable
+                          <Pressable accessibilityRole="button"
                             key={m}
                             onPress={() => {
                               setTripCollectionMonth(col.id, m > 0 ? m : undefined);
@@ -313,7 +313,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
                   },
                 ]}
               />
-              <Pressable
+              <Pressable accessibilityRole="button"
                 onPress={() => handleCreate()}
                 disabled={!newTripName.trim()}
                 style={[
@@ -338,7 +338,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
                 {MONTHS.map((m) => {
                   const on = newTripMonth === m;
                   return (
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       key={m}
                       onPress={() => {
                         lightImpact();
@@ -370,7 +370,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
             {tripCollections.length === 0 ? (
               <View style={styles.suggestionsRow}>
                 {SUGGESTED_TRIPS.map((idea) => (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     key={idea.name}
                     onPress={() => handleCreate(idea.name, idea.month)}
                     style={[
@@ -388,7 +388,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
             ) : null}
           </ScrollView>
 
-          <Pressable onPress={onClose} style={[styles.doneBtn, { backgroundColor: colors.accent }]}>
+          <Pressable accessibilityRole="button" onPress={onClose} style={[styles.doneBtn, { backgroundColor: colors.accent }]}>
             <Text style={styles.doneBtnText}>Done</Text>
           </Pressable>
         </View>
@@ -412,11 +412,11 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  kicker: { fontSize: 10.5, fontFamily: Fonts.sansExtra, fontWeight: '800', letterSpacing: 1.1 },
+  kicker: { fontSize: 11, fontFamily: Fonts.sansExtra, fontWeight: '800', letterSpacing: 1.1 },
   title: { fontSize: 19, fontFamily: Fonts.serifBold, fontWeight: '700', marginTop: 2 },
   closeBtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   sectionLabel: {
-    fontSize: 10.5,
+    fontSize: 11,
     fontFamily: Fonts.sansExtra,
     fontWeight: '800',
     letterSpacing: 1,

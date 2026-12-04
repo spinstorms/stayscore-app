@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   card: { minHeight: 280, padding: 16, justifyContent: 'space-between', overflow: 'hidden', backgroundColor: '#1D1916' },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 2 },
   kicker: { backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  kickerText: { color: '#FFFFFF', fontSize: 10.5, fontWeight: '900', letterSpacing: 0.8 },
+  kickerText: { color: '#FFFFFF', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 },
   pill: { backgroundColor: 'rgba(20,18,16,0.72)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   pillText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
   panel: { zIndex: 2, backgroundColor: 'rgba(20,18,16,0.76)', borderRadius: 16, padding: 13, gap: 3 },

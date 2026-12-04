@@ -221,7 +221,7 @@ export function NextHotelCard({ hotels, trips, onOpen, height = 150 }: { hotels:
         </View>
       ) : null}
       <View style={{ padding: 12 }}>
-        <Text style={{ color: '#FFB38F', fontSize: 10, fontWeight: '900', letterSpacing: 1 }}>{t('CHECKING IN')}</Text>
+        <Text style={{ color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>{t('CHECKING IN')}</Text>
         <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }} numberOfLines={1}>
           {hotel.name}
         </Text>
@@ -281,7 +281,7 @@ export function NextTripPanel({ hotels, trips, onOpen, horizontal = false, compa
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text style={{ color: '#FFB38F', fontSize: 10.5, fontWeight: '900', letterSpacing: 1 }}>{t('CHECKING IN')}</Text>
+          <Text style={{ color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>{t('CHECKING IN')}</Text>
           <BrandPlate brand={hotel.brand} height={11} maxWidth={70} />
         </View>
         <Text style={{ color: '#FFFFFF', fontSize: 15.5, fontWeight: '900' }} numberOfLines={2}>
@@ -577,13 +577,13 @@ export function TripBox({ hotels, trips, onOpen, compact = false }: { hotels: Ho
           </View>
         ) : null}
         <View style={{ position: 'absolute', left: 6, top: 6, backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 7, paddingVertical: 1 }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 10.5, fontWeight: '900' }}>{t('MAP')}</Text>
+          <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900' }}>{t('MAP')}</Text>
         </View>
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 6, paddingVertical: 2, paddingRight: 4, justifyContent: 'space-between' }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={{ color: '#FFB38F', fontSize: 10, fontWeight: '900', letterSpacing: 1 }} numberOfLines={1}>
+            <Text style={{ color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 1 }} numberOfLines={1}>
               {label}
               {when}
             </Text>
@@ -740,7 +740,7 @@ function TripNameChip({ hotels, trips }: { hotels: Hotel[]; trips: TripCollectio
   const score = sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : null;
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 14, top: 14, backgroundColor: 'rgba(20,16,13,0.88)', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 9 }}>
-      <Text style={{ color: '#FFB38F', fontSize: 10.5, fontWeight: '900', letterSpacing: 1.2 }}>{t('YOUR NEXT TRIP')}</Text>
+      <Text style={{ color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 1.2 }}>{t('YOUR NEXT TRIP')}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
         <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '900' }}>{trip.name}</Text>
         {score != null ? <Text style={{ color: '#FF8B5E', fontSize: 20, fontWeight: '900' }}>{score}%</Text> : null}

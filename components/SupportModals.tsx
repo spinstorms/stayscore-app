@@ -114,7 +114,7 @@ export function RequestResortModal({ visible, onClose }: RequestResortModalProps
               <Text style={styles.title}>{t('Suggest a hotel')}</Text>
               <Text style={styles.sub}>{t('Missing a hotel? Tell us and we will add it, with its StayOdds score.')}</Text>
             </View>
-            <Pressable onPress={resetAndClose} hitSlop={10}>
+            <Pressable accessibilityRole="button" onPress={resetAndClose} hitSlop={10}>
               <Ionicons name="close" size={22} color="#FFFFFF" />
             </Pressable>
           </View>
@@ -128,7 +128,7 @@ export function RequestResortModal({ visible, onClose }: RequestResortModalProps
               <Text style={styles.successSub}>
                 Thanks — we&rsquo;ve added your resort to the StayOdds queue.
               </Text>
-              <Pressable style={styles.primaryBtn} onPress={resetAndClose}>
+              <Pressable accessibilityRole="button" style={styles.primaryBtn} onPress={resetAndClose}>
                 <Text style={styles.primaryBtnText}>Done</Text>
               </Pressable>
             </View>
@@ -164,7 +164,7 @@ export function RequestResortModal({ visible, onClose }: RequestResortModalProps
 
               {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={[styles.primaryBtn, submitting && { opacity: 0.65 }]}
                 onPress={handleSubmit}
                 disabled={submitting}
@@ -258,7 +258,7 @@ export function QuickFeedbackModal({ visible, onClose }: QuickFeedbackModalProps
               <Text style={styles.title}>{t('Send feedback')}</Text>
               <Text style={styles.sub}>{t('Ideas for new features, something not working, anything. It comes straight to us.')}</Text>
             </View>
-            <Pressable onPress={resetAndClose} hitSlop={10}>
+            <Pressable accessibilityRole="button" onPress={resetAndClose} hitSlop={10}>
               <Ionicons name="close" size={22} color="#FFFFFF" />
             </Pressable>
           </View>
@@ -269,7 +269,7 @@ export function QuickFeedbackModal({ visible, onClose }: QuickFeedbackModalProps
                 <Ionicons name="checkmark" size={26} color="#0F766E" />
               </View>
               <Text style={styles.successTitle}>Thanks for helping improve StayOdds!</Text>
-              <Pressable style={styles.primaryBtn} onPress={resetAndClose}>
+              <Pressable accessibilityRole="button" style={styles.primaryBtn} onPress={resetAndClose}>
                 <Text style={styles.primaryBtnText}>{t("Close")}</Text>
               </Pressable>
             </View>
@@ -278,7 +278,7 @@ export function QuickFeedbackModal({ visible, onClose }: QuickFeedbackModalProps
               <Text style={styles.label}>{t('What is it about?')}</Text>
               <View style={[styles.choiceRow, { flexWrap: 'wrap' }]}>
                 {(['Feature idea', "Something's wrong", 'Other'] as const).map((opt) => (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     key={opt}
                     onPress={() => setUseful(opt)}
                     style={[styles.choiceBtn, useful === opt && styles.choiceBtnActive]}
@@ -318,7 +318,7 @@ export function QuickFeedbackModal({ visible, onClose }: QuickFeedbackModalProps
 
               {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={[styles.primaryBtn, submitting && { opacity: 0.65 }]}
                 onPress={handleSubmit}
                 disabled={submitting}

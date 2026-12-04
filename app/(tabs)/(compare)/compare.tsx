@@ -352,7 +352,7 @@ function CompareScreen() {
               <Ionicons name="chevron-down" size={12} color="#FFFFFF" />
             </View>
             {side === 'C' ? (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 onPress={(e) => {
                   e.stopPropagation?.();
                   setCompareC(null);
@@ -604,7 +604,7 @@ function CompareScreen() {
             </View>
             <Text style={[styles.statusBoxText, { color: sc.sub }]}>{st.shortSummary}</Text>
             {st.sourceUrl ? (
-              <Pressable onPress={() => openExternalUrl(st.sourceUrl)} style={{ marginTop: 4 }}>
+              <Pressable accessibilityRole="button" onPress={() => openExternalUrl(st.sourceUrl)} style={{ marginTop: 4 }}>
                 <Text style={styles.statusSourceLink}>Verified source ↗</Text>
               </Pressable>
             ) : null}
@@ -749,7 +749,7 @@ function CompareScreen() {
 
           <View style={styles.ctaRow}>
             {hotel.bookingUrl ? (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={[styles.btnPrimary, { flex: 1, backgroundColor: sc.orange, borderRadius: 999 }]}
                 onPress={() => openExternalUrl(hotel.bookingUrl)}
               >
@@ -758,14 +758,14 @@ function CompareScreen() {
               </Pressable>
             ) : null}
             {videoUrl ? (
-              <Pressable style={[styles.btnDark, { borderRadius: 999 }]} onPress={() => openExternalUrl(videoUrl)}>
+              <Pressable accessibilityRole="button" style={[styles.btnDark, { borderRadius: 999 }]} onPress={() => openExternalUrl(videoUrl)}>
                 <Ionicons name="logo-youtube" size={15} color="#FFFFFF" />
                 <Text style={styles.btnDarkText}>{t('Watch')}</Text>
               </Pressable>
             ) : null}
           </View>
 
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={[styles.btnOutline, { backgroundColor: sc.pill, borderColor: sc.border, borderRadius: 999 }]}
             onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: hotel.id } })}
           >
@@ -773,7 +773,7 @@ function CompareScreen() {
             <Ionicons name="arrow-forward" size={14} color={sc.orange} />
           </Pressable>
 
-          <Pressable
+          <Pressable accessibilityRole="button"
             onPress={() => openExternalUrl(getTripAdvisorUrl(hotel))}
             style={{
               alignSelf: 'flex-start',
@@ -816,7 +816,7 @@ function CompareScreen() {
               </Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 onPress={handleToggleThreeWay}
                 style={{
                   flexDirection: 'row',
@@ -835,7 +835,7 @@ function CompareScreen() {
                   {isThreeWay ? '2 Hotels' : '3rd'}
                 </Text>
               </Pressable>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 onPress={handleSwap}
                 style={{
                   width: 34,
@@ -851,7 +851,7 @@ function CompareScreen() {
               >
                 <Ionicons name="swap-horizontal" size={16} color={sc.ink} />
               </Pressable>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 onPress={() => {
                   lightImpact();
                   setShowShareModal(true);
@@ -913,7 +913,7 @@ function CompareScreen() {
           </View>
 
           {/* Hideable Curated Matchups Drawer */}
-          <Pressable
+          <Pressable accessibilityRole="button"
             onPress={() => {
               lightImpact();
               setShowMatchups((v) => !v);
@@ -952,7 +952,7 @@ function CompareScreen() {
                 { label: 'Capella Bangkok vs Aman Tokyo', a: 'capella-bangkok', b: 'aman-tokyo' },
                 { label: 'Amanzoe vs FS Astir Palace', a: 'amanzoe', b: 'four-seasons-astir-palace-athens' },
               ].map((m) => (
-                <Pressable
+                <Pressable accessibilityRole="button"
                   key={m.label}
                   onPress={() => {
                     lightImpact();
@@ -1031,12 +1031,12 @@ function CompareScreen() {
                   </Text>
                   {margin != null && margin > 0 ? (
                     <View style={{ backgroundColor: sc.orange, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2, marginTop: 2 }}>
-                      <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '800' }}>+{margin} pts ahead</Text>
+                      <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>+{margin} pts ahead</Text>
                     </View>
                   ) : null}
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={{ fontSize: 10.5, fontWeight: '800', letterSpacing: 0.9, color: sc.deep, textTransform: 'uppercase' }}>
+                  <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 0.9, color: sc.deep, textTransform: 'uppercase' }}>
                     {isClearWin ? '★ STAYODDS PICK' : '★ CLOSE CALL'}
                   </Text>
                   <Text style={{ fontSize: 16, fontWeight: '800', color: sc.ink, lineHeight: 20 }} numberOfLines={1}>
@@ -1050,7 +1050,7 @@ function CompareScreen() {
                 </View>
               </View>
 
-              <Pressable
+              <Pressable accessibilityRole="button"
                 onPress={handleShareVsLink}
                 style={{
                   flexDirection: 'row',
@@ -1089,7 +1089,7 @@ function CompareScreen() {
               >
                 <View style={styles.genHead}>
                   <Text style={[styles.pickEyebrow, { color: sc.deep }]}>INSIGHTS FOR THESE {isThreeWay && hotelC ? '3' : '2'} HOTELS</Text>
-                  <Pressable onPress={() => setGenInsights(null)} hitSlop={8}>
+                  <Pressable accessibilityRole="button" onPress={() => setGenInsights(null)} hitSlop={8}>
                     <Ionicons name="close" size={18} color={sc.muted} />
                   </Pressable>
                 </View>
@@ -1184,7 +1184,7 @@ function CompareScreen() {
             <Text style={styles.modalTitle}>
               Choose Hotel {pickerTarget} ({pickerList.length})
             </Text>
-            <Pressable onPress={() => setPickerTarget(null)} style={styles.modalClose}>
+            <Pressable accessibilityRole="button" onPress={() => setPickerTarget(null)} style={styles.modalClose}>
               <Ionicons name="close" size={22} color={Colors.inkPrimary} />
             </Pressable>
           </View>
@@ -1200,7 +1200,7 @@ function CompareScreen() {
               autoFocus
             />
             {pickerQuery ? (
-              <Pressable onPress={() => setPickerQuery('')}>
+              <Pressable accessibilityRole="button" onPress={() => setPickerQuery('')}>
                 <Ionicons name="close-circle" size={18} color={Colors.inkMuted} />
               </Pressable>
             ) : null}
@@ -1215,7 +1215,7 @@ function CompareScreen() {
                 ['saved', `♥ Saved (${shortlist.length})`],
               ] as const
             ).map(([key, label]) => (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={key}
                 style={[styles.scopeChip, pickerScope === key && styles.scopeChipActive]}
                 onPress={() => setPickerScope(key)}
@@ -1244,7 +1244,7 @@ function CompareScreen() {
                 (pickerTarget === 'A' && item.id === hotelA?.id) ||
                 (pickerTarget === 'B' && item.id === hotelB?.id);
               return (
-                <Pressable
+                <Pressable accessibilityRole="button"
                   style={[styles.pickerItem, isSelected && styles.pickerItemSelected]}
                   onPress={() => handleSelectHotel(item.id)}
                 >
@@ -1293,7 +1293,7 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
   },
   arenaTitleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 12 },
-  arenaEyebrow: { fontSize: 10.5, fontWeight: '800', color: Colors.accent, letterSpacing: 0.9 },
+  arenaEyebrow: { fontSize: 11, fontWeight: '800', color: Colors.accent, letterSpacing: 0.9 },
   arenaTitle: { fontSize: 21, fontWeight: '800', color: Colors.inkPrimary, marginTop: 2 },
   arenaSub: { fontSize: 12.5, color: Colors.inkSecondary, marginTop: 4, lineHeight: 18 },
   shareCardBtn: {
@@ -1341,7 +1341,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   selectorTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  selectorTag: { fontSize: 10, fontWeight: '800', color: Colors.accent, letterSpacing: 0.7 },
+  selectorTag: { fontSize: 11, fontWeight: '800', color: Colors.accent, letterSpacing: 0.7 },
   selectorName: { fontSize: 15, fontWeight: '700', color: Colors.inkPrimary, marginTop: 2 },
   selectorMeta: { fontSize: 11.5, color: Colors.inkSecondary, marginTop: 2 },
 
@@ -1429,11 +1429,11 @@ const styles = StyleSheet.create({
   sidePill: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
   sidePillA: { backgroundColor: Colors.accent },
   sidePillB: { backgroundColor: Colors.teal },
-  sidePillText: { fontSize: 10.5, fontWeight: '800', color: Colors.accentInk, letterSpacing: 0.5 },
+  sidePillText: { fontSize: 11, fontWeight: '800', color: Colors.accentInk, letterSpacing: 0.5 },
   scopeBadge: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
   scopeVisited: { backgroundColor: 'rgba(15, 118, 110, 0.92)' },
   scopeGlobal: { backgroundColor: 'rgba(11, 14, 20, 0.84)' },
-  scopeBadgeText: { fontSize: 10.5, fontWeight: '700', color: '#FFFFFF' },
+  scopeBadgeText: { fontSize: 11, fontWeight: '700', color: '#FFFFFF' },
   scoreBadge: {
     position: 'absolute',
     bottom: 10,
@@ -1446,19 +1446,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   scoreBadgeNum: { fontSize: 19, fontWeight: '900', lineHeight: 21 },
-  scoreBadgeSub: { fontSize: 8.5, fontWeight: '800', color: Colors.inkMuted, letterSpacing: 0.5 },
+  scoreBadgeSub: { fontSize: 11, fontWeight: '800', color: Colors.inkMuted, letterSpacing: 0.5 },
 
   cardBody: { padding: 14 },
   cardBadgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
   consensusChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, borderWidth: 1 },
-  consensusChipTxt: { fontSize: 10.5, fontWeight: '800' },
+  consensusChipTxt: { fontSize: 11, fontWeight: '800' },
   deltaChip: {
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
     backgroundColor: Colors.navy,
   },
-  deltaChipTxt: { fontSize: 10.5, fontWeight: '800', color: '#FFFFFF' },
+  deltaChipTxt: { fontSize: 11, fontWeight: '800', color: '#FFFFFF' },
 
   hotelName: { fontSize: 18, fontWeight: '800', color: Colors.inkPrimary },
   hotelLoc: { fontSize: 12.5, color: Colors.inkSecondary, marginTop: 2 },
@@ -1477,8 +1477,8 @@ const styles = StyleSheet.create({
     gap: 6,
     marginBottom: 4,
   },
-  statusBoxTitle: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
-  statusBoxBadge: { fontSize: 10.5, fontWeight: '800', flexShrink: 1 },
+  statusBoxTitle: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
+  statusBoxBadge: { fontSize: 11, fontWeight: '800', flexShrink: 1 },
   statusBoxText: { fontSize: 12, color: Colors.inkPrimary, lineHeight: 17 },
   statusSourceLink: { fontSize: 11.5, fontWeight: '700', color: Colors.accent, textDecorationLine: 'underline' },
 
@@ -1490,7 +1490,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.borderSoft,
     padding: 9,
   },
-  opinionMiniTitle: { fontSize: 10.5, fontWeight: '800', color: Colors.teal, textTransform: 'uppercase' },
+  opinionMiniTitle: { fontSize: 11, fontWeight: '800', color: Colors.teal, textTransform: 'uppercase' },
   opinionMiniText: { fontSize: 12, color: Colors.inkPrimary, marginTop: 2, lineHeight: 17 },
 
   metricsBox: {

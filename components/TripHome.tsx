@@ -273,7 +273,7 @@ export function TripHome() {
           </Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 2 }}>
             <View style={{ backgroundColor: isDark ? '#332A24' : '#FFFFFF', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
-              <Text style={{ fontSize: 10.5, fontWeight: '700', color: colors.inkSecondary }}>☀ {best.shortLabel}</Text>
+              <Text style={{ fontSize: 11, fontWeight: '700', color: colors.inkSecondary }}>☀ {best.shortLabel}</Text>
             </View>
             {gapDelta != null ? (
               <View
@@ -286,7 +286,7 @@ export function TripHome() {
               >
                 <Text
                   style={{
-                    fontSize: 10.5,
+                    fontSize: 11,
                     fontWeight: '800',
                     color: Math.abs(gapDelta) <= 3 ? '#C2410C' : gapDelta < 0 ? '#166534' : '#92400E',
                   }}
@@ -315,7 +315,7 @@ export function TripHome() {
           ]}
         >
           <Text style={[styles.scoreNum, { color: '#E8501A', fontWeight: '900' }]}>{odds ? `${odds}%` : '—'}</Text>
-          <Text style={[styles.scoreLbl, { color: '#C2410C', fontWeight: '800', fontSize: 9 }]}>ODDS</Text>
+          <Text style={[styles.scoreLbl, { color: '#C2410C', fontWeight: '800', fontSize: 11 }]}>ODDS</Text>
         </View>
       </Pressable>
     );
@@ -446,7 +446,7 @@ export function TripHome() {
         onRequestClose={() => setLangOpen(false)}
       >
         <View style={styles.sheetWrap}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setLangOpen(false)} accessibilityLabel={t('Close')} />
+          <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={() => setLangOpen(false)} accessibilityLabel={t('Close')} />
           <View
             style={[
               styles.sheet,
@@ -608,7 +608,7 @@ export function TripHome() {
                   {c}
                 </Text>
               ))}
-              <Pressable onPress={() => run('')} hitSlop={8}>
+              <Pressable accessibilityRole="button" onPress={() => run('')} hitSlop={8}>
                 <Text style={[styles.clear, { color: colors.accentDark }]}>{t('Clear')}</Text>
               </Pressable>
             </View>
@@ -623,7 +623,7 @@ export function TripHome() {
                   {results.slice(0, limit).map((h) => renderCard(h))}
                 </View>
                 {results.length > limit ? (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     style={[styles.more, { borderColor: colors.sandBorder }]}
                     onPress={() => setLimit(limit + SHOW)}
                   >
@@ -846,7 +846,7 @@ export function TripHome() {
               <View style={{ gap: 12, marginTop: twoCol ? 10 : 4, marginBottom: 16 }}>
                 <View style={styles.rowBetween}>
                   <Text style={[styles.h2, { color: colors.inkPrimary, marginBottom: 0 }]}>{t('Top StayOdds right now')}</Text>
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     onPress={() => {
                       lightImpact();
                       router.push('/explore' as never);
@@ -860,7 +860,7 @@ export function TripHome() {
                 {twoCol ? (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
                     {topRatedHotels.slice(0, duoOpen ? 2 : width >= 1024 ? 8 : 4).map(({ hotel: h, odds }) => (
-                      <Pressable
+                      <Pressable accessibilityRole="button"
                         key={h.id}
                         onPress={() => open(h)}
                         style={{
@@ -887,7 +887,7 @@ export function TripHome() {
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                             {h.visitedByUs ? (
                               <View style={{ backgroundColor: 'rgba(20,18,16,0.74)', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>
-                                <Text style={{ color: '#FF8C5A', fontSize: 9.5, fontWeight: '800' }}>▶ FILMED</Text>
+                                <Text style={{ color: '#FF8C5A', fontSize: 11, fontWeight: '800' }}>▶ FILMED</Text>
                               </View>
                             ) : null}
                             <BrandPlate brand={h.brand} height={14} maxWidth={90} />
@@ -907,7 +907,7 @@ export function TripHome() {
                 ) : (
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 8 }}>
                     {topRatedHotels.slice(0, 6).map(({ hotel: h, odds }) => (
-                      <Pressable
+                      <Pressable accessibilityRole="button"
                         key={h.id}
                         onPress={() => open(h)}
                         style={{
@@ -934,7 +934,7 @@ export function TripHome() {
                           <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }} numberOfLines={1}>
                             {h.name}
                           </Text>
-                          <Text style={{ color: 'rgba(255,255,255,0.78)', fontSize: 10.5, fontWeight: '600' }} numberOfLines={1}>
+                          <Text style={{ color: 'rgba(255,255,255,0.78)', fontSize: 11, fontWeight: '600' }} numberOfLines={1}>
                             {h.country}
                           </Text>
                         </View>
@@ -1018,7 +1018,7 @@ export function TripHome() {
                   : require('../assets/images/hero/bali.jpg');
 
                 return (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     onPress={() => {
                       lightImpact();
                       openExternalUrl(v.url);
@@ -1051,7 +1051,7 @@ export function TripHome() {
                     <View style={[styles.rowBetween, { zIndex: 2 }]}>
                       <View style={{ backgroundColor: 'rgba(20,18,16,0.74)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                         <Ionicons name="logo-youtube" size={12} color="#FF4E45" />
-                        <Text style={{ fontSize: 10, fontWeight: '900', letterSpacing: 0.8, color: '#FFFFFF', textTransform: 'uppercase' }}>
+                        <Text style={{ fontSize: 11, fontWeight: '900', letterSpacing: 0.8, color: '#FFFFFF', textTransform: 'uppercase' }}>
                           {t('THE UNCHARTED ITINERARY')}
                         </Text>
                       </View>
@@ -1067,7 +1067,7 @@ export function TripHome() {
                         >
                           <Text style={styles.subChipInlineText}>{t('Subscribe')}</Text>
                         </Pressable>
-                        <Pressable
+                        <Pressable accessibilityRole="button"
                           onPress={(e) => {
                             e.stopPropagation?.();
                             router.push(routes.watch() as never);
@@ -1105,7 +1105,7 @@ export function TripHome() {
                     </View>
 
                     <View style={{ zIndex: 2, backgroundColor: 'rgba(20,18,16,0.74)', borderRadius: 16, padding: 13, gap: 2 }}>
-                      <Text style={{ color: '#FF8C5A', fontSize: 10, fontWeight: '800', letterSpacing: 0.8, textTransform: 'uppercase' }}>
+                      <Text style={{ color: '#FF8C5A', fontSize: 11, fontWeight: '800', letterSpacing: 0.8, textTransform: 'uppercase' }}>
                         {t('Watch our latest stays')}
                       </Text>
                       <Text style={{ color: '#FFFFFF', fontSize: 15.5, fontWeight: '900', lineHeight: 20 }} numberOfLines={2}>
@@ -1138,7 +1138,7 @@ export function TripHome() {
                     <View style={{ gap: 10 }}>
                       <View style={styles.rowBetween}>
                         <Text style={[styles.eyebrow, { color: colors.inkSecondary }]}>{t('FILMED BY US · RECENT STAYS')}</Text>
-                        <Pressable
+                        <Pressable accessibilityRole="button"
                           onPress={() => {
                             lightImpact();
                             router.push(routes.watch() as never);
@@ -1150,7 +1150,7 @@ export function TripHome() {
                       </View>
                       <View style={{ flexDirection: 'row', gap: 12 }}>
                         {filmedPicks.map(({ hotel: h, odds }) => (
-                          <Pressable
+                          <Pressable accessibilityRole="button"
                             key={h.id}
                             onPress={() => open(h)}
                             style={{
@@ -1173,7 +1173,7 @@ export function TripHome() {
                             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 2 }}>
                               <View style={{ backgroundColor: 'rgba(20,18,16,0.78)', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                                 <Ionicons name="play" size={10} color="#E8501A" />
-                                <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '800' }}>{t('FILMED')}</Text>
+                                <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>{t('FILMED')}</Text>
                               </View>
                               {odds != null ? (
                                 <View style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>
@@ -1199,7 +1199,7 @@ export function TripHome() {
                     <Text style={[styles.eyebrow, { color: colors.inkSecondary }]}>{t('EXPLORE BY DESTINATION')}</Text>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
                       {destinations.map((dest) => (
-                        <Pressable
+                        <Pressable accessibilityRole="button"
                           key={dest.name}
                           onPress={() => {
                             lightImpact();
@@ -1456,7 +1456,7 @@ const styles = StyleSheet.create({
   heroShade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(7, 19, 35, 0.38)' },
   heroInner: { paddingVertical: 28, gap: 12, maxWidth: 560, width: '100%', alignSelf: 'center' },
   placeBox: { position: 'absolute', alignItems: 'flex-end' },
-  credit: { color: 'rgba(255,255,255,0.7)', fontSize: 9.5, marginTop: 2 },
+  credit: { color: 'rgba(255,255,255,0.7)', fontSize: 11, marginTop: 2 },
   place: {
     color: 'rgba(255,255,255,0.85)',
     fontSize: 12,
@@ -1534,7 +1534,7 @@ const styles = StyleSheet.create({
   filmed: { fontSize: 11.5, fontFamily: Fonts.sansBold, fontWeight: '700', color: '#C2410C' },
   score: { alignItems: 'center', minWidth: 48 },
   scoreNum: { fontSize: 20, fontFamily: Fonts.sansExtra, fontWeight: '800', color: Colors.accent },
-  scoreLbl: { fontSize: 10.5, fontFamily: Fonts.sansSemi, color: Colors.inkMuted },
+  scoreLbl: { fontSize: 11, fontFamily: Fonts.sansSemi, color: Colors.inkMuted },
   more: { alignSelf: 'center', paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: Colors.sandBorder, marginTop: 4 },
   moreText: { fontFamily: Fonts.sansBold, fontWeight: '700', color: Colors.inkPrimary },
   eyebrow: { fontSize: 11.5, fontFamily: Fonts.sansExtra, fontWeight: '800', letterSpacing: 1.3, textTransform: 'uppercase', color: Colors.accent },
@@ -1636,7 +1636,7 @@ const styles = StyleSheet.create({
   },
   bannerKicker: {
     color: 'rgba(255,255,255,0.88)',
-    fontSize: 10,
+    fontSize: 11,
     fontFamily: Fonts.sansExtra,
     fontWeight: '800',
     letterSpacing: 1.2,
@@ -1729,7 +1729,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   bentoKicker: {
-    fontSize: 10.5,
+    fontSize: 11,
     fontFamily: Fonts.sansExtra,
     fontWeight: '800',
     letterSpacing: 0.9,

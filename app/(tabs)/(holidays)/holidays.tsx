@@ -121,7 +121,7 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
           isSplitScreen && styles.rowWide,
         ]}
       >
-        <Pressable onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: h.id, when: cur } })} style={styles.rowMain}>
+        <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: h.id, when: cur } })} style={styles.rowMain}>
           {resolveHotelPhotoSource(h.id, h.thumbnail) ? <Image source={resolveHotelPhotoSource(h.id, h.thumbnail)} style={styles.thumb} contentFit="cover" cachePolicy="memory-disk" /> : <View style={[styles.thumb, { backgroundColor: sc.pillBg }]} />}
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <Text style={[styles.name, { color: sc.ink }]} numberOfLines={2}>
@@ -192,7 +192,7 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
         {dates.map((d) => {
           const on = d.key === cur;
           return (
-            <Pressable
+            <Pressable accessibilityRole="button"
               key={d.key}
               onPress={() => setCur(d.key)}
               style={[styles.q, { backgroundColor: on ? sc.orange : sc.cardBg, borderColor: on ? sc.orange : sc.cardBorder }]}
@@ -214,7 +214,7 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
         {FILTERS.map(([f, label]) => {
           const on = filter === f;
           return (
-            <Pressable
+            <Pressable accessibilityRole="button"
               key={f || 'all'}
               onPress={() => {
                 setFilter(f);
@@ -232,7 +232,7 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
         {['', ...regions].map((r) => {
           const on = region === r;
           return (
-            <Pressable
+            <Pressable accessibilityRole="button"
               key={r || 'all'}
               onPress={() => {
                 setRegion(r);
@@ -268,7 +268,7 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
             ))}
           </View>
           {favMatch.length > limit ? (
-            <Pressable style={[styles.more, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]} onPress={() => setLimit(limit + PAGE)}>
+            <Pressable accessibilityRole="button" style={[styles.more, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]} onPress={() => setLimit(limit + PAGE)}>
               <Text style={[styles.moreText, { color: sc.deep }]}>Show more ({favMatch.length - limit} more)</Text>
             </Pressable>
           ) : null}
@@ -312,10 +312,10 @@ const styles = StyleSheet.create({
   name: { fontSize: 15.5, fontWeight: '800', letterSpacing: -0.2 },
   meta: { fontSize: 12.5 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 3 },
-  badge: { fontSize: 10.5, fontWeight: '700', borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
+  badge: { fontSize: 11, fontWeight: '700', borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
   score: { alignItems: 'flex-end', minWidth: 68 },
   scoreNum: { fontSize: 26, fontWeight: '900', letterSpacing: -0.8, lineHeight: 28 },
-  scoreLbl: { fontSize: 9, fontWeight: '800', letterSpacing: 0.7, textAlign: 'right' },
+  scoreLbl: { fontSize: 11, fontWeight: '800', letterSpacing: 0.7, textAlign: 'right' },
   from: { fontSize: 11, marginTop: 3, textAlign: 'right', fontWeight: '600' },
   cta: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 11, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   ctaText: { fontWeight: '800', fontSize: 13.5, flex: 1 },

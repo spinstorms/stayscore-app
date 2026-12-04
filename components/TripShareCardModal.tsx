@@ -522,7 +522,7 @@ export function TripShareCardModal(props: TripShareCardModalProps) {
             const on = format === f;
             const lbl = f === '1:1' ? 'Square (1:1)' : f === '9:16' ? 'Story (9:16)' : 'Wide (16:9)';
             return (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={f}
                 onPress={() => {
                   lightImpact();
@@ -546,7 +546,7 @@ export function TripShareCardModal(props: TripShareCardModalProps) {
         </ScrollView>
 
         <View style={styles.footer}>
-          <Pressable onPress={handleSharePng} style={styles.shareBtn} disabled={exporting}>
+          <Pressable accessibilityRole="button" onPress={handleSharePng} style={styles.shareBtn} disabled={exporting}>
             {exporting ? (
               <ActivityIndicator size="small" color="#FFFFFF" />
             ) : (

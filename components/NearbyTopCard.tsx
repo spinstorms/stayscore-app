@@ -385,7 +385,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 3,
   },
-  bestTagText: { color: '#FFFFFF', fontSize: 10.5, fontWeight: '800' },
+  bestTagText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
   name: { fontSize: 14, fontWeight: '800', lineHeight: 18 },
   meta: { fontSize: 12, marginTop: 3 },
   ask: {

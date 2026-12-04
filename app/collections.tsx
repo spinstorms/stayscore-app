@@ -70,7 +70,7 @@ export default function CollectionsScreen() {
       ) : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
         {collections.map((c) => (
-          <Pressable key={c.slug} onPress={() => setActive(c.slug)} style={[styles.tab, active === c.slug && styles.tabOn]}>
+          <Pressable accessibilityRole="button" key={c.slug} onPress={() => setActive(c.slug)} style={[styles.tab, active === c.slug && styles.tabOn]}>
             <Text style={[styles.tabText, active === c.slug && styles.tabTextOn]}>{c.short}</Text>
           </Pressable>
         ))}

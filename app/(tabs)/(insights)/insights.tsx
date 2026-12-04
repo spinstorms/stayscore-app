@@ -131,7 +131,7 @@ export function InsightsScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.sub}>Insights couldn't load. Check your connection and pull to refresh.</Text>
-        <Pressable onPress={refresh} style={styles.cta}>
+        <Pressable accessibilityRole="button" onPress={refresh} style={styles.cta}>
           <Text style={styles.ctaText}>Try again</Text>
         </Pressable>
       </View>
@@ -186,7 +186,7 @@ export function InsightsScreen() {
           elevation: 6,
         }}
       >
-        <Text style={{ fontSize: 10.5, fontWeight: '800', letterSpacing: 1.2, color: '#FF8C5A', textTransform: 'uppercase', marginBottom: 4 }}>
+        <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 1.2, color: '#FF8C5A', textTransform: 'uppercase', marginBottom: 4 }}>
           STAYODDS INSIGHTS · DATA INTELLIGENCE
         </Text>
         <Text style={{ fontSize: 25, fontWeight: '900', color: '#FFFFFF', letterSpacing: -0.4, lineHeight: 30 }}>
@@ -307,7 +307,7 @@ export function InsightsScreen() {
               : undefined;
             const logoUrl = b.logo ? (b.logo.startsWith('http') ? b.logo : `${SITE_URL}${b.logo}`) : null;
             return (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={b.brand}
                 onPress={() => {
                   if (brandKeyMatch) setBrand(brandKeyMatch);
@@ -337,7 +337,7 @@ export function InsightsScreen() {
                     </View>
                   ) : (
                     <View style={{ backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 }}>
-                      <Text style={{ color: '#FFFFFF', fontSize: 10.5, fontWeight: '800' }} numberOfLines={1}>{b.brand}</Text>
+                      <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }} numberOfLines={1}>{b.brand}</Text>
                     </View>
                   )}
                   <View style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>
@@ -352,7 +352,7 @@ export function InsightsScreen() {
                   <Text style={{ color: 'rgba(255,255,255,0.86)', fontSize: 11, fontWeight: '600', marginTop: 1 }} numberOfLines={1}>
                     ★ {b.best || `${b.n} rated hotels`}
                   </Text>
-                  <Text style={{ color: '#FF9B70', fontSize: 10.5, fontWeight: '700', marginTop: 2 }}>
+                  <Text style={{ color: '#FF9B70', fontSize: 11, fontWeight: '700', marginTop: 2 }}>
                     {b.n} hotels · Range {b.min}–{b.max} →
                   </Text>
                 </View>
@@ -602,7 +602,7 @@ export function InsightsScreen() {
 
       <Panel eyebrow="For hotels" title="Run a hotel? Ask us for your full comparison."
         sub="How guests rate you against the hotels next door, the critics and others at your price. Hotels can't pay to change a score.">
-        <Pressable style={styles.cta} onPress={() => openExternalUrl('mailto:hello@uncharteditinerary.com?subject=StayOdds%20hotel%20comparison')}>
+        <Pressable accessibilityRole="button" style={styles.cta} onPress={() => openExternalUrl('mailto:hello@uncharteditinerary.com?subject=StayOdds%20hotel%20comparison')}>
           <Text style={styles.ctaText}>Get in touch</Text>
         </Pressable>
       </Panel>
@@ -714,7 +714,7 @@ function RangeRows({ rows, min }: { rows: { label: string; stat: RangeStat; logo
         <Text style={styles.muted}>100</Text>
       </View>
       {rows.map((r) => (
-        <Pressable key={r.label} onPress={() => setOpenRow(openRow === r.label ? null : r.label)} style={styles.rrRow}>
+        <Pressable accessibilityRole="button" key={r.label} onPress={() => setOpenRow(openRow === r.label ? null : r.label)} style={styles.rrRow}>
           <View style={styles.rrLabelRow}>
             {r.logo ? <Image source={resolveBrandLogoSource(r.logo, SITE_URL + r.logo) || { uri: SITE_URL + r.logo }} style={styles.rrLogo} contentFit="contain" cachePolicy="memory-disk" /> : null}
             <Text style={styles.rrLabel} numberOfLines={1}>
@@ -820,7 +820,7 @@ function makeStyles(isDark: boolean) {
     shareBrandLeft: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
     shareLogo: { width: 18, height: 18, borderRadius: 5 },
     shareBrandText: { fontSize: 18, fontWeight: '900', color: ink, letterSpacing: -0.3 },
-    shareKicker: { fontSize: 10.5, fontWeight: '800', letterSpacing: 1.1, color: deep, flexShrink: 1 },
+    shareKicker: { fontSize: 11, fontWeight: '800', letterSpacing: 1.1, color: deep, flexShrink: 1 },
     shareFoot: { marginTop: 8, fontSize: 11.5, fontWeight: '600', color: muted },
     note: { borderTopWidth: 1, borderTopColor: borderSoft, paddingTop: 12, marginTop: 4, fontSize: 14, color: body, lineHeight: 20 },
     body: { fontSize: 14, color: ink, lineHeight: 20 },
@@ -910,7 +910,7 @@ function VRow({ rank, title, sub, price, vs, onPress }: { rank?: number; title: 
   const { styles, isDark } = useInsightsStyles();
   const w = Math.min(50, (Math.abs(vs) / 6) * 50);
   return (
-    <Pressable onPress={onPress} disabled={!onPress} style={styles.bRowItem}>
+    <Pressable accessibilityRole="button" onPress={onPress} disabled={!onPress} style={styles.bRowItem}>
       <Text style={styles.bRank}>{rank ?? ''}</Text>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={[styles.bTitle, onPress && { color: isDark ? '#FF8454' : Colors.accentDark }]} numberOfLines={2}>{title}</Text>
@@ -1051,7 +1051,7 @@ function BrandTabs({ index, value, onChange }: { index: BrandIndex; value: strin
                 {label}
               </Text>
               {cnt ? (
-                <Text style={{ fontSize: 10, fontWeight: '600', color: isDark ? '#9E948A' : '#6B6257' }}>
+                <Text style={{ fontSize: 11, fontWeight: '600', color: isDark ? '#9E948A' : '#6B6257' }}>
                   {cnt}
                 </Text>
               ) : null}
@@ -1110,7 +1110,7 @@ function BrandTabs({ index, value, onChange }: { index: BrandIndex; value: strin
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
             {shown.map((k) => (
-              <Pressable key={k} onPress={() => { setOpen(false); onChange(k); }} style={styles.bItem}>
+              <Pressable accessibilityRole="button" key={k} onPress={() => { setOpen(false); onChange(k); }} style={styles.bItem}>
                 <Text style={[styles.bTitle, value === k && { color: isDark ? '#FF8454' : '#C2410C' }]}>{index.tabs[k].name}</Text>
                 <Text style={styles.bChipN}>{index.tabs[k].n}</Text>
               </Pressable>
@@ -1126,7 +1126,7 @@ function BrandTabs({ index, value, onChange }: { index: BrandIndex; value: strin
 function BRow({ rank, title, sub, value, score, onPress, chips, onFirstChip }: { rank?: number; title: string; sub?: string; value: string; score: number; onPress?: () => void; chips?: string[]; onFirstChip?: () => void }) {
   const { styles, isDark } = useInsightsStyles();
   return (
-    <Pressable onPress={onPress} disabled={!onPress} style={styles.bRowItem}>
+    <Pressable accessibilityRole="button" onPress={onPress} disabled={!onPress} style={styles.bRowItem}>
       <Text style={styles.bRank}>{rank ?? ''}</Text>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={[styles.bTitle, onPress && { color: isDark ? '#FF8454' : Colors.accentDark }]} numberOfLines={2}>{title}</Text>
@@ -1135,7 +1135,7 @@ function BRow({ rank, title, sub, value, score, onPress, chips, onFirstChip }: {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 3 }}>
             {chips.map((c, i) =>
               i === 0 && onFirstChip ? (
-                <Pressable key={c} onPress={onFirstChip} hitSlop={6}>
+                <Pressable accessibilityRole="button" key={c} onPress={onFirstChip} hitSlop={6}>
                   <Text style={[styles.bTag, !isDark && { backgroundColor: '#EEF2F6' }]}>{`${c} ›`}</Text>
                 </Pressable>
               ) : (
@@ -1239,7 +1239,7 @@ function BrandView({ brandKey, open, openList }: { brandKey: string; open: (id: 
             score={h.g} value={String(h.g)} />
         ))}
         {!all && d.hotels.length > 15 ? (
-          <Pressable onPress={() => setAll(true)} style={styles.bMore}><Text style={styles.bChipText}>Show all {d.hotels.length} hotels</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => setAll(true)} style={styles.bMore}><Text style={styles.bChipText}>Show all {d.hotels.length} hotels</Text></Pressable>
         ) : null}
       </Panel>
       {d.countries.length >= 2 ? (

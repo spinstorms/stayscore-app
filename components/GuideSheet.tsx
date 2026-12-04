@@ -135,7 +135,7 @@ export function GuideSheet() {
 
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={close} onDismiss={flushPending}>
-      <Pressable style={styles.backdrop} onPress={close} accessibilityLabel={t('Close')} />
+      <Pressable accessibilityRole="button" style={styles.backdrop} onPress={close} accessibilityLabel={t('Close')} />
       <View style={[styles.sheet, { backgroundColor: isDark ? '#1C1916' : '#FFFFFF', paddingBottom: insets.bottom + 16 }]}>
         <View style={styles.handle} />
         <Text style={[styles.title, { color: colors.inkPrimary }]} accessibilityRole="header">

@@ -314,8 +314,8 @@ export const FloatingTabBar = memo(function FloatingTabBar({
       </View>
 
       <Modal visible={moreOpen} transparent animationType="fade" onRequestClose={() => setMoreOpen(false)} statusBarTranslucent>
-        <Pressable style={styles.moreScrim} onPress={() => setMoreOpen(false)} accessibilityLabel={tr('Close')}>
-          <Pressable
+        <Pressable accessibilityRole="button" style={styles.moreScrim} onPress={() => setMoreOpen(false)} accessibilityLabel={tr('Close')}>
+          <Pressable accessibilityRole="button"
             onPress={() => {}}
             style={[styles.moreSheet, { paddingBottom: insets.bottom + 18, backgroundColor: isDark ? '#1E1814' : '#FFF8F3' }]}
           >
@@ -448,7 +448,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { fontSize: 10.5, fontFamily: Fonts.sansBold, letterSpacing: 0.1 },
+  label: { fontSize: 11, fontFamily: Fonts.sansBold, letterSpacing: 0.1 },
   moreScrim: { flex: 1, backgroundColor: 'rgba(10,6,4,0.55)', justifyContent: 'flex-end' },
   moreSheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 16, paddingTop: 10 },
   moreHandle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, marginBottom: 14 },

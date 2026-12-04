@@ -69,7 +69,7 @@ export function HotelQuickActionsModal({
       onRequestClose={onClose}
     >
       <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Dismiss" />
+        <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Dismiss" />
 
         <View
           style={[
@@ -123,7 +123,7 @@ export function HotelQuickActionsModal({
               },
             ]}
           >
-            <Pressable
+            <Pressable accessibilityRole="button"
               style={[styles.menuRow, { borderBottomColor: colors.borderSoft }]}
               onPress={() => {
                 lightImpact();
@@ -136,7 +136,7 @@ export function HotelQuickActionsModal({
               <Ionicons name="chevron-forward" size={16} color={colors.inkMuted} />
             </Pressable>
 
-            <Pressable
+            <Pressable accessibilityRole="button"
               style={[styles.menuRow, { borderBottomColor: colors.borderSoft }]}
               onPress={() => {
                 lightImpact();
@@ -149,7 +149,7 @@ export function HotelQuickActionsModal({
               <Ionicons name="chevron-forward" size={16} color={colors.inkMuted} />
             </Pressable>
 
-            <Pressable
+            <Pressable accessibilityRole="button"
               style={[styles.menuRow, { borderBottomColor: colors.borderSoft }]}
               onPress={() => {
                 lightImpact();
@@ -168,7 +168,7 @@ export function HotelQuickActionsModal({
               <Ionicons name="chevron-forward" size={16} color={colors.inkMuted} />
             </Pressable>
 
-            <Pressable
+            <Pressable accessibilityRole="button"
               style={[styles.menuRow, { borderBottomColor: colors.borderSoft }]}
               onPress={() => {
                 lightImpact();
@@ -184,7 +184,7 @@ export function HotelQuickActionsModal({
             </Pressable>
 
             {videoUrl ? (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={[styles.menuRow, { borderBottomColor: colors.borderSoft }]}
                 onPress={() => {
                   lightImpact();
@@ -198,14 +198,14 @@ export function HotelQuickActionsModal({
               </Pressable>
             ) : null}
 
-            <Pressable style={[styles.menuRow, { borderBottomWidth: 0 }]} onPress={handleShare}>
+            <Pressable accessibilityRole="button" style={[styles.menuRow, { borderBottomWidth: 0 }]} onPress={handleShare}>
               <Ionicons name="share-outline" size={18} color={colors.accent} />
               <Text style={[styles.menuText, { color: colors.inkPrimary }]}>Share StayOdds Link</Text>
               <Ionicons name="copy-outline" size={15} color={colors.inkMuted} />
             </Pressable>
           </View>
 
-          <Pressable
+          <Pressable accessibilityRole="button"
             onPress={onClose}
             style={[
               styles.cancelBtn,
@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   tier: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.6,
   },

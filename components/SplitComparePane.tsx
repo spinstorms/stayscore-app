@@ -169,7 +169,7 @@ export function SplitComparePane({
             </Text>
           </View>
           <View style={styles.topActions}>
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={() => {
                 lightImpact();
                 onSwap();
@@ -179,7 +179,7 @@ export function SplitComparePane({
               <Ionicons name="swap-horizontal" size={14} color={sc.ink} />
               <Text style={[styles.actionPillText, { color: sc.ink }]}>Swap</Text>
             </Pressable>
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={() => {
                 lightImpact();
                 onOpenFullCompare();
@@ -189,7 +189,7 @@ export function SplitComparePane({
               <Ionicons name="expand-outline" size={13} color="#FFFFFF" />
               <Text style={[styles.actionPillText, { color: '#FFFFFF' }]}>Full</Text>
             </Pressable>
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={() => {
                 lightImpact();
                 onExitCompare();
@@ -213,7 +213,7 @@ export function SplitComparePane({
             const isWin = winnerId === h.id;
             const isQuiet = Boolean(winnerId && !isWin);
             return (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={h.id}
                 onPress={() => {
                   lightImpact();
@@ -366,7 +366,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 10,
   },
-  kicker: { fontSize: 10.5, fontWeight: '800', letterSpacing: 1.4 },
+  kicker: { fontSize: 11, fontWeight: '800', letterSpacing: 1.4 },
   heading: { fontSize: 18, fontWeight: '800', marginTop: 2, letterSpacing: -0.3 },
   topActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   actionPill: {
@@ -403,7 +403,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 999,
   },
-  winBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
+  winBadgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
   giantScore: {
     fontSize: 40,
     fontWeight: '900',

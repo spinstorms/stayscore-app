@@ -56,7 +56,7 @@ export function PriceDropCards({ hotels, onOpenHotel }: { hotels: Hotel[]; onOpe
                 {shortDate(w.checkIn)} – {shortDate(w.checkOut)} · all-in, {w.adults} adult{w.adults === 1 ? '' : 's'}
               </Text>
             </View>
-            <Pressable hitSlop={10} onPress={() => markDropSeen(watchKey(w))} accessibilityLabel="Dismiss" style={styles.close}>
+            <Pressable accessibilityRole="button" hitSlop={10} onPress={() => markDropSeen(watchKey(w))} accessibilityLabel="Dismiss" style={styles.close}>
               <Ionicons name="close" size={18} color="#3F5D49" />
             </Pressable>
           </Pressable>

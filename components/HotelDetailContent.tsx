@@ -440,7 +440,7 @@ export function HotelDetailContent({
   // Shared quick action buttons row (Compare VS, Shortlist/Trips, Share Card)
   const quickActionBar = (
     <View style={styles.scActionRow}>
-      <Pressable
+      <Pressable accessibilityRole="button"
         style={[styles.scActionBtn, { backgroundColor: sc.card, borderColor: sc.border }]}
         onPress={() => {
           lightImpact();
@@ -482,7 +482,7 @@ export function HotelDetailContent({
         </Pressable>
       ) : null}
 
-      <Pressable
+      <Pressable accessibilityRole="button"
         style={[
           styles.scActionBtn,
           {
@@ -512,7 +512,7 @@ export function HotelDetailContent({
         </Text>
       </Pressable>
 
-      <Pressable
+      <Pressable accessibilityRole="button"
         style={[styles.scActionBtn, { backgroundColor: sc.card, borderColor: sc.border }]}
         onPress={() => {
           lightImpact();
@@ -523,7 +523,7 @@ export function HotelDetailContent({
         <Text style={[styles.scActionText, { color: sc.ink }]}>{t('Share Card')}</Text>
       </Pressable>
 
-      <Pressable
+      <Pressable accessibilityRole="button"
         style={[styles.scActionBtn, { backgroundColor: sc.card, borderColor: sc.border }]}
         onPress={() => {
           lightImpact();
@@ -596,7 +596,7 @@ export function HotelDetailContent({
             ) : null}
 
             {hotel.photoCredit ? (
-              <Pressable onPress={() => openExternalUrl(hotel.photoCredit!.url)}>
+              <Pressable accessibilityRole="button" onPress={() => openExternalUrl(hotel.photoCredit!.url)}>
                 <Text style={{ fontSize: 11, color: sc.muted, paddingHorizontal: 4 }}>
                   {hotel.photoCredit.text}
                 </Text>
@@ -820,7 +820,7 @@ export function HotelDetailContent({
                     </View>
                   ) : null}
                   {isSidePane && onStartCompare ? (
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       onPress={() => {
                         lightImpact();
                         onStartCompare();
@@ -863,8 +863,8 @@ export function HotelDetailContent({
             ) : null}
 
             {hotel.photoCredit ? (
-              <Pressable onPress={() => openExternalUrl(hotel.photoCredit!.url)}>
-                <Text style={{ fontSize: 10.5, color: sc.muted }}>{hotel.photoCredit.text}</Text>
+              <Pressable accessibilityRole="button" onPress={() => openExternalUrl(hotel.photoCredit!.url)}>
+                <Text style={{ fontSize: 11, color: sc.muted }}>{hotel.photoCredit.text}</Text>
               </Pressable>
             ) : null}
 
@@ -969,7 +969,7 @@ export function HotelDetailContent({
         </View>
 
         {validLiveGoogle ? (
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={styles.googleStrip}
             onPress={() => validLiveGoogle.googleMapsUri && openExternalUrl(validLiveGoogle.googleMapsUri)}
           >
@@ -985,7 +985,7 @@ export function HotelDetailContent({
             <Text style={styles.googleAttr}>Powered by Google</Text>
           </Pressable>
         ) : (
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={styles.googleStrip}
             onPress={() =>
               openExternalUrl(
@@ -1001,7 +1001,7 @@ export function HotelDetailContent({
 
         {/* Tripadvisor, saved from stayodds.com with the date it was checked (no live Tripadvisor calls) */}
         {ta ? (
-          <Pressable style={styles.googleStrip} onPress={() => ta.u && openExternalUrl(ta.u)} disabled={!ta.u}>
+          <Pressable accessibilityRole="button" style={styles.googleStrip} onPress={() => ta.u && openExternalUrl(ta.u)} disabled={!ta.u}>
             <View style={{ flex: 1, paddingRight: 8 }}>
               <Text style={styles.googleStripText}>
                 Tripadvisor: {ta.r.toFixed(1)} / 5{ta.n ? ` from ${fmtNum(ta.n)} reviews` : ''}
@@ -1016,7 +1016,7 @@ export function HotelDetailContent({
             {ta.u ? <Text style={styles.googleAttr}>Read reviews ↗</Text> : null}
           </Pressable>
         ) : (
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={styles.googleStrip}
             onPress={() =>
               openExternalUrl(
@@ -1045,7 +1045,7 @@ export function HotelDetailContent({
         </Text>
         <View style={{ marginTop: 10, gap: 10 }}>
           {videoUrl ? (
-            <Pressable style={styles.sourceRow} onPress={() => openExternalUrl(videoUrl)}>
+            <Pressable accessibilityRole="button" style={styles.sourceRow} onPress={() => openExternalUrl(videoUrl)}>
               <Ionicons name="logo-youtube" size={18} color="#DC2626" />
               <View style={{ flex: 1 }}>
                 <Text style={styles.sourceTitle}>
@@ -1060,7 +1060,7 @@ export function HotelDetailContent({
           {o.youtubeReviews.map((yt, idx) => {
             const unverified = isScoreUnverified(yt);
             return (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={`${yt.creatorName}-${idx}`}
                 style={styles.sourceRow}
                 onPress={() => openExternalUrl(yt.sourceUrl)}
@@ -1088,7 +1088,7 @@ export function HotelDetailContent({
         </View>
       </View>
 
-      <Pressable
+      <Pressable accessibilityRole="button"
         onPress={() => openExternalUrl(getTripAdvisorUrl(hotel))}
         style={{
           alignSelf: 'flex-start',
@@ -1142,7 +1142,7 @@ export function HotelDetailContent({
 
         {/* Collapsible How StayOdds % Is Calculated Explainer */}
         <View style={[styles.explainerBox, { backgroundColor: isDark ? '#2B2521' : '#FAF6F0', borderColor: sc.border }]}>
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={styles.explainerHead}
             onPress={() => setShowExplainer((prev) => !prev)}
           >
@@ -1197,7 +1197,7 @@ export function HotelDetailContent({
               {[{ id: hotel.id, name: hotel.name, g: o.guest100, rc: 0, km: 0, me: true }, ...nearby.map((n) => ({ ...n, me: false }))]
                 .sort((a, b) => b.g - a.g)
                 .map((a) => (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     key={a.id}
                     disabled={a.me}
                     style={[styles.altRow, a.me && { backgroundColor: isDark ? '#32221A' : '#FFF7F2', borderRadius: 8, paddingHorizontal: 6 }]}
@@ -1216,7 +1216,7 @@ export function HotelDetailContent({
             <View style={{ marginTop: 14 }}>
               <Text style={[styles.rankTitle, { color: sc.ink }]}>Guests rate these higher nearby</Text>
               {alts.map((a) => (
-                <Pressable
+                <Pressable accessibilityRole="button"
                   key={a.id}
                   style={styles.altRow}
                   onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: a.id } })}
@@ -1366,7 +1366,7 @@ export function HotelDetailContent({
         {o.editorialRatings.length > 0 || o.officialAwards.length > 0 ? (
           <View style={{ marginTop: 10, gap: 10 }}>
             {o.officialAwards.map((aw, idx) => (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={`${aw.label}-${idx}`}
                 style={styles.sourceRow}
                 onPress={() => openExternalUrl(aw.sourceUrl)}
@@ -1407,7 +1407,7 @@ export function HotelDetailContent({
                 </>
               );
               return isDirectLink ? (
-                <Pressable
+                <Pressable accessibilityRole="button"
                   key={`${item.sourceName}-${idx}`}
                   style={styles.sourceRow}
                   onPress={() => openExternalUrl(item.sourceUrl)}
@@ -1455,7 +1455,7 @@ export function HotelDetailContent({
             </View>
           ) : null}
           {extras?.waterPolicy ? (
-            <Pressable style={[styles.soFactTile, { backgroundColor: isDark ? '#2B2521' : '#FAF6F0', borderColor: sc.border }]} onPress={() => openExternalUrl(extras.waterPolicy!.url)}>
+            <Pressable accessibilityRole="button" style={[styles.soFactTile, { backgroundColor: isDark ? '#2B2521' : '#FAF6F0', borderColor: sc.border }]} onPress={() => openExternalUrl(extras.waterPolicy!.url)}>
               <Text style={[styles.factKicker, { color: sc.muted }]}>DRINKING WATER</Text>
               <Text style={[styles.soFactValue, { fontSize: 13, color: sc.ink }]}>{extras.waterPolicy.status}</Text>
               <Text style={[styles.factNote, { color: sc.sub }]} numberOfLines={3}>
@@ -1478,7 +1478,7 @@ export function HotelDetailContent({
             </View>
           ) : null}
           {extras?.dining?.length ? (
-            <Pressable style={[styles.soFactTile, { backgroundColor: isDark ? '#2B2521' : '#FAF6F0', borderColor: sc.border }]} onPress={() => openExternalUrl(extras.dining![0].url)}>
+            <Pressable accessibilityRole="button" style={[styles.soFactTile, { backgroundColor: isDark ? '#2B2521' : '#FAF6F0', borderColor: sc.border }]} onPress={() => openExternalUrl(extras.dining![0].url)}>
               <Text style={[styles.factKicker, { color: sc.muted }]}>DINE AT THE HOTEL</Text>
               <Text style={[styles.soFactValue, { fontSize: 13, color: sc.ink }]}>{extras.dining[0].name}</Text>
               <Text style={[styles.factNote, { color: sc.sub }]}>{extras.dining[0].distinction} · MICHELIN Guide</Text>
@@ -1608,7 +1608,7 @@ export function HotelDetailContent({
                     </Text>
                   ) : null}
                   {propStatus.sourceUrl ? (
-                    <Pressable onPress={() => openExternalUrl(propStatus.sourceUrl)}>
+                    <Pressable accessibilityRole="button" onPress={() => openExternalUrl(propStatus.sourceUrl)}>
                       <Text style={styles.statusSourceLink}>View verified report ↗</Text>
                     </Pressable>
                   ) : null}
@@ -1729,7 +1729,7 @@ export function HotelDetailContent({
               {rivals.map((rv) => {
                 const rvo = computeStayOdds(rv);
                 return (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     key={rv.id}
                     style={styles.sourceRow}
                     onPress={() => {
@@ -1758,7 +1758,7 @@ export function HotelDetailContent({
                 );
               })}
               {rivals.length >= 2 ? (
-                <Pressable
+                <Pressable accessibilityRole="button"
                   style={[
                     styles.sourceRow,
                     { backgroundColor: '#FFF7ED', borderColor: '#FED7AA', justifyContent: 'center' },
@@ -2219,7 +2219,7 @@ const styles = StyleSheet.create({
   scoreCard: { marginTop: 14, padding: 16, borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E7E2DA', gap: 12 },
   ring: { width: 84, height: 84, borderRadius: 42, borderWidth: 7, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
   ringBig: { fontSize: 21, fontWeight: '800', color: '#0F172A' },
-  ringSmall: { fontSize: 9.5, color: '#64748B', marginTop: 1 },
+  ringSmall: { fontSize: 11, color: '#64748B', marginTop: 1 },
   soVerdict: { flex: 1, fontSize: 15.5, fontWeight: '700', lineHeight: 21, color: '#0F172A' },
   gapRow: { flexDirection: 'row', gap: 8 },
   gapTile: { flex: 1, borderRadius: 12, paddingVertical: 10, alignItems: 'center' },
@@ -2228,7 +2228,7 @@ const styles = StyleSheet.create({
   gapNote: { fontSize: 12.5, color: '#475569', lineHeight: 18 },
   factGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 },
   soFactTile: { flexBasis: '47%', flexGrow: 1, backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E7E2DA', padding: 12 },
-  factKicker: { fontSize: 10.5, fontWeight: '700', letterSpacing: 0.8, color: '#64748B' },
+  factKicker: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8, color: '#64748B' },
   soFactValue: { fontSize: 15, fontWeight: '700', color: '#0F172A', marginTop: 4 },
   factNote: { fontSize: 11.5, color: '#64748B', marginTop: 2 },
   loveCard: { marginTop: 10, backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E7E2DA', borderTopWidth: 4, padding: 14 },
@@ -2358,7 +2358,7 @@ const styles = StyleSheet.create({
     minWidth: 74,
   },
   deltaBig: { color: Colors.accent, fontSize: 15, fontWeight: '900' },
-  deltaSub: { color: '#CBD5E1', fontSize: 8.5, fontWeight: '800', letterSpacing: 0.6 },
+  deltaSub: { color: '#CBD5E1', fontSize: 11, fontWeight: '800', letterSpacing: 0.6 },
   googleStrip: {
     marginTop: 12,
     backgroundColor: Colors.googleSoft,
@@ -2373,7 +2373,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   googleStripText: { fontSize: 12, fontWeight: '700', color: Colors.navy, flex: 1 },
-  googleAttr: { fontSize: 10, fontWeight: '800', color: Colors.inkSecondary },
+  googleAttr: { fontSize: 11, fontWeight: '800', color: Colors.inkSecondary },
   gapNarrative: {
     marginTop: 12,
     paddingTop: 10,
@@ -2395,7 +2395,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.borderSoft,
     padding: 10,
   },
-  factLabel: { fontSize: 9.5, fontWeight: '800', color: Colors.inkMuted, textTransform: 'uppercase' },
+  factLabel: { fontSize: 11, fontWeight: '800', color: Colors.inkMuted, textTransform: 'uppercase' },
   factValue: { fontSize: 12.5, fontWeight: '700', color: Colors.inkPrimary, marginTop: 3 },
   flagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
   flagChip: {
@@ -2411,7 +2411,7 @@ const styles = StyleSheet.create({
   },
   flagText: { fontSize: 11, fontWeight: '800', color: Colors.amber },
 
-  sectionEyebrow: { fontSize: 10, fontWeight: '800', color: Colors.accent, letterSpacing: 0.8 },
+  sectionEyebrow: { fontSize: 11, fontWeight: '800', color: Colors.accent, letterSpacing: 0.8 },
   detailsJump: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2456,7 +2456,7 @@ const styles = StyleSheet.create({
   guestSourceRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
   guestSourceName: { fontSize: 14, fontWeight: '700', color: Colors.inkPrimary },
   guestSourceVal: { fontSize: 14, color: Colors.inkPrimary },
-  weightLbl: { fontSize: 10.5, fontWeight: '700', color: Colors.inkMuted, marginTop: 2, textAlign: 'center' },
+  weightLbl: { fontSize: 11, fontWeight: '700', color: Colors.inkMuted, marginTop: 2, textAlign: 'center' },
   weightVal: { fontSize: 12, fontWeight: '800', color: Colors.inkPrimary, marginTop: 4 },
 
   barRow: { gap: 4 },
@@ -2595,7 +2595,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   statusBadgeTxt: {
-    fontSize: 10.5,
+    fontSize: 11,
     fontWeight: '800',
   },
   statusDetailLine: {

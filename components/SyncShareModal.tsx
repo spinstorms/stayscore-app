@@ -87,8 +87,8 @@ export function SyncShareModal({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={t('Close')}>
-        <Pressable
+      <Pressable accessibilityRole="button" style={styles.backdrop} onPress={onClose} accessibilityLabel={t('Close')}>
+        <Pressable accessibilityRole="button"
           style={[styles.sheet, { backgroundColor: isDark ? '#171412' : '#FBF7F2', paddingBottom: insets.bottom + 16 }]}
           onPress={() => {}}
         >

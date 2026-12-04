@@ -507,7 +507,7 @@ export function ShareCardModal(props: ShareCardModalProps) {
               {meta.title}
             </Text>
           </View>
-          <Pressable onPress={onClose} style={styles.closeBtn} accessibilityLabel="Close share modal">
+          <Pressable accessibilityRole="button" onPress={onClose} style={styles.closeBtn} accessibilityLabel="Close share modal">
             <Ionicons name="close" size={22} color={Colors.inkPrimary} />
           </Pressable>
         </View>
@@ -519,7 +519,7 @@ export function ShareCardModal(props: ShareCardModalProps) {
               ['16:9', 'Wide', 'X, LinkedIn, YouTube'],
               ['9:16', 'Story', 'Stories, TikTok'],
             ] as const).map(([f, t1, t2]) => (
-              <Pressable key={f} style={[styles.formatPill, format === f && styles.formatPillActive]} onPress={() => setFormat(f)}>
+              <Pressable accessibilityRole="button" key={f} style={[styles.formatPill, format === f && styles.formatPillActive]} onPress={() => setFormat(f)}>
                 <Text style={[styles.formatTitle, format === f && styles.formatTitleActive]}>{t1} {f}</Text>
                 <Text style={styles.formatSub}>{t2}</Text>
               </Pressable>
@@ -547,7 +547,7 @@ export function ShareCardModal(props: ShareCardModalProps) {
             </View>
           ) : null}
 
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={[styles.btnPrimary, exporting && { opacity: 0.7 }]}
             onPress={handleSharePng}
             disabled={exporting}
@@ -563,17 +563,17 @@ export function ShareCardModal(props: ShareCardModalProps) {
           </Pressable>
 
           <View style={styles.secondaryGrid}>
-            <Pressable style={styles.btnSecondary} onPress={handlePostX}>
+            <Pressable accessibilityRole="button" style={styles.btnSecondary} onPress={handlePostX}>
               <Ionicons name="logo-twitter" size={16} color={Colors.inkPrimary} />
               <Text style={styles.btnSecondaryTxt}>Post to X</Text>
             </Pressable>
-            <Pressable style={styles.btnSecondary} onPress={handleCopyLink}>
+            <Pressable accessibilityRole="button" style={styles.btnSecondary} onPress={handleCopyLink}>
               <Ionicons name="link-outline" size={16} color={Colors.inkPrimary} />
               <Text style={styles.btnSecondaryTxt}>Copy Deep Link</Text>
             </Pressable>
           </View>
 
-          <Pressable style={styles.btnSecondaryFull} onPress={handleCopyReddit}>
+          <Pressable accessibilityRole="button" style={styles.btnSecondaryFull} onPress={handleCopyReddit}>
             <Ionicons name="copy-outline" size={16} color={Colors.accentDark} />
             <Text style={[styles.btnSecondaryTxt, { color: Colors.accentDark }]}>
               Copy Reddit / FlyerTalk Markdown Table

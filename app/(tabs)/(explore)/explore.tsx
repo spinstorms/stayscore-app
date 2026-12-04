@@ -367,7 +367,7 @@ export function StayOddsHomeScreen() {
     };
 
     return (
-      <Pressable
+      <Pressable accessibilityRole="button"
         onPress={() => handleOpenHotel(h)}
         onLongPress={handleCardLongPress}
         delayLongPress={320}
@@ -399,7 +399,7 @@ export function StayOddsHomeScreen() {
             </Text>
             <Text
               style={{
-                fontSize: 9.5,
+                fontSize: 11,
                 fontWeight: '800',
                 color: sc.deep,
                 letterSpacing: 0.9,
@@ -436,7 +436,7 @@ export function StayOddsHomeScreen() {
             </Text>
           </View>
 
-          <Pressable
+          <Pressable accessibilityRole="button"
             onPress={(e) => {
               e.stopPropagation?.();
               handleHeartPress(h);
@@ -545,7 +545,7 @@ export function StayOddsHomeScreen() {
             </View>
           ) : null}
 
-          <Pressable
+          <Pressable accessibilityRole="button"
             onPress={(e) => {
               e.stopPropagation?.();
               openExternalUrl(getTripAdvisorUrl(h));
@@ -718,7 +718,7 @@ export function StayOddsHomeScreen() {
               ? `Tap any hotel below to compare with ${selectedHotel.name}`
               : `Comparing ${selectedHotel.name} — tap another hotel to swap`}
           </Text>
-          <Pressable
+          <Pressable accessibilityRole="button"
             onPress={() => {
               lightImpact();
               setCompareMode('idle');
@@ -750,7 +750,7 @@ export function StayOddsHomeScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
           <Text
             style={{
-              fontSize: 10.5,
+              fontSize: 11,
               fontWeight: '800',
               letterSpacing: 1.2,
               color: '#FF8C5A',
@@ -770,7 +770,7 @@ export function StayOddsHomeScreen() {
               ).map(([val, lbl]) => {
                 const on = scope === val;
                 return (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     key={val}
                     onPress={() => {
                       lightImpact();
@@ -824,7 +824,7 @@ export function StayOddsHomeScreen() {
             returnKeyType="search"
           />
           {search ? (
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={() => {
                 lightImpact();
                 setSearch('');
@@ -835,7 +835,7 @@ export function StayOddsHomeScreen() {
             </Pressable>
           ) : null}
           {railFilters ? null : (
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={() => {
                 lightImpact();
                 setFiltersOpen((o) => !o);
@@ -1038,7 +1038,7 @@ export function StayOddsHomeScreen() {
                   ? '#FF7A45'
                   : 'rgba(255,255,255,0.28)';
                 return (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     key={b.key}
                     onPress={b.onPress}
                     style={{ alignItems: 'center', width: 64 }}
@@ -1113,7 +1113,7 @@ export function StayOddsHomeScreen() {
           {recentSearches.length > 0 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.regionRow}>
               {recentSearches.map((term) => (
-                <Pressable
+                <Pressable accessibilityRole="button"
                   key={`rec-${term}`}
                   onPress={() => {
                     lightImpact();
@@ -1126,14 +1126,14 @@ export function StayOddsHomeScreen() {
                   <Text style={[styles.tripPillText, { color: colors.inkPrimary }]}>{term}</Text>
                 </Pressable>
               ))}
-              <Pressable onPress={clearRecentSearches} style={{ justifyContent: 'center', paddingHorizontal: 6 }}>
+              <Pressable accessibilityRole="button" onPress={clearRecentSearches} style={{ justifyContent: 'center', paddingHorizontal: 6 }}>
                 <Text style={{ fontSize: 11.5, fontWeight: '700', color: colors.inkMuted }}>Clear</Text>
               </Pressable>
             </ScrollView>
           ) : null}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.regionRow}>
             {TRENDING_DESTINATIONS.map((dest) => (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={`tr-${dest}`}
                 onPress={() => {
                   lightImpact();
@@ -1153,7 +1153,7 @@ export function StayOddsHomeScreen() {
       {/* Named Trip Shortlists row when viewing Saved */}
       {scope === 'saved' ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.regionRow}>
-          <Pressable
+          <Pressable accessibilityRole="button"
             onPress={() => {
               lightImpact();
               setActiveCollectionId('all');
@@ -1184,7 +1184,7 @@ export function StayOddsHomeScreen() {
           {tripCollections.map((col) => {
             const on = activeCollectionId === col.id;
             return (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={col.id}
                 onPress={() => {
                   lightImpact();
@@ -1208,7 +1208,7 @@ export function StayOddsHomeScreen() {
           })}
 
           {scopedHotels.length > 0 ? (
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={async () => {
                 await shareTripShortlist({
                   tripName: activeTripCollection ? activeTripCollection.name : 'My StayOdds Shortlist',
@@ -1242,7 +1242,7 @@ export function StayOddsHomeScreen() {
             </Pressable>
           ) : null}
 
-          <Pressable
+          <Pressable accessibilityRole="button"
             onPress={() => {
               lightImpact();
               router.push(routes.trips() as never);
@@ -1256,7 +1256,7 @@ export function StayOddsHomeScreen() {
             <Text style={[styles.tripPillText, { color: '#FFFFFF' }]}>Trip Builder →</Text>
           </Pressable>
 
-          <Pressable
+          <Pressable accessibilityRole="button"
             onPress={() => {
               lightImpact();
               setShortlistTarget({ id: null });
@@ -1278,7 +1278,7 @@ export function StayOddsHomeScreen() {
           <Text style={[styles.activeFiltersText, { color: colors.inkSecondary }]} numberOfLines={1}>
             {activeFilterLabels.join(' · ')}
           </Text>
-          <Pressable onPress={clearFilters} hitSlop={8}>
+          <Pressable accessibilityRole="button" onPress={clearFilters} hitSlop={8}>
             <Text style={[styles.activeFiltersClear, { color: colors.uncharted }]}>{t('Clear')}</Text>
           </Pressable>
         </View>
@@ -1294,7 +1294,7 @@ export function StayOddsHomeScreen() {
             {FEATURE_FILTERS.map((f) => {
               const isActive = feature === f.id;
               return (
-                <Pressable
+                <Pressable accessibilityRole="button"
                   key={f.id}
                   onPress={() => {
                     lightImpact();
@@ -1337,7 +1337,7 @@ export function StayOddsHomeScreen() {
               const isActive = selectedMonth === m;
               const label = m === 0 ? '☀ Any Month' : getMonthShortName(m);
               return (
-                <Pressable
+                <Pressable accessibilityRole="button"
                   key={m}
                   onPress={() => {
                     lightImpact();
@@ -1491,14 +1491,14 @@ export function StayOddsHomeScreen() {
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 10, fontWeight: '800', letterSpacing: 0.7, color: '#E8501A' }}>
+                  <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 0.7, color: '#E8501A' }}>
                     BRAND INSIGHTS · {activeBrandInsights.count} {activeBrandInsights.count === 1 ? 'PROPERTY' : 'PROPERTIES'}
                   </Text>
                   <Text style={{ fontSize: 16, fontWeight: '900', color: isDark ? '#F5F2EC' : '#1B1A17' }} numberOfLines={1}>
                     {activeBrandInsights.brandName}
                   </Text>
                 </View>
-                <Pressable
+                <Pressable accessibilityRole="button"
                   onPress={() => {
                     lightImpact();
                     router.push(`${routes.insights()}?brand=${encodeURIComponent(activeBrandInsights.slug)}` as never);
@@ -1515,25 +1515,25 @@ export function StayOddsHomeScreen() {
               </View>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <View style={{ flex: 1, backgroundColor: isDark ? '#1A1613' : '#FFFFFF', borderRadius: 12, padding: 8 }}>
-                  <Text style={{ fontSize: 9.5, fontWeight: '700', color: colors.inkMuted }}>AVG STAYODDS</Text>
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: colors.inkMuted }}>AVG STAYODDS</Text>
                   <Text style={{ fontSize: 16, fontWeight: '900', color: '#E8501A' }}>
                     {activeBrandInsights.avgOdds != null ? `${activeBrandInsights.avgOdds}%` : '—'}
                   </Text>
                 </View>
                 <View style={{ flex: 1, backgroundColor: isDark ? '#1A1613' : '#FFFFFF', borderRadius: 12, padding: 8 }}>
-                  <Text style={{ fontSize: 9.5, fontWeight: '700', color: colors.inkMuted }}>GUESTS</Text>
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: colors.inkMuted }}>GUESTS</Text>
                   <Text style={{ fontSize: 16, fontWeight: '900', color: isDark ? '#F5F2EC' : '#1B1A17' }}>
                     {activeBrandInsights.avgGuest != null ? `${activeBrandInsights.avgGuest}%` : '—'}
                   </Text>
                 </View>
                 <View style={{ flex: 1, backgroundColor: isDark ? '#1A1613' : '#FFFFFF', borderRadius: 12, padding: 8 }}>
-                  <Text style={{ fontSize: 9.5, fontWeight: '700', color: colors.inkMuted }}>CRITICS</Text>
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: colors.inkMuted }}>CRITICS</Text>
                   <Text style={{ fontSize: 16, fontWeight: '900', color: isDark ? '#F5F2EC' : '#1B1A17' }}>
                     {activeBrandInsights.avgCritic != null ? `${activeBrandInsights.avgCritic}%` : '—'}
                   </Text>
                 </View>
                 <View style={{ flex: 1, backgroundColor: isDark ? '#1A1613' : '#FFFFFF', borderRadius: 12, padding: 8 }}>
-                  <Text style={{ fontSize: 9.5, fontWeight: '700', color: colors.inkMuted }}>AWARDS</Text>
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: colors.inkMuted }}>AWARDS</Text>
                   <Text style={{ fontSize: 16, fontWeight: '900', color: isDark ? '#F5F2EC' : '#1B1A17' }}>
                     {activeBrandInsights.awardTotal}
                   </Text>
@@ -1774,13 +1774,13 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 999,
   },
-  rankBadgeText: { fontSize: 10.5, fontFamily: Fonts.sansExtra, fontWeight: '800', color: '#FFFFFF' },
+  rankBadgeText: { fontSize: 11, fontFamily: Fonts.sansExtra, fontWeight: '800', color: '#FFFFFF' },
   heroTag: {
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
   },
-  heroTagText: { fontSize: 10.5, fontFamily: Fonts.sansExtra, fontWeight: '800', color: '#FFFFFF' },
+  heroTagText: { fontSize: 11, fontFamily: Fonts.sansExtra, fontWeight: '800', color: '#FFFFFF' },
 
   ring: {
     width: 56,
@@ -1791,7 +1791,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   ringPct: { fontSize: 15, fontFamily: Fonts.sansExtra, fontWeight: '900', lineHeight: 17 },
-  ringLabel: { fontSize: 7.5, fontFamily: Fonts.sansExtra, fontWeight: '800', letterSpacing: 0.4 },
+  ringLabel: { fontSize: 11, fontFamily: Fonts.sansExtra, fontWeight: '800', letterSpacing: 0.4 },
 
   cardBottomOverlay: {
     position: 'absolute',
@@ -1810,7 +1810,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
-  awardPillText: { fontSize: 10.5, fontFamily: Fonts.sansExtra, fontWeight: '800', color: '#FFFFFF' },
+  awardPillText: { fontSize: 11, fontFamily: Fonts.sansExtra, fontWeight: '800', color: '#FFFFFF' },
 
   frostedInfoBox: {
     borderRadius: 16,
@@ -1845,7 +1845,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
   },
-  taChipText: { fontSize: 10.5, fontFamily: Fonts.sansBold, fontWeight: '700' },
+  taChipText: { fontSize: 11, fontFamily: Fonts.sansBold, fontWeight: '700' },
 });
 
 export default lazyTab(withRailShortcuts(StayOddsHomeScreen));

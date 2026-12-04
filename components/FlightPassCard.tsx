@@ -50,7 +50,7 @@ function Flaps({ text, size = 24, color = INK }: { text: string; size?: number; 
 }
 
 function Label({ children }: { children: string }) {
-  return <Text style={{ color: SUB, fontSize: 10, fontWeight: '900', letterSpacing: 1 }}>{children}</Text>;
+  return <Text style={{ color: SUB, fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>{children}</Text>;
 }
 
 /**
@@ -127,7 +127,7 @@ export default function FlightPassCard({
             {['DEPARTURES', carrier?.toUpperCase(), when?.toUpperCase()].filter(Boolean).join('  ·  ')}
           </Text>
           <View style={{ backgroundColor: statusBg, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2 }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '900', letterSpacing: 0.5 }}>{status}</Text>
+            <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900', letterSpacing: 0.5 }}>{status}</Text>
           </View>
         </View>
       )}
@@ -144,7 +144,7 @@ export default function FlightPassCard({
         </View>
         <View style={{ alignItems: 'center', paddingHorizontal: 6 }}>
           <Ionicons name="airplane" size={18} color={CORAL} />
-          {lt.durationLabel ? <Text style={{ color: SUB, fontSize: 10.5, fontWeight: '800' }}>{lt.durationLabel}</Text> : null}
+          {lt.durationLabel ? <Text style={{ color: SUB, fontSize: 11, fontWeight: '800' }}>{lt.durationLabel}</Text> : null}
         </View>
         <View style={{ flex: 1, alignItems: 'flex-end' }}>
           <Text style={{ color: INK, fontSize: compact ? 24 : 28, fontWeight: '900', letterSpacing: 1 }}>{toCode || '???'}</Text>

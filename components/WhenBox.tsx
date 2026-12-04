@@ -191,7 +191,7 @@ export function WhenBox({
       </ScrollView>
       <View style={styles.adultsRow}>
         <Text style={styles.adultsLabel}>{t("Adults")}</Text>
-        <Pressable
+        <Pressable accessibilityRole="button"
           accessibilityLabel="Fewer adults"
           hitSlop={8}
           onPress={() => update({ ...dates, adults: Math.max(1, dates.adults - 1) })}
@@ -200,7 +200,7 @@ export function WhenBox({
           <Ionicons name="remove" size={16} color={Colors.navy} />
         </Pressable>
         <Text style={styles.adultsValue}>{dates.adults}</Text>
-        <Pressable
+        <Pressable accessibilityRole="button"
           accessibilityLabel="More adults"
           hitSlop={8}
           onPress={() => update({ ...dates, adults: Math.min(8, dates.adults + 1) })}
@@ -208,7 +208,7 @@ export function WhenBox({
         >
           <Ionicons name="add" size={16} color={Colors.navy} />
         </Pressable>
-        <Pressable style={styles.holidaysLink} onPress={() => router.push(routes.holidays() as never)}>
+        <Pressable accessibilityRole="button" style={styles.holidaysLink} onPress={() => router.push(routes.holidays() as never)}>
           <Text style={styles.holidaysLinkText}>{t("Holiday ideas →")}</Text>
         </Pressable>
       </View>

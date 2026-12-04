@@ -171,7 +171,7 @@ export default function BrandsScreen() {
 
         <View style={styles.grid}>
           {brandRows.map((b) => (
-            <Pressable
+            <Pressable accessibilityRole="button"
               key={b.name}
               onPress={() => {
                 lightImpact();
@@ -206,12 +206,12 @@ export default function BrandsScreen() {
       </ScrollView>
 
       <Modal visible={Boolean(pickedBrand)} transparent animationType="fade" onRequestClose={() => setPickedBrand(null)}>
-        <Pressable
+        <Pressable accessibilityRole="button"
           style={{ flex: 1, backgroundColor: 'rgba(18,15,13,0.56)', justifyContent: 'center', alignItems: 'center', padding: 20 }}
           onPress={() => setPickedBrand(null)}
         >
           {pickedBrand ? (
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={() => {}}
               style={{
                 width: '100%',
@@ -235,7 +235,7 @@ export default function BrandsScreen() {
               </View>
 
               <View style={{ gap: 10 }}>
-                <Pressable
+                <Pressable accessibilityRole="button"
                   onPress={() => {
                     const slug = brandSlug(pickedBrand.name);
                     setPickedBrand(null);
@@ -258,7 +258,7 @@ export default function BrandsScreen() {
                   <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.7)" />
                 </Pressable>
 
-                <Pressable
+                <Pressable accessibilityRole="button"
                   onPress={() => {
                     const name = pickedBrand.name;
                     setPickedBrand(null);
@@ -297,7 +297,7 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: 6,
   },
-  eyebrow: { fontSize: 10.5, fontWeight: '800', letterSpacing: 1.2, color: '#FF8C5A' },
+  eyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, color: '#FF8C5A' },
   heroTitle: { fontSize: 24, fontWeight: '900', color: '#FFFFFF', letterSpacing: -0.4 },
   heroSub: { fontSize: 13.5, color: 'rgba(255,255,255,0.8)', lineHeight: 19 },
   searchWrap: {

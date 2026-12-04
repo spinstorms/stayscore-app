@@ -124,13 +124,13 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
 
       {/* shelf chips + search */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.chips, { paddingHorizontal: horizontalPadding }]}>
-        <Pressable onPress={() => setActive(null)} style={[s.chip, { borderColor: c.line, backgroundColor: !active ? c.ink : c.card }]}>
+        <Pressable accessibilityRole="button" onPress={() => setActive(null)} style={[s.chip, { borderColor: c.line, backgroundColor: !active ? c.ink : c.card }]}>
           <Text style={[s.chipText, { color: !active ? c.page : c.ink }]}>{t('All')}</Text>
         </Pressable>
         {SHELVES.filter((sh) => deals.some((d) => (d.category === 'Our sites' || !OWN_SITE.test(d.url || '')) && shelfOf(d) === sh.id)).map((sh) => {
           const on = active === sh.id;
           return (
-            <Pressable
+            <Pressable accessibilityRole="button"
               key={sh.id}
               onPress={() => setActive(on ? null : sh.id)}
               style={[s.chip, { borderColor: c.line, backgroundColor: on ? c.ink : c.card }]}
@@ -151,7 +151,7 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
           style={{ flex: 1, color: c.ink, fontSize: 14.5, fontWeight: '600' }}
         />
         {query ? (
-          <Pressable onPress={() => setQuery('')} hitSlop={8}>
+          <Pressable accessibilityRole="button" onPress={() => setQuery('')} hitSlop={8}>
             <Ionicons name="close-circle" size={18} color={c.sub} />
           </Pressable>
         ) : null}
@@ -193,7 +193,7 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
                       <Text style={[s.badge, { color: c.coral, backgroundColor: c.soft }]}>{d.badge}</Text>
                     ) : null}
                     {d.promoCode ? (
-                      <Pressable onPress={() => void copy(d)} style={[s.code, { backgroundColor: c.soft, marginTop: 8, alignSelf: 'flex-start', gap: 10 }]} accessibilityLabel={`${t('Copy code')} ${d.promoCode}`}>
+                      <Pressable accessibilityRole="button" onPress={() => void copy(d)} style={[s.code, { backgroundColor: c.soft, marginTop: 8, alignSelf: 'flex-start', gap: 10 }]} accessibilityLabel={`${t('Copy code')} ${d.promoCode}`}>
                         <Text style={[s.codeText, { color: c.ink, fontSize: 14 }]}>{d.promoCode}</Text>
                         <View style={[s.copyBtn, { paddingVertical: 5, backgroundColor: copiedId === d.id ? '#16A34A' : c.ink }]}>
                           <Text style={{ color: copiedId === d.id ? '#FFFFFF' : c.page, fontWeight: '800', fontSize: 12 }}>
@@ -218,21 +218,21 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
       {/* footer */}
       <View style={{ paddingHorizontal: horizontalPadding, marginTop: 28, gap: 12 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          <Pressable onPress={() => setRequestOpen(true)} style={[s.footBtn, { backgroundColor: c.coral, borderColor: c.coral }]}>
+          <Pressable accessibilityRole="button" onPress={() => setRequestOpen(true)} style={[s.footBtn, { backgroundColor: c.coral, borderColor: c.coral }]}>
             <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 13 }}>+ {t('Request a Resort')}</Text>
           </Pressable>
-          <Pressable onPress={() => setFeedbackOpen(true)} style={[s.footBtn, { backgroundColor: c.card, borderColor: c.line }]}>
+          <Pressable accessibilityRole="button" onPress={() => setFeedbackOpen(true)} style={[s.footBtn, { backgroundColor: c.card, borderColor: c.line }]}>
             <Text style={{ color: c.ink, fontWeight: '700', fontSize: 13 }}>{t('Send Feedback')}</Text>
           </Pressable>
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
-          <Pressable onPress={() => openExternalUrl(BRAND.aboutUrl)}>
+          <Pressable accessibilityRole="button" onPress={() => openExternalUrl(BRAND.aboutUrl)}>
             <Text style={{ color: c.sub, fontSize: 13, fontWeight: '700' }}>{t('About us')} ↗</Text>
           </Pressable>
-          <Pressable onPress={() => openExternalUrl(BRAND.faqUrl)}>
+          <Pressable accessibilityRole="button" onPress={() => openExternalUrl(BRAND.faqUrl)}>
             <Text style={{ color: c.sub, fontSize: 13, fontWeight: '700' }}>{t('FAQ & scoring')} ↗</Text>
           </Pressable>
-          <Pressable onPress={() => openExternalUrl(BRAND.contactUrl)}>
+          <Pressable accessibilityRole="button" onPress={() => openExternalUrl(BRAND.contactUrl)}>
             <Text style={{ color: c.sub, fontSize: 13, fontWeight: '700' }}>{t('Contact')} ↗</Text>
           </Pressable>
         </View>

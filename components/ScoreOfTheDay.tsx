@@ -241,7 +241,7 @@ function PhotoTile({
       {photo ? <ExpoImage source={photo} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
       <PhotoShade />
       <View style={{ position: 'absolute', left: 12, right: 12, top: 12 }}>
-        <Text style={{ color: '#FFB38F', fontSize: 10.5, fontWeight: '900', letterSpacing: 1 }} numberOfLines={1}>
+        <Text style={{ color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 1 }} numberOfLines={1}>
           {label}
         </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6, marginTop: 2 }}>
@@ -249,7 +249,7 @@ function PhotoTile({
             {pct != null ? `${pct}%` : '—'}
           </Text>
           {/* narrow tiles (Duo outer screen, small phones): shrink the caption instead of letting it run off the photo */}
-          <Text style={{ color: '#F4EDE3', fontSize: 10.5, fontWeight: '900', flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+          <Text style={{ color: '#F4EDE3', fontSize: 11, fontWeight: '900', flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
             {caption}
           </Text>
         </View>

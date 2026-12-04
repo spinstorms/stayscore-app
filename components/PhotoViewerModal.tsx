@@ -100,10 +100,10 @@ export function PhotoViewerModal({
             />
             {photos.length > 1 && winW >= 600 ? (
               <>
-                <Pressable onPress={() => go(i - 1)} style={[s.nav, { left: 14 }]} accessibilityLabel={t('Previous photo')}>
+                <Pressable accessibilityRole="button" onPress={() => go(i - 1)} style={[s.nav, { left: 14 }]} accessibilityLabel={t('Previous photo')}>
                   <Text style={s.navTxt}>‹</Text>
                 </Pressable>
-                <Pressable onPress={() => go(i + 1)} style={[s.nav, { right: 14 }]} accessibilityLabel={t('Next photo')}>
+                <Pressable accessibilityRole="button" onPress={() => go(i + 1)} style={[s.nav, { right: 14 }]} accessibilityLabel={t('Next photo')}>
                   <Text style={s.navTxt}>›</Text>
                 </Pressable>
               </>
@@ -123,7 +123,7 @@ export function PhotoViewerModal({
               getItemLayout={(_, k) => ({ length: 76, offset: 12 + 76 * k, index: k })}
               onScrollToIndexFailed={() => {}}
               renderItem={({ item, index }) => (
-                <Pressable onPress={() => go(index)} accessibilityLabel={`${t('Photo')} ${index + 1}`}>
+                <Pressable accessibilityRole="button" onPress={() => go(index)} accessibilityLabel={`${t('Photo')} ${index + 1}`}>
                   <Image source={{ uri: item }} style={[s.thumb, index === i && s.thumbOn]} resizeMode="cover" />
                 </Pressable>
               )}

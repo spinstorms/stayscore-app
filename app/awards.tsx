@@ -45,7 +45,7 @@ export default function AwardListsScreen() {
     const ll = active === 'laliste' ? laListeScore(item) : null;
     const rankNum = active === 'w50' ? w50Rank(item) : active === 'tl100' ? tlRank(item) : index + 1;
     return (
-      <Pressable style={styles.row} onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: item.id } })}>
+      <Pressable accessibilityRole="button" style={styles.row} onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: item.id } })}>
         <Text style={styles.rank}>{rankNum}</Text>
         <Image source={resolveHotelPhotoSource(item.id, item.thumbnail)} style={styles.thumb} contentFit="cover" cachePolicy="memory-disk" />
         <View style={styles.rowBody}>
@@ -80,12 +80,12 @@ export default function AwardListsScreen() {
       <Text style={styles.note}>{def.note(rows.length)}</Text>
       <View style={styles.tabs}>
         {AWARD_LISTS.map((l) => (
-          <Pressable key={l.id} onPress={() => setActive(l.id)} style={[styles.tab, active === l.id && styles.tabOn]}>
+          <Pressable accessibilityRole="button" key={l.id} onPress={() => setActive(l.id)} style={[styles.tab, active === l.id && styles.tabOn]}>
             <Text style={[styles.tabText, active === l.id && styles.tabTextOn]}>{l.short}</Text>
           </Pressable>
         ))}
       </View>
-      <Pressable
+      <Pressable accessibilityRole="button"
         style={styles.mapBtn}
         onPress={() => router.push(routes.map(active) as never)}
       >
@@ -107,7 +107,7 @@ export default function AwardListsScreen() {
           ))
         : null}
       {'footer' in explainer ? <Text style={styles.aboutBody}>{(explainer as typeof MICHELIN_EXPLAINER).footer}</Text> : null}
-      <Pressable onPress={() => openExternalUrl(explainer.sourceUrl)}>
+      <Pressable accessibilityRole="button" onPress={() => openExternalUrl(explainer.sourceUrl)}>
         <Text style={styles.source}>Source ↗</Text>
       </Pressable>
     </View>
@@ -141,7 +141,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 8 },
     elevation: 6,
   },
-  cockpitKicker: { fontSize: 10.5, fontWeight: '800', letterSpacing: 1.2, color: '#FF8C5A', marginBottom: 4 },
+  cockpitKicker: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, color: '#FF8C5A', marginBottom: 4 },
   tabs: { flexDirection: 'row', gap: 7, marginTop: 12, marginBottom: 14, flexWrap: 'wrap' },
   tab: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', backgroundColor: 'rgba(255,255,255,0.10)' },
   tabOn: { backgroundColor: '#E8501A', borderColor: '#E8501A' },
@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
   meta: { fontSize: 12, color: '#4A443C', marginTop: 2 },
   scoreBox: { alignItems: 'flex-end', minWidth: 50 },
   score: { fontSize: 20, fontWeight: '900', color: '#E8501A', letterSpacing: -0.5 },
-  scoreLbl: { fontSize: 9.5, fontWeight: '800', color: '#C2410C', textTransform: 'uppercase' },
+  scoreLbl: { fontSize: 11, fontWeight: '800', color: '#C2410C', textTransform: 'uppercase' },
   about: { marginTop: 18, backgroundColor: '#FFEFE4', borderRadius: 18, padding: 16, borderWidth: 1, borderColor: '#F2D7C3' },
   aboutTitle: { fontSize: 16, fontWeight: '900', color: '#1B1A17', marginBottom: 6 },
   aboutBody: { fontSize: 13.5, lineHeight: 20, color: '#4A443C', marginBottom: 6 },

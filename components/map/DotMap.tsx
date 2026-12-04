@@ -55,7 +55,7 @@ export function DotMap({ hotels, selectedId, onSelect, colorFor, bounds }: Hotel
           style={[styles.dot, { left: sel.x - 9, top: sel.y - 9, width: 18, height: 18, borderRadius: 9, backgroundColor: sel.color, borderWidth: 2.5, borderColor: '#FFFFFF', zIndex: 30 }]}
         />
       ) : null}
-      <Pressable
+      <Pressable accessibilityRole="button"
         style={StyleSheet.absoluteFill}
         onPress={(e) => pick(e.nativeEvent.locationX, e.nativeEvent.locationY)}
         accessibilityLabel="Map of hotels. Tap a dot to see the hotel."

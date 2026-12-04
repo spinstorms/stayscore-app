@@ -100,7 +100,7 @@ export function WatchScreen({ embedded = false }: { embedded?: boolean } = {}) {
           style={{ flex: 1, color: c.ink, fontSize: 14.5, fontWeight: '600' }}
         />
         {query ? (
-          <Pressable onPress={() => setQuery('')} hitSlop={8}>
+          <Pressable accessibilityRole="button" onPress={() => setQuery('')} hitSlop={8}>
             <Ionicons name="close-circle" size={18} color={c.sub} />
           </Pressable>
         ) : null}
@@ -109,7 +109,7 @@ export function WatchScreen({ embedded = false }: { embedded?: boolean } = {}) {
         {categories.map((cat) => {
           const on = category === cat;
           return (
-            <Pressable
+            <Pressable accessibilityRole="button"
               key={cat}
               onPress={() => setCategory(cat)}
               style={[s.chip, { borderColor: c.line, backgroundColor: on ? c.ink : c.card }]}

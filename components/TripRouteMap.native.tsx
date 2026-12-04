@@ -952,7 +952,7 @@ export function TripRouteMap({
                 : { bottom: 12, left: 12, right: 12 },
             ]}
           >
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={() => {
                 selectionTick();
                 const prev = (tourIdx - 1 + geoStops.length) % geoStops.length;
@@ -963,7 +963,7 @@ export function TripRouteMap({
             >
               <Ionicons name="chevron-back" size={16} color="#FFFFFF" />
             </Pressable>
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={() => {
                 lightImpact();
                 if (onSelectStop) onSelectStop(activeStop);
@@ -985,7 +985,7 @@ export function TripRouteMap({
                 <Text style={styles.tourScoreText}>{activeOdds}%</Text>
               </View>
             ) : null}
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={() => {
                 selectionTick();
                 const next = (tourIdx + 1) % geoStops.length;
@@ -1001,7 +1001,7 @@ export function TripRouteMap({
       })() : null}
 
       {onOpenFullMap && !glance ? (
-        <Pressable
+        <Pressable accessibilityRole="button"
           onPress={() => {
             lightImpact();
             onOpenFullMap();
@@ -1102,7 +1102,7 @@ export function TripRouteMap({
           ) : null}
           {flightsOpen && hasFlights && !noteHidden ? (
             <Pressable onPress={dismissNote} style={{ marginTop: 7 }} accessibilityRole="button" accessibilityLabel="Dismiss note">
-              <Text style={{ color: isDark ? '#C2B9AD' : '#4A443C', fontSize: 10.5 }}>
+              <Text style={{ color: isDark ? '#C2B9AD' : '#4A443C', fontSize: 11 }}>
                 Times come from your trip; ≈ means estimated. On the day, gate and delays show in green. Check with your airline. ✕
               </Text>
             </Pressable>
@@ -1231,7 +1231,7 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   hotelCardPhoto: { borderRadius: 11, overflow: 'hidden', backgroundColor: '#E7DCC8' },
-  hotelCardKicker: { color: '#C2410C', fontSize: 9.5, fontWeight: '900', letterSpacing: 1 },
+  hotelCardKicker: { color: '#C2410C', fontSize: 11, fontWeight: '900', letterSpacing: 1 },
   hotelCardName: { color: '#1B1A17', fontWeight: '900', letterSpacing: -0.2 },
   hotelCardPct: { color: '#E8501A', fontWeight: '900', letterSpacing: -0.6 },
   hotelCardTip: {
@@ -1356,7 +1356,7 @@ const styles = StyleSheet.create({
   },
   tourKicker: {
     color: '#FF8B5E',
-    fontSize: 9.5,
+    fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.7,
   },
