@@ -208,12 +208,13 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     const plateItems = useMemo<LogoPinItem[]>(() => {
       if (quantizedZoom < 5 || singles.length > 40) return [];
       return singles.map((it) => {
-        // no "selected" look: redrawing two plate pictures on every tap made the map slow to answer, and the
-        // hotel card below already shows which one is picked
-        return { id: it.id, brand: it.hotel.brand, name: it.hotel.name, pct: it.scorePct };
+        // Apple HIG (Maps): "clearly identify elements that people select": the picked hotel's plate gets the
+        // orange outline. Only that one plate is redrawn (the others come from the cache), and the hotel card opens
+        // straight away without waiting for it.
+        return { id: it.id, brand: it.hotel.brand, name: it.hotel.name, pct: it.scorePct, selected: it.id === selectedId };
       });
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [clusterItems, quantizedZoom]);
+    }, [clusterItems, quantizedZoom, selectedId]);
     const { icons: plateIcons, factory: plateFactory } = useLogoPinIcons(plateItems, plateItems.length > 0);
 
     const clusterLookup = useMemo(() => {
