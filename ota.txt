@@ -190,3 +190,4 @@ Remove rating dates
 2026-12-04 ratings sync to data-run 1424 (Tripadvisor + extra sources recalculated)
 2026-12-04 ratings sync to data-run 1520 (checkpoint, Tripadvisor + extra sources recalculated)
 2026-12-04 ratings sync to data-run 1616 (checkpoint, Tripadvisor + extra sources recalculated)
+2026-12-04 ratings sync to data-run 1712 (checkpoint 1617-1712)
