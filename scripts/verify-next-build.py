@@ -151,6 +151,20 @@ def platform_rules():
     out.append(('Google: Android widget bitmaps scaled down before setImageViewBitmap (1 MB binder limit)',
                 ('setImageViewBitmap' not in ktxt) or bool(re.search(r'createScaledBitmap|inSampleSize', ktxt)),
                 'setImageViewBitmap used without createScaledBitmap / inSampleSize'))
+    # Apple HIG widgets: "Begin a description with an action verb"
+    descs = []
+    for f in [ROOT / 'targets/widgets/StayOddsWidgets.swift', ROOT / 'targets/watch-widgets/StayOddsWatchWidgets.swift']:
+        if f.exists():
+            descs += re.findall(r'\.description\("([^"]+)"\)', f.read_text())
+    verbs = ('See', 'Compare', 'Watch', 'Count', 'Find', 'Open', 'Track', 'Check', 'Get', 'Show', 'Browse', 'Plan', 'Follow')
+    nonverb = [d for d in descs if not d.startswith(verbs)]
+    out.append(('Apple: every widget description starts with an action verb', not nonverb, '; '.join(nonverb[:4])))
+    # Apple HIG widgets: text at 11 pt or larger (reported, not blocking yet: the 4 Dec review lists the layouts to redo)
+    small = 0
+    for f in WIDGETS + [LA, ROOT / 'targets/watch-widgets/StayOddsWatchWidgets.swift']:
+        if f.exists():
+            small += sum(1 for v in re.findall(r'size: (\d+(?:\.\d+)?)', f.read_text()) if float(v) < 11)
+    print(f'  (info) {small} text sizes under Apple\'s 11 pt guide in widgets/Live Activity/Watch; see the HIG review in CLAUDE_HANDOVER.md')
     return out
 
 

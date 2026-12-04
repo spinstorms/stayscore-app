@@ -159,7 +159,7 @@ struct TripComplication: Widget {
       TripComplicationView(entry: entry).facePhoto(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey) }
     }
     .configurationDisplayName("Trip countdown")
-    .description("Days to your next trip and its StayOdds trip score.")
+    .description("See the days to your next trip and its StayOdds trip score.")
     .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
   }
 }
@@ -208,7 +208,7 @@ struct HotelScoreComplication: Widget {
       HotelScoreComplicationView(entry: entry).facePhoto(photoKey: photoKey(id: entry.snapshot?.shortlist.first?.id, imageKey: entry.snapshot?.shortlist.first?.imageKey), regionKey: entry.snapshot?.shortlist.first?.regionKey).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: photoKey(id: entry.snapshot?.shortlist.first?.id, imageKey: entry.snapshot?.shortlist.first?.imageKey), regionKey: entry.snapshot?.shortlist.first?.regionKey) }
     }
     .configurationDisplayName("Hotel score")
-    .description("Your top saved hotel's StayOdds score, with guests and critics.")
+    .description("See your top saved hotel's StayOdds score, with guests and critics.")
     .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
   }
 }
@@ -271,7 +271,7 @@ struct NextLegComplication: Widget {
       NextLegComplicationView(entry: entry).facePhoto(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey) }
     }
     .configurationDisplayName("Next leg")
-    .description("Countdown to your next flight, seaplane, boat, train or drive.")
+    .description("Count down to your next flight, seaplane, boat, train or drive.")
     .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
   }
 }
@@ -321,7 +321,7 @@ struct NearMeComplication: Widget {
       NearMeComplicationView(entry: entry).facePhoto(photoKey: photoKey(id: entry.snapshot?.nearby?.first?.id, imageKey: entry.snapshot?.nearby?.first?.imageKey), regionKey: entry.snapshot?.nearby?.first?.regionKey).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: photoKey(id: entry.snapshot?.nearby?.first?.id, imageKey: entry.snapshot?.nearby?.first?.imageKey), regionKey: entry.snapshot?.nearby?.first?.regionKey) }
     }
     .configurationDisplayName("Best near you")
-    .description("The highest-scoring hotel near where you are.")
+    .description("See the highest-scoring hotel near you.")
     .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
   }
 }

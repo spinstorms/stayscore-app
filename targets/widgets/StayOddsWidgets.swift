@@ -571,7 +571,7 @@ struct TripCountdownWidget: Widget {
       TripCountdownWidgetView(entry: entry)
     }
     .configurationDisplayName("Trip Countdown")
-    .description("Your next trip: days to go, every stop with its score, the next flight or transfer, and the top-rated hotel there.")
+    .description("See your next trip: days to go, each stop's score, the next flight or transfer, and the top hotel there.")
     .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
     .containerBackgroundRemovable(false)
@@ -882,7 +882,7 @@ struct PinnedHotelWidget: Widget {
       PinnedHotelWidgetView(entry: entry)
     }
     .configurationDisplayName("Hotel Score")
-    .description("A hotel's StayOdds score and why: guests, critics and our own stay. Pick Photo, Light, Dark or Minimal.")
+    .description("See a hotel's StayOdds score and why: guests, critics and our own stay. Choose Photo, Light, Dark or Minimal.")
     .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
     .containerBackgroundRemovable(false)
@@ -1048,7 +1048,7 @@ struct ShortlistWatchlistWidget: Widget {
       ShortlistWatchlistView(entry: entry)
     }
     .configurationDisplayName("Shortlist Watchlist")
-    .description("Compare your top saved resorts side-by-side.")
+    .description("Compare your top saved resorts side by side.")
     .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular])
     // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
     .containerBackgroundRemovable(false)
@@ -1117,7 +1117,7 @@ struct LatestFilmedWidget: Widget {
       LatestFilmedView(entry: entry)
     }
     .configurationDisplayName("Latest Filmed Review")
-    .description("Watch the newest Uncharted Itinerary luxury hotel review.")
+    .description("Watch the newest Uncharted Itinerary hotel review.")
     .supportedFamilies([.systemSmall, .systemMedium])
     // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
     .containerBackgroundRemovable(false)
@@ -1268,7 +1268,7 @@ struct HeadToHeadWidget: Widget {
       HeadToHeadView(entry: entry)
     }
     .configurationDisplayName("Head-to-Head")
-    .description("The two hotels you last compared, and which one scores higher.")
+    .description("See the two hotels you last compared and which one scores higher.")
     .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
     // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
     .containerBackgroundRemovable(false)
@@ -1435,7 +1435,7 @@ struct NextLegWidget: Widget {
       NextLegView(entry: entry)
     }
     .configurationDisplayName("Next Flight or Transfer")
-    .description("Counts down to the next flight, seaplane, boat, train or drive on your trip.")
+    .description("Count down to your next flight, seaplane, boat, train or drive.")
     .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
     .containerBackgroundRemovable(false)
@@ -1519,7 +1519,7 @@ struct TopPickWidget: Widget {
       TopPickView(entry: entry)
     }
     .configurationDisplayName("Top Pick Score")
-    .description("Your highest-scoring saved hotel. Great on the Lock Screen and in StandBy.")
+    .description("See your highest-scoring saved hotel on the Lock Screen and in StandBy.")
     .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
     .containerBackgroundRemovable(false)
@@ -1755,7 +1755,7 @@ struct NearMeWidget: Widget {
       NearMeView(entry: entry)
     }
     .configurationDisplayName("Best odds near you")
-    .description("The highest-scoring hotels around you. Tap for directions. Works in StandBy and CarPlay.")
+    .description("Find the highest-scoring hotels near you, with directions. Works in StandBy and CarPlay.")
     .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
     .containerBackgroundRemovable(false)
@@ -1855,7 +1855,7 @@ struct DriveHotelWidget: Widget {
       DriveHotelView(entry: entry)
     }
     .configurationDisplayName("Drive to your hotel")
-    .description("Your trip's hotel with its StayOdds score. Tap for directions. Made for CarPlay and StandBy.")
+    .description("See your trip's hotel and its StayOdds score, with directions. Made for CarPlay and StandBy.")
     .supportedFamilies([.systemSmall])
     // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
     .containerBackgroundRemovable(false)

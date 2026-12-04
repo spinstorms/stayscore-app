@@ -380,7 +380,7 @@ private struct FlightPhotoLockScreen: View {
         Spacer(minLength: 6)
         if !landLocal.isEmpty {
           VStack(alignment: .trailing, spacing: 2) {
-            Text("LANDS").font(.system(size: 9, weight: .heavy)).foregroundStyle(.white.opacity(0.75))
+            Text("LANDS").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white.opacity(0.75))
             FlapText(text: landLocal, size: 19)
           }
         }
