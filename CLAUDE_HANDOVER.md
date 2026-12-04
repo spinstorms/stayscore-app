@@ -44,7 +44,7 @@ Ask Oliver to confirm he's happy with the design on his devices (the build carri
 
 ## Next native build (only when Oliver says go)
 Status 3 Dec 20:10: every item below now has its code (N1–N13, N15); only N14 (bump the version from 1.2.0 to 1.3.0 in app.json, done just before the build so 1.2 phones keep getting updates until then) is left. Crash reports (N7) use expo-observe, switched on only for 1.3+ builds in app/_layout.tsx.
-**Run `python3 scripts/verify-next-build.py` before any build. It lists every item below and shows ✗ for any without code. The EAS build workflow runs it too and stops.** Status on 3 Dec 19:45: ✓ N3, N8, N9, N10, N10b, N13; ✗ N1, N2, N4, N5, N6, N7, N10c, N11, N12 (code still to write).
+**Run `python3 scripts/verify-next-build.py` before any build. It lists every item below and shows ✗ for any without code. The EAS build workflow runs it too and stops.** Version bumped to 1.3.0 on 4 Dec 04:10 (N14 ✓); OTAs now also publish to 1.2.0 phones. Earlier status on 3 Dec 19:45: ✓ N3, N8, N9, N10, N10b, N13; ✗ N1, N2, N4, N5, N6, N7, N10c, N11, N12 (code still to write).
 - N1 **MUST**: real hotel photos on the Watch app and complications.
 - N2 **MUST**: tapping the Watch flight timer opens the iPhone Live Activity or trip.
 - N3: Smart Stack background for complications.
