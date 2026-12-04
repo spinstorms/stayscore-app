@@ -66,7 +66,7 @@ export function RankListModal({
       <View style={[styles.sheet, sheetTop ? { paddingTop: sheetTop } : null]}>
         <View style={styles.head}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>{d ? t(d.title) : failed ? t('Couldn’t load this list') : '…'}</Text>
+            <Text style={styles.title}>{d ? t(d.title) : failed ? t('Couldn’t load this list') : ''}</Text>
             {d ? <Text style={styles.sub}>{d.rows.length} {t('hotels ranked by guest score (20+ reviews)')}</Text> : null}
           </View>
           <Pressable onPress={onClose} style={styles.x} accessibilityRole="button" accessibilityLabel={t('Close')}>

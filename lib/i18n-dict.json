@@ -3768,5 +3768,31 @@
     "fa": "شب",
     "zh-Hans": "晚",
     "ko": "박"
+  },
+  "Checking live prices": {
+    "es": "Buscando precios en vivo",
+    "pt-BR": "Buscando preços ao vivo",
+    "fr": "Recherche des prix en direct",
+    "de": "Live-Preise werden geprüft",
+    "it": "Controllo prezzi in tempo reale",
+    "ar": "جارٍ التحقق من الأسعار المباشرة",
+    "ja": "最新料金を確認中",
+    "id": "Memeriksa harga langsung",
+    "fa": "در حال بررسی قیمت‌های زنده",
+    "zh-Hans": "正在查询实时价格",
+    "ko": "실시간 요금 확인 중"
+  },
+  "Checking live price": {
+    "es": "Buscando precio en vivo",
+    "pt-BR": "Buscando preço ao vivo",
+    "fr": "Recherche du prix en direct",
+    "de": "Live-Preis wird geprüft",
+    "it": "Controllo prezzo in tempo reale",
+    "ar": "جارٍ التحقق من السعر المباشر",
+    "ja": "最新料金を確認中",
+    "id": "Memeriksa harga langsung",
+    "fa": "در حال بررسی قیمت زنده",
+    "zh-Hans": "正在查询实时价格",
+    "ko": "실시간 요금 확인 중"
   }
 }

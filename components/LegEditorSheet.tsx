@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { aircraftName } from '../lib/aircraft';
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -336,7 +337,7 @@ export default function LegEditorSheet({
                     style={[styles.smallBtn, { backgroundColor: c.orange }]}
                     accessibilityRole="button"
                   >
-                    <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 13 }}>{busy ? '…' : t('Find')}</Text>
+                    {busy ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 13 }}>{t('Find')}</Text>}
                   </Pressable>
                 ) : null}
               </View>

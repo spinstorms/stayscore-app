@@ -576,8 +576,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   // N39: Apple's Maps logo + Legal link sit 10 pt above the trip sheet's lowest resting height (native, next build).
   useFocusEffect(
     useCallback(() => {
-      setMapBottomInset(peekH + sheetBottomGap + 10);
-    }, [peekH, sheetBottomGap])
+      // the small embedded map (Home) has no sheet over it: Apple's logo stays at its own bottom edge
+      setMapBottomInset(hasTopMap ? peekH + sheetBottomGap + 10 : 0);
+    }, [hasTopMap, peekH, sheetBottomGap])
   );
   const midH = isTabletop
     ? Math.max(240, Math.round(winH * 0.46) - Math.round(foldGap / 2))
@@ -1792,7 +1793,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                           </Text>
                         </View>
                       ) : fetchingLive && h.nuiteeHotelId ? (
-                        <Text style={[styles.stopPrice, { color: sc.deep }]}>Checking live price…</Text>
+                        <Text style={[styles.stopPrice, { color: sc.deep }]}>{t('Checking live price')}</Text>
                       ) : (
                         <Text style={[styles.stopPrice, { color: sc.deep }]}>
                           {stopCost != null && nightlyRate != null
@@ -2107,7 +2108,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               </View>
               <Text style={{ color: 'rgba(255,255,255,0.88)', fontSize: 11, fontWeight: '700' }} numberOfLines={1}>
                 {fetchingLive
-                  ? t('Checking live…')
+                  ? t('Checking live prices')
                   : liveCount > 0
                   ? `${t('Live')} · ${liveCount}/${schedule.length} · ${currency}`
                   : hasLiveCapable
@@ -3066,7 +3067,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                       >
                         <Ionicons name="refresh" size={15} color={sc.orange} />
                         <Text style={{ color: sc.orange, fontWeight: '800', fontSize: 14 }}>
-                          {fetchingLive ? t('Checking live prices…') : t('Get the live price again')}
+                          {fetchingLive ? t('Checking live prices') : t('Get the live price again')}
                         </Text>
                       </Pressable>
                     ) : null}

@@ -231,7 +231,7 @@ export function WhenBox({
       {nuiteeHotelId && picked ? (
         <View style={styles.liveBox} accessibilityLiveRegion="polite">
           {live.state === 'loading' ? (
-            <Text style={styles.liveMuted}>{t('Checking live prices…')}</Text>
+            <Text style={styles.liveMuted}>{t('Checking live prices')}</Text>
           ) : live.state === 'ok' && live.rate ? (
             <>
               <LivePriceBreakdown

@@ -14,7 +14,8 @@ import type { Hotel } from '../lib/types';
 import { cameraFor } from './map/types';
 import { Image as SafeImage } from './SafeImage';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
-import { brandLogoSource } from '../lib/widgetSync';
+import { brandLogoSource, setMapBottomInset } from '../lib/widgetSync';
+import { useFocusEffect } from 'expo-router';
 import { useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import type { TransportLeg } from '../lib/tripExport';
@@ -242,7 +243,17 @@ export function TripRouteMap({
     };
   }, [geoStops, geoSearchPins, fullBleed, journeys, hotelCards, stopPins]);
 
-  const camera = useMemo(() => {
+  // expo-maps (iOS) turns zoom into a square region 360/2^zoom degrees tall: a trip spanning half the world (London →
+  // Maldives) asked for ~151° at 21°N, which runs past the North Pole, so MapKit threw the camera away and the globe
+  // stayed on North America. Zoom out only as far as keeps the region on the globe.
+  const onGlobe = (c: { coordinates: { latitude: number; longitude: number }; zoom: number }) => {
+    if (!IOS) return c;
+    const room = 2 * (90 - Math.min(80, Math.abs(c.coordinates.latitude))) - 4;
+    const minZoom = Math.log2(360 / room);
+    return c.zoom >= minZoom ? c : { ...c, zoom: minZoom };
+  };
+  const camera = useMemo(() => onGlobe(rawCamera()), [geoStops, geoSearchPins, focusHotel, bounds, journeys.length, hotelCards, coverRight, coverTop, coverBottom, mapSize.w, mapSize.h]);
+  function rawCamera() {
     if (
       focusHotel &&
       typeof focusHotel.lat === 'number' &&
@@ -283,7 +294,7 @@ export function TripRouteMap({
       return { ...base, zoom, coordinates: { ...base.coordinates, latitude: base.coordinates.latitude - shiftPx * latPerPx } };
     }
     return base;
-  }, [geoStops, geoSearchPins, focusHotel, bounds, journeys.length, hotelCards, coverRight, coverTop, coverBottom, mapSize.w, mapSize.h]);
+  }
 
   const initialCameraRef = useRef(camera);
 
@@ -338,7 +349,7 @@ export function TripRouteMap({
       const setCam = (cam: { coordinates: { latitude: number; longitude: number }; zoom: number }, ms: number) => {
         try {
           if (IOS) {
-            Promise.resolve(appleRef.current?.setCameraPosition(cam)).catch(() => {});
+            Promise.resolve(appleRef.current?.setCameraPosition(onGlobe(cam))).catch(() => {});
           } else {
             Promise.resolve(googleRef.current?.setCameraPosition({ ...cam, duration: ms })).catch(() => {});
           }
@@ -418,6 +429,27 @@ export function TripRouteMap({
       // Ignore native view tag race on unmount
     }
   }, [stopKey, camera, geoStops.length, geoSearchPins.length, focusHotel, tourIdx]);
+
+  // the iPad's Trips tab builds its map while the tab is still hidden, and MapKit drops a camera move made off screen
+  // (the globe sat on North America with the trip out of sight): aim at the trip again each time the screen shows
+  const cameraRef = useRef(camera);
+  cameraRef.current = camera;
+  const tourIdxRef = useRef(tourIdx);
+  tourIdxRef.current = tourIdx;
+  useFocusEffect(
+    useCallback(() => {
+      const t = setTimeout(() => {
+        if (!mountedRef.current || tourIdxRef.current !== null) return;
+        try {
+          if (IOS) Promise.resolve(appleRef.current?.setCameraPosition(cameraRef.current)).catch(() => {});
+          else Promise.resolve(googleRef.current?.setCameraPosition({ ...cameraRef.current, duration: 1 })).catch(() => {});
+        } catch {
+          // ignore
+        }
+      }, 120);
+      return () => clearTimeout(t);
+    }, [])
+  );
 
   const polylineCoords = useMemo(
     () => geoStops.map((h) => ({ latitude: h.lat, longitude: h.lng })),
@@ -545,7 +577,7 @@ export function TripRouteMap({
   const panTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const panFaded = useRef(false);
   function camMove(e: Parameters<typeof onCam>[0]) {
-    if (cardsOn) onCam(e);
+    onCam(e);
     if (!(fullBleed || fillParent)) return;
     if (!panFaded.current) {
       panFaded.current = true;
@@ -634,7 +666,7 @@ export function TripRouteMap({
                 {logo ? (
                   <SafeImage source={logo} style={{ width: '100%', height: cardH - 16 }} contentFit="contain" contentPosition="center" cachePolicy="memory-disk" />
                 ) : (
-                  <Text style={styles.logoPinName} numberOfLines={2}>{shortName}</Text>
+                  <Text style={styles.logoPinName} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>{shortName}</Text>
                 )}
               </View>
               {o != null ? <Text style={styles.logoPinPct}>{o}%</Text> : null}
@@ -691,6 +723,51 @@ export function TripRouteMap({
   );
   const { icons: logoIcons, factory: logoFactory } = useLogoPinIcons(logoPinItems, logoPins && !hotelCards);
   logoIconsRef.current = logoIcons;
+  // Oliver 4 Dec (Trips globe, Bali): the flight labels and airport pins piled onto each other and onto the hotel
+  // pins. With the live camera, each label is placed only where it doesn't cover a hotel pin or a label already
+  // placed (hotel pins first, then airports, planes in the air, flight labels); zoom in and the rest appear.
+  const hiddenIds = (() => {
+    const out = new Set<string>();
+    if (!liveCam || mapSize.w < 10) return out;
+    type Box = { l: number; r: number; t: number; b: number };
+    const placed: Box[] = [];
+    const pillW = (text: string) => 18 + text.length * 7.6;
+    const hits = (bx: Box) => placed.some((q) => bx.l < q.r + 4 && bx.r > q.l - 4 && bx.t < q.b + 3 && bx.b > q.t - 3);
+    const pill = (lat: number, lng: number, text: string): Box | null => {
+      const p = project(lat, lng);
+      if (!p) return null;
+      const w = pillW(text);
+      return { l: p.x - w / 2, r: p.x + w / 2, t: p.y - 12, b: p.y + 12 };
+    };
+    // hotel pins always show
+    for (const pin of stopPins) {
+      const p = project(pin.h.lat as number, pin.h.lng as number);
+      if (!p) continue;
+      const ic = logoIcons[pin.h.id];
+      if (ic?.w && ic?.h) {
+        placed.push({ l: p.x - ic.w / 2, r: p.x + ic.w / 2, t: p.y - ic.h * ic.anchor.y, b: p.y + ic.h * (1 - ic.anchor.y) });
+      } else {
+        placed.push({ l: p.x - 30, r: p.x + 30, t: p.y - 12, b: p.y + 12 });
+      }
+    }
+    const tryPlace = (id: string, bx: Box | null) => {
+      if (!bx) return;
+      if (hits(bx)) out.add(id);
+      else placed.push(bx);
+    };
+    for (const a of airportPins) tryPlace(`airport:${a.code}`, pill(a.lat, a.lng, glance ? a.code || '' : `✈ ${a.code}`));
+    for (const pl of livePlanes) tryPlace(pl.id, pill(pl.coordinates.latitude, pl.coordinates.longitude, pl.label));
+    if (!glance) for (const f of flightLabels) tryPlace(f.id, pill(f.coordinates.latitude, f.coordinates.longitude, f.label));
+    return out;
+  })();
+  // N39: a small map (Home, the trip card) has no sheet over it, so Apple's logo goes back to its own bottom edge
+  // (the native inset is shared with the full trip map and Explore, which send theirs again when they come back)
+  const smallMap = !fillParent && !fullBleed;
+  useFocusEffect(
+    useCallback(() => {
+      if (smallMap) setMapBottomInset(0);
+    }, [smallMap])
+  );
   const cardSpots = layoutCards();
   // a hotel with its card doesn't also get the small % pin under it
   const cardedIds = new Set(cardSpots.map((c) => c.pin.h.id));
@@ -716,7 +793,7 @@ export function TripRouteMap({
         { borderColor: sc.border },
         (fullBleed || fillParent) && { borderRadius: 0, borderWidth: 0 },
       ]}
-      onLayout={cardsOn ? (e) => {
+      onLayout={cardsOn || fullBleed || fillParent ? (e) => {
         const { width, height: hh } = e.nativeEvent.layout;
         setMapSize((m) => (Math.abs(m.w - width) < 1 && Math.abs(m.h - hh) < 1 ? m : { w: width, h: hh }));
       } : undefined}
@@ -758,7 +835,7 @@ export function TripRouteMap({
               textColor: '#FFFFFF',
               anchor: { x: 0.5, y: 0.5 },
             })),
-            ...airportPins.map((p) => ({
+            ...airportPins.filter((p) => !hiddenIds.has(`airport:${p.code}`)).map((p) => ({
               id: `airport:${p.code}`,
               coordinates: { latitude: p.lat, longitude: p.lng },
               text: glance ? p.code : `✈ ${p.code}`,
@@ -766,7 +843,7 @@ export function TripRouteMap({
               textColor: '#FFFFFF',
               anchor: { x: 0.5, y: 0.5 },
             })),
-            ...livePlanes.map((p) => ({
+            ...livePlanes.filter((p) => !hiddenIds.has(p.id)).map((p) => ({
               id: p.id,
               coordinates: p.coordinates,
               text: p.label,
@@ -774,7 +851,7 @@ export function TripRouteMap({
               textColor: '#FFFFFF',
               anchor: { x: 0.5, y: 0.5 },
             })),
-            ...(glance ? [] : flightLabels).map((p) => ({
+            ...(glance ? [] : flightLabels).filter((p) => !hiddenIds.has(p.id)).map((p) => ({
               id: p.id,
               coordinates: p.coordinates,
               text: p.label,
@@ -866,21 +943,21 @@ export function TripRouteMap({
                 zIndex: 20 + i,
               };
             }),
-            ...airportPins.map((p) => ({
+            ...airportPins.filter((p) => !hiddenIds.has(`airport:${p.code}`)).map((p) => ({
               id: `airport:${p.code}`,
               coordinates: { latitude: p.lat, longitude: p.lng },
               title: `✈ ${p.code}`,
               anchor: { x: 0.5, y: 0.5 },
               zIndex: 5,
             })),
-            ...livePlanes.map((p) => ({
+            ...livePlanes.filter((p) => !hiddenIds.has(p.id)).map((p) => ({
               id: p.id,
               coordinates: p.coordinates,
               title: p.label,
               anchor: { x: 0.5, y: 0.5 },
               zIndex: 30,
             })),
-            ...(glance ? [] : flightLabels).map((p) => ({
+            ...(glance ? [] : flightLabels).filter((p) => !hiddenIds.has(p.id)).map((p) => ({
               id: p.id,
               coordinates: p.coordinates,
               title: p.label,
@@ -1041,8 +1118,9 @@ export function TripRouteMap({
 
       {/* glance (tent view, trip-box thumbnail): pins only; the summary pill doesn't fit a small map */}
       {!fullBleed && !glance && tourIdx === null ? (
-        <View style={[styles.summaryStrip, { backgroundColor: sc.pillBg, borderColor: sc.border }]}>
-          <Text style={[styles.summaryText, { color: sc.ink }]} numberOfLines={1}>
+        // sits above Apple's Maps logo and Legal link (Apple Maps terms), which keep the bottom edge to themselves
+        <View style={[styles.summaryStrip, { backgroundColor: sc.pillBg, borderColor: sc.border, right: 12 + coverRight }]}>
+          <Text style={[styles.summaryText, { color: sc.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
             {summaryBits.join(' · ')}
           </Text>
         </View>
@@ -1429,7 +1507,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 12,
     right: 12,
-    bottom: 12,
+    bottom: 34,
     borderRadius: 14,
     borderWidth: 1,
     paddingHorizontal: 12,

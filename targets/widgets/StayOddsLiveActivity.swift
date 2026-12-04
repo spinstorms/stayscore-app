@@ -69,8 +69,13 @@ private struct LimitedWidth27<Full: View, Short: View>: View {
 /// The Duo / limited-width island: the countdown is the big number on top (hours and minutes). Returns its goal.
 @available(iOS 16.2, *)
 private func duoTimerGoal(_ m: LiveModel) -> Date? {
-  guard m.hasRoute, m.phase != "landed", m.phase != "stay", m.phase != "boarding" else { return nil }
-  let goal = m.beforeDeparture ? (m.depart ?? m.s.targetDate) : m.s.targetDate
+  guard m.phase != "landed", m.phase != "stay", m.phase != "boarding" else { return nil }
+  // Oliver 4 Dec: the hotel check-in island looks like the flight one (time to check-in big on top, flag below),
+  // not the check-in clock time, which read like a countdown ("01 45")
+  let goal: Date
+  if m.hasRoute { goal = m.beforeDeparture ? (m.depart ?? m.s.targetDate) : m.s.targetDate }
+  else if !m.isFlight { goal = m.s.targetDate }
+  else { return nil }
   let left = goal.timeIntervalSinceNow
   return left > 0 && left < 99 * 3600 ? goal : nil
 }
@@ -94,12 +99,16 @@ private struct DuoSplitTimer: View {
   }
   var body: some View {
     let range = Date()...max(Date().addingTimeInterval(1), goal)
+    // under 10 hours the hour digit comes from a second timer 10 hours ahead ("11:29:40" for 1:29:40): its last hour
+    // digit is the real hour and stays there when the real countdown passes 1 hour ("10:59:59" shows 0h), because
+    // the island only redraws on an update and a plain timer would drop its hours and leave a blank
+    let under10 = goal.timeIntervalSinceNow < 10 * 3600
     if goal.timeIntervalSinceNow >= 3600 {
       // Oliver 4 Dec: hours too ("13h" over "29m"), never "890 MIN" on a long flight
       VStack(spacing: -1) {
         HStack(alignment: .lastTextBaseline, spacing: 0) {
           // under 10 hours a one-digit window, so "1h" sits centred over "29m" (a countdown never climbs back to 10)
-          part(range, shift: 46.5, width: goal.timeIntervalSinceNow < 10 * 3600 ? 9.3 : 18.6)
+          part(under10 ? Date()...goal.addingTimeInterval(10 * 3600) : range, shift: 46.5, width: under10 ? 9.3 : 18.6)
           Text("h").font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(LiveBrand.sand)
             .fixedSize().layoutPriority(1)
         }
@@ -1170,7 +1179,8 @@ struct StayOddsTripLiveActivity: Widget {
               if showCompactClock { CompactClock(text: compactClock, tint: compactTint) }
             }
           } short: {
-            if showCompactClock { DuoShortClock(text: compactClock, tint: compactTint) } else { ring }
+            if let g = duoTimerGoal(m) { DuoSplitTimer(goal: g) }
+            else if showCompactClock { DuoShortClock(text: compactClock, tint: compactTint) } else { ring }
           }
         } else {
         Image(systemName: m.phase == "checkin" ? "key.fill" : m.phase == "stay" ? "moon.stars.fill" : m.phase == "landed" ? "airplane.arrival" : m.isFlight ? "airplane" : "building.2.fill")

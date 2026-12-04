@@ -22,7 +22,8 @@ export type LogoPinItem = {
   selected?: boolean;
 };
 
-export type LogoPinIcon = { ref: ImageRef; anchor: { x: number; y: number } };
+/** w / h: the picture's size in points (with its shadow room), so the map can keep other labels off it */
+export type LogoPinIcon = { ref: ImageRef; anchor: { x: number; y: number }; w?: number; h?: number };
 
 const PAD = 7; // transparent room around the plate for its shadow
 
@@ -48,11 +49,11 @@ type ViewRef = React.ComponentRef<typeof View>;
 const SQ = 50;
 const TIP = 6;
 const cache = new Map<string, LogoPinIcon>();
-const keyOf = (i: LogoPinItem) => [FULL_SIZE ? 'w' : 's2', i.id, i.brand || '', i.pct ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0].join('|');
+const keyOf = (i: LogoPinItem) => [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0].join('|');
 
 function shortName(name: string): string {
-  const s = name.split(/[,(—–]/)[0].trim();
-  return s.length > 26 ? `${s.slice(0, 25).trim()}…` : s;
+  // never cut with "…": the plate shows the full first part of the name on up to two lines
+  return name.split(/[,(—–]/)[0].trim();
 }
 
 function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, w: number, h: number) => void }) {
@@ -112,7 +113,7 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
           </View>
         ) : null}
         {showName ? (
-          <Text style={styles.name} numberOfLines={1}>
+          <Text style={styles.name} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
             {shortName(item.name)}
           </Text>
         ) : null}
@@ -139,7 +140,7 @@ export function useLogoPinIcons(items: LogoPinItem[], enabled = true): { icons: 
       const uri = await captureRef(view, { format: 'png', quality: 1, result: 'tmpfile' });
       const img = await ExpoImage.loadAsync(uri.startsWith('file://') ? uri : `file://${uri}`);
       // the tip's point is at the bottom of the plate, PAD above the picture's lower edge
-      cache.set(k, { ref: img, anchor: { x: 0.5, y: FULL_SIZE && h > 0 ? Math.min(1, (h - PAD) / h) : 1 } });
+      cache.set(k, { ref: img, anchor: { x: 0.5, y: FULL_SIZE && h > 0 ? Math.min(1, (h - PAD) / h) : 1 }, w, h });
     } catch {
       // leave it to the normal % pill
       cache.set(k, null as unknown as LogoPinIcon);
@@ -184,7 +185,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    height: 44,
+    minHeight: 44,
+    paddingVertical: 4,
     paddingLeft: 8,
     paddingRight: 11,
     borderRadius: 14,
@@ -197,7 +199,7 @@ const styles = StyleSheet.create({
   num: { minWidth: 24, height: 24, paddingHorizontal: 5, borderRadius: 12, backgroundColor: '#E8501A', alignItems: 'center', justifyContent: 'center' },
   numText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
   logoBox: { height: 30, justifyContent: 'center' },
-  name: { color: '#1B1A17', fontSize: 14, fontWeight: '900', letterSpacing: -0.2, maxWidth: 170 },
+  name: { color: '#1B1A17', fontSize: 14, lineHeight: 16, fontWeight: '900', letterSpacing: -0.2, maxWidth: 150, flexShrink: 1 },
   pct: { color: '#E8501A', fontSize: 20, fontWeight: '900', letterSpacing: -0.5 },
   sqWrap: { width: SQ, height: SQ, alignItems: 'center', backgroundColor: 'transparent' },
   sqBox: { width: SQ, height: SQ - 7, borderRadius: 11, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', gap: 1, paddingHorizontal: 3 },
