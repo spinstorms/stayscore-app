@@ -84,13 +84,13 @@ private struct DuoSplitTimer: View {
   // the live timer reads "13:29:40". Measured widths of 13 pt black rounded monospaced digits: digit 9.3,
   // colon 4.27, so ":SS" = 22.9 and ":MM:SS" = 45.7 (shifted ~0.8 pt more on the device so no colon shows). Aligned to its right end and shifted by those, a two-digit
   // window shows the hours, then the minutes, and keeps lining up when the hours drop from 10 to 9.
-  private func part(_ range: ClosedRange<Date>, shift: CGFloat) -> some View {
+  private func part(_ range: ClosedRange<Date>, shift: CGFloat, width: CGFloat = 18.6) -> some View {
     Text(timerInterval: range, pauseTime: nil, countsDown: true)
       .font(.system(size: 13, weight: .black, design: .rounded)).foregroundStyle(.white)
       .monospacedDigit().multilineTextAlignment(.trailing).lineLimit(1)
       .frame(width: 110, alignment: .trailing)
       .offset(x: shift)
-      .frame(width: 18.6, height: 16, alignment: .trailing).clipped()
+      .frame(width: width, height: 16, alignment: .trailing).clipped()
   }
   var body: some View {
     let range = Date()...max(Date().addingTimeInterval(1), goal)
@@ -98,7 +98,8 @@ private struct DuoSplitTimer: View {
       // Oliver 4 Dec: hours too ("13h" over "29m"), never "890 MIN" on a long flight
       VStack(spacing: -1) {
         HStack(alignment: .lastTextBaseline, spacing: 0) {
-          part(range, shift: 46.5)
+          // under 10 hours a one-digit window, so "1h" sits centred over "29m" (a countdown never climbs back to 10)
+          part(range, shift: 46.5, width: goal.timeIntervalSinceNow < 10 * 3600 ? 9.3 : 18.6)
           Text("h").font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(LiveBrand.sand)
             .fixedSize().layoutPriority(1)
         }
