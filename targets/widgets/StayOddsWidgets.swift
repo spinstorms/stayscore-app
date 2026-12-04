@@ -607,10 +607,13 @@ struct HotelEntityQuery: EntityQuery {
     let snap = SnapshotStore.load()
     let list = snap.shortlist
     var used = Set<String>()
-    if let configs = try? await WidgetCenter.shared.currentConfigurations() {
-      for c in configs where c.kind == "PinnedHotelWidget" {
-        if let intent: SelectHotelIntent = c.widgetConfigurationIntent(of: SelectHotelIntent.self), let id = intent.hotel?.id {
-          used.insert(id)
+    // iOS 18+: skip hotels other Hotel Score widgets already show. Older iOS: the newest pinned hotel.
+    if #available(iOS 18.0, *) {
+      if let configs = try? await WidgetCenter.shared.currentConfigurations() {
+        for c in configs where c.kind == "PinnedHotelWidget" {
+          if let intent: SelectHotelIntent = c.widgetConfigurationIntent(of: SelectHotelIntent.self), let id = intent.hotel?.id {
+            used.insert(id)
+          }
         }
       }
     }
