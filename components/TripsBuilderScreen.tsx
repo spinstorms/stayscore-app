@@ -8,7 +8,7 @@ import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from './SafeImage';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -574,9 +574,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const [clockRoom, setClockRoom] = useState(false);
   const sheetBottomGap = Math.max(insets.bottom, barSpace, 10);
   // N39: Apple's Maps logo + Legal link sit 10 pt above the trip sheet's lowest resting height (native, next build).
-  useEffect(() => {
-    setMapBottomInset(peekH + sheetBottomGap + 10);
-  }, [peekH, sheetBottomGap]);
+  useFocusEffect(
+    useCallback(() => {
+      setMapBottomInset(peekH + sheetBottomGap + 10);
+    }, [peekH, sheetBottomGap])
+  );
   const midH = isTabletop
     ? Math.max(240, Math.round(winH * 0.46) - Math.round(foldGap / 2))
     : clockRoom && topStackBottom

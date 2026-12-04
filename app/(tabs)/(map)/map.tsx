@@ -2,7 +2,7 @@ import { fmtNum } from '../../../lib/format';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from '../../../components/SafeImage';
 import { findNearby, getCurrentLocation, getLocationStatus, requestLocation } from '../../../lib/nearby';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -396,6 +396,13 @@ export function WorldMapScreen() {
   // A scroll we start ourselves must not count as a swipe: iOS reports it as a momentum end too, and snapping to
   // that card used to pick (and fly to) a different hotel than the one you tapped (Oliver, 4 Dec: The Old Rectory).
   const programmaticScrollAt = useRef(0);
+  // N39: the trip map shares the native inset, so send ours again whenever Explore comes back into view
+  const mapInsetRef = useRef(0);
+  useFocusEffect(
+    useCallback(() => {
+      if (mapInsetRef.current > 0) setMapBottomInset(mapInsetRef.current);
+    }, [])
+  );
   const scrollCarouselToHotel = useCallback(
     (id: string) => {
       const idx = carouselHotels.findIndex((h) => h.id === id);
@@ -1495,7 +1502,8 @@ export function WorldMapScreen() {
               ]}
               onLayout={(e) => {
                 // N39: keep Apple's Maps logo + Legal link 10 pt above the sheet (native, next build).
-                setMapBottomInset(winH - e.nativeEvent.layout.y + 10);
+                mapInsetRef.current = winH - e.nativeEvent.layout.y + 10;
+                setMapBottomInset(mapInsetRef.current);
               }}
             >
               <View style={styles.sheetTopBar}>
@@ -1558,7 +1566,10 @@ export function WorldMapScreen() {
             </View>
           ) : (
             <Pressable accessibilityRole="button"
-              onLayout={(e) => setMapBottomInset(winH - e.nativeEvent.layout.y + 10)}
+              onLayout={(e) => {
+                mapInsetRef.current = winH - e.nativeEvent.layout.y + 10;
+                setMapBottomInset(mapInsetRef.current);
+              }}
               style={[styles.reopenTouchWrap, styles.reopenBottomPos, { bottom: mobileBottomOffset + 4 }]}
               onPress={() => {
                 lightImpact();
