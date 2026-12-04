@@ -57,6 +57,29 @@ struct ComplicationBackdrop: View {
   }
 }
 
+/// On the watch FACE Apple removes the container background (it shows only in the Smart Stack). On full-colour faces
+/// the rectangular complication still draws its own content in colour, so the photo goes in as content there.
+private struct FacePhoto: ViewModifier {
+  @Environment(\.showsWidgetContainerBackground) private var shows
+  @Environment(\.widgetRenderingMode) private var mode
+  @Environment(\.widgetFamily) private var family
+  let photoKey: String?
+  let regionKey: String?
+  func body(content: Content) -> some View {
+    if !shows && mode == .fullColor && family == .accessoryRectangular {
+      content.background(ComplicationBackdrop(photoKey: photoKey, regionKey: regionKey).clipShape(RoundedRectangle(cornerRadius: 10)))
+    } else {
+      content
+    }
+  }
+}
+
+private extension View {
+  func facePhoto(photoKey: String?, regionKey: String?) -> some View {
+    modifier(FacePhoto(photoKey: photoKey, regionKey: regionKey))
+  }
+}
+
 /// The photo each complication uses: the next trip's first hotel, your top saved hotel, the nearest top hotel.
 private func photoKey(id: String?, imageKey: String?) -> String? {
   if let k = imageKey, !k.isEmpty { return k }
@@ -133,7 +156,7 @@ struct TripComplication: Widget {
   let kind = "StayOddsWatchTripCountdown"
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: WatchComplicationProvider()) { entry in
-      TripComplicationView(entry: entry).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey) }
+      TripComplicationView(entry: entry).facePhoto(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey) }
     }
     .configurationDisplayName("Trip countdown")
     .description("Days to your next trip and its StayOdds trip score.")
@@ -182,7 +205,7 @@ struct HotelScoreComplication: Widget {
   let kind = "StayOddsWatchPinnedHotel"
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: WatchComplicationProvider()) { entry in
-      HotelScoreComplicationView(entry: entry).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: photoKey(id: entry.snapshot?.shortlist.first?.id, imageKey: entry.snapshot?.shortlist.first?.imageKey), regionKey: entry.snapshot?.shortlist.first?.regionKey) }
+      HotelScoreComplicationView(entry: entry).facePhoto(photoKey: photoKey(id: entry.snapshot?.shortlist.first?.id, imageKey: entry.snapshot?.shortlist.first?.imageKey), regionKey: entry.snapshot?.shortlist.first?.regionKey).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: photoKey(id: entry.snapshot?.shortlist.first?.id, imageKey: entry.snapshot?.shortlist.first?.imageKey), regionKey: entry.snapshot?.shortlist.first?.regionKey) }
     }
     .configurationDisplayName("Hotel score")
     .description("Your top saved hotel's StayOdds score, with guests and critics.")
@@ -245,7 +268,7 @@ struct NextLegComplication: Widget {
   let kind = "StayOddsWatchFlightStarlink"
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: WatchComplicationProvider()) { entry in
-      NextLegComplicationView(entry: entry).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey) }
+      NextLegComplicationView(entry: entry).facePhoto(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey) }
     }
     .configurationDisplayName("Next leg")
     .description("Countdown to your next flight, seaplane, boat, train or drive.")
@@ -295,7 +318,7 @@ struct NearMeComplication: Widget {
   let kind = "StayOddsWatchNearMe"
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: WatchComplicationProvider()) { entry in
-      NearMeComplicationView(entry: entry).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: photoKey(id: entry.snapshot?.nearby?.first?.id, imageKey: entry.snapshot?.nearby?.first?.imageKey), regionKey: entry.snapshot?.nearby?.first?.regionKey) }
+      NearMeComplicationView(entry: entry).facePhoto(photoKey: photoKey(id: entry.snapshot?.nearby?.first?.id, imageKey: entry.snapshot?.nearby?.first?.imageKey), regionKey: entry.snapshot?.nearby?.first?.regionKey).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: photoKey(id: entry.snapshot?.nearby?.first?.id, imageKey: entry.snapshot?.nearby?.first?.imageKey), regionKey: entry.snapshot?.nearby?.first?.regionKey) }
     }
     .configurationDisplayName("Best near you")
     .description("The highest-scoring hotel near where you are.")

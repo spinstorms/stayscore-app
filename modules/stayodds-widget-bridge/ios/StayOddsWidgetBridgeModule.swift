@@ -154,12 +154,20 @@ private enum WidgetImageCache {
          let bytes = attrs[.size] as? NSNumber, bytes.intValue > 140_000 {
         continue // fresh and already the sharp (1.2.1+) size
       }
-      guard let url = URL(string: job.url), url.scheme == "https" else { continue }
+      guard let url = URL(string: job.url), url.scheme == "https" || url.isFileURL else { continue }
       do {
-        var req = URLRequest(url: url)
-        req.timeoutInterval = 20
-        let (data, resp) = try await URLSession.shared.data(for: req)
-        guard (resp as? HTTPURLResponse)?.statusCode ?? 0 < 400, let img = UIImage(data: data) else { continue }
+        let data: Data
+        if url.isFileURL {
+          // a photo bundled in the app (1.3.0 build 31+): copied straight across, no download
+          data = try Data(contentsOf: url)
+        } else {
+          var req = URLRequest(url: url)
+          req.timeoutInterval = 20
+          let (d, resp) = try await URLSession.shared.data(for: req)
+          guard (resp as? HTTPURLResponse)?.statusCode ?? 0 < 400 else { continue }
+          data = d
+        }
+        guard let img = UIImage(data: data) else { continue }
         let maxSide: CGFloat = 1200 // sharp on the large widget, StandBy and CarPlay
         let scale = min(1, maxSide / max(img.size.width, img.size.height))
         let size = CGSize(width: max(1, img.size.width * scale), height: max(1, img.size.height * scale))
@@ -185,6 +193,8 @@ public class StayOddsWidgetBridgeModule: Module {
     // 1.3.0 build 31+: map annotation icons draw at their own size (plugins/withExpoMapsIconSize.js), so the app can
     // send wide logo plates instead of 50 x 50 pt badges
     Function("mapIconsFullSize") { () -> Bool in true }
+    // 1.3.0 build 31+: cacheWidgetImages also takes file:// photos from the app's own bundle
+    Function("cachesLocalImages") { () -> Bool in true }
 
     OnCreate {
       StayOddsWatchLink.shared.activate()

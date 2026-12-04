@@ -260,6 +260,9 @@ class StayOddsWidgetBridgeModule : Module() {
       }
     }
 
+    // 1.3.0+: cacheWidgetImages also takes file:// photos from the app's own bundle
+    Function("cachesLocalImages") { true }
+
     AsyncFunction("cacheWidgetImages") { jobsJson: String, _appGroup: String ->
       val context = appContext.reactContext ?: return@AsyncFunction 0
       val dir = File(context.filesDir, "widget-images").apply { mkdirs() }
@@ -270,9 +273,21 @@ class StayOddsWidgetBridgeModule : Module() {
           val job = jobs.getJSONObject(i)
           val key = job.optString("key").filter { it.isLetterOrDigit() || it == '_' || it == '-' }
           val url = job.optString("url")
-          if (key.isEmpty() || !url.startsWith("https://")) continue
+          if (key.isEmpty() || !(url.startsWith("https://") || url.startsWith("file://"))) continue
           val file = File(dir, "$key.jpg")
           if (file.exists() && System.currentTimeMillis() - file.lastModified() < 14L * 24 * 3600 * 1000) continue
+          if (url.startsWith("file://")) {
+            // a photo bundled in the app (1.3.0+): copied straight across, no download
+            try {
+              val src = File(android.net.Uri.parse(url).path ?: "")
+              val bytes = src.readBytes()
+              if (bytes.size in 1..3_000_000) {
+                file.writeBytes(bytes)
+                saved++
+              }
+            } catch (_: Throwable) {}
+            continue
+          }
           try {
             val conn = URL(url).openConnection() as HttpURLConnection
             conn.connectTimeout = 8000

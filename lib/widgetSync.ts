@@ -300,6 +300,8 @@ export interface MaterialYouPalette {
 type NativeBridge = {
   syncSnapshot?: (json: string, appGroup: string) => Promise<void> | void;
   cacheWidgetImages?: (jobsJson: string, appGroup: string) => Promise<number>;
+  /** 1.3.0 build 31+: cacheWidgetImages also copies file:// photos from the app's own bundle */
+  cachesLocalImages?: () => boolean;
   saveHotelCatalog?: (json: string, appGroup: string) => Promise<boolean>;
   startLiveActivity?: (payload: Record<string, unknown>) => Promise<boolean>;
   /** 1.3 builds: change the running Live Activity in place */
@@ -421,6 +423,22 @@ export function widgetRegionKey(h: Pick<Hotel, 'country' | 'location' | 'region'
 
 export function widgetImageKey(id: string): string {
   return `h_${id.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 70)}`;
+}
+
+/** The hotel's photo bundled in the app, as a local file:// path (null when it has none or it can't be read). */
+async function bundledPhotoFile(id: string): Promise<string | null> {
+  const mod = CARD_PHOTO_ASSETS[id];
+  if (!mod) return null;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Asset } = require('expo-asset');
+    const a = Asset.fromModule(mod);
+    if (!a.localUri) await a.downloadAsync();
+    const uri: string | null = a.localUri ?? null;
+    return uri && uri.startsWith('file://') ? uri : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Asks photo services for a larger copy, so widget and Watch photos stay sharp. */
@@ -854,11 +872,18 @@ export async function syncWidgetsAndWatch(args: {
         for (const n of snapshot.nearby ?? []) ids.add(n.id);
         // the Near Me widget ranks hotels itself (top 3 within the first radius holding 3), so cache those too
         if (here) for (const n of findNearby(args.hotels, here, 3, 3)) ids.add(n.hotel.id);
-        const jobs = [...ids]
-          .map((id) => byId.get(id))
-          .filter((h): h is Hotel => Boolean(h))
-          .map((h) => ({ key: widgetImageKey(h.id), url: widgetPhotoUrl(h) ?? countryPhoto(args.hotels, h.country) }))
-          .filter((j): j is { key: string; url: string } => Boolean(j.url));
+        const hotelsForPhotos = [...ids].map((id) => byId.get(id)).filter((h): h is Hotel => Boolean(h));
+        // 1.3.0 build 31+: hotel photos bundled in the app are copied straight from the app (no download, works
+        // offline, none of our bandwidth); older builds only take https links
+        const local = typeof bridge.cachesLocalImages === 'function' && bridge.cachesLocalImages();
+        const jobs = (
+          await Promise.all(
+            hotelsForPhotos.map(async (h) => {
+              const bundledUrl = local ? await bundledPhotoFile(h.id) : null;
+              return { key: widgetImageKey(h.id), url: bundledUrl ?? widgetPhotoUrl(h) ?? countryPhoto(args.hotels, h.country) };
+            })
+          )
+        ).filter((j): j is { key: string; url: string } => Boolean(j.url));
         if (jobs.length) void bridge.cacheWidgetImages(JSON.stringify(jobs), APP_GROUP_ID).catch(() => 0);
       }
     }
