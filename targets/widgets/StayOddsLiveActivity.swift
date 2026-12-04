@@ -312,41 +312,56 @@ private struct StayOddsMark: View {
 
 /// The destination photo in a circle, with a coral ring that fills as the flight goes.
 @available(iOS 16.2, *)
-// The compact trailing view when the island is limited in width (the Duo's punch-hole island). Everything fits a
-// 28 pt slot: the night count, the clock time it happens, or the last hour's ticking minutes. Never "15:..."
+// The compact trailing view when the island is limited in width (the Duo's punch-hole island). Oliver 4 Dec: the
+// same information as the standard island, never less, so it is the same pieces stacked to fit the tall, narrow
+// slot: the clock ("15" over "00") with the live countdown under it ("2" over "hours"), "1h" over "29m" from pushes,
+// the last hour's ticking minutes, the night count, "Landed". Never "15:..."
 private struct DuoShortTrailing: View {
   let m: LiveModel
   let tint: Color
   var body: some View {
     let goal = max(Date(), m.hasRoute && m.beforeDeparture ? (m.depart ?? m.s.targetDate) : m.s.targetDate)
     let clock = ((m.hasRoute && m.beforeDeparture ? m.a.departTime : m.a.arriveTime) ?? "").split(separator: " ").first.map(String.init)
+    let fresh = m.s.pushedAt.map { Date().timeIntervalSince($0) < 12 * 60 } ?? false
     Group {
       if m.phase == "landed" {
-        Image(systemName: "checkmark").font(.system(size: 13, weight: .black)).foregroundStyle(LiveBrand.emerald)
+        VStack(spacing: 1) {
+          Image(systemName: "airplane.arrival").font(.system(size: 13, weight: .black))
+          Text("Landed").font(.system(size: 11, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.6)
+        }
+        .foregroundStyle(LiveBrand.emerald)
       } else if m.phase == "stay", let i = m.s.nightIndex, let n = m.a.nights {
-        Text("\(i)/\(n)").font(.system(size: 13, weight: .heavy, design: .rounded)).foregroundStyle(LiveBrand.apricot)
+        Text("\(i)/\(n)").font(.system(size: 15, weight: .heavy, design: .rounded)).foregroundStyle(LiveBrand.apricot)
+          .lineLimit(1).minimumScaleFactor(0.6)
+      } else if fresh, let h = m.s.hoursLeft, let mins = m.s.minutesLeft, h >= 1 {
+        VStack(spacing: -2) {
+          Text("\(h)h").font(.system(size: 15, weight: .black, design: .rounded)).foregroundStyle(tint)
+          Text("\(mins)m").font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(LiveBrand.sand)
+        }
+        .lineLimit(1).minimumScaleFactor(0.6)
       } else if m.hasRoute, goal.timeIntervalSinceNow < 60 * 60 {
         Text(timerInterval: Date()...goal, pauseTime: nil, countsDown: true, showsHours: false)
           .font(.system(size: 13, weight: .black, design: .rounded)).foregroundStyle(tint)
           .multilineTextAlignment(.center)
+          .lineLimit(1).minimumScaleFactor(0.6)
       } else {
-        // the slot is tall and narrow, so the clock stacks: "15" over "00", big enough to read at a glance
-        let hm = (clock?.isEmpty == false ? clock! : goal.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)))
-          .split(separator: ":").map(String.init)
-        if hm.count == 2 {
-          VStack(spacing: -3) {
-            Text(hm[0]).foregroundStyle(tint)
-            Text(hm[1]).foregroundStyle(LiveBrand.sand)
+        // two lines, exactly as the standard island: the clock time over the live countdown. The slot is about
+        // 30 x 34 pt, so each line scales to the width (four stacked lines were clipped top and bottom)
+        let time = clock?.isEmpty == false ? clock! : goal.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
+        VStack(spacing: 0) {
+          Text(time).font(.system(size: 15, weight: .black, design: .rounded)).foregroundStyle(tint)
+          Group {
+            if m.hasRoute { Text(timerInterval: Date()...goal, countsDown: true) } else { StayCountdown(goal: goal, fields: 1) }
           }
-          .font(.system(size: 17, weight: .black, design: .rounded))
-        } else {
-          Text(hm.joined(separator: ":")).font(.system(size: 13, weight: .black, design: .rounded)).foregroundStyle(tint)
+          .font(.system(size: 11, weight: .bold, design: .rounded))
+          .foregroundStyle(LiveBrand.sand)
+          .multilineTextAlignment(.center)
         }
+        .lineLimit(1).minimumScaleFactor(0.5)
       }
     }
     .monospacedDigit()
-    .lineLimit(1).minimumScaleFactor(0.6)
-    .frame(maxWidth: 28)
+    .frame(maxWidth: 30)
   }
 }
 
