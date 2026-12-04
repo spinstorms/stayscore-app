@@ -20,6 +20,23 @@ func liveFit(_ img: UIImage?, maxPx: CGFloat) -> UIImage? {
 }
 func liveLogo(_ key: String?) -> UIImage? { liveFit(SharedArtwork.logo(key), maxPx: 150) }
 
+/// Hotel check-in / check-out countdowns tick in hours and minutes, no seconds (Oliver 4 Dec: "we can keep that to
+/// hrs and mins"). Flights keep Apple's second-by-second timer. A Live Activity can't run its own clock, and every
+/// system minute-precision style spells the units out, so: iOS 18+ "2 hours, 29 minutes" (fields: 2) or "2 hours"
+/// (fields: 1, for the compact island), updating each minute; older iOS: the system's relative style.
+struct StayCountdown: View {
+  let goal: Date
+  var fields: Int = 2
+  var body: some View {
+    let end = max(Date().addingTimeInterval(1), goal)
+    if #available(iOS 18.0, *) {
+      Text(.currentDate, format: .offset(to: end, allowedFields: [.day, .hour, .minute], maxFieldCount: fields, sign: .never))
+    } else {
+      Text(end, style: .relative)
+    }
+  }
+}
+
 // Apple's limited-width rule (HIG Live Activities): in landscape, on the Duo, or with two Live Activities, the
 // compact and minimal views must fit a 28 pt circle. This shows `short` there (iOS 27+, isDynamicIslandLimitedInWidth)
 // and `full` everywhere else. That's what cut "1:29:12" to "1:29:..." in the side island.
@@ -159,7 +176,7 @@ private struct CodeBlock: View {
         .font(.system(size: big, weight: .black, design: .rounded))
         .foregroundStyle(.white)
         .minimumScaleFactor(0.7)
-        .lineLimit(1)
+        .lineLimit(1).minimumScaleFactor(0.7)
       if let time {
         Text(time)
           .font(.system(size: 13, weight: .bold, design: .rounded))
@@ -170,7 +187,7 @@ private struct CodeBlock: View {
         Text(city)
           .font(.system(size: 11, weight: .semibold))
           .foregroundStyle(LiveBrand.sand)
-          .lineLimit(1)
+          .lineLimit(1).minimumScaleFactor(0.7)
       }
     }
   }
@@ -186,9 +203,11 @@ private struct PhotoBackdrop: View {
     ZStack {
       LiveBrand.espresso
       if full, let image {
+        // softly blurred so the board and text sit on calm colour, not a busy scene (Oliver 4 Dec)
         Image(uiImage: image)
           .resizable()
           .scaledToFill()
+          .blur(radius: 5, opaque: true)
         LinearGradient(
           stops: [
             .init(color: .black.opacity(0.55), location: 0),
@@ -202,9 +221,10 @@ private struct PhotoBackdrop: View {
         Image(uiImage: image)
           .resizable()
           .scaledToFill()
-          .opacity(0.55)
+          .blur(radius: 4, opaque: true)
+          .opacity(0.8)
         LinearGradient(
-          colors: [LiveBrand.espresso.opacity(0.92), LiveBrand.espresso.opacity(0.55), LiveBrand.espresso.opacity(0.9)],
+          colors: [LiveBrand.espresso.opacity(0.85), LiveBrand.espresso.opacity(0.35), LiveBrand.espresso.opacity(0.8)],
           startPoint: .leading, endPoint: .trailing
         )
       }
@@ -222,6 +242,8 @@ private struct StatusPill: View {
       .foregroundStyle(.white)
       .padding(.horizontal, 7).padding(.vertical, 3)
       .background(color, in: Capsule())
+      // pills are short words: they keep their size and the text beside them gives way (no "STAYO…" on the Duo's outer screen)
+      .fixedSize().layoutPriority(1)
   }
 }
 
@@ -299,15 +321,16 @@ private struct PhotoRing: View {
       Group {
         // compact island: the airline's logo on white (then the hotel's), so you see whose flight it is at a glance
         // compact island + minimal (approved 4 Dec): the destination's flag, as text so it's always sharp
-        if showLogo, let flag = m.a.destFlag, !flag.isEmpty {
-          ZStack {
-            Color.black
-            Text(flag).font(.system(size: size * 0.56))
-          }
-        } else if showLogo, let logo = liveLogo(m.a.airlineLogoKey) ?? liveLogo(m.a.hotelLogoKey) {
+        // Oliver 4 Dec: the airline's logo, not the flag, is what you want to see up there; the flag is the fallback
+        if showLogo, let logo = liveLogo(m.a.airlineLogoKey) {
           ZStack {
             Color.white
             Image(uiImage: logo).resizable().scaledToFit().padding(size * 0.12)
+          }
+        } else if showLogo, let flag = m.a.destFlag, !flag.isEmpty {
+          ZStack {
+            Color.black
+            Text(flag).font(.system(size: size * 0.56))
           }
         // a small copy: the island draws in a tight memory budget and left the 640 px photo blank (Oliver 4 Dec)
         } else if let img = liveFit(m.photo, maxPx: 72) {
@@ -345,6 +368,7 @@ private struct BareLogo: View {
     } else {
       Image(uiImage: image).renderingMode(.template).resizable().scaledToFit().frame(height: height)
         .foregroundStyle(.white)
+        .shadow(color: .black.opacity(0.4), radius: 2, y: 1) // as in the mock-ups: white mark, soft shadow, no plate
     }
   }
 }
@@ -362,7 +386,7 @@ private struct FlightPhotoLockScreen: View {
       // 1. header: airline mark + flight number, the small StayOdds key on the right
       HStack(spacing: 7) {
         if let logo = liveLogo(m.a.airlineLogoKey) {
-          BareLogo(image: logo, height: 14)
+          BareLogo(image: logo, height: 15)
         }
         Text(flightNo).font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.85))
         Spacer(minLength: 4)
@@ -394,7 +418,7 @@ private struct FlightPhotoLockScreen: View {
           .frame(maxWidth: 70, alignment: .leading)
         if let home = m.s.homeArrive {
           Text("· \(home.replacingOccurrences(of: " at home", with: " home"))").font(.system(size: 13, weight: .medium))
-            .foregroundStyle(.white.opacity(0.75)).lineLimit(1)
+            .foregroundStyle(.white.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.7)
         }
         Spacer(minLength: 0)
       }
@@ -442,7 +466,7 @@ private struct FlightLockScreen: View {
       HStack(spacing: 6) {
         // the airline's and the aircraft maker's own logos instead of a generic plane, when bundled
         if liveLogo(m.a.airlineLogoKey) != nil || liveLogo(m.a.aircraftLogoKey) != nil {
-          FlightLogoStrip(airlineKey: m.a.airlineLogoKey, aircraftKey: m.a.aircraftLogoKey, aircraft: nil, height: 12)
+          FlightLogoStrip(airlineKey: m.a.airlineLogoKey, aircraftKey: m.a.aircraftLogoKey, aircraft: nil, height: 15)
         } else {
           Image(systemName: "airplane")
             .font(.system(size: 11, weight: .black))
@@ -451,7 +475,7 @@ private struct FlightLockScreen: View {
         Text([m.a.flightCode, m.a.tripName.replacingOccurrences(of: " · demo", with: "")].compactMap { $0 }.joined(separator: " · ").uppercased())
           .font(.system(size: 11, weight: .heavy))
           .foregroundStyle(LiveBrand.apricot)
-          .lineLimit(1)
+          .lineLimit(1).minimumScaleFactor(0.7)
         Spacer(minLength: 4)
         if m.s.hasStarlink { StatusPill(text: "Starlink", color: LiveBrand.emerald) }
         StatusPill(text: m.isDemo ? "Demo" : (m.beforeDeparture ? "On time" : "In the air"), color: m.isDemo ? LiveBrand.coral : LiveBrand.emerald)
@@ -477,13 +501,13 @@ private struct FlightLockScreen: View {
             Text(home)
               .font(.system(size: 11, weight: .bold))
               .foregroundStyle(LiveBrand.peach)
-              .lineLimit(1)
+              .lineLimit(1).minimumScaleFactor(0.7)
           }
           if let odds = m.s.stayOdds {
             Text(m.a.title.contains("→") ? "Next stay · \(odds)%" : "\(m.a.title) · \(odds)%")
               .font(.system(size: 11, weight: .semibold))
               .foregroundStyle(.white.opacity(0.8))
-              .lineLimit(1)
+              .lineLimit(1).minimumScaleFactor(0.7)
           }
         }
       }
@@ -517,22 +541,22 @@ private struct StayLockScreen: View {
       VStack(alignment: .leading, spacing: 3) {
         HStack(spacing: 5) {
           if m.isFlight, let logo = liveLogo(m.a.airlineLogoKey) {
-            BareLogo(image: logo, height: 12)
+            BareLogo(image: logo, height: 15)
           } else {
             Image(systemName: m.isFlight ? "airplane" : "car.fill")
               .font(.system(size: 11, weight: .black))
           }
-          Text(m.a.tripName.uppercased()).font(.system(size: 11, weight: .heavy)).lineLimit(1)
+          Text(m.a.tripName.uppercased()).font(.system(size: 11, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.7)
         }
         .foregroundStyle(LiveBrand.apricot)
         Text(m.a.title)
           .font(.system(size: 16, weight: .black))
           .foregroundStyle(.white)
-          .lineLimit(1)
+          .lineLimit(1).minimumScaleFactor(0.7)
         Text(m.s.subtitle)
           .font(.system(size: 11.5, weight: .semibold))
           .foregroundStyle(.white.opacity(0.75))
-          .lineLimit(1)
+          .lineLimit(1).minimumScaleFactor(0.7)
         HStack(alignment: .firstTextBaseline, spacing: 6) {
           Text(m.s.statusLabel.uppercased())
             .font(.system(size: 11, weight: .heavy))
@@ -578,7 +602,7 @@ private struct BoardingLockScreen: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
       HStack(spacing: 7) {
-        if let logo = liveLogo(m.a.airlineLogoKey) { BareLogo(image: logo, height: 14) }
+        if let logo = liveLogo(m.a.airlineLogoKey) { BareLogo(image: logo, height: 15) }
         Text(flightNo).font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.85))
         Text("\(m.a.fromCode ?? "") → \(m.a.toCode ?? "")").font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.7))
         Spacer(minLength: 4)
@@ -593,7 +617,7 @@ private struct BoardingLockScreen: View {
         Spacer(minLength: 8)
         VStack(alignment: .trailing, spacing: 3) {
           Text([m.a.seat.map { "Seat \($0)" }, m.a.terminal.map { "Terminal \($0)" }].compactMap { $0 }.joined(separator: " · "))
-            .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+            .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.7)
           HStack(spacing: 5) {
             Text("Departs in").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
             Text(timerInterval: Date()...max(Date(), m.depart ?? m.s.targetDate), countsDown: true)
@@ -616,19 +640,19 @@ private struct LandedLockScreen: View {
       VStack(alignment: .leading, spacing: 3) {
         HStack(spacing: 5) {
           Image(systemName: "airplane.arrival").font(.system(size: 11, weight: .black))
-          Text("LANDED · \(m.a.flightCode ?? "")").font(.system(size: 11, weight: .heavy)).lineLimit(1)
+          Text("LANDED · \(m.a.flightCode ?? "")").font(.system(size: 11, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.7)
         }
         .foregroundStyle(LiveBrand.emerald)
         Text("Welcome to \(m.a.toCity ?? m.a.toCode ?? "")")
           .font(.system(size: 22, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
         if let t = m.a.arriveTime {
           Text("Landed \(t) local\(m.s.homeArrive.map { " · \($0)" } ?? "")")
-            .font(.system(size: 12, weight: .semibold)).foregroundStyle(LiveBrand.peach).lineLimit(1)
+            .font(.system(size: 12, weight: .semibold)).foregroundStyle(LiveBrand.peach).lineLimit(1).minimumScaleFactor(0.7)
         }
         HStack(spacing: 5) {
           Image(systemName: "location.fill").font(.system(size: 11, weight: .bold))
           Text(m.a.title.contains("→") ? "Tap for directions to your hotel" : "\(m.a.title)\(m.s.stayOdds.map { " · \($0)%" } ?? "") · tap for directions")
-            .font(.system(size: 11.5, weight: .bold)).lineLimit(1)
+            .font(.system(size: 11.5, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
         }
         .foregroundStyle(.white.opacity(0.85))
       }
@@ -647,12 +671,29 @@ private struct NightsLockScreen: View {
     let i = min(n, max(1, m.s.nightIndex ?? 1))
     VStack(alignment: .leading, spacing: 6) {
       HStack(spacing: 6) {
-        Image(systemName: "moon.stars.fill").font(.system(size: 11, weight: .black)).foregroundStyle(LiveBrand.apricot)
-        Text("NIGHT \(i) OF \(n) · \(m.a.tripName.uppercased())").font(.system(size: 11, weight: .heavy)).foregroundStyle(LiveBrand.apricot).lineLimit(1)
+        // the hotel's own logo in white on the photo, as in the mock-up (Soneva on the Night 2 of 3 card)
+        if let logo = liveLogo(m.a.hotelLogoKey) {
+          BareLogo(image: logo, height: 26).frame(maxWidth: 90, alignment: .leading)
+        } else {
+          Image(systemName: "moon.stars.fill").font(.system(size: 11, weight: .black)).foregroundStyle(LiveBrand.apricot)
+        }
+        // never "GRAND ASI…" (Oliver: no truncation): the trip name goes first when it doesn't fit, then "NIGHT 1 OF 3"
+        ViewThatFits(in: .horizontal) {
+          Text("NIGHT \(i) OF \(n) · \(m.a.tripName.uppercased())").fixedSize()
+          Text("NIGHT \(i) OF \(n)").fixedSize()
+          Text("NIGHT \(i)/\(n)").fixedSize()
+        }
+        .font(.system(size: 11, weight: .heavy)).foregroundStyle(LiveBrand.apricot)
         Spacer()
-        if let odds = m.s.stayOdds { StatusPill(text: "\(odds)% StayOdds") }
+        if let odds = m.s.stayOdds {
+          // narrow Lock Screens (the Duo closed): "94%" alone rather than a cut-off "94% STAYO…"
+          ViewThatFits(in: .horizontal) {
+            StatusPill(text: "\(odds)% StayOdds")
+            StatusPill(text: "\(odds)%")
+          }.layoutPriority(1)
+        }
       }
-      Text(m.a.title).font(.system(size: 20, weight: .black)).foregroundStyle(.white).lineLimit(1)
+      Text(m.a.title).font(.system(size: 20, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
       HStack(alignment: .center) {
         HStack(spacing: 5) {
           ForEach(1...min(n, 10), id: \.self) { k in
@@ -662,8 +703,9 @@ private struct NightsLockScreen: View {
         Spacer()
         VStack(alignment: .trailing, spacing: 0) {
           Text(m.s.statusLabel.uppercased()).font(.system(size: 11, weight: .heavy)).foregroundStyle(LiveBrand.sand)
-          Text(timerInterval: Date()...max(Date(), m.s.targetDate), countsDown: true)
+          StayCountdown(goal: m.s.targetDate)
             .font(.system(size: 18, weight: .black, design: .rounded)).foregroundStyle(.white).monospacedDigit()
+            .multilineTextAlignment(.trailing)
         }
       }
     }
@@ -679,8 +721,16 @@ private struct CheckInLockScreen: View {
     let n = m.a.nights ?? 0
     VStack(alignment: .leading, spacing: 5) {
       HStack(spacing: 6) {
-        Image(systemName: "key.fill").font(.system(size: 11, weight: .black)).foregroundStyle(LiveBrand.apricot)
-        Text("CHECK-IN · \(m.a.tripName.uppercased())").font(.system(size: 11, weight: .heavy)).foregroundStyle(LiveBrand.apricot).lineLimit(1)
+        if let logo = liveLogo(m.a.hotelLogoKey) {
+          BareLogo(image: logo, height: 26).frame(maxWidth: 90, alignment: .leading)
+        } else {
+          Image(systemName: "key.fill").font(.system(size: 11, weight: .black)).foregroundStyle(LiveBrand.apricot)
+        }
+        ViewThatFits(in: .horizontal) {
+          Text("CHECK-IN · \(m.a.tripName.uppercased())").fixedSize()
+          Text("CHECK-IN").fixedSize()
+        }
+        .font(.system(size: 11, weight: .heavy)).foregroundStyle(LiveBrand.apricot)
         Spacer(minLength: 4)
         if let odds = m.s.stayOdds {
           Text("\(odds)%")
@@ -695,10 +745,11 @@ private struct CheckInLockScreen: View {
       Text(m.a.title)
         .font(.system(size: 21, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
       HStack(alignment: .firstTextBaseline) {
-        Text(m.s.subtitle).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(.white.opacity(0.8)).lineLimit(1)
+        Text(m.s.subtitle).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(.white.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.7)
         Spacer()
-        Text(timerInterval: Date()...max(Date(), m.s.targetDate), countsDown: true)
+        StayCountdown(goal: m.s.targetDate)
           .font(.system(size: 20, weight: .black, design: .rounded)).foregroundStyle(LiveBrand.apricot).monospacedDigit()
+          .multilineTextAlignment(.trailing) // timer text takes all the width it can; keep the digits on the right
       }
       if n > 0 {
         HStack(spacing: 4) {
@@ -770,7 +821,13 @@ struct StayOddsTripLiveActivity: Widget {
           } else if m.hasRoute {
             CodeBlock(code: m.a.toCode ?? "", time: m.a.arriveTime, city: nil, alignment: .trailing, big: 22)
               .padding(.trailing, 6)
-          } else if let odds = m.s.stayOdds {
+          } else if !m.isFlight, let logo = liveLogo(m.a.hotelLogoKey) {
+            // hotel cards: the brand logo, big, in the space right of the island (Oliver 4 Dec: "the hotel logos
+            // could be bigger because there's a lot of wasted space there")
+            BareLogo(image: logo, height: 42)
+              .frame(maxWidth: 120, maxHeight: 52, alignment: .trailing)
+              .padding(.trailing, 6).padding(.top, 4)
+          } else if m.isFlight, let odds = m.s.stayOdds {
             VStack(alignment: .trailing, spacing: 0) {
               Text("\(odds)%")
                 .font(.system(size: 24, weight: .black, design: .rounded))
@@ -783,17 +840,17 @@ struct StayOddsTripLiveActivity: Widget {
           if cplus {
             VStack(alignment: .leading, spacing: 1) {
               Text([m.a.flightCode?.components(separatedBy: " · ").first, m.a.toCity.map { "TO \($0)" }, m.isDemo ? "DEMO" : nil].compactMap { $0 }.joined(separator: " · ").uppercased())
-                .font(.system(size: 11, weight: .heavy)).foregroundStyle(LiveBrand.amber).lineLimit(1)
+                .font(.system(size: 11, weight: .heavy)).foregroundStyle(LiveBrand.amber).lineLimit(1).minimumScaleFactor(0.7)
               Text("\(m.a.fromCode ?? "") → \(m.a.toCode ?? "")")
-                .font(.system(size: 20, weight: .black)).foregroundStyle(.white).lineLimit(1)
+                .font(.system(size: 20, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
               if let hotel = m.a.hotelName, let odds = m.s.stayOdds {
                 HStack(spacing: 5) {
                   // the destination hotel's brand logo on a white plate, then name and score
                   if let logo = liveLogo(m.a.hotelLogoKey) {
-                    BareLogo(image: logo, height: 10)
+                    BareLogo(image: logo, height: 14)
                   }
                   (Text("\(hotel) · ").foregroundColor(LiveBrand.sand) + Text("\(odds)%").foregroundColor(LiveBrand.apricot))
-                    .font(.system(size: 11, weight: .bold)).lineLimit(1)
+                    .font(.system(size: 11, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
                 }
               }
             }
@@ -803,10 +860,22 @@ struct StayOddsTripLiveActivity: Widget {
               .font(.system(size: 11, weight: .heavy))
               .foregroundStyle(LiveBrand.apricot)
           } else {
-            Text(m.a.title)
-              .font(.system(size: 14, weight: .black))
-              .foregroundStyle(.white)
-              .lineLimit(1)
+            // hotel cards: the brand logo above the hotel name, as in the mock-ups (Oliver 4 Dec: "the logo in the
+            // live activity when expanded")
+            VStack(alignment: .leading, spacing: 4) {
+              Text(m.a.title)
+                .font(.system(size: 16, weight: .black))
+                .foregroundStyle(.white)
+                .lineLimit(1).minimumScaleFactor(0.7)
+              if !m.s.subtitle.isEmpty {
+                Text(m.s.subtitle)
+                  .font(.system(size: 11, weight: .semibold))
+                  .foregroundStyle(LiveBrand.sand)
+                  .lineLimit(1).minimumScaleFactor(0.7)
+              }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 6)
           }
         }
         DynamicIslandExpandedRegion(.bottom) {
@@ -818,15 +887,26 @@ struct StayOddsTripLiveActivity: Widget {
               Text(m.hasRoute ? (m.beforeDeparture ? "Departs in" : "Lands in") : m.s.statusLabel.capitalized)
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(LiveBrand.sand)
-              Text(timerInterval: Date()...max(Date(), m.hasRoute && m.beforeDeparture ? (m.depart ?? m.s.targetDate) : m.s.targetDate), countsDown: true)
+              Group {
+                if m.hasRoute {
+                  Text(timerInterval: Date()...max(Date(), m.beforeDeparture ? (m.depart ?? m.s.targetDate) : m.s.targetDate), countsDown: true)
+                } else {
+                  StayCountdown(goal: m.s.targetDate)
+                }
+              }
                 .font(.system(size: 15, weight: .black, design: .rounded))
                 .foregroundStyle(.white)
                 .monospacedDigit()
               Spacer()
               if let home = m.s.homeArrive {
-                Text(home).font(.system(size: 11, weight: .bold)).foregroundStyle(LiveBrand.peach).lineLimit(1)
+                Text(home).font(.system(size: 11, weight: .bold)).foregroundStyle(LiveBrand.peach).lineLimit(1).minimumScaleFactor(0.7)
               } else if m.s.hasStarlink {
                 Text("Starlink").font(.system(size: 11, weight: .bold)).foregroundStyle(LiveBrand.emerald)
+              } else if !m.hasRoute, let odds = m.s.stayOdds {
+                // hotel cards: the score sits on the countdown line, so it never competes with the logo and name
+                (Text("\(odds)%").font(.system(size: 18, weight: .black, design: .rounded)).foregroundColor(LiveBrand.apricot)
+                 + Text(" STAYODDS").font(.system(size: 11, weight: .heavy)).foregroundColor(LiveBrand.sand))
+                  .lineLimit(1).minimumScaleFactor(0.7)
               }
             }
           }
@@ -840,6 +920,12 @@ struct StayOddsTripLiveActivity: Widget {
             .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: 28)
         } else if cplus || m.hasRoute {
           PhotoRing(m: m, size: 26, line: 2.5, showLogo: true)
+        } else if !m.isFlight, let img = liveFit(m.photo, maxPx: 72) {
+          // hotels (Oliver 4 Dec): the hotel's own photo in a coral ring, not a generic key / moon icon
+          Image(uiImage: img).resizable().scaledToFill()
+            .frame(width: 22, height: 22).clipShape(Circle())
+            .overlay(Circle().stroke(LiveBrand.coral, lineWidth: 2).padding(-2))
+            .padding(2)
         } else {
         Image(systemName: m.phase == "checkin" ? "key.fill" : m.phase == "stay" ? "moon.stars.fill" : m.phase == "landed" ? "airplane.arrival" : m.isFlight ? "airplane" : "building.2.fill")
           .font(.system(size: 12, weight: .black))
@@ -868,15 +954,15 @@ struct StayOddsTripLiveActivity: Widget {
             Text("\(mins)m").font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(LiveBrand.sand)
           }
           .monospacedDigit()
-          .lineLimit(1)
+          .lineLimit(1).minimumScaleFactor(0.7)
           .frame(width: 44, alignment: .trailing)
-        } else if goal.timeIntervalSinceNow < 60 * 60 {
+        } else if m.hasRoute, goal.timeIntervalSinceNow < 60 * 60 {
           // the last hour: Apple's own timer ticks by itself, minutes and seconds, big
           Text(timerInterval: Date()...goal, pauseTime: nil, countsDown: true, showsHours: false)
             .font(.system(size: 13, weight: .black, design: .rounded))
             .foregroundStyle(tint)
             .monospacedDigit()
-            .lineLimit(1)
+            .lineLimit(1).minimumScaleFactor(0.7)
             .multilineTextAlignment(.trailing)
             .frame(width: 44, alignment: .trailing)
         } else {
@@ -885,19 +971,27 @@ struct StayOddsTripLiveActivity: Widget {
             Text(clock)
               .font(.system(size: 14, weight: .black, design: .rounded))
               .foregroundStyle(tint)
+              .minimumScaleFactor(0.7) // shrink, never "15:..." (Oliver 4 Dec, sim on iPhone 17 Pro)
           } else {
             Text(goal, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
               .font(.system(size: 14, weight: .black, design: .rounded))
               .foregroundStyle(tint)
+              .minimumScaleFactor(0.7)
           }
-          Text(timerInterval: Date()...goal, countsDown: true)
+          Group {
+            if m.hasRoute { Text(timerInterval: Date()...goal, countsDown: true) } else { StayCountdown(goal: goal, fields: 1) }
+          }
             .font(.system(size: 9.5, weight: .bold, design: .rounded)) // island compact: the one small line Apple allows ("sparingly")
             .foregroundStyle(LiveBrand.sand)
             .multilineTextAlignment(.trailing)
         }
         .monospacedDigit()
-        .lineLimit(1)
-        .frame(width: 44, alignment: .trailing)
+        .lineLimit(1).minimumScaleFactor(0.7)
+        // The island is centred on the camera, so its width is the cutout plus twice the wider side: a fixed 52 pt
+        // made every compact island wide (Oliver 4 Dec: "a lot of extra space unused"). Hotels hug their text;
+        // the live countdowns ask for their widest possible text, so hugging them stretched the island edge to edge:
+        // a frame it is, 42 pt for hotels ("15:00" over "2 hours"), 44 pt for flights, scale-to-fit, never "15:..."
+        .frame(width: m.hasRoute ? 44 : 42, alignment: .trailing)
         }
         }
         } short: {
@@ -914,6 +1008,10 @@ struct StayOddsTripLiveActivity: Widget {
           }
           .progressViewStyle(.circular)
           .tint(LiveBrand.coral)
+        } else if !m.isFlight, let img = liveFit(m.photo, maxPx: 64) {
+          Image(uiImage: img).resizable().scaledToFill()
+            .frame(width: 20, height: 20).clipShape(Circle())
+            .overlay(Circle().stroke(LiveBrand.coral, lineWidth: 2).padding(-1.5))
         } else {
           Image(systemName: m.isFlight ? "airplane" : "sparkles")
             .font(.system(size: 12, weight: .bold))

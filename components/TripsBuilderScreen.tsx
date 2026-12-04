@@ -3,7 +3,7 @@ import { SyncShareModal } from './SyncShareModal';
 import { SmoothShade } from './SmoothShade';
 import { openExternalUrl } from '../lib/api';
 import { buildFlightStatusUrl, checkStarlinkStatus } from '../lib/flights';
-import { resyncWidgetsAndWatch, setMapBottomInset, saveStaySchedule, startAndroidLiveFlightNotification, startTripLiveActivity, widgetImageKey } from '../lib/widgetSync';
+import { resyncWidgetsAndWatch, setMapBottomInset, saveStaySchedule, widgetCity, widgetLogoKey, startAndroidLiveFlightNotification, startTripLiveActivity, widgetImageKey } from '../lib/widgetSync';
 import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
@@ -731,7 +731,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       schedule.map((s) => ({
         hotelId: s.hotel.id,
         name: s.hotel.name,
-        location: s.hotel.location,
+        location: [widgetCity(s.hotel.location, s.hotel.country), s.hotel.country].filter(Boolean).join(', '),
         odds: computeStayOdds(s.hotel).greatStayOdds,
         checkIn: s.checkIn,
         checkOut: s.checkOut,
@@ -1515,6 +1515,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             })()
           : {}),
         imageKey: widgetImageKey(next.hotel.id),
+        // the hotel's logo on the check-in / stay card, white on the photo (Oliver 4 Dec)
+        hotelLogoKey: widgetLogoKey(next.hotel.brand),
         nights: next.nights,
         seat: flying ? leg?.seat : undefined,
         terminal: flying ? leg?.terminal : undefined,

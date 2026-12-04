@@ -203,7 +203,7 @@ class NearMeWidgetProvider : AppWidgetProvider() {
       }
     }
 
-    applyBackdrop(views, context, top?.optString("imageKey"), regionArtFor(context, top?.optString("regionKey"), R.drawable.widget_maldives))
+    applyBackdrop(views, context, top?.optString("imageKey"), regionArtFor(context, top?.optString("regionKey"), R.drawable.widget_neutral))
     applyBrandLogo(views, context, top?.optString("logoKey"))
     views.setTextViewText(R.id.widget_eyebrow, "· BEST NEAR YOU")
     views.setTextViewText(R.id.widget_title, top?.optString("name")?.takeIf { it.isNotBlank() } ?: "Best odds near you")
@@ -275,7 +275,9 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
     val title = trip?.optString("name")?.takeIf { it.isNotBlank() } ?: "Plan your next trip"
     val days = if (trip != null && !trip.isNull("daysUntil")) trip.optInt("daysUntil") else -1
     val stopCount = trip?.optInt("stopCount", 5) ?: 5
-    val badge = if (days >= 0) "${days}d" else "${stopCount} stops"
+    // past 99 days count months, not three digits of days (same wording as the iPhone widgets, Oliver 4 Dec)
+    val months = if (days > 99) maxOf(4, Math.round(days / 30.44).toInt()) else -1
+    val badge = if (months > 0) "${months}mo" else if (days >= 0) "${days}d" else "${stopCount} stops"
 
     val tripScore = if (trip != null && !trip.isNull("tripScore")) trip.optInt("tripScore") else -1
     // the next leg belongs to the upcoming trip only
@@ -290,7 +292,8 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
         setSpan(android.text.style.TypefaceSpan("monospace"), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
       }
-      if (days >= 0) { append("In "); amber("$days"); append(" days · $stopCount stops") }
+      if (months > 0) { append("In "); amber("$months"); append(" months · $stopCount stops") }
+      else if (days >= 0) { append("In "); amber("$days"); append(if (days == 1) " day · $stopCount stops" else " days · $stopCount stops") }
       else append("$stopCount stops planned")
       if (tripScore > 0) append(" · Trip score $tripScore%")
       if (nextLeg != null) {
@@ -319,7 +322,7 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
       }
     }
 
-    applyBackdrop(views, context, trip?.optString("imageKey"), regionArtFor(context, trip?.optString("regionKey"), R.drawable.widget_maldives))
+    applyBackdrop(views, context, trip?.optString("imageKey"), regionArtFor(context, trip?.optString("regionKey"), R.drawable.widget_neutral))
     applyBrandLogo(views, context, trip?.optJSONArray("stops")?.optJSONObject(0)?.optString("logoKey"))
     applyFlightLogos(views, context, nextLeg)
     views.setTextViewText(R.id.widget_eyebrow, "· TRIP PLANNER")
@@ -446,7 +449,7 @@ class PinnedHotelWidgetProvider : AppWidgetProvider() {
       "$country${if (gap.isNotEmpty()) " · $gap" else ""}"
     }
 
-    applyBackdrop(views, context, hotel?.optString("imageKey"), regionArtFor(context, hotel?.optString("regionKey"), R.drawable.widget_bora_bora))
+    applyBackdrop(views, context, hotel?.optString("imageKey"), regionArtFor(context, hotel?.optString("regionKey"), R.drawable.widget_neutral))
     applyBrandLogo(views, context, hotel?.optString("logoKey"))
     views.setTextViewText(R.id.widget_eyebrow, "· SCORECARD")
     views.setTextViewText(R.id.widget_title, name)
@@ -498,7 +501,7 @@ class ShortlistWatchlistWidgetProvider : AppWidgetProvider() {
     }
 
     val firstSaved = list?.optJSONObject(0)
-    applyBackdrop(views, context, firstSaved?.optString("imageKey"), regionArtFor(context, firstSaved?.optString("regionKey"), R.drawable.widget_seychelles))
+    applyBackdrop(views, context, firstSaved?.optString("imageKey"), regionArtFor(context, firstSaved?.optString("regionKey"), R.drawable.widget_neutral))
     applyBrandLogo(views, context, firstSaved?.optString("logoKey"))
     views.setTextViewText(R.id.widget_eyebrow, "· WATCHLIST")
     views.setTextViewText(R.id.widget_title, "Top Saved Resorts")
@@ -532,7 +535,9 @@ class LatestFilmedWidgetProvider : AppWidgetProvider() {
     val odds = if (film != null && !film.isNull("stayOdds")) "${film.optInt("stayOdds")}%" else "▶"
     val link = film?.optString("deepLink")?.takeIf { it.isNotBlank() } ?: "stayodds://watch"
 
-    views.setImageViewResource(R.id.widget_bg_art, R.drawable.widget_bali)
+    // the film's own hotel photo when it's saved, else the brand colour (no stand-in Bali beach, Oliver 4 Dec)
+    val filmId = film?.optString("hotelId")?.takeIf { it.isNotBlank() }
+    applyBackdrop(views, context, filmId?.let { "h_" + it.replace(Regex("[^A-Za-z0-9_-]"), "_").take(70) }, R.drawable.widget_neutral)
     views.setTextViewText(R.id.widget_eyebrow, "· NEW FILM")
     views.setTextViewText(R.id.widget_title, title)
     views.setTextViewText(R.id.widget_badge, odds)
@@ -584,7 +589,7 @@ class DriveHotelWidgetProvider : AppWidgetProvider() {
       if (stop == null && stops.length() > 0) stop = stops.getJSONObject(0)
     }
     val name = stop?.optString("name")?.takeIf { it.isNotBlank() } ?: "Your next hotel"
-    applyBackdrop(views, context, stop?.optString("imageKey"), regionArtFor(context, stop?.optString("regionKey"), R.drawable.widget_maldives))
+    applyBackdrop(views, context, stop?.optString("imageKey"), regionArtFor(context, stop?.optString("regionKey"), R.drawable.widget_neutral))
     applyBrandLogo(views, context, stop?.optString("logoKey"))
     views.setTextViewText(R.id.widget_eyebrow, "· DRIVE TO YOUR HOTEL")
     views.setTextViewText(R.id.widget_title, name)

@@ -10,7 +10,17 @@ import ActivityKit
 #if canImport(CoreSpotlight)
 import CoreSpotlight
 import UniformTypeIdentifiers
+
 #endif
+
+/// JS numbers reach Swift as Double (or NSNumber), so `as? Int` dropped the score, nights and night index from
+/// every Live Activity (Oliver 4 Dec: no StayOdds % on the hotel card). Accepts Int, Double and NSNumber.
+func liveInt(_ v: Any?) -> Int? {
+  if let i = v as? Int { return i }
+  if let d = v as? Double, d.isFinite { return Int(d.rounded()) }
+  if let n = v as? NSNumber { return n.intValue }
+  return nil
+}
 
 private struct SpotlightHotelDTO: Decodable {
   let id: String
@@ -334,7 +344,7 @@ public class StayOddsWidgetBridgeModule: Module {
         let flightCode = payload["flightCode"] as? String
         let mode = (payload["mode"] as? String) ?? "flight"
         let deepLink = (payload["deepLink"] as? String) ?? "stayodds://trips"
-        let stayOdds = payload["stayOdds"] as? Int
+        let stayOdds = liveInt(payload["stayOdds"])
         let hasStarlink = (payload["hasStarlink"] as? Bool) ?? false
         let statusLabel = (payload["statusLabel"] as? String) ?? "LIVE"
         let targetMs = (payload["targetTimestampMs"] as? Double) ?? (Date().addingTimeInterval(3600 * 4).timeIntervalSince1970 * 1000.0)
@@ -356,7 +366,7 @@ public class StayOddsWidgetBridgeModule: Module {
           arriveTime: str("arriveTime"),
           imageKey: str("imageKey"),
           regionKey: str("regionKey"),
-          nights: payload["nights"] as? Int,
+          nights: liveInt(payload["nights"]),
           seat: str("seat"),
           terminal: str("terminal"),
           arrival: str("arrival"),
@@ -377,7 +387,7 @@ public class StayOddsWidgetBridgeModule: Module {
           arriveAt: date("arriveAtMs"),
           homeArrive: str("homeArrive"),
           phase: str("phase"),
-          nightIndex: payload["nightIndex"] as? Int,
+          nightIndex: liveInt(payload["nightIndex"]),
           gate: str("gate")
         )
         // a flight goes stale when it lands, which flips the card to "Welcome to …" even if the app isn't opened
@@ -412,20 +422,31 @@ public class StayOddsWidgetBridgeModule: Module {
         var st = activity.content.state
         if let v = str("subtitle") { st.subtitle = v }
         if let v = date("targetTimestampMs") { st.targetDate = v }
-        if let v = payload["stayOdds"] as? Int { st.stayOdds = v }
+        if let v = liveInt(payload["stayOdds"]) { st.stayOdds = v }
         if let v = payload["hasStarlink"] as? Bool { st.hasStarlink = v }
         if let v = str("statusLabel") { st.statusLabel = v }
         if let v = date("departAtMs") { st.departAt = v }
         if let v = date("arriveAtMs") { st.arriveAt = v }
         if let v = str("homeArrive") { st.homeArrive = v }
         if let v = str("phase") { st.phase = v }
-        if let v = payload["nightIndex"] as? Int { st.nightIndex = v }
+        if let v = liveInt(payload["nightIndex"]) { st.nightIndex = v }
         if let v = str("gate") { st.gate = v }
         let alert: AlertConfiguration? = (payload["alertTitle"] as? String).map {
           AlertConfiguration(title: LocalizedStringResource(stringLiteral: $0), body: LocalizedStringResource(stringLiteral: (payload["alertBody"] as? String) ?? ""), sound: .default)
         }
         await activity.update(ActivityContent(state: st, staleDate: st.arriveAt ?? st.targetDate.addingTimeInterval(3600)), alertConfiguration: alert)
         return true
+      }
+      #endif
+      return false
+    }
+
+    // Is a StayOdds Live Activity really on the Lock Screen? The app used to trust its own timer, so after the card
+    // was swiped away (or the app reinstalled) it still said "Demo flight · live now" with nothing showing.
+    Function("liveActivityRunning") { () -> Bool in
+      #if canImport(ActivityKit)
+      if #available(iOS 16.2, *) {
+        return Activity<StayOddsTripAttributes>.activities.contains { $0.activityState == .active || $0.activityState == .stale }
       }
       #endif
       return false

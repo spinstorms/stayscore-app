@@ -239,15 +239,15 @@ async function readTripLegs(tripId: string | undefined, hotelIds: string[], byId
     const out: WidgetFlightSnapshot[] = [];
     const first = byId.get(baseHotelId(order[0]));
     const last = byId.get(baseHotelId(order[order.length - 1]));
-    if (meta.arrivalLeg && first) out.push(toLegSnapshot('arrival', meta.arrivalLeg, `→ ${first.location}`, home));
+    if (meta.arrivalLeg && first) out.push(toLegSnapshot('arrival', meta.arrivalLeg, `→ ${widgetCity(first.location, first.country) || first.country}`, home));
     for (let i = 0; i < order.length - 1; i++) {
       const leg = legs[`${order[i]}__${order[i + 1]}`];
       const from = byId.get(baseHotelId(order[i]));
       const to = byId.get(baseHotelId(order[i + 1]));
       if (!leg || !from || !to) continue;
-      out.push(toLegSnapshot(`${order[i]}__${order[i + 1]}`, leg, `${from.location} → ${to.location}`, home));
+      out.push(toLegSnapshot(`${order[i]}__${order[i + 1]}`, leg, `${widgetCity(from.location, from.country) || from.country} → ${widgetCity(to.location, to.country) || to.country}`, home));
     }
-    if (meta.departureLeg && last) out.push(toLegSnapshot('departure', meta.departureLeg, `${last.location} →`, home));
+    if (meta.departureLeg && last) out.push(toLegSnapshot('departure', meta.departureLeg, `${widgetCity(last.location, last.country) || last.country} →`, home));
     return out.slice(0, 10);
   } catch {
     return [];
@@ -453,6 +453,11 @@ function sharpen(url: string): string {
 }
 
 /** The best photo of the hotel itself for widgets: the site's card photo, the hotel's gallery, then its thumbnail. */
+/** True when the hotel has a real photo of its own (bundled in the app or online), not a placeholder. */
+function hasOwnPhoto(h: Hotel): boolean {
+  return Boolean(CARD_PHOTO_ASSETS[h.id]) || widgetPhotoUrl(h) != null;
+}
+
 export function widgetPhotoUrl(h: Hotel): string | null {
   if (CARD_PHOTO_ASSETS[h.id]) return `https://uncharteditinerary.com/assets/card-photos/${h.id}.webp`;
   const thumb = typeof h.thumbnail === 'string' ? h.thumbnail : '';
@@ -462,30 +467,29 @@ export function widgetPhotoUrl(h: Hotel): string | null {
 }
 
 /**
- * A photo for every country we have hotels in: the best-scoring hotel there that has a real photo. Used behind a
- * hotel that has no photo of its own, so an English hotel never shows the Maldives.
+ * Widgets have one short line for the place: just the town or city ("Chao Phraya River, Bangkok" → "Bangkok"),
+ * and nothing when that is the country itself (Singapore), so the line reads "Bangkok, Thailand" (Oliver 4 Dec).
  */
-let countryPhotoCache: { size: number; map: Map<string, string> } | null = null;
-function countryPhoto(hotels: Hotel[], country: string | undefined): string | null {
-  if (!country) return null;
-  if (!countryPhotoCache || countryPhotoCache.size !== hotels.length) {
-    const best = new Map<string, { score: number; url: string }>();
-    for (const h of hotels) {
-      const url = widgetPhotoUrl(h);
-      if (!url || !h.country) continue;
-      const score = computeStayOdds(h).greatStayOdds ?? 0;
-      const cur = best.get(h.country);
-      if (!cur || score > cur.score) best.set(h.country, { score, url });
-    }
-    countryPhotoCache = { size: hotels.length, map: new Map([...best].map(([k, v]) => [k, v.url])) };
-  }
-  return countryPhotoCache.map.get(country) ?? null;
+export function widgetCity(location: string, country: string): string {
+  const last = (location || '').split(/[,/]/).map((x) => x.trim()).filter(Boolean).pop() || '';
+  return last.toLowerCase() === (country || '').trim().toLowerCase() ? '' : last;
+}
+
+/**
+ * The hotel's own name for the widgets' one line: "The Sira, a Luxury Collection Resort & Spa" → "The Sira",
+ * "TA'AKTANA, a Luxury Collection Hotel" → "TA'AKTANA", so a name is never cut to "..." (Oliver 4 Dec).
+ * The app and website keep the full name.
+ */
+export function widgetName(name: string): string {
+  const short = (name || '').split(/,\s+an?\s+/i)[0].trim();
+  return short.length >= 3 ? short : name;
 }
 
 function visualFor(h: Hotel): WidgetVisual {
   return {
-    // every hotel gets a photo key: its own photo, or its country's (filled in by the image cache below)
-    imageKey: widgetImageKey(h.id),
+    // a photo key only when the hotel has a photo of its own; otherwise the widgets, Watch, CarPlay and Live Activities
+    // fall to its country's or region's bundled photo, never another hotel's or a stand-in beach (Oliver 4 Dec)
+    imageKey: hasOwnPhoto(h) ? widgetImageKey(h.id) : undefined,
     regionKey: widgetRegionKey(h),
     logoKey: widgetLogoKey(h.brand),
     brand: h.brand || undefined,
@@ -499,8 +503,8 @@ function hotelSnapshot(h: Hotel): WidgetHotelSnapshot {
   const gapLabel = delta != null ? (delta > 0 ? `+${delta} Guests` : delta < 0 ? `${delta} Gap` : 'Aligned') : null;
   return {
     id: h.id,
-    name: h.name,
-    location: h.location,
+    name: widgetName(h.name),
+    location: widgetCity(h.location, h.country),
     country: h.country,
     stayOdds: odds.greatStayOdds,
     guestScore: odds.guest100 ?? null,
@@ -523,8 +527,8 @@ function buildTripSnapshot(trip: TripCollection, hotels: Hotel[], byId: Map<stri
     .filter((h): h is Hotel => Boolean(h))
     .map((h) => ({
       id: h.id,
-      name: h.name,
-      location: h.location,
+      name: widgetName(h.name),
+      location: widgetCity(h.location, h.country),
       country: h.country,
       stayOdds: computeStayOdds(h).greatStayOdds,
       nights: 3,
@@ -580,7 +584,10 @@ export function buildWidgetSnapshot(args: {
   // 1. Next upcoming trip (and every other trip, for flipping on widgets and the Watch)
   // the built-in example trip is not the user's own trip, so widgets, Siri and the Watch never show it as "your next trip"
   const ownTrips = tripCollections.filter((t) => t.id !== 'trip_showcase_asia_maldives');
-  const firstTrip = ownTrips.find((t) => t.hotelIds.length > 0) ?? ownTrips[0];
+  // ...but with no trip of your own yet, the Trip widget shows the demo trip (with its hotel photos) instead of an
+  // empty "Plan a Trip" (Oliver 4 Dec). Only here: it never joins `trips`, so no check-in reminders for it.
+  const showcase = tripCollections.find((t) => t.id === 'trip_showcase_asia_maldives' && t.hotelIds.length > 0);
+  const firstTrip = ownTrips.find((t) => t.hotelIds.length > 0) ?? showcase ?? ownTrips[0];
   const upcomingTrip: WidgetTripSnapshot | null = firstTrip ? buildTripSnapshot(firstTrip, hotels, byId) : null;
   const trips = ownTrips
     .filter((t) => t.hotelIds.length > 0)
@@ -883,7 +890,7 @@ export async function syncWidgetsAndWatch(args: {
           await Promise.all(
             hotelsForPhotos.map(async (h) => {
               const bundledUrl = local ? await bundledPhotoFile(h.id) : null;
-              return { key: widgetImageKey(h.id), url: bundledUrl ?? widgetPhotoUrl(h) ?? countryPhoto(args.hotels, h.country) };
+              return { key: widgetImageKey(h.id), url: bundledUrl ?? widgetPhotoUrl(h) };
             })
           )
         ).filter((j): j is { key: string; url: string } => Boolean(j.url));
@@ -1067,6 +1074,7 @@ async function startStayLiveIfDue(): Promise<void> {
         statusLabel: 'CHECK-OUT',
         targetTimestampMs: end.getTime(),
         imageKey: widgetImageKey(r.hotelId),
+        hotelLogoKey: widgetLogoKey(lastArgs?.hotels.find((x) => x.id === r.hotelId)?.brand),
         regionKey: (() => {
           const h = lastArgs?.hotels.find((x) => x.id === r.hotelId);
           return h ? widgetRegionKey(h) : undefined;
@@ -1111,6 +1119,17 @@ export async function refreshLiveActivity(): Promise<void> {
     if (ok) await AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify({ ...p, phase }));
   } catch {
     // never interrupt the app
+  }
+}
+
+/** true/false when this build can ask iOS whether a StayOdds Live Activity is showing; null on builds that can't. */
+export function liveActivityRunningNow(): boolean | null {
+  if (Platform.OS !== 'ios') return null;
+  try {
+    const fn = (getNativeBridge() as { liveActivityRunning?: () => boolean } | null)?.liveActivityRunning;
+    return typeof fn === 'function' ? Boolean(fn()) : null;
+  } catch {
+    return null;
   }
 }
 

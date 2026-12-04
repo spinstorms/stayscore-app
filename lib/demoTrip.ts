@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform } from 'react-native';
 import type { TransportLeg, TripPlanMeta } from './tripExport';
 import { legPairKey } from './tripExport';
-import { cacheWidgetPhoto, endAndroidLiveFlightNotification, endTripLiveActivity, startAndroidLiveFlightNotification, startTripLiveActivity } from './widgetSync';
+import { cacheWidgetPhoto, endAndroidLiveFlightNotification, endTripLiveActivity, liveActivityRunningNow, startAndroidLiveFlightNotification, startTripLiveActivity } from './widgetSync';
 import { regionalPhotoUrl } from './regionalPhotos';
 
 /**
@@ -150,7 +150,16 @@ export async function endDemoLive(): Promise<void> {
 
 export async function demoLiveRunning(): Promise<boolean> {
   const v = await AsyncStorage.getItem(DEMO_LIVE_UNTIL_KEY).catch(() => null);
-  return Boolean(v && Number(v) > Date.now());
+  const timerSaysLive = Boolean(v && Number(v) > Date.now());
+  if (!timerSaysLive || Platform.OS !== 'ios') return timerSaysLive;
+  // builds with liveActivityRunning ask iOS whether the card is really there (swiped away, reinstalled); older
+  // builds (OTA) keep trusting the timer
+  const running = liveActivityRunningNow();
+  if (running === false) {
+    await AsyncStorage.removeItem(DEMO_LIVE_UNTIL_KEY).catch(() => undefined);
+    return false;
+  }
+  return true;
 }
 
 const demoListeners = new Set<() => void>();

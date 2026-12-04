@@ -12,7 +12,7 @@
     android:layout_height="match_parent"
     android:contentDescription="Resort photography"
     android:scaleType="centerCrop"
-    android:src="@drawable/widget_maldives" />
+    android:src="@drawable/widget_neutral" />
 
   <ImageView
     android:layout_width="match_parent"

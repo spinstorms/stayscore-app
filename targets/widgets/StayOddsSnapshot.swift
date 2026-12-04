@@ -267,11 +267,12 @@ public enum SharedArtwork {
     return bundled("region_\(k)", ext: "jpg") ?? bundled("widget_\(k)", ext: "jpg")
   }
 
-  /// hotel photo first, then the destination's photo, then the default Maldives artwork
-  public static func picture(imageKey: String?, regionKey: String?, fallback: String = "widget_maldives") -> UIImage? {
+  /// the hotel's own photo, then its country's or region's photo (75 bundled), and nothing else: never a stand-in
+  /// Maldives beach for somewhere that isn't the Maldives (Oliver 4 Dec). Callers draw the brand colour when nil.
+  public static func picture(imageKey: String?, regionKey: String?, fallback: String? = nil) -> UIImage? {
     if let img = cachedPhoto(imageKey) { return img }
     if let img = regionPhoto(regionKey) { return img }
-    return bundled(fallback, ext: "jpg")
+    return fallback.flatMap { bundled($0, ext: "jpg") }
   }
 
   public static func logo(_ key: String?) -> UIImage? {
