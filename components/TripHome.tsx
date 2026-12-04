@@ -198,6 +198,8 @@ export function TripHome() {
   const params = useLocalSearchParams<{ q?: string }>();
   const initial = typeof params.q === 'string' ? params.q : '';
   const [text, setText] = useState(initial);
+  // the hint is picked by the field's real width, so it's never cut to "3…" (Duo outer screen, 4 Dec)
+  const [searchW, setSearchW] = useState(0);
   const [query, setQuery] = useState(initial);
   const [limit, setLimit] = useState(SHOW);
   const [homeFeedTab, setHomeFeedTab] = useState<'top' | 'filmed'>('top');
@@ -577,7 +579,13 @@ export function TripHome() {
             value={text}
             onChangeText={setText}
             onSubmitEditing={() => run(text)}
-            placeholder={width < 430 ? t('Maldives in Jan, Bulgari, 3 Keys…') : t('Maldives in Jan, Bulgari, 3 MICHELIN Keys…')}
+            onLayout={(e) => setSearchW(e.nativeEvent.layout.width)}
+            placeholder={
+              searchW === 0 ? (width < 430 ? t('Maldives in Jan, Bulgari, 3 Keys…') : t('Maldives in Jan, Bulgari, 3 MICHELIN Keys…'))
+                : searchW >= 345 ? t('Maldives in Jan, Bulgari, 3 MICHELIN Keys…')
+                : searchW >= 280 ? t('Maldives in Jan, Bulgari, 3 Keys…')
+                : t('Maldives in Jan, Bulgari…')
+            }
             placeholderTextColor={isDark ? '#9A9084' : '#7D7166'}
             style={[styles.searchPillInput, { color: colors.inkPrimary }]}
             returnKeyType="go"
@@ -895,7 +903,7 @@ export function TripHome() {
                           </View>
                         </View>
                         <View style={{ zIndex: 2, backgroundColor: 'rgba(20,18,16,0.76)', borderRadius: 13, paddingHorizontal: 10, paddingVertical: 7 }}>
-                          <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }} numberOfLines={1}>
+                          <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>
                             {h.name}
                           </Text>
                           <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 11, fontWeight: '600' }} numberOfLines={1}>
@@ -932,7 +940,7 @@ export function TripHome() {
                           <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '900', letterSpacing: -0.3 }}>{odds}%</Text>
                         </View>
                         <View style={{ zIndex: 2, backgroundColor: 'rgba(20,18,16,0.72)', borderRadius: 11, paddingHorizontal: 9, paddingVertical: 5 }}>
-                          <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }} numberOfLines={1}>
+                          <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>
                             {h.name}
                           </Text>
                           <Text style={{ color: 'rgba(255,255,255,0.78)', fontSize: 11, fontWeight: '600' }} numberOfLines={1}>
@@ -1183,7 +1191,7 @@ export function TripHome() {
                               ) : null}
                             </View>
                             <View style={{ zIndex: 2, backgroundColor: 'rgba(20,18,16,0.76)', borderRadius: 13, paddingHorizontal: 10, paddingVertical: 6 }}>
-                              <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }} numberOfLines={1}>
+                              <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>
                                 {h.name}
                               </Text>
                               <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 11, fontWeight: '600' }} numberOfLines={1}>

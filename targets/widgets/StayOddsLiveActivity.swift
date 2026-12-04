@@ -18,6 +18,16 @@ func liveFit(_ img: UIImage?, maxPx: CGFloat) -> UIImage? {
   let k = maxPx / side
   return img.preparingThumbnail(of: CGSize(width: max(1, w * k), height: max(1, h * k))) ?? img
 }
+/// For photos cropped into a circle (scaledToFill): sized by the SHORT side, so the circle is never stretched.
+/// Fitting by the long side left a landscape photo 48 px tall in a 56 px ring: the blur Oliver saw (4 Dec).
+func liveFill(_ img: UIImage?, minPx: CGFloat) -> UIImage? {
+  guard let img else { return nil }
+  let w = img.size.width * img.scale, h = img.size.height * img.scale
+  let short = min(w, h)
+  guard short > minPx else { return img }
+  let k = minPx / short
+  return img.preparingThumbnail(of: CGSize(width: max(1, w * k), height: max(1, h * k))) ?? img
+}
 func liveLogo(_ key: String?) -> UIImage? { liveFit(SharedArtwork.logo(key), maxPx: 150) }
 
 /// Hotel check-in / check-out countdowns tick in hours and minutes, no seconds (Oliver 4 Dec: "we can keep that to
@@ -302,6 +312,44 @@ private struct StayOddsMark: View {
 
 /// The destination photo in a circle, with a coral ring that fills as the flight goes.
 @available(iOS 16.2, *)
+// The compact trailing view when the island is limited in width (the Duo's punch-hole island). Everything fits a
+// 28 pt slot: the night count, the clock time it happens, or the last hour's ticking minutes. Never "15:..."
+private struct DuoShortTrailing: View {
+  let m: LiveModel
+  let tint: Color
+  var body: some View {
+    let goal = max(Date(), m.hasRoute && m.beforeDeparture ? (m.depart ?? m.s.targetDate) : m.s.targetDate)
+    let clock = ((m.hasRoute && m.beforeDeparture ? m.a.departTime : m.a.arriveTime) ?? "").split(separator: " ").first.map(String.init)
+    Group {
+      if m.phase == "landed" {
+        Image(systemName: "checkmark").font(.system(size: 13, weight: .black)).foregroundStyle(LiveBrand.emerald)
+      } else if m.phase == "stay", let i = m.s.nightIndex, let n = m.a.nights {
+        Text("\(i)/\(n)").font(.system(size: 13, weight: .heavy, design: .rounded)).foregroundStyle(LiveBrand.apricot)
+      } else if m.hasRoute, goal.timeIntervalSinceNow < 60 * 60 {
+        Text(timerInterval: Date()...goal, pauseTime: nil, countsDown: true, showsHours: false)
+          .font(.system(size: 13, weight: .black, design: .rounded)).foregroundStyle(tint)
+          .multilineTextAlignment(.center)
+      } else {
+        // the slot is tall and narrow, so the clock stacks: "15" over "00", big enough to read at a glance
+        let hm = (clock?.isEmpty == false ? clock! : goal.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)))
+          .split(separator: ":").map(String.init)
+        if hm.count == 2 {
+          VStack(spacing: -3) {
+            Text(hm[0]).foregroundStyle(tint)
+            Text(hm[1]).foregroundStyle(LiveBrand.sand)
+          }
+          .font(.system(size: 17, weight: .black, design: .rounded))
+        } else {
+          Text(hm.joined(separator: ":")).font(.system(size: 13, weight: .black, design: .rounded)).foregroundStyle(tint)
+        }
+      }
+    }
+    .monospacedDigit()
+    .lineLimit(1).minimumScaleFactor(0.6)
+    .frame(maxWidth: 28)
+  }
+}
+
 private struct PhotoRing: View {
   let m: LiveModel
   var size: CGFloat
@@ -333,7 +381,7 @@ private struct PhotoRing: View {
             Text(flag).font(.system(size: size * 0.56))
           }
         // a small copy: the island draws in a tight memory budget and left the 640 px photo blank (Oliver 4 Dec)
-        } else if let img = liveFit(m.photo, maxPx: 72) {
+        } else if let img = liveFill(m.photo, minPx: 150) {
           Image(uiImage: img).resizable().scaledToFill()
         } else {
           LiveBrand.espresso
@@ -920,7 +968,7 @@ struct StayOddsTripLiveActivity: Widget {
             .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: 28)
         } else if cplus || m.hasRoute {
           PhotoRing(m: m, size: 26, line: 2.5, showLogo: true)
-        } else if !m.isFlight, let img = liveFit(m.photo, maxPx: 72) {
+        } else if !m.isFlight, let img = liveFill(m.photo, minPx: 84) {
           // hotels (Oliver 4 Dec): the hotel's own photo in a coral ring, not a generic key / moon icon
           Image(uiImage: img).resizable().scaledToFill()
             .frame(width: 22, height: 22).clipShape(Circle())
@@ -995,8 +1043,9 @@ struct StayOddsTripLiveActivity: Widget {
         }
         }
         } short: {
-        // limited width: the leading ring carries it; Apple hides an empty trailing view
-        EmptyView()
+        // limited width (the Duo's punch-hole island, landscape, two activities): a 28 pt slot. Oliver 4 Dec: the
+        // Duo left it as an empty black gap under the ring, so it carries the one thing you need, short enough to fit
+        DuoShortTrailing(m: m, tint: m.s.hasStarlink ? LiveBrand.emerald : (cplus ? LiveBrand.amber : LiveBrand.apricot))
         }
       } minimal: {
         // a ring that fills as the flight goes, around the destination photo (C+), else the plane
@@ -1008,7 +1057,7 @@ struct StayOddsTripLiveActivity: Widget {
           }
           .progressViewStyle(.circular)
           .tint(LiveBrand.coral)
-        } else if !m.isFlight, let img = liveFit(m.photo, maxPx: 64) {
+        } else if !m.isFlight, let img = liveFill(m.photo, minPx: 72) {
           Image(uiImage: img).resizable().scaledToFill()
             .frame(width: 20, height: 20).clipShape(Circle())
             .overlay(Circle().stroke(LiveBrand.coral, lineWidth: 2).padding(-1.5))

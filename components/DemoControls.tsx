@@ -67,7 +67,7 @@ export function DemoControls({ compact = false }: { compact?: boolean }) {
         </View>
       </View>
       <View style={styles.row}>
-        <Text style={[styles.rowLabel, { color: colors.inkPrimary }]} numberOfLines={1}>
+        <Text style={[styles.rowLabel, { color: colors.inkPrimary }]} numberOfLines={2}>
           {t('Demo trip')}
           {demoTrip ? ` · ${demoTrip.name}` : ''}
         </Text>

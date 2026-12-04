@@ -247,7 +247,7 @@ export function NearbyTopCard({
                         <Text style={{ position: 'absolute', left: 8, bottom: 5, color: '#FFFFFF', fontSize: size > 130 ? 19 : 16, fontWeight: '900' }}>{n.score}%</Text>
                         <BrandPlate brand={n.hotel.brand} height={size > 130 ? 12 : 10} maxWidth={size * 0.55} style={{ position: 'absolute', left: 7, top: 7 }} />
                       </View>
-                      <Text style={{ color: colors.inkPrimary, fontSize: 12.5, fontWeight: '800', marginTop: 5 }} numberOfLines={1}>
+                      <Text style={{ color: colors.inkPrimary, fontSize: 12.5, fontWeight: '800', marginTop: 5, lineHeight: 16 }} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.85}>
                         {n.hotel.name}
                       </Text>
                       <Text style={{ color: colors.inkSecondary, fontSize: 11 }} numberOfLines={1}>
