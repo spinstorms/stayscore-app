@@ -1,5 +1,6 @@
 import { noteLocalChange, onSyncedMeta } from '../lib/sync';
 import { SyncShareModal } from './SyncShareModal';
+import { SmoothShade } from './SmoothShade';
 import { openExternalUrl } from '../lib/api';
 import { buildFlightStatusUrl, checkStarlinkStatus } from '../lib/flights';
 import { resyncWidgetsAndWatch, saveStaySchedule, startAndroidLiveFlightNotification, startTripLiveActivity, widgetImageKey } from '../lib/widgetSync';
@@ -2047,11 +2048,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 <Image key={h.id} source={resolveHotelPhotoSource(baseHotelId(h.id), h.thumbnail)} style={{ flex: 1, height: '100%' }} contentFit="cover" cachePolicy="memory-disk" />
               ))}
             </View>
-            <View style={StyleSheet.absoluteFill} pointerEvents="none">
-              {[0.7, 0.45, 0.2, 0.15, 0.35, 0.65, 0.85].map((o, i) => (
-                <View key={i} style={{ flex: 1, backgroundColor: `rgba(12,10,8,${o})` }} />
-              ))}
-            </View>
+            <SmoothShade stops={[[0.00, 0.7], [0.17, 0.45], [0.33, 0.2], [0.50, 0.15], [0.67, 0.35], [0.83, 0.65], [1.00, 0.85]]} />
             <View style={{ position: 'absolute', left: 14, top: 10 }}>
               <Text style={{ color: '#FFB38F', fontSize: 10.5, fontWeight: '900', letterSpacing: 1 }}>{t('TRIP STAYODDS')}</Text>
               <Text style={{ color: '#FF8B5E', fontSize: 46, fontWeight: '900', letterSpacing: -1.5, lineHeight: 50 }}>{avgOdds != null ? `${avgOdds}%` : '—'}</Text>

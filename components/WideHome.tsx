@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
+import { SmoothShade } from './SmoothShade';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Image as ExpoImage } from './SafeImage';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -101,11 +102,7 @@ export function NextFlightCard({ hotels, trips, onOpen, fill = false }: { hotels
       {cover ? (
         <>
           <ExpoImage source={resolveHotelPhotoSource(cover.id, cover.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
-          <View style={StyleSheet.absoluteFill} pointerEvents="none">
-            {[0.45, 0.35, 0.4, 0.6, 0.78, 0.88, 0.92].map((o, i) => (
-              <View key={i} style={{ flex: 1, backgroundColor: `rgba(12,10,8,${o})` }} />
-            ))}
-          </View>
+          <SmoothShade stops={[[0.00, 0.45], [0.17, 0.35], [0.33, 0.4], [0.50, 0.6], [0.67, 0.78], [0.83, 0.88], [1.00, 0.92]]} />
         </>
       ) : null}
       {next ? (
@@ -217,11 +214,7 @@ export function NextHotelCard({ hotels, trips, onOpen, height = 150 }: { hotels:
       style={{ height, borderRadius: Platform.OS === 'android' ? 24 : 20, overflow: 'hidden', backgroundColor: '#1D1916', justifyContent: 'flex-end' }}
     >
       <ExpoImage source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
-      <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        {[0.25, 0.1, 0.2, 0.5, 0.78].map((o, i) => (
-          <View key={i} style={{ flex: 1, backgroundColor: `rgba(12,10,8,${o})` }} />
-        ))}
-      </View>
+      <SmoothShade stops={[[0.00, 0.25], [0.25, 0.1], [0.50, 0.2], [0.75, 0.5], [1.00, 0.78]]} />
       {odds != null ? (
         <View style={{ position: 'absolute', right: 10, top: 10, backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2 }}>
           <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }}>{odds}%</Text>

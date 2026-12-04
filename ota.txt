@@ -152,3 +152,4 @@ Remove rating dates
 2026-12-04T01:21:38Z Collections: overwater villas, safari lodges, ski, adults-only, private islands, ryokans, castles, desert (Explore bubbles + photo-card screen)
 2026-12-04T01:29:48Z Price-drop alerts: switch under a hotel's live price, 12-hour re-checks for switched-on hotels, Home price-drop cards
 2026-12-04T01:48:16Z Faster flyover (lower zoom, quicker hops), no haptics during flyover, smaller map on foldables, smooth photo shading (no stripes)
+2026-12-04T01:48:41Z Smooth shading on near-you squares, trip tiles and trip photo (no stripes)

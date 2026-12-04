@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
+import { SmoothShade } from './SmoothShade';
 import { Image as ExpoImage } from './SafeImage';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -241,9 +242,7 @@ export function NearbyTopCard({
                           <ExpoImage source={resolveHotelPhotoSource(n.hotel.id, n.hotel.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
                         ) : null}
                         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '45%' }} pointerEvents="none">
-                          {[0.05, 0.2, 0.38, 0.55].map((o, i) => (
-                            <View key={i} style={{ flex: 1, backgroundColor: `rgba(12,10,8,${o})` }} />
-                          ))}
+                          <SmoothShade stops={[[0.00, 0.05], [0.33, 0.2], [0.67, 0.38], [1.00, 0.55]]} />
                         </View>
                         <Text style={{ position: 'absolute', left: 8, bottom: 5, color: '#FFFFFF', fontSize: size > 130 ? 19 : 16, fontWeight: '900' }}>{n.score}%</Text>
                         <BrandPlate brand={n.hotel.brand} height={size > 130 ? 12 : 10} maxWidth={size * 0.55} style={{ position: 'absolute', left: 7, top: 7 }} />
