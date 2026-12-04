@@ -153,3 +153,4 @@ Remove rating dates
 2026-12-04T01:29:48Z Price-drop alerts: switch under a hotel's live price, 12-hour re-checks for switched-on hotels, Home price-drop cards
 2026-12-04T01:48:16Z Faster flyover (lower zoom, quicker hops), no haptics during flyover, smaller map on foldables, smooth photo shading (no stripes)
 2026-12-04T01:48:41Z Smooth shading on near-you squares, trip tiles and trip photo (no stripes)
+2026-12-04T01:53:51Z Photo shading on exact pixel edges (no faint lines); shorter map on open Android foldables

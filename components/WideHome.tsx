@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { SmoothShade } from './SmoothShade';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Image as ExpoImage } from './SafeImage';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { isDemoLeg } from '../lib/demoTrip';
 import { lightImpact } from '../lib/haptics';
@@ -483,13 +483,16 @@ export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpen
   const idx = list.length ? Math.min(sel, list.length - 1) : 0;
   const cur = list[idx];
   const panelW = landscape ? 440 : 400;
+  const { width: winW, height: winH } = useWindowDimensions();
+  // an open foldable (Pixel Fold, Galaxy Fold): roughly square and under 900dp across, so a slightly shorter map
+  const foldOpen = Math.min(winW, winH) < 900 && Math.max(winW, winH) / Math.min(winW, winH) < 1.35;
   if (Platform.OS === 'android') {
     // Android tablets and the Pixel Fold (open): the big map across the top, then Score of the Day beside the trip
     // shown on the map, near you, and our newest films, on the page colour
     return (
       <View style={{ gap: 18, marginTop: 8, marginBottom: 18 }}>
         <View style={{ flexDirection: 'row' }}>
-          <TripMapTile hotels={hotels} trips={trips} tripId={cur?.id} height={landscape ? 440 : 480} onOpen={onOpenTrips} flex={1} hotelCards>
+          <TripMapTile hotels={hotels} trips={trips} tripId={cur?.id} height={foldOpen ? (landscape ? 360 : 390) : landscape ? 440 : 480} onOpen={onOpenTrips} flex={1} hotelCards>
             <TripPager list={list} idx={idx} onPick={setSel} right={0} />
           </TripMapTile>
         </View>

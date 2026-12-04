@@ -1,20 +1,22 @@
-import React, { memo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { memo, useState } from 'react';
+import { PixelRatio, StyleSheet, View } from 'react-native';
 
 /**
- * A smooth dark fade over a photo, with no gradient library: many thin bands (64) whose darkness follows the
- * given stops, so the steps are too small to see. (The old 12-band version showed as stripes across photos.)
+ * A smooth dark fade over a photo, with no gradient library: many thin bands whose darkness follows the given
+ * stops. Every band edge sits exactly on a screen pixel (measured height, PixelRatio), so neighbouring bands
+ * never overlap or leave a gap: that overlap/gap at fractional pixels is what drew faint lines across photos.
  * stops: [position 0..1 from the top, darkness 0..1]
  */
 export const SmoothShade = memo(function SmoothShade({
   stops,
   color = '12,10,8',
-  bands = 64,
+  bands = 48,
 }: {
   stops: [number, number][];
   color?: string;
   bands?: number;
 }) {
+  const [h, setH] = useState(0);
   const at = (p: number) => {
     for (let i = 1; i < stops.length; i++) {
       const [p0, o0] = stops[i - 1];
@@ -27,12 +29,31 @@ export const SmoothShade = memo(function SmoothShade({
     }
     return stops[stops.length - 1][1];
   };
+  const scale = PixelRatio.get() || 1;
+  const px = Math.round(h * scale);
+  const n = Math.max(1, Math.min(bands, Math.floor(px / 2)));
+  const edges = Array.from({ length: n + 1 }, (_, i) => Math.round((px * i) / n));
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      {Array.from({ length: bands }, (_, i) => {
-        const o = at((i + 0.5) / bands);
-        return <View key={i} style={{ flex: 1, backgroundColor: o > 0.004 ? `rgba(${color},${o.toFixed(3)})` : 'transparent' }} />;
-      })}
+    <View style={StyleSheet.absoluteFill} pointerEvents="none" onLayout={(e) => setH(e.nativeEvent.layout.height)}>
+      {px > 0
+        ? edges.slice(0, -1).map((top, i) => {
+            const o = at((i + 0.5) / n);
+            if (o <= 0.004) return null;
+            return (
+              <View
+                key={i}
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  top: top / scale,
+                  height: (edges[i + 1] - top) / scale,
+                  backgroundColor: `rgba(${color},${o.toFixed(3)})`,
+                }}
+              />
+            );
+          })
+        : null}
     </View>
   );
 });
