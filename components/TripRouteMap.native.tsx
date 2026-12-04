@@ -588,7 +588,7 @@ export function TripRouteMap({
     const H = mapSize.h;
     if (!cardsOn || !liveCam || W < 10 || tourIdx !== null) return [];
     const compact = !hotelCards;
-    const cardW = compact ? (W >= 560 ? 132 : 112) : W >= 900 ? 250 : W >= 560 ? 214 : 176;
+    const cardW = compact ? (W >= 560 ? 132 : 112) : W >= 900 ? 250 : W >= 560 ? 214 : W >= 360 ? 204 : 176;
     const cardH = compact ? (W >= 560 ? 40 : 36) : W >= 560 ? 66 : 56;
     const maxCards = compact ? 8 : 3;
     const out: { pin: (typeof stopPins)[number]; l: number; top: number; p: { x: number; y: number }; cardW: number; cardH: number }[] = [];
@@ -663,7 +663,7 @@ export function TripRouteMap({
               ) : (
                 <Text style={styles.hotelCardKicker} numberOfLines={1}>{pin.nums.length > 1 ? `STOPS ${pin.nums.join(' · ')}` : `STOP ${pin.nums[0]}`}</Text>
               )}
-              <Text style={[styles.hotelCardName, { fontSize: big ? 14 : 12.5 }]} numberOfLines={2}>
+              <Text style={[styles.hotelCardName, { fontSize: big ? 14 : 12.5 }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.88}>
                 {h.name}
                 {pin.nums.length > 1 ? <Text style={{ color: '#8A7E72' }}>{`  +${pin.nums.length - 1}`}</Text> : null}
               </Text>

@@ -626,15 +626,18 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
       accessibilityRole="button"
       accessibilityLabel={`${trip.name}. ${[leg.carrier, leg.fromCode && leg.toCode ? `${leg.fromCode} to ${leg.toCode}` : null].filter(Boolean).join(', ')}. ${t('Trip score')} ${tripScore ?? ''} percent`}
       android_ripple={{ color: 'rgba(255,255,255,0.12)' }}
-      style={{ backgroundColor: '#000000', borderRadius: Platform.OS === 'android' ? 28 : 32, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, marginBottom, gap: 12, flex: fill ? 1 : undefined, justifyContent: fill ? 'space-between' : undefined }}
+      style={{ backgroundColor: '#000000', borderRadius: Platform.OS === 'android' ? 28 : 32, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, marginBottom, gap: 12, flex: fill ? 1 : undefined }}
     >
       {/* row 1, as in the island: photo ring · flight + route · city over the landing flaps */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ width: ring, height: ring, borderRadius: ring / 2, borderWidth: 3, borderColor: '#E8501A', padding: 2 }}>
-          <View style={{ flex: 1, borderRadius: ring / 2, overflow: 'hidden', backgroundColor: '#2A221D' }}>
-            {photo ? <ExpoImage source={resolveHotelPhotoSource(photo.id, photo.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
+        {fill && photo ? null : (
+          // the destination in its ring, as in the island (left out when the big photo below shows the same hotel)
+          <View style={{ width: ring, height: ring, borderRadius: ring / 2, borderWidth: 3, borderColor: '#E8501A', padding: 2 }}>
+            <View style={{ flex: 1, borderRadius: ring / 2, overflow: 'hidden', backgroundColor: '#2A221D' }}>
+              {photo ? <ExpoImage source={resolveHotelPhotoSource(photo.id, photo.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
+            </View>
           </View>
-        </View>
+        )}
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={{ color: '#FFB547', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 }} numberOfLines={1}>
             {/* as in the island: the flight code (and DEMO); how long until it goes sits by DEPARTS below */}
@@ -653,6 +656,23 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
           </View>
         ) : null}
       </View>
+      {fill ? (
+        // a tall column (open Duo, Android tablets): the hotel you're flying to fills the middle, never empty black
+        <View style={{ flex: 1, minHeight: 110, borderRadius: Platform.OS === 'android' ? 22 : 24, overflow: 'hidden', backgroundColor: '#2A221D' }}>
+          {photo ? <ExpoImage source={resolveHotelPhotoSource(photo.id, photo.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
+          {photo ? (
+            <>
+              <SmoothShade stops={[[0.0, 0], [0.45, 0.05], [0.7, 0.35], [1.0, 0.75]]} />
+              <View style={{ position: 'absolute', left: 14, right: 14, bottom: 12 }}>
+                <Text style={{ color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 }}>{t('CHECKING IN')}</Text>
+                <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '900' }} numberOfLines={2}>
+                  {photo.name}
+                </Text>
+              </View>
+            </>
+          ) : null}
+        </View>
+      ) : null}
       {/* row 2: departs (local) · at home, same label-over-value as the island */}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <View>
