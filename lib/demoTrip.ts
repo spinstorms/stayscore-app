@@ -2,7 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform } from 'react-native';
 import type { TransportLeg, TripPlanMeta } from './tripExport';
 import { legPairKey } from './tripExport';
-import { endAndroidLiveFlightNotification, endTripLiveActivity, startAndroidLiveFlightNotification, startTripLiveActivity } from './widgetSync';
+import { cacheWidgetPhoto, endAndroidLiveFlightNotification, endTripLiveActivity, startAndroidLiveFlightNotification, startTripLiveActivity } from './widgetSync';
+import { regionalPhotoUrl } from './regionalPhotos';
 
 /**
  * The example trip ("Grand Asia & Maldives") gets example flights so the flip clock, boarding passes, landing times
@@ -21,12 +22,12 @@ export const SHOWCASE_DEMO_META: TripPlanMeta = {
   rateByHotel: {},
   arrivalLeg: leg({ mode: 'flight', carrier: 'TG917', fromCode: 'LHR', toCode: 'BKK', date: '2027-07-09', departTime: '21:35', arriveTime: '15:00', duration: '11h 25m', aircraft: 'B77W' }),
   legsByPair: {
-    [legPairKey('capella-bangkok', 'st-regis-bali')]: leg({ mode: 'flight', carrier: 'TG431', fromCode: 'BKK', toCode: 'DPS', date: '2027-07-13', departTime: '09:20', arriveTime: '14:40', duration: '4h 20m' }),
+    [legPairKey('capella-bangkok', 'st-regis-bali')]: leg({ mode: 'flight', carrier: 'TG431', fromCode: 'BKK', toCode: 'DPS', date: '2027-07-13', departTime: '09:20', arriveTime: '14:40', duration: '4h 20m', aircraft: 'A333' }),
     [legPairKey('st-regis-bali', 'the-sira-lombok')]: leg({ mode: 'boat', carrier: 'Fast boat', date: '2027-07-16', departTime: '09:00', duration: '2h 30m' }),
     [legPairKey('the-sira-lombok', 'taaktana-labuan-bajo')]: leg({ mode: 'flight', carrier: 'IW 1830', fromCode: 'LOP', toCode: 'LBJ', date: '2027-07-19', departTime: '10:20', arriveTime: '11:45', duration: '1h 25m' }),
-    [legPairKey('taaktana-labuan-bajo', 'w-maldives')]: leg({ mode: 'flight', carrier: 'SQ 949', fromCode: 'LBJ', toCode: 'MLE', date: '2027-07-22', departTime: '07:40', arriveTime: '16:10', duration: '11h 30m' }),
+    [legPairKey('taaktana-labuan-bajo', 'w-maldives')]: leg({ mode: 'flight', carrier: 'SQ 949', fromCode: 'LBJ', toCode: 'MLE', date: '2027-07-22', departTime: '07:40', arriveTime: '16:10', duration: '11h 30m', aircraft: 'A359' }),
   },
-  departureLeg: leg({ mode: 'flight', carrier: 'EK 653', fromCode: 'MLE', toCode: 'LHR', date: '2027-07-26', departTime: '09:00', arriveTime: '18:05', duration: '13h 05m' }),
+  departureLeg: leg({ mode: 'flight', carrier: 'EK 653', fromCode: 'MLE', toCode: 'LHR', date: '2027-07-26', departTime: '09:00', arriveTime: '18:05', duration: '13h 05m', aircraft: 'B77W' }),
 };
 
 /** True for a leg that came from the example trip (so code can skip any network lookup for it). */
@@ -78,6 +79,10 @@ export function scheduleDemoLiveOnce(): void {
 export async function startDemoLive(): Promise<boolean> {
   const target = Date.now() + DEMO_MINUTES * 60000;
   let ok = false;
+  // the demo lands in Bangkok, so its card shows Thailand (saved for the Lock Screen first), never the Maldives
+  const thaiUrl = regionalPhotoUrl('thailand');
+  if (thaiUrl) await cacheWidgetPhoto('r_thailand', thaiUrl);
+  const demoImage = thaiUrl ? 'r_thailand' : 'h_capella-bangkok';
   if (Platform.OS === 'ios') {
     ok = await startTripLiveActivity({
       tripName: 'Grand Asia & Maldives · demo',
@@ -98,8 +103,7 @@ export async function startDemoLive(): Promise<boolean> {
       departAtMs: Date.now() - 30 * 60000,
       arriveAtMs: target,
       homeArrive: '09:00 at home',
-      imageKey: 'h_capella-bangkok',
-      regionKey: 'maldives',
+      imageKey: demoImage,
       stayOdds: 94,
       nights: 3,
       airlineLogoKey: 'airline_tg',
@@ -120,7 +124,7 @@ export async function startDemoLive(): Promise<boolean> {
       departAtMs: Date.now() - 30 * 60000,
       arriveAtMs: target,
       homeArrive: '09:00 at home',
-      imageKey: 'h_capella-bangkok',
+      imageKey: demoImage,
       tripName: 'Grand Asia & Maldives',
       statusLabel: 'DEMO',
       airlineLogoKey: 'airline_tg',

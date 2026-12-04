@@ -4,7 +4,8 @@ import { AppleMaps, GoogleMaps } from 'expo-maps';
 import React, { forwardRef, useCallback, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 import { lightImpact } from '../../lib/haptics';
-import { clusterHotels, type HotelClusterBubble } from '../../lib/mapCluster';
+import { useLogoPinIcons, type LogoPinItem } from '../LogoPinIcons';
+import { clusterHotels, type HotelClusterBubble, type HotelScorePin } from '../../lib/mapCluster';
 import {
   cameraFor,
   type HotelMapProps,
@@ -201,6 +202,18 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       [hotels, quantizedZoom, resolvePinKind, resolveScore, selectedId, viewBox]
     );
 
+    // Zoomed in, each hotel is a white plate with its brand logo, name and StayOdds % (the same look as the trip
+    // maps), drawn by the map itself so it stays put. Zoomed out, or with many hotels on screen, the % pills stay.
+    const singles = clusterItems.filter((i): i is HotelScorePin => i.type === 'hotel');
+    const plateItems = useMemo<LogoPinItem[]>(() => {
+      if (quantizedZoom < 5 || singles.length > 40) return [];
+      return singles.map((it) => {
+        return { id: it.id, brand: it.hotel.brand, name: it.hotel.name, pct: it.scorePct, showName: true, selected: it.id === selectedId };
+      });
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [clusterItems, quantizedZoom, selectedId]);
+    const { icons: plateIcons, factory: plateFactory } = useLogoPinIcons(plateItems, plateItems.length > 0);
+
     const clusterLookup = useMemo(() => {
       const map = new Map<string, HotelClusterBubble>();
       for (const item of clusterItems) {
@@ -290,6 +303,10 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
               ? '#C2410C'
               : '#E8501A';
         const pillText = item.scorePct != null ? `${item.scorePct}%` : '★';
+        const plate = plateIcons[item.id];
+        if (plate) {
+          return { id: item.id, coordinates: { latitude: item.lat, longitude: item.lng }, text: '', icon: plate.ref, anchor: plate.anchor };
+        }
         return {
           id: item.id,
           coordinates: { latitude: item.lat, longitude: item.lng },
@@ -301,6 +318,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       });
 
       return (
+        <>
         <AppleMaps.View
           ref={appleRef}
           style={StyleSheet.absoluteFill}
@@ -324,6 +342,8 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
             togglePitchEnabled: false,
           }}
         />
+        {plateFactory}
+        </>
       );
     }
 
@@ -349,18 +369,20 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       }
       const isSelected = item.id === selectedId;
       const pct = item.scorePct != null ? `${item.scorePct}% · ` : '';
+      const plate = plateIcons[item.id];
       return {
         id: item.id,
         coordinates: { latitude: item.lat, longitude: item.lng },
         title: `${pct}${item.hotel.name}`,
         snippet: `${item.hotel.location}, ${item.hotel.country}`,
-        icon: iconForKind(item.kind),
-        anchor: { x: 0.5, y: 0.5 },
+        icon: plate ? plate.ref : iconForKind(item.kind),
+        anchor: plate ? plate.anchor : { x: 0.5, y: 0.5 },
         zIndex: isSelected ? 30 : item.kind === 'ours' ? 5 : 1,
       };
     });
 
     return (
+      <>
       <GoogleMaps.View
         ref={googleRef}
         style={StyleSheet.absoluteFill}
@@ -384,6 +406,8 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
           tiltGesturesEnabled: true,
         }}
       />
+      {plateFactory}
+      </>
     );
   }
 );

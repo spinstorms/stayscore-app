@@ -160,3 +160,4 @@ Remove rating dates
 2026-12-04T03:48:17Z Aircraft type with Boeing/Airbus logo on flights; flights use the destination country photo; overwater list fixed
 2026-12-04T04:02:08Z airline logos on flight boards + leg cards, Club Med logo, demo flight aircraft
 2026-12-04T04:21:47Z Trip planner maps: every stop is a white plate with its hotel brand logo (EDITION, St. Regis…) and StayOdds %
+2026-12-04T04:38:03Z map logo plates stay put (native pins), Explore map logo plates, pin any hotel to the widget, demo flight shows Thailand

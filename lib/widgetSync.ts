@@ -674,6 +674,27 @@ let lastPayloadHash = '';
 let lastArgs: Parameters<typeof syncWidgetsAndWatch>[0] | null = null;
 
 /** Re-sends the widget / Watch snapshot after the Trip Planner saves a change (dates, flights). */
+export const WIDGET_PIN_KEY = 'stayodds_widget_pinned_hotel_v1';
+
+/** Puts one hotel on the Hotel Score widget (any hotel, no trip needed). Pass null to unpin. */
+export async function pinHotelToWidget(hotelId: string | null): Promise<void> {
+  try {
+    if (hotelId) await AsyncStorage.setItem(WIDGET_PIN_KEY, hotelId);
+    else await AsyncStorage.removeItem(WIDGET_PIN_KEY);
+  } catch {
+    // ignore
+  }
+  resyncWidgetsAndWatch();
+}
+
+export async function pinnedWidgetHotel(): Promise<string | null> {
+  try {
+    return await AsyncStorage.getItem(WIDGET_PIN_KEY);
+  } catch {
+    return null;
+  }
+}
+
 export function resyncWidgetsAndWatch(): void {
   if (lastArgs) void syncWidgetsAndWatch(lastArgs);
 }
@@ -759,7 +780,15 @@ export async function syncWidgetsAndWatch(args: {
     } catch {
       ordered = args.tripCollections;
     }
-    const snapshot = buildWidgetSnapshot({ ...args, tripCollections: ordered });
+    // a hotel pinned with "Pin to widget" goes first, so the Hotel Score widget (and the Watch) show it
+    let shortlist = args.shortlist;
+    try {
+      const pinned = await AsyncStorage.getItem(WIDGET_PIN_KEY);
+      if (pinned) shortlist = [pinned, ...args.shortlist.filter((x) => x !== pinned)];
+    } catch {
+      // ignore
+    }
+    const snapshot = buildWidgetSnapshot({ ...args, shortlist, tripCollections: ordered });
     if (snapshot.upcomingTrip) {
       const byId = new Map(args.hotels.map((h) => [h.id, h] as const));
       const trip = args.tripCollections.find((t) => t.id === snapshot.upcomingTrip!.id);

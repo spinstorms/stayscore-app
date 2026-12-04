@@ -14,6 +14,7 @@ import { cameraFor } from './map/types';
 import { Image as SafeImage } from './SafeImage';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { brandLogoSource } from '../lib/widgetSync';
+import { useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import type { TransportLeg } from '../lib/tripExport';
 import FlightTimesStrip from './FlightTimesStrip';
@@ -111,7 +112,8 @@ export function TripRouteMap({
   logoPins = false,
   coverRight = 0,
 }: TripRouteMapProps) {
-  const cardsOn = hotelCards || logoPins;
+  // the big photo cards are drawn over the map; logo pins are real map pins (pictures), so they never drift
+  const cardsOn = hotelCards;
   // map size and live camera, so the hotel cards can be drawn over the right spot on the map
   const [mapSize, setMapSize] = useState({ w: 0, h: 0 });
   const [liveCam, setLiveCam] = useState<{ lat: number; lng: number; zoom: number; lngDelta?: number } | null>(null);
@@ -627,6 +629,20 @@ export function TripRouteMap({
   const cardSpots = layoutCards();
   // a hotel with its card doesn't also get the small % pin under it
   const cardedIds = new Set(cardSpots.map((c) => c.pin.h.id));
+  const pinNumLabel = (nums: number[]) =>
+    nums.length === 1 ? String(nums[0]) : nums.every((v, k) => k === 0 || v === nums[k - 1] + 1) ? `${nums[0]}–${nums[nums.length - 1]}` : nums.join(',');
+  const logoPinItems = useMemo<LogoPinItem[]>(
+    () =>
+      logoPins && !hotelCards
+        ? stopPins.map(({ h, nums, odds }) => {
+            const known = odds.filter((x): x is number => x != null);
+            return { id: h.id, brand: h.brand, name: h.name, pct: known.length ? Math.max(...known) : null, num: pinNumLabel(nums) };
+          })
+        : [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [logoPins, hotelCards, stopPins]
+  );
+  const { icons: logoIcons, factory: logoFactory } = useLogoPinIcons(logoPinItems, logoPins && !hotelCards);
 
   if (!geoStops.length && !fillParent) return null;
 
@@ -663,7 +679,13 @@ export function TripRouteMap({
           {...(cardsOn ? { onCameraMove: onCam } : {})}
           markers={[]}
           annotations={[
-            ...stopPins.filter((pin) => !cardedIds.has(pin.h.id)).map(({ h, nums, odds }) => ({
+            ...stopPins.filter((pin) => !cardedIds.has(pin.h.id)).map(({ h, nums, odds }) => logoIcons[h.id] ? {
+              id: h.id,
+              coordinates: { latitude: h.lat, longitude: h.lng },
+              text: '',
+              icon: logoIcons[h.id].ref,
+              anchor: logoIcons[h.id].anchor,
+            } : ({
               id: h.id,
               coordinates: { latitude: h.lat, longitude: h.lng },
               text: (() => {
@@ -774,12 +796,14 @@ export function TripRouteMap({
           markers={[
             ...geoStops.filter((h) => !cardedIds.has(h.id)).map((h, i) => {
               const o = computeStayOdds(h).greatStayOdds;
+              const ic = logoIcons[h.id];
               return {
                 id: h.id,
                 coordinates: { latitude: h.lat, longitude: h.lng },
                 title: `Stop ${geoStops.indexOf(h) + 1}: ${h.name}`,
                 snippet: `${o != null ? `${o}% StayOdds · ` : ''}${h.location}, ${h.country}`,
-                anchor: { x: 0.5, y: 0.5 },
+                ...(ic ? { icon: ic.ref } : {}),
+                anchor: ic ? ic.anchor : { x: 0.5, y: 0.5 },
                 zIndex: 20 + i,
               };
             }),
@@ -844,6 +868,7 @@ export function TripRouteMap({
       )}
 
       {cardsOn ? renderHotelCards() : null}
+      {logoFactory}
       {geoStops.length >= 2 && !glance ? (
         <Pressable
           onPress={() => {

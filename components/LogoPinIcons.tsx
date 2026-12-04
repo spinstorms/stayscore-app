@@ -1,0 +1,171 @@
+import { Image as ExpoImage, type ImageRef } from 'expo-image';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Image, StyleSheet, Text, View } from 'react-native';
+import { captureRef } from 'react-native-view-shot';
+import { brandLogoSource } from '../lib/widgetSync';
+
+/**
+ * Map pins as white plates (hotel brand logo, name, StayOdds %) that the MAP itself places, so they stay glued to
+ * the hotel while the map pans, zooms, tilts or flies (overlay views drawn from the camera drift on Apple's 3D
+ * globe). Each plate is drawn once off screen, captured to a picture, and handed to the map as the pin's icon.
+ * Until a plate is ready the caller shows its normal % pill, so nothing is ever missing.
+ */
+export type LogoPinItem = {
+  id: string;
+  brand?: string | null;
+  name: string;
+  pct?: number | null;
+  /** stop number(s) on trip maps, e.g. "1" or "2–3" */
+  num?: string | null;
+  /** show the hotel name next to the logo (Explore map); trip maps show the name only when there is no logo */
+  showName?: boolean;
+  selected?: boolean;
+};
+
+export type LogoPinIcon = { ref: ImageRef; anchor: { x: number; y: number } };
+
+const PAD = 7; // transparent room around the plate for its shadow
+const TIP = 6;
+const cache = new Map<string, LogoPinIcon>();
+const keyOf = (i: LogoPinItem) => [i.id, i.brand || '', i.pct ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0].join('|');
+
+function shortName(name: string): string {
+  const s = name.split(/[,(—–]/)[0].trim();
+  return s.length > 26 ? `${s.slice(0, 25).trim()}…` : s;
+}
+
+function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: View, w: number, h: number) => void }) {
+  const ref = useRef<View>(null);
+  const logo = brandLogoSource(item.brand);
+  const dims = logo ? Image.resolveAssetSource(logo) : null;
+  const logoH = 18;
+  const logoW = dims && dims.height ? Math.min(88, Math.max(18, (dims.width / dims.height) * logoH)) : 0;
+  const [laidOut, setLaidOut] = useState<{ w: number; h: number } | null>(null);
+  const [logoDone, setLogoDone] = useState(!logo);
+  const fired = useRef(false);
+  useEffect(() => {
+    if (fired.current || !laidOut || !logoDone || !ref.current) return;
+    fired.current = true;
+    // one more frame so the logo is painted before the capture
+    const t = setTimeout(() => ref.current && onReady(ref.current, laidOut.w, laidOut.h), 60);
+    return () => clearTimeout(t);
+  }, [laidOut, logoDone, onReady]);
+  const showName = item.showName || !logo;
+  const bg = item.selected ? '#1B1A17' : '#FFFFFF';
+  return (
+    <View
+      ref={ref}
+      collapsable={false}
+      style={styles.wrap}
+      onLayout={(e) => setLaidOut({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+    >
+      <View style={[styles.plate, { backgroundColor: bg }]}>
+        {item.num ? (
+          <View style={styles.num}>
+            <Text style={styles.numText}>{item.num}</Text>
+          </View>
+        ) : null}
+        {logo ? (
+          <View style={styles.logoBox}>
+            <Image source={logo} style={{ width: logoW, height: logoH }} resizeMode="contain" onLoadEnd={() => setLogoDone(true)} onError={() => setLogoDone(true)} />
+          </View>
+        ) : null}
+        {showName ? (
+          <Text style={[styles.name, item.selected && { color: '#FFFFFF' }]} numberOfLines={1}>
+            {shortName(item.name)}
+          </Text>
+        ) : null}
+        {item.pct != null ? <Text style={styles.pct}>{item.pct}%</Text> : null}
+      </View>
+      <View style={[styles.tip, { borderTopColor: bg }]} />
+    </View>
+  );
+}
+
+/**
+ * Pictures for the given pins. Returns the ready icons by id (from a shared cache) and an off-screen element to
+ * render anywhere in the tree (it draws the plates still to be captured, a few at a time).
+ */
+export function useLogoPinIcons(items: LogoPinItem[], enabled = true): { icons: Record<string, LogoPinIcon>; factory: React.ReactNode } {
+  const [, bump] = useState(0);
+  const busy = useRef(new Set<string>());
+  const wanted = useMemo(() => (enabled ? items : []), [enabled, items]);
+  const pending = wanted.filter((i) => !cache.has(keyOf(i))).slice(0, 6);
+
+  const done = useCallback(async (item: LogoPinItem, view: View, w: number, h: number) => {
+    const k = keyOf(item);
+    try {
+      const uri = await captureRef(view, { format: 'png', quality: 1, result: 'tmpfile' });
+      const img = await ExpoImage.loadAsync(uri.startsWith('file://') ? uri : `file://${uri}`);
+      // the tip's point is at the bottom of the plate, PAD above the picture's lower edge
+      cache.set(k, { ref: img, anchor: { x: 0.5, y: h > 0 ? Math.min(1, (h - PAD) / h) : 1 } });
+    } catch {
+      // leave it to the normal % pill
+      cache.set(k, null as unknown as LogoPinIcon);
+    } finally {
+      busy.current.delete(k);
+      bump((n) => n + 1);
+    }
+  }, []);
+
+  const icons: Record<string, LogoPinIcon> = {};
+  for (const i of wanted) {
+    const c = cache.get(keyOf(i));
+    if (c) icons[i.id] = c;
+  }
+
+  const factory = pending.length ? (
+    <View pointerEvents="none" style={styles.offscreen}>
+      {pending.map((item) => {
+        const k = keyOf(item);
+        return (
+          <Plate
+            key={k}
+            item={item}
+            onReady={(v, w, h) => {
+              if (busy.current.has(k)) return;
+              busy.current.add(k);
+              void done(item, v, w, h);
+            }}
+          />
+        );
+      })}
+    </View>
+  ) : null;
+
+  return { icons, factory };
+}
+
+const styles = StyleSheet.create({
+  offscreen: { position: 'absolute', left: -4000, top: 0, width: 600, alignItems: 'flex-start' },
+  wrap: { padding: PAD, paddingBottom: PAD, alignItems: 'center', alignSelf: 'flex-start', backgroundColor: 'transparent' },
+  plate: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 34,
+    paddingLeft: 6,
+    paddingRight: 9,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 4,
+  },
+  num: { minWidth: 20, height: 20, paddingHorizontal: 4, borderRadius: 10, backgroundColor: '#E8501A', alignItems: 'center', justifyContent: 'center' },
+  numText: { color: '#FFFFFF', fontSize: 11, fontWeight: '900' },
+  logoBox: { height: 22, justifyContent: 'center' },
+  name: { color: '#1B1A17', fontSize: 12, fontWeight: '900', letterSpacing: -0.2, maxWidth: 150 },
+  pct: { color: '#E8501A', fontSize: 15, fontWeight: '900', letterSpacing: -0.4 },
+  tip: {
+    width: 0,
+    height: 0,
+    borderLeftWidth: TIP,
+    borderRightWidth: TIP,
+    borderTopWidth: TIP + 1,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    marginTop: -0.5,
+  },
+});

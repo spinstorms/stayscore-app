@@ -5,7 +5,8 @@ import { Image } from './SafeImage';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { recordHotelView } from '../lib/recentHotels';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { pinHotelToWidget, pinnedWidgetHotel } from '../lib/widgetSync';
 import { ScoreRing } from './ScoreRing';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openDirections } from '../lib/directions';
@@ -151,6 +152,27 @@ export function HotelDetailContent({
   // a trip stop opens straight on Prices with its exact dates (when=YYYY-MM-DD_YYYY-MM-DD)
   const [tab, setTab] = useState<DetailTab>(() => (when && when.includes('_') ? 'prices' : 'scores'));
   const [photoAt, setPhotoAt] = useState<number | null>(null);
+  // hold any hotel photo: put this hotel on the Hotel Score widget (Home Screen, Lock Screen, StandBy, Watch), no trip needed
+  const pinToWidget = async () => {
+    if (Platform.OS === 'web') return;
+    lightImpact();
+    const already = (await pinnedWidgetHotel()) === hotel.id;
+    Alert.alert(
+      already ? t('On your widget') : t('Pin to widget'),
+      already
+        ? `${hotel.name} ${t('is on your Hotel Score widget.')}`
+        : `${t('Show')} ${hotel.name} ${t('on the Hotel Score widget. Add the widget from your Home Screen if it isn’t there yet.')}`,
+      already
+        ? [
+            { text: t('Unpin'), style: 'destructive', onPress: () => void pinHotelToWidget(null) },
+            { text: t('OK'), style: 'cancel' },
+          ]
+        : [
+            { text: t('Cancel'), style: 'cancel' },
+            { text: t('Pin to widget'), onPress: () => void pinHotelToWidget(hotel.id) },
+          ]
+    );
+  };
   const jumpToDetails = () => scrollRef.current?.scrollTo({ y: Math.max(0, (duoSpread ? bodyY : sheetY) + detailsY - 8), animated: true });
   const [showExplainer, setShowExplainer] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
@@ -527,7 +549,7 @@ export function HotelDetailContent({
           {/* Left Column: Unobstructed tall rounded photography + thumbnail strip + filmed video preview */}
           <View style={styles.duoLeftCol}>
             <Pressable
-              onPress={() => setPhotoAt(0)}
+              onLongPress={() => void pinToWidget()} delayLongPress={380} onPress={() => setPhotoAt(0)}
               accessibilityRole="imagebutton"
               accessibilityLabel={`${hotel.name}, ${t('Photos')}`}
               style={styles.duoHeroWrap}
@@ -544,7 +566,7 @@ export function HotelDetailContent({
             {galleryRest.length >= 1 ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.duoThumbStrip}>
                 {allPhotos.slice(0, 6).map((u, k) => (
-                  <Pressable key={u} onPress={() => setPhotoAt(k)} accessibilityRole="imagebutton" accessibilityLabel={`${t('Photo')} ${k + 1}`}>
+                  <Pressable key={u} onLongPress={() => void pinToWidget()} delayLongPress={380} onPress={() => setPhotoAt(k)} accessibilityRole="imagebutton" accessibilityLabel={`${t('Photo')} ${k + 1}`}>
                     <Image
                       source={k === 0 ? resolveHotelPhotoSource(hotel.id, u) : { uri: u }}
                       style={[styles.duoThumbImg, k === 0 && { borderWidth: 2, borderColor: sc.ink }]}
@@ -677,7 +699,7 @@ export function HotelDetailContent({
         <View>
           {!tabletopSplit ? (
             <Pressable
-              onPress={() => setPhotoAt(0)}
+              onLongPress={() => void pinToWidget()} delayLongPress={380} onPress={() => setPhotoAt(0)}
               accessibilityRole="imagebutton"
               accessibilityLabel={`${hotel.name}, ${t('Photos')}`}
               style={styles.bHeroWrap}
@@ -822,7 +844,7 @@ export function HotelDetailContent({
             {galleryRest.length >= 2 ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bThumbStrip}>
                 {galleryRest.slice(0, 6).map((u, k) => (
-                  <Pressable key={u} onPress={() => setPhotoAt(k + 1)} accessibilityRole="imagebutton" accessibilityLabel={`${t('Photo')} ${k + 2}`}>
+                  <Pressable key={u} onLongPress={() => void pinToWidget()} delayLongPress={380} onPress={() => setPhotoAt(k + 1)} accessibilityRole="imagebutton" accessibilityLabel={`${t('Photo')} ${k + 2}`}>
                     <Image source={{ uri: u }} style={styles.bThumbImg} contentFit="cover" cachePolicy="memory-disk" />
                     {k === 5 && galleryRest.length > 6 ? (
                       <View style={styles.photoMore}>
@@ -1842,7 +1864,7 @@ export function HotelDetailContent({
           ) : (
             <Pressable
               style={{ flex: 1 }}
-              onPress={() => setPhotoAt(0)}
+              onLongPress={() => void pinToWidget()} delayLongPress={380} onPress={() => setPhotoAt(0)}
               accessibilityRole="imagebutton"
               accessibilityLabel={`${hotel.name}, ${t('Photos')}`}
             >
