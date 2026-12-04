@@ -387,12 +387,17 @@ private struct DuoShortTrailing: View {
         // Oliver 4 Dec: the clock time now sits in the top slot (DuoShortClock, where the ring was) and this
         // slot carries the countdown alone. Without fresh pushes (offline in the air, the demo) it's the live
         // timer, as big as it fits: a live timer reserves room for its widest value, so it can't be bigger here
-        Group {
-          if m.hasRoute { Text(timerInterval: Date()...goal, countsDown: true) } else { StayCountdown(goal: goal, fields: 1) }
+        VStack(spacing: 2) {
+          // the destination flag (Oliver 4 Dec: instead of the photo, which doesn't fit the Duo with the time)
+          if let flag = m.a.destFlag, !flag.isEmpty { Text(flag).font(.system(size: 14)).lineLimit(1) }
+          Group {
+            // minutes and seconds ("89:40"): five characters instead of seven, so it stands bigger
+            if m.hasRoute { Text(timerInterval: Date()...goal, pauseTime: nil, countsDown: true, showsHours: false) } else { StayCountdown(goal: goal, fields: 1) }
+          }
+          .font(.system(size: 17, weight: .black, design: .rounded)).foregroundStyle(.white)
+          .multilineTextAlignment(.center)
+          .lineLimit(1).minimumScaleFactor(0.3)
         }
-        .font(.system(size: 15, weight: .black, design: .rounded)).foregroundStyle(.white)
-        .multilineTextAlignment(.center)
-        .lineLimit(1).minimumScaleFactor(0.3)
       }
     }
     .lineLimit(2).minimumScaleFactor(0.4)
@@ -1075,7 +1080,14 @@ struct StayOddsTripLiveActivity: Widget {
             }
           } short: {
             // the Duo / limited width: the clock time on top, the countdown big in the bottom slot
-            if showCompactClock { DuoShortClock(text: compactClock, tint: compactTint) } else { PhotoRing(m: m, size: 26, line: 2.5, showLogo: true) }
+            // Oliver 4 Dec: the Duo's slot is too small for the photo ring plus the time, so here the
+            // time stands alone as "15" / "00" and the destination flag sits over the countdown below (DuoShortTrailing);
+            // the photo stays everywhere else
+            if showCompactClock {
+              DuoShortClock(text: compactClock, tint: compactTint)
+            } else {
+              PhotoRing(m: m, size: 26, line: 2.5, showLogo: true)
+            }
           }
         } else if !m.isFlight, let img = liveFill(m.photo, minPx: 84) {
           // hotels (Oliver 4 Dec): the hotel's own photo in a coral ring, not a generic key / moon icon
