@@ -18,7 +18,17 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: "22", cache: npm }
       - run: npm ci
+      - name: Hotel data slot (pull from Supabase at most twice a day, to stay inside the free egress)
+        id: slot
+        run: echo "slot=$(date -u +%Y%m%d)-$(( $(date -u +%H) / 12 ))" >> "$GITHUB_OUTPUT"
+      - name: Reuse this half-day's hotel data if another run already pulled it
+        id: datacache
+        uses: actions/cache@v4
+        with:
+          path: assets/data
+          key: hotel-data-${{ steps.slot.outputs.slot }}
       - name: Bundle the latest hotel data (so the app opens with every hotel, even offline)
+        if: steps.datacache.outputs.cache-hit != 'true'
         run: node scripts/snapshot-data.mjs
       - name: Check the Expo token is set
         run: test -n "${{ secrets.EXPO_TOKEN }}" || (echo "EXPO_TOKEN secret is missing" && exit 1)

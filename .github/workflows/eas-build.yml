@@ -45,7 +45,17 @@ jobs:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
       - run: npm ci
-      - name: Bundle the latest hotel data (the build ships with today's scores, photos list and collections)
+      - name: Hotel data slot (pull from Supabase at most twice a day, to stay inside the free egress)
+        id: slot
+        run: echo "slot=$(date -u +%Y%m%d)-$(( $(date -u +%H) / 12 ))" >> "$GITHUB_OUTPUT"
+      - name: Reuse this half-day's hotel data if another run already pulled it
+        id: datacache
+        uses: actions/cache@v4
+        with:
+          path: assets/data
+          key: hotel-data-${{ steps.slot.outputs.slot }}
+      - name: Bundle the latest hotel data (so the app opens with every hotel, even offline)
+        if: steps.datacache.outputs.cache-hit != 'true'
         run: node scripts/snapshot-data.mjs
       - run: npx tsc --noEmit
       - name: Build
