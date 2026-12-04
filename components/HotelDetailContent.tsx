@@ -1010,7 +1010,7 @@ export function HotelDetailContent({
                 <Text style={[styles.googleAttr, { marginTop: 2, fontWeight: '600' }]}>{[ta.k, ...(ta.a || [])].filter(Boolean).join(' · ')}</Text>
               ) : null}
               <Text style={[styles.googleAttr, { marginTop: 2, fontWeight: '500' }]}>
-                Source: Tripadvisor
+                {ta.n != null && ta.n < 20 ? 'Source: Tripadvisor · shown for information, not counted in the score (under 20 reviews)' : 'Source: Tripadvisor'}
               </Text>
             </View>
             {ta.u ? <Text style={styles.googleAttr}>Read reviews ↗</Text> : null}

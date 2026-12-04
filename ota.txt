@@ -197,3 +197,4 @@ Remove rating dates
 2026-12-04 20:10 Demo card: new "Demo hotel check-in" row (iPhone) plays a Capella Bangkok check-in on the Lock Screen and Dynamic Island, next to Demo flight; banner names the live demo
 2026-12-04 20:30 No more "…" cut-offs on the Duo: Home trip tile says "7 MONTHS" not "218 D…", film titles show the hook with the hotel names under it, Trips trip name wraps to two lines, flight strip says "LANDS" (city under the time), search hints on Home and Trips fit their bar with no trailing "…" (all languages)
 2026-12-04 20:55 Home trip box + next-flight card: the flight line (TG917 · LHR → BKK · lands 15:00) wraps to 2 lines instead of cutting off with "…" on iPhone 17 Pro
+2026-12-04 ratings sync to data-run 1851 + small Tripadvisor listings (final); Tripadvisor under 20 reviews labelled 'shown for information, not counted'
