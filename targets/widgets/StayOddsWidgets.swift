@@ -1471,7 +1471,7 @@ struct TopPickView: View {
       default:
         // StandBy and the Home Screen: the score, big
         VStack(alignment: .leading, spacing: 2) {
-          Text("STAYODDS").font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot)
+          Text("TOP PICK").font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot)
           Spacer()
           Text(pct(h?.stayOdds)).font(.system(size: 44, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot)
             .minimumScaleFactor(0.6)
