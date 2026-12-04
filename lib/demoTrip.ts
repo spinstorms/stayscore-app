@@ -19,7 +19,7 @@ export const SHOWCASE_DEMO_META: TripPlanMeta = {
   order: ['capella-bangkok', 'st-regis-bali', 'the-sira-lombok', 'taaktana-labuan-bajo', 'w-maldives'],
   nightsByHotel: { 'capella-bangkok': 3, 'st-regis-bali': 3, 'the-sira-lombok': 3, 'taaktana-labuan-bajo': 3, 'w-maldives': 4 },
   rateByHotel: {},
-  arrivalLeg: leg({ mode: 'flight', carrier: 'TG917', fromCode: 'LHR', toCode: 'BKK', date: '2027-07-09', departTime: '21:35', arriveTime: '15:00', duration: '11h 25m' }),
+  arrivalLeg: leg({ mode: 'flight', carrier: 'TG917', fromCode: 'LHR', toCode: 'BKK', date: '2027-07-09', departTime: '21:35', arriveTime: '15:00', duration: '11h 25m', aircraft: 'B77W' }),
   legsByPair: {
     [legPairKey('capella-bangkok', 'st-regis-bali')]: leg({ mode: 'flight', carrier: 'TG431', fromCode: 'BKK', toCode: 'DPS', date: '2027-07-13', departTime: '09:20', arriveTime: '14:40', duration: '4h 20m' }),
     [legPairKey('st-regis-bali', 'the-sira-lombok')]: leg({ mode: 'boat', carrier: 'Fast boat', date: '2027-07-16', departTime: '09:00', duration: '2h 30m' }),
@@ -102,6 +102,9 @@ export async function startDemoLive(): Promise<boolean> {
       regionKey: 'maldives',
       stayOdds: 94,
       nights: 3,
+      airlineLogoKey: 'airline_tg',
+      aircraftLogoKey: 'aircraft_boeing',
+      aircraft: '777-300ER',
     });
   } else if (Platform.OS === 'android') {
     ok = await startAndroidLiveFlightNotification({
@@ -120,6 +123,9 @@ export async function startDemoLive(): Promise<boolean> {
       imageKey: 'h_capella-bangkok',
       tripName: 'Grand Asia & Maldives',
       statusLabel: 'DEMO',
+      airlineLogoKey: 'airline_tg',
+      aircraftLogoKey: 'aircraft_boeing',
+      aircraft: '777-300ER',
     });
   }
   await AsyncStorage.setItem(DEMO_LIVE_KEY, '1').catch(() => undefined);

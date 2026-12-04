@@ -10,6 +10,7 @@ import type { ImageSource } from 'expo-image';
 export const BRAND_LOGO_ASSETS: Record<string, number> = {
   '1-hotels': require('../assets/brand-logos/1-hotels.png'),
   'accor': require('../assets/brand-logos/accor.png'),
+  'club-med': require('../assets/brand-logos/club-med.png'),
   'adri-n-hoteles': require('../assets/brand-logos/adri-n-hoteles.png'),
   'airelles': require('../assets/brand-logos/airelles.png'),
   'alila': require('../assets/brand-logos/alila.png'),

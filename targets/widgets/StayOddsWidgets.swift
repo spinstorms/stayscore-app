@@ -390,7 +390,11 @@ struct TripCountdownWidgetView: View {
           if let leg = entry.nextLeg {
             VStack(alignment: .leading, spacing: 2) {
               HStack(spacing: 6) {
-                Image(systemName: leg.symbolName).font(.system(size: 12, weight: .bold)).foregroundStyle(Brand.apricot)
+                if SharedArtwork.logo(leg.airlineLogoKey) != nil {
+                  FlightLogoStrip(airlineKey: leg.airlineLogoKey, aircraftKey: nil, aircraft: nil, height: 11)
+                } else {
+                  Image(systemName: leg.symbolName).font(.system(size: 12, weight: .bold)).foregroundStyle(Brand.apricot)
+                }
                 Text("NEXT · \(legLine(leg))").font(.system(size: 11, weight: .bold)).foregroundStyle(.white).lineLimit(1)
                 Spacer()
                 if let d = leg.departureDate, d > entry.date {
@@ -1141,8 +1145,13 @@ struct NextLegView: View {
         default:
           VStack(alignment: .leading, spacing: 4) {
             HStack {
-              Image(systemName: leg.symbolName).font(.system(size: 15, weight: .bold)).foregroundStyle(Brand.apricot)
-              Spacer()
+              // the airline's and aircraft maker's logos (bundled) instead of a generic plane, when we have them
+              if SharedArtwork.logo(leg.airlineLogoKey) != nil || SharedArtwork.logo(leg.aircraftLogoKey) != nil {
+                FlightLogoStrip(airlineKey: leg.airlineLogoKey, aircraftKey: leg.aircraftLogoKey, aircraft: leg.aircraft, height: 13)
+              } else {
+                Image(systemName: leg.symbolName).font(.system(size: 15, weight: .bold)).foregroundStyle(Brand.apricot)
+              }
+              Spacer(minLength: 2)
               StayOddsLogoMark(light: true, height: 10)
             }
             Spacer()

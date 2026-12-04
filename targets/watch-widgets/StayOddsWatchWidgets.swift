@@ -192,6 +192,7 @@ struct HotelScoreComplication: Widget {
 
 struct NextLegComplicationView: View {
   @Environment(\.widgetFamily) var family
+  @Environment(\.widgetRenderingMode) var renderingMode
   let entry: WatchComplicationEntry
 
   var body: some View {
@@ -201,7 +202,13 @@ struct NextLegComplicationView: View {
     case .accessoryRectangular:
       VStack(alignment: .leading, spacing: 1) {
         HStack {
-          Image(systemName: leg?.symbolName ?? "airplane").font(.system(size: 10, weight: .bold)).foregroundStyle(orange)
+          // full-colour faces show the airline's own logo; tinted faces keep the plain symbol
+          if renderingMode == .fullColor, let logo = SharedArtwork.logo(leg?.airlineLogoKey) {
+            Image(uiImage: logo).resizable().scaledToFit().frame(height: 10)
+              .padding(.horizontal, 4).padding(.vertical, 2).background(Capsule().fill(Color.white))
+          } else {
+            Image(systemName: leg?.symbolName ?? "airplane").font(.system(size: 10, weight: .bold)).foregroundStyle(orange)
+          }
           Text(leg?.flightCode.isEmpty == false ? leg!.flightCode : (leg?.modeLabel.uppercased() ?? "NEXT LEG"))
             .font(.system(size: 11, weight: .black))
             .foregroundStyle(orange)

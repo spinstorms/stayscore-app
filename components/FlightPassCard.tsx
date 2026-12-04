@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Image, Platform, Pressable, Text, View } from 'react-native';
 import type { LegTimes } from '../lib/homeTime';
 import { liveFlightLine, useLiveFlight } from '../lib/flightStatus';
+import { airlineCode } from '../lib/aircraft';
+import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
 
 // A white airport departures board: it stays white in dark mode too, so it reads like a real board.
 const BOARD = '#FFFFFF';
@@ -81,6 +83,8 @@ export default function FlightPassCard({
   hideHeader?: boolean;
 }) {
   const live = liveFlightLine(useLiveFlight(carrier, date, lt.depart));
+  // the airline's own logo instead of a generic plane, when we have it bundled
+  const airline = AIRLINE_LOGO_ASSETS[airlineCode(carrier)];
   const est = lt.estimated ? '≈' : '';
   const [arrTime, arrDay] = (lt.arriveLocal || '').split(' ');
   const strip = (v?: string) => (v || '').replace(/\s*[+-]\d+d$/, '');
@@ -114,7 +118,11 @@ export default function FlightPassCard({
     >
       {hideHeader ? null : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 }}>
-          <Ionicons name="airplane" size={12} color={CORAL} />
+          {airline ? (
+            <Image source={airline.src} style={{ height: 18, width: Math.min(18 * airline.ratio, 96) }} resizeMode="contain" accessibilityIgnoresInvertColors />
+          ) : (
+            <Ionicons name="airplane" size={12} color={CORAL} />
+          )}
           <Text style={{ color: CORAL, fontSize: 11, fontWeight: '900', letterSpacing: 1, flex: 1 }} numberOfLines={1}>
             {['DEPARTURES', carrier?.toUpperCase(), when?.toUpperCase()].filter(Boolean).join('  ·  ')}
           </Text>

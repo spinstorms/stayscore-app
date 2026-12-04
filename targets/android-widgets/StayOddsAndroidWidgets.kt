@@ -143,6 +143,17 @@ internal fun applyBrandLogo(views: RemoteViews, context: Context, logoKey: Strin
   }
 }
 
+/** The next flight's airline and aircraft maker logos (res/drawable/airline_<iata>.png, aircraft_<maker>.png), else hidden. */
+internal fun applyFlightLogos(views: RemoteViews, context: Context, leg: JSONObject?) {
+  fun res(key: String?): Int = if (key.isNullOrBlank()) 0 else context.resources.getIdentifier(key, "drawable", context.packageName)
+  val airline = res(leg?.optString("airlineLogoKey"))
+  val maker = res(leg?.optString("aircraftLogoKey"))
+  if (airline != 0) views.setImageViewResource(R.id.widget_airline_logo, airline)
+  views.setViewVisibility(R.id.widget_airline_plate, if (airline != 0) View.VISIBLE else View.GONE)
+  if (maker != 0) views.setImageViewResource(R.id.widget_aircraft_logo, maker)
+  views.setViewVisibility(R.id.widget_aircraft_plate, if (maker != 0) View.VISIBLE else View.GONE)
+}
+
 internal fun regionArt(regionKey: String?, default: Int): Int = when (regionKey) {
   "bali" -> R.drawable.widget_bali
   "maldives" -> R.drawable.widget_maldives
@@ -292,6 +303,7 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
 
     applyBackdrop(views, context, trip?.optString("imageKey"), regionArt(trip?.optString("regionKey"), R.drawable.widget_maldives))
     applyBrandLogo(views, context, trip?.optJSONArray("stops")?.optJSONObject(0)?.optString("logoKey"))
+    applyFlightLogos(views, context, nextLeg)
     views.setTextViewText(R.id.widget_eyebrow, "· TRIP PLANNER")
     views.setTextViewText(R.id.widget_title, title)
     views.setTextViewText(R.id.widget_badge, badge)

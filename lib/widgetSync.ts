@@ -2,6 +2,8 @@ import { baseHotelId, orderedStopIds } from './tripExport';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { BRAND_LOGO_ASSETS, CARD_PHOTO_ASSETS } from './bundledMedia';
+import { flightLogoKeys } from './aircraft';
+import { AIRLINE_LOGO_ASSETS } from './airlineLogoAssets';
 import { checkStarlinkStatus } from './flights';
 import { findNearby, getLastLocation, refreshNearbyAlerts } from './nearby';
 import { computeStayOdds, getVerifiedAwards } from './scoring';
@@ -124,6 +126,10 @@ export interface WidgetFlightSnapshot {
   arrivalEpochMs?: number;
   /** "09:00" landing at home, no day marker, for the landing alert */
   arriveHomeHHMM?: string;
+  /** bundled native logos (airline_tg, aircraft_boeing) and the model "787-9" (1.3.0+ widgets, Watch, Android) */
+  airlineLogoKey?: string;
+  aircraftLogoKey?: string;
+  aircraft?: string;
 }
 
 export interface StayOddsWidgetSnapshot {
@@ -176,6 +182,7 @@ type RawLeg = {
   seat?: string;
   terminal?: string;
   bookingRef?: string;
+  aircraft?: string;
 };
 
 function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string, homeZone?: string): WidgetFlightSnapshot {
@@ -207,6 +214,7 @@ function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string, homeZone?
     bookingRef: leg.bookingRef || undefined,
     starlinkStatus: sl.status,
     starlinkBadge: sl.badge || undefined,
+    ...(leg.mode === 'flight' || !leg.mode ? flightLogoKeys(leg.carrier, leg.aircraft, (c) => !!AIRLINE_LOGO_ASSETS[c]) : {}),
   };
 }
 
@@ -269,6 +277,10 @@ export interface LiveActivityPayload {
   gate?: string;
   /** 1.3: how you get to the hotel ('none' = a plain check-in card with the hotel photo) */
   arrival?: 'flight' | 'drive' | 'none';
+  /** 1.3.0: bundled logos shown on the Lock Screen / Dynamic Island (airline_tg, aircraft_boeing) and the model */
+  airlineLogoKey?: string;
+  aircraftLogoKey?: string;
+  aircraft?: string;
 }
 
 export interface MaterialYouPalette {
@@ -326,9 +338,55 @@ const BRAND_SLUGS: Record<string, string> = {
   'waldorf astoria': 'waldorf-astoria', 'auberge': 'auberge-resorts', 'auberge resorts collection': 'auberge-resorts',
 };
 
+const BRAND_ALIASES: Record<string, string> = {
+  taj: 'taj-hotels', 'the oberoi': 'oberoi', 'oberoi hotels and resorts': 'oberoi', bulgari: 'bulgari-hotels',
+  'leading hotels': 'leading-hotels-of-the-world', lhw: 'leading-hotels-of-the-world', 'ghm': 'leading-hotels-of-the-world',
+  slh: 'small-luxury-hotels', 'small luxury hotels of the world': 'small-luxury-hotels', 'one and only': 'oneandonly', 'oneandonly': 'oneandonly',
+  'relais and chateaux': 'relais-and-chateaux', 'relais and châteaux': 'relais-and-chateaux', 'the ritz-carlton': 'ritz-carlton', 'ritz-carlton': 'ritz-carlton',
+  'sandals resorts': 'sandals-beaches', sandals: 'sandals-beaches', courtyard: 'courtyard-by-marriott', nobu: 'nobu-hotels', 'como hotels': 'como',
+  'capella hotels': 'capella', 'la réserve': 'la-reserve', 'la reserve': 'la-reserve', 'montage hotels': 'montage', 'the house collective': 'swire-house-collective',
+  'lxr hotels and resorts': 'lxr-hotels-and-resorts', lxr: 'lxr-hotels-and-resorts', 'andbeyond': 'andbeyond', atlantis: 'kerzner-atlantis',
+  'the excellence collection': 'excellence-collection', 'excellence group': 'excellence-collection', 'maybourne group': 'maybourne',
+  'auberge resorts': 'auberge-resorts-collection', auberge: 'auberge-resorts-collection', 'cheval blanc': 'cheval-blanc', 'conrad hotels': 'conrad',
+  'preferred hotels and resorts': 'preferred-hotels', 'hoshino resorts': 'hoshinoya', 'grand hyatt': 'world-of-hyatt', 'hyatt place': 'world-of-hyatt',
+  hyatt: 'world-of-hyatt', 'hyatt zilara': 'hyatt-all-inclusive', 'hyatt ziva': 'hyatt-all-inclusive', 'unbound collection': 'world-of-hyatt',
+  'marriott hotels': 'marriott-bonvoy', marriott: 'marriott-bonvoy', 'luxury collection': 'the-luxury-collection', 'marriott luxury collection': 'the-luxury-collection',
+  moxy: 'marriott-bonvoy', 'aloft hotels': 'marriott-bonvoy', 'hilton garden inn': 'hilton-honors', 'le méridien': 'le-meridien', 'nayara resorts': 'nayara',
+  'the langham': 'langham', 'sofitel legend': 'sofitel', peninsula: 'the-peninsula', 'vignette collection (ihg)': 'vignette-collection',
+  'rosewood hotels and resorts': 'rosewood', 'rosewood hotels': 'rosewood', 'six senses': 'six-senses', edition: 'edition', 'st. regis': 'st-regis',
+  'park hyatt': 'park-hyatt', alila: 'alila', 'waldorf astoria': 'waldorf-astoria', regent: 'regent', intercontinental: 'intercontinental',
+  kimpton: 'kimpton', patina: 'patina', raffles: 'raffles', 'design hotels': 'design-hotels', belmond: 'belmond',
+  wynn: 'wynn-resorts', 'bürgenstock': 'burgenstock', 'hoteles xcaret': 'grupo-xcaret', 'chablé hotels': 'chable-hotels', 'chable hotels': 'chable-hotels',
+  fairfield: 'marriott-bonvoy', 'fairfield by marriott': 'marriott-bonvoy', secrets: 'secrets-resorts', 'impression by secrets': 'secrets-resorts',
+  'curio collection': 'hilton-honors', aloft: 'marriott-bonvoy', 'beaches resorts': 'sandals-beaches', 'four seasons yachts': 'four-seasons',
+  'club med': 'club-med', ikos: 'ikos', elewana: 'elewana', wilderness: 'wilderness', sani: 'sani', martinhal: 'martinhal',
+};
+
+function plainSlug(s: string): string {
+  return s.replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+/**
+ * Brand name → logo file. Tries the name as written, known aliases, then each part of "Group / Brand" names
+ * (the brand itself first), with and without words like "Hotels", "Resorts", "The".
+ */
 function slugBrand(name: string): string {
-  const lower = name.trim().toLowerCase();
-  return BRAND_SLUGS[lower] || lower.replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const lower = name.trim().toLowerCase().replace(/&/g, 'and');
+  const direct = BRAND_SLUGS[name.trim().toLowerCase()] || BRAND_SLUGS[lower] || BRAND_ALIASES[lower];
+  if (direct && BRAND_LOGO_ASSETS[direct]) return direct;
+  const parts = [lower, ...lower.split('/').map((x) => x.trim()).reverse()];
+  for (const part of parts) {
+    const p = part.replace(/\(.*?\)/g, '').trim();
+    const variants = [p, p.replace(/^the\s+/, ''), p.replace(/\s+(hotels?|resorts?|group|collection)(\s+and\s+resorts?)?$/, ''), p.replace(/^the\s+/, '').replace(/\s+(hotels?|resorts?|group)(\s+and\s+resorts?)?$/, '')];
+    for (const v of variants) {
+      const a = BRAND_ALIASES[v] || BRAND_SLUGS[v];
+      if (a && BRAND_LOGO_ASSETS[a]) return a;
+      const sl = plainSlug(v);
+      if (BRAND_LOGO_ASSETS[sl]) return sl;
+      if (BRAND_LOGO_ASSETS[`${sl}-hotels`]) return `${sl}-hotels`;
+    }
+  }
+  return direct || plainSlug(lower);
 }
 
 /** The hotel brand's bundled logo image (app-side), or null when we don't have one. */
@@ -952,6 +1010,10 @@ export async function startAndroidLiveFlightNotification(payload: {
   imageKey?: string;
   tripName?: string;
   statusLabel?: string;
+  /** 1.3.0: bundled airline logo (airline_tg) as the notification's large icon */
+  airlineLogoKey?: string;
+  aircraftLogoKey?: string;
+  aircraft?: string;
 }): Promise<boolean> {
   if (Platform.OS !== 'android') return false;
   try {

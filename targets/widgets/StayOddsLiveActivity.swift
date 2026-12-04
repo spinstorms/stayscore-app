@@ -178,9 +178,14 @@ private struct FlightLockScreen: View {
   var body: some View {
     VStack(spacing: 8) {
       HStack(spacing: 6) {
-        Image(systemName: "airplane")
-          .font(.system(size: 11, weight: .black))
-          .foregroundStyle(LiveBrand.apricot)
+        // the airline's and the aircraft maker's own logos instead of a generic plane, when bundled
+        if SharedArtwork.logo(m.a.airlineLogoKey) != nil || SharedArtwork.logo(m.a.aircraftLogoKey) != nil {
+          FlightLogoStrip(airlineKey: m.a.airlineLogoKey, aircraftKey: m.a.aircraftLogoKey, aircraft: nil, height: 12)
+        } else {
+          Image(systemName: "airplane")
+            .font(.system(size: 11, weight: .black))
+            .foregroundStyle(LiveBrand.apricot)
+        }
         Text([m.a.flightCode, m.a.tripName.replacingOccurrences(of: " · demo", with: "")].compactMap { $0 }.joined(separator: " · ").uppercased())
           .font(.system(size: 10, weight: .heavy))
           .foregroundStyle(LiveBrand.apricot)
@@ -249,8 +254,13 @@ private struct StayLockScreen: View {
       .clipShape(RoundedRectangle(cornerRadius: 16))
       VStack(alignment: .leading, spacing: 3) {
         HStack(spacing: 5) {
-          Image(systemName: m.isFlight ? "airplane" : "car.fill")
-            .font(.system(size: 10, weight: .black))
+          if m.isFlight, let logo = SharedArtwork.logo(m.a.airlineLogoKey) {
+            Image(uiImage: logo).resizable().scaledToFit().frame(height: 10)
+              .padding(.horizontal, 5).padding(.vertical, 2).background(Capsule().fill(Color.white))
+          } else {
+            Image(systemName: m.isFlight ? "airplane" : "car.fill")
+              .font(.system(size: 10, weight: .black))
+          }
           Text(m.a.tripName.uppercased()).font(.system(size: 10, weight: .heavy)).lineLimit(1)
         }
         .foregroundStyle(LiveBrand.apricot)
@@ -305,7 +315,12 @@ private struct BoardingLockScreen: View {
   var body: some View {
     VStack(spacing: 9) {
       HStack(spacing: 6) {
-        Image(systemName: "airplane.departure").font(.system(size: 11, weight: .black)).foregroundStyle(LiveBrand.apricot)
+        if let logo = SharedArtwork.logo(m.a.airlineLogoKey) {
+          Image(uiImage: logo).resizable().scaledToFit().frame(height: 12)
+            .padding(.horizontal, 6).padding(.vertical, 3).background(Capsule().fill(Color.white))
+        } else {
+          Image(systemName: "airplane.departure").font(.system(size: 11, weight: .black)).foregroundStyle(LiveBrand.apricot)
+        }
         Text("BOARDING · \(m.a.flightCode ?? "") · \(m.a.fromCode ?? "") → \(m.a.toCode ?? "")")
           .font(.system(size: 10, weight: .heavy)).foregroundStyle(LiveBrand.apricot).lineLimit(1)
         Spacer(minLength: 4)

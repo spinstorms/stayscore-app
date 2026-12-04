@@ -2,6 +2,9 @@ import Foundation
 #if canImport(UIKit)
 import UIKit
 #endif
+#if canImport(SwiftUI)
+import SwiftUI
+#endif
 
 public let stayOddsAppGroup = "group.com.stayodds.app"
 public let stayOddsSnapshotKey = "stayodds_widget_snapshot_v1"
@@ -99,6 +102,10 @@ public struct WidgetFlightSnapshot: Codable, Identifiable, Hashable {
   public var arrivalEpochMs: Double? = nil
   public var fromCode: String? = nil
   public var toCode: String? = nil
+  /// bundled logo names (airline_<iata>, aircraft_<maker>) and the model ("787-9")
+  public var airlineLogoKey: String? = nil
+  public var aircraftLogoKey: String? = nil
+  public var aircraft: String? = nil
 
   public var arrivalDate: Date? { arrivalEpochMs.map { Date(timeIntervalSince1970: $0 / 1000) } }
 
@@ -264,3 +271,53 @@ public enum SharedArtwork {
   }
   #endif
 }
+
+
+#if canImport(SwiftUI) && canImport(UIKit)
+/// Airline logo and aircraft maker logo + model on small white plates (widgets, CarPlay, StandBy, Live Activity, Watch).
+/// Shows nothing for a logo that isn't bundled, so it never leaves an empty box.
+public struct FlightLogoStrip: View {
+  let airlineKey: String?
+  let aircraftKey: String?
+  let aircraft: String?
+  let height: CGFloat
+
+  public init(airlineKey: String?, aircraftKey: String?, aircraft: String?, height: CGFloat = 14) {
+    self.airlineKey = airlineKey
+    self.aircraftKey = aircraftKey
+    self.aircraft = aircraft
+    self.height = height
+  }
+
+  public var body: some View {
+    HStack(spacing: 5) {
+      if let img = SharedArtwork.logo(airlineKey) {
+        Image(uiImage: img)
+          .resizable()
+          .scaledToFit()
+          .frame(height: height)
+          .padding(.horizontal, 6)
+          .padding(.vertical, 3)
+          .background(Capsule().fill(Color.white))
+      }
+      if SharedArtwork.logo(aircraftKey) != nil || (aircraft?.isEmpty == false) {
+        HStack(spacing: 4) {
+          if let img = SharedArtwork.logo(aircraftKey) {
+            Image(uiImage: img).resizable().scaledToFit().frame(height: height * 0.62)
+          }
+          if let a = aircraft, !a.isEmpty {
+            Text(a)
+              .font(.system(size: height * 0.72, weight: .heavy))
+              .foregroundStyle(Color(red: 0.106, green: 0.165, blue: 0.259))
+              .lineLimit(1)
+          }
+        }
+        .frame(height: height)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 3)
+        .background(Capsule().fill(Color.white))
+      }
+    }
+  }
+}
+#endif

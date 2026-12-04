@@ -332,7 +332,10 @@ public class StayOddsWidgetBridgeModule: Module {
           nights: payload["nights"] as? Int,
           seat: str("seat"),
           terminal: str("terminal"),
-          arrival: str("arrival")
+          arrival: str("arrival"),
+          airlineLogoKey: str("airlineLogoKey"),
+          aircraftLogoKey: str("aircraftLogoKey"),
+          aircraft: str("aircraft")
         )
         let state = StayOddsTripAttributes.ContentState(
           subtitle: subtitle,

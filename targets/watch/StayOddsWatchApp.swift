@@ -480,7 +480,12 @@ struct FlightsWatchView: View {
             ForEach(flights) { fl in
               VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                  Image(systemName: fl.symbolName).foregroundStyle(apricot)
+                  if let logo = SharedArtwork.logo(fl.airlineLogoKey) {
+                    Image(uiImage: logo).resizable().scaledToFit().frame(height: 13)
+                      .padding(.horizontal, 5).padding(.vertical, 3).background(Capsule().fill(Color.white))
+                  } else {
+                    Image(systemName: fl.symbolName).foregroundStyle(apricot)
+                  }
                   Text(fl.flightCode)
                     .font(.system(size: 14, weight: .black))
                   Spacer()
@@ -554,7 +559,11 @@ struct WatchFlightPath: View {
       }()
       VStack(alignment: .leading, spacing: 4) {
         HStack {
-          Image(systemName: "airplane").font(.system(size: 10, weight: .black)).foregroundStyle(apricot)
+          if SharedArtwork.logo(flight.airlineLogoKey) != nil || SharedArtwork.logo(flight.aircraftLogoKey) != nil {
+            FlightLogoStrip(airlineKey: flight.airlineLogoKey, aircraftKey: flight.aircraftLogoKey, aircraft: nil, height: 11)
+          } else {
+            Image(systemName: "airplane").font(.system(size: 10, weight: .black)).foregroundStyle(apricot)
+          }
           Text(flight.flightCode).font(.system(size: 11, weight: .heavy)).foregroundStyle(apricot)
           Spacer()
           if let badge = flight.starlinkBadge {

@@ -83,6 +83,7 @@ import { FeatureTip } from './FeatureTip';
 import { withShowcaseDemo } from '../lib/demoTrip';
 import { DemoControls } from './DemoControls';
 import { AircraftBadge } from './AircraftBadge';
+import { AirlineBadge } from './AirlineBadge';
 import { aircraftName, aircraftShort } from '../lib/aircraft';
 import type { ImportedItem, ImportedLeg, ImportedStay } from '../lib/bookingImport';
 import { onShareReceived, takeSharedPayload } from '../lib/bookingImportNative';
@@ -1626,6 +1627,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                           <Text style={{ color: sc.sub, fontSize: 11, fontWeight: '800' }}>{x}</Text>
                         </View>
                       ))}
+                    {leg.mode === 'flight' ? <AirlineBadge carrier={leg.carrier} height={20} /> : null}
                     {leg.aircraft ? <AircraftBadge aircraft={leg.aircraft} height={20} /> : null}
                   </View>
                 ) : (

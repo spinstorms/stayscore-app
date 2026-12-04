@@ -69,28 +69,82 @@
         android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- the hotel brand's own logo on a small white plate, like the iPhone widgets -->
-    <FrameLayout
-      android:id="@+id/widget_brand_plate"
+    <!-- hotel brand logo, and on the trip card the next flight's airline + aircraft maker logos, on white plates -->
+    <LinearLayout
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:layout_marginTop="8dp"
-      android:background="@drawable/stayodds_widget_logo_plate"
-      android:paddingLeft="6dp"
-      android:paddingTop="3dp"
-      android:paddingRight="6dp"
-      android:paddingBottom="3dp"
-      android:visibility="gone">
+      android:gravity="center_vertical"
+      android:orientation="horizontal">
 
-      <ImageView
-        android:id="@+id/widget_brand_logo"
+      <!-- the hotel brand's own logo on a small white plate, like the iPhone widgets -->
+      <FrameLayout
+        android:id="@+id/widget_brand_plate"
         android:layout_width="wrap_content"
-        android:layout_height="14dp"
-        android:maxWidth="84dp"
-        android:adjustViewBounds="true"
-        android:contentDescription="Hotel brand"
-        android:scaleType="fitCenter" />
-    </FrameLayout>
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/stayodds_widget_logo_plate"
+        android:paddingLeft="6dp"
+        android:paddingTop="3dp"
+        android:paddingRight="6dp"
+        android:paddingBottom="3dp"
+        android:visibility="gone">
+
+        <ImageView
+          android:id="@+id/widget_brand_logo"
+          android:layout_width="wrap_content"
+          android:layout_height="14dp"
+          android:maxWidth="84dp"
+          android:adjustViewBounds="true"
+          android:contentDescription="Hotel brand"
+          android:scaleType="fitCenter" />
+      </FrameLayout>
+
+      <FrameLayout
+        android:id="@+id/widget_airline_plate"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:layout_marginStart="6dp"
+        android:background="@drawable/stayodds_widget_logo_plate"
+        android:paddingLeft="6dp"
+        android:paddingTop="3dp"
+        android:paddingRight="6dp"
+        android:paddingBottom="3dp"
+        android:visibility="gone">
+
+        <ImageView
+          android:id="@+id/widget_airline_logo"
+          android:layout_width="wrap_content"
+          android:layout_height="14dp"
+          android:maxWidth="84dp"
+          android:adjustViewBounds="true"
+          android:contentDescription="Airline"
+          android:scaleType="fitCenter" />
+      </FrameLayout>
+
+      <FrameLayout
+        android:id="@+id/widget_aircraft_plate"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:layout_marginStart="6dp"
+        android:background="@drawable/stayodds_widget_logo_plate"
+        android:paddingLeft="6dp"
+        android:paddingTop="4dp"
+        android:paddingRight="6dp"
+        android:paddingBottom="4dp"
+        android:visibility="gone">
+
+        <ImageView
+          android:id="@+id/widget_aircraft_logo"
+          android:layout_width="wrap_content"
+          android:layout_height="12dp"
+          android:maxWidth="84dp"
+          android:adjustViewBounds="true"
+          android:contentDescription="Aircraft maker"
+          android:scaleType="fitCenter" />
+      </FrameLayout>
+    </LinearLayout>
 
     <TextView
       android:id="@+id/widget_title"

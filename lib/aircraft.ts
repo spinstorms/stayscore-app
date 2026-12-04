@@ -1,3 +1,5 @@
+import { AIRLINE_NAME_CODES } from './airlineLogoAssets';
+
 /**
  * Aircraft types: "B789", "787-9", "a350", "Airbus A380" → a readable name and the maker, so flight cards can show
  * "Boeing 787-9" with the Boeing logo (logos from Wikimedia Commons, bundled in the app).
@@ -43,4 +45,31 @@ export function aircraftMaker(raw?: string | null): AircraftMaker {
 /** Short form for tight spaces (Live Activity, boarding pass): "787-9", "A350-900". */
 export function aircraftShort(raw?: string | null): string {
   return aircraftName(raw).replace(/^Boeing\s+/, '').replace(/^Airbus\s+/, '').replace(/^Embraer\s+/, '');
+}
+
+/** "TG917", "TG 917", "Thai TG917" → "TG"; '' when no airline code can be found. */
+export function airlineCode(carrier?: string | null): string {
+  const s = (carrier || '').toUpperCase();
+  const m = s.match(/\b([A-Z][A-Z0-9]|[0-9][A-Z])\s?-?\d{1,4}[A-Z]?\b/);
+  if (m) return m[1];
+  const only = s.trim().match(/^([A-Z][A-Z0-9]|[0-9][A-Z])$/);
+  if (only) return only[1];
+  // "Emirates", "Thai Airways International": match the airline's name
+  const lower = (carrier || '').trim().toLowerCase();
+  if (lower.length > 3) {
+    if (AIRLINE_NAME_CODES[lower]) return AIRLINE_NAME_CODES[lower];
+    for (const [name, code] of Object.entries(AIRLINE_NAME_CODES)) if (lower.startsWith(`${name} `)) return code;
+  }
+  return '';
+}
+
+/** Bundled native logo names shared by widgets, Live Activity, Watch and Android: airline_tg, aircraft_boeing. */
+export function flightLogoKeys(carrier?: string | null, aircraft?: string | null, hasAirline?: (code: string) => boolean) {
+  const code = airlineCode(carrier);
+  const maker = aircraftMaker(aircraft);
+  return {
+    airlineLogoKey: code && (!hasAirline || hasAirline(code)) ? `airline_${code.toLowerCase()}` : undefined,
+    aircraftLogoKey: maker ? `aircraft_${maker}` : undefined,
+    aircraft: aircraft ? aircraftShort(aircraft) || undefined : undefined,
+  };
 }

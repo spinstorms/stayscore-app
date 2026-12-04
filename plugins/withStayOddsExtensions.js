@@ -62,12 +62,25 @@ const BRAND_LOGO_FILES = fs.existsSync(BRAND_LOGO_DIR)
   : [];
 WIDGET_ARTWORK_FILES.push(...BRAND_LOGO_FILES);
 
+// Airline logos (airline_<iata>.png) and aircraft maker logos (aircraft_boeing.png …), sized for widgets.
+// The same files go into the iOS widgets (home screen, Lock Screen, StandBy, CarPlay, Live Activity),
+// the Watch app, the Watch complications and Android res/drawable, so a flight shows its logos everywhere.
+const FLIGHT_LOGO_DIR = path.join(__dirname, '..', 'assets', 'flight-logos');
+const FLIGHT_LOGO_FILES = fs.existsSync(FLIGHT_LOGO_DIR)
+  ? fs
+      .readdirSync(FLIGHT_LOGO_DIR)
+      .filter((f) => /^(airline|aircraft)_[a-z0-9_]+\.png$/.test(f))
+      .map((f) => ({ src: ['assets', 'flight-logos', f], dest: f }))
+  : [];
+WIDGET_ARTWORK_FILES.push(...FLIGHT_LOGO_FILES);
+
 const WATCH_ARTWORK_FILES = [
   { src: ['assets', 'images', 'stayodds-logo-white.png'], dest: 'stayodds-logo-white.png' },
   { src: ['targets', 'artwork', 'widget_maldives.jpg'], dest: 'widget_maldives.jpg' },
   { src: ['targets', 'artwork', 'widget_bali.jpg'], dest: 'widget_bali.jpg' },
   { src: ['targets', 'artwork', 'widget_bora_bora.jpg'], dest: 'widget_bora_bora.jpg' },
   { src: ['targets', 'artwork', 'widget_seychelles.jpg'], dest: 'widget_seychelles.jpg' },
+  ...FLIGHT_LOGO_FILES,
 ];
 
 function withStayOddsIosFiles(config) {
@@ -117,6 +130,9 @@ function withStayOddsIosFiles(config) {
       copyDirRecursive(watchWidgetsSrc, watchWidgetsDest);
       if (fs.existsSync(sharedSnap)) {
         fs.copyFileSync(sharedSnap, path.join(watchWidgetsDest, 'StayOddsSnapshot.swift'));
+      }
+      for (const f of FLIGHT_LOGO_FILES) {
+        fs.copyFileSync(path.join(projectRoot, ...f.src), path.join(watchWidgetsDest, f.dest));
       }
 
       // 2c. Share extension (Share › StayOdds)
@@ -285,7 +301,12 @@ function withStayOddsXcodeTargets(config) {
         watchWidgetsTarget.uuid
       );
       xcodeProject.addBuildPhase([], 'PBXFrameworksBuildPhase', 'Frameworks', watchWidgetsTarget.uuid);
-      xcodeProject.addBuildPhase([], 'PBXResourcesBuildPhase', 'Resources', watchWidgetsTarget.uuid);
+      xcodeProject.addBuildPhase(
+        FLIGHT_LOGO_FILES.map((f) => `StayOddsWatchWidgets/${f.dest}`),
+        'PBXResourcesBuildPhase',
+        'Resources',
+        watchWidgetsTarget.uuid
+      );
       configureTargetBuildSettings(xcodeProject, 'StayOddsWatchWidgets', {
         PRODUCT_BUNDLE_IDENTIFIER: `"${WATCH_WIDGETS_BUNDLE_ID}"`,
         INFOPLIST_FILE: '"StayOddsWatchWidgets/Info.plist"',
@@ -429,6 +450,14 @@ function withStayOddsAndroidWidgetFiles(config) {
           if (!/^[a-z0-9-]+\.png$/.test(f)) continue;
           const dest = `logo_${f.replace(/\.png$/, '').replace(/-/g, '_')}.png`;
           fs.copyFileSync(path.join(logoDir, f), path.join(drawableDest, dest));
+        }
+      }
+      // Airline + aircraft maker logos, same names as iOS (airline_<iata>.png, aircraft_<maker>.png)
+      const flightLogoDir = path.join(projectRoot, 'assets', 'flight-logos');
+      if (fs.existsSync(flightLogoDir)) {
+        for (const f of fs.readdirSync(flightLogoDir)) {
+          if (!/^(airline|aircraft)_[a-z0-9_]+\.png$/.test(f)) continue;
+          fs.copyFileSync(path.join(flightLogoDir, f), path.join(drawableDest, f));
         }
       }
       return mod;

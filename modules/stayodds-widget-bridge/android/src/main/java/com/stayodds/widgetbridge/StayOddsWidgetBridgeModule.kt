@@ -457,9 +457,32 @@ private fun buildFlightProgressNotification(
     .setTimeoutAfter((arriveMs - now).coerceAtLeast(0) + 6 * 3600 * 1000L)
   // a "live update" chip in the status bar where the system allows it
   b.extras.putBoolean("android.requestPromotedOngoing", true)
-  // the destination hotel's photo, if the widgets have saved it
+  // the airline's own logo on a white tile (bundled res/drawable/airline_<iata>.png), else the destination photo
+  val airlineKey = payload["airlineLogoKey"] as? String
+  val airlineRes = if (airlineKey.isNullOrBlank()) 0 else context.resources.getIdentifier(airlineKey, "drawable", context.packageName)
+  var hasLarge = false
+  if (airlineRes != 0) {
+    try {
+      val logo = android.graphics.BitmapFactory.decodeResource(context.resources, airlineRes)
+      if (logo != null) {
+        val size = 192
+        val tile = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(tile)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG)
+        paint.color = android.graphics.Color.WHITE
+        canvas.drawRoundRect(0f, 0f, size.toFloat(), size.toFloat(), 36f, 36f, paint)
+        val pad = 22f
+        val scale = minOf((size - 2 * pad) / logo.width, (size - 2 * pad) / logo.height)
+        val w = logo.width * scale
+        val h = logo.height * scale
+        canvas.drawBitmap(logo, null, android.graphics.RectF((size - w) / 2f, (size - h) / 2f, (size + w) / 2f, (size + h) / 2f), paint)
+        b.setLargeIcon(tile)
+        hasLarge = true
+      }
+    } catch (_: Throwable) {}
+  }
   val key = payload["imageKey"] as? String
-  if (!key.isNullOrBlank()) {
+  if (!hasLarge && !key.isNullOrBlank()) {
     try {
       val dir = File(context.filesDir, "widget-images")
       val f = listOf(File(dir, "$key.jpg"), File(dir, "h_${key.replace(Regex("[^A-Za-z0-9_-]"), "_").take(70)}.jpg")).firstOrNull { it.exists() }

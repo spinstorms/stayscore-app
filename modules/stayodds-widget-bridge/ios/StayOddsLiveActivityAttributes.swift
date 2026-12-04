@@ -69,6 +69,11 @@ public struct StayOddsTripAttributes: ActivityAttributes {
   public var terminal: String?
   /** how you get to the hotel: "flight" | "drive" | "none" (no flight or drive planned: a plain check-in card) */
   public var arrival: String?
+  /** bundled logo names: airline_<iata> (e.g. airline_tg) and aircraft_<maker> (e.g. aircraft_boeing) */
+  public var airlineLogoKey: String?
+  public var aircraftLogoKey: String?
+  /** "787-9" */
+  public var aircraft: String?
 
   public init(
     tripName: String,
@@ -87,7 +92,10 @@ public struct StayOddsTripAttributes: ActivityAttributes {
     nights: Int? = nil,
     seat: String? = nil,
     terminal: String? = nil,
-    arrival: String? = nil
+    arrival: String? = nil,
+    airlineLogoKey: String? = nil,
+    aircraftLogoKey: String? = nil,
+    aircraft: String? = nil
   ) {
     self.tripName = tripName
     self.title = title
@@ -106,6 +114,9 @@ public struct StayOddsTripAttributes: ActivityAttributes {
     self.seat = seat
     self.terminal = terminal
     self.arrival = arrival
+    self.airlineLogoKey = airlineLogoKey
+    self.aircraftLogoKey = aircraftLogoKey
+    self.aircraft = aircraft
   }
 }
 #endif

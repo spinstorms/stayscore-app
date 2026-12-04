@@ -5,7 +5,8 @@ import type { TransportLeg } from './tripExport';
 import { cacheWidgetPhoto, startTripLiveActivity } from './widgetSync';
 import { airportByCode } from './airports';
 import { regionalKeyNear, regionalPhotoUrl } from './regionalPhotos';
-import { aircraftShort } from './aircraft';
+import { aircraftShort, flightLogoKeys } from './aircraft';
+import { AIRLINE_LOGO_ASSETS } from './airlineLogoAssets';
 
 const META_KEY = 'stayodds_trip_plan_meta_v2';
 const COLLECTIONS_KEYS = ['stayodds_trip_collections_v1', 'stayodds_trip_collections'];
@@ -76,6 +77,7 @@ export async function startNextFlightLive(): Promise<boolean> {
       terminal: leg.terminal,
       gate: (leg as TransportLeg & { gate?: string }).gate,
       arrival: 'flight',
+      ...flightLogoKeys(leg.carrier, leg.aircraft, (c) => !!AIRLINE_LOGO_ASSETS[c]),
     });
   } catch {
     return false;
