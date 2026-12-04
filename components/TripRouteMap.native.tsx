@@ -540,6 +540,23 @@ export function TripRouteMap({
     AsyncStorage.setItem(noteKey, '1').catch(() => {});
   };
 
+  // HIG Maps: panels over the map step back while you pan or zoom, then return when the map settles
+  const panFade = useRef(new Animated.Value(1)).current;
+  const panTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const panFaded = useRef(false);
+  function camMove(e: Parameters<typeof onCam>[0]) {
+    if (cardsOn) onCam(e);
+    if (!(fullBleed || fillParent)) return;
+    if (!panFaded.current) {
+      panFaded.current = true;
+      Animated.timing(panFade, { toValue: 0.22, duration: 160, useNativeDriver: true }).start();
+    }
+    if (panTimer.current) clearTimeout(panTimer.current);
+    panTimer.current = setTimeout(() => {
+      panFaded.current = false;
+      Animated.timing(panFade, { toValue: 1, duration: 260, useNativeDriver: true }).start();
+    }, 650);
+  }
   function onCam(e: { coordinates?: { latitude?: number; longitude?: number }; zoom?: number; longitudeDelta?: number }) {
     const lat = e?.coordinates?.latitude;
     const lng = e?.coordinates?.longitude;
@@ -712,7 +729,7 @@ export function TripRouteMap({
           style={StyleSheet.absoluteFill}
           cameraPosition={initialCameraRef.current}
           colorScheme={'LIGHT' as never}
-          {...(cardsOn ? { onCameraMove: onCam } : {})}
+          {...(cardsOn || fullBleed || fillParent ? { onCameraMove: camMove } : {})}
           markers={[]}
           annotations={[
             ...stopPins.filter((pin) => !cardedIds.has(pin.h.id)).map(({ h, nums, odds }) => logoIcons[h.id] ? {
@@ -832,7 +849,7 @@ export function TripRouteMap({
           style={StyleSheet.absoluteFill}
           cameraPosition={initialCameraRef.current}
           colorScheme={isDark ? ('DARK' as never) : ('LIGHT' as never)}
-          {...(cardsOn ? { onCameraMove: onCam } : {})}
+          {...(cardsOn || fullBleed || fillParent ? { onCameraMove: camMove } : {})}
           markers={[
             ...geoStops.filter((h) => !cardedIds.has(h.id)).map((h, i) => {
               const o = computeStayOdds(h).greatStayOdds;
@@ -1028,6 +1045,7 @@ export function TripRouteMap({
           </Text>
         </View>
       ) : null}
+      <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { opacity: panFade }]}>
       {(fullBleed || fillParent) && !glance && !pickedJourney && upcoming.length && !flightsOpen ? (
         <FlipClock
           lt={cur.lt}
@@ -1111,6 +1129,7 @@ export function TripRouteMap({
           ) : null}
         </Animated.View>
       ) : null}
+      </Animated.View>
       {pickedJourney?.leg && !glance ? (() => {
         const leg = pickedJourney.leg;
         const lt = legTimes(leg, homeZone);

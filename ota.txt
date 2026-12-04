@@ -183,3 +183,4 @@ Remove rating dates
 2026-12-04T15:51:57Z Explore map: the hotel you pick gets its orange outline back (Apple's map guidelines)
 2026-12-04 ratings sync to data-run 1352 (Tripadvisor + extra sources recalculated)
 2026-12-04 16:10 Maps: muted base map (HIG) on Explore + trip planner; Apple logo/Legal inset wiring (native side next build, N39)
+2026-12-04 16:15 Trip map: flip clock and flight card fade back while you pan or zoom, return when the map settles (HIG Maps)
