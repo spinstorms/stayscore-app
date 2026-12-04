@@ -224,7 +224,7 @@ struct TripHeaderCard: View {
         let safe = String(stop.id.unicodeScalars.map { CharacterSet.alphanumerics.contains($0) || $0 == "-" || $0 == "_" ? Character($0) : "_" }.prefix(70))
         return SharedArtwork.cachedPhoto(stop.imageKey ?? "h_\(safe)")
       }.first
-        ?? trip.regionKey.flatMap { loadWatchImage("widget_\($0)", ext: "jpg") }
+        ?? SharedArtwork.regionPhoto(trip.regionKey)
       if let bg = cover {
         Image(uiImage: bg)
           .resizable()
@@ -620,7 +620,7 @@ struct WatchFlightPath: View {
         ZStack {
           Color(red: 0.08, green: 0.07, blue: 0.06)
           // only the destination's own picture (never a stand-in from somewhere else)
-          if let r = regionKey, let img = SharedArtwork.bundled("widget_\(r)", ext: "jpg") {
+          if let img = SharedArtwork.regionPhoto(regionKey) {
             Color.clear.overlay(Image(uiImage: img).resizable().aspectRatio(contentMode: .fill)).clipped()
             LinearGradient(colors: [.black.opacity(0.55), .black.opacity(0.15), .black.opacity(0.85)], startPoint: .top, endPoint: .bottom)
           }

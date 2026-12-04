@@ -74,6 +74,18 @@ const FLIGHT_LOGO_FILES = fs.existsSync(FLIGHT_LOGO_DIR)
   : [];
 WIDGET_ARTWORK_FILES.push(...FLIGHT_LOGO_FILES);
 
+// Destination photos (75 countries and regions, Wikimedia Commons, credited in the app), region_<key>.jpg 640 px:
+// every widget, Live Activity, the Watch app and its complications, and Android widgets show the destination's own
+// picture when there is no hotel photo, never a stand-in from somewhere else.
+const REGION_PHOTO_DIR = path.join(__dirname, '..', 'assets', 'region-photos-native');
+const REGION_PHOTO_FILES = fs.existsSync(REGION_PHOTO_DIR)
+  ? fs
+      .readdirSync(REGION_PHOTO_DIR)
+      .filter((f) => /^region_[a-z0-9_]+\.jpg$/.test(f))
+      .map((f) => ({ src: ['assets', 'region-photos-native', f], dest: f }))
+  : [];
+WIDGET_ARTWORK_FILES.push(...REGION_PHOTO_FILES);
+
 const WATCH_ARTWORK_FILES = [
   { src: ['assets', 'images', 'stayodds-logo-white.png'], dest: 'stayodds-logo-white.png' },
   { src: ['targets', 'artwork', 'widget_maldives.jpg'], dest: 'widget_maldives.jpg' },
@@ -81,6 +93,7 @@ const WATCH_ARTWORK_FILES = [
   { src: ['targets', 'artwork', 'widget_bora_bora.jpg'], dest: 'widget_bora_bora.jpg' },
   { src: ['targets', 'artwork', 'widget_seychelles.jpg'], dest: 'widget_seychelles.jpg' },
   ...FLIGHT_LOGO_FILES,
+  ...REGION_PHOTO_FILES,
 ];
 
 function withStayOddsIosFiles(config) {
@@ -131,7 +144,7 @@ function withStayOddsIosFiles(config) {
       if (fs.existsSync(sharedSnap)) {
         fs.copyFileSync(sharedSnap, path.join(watchWidgetsDest, 'StayOddsSnapshot.swift'));
       }
-      for (const f of FLIGHT_LOGO_FILES) {
+      for (const f of [...FLIGHT_LOGO_FILES, ...REGION_PHOTO_FILES]) {
         fs.copyFileSync(path.join(projectRoot, ...f.src), path.join(watchWidgetsDest, f.dest));
       }
 
@@ -302,7 +315,7 @@ function withStayOddsXcodeTargets(config) {
       );
       xcodeProject.addBuildPhase([], 'PBXFrameworksBuildPhase', 'Frameworks', watchWidgetsTarget.uuid);
       xcodeProject.addBuildPhase(
-        FLIGHT_LOGO_FILES.map((f) => `StayOddsWatchWidgets/${f.dest}`),
+        [...FLIGHT_LOGO_FILES, ...REGION_PHOTO_FILES].map((f) => `StayOddsWatchWidgets/${f.dest}`),
         'PBXResourcesBuildPhase',
         'Resources',
         watchWidgetsTarget.uuid
@@ -458,6 +471,14 @@ function withStayOddsAndroidWidgetFiles(config) {
         for (const f of fs.readdirSync(flightLogoDir)) {
           if (!/^(airline|aircraft)_[a-z0-9_]+\.png$/.test(f)) continue;
           fs.copyFileSync(path.join(flightLogoDir, f), path.join(drawableDest, f));
+        }
+      }
+      // Destination photos, same names as iOS (region_<key>.jpg)
+      const regionDir = path.join(projectRoot, 'assets', 'region-photos-native');
+      if (fs.existsSync(regionDir)) {
+        for (const f of fs.readdirSync(regionDir)) {
+          if (!/^region_[a-z0-9_]+\.jpg$/.test(f)) continue;
+          fs.copyFileSync(path.join(regionDir, f), path.join(drawableDest, f));
         }
       }
       return mod;

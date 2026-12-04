@@ -39,6 +39,11 @@ function keyForPlace(country?: string | null, region?: string | null): string {
   return (country && REGIONAL_COUNTRY_KEYS[country]) || (region && REGION_KEYS[region]) || 'region-europe';
 }
 
+/** The bundled destination photo's key for a country/region ('thailand', 'region-europe'…). */
+export function regionalKeyForPlace(country?: string | null, region?: string | null): string {
+  return keyForPlace(country, region);
+}
+
 /** The regional photo key for a spot on the map (e.g. a destination airport): the nearest hotel's country. */
 export function regionalKeyNear(lat?: number | null, lng?: number | null): string | null {
   if (lat == null || lng == null) return null;

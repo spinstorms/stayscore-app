@@ -260,10 +260,17 @@ public enum SharedArtwork {
     return UIImage(contentsOfFile: path)
   }
 
-  /// hotel photo first, then the destination picture, then the default Maldives artwork
+  /// The destination's own bundled photo (region_<key>.jpg, 75 countries and regions; 1.3.0+), else the older artwork.
+  public static func regionPhoto(_ regionKey: String?) -> UIImage? {
+    guard let r = regionKey, !r.isEmpty else { return nil }
+    let k = r.replacingOccurrences(of: "-", with: "_")
+    return bundled("region_\(k)", ext: "jpg") ?? bundled("widget_\(k)", ext: "jpg")
+  }
+
+  /// hotel photo first, then the destination's photo, then the default Maldives artwork
   public static func picture(imageKey: String?, regionKey: String?, fallback: String = "widget_maldives") -> UIImage? {
     if let img = cachedPhoto(imageKey) { return img }
-    if let r = regionKey, let img = bundled("widget_\(r)", ext: "jpg") { return img }
+    if let img = regionPhoto(regionKey) { return img }
     return bundled(fallback, ext: "jpg")
   }
 

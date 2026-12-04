@@ -154,6 +154,15 @@ internal fun applyFlightLogos(views: RemoteViews, context: Context, leg: JSONObj
   views.setViewVisibility(R.id.widget_aircraft_plate, if (maker != 0) View.VISIBLE else View.GONE)
 }
 
+/** The destination's own bundled photo (res/drawable/region_<key>.jpg, 75 countries and regions; 1.3.0+), else the older artwork. */
+internal fun regionArtFor(context: Context, regionKey: String?, default: Int): Int {
+  if (!regionKey.isNullOrBlank()) {
+    val res = context.resources.getIdentifier("region_${regionKey.replace('-', '_')}", "drawable", context.packageName)
+    if (res != 0) return res
+  }
+  return regionArt(regionKey, default)
+}
+
 internal fun regionArt(regionKey: String?, default: Int): Int = when (regionKey) {
   "bali" -> R.drawable.widget_bali
   "maldives" -> R.drawable.widget_maldives
@@ -194,7 +203,7 @@ class NearMeWidgetProvider : AppWidgetProvider() {
       }
     }
 
-    applyBackdrop(views, context, top?.optString("imageKey"), regionArt(top?.optString("regionKey"), R.drawable.widget_maldives))
+    applyBackdrop(views, context, top?.optString("imageKey"), regionArtFor(context, top?.optString("regionKey"), R.drawable.widget_maldives))
     applyBrandLogo(views, context, top?.optString("logoKey"))
     views.setTextViewText(R.id.widget_eyebrow, "· BEST NEAR YOU")
     views.setTextViewText(R.id.widget_title, top?.optString("name")?.takeIf { it.isNotBlank() } ?: "Best odds near you")
@@ -310,7 +319,7 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
       }
     }
 
-    applyBackdrop(views, context, trip?.optString("imageKey"), regionArt(trip?.optString("regionKey"), R.drawable.widget_maldives))
+    applyBackdrop(views, context, trip?.optString("imageKey"), regionArtFor(context, trip?.optString("regionKey"), R.drawable.widget_maldives))
     applyBrandLogo(views, context, trip?.optJSONArray("stops")?.optJSONObject(0)?.optString("logoKey"))
     applyFlightLogos(views, context, nextLeg)
     views.setTextViewText(R.id.widget_eyebrow, "· TRIP PLANNER")
@@ -437,7 +446,7 @@ class PinnedHotelWidgetProvider : AppWidgetProvider() {
       "$country${if (gap.isNotEmpty()) " · $gap" else ""}"
     }
 
-    applyBackdrop(views, context, hotel?.optString("imageKey"), regionArt(hotel?.optString("regionKey"), R.drawable.widget_bora_bora))
+    applyBackdrop(views, context, hotel?.optString("imageKey"), regionArtFor(context, hotel?.optString("regionKey"), R.drawable.widget_bora_bora))
     applyBrandLogo(views, context, hotel?.optString("logoKey"))
     views.setTextViewText(R.id.widget_eyebrow, "· SCORECARD")
     views.setTextViewText(R.id.widget_title, name)
@@ -489,7 +498,7 @@ class ShortlistWatchlistWidgetProvider : AppWidgetProvider() {
     }
 
     val firstSaved = list?.optJSONObject(0)
-    applyBackdrop(views, context, firstSaved?.optString("imageKey"), regionArt(firstSaved?.optString("regionKey"), R.drawable.widget_seychelles))
+    applyBackdrop(views, context, firstSaved?.optString("imageKey"), regionArtFor(context, firstSaved?.optString("regionKey"), R.drawable.widget_seychelles))
     applyBrandLogo(views, context, firstSaved?.optString("logoKey"))
     views.setTextViewText(R.id.widget_eyebrow, "· WATCHLIST")
     views.setTextViewText(R.id.widget_title, "Top Saved Resorts")
@@ -575,7 +584,7 @@ class DriveHotelWidgetProvider : AppWidgetProvider() {
       if (stop == null && stops.length() > 0) stop = stops.getJSONObject(0)
     }
     val name = stop?.optString("name")?.takeIf { it.isNotBlank() } ?: "Your next hotel"
-    applyBackdrop(views, context, stop?.optString("imageKey"), regionArt(stop?.optString("regionKey"), R.drawable.widget_maldives))
+    applyBackdrop(views, context, stop?.optString("imageKey"), regionArtFor(context, stop?.optString("regionKey"), R.drawable.widget_maldives))
     applyBrandLogo(views, context, stop?.optString("logoKey"))
     views.setTextViewText(R.id.widget_eyebrow, "· DRIVE TO YOUR HOTEL")
     views.setTextViewText(R.id.widget_title, name)

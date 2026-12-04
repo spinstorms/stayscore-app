@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import { BRAND_LOGO_ASSETS, CARD_PHOTO_ASSETS } from './bundledMedia';
 import { flightLogoKeys } from './aircraft';
 import { AIRLINE_LOGO_ASSETS } from './airlineLogoAssets';
+import { regionalKeyForPlace } from './regionalPhotos';
 import { checkStarlinkStatus } from './flights';
 import { findNearby, getLastLocation, refreshNearbyAlerts } from './nearby';
 import { computeStayOdds, getVerifiedAwards } from './scoring';
@@ -414,7 +415,8 @@ export function widgetRegionKey(h: Pick<Hotel, 'country' | 'location' | 'region'
   if (/maldives/.test(hay)) return 'maldives';
   if (/bora bora|french polynesia|tahiti|moorea/.test(hay)) return 'bora_bora';
   if (/seychelles/.test(hay)) return 'seychelles';
-  return undefined;
+  // 1.3.0+: every other destination has its own bundled photo in the widgets, Watch and Android (region_<key>.jpg)
+  return regionalKeyForPlace(h.country, h.region).replace(/-/g, '_');
 }
 
 export function widgetImageKey(id: string): string {

@@ -40,10 +40,12 @@ struct WatchComplicationProvider: TimelineProvider {
 /// darkened so the score reads; with no photo yet, the dark StayOdds card. On tinted faces Apple shows it see-through.
 struct ComplicationBackdrop: View {
   let photoKey: String?
+  /** the destination's bundled photo when the hotel's own photo hasn't reached the Watch */
+  var regionKey: String? = nil
   var body: some View {
     ZStack {
       Color(red: 0.078, green: 0.071, blue: 0.063)
-      if let img = SharedArtwork.cachedPhoto(photoKey) {
+      if let img = SharedArtwork.cachedPhoto(photoKey) ?? SharedArtwork.regionPhoto(regionKey) {
         Image(uiImage: img)
           .resizable()
           .scaledToFill()
@@ -131,7 +133,7 @@ struct TripComplication: Widget {
   let kind = "StayOddsWatchTripCountdown"
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: WatchComplicationProvider()) { entry in
-      TripComplicationView(entry: entry).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: tripPhotoKey(entry.snapshot)) }
+      TripComplicationView(entry: entry).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey) }
     }
     .configurationDisplayName("Trip countdown")
     .description("Days to your next trip and its StayOdds trip score.")
@@ -180,7 +182,7 @@ struct HotelScoreComplication: Widget {
   let kind = "StayOddsWatchPinnedHotel"
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: WatchComplicationProvider()) { entry in
-      HotelScoreComplicationView(entry: entry).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: photoKey(id: entry.snapshot?.shortlist.first?.id, imageKey: entry.snapshot?.shortlist.first?.imageKey)) }
+      HotelScoreComplicationView(entry: entry).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: photoKey(id: entry.snapshot?.shortlist.first?.id, imageKey: entry.snapshot?.shortlist.first?.imageKey), regionKey: entry.snapshot?.shortlist.first?.regionKey) }
     }
     .configurationDisplayName("Hotel score")
     .description("Your top saved hotel's StayOdds score, with guests and critics.")
@@ -243,7 +245,7 @@ struct NextLegComplication: Widget {
   let kind = "StayOddsWatchFlightStarlink"
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: WatchComplicationProvider()) { entry in
-      NextLegComplicationView(entry: entry).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: tripPhotoKey(entry.snapshot)) }
+      NextLegComplicationView(entry: entry).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey) }
     }
     .configurationDisplayName("Next leg")
     .description("Countdown to your next flight, seaplane, boat, train or drive.")
@@ -293,7 +295,7 @@ struct NearMeComplication: Widget {
   let kind = "StayOddsWatchNearMe"
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: WatchComplicationProvider()) { entry in
-      NearMeComplicationView(entry: entry).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: photoKey(id: entry.snapshot?.nearby?.first?.id, imageKey: entry.snapshot?.nearby?.first?.imageKey)) }
+      NearMeComplicationView(entry: entry).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: photoKey(id: entry.snapshot?.nearby?.first?.id, imageKey: entry.snapshot?.nearby?.first?.imageKey), regionKey: entry.snapshot?.nearby?.first?.regionKey) }
     }
     .configurationDisplayName("Best near you")
     .description("The highest-scoring hotel near where you are.")

@@ -104,6 +104,7 @@ export async function startDemoLive(): Promise<boolean> {
       arriveAtMs: target,
       homeArrive: '09:00 at home',
       imageKey: demoImage,
+      regionKey: 'thailand',
       stayOdds: 94,
       nights: 3,
       hotelName: 'Capella Bangkok',
