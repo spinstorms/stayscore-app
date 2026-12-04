@@ -208,10 +208,12 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     const plateItems = useMemo<LogoPinItem[]>(() => {
       if (quantizedZoom < 5 || singles.length > 40) return [];
       return singles.map((it) => {
-        return { id: it.id, brand: it.hotel.brand, name: it.hotel.name, pct: it.scorePct, selected: it.id === selectedId };
+        // no "selected" look: redrawing two plate pictures on every tap made the map slow to answer, and the
+        // hotel card below already shows which one is picked
+        return { id: it.id, brand: it.hotel.brand, name: it.hotel.name, pct: it.scorePct };
       });
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [clusterItems, quantizedZoom, selectedId]);
+    }, [clusterItems, quantizedZoom]);
     const { icons: plateIcons, factory: plateFactory } = useLogoPinIcons(plateItems, plateItems.length > 0);
 
     const clusterLookup = useMemo(() => {
@@ -237,6 +239,44 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         onSelect(id);
       },
       [clusterLookup, onSelect, setCamera]
+    );
+
+    // A tap near a logo plate that the map didn't hand to the plate itself (Apple's own labels under it, or a tap
+    // on the plate's edge): pick the nearest hotel whose plate covers that spot. Plates stand above their point.
+    const lastItemTapRef = useRef(0);
+    const tapItem = useCallback(
+      (id?: string) => {
+        lastItemTapRef.current = Date.now();
+        handleItemTap(id);
+      },
+      [handleItemTap]
+    );
+    const handleMapClick = useCallback(
+      (e: { coordinates?: { latitude?: number; longitude?: number } }) => {
+        if (Date.now() - lastItemTapRef.current < 400) return;
+        const lat = e.coordinates?.latitude;
+        const lng = e.coordinates?.longitude;
+        if (typeof lat !== 'number' || typeof lng !== 'number') return;
+        const z = currentZoomRef.current;
+        const degPerPt = 360 / (256 * Math.pow(2, z));
+        const cosLat = Math.max(0.2, Math.cos((lat * Math.PI) / 180));
+        let best: { id: string; d: number } | null = null;
+        for (const it of clusterItems) {
+          if (it.type !== 'hotel') continue;
+          const plate = plateIcons[it.id];
+          // points to the right (+) and above (+) the hotel's coordinate
+          const dx = (lng - it.lng) / degPerPt;
+          const dy = (lat - it.lat) / (degPerPt * cosLat);
+          const halfW = plate ? 34 : 26;
+          const top = plate ? 64 : 22;
+          const bottom = plate ? -8 : -22;
+          if (Math.abs(dx) > halfW || dy > top || dy < bottom) continue;
+          const d = Math.hypot(dx, dy - (plate ? 30 : 0));
+          if (!best || d < best.d) best = { id: it.id, d };
+        }
+        if (best) handleItemTap(best.id);
+      },
+      [clusterItems, plateIcons, handleItemTap]
     );
 
     const handleCameraEvent = useCallback(
@@ -327,11 +367,14 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
           colorScheme={'LIGHT' as never}
           markers={[]}
           annotations={appleAnnotations}
-          onMarkerClick={(m) => handleItemTap(m.id)}
-          onAnnotationClick={(m) => handleItemTap(m.id)}
+          onMarkerClick={(m) => tapItem(m.id)}
+          onAnnotationClick={(m) => tapItem(m.id)}
+          onMapClick={handleMapClick}
           onCameraMove={handleCameraEvent}
           properties={{
             mapType: appleMapType as never,
+            // Apple's own hotel labels sat under our plates (the same hotel twice) and took the taps
+            pointsOfInterest: { excluding: ['HOTEL'] } as never,
             elevation: 'REALISTIC' as never,
             emphasis: 'AUTOMATIC' as never,
             isMyLocationEnabled: Boolean(showUserLocation),

@@ -814,6 +814,8 @@ export function TripRouteMap({
           properties={{
             mapType: (satellite || fullBleed || fillParent ? 'HYBRID' : 'STANDARD') as never,
             elevation: 'REALISTIC' as never,
+            // our logo plates show the hotels: no second Apple label for the same hotel
+            pointsOfInterest: { excluding: ['HOTEL'] } as never,
           }}
           uiSettings={{
             compassEnabled: false,
