@@ -422,9 +422,38 @@ struct DriveToMyHotelIntent: AppIntent, ForegroundContinuableIntent {
   }
 }
 
+
+// MARK: - "Start my trip on the Lock Screen" (Apple HIG: offer an App Shortcut that starts your Live Activity)
+// Opens StayOdds on stayodds://live-flight, the same path the Watch's flight timer uses: the app puts the next flight
+// on the Lock Screen and Dynamic Island. Works with Siri, Spotlight, Shortcuts and the Action button.
+@available(iOS 16.4, *)
+struct StartTripLiveActivityIntent: AppIntent {
+  static var title: LocalizedStringResource = "Start My Trip on the Lock Screen"
+  static var description = IntentDescription("Show your next StayOdds flight on the Lock Screen and in the Dynamic Island.")
+  static var openAppWhenRun: Bool = true
+
+  @MainActor
+  func perform() async throws -> some IntentResult {
+    if let url = URL(string: "stayodds://live-flight") {
+      await UIApplication.shared.open(url)
+    }
+    return .result()
+  }
+}
+
 @available(iOS 16.4, *)
 struct StayOddsAppShortcuts: AppShortcutsProvider {
   static var appShortcuts: [AppShortcut] {
+    AppShortcut(
+      intent: StartTripLiveActivityIntent(),
+      phrases: [
+        "Start my trip on \(.applicationName)",
+        "Show my flight with \(.applicationName)",
+        "Start my \(.applicationName) countdown",
+      ],
+      shortTitle: "Start My Trip",
+      systemImageName: "airplane.departure"
+    )
     AppShortcut(
       intent: BestHotelNearMeIntent(),
       phrases: [

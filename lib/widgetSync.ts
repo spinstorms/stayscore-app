@@ -1,5 +1,6 @@
 import { BRAND } from './brand';
 import { flagForRegion } from './regionFlags';
+import { autoLiveEnabled } from './liveSettings';
 import { baseHotelId, orderedStopIds } from './tripExport';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
@@ -1039,6 +1040,7 @@ export async function saveStaySchedule(tripId: string, tripName: string, rows: S
  * Lock Screen shows "Night 2 of 3" with the hotel photo. Once per night; needs the 1.3 build (updateLiveActivity).
  */
 async function startStayLiveIfDue(): Promise<void> {
+  if (!(await autoLiveEnabled())) return;
   const bridge = getNativeBridge();
   if (!bridge?.updateLiveActivity || !bridge.startLiveActivity) return;
   const raw = await AsyncStorage.getItem(STAY_SCHEDULE_KEY);

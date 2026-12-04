@@ -63,6 +63,7 @@ ITEMS = [
     ('N35', 'Flighty-style pushed island countdown: Live Activity asks for a push token, the app registers the flight with Supabase (live-activity-push), the island shows big hours over minutes from 5-minute pushes and falls back to its own clock when pushes stop; aps-environment + frequent updates', [('modules/stayodds-widget-bridge/ios/StayOddsWidgetBridgeModule.swift', r'pushType: \.token'), ('modules/stayodds-widget-bridge/ios/StayOddsWidgetBridgeModule.swift', r'liveActivityPushToken'), ('targets/widgets/StayOddsLiveActivityAttributes.swift', r'hoursLeft'), ('targets/widgets/StayOddsLiveActivity.swift', r'N35, Flighty-style'), ('lib/widgetSync.ts', r'live-activity-push'), ('app.json', r'aps-environment'), ('app.json', r'NSSupportsLiveActivitiesFrequentUpdates')]),
     ('N36', 'Approved calm Live Activity (4 Dec 15:10): Lock Screen card with one header (bare airline mark + flight no. + StayOdds key), big route + landing flaps, plane progress bar, one time line; Dynamic Island: destination flag in the ring, gate when boarding, hours/minutes right, logos without plates in the expanded island', [('targets/widgets/StayOddsLiveActivity.swift', r'struct BareLogo'), ('targets/widgets/StayOddsLiveActivity.swift', r'struct PlaneBar'), ('targets/widgets/StayOddsLiveActivity.swift', r'm\.a\.destFlag'), ('targets/widgets/StayOddsLiveActivityAttributes.swift', r'destFlag'), ('modules/stayodds-widget-bridge/ios/StayOddsWidgetBridgeModule.swift', r'destFlag: str'), ('lib/regionFlags.ts', r'flagForRegion'), ('plugins/withStayOddsExtensions.js', r'stayodds-key\.png')]),
     ('N37', 'Apple-guideline widget pass (approved 4 Dec 15:20): text 11 pt and up in widgets, Live Activity and Watch; the bare StayOdds key instead of the app icon + wordmark; hotel and airline logos straight on the photo (BareMark); bigger names in the StandBy/CarPlay small widgets (photos kept); calm boarding card with the gate big', [('targets/widgets/StayOddsSnapshot.swift', r'public struct BareMark'), ('targets/widgets/StayOddsWidgets.swift', r'struct StayOddsKeyMark'), ('targets/widgets/StayOddsLiveActivity.swift', r'the gate is the one big thing')]),
+    ('N38', 'Siri / Action button / Spotlight shortcut "Start my trip on the Lock Screen" (Apple HIG: offer an App Shortcut that starts your Live Activity); the in-app on/off switch for the automatic trip countdown shipped by OTA on 4 Dec', [('targets/app/StayOddsAppIntents.swift', r'struct StartTripLiveActivityIntent'), ('targets/app/StayOddsAppIntents.swift', r'intent: StartTripLiveActivityIntent\(\)'), ('components/LiveActivitySwitch.tsx', r'setAutoLiveEnabled')]),
     ('N13', 'Store screenshots v3 + header ready to upload', [('promo-artwork/final-v3/app-store-header-3840x1646.png', None), ('promo-artwork/final-v3/iphone-6.9/1.png', None)]),
 ]
 
@@ -163,6 +164,11 @@ def platform_rules():
     lay = '\n'.join(f.read_text() for f in (ares / 'layout').glob('*.xml')) if ares.exists() else ''
     small_targets = re.findall(r'android:id="@\+id/widget_(?:prev|next)_btn"[^/]*?android:layout_(?:width|height)="(\d+)dp"', lay, re.S)
     out.append(('Google: widget buttons are 48 x 48 dp touch targets', all(int(v) >= 48 for v in small_targets), f'arrow sizes {small_targets}'))
+    # Apple App Intents: an app can offer at most 10 App Shortcuts
+    ai = ROOT / 'targets/app/StayOddsAppIntents.swift'
+    n_sc = ai.read_text().count('AppShortcut(\n') + ai.read_text().count('AppShortcut(\r') if ai.exists() else 0
+    n_sc = len(re.findall(r'^\s*AppShortcut\(', ai.read_text(), re.M)) if ai.exists() else 0
+    out.append(('Apple: no more than 10 App Shortcuts', n_sc <= 10, f'{n_sc} App Shortcuts'))
     # Apple HIG widgets: "Begin a description with an action verb"
     descs = []
     for f in [ROOT / 'targets/widgets/StayOddsWidgets.swift', ROOT / 'targets/watch-widgets/StayOddsWatchWidgets.swift']:

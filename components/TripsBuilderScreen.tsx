@@ -82,6 +82,7 @@ import { DateRangePicker } from './DateRangePicker';
 import { FeatureTip } from './FeatureTip';
 import { withShowcaseDemo } from '../lib/demoTrip';
 import { DemoControls } from './DemoControls';
+import { autoLiveEnabled } from '../lib/liveSettings';
 import { AircraftBadge } from './AircraftBadge';
 import { AirlineBadge } from './AirlineBadge';
 import { aircraftName, aircraftShort } from '../lib/aircraft';
@@ -1434,6 +1435,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
    * ongoing notification (Android). Uses only what the user planned: the stop, its date and any flight they typed.
    */
   const handleLiveCountdown = async (silent = false) => {
+    // the automatic start respects the in-app switch (Trip home); the button always works
+    if (silent && !(await autoLiveEnabled())) return;
     if (!activeTrip || !schedule.length) return;
     if (!silent) lightImpact();
     const todayIso = new Date().toISOString().slice(0, 10);

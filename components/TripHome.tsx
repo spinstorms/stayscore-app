@@ -28,6 +28,7 @@ import { DemoLiveBanner } from './DemoLiveBanner';
 import { DuoHomeTop, PhoneHomeTop, WideHomeTop } from './WideHome';
 import { PriceDropCards } from './PriceDropCard';
 import { DemoControls } from './DemoControls';
+import { LiveActivitySwitch } from './LiveActivitySwitch';
 import { useRecentHotelViews } from '../lib/recentHotels';
 import { openWhatsNew, WelcomeTour } from './WelcomeTour';
 import { openFeedback, openSuggestHotel } from './SupportModals';
@@ -1235,6 +1236,8 @@ export function TripHome() {
             })() : null}
             {/* Demo trip + demo flight: hide, bring back, play */}
             <DemoControls />
+            {/* Apple HIG: an in-app switch for the automatic Lock Screen trip countdown */}
+            <LiveActivitySwitch />
           </>
         )}
       </View>

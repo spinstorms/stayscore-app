@@ -179,3 +179,4 @@ Remove rating dates
 2026-12-04T15:01:30Z Scores recalculated again: data run up to hotel 1256
 2026-12-04T15:32:24Z Scores recalculated again: data run up to hotel 1304
 2026-12-04T15:37:34Z Apple/Google guidelines: every button reads as a button for VoiceOver and TalkBack; no text smaller than 11 pt
+2026-12-04T15:46:48Z Trip home: on/off switch for the automatic Lock Screen trip countdown (Apple's guidelines)
