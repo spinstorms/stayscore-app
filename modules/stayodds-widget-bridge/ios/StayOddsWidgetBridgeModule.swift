@@ -199,6 +199,11 @@ public class StayOddsWidgetBridgeModule: Module {
     Function("cachesLocalImages") { () -> Bool in true }
     // next build: the Live Activity shrinks photos to fit (N34), so the app can send hotel photos again
     Function("liveActivityFitsPhotos") { () -> Bool in true }
+    // N39: how much of the map's bottom our glass sheet covers, so Apple's logo + Legal link sit just above it.
+    Function("mapLegalInsetV1") { () -> Bool in true }
+    Function("setMapBottomInset") { (points: Double) in
+      UserDefaults.standard.set(max(0, min(points, 600)), forKey: "stayodds_map_bottom_inset")
+    }
     // N35: the running Live Activity's push token (hex), once Apple has given it; nil before that
     Function("liveActivityPushToken") { () -> String? in
       UserDefaults.standard.string(forKey: "stayodds_live_push_token")

@@ -1191,3 +1191,24 @@ export function loadMaterialYouPalette(): Promise<MaterialYouPalette | null> {
   if (!materialYouPromise) materialYouPromise = getMaterialYouPalette();
   return materialYouPromise;
 }
+
+/**
+ * N39 (next iOS build): tells the native map how much of its bottom edge our glass sheet covers, so Apple's Maps logo
+ * and Legal link stay visible just above it (Apple Maps terms + HIG). Returns true when the native map honours it, so
+ * callers can stop adding their own bottom padding and avoid counting the sheet twice.
+ */
+let lastMapInset = -1;
+export function mapLegalInsetSupported(): boolean {
+  if (Platform.OS !== 'ios') return false;
+  const bridge = getNativeBridge() as { mapLegalInsetV1?: () => boolean } | null;
+  return typeof bridge?.mapLegalInsetV1 === 'function';
+}
+export function setMapBottomInset(points: number): void {
+  if (!mapLegalInsetSupported()) return;
+  const v = Math.max(0, Math.round(points));
+  if (v === lastMapInset) return;
+  lastMapInset = v;
+  try {
+    (getNativeBridge() as { setMapBottomInset?: (p: number) => void } | null)?.setMapBottomInset?.(v);
+  } catch {}
+}

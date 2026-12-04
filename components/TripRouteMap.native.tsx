@@ -814,6 +814,8 @@ export function TripRouteMap({
           properties={{
             mapType: (satellite || fullBleed || fillParent ? 'HYBRID' : 'STANDARD') as never,
             elevation: 'REALISTIC' as never,
+            // HIG Maps: muted base map so the route and logo plates stand out (standard map only)
+            emphasis: (satellite || fullBleed || fillParent ? 'AUTOMATIC' : 'MUTED') as never,
             // our logo plates show the hotels: no second Apple label for the same hotel
             pointsOfInterest: { excluding: ['HOTEL'] } as never,
           }}

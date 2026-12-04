@@ -3,7 +3,7 @@ import { SyncShareModal } from './SyncShareModal';
 import { SmoothShade } from './SmoothShade';
 import { openExternalUrl } from '../lib/api';
 import { buildFlightStatusUrl, checkStarlinkStatus } from '../lib/flights';
-import { resyncWidgetsAndWatch, saveStaySchedule, startAndroidLiveFlightNotification, startTripLiveActivity, widgetImageKey } from '../lib/widgetSync';
+import { resyncWidgetsAndWatch, setMapBottomInset, saveStaySchedule, startAndroidLiveFlightNotification, startTripLiveActivity, widgetImageKey } from '../lib/widgetSync';
 import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
@@ -573,6 +573,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const [topStackBottom, setTopStackBottom] = useState(0);
   const [clockRoom, setClockRoom] = useState(false);
   const sheetBottomGap = Math.max(insets.bottom, barSpace, 10);
+  // N39: Apple's Maps logo + Legal link sit 10 pt above the trip sheet's lowest resting height (native, next build).
+  useEffect(() => {
+    setMapBottomInset(peekH + sheetBottomGap + 10);
+  }, [peekH, sheetBottomGap]);
   const midH = isTabletop
     ? Math.max(240, Math.round(winH * 0.46) - Math.round(foldGap / 2))
     : clockRoom && topStackBottom

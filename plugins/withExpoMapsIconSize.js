@@ -8,6 +8,12 @@ const path = require('path');
 const { withDangerousMod } = require('@expo/config-plugins');
 
 const FROM = '.frame(width: 50, height: 50)';
+// N39: Apple's map logo and Legal link must stay visible (Apple Maps terms + HIG). Our glass sheets cover the bottom
+// of the map, so we push the map's own safe area up by however tall the sheet is (the app writes it to UserDefaults).
+const STYLE_FROM = '.mapStyle(properties.mapType.toMapStyle(properties))';
+const STYLE_TO =
+  STYLE_FROM +
+  '\n      .safeAreaPadding(.bottom, CGFloat(UserDefaults.standard.double(forKey: "stayodds_map_bottom_inset"))) // StayOdds: legal inset';
 const TO =
   '.frame(width: icon.ref.size.width * icon.ref.scale / UIScreen.main.scale, height: icon.ref.size.height * icon.ref.scale / UIScreen.main.scale) // StayOdds: own size';
 
@@ -25,14 +31,20 @@ module.exports = function withExpoMapsIconSize(config) {
       for (const f of ['AppleMapsViewiOS18.swift', 'AppleMapsViewiOS17.swift']) {
         const file = path.join(dir, 'ios', f);
         if (!fs.existsSync(file)) continue;
-        const src = fs.readFileSync(file, 'utf8');
-        if (src.includes('StayOdds: own size')) continue;
-        if (!src.includes(FROM)) {
-          console.warn(`[withExpoMapsIconSize] ${f}: icon frame not found, left as is`);
-          continue;
+        let src = fs.readFileSync(file, 'utf8');
+        if (!src.includes('StayOdds: own size')) {
+          if (src.includes(FROM)) {
+            src = src.split(FROM).join(TO);
+            console.log(`[withExpoMapsIconSize] ${f}: annotation icons drawn at their own size`);
+          } else console.warn(`[withExpoMapsIconSize] ${f}: icon frame not found, left as is`);
         }
-        fs.writeFileSync(file, src.split(FROM).join(TO));
-        console.log(`[withExpoMapsIconSize] ${f}: annotation icons drawn at their own size`);
+        if (!src.includes('StayOdds: legal inset')) {
+          if (src.includes(STYLE_FROM)) {
+            src = src.replace(STYLE_FROM, STYLE_TO);
+            console.log(`[withExpoMapsIconSize] ${f}: Apple logo + Legal kept above our sheets`);
+          } else console.warn(`[withExpoMapsIconSize] ${f}: mapStyle not found, legal inset not added`);
+        }
+        fs.writeFileSync(file, src);
       }
       return mod;
     },

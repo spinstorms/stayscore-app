@@ -50,6 +50,7 @@ import { useStayOdds } from '../../../lib/store';
 import { resolveHotelPhotoSource } from '../../../lib/bundledMedia';
 import { Colors, Fonts } from '../../../lib/theme';
 import type { Hotel } from '../../../lib/types';
+import { setMapBottomInset } from '../../../lib/widgetSync';
 
 type MapScope = 'all' | 'visited' | 'saved' | AwardListId;
 const AWARD_SCOPES = AWARD_LISTS.map((l) => l.id) as string[];
@@ -1478,6 +1479,10 @@ export function WorldMapScreen() {
                   ? { bottom: Math.max(insets.bottom, 10) + 6, left: leftInset, width: DOCK_W }
                   : { bottom: mobileBottomOffset, left: leftInset, right: rightInset },
               ]}
+              onLayout={(e) => {
+                // N39: keep Apple's Maps logo + Legal link 10 pt above the sheet (native, next build).
+                setMapBottomInset(winH - e.nativeEvent.layout.y + 10);
+              }}
             >
               <View style={styles.sheetTopBar}>
                 <Pressable accessibilityRole="button"
@@ -1539,6 +1544,7 @@ export function WorldMapScreen() {
             </View>
           ) : (
             <Pressable accessibilityRole="button"
+              onLayout={(e) => setMapBottomInset(winH - e.nativeEvent.layout.y + 10)}
               style={[styles.reopenTouchWrap, styles.reopenBottomPos, { bottom: mobileBottomOffset + 4 }]}
               onPress={() => {
                 lightImpact();

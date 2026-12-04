@@ -377,7 +377,8 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
             // Apple's own hotel labels sat under our plates (the same hotel twice) and took the taps
             pointsOfInterest: { excluding: ['HOTEL'] } as never,
             elevation: 'REALISTIC' as never,
-            emphasis: 'AUTOMATIC' as never,
+            // HIG Maps: a muted base map lets our logo plates stand out (only applies to the standard map)
+            emphasis: (appleMapType === 'STANDARD' ? 'MUTED' : 'AUTOMATIC') as never,
             isMyLocationEnabled: Boolean(showUserLocation),
           }}
           uiSettings={{
