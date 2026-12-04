@@ -4,6 +4,7 @@ import { AppleMaps, GoogleMaps } from 'expo-maps';
 import React, { forwardRef, useCallback, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 import { lightImpact } from '../../lib/haptics';
+import { useThemeColors } from '../../lib/theme';
 import { useLogoPinIcons, type LogoPinItem } from '../LogoPinIcons';
 import { clusterHotels, type HotelClusterBubble, type HotelScorePin } from '../../lib/mapCluster';
 import {
@@ -86,6 +87,8 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     },
     ref
   ) {
+    // HIG Maps: the map follows Light/Dark like the rest of the app (our white logo plates read on both)
+    const { isDark: mapDark } = useThemeColors();
     const appleRef = useRef<AppleMaps.MapView | null>(null);
     const googleRef = useRef<GoogleMaps.MapView | null>(null);
     const mountedRef = useRef(true);
@@ -365,7 +368,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
           ref={appleRef}
           style={StyleSheet.absoluteFill}
           cameraPosition={startCam}
-          colorScheme={'LIGHT' as never}
+          colorScheme={(mapDark ? 'DARK' : 'LIGHT') as never}
           markers={[]}
           annotations={appleAnnotations}
           onMarkerClick={(m) => tapItem(m.id)}
@@ -382,7 +385,8 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
             isMyLocationEnabled: Boolean(showUserLocation),
           }}
           uiSettings={{
-            compassEnabled: false,
+            // HIG Maps: once the map is turned, the compass appears so you can tap back to north (hidden when north-up)
+            compassEnabled: true,
             scaleBarEnabled: false,
             myLocationButtonEnabled: false,
             togglePitchEnabled: false,

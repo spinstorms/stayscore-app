@@ -728,7 +728,8 @@ export function TripRouteMap({
           ref={appleRef}
           style={StyleSheet.absoluteFill}
           cameraPosition={initialCameraRef.current}
-          colorScheme={'LIGHT' as never}
+          // HIG Maps: follow Light/Dark like the rest of the app
+          colorScheme={(isDark ? 'DARK' : 'LIGHT') as never}
           {...(cardsOn || fullBleed || fillParent ? { onCameraMove: camMove } : {})}
           markers={[]}
           annotations={[
@@ -837,7 +838,8 @@ export function TripRouteMap({
             pointsOfInterest: { excluding: ['HOTEL'] } as never,
           }}
           uiSettings={{
-            compassEnabled: false,
+            // HIG Maps: once the map is turned, the compass appears so you can tap back to north (hidden when north-up)
+            compassEnabled: true,
             scaleBarEnabled: false,
             myLocationButtonEnabled: false,
             togglePitchEnabled: false,
