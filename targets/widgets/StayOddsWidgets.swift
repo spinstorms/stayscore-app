@@ -890,9 +890,47 @@ struct ShortlistWatchlistView: View {
       .widgetURL(URL(string: "stayodds://compare"))
     } else if family == .systemSmall {
       smallBody
+    } else if family == .systemMedium && !entry.hotels.isEmpty {
+      tilesBody
     } else {
       fullBody
     }
+  }
+
+  /// C+ medium: three photo tiles, each with the hotel's brand logo, name and StayOdds % in bold type.
+  private var tilesBody: some View {
+    HStack(spacing: 8) {
+      ForEach(Array(entry.hotels.prefix(3))) { h in
+        ZStack(alignment: .bottomLeading) {
+          Color.clear
+            .overlay(
+              Group {
+                if let img = SharedArtwork.picture(imageKey: h.imageKey, regionKey: h.regionKey, fallback: "widget_seychelles") {
+                  Image(uiImage: img).resizable().keepColoursWhenTinted().aspectRatio(contentMode: .fill)
+                } else {
+                  Brand.espresso
+                }
+              }
+            )
+            .clipped()
+          LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .center, endPoint: .bottom)
+          VStack(alignment: .leading, spacing: 2) {
+            BrandLogoChip(logoKey: h.logoKey, height: 11)
+            Spacer(minLength: 0)
+            Text(h.name).font(.system(size: 11, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
+            Text(h.stayOdds.map { "\($0)%" } ?? "—")
+              .font(.system(size: 20, weight: .black))
+              .foregroundStyle(Brand.apricot)
+          }
+          .padding(8)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.12), lineWidth: 0.5))
+      }
+    }
+    .padding(10)
+    .containerBackground(for: .widget) { Color(red: 0.055, green: 0.063, blue: 0.075) }
+    .widgetURL(URL(string: "stayodds://compare"))
   }
 
   /// Small (Home Screen, StandBy, CarPlay): the top three saved hotels and their scores.

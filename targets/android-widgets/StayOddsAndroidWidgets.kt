@@ -272,21 +272,30 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
     // the next leg belongs to the upcoming trip only
     val isUpcoming = trip?.optString("id") == snap?.optJSONObject("upcomingTrip")?.optString("id")
     val nextLeg = if (isUpcoming) snap?.optJSONArray("legs")?.optJSONObject(0) else null
-    val detail = buildString {
-      if (days >= 0) append("In $days days · $stopCount stops")
+    // C+: times and days in departures-board amber (monospace); scores stay in the normal type
+    val detail = android.text.SpannableStringBuilder().apply {
+      fun amber(t: String) {
+        val start = length
+        append(t)
+        setSpan(android.text.style.ForegroundColorSpan(0xFFFFC45C.toInt()), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        setSpan(android.text.style.TypefaceSpan("monospace"), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+      }
+      if (days >= 0) { append("In "); amber("$days"); append(" days · $stopCount stops") }
       else append("$stopCount stops planned")
       if (tripScore > 0) append(" · Trip score $tripScore%")
       if (nextLeg != null) {
         val code = nextLeg.optString("flightCode")
-        val when_ = listOf(nextLeg.optString("dateLabel"), nextLeg.optString("departTime")).filter { it.isNotBlank() }.joinToString(" ")
-        append("\nNext: ${listOf(code, nextLeg.optString("route"), when_).filter { it.isNotBlank() }.joinToString(" · ")}")
+        append("\nNext: ${listOf(code, nextLeg.optString("route"), nextLeg.optString("dateLabel")).filter { it.isNotBlank() }.joinToString(" · ")}")
+        val dep = nextLeg.optString("departTime")
+        if (dep.isNotBlank()) { append(" "); amber(dep) }
         val local = nextLeg.optString("arriveLocal")
         if (local.isNotBlank()) {
           val home = nextLeg.optString("arriveHome")
           val homeName = nextLeg.optString("homeName")
           val place = nextLeg.optString("arrivePlace")
-          append("\nLands $local${if (place.isNotBlank()) " $place" else ""}")
-          if (home.isNotBlank() && home != local) append(" · $home${if (homeName.isNotBlank()) " $homeName" else ""}")
+          append("\nLands "); amber(local); append(if (place.isNotBlank()) " $place" else "")
+          if (home.isNotBlank() && home != local) { append(" · "); amber(home); append(if (homeName.isNotBlank()) " $homeName" else "") }
         }
       }
       if (false && expanded && trip != null) {

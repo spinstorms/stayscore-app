@@ -440,7 +440,7 @@ struct FlightsWatchView: View {
       List {
         if let next = nextFlight {
           Section {
-            WatchFlightPath(flight: next)
+            WatchFlightPath(flight: next, regionKey: store.snapshot.upcomingTrip?.regionKey)
               .listRowInsets(EdgeInsets())
           }
         }
@@ -547,6 +547,8 @@ struct FlightsWatchView: View {
 /// coral, the plane tilted along the path, departs-in / lands-in countdown. Redraws every 30 seconds.
 struct WatchFlightPath: View {
   let flight: WidgetFlightSnapshot
+  /** C+: the destination's picture behind the card (bundled region artwork on the Watch) */
+  var regionKey: String? = nil
 
   var body: some View {
     TimelineView(.periodic(from: .now, by: 30)) { ctx in
@@ -615,7 +617,15 @@ struct WatchFlightPath: View {
       }
       .padding(10)
       .background(
-        RoundedRectangle(cornerRadius: 14).fill(Color(red: 0.08, green: 0.07, blue: 0.06))
+        ZStack {
+          Color(red: 0.08, green: 0.07, blue: 0.06)
+          // only the destination's own picture (never a stand-in from somewhere else)
+          if let r = regionKey, let img = SharedArtwork.bundled("widget_\(r)", ext: "jpg") {
+            Color.clear.overlay(Image(uiImage: img).resizable().aspectRatio(contentMode: .fill)).clipped()
+            LinearGradient(colors: [.black.opacity(0.55), .black.opacity(0.15), .black.opacity(0.85)], startPoint: .top, endPoint: .bottom)
+          }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 14))
       )
     }
   }
