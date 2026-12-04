@@ -137,7 +137,7 @@ export function useLogoPinIcons(items: LogoPinItem[], enabled = true): { icons: 
 }
 
 const styles = StyleSheet.create({
-  offscreen: { position: 'absolute', left: -4000, top: 0, width: 600, alignItems: 'flex-start' },
+  offscreen: { position: 'absolute', left: 0, top: 0, width: 600, alignItems: 'flex-start', zIndex: -1 },
   wrap: { padding: PAD, paddingBottom: PAD, alignItems: 'center', alignSelf: 'flex-start', backgroundColor: 'transparent' },
   plate: {
     flexDirection: 'row',

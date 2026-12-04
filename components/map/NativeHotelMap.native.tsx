@@ -319,6 +319,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
 
       return (
         <>
+        {plateFactory}
         <AppleMaps.View
           ref={appleRef}
           style={StyleSheet.absoluteFill}
@@ -342,7 +343,6 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
             togglePitchEnabled: false,
           }}
         />
-        {plateFactory}
         </>
       );
     }
@@ -383,6 +383,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
 
     return (
       <>
+      {plateFactory}
       <GoogleMaps.View
         ref={googleRef}
         style={StyleSheet.absoluteFill}
@@ -406,7 +407,6 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
           tiltGesturesEnabled: true,
         }}
       />
-      {plateFactory}
       </>
     );
   }

@@ -112,8 +112,10 @@ export function TripRouteMap({
   logoPins = false,
   coverRight = 0,
 }: TripRouteMapProps) {
-  // the big photo cards are drawn over the map; logo pins are real map pins (pictures), so they never drift
-  const cardsOn = hotelCards;
+  // the big photo cards are drawn over the map; logo pins are real map pins (pictures) so they never drift, and
+  // until a stop's picture is ready (or if it can't be made) its plate is drawn over the map as before
+  const cardsOn = hotelCards || logoPins;
+  const logoIconsRef = useRef<Record<string, { ref: unknown; anchor: { x: number; y: number } }>>({});
   // map size and live camera, so the hotel cards can be drawn over the right spot on the map
   const [mapSize, setMapSize] = useState({ w: 0, h: 0 });
   const [liveCam, setLiveCam] = useState<{ lat: number; lng: number; zoom: number; lngDelta?: number } | null>(null);
@@ -546,6 +548,7 @@ export function TripRouteMap({
     const out: { pin: (typeof stopPins)[number]; l: number; top: number; p: { x: number; y: number }; cardW: number; cardH: number }[] = [];
     for (const pin of stopPins) {
       if (out.length >= maxCards) break;
+      if (!hotelCards && logoIconsRef.current[pin.h.id]) continue; // shown as a real map pin
       const p = project(pin.h.lat as number, pin.h.lng as number);
       if (!p) continue;
       if (p.x < 8 || p.x > W - coverRight - 8 || p.y < cardH + 20 || p.y > H - 8) continue;
@@ -626,9 +629,6 @@ export function TripRouteMap({
     });
   }
 
-  const cardSpots = layoutCards();
-  // a hotel with its card doesn't also get the small % pin under it
-  const cardedIds = new Set(cardSpots.map((c) => c.pin.h.id));
   const pinNumLabel = (nums: number[]) =>
     nums.length === 1 ? String(nums[0]) : nums.every((v, k) => k === 0 || v === nums[k - 1] + 1) ? `${nums[0]}–${nums[nums.length - 1]}` : nums.join(',');
   const logoPinItems = useMemo<LogoPinItem[]>(
@@ -643,6 +643,10 @@ export function TripRouteMap({
     [logoPins, hotelCards, stopPins]
   );
   const { icons: logoIcons, factory: logoFactory } = useLogoPinIcons(logoPinItems, logoPins && !hotelCards);
+  logoIconsRef.current = logoIcons;
+  const cardSpots = layoutCards();
+  // a hotel with its card doesn't also get the small % pin under it
+  const cardedIds = new Set(cardSpots.map((c) => c.pin.h.id));
 
   if (!geoStops.length && !fillParent) return null;
 
@@ -670,6 +674,8 @@ export function TripRouteMap({
         setMapSize((m) => (Math.abs(m.w - width) < 1 && Math.abs(m.h - hh) < 1 ? m : { w: width, h: hh }));
       } : undefined}
     >
+      {/* map-pin plates are drawn here, behind the map (on screen so the capture always works), then captured */}
+      {logoFactory}
       {IOS ? (
         <AppleMaps.View
           ref={appleRef}
@@ -868,7 +874,6 @@ export function TripRouteMap({
       )}
 
       {cardsOn ? renderHotelCards() : null}
-      {logoFactory}
       {geoStops.length >= 2 && !glance ? (
         <Pressable
           onPress={() => {

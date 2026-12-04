@@ -164,3 +164,4 @@ Remove rating dates
 2026-12-04T05:00:58Z Explore map plates like the planner (logo + %), pin up to 5 hotels to widgets
 2026-12-04T05:06:56Z hotel scores now include Tripadvisor, Booking.com, Expedia and critic reviews collected overnight
 2026-12-04T05:16:30Z flight Live Activity sends the hotel you're flying to (for the new design)
+2026-12-04T05:21:40Z planner logo plates back on every map (map pins where ready, drawn plates until then)
