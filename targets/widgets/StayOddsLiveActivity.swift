@@ -66,6 +66,39 @@ private struct LimitedWidth27<Full: View, Short: View>: View {
   var body: some View { if limited { short } else { full } }
 }
 
+/// The Duo / limited-width island in the last 100 minutes: the countdown is the big number on top. Returns its goal.
+@available(iOS 16.2, *)
+private func duoTimerGoal(_ m: LiveModel) -> Date? {
+  guard m.hasRoute, m.phase != "landed", m.phase != "stay", m.phase != "boarding" else { return nil }
+  let goal = m.beforeDeparture ? (m.depart ?? m.s.targetDate) : m.s.targetDate
+  let left = goal.timeIntervalSinceNow
+  return left > 0 && left < 100 * 60 ? goal : nil
+}
+
+/// Oliver 4 Dec: the countdown, not the arrival time, is the big number on the Duo. One live timer is forced tiny
+/// in the ~26 pt slot (it reserves room for its widest value), so the same ticking "89:40" is drawn twice and
+/// clipped: the minutes big over the seconds, both still ticking by themselves.
+@available(iOS 16.2, *)
+private struct DuoSplitTimer: View {
+  let goal: Date
+  var body: some View {
+    let range = Date()...max(Date().addingTimeInterval(1), goal)
+    VStack(spacing: -3) {
+      Text(timerInterval: range, pauseTime: nil, countsDown: true, showsHours: false)
+        .font(.system(size: 19, weight: .black, design: .rounded)).foregroundStyle(.white)
+        .monospacedDigit().multilineTextAlignment(.leading).lineLimit(1)
+        .frame(width: 64, alignment: .leading)
+        .frame(width: 24, height: 22, alignment: .leading).clipped()
+      Text(timerInterval: range, pauseTime: nil, countsDown: true, showsHours: false)
+        .font(.system(size: 14, weight: .heavy, design: .rounded)).foregroundStyle(LiveBrand.sand)
+        .monospacedDigit().multilineTextAlignment(.trailing).lineLimit(1)
+        .frame(width: 48, alignment: .trailing)
+        .frame(width: 18, height: 17, alignment: .trailing).clipped()
+    }
+    .frame(width: 28)
+  }
+}
+
 /// The Duo's narrow island (limited width): the clock time alone in the top slot, as big as 30 pt allows.
 @available(iOS 16.2, *)
 private struct DuoShortClock: View {
@@ -361,7 +394,17 @@ private struct DuoShortTrailing: View {
     let goal = max(Date(), m.hasRoute && m.beforeDeparture ? (m.depart ?? m.s.targetDate) : m.s.targetDate)
     let fresh = m.s.pushedAt.map { Date().timeIntervalSince($0) < 12 * 60 } ?? false
     Group {
-      if m.phase == "landed" {
+      if duoTimerGoal(m) != nil {
+        // the countdown is big on top (DuoSplitTimer), so here: the flag over the arrival time, small
+        let clock = ((m.beforeDeparture ? m.a.departTime : m.a.arriveTime) ?? "").split(separator: " ").first.map(String.init) ?? ""
+        VStack(spacing: 2) {
+          if let flag = m.a.destFlag, !flag.isEmpty { Text(flag).font(.system(size: 14)).lineLimit(1) }
+          if !clock.isEmpty {
+            Text(clock).font(.system(size: 13, weight: .black, design: .rounded)).foregroundStyle(tint)
+              .lineLimit(1).minimumScaleFactor(0.5)
+          }
+        }
+      } else if m.phase == "landed" {
         VStack(spacing: 1) {
           Image(systemName: "airplane.arrival").font(.system(size: 13, weight: .black))
           Text("Landed").font(.system(size: 11, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.6)
@@ -1083,7 +1126,9 @@ struct StayOddsTripLiveActivity: Widget {
             // Oliver 4 Dec: the Duo's slot is too small for the photo ring plus the time, so here the
             // time stands alone as "15" / "00" and the destination flag sits over the countdown below (DuoShortTrailing);
             // the photo stays everywhere else
-            if showCompactClock {
+            if let g = duoTimerGoal(m) {
+              DuoSplitTimer(goal: g)
+            } else if showCompactClock {
               DuoShortClock(text: compactClock, tint: compactTint)
             } else {
               PhotoRing(m: m, size: 26, line: 2.5, showLogo: true)
