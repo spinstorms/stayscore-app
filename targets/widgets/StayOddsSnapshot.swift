@@ -295,7 +295,8 @@ public struct BareMark: View {
   var onPhoto: Bool
   var maxWidthFactor: CGFloat
 
-  public init(image: UIImage, height: CGFloat, onPhoto: Bool = true, maxWidthFactor: CGFloat = 4.2) {
+  // wide wordmarks (Bulgari 10:1) may run to 6x the height so they stay readable instead of shrinking to a sliver
+  public init(image: UIImage, height: CGFloat, onPhoto: Bool = true, maxWidthFactor: CGFloat = 6.0) {
     self.image = image
     self.height = height
     self.onPhoto = onPhoto
