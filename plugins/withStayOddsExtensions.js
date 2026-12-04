@@ -96,6 +96,16 @@ const WATCH_ARTWORK_FILES = [
   { src: ['targets', 'artwork', 'widget_seychelles.jpg'], dest: 'widget_seychelles.jpg' },
   ...FLIGHT_LOGO_FILES,
   ...REGION_PHOTO_FILES,
+  ...BRAND_LOGO_FILES,
+];
+
+// Watch complications: destination photos (plus the four older ones for Bali and Bora Bora, which have no region_
+// photo yet), airline and aircraft logos, and hotel brand logos for the Hotel score face
+const WATCH_COMPLICATION_FILES = [
+  ...WATCH_ARTWORK_FILES.filter((f) => f.dest.startsWith('widget_')),
+  ...FLIGHT_LOGO_FILES,
+  ...REGION_PHOTO_FILES,
+  ...BRAND_LOGO_FILES,
 ];
 
 function withStayOddsIosFiles(config) {
@@ -146,7 +156,7 @@ function withStayOddsIosFiles(config) {
       if (fs.existsSync(sharedSnap)) {
         fs.copyFileSync(sharedSnap, path.join(watchWidgetsDest, 'StayOddsSnapshot.swift'));
       }
-      for (const f of [...FLIGHT_LOGO_FILES, ...REGION_PHOTO_FILES]) {
+      for (const f of WATCH_COMPLICATION_FILES) {
         fs.copyFileSync(path.join(projectRoot, ...f.src), path.join(watchWidgetsDest, f.dest));
       }
 
@@ -317,7 +327,7 @@ function withStayOddsXcodeTargets(config) {
       );
       xcodeProject.addBuildPhase([], 'PBXFrameworksBuildPhase', 'Frameworks', watchWidgetsTarget.uuid);
       xcodeProject.addBuildPhase(
-        [...FLIGHT_LOGO_FILES, ...REGION_PHOTO_FILES].map((f) => `StayOddsWatchWidgets/${f.dest}`),
+        WATCH_COMPLICATION_FILES.map((f) => `StayOddsWatchWidgets/${f.dest}`),
         'PBXResourcesBuildPhase',
         'Resources',
         watchWidgetsTarget.uuid

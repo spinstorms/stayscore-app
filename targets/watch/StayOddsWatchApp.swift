@@ -177,6 +177,10 @@ struct StopWatchView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 8) {
         Text("STOP \(number)").font(.system(size: 10, weight: .heavy)).foregroundStyle(apricot)
+        // the hotel's own brand logo, the same file the phone shows
+        if let logo = SharedArtwork.logo(stop.logoKey) {
+          BareMark(image: logo, height: 18, onPhoto: true, maxWidthFactor: 6)
+        }
         Text(stop.name).font(.headline)
         Text([stop.location, stop.country].filter { !$0.isEmpty }.joined(separator: ", ")).font(.caption2).foregroundStyle(.secondary)
         HStack(alignment: .firstTextBaseline) {

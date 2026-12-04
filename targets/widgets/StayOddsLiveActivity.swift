@@ -902,10 +902,6 @@ struct StayOddsTripLiveActivity: Widget {
                 .font(.system(size: 11, weight: .heavy)).foregroundStyle(LiveBrand.amber).lineLimit(1).minimumScaleFactor(0.7)
               Text("\(m.a.fromCode ?? "") → \(m.a.toCode ?? "")")
                 .font(.system(size: 20, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-              if let hotel = m.a.hotelName, let odds = m.s.stayOdds {
-                (Text("\(hotel) · ").foregroundColor(LiveBrand.sand) + Text("\(odds)%").foregroundColor(LiveBrand.apricot))
-                  .font(.system(size: 12, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
-              }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
           } else if m.hasRoute {
@@ -962,8 +958,24 @@ struct StayOddsTripLiveActivity: Widget {
                   .lineLimit(1).minimumScaleFactor(0.7)
               }
             }
+            if cplus, let hotel = m.a.hotelName, let odds = m.s.stayOdds {
+              // the hotel you land into, on its own line under the landing time (Oliver 4 Dec: it sat right on top
+              // of "Lands in"), with room above it
+              HStack(spacing: 6) {
+                if let logo = liveLogo(m.a.hotelLogoKey) {
+                  BareLogo(image: logo, height: 16)
+                    .frame(width: min(72, 16 * logo.size.width / max(1, logo.size.height)), height: 16)
+                }
+                (Text("\(hotel)  ").foregroundColor(.white) + Text("\(odds)%").foregroundColor(LiveBrand.apricot)
+                 + Text(" STAYODDS").font(.system(size: 11, weight: .heavy)).foregroundColor(LiveBrand.sand))
+                  .font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                Spacer(minLength: 0)
+              }
+              .padding(.top, 2)
+            }
           }
           .padding(.horizontal, 6)
+          .padding(.top, cplus ? 6 : 0)
         }
       } compactLeading: {
         // icon only, so narrow islands (the Duo) never squash the timer; C+: the destination photo in its progress ring

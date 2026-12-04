@@ -10,6 +10,8 @@ private let orange = Color(red: 1.0, green: 0.549, blue: 0.353)
 struct WatchComplicationEntry: TimelineEntry {
   let date: Date
   let snapshot: StayOddsWidgetSnapshot?
+  /** Hotel score face: even slots show your next trip's hotel, odd ones the best hotel near you (Oliver 4 Dec) */
+  var slot: Int = 0
 }
 
 struct WatchComplicationProvider: TimelineProvider {
@@ -25,12 +27,11 @@ struct WatchComplicationProvider: TimelineProvider {
   func getTimeline(in context: Context, completion: @escaping (Timeline<WatchComplicationEntry>) -> Void) {
     let snap = SnapshotStore.loadIfSynced()
     let now = Date()
-    var entries = [WatchComplicationEntry(date: now, snapshot: snap)]
-    // refresh at each upcoming hour so countdowns tick over without the phone
-    for h in 1...6 {
-      if let d = Calendar.current.date(byAdding: .hour, value: h, to: now) {
-        entries.append(WatchComplicationEntry(date: d, snapshot: snap))
-      }
+    var entries = [WatchComplicationEntry(date: now, snapshot: snap, slot: 0)]
+    // every half hour for 6 hours: countdowns tick over without the phone, and the Hotel score face swaps between
+    // your next trip's hotel and the best one near you
+    for i in 1...12 {
+      entries.append(WatchComplicationEntry(date: now.addingTimeInterval(Double(i) * 1800), snapshot: snap, slot: i))
     }
     completion(Timeline(entries: entries, policy: .atEnd))
   }
@@ -177,29 +178,74 @@ struct HotelPick {
   let detail: String
   let imageKey: String?
   let regionKey: String?
+  var logoKey: String? = nil
 
-  static func resolve(_ s: StayOddsWidgetSnapshot?) -> HotelPick? {
+  /// Your next trip's hotel first (the one you're staying in now, else the next check-in), swapping every half hour
+  /// with the best hotel near you; then your top saved hotel. "Save a hotel" only when there is nothing at all.
+  static func resolve(_ s: StayOddsWidgetSnapshot?, slot: Int = 0) -> HotelPick? {
     guard let s else { return nil }
-    func scores(_ h: WidgetHotelSnapshot) -> String {
-      if let g = h.guestScore, let c = h.criticScore { return "Guests \(g)% · Critics \(c)%" }
-      if let g = h.guestScore { return "Guests \(g)% · \(h.location)" }
-      if let c = h.criticScore { return "Critics \(c)% · \(h.location)" }
-      return h.location
+    let trip = nextTripStop(s)
+    let near = s.nearby?.first.map { h in
+      HotelPick(id: h.id, name: h.name, stayOdds: h.stayOdds, detail: "Near you · \(h.location)", imageKey: h.imageKey, regionKey: h.regionKey, logoKey: h.logoKey)
     }
-    func pick(_ h: WidgetHotelSnapshot, _ detail: String) -> HotelPick {
-      HotelPick(id: h.id, name: h.name, stayOdds: h.stayOdds, detail: detail, imageKey: h.imageKey, regionKey: h.regionKey)
+    if slot % 2 == 1, let near, near.id != trip?.id { return near }
+    if let trip { return trip }
+    if let near { return near }
+    if let h = s.shortlist.first {
+      return HotelPick(id: h.id, name: h.name, stayOdds: h.stayOdds, detail: scores(h), imageKey: h.imageKey, regionKey: h.regionKey, logoKey: h.logoKey)
     }
-    if let h = s.shortlist.first { return pick(h, scores(h)) }
-    for trip in s.allTrips {
-      if let st = trip.stops.max(by: { ($0.stayOdds ?? -1) < ($1.stayOdds ?? -1) }) {
-        let when = trip.daysUntil.map { $0 == 0 ? "Today" : "In \($0) days" }
-        return HotelPick(id: st.id, name: st.name, stayOdds: st.stayOdds,
-                         detail: [when, trip.name].compactMap { $0 }.joined(separator: " · "),
-                         imageKey: st.imageKey, regionKey: st.regionKey ?? trip.regionKey)
+    if let h = s.upcomingTrip?.topRated {
+      return HotelPick(id: h.id, name: h.name, stayOdds: h.stayOdds, detail: scores(h), imageKey: h.imageKey, regionKey: h.regionKey, logoKey: h.logoKey)
+    }
+    return nil
+  }
+
+  private static func scores(_ h: WidgetHotelSnapshot) -> String {
+    if let g = h.guestScore, let c = h.criticScore { return "Guests \(g)% · Critics \(c)%" }
+    if let g = h.guestScore { return "Guests \(g)% · \(h.location)" }
+    if let c = h.criticScore { return "Critics \(c)% · \(h.location)" }
+    return h.location
+  }
+
+  /// The soonest trip that isn't over: the stop you're in now, else the next one (the Trip Planner's own order and
+  /// dates). Trips with no dates yet give their first stop.
+  static func nextTripStop(_ s: StayOddsWidgetSnapshot) -> HotelPick? {
+    let now = Date()
+    let cal = Calendar.current
+    let today = cal.startOfDay(for: now)
+    func day(_ iso: String?) -> Date? {
+      guard let p = iso?.split(separator: "-").compactMap({ Int($0) }), p.count == 3 else { return nil }
+      return cal.date(from: DateComponents(year: p[0], month: p[1], day: p[2]))
+    }
+    // each trip's stop still ahead; a trip you're on now sorts first, then by check-in, undated trips last
+    let candidates: [(trip: WidgetTripSnapshot, stop: WidgetTripStop, key: Date)] = s.allTrips.compactMap { trip in
+      let ahead = trip.stops.first { st in
+        guard let d = day(st.checkInISO), let end = cal.date(byAdding: .day, value: st.nights, to: d) else { return true }
+        return end > today
       }
+      guard let st = ahead else { return nil }
+      let key = day(st.checkInISO).map { max($0, today) }
+        ?? trip.daysUntil.flatMap { cal.date(byAdding: .day, value: $0, to: today) } ?? .distantFuture
+      return (trip, st, key)
     }
-    if let h = s.upcomingTrip?.topRated { return pick(h, scores(h)) }
-    if let h = s.nearby?.first { return pick(h, h.location) }
+    if let pick = candidates.min(by: { $0.key < $1.key }) {
+      let trip = pick.trip, st = pick.stop
+      let when: String
+      if let d = day(st.checkInISO) {
+        let days = cal.dateComponents([.day], from: today, to: d).day ?? 0
+        if days <= 0 { when = "Staying now" }
+        else if days == 1 { when = "Check-in tomorrow" }
+        else if days < 15 { when = "Check-in in \(days) days" }
+        else { when = "Check-in \(st.checkInLabel ?? "")" }
+      } else if let n = trip.daysUntil {
+        when = n == 0 ? "Today" : "In \(n) days"
+      } else {
+        when = st.location
+      }
+      return HotelPick(id: st.id, name: st.name, stayOdds: st.stayOdds,
+                       detail: "\(when) · \(trip.name)",
+                       imageKey: st.imageKey, regionKey: st.regionKey ?? trip.regionKey, logoKey: st.logoKey)
+    }
     return nil
   }
 
@@ -208,15 +254,21 @@ struct HotelPick {
 
 struct HotelScoreComplicationView: View {
   @Environment(\.widgetFamily) var family
+  @Environment(\.widgetRenderingMode) var renderingMode
   let entry: WatchComplicationEntry
 
   var body: some View {
-    let top = HotelPick.resolve(entry.snapshot)
+    let top = HotelPick.resolve(entry.snapshot, slot: entry.slot)
     switch family {
     case .accessoryRectangular:
       VStack(alignment: .leading, spacing: 1) {
         HStack {
-          Text("STAYODDS").font(.system(size: 11, weight: .heavy)).foregroundStyle(orange)
+          // full-colour faces show the hotel's own brand logo (same files as the phone widgets), else the wordmark
+          if renderingMode == .fullColor, let logo = SharedArtwork.logo(top?.logoKey) {
+            BareMark(image: logo, height: 12, onPhoto: true, maxWidthFactor: 5)
+          } else {
+            Text("STAYODDS").font(.system(size: 11, weight: .heavy)).foregroundStyle(orange)
+          }
           Spacer()
           if let odds = top?.stayOdds {
             Text("\(odds)%").font(.system(size: 13, weight: .black, design: .rounded))
@@ -247,11 +299,11 @@ struct HotelScoreComplication: Widget {
   let kind = "StayOddsWatchPinnedHotel"
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: WatchComplicationProvider()) { entry in
-      let top = HotelPick.resolve(entry.snapshot)
+      let top = HotelPick.resolve(entry.snapshot, slot: entry.slot)
       HotelScoreComplicationView(entry: entry).facePhoto(photoKey: top?.photoKeyValue, regionKey: top?.regionKey).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: top?.photoKeyValue, regionKey: top?.regionKey) }
     }
     .configurationDisplayName("Hotel score")
-    .description("See your top saved hotel's StayOdds score, or your next trip's best hotel.")
+    .description("See your next trip's hotel and its StayOdds score, swapping with the best hotel near you.")
     .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
   }
 }
