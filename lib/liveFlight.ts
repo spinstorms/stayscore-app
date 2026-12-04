@@ -2,7 +2,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isDemoLeg } from './demoTrip';
 import { getHomeTimeZone, legTimes } from './homeTime';
 import type { TransportLeg } from './tripExport';
-import { startTripLiveActivity } from './widgetSync';
+import { cacheWidgetPhoto, startTripLiveActivity } from './widgetSync';
+import { airportByCode } from './airports';
+import { regionalKeyNear, regionalPhotoUrl } from './regionalPhotos';
+import { aircraftShort } from './aircraft';
 
 const META_KEY = 'stayodds_trip_plan_meta_v2';
 const COLLECTIONS_KEYS = ['stayodds_trip_collections_v1', 'stayodds_trip_collections'];
@@ -45,11 +48,17 @@ export async function startNextFlightLive(): Promise<boolean> {
     if (!best) return false;
     const { leg } = best;
     const lt = legTimes(leg, home);
+    // the destination country's photo behind the card (Bangkok → Thailand), saved for the Live Activity first
+    const ap = airportByCode(leg.toCode);
+    const rk = ap ? regionalKeyNear(ap.lat, ap.lng) : null;
+    const rUrl = regionalPhotoUrl(rk);
+    if (rk && rUrl) await cacheWidgetPhoto(`r_${rk}`, rUrl);
     return await startTripLiveActivity({
+      imageKey: rk && rUrl ? `r_${rk}` : undefined,
       tripName: names[best.tripId] || 'Your trip',
       title: `${lt.departPlace || leg.fromCode || ''} → ${lt.arrivePlace || leg.toCode || ''}`,
       subtitle: lt.arriveLocal ? `Lands ${lt.arriveLocal}${lt.arrivePlace ? ` ${lt.arrivePlace}` : ''}` : leg.carrier || '',
-      flightCode: leg.carrier,
+      flightCode: [leg.carrier, leg.aircraft ? aircraftShort(leg.aircraft) : null].filter(Boolean).join(' · ') || undefined,
       mode: 'flight',
       deepLink: 'stayodds://my-trips',
       statusLabel: 'FLIGHT',

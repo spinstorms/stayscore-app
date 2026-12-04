@@ -82,6 +82,8 @@ import { DateRangePicker } from './DateRangePicker';
 import { FeatureTip } from './FeatureTip';
 import { withShowcaseDemo } from '../lib/demoTrip';
 import { DemoControls } from './DemoControls';
+import { AircraftBadge } from './AircraftBadge';
+import { aircraftName, aircraftShort } from '../lib/aircraft';
 import type { ImportedItem, ImportedLeg, ImportedStay } from '../lib/bookingImport';
 import { onShareReceived, takeSharedPayload } from '../lib/bookingImportNative';
 import { TripRouteMap } from './TripRouteMap';
@@ -1122,6 +1124,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         seat: b?.seat || '',
         terminal: b?.terminal || '',
         gate: b?.gate || '',
+        aircraft: b?.aircraft || '',
         bookingRef: b?.bookingRef || '',
       },
       guessedCodes: !b?.fromCode && !b?.toCode,
@@ -1474,7 +1477,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         tripName: activeTrip.name,
         title: next.hotel.name,
         subtitle,
-        flightCode: flying ? leg?.carrier : undefined,
+        flightCode: flying ? [leg?.carrier, leg?.aircraft ? aircraftShort(leg.aircraft) : null].filter(Boolean).join(' · ') || undefined : undefined,
         mode: flying ? 'flight' : 'checkin',
         deepLink,
         stayOdds: odds,
@@ -1623,6 +1626,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                           <Text style={{ color: sc.sub, fontSize: 11, fontWeight: '800' }}>{x}</Text>
                         </View>
                       ))}
+                    {leg.aircraft ? <AircraftBadge aircraft={leg.aircraft} height={20} /> : null}
                   </View>
                 ) : (
                   <>
@@ -1635,6 +1639,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     leg.duration || null,
                     leg.terminal ? `T${leg.terminal}` : null,
                     leg.seat ? `${t('Seat')} ${leg.seat}` : null,
+                    leg.aircraft ? aircraftName(leg.aircraft) : null,
                     leg.bookingRef ? `${t('Ref')} ${leg.bookingRef}` : null,
                   ]
                     .filter(Boolean)

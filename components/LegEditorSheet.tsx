@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { aircraftName } from '../lib/aircraft';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -37,6 +38,7 @@ export interface LegForm {
   terminal: string;
   /** optional so older callers keep working */
   gate?: string;
+  aircraft?: string;
   bookingRef: string;
 }
 
@@ -117,6 +119,7 @@ export function formToLeg(form: LegForm, base: TransportLeg | undefined, homeZon
     seat: form.seat.trim() || undefined,
     terminal: form.terminal.trim().replace(/^t\s*/i, '') || undefined,
     gate: form.gate?.trim().toUpperCase() || undefined,
+    aircraft: form.aircraft?.trim() || undefined,
     bookingRef: form.bookingRef.trim().toUpperCase() || undefined,
     cost: Number.isFinite(parsedCost) && parsedCost > 0 ? costToUsd(parsedCost) : undefined,
     arriveTime: undefined,
@@ -167,7 +170,7 @@ export default function LegEditorSheet({
 
   useEffect(() => {
     setF(seed?.form ?? null);
-    setMore(Boolean(seed && (seed.form.seat || seed.form.terminal || seed.form.gate || seed.form.bookingRef || seed.form.cost || seed.form.notes)));
+    setMore(Boolean(seed && (seed.form.seat || seed.form.terminal || seed.form.gate || seed.form.aircraft || seed.form.bookingRef || seed.form.cost || seed.form.notes)));
     setZonesOpen(false);
     setRouteNote(null);
     setSchedOffer(null);
@@ -223,6 +226,9 @@ export default function LegEditorSheet({
           );
         }
       }
+    }
+    if (sch?.aircraft && !f.aircraft) {
+      setF((cur) => (cur && normaliseFlightNumber(cur.carrier) === flightNo && !cur.aircraft ? { ...cur, aircraft: aircraftName(sch.aircraft) } : cur));
     }
     if (sch?.departTime && sch.arriveTime) {
       const typedDep = normTime(f.departTime);
@@ -501,7 +507,7 @@ export default function LegEditorSheet({
 
             {/* 5. extras, folded away */}
             <Pressable onPress={() => setMore((m) => !m)} style={styles.moreRow} accessibilityRole="button">
-              <Text style={{ color: c.ink, fontWeight: '800', fontSize: 14 }}>{t('Seat, terminal, gate, booking ref, cost, notes')}</Text>
+              <Text style={{ color: c.ink, fontWeight: '800', fontSize: 14 }}>{t('Seat, terminal, gate, aircraft, booking ref, cost, notes')}</Text>
               <Ionicons name={more ? 'chevron-up' : 'chevron-down'} size={18} color={c.muted} />
             </Pressable>
             {more ? (
@@ -511,6 +517,14 @@ export default function LegEditorSheet({
                   <TextInput value={f.terminal} onChangeText={(v) => set({ terminal: v })} placeholder={t('Terminal')} placeholderTextColor={c.muted} style={[...inputStyle, { flex: 1 }]} />
                   <TextInput value={f.gate ?? ''} onChangeText={(v) => set({ gate: v })} placeholder={t('Gate')} placeholderTextColor={c.muted} autoCapitalize="characters" style={[...inputStyle, { flex: 1 }]} />
                 </View>
+                <TextInput
+                  value={f.aircraft ?? ''}
+                  onChangeText={(v) => set({ aircraft: v })}
+                  onBlur={() => f.aircraft && set({ aircraft: aircraftName(f.aircraft) })}
+                  placeholder={t('Aircraft (e.g. 787-9, A350)')}
+                  placeholderTextColor={c.muted}
+                  style={inputStyle}
+                />
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   <TextInput
                     value={f.bookingRef}

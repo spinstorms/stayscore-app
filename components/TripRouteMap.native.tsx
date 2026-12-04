@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { fmtNum } from '../lib/format';
+import { aircraftName } from '../lib/aircraft';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppleMaps, GoogleMaps } from 'expo-maps';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -1043,9 +1044,9 @@ export function TripRouteMap({
               date={leg.date}
               colors={{ ink: sc.ink, sub: isDark ? '#C2B9AD' : '#4A443C', accent: isDark ? '#38BDF8' : '#0369A1', bg: isDark ? '#221E1B' : '#FAF6F0', border: sc.border }}
             />
-            {[leg.terminal ? `Terminal ${leg.terminal}` : null, leg.seat ? `Seat ${leg.seat}` : null, leg.bookingRef ? `Ref ${leg.bookingRef}` : null].filter(Boolean).length ? (
+            {[leg.terminal ? `Terminal ${leg.terminal}` : null, leg.seat ? `Seat ${leg.seat}` : null, leg.aircraft ? aircraftName(leg.aircraft) : null, leg.bookingRef ? `Ref ${leg.bookingRef}` : null].filter(Boolean).length ? (
               <Text style={{ color: sc.ink, fontSize: 12, marginTop: 6 }}>
-                {[leg.terminal ? `Terminal ${leg.terminal}` : null, leg.seat ? `Seat ${leg.seat}` : null, leg.bookingRef ? `Ref ${leg.bookingRef}` : null].filter(Boolean).join(' · ')}
+                {[leg.terminal ? `Terminal ${leg.terminal}` : null, leg.seat ? `Seat ${leg.seat}` : null, leg.aircraft ? aircraftName(leg.aircraft) : null, leg.bookingRef ? `Ref ${leg.bookingRef}` : null].filter(Boolean).join(' · ')}
               </Text>
             ) : null}
             {onEditJourney ? (

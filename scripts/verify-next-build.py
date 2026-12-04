@@ -27,7 +27,7 @@ ANDROIDW = 'targets/android-widgets/StayOddsAndroidWidgets.kt'
 ITEMS = [
     ('N1', 'Watch trip cards use each trip\'s own hotel photo', [(WATCH, r'SharedArtwork\.cachedPhoto'), (WATCH, r'didReceive file'), (BRIDGE, r'sendPhotos')]),
     ('N2', 'Watch flight timer starts the iPhone Live Activity', [(WATCH, r'startFlightOnPhone'), (BRIDGE, r'handleWatchAction'), ('app/+native-intent.tsx', r'live-flight'), ('lib/liveFlight.ts', r'startNextFlightLive')]),
-    ('N3', 'Smart Stack dark background for complications', [(WATCHW, r'containerBackground\(for: \.widget\) \{ ComplicationBackdrop')]),
+    ('N3', 'Smart Stack complications show the hotel/trip photo, brighter (dark only if no photo)', [(WATCHW, r'containerBackground\(for: \.widget\) \{ ComplicationBackdrop'), (WATCHW, r'\.opacity\(0\.9\)')]),
     ('N4', 'Handoff for trips (Watch -> iPhone)', [(WATCH, r'com\.stayodds\.app\.trip'), ('modules/stayodds-widget-bridge/ios/StayOddsSpotlightAppDelegate.swift', r'com\.stayodds\.app\.'), ('app.json', r'com\.stayodds\.app\.trip')]),
     ('N5', 'Android Drive widget opens Google Maps navigation', [(ANDROIDW, r'dir_action=navigate')]),
     ('N6', 'Photo Watch complications', [(WATCHW, r'Image\(uiImage'), (WATCHW, r'ComplicationBackdrop\(photoKey')]),
@@ -45,6 +45,8 @@ ITEMS = [
     ('N17', 'Android widgets: bigger text on bigger widgets + hotel rows (score, name, logo) that fill the widget', [('targets/android-widgets/StayOddsAndroidWidgets.kt', r'fun fillHotelRows'), ('targets/android-widgets/StayOddsAndroidWidgets.kt', r'fun applyCardScale'), ('targets/android-widgets/res/layout/stayodds_widget_row.xml', r'row_logo'), ('targets/android-widgets/res/layout/stayodds_widget_card.xml', r'widget_rows')]),
     ('N18', 'Price-drop alert notifications (notifyNow on iOS + Android; the app already shows drops on Home by OTA)', [('modules/stayodds-widget-bridge/ios/StayOddsWidgetBridgeModule.swift', r'AsyncFunction\("notifyNow"\)'), ('modules/stayodds-widget-bridge/ios/StayOddsNearby.swift', r'func notifyNow'), ('modules/stayodds-widget-bridge/android/src/main/java/com/stayodds/widgetbridge/PriceAlerts.kt', r'fun notifyNow'), ('modules/stayodds-widget-bridge/android/src/main/java/com/stayodds/widgetbridge/StayOddsWidgetBridgeModule.kt', r'AsyncFunction\("notifyNow"\)'), ('lib/priceWatch.ts', r'notifyNow')]),
     ('N19', 'First launch waits up to 3 s for the newest design (updates.fallbackToCacheTimeout 3000)', [('app.json', r'"fallbackToCacheTimeout": 3000')]),
+    ('N20', 'Flight Live Activity uses the destination country photo when there is no hotel photo', [('lib/liveFlight.ts', r'regionalKeyNear'), ('lib/widgetSync.ts', r'export async function cacheWidgetPhoto'), ('lib/regionalPhotoCredits.json', r'"thumb"')]),
+    ('N21', 'Aircraft type with Boeing/Airbus/Embraer logo (flight editor, cards; Live Activity flight code)', [('lib/aircraft.ts', r'export function aircraftMaker'), ('components/AircraftBadge.tsx', r'boeing\.png'), ('components/LegEditorSheet.tsx', r'aircraftName'), ('lib/liveFlight.ts', r'aircraftShort')]),
     ('N13', 'Store screenshots v3 + header ready to upload', [('promo-artwork/final-v3/app-store-header-3840x1646.png', None), ('promo-artwork/final-v3/iphone-6.9/1.png', None)]),
 ]
 

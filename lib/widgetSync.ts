@@ -793,6 +793,16 @@ export async function syncWidgetsAndWatch(args: {
   }
 }
 
+/** Save one photo (by key) for widgets / Live Activities, e.g. a country photo for a flight with no hotel. */
+export async function cacheWidgetPhoto(key: string, url: string): Promise<void> {
+  try {
+    const bridge = getNativeBridge();
+    if (bridge?.cacheWidgetImages) await bridge.cacheWidgetImages(JSON.stringify([{ key, url }]), APP_GROUP_ID);
+  } catch {
+    // ignore
+  }
+}
+
 export async function startTripLiveActivity(payload: LiveActivityPayload): Promise<boolean> {
   if (Platform.OS !== 'ios') return false;
   try {

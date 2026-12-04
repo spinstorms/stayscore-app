@@ -112,6 +112,8 @@ export interface FlightSchedule {
   toCode: string | null;
   departTime: string | null;
   arriveTime: string | null;
+  /** aircraft type when the lookup knows it ("B789") */
+  aircraft?: string | null;
 }
 const SCHED_KEY = 'stayodds_flight_sched_v1';
 

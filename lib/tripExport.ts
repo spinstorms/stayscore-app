@@ -116,6 +116,8 @@ export interface TransportLeg {
   terminal?: string;
   /** departure gate (shown big on the boarding Live Activity) */
   gate?: string;
+  /** aircraft type, typed or looked up ("787-9", "A350") */
+  aircraft?: string;
 }
 
 export interface TripPlanMeta {

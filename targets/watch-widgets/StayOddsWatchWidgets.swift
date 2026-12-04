@@ -47,8 +47,9 @@ struct ComplicationBackdrop: View {
         Image(uiImage: img)
           .resizable()
           .scaledToFill()
-          .opacity(0.6)
-        LinearGradient(colors: [Color.black.opacity(0.55), Color.black.opacity(0.2), Color.black.opacity(0.7)], startPoint: .leading, endPoint: .trailing)
+          .opacity(0.9)
+        // brighter photo: only a light shade behind the text so the hotel or destination shows clearly
+        LinearGradient(colors: [Color.black.opacity(0.45), Color.black.opacity(0.08), Color.black.opacity(0.5)], startPoint: .leading, endPoint: .trailing)
       }
     }
   }
