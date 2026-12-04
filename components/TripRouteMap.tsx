@@ -36,6 +36,9 @@ export interface TripRouteMapProps {
   logoPins?: boolean;
   flipClockStrip?: boolean;
   coverRight?: number;
+  /** native only: points covered at the top and bottom (the web map ignores them) */
+  coverTop?: number;
+  coverBottom?: number;
   flipClockTop?: number;
 }
 

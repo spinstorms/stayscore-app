@@ -42,6 +42,8 @@ const FULL_SIZE: boolean = (() => {
     return false;
   }
 })();
+/** the native view instance (newer React Native types View as a function component) */
+type ViewRef = React.ComponentRef<typeof View>;
 const SQ = 50;
 const TIP = 6;
 const cache = new Map<string, LogoPinIcon>();
@@ -52,11 +54,11 @@ function shortName(name: string): string {
   return s.length > 26 ? `${s.slice(0, 25).trim()}…` : s;
 }
 
-function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: View, w: number, h: number) => void }) {
-  const ref = useRef<View>(null);
+function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, w: number, h: number) => void }) {
+  const ref = useRef<ViewRef>(null);
   const logo = brandLogoSource(item.brand);
   const dims = logo ? Image.resolveAssetSource(logo) : null;
-  const ratio = dims && dims.height ? dims.width / dims.height : 3;
+  const ratio = dims && dims.height && dims.width ? dims.width / dims.height : 3;
   const logoH = FULL_SIZE ? 26 : Math.min(17, 42 / ratio);
   const logoW = logo ? Math.min(FULL_SIZE ? 120 : 42, Math.max(18, ratio * logoH)) : 0;
   const [laidOut, setLaidOut] = useState<{ w: number; h: number } | null>(null);
@@ -127,7 +129,7 @@ export function useLogoPinIcons(items: LogoPinItem[], enabled = true): { icons: 
   const wanted = useMemo(() => (enabled ? items : []), [enabled, items]);
   const pending = wanted.filter((i) => !cache.has(keyOf(i))).slice(0, 6);
 
-  const done = useCallback(async (item: LogoPinItem, view: View, w: number, h: number) => {
+  const done = useCallback(async (item: LogoPinItem, view: ViewRef, w: number, h: number) => {
     const k = keyOf(item);
     try {
       const uri = await captureRef(view, { format: 'png', quality: 1, result: 'tmpfile' });
