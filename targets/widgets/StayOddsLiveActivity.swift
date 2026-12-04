@@ -960,12 +960,9 @@ struct StayOddsTripLiveActivity: Widget {
             }
             if cplus, let hotel = m.a.hotelName, let odds = m.s.stayOdds {
               // the hotel you land into, on its own line under the landing time (Oliver 4 Dec: it sat right on top
-              // of "Lands in"), with room above it
+              // of "Lands in"), with room above it. No hotel logo on flights: with the flight, the destination photo
+              // and the times it looked busy (Oliver 4 Dec); hotel check-in / stay islands keep their logo
               HStack(spacing: 6) {
-                if let logo = liveLogo(m.a.hotelLogoKey) {
-                  BareLogo(image: logo, height: 16)
-                    .frame(width: min(72, 16 * logo.size.width / max(1, logo.size.height)), height: 16)
-                }
                 (Text("\(hotel)  ").foregroundColor(.white) + Text("\(odds)%").foregroundColor(LiveBrand.apricot)
                  + Text(" STAYODDS").font(.system(size: 11, weight: .heavy)).foregroundColor(LiveBrand.sand))
                   .font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
