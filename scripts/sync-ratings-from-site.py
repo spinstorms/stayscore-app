@@ -28,4 +28,16 @@ gg_out = {k: compact(v) for k, v in sorted(gg.items()) if v.get("rating") is not
 today = date.today().isoformat()
 (app / "tripadvisor.json").write_text(json.dumps({"updated": today, "hotels": ta_out}, separators=(",", ":")))
 (app / "google-ratings.json").write_text(json.dumps({"updated": today, "hotels": gg_out}, separators=(",", ":")))
-print(f"Tripadvisor {len(ta_out)}  Google {len(gg_out)}")
+# Extra review sites collected in the browser (Booking.com / Expedia / Hotels.com guest scores, critic reviews):
+# compact rows [source, score, scale, reviews, url, critic?, byline, checked] - combined exactly like the website
+ex = json.loads((site / "data" / "browser-extra-sources.json").read_text()) if (site / "data" / "browser-extra-sources.json").exists() else {}
+ex_out = {}
+for k, rows in sorted(ex.items()):
+    if not isinstance(rows, list):
+        continue
+    out = [[r.get("source"), r.get("score"), r.get("scale"), r.get("reviews"), r.get("url"),
+            1 if r.get("type") == "critic" else 0, r.get("byline"), r.get("checked")] for r in rows if r.get("url")]
+    if out:
+        ex_out[k] = out
+(app / "extra-sources.json").write_text(json.dumps({"updated": today, "hotels": ex_out}, separators=(",", ":"), ensure_ascii=False))
+print(f"Tripadvisor {len(ta_out)}  Google {len(gg_out)}  Extra sources {len(ex_out)} hotels")

@@ -2,11 +2,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { affiliateUrl } from './affiliate';
 import savedTripadvisor from '../assets/data/tripadvisor.json';
 import savedGoogle from '../assets/data/google-ratings.json';
+import savedExtra from '../assets/data/extra-sources.json';
 import * as WebBrowser from 'expo-web-browser';
 import { Linking } from 'react-native';
 import { readBig, writeBig } from './bigStore';
 import { BRAND } from './brand';
-import { buildPayload, type RawDirectory, type SavedRating, type StayOddsPayload } from './payload';
+import { buildPayload, type RawDirectory, type SavedRating, type ExtraRow, type StayOddsPayload } from './payload';
 import type { AffiliateDeal, Hotel, VideoItem } from './types';
 
 export { buildPayload, type RawDirectory, type StayOddsPayload } from './payload';
@@ -20,6 +21,7 @@ function withSavedRatings(raw: RawDirectory): RawDirectory {
     savedRatings: {
       tripadvisor: (savedTripadvisor as { hotels: Record<string, SavedRating> }).hotels,
       google: (savedGoogle as { hotels: Record<string, SavedRating> }).hotels,
+      extra: (savedExtra as unknown as { hotels: Record<string, ExtraRow[]> }).hotels,
     },
   };
 }

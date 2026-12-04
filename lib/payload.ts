@@ -58,13 +58,51 @@ function photoCreditFrom(src: unknown, thumb: string): { text: string; url: stri
 }
 
 export type SavedRating = { r: number; n?: number | null; d?: string | null; u?: string | null };
+/** Extra review sites found in the browser: [source, score, scale, reviews, url, critic(1/0), byline, checked]. */
+export type ExtraRow = [string, number | null, number | null, number | null, string, number, string | null, string | null];
+
+type GuestPart = { name: string; rating: number; scale: number; normalized100: number; reviewCount: number | null; verifiedAt?: string; url?: string };
+
+/** Booking.com / Expedia / Hotels.com guest scores from extra-sources.json (20+ reviews only), like the website. */
+function extraGuestParts(rows?: ExtraRow[]): GuestPart[] {
+  const out: GuestPart[] = [];
+  (rows || []).forEach(([source, score, scale, reviews, url, critic, , checked]) => {
+    if (critic || score == null || !scale) return;
+    const n = Number(reviews || 0);
+    if (n < 20) return;
+    out.push({ name: String(source || 'Guest reviews'), rating: Number(score), scale: Number(scale),
+      normalized100: pyRound((Number(score) / Number(scale)) * 100), reviewCount: n, verifiedAt: checked || undefined, url });
+  });
+  return out;
+}
+
+/** Critic reviews from extra-sources.json: a published score (e.g. Telegraph 8/10) counts; others are listed only. */
+function extraCritics(rows?: ExtraRow[]): { sourceName: string; sourceUrl: string; rawScore: string; normalized100: number | null; takeaway: string }[] {
+  return (rows || [])
+    .filter((r) => r[5] && /^http/.test(String(r[4] || '')))
+    .map(([source, score, scale, , url, , byline]) => {
+      const has = score != null && !!scale;
+      return {
+        sourceName: String(source || 'Critic'),
+        sourceUrl: url,
+        rawScore: has ? `${Number(score)}/${Number(scale)}` : 'Editorial Review',
+        normalized100: has ? pyRound((Number(score) / Number(scale)) * 100) : null,
+        takeaway: `${source} review${byline ? ` by ${byline}` : ''}.`,
+      };
+    });
+}
+
+const hostOf = (u?: string) => {
+  const m = String(u || '').match(/^https?:\/\/([^/]+)/i);
+  return m ? m[1].replace(/^www\./, '').toLowerCase() : '';
+};
 
 /**
  * One guest score from every real guest rating, weighted by review count: exactly the website's
  * combined_guest_score(). Booking guests out of 10; Tripadvisor and Google (saved copies) out of 5.
  */
-function combineGuestScores(gs?: Record<string, any> | null, ta?: SavedRating | null, gg?: SavedRating | null): Hotel['verifiedGuest'] {
-  const parts: { name: string; rating: number; scale: number; normalized100: number; reviewCount: number | null; verifiedAt?: string; url?: string }[] = [];
+function combineGuestScores(gs?: Record<string, any> | null, ta?: SavedRating | null, gg?: SavedRating | null, extra?: GuestPart[]): Hotel['verifiedGuest'] {
+  const parts: GuestPart[] = [];
   if (gs && gs.normalized_100 != null) {
     parts.push({
       name: 'Verified booking guests',
@@ -81,6 +119,9 @@ function combineGuestScores(gs?: Record<string, any> | null, ta?: SavedRating | 
   if (gg && gg.r != null && (gg.n || 0) >= 20) {
     parts.push({ name: 'Google', rating: Number(gg.r), scale: 5, normalized100: pyRound(Number(gg.r) * 20), reviewCount: Number(gg.n), verifiedAt: gg.d || undefined });
   }
+  (extra || []).forEach((x) => {
+    if (!parts.some((p) => p.name.toLowerCase() === x.name.toLowerCase())) parts.push(x);
+  });
   if (!parts.length) return null;
   // Tripadvisor with fewer than 20 reviews: listed for information only, never counted (same as the website)
   const listed =
@@ -139,7 +180,7 @@ export interface RawDirectory {
   affRes: { curated?: AffiliateDeal[]; fromVideos?: AffiliateDeal[] };
   snapshotAt?: string;
   /** saved Tripadvisor and Google ratings, the same copies stayodds.com uses */
-  savedRatings?: { tripadvisor?: Record<string, SavedRating>; google?: Record<string, SavedRating> };
+  savedRatings?: { tripadvisor?: Record<string, SavedRating>; google?: Record<string, SavedRating>; extra?: Record<string, ExtraRow[]> };
 }
 
 /** Turns the raw tables into the app's hotel list. Pure and fast: also used for the bundled snapshot. */
@@ -159,6 +200,7 @@ export function buildPayload(raw: RawDirectory): StayOddsPayload {
     .forEach((r) => guestMap.set(String(r.property_id), r));
   const savedTa = raw.savedRatings?.tripadvisor || {};
   const savedGoogle = raw.savedRatings?.google || {};
+  const savedExtra = raw.savedRatings?.extra || {};
 
   const awardsMap = new Map<string, any[]>();
   awards.forEach((r) => {
@@ -286,8 +328,13 @@ export function buildPayload(raw: RawDirectory): StayOddsPayload {
       bookingUrl: mobileBooking,
       bookingLinks: links,
       shorts: Array.isArray(fh?.shorts) ? fh.shorts : [],
-      verifiedGuest: combineGuestScores(gs, savedTa[id], savedGoogle[id]),
-      editorialRatings: edMap.get(id) || [],
+      verifiedGuest: combineGuestScores(gs, savedTa[id], savedGoogle[id], extraGuestParts(savedExtra[id])),
+      editorialRatings: [
+        ...(edMap.get(id) || []),
+        ...extraCritics(savedExtra[id]).filter(
+          (c) => !(edMap.get(id) || []).some((e) => hostOf(e.sourceUrl) === hostOf(c.sourceUrl))
+        ),
+      ],
       youtubeReviews: ytMap.get(id) || [],
       officialAwards: awardsMap.get(id) || [],
     };

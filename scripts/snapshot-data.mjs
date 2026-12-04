@@ -97,6 +97,7 @@ async function main() {
       const savedRatings = {
         tripadvisor: JSON.parse(readFileSync(join(outDir, 'tripadvisor.json'), 'utf8')).hotels,
         google: JSON.parse(readFileSync(join(outDir, 'google-ratings.json'), 'utf8')).hotels,
+        extra: JSON.parse(readFileSync(join(outDir, 'extra-sources.json'), 'utf8')).hotels,
       };
       let data = raw;
       try {
