@@ -66,6 +66,29 @@ private struct LimitedWidth27<Full: View, Short: View>: View {
   var body: some View { if limited { short } else { full } }
 }
 
+/// The Duo's narrow island (limited width): the clock time alone in the top slot, as big as 30 pt allows.
+@available(iOS 16.2, *)
+private struct DuoShortClock: View {
+  let text: String
+  let tint: Color
+  var body: some View {
+    // "15" over "00": the slot is narrow but tall, so the two halves stand big instead of "15:00" shrunk to fit
+    let parts = text.split(separator: ":").map(String.init)
+    VStack(spacing: -3) {
+      if parts.count == 2 {
+        Text(parts[0]); Text(parts[1])
+      } else {
+        Text(text)
+      }
+    }
+    .font(.system(size: 18, weight: .black, design: .rounded))
+    .foregroundStyle(tint)
+    .monospacedDigit()
+    .lineLimit(1).minimumScaleFactor(0.4)
+    .frame(maxWidth: 30)
+  }
+}
+
 /// The clock time beside the ring in the compact island (when it departs, or lands once airborne): one line, never cut.
 @available(iOS 16.2, *)
 private struct CompactClock: View {
@@ -336,7 +359,6 @@ private struct DuoShortTrailing: View {
   let tint: Color
   var body: some View {
     let goal = max(Date(), m.hasRoute && m.beforeDeparture ? (m.depart ?? m.s.targetDate) : m.s.targetDate)
-    let clock = ((m.hasRoute && m.beforeDeparture ? m.a.departTime : m.a.arriveTime) ?? "").split(separator: " ").first.map(String.init)
     let fresh = m.s.pushedAt.map { Date().timeIntervalSince($0) < 12 * 60 } ?? false
     Group {
       if m.phase == "landed" {
@@ -348,33 +370,32 @@ private struct DuoShortTrailing: View {
       } else if m.phase == "stay", let i = m.s.nightIndex, let n = m.a.nights {
         Text("\(i)/\(n)").font(.system(size: 15, weight: .heavy, design: .rounded)).foregroundStyle(LiveBrand.apricot)
           .lineLimit(1).minimumScaleFactor(0.6)
-      } else if fresh, let h = m.s.hoursLeft, let mins = m.s.minutesLeft, h >= 1 {
+      } else if fresh, let h = m.s.hoursLeft, let mins = m.s.minutesLeft {
+        // Oliver 4 Dec: big under the clock, from the 5-minute pushes (plain numbers, so no reserved timer
+        // width): "1h" over "29m", or "29" over "MIN" in the last hour
         VStack(spacing: -2) {
-          Text("\(h)h").font(.system(size: 15, weight: .black, design: .rounded)).foregroundStyle(tint)
-          Text("\(mins)m").font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(LiveBrand.sand)
+          Text(h >= 1 ? "\(h)h" : "\(mins)").font(.system(size: 18, weight: .black, design: .rounded)).foregroundStyle(.white)
+          Text(h >= 1 ? "\(mins)m" : "MIN").font(.system(size: 13, weight: .heavy, design: .rounded)).foregroundStyle(LiveBrand.sand)
         }
         .lineLimit(1).minimumScaleFactor(0.6)
       } else if m.hasRoute, goal.timeIntervalSinceNow < 60 * 60 {
         Text(timerInterval: Date()...goal, pauseTime: nil, countsDown: true, showsHours: false)
           .font(.system(size: 13, weight: .black, design: .rounded)).foregroundStyle(tint)
           .multilineTextAlignment(.center)
-          .lineLimit(1).minimumScaleFactor(0.6)
+          .lineLimit(1).minimumScaleFactor(0.3)
       } else {
-        // two lines, exactly as the standard island: the clock time over the live countdown. The slot is about
-        // 30 x 34 pt, so each line scales to the width (four stacked lines were clipped top and bottom)
-        let time = clock?.isEmpty == false ? clock! : goal.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
-        VStack(spacing: 0) {
-          Text(time).font(.system(size: 15, weight: .black, design: .rounded)).foregroundStyle(tint)
-          Group {
-            if m.hasRoute { Text(timerInterval: Date()...goal, countsDown: true) } else { StayCountdown(goal: goal, fields: 1) }
-          }
-          .font(.system(size: 11, weight: .bold, design: .rounded))
-          .foregroundStyle(LiveBrand.sand)
-          .multilineTextAlignment(.center)
+        // Oliver 4 Dec: the clock time now sits in the top slot (DuoShortClock, where the ring was) and this
+        // slot carries the countdown alone. Without fresh pushes (offline in the air, the demo) it's the live
+        // timer, as big as it fits: a live timer reserves room for its widest value, so it can't be bigger here
+        Group {
+          if m.hasRoute { Text(timerInterval: Date()...goal, countsDown: true) } else { StayCountdown(goal: goal, fields: 1) }
         }
-        .lineLimit(1).minimumScaleFactor(0.5)
+        .font(.system(size: 15, weight: .black, design: .rounded)).foregroundStyle(.white)
+        .multilineTextAlignment(.center)
+        .lineLimit(1).minimumScaleFactor(0.3)
       }
     }
+    .lineLimit(2).minimumScaleFactor(0.4)
     .monospacedDigit()
     .frame(maxWidth: 30)
   }
@@ -1053,7 +1074,8 @@ struct StayOddsTripLiveActivity: Widget {
               if showCompactClock { CompactClock(text: compactClock, tint: compactTint) }
             }
           } short: {
-            PhotoRing(m: m, size: 26, line: 2.5, showLogo: true)
+            // the Duo / limited width: the clock time on top, the countdown big in the bottom slot
+            if showCompactClock { DuoShortClock(text: compactClock, tint: compactTint) } else { PhotoRing(m: m, size: 26, line: 2.5, showLogo: true) }
           }
         } else if !m.isFlight, let img = liveFill(m.photo, minPx: 84) {
           // hotels (Oliver 4 Dec): the hotel's own photo in a coral ring, not a generic key / moon icon
@@ -1067,7 +1089,7 @@ struct StayOddsTripLiveActivity: Widget {
               if showCompactClock { CompactClock(text: compactClock, tint: compactTint) }
             }
           } short: {
-            ring
+            if showCompactClock { DuoShortClock(text: compactClock, tint: compactTint) } else { ring }
           }
         } else {
         Image(systemName: m.phase == "checkin" ? "key.fill" : m.phase == "stay" ? "moon.stars.fill" : m.phase == "landed" ? "airplane.arrival" : m.isFlight ? "airplane" : "building.2.fill")
