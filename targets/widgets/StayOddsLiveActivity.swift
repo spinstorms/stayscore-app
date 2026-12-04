@@ -857,14 +857,10 @@ struct StayOddsTripLiveActivity: Widget {
       return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
           if cplus {
-            ZStack(alignment: .bottomTrailing) {
-              PhotoRing(m: m, size: 58, line: 3.5)
-              if let logo = liveLogo(m.a.airlineLogoKey) {
-                // HIG: logo marks without a container
-                BareLogo(image: logo, height: 11).offset(x: 6, y: 6)
-              }
-            }
-            .padding(.leading, 4).padding(.top, 2)
+            // just the destination photo in its progress ring (Oliver 4 Dec: the airline logo squeezed under the ring
+            // and the hotel logo beside the name made it busy; the flight code and the compact ring carry the airline)
+            PhotoRing(m: m, size: 58, line: 3.5)
+              .padding(.leading, 4).padding(.top, 2)
           } else if m.hasRoute {
             CodeBlock(code: m.a.fromCode ?? "", time: m.a.departTime, city: nil, alignment: .leading, big: 22)
               .padding(.leading, 6)
@@ -907,14 +903,8 @@ struct StayOddsTripLiveActivity: Widget {
               Text("\(m.a.fromCode ?? "") → \(m.a.toCode ?? "")")
                 .font(.system(size: 20, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
               if let hotel = m.a.hotelName, let odds = m.s.stayOdds {
-                HStack(spacing: 5) {
-                  // the destination hotel's brand logo on a white plate, then name and score
-                  if let logo = liveLogo(m.a.hotelLogoKey) {
-                    BareLogo(image: logo, height: 14)
-                  }
-                  (Text("\(hotel) · ").foregroundColor(LiveBrand.sand) + Text("\(odds)%").foregroundColor(LiveBrand.apricot))
-                    .font(.system(size: 11, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
-                }
+                (Text("\(hotel) · ").foregroundColor(LiveBrand.sand) + Text("\(odds)%").foregroundColor(LiveBrand.apricot))
+                  .font(.system(size: 12, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
               }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

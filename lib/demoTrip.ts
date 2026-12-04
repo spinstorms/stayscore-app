@@ -61,6 +61,9 @@ export function withShowcaseDemo<M extends Record<string, TripPlanMeta>>(map: M)
 
 const DEMO_LIVE_KEY = 'stayodds_demo_live_v1';
 const DEMO_LIVE_UNTIL_KEY = 'stayodds_demo_live_until_v1';
+/** which demo is on the Lock Screen: 'flight' or 'hotel' (check-in at Capella Bangkok) */
+const DEMO_LIVE_KIND_KEY = 'stayodds_demo_live_kind_v1';
+export type DemoKind = 'flight' | 'hotel';
 const DEMO_MINUTES = 90;
 
 /** Start the demo once per install, ~10 seconds into the first session, so it is waiting at the top when the app closes. */
@@ -136,9 +139,54 @@ export async function startDemoLive(): Promise<boolean> {
     });
   }
   await AsyncStorage.setItem(DEMO_LIVE_KEY, '1').catch(() => undefined);
-  if (ok) await AsyncStorage.setItem(DEMO_LIVE_UNTIL_KEY, String(target)).catch(() => undefined);
+  if (ok) {
+    await AsyncStorage.setItem(DEMO_LIVE_UNTIL_KEY, String(target)).catch(() => undefined);
+    await AsyncStorage.setItem(DEMO_LIVE_KIND_KEY, 'flight').catch(() => undefined);
+  }
   demoListeners.forEach((f) => f());
   return ok;
+}
+
+/**
+ * The hotel demo (iPhone): a check-in card for Capella Bangkok, the demo trip's first hotel, checking in at 15:00
+ * in about two and a half hours, with its photo, logo and StayOdds score, so people can see the hotel Live Activity
+ * and Dynamic Island as well as the flight one. Starting it replaces any running demo.
+ */
+export async function startDemoHotelLive(): Promise<boolean> {
+  if (Platform.OS !== 'ios') return false;
+  const target = Date.now() + 150 * 60000;
+  const hh = new Date(target);
+  const checkIn = `${String(hh.getHours()).padStart(2, '0')}:${String(hh.getMinutes()).padStart(2, '0')}`;
+  const ok = await startTripLiveActivity({
+    tripName: 'Grand Asia & Maldives · demo',
+    title: 'Capella Bangkok',
+    subtitle: 'Bangkok, Thailand',
+    mode: 'checkin',
+    deepLink: 'stayodds://hotel/capella-bangkok',
+    stayOdds: 94,
+    statusLabel: 'CHECK-IN',
+    targetTimestampMs: target,
+    imageKey: 'h_capella-bangkok',
+    regionKey: 'thailand',
+    nights: 3,
+    arrival: 'none',
+    arriveTime: checkIn,
+    hotelName: 'Capella Bangkok',
+    hotelLogoKey: 'logo_capella',
+  } as Parameters<typeof startTripLiveActivity>[0]);
+  if (ok) {
+    await AsyncStorage.setItem(DEMO_LIVE_UNTIL_KEY, String(target)).catch(() => undefined);
+    await AsyncStorage.setItem(DEMO_LIVE_KIND_KEY, 'hotel').catch(() => undefined);
+  }
+  demoListeners.forEach((f) => f());
+  return ok;
+}
+
+/** Which demo is running, or null. */
+export async function demoLiveKind(): Promise<DemoKind | null> {
+  if (!(await demoLiveRunning())) return null;
+  const k = await AsyncStorage.getItem(DEMO_LIVE_KIND_KEY).catch(() => null);
+  return k === 'hotel' ? 'hotel' : 'flight';
 }
 
 export async function endDemoLive(): Promise<void> {

@@ -1,16 +1,18 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { AppState, Platform, Pressable, Text, View } from 'react-native';
-import { demoLiveRunning, endDemoLive, onDemoLiveChange, startDemoLive } from '../lib/demoTrip';
+import { demoLiveKind, DemoKind, endDemoLive, onDemoLiveChange, startDemoLive } from '../lib/demoTrip';
 import { lightImpact } from '../lib/haptics';
 import { useThemeColors } from '../lib/theme';
 
 /** While the demo Live Activity (iOS) or countdown notification (Android) is running: say so on Home, with End. */
 export function DemoLiveBanner() {
   const { colors, isDark } = useThemeColors();
-  const [on, setOn] = useState(false);
+  const [kind, setKind] = useState<DemoKind | null>(null);
+  const on = kind !== null;
+  const hotel = kind === 'hotel';
   useEffect(() => {
-    const check = () => demoLiveRunning().then(setOn).catch(() => setOn(false));
+    const check = () => demoLiveKind().then(setKind).catch(() => setKind(null));
     check();
     const off = onDemoLiveChange(check);
     const sub = AppState.addEventListener('change', (s) => s === 'active' && check());
@@ -41,11 +43,11 @@ export function DemoLiveBanner() {
       }}
     >
       <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? '#24394A' : '#FFFFFF' }}>
-        <Ionicons name="airplane" size={18} color={accent} />
+        <Ionicons name={hotel ? 'key' : 'airplane'} size={18} color={accent} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={{ color: colors.inkPrimary, fontSize: 13.5, fontWeight: '800' }} numberOfLines={1}>
-          Demo flight is live
+          {hotel ? 'Demo check-in is live' : 'Demo flight is live'}
         </Text>
         <Text style={{ color: colors.inkSecondary, fontSize: 12, fontWeight: '600', marginTop: 1 }} numberOfLines={1}>
           {`See it on your ${where}`}
@@ -58,7 +60,7 @@ export function DemoLiveBanner() {
         }}
         hitSlop={8}
         accessibilityRole="button"
-        accessibilityLabel="End the demo flight"
+        accessibilityLabel={hotel ? 'End the demo check-in' : 'End the demo flight'}
         style={{ paddingHorizontal: 14, height: 34, borderRadius: 999, justifyContent: 'center', backgroundColor: isDark ? '#2C3A46' : '#FFFFFF' }}
       >
         <Text style={{ color: accent, fontWeight: '800', fontSize: 13 }}>End</Text>

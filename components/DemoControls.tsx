@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
-import { demoLiveRunning, endDemoLive, onDemoLiveChange, SHOWCASE_ID, startDemoLive } from '../lib/demoTrip';
+import { demoLiveKind, DemoKind, endDemoLive, onDemoLiveChange, SHOWCASE_ID, startDemoHotelLive, startDemoLive } from '../lib/demoTrip';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { useStayOdds } from '../lib/store';
@@ -19,9 +19,11 @@ export function DemoControls({ compact = false }: { compact?: boolean }) {
   const { colors, isDark } = useThemeColors();
   const { tripCollections, showExampleTrip, deleteTripCollection } = useStayOdds();
   const demoTrip = tripCollections.find((c) => c.id === SHOWCASE_ID);
-  const [live, setLive] = useState(false);
+  const [liveKind, setLiveKind] = useState<DemoKind | null>(null);
+  const live = liveKind === 'flight';
+  const hotelLive = liveKind === 'hotel';
   useEffect(() => {
-    const check = () => demoLiveRunning().then(setLive).catch(() => setLive(false));
+    const check = () => demoLiveKind().then(setLiveKind).catch(() => setLiveKind(null));
     check();
     const off = onDemoLiveChange(check);
     const sub = AppState.addEventListener('change', (s) => s === 'active' && check());
@@ -88,6 +90,19 @@ export function DemoControls({ compact = false }: { compact?: boolean }) {
           <Btn label={t('Play')} icon="airplane" solid onPress={() => void startDemoLive()} />
         )}
       </View>
+      {Platform.OS === 'ios' ? (
+        <View style={styles.row}>
+          <Text style={[styles.rowLabel, { color: colors.inkPrimary }]} numberOfLines={2}>
+            {t('Demo hotel check-in')}
+            {hotelLive ? ` · ${t('live now')}` : ''}
+          </Text>
+          {hotelLive ? (
+            <Btn label={t('Stop')} icon="stop-circle-outline" onPress={() => void endDemoLive()} />
+          ) : (
+            <Btn label={t('Play')} icon="key" solid onPress={() => void startDemoHotelLive()} />
+          )}
+        </View>
+      ) : null}
     </View>
   );
 }

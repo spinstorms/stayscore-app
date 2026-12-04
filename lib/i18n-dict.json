@@ -3508,5 +3508,18 @@
     "fa": "مالدیو در ژانویه، بولگاری…",
     "zh-Hans": "1月马尔代夫、宝格丽…",
     "ko": "1월 몰디브, 불가리…"
+  },
+  "Demo hotel check-in": {
+    "es": "Check-in de hotel demo",
+    "pt-BR": "Check-in de hotel demo",
+    "fr": "Arrivée à l'hôtel (démo)",
+    "de": "Demo-Hotel-Check-in",
+    "it": "Check-in hotel demo",
+    "ar": "تسجيل وصول تجريبي للفندق",
+    "ja": "ホテルチェックインのデモ",
+    "id": "Demo check-in hotel",
+    "fa": "نمونه ورود به هتل",
+    "zh-Hans": "酒店入住演示",
+    "ko": "호텔 체크인 데모"
   }
 }
