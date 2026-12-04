@@ -1764,6 +1764,7 @@ export function HotelDetailContent({
             searchQuery={[hotel.name, hotel.location, hotel.country].filter(Boolean).join(', ')}
             hotelName={hotel.name}
             brand={hotel.brand}
+            hotelId={hotel.id}
           />
           <View style={[styles.vipBox, { backgroundColor: isDark ? '#2B2521' : '#FAF6F0', borderColor: sc.border }]}>
             <Ionicons name="sparkles-outline" size={14} color={sc.sub} />

@@ -229,6 +229,10 @@ public class StayOddsWidgetBridgeModule: Module {
       StayOddsNearby.shared.scheduleReminders(json) { count in promise.resolve(count) }
     }
 
+    AsyncFunction("notifyNow") { (title: String, body: String, url: String, promise: Promise) in
+      StayOddsNearby.shared.notifyNow(title: title, body: body, url: url) { ok in promise.resolve(ok) }
+    }
+
     AsyncFunction("requestReview") { () -> Bool in
       StayOddsNearby.shared.requestReview()
       return true

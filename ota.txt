@@ -150,3 +150,4 @@ Remove rating dates
 2026-12-03T23:28:23Z fly my trip quick long hops
 2026-12-03T23:44:59Z app insights redesign
 2026-12-04T01:21:38Z Collections: overwater villas, safari lodges, ski, adults-only, private islands, ryokans, castles, desert (Explore bubbles + photo-card screen)
+2026-12-04T01:29:48Z Price-drop alerts: switch under a hotel's live price, 12-hour re-checks for switched-on hotels, Home price-drop cards

@@ -26,6 +26,7 @@ import { hasDetailedScore, RecentPickTile } from './ScoreOfTheDay';
 import { BrandPlate } from './BrandPlate';
 import { DemoLiveBanner } from './DemoLiveBanner';
 import { DuoHomeTop, PhoneHomeTop, WideHomeTop } from './WideHome';
+import { PriceDropCards } from './PriceDropCard';
 import { useRecentHotelViews } from '../lib/recentHotels';
 import { openWhatsNew, WelcomeTour } from './WelcomeTour';
 import { openFeedback, openSuggestHotel } from './SupportModals';
@@ -639,6 +640,8 @@ export function TripHome() {
           <>
             {/* Scores first: the highest-scoring hotels around you */}
             <DemoLiveBanner />
+            {/* Price alerts the user turned on: shows only when a price falls */}
+            <PriceDropCards hotels={hotels} onOpenHotel={open} />
             {bigTablet ? (
               /* iPad (S1): trip sidebar (next flight, next hotel, small map, trip planner) beside Score of the Day, your trip and near you */
               <WideHomeTop

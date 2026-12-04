@@ -213,6 +213,11 @@ class StayOddsWidgetBridgeModule : Module() {
       CheckinReminders.schedule(context, json)
     }
 
+    AsyncFunction("notifyNow") { title: String, body: String, url: String ->
+      val context = appContext.reactContext ?: return@AsyncFunction false
+      PriceAlerts.notifyNow(context, title, body, url)
+    }
+
     AsyncFunction("refreshNearbyAlerts") { ->
       val context = appContext.reactContext ?: return@AsyncFunction false
       NearbyGeofences.refresh(context, null)

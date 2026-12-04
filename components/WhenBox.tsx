@@ -31,6 +31,7 @@ import { LivePriceBreakdown } from './LivePriceBreakdown';
 import { Colors } from '../lib/theme';
 import { routes } from '../lib/nav';
 import { t } from '../lib/i18n';
+import { addPriceWatch, removePriceWatch, usePriceWatches, watchKey } from '../lib/priceWatch';
 
 /**
  * "When are you going?" box from the website's hotel pages: quick dates (weekend, Christmas,
@@ -45,6 +46,7 @@ export function WhenBox({
   searchQuery,
   hotelName,
   brand,
+  hotelId,
 }: {
   bookingUrl?: string;
   priceFrom?: string;
@@ -55,6 +57,8 @@ export function WhenBox({
   searchQuery?: string;
   hotelName?: string;
   brand?: string;
+  /** turns on the "alert me if the price drops" switch */
+  hotelId?: string;
 }) {
   const router = useRouter();
   const quick = useMemo(() => quickDates(), []);
@@ -123,6 +127,24 @@ export function WhenBox({
 
   const label = picked ? rangeLabel(dates) : '';
   const isCustom = picked && !quick.some((q) => q.checkin === dates.checkin && q.checkout === dates.checkout);
+  const watches = usePriceWatches();
+  const wKey = hotelId && picked ? watchKey({ hotelId, checkIn: dates.checkin, checkOut: dates.checkout }) : '';
+  const watching = wKey ? watches.find((w) => watchKey(w) === wKey) : undefined;
+  const toggleWatch = () => {
+    if (!hotelId || !nuiteeHotelId || live.state !== 'ok' || !live.rate) return;
+    if (watching) removePriceWatch(wKey);
+    else
+      addPriceWatch({
+        hotelId,
+        hotelName: hotelName || hotelId,
+        nuiteeId: nuiteeHotelId,
+        checkIn: dates.checkin,
+        checkOut: dates.checkout,
+        adults: dates.adults,
+        currency,
+        startTotal: live.rate.total,
+      });
+  };
   const money = (n: number) => `${getCurrencySymbol(currency)}${Math.round(n).toLocaleString('en-GB')}`;
   // our own hotel page can't take a booking, so search Booking.com for the hotel on these dates instead
   const ownSite = isOwnSiteUrl(bookingUrl);
@@ -211,11 +233,31 @@ export function WhenBox({
           {live.state === 'loading' ? (
             <Text style={styles.liveMuted}>{t('Checking live prices…')}</Text>
           ) : live.state === 'ok' && live.rate ? (
-            <LivePriceBreakdown
-              rate={live.rate}
-              adults={dates.adults}
-              rangeLabel={`${shortDate(dates.checkin)} – ${shortDate(dates.checkout)}`}
-            />
+            <>
+              <LivePriceBreakdown
+                rate={live.rate}
+                adults={dates.adults}
+                rangeLabel={`${shortDate(dates.checkin)} – ${shortDate(dates.checkout)}`}
+              />
+              {hotelId ? (
+                <Pressable
+                  onPress={toggleWatch}
+                  style={[styles.watchBtn, watching && styles.watchBtnOn]}
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: Boolean(watching) }}
+                  accessibilityLabel={t('Alert me if this price drops')}
+                >
+                  <Ionicons name={watching ? 'notifications' : 'notifications-outline'} size={17} color={watching ? '#FFFFFF' : '#166534'} />
+                  <Text style={[styles.watchText, watching && { color: '#FFFFFF' }]}>
+                    {watching
+                      ? watching.lastTotal < watching.startTotal
+                        ? `${t('Price alert on')} · ${t('down from')} ${money(watching.startTotal)}`
+                        : t('Price alert on: we\'ll tell you if it drops')
+                      : t('Alert me if this price drops')}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </>
           ) : live.state === 'none' ? (
             <Text style={styles.liveMuted}>{t('No live rooms returned for these dates. Try other dates or check prices below.')}</Text>
           ) : null}
@@ -310,5 +352,8 @@ const styles = StyleSheet.create({
   liveBox: { backgroundColor: '#ECFDF3', borderRadius: 12, padding: 11, gap: 3 },
   liveBig: { fontSize: 16, fontWeight: '900', color: '#166534' },
   liveSmall: { fontSize: 13, fontWeight: '700', color: '#166534' },
+  watchBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, alignSelf: 'flex-start', borderWidth: 1, borderColor: '#16A34A', borderRadius: 999, paddingHorizontal: 13, paddingVertical: 8, minHeight: 38 },
+  watchBtnOn: { backgroundColor: '#16A34A' },
+  watchText: { fontSize: 13.5, fontWeight: '800', color: '#166534' },
   liveMuted: { fontSize: 12.5, color: '#3F5D49', lineHeight: 17 },
 });

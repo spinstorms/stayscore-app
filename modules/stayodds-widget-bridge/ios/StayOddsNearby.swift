@@ -284,6 +284,34 @@ final class StayOddsNearby: NSObject, CLLocationManagerDelegate, UNUserNotificat
 
   /// Replaces every pending StayOdds check-in reminder ("ci…" ids) with the list from the app.
   /// Asks only for quiet (provisional) permission, so no pop-up appears; full permission keeps working as before.
+  /// Price-drop alert (and any other one-off message): shown straight away, opens `url` when tapped.
+  func notifyNow(title: String, body: String, url: String, done: @escaping (Bool) -> Void) {
+    let center = UNUserNotificationCenter.current()
+    if center.delegate == nil { center.delegate = self }
+    let post = {
+      let content = UNMutableNotificationContent()
+      content.title = title
+      content.body = body
+      content.sound = .default
+      content.threadIdentifier = "stayodds-price"
+      content.userInfo = ["url": url]
+      let id = "price-\(abs(url.hashValue))-\(Int(Date().timeIntervalSince1970))"
+      center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil)) { err in done(err == nil) }
+    }
+    center.getNotificationSettings { settings in
+      switch settings.authorizationStatus {
+      case .notDetermined:
+        center.requestAuthorization(options: [.alert, .sound, .provisional]) { granted, _ in
+          if granted { post() } else { done(false) }
+        }
+      case .denied:
+        done(false)
+      default:
+        post()
+      }
+    }
+  }
+
   func scheduleReminders(_ json: String, done: @escaping (Int) -> Void) {
     let center = UNUserNotificationCenter.current()
     if center.delegate == nil { center.delegate = self }
