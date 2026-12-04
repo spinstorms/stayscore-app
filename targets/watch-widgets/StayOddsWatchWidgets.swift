@@ -166,28 +166,70 @@ struct TripComplication: Widget {
 
 // MARK: - 2. Hotel score: your top saved hotel
 
+/// The hotel the Hotel Score complication shows. Oliver 4 Dec: with two trips planned and nothing saved it said
+/// "Save a hotel" (the only fallback was a top-rated pick near the trip, and Iceland has none), so the order is:
+/// your top saved hotel, then the best-scoring hotel of your next trip, then the trip's top-rated pick, then the
+/// best near you. Only with none of those does it ask you to save one.
+struct HotelPick {
+  let id: String?
+  let name: String
+  let stayOdds: Int?
+  let detail: String
+  let imageKey: String?
+  let regionKey: String?
+
+  static func resolve(_ s: StayOddsWidgetSnapshot?) -> HotelPick? {
+    guard let s else { return nil }
+    func scores(_ h: WidgetHotelSnapshot) -> String {
+      if let g = h.guestScore, let c = h.criticScore { return "Guests \(g)% · Critics \(c)%" }
+      if let g = h.guestScore { return "Guests \(g)% · \(h.location)" }
+      if let c = h.criticScore { return "Critics \(c)% · \(h.location)" }
+      return h.location
+    }
+    func pick(_ h: WidgetHotelSnapshot, _ detail: String) -> HotelPick {
+      HotelPick(id: h.id, name: h.name, stayOdds: h.stayOdds, detail: detail, imageKey: h.imageKey, regionKey: h.regionKey)
+    }
+    if let h = s.shortlist.first { return pick(h, scores(h)) }
+    for trip in s.allTrips {
+      if let st = trip.stops.max(by: { ($0.stayOdds ?? -1) < ($1.stayOdds ?? -1) }) {
+        let when = trip.daysUntil.map { $0 == 0 ? "Today" : "In \($0) days" }
+        return HotelPick(id: st.id, name: st.name, stayOdds: st.stayOdds,
+                         detail: [when, trip.name].compactMap { $0 }.joined(separator: " · "),
+                         imageKey: st.imageKey, regionKey: st.regionKey ?? trip.regionKey)
+      }
+    }
+    if let h = s.upcomingTrip?.topRated { return pick(h, scores(h)) }
+    if let h = s.nearby?.first { return pick(h, h.location) }
+    return nil
+  }
+
+  var photoKeyValue: String? { photoKey(id: id, imageKey: imageKey) }
+}
+
 struct HotelScoreComplicationView: View {
   @Environment(\.widgetFamily) var family
   let entry: WatchComplicationEntry
 
   var body: some View {
-    let top = entry.snapshot?.shortlist.first ?? entry.snapshot?.upcomingTrip?.topRated
+    let top = HotelPick.resolve(entry.snapshot)
     switch family {
     case .accessoryRectangular:
       VStack(alignment: .leading, spacing: 1) {
         HStack {
           Text("STAYODDS").font(.system(size: 11, weight: .heavy)).foregroundStyle(orange)
           Spacer()
-          Text(pct(top?.stayOdds)).font(.system(size: 13, weight: .black, design: .rounded))
+          if let odds = top?.stayOdds {
+            Text("\(odds)%").font(.system(size: 13, weight: .black, design: .rounded))
+          }
         }
-        Text(top?.name ?? "Save a hotel").font(.system(size: 13, weight: .bold)).lineLimit(1)
-        Text("Guests \(pct(top?.guestScore)) · Critics \(pct(top?.criticScore))")
+        Text(top?.name ?? (entry.snapshot == nil ? "Open StayOdds on iPhone" : "Save a hotel")).font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
+        Text(top?.detail ?? "Its score shows here")
           .font(.system(size: 11))
           .foregroundStyle(.secondary)
-          .lineLimit(1)
+          .lineLimit(1).minimumScaleFactor(0.8)
       }
     case .accessoryInline:
-      Label("\(pct(top?.stayOdds)) \(top?.name ?? "StayOdds")", systemImage: "star.fill")
+      Label([top?.stayOdds.map { "\($0)%" }, top?.name ?? "StayOdds"].compactMap { $0 }.joined(separator: " "), systemImage: "star.fill")
     default:
       Gauge(value: Double(top?.stayOdds ?? 0), in: 0...100) {
         Text("ODDS")
@@ -205,10 +247,11 @@ struct HotelScoreComplication: Widget {
   let kind = "StayOddsWatchPinnedHotel"
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: WatchComplicationProvider()) { entry in
-      HotelScoreComplicationView(entry: entry).facePhoto(photoKey: photoKey(id: entry.snapshot?.shortlist.first?.id, imageKey: entry.snapshot?.shortlist.first?.imageKey), regionKey: entry.snapshot?.shortlist.first?.regionKey).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: photoKey(id: entry.snapshot?.shortlist.first?.id, imageKey: entry.snapshot?.shortlist.first?.imageKey), regionKey: entry.snapshot?.shortlist.first?.regionKey) }
+      let top = HotelPick.resolve(entry.snapshot)
+      HotelScoreComplicationView(entry: entry).facePhoto(photoKey: top?.photoKeyValue, regionKey: top?.regionKey).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: top?.photoKeyValue, regionKey: top?.regionKey) }
     }
     .configurationDisplayName("Hotel score")
-    .description("See your top saved hotel's StayOdds score, with guests and critics.")
+    .description("See your top saved hotel's StayOdds score, or your next trip's best hotel.")
     .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
   }
 }
