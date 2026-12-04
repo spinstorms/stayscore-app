@@ -182,6 +182,10 @@ public class StayOddsWidgetBridgeModule: Module {
   public func definition() -> ModuleDefinition {
     Name("StayOddsWidgetBridge")
 
+    // 1.3.0 build 31+: map annotation icons draw at their own size (plugins/withExpoMapsIconSize.js), so the app can
+    // send wide logo plates instead of 50 x 50 pt badges
+    Function("mapIconsFullSize") { () -> Bool in true }
+
     OnCreate {
       StayOddsWatchLink.shared.activate()
     }

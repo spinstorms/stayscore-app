@@ -1,6 +1,6 @@
 import { Image as ExpoImage, type ImageRef } from 'expo-image';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, StyleSheet, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { brandLogoSource } from '../lib/widgetSync';
 
@@ -25,9 +25,27 @@ export type LogoPinItem = {
 export type LogoPinIcon = { ref: ImageRef; anchor: { x: number; y: number } };
 
 const PAD = 7; // transparent room around the plate for its shadow
+
+/**
+ * iPhone builds before 1.3.0 build 31 draw every map icon in a fixed 50 x 50 pt box (expo-maps), which squashed the
+ * wide plates. There the plate is a 50 pt square badge (logo above the %), drawn exactly that size so nothing stretches.
+ * Android and patched iPhone builds draw icons at their own size: big wide plates.
+ */
+const FULL_SIZE: boolean = (() => {
+  if (Platform.OS !== 'ios') return true;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { requireOptionalNativeModule } = require('expo-modules-core');
+    const b = requireOptionalNativeModule('StayOddsWidgetBridge') as { mapIconsFullSize?: () => boolean } | null;
+    return typeof b?.mapIconsFullSize === 'function' ? !!b.mapIconsFullSize() : false;
+  } catch {
+    return false;
+  }
+})();
+const SQ = 50;
 const TIP = 6;
 const cache = new Map<string, LogoPinIcon>();
-const keyOf = (i: LogoPinItem) => [i.id, i.brand || '', i.pct ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0].join('|');
+const keyOf = (i: LogoPinItem) => [FULL_SIZE ? 'w' : 's', i.id, i.brand || '', i.pct ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0].join('|');
 
 function shortName(name: string): string {
   const s = name.split(/[,(—–]/)[0].trim();
@@ -38,8 +56,9 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: View, w: 
   const ref = useRef<View>(null);
   const logo = brandLogoSource(item.brand);
   const dims = logo ? Image.resolveAssetSource(logo) : null;
-  const logoH = 18;
-  const logoW = dims && dims.height ? Math.min(88, Math.max(18, (dims.width / dims.height) * logoH)) : 0;
+  const ratio = dims && dims.height ? dims.width / dims.height : 3;
+  const logoH = FULL_SIZE ? 26 : Math.min(17, 42 / ratio);
+  const logoW = logo ? Math.min(FULL_SIZE ? 120 : 42, Math.max(18, ratio * logoH)) : 0;
   const [laidOut, setLaidOut] = useState<{ w: number; h: number } | null>(null);
   const [logoDone, setLogoDone] = useState(!logo);
   const fired = useRef(false);
@@ -52,6 +71,22 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: View, w: 
   }, [laidOut, logoDone, onReady]);
   const showName = item.showName || !logo;
   const bg = '#FFFFFF';
+  if (!FULL_SIZE) {
+    // exactly 50 x 50 pt: the box (logo above the %), then the tip
+    return (
+      <View ref={ref} collapsable={false} style={styles.sqWrap} onLayout={() => setLaidOut({ w: SQ, h: SQ })}>
+        <View style={[styles.sqBox, item.selected && { borderWidth: 2, borderColor: '#E8501A' }]}>
+          {logo ? (
+            <Image source={logo} style={{ width: logoW, height: logoH }} resizeMode="contain" onLoadEnd={() => setLogoDone(true)} onError={() => setLogoDone(true)} />
+          ) : (
+            <Text style={styles.sqName} numberOfLines={1}>{item.num ?? shortName(item.name).slice(0, 6)}</Text>
+          )}
+          {item.pct != null ? <Text style={styles.sqPct}>{item.pct}%</Text> : null}
+        </View>
+        <View style={[styles.tip, { borderTopColor: bg, borderLeftWidth: 5, borderRightWidth: 5, borderTopWidth: 7 }]} />
+      </View>
+    );
+  }
   return (
     <View
       ref={ref}
@@ -98,7 +133,7 @@ export function useLogoPinIcons(items: LogoPinItem[], enabled = true): { icons: 
       const uri = await captureRef(view, { format: 'png', quality: 1, result: 'tmpfile' });
       const img = await ExpoImage.loadAsync(uri.startsWith('file://') ? uri : `file://${uri}`);
       // the tip's point is at the bottom of the plate, PAD above the picture's lower edge
-      cache.set(k, { ref: img, anchor: { x: 0.5, y: h > 0 ? Math.min(1, (h - PAD) / h) : 1 } });
+      cache.set(k, { ref: img, anchor: { x: 0.5, y: FULL_SIZE && h > 0 ? Math.min(1, (h - PAD) / h) : 1 } });
     } catch {
       // leave it to the normal % pill
       cache.set(k, null as unknown as LogoPinIcon);
@@ -143,27 +178,31 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    height: 34,
-    paddingLeft: 6,
-    paddingRight: 9,
-    borderRadius: 12,
+    height: 44,
+    paddingLeft: 8,
+    paddingRight: 11,
+    borderRadius: 14,
     shadowColor: '#000',
     shadowOpacity: 0.3,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 2 },
     elevation: 4,
   },
-  num: { minWidth: 20, height: 20, paddingHorizontal: 4, borderRadius: 10, backgroundColor: '#E8501A', alignItems: 'center', justifyContent: 'center' },
-  numText: { color: '#FFFFFF', fontSize: 11, fontWeight: '900' },
-  logoBox: { height: 22, justifyContent: 'center' },
-  name: { color: '#1B1A17', fontSize: 12, fontWeight: '900', letterSpacing: -0.2, maxWidth: 150 },
-  pct: { color: '#E8501A', fontSize: 15, fontWeight: '900', letterSpacing: -0.4 },
+  num: { minWidth: 24, height: 24, paddingHorizontal: 5, borderRadius: 12, backgroundColor: '#E8501A', alignItems: 'center', justifyContent: 'center' },
+  numText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
+  logoBox: { height: 30, justifyContent: 'center' },
+  name: { color: '#1B1A17', fontSize: 14, fontWeight: '900', letterSpacing: -0.2, maxWidth: 170 },
+  pct: { color: '#E8501A', fontSize: 20, fontWeight: '900', letterSpacing: -0.5 },
+  sqWrap: { width: SQ, height: SQ, alignItems: 'center', backgroundColor: 'transparent' },
+  sqBox: { width: SQ, height: SQ - 7, borderRadius: 11, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', gap: 1, paddingHorizontal: 3 },
+  sqName: { color: '#1B1A17', fontSize: 10, fontWeight: '900' },
+  sqPct: { color: '#E8501A', fontSize: 15, fontWeight: '900', letterSpacing: -0.4, lineHeight: 17 },
   tip: {
     width: 0,
     height: 0,
     borderLeftWidth: TIP,
     borderRightWidth: TIP,
-    borderTopWidth: TIP + 1,
+    borderTopWidth: TIP + 2,
     borderLeftColor: 'transparent',
     borderRightColor: 'transparent',
     marginTop: -0.5,
