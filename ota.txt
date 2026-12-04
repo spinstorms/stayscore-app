@@ -177,3 +177,4 @@ Remove rating dates
 2026-12-04T14:35:22Z Scores recalculated again: data run up to hotel 1208 (new Tripadvisor, Booking.com, Expedia and critic scores)
 2026-12-04T14:43:27Z Live Activity photo shows again (Lock Screen + island): uses the app's 640 px destination photo
 2026-12-04T15:01:30Z Scores recalculated again: data run up to hotel 1256
+2026-12-04T15:32:24Z Scores recalculated again: data run up to hotel 1304
