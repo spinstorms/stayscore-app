@@ -185,3 +185,4 @@ Remove rating dates
 2026-12-04 16:10 Maps: muted base map (HIG) on Explore + trip planner; Apple logo/Legal inset wiring (native side next build, N39)
 2026-12-04 16:15 Trip map: flip clock and flight card fade back while you pan or zoom, return when the map settles (HIG Maps)
 2026-12-04 16:25 Maps (HIG): follow Light/Dark, compass appears when the map is turned (tap for north)
+2026-12-04 ratings sync to data-run 1376 (Tripadvisor + extra sources recalculated)
