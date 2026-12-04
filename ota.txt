@@ -163,3 +163,4 @@ Remove rating dates
 2026-12-04T04:38:03Z map logo plates stay put (native pins), Explore map logo plates, pin any hotel to the widget, demo flight shows Thailand
 2026-12-04T05:00:58Z Explore map plates like the planner (logo + %), pin up to 5 hotels to widgets
 2026-12-04T05:06:56Z hotel scores now include Tripadvisor, Booking.com, Expedia and critic reviews collected overnight
+2026-12-04T05:16:30Z flight Live Activity sends the hotel you're flying to (for the new design)

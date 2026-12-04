@@ -11,6 +11,9 @@ private enum LiveBrand {
   static let peach = Color(red: 1.0, green: 0.702, blue: 0.561)
   static let emerald = Color(red: 0.063, green: 0.725, blue: 0.506)
   static let sand = Color(red: 0.788, green: 0.749, blue: 0.702)
+  /** departures-board amber (C+) */
+  static let amber = Color(red: 1.0, green: 0.769, blue: 0.361)
+  static let flapBg = Color(red: 0.082, green: 0.090, blue: 0.106)
 }
 
 @available(iOS 16.2, *)
@@ -140,10 +143,25 @@ private struct CodeBlock: View {
 @available(iOS 16.2, *)
 private struct PhotoBackdrop: View {
   let image: UIImage?
+  /** C+: the whole photo, darkened only at the top and bottom so the text reads */
+  var full: Bool = false
   var body: some View {
     ZStack {
       LiveBrand.espresso
-      if let image {
+      if full, let image {
+        Image(uiImage: image)
+          .resizable()
+          .scaledToFill()
+        LinearGradient(
+          stops: [
+            .init(color: .black.opacity(0.55), location: 0),
+            .init(color: .black.opacity(0.08), location: 0.38),
+            .init(color: .black.opacity(0.22), location: 0.6),
+            .init(color: .black.opacity(0.88), location: 1),
+          ],
+          startPoint: .top, endPoint: .bottom
+        )
+      } else if let image {
         Image(uiImage: image)
           .resizable()
           .scaledToFill()
@@ -167,6 +185,164 @@ private struct StatusPill: View {
       .foregroundStyle(.white)
       .padding(.horizontal, 7).padding(.vertical, 3)
       .background(color, in: Capsule())
+  }
+}
+
+// MARK: C+ departures board pieces
+
+/// Split-flap characters: each on a dark tile with the hinge across the middle, glowing amber.
+@available(iOS 16.2, *)
+private struct FlapText: View {
+  let text: String
+  var size: CGFloat = 20
+  var body: some View {
+    HStack(spacing: size * 0.12) {
+      ForEach(Array(text.enumerated()), id: \.offset) { _, ch in
+        if ch == ":" || ch == " " {
+          Text(String(ch))
+            .font(.system(size: size * 0.9, weight: .heavy, design: .monospaced))
+            .foregroundStyle(LiveBrand.amber)
+        } else {
+          ZStack {
+            RoundedRectangle(cornerRadius: size * 0.2).fill(LiveBrand.flapBg)
+            VStack(spacing: 0) {
+              Color.white.opacity(0.06)
+              Color.black.opacity(0.45)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.2))
+            Rectangle().fill(Color.black.opacity(0.75)).frame(height: max(1, size * 0.05))
+            Text(String(ch))
+              .font(.system(size: size, weight: .heavy, design: .monospaced))
+              .foregroundStyle(LiveBrand.amber)
+              .shadow(color: LiveBrand.amber.opacity(0.6), radius: size * 0.3)
+          }
+          .frame(width: size * 0.95, height: size * 1.35)
+        }
+      }
+    }
+  }
+}
+
+/// The StayOdds key + wordmark.
+@available(iOS 16.2, *)
+private struct StayOddsMark: View {
+  var size: CGFloat = 13
+  var body: some View {
+    HStack(spacing: 5) {
+      if let key = SharedArtwork.bundled("stayodds-logo", ext: "png") {
+        Image(uiImage: key).resizable().scaledToFit()
+          .frame(width: size * 1.6, height: size * 1.6)
+          .clipShape(RoundedRectangle(cornerRadius: size * 0.45))
+      }
+      (Text("StayOdds").foregroundColor(.white) + Text(".").foregroundColor(LiveBrand.apricot))
+        .font(.system(size: size, weight: .heavy))
+        .shadow(color: .black.opacity(0.5), radius: 4)
+    }
+  }
+}
+
+/// The destination photo in a circle, with a coral ring that fills as the flight goes.
+@available(iOS 16.2, *)
+private struct PhotoRing: View {
+  let m: LiveModel
+  var size: CGFloat
+  var line: CGFloat = 3
+  var body: some View {
+    ZStack {
+      Circle().stroke(Color.white.opacity(0.2), lineWidth: line)
+      if let d = m.depart, let r = m.arrive, r > d {
+        ProgressView(timerInterval: d...r, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+          .progressViewStyle(.circular)
+          .tint(LiveBrand.coral)
+          .frame(width: size, height: size)
+      } else {
+        Circle().trim(from: 0, to: m.progress).stroke(LiveBrand.coral, style: StrokeStyle(lineWidth: line, lineCap: .round)).rotationEffect(.degrees(-90))
+      }
+      Group {
+        if let img = m.photo {
+          Image(uiImage: img).resizable().scaledToFill()
+        } else {
+          LiveBrand.espresso
+        }
+      }
+      .frame(width: size - line * 3, height: size - line * 3)
+      .clipShape(Circle())
+    }
+    .frame(width: size, height: size)
+  }
+}
+
+/// C+ Lock Screen: the full destination photo, the board on dark glass with amber flaps, logos as white plates.
+@available(iOS 16.2, *)
+private struct FlightPhotoLockScreen: View {
+  let m: LiveModel
+  private var landLocal: String { (m.a.arriveTime ?? "").split(separator: " ").first.map(String.init) ?? "" }
+  var body: some View {
+    VStack(spacing: 7) {
+      HStack(spacing: 6) {
+        StayOddsMark(size: 12)
+        Spacer(minLength: 4)
+        if m.isDemo { StatusPill(text: "Demo") }
+        FlightLogoStrip(airlineKey: m.a.airlineLogoKey, aircraftKey: m.a.aircraftLogoKey, aircraft: m.a.aircraft, height: 12)
+      }
+      HStack(alignment: .center, spacing: 10) {
+        VStack(alignment: .leading, spacing: 1) {
+          Text([m.a.flightCode?.components(separatedBy: " · ").first, m.beforeDeparture ? "DEPARTS \(m.a.departTime ?? "")" : "DEPARTED \(m.a.departTime ?? "")"].compactMap { $0 }.joined(separator: " · ").uppercased())
+            .font(.system(size: 9, weight: .heavy)).foregroundStyle(LiveBrand.amber).lineLimit(1)
+          HStack(spacing: 6) {
+            Text(m.a.fromCode ?? "").font(.system(size: 24, weight: .black))
+            Image(systemName: "airplane").font(.system(size: 14, weight: .black)).foregroundStyle(LiveBrand.amber)
+            Text(m.a.toCode ?? "").font(.system(size: 24, weight: .black))
+          }
+          .foregroundStyle(.white)
+          Text([[m.a.fromCity, m.a.toCity].compactMap { $0 }.joined(separator: " → "), m.s.homeArrive.map { "lands \($0)" }].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " · "))
+            .font(.system(size: 9.5, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+        }
+        Spacer(minLength: 4)
+        if !landLocal.isEmpty {
+          VStack(alignment: .trailing, spacing: 3) {
+            Text("LANDS LOCAL").font(.system(size: 8, weight: .heavy)).foregroundStyle(.white.opacity(0.75))
+            FlapText(text: landLocal, size: 17)
+          }
+        }
+      }
+      .padding(.horizontal, 10).padding(.vertical, 7)
+      .background(RoundedRectangle(cornerRadius: 14).fill(Color.black.opacity(0.42)))
+      .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.14), lineWidth: 0.5))
+      HStack(spacing: 8) {
+        if let d = m.depart, let r = m.arrive, r > d {
+          ProgressView(timerInterval: d...r, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+            .progressViewStyle(.linear)
+            .tint(LiveBrand.apricot)
+            .labelsHidden()
+        } else {
+          Capsule().fill(Color.white.opacity(0.22)).frame(height: 4)
+        }
+        VStack(alignment: .trailing, spacing: 0) {
+          Text(m.beforeDeparture ? "DEPARTS IN" : "IN THE AIR · LANDS IN")
+            .font(.system(size: 7.5, weight: .heavy)).foregroundStyle(m.beforeDeparture ? LiveBrand.amber : LiveBrand.emerald)
+          Text(timerInterval: Date()...max(Date(), m.beforeDeparture ? (m.depart ?? m.s.targetDate) : (m.arrive ?? m.s.targetDate)), countsDown: true)
+            .font(.system(size: 15, weight: .heavy, design: .monospaced))
+            .foregroundStyle(.white)
+            .monospacedDigit()
+            .multilineTextAlignment(.trailing)
+            .frame(maxWidth: 86, alignment: .trailing)
+        }
+        if let odds = m.s.stayOdds {
+          HStack(spacing: 5) {
+            if let logo = SharedArtwork.logo(m.a.hotelLogoKey) {
+              Image(uiImage: logo).resizable().scaledToFit().frame(height: 11).frame(maxWidth: 46)
+            } else if let name = m.a.hotelName {
+              Text(name).font(.system(size: 9, weight: .heavy)).foregroundStyle(Color(red: 0.106, green: 0.102, blue: 0.09)).lineLimit(1).frame(maxWidth: 60)
+            }
+            Text("\(odds)%").font(.system(size: 13, weight: .black)).foregroundStyle(LiveBrand.coral)
+          }
+          .padding(.horizontal, 7).padding(.vertical, 4)
+          .background(RoundedRectangle(cornerRadius: 9).fill(Color.white.opacity(0.95)))
+        }
+      }
+    }
+    .padding(.horizontal, 14).padding(.vertical, 12)
   }
 }
 
@@ -461,18 +637,35 @@ struct StayOddsTripLiveActivity: Widget {
         case "landed": LandedLockScreen(m: m)
         case "boarding" where m.hasRoute: BoardingLockScreen(m: m)
         default:
-          if m.hasRoute { FlightLockScreen(m: m) } else { StayLockScreen(m: m) }
+          if m.hasRoute { FlightPhotoLockScreen(m: m) } else { StayLockScreen(m: m) }
         }
       }
-      .background(PhotoBackdrop(image: (m.hasRoute || m.phase == "stay" || m.phase == "landed" || m.phase == "checkin") ? m.photo : nil))
+      .background(PhotoBackdrop(
+        image: (m.hasRoute || m.phase == "stay" || m.phase == "landed" || m.phase == "checkin") ? m.photo : nil,
+        full: m.hasRoute && (m.phase == "before" || m.phase == "air")
+      ))
       .activityBackgroundTint(LiveBrand.espresso)
       .activitySystemActionForegroundColor(.white)
       .widgetURL(URL(string: context.attributes.deepLink))
     } dynamicIsland: { context in
       let m = LiveModel(context: context)
+      // C+: on the way (before take-off and in the air) the island shows the photo ring, the route and amber flaps
+      let cplus = m.hasRoute && (m.phase == "before" || m.phase == "air")
+      let landLocal = (m.a.arriveTime ?? "").split(separator: " ").first.map(String.init) ?? ""
       return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
-          if m.hasRoute {
+          if cplus {
+            ZStack(alignment: .bottomTrailing) {
+              PhotoRing(m: m, size: 58, line: 3.5)
+              if let logo = SharedArtwork.logo(m.a.airlineLogoKey) {
+                Image(uiImage: logo).resizable().scaledToFit().frame(height: 9)
+                  .padding(.horizontal, 5).padding(.vertical, 3)
+                  .background(Capsule().fill(Color.white))
+                  .offset(x: 6, y: 4)
+              }
+            }
+            .padding(.leading, 4).padding(.top, 2)
+          } else if m.hasRoute {
             CodeBlock(code: m.a.fromCode ?? "", time: m.a.departTime, city: nil, alignment: .leading, big: 22)
               .padding(.leading, 6)
           } else if let img = m.photo {
@@ -482,7 +675,13 @@ struct StayOddsTripLiveActivity: Widget {
           }
         }
         DynamicIslandExpandedRegion(.trailing) {
-          if m.hasRoute {
+          if cplus, !landLocal.isEmpty {
+            VStack(alignment: .trailing, spacing: 3) {
+              Text("LANDS").font(.system(size: 8, weight: .heavy)).foregroundStyle(LiveBrand.sand)
+              FlapText(text: landLocal, size: 15)
+            }
+            .padding(.trailing, 4).padding(.top, 4)
+          } else if m.hasRoute {
             CodeBlock(code: m.a.toCode ?? "", time: m.a.arriveTime, city: nil, alignment: .trailing, big: 22)
               .padding(.trailing, 6)
           } else if let odds = m.s.stayOdds {
@@ -495,7 +694,19 @@ struct StayOddsTripLiveActivity: Widget {
           }
         }
         DynamicIslandExpandedRegion(.center) {
-          if m.hasRoute {
+          if cplus {
+            VStack(alignment: .leading, spacing: 1) {
+              Text([m.a.flightCode?.components(separatedBy: " · ").first, m.a.toCity.map { "TO \($0)" }, m.isDemo ? "DEMO" : nil].compactMap { $0 }.joined(separator: " · ").uppercased())
+                .font(.system(size: 9.5, weight: .heavy)).foregroundStyle(LiveBrand.amber).lineLimit(1)
+              Text("\(m.a.fromCode ?? "") → \(m.a.toCode ?? "")")
+                .font(.system(size: 20, weight: .black)).foregroundStyle(.white).lineLimit(1)
+              if let hotel = m.a.hotelName, let odds = m.s.stayOdds {
+                (Text("\(hotel) · ").foregroundColor(LiveBrand.sand) + Text("\(odds)%").foregroundColor(LiveBrand.apricot))
+                  .font(.system(size: 10, weight: .bold)).lineLimit(1)
+              }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+          } else if m.hasRoute {
             Text([m.a.flightCode, m.isDemo ? "DEMO" : nil].compactMap { $0 }.joined(separator: " · "))
               .font(.system(size: 11, weight: .heavy))
               .foregroundStyle(LiveBrand.apricot)
@@ -508,7 +719,7 @@ struct StayOddsTripLiveActivity: Widget {
         }
         DynamicIslandExpandedRegion(.bottom) {
           VStack(spacing: 6) {
-            if m.hasRoute {
+            if m.hasRoute && !cplus {
               FlightPath(progress: m.progress, depart: m.depart, arrive: m.arrive, height: 26)
             }
             HStack(alignment: .firstTextBaseline) {
@@ -530,10 +741,14 @@ struct StayOddsTripLiveActivity: Widget {
           .padding(.horizontal, 6)
         }
       } compactLeading: {
-        // icon only, so narrow islands (the Duo) never squash the timer
+        // icon only, so narrow islands (the Duo) never squash the timer; C+: the destination photo in its progress ring
+        if cplus {
+          PhotoRing(m: m, size: 24, line: 2.5)
+        } else {
         Image(systemName: m.phase == "checkin" ? "key.fill" : m.phase == "stay" ? "moon.stars.fill" : m.phase == "landed" ? "airplane.arrival" : m.isFlight ? "airplane" : "building.2.fill")
           .font(.system(size: 12, weight: .black))
           .foregroundStyle(m.phase == "landed" ? LiveBrand.emerald : LiveBrand.coral)
+        }
       } compactTrailing: {
         if m.phase == "landed" {
           Text("Landed").font(.system(size: 12, weight: .heavy)).foregroundStyle(LiveBrand.emerald)
@@ -544,15 +759,17 @@ struct StayOddsTripLiveActivity: Widget {
         } else {
         Text(timerInterval: Date()...max(Date(), m.hasRoute && m.beforeDeparture ? (m.depart ?? m.s.targetDate) : m.s.targetDate), countsDown: true)
           .font(.system(size: 12, weight: .bold, design: .rounded))
-          .foregroundStyle(m.s.hasStarlink ? LiveBrand.emerald : LiveBrand.apricot)
+          .foregroundStyle(m.s.hasStarlink ? LiveBrand.emerald : (cplus ? LiveBrand.amber : LiveBrand.apricot))
           .monospacedDigit()
           .minimumScaleFactor(0.6)
           .lineLimit(1)
           .frame(maxWidth: 50)
         }
       } minimal: {
-        // a ring that fills as the flight goes, with the plane in the middle
-        if let d = m.depart, let r = m.arrive, r > d {
+        // a ring that fills as the flight goes, around the destination photo (C+), else the plane
+        if cplus {
+          PhotoRing(m: m, size: 22, line: 2.5)
+        } else if let d = m.depart, let r = m.arrive, r > d {
           ProgressView(timerInterval: d...r, countsDown: false) { EmptyView() } currentValueLabel: {
             Image(systemName: "airplane").font(.system(size: 9, weight: .black)).foregroundStyle(.white)
           }

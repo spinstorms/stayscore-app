@@ -106,6 +106,8 @@ export async function startDemoLive(): Promise<boolean> {
       imageKey: demoImage,
       stayOdds: 94,
       nights: 3,
+      hotelName: 'Capella Bangkok',
+      hotelLogoKey: 'logo_capella',
       airlineLogoKey: 'airline_tg',
       aircraftLogoKey: 'aircraft_boeing',
       aircraft: '777-300ER',

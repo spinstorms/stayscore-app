@@ -279,6 +279,9 @@ export interface LiveActivityPayload {
   gate?: string;
   /** 1.3: how you get to the hotel ('none' = a plain check-in card with the hotel photo) */
   arrival?: 'flight' | 'drive' | 'none';
+  /** 1.3.0 C+: the hotel the flight takes you to, for the plate on the Lock Screen and the island */
+  hotelName?: string;
+  hotelLogoKey?: string;
   /** 1.3.0: bundled logos shown on the Lock Screen / Dynamic Island (airline_tg, aircraft_boeing) and the model */
   airlineLogoKey?: string;
   aircraftLogoKey?: string;
@@ -710,6 +713,14 @@ export async function unpinHotelFromWidget(hotelId: string): Promise<void> {
     // ignore
   }
   resyncWidgetsAndWatch();
+}
+
+/** Short name, bundled brand logo key and StayOdds % of a hotel the app has loaded (for the Live Activity plate). */
+export function hotelBrief(id?: string): { name: string; logoKey?: string; stayOdds: number | null } | null {
+  if (!id || !lastArgs) return null;
+  const h = lastArgs.hotels.find((x) => x.id === id);
+  if (!h) return null;
+  return { name: h.name.split(/[,(—–]/)[0].trim(), logoKey: widgetLogoKey(h.brand), stayOdds: computeStayOdds(h).greatStayOdds ?? null };
 }
 
 export function resyncWidgetsAndWatch(): void {

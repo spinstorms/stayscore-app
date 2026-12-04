@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isDemoLeg } from './demoTrip';
 import { getHomeTimeZone, legTimes } from './homeTime';
 import type { TransportLeg } from './tripExport';
-import { cacheWidgetPhoto, startTripLiveActivity } from './widgetSync';
+import { cacheWidgetPhoto, hotelBrief, startTripLiveActivity } from './widgetSync';
 import { airportByCode } from './airports';
 import { regionalKeyNear, regionalPhotoUrl } from './regionalPhotos';
 import { aircraftShort, flightLogoKeys } from './aircraft';
@@ -18,7 +18,7 @@ const COLLECTIONS_KEYS = ['stayodds_trip_collections_v1', 'stayodds_trip_collect
 export async function startNextFlightLive(): Promise<boolean> {
   try {
     const raw = await AsyncStorage.getItem(META_KEY);
-    const meta: Record<string, { arrivalLeg?: TransportLeg; departureLeg?: TransportLeg; legsByPair?: Record<string, TransportLeg> }> = raw ? JSON.parse(raw) : {};
+    const meta: Record<string, { arrivalLeg?: TransportLeg; departureLeg?: TransportLeg; legsByPair?: Record<string, TransportLeg>; order?: string[] }> = raw ? JSON.parse(raw) : {};
     let names: Record<string, string> = {};
     for (const k of COLLECTIONS_KEYS) {
       const c = await AsyncStorage.getItem(k).catch(() => null);
@@ -33,21 +33,27 @@ export async function startNextFlightLive(): Promise<boolean> {
     }
     const home = await getHomeTimeZone();
     const now = Date.now();
-    let best: { leg: TransportLeg; tripId: string; dep: number; arr?: number } | null = null;
+    let best: { leg: TransportLeg; tripId: string; dep: number; arr?: number; hotelId?: string } | null = null;
     for (const [tripId, m] of Object.entries(meta)) {
-      const legs = [m?.arrivalLeg, ...Object.values(m?.legsByPair || {}), m?.departureLeg].filter(Boolean) as TransportLeg[];
-      for (const leg of legs) {
+      // each leg with the hotel it takes you to (none for the flight home)
+      const legs: { leg: TransportLeg; hotelId?: string }[] = [
+        ...(m?.arrivalLeg ? [{ leg: m.arrivalLeg, hotelId: m.order?.[0] }] : []),
+        ...Object.entries(m?.legsByPair || {}).map(([k, leg]) => ({ leg, hotelId: k.split('__')[1] })),
+        ...(m?.departureLeg ? [{ leg: m.departureLeg }] : []),
+      ];
+      for (const { leg, hotelId } of legs) {
         if (leg.mode !== 'flight' || isDemoLeg(leg)) continue;
         const lt = legTimes(leg, home);
         const dep = lt.depart?.getTime();
         if (!dep) continue;
         const arr = lt.arrive && !lt.estimated ? lt.arrive.getTime() : undefined;
         if ((arr ?? dep + 3 * 3600000) < now) continue;
-        if (!best || dep < best.dep) best = { leg, tripId, dep, arr };
+        if (!best || dep < best.dep) best = { leg, tripId, dep, arr, hotelId };
       }
     }
     if (!best) return false;
     const { leg } = best;
+    const dest = hotelBrief(best.hotelId);
     const lt = legTimes(leg, home);
     // the destination country's photo behind the card (Bangkok → Thailand), saved for the Live Activity first
     const ap = airportByCode(leg.toCode);
@@ -78,6 +84,7 @@ export async function startNextFlightLive(): Promise<boolean> {
       gate: (leg as TransportLeg & { gate?: string }).gate,
       arrival: 'flight',
       ...flightLogoKeys(leg.carrier, leg.aircraft, (c) => !!AIRLINE_LOGO_ASSETS[c]),
+      ...(dest ? { hotelName: dest.name, hotelLogoKey: dest.logoKey, stayOdds: dest.stayOdds ?? undefined } : {}),
     });
   } catch {
     return false;
