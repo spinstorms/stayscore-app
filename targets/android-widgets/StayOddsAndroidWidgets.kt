@@ -332,24 +332,26 @@ class PinnedHotelWidgetProvider : AppWidgetProvider() {
   companion object {
     const val ACTION_PREV = "com.stayodds.app.widgets.PINNED_PREV"
     const val ACTION_NEXT = "com.stayodds.app.widgets.PINNED_NEXT"
-    private const val KEY_INDEX = "stayodds_android_pinned_idx"
+    /** each widget keeps its own hotel, so 5 widgets can show 5 different pinned hotels (1.3.0) */
+    private fun keyFor(id: Int) = "stayodds_pinned_hotel_$id"
+    /** set by the app's "Add to Home Screen": the next new widget shows this hotel */
+    const val KEY_PENDING = "stayodds_pinned_hotel_pending"
   }
 
   override fun onReceive(context: Context, intent: Intent) {
     super.onReceive(context, intent)
     if (intent.action == ACTION_PREV || intent.action == ACTION_NEXT) {
-      val list = readSnapshot(context)?.optJSONArray("shortlist")
-      val count = list?.length() ?: 0
-      if (count > 1) {
+      val widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+      val list = jsonList(readSnapshot(context)?.optJSONArray("shortlist"))
+      if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID && list.size > 1) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val cur = prefs.getInt(KEY_INDEX, 0)
+        val cur = list.indexOfFirst { it.optString("id") == prefs.getString(keyFor(widgetId), null) }.coerceAtLeast(0)
         val delta = if (intent.action == ACTION_NEXT) 1 else -1
-        val next = (cur + delta + count * 10) % count
-        prefs.edit().putInt(KEY_INDEX, next).apply()
+        val next = (cur + delta + list.size * 10) % list.size
+        prefs.edit().putString(keyFor(widgetId), list[next].optString("id")).apply()
       }
       val manager = AppWidgetManager.getInstance(context)
-      val ids = manager.getAppWidgetIds(android.content.ComponentName(context, PinnedHotelWidgetProvider::class.java))
-      onUpdate(context, manager, ids)
+      if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) render(context, manager, widgetId, manager.getAppWidgetOptions(widgetId))
     }
   }
 
@@ -361,9 +363,35 @@ class PinnedHotelWidgetProvider : AppWidgetProvider() {
     render(context, manager, id, newOptions)
   }
 
-  private fun broadcastIntent(context: Context, action: String, reqCode: Int): PendingIntent {
+  override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+    val e = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+    appWidgetIds.forEach { e.remove(keyFor(it)) }
+    e.apply()
+  }
+
+  /** This widget's hotel: its saved one, else the hotel the app asked for, else the newest pinned hotel no other widget shows. */
+  private fun hotelFor(context: Context, manager: AppWidgetManager, id: Int, list: List<JSONObject>, pinned: List<String>): JSONObject? {
+    if (list.isEmpty()) return null
+    val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    prefs.getString(keyFor(id), null)?.let { saved -> list.firstOrNull { it.optString("id") == saved }?.let { return it } }
+    val others = manager.getAppWidgetIds(android.content.ComponentName(context, PinnedHotelWidgetProvider::class.java))
+      .filter { it != id }.mapNotNull { prefs.getString(keyFor(it), null) }.toSet()
+    val pending = prefs.getString(KEY_PENDING, null)
+    val pickId = pending?.takeIf { p -> list.any { it.optString("id") == p } }
+      ?: pinned.firstOrNull { p -> p !in others && list.any { it.optString("id") == p } }
+      ?: list.firstOrNull { it.optString("id") !in others }?.optString("id")
+      ?: list[0].optString("id")
+    val editor = prefs.edit().putString(keyFor(id), pickId)
+    if (pending != null) editor.remove(KEY_PENDING)
+    editor.apply()
+    return list.firstOrNull { it.optString("id") == pickId } ?: list[0]
+  }
+
+  private fun broadcastIntent(context: Context, action: String, reqCode: Int, widgetId: Int): PendingIntent {
     val intent = Intent(context, PinnedHotelWidgetProvider::class.java).apply {
       this.action = action
+      putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+      data = Uri.parse("stayodds-widget://pinned/$widgetId/$action")
     }
     return PendingIntent.getBroadcast(
       context,
@@ -377,11 +405,13 @@ class PinnedHotelWidgetProvider : AppWidgetProvider() {
     val views = RemoteViews(context.packageName, R.layout.stayodds_widget_card)
     views.removeAllViews(R.id.widget_rows)
     views.setViewVisibility(R.id.widget_rows, View.GONE)
-    val list = readSnapshot(context)?.optJSONArray("shortlist")
-    val count = list?.length() ?: 0
-    val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-    val idx = if (count > 0) ((prefs.getInt(KEY_INDEX, 0) % count) + count) % count else 0
-    val hotel = if (count > 0) list?.optJSONObject(idx) else null
+    val snap = readSnapshot(context)
+    val list = jsonList(snap?.optJSONArray("shortlist"))
+    val pinnedArr = snap?.optJSONArray("pinnedIds")
+    val pinned = if (pinnedArr == null) emptyList() else (0 until pinnedArr.length()).map { pinnedArr.optString(it) }
+    val count = list.size
+    val hotel = hotelFor(context, manager, id, list, pinned)
+    val idx = if (hotel != null) list.indexOf(hotel).coerceAtLeast(0) else 0
     val expanded = isExpandedWidget(options)
 
     val name = hotel?.optString("name")?.takeIf { it.isNotBlank() } ?: "Capella Bangkok"
@@ -407,12 +437,12 @@ class PinnedHotelWidgetProvider : AppWidgetProvider() {
     if (count > 1) {
       views.setViewVisibility(R.id.widget_nav_bar, View.VISIBLE)
       views.setTextViewText(R.id.widget_page_label, "${idx + 1} / $count")
-      views.setOnClickPendingIntent(R.id.widget_prev_btn, broadcastIntent(context, ACTION_PREV, 201))
-      views.setOnClickPendingIntent(R.id.widget_next_btn, broadcastIntent(context, ACTION_NEXT, 202))
+      views.setOnClickPendingIntent(R.id.widget_prev_btn, broadcastIntent(context, ACTION_PREV, 20000 + id * 2, id))
+      views.setOnClickPendingIntent(R.id.widget_next_btn, broadcastIntent(context, ACTION_NEXT, 20001 + id * 2, id))
     } else {
       views.setViewVisibility(R.id.widget_nav_bar, View.GONE)
     }
-    views.setOnClickPendingIntent(R.id.widget_root, deepLinkPendingIntent(context, link, 102))
+    views.setOnClickPendingIntent(R.id.widget_root, deepLinkPendingIntent(context, link, 10200 + id))
     applyCardScale(views, options)
     manager.updateAppWidget(id, views)
   }

@@ -51,7 +51,7 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: View, w: 
     return () => clearTimeout(t);
   }, [laidOut, logoDone, onReady]);
   const showName = item.showName || !logo;
-  const bg = item.selected ? '#1B1A17' : '#FFFFFF';
+  const bg = '#FFFFFF';
   return (
     <View
       ref={ref}
@@ -59,7 +59,7 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: View, w: 
       style={styles.wrap}
       onLayout={(e) => setLaidOut({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     >
-      <View style={[styles.plate, { backgroundColor: bg }]}>
+      <View style={[styles.plate, { backgroundColor: bg }, item.selected && { borderWidth: 2, borderColor: '#E8501A' }]}>
         {item.num ? (
           <View style={styles.num}>
             <Text style={styles.numText}>{item.num}</Text>
@@ -71,7 +71,7 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: View, w: 
           </View>
         ) : null}
         {showName ? (
-          <Text style={[styles.name, item.selected && { color: '#FFFFFF' }]} numberOfLines={1}>
+          <Text style={styles.name} numberOfLines={1}>
             {shortName(item.name)}
           </Text>
         ) : null}

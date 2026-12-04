@@ -504,8 +504,25 @@ struct HotelEntityQuery: EntityQuery {
   func suggestedEntities() async throws -> [HotelAppEntity] {
     SnapshotStore.load().shortlist.map { HotelAppEntity(id: $0.id, name: $0.name, location: $0.country) }
   }
+  /// A newly added Hotel Score widget takes the newest pinned hotel that no other Hotel Score widget shows yet,
+  /// so adding 5 widgets gives 5 different pinned hotels without editing each one.
   func defaultResult() async -> HotelAppEntity? {
-    SnapshotStore.load().shortlist.first.map { HotelAppEntity(id: $0.id, name: $0.name, location: $0.country) }
+    let snap = SnapshotStore.load()
+    let list = snap.shortlist
+    var used = Set<String>()
+    if let configs = try? await WidgetCenter.shared.currentConfigurations() {
+      for c in configs where c.kind == "PinnedHotelWidget" {
+        if let intent: SelectHotelIntent = c.widgetConfigurationIntent(of: SelectHotelIntent.self), let id = intent.hotel?.id {
+          used.insert(id)
+        }
+      }
+    }
+    let pinned = snap.pinnedIds ?? []
+    let pick = pinned.first(where: { id in !used.contains(id) && list.contains(where: { $0.id == id }) })
+      .flatMap { id in list.first(where: { $0.id == id }) }
+      ?? list.first(where: { !used.contains($0.id) })
+      ?? list.first
+    return pick.map { HotelAppEntity(id: $0.id, name: $0.name, location: $0.country) }
   }
 }
 

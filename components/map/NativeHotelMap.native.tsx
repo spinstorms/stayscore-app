@@ -208,7 +208,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     const plateItems = useMemo<LogoPinItem[]>(() => {
       if (quantizedZoom < 5 || singles.length > 40) return [];
       return singles.map((it) => {
-        return { id: it.id, brand: it.hotel.brand, name: it.hotel.name, pct: it.scorePct, showName: true, selected: it.id === selectedId };
+        return { id: it.id, brand: it.hotel.brand, name: it.hotel.name, pct: it.scorePct, selected: it.id === selectedId };
       });
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [clusterItems, quantizedZoom, selectedId]);

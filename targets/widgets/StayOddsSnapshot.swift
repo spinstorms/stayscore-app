@@ -155,6 +155,8 @@ public struct StayOddsWidgetSnapshot: Codable {
   public var nearby: [WidgetHotelSnapshot]? = nil
   /// every trip of the user's own, soonest first (1.2.1+)
   public var trips: [WidgetTripSnapshot]? = nil
+  /// hotels pinned with "Pin to widget" in the app, newest first (1.3.0+); they also head `shortlist`
+  public var pinnedIds: [String]? = nil
 
   /// all trips to flip through: the list when the app sent one, else just the upcoming trip
   public var allTrips: [WidgetTripSnapshot] {

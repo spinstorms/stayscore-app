@@ -6,7 +6,7 @@ import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { recordHotelView } from '../lib/recentHotels';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { pinHotelToWidget, pinnedWidgetHotel } from '../lib/widgetSync';
+import { pinHotelToWidget, pinnedWidgetHotels, unpinHotelFromWidget } from '../lib/widgetSync';
 import { ScoreRing } from './ScoreRing';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openDirections } from '../lib/directions';
@@ -156,15 +156,20 @@ export function HotelDetailContent({
   const pinToWidget = async () => {
     if (Platform.OS === 'web') return;
     lightImpact();
-    const already = (await pinnedWidgetHotel()) === hotel.id;
+    const pinned = await pinnedWidgetHotels();
+    const already = pinned.includes(hotel.id);
+    const how =
+      Platform.OS === 'ios'
+        ? t('Add a Hotel Score widget for each hotel, then hold it › Edit Widget › Hotel to choose which one it shows.')
+        : t('Add the StayOdds hotel widget from your Home Screen; tap its arrows to switch between pinned hotels.');
     Alert.alert(
-      already ? t('On your widget') : t('Pin to widget'),
+      already ? t('Pinned to your widgets') : t('Pin to widget'),
       already
-        ? `${hotel.name} ${t('is on your Hotel Score widget.')}`
-        : `${t('Show')} ${hotel.name} ${t('on the Hotel Score widget. Add the widget from your Home Screen if it isn’t there yet.')}`,
+        ? `${hotel.name} ${t('is pinned.')} ${how}`
+        : `${t('Pin')} ${hotel.name} ${t('so it can have its own Hotel Score widget (up to 5 hotels).')} ${how}`,
       already
         ? [
-            { text: t('Unpin'), style: 'destructive', onPress: () => void pinHotelToWidget(null) },
+            { text: t('Unpin'), style: 'destructive', onPress: () => void unpinHotelFromWidget(hotel.id) },
             { text: t('OK'), style: 'cancel' },
           ]
         : [
@@ -173,6 +178,7 @@ export function HotelDetailContent({
           ]
     );
   };
+
   const jumpToDetails = () => scrollRef.current?.scrollTo({ y: Math.max(0, (duoSpread ? bodyY : sheetY) + detailsY - 8), animated: true });
   const [showExplainer, setShowExplainer] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
