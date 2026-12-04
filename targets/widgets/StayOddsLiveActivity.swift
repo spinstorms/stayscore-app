@@ -873,8 +873,9 @@ struct StayOddsTripLiveActivity: Widget {
         DynamicIslandExpandedRegion(.trailing) {
           if cplus, !landLocal.isEmpty {
             VStack(alignment: .trailing, spacing: 3) {
-              Text("LANDS").font(.system(size: 11, weight: .heavy)).foregroundStyle(LiveBrand.sand)
-              FlapText(text: landLocal, size: 15)
+              // local landing time as big as the time at home below it (Oliver 4 Dec)
+              Text("LANDS").font(.system(size: 13, weight: .heavy)).foregroundStyle(LiveBrand.sand)
+              FlapText(text: landLocal, size: 21)
             }
             .padding(.trailing, 4).padding(.top, 4)
           } else if m.hasRoute {
@@ -898,8 +899,15 @@ struct StayOddsTripLiveActivity: Widget {
         DynamicIslandExpandedRegion(.center) {
           if cplus {
             VStack(alignment: .leading, spacing: 1) {
-              Text([m.a.flightCode?.components(separatedBy: " · ").first, m.a.toCity.map { "TO \($0)" }, m.isDemo ? "DEMO" : nil].compactMap { $0 }.joined(separator: " · ").uppercased())
-                .font(.system(size: 11, weight: .heavy)).foregroundStyle(LiveBrand.amber).lineLimit(1).minimumScaleFactor(0.7)
+              // never shrunk under 11 pt (Apple) or cut: with the bigger landing flaps (Oliver 4 Dec) the line drops
+              // "TO BANGKOK" when tight, since BKK sits right under it
+              let code = m.a.flightCode?.components(separatedBy: " · ").first
+              ViewThatFits(in: .horizontal) {
+                Text([code, m.a.toCity.map { "TO \($0)" }, m.isDemo ? "DEMO" : nil].compactMap { $0 }.joined(separator: " · ").uppercased())
+                Text([code, m.isDemo ? "DEMO" : nil].compactMap { $0 }.joined(separator: " · ").uppercased())
+                Text((code ?? "").uppercased())
+              }
+                .font(.system(size: 11, weight: .heavy)).foregroundStyle(LiveBrand.amber).lineLimit(1)
               Text("\(m.a.fromCode ?? "") → \(m.a.toCode ?? "")")
                 .font(.system(size: 20, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
             }
