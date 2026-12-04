@@ -566,6 +566,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   // In Foldable Tabletop Mode (half-folded clamshell), lock the deck neatly below the horizontal hinge
   // so the upper screen becomes a pure unobstructed 3D Fly My Trip cinema.
   const peekH = 124;
+  /** the open band of map kept between the top cards and the sheet when the planner opens */
+  const MAP_BAND = 170;
   // bottom of the search bar + trip pills (measured), and whether the flight clock strip sits under them
   const [topStackBottom, setTopStackBottom] = useState(0);
   const [clockRoom, setClockRoom] = useState(false);
@@ -573,9 +575,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const midH = isTabletop
     ? Math.max(240, Math.round(winH * 0.46) - Math.round(foldGap / 2))
     : clockRoom && topStackBottom
-      ? // the sheet rises to just under the clock strip (about 66pt tall), keeping some map in view
-        Math.max(290, Math.min(Math.round(winH * (winW / winH >= 0.6 ? 0.64 : 0.54)), winH - sheetBottomGap - (topStackBottom + 6 + 66 + 10)))
-      : Math.max(290, Math.min(430, Math.round(winH * 0.48)));
+      ? // the sheet stops below the clock strip (about 66pt tall) leaving an open band of map (at least 170pt) for the
+        // stops' logo pins, so nothing opens under a card; on short screens (the folded Duo) the sheet gives way
+        Math.max(250, Math.min(Math.round(winH * (winW / winH >= 0.6 ? 0.64 : 0.54)), winH - sheetBottomGap - (topStackBottom + 6 + 66 + MAP_BAND)))
+      : Math.max(250, Math.min(430, Math.round(winH * 0.48), topStackBottom ? winH - sheetBottomGap - (topStackBottom + MAP_BAND) : 430));
   const fullH = Math.max(420, Math.round(winH - Math.max(insets.top, 20) - 96));
   const [sheetSnap, setSheetSnap] = useState<'peek' | 'mid' | 'full'>('mid');
   const sheetHeightAnim = useRef(new Animated.Value(midH)).current;
@@ -2307,6 +2310,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             rightInset={railInsets.right}
             flipClockTop={clockStrip && topStackBottom ? topStackBottom + 6 : topStackY + 56}
             flipClockStrip={clockStrip}
+            coverTop={hasTopMap && !twoCol && !sidePanelW && topStackBottom ? topStackBottom + (clockStrip ? 6 + 66 : 0) + 8 : 0}
+            coverBottom={hasTopMap && !twoCol && !sidePanelW && !tripGlance ? midH + sheetBottomGap + 8 : 0}
             searchPins={mapSearchResults}
             focusHotel={mapFocusHotel}
             onSelectStop={(h) => router.push({ pathname: '/hotel/[id]', params: { id: baseHotelId(h.id) } })}

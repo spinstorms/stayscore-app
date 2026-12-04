@@ -167,3 +167,4 @@ Remove rating dates
 2026-12-04T05:21:40Z planner logo plates back on every map (map pins where ready, drawn plates until then)
 2026-12-04T05:35:36Z widgets and Watch get each destination's own photo key
 2026-12-04T05:51:23Z map logo pins: crisp square badges (no squashing), big wide plates once the next build is in
+2026-12-04T11:32:21Z trip planner opens with an open band of map so pins never sit under the cards (folded Duo)

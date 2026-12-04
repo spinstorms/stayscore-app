@@ -58,6 +58,10 @@ export interface TripRouteMapProps {
   logoPins?: boolean;
   /** width covered by a panel on the right of the map: the camera centres the stops in the space left of it */
   coverRight?: number;
+  /** points covered at the top (search, pills, flight clock) and bottom (the sheet): the first view fits the stops
+      into the open band between them, so no pin opens under a card */
+  coverTop?: number;
+  coverBottom?: number;
 }
 
 export interface TripJourneyPoint {
@@ -111,6 +115,8 @@ export function TripRouteMap({
   hotelCards = false,
   logoPins = false,
   coverRight = 0,
+  coverTop = 0,
+  coverBottom = 0,
 }: TripRouteMapProps) {
   // the big photo cards are drawn over the map; logo pins are real map pins (pictures) so they never drift, and
   // until a stop's picture is ready (or if it can't be made) its plate is drawn over the map as before
@@ -264,8 +270,19 @@ export function TripRouteMap({
       const lngSpan = IOS ? 360 / Math.pow(2, zoom) : (360 * W) / (256 * Math.pow(2, zoom));
       return { ...base, zoom, coordinates: { ...base.coordinates, longitude: base.coordinates.longitude + (lngSpan * coverRight) / W / 2 } };
     }
+    if (!hotelCards && (coverTop > 0 || coverBottom > 0) && mapSize.h > coverTop + coverBottom + 100 && mapSize.w > 0) {
+      // fit the stops into the open band between the top cards and the sheet, then slide them into its middle
+      const H = mapSize.h;
+      const W = mapSize.w;
+      const free = H - coverTop - coverBottom;
+      const zoom = base.zoom - Math.log2(H / free);
+      const lngSpan = IOS ? 360 / Math.pow(2, zoom) : (360 * W) / (256 * Math.pow(2, zoom));
+      const latPerPx = (lngSpan / W) * Math.cos((base.coordinates.latitude * Math.PI) / 180);
+      const shiftPx = (coverBottom - coverTop) / 2; // the band's middle sits this far above the screen's middle
+      return { ...base, zoom, coordinates: { ...base.coordinates, latitude: base.coordinates.latitude - shiftPx * latPerPx } };
+    }
     return base;
-  }, [geoStops, geoSearchPins, focusHotel, bounds, journeys.length, hotelCards, coverRight, mapSize.w]);
+  }, [geoStops, geoSearchPins, focusHotel, bounds, journeys.length, hotelCards, coverRight, coverTop, coverBottom, mapSize.w, mapSize.h]);
 
   const initialCameraRef = useRef(camera);
 
@@ -551,7 +568,8 @@ export function TripRouteMap({
       if (!hotelCards && logoIconsRef.current[pin.h.id]) continue; // shown as a real map pin
       const p = project(pin.h.lat as number, pin.h.lng as number);
       if (!p) continue;
-      if (p.x < 8 || p.x > W - coverRight - 8 || p.y < cardH + 20 || p.y > H - 8) continue;
+      // never under the top cards or the sheet
+      if (p.x < 8 || p.x > W - coverRight - 8 || p.y < cardH + 20 + coverTop || p.y > H - 8 - coverBottom) continue;
       const l = Math.max(8, Math.min(W - coverRight - cardW - 8, p.x - cardW / 2));
       const top = p.y - cardH - 16;
       if (out.some((q) => Math.abs(q.l - l) < cardW + 6 && Math.abs(q.top - top) < cardH + 6)) continue;
