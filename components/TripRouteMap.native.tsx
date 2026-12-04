@@ -4,7 +4,8 @@ import { aircraftName } from '../lib/aircraft';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppleMaps, GoogleMaps } from 'expo-maps';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useDragOffset } from '../lib/useDragOffset';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lightImpact, selectionTick } from '../lib/haptics';
 import { computeStayOdds } from '../lib/scoring';
@@ -452,6 +453,17 @@ export function TripRouteMap({
 
   // flights still to come (or in the air), soonest first, for the "Upcoming flights" box on the full-screen trip map
   const [flightsOpen, setFlightsOpen] = useState(false);
+  // the flight card floats top-right at a readable width (phone width at most, even on the open Duo / iPad)
+  // and can be dragged anywhere on the map; where it was left is remembered
+  const win = useWindowDimensions();
+  const cardW = Math.min(380, win.width - 24 - rightInset);
+  const cardTop = safe.top + 178;
+  const cardDrag = useDragOffset('stayodds_flightcard_offset_v1', {
+    minX: -Math.max(0, win.width - cardW - 24 - rightInset),
+    maxX: 0,
+    minY: -(cardTop - safe.top - 8),
+    maxY: Math.max(0, win.height - cardTop - 260),
+  });
   const [flightIdx, setFlightIdx] = useState(0);
   const upcoming = useMemo(() => {
     const now = Date.now();
@@ -1026,7 +1038,12 @@ export function TripRouteMap({
         />
       ) : null}
       {(fullBleed || fillParent) && !glance && !pickedJourney && upcoming.length && flightsOpen ? (
-        <View style={[styles.flightCard, { top: safe.top + 178, right: 12 + rightInset, paddingVertical: 10, backgroundColor: isDark ? '#15110F' : '#FFFFFF', borderColor: sc.border }]}>
+        <Animated.View
+          {...cardDrag.panHandlers}
+          accessibilityHint="Drag to move it"
+          style={[styles.flightCard, { top: cardTop, right: 12 + rightInset, left: undefined, width: cardW, paddingVertical: 10, backgroundColor: isDark ? '#15110F' : '#FFFFFF', borderColor: sc.border }, cardDrag.dragStyle]}
+        >
+          <View style={styles.dragGrip} />
           <Pressable onPress={() => setFlightsOpen((o) => !o)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} accessibilityRole="button" accessibilityLabel={flightsOpen ? 'Hide flights' : 'Show flights'}>
             <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: isDark ? 'rgba(56,189,248,0.16)' : 'rgba(2,132,199,0.12)', alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="airplane" size={12} color={isDark ? '#38BDF8' : '#0284C7'} />
@@ -1088,19 +1105,21 @@ export function TripRouteMap({
               </Text>
             </Pressable>
           ) : null}
-        </View>
+        </Animated.View>
       ) : null}
       {pickedJourney?.leg && !glance ? (() => {
         const leg = pickedJourney.leg;
         const lt = legTimes(leg, homeZone);
         const head = [leg.carrier, `${pickedJourney.from.code || ''} → ${pickedJourney.to.code || ''}`, leg.date].filter(Boolean).join(' · ');
         return (
-          <View
+          <Animated.View
+            {...(fullBleed || fillParent ? cardDrag.panHandlers : {})}
             style={[
               styles.flightCard,
-              // full-screen trip map: the trip sheet covers the bottom, so the card sits at the top, under the trip chips and search
+              // full-screen trip map: the trip sheet covers the bottom, so the card sits at the top, under the trip
+              // chips and search, at a readable width, and drags like the flight card (same remembered spot)
               fullBleed || fillParent
-                ? { top: safe.top + 178, right: 12 + rightInset }
+                ? [{ top: cardTop, right: 12 + rightInset, left: undefined, width: cardW }, cardDrag.dragStyle]
                 : { bottom: bottomInset + 10 },
               { backgroundColor: isDark ? '#17120F' : '#FFFFFF', borderColor: sc.border },
             ]}
@@ -1143,7 +1162,7 @@ export function TripRouteMap({
                 <Text style={{ color: sc.orange, fontWeight: '900', fontSize: 13 }}>Edit or update times →</Text>
               </Pressable>
             ) : null}
-          </View>
+          </Animated.View>
         );
       })() : null}
       {hasFlights && !glance && !noteHidden && !pickedJourney && !((fullBleed || fillParent) && upcoming.length) ? (
@@ -1239,6 +1258,15 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
     elevation: 4,
+  },
+  dragGrip: {
+    alignSelf: 'center',
+    width: 34,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: 'rgba(128,120,110,0.35)',
+    marginTop: -4,
+    marginBottom: 6,
   },
   flightCard: {
     position: 'absolute',

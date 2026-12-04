@@ -169,3 +169,4 @@ Remove rating dates
 2026-12-04T05:51:23Z map logo pins: crisp square badges (no squashing), big wide plates once the next build is in
 2026-12-04T11:32:21Z trip planner opens with an open band of map so pins never sit under the cards (folded Duo)
 2026-12-04T12:23:26Z widget photos from the app's own bundled photos where the build supports it
+2026-12-04T13:03:35Z Trip planner flight card: drag it anywhere (position remembered), phone-width card on the open Duo / iPad instead of full width
