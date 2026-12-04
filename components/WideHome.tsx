@@ -1,11 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { SmoothShade } from './SmoothShade';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { Image as ExpoImage } from './SafeImage';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
-import { isDemoLeg } from '../lib/demoTrip';
+import { isDemoLeg, readTripMeta } from '../lib/demoTrip';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { computeStayOdds } from '../lib/scoring';
@@ -16,7 +17,6 @@ import type { Hotel, VideoItem } from '../lib/types';
 import { openExternalUrl } from '../lib/api';
 import { fmtNum } from '../lib/format';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
-import FlightPassCard from './FlightPassCard';
 import { Tiles } from './FlipClock';
 import { NearbyTopCard } from './NearbyTopCard';
 import { BrandPlate } from './BrandPlate';
@@ -29,10 +29,14 @@ type NextFlight = { leg: TransportLeg; tripId: string; at: number; demo: boolean
 export function useTripFlights(trips: TripCollection[]): { best: NextFlight | null; byTrip: Record<string, NextFlight> } {
   const [state, setState] = useState<{ best: NextFlight | null; byTrip: Record<string, NextFlight> }>({ best: null, byTrip: {} });
   const ids = trips.map((tr) => tr.id).join('|');
+  // read again whenever Home comes back into view: a new install only saves the example trip's flights once the
+  // trip planner has opened, and a flight added there should show here straight away
+  const [tick, setTick] = useState(0);
+  useFocusEffect(useCallback(() => setTick((n) => n + 1), []));
   useEffect(() => {
     AsyncStorage.getItem('stayodds_trip_plan_meta_v2')
       .then((raw) => {
-        const meta = raw ? JSON.parse(raw) : {};
+        const meta: Record<string, any> = readTripMeta(raw);
         const now = Date.now();
         let best: NextFlight | null = null;
         const byTrip: Record<string, NextFlight> = {};
@@ -55,7 +59,7 @@ export function useTripFlights(trips: TripCollection[]): { best: NextFlight | nu
       })
       .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ids]);
+  }, [ids, tick]);
   return state;
 }
 
@@ -187,7 +191,7 @@ function useNextHotel(hotels: Hotel[], trips: TripCollection[], pickId?: string)
     if (!tripId) return;
     AsyncStorage.getItem('stayodds_trip_plan_meta_v2')
       .then((raw) => {
-        const m = raw ? JSON.parse(raw)?.[tripId] : null;
+        const m = readTripMeta(raw)[tripId];
         setMeta({ start: m?.startDate, nights: hotelId ? m?.nightsByHotel?.[hotelId] : undefined });
       })
       .catch(() => undefined);
@@ -241,7 +245,6 @@ export function NextHotelCard({ hotels, trips, onOpen, height = 150 }: { hotels:
  */
 export function NextTripPanel({ hotels, trips, onOpen, horizontal = false, compact = false, tripId }: { hotels: Hotel[]; trips: TripCollection[]; onOpen: () => void; horizontal?: boolean; compact?: boolean; tripId?: string }) {
   const flights = useTripFlights(trips);
-  const homeZone = useHomeTimeZone();
   const { trip, hotel, start, nights } = useNextHotel(hotels, trips, tripId);
   // the flight shown belongs to the trip shown (never another trip's flight)
   const next = trip ? (flights.byTrip[trip.id] ?? null) : flights.best;
@@ -263,15 +266,7 @@ export function NextTripPanel({ hotels, trips, onOpen, horizontal = false, compa
   // the approved departures-board card (split-flap local and UK times), not a plain line
   const flightBlock = next ? (
     <View style={{ flex: horizontal ? 1 : undefined }}>
-      <FlightPassCard
-        lt={legTimes(next.leg, homeZone)}
-        carrier={next.leg.carrier}
-        date={next.leg.date}
-        fromCode={next.leg.fromCode}
-        toCode={next.leg.toCode}
-        compact
-        onPress={onOpen}
-      />
+      <FlightIslandCard hotels={hotels} trip={trip} next={next} onOpen={onOpen} marginBottom={0} />
     </View>
   ) : null;
 
@@ -490,6 +485,7 @@ export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpen
   const [sel, setSel] = useState(0);
   const idx = list.length ? Math.min(sel, list.length - 1) : 0;
   const cur = list[idx];
+  const flights = useTripFlights(trips);
   const panelW = landscape ? 440 : 400;
   const { width: winW, height: winH } = useWindowDimensions();
   // an open foldable (Pixel Fold, Galaxy Fold): roughly square and under 900dp across, so a slightly shorter map
@@ -506,7 +502,13 @@ export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpen
         </View>
         <View style={{ flexDirection: 'row', gap: 14 }}>
           <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={landscape ? 320 : 340} />
-          <TripPhotoTile hotels={hotels} trips={trips} tripId={cur?.id} onOpenTrips={onOpenTrips} height={landscape ? 320 : 340} showFlight />
+          {cur && flights.byTrip[cur.id] ? (
+            <View style={{ flex: 1 }}>
+              <FlightIslandCard hotels={hotels} trip={cur} next={flights.byTrip[cur.id]} onOpen={onOpenTrips} fill marginBottom={0} />
+            </View>
+          ) : (
+            <TripPhotoTile hotels={hotels} trips={trips} tripId={cur?.id} onOpenTrips={onOpenTrips} height={landscape ? 320 : 340} showFlight />
+          )}
         </View>
         <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} squares={4} columns={4} fillWith={topPicks} />
         <LatestFilms hotels={hotels} videos={videos} height={landscape ? 230 : 210} titleColor={colors.inkPrimary} />
@@ -551,7 +553,6 @@ export function TripBox({ hotels, trips, onOpen, compact = false }: { hotels: Ho
   const next = useNextFlight(trips);
   const skipIdx = 0;
   const home = useHomeTrip(hotels, trips, skipIdx);
-  const homeZone = useHomeTimeZone();
   const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
   const flightTrip = next ? trips.find((tr) => tr.id === next.tripId) : undefined;
   const trip = flightTrip ?? home.trip;
@@ -591,6 +592,17 @@ export function TripBox({ hotels, trips, onOpen, compact = false }: { hotels: Ho
       </View>
     );
   }
+  return <FlightIslandCard hotels={hotels} trip={trip} next={next} onOpen={onOpen} compact={compact} />;
+}
+
+/**
+ * The flight trip card, laid out like the flight Live Activity (photo ring · flight + route · city over the landing
+ * flaps; departs · at home; the trip and its score). Used on every Home that has a trip with a flight: iPhone, iPad,
+ * the Duo (open, half-open and folded) and Android tablets. fill: grows to fill its column, rows spread out.
+ */
+export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, fill = false, marginBottom = 16 }: { hotels: Hotel[]; trip: TripCollection; next: NextFlight; onOpen: () => void; compact?: boolean; fill?: boolean; marginBottom?: number }) {
+  const homeZone = useHomeTimeZone();
+  const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
   const stops = trip.hotelIds.map((id) => byId.get(id)).filter((h): h is Hotel => Boolean(h));
   const sc = stops.map((h) => computeStayOdds(h).greatStayOdds).filter((x): x is number => typeof x === 'number');
   const tripScore = sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : null;
@@ -614,7 +626,7 @@ export function TripBox({ hotels, trips, onOpen, compact = false }: { hotels: Ho
       accessibilityRole="button"
       accessibilityLabel={`${trip.name}. ${[leg.carrier, leg.fromCode && leg.toCode ? `${leg.fromCode} to ${leg.toCode}` : null].filter(Boolean).join(', ')}. ${t('Trip score')} ${tripScore ?? ''} percent`}
       android_ripple={{ color: 'rgba(255,255,255,0.12)' }}
-      style={{ backgroundColor: '#000000', borderRadius: Platform.OS === 'android' ? 28 : 32, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, marginBottom: 16, gap: 12 }}
+      style={{ backgroundColor: '#000000', borderRadius: Platform.OS === 'android' ? 28 : 32, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, marginBottom, gap: 12, flex: fill ? 1 : undefined, justifyContent: fill ? 'space-between' : undefined }}
     >
       {/* row 1, as in the island: photo ring · flight + route · city over the landing flaps */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -681,15 +693,27 @@ type TopProps = {
 export function PhoneHomeTop({ hotels, detailedHotels, trips, topPicks, onOpenHotel, onOpenTrips, rows = 1, videos = [] }: TopProps & { rows?: number }) {
   const { colors } = useThemeColors();
   const firstTrip = useTripList(hotels, trips)[0];
+  const flights = useTripFlights(trips);
+  const foldFlight = firstTrip ? flights.byTrip[firstTrip.id] : undefined;
   if (rows > 1) {
     // folded Duo: one row of near-you squares, then two big photo tiles side by side
     return (
       <View>
         <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} squares={3} columns={3} fillWith={topPicks} />
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: 16, marginBottom: 16 }}>
-          <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={270} />
-          <TripPhotoTile hotels={hotels} trips={trips} tripId={firstTrip?.id} onOpenTrips={onOpenTrips} height={270} showFlight />
-        </View>
+        {firstTrip && foldFlight ? (
+          // a trip with a flight: Score of the Day across, then the flight card (as in the Live Activity)
+          <>
+            <View style={{ flexDirection: 'row', marginTop: 16, marginBottom: 14 }}>
+              <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={220} />
+            </View>
+            <FlightIslandCard hotels={hotels} trip={firstTrip} next={foldFlight} onOpen={onOpenTrips} compact />
+          </>
+        ) : (
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 16, marginBottom: 16 }}>
+            <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={270} />
+            <TripPhotoTile hotels={hotels} trips={trips} tripId={firstTrip?.id} onOpenTrips={onOpenTrips} height={270} showFlight />
+          </View>
+        )}
         {/* our two newest films, up here rather than at the bottom of the page */}
         <View style={{ marginBottom: 6 }}>
           <LatestFilms hotels={hotels} videos={videos} height={170} small titleColor={colors.inkPrimary} />
@@ -722,6 +746,8 @@ export function DuoHomeTop({ hotels, detailedHotels, trips, topPicks, onOpenHote
   const { colors } = useThemeColors();
   // the map shows the same trip as the flight card (the trip with the next flight)
   const firstTrip = useTripList(hotels, trips)[0];
+  const bookFlight = useNextFlight(trips);
+  const bookTrip = bookFlight ? trips.find((tr) => tr.id === bookFlight.tripId) : undefined;
   if (mode === 'book') {
     const mapH = Math.max(280, Math.round(screenH * 0.44));
     return (
@@ -731,7 +757,11 @@ export function DuoHomeTop({ hotels, detailedHotels, trips, topPicks, onOpenHote
           <View style={{ flexDirection: 'row' }}>
             <TripMapTile hotels={hotels} trips={trips} tripId={firstTrip?.id} height={mapH} onOpen={onOpenTrips} flex={1} hotelCards />
           </View>
-          <NextFlightCard hotels={hotels} trips={trips} onOpen={onOpenTrips} fill />
+          {bookTrip && bookFlight ? (
+            <FlightIslandCard hotels={hotels} trip={bookTrip} next={bookFlight} onOpen={onOpenTrips} fill marginBottom={0} />
+          ) : (
+            <NextFlightCard hotels={hotels} trips={trips} onOpen={onOpenTrips} fill />
+          )}
         </View>
         <View style={{ flex: 1 }}>
           <View style={{ flexDirection: 'row' }}>

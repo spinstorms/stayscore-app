@@ -13,6 +13,7 @@ import type { TripCollection } from '../lib/store';
 import type { Hotel } from '../lib/types';
 import { ScoreRing } from './ScoreRing';
 import { BrandPlate } from './BrandPlate';
+import { readTripMeta } from '../lib/demoTrip';
 
 function sourceNames(h: Hotel): string[] {
   return (((h.verifiedGuest?.licensed as { sources?: { name: string }[] } | undefined)?.sources ?? []) as { name: string }[]).map((s) => s.name);
@@ -297,7 +298,7 @@ export function useHomeTrip(hotels: Hotel[], trips: TripCollection[], skip = 0, 
     if (!tripId) return;
     AsyncStorage.getItem('stayodds_trip_plan_meta_v2')
       .then((raw) => {
-        const m = raw ? JSON.parse(raw)?.[tripId] : null;
+        const m = readTripMeta(raw)[tripId];
         const start = m?.startDate ? new Date(`${m.startDate}T12:00:00`).getTime() : NaN;
         const days = Number.isFinite(start) ? Math.ceil((start - Date.now()) / 86400000) : null;
         setTripInfo({ days, flight: m?.arrivalLeg?.carrier || undefined, leg: m?.arrivalLeg?.mode === 'flight' ? m.arrivalLeg : undefined });

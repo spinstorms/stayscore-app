@@ -772,6 +772,8 @@ export function WorldMapScreen() {
     const saved = isShortlisted(hotel.id);
     const isOurs = isVisitedProperty(hotel);
     const isActive = selectedHotel?.id === hotel.id;
+    // in the narrow iPad side panel the buttons wrap onto two rows and fill them; carousel cards stay on one row
+    const grow = cardWidth ? null : { flexGrow: 1 };
 
     return (
       <View
@@ -799,16 +801,16 @@ export function WorldMapScreen() {
               </View>
               <Text
                 style={[styles.selectedTier, { color: isOurs ? '#C2410C' : '#9A3412' }]}
-                numberOfLines={1}
+                numberOfLines={2}
               >
                 {o.tierLabel}
               </Text>
             </View>
 
-            <Text style={styles.selectedTitle} numberOfLines={1}>
+            <Text style={styles.selectedTitle}>
               {hotel.name}
             </Text>
-            <Text style={styles.selectedLoc} numberOfLines={1}>
+            <Text style={styles.selectedLoc} numberOfLines={2}>
               {hotel.location}, {hotel.country}
             </Text>
           </View>
@@ -821,21 +823,21 @@ export function WorldMapScreen() {
           </View>
         </Pressable>
 
-        <View style={styles.actionRow}>
+        <View style={[styles.actionRow, cardWidth ? { flexWrap: 'nowrap' } : null]}>
           <Pressable accessibilityRole="button"
-            style={[styles.primaryBtn, { flex: 1 }]}
+            style={[styles.primaryBtn, cardWidth ? { flex: 1 } : { flexGrow: 1, minWidth: 160, alignItems: 'center', justifyContent: 'center' }]}
             onPress={() => {
               lightImpact();
               router.push({ pathname: '/hotel/[id]', params: { id: hotel.id } });
             }}
           >
-            <Text style={styles.primaryBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+            <Text style={styles.primaryBtnText} numberOfLines={1} adjustsFontSizeToFit={Boolean(cardWidth)} minimumFontScale={0.88}>
               {t('Full Breakdown →')}
             </Text>
           </Pressable>
 
           <Pressable accessibilityRole="button"
-            style={styles.secondaryBtn}
+            style={[styles.secondaryBtn, grow]}
             accessibilityLabel={
               process.env.EXPO_OS === 'ios' ? 'Open in Apple Maps' : 'Open in Google Maps'
             }
@@ -846,7 +848,7 @@ export function WorldMapScreen() {
           </Pressable>
 
           <Pressable accessibilityRole="button"
-            style={styles.secondaryBtn}
+            style={[styles.secondaryBtn, grow]}
             onPress={() => {
               lightImpact();
               pushToCompare(hotel.id);
@@ -858,7 +860,7 @@ export function WorldMapScreen() {
           </Pressable>
 
           <Pressable accessibilityRole="button"
-            style={[styles.secondaryBtn, saved && styles.savedBtnActive]}
+            style={[styles.secondaryBtn, grow, saved && styles.savedBtnActive]}
             onPress={() => handleSavePress(hotel)}
             accessibilityLabel={saved ? 'Manage saved trips' : 'Save hotel'}
           >
@@ -944,10 +946,10 @@ export function WorldMapScreen() {
               <Text style={styles.stayRowPct}>{pct != null ? `${pct}%` : '★'}</Text>
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.stayRowTitle} numberOfLines={1}>
+              <Text style={styles.stayRowTitle} numberOfLines={2}>
                 {hotel.name}
               </Text>
-              <Text style={styles.stayRowSub} numberOfLines={1}>
+              <Text style={styles.stayRowSub} numberOfLines={2}>
                 {hotel.location}, {hotel.country}
                 {hotel.brand ? ` • ${hotel.brand}` : ''}
               </Text>
@@ -1160,7 +1162,7 @@ export function WorldMapScreen() {
                     <Text style={{ color: '#FF8C5A', fontSize: 11, fontWeight: '800', letterSpacing: 0.6 }}>
                       {ao.scoreTrackLabel.toUpperCase()} · {active.brand || active.country}
                     </Text>
-                    <Text style={{ color: '#F5F2EC', fontSize: 12.5, fontWeight: '700', marginTop: 2 }} numberOfLines={1}>
+                    <Text style={{ color: '#F5F2EC', fontSize: 12.5, fontWeight: '700', marginTop: 2 }} numberOfLines={2}>
                       {active.standout || active.verdict || `${active.location}, ${active.country}`}
                     </Text>
                   </View>
@@ -1200,10 +1202,10 @@ export function WorldMapScreen() {
                           }}
                         >
                           <View style={{ flex: 1, paddingRight: 8 }}>
-                            <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '700' }} numberOfLines={1}>
+                            <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '700' }} numberOfLines={2}>
                               {h.name}
                             </Text>
-                            <Text style={{ color: 'rgba(255,255,255,0.62)', fontSize: 11 }} numberOfLines={1}>
+                            <Text style={{ color: 'rgba(255,255,255,0.62)', fontSize: 11 }} numberOfLines={2}>
                               {h.location}, {h.country}
                             </Text>
                           </View>
@@ -2090,7 +2092,9 @@ const styles = StyleSheet.create({
     letterSpacing: 0.7,
   },
   actionRow: {
+    // wraps in a narrow panel (iPad map), so "Full Breakdown" gets its own row instead of being cut off
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 7,
   },
   primaryBtn: {

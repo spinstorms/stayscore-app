@@ -37,6 +37,7 @@ import { GuideSheet, openGuide } from './GuideSheet';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SHOWCASE_TRIP_ID } from '../lib/store';
 import { TripSpotlightCarousel } from './TripSpotlightCarousel';
+import { readTripMeta } from '../lib/demoTrip';
 
 const guest = (h: Hotel) => h.verifiedGuest?.licensed?.normalized100 ?? 0;
 const SHOW = 24;
@@ -402,7 +403,7 @@ export function TripHome() {
     if (!focused) return;
     AsyncStorage.getItem('stayodds_trip_plan_meta_v2')
       .then((raw) => {
-        const meta = raw ? (JSON.parse(raw) as Record<string, { startDate?: string }>) : {};
+        const meta = readTripMeta(raw) as Record<string, { startDate?: string }>;
         const out: Record<string, string> = {};
         for (const [id, m] of Object.entries(meta || {})) if (m?.startDate) out[id] = m.startDate;
         setTripStarts(out);

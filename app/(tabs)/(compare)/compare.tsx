@@ -931,8 +931,8 @@ function CompareScreen() {
               borderColor: sc.border,
             }}
           >
-            <Text style={{ color: sc.sub, fontSize: 12.5, fontWeight: '700', flex: 1 }} numberOfLines={1}>
-              ✨ Curated Matchups (FS Jimbaran vs St. Regis, W Maldives vs Soneva Jani…)
+            <Text style={{ color: sc.sub, fontSize: 12.5, fontWeight: '700', flex: 1 }} numberOfLines={2}>
+              ✨ Curated Matchups: FS Jimbaran vs St. Regis, W Maldives vs Soneva Jani and more
             </Text>
             <Text style={{ color: sc.orange, fontSize: 12, fontWeight: '800', marginLeft: 8 }}>
               {showMatchups ? 'Hide ▴' : 'Show ▾'}
@@ -1511,9 +1511,10 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.bgWhite,
   },
   metricRowWin: { backgroundColor: Colors.emeraldSoft },
-  metricLabel: { fontSize: 12.5, color: Colors.inkSecondary, fontWeight: '600' },
-  metricValWrap: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  metricVal: { fontSize: 13, fontWeight: '800', color: Colors.inkPrimary },
+  metricLabel: { fontSize: 12.5, color: Colors.inkSecondary, fontWeight: '600', flexShrink: 0, maxWidth: '55%' },
+  // a long value (e.g. a critic's score with the publication) wraps onto more lines instead of running off the card
+  metricValWrap: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1, marginLeft: 10, justifyContent: 'flex-end' },
+  metricVal: { fontSize: 13, fontWeight: '800', color: Colors.inkPrimary, flexShrink: 1, textAlign: 'right' },
   metricValWin: { color: Colors.emerald },
 
   noteBox: {

@@ -57,6 +57,21 @@ export function withShowcaseDemo<M extends Record<string, TripPlanMeta>>(map: M)
   return { ...map, [SHOWCASE_ID]: merged };
 }
 
+/**
+ * The saved trip plans, read-only, with the example trip's flights filled in when the trip planner has not saved
+ * them yet (a new install), so Home shows the same example flight and dates as the planner. Saves nothing.
+ */
+export function readTripMeta(raw: string | null): Record<string, TripPlanMeta> {
+  let m: Record<string, TripPlanMeta> = {};
+  try {
+    const p = raw ? JSON.parse(raw) : {};
+    if (p && typeof p === 'object') m = p;
+  } catch {
+    m = {};
+  }
+  return withShowcaseDemo(m) ?? m;
+}
+
 // ---- Demo Live Activity: shown once, so people can see it working; clearly labelled DEMO and easy to end ----
 
 const DEMO_LIVE_KEY = 'stayodds_demo_live_v1';

@@ -109,3 +109,4 @@ Status 3 Dec 20:10: every item below now has its code (N1–N13, N15); only N14 
 
 ---
 
+- 4 Dec (OTA): `FlightIslandCard` in components/WideHome.tsx is the one flight trip card (laid out like the flight Live Activity), used on iPhone, iPad, Duo (book, half, folded) and Android tablets. Home readers of trip meta go through `readTripMeta()` (lib/demoTrip.ts), which fills in the example trip's flights read-only, so a new install shows them before the planner has saved anything. Checked on iPad Air and iPad Pro 13 (from a clean install); open/folded Duo and Android tablet layouts not yet looked at in a simulator.
