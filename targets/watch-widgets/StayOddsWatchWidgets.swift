@@ -119,7 +119,7 @@ struct TripComplicationView: View {
     case .accessoryRectangular:
       VStack(alignment: .leading, spacing: 1) {
         HStack {
-          Text("STAYODDS TRIP").font(.system(size: 9, weight: .heavy)).foregroundStyle(orange)
+          Text("STAYODDS TRIP").font(.system(size: 11, weight: .heavy)).foregroundStyle(orange)
           Spacer()
           if let score = trip?.tripScore {
             Text("\(score)%").font(.system(size: 12, weight: .black, design: .rounded))
@@ -176,13 +176,13 @@ struct HotelScoreComplicationView: View {
     case .accessoryRectangular:
       VStack(alignment: .leading, spacing: 1) {
         HStack {
-          Text("STAYODDS").font(.system(size: 9, weight: .heavy)).foregroundStyle(orange)
+          Text("STAYODDS").font(.system(size: 11, weight: .heavy)).foregroundStyle(orange)
           Spacer()
           Text(pct(top?.stayOdds)).font(.system(size: 13, weight: .black, design: .rounded))
         }
         Text(top?.name ?? "Save a hotel").font(.system(size: 13, weight: .bold)).lineLimit(1)
         Text("Guests \(pct(top?.guestScore)) · Critics \(pct(top?.criticScore))")
-          .font(.system(size: 10.5))
+          .font(.system(size: 11))
           .foregroundStyle(.secondary)
           .lineLimit(1)
       }
@@ -232,7 +232,7 @@ struct NextLegComplicationView: View {
             Image(uiImage: logo).resizable().scaledToFit().frame(height: 10)
               .padding(.horizontal, 4).padding(.vertical, 2).background(Capsule().fill(Color.white))
           } else {
-            Image(systemName: leg?.symbolName ?? "airplane").font(.system(size: 10, weight: .bold)).foregroundStyle(orange)
+            Image(systemName: leg?.symbolName ?? "airplane").font(.system(size: 11, weight: .bold)).foregroundStyle(orange)
           }
           Text(leg?.flightCode.isEmpty == false ? leg!.flightCode : (leg?.modeLabel.uppercased() ?? "NEXT LEG"))
             .font(.system(size: 11, weight: .black))
@@ -245,7 +245,7 @@ struct NextLegComplicationView: View {
         }
         Text(leg?.route ?? "Add travel in StayOdds").font(.system(size: 12.5, weight: .bold)).lineLimit(1)
         Text([leg?.dateLabel, leg?.departTime, leg?.seat.map { "Seat \($0)" }].compactMap { $0 }.joined(separator: " · "))
-          .font(.system(size: 10, weight: .semibold))
+          .font(.system(size: 11, weight: .semibold))
           .foregroundStyle(.secondary)
           .lineLimit(1)
       }
@@ -288,14 +288,14 @@ struct NearMeComplicationView: View {
     case .accessoryRectangular:
       VStack(alignment: .leading, spacing: 1) {
         HStack {
-          Image(systemName: "location.fill").font(.system(size: 9, weight: .bold)).foregroundStyle(orange)
-          Text("BEST NEAR YOU").font(.system(size: 9, weight: .heavy)).foregroundStyle(orange)
+          Image(systemName: "location.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(orange)
+          Text("BEST NEAR YOU").font(.system(size: 11, weight: .heavy)).foregroundStyle(orange)
           Spacer()
           Text(pct(top?.stayOdds)).font(.system(size: 13, weight: .black, design: .rounded))
         }
         Text(top?.name ?? "Open StayOdds nearby").font(.system(size: 13, weight: .bold)).lineLimit(1)
         Text(top.map { $0.location } ?? "Turn on location in StayOdds")
-          .font(.system(size: 10.5))
+          .font(.system(size: 11))
           .foregroundStyle(.secondary)
           .lineLimit(1)
       }

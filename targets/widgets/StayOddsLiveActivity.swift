@@ -168,7 +168,7 @@ private struct CodeBlock: View {
       }
       if let city {
         Text(city)
-          .font(.system(size: 10, weight: .semibold))
+          .font(.system(size: 11, weight: .semibold))
           .foregroundStyle(LiveBrand.sand)
           .lineLimit(1)
       }
@@ -218,7 +218,7 @@ private struct StatusPill: View {
   var color: Color = LiveBrand.coral
   var body: some View {
     Text(text.uppercased())
-      .font(.system(size: 9.5, weight: .black))
+      .font(.system(size: 11, weight: .black))
       .foregroundStyle(.white)
       .padding(.horizontal, 7).padding(.vertical, 3)
       .background(color, in: Capsule())
@@ -450,7 +450,7 @@ private struct FlightLockScreen: View {
             .foregroundStyle(LiveBrand.apricot)
         }
         Text([m.a.flightCode, m.a.tripName.replacingOccurrences(of: " · demo", with: "")].compactMap { $0 }.joined(separator: " · ").uppercased())
-          .font(.system(size: 10, weight: .heavy))
+          .font(.system(size: 11, weight: .heavy))
           .foregroundStyle(LiveBrand.apricot)
           .lineLimit(1)
         Spacer(minLength: 4)
@@ -465,7 +465,7 @@ private struct FlightLockScreen: View {
       HStack(alignment: .firstTextBaseline) {
         VStack(alignment: .leading, spacing: 0) {
           Text(m.beforeDeparture ? "DEPARTS IN" : "LANDS IN")
-            .font(.system(size: 9, weight: .heavy))
+            .font(.system(size: 11, weight: .heavy))
             .foregroundStyle(LiveBrand.sand)
           Text(timerInterval: Date()...max(Date(), m.beforeDeparture ? (m.depart ?? m.s.targetDate) : (m.arrive ?? m.s.targetDate)), countsDown: true)
             .font(.system(size: 20, weight: .black, design: .rounded))
@@ -518,13 +518,12 @@ private struct StayLockScreen: View {
       VStack(alignment: .leading, spacing: 3) {
         HStack(spacing: 5) {
           if m.isFlight, let logo = liveLogo(m.a.airlineLogoKey) {
-            Image(uiImage: logo).resizable().scaledToFit().frame(height: 10)
-              .padding(.horizontal, 5).padding(.vertical, 2).background(Capsule().fill(Color.white))
+            BareLogo(image: logo, height: 12)
           } else {
             Image(systemName: m.isFlight ? "airplane" : "car.fill")
-              .font(.system(size: 10, weight: .black))
+              .font(.system(size: 11, weight: .black))
           }
-          Text(m.a.tripName.uppercased()).font(.system(size: 10, weight: .heavy)).lineLimit(1)
+          Text(m.a.tripName.uppercased()).font(.system(size: 11, weight: .heavy)).lineLimit(1)
         }
         .foregroundStyle(LiveBrand.apricot)
         Text(m.a.title)
@@ -537,7 +536,7 @@ private struct StayLockScreen: View {
           .lineLimit(1)
         HStack(alignment: .firstTextBaseline, spacing: 6) {
           Text(m.s.statusLabel.uppercased())
-            .font(.system(size: 9, weight: .heavy))
+            .font(.system(size: 11, weight: .heavy))
             .foregroundStyle(LiveBrand.sand)
           Text(timerInterval: Date()...max(Date(), m.s.targetDate), countsDown: true)
             .font(.system(size: 18, weight: .black, design: .rounded))
@@ -565,42 +564,46 @@ private struct InfoCell: View {
   let value: String
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      Text(label).font(.system(size: 9, weight: .heavy)).foregroundStyle(LiveBrand.sand)
+      Text(label).font(.system(size: 11, weight: .heavy)).foregroundStyle(LiveBrand.sand)
       Text(value).font(.system(size: 24, weight: .black, design: .rounded)).foregroundStyle(.white).minimumScaleFactor(0.6).lineLimit(1)
     }
   }
 }
 
-/// Last 45 minutes before take-off: gate, seat and terminal big, boarding countdown.
+/// Last 45 minutes before take-off (approved 4 Dec, Apple way): the gate is the one big thing; seat, terminal and
+/// the countdown on one line beside it. Same header as the calm flight card.
 @available(iOS 16.2, *)
 private struct BoardingLockScreen: View {
   let m: LiveModel
+  private var flightNo: String { m.a.flightCode?.components(separatedBy: " · ").first ?? "" }
   var body: some View {
-    VStack(spacing: 9) {
-      HStack(spacing: 6) {
-        if let logo = liveLogo(m.a.airlineLogoKey) {
-          Image(uiImage: logo).resizable().scaledToFit().frame(height: 12)
-            .padding(.horizontal, 6).padding(.vertical, 3).background(Capsule().fill(Color.white))
-        } else {
-          Image(systemName: "airplane.departure").font(.system(size: 11, weight: .black)).foregroundStyle(LiveBrand.apricot)
-        }
-        Text("BOARDING · \(m.a.flightCode ?? "") · \(m.a.fromCode ?? "") → \(m.a.toCode ?? "")")
-          .font(.system(size: 10, weight: .heavy)).foregroundStyle(LiveBrand.apricot).lineLimit(1)
+    VStack(alignment: .leading, spacing: 10) {
+      HStack(spacing: 7) {
+        if let logo = liveLogo(m.a.airlineLogoKey) { BareLogo(image: logo, height: 14) }
+        Text(flightNo).font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.85))
+        Text("\(m.a.fromCode ?? "") → \(m.a.toCode ?? "")").font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.7))
         Spacer(minLength: 4)
-        StatusPill(text: m.isDemo ? "Demo" : "Boarding", color: LiveBrand.coral)
+        if m.isDemo { StatusPill(text: "Demo") }
+        StayOddsKey(size: 16)
       }
-      HStack(alignment: .top, spacing: 18) {
-        InfoCell(label: "GATE", value: m.s.gate ?? "—")
-        InfoCell(label: "SEAT", value: m.a.seat ?? "—")
-        if let term = m.a.terminal { InfoCell(label: "TERMINAL", value: term) }
-        Spacer()
-        VStack(alignment: .trailing, spacing: 0) {
-          Text("DEPARTS IN").font(.system(size: 9, weight: .heavy)).foregroundStyle(LiveBrand.sand)
-          Text(timerInterval: Date()...max(Date(), m.depart ?? m.s.targetDate), countsDown: true)
-            .font(.system(size: 24, weight: .black, design: .rounded)).foregroundStyle(LiveBrand.apricot).monospacedDigit()
+      HStack(alignment: .bottom) {
+        VStack(alignment: .leading, spacing: 0) {
+          Text("GATE").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white.opacity(0.75))
+          Text(m.s.gate ?? "—").font(.system(size: 40, weight: .black, design: .rounded)).foregroundStyle(LiveBrand.emerald)
+            .lineLimit(1).minimumScaleFactor(0.6)
+        }
+        Spacer(minLength: 8)
+        VStack(alignment: .trailing, spacing: 3) {
+          Text([m.a.seat.map { "Seat \($0)" }, m.a.terminal.map { "Terminal \($0)" }].compactMap { $0 }.joined(separator: " · "))
+            .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+          HStack(spacing: 5) {
+            Text("Departs in").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+            Text(timerInterval: Date()...max(Date(), m.depart ?? m.s.targetDate), countsDown: true)
+              .font(.system(size: 17, weight: .black, design: .rounded)).foregroundStyle(LiveBrand.amber).monospacedDigit()
+              .frame(maxWidth: 76, alignment: .trailing)
+          }
         }
       }
-      FlightPath(progress: 0, depart: m.depart, arrive: m.arrive, height: 20)
     }
     .padding(14)
   }
@@ -615,7 +618,7 @@ private struct LandedLockScreen: View {
       VStack(alignment: .leading, spacing: 3) {
         HStack(spacing: 5) {
           Image(systemName: "airplane.arrival").font(.system(size: 11, weight: .black))
-          Text("LANDED · \(m.a.flightCode ?? "")").font(.system(size: 10, weight: .heavy)).lineLimit(1)
+          Text("LANDED · \(m.a.flightCode ?? "")").font(.system(size: 11, weight: .heavy)).lineLimit(1)
         }
         .foregroundStyle(LiveBrand.emerald)
         Text("Welcome to \(m.a.toCity ?? m.a.toCode ?? "")")
@@ -625,7 +628,7 @@ private struct LandedLockScreen: View {
             .font(.system(size: 12, weight: .semibold)).foregroundStyle(LiveBrand.peach).lineLimit(1)
         }
         HStack(spacing: 5) {
-          Image(systemName: "location.fill").font(.system(size: 10, weight: .bold))
+          Image(systemName: "location.fill").font(.system(size: 11, weight: .bold))
           Text(m.a.title.contains("→") ? "Tap for directions to your hotel" : "\(m.a.title)\(m.s.stayOdds.map { " · \($0)%" } ?? "") · tap for directions")
             .font(.system(size: 11.5, weight: .bold)).lineLimit(1)
         }
@@ -647,7 +650,7 @@ private struct NightsLockScreen: View {
     VStack(alignment: .leading, spacing: 6) {
       HStack(spacing: 6) {
         Image(systemName: "moon.stars.fill").font(.system(size: 11, weight: .black)).foregroundStyle(LiveBrand.apricot)
-        Text("NIGHT \(i) OF \(n) · \(m.a.tripName.uppercased())").font(.system(size: 10, weight: .heavy)).foregroundStyle(LiveBrand.apricot).lineLimit(1)
+        Text("NIGHT \(i) OF \(n) · \(m.a.tripName.uppercased())").font(.system(size: 11, weight: .heavy)).foregroundStyle(LiveBrand.apricot).lineLimit(1)
         Spacer()
         if let odds = m.s.stayOdds { StatusPill(text: "\(odds)% StayOdds") }
       }
@@ -660,7 +663,7 @@ private struct NightsLockScreen: View {
         }
         Spacer()
         VStack(alignment: .trailing, spacing: 0) {
-          Text(m.s.statusLabel.uppercased()).font(.system(size: 9, weight: .heavy)).foregroundStyle(LiveBrand.sand)
+          Text(m.s.statusLabel.uppercased()).font(.system(size: 11, weight: .heavy)).foregroundStyle(LiveBrand.sand)
           Text(timerInterval: Date()...max(Date(), m.s.targetDate), countsDown: true)
             .font(.system(size: 18, weight: .black, design: .rounded)).foregroundStyle(.white).monospacedDigit()
         }
@@ -679,7 +682,7 @@ private struct CheckInLockScreen: View {
     VStack(alignment: .leading, spacing: 5) {
       HStack(spacing: 6) {
         Image(systemName: "key.fill").font(.system(size: 11, weight: .black)).foregroundStyle(LiveBrand.apricot)
-        Text("CHECK-IN · \(m.a.tripName.uppercased())").font(.system(size: 10, weight: .heavy)).foregroundStyle(LiveBrand.apricot).lineLimit(1)
+        Text("CHECK-IN · \(m.a.tripName.uppercased())").font(.system(size: 11, weight: .heavy)).foregroundStyle(LiveBrand.apricot).lineLimit(1)
         Spacer(minLength: 4)
         if let odds = m.s.stayOdds {
           Text("\(odds)%")
@@ -702,7 +705,7 @@ private struct CheckInLockScreen: View {
       if n > 0 {
         HStack(spacing: 4) {
           ForEach(0..<min(n, 10), id: \.self) { _ in Circle().fill(Color.white.opacity(0.6)).frame(width: 5, height: 5) }
-          Text("\(n) \(n == 1 ? "night" : "nights")").font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.75))
+          Text("\(n) \(n == 1 ? "night" : "nights")").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.75))
         }
       }
     }
@@ -762,7 +765,7 @@ struct StayOddsTripLiveActivity: Widget {
         DynamicIslandExpandedRegion(.trailing) {
           if cplus, !landLocal.isEmpty {
             VStack(alignment: .trailing, spacing: 3) {
-              Text("LANDS").font(.system(size: 8, weight: .heavy)).foregroundStyle(LiveBrand.sand)
+              Text("LANDS").font(.system(size: 11, weight: .heavy)).foregroundStyle(LiveBrand.sand)
               FlapText(text: landLocal, size: 15)
             }
             .padding(.trailing, 4).padding(.top, 4)
@@ -774,7 +777,7 @@ struct StayOddsTripLiveActivity: Widget {
               Text("\(odds)%")
                 .font(.system(size: 24, weight: .black, design: .rounded))
                 .foregroundStyle(LiveBrand.apricot)
-              Text("STAYODDS").font(.system(size: 8, weight: .heavy)).foregroundStyle(LiveBrand.sand)
+              Text("STAYODDS").font(.system(size: 11, weight: .heavy)).foregroundStyle(LiveBrand.sand)
             }
           }
         }
@@ -782,7 +785,7 @@ struct StayOddsTripLiveActivity: Widget {
           if cplus {
             VStack(alignment: .leading, spacing: 1) {
               Text([m.a.flightCode?.components(separatedBy: " · ").first, m.a.toCity.map { "TO \($0)" }, m.isDemo ? "DEMO" : nil].compactMap { $0 }.joined(separator: " · ").uppercased())
-                .font(.system(size: 9.5, weight: .heavy)).foregroundStyle(LiveBrand.amber).lineLimit(1)
+                .font(.system(size: 11, weight: .heavy)).foregroundStyle(LiveBrand.amber).lineLimit(1)
               Text("\(m.a.fromCode ?? "") → \(m.a.toCode ?? "")")
                 .font(.system(size: 20, weight: .black)).foregroundStyle(.white).lineLimit(1)
               if let hotel = m.a.hotelName, let odds = m.s.stayOdds {
@@ -792,7 +795,7 @@ struct StayOddsTripLiveActivity: Widget {
                     BareLogo(image: logo, height: 10)
                   }
                   (Text("\(hotel) · ").foregroundColor(LiveBrand.sand) + Text("\(odds)%").foregroundColor(LiveBrand.apricot))
-                    .font(.system(size: 10, weight: .bold)).lineLimit(1)
+                    .font(.system(size: 11, weight: .bold)).lineLimit(1)
                 }
               }
             }
@@ -825,7 +828,7 @@ struct StayOddsTripLiveActivity: Widget {
               if let home = m.s.homeArrive {
                 Text(home).font(.system(size: 11, weight: .bold)).foregroundStyle(LiveBrand.peach).lineLimit(1)
               } else if m.s.hasStarlink {
-                Text("Starlink").font(.system(size: 10, weight: .bold)).foregroundStyle(LiveBrand.emerald)
+                Text("Starlink").font(.system(size: 11, weight: .bold)).foregroundStyle(LiveBrand.emerald)
               }
             }
           }
@@ -864,7 +867,7 @@ struct StayOddsTripLiveActivity: Widget {
           // the minutes ("1h" over "29m"); without fresh pushes (offline in the air) it falls back below
           VStack(alignment: .trailing, spacing: -2) {
             Text("\(h)h").font(.system(size: 15, weight: .black, design: .rounded)).foregroundStyle(tint)
-            Text("\(mins)m").font(.system(size: 10, weight: .heavy, design: .rounded)).foregroundStyle(LiveBrand.sand)
+            Text("\(mins)m").font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(LiveBrand.sand)
           }
           .monospacedDigit()
           .lineLimit(1)
@@ -890,7 +893,7 @@ struct StayOddsTripLiveActivity: Widget {
               .foregroundStyle(tint)
           }
           Text(timerInterval: Date()...goal, countsDown: true)
-            .font(.system(size: 8.5, weight: .bold, design: .rounded))
+            .font(.system(size: 9.5, weight: .bold, design: .rounded)) // island compact: the one small line Apple allows ("sparingly")
             .foregroundStyle(LiveBrand.sand)
             .multilineTextAlignment(.trailing)
         }
@@ -909,7 +912,7 @@ struct StayOddsTripLiveActivity: Widget {
           PhotoRing(m: m, size: 22, line: 2.5, showLogo: true)
         } else if let d = m.depart, let r = m.arrive, r > d {
           ProgressView(timerInterval: d...r, countsDown: false) { EmptyView() } currentValueLabel: {
-            Image(systemName: "airplane").font(.system(size: 9, weight: .black)).foregroundStyle(.white)
+            Image(systemName: "airplane").font(.system(size: 11, weight: .black)).foregroundStyle(.white)
           }
           .progressViewStyle(.circular)
           .tint(LiveBrand.coral)

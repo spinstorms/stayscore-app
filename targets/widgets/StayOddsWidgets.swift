@@ -20,18 +20,9 @@ private struct StayOddsLogoMark: View {
   var light: Bool = true
   var height: CGFloat = 14
 
+  // HIG: the key mark alone, a little bigger than the old wordmark row so it reads
   var body: some View {
-    if let uiImg = loadBundleUIImage(light ? "stayodds-logo-white" : "stayodds-logo", ext: "png") {
-      Image(uiImage: uiImg)
-        .resizable()
-        .keepColoursWhenTinted()
-        .aspectRatio(contentMode: .fit)
-        .frame(height: height)
-    } else {
-      Text("STAYODDS")
-        .font(.system(size: 10, weight: .black))
-        .foregroundStyle(light ? .white : Brand.coral)
-    }
+    StayOddsKeyMark(size: height + 4)
   }
 }
 
@@ -94,26 +85,15 @@ private struct PhotoBackdrop: View {
   }
 }
 
-/// The hotel brand's own logo on a small white tile.
+/// The hotel brand's own logo, straight on the photo (HIG: no container); on a light widget it keeps its colours.
 private struct BrandLogoChip: View {
   let logoKey: String?
   var height: CGFloat = 20
+  var onPhoto: Bool = true
 
   var body: some View {
     if let img = SharedArtwork.logo(logoKey) {
-      // size the plate to the logo itself, so a wide plate never hides a small logo
-      let aspect = img.size.height > 0 ? img.size.width / img.size.height : 3
-      let w = min(height * aspect, height * 4.2)
-      Image(uiImage: img)
-        .resizable()
-        .interpolation(.high)
-        .keepColoursWhenTinted()
-        .aspectRatio(contentMode: .fit)
-        .frame(width: w, height: w / max(aspect, 0.1))
-        .padding(.horizontal, 5)
-        .padding(.vertical, 3)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 6))
-        .accessibilityHidden(true)
+      BareMark(image: img, height: height, onPhoto: onPhoto)
     }
   }
 }
@@ -127,7 +107,7 @@ private struct ScoreBar: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
       HStack {
-        Text(title).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(light ? .white.opacity(0.85) : .secondary)
+        Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(light ? .white.opacity(0.85) : .secondary)
         Spacer()
         Text(value).font(.system(size: 11, weight: .black, design: .rounded)).foregroundStyle(light ? .white : .primary)
       }
@@ -223,22 +203,25 @@ private struct WFlap: View {
   }
 }
 
-/// StayOdds key + wordmark for C+ headers.
+/// The StayOdds key mark on its own: HIG says a small logo is all a widget needs (no app icon, no wordmark row).
 private struct CPlusMark: View {
   var size: CGFloat = 12
   var wordmark: Bool = true
   var body: some View {
-    HStack(spacing: 5) {
-      if let key = loadBundleUIImage("stayodds-logo", ext: "png") {
-        Image(uiImage: key).resizable().keepColoursWhenTinted().scaledToFit()
-          .frame(width: size * 1.6, height: size * 1.6)
-          .clipShape(RoundedRectangle(cornerRadius: size * 0.45))
-      }
-      if wordmark {
-        (Text("StayOdds").foregroundColor(.white) + Text(".").foregroundColor(Brand.apricot))
-          .font(.system(size: size, weight: .heavy))
-          .shadow(color: .black.opacity(0.45), radius: 3)
-      }
+    StayOddsKeyMark(size: size * 1.4)
+  }
+}
+
+private struct StayOddsKeyMark: View {
+  var size: CGFloat = 16
+  var body: some View {
+    if let key = loadBundleUIImage("stayodds-key", ext: "png") {
+      Image(uiImage: key).resizable().keepColoursWhenTinted().scaledToFit()
+        .frame(width: size, height: size)
+        .shadow(color: .black.opacity(0.35), radius: 2)
+        .accessibilityLabel("StayOdds")
+    } else {
+      Image(systemName: "key.fill").font(.system(size: size * 0.8, weight: .bold)).foregroundStyle(Brand.coral)
     }
   }
 }
@@ -336,11 +319,11 @@ struct TripFlipper: View {
     if total > 1 {
       HStack(spacing: 4) {
         Button(intent: CycleTripIntent(step: -1)) {
-          Image(systemName: "chevron.left").font(.system(size: 10, weight: .black))
+          Image(systemName: "chevron.left").font(.system(size: 11, weight: .black))
         }.buttonStyle(.plain)
-        Text("\(index + 1)/\(total)").font(.system(size: 9.5, weight: .heavy, design: .rounded))
+        Text("\(index + 1)/\(total)").font(.system(size: 11, weight: .heavy, design: .rounded))
         Button(intent: CycleTripIntent(step: 1)) {
-          Image(systemName: "chevron.right").font(.system(size: 10, weight: .black))
+          Image(systemName: "chevron.right").font(.system(size: 11, weight: .black))
         }.buttonStyle(.plain)
       }
       .foregroundStyle(.white)
@@ -380,12 +363,12 @@ struct TripCountdownWidgetView: View {
             Text(entry.trip?.daysUntil.map { "\($0)d" } ?? "\(entry.trip?.stopCount ?? 0)")
               .font(.system(size: 16, weight: .black, design: .rounded))
             Text(entry.trip?.daysUntil != nil ? "TRIP" : "STOPS")
-              .font(.system(size: 8, weight: .bold))
+              .font(.system(size: 11, weight: .bold))
           }
         }
       case .accessoryRectangular:
         VStack(alignment: .leading, spacing: 2) {
-          Text("STAYODDS TRIP").font(.system(size: 9, weight: .heavy)).foregroundStyle(.secondary)
+          Text("STAYODDS TRIP").font(.system(size: 11, weight: .heavy)).foregroundStyle(.secondary)
           Text(entry.trip?.name ?? "Plan a Trip").font(.system(size: 13, weight: .bold)).lineLimit(1)
           if let days = entry.trip?.daysUntil {
             Text("In \(days) days · \(entry.trip?.stopCount ?? 0) stops").font(.system(size: 11))
@@ -409,7 +392,7 @@ struct TripCountdownWidgetView: View {
             if let days = entry.trip?.daysUntil {
               VStack(alignment: .trailing, spacing: 3) {
                 WFlap(text: "\(days)", size: 18)
-                Text("DAYS TO GO").font(.system(size: 8, weight: .heavy)).foregroundStyle(CPlus.amber)
+                Text("DAYS TO GO").font(.system(size: 11, weight: .heavy)).foregroundStyle(CPlus.amber)
               }
             }
           }
@@ -418,7 +401,7 @@ struct TripCountdownWidgetView: View {
             VStack(spacing: 4) {
               ForEach(Array(stops.enumerated()), id: \.element.id) { idx, stop in
                 HStack(spacing: 6) {
-                  Text("\(idx + 1)").font(.system(size: 9.5, weight: .black)).foregroundStyle(Brand.espresso)
+                  Text("\(idx + 1)").font(.system(size: 11, weight: .black)).foregroundStyle(Brand.espresso)
                     .frame(width: 15, height: 15).modifier(AccentSafeFill(color: Brand.apricot, shape: .circle))
                   Text(stop.name).font(.system(size: 12, weight: .bold)).foregroundStyle(.white).lineLimit(1)
                   Spacer()
@@ -453,12 +436,12 @@ struct TripCountdownWidgetView: View {
             VStack(alignment: .trailing, spacing: 2) {
               if let score = entry.trip?.tripScore {
                 Text("\(score)%").font(.system(size: 26, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot)
-                Text("TRIP SCORE").font(.system(size: 8, weight: .heavy)).foregroundStyle(.white.opacity(0.85))
+                Text("TRIP SCORE").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white.opacity(0.85))
               }
               if let days = entry.trip?.daysUntil {
                 HStack(spacing: 5) {
                   WFlap(text: "\(days)", size: 14)
-                  Text("DAYS").font(.system(size: 8, weight: .heavy)).foregroundStyle(CPlus.amber)
+                  Text("DAYS").font(.system(size: 11, weight: .heavy)).foregroundStyle(CPlus.amber)
                 }
               }
             }
@@ -467,12 +450,12 @@ struct TripCountdownWidgetView: View {
           VStack(spacing: 5) {
             ForEach(Array((entry.trip?.stops ?? []).prefix(4).enumerated()), id: \.element.id) { idx, stop in
               HStack(spacing: 7) {
-                Text("\(idx + 1)").font(.system(size: 9.5, weight: .black)).foregroundStyle(Brand.espresso)
+                Text("\(idx + 1)").font(.system(size: 11, weight: .black)).foregroundStyle(Brand.espresso)
                   .frame(width: 16, height: 16).modifier(AccentSafeFill(color: Brand.apricot, shape: .circle))
                 VStack(alignment: .leading, spacing: 0) {
                   Text(stop.name).font(.system(size: 12.5, weight: .bold)).foregroundStyle(.white).lineLimit(1)
                   Text([stop.checkInLabel, "\(stop.nights)n", stop.location].compactMap { $0 }.joined(separator: " · "))
-                    .font(.system(size: 9.5, weight: .medium)).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
+                    .font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
                 }
                 Spacer()
                 BrandLogoChip(logoKey: stop.logoKey, height: 14)
@@ -493,13 +476,13 @@ struct TripCountdownWidgetView: View {
                 Text("NEXT · \(legLine(leg))").font(.system(size: 11, weight: .bold)).foregroundStyle(.white).lineLimit(1)
                 Spacer()
                 if let d = leg.departureDate, d > entry.date {
-                  Text(d, style: .relative).font(.system(size: 10.5, weight: .heavy)).foregroundStyle(Brand.apricot).multilineTextAlignment(.trailing)
+                  Text(d, style: .relative).font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot).multilineTextAlignment(.trailing)
                 } else if let when = leg.dateLabel {
-                  Text(when).font(.system(size: 10.5, weight: .bold)).foregroundStyle(.white.opacity(0.85))
+                  Text(when).font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.85))
                 }
               }
               if let landing = leg.landingLine {
-                Text(landing).font(.system(size: 10, weight: .bold)).foregroundStyle(Brand.apricot).lineLimit(1)
+                Text(landing).font(.system(size: 11, weight: .bold)).foregroundStyle(Brand.apricot).lineLimit(1)
               }
             }
             .padding(.horizontal, 8).padding(.vertical, 6)
@@ -507,7 +490,7 @@ struct TripCountdownWidgetView: View {
           }
           if let top = entry.trip?.topRated {
             HStack(spacing: 6) {
-              Text("TOP-RATED IN \(top.country.uppercased())").font(.system(size: 8.5, weight: .heavy)).foregroundStyle(Brand.apricot)
+              Text("TOP-RATED IN \(top.country.uppercased())").font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot)
               Text(top.name).font(.system(size: 11, weight: .bold)).foregroundStyle(.white).lineLimit(1)
               Spacer()
               Text(pct(top.stayOdds)).font(.system(size: 11, weight: .black)).foregroundStyle(.white)
@@ -545,7 +528,7 @@ struct TripCountdownWidgetView: View {
           HStack(alignment: .lastTextBaseline, spacing: 4) {
             if let days = entry.trip?.daysUntil {
               WFlap(text: "\(days)", size: 22)
-              Text(days == 1 ? "DAY TO GO" : "DAYS TO GO").font(.system(size: 9, weight: .heavy)).foregroundStyle(CPlus.amber)
+              Text(days == 1 ? "DAY TO GO" : "DAYS TO GO").font(.system(size: 11, weight: .heavy)).foregroundStyle(CPlus.amber)
             } else {
               Text("\(entry.trip?.stopCount ?? 0)").font(.system(size: 27, weight: .black, design: .rounded)).foregroundStyle(.white)
               Text("stops").font(.system(size: 11, weight: .bold)).foregroundStyle(Brand.apricot)
@@ -761,7 +744,7 @@ struct PinnedHotelWidgetView: View {
     VStack(alignment: .leading, spacing: family == .systemMedium ? 5 : 8) {
       HStack(spacing: 6) {
         if entry.style == .minimal {
-          Text("STAYODDS").font(.system(size: 9, weight: .black)).foregroundStyle(Brand.coral)
+          Text("STAYODDS").font(.system(size: 11, weight: .black)).foregroundStyle(Brand.coral)
         } else {
           StayOddsLogoMark(light: onPhoto, height: 12)
         }
@@ -778,7 +761,7 @@ struct PinnedHotelWidgetView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Previous hotel")
             Text("\(entry.index + 1)/\(entry.total)")
-              .font(.system(size: 9.5, weight: .bold, design: .rounded))
+              .font(.system(size: 11, weight: .bold, design: .rounded))
               .foregroundStyle(sub)
             Button(intent: CycleShortlistIntent(step: 1, widgetKey: entry.widgetKey, showing: h.id)) {
               Image(systemName: "chevron.right")
@@ -791,7 +774,7 @@ struct PinnedHotelWidgetView: View {
             .accessibilityLabel("Next hotel")
           }
         } else if entry.style != .minimal {
-          BrandLogoChip(logoKey: h.logoKey, height: 16)
+          BrandLogoChip(logoKey: h.logoKey, height: 16, onPhoto: onPhoto)
         }
       }
       Spacer(minLength: 0)
@@ -808,7 +791,7 @@ struct PinnedHotelWidgetView: View {
             .foregroundStyle(ink)
             .lineLimit(2)
           Text(h.location.isEmpty ? h.country : h.location)
-            .font(.system(size: 10.5, weight: .semibold))
+            .font(.system(size: 11, weight: .semibold))
             .foregroundStyle(sub)
             .lineLimit(1)
         }
@@ -848,7 +831,7 @@ struct PinnedHotelWidgetView: View {
             }
             Spacer()
             if let gap = h.gapLabel {
-              Text(gap).font(.system(size: 10.5, weight: .bold)).foregroundStyle(ink)
+              Text(gap).font(.system(size: 11, weight: .bold)).foregroundStyle(ink)
                 .padding(.horizontal, 8).padding(.vertical, 3)
                 .background(onPhoto ? Color.black.opacity(0.5) : Brand.espresso.opacity(0.08), in: Capsule())
             }
@@ -916,7 +899,7 @@ struct ShortlistWatchlistView: View {
   var body: some View {
     if family == .accessoryRectangular {
       VStack(alignment: .leading, spacing: 1) {
-        Text("STAYODDS WATCHLIST").font(.system(size: 9, weight: .heavy))
+        Text("STAYODDS WATCHLIST").font(.system(size: 11, weight: .heavy))
         ForEach(Array(entry.hotels.prefix(2))) { h in
           Text("\(h.name) \(pct(h.stayOdds))").font(.system(size: 12, weight: .bold)).lineLimit(1)
         }
@@ -973,7 +956,7 @@ struct ShortlistWatchlistView: View {
     VStack(alignment: .leading, spacing: 5) {
       HStack(spacing: 5) {
         StayOddsLogoMark(light: true, height: 10)
-        Text("WATCHLIST").font(.system(size: 8.5, weight: .heavy)).foregroundStyle(Brand.apricot)
+        Text("WATCHLIST").font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot)
       }
       Spacer(minLength: 0)
       ForEach(Array(entry.hotels.prefix(3))) { h in
@@ -1003,22 +986,22 @@ struct ShortlistWatchlistView: View {
       HStack {
         HStack(spacing: 6) {
           StayOddsLogoMark(light: true, height: 12)
-          Text("· WATCHLIST").font(.system(size: 9.5, weight: .heavy)).foregroundStyle(Brand.apricot)
+          Text("· WATCHLIST").font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot)
         }
         Spacer()
-        Text("Compare →").font(.system(size: 10.5, weight: .bold)).foregroundStyle(.white)
+        Text("Compare →").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
       }
       VStack(spacing: 6) {
         ForEach(Array(entry.hotels.prefix(limit))) { h in
           HStack {
             VStack(alignment: .leading, spacing: 1) {
               Text(h.name).font(.system(size: 12.5, weight: .bold)).foregroundStyle(.white).lineLimit(1)
-              Text(h.country).font(.system(size: 10, weight: .medium)).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
+              Text(h.country).font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
             }
             Spacer()
             BrandLogoChip(logoKey: h.logoKey, height: 16)
             if let gap = h.gapLabel, family == .systemLarge {
-              Text(gap).font(.system(size: 9.5, weight: .bold)).foregroundStyle(.white.opacity(0.8))
+              Text(gap).font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.8))
             }
             Text(h.stayOdds.map { "\($0)%" } ?? "—")
               .font(.system(size: 12, weight: .black, design: .rounded))
@@ -1090,7 +1073,7 @@ struct LatestFilmedView: View {
         }
       }
       Spacer()
-      Text("NEW FILM").font(.system(size: 9, weight: .heavy)).foregroundStyle(Brand.apricot)
+      Text("NEW FILM").font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot)
       Text(f.title)
         .font(.system(size: 14, weight: .black))
         .foregroundStyle(.white)
@@ -1098,7 +1081,7 @@ struct LatestFilmedView: View {
         .lineLimit(2)
       HStack(spacing: 4) {
         Image(systemName: "play.circle.fill").font(.system(size: 12)).foregroundStyle(Brand.coral)
-        Text("Watch on StayOdds").font(.system(size: 10.5, weight: .bold)).foregroundStyle(.white.opacity(0.92))
+        Text("Watch on StayOdds").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.92))
       }
     }
     .padding(14)
@@ -1152,7 +1135,7 @@ struct HeadToHeadView: View {
     if family == .accessoryRectangular, let pair = entry.pair {
       let aWins = (pair.a.stayOdds ?? 0) >= (pair.b.stayOdds ?? 0)
       VStack(alignment: .leading, spacing: 1) {
-        Text("HEAD-TO-HEAD").font(.system(size: 9, weight: .heavy))
+        Text("HEAD-TO-HEAD").font(.system(size: 11, weight: .heavy))
         Text("\(pair.a.name) \(pct(pair.a.stayOdds))\(aWins ? " ✓" : "")").font(.system(size: 12, weight: .bold)).lineLimit(1)
         Text("\(pair.b.name) \(pct(pair.b.stayOdds))\(aWins ? "" : " ✓")").font(.system(size: 12, weight: .bold)).lineLimit(1)
       }
@@ -1174,17 +1157,17 @@ struct HeadToHeadView: View {
     return VStack(alignment: .leading, spacing: 3) {
       HStack(spacing: 5) {
         StayOddsLogoMark(light: true, height: 10)
-        Text("HEAD-TO-HEAD").font(.system(size: 8.5, weight: .heavy)).foregroundStyle(Brand.apricot)
+        Text("HEAD-TO-HEAD").font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot)
       }
       Spacer(minLength: 0)
       Text(pct(win.stayOdds)).font(.system(size: 24, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot)
       Text(win.name).font(.system(size: 11.5, weight: .black)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8)
       HStack(spacing: 4) {
-        Text("VS").font(.system(size: 8, weight: .black)).foregroundStyle(.white.opacity(0.75))
-        Text("\(lose.name) \(pct(lose.stayOdds))").font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+        Text("VS").font(.system(size: 11, weight: .black)).foregroundStyle(.white.opacity(0.75))
+        Text("\(lose.name) \(pct(lose.stayOdds))").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
       }
       if lead > 0 {
-        Text("+\(lead) pts ahead").font(.system(size: 9, weight: .heavy)).foregroundStyle(.white)
+        Text("+\(lead) pts ahead").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
           .padding(.horizontal, 6).padding(.vertical, 2)
           .modifier(AccentSafeFill(color: Brand.coral, shape: .capsule))
       }
@@ -1246,7 +1229,7 @@ struct HeadToHeadView: View {
         .minimumScaleFactor(0.8)
         .multilineTextAlignment(.leading)
       if winner && lead > 0 {
-        Text("+\(lead) pts ahead").font(.system(size: 9.5, weight: .heavy)).foregroundStyle(.white)
+        Text("+\(lead) pts ahead").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
           .padding(.horizontal, 6).padding(.vertical, 2)
           .modifier(AccentSafeFill(color: Brand.coral, shape: .capsule))
       }
@@ -1331,7 +1314,7 @@ struct NextLegView: View {
           }
         case .accessoryRectangular:
           VStack(alignment: .leading, spacing: 1) {
-            Label(leg.modeLabel.uppercased(), systemImage: leg.symbolName).font(.system(size: 10, weight: .heavy))
+            Label(leg.modeLabel.uppercased(), systemImage: leg.symbolName).font(.system(size: 11, weight: .heavy))
             Text(legLine(leg)).font(.system(size: 13, weight: .bold)).lineLimit(1)
             if let d = leg.departureDate, d > entry.date {
               Text(d, style: .relative).font(.system(size: 11, weight: .semibold))
@@ -1356,17 +1339,17 @@ struct NextLegView: View {
             HStack(alignment: .center, spacing: 8) {
               VStack(alignment: .leading, spacing: 1) {
                 Text([leg.flightCode == leg.modeLabel ? leg.modeLabel : leg.flightCode, leg.dateLabel].compactMap { $0 }.joined(separator: " · ").uppercased())
-                  .font(.system(size: 9, weight: .heavy)).foregroundStyle(CPlus.amber).lineLimit(1)
+                  .font(.system(size: 11, weight: .heavy)).foregroundStyle(CPlus.amber).lineLimit(1)
                 Text(leg.route).font(.system(size: family == .systemSmall ? 17 : 22, weight: .black)).foregroundStyle(.white)
                   .lineLimit(1).minimumScaleFactor(0.7)
                 if family != .systemSmall, let landing = leg.landingLine {
-                  Text(landing).font(.system(size: 10, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+                  Text(landing).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
                 }
               }
               if family != .systemSmall, let t = leg.departTime {
                 Spacer(minLength: 4)
                 VStack(alignment: .trailing, spacing: 3) {
-                  Text("DEPARTS").font(.system(size: 8, weight: .heavy)).foregroundStyle(.white.opacity(0.75))
+                  Text("DEPARTS").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white.opacity(0.75))
                   WFlap(text: t, size: 17)
                 }
               }
@@ -1376,12 +1359,12 @@ struct NextLegView: View {
             if family == .systemSmall {
               if let t = leg.departTime { WFlap(text: t, size: 18) }
               if let d = leg.departureDate, d > entry.date {
-                Text(d, style: .relative).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.white.opacity(0.9)).lineLimit(1)
+                Text(d, style: .relative).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.9)).lineLimit(1)
               }
             } else {
               HStack(spacing: 8) {
-                if let seat = leg.seat { Text("Seat \(seat)").font(.system(size: 10.5, weight: .bold)).foregroundStyle(.white.opacity(0.85)) }
-                if let term = leg.terminal { Text("T\(term)").font(.system(size: 10.5, weight: .bold)).foregroundStyle(.white.opacity(0.85)) }
+                if let seat = leg.seat { Text("Seat \(seat)").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.85)) }
+                if let term = leg.terminal { Text("T\(term)").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.85)) }
                 Spacer()
                 if let d = leg.departureDate, d > entry.date {
                   Text(d, style: .relative).font(.system(size: 11, weight: .heavy)).foregroundStyle(CPlus.amber).multilineTextAlignment(.trailing)
@@ -1400,7 +1383,7 @@ struct NextLegView: View {
           Text("Add a flight in StayOdds")
         case .accessoryRectangular:
           VStack(alignment: .leading) {
-            Text("STAYODDS").font(.system(size: 10, weight: .heavy))
+            Text("STAYODDS").font(.system(size: 11, weight: .heavy))
             Text("Add flights or transfers to your trip").font(.system(size: 12, weight: .semibold)).lineLimit(2)
           }
         default:
@@ -1482,7 +1465,7 @@ struct TopPickView: View {
         .gaugeStyle(.accessoryCircularCapacity)
       case .accessoryRectangular:
         VStack(alignment: .leading, spacing: 1) {
-          Text("STAYODDS · TOP PICK").font(.system(size: 9.5, weight: .heavy))
+          Text("STAYODDS · TOP PICK").font(.system(size: 11, weight: .heavy))
           Text(h?.name ?? "Shortlist a hotel").font(.system(size: 13, weight: .bold)).lineLimit(1)
           Text([h?.stayOdds.map { "\($0)%" }, h?.guestScore.map { "Guests \($0)" }].compactMap { $0 }.joined(separator: " · "))
             .font(.system(size: 11, weight: .semibold))
@@ -1492,11 +1475,12 @@ struct TopPickView: View {
       default:
         // StandBy and the Home Screen: the score, big
         VStack(alignment: .leading, spacing: 2) {
-          Text("STAYODDS").font(.system(size: 9, weight: .heavy)).foregroundStyle(Brand.apricot)
+          Text("STAYODDS").font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot)
           Spacer()
           Text(pct(h?.stayOdds)).font(.system(size: 44, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot)
             .minimumScaleFactor(0.6)
-          Text(h?.name ?? "Shortlist a hotel").font(.system(size: 13, weight: .black)).foregroundStyle(.white).lineLimit(2)
+          // StandBy and CarPlay scale this small widget up: Apple asks for big, glanceable text there
+          Text(h?.name ?? "Shortlist a hotel").font(.system(size: 16, weight: .black)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.75)
         }
         .padding(14)
       }
@@ -1662,7 +1646,7 @@ struct NearMeView: View {
         .gaugeStyle(.accessoryCircularCapacity)
       case .accessoryRectangular:
         VStack(alignment: .leading, spacing: 1) {
-          Label("BEST NEAR YOU", systemImage: "location.fill").font(.system(size: 9.5, weight: .heavy))
+          Label("BEST NEAR YOU", systemImage: "location.fill").font(.system(size: 11, weight: .heavy))
           Text(top?.name ?? "Open StayOdds").font(.system(size: 13, weight: .bold)).lineLimit(1)
           Text([top.map { "\($0.score)%" }, top.flatMap { kmLabel($0.km) }].compactMap { $0 }.joined(separator: " · "))
             .font(.system(size: 11, weight: .semibold))
@@ -1672,8 +1656,8 @@ struct NearMeView: View {
       case .systemMedium, .systemLarge:
         VStack(alignment: .leading, spacing: 6) {
           HStack(spacing: 5) {
-            Image(systemName: "location.fill").font(.system(size: 10, weight: .bold)).foregroundStyle(Brand.apricot)
-            Text("BEST ODDS NEAR YOU").font(.system(size: 10, weight: .heavy)).foregroundStyle(Brand.apricot)
+            Image(systemName: "location.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(Brand.apricot)
+            Text("BEST ODDS NEAR YOU").font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot)
           }
           if entry.hotels.isEmpty {
             Spacer()
@@ -1715,8 +1699,8 @@ struct NearMeView: View {
         // systemSmall: Home Screen, StandBy and CarPlay
         VStack(alignment: .leading, spacing: 2) {
           HStack(spacing: 4) {
-            Image(systemName: "location.fill").font(.system(size: 9, weight: .bold))
-            Text("NEAR YOU").font(.system(size: 9, weight: .heavy))
+            Image(systemName: "location.fill").font(.system(size: 11, weight: .bold))
+            Text("NEAR YOU").font(.system(size: 11, weight: .heavy))
           }
           .foregroundStyle(Brand.apricot)
           Spacer()
@@ -1725,9 +1709,9 @@ struct NearMeView: View {
             .foregroundStyle(Brand.apricot)
             .minimumScaleFactor(0.6)
           Text(top?.name ?? "Open StayOdds to find top hotels near you")
-            .font(.system(size: 13, weight: .black)).foregroundStyle(.white).lineLimit(2)
+            .font(.system(size: 16, weight: .black)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.75)
           if let km = top.flatMap({ kmLabel($0.km) }) {
-            Text(km).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
+            Text(km).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
           }
         }
         .padding(14)
@@ -1821,16 +1805,16 @@ struct DriveHotelView: View {
     let s = entry.stop
     VStack(alignment: .leading, spacing: 2) {
       HStack(spacing: 4) {
-        Image(systemName: "car.fill").font(.system(size: 9, weight: .bold))
-        Text("YOUR HOTEL").font(.system(size: 9, weight: .heavy))
+        Image(systemName: "car.fill").font(.system(size: 11, weight: .bold))
+        Text("YOUR HOTEL").font(.system(size: 11, weight: .heavy))
       }
       .foregroundStyle(Brand.apricot)
       Spacer()
       if let odds = s?.stayOdds {
-        Text("\(odds)%").font(.system(size: 34, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot)
+        Text("\(odds)%").font(.system(size: 40, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot)
           .minimumScaleFactor(0.6)
       }
-      Text(s?.name ?? "Add a trip in StayOdds").font(.system(size: 13, weight: .black)).foregroundStyle(.white).lineLimit(2)
+      Text(s?.name ?? "Add a trip in StayOdds").font(.system(size: 16, weight: .black)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.75)
       HStack(spacing: 4) {
         Image(systemName: "arrow.triangle.turn.up.right.diamond.fill").font(.system(size: 11))
         Text(s == nil ? "Plan a trip" : (entry.lat == nil ? "Open trip" : "Drive there")).font(.system(size: 11, weight: .heavy))

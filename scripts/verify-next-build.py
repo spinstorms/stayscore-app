@@ -62,6 +62,7 @@ ITEMS = [
     ('N34', 'Dynamic Island redo: airline logo (else hotel logo) inside the progress ring, two-line time (clock time big, live countdown small, fixed width so no "1:29:..."), photo ring uses a small copy so it is never blank, hotel brand logo in the expanded island', [('targets/widgets/StayOddsLiveActivity.swift', r'showLogo: true'), ('targets/widgets/StayOddsLiveActivity.swift', r'preparingThumbnail'), ('targets/widgets/StayOddsLiveActivity.swift', r'shrunk to 600 px'), ('modules/stayodds-widget-bridge/ios/StayOddsWidgetBridgeModule.swift', r'liveActivityFitsPhotos'), ('targets/widgets/StayOddsLiveActivity.swift', r'two lines \(Oliver 4 Dec\)'), ('targets/widgets/StayOddsLiveActivity.swift', r'destination hotel.s brand logo on a white plate')]),
     ('N35', 'Flighty-style pushed island countdown: Live Activity asks for a push token, the app registers the flight with Supabase (live-activity-push), the island shows big hours over minutes from 5-minute pushes and falls back to its own clock when pushes stop; aps-environment + frequent updates', [('modules/stayodds-widget-bridge/ios/StayOddsWidgetBridgeModule.swift', r'pushType: \.token'), ('modules/stayodds-widget-bridge/ios/StayOddsWidgetBridgeModule.swift', r'liveActivityPushToken'), ('targets/widgets/StayOddsLiveActivityAttributes.swift', r'hoursLeft'), ('targets/widgets/StayOddsLiveActivity.swift', r'N35, Flighty-style'), ('lib/widgetSync.ts', r'live-activity-push'), ('app.json', r'aps-environment'), ('app.json', r'NSSupportsLiveActivitiesFrequentUpdates')]),
     ('N36', 'Approved calm Live Activity (4 Dec 15:10): Lock Screen card with one header (bare airline mark + flight no. + StayOdds key), big route + landing flaps, plane progress bar, one time line; Dynamic Island: destination flag in the ring, gate when boarding, hours/minutes right, logos without plates in the expanded island', [('targets/widgets/StayOddsLiveActivity.swift', r'struct BareLogo'), ('targets/widgets/StayOddsLiveActivity.swift', r'struct PlaneBar'), ('targets/widgets/StayOddsLiveActivity.swift', r'm\.a\.destFlag'), ('targets/widgets/StayOddsLiveActivityAttributes.swift', r'destFlag'), ('modules/stayodds-widget-bridge/ios/StayOddsWidgetBridgeModule.swift', r'destFlag: str'), ('lib/regionFlags.ts', r'flagForRegion'), ('plugins/withStayOddsExtensions.js', r'stayodds-key\.png')]),
+    ('N37', 'Apple-guideline widget pass (approved 4 Dec 15:20): text 11 pt and up in widgets, Live Activity and Watch; the bare StayOdds key instead of the app icon + wordmark; hotel and airline logos straight on the photo (BareMark); bigger names in the StandBy/CarPlay small widgets (photos kept); calm boarding card with the gate big', [('targets/widgets/StayOddsSnapshot.swift', r'public struct BareMark'), ('targets/widgets/StayOddsWidgets.swift', r'struct StayOddsKeyMark'), ('targets/widgets/StayOddsLiveActivity.swift', r'the gate is the one big thing')]),
     ('N13', 'Store screenshots v3 + header ready to upload', [('promo-artwork/final-v3/app-store-header-3840x1646.png', None), ('promo-artwork/final-v3/iphone-6.9/1.png', None)]),
 ]
 
@@ -175,7 +176,11 @@ def platform_rules():
     for f in WIDGETS + [LA, ROOT / 'targets/watch-widgets/StayOddsWatchWidgets.swift']:
         if f.exists():
             small += sum(1 for v in re.findall(r'size: (\d+(?:\.\d+)?)', f.read_text()) if float(v) < 11)
-    print(f'  (info) {small} text sizes under Apple\'s 11 pt guide in widgets/Live Activity/Watch; see the HIG review in CLAUDE_HANDOVER.md')
+    small_ios = 0
+    for f in WIDGETS + [LA]:
+        if f.exists():
+            small_ios += sum(1 for v in re.findall(r'\.font\(\.system\(size: (\d+(?:\.\d+)?)', f.read_text()) if float(v) < 11)
+    out.append(('Apple: widget and Live Activity text 11 pt or larger (one 9.5 pt island countdown allowed)', small_ios <= 1, f'{small_ios} fixed sizes under 11 pt'))
     return out
 
 

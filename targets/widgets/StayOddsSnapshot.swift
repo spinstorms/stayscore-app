@@ -285,6 +285,50 @@ public enum SharedArtwork {
 #if canImport(SwiftUI) && canImport(UIKit)
 /// Airline logo and aircraft maker logo + model on small white plates (widgets, CarPlay, StandBy, Live Activity, Watch).
 /// Shows nothing for a logo that isn't bundled, so it never leaves an empty box.
+
+/// A brand, airline or StayOdds logo with no plate behind it (Apple HIG: "display it without a container").
+/// On a photo, logos drawn on a see-through background show as a white mark; logos that are a solid badge (some
+/// airlines) keep their own colours, and on a light background every logo keeps its own colours.
+public struct BareMark: View {
+  let image: UIImage
+  let height: CGFloat
+  var onPhoto: Bool
+  var maxWidthFactor: CGFloat
+
+  public init(image: UIImage, height: CGFloat, onPhoto: Bool = true, maxWidthFactor: CGFloat = 4.2) {
+    self.image = image
+    self.height = height
+    self.onPhoto = onPhoto
+    self.maxWidthFactor = maxWidthFactor
+  }
+
+  static func isSolidBadge(_ image: UIImage) -> Bool {
+    guard let cg = image.cgImage, let data = cg.dataProvider?.data, let ptr = CFDataGetBytePtr(data),
+          cg.bitsPerPixel >= 32 else { return false }
+    let first = cg.alphaInfo == .premultipliedFirst || cg.alphaInfo == .first || cg.alphaInfo == .noneSkipFirst
+    let opaque = cg.alphaInfo == .none || cg.alphaInfo == .noneSkipLast || cg.alphaInfo == .noneSkipFirst
+    if opaque { return true }
+    return (first ? ptr[0] : ptr[3]) > 200
+  }
+
+  public var body: some View {
+    let aspect = image.size.height > 0 ? image.size.width / image.size.height : 3
+    let w = min(height * aspect, height * maxWidthFactor)
+    if onPhoto && !BareMark.isSolidBadge(image) {
+      Image(uiImage: image).renderingMode(.template).resizable().interpolation(.high).scaledToFit()
+        .frame(width: w, height: w / max(aspect, 0.1))
+        .foregroundStyle(.white)
+        .shadow(color: .black.opacity(0.35), radius: 2)
+        .accessibilityHidden(true)
+    } else {
+      Image(uiImage: image).resizable().interpolation(.high).scaledToFit()
+        .frame(width: w, height: w / max(aspect, 0.1))
+        .clipShape(RoundedRectangle(cornerRadius: 3))
+        .accessibilityHidden(true)
+    }
+  }
+}
+
 public struct FlightLogoStrip: View {
   let airlineKey: String?
   let aircraftKey: String?
@@ -299,32 +343,16 @@ public struct FlightLogoStrip: View {
   }
 
   public var body: some View {
-    HStack(spacing: 5) {
+    // HIG: logo marks without plates; the aircraft as plain text beside the airline's mark
+    HStack(spacing: 6) {
       if let img = SharedArtwork.logo(airlineKey) {
-        Image(uiImage: img)
-          .resizable()
-          .scaledToFit()
-          .frame(height: height)
-          .padding(.horizontal, 6)
-          .padding(.vertical, 3)
-          .background(Capsule().fill(Color.white))
+        BareMark(image: img, height: height)
       }
-      if SharedArtwork.logo(aircraftKey) != nil || (aircraft?.isEmpty == false) {
-        HStack(spacing: 4) {
-          if let img = SharedArtwork.logo(aircraftKey) {
-            Image(uiImage: img).resizable().scaledToFit().frame(height: height * 0.62)
-          }
-          if let a = aircraft, !a.isEmpty {
-            Text(a)
-              .font(.system(size: height * 0.72, weight: .heavy))
-              .foregroundStyle(Color(red: 0.106, green: 0.165, blue: 0.259))
-              .lineLimit(1)
-          }
-        }
-        .frame(height: height)
-        .padding(.horizontal, 6)
-        .padding(.vertical, 3)
-        .background(Capsule().fill(Color.white))
+      if let a = aircraft, !a.isEmpty {
+        Text(a)
+          .font(.system(size: max(11, height * 0.8), weight: .bold))
+          .foregroundStyle(.white.opacity(0.9))
+          .lineLimit(1)
       }
     }
   }
