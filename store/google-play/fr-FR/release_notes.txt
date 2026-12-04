@@ -1,4 +1,7 @@
-Nouveautés de StayOdds 1.0.1 :
-• Nouveau Planificateur de Voyage : créez des itinéraires multi-hôtels, consultez les tarifs en direct selon vos nuits en GBP, EUR, USD et plus, ajoutez vols et transferts, exportez vers le Calendrier (.ics) et partagez une carte avec itinéraire.
-• Plus de 3 900 hôtels de luxe dont les Clefs MICHELIN 2026, World's 50 Best, Forbes, T+L Top 100 et LA LISTE.
-• Globe 3D interactif, mode sombre complet et mise en page affinée sur iPhone Duo, pliables et iPad.
+Nouveautés de StayOdds 1.3.0 :
+• Collections : villas sur pilotis, safaris, ski, ryokans, châteaux et plus
+• Alertes de baisse de prix pour les hôtels que vous suivez
+• Logos de la compagnie et de l'avion sur vos vols, widgets, Live Activity, Watch et CarPlay
+• Un voyage et un vol de démonstration, faciles à masquer et à rétablir
+• De belles photos de destination partout, même sur l'Apple Watch
+• Vol en direct sur Android 16, survol du voyage plus rapide et finitions
