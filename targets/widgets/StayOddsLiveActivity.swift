@@ -933,9 +933,11 @@ struct StayOddsTripLiveActivity: Widget {
               FlightPath(progress: m.progress, depart: m.depart, arrive: m.arrive, height: 26)
             }
             HStack(alignment: .firstTextBaseline) {
+              // flights: the countdown and the time at home big (Oliver 4 Dec), the words small beside them
               Text(m.hasRoute ? (m.beforeDeparture ? "Departs in" : "Lands in") : m.s.statusLabel.capitalized)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: m.hasRoute ? 13 : 11, weight: .semibold))
                 .foregroundStyle(LiveBrand.sand)
+                .lineLimit(1).fixedSize()
               Group {
                 if m.hasRoute {
                   Text(timerInterval: Date()...max(Date(), m.beforeDeparture ? (m.depart ?? m.s.targetDate) : m.s.targetDate), countsDown: true)
@@ -943,12 +945,17 @@ struct StayOddsTripLiveActivity: Widget {
                   StayCountdown(goal: m.s.targetDate)
                 }
               }
-                .font(.system(size: 15, weight: .black, design: .rounded))
+                .font(.system(size: m.hasRoute ? 24 : 15, weight: .black, design: .rounded))
                 .foregroundStyle(.white)
                 .monospacedDigit()
-              Spacer()
+                .lineLimit(1).minimumScaleFactor(0.7)
+              Spacer(minLength: 4)
               if let home = m.s.homeArrive {
-                Text(home).font(.system(size: 11, weight: .bold)).foregroundStyle(LiveBrand.peach).lineLimit(1).minimumScaleFactor(0.7)
+                // "09:00 at home": the clock time big, "at home" small
+                let parts = home.split(separator: " ", maxSplits: 1).map(String.init)
+                (Text(parts.first ?? home).font(.system(size: 22, weight: .black, design: .rounded))
+                 + Text(parts.count > 1 ? " \(parts[1])" : "").font(.system(size: 13, weight: .bold)))
+                  .foregroundStyle(LiveBrand.peach).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
               } else if m.s.hasStarlink {
                 Text("Starlink").font(.system(size: 11, weight: .bold)).foregroundStyle(LiveBrand.emerald)
               } else if !m.hasRoute, let odds = m.s.stayOdds {
