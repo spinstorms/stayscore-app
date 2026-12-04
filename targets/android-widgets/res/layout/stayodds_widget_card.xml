@@ -3,7 +3,8 @@
   android:id="@+id/widget_root"
   android:layout_width="match_parent"
   android:layout_height="match_parent"
-  android:background="@drawable/stayodds_widget_bg">
+  android:background="@drawable/stayodds_widget_bg"
+  android:clipToOutline="true">
 
   <ImageView
     android:id="@+id/widget_bg_art"
@@ -193,9 +194,10 @@
 
       <TextView
         android:id="@+id/widget_prev_btn"
-        android:layout_width="28dp"
-        android:layout_height="24dp"
-        android:background="@drawable/stayodds_widget_badge_bg"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:padding="0dp"
+        android:background="@drawable/stayodds_widget_arrow_bg"
         android:gravity="center"
         android:text="‹"
         android:textColor="#FFFFFF"
@@ -215,9 +217,10 @@
 
       <TextView
         android:id="@+id/widget_next_btn"
-        android:layout_width="28dp"
-        android:layout_height="24dp"
-        android:background="@drawable/stayodds_widget_badge_bg"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:padding="0dp"
+        android:background="@drawable/stayodds_widget_arrow_bg"
         android:gravity="center"
         android:text="›"
         android:textColor="#FFFFFF"

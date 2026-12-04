@@ -10,4 +10,5 @@
   android:targetCellHeight="2"
   android:resizeMode="horizontal|vertical"
   android:updatePeriodMillis="7200000"
+  android:description="@string/widget_desc_drive"
   android:widgetCategory="home_screen" />

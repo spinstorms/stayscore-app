@@ -151,6 +151,17 @@ def platform_rules():
     out.append(('Google: Android widget bitmaps scaled down before setImageViewBitmap (1 MB binder limit)',
                 ('setImageViewBitmap' not in ktxt) or bool(re.search(r'createScaledBitmap|inSampleSize', ktxt)),
                 'setImageViewBitmap used without createScaledBitmap / inSampleSize'))
+    # Google widget quality guidelines (developer.android.com/docs/quality-guidelines/widget-quality)
+    ares = ROOT / 'targets/android-widgets/res'
+    infos = sorted((ares / 'xml').glob('widget_*_info.xml')) if ares.exists() else []
+    nodesc = [f.name for f in infos if 'android:description' not in f.read_text()]
+    out.append(('Google WD-4.4: every Android widget has a picker description', not nodesc, ', '.join(nodesc)))
+    bg = (ares / 'drawable/stayodds_widget_bg.xml').read_text() if (ares / 'drawable/stayodds_widget_bg.xml').exists() else ''
+    v31 = (ares / 'values-v31/stayodds_widget_dimens.xml')
+    out.append(('Google WS-2: Android widgets use the system corner radius', '@dimen/stayodds_widget_radius' in bg and v31.exists() and 'system_app_widget_background_radius' in v31.read_text(), 'widget background radius is hard-coded'))
+    lay = '\n'.join(f.read_text() for f in (ares / 'layout').glob('*.xml')) if ares.exists() else ''
+    small_targets = re.findall(r'android:id="@\+id/widget_(?:prev|next)_btn"[^/]*?android:layout_(?:width|height)="(\d+)dp"', lay, re.S)
+    out.append(('Google: widget buttons are 48 x 48 dp touch targets', all(int(v) >= 48 for v in small_targets), f'arrow sizes {small_targets}'))
     # Apple HIG widgets: "Begin a description with an action verb"
     descs = []
     for f in [ROOT / 'targets/widgets/StayOddsWidgets.swift', ROOT / 'targets/watch-widgets/StayOddsWatchWidgets.swift']:

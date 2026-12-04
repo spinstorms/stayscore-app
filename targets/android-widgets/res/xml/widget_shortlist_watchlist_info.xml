@@ -10,4 +10,5 @@
   android:targetCellHeight="3"
   android:resizeMode="horizontal|vertical"
   android:updatePeriodMillis="14400000"
+  android:description="@string/widget_desc_shortlist"
   android:widgetCategory="home_screen" />

@@ -6,5 +6,5 @@
     android:startColor="#6614110E"
     android:centerColor="#7314110E"
     android:endColor="#E014110E" />
-  <corners android:radius="20dp" />
+  <corners android:radius="@dimen/stayodds_widget_radius" />
 </shape>
