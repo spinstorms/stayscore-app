@@ -37,7 +37,7 @@ function FlipDigit({ ch, big, mid = false }: { ch: string; big: boolean; mid?: b
   );
 }
 
-function Tiles({ text, big, mid = false }: { text: string; big: boolean; mid?: boolean }) {
+export function Tiles({ text, big, mid = false }: { text: string; big: boolean; mid?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: big || mid ? 3 : 2 }}>
       {text.split('').map((c, i) =>

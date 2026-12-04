@@ -17,6 +17,7 @@ import { openExternalUrl } from '../lib/api';
 import { fmtNum } from '../lib/format';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import FlightPassCard from './FlightPassCard';
+import { Tiles } from './FlipClock';
 import { NearbyTopCard } from './NearbyTopCard';
 import { BrandPlate } from './BrandPlate';
 import { SotdPhotoTile, TripPhotoTile, untilLabel, useHomeTrip } from './ScoreOfTheDay';
@@ -540,28 +541,70 @@ export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpen
 }
 
 /**
- * One dark box for phones and the Duo: the trip's map on the left, then the trip and its score, the next flight
- * (time, route, landing) and small photos of the stops with their scores. Tapping opens the trip planner.
+ * The trip on the phone / Duo Home (redesign, Oliver 4 Dec: the old box with a map, title, score, flight row and
+ * four photos was too busy). With a flight it repeats the flight Live Activity, so Home and the Dynamic Island look
+ * like one thing: the destination photo in its ring, the route, the local landing time on flaps, departs / at home
+ * as label-over-value, then the trip and its score. Without a flight it is a big photo of the trip with its score,
+ * like Score of the Day above it. Tapping opens the trip planner.
  */
 export function TripBox({ hotels, trips, onOpen, compact = false }: { hotels: Hotel[]; trips: TripCollection[]; onOpen: () => void; compact?: boolean }) {
   const next = useNextFlight(trips);
   const skipIdx = 0;
   const home = useHomeTrip(hotels, trips, skipIdx);
+  const homeZone = useHomeTimeZone();
   const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
   const flightTrip = next ? trips.find((tr) => tr.id === next.tripId) : undefined;
   const trip = flightTrip ?? home.trip;
   if (!trip) return null;
+  if ((!next || next.tripId !== trip.id) && compact) {
+    // half-open Duo: the card sits on the trip map, so no photo, just the trip and its score on black
+    const st = trip.hotelIds.map((id) => byId.get(id)).filter((h): h is Hotel => Boolean(h));
+    const s2 = st.map((h) => computeStayOdds(h).greatStayOdds).filter((x): x is number => typeof x === 'number');
+    const score = s2.length ? Math.round(s2.reduce((a, b) => a + b, 0) / s2.length) : null;
+    return (
+      <Pressable
+        onPress={() => {
+          lightImpact();
+          onOpen();
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={`${trip.name}. ${t('Trip score')} ${score ?? ''} percent`}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#000000', borderRadius: 28, paddingHorizontal: 18, paddingVertical: 14, marginBottom: 16 }}
+      >
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={{ color: '#FFB547', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 }} numberOfLines={1}>
+            {trip.id === 'trip_showcase_asia_maldives' ? t('DEMO TRIP') : t('YOUR TRIP')}
+            {home.trip?.id === trip.id && home.days != null && home.days >= 0 ? ` · ${untilLabel(home.days)}` : ''}
+          </Text>
+          <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '900' }} numberOfLines={2}>
+            {trip.name}
+          </Text>
+        </View>
+        {score != null ? <Text style={{ color: '#FF8B5E', fontSize: 30, fontWeight: '900' }}>{score}%</Text> : null}
+      </Pressable>
+    );
+  }
+  if (!next || next.tripId !== trip.id) {
+    return (
+      <View style={{ flexDirection: 'row', marginBottom: 16 }}>
+        <TripPhotoTile hotels={hotels} trips={trips} tripId={trip.id} onOpenTrips={onOpen} height={compact ? 190 : 210} />
+      </View>
+    );
+  }
   const stops = trip.hotelIds.map((id) => byId.get(id)).filter((h): h is Hotel => Boolean(h));
-  const scoreOf = (h: Hotel) => computeStayOdds(h).greatStayOdds;
-  const sc = stops.map(scoreOf).filter((x): x is number => typeof x === 'number');
+  const sc = stops.map((h) => computeStayOdds(h).greatStayOdds).filter((x): x is number => typeof x === 'number');
   const tripScore = sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : null;
-  const geo = stops.filter((h) => Number.isFinite(h.lat) && Number.isFinite(h.lng));
-  const start = next && next.tripId === trip.id ? next.leg.date : undefined;
-  const days = start ? Math.floor((new Date(start + 'T00:00:00').getTime() - new Date(new Date().toDateString()).getTime()) / 86400000) : home.trip?.id === trip.id ? home.days : null;
-  const when = days == null ? '' : ` · ${untilLabel(days)}`;
-  const label = trip.id === 'trip_showcase_asia_maldives' ? t('DEMO TRIP') : t('YOUR TRIP');
-  const mapW = compact ? 96 : 112;
-  const thumbH = compact ? 38 : 46;
+  const leg = next.leg;
+  const days = leg.date ? Math.floor((new Date(leg.date + 'T00:00:00').getTime() - new Date(new Date().toDateString()).getTime()) / 86400000) : null;
+  const when = days == null || days < 0 ? '' : ` · ${untilLabel(days)}`;
+  const demo = trip.id === 'trip_showcase_asia_maldives';
+  const label = demo ? t('DEMO TRIP') : t('YOUR TRIP');
+  const lt = legTimes(leg, homeZone);
+  const landLocal = (lt.arriveLocal || leg.arriveTime || '').split(' ')[0];
+  const homeTime = (lt.arriveHome || '').split(' ')[0];
+  const city = (lt.arrivePlace || leg.toCode || '').toUpperCase();
+  const photo = stops[0];
+  const ring = compact ? 50 : 56;
   return (
     <Pressable
       onPress={() => {
@@ -569,62 +612,57 @@ export function TripBox({ hotels, trips, onOpen, compact = false }: { hotels: Ho
         onOpen();
       }}
       accessibilityRole="button"
-      accessibilityLabel={`${trip.name}. ${t('Trip score')} ${tripScore ?? ''} percent`}
+      accessibilityLabel={`${trip.name}. ${[leg.carrier, leg.fromCode && leg.toCode ? `${leg.fromCode} to ${leg.toCode}` : null].filter(Boolean).join(', ')}. ${t('Trip score')} ${tripScore ?? ''} percent`}
       android_ripple={{ color: 'rgba(255,255,255,0.12)' }}
-      style={{ flexDirection: 'row', gap: 10, backgroundColor: Platform.OS === 'android' ? '#2A211C' : '#141210', borderRadius: Platform.OS === 'android' ? 28 : 20, padding: 8, marginBottom: 16 }}
+      style={{ backgroundColor: '#000000', borderRadius: Platform.OS === 'android' ? 28 : 32, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, marginBottom: 16, gap: 12 }}
     >
-      <View style={{ width: mapW, borderRadius: 14, overflow: 'hidden', backgroundColor: '#0B0D12', minHeight: compact ? 120 : 136 }} pointerEvents="none">
-        {geo.length ? (
-          // Apple Maps won't zoom out far enough on a ~100pt map, so the outer stops got cut off: draw a full-size
-          // map and shrink it ~4x, centred, so the whole route fits (pins read as small dots)
-          <View
-            style={{ position: 'absolute', left: '50%', top: '50%', width: mapW * 3.8, height: 684, marginLeft: -mapW * 1.9, marginTop: -342, transform: [{ scale: 1 / 3.8 }] }}
-          >
-            <TripRouteMap stops={geo} totalNights={0} estimatedTotal={null} avgOdds={tripScore} height={684} glance />
+      {/* row 1, as in the island: photo ring · flight + route · city over the landing flaps */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ width: ring, height: ring, borderRadius: ring / 2, borderWidth: 3, borderColor: '#E8501A', padding: 2 }}>
+          <View style={{ flex: 1, borderRadius: ring / 2, overflow: 'hidden', backgroundColor: '#2A221D' }}>
+            {photo ? <ExpoImage source={resolveHotelPhotoSource(photo.id, photo.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
           </View>
-        ) : null}
-        <View style={{ position: 'absolute', left: 6, top: 6, backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 7, paddingVertical: 1 }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900' }}>{t('MAP')}</Text>
         </View>
-      </View>
-      <View style={{ flex: 1, minWidth: 0, gap: 6, paddingVertical: 2, paddingRight: 4, justifyContent: 'space-between' }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={{ color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-              {label}
-              {when}
-            </Text>
-            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '900' }} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>
-              {trip.name}
-            </Text>
-          </View>
-          {tripScore != null ? <Text style={{ color: '#FF8B5E', fontSize: 26, fontWeight: '900' }}>{tripScore}%</Text> : null}
-        </View>
-        {next && next.tripId === trip.id ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#2A221D', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 5 }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900', letterSpacing: 1, fontVariant: ['tabular-nums'] }}>{next.leg.departTime || '--:--'}</Text>
-            <Text style={{ color: '#C9BFB3', fontSize: 11, flex: 1 }} numberOfLines={2}>
-              {[next.leg.carrier, next.leg.fromCode && next.leg.toCode ? `${next.leg.fromCode} → ${next.leg.toCode}` : null, next.leg.arriveTime ? `${t('lands')} ${next.leg.arriveTime}` : null]
-                .filter(Boolean)
-                .join(' · ')}
-            </Text>
-          </View>
-        ) : stops.length ? (
-          // no flight yet: the route instead, so the box has no empty black gap under the title
-          <Text style={{ color: '#C9BFB3', fontSize: 11.5, fontWeight: '600' }} numberOfLines={2}>
-            {`${stops.length} ${t('stops')} · ${stops.map((h) => (h.location || h.name).split(',')[0]).join(' → ')}`}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={{ color: '#FFB547', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 }} numberOfLines={1}>
+            {/* as in the island: the flight code (and DEMO); how long until it goes sits by DEPARTS below */}
+            {(leg.carrier ? [leg.carrier, demo ? t('DEMO') : null] : [label]).filter(Boolean).join(' · ')}
           </Text>
-        ) : null}
-        <View style={{ flexDirection: 'row', gap: 5 }}>
-          {stops.slice(0, compact ? 3 : 4).map((h) => (
-            <View key={h.id} style={{ flex: 1, height: thumbH, borderRadius: 9, overflow: 'hidden', backgroundColor: '#2A221D' }}>
-              <ExpoImage source={resolveHotelPhotoSource(h.id, h.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
-              <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(12,10,8,0.25)' }]} />
-              <Text style={{ position: 'absolute', left: 4, bottom: 2, color: '#FFFFFF', fontSize: 11, fontWeight: '900' }}>{scoreOf(h) != null ? `${scoreOf(h)}%` : ''}</Text>
-            </View>
-          ))}
+          <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+            {leg.fromCode && leg.toCode ? `${leg.fromCode} → ${leg.toCode}` : trip.name}
+          </Text>
         </View>
+        {landLocal ? (
+          <View style={{ alignItems: 'flex-end', gap: 4 }}>
+            <Text style={{ color: '#C9BFB3', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 }} numberOfLines={1}>
+              {city}
+            </Text>
+            <Tiles text={landLocal} big={false} mid={!compact} />
+          </View>
+        ) : null}
       </View>
+      {/* row 2: departs (local) · at home, same label-over-value as the island */}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        <View>
+          <Text style={{ color: '#C9BFB3', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 }}>
+            {t('DEPARTS')}
+            {when}
+          </Text>
+          <Text style={{ color: '#FFFFFF', fontSize: 26, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{leg.departTime || '--:--'}</Text>
+        </View>
+        {homeTime ? (
+          <View style={{ alignItems: 'flex-end' }}>
+            <Text style={{ color: '#C9BFB3', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 }}>{t('AT HOME')}</Text>
+            <Text style={{ color: '#FFB38F', fontSize: 26, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{homeTime}</Text>
+          </View>
+        ) : null}
+      </View>
+      {/* row 3: the trip and its score, like the hotel line under the island */}
+      <Text numberOfLines={2}>
+        <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>{trip.name}  </Text>
+        {tripScore != null ? <Text style={{ color: '#FF8B5E', fontSize: 14, fontWeight: '900' }}>{tripScore}%</Text> : null}
+        {tripScore != null ? <Text style={{ color: '#C9BFB3', fontSize: 11, fontWeight: '900', letterSpacing: 0.6 }}> STAYODDS</Text> : null}
+      </Text>
     </Pressable>
   );
 }

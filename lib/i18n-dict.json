@@ -3651,5 +3651,44 @@
     "fa": "ماه",
     "zh-Hans": "个月",
     "ko": "개월"
+  },
+  "DEPARTS": {
+    "es": "SALIDA",
+    "pt-BR": "PARTIDA",
+    "fr": "DÉPART",
+    "de": "ABFLUG",
+    "it": "PARTENZA",
+    "ar": "المغادرة",
+    "ja": "出発",
+    "id": "BERANGKAT",
+    "fa": "حرکت",
+    "zh-Hans": "出发",
+    "ko": "출발"
+  },
+  "AT HOME": {
+    "es": "EN CASA",
+    "pt-BR": "EM CASA",
+    "fr": "CHEZ VOUS",
+    "de": "ZU HAUSE",
+    "it": "A CASA",
+    "ar": "في بلدك",
+    "ja": "自宅時間",
+    "id": "DI RUMAH",
+    "fa": "در خانه",
+    "zh-Hans": "家中时间",
+    "ko": "집 시간"
+  },
+  "DEMO": {
+    "es": "DEMO",
+    "pt-BR": "DEMO",
+    "fr": "DÉMO",
+    "de": "DEMO",
+    "it": "DEMO",
+    "ar": "تجريبي",
+    "ja": "デモ",
+    "id": "DEMO",
+    "fa": "نمایشی",
+    "zh-Hans": "演示",
+    "ko": "데모"
   }
 }
