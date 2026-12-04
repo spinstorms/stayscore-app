@@ -1367,12 +1367,17 @@ struct NextLegEntry: TimelineEntry {
 
 struct NextLegProvider: TimelineProvider {
   func placeholder(in context: Context) -> NextLegEntry {
-    NextLegEntry(date: Date(), leg: StayOddsWidgetSnapshot.placeholder.flights?.first, tripName: "Grand Asia & Maldives")
+    NextLegEntry(date: Date(), leg: StayOddsWidgetSnapshot.placeholderFlight, tripName: "Grand Asia & Maldives", regionKey: "thailand")
   }
   func getSnapshot(in context: Context, completion: @escaping (NextLegEntry) -> Void) {
     let snap = SnapshotStore.loadIfSynced()
-    completion(NextLegEntry(date: Date(), leg: snap?.nextLeg ?? StayOddsWidgetSnapshot.placeholder.flights?.first, tripName: snap?.upcomingTrip?.name,
-                            imageKey: snap?.upcomingTrip?.imageKey, regionKey: snap?.upcomingTrip?.regionKey))
+    // the gallery (and a phone with no flight yet) shows the full sample board on the Bangkok photo, never a bare route
+    if let leg = snap?.nextLeg, leg.departTime != nil || leg.departureDate != nil {
+      completion(NextLegEntry(date: Date(), leg: leg, tripName: snap?.upcomingTrip?.name,
+                              imageKey: snap?.upcomingTrip?.imageKey, regionKey: snap?.upcomingTrip?.regionKey))
+    } else {
+      completion(placeholder(in: context))
+    }
   }
   func getTimeline(in context: Context, completion: @escaping (Timeline<NextLegEntry>) -> Void) {
     let snap = SnapshotStore.loadIfSynced()
@@ -1640,6 +1645,8 @@ struct NearMeEntry: TimelineEntry {
   let date: Date
   let hotels: [NearMeHotel]
   let hasLocation: Bool
+  /** gallery sample only: a destination photo behind the neutral rows (the sample hotels have no photo) */
+  var sampleRegion: String? = nil
 }
 
 private struct NearMeCatalogRow: Decodable {
@@ -1701,11 +1708,13 @@ struct NearMeProvider: TimelineProvider {
   }
 
   func placeholder(in context: Context) -> NearMeEntry {
-    // neutral sample for the widget gallery, so it never looks like a real hotel near the user
+    // neutral sample for the widget gallery, so it never looks like a real hotel near the user; three rows on a
+    // destination photo so the preview is full, not two lines on black (Oliver 4 Dec)
     NearMeEntry(date: Date(), hotels: [
       NearMeHotel(id: "sample", name: "Top hotel near you", place: "Your area", score: 95, km: 2.4),
       NearMeHotel(id: "sample-2", name: "Runner-up near you", place: "Your area", score: 91, km: 5.0),
-    ], hasLocation: true)
+      NearMeHotel(id: "sample-3", name: "Also worth a look", place: "Your area", score: 89, km: 7.8),
+    ], hasLocation: true, sampleRegion: "maldives")
   }
 
   func getSnapshot(in context: Context, completion: @escaping (NearMeEntry) -> Void) {
@@ -1775,6 +1784,8 @@ struct NearMeView: View {
                   }
                   Spacer(minLength: 0)
                 }
+                // medium: the rows share the height, so the widget is filled instead of leaving its lower half empty
+                .frame(maxHeight: family == .systemMedium ? .infinity : nil)
               }
               .accessibilityLabel("\(h.name), \(h.score) percent")
               .overlay(alignment: .trailing) {
@@ -1815,7 +1826,7 @@ struct NearMeView: View {
     }
     .containerBackground(for: .widget) {
       if family == .systemSmall || family == .systemMedium || family == .systemLarge {
-        PhotoBackdrop(imageKey: top.map { "h_\($0.id)" }, regionKey: nil, topOpacity: 0.5, bottomOpacity: 0.92)
+        PhotoBackdrop(imageKey: top.map { "h_\($0.id)" }, regionKey: entry.sampleRegion, topOpacity: 0.5, bottomOpacity: 0.92)
       } else {
         Color.clear
       }

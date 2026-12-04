@@ -205,18 +205,40 @@ public struct StayOddsWidgetSnapshot: Codable {
       publishedLabel: "2026-11-28",
       deepLink: "stayodds://watch"
     ),
-    flights: [
-      WidgetFlightSnapshot(
-        id: "flight-demo-1",
-        flightCode: "QR 836",
-        route: "DOH → BKK",
-        duration: "6h 45m",
-        departureEpochMs: nil,
-        starlinkStatus: "live",
-        starlinkBadge: "🛰 Starlink Wi-Fi across the fleet"
-      )
-    ]
+    flights: [placeholderFlight]
   )
+
+  /// The sample flight in the widget gallery: a full departures board (time, countdown, airline + aircraft logos,
+  /// landing line) rather than a bare route (Oliver 4 Dec: the Next Flight preview looked empty)
+  public static var placeholderFlight: WidgetFlightSnapshot {
+    let depart = Date().addingTimeInterval(2 * 3600 + 15 * 60)
+    let fmt = DateFormatter()
+    fmt.locale = Locale(identifier: "en_GB")
+    fmt.dateFormat = "HH:mm"
+    var f = WidgetFlightSnapshot(
+      id: "flight-demo-1",
+      flightCode: "TG 917",
+      route: "LHR → BKK",
+      duration: "11h 25m",
+      departureEpochMs: depart.timeIntervalSince1970 * 1000,
+      starlinkStatus: nil,
+      starlinkBadge: nil
+    )
+    f.mode = "flight"
+    f.departTime = fmt.string(from: depart)
+    f.dateLabel = "Today"
+    f.seat = "2A"
+    f.terminal = "2"
+    f.arriveLocal = "15:00"
+    f.arrivePlace = "Bangkok"
+    f.arrivalEpochMs = (depart.timeIntervalSince1970 + 11.4 * 3600) * 1000
+    f.fromCode = "LHR"
+    f.toCode = "BKK"
+    f.airlineLogoKey = "airline_tg"
+    f.aircraftLogoKey = "aircraft_boeing"
+    f.aircraft = "777-300ER"
+    return f
+  }
 }
 
 public enum SnapshotStore {
