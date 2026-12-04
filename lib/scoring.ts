@@ -342,18 +342,18 @@ function computeStayOddsUncached(
     overallIndex = marketOdds;
     if (critic100 != null && guest100 != null) {
       weights = { firstHand: 0, market: 100, critics: 35, guests: 65 };
-      formulaSummary = 'Based on 2 sources: Critics (35%) + Guest Reviews (65%)';
+      formulaSummary = 'Critics & awards (35%) + guest scores combined (65%)';
     } else if (guest100 != null) {
       weights = { firstHand: 0, market: 100, critics: 0, guests: 100 };
-      statusBadge = '1 Data Source';
+      statusBadge = 'Guest scores combined';
       statusTone = 'teal';
       const gName = verifiedGuest?.sourceName || 'Guest Reviews';
-      formulaSummary = `Based on 1 source (${gName})`;
+      formulaSummary = `Guest scores combined (${gName})`;
     } else if (critic100 != null) {
       weights = { firstHand: 0, market: 100, critics: 100, guests: 0 };
-      statusBadge = '1 Data Source';
+      statusBadge = 'Critics & awards only';
       statusTone = 'slate';
-      formulaSummary = 'Based on 1 source (Published Critics)';
+      formulaSummary = 'Critics & awards only';
     }
   }
 

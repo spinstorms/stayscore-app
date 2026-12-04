@@ -655,25 +655,49 @@ struct CycleShortlistIntent: AppIntent {
 
   @Parameter(title: "Step")
   var step: Int
+  /// which widget: the hotel chosen in Edit Widget ("_auto" when none), so each widget steps on its own
+  @Parameter(title: "Widget")
+  var widgetKey: String
+  /// the hotel the widget shows now, so the step starts from what the user sees
+  @Parameter(title: "Showing")
+  var showing: String
 
   init() {
     self.step = 1
+    self.widgetKey = PinnedCycle.auto
+    self.showing = ""
   }
 
-  init(step: Int) {
+  init(step: Int, widgetKey: String, showing: String) {
     self.step = step
+    self.widgetKey = widgetKey
+    self.showing = showing
   }
 
   func perform() async throws -> some IntentResult {
     let list = SnapshotStore.load().shortlist
     guard !list.isEmpty else { return .result() }
-    let defaults = UserDefaults(suiteName: "group.com.stayodds.app")
-    let current = defaults?.integer(forKey: "stayodds_widget_shortlist_idx") ?? 0
+    let current = list.firstIndex(where: { $0.id == showing }) ?? 0
     let next = (current + step + list.count * 10) % list.count
-    defaults?.set(next, forKey: "stayodds_widget_shortlist_idx")
-    defaults?.synchronize()
+    PinnedCycle.set(list[next].id, for: widgetKey)
     WidgetCenter.shared.reloadTimelines(ofKind: "PinnedHotelWidget")
     return .result()
+  }
+}
+
+/// Where each Hotel Score widget has been stepped to with its arrows (the hotel chosen in Edit Widget is only
+/// where it starts; it used to win every time, so the arrows did nothing on a widget with a chosen hotel).
+enum PinnedCycle {
+  static let auto = "_auto"
+  private static let key = "stayodds_widget_cycle_v2"
+  private static var defaults: UserDefaults? { UserDefaults(suiteName: "group.com.stayodds.app") }
+  static func get(_ widgetKey: String) -> String? {
+    (defaults?.dictionary(forKey: key) as? [String: String])?[widgetKey]
+  }
+  static func set(_ hotelId: String, for widgetKey: String) {
+    var map = (defaults?.dictionary(forKey: key) as? [String: String]) ?? [:]
+    map[widgetKey] = hotelId
+    defaults?.set(map, forKey: key)
   }
 }
 
@@ -684,6 +708,7 @@ struct PinnedHotelEntry: TimelineEntry {
   let index: Int
   let total: Int
   var style: WidgetLook = .photo
+  var widgetKey: String = PinnedCycle.auto
 }
 
 @available(iOS 17.0, *)
@@ -691,6 +716,10 @@ struct PinnedHotelProvider: AppIntentTimelineProvider {
   private func resolveHotel(for configuration: SelectHotelIntent) -> (WidgetHotelSnapshot?, Int, Int) {
     let list = SnapshotStore.load().shortlist
     guard !list.isEmpty else { return (nil, 0, 0) }
+    // stepped with the arrows: that hotel, while it is still in the list
+    if let id = PinnedCycle.get(widgetKey(configuration)), let idx = list.firstIndex(where: { $0.id == id }) {
+      return (list[idx], idx, list.count)
+    }
     if let sel = configuration.hotel, let idx = list.firstIndex(where: { $0.id == sel.id }) {
       return (list[idx], idx, list.count)
     }
@@ -699,17 +728,20 @@ struct PinnedHotelProvider: AppIntentTimelineProvider {
     let safeIdx = ((stored % list.count) + list.count) % list.count
     return (list[safeIdx], safeIdx, list.count)
   }
+  private func widgetKey(_ configuration: SelectHotelIntent) -> String {
+    configuration.hotel?.id ?? PinnedCycle.auto
+  }
 
   func placeholder(in context: Context) -> PinnedHotelEntry {
     PinnedHotelEntry(date: Date(), hotel: StayOddsWidgetSnapshot.placeholder.shortlist.first, index: 0, total: 3)
   }
   func snapshot(for configuration: SelectHotelIntent, in context: Context) async -> PinnedHotelEntry {
     let (match, idx, total) = resolveHotel(for: configuration)
-    return PinnedHotelEntry(date: Date(), hotel: match, index: idx, total: total, style: configuration.style)
+    return PinnedHotelEntry(date: Date(), hotel: match, index: idx, total: total, style: configuration.style, widgetKey: widgetKey(configuration))
   }
   func timeline(for configuration: SelectHotelIntent, in context: Context) async -> Timeline<PinnedHotelEntry> {
     let (match, idx, total) = resolveHotel(for: configuration)
-    let entry = PinnedHotelEntry(date: Date(), hotel: match, index: idx, total: total, style: configuration.style)
+    let entry = PinnedHotelEntry(date: Date(), hotel: match, index: idx, total: total, style: configuration.style, widgetKey: widgetKey(configuration))
     let next = Calendar.current.date(byAdding: .hour, value: 4, to: Date()) ?? Date().addingTimeInterval(14400)
     return Timeline(entries: [entry], policy: .after(next))
   }
@@ -736,11 +768,11 @@ struct PinnedHotelWidgetView: View {
         Spacer()
         if entry.total > 1 && family != .systemSmall {
           HStack(spacing: 4) {
-            Button(intent: CycleShortlistIntent(step: -1)) {
+            Button(intent: CycleShortlistIntent(step: -1, widgetKey: entry.widgetKey, showing: h.id)) {
               Image(systemName: "chevron.left")
-                .font(.system(size: 10, weight: .bold))
+                .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(ink)
-                .frame(width: 22, height: 22)
+                .frame(width: 30, height: 30)
                 .background(onPhoto ? Color.black.opacity(0.45) : Brand.espresso.opacity(0.08), in: Circle())
             }
             .buttonStyle(.plain)
@@ -748,11 +780,11 @@ struct PinnedHotelWidgetView: View {
             Text("\(entry.index + 1)/\(entry.total)")
               .font(.system(size: 9.5, weight: .bold, design: .rounded))
               .foregroundStyle(sub)
-            Button(intent: CycleShortlistIntent(step: 1)) {
+            Button(intent: CycleShortlistIntent(step: 1, widgetKey: entry.widgetKey, showing: h.id)) {
               Image(systemName: "chevron.right")
-                .font(.system(size: 10, weight: .bold))
+                .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(ink)
-                .frame(width: 22, height: 22)
+                .frame(width: 30, height: 30)
                 .background(onPhoto ? Color.black.opacity(0.45) : Brand.espresso.opacity(0.08), in: Circle())
             }
             .buttonStyle(.plain)
