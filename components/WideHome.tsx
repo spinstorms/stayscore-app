@@ -113,7 +113,7 @@ export function NextFlightCard({ hotels, trips, onOpen, fill = false }: { hotels
           <Text style={{ color: '#FFFFFF', fontSize: 34, fontWeight: '900', letterSpacing: 1, marginTop: 2, fontVariant: ['tabular-nums'] }}>
             {next.leg.departTime || '--:--'}
           </Text>
-          <Text style={{ color: '#C9BFB3', fontSize: 13, fontWeight: '600' }} numberOfLines={1}>
+          <Text style={{ color: '#C9BFB3', fontSize: 13, fontWeight: '600' }} numberOfLines={2}>
             {[next.leg.carrier, next.leg.fromCode && next.leg.toCode ? `${next.leg.fromCode} → ${next.leg.toCode}` : null, next.leg.arriveTime ? `${t('lands')} ${next.leg.arriveTime}` : null]
               .filter(Boolean)
               .join(' · ')}
@@ -603,7 +603,7 @@ export function TripBox({ hotels, trips, onOpen, compact = false }: { hotels: Ho
         {next && next.tripId === trip.id ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#2A221D', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 5 }}>
             <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900', letterSpacing: 1, fontVariant: ['tabular-nums'] }}>{next.leg.departTime || '--:--'}</Text>
-            <Text style={{ color: '#C9BFB3', fontSize: 11, flex: 1 }} numberOfLines={1}>
+            <Text style={{ color: '#C9BFB3', fontSize: 11, flex: 1 }} numberOfLines={2}>
               {[next.leg.carrier, next.leg.fromCode && next.leg.toCode ? `${next.leg.fromCode} → ${next.leg.toCode}` : null, next.leg.arriveTime ? `${t('lands')} ${next.leg.arriveTime}` : null]
                 .filter(Boolean)
                 .join(' · ')}

@@ -859,7 +859,7 @@ struct StayOddsTripLiveActivity: Widget {
           if cplus {
             // just the destination photo in its progress ring (Oliver 4 Dec: the airline logo squeezed under the ring
             // and the hotel logo beside the name made it busy; the flight code and the compact ring carry the airline)
-            PhotoRing(m: m, size: 52, line: 3.5)
+            PhotoRing(m: m, size: 48, line: 3.5)
               .padding(.leading, 4).padding(.top, 2)
           } else if m.hasRoute {
             CodeBlock(code: m.a.fromCode ?? "", time: m.a.departTime, city: nil, alignment: .leading, big: 22)
@@ -881,7 +881,7 @@ struct StayOddsTripLiveActivity: Widget {
                 .font(.system(size: 11, weight: .heavy)).kerning(0.6).foregroundStyle(LiveBrand.sand).lineLimit(1)
               FlapText(text: landLocal, size: 20)
             }
-            .padding(.trailing, 4).padding(.top, 4)
+            .padding(.trailing, 4).padding(.top, 2)
           } else if m.hasRoute {
             CodeBlock(code: m.a.toCode ?? "", time: m.a.arriveTime, city: nil, alignment: .trailing, big: 22)
               .padding(.trailing, 6)
@@ -939,7 +939,7 @@ struct StayOddsTripLiveActivity: Widget {
           }
         }
         DynamicIslandExpandedRegion(.bottom) {
-          VStack(spacing: cplus ? 4 : 6) {
+          VStack(spacing: cplus ? 2 : 6) {
             if m.hasRoute && !cplus {
               FlightPath(progress: m.progress, depart: m.depart, arrive: m.arrive, height: 26)
             }
@@ -948,18 +948,19 @@ struct StayOddsTripLiveActivity: Widget {
               // both values the same size and weight, labels the same as the row above
               let parts = (m.s.homeArrive ?? "").split(separator: " ", maxSplits: 1).map(String.init)
               HStack(alignment: .lastTextBaseline) {
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 0) {
                   Text(m.beforeDeparture ? "DEPARTS IN" : "LANDS IN")
                     .font(.system(size: 11, weight: .heavy)).kerning(0.6).foregroundStyle(LiveBrand.sand)
                   Text(timerInterval: Date()...max(Date(), m.beforeDeparture ? (m.depart ?? m.s.targetDate) : m.s.targetDate), countsDown: true)
                     .font(.system(size: 22, weight: .black, design: .rounded)).foregroundStyle(.white)
-                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
+                    .monospacedDigit().lineLimit(1).multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true) // the island squeezes height: never shrink the time
                     // a fixed width: a timer asks for its widest possible text, so it would shrink or push everything out
                     .frame(width: 124, alignment: .leading)
                 }
                 Spacer(minLength: 8)
                 if let t = parts.first, !t.isEmpty {
-                  VStack(alignment: .trailing, spacing: 1) {
+                  VStack(alignment: .trailing, spacing: 0) {
                     Text(parts.count > 1 ? parts[1].uppercased() : "AT HOME")
                       .font(.system(size: 11, weight: .heavy)).kerning(0.6).foregroundStyle(LiveBrand.sand)
                     Text(t).font(.system(size: 22, weight: .black, design: .rounded)).foregroundStyle(LiveBrand.peach)
@@ -1010,9 +1011,10 @@ struct StayOddsTripLiveActivity: Widget {
                 (Text("\(hotel)  ").foregroundColor(.white) + Text("\(odds)%").foregroundColor(LiveBrand.apricot)
                  + Text(" STAYODDS").font(.system(size: 11, weight: .heavy)).foregroundColor(LiveBrand.sand))
                   .font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                  .fixedSize(horizontal: false, vertical: true) // full height: it shrinks only if a long name needs the width
                 Spacer(minLength: 0)
               }
-              .padding(.top, 2)
+              .padding(.top, 0)
             }
           }
           .padding(.horizontal, 6)
