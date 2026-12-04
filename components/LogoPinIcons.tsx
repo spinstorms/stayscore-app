@@ -27,8 +27,9 @@ export type LogoPinIcon = { ref: ImageRef; anchor: { x: number; y: number } };
 const PAD = 7; // transparent room around the plate for its shadow
 
 /**
- * iPhone builds before 1.3.0 build 31 draw every map icon in a fixed 50 x 50 pt box (expo-maps), which squashed the
- * wide plates. There the plate is a 50 pt square badge (logo above the %), drawn exactly that size so nothing stretches.
+ * expo-maps draws every iPhone map icon in a fixed 50 x 50 pt box, which squashes the wide plates. Build 32 patched
+ * the source but shipped expo-maps' prebuilt framework, so the patch never ran (its bridge still said mapIconsFullSize):
+ * only a build whose bridge has mapIconsFullSizeV2 (expo-maps really built from source) gets the wide plates. Otherwise the plate is a 50 pt square badge (logo above the %), drawn exactly that size so nothing stretches.
  * Android and patched iPhone builds draw icons at their own size: big wide plates.
  */
 const FULL_SIZE: boolean = (() => {
@@ -36,8 +37,8 @@ const FULL_SIZE: boolean = (() => {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { requireOptionalNativeModule } = require('expo-modules-core');
-    const b = requireOptionalNativeModule('StayOddsWidgetBridge') as { mapIconsFullSize?: () => boolean } | null;
-    return typeof b?.mapIconsFullSize === 'function' ? !!b.mapIconsFullSize() : false;
+    const b = requireOptionalNativeModule('StayOddsWidgetBridge') as { mapIconsFullSizeV2?: () => boolean } | null;
+    return typeof b?.mapIconsFullSizeV2 === 'function' ? !!b.mapIconsFullSizeV2() : false;
   } catch {
     return false;
   }

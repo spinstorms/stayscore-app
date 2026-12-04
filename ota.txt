@@ -172,3 +172,4 @@ Remove rating dates
 2026-12-04T13:03:35Z Trip planner flight card: drag it anywhere (position remembered), phone-width card on the open Duo / iPad instead of full width
 2026-12-04T14:10:02Z Scores recalculated: latest Tripadvisor ratings (3552 hotels) plus Booking.com/Expedia/Hotels.com guest scores and critic reviews from the browser data run now count in the StayOdds score, exactly like stayodds.com
 2026-12-04T14:16:18Z Clearer score wording: Guest scores combined / Critics & awards only (was 1 Data Source)
+2026-12-04T14:17:14Z iPhone map logo plates back to sharp 50 pt square badges (build 32's wide plates were squashed)
