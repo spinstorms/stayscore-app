@@ -192,7 +192,9 @@ public class StayOddsWidgetBridgeModule: Module {
 
     // 1.3.0 build 31+: map annotation icons draw at their own size (plugins/withExpoMapsIconSize.js), so the app can
     // send wide logo plates instead of 50 x 50 pt badges
-    Function("mapIconsFullSize") { () -> Bool in true }
+    // V2: expo-maps is built from source (package.json expo.autolinking.ios.buildFromSource), so the
+    // withExpoMapsIconSize patch is really compiled in. Build 32 said "mapIconsFullSize" but used the prebuilt framework.
+    Function("mapIconsFullSizeV2") { () -> Bool in true }
     // 1.3.0 build 31+: cacheWidgetImages also takes file:// photos from the app's own bundle
     Function("cachesLocalImages") { () -> Bool in true }
 

@@ -51,5 +51,14 @@
     "eas-build-post-install": "node scripts/snapshot-data.mjs",
     "snapshot": "node scripts/snapshot-data.mjs"
   },
-  "private": true
+  "private": true,
+  "expo": {
+    "autolinking": {
+      "ios": {
+        "buildFromSource": [
+          "expo-maps"
+        ]
+      }
+    }
+  }
 }
