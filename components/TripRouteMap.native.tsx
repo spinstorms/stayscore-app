@@ -306,7 +306,7 @@ export function TripRouteMap({
       const flyCam = {
         coordinates: { latitude: target.lat, longitude: target.lng },
         // 12 rather than street level: far fewer satellite tiles to stream, so each stop lands quickly
-        zoom: 12,
+        zoom: 10.8,
       };
       const setCam = (cam: { coordinates: { latitude: number; longitude: number }; zoom: number }, ms: number) => {
         try {
@@ -330,15 +330,25 @@ export function TripRouteMap({
       const span = from ? Math.max(Math.abs(from.lat - (target.lat as number)), Math.abs(from.lng - (target.lng as number))) : 0;
       if (from && span > 2.5) {
         const mid = { latitude: (from.lat + (target.lat as number)) / 2, longitude: (from.lng + (target.lng as number)) / 2 };
-        const outZoom = Math.max(2, Math.min(5.5, Math.log2(360 / (span * 1.8))));
-        setCam({ coordinates: mid, zoom: outZoom }, 450);
+        // jump straight out (no slow pull-back), then a short glide into the next hotel
+        const outZoom = Math.max(2, Math.min(4.5, Math.log2(360 / (span * 1.8))));
+        setCam({ coordinates: mid, zoom: outZoom }, 1);
         hopTimerRef.current = setTimeout(() => {
           hopTimerRef.current = null;
-          if (mountedRef.current) setCam(flyCam, 650);
-        }, 520);
+          if (mountedRef.current) setCam(flyCam, 420);
+        }, 120);
         return;
       }
-      setCam(flyCam, 650);
+      if (!from) {
+        // first stop: snap close to it, then a short glide in (a long zoom from the whole-trip view crawls)
+        setCam({ coordinates: flyCam.coordinates, zoom: 7 }, 1);
+        hopTimerRef.current = setTimeout(() => {
+          hopTimerRef.current = null;
+          if (mountedRef.current) setCam(flyCam, 420);
+        }, 120);
+        return;
+      }
+      setCam(flyCam, 420);
     },
     [geoStops]
   );
@@ -359,7 +369,7 @@ export function TripRouteMap({
     tourTimerRef.current = setTimeout(() => {
       if (!mountedRef.current) return;
       setTourIdx((prev) => (prev === null ? null : prev + 1));
-    }, 2500);
+    }, 2300);
     return () => {
       if (tourTimerRef.current) {
         clearTimeout(tourTimerRef.current);

@@ -154,3 +154,4 @@ Remove rating dates
 2026-12-04T01:48:16Z Faster flyover (lower zoom, quicker hops), no haptics during flyover, smaller map on foldables, smooth photo shading (no stripes)
 2026-12-04T01:48:41Z Smooth shading on near-you squares, trip tiles and trip photo (no stripes)
 2026-12-04T01:53:51Z Photo shading on exact pixel edges (no faint lines); shorter map on open Android foldables
+2026-12-04T02:16:16Z Much quicker flyover (snap then short glide); photo shading from smooth gradient images (no lines), lighter
