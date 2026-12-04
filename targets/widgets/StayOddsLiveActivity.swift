@@ -81,16 +81,16 @@ private func duoTimerGoal(_ m: LiveModel) -> Date? {
 @available(iOS 16.2, *)
 private struct DuoSplitTimer: View {
   let goal: Date
-  // the live timer reads "13:29:40". Measured widths of 14 pt black rounded monospaced digits: digit 10.0,
-  // colon 4.6, so ":SS" = 24.6 and ":MM:SS" = 49.2 (shifted ~0.8 pt more on the device so no colon shows). Aligned to its right end and shifted by those, a two-digit
+  // the live timer reads "13:29:40". Measured widths of 13 pt black rounded monospaced digits: digit 9.3,
+  // colon 4.27, so ":SS" = 22.9 and ":MM:SS" = 45.7 (shifted ~0.8 pt more on the device so no colon shows). Aligned to its right end and shifted by those, a two-digit
   // window shows the hours, then the minutes, and keeps lining up when the hours drop from 10 to 9.
   private func part(_ range: ClosedRange<Date>, shift: CGFloat) -> some View {
     Text(timerInterval: range, pauseTime: nil, countsDown: true)
-      .font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(.white)
+      .font(.system(size: 13, weight: .black, design: .rounded)).foregroundStyle(.white)
       .monospacedDigit().multilineTextAlignment(.trailing).lineLimit(1)
       .frame(width: 110, alignment: .trailing)
       .offset(x: shift)
-      .frame(width: 19.6, height: 17, alignment: .trailing).clipped()
+      .frame(width: 18.6, height: 16, alignment: .trailing).clipped()
   }
   var body: some View {
     let range = Date()...max(Date().addingTimeInterval(1), goal)
@@ -98,17 +98,17 @@ private struct DuoSplitTimer: View {
       // Oliver 4 Dec: hours too ("13h" over "29m"), never "890 MIN" on a long flight
       VStack(spacing: -1) {
         HStack(alignment: .lastTextBaseline, spacing: 0) {
-          part(range, shift: 50.0)
+          part(range, shift: 46.5)
           Text("h").font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(LiveBrand.sand)
             .fixedSize().layoutPriority(1)
         }
         HStack(alignment: .lastTextBaseline, spacing: 0) {
-          part(range, shift: 25.4)
+          part(range, shift: 23.6)
           Text("m").font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(LiveBrand.sand)
             .fixedSize().layoutPriority(1)
         }
       }
-      .padding(.trailing, 3)
+      .frame(width: 30)
     } else {
       // the last hour: the minutes big over "MIN" (the timer reads "29:40", so the minutes lead)
       VStack(spacing: -3) {
@@ -420,14 +420,12 @@ private struct DuoShortTrailing: View {
     let fresh = m.s.pushedAt.map { Date().timeIntervalSince($0) < 12 * 60 } ?? false
     Group {
       if duoTimerGoal(m) != nil {
-        // the countdown is big on top (DuoSplitTimer), so here: the flag over the arrival time, small
-        let clock = ((m.beforeDeparture ? m.a.departTime : m.a.arriveTime) ?? "").split(separator: " ").first.map(String.init) ?? ""
-        VStack(spacing: 2) {
-          if let flag = m.a.destFlag, !flag.isEmpty { Text(flag).font(.system(size: 14)).lineLimit(1) }
-          if !clock.isEmpty {
-            Text(clock).font(.system(size: 13, weight: .black, design: .rounded)).foregroundStyle(tint)
-              .lineLimit(1).minimumScaleFactor(0.5)
-          }
+        // the countdown is big on top (DuoSplitTimer). Oliver 4 Dec: here the destination flag alone, big (the
+        // airline logo in a ring was too small); the arrival time is in the expanded island
+        if let flag = m.a.destFlag, !flag.isEmpty {
+          Text(flag).font(.system(size: 22)).lineLimit(1).fixedSize()
+        } else {
+          PhotoRing(m: m, size: 26, line: 2.5, showLogo: true)
         }
       } else if m.phase == "landed" {
         VStack(spacing: 1) {
