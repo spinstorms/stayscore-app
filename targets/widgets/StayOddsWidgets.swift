@@ -183,6 +183,102 @@ struct AccentSafeFill: ViewModifier {
 }
 
 
+
+// MARK: - C+ style (4 Dec 2026): destination photo, departures-board amber split-flaps for TIMES only (scores stay in
+// bold StayOdds type), dark glass panels, StayOdds key + wordmark, white logo plates.
+private enum CPlus {
+  static let amber = Color(red: 1.0, green: 0.769, blue: 0.361)
+  static let flapBg = Color(red: 0.082, green: 0.090, blue: 0.106)
+}
+
+/// Split-flap characters (times, days to go, minutes): dark tile, hinge line, amber glow. Tinted Home Screens get plain amber text.
+private struct WFlap: View {
+  @Environment(\.widgetRenderingMode) private var mode
+  let text: String
+  var size: CGFloat = 18
+  var body: some View {
+    if mode != .fullColor {
+      Text(text).font(.system(size: size * 1.1, weight: .heavy, design: .monospaced))
+    } else {
+      HStack(spacing: size * 0.12) {
+        ForEach(Array(text.enumerated()), id: \.offset) { _, ch in
+          if ch == ":" || ch == " " || ch == "." {
+            Text(String(ch)).font(.system(size: size * 0.9, weight: .heavy, design: .monospaced)).foregroundStyle(CPlus.amber)
+          } else {
+            ZStack {
+              RoundedRectangle(cornerRadius: size * 0.2).fill(CPlus.flapBg)
+              VStack(spacing: 0) { Color.white.opacity(0.06); Color.black.opacity(0.45) }
+                .clipShape(RoundedRectangle(cornerRadius: size * 0.2))
+              Rectangle().fill(Color.black.opacity(0.75)).frame(height: max(1, size * 0.05))
+              Text(String(ch)).font(.system(size: size, weight: .heavy, design: .monospaced))
+                .foregroundStyle(CPlus.amber)
+                .shadow(color: CPlus.amber.opacity(0.55), radius: size * 0.28)
+            }
+            .frame(width: size * 0.95, height: size * 1.35)
+          }
+        }
+      }
+      .accessibilityLabel(text)
+    }
+  }
+}
+
+/// StayOdds key + wordmark for C+ headers.
+private struct CPlusMark: View {
+  var size: CGFloat = 12
+  var wordmark: Bool = true
+  var body: some View {
+    HStack(spacing: 5) {
+      if let key = loadBundleUIImage("stayodds-logo", ext: "png") {
+        Image(uiImage: key).resizable().keepColoursWhenTinted().scaledToFit()
+          .frame(width: size * 1.6, height: size * 1.6)
+          .clipShape(RoundedRectangle(cornerRadius: size * 0.45))
+      }
+      if wordmark {
+        (Text("StayOdds").foregroundColor(.white) + Text(".").foregroundColor(Brand.apricot))
+          .font(.system(size: size, weight: .heavy))
+          .shadow(color: .black.opacity(0.45), radius: 3)
+      }
+    }
+  }
+}
+
+private extension View {
+  /// Dark glass panel on the photo (C+).
+  func cplusPanel(_ radius: CGFloat = 12) -> some View {
+    self
+      .background(Color.black.opacity(0.42), in: RoundedRectangle(cornerRadius: radius))
+      .overlay(RoundedRectangle(cornerRadius: radius).stroke(Color.white.opacity(0.14), lineWidth: 0.5))
+  }
+
+  /// CarPlay (and other places that remove widget backgrounds) still get the destination photo, drawn as content.
+  func photoWhenBackgroundRemoved(imageKey: String?, regionKey: String?, fallback: String = "widget_maldives",
+                                  top: Double = 0.35, bottom: Double = 0.85, enabled: Bool = true) -> some View {
+    modifier(PhotoWhenBackgroundRemoved(imageKey: imageKey, regionKey: regionKey, fallback: fallback, top: top, bottom: bottom, enabled: enabled))
+  }
+}
+
+private struct PhotoWhenBackgroundRemoved: ViewModifier {
+  @Environment(\.showsWidgetContainerBackground) private var shows
+  @Environment(\.widgetRenderingMode) private var mode
+  let imageKey: String?
+  let regionKey: String?
+  let fallback: String
+  let top: Double
+  let bottom: Double
+  let enabled: Bool
+  func body(content: Content) -> some View {
+    if enabled && !shows && mode == .fullColor {
+      content.background(
+        PhotoBackdrop(imageKey: imageKey, regionKey: regionKey, fallback: fallback, topOpacity: top, bottomOpacity: bottom)
+          .clipShape(ContainerRelativeShape())
+      )
+    } else {
+      content
+    }
+  }
+}
+
 private func legLine(_ leg: WidgetFlightSnapshot) -> String {
   [leg.flightCode == leg.modeLabel ? nil : leg.flightCode, leg.route].compactMap { $0 }.joined(separator: " · ")
 }
@@ -301,10 +397,7 @@ struct TripCountdownWidgetView: View {
         VStack(alignment: .leading, spacing: 8) {
           HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 3) {
-              HStack(spacing: 6) {
-                StayOddsLogoMark(light: true, height: 12)
-                Text("· TRIP PLANNER").font(.system(size: 9, weight: .heavy)).foregroundStyle(Brand.apricot)
-              }
+              CPlusMark(size: 11)
               Text(entry.trip?.name ?? "Plan Your Trip")
                 .font(.system(size: 17, weight: .black))
                 .foregroundStyle(.white)
@@ -314,12 +407,10 @@ struct TripCountdownWidgetView: View {
             Spacer()
             TripFlipper(index: entry.index, total: entry.total)
             if let days = entry.trip?.daysUntil {
-              VStack(spacing: 0) {
-                Text("\(days)").font(.system(size: 19, weight: .black, design: .rounded)).foregroundStyle(.white)
-                Text("DAYS").font(.system(size: 8, weight: .heavy)).foregroundStyle(.white.opacity(0.9))
+              VStack(alignment: .trailing, spacing: 3) {
+                WFlap(text: "\(days)", size: 18)
+                Text("DAYS TO GO").font(.system(size: 8, weight: .heavy)).foregroundStyle(CPlus.amber)
               }
-              .padding(.horizontal, 10).padding(.vertical, 5)
-              .modifier(AccentSafeFill(color: Brand.coral, shape: .rounded(12)))
             }
           }
           Spacer(minLength: 2)
@@ -338,10 +429,11 @@ struct TripCountdownWidgetView: View {
               }
             }
             .padding(.horizontal, 8).padding(.vertical, 6)
-            .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
+            .cplusPanel(10)
           }
         }
         .padding(14)
+        .photoWhenBackgroundRemoved(imageKey: entry.trip?.imageKey, regionKey: entry.trip?.regionKey)
         .containerBackground(for: .widget) {
           PhotoBackdrop(imageKey: entry.trip?.imageKey, regionKey: entry.trip?.regionKey, topOpacity: 0.42, bottomOpacity: 0.86)
         }
@@ -349,7 +441,7 @@ struct TripCountdownWidgetView: View {
         VStack(alignment: .leading, spacing: 8) {
           HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 3) {
-              StayOddsLogoMark(light: true, height: 12)
+              CPlusMark(size: 11)
               Text(entry.trip?.name ?? "Plan Your Trip")
                 .font(.system(size: 19, weight: .black)).foregroundStyle(.white).lineLimit(1)
               if let start = entry.trip?.startLabel {
@@ -364,7 +456,10 @@ struct TripCountdownWidgetView: View {
                 Text("TRIP SCORE").font(.system(size: 8, weight: .heavy)).foregroundStyle(.white.opacity(0.85))
               }
               if let days = entry.trip?.daysUntil {
-                Text("\(days) days to go").font(.system(size: 10.5, weight: .bold)).foregroundStyle(.white)
+                HStack(spacing: 5) {
+                  WFlap(text: "\(days)", size: 14)
+                  Text("DAYS").font(.system(size: 8, weight: .heavy)).foregroundStyle(CPlus.amber)
+                }
               }
             }
           }
@@ -386,7 +481,7 @@ struct TripCountdownWidgetView: View {
             }
           }
           .padding(8)
-          .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 12))
+          .cplusPanel(12)
           if let leg = entry.nextLeg {
             VStack(alignment: .leading, spacing: 2) {
               HStack(spacing: 6) {
@@ -408,7 +503,7 @@ struct TripCountdownWidgetView: View {
               }
             }
             .padding(.horizontal, 8).padding(.vertical, 6)
-            .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
+            .cplusPanel(10)
           }
           if let top = entry.trip?.topRated {
             HStack(spacing: 6) {
@@ -418,10 +513,11 @@ struct TripCountdownWidgetView: View {
               Text(pct(top.stayOdds)).font(.system(size: 11, weight: .black)).foregroundStyle(.white)
             }
             .padding(.horizontal, 8).padding(.vertical, 6)
-            .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
+            .cplusPanel(10)
           }
         }
         .padding(14)
+        .photoWhenBackgroundRemoved(imageKey: entry.trip?.imageKey, regionKey: entry.trip?.regionKey)
         .containerBackground(for: .widget) {
           PhotoBackdrop(imageKey: entry.trip?.imageKey, regionKey: entry.trip?.regionKey, topOpacity: 0.40, bottomOpacity: 0.80)
         }
@@ -448,8 +544,8 @@ struct TripCountdownWidgetView: View {
           Spacer()
           HStack(alignment: .lastTextBaseline, spacing: 4) {
             if let days = entry.trip?.daysUntil {
-              Text("\(days)d").font(.system(size: 27, weight: .black, design: .rounded)).foregroundStyle(.white)
-              Text("to go").font(.system(size: 11, weight: .bold)).foregroundStyle(Brand.apricot)
+              WFlap(text: "\(days)", size: 22)
+              Text(days == 1 ? "DAY TO GO" : "DAYS TO GO").font(.system(size: 9, weight: .heavy)).foregroundStyle(CPlus.amber)
             } else {
               Text("\(entry.trip?.stopCount ?? 0)").font(.system(size: 27, weight: .black, design: .rounded)).foregroundStyle(.white)
               Text("stops").font(.system(size: 11, weight: .bold)).foregroundStyle(Brand.apricot)
@@ -458,6 +554,7 @@ struct TripCountdownWidgetView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
+        .photoWhenBackgroundRemoved(imageKey: entry.trip?.imageKey, regionKey: entry.trip?.regionKey)
         .containerBackground(for: .widget) {
           PhotoBackdrop(imageKey: entry.trip?.imageKey, regionKey: entry.trip?.regionKey, topOpacity: 0.35, bottomOpacity: 0.85)
         }
@@ -725,6 +822,7 @@ struct PinnedHotelWidgetView: View {
       }
     }
     .padding(family == .systemMedium ? 12 : 14)
+    .photoWhenBackgroundRemoved(imageKey: h.imageKey, regionKey: h.regionKey, fallback: "widget_bora_bora", enabled: entry.style == .photo)
     .containerBackground(for: .widget) {
       switch entry.style {
       case .photo:
@@ -819,6 +917,7 @@ struct ShortlistWatchlistView: View {
       }
     }
     .padding(12)
+    .photoWhenBackgroundRemoved(imageKey: entry.hotels.first?.imageKey, regionKey: entry.hotels.first?.regionKey, fallback: "widget_seychelles")
     .containerBackground(for: .widget) {
       PhotoBackdrop(imageKey: entry.hotels.first?.imageKey, regionKey: entry.hotels.first?.regionKey, fallback: "widget_seychelles", topOpacity: 0.5, bottomOpacity: 0.9)
     }
@@ -855,12 +954,13 @@ struct ShortlistWatchlistView: View {
               .modifier(AccentSafeFill(color: Brand.coral, shape: .capsule))
           }
           .padding(.horizontal, 8).padding(.vertical, 4)
-          .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
+          .cplusPanel(10)
         }
       }
       Spacer(minLength: 0)
     }
     .padding(14)
+    .photoWhenBackgroundRemoved(imageKey: entry.hotels.first?.imageKey, regionKey: entry.hotels.first?.regionKey, fallback: "widget_seychelles")
     .containerBackground(for: .widget) {
       PhotoBackdrop(imageKey: entry.hotels.first?.imageKey, regionKey: entry.hotels.first?.regionKey, fallback: "widget_seychelles", topOpacity: 0.48, bottomOpacity: 0.88)
     }
@@ -929,6 +1029,7 @@ struct LatestFilmedView: View {
       }
     }
     .padding(14)
+    .photoWhenBackgroundRemoved(imageKey: f.hotelId.map { "h_" + $0.replacingOccurrences(of: "[^A-Za-z0-9_-]", with: "_", options: .regularExpression) }, regionKey: nil, fallback: "widget_bali")
     .containerBackground(for: .widget) {
       PhotoBackdrop(imageKey: f.hotelId.map { "h_" + $0.replacingOccurrences(of: "[^A-Za-z0-9_-]", with: "_", options: .regularExpression) }, regionKey: nil, fallback: "widget_bali", topOpacity: 0.34, bottomOpacity: 0.88)
     }
@@ -1017,6 +1118,7 @@ struct HeadToHeadView: View {
     }
     .padding(12)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    .photoWhenBackgroundRemoved(imageKey: win.imageKey, regionKey: win.regionKey)
     .containerBackground(for: .widget) {
       PhotoBackdrop(imageKey: win.imageKey, regionKey: win.regionKey, topOpacity: 0.3, bottomOpacity: 0.9)
     }
@@ -1106,6 +1208,9 @@ struct NextLegEntry: TimelineEntry {
   let date: Date
   let leg: WidgetFlightSnapshot?
   let tripName: String?
+  /** the trip's destination photo, behind the departures board (C+) */
+  var imageKey: String? = nil
+  var regionKey: String? = nil
 }
 
 struct NextLegProvider: TimelineProvider {
@@ -1114,12 +1219,14 @@ struct NextLegProvider: TimelineProvider {
   }
   func getSnapshot(in context: Context, completion: @escaping (NextLegEntry) -> Void) {
     let snap = SnapshotStore.loadIfSynced()
-    completion(NextLegEntry(date: Date(), leg: snap?.nextLeg ?? StayOddsWidgetSnapshot.placeholder.flights?.first, tripName: snap?.upcomingTrip?.name))
+    completion(NextLegEntry(date: Date(), leg: snap?.nextLeg ?? StayOddsWidgetSnapshot.placeholder.flights?.first, tripName: snap?.upcomingTrip?.name,
+                            imageKey: snap?.upcomingTrip?.imageKey, regionKey: snap?.upcomingTrip?.regionKey))
   }
   func getTimeline(in context: Context, completion: @escaping (Timeline<NextLegEntry>) -> Void) {
     let snap = SnapshotStore.loadIfSynced()
     let leg = snap?.nextLeg
-    let entry = NextLegEntry(date: Date(), leg: leg, tripName: snap?.upcomingTrip?.name)
+    let entry = NextLegEntry(date: Date(), leg: leg, tripName: snap?.upcomingTrip?.name,
+                             imageKey: snap?.upcomingTrip?.imageKey, regionKey: snap?.upcomingTrip?.regionKey)
     // move on to the following leg an hour after this one departs
     var next = Date().addingTimeInterval(3 * 3600)
     if let d = leg?.departureDate, d.addingTimeInterval(3600) > Date() { next = min(next, d.addingTimeInterval(3600)) }
@@ -1160,35 +1267,57 @@ struct NextLegView: View {
             }
           }
         default:
-          VStack(alignment: .leading, spacing: 4) {
-            HStack {
-              // the airline's and aircraft maker's logos (bundled) instead of a generic plane, when we have them
-              if SharedArtwork.logo(leg.airlineLogoKey) != nil || SharedArtwork.logo(leg.aircraftLogoKey) != nil {
-                FlightLogoStrip(airlineKey: leg.airlineLogoKey, aircraftKey: leg.aircraftLogoKey, aircraft: leg.aircraft, height: 13)
-              } else {
-                Image(systemName: leg.symbolName).font(.system(size: 15, weight: .bold)).foregroundStyle(Brand.apricot)
-              }
+          // C+: the destination photo with the departures board; the departure time on amber split-flaps
+          VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+              CPlusMark(size: 10, wordmark: family != .systemSmall)
               Spacer(minLength: 2)
-              StayOddsLogoMark(light: true, height: 10)
+              if SharedArtwork.logo(leg.airlineLogoKey) != nil || SharedArtwork.logo(leg.aircraftLogoKey) != nil {
+                FlightLogoStrip(airlineKey: leg.airlineLogoKey, aircraftKey: family == .systemSmall ? nil : leg.aircraftLogoKey,
+                                aircraft: family == .systemSmall ? nil : leg.aircraft, height: 12)
+              } else {
+                Image(systemName: leg.symbolName).font(.system(size: 14, weight: .bold)).foregroundStyle(CPlus.amber)
+              }
             }
-            Spacer()
-            Text(leg.modeLabel.uppercased()).font(.system(size: 9, weight: .heavy)).foregroundStyle(Brand.apricot)
-            Text(leg.flightCode).font(.system(size: 17, weight: .black)).foregroundStyle(.white).lineLimit(1)
-            Text(leg.route).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
-            if let d = leg.departureDate, d > entry.date {
-              Text(d, style: .relative).font(.system(size: 13, weight: .black, design: .rounded)).foregroundStyle(.white)
+            Spacer(minLength: 0)
+            HStack(alignment: .center, spacing: 8) {
+              VStack(alignment: .leading, spacing: 1) {
+                Text([leg.flightCode == leg.modeLabel ? leg.modeLabel : leg.flightCode, leg.dateLabel].compactMap { $0 }.joined(separator: " · ").uppercased())
+                  .font(.system(size: 9, weight: .heavy)).foregroundStyle(CPlus.amber).lineLimit(1)
+                Text(leg.route).font(.system(size: family == .systemSmall ? 17 : 22, weight: .black)).foregroundStyle(.white)
+                  .lineLimit(1).minimumScaleFactor(0.7)
+                if family != .systemSmall, let landing = leg.landingLine {
+                  Text(landing).font(.system(size: 10, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+                }
+              }
+              if family != .systemSmall, let t = leg.departTime {
+                Spacer(minLength: 4)
+                VStack(alignment: .trailing, spacing: 3) {
+                  Text("DEPARTS").font(.system(size: 8, weight: .heavy)).foregroundStyle(.white.opacity(0.75))
+                  WFlap(text: t, size: 17)
+                }
+              }
+            }
+            .padding(family == .systemSmall ? 0 : 9)
+            .modifier(CPlusPanelIf(on: family != .systemSmall))
+            if family == .systemSmall {
+              if let t = leg.departTime { WFlap(text: t, size: 18) }
+              if let d = leg.departureDate, d > entry.date {
+                Text(d, style: .relative).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.white.opacity(0.9)).lineLimit(1)
+              }
             } else {
-              Text([leg.dateLabel, leg.departTime].compactMap { $0 }.joined(separator: " · "))
-                .font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
-            }
-            if let landing = leg.landingLine {
-              Text(landing).font(.system(size: 10, weight: .bold)).foregroundStyle(Brand.apricot).lineLimit(2).minimumScaleFactor(0.8)
-            }
-            if let seat = leg.seat {
-              Text("Seat \(seat)").font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.8))
+              HStack(spacing: 8) {
+                if let seat = leg.seat { Text("Seat \(seat)").font(.system(size: 10.5, weight: .bold)).foregroundStyle(.white.opacity(0.85)) }
+                if let term = leg.terminal { Text("T\(term)").font(.system(size: 10.5, weight: .bold)).foregroundStyle(.white.opacity(0.85)) }
+                Spacer()
+                if let d = leg.departureDate, d > entry.date {
+                  Text(d, style: .relative).font(.system(size: 11, weight: .heavy)).foregroundStyle(CPlus.amber).multilineTextAlignment(.trailing)
+                }
+              }
             }
           }
           .padding(14)
+          .photoWhenBackgroundRemoved(imageKey: entry.imageKey, regionKey: entry.regionKey)
         }
       } else {
         switch family {
@@ -1212,8 +1341,17 @@ struct NextLegView: View {
         }
       }
     }
-    .containerBackground(for: .widget) { Brand.espresso }
+    .containerBackground(for: .widget) {
+      PhotoBackdrop(imageKey: entry.imageKey, regionKey: entry.regionKey, topOpacity: 0.5, bottomOpacity: 0.9)
+    }
     .widgetURL(URL(string: "stayodds://trips"))
+  }
+}
+
+private struct CPlusPanelIf: ViewModifier {
+  let on: Bool
+  func body(content: Content) -> some View {
+    if on { content.cplusPanel(12) } else { content }
   }
 }
 
@@ -1225,7 +1363,7 @@ struct NextLegWidget: Widget {
     }
     .configurationDisplayName("Next Flight or Transfer")
     .description("Counts down to the next flight, seaplane, boat, train or drive on your trip.")
-    .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular, .accessoryInline])
+    .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
     .containerBackgroundRemovable(false)
     .contentMarginsDisabled()
@@ -1627,6 +1765,7 @@ struct DriveHotelView: View {
       .foregroundStyle(.white.opacity(0.9))
     }
     .padding(14)
+    .photoWhenBackgroundRemoved(imageKey: s?.imageKey, regionKey: s?.regionKey)
     .containerBackground(for: .widget) {
       PhotoBackdrop(imageKey: s?.imageKey, regionKey: s?.regionKey, topOpacity: 0.45, bottomOpacity: 0.9)
     }
