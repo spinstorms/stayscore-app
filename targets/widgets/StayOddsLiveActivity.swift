@@ -247,6 +247,7 @@ private struct PhotoRing: View {
   let m: LiveModel
   var size: CGFloat
   var line: CGFloat = 3
+  var showLogo = false
   var body: some View {
     ZStack {
       Circle().stroke(Color.white.opacity(0.2), lineWidth: line)
@@ -259,7 +260,14 @@ private struct PhotoRing: View {
         Circle().trim(from: 0, to: m.progress).stroke(LiveBrand.coral, style: StrokeStyle(lineWidth: line, lineCap: .round)).rotationEffect(.degrees(-90))
       }
       Group {
-        if let img = m.photo {
+        // compact island: the airline's logo on white (then the hotel's), so you see whose flight it is at a glance
+        if showLogo, let logo = SharedArtwork.logo(m.a.airlineLogoKey) ?? SharedArtwork.logo(m.a.hotelLogoKey) {
+          ZStack {
+            Color.white
+            Image(uiImage: logo).resizable().scaledToFit().padding(size * 0.12)
+          }
+        // a small copy: the island draws in a tight memory budget and left the 640 px photo blank (Oliver 4 Dec)
+        } else if let img = m.photo.flatMap({ $0.preparingThumbnail(of: CGSize(width: 96, height: 96)) ?? $0 }) {
           Image(uiImage: img).resizable().scaledToFill()
         } else {
           LiveBrand.espresso
@@ -701,8 +709,16 @@ struct StayOddsTripLiveActivity: Widget {
               Text("\(m.a.fromCode ?? "") → \(m.a.toCode ?? "")")
                 .font(.system(size: 20, weight: .black)).foregroundStyle(.white).lineLimit(1)
               if let hotel = m.a.hotelName, let odds = m.s.stayOdds {
-                (Text("\(hotel) · ").foregroundColor(LiveBrand.sand) + Text("\(odds)%").foregroundColor(LiveBrand.apricot))
-                  .font(.system(size: 10, weight: .bold)).lineLimit(1)
+                HStack(spacing: 5) {
+                  // the destination hotel's brand logo on a white plate, then name and score
+                  if let logo = SharedArtwork.logo(m.a.hotelLogoKey) {
+                    Image(uiImage: logo).resizable().scaledToFit().frame(height: 9)
+                      .padding(.horizontal, 4).padding(.vertical, 2)
+                      .background(Capsule().fill(Color.white))
+                  }
+                  (Text("\(hotel) · ").foregroundColor(LiveBrand.sand) + Text("\(odds)%").foregroundColor(LiveBrand.apricot))
+                    .font(.system(size: 10, weight: .bold)).lineLimit(1)
+                }
               }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -743,7 +759,7 @@ struct StayOddsTripLiveActivity: Widget {
       } compactLeading: {
         // icon only, so narrow islands (the Duo) never squash the timer; C+: the destination photo in its progress ring
         if cplus {
-          PhotoRing(m: m, size: 24, line: 2.5)
+          PhotoRing(m: m, size: 26, line: 2.5, showLogo: true)
         } else {
         Image(systemName: m.phase == "checkin" ? "key.fill" : m.phase == "stay" ? "moon.stars.fill" : m.phase == "landed" ? "airplane.arrival" : m.isFlight ? "airplane" : "building.2.fill")
           .font(.system(size: 12, weight: .black))
@@ -757,18 +773,36 @@ struct StayOddsTripLiveActivity: Widget {
         } else if m.phase == "stay", let i = m.s.nightIndex, let n = m.a.nights {
           Text("\(i)/\(n)").font(.system(size: 12, weight: .heavy, design: .rounded)).foregroundStyle(LiveBrand.apricot)
         } else {
-        Text(timerInterval: Date()...max(Date(), m.hasRoute && m.beforeDeparture ? (m.depart ?? m.s.targetDate) : m.s.targetDate), countsDown: true)
-          .font(.system(size: 12, weight: .bold, design: .rounded))
-          .foregroundStyle(m.s.hasStarlink ? LiveBrand.emerald : (cplus ? LiveBrand.amber : LiveBrand.apricot))
-          .monospacedDigit()
-          .minimumScaleFactor(0.6)
-          .lineLimit(1)
-          .frame(maxWidth: 50)
+        // two lines (Oliver 4 Dec): the clock time big (when it departs, or lands once airborne), the live
+        // countdown small under it. Only the system countdown ticks by itself in the island, so the big number is
+        // a clock time (always right) rather than hours that would freeze between updates. Fixed width, so the
+        // side island (landscape) and the Duo never cut it to "1:29:...".
+        let goal = max(Date(), m.hasRoute && m.beforeDeparture ? (m.depart ?? m.s.targetDate) : m.s.targetDate)
+        let tint = m.s.hasStarlink ? LiveBrand.emerald : (cplus ? LiveBrand.amber : LiveBrand.apricot)
+        let clock = ((m.hasRoute && m.beforeDeparture ? m.a.departTime : m.a.arriveTime) ?? "").split(separator: " ").first.map(String.init)
+        VStack(alignment: .trailing, spacing: -1) {
+          if let clock, !clock.isEmpty {
+            Text(clock)
+              .font(.system(size: 14, weight: .black, design: .rounded))
+              .foregroundStyle(tint)
+          } else {
+            Text(goal, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
+              .font(.system(size: 14, weight: .black, design: .rounded))
+              .foregroundStyle(tint)
+          }
+          Text(timerInterval: Date()...goal, countsDown: true)
+            .font(.system(size: 8.5, weight: .bold, design: .rounded))
+            .foregroundStyle(LiveBrand.sand)
+            .multilineTextAlignment(.trailing)
+        }
+        .monospacedDigit()
+        .lineLimit(1)
+        .frame(width: 44, alignment: .trailing)
         }
       } minimal: {
         // a ring that fills as the flight goes, around the destination photo (C+), else the plane
         if cplus {
-          PhotoRing(m: m, size: 22, line: 2.5)
+          PhotoRing(m: m, size: 22, line: 2.5, showLogo: true)
         } else if let d = m.depart, let r = m.arrive, r > d {
           ProgressView(timerInterval: d...r, countsDown: false) { EmptyView() } currentValueLabel: {
             Image(systemName: "airplane").font(.system(size: 9, weight: .black)).foregroundStyle(.white)
