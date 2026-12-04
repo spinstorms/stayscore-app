@@ -3703,5 +3703,70 @@
     "fa": "مالدیو، بالی، امان",
     "zh-Hans": "马尔代夫、巴厘岛、安缦",
     "ko": "몰디브, 발리, 아만"
+  },
+  "CHECK-IN": {
+    "es": "CHECK-IN",
+    "pt-BR": "CHECK-IN",
+    "fr": "ARRIVÉE",
+    "de": "CHECK-IN",
+    "it": "CHECK-IN",
+    "ar": "تسجيل الوصول",
+    "ja": "チェックイン",
+    "id": "CHECK-IN",
+    "fa": "ورود",
+    "zh-Hans": "入住",
+    "ko": "체크인"
+  },
+  "Checking in at": {
+    "es": "Check-in en",
+    "pt-BR": "Check-in em",
+    "fr": "Arrivée à",
+    "de": "Check-in im",
+    "it": "Check-in al",
+    "ar": "تسجيل الوصول في",
+    "ja": "チェックイン先",
+    "id": "Check-in di",
+    "fa": "ورود به",
+    "zh-Hans": "入住",
+    "ko": "체크인 호텔"
+  },
+  "IN": {
+    "es": "EN",
+    "pt-BR": "EM",
+    "fr": "DANS",
+    "de": "IN",
+    "it": "TRA",
+    "ar": "خلال",
+    "ja": "あと",
+    "id": "DALAM",
+    "fa": "تا",
+    "zh-Hans": "还有",
+    "ko": "남은 기간"
+  },
+  "night": {
+    "es": "noche",
+    "pt-BR": "noite",
+    "fr": "nuit",
+    "de": "Nacht",
+    "it": "notte",
+    "ar": "ليلة",
+    "ja": "泊",
+    "id": "malam",
+    "fa": "شب",
+    "zh-Hans": "晚",
+    "ko": "박"
+  },
+  "nights": {
+    "es": "noches",
+    "pt-BR": "noites",
+    "fr": "nuits",
+    "de": "Nächte",
+    "it": "notti",
+    "ar": "ليالٍ",
+    "ja": "泊",
+    "id": "malam",
+    "fa": "شب",
+    "zh-Hans": "晚",
+    "ko": "박"
   }
 }

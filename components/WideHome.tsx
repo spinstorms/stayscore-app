@@ -266,28 +266,59 @@ export function NextTripPanel({ hotels, trips, onOpen, horizontal = false, compa
   // the approved departures-board card (split-flap local and UK times), not a plain line
   const flightBlock = next ? (
     <View style={{ flex: horizontal ? 1 : undefined }}>
-      <FlightIslandCard hotels={hotels} trip={trip} next={next} onOpen={onOpen} marginBottom={0} />
+      <FlightIslandCard hotels={hotels} trip={trip} next={next} onOpen={onOpen} marginBottom={0} hideRing={Boolean(hotel)} />
     </View>
   ) : null;
 
+  // the check-in card, laid out like the check-in Live Activity: the hotel's photo, its logo and CHECK-IN with the
+  // score pill on top, then "Checking in at", the name, the date and the countdown, a dot for each night
+  const checkInDays = start && /^\d{4}-\d{2}-\d{2}$/.test(start) ? Math.ceil((new Date(`${start}T12:00:00`).getTime() - Date.now()) / 86400000) : null;
   const hotelBlock = hotel ? (
-    <Pressable onPress={onOpen} accessibilityRole="button" style={{ flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: INNER, borderRadius: 18, padding: 10, flex: horizontal ? 1 : undefined }}>
-      <View style={{ width: 70, height: 70, borderRadius: 14, overflow: 'hidden', backgroundColor: '#1D1916' }}>
-        <ExpoImage source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+    <Pressable
+      onPress={() => {
+        lightImpact();
+        onOpen();
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={`${t('Checking in at')} ${hotel.name}${d ? `, ${d}` : ''}, ${nights} ${nights === 1 ? t('night') : t('nights')}${odds != null ? `, ${odds}% StayOdds` : ''}`}
+      style={{ minHeight: 200, borderRadius: Platform.OS === 'android' ? 28 : 32, overflow: 'hidden', backgroundColor: '#000000', padding: 16, justifyContent: 'space-between', gap: 14, flex: horizontal ? 1 : undefined }}
+    >
+      <ExpoImage source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+      <SmoothShade stops={[[0.0, 0.72], [0.22, 0.45], [0.45, 0.42], [0.7, 0.78], [1.0, 0.92]]} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <BrandPlate brand={hotel.brand} height={14} maxWidth={84} />
+        <Text style={{ color: '#FFB38F', fontSize: 12, fontWeight: '900', letterSpacing: 0.8, flexShrink: 1 }} numberOfLines={1}>
+          {t('CHECK-IN')}
+        </Text>
+        <View style={{ flex: 1 }} />
+        {odds != null ? (
+          <View style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{odds}%</Text>
+          </View>
+        ) : null}
       </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text style={{ color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>{t('CHECKING IN')}</Text>
-          <BrandPlate brand={hotel.brand} height={11} maxWidth={70} />
-        </View>
-        <Text style={{ color: '#FFFFFF', fontSize: 15.5, fontWeight: '900' }} numberOfLines={2}>
+      <View>
+        <Text style={{ color: '#E6DED4', fontSize: 12, fontWeight: '800' }}>{t('Checking in at')}</Text>
+        <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '900' }} numberOfLines={2}>
           {hotel.name}
         </Text>
-        <Text style={{ color: '#D9D0C5', fontSize: 12.5, fontWeight: '600' }} numberOfLines={1}>
-          {[d, `${nights} ${nights === 1 ? t('night') : t('nights')}`].filter(Boolean).join(' · ')}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 6, gap: 10 }}>
+          <View style={{ gap: 5, flexShrink: 1 }}>
+            {d ? <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, fontWeight: '700' }}>{d}</Text> : null}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              {Array.from({ length: Math.min(nights, 10) }).map((_, k) => (
+                <View key={k} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.7)' }} />
+              ))}
+              <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 11, fontWeight: '800', marginLeft: 2 }}>
+                {nights} {nights === 1 ? t('night') : t('nights')}
+              </Text>
+            </View>
+          </View>
+          {checkInDays != null && checkInDays >= 0 ? (
+            <Text style={{ color: '#FF8C5A', fontSize: 22, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{checkInDays === 0 ? t('TODAY') : `${t('IN')} ${untilLabel(checkInDays)}`}</Text>
+          ) : null}
+        </View>
       </View>
-      {odds != null ? <Text style={{ color: '#FF8B5E', fontSize: 22, fontWeight: '900' }}>{odds}%</Text> : null}
     </Pressable>
   ) : null;
 
@@ -600,7 +631,7 @@ export function TripBox({ hotels, trips, onOpen, compact = false }: { hotels: Ho
  * flaps; departs · at home; the trip and its score). Used on every Home that has a trip with a flight: iPhone, iPad,
  * the Duo (open, half-open and folded) and Android tablets. fill: grows to fill its column, rows spread out.
  */
-export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, fill = false, marginBottom = 16 }: { hotels: Hotel[]; trip: TripCollection; next: NextFlight; onOpen: () => void; compact?: boolean; fill?: boolean; marginBottom?: number }) {
+export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, fill = false, marginBottom = 16, hideRing = false }: { hotels: Hotel[]; trip: TripCollection; next: NextFlight; onOpen: () => void; compact?: boolean; fill?: boolean; marginBottom?: number; hideRing?: boolean }) {
   const homeZone = useHomeTimeZone();
   const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
   const stops = trip.hotelIds.map((id) => byId.get(id)).filter((h): h is Hotel => Boolean(h));
@@ -630,8 +661,8 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
     >
       {/* row 1, as in the island: photo ring · flight + route · city over the landing flaps */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        {fill && photo ? null : (
-          // the destination in its ring, as in the island (left out when the big photo below shows the same hotel)
+        {(fill && photo) || hideRing ? null : (
+          // the destination in its ring, as in the island (left out when a big photo of the same hotel is right there)
           <View style={{ width: ring, height: ring, borderRadius: ring / 2, borderWidth: 3, borderColor: '#E8501A', padding: 2 }}>
             <View style={{ flex: 1, borderRadius: ring / 2, overflow: 'hidden', backgroundColor: '#2A221D' }}>
               {photo ? <ExpoImage source={resolveHotelPhotoSource(photo.id, photo.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
