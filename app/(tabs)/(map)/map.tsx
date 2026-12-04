@@ -393,10 +393,14 @@ export function WorldMapScreen() {
     }
   }, [carouselAnchor, selectedHotel, activeTripSet]);
 
+  // A scroll we start ourselves must not count as a swipe: iOS reports it as a momentum end too, and snapping to
+  // that card used to pick (and fly to) a different hotel than the one you tapped (Oliver, 4 Dec: The Old Rectory).
+  const programmaticScrollAt = useRef(0);
   const scrollCarouselToHotel = useCallback(
     (id: string) => {
       const idx = carouselHotels.findIndex((h) => h.id === id);
       if (idx >= 0 && carouselRef.current) {
+        programmaticScrollAt.current = Date.now();
         try {
           carouselRef.current.scrollToIndex({ index: idx, animated: true, viewPosition: 0.5 });
         } catch {
@@ -576,12 +580,21 @@ export function WorldMapScreen() {
         ? androidBarSpace + 4
         : Math.max(insets.bottom, 12) + 8;
 
+  // The list is rebuilt around the hotel you tapped (new anchor), so scroll once it has its new order
+  React.useEffect(() => {
+    if (!sheetVisible || !selectedHotel) return;
+    const id = selectedHotel.id;
+    const t = setTimeout(() => scrollCarouselToHotel(id), 60);
+    return () => clearTimeout(t);
+  }, [carouselHotels, selectedHotel, sheetVisible, scrollCarouselToHotel]);
+
   const carouselCardWidth = shortLandscape
     ? DOCK_W - 24
     : Math.min(360, Math.max(264, winW - leftInset - rightInset - 26));
   const CAROUSEL_GAP = 10;
 
   const onCarouselSnap = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (Date.now() - programmaticScrollAt.current < 900) return;
     const offset = e.nativeEvent.contentOffset.x;
     const idx = Math.max(
       0,
@@ -886,6 +899,7 @@ export function WorldMapScreen() {
         snapToAlignment="start"
         contentContainerStyle={{ gap: CAROUSEL_GAP, paddingRight: 16, alignItems: 'flex-start' }}
         onMomentumScrollEnd={onCarouselSnap}
+        initialScrollIndex={Math.max(0, selectedHotel ? carouselHotels.findIndex((h) => h.id === selectedHotel.id) : 0)}
         getItemLayout={(_, index) => ({
           length: carouselCardWidth + CAROUSEL_GAP,
           offset: (carouselCardWidth + CAROUSEL_GAP) * index,

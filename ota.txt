@@ -186,3 +186,4 @@ Remove rating dates
 2026-12-04 16:15 Trip map: flip clock and flight card fade back while you pan or zoom, return when the map settles (HIG Maps)
 2026-12-04 16:25 Maps (HIG): follow Light/Dark, compass appears when the map is turned (tap for north)
 2026-12-04 ratings sync to data-run 1376 (Tripadvisor + extra sources recalculated)
+2026-12-04 16:40 Fixes: Explore no longer jumps to another hotel when you tap a pin (carousel), brandless pins show the full name on two lines, trip planner small flight pill stays under the trip pills

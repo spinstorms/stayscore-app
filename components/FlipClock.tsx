@@ -157,7 +157,12 @@ export function FlipClock({
   if (mini) {
     const label = inAir && left ? `Lands in ${left.replace(/^0/, '')}` : `${local}${localDay ? ` ${localDay}` : ''} ${toCode || ''}${home ? ` · ${home} ${lt.homeName}` : ''}`;
     return (
-      <Animated.View style={[styles.miniWrap, { top, right }, dragStyle]} {...responder.panHandlers}>
+      // Trip planner on phones (strip): the small pill keeps its place right under the trip pills. It used to keep a
+      // dragged offset from the big clock and slide up behind the search bar (Oliver, 4 Dec).
+      <Animated.View
+        style={[styles.miniWrap, strip ? { top, left: 12, right: 12, alignItems: 'center' } : [{ top, right }, dragStyle]]}
+        {...(strip ? {} : responder.panHandlers)}
+      >
       <Pressable
         onPress={toggle}
         style={styles.mini}

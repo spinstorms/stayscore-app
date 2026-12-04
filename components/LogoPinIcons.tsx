@@ -48,7 +48,7 @@ type ViewRef = React.ComponentRef<typeof View>;
 const SQ = 50;
 const TIP = 6;
 const cache = new Map<string, LogoPinIcon>();
-const keyOf = (i: LogoPinItem) => [FULL_SIZE ? 'w' : 's', i.id, i.brand || '', i.pct ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0].join('|');
+const keyOf = (i: LogoPinItem) => [FULL_SIZE ? 'w' : 's2', i.id, i.brand || '', i.pct ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0].join('|');
 
 function shortName(name: string): string {
   const s = name.split(/[,(—–]/)[0].trim();
@@ -82,7 +82,10 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
           {logo ? (
             <Image source={logo} style={{ width: logoW, height: logoH }} resizeMode="contain" onLoadEnd={() => setLogoDone(true)} onError={() => setLogoDone(true)} />
           ) : (
-            <Text style={styles.sqName} numberOfLines={1}>{item.num ?? shortName(item.name).slice(0, 6)}</Text>
+            // no brand logo: the name on up to two lines ("Old / Rectory"), shrinking to fit, never cut to "The Ol"
+            <Text style={styles.sqName} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>
+              {item.num ?? shortName(item.name).replace(/^(the|hotel)\s+/i, '')}
+            </Text>
           )}
           {item.pct != null ? <Text style={styles.sqPct}>{item.pct}%</Text> : null}
         </View>
@@ -198,7 +201,7 @@ const styles = StyleSheet.create({
   pct: { color: '#E8501A', fontSize: 20, fontWeight: '900', letterSpacing: -0.5 },
   sqWrap: { width: SQ, height: SQ, alignItems: 'center', backgroundColor: 'transparent' },
   sqBox: { width: SQ, height: SQ - 7, borderRadius: 11, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', gap: 1, paddingHorizontal: 3 },
-  sqName: { color: '#1B1A17', fontSize: 10, fontWeight: '900' },
+  sqName: { color: '#1B1A17', fontSize: 11, lineHeight: 12, fontWeight: '900', textAlign: 'center', maxWidth: 44 },
   sqPct: { color: '#E8501A', fontSize: 15, fontWeight: '900', letterSpacing: -0.4, lineHeight: 17 },
   tip: {
     width: 0,
