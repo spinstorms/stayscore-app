@@ -122,7 +122,7 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
         ]}
       >
         <Pressable onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: h.id, when: cur } })} style={styles.rowMain}>
-          {h.thumbnail ? <Image source={resolveHotelPhotoSource(h.id, h.thumbnail)} style={styles.thumb} contentFit="cover" cachePolicy="memory-disk" /> : <View style={[styles.thumb, { backgroundColor: sc.pillBg }]} />}
+          {resolveHotelPhotoSource(h.id, h.thumbnail) ? <Image source={resolveHotelPhotoSource(h.id, h.thumbnail)} style={styles.thumb} contentFit="cover" cachePolicy="memory-disk" /> : <View style={[styles.thumb, { backgroundColor: sc.pillBg }]} />}
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <Text style={[styles.name, { color: sc.ink }]} numberOfLines={2}>
               {h.name}

@@ -125,6 +125,12 @@ export function GuideSheet() {
         void resetFeatureTips().then(() => setNote(t('Tips are back. You will see them as you use the app.')));
       },
     },
+    {
+      icon: 'images-outline',
+      title: 'Photo credits',
+      sub: 'Destination photos from Wikimedia Commons photographers',
+      run: () => openAfterClose('https://stayodds.com/credits/'),
+    },
   ];
 
   return (

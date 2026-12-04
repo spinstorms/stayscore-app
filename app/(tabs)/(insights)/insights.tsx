@@ -325,7 +325,7 @@ export function InsightsScreen() {
                   padding: 11,
                 }}
               >
-                {topHotel?.thumbnail ? (
+                {topHotel && resolveHotelPhotoSource(topHotel.id, topHotel.thumbnail) ? (
                   <Image source={resolveHotelPhotoSource(topHotel.id, topHotel.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
                 ) : null}
                 <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.50)' }]} />

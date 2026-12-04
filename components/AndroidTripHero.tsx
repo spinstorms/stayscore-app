@@ -47,7 +47,7 @@ export function AndroidTripHero({ hotels, trips }: { hotels: Hotel[]; trips: Tri
     const first = stops[0];
     return (
       <Pressable onPress={open} style={styles.darkCard} accessibilityRole="button" accessibilityLabel={label}>
-        {first?.thumbnail ? (
+        {first && resolveHotelPhotoSource(first.id, first.thumbnail) ? (
           <ExpoImage
             source={resolveHotelPhotoSource(first.id, first.thumbnail)}
             style={StyleSheet.absoluteFill}

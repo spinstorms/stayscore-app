@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { Image as RawImage, type ImageProps } from 'expo-image';
+import { regionalPhotoForUri } from '../lib/regionalPhotos';
 
 /**
  * expo-image, but the native image view is only created once it has a real size.
@@ -20,7 +21,18 @@ function SafeImageImpl(props: ImageProps) {
   if (!sized) {
     return <View style={props.style as StyleProp<ViewStyle>} onLayout={handleLayout} pointerEvents="none" />;
   }
-  return <RawImage {...props} onLayout={handleLayout} />;
+  // a hotel photo from the web: show its country's bundled photo instantly, and keep it if the download fails
+  const src = props.source as { uri?: string } | undefined;
+  const placeholder =
+    props.placeholder ?? (src && typeof src === 'object' && !Array.isArray(src) && src.uri ? regionalPhotoForUri(src.uri) : undefined);
+  return (
+    <RawImage
+      {...props}
+      placeholder={placeholder}
+      placeholderContentFit={props.placeholderContentFit ?? (placeholder ? 'cover' : undefined)}
+      onLayout={handleLayout}
+    />
+  );
 }
 
 export const Image = Object.assign(SafeImageImpl, {

@@ -238,7 +238,7 @@ export function NearbyTopCard({
                       accessibilityLabel={`${n.hotel.name}, StayOdds score ${n.score} percent, ${n.sub}`}
                     >
                       <View style={{ width: size, height: size, borderRadius: Platform.OS === 'android' ? 20 : 18, overflow: 'hidden', backgroundColor: isDark ? '#332A24' : '#F3E3D6' }}>
-                        {n.hotel.thumbnail ? (
+                        {resolveHotelPhotoSource(n.hotel.id, n.hotel.thumbnail) ? (
                           <ExpoImage source={resolveHotelPhotoSource(n.hotel.id, n.hotel.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
                         ) : null}
                         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '45%' }} pointerEvents="none">
@@ -270,7 +270,7 @@ export function NearbyTopCard({
               accessibilityRole="button"
               accessibilityLabel={`${n.hotel.name}, StayOdds score ${n.score} percent, ${formatDistance(n.distanceKm)} away`}
             >
-              {n.hotel.thumbnail ? (
+              {resolveHotelPhotoSource(n.hotel.id, n.hotel.thumbnail) ? (
                 <ExpoImage
                   source={resolveHotelPhotoSource(n.hotel.id, n.hotel.thumbnail)}
                   style={styles.listImg}
@@ -302,7 +302,7 @@ export function NearbyTopCard({
             accessibilityRole="button"
             accessibilityLabel={`${n.hotel.name}, StayOdds score ${n.score} percent, ${formatDistance(n.distanceKm)} away`}
           >
-            {n.hotel.thumbnail ? (
+            {resolveHotelPhotoSource(n.hotel.id, n.hotel.thumbnail) ? (
               <ExpoImage
                 source={resolveHotelPhotoSource(n.hotel.id, n.hotel.thumbnail)}
                 style={styles.img}

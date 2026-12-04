@@ -47,6 +47,7 @@ import { openInMaps } from '../../../lib/openInMaps';
 import { loadGuestRanks } from '../../../lib/ranks';
 import { computeStayOdds, getTonePalette, isVisitedProperty } from '../../../lib/scoring';
 import { useStayOdds } from '../../../lib/store';
+import { resolveHotelPhotoSource } from '../../../lib/bundledMedia';
 import { Colors, Fonts } from '../../../lib/theme';
 import type { Hotel } from '../../../lib/types';
 
@@ -764,7 +765,7 @@ export function WorldMapScreen() {
           onPress={() => handleSelectById(hotel.id, true, false)}
           accessibilityLabel={`Fly to ${hotel.name}`}
         >
-          <Image source={{ uri: hotel.thumbnail }} style={styles.selectedThumb} contentFit="cover" cachePolicy="memory-disk" />
+          <Image source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail)} style={styles.selectedThumb} contentFit="cover" cachePolicy="memory-disk" />
           <View style={{ flex: 1 }}>
             <View style={styles.bedBadgeRow}>
               <View

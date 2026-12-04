@@ -1,3 +1,4 @@
+import { registerHotelGeo } from './regionalPhotos';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { noteGoodMoment } from './nearby';
 import { noteLocalChange, startSync } from './sync';
@@ -116,6 +117,7 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
       onBackgroundRefresh((data) => {
         if (!data?.hotels?.length) return;
         setHotels(data.hotels);
+        registerHotelGeo(data.hotels);
         setVisitedCount(data.visitedCount);
         setWorldCount(data.worldCount);
         setVideos(data.videos);
@@ -130,6 +132,7 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
     try {
       const data = await fetchStayOddsData({ forceRefresh: isRefresh });
       setHotels(data.hotels);
+      registerHotelGeo(data.hotels);
       setVisitedCount(data.visitedCount);
       setWorldCount(data.worldCount);
       setVideos(data.videos);
@@ -209,6 +212,7 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
       deals: AffiliateDeal[];
     }) => {
       setHotels(data.hotels);
+      registerHotelGeo(data.hotels);
       setVisitedCount(data.visitedCount);
       setWorldCount(data.worldCount);
       setVideos(data.videos);

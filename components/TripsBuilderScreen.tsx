@@ -1724,8 +1724,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   }}
                   style={styles.stopMain}
                 >
-                  {h.thumbnail ? (
-                    <Image source={{ uri: h.thumbnail }} style={styles.stopThumb} />
+                  {resolveHotelPhotoSource(h.id, h.thumbnail) ? (
+                    <Image source={resolveHotelPhotoSource(h.id, h.thumbnail)} style={styles.stopThumb} />
                   ) : (
                     <View style={[styles.stopThumb, { backgroundColor: sc.pillBg }]} />
                   )}
@@ -3167,8 +3167,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     },
                   ]}
                 >
-                  {h.thumbnail ? (
-                    <Image source={{ uri: h.thumbnail }} style={styles.pickerThumb} />
+                  {resolveHotelPhotoSource(h.id, h.thumbnail) ? (
+                    <Image source={resolveHotelPhotoSource(h.id, h.thumbnail)} style={styles.pickerThumb} />
                   ) : (
                     <View style={[styles.pickerThumb, { backgroundColor: sc.cardBg }]} />
                   )}

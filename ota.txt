@@ -156,3 +156,4 @@ Remove rating dates
 2026-12-04T01:53:51Z Photo shading on exact pixel edges (no faint lines); shorter map on open Android foldables
 2026-12-04T02:16:16Z Much quicker flyover (snap then short glide); photo shading from smooth gradient images (no lines), lighter
 2026-12-04T02:50:28Z Demo controls on Home and in the trip switcher: show/hide the demo trip, play/stop the demo flight; 'Demo trip' labels
+2026-12-04T03:27:00Z Destination photos for every country (no blank photo boxes): instant placeholder while hotel photos load, and the fallback when a hotel has none; Photo credits in the Guide

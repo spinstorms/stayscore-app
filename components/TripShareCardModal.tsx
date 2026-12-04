@@ -1,5 +1,6 @@
 import { fmtNum } from '../lib/format';
 import { Ionicons } from '@expo/vector-icons';
+import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import * as Clipboard from 'expo-clipboard';
 import * as Sharing from 'expo-sharing';
 import React, { useMemo, useRef, useState } from 'react';
@@ -228,8 +229,8 @@ function TripCardCanvas({
                   position: 'relative',
                 }}
               >
-                {stop.hotel.thumbnail ? (
-                  <Image source={{ uri: stop.hotel.thumbnail }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+                {resolveHotelPhotoSource(stop.hotel.id, stop.hotel.thumbnail) ? (
+                  <Image source={resolveHotelPhotoSource(stop.hotel.id, stop.hotel.thumbnail) as never} style={StyleSheet.absoluteFill} resizeMode="cover" />
                 ) : null}
                 <View
                   style={{

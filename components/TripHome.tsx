@@ -259,7 +259,7 @@ export function TripHome() {
         accessibilityRole="button"
         accessibilityLabel={`${h.name}, ${h.location}. StayOdds score ${odds} percent`}
       >
-        {h.thumbnail ? (
+        {resolveHotelPhotoSource(h.id, h.thumbnail) ? (
           <ExpoImage source={resolveHotelPhotoSource(h.id, h.thumbnail)} style={[styles.cardImg, { borderRadius: 14 }]} contentFit="cover" cachePolicy="memory-disk" />
         ) : (
           <View style={[styles.cardImg, { borderRadius: 14 }]} />

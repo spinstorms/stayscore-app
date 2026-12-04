@@ -1,3 +1,4 @@
+import { regionalPhotoForHotel, rememberPhotoOwner } from './regionalPhotos';
 /* eslint-disable @typescript-eslint/no-require-imports */
 /**
  * Static Metro asset maps for all locally bundled brand logos and hotel card photos.
@@ -493,6 +494,11 @@ export function resolveHotelPhotoSource(hotelId: string | undefined | null, fall
     const local = CARD_PHOTO_ASSETS[hotelId];
     if (local) return local;
   }
-  if (fallbackUri) return { uri: fallbackUri };
-  return undefined;
+  if (fallbackUri) {
+    // the image view shows this hotel's regional photo straight away, and keeps it if the download fails
+    if (hotelId) rememberPhotoOwner(fallbackUri, hotelId);
+    return { uri: fallbackUri };
+  }
+  // no photo of its own anywhere: its country's (or region's) bundled photo, never a blank box
+  return regionalPhotoForHotel(hotelId);
 }
