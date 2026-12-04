@@ -220,7 +220,10 @@ function PhotoTile({
   a11y,
   badge,
   brand,
+  stretch = false,
 }: {
+  /** grow taller than `height` to match the column beside it (iPad Home: no empty gap under the photo) */
+  stretch?: boolean;
   photo: ReturnType<typeof resolveHotelPhotoSource>;
   label: string;
   pct: number | null;
@@ -244,7 +247,7 @@ function PhotoTile({
       accessibilityRole="button"
       accessibilityLabel={a11y}
       android_ripple={{ color: 'rgba(255,255,255,0.12)' }}
-      style={{ flex: 1, height, borderRadius: Platform.OS === 'android' ? 28 : 24, overflow: 'hidden', backgroundColor: '#1D1916' }}
+      style={{ flex: 1, ...(stretch ? { minHeight: height } : { height }), borderRadius: Platform.OS === 'android' ? 28 : 24, overflow: 'hidden', backgroundColor: '#1D1916' }}
     >
       {photo ? <ExpoImage source={photo} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
       <PhotoShade />
@@ -308,11 +311,12 @@ export function useHomeTrip(hotels: Hotel[], trips: TripCollection[], skip = 0, 
   return { trip, stops, tripScore, days: tripInfo.days, flight: tripInfo.flight, leg: tripInfo.leg };
 }
 
-export function SotdPhotoTile({ hotels, onOpenHotel, height = 250 }: { hotels: Hotel[]; onOpenHotel: (h: Hotel) => void; height?: number }) {
+export function SotdPhotoTile({ hotels, onOpenHotel, height = 250, stretch = false }: { hotels: Hotel[]; onOpenHotel: (h: Hotel) => void; height?: number; stretch?: boolean }) {
   const sotd = useSotdPick(hotels);
   if (!sotd) return null;
   return (
     <PhotoTile
+      stretch={stretch}
       photo={resolveHotelPhotoSource(sotd.h.id, sotd.h.thumbnail)}
       label={t('SCORE OF THE DAY')}
       pct={sotd.odds}

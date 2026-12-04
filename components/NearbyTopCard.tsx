@@ -35,6 +35,7 @@ export function NearbyTopCard({
   squares,
   columns = 3,
   fillWith,
+  onDark = false,
 }: {
   hotels: Hotel[];
   onOpen: (h: Hotel) => void;
@@ -43,9 +44,14 @@ export function NearbyTopCard({
   columns?: number;
   /** when fewer hotels are nearby than squares, fill the rest with these (top picks) so there's no empty space */
   fillWith?: Hotel[];
+  /** drawn on a dark panel (iPad Home) whatever the app theme: light text, dark cards (Oliver 4 Dec: "Top picks"
+   *  and the hotel names were dark on dark on iPad in light mode) */
+  onDark?: boolean;
 }) {
   const [gridW, setGridW] = useState(0);
-  const { colors, isDark } = useThemeColors();
+  const theme = useThemeColors();
+  const isDark = theme.isDark || onDark;
+  const colors = onDark ? { ...theme.colors, inkPrimary: '#F4EDE3', inkSecondary: '#C9BFB3' } : theme.colors;
   const router = useRouter();
   const [status, setStatus] = useState<LocationStatus>('notDetermined');
   const [here, setHere] = useState<LatLng | null>(null);

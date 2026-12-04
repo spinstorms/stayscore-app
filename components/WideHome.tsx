@@ -527,10 +527,10 @@ export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpen
       {/* scores section on its own warm band, films on a deep red band, so the page reads in clear sections */}
       <View style={{ flexDirection: 'row', gap: 18, alignItems: 'stretch', backgroundColor: '#1E1713', borderRadius: 30, padding: 16, borderWidth: 1, borderColor: 'rgba(255,139,94,0.14)' }}>
         <View style={{ flex: 1, flexDirection: 'row' }}>
-          <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={landscape ? 545 : 470} />
+          <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={landscape ? 545 : 470} stretch />
         </View>
         <View style={{ flex: 1 }}>
-          <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} squares={6} columns={3} fillWith={topPicks} />
+          <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} squares={6} columns={3} fillWith={topPicks} onDark />
         </View>
       </View>
       <View style={{ backgroundColor: '#22100F', borderRadius: 30, padding: 16, borderWidth: 1, borderColor: 'rgba(220,38,38,0.2)' }}>

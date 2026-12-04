@@ -259,7 +259,7 @@ export function FlipClock({
         ) : (
           <Text style={styles.sub}>
             {`${est ? '≈ ' : ''}Local time${place ? ` · ${place}` : ''}`}
-            {localDay ? <Text style={styles.dayTag}>{`  ${localDay === '+1d' ? 'next day' : localDay === '-1d' ? 'day before' : localDay}`}</Text> : null}
+            {localDay ? <Text style={styles.dayTag}>{`  ${localDay === '+1d' ? 'next\u00A0day' : localDay === '-1d' ? 'day\u00A0before' : localDay}`}</Text> : null}
           </Text>
         )}
         {inAir ? <Text style={styles.sub}>{`Lands ${local}${place ? ` ${place}` : ''}`}</Text> : null}

@@ -2128,8 +2128,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: '#E8501A', alignItems: 'center', justifyContent: 'center' }}>
                       <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900' }}>{i + 1}</Text>
                     </View>
-                    <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800', maxWidth: 130 }} numberOfLines={1}>
-                      {h.name}
+                    <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800', maxWidth: 170 }} numberOfLines={2}>
+                      {/* no "…" (Oliver 4 Dec, iPad): the name before its first comma, on up to two lines */}
+                      {h.name.split(/[,(—–]/)[0].trim()}
                     </Text>
                     {o != null ? <Text style={{ color: '#FF8B5E', fontSize: 12, fontWeight: '900' }}>{o}%</Text> : null}
                   </View>

@@ -429,7 +429,7 @@ export function StayOddsHomeScreen() {
                 color: sc.sub,
                 marginTop: 2,
               }}
-              numberOfLines={1}
+              numberOfLines={2}
             >
               {h.location}, {h.country}
               {h.brand ? ` · ${h.brand}` : ''}
@@ -818,7 +818,7 @@ export function StayOddsHomeScreen() {
             onSubmitEditing={() => {
               if (search.trim()) addRecentSearch(search);
             }}
-            placeholder={`Search ${BRAND.name}: Maldives, Bali, Four Seasons...`}
+            placeholder={t('Search Maldives, Bali, Aman')}
             placeholderTextColor="#8B8176"
             style={[styles.searchInput, { color: '#1B1A17', paddingVertical: 4 }]}
             returnKeyType="search"

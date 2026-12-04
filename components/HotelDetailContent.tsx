@@ -404,7 +404,7 @@ export function HotelDetailContent({
             accessibilityState={{ selected: on }}
             accessibilityHint={t(d.tip)}
           >
-            <Text style={[styles.segLabel, { color: on ? '#FFFFFF' : sc.ink }]} numberOfLines={1}>
+            <Text style={[styles.segLabel, { color: on ? '#FFFFFF' : sc.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.88}>
               {shortLabel}
             </Text>
           </Pressable>
