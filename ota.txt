@@ -149,3 +149,4 @@ Remove rating dates
 2026-12-03T23:12:37Z tile logo position + photo viewer rail insets
 2026-12-03T23:28:23Z fly my trip quick long hops
 2026-12-03T23:44:59Z app insights redesign
+2026-12-04T01:21:38Z Collections: overwater villas, safari lodges, ski, adults-only, private islands, ryokans, castles, desert (Explore bubbles + photo-card screen)

@@ -41,6 +41,8 @@ import { routes } from '../../../lib/nav';
 import { computeStayOdds, getTripAdvisorUrl, isVisitedProperty } from '../../../lib/scoring';
 import { shareTripShortlist } from '../../../lib/shareShortlist';
 import { useStayOdds } from '../../../lib/store';
+import { useCollections } from '../../../lib/collections';
+import { resolveHotelPhotoSource } from '../../../lib/bundledMedia';
 import { Colors, Fonts, useThemeColors } from '../../../lib/theme';
 import type { Hotel } from '../../../lib/types';
 
@@ -74,6 +76,7 @@ export function StayOddsHomeScreen() {
     refreshing,
     refresh,
   } = useStayOdds();
+  const collections = useCollections();
 
   const params = useLocalSearchParams<{ q?: string }>();
   const initialQ = typeof params.q === 'string' ? params.q : '';
@@ -980,6 +983,29 @@ export function StayOddsHomeScreen() {
               },
             },
           ];
+
+          // Collections (overwater villas, safari lodges, ski...) right after Awards, each with its top hotel's photo
+          {
+            const at = storyBubbles.findIndex((b) => b.key === 'story-awards') + 1;
+            const byIdC = new Map(hotels.map((h) => [h.id, h]));
+            const colBubbles: StoryBubble[] = collections.map((c) => {
+              const top = c.ids.map((id) => byIdC.get(id)).find((h) => h && (h.thumbnail || resolveHotelPhotoSource(h.id)));
+              const src = top ? resolveHotelPhotoSource(top.id, top.thumbnail) : undefined;
+              return {
+                key: `story-col-${c.slug}`,
+                label: c.short,
+                localSrc: typeof src === 'number' ? src : undefined,
+                uri: src && typeof src === 'object' && 'uri' in src ? (src as { uri?: string }).uri : undefined,
+                active: false,
+                ringHot: true,
+                onPress: () => {
+                  lightImpact();
+                  router.push({ pathname: '/collections', params: { c: c.slug } } as never);
+                },
+              };
+            });
+            storyBubbles.splice(at, 0, ...colBubbles);
+          }
 
           const covered = new Set(['All', 'Maldives & Indian Ocean', 'Asia', 'Europe']);
           for (const r of regions) {
