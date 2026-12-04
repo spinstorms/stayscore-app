@@ -77,7 +77,7 @@ private func duoTimerGoal(_ m: LiveModel) -> Date? {
 
 /// Oliver 4 Dec: the countdown, not the arrival time, is the big number on the Duo. One live timer is forced tiny
 /// in the ~26 pt slot (it reserves room for its widest value), so the same ticking "89:40" is drawn twice and
-/// clipped: the minutes big over the seconds, both still ticking by themselves.
+/// clipped to the minutes, big, with "MIN" under it (the number still ticks by itself).
 @available(iOS 16.2, *)
 private struct DuoSplitTimer: View {
   let goal: Date
@@ -89,11 +89,9 @@ private struct DuoSplitTimer: View {
         .monospacedDigit().multilineTextAlignment(.leading).lineLimit(1)
         .frame(width: 64, alignment: .leading)
         .frame(width: 24, height: 22, alignment: .leading).clipped()
-      Text(timerInterval: range, pauseTime: nil, countsDown: true, showsHours: false)
-        .font(.system(size: 14, weight: .heavy, design: .rounded)).foregroundStyle(LiveBrand.sand)
-        .monospacedDigit().multilineTextAlignment(.trailing).lineLimit(1)
-        .frame(width: 48, alignment: .trailing)
-        .frame(width: 18, height: 17, alignment: .trailing).clipped()
+      // Oliver 4 Dec: a bare "89" made no sense, so it says what it is: minutes left, no seconds
+      Text("MIN").font(.system(size: 12, weight: .heavy, design: .rounded)).foregroundStyle(LiveBrand.sand)
+        .lineLimit(1).minimumScaleFactor(0.9)
     }
     .frame(width: 28)
   }
