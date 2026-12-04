@@ -947,8 +947,13 @@ export async function startTripLiveActivity(payload: LiveActivityPayload): Promi
   try {
     const bridge = getNativeBridge();
     if (!bridge?.startLiveActivity) return false;
+    // Live Activities don't draw a photo bigger than their own frame, so the 1200 px widget copy left the Lock
+    // Screen and island blank (build 32, Oliver 4 Dec). Until a build sizes it down (liveActivityFitsPhotos), send
+    // no saved photo and let the native side use the 640 px destination photo bundled with the app.
+    const fits = typeof (bridge as { liveActivityFitsPhotos?: () => boolean }).liveActivityFitsPhotos === 'function';
     const ok = await bridge.startLiveActivity({
       ...payload,
+      imageKey: fits || !payload.regionKey ? payload.imageKey : undefined,
       stayOdds: payload.stayOdds ?? undefined,
     });
     if (ok) void AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify({ ...payload, phase: null })).catch(() => undefined);
@@ -1006,6 +1011,10 @@ async function startStayLiveIfDue(): Promise<void> {
         statusLabel: 'CHECK-OUT',
         targetTimestampMs: end.getTime(),
         imageKey: widgetImageKey(r.hotelId),
+        regionKey: (() => {
+          const h = lastArgs?.hotels.find((x) => x.id === r.hotelId);
+          return h ? widgetRegionKey(h) : undefined;
+        })(),
         nights: r.nights,
         arrival: 'none',
       });

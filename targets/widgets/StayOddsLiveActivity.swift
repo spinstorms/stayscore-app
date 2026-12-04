@@ -31,7 +31,15 @@ private struct LiveModel {
     guard let d = depart, let r = arrive, r > d else { return beforeDeparture ? 0 : 0.5 }
     return min(1, max(0, Date().timeIntervalSince(d) / r.timeIntervalSince(d)))
   }
-  var photo: UIImage? { SharedArtwork.picture(imageKey: a.imageKey, regionKey: a.regionKey) }
+  // Live Activities don't draw a picture bigger than their frame (build 32's Lock Screen and island were blank with
+  // the 1200 px widget photo), so every photo is shrunk to 600 px on its long side first
+  var photo: UIImage? {
+    guard let img = SharedArtwork.picture(imageKey: a.imageKey, regionKey: a.regionKey) else { return nil }
+    let side = max(img.size.width, img.size.height) * img.scale
+    guard side > 600 else { return img }
+    let k = 600 / side
+    return img.preparingThumbnail(of: CGSize(width: img.size.width * img.scale * k, height: img.size.height * img.scale * k)) ?? img
+  }
   /** boarding (last 45 min before departure), air, landed (stale after landing), stay (at the hotel) */
   var phase: String {
     if let p = s.phase { return p }
