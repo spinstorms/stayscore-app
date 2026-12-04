@@ -682,7 +682,7 @@ export function DuoHomeTop({ hotels, detailedHotels, trips, topPicks, onOpenHote
   // the map shows the same trip as the flight card (the trip with the next flight)
   const firstTrip = useTripList(hotels, trips)[0];
   if (mode === 'book') {
-    const mapH = Math.max(300, Math.round(screenH * 0.5));
+    const mapH = Math.max(280, Math.round(screenH * 0.44));
     return (
       // both halves end level: the flight card grows on the left page, our newest films fill the right page
       <View style={{ flexDirection: 'row', gap: Math.max(16, gap), marginTop: 14, marginBottom: 18, alignItems: 'stretch' }}>
@@ -706,7 +706,7 @@ export function DuoHomeTop({ hotels, detailedHotels, trips, topPicks, onOpenHote
       </View>
     );
   }
-  const mapH = Math.max(320, Math.round(screenH * 0.46));
+  const mapH = Math.max(290, Math.round(screenH * 0.4));
   return (
     <View style={{ marginBottom: 18 }}>
       <View style={{ flexDirection: 'row' }}>

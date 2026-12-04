@@ -5,7 +5,7 @@ import { AppleMaps, GoogleMaps } from 'expo-maps';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { arrivalPulse, celebrationBurst, lightImpact, mediumImpact, selectionTick } from '../lib/haptics';
+import { lightImpact, selectionTick } from '../lib/haptics';
 import { computeStayOdds } from '../lib/scoring';
 import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
@@ -305,7 +305,8 @@ export function TripRouteMap({
       if (!target || !mountedRef.current) return;
       const flyCam = {
         coordinates: { latitude: target.lat, longitude: target.lng },
-        zoom: 13.8,
+        // 12 rather than street level: far fewer satellite tiles to stream, so each stop lands quickly
+        zoom: 12,
       };
       const setCam = (cam: { coordinates: { latitude: number; longitude: number }; zoom: number }, ms: number) => {
         try {
@@ -322,7 +323,6 @@ export function TripRouteMap({
         clearTimeout(hopTimerRef.current);
         hopTimerRef.current = null;
       }
-      arrivalPulse();
       const from = lastFlyRef.current;
       lastFlyRef.current = { lat: target.lat as number, lng: target.lng as number };
       // a long hop at street zoom makes the map stream thousands of tiles and crawl for minutes (Android):
@@ -330,29 +330,28 @@ export function TripRouteMap({
       const span = from ? Math.max(Math.abs(from.lat - (target.lat as number)), Math.abs(from.lng - (target.lng as number))) : 0;
       if (from && span > 2.5) {
         const mid = { latitude: (from.lat + (target.lat as number)) / 2, longitude: (from.lng + (target.lng as number)) / 2 };
-        const outZoom = Math.max(2, Math.min(8, Math.log2(360 / (span * 1.8))));
-        setCam({ coordinates: mid, zoom: outZoom }, 700);
+        const outZoom = Math.max(2, Math.min(5.5, Math.log2(360 / (span * 1.8))));
+        setCam({ coordinates: mid, zoom: outZoom }, 450);
         hopTimerRef.current = setTimeout(() => {
           hopTimerRef.current = null;
-          if (mountedRef.current) setCam(flyCam, 1000);
-        }, 850);
+          if (mountedRef.current) setCam(flyCam, 650);
+        }, 520);
         return;
       }
-      setCam(flyCam, 950);
+      setCam(flyCam, 650);
     },
     [geoStops]
   );
 
   const startTour = useCallback(() => {
     if (geoStops.length < 2) return;
-    mediumImpact();
+    // no haptics during the flyover: a buzz at every stop gets annoying
     setTourIdx(0);
   }, [geoStops.length]);
 
   useEffect(() => {
     if (tourIdx === null) return;
     if (!geoStops.length || tourIdx >= geoStops.length) {
-      celebrationBurst();
       stopTour(true);
       return;
     }
@@ -360,7 +359,7 @@ export function TripRouteMap({
     tourTimerRef.current = setTimeout(() => {
       if (!mountedRef.current) return;
       setTourIdx((prev) => (prev === null ? null : prev + 1));
-    }, 3200);
+    }, 2500);
     return () => {
       if (tourTimerRef.current) {
         clearTimeout(tourTimerRef.current);

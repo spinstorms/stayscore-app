@@ -1,5 +1,6 @@
 import { Image as ExpoImage } from './SafeImage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { SmoothShade } from './SmoothShade';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
@@ -194,16 +195,9 @@ export function TripScoreTile({ hotels, trips, onOpen }: { hotels: Hotel[]; trip
   );
 }
 
-/** Soft dark shade at the top and bottom of a photo (stacked bands, no gradient library needed). */
+/** Soft dark shade at the top and bottom of a photo (smooth: no stripes). */
 function PhotoShade() {
-  const bands = [0.62, 0.5, 0.36, 0.22, 0.1, 0, 0, 0.08, 0.24, 0.42, 0.58, 0.72];
-  return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      {bands.map((o, i) => (
-        <View key={i} style={{ flex: 1, backgroundColor: `rgba(12,10,8,${o})` }} />
-      ))}
-    </View>
-  );
+  return <SmoothShade stops={[[0, 0.62], [0.42, 0], [0.55, 0], [1, 0.74]]} />;
 }
 
 function PhotoTile({

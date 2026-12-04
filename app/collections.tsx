@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { BrandPlate } from '../components/BrandPlate';
+import { SmoothShade } from '../components/SmoothShade';
 import { Image } from '../components/SafeImage';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { useCollections } from '../lib/collections';
@@ -99,16 +100,9 @@ export default function CollectionsScreen() {
   );
 }
 
-/** Dark fade behind the text at the bottom of the photo (stacked bands, no gradient library needed). */
+/** Dark fade behind the text at the bottom of the photo (smooth: no stripes). */
 function BottomShade() {
-  const bands = [0.18, 0.06, 0, 0, 0, 0.05, 0.16, 0.3, 0.46, 0.6, 0.72, 0.8];
-  return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      {bands.map((o, i) => (
-        <View key={i} style={{ flex: 1, backgroundColor: `rgba(12,10,8,${o})` }} />
-      ))}
-    </View>
-  );
+  return <SmoothShade stops={[[0, 0.2], [0.22, 0], [0.4, 0], [1, 0.82]]} />;
 }
 
 const styles = StyleSheet.create({
