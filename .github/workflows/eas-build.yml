@@ -45,6 +45,8 @@ jobs:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
       - run: npm ci
+      - name: Bundle the latest hotel data (the build ships with today's scores, photos list and collections)
+        run: node scripts/snapshot-data.mjs
       - run: npx tsc --noEmit
       - name: Build
         env:
