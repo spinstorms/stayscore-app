@@ -1,3 +1,4 @@
+import { BRAND } from './brand';
 import { baseHotelId, orderedStopIds } from './tripExport';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
@@ -942,6 +943,55 @@ export async function cacheWidgetPhoto(key: string, url: string): Promise<void> 
   }
 }
 
+/**
+ * N35 (Flighty-style countdown): once a flight's Live Activity has a push token, hand the flight to Supabase,
+ * which sends the island the time left ("1h" over "29m") every 5 minutes until it lands. Free (Supabase's Edge
+ * Function allowance, Apple's push service), text only, a few hundred bytes a push. Builds before N35 do nothing.
+ */
+const LIVE_PUSH_URL = 'https://yfupehkygkkccybefuam.supabase.co/functions/v1/live-activity-push';
+async function registerLivePush(bridge: NativeBridge, payload: LiveActivityPayload): Promise<void> {
+  const b = bridge as { liveActivityPushToken?: () => string | null };
+  if (typeof b.liveActivityPushToken !== 'function') return;
+  let token: string | null = null;
+  // Apple hands the token over a moment after the activity starts
+  for (let i = 0; i < 15 && !token; i++) {
+    await new Promise((r) => setTimeout(r, 1000));
+    try {
+      token = b.liveActivityPushToken() ?? null;
+    } catch {
+      return;
+    }
+  }
+  if (!token) return;
+  const p = payload as LiveActivityPayload & { departAtMs?: number; arriveAtMs?: number; flightCode?: string };
+  try {
+    await fetch(LIVE_PUSH_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: BRAND.supabasePublishableKey, Authorization: `Bearer ${BRAND.supabasePublishableKey}` },
+      body: JSON.stringify({
+        action: 'register',
+        token,
+        // a push replaces the island's whole state, so Supabase keeps what the app started it with
+        state: {
+          subtitle: payload.subtitle ?? '',
+          statusLabel: payload.statusLabel ?? 'FLIGHT',
+          hasStarlink: Boolean((payload as { hasStarlink?: boolean }).hasStarlink),
+          stayOdds: payload.stayOdds ?? null,
+          homeArrive: (p as { homeArrive?: string }).homeArrive ?? null,
+          gate: (p as { gate?: string }).gate ?? null,
+        },
+        departAt: p.departAtMs ?? null,
+        arriveAt: p.arriveAtMs ?? null,
+        targetAt: p.targetTimestampMs,
+        flightCode: p.flightCode ?? null,
+        demo: payload.statusLabel === 'DEMO',
+      }),
+    });
+  } catch {
+    // no network: the island keeps its own clock and countdown
+  }
+}
+
 export async function startTripLiveActivity(payload: LiveActivityPayload): Promise<boolean> {
   if (Platform.OS !== 'ios') return false;
   try {
@@ -957,6 +1007,7 @@ export async function startTripLiveActivity(payload: LiveActivityPayload): Promi
       stayOdds: payload.stayOdds ?? undefined,
     });
     if (ok) void AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify({ ...payload, phase: null })).catch(() => undefined);
+    if (ok && payload.mode === 'flight') void registerLivePush(bridge, payload);
     return ok;
   } catch {
     return false;

@@ -60,6 +60,7 @@ ITEMS = [
     ('N32', 'Hotel Score widget arrows work on every widget: each widget steps through the shortlist on its own (keyed by its chosen hotel), even when a hotel was picked in Edit Widget; bigger 30 pt arrow buttons', [('targets/widgets/StayOddsWidgets.swift', r'enum PinnedCycle'), ('targets/widgets/StayOddsWidgets.swift', r'CycleShortlistIntent\(step: 1, widgetKey: entry\.widgetKey')]),
     ('N33', 'Big map logo plates for real: expo-maps built from source so the N30 patch is compiled in (build 32 used the prebuilt XCFramework and the plates were squashed); bridge says mapIconsFullSizeV2', [('package.json', r'"buildFromSource": \[[^\]]*"expo-maps"'), ('modules/stayodds-widget-bridge/ios/StayOddsWidgetBridgeModule.swift', r'mapIconsFullSizeV2'), ('plugins/withExpoMapsIconSize.js', r'StayOdds: own size')]),
     ('N34', 'Dynamic Island redo: airline logo (else hotel logo) inside the progress ring, two-line time (clock time big, live countdown small, fixed width so no "1:29:..."), photo ring uses a small copy so it is never blank, hotel brand logo in the expanded island', [('targets/widgets/StayOddsLiveActivity.swift', r'showLogo: true'), ('targets/widgets/StayOddsLiveActivity.swift', r'preparingThumbnail'), ('targets/widgets/StayOddsLiveActivity.swift', r'shrunk to 600 px'), ('modules/stayodds-widget-bridge/ios/StayOddsWidgetBridgeModule.swift', r'liveActivityFitsPhotos'), ('targets/widgets/StayOddsLiveActivity.swift', r'two lines \(Oliver 4 Dec\)'), ('targets/widgets/StayOddsLiveActivity.swift', r'destination hotel.s brand logo on a white plate')]),
+    ('N35', 'Flighty-style pushed island countdown: Live Activity asks for a push token, the app registers the flight with Supabase (live-activity-push), the island shows big hours over minutes from 5-minute pushes and falls back to its own clock when pushes stop; aps-environment + frequent updates', [('modules/stayodds-widget-bridge/ios/StayOddsWidgetBridgeModule.swift', r'pushType: \.token'), ('modules/stayodds-widget-bridge/ios/StayOddsWidgetBridgeModule.swift', r'liveActivityPushToken'), ('targets/widgets/StayOddsLiveActivityAttributes.swift', r'hoursLeft'), ('targets/widgets/StayOddsLiveActivity.swift', r'N35, Flighty-style'), ('lib/widgetSync.ts', r'live-activity-push'), ('app.json', r'aps-environment'), ('app.json', r'NSSupportsLiveActivitiesFrequentUpdates')]),
     ('N13', 'Store screenshots v3 + header ready to upload', [('promo-artwork/final-v3/app-store-header-3840x1646.png', None), ('promo-artwork/final-v3/iphone-6.9/1.png', None)]),
 ]
 
@@ -87,6 +88,71 @@ def check(pattern: str, regex):
     return False, f'{pattern}: no /{regex}/'
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# PLATFORM LIMITS (Oliver, 4 Dec): every build is also checked against Apple's and Google's own rules, so nothing
+# ships blank, cut off or failing. Each rule names its source. Add a rule whenever we learn a new limit.
+# ---------------------------------------------------------------------------------------------------------------
+LA = ROOT / 'targets/widgets/StayOddsLiveActivity.swift'
+WIDGETS = [ROOT / 'targets/widgets/StayOddsWidgets.swift', ROOT / 'targets/widgets/StayOddsSnapshot.swift']
+
+
+def img_px(path: Path):
+    """width, height of a PNG or JPEG without extra libraries"""
+    b = path.read_bytes()
+    if b[:8] == b'\x89PNG\r\n\x1a\n':
+        return int.from_bytes(b[16:20], 'big'), int.from_bytes(b[20:24], 'big')
+    i = 2
+    while i < len(b):
+        if b[i] != 0xFF:
+            i += 1
+            continue
+        m = b[i + 1]
+        if m in (0xC0, 0xC1, 0xC2):
+            return int.from_bytes(b[i + 7:i + 9], 'big'), int.from_bytes(b[i + 5:i + 7], 'big')
+        i += 2 + int.from_bytes(b[i + 2:i + 4], 'big')
+    return 0, 0
+
+
+def platform_rules():
+    out = []
+    la = LA.read_text() if LA.exists() else ''
+    body = re.sub(r'func liveFit.*?\n}\n|func liveLogo.*?\n', '', la, flags=re.S)
+    # Apple ActivityKit: "image assets ... smaller or equal to the size of the presentation", else blank or no start
+    raw = re.findall(r'SharedArtwork\.(?:logo|picture|bundled|cachedPhoto|regionPhoto)\(', body)
+    raw = [r for r in raw if r]
+    unfitted = [m.start() for m in re.finditer(r'SharedArtwork\.(logo|picture|bundled|cachedPhoto|regionPhoto)\(', body)
+                if not re.search(r'liveFit\($', body[max(0, m.start() - 9):m.start()])]
+    out.append(('Apple: Live Activity images no bigger than their presentation (all images go through liveFit)', not unfitted,
+                f'{len(unfitted)} image(s) in StayOddsLiveActivity.swift not wrapped in liveFit()/liveLogo()'))
+    # Apple HIG: compact and minimal must fit a 28 pt circle in landscape / Duo / two activities
+    out.append(('Apple: compact island has a limited-width (28 pt) version', 'LimitedWidth {' in la and 'isDynamicIslandLimitedInWidth' in la,
+                'compactTrailing is not wrapped in LimitedWidth'))
+    # Apple: Lock Screen card is truncated above 160 pt; standard margin 14 pt
+    heights = [int(h) for h in re.findall(r'\.frame\([^)]*height: (\d{3})', la)]
+    out.append(('Apple: Lock Screen card no taller than 160 pt', all(h <= 160 for h in heights), f'fixed heights over 160 pt: {heights}'))
+    # Apple: static + dynamic Live Activity data must stay under 4 KB: no big strings in the attributes
+    attrs = (ROOT / ATTR).read_text() if (ROOT / ATTR).exists() else ''
+    out.append(('Apple: Live Activity data under 4 KB (no arrays or data blobs in the attributes)', not re.search(r'var \w+: (?:\[|Data)', attrs),
+                'attributes hold an array or Data'))
+    # Bundled art sent to the extension: logos small enough for the compact island (157 px) once fitted; no photo
+    # over 1200 px (widget memory: WidgetKit extensions are killed above ~30 MB)
+    big = []
+    for d, limit in (('assets/flight-logos', 400), ('assets/brand-logos', 600), ('assets/region-photos-native', 1200)):
+        for f in sorted((ROOT / d).glob('*')) if (ROOT / d).exists() else []:
+            if f.suffix.lower() in ('.png', '.jpg', '.jpeg'):
+                w, h = img_px(f)
+                if max(w, h) > limit:
+                    big.append(f'{f.name} {w}x{h} > {limit}px')
+    out.append(('Widget extension art within size limits (logos ≤ 400-600 px, photos ≤ 1200 px)', not big, '; '.join(big[:6])))
+    # Google: Android widgets RemoteViews bitmaps must stay under the binder limit (~1 MB): photos are scaled in code
+    kt = (ROOT / 'targets/android-widgets/StayOddsAndroidWidgets.kt')
+    ktxt = kt.read_text() if kt.exists() else ''
+    out.append(('Google: Android widget bitmaps scaled down before setImageViewBitmap (1 MB binder limit)',
+                ('setImageViewBitmap' not in ktxt) or bool(re.search(r'createScaledBitmap|inSampleSize', ktxt)),
+                'setImageViewBitmap used without createScaledBitmap / inSampleSize'))
+    return out
+
+
 def main() -> int:
     bad = 0
     # the two copies of the Live Activity attributes must be identical or the build breaks
@@ -100,6 +166,13 @@ def main() -> int:
         for m in misses:
             print(f'        {m}')
         bad += bool(misses)
+    print()
+    print('Platform limits (Apple and Google rules):')
+    for title, ok, why in platform_rules():
+        print(f"{'✓' if ok else '✗'}       {title}")
+        if not ok:
+            print(f'        {why}')
+        bad += not ok
     print()
     print('ALL READY for the build' if not bad else f'{bad} item(s) NOT ready: write them (or get Oliver to drop them) before building')
     return 1 if bad else 0

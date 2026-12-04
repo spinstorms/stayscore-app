@@ -20,6 +20,10 @@ public struct StayOddsTripAttributes: ActivityAttributes {
     /** hotel stays: which night tonight is (1-based) */
     public var nightIndex: Int?
     public var gate: String?
+    /** N35: pushed by Supabase every 5 minutes (Flighty-style): when it was sent and the time left then */
+    public var pushedAt: Date?
+    public var hoursLeft: Int?
+    public var minutesLeft: Int?
 
     public init(
       subtitle: String,
@@ -32,7 +36,10 @@ public struct StayOddsTripAttributes: ActivityAttributes {
       homeArrive: String? = nil,
       phase: String? = nil,
       nightIndex: Int? = nil,
-      gate: String? = nil
+      gate: String? = nil,
+      pushedAt: Date? = nil,
+      hoursLeft: Int? = nil,
+      minutesLeft: Int? = nil
     ) {
       self.subtitle = subtitle
       self.targetDate = targetDate
@@ -45,6 +52,9 @@ public struct StayOddsTripAttributes: ActivityAttributes {
       self.phase = phase
       self.nightIndex = nightIndex
       self.gate = gate
+      self.pushedAt = pushedAt
+      self.hoursLeft = hoursLeft
+      self.minutesLeft = minutesLeft
     }
   }
 

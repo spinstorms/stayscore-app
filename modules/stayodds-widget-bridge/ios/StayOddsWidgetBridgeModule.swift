@@ -199,6 +199,10 @@ public class StayOddsWidgetBridgeModule: Module {
     Function("cachesLocalImages") { () -> Bool in true }
     // next build: the Live Activity shrinks photos to fit (N34), so the app can send hotel photos again
     Function("liveActivityFitsPhotos") { () -> Bool in true }
+    // N35: the running Live Activity's push token (hex), once Apple has given it; nil before that
+    Function("liveActivityPushToken") { () -> String? in
+      UserDefaults.standard.string(forKey: "stayodds_live_push_token")
+    }
 
     OnCreate {
       StayOddsWatchLink.shared.activate()
@@ -373,7 +377,19 @@ public class StayOddsWidgetBridgeModule: Module {
         // a flight goes stale when it lands, which flips the card to "Welcome to …" even if the app isn't opened
         let stale = date("arriveAtMs") ?? targetDate.addingTimeInterval(3600)
         let content = ActivityContent(state: state, staleDate: stale)
-        _ = try? Activity<StayOddsTripAttributes>.request(attributes: attrs, content: content, pushType: nil)
+        // N35: a push token, so Supabase can send the island a fresh "1h / 29m" every few minutes (Flighty-style);
+        // falls back to no pushes if the app can't get one
+        let activity = (try? Activity<StayOddsTripAttributes>.request(attributes: attrs, content: content, pushType: .token))
+          ?? (try? Activity<StayOddsTripAttributes>.request(attributes: attrs, content: content, pushType: nil))
+        UserDefaults.standard.removeObject(forKey: "stayodds_live_push_token")
+        if let activity {
+          Task {
+            for await data in activity.pushTokenUpdates {
+              let hex = data.map { String(format: "%02x", $0) }.joined()
+              UserDefaults.standard.set(hex, forKey: "stayodds_live_push_token")
+            }
+          }
+        }
         return true
       }
       #endif

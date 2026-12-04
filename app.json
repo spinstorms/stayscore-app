@@ -14,7 +14,8 @@
       "entitlements": {
         "com.apple.security.application-groups": [
           "group.com.stayodds.app"
-        ]
+        ],
+        "aps-environment": "production"
       },
       "infoPlist": {
         "UIRequiresFullScreen": false,
@@ -51,7 +52,8 @@
           "com.stayodds.app.flight",
           "com.stayodds.app.hotel",
           "com.stayodds.app.trip"
-        ]
+        ],
+        "NSSupportsLiveActivitiesFrequentUpdates": true
       },
       "icon": {
         "light": "./assets/images/icon.png",

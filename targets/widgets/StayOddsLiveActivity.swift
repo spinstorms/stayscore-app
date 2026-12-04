@@ -1,8 +1,43 @@
 #if canImport(ActivityKit)
 import ActivityKit
 import SwiftUI
+
 import UIKit
 import WidgetKit
+
+// MARK: - Apple's image rule for Live Activities (ActivityKit docs): every image must be no bigger, in pixels, than
+// the presentation it's drawn in, or the system can leave it blank or even fail to start the Live Activity.
+// Smallest presentation: compact, 52.33 x 36.67 pt (about 157 x 110 px). So logos are cut to 150 px, the island
+// ring photo to 72 px, and full photos to 600 px (the Lock Screen card is 371-408 pt wide, 84-160 pt high).
+// scripts/verify-next-build.py fails the build if this file draws an image any other way.
+func liveFit(_ img: UIImage?, maxPx: CGFloat) -> UIImage? {
+  guard let img else { return nil }
+  let w = img.size.width * img.scale, h = img.size.height * img.scale
+  let side = max(w, h)
+  guard side > maxPx else { return img }
+  let k = maxPx / side
+  return img.preparingThumbnail(of: CGSize(width: max(1, w * k), height: max(1, h * k))) ?? img
+}
+func liveLogo(_ key: String?) -> UIImage? { liveFit(SharedArtwork.logo(key), maxPx: 150) }
+
+// Apple's limited-width rule (HIG Live Activities): in landscape, on the Duo, or with two Live Activities, the
+// compact and minimal views must fit a 28 pt circle. This shows `short` there (iOS 27+, isDynamicIslandLimitedInWidth)
+// and `full` everywhere else. That's what cut "1:29:12" to "1:29:..." in the side island.
+struct LimitedWidth<Full: View, Short: View>: View {
+  let full: Full
+  let short: Short
+  init(@ViewBuilder full: () -> Full, @ViewBuilder short: () -> Short) { self.full = full(); self.short = short() }
+  var body: some View {
+    if #available(iOS 27.0, *) { LimitedWidth27(full: full, short: short) } else { full }
+  }
+}
+@available(iOS 27.0, *)
+private struct LimitedWidth27<Full: View, Short: View>: View {
+  @Environment(\.isDynamicIslandLimitedInWidth) private var limited
+  let full: Full
+  let short: Short
+  var body: some View { if limited { short } else { full } }
+}
 
 private enum LiveBrand {
   static let espresso = Color(red: 0.078, green: 0.071, blue: 0.063)
@@ -33,13 +68,7 @@ private struct LiveModel {
   }
   // Live Activities don't draw a picture bigger than their frame (build 32's Lock Screen and island were blank with
   // the 1200 px widget photo), so every photo is shrunk to 600 px on its long side first
-  var photo: UIImage? {
-    guard let img = SharedArtwork.picture(imageKey: a.imageKey, regionKey: a.regionKey) else { return nil }
-    let side = max(img.size.width, img.size.height) * img.scale
-    guard side > 600 else { return img }
-    let k = 600 / side
-    return img.preparingThumbnail(of: CGSize(width: img.size.width * img.scale * k, height: img.size.height * img.scale * k)) ?? img
-  }
+  var photo: UIImage? { liveFit(SharedArtwork.picture(imageKey: a.imageKey, regionKey: a.regionKey), maxPx: 600) }
   /** boarding (last 45 min before departure), air, landed (stale after landing), stay (at the hotel) */
   var phase: String {
     if let p = s.phase { return p }
@@ -237,7 +266,7 @@ private struct StayOddsMark: View {
   var size: CGFloat = 13
   var body: some View {
     HStack(spacing: 5) {
-      if let key = SharedArtwork.bundled("stayodds-logo", ext: "png") {
+      if let key = liveFit(SharedArtwork.bundled("stayodds-logo", ext: "png"), maxPx: 120) {
         Image(uiImage: key).resizable().scaledToFit()
           .frame(width: size * 1.6, height: size * 1.6)
           .clipShape(RoundedRectangle(cornerRadius: size * 0.45))
@@ -269,13 +298,13 @@ private struct PhotoRing: View {
       }
       Group {
         // compact island: the airline's logo on white (then the hotel's), so you see whose flight it is at a glance
-        if showLogo, let logo = SharedArtwork.logo(m.a.airlineLogoKey) ?? SharedArtwork.logo(m.a.hotelLogoKey) {
+        if showLogo, let logo = liveLogo(m.a.airlineLogoKey) ?? liveLogo(m.a.hotelLogoKey) {
           ZStack {
             Color.white
             Image(uiImage: logo).resizable().scaledToFit().padding(size * 0.12)
           }
         // a small copy: the island draws in a tight memory budget and left the 640 px photo blank (Oliver 4 Dec)
-        } else if let img = m.photo.flatMap({ $0.preparingThumbnail(of: CGSize(width: 96, height: 96)) ?? $0 }) {
+        } else if let img = liveFit(m.photo, maxPx: 72) {
           Image(uiImage: img).resizable().scaledToFill()
         } else {
           LiveBrand.espresso
@@ -346,7 +375,7 @@ private struct FlightPhotoLockScreen: View {
         }
         if let odds = m.s.stayOdds {
           HStack(spacing: 5) {
-            if let logo = SharedArtwork.logo(m.a.hotelLogoKey) {
+            if let logo = liveLogo(m.a.hotelLogoKey) {
               Image(uiImage: logo).resizable().scaledToFit().frame(height: 11).frame(maxWidth: 46)
             } else if let name = m.a.hotelName {
               Text(name).font(.system(size: 9, weight: .heavy)).foregroundStyle(Color(red: 0.106, green: 0.102, blue: 0.09)).lineLimit(1).frame(maxWidth: 60)
@@ -371,7 +400,7 @@ private struct FlightLockScreen: View {
     VStack(spacing: 8) {
       HStack(spacing: 6) {
         // the airline's and the aircraft maker's own logos instead of a generic plane, when bundled
-        if SharedArtwork.logo(m.a.airlineLogoKey) != nil || SharedArtwork.logo(m.a.aircraftLogoKey) != nil {
+        if liveLogo(m.a.airlineLogoKey) != nil || liveLogo(m.a.aircraftLogoKey) != nil {
           FlightLogoStrip(airlineKey: m.a.airlineLogoKey, aircraftKey: m.a.aircraftLogoKey, aircraft: nil, height: 12)
         } else {
           Image(systemName: "airplane")
@@ -446,7 +475,7 @@ private struct StayLockScreen: View {
       .clipShape(RoundedRectangle(cornerRadius: 16))
       VStack(alignment: .leading, spacing: 3) {
         HStack(spacing: 5) {
-          if m.isFlight, let logo = SharedArtwork.logo(m.a.airlineLogoKey) {
+          if m.isFlight, let logo = liveLogo(m.a.airlineLogoKey) {
             Image(uiImage: logo).resizable().scaledToFit().frame(height: 10)
               .padding(.horizontal, 5).padding(.vertical, 2).background(Capsule().fill(Color.white))
           } else {
@@ -507,7 +536,7 @@ private struct BoardingLockScreen: View {
   var body: some View {
     VStack(spacing: 9) {
       HStack(spacing: 6) {
-        if let logo = SharedArtwork.logo(m.a.airlineLogoKey) {
+        if let logo = liveLogo(m.a.airlineLogoKey) {
           Image(uiImage: logo).resizable().scaledToFit().frame(height: 12)
             .padding(.horizontal, 6).padding(.vertical, 3).background(Capsule().fill(Color.white))
         } else {
@@ -673,7 +702,7 @@ struct StayOddsTripLiveActivity: Widget {
           if cplus {
             ZStack(alignment: .bottomTrailing) {
               PhotoRing(m: m, size: 58, line: 3.5)
-              if let logo = SharedArtwork.logo(m.a.airlineLogoKey) {
+              if let logo = liveLogo(m.a.airlineLogoKey) {
                 Image(uiImage: logo).resizable().scaledToFit().frame(height: 9)
                   .padding(.horizontal, 5).padding(.vertical, 3)
                   .background(Capsule().fill(Color.white))
@@ -719,7 +748,7 @@ struct StayOddsTripLiveActivity: Widget {
               if let hotel = m.a.hotelName, let odds = m.s.stayOdds {
                 HStack(spacing: 5) {
                   // the destination hotel's brand logo on a white plate, then name and score
-                  if let logo = SharedArtwork.logo(m.a.hotelLogoKey) {
+                  if let logo = liveLogo(m.a.hotelLogoKey) {
                     Image(uiImage: logo).resizable().scaledToFit().frame(height: 9)
                       .padding(.horizontal, 4).padding(.vertical, 2)
                       .background(Capsule().fill(Color.white))
@@ -774,6 +803,7 @@ struct StayOddsTripLiveActivity: Widget {
           .foregroundStyle(m.phase == "landed" ? LiveBrand.emerald : LiveBrand.coral)
         }
       } compactTrailing: {
+        LimitedWidth {
         if m.phase == "landed" {
           Text("Landed").font(.system(size: 12, weight: .heavy)).foregroundStyle(LiveBrand.emerald)
         } else if m.phase == "boarding", let gate = m.s.gate {
@@ -788,6 +818,27 @@ struct StayOddsTripLiveActivity: Widget {
         let goal = max(Date(), m.hasRoute && m.beforeDeparture ? (m.depart ?? m.s.targetDate) : m.s.targetDate)
         let tint = m.s.hasStarlink ? LiveBrand.emerald : (cplus ? LiveBrand.amber : LiveBrand.apricot)
         let clock = ((m.hasRoute && m.beforeDeparture ? m.a.departTime : m.a.arriveTime) ?? "").split(separator: " ").first.map(String.init)
+        let fresh = m.s.pushedAt.map { Date().timeIntervalSince($0) < 12 * 60 } ?? false
+        if fresh, let h = m.s.hoursLeft, let mins = m.s.minutesLeft, h >= 1 {
+          // N35, Flighty-style: Supabase pushes the time left every 5 minutes, so the hours can stand big over
+          // the minutes ("1h" over "29m"); without fresh pushes (offline in the air) it falls back below
+          VStack(alignment: .trailing, spacing: -2) {
+            Text("\(h)h").font(.system(size: 15, weight: .black, design: .rounded)).foregroundStyle(tint)
+            Text("\(mins)m").font(.system(size: 10, weight: .heavy, design: .rounded)).foregroundStyle(LiveBrand.sand)
+          }
+          .monospacedDigit()
+          .lineLimit(1)
+          .frame(width: 44, alignment: .trailing)
+        } else if goal.timeIntervalSinceNow < 60 * 60 {
+          // the last hour: Apple's own timer ticks by itself, minutes and seconds, big
+          Text(timerInterval: Date()...goal, pauseTime: nil, countsDown: true, showsHours: false)
+            .font(.system(size: 13, weight: .black, design: .rounded))
+            .foregroundStyle(tint)
+            .monospacedDigit()
+            .lineLimit(1)
+            .multilineTextAlignment(.trailing)
+            .frame(width: 44, alignment: .trailing)
+        } else {
         VStack(alignment: .trailing, spacing: -1) {
           if let clock, !clock.isEmpty {
             Text(clock)
@@ -806,6 +857,11 @@ struct StayOddsTripLiveActivity: Widget {
         .monospacedDigit()
         .lineLimit(1)
         .frame(width: 44, alignment: .trailing)
+        }
+        }
+        } short: {
+        // limited width: the leading ring carries it; Apple hides an empty trailing view
+        EmptyView()
         }
       } minimal: {
         // a ring that fills as the flight goes, around the destination photo (C+), else the plane
