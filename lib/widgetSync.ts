@@ -1,4 +1,5 @@
 import { BRAND } from './brand';
+import { flagForRegion } from './regionFlags';
 import { baseHotelId, orderedStopIds } from './tripExport';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
@@ -1004,6 +1005,8 @@ export async function startTripLiveActivity(payload: LiveActivityPayload): Promi
     const ok = await bridge.startLiveActivity({
       ...payload,
       imageKey: fits || !payload.regionKey ? payload.imageKey : undefined,
+      // the destination's flag for the island ring (next build; older builds ignore it)
+      destFlag: flagForRegion(payload.regionKey),
       stayOdds: payload.stayOdds ?? undefined,
     });
     if (ok) void AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify({ ...payload, phase: null })).catch(() => undefined);

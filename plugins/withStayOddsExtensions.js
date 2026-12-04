@@ -41,6 +41,8 @@ function withStayOddsIosEntitlements(config) {
 }
 
 const WIDGET_ARTWORK_FILES = [
+  // the bare key mark (no app-icon square) for the Live Activity Lock Screen card: Apple HIG logo rule
+  { src: ['assets', 'images', 'stayodds-key.png'], dest: 'stayodds-key.png' },
   { src: ['assets', 'images', 'stayodds-logo-white.png'], dest: 'stayodds-logo-white.png' },
   { src: ['assets', 'images', 'stayodds-logo.png'], dest: 'stayodds-logo.png' },
   { src: ['targets', 'artwork', 'widget_maldives.jpg'], dest: 'widget_maldives.jpg' },

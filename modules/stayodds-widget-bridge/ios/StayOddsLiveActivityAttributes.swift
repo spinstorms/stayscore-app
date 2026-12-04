@@ -87,6 +87,8 @@ public struct StayOddsTripAttributes: ActivityAttributes {
   /** the hotel the flight takes you to: its name and bundled brand logo (logo_<slug>) for the C+ plate */
   public var hotelName: String?
   public var hotelLogoKey: String?
+  /** the destination's flag emoji for the island ring ("🇹🇭") */
+  public var destFlag: String?
 
   public init(
     tripName: String,
@@ -110,7 +112,8 @@ public struct StayOddsTripAttributes: ActivityAttributes {
     aircraftLogoKey: String? = nil,
     aircraft: String? = nil,
     hotelName: String? = nil,
-    hotelLogoKey: String? = nil
+    hotelLogoKey: String? = nil,
+    destFlag: String? = nil
   ) {
     self.tripName = tripName
     self.title = title
@@ -134,6 +137,7 @@ public struct StayOddsTripAttributes: ActivityAttributes {
     self.aircraft = aircraft
     self.hotelName = hotelName
     self.hotelLogoKey = hotelLogoKey
+    self.destFlag = destFlag
   }
 }
 #endif
