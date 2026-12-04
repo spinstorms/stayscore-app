@@ -53,6 +53,8 @@ export interface TripRouteMapProps {
   flipClockStrip?: boolean;
   /** Home map: a big photo card (hotel, StayOdds %, brand logo) pointing at each stop, instead of only small pins */
   hotelCards?: boolean;
+  /** every map (trip planner, phones): each stop as a white plate with the hotel's brand logo (EDITION, St. Regis…) and its StayOdds %, instead of a plain % pill; leaves the camera as it is */
+  logoPins?: boolean;
   /** width covered by a panel on the right of the map: the camera centres the stops in the space left of it */
   coverRight?: number;
 }
@@ -106,8 +108,10 @@ export function TripRouteMap({
   flipClockTop,
   flipClockStrip = false,
   hotelCards = false,
+  logoPins = false,
   coverRight = 0,
 }: TripRouteMapProps) {
+  const cardsOn = hotelCards || logoPins;
   // map size and live camera, so the hotel cards can be drawn over the right spot on the map
   const [mapSize, setMapSize] = useState({ w: 0, h: 0 });
   const [liveCam, setLiveCam] = useState<{ lat: number; lng: number; zoom: number; lngDelta?: number } | null>(null);
@@ -532,12 +536,14 @@ export function TripRouteMap({
   function layoutCards(): { pin: (typeof stopPins)[number]; l: number; top: number; p: { x: number; y: number }; cardW: number; cardH: number }[] {
     const W = mapSize.w;
     const H = mapSize.h;
-    if (!hotelCards || !liveCam || W < 10 || tourIdx !== null) return [];
-    const cardW = W >= 900 ? 250 : W >= 560 ? 214 : 176;
-    const cardH = W >= 560 ? 66 : 56;
+    if (!cardsOn || !liveCam || W < 10 || tourIdx !== null) return [];
+    const compact = !hotelCards;
+    const cardW = compact ? (W >= 560 ? 132 : 112) : W >= 900 ? 250 : W >= 560 ? 214 : 176;
+    const cardH = compact ? (W >= 560 ? 40 : 36) : W >= 560 ? 66 : 56;
+    const maxCards = compact ? 8 : 3;
     const out: { pin: (typeof stopPins)[number]; l: number; top: number; p: { x: number; y: number }; cardW: number; cardH: number }[] = [];
     for (const pin of stopPins) {
-      if (out.length >= 3) break;
+      if (out.length >= maxCards) break;
       const p = project(pin.h.lat as number, pin.h.lng as number);
       if (!p) continue;
       if (p.x < 8 || p.x > W - coverRight - 8 || p.y < cardH + 20 || p.y > H - 8) continue;
@@ -557,6 +563,34 @@ export function TripRouteMap({
       const logo = brandLogoSource(h.brand);
       const photo = resolveHotelPhotoSource(h.id, h.thumbnail);
       const big = cardH > 60;
+      if (!hotelCards) {
+        // compact logo plate: brand logo (or the stop number + short name), StayOdds % on the right
+        const shortName = h.name.split(/[,(—–-]/)[0].trim();
+        return (
+          <View key={`card:${h.id}`} pointerEvents="box-none" style={{ position: 'absolute', left: l, top, width: cardW }}>
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                onSelectStop?.(h);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`${h.name}${o != null ? `, ${o}% StayOdds` : ''}`}
+              style={[styles.logoPin, { height: cardH }]}
+            >
+              <View style={styles.logoPinNum}><Text style={styles.logoPinNumText}>{pin.nums[0]}</Text></View>
+              <View style={{ flex: 1, minWidth: 0, height: '100%', justifyContent: 'center' }}>
+                {logo ? (
+                  <SafeImage source={logo} style={{ width: '100%', height: cardH - 16 }} contentFit="contain" contentPosition="center" cachePolicy="memory-disk" />
+                ) : (
+                  <Text style={styles.logoPinName} numberOfLines={2}>{shortName}</Text>
+                )}
+              </View>
+              {o != null ? <Text style={styles.logoPinPct}>{o}%</Text> : null}
+            </Pressable>
+            <View style={[styles.logoPinTip, { left: Math.max(10, Math.min(cardW - 22, p.x - l - 6)) }]} />
+          </View>
+        );
+      }
       return (
         <View key={`card:${h.id}`} pointerEvents="box-none" style={{ position: 'absolute', left: l, top, width: cardW }}>
           <Pressable
@@ -615,7 +649,7 @@ export function TripRouteMap({
         { borderColor: sc.border },
         (fullBleed || fillParent) && { borderRadius: 0, borderWidth: 0 },
       ]}
-      onLayout={hotelCards ? (e) => {
+      onLayout={cardsOn ? (e) => {
         const { width, height: hh } = e.nativeEvent.layout;
         setMapSize((m) => (Math.abs(m.w - width) < 1 && Math.abs(m.h - hh) < 1 ? m : { w: width, h: hh }));
       } : undefined}
@@ -626,7 +660,7 @@ export function TripRouteMap({
           style={StyleSheet.absoluteFill}
           cameraPosition={initialCameraRef.current}
           colorScheme={'LIGHT' as never}
-          {...(hotelCards ? { onCameraMove: onCam } : {})}
+          {...(cardsOn ? { onCameraMove: onCam } : {})}
           markers={[]}
           annotations={[
             ...stopPins.filter((pin) => !cardedIds.has(pin.h.id)).map(({ h, nums, odds }) => ({
@@ -641,7 +675,7 @@ export function TripRouteMap({
                     : nums.every((v, k) => k === 0 || v === nums[k - 1] + 1)
                       ? `${nums[0]}–${nums[nums.length - 1]}`
                       : nums.join(',');
-                if (glance || (hotelCards && liveCam)) return o != null ? `${o}%` : n;
+                if (glance || (cardsOn && liveCam)) return o != null ? `${o}%` : n;
                 return o != null ? `${n} · ${o}%` : n;
               })(),
               backgroundColor: '#E8501A',
@@ -736,7 +770,7 @@ export function TripRouteMap({
           style={StyleSheet.absoluteFill}
           cameraPosition={initialCameraRef.current}
           colorScheme={isDark ? ('DARK' as never) : ('LIGHT' as never)}
-          {...(hotelCards ? { onCameraMove: onCam } : {})}
+          {...(cardsOn ? { onCameraMove: onCam } : {})}
           markers={[
             ...geoStops.filter((h) => !cardedIds.has(h.id)).map((h, i) => {
               const o = computeStayOdds(h).greatStayOdds;
@@ -809,7 +843,7 @@ export function TripRouteMap({
         />
       )}
 
-      {hotelCards ? renderHotelCards() : null}
+      {cardsOn ? renderHotelCards() : null}
       {geoStops.length >= 2 && !glance ? (
         <Pressable
           onPress={() => {
@@ -1085,6 +1119,32 @@ export function TripRouteMap({
 }
 
 const styles = StyleSheet.create({
+  logoPin: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingLeft: 5,
+    paddingRight: 8,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#000',
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 7,
+  },
+  logoPinNum: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#E8501A', alignItems: 'center', justifyContent: 'center' },
+  logoPinNumText: { color: '#FFFFFF', fontSize: 11, fontWeight: '900' },
+  logoPinName: { color: '#1B1A17', fontSize: 11.5, fontWeight: '900', letterSpacing: -0.2 },
+  logoPinPct: { color: '#E8501A', fontSize: 15, fontWeight: '900', letterSpacing: -0.4 },
+  logoPinTip: {
+    position: 'absolute',
+    bottom: -6,
+    width: 12,
+    height: 12,
+    backgroundColor: '#FFFFFF',
+    transform: [{ rotate: '45deg' }],
+  },
   hotelCard: {
     flexDirection: 'row',
     alignItems: 'center',

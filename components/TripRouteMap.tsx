@@ -32,6 +32,8 @@ export interface TripRouteMapProps {
   satellite?: boolean;
   /** native only: hotel cards over the Home map */
   hotelCards?: boolean;
+  /** native only: brand-logo plates for each stop */
+  logoPins?: boolean;
   flipClockStrip?: boolean;
   coverRight?: number;
   flipClockTop?: number;

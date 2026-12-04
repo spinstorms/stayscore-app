@@ -2042,6 +2042,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             estimatedTotalLabel={estimatedTotalLocal != null ? fmtLocal(estimatedTotalLocal) : null}
             avgOdds={avgOdds}
             height={230}
+            logoPins
             onSelectStop={(h) => router.push({ pathname: '/hotel/[id]', params: { id: baseHotelId(h.id) } })}
             onOpenFullMap={handleOpenFullMap}
           />
@@ -2301,6 +2302,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             avgOdds={avgOdds}
             fullBleed
             fillParent
+            logoPins={!tripGlance}
             glance={tripGlance}
             rightInset={railInsets.right}
             flipClockTop={clockStrip && topStackBottom ? topStackBottom + 6 : topStackY + 56}
