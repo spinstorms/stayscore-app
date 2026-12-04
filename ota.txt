@@ -195,3 +195,4 @@ Remove rating dates
 2026-12-04 ratings sync to data-run 1808 (checkpoint 1713-1808)
 2026-12-04 20:00 Home: Top picks and photo-tile hotel names wrap instead of "…", demo trip label wraps, search hint picked by the field's width (new short "Maldives in Jan, Bulgari…" in all languages)
 2026-12-04 20:10 Demo card: new "Demo hotel check-in" row (iPhone) plays a Capella Bangkok check-in on the Lock Screen and Dynamic Island, next to Demo flight; banner names the live demo
+2026-12-04 20:30 No more "…" cut-offs on the Duo: Home trip tile says "7 MONTHS" not "218 D…", film titles show the hook with the hotel names under it, Trips trip name wraps to two lines, flight strip says "LANDS" (city under the time), search hints on Home and Trips fit their bar with no trailing "…" (all languages)

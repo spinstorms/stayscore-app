@@ -581,10 +581,10 @@ export function TripHome() {
             onSubmitEditing={() => run(text)}
             onLayout={(e) => setSearchW(e.nativeEvent.layout.width)}
             placeholder={
-              searchW === 0 ? (width < 430 ? t('Maldives in Jan, Bulgari, 3 Keys…') : t('Maldives in Jan, Bulgari, 3 MICHELIN Keys…'))
-                : searchW >= 345 ? t('Maldives in Jan, Bulgari, 3 MICHELIN Keys…')
-                : searchW >= 280 ? t('Maldives in Jan, Bulgari, 3 Keys…')
-                : t('Maldives in Jan, Bulgari…')
+              searchW === 0 ? (width < 430 ? t('Maldives in Jan, Bulgari, 3 Keys') : t('Maldives in Jan, Bulgari, 3 MICHELIN Keys'))
+                : searchW >= 345 ? t('Maldives in Jan, Bulgari, 3 MICHELIN Keys')
+                : searchW >= 280 ? t('Maldives in Jan, Bulgari, 3 Keys')
+                : t('Maldives in Jan, Bulgari')
             }
             placeholderTextColor={isDark ? '#9A9084' : '#7D7166'}
             style={[styles.searchPillInput, { color: colors.inkPrimary }]}

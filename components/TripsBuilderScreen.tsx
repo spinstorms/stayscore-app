@@ -656,6 +656,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
 
   // Inline search right on the Trip Map so users can find hotels on the map & add them directly (supports price filter e.g. "Bangkok £150")
   const [mapSearch, setMapSearch] = useState('');
+  const [mapSearchW, setMapSearchW] = useState(0);
   const [mapFocusHotel, setMapFocusHotel] = useState<Hotel | null>(null);
   const parsedMapQuery = useMemo(() => {
     const raw = mapSearch.trim();
@@ -2349,7 +2350,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             }}
           >
             <View style={{ paddingLeft: padL, paddingRight: padR, marginBottom: 8 }}>
-              <View style={[styles.mapSearchBar, styles.floatingPillShadow]}>
+              <View style={[styles.mapSearchBar, styles.floatingPillShadow]} onLayout={(e) => setMapSearchW(e.nativeEvent.layout.width)}>
                 <Ionicons name="search" size={16} color="#E8501A" />
                 <TextInput
                   value={mapSearch}
@@ -2358,7 +2359,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     if (!v.trim()) setMapFocusHotel(null);
                     else if (sheetSnap === 'full') setSheetSnap('peek');
                   }}
-                  placeholder="Search hotels or price (e.g. Bangkok £150, Bali)…"
+                  // the longest hint that fits the bar, so it is never cut with "…" (Oliver 4 Dec, Duo)
+                  placeholder={mapSearchW >= 430 ? t('Search hotels or price, e.g. Bangkok £150 or Bali') : mapSearchW >= 340 ? t('Search hotels or price, e.g. Bali £150') : t('Hotel or price, e.g. Bali £150')}
                   placeholderTextColor="rgba(255,255,255,0.65)"
                   style={styles.mapSearchInput}
                   returnKeyType="search"
@@ -2469,7 +2471,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   accessibilityLabel={`${activeTrip.name}. ${t('Switch, rename or add trips')}`}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Text style={[styles.glassTripTitle, { flexShrink: 1 }, creamSheet && { color: sc.ink }]} numberOfLines={1}>
+                    <Text style={[styles.glassTripTitle, { flexShrink: 1 }, creamSheet && { color: sc.ink }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>
                       {activeTrip.name}
                     </Text>
                     <Ionicons name="chevron-down-circle" size={20} color={creamSheet ? sc.orange : 'rgba(255,255,255,0.8)'} />

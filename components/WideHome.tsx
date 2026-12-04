@@ -19,7 +19,7 @@ import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import FlightPassCard from './FlightPassCard';
 import { NearbyTopCard } from './NearbyTopCard';
 import { BrandPlate } from './BrandPlate';
-import { SotdPhotoTile, TripPhotoTile, useHomeTrip } from './ScoreOfTheDay';
+import { SotdPhotoTile, TripPhotoTile, untilLabel, useHomeTrip } from './ScoreOfTheDay';
 import { TripRouteMap } from './TripRouteMap';
 
 type NextFlight = { leg: TransportLeg; tripId: string; at: number; demo: boolean };
@@ -408,9 +408,16 @@ export function LatestFilms({ hotels, videos, height = 240, fill = false, titleC
               <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900', letterSpacing: 0.6 }}>{i === 0 ? t('NEW FILM') : t('FILMED STAY')}</Text>
             </View>
             <View style={{ padding: small ? 11 : 16 }}>
-              <Text style={{ color: '#FFFFFF', fontSize: small ? 14 : 18, fontWeight: '900' }} numberOfLines={small ? 3 : 2}>
-                {v.title}
+              {/* never cut with "…" (Oliver 4 Dec): the hook big, the hotel names after " | " on their own line,
+                  and both shrink a little rather than truncate */}
+              <Text style={{ color: '#FFFFFF', fontSize: small ? 14 : 18, fontWeight: '900' }} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.7}>
+                {v.title.split(' | ')[0]}
               </Text>
+              {v.title.includes(' | ') ? (
+                <Text style={{ color: '#F4EDE3', fontSize: small ? 11.5 : 13, fontWeight: '800', marginTop: 2 }} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>
+                  {v.title.split(' | ').slice(1).join(' · ')}
+                </Text>
+              ) : null}
               {v.viewsText || v.views ? (
                 <Text style={{ color: '#E5DED6', fontSize: 12.5, fontWeight: '700', marginTop: 3 }}>{v.viewsText || `${fmtNum(v.views || 0)} ${t('views')}`}</Text>
               ) : null}
@@ -551,7 +558,7 @@ export function TripBox({ hotels, trips, onOpen, compact = false }: { hotels: Ho
   const geo = stops.filter((h) => Number.isFinite(h.lat) && Number.isFinite(h.lng));
   const start = next && next.tripId === trip.id ? next.leg.date : undefined;
   const days = start ? Math.floor((new Date(start + 'T00:00:00').getTime() - new Date(new Date().toDateString()).getTime()) / 86400000) : home.trip?.id === trip.id ? home.days : null;
-  const when = days == null ? '' : days <= 0 ? ` · ${t('TODAY')}` : ` · ${days} ${days === 1 ? t('DAY') : t('DAYS')}`;
+  const when = days == null ? '' : ` · ${untilLabel(days)}`;
   const label = trip.id === 'trip_showcase_asia_maldives' ? t('DEMO TRIP') : t('YOUR TRIP');
   const mapW = compact ? 96 : 112;
   const thumbH = compact ? 38 : 46;
@@ -583,11 +590,11 @@ export function TripBox({ hotels, trips, onOpen, compact = false }: { hotels: Ho
       <View style={{ flex: 1, minWidth: 0, gap: 6, paddingVertical: 2, paddingRight: 4, justifyContent: 'space-between' }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={{ color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 1 }} numberOfLines={1}>
+            <Text style={{ color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
               {label}
               {when}
             </Text>
-            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '900' }} numberOfLines={1}>
+            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '900' }} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>
               {trip.name}
             </Text>
           </View>

@@ -195,6 +195,14 @@ export function TripScoreTile({ hotels, trips, onOpen }: { hotels: Hotel[]; trip
   );
 }
 
+/** Short "how long until" for tile labels: TODAY, 1 DAY, 45 DAYS, then 7 MONTHS (Oliver 4 Dec: "218 DAYS" got cut
+ *  to "218 D…" on narrow tiles, and months read better that far out). */
+export function untilLabel(days: number): string {
+  if (days <= 0) return t('TODAY');
+  if (days < 60) return `${days} ${days === 1 ? t('DAY') : t('DAYS')}`;
+  return `${Math.round(days / 30.44)} ${t('MONTHS')}`;
+}
+
 /** Soft dark shade at the top and bottom of a photo (smooth: no stripes). */
 function PhotoShade() {
   return <SmoothShade stops={[[0, 0.62], [0.42, 0], [0.55, 0], [1, 0.74]]} />;
@@ -241,7 +249,7 @@ function PhotoTile({
       {photo ? <ExpoImage source={photo} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
       <PhotoShade />
       <View style={{ position: 'absolute', left: 12, right: 12, top: 12 }}>
-        <Text style={{ color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 1 }} numberOfLines={1}>
+        <Text style={{ color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
           {label}
         </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6, marginTop: 2 }}>
@@ -338,7 +346,7 @@ export function TripPhotoTile({ hotels, trips, onOpenTrips, height = 250, skip =
   const { trip, stops, tripScore, days, flight, leg } = useHomeTrip(hotels, trips, skip, tripId);
   if (!trip) return null;
   const first = stops[0];
-  const when = days == null ? '' : days > 0 ? ` · ${days} ${days === 1 ? t('DAY') : t('DAYS')}` : days === 0 ? ` · ${t('TODAY')}` : '';
+  const when = days == null || days < 0 ? '' : ` · ${untilLabel(days)}`;
   return (
     <PhotoTile
       photo={first ? resolveHotelPhotoSource(first.id, first.thumbnail) : undefined}

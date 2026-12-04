@@ -195,10 +195,11 @@ export function FlipClock({
           style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 }}
         >
           <View style={{ flexShrink: 1, minWidth: 0 }}>
-            <Text style={styles.eyebrow} numberOfLines={1}>
-              {inAir ? 'LANDS IN' : `LANDS ${toCode || ''}`}
+            {/* "LANDS BKK" was cut to "LANDS B…" on the Duo (Oliver 4 Dec); the city is already under the time */}
+            <Text style={styles.eyebrow} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+              {inAir ? 'LANDS IN' : 'LANDS'}
             </Text>
-            <Text style={[styles.sub, { marginTop: 2 }]} numberOfLines={1}>
+            <Text style={[styles.sub, { marginTop: 2 }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8}>
               {inAir ? `${local} ${place}`.trim() : countdown || carrier || ''}
             </Text>
           </View>
