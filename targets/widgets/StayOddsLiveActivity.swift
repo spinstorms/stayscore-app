@@ -859,7 +859,7 @@ struct StayOddsTripLiveActivity: Widget {
           if cplus {
             // just the destination photo in its progress ring (Oliver 4 Dec: the airline logo squeezed under the ring
             // and the hotel logo beside the name made it busy; the flight code and the compact ring carry the airline)
-            PhotoRing(m: m, size: 58, line: 3.5)
+            PhotoRing(m: m, size: 52, line: 3.5)
               .padding(.leading, 4).padding(.top, 2)
           } else if m.hasRoute {
             CodeBlock(code: m.a.fromCode ?? "", time: m.a.departTime, city: nil, alignment: .leading, big: 22)
@@ -872,10 +872,14 @@ struct StayOddsTripLiveActivity: Widget {
         }
         DynamicIslandExpandedRegion(.trailing) {
           if cplus, !landLocal.isEmpty {
+            // Redesign (Oliver 4 Dec, "too squished, busy"): every block is the same small label over one value, in
+            // two columns: what (flight, route; lands in) on the left, when (local time; time at home) on the right.
+            // The label is the city, so "15:00" reads as Bangkok time and the flight line needs no "TO BANGKOK".
+            let city = (m.a.toCity ?? "").uppercased()
             VStack(alignment: .trailing, spacing: 3) {
-              // local landing time as big as the time at home below it (Oliver 4 Dec)
-              Text("LANDS").font(.system(size: 13, weight: .heavy)).foregroundStyle(LiveBrand.sand)
-              FlapText(text: landLocal, size: 21)
+              Text(!city.isEmpty && city.count <= 10 ? city : (m.a.toCode ?? "LOCAL"))
+                .font(.system(size: 11, weight: .heavy)).kerning(0.6).foregroundStyle(LiveBrand.sand).lineLimit(1)
+              FlapText(text: landLocal, size: 20)
             }
             .padding(.trailing, 4).padding(.top, 4)
           } else if m.hasRoute {
@@ -899,15 +903,14 @@ struct StayOddsTripLiveActivity: Widget {
         DynamicIslandExpandedRegion(.center) {
           if cplus {
             VStack(alignment: .leading, spacing: 1) {
-              // never shrunk under 11 pt (Apple) or cut: with the bigger landing flaps (Oliver 4 Dec) the line drops
-              // "TO BANGKOK" when tight, since BKK sits right under it
+              // the label of the left column: flight code (and DEMO), never shrunk under 11 pt or cut; the city
+              // lives over the landing flaps now
               let code = m.a.flightCode?.components(separatedBy: " · ").first
               ViewThatFits(in: .horizontal) {
-                Text([code, m.a.toCity.map { "TO \($0)" }, m.isDemo ? "DEMO" : nil].compactMap { $0 }.joined(separator: " · ").uppercased())
                 Text([code, m.isDemo ? "DEMO" : nil].compactMap { $0 }.joined(separator: " · ").uppercased())
                 Text((code ?? "").uppercased())
               }
-                .font(.system(size: 11, weight: .heavy)).foregroundStyle(LiveBrand.amber).lineLimit(1)
+                .font(.system(size: 11, weight: .heavy)).kerning(0.6).foregroundStyle(LiveBrand.amber).lineLimit(1)
               Text("\(m.a.fromCode ?? "") → \(m.a.toCode ?? "")")
                 .font(.system(size: 20, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
             }
@@ -936,10 +939,35 @@ struct StayOddsTripLiveActivity: Widget {
           }
         }
         DynamicIslandExpandedRegion(.bottom) {
-          VStack(spacing: 6) {
+          VStack(spacing: cplus ? 4 : 6) {
             if m.hasRoute && !cplus {
               FlightPath(progress: m.progress, depart: m.depart, arrive: m.arrive, height: 26)
             }
+            if cplus {
+              // second row of the two columns: LANDS IN over the live countdown, AT HOME over the time at home,
+              // both values the same size and weight, labels the same as the row above
+              let parts = (m.s.homeArrive ?? "").split(separator: " ", maxSplits: 1).map(String.init)
+              HStack(alignment: .lastTextBaseline) {
+                VStack(alignment: .leading, spacing: 1) {
+                  Text(m.beforeDeparture ? "DEPARTS IN" : "LANDS IN")
+                    .font(.system(size: 11, weight: .heavy)).kerning(0.6).foregroundStyle(LiveBrand.sand)
+                  Text(timerInterval: Date()...max(Date(), m.beforeDeparture ? (m.depart ?? m.s.targetDate) : m.s.targetDate), countsDown: true)
+                    .font(.system(size: 22, weight: .black, design: .rounded)).foregroundStyle(.white)
+                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
+                    // a fixed width: a timer asks for its widest possible text, so it would shrink or push everything out
+                    .frame(width: 124, alignment: .leading)
+                }
+                Spacer(minLength: 8)
+                if let t = parts.first, !t.isEmpty {
+                  VStack(alignment: .trailing, spacing: 1) {
+                    Text(parts.count > 1 ? parts[1].uppercased() : "AT HOME")
+                      .font(.system(size: 11, weight: .heavy)).kerning(0.6).foregroundStyle(LiveBrand.sand)
+                    Text(t).font(.system(size: 22, weight: .black, design: .rounded)).foregroundStyle(LiveBrand.peach)
+                      .monospacedDigit().lineLimit(1)
+                  }
+                }
+              }
+            } else {
             HStack(alignment: .firstTextBaseline) {
               // flights: the countdown and the time at home big (Oliver 4 Dec), the words small beside them
               Text(m.hasRoute ? (m.beforeDeparture ? "Departs in" : "Lands in") : m.s.statusLabel.capitalized)
@@ -973,6 +1001,7 @@ struct StayOddsTripLiveActivity: Widget {
                   .lineLimit(1).minimumScaleFactor(0.7)
               }
             }
+            }
             if cplus, let hotel = m.a.hotelName, let odds = m.s.stayOdds {
               // the hotel you land into, on its own line under the landing time (Oliver 4 Dec: it sat right on top
               // of "Lands in"), with room above it. No hotel logo on flights: with the flight, the destination photo
@@ -987,7 +1016,7 @@ struct StayOddsTripLiveActivity: Widget {
             }
           }
           .padding(.horizontal, 6)
-          .padding(.top, cplus ? 6 : 0)
+          .padding(.top, cplus ? 2 : 0)
         }
       } compactLeading: {
         // icon only, so narrow islands (the Duo) never squash the timer; C+: the destination photo in its progress ring
