@@ -192,3 +192,4 @@ Remove rating dates
 2026-12-04 ratings sync to data-run 1616 (checkpoint, Tripadvisor + extra sources recalculated)
 2026-12-04 ratings sync to data-run 1712 (checkpoint 1617-1712)
 2026-12-04 19:45 Live Activity + widget prep: demo/trip countdown knows when iOS has really closed the card (needs next build to ask, older builds keep the timer), hotel check-in/nights cards get their logo and photo keys, trip planner tidy-ups
+2026-12-04 ratings sync to data-run 1808 (checkpoint 1713-1808)
