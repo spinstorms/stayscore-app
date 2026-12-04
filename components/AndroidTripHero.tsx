@@ -58,7 +58,7 @@ export function AndroidTripHero({ hotels, trips }: { hotels: Hotel[]; trips: Tri
         <View style={styles.darkShade} />
         <View style={styles.darkInner}>
           <Text style={styles.darkEyebrow} numberOfLines={1}>
-            {(example ? t('Example trip') : t('Your trip')).toUpperCase()} · {trip.name.toUpperCase()}
+            {(example ? t('Demo trip') : t('Your trip')).toUpperCase()} · {trip.name.toUpperCase()}
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
             <Text style={styles.darkScore}>{score != null ? `${score}%` : '—'}</Text>
@@ -77,7 +77,7 @@ export function AndroidTripHero({ hotels, trips }: { hotels: Hotel[]; trips: Tri
     <Pressable onPress={open} style={styles.lightCard} accessibilityRole="button" accessibilityLabel={label}>
       <ScoreRing value={score} size={92} thickness={9} fill="#FFDBC9" track="#FFC4A8" color="#C2410C" caption={t('Trip score')} />
       <View style={{ flex: 1 }}>
-        <Text style={styles.lightEyebrow}>{(example ? t('Example trip') : t('Your trip')).toUpperCase()}</Text>
+        <Text style={styles.lightEyebrow}>{(example ? t('Demo trip') : t('Your trip')).toUpperCase()}</Text>
         <Text style={styles.lightTitle} numberOfLines={2}>
           {trip.name}
         </Text>

@@ -81,6 +81,7 @@ import { HOME_ZONES, homeZoneLabel, legTimes, legTimesLine, setHomeTimeZone, use
 import { DateRangePicker } from './DateRangePicker';
 import { FeatureTip } from './FeatureTip';
 import { withShowcaseDemo } from '../lib/demoTrip';
+import { DemoControls } from './DemoControls';
 import type { ImportedItem, ImportedLeg, ImportedStay } from '../lib/bookingImport';
 import { onShareReceived, takeSharedPayload } from '../lib/bookingImportNative';
 import { TripRouteMap } from './TripRouteMap';
@@ -2766,7 +2767,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                         {trip.name}
                       </Text>
                       <Text style={{ color: sc.sub, fontSize: 13, marginTop: 2 }}>
-                        {trip.id === SHOWCASE_TRIP_ID ? `${t('Example trip')} · ` : ''}
+                        {trip.id === SHOWCASE_TRIP_ID ? `${t('Demo trip')} · ` : ''}
                         {trip.hotelIds.length} {trip.hotelIds.length === 1 ? t('hotel') : t('hotels')}
                         {on ? ` · ${t('Open now')}` : ''}
                       </Text>
@@ -2804,14 +2805,14 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                         if (trip.id === SHOWCASE_TRIP_ID) {
                           lightImpact();
                           deleteTripCollection(trip.id);
-                          showToast(t('Example trip hidden. Bring it back below any time.'));
+                          showToast(t('Demo trip hidden. Bring it back below or on Home any time.'));
                         } else {
                           handleDeleteTrip(trip);
                         }
                       }}
                       hitSlop={8}
                       style={[styles.miniBtn, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
-                      accessibilityLabel={trip.id === SHOWCASE_TRIP_ID ? t('Hide the example trip') : `${t('Delete')} ${trip.name}`}
+                      accessibilityLabel={trip.id === SHOWCASE_TRIP_ID ? t('Hide the demo trip') : `${t('Delete')} ${trip.name}`}
                     >
                       <Ionicons name={trip.id === SHOWCASE_TRIP_ID ? 'eye-off-outline' : 'trash-outline'} size={15} color={sc.muted} />
                     </Pressable>
@@ -2831,19 +2832,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           >
             <Text style={styles.primaryCtaText}>+ {t('New trip')}</Text>
           </Pressable>
-          {!tripCollections.some((c) => c.id === SHOWCASE_TRIP_ID) ? (
-            <Pressable
-              onPress={() => {
-                lightImpact();
-                showExampleTrip();
-                showToast(t('Example trip is back'));
-              }}
-              style={{ alignItems: 'center', paddingVertical: 12 }}
-              accessibilityRole="button"
-            >
-              <Text style={{ color: sc.orange, fontWeight: '800', fontSize: 14 }}>{t('Show the example trip (demo)')}</Text>
-            </Pressable>
-          ) : null}
+          {/* Demo trip and demo flight: hide them, bring them back, play the flight */}
+          <DemoControls compact />
         </View>
       </Modal>
       <BookingImportModal

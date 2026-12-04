@@ -27,6 +27,7 @@ import { BrandPlate } from './BrandPlate';
 import { DemoLiveBanner } from './DemoLiveBanner';
 import { DuoHomeTop, PhoneHomeTop, WideHomeTop } from './WideHome';
 import { PriceDropCards } from './PriceDropCard';
+import { DemoControls } from './DemoControls';
 import { useRecentHotelViews } from '../lib/recentHotels';
 import { openWhatsNew, WelcomeTour } from './WelcomeTour';
 import { openFeedback, openSuggestHotel } from './SupportModals';
@@ -1232,6 +1233,8 @@ export function TripHome() {
                 </View>
               );
             })() : null}
+            {/* Demo trip + demo flight: hide, bring back, play */}
+            <DemoControls />
           </>
         )}
       </View>

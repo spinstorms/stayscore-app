@@ -164,7 +164,7 @@ export function TripScoreTile({ hotels, trips, onOpen }: { hotels: Hotel[]; trip
   const names = stops.slice(0, 2).map((h) => h.name.split(',')[0]).join(', ');
   return (
     <View style={{ marginBottom: 14 }}>
-      <Text style={[styles.eyebrow, { color: isDark ? '#E3A07F' : '#8A3A14' }]}>{(example ? t('Example trip') : t('Your trip')).toUpperCase()}</Text>
+      <Text style={[styles.eyebrow, { color: isDark ? '#E3A07F' : '#8A3A14' }]}>{(example ? t('Demo trip') : t('Your trip')).toUpperCase()}</Text>
       <Pressable
         onPress={() => {
           lightImpact();
@@ -342,7 +342,7 @@ export function TripPhotoTile({ hotels, trips, onOpenTrips, height = 250, skip =
   return (
     <PhotoTile
       photo={first ? resolveHotelPhotoSource(first.id, first.thumbnail) : undefined}
-      label={`${label ?? (trip.id === 'trip_showcase_asia_maldives' ? t('EXAMPLE TRIP') : t('YOUR TRIP'))}${when}`}
+      label={`${label ?? (trip.id === 'trip_showcase_asia_maldives' ? t('DEMO TRIP') : t('YOUR TRIP'))}${when}`}
       pct={tripScore}
       caption={t('TRIP')}
       title={trip.name}

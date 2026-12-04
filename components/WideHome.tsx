@@ -552,7 +552,7 @@ export function TripBox({ hotels, trips, onOpen, compact = false }: { hotels: Ho
   const start = next && next.tripId === trip.id ? next.leg.date : undefined;
   const days = start ? Math.floor((new Date(start + 'T00:00:00').getTime() - new Date(new Date().toDateString()).getTime()) / 86400000) : home.trip?.id === trip.id ? home.days : null;
   const when = days == null ? '' : days <= 0 ? ` · ${t('TODAY')}` : ` · ${days} ${days === 1 ? t('DAY') : t('DAYS')}`;
-  const label = trip.id === 'trip_showcase_asia_maldives' ? t('EXAMPLE TRIP') : t('YOUR TRIP');
+  const label = trip.id === 'trip_showcase_asia_maldives' ? t('DEMO TRIP') : t('YOUR TRIP');
   const mapW = compact ? 96 : 112;
   const thumbH = compact ? 38 : 46;
   return (
