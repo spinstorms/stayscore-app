@@ -226,3 +226,4 @@ Remove rating dates
 2026-12-05T12:39:08Z plainer wording on hotel pages and the loading screen (Guests agree; comparison lines; section titles)
 2026-12-05T13:04:23Z translations: about 2,000 more app phrases in all 11 languages
 2026-12-05 14:50 ratings gap-fill (Tripadvisor, Google, Booking.com, Expedia), 6 duplicate hotels merged
+2026-12-05 15:10 36 more duplicate hotels merged
