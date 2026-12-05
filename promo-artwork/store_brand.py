@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parent
 FD = Path("/usr/share/fonts/truetype/google-fonts"); BOLD = str(FD / "Poppins-Bold.ttf"); MED = str(FD / "Poppins-Medium.ttf"); SEMI = str(FD / "Poppins-Medium.ttf")
 ORANGE = (232, 80, 26); INK = (22, 19, 17); SUB = (96, 86, 76)
 ICON = ROOT.parent / "assets" / "images" / "icon.png"
-PILLS = ["iPhone", "iPhone Duo & foldables", "iPad", "Mac", "Apple Watch app", "CarPlay", "StandBy",
+PILLS = ["iPhone", "iPhone Duo", "iPad", "Mac", "Apple Watch app", "CarPlay", "StandBy",
          "Home Screen widgets", "Live Activities", "Pin any hotel to your Home Screen"]
 
 def icon(size):
