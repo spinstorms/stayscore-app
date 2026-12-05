@@ -2,6 +2,13 @@
 
 You're picking up StayOdds from a Claude cloud session. That session and you share the **same GitHub repos**, so always `git pull` before you start and push when you're done; the other side does the same. Section 1 onwards below this block is older (1.1.0 era) background. Where it disagrees with this block, this block wins.
 
+## 5 Dec 2026 OTAs (hotel page redesign, loading screen)
+- Hotel page (components/HotelDetailContent.tsx + new components/HotelSections.tsx): no tabs; one scroll of Apple-style grouped lists. Order: guest ratings first (each source as a green bar + review count, small samples faded "not counted"), then Key takeaways, Before-you-book cards, Our stay (only when filmed; leads instead when firstHand), ranks, Critics and awards (awards, editorial, other creators' YouTube), Plan your stay (Map row + one "More" action sheet: map, directions, compare, shortlist, share card, pin to widget, insights), Prices (Check Live Prices scrolls here; ?when= dates jump here). Big orange StayOdds % unchanged. Duo spread panel keeps one CTA. iOS rail (app/hotel/[id].tsx Stack.Toolbar) gained a Map button.
+- Loading screen (components/StayOddsSplashOverlay.tsx): option A "clean compass": app icon, StayOdds., "Your Travel Sidekick." (matches store artwork), rotating subline, progress bar, YouTube logo + "From The Uncharted Itinerary on YouTube"; bottom watermark removed. Mockups: claude.ai/artifact/P9mSpTT7ZKuf6S3sFEAWWr.
+- Home: TripSpotlightCarousel takes height and fills its side-by-side slot (Duo pairs at 336).
+- ota-update.yml now runs `npx tsc --noEmit` before publishing.
+- New strings use t(): Our stay, Key takeaways, Guest ratings, Critics and awards, Plan your stay, More, Your Travel Sidekick., From, on YouTube, etc. (need translations).
+
 ## Repos and branches
 - App: `spinstorms/stayscore-app`, branch **`app-duo-foldables-and-website-parity`** (the cloud session works on a local branch called `parity` and pushes to that one). Expo SDK 58, `runtimeVersion` 1.2.0, expo-updates ON_LOAD.
 - Site and data: `spinstorms/uncharted-itinerary-live`, branch `main`. GitHub Actions commit to it automatically, so run `git pull --rebase` before every push. **PROJECT_HANDOFF.md** at its root is the running step-by-step log; keep adding to it.
