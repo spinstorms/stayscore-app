@@ -225,7 +225,7 @@ export function TripRouteMap({
     const cardPts = hotelCards && spanOf(geoStops) > 6 ? geoStops.slice(0, 1) : geoStops;
     const allPts: { lat: number; lng: number }[] = geoSearchPins.length
       ? [...geoSearchPins]
-      : [...cardPts, ...journeys.flatMap((j) => [j.from, j.to])];
+      : [...cardPts, ...journeys.flatMap((j) => [j.from, j.to])].filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
     if (!allPts.length) return { minLat: -10, maxLat: 45, minLng: -10, maxLng: 110 };
     const lats = allPts.map((h) => h.lat);
     const lngs = allPts.map((h) => h.lng);
@@ -293,7 +293,12 @@ export function TripRouteMap({
       const lngSpan = IOS ? 360 / Math.pow(2, zoom) : (360 * W) / (256 * Math.pow(2, zoom));
       const latPerPx = (lngSpan / W) * Math.cos((base.coordinates.latitude * Math.PI) / 180);
       const shiftPx = (coverBottom - coverTop) / 2; // the band's middle sits this far above the screen's middle
-      return { ...base, zoom, coordinates: { ...base.coordinates, latitude: base.coordinates.latitude - shiftPx * latPerPx } };
+      // A long trip (London → Tokyo) is zoomed far out, where this slide ran to tens of degrees and dropped the camera
+      // on Antarctica. Keep the slide inside the trip's own box, and don't slide at all once the whole world is in view.
+      const lat0 = base.coordinates.latitude;
+      const slid = zoom < 3 ? lat0 : lat0 - shiftPx * latPerPx;
+      const latitude = Math.max(bounds.minLat, Math.min(bounds.maxLat, Math.max(-70, Math.min(70, slid))));
+      return { ...base, zoom, coordinates: { ...base.coordinates, latitude: Number.isFinite(latitude) ? latitude : lat0 } };
     }
     return base;
   }
