@@ -995,7 +995,7 @@ export function HotelDetailContent({
       {/* Quick Decision Grid: Price, Best Months, Room Tip, Drinking Water, Dining & Status */}
       <View style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
         <Text style={[styles.sectionEyebrow, { color: sc.deep }]}>AT A GLANCE</Text>
-        <Text style={[styles.sectionTitle, { color: sc.ink }]}>{t('Seasons, Room Tips & Essentials')}</Text>
+        <Text style={[styles.sectionTitle, { color: sc.ink }]}>{t('When to go and which room')}</Text>
         <View style={styles.factGrid}>
           {hotel.priceRange ? (
             <View style={[styles.soFactTile, { backgroundColor: isDark ? '#2B2521' : '#FAF6F0', borderColor: sc.border }]}>
@@ -1073,8 +1073,8 @@ export function HotelDetailContent({
 
       {/* Structured Middle Key Facts Panel (Verified Specs Only) */}
       <View style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
-        <Text style={styles.sectionEyebrow}>KEY HOTEL FACTS</Text>
-        <Text style={styles.sectionTitle}>Verified Specs &amp; Decision Details</Text>
+        <Text style={styles.sectionEyebrow}>GOOD TO KNOW</Text>
+        <Text style={styles.sectionTitle}>The details that matter</Text>
         {o.keyFacts.length > 0 ? (
           <View style={styles.factsGrid}>
             {o.keyFacts.map((kf) => (
@@ -1111,7 +1111,7 @@ export function HotelDetailContent({
           ]}
         >
           <View style={styles.statusPanelHead}>
-            <Text style={styles.statusPanelTitle}>Property Status &amp; Works</Text>
+            <Text style={styles.statusPanelTitle}>Opening and building work</Text>
             <View
               style={[
                 styles.statusBadgeChip,
@@ -1145,13 +1145,13 @@ export function HotelDetailContent({
             <View style={{ gap: 6, marginTop: 6 }}>
               {propStatus.operatingStatus ? (
                 <Text style={styles.statusDetailLine}>
-                  <Text style={styles.statusDetailKey}>Operating / Closure Status: </Text>
+                  <Text style={styles.statusDetailKey}>Status: </Text>
                   {propStatus.operatingStatus}
                 </Text>
               ) : null}
               {propStatus.renovationsExtensions ? (
                 <Text style={styles.statusDetailLine}>
-                  <Text style={styles.statusDetailKey}>Renovations &amp; Extensions: </Text>
+                  <Text style={styles.statusDetailKey}>Building work: </Text>
                   {propStatus.renovationsExtensions}
                 </Text>
               ) : null}
@@ -1377,7 +1377,7 @@ export function HotelDetailContent({
         if (!rivals.length) return null;
         return (
           <View style={styles.sectionCard}>
-            <Text style={styles.sectionEyebrow}>HEAD-TO-HEAD MATCHUPS</Text>
+            <Text style={styles.sectionEyebrow}>COMPARE</Text>
             <Text style={styles.sectionTitle}>Compare {hotel.name} vs. Top Rivals</Text>
             <View style={{ marginTop: 10, gap: 8 }}>
               {rivals.map((rv) => {
@@ -1452,12 +1452,6 @@ export function HotelDetailContent({
             brand={hotel.brand}
             hotelId={hotel.id}
           />
-          <View style={[styles.vipBox, { backgroundColor: isDark ? '#2B2521' : '#FAF6F0', borderColor: sc.border }]}>
-            <Ionicons name="sparkles-outline" size={14} color={sc.sub} />
-            <Text style={[styles.vipText, { color: sc.sub }]}>
-              VIP Luxury Advisor Perks slot ready — complimentary breakfast, resort credit &amp; upgrades coming soon.
-            </Text>
-          </View>
         </View>
       </View>
       </View>

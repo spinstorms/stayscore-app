@@ -11,8 +11,8 @@ const APP_ICON = require('../assets/images/icon.png');
 
 const subtitlesFor = (count: number) => [
   count ? `${count.toLocaleString('en-GB')} luxury hotels · Real guest odds` : 'Luxury hotels · Real guest odds',
-  'No paid rankings · Real guests vs the critics',
-  'Matching weather, dining & guest consensus',
+  'No paid rankings · Guests and critics side by side',
+  'Weather, dining and guest reviews in one place',
 ];
 
 /**

@@ -390,11 +390,11 @@ function computeStayOddsUncached(
   const delta100 = left100 != null && right100 != null ? left100 - right100 : null;
 
   let headline = firstHand
-    ? 'The Uncharted Itinerary video stay leads here — compare directly with guest & critic consensus'
+    ? 'We filmed a stay here. Compare our score with guests and critics.'
     : unverifiedEditorial.length > 0 && scoredEditorial.length === 0
-    ? `${unverifiedEditorial.map((u) => u.sourceName).join(', ')} awards a score (unverified figure — excluded from numeric math)`
+    ? `${unverifiedEditorial.map((u) => u.sourceName).join(', ')} gives a score we couldn't verify, so it isn't counted`
     : officialAwards.length > 0
-    ? `Recognised with ${officialAwards.map((a) => a.label).join(' • ')}`
+    ? `Awards: ${officialAwards.map((a) => a.label).join(', ')}`
     : formulaSummary;
   if (delta100 != null) {
     const criticName =
@@ -403,22 +403,22 @@ function computeStayOddsUncached(
         : `${scoredEditorial.length} published critics`;
     if (Math.abs(delta100) <= 5) {
       headline = firstHand
-        ? `Tight agreement (${delta100 >= 0 ? `+${delta100}` : delta100} pts) — The Uncharted Itinerary matched consensus`
-        : `Tight agreement (${delta100 >= 0 ? `+${delta100}` : delta100} pts) — ${criticName} & real guests agree`;
+        ? `Our score and the guest score are within ${Math.abs(delta100)} points`
+        : `${criticName} and guests score it within ${Math.abs(delta100)} points`;
     } else if (delta100 > 5) {
       headline = firstHand
-        ? `The Uncharted Itinerary rated this +${delta100} pts higher than consensus`
-        : `${criticName} rated this +${delta100} pts higher than real guests`;
+        ? `We scored it ${delta100} points higher than guests`
+        : `${criticName} scored it ${delta100} points higher than guests`;
     } else {
       headline = firstHand
-        ? `The Uncharted Itinerary rated this ${delta100} pts stricter than consensus — see what held it back`
-        : `Real guests rated this +${Math.abs(delta100)} pts higher than ${criticName}`;
+        ? `Guests scored it ${Math.abs(delta100)} points higher than we did`
+        : `Guests scored it ${Math.abs(delta100)} points higher than ${criticName}`;
     }
   }
 
   const opinionGap: OpinionGapModel = {
     mode: firstHand ? 'my_vs_guests' : 'critics_vs_guests',
-    title: firstHand ? 'The Uncharted Itinerary vs. Consensus' : 'Published Critics vs. Real Guests',
+    title: firstHand ? 'Our stay vs guests' : 'Critics vs guests',
     leftLabel: firstHand
       ? 'The Uncharted Itinerary (Video Stay)'
       : scoredEditorial.length === 1 && primaryCritic

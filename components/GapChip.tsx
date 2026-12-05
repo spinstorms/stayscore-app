@@ -58,7 +58,7 @@ export function GapPanel({ hotel, compact }: { hotel: Hotel; compact?: boolean }
   const c = TONE[g.tone];
   const kicker = g.vs === 'our stay' ? t('GUESTS VS OUR STAY') : t('GUESTS VS CRITICS');
   const big =
-    g.tone === 'eq' ? t('They agree') : g.guestsMinus > 0 ? `${t('Guests')} +${g.guestsMinus}` : `${t('Guests')} −${Math.abs(g.guestsMinus)}`;
+    g.tone === 'eq' ? t('Guests agree') : g.guestsMinus > 0 ? `${t('Guests')} +${g.guestsMinus}` : `${t('Guests')} −${Math.abs(g.guestsMinus)}`;
   return (
     <View style={[st.panel, compact && { paddingVertical: 6, minWidth: 0 }]} accessibilityLabel={`${kicker}: ${g.text}`}>
       <Text style={[st.kicker, { color: c.fg }]}>{kicker}</Text>
