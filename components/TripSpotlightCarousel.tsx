@@ -53,8 +53,12 @@ export function TripSpotlightCarousel({
 }) {
   const hStyle = height ? { height, minHeight: height } : null;
   const [w, setW] = useState(0);
+  const [h, setH] = useState(0);
   const [page, setPage] = useState(0);
-  const onLayout = (e: LayoutChangeEvent) => setW(Math.round(e.nativeEvent.layout.width));
+  const onLayout = (e: LayoutChangeEvent) => {
+    setW(Math.round(e.nativeEvent.layout.width));
+    setH(Math.round(e.nativeEvent.layout.height));
+  };
   const byId = new Map(hotels.map((h) => [h.id, h] as const));
   const many = trips.length > 1;
 
@@ -69,7 +73,7 @@ export function TripSpotlightCarousel({
       <Pressable
         key={item?.trip.id ?? 'empty'}
         onPress={() => onOpen(item?.trip.id)}
-        style={[styles.card, hStyle, w ? { width: w } : null]}
+        style={[styles.card, hStyle, w ? { width: w } : null, !height && h ? { height: h } : null]}
         accessibilityRole="button"
         accessibilityLabel={item ? `${item.trip.name}. ${route}` : t('Trip Planner')}
       >
@@ -131,7 +135,8 @@ export function TripSpotlightCarousel({
 }
 
 const styles = StyleSheet.create({
-  wrap: { minHeight: 280, borderRadius: 24, overflow: 'hidden', backgroundColor: '#1D1916' },
+  // flex: 1 fills a side-by-side slot, so the card is as tall as the one next to it
+  wrap: { flex: 1, minHeight: 280, borderRadius: 24, overflow: 'hidden', backgroundColor: '#1D1916' },
   card: { minHeight: 280, padding: 16, justifyContent: 'space-between', overflow: 'hidden', backgroundColor: '#1D1916' },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 2 },
   kicker: { backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
