@@ -1,4 +1,5 @@
 # START HERE — handover to Claude Code (3 Dec 2026, 18:40 UK)
+- 5 Dec 2026 evening: hotel page Guest ratings now use Oliver's design E (components/HotelSections.tsx GuestRatings: guest % + "All N sites agree" strip with site marks, then a 2-column tile per site; no bars, no rings). Shipped by OTA for him to test on device. Website version not done yet (the site hotel page belongs to the redesign window).
 
 You're picking up StayOdds from a Claude cloud session. That session and you share the **same GitHub repos**, so always `git pull` before you start and push when you're done; the other side does the same. Section 1 onwards below this block is older (1.1.0 era) background. Where it disagrees with this block, this block wins.
 
