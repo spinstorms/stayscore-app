@@ -206,3 +206,5 @@ Remove rating dates
 2026-12-04 22:00 Check-in card (styled like the check-in Live Activity) now under the flight card on iPhone and Android phones, and fills the left column on the open Duo, Android tablets and the Pixel Fold (replacing the plain hotel photo); half-open and folded Duo keep just the flight card
 2026-12-04 23:35 No "…" cut-offs: map pin names wrap onto two lines, "Checking live prices" (translated), critic names shortened by whole words, spinners instead of "…"; small trip maps keep Apple's Maps logo and Legal link visible (the Stops bar sits above them and stops before the side panel on iPad); Trips map: flight labels and airport pins no longer pile onto the hotel pins near Bali (they appear as you zoom in)
 2026-12-04 23:50 iPad/iPhone trip globe: a trip spanning half the world (London → Maldives) now opens on the route instead of North America (MapKit dropped an over-wide camera); the map re-aims at the trip each time Trips is opened; Bali flight labels no longer pile up.
+
+2026-12-05 01:30 Map pins without a brand logo show the hotel's name (e.g. Library Samui) instead of the stop number
