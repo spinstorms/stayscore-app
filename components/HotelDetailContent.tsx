@@ -35,7 +35,8 @@ import { ShortlistModal } from './ShortlistModal';
 import { InlineVideo } from './video/InlineVideo';
 import { WhenBox } from './WhenBox';
 import { GapPanel } from './GapChip';
-import { BarRow, Group, GuestRatings, LinkRow, TakeawayRow, TextRow, type GuestSite, type SectionColors } from './HotelSections';
+import { dkBg, dkBorder, dkFg, darkifyStyles } from '../lib/darkStyles';
+import { BarRow, Group, GuestRatings, ScoreTiles, LinkRow, TakeawayRow, TextRow, type GuestSite, type SectionColors } from './HotelSections';
 import { t } from '../lib/i18n';
 import { RankListModal, rankListFor } from './RankListModal';
 import { PhotoViewerModal } from './PhotoViewerModal';
@@ -71,6 +72,7 @@ function ScoreBar({
   color: string;
   whole?: boolean;
 }) {
+  const styles = useThemeColors().isDark ? darkStyles : lightStyles;
   const pct = Math.max(4, Math.min(100, Math.round((value / max) * 100)));
   return (
     <View style={styles.barRow}>
@@ -89,6 +91,7 @@ function ScoreBar({
 }
 
 function RankScale({ title, r, onPress }: { title: string; r: RankEntry; onPress?: () => void }) {
+  const styles = useThemeColors().isDark ? darkStyles : lightStyles;
   const pos = r.of <= 1 ? 0 : Math.round(((r.rank - 1) / (r.of - 1)) * 100);
   return (
     <Pressable style={{ marginTop: 12 }} onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined}>
@@ -131,6 +134,10 @@ export function HotelDetailContent({
   }, [hotel.id]);
   const router = useRouter();
   const { colors, isDark } = useThemeColors();
+  const styles = isDark ? darkStyles : lightStyles;
+  const fgc = isDark ? dkFg : (v: string) => v;
+  const bgc = isDark ? dkBg : (v: string) => v;
+  const bdc = isDark ? dkBorder : (v: string) => v;
   const { isTabletop } = useFoldablePosture();
   const {
     hotels,
@@ -366,7 +373,7 @@ export function HotelDetailContent({
           style={[styles.scStatPill, { backgroundColor: sc.pill }]}
           accessibilityRole="button"
         >
-          <Text style={[styles.scStatBig, { color: '#DC2626' }]} numberOfLines={1}>
+          <Text style={[styles.scStatBig, { color: fgc('#DC2626') }]} numberOfLines={1}>
             ▶ {t('Watch')}
           </Text>
           <Text style={[styles.scStatSub, { color: sc.sub }]} numberOfLines={1}>
@@ -426,16 +433,16 @@ export function HotelDetailContent({
 
       </View>
       <Text style={[styles.scVerdictCopy, { color: sc.sub }]}>{t(verdict)}</Text>
-      <View style={{ gap: 8, marginTop: 6 }}>
-        {o.guest100 != null ? (
-          <ScoreBar label={t('Verified Guests')} value={o.guest100} max={100} suffix="%" color={sc.orange} />
-        ) : null}
-        {o.critic100 != null ? (
-          <ScoreBar label={t('Published Critics')} value={o.critic100} max={100} suffix="%" color={sc.orange} />
-        ) : null}
-        {o.ours100 != null ? (
-          <ScoreBar label={t('Our Filmed Stay')} value={o.ours100} max={100} suffix="%" color={sc.orange} />
-        ) : null}
+      <View style={{ marginTop: 6 }}>
+        <ScoreTiles
+          c={{ ...secC, isDark }}
+          compact
+          items={[
+            ...(o.guest100 != null ? [{ key: 'g', icon: 'people-outline' as const, value: `${Math.round(o.guest100)}%`, label: t('Guests') }] : []),
+            ...(o.critic100 != null ? [{ key: 'c', icon: 'ribbon-outline' as const, value: `${Math.round(o.critic100)}%`, label: t('Critics') }] : []),
+            ...(o.ours100 != null ? [{ key: 'o', icon: 'videocam-outline' as const, value: `${Math.round(o.ours100)}%`, label: t('Our stay') }] : []),
+          ]}
+        />
       </View>
     </View>
   );
@@ -575,17 +582,18 @@ export function HotelDetailContent({
         {o.firstHand && s ? (
           <>
             {hotel.verdict ? <TextRow c={secC} text={t(hotel.verdict)} /> : null}
-            {([
-              ['Rooms', s.rooms],
-              ['Vibe and layout', s.grounds],
-              ['Food', s.food],
-              ['Service', s.service],
-              ['Value', s.value],
-            ] as [string, number | null | undefined][])
-              .filter(([, v]) => v != null)
-              .map(([k, v]) => (
-                <BarRow key={k} c={secC} label={t(k)} pct={(Number(v) / 5) * 100} value={`${Number(v)}/5`} labelW={92} />
-              ))}
+            <ScoreTiles
+              c={secC}
+              items={([
+                ['Rooms', s.rooms, 'bed-outline'],
+                ['Vibe and layout', s.grounds, 'leaf-outline'],
+                ['Food', s.food, 'restaurant-outline'],
+                ['Service', s.service, 'people-outline'],
+                ['Value', s.value, 'pricetag-outline'],
+              ] as [string, number | null | undefined, keyof typeof Ionicons.glyphMap][])
+                .filter(([, v]) => v != null)
+                .map(([k, v, icon]) => ({ key: k, icon, value: `${Number(v)}`, out: '/5', label: t(k) }))}
+            />
             {o.opinionGap.narrative ? <TextRow c={secC} muted text={`${t('Where our take differs')}: ${o.opinionGap.narrative}`} /> : null}
           </>
         ) : (
@@ -656,7 +664,7 @@ export function HotelDetailContent({
                 <Text style={[styles.explainerBullet, { color: sc.sub }]}>• {t('Our stay: five categories, each out of 5.')} {t('Critics: only critics with a real published score.')} {t('Guests: every saved guest rating as a % of its maximum, weighted by review count; sites with under 20 reviews are shown but not counted.')}</Text>
                 <Text style={[styles.explainerBullet, { color: sc.sub }]}>• {t('Fixed weights: 40/30/30 with all three, 55/45 with our stay and one other, 35/65 critics and guests, 100% with one source.')}</Text>
                 {o.unverifiedEditorial && o.unverifiedEditorial.length > 0 ? (
-                  <Text style={[styles.explainerBullet, { color: '#92400E' }]}>
+                  <Text style={[styles.explainerBullet, { color: fgc('#92400E') }]}>
                     • {o.unverifiedEditorial.map((u) => u.sourceName).join(', ')}: {t('a score is mentioned but the exact figure could not be verified, so it is not counted.')}
                   </Text>
                 ) : null}
@@ -718,17 +726,6 @@ export function HotelDetailContent({
               </ScrollView>
             ) : null}
 
-            {videoUrl ? (
-              <View style={[styles.scWhiteCard, { backgroundColor: sc.card, borderColor: sc.border, padding: 10 }]}>
-                <InlineVideo
-                  url={videoUrl}
-                  aspect={hotel.coverageType === 'Short Tour' ? 9 / 16 : 16 / 9}
-                  badge={hotel.coverageType === 'Short Tour' ? 'Our short' : 'Our filmed stay'}
-                  style={hotel.coverageType === 'Short Tour' ? { maxWidth: 260, alignSelf: 'center' } : undefined}
-                />
-              </View>
-            ) : null}
-
             {hotel.photoCredit ? (
               <Pressable accessibilityRole="button" onPress={() => openExternalUrl(hotel.photoCredit!.url)}>
                 <Text style={{ fontSize: 11, color: sc.muted, paddingHorizontal: 4 }}>
@@ -753,8 +750,8 @@ export function HotelDetailContent({
               </View>
               <View style={{ alignItems: 'flex-end', gap: 6, flexShrink: 1 }}>
                 {propStatus.tone === 'danger' || propStatus.tone === 'warn' ? (
-                  <View style={[styles.scAlertBadge, { backgroundColor: propStatus.tone === 'danger' ? '#FEE2E2' : '#FEF3C7' }]}>
-                    <Text style={{ fontSize: 11, fontWeight: '800', color: propStatus.tone === 'danger' ? '#991B1B' : '#92400E' }}>
+                  <View style={[styles.scAlertBadge, { backgroundColor: bgc(propStatus.tone === 'danger' ? '#FEE2E2' : '#FEF3C7') }]}>
+                    <Text style={{ fontSize: 11, fontWeight: '800', color: fgc(propStatus.tone === 'danger' ? '#991B1B' : '#92400E') }}>
                       {propStatus.badge}
                     </Text>
                   </View>
@@ -784,6 +781,19 @@ export function HotelDetailContent({
                 <Text style={styles.scPrimaryCtaText}>{t('Check Live Prices')}</Text>
               </Pressable>
             </View>
+
+            {/* our film sits under the score, so the photo column and this panel end level */}
+            {videoUrl ? (
+              <View style={[styles.scWhiteCard, { backgroundColor: sc.card, borderColor: sc.border, padding: 10 }]}>
+                <InlineVideo
+                  url={videoUrl}
+                  aspect={hotel.coverageType === 'Short Tour' ? 9 / 16 : 16 / 9}
+                  badge={hotel.coverageType === 'Short Tour' ? 'Our short' : 'Our filmed stay'}
+                  style={hotel.coverageType === 'Short Tour' ? { maxWidth: 260, alignSelf: 'center' } : undefined}
+                />
+              </View>
+            ) : null}
+
 
           </View>
         </View>
@@ -1019,18 +1029,18 @@ export function HotelDetailContent({
         {(partnerInfo.preferredProgram || partnerInfo.pointsProgram || guestProfile.badgeLabel) ? (
           <View style={[styles.badgeRow, { marginTop: 12, marginBottom: 0 }]}>
             {partnerInfo.preferredProgram ? (
-              <View style={[styles.pill, { backgroundColor: '#FFF7ED', borderColor: '#FED7AA' }]}>
-                <Text style={[styles.pillText, { color: '#C2410C' }]}>✨ {partnerInfo.preferredProgram}</Text>
+              <View style={[styles.pill, { backgroundColor: bgc('#FFF7ED'), borderColor: bdc('#FED7AA') }]}>
+                <Text style={[styles.pillText, { color: fgc('#C2410C') }]}>✨ {partnerInfo.preferredProgram}</Text>
               </View>
             ) : null}
             {partnerInfo.pointsProgram ? (
-              <View style={[styles.pill, { backgroundColor: '#EEF2FF', borderColor: '#C7D2FE' }]}>
-                <Text style={[styles.pillText, { color: '#3730A3' }]}>★ {partnerInfo.pointsProgram}</Text>
+              <View style={[styles.pill, { backgroundColor: bgc('#EEF2FF'), borderColor: bdc('#C7D2FE') }]}>
+                <Text style={[styles.pillText, { color: fgc('#3730A3') }]}>★ {partnerInfo.pointsProgram}</Text>
               </View>
             ) : null}
             {guestProfile.badgeLabel ? (
-              <View style={[styles.pill, { backgroundColor: '#F0F9FF', borderColor: '#BAE6FD' }]}>
-                <Text style={[styles.pillText, { color: '#0369A1' }]}>{guestProfile.badgeLabel}</Text>
+              <View style={[styles.pill, { backgroundColor: bgc('#F0F9FF'), borderColor: bdc('#BAE6FD') }]}>
+                <Text style={[styles.pillText, { color: fgc('#0369A1') }]}>{guestProfile.badgeLabel}</Text>
               </View>
             ) : null}
           </View>
@@ -1082,24 +1092,24 @@ export function HotelDetailContent({
               style={[
                 styles.statusBadgeChip,
                 propStatus.tone === 'danger'
-                  ? { backgroundColor: '#FEE2E2' }
+                  ? { backgroundColor: bgc('#FEE2E2') }
                   : propStatus.tone === 'warn'
-                  ? { backgroundColor: '#FEF3C7' }
+                  ? { backgroundColor: bgc('#FEF3C7') }
                   : propStatus.tone === 'open'
-                  ? { backgroundColor: '#CCFBF1' }
-                  : { backgroundColor: '#E2E8F0' },
+                  ? { backgroundColor: bgc('#CCFBF1') }
+                  : { backgroundColor: bgc('#E2E8F0') },
               ]}
             >
               <Text
                 style={[
                   styles.statusBadgeTxt,
                   propStatus.tone === 'danger'
-                    ? { color: '#991B1B' }
+                    ? { color: fgc('#991B1B') }
                     : propStatus.tone === 'warn'
-                    ? { color: '#92400E' }
+                    ? { color: fgc('#92400E') }
                     : propStatus.tone === 'open'
-                    ? { color: '#115E59' }
-                    : { color: '#334155' },
+                    ? { color: fgc('#115E59') }
+                    : { color: fgc('#334155') },
                 ]}
               >
                 {propStatus.badge}
@@ -1381,7 +1391,7 @@ export function HotelDetailContent({
                 <Pressable accessibilityRole="button"
                   style={[
                     styles.sourceRow,
-                    { backgroundColor: '#FFF7ED', borderColor: '#FED7AA', justifyContent: 'center' },
+                    { backgroundColor: bgc('#FFF7ED'), borderColor: bdc('#FED7AA'), justifyContent: 'center' },
                   ]}
                   onPress={() => {
                     setCompareA(hotel.id);
@@ -1476,7 +1486,7 @@ export function HotelDetailContent({
     return (
       <View style={{ flex: 1, backgroundColor: sc.pageBg }}>
         {/* Top Half: Embedded YouTube review video or full-bleed hero photo */}
-        <View style={{ flex: 1, backgroundColor: '#0D1114', justifyContent: 'center', overflow: 'hidden' }}>
+        <View style={{ flex: 1, backgroundColor: bgc('#0D1114'), justifyContent: 'center', overflow: 'hidden' }}>
           {videoUrl ? (
             <View style={{ paddingHorizontal: 14, width: '100%' }}>
               <InlineVideo
@@ -1510,7 +1520,7 @@ export function HotelDetailContent({
                 }}
               >
                 <View style={{ flex: 1, paddingRight: 10 }}>
-                  <Text style={{ color: '#FFFFFF', fontSize: 16, fontFamily: Fonts.serifBold, fontWeight: '700' }} numberOfLines={1}>
+                  <Text style={{ color: fgc('#FFFFFF'), fontSize: 16, fontFamily: Fonts.serifBold, fontWeight: '700' }} numberOfLines={1}>
                     {hotel.name}
                   </Text>
                   <Text style={{ color: 'rgba(226, 232, 240, 0.85)', fontSize: 12 }} numberOfLines={1}>
@@ -1525,7 +1535,7 @@ export function HotelDetailContent({
                     backgroundColor: sc.orange,
                   }}
                 >
-                  <Text style={{ color: '#FFFFFF', fontSize: 13, fontFamily: Fonts.sansExtra, fontWeight: '800' }}>
+                  <Text style={{ color: fgc('#FFFFFF'), fontSize: 13, fontFamily: Fonts.sansExtra, fontWeight: '800' }}>
                     {o.greatStayOdds != null ? `${o.greatStayOdds}%` : '—'}
                   </Text>
                 </View>
@@ -1565,11 +1575,12 @@ export function HotelDetailContent({
   );
 }
 
-const styles = StyleSheet.create({
+const lightStyles = StyleSheet.create({
   // ShareCardV2 Concept B (folded photo + apricot sheet) & Concept C (unfolded Duo 2-col spread)
   duoSpreadRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    // both columns end level: the photo grows to the panel's height, so there's no empty gap beside the thumbnails
+    alignItems: 'stretch',
     gap: 18,
     maxWidth: 1120,
     width: '100%',
@@ -1581,13 +1592,16 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   duoHeroWrap: {
+    flex: 1,
+    minHeight: 300,
     borderRadius: 24,
     overflow: 'hidden',
     backgroundColor: '#2A2521',
   },
   duoHeroImg: {
     width: '100%',
-    height: 360,
+    height: '100%',
+    minHeight: 300,
   },
   duoThumbStrip: {
     gap: 8,
@@ -2250,3 +2264,6 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline',
   },
 });
+
+// Dark Mode partner of every fixed light colour above (lib/darkStyles)
+const darkStyles = darkifyStyles(lightStyles);
