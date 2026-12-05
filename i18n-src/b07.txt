@@ -1,0 +1,154 @@
+Show on map
+Ver en el mapa|Ver no mapa|Voir sur la carte|Auf der Karte zeigen|Mostra sulla mappa|اعرض على الخريطة|地図で表示|Tampilkan di peta|نمایش روی نقشه|在地图上显示|지도에서 보기
+Directions
+Cómo llegar|Rotas|Itinéraire|Route|Indicazioni|الاتجاهات|経路|Petunjuk arah|مسیریابی|路线|길찾기
+Saved to trips…
+Guardado en viajes…|Salvo nas viagens…|Enregistré dans les voyages…|In Reisen gespeichert…|Salvato nei viaggi…|محفوظ في الرحلات…|トリップに保存済み…|Tersimpan di perjalanan…|در سفرها ذخیره شد…|已保存到行程…|여행에 저장됨…
+Share card
+Compartir tarjeta|Compartilhar cartão|Partager la carte|Karte teilen|Condividi scheda|مشاركة البطاقة|カードを共有|Bagikan kartu|اشتراک کارت|分享卡片|카드 공유
+More…
+Más…|Mais…|Plus…|Mehr…|Altro…|المزيد…|その他…|Lainnya…|بیشتر…|更多…|더 보기…
+filmed and scored by us
+grabado y puntuado por nosotros|filmado e avaliado por nós|filmé et noté par nous|von uns gefilmt und bewertet|filmato e valutato da noi|صوّرناه وقيّمناه|私たちが撮影・採点|difilmkan dan dinilai oleh kami|فیلم‌برداری و امتیازدهی‌شده توسط ما|由我们拍摄并评分|저희가 촬영하고 평가함
+Rooms
+Habitaciones|Quartos|Chambres|Zimmer|Camere|الغرف|客室|Kamar|اتاق‌ها|客房|객실
+Vibe and layout
+Ambiente y distribución|Clima e layout|Ambiance et agencement|Atmosphäre und Anlage|Atmosfera e disposizione|الأجواء والتصميم|雰囲気とレイアウト|Suasana dan tata letak|حال‌وهوا و چیدمان|氛围与布局|분위기와 구조
+Where our take differs
+En qué discrepamos|Onde nossa opinião difere|Là où notre avis diffère|Wo wir anders urteilen|Dove la pensiamo diversamente|أين يختلف رأينا|私たちの見解が異なる点|Di mana pendapat kami berbeda|جایی که نظر ما فرق دارد|我们的不同看法|저희 의견이 다른 점
+Short tour, not scored
+Recorrido corto, sin puntuar|Tour curto, sem nota|Courte visite, non notée|Kurze Tour, ohne Score|Breve tour, senza punteggio|جولة قصيرة بلا درجة|短いツアー、スコアなし|Tur singkat, tanpa skor|تور کوتاه، بدون امتیاز|短篇参观，未评分|짧은 투어, 점수 없음
+Filmed, not scored
+Grabado, sin puntuar|Filmado, sem nota|Filmé, non noté|Gefilmt, ohne Score|Filmato, senza punteggio|مصوَّر بلا درجة|撮影済み、スコアなし|Difilmkan, tanpa skor|فیلم‌برداری‌شده، بدون امتیاز|已拍摄，未评分|촬영함, 점수 없음
+Not filmed yet
+Aún sin grabar|Ainda não filmado|Pas encore filmé|Noch nicht gefilmt|Non ancora filmato|لم يُصوَّر بعد|未撮影|Belum difilmkan|هنوز فیلم‌برداری نشده|尚未拍摄|아직 촬영 전
+We never add a score after the fact.
+Nunca añadimos una puntuación a posteriori.|Nunca adicionamos nota depois.|Nous n'ajoutons jamais de score après coup.|Wir vergeben nie nachträglich einen Score.|Non aggiungiamo mai un punteggio a posteriori.|لا نضيف درجة لاحقًا أبدًا.|後からスコアを付けることはありません。|Kami tak pernah menambahkan skor belakangan.|ما هرگز بعداً امتیاز اضافه نمی‌کنیم.|我们绝不事后补打分数。|나중에 점수를 덧붙이지 않습니다.
+So this score is from guests and critics only.
+Así que esta puntuación es solo de huéspedes y crítica.|Então esta nota é só de hóspedes e crítica.|Ce score vient donc uniquement des clients et des critiques.|Dieser Score stammt also nur von Gästen und Kritikern.|Quindi questo punteggio viene solo da ospiti e critica.|لذا هذه الدرجة من الضيوف والنقاد فقط.|そのためこのスコアはゲストと批評家のみによるものです。|Jadi skor ini hanya dari tamu dan kritikus.|پس این امتیاز فقط از مهمانان و منتقدان است.|因此此评分仅来自住客和评论家。|그래서 이 점수는 투숙객과 평론가만 반영합니다.
+Watch our short
+Ver nuestro short|Ver nosso short|Voir notre short|Unseren Short ansehen|Guarda il nostro short|شاهد مقطعنا القصير|ショート動画を見る|Tonton video pendek kami|دیدن ویدیوی کوتاه ما|观看我们的短视频|저희 쇼츠 보기
+Watch our stay
+Ver nuestra estancia|Ver nossa estadia|Voir notre séjour|Unseren Aufenthalt ansehen|Guarda il nostro soggiorno|شاهد إقامتنا|私たちの宿泊を見る|Tonton menginap kami|دیدن اقامت ما|观看我们的入住|저희 숙박 보기
+Guest ratings
+Valoraciones de huéspedes|Avaliações de hóspedes|Notes des clients|Gästebewertungen|Valutazioni degli ospiti|تقييمات الضيوف|ゲスト評価|Rating tamu|امتیاز مهمانان|住客评分|투숙객 평점
+weighted by how many reviews each site has
+ponderadas por el número de reseñas de cada web|ponderadas pelo número de avaliações de cada site|pondérées selon le nombre d'avis de chaque site|gewichtet nach Anzahl der Bewertungen je Seite|ponderate in base al numero di recensioni di ogni sito|مرجّحة بعدد مراجعات كل موقع|各サイトのレビュー件数で重み付け|ditimbang menurut jumlah ulasan tiap situs|با وزن تعداد نظرهای هر سایت|按各网站的评价数量加权|사이트별 리뷰 수에 따라 가중
+not counted
+no cuenta|não conta|non compté|nicht gezählt|non conteggiato|لا يُحتسب|対象外|tidak dihitung|حساب نمی‌شود|不计入|반영 안 됨
+Google
+Google|Google|Google|Google|Google|Google|Google|Google|Google|Google|Google
+{0} {1}, live
+{0} {1}, en directo|{0} {1}, ao vivo|{0} {1}, en direct|{0} {1}, live|{0} {1}, in tempo reale|{0} {1}، مباشر|{0} {1}（最新）|{0} {1}, terkini|{0} {1}، لحظه‌ای|{0} {1}，实时|{0} {1}, 실시간
+Guest scores still coming in.
+Aún llegan puntuaciones de huéspedes.|Notas de hóspedes ainda chegando.|Les notes clients arrivent encore.|Gästebewertungen kommen noch.|Punteggi degli ospiti in arrivo.|درجات الضيوف ما زالت تصل.|ゲストスコアを集計中です。|Skor tamu masih masuk.|امتیاز مهمانان هنوز در حال دریافت است.|住客评分仍在收集中。|투숙객 점수를 집계 중입니다.
+Tripadvisor: {0}
+Tripadvisor: {0}|Tripadvisor: {0}|Tripadvisor : {0}|Tripadvisor: {0}|Tripadvisor: {0}|Tripadvisor: {0}|Tripadvisor：{0}|Tripadvisor: {0}|Tripadvisor: {0}|Tripadvisor：{0}|Tripadvisor: {0}
+Read reviews on Google Maps
+Leer reseñas en Google Maps|Ler avaliações no Google Maps|Lire les avis sur Google Maps|Bewertungen auf Google Maps lesen|Leggi le recensioni su Google Maps|اقرأ المراجعات على خرائط Google|Googleマップでレビューを読む|Baca ulasan di Google Maps|خواندن نظرها در Google Maps|在 Google 地图阅读评价|Google 지도에서 리뷰 읽기
+Read reviews on Tripadvisor
+Leer reseñas en Tripadvisor|Ler avaliações no Tripadvisor|Lire les avis sur Tripadvisor|Bewertungen auf Tripadvisor lesen|Leggi le recensioni su Tripadvisor|اقرأ المراجعات على Tripadvisor|Tripadvisorでレビューを読む|Baca ulasan di Tripadvisor|خواندن نظرها در Tripadvisor|在 Tripadvisor 阅读评价|Tripadvisor에서 리뷰 읽기
+How the score works
+Cómo funciona la puntuación|Como a nota funciona|Comment fonctionne le score|So funktioniert der Score|Come funziona il punteggio|كيف تعمل الدرجة|スコアのしくみ|Cara kerja skor|امتیاز چطور کار می‌کند|评分如何计算|점수 산정 방식
+Our stay: five categories, each out of 5.
+Nuestra estancia: cinco categorías, cada una sobre 5.|Nossa estadia: cinco categorias, cada uma de 0 a 5.|Notre séjour : cinq catégories, chacune sur 5.|Unser Aufenthalt: fünf Kategorien, je von 5.|Il nostro soggiorno: cinque categorie, ognuna su 5.|إقامتنا: خمس فئات، كل منها من 5.|私たちの宿泊：5項目、各5点満点。|Menginap kami: lima kategori, masing-masing dari 5.|اقامت ما: پنج دسته، هرکدام از ۵.|我们的入住：五个类别，各 5 分。|저희 숙박: 5개 항목, 각 5점 만점.
+Critics: only critics with a real published score.
+Crítica: solo críticas con una puntuación publicada real.|Crítica: só críticas com nota publicada real.|Critiques : uniquement celles avec un vrai score publié.|Kritiker: nur Kritiken mit echtem veröffentlichtem Score.|Critica: solo critiche con un vero punteggio pubblicato.|النقاد: فقط من لديهم درجة منشورة حقيقية.|批評家：実際に公表されたスコアのある批評のみ。|Kritikus: hanya yang punya skor terbitan nyata.|منتقدان: فقط آن‌هایی که امتیاز منتشرشده واقعی دارند.|评论家：仅计入有真实发布评分的评论。|평론가: 실제 공개 점수가 있는 평론만.
+Guests: every saved guest rating as a % of its maximum, weighted by review count; sites with under 20 reviews are shown but not counted.
+Huéspedes: cada valoración guardada como % de su máximo, ponderada por número de reseñas; las webs con menos de 20 reseñas se muestran pero no cuentan.|Hóspedes: cada avaliação salva como % do máximo, ponderada pelo número de avaliações; sites com menos de 20 avaliações aparecem, mas não contam.|Clients : chaque note enregistrée en % de son maximum, pondérée par le nombre d'avis ; les sites avec moins de 20 avis sont affichés sans être comptés.|Gäste: jede gespeicherte Bewertung als % ihres Maximums, gewichtet nach Anzahl; Seiten mit unter 20 Bewertungen werden gezeigt, aber nicht gezählt.|Ospiti: ogni valutazione salvata come % del massimo, ponderata per numero di recensioni; i siti con meno di 20 recensioni sono mostrati ma non conteggiati.|الضيوف: كل تقييم محفوظ كنسبة من حده الأقصى، مرجّحًا بعدد المراجعات؛ المواقع التي لديها أقل من 20 مراجعة تُعرض ولا تُحتسب.|ゲスト：保存済みの各評価を満点に対する%にし、レビュー件数で重み付け。20件未満のサイトは表示のみで計算に含めません。|Tamu: setiap rating tersimpan sebagai % dari maksimumnya, ditimbang menurut jumlah ulasan; situs dengan kurang dari 20 ulasan ditampilkan tapi tidak dihitung.|مهمانان: هر امتیاز ذخیره‌شده به‌صورت درصدی از حداکثرش، با وزن تعداد نظرها؛ سایت‌های زیر ۲۰ نظر نمایش داده می‌شوند ولی حساب نمی‌شوند.|住客：每项已保存评分按满分折算为 %，并按评价数加权；不足 20 条评价的网站只显示，不计入。|투숙객: 저장된 모든 평점을 만점 대비 %로 바꿔 리뷰 수로 가중합니다. 리뷰 20개 미만 사이트는 표시만 하고 반영하지 않습니다.
+Fixed weights: 40/30/30 with all three, 55/45 with our stay and one other, 35/65 critics and guests, 100% with one source.
+Pesos fijos: 40/30/30 con las tres, 55/45 con nuestra estancia y otra, 35/65 crítica y huéspedes, 100% con una sola fuente.|Pesos fixos: 40/30/30 com as três, 55/45 com nossa estadia e outra, 35/65 crítica e hóspedes, 100% com uma fonte.|Pondérations fixes : 40/30/30 avec les trois, 55/45 avec notre séjour et une autre, 35/65 critiques et clients, 100 % avec une seule source.|Feste Gewichte: 40/30/30 mit allen drei, 55/45 mit unserem Aufenthalt und einer weiteren, 35/65 Kritiker und Gäste, 100 % bei einer Quelle.|Pesi fissi: 40/30/30 con tutte e tre, 55/45 con il nostro soggiorno e un'altra, 35/65 critica e ospiti, 100% con una sola fonte.|أوزان ثابتة: 40/30/30 مع الثلاثة، و55/45 مع إقامتنا ومصدر آخر، و35/65 للنقاد والضيوف، و100% مع مصدر واحد.|固定の重み：3つ揃えば40/30/30、私たちの宿泊と他1つなら55/45、批評家とゲストなら35/65、1つだけなら100%。|Bobot tetap: 40/30/30 dengan ketiganya, 55/45 dengan menginap kami dan satu lainnya, 35/65 kritikus dan tamu, 100% dengan satu sumber.|وزن‌های ثابت: ۴۰/۳۰/۳۰ با هر سه، ۵۵/۴۵ با اقامت ما و یک منبع دیگر، ۳۵/۶۵ منتقدان و مهمانان، ۱۰۰٪ با یک منبع.|固定权重：三项齐全为 40/30/30，含我们入住加一项为 55/45，评论家与住客为 35/65，仅一个来源为 100%。|고정 가중치: 세 가지 모두면 40/30/30, 저희 숙박과 다른 하나면 55/45, 평론가와 투숙객이면 35/65, 출처 하나면 100%.
+a score is mentioned but the exact figure could not be verified, so it is not counted.
+se menciona una puntuación, pero la cifra exacta no se pudo verificar, así que no cuenta.|uma nota é mencionada, mas o número exato não pôde ser verificado, então não conta.|un score est mentionné mais le chiffre exact n'a pas pu être vérifié : il n'est donc pas compté.|ein Score wird erwähnt, die genaue Zahl ließ sich aber nicht prüfen, daher zählt er nicht.|viene citato un punteggio ma la cifra esatta non è verificabile, quindi non conta.|ذُكرت درجة لكن تعذّر التحقق من الرقم الدقيق، لذا لا تُحتسب.|スコアへの言及はありますが、正確な数値を確認できないため計算に含めていません。|skor disebut tetapi angka pastinya tak bisa diverifikasi, jadi tidak dihitung.|امتیازی ذکر شده اما عدد دقیقش قابل تأیید نبود، پس حساب نمی‌شود.|提到了评分，但无法核实确切数字，因此不计入。|점수가 언급됐지만 정확한 수치를 확인할 수 없어 반영하지 않았습니다.
+Key takeaways
+Lo más importante|Principais conclusões|À retenir|Das Wichtigste|Punti chiave|أهم النقاط|要点|Poin penting|نکات کلیدی|要点|핵심 정리
+Why go
+Por qué ir|Por que ir|Pourquoi y aller|Warum hin|Perché andarci|لماذا تذهب|ここを選ぶ理由|Alasan pergi|چرا بروید|为何前往|가야 하는 이유
+Critics and awards
+Crítica y premios|Crítica e prêmios|Critiques et distinctions|Kritiker und Auszeichnungen|Critica e premi|النقاد والجوائز|批評家とアワード|Kritikus dan penghargaan|منتقدان و جوایز|评论家与奖项|평론가와 수상
+Score unverified
+Puntuación sin verificar|Nota não verificada|Score non vérifié|Score nicht geprüft|Punteggio non verificato|درجة غير موثّقة|スコア未確認|Skor belum terverifikasi|امتیاز تأییدنشده|评分未验证|점수 미확인
+No critic reviews or awards with a source link yet. We only show ones we can link to.
+Aún no hay reseñas de crítica ni premios con enlace de origen. Solo mostramos los que podemos enlazar.|Ainda não há análises da crítica ou prêmios com link de fonte. Só mostramos os que podemos vincular.|Pas encore de critiques ni de distinctions avec lien source. Nous n'affichons que ce que nous pouvons lier.|Noch keine Kritiken oder Auszeichnungen mit Quelllink. Wir zeigen nur, was wir verlinken können.|Ancora nessuna critica o premio con link alla fonte. Mostriamo solo quelli che possiamo collegare.|لا توجد مراجعات نقدية أو جوائز برابط مصدر بعد. نعرض فقط ما يمكننا ربطه.|出典リンク付きの批評やアワードはまだありません。リンクできるものだけを表示します。|Belum ada ulasan kritikus atau penghargaan dengan tautan sumber. Kami hanya menampilkan yang bisa ditautkan.|هنوز نقد یا جایزه‌ای با پیوند منبع نیست. فقط مواردی را نشان می‌دهیم که بتوانیم پیوند بدهیم.|尚无附来源链接的评论或奖项。我们只展示能提供链接的内容。|출처 링크가 있는 평론이나 수상이 아직 없습니다. 링크할 수 있는 것만 표시합니다.
+Plan your stay
+Planifica tu estancia|Planeje sua estadia|Préparez votre séjour|Plane deinen Aufenthalt|Pianifica il soggiorno|خطّط لإقامتك|滞在を計画|Rencanakan menginap Anda|اقامتتان را برنامه‌ریزی کنید|规划你的入住|숙박 계획하기
+Directions, share card, widget
+Cómo llegar, tarjeta para compartir, widget|Rotas, cartão para compartilhar, widget|Itinéraire, carte à partager, widget|Route, Teilkarte, Widget|Indicazioni, scheda da condividere, widget|الاتجاهات، بطاقة المشاركة، الأداة|経路、共有カード、ウィジェット|Petunjuk arah, kartu bagikan, widget|مسیریابی، کارت اشتراک، ویجت|路线、分享卡片、小组件|길찾기, 공유 카드, 위젯
+{0} and {1}
+{0} y {1}|{0} e {1}|{0} et {1}|{0} und {1}|{0} e {1}|{0} و{1}|{0}と{1}|{0} dan {1}|{0} و {1}|{0} 和 {1}|{0}와(과) {1}
+Guests rate them almost the same
+Los huéspedes los puntúan casi igual|Os hóspedes dão notas quase iguais|Les clients les notent presque pareil|Gäste bewerten sie fast gleich|Gli ospiti li valutano quasi allo stesso modo|يقيّمها الضيوف بشكل متقارب جدًا|ゲスト評価はほぼ同じ|Tamu menilai keduanya hampir sama|مهمانان تقریباً امتیاز یکسانی می‌دهند|住客评分几乎相同|투숙객 평가는 거의 같습니다
+Guests rate {0} highest
+Los huéspedes valoran más {0}|Os hóspedes avaliam melhor {0}|Les clients notent {0} le mieux|Gäste bewerten {0} am höchsten|Gli ospiti votano di più {0}|يقيّم الضيوف {0} الأعلى|ゲスト評価が最も高いのは{0}|Tamu menilai {0} tertinggi|مهمانان به {0} بالاترین امتیاز را می‌دهند|住客对 {0} 评分最高|투숙객은 {0}을(를) 가장 높게 평가
+Guests prefer {0}
+Los huéspedes prefieren {0}|Os hóspedes preferem {0}|Les clients préfèrent {0}|Gäste bevorzugen {0}|Gli ospiti preferiscono {0}|يفضّل الضيوف {0}|ゲストは{0}を好む|Tamu lebih suka {0}|مهمانان {0} را ترجیح می‌دهند|住客更喜欢 {0}|투숙객은 {0}을(를) 선호
+{0} {1}/100 from {2} reviews
+{0} {1}/100 con {2} reseñas|{0} {1}/100 com {2} avaliações|{0} {1}/100 sur {2} avis|{0} {1}/100 aus {2} Bewertungen|{0} {1}/100 da {2} recensioni|{0} {1}/100 من {2} مراجعة|{0} {1}/100（レビュー{2}件）|{0} {1}/100 dari {2} ulasan|{0} {1}/100 از {2} نظر|{0} {1}/100（{2} 条评价）|{0} {1}/100 (리뷰 {2}개)
+. A gap this small is within normal variation, so decide on location, rooms or price.
+. Una diferencia tan pequeña es variación normal: decide por ubicación, habitaciones o precio.|. Uma diferença tão pequena é variação normal, então decida por localização, quartos ou preço.|. Un écart si faible relève de la variation normale : choisissez selon l'emplacement, les chambres ou le prix.|. Ein so kleiner Abstand ist normale Schwankung, entscheide also nach Lage, Zimmern oder Preis.|. Un divario così piccolo rientra nella normale variazione: scegli in base a posizione, camere o prezzo.|. فارق صغير كهذا ضمن التباين الطبيعي، فاختر حسب الموقع أو الغرف أو السعر.|。この程度の差は誤差の範囲なので、立地・客室・価格で選びましょう。|. Selisih sekecil ini masih variasi wajar, jadi pilih berdasarkan lokasi, kamar, atau harga.|. این اختلاف کوچک در حد تغییرات عادی است، پس بر اساس موقعیت، اتاق یا قیمت تصمیم بگیرید.|。差距这么小属于正常波动，可按位置、房间或价格选择。|. 이 정도 차이는 정상 범위이니 위치, 객실, 가격으로 고르세요.
+. That's {0} points clear.
+. Es una ventaja de {0} puntos.|. São {0} pontos de vantagem.|. Soit {0} points d'avance.|. Das sind {0} Punkte Vorsprung.|. Sono {0} punti di vantaggio.|. أي بفارق {0} نقطة.|。{0}点の差です。|. Unggul {0} poin.|. یعنی {0} امتیاز اختلاف.|。领先 {0} 分。|. {0}점 앞섭니다.
+Fewer reviews to go on
+Menos reseñas en las que basarse|Menos avaliações como base|Moins d'avis sur lesquels s'appuyer|Weniger Bewertungen als Grundlage|Meno recensioni su cui basarsi|مراجعات أقل للاعتماد عليها|判断材料となるレビューが少なめ|Lebih sedikit ulasan sebagai dasar|نظرهای کمتری برای قضاوت|可参考的评价较少|참고할 리뷰가 적음
+{0} {1} under 150 guest reviews, so {2} can move more than the others.
+{0} {1} menos de 150 reseñas de huéspedes, así que {2} puede variar más que las demás.|{0} {1} menos de 150 avaliações de hóspedes, então {2} pode variar mais que os outros.|{0} {1} moins de 150 avis clients : {2} peut donc bouger davantage que les autres.|{0} {1} unter 150 Gästebewertungen, daher kann sich {2} stärker bewegen als die anderen.|{0} {1} meno di 150 recensioni degli ospiti, quindi {2} può variare più degli altri.|{0} {1} أقل من 150 مراجعة من الضيوف، لذا قد تتغير {2} أكثر من غيرها.|{0}は{1}ゲストレビューが150件未満のため、{2}は他より変動しやすいです。|{0} {1} di bawah 150 ulasan tamu, jadi {2} bisa berubah lebih banyak dari yang lain.|{0} {1} کمتر از ۱۵۰ نظر مهمان، پس {2} ممکن است بیشتر از بقیه تغییر کند.|{0} {1}不足 150 条住客评价，因此{2}的波动可能比其他更大。|{0}은(는) 투숙객 리뷰가 150개 미만{1}이라 {2}가 다른 곳보다 더 변할 수 있습니다.
+their scores
+sus puntuaciones|suas notas|leurs scores|ihre Scores|i loro punteggi|درجاتها|それらのスコア|skor mereka|امتیازهایشان|它们的评分|점수
+its score
+su puntuación|sua nota|son score|sein Score|il suo punteggio|درجته|そのスコア|skornya|امتیازش|其评分|점수
+{0}: critics {1}, guests {2} ({3})
+{0}: crítica {1}, huéspedes {2} ({3})|{0}: crítica {1}, hóspedes {2} ({3})|{0} : critiques {1}, clients {2} ({3})|{0}: Kritiker {1}, Gäste {2} ({3})|{0}: critica {1}, ospiti {2} ({3})|{0}: النقاد {1}، الضيوف {2} ({3})|{0}：批評家 {1}、ゲスト {2}（{3}）|{0}: kritikus {1}, tamu {2} ({3})|{0}: منتقدان {1}، مهمانان {2} ({3})|{0}：评论家 {1}，住客 {2}（{3}）|{0}: 평론가 {1}, 투숙객 {2} ({3})
+critics are keener
+la crítica está más entusiasmada|a crítica gosta mais|les critiques sont plus enthousiastes|Kritiker sind begeisterter|la critica è più entusiasta|النقاد أكثر حماسًا|批評家の方が高評価|kritikus lebih antusias|منتقدان مشتاق‌ترند|评论家更热衷|평론가가 더 호평
+guests are keener
+los huéspedes están más entusiasmados|os hóspedes gostam mais|les clients sont plus enthousiastes|Gäste sind begeisterter|gli ospiti sono più entusiasti|الضيوف أكثر حماسًا|ゲストの方が高評価|tamu lebih antusias|مهمانان مشتاق‌ترند|住客更热衷|투숙객이 더 호평
+We stayed at all of them
+Nos alojamos en todos|Ficamos em todos|Nous avons séjourné dans tous|Wir waren in allen|Abbiamo soggiornato in tutti|أقمنا فيها جميعًا|すべてに宿泊しました|Kami menginap di semuanya|در همه‌شان اقامت کرده‌ایم|我们都入住过|저희가 모두 묵어봤습니다
+We stayed at {0}
+Nos alojamos en {0}|Ficamos no {0}|Nous avons séjourné à {0}|Wir waren im {0}|Abbiamo soggiornato al {0}|أقمنا في {0}|{0}に宿泊しました|Kami menginap di {0}|در {0} اقامت کردیم|我们入住过 {0}|저희가 {0}에 묵었습니다
+{0} {1}/25 from our filmed stay
+{0} {1}/25 de nuestra estancia grabada|{0} {1}/25 da nossa estadia filmada|{0} {1}/25 d'après notre séjour filmé|{0} {1}/25 aus unserem gefilmten Aufenthalt|{0} {1}/25 dal nostro soggiorno filmato|{0} {1}/25 من إقامتنا المصوّرة|{0} {1}/25（撮影した私たちの宿泊）|{0} {1}/25 dari menginap kami yang difilmkan|{0} {1}/25 از اقامت فیلم‌برداری‌شده ما|{0} {1}/25（我们拍摄的入住）|{0} {1}/25 (저희 촬영 숙박)
+{0} MICHELIN Key{1}
+{0} Llave(s) MICHELIN|{0} Chave(s) MICHELIN|{0} Clé(s) MICHELIN|{0} MICHELIN-Schlüssel|{0} Chiave/i MICHELIN|{0} مفتاح MICHELIN|MICHELIN {0}キー|{0} Kunci MICHELIN|{0} کلید MICHELIN|MICHELIN {0} 钥匙|MICHELIN {0}키
+No. {0} World's 50 Best
+N.º {0} World's 50 Best|Nº {0} World's 50 Best|N° {0} World's 50 Best|Nr. {0} World's 50 Best|N. {0} World's 50 Best|رقم {0} في World's 50 Best|World's 50 Best 第{0}位|No. {0} World's 50 Best|رتبه {0} در World's 50 Best|World's 50 Best 第 {0}|World's 50 Best {0}위
+Forbes Four-Star
+Forbes cuatro estrellas|Forbes quatro estrelas|Forbes quatre étoiles|Forbes Vier Sterne|Forbes quattro stelle|Forbes أربع نجوم|Forbes 4つ星|Forbes bintang empat|Forbes چهارستاره|Forbes 四星|Forbes 4성
+· {0}: no major award (guest scores often match award winners anyway)
+· {0}: sin gran premio (las puntuaciones de huéspedes suelen igualar a las de los premiados)|· {0}: sem grande prêmio (as notas de hóspedes muitas vezes empatam com as dos premiados)|· {0} : pas de grande distinction (les scores clients égalent souvent ceux des primés)|· {0}: keine große Auszeichnung (Gästescores erreichen oft trotzdem das Niveau der Preisträger)|· {0}: nessun premio importante (i punteggi degli ospiti spesso eguagliano i premiati)|· {0}: لا جائزة كبرى (درجات الضيوف غالبًا تضاهي الحائزين على جوائز)|· {0}：主要アワードなし（ゲストスコアは受賞ホテルと並ぶことも多い）|· {0}: tanpa penghargaan besar (skor tamu sering setara pemenang penghargaan)|· {0}: بدون جایزه مهم (امتیاز مهمانان اغلب با برندگان جایزه برابر است)|· {0}：无重大奖项（住客评分常与获奖酒店不相上下）|· {0}: 주요 수상 없음(투숙객 점수는 수상 호텔과 비슷한 경우가 많음)
+with an equal or better guest score
+con una puntuación de huéspedes igual o mejor|com nota de hóspedes igual ou melhor|avec un score client égal ou supérieur|mit gleichem oder besserem Gästescore|con un punteggio degli ospiti pari o migliore|بدرجة ضيوف مساوية أو أفضل|ゲストスコアは同等以上|dengan skor tamu sama atau lebih baik|با امتیاز مهمانان برابر یا بهتر|住客评分相同或更高|투숙객 점수는 같거나 더 높음
+for {0} fewer guest points
+por {0} puntos menos de huéspedes|por {0} pontos a menos de hóspedes|pour {0} points clients de moins|für {0} Gästepunkte weniger|per {0} punti ospiti in meno|مقابل {0} نقاط أقل من الضيوف|ゲストスコアは{0}点低め|dengan {0} poin tamu lebih rendah|با {0} امتیاز کمتر از مهمانان|住客评分低 {0} 分|투숙객 점수는 {0}점 낮음
+{0} is the better-value pick
+{0} es la opción con mejor relación calidad-precio|{0} é a escolha de melhor custo-benefício|{0} offre le meilleur rapport qualité-prix|{0} ist die preiswertere Wahl|{0} è la scelta più conveniente|{0} هو الخيار الأفضل قيمة|コスパで選ぶなら{0}|{0} pilihan dengan nilai terbaik|{0} انتخاب به‌صرفه‌تر است|{0} 更具性价比|{0}이(가) 가성비가 더 좋습니다
+Prices start around £{0} a night against £{1} at {2}, roughly £{3} less per night {4}. Prices are from our latest check, so look at your own dates.
+Los precios empiezan en unas £{0} la noche frente a £{1} en {2}, unas £{3} menos por noche {4}. Precios de nuestra última revisión: consulta tus fechas.|Os preços começam em cerca de £{0} por noite contra £{1} no {2}, cerca de £{3} a menos por noite {4}. Preços da nossa última checagem; veja suas datas.|Les prix débutent vers {0} £ la nuit contre {1} £ chez {2}, soit environ {3} £ de moins par nuit {4}. Prix issus de notre dernier relevé : vérifiez vos dates.|Preise ab etwa {0} £ pro Nacht gegenüber {1} £ im {2}, rund {3} £ weniger pro Nacht {4}. Preise aus unserem letzten Check, prüfe deine Daten.|I prezzi partono da circa {0} £ a notte contro {1} £ al {2}, circa {3} £ in meno a notte {4}. Prezzi dal nostro ultimo controllo: verifica le tue date.|تبدأ الأسعار من نحو £{0} لليلة مقابل £{1} في {2}، أي أقل بنحو £{3} لليلة {4}. الأسعار من آخر فحص لدينا، فتحقق من تواريخك.|料金は1泊約£{0}から（{2}は£{1}）、1泊あたり約£{3}安く{4}。料金は直近のチェックによるものなので、ご自身の日程で確認してください。|Harga mulai sekitar £{0} per malam dibanding £{1} di {2}, sekitar £{3} lebih murah per malam {4}. Harga dari cek terbaru kami, jadi lihat tanggal Anda sendiri.|قیمت‌ها از حدود £{0} برای هر شب شروع می‌شود در برابر £{1} در {2}، یعنی حدود £{3} ارزان‌تر در هر شب {4}. قیمت‌ها از آخرین بررسی ماست، تاریخ‌های خودتان را ببینید.|价格约每晚 £{0} 起，而 {2} 为 £{1}，每晚约便宜 £{3}{4}。价格来自我们最近一次检查，请查询你自己的日期。|가격은 1박 약 £{0}부터로 {2}의 £{1}보다 1박 약 £{3} 저렴합니다{4}. 최근 확인 기준이니 원하는 날짜로 확인하세요.
+Best months overlap
+Los mejores meses coinciden|Os melhores meses coincidem|Les meilleurs mois se recoupent|Die besten Monate überschneiden sich|I mesi migliori coincidono|أفضل الأشهر متداخلة|ベストな月が重なる|Bulan terbaik tumpang tindih|بهترین ماه‌ها هم‌پوشانی دارند|最佳月份重叠|최적의 달이 겹침
+Different best seasons
+Mejores temporadas distintas|Melhores épocas diferentes|Meilleures saisons différentes|Unterschiedliche beste Saisons|Stagioni migliori diverse|مواسم مثالية مختلفة|ベストシーズンが異なる|Musim terbaik berbeda|بهترین فصل‌های متفاوت|最佳季节不同|최적 시즌이 다름
+All are at their best in {0}.
+Todos están en su mejor momento en {0}.|Todos estão no auge em {0}.|Tous sont au top en {0}.|Alle sind im {0} am besten.|Tutti danno il meglio a {0}.|كلها في أفضل حالاتها في {0}.|どれも{0}がベスト。|Semuanya paling baik di {0}.|همه در {0} در بهترین حالت‌اند.|它们都在 {0} 最佳。|모두 {0}에 가장 좋습니다.
+. Pick by when you can travel.
+. Elige según cuándo puedas viajar.|. Escolha pela época em que pode viajar.|. Choisissez selon vos dates de voyage.|. Entscheide danach, wann du reisen kannst.|. Scegli in base a quando puoi viaggiare.|. اختر حسب موعد سفرك.|。旅行できる時期で選びましょう。|. Pilih sesuai kapan Anda bisa bepergian.|. بر اساس زمان سفرتان انتخاب کنید.|。按你能出行的时间来选。|. 여행 가능한 시기에 맞춰 고르세요.
+Against their neighbours
+Frente a sus vecinos|Em relação aos vizinhos|Face à leurs voisins|Im Vergleich zu den Nachbarn|Rispetto ai vicini|مقارنةً بجيرانها|近隣との比較|Dibanding tetangganya|در مقایسه با همسایه‌ها|与邻近酒店相比|주변 호텔과 비교
+{0} is {1} of {2} in {3}
+{0} es {1} de {2} en {3}|{0} é {1} de {2} em {3}|{0} est {1} sur {2} à {3}|{0} ist {1} von {2} in {3}|{0} è {1} su {2} a {3}|{0} في المرتبة {1} من {2} في {3}|{0}は{3}で{2}軒中{1}位|{0} peringkat {1} dari {2} di {3}|{0} رتبه {1} از {2} در {3} است|{0} 在 {3} {2} 家中排第 {1}|{0}은(는) {3}에서 {2}곳 중 {1}위
+(by guest score, among hotels on StayOdds).
+(por puntuación de huéspedes, entre hoteles de StayOdds).|(pela nota de hóspedes, entre hotéis do StayOdds).|(selon le score client, parmi les hôtels StayOdds).|(nach Gästescore, unter Hotels auf StayOdds).|(per punteggio degli ospiti, tra gli hotel su StayOdds).|(حسب درجة الضيوف، بين فنادق StayOdds).|（ゲストスコア順、StayOdds掲載ホテル内）。|(menurut skor tamu, di antara hotel StayOdds).|(بر اساس امتیاز مهمانان، میان هتل‌های StayOdds).|（按住客评分，在 StayOdds 酒店中）。|(투숙객 점수 기준, StayOdds 호텔 중).
+MICHELIN-starred dining on site
+Restaurante con estrella MICHELIN en el hotel|Restaurante com estrela MICHELIN no hotel|Table étoilée MICHELIN sur place|MICHELIN-Sterneküche im Haus|Ristorante stellato MICHELIN in hotel|مطعم حائز على نجمة MICHELIN في الفندق|館内にMICHELIN星付きレストラン|Restoran berbintang MICHELIN di hotel|رستوران ستاره‌دار MICHELIN در هتل|店内有米其林星级餐厅|호텔 내 MICHELIN 스타 레스토랑
+Bottled water
+Agua embotellada|Água engarrafada|Eau en bouteille|Flaschenwasser|Acqua in bottiglia|مياه معبأة|ボトルウォーター|Air kemasan|آب بطری|瓶装水|생수
+Who each one suits
+Para quién es cada uno|Para quem cada um combina|À qui convient chacun|Für wen sich welches eignet|A chi si addice ciascuno|لمن يناسب كل منها|それぞれ向いている人|Cocok untuk siapa|هرکدام مناسب چه کسانی است|各自适合谁|어떤 분께 맞는지
+Adults-only: {0}
+Solo adultos: {0}|Só para adultos: {0}|Réservé aux adultes : {0}|Nur für Erwachsene: {0}|Solo adulti: {0}|للبالغين فقط: {0}|大人専用：{0}|Khusus dewasa: {0}|فقط بزرگسالان: {0}|仅限成人：{0}|성인 전용: {0}
+Good for families: {0}
+Ideal para familias: {0}|Bom para famílias: {0}|Idéal pour les familles : {0}|Gut für Familien: {0}|Adatto alle famiglie: {0}|مناسب للعائلات: {0}|家族向け：{0}|Cocok untuk keluarga: {0}|مناسب خانواده: {0}|适合家庭：{0}|가족에게 좋음: {0}
+Close neighbours
+Vecinos cercanos|Vizinhos próximos|Proches voisins|Nahe Nachbarn|Vicini di casa|جيران متقاربون|すぐ近く|Tetangga dekat|همسایه‌های نزدیک|近邻|가까운 이웃
+They're about {0} km apart, so it comes down to the hotel itself rather than the destination.
+Están a unos {0} km, así que decide el hotel en sí, no el destino.|Ficam a cerca de {0} km, então a decisão é pelo hotel em si, não pelo destino.|Ils sont à environ {0} km l'un de l'autre : tout dépend donc de l'hôtel, pas de la destination.|Sie liegen etwa {0} km auseinander, es kommt also aufs Hotel an, nicht aufs Reiseziel.|Distano circa {0} km, quindi conta l'hotel più che la destinazione.|تفصل بينها نحو {0} كم، فالحسم للفندق نفسه لا للوجهة.|約{0}km離れているだけなので、目的地よりホテルそのもので選びましょう。|Jaraknya sekitar {0} km, jadi pilihannya bergantung pada hotelnya, bukan destinasinya.|حدود {0} کیلومتر فاصله دارند، پس انتخاب به خود هتل بستگی دارد نه مقصد.|两者相距约 {0} 公里，所以关键在酒店本身，而非目的地。|약 {0}km 떨어져 있어 여행지보다 호텔 자체로 고르면 됩니다.
