@@ -3,6 +3,9 @@ name: Find sharper brand logos (review only)
 # Looks up each brand logo on Wikimedia Commons and uploads candidates + review sheets as an artifact.
 # Nothing in the app changes; reviewed logos are copied in by a separate commit.
 on:
+  push:
+    branches: [app-duo-foldables-and-website-parity]
+    paths: [logo-hires.txt, scripts/logos/find_hires_logos.py]
   workflow_dispatch:
     inputs:
       slugs:
