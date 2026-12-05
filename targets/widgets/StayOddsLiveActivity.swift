@@ -433,7 +433,9 @@ private struct DuoShortTrailing: View {
         // the countdown is big on top (DuoSplitTimer). Oliver 4 Dec: here the destination flag alone, big (the
         // airline logo in a ring was too small); the arrival time is in the expanded island
         if let flag = m.a.destFlag, !flag.isEmpty {
-          Text(flag).font(.system(size: 22)).lineLimit(1).fixedSize()
+          // N55 (Oliver 5 Dec): at 22 pt the flag filled the slot's width right on the pill's round end, so its
+          // corners were cut; smaller and lifted off the curve
+          Text(flag).font(.system(size: 17)).lineLimit(1).fixedSize().padding(.bottom, 6)
         } else {
           PhotoRing(m: m, size: 26, line: 2.5, showLogo: true)
         }
@@ -914,10 +916,10 @@ private struct CheckInLockScreen: View {
         Spacer(minLength: 4)
         if let odds = m.s.stayOdds {
           Text("\(odds)%")
-            .font(.system(size: 15, weight: .black, design: .rounded))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 8).padding(.vertical, 2)
-            .background(LiveBrand.coral, in: Capsule())
+            // N56 (Oliver 5 Dec): the score in colour, no box over the photo
+            .font(.system(size: 18, weight: .black, design: .rounded))
+            .foregroundStyle(LiveBrand.apricot)
+            .shadow(color: .black.opacity(0.5), radius: 2)
         }
       }
       Text("Checking in at")
@@ -987,9 +989,12 @@ struct StayOddsTripLiveActivity: Widget {
             CodeBlock(code: m.a.fromCode ?? "", time: m.a.departTime, city: nil, alignment: .leading, big: 22)
               .padding(.leading, 6)
           } else if let img = m.photo {
+            // N55 (Oliver 5 Dec, Duo): the photo sat up in the island's rounded top-left corner, so it is inset
+            // from the curve on both sides and its own corners follow the island's
             Image(uiImage: img).resizable().scaledToFill()
-              .frame(width: 52, height: 52)
-              .clipShape(RoundedRectangle(cornerRadius: 12))
+              .frame(width: 50, height: 50)
+              .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+              .padding(.leading, 8).padding(.top, 10)
           }
         }
         DynamicIslandExpandedRegion(.trailing) {

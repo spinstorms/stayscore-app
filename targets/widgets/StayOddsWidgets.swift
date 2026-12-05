@@ -1089,11 +1089,11 @@ struct ShortlistWatchlistView: View {
                 .lineLimit(1).fixedSize()
             }
             Text(h.stayOdds.map { "\($0)%" } ?? "—")
-              .font(.system(size: 12, weight: .black, design: .rounded))
-              .foregroundStyle(.white)
+              // N56 (Oliver 5 Dec): the number in colour, no box over the photo, like the other widgets
+              .font(.system(size: 16, weight: .black, design: .rounded))
+              .foregroundStyle(Brand.apricot)
+              .shadow(color: .black.opacity(0.5), radius: 2)
               .lineLimit(1).fixedSize()
-              .padding(.horizontal, 8).padding(.vertical, 3)
-              .modifier(AccentSafeFill(color: Brand.coral, shape: .capsule))
           }
           .padding(.horizontal, 8).padding(.vertical, 4)
           .cplusPanel(10)
@@ -1160,9 +1160,8 @@ struct LatestFilmedView: View {
         StayOddsLogoMark(light: true, height: 12)
         Spacer()
         if let odds = f.stayOdds {
-          Text("\(odds)%").font(.system(size: 12, weight: .black)).foregroundStyle(.white)
-            .padding(.horizontal, 8).padding(.vertical, 2)
-            .modifier(AccentSafeFill(color: Brand.coral, shape: .capsule))
+          Text("\(odds)%").font(.system(size: 16, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot)
+            .shadow(color: .black.opacity(0.5), radius: 2)
         }
       }
       Spacer(minLength: 0)
@@ -1271,9 +1270,8 @@ struct HeadToHeadView: View {
           .lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
       }
       if lead > 0 {
-        Text("+\(lead) pts ahead").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
-          .padding(.horizontal, 6).padding(.vertical, 2)
-          .modifier(AccentSafeFill(color: Brand.coral, shape: .capsule))
+        Text("+\(lead) pts ahead").font(.system(size: 12, weight: .black)).foregroundStyle(Brand.apricot)
+          .shadow(color: .black.opacity(0.5), radius: 2)
       }
     }
     .padding(12)
@@ -1333,9 +1331,8 @@ struct HeadToHeadView: View {
         .minimumScaleFactor(0.8)
         .multilineTextAlignment(.leading)
       if winner && lead > 0 {
-        Text("+\(lead) pts ahead").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
-          .padding(.horizontal, 6).padding(.vertical, 2)
-          .modifier(AccentSafeFill(color: Brand.coral, shape: .capsule))
+        Text("+\(lead) pts ahead").font(.system(size: 12, weight: .black)).foregroundStyle(Brand.apricot)
+          .shadow(color: .black.opacity(0.5), radius: 2)
       }
     }
     .padding(12)
