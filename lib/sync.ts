@@ -441,6 +441,10 @@ export function noteLocalChange() {
 /** Wires the engine to the app's store and starts syncing on open and whenever the app comes back. */
 export function startSync(h: Handlers) {
   handlers = h;
+  if (pendingImports.length) {
+    const q = pendingImports.splice(0);
+    q.forEach((x) => void importTripLocally(x.trip, x.meta));
+  }
   if (started || Platform.OS === 'web') return;
   started = true;
   setTimeout(() => void syncNow(), 2500);
@@ -451,6 +455,26 @@ export function startSync(h: Handlers) {
   setInterval(() => {
     if (AppState.currentState === 'active') void syncNow();
   }, 45000);
+}
+
+// ---- trips planned on stayodds.com ----
+
+const pendingImports: { trip: TripCollection; meta: Record<string, unknown> | null }[] = [];
+
+/** Adds (or refreshes) a trip that arrived from the website's "Open in the app" link. Nothing goes to a server
+ *  for the hand-over itself; the trip then syncs like any other trip on this phone. */
+export async function importTripLocally(trip: TripCollection, meta: Record<string, unknown> | null) {
+  if (!handlers) {
+    pendingImports.push({ trip, meta });
+    return;
+  }
+  applySharedTrip(trip);
+  if (meta) {
+    const all = await readMeta();
+    all[trip.id] = meta;
+    await writeMeta(all);
+  }
+  noteLocalChange();
 }
 
 // ---- shared trips ----

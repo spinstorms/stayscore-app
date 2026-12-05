@@ -1,6 +1,7 @@
 import { setPendingSharedFile } from '../lib/bookingImportNative';
 import { openDirections } from '../lib/directions';
 import { startNextFlightLive } from '../lib/liveFlight';
+import { importWebTrip } from '../lib/webTripImport';
 
 /**
  * A booking PDF or screenshot opened with StayOdds ("Open in StayOdds" / Share › StayOdds) arrives as a file link.
@@ -11,6 +12,12 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
     // The Watch's flight timer (or its notification): put the next flight on the Lock Screen, show the trip
     if (/^(?:stayodds:\/\/|\/)?live-flight/i.test(path)) {
       void startNextFlightLive();
+      return '/my-trips';
+    }
+    // A trip planned on stayodds.com ("Open in the app"): the trip is inside the link
+    const tm = path.match(/^(?:stayodds:\/\/|\/)?import-trip\?(?:.*&)?t=([^&]+)/i);
+    if (tm) {
+      importWebTrip(tm[1]);
       return '/my-trips';
     }
     if (/^(file|content):\/\//i.test(path)) {
