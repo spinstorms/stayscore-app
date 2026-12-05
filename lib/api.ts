@@ -207,8 +207,33 @@ async function withSitePhotos(payload: StayOddsPayload): Promise<StayOddsPayload
   return payload;
 }
 
+/**
+ * Same live-price rules as stayodds.com (data/live-rate-coverage.json): hotels sold only on their own website (Aman,
+ * for example) or with a LiteAPI match we can't trust get no live-price lookup, and book on the official site. Without
+ * this the trip planner kept saying "Tap for live prices" for hotels that can never return one (Oliver, 5 Dec).
+ */
+async function withLiveRatePolicy(payload: StayOddsPayload): Promise<StayOddsPayload> {
+  try {
+    const pol = await fetchLiveJson<{ officialSites?: Record<string, { partner?: string; url?: string }>; blockLiveRates?: Record<string, string>; verifiedLiveRates?: string[] }>(
+      '/data/live-rate-coverage.json'
+    );
+    const verified = new Set(pol.verifiedLiveRates || []);
+    const official = pol.officialSites || {};
+    const blocked = new Set([...Object.keys(official), ...Object.keys(pol.blockLiveRates || {})].filter((id) => !verified.has(id)));
+    for (const h of payload.hotels as Array<{ id: string; nuiteeHotelId?: string | null; bookingUrl: string }>) {
+      if (!blocked.has(h.id)) continue;
+      h.nuiteeHotelId = null;
+      const site = official[h.id];
+      if (site?.url) h.bookingUrl = site.url;
+    }
+  } catch {
+    // keep the database values
+  }
+  return payload;
+}
+
 async function fetchStayOddsDataFromNetwork(): Promise<StayOddsPayload> {
-  const payload = await withSitePhotos(buildPayload(withSavedRatings(await fetchRawDirectory())));
+  const payload = await withLiveRatePolicy(await withSitePhotos(buildPayload(withSavedRatings(await fetchRawDirectory()))));
   // Never cache empty or failed responses
   if (payload.hotels.length > 0) {
     const envelope: CachedEnvelope = { cachedAt: Date.now(), data: payload };

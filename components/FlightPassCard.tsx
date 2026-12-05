@@ -50,8 +50,12 @@ function Flaps({ text, size = 24, color = INK }: { text: string; size?: number; 
   );
 }
 
-function Label({ children }: { children: string }) {
-  return <Text style={{ color: SUB, fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>{children}</Text>;
+function Label({ children, right }: { children: string; right?: boolean }) {
+  return (
+    <Text style={{ color: SUB, fontSize: 11, fontWeight: '900', letterSpacing: 1, textAlign: right ? 'right' : 'left' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+      {children}
+    </Text>
+  );
 }
 
 /**
@@ -161,24 +165,24 @@ export default function FlightPassCard({
         <>
           {/* local times, each airport's own clock */}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 10 }}>
-            <View style={{ gap: 3 }}>
+            <View style={{ gap: 3, flex: 1, minWidth: 0 }}>
               <Label>DEPARTS · LOCAL</Label>
               <Flaps text={lt.departLocal} size={big} />
             </View>
-            <View style={{ gap: 3, alignItems: 'flex-end' }}>
-              <Label>{`LANDS · LOCAL${arrDay ? (arrDay === '+1d' ? ' · NEXT DAY' : ` · ${arrDay}`) : ''}`}</Label>
+            <View style={{ gap: 3, alignItems: 'flex-end', flex: 1, minWidth: 0 }}>
+              <Label right>{arrDay ? (arrDay === '+1d' ? 'LANDS · NEXT DAY' : `LANDS · ${arrDay}`) : 'LANDS · LOCAL'}</Label>
               <Flaps text={arrTime ? `${est}${arrTime}`.replace('≈', '') : '--:--'} size={big} />
             </View>
           </View>
           {/* the same two moments in UK (home) time, just as big */}
           {!sameTime && (depHome || arrHome) ? (
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: BORDER }}>
-              <View style={{ gap: 3 }}>
+              <View style={{ gap: 3, flex: 1, minWidth: 0 }}>
                 <Label>{`DEPARTS · ${homeName} TIME`}</Label>
                 <Flaps text={depHome || '--:--'} size={big} color={CORAL} />
               </View>
-              <View style={{ gap: 3, alignItems: 'flex-end' }}>
-                <Label>{`LANDS · ${homeName} TIME`}</Label>
+              <View style={{ gap: 3, alignItems: 'flex-end', flex: 1, minWidth: 0 }}>
+                <Label right>{`LANDS · ${homeName} TIME`}</Label>
                 <Flaps text={arrHome || '--:--'} size={big} color={CORAL} />
               </View>
             </View>

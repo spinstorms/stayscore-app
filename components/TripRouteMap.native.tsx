@@ -1143,9 +1143,16 @@ export function TripRouteMap({
       ) : null}
       {(fullBleed || fillParent) && !glance && !pickedJourney && upcoming.length && flightsOpen ? (
         <Animated.View
-          {...cardDrag.panHandlers}
-          accessibilityHint="Drag to move it"
-          style={[styles.flightCard, { top: cardTop, right: 12 + rightInset, left: undefined, width: cardW, paddingVertical: 10, backgroundColor: isDark ? '#15110F' : '#FFFFFF', borderColor: sc.border }, cardDrag.dragStyle]}
+          {...(flipClockStrip ? {} : cardDrag.panHandlers)}
+          accessibilityHint={flipClockStrip ? undefined : 'Drag to move it'}
+          // opened from the times strip, the card opens in the strip's own place (same box, Oliver 5 Dec) instead of a
+          // remembered dragged spot that could land it down behind the trip sheet
+          style={[
+            styles.flightCard,
+            flipClockStrip && flipClockTop != null
+              ? { top: flipClockTop, left: 12, right: 12 + rightInset, alignSelf: 'center', maxWidth: 520, paddingVertical: 10, backgroundColor: isDark ? '#15110F' : '#FFFFFF', borderColor: sc.border }
+              : [{ top: cardTop, right: 12 + rightInset, left: undefined, width: cardW, paddingVertical: 10, backgroundColor: isDark ? '#15110F' : '#FFFFFF', borderColor: sc.border }, cardDrag.dragStyle],
+          ]}
         >
           <View style={styles.dragGrip} />
           <Pressable onPress={() => setFlightsOpen((o) => !o)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} accessibilityRole="button" accessibilityLabel={flightsOpen ? 'Hide flights' : 'Show flights'}>

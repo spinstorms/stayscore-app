@@ -807,6 +807,14 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTrip?.id, scheduleLiveSig]);
 
+  // the trip already has its dates; when the live check came back empty for every stop, say so (not "Add dates")
+  const liveTriedNone = useMemo(
+    () =>
+      !fetchingLive &&
+      schedule.some((s) => s.hotel.nuiteeHotelId) &&
+      schedule.filter((s) => s.hotel.nuiteeHotelId).every((s) => liveRates[liveStopRateKey(s.hotel.nuiteeHotelId!, s.checkIn, s.checkOut, currency)] === null),
+    [schedule, liveRates, currency, fetchingLive]
+  );
   const totalNights = useMemo(() => schedule.reduce((s, x) => s + x.nights, 0), [schedule]);
 
   const fmtLocal = (amt: number) => `${curSymbol}${fmtNum(Math.round(amt))}`;
@@ -2088,7 +2096,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                 {fetchingLive ? <ActivityIndicator size="small" color="#FFFFFF" /> : null}
                 <Text style={{ color: '#FFFFFF', fontSize: estimatedTotalLocal != null ? 22 : 15, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-                  {estimatedTotalLocal != null ? fmtLocal(estimatedTotalLocal) : t('Add dates')}
+                  {estimatedTotalLocal != null ? fmtLocal(estimatedTotalLocal) : liveTriedNone ? t('No live rooms') : hasLiveCapable ? t('Check prices') : t('No live prices')}
                 </Text>
               </View>
               <Text style={{ color: 'rgba(255,255,255,0.88)', fontSize: 11, fontWeight: '700' }} numberOfLines={1}>
@@ -2096,9 +2104,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   ? t('Checking live prices')
                   : liveCount > 0
                   ? `${t('Live')} · ${liveCount}/${schedule.length} · ${currency}`
+                  : liveTriedNone
+                  ? t('For these dates · tap to retry')
                   : hasLiveCapable
                   ? t('Tap for live prices')
-                  : `${currency} · ${totalNights}n`}
+                  : t("Book on the hotels' own sites")}
               </Text>
             </Pressable>
             <ScrollView
