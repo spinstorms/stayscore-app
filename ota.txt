@@ -209,3 +209,4 @@ Remove rating dates
 
 2026-12-05 01:30 Map pins without a brand logo show the hotel's name (e.g. Library Samui) instead of the stop number
 2026-12-05 02:11 Sharper hotel brand logos in the app (29 brands incl. Capella, St. Regis, Aman, Fairmont, Mandarin Oriental, Taj)
+2026-12-05 02:35 Starlink notice only for airlines fitted across the whole fleet; BA, Iberia, Aer Lingus and other rolling-out airlines no longer say "Starlink Wi-Fi on some aircraft" on every flight

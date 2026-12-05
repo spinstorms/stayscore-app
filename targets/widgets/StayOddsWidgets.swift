@@ -136,6 +136,35 @@ private struct ScoreBar: View {
   }
 }
 
+/// N58 (Oliver 5 Dec): the full-width bars read as long lines across the photo. Each score is now a small ring with its
+/// number and label beside it, set side by side and centred, with no panel behind them.
+private struct ScoreStat: View {
+  let title: String
+  let value: String
+  let fraction: Double
+  var light: Bool = true
+
+  var body: some View {
+    HStack(spacing: 6) {
+      ZStack {
+        Circle().stroke(light ? Color.white.opacity(0.28) : Color.primary.opacity(0.12), lineWidth: 3)
+        Circle().trim(from: 0, to: CGFloat(min(1, max(0, fraction))))
+          .stroke(Brand.apricot, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+          .rotationEffect(.degrees(-90))
+      }
+      .frame(width: 20, height: 20)
+      VStack(alignment: .leading, spacing: 0) {
+        Text(value).font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(light ? .white : .primary)
+          .lineLimit(1).fixedSize()
+        Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(light ? .white.opacity(0.85) : .secondary)
+          .lineLimit(1).fixedSize()
+      }
+    }
+    .shadow(color: .black.opacity(light ? 0.45 : 0), radius: 2)
+    .accessibilityElement(children: .combine)
+  }
+}
+
 private func pct(_ v: Int?) -> String { v.map { "\($0)%" } ?? "—" }
 
 /// Time to go, worded to fit (Oliver 4 Dec): three flaps of days ("218") read badly and pushed the label to
@@ -815,6 +844,18 @@ struct PinnedHotelWidgetView: View {
   @Environment(\.widgetFamily) var family
   let entry: PinnedHotelEntry
 
+  @ViewBuilder private func scoreStats(_ h: WidgetHotelSnapshot, limit: Int) -> some View {
+    ScoreStat(title: "Guests", value: pct(h.guestScore), fraction: Double(h.guestScore ?? 0) / 100, light: onPhoto)
+    if limit == 2, let ours = h.ourStay {
+      ScoreStat(title: "Our stay", value: ours, fraction: Double(h.ourStay100 ?? 0) / 100, light: onPhoto)
+    } else {
+      ScoreStat(title: "Critics & awards", value: pct(h.criticScore), fraction: Double(h.criticScore ?? 0) / 100, light: onPhoto)
+    }
+    if limit >= 3, let ours = h.ourStay {
+      ScoreStat(title: "Our stay", value: ours, fraction: Double(h.ourStay100 ?? 0) / 100, light: onPhoto)
+    }
+  }
+
   private var onPhoto: Bool { entry.style == .photo || entry.style == .dark }
   private var ink: Color { onPhoto ? .white : Brand.espresso }
   private var sub: Color { onPhoto ? .white.opacity(0.8) : Brand.espresso.opacity(0.62) }
@@ -861,15 +902,17 @@ struct PinnedHotelWidgetView: View {
       if family == .systemSmall {
         VStack(alignment: .leading, spacing: 3) {
           Text(pct(h.stayOdds))
-            .font(.system(size: entry.style == .minimal ? 34 : 28, weight: .black, design: .rounded))
-            .foregroundStyle(entry.style == .minimal ? Brand.coral : .white)
-            .padding(.horizontal, entry.style == .minimal ? 0 : 9).padding(.vertical, entry.style == .minimal ? 0 : 2)
-            .background(entry.style == .minimal ? Color.clear : Brand.coral, in: RoundedRectangle(cornerRadius: 10))
+            // N56 (Oliver 5 Dec): the score in colour, no box over the photo
+            .font(.system(size: 34, weight: .black, design: .rounded))
+            .foregroundStyle(onPhoto ? Brand.apricot : Brand.coral)
+            .shadow(color: .black.opacity(onPhoto ? 0.5 : 0), radius: 2)
             .fixedSize()
+          // two lines, never "Maison Mystiqu…" (Oliver 5 Dec)
           Text(h.name)
             .font(.system(size: 13.5, weight: .black))
             .foregroundStyle(ink)
             .lineLimit(2).minimumScaleFactor(0.7)
+            .fixedSize(horizontal: false, vertical: true)
           // city, country only ("Bangkok, Thailand"): the app sends the city alone, never the full address (Oliver 4 Dec)
           Text([h.location, h.country].filter { !$0.isEmpty }.joined(separator: ", "))
             .font(.system(size: 11, weight: .semibold))
@@ -881,31 +924,24 @@ struct PinnedHotelWidgetView: View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
           Text(pct(h.stayOdds))
             .font(.system(size: family == .systemMedium ? 28 : 34, weight: .black, design: .rounded))
-            .foregroundStyle(entry.style == .minimal ? Brand.coral : .white)
-            .padding(.horizontal, entry.style == .minimal ? 0 : 8).padding(.vertical, 2)
-            .background(entry.style == .minimal ? Color.clear : Brand.coral, in: RoundedRectangle(cornerRadius: 10))
+            .foregroundStyle(onPhoto ? Brand.apricot : Brand.coral)
+            .shadow(color: .black.opacity(onPhoto ? 0.5 : 0), radius: 2)
             .fixedSize()
           VStack(alignment: .leading, spacing: 1) {
-            Text(h.name).font(.system(size: 14, weight: .black)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.7)
+            Text(h.name).font(.system(size: 14, weight: .black)).foregroundStyle(ink).lineLimit(2).minimumScaleFactor(0.7)
             Text([h.location, h.country].filter { !$0.isEmpty }.joined(separator: ", "))
               .font(.system(size: 11, weight: .semibold)).foregroundStyle(sub).lineLimit(1).minimumScaleFactor(0.7)
           }
         }
         // why it scores what it does: guests, critics & awards, our own stay
         // Medium has room for two bars: "Our stay" replaces critics when we've stayed there
-        VStack(spacing: family == .systemMedium ? 3 : 5) {
-          ScoreBar(title: "Guests", value: pct(h.guestScore), fraction: Double(h.guestScore ?? 0) / 100, light: onPhoto)
-          if family == .systemMedium, let ours = h.ourStay {
-            ScoreBar(title: "Our stay", value: ours, fraction: Double(h.ourStay100 ?? 0) / 100, light: onPhoto)
-          } else {
-            ScoreBar(title: "Critics & awards", value: pct(h.criticScore), fraction: Double(h.criticScore ?? 0) / 100, light: onPhoto)
-          }
-          if family != .systemMedium, let ours = h.ourStay {
-            ScoreBar(title: "Our stay", value: ours, fraction: Double(h.ourStay100 ?? 0) / 100, light: onPhoto)
-          }
+        // N58: small rings side by side, centred, no panel (Oliver 5 Dec: the bars were long lines across the box).
+        // Medium shows two (our stay replaces critics when we've stayed there), large all three.
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: 16) { scoreStats(h, limit: family == .systemMedium ? 2 : 3) }
+          HStack(spacing: 10) { scoreStats(h, limit: 2) }
         }
-        .padding(family == .systemMedium ? 6 : 8)
-        .background(onPhoto ? Color.black.opacity(0.42) : Brand.espresso.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+        .frame(maxWidth: .infinity, alignment: .center)
         if family == .systemLarge {
           HStack(spacing: 6) {
             if let award = h.awardLabel {

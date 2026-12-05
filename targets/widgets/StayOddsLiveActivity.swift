@@ -711,11 +711,10 @@ private struct StayLockScreen: View {
         }
         if let odds = m.s.stayOdds {
           Text("\(odds)%")
-            .font(.system(size: 17, weight: .black, design: .rounded))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(LiveBrand.coral, in: RoundedRectangle(cornerRadius: 8))
-            .padding(5)
+            .font(.system(size: 18, weight: .black, design: .rounded))
+            .foregroundStyle(LiveBrand.apricot)
+            .shadow(color: .black.opacity(0.7), radius: 2)
+            .padding(6)
         }
       }
       .frame(width: 84, height: 84)

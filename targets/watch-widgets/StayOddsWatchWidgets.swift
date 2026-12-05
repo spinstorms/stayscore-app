@@ -3,15 +3,40 @@ import UIKit
 import WidgetKit
 import ImageIO
 
-/// Watch complications run in a tiny memory budget. Since 4 Dec they draw the hotel or destination photo behind 13
-/// timeline entries, and decoding full-size photos for every entry can push the extension over the limit: watchOS
-/// then kills it and the face shows only the grey placeholder (Oliver, 5 Dec). So each photo is decoded once, at
-/// 360 px at most (a 45 mm rectangular complication is about 330 x 130 px), and shared between entries.
+/// N57 (5 Dec): WidgetKit refuses to archive a complication whose images are bigger than a limit tied to the watch's
+/// screen (logged on the Ultra 49 mm simulator: "Widget archival failed due to image being too large - (640, 400),
+/// totalArea: 256000 > max 96857"). The reload then fails and the face and gallery keep Apple's grey placeholder:
+/// that is what build 37 showed on Oliver's Watch (bundled 640 x 400 destination photos; the N53 logos up to
+/// 600 x 180 break it too). Smaller watches allow less, so every image a complication draws is decoded here to a
+/// fixed pixel area that fits the smallest Apple Watch with room to spare: photos 36,000 px (240 x 150), logos
+/// 9,000 px. Decoded once and shared between the 13 timeline entries.
 enum WatchPhotos {
+  static let photoArea: Double = 36_000
+  static let logoArea: Double = 9_000
   private static let cache = NSCache<NSString, UIImage>()
-  static func image(photoKey: String?, regionKey: String?) -> UIImage? {
-    let id = "\(photoKey ?? "-")|\(regionKey ?? "-")" as NSString
+
+  /// The image at `url`, scaled down (never up) so width x height stays under `maxArea` pixels
+  static func fitted(_ url: URL, maxArea: Double) -> UIImage? {
+    let id = "\(url.path)|\(Int(maxArea))" as NSString
     if let hit = cache.object(forKey: id) { return hit }
+    guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+          let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
+          let w = (props[kCGImagePropertyPixelWidth] as? NSNumber)?.doubleValue,
+          let h = (props[kCGImagePropertyPixelHeight] as? NSNumber)?.doubleValue, w > 0, h > 0 else { return nil }
+    let scale = min(1, (maxArea / (w * h)).squareRoot())
+    // one pixel short of the limit, so rounding inside ImageIO can't tip it over
+    let maxSide = max(1, Int((max(w, h) * scale).rounded(.down)) - 1)
+    let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                 kCGImageSourceThumbnailMaxPixelSize: maxSide,
+                                 kCGImageSourceCreateThumbnailWithTransform: true,
+                                 kCGImageSourceShouldCacheImmediately: true]
+    guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
+    let img = UIImage(cgImage: cg)
+    cache.setObject(img, forKey: id)
+    return img
+  }
+
+  static func image(photoKey: String?, regionKey: String?) -> UIImage? {
     var url: URL? = nil
     if let k = photoKey, !k.isEmpty,
        let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: stayOddsAppGroup) {
@@ -22,15 +47,14 @@ enum WatchPhotos {
       let k = r.replacingOccurrences(of: "-", with: "_")
       url = Bundle.main.url(forResource: "region_\(k)", withExtension: "jpg") ?? Bundle.main.url(forResource: "widget_\(k)", withExtension: "jpg")
     }
-    guard let url, let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-    let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
-                                 kCGImageSourceThumbnailMaxPixelSize: 360,
-                                 kCGImageSourceCreateThumbnailWithTransform: true,
-                                 kCGImageSourceShouldCacheImmediately: true]
-    guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
-    let img = UIImage(cgImage: cg)
-    cache.setObject(img, forKey: id)
-    return img
+    guard let url else { return nil }
+    return fitted(url, maxArea: photoArea)
+  }
+
+  /// A bundled brand or airline logo, kept under the logo budget
+  static func logo(_ key: String?) -> UIImage? {
+    guard let key, !key.isEmpty, let url = Bundle.main.url(forResource: key, withExtension: "png") else { return nil }
+    return fitted(url, maxArea: logoArea)
   }
 }
 
@@ -318,7 +342,7 @@ struct HotelScoreComplicationView: View {
       VStack(alignment: .leading, spacing: 1) {
         HStack {
           // full-colour faces show the hotel's own brand logo (same files as the phone widgets), else the wordmark
-          if renderingMode == .fullColor, let logo = SharedArtwork.logo(top?.logoKey) {
+          if renderingMode == .fullColor, let logo = WatchPhotos.logo(top?.logoKey) {
             // N53: 12 pt drew the hotel logo as a soft smudge; 16 pt keeps it sharp (sources are 46+ px tall = 2x)
             BareMark(image: logo, height: 16, onPhoto: true, maxWidthFactor: 5)
           } else {
@@ -376,7 +400,7 @@ struct NextLegComplicationView: View {
       VStack(alignment: .leading, spacing: 1) {
         HStack {
           // full-colour faces show the airline's own logo; tinted faces keep the plain symbol
-          if renderingMode == .fullColor, let logo = SharedArtwork.logo(leg?.airlineLogoKey) {
+          if renderingMode == .fullColor, let logo = WatchPhotos.logo(leg?.airlineLogoKey) {
             Image(uiImage: logo).resizable().scaledToFit().frame(height: 10)
               .padding(.horizontal, 4).padding(.vertical, 2).background(Capsule().fill(Color.white))
           } else {

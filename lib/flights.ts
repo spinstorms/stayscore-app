@@ -63,7 +63,11 @@ export function checkStarlinkStatus(carrierOrFlight?: string | null): StarlinkIn
     // whole words only, so "sas" doesn't match "Kansas"
     const nameHit = rule.names.some((n) => new RegExp(`\\b${escapeRe(n)}\\b`).test(lower));
     if (codeHit || nameHit) {
-      const fleetWide = rule.status === 'live';
+      // Oliver 5 Dec: "on some aircraft" came up on every BA flight, which says nothing about the plane you're on.
+      // Until we have live data on which aircraft are fitted, only airlines with Starlink across the whole fleet
+      // show it; airlines still rolling it out show nothing.
+      if (rule.status !== 'live') return { status: 'none', airlineName: rule.airlineName, badge: null, detail: '' };
+      const fleetWide = true;
       return {
         status: rule.status,
         airlineName: rule.airlineName,
