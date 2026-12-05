@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { computeStayOdds } from '../lib/scoring';
 import { t } from '../lib/i18n';
+import { fmtNum } from '../lib/format';
 import type { Hotel } from '../lib/types';
 
 /**
@@ -70,6 +71,33 @@ export function GapPanel({ hotel, compact }: { hotel: Hotel; compact?: boolean }
   );
 }
 
+/**
+ * Under the % on small photo cards (Oliver 5 Dec): how many reviews make the score, then a tiny coloured
+ * +/− mark for the StayOdds Gap (guests vs our stay or critics) when there is one. "0" when they match exactly.
+ */
+export function ScoreMeta({ hotel }: { hotel: Hotel }) {
+  const n = Number(hotel.verifiedGuest?.licensed?.reviewCount || 0);
+  const g = gapInfo(hotel);
+  if (!n && !g) return null;
+  const c = g ? TONE[g.tone] : null;
+  const d = g ? Math.round(g.guestsMinus) : 0;
+  const mark = d === 0 ? '0' : `${d > 0 ? '+' : '−'}${Math.abs(d)}`;
+  return (
+    <View style={st.meta} accessibilityLabel={[n ? `${fmtNum(n)} ${t('reviews')}` : '', g ? g.text : ''].filter(Boolean).join(', ')}>
+      {n ? (
+        <View style={st.metaPill}>
+          <Text style={st.metaTxt} numberOfLines={1}>{fmtNum(n)} {t('reviews')}</Text>
+        </View>
+      ) : null}
+      {g && c ? (
+        <View style={[st.metaPill, { backgroundColor: c.bg }]}>
+          <Text style={[st.metaTxt, { color: c.fg }]} numberOfLines={1}>{mark}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 const st = StyleSheet.create({
   chip: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, marginTop: 5 },
   txt: { fontSize: 12, fontWeight: '800' },
@@ -77,4 +105,7 @@ const st = StyleSheet.create({
   kicker: { fontSize: 10.5, fontWeight: '800', letterSpacing: 1.1 },
   big: { fontSize: 26, fontWeight: '900', lineHeight: 30 },
   both: { fontSize: 12, color: '#3D372F', fontWeight: '600' },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 5 },
+  metaPill: { backgroundColor: 'rgba(20,18,16,0.74)', borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 },
+  metaTxt: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
 });

@@ -229,3 +229,4 @@ Remove rating dates
 2026-12-05 15:10 36 more duplicate hotels merged
 2026-12-05 15:55 Courtyard Chiang Mai merged
 2026-12-05 16:30 smooth photo fade on Our latest films and Insights tiles (no stripes)
+2026-12-05 16:40 Top StayOdds cards: review count and a small +/- StayOdds Gap mark under the %
