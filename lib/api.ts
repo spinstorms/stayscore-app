@@ -232,8 +232,32 @@ async function withLiveRatePolicy(payload: StayOddsPayload): Promise<StayOddsPay
   return payload;
 }
 
+/**
+ * The website's hand corrections (data/property-corrections.json) applied in the app too, so a confirmed rename or a
+ * closed / merged hotel shows the same everywhere straight away, even while database writes are held (Oliver, 5 Dec).
+ */
+async function withCorrections(payload: StayOddsPayload): Promise<StayOddsPayload> {
+  try {
+    const c = await fetchLiveJson<{ properties?: Record<string, { name?: string; nuitee_hotel_id?: string | null }>; merge?: Record<string, string>; remove?: Record<string, string> }>(
+      '/data/property-corrections.json'
+    );
+    const props = c.properties || {};
+    const gone = new Set([...Object.keys(c.merge || {}), ...Object.keys(c.remove || {})]);
+    const hotels = (payload.hotels as Array<{ id: string; name: string; nuiteeHotelId?: string | null }>).filter((h) => !gone.has(h.id));
+    for (const h of hotels) {
+      const f = props[h.id];
+      if (!f) continue;
+      if (typeof f.name === 'string' && f.name.trim()) h.name = f.name.trim();
+      if ('nuitee_hotel_id' in f && !f.nuitee_hotel_id) h.nuiteeHotelId = null;
+    }
+    return { ...payload, hotels: hotels as unknown as StayOddsPayload['hotels'] };
+  } catch {
+    return payload;
+  }
+}
+
 async function fetchStayOddsDataFromNetwork(): Promise<StayOddsPayload> {
-  const payload = await withLiveRatePolicy(await withSitePhotos(buildPayload(withSavedRatings(await fetchRawDirectory()))));
+  const payload = await withCorrections(await withLiveRatePolicy(await withSitePhotos(buildPayload(withSavedRatings(await fetchRawDirectory())))));
   // Never cache empty or failed responses
   if (payload.hotels.length > 0) {
     const envelope: CachedEnvelope = { cachedAt: Date.now(), data: payload };
