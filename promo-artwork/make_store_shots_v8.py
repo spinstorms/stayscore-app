@@ -40,6 +40,34 @@ def shadow_paste(img, p, x, y, blur=40, alpha=120):
 def framed(shot, bezel):
     return compose(str(BZ / bezel), Image.open(SRC / shot))
 
+def card_of(W, raw):
+    cw = int(W * .90); c = raw.resize((cw, int(raw.height * cw / raw.width)), Image.LANCZOS)
+    pad = int(W * .012); card = Image.new("RGB", (c.width + 2 * pad, c.height + 2 * pad), (255, 255, 255))
+    card.paste(c, (pad, pad)); return rounded(card, int(W * .035))
+
+def live_slide(size, bezel, l1, l2):
+    """Live Activities: the Dynamic Island on the Home Screen, with the hotel check-in card (expanded) and the flight
+    card (Lock Screen) popped out over the screen."""
+    W, H = size; img = canvas(W, H); top = headline(img, l1, l2)
+    shot = "iphone-home-dynamic-island-checkin.png"
+    dv = framed(shot, bezel); sc = min(W * .80 / dv.width, (H - top) / dv.height)
+    dv = dv.resize((int(dv.width * sc), int(dv.height * sc)), Image.LANCZOS)
+    shadow_paste(img, dv, (W - dv.width) / 2, top)
+    def pill(raw):  # the Live Activity itself, cut to its own rounded shape (no white card around a black one)
+        cw = int(W * .92); c = raw.resize((cw, int(raw.height * cw / raw.width)), Image.LANCZOS)
+        return rounded(c, int(c.height * .26))
+    a = pill(Image.open(SRC / "iphone-home-live-activity-expanded.png").convert("RGB").crop((44, 44, 1276, 412)))
+    b = pill(Image.open(SRC / "iphone-lock-screen-live-activity.png").convert("RGB").crop((44, 64, 1276, 466)))
+    ya = top + int(dv.height * .30); yb = ya + a.height + int(H * .025)
+    shadow_paste(img, a, (W - a.width) / 2, ya, blur=int(W * .03), alpha=150)
+    shadow_paste(img, b, (W - b.width) / 2, yb, blur=int(W * .03), alpha=150)
+    d = ImageDraw.Draw(img); f = ImageFont.truetype(MED, int(W * .034))
+    for txt, y in (("Check-in countdown, with the hotel's score", ya - int(W * .055)), ("Your flight, with landing time at home", yb + b.height + int(W * .012))):
+        tw = d.textlength(txt, font=f); bx = (W - tw) / 2
+        d.rounded_rectangle((bx - 24, y - 8, bx + tw + 24, y + f.size + 16), radius=30, fill=(255, 255, 255))
+        d.text((bx, y), txt, font=f, fill=INK)
+    return img
+
 def slide(size, bezel, shot, l1, l2, crop=None, extra=None, dev_w=.80):
     W, H = size; img = canvas(W, H); top = headline(img, l1, l2)
     dv = framed(shot, bezel); sc = min(W * dev_w / dv.width, (H - top) * 1.0 / dv.height)
@@ -65,7 +93,7 @@ IPHONE = [
     ("iphone-home.png", "Luxury hotels,", "scored honestly.", (40, 1560, 1280, 2190), None),
     ("iphone-explore.png", "One honest score", "for every hotel.", (40, 980, 1290, 1425), None),
     ("iphone-trip-globe.png", "Plan the whole trip,", "flights included.", (20, 2185, 1300, 2560), None),
-    ("iphone-lock-screen-live-activity.png", "Your flight, live on", "your Lock Screen.", (40, 60, 1280, 470), None),
+    ("LIVE", "From take-off", "to check-in, live.", None, None),
     ("iphone-home-screen-widgets.png", "On your Home Screen", "and on your wrist.", None, WATCH),
     ("iphone-map-africa.png", "Every great hotel,", "on one map.", (40, 560, 1280, 900), None),
     ("iphone-head-to-head.png", "Two hotels?", "See which wins.", (40, 1880, 1280, 2110), None),
@@ -80,7 +108,7 @@ IPAD = [
 if __name__ == "__main__":
     for d in ("iphone-6.9", "iphone-6.1", "ipad-13"): (OUT / d).mkdir(parents=True, exist_ok=True)
     for i, (s, a, b, crop, extra) in enumerate(IPHONE, 1):
-        im = slide((1320, 2868), PHONE, s, a, b, crop, extra, dev_w=.74 if extra else .80).convert("RGB")
+        im = live_slide((1320, 2868), PHONE, a, b).convert("RGB") if s == "LIVE" else slide((1320, 2868), PHONE, s, a, b, crop, extra, dev_w=.74 if extra else .80).convert("RGB")
         im.save(OUT / "iphone-6.9" / f"{i:02d}.jpg", quality=92)
         im.resize((1206, 2622), Image.LANCZOS).save(OUT / "iphone-6.1" / f"{i:02d}.jpg", quality=92)
     for i, (s, a, b) in enumerate(IPAD, 1):
