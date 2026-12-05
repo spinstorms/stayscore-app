@@ -883,9 +883,11 @@ struct PinnedHotelWidgetView: View {
             .fixedSize(horizontal: false, vertical: true)
         }
       } else {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        // N62 (Oliver 5 Dec): the score sat on the name's baseline and looked out of line. Now it's centred on the
+        // name + place block, sized to span both lines.
+        HStack(alignment: .center, spacing: 10) {
           Text(pct(h.stayOdds))
-            .font(.system(size: family == .systemMedium ? 28 : 34, weight: .black, design: .rounded))
+            .font(.system(size: 34, weight: .black, design: .rounded))
             .foregroundStyle(onPhoto ? Brand.apricot : Brand.coral)
             .shadow(color: .black.opacity(onPhoto ? 0.5 : 0), radius: 2)
             .fixedSize()
