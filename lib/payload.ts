@@ -183,8 +183,56 @@ export interface RawDirectory {
   savedRatings?: { tripadvisor?: Record<string, SavedRating>; google?: Record<string, SavedRating>; extra?: Record<string, ExtraRow[]> };
 }
 
+/** Same hotel twice in the database (data/property-corrections.json "merge" on the website): duplicate id -> id we keep.
+ *  The duplicate's awards, critic reviews and videos move to the kept hotel (each only once); its guest ratings are the
+ *  same reviews as the kept hotel's, so they are dropped rather than counted twice. */
+export const MERGED_HOTELS: Record<string, string> = {
+  'the-dorchester-dorchester-collection': 'the-dorchester-london',
+  'mandarin-oriental-lake-como': 'mandarin-oriental-lago-di-como',
+  'the-breakers': 'the-breakers-palm-beach',
+  'jackalope-hotel-mornington-peninsula': 'jackalope-hotel-mornington',
+  'cavas-wine-lodge': 'awasi-mendoza',
+  'jk-place-capri': 'j-k-place-capri',
+  'art-paradiso-paradise-city': 'art-paradiso',
+  'nyungwe-tea-forest-resort': 'one-and-only-nyungwe-house',
+  'primland-auberge-resorts-collection': 'the-lodge-at-primland-auberge-collection',
+  'courtyard-danang-han-river': 'courtyard-by-marriott-danang-han-river',
+  'domaine-de-murtoli-l-hotel-de-la-ferme': 'domaine-de-murtoli',
+};
+
+function foldMerged(raw: RawDirectory): RawDirectory {
+  const props = raw.props.filter((r) => !MERGED_HOTELS[String(r.id)]);
+  const move = (rows: Record<string, any>[], key: (r: Record<string, any>) => string) => {
+    const seen = new Set<string>();
+    const out: Record<string, any>[] = [];
+    for (const r of rows) {
+      const pid = String(r.property_id);
+      const row = MERGED_HOTELS[pid] ? { ...r, property_id: MERGED_HOTELS[pid] } : r;
+      const k = `${row.property_id}|${key(row)}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(row);
+    }
+    return out;
+  };
+  return {
+    ...raw,
+    props,
+    awards: move(raw.awards, (r) => `${r.award_body ?? ''}|${r.label ?? ''}|${r.award_year ?? ''}`),
+    editorial: move(raw.editorial, (r) => `${r.source_name ?? ''}|${r.source_url ?? ''}`),
+    ytReviews: move(raw.ytReviews, (r) => String(r.source_url ?? r.id)),
+  };
+}
+
+/** Drops merged duplicates from an already-built list (bundled snapshot, saved copy on the phone). */
+export function withoutMerged(payload: StayOddsPayload): StayOddsPayload {
+  if (!payload?.hotels?.some((h) => MERGED_HOTELS[h.id])) return payload;
+  return { ...payload, hotels: payload.hotels.filter((h) => !MERGED_HOTELS[h.id]) };
+}
+
 /** Turns the raw tables into the app's hotel list. Pure and fast: also used for the bundled snapshot. */
-export function buildPayload(raw: RawDirectory): StayOddsPayload {
+export function buildPayload(rawIn: RawDirectory): StayOddsPayload {
+  const raw = foldMerged(rawIn);
   const { props, facts, fhReviews, licensedScores, awards, editorial, ytReviews, bookingLinks, videosRes, affRes } = raw;
 
   const factMap = new Map(facts.map((r) => [String(r.property_id), r]));

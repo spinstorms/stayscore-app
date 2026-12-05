@@ -7,7 +7,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { Linking } from 'react-native';
 import { readBig, writeBig } from './bigStore';
 import { BRAND } from './brand';
-import { buildPayload, type RawDirectory, type SavedRating, type ExtraRow, type StayOddsPayload } from './payload';
+import { buildPayload, withoutMerged, type RawDirectory, type SavedRating, type ExtraRow, type StayOddsPayload } from './payload';
 import type { AffiliateDeal, Hotel, VideoItem } from './types';
 
 export { buildPayload, type RawDirectory, type StayOddsPayload } from './payload';
@@ -102,7 +102,7 @@ function parseCachedPayload(raw: string | null): { data: StayOddsPayload; isFres
         ? Date.parse(data.updatedAt)
         : 0;
     const ageMs = Number.isFinite(cachedAt) && cachedAt > 0 ? Date.now() - cachedAt : Infinity;
-    return { data, isFresh: ageMs >= 0 && ageMs < CACHE_TTL_MS, ageMs };
+    return { data: withoutMerged(data), isFresh: ageMs >= 0 && ageMs < CACHE_TTL_MS, ageMs };
   } catch {
     return null;
   }
@@ -251,7 +251,7 @@ export function loadBundledSnapshot(): StayOddsPayload | null {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const snap = require('../assets/data/snapshot.json') as Partial<StayOddsPayload> & Partial<RawDirectory>;
-    if (Array.isArray(snap?.hotels) && snap.hotels.length) snapshotPayload = snap as StayOddsPayload;
+    if (Array.isArray(snap?.hotels) && snap.hotels.length) snapshotPayload = withoutMerged(snap as StayOddsPayload);
     else if (Array.isArray(snap?.props) && snap.props.length) snapshotPayload = buildPayload(withSavedRatings(snap as RawDirectory));
     return snapshotPayload;
   } catch {
