@@ -79,9 +79,10 @@ struct ComplicationBackdrop: View {
     ZStack {
       Color(red: 0.078, green: 0.071, blue: 0.063)
       if let img = WatchPhotos.image(photoKey: photoKey, regionKey: regionKey) {
-        Image(uiImage: img)
-          .resizable()
-          .scaledToFill()
+        // the photo fills the complication's own frame (not its own larger fill size), so a rounded clip shows
+        Color.clear
+          .overlay(Image(uiImage: img).resizable().scaledToFill())
+          .clipped()
           .opacity(0.9)
         // brighter photo: only a light shade behind the text so the hotel or destination shows clearly
         LinearGradient(colors: [Color.black.opacity(0.45), Color.black.opacity(0.08), Color.black.opacity(0.5)], startPoint: .leading, endPoint: .trailing)
@@ -100,7 +101,13 @@ private struct FacePhoto: ViewModifier {
   let regionKey: String?
   func body(content: Content) -> some View {
     if !shows && mode == .fullColor && family == .accessoryRectangular {
-      content.background(ComplicationBackdrop(photoKey: photoKey, regionKey: regionKey).clipShape(RoundedRectangle(cornerRadius: 10)))
+      // N53 (Oliver 5 Dec): the photo ran square to the slot's edges and looked cut off at the sides, with the text
+      // right against them. Rounded like the Smart Stack card, filling the slot, with the logo and text 10 pt in from the
+      // sides and 6 pt from top and bottom so nothing sits under the rounded corners.
+      content
+        .padding(.horizontal, 10).padding(.vertical, 6)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .background(ComplicationBackdrop(photoKey: photoKey, regionKey: regionKey).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous)))
     } else {
       content
     }
@@ -128,6 +135,23 @@ private func tripPhotoKey(_ s: StayOddsWidgetSnapshot?) -> String? {
 }
 
 private func pct(_ v: Int?) -> String { v.map { "\($0)%" } ?? "—" }
+
+/// N53: a detail line never ends in "…" (Oliver: no cut-offs anywhere). It shows the whole line if it fits, else
+/// drops its last " · " parts one by one ("Check-in 10 Jul · Grand Asia & Maldives" -> "Check-in 10 Jul").
+struct FitLine: View {
+  let text: String
+  var size: CGFloat = 11
+  var weight: Font.Weight = .regular
+  var body: some View {
+    let parts = text.components(separatedBy: " · ")
+    ViewThatFits(in: .horizontal) {
+      ForEach(Array((1...max(1, parts.count)).reversed()), id: \.self) { n in
+        Text(parts.prefix(n).joined(separator: " · ")).font(.system(size: size, weight: weight)).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+      }
+      Text(parts.first ?? text).font(.system(size: size, weight: weight)).lineLimit(1).minimumScaleFactor(0.7)
+    }
+  }
+}
 
 private func countdown(to date: Date?, from now: Date) -> String? {
   guard let date = date else { return nil }
@@ -159,10 +183,8 @@ struct TripComplicationView: View {
           }
         }
         Text(trip?.name ?? "Plan a trip").font(.system(size: 13, weight: .black)).lineLimit(1)
-        Text(days.map { "In \($0) days · \(trip?.stopCount ?? 0) stops" } ?? (trip == nil ? "Open StayOdds on iPhone" : "\(trip?.stopCount ?? 0) stops"))
-          .font(.system(size: 11, weight: .semibold))
+        FitLine(text: days.map { "In \($0) days · \(trip?.stopCount ?? 0) stops" } ?? (trip == nil ? "Open StayOdds on iPhone" : "\(trip?.stopCount ?? 0) stops"), weight: .semibold)
           .foregroundStyle(.secondary)
-          .lineLimit(1)
       }
     case .accessoryInline:
       if let d = days {
@@ -297,7 +319,8 @@ struct HotelScoreComplicationView: View {
         HStack {
           // full-colour faces show the hotel's own brand logo (same files as the phone widgets), else the wordmark
           if renderingMode == .fullColor, let logo = SharedArtwork.logo(top?.logoKey) {
-            BareMark(image: logo, height: 12, onPhoto: true, maxWidthFactor: 5)
+            // N53: 12 pt drew the hotel logo as a soft smudge; 16 pt keeps it sharp (sources are 46+ px tall = 2x)
+            BareMark(image: logo, height: 16, onPhoto: true, maxWidthFactor: 5)
           } else {
             Text("STAYODDS").font(.system(size: 11, weight: .heavy)).foregroundStyle(orange)
           }
@@ -307,10 +330,8 @@ struct HotelScoreComplicationView: View {
           }
         }
         Text(top?.name ?? (entry.snapshot == nil ? "Open StayOdds on iPhone" : "Save a hotel")).font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
-        Text(top?.detail ?? "Its score shows here")
-          .font(.system(size: 11))
+        FitLine(text: top?.detail ?? "Its score shows here")
           .foregroundStyle(.secondary)
-          .lineLimit(1).minimumScaleFactor(0.8)
       }
     case .accessoryInline:
       Label([top?.stayOdds.map { "\($0)%" }, top?.name ?? "StayOdds"].compactMap { $0 }.joined(separator: " "), systemImage: "star.fill")
@@ -371,10 +392,8 @@ struct NextLegComplicationView: View {
           }
         }
         Text(leg?.route ?? "Add travel in StayOdds").font(.system(size: 12.5, weight: .bold)).lineLimit(1)
-        Text([leg?.dateLabel, leg?.departTime, leg?.seat.map { "Seat \($0)" }].compactMap { $0 }.joined(separator: " · "))
-          .font(.system(size: 11, weight: .semibold))
+        FitLine(text: [leg?.dateLabel, leg?.departTime, leg?.seat.map { "Seat \($0)" }].compactMap { $0 }.joined(separator: " · "), weight: .semibold)
           .foregroundStyle(.secondary)
-          .lineLimit(1)
       }
     case .accessoryInline:
       Label("\(leg?.route ?? "StayOdds")\(left.map { " · \($0)" } ?? "")", systemImage: leg?.symbolName ?? "airplane")
