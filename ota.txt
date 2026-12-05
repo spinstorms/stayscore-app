@@ -245,3 +245,4 @@ Remove rating dates
 2026-12-05 20:10 hotel page verdict: brand logo, StayOdds Gap (guests agree / +/-), review-site logos on the Guests tile; one-source hotels show the takeaways instead of repeating the %
 2026-12-05 20:11 verdict card (type fix)
 2026-12-05 20:14 guest ratings strip: logos sit clear of the line with a small tick
+2026-12-05 20:35 closed hotels removed; St Regis Aspen and Seaham Hall Tripadvisor

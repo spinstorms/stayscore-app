@@ -237,8 +237,11 @@ export const MERGED_HOTELS: Record<string, string> = {
   'courtyard-by-marriott-chiang-mai': 'courtyard-chiang-mai',
 };
 
+/** Hotels that have closed for good (website: property-corrections.json "remove"); left out of the app too. */
+export const REMOVED_HOTELS = new Set<string>(['hilton-frankfurt-gravenbruch', 'the-opposite-house-beijing']);
+
 function foldMerged(raw: RawDirectory): RawDirectory {
-  const props = raw.props.filter((r) => !MERGED_HOTELS[String(r.id)]);
+  const props = raw.props.filter((r) => !MERGED_HOTELS[String(r.id)] && !REMOVED_HOTELS.has(String(r.id)));
   const move = (rows: Record<string, any>[], key: (r: Record<string, any>) => string) => {
     const seen = new Set<string>();
     const out: Record<string, any>[] = [];
@@ -263,8 +266,8 @@ function foldMerged(raw: RawDirectory): RawDirectory {
 
 /** Drops merged duplicates from an already-built list (bundled snapshot, saved copy on the phone). */
 export function withoutMerged(payload: StayOddsPayload): StayOddsPayload {
-  if (!payload?.hotels?.some((h) => MERGED_HOTELS[h.id])) return payload;
-  return { ...payload, hotels: payload.hotels.filter((h) => !MERGED_HOTELS[h.id]) };
+  if (!payload?.hotels?.some((h) => MERGED_HOTELS[h.id] || REMOVED_HOTELS.has(h.id))) return payload;
+  return { ...payload, hotels: payload.hotels.filter((h) => !MERGED_HOTELS[h.id] && !REMOVED_HOTELS.has(h.id)) };
 }
 
 function takeaway(v: unknown): string {
