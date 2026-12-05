@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- one hotel in a widget list: StayOdds % pill, the name, and the brand logo on a white plate -->
+<!-- one hotel in a widget list: StayOdds % in colour (no pill, N56), the name, and the brand logo on a white plate -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
   android:id="@+id/row_root"
   android:layout_width="match_parent"
@@ -17,16 +17,15 @@
     android:id="@+id/row_pct"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:background="@drawable/stayodds_widget_badge_bg"
     android:minWidth="46dp"
     android:gravity="center"
-    android:paddingLeft="8dp"
-    android:paddingTop="2dp"
-    android:paddingRight="8dp"
-    android:paddingBottom="2dp"
+    android:fontFamily="sans-serif-black"
+    android:shadowColor="#99000000"
+    android:shadowDy="1"
+    android:shadowRadius="3"
     android:text="96%"
-    android:textColor="#FFFFFF"
-    android:textSize="14sp"
+    android:textColor="#FF8C5A"
+    android:textSize="16sp"
     android:textStyle="bold" />
 
   <TextView
@@ -35,8 +34,7 @@
     android:layout_height="wrap_content"
     android:layout_marginStart="10dp"
     android:layout_weight="1"
-    android:ellipsize="end"
-    android:maxLines="1"
+    android:maxLines="2"
     android:shadowColor="#99000000"
     android:shadowDy="1"
     android:shadowRadius="3"

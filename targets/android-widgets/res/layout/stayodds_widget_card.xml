@@ -55,18 +55,18 @@
         android:textSize="9.5sp"
         android:textStyle="bold" />
 
+      <!-- N56 (Oliver 5 Dec): the score in colour, no coral pill over the photo (same as iPhone) -->
       <TextView
         android:id="@+id/widget_badge"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:background="@drawable/stayodds_widget_badge_bg"
-        android:paddingLeft="8dp"
-        android:paddingTop="2dp"
-        android:paddingRight="8dp"
-        android:paddingBottom="2dp"
+        android:fontFamily="sans-serif-black"
+        android:shadowColor="#99000000"
+        android:shadowDy="1"
+        android:shadowRadius="3"
         android:text="97%"
-        android:textColor="#FFFFFF"
-        android:textSize="12sp"
+        android:textColor="#FF8C5A"
+        android:textSize="18sp"
         android:textStyle="bold" />
     </LinearLayout>
 
@@ -152,7 +152,9 @@
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:layout_marginTop="8dp"
-      android:ellipsize="end"
+      android:autoSizeMaxTextSize="22sp"
+      android:autoSizeMinTextSize="11sp"
+      android:autoSizeTextType="uniform"
       android:maxLines="2"
       android:shadowColor="#99000000"
       android:shadowDy="1"

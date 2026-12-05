@@ -85,7 +85,7 @@ internal fun applyCardScale(views: RemoteViews, options: Bundle?) {
   views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, if (big) 22f else if (mid) 19f else 16f)
   views.setTextViewTextSize(R.id.widget_detail, TypedValue.COMPLEX_UNIT_SP, if (big) 15.5f else if (mid) 13.5f else 12f)
   views.setTextViewTextSize(R.id.widget_eyebrow, TypedValue.COMPLEX_UNIT_SP, if (big) 11.5f else 9.5f)
-  views.setTextViewTextSize(R.id.widget_badge, TypedValue.COMPLEX_UNIT_SP, if (big) 15f else 12f)
+  views.setTextViewTextSize(R.id.widget_badge, TypedValue.COMPLEX_UNIT_SP, if (big) 24f else 18f)
 }
 
 /**
@@ -438,13 +438,22 @@ class PinnedHotelWidgetProvider : AppWidgetProvider() {
     val name = hotel?.optString("name")?.takeIf { it.isNotBlank() } ?: "Capella Bangkok"
     val country = hotel?.optString("country")?.takeIf { it.isNotBlank() } ?: "Thailand"
     val odds = if (hotel != null && !hotel.isNull("stayOdds")) "${hotel.optInt("stayOdds")}%" else "97%"
-    val guest = if (hotel != null && !hotel.isNull("guestScore")) "${hotel.optInt("guestScore")}%" else "—"
-    val critic = if (hotel != null && !hotel.isNull("criticScore")) "${hotel.optInt("criticScore")}%" else "—"
+    // N60 (Oliver 5 Dec): one reason line instead of "Guests 99% · Critics —": your stay, else an award,
+    // else the critics' score, else nothing. Never repeats the big number, never shows a dash.
+    val ourStay = hotel?.optString("ourStay")?.takeIf { it.isNotBlank() && it != "null" }
+    val award = hotel?.optString("awardLabel")?.takeIf { it.isNotBlank() && it != "null" }
+    val criticPct = if (hotel != null && !hotel.isNull("criticScore")) hotel.optInt("criticScore") else null
+    val reason = when {
+      ourStay != null -> "★ You stayed · $ourStay"
+      award != null -> "🏅 $award"
+      criticPct != null -> "Critics $criticPct%"
+      else -> ""
+    }
     val gap = hotel?.optString("gapLabel")?.takeIf { it.isNotBlank() } ?: ""
     val link = hotel?.optString("deepLink")?.takeIf { it.isNotBlank() } ?: "stayodds://explore"
 
     val detail = if (expanded) {
-      "$country${if (gap.isNotEmpty()) " · $gap" else ""}\nGuests $guest · Critics $critic"
+      "$country${if (gap.isNotEmpty()) " · $gap" else ""}${if (reason.isNotEmpty()) "\n\n$reason" else ""}"
     } else {
       "$country${if (gap.isNotEmpty()) " · $gap" else ""}"
     }
