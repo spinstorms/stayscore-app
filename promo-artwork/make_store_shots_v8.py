@@ -8,6 +8,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "apple-bezels"))
 from bezel import compose
+from store_brand import brand_line, pills
 SRC = ROOT / "real-dec5-sim"; BZ = ROOT / "apple-bezels"; OUT = ROOT / "final-v8"
 FD = Path("/usr/share/fonts/truetype/google-fonts"); BOLD = str(FD / "Poppins-Bold.ttf"); MED = str(FD / "Poppins-Medium.ttf")
 ORANGE = (232, 80, 26); INK = (22, 19, 17); BG = (247, 239, 229); GLOW = (255, 204, 172)
@@ -22,10 +23,14 @@ def canvas(W, H):
 def headline(img, l1, l2):
     W = img.width; d = ImageDraw.Draw(img); size = int(W * .085)
     while max(d.textlength(l1, font=ImageFont.truetype(BOLD, size)), d.textlength(l2, font=ImageFont.truetype(BOLD, size))) > W * .88: size -= 2
-    f = ImageFont.truetype(BOLD, size); y = int(img.height * .04)
+    y = brand_line(img, int(img.height * .03), int(W * .055)) + int(img.height * .018)
+    f = ImageFont.truetype(BOLD, size)
     for i, (t, c) in enumerate(((l1, INK), (l2, ORANGE))):
         d.text(((W - d.textlength(t, font=f)) / 2, y + i * size * 1.16), t, font=f, fill=c)
-    return int(y + 2 * size * 1.16 + img.height * .02)
+    y = int(y + 2 * size * 1.16 + img.height * .012)
+    if getattr(img, "_pills", False):
+        y = pills(img, y, int(W * .034), W * .94) + int(img.height * .02)
+    return y
 
 def rounded(im, r):
     m = Image.new("L", im.size, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, im.width - 1, im.height - 1), radius=r, fill=255)
@@ -68,8 +73,8 @@ def live_slide(size, bezel, l1, l2):
         d.text((bx, y), txt, font=f, fill=INK)
     return img
 
-def slide(size, bezel, shot, l1, l2, crop=None, extra=None, dev_w=.80):
-    W, H = size; img = canvas(W, H); top = headline(img, l1, l2)
+def slide(size, bezel, shot, l1, l2, crop=None, extra=None, dev_w=.80, with_pills=False):
+    W, H = size; img = canvas(W, H); img._pills = with_pills; top = headline(img, l1, l2)
     dv = framed(shot, bezel); sc = min(W * dev_w / dv.width, (H - top) * 1.0 / dv.height)
     dv = dv.resize((int(dv.width * sc), int(dv.height * sc)), Image.LANCZOS)
     shadow_paste(img, dv, (W - dv.width) / 2, top)
@@ -108,9 +113,9 @@ IPAD = [
 if __name__ == "__main__":
     for d in ("iphone-6.9", "iphone-6.1", "ipad-13"): (OUT / d).mkdir(parents=True, exist_ok=True)
     for i, (s, a, b, crop, extra) in enumerate(IPHONE, 1):
-        im = live_slide((1320, 2868), PHONE, a, b).convert("RGB") if s == "LIVE" else slide((1320, 2868), PHONE, s, a, b, crop, extra, dev_w=.74 if extra else .80).convert("RGB")
+        im = live_slide((1320, 2868), PHONE, a, b).convert("RGB") if s == "LIVE" else slide((1320, 2868), PHONE, s, a, b, crop, extra, dev_w=.74 if extra else .80, with_pills=(i == 1)).convert("RGB")
         im.save(OUT / "iphone-6.9" / f"{i:02d}.jpg", quality=92)
         im.resize((1206, 2622), Image.LANCZOS).save(OUT / "iphone-6.1" / f"{i:02d}.jpg", quality=92)
     for i, (s, a, b) in enumerate(IPAD, 1):
-        slide((2064, 2752), PAD, s, a, b, dev_w=.86).convert("RGB").save(OUT / "ipad-13" / f"{i:02d}.jpg", quality=92)
+        slide((2064, 2752), PAD, s, a, b, dev_w=.86, with_pills=(i == 1)).convert("RGB").save(OUT / "ipad-13" / f"{i:02d}.jpg", quality=92)
     print("done")

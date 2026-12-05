@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 import WidgetKit
 import ImageIO
+import AppIntents
 
 /// N57 (5 Dec): WidgetKit refuses to archive a complication whose images are bigger than a limit tied to the watch's
 /// screen (logged on the Ultra 49 mm simulator: "Widget archival failed due to image being too large - (640, 400),
@@ -68,6 +69,8 @@ struct WatchComplicationEntry: TimelineEntry {
   let snapshot: StayOddsWidgetSnapshot?
   /** Hotel score face: even slots show your next trip's hotel, odd ones the best hotel near you (Oliver 4 Dec) */
   var slot: Int = 0
+  /** N65: the hotel chosen for this complication in the face editor; nil = automatic (next trip / near you) */
+  var pickedId: String? = nil
 }
 
 struct WatchComplicationProvider: TimelineProvider {
@@ -336,7 +339,7 @@ struct HotelScoreComplicationView: View {
   let entry: WatchComplicationEntry
 
   var body: some View {
-    let top = HotelPick.resolve(entry.snapshot, slot: entry.slot)
+    let top = HotelPick.chosen(entry)
     switch family {
     case .accessoryRectangular:
       VStack(alignment: .leading, spacing: 1) {
@@ -372,15 +375,89 @@ struct HotelScoreComplicationView: View {
   }
 }
 
+// MARK: N65 (Oliver 5 Dec): choose any hotel for the Hotel score complication, like the phone's Hotel Score widget.
+// watchOS has no parameter editor for complications, so each choice is offered as its own recommendation in the face
+// editor: "Next trip & near you" (automatic, as before), then your pinned hotels, trip hotels and saved hotels.
+
+struct WatchHotelEntity: AppEntity {
+  let id: String
+  let name: String
+  let location: String
+  static var typeDisplayRepresentation: TypeDisplayRepresentation = "Hotel"
+  static var defaultQuery = WatchHotelQuery()
+  var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)", subtitle: "\(location)") }
+}
+
+struct WatchHotelQuery: EntityQuery {
+  func entities(for identifiers: [String]) async throws -> [WatchHotelEntity] {
+    WatchHotelChoices.all().filter { identifiers.contains($0.id) }
+  }
+  func suggestedEntities() async throws -> [WatchHotelEntity] { WatchHotelChoices.all() }
+}
+
+enum WatchHotelChoices {
+  struct Choice { let id, name, location: String; let stayOdds: Int?; let imageKey, regionKey, logoKey: String? }
+  /// pinned hotels first, then the hotels on your trips, then the rest of your saved hotels and the best near you
+  static func hotels(_ s: StayOddsWidgetSnapshot?) -> [Choice] {
+    guard let s else { return [] }
+    func c(_ h: WidgetHotelSnapshot) -> Choice { Choice(id: h.id, name: h.name, location: h.location, stayOdds: h.stayOdds, imageKey: h.imageKey, regionKey: h.regionKey, logoKey: h.logoKey) }
+    func c(_ t: WidgetTripStop) -> Choice {
+      let base = t.id.components(separatedBy: "~r").first ?? t.id
+      return Choice(id: base, name: t.name, location: t.location, stayOdds: t.stayOdds, imageKey: t.imageKey, regionKey: t.regionKey, logoKey: t.logoKey)
+    }
+    let pinned = Set(s.pinnedIds ?? [])
+    let all: [Choice] = s.shortlist.filter { pinned.contains($0.id) }.map(c) + s.allTrips.flatMap { $0.stops.map(c) } + s.shortlist.map(c) + (s.nearby ?? []).map(c)
+    var seen = Set<String>()
+    return all.filter { seen.insert($0.id).inserted }
+  }
+  static func all() -> [WatchHotelEntity] {
+    hotels(SnapshotStore.loadIfSynced()).prefix(20).map { WatchHotelEntity(id: $0.id, name: $0.name, location: $0.location) }
+  }
+}
+
+struct WatchSelectHotelIntent: WidgetConfigurationIntent {
+  static var title: LocalizedStringResource = "Choose a hotel"
+  static var description = IntentDescription("Show one hotel's StayOdds score, or leave it empty for your next trip's hotel.")
+  @Parameter(title: "Hotel") var hotel: WatchHotelEntity?
+  init() {}
+  init(hotel: WatchHotelEntity?) { self.hotel = hotel }
+}
+
+struct WatchHotelProvider: AppIntentTimelineProvider {
+  func placeholder(in context: Context) -> WatchComplicationEntry { WatchComplicationEntry(date: Date(), snapshot: .placeholder) }
+  func snapshot(for configuration: WatchSelectHotelIntent, in context: Context) async -> WatchComplicationEntry {
+    WatchComplicationEntry(date: Date(), snapshot: SnapshotStore.loadIfSynced() ?? (context.isPreview ? .placeholder : nil), pickedId: configuration.hotel?.id)
+  }
+  func timeline(for configuration: WatchSelectHotelIntent, in context: Context) async -> Timeline<WatchComplicationEntry> {
+    let snap = SnapshotStore.loadIfSynced(); let now = Date()
+    let entries = (0...12).map { WatchComplicationEntry(date: now.addingTimeInterval(Double($0) * 1800), snapshot: snap, slot: $0, pickedId: configuration.hotel?.id) }
+    return Timeline(entries: entries, policy: .atEnd)
+  }
+  func recommendations() -> [AppIntentRecommendation<WatchSelectHotelIntent>] {
+    [AppIntentRecommendation(intent: WatchSelectHotelIntent(hotel: nil), description: "Next trip & near you")]
+      + WatchHotelChoices.all().prefix(12).map { AppIntentRecommendation(intent: WatchSelectHotelIntent(hotel: $0), description: Text($0.name)) }
+  }
+}
+
+extension HotelPick {
+  /// the hotel picked for this complication, else the automatic choice
+  static func chosen(_ entry: WatchComplicationEntry) -> HotelPick? {
+    if let id = entry.pickedId, let h = WatchHotelChoices.hotels(entry.snapshot).first(where: { $0.id == id }) {
+      return HotelPick(id: h.id, name: h.name, stayOdds: h.stayOdds, detail: h.location, imageKey: h.imageKey, regionKey: h.regionKey, logoKey: h.logoKey)
+    }
+    return resolve(entry.snapshot, slot: entry.slot)
+  }
+}
+
 struct HotelScoreComplication: Widget {
   let kind = "StayOddsWatchPinnedHotel"
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: kind, provider: WatchComplicationProvider()) { entry in
-      let top = HotelPick.resolve(entry.snapshot, slot: entry.slot)
+    AppIntentConfiguration(kind: kind, intent: WatchSelectHotelIntent.self, provider: WatchHotelProvider()) { entry in
+      let top = HotelPick.chosen(entry)
       HotelScoreComplicationView(entry: entry).facePhoto(photoKey: top?.photoKeyValue, regionKey: top?.regionKey).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: top?.photoKeyValue, regionKey: top?.regionKey) }
     }
     .configurationDisplayName("Hotel score")
-    .description("See your next trip's hotel and its StayOdds score, swapping with the best hotel near you.")
+    .description("See any hotel's StayOdds score, or your next trip's hotel swapping with the best near you.")
     .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
   }
 }

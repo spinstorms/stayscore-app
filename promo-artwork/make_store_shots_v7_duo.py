@@ -7,6 +7,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "apple-bezels"))
 from bezel import compose
+from store_brand import brand_line, pills
 SRC = ROOT / "real-dec5-duo"; BZ = ROOT / "apple-bezels"; OUT = ROOT / "final-v7" / "duo"
 FD = Path("/usr/share/fonts/truetype/google-fonts"); BOLD = str(FD / "Poppins-Bold.ttf"); MED = str(FD / "Poppins-Medium.ttf")
 ORANGE = (232, 80, 26); INK = (22, 19, 17); BG = (247, 239, 229); GLOW = (255, 204, 172)
@@ -23,10 +24,13 @@ def font(path, size): return ImageFont.truetype(path, size)
 def headline(img, l1, l2):
     d = ImageDraw.Draw(img); size = 92
     while max(d.textlength(l1, font=font(BOLD, size)), d.textlength(l2, font=font(BOLD, size))) > W * .88: size -= 2
-    f = font(BOLD, size); y = 70
+    y = brand_line(img, 50, 70) + 30
+    f = font(BOLD, size)
     for i, (t, c) in enumerate(((l1, INK), (l2, ORANGE))):
         d.text(((W - d.textlength(t, font=f)) / 2, y + i * size * 1.16), t, font=f, fill=c)
-    return int(y + 2 * size * 1.16 + 30)
+    y = int(y + 2 * size * 1.16 + 20)
+    if getattr(img, "_pills", False): y = pills(img, y, 34, W * .9) + 30
+    return y
 
 def shadow_paste(img, p, x, y, r=0.06):
     sh = Image.new("L", img.size, 0)
@@ -65,7 +69,7 @@ def landscape_slide(shot, l1, l2, crop_box, label):
     return img
 
 def closed_slide(shot, l1, l2):
-    img = canvas(); top = headline(img, l1, l2)
+    img = canvas(); img._pills = True; top = headline(img, l1, l2)
     s = Image.open(SRC / shot).resize((1398, 2034), Image.LANCZOS)
     dv = compose(str(BZ / "iphone-duo-closed-portrait.png"), s)
     sc = min((H - top - 40) / dv.height, W * .9 / dv.width); dv = dv.resize((int(dv.width * sc), int(dv.height * sc)), Image.LANCZOS)
