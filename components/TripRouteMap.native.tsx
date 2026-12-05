@@ -121,9 +121,10 @@ export function TripRouteMap({
   coverTop = 0,
   coverBottom = 0,
 }: TripRouteMapProps) {
-  // the big photo cards are drawn over the map; logo pins are real map pins (pictures) so they never drift, and
-  // until a stop's picture is ready (or if it can't be made) its plate is drawn over the map as before
-  const cardsOn = hotelCards || logoPins;
+  // the big photo cards are drawn over the map; logo pins are real map pins (pictures) so they never drift. Until a
+  // stop's picture is ready the map shows its own "1 · 89%" pill, which is also a real map pin: plates drawn over the
+  // map lagged behind and pointed at the wrong spot while the map moved (Oliver, 5 Dec)
+  const cardsOn = hotelCards;
   const logoIconsRef = useRef<Record<string, { ref: unknown; anchor: { x: number; y: number } }>>({});
   // map size and live camera, so the hotel cards can be drawn over the right spot on the map
   const [mapSize, setMapSize] = useState({ w: 0, h: 0 });

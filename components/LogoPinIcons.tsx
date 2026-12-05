@@ -50,6 +50,7 @@ type ViewRef = React.ComponentRef<typeof View>;
 const SQ = 50;
 const TIP = 6;
 const cache = new Map<string, LogoPinIcon>();
+const fails = new Map<string, number>();
 const keyOf = (i: LogoPinItem) => [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0].join('|');
 
 function shortName(name: string): string {
@@ -143,8 +144,11 @@ export function useLogoPinIcons(items: LogoPinItem[], enabled = true): { icons: 
       // the tip's point is at the bottom of the plate, PAD above the picture's lower edge
       cache.set(k, { ref: img, anchor: { x: 0.5, y: FULL_SIZE && h > 0 ? Math.min(1, (h - PAD) / h) : 1 }, w, h });
     } catch {
-      // leave it to the normal % pill
+      // leave it to the normal % pill, and try again a little later (up to 3 times) rather than giving up for good
+      const n = (fails.get(k) || 0) + 1;
+      fails.set(k, n);
       cache.set(k, null as unknown as LogoPinIcon);
+      if (n < 3) setTimeout(() => { cache.delete(k); bump((x) => x + 1); }, 4000 * n);
     } finally {
       busy.current.delete(k);
       bump((n) => n + 1);
