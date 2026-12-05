@@ -432,7 +432,8 @@ export function TripHome() {
 
   // iPad: logo, search and the Watch / language pills share one header row (Gemini review, Oliver 5 Dec), so the
   // trip map starts higher up the screen
-  const headerSearch = bigTablet && process.env.EXPO_OS === 'ios';
+  // (Android tablets too, so they match the iPad, Oliver 5 Dec)
+  const headerSearch = bigTablet;
   const searchPill = (
         <View
           style={[

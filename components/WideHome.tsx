@@ -532,9 +532,10 @@ export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpen
   const { width: winW, height: winH } = useWindowDimensions();
   // an open foldable (Pixel Fold, Galaxy Fold): roughly square and under 900dp across, so a slightly shorter map
   const foldOpen = Math.min(winW, winH) < 900 && Math.max(winW, winH) / Math.min(winW, winH) < 1.35;
-  if (Platform.OS === 'android') {
-    // Android tablets and the Pixel Fold (open): the big map across the top, then Score of the Day beside the trip
-    // shown on the map, near you, and our newest films, on the page colour
+  if (Platform.OS === 'android' && foldOpen) {
+    // an open foldable that reaches the tablet layout: the big map across the top, then Score of the Day beside the
+    // trip shown on the map, near you, and our newest films, on the page colour. (Foldables normally get the iPhone
+    // Duo layout; Android tablets get the iPad layout below, Oliver 5 Dec.)
     return (
       <View style={{ gap: 18, marginTop: 8, marginBottom: 18 }}>
         <View style={{ flexDirection: 'row' }}>
