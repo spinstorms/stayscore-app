@@ -148,6 +148,10 @@ export function GuestRatings({ c, sites, guest100, total, t, fmt, onOpen }: {
   t: (s: string, v?: Record<string, string | number>) => string; fmt: (n: number) => string; onOpen: (url: string) => void;
 }) {
   const [w, setW] = React.useState(0);
+  // bigger marks and type on iPad / open Duo widths so the logos are easy to read (Oliver, 5 Dec)
+  const [cw, setCw] = React.useState(0);
+  const k = cw >= 900 ? 1.6 : cw >= 640 ? 1.35 : 1;
+  const ms = Math.round(16 * k * (k > 1 ? 1.3 : 1));
   const pctOf = (s: GuestSite) => (Number(s.rating) / (s.scale === 5 ? 5 : 10)) * 100;
   const counted = sites.filter((s) => !s.faded);
   const pcts = counted.map(pctOf).sort((a, b) => a - b);
@@ -161,38 +165,38 @@ export function GuestRatings({ c, sites, guest100, total, t, fmt, onOpen }: {
   const showStrip = counted.length >= 2;
   const agreeTxt = counted.length < 2 ? '' : agree === counted.length ? t('All {n} sites agree', { n: counted.length }) : t('{a} of {n} sites agree', { a: agree, n: counted.length });
   return (
-    <View style={{ paddingTop: 14, paddingBottom: 14, gap: 12 }}>
+    <View style={{ paddingTop: 14, paddingBottom: 14, gap: 12 * k }} onLayout={(e) => setCw(e.nativeEvent.layout.width)}>
       {guest100 != null ? (
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-            <Text style={{ fontSize: 34, fontWeight: '800', color: GREEN, fontVariant: ['tabular-nums'] }}>{`${guest100}%`}</Text>
-            <Text style={{ fontSize: 14, color: c.sub }}>{t('guests')}</Text>
+            <Text style={{ fontSize: 34 * k, fontWeight: '800', color: GREEN, fontVariant: ['tabular-nums'] }}>{`${guest100}%`}</Text>
+            <Text style={{ fontSize: 14 * k, color: c.sub }}>{t('guests')}</Text>
           </View>
-          {agreeTxt ? <Text style={{ fontSize: 14, fontWeight: '700', color: agree === counted.length ? GREEN : '#B45309' }}>{agreeTxt}</Text> : null}
+          {agreeTxt ? <Text style={{ fontSize: 14 * k, fontWeight: '700', color: agree === counted.length ? GREEN : '#B45309' }}>{agreeTxt}</Text> : null}
         </View>
       ) : null}
       {showStrip ? (
         <View>
-          <View style={{ height: 36 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-            <View style={{ position: 'absolute', left: 0, right: 0, top: 15, height: 6, borderRadius: 3, backgroundColor: c.isDark ? '#3A322B' : '#ECE5DB' }} />
+          <View style={{ height: ms * 2 + 6 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+            <View style={{ position: 'absolute', left: 0, right: 0, top: ms + 1, height: 6 * k, borderRadius: 3 * k, backgroundColor: c.isDark ? '#3A322B' : '#ECE5DB' }} />
             {w > 0 ? (
               <>
-                <View style={{ position: 'absolute', left: x(lo), width: Math.max(6, x(hi) - x(lo)), top: 15, height: 6, borderRadius: 3, backgroundColor: c.isDark ? '#1F6B4C' : '#BFE3D2' }} />
+                <View style={{ position: 'absolute', left: x(lo), width: Math.max(6, x(hi) - x(lo)), top: ms + 1, height: 6 * k, borderRadius: 3 * k, backgroundColor: c.isDark ? '#1F6B4C' : '#BFE3D2' }} />
                 {counted
                   .map((s) => ({ s, p: pctOf(s) }))
                   .sort((a, b) => a.p - b.p)
                   .map(({ s, p }, i) => (
-                    <View key={s.name} style={{ position: 'absolute', left: Math.max(0, Math.min(w - 20, x(p) - 10)), top: i % 2 ? 18 : -2, borderRadius: 7, borderWidth: 2, borderColor: c.card }}>
-                      <Mark name={s.name} size={16} />
+                    <View key={s.name} style={{ position: 'absolute', left: Math.max(0, Math.min(w - ms - 4, x(p) - ms / 2 - 2)), top: i % 2 ? ms + 4 : -2, borderRadius: ms * 0.35, borderWidth: 2, borderColor: c.card }}>
+                      <Mark name={s.name} size={ms} />
                     </View>
                   ))}
               </>
             ) : null}
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
-            <Text style={{ fontSize: 12, color: c.muted }}>{`${from}%`}</Text>
-            <Text style={{ fontSize: 12, color: c.muted }}>{`${Math.round(lo)}–${Math.round(hi)}%`}</Text>
-            <Text style={{ fontSize: 12, color: c.muted }}>100%</Text>
+            <Text style={{ fontSize: 12 * k, color: c.muted }}>{`${from}%`}</Text>
+            <Text style={{ fontSize: 12 * k, color: c.muted }}>{`${Math.round(lo)}–${Math.round(hi)}%`}</Text>
+            <Text style={{ fontSize: 12 * k, color: c.muted }}>100%</Text>
           </View>
         </View>
       ) : null}
@@ -202,18 +206,20 @@ export function GuestRatings({ c, sites, guest100, total, t, fmt, onOpen }: {
           const note = `${s.reviewCount ? `${fmt(Number(s.reviewCount))} ${t('reviews')}` : ''}${s.faded ? `${s.reviewCount ? ', ' : ''}${t('not counted')}` : s.live ? `${s.reviewCount ? ', ' : ''}${t('live')}` : ''}`;
           const body = (
             <>
-              <Mark name={s.name} size={42} />
+              <Mark name={s.name} size={Math.round(42 * k)} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={{ fontSize: 21, fontWeight: '800', color: s.faded ? c.muted : c.ink, fontVariant: ['tabular-nums'] }}>
+                <Text style={{ fontSize: 21 * k, fontWeight: '800', color: s.faded ? c.muted : c.ink, fontVariant: ['tabular-nums'] }}>
                   {Number(s.rating).toFixed(1)}
-                  <Text style={{ fontSize: 13, fontWeight: '600', color: c.muted }}>{`/${out}`}</Text>
+                  <Text style={{ fontSize: 13 * k, fontWeight: '600', color: c.muted }}>{`/${out}`}</Text>
                 </Text>
-                <Text style={{ fontSize: 13, fontWeight: '600', color: s.faded ? c.muted : c.ink }} numberOfLines={1}>{s.name}</Text>
-                {note ? <Text style={{ fontSize: 12, color: c.muted }} numberOfLines={1}>{note}</Text> : null}
+                <Text style={{ fontSize: 13 * k, fontWeight: '600', color: s.faded ? c.muted : c.ink }} numberOfLines={1}>{s.name}</Text>
+                {note ? <Text style={{ fontSize: 12 * k, color: c.muted }} numberOfLines={1}>{note}</Text> : null}
               </View>
             </>
           );
-          const style = { flexBasis: '47%' as const, flexGrow: 1, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, padding: 11, borderRadius: 16, backgroundColor: tile, opacity: s.faded ? 0.75 : 1 };
+          // wide screens: up to three tiles a row (and no half-empty row for three sites)
+          const basis = cw >= 900 && sites.length !== 4 ? ('31%' as const) : ('47%' as const);
+          const style = { flexBasis: basis, flexGrow: 1, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10 * k, padding: 11 * k, borderRadius: 16 * k, backgroundColor: tile, opacity: s.faded ? 0.75 : 1 };
           return s.url ? (
             <Pressable key={s.name} onPress={() => onOpen(s.url!)} style={({ pressed }) => [style, pressed && { opacity: 0.6 }]} accessibilityRole="link" accessibilityLabel={`${s.name} ${Number(s.rating).toFixed(1)}/${out}${note ? `, ${note}` : ''}`}>
               {body}

@@ -1,4 +1,5 @@
 import { fmtNum } from '../../../lib/format';
+import { fuzzyMatch } from '../../../lib/fuzzy';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -167,31 +168,24 @@ export function StayOddsHomeScreen() {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     const activeFeat = FEATURE_FILTERS.find((f) => f.id === feature) || FEATURE_FILTERS[0];
-    return scopedHotels
+    const textOf = (h: Hotel) => {
+      const brands = getBrandCategories(h).allBrands;
+      const partner = getPartnerPrograms(h);
+      return [h.name, h.location, h.country, h.region, h.brand, ...brands, partner.preferredProgram, partner.pointsProgram, h.verdict, h.standout]
+        .filter(Boolean)
+        .join(' ');
+    };
+    const pass = (fuzzy: boolean) => scopedHotels
       .filter((h) => {
         if (region !== 'All' && h.region !== region) return false;
         if (activeFeat.id !== 'all' && !activeFeat.match(h)) return false;
         if (selectedMonth > 0 && !isBestInMonth(h, selectedMonth)) return false;
         if (!q) return true;
-        const brands = getBrandCategories(h).allBrands;
-        const partner = getPartnerPrograms(h);
-        return [
-          h.name,
-          h.location,
-          h.country,
-          h.region,
-          h.brand,
-          ...brands,
-          partner.preferredProgram,
-          partner.pointsProgram,
-          h.verdict,
-          h.standout,
-        ]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase()
-          .includes(q);
-      })
+        // exact first; if nothing matches, forgive missing hyphens and small typos ("ritc cartlon maldives")
+        return fuzzy ? fuzzyMatch(textOf(h), q) : textOf(h).toLowerCase().includes(q);
+      });
+    const exact = pass(false);
+    return (exact.length || !q ? exact : pass(true))
       .sort((a, b) => {
         if (feature === '50best_50' || feature === '50best_100') {
           const ra = getW50BestRank(a) ?? 9999;

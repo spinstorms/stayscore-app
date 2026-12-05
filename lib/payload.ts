@@ -267,6 +267,11 @@ export function withoutMerged(payload: StayOddsPayload): StayOddsPayload {
   return { ...payload, hotels: payload.hotels.filter((h) => !MERGED_HOTELS[h.id]) };
 }
 
+function takeaway(v: unknown): string {
+  const t = String(v || '').trim();
+  return t.length < 4 || /^(none|n\/a|null|all)$/i.test(t) ? '' : t;
+}
+
 /** Turns the raw tables into the app's hotel list. Pure and fast: also used for the bundled snapshot. */
 export function buildPayload(rawIn: RawDirectory): StayOddsPayload {
   const raw = foldMerged(rawIn);
@@ -390,8 +395,9 @@ export function buildPayload(rawIn: RawDirectory): StayOddsPayload {
       overall: rated && fh ? Number(fh.overall_score) : null,
       verdict: String(fh?.verdict || ''),
       whereWeDiffer: String(fh?.where_we_differ || ''),
-      standout: String(f.standout || ''),
-      watchOut: String(f.watch_out || ''),
+      // junk left by a bad write (Ritz-Carlton Fari had just "E" and "A") shows nothing rather than a stray letter
+      standout: takeaway(f.standout),
+      watchOut: takeaway(f.watch_out),
       keyFacts: {
         poolHeating: f.pool_heating || undefined,
         beachOrReef: f.beach_or_reef || undefined,

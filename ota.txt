@@ -241,3 +241,4 @@ Remove rating dates
 2026-12-05 19:29 guest ratings: real site logos; Verified guests no longer shows the Booking.com mark
 2026-12-05 19:42 hotel page: Dark Mode readable everywhere; score bars become tiles; iPad/Duo photo column and score panel end level (film under the score)
 2026-12-05 19:45 trips planned on stayodds.com open in the app (Open in the app link / QR)
+2026-12-05 20:15 forgiving search (hyphens, small typos); no stray-letter takeaways; bigger guest ratings on iPad

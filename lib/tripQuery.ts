@@ -1,4 +1,5 @@
 import { FEATURE_FILTERS, getMichelinKeyCount, getW50BestRank, type VerifiedFeature } from './features';
+import { fuzzyMatch } from './fuzzy';
 import { getBrandCategories, isBestInMonth } from './insights';
 import type { Hotel } from './types';
 
@@ -333,6 +334,12 @@ export function lowestGbp(h: Hotel): number | null {
 }
 
 export function matchTrip(hotels: Hotel[], q: TripQuery): Hotel[] {
+  // exact first; if nothing matches, forgive missing hyphens and small typos ("ritz carlton", "ritc cartlon")
+  const exact = matchTripWith(hotels, q, false);
+  return exact.length || !q.search.trim() ? exact : matchTripWith(hotels, q, true);
+}
+
+function matchTripWith(hotels: Hotel[], q: TripQuery, fuzzy: boolean): Hotel[] {
   const feat = FEATURE_FILTERS.find((f) => f.id === (q.feature as VerifiedFeature));
   const search = q.search.toLowerCase();
   return hotels.filter((h) => {
@@ -366,7 +373,7 @@ export function matchTrip(hotels: Hotel[], q: TripQuery): Hotel[] {
       if (!brands.includes(q.brand.toLowerCase()) && !String(h.brand).toLowerCase().includes(q.brand.toLowerCase())) return false;
     }
     const haystack = q.placeSearch ? `${h.name} ${h.location} ${h.country}` : hotelText(h);
-    if (search && !haystack.toLowerCase().includes(search)) return false;
+    if (search && !(fuzzy ? fuzzyMatch(haystack, search) : haystack.toLowerCase().includes(search))) return false;
     return true;
   });
 }
