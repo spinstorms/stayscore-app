@@ -1,0 +1,30 @@
+name: Find sharper brand logos (review only)
+
+# Looks up each brand logo on Wikimedia Commons and uploads candidates + review sheets as an artifact.
+# Nothing in the app changes; reviewed logos are copied in by a separate commit.
+on:
+  workflow_dispatch:
+    inputs:
+      slugs:
+        description: "Only these slugs (space separated); empty = all"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  find:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow
+      - run: python scripts/logos/find_hires_logos.py ${{ github.event.inputs.slugs }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: logo-candidates
+          path: logo-candidates/
