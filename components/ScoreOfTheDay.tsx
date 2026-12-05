@@ -1,3 +1,4 @@
+import { GapChip } from './GapChip';
 import { Image as ExpoImage } from './SafeImage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SmoothShade } from './SmoothShade';
@@ -211,6 +212,7 @@ function PhotoShade() {
 }
 
 function PhotoTile({
+  gapHotel,
   photo,
   label,
   pct,
@@ -239,6 +241,8 @@ function PhotoTile({
   badge?: string;
   /** hotel brand, for its logo plate in the top-right corner */
   brand?: string | null;
+  /** show the StayOdds Gap chip (guests vs critics / our stay) under the score */
+  gapHotel?: Hotel;
 }) {
   return (
     <Pressable
@@ -266,6 +270,7 @@ function PhotoTile({
             {caption}
           </Text>
         </View>
+        {gapHotel ? <GapChip hotel={gapHotel} /> : null}
       </View>
       {/* bottom: brand logo, name, then the reviews box, stacked so nothing covers the label or the name on narrow tiles */}
       <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, gap: 6 }}>
@@ -325,6 +330,7 @@ export function SotdPhotoTile({ hotels, onOpenHotel, height = 250, stretch = fal
       caption="STAYODDS"
       title={sotd.h.name}
       brand={sotd.h.brand}
+      gapHotel={sotd.h}
       sub=""
       badge={(() => {
         const n = Number(sotd.h.verifiedGuest?.licensed?.reviewCount || 0);
@@ -434,6 +440,7 @@ export function RecentPickTile({ hotels, recentIds, lastSearch, exclude = [], on
       caption="STAYODDS"
       title={pick.h.name}
       brand={pick.h.brand}
+      gapHotel={pick.h}
       sub={[pick.h.location, pick.h.country].filter(Boolean).join(', ')}
       height={height}
       onPress={() => onOpenHotel(pick.h)}

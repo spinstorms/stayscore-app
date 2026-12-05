@@ -38,6 +38,7 @@ import { GuideSheet, openGuide } from './GuideSheet';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SHOWCASE_TRIP_ID } from '../lib/store';
 import { TripSpotlightCarousel } from './TripSpotlightCarousel';
+import { GapChip } from './GapChip';
 import { readTripMeta } from '../lib/demoTrip';
 
 const guest = (h: Hotel) => h.verifiedGuest?.licensed?.normalized100 ?? 0;
@@ -892,8 +893,11 @@ export function TripHome() {
                         />
                         <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.34)' }]} />
                         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 2 }}>
-                          <View style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 }}>
-                            <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '900', letterSpacing: -0.3 }}>{odds}%</Text>
+                          <View style={{ alignSelf: 'flex-start' }}>
+                            <View style={{ alignSelf: 'flex-start', backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 }}>
+                              <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '900', letterSpacing: -0.3 }}>{odds}%</Text>
+                            </View>
+                            <GapChip hotel={h} small />
                           </View>
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                             {h.visitedByUs ? (
@@ -938,8 +942,11 @@ export function TripHome() {
                           cachePolicy="memory-disk"
                         />
                         <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.34)' }]} />
-                        <View style={{ alignSelf: 'flex-start', backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, zIndex: 2 }}>
-                          <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '900', letterSpacing: -0.3 }}>{odds}%</Text>
+                        <View style={{ alignSelf: 'flex-start', zIndex: 2 }}>
+                          <View style={{ alignSelf: 'flex-start', backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>
+                            <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '900', letterSpacing: -0.3 }}>{odds}%</Text>
+                          </View>
+                          <GapChip hotel={h} small />
                         </View>
                         <View style={{ zIndex: 2, backgroundColor: 'rgba(20,18,16,0.72)', borderRadius: 11, paddingHorizontal: 9, paddingVertical: 5 }}>
                           <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>

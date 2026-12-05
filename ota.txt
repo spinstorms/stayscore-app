@@ -221,3 +221,4 @@ Remove rating dates
 2026-12-05T11:57:22Z hotel pages: new grouped-list design (Our stay, Key takeaways, Guest ratings with bars, Critics and awards) as in the mockups; fewer buttons at the top
 2026-12-05T12:01:10Z hotel pages: scores first (our stay only when filmed), one More button instead of six, Map in the side rail; new loading screen (Your Travel Sidekick, from The Uncharted Itinerary on YouTube)
 2026-12-05T12:06:13Z loading screen: white play triangle in the YouTube logo
+2026-12-05T12:21:18Z StayOdds Gap on the photos: chip under the score on home cards, panel in the corner of the hotel page photo

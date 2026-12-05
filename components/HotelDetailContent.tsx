@@ -34,6 +34,7 @@ import { ShareCardModal } from './ShareCardModal';
 import { ShortlistModal } from './ShortlistModal';
 import { InlineVideo } from './video/InlineVideo';
 import { WhenBox } from './WhenBox';
+import { GapPanel } from './GapChip';
 import { BarRow, Group, LinkRow, TakeawayRow, TextRow, type SectionColors } from './HotelSections';
 import { t } from '../lib/i18n';
 import { RankListModal, rankListFor } from './RankListModal';
@@ -734,6 +735,9 @@ export function HotelDetailContent({
               style={styles.duoHeroWrap}
             >
               <Image source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail)} style={styles.duoHeroImg} contentFit="cover" cachePolicy="memory-disk" />
+              <View pointerEvents="none" style={{ position: 'absolute', left: 12, top: 12 }}>
+                <GapPanel hotel={hotel} />
+              </View>
               {allPhotos.length > 1 ? (
                 <View style={styles.photoCountPill}>
                   <Ionicons name="images-outline" size={12} color="#FFFFFF" />
@@ -895,8 +899,13 @@ export function HotelDetailContent({
                   </View>
                 </>
               ) : null}
+              {Platform.OS === 'android' && !isSidePane ? null : (
+                <View pointerEvents="none" style={{ position: 'absolute', right: 12 + railR, bottom: 36 }}>
+                  <GapPanel hotel={hotel} />
+                </View>
+              )}
               {allPhotos.length > 1 ? (
-                <View style={[styles.photoCountPill, { bottom: 34, right: 12 + railR }]}>
+                <View style={[styles.photoCountPill, { top: 12, bottom: undefined, right: 12 + railR }]}>
                   <Ionicons name="images-outline" size={12} color="#FFFFFF" />
                   <Text style={styles.photoCountText}>1 / {allPhotos.length}</Text>
                 </View>
