@@ -1765,32 +1765,42 @@ struct NearMeView: View {
             Spacer()
           } else {
             ForEach(entry.hotels.prefix(3), id: \.id) { h in
-              Link(destination: URL(string: "stayodds://hotel/\(h.id)")!) {
-                HStack(spacing: 10) {
-                  Text("\(h.score)%")
-                    .font(.system(size: 20, weight: .black, design: .rounded))
-                    .foregroundStyle(Brand.apricot)
-                    .frame(width: 58, alignment: .leading)
-                  VStack(alignment: .leading, spacing: 0) {
-                    Text(h.name).font(.system(size: 13, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-                    Text([kmLabel(h.km), h.place].compactMap { $0 }.joined(separator: " · "))
-                      .font(.system(size: 11)).foregroundStyle(.white.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.7)
+              // N64 (Oliver 5 Dec): the directions button sat on top of the name. It now has its own place at the
+              // end of the row, so the name stops before it (two links side by side, never one inside the other).
+              HStack(spacing: 8) {
+                Link(destination: URL(string: "stayodds://hotel/\(h.id)")!) {
+                  HStack(spacing: 10) {
+                    Text("\(h.score)%")
+                      .font(.system(size: 20, weight: .black, design: .rounded))
+                      .foregroundStyle(Brand.apricot)
+                      .frame(width: 58, alignment: .leading)
+                    // never under 11 pt: long names wrap to a second line, and a long place drops its country
+                    VStack(alignment: .leading, spacing: 0) {
+                      Text(h.name).font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                        .lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
+                      ViewThatFits(in: .horizontal) {
+                        Text([kmLabel(h.km), h.place].compactMap { $0 }.joined(separator: " · ")).lineLimit(1)
+                        Text([kmLabel(h.km), h.place.components(separatedBy: ", ").first].compactMap { $0 }.joined(separator: " · ")).lineLimit(1)
+                        Text(kmLabel(h.km) ?? h.place).lineLimit(1)
+                      }
+                      .font(.system(size: 11)).foregroundStyle(.white.opacity(0.75))
+                    }
+                    Spacer(minLength: 0)
                   }
-                  Spacer(minLength: 0)
+                  .contentShape(Rectangle())
                 }
-                // medium: the rows share the height, so the widget is filled instead of leaving its lower half empty
-                .frame(maxHeight: family == .systemMedium ? .infinity : nil)
-              }
-              .accessibilityLabel("\(h.name), \(h.score) percent")
-              .overlay(alignment: .trailing) {
+                .accessibilityLabel("\(h.name), \(h.score) percent")
                 if let u = stayOddsDirectionsURL(lat: h.lat, lng: h.lng, name: h.name) {
                   Link(destination: u) {
                     Image(systemName: "arrow.triangle.turn.up.right.circle.fill")
-                      .font(.system(size: 22)).foregroundStyle(Brand.apricot)
+                      .font(.system(size: 24)).foregroundStyle(Brand.apricot)
+                      .frame(width: 30, height: 30)
                   }
                   .accessibilityLabel("Directions to \(h.name)")
                 }
               }
+              // medium: the rows share the height, so the widget is filled instead of leaving its lower half empty
+              .frame(maxHeight: family == .systemMedium ? .infinity : nil)
             }
             Spacer(minLength: 0)
           }
