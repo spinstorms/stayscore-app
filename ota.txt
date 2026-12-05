@@ -247,3 +247,4 @@ Remove rating dates
 2026-12-05 20:14 guest ratings strip: logos sit clear of the line with a small tick
 2026-12-05 20:35 closed hotels removed; St Regis Aspen and Seaham Hall Tripadvisor
 2026-12-05 21:45 renames and hand corrections from the website apply in the app; more Booking/Expedia ratings
+2026-12-05 21:50 compare: Watch our film button on the photo

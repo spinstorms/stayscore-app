@@ -414,6 +414,8 @@ function CompareScreen() {
     const o = side === 'A' ? oddsA! : side === 'B' ? oddsB! : oddsC!;
     const palette = getTonePalette(o.statusTone);
     const videoUrl = getHotelVideoUrl(hotel);
+    // our full-length film gets a YouTube button on the photo (Oliver 5 Dec); a Short keeps the small button below
+    const filmUrl = videoUrl && hotel.coverageType !== 'Short Tour' ? videoUrl : null;
     const st = getPropertyStatusMeta(hotel);
     const brandInfo = getBrandCategories(hotel);
     const partnerInfo = getPartnerPrograms(hotel);
@@ -517,6 +519,34 @@ function CompareScreen() {
               <Text style={styles.scopeBadgeText}>{o.tierLabel}</Text>
             </View>
           </View>
+          {filmUrl ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${t('Watch our film')}: ${hotel.name}`}
+              onPress={() => {
+                lightImpact();
+                openExternalUrl(filmUrl);
+              }}
+              style={({ pressed }) => ({
+                position: 'absolute',
+                left: 12,
+                bottom: 12,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 7,
+                backgroundColor: '#FF0000',
+                borderRadius: 999,
+                paddingHorizontal: 13,
+                paddingVertical: 8,
+                opacity: pressed ? 0.8 : 1,
+              })}
+            >
+              <View style={{ width: 22, height: 16, borderRadius: 4, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="play" size={11} color="#FF0000" />
+              </View>
+              <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>{t('Watch our film')}</Text>
+            </Pressable>
+          ) : null}
         </View>
 
         {/* ShareCardV2 Oversized Score + Title + Pure-White Fact Pills */}
@@ -746,7 +776,7 @@ function CompareScreen() {
                 <Text style={styles.btnPrimaryText}>{t('Check Live Rates')}</Text>
               </Pressable>
             ) : null}
-            {videoUrl ? (
+            {videoUrl && !filmUrl ? (
               <Pressable accessibilityRole="button" style={[styles.btnDark, { borderRadius: 999 }]} onPress={() => openExternalUrl(videoUrl)}>
                 <Ionicons name="logo-youtube" size={15} color="#FFFFFF" />
                 <Text style={styles.btnDarkText}>{t('Watch')}</Text>
