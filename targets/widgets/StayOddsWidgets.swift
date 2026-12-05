@@ -590,13 +590,21 @@ struct TripCountdownWidgetView: View {
           }
           Spacer(minLength: 0)
           if let days = entry.trip?.daysUntil {
-            HStack(alignment: .center, spacing: 6) {
-              BareCount(text: ToGo(days: days).value, size: 38)
+            // The words never get cut to "TO..." (Oliver's iPhone, 5 Dec): try the big count first, then a smaller
+            // count, then the words on their own line under the count.
+            let words = VStack(alignment: .leading, spacing: 0) {
+              Text(ToGo(days: days).unit)
+              Text("TO GO")
+            }
+            .font(.system(size: 12, weight: .heavy)).foregroundStyle(CPlus.amber).lineLimit(1).fixedSize()
+            ViewThatFits(in: .horizontal) {
+              HStack(alignment: .center, spacing: 6) { BareCount(text: ToGo(days: days).value, size: 38); words }
+              HStack(alignment: .center, spacing: 5) { BareCount(text: ToGo(days: days).value, size: 30); words }
               VStack(alignment: .leading, spacing: 0) {
-                Text(ToGo(days: days).unit)
-                Text("TO GO")
+                BareCount(text: ToGo(days: days).value, size: 34)
+                Text(ToGo(days: days).label)
+                  .font(.system(size: 12, weight: .heavy)).foregroundStyle(CPlus.amber).lineLimit(1).minimumScaleFactor(0.85)
               }
-              .font(.system(size: 12, weight: .heavy)).foregroundStyle(CPlus.amber).lineLimit(1)
             }
           }
           Text(entry.trip?.name ?? "Plan a Trip")

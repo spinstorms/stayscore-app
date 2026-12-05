@@ -1,6 +1,38 @@
 import SwiftUI
 import UIKit
 import WidgetKit
+import ImageIO
+
+/// Watch complications run in a tiny memory budget. Since 4 Dec they draw the hotel or destination photo behind 13
+/// timeline entries, and decoding full-size photos for every entry can push the extension over the limit: watchOS
+/// then kills it and the face shows only the grey placeholder (Oliver, 5 Dec). So each photo is decoded once, at
+/// 360 px at most (a 45 mm rectangular complication is about 330 x 130 px), and shared between entries.
+enum WatchPhotos {
+  private static let cache = NSCache<NSString, UIImage>()
+  static func image(photoKey: String?, regionKey: String?) -> UIImage? {
+    let id = "\(photoKey ?? "-")|\(regionKey ?? "-")" as NSString
+    if let hit = cache.object(forKey: id) { return hit }
+    var url: URL? = nil
+    if let k = photoKey, !k.isEmpty,
+       let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: stayOddsAppGroup) {
+      let u = base.appendingPathComponent("widget-images", isDirectory: true).appendingPathComponent("\(k).jpg")
+      if FileManager.default.fileExists(atPath: u.path) { url = u }
+    }
+    if url == nil, let r = regionKey, !r.isEmpty {
+      let k = r.replacingOccurrences(of: "-", with: "_")
+      url = Bundle.main.url(forResource: "region_\(k)", withExtension: "jpg") ?? Bundle.main.url(forResource: "widget_\(k)", withExtension: "jpg")
+    }
+    guard let url, let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+    let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                 kCGImageSourceThumbnailMaxPixelSize: 360,
+                                 kCGImageSourceCreateThumbnailWithTransform: true,
+                                 kCGImageSourceShouldCacheImmediately: true]
+    guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
+    let img = UIImage(cgImage: cg)
+    cache.setObject(img, forKey: id)
+    return img
+  }
+}
 
 // Watch face complications. The Watch app saves the snapshot the iPhone sends into the Watch's App Group, and these
 // read it from there. Before the first sync they show a plain StayOdds mark, never sample data.
@@ -46,7 +78,7 @@ struct ComplicationBackdrop: View {
   var body: some View {
     ZStack {
       Color(red: 0.078, green: 0.071, blue: 0.063)
-      if let img = SharedArtwork.cachedPhoto(photoKey) ?? SharedArtwork.regionPhoto(regionKey) {
+      if let img = WatchPhotos.image(photoKey: photoKey, regionKey: regionKey) {
         Image(uiImage: img)
           .resizable()
           .scaledToFill()
