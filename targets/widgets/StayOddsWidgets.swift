@@ -111,60 +111,6 @@ private struct BrandLogoChip: View {
   }
 }
 
-private struct ScoreBar: View {
-  let title: String
-  let value: String
-  let fraction: Double
-  var light: Bool = true
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 2) {
-      HStack {
-        Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(light ? .white.opacity(0.85) : .secondary)
-        Spacer()
-        Text(value).font(.system(size: 11, weight: .black, design: .rounded)).foregroundStyle(light ? .white : .primary)
-      }
-      GeometryReader { geo in
-        ZStack(alignment: .leading) {
-          Capsule().fill(light ? Color.white.opacity(0.22) : Color.primary.opacity(0.12))
-          Capsule().fill(Brand.apricot).frame(width: max(4, geo.size.width * CGFloat(min(1, max(0, fraction)))))
-        }
-      }
-      .frame(height: 5)
-    }
-    .accessibilityElement(children: .combine)
-  }
-}
-
-/// N58 (Oliver 5 Dec): the full-width bars read as long lines across the photo. Each score is now a small ring with its
-/// number and label beside it, set side by side and centred, with no panel behind them.
-private struct ScoreStat: View {
-  let title: String
-  let value: String
-  let fraction: Double
-  var light: Bool = true
-
-  var body: some View {
-    HStack(spacing: 6) {
-      ZStack {
-        Circle().stroke(light ? Color.white.opacity(0.28) : Color.primary.opacity(0.12), lineWidth: 3)
-        Circle().trim(from: 0, to: CGFloat(min(1, max(0, fraction))))
-          .stroke(Brand.apricot, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-          .rotationEffect(.degrees(-90))
-      }
-      .frame(width: 20, height: 20)
-      VStack(alignment: .leading, spacing: 0) {
-        Text(value).font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(light ? .white : .primary)
-          .lineLimit(1).fixedSize()
-        Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(light ? .white.opacity(0.85) : .secondary)
-          .lineLimit(1).fixedSize()
-      }
-    }
-    .shadow(color: .black.opacity(light ? 0.45 : 0), radius: 2)
-    .accessibilityElement(children: .combine)
-  }
-}
-
 private func pct(_ v: Int?) -> String { v.map { "\($0)%" } ?? "—" }
 
 /// Time to go, worded to fit (Oliver 4 Dec): three flaps of days ("218") read badly and pushed the label to
@@ -844,15 +790,28 @@ struct PinnedHotelWidgetView: View {
   @Environment(\.widgetFamily) var family
   let entry: PinnedHotelEntry
 
-  @ViewBuilder private func scoreStats(_ h: WidgetHotelSnapshot, limit: Int) -> some View {
-    ScoreStat(title: "Guests", value: pct(h.guestScore), fraction: Double(h.guestScore ?? 0) / 100, light: onPhoto)
-    if limit == 2, let ours = h.ourStay {
-      ScoreStat(title: "Our stay", value: ours, fraction: Double(h.ourStay100 ?? 0) / 100, light: onPhoto)
-    } else {
-      ScoreStat(title: "Critics & awards", value: pct(h.criticScore), fraction: Double(h.criticScore ?? 0) / 100, light: onPhoto)
-    }
-    if limit >= 3, let ours = h.ourStay {
-      ScoreStat(title: "Our stay", value: ours, fraction: Double(h.ourStay100 ?? 0) / 100, light: onPhoto)
+  /// N60 (Oliver 5 Dec): one reason line instead of a breakdown. The most telling fact only, else nothing:
+  /// your own stay first, then an award, then the critics' score. Never repeats the big guest number, never shows a dash.
+  private func reason(_ h: WidgetHotelSnapshot) -> (icon: String, text: String)? {
+    if let ours = h.ourStay, !ours.isEmpty { return ("star.fill", "You stayed · \(ours)") }
+    if let award = h.awardLabel, !award.isEmpty { return ("rosette", award) }
+    if let c = h.criticScore { return ("text.quote", "Critics \(c)%") }
+    return nil
+  }
+
+  @ViewBuilder private func reasonLine(_ h: WidgetHotelSnapshot) -> some View {
+    if let r = reason(h) {
+      HStack(spacing: 6) {
+        Image(systemName: r.icon)
+          .font(.system(size: 12, weight: .bold))
+          .foregroundStyle(onPhoto ? Brand.apricot : Brand.coral)
+        Text(r.text)
+          .font(.system(size: 13, weight: .bold))
+          .foregroundStyle(ink)
+          .lineLimit(2).minimumScaleFactor(0.8)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      .shadow(color: .black.opacity(onPhoto ? 0.5 : 0), radius: 2)
     }
   }
 
@@ -934,20 +893,9 @@ struct PinnedHotelWidgetView: View {
               .font(.system(size: 11, weight: .semibold)).foregroundStyle(sub).lineLimit(2).minimumScaleFactor(0.7)
           }
         }
-        // why it scores what it does: guests, critics & awards, our own stay
-        // Medium has room for two bars: "Our stay" replaces critics when we've stayed there
-        // N58: small rings side by side, centred, no panel (Oliver 5 Dec: the bars were long lines across the box).
-        // Medium shows two (our stay replaces critics when we've stayed there), large all three.
-        ViewThatFits(in: .horizontal) {
-          HStack(spacing: 16) { scoreStats(h, limit: family == .systemMedium ? 2 : 3) }
-          HStack(spacing: 10) { scoreStats(h, limit: 2) }
-        }
-        .frame(maxWidth: .infinity, alignment: .center)
+        reasonLine(h)
         if family == .systemLarge {
           HStack(spacing: 6) {
-            if let award = h.awardLabel {
-              Label(award, systemImage: "rosette").font(.system(size: 11, weight: .bold)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.7)
-            }
             Spacer()
             if let gap = h.gapLabel {
               Text(gap).font(.system(size: 11, weight: .bold)).foregroundStyle(ink)
