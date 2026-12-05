@@ -1,0 +1,248 @@
+2026-11-27T20:03:45Z floating Android bar, orange Watch/Deals, home cards, guest scores = website
+2026-11-27T20:36:34Z search categories, best months like the website, white logo on sand
+2026-11-27T23:45:00Z language sheet fixed on Android, website photos + photo strip on hotel pages
+2026-11-28T00:03:20Z family filter + Dominican Republic/China search, refreshed Tripadvisor ratings
+2026-11-28T00:51:59Z hotel pages in tabs like stayodds.com (Scores, What guests say, Before you book, Prices)
+2026-11-28T01:05:55Z orange title bars on Map, Holidays and Insights like stayodds.com
+2026-11-28T01:25:02Z hotel text translated with the website's translations
+Hotel tabs as cards with headline numbers (matches stayodds.com); Explore filter no longer flashes into the folded Duo rail
+Insights: Share card and Copy link on every insight, matching stayodds.com
+Balanced StayOdds key and wordmark on share cards and the home header
+Brand and hotel-group insights, price against quality by brand
+Brand tabs: wrap on wide screens, arrow and swipe hint on phones
+Brand picker: one row plus an All brands sheet with search
+Every 'Nth of N' opens the full ranked list
+Tap any hotel photo to open a full-screen swipeable viewer
+New share cards: hotel photo, every rating source, ranks, winner and reasons; square, wide and story
+Hotel tabs scroll down to their section
+Guest score shows every source; Android sheets clear the status bar
+Remove rating dates
+2026-11-29 11:05 UTC No last-updated dates next to guest ratings or on Insights
+2026-11-29 19:59 UTC Expansion data refresh: 1,653 hotels, 1,313 Tripadvisor ratings, guest ranks, Aman & map pins
+2026-11-29 22:38 UTC Map redesign: 3D satellite globe, floating dark stays sheet & tap-to-fly
+2026-11-29 23:26 UTC Map fix: every hotel back in the 8 regions (no more one-hotel Thailand/Bali chips)
+2026-11-30 01:54 UTC Map pins corrected: about 480 hotels moved to their exact spot (Google Maps / OpenStreetMap checked)
+2026-11-30 02:11 UTC Map: small dot pins, panels docked in Duo attach position; Insights two columns on open Duo; corrected hotel links
+2026-11-30 11:53 UTC Awards: T+L World's Best 100 & LA LISTE Top 1000 lists and map filters + 2026 MICHELIN Keys & LA LISTE hotels (cache v27)
+2026-11-30 15:58 UTC Hotel groups & Insights: remove Morpheus from Hyatt/Dreams, tighten Auberge/Secrets matching, clarify Local rivals label
+2026-11-30 16:57 UTC Photos & critics: full-height PhotoViewerModal (no squished strip), responsive hero image height, no isthewaterfree links on Telegraph reviews
+2026-12-01 03:50 UTC Duo compact headers, Watch orange rail, Trip dropdowns & route map PNG, Insights white cards & dark mode, Deals dark mode, twilight compass splash & Android Trips rail fix
+2026-12-01 04:33 UTC Live multi-night trip pricing (GBP/EUR/USD via live-hotel-rates, cache v28) & 2-column Insights on Android foldables
+2026-12-01 04:48 UTC Remove calendar, currency and button icons from Trip Planner UI + update v1.0.1 App Store metadata & artwork
+2026-12-01 06:02 UTC Declutter 3D Maps beside Duo rail, promote Trips to main tab/rail, redesign minimal Home screen with Trip Planner card, HD bstatic & Bora Bora hero
+2026-12-01 06:06 UTC Fix Duo rail Live Activity collision (single compact menu pill) + edge-to-edge full-bleed hotel hero photo behind Duo rail with rail-safe card/CTA padding
+2026-12-01 09:49 UTC Upper Home hero + dedicated Trip Planner hero button; Trip Planner map at top + punchy % StayOdds & Total Price spotlight scoreboard
+2026-12-01 12:12 UTC Full-bleed top Trip Planner map under side rail, Bulgari/Marriott & Park Hyatt/Hyatt brand sync, and refreshed 2,016 Tripadvisor / 2,124 Google / 3,651 guest ranks (cache v29)
+2026-12-01 13:12 UTC Option A ShareCard Bento Home with rotating top-rated hotels & destination banner + Liquid Glass 3D Globe Trip Planner & Map cards (keeping original fonts)
+2026-12-01 13:33 UTC True floating swipeable Liquid Glass Trip Planner sheet over full-screen 3D map + inline Search Map & Add hotels + remove stayodds.com map link
+
+2026-12-01 13:41 UTC Add prominent red YouTube Watch pill in Home screen top-right bar feeding into @TheUnchartedItinerary hotel reviews
+
+2026-12-01 13:58 UTC Use crisp bundled 2.5K local hero images (Maldives, Bora Bora, Seychelles, Bali) on Home banner with clickable top-rated hotel spotlights (zero blur, zero server bandwidth)
+
+2026-12-01 14:04 UTC Option A Apple Design Award Compare tab redesign: Photo-First VS Stage with floating VS orb, clean single-row action bar, compact no-image Winner Verdict Strip, and collapsible Curated Matchups drawer
+
+2026-12-01 14:18 UTC Add prominent Insights button right inside every hotel detail action bar (Compare VS, Shortlist, Share Card, Insights)
+
+2026-12-01 14:27 UTC Unified Apple Design Award overhaul: Dark Espresso Passport Cockpit + circular photo Storyline in Explore, pre-made Grand Asia & Maldives showcase trip on iOS & Android, plus Dark Cockpit redesigns for Watch, Holidays, Awards & Deals
+
+2026-12-01 14:35 UTC Dark Espresso Insights Cockpit + interactive Brand Photo & Logo Cards in Insights tab + staged 179 brand logos in assets/brand-logos for upcoming 1.0.2 binary
+
+2026-12-01 15:00 UTC Fix iPhone Duo Hermes OOM crash (160x160 story thumbs + expo-image), fix iPhone Pro Max rail overlap & modal close safe-area, fix Trip Planner Add dates overflow, add prominent StayOdds Gap pill on hotel cards, upgrade Insights BrandTabs to circular Brand Logo Storyline, redesign Home bottom Watch Cinema & Filmed cards, and stage all card-photos + brand-logos in GitHub
+2026-12-01T15:40:26Z polish-insights-watch-hub-home-expo-image
+2026-12-01T16:09:16Z fix-libicucore-crash-insights-grid-orange-hub-brands-calm-home
+2026-12-01T16:51:25Z ultra-calm-home-deals-redesign-brands-choice-100pct-i18n
+2026-12-01T17:14:13Z fix-brand-explore-filter-and-compare-white-line
+2026-12-01T17:49:46Z push-option-c-centered-home-to-1.0.1
+2026-12-01T17:56:53Z clean-option-c-home-no-duplicates
+2026-12-01T18:06:28Z remove-hero-banner-clean-hotel-photo-watch-card
+2026-12-01T18:12:28Z polish-unfolded-home-photo-rings-anchor-strip
+2026-12-02T00:26:57Z deals-redesign-swipeable-hub-1.1.1
+2026-12-02 01:10 iPhone shortcuts menu (6ddfe30)
+2026-12-02T04:19:03Z android-redesign-material-you-light-photo-dark-1.2.0
+2026-12-02T11:03:28Z android-background-location-disclosure
+2026-12-02T12:56:10Z map-near-me-button-user-dot-hotel-show-on-map
+2026-12-02T13:03:49Z map-opens-on-best-hotel-near-you-sharper-logos
+2026-12-02T13:09:25Z widget-photos-country-fallback-sharper
+2026-12-02T13:11:32Z whats-new-tour-alerts-bell
+2026-12-02T13:26:01Z android-photo-led-hotel-header
+2026-12-02T14:19:55Z trips-repeat-stays
+2026-12-02T14:30:29Z guide-menu-and-feature-tips
+2026-12-02T14:37:10Z any-dates-live-price-trip-switcher-import-button
+2026-12-02T14:39:55Z trip-map-flight-lines
+2026-12-02T15:03:20Z guide-open-fix-live-price-breakdown-booking-links
+2026-12-02T15:16:47Z more-booking-options
+2026-12-02T15:23:51Z hide-or-show-example-trip
+2026-12-02T15:24:54Z deals-redesign
+2026-12-02T16:01:09Z trip-import-once-price-no-autokeyboard
+2026-12-02T16:11:20Z deals: five shelves + From us, inline codes
+2026-12-02T16:26:44Z watch/holidays redesign, More menu, hero legibility, dock fix
+2026-12-02T16:42:26Z lock screen countdown auto-start + clearer message
+2026-12-02T16:44:40Z pick hotels sheet clear of side status bar
+2026-12-02T16:51:27Z home: all upcoming trips, soonest first, swipeable, sharper photos
+2026-12-02T17:20:34Z explore map: only build pins near the screen (faster), carousel stays local to you/the hotel you picked
+2026-12-02T17:34:22Z booking import: several bookings in one screenshot/email (e.g. same hotel twice) become separate stops; later imports add a repeat stop instead of moving the first
+2026-12-02T17:36:25Z trip map: flight lines even when only a flight number was entered (airports from notes, nearest airport to the hotel, home airport), live plane along the route during the flight
+2026-12-02T17:40:04Z trips: listed in date order (next trip first), planner opens on the next trip
+2026-12-02T17:45:43Z Brand Report button opens the brand report (was falling back to Explore on iPhone/iPad)
+2026-12-02T17:46:27Z explore: award-only hotels labelled Award-winning under the star
+2026-12-02T17:49:58Z trips: flight form prefilled with airports; likely route drawn faintly before a flight is added; dismissible note that flight lines/plane are not live data
+2026-12-02T17:52:05Z widgets/Watch/Siri show the trip coming up next by date
+2026-12-02T18:08:22Z welcome tour explains StayOdds with the live hotel count; Suggest a hotel and Send feedback everywhere (tour, Home, Guide, More)
+2026-12-02T18:10:52Z flights show landing time locally and at home (home time zone setting), live status link, exact plane progress
+2026-12-02T18:29:56Z flight import reads airport names (Heathrow, Keflavik), arrival times and flight length; rows show times, length, terminal and landing time at home; home airport from time zone
+2026-12-02T18:36:42Z flight number fills in the airports (free public route lookup); big clear flight times strip: local depart/land, flight length, home time and time difference
+2026-12-02T18:55:28Z Watch, Deals and Holidays: no orange frame; header, status-bar strip and rail gutter match the page (warm espresso at night, cream by day)
+2026-12-02T19:17:09Z Drive there button on every hotel (Apple Maps / Google Maps, shows in CarPlay & Android Auto); check-in countdown taps open directions to the hotel
+2026-12-02T19:46:06Z simpler flight editor (no freeze), arrival time for delays, estimated flight times marked ≈, tap flights on the map, swipe to delete stops and transport with undo, data refreshes only when it changes
+2026-12-02T20:10:46Z trip map: flight details card and note sit above the trip sheet (were hidden under it)
+2026-12-02T20:18:37Z Upcoming flights box on the trip map; flight editor: clearer hh:mm placeholders, warns on past dates, typed dates without a year pick the next one, route and time difference show before times are entered
+2026-12-02T20:41:07Z flight times from schedule, day-of live status, realistic flight routes, card below search
+2026-12-02T22:00:46Z affiliate links for partner booking sites
+2026-12-02T22:05:26Z boarding-pass flight cards, smooth realistic routes
+2026-12-02T22:12:49Z all trips + reminders data for widgets/Watch, share-to-search
+2026-12-02T22:17:15Z flight card: opaque, one flight at a time with 1 of 2 pager, compact
+2026-12-02T22:20:02Z flight lookup: airline schedule first, never overwrite typed airports, offer usual times
+2026-12-02T23:50:39Z slim flight pill until 24h before; flight check-in + head-to-airport alerts
+2026-12-03T00:47:10Z Refresh for 1.2.0 (29): latest hotels, slim flight pill, flight alerts
+2026-12-03T01:11:04Z Drive widget opens Apple Maps directions straight away (no more search)
+2026-12-03T08:47:52Z Foldables: half-folded (tent/laptop) map-first view on trip map and map tab
+2026-12-03T08:56:27Z Ratings refresh: latest Tripadvisor + Google (incl. Fairmont Windsor Park, The Langley)
+2026-12-03T09:16:31Z Ratings: +897 Tripadvisor, +1524 Google
+2026-12-03T13:03:28Z Check Live Prices scrolls to the Prices tab (was landing at the top)
+2026-12-03T13:12:45Z FIX: bundled ratings back in app format (Tripadvisor + Google were ignored since 08:56); Tripadvisor under 20 reviews listed, not counted
+2026-12-03T13:58:04Z Home: near you, Score of the Day, Top StayOdds (2+ sources only), then trips; Android Material You card
+2026-12-03T14:08:22Z Score of the Day: Tripadvisor + Google required, our stays alternate with critics' picks, daily rotation, sources listed
+2026-12-03T14:43:41Z Home: shortcut circles back under the near-you scores
+2026-12-03T14:48:20Z Welcome tour v2 (score first), shown once to everyone
+2026-12-03T15:05:51Z Landing alert: local time + home time when your flight lands
+2026-12-03T15:09:00Z Trip map: flip clock (landing local + home time; countdown in the air; mini/open remembered)
+2026-12-03T15:13:52Z Home V3: near you, slim shortcut chips, Score of the Day + trip score, Top StayOdds
+2026-12-03T17:23:00Z Demo: example flights on Grand Asia & Maldives; one-time DEMO Live Activity / Android countdown with End on Home
+2026-12-03T17:27:28Z Demo flights: hard block on live/schedule lookups
+2026-12-03T17:41:59Z Flip clock draggable; Home spacing fixes (chips, near-you header, demo banner)
+2026-12-03T18:20:59Z 'A newer StayOdds is ready · Restart' banner; re-check updates on resume
+2026-12-03T18:25:49Z Home D: tall photo tiles (Score of the Day + your trip), globe trip button, taller on iPad/foldables
+2026-12-03T18:46:05Z iPad Home P4: live trip map beside Score of the Day, near you beside your next flight (landscape + portrait)
+2026-12-03T18:56:19Z Per-device Home: iPhone near-you squares + trip box with map; Duo folded 2 rows; Duo open book / half-open layouts; top picks fill empty space
+2026-12-03T19:12:42Z Home layout fixes: demo card spacing, near-you spacing, top gap, trip box route, merged map pins, Score of the Day caption
+2026-12-03T19:21:03Z Trip box map shows the whole route; smaller top gap on iPad and unfolded Duo
+2026-12-03T19:31:05Z Live Activity data for the 1.3 redesign: route, times, hotel photo (ignored by current builds)
+2026-12-03T19:34:03Z Folded Duo: one row near you + score/trip photo tiles; open Duo spacing; satellite map tiles; photo flight card; flip clock next-day tag; trip photo hero
+2026-12-03T19:35:41Z Live Activity: boarding / landed updates when you open the app (needs the 1.3 build), seat + terminal sent
+2026-12-03T19:39:02Z Live Activity: hotel check-in card data (needs the 1.3 build)
+2026-12-03T19:40:53Z iPad Home S1: trip sidebar (next flight on a photo, next hotel check-in, small satellite map, trip planner button), big Score of the Day + trip tiles, near-you squares
+2026-12-03T19:57:09Z iPad: Apple sidebar, near you first, bigger boxes, legible trip panel; trip planner half-width panel on iPad; flight cards in the Live Activity style
+2026-12-03T20:00:26Z Retry: iPad sidebar, near you first, trip panel, half-width planner, Live-Activity flight cards (fix duplicate variable)
+2026-12-03T20:01:26Z Crash reports wired for the 1.3 build (off on 1.2)
+2026-12-03T20:04:22Z Retry after lockfile sync: iPad sidebar, near you first, trip panel, half-width planner, Live-Activity flight cards
+2026-12-03T20:07:48Z Duo open: halves level, flight card fills the left page, bigger Score of the Day, one row near you and Top StayOdds
+2026-12-03T20:16:15Z Flight cards as a white departures board with UK time as big as local time; sidebar on iPad only (Duo keeps its rail)
+2026-12-03T20:20:04Z Score of the Day: reviews box instead of the text; more space above the shortcut chips
+2026-12-03T20:23:56Z iPad: standard top bar back (no sidebar), full width, big satellite trip map with the flight and hotel under it
+2026-12-03T20:33:14Z iPad idea 1: wide satellite trip map with Fly My Trip + flight/hotel on it, Score of the Day beside near you, two latest films; Duo folded trip map: search above the trip pills, flip clock moved up beside them
+2026-12-03T20:35:18Z iPad: bigger trip map, departures-board flight card on it, coloured section bands
+2026-12-03T21:05:32Z crash fix + iPad trip pager + hotel cards + Duo films + cream trip sheet
+2026-12-03T21:27:00Z Pixel Fold / Android tablet Home
+2026-12-03T21:35:32Z cards replace pins, recent pick card, live prices scroll
+2026-12-03T21:43:30Z first-hotel focus on spread trips + brand logos on Home
+2026-12-03T23:12:37Z tile logo position + photo viewer rail insets
+2026-12-03T23:28:23Z fly my trip quick long hops
+2026-12-03T23:44:59Z app insights redesign
+2026-12-04T01:21:38Z Collections: overwater villas, safari lodges, ski, adults-only, private islands, ryokans, castles, desert (Explore bubbles + photo-card screen)
+2026-12-04T01:29:48Z Price-drop alerts: switch under a hotel's live price, 12-hour re-checks for switched-on hotels, Home price-drop cards
+2026-12-04T01:48:16Z Faster flyover (lower zoom, quicker hops), no haptics during flyover, smaller map on foldables, smooth photo shading (no stripes)
+2026-12-04T01:48:41Z Smooth shading on near-you squares, trip tiles and trip photo (no stripes)
+2026-12-04T01:53:51Z Photo shading on exact pixel edges (no faint lines); shorter map on open Android foldables
+2026-12-04T02:16:16Z Much quicker flyover (snap then short glide); photo shading from smooth gradient images (no lines), lighter
+2026-12-04T02:50:28Z Demo controls on Home and in the trip switcher: show/hide the demo trip, play/stop the demo flight; 'Demo trip' labels
+2026-12-04T03:27:00Z Destination photos for every country (no blank photo boxes): instant placeholder while hotel photos load, and the fallback when a hotel has none; Photo credits in the Guide
+2026-12-04T03:48:17Z Aircraft type with Boeing/Airbus logo on flights; flights use the destination country photo; overwater list fixed
+2026-12-04T04:02:08Z airline logos on flight boards + leg cards, Club Med logo, demo flight aircraft
+2026-12-04T04:21:47Z Trip planner maps: every stop is a white plate with its hotel brand logo (EDITION, St. Regis…) and StayOdds %
+2026-12-04T04:38:03Z map logo plates stay put (native pins), Explore map logo plates, pin any hotel to the widget, demo flight shows Thailand
+2026-12-04T05:00:58Z Explore map plates like the planner (logo + %), pin up to 5 hotels to widgets
+2026-12-04T05:06:56Z hotel scores now include Tripadvisor, Booking.com, Expedia and critic reviews collected overnight
+2026-12-04T05:16:30Z flight Live Activity sends the hotel you're flying to (for the new design)
+2026-12-04T05:21:40Z planner logo plates back on every map (map pins where ready, drawn plates until then)
+2026-12-04T05:35:36Z widgets and Watch get each destination's own photo key
+2026-12-04T05:51:23Z map logo pins: crisp square badges (no squashing), big wide plates once the next build is in
+2026-12-04T11:32:21Z trip planner opens with an open band of map so pins never sit under the cards (folded Duo)
+2026-12-04T12:23:26Z widget photos from the app's own bundled photos where the build supports it
+2026-12-04T13:03:35Z Trip planner flight card: drag it anywhere (position remembered), phone-width card on the open Duo / iPad instead of full width
+2026-12-04T14:10:02Z Scores recalculated: latest Tripadvisor ratings (3552 hotels) plus Booking.com/Expedia/Hotels.com guest scores and critic reviews from the browser data run now count in the StayOdds score, exactly like stayodds.com
+2026-12-04T14:16:18Z Clearer score wording: Guest scores combined / Critics & awards only (was 1 Data Source)
+2026-12-04T14:17:14Z iPhone map logo plates back to sharp 50 pt square badges (build 32's wide plates were squashed)
+2026-12-04T14:27:45Z Explore map: tapping a hotel plate always opens it (Apple's own hotel labels hidden, taps near a plate count), quicker taps
+2026-12-04T14:35:22Z Scores recalculated again: data run up to hotel 1208 (new Tripadvisor, Booking.com, Expedia and critic scores)
+2026-12-04T14:43:27Z Live Activity photo shows again (Lock Screen + island): uses the app's 640 px destination photo
+2026-12-04T15:01:30Z Scores recalculated again: data run up to hotel 1256
+2026-12-04T15:32:24Z Scores recalculated again: data run up to hotel 1304
+2026-12-04T15:37:34Z Apple/Google guidelines: every button reads as a button for VoiceOver and TalkBack; no text smaller than 11 pt
+2026-12-04T15:46:48Z Trip home: on/off switch for the automatic Lock Screen trip countdown (Apple's guidelines)
+2026-12-04T15:51:57Z Explore map: the hotel you pick gets its orange outline back (Apple's map guidelines)
+2026-12-04 ratings sync to data-run 1352 (Tripadvisor + extra sources recalculated)
+2026-12-04 16:10 Maps: muted base map (HIG) on Explore + trip planner; Apple logo/Legal inset wiring (native side next build, N39)
+2026-12-04 16:15 Trip map: flip clock and flight card fade back while you pan or zoom, return when the map settles (HIG Maps)
+2026-12-04 16:25 Maps (HIG): follow Light/Dark, compass appears when the map is turned (tap for north)
+2026-12-04 ratings sync to data-run 1376 (Tripadvisor + extra sources recalculated)
+2026-12-04 16:40 Fixes: Explore no longer jumps to another hotel when you tap a pin (carousel), brandless pins show the full name on two lines, trip planner small flight pill stays under the trip pills
+2026-12-04 ratings sync to data-run 1424 (Tripadvisor + extra sources recalculated)
+2026-12-04 ratings sync to data-run 1520 (checkpoint, Tripadvisor + extra sources recalculated)
+2026-12-04 ratings sync to data-run 1616 (checkpoint, Tripadvisor + extra sources recalculated)
+2026-12-04 ratings sync to data-run 1712 (checkpoint 1617-1712)
+2026-12-04 19:45 Live Activity + widget prep: demo/trip countdown knows when iOS has really closed the card (needs next build to ask, older builds keep the timer), hotel check-in/nights cards get their logo and photo keys, trip planner tidy-ups
+2026-12-04 ratings sync to data-run 1808 (checkpoint 1713-1808)
+2026-12-04 20:00 Home: Top picks and photo-tile hotel names wrap instead of "…", demo trip label wraps, search hint picked by the field's width (new short "Maldives in Jan, Bulgari…" in all languages)
+2026-12-04 20:10 Demo card: new "Demo hotel check-in" row (iPhone) plays a Capella Bangkok check-in on the Lock Screen and Dynamic Island, next to Demo flight; banner names the live demo
+2026-12-04 20:30 No more "…" cut-offs on the Duo: Home trip tile says "7 MONTHS" not "218 D…", film titles show the hook with the hotel names under it, Trips trip name wraps to two lines, flight strip says "LANDS" (city under the time), search hints on Home and Trips fit their bar with no trailing "…" (all languages)
+2026-12-04 20:55 Home trip box + next-flight card: the flight line (TG917 · LHR → BKK · lands 15:00) wraps to 2 lines instead of cutting off with "…" on iPhone 17 Pro
+2026-12-04 ratings sync to data-run 1851 + small Tripadvisor listings (final); Tripadvisor under 20 reviews labelled 'shown for information, not counted'
+2026-12-04 21:06 iPhone Home trip card redesigned (was too busy: map, title, score, flight row, 4 photos): with a flight it now mirrors the flight Live Activity (photo ring, TG917 · DEMO, LHR → BKK, BANGKOK over 15:00 flaps, DEPARTS · 7 MONTHS 21:35, AT HOME 09:00, trip name + 93% STAYODDS); without a flight it's a big trip photo tile with the score, like Score of the Day (all languages)
+2026-12-04 21:27 iPad fixes: Home dark panel shows "Top picks" and hotel names in light text (were dark on dark) and the Score of the Day photo fills its column (no empty gap); Trips stop chips show the full hotel name (no "…"), clock keeps "next day" together; Explore: search hint fits, card locations wrap to 2 lines, "Before book" tab fits (all languages)
+2026-12-04 21:43 Flight trip card (styled like the Live Activity) now on every Home: iPad (on the trip map, replacing the old pass), open Duo, folded Duo and Android tablets; a new install shows the example trip's flight and dates on Home straight away (no need to open the planner first); Map side panel: hotel names, places and 'Full Breakdown' no longer cut off; Compare: curated matchups line and long critic scores wrap
+2026-12-04 21:49 Open Duo / Android tablets: the tall flight card now shows a big photo of the hotel you're checking into instead of empty black; trip map hotel cards show the full name (Capella Bangkok, not Capella Bang…)
+2026-12-04 21:54 iPad Home: the 'Checking in' card now looks like the check-in Live Activity (hotel photo, logo + CHECK-IN, score pill, 'Checking in at', name, date, a dot per night, countdown); the flight card above drops its photo ring so the hotel isn't shown twice (all languages)
+2026-12-04 22:00 Check-in card (styled like the check-in Live Activity) now under the flight card on iPhone and Android phones, and fills the left column on the open Duo, Android tablets and the Pixel Fold (replacing the plain hotel photo); half-open and folded Duo keep just the flight card
+2026-12-04 23:35 No "…" cut-offs: map pin names wrap onto two lines, "Checking live prices" (translated), critic names shortened by whole words, spinners instead of "…"; small trip maps keep Apple's Maps logo and Legal link visible (the Stops bar sits above them and stops before the side panel on iPad); Trips map: flight labels and airport pins no longer pile onto the hotel pins near Bali (they appear as you zoom in)
+2026-12-04 23:50 iPad/iPhone trip globe: a trip spanning half the world (London → Maldives) now opens on the route instead of North America (MapKit dropped an over-wide camera); the map re-aims at the trip each time Trips is opened; Bali flight labels no longer pile up.
+
+2026-12-05 01:30 Map pins without a brand logo show the hotel's name (e.g. Library Samui) instead of the stop number
+2026-12-05 02:11 Sharper hotel brand logos in the app (29 brands incl. Capella, St. Regis, Aman, Fairmont, Mandarin Oriental, Taj)
+2026-12-05 02:35 Starlink notice only for airlines fitted across the whole fleet; BA, Iberia, Aer Lingus and other rolling-out airlines no longer say "Starlink Wi-Fi on some aircraft" on every flight
+2026-12-05 02:55 Video cards on the wide home (Duo/iPad) no longer show view totals (Oliver: a low count looks bad); title and hotel line only
+2026-12-05 03:00 Watch tab: every video and Short shows the hotel(s) in it with photo, StayOdds % and a tap through to the hotel page ("HOTEL IN THIS VIDEO"); Short titles no longer cut with …
+2026-12-05 03:41 Sharper logos: Rosewood, Waldorf Astoria, Auberge, Jumeirah, COMO, Dorchester Collection, Singita
+2026-12-05 03:56 Sharper logos from the brands' own sites: Four Seasons, Ritz-Carlton, Six Senses, One&Only, Park Hyatt, Andaz, Luxury Collection, JW Marriott, EDITION, Conrad, Kempinski, Oberoi, Langham, Peninsula, Belmond, Soneva, Montage and more
+2026-12-05 03:59 Sharper logos: Anantara, Barceló, Viceroy, Nayara, andBeyond, Corinthia
+2026-12-05T11:39:55Z hotel pages: one scroll with grouped sections (Our stay, Key takeaways, Guest ratings with bars, Critics and awards, Plan your stay, Prices); tabs and top buttons removed, nothing removed
+2026-12-05T11:48:36Z Duo home: trip card now the same height as the hotel card beside it
+2026-12-05T11:53:34Z iPad home: trip card stretches to match the card beside it
+2026-12-05T11:57:22Z hotel pages: new grouped-list design (Our stay, Key takeaways, Guest ratings with bars, Critics and awards) as in the mockups; fewer buttons at the top
+2026-12-05T12:01:10Z hotel pages: scores first (our stay only when filmed), one More button instead of six, Map in the side rail; new loading screen (Your Travel Sidekick, from The Uncharted Itinerary on YouTube)
+2026-12-05T12:06:13Z loading screen: white play triangle in the YouTube logo
+2026-12-05T12:21:18Z StayOdds Gap on the photos: chip under the score on home cards, panel in the corner of the hotel page photo
+2026-12-05T12:30:21Z StayOdds Gap panel moves to the top-left of the hotel photo (clear of the side rail); clearer wording; duplicate agreement badges removed
+2026-12-05T12:39:08Z plainer wording on hotel pages and the loading screen (Guests agree; comparison lines; section titles)
+2026-12-05T13:04:23Z translations: about 2,000 more app phrases in all 11 languages
+2026-12-05 14:50 ratings gap-fill (Tripadvisor, Google, Booking.com, Expedia), 6 duplicate hotels merged
+2026-12-05 15:10 36 more duplicate hotels merged
+2026-12-05 15:55 Courtyard Chiang Mai merged
+2026-12-05 16:30 smooth photo fade on Our latest films and Insights tiles (no stripes)
+2026-12-05 16:40 Top StayOdds cards: review count and a small +/- StayOdds Gap mark under the %
+2026-12-05 16:50 flights: ignore an arrival time that makes a short flight land next day
+2026-12-05 16:55 Android book foldables get the Duo Home (map beside Score of the Day, same height); iPad Score of the Day matches the trip column
+2026-12-05 17:20 square foldables keep the side-by-side Home when half-folded
+2026-12-05 18:35 trip planner map: hotel pins are always real map pins (no drifting plates)
+2026-12-05 19:20 trip planner: honest live-price box (no 'Add dates' when dates are set; Aman etc. book on their own site); flight card opens in the strip's place; flight labels no longer collide
+2026-12-05 19:15 Guest ratings: guest % with an agreement strip and one tile per site (mark, score, reviews); replaces the bars
+2026-12-05 19:16 Guest ratings design E (retry after type fix)
+2026-12-05 19:26 trip map: long trips (Japan) no longer slide the camera to Antarctica
+2026-12-05 19:29 guest ratings: real site logos; Verified guests no longer shows the Booking.com mark
+2026-12-05 19:42 hotel page: Dark Mode readable everywhere; score bars become tiles; iPad/Duo photo column and score panel end level (film under the score)
+2026-12-05 19:45 trips planned on stayodds.com open in the app (Open in the app link / QR)
+2026-12-05 20:15 forgiving search (hyphens, small typos); no stray-letter takeaways; bigger guest ratings on iPad
+2026-12-05 20:10 hotel page verdict: brand logo, StayOdds Gap (guests agree / +/-), review-site logos on the Guests tile; one-source hotels show the takeaways instead of repeating the %
+2026-12-05 20:11 verdict card (type fix)
+2026-12-05 20:14 guest ratings strip: logos sit clear of the line with a small tick
+2026-12-05 20:35 closed hotels removed; St Regis Aspen and Seaham Hall Tripadvisor

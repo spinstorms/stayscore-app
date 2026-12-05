@@ -1,0 +1,60 @@
+import { setPendingSharedFile } from '../lib/bookingImportNative';
+import { openDirections } from '../lib/directions';
+import { startNextFlightLive } from '../lib/liveFlight';
+import { importWebTrip } from '../lib/webTripImport';
+
+/**
+ * A booking PDF or screenshot opened with StayOdds ("Open in StayOdds" / Share › StayOdds) arrives as a file link.
+ * It is not a screen, so it is handed to the Trip Planner's booking import instead.
+ */
+export function redirectSystemPath({ path }: { path: string; initial: boolean }): string {
+  try {
+    // The Watch's flight timer (or its notification): put the next flight on the Lock Screen, show the trip
+    if (/^(?:stayodds:\/\/|\/)?live-flight/i.test(path)) {
+      void startNextFlightLive();
+      return '/my-trips';
+    }
+    // A trip planned on stayodds.com ("Open in the app"): the trip is inside the link
+    const tm = path.match(/^(?:stayodds:\/\/|\/)?import-trip\?(?:.*&)?t=([^&]+)/i);
+    if (tm) {
+      importWebTrip(tm[1]);
+      return '/my-trips';
+    }
+    if (/^(file|content):\/\//i.test(path)) {
+      setPendingSharedFile(path);
+      return '/my-trips';
+    }
+    // "Drive there" from a widget, Siri or a Live Activity: open the maps app, and show the hotel underneath
+    const m = path.match(/^(?:stayodds:\/\/|\/)?directions\?(.*)$/i);
+    if (m) {
+      const q: Record<string, string> = {};
+      for (const part of m[1].split('&')) {
+        const [k, v = ''] = part.split('=');
+        if (k) q[decodeURIComponent(k)] = decodeURIComponent(v.replace(/\+/g, ' '));
+      }
+      const lat = Number(q.lat);
+      const lng = Number(q.lng);
+      if (q.lat && q.lng && Number.isFinite(lat) && Number.isFinite(lng)) void openDirections(lat, lng, q.name || undefined);
+      const id = q.id;
+      return id ? `/hotel/${id}` : '/';
+    }
+    // The Drive widget (and older widgets) hand over an Apple Maps link ("maps://?daddr=lat,lng&q=Hotel").
+    // iOS opens StayOdds with it, and the router used to read q= as a search. Go straight to the maps app instead.
+    if (/^maps:|maps\.apple\.com|[?&]daddr=/i.test(path)) {
+      const qs = path.includes('?') ? path.slice(path.indexOf('?') + 1) : '';
+      const q: Record<string, string> = {};
+      for (const part of qs.split('&')) {
+        const [k, v = ''] = part.split('=');
+        if (k) q[decodeURIComponent(k)] = decodeURIComponent(v.replace(/\+/g, ' '));
+      }
+      const [la, ln] = (q.daddr || q.ll || '').split(',');
+      const lat = Number(la);
+      const lng = Number(ln);
+      if (la && ln && Number.isFinite(lat) && Number.isFinite(lng)) void openDirections(lat, lng, q.q || undefined);
+      return '/my-trips';
+    }
+  } catch {
+    // fall through to normal routing
+  }
+  return path;
+}

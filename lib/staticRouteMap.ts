@@ -1,0 +1,141 @@
+import type { Hotel } from './types';
+
+const CARTO_KEY = 'cb1_5db3_1_c3957b21042bb79553569521';
+
+export interface RouteMapTile {
+  key: string;
+  url: string;
+  left: number;
+  top: number;
+  size: number;
+}
+
+export interface RouteMapPin {
+  id: string;
+  stopNumber: number;
+  location: string;
+  x: number;
+  y: number;
+}
+
+export interface RouteMapSegment {
+  key: string;
+  cx: number;
+  cy: number;
+  length: number;
+  angleDeg: number;
+}
+
+export interface StaticRouteMapLayout {
+  tiles: RouteMapTile[];
+  pins: RouteMapPin[];
+  segments: RouteMapSegment[];
+}
+
+function latToTileY(lat: number, z: number): number {
+  const rad = (lat * Math.PI) / 180;
+  return ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * Math.pow(2, z);
+}
+
+function lngToTileX(lng: number, z: number): number {
+  return ((lng + 180) / 360) * Math.pow(2, z);
+}
+
+/**
+ * Pure Web Mercator tile & pin layout calculator for embedding real Carto Voyager
+ * route maps inside ViewShot PNG export cards (capturable on iOS & Android without
+ * native map blank-capture glitches).
+ */
+export function buildStaticRouteMapLayout(
+  stops: Hotel[],
+  width: number,
+  height: number
+): StaticRouteMapLayout | null {
+  const geo = stops
+    .map((h, idx) => ({ hotel: h, stopNumber: idx + 1 }))
+    .filter(
+      (s) =>
+        typeof s.hotel.lat === 'number' &&
+        typeof s.hotel.lng === 'number' &&
+        Number.isFinite(s.hotel.lat) &&
+        Number.isFinite(s.hotel.lng)
+    );
+  if (!geo.length || width <= 0 || height <= 0) return null;
+
+  const lats = geo.map((s) => s.hotel.lat);
+  const lngs = geo.map((s) => s.hotel.lng);
+  const minLat = Math.min(...lats);
+  const maxLat = Math.max(...lats);
+  const minLng = Math.min(...lngs);
+  const maxLng = Math.max(...lngs);
+  const cLat = (minLat + maxLat) / 2;
+  const cLng = (minLng + maxLng) / 2;
+  const spanLat = Math.max(0.18, (maxLat - minLat) * 1.48);
+  const spanLng = Math.max(0.24, (maxLng - minLng) * 1.48);
+
+  const TILE = 180;
+  let z = 9;
+  if (geo.length > 1) {
+    for (let cand = 11; cand >= 2; cand--) {
+      const pxX = (lngToTileX(cLng + spanLng / 2, cand) - lngToTileX(cLng - spanLng / 2, cand)) * TILE;
+      const pxY = Math.abs(latToTileY(cLat - spanLat / 2, cand) - latToTileY(cLat + spanLat / 2, cand)) * TILE;
+      if (pxX <= width * 0.84 && pxY <= height * 0.78) {
+        z = cand;
+        break;
+      }
+      z = cand;
+    }
+  } else {
+    z = 9;
+  }
+
+  const cxT = lngToTileX(cLng, z);
+  const cyT = latToTileY(cLat, z);
+  const nTiles = Math.pow(2, z);
+  const tMinX = Math.floor(cxT - width / (2 * TILE)) - 1;
+  const tMaxX = Math.ceil(cxT + width / (2 * TILE)) + 1;
+  const tMinY = Math.max(0, Math.floor(cyT - height / (2 * TILE)) - 1);
+  const tMaxY = Math.min(nTiles - 1, Math.ceil(cyT + height / (2 * TILE)) + 1);
+
+  const tiles: RouteMapTile[] = [];
+  for (let tx = tMinX; tx <= tMaxX; tx++) {
+    for (let ty = tMinY; ty <= tMaxY; ty++) {
+      const wrapX = ((tx % nTiles) + nTiles) % nTiles;
+      tiles.push({
+        key: `${z}-${tx}-${ty}`,
+        url: `https://basemaps.cartocdn.com/rastertiles/voyager/${z}/${wrapX}/${ty}@2x.png?key=${CARTO_KEY}`,
+        left: width / 2 + (tx - cxT) * TILE,
+        top: height / 2 + (ty - cyT) * TILE,
+        size: TILE + 1,
+      });
+    }
+  }
+
+  const pins: RouteMapPin[] = geo.map((s) => ({
+    id: `${s.hotel.id}-${s.stopNumber}`,
+    stopNumber: s.stopNumber,
+    location: s.hotel.location,
+    x: width / 2 + (lngToTileX(s.hotel.lng, z) - cxT) * TILE,
+    y: height / 2 + (latToTileY(s.hotel.lat, z) - cyT) * TILE,
+  }));
+
+  const segments: RouteMapSegment[] = [];
+  for (let i = 0; i < pins.length - 1; i++) {
+    const a = pins[i];
+    const b = pins[i + 1];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const length = Math.hypot(dx, dy);
+    if (length > 2) {
+      segments.push({
+        key: `seg-${i}`,
+        cx: (a.x + b.x) / 2,
+        cy: (a.y + b.y) / 2,
+        length,
+        angleDeg: (Math.atan2(dy, dx) * 180) / Math.PI,
+      });
+    }
+  }
+
+  return { tiles, pins, segments };
+}

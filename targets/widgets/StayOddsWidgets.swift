@@ -1,0 +1,1986 @@
+import AppIntents
+import SwiftUI
+import UIKit
+import WidgetKit
+
+// MARK: - Brand Palette & Bundled Artwork Loader
+private enum Brand {
+  static let espresso = Color(red: 0.114, green: 0.098, blue: 0.086)
+  static let coral = Color(red: 0.910, green: 0.314, blue: 0.102)
+  static let apricot = Color(red: 1.0, green: 0.549, blue: 0.353)
+  static let sand = Color(red: 0.980, green: 0.965, blue: 0.941)
+  static let amber = Color(red: 1.0, green: 0.769, blue: 0.361) // #FFC45C, the flap amber in the mock-ups
+}
+
+private func loadBundleUIImage(_ name: String, ext: String) -> UIImage? {
+  guard let path = Bundle.main.path(forResource: name, ofType: ext) else { return nil }
+  return UIImage(contentsOfFile: path)
+}
+
+private struct StayOddsLogoMark: View {
+  var light: Bool = true
+  var height: CGFloat = 14
+  // no logo in widgets (Oliver 4 Dec 15:48): the design itself says StayOdds
+  var body: some View { EmptyView() }
+}
+
+private struct ResortArtworkBackdrop: View {
+  let imageName: String
+  var topOpacity: Double = 0.38
+  var bottomOpacity: Double = 0.84
+
+  var body: some View {
+    ZStack {
+      Brand.espresso
+      if let uiImg = loadBundleUIImage(imageName, ext: "jpg") {
+        Image(uiImage: uiImg)
+          .resizable()
+          .keepColoursWhenTinted()
+          .aspectRatio(contentMode: .fill)
+      }
+      LinearGradient(
+        colors: [
+          Color.black.opacity(topOpacity),
+          Color.black.opacity(0.42),
+          Color.black.opacity(bottomOpacity),
+        ],
+        startPoint: .top,
+        endPoint: .bottom
+      )
+    }
+  }
+}
+
+/// Hotel photo (saved by the app), else the destination's picture (Bali hotels show Bali), else the default artwork.
+private struct PhotoBackdrop: View {
+  let imageKey: String?
+  let regionKey: String?
+  // no stand-in beach: hotel photo, then its own country or region photo, else the plain brand colour (Oliver 4 Dec)
+  var fallback: String? = nil
+  var topOpacity: Double = 0.30
+  var bottomOpacity: Double = 0.86
+
+  var body: some View {
+    ZStack {
+      Brand.espresso
+      if let img = SharedArtwork.picture(imageKey: imageKey, regionKey: regionKey, fallback: fallback) {
+        // Color.clear takes the space it is given; the photo fills it and is clipped, so a photo's own size
+        // can never stretch the widget's layout
+        Color.clear
+          .overlay(
+            Image(uiImage: img)
+              .resizable()
+              .keepColoursWhenTinted()
+              .aspectRatio(contentMode: .fill)
+          )
+          .clipped()
+        // a soft blur fading in over the lower half, where the text sits, so it reads without any panel behind it;
+        // the top of the photo stays sharp (Oliver 4 Dec)
+        Color.clear
+          .overlay(
+            Image(uiImage: img)
+              .resizable()
+              .keepColoursWhenTinted()
+              .aspectRatio(contentMode: .fill)
+              .blur(radius: 5, opaque: true)
+          )
+          .clipped()
+          .mask(LinearGradient(stops: [.init(color: .clear, location: 0.38), .init(color: .black, location: 0.72)], startPoint: .top, endPoint: .bottom))
+      }
+      // as in the mock-ups: shade at the top and bottom where the text sits, the photo left clear through the middle
+      LinearGradient(
+        stops: [.init(color: .black.opacity(topOpacity), location: 0), .init(color: .black.opacity(0.12), location: 0.42),
+                .init(color: .black.opacity(bottomOpacity), location: 1)],
+        startPoint: .top,
+        endPoint: .bottom
+      )
+    }
+  }
+}
+
+/// The hotel brand's own logo, straight on the photo (HIG: no container); on a light widget it keeps its colours.
+private struct BrandLogoChip: View {
+  let logoKey: String?
+  var height: CGFloat = 20
+  var onPhoto: Bool = true
+
+  var body: some View {
+    if let img = SharedArtwork.logo(logoKey) {
+      BareMark(image: img, height: height, onPhoto: onPhoto)
+    }
+  }
+}
+
+private func pct(_ v: Int?) -> String { v.map { "\($0)%" } ?? "—" }
+
+/// Time to go, worded to fit (Oliver 4 Dec): three flaps of days ("218") read badly and pushed the label to
+/// "DAY S...", so past 99 days it counts months ("7" "MONTHS TO GO"), then days once it's under 100.
+private struct ToGo {
+  let value: String, unit: String, short: String
+  init(days: Int) {
+    if days > 99 {
+      let m = max(4, Int((Double(days) / 30.44).rounded()))
+      value = "\(m)"; unit = "MONTHS"; short = "\(m)mo"
+    } else {
+      value = "\(days)"; unit = days == 1 ? "DAY" : "DAYS"; short = "\(days)d"
+    }
+  }
+  var label: String { "\(unit) TO GO" }
+  var phrase: String { unit == "MONTHS" ? "In \(value) months" : "In \(value) \(unit == "DAY" ? "day" : "days")" }
+}
+
+// MARK: - Tinted and Clear Home Screens (iOS 18+): the system turns every shape and picture into a single
+// tint, so coloured pills became blank white blocks and logos white squares. Pictures keep their own colours,
+// and filled pills become outlined ones, so text stays readable in every Home Screen style.
+extension Image {
+  @ViewBuilder func keepColoursWhenTinted() -> some View {
+    if #available(iOS 18.0, *) {
+      self.widgetAccentedRenderingMode(.fullColor)
+    } else {
+      self
+    }
+  }
+}
+
+enum FillShape { case capsule, circle, rounded(CGFloat) }
+
+struct AccentSafeFill: ViewModifier {
+  @Environment(\.widgetRenderingMode) private var mode
+  let color: Color
+  let shape: FillShape
+
+  func body(content: Content) -> some View {
+    if mode == .fullColor {
+      switch shape {
+      case .capsule: content.background(color, in: Capsule())
+      case .circle: content.background(color, in: Circle())
+      case .rounded(let r): content.background(color, in: RoundedRectangle(cornerRadius: r))
+      }
+    } else {
+      switch shape {
+      case .capsule: content.overlay(Capsule().stroke(Color.white.opacity(0.7), lineWidth: 1))
+      case .circle: content.overlay(Circle().stroke(Color.white.opacity(0.7), lineWidth: 1))
+      case .rounded(let r): content.overlay(RoundedRectangle(cornerRadius: r).stroke(Color.white.opacity(0.7), lineWidth: 1))
+      }
+    }
+  }
+}
+
+
+
+// MARK: - C+ style (4 Dec 2026): destination photo, departures-board amber split-flaps for TIMES only (scores stay in
+// bold StayOdds type), dark glass panels, StayOdds key + wordmark, white logo plates.
+private enum CPlus {
+  static let amber = Color(red: 1.0, green: 0.769, blue: 0.361)
+  static let flapBg = Color(red: 0.082, green: 0.090, blue: 0.106)
+}
+
+/// Split-flap characters (times, days to go, minutes): dark tile, hinge line, amber glow. Tinted Home Screens get plain amber text.
+private struct WFlap: View {
+  @Environment(\.widgetRenderingMode) private var mode
+  let text: String
+  var size: CGFloat = 18
+  var body: some View {
+    if mode != .fullColor {
+      Text(text).font(.system(size: size * 1.1, weight: .heavy, design: .monospaced))
+    } else {
+      HStack(spacing: size * 0.12) {
+        ForEach(Array(text.enumerated()), id: \.offset) { _, ch in
+          if ch == ":" || ch == " " || ch == "." {
+            Text(String(ch)).font(.system(size: size * 0.9, weight: .heavy, design: .monospaced)).foregroundStyle(CPlus.amber)
+          } else {
+            ZStack {
+              RoundedRectangle(cornerRadius: size * 0.2).fill(CPlus.flapBg)
+              VStack(spacing: 0) { Color.white.opacity(0.06); Color.black.opacity(0.45) }
+                .clipShape(RoundedRectangle(cornerRadius: size * 0.2))
+              Rectangle().fill(Color.black.opacity(0.75)).frame(height: max(1, size * 0.05))
+              Text(String(ch)).font(.system(size: size, weight: .heavy, design: .monospaced))
+                .foregroundStyle(CPlus.amber)
+                .shadow(color: CPlus.amber.opacity(0.55), radius: size * 0.28)
+            }
+            .frame(width: size * 0.95, height: size * 1.35)
+          }
+        }
+      }
+      .accessibilityLabel(text)
+    }
+  }
+}
+
+/// No mark at all (Oliver 4 Dec 15:48, "neat and tidy"): HIG says a widget seldom needs its logo, and the photos,
+/// amber flaps and orange scores already say StayOdds. Kept as a type so the layouts stay unchanged.
+private struct CPlusMark: View {
+  var size: CGFloat = 12
+  var wordmark: Bool = true
+  var body: some View { EmptyView() }
+}
+
+private struct StayOddsKeyMark: View {
+  var size: CGFloat = 16
+  var body: some View {
+    if let key = loadBundleUIImage("stayodds-key", ext: "png") {
+      Image(uiImage: key).resizable().keepColoursWhenTinted().scaledToFit()
+        .frame(width: size, height: size)
+        .shadow(color: .black.opacity(0.35), radius: 2)
+        .accessibilityLabel("StayOdds")
+    } else {
+      Image(systemName: "key.fill").font(.system(size: size * 0.8, weight: .bold)).foregroundStyle(Brand.coral)
+    }
+  }
+}
+
+private extension View {
+  /// Was a dark glass panel behind each block (C+). The "Apple way" mock-ups put text straight on the photo, which
+  /// reads cleaner (Oliver 4 Dec), so now it's only a soft shadow under the text for legibility; the backdrop's own
+  /// gradient does the rest.
+  func cplusPanel(_ radius: CGFloat = 12) -> some View {
+    self.shadow(color: .black.opacity(0.55), radius: 3, y: 1)
+  }
+
+  /// CarPlay (and other places that remove widget backgrounds) still get the destination photo, drawn as content.
+  func photoWhenBackgroundRemoved(imageKey: String?, regionKey: String?, fallback: String? = nil,
+                                  top: Double = 0.35, bottom: Double = 0.85, enabled: Bool = true) -> some View {
+    modifier(PhotoWhenBackgroundRemoved(imageKey: imageKey, regionKey: regionKey, fallback: fallback, top: top, bottom: bottom, enabled: enabled))
+  }
+}
+
+private struct PhotoWhenBackgroundRemoved: ViewModifier {
+  @Environment(\.showsWidgetContainerBackground) private var shows
+  @Environment(\.widgetRenderingMode) private var mode
+  let imageKey: String?
+  let regionKey: String?
+  let fallback: String?
+  let top: Double
+  let bottom: Double
+  let enabled: Bool
+  func body(content: Content) -> some View {
+    if enabled && !shows && mode == .fullColor {
+      content.background(
+        PhotoBackdrop(imageKey: imageKey, regionKey: regionKey, fallback: fallback, topOpacity: top, bottomOpacity: bottom)
+          .clipShape(ContainerRelativeShape())
+      )
+    } else {
+      content
+    }
+  }
+}
+
+private func legLine(_ leg: WidgetFlightSnapshot) -> String {
+  [leg.flightCode == leg.modeLabel ? nil : leg.flightCode, leg.route].compactMap { $0 }.joined(separator: " · ")
+}
+
+// MARK: - 1. Trip Countdown & Itinerary Widget (Smart Stack High Priority when <= 7 days)
+struct TripCountdownEntry: TimelineEntry {
+  let date: Date
+  let trip: WidgetTripSnapshot?
+  let relevance: TimelineEntryRelevance?
+  var nextLeg: WidgetFlightSnapshot? = nil
+  /// which of the user's trips is showing (flip with the ‹ › buttons) and how many there are
+  var index: Int = 0
+  var total: Int = 1
+}
+
+/// The trip the Trip widget shows: the one picked with ‹ ›, else the next upcoming trip.
+func tripCountdownEntry(_ snap: StayOddsWidgetSnapshot) -> TripCountdownEntry {
+  let all = snap.allTrips
+  let saved = UserDefaults(suiteName: "group.com.stayodds.app")?.integer(forKey: "stayodds_widget_trip_idx") ?? 0
+  let idx = all.isEmpty ? 0 : ((saved % all.count) + all.count) % all.count
+  let trip = all.isEmpty ? snap.upcomingTrip : all[idx]
+  let rel: TimelineEntryRelevance? = (trip?.isUrgent == true) ? TimelineEntryRelevance(score: 100) : TimelineEntryRelevance(score: 25)
+  // the next leg belongs to the upcoming trip only
+  let leg = (trip?.id == snap.upcomingTrip?.id) ? snap.nextLeg : nil
+  return TripCountdownEntry(date: Date(), trip: trip, relevance: rel, nextLeg: leg, index: idx, total: max(all.count, 1))
+}
+
+@available(iOS 17.0, *)
+struct CycleTripIntent: AppIntent {
+  static var title: LocalizedStringResource = "Show Another Trip"
+  static var description = IntentDescription("Flip between your StayOdds trips on the Home Screen.")
+
+  @Parameter(title: "Step")
+  var step: Int
+
+  init() { self.step = 1 }
+  init(step: Int) { self.step = step }
+
+  func perform() async throws -> some IntentResult {
+    let count = SnapshotStore.load().allTrips.count
+    guard count > 1 else { return .result() }
+    let defaults = UserDefaults(suiteName: "group.com.stayodds.app")
+    let current = defaults?.integer(forKey: "stayodds_widget_trip_idx") ?? 0
+    defaults?.set(((current + step) % count + count) % count, forKey: "stayodds_widget_trip_idx")
+    WidgetCenter.shared.reloadTimelines(ofKind: "TripCountdownWidget")
+    return .result()
+  }
+}
+
+/// "‹ 2/3 ›" for flipping trips; hidden when there is only one trip.
+struct TripFlipper: View {
+  let index: Int
+  let total: Int
+  var body: some View {
+    if total > 1 {
+      HStack(spacing: 4) {
+        Button(intent: CycleTripIntent(step: -1)) {
+          Image(systemName: "chevron.left").font(.system(size: 11, weight: .black))
+        }.buttonStyle(.plain)
+        Text("\(index + 1)/\(total)").font(.system(size: 11, weight: .heavy, design: .rounded))
+        Button(intent: CycleTripIntent(step: 1)) {
+          Image(systemName: "chevron.right").font(.system(size: 11, weight: .black))
+        }.buttonStyle(.plain)
+      }
+      .foregroundStyle(.white)
+      .padding(.horizontal, 7).padding(.vertical, 3)
+      .background(Color.black.opacity(0.45), in: Capsule())
+    }
+  }
+}
+
+struct TripCountdownProvider: TimelineProvider {
+  func placeholder(in context: Context) -> TripCountdownEntry {
+    TripCountdownEntry(date: Date(), trip: StayOddsWidgetSnapshot.placeholder.upcomingTrip, relevance: TimelineEntryRelevance(score: 100))
+  }
+
+  func getSnapshot(in context: Context, completion: @escaping (TripCountdownEntry) -> Void) {
+    completion(tripCountdownEntry(SnapshotStore.load()))
+  }
+
+  func getTimeline(in context: Context, completion: @escaping (Timeline<TripCountdownEntry>) -> Void) {
+    let entry = tripCountdownEntry(SnapshotStore.load())
+    let next = Calendar.current.date(byAdding: .hour, value: 3, to: Date()) ?? Date().addingTimeInterval(10800)
+    completion(Timeline(entries: [entry], policy: .after(next)))
+  }
+}
+
+/// The trip countdown's number with no plate behind it (Oliver 4 Dec): big white digits straight on the photo with a soft
+/// shadow, so the hotel shows through. The departures-board flaps stay on the flight widgets, where they mean "flight".
+struct BareCount: View {
+  let text: String
+  var size: CGFloat
+  var body: some View {
+    Text(text)
+      .font(.system(size: size, weight: .black, design: .rounded))
+      .foregroundStyle(.white)
+      .monospacedDigit()
+      .shadow(color: .black.opacity(0.55), radius: 3, y: 1)
+      .lineLimit(1).fixedSize()
+  }
+}
+
+struct TripCountdownWidgetView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: TripCountdownEntry
+
+  var body: some View {
+    Group {
+      switch family {
+      case .accessoryCircular:
+        ZStack {
+          AccessoryWidgetBackground()
+          VStack(spacing: 1) {
+            Text(entry.trip?.daysUntil.map { ToGo(days: $0).short } ?? "\(entry.trip?.stopCount ?? 0)")
+              .font(.system(size: 16, weight: .black, design: .rounded))
+            Text(entry.trip?.daysUntil != nil ? "TRIP" : "STOPS")
+              .font(.system(size: 11, weight: .bold))
+          }
+        }
+      case .accessoryRectangular:
+        VStack(alignment: .leading, spacing: 2) {
+          Text("STAYODDS TRIP").font(.system(size: 11, weight: .heavy)).foregroundStyle(.secondary)
+          Text(entry.trip?.name ?? "Plan a Trip").font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+          if let days = entry.trip?.daysUntil {
+            Text("\(ToGo(days: days).phrase) · \(entry.trip?.stopCount ?? 0) stops").font(.system(size: 11))
+          } else {
+            Text("\(entry.trip?.stopCount ?? 0) luxury stops").font(.system(size: 11))
+          }
+        }
+      case .systemMedium:
+        VStack(alignment: .leading, spacing: 8) {
+          HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 3) {
+              CPlusMark(size: 11)
+              Text(entry.trip?.name ?? "Plan Your Trip")
+                .font(.system(size: 17, weight: .black))
+                .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
+                .lineLimit(1).minimumScaleFactor(0.7)
+            }
+            Spacer()
+            TripFlipper(index: entry.index, total: entry.total)
+            if let days = entry.trip?.daysUntil {
+              VStack(alignment: .trailing, spacing: 3) {
+                BareCount(text: ToGo(days: days).value, size: 32)
+                ViewThatFits(in: .horizontal) {
+                  Text(ToGo(days: days).label)
+                  Text(ToGo(days: days).unit)
+                }
+                .font(.system(size: 11, weight: .heavy)).foregroundStyle(CPlus.amber).lineLimit(1).minimumScaleFactor(0.7)
+              }
+            }
+          }
+          Spacer(minLength: 2)
+          if let stops = entry.trip?.stops.prefix(3), !stops.isEmpty {
+            VStack(spacing: 4) {
+              ForEach(Array(stops.enumerated()), id: \.element.id) { idx, stop in
+                HStack(spacing: 6) {
+                  Text("\(idx + 1)").font(.system(size: 11, weight: .black)).foregroundStyle(Brand.espresso)
+                    .frame(width: 15, height: 15).modifier(AccentSafeFill(color: Brand.apricot, shape: .circle))
+                  Text(stop.name).font(.system(size: 12, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                  Spacer()
+                  if let odds = stop.stayOdds {
+                    Text("\(odds)%").font(.system(size: 11, weight: .black)).foregroundStyle(Brand.apricot)
+                  }
+                }
+              }
+            }
+            .padding(.horizontal, 8).padding(.vertical, 6)
+            .cplusPanel(10)
+          }
+        }
+        .padding(14)
+        .photoWhenBackgroundRemoved(imageKey: entry.trip?.imageKey, regionKey: entry.trip?.regionKey)
+        .containerBackground(for: .widget) {
+          PhotoBackdrop(imageKey: entry.trip?.imageKey, regionKey: entry.trip?.regionKey, topOpacity: 0.42, bottomOpacity: 0.86)
+        }
+      case .systemLarge:
+        VStack(alignment: .leading, spacing: 8) {
+          HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 3) {
+              CPlusMark(size: 11)
+              Text(entry.trip?.name ?? "Plan Your Trip")
+                .font(.system(size: 19, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+              if let start = entry.trip?.startLabel {
+                Text(start).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
+              }
+              TripFlipper(index: entry.index, total: entry.total)
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 2) {
+              if let score = entry.trip?.tripScore {
+                Text("\(score)%").font(.system(size: 26, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot)
+                Text("TRIP SCORE").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white.opacity(0.85))
+              }
+              if let days = entry.trip?.daysUntil {
+                HStack(spacing: 5) {
+                  BareCount(text: ToGo(days: days).value, size: 22)
+                  Text(ToGo(days: days).unit).font(.system(size: 11, weight: .heavy)).foregroundStyle(CPlus.amber)
+                }
+              }
+            }
+          }
+          Spacer(minLength: 2)
+          VStack(spacing: 5) {
+            ForEach(Array((entry.trip?.stops ?? []).prefix(4).enumerated()), id: \.element.id) { idx, stop in
+              HStack(spacing: 7) {
+                Text("\(idx + 1)").font(.system(size: 11, weight: .black)).foregroundStyle(Brand.espresso)
+                  .frame(width: 16, height: 16).modifier(AccentSafeFill(color: Brand.apricot, shape: .circle))
+                VStack(alignment: .leading, spacing: 0) {
+                  // never "The St. Regis Bali Re…" (Oliver: no truncation): one line if it fits, otherwise two smaller lines
+                  ViewThatFits(in: .horizontal) {
+                    Text(stop.name).font(.system(size: 12.5, weight: .bold)).lineLimit(1).fixedSize()
+                    Text(stop.name).font(.system(size: 11, weight: .bold)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                  }
+                  .foregroundStyle(.white)
+                  Text([stop.checkInLabel, "\(stop.nights)n", stop.location].compactMap { $0 }.joined(separator: " · "))
+                    .font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                Spacer()
+                BrandLogoChip(logoKey: stop.logoKey, height: 18)
+                Text(pct(stop.stayOdds)).font(.system(size: 12, weight: .black)).foregroundStyle(Brand.apricot)
+              }
+            }
+          }
+          .padding(8)
+          .cplusPanel(12)
+          if let leg = entry.nextLeg {
+            VStack(alignment: .leading, spacing: 2) {
+              HStack(spacing: 6) {
+                if SharedArtwork.logo(leg.airlineLogoKey) != nil {
+                  FlightLogoStrip(airlineKey: leg.airlineLogoKey, aircraftKey: nil, aircraft: nil, height: 14)
+                } else {
+                  Image(systemName: leg.symbolName).font(.system(size: 12, weight: .bold)).foregroundStyle(Brand.apricot)
+                }
+                // reworded to fit, never "...": "NEXT · TG917 · LHR → BKK", then without "NEXT", then just the route
+                ViewThatFits(in: .horizontal) {
+                  Text("NEXT · \(legLine(leg))")
+                  Text(legLine(leg))
+                  Text(leg.route)
+                }
+                .font(.system(size: 11, weight: .bold)).foregroundStyle(.white).lineLimit(1)
+                Spacer(minLength: 4)
+                if let d = leg.departureDate, d > entry.date {
+                  // "in 7mo" / "in 40d" rather than the system's long "7 mths, 5 days"; a live timer on the day itself
+                  let days = Calendar.current.dateComponents([.day], from: entry.date, to: d).day ?? 0
+                  Group {
+                    if days >= 1 { Text("in \(ToGo(days: days).short)") } else { Text(d, style: .relative) }
+                  }
+                  .font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot).lineLimit(1).fixedSize()
+                } else if let when = leg.dateLabel {
+                  Text(when).font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.85))
+                }
+              }
+              if let landing = leg.landingLine {
+                Text(landing).font(.system(size: 11, weight: .bold)).foregroundStyle(Brand.apricot).lineLimit(1).minimumScaleFactor(0.7)
+              }
+            }
+            .padding(.horizontal, 8).padding(.vertical, 6)
+            .cplusPanel(10)
+          }
+          if let top = entry.trip?.topRated {
+            HStack(spacing: 6) {
+              Text("TOP-RATED IN \(top.country.uppercased())").font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot)
+              // the full hotel name over two lines rather than "Siri Sala Private Thai…"
+              Text(top.name).font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+                .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+              Spacer()
+              Text(pct(top.stayOdds)).font(.system(size: 11, weight: .black)).foregroundStyle(.white)
+            }
+            .padding(.horizontal, 8).padding(.vertical, 6)
+            .cplusPanel(10)
+          }
+        }
+        .padding(14)
+        .photoWhenBackgroundRemoved(imageKey: entry.trip?.imageKey, regionKey: entry.trip?.regionKey)
+        .containerBackground(for: .widget) {
+          PhotoBackdrop(imageKey: entry.trip?.imageKey, regionKey: entry.trip?.regionKey, topOpacity: 0.40, bottomOpacity: 0.80)
+        }
+      case .accessoryInline:
+        if let leg = entry.nextLeg, let d = leg.departureDate, d > entry.date {
+          Label("\(leg.modeLabel) \(leg.flightCode) \(d.formatted(date: .omitted, time: .shortened))", systemImage: leg.symbolName)
+        } else if let days = entry.trip?.daysUntil {
+          Label("\(ToGo(days: days).short) · \(entry.trip?.name ?? "StayOdds trip")", systemImage: "airplane")
+        } else {
+          Label(entry.trip?.name ?? "StayOdds", systemImage: "suitcase")
+        }
+      default: // systemSmall (also StandBy and CarPlay)
+        // "7 MONTHS TO GO" / "12 DAYS TO GO" read as one line on a departures board: the flaps, then the words stacked
+        // beside them, so nothing is ever cut to "..." (Oliver 4 Dec); trip arrows alone on the top row
+        VStack(alignment: .leading, spacing: 6) {
+          HStack(spacing: 4) {
+            if entry.trip?.daysUntil == nil {
+              Text("\(entry.trip?.stopCount ?? 0) STOPS").font(.system(size: 12, weight: .heavy)).foregroundStyle(CPlus.amber).lineLimit(1)
+            }
+            Spacer(minLength: 2)
+            TripFlipper(index: entry.index, total: entry.total)
+          }
+          Spacer(minLength: 0)
+          if let days = entry.trip?.daysUntil {
+            // The words never get cut to "TO..." (Oliver's iPhone, 5 Dec): try the big count first, then a smaller
+            // count, then the words on their own line under the count.
+            let words = VStack(alignment: .leading, spacing: 0) {
+              Text(ToGo(days: days).unit)
+              Text("TO GO")
+            }
+            .font(.system(size: 12, weight: .heavy)).foregroundStyle(CPlus.amber).lineLimit(1).fixedSize()
+            ViewThatFits(in: .horizontal) {
+              HStack(alignment: .center, spacing: 6) { BareCount(text: ToGo(days: days).value, size: 38); words }
+              HStack(alignment: .center, spacing: 5) { BareCount(text: ToGo(days: days).value, size: 30); words }
+              VStack(alignment: .leading, spacing: 0) {
+                BareCount(text: ToGo(days: days).value, size: 34)
+                Text(ToGo(days: days).label)
+                  .font(.system(size: 12, weight: .heavy)).foregroundStyle(CPlus.amber).lineLimit(1).minimumScaleFactor(0.85)
+              }
+            }
+          }
+          Text(entry.trip?.name ?? "Plan a Trip")
+            .font(.system(size: 15, weight: .black))
+            .foregroundStyle(.white)
+            .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
+            .lineLimit(2)
+            .minimumScaleFactor(0.7)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .photoWhenBackgroundRemoved(imageKey: entry.trip?.imageKey, regionKey: entry.trip?.regionKey)
+        .containerBackground(for: .widget) {
+          PhotoBackdrop(imageKey: entry.trip?.imageKey, regionKey: entry.trip?.regionKey, topOpacity: 0.35, bottomOpacity: 0.85)
+        }
+      }
+    }
+    .widgetURL(URL(string: entry.trip?.deepLink ?? "stayodds://trips"))
+  }
+}
+
+struct TripCountdownWidget: Widget {
+  let kind = "TripCountdownWidget"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: TripCountdownProvider()) { entry in
+      TripCountdownWidgetView(entry: entry)
+    }
+    .configurationDisplayName("Trip Countdown")
+    .description("See your next trip: days to go, each stop's score, the next flight or transfer, and the top hotel there.")
+    .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular, .accessoryInline])
+    // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
+    .containerBackgroundRemovable(false)
+  }
+}
+
+// MARK: - 2. Pinned Hotel Scorecard Widget (AppIntent Configurable)
+@available(iOS 17.0, *)
+struct HotelAppEntity: AppEntity {
+  let id: String
+  let name: String
+  let location: String
+  static var typeDisplayRepresentation: TypeDisplayRepresentation = "Shortlisted Hotel"
+  static var defaultQuery = HotelEntityQuery()
+  var displayRepresentation: DisplayRepresentation {
+    DisplayRepresentation(title: "\(name)", subtitle: "\(location)")
+  }
+}
+
+@available(iOS 17.0, *)
+struct HotelEntityQuery: EntityQuery {
+  func entities(for identifiers: [String]) async throws -> [HotelAppEntity] {
+    SnapshotStore.load().shortlist
+      .filter { identifiers.contains($0.id) }
+      .map { HotelAppEntity(id: $0.id, name: $0.name, location: $0.country) }
+  }
+  func suggestedEntities() async throws -> [HotelAppEntity] {
+    SnapshotStore.load().shortlist.map { HotelAppEntity(id: $0.id, name: $0.name, location: $0.country) }
+  }
+  /// A newly added Hotel Score widget takes the newest pinned hotel that no other Hotel Score widget shows yet,
+  /// so adding 5 widgets gives 5 different pinned hotels without editing each one.
+  func defaultResult() async -> HotelAppEntity? {
+    let snap = SnapshotStore.load()
+    let list = snap.shortlist
+    var used = Set<String>()
+    // iOS 18+: skip hotels other Hotel Score widgets already show. Older iOS: the newest pinned hotel.
+    if #available(iOS 18.0, *) {
+      if let configs = try? await WidgetCenter.shared.currentConfigurations() {
+        for c in configs where c.kind == "PinnedHotelWidget" {
+          if let intent: SelectHotelIntent = c.widgetConfigurationIntent(of: SelectHotelIntent.self), let id = intent.hotel?.id {
+            used.insert(id)
+          }
+        }
+      }
+    }
+    let pinned = snap.pinnedIds ?? []
+    let pick = pinned.first(where: { id in !used.contains(id) && list.contains(where: { $0.id == id }) })
+      .flatMap { id in list.first(where: { $0.id == id }) }
+      ?? list.first(where: { !used.contains($0.id) })
+      ?? list.first
+    return pick.map { HotelAppEntity(id: $0.id, name: $0.name, location: $0.country) }
+  }
+}
+
+@available(iOS 17.0, *)
+enum WidgetLook: String, AppEnum {
+  case photo, light, dark, minimal
+  static var typeDisplayRepresentation: TypeDisplayRepresentation = "Style"
+  static var caseDisplayRepresentations: [WidgetLook: DisplayRepresentation] = [
+    .photo: "Photo",
+    .light: "Light",
+    .dark: "Dark",
+    .minimal: "Minimal",
+  ]
+}
+
+@available(iOS 17.0, *)
+struct SelectHotelIntent: WidgetConfigurationIntent {
+  static var title: LocalizedStringResource = "Pinned Hotel"
+  static var description = IntentDescription("Choose a shortlisted hotel and a style for this widget.")
+  @Parameter(title: "Hotel")
+  var hotel: HotelAppEntity?
+  @Parameter(title: "Style", default: .photo)
+  var style: WidgetLook
+}
+
+@available(iOS 17.0, *)
+struct CycleShortlistIntent: AppIntent {
+  static var title: LocalizedStringResource = "Cycle Shortlisted Resort"
+  static var description = IntentDescription("Step forward or backward through your shortlisted resorts right on the Home Screen.")
+
+  @Parameter(title: "Step")
+  var step: Int
+  /// which widget: the hotel chosen in Edit Widget ("_auto" when none), so each widget steps on its own
+  @Parameter(title: "Widget")
+  var widgetKey: String
+  /// the hotel the widget shows now, so the step starts from what the user sees
+  @Parameter(title: "Showing")
+  var showing: String
+
+  init() {
+    self.step = 1
+    self.widgetKey = PinnedCycle.auto
+    self.showing = ""
+  }
+
+  init(step: Int, widgetKey: String, showing: String) {
+    self.step = step
+    self.widgetKey = widgetKey
+    self.showing = showing
+  }
+
+  func perform() async throws -> some IntentResult {
+    let list = SnapshotStore.load().shortlist
+    guard !list.isEmpty else { return .result() }
+    let current = list.firstIndex(where: { $0.id == showing }) ?? 0
+    let next = (current + step + list.count * 10) % list.count
+    PinnedCycle.set(list[next].id, for: widgetKey)
+    WidgetCenter.shared.reloadTimelines(ofKind: "PinnedHotelWidget")
+    return .result()
+  }
+}
+
+/// Where each Hotel Score widget has been stepped to with its arrows (the hotel chosen in Edit Widget is only
+/// where it starts; it used to win every time, so the arrows did nothing on a widget with a chosen hotel).
+enum PinnedCycle {
+  static let auto = "_auto"
+  private static let key = "stayodds_widget_cycle_v2"
+  private static var defaults: UserDefaults? { UserDefaults(suiteName: "group.com.stayodds.app") }
+  static func get(_ widgetKey: String) -> String? {
+    (defaults?.dictionary(forKey: key) as? [String: String])?[widgetKey]
+  }
+  static func set(_ hotelId: String, for widgetKey: String) {
+    var map = (defaults?.dictionary(forKey: key) as? [String: String]) ?? [:]
+    map[widgetKey] = hotelId
+    defaults?.set(map, forKey: key)
+  }
+}
+
+@available(iOS 17.0, *)
+struct PinnedHotelEntry: TimelineEntry {
+  let date: Date
+  let hotel: WidgetHotelSnapshot?
+  let index: Int
+  let total: Int
+  var style: WidgetLook = .photo
+  var widgetKey: String = PinnedCycle.auto
+}
+
+@available(iOS 17.0, *)
+struct PinnedHotelProvider: AppIntentTimelineProvider {
+  private func resolveHotel(for configuration: SelectHotelIntent) -> (WidgetHotelSnapshot?, Int, Int) {
+    let list = SnapshotStore.load().shortlist
+    guard !list.isEmpty else { return (nil, 0, 0) }
+    // stepped with the arrows: that hotel, while it is still in the list
+    if let id = PinnedCycle.get(widgetKey(configuration)), let idx = list.firstIndex(where: { $0.id == id }) {
+      return (list[idx], idx, list.count)
+    }
+    if let sel = configuration.hotel, let idx = list.firstIndex(where: { $0.id == sel.id }) {
+      return (list[idx], idx, list.count)
+    }
+    let defaults = UserDefaults(suiteName: "group.com.stayodds.app")
+    let stored = defaults?.integer(forKey: "stayodds_widget_shortlist_idx") ?? 0
+    let safeIdx = ((stored % list.count) + list.count) % list.count
+    return (list[safeIdx], safeIdx, list.count)
+  }
+  private func widgetKey(_ configuration: SelectHotelIntent) -> String {
+    configuration.hotel?.id ?? PinnedCycle.auto
+  }
+
+  func placeholder(in context: Context) -> PinnedHotelEntry {
+    PinnedHotelEntry(date: Date(), hotel: StayOddsWidgetSnapshot.placeholder.shortlist.first, index: 0, total: 3)
+  }
+  func snapshot(for configuration: SelectHotelIntent, in context: Context) async -> PinnedHotelEntry {
+    let (match, idx, total) = resolveHotel(for: configuration)
+    return PinnedHotelEntry(date: Date(), hotel: match, index: idx, total: total, style: configuration.style, widgetKey: widgetKey(configuration))
+  }
+  func timeline(for configuration: SelectHotelIntent, in context: Context) async -> Timeline<PinnedHotelEntry> {
+    let (match, idx, total) = resolveHotel(for: configuration)
+    let entry = PinnedHotelEntry(date: Date(), hotel: match, index: idx, total: total, style: configuration.style, widgetKey: widgetKey(configuration))
+    let next = Calendar.current.date(byAdding: .hour, value: 4, to: Date()) ?? Date().addingTimeInterval(14400)
+    return Timeline(entries: [entry], policy: .after(next))
+  }
+}
+
+@available(iOS 17.0, *)
+struct PinnedHotelWidgetView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: PinnedHotelEntry
+
+  /// N60 (Oliver 5 Dec): one reason line instead of a breakdown. The most telling fact only, else nothing:
+  /// your own stay first, then an award, then the critics' score. Never repeats the big guest number, never shows a dash.
+  private func reason(_ h: WidgetHotelSnapshot) -> (icon: String, text: String)? {
+    if let ours = h.ourStay, !ours.isEmpty { return ("star.fill", "You stayed · \(ours)") }
+    if let award = h.awardLabel, !award.isEmpty { return ("rosette", award) }
+    if let c = h.criticScore { return ("text.quote", "Critics \(c)%") }
+    return nil
+  }
+
+  @ViewBuilder private func reasonLine(_ h: WidgetHotelSnapshot) -> some View {
+    if let r = reason(h) {
+      HStack(spacing: 6) {
+        Image(systemName: r.icon)
+          .font(.system(size: 12, weight: .bold))
+          .foregroundStyle(onPhoto ? Brand.apricot : Brand.coral)
+        Text(r.text)
+          .font(.system(size: 13, weight: .bold))
+          .foregroundStyle(ink)
+          .lineLimit(2).minimumScaleFactor(0.8)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      .shadow(color: .black.opacity(onPhoto ? 0.5 : 0), radius: 2)
+      // N61: breathing room under the name (Oliver 5 Dec: it sat too close)
+      .padding(.top, 8)
+    }
+  }
+
+  private var onPhoto: Bool { entry.style == .photo || entry.style == .dark }
+  private var ink: Color { onPhoto ? .white : Brand.espresso }
+  private var sub: Color { onPhoto ? .white.opacity(0.8) : Brand.espresso.opacity(0.62) }
+
+  var body: some View {
+    let h = entry.hotel ?? StayOddsWidgetSnapshot.placeholder.shortlist.first!
+    VStack(alignment: .leading, spacing: family == .systemMedium ? 5 : 8) {
+      HStack(spacing: 6) {
+        if entry.style == .minimal {
+          Text("STAYODDS").font(.system(size: 11, weight: .black)).foregroundStyle(Brand.coral)
+        } else {
+          StayOddsLogoMark(light: onPhoto, height: 12)
+        }
+        Spacer()
+        if entry.total > 1 && family != .systemSmall {
+          HStack(spacing: 4) {
+            Button(intent: CycleShortlistIntent(step: -1, widgetKey: entry.widgetKey, showing: h.id)) {
+              Image(systemName: "chevron.left")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(ink)
+                .frame(width: 30, height: 30)
+                .background(onPhoto ? Color.black.opacity(0.45) : Brand.espresso.opacity(0.08), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Previous hotel")
+            Text("\(entry.index + 1)/\(entry.total)")
+              .font(.system(size: 11, weight: .bold, design: .rounded))
+              .foregroundStyle(sub)
+            Button(intent: CycleShortlistIntent(step: 1, widgetKey: entry.widgetKey, showing: h.id)) {
+              Image(systemName: "chevron.right")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(ink)
+                .frame(width: 30, height: 30)
+                .background(onPhoto ? Color.black.opacity(0.45) : Brand.espresso.opacity(0.08), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Next hotel")
+          }
+        } else if entry.style != .minimal {
+          BrandLogoChip(logoKey: h.logoKey, height: 20, onPhoto: onPhoto)
+        }
+      }
+      Spacer(minLength: 0)
+      if family == .systemSmall {
+        VStack(alignment: .leading, spacing: 3) {
+          Text(pct(h.stayOdds))
+            // N56 (Oliver 5 Dec): the score in colour, no box over the photo
+            .font(.system(size: 34, weight: .black, design: .rounded))
+            .foregroundStyle(onPhoto ? Brand.apricot : Brand.coral)
+            .shadow(color: .black.opacity(onPhoto ? 0.5 : 0), radius: 2)
+            .fixedSize()
+          // two lines, never "Maison Mystiqu…" (Oliver 5 Dec)
+          Text(h.name)
+            .font(.system(size: 13.5, weight: .black))
+            .foregroundStyle(ink)
+            .lineLimit(2).minimumScaleFactor(0.7)
+            .fixedSize(horizontal: false, vertical: true)
+          // city, country only ("Bangkok, Thailand"): the app sends the city alone, never the full address (Oliver 4 Dec)
+          Text([h.location, h.country].filter { !$0.isEmpty }.joined(separator: ", "))
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(sub)
+            // N59: two lines, never "Englefield Green, U…" (Oliver 5 Dec)
+            .lineLimit(2).minimumScaleFactor(0.8)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      } else {
+        // N62 (Oliver 5 Dec): the score sat on the name's baseline and looked out of line. Now it's centred on the
+        // name + place block, sized to span both lines.
+        HStack(alignment: .center, spacing: 10) {
+          Text(pct(h.stayOdds))
+            .font(.system(size: 34, weight: .black, design: .rounded))
+            .foregroundStyle(onPhoto ? Brand.apricot : Brand.coral)
+            .shadow(color: .black.opacity(onPhoto ? 0.5 : 0), radius: 2)
+            .fixedSize()
+          VStack(alignment: .leading, spacing: 3) {
+            Text(h.name).font(.system(size: 14, weight: .black)).foregroundStyle(ink).lineLimit(2).minimumScaleFactor(0.7)
+            Text([h.location, h.country].filter { !$0.isEmpty }.joined(separator: ", "))
+              .font(.system(size: 11, weight: .semibold)).foregroundStyle(sub).lineLimit(2).minimumScaleFactor(0.7)
+          }
+        }
+        reasonLine(h)
+        if family == .systemLarge {
+          HStack(spacing: 6) {
+            Spacer()
+            if let gap = h.gapLabel {
+              Text(gap).font(.system(size: 11, weight: .bold)).foregroundStyle(ink)
+                .padding(.horizontal, 8).padding(.vertical, 3)
+                .background(onPhoto ? Color.black.opacity(0.5) : Brand.espresso.opacity(0.08), in: Capsule())
+            }
+          }
+        }
+      }
+    }
+    .padding(family == .systemMedium ? 12 : 14)
+    .photoWhenBackgroundRemoved(imageKey: h.imageKey, regionKey: h.regionKey, enabled: entry.style == .photo)
+    .containerBackground(for: .widget) {
+      switch entry.style {
+      case .photo:
+        PhotoBackdrop(imageKey: h.imageKey, regionKey: h.regionKey, topOpacity: 0.34, bottomOpacity: 0.86)
+      case .dark:
+        Brand.espresso
+      case .light:
+        Brand.sand
+      case .minimal:
+        Color.white
+      }
+    }
+    .widgetURL(URL(string: h.deepLink))
+  }
+}
+
+@available(iOS 17.0, *)
+struct PinnedHotelWidget: Widget {
+  let kind = "PinnedHotelWidget"
+  var body: some WidgetConfiguration {
+    AppIntentConfiguration(kind: kind, intent: SelectHotelIntent.self, provider: PinnedHotelProvider()) { entry in
+      PinnedHotelWidgetView(entry: entry)
+    }
+    .configurationDisplayName("Hotel Score")
+    .description("See a hotel's StayOdds score and why: guests, critics and our own stay. Choose Photo, Light, Dark or Minimal.")
+    .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+    // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
+    .containerBackgroundRemovable(false)
+  }
+}
+
+// MARK: - 3. Shortlist Watchlist Widget
+struct ShortlistEntry: TimelineEntry {
+  let date: Date
+  let hotels: [WidgetHotelSnapshot]
+}
+
+struct ShortlistProvider: TimelineProvider {
+  func placeholder(in context: Context) -> ShortlistEntry {
+    ShortlistEntry(date: Date(), hotels: StayOddsWidgetSnapshot.placeholder.shortlist)
+  }
+  func getSnapshot(in context: Context, completion: @escaping (ShortlistEntry) -> Void) {
+    completion(ShortlistEntry(date: Date(), hotels: SnapshotStore.load().shortlist))
+  }
+  func getTimeline(in context: Context, completion: @escaping (Timeline<ShortlistEntry>) -> Void) {
+    let entry = ShortlistEntry(date: Date(), hotels: SnapshotStore.load().shortlist)
+    let next = Calendar.current.date(byAdding: .hour, value: 4, to: Date()) ?? Date().addingTimeInterval(14400)
+    completion(Timeline(entries: [entry], policy: .after(next)))
+  }
+}
+
+struct ShortlistWatchlistView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: ShortlistEntry
+
+  var body: some View {
+    if family == .accessoryRectangular {
+      VStack(alignment: .leading, spacing: 1) {
+        Text("STAYODDS WATCHLIST").font(.system(size: 11, weight: .heavy))
+        ForEach(Array(entry.hotels.prefix(2))) { h in
+          Text("\(h.name) \(pct(h.stayOdds))").font(.system(size: 12, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+        }
+      }
+      .containerBackground(for: .widget) { Color.clear }
+      .widgetURL(URL(string: "stayodds://compare"))
+    } else if family == .systemSmall {
+      smallBody
+    } else if family == .systemMedium && !entry.hotels.isEmpty {
+      tilesBody
+    } else {
+      fullBody
+    }
+  }
+
+  /// Medium, as in the "StayOdds widgets, Apple way" mock-up (Oliver 4 Dec): one full-bleed destination photo,
+  /// "YOUR SHORTLIST" in amber, and three columns laid straight on it: brand logo in white, name, StayOdds % in amber.
+  /// (Was three separate photo tiles on a black ground, which didn't match the design.)
+  private var tilesBody: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Text("YOUR SHORTLIST").font(.system(size: 12, weight: .heavy)).foregroundStyle(Brand.amber)
+      Spacer(minLength: 0)
+      HStack(alignment: .bottom, spacing: 8) {
+        ForEach(Array(entry.hotels.prefix(3))) { h in
+          VStack(alignment: .leading, spacing: 3) {
+            BrandLogoChip(logoKey: h.logoKey, height: 18)
+            // two lines in its column rather than "Capella Bang…" (Oliver: no truncation)
+            Text(h.name).font(.system(size: 12, weight: .heavy)).foregroundStyle(.white)
+              .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            Text(h.stayOdds.map { "\($0)%" } ?? "—")
+              .font(.system(size: 18, weight: .black, design: .rounded))
+              .foregroundStyle(Brand.amber)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+        }
+      }
+    }
+    .padding(16)
+    .photoWhenBackgroundRemoved(imageKey: entry.hotels.first?.imageKey, regionKey: entry.hotels.first?.regionKey)
+    .containerBackground(for: .widget) {
+      PhotoBackdrop(imageKey: entry.hotels.first?.imageKey, regionKey: entry.hotels.first?.regionKey, topOpacity: 0.35, bottomOpacity: 0.85)
+    }
+    .widgetURL(URL(string: "stayodds://compare"))
+  }
+
+  /// Small (Home Screen, StandBy, CarPlay): the top three saved hotels and their scores.
+  private var smallBody: some View {
+    VStack(alignment: .leading, spacing: 5) {
+      HStack(spacing: 5) {
+        StayOddsLogoMark(light: true, height: 10)
+        Text("WATCHLIST").font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot)
+      }
+      Spacer(minLength: 0)
+      ForEach(Array(entry.hotels.prefix(3))) { h in
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+          // full names over up to two lines, never "Capella Bang…" (Oliver: no truncation)
+          Text(h.name).font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+            .lineLimit(3).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
+          Spacer(minLength: 2)
+          Text(h.stayOdds.map { "\($0)%" } ?? "—")
+            .font(.system(size: 11, weight: .black, design: .rounded))
+            .foregroundStyle(Brand.apricot)
+        }
+      }
+      if entry.hotels.isEmpty {
+        Text("Save hotels in StayOdds to watch them here.").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+      }
+    }
+    .padding(12)
+    .photoWhenBackgroundRemoved(imageKey: entry.hotels.first?.imageKey, regionKey: entry.hotels.first?.regionKey)
+    .containerBackground(for: .widget) {
+      PhotoBackdrop(imageKey: entry.hotels.first?.imageKey, regionKey: entry.hotels.first?.regionKey, topOpacity: 0.5, bottomOpacity: 0.9)
+    }
+    .widgetURL(URL(string: "stayodds://compare"))
+  }
+
+  private var fullBody: some View {
+    let limit = family == .systemLarge ? 5 : 3
+    return VStack(alignment: .leading, spacing: 8) {
+      HStack {
+        HStack(spacing: 6) {
+          StayOddsLogoMark(light: true, height: 12)
+          Text("· WATCHLIST").font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot)
+        }
+        Spacer()
+        Text("Compare →").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+      }
+      VStack(spacing: 6) {
+        ForEach(Array(entry.hotels.prefix(limit))) { h in
+          HStack {
+            VStack(alignment: .leading, spacing: 1) {
+              // one line if it fits, else two smaller lines, never "The St. Regis…"
+              ViewThatFits(in: .horizontal) {
+                Text(h.name).font(.system(size: 12.5, weight: .bold)).lineLimit(1).fixedSize()
+                Text(h.name).font(.system(size: 11, weight: .bold)).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+              }
+              .foregroundStyle(.white)
+              Text(h.country).font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .layoutPriority(1)
+            Spacer(minLength: 4)
+            BrandLogoChip(logoKey: h.logoKey, height: 16)
+            if let gap = h.gapLabel, family == .systemLarge {
+              Text(gap).font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.8))
+                .lineLimit(1).fixedSize()
+            }
+            Text(h.stayOdds.map { "\($0)%" } ?? "—")
+              // N56 (Oliver 5 Dec): the number in colour, no box over the photo, like the other widgets
+              .font(.system(size: 16, weight: .black, design: .rounded))
+              .foregroundStyle(Brand.apricot)
+              .shadow(color: .black.opacity(0.5), radius: 2)
+              .lineLimit(1).fixedSize()
+          }
+          .padding(.horizontal, 8).padding(.vertical, 4)
+          .cplusPanel(10)
+        }
+      }
+      Spacer(minLength: 0)
+    }
+    .padding(14)
+    .photoWhenBackgroundRemoved(imageKey: entry.hotels.first?.imageKey, regionKey: entry.hotels.first?.regionKey)
+    .containerBackground(for: .widget) {
+      PhotoBackdrop(imageKey: entry.hotels.first?.imageKey, regionKey: entry.hotels.first?.regionKey, topOpacity: 0.48, bottomOpacity: 0.88)
+    }
+    .widgetURL(URL(string: "stayodds://compare"))
+  }
+}
+
+struct ShortlistWatchlistWidget: Widget {
+  let kind = "ShortlistWatchlistWidget"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: ShortlistProvider()) { entry in
+      ShortlistWatchlistView(entry: entry)
+    }
+    .configurationDisplayName("Shortlist Watchlist")
+    .description("Compare your top saved resorts side by side.")
+    .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular])
+    // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
+    .containerBackgroundRemovable(false)
+  }
+}
+
+// MARK: - 4. Latest Filmed Review Widget
+struct LatestFilmEntry: TimelineEntry {
+  let date: Date
+  let film: WidgetFilmSnapshot?
+}
+
+struct LatestFilmProvider: TimelineProvider {
+  func placeholder(in context: Context) -> LatestFilmEntry {
+    LatestFilmEntry(date: Date(), film: StayOddsWidgetSnapshot.placeholder.latestFilm)
+  }
+  func getSnapshot(in context: Context, completion: @escaping (LatestFilmEntry) -> Void) {
+    completion(LatestFilmEntry(date: Date(), film: SnapshotStore.load().latestFilm))
+  }
+  func getTimeline(in context: Context, completion: @escaping (Timeline<LatestFilmEntry>) -> Void) {
+    let entry = LatestFilmEntry(date: Date(), film: SnapshotStore.load().latestFilm)
+    let next = Calendar.current.date(byAdding: .hour, value: 6, to: Date()) ?? Date().addingTimeInterval(21600)
+    completion(Timeline(entries: [entry], policy: .after(next)))
+  }
+}
+
+struct LatestFilmedView: View {
+  let entry: LatestFilmEntry
+  private func filmTitle(_ t: String, size: CGFloat) -> some View {
+    Text(t)
+      .font(.system(size: size, weight: .black))
+      .foregroundStyle(.white)
+      .shadow(color: .black.opacity(0.55), radius: 2, y: 1)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+  var body: some View {
+    let f = entry.film ?? StayOddsWidgetSnapshot.placeholder.latestFilm!
+    VStack(alignment: .leading, spacing: 6) {
+      HStack {
+        StayOddsLogoMark(light: true, height: 12)
+        Spacer()
+        if let odds = f.stayOdds {
+          Text("\(odds)%").font(.system(size: 16, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot)
+            .shadow(color: .black.opacity(0.5), radius: 2)
+        }
+      }
+      Spacer(minLength: 0)
+      Text("NEW FILM").font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot)
+      // never "Is This Bingin's…" (Oliver: no truncation): the whole title if it fits, else the part before
+      // " | " (YouTube titles end in "| Hotel name"), else that part a size smaller
+      let shortTitle = f.title.components(separatedBy: " | ").first ?? f.title
+      ViewThatFits(in: .vertical) {
+        filmTitle(f.title, size: 14)
+        filmTitle(shortTitle, size: 14)
+        filmTitle(shortTitle, size: 12)
+      }
+      .layoutPriority(1)
+      HStack(spacing: 4) {
+        Image(systemName: "play.circle.fill").font(.system(size: 12)).foregroundStyle(Brand.coral)
+        ViewThatFits(in: .horizontal) {
+          Text("Watch on StayOdds").fixedSize()
+          Text("Watch the film").fixedSize()
+          Text("Watch").fixedSize()
+        }
+        .font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.92))
+      }
+    }
+    .padding(14)
+    .photoWhenBackgroundRemoved(imageKey: f.hotelId.map { "h_" + $0.replacingOccurrences(of: "[^A-Za-z0-9_-]", with: "_", options: .regularExpression) }, regionKey: nil)
+    .containerBackground(for: .widget) {
+      PhotoBackdrop(imageKey: f.hotelId.map { "h_" + $0.replacingOccurrences(of: "[^A-Za-z0-9_-]", with: "_", options: .regularExpression) }, regionKey: nil, topOpacity: 0.34, bottomOpacity: 0.88)
+    }
+    .widgetURL(URL(string: f.deepLink))
+  }
+}
+
+struct LatestFilmedWidget: Widget {
+  let kind = "LatestFilmedWidget"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: LatestFilmProvider()) { entry in
+      LatestFilmedView(entry: entry)
+    }
+    .configurationDisplayName("Latest Filmed Review")
+    .description("Watch the newest Uncharted Itinerary hotel review.")
+    .supportedFamilies([.systemSmall, .systemMedium])
+    // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
+    .containerBackgroundRemovable(false)
+  }
+}
+
+// MARK: - 5. Head-to-Head (the two hotels last compared)
+struct HeadToHeadEntry: TimelineEntry {
+  let date: Date
+  let pair: WidgetCompareSnapshot?
+}
+
+struct HeadToHeadProvider: TimelineProvider {
+  func placeholder(in context: Context) -> HeadToHeadEntry {
+    let list = StayOddsWidgetSnapshot.placeholder.shortlist
+    return HeadToHeadEntry(date: Date(), pair: WidgetCompareSnapshot(a: list[0], b: list[2]))
+  }
+  func getSnapshot(in context: Context, completion: @escaping (HeadToHeadEntry) -> Void) {
+    completion(HeadToHeadEntry(date: Date(), pair: SnapshotStore.loadIfSynced()?.compare ?? placeholder(in: context).pair))
+  }
+  func getTimeline(in context: Context, completion: @escaping (Timeline<HeadToHeadEntry>) -> Void) {
+    let entry = HeadToHeadEntry(date: Date(), pair: SnapshotStore.loadIfSynced()?.compare)
+    completion(Timeline(entries: [entry], policy: .after(Date().addingTimeInterval(4 * 3600))))
+  }
+}
+
+struct HeadToHeadView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: HeadToHeadEntry
+
+  var body: some View {
+    if family == .accessoryRectangular, let pair = entry.pair {
+      let aWins = (pair.a.stayOdds ?? 0) >= (pair.b.stayOdds ?? 0)
+      VStack(alignment: .leading, spacing: 1) {
+        Text("HEAD-TO-HEAD").font(.system(size: 11, weight: .heavy))
+        Text("\(pair.a.name) \(pct(pair.a.stayOdds))\(aWins ? " ✓" : "")").font(.system(size: 12, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+        Text("\(pair.b.name) \(pct(pair.b.stayOdds))\(aWins ? "" : " ✓")").font(.system(size: 12, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+      }
+      .containerBackground(for: .widget) { Color.clear }
+      .widgetURL(URL(string: "stayodds://compare"))
+    } else if family == .systemSmall, let pair = entry.pair {
+      smallBody(pair)
+    } else {
+      fullBody
+    }
+  }
+
+  /// Small (Home Screen, StandBy, CarPlay): the winner's photo, both scores, and by how much.
+  private func smallBody(_ pair: WidgetCompareSnapshot) -> some View {
+    let aWins = (pair.a.stayOdds ?? 0) >= (pair.b.stayOdds ?? 0)
+    let win = aWins ? pair.a : pair.b
+    let lose = aWins ? pair.b : pair.a
+    let lead = abs((pair.a.stayOdds ?? 0) - (pair.b.stayOdds ?? 0))
+    return VStack(alignment: .leading, spacing: 3) {
+      HStack(spacing: 5) {
+        StayOddsLogoMark(light: true, height: 10)
+        Text("HEAD-TO-HEAD").font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot)
+      }
+      Spacer(minLength: 0)
+      Text(pct(win.stayOdds)).font(.system(size: 24, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot)
+      Text(win.name).font(.system(size: 11.5, weight: .black)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8)
+      HStack(alignment: .firstTextBaseline, spacing: 4) {
+        Text("VS").font(.system(size: 11, weight: .black)).foregroundStyle(.white.opacity(0.75))
+        // name and score in full over two lines, never "The St. Regis Bali Resort…" with the score lost
+        Text("\(lose.name) \(pct(lose.stayOdds))").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.85))
+          .lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
+      }
+      if lead > 0 {
+        Text("+\(lead) pts ahead").font(.system(size: 12, weight: .black)).foregroundStyle(Brand.apricot)
+          .shadow(color: .black.opacity(0.5), radius: 2)
+      }
+    }
+    .padding(12)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    .photoWhenBackgroundRemoved(imageKey: win.imageKey, regionKey: win.regionKey)
+    .containerBackground(for: .widget) {
+      PhotoBackdrop(imageKey: win.imageKey, regionKey: win.regionKey, topOpacity: 0.3, bottomOpacity: 0.9)
+    }
+    .widgetURL(URL(string: "stayodds://compare"))
+  }
+
+  @ViewBuilder private var fullBody: some View {
+    if let pair = entry.pair {
+      let aWins = (pair.a.stayOdds ?? 0) >= (pair.b.stayOdds ?? 0)
+      let lead = abs((pair.a.stayOdds ?? 0) - (pair.b.stayOdds ?? 0))
+      HStack(spacing: 0) {
+        side(pair.a, winner: aWins, lead: lead)
+        side(pair.b, winner: !aWins, lead: lead)
+      }
+      .overlay(
+        Text("VS")
+          .font(.system(size: 12, weight: .black))
+          .foregroundStyle(.white)
+          .frame(width: 34, height: 34)
+          .background(Brand.espresso, in: Circle())
+          .overlay(Circle().stroke(Color.white.opacity(0.6), lineWidth: 1))
+      )
+      .containerBackground(for: .widget) { Brand.espresso }
+      .widgetURL(URL(string: "stayodds://compare"))
+    } else {
+      VStack(alignment: .leading, spacing: 6) {
+        StayOddsLogoMark(light: true, height: 12)
+        Spacer()
+        Text("Compare two hotels in StayOdds and the winner shows here.")
+          .font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+      }
+      .padding(14)
+      .containerBackground(for: .widget) { Brand.espresso }
+      .widgetURL(URL(string: "stayodds://compare"))
+    }
+  }
+
+  private func side(_ h: WidgetHotelSnapshot, winner: Bool, lead: Int) -> some View {
+    // The photo sits behind the text and is clipped to this half, so a wide photo can no longer push the
+    // hotel's name and score off the edge.
+    VStack(alignment: .leading, spacing: 3) {
+      BrandLogoChip(logoKey: h.logoKey, height: 18)
+      Spacer(minLength: 0)
+      Text(pct(h.stayOdds))
+        .font(.system(size: 26, weight: .black, design: .rounded))
+        .foregroundStyle(winner ? Brand.apricot : .white)
+        .minimumScaleFactor(0.7)
+      Text(h.name)
+        .font(.system(size: 12, weight: .black))
+        .foregroundStyle(.white)
+        .lineLimit(2)
+        .minimumScaleFactor(0.8)
+        .multilineTextAlignment(.leading)
+      if winner && lead > 0 {
+        Text("+\(lead) pts ahead").font(.system(size: 12, weight: .black)).foregroundStyle(Brand.apricot)
+          .shadow(color: .black.opacity(0.5), radius: 2)
+      }
+    }
+    .padding(12)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+    .background {
+      PhotoBackdrop(imageKey: h.imageKey, regionKey: h.regionKey, topOpacity: 0.25, bottomOpacity: 0.85)
+    }
+    .clipped()
+    .accessibilityElement(children: .combine)
+  }
+}
+
+struct HeadToHeadWidget: Widget {
+  let kind = "HeadToHeadWidget"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: HeadToHeadProvider()) { entry in
+      HeadToHeadView(entry: entry)
+    }
+    .configurationDisplayName("Head-to-Head")
+    .description("See the two hotels you last compared and which one scores higher.")
+    .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
+    // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
+    .containerBackgroundRemovable(false)
+    .contentMarginsDisabled()
+  }
+}
+
+// MARK: - 6. Next Leg (flight, seaplane, boat, train or drive you entered)
+struct NextLegEntry: TimelineEntry {
+  let date: Date
+  let leg: WidgetFlightSnapshot?
+  let tripName: String?
+  /** the trip's destination photo, behind the departures board (C+) */
+  var imageKey: String? = nil
+  var regionKey: String? = nil
+}
+
+struct NextLegProvider: TimelineProvider {
+  func placeholder(in context: Context) -> NextLegEntry {
+    NextLegEntry(date: Date(), leg: StayOddsWidgetSnapshot.placeholderFlight, tripName: "Grand Asia & Maldives", regionKey: "thailand")
+  }
+  func getSnapshot(in context: Context, completion: @escaping (NextLegEntry) -> Void) {
+    let snap = SnapshotStore.loadIfSynced()
+    // the gallery (and a phone with no flight yet) shows the full sample board on the Bangkok photo, never a bare route
+    if let leg = snap?.nextLeg, leg.departTime != nil || leg.departureDate != nil {
+      completion(NextLegEntry(date: Date(), leg: leg, tripName: snap?.upcomingTrip?.name,
+                              imageKey: snap?.upcomingTrip?.imageKey, regionKey: snap?.upcomingTrip?.regionKey))
+    } else {
+      completion(placeholder(in: context))
+    }
+  }
+  func getTimeline(in context: Context, completion: @escaping (Timeline<NextLegEntry>) -> Void) {
+    let snap = SnapshotStore.loadIfSynced()
+    let leg = snap?.nextLeg
+    let entry = NextLegEntry(date: Date(), leg: leg, tripName: snap?.upcomingTrip?.name,
+                             imageKey: snap?.upcomingTrip?.imageKey, regionKey: snap?.upcomingTrip?.regionKey)
+    // move on to the following leg an hour after this one departs
+    var next = Date().addingTimeInterval(3 * 3600)
+    if let d = leg?.departureDate, d.addingTimeInterval(3600) > Date() { next = min(next, d.addingTimeInterval(3600)) }
+    completion(Timeline(entries: [entry], policy: .after(next)))
+  }
+}
+
+struct NextLegView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: NextLegEntry
+
+  var body: some View {
+    Group {
+      if let leg = entry.leg {
+        switch family {
+        case .accessoryCircular:
+          ZStack {
+            AccessoryWidgetBackground()
+            VStack(spacing: 0) {
+              Image(systemName: leg.symbolName).font(.system(size: 13, weight: .bold))
+              Text(leg.departTime ?? "—").font(.system(size: 11, weight: .black, design: .rounded)).minimumScaleFactor(0.6)
+            }
+          }
+        case .accessoryInline:
+          if let d = leg.departureDate, d > entry.date {
+            Label("\(leg.flightCode) · \(d.formatted(date: .omitted, time: .shortened))", systemImage: leg.symbolName)
+          } else {
+            Label("\(leg.flightCode) · \(leg.route)", systemImage: leg.symbolName)
+          }
+        case .accessoryRectangular:
+          VStack(alignment: .leading, spacing: 1) {
+            Label(leg.modeLabel.uppercased(), systemImage: leg.symbolName).font(.system(size: 11, weight: .heavy))
+            Text(legLine(leg)).font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+            if let d = leg.departureDate, d > entry.date {
+              Text(d, style: .relative).font(.system(size: 11, weight: .semibold))
+            } else {
+              Text([leg.dateLabel, leg.departTime].compactMap { $0 }.joined(separator: " · ")).font(.system(size: 11))
+            }
+          }
+        default:
+          // C+: the destination photo with the departures board; the departure time on amber split-flaps
+          VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+              CPlusMark(size: 10, wordmark: family != .systemSmall)
+              Spacer(minLength: 2)
+              if SharedArtwork.logo(leg.airlineLogoKey) != nil || SharedArtwork.logo(leg.aircraftLogoKey) != nil {
+                FlightLogoStrip(airlineKey: leg.airlineLogoKey, aircraftKey: family == .systemSmall ? nil : leg.aircraftLogoKey,
+                                aircraft: family == .systemSmall ? nil : leg.aircraft, height: 14)
+              } else {
+                Image(systemName: leg.symbolName).font(.system(size: 14, weight: .bold)).foregroundStyle(CPlus.amber)
+              }
+            }
+            Spacer(minLength: 0)
+            HStack(alignment: .center, spacing: 8) {
+              VStack(alignment: .leading, spacing: 1) {
+                Text([leg.flightCode == leg.modeLabel ? leg.modeLabel : leg.flightCode, leg.dateLabel].compactMap { $0 }.joined(separator: " · ").uppercased())
+                  .font(.system(size: 11, weight: .heavy)).foregroundStyle(CPlus.amber).lineLimit(1).minimumScaleFactor(0.7)
+                Text(leg.route).font(.system(size: family == .systemSmall ? 17 : 22, weight: .black)).foregroundStyle(.white)
+                  .lineLimit(1).minimumScaleFactor(0.7)
+                if family != .systemSmall, let landing = leg.landingLine {
+                  Text(landing).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.7)
+                }
+              }
+              if family != .systemSmall, let t = leg.departTime {
+                Spacer(minLength: 4)
+                VStack(alignment: .trailing, spacing: 3) {
+                  Text("DEPARTS").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white.opacity(0.75))
+                  WFlap(text: t, size: 17)
+                }
+              }
+            }
+            .padding(family == .systemSmall ? 0 : 9)
+            .modifier(CPlusPanelIf(on: family != .systemSmall))
+            if family == .systemSmall {
+              if let t = leg.departTime { WFlap(text: t, size: 18) }
+              if let d = leg.departureDate, d > entry.date {
+                Text(d, style: .relative).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.9)).lineLimit(1).minimumScaleFactor(0.7)
+              }
+            } else {
+              HStack(spacing: 8) {
+                if let seat = leg.seat { Text("Seat \(seat)").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.85)) }
+                if let term = leg.terminal { Text("T\(term)").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.85)) }
+                Spacer()
+                if let d = leg.departureDate, d > entry.date {
+                  Text(d, style: .relative).font(.system(size: 11, weight: .heavy)).foregroundStyle(CPlus.amber).multilineTextAlignment(.trailing)
+                }
+              }
+            }
+          }
+          .padding(14)
+          .photoWhenBackgroundRemoved(imageKey: entry.imageKey, regionKey: entry.regionKey)
+        }
+      } else {
+        switch family {
+        case .accessoryCircular:
+          ZStack { AccessoryWidgetBackground(); Image(systemName: "airplane") }
+        case .accessoryInline:
+          Text("Add a flight in StayOdds")
+        case .accessoryRectangular:
+          VStack(alignment: .leading) {
+            Text("STAYODDS").font(.system(size: 11, weight: .heavy))
+            Text("Add flights or transfers to your trip").font(.system(size: 12, weight: .semibold)).lineLimit(2).minimumScaleFactor(0.7)
+          }
+        default:
+          VStack(alignment: .leading, spacing: 6) {
+            StayOddsLogoMark(light: true, height: 12)
+            Spacer()
+            Text("Add a flight, boat or transfer to your trip and it shows here.")
+              .font(.system(size: 12.5, weight: .bold)).foregroundStyle(.white)
+          }
+          .padding(14)
+        }
+      }
+    }
+    .containerBackground(for: .widget) {
+      PhotoBackdrop(imageKey: entry.imageKey, regionKey: entry.regionKey, topOpacity: 0.5, bottomOpacity: 0.9)
+    }
+    .widgetURL(URL(string: "stayodds://trips"))
+  }
+}
+
+private struct CPlusPanelIf: ViewModifier {
+  let on: Bool
+  func body(content: Content) -> some View {
+    if on { content.cplusPanel(12) } else { content }
+  }
+}
+
+struct NextLegWidget: Widget {
+  let kind = "NextLegWidget"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: NextLegProvider()) { entry in
+      NextLegView(entry: entry)
+    }
+    .configurationDisplayName("Next Flight or Transfer")
+    .description("Count down to your next flight, seaplane, boat, train or drive.")
+    .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
+    // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
+    .containerBackgroundRemovable(false)
+    .contentMarginsDisabled()
+  }
+}
+
+// MARK: - 7. Top Pick score for the Lock Screen and StandBy
+struct TopPickEntry: TimelineEntry {
+  let date: Date
+  let hotel: WidgetHotelSnapshot?
+}
+
+struct TopPickProvider: TimelineProvider {
+  private func best(_ snap: StayOddsWidgetSnapshot?) -> WidgetHotelSnapshot? {
+    snap?.shortlist.max(by: { ($0.stayOdds ?? 0) < ($1.stayOdds ?? 0) })
+  }
+  func placeholder(in context: Context) -> TopPickEntry {
+    TopPickEntry(date: Date(), hotel: StayOddsWidgetSnapshot.placeholder.shortlist.first)
+  }
+  func getSnapshot(in context: Context, completion: @escaping (TopPickEntry) -> Void) {
+    completion(TopPickEntry(date: Date(), hotel: best(SnapshotStore.loadIfSynced()) ?? StayOddsWidgetSnapshot.placeholder.shortlist.first))
+  }
+  func getTimeline(in context: Context, completion: @escaping (Timeline<TopPickEntry>) -> Void) {
+    let entry = TopPickEntry(date: Date(), hotel: best(SnapshotStore.loadIfSynced()))
+    completion(Timeline(entries: [entry], policy: .after(Date().addingTimeInterval(6 * 3600))))
+  }
+}
+
+struct TopPickView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: TopPickEntry
+
+  var body: some View {
+    let h = entry.hotel
+    Group {
+      switch family {
+      case .accessoryCircular:
+        Gauge(value: Double(h?.stayOdds ?? 0), in: 0...100) {
+          Text("SO")
+        } currentValueLabel: {
+          Text(h?.stayOdds.map { "\($0)" } ?? "—").font(.system(size: 15, weight: .black, design: .rounded))
+        }
+        .gaugeStyle(.accessoryCircularCapacity)
+      case .accessoryRectangular:
+        VStack(alignment: .leading, spacing: 1) {
+          Text("STAYODDS · TOP PICK").font(.system(size: 11, weight: .heavy))
+          Text(h?.name ?? "Shortlist a hotel").font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+          Text([h?.stayOdds.map { "\($0)%" }, h?.guestScore.map { "Guests \($0)" }].compactMap { $0 }.joined(separator: " · "))
+            .font(.system(size: 11, weight: .semibold))
+        }
+      case .accessoryInline:
+        Text(h.map { "\($0.name) \($0.stayOdds.map { "\($0)%" } ?? "")" } ?? "StayOdds top pick")
+      default:
+        // StandBy and the Home Screen: the score, big
+        VStack(alignment: .leading, spacing: 2) {
+          Text("TOP PICK").font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot)
+          Spacer()
+          Text(pct(h?.stayOdds)).font(.system(size: 44, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot)
+            .minimumScaleFactor(0.6)
+          // StandBy and CarPlay scale this small widget up: Apple asks for big, glanceable text there
+          Text(h?.name ?? "Shortlist a hotel").font(.system(size: 16, weight: .black)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.75)
+        }
+        .padding(14)
+      }
+    }
+    .containerBackground(for: .widget) {
+      if family == .systemSmall {
+        PhotoBackdrop(imageKey: h?.imageKey, regionKey: h?.regionKey, topOpacity: 0.45, bottomOpacity: 0.9)
+      } else {
+        Color.clear
+      }
+    }
+    .widgetURL(URL(string: h?.deepLink ?? "stayodds://explore"))
+  }
+}
+
+struct TopPickWidget: Widget {
+  let kind = "TopPickWidget"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: TopPickProvider()) { entry in
+      TopPickView(entry: entry)
+    }
+    .configurationDisplayName("Top Pick Score")
+    .description("See your highest-scoring saved hotel on the Lock Screen and in StandBy.")
+    .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular, .accessoryInline])
+    // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
+    .containerBackgroundRemovable(false)
+    .contentMarginsDisabled()
+  }
+}
+
+// MARK: - 9. Best odds near you (Home Screen, Lock Screen, StandBy and CarPlay)
+struct NearMeHotel {
+  let id: String
+  let name: String
+  let place: String
+  let score: Int
+  let km: Double
+  var lat: Double? = nil
+  var lng: Double? = nil
+}
+
+/// Apple Maps driving directions (opens on the phone, or in CarPlay when connected). Free: a maps link.
+func stayOddsDirectionsURL(lat: Double?, lng: Double?, name: String) -> URL? {
+  guard let lat = lat, let lng = lng else { return nil }
+  let q = name.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+  return URL(string: "maps://?daddr=\(lat),\(lng)&dirflg=d&q=\(q)")
+}
+
+/// Hotel coordinates from the catalog the app saves into the App Group (id → name, lat, lng).
+func stayOddsCatalogCoords(_ id: String) -> (name: String, lat: Double, lng: Double)? {
+  struct Row: Decodable { let id: String; let n: String; let a: Double?; let o: Double? }
+  let base = id.components(separatedBy: "~r").first ?? id
+  guard let dir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: stayOddsAppGroup),
+        let data = try? Data(contentsOf: dir.appendingPathComponent("hotel-catalog.json")),
+        let rows = try? JSONDecoder().decode([Row].self, from: data),
+        let r = rows.first(where: { $0.id == base }), let a = r.a, let o = r.o else { return nil }
+  return (r.n, a, o)
+}
+
+struct NearMeEntry: TimelineEntry {
+  let date: Date
+  let hotels: [NearMeHotel]
+  let hasLocation: Bool
+  /** gallery sample only: a destination photo behind the neutral rows (the sample hotels have no photo) */
+  var sampleRegion: String? = nil
+}
+
+private struct NearMeCatalogRow: Decodable {
+  let id: String
+  let n: String
+  let l: String?
+  let c: String?
+  let s: Int?
+  let a: Double?
+  let o: Double?
+}
+
+struct NearMeProvider: TimelineProvider {
+  /// Ranks the catalog around the last position the app saved: the best scores within the first radius that has a
+  /// few hotels, nearest first when scores tie.
+  static func load() -> NearMeEntry {
+    let defaults = UserDefaults(suiteName: stayOddsAppGroup)
+    guard let lat = defaults?.object(forKey: "stayodds_last_lat") as? Double,
+          let lng = defaults?.object(forKey: "stayodds_last_lng") as? Double else {
+      return fromSnapshot()
+    }
+    guard let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: stayOddsAppGroup),
+          let data = try? Data(contentsOf: base.appendingPathComponent("hotel-catalog.json")),
+          let rows = try? JSONDecoder().decode([NearMeCatalogRow].self, from: data) else {
+      return fromSnapshot()
+    }
+    let all: [NearMeHotel] = rows.compactMap { r in
+      guard let s = r.s, let a = r.a, let o = r.o else { return nil }
+      let km = distanceKm(lat, lng, a, o)
+      let place = [r.l, r.c].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+      return NearMeHotel(id: r.id, name: r.n, place: place, score: s, km: km, lat: a, lng: o)
+    }
+    for radius in [25.0, 60.0, 150.0, 300.0, 500.0] {
+      let inRange = all.filter { $0.km <= radius }
+      if inRange.count >= 3 || (radius == 500 && !inRange.isEmpty) {
+        let top = inRange.sorted { $0.score != $1.score ? $0.score > $1.score : $0.km < $1.km }
+        return NearMeEntry(date: Date(), hotels: Array(top.prefix(3)), hasLocation: true)
+      }
+    }
+    let nearest = all.sorted { $0.km < $1.km }
+    return NearMeEntry(date: Date(), hotels: Array(nearest.prefix(3)), hasLocation: true)
+  }
+
+  private static func fromSnapshot() -> NearMeEntry {
+    let list = SnapshotStore.loadIfSynced()?.nearby ?? []
+    let hotels = list.compactMap { h -> NearMeHotel? in
+      guard let s = h.stayOdds else { return nil }
+      return NearMeHotel(id: h.id, name: h.name, place: h.location, score: s, km: -1)
+    }
+    return NearMeEntry(date: Date(), hotels: Array(hotels.prefix(3)), hasLocation: !hotels.isEmpty)
+  }
+
+  private static func distanceKm(_ la1: Double, _ lo1: Double, _ la2: Double, _ lo2: Double) -> Double {
+    let r = 6371.0
+    let dLat = (la2 - la1) * .pi / 180
+    let dLng = (lo2 - lo1) * .pi / 180
+    let h = sin(dLat / 2) * sin(dLat / 2) + cos(la1 * .pi / 180) * cos(la2 * .pi / 180) * sin(dLng / 2) * sin(dLng / 2)
+    return 2 * r * asin(min(1, sqrt(h)))
+  }
+
+  func placeholder(in context: Context) -> NearMeEntry {
+    // neutral sample for the widget gallery, so it never looks like a real hotel near the user; three rows on a
+    // destination photo so the preview is full, not two lines on black (Oliver 4 Dec)
+    NearMeEntry(date: Date(), hotels: [
+      NearMeHotel(id: "sample", name: "Top hotel near you", place: "Your area", score: 95, km: 2.4),
+      NearMeHotel(id: "sample-2", name: "Runner-up near you", place: "Your area", score: 91, km: 5.0),
+      NearMeHotel(id: "sample-3", name: "Also worth a look", place: "Your area", score: 89, km: 7.8),
+    ], hasLocation: true, sampleRegion: "maldives")
+  }
+
+  func getSnapshot(in context: Context, completion: @escaping (NearMeEntry) -> Void) {
+    let entry = NearMeProvider.load()
+    completion(entry.hotels.isEmpty && context.isPreview ? placeholder(in: context) : entry)
+  }
+
+  func getTimeline(in context: Context, completion: @escaping (Timeline<NearMeEntry>) -> Void) {
+    completion(Timeline(entries: [NearMeProvider.load()], policy: .after(Date().addingTimeInterval(2 * 3600))))
+  }
+}
+
+private func kmLabel(_ km: Double) -> String? {
+  if km < 0 { return nil }
+  if km < 1 { return "\(max(100, Int((km * 10).rounded()) * 100)) m" }
+  if km < 10 { return String(format: "%.1f km", km) }
+  return "\(Int(km.rounded())) km"
+}
+
+struct NearMeView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: NearMeEntry
+
+  var body: some View {
+    let top = entry.hotels.first
+    Group {
+      switch family {
+      case .accessoryCircular:
+        Gauge(value: Double(top?.score ?? 0), in: 0...100) {
+          Image(systemName: "location.fill")
+        } currentValueLabel: {
+          Text(top.map { "\($0.score)" } ?? "—").font(.system(size: 15, weight: .black, design: .rounded))
+        }
+        .gaugeStyle(.accessoryCircularCapacity)
+      case .accessoryRectangular:
+        VStack(alignment: .leading, spacing: 1) {
+          Label("BEST NEAR YOU", systemImage: "location.fill").font(.system(size: 11, weight: .heavy))
+          Text(top?.name ?? "Open StayOdds").font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+          Text([top.map { "\($0.score)%" }, top.flatMap { kmLabel($0.km) }].compactMap { $0 }.joined(separator: " · "))
+            .font(.system(size: 11, weight: .semibold))
+        }
+      case .accessoryInline:
+        Label(top.map { "\($0.score)% \($0.name)" } ?? "Best near you", systemImage: "location.fill")
+      case .systemMedium, .systemLarge:
+        VStack(alignment: .leading, spacing: 6) {
+          HStack(spacing: 5) {
+            Image(systemName: "location.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(Brand.apricot)
+            Text("BEST ODDS NEAR YOU").font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot)
+          }
+          if entry.hotels.isEmpty {
+            Spacer()
+            Text("Open StayOdds and tap \"Best odds near you\" to see top hotels around you.")
+              .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+            Spacer()
+          } else {
+            ForEach(entry.hotels.prefix(3), id: \.id) { h in
+              // N64 (Oliver 5 Dec): the directions button sat on top of the name. It now has its own place at the
+              // end of the row, so the name stops before it (two links side by side, never one inside the other).
+              HStack(spacing: 8) {
+                Link(destination: URL(string: "stayodds://hotel/\(h.id)")!) {
+                  HStack(spacing: 10) {
+                    Text("\(h.score)%")
+                      .font(.system(size: 20, weight: .black, design: .rounded))
+                      .foregroundStyle(Brand.apricot)
+                      .frame(width: 58, alignment: .leading)
+                    // never under 11 pt: long names wrap to a second line, and a long place drops its country
+                    VStack(alignment: .leading, spacing: 0) {
+                      Text(h.name).font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                        .lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
+                      ViewThatFits(in: .horizontal) {
+                        Text([kmLabel(h.km), h.place].compactMap { $0 }.joined(separator: " · ")).lineLimit(1)
+                        Text([kmLabel(h.km), h.place.components(separatedBy: ", ").first].compactMap { $0 }.joined(separator: " · ")).lineLimit(1)
+                        Text(kmLabel(h.km) ?? h.place).lineLimit(1)
+                      }
+                      .font(.system(size: 11)).foregroundStyle(.white.opacity(0.75))
+                    }
+                    Spacer(minLength: 0)
+                  }
+                  .contentShape(Rectangle())
+                }
+                .accessibilityLabel("\(h.name), \(h.score) percent")
+                if let u = stayOddsDirectionsURL(lat: h.lat, lng: h.lng, name: h.name) {
+                  Link(destination: u) {
+                    Image(systemName: "arrow.triangle.turn.up.right.circle.fill")
+                      .font(.system(size: 24)).foregroundStyle(Brand.apricot)
+                      .frame(width: 30, height: 30)
+                  }
+                  .accessibilityLabel("Directions to \(h.name)")
+                }
+              }
+              // medium: the rows share the height, so the widget is filled instead of leaving its lower half empty
+              .frame(maxHeight: family == .systemMedium ? .infinity : nil)
+            }
+            Spacer(minLength: 0)
+          }
+        }
+        .padding(14)
+      default:
+        // systemSmall: Home Screen, StandBy and CarPlay
+        VStack(alignment: .leading, spacing: 2) {
+          HStack(spacing: 4) {
+            Image(systemName: "location.fill").font(.system(size: 11, weight: .bold))
+            Text("NEAR YOU").font(.system(size: 11, weight: .heavy))
+          }
+          .foregroundStyle(Brand.apricot)
+          Spacer()
+          Text(top.map { "\($0.score)%" } ?? "—")
+            .font(.system(size: 40, weight: .black, design: .rounded))
+            .foregroundStyle(Brand.apricot)
+            .minimumScaleFactor(0.6)
+          Text(top?.name ?? "Open StayOdds to find top hotels near you")
+            .font(.system(size: 16, weight: .black)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.75)
+          if let km = top.flatMap({ kmLabel($0.km) }) {
+            Text(km).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
+          }
+        }
+        .padding(14)
+      }
+    }
+    .containerBackground(for: .widget) {
+      if family == .systemSmall || family == .systemMedium || family == .systemLarge {
+        PhotoBackdrop(imageKey: top.map { "h_\($0.id)" }, regionKey: entry.sampleRegion, topOpacity: 0.5, bottomOpacity: 0.92)
+      } else {
+        Color.clear
+      }
+    }
+    .widgetURL(
+      family == .systemSmall
+        ? (top.flatMap { stayOddsDirectionsURL(lat: $0.lat, lng: $0.lng, name: $0.name) } ?? URL(string: top.map { "stayodds://hotel/\($0.id)" } ?? "stayodds://explore"))
+        : URL(string: top.map { "stayodds://hotel/\($0.id)" } ?? "stayodds://explore")
+    )
+  }
+}
+
+struct NearMeWidget: Widget {
+  let kind = "NearMeWidget"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: NearMeProvider()) { entry in
+      NearMeView(entry: entry)
+    }
+    .configurationDisplayName("Best odds near you")
+    .description("Find the highest-scoring hotels near you, with directions. Works in StandBy and CarPlay.")
+    .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
+    // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
+    .containerBackgroundRemovable(false)
+    .contentMarginsDisabled()
+  }
+}
+
+// MARK: - 8. Control Centre buttons (iOS 18)
+@available(iOS 18.0, *)
+struct StayOddsTripControl: ControlWidget {
+  var body: some ControlWidgetConfiguration {
+    StaticControlConfiguration(kind: "com.stayodds.app.control.trip") {
+      ControlWidgetButton(action: OpenURLIntent(URL(string: "stayodds://trips")!)) {
+        Label("Next trip", systemImage: "suitcase.rolling")
+      }
+    }
+    .displayName("StayOdds trip")
+    .description("Open your next StayOdds trip.")
+  }
+}
+
+@available(iOS 18.0, *)
+struct StayOddsCompareControl: ControlWidget {
+  var body: some ControlWidgetConfiguration {
+    StaticControlConfiguration(kind: "com.stayodds.app.control.compare") {
+      ControlWidgetButton(action: OpenURLIntent(URL(string: "stayodds://compare")!)) {
+        Label("Compare hotels", systemImage: "arrow.left.arrow.right")
+      }
+    }
+    .displayName("StayOdds compare")
+    .description("Open Head-to-Head compare.")
+  }
+}
+
+// MARK: - 9. Drive to your hotel (CarPlay, StandBy, Home Screen)
+struct DriveHotelEntry: TimelineEntry {
+  let date: Date
+  let tripName: String?
+  let stop: WidgetTripStop?
+  let lat: Double?
+  let lng: Double?
+}
+
+struct DriveHotelProvider: TimelineProvider {
+  static func load() -> DriveHotelEntry {
+    let trip = SnapshotStore.loadIfSynced()?.upcomingTrip
+    let stop = trip?.stops.first
+    let c = stop.flatMap { stayOddsCatalogCoords($0.id) }
+    return DriveHotelEntry(date: Date(), tripName: trip?.name, stop: stop, lat: c?.lat, lng: c?.lng)
+  }
+  func placeholder(in context: Context) -> DriveHotelEntry {
+    DriveHotelEntry(date: Date(), tripName: "Your trip", stop: nil, lat: nil, lng: nil)
+  }
+  func getSnapshot(in context: Context, completion: @escaping (DriveHotelEntry) -> Void) { completion(Self.load()) }
+  func getTimeline(in context: Context, completion: @escaping (Timeline<DriveHotelEntry>) -> Void) {
+    completion(Timeline(entries: [Self.load()], policy: .after(Date().addingTimeInterval(3600))))
+  }
+}
+
+struct DriveHotelView: View {
+  let entry: DriveHotelEntry
+  var body: some View {
+    let s = entry.stop
+    VStack(alignment: .leading, spacing: 2) {
+      HStack(spacing: 4) {
+        Image(systemName: "car.fill").font(.system(size: 11, weight: .bold))
+        Text("YOUR HOTEL").font(.system(size: 11, weight: .heavy))
+      }
+      .foregroundStyle(Brand.apricot)
+      Spacer()
+      if let odds = s?.stayOdds {
+        Text("\(odds)%").font(.system(size: 40, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot)
+          .minimumScaleFactor(0.6)
+      }
+      Text(s?.name ?? "Add a trip in StayOdds").font(.system(size: 16, weight: .black)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.75)
+      HStack(spacing: 4) {
+        Image(systemName: "arrow.triangle.turn.up.right.diamond.fill").font(.system(size: 11))
+        Text(s == nil ? "Plan a trip" : (entry.lat == nil ? "Open trip" : "Drive there")).font(.system(size: 11, weight: .heavy))
+      }
+      .foregroundStyle(.white.opacity(0.9))
+    }
+    .padding(14)
+    .photoWhenBackgroundRemoved(imageKey: s?.imageKey, regionKey: s?.regionKey)
+    .containerBackground(for: .widget) {
+      PhotoBackdrop(imageKey: s?.imageKey, regionKey: s?.regionKey, topOpacity: 0.45, bottomOpacity: 0.9)
+    }
+    .widgetURL(
+      s.flatMap { stayOddsDirectionsURL(lat: entry.lat, lng: entry.lng, name: $0.name) } ?? URL(string: "stayodds://my-trips")
+    )
+  }
+}
+
+struct DriveHotelWidget: Widget {
+  let kind = "DriveHotelWidget"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: DriveHotelProvider()) { entry in
+      DriveHotelView(entry: entry)
+    }
+    .configurationDisplayName("Drive to your hotel")
+    .description("See your trip's hotel and its StayOdds score, with directions. Made for CarPlay and StandBy.")
+    .supportedFamilies([.systemSmall])
+    // CarPlay and StandBy strip widget backgrounds unless told not to: keep the hotel artwork
+    .containerBackgroundRemovable(false)
+    .contentMarginsDisabled()
+  }
+}
+
+// MARK: - WidgetBundle Entry Point
+@main
+struct StayOddsWidgetBundle: WidgetBundle {
+  var body: some Widget {
+    TripCountdownWidget()
+    if #available(iOS 17.0, *) {
+      PinnedHotelWidget()
+    }
+    ShortlistWatchlistWidget()
+    LatestFilmedWidget()
+    HeadToHeadWidget()
+    NextLegWidget()
+    TopPickWidget()
+    NearMeWidget()
+    DriveHotelWidget()
+    #if canImport(ActivityKit)
+    if #available(iOS 16.2, *) {
+      StayOddsTripLiveActivity()
+    }
+    #endif
+    if #available(iOS 18.0, *) {
+      StayOddsTripControl()
+      StayOddsCompareControl()
+    }
+  }
+}

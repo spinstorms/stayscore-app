@@ -1,0 +1,143 @@
+#if canImport(ActivityKit)
+import ActivityKit
+import Foundation
+
+@available(iOS 16.2, *)
+public struct StayOddsTripAttributes: ActivityAttributes {
+  public struct ContentState: Codable, Hashable {
+    public var subtitle: String
+    public var targetDate: Date
+    public var stayOdds: Int?
+    public var hasStarlink: Bool
+    public var statusLabel: String
+    // 1.3 flight path (all optional so older payloads still decode)
+    public var departAt: Date?
+    public var arriveAt: Date?
+    /** "08:00 at home" style line shown under the route */
+    public var homeArrive: String?
+    /** "boarding" | "air" | "landed" | "stay" (nil = work it out from the times) */
+    public var phase: String?
+    /** hotel stays: which night tonight is (1-based) */
+    public var nightIndex: Int?
+    public var gate: String?
+    /** N35: pushed by Supabase every 5 minutes (Flighty-style): when it was sent and the time left then */
+    public var pushedAt: Date?
+    public var hoursLeft: Int?
+    public var minutesLeft: Int?
+
+    public init(
+      subtitle: String,
+      targetDate: Date,
+      stayOdds: Int? = nil,
+      hasStarlink: Bool = false,
+      statusLabel: String = "TRIP",
+      departAt: Date? = nil,
+      arriveAt: Date? = nil,
+      homeArrive: String? = nil,
+      phase: String? = nil,
+      nightIndex: Int? = nil,
+      gate: String? = nil,
+      pushedAt: Date? = nil,
+      hoursLeft: Int? = nil,
+      minutesLeft: Int? = nil
+    ) {
+      self.subtitle = subtitle
+      self.targetDate = targetDate
+      self.stayOdds = stayOdds
+      self.hasStarlink = hasStarlink
+      self.statusLabel = statusLabel
+      self.departAt = departAt
+      self.arriveAt = arriveAt
+      self.homeArrive = homeArrive
+      self.phase = phase
+      self.nightIndex = nightIndex
+      self.gate = gate
+      self.pushedAt = pushedAt
+      self.hoursLeft = hoursLeft
+      self.minutesLeft = minutesLeft
+    }
+  }
+
+  public var tripName: String
+  public var title: String
+  public var flightCode: String?
+  public var mode: String // "flight" | "checkin"
+  public var deepLink: String
+  // 1.3: route and picture
+  public var fromCode: String?
+  public var toCode: String?
+  public var fromCity: String?
+  public var toCity: String?
+  public var departTime: String?
+  public var arriveTime: String?
+  /** hotel id of a photo the app saved to the App Group (widget-images/<key>.jpg) */
+  public var imageKey: String?
+  /** bundled destination artwork fallback (widget_<region>.jpg) */
+  public var regionKey: String?
+  public var nights: Int?
+  public var seat: String?
+  public var terminal: String?
+  /** how you get to the hotel: "flight" | "drive" | "none" (no flight or drive planned: a plain check-in card) */
+  public var arrival: String?
+  /** bundled logo names: airline_<iata> (e.g. airline_tg) and aircraft_<maker> (e.g. aircraft_boeing) */
+  public var airlineLogoKey: String?
+  public var aircraftLogoKey: String?
+  /** "787-9" */
+  public var aircraft: String?
+  /** the hotel the flight takes you to: its name and bundled brand logo (logo_<slug>) for the C+ plate */
+  public var hotelName: String?
+  public var hotelLogoKey: String?
+  /** the destination's flag emoji for the island ring ("🇹🇭") */
+  public var destFlag: String?
+
+  public init(
+    tripName: String,
+    title: String,
+    flightCode: String? = nil,
+    mode: String = "flight",
+    deepLink: String = "stayodds://trips",
+    fromCode: String? = nil,
+    toCode: String? = nil,
+    fromCity: String? = nil,
+    toCity: String? = nil,
+    departTime: String? = nil,
+    arriveTime: String? = nil,
+    imageKey: String? = nil,
+    regionKey: String? = nil,
+    nights: Int? = nil,
+    seat: String? = nil,
+    terminal: String? = nil,
+    arrival: String? = nil,
+    airlineLogoKey: String? = nil,
+    aircraftLogoKey: String? = nil,
+    aircraft: String? = nil,
+    hotelName: String? = nil,
+    hotelLogoKey: String? = nil,
+    destFlag: String? = nil
+  ) {
+    self.tripName = tripName
+    self.title = title
+    self.flightCode = flightCode
+    self.mode = mode
+    self.deepLink = deepLink
+    self.fromCode = fromCode
+    self.toCode = toCode
+    self.fromCity = fromCity
+    self.toCity = toCity
+    self.departTime = departTime
+    self.arriveTime = arriveTime
+    self.imageKey = imageKey
+    self.regionKey = regionKey
+    self.nights = nights
+    self.seat = seat
+    self.terminal = terminal
+    self.arrival = arrival
+    self.airlineLogoKey = airlineLogoKey
+    self.aircraftLogoKey = aircraftLogoKey
+    self.aircraft = aircraft
+    self.hotelName = hotelName
+    self.hotelLogoKey = hotelLogoKey
+    self.destFlag = destFlag
+  }
+}
+#endif

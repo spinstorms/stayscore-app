@@ -1,0 +1,40 @@
+import React from 'react';
+import { Image as RNImage, View, type StyleProp, type ViewStyle } from 'react-native';
+import { brandLogoSource } from '../lib/widgetSync';
+import { Image } from './SafeImage';
+
+/**
+ * The hotel brand's own logo on a small white plate (Four Seasons, Aman, EDITION…), for photo cards, map cards and
+ * lists. Draws nothing for independents or brands we have no logo for. Logos are bundled, so no data is used.
+ */
+export function BrandPlate({ brand, height = 14, maxWidth = 80, style, bare = false }: { brand?: string | null; height?: number; maxWidth?: number; style?: StyleProp<ViewStyle>; bare?: boolean }) {
+  const src = brandLogoSource(brand);
+  if (!src) return null;
+  // size the plate to the logo itself, so a wide plate never dwarfs a small logo
+  let w = maxWidth;
+  try {
+    const a = RNImage.resolveAssetSource(src);
+    if (a?.width && a?.height) w = Math.max(height, Math.min(maxWidth, Math.round((height * a.width) / a.height)));
+  } catch {
+    // keep maxWidth
+  }
+  const img = <Image source={src} style={{ width: w, height }} contentFit="contain" contentPosition={bare ? 'left' : 'center'} cachePolicy="memory-disk" />;
+  if (bare) return <View style={style}>{img}</View>;
+  return (
+    <View
+      style={[
+        {
+          alignSelf: 'flex-start',
+          backgroundColor: 'rgba(255,255,255,0.96)',
+          borderRadius: Math.round(height * 0.45),
+          paddingHorizontal: Math.round(height * 0.45),
+          paddingVertical: Math.round(height * 0.22),
+        },
+        style,
+      ]}
+      pointerEvents="none"
+    >
+      {img}
+    </View>
+  );
+}

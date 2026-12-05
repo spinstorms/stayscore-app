@@ -1,0 +1,312 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Ionicons } from '@expo/vector-icons';
+import React, { useEffect, useRef, useState } from 'react';
+import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../lib/TText';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { openExternalUrl } from '../lib/api';
+import { lightImpact } from '../lib/haptics';
+import { t } from '../lib/i18n';
+import { requestLocation } from '../lib/nearby';
+import { useThemeColors } from '../lib/theme';
+import { useStayOdds } from '../lib/store';
+import { openFeedback, openSuggestHotel } from './SupportModals';
+
+// v2 (3 Dec 2026): the score-first welcome, shown once to everyone, existing users too
+const SEEN_KEY = 'stayodds_welcome_tour_v2';
+const WHATS_NEW_KEY = 'stayodds_whats_new_1_2_v1';
+
+/** Opens the "What's new" tour from anywhere (the Home shortcut uses it). */
+const openListeners = new Set<(mode: 'welcome' | 'new') => void>();
+export function openWhatsNew() {
+  openListeners.forEach((l) => l('new'));
+}
+/** Replays the three-screen welcome tour (from the Guide menu). */
+export function openWelcomeTour() {
+  openListeners.forEach((l) => l('welcome'));
+}
+export const GUIDE_URL = 'https://stayodds.com/guide/';
+
+type IonName = keyof typeof Ionicons.glyphMap;
+
+const SLIDES: { icon: IonName; big: string; title: string; body: string }[] = [
+  {
+    icon: 'ribbon',
+    big: '93%',
+    title: 'One honest score for every hotel',
+    body: 'The odds you will love your stay, for {count} hotels, worked out from real reviews, top critics and our own stays. Not adverts.',
+  },
+  {
+    icon: 'people',
+    big: '3 sides',
+    title: 'Guests vs critics vs us',
+    body: "Real guests on Tripadvisor, Google and booking sites. Top critics: MICHELIN Keys, World's 50 Best, Forbes, Travel + Leisure, LA LISTE. And the hotels we've stayed in and filmed. When they agree, book with confidence.",
+  },
+  {
+    icon: 'airplane',
+    big: 'Trip 92%',
+    title: 'Then plan the whole trip',
+    body: 'Build a multi-stop trip on a 3D globe with hotels, flights and transfers, live prices for every night, and keep it on your Lock Screen, Watch and in the car.',
+  },
+  {
+    icon: 'navigate',
+    big: 'Near you',
+    title: 'The best odds near you',
+    body: 'See the highest-scoring hotels around you, on your widgets, Watch and in the car, with a heads-up as you pass one.',
+  },
+];
+
+const IS_IOS = Platform.OS === 'ios';
+
+/** Every 1.2 feature and how to use it. Shown once to people who already had the app, and from Home any time. */
+const WHATS_NEW: { icon: IonName; big: string; title: string; body: string }[] = [
+  {
+    icon: 'navigate',
+    big: 'Near you',
+    title: 'Top StayOdds near you',
+    body: 'Home now opens on the best-scoring hotels around you. Tap Map to see them around your blue dot, or tap the arrow button on the map at any time.',
+  },
+  {
+    icon: 'notifications',
+    big: 'Alerts',
+    title: 'Nearby alerts',
+    body: IS_IOS
+      ? 'Tap Alerts beside Map and choose "Always". When you pass within about 2 km of a hotel scoring 85% or more, you get a heads-up (once a week per hotel). Your location stays on your phone.'
+      : 'Tap Alerts beside Map and choose "Allow all the time". When you pass within about 2 km of a hotel scoring 85% or more, you get a heads-up (once a week per hotel). Your location stays on your phone.',
+  },
+  {
+    icon: 'map',
+    big: 'Map',
+    title: 'Every hotel, on the map',
+    body: 'On any hotel page, tap Map to jump straight to it. Scores sit on the pins, and the drawer lists every stay in view.',
+  },
+  {
+    icon: 'apps',
+    big: 'Widgets',
+    title: 'Widgets with your scores',
+    body: IS_IOS
+      ? 'Touch and hold the Home Screen, tap Edit, then Add Widget and pick StayOdds: Best near you, Trip, Hotel Score, VS, Next leg, Top pick and Watchlist. Touch and hold a Hotel Score widget, then tap Edit Widget, to choose its style. They also work on the Lock Screen and in StandBy.'
+      : 'Touch and hold your home screen, tap Widgets and pick StayOdds: Best near you, Trip, Hotel Score, Watchlist and Latest film.',
+  },
+  ...(IS_IOS
+    ? [
+        {
+          icon: 'car-sport' as IonName,
+          big: 'CarPlay',
+          title: 'In the car and on your Mac',
+          body: 'CarPlay (iOS 26): on your iPhone go to Settings › General › CarPlay › your car › Widgets › Add Widget and choose StayOdds. Mac: System Settings › Desktop & Dock › turn on "Use iPhone widgets", then add StayOdds from Edit Widgets.',
+        },
+        {
+          icon: 'watch' as IonName,
+          big: 'Watch',
+          title: 'StayOdds on Apple Watch',
+          body: 'Open StayOdds on your Watch for your trip score, the top-rated hotels, every flight, boat and transfer with countdowns, and the flight timer. Watch face complications are coming in the next update.',
+        },
+      ]
+    : []),
+  {
+    icon: 'mail-open',
+    big: 'Import',
+    title: 'Import your bookings',
+    body: 'In Trips, tap ••• › Import bookings: paste a confirmation email, read a screenshot, or find bookings in your calendar. You can also share a booking email or PDF straight to StayOdds. Flights, boats and transfers land on your timeline.',
+  },
+  {
+    icon: 'people',
+    big: 'Together',
+    title: 'Sync and plan together',
+    body: 'In Trips, tap ••• › Share to plan together. Send the link and your partner can add hotels from their own phone. "Sync my devices" keeps your trips on all your phones and tablets.',
+  },
+  ...(IS_IOS
+    ? [
+        {
+          icon: 'mic' as IonName,
+          big: 'Shortcuts',
+          title: 'Ask for a score',
+          body: 'Say or type "What\'s a hotel\'s score in StayOdds" or "Show Bali hotels in StayOdds". In Control Centre, tap + to add the StayOdds My trip and Compare buttons.',
+        },
+      ]
+    : []),
+];
+
+/** Four-screen welcome for first launch. Shown once; never blocks anyone who has used the app before. */
+export function WelcomeTour() {
+  const { colors, isDark } = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const [visible, setVisible] = useState(false);
+  const [mode, setMode] = useState<'welcome' | 'new'>('welcome');
+  const [index, setIndex] = useState(0);
+  const { hotels } = useStayOdds();
+  // "3,900+": rounded down to the hundred so it stays true as hotels are added
+  const countLabel = hotels.length >= 100 ? `${(Math.floor(hotels.length / 100) * 100).toLocaleString('en-GB')}+` : 'thousands of';
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    let alive = true;
+    Promise.all([AsyncStorage.getItem(SEEN_KEY), AsyncStorage.getItem(WHATS_NEW_KEY)])
+      .then(([welcome, whatsNew]) => {
+        if (!alive) return;
+        if (!welcome) {
+          // brand-new: the short welcome; "What's new" stays on Home for later
+          setMode('welcome');
+          setVisible(true);
+          void AsyncStorage.setItem(WHATS_NEW_KEY, 'skip').catch(() => undefined);
+        } else if (!whatsNew) {
+          setMode('new');
+          setVisible(true);
+        }
+      })
+      .catch(() => undefined);
+    const open = (m: 'welcome' | 'new') => {
+      setMode(m);
+      setIndex(0);
+      setVisible(true);
+    };
+    openListeners.add(open);
+    return () => {
+      alive = false;
+      openListeners.delete(open);
+    };
+  }, []);
+
+  const slides = mode === 'welcome' ? SLIDES : WHATS_NEW;
+  // open the guide only once the tour has gone (a browser can't show over a closing modal on iPhone)
+  const pendingGuide = useRef(false);
+  const flushGuide = () => {
+    if (!pendingGuide.current) return;
+    pendingGuide.current = false;
+    setTimeout(() => void openExternalUrl(GUIDE_URL), 60);
+  };
+
+  const finish = async (askLocation: boolean) => {
+    lightImpact();
+    setVisible(false);
+    setIndex(0);
+    void AsyncStorage.setItem(mode === 'welcome' ? SEEN_KEY : WHATS_NEW_KEY, String(Date.now())).catch(() => undefined);
+    if (askLocation) void requestLocation();
+  };
+
+  if (!visible) return null;
+  const slide = slides[Math.min(index, slides.length - 1)];
+  const last = index >= slides.length - 1;
+
+  return (
+    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={() => void finish(false)}>
+      {/* side insets too: the iPhone Duo outer screen puts the camera and status bar on the right edge */}
+      <View style={[styles.backdrop, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24, paddingLeft: insets.left + 22, paddingRight: insets.right + 22 }]}>
+        <View style={[styles.card, { backgroundColor: isDark ? '#1C1916' : '#FFFFFF' }]}>
+          <Pressable
+            style={styles.skip}
+            onPress={() => void finish(false)}
+            accessibilityRole="button"
+            accessibilityLabel={t('Skip the welcome tour')}
+            hitSlop={10}
+          >
+            <Text style={[styles.skipText, { color: colors.inkSecondary }]}>{t('Skip')}</Text>
+          </Pressable>
+          <View style={styles.iconWrap}>
+            <Ionicons name={slide.icon} size={30} color="#FFFFFF" />
+          </View>
+          <Text style={styles.big} accessibilityElementsHidden importantForAccessibility="no">
+            {t(slide.big)}
+          </Text>
+          <Text style={[styles.title, { color: colors.inkPrimary }]} accessibilityRole="header">
+            {t(slide.title)}
+          </Text>
+          <Text style={[styles.body, { color: colors.inkSecondary }]}>{t(slide.body).replace('{count}', countLabel)}</Text>
+          {mode === 'new' ? <Text style={styles.newTag}>{t("NEW IN STAYODDS 1.2")}</Text> : null}
+          <View style={styles.dots} accessibilityLabel={`${index + 1} of ${slides.length}`}>
+            {slides.map((s, i) => (
+              <View key={s.title} style={[styles.dot, { backgroundColor: i === index ? '#E8501A' : isDark ? '#4A3F37' : '#E6D6C5' }]} />
+            ))}
+          </View>
+          <Pressable
+            style={styles.primary}
+            onPress={() => (last ? void finish(mode === 'welcome') : setIndex(index + 1))}
+            accessibilityRole="button"
+          >
+            <Text style={styles.primaryText}>{last ? (mode === 'welcome' ? t('Show hotels near me') : t('Done')) : t('Next')}</Text>
+          </Pressable>
+          {last ? (
+            <Pressable
+              onPress={() => {
+                pendingGuide.current = true;
+                void finish(false);
+                setTimeout(flushGuide, 650); // the tour unmounts, so wait for its fade-out
+              }}
+              accessibilityRole="link"
+              hitSlop={8}
+            >
+              <Text style={[styles.secondary, { color: '#E8501A' }]}>{t('Read the full user guide')}</Text>
+            </Pressable>
+          ) : null}
+          {last && mode === 'welcome' ? (
+            <View style={styles.helpRow}>
+              <Pressable
+                style={[styles.helpBtn, { borderColor: isDark ? '#4A3F37' : '#E6D6C5' }]}
+                onPress={() => {
+                  void finish(false);
+                  setTimeout(openSuggestHotel, 450);
+                }}
+                accessibilityRole="button"
+              >
+                <Ionicons name="add-circle-outline" size={16} color="#E8501A" />
+                <Text style={[styles.helpText, { color: colors.inkPrimary }]}>{t('Suggest a hotel')}</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.helpBtn, { borderColor: isDark ? '#4A3F37' : '#E6D6C5' }]}
+                onPress={() => {
+                  void finish(false);
+                  setTimeout(openFeedback, 450);
+                }}
+                accessibilityRole="button"
+              >
+                <Ionicons name="chatbubble-ellipses-outline" size={16} color="#E8501A" />
+                <Text style={[styles.helpText, { color: colors.inkPrimary }]}>{t('Send feedback')}</Text>
+              </Pressable>
+            </View>
+          ) : null}
+          {last && mode === 'welcome' ? (
+            <Pressable onPress={() => void finish(false)} accessibilityRole="button" hitSlop={8}>
+              <Text style={[styles.secondary, { color: colors.inkSecondary }]}>{t('Not now')}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', paddingHorizontal: 22 },
+  card: { borderRadius: 26, padding: 24, alignItems: 'center', maxWidth: 460, width: '100%', alignSelf: 'center' },
+  skip: { position: 'absolute', top: 16, right: 18 },
+  helpRow: { flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap', justifyContent: 'center' },
+  helpBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
+  helpText: { fontSize: 13.5, fontWeight: '700' },
+  skipText: { fontSize: 14, fontWeight: '700' },
+  iconWrap: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: '#E8501A',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 12,
+  },
+  big: { fontSize: 40, fontWeight: '900', color: '#E8501A', marginTop: 14 },
+  title: { fontSize: 22, fontWeight: '800', textAlign: 'center', marginTop: 6 },
+  body: { fontSize: 15, lineHeight: 21, textAlign: 'center', marginTop: 10 },
+  newTag: { marginTop: 14, fontSize: 11.5, fontWeight: '900', letterSpacing: 1.2, color: '#E8501A' },
+  dots: { flexDirection: 'row', gap: 6, marginTop: 20 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  primary: {
+    marginTop: 20,
+    backgroundColor: '#E8501A',
+    borderRadius: 16,
+    paddingVertical: 14,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+  },
+  primaryText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  secondary: { fontSize: 14, fontWeight: '700', marginTop: 14 },
+});

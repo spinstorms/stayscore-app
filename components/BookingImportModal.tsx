@@ -1,0 +1,281 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as Clipboard from 'expo-clipboard';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../lib/TText';
+import {
+  dedupe,
+  describeItem,
+  parseBooking,
+  parseCalendarEvents,
+  type ImportedItem,
+} from '../lib/bookingImport';
+import { canReadCalendar, canReadScreenshots, pickScreenshotText, readCalendar } from '../lib/bookingImportNative';
+import { lightImpact } from '../lib/haptics';
+import { t } from '../lib/i18n';
+import { useThemeColors } from '../lib/theme';
+import type { Hotel } from '../lib/types';
+
+const MODE_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
+  flight: 'airplane-outline',
+  seaplane: 'paper-plane-outline',
+  boat: 'boat-outline',
+  train: 'train-outline',
+  transfer: 'car-outline',
+  stay: 'bed-outline',
+};
+
+export interface BookingImportModalProps {
+  visible: boolean;
+  onClose: () => void;
+  hotels: Hotel[];
+  tripName?: string;
+  /** text handed over by the share sheet; parsed as soon as the sheet opens */
+  initialText?: string | null;
+  initialLabel?: string | null;
+  onApply: (items: ImportedItem[]) => void;
+}
+
+export function BookingImportModal({ visible, onClose, hotels, tripName, initialText, initialLabel, onApply }: BookingImportModalProps) {
+  const { isDark } = useThemeColors();
+  const c = {
+    bg: isDark ? '#1B1815' : '#FAF6F0',
+    card: isDark ? '#26211D' : '#FFFFFF',
+    border: isDark ? '#3A322B' : '#ECE0D3',
+    ink: isDark ? '#F5F2EC' : '#1B1A17',
+    sub: isDark ? '#C2B9AD' : '#4A443C',
+    muted: isDark ? '#948B80' : '#6B6257',
+    orange: '#E8501A',
+  };
+  const [text, setText] = useState('');
+  const [items, setItems] = useState<ImportedItem[]>([]);
+  const [picked, setPicked] = useState<Record<number, boolean>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+
+  const showScreenshot = canReadScreenshots();
+  const showCalendar = canReadCalendar();
+
+  const setFound = (found: ImportedItem[], emptyNote: string) => {
+    const all = dedupe(found);
+    setItems(all);
+    setPicked(Object.fromEntries(all.map((_, i) => [i, true])));
+    setNote(all.length ? null : emptyNote);
+  };
+
+  useEffect(() => {
+    if (!visible) return;
+    if (initialText) {
+      setText(initialText.slice(0, 20000));
+      setFound(parseBooking(initialText, hotels, initialLabel || t('Shared booking')), t('No flights, transfers or hotel dates found in what was shared.'));
+    } else {
+      setItems([]);
+      setPicked({});
+      setNote(null);
+      setText('');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, initialText]);
+
+  const readText = (raw: string, source: string) => {
+    setText(raw.slice(0, 20000));
+    setFound(parseBooking(raw, hotels, source), t('Nothing recognisable yet. Paste the whole confirmation email, including dates and times.'));
+  };
+
+  const pasteClipboard = async () => {
+    lightImpact();
+    try {
+      const raw = await Clipboard.getStringAsync();
+      if (!raw?.trim()) {
+        setNote(t('Your clipboard is empty. In Mail, select the whole booking email, tap Copy, then come back.'));
+        return;
+      }
+      readText(raw, t('Copied email'));
+    } catch {
+      setNote(t('Could not read the clipboard.'));
+    }
+  };
+
+  const fromScreenshot = async () => {
+    lightImpact();
+    setBusy('screenshot');
+    const raw = await pickScreenshotText();
+    setBusy(null);
+    if (raw == null) return;
+    if (!raw.trim()) {
+      setNote(t('No text found in that image. Try a sharper screenshot of the booking.'));
+      return;
+    }
+    readText(raw, t('Screenshot'));
+  };
+
+  const fromCalendar = async () => {
+    lightImpact();
+    setBusy('calendar');
+    const events = await readCalendar(400);
+    setBusy(null);
+    if (events === null) {
+      setNote(t('StayOdds needs calendar access to find bookings. Allow it, then tap Find in my calendar again (or turn it on in Settings).'));
+      return;
+    }
+    setText('');
+    setFound(parseCalendarEvents(events, hotels), t('No flights or hotel stays found in your calendar for the coming year.'));
+  };
+
+  const chosen = useMemo(() => items.filter((_, i) => picked[i]), [items, picked]);
+
+  const apply = () => {
+    if (!chosen.length) return;
+    lightImpact();
+    onApply(chosen);
+  };
+
+  const SourceButton = ({ icon, label, onPress, id }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; id: string }) => (
+    <Pressable
+      onPress={onPress}
+      disabled={Boolean(busy)}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={[s.source, { backgroundColor: c.card, borderColor: c.border, opacity: busy && busy !== id ? 0.5 : 1 }]}
+    >
+      {busy === id ? <ActivityIndicator size="small" color={c.orange} /> : <Ionicons name={icon} size={20} color={c.orange} />}
+      <Text style={[s.sourceText, { color: c.ink }]} numberOfLines={2}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
+      <View style={s.backdrop}>
+        <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Close')} />
+        <View style={[s.sheet, { backgroundColor: c.bg, borderColor: c.border }]}>
+          <View style={s.head}>
+            <View style={{ flex: 1 }}>
+              <Text style={[s.eyebrow, { color: c.orange }]}>{t('IMPORT BOOKINGS')}</Text>
+              <Text style={[s.title, { color: c.ink }]} numberOfLines={1}>
+                {tripName ? t('Add to {name}', { name: tripName }) : t('Add flights, boats and stays')}
+              </Text>
+            </View>
+            <Pressable accessibilityRole="button" onPress={onClose} hitSlop={10} accessibilityLabel={t('Close')}>
+              <Ionicons name="close" size={22} color={c.ink} />
+            </Pressable>
+          </View>
+
+          <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
+            <View style={s.sources}>
+              <SourceButton id="paste" icon="clipboard-outline" label={t('Paste copied email')} onPress={pasteClipboard} />
+              {showScreenshot ? <SourceButton id="screenshot" icon="image-outline" label={t('Read a screenshot')} onPress={fromScreenshot} /> : null}
+              {showCalendar ? <SourceButton id="calendar" icon="calendar-outline" label={t('Find in my calendar')} onPress={fromCalendar} /> : null}
+            </View>
+
+            <Text style={[s.help, { color: c.muted }]}>
+              {t('Tip: in Mail or Gmail you can also tap Share on a booking email or PDF and pick StayOdds. Everything is read on your phone; nothing is uploaded.')}
+            </Text>
+
+            <TextInput
+              value={text}
+              onChangeText={setText}
+              onEndEditing={() => text.trim() && readText(text, t('Pasted text'))}
+              placeholder={t('…or paste the booking confirmation here')}
+              placeholderTextColor={c.muted}
+              multiline
+              style={[s.input, { backgroundColor: c.card, borderColor: c.border, color: c.ink }]}
+            />
+            {text.trim() ? (
+              <Pressable accessibilityRole="button" onPress={() => readText(text, t('Pasted text'))} style={[s.readBtn, { borderColor: c.orange }]}>
+                <Text style={{ color: c.orange, fontWeight: '800', fontSize: 13 }}>{t('Read this text')}</Text>
+              </Pressable>
+            ) : null}
+
+            {note ? <Text style={[s.note, { color: c.sub }]}>{note}</Text> : null}
+
+            {items.length ? (
+              <View style={{ gap: 8 }}>
+                <Text style={[s.found, { color: c.ink }]}>
+                  {t('Found {n}', { n: items.length })} · {t('tap to leave one out')}
+                </Text>
+                {items.map((it, i) => {
+                  const { title, detail } = describeItem(it);
+                  const on = Boolean(picked[i]);
+                  const icon = it.kind === 'stay' ? MODE_ICON.stay : MODE_ICON[it.mode];
+                  const unmatched = it.kind === 'stay' && !it.hotelId;
+                  return (
+                    <Pressable
+                      key={i}
+                      onPress={() => setPicked((p) => ({ ...p, [i]: !p[i] }))}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: on }}
+                      style={[s.item, { backgroundColor: c.card, borderColor: on ? c.orange : c.border, opacity: on ? 1 : 0.55 }]}
+                    >
+                      <Ionicons name={icon} size={18} color={c.orange} />
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={[s.itemTitle, { color: c.ink }]} numberOfLines={2}>
+                          {title}
+                        </Text>
+                        {detail ? (
+                          <Text style={[s.itemDetail, { color: c.sub }]} numberOfLines={2}>
+                            {detail}
+                          </Text>
+                        ) : null}
+                        {unmatched ? (
+                          <Text style={[s.itemDetail, { color: c.muted }]} numberOfLines={2}>
+                            {t('Not in StayOdds yet, so only the dates are kept.')}
+                          </Text>
+                        ) : null}
+                      </View>
+                      <Ionicons name={on ? 'checkbox' : 'square-outline'} size={20} color={on ? c.orange : c.muted} />
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
+          </ScrollView>
+
+          <Pressable
+            onPress={apply}
+            disabled={!chosen.length}
+            style={[s.apply, { backgroundColor: c.orange, opacity: chosen.length ? 1 : 0.4 }]}
+            accessibilityRole="button"
+          >
+            <Text style={s.applyText}>
+              {chosen.length ? t('Add {n} to trip', { n: chosen.length }) : t('Add to trip')}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const s = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
+  sheet: {
+    maxHeight: '88%',
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    borderWidth: 1,
+    padding: 18,
+    paddingBottom: 30,
+    gap: 12,
+    width: '100%',
+    maxWidth: 720,
+    alignSelf: 'center',
+  },
+  head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  eyebrow: { fontSize: 11, fontWeight: '900', letterSpacing: 1.2 },
+  title: { fontSize: 20, fontWeight: '800', marginTop: 2 },
+  sources: { flexDirection: 'row', gap: 8 },
+  source: { flex: 1, borderWidth: 1, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 8, alignItems: 'center', gap: 6, minHeight: 74, justifyContent: 'center' },
+  sourceText: { fontSize: 12.5, fontWeight: '800', textAlign: 'center' },
+  help: { fontSize: 12, lineHeight: 17 },
+  input: { borderWidth: 1, borderRadius: 14, padding: 12, minHeight: 90, maxHeight: 180, fontSize: 13, textAlignVertical: 'top' },
+  readBtn: { alignSelf: 'flex-start', borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
+  note: { fontSize: 13, lineHeight: 18 },
+  found: { fontSize: 14, fontWeight: '800' },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1.5, borderRadius: 14, padding: 12 },
+  itemTitle: { fontSize: 14, fontWeight: '800' },
+  itemDetail: { fontSize: 12, marginTop: 2 },
+  apply: { borderRadius: 16, paddingVertical: 14, alignItems: 'center' },
+  applyText: { color: '#FFFFFF', fontWeight: '900', fontSize: 15 },
+});

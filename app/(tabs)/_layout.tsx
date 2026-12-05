@@ -1,111 +1,137 @@
+import { Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { Colors } from '../../lib/theme';
+import { FloatingTabBar } from '../../components/FloatingTabBar';
+import { NativeTabs } from 'expo-router/native-tabs';
+import React, { useCallback, useMemo } from 'react';
+import { Easing } from 'react-native';
+import { useAdaptiveLayout } from '../../lib/layout';
+import { useThemeColors } from '../../lib/theme';
+import { t as tr } from '../../lib/i18n';
 
-function StayOddsWordmark() {
-  return (
-    <View style={styles.brandRow}>
-      <Text style={styles.wordmark}>
-        StayOdds<Text style={styles.wordmarkDot}>.</Text>
-      </Text>
-    </View>
-  );
-}
+const IOS = process.env.EXPO_OS === 'ios';
+
+type IonName = keyof typeof Ionicons.glyphMap;
+// Standardize folded phones & iPhone Duo primary rail to the exact same 5 core tabs:
+// Home, Trips, Explore, Map, Compare.
+// Insights, Watch, Deals, and Holidays sit in the secondary shortcut rail (wideOnly on Android, RailShortcuts on iOS).
+const TABS: { name: string; label: string; ion: IonName; ionOn: IonName; wideOnly?: boolean }[] = [
+  { name: '(trip)', label: 'Home', ion: 'sparkles-outline', ionOn: 'sparkles' },
+  { name: '(trips)', label: 'Trips', ion: 'briefcase-outline', ionOn: 'briefcase' },
+  { name: '(explore)', label: 'Explore', ion: 'search-outline', ionOn: 'search' },
+  { name: '(map)', label: 'Map', ion: 'map-outline', ionOn: 'map' },
+  { name: '(compare)', label: 'Compare', ion: 'git-compare-outline', ionOn: 'git-compare' },
+  { name: '(insights)', label: 'Insights', ion: 'stats-chart-outline', ionOn: 'stats-chart', wideOnly: true },
+  { name: '(watch)', label: 'Watch', ion: 'play-circle-outline', ionOn: 'play-circle', wideOnly: true },
+  { name: '(deals)', label: 'Deals', ion: 'pricetag-outline', ionOn: 'pricetag', wideOnly: true },
+  { name: '(holidays)', label: 'Holidays', ion: 'gift-outline', ionOn: 'gift', wideOnly: true },
+];
+
+const TAB_TRANSITION_SPEC = {
+  animation: 'timing' as const,
+  config: {
+    duration: 190,
+    easing: Easing.out(Easing.cubic),
+  },
+};
 
 export default function TabsLayout() {
+  const { isSplitScreen } = useAdaptiveLayout();
+  const { colors } = useThemeColors();
+
+  const labelled = useMemo(() => TABS.map((t) => ({ ...t, label: tr(t.label) })), []);
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const renderTabBar = useCallback(
+    (props: any) => (
+      <FloatingTabBar
+        state={props.state}
+        tabs={labelled}
+        rail={isSplitScreen}
+        navigateToTab={props.navigateToTab}
+        emitter={props.emitter}
+      />
+    ),
+    [labelled, isSplitScreen]
+  );
+
+  // Material 3 Expressive Fade-Through running 100% on the native UI driver:
+  // subtle vertical glide on the left rail, subtle horizontal glide on the bottom dock.
+  const sceneStyleInterpolator = useCallback(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    ({ current }: { current: { progress: any } }) => {
+      const opacity = current.progress.interpolate({
+        inputRange: [-1, -0.35, 0, 0.35, 1],
+        outputRange: [0, 0.25, 1, 0.25, 0],
+      });
+      const shift = current.progress.interpolate({
+        inputRange: [-1, 0, 1],
+        outputRange: isSplitScreen ? [-14, 0, 14] : [-20, 0, 20],
+      });
+      return {
+        sceneStyle: {
+          opacity,
+          transform: [isSplitScreen ? { translateY: shift } : { translateX: shift }],
+        },
+      };
+    },
+    [isSplitScreen]
+  );
+
+  if (IOS) {
+    return (
+      // the standard system tab bar everywhere (top bar on iPad, rail on the Duo); the iPad sidebar was tried and dropped
+      <NativeTabs
+        tintColor={colors.accent}
+        minimizeBehavior="onScrollDown"
+      >
+        <NativeTabs.Trigger name="(trip)">
+          <NativeTabs.Trigger.Icon sf={{ default: 'sparkles', selected: 'sparkles' }} md="auto_awesome" />
+          <NativeTabs.Trigger.Label>{tr('Home')}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="(trips)">
+          <NativeTabs.Trigger.Icon sf={{ default: 'suitcase', selected: 'suitcase.fill' }} md="work" />
+          <NativeTabs.Trigger.Label>{tr('Trips')}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="(explore)">
+          <NativeTabs.Trigger.Icon sf={{ default: 'magnifyingglass', selected: 'magnifyingglass' }} md="search" />
+          <NativeTabs.Trigger.Label>{tr('Explore')}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="(map)">
+          <NativeTabs.Trigger.Icon sf={{ default: 'map', selected: 'map.fill' }} md="map" />
+          <NativeTabs.Trigger.Label>{tr('Map')}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="(compare)">
+          <NativeTabs.Trigger.Icon sf="arrow.left.arrow.right" md="compare_arrows" />
+          <NativeTabs.Trigger.Label>{tr('Compare')}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+      </NativeTabs>
+    );
+  }
+
   return (
     <Tabs
+      tabBar={renderTabBar}
       screenOptions={{
-        headerStyle: {
-          backgroundColor: Colors.navy,
-        },
-        headerTintColor: '#FFFFFF',
-        headerShadowVisible: false,
-        headerTitleAlign: 'left',
-        tabBarActiveTintColor: Colors.accent,
-        tabBarInactiveTintColor: Colors.inkMuted,
-        tabBarStyle: {
-          backgroundColor: '#FFFFFF',
-          borderTopColor: Colors.border,
-          borderTopWidth: 1,
-          height: 64,
-          paddingBottom: 9,
-          paddingTop: 7,
-        },
-        tabBarLabelStyle: {
-          fontSize: 10.5,
-          fontWeight: '700',
-          letterSpacing: 0.2,
-        },
+        headerShown: false,
+        sceneStyle: { backgroundColor: colors.bgCanvas },
+        tabBarPosition: 'bottom',
+        animation: 'fade',
+        transitionSpec: TAB_TRANSITION_SPEC,
+        sceneStyleInterpolator,
       }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Explore',
-          headerTitle: () => <StayOddsWordmark />,
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="search-outline" size={size} color={typeof color === 'string' ? color : Colors.accent} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="map"
-        options={{
-          title: 'Map',
-          headerTitle: 'World Hotel Map',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="map-outline" size={size} color={typeof color === 'string' ? color : Colors.accent} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="compare"
-        options={{
-          title: 'Compare',
-          headerTitle: 'Head-to-Head',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="git-compare-outline" size={size} color={typeof color === 'string' ? color : Colors.accent} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="watch"
-        options={{
-          title: 'Watch',
-          headerTitle: 'Episodes & Shorts',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="play-circle-outline" size={size} color={typeof color === 'string' ? color : Colors.accent} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="deals"
-        options={{
-          title: 'Deals',
-          headerTitle: 'Travel Perks & Gear',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="pricetag-outline" size={size} color={typeof color === 'string' ? color : Colors.accent} />
-          ),
-        }}
-      />
+      {TABS.map((t) => (
+        <Tabs.Screen
+          key={t.name}
+          name={t.name}
+          options={{
+            title: tr(t.label),
+            ...(t.wideOnly && !isSplitScreen ? { tabBarButton: () => null, tabBarItemStyle: { display: 'none' as const } } : null),
+            tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? t.ionOn : t.ion} size={22} color={color as string} />,
+          }}
+        />
+      ))}
     </Tabs>
   );
 }
-
-const styles = StyleSheet.create({
-  brandRow: { flexDirection: 'row', alignItems: 'center' },
-  wordmark: {
-    fontSize: 23,
-    fontWeight: '900',
-    color: '#FFFFFF',
-    letterSpacing: -0.6,
-  },
-  wordmarkDot: {
-    color: Colors.accent,
-    fontSize: 27,
-    fontWeight: '900',
-  },
-});

@@ -1,0 +1,1535 @@
+import { Ionicons } from '@expo/vector-icons';
+import { fmtNum } from '../lib/format';
+import { aircraftName } from '../lib/aircraft';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppleMaps, GoogleMaps } from 'expo-maps';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from '../lib/TText';
+import { useDragOffset } from '../lib/useDragOffset';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { lightImpact, selectionTick } from '../lib/haptics';
+import { computeStayOdds } from '../lib/scoring';
+import { useThemeColors } from '../lib/theme';
+import type { Hotel } from '../lib/types';
+import { cameraFor } from './map/types';
+import { Image as SafeImage } from './SafeImage';
+import { resolveHotelPhotoSource } from '../lib/bundledMedia';
+import { brandLogoSource, setMapBottomInset } from '../lib/widgetSync';
+import { useFocusEffect } from 'expo-router';
+import { useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
+import { legTimes, useHomeTimeZone } from '../lib/homeTime';
+import type { TransportLeg } from '../lib/tripExport';
+import FlightTimesStrip from './FlightTimesStrip';
+import FlightPassCard from './FlightPassCard';
+import { FlipClock } from './FlipClock';
+import { alongRoute, smoothFlightPath } from '../lib/flightPath';
+
+const IOS = process.env.EXPO_OS === 'ios' && parseInt(String(Platform.Version), 10) >= 17;
+
+export interface TripRouteMapProps {
+  stops: Hotel[];
+  totalNights: number;
+  estimatedTotal: number | null;
+  estimatedTotalLabel?: string | null;
+  avgOdds: number | null;
+  height?: number;
+  fullBleed?: boolean;
+  fillParent?: boolean;
+  rightInset?: number;
+  bottomInset?: number;
+  searchPins?: Hotel[];
+  focusHotel?: Hotel | null;
+  onSelectStop?: (hotel: Hotel) => void;
+  onSelectSearchPin?: (hotel: Hotel) => void;
+  onOpenFullMap?: () => void;
+  /** flights, boats and transfers with known airports/places, drawn as their own lines (e.g. LHR → KEF) */
+  journeys?: TripJourney[];
+  /** open the editor for a flight tapped on the map */
+  onEditJourney?: (j: TripJourney) => void;
+  /** half-folded (tent / tabletop) glance view: just the map, scores only on pins, no cards or buttons */
+  glance?: boolean;
+  /** satellite photo map (Home tiles) */
+  satellite?: boolean;
+  /** where the flip clock sits (the trip planner lines it up with the trip pills) */
+  flipClockTop?: number;
+  /** phones and the folded Duo: the flip clock as a slim full-width strip */
+  flipClockStrip?: boolean;
+  /** Home map: a big photo card (hotel, StayOdds %, brand logo) pointing at each stop, instead of only small pins */
+  hotelCards?: boolean;
+  /** every map (trip planner, phones): each stop as a white plate with the hotel's brand logo (EDITION, St. Regis…) and its StayOdds %, instead of a plain % pill; leaves the camera as it is */
+  logoPins?: boolean;
+  /** width covered by a panel on the right of the map: the camera centres the stops in the space left of it */
+  coverRight?: number;
+  /** points covered at the top (search, pills, flight clock) and bottom (the sheet): the first view fits the stops
+      into the open band between them, so no pin opens under a card */
+  coverTop?: number;
+  coverBottom?: number;
+}
+
+export interface TripJourneyPoint {
+  lat: number;
+  lng: number;
+  /** IATA code shown on the map, e.g. LHR */
+  code?: string;
+}
+export interface TripJourney {
+  id: string;
+  kind: 'flight' | 'ground';
+  from: TripJourneyPoint;
+  to: TripJourneyPoint;
+  /** 0–1 while the flight is in the air: a plane is drawn this far along the route */
+  progress?: number;
+  /** a likely route (no flight entered yet): drawn fainter */
+  estimated?: boolean;
+  /** the flight as entered, for the details card when its line or label is tapped */
+  leg?: TransportLeg;
+  editSlot?: unknown;
+}
+
+/** Point a fraction f of the way along a flight's drawn route (matches the line on the map). */
+function routePoint(a: TripJourneyPoint, b: TripJourneyPoint, f: number): { latitude: number; longitude: number } {
+  const p = alongRoute(smoothFlightPath(a, b), f);
+  return { latitude: p.lat, longitude: p.lng };
+}
+
+export function TripRouteMap({
+  stops,
+  totalNights,
+  estimatedTotal,
+  estimatedTotalLabel,
+  avgOdds,
+  height = 240,
+  fullBleed = false,
+  fillParent = false,
+  rightInset = 0,
+  bottomInset = 34,
+  searchPins = [],
+  focusHotel = null,
+  onSelectStop,
+  onSelectSearchPin,
+  onOpenFullMap,
+  journeys = [],
+  onEditJourney,
+  glance = false,
+  satellite = false,
+  flipClockTop,
+  flipClockStrip = false,
+  hotelCards = false,
+  logoPins = false,
+  coverRight = 0,
+  coverTop = 0,
+  coverBottom = 0,
+}: TripRouteMapProps) {
+  // the big photo cards are drawn over the map; logo pins are real map pins (pictures) so they never drift. Until a
+  // stop's picture is ready the map shows its own "1 · 89%" pill, which is also a real map pin: plates drawn over the
+  // map lagged behind and pointed at the wrong spot while the map moved (Oliver, 5 Dec)
+  const cardsOn = hotelCards;
+  const logoIconsRef = useRef<Record<string, { ref: unknown; anchor: { x: number; y: number } }>>({});
+  // map size and live camera, so the hotel cards can be drawn over the right spot on the map
+  const [mapSize, setMapSize] = useState({ w: 0, h: 0 });
+  const [liveCam, setLiveCam] = useState<{ lat: number; lng: number; zoom: number; lngDelta?: number } | null>(null);
+  const { isDark } = useThemeColors();
+  const homeZone = useHomeTimeZone();
+  const safe = useSafeAreaInsets();
+  const [picked, setPicked] = useState<string | null>(null);
+  const pickedJourney = picked ? journeys.find((j) => j.id === picked) || null : null;
+  // a tap on a flight's line, label, plane or airport opens its details
+  const pickFromId = (raw: unknown): boolean => {
+    if (typeof raw !== 'string') return false;
+    const m = raw.match(/^(?:flight|plane|journey):(.+)$/);
+    let id = m ? m[1] : null;
+    if (!id && raw.startsWith('airport:')) {
+      const code = raw.slice(8);
+      id = journeys.find((j) => j.kind === 'flight' && j.leg && (j.from.code === code || j.to.code === code))?.id || null;
+    }
+    const j = id ? journeys.find((x) => x.id === id && x.kind === 'flight') : null;
+    if (!j) return false;
+    lightImpact();
+    setPicked(j.id);
+    return true;
+  };
+  const appleRef = useRef<AppleMaps.MapView | null>(null);
+  const googleRef = useRef<GoogleMaps.MapView | null>(null);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const geoStops = useMemo(
+    () =>
+      stops.filter(
+        (h) =>
+          typeof h.lat === 'number' &&
+          typeof h.lng === 'number' &&
+          Number.isFinite(h.lat) &&
+          Number.isFinite(h.lng)
+      ),
+    [stops]
+  );
+
+  /** stops sitting almost on top of each other (e.g. several Bali hotels on a region-wide map) share one pin,
+   *  so their labels don't overlap: "2–4 · 93%" instead of three stacked pins */
+  const stopPins = useMemo(() => {
+    if (!geoStops.length) return [] as { h: Hotel; nums: number[]; odds: (number | null)[] }[];
+    const lats = geoStops.map((h) => h.lat as number);
+    const lngs = geoStops.map((h) => h.lng as number);
+    const span = Math.max(Math.max(...lats) - Math.min(...lats), Math.max(...lngs) - Math.min(...lngs), 0.01);
+    const near = span * 0.15; // a label pill is ~15% of the map wide
+    const pins: { h: Hotel; nums: number[]; odds: (number | null)[] }[] = [];
+    geoStops.forEach((h, i) => {
+      const o = computeStayOdds(h).greatStayOdds;
+      const hit = pins.find(
+        (p) => Math.abs((p.h.lat as number) - (h.lat as number)) < near && Math.abs((p.h.lng as number) - (h.lng as number)) < near
+      );
+      if (hit) {
+        hit.nums.push(i + 1);
+        hit.odds.push(o);
+      } else pins.push({ h, nums: [i + 1], odds: [o] });
+    });
+    return pins;
+  }, [geoStops]);
+
+  const geoSearchPins = useMemo(() => {
+    const stopIds = new Set(geoStops.map((h) => h.id));
+    return searchPins
+      .filter(
+        (h) =>
+          !stopIds.has(h.id) &&
+          typeof h.lat === 'number' &&
+          typeof h.lng === 'number' &&
+          Number.isFinite(h.lat) &&
+          Number.isFinite(h.lng)
+      )
+      .slice(0, 18);
+  }, [searchPins, geoStops]);
+
+  const airportPins = useMemo(() => {
+    const seen = new Map<string, TripJourneyPoint>();
+    for (const j of journeys) {
+      for (const p of [j.from, j.to]) {
+        if (p.code && !seen.has(p.code)) seen.set(p.code, p);
+      }
+    }
+    return [...seen.values()];
+  }, [journeys]);
+
+  const bounds = useMemo(() => {
+    // Home map with hotel cards: a trip spread across countries (e.g. Bangkok → Bali → Maldives) would zoom out to the
+    // whole globe, so it shows the first hotel up close with its card instead
+    const spanOf = (pts: Hotel[]) =>
+      pts.length < 2 ? 0 : Math.max(Math.max(...pts.map((h) => h.lat as number)) - Math.min(...pts.map((h) => h.lat as number)), Math.max(...pts.map((h) => h.lng as number)) - Math.min(...pts.map((h) => h.lng as number)));
+    const cardPts = hotelCards && spanOf(geoStops) > 6 ? geoStops.slice(0, 1) : geoStops;
+    const allPts: { lat: number; lng: number }[] = geoSearchPins.length
+      ? [...geoSearchPins]
+      : [...cardPts, ...journeys.flatMap((j) => [j.from, j.to])].filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+    if (!allPts.length) return { minLat: -10, maxLat: 45, minLng: -10, maxLng: 110 };
+    const lats = allPts.map((h) => h.lat);
+    const lngs = allPts.map((h) => h.lng);
+    const minLat = Math.min(...lats);
+    const maxLat = Math.max(...lats);
+    const minLng = Math.min(...lngs);
+    const maxLng = Math.max(...lngs);
+    const padFactor = fullBleed ? 0.45 : hotelCards ? 0.5 : 0.28;
+    const padLat = Math.max(hotelCards ? 0.12 : 0.35, (maxLat - minLat) * padFactor);
+    const padLng = Math.max(hotelCards ? 0.12 : 0.35, (maxLng - minLng) * padFactor);
+    return {
+      minLat: minLat - padLat,
+      // room above the pins for the hotel cards
+      maxLat: maxLat + padLat * (hotelCards ? 2.2 : 1),
+      minLng: minLng - padLng,
+      maxLng: maxLng + padLng,
+    };
+  }, [geoStops, geoSearchPins, fullBleed, journeys, hotelCards, stopPins]);
+
+  // expo-maps (iOS) turns zoom into a square region 360/2^zoom degrees tall: a trip spanning half the world (London →
+  // Maldives) asked for ~151° at 21°N, which runs past the North Pole, so MapKit threw the camera away and the globe
+  // stayed on North America. Zoom out only as far as keeps the region on the globe.
+  const onGlobe = (c: { coordinates: { latitude: number; longitude: number }; zoom: number }) => {
+    if (!IOS) return c;
+    const room = 2 * (90 - Math.min(80, Math.abs(c.coordinates.latitude))) - 4;
+    const minZoom = Math.log2(360 / room);
+    return c.zoom >= minZoom ? c : { ...c, zoom: minZoom };
+  };
+  const camera = useMemo(() => onGlobe(rawCamera()), [geoStops, geoSearchPins, focusHotel, bounds, journeys.length, hotelCards, coverRight, coverTop, coverBottom, mapSize.w, mapSize.h]);
+  function rawCamera() {
+    if (
+      focusHotel &&
+      typeof focusHotel.lat === 'number' &&
+      typeof focusHotel.lng === 'number' &&
+      Number.isFinite(focusHotel.lat) &&
+      Number.isFinite(focusHotel.lng)
+    ) {
+      return {
+        coordinates: { latitude: focusHotel.lat, longitude: focusHotel.lng },
+        zoom: 12.5,
+      };
+    }
+    const allPts = geoSearchPins.length ? geoSearchPins : geoStops;
+    if (allPts.length === 1 && !journeys.length) {
+      return {
+        coordinates: { latitude: allPts[0].lat, longitude: allPts[0].lng },
+        zoom: 11,
+      };
+    }
+    const base = cameraFor(bounds);
+    if (hotelCards && coverRight > 0 && mapSize.w > coverRight + 120) {
+      // keep the stops in the open part of the map, left of the panel: zoom out to fit it, then slide the centre right
+      const W = mapSize.w;
+      const free = W - coverRight;
+      const zoom = base.zoom - Math.log2(W / free);
+      const lngSpan = IOS ? 360 / Math.pow(2, zoom) : (360 * W) / (256 * Math.pow(2, zoom));
+      return { ...base, zoom, coordinates: { ...base.coordinates, longitude: base.coordinates.longitude + (lngSpan * coverRight) / W / 2 } };
+    }
+    if (!hotelCards && (coverTop > 0 || coverBottom > 0) && mapSize.h > coverTop + coverBottom + 100 && mapSize.w > 0) {
+      // fit the stops into the open band between the top cards and the sheet, then slide them into its middle
+      const H = mapSize.h;
+      const W = mapSize.w;
+      const free = H - coverTop - coverBottom;
+      const zoom = base.zoom - Math.log2(H / free);
+      const lngSpan = IOS ? 360 / Math.pow(2, zoom) : (360 * W) / (256 * Math.pow(2, zoom));
+      const latPerPx = (lngSpan / W) * Math.cos((base.coordinates.latitude * Math.PI) / 180);
+      const shiftPx = (coverBottom - coverTop) / 2; // the band's middle sits this far above the screen's middle
+      // A long trip (London → Tokyo) is zoomed far out, where this slide ran to tens of degrees and dropped the camera
+      // on Antarctica. Keep the slide inside the trip's own box, and don't slide at all once the whole world is in view.
+      const lat0 = base.coordinates.latitude;
+      const slid = zoom < 3 ? lat0 : lat0 - shiftPx * latPerPx;
+      const latitude = Math.max(bounds.minLat, Math.min(bounds.maxLat, Math.max(-70, Math.min(70, slid))));
+      return { ...base, zoom, coordinates: { ...base.coordinates, latitude: Number.isFinite(latitude) ? latitude : lat0 } };
+    }
+    return base;
+  }
+
+  const initialCameraRef = useRef(camera);
+
+  const stopKey = `${geoStops.map((h) => h.id).join(',')}|${geoSearchPins.map((h) => h.id).join(',')}|${focusHotel?.id || ''}|${journeys.map((j) => j.id).join(',')}`;
+
+  const [tourIdx, setTourIdx] = useState<number | null>(null);
+  const tourTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const stopTour = useCallback(
+    (resetOverview = true) => {
+      if (tourTimerRef.current) {
+        clearTimeout(tourTimerRef.current);
+        tourTimerRef.current = null;
+      }
+      setTourIdx(null);
+      lastFlyRef.current = null;
+      if (hopTimerRef.current) {
+        clearTimeout(hopTimerRef.current);
+        hopTimerRef.current = null;
+      }
+      if (resetOverview && mountedRef.current) {
+        try {
+          if (IOS) {
+            Promise.resolve(appleRef.current?.setCameraPosition(camera)).catch(() => {});
+          } else {
+            Promise.resolve(googleRef.current?.setCameraPosition({ ...camera, duration: 700 })).catch(() => {});
+          }
+        } catch {
+          // ignore
+        }
+      }
+    },
+    [camera]
+  );
+
+  // where the flyover camera last landed, so long hops (Bangkok → Bali) can rise up, cross and drop in quickly
+  const lastFlyRef = useRef<{ lat: number; lng: number } | null>(null);
+  const hopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (hopTimerRef.current) clearTimeout(hopTimerRef.current);
+  }, []);
+
+  const flyToStop = useCallback(
+    (idx: number) => {
+      const target = geoStops[idx];
+      if (!target || !mountedRef.current) return;
+      const flyCam = {
+        coordinates: { latitude: target.lat, longitude: target.lng },
+        // 12 rather than street level: far fewer satellite tiles to stream, so each stop lands quickly
+        zoom: 10.8,
+      };
+      const setCam = (cam: { coordinates: { latitude: number; longitude: number }; zoom: number }, ms: number) => {
+        try {
+          if (IOS) {
+            Promise.resolve(appleRef.current?.setCameraPosition(onGlobe(cam))).catch(() => {});
+          } else {
+            Promise.resolve(googleRef.current?.setCameraPosition({ ...cam, duration: ms })).catch(() => {});
+          }
+        } catch {
+          // ignore
+        }
+      };
+      if (hopTimerRef.current) {
+        clearTimeout(hopTimerRef.current);
+        hopTimerRef.current = null;
+      }
+      const from = lastFlyRef.current;
+      lastFlyRef.current = { lat: target.lat as number, lng: target.lng as number };
+      // a long hop at street zoom makes the map stream thousands of tiles and crawl for minutes (Android):
+      // pull out to see both places, then drop into the next hotel, about 2 seconds in all
+      const span = from ? Math.max(Math.abs(from.lat - (target.lat as number)), Math.abs(from.lng - (target.lng as number))) : 0;
+      if (from && span > 2.5) {
+        const mid = { latitude: (from.lat + (target.lat as number)) / 2, longitude: (from.lng + (target.lng as number)) / 2 };
+        // jump straight out (no slow pull-back), then a short glide into the next hotel
+        const outZoom = Math.max(2, Math.min(4.5, Math.log2(360 / (span * 1.8))));
+        setCam({ coordinates: mid, zoom: outZoom }, 1);
+        hopTimerRef.current = setTimeout(() => {
+          hopTimerRef.current = null;
+          if (mountedRef.current) setCam(flyCam, 420);
+        }, 120);
+        return;
+      }
+      if (!from) {
+        // first stop: snap close to it, then a short glide in (a long zoom from the whole-trip view crawls)
+        setCam({ coordinates: flyCam.coordinates, zoom: 7 }, 1);
+        hopTimerRef.current = setTimeout(() => {
+          hopTimerRef.current = null;
+          if (mountedRef.current) setCam(flyCam, 420);
+        }, 120);
+        return;
+      }
+      setCam(flyCam, 420);
+    },
+    [geoStops]
+  );
+
+  const startTour = useCallback(() => {
+    if (geoStops.length < 2) return;
+    // no haptics during the flyover: a buzz at every stop gets annoying
+    setTourIdx(0);
+  }, [geoStops.length]);
+
+  useEffect(() => {
+    if (tourIdx === null) return;
+    if (!geoStops.length || tourIdx >= geoStops.length) {
+      stopTour(true);
+      return;
+    }
+    flyToStop(tourIdx);
+    tourTimerRef.current = setTimeout(() => {
+      if (!mountedRef.current) return;
+      setTourIdx((prev) => (prev === null ? null : prev + 1));
+    }, 2300);
+    return () => {
+      if (tourTimerRef.current) {
+        clearTimeout(tourTimerRef.current);
+        tourTimerRef.current = null;
+      }
+    };
+  }, [tourIdx, geoStops.length, flyToStop, stopTour]);
+
+  useEffect(() => {
+    if (tourIdx !== null) return;
+    if ((!geoStops.length && !geoSearchPins.length && !focusHotel) || !mountedRef.current) return;
+    try {
+      if (IOS) {
+        Promise.resolve(appleRef.current?.setCameraPosition(camera)).catch(() => {});
+      } else {
+        Promise.resolve(googleRef.current?.setCameraPosition({ ...camera, duration: 550 })).catch(() => {});
+      }
+    } catch {
+      // Ignore native view tag race on unmount
+    }
+  }, [stopKey, camera, geoStops.length, geoSearchPins.length, focusHotel, tourIdx]);
+
+  // the iPad's Trips tab builds its map while the tab is still hidden, and MapKit drops a camera move made off screen
+  // (the globe sat on North America with the trip out of sight): aim at the trip again each time the screen shows
+  const cameraRef = useRef(camera);
+  cameraRef.current = camera;
+  const tourIdxRef = useRef(tourIdx);
+  tourIdxRef.current = tourIdx;
+  useFocusEffect(
+    useCallback(() => {
+      const t = setTimeout(() => {
+        if (!mountedRef.current || tourIdxRef.current !== null) return;
+        try {
+          if (IOS) Promise.resolve(appleRef.current?.setCameraPosition(cameraRef.current)).catch(() => {});
+          else Promise.resolve(googleRef.current?.setCameraPosition({ ...cameraRef.current, duration: 1 })).catch(() => {});
+        } catch {
+          // ignore
+        }
+      }, 120);
+      return () => clearTimeout(t);
+    }, [])
+  );
+
+  const polylineCoords = useMemo(
+    () => geoStops.map((h) => ({ latitude: h.lat, longitude: h.lng })),
+    [geoStops]
+  );
+
+  // flights in sky blue (curved, great-circle), ground transfers from the airport in a thin light line
+  const journeyLines = useMemo(
+    () =>
+      journeys.map((j) => ({
+        id: `journey:${j.id}`,
+        // flights follow a rough usual route around closed airspace; ground transfers stay straight
+        coordinates: (j.kind === 'flight' ? smoothFlightPath(j.from, j.to) : [j.from, j.to]).map((p) => ({ latitude: p.lat, longitude: p.lng })),
+        color: j.kind === 'flight' ? (j.estimated ? 'rgba(56,189,248,0.45)' : '#38BDF8') : 'rgba(255,255,255,0.85)',
+        width: j.kind === 'flight' ? (j.estimated ? 2 : 3) : 2,
+        flight: j.kind === 'flight',
+      })),
+    [journeys]
+  );
+
+  // flights in the air right now: a plane along the line, with how far it has got
+  const livePlanes = useMemo(
+    () =>
+      journeys
+        .filter((j) => j.kind === 'flight' && typeof j.progress === 'number')
+        .map((j) => ({
+          id: `plane:${j.id}`,
+          coordinates: routePoint(j.from, j.to, j.progress as number),
+          label: `✈ ${j.from.code || ''}→${j.to.code || ''} ${Math.round((j.progress as number) * 100)}%`,
+        })),
+    [journeys]
+  );
+
+  // flights still to come (or in the air), soonest first, for the "Upcoming flights" box on the full-screen trip map
+  const [flightsOpen, setFlightsOpen] = useState(false);
+  // the flight card floats top-right at a readable width (phone width at most, even on the open Duo / iPad)
+  // and can be dragged anywhere on the map; where it was left is remembered
+  const win = useWindowDimensions();
+  const cardW = Math.min(380, win.width - 24 - rightInset);
+  const cardTop = safe.top + 178;
+  const cardDrag = useDragOffset('stayodds_flightcard_offset_v1', {
+    minX: -Math.max(0, win.width - cardW - 24 - rightInset),
+    maxX: 0,
+    minY: -(cardTop - safe.top - 8),
+    maxY: Math.max(0, win.height - cardTop - 260),
+  });
+  const [flightIdx, setFlightIdx] = useState(0);
+  const upcoming = useMemo(() => {
+    const now = Date.now();
+    return journeys
+      .filter((j) => j.kind === 'flight' && j.leg && !j.estimated)
+      .map((j) => ({ j, lt: legTimes(j.leg as TransportLeg, homeZone) }))
+      .filter(({ lt, j }) => {
+        if (lt.arrive) return lt.arrive.getTime() > now;
+        if (j.leg?.date) return j.leg.date >= new Date(now - 86400000).toISOString().slice(0, 10);
+        return true;
+      })
+      .sort((a, b) => (a.lt.depart?.getTime() ?? Infinity) - (b.lt.depart?.getTime() ?? Infinity) || String(a.j.leg?.date).localeCompare(String(b.j.leg?.date)));
+  }, [journeys, homeZone]);
+
+  const cur = upcoming[Math.min(flightIdx, Math.max(upcoming.length - 1, 0))];
+  // the full flight card only opens by itself from 24 hours before take-off (or in the air); before that it's a slim pill
+  const curDepartMs = cur?.lt.depart?.getTime();
+  const flightSoon = Boolean(cur && (typeof cur.j.progress === 'number' || (curDepartMs && curDepartMs - Date.now() < 24 * 3600000)));
+  // the corner flip clock stays as it is (open or mini, the user's choice); the full card opens only on a tap
+  void flightSoon;
+  const flightCountdown = (() => {
+    if (!cur) return '';
+    if (typeof cur.j.progress === 'number') return 'in the air';
+    const leg = cur.j.leg as TransportLeg;
+    const ms = curDepartMs ?? (leg.date ? new Date(`${leg.date}T12:00:00`).getTime() : NaN);
+    if (!Number.isFinite(ms)) return '';
+    const h = (ms - Date.now()) / 3600000;
+    if (h < 1) return 'boarding soon';
+    if (h < 24) return `in ${Math.round(h)}h`;
+    const d = Math.round(h / 24);
+    return d === 1 ? 'tomorrow' : `in ${d} days`;
+  })();
+
+  // a label halfway along each entered flight (tap it for the details)
+  const flightLabels = useMemo(
+    () =>
+      journeys
+        .filter((j) => j.kind === 'flight' && j.leg && !j.estimated && typeof j.progress !== 'number')
+        .map((j) => ({
+          id: `flight:${j.id}`,
+          coordinates: routePoint(j.from, j.to, 0.5),
+          label: `✈ ${j.leg?.carrier || `${j.from.code || ''}→${j.to.code || ''}`}`,
+        })),
+    [journeys]
+  );
+
+  const sc = {
+    border: isDark ? '#342B24' : '#F2D7C3',
+    pillBg: isDark ? 'rgba(31, 27, 24, 0.94)' : 'rgba(255, 239, 228, 0.95)',
+    btnBg: isDark ? '#2B2521' : '#FFFFFF',
+    ink: isDark ? '#F5F2EC' : '#1B1A17',
+    deep: isDark ? '#FF7A47' : '#C2410C',
+    orange: '#E8501A',
+  };
+
+  // one-time, dismissible note: routes and plane positions are worked out on the phone, not live flight tracking
+  const hasFlights = journeys.some((j) => j.kind === 'flight');
+  const hasLive = livePlanes.length > 0;
+  const noteKey = hasLive ? 'stayodds_note_live_plane_v1' : 'stayodds_note_flight_routes_v1';
+  const [noteHidden, setNoteHidden] = useState(true);
+  useEffect(() => {
+    if (!hasFlights) return;
+    let alive = true;
+    AsyncStorage.getItem(noteKey)
+      .then((v) => alive && setNoteHidden(v === '1'))
+      .catch(() => alive && setNoteHidden(false));
+    return () => {
+      alive = false;
+    };
+  }, [hasFlights, noteKey]);
+  const dismissNote = () => {
+    lightImpact();
+    setNoteHidden(true);
+    AsyncStorage.setItem(noteKey, '1').catch(() => {});
+  };
+
+  // HIG Maps: panels over the map step back while you pan or zoom, then return when the map settles
+  const panFade = useRef(new Animated.Value(1)).current;
+  const panTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const panFaded = useRef(false);
+  function camMove(e: Parameters<typeof onCam>[0]) {
+    onCam(e);
+    if (!(fullBleed || fillParent)) return;
+    if (!panFaded.current) {
+      panFaded.current = true;
+      Animated.timing(panFade, { toValue: 0.22, duration: 160, useNativeDriver: true }).start();
+    }
+    if (panTimer.current) clearTimeout(panTimer.current);
+    panTimer.current = setTimeout(() => {
+      panFaded.current = false;
+      Animated.timing(panFade, { toValue: 1, duration: 260, useNativeDriver: true }).start();
+    }, 650);
+  }
+  function onCam(e: { coordinates?: { latitude?: number; longitude?: number }; zoom?: number; longitudeDelta?: number }) {
+    const lat = e?.coordinates?.latitude;
+    const lng = e?.coordinates?.longitude;
+    if (typeof lat !== 'number' || typeof lng !== 'number' || typeof e.zoom !== 'number' || !Number.isFinite(e.zoom)) return;
+    const lngDelta = typeof e.longitudeDelta === 'number' && e.longitudeDelta > 0 ? e.longitudeDelta : undefined;
+    setLiveCam((c) =>
+      c && Math.abs(c.lat - lat) < 1e-6 && Math.abs(c.lng - lng) < 1e-6 && Math.abs(c.zoom - e.zoom!) < 1e-4 ? c : { lat, lng, zoom: e.zoom!, lngDelta }
+    );
+  }
+
+  /** where a point is on the map view, from the live camera (Web Mercator, which both map kits use) */
+  function project(lat: number, lng: number): { x: number; y: number } | null {
+    if (!liveCam || mapSize.w < 10) return null;
+    const W = mapSize.w;
+    const H = mapSize.h;
+    const span = liveCam.lngDelta ?? (IOS ? 360 / Math.pow(2, liveCam.zoom) : (360 * W) / (256 * Math.pow(2, liveCam.zoom)));
+    if (!(span > 0)) return null;
+    const dLng = ((lng - liveCam.lng + 540) % 360) - 180;
+    const k = W / ((span * Math.PI) / 180);
+    const my = (a: number) => Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, a)) * Math.PI) / 360));
+    const x = W / 2 + (dLng / span) * W;
+    const y = H / 2 - (my(lat) - my(liveCam.lat)) * k;
+    return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+  }
+
+  /** where each hotel card goes (at most 3, none overlapping, none under the right-hand panel) */
+  function layoutCards(): { pin: (typeof stopPins)[number]; l: number; top: number; p: { x: number; y: number }; cardW: number; cardH: number }[] {
+    const W = mapSize.w;
+    const H = mapSize.h;
+    if (!cardsOn || !liveCam || W < 10 || tourIdx !== null) return [];
+    const compact = !hotelCards;
+    const cardW = compact ? (W >= 560 ? 132 : 112) : W >= 900 ? 250 : W >= 560 ? 214 : W >= 360 ? 204 : 176;
+    const cardH = compact ? (W >= 560 ? 40 : 36) : W >= 560 ? 66 : 56;
+    const maxCards = compact ? 8 : 3;
+    const out: { pin: (typeof stopPins)[number]; l: number; top: number; p: { x: number; y: number }; cardW: number; cardH: number }[] = [];
+    for (const pin of stopPins) {
+      if (out.length >= maxCards) break;
+      if (!hotelCards && logoIconsRef.current[pin.h.id]) continue; // shown as a real map pin
+      const p = project(pin.h.lat as number, pin.h.lng as number);
+      if (!p) continue;
+      // never under the top cards or the sheet
+      if (p.x < 8 || p.x > W - coverRight - 8 || p.y < cardH + 20 + coverTop || p.y > H - 8 - coverBottom) continue;
+      const l = Math.max(8, Math.min(W - coverRight - cardW - 8, p.x - cardW / 2));
+      const top = p.y - cardH - 16;
+      if (out.some((q) => Math.abs(q.l - l) < cardW + 6 && Math.abs(q.top - top) < cardH + 6)) continue;
+      out.push({ pin, l, top, p, cardW, cardH });
+    }
+    return out;
+  }
+
+  function renderHotelCards() {
+    return cardSpots.map(({ pin, l, top, p, cardW, cardH }) => {
+      const h = pin.h;
+      const known = pin.odds.filter((x): x is number => x != null);
+      const o = known.length ? Math.max(...known) : null;
+      const logo = brandLogoSource(h.brand);
+      const photo = resolveHotelPhotoSource(h.id, h.thumbnail);
+      const big = cardH > 60;
+      if (!hotelCards) {
+        // compact logo plate: brand logo (or the stop number + short name), StayOdds % on the right
+        const shortName = h.name.split(/[,(—–-]/)[0].trim();
+        return (
+          <View key={`card:${h.id}`} pointerEvents="box-none" style={{ position: 'absolute', left: l, top, width: cardW }}>
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                onSelectStop?.(h);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`${h.name}${o != null ? `, ${o}% StayOdds` : ''}`}
+              style={[styles.logoPin, { height: cardH }]}
+            >
+              <View style={styles.logoPinNum}><Text style={styles.logoPinNumText}>{pin.nums[0]}</Text></View>
+              <View style={{ flex: 1, minWidth: 0, height: '100%', justifyContent: 'center' }}>
+                {logo ? (
+                  <SafeImage source={logo} style={{ width: '100%', height: cardH - 16 }} contentFit="contain" contentPosition="center" cachePolicy="memory-disk" />
+                ) : (
+                  <Text style={styles.logoPinName} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>{shortName}</Text>
+                )}
+              </View>
+              {o != null ? <Text style={styles.logoPinPct}>{o}%</Text> : null}
+            </Pressable>
+            <View style={[styles.logoPinTip, { left: Math.max(10, Math.min(cardW - 22, p.x - l - 6)) }]} />
+          </View>
+        );
+      }
+      return (
+        <View key={`card:${h.id}`} pointerEvents="box-none" style={{ position: 'absolute', left: l, top, width: cardW }}>
+          <Pressable
+            onPress={() => {
+              lightImpact();
+              onSelectStop?.(h);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={`${h.name}${o != null ? `, ${o}% StayOdds` : ''}`}
+            style={styles.hotelCard}
+          >
+            <View style={[styles.hotelCardPhoto, { width: cardH - 12, height: cardH - 12 }]}>
+              {photo ? <SafeImage source={photo} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              {logo ? (
+                <SafeImage source={logo} style={{ width: big ? 64 : 52, height: big ? 14 : 12, marginBottom: 2 }} contentFit="contain" contentPosition="left" cachePolicy="memory-disk" />
+              ) : (
+                <Text style={styles.hotelCardKicker} numberOfLines={1}>{pin.nums.length > 1 ? `STOPS ${pin.nums.join(' · ')}` : `STOP ${pin.nums[0]}`}</Text>
+              )}
+              <Text style={[styles.hotelCardName, { fontSize: big ? 14 : 12.5 }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.88}>
+                {h.name}
+                {pin.nums.length > 1 ? <Text style={{ color: '#8A7E72' }}>{`  +${pin.nums.length - 1}`}</Text> : null}
+              </Text>
+            </View>
+            {o != null ? <Text style={[styles.hotelCardPct, { fontSize: big ? 22 : 18 }]}>{o}%</Text> : null}
+          </Pressable>
+          <View style={[styles.hotelCardTip, { left: Math.max(14, Math.min(cardW - 28, p.x - l - 8)) }]} />
+        </View>
+      );
+    });
+  }
+
+  const pinNumLabel = (nums: number[]) =>
+    nums.length === 1 ? String(nums[0]) : nums.every((v, k) => k === 0 || v === nums[k - 1] + 1) ? `${nums[0]}–${nums[nums.length - 1]}` : nums.join(',');
+  const logoPinItems = useMemo<LogoPinItem[]>(
+    () =>
+      logoPins && !hotelCards
+        ? stopPins.map(({ h, nums, odds }) => {
+            const known = odds.filter((x): x is number => x != null);
+            return { id: h.id, brand: h.brand, name: h.name, pct: known.length ? Math.max(...known) : null, num: pinNumLabel(nums) };
+          })
+        : [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [logoPins, hotelCards, stopPins]
+  );
+  const { icons: logoIcons, factory: logoFactory } = useLogoPinIcons(logoPinItems, logoPins && !hotelCards);
+  logoIconsRef.current = logoIcons;
+  // Oliver 4 Dec (Trips globe, Bali): the flight labels and airport pins piled onto each other and onto the hotel
+  // pins. With the live camera, each label is placed only where it doesn't cover a hotel pin or a label already
+  // placed (hotel pins first, then airports, planes in the air, flight labels); zoom in and the rest appear.
+  const hiddenIds = (() => {
+    const out = new Set<string>();
+    if (!liveCam || mapSize.w < 10) return out;
+    type Box = { l: number; r: number; t: number; b: number };
+    const placed: Box[] = [];
+    const pillW = (text: string) => 18 + text.length * 7.6;
+    const hits = (bx: Box) => placed.some((q) => bx.l < q.r + 4 && bx.r > q.l - 4 && bx.t < q.b + 3 && bx.b > q.t - 3);
+    const pill = (lat: number, lng: number, text: string): Box | null => {
+      const p = project(lat, lng);
+      if (!p) return null;
+      const w = pillW(text);
+      return { l: p.x - w / 2, r: p.x + w / 2, t: p.y - 12, b: p.y + 12 };
+    };
+    // hotel pins always show
+    for (const pin of stopPins) {
+      const p = project(pin.h.lat as number, pin.h.lng as number);
+      if (!p) continue;
+      const ic = logoIcons[pin.h.id];
+      if (ic?.w && ic?.h) {
+        placed.push({ l: p.x - ic.w / 2, r: p.x + ic.w / 2, t: p.y - ic.h * ic.anchor.y, b: p.y + ic.h * (1 - ic.anchor.y) });
+      } else {
+        placed.push({ l: p.x - 30, r: p.x + 30, t: p.y - 12, b: p.y + 12 });
+      }
+    }
+    const tryPlace = (id: string, bx: Box | null) => {
+      if (!bx) return;
+      if (hits(bx)) out.add(id);
+      else placed.push(bx);
+    };
+    for (const a of airportPins) tryPlace(`airport:${a.code}`, pill(a.lat, a.lng, glance ? a.code || '' : `✈ ${a.code}`));
+    for (const pl of livePlanes) tryPlace(pl.id, pill(pl.coordinates.latitude, pl.coordinates.longitude, pl.label));
+    if (!glance) for (const f of flightLabels) tryPlace(f.id, pill(f.coordinates.latitude, f.coordinates.longitude, f.label));
+    return out;
+  })();
+  // N39: a small map (Home, the trip card) has no sheet over it, so Apple's logo goes back to its own bottom edge
+  // (the native inset is shared with the full trip map and Explore, which send theirs again when they come back)
+  const smallMap = !fillParent && !fullBleed;
+  useFocusEffect(
+    useCallback(() => {
+      if (smallMap) setMapBottomInset(0);
+    }, [smallMap])
+  );
+  const cardSpots = layoutCards();
+  // a hotel with its card doesn't also get the small % pin under it
+  const cardedIds = new Set(cardSpots.map((c) => c.pin.h.id));
+
+  if (!geoStops.length && !fillParent) return null;
+
+  const summaryBits = [
+    `${stops.length} ${stops.length === 1 ? 'Stop' : 'Stops'}`,
+    totalNights > 0 ? `${totalNights} ${totalNights === 1 ? 'Night' : 'Nights'}` : null,
+    estimatedTotalLabel
+      ? `Est. ${estimatedTotalLabel}`
+      : estimatedTotal != null && estimatedTotal > 0
+        ? `Est. $${fmtNum(estimatedTotal)}`
+        : null,
+    avgOdds != null ? `${avgOdds}% Avg` : null,
+  ].filter(Boolean);
+
+  return (
+    <View
+      style={[
+        styles.wrap,
+        fillParent ? StyleSheet.absoluteFill : { height },
+        { borderColor: sc.border },
+        (fullBleed || fillParent) && { borderRadius: 0, borderWidth: 0 },
+      ]}
+      onLayout={cardsOn || fullBleed || fillParent ? (e) => {
+        const { width, height: hh } = e.nativeEvent.layout;
+        setMapSize((m) => (Math.abs(m.w - width) < 1 && Math.abs(m.h - hh) < 1 ? m : { w: width, h: hh }));
+      } : undefined}
+    >
+      {/* map-pin plates are drawn here, behind the map (on screen so the capture always works), then captured */}
+      {logoFactory}
+      {IOS ? (
+        <AppleMaps.View
+          ref={appleRef}
+          style={StyleSheet.absoluteFill}
+          cameraPosition={initialCameraRef.current}
+          // HIG Maps: follow Light/Dark like the rest of the app
+          colorScheme={(isDark ? 'DARK' : 'LIGHT') as never}
+          {...(cardsOn || fullBleed || fillParent ? { onCameraMove: camMove } : {})}
+          markers={[]}
+          annotations={[
+            ...stopPins.filter((pin) => !cardedIds.has(pin.h.id)).map(({ h, nums, odds }) => logoIcons[h.id] ? {
+              id: h.id,
+              coordinates: { latitude: h.lat, longitude: h.lng },
+              text: '',
+              icon: logoIcons[h.id].ref,
+              anchor: logoIcons[h.id].anchor,
+            } : ({
+              id: h.id,
+              coordinates: { latitude: h.lat, longitude: h.lng },
+              text: (() => {
+                const known = odds.filter((x): x is number => x != null);
+                const o = known.length ? Math.max(...known) : null;
+                const n =
+                  nums.length === 1
+                    ? String(nums[0])
+                    : nums.every((v, k) => k === 0 || v === nums[k - 1] + 1)
+                      ? `${nums[0]}–${nums[nums.length - 1]}`
+                      : nums.join(',');
+                if (glance || (cardsOn && liveCam)) return o != null ? `${o}%` : n;
+                return o != null ? `${n} · ${o}%` : n;
+              })(),
+              backgroundColor: '#E8501A',
+              textColor: '#FFFFFF',
+              anchor: { x: 0.5, y: 0.5 },
+            })),
+            ...airportPins.filter((p) => !hiddenIds.has(`airport:${p.code}`)).map((p) => ({
+              id: `airport:${p.code}`,
+              coordinates: { latitude: p.lat, longitude: p.lng },
+              text: glance ? p.code : `✈ ${p.code}`,
+              backgroundColor: '#0B3B5C',
+              textColor: '#FFFFFF',
+              anchor: { x: 0.5, y: 0.5 },
+            })),
+            ...livePlanes.filter((p) => !hiddenIds.has(p.id)).map((p) => ({
+              id: p.id,
+              coordinates: p.coordinates,
+              text: p.label,
+              backgroundColor: '#0284C7',
+              textColor: '#FFFFFF',
+              anchor: { x: 0.5, y: 0.5 },
+            })),
+            ...(glance ? [] : flightLabels).filter((p) => !hiddenIds.has(p.id)).map((p) => ({
+              id: p.id,
+              coordinates: p.coordinates,
+              text: p.label,
+              backgroundColor: 'rgba(2,132,199,0.92)',
+              textColor: '#FFFFFF',
+              anchor: { x: 0.5, y: 0.5 },
+            })),
+            ...geoSearchPins.map((h) => ({
+              id: `search:${h.id}`,
+              coordinates: { latitude: h.lat, longitude: h.lng },
+              text: '+',
+              backgroundColor: '#0F766E',
+              textColor: '#FFFFFF',
+              anchor: { x: 0.5, y: 0.5 },
+            })),
+          ]}
+          polylines={[
+            ...journeyLines.map((l) => ({
+              id: l.id,
+              coordinates: l.coordinates,
+              color: l.color,
+              width: l.width,
+              contourStyle: (l.flight ? 'GEODESIC' : 'STRAIGHT') as never,
+            })),
+            ...(polylineCoords.length >= 2
+              ? [
+                  {
+                    id: 'trip-route',
+                    coordinates: polylineCoords,
+                    color: '#E8501A',
+                    width: 3.5,
+                  },
+                ]
+              : []),
+          ]}
+          {...({ onPolylineClick: (e: { id?: string }) => pickFromId(e?.id) } as object)}
+          onAnnotationClick={(a) => {
+            if (pickFromId(a.id)) return;
+            if (typeof a.id === 'string' && (a.id.startsWith('airport:') || a.id.startsWith('plane:'))) return;
+            if (typeof a.id === 'string' && a.id.startsWith('search:')) {
+              const rawId = a.id.slice(7);
+              const found = geoSearchPins.find((h) => h.id === rawId);
+              if (found && onSelectSearchPin) {
+                lightImpact();
+                onSelectSearchPin(found);
+              }
+              return;
+            }
+            const found = geoStops.find((h) => h.id === a.id);
+            if (found && onSelectStop) {
+              lightImpact();
+              onSelectStop(found);
+            }
+          }}
+          properties={{
+            mapType: (satellite || fullBleed || fillParent ? 'HYBRID' : 'STANDARD') as never,
+            elevation: 'REALISTIC' as never,
+            // HIG Maps: muted base map so the route and logo plates stand out (standard map only)
+            emphasis: (satellite || fullBleed || fillParent ? 'AUTOMATIC' : 'MUTED') as never,
+            // our logo plates show the hotels: no second Apple label for the same hotel
+            pointsOfInterest: { excluding: ['HOTEL'] } as never,
+          }}
+          uiSettings={{
+            // HIG Maps: once the map is turned, the compass appears so you can tap back to north (hidden when north-up)
+            compassEnabled: true,
+            scaleBarEnabled: false,
+            myLocationButtonEnabled: false,
+            togglePitchEnabled: false,
+          }}
+        />
+      ) : (
+        <GoogleMaps.View
+          ref={googleRef}
+          style={StyleSheet.absoluteFill}
+          cameraPosition={initialCameraRef.current}
+          colorScheme={isDark ? ('DARK' as never) : ('LIGHT' as never)}
+          {...(cardsOn || fullBleed || fillParent ? { onCameraMove: camMove } : {})}
+          markers={[
+            ...geoStops.filter((h) => !cardedIds.has(h.id)).map((h, i) => {
+              const o = computeStayOdds(h).greatStayOdds;
+              const ic = logoIcons[h.id];
+              return {
+                id: h.id,
+                coordinates: { latitude: h.lat, longitude: h.lng },
+                title: `Stop ${geoStops.indexOf(h) + 1}: ${h.name}`,
+                snippet: `${o != null ? `${o}% StayOdds · ` : ''}${h.location}, ${h.country}`,
+                ...(ic ? { icon: ic.ref } : {}),
+                anchor: ic ? ic.anchor : { x: 0.5, y: 0.5 },
+                zIndex: 20 + i,
+              };
+            }),
+            ...airportPins.filter((p) => !hiddenIds.has(`airport:${p.code}`)).map((p) => ({
+              id: `airport:${p.code}`,
+              coordinates: { latitude: p.lat, longitude: p.lng },
+              title: `✈ ${p.code}`,
+              anchor: { x: 0.5, y: 0.5 },
+              zIndex: 5,
+            })),
+            ...livePlanes.filter((p) => !hiddenIds.has(p.id)).map((p) => ({
+              id: p.id,
+              coordinates: p.coordinates,
+              title: p.label,
+              anchor: { x: 0.5, y: 0.5 },
+              zIndex: 30,
+            })),
+            ...(glance ? [] : flightLabels).filter((p) => !hiddenIds.has(p.id)).map((p) => ({
+              id: p.id,
+              coordinates: p.coordinates,
+              title: p.label,
+              anchor: { x: 0.5, y: 0.5 },
+              zIndex: 25,
+            })),
+          ]}
+          polylines={[
+            ...journeyLines.map((l) => ({
+              id: l.id,
+              coordinates: l.coordinates,
+              color: l.color,
+              width: l.flight ? 5 : 3,
+              geodesic: l.flight,
+            })),
+            ...(polylineCoords.length >= 2
+              ? [
+                  {
+                    id: 'trip-route',
+                    coordinates: polylineCoords,
+                    color: '#E8501A',
+                    width: 6,
+                    geodesic: true,
+                  },
+                ]
+              : []),
+          ]}
+          {...({ onPolylineClick: (e: { id?: string }) => pickFromId(e?.id) } as object)}
+          onMarkerClick={(m) => {
+            if (pickFromId(m.id)) return;
+            const found = geoStops.find((h) => h.id === m.id);
+            if (found && onSelectStop) {
+              lightImpact();
+              onSelectStop(found);
+            }
+          }}
+          properties={{ mapType: (satellite ? 'HYBRID' : 'NORMAL') as never }}
+          uiSettings={{
+            compassEnabled: false,
+            mapToolbarEnabled: false,
+            zoomControlsEnabled: false,
+          }}
+        />
+      )}
+
+      {cardsOn ? renderHotelCards() : null}
+      {geoStops.length >= 2 && !glance ? (
+        <Pressable
+          onPress={() => {
+            if (tourIdx !== null) {
+              selectionTick();
+              stopTour(true);
+            } else {
+              startTour();
+            }
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={tourIdx !== null ? 'Stop 3D trip flyover' : 'Fly my trip in 3D'}
+          style={[
+            styles.flyBtn,
+            {
+              backgroundColor: tourIdx !== null ? '#E8501A' : 'rgba(20, 17, 15, 0.86)',
+              borderColor: tourIdx !== null ? '#FF8B5E' : 'rgba(255,255,255,0.2)',
+            },
+            fullBleed
+              ? { top: undefined, bottom: bottomInset, left: 14 }
+              : { top: 12, left: 12 },
+          ]}
+        >
+          <Ionicons
+            name={tourIdx !== null ? 'stop' : 'airplane'}
+            size={13}
+            color="#FFFFFF"
+          />
+          <Text style={styles.flyBtnText}>
+            {tourIdx !== null ? 'Stop Tour' : 'Fly My Trip'}
+          </Text>
+        </Pressable>
+      ) : null}
+
+      {tourIdx !== null && geoStops[tourIdx] && !glance ? (() => {
+        const activeStop = geoStops[tourIdx];
+        const activeOdds = computeStayOdds(activeStop).greatStayOdds;
+        return (
+          <View
+            style={[
+              styles.tourCard,
+              fullBleed
+                ? { bottom: bottomInset + 44, left: 14, right: 14 + rightInset }
+                : { bottom: 12, left: 12, right: 12 },
+            ]}
+          >
+            <Pressable accessibilityRole="button"
+              onPress={() => {
+                selectionTick();
+                const prev = (tourIdx - 1 + geoStops.length) % geoStops.length;
+                setTourIdx(prev);
+              }}
+              hitSlop={8}
+              style={styles.tourStepBtn}
+            >
+              <Ionicons name="chevron-back" size={16} color="#FFFFFF" />
+            </Pressable>
+            <Pressable accessibilityRole="button"
+              onPress={() => {
+                lightImpact();
+                if (onSelectStop) onSelectStop(activeStop);
+              }}
+              style={{ flex: 1 }}
+            >
+              <Text style={styles.tourKicker}>
+                STOP {tourIdx + 1} OF {geoStops.length} · 3D FLYOVER
+              </Text>
+              <Text style={styles.tourTitle} numberOfLines={1}>
+                {activeStop.name}
+              </Text>
+              <Text style={styles.tourSub} numberOfLines={1}>
+                {activeStop.location}, {activeStop.country}
+              </Text>
+            </Pressable>
+            {activeOdds != null ? (
+              <View style={styles.tourScorePill}>
+                <Text style={styles.tourScoreText}>{activeOdds}%</Text>
+              </View>
+            ) : null}
+            <Pressable accessibilityRole="button"
+              onPress={() => {
+                selectionTick();
+                const next = (tourIdx + 1) % geoStops.length;
+                setTourIdx(next);
+              }}
+              hitSlop={8}
+              style={styles.tourStepBtn}
+            >
+              <Ionicons name="chevron-forward" size={16} color="#FFFFFF" />
+            </Pressable>
+          </View>
+        );
+      })() : null}
+
+      {onOpenFullMap && !glance ? (
+        <Pressable accessibilityRole="button"
+          onPress={() => {
+            lightImpact();
+            onOpenFullMap();
+          }}
+          style={[
+            styles.fullMapBtn,
+            { backgroundColor: sc.btnBg, borderColor: sc.border },
+            fullBleed
+              ? { top: undefined, bottom: bottomInset, right: 14 + rightInset }
+              : null,
+          ]}
+        >
+          <Text style={[styles.fullMapText, { color: sc.ink }]}>Full Map →</Text>
+        </Pressable>
+      ) : null}
+
+      {/* glance (tent view, trip-box thumbnail): pins only; the summary pill doesn't fit a small map */}
+      {!fullBleed && !glance && tourIdx === null ? (
+        // sits above Apple's Maps logo and Legal link (Apple Maps terms), which keep the bottom edge to themselves
+        <View style={[styles.summaryStrip, { backgroundColor: sc.pillBg, borderColor: sc.border, right: 12 + coverRight }]}>
+          <Text style={[styles.summaryText, { color: sc.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+            {summaryBits.join(' · ')}
+          </Text>
+        </View>
+      ) : null}
+      <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { opacity: panFade }]}>
+      {(fullBleed || fillParent) && !glance && !pickedJourney && upcoming.length && !flightsOpen ? (
+        <FlipClock
+          lt={cur.lt}
+          carrier={(cur.j.leg as TransportLeg).carrier}
+          toCode={cur.j.to.code}
+          inAir={typeof cur.j.progress === 'number'}
+          countdown={flightCountdown}
+          top={flipClockTop ?? safe.top + 178}
+          right={12 + rightInset}
+          strip={flipClockStrip}
+          onOpenCard={() => setFlightsOpen(true)}
+        />
+      ) : null}
+      {(fullBleed || fillParent) && !glance && !pickedJourney && upcoming.length && flightsOpen ? (
+        <Animated.View
+          {...(flipClockStrip ? {} : cardDrag.panHandlers)}
+          accessibilityHint={flipClockStrip ? undefined : 'Drag to move it'}
+          // opened from the times strip, the card opens in the strip's own place (same box, Oliver 5 Dec) instead of a
+          // remembered dragged spot that could land it down behind the trip sheet
+          style={[
+            styles.flightCard,
+            flipClockStrip && flipClockTop != null
+              ? { top: flipClockTop, left: 12, right: 12 + rightInset, alignSelf: 'center', maxWidth: 520, paddingVertical: 10, backgroundColor: isDark ? '#15110F' : '#FFFFFF', borderColor: sc.border }
+              : [{ top: cardTop, right: 12 + rightInset, left: undefined, width: cardW, paddingVertical: 10, backgroundColor: isDark ? '#15110F' : '#FFFFFF', borderColor: sc.border }, cardDrag.dragStyle],
+          ]}
+        >
+          <View style={styles.dragGrip} />
+          <Pressable onPress={() => setFlightsOpen((o) => !o)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} accessibilityRole="button" accessibilityLabel={flightsOpen ? 'Hide flights' : 'Show flights'}>
+            <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: isDark ? 'rgba(56,189,248,0.16)' : 'rgba(2,132,199,0.12)', alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="airplane" size={12} color={isDark ? '#38BDF8' : '#0284C7'} />
+            </View>
+            <Text style={{ flex: 1, color: sc.ink, fontWeight: '900', fontSize: 13 }} numberOfLines={1}>
+              {typeof cur.j.progress === 'number' ? 'In the air' : flightIdx === 0 ? 'Next flight' : 'Later flight'}
+              <Text style={{ color: isDark ? '#B9AFA4' : '#5B544C', fontWeight: '800', fontSize: 12 }}>
+                {(() => {
+                  const leg = cur.j.leg as TransportLeg;
+                  const when = leg.date
+                    ? new Date(`${leg.date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+                    : null;
+                  const bits = [leg.carrier, when].filter(Boolean).join(' · ');
+                  return bits ? `  ·  ${bits}` : '';
+                })()}
+              </Text>
+            </Text>
+            {upcoming.length > 1 ? (
+              <Pressable
+                onPress={() => {
+                  lightImpact();
+                  setFlightIdx((i) => (i + 1) % upcoming.length);
+                  setFlightsOpen(true);
+                }}
+                hitSlop={8}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)', marginRight: 6 }}
+                accessibilityRole="button"
+                accessibilityLabel={`Flight ${flightIdx + 1} of ${upcoming.length}. Show the next one`}
+              >
+                <Text style={{ color: isDark ? '#B9AFA4' : '#5B544C', fontSize: 11.5, fontWeight: '800' }}>{`${flightIdx + 1} of ${upcoming.length}`}</Text>
+                <Ionicons name="chevron-forward" size={12} color={isDark ? '#B9AFA4' : '#5B544C'} />
+              </Pressable>
+            ) : null}
+            <Ionicons name={flightsOpen ? 'chevron-up' : 'chevron-down'} size={16} color={sc.ink} />
+          </Pressable>
+          {flightsOpen ? (
+            <View style={{ marginTop: 4 }}>
+              <FlightPassCard
+                compact
+                hideHeader
+                isDark={isDark}
+                lt={cur.lt}
+                carrier={(cur.j.leg as TransportLeg).carrier}
+                date={(cur.j.leg as TransportLeg).date}
+                fromCode={cur.j.from.code}
+                toCode={cur.j.to.code}
+                progress={typeof cur.j.progress === 'number' ? cur.j.progress : undefined}
+                onPress={() => {
+                  lightImpact();
+                  setPicked(cur.j.id);
+                }}
+              />
+            </View>
+          ) : null}
+          {flightsOpen && hasFlights && !noteHidden ? (
+            <Pressable onPress={dismissNote} style={{ marginTop: 7 }} accessibilityRole="button" accessibilityLabel="Dismiss note">
+              <Text style={{ color: isDark ? '#C2B9AD' : '#4A443C', fontSize: 11 }}>
+                Times come from your trip; ≈ means estimated. On the day, gate and delays show in green. Check with your airline. ✕
+              </Text>
+            </Pressable>
+          ) : null}
+        </Animated.View>
+      ) : null}
+      </Animated.View>
+      {pickedJourney?.leg && !glance ? (() => {
+        const leg = pickedJourney.leg;
+        const lt = legTimes(leg, homeZone);
+        const head = [leg.carrier, `${pickedJourney.from.code || ''} → ${pickedJourney.to.code || ''}`, leg.date].filter(Boolean).join(' · ');
+        return (
+          <Animated.View
+            {...(fullBleed || fillParent ? cardDrag.panHandlers : {})}
+            style={[
+              styles.flightCard,
+              // full-screen trip map: the trip sheet covers the bottom, so the card sits at the top, under the trip
+              // chips and search, at a readable width, and drags like the flight card (same remembered spot)
+              fullBleed || fillParent
+                ? [{ top: cardTop, right: 12 + rightInset, left: undefined, width: cardW }, cardDrag.dragStyle]
+                : { bottom: bottomInset + 10 },
+              { backgroundColor: isDark ? '#17120F' : '#FFFFFF', borderColor: sc.border },
+            ]}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Ionicons name="airplane" size={16} color="#0284C7" />
+              <Text style={{ flex: 1, color: sc.ink, fontWeight: '900', fontSize: 14 }} numberOfLines={1}>
+                {head}
+              </Text>
+              {typeof pickedJourney.progress === 'number' ? (
+                <Text style={{ color: '#0284C7', fontWeight: '900', fontSize: 12 }}>{Math.round(pickedJourney.progress * 100)}%</Text>
+              ) : null}
+              <Pressable onPress={() => setPicked(null)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close flight details">
+                <Ionicons name="close" size={20} color={sc.ink} />
+              </Pressable>
+            </View>
+            <FlightTimesStrip
+              compact
+              lt={lt}
+              fromCode={pickedJourney.from.code}
+              toCode={pickedJourney.to.code}
+              flight={leg.carrier}
+              date={leg.date}
+              colors={{ ink: sc.ink, sub: isDark ? '#C2B9AD' : '#4A443C', accent: isDark ? '#38BDF8' : '#0369A1', bg: isDark ? '#221E1B' : '#FAF6F0', border: sc.border }}
+            />
+            {[leg.terminal ? `Terminal ${leg.terminal}` : null, leg.seat ? `Seat ${leg.seat}` : null, leg.aircraft ? aircraftName(leg.aircraft) : null, leg.bookingRef ? `Ref ${leg.bookingRef}` : null].filter(Boolean).length ? (
+              <Text style={{ color: sc.ink, fontSize: 12, marginTop: 6 }}>
+                {[leg.terminal ? `Terminal ${leg.terminal}` : null, leg.seat ? `Seat ${leg.seat}` : null, leg.aircraft ? aircraftName(leg.aircraft) : null, leg.bookingRef ? `Ref ${leg.bookingRef}` : null].filter(Boolean).join(' · ')}
+              </Text>
+            ) : null}
+            {onEditJourney ? (
+              <Pressable
+                onPress={() => {
+                  setPicked(null);
+                  onEditJourney(pickedJourney);
+                }}
+                style={{ marginTop: 8, alignSelf: 'flex-start' }}
+                accessibilityRole="button"
+              >
+                <Text style={{ color: sc.orange, fontWeight: '900', fontSize: 13 }}>Edit or update times →</Text>
+              </Pressable>
+            ) : null}
+          </Animated.View>
+        );
+      })() : null}
+      {hasFlights && !glance && !noteHidden && !pickedJourney && !((fullBleed || fillParent) && upcoming.length) ? (
+        <View
+          style={[styles.flightNote, fullBleed || fillParent ? { top: safe.top + 178, right: 12 + rightInset } : { bottom: bottomInset + 10 }]}
+          pointerEvents="box-none"
+        >
+          <Ionicons name="information-circle" size={16} color="#7DD3FC" />
+          <Text style={styles.flightNoteText}>
+            {hasLive
+              ? 'The plane’s position is estimated from the scheduled times, not live tracking. Check delays with your airline.'
+              : 'Flight lines and times come from the details in your trip, not live flight data. Schedules can change, so check with your airline.'}
+          </Text>
+          <Pressable onPress={dismissNote} hitSlop={10} accessibilityRole="button" accessibilityLabel="Dismiss note">
+            <Ionicons name="close" size={16} color="rgba(255,255,255,0.8)" />
+          </Pressable>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  logoPin: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingLeft: 5,
+    paddingRight: 8,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#000',
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 7,
+  },
+  logoPinNum: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#E8501A', alignItems: 'center', justifyContent: 'center' },
+  logoPinNumText: { color: '#FFFFFF', fontSize: 11, fontWeight: '900' },
+  logoPinName: { color: '#1B1A17', fontSize: 11.5, fontWeight: '900', letterSpacing: -0.2 },
+  logoPinPct: { color: '#E8501A', fontSize: 15, fontWeight: '900', letterSpacing: -0.4 },
+  logoPinTip: {
+    position: 'absolute',
+    bottom: -6,
+    width: 12,
+    height: 12,
+    backgroundColor: '#FFFFFF',
+    transform: [{ rotate: '45deg' }],
+  },
+  hotelCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    padding: 6,
+    paddingRight: 11,
+    borderRadius: 16,
+    backgroundColor: '#FBF7F2',
+    borderWidth: 1,
+    borderColor: 'rgba(232,80,26,0.35)',
+    shadowColor: '#000',
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 8,
+  },
+  hotelCardPhoto: { borderRadius: 11, overflow: 'hidden', backgroundColor: '#E7DCC8' },
+  hotelCardKicker: { color: '#C2410C', fontSize: 11, fontWeight: '900', letterSpacing: 1 },
+  hotelCardName: { color: '#1B1A17', fontWeight: '900', letterSpacing: -0.2 },
+  hotelCardPct: { color: '#E8501A', fontWeight: '900', letterSpacing: -0.6 },
+  hotelCardTip: {
+    position: 'absolute',
+    bottom: -9,
+    width: 16,
+    height: 16,
+    backgroundColor: '#FBF7F2',
+    borderRightWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: 'rgba(232,80,26,0.35)',
+    transform: [{ rotate: '45deg' }],
+  },
+  flightPill: {
+    position: 'absolute',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    maxWidth: 300,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
+  },
+  dragGrip: {
+    alignSelf: 'center',
+    width: 34,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: 'rgba(128,120,110,0.35)',
+    marginTop: -4,
+    marginBottom: 6,
+  },
+  flightCard: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 12,
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 8,
+  },
+  flightNote: {
+    position: 'absolute',
+    left: 12,
+    right: 64,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(11,25,40,0.88)',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    maxWidth: 520,
+  },
+  flightNoteText: {
+    flex: 1,
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '600',
+    lineHeight: 16,
+  },
+  wrap: {
+    width: '100%',
+    borderRadius: 22,
+    borderWidth: 1,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  flyBtn: {
+    position: 'absolute',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    shadowColor: '#000',
+    shadowOpacity: 0.22,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+  },
+  flyBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.2,
+  },
+  tourCard: {
+    position: 'absolute',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    borderRadius: 18,
+    backgroundColor: 'rgba(20, 17, 15, 0.92)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.16)',
+    shadowColor: '#000',
+    shadowOpacity: 0.28,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  tourStepBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tourKicker: {
+    color: '#FF8B5E',
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.7,
+  },
+  tourTitle: {
+    color: '#FFFFFF',
+    fontSize: 13.5,
+    fontWeight: '900',
+    marginTop: 1,
+  },
+  tourSub: {
+    color: 'rgba(255,255,255,0.74)',
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  tourScorePill: {
+    backgroundColor: '#E8501A',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  tourScoreText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  fullMapBtn: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  fullMapText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  summaryStrip: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    bottom: 34,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    alignItems: 'center',
+  },
+  summaryText: {
+    fontSize: 12.5,
+    fontWeight: '800',
+  },
+});

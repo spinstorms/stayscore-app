@@ -1,0 +1,128 @@
+import { Stack } from 'expo-router';
+import React from 'react';
+import { Image, StyleSheet, View } from 'react-native';
+import { Text } from '../lib/TText';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAdaptiveLayout, useAndroidBarSpace, useTabSideInsetStyle } from '../lib/layout';
+import { Colors, Fonts, useThemeColors, type ThemePalette } from '../lib/theme';
+
+type Tone = 'default' | 'hub' | 'uncharted' | 'sand' | 'band' | 'bandSand' | 'map';
+
+function resolveTone(tone: Tone, colors: ThemePalette) {
+  switch (tone) {
+    case 'hub': {
+      // Watch / Deals / Holidays: the frame (status bar strip, rail gutter, header) is the page colour, so there's
+      // no orange border around a dark page; orange stays as the accent inside the page.
+      const dark = colors.bgCanvas !== Colors.bgCanvas;
+      const page = dark ? HUB_PAGE.dark : HUB_PAGE.light;
+      return { header: page, tint: colors.uncharted, title: dark ? '#F5EEE8' : '#1F1A16', bg: page };
+    }
+    case 'uncharted':
+      return { header: colors.uncharted, tint: '#FFFFFF', title: '#FFFFFF', bg: colors.uncharted };
+    case 'sand':
+      return { header: colors.sand, tint: colors.accentDark, title: colors.inkPrimary, bg: colors.sand };
+    case 'band':
+      return { header: colors.uncharted, tint: '#FFFFFF', title: '#FFFFFF', bg: colors.bgCanvas };
+    case 'bandSand':
+      return { header: colors.uncharted, tint: '#FFFFFF', title: '#FFFFFF', bg: colors.sand };
+    case 'map':
+      return { header: '#07131A', tint: '#FFFFFF', title: '#FFFFFF', bg: '#07131A' };
+    default:
+      return { header: colors.bgWhite, tint: colors.accent, title: colors.inkPrimary, bg: colors.bgCanvas };
+  }
+}
+
+/** Page colour shared by the Watch, Deals and Holidays screens: warm espresso at night, cream by day. */
+export const HUB_PAGE = { dark: '#17120F', light: '#FBF7F2' };
+
+export const TONES: Record<Tone, { header: string; tint: string; title: string; bg: string }> = {
+  hub: { header: HUB_PAGE.light, tint: Colors.uncharted, title: '#1F1A16', bg: HUB_PAGE.light },
+  default: { header: Colors.bgWhite, tint: Colors.accent, title: Colors.inkPrimary, bg: Colors.bgCanvas },
+  uncharted: { header: Colors.uncharted, tint: '#FFFFFF', title: '#FFFFFF', bg: Colors.uncharted },
+  sand: { header: Colors.sand, tint: Colors.accentDark, title: Colors.inkPrimary, bg: Colors.sand },
+  band: { header: Colors.uncharted, tint: '#FFFFFF', title: '#FFFFFF', bg: Colors.bgCanvas },
+  bandSand: { header: Colors.uncharted, tint: '#FFFFFF', title: '#FFFFFF', bg: Colors.sand },
+  map: { header: '#07131A', tint: '#FFFFFF', title: '#FFFFFF', bg: '#07131A' },
+};
+
+export function StayOddsWordmark() {
+  const { colors } = useThemeColors();
+  return (
+    <View style={styles.brandRow}>
+      <Image source={require('../assets/images/stayodds-logo-white.png')} style={styles.brandLogo} accessibilityIgnoresInvertColors />
+      <Text style={[styles.wordmark, { color: colors.inkPrimary }]}>
+        StayOdds<Text style={[styles.wordmarkDot, { color: colors.coral }]}>.</Text>
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * The native Stack each tab lives in. Native headers move into the iPhone Duo rail
+ * automatically; the side padding keeps screen content clear of the rail and notches.
+ */
+export function TabStack({
+  screen,
+  title,
+  wordmark,
+  hideHeader,
+  transparentHeader,
+  tone,
+}: {
+  screen: string;
+  title: string;
+  wordmark?: boolean;
+  hideHeader?: boolean;
+  transparentHeader?: boolean;
+  tone?: Tone;
+}) {
+  const { colors } = useThemeColors();
+  const t = resolveTone(tone ?? 'default', colors);
+  const sidePadding = useTabSideInsetStyle();
+  const barSpace = useAndroidBarSpace();
+  const insets = useSafeAreaInsets();
+  const { isSplitScreen } = useAdaptiveLayout();
+  const iosTransparent = process.env.EXPO_OS === 'ios' && Boolean(transparentHeader);
+  const iosBand = process.env.EXPO_OS === 'ios' && !iosTransparent && (tone === 'band' || tone === 'bandSand');
+  const compactChrome = hideHeader || (!iosTransparent && Boolean(transparentHeader)) || (process.env.EXPO_OS !== 'ios' && isSplitScreen);
+  return (
+    <Stack
+      screenOptions={{
+        headerStyle: { backgroundColor: iosTransparent ? 'transparent' : t.header },
+        headerTransparent: iosTransparent,
+        headerTintColor: t.tint,
+        headerTitleStyle: { fontWeight: '700', color: t.title, fontFamily: Fonts.sansBold },
+        headerTitleAlign: 'left',
+        headerShadowVisible: false,
+        headerShown: iosTransparent ? true : !compactChrome,
+        animation: process.env.EXPO_OS === 'android' ? 'slide_from_right' : 'default',
+        ...(iosTransparent ? { scrollEdgeEffects: { top: 'hidden' as const } } : null),
+        contentStyle: {
+          // On iPhone Duo (iOS 27), UINavigationBar starts below the ~18pt top bezel safe area.
+          // Matching contentStyle.backgroundColor to the orange header fills that top strip
+          // seamlessly with zero cream break while the screen's own ScrollView paints the canvas below.
+          backgroundColor: iosBand ? t.header : t.bg,
+          ...(hideHeader || transparentHeader || iosBand ? null : sidePadding),
+          ...(compactChrome && !hideHeader && !transparentHeader ? { paddingTop: insets.top } : null),
+          ...(process.env.EXPO_OS === 'android' && isSplitScreen && !hideHeader && !transparentHeader ? { paddingBottom: insets.bottom } : null),
+          ...(barSpace && !hideHeader && !transparentHeader ? { paddingBottom: barSpace } : null),
+        },
+      }}
+    >
+      <Stack.Screen
+        name={screen}
+        options={{
+          title: iosTransparent ? '' : title,
+          headerTitle: iosTransparent ? '' : wordmark ? () => <StayOddsWordmark /> : title,
+        }}
+      />
+    </Stack>
+  );
+}
+
+const styles = StyleSheet.create({
+  brandLogo: { width: 26, height: 26, borderRadius: 7, marginRight: 7 },
+  brandRow: { flexDirection: 'row', alignItems: 'center' },
+  wordmark: { fontSize: 23, fontFamily: Fonts.serifBold, fontWeight: '800', color: Colors.inkPrimary, letterSpacing: -0.6 },
+  wordmarkDot: { color: Colors.coral, fontSize: 27, fontWeight: '900' },
+});

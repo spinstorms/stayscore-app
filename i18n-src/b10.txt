@@ -1,0 +1,216 @@
+Sun
+dom|dom|dim.|So|dom|الأحد|日|Min|یک‌شنبه|周日|일
+Mon
+lun|seg|lun.|Mo|lun|الاثنين|月|Sen|دوشنبه|周一|월
+Tue
+mar|ter|mar.|Di|mar|الثلاثاء|火|Sel|سه‌شنبه|周二|화
+Wed
+mié|qua|mer.|Mi|mer|الأربعاء|水|Rab|چهارشنبه|周三|수
+Thu
+jue|qui|jeu.|Do|gio|الخميس|木|Kam|پنج‌شنبه|周四|목
+Fri
+vie|sex|ven.|Fr|ven|الجمعة|金|Jum|جمعه|周五|금
+Sat
+sáb|sáb|sam.|Sa|sab|السبت|土|Sab|شنبه|周六|토
+Jan
+ene|jan|janv.|Jan|gen|يناير|1月|Jan|ژانویه|1月|1월
+Feb
+feb|fev|févr.|Feb|feb|فبراير|2月|Feb|فوریه|2月|2월
+Mar
+mar|mar|mars|Mär|mar|مارس|3月|Mar|مارس|3月|3월
+Apr
+abr|abr|avr.|Apr|apr|أبريل|4月|Apr|آوریل|4月|4월
+May
+may|mai|mai|Mai|mag|مايو|5月|Mei|مه|5月|5월
+Jun
+jun|jun|juin|Jun|giu|يونيو|6月|Jun|ژوئن|6月|6월
+Jul
+jul|jul|juil.|Jul|lug|يوليو|7月|Jul|ژوئیه|7月|7월
+Aug
+ago|ago|août|Aug|ago|أغسطس|8月|Agu|اوت|8月|8월
+Sep
+sept|set|sept.|Sep|set|سبتمبر|9月|Sep|سپتامبر|9月|9월
+Oct
+oct|out|oct.|Okt|ott|أكتوبر|10月|Okt|اکتبر|10月|10월
+Nov
+nov|nov|nov.|Nov|nov|نوفمبر|11月|Nov|نوامبر|11月|11월
+Dec
+dic|dez|déc.|Dez|dic|ديسمبر|12月|Des|دسامبر|12月|12월
+Transport
+Transporte|Transporte|Transport|Transport|Trasporto|النقل|移動|Transportasi|حمل‌ونقل|交通|이동
+3 days to {0}
+3 días para {0}|3 dias para {0}|J-3 avant {0}|Noch 3 Tage bis {0}|3 giorni a {0}|3 أيام على {0}|{0}まであと3日|3 hari lagi ke {0}|۳ روز تا {0}|距 {0} 还有 3 天|{0}까지 3일
+Check-in {0}{1}. Tap for directions, times and your plan.
+Entrada {0}{1}. Toca para ver cómo llegar, horarios y tu plan.|Check-in {0}{1}. Toque para ver rotas, horários e seu plano.|Arrivée {0}{1}. Touchez pour l'itinéraire, les horaires et votre programme.|Check-in {0}{1}. Tippe für Route, Zeiten und deinen Plan.|Check-in {0}{1}. Tocca per indicazioni, orari e il tuo piano.|تسجيل الوصول {0}{1}. اضغط للاتجاهات والأوقات وخطتك.|チェックイン {0}{1}。タップで経路・時刻・予定を表示。|Check-in {0}{1}. Ketuk untuk petunjuk arah, waktu, dan rencana Anda.|پذیرش {0}{1}. برای مسیر، زمان‌ها و برنامه‌تان بزنید.|入住 {0}{1}。点按查看路线、时间和你的计划。|체크인 {0}{1}. 눌러서 길찾기, 시간, 일정을 보세요.
+48 hours to {0}
+48 horas para {0}|48 horas para {0}|48 heures avant {0}|Noch 48 Stunden bis {0}|48 ore a {0}|48 ساعة على {0}|{0}まであと48時間|48 jam lagi ke {0}|۴۸ ساعت تا {0}|距 {0} 还有 48 小时|{0}까지 48시간
+Check-in {0} · {1}. Time to check your transfer.
+Entrada {0} · {1}. Es hora de revisar tu traslado.|Check-in {0} · {1}. Hora de conferir seu traslado.|Arrivée {0} · {1}. Pensez à vérifier votre transfert.|Check-in {0} · {1}. Zeit, deinen Transfer zu prüfen.|Check-in {0} · {1}. È ora di controllare il trasferimento.|تسجيل الوصول {0} · {1}. حان وقت التحقق من تنقّلك.|チェックイン {0} · {1}。送迎を確認しましょう。|Check-in {0} · {1}. Saatnya cek transfer Anda.|پذیرش {0} · {1}. وقت بررسی ترانسفر است.|入住 {0} · {1}。该确认接送了。|체크인 {0} · {1}. 이동편을 확인할 때입니다.
+Your flight
+Tu vuelo|Seu voo|Votre vol|Dein Flug|Il tuo volo|رحلتك|あなたのフライト|Penerbangan Anda|پرواز شما|你的航班|내 항공편
+{0}: online check-in should be open
+{0}: la facturación online debería estar abierta|{0}: o check-in online deve estar aberto|{0} : l'enregistrement en ligne devrait être ouvert|{0}: Online-Check-in sollte offen sein|{0}: il check-in online dovrebbe essere aperto|{0}: يُفترض أن تسجيل الوصول عبر الإنترنت مفتوح|{0}：オンラインチェックインが開始しているはずです|{0}: check-in online seharusnya sudah buka|{0}: پذیرش آنلاین باید باز باشد|{0}：网上值机应该已开放|{0}: 온라인 체크인이 열렸을 거예요
+{0} departs {1} tomorrow. Most airlines open check-in 24 hours before, so check yours and pick your seat.
+{0} sale mañana a las {1}. La mayoría de aerolíneas abren la facturación 24 horas antes: revisa la tuya y elige asiento.|{0} parte amanhã às {1}. A maioria das companhias abre o check-in 24 horas antes, então confira a sua e escolha o assento.|{0} part demain à {1}. La plupart des compagnies ouvrent l'enregistrement 24 h avant : vérifiez la vôtre et choisissez votre siège.|{0} startet morgen um {1}. Die meisten Airlines öffnen den Check-in 24 Stunden vorher – prüfe deine und wähle deinen Sitz.|{0} parte domani alle {1}. Quasi tutte le compagnie aprono il check-in 24 ore prima: controlla la tua e scegli il posto.|تغادر {0} غدًا في {1}. تفتح معظم شركات الطيران تسجيل الوصول قبل 24 ساعة، فتحقق من شركتك واختر مقعدك.|{0}は明日{1}出発。多くの航空会社は24時間前にチェックインを開始するので、確認して座席を選びましょう。|{0} berangkat besok pukul {1}. Kebanyakan maskapai membuka check-in 24 jam sebelumnya, jadi cek maskapai Anda dan pilih kursi.|{0} فردا ساعت {1} حرکت می‌کند. بیشتر شرکت‌ها پذیرش را ۲۴ ساعت قبل باز می‌کنند؛ مال خودتان را بررسی و صندلی انتخاب کنید.|{0} 明天 {1} 起飞。大多数航空公司提前 24 小时开放值机，请查看并选座。|{0}은(는) 내일 {1}에 출발합니다. 대부분 24시간 전에 체크인을 여니 확인하고 좌석을 고르세요.
+It's {0} back home ({1}).
+En casa son las {0} ({1}).|Em casa são {0} ({1}).|Il est {0} chez vous ({1}).|Zu Hause ist es {0} ({1}).|A casa sono le {0} ({1}).|الساعة {0} في بلدك ({1}).|自宅は{0}（{1}）。|Di rumah pukul {0} ({1}).|ساعت در خانه {0} است ({1}).|家乡时间 {0}（{1}）。|집은 {0}입니다({1}).
+· {0} local time
+· {0} hora local|· {0} horário local|· {0} heure locale|· {0} Ortszeit|· {0} ora locale|· {0} بالتوقيت المحلي|· 現地時間 {0}|· {0} waktu setempat|· {0} به وقت محلی|· 当地时间 {0}|· 현지 시간 {0}
+{0} has landed. {1} Have a great trip!
+{0} ha aterrizado. {1} ¡Buen viaje!|{0} pousou. {1} Boa viagem!|{0} a atterri. {1} Bon voyage !|{0} ist gelandet. {1} Gute Reise!|{0} è atterrato. {1} Buon viaggio!|هبطت {0}. {1} رحلة سعيدة!|{0}が着陸しました。{1}良い旅を！|{0} telah mendarat. {1} Selamat berlibur!|{0} فرود آمد. {1} سفر خوش!|{0} 已落地。{1}旅途愉快！|{0} 도착했습니다. {1} 즐거운 여행 되세요!
+{0} leaves in 4 hours
+{0} sale en 4 horas|{0} parte em 4 horas|{0} part dans 4 heures|{0} startet in 4 Stunden|{0} parte tra 4 ore|تغادر {0} خلال 4 ساعات|{0}はあと4時間で出発|{0} berangkat 4 jam lagi|{0} تا ۴ ساعت دیگر حرکت می‌کند|{0} 将在 4 小时后起飞|{0} 4시간 후 출발
+{0} at {1}{2}. Time to head to the airport.
+{0} a las {1}{2}. Es hora de ir al aeropuerto.|{0} às {1}{2}. Hora de ir para o aeroporto.|{0} à {1}{2}. Il est temps d'aller à l'aéroport.|{0} um {1}{2}. Zeit, zum Flughafen aufzubrechen.|{0} alle {1}{2}. È ora di andare in aeroporto.|{0} في {1}{2}. حان وقت التوجه إلى المطار.|{0} {1}{2}。空港へ向かいましょう。|{0} pukul {1}{2}. Saatnya ke bandara.|{0} ساعت {1}{2}. وقت رفتن به فرودگاه است.|{0} {1}{2}。该出发去机场了。|{0} {1}{2}. 공항으로 출발할 시간입니다.
+· Terminal {0}
+· Terminal {0}|· Terminal {0}|· Terminal {0}|· Terminal {0}|· Terminal {0}|· الصالة {0}|· ターミナル {0}|· Terminal {0}|· ترمینال {0}|· 航站楼 {0}|· 터미널 {0}
+Boarding soon · {0}
+Embarque pronto · {0}|Embarque em breve · {0}|Embarquement bientôt · {0}|Boarding bald · {0}|Imbarco a breve · {0}|الصعود قريبًا · {0}|まもなく搭乗 · {0}|Segera boarding · {0}|سوار شدن به‌زودی · {0}|即将登机 · {0}|곧 탑승 · {0}
+· Gate {0}
+· Puerta {0}|· Portão {0}|· Porte {0}|· Gate {0}|· Gate {0}|· البوابة {0}|· ゲート {0}|· Gerbang {0}|· گیت {0}|· 登机口 {0}|· 게이트 {0}
+Welcome to {0}
+Bienvenido a {0}|Bem-vindo a {0}|Bienvenue à {0}|Willkommen in {0}|Benvenuto a {0}|مرحبًا بك في {0}|{0}へようこそ|Selamat datang di {0}|به {0} خوش آمدید|欢迎来到 {0}|{0}에 오신 것을 환영합니다
+your destination
+tu destino|seu destino|votre destination|dein Reiseziel|la tua destinazione|وجهتك|目的地|tujuan Anda|مقصد شما|你的目的地|목적지
+Tap for directions to your hotel
+Toca para ver cómo llegar a tu hotel|Toque para ver a rota até o hotel|Touchez pour l'itinéraire vers votre hôtel|Tippe für die Route zu deinem Hotel|Tocca per le indicazioni per l'hotel|اضغط للاتجاهات إلى فندقك|タップでホテルまでの経路|Ketuk untuk petunjuk arah ke hotel|برای مسیر تا هتل بزنید|点按查看去酒店的路线|눌러서 호텔 길찾기
+For your trip
+Para tu viaje|Para sua viagem|Pour votre voyage|Für deine Reise|Per il tuo viaggio|لرحلتك|旅のおともに|Untuk perjalanan Anda|برای سفرتان|为你的旅行|여행을 위해
+Data, money, transfers and tours once you're there.
+Datos, dinero, traslados y excursiones al llegar.|Dados, dinheiro, traslados e passeios quando chegar.|Data, argent, transferts et excursions une fois sur place.|Daten, Geld, Transfers und Touren vor Ort.|Dati, soldi, trasferimenti e tour una volta lì.|بيانات وأموال وتنقلات وجولات عند وصولك.|現地でのデータ通信、お金、送迎、ツアー。|Data, uang, transfer, dan tur setibanya di sana.|اینترنت، پول، ترانسفر و تور وقتی آنجا هستید.|到达后的流量、货币、接送和游览。|현지 데이터, 환전, 이동, 투어.
+Getting there: points, cards & booking
+Cómo llegar: puntos, tarjetas y reservas|Como chegar: pontos, cartões e reservas|Y aller : points, cartes et réservation|Anreise: Punkte, Karten & Buchung|Arrivarci: punti, carte e prenotazioni|الوصول: النقاط والبطاقات والحجز|行くまで：ポイント、カード、予約|Ke sana: poin, kartu & pemesanan|رسیدن: امتیاز، کارت و رزرو|出行：积分、信用卡与预订|가는 길: 포인트, 카드 & 예약
+The cards, points and booking sites that pay for the next stay.
+Las tarjetas, puntos y webs de reservas que te pagan la próxima estancia.|Os cartões, pontos e sites de reserva que pagam a próxima estadia.|Les cartes, points et sites de réservation qui financent le prochain séjour.|Die Karten, Punkte und Buchungsseiten, die den nächsten Aufenthalt bezahlen.|Le carte, i punti e i siti di prenotazione che pagano il prossimo soggiorno.|البطاقات والنقاط ومواقع الحجز التي تموّل إقامتك القادمة.|次の滞在代になるカード、ポイント、予約サイト。|Kartu, poin, dan situs pemesanan yang membiayai menginap berikutnya.|کارت‌ها، امتیازها و سایت‌های رزروی که هزینه اقامت بعدی را می‌دهند.|为下次入住买单的信用卡、积分和预订网站。|다음 숙박비가 되는 카드, 포인트, 예약 사이트.
+Packing for the trip
+Qué llevar|O que levar|Ce qu'il faut emporter|Packliste|Cosa mettere in valigia|حقيبة الرحلة|旅の持ち物|Barang bawaan|وسایل سفر|行李清单|여행 짐
+What goes in the case: chargers, trackers, beach kit and comfort for the flight.
+Lo que va en la maleta: cargadores, localizadores, cosas de playa y comodidad para el vuelo.|O que vai na mala: carregadores, rastreadores, itens de praia e conforto para o voo.|Ce qui va dans la valise : chargeurs, traceurs, kit plage et confort en vol.|Was in den Koffer kommt: Ladegeräte, Tracker, Strandsachen und Komfort für den Flug.|Cosa va in valigia: caricatori, localizzatori, kit da spiaggia e comfort per il volo.|ما يوضع في الحقيبة: شواحن وأجهزة تتبع ولوازم الشاطئ وراحة الرحلة.|スーツケースの中身：充電器、トラッカー、ビーチ用品、機内の快適グッズ。|Isi koper: pengisi daya, pelacak, perlengkapan pantai, dan kenyamanan di pesawat.|آنچه در چمدان می‌رود: شارژر، ردیاب، وسایل ساحل و راحتی پرواز.|行李箱里装什么：充电器、追踪器、海滩装备和飞行舒适用品。|가방에 넣을 것: 충전기, 트래커, 해변용품, 기내 편의용품.
+Our filming kit
+Nuestro equipo de grabación|Nosso equipamento de filmagem|Notre matériel de tournage|Unsere Filmausrüstung|La nostra attrezzatura|معدات التصوير لدينا|私たちの撮影機材|Perlengkapan syuting kami|تجهیزات فیلم‌برداری ما|我们的拍摄装备|저희 촬영 장비
+The cameras and microphones behind every hotel film.
+Las cámaras y micrófonos detrás de cada vídeo de hotel.|As câmeras e microfones por trás de cada vídeo de hotel.|Les caméras et micros derrière chaque film d'hôtel.|Die Kameras und Mikrofone hinter jedem Hotelfilm.|Le videocamere e i microfoni dietro ogni video di hotel.|الكاميرات والميكروفونات وراء كل فيلم فندق.|すべてのホテル動画を支えるカメラとマイク。|Kamera dan mikrofon di balik setiap film hotel.|دوربین‌ها و میکروفون‌های پشت هر فیلم هتل.|每部酒店影片背后的相机与麦克风。|모든 호텔 영상을 만든 카메라와 마이크.
+From us
+De nuestra parte|Da nossa parte|De notre part|Von uns|Da parte nostra|منّا|私たちから|Dari kami|از طرف ما|来自我们|저희가 드리는
+Our free hotel tools and guides.
+Nuestras herramientas y guías de hoteles gratuitas.|Nossas ferramentas e guias de hotéis gratuitos.|Nos outils et guides hôteliers gratuits.|Unsere kostenlosen Hotel-Tools und Guides.|I nostri strumenti e guide gratuiti sugli hotel.|أدواتنا وأدلتنا المجانية للفنادق.|無料のホテル情報ツールとガイド。|Alat dan panduan hotel gratis dari kami.|ابزارها و راهنماهای رایگان هتل ما.|我们免费的酒店工具与指南。|무료 호텔 도구와 가이드.
+Other perks
+Otras ventajas|Outras vantagens|Autres avantages|Weitere Vorteile|Altri vantaggi|مزايا أخرى|その他の特典|Keuntungan lain|مزایای دیگر|其他福利|기타 혜택
+Useful offers that aren't about travel.
+Ofertas útiles que no son de viajes.|Ofertas úteis que não são de viagem.|Offres utiles hors voyage.|Nützliche Angebote abseits vom Reisen.|Offerte utili non legate ai viaggi.|عروض مفيدة لا تتعلق بالسفر.|旅行以外のお得な特典。|Penawaran berguna di luar perjalanan.|پیشنهادهای مفید غیر سفری.|与旅行无关的实用优惠。|여행 외 유용한 혜택.
+The travel perks and kit we actually use
+Las ventajas y el equipo de viaje que usamos de verdad|As vantagens e equipamentos de viagem que realmente usamos|Les avantages et le matériel de voyage que nous utilisons vraiment|Die Reisevorteile und Ausrüstung, die wir wirklich nutzen|I vantaggi e l'attrezzatura da viaggio che usiamo davvero|مزايا السفر والمعدات التي نستخدمها فعلًا|実際に使っている旅の特典と道具|Keuntungan dan perlengkapan perjalanan yang benar-benar kami pakai|مزایا و وسایل سفری که واقعاً استفاده می‌کنیم|我们真正在用的旅行福利与装备|저희가 실제로 쓰는 여행 혜택과 장비
+Discount codes, points cards and the cameras behind our hotel films. Only things we use ourselves.
+Códigos de descuento, tarjetas de puntos y las cámaras de nuestros vídeos. Solo cosas que usamos nosotros.|Códigos de desconto, cartões de pontos e as câmeras dos nossos vídeos. Só coisas que usamos.|Codes promo, cartes à points et caméras de nos films d'hôtels. Uniquement ce que nous utilisons.|Rabattcodes, Punktekarten und die Kameras hinter unseren Hotelfilmen. Nur Dinge, die wir selbst nutzen.|Codici sconto, carte a punti e le videocamere dei nostri video. Solo cose che usiamo noi.|رموز خصم وبطاقات نقاط والكاميرات وراء أفلام فنادقنا. فقط ما نستخدمه بأنفسنا.|割引コード、ポイントカード、ホテル動画の撮影カメラ。私たちが実際に使っているものだけ。|Kode diskon, kartu poin, dan kamera di balik film hotel kami. Hanya yang kami pakai sendiri.|کدهای تخفیف، کارت‌های امتیازی و دوربین‌های فیلم‌های هتل ما. فقط چیزهایی که خودمان استفاده می‌کنیم.|折扣码、积分卡和我们拍摄酒店影片的相机。只推荐我们自己在用的。|할인 코드, 포인트 카드, 호텔 영상을 찍은 카메라. 저희가 직접 쓰는 것만.
+Search Holafly, Amex, Insta360…
+Buscar Holafly, Amex, Insta360…|Buscar Holafly, Amex, Insta360…|Rechercher Holafly, Amex, Insta360…|Holafly, Amex, Insta360 suchen…|Cerca Holafly, Amex, Insta360…|ابحث عن Holafly وAmex وInsta360…|Holafly、Amex、Insta360を検索…|Cari Holafly, Amex, Insta360…|جست‌وجوی Holafly، Amex، Insta360…|搜索 Holafly、Amex、Insta360…|Holafly, Amex, Insta360 검색…
+Nothing matches that search.
+Nada coincide con esa búsqueda.|Nada corresponde à busca.|Aucun résultat.|Keine Treffer für diese Suche.|Nessun risultato.|لا شيء يطابق هذا البحث.|一致するものはありません。|Tidak ada yang cocok.|موردی پیدا نشد.|没有匹配结果。|검색 결과가 없습니다.
+Copy code
+Copiar código|Copiar código|Copier le code|Code kopieren|Copia codice|نسخ الرمز|コードをコピー|Salin kode|کپی کد|复制代码|코드 복사
+Copy
+Copiar|Copiar|Copier|Kopieren|Copia|نسخ|コピー|Salin|کپی|复制|복사
+See it
+Ver|Ver|Voir|Ansehen|Vedi|عرض|見る|Lihat|دیدن|查看|보기
+Get
+Obtener|Obter|Obtenir|Holen|Ottieni|احصل|入手|Dapatkan|دریافت|获取|받기
+Request a Resort
+Solicitar un resort|Sugerir um resort|Demander un resort|Resort vorschlagen|Richiedi un resort|اطلب منتجعًا|リゾートをリクエスト|Minta resor|درخواست استراحتگاه|申请收录度假村|리조트 요청
+About us
+Sobre nosotros|Sobre nós|À propos|Über uns|Chi siamo|من نحن|私たちについて|Tentang kami|درباره ما|关于我们|소개
+FAQ & scoring
+Preguntas y puntuación|Perguntas e notas|FAQ et scores|FAQ & Bewertung|FAQ e punteggi|الأسئلة الشائعة والتقييم|よくある質問とスコア|FAQ & penilaian|پرسش‌ها و امتیازدهی|常见问题与评分|FAQ & 점수
+Some links here are affiliate or referral links. If you book or buy through them, The Uncharted Itinerary may earn a small commission at no extra cost to you. As an Amazon Associate, we earn from qualifying purchases.
+Algunos enlaces son de afiliado o recomendación. Si reservas o compras a través de ellos, The Uncharted Itinerary puede ganar una pequeña comisión sin coste extra para ti. Como Afiliado de Amazon, ganamos con las compras que cumplan los requisitos.|Alguns links são de afiliado ou indicação. Se você reservar ou comprar por eles, o The Uncharted Itinerary pode ganhar uma pequena comissão sem custo extra para você. Como Associado da Amazon, ganhamos com compras qualificadas.|Certains liens sont affiliés ou de parrainage. Si vous réservez ou achetez via ces liens, The Uncharted Itinerary peut toucher une petite commission sans surcoût pour vous. En tant que Partenaire Amazon, nous percevons une rémunération sur les achats éligibles.|Einige Links sind Affiliate- oder Empfehlungslinks. Buchst oder kaufst du darüber, kann The Uncharted Itinerary eine kleine Provision ohne Mehrkosten für dich erhalten. Als Amazon-Partner verdienen wir an qualifizierten Käufen.|Alcuni link sono di affiliazione o referral. Se prenoti o acquisti tramite questi, The Uncharted Itinerary può ricevere una piccola commissione senza costi aggiuntivi per te. In qualità di Affiliato Amazon, riceviamo un guadagno dagli acquisti idonei.|بعض الروابط هنا روابط تسويق بالعمولة أو إحالة. إذا حجزت أو اشتريت من خلالها، قد يحصل The Uncharted Itinerary على عمولة صغيرة دون تكلفة إضافية عليك. بصفتنا شريكًا في Amazon، نربح من المشتريات المؤهلة.|一部のリンクはアフィリエイトまたは紹介リンクです。これらから予約・購入すると、追加費用なしでThe Uncharted Itineraryが少額の手数料を受け取ることがあります。Amazonアソシエイトとして、適格販売により収入を得ています。|Sebagian tautan adalah tautan afiliasi atau rujukan. Jika Anda memesan atau membeli lewat tautan itu, The Uncharted Itinerary bisa mendapat komisi kecil tanpa biaya tambahan bagi Anda. Sebagai Associate Amazon, kami mendapat penghasilan dari pembelian yang memenuhi syarat.|برخی پیوندها همکاری در فروش یا معرفی هستند. اگر از طریق آن‌ها رزرو یا خرید کنید، The Uncharted Itinerary ممکن است بدون هزینه اضافه برای شما کمیسیون کوچکی بگیرد. به‌عنوان همکار Amazon، از خریدهای واجد شرایط درآمد داریم.|部分链接为联盟或推荐链接。若你通过它们预订或购买，The Uncharted Itinerary 可能获得少量佣金，你无需额外付费。作为亚马逊联盟成员，我们会从符合条件的购买中获得收入。|일부 링크는 제휴 또는 추천 링크입니다. 이를 통해 예약하거나 구매하면 추가 비용 없이 The Uncharted Itinerary가 소액의 수수료를 받을 수 있습니다. 아마존 제휴사로서 적격 구매에 대해 수익을 얻습니다.
+Shared booking
+Reserva compartida|Reserva compartilhada|Réservation partagée|Geteilte Buchung|Prenotazione condivisa|حجز مُشارك|共有された予約|Pemesanan yang dibagikan|رزرو اشتراکی|共享的预订|공유된 예약
+No flights, transfers or hotel dates found in what was shared.
+No se encontraron vuelos, traslados ni fechas de hotel en lo compartido.|Nenhum voo, traslado ou data de hotel encontrado no que foi compartilhado.|Aucun vol, transfert ni date d'hôtel trouvé dans le partage.|Im Geteilten wurden keine Flüge, Transfers oder Hoteldaten gefunden.|Nessun volo, trasferimento o data di hotel trovato in ciò che è stato condiviso.|لم يُعثر على رحلات أو تنقلات أو تواريخ فندق فيما تمت مشاركته.|共有された内容にフライト・送迎・宿泊日が見つかりませんでした。|Tidak ditemukan penerbangan, transfer, atau tanggal hotel dari yang dibagikan.|در محتوای اشتراکی پرواز، ترانسفر یا تاریخ هتل پیدا نشد.|在分享的内容中未找到航班、接送或酒店日期。|공유된 내용에서 항공편, 이동, 호텔 날짜를 찾지 못했습니다.
+Nothing recognisable yet. Paste the whole confirmation email, including dates and times.
+Aún no se reconoce nada. Pega el email de confirmación completo, con fechas y horas.|Nada reconhecível ainda. Cole o e-mail de confirmação inteiro, com datas e horários.|Rien de reconnaissable. Collez l'e-mail de confirmation entier, dates et heures comprises.|Noch nichts erkannt. Füge die ganze Bestätigungsmail mit Daten und Uhrzeiten ein.|Ancora niente di riconoscibile. Incolla l'intera email di conferma, con date e orari.|لا شيء مفهوم بعد. الصق بريد التأكيد كاملًا بما فيه التواريخ والأوقات.|まだ認識できる内容がありません。日付と時刻を含む確認メール全体を貼り付けてください。|Belum ada yang dikenali. Tempel seluruh email konfirmasi, termasuk tanggal dan waktu.|هنوز چیزی تشخیص داده نشد. کل ایمیل تأیید را با تاریخ‌ها و زمان‌ها بچسبانید.|尚未识别到内容。请粘贴完整的确认邮件，包括日期和时间。|아직 인식된 내용이 없습니다. 날짜와 시간을 포함한 확인 이메일 전체를 붙여 넣으세요.
+Your clipboard is empty. In Mail, select the whole booking email, tap Copy, then come back.
+Tu portapapeles está vacío. En Mail, selecciona todo el email de reserva, toca Copiar y vuelve.|Sua área de transferência está vazia. No Mail, selecione todo o e-mail da reserva, toque em Copiar e volte.|Votre presse-papiers est vide. Dans Mail, sélectionnez tout l'e-mail de réservation, touchez Copier, puis revenez.|Deine Zwischenablage ist leer. Markiere in Mail die ganze Buchungsmail, tippe auf Kopieren und komm zurück.|Gli appunti sono vuoti. In Mail seleziona tutta l'email di prenotazione, tocca Copia e torna qui.|الحافظة فارغة. في البريد، حدّد بريد الحجز كاملًا واضغط نسخ ثم عد.|クリップボードが空です。メールで予約メール全体を選択して「コピー」をタップし、戻ってきてください。|Papan klip kosong. Di Mail, pilih seluruh email pemesanan, ketuk Salin, lalu kembali.|کلیپ‌بورد خالی است. در Mail کل ایمیل رزرو را انتخاب کنید، کپی را بزنید و برگردید.|剪贴板为空。请在“邮件”中全选预订邮件，点按“拷贝”后返回。|클립보드가 비어 있습니다. 메일에서 예약 이메일 전체를 선택해 복사한 뒤 돌아오세요.
+Copied email
+Email copiado|E-mail copiado|E-mail copié|Kopierte E-Mail|Email copiata|بريد منسوخ|コピーしたメール|Email yang disalin|ایمیل کپی‌شده|已复制的邮件|복사한 이메일
+Could not read the clipboard.
+No se pudo leer el portapapeles.|Não foi possível ler a área de transferência.|Impossible de lire le presse-papiers.|Zwischenablage konnte nicht gelesen werden.|Impossibile leggere gli appunti.|تعذّرت قراءة الحافظة.|クリップボードを読み取れませんでした。|Tidak dapat membaca papan klip.|خواندن کلیپ‌بورد ممکن نشد.|无法读取剪贴板。|클립보드를 읽을 수 없습니다.
+No text found in that image. Try a sharper screenshot of the booking.
+No se encontró texto en esa imagen. Prueba con una captura más nítida de la reserva.|Nenhum texto encontrado na imagem. Tente uma captura mais nítida da reserva.|Aucun texte trouvé dans l'image. Essayez une capture plus nette de la réservation.|Kein Text im Bild gefunden. Versuche einen schärferen Screenshot der Buchung.|Nessun testo trovato nell'immagine. Prova uno screenshot più nitido.|لم يُعثر على نص في الصورة. جرّب لقطة شاشة أوضح للحجز.|画像から文字が見つかりませんでした。予約の鮮明なスクリーンショットでお試しください。|Tidak ada teks di gambar itu. Coba tangkapan layar pemesanan yang lebih jelas.|متنی در تصویر پیدا نشد. اسکرین‌شات واضح‌تری از رزرو امتحان کنید.|图片中未找到文字。请尝试更清晰的预订截图。|이미지에서 글자를 찾지 못했습니다. 더 선명한 예약 스크린샷을 써 보세요.
+Screenshot
+Captura|Captura de tela|Capture d'écran|Screenshot|Screenshot|لقطة شاشة|スクリーンショット|Tangkapan layar|اسکرین‌شات|截图|스크린샷
+StayOdds needs calendar access to find bookings. Allow it, then tap Find in my calendar again (or turn it on in Settings).
+StayOdds necesita acceso al calendario para encontrar reservas. Permítelo y vuelve a tocar Buscar en mi calendario (o actívalo en Ajustes).|O StayOdds precisa de acesso à agenda para encontrar reservas. Permita e toque em Buscar na agenda de novo (ou ative nos Ajustes).|StayOdds a besoin d'accéder au calendrier pour trouver vos réservations. Autorisez-le, puis touchez à nouveau Rechercher dans mon calendrier (ou activez-le dans Réglages).|StayOdds braucht Kalenderzugriff, um Buchungen zu finden. Erlaube ihn und tippe erneut auf Im Kalender suchen (oder aktiviere ihn in den Einstellungen).|StayOdds ha bisogno dell'accesso al calendario per trovare le prenotazioni. Consentilo e tocca di nuovo Cerca nel calendario (o attivalo in Impostazioni).|يحتاج StayOdds إلى الوصول للتقويم لإيجاد الحجوزات. اسمح بذلك ثم اضغط «ابحث في تقويمي» مجددًا (أو فعّله من الإعدادات).|予約を探すにはカレンダーへのアクセスが必要です。許可してから「カレンダーから探す」をもう一度タップしてください（設定からもオンにできます）。|StayOdds perlu akses kalender untuk menemukan pemesanan. Izinkan, lalu ketuk Cari di kalender lagi (atau aktifkan di Pengaturan).|StayOdds برای پیدا کردن رزروها به تقویم دسترسی لازم دارد. اجازه دهید و دوباره «جست‌وجو در تقویمم» را بزنید (یا در تنظیمات روشنش کنید).|StayOdds 需要日历权限来查找预订。请允许后再次点按“在日历中查找”（或在“设置”中打开）。|예약을 찾으려면 캘린더 접근 권한이 필요합니다. 허용한 뒤 '캘린더에서 찾기'를 다시 누르세요(설정에서도 켤 수 있습니다).
+No flights or hotel stays found in your calendar for the coming year.
+No hay vuelos ni estancias en tu calendario para el próximo año.|Nenhum voo ou hospedagem encontrado na agenda para o próximo ano.|Aucun vol ni séjour trouvé dans votre calendrier pour l'année à venir.|Keine Flüge oder Hotelaufenthalte im Kalender fürs kommende Jahr.|Nessun volo o soggiorno trovato nel calendario per il prossimo anno.|لم يُعثر على رحلات أو إقامات فندقية في تقويمك للعام القادم.|今後1年間のカレンダーにフライトや宿泊は見つかりませんでした。|Tidak ada penerbangan atau menginap di kalender untuk setahun ke depan.|در تقویم سال آینده پرواز یا اقامت هتلی پیدا نشد.|在未来一年的日历中未找到航班或酒店入住。|앞으로 1년간 캘린더에 항공편이나 숙박이 없습니다.
+IMPORT BOOKINGS
+IMPORTAR RESERVAS|IMPORTAR RESERVAS|IMPORTER DES RÉSERVATIONS|BUCHUNGEN IMPORTIEREN|IMPORTA PRENOTAZIONI|استيراد الحجوزات|予約を取り込む|IMPOR PEMESANAN|وارد کردن رزروها|导入预订|예약 가져오기
+Add to {name}
+Añadir a {name}|Adicionar a {name}|Ajouter à {name}|Zu {name} hinzufügen|Aggiungi a {name}|أضف إلى {name}|{name}に追加|Tambahkan ke {name}|افزودن به {name}|添加到 {name}|{name}에 추가
+Add flights, boats and stays
+Añade vuelos, barcos y estancias|Adicione voos, barcos e estadias|Ajoutez vols, bateaux et séjours|Flüge, Boote und Aufenthalte hinzufügen|Aggiungi voli, barche e soggiorni|أضف رحلات جوية وقوارب وإقامات|フライト・船・宿泊を追加|Tambahkan penerbangan, kapal, dan menginap|افزودن پرواز، قایق و اقامت|添加航班、船程和住宿|항공편, 배편, 숙박 추가
+Paste copied email
+Pegar email copiado|Colar e-mail copiado|Coller l'e-mail copié|Kopierte E-Mail einfügen|Incolla email copiata|لصق البريد المنسوخ|コピーしたメールを貼り付け|Tempel email yang disalin|چسباندن ایمیل کپی‌شده|粘贴已复制的邮件|복사한 이메일 붙여 넣기
+Read a screenshot
+Leer una captura|Ler uma captura de tela|Lire une capture d'écran|Screenshot auslesen|Leggi uno screenshot|قراءة لقطة شاشة|スクリーンショットを読み取る|Baca tangkapan layar|خواندن اسکرین‌شات|识别截图|스크린샷 읽기
+Find in my calendar
+Buscar en mi calendario|Buscar na minha agenda|Rechercher dans mon calendrier|In meinem Kalender suchen|Cerca nel mio calendario|ابحث في تقويمي|カレンダーから探す|Cari di kalender saya|جست‌وجو در تقویمم|在我的日历中查找|내 캘린더에서 찾기
+Tip: in Mail or Gmail you can also tap Share on a booking email or PDF and pick StayOdds. Everything is read on your phone; nothing is uploaded.
+Consejo: en Mail o Gmail también puedes tocar Compartir en un email o PDF de reserva y elegir StayOdds. Todo se lee en tu teléfono; no se sube nada.|Dica: no Mail ou Gmail você também pode tocar em Compartilhar num e-mail ou PDF de reserva e escolher StayOdds. Tudo é lido no seu celular; nada é enviado.|Astuce : dans Mail ou Gmail, vous pouvez aussi toucher Partager sur un e-mail ou PDF de réservation et choisir StayOdds. Tout est lu sur votre téléphone ; rien n'est envoyé.|Tipp: In Mail oder Gmail kannst du bei einer Buchungsmail oder PDF auch auf Teilen tippen und StayOdds wählen. Alles wird auf deinem Handy gelesen, nichts hochgeladen.|Suggerimento: in Mail o Gmail puoi anche toccare Condividi su un'email o PDF di prenotazione e scegliere StayOdds. Tutto viene letto sul telefono, nulla viene caricato.|نصيحة: في البريد أو Gmail يمكنك أيضًا الضغط على «مشاركة» في بريد أو ملف PDF للحجز واختيار StayOdds. تُقرأ كل البيانات على هاتفك ولا يُرفع شيء.|ヒント：メールやGmailで予約メールやPDFの「共有」からStayOddsを選ぶこともできます。読み取りはすべて端末内で行われ、何もアップロードされません。|Tips: di Mail atau Gmail Anda juga bisa mengetuk Bagikan pada email atau PDF pemesanan dan memilih StayOdds. Semua dibaca di ponsel Anda; tidak ada yang diunggah.|نکته: در Mail یا Gmail هم می‌توانید روی ایمیل یا PDF رزرو «اشتراک‌گذاری» را بزنید و StayOdds را انتخاب کنید. همه‌چیز روی گوشی‌تان خوانده می‌شود و چیزی بارگذاری نمی‌شود.|提示：在“邮件”或 Gmail 中，也可以对预订邮件或 PDF 点按“分享”并选择 StayOdds。所有内容都在手机上读取，不会上传。|팁: 메일이나 Gmail에서 예약 이메일이나 PDF의 공유를 눌러 StayOdds를 골라도 됩니다. 모든 내용은 휴대폰에서 읽히며 업로드되지 않습니다.
+Pasted text
+Texto pegado|Texto colado|Texte collé|Eingefügter Text|Testo incollato|نص ملصوق|貼り付けたテキスト|Teks yang ditempel|متن چسبانده‌شده|已粘贴的文本|붙여 넣은 텍스트
+…or paste the booking confirmation here
+…o pega aquí la confirmación de la reserva|…ou cole a confirmação da reserva aqui|…ou collez ici la confirmation de réservation|…oder füge hier die Buchungsbestätigung ein|…oppure incolla qui la conferma di prenotazione|…أو الصق تأكيد الحجز هنا|…または予約確認をここに貼り付け|…atau tempel konfirmasi pemesanan di sini|…یا تأیید رزرو را اینجا بچسبانید|…或在此粘贴预订确认|…또는 예약 확인 내용을 여기에 붙여 넣기
+Read this text
+Leer este texto|Ler este texto|Lire ce texte|Diesen Text auslesen|Leggi questo testo|اقرأ هذا النص|このテキストを読み取る|Baca teks ini|خواندن این متن|识别此文本|이 텍스트 읽기
+Found {n}
+Encontrados {n}|{n} encontrados|{n} trouvés|{n} gefunden|Trovati {n}|تم العثور على {n}|{n}件見つかりました|Ditemukan {n}|{n} مورد پیدا شد|找到 {n} 项|{n}개 찾음
+tap to leave one out
+toca para descartar uno|toque para deixar um de fora|touchez pour en exclure un|tippe, um einen auszulassen|tocca per escluderne uno|اضغط لاستبعاد أحدها|タップで除外|ketuk untuk mengecualikan|برای کنار گذاشتن یکی بزنید|点按可排除某项|눌러서 제외
+Not in StayOdds yet, so only the dates are kept.
+Aún no está en StayOdds, así que solo se guardan las fechas.|Ainda não está no StayOdds, então só as datas são mantidas.|Pas encore sur StayOdds : seules les dates sont conservées.|Noch nicht in StayOdds, daher werden nur die Daten übernommen.|Non ancora su StayOdds, quindi vengono tenute solo le date.|غير موجود في StayOdds بعد، لذا تُحفظ التواريخ فقط.|まだStayOddsにないため、日付のみ保存します。|Belum ada di StayOdds, jadi hanya tanggal yang disimpan.|هنوز در StayOdds نیست، پس فقط تاریخ‌ها نگه داشته می‌شوند.|尚未收录于 StayOdds，因此只保留日期。|아직 StayOdds에 없어 날짜만 저장합니다.
+Add {n} to trip
+Añadir {n} al viaje|Adicionar {n} à viagem|Ajouter {n} au voyage|{n} zur Reise hinzufügen|Aggiungi {n} al viaggio|أضف {n} إلى الرحلة|{n}件をトリップに追加|Tambahkan {n} ke perjalanan|افزودن {n} مورد به سفر|将 {n} 项添加到行程|여행에 {n}개 추가
+Add to trip
+Añadir al viaje|Adicionar à viagem|Ajouter au voyage|Zur Reise hinzufügen|Aggiungi al viaggio|أضف إلى الرحلة|トリップに追加|Tambahkan ke perjalanan|افزودن به سفر|添加到行程|여행에 추가
+★ Guests' top rated
+★ Los mejor valorados por huéspedes|★ Os mais bem avaliados pelos hóspedes|★ Les mieux notés par les clients|★ Von Gästen bestbewertet|★ I più votati dagli ospiti|★ الأعلى تقييمًا من الضيوف|★ ゲスト評価トップ|★ Nilai tamu tertinggi|★ بالاترین امتیاز مهمانان|★ 住客评分最高|★ 투숙객 평가 최고
+World's 50 Best
+World's 50 Best|World's 50 Best|World's 50 Best|World's 50 Best|World's 50 Best|World's 50 Best|World's 50 Best|World's 50 Best|World's 50 Best|World's 50 Best|World's 50 Best
+MICHELIN Keys
+Llaves MICHELIN|Chaves MICHELIN|Clés MICHELIN|MICHELIN-Schlüssel|Chiavi MICHELIN|مفاتيح MICHELIN|MICHELINキー|Kunci MICHELIN|کلیدهای MICHELIN|MICHELIN 钥匙|MICHELIN 키
+Michelin-star dining
+Cocina con estrella Michelin|Gastronomia com estrela Michelin|Table étoilée Michelin|Michelin-Sterneküche|Cucina stellata Michelin|مطاعم حائزة على نجمة ميشلان|ミシュラン星付きダイニング|Kuliner berbintang Michelin|غذای ستاره‌دار میشلن|米其林星级美食|미쉐린 스타 다이닝
+Guests' top rated
+Los mejor valorados por huéspedes|Os mais bem avaliados pelos hóspedes|Les mieux notés par les clients|Von Gästen bestbewertet|I più votati dagli ospiti|الأعلى تقييمًا من الضيوف|ゲスト評価トップ|Nilai tamu tertinggi|بالاترین امتیاز مهمانان|住客评分最高|투숙객 평가 최고
+World's 50 Best hotels
+Hoteles World's 50 Best|Hotéis World's 50 Best|Hôtels World's 50 Best|World's-50-Best-Hotels|Hotel World's 50 Best|فنادق World's 50 Best|World's 50 Bestのホテル|Hotel World's 50 Best|هتل‌های World's 50 Best|World's 50 Best 酒店|World's 50 Best 호텔
+MICHELIN Key hotels
+Hoteles con Llave MICHELIN|Hotéis com Chave MICHELIN|Hôtels Clé MICHELIN|MICHELIN-Schlüssel-Hotels|Hotel con Chiave MICHELIN|فنادق مفتاح MICHELIN|MICHELINキーホテル|Hotel Kunci MICHELIN|هتل‌های کلید MICHELIN|MICHELIN 钥匙酒店|MICHELIN 키 호텔
+Hotels with a Michelin-star restaurant
+Hoteles con restaurante con estrella Michelin|Hotéis com restaurante com estrela Michelin|Hôtels avec un restaurant étoilé Michelin|Hotels mit Michelin-Sterne-Restaurant|Hotel con ristorante stellato Michelin|فنادق بها مطعم حائز على نجمة ميشلان|ミシュラン星付きレストランのあるホテル|Hotel dengan restoran berbintang Michelin|هتل‌های دارای رستوران ستاره‌دار میشلن|拥有米其林星级餐厅的酒店|미쉐린 스타 레스토랑이 있는 호텔
+▶ We filmed it
+▶ Lo grabamos|▶ Nós filmamos|▶ Filmé par nous|▶ Von uns gefilmt|▶ L'abbiamo filmato|▶ صوّرناه|▶ 私たちが撮影|▶ Kami memfilmkannya|▶ فیلمش را گرفتیم|▶ 我们拍过|▶ 저희가 촬영
+MICHELIN Key
+Llave MICHELIN|Chave MICHELIN|Clé MICHELIN|MICHELIN-Schlüssel|Chiave MICHELIN|مفتاح MICHELIN|MICHELINキー|Kunci MICHELIN|کلید MICHELIN|MICHELIN 钥匙|MICHELIN 키
+-star restaurant
+estrellas en el restaurante|estrelas no restaurante|étoile(s) au restaurant|-Sterne-Restaurant|stelle al ristorante|نجمة للمطعم|つ星レストラン|bintang restoran|ستاره رستوران|星餐厅|스타 레스토랑
+GUEST ODDS
+PROBABILIDAD SEGÚN HUÉSPEDES|NOTA DOS HÓSPEDES|SCORE CLIENTS|GÄSTE-CHANCEN|PROBABILITÀ OSPITI|احتمالات الضيوف|ゲスト評価|PELUANG TAMU|امتیاز مهمانان|住客评分|투숙객 점수
+Check prices for
+Ver precios para|Ver preços para|Voir les prix pour|Preise prüfen für|Vedi i prezzi per|تحقق من الأسعار لـ|料金を確認：|Cek harga untuk|بررسی قیمت برای|查看价格：|가격 확인:
+Pick your dates and every hotel below opens with them already set.
+Elige tus fechas y cada hotel de abajo se abrirá con ellas ya puestas.|Escolha suas datas e cada hotel abaixo abre com elas já definidas.|Choisissez vos dates : chaque hôtel ci-dessous s'ouvrira avec ces dates.|Wähle deine Daten, und jedes Hotel unten öffnet sich damit.|Scegli le date e ogni hotel qui sotto si aprirà già con quelle.|اختر تواريخك وستُفتح كل الفنادق أدناه بها تلقائيًا.|日程を選ぶと、下のホテルはすべてその日程で開きます。|Pilih tanggal dan setiap hotel di bawah akan terbuka dengan tanggal itu.|تاریخ‌هایتان را انتخاب کنید تا همه هتل‌های پایین با همان تاریخ‌ها باز شوند.|选好日期，下方每家酒店都会按该日期打开。|날짜를 고르면 아래 모든 호텔이 그 날짜로 열립니다.
+2 adults
+2 adultos|2 adultos|2 adultes|2 Erwachsene|2 adulti|شخصان بالغان|大人2名|2 dewasa|۲ بزرگسال|2 位成人|성인 2명
+All regions
+Todas las regiones|Todas as regiões|Toutes les régions|Alle Regionen|Tutte le regioni|كل المناطق|すべての地域|Semua wilayah|همه مناطق|所有地区|전체 지역
+hotels we checked into ourselves, best guest score first.
+hoteles en los que nos alojamos, primero los mejor valorados.|hotéis em que nos hospedamos, maior nota primeiro.|hôtels où nous avons séjourné, les mieux notés d'abord.|Hotels, in denen wir selbst waren, beste Gästewertung zuerst.|hotel in cui abbiamo soggiornato, prima i più votati.|فندقًا أقمنا فيه بأنفسنا، الأعلى تقييمًا أولًا.|軒の私たちが宿泊したホテル（ゲスト評価順）。|hotel yang kami inapi sendiri, skor tamu terbaik dulu.|هتل که خودمان در آن اقامت کرده‌ایم، بالاترین امتیاز اول.|家我们亲自入住过的酒店，按住客评分排序。|곳, 저희가 직접 묵은 호텔(투숙객 점수순).
+hotels, best guest score first.
+hoteles, primero los mejor valorados.|hotéis, maior nota primeiro.|hôtels, les mieux notés d'abord.|Hotels, beste Gästewertung zuerst.|hotel, prima i più votati.|فندقًا، الأعلى تقييمًا أولًا.|軒（ゲスト評価順）。|hotel, skor tamu terbaik dulu.|هتل، بالاترین امتیاز اول.|家酒店，按住客评分排序。|곳(투숙객 점수순).
+Show more (
+Ver más (|Ver mais (|Voir plus (|Mehr anzeigen (|Mostra altri (|عرض المزيد (|さらに表示（|Tampilkan lagi (|نمایش بیشتر (|显示更多（|더 보기 (
+more)
+más)|mais)|de plus)|weitere)|altri)|أخرى)|件）|lagi)|مورد دیگر)|个）|개)
+Guest scores are verified licensed guest ratings. “From” prices are indicative (middle of three sample dates); your holiday dates usually cost more, so the live price for your dates is the one to go by.
+Las puntuaciones de huéspedes son valoraciones verificadas con licencia. Los precios «desde» son orientativos (punto medio de tres fechas de muestra); tus fechas de vacaciones suelen costar más, así que guíate por el precio actual de tus fechas.|As notas de hóspedes são avaliações licenciadas e verificadas. Os preços “a partir de” são indicativos (meio de três datas de amostra); suas datas de férias costumam custar mais, então use o preço atual das suas datas.|Les scores clients sont des notes vérifiées sous licence. Les prix « dès » sont indicatifs (médiane de trois dates témoins) ; vos dates de vacances coûtent souvent plus, fiez-vous donc au prix en direct pour vos dates.|Gästescores sind geprüfte, lizenzierte Gästebewertungen. „Ab“-Preise sind Richtwerte (Mitte aus drei Stichtagen); deine Urlaubsdaten kosten meist mehr, maßgeblich ist der Live-Preis für deine Daten.|I punteggi degli ospiti sono valutazioni verificate e su licenza. I prezzi “da” sono indicativi (valore centrale di tre date campione); le date delle tue vacanze di solito costano di più, quindi fai fede al prezzo aggiornato per le tue date.|درجات الضيوف تقييمات موثّقة ومرخّصة. أسعار «من» إرشادية (الوسط من ثلاثة تواريخ عيّنة)؛ تواريخ عطلتك تكون عادة أغلى، فالسعر المباشر لتواريخك هو المرجع.|ゲストスコアは確認済みのライセンス取得ゲスト評価です。「〜」の料金は目安（3つのサンプル日の中央値）で、休暇の日程は通常より高くなるため、ご自身の日程の最新料金を基準にしてください。|Skor tamu adalah rating tamu berlisensi yang terverifikasi. Harga “mulai” bersifat indikatif (nilai tengah tiga tanggal sampel); tanggal liburan Anda biasanya lebih mahal, jadi patokan adalah harga terkini untuk tanggal Anda.|امتیاز مهمانان، امتیازهای تأییدشده و دارای مجوز است. قیمت‌های «از» تقریبی‌اند (میانه سه تاریخ نمونه)؛ تاریخ تعطیلات شما معمولاً گران‌تر است، پس قیمت لحظه‌ای تاریخ‌های خودتان ملاک است.|住客评分为经授权的已验证住客评分。“起”价仅供参考（三个样本日期的中间值）；你的假期日期通常更贵，请以你所选日期的实时价格为准。|투숙객 점수는 인증된 라이선스 투숙객 평점입니다. '부터' 가격은 참고용(샘플 날짜 3개의 중간값)이며, 휴가 날짜는 보통 더 비싸니 원하는 날짜의 실시간 가격을 기준으로 하세요.

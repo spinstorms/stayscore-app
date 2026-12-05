@@ -1,0 +1,123 @@
+import { Ionicons } from '@expo/vector-icons';
+import React, { useEffect, useState } from 'react';
+import { AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../lib/TText';
+import { resolveHotelPhotoSource } from '../lib/bundledMedia';
+import { demoLiveKind, DemoKind, endDemoLive, onDemoLiveChange, SHOWCASE_ID, startDemoHotelLive, startDemoLive } from '../lib/demoTrip';
+import { lightImpact } from '../lib/haptics';
+import { t } from '../lib/i18n';
+import { useStayOdds } from '../lib/store';
+import { useThemeColors } from '../lib/theme';
+import { Image } from './SafeImage';
+
+/**
+ * Demo controls, so anyone can see how StayOdds works and tidy it away again:
+ * - Demo trip (Grand Asia & Maldives, with its demo flights): hide it, or bring it back
+ * - Demo flight: play it on the Lock Screen / Dynamic Island (iPhone) or as a live notification (Android), or stop it
+ * New installs start with both (the trip is added once, the flight plays once). Hiding never touches your own trips.
+ */
+export function DemoControls({ compact = false }: { compact?: boolean }) {
+  const { colors, isDark } = useThemeColors();
+  const { tripCollections, showExampleTrip, deleteTripCollection } = useStayOdds();
+  const demoTrip = tripCollections.find((c) => c.id === SHOWCASE_ID);
+  const [liveKind, setLiveKind] = useState<DemoKind | null>(null);
+  const live = liveKind === 'flight';
+  const hotelLive = liveKind === 'hotel';
+  useEffect(() => {
+    const check = () => demoLiveKind().then(setLiveKind).catch(() => setLiveKind(null));
+    check();
+    const off = onDemoLiveChange(check);
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && check());
+    return () => {
+      off();
+      sub.remove();
+    };
+  }, []);
+  const photo = resolveHotelPhotoSource(demoTrip?.hotelIds?.[0] || 'capella-bangkok');
+  const where = Platform.OS === 'ios' ? t('Lock Screen') : t('notifications');
+  const card = isDark ? '#221D19' : '#FFF7F0';
+  const border = isDark ? '#3A3029' : '#F2D7C3';
+
+  const Btn = ({ label, onPress, solid, icon }: { label: string; onPress: () => void; solid?: boolean; icon: keyof typeof Ionicons.glyphMap }) => (
+    <Pressable
+      onPress={() => {
+        lightImpact();
+        onPress();
+      }}
+      style={[styles.btn, solid ? styles.btnSolid : { borderColor: '#E8501A' }]}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <Ionicons name={icon} size={15} color={solid ? '#FFFFFF' : '#E8501A'} />
+      <Text style={[styles.btnText, { color: solid ? '#FFFFFF' : '#E8501A' }]}>{label}</Text>
+    </Pressable>
+  );
+
+  return (
+    <View style={[styles.card, { backgroundColor: card, borderColor: border }]}>
+      <View style={styles.head}>
+        {photo ? <Image source={photo} style={styles.photo} contentFit="cover" cachePolicy="memory-disk" /> : null}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.kicker}>DEMO</Text>
+          <Text style={[styles.title, { color: colors.inkPrimary }]} numberOfLines={2}>
+            {t('See how StayOdds works')}
+          </Text>
+          {!compact ? (
+            <Text style={[styles.sub, { color: colors.inkSecondary }]}>
+              {t('A demo trip with flights, and a demo flight on your')} {where}. {t('Hide them any time and bring them back here.')}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+      <View style={styles.row}>
+        <Text style={[styles.rowLabel, { color: colors.inkPrimary }]} numberOfLines={2}>
+          {t('Demo trip')}
+          {demoTrip ? ` · ${demoTrip.name}` : ''}
+        </Text>
+        {demoTrip ? (
+          <Btn label={t('Hide')} icon="eye-off-outline" onPress={() => deleteTripCollection(SHOWCASE_ID)} />
+        ) : (
+          <Btn label={t('Show')} icon="eye-outline" solid onPress={showExampleTrip} />
+        )}
+      </View>
+      <View style={styles.row}>
+        <Text style={[styles.rowLabel, { color: colors.inkPrimary }]} numberOfLines={1}>
+          {t('Demo flight')}
+          {live ? ` · ${t('live now')}` : ''}
+        </Text>
+        {live ? (
+          <Btn label={t('Stop')} icon="stop-circle-outline" onPress={() => void endDemoLive()} />
+        ) : (
+          <Btn label={t('Play')} icon="airplane" solid onPress={() => void startDemoLive()} />
+        )}
+      </View>
+      {Platform.OS === 'ios' ? (
+        <View style={styles.row}>
+          <Text style={[styles.rowLabel, { color: colors.inkPrimary }]} numberOfLines={2}>
+            {t('Demo hotel check-in')}
+            {hotelLive ? ` · ${t('live now')}` : ''}
+          </Text>
+          {hotelLive ? (
+            <Btn label={t('Stop')} icon="stop-circle-outline" onPress={() => void endDemoLive()} />
+          ) : (
+            <Btn label={t('Play')} icon="key" solid onPress={() => void startDemoHotelLive()} />
+          )}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { borderRadius: 20, borderWidth: 1, padding: 14, gap: 10, marginVertical: 10 },
+  head: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  photo: { width: 64, height: 64, borderRadius: 14, backgroundColor: '#E5DCD2' },
+  kicker: { fontSize: 11, fontWeight: '900', letterSpacing: 1.2, color: '#E8501A' },
+  title: { fontSize: 17, fontWeight: '900', marginTop: 1 },
+  sub: { fontSize: 13.5, lineHeight: 19, marginTop: 3 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  rowLabel: { flex: 1, fontSize: 15, fontWeight: '800' },
+  btn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 14, height: 38 },
+  btnSolid: { backgroundColor: '#E8501A', borderColor: '#E8501A' },
+  btnText: { fontSize: 14, fontWeight: '800' },
+});

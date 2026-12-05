@@ -1,0 +1,450 @@
+import { GapChip } from './GapChip';
+import { Image as ExpoImage } from './SafeImage';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { SmoothShade } from './SmoothShade';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../lib/TText';
+import { resolveHotelPhotoSource } from '../lib/bundledMedia';
+import { fmtNum } from '../lib/format';
+import { lightImpact } from '../lib/haptics';
+import { t } from '../lib/i18n';
+import { computeStayOdds } from '../lib/scoring';
+import { useThemeColors } from '../lib/theme';
+import type { TripCollection } from '../lib/store';
+import type { Hotel } from '../lib/types';
+import { ScoreRing } from './ScoreRing';
+import { BrandPlate } from './BrandPlate';
+import { readTripMeta } from '../lib/demoTrip';
+
+function sourceNames(h: Hotel): string[] {
+  return (((h.verifiedGuest?.licensed as { sources?: { name: string }[] } | undefined)?.sources ?? []) as { name: string }[]).map((s) => s.name);
+}
+
+/** Score of the Day needs the strongest evidence: Tripadvisor AND Google (booking guests too when we have them). */
+function bestEvidence(h: Hotel): boolean {
+  const n = sourceNames(h);
+  return n.includes('Tripadvisor') && n.includes('Google') && Boolean(h.thumbnail);
+}
+
+/** A hotel only shows on Home when its score rests on at least two guest sources (Google, Tripadvisor, booking guests). */
+export function hasDetailedScore(h: Hotel): boolean {
+  const srcs = ((h.verifiedGuest?.licensed as { sources?: unknown[] } | undefined)?.sources ?? []) as unknown[];
+  return srcs.length >= 2 && Boolean(h.thumbnail);
+}
+
+/**
+ * Home's hero: one hotel a day with its StayOdds % and the three sides behind it (guests, critics, our stay).
+ * Picked from fully sourced hotels that have critics or our own stay as well, rotating by date so it changes daily.
+ * iOS: warm card with a photo. Android: Material You tonal card (28 dp corners, no shadow, system font).
+ */
+/** Today's Score of the Day pick (shared by the card and the photo tile). */
+function useSotdPick(hotels: Hotel[]) {
+  return useMemo(() => {
+    // Only hotels rated on Tripadvisor AND Google, scoring 90%+ and backed by critics or our own stay.
+    // Hotels we stayed in and filmed alternate with critics' favourites, and the pick moves on every day.
+    const ranked = hotels
+      .filter((h) => bestEvidence(h) && ((h.officialAwards?.length ?? 0) > 0 || h.visitedByUs))
+      .map((h) => ({ h, odds: computeStayOdds(h).greatStayOdds ?? 0, n: sourceNames(h).length }))
+      .filter((x) => x.odds >= 90)
+      .sort((a, b) => b.n - a.n || b.odds - a.odds || a.h.id.localeCompare(b.h.id));
+    const ours = ranked.filter((x) => x.h.visitedByUs).slice(0, 20);
+    const critics = ranked.filter((x) => !x.h.visitedByUs).slice(0, 20);
+    const pool: typeof ranked = [];
+    for (let i = 0; i < Math.max(ours.length, critics.length); i++) {
+      if (ours[i]) pool.push(ours[i]);
+      if (critics[i]) pool.push(critics[i]);
+    }
+    if (!pool.length) return null;
+    const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+    return pool[day % pool.length];
+  }, [hotels]);
+}
+
+export function ScoreOfTheDay({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h: Hotel) => void }) {
+  const { isDark } = useThemeColors();
+  const pick = useSotdPick(hotels);
+  if (!pick) return null;
+  const { h, odds } = pick;
+  const g = h.verifiedGuest?.licensed;
+  const names = sourceNames(h).map((n) => (n === 'Verified booking guests' ? t('booking guests') : n));
+  const guests = g
+    ? `${Number(g.rating).toFixed(1)}/10${g.reviewCount ? ` · ${fmtNum(Number(g.reviewCount))} ${t('reviews')}` : ''}\n${names.join(' · ')}`
+    : '—';
+  const critics = (h.officialAwards ?? []).slice(0, 2).map((a) => a.label).filter(Boolean).join(' · ') || t('Not on the critics’ lists yet');
+  const ours = h.visitedByUs ? t('Stayed & filmed') : t('Not stayed yet');
+  const android = Platform.OS === 'android';
+  const ink = isDark ? '#F5EDE2' : android ? '#2B160C' : '#141210';
+  const sub = isDark ? '#C9BFB3' : android ? '#5C4033' : '#5E554B';
+  const accent = isDark ? '#FF8B5E' : android ? '#A33A0C' : '#E8501A';
+  const surface = isDark ? (android ? '#2E2420' : '#221E1B') : android ? '#FFF1EA' : '#FFFFFF';
+  const open = () => {
+    lightImpact();
+    onOpen(h);
+  };
+  return (
+    <View style={{ marginTop: 4, marginBottom: 14 }}>
+      <Text style={[styles.eyebrow, { color: isDark ? '#E3A07F' : android ? '#8A3A14' : '#8A4A2C' }]}>{t('SCORE OF THE DAY')}</Text>
+      <Pressable
+        onPress={open}
+        accessibilityRole="button"
+        accessibilityLabel={`${t('Score of the day')}: ${h.name}, ${odds} percent StayOdds`}
+        android_ripple={{ color: 'rgba(163,58,12,0.12)' }}
+        style={[
+          styles.card,
+          { backgroundColor: surface, borderRadius: android ? 28 : 24 },
+          android ? null : [styles.iosShadow, { borderColor: isDark ? '#383029' : '#E8DDD0', borderWidth: 1 }],
+        ]}
+      >
+        <View style={{ height: 180 }}>
+          <ExpoImage source={resolveHotelPhotoSource(h.id, h.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+          <View style={[styles.scorePill, { backgroundColor: android ? (isDark ? '#3B2A22' : '#FFDBC9') : '#FFFFFF', borderRadius: android ? 20 : 18 }]}>
+            <Text style={[styles.scoreBig, { color: accent }]}>{odds}%</Text>
+            <Text style={[styles.scoreTag, { color: android ? (isDark ? '#F5EDE2' : '#5C4033') : '#5E554B' }]}>STAYODDS</Text>
+          </View>
+        </View>
+        <View style={{ padding: 16, gap: 10 }}>
+          <View>
+            <Text style={[styles.name, { color: ink }]} numberOfLines={2}>
+              {h.name}
+            </Text>
+            <Text style={[styles.place, { color: sub }]} numberOfLines={1}>
+              {h.location ? `${h.location}, ${h.country}` : h.country}
+            </Text>
+          </View>
+          {[
+            { k: t('Guests'), v: guests },
+            { k: t('Critics'), v: critics },
+            { k: t('Our stay'), v: ours },
+          ].map((r) => (
+            <View key={r.k} style={styles.row}>
+              <Text style={[styles.rowKey, { color: sub }]}>{r.k}</Text>
+              <Text style={[styles.rowVal, { color: ink }]} numberOfLines={2}>
+                {r.v}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  eyebrow: { fontSize: 12, fontWeight: '800', letterSpacing: 1.2, marginBottom: 8 },
+  card: { overflow: 'hidden' },
+  iosShadow: { shadowColor: '#141210', shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } },
+  scorePill: { position: 'absolute', left: 12, bottom: 12, flexDirection: 'row', alignItems: 'baseline', gap: 6, paddingHorizontal: 14, paddingVertical: 7 },
+  scoreBig: { fontSize: 40, fontWeight: '900', letterSpacing: -1 },
+  scoreTag: { fontSize: 11, fontWeight: '800', letterSpacing: 0.6 },
+  name: { fontSize: 18, fontWeight: '800' },
+  place: { fontSize: 13, marginTop: 2 },
+  row: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+  rowKey: { width: 72, fontSize: 13, fontWeight: '600' },
+  rowVal: { flex: 1, fontSize: 13, fontWeight: '700' },
+});
+
+/**
+ * Home's trip tile (both platforms): your next trip and its trip score, the average StayOdds of its hotels,
+ * on a Material-style tonal card. Opens My Trips.
+ */
+export function TripScoreTile({ hotels, trips, onOpen }: { hotels: Hotel[]; trips: TripCollection[]; onOpen: () => void }) {
+  const { isDark } = useThemeColors();
+  const info = useMemo(() => {
+    const own = trips.filter((tr) => tr.id !== 'trip_showcase_asia_maldives' && tr.hotelIds.length > 0);
+    const trip = own[0] ?? trips.find((tr) => tr.hotelIds.length > 0);
+    if (!trip) return null;
+    const byId = new Map(hotels.map((h) => [h.id, h] as const));
+    const stops = trip.hotelIds.map((id) => byId.get(id)).filter((h): h is Hotel => Boolean(h));
+    const scores = stops.map((h) => computeStayOdds(h).greatStayOdds).filter((s): s is number => typeof s === 'number');
+    const score = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
+    return { trip, stops, score, example: trip.id === 'trip_showcase_asia_maldives' };
+  }, [hotels, trips]);
+  if (!info) return null;
+  const { trip, stops, score, example } = info;
+  const bg = isDark ? '#3B2A22' : '#FFDBC9';
+  const ink = isDark ? '#FFE9DE' : '#2B160C';
+  const names = stops.slice(0, 2).map((h) => h.name.split(',')[0]).join(', ');
+  return (
+    <View style={{ marginBottom: 14 }}>
+      <Text style={[styles.eyebrow, { color: isDark ? '#E3A07F' : '#8A3A14' }]}>{(example ? t('Demo trip') : t('Your trip')).toUpperCase()}</Text>
+      <Pressable
+        onPress={() => {
+          lightImpact();
+          onOpen();
+        }}
+        android_ripple={{ color: 'rgba(163,58,12,0.12)' }}
+        accessibilityRole="button"
+        accessibilityLabel={`${trip.name}. ${t('Trip score')} ${score ?? ''} percent, the average of ${stops.length} hotels`}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: bg, borderRadius: 28, padding: 16, overflow: 'hidden' }}
+      >
+        <ScoreRing value={score} size={92} thickness={9} fill={bg} track={isDark ? '#5A4035' : '#FFC4A8'} color={isDark ? '#FF8B5E' : '#C2410C'} caption={t('Trip score')} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={{ color: ink, fontSize: 20, fontWeight: '900' }} numberOfLines={2}>
+            {trip.name}
+          </Text>
+          <Text style={{ color: ink, fontSize: 13, fontWeight: '700', marginTop: 3 }} numberOfLines={1}>
+            {`${stops.length} ${stops.length === 1 ? t('hotel') : t('hotels')} · ${t('average score')}`}
+          </Text>
+          {names ? (
+            <Text style={{ color: ink, opacity: 0.75, fontSize: 12, marginTop: 4 }} numberOfLines={2}>
+              {names}
+              {stops.length > 2 ? ` +${stops.length - 2}` : ''}
+            </Text>
+          ) : null}
+        </View>
+      </Pressable>
+    </View>
+  );
+}
+
+/** Short "how long until" for tile labels: TODAY, 1 DAY, 45 DAYS, then 7 MONTHS (Oliver 4 Dec: "218 DAYS" got cut
+ *  to "218 D…" on narrow tiles, and months read better that far out). */
+export function untilLabel(days: number): string {
+  if (days <= 0) return t('TODAY');
+  if (days < 60) return `${days} ${days === 1 ? t('DAY') : t('DAYS')}`;
+  return `${Math.round(days / 30.44)} ${t('MONTHS')}`;
+}
+
+/** Soft dark shade at the top and bottom of a photo (smooth: no stripes). */
+function PhotoShade() {
+  return <SmoothShade stops={[[0, 0.62], [0.42, 0], [0.55, 0], [1, 0.74]]} />;
+}
+
+function PhotoTile({
+  gapHotel,
+  photo,
+  label,
+  pct,
+  caption,
+  title,
+  sub,
+  height,
+  onPress,
+  a11y,
+  badge,
+  brand,
+  stretch = false,
+}: {
+  /** grow taller than `height` to match the column beside it (iPad Home: no empty gap under the photo) */
+  stretch?: boolean;
+  photo: ReturnType<typeof resolveHotelPhotoSource>;
+  label: string;
+  pct: number | null;
+  caption: string;
+  title: string;
+  sub: string;
+  height: number;
+  onPress: () => void;
+  a11y: string;
+  /** small box in the bottom-right corner, e.g. "203 reviews" */
+  badge?: string;
+  /** hotel brand, for its logo plate in the top-right corner */
+  brand?: string | null;
+  /** show the StayOdds Gap chip (guests vs critics / our stay) under the score */
+  gapHotel?: Hotel;
+}) {
+  return (
+    <Pressable
+      onPress={() => {
+        lightImpact();
+        onPress();
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      android_ripple={{ color: 'rgba(255,255,255,0.12)' }}
+      style={{ flex: 1, ...(stretch ? { minHeight: height } : { height }), borderRadius: Platform.OS === 'android' ? 28 : 24, overflow: 'hidden', backgroundColor: '#1D1916' }}
+    >
+      {photo ? <ExpoImage source={photo} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
+      <PhotoShade />
+      <View style={{ position: 'absolute', left: 12, right: 12, top: 12 }}>
+        <Text style={{ color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+          {label}
+        </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6, marginTop: 2 }}>
+          <Text style={{ color: '#FF8B5E', fontSize: height > 270 ? 50 : 42, fontWeight: '900', letterSpacing: -1.5 }} numberOfLines={1} adjustsFontSizeToFit>
+            {pct != null ? `${pct}%` : '—'}
+          </Text>
+          {/* narrow tiles (Duo outer screen, small phones): shrink the caption instead of letting it run off the photo */}
+          <Text style={{ color: '#F4EDE3', fontSize: 11, fontWeight: '900', flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+            {caption}
+          </Text>
+        </View>
+        {gapHotel ? <GapChip hotel={gapHotel} /> : null}
+      </View>
+      {/* bottom: brand logo, name, then the reviews box, stacked so nothing covers the label or the name on narrow tiles */}
+      <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, gap: 6 }}>
+        <BrandPlate brand={brand} height={height > 270 ? 15 : 12} maxWidth={90} />
+        <Text style={{ color: '#FFFFFF', fontSize: 15.5, fontWeight: '900' }} numberOfLines={2}>
+          {title}
+        </Text>
+        {sub ? (
+          <Text style={{ color: '#E5DED6', fontSize: 11.5, fontWeight: '600', marginTop: -4 }} numberOfLines={2}>
+            {sub}
+          </Text>
+        ) : null}
+        {badge ? (
+          <View style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>{badge}</Text>
+          </View>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
+/** The trip Home features (your first own trip, else the example), its stops, average score and days to go. */
+export function useHomeTrip(hotels: Hotel[], trips: TripCollection[], skip = 0, pickId?: string) {
+  const [tripInfo, setTripInfo] = useState<{ days: number | null; flight?: string; leg?: { carrier?: string; departTime?: string; fromCode?: string; toCode?: string } }>({ days: null });
+  const own = trips.filter((tr) => tr.id !== 'trip_showcase_asia_maldives' && tr.hotelIds.length > 0);
+  const withStops = [...own, ...trips.filter((tr) => tr.id === 'trip_showcase_asia_maldives' && tr.hotelIds.length > 0)];
+  const trip = (pickId ? withStops.find((tr) => tr.id === pickId) : undefined) ?? withStops[skip];
+  const tripId = trip?.id;
+  useEffect(() => {
+    if (!tripId) return;
+    AsyncStorage.getItem('stayodds_trip_plan_meta_v2')
+      .then((raw) => {
+        const m = readTripMeta(raw)[tripId];
+        const start = m?.startDate ? new Date(`${m.startDate}T12:00:00`).getTime() : NaN;
+        const days = Number.isFinite(start) ? Math.ceil((start - Date.now()) / 86400000) : null;
+        setTripInfo({ days, flight: m?.arrivalLeg?.carrier || undefined, leg: m?.arrivalLeg?.mode === 'flight' ? m.arrivalLeg : undefined });
+      })
+      .catch(() => undefined);
+  }, [tripId]);
+  const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
+  const stops = (trip?.hotelIds ?? []).map((id) => byId.get(id)).filter((h): h is Hotel => Boolean(h));
+  const scores = stops.map((h) => computeStayOdds(h).greatStayOdds).filter((x): x is number => typeof x === 'number');
+  const tripScore = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
+  return { trip, stops, tripScore, days: tripInfo.days, flight: tripInfo.flight, leg: tripInfo.leg };
+}
+
+export function SotdPhotoTile({ hotels, onOpenHotel, height = 250, stretch = false }: { hotels: Hotel[]; onOpenHotel: (h: Hotel) => void; height?: number; stretch?: boolean }) {
+  const sotd = useSotdPick(hotels);
+  if (!sotd) return null;
+  return (
+    <PhotoTile
+      stretch={stretch}
+      photo={resolveHotelPhotoSource(sotd.h.id, sotd.h.thumbnail)}
+      label={t('SCORE OF THE DAY')}
+      pct={sotd.odds}
+      caption="STAYODDS"
+      title={sotd.h.name}
+      brand={sotd.h.brand}
+      gapHotel={sotd.h}
+      sub=""
+      badge={(() => {
+        const n = Number(sotd.h.verifiedGuest?.licensed?.reviewCount || 0);
+        return n > 0 ? `${fmtNum(n)} ${t('reviews')}` : undefined;
+      })()}
+      height={height}
+      onPress={() => onOpenHotel(sotd.h)}
+      a11y={`${t('Score of the day')}: ${sotd.h.name}, ${sotd.odds} percent`}
+    />
+  );
+}
+
+export function TripPhotoTile({ hotels, trips, onOpenTrips, height = 250, skip = 0, label, showFlight = false, tripId }: {
+  /** show this trip (the one on the map) instead of the first */
+  tripId?: string;
+  hotels: Hotel[];
+  trips: TripCollection[];
+  onOpenTrips: () => void;
+  height?: number;
+  skip?: number;
+  label?: string;
+  /** show the trip's first flight (time, code, route) under the name */
+  showFlight?: boolean;
+}) {
+  const { trip, stops, tripScore, days, flight, leg } = useHomeTrip(hotels, trips, skip, tripId);
+  if (!trip) return null;
+  const first = stops[0];
+  const when = days == null || days < 0 ? '' : ` · ${untilLabel(days)}`;
+  return (
+    <PhotoTile
+      photo={first ? resolveHotelPhotoSource(first.id, first.thumbnail) : undefined}
+      label={`${label ?? (trip.id === 'trip_showcase_asia_maldives' ? t('DEMO TRIP') : t('YOUR TRIP'))}${when}`}
+      pct={tripScore}
+      caption={t('TRIP')}
+      title={trip.name}
+      brand={first?.brand}
+      sub={
+        showFlight && leg?.departTime
+          ? `✈ ${leg.departTime} · ${[leg.carrier, leg.fromCode && leg.toCode ? `${leg.fromCode} → ${leg.toCode}` : null].filter(Boolean).join(' · ')}`
+          : [first?.name, flight].filter(Boolean).join(' · ') || `${stops.length} ${t('hotels')}`
+      }
+      height={height}
+      onPress={onOpenTrips}
+      a11y={`${trip.name}. ${t('Trip score')} ${tripScore ?? ''} percent`}
+    />
+  );
+}
+
+/** Home's two tall photo tiles side by side (phones): Score of the Day and your trip, % at the top of each photo. */
+export function ScoreAndTripTiles({ hotels, trips, onOpenHotel, onOpenTrips, height = 250 }: {
+  hotels: Hotel[];
+  trips: TripCollection[];
+  onOpenHotel: (h: Hotel) => void;
+  onOpenTrips: () => void;
+  height?: number;
+}) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 10, marginBottom: 16 }}>
+      <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={height} />
+      <TripPhotoTile hotels={hotels} trips={trips} onOpenTrips={onOpenTrips} height={height} />
+    </View>
+  );
+}
+
+/**
+ * The second card beside your trips (Duo, wide screens): the hotel you last looked at, else the best match for your
+ * last search, else a high-scoring hidden gem that changes every day.
+ */
+export function RecentPickTile({ hotels, recentIds, lastSearch, exclude = [], onOpenHotel, height = 300 }: {
+  hotels: Hotel[];
+  recentIds: string[];
+  lastSearch?: string;
+  exclude?: string[];
+  onOpenHotel: (h: Hotel) => void;
+  height?: number;
+}) {
+  const pick = useMemo(() => {
+    const byId = new Map(hotels.map((h) => [h.id, h] as const));
+    const seen = recentIds.map((id) => byId.get(id)).find((h): h is Hotel => Boolean(h));
+    if (seen) return { h: seen, label: t('YOU LOOKED AT') };
+    const scored = (list: Hotel[]) =>
+      list
+        .map((h) => ({ h, o: computeStayOdds(h).greatStayOdds ?? 0 }))
+        .filter((x) => x.o > 0)
+        .sort((a, b) => b.o - a.o);
+    const q = (lastSearch || '').trim().toLowerCase();
+    if (q.length >= 3) {
+      const words = q.split(/\s+/).filter((w) => w.length >= 3 && !/^\d|[£$€]/.test(w));
+      const hits = words.length
+        ? scored(hotels.filter((h) => words.every((w) => `${h.name} ${h.location} ${h.country} ${h.region || ''} ${h.brand || ''}`.toLowerCase().includes(w))))
+        : [];
+      if (hits[0]) return { h: hits[0].h, label: `${t('FROM YOUR SEARCH')} · ${lastSearch!.trim().toUpperCase()}` };
+    }
+    const skip = new Set(exclude);
+    const gems = scored(hotels.filter((h) => !skip.has(h.id) && h.thumbnail)).slice(8, 48);
+    if (!gems.length) return null;
+    const day = Math.floor(Date.now() / 86400000);
+    return { h: gems[day % gems.length].h, label: t('HIDDEN GEM') };
+  }, [hotels, recentIds, lastSearch, exclude]);
+  if (!pick) return null;
+  const odds = computeStayOdds(pick.h).greatStayOdds;
+  return (
+    <PhotoTile
+      photo={resolveHotelPhotoSource(pick.h.id, pick.h.thumbnail)}
+      label={pick.label}
+      pct={odds}
+      caption="STAYODDS"
+      title={pick.h.name}
+      brand={pick.h.brand}
+      gapHotel={pick.h}
+      sub={[pick.h.location, pick.h.country].filter(Boolean).join(', ')}
+      height={height}
+      onPress={() => onOpenHotel(pick.h)}
+      a11y={`${pick.label}: ${pick.h.name}${odds != null ? `, ${odds} percent` : ''}`}
+    />
+  );
+}
