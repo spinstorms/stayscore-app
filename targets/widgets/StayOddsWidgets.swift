@@ -812,6 +812,8 @@ struct PinnedHotelWidgetView: View {
           .fixedSize(horizontal: false, vertical: true)
       }
       .shadow(color: .black.opacity(onPhoto ? 0.5 : 0), radius: 2)
+      // N61: breathing room under the name (Oliver 5 Dec: it sat too close)
+      .padding(.top, 8)
     }
   }
 
@@ -887,7 +889,7 @@ struct PinnedHotelWidgetView: View {
             .foregroundStyle(onPhoto ? Brand.apricot : Brand.coral)
             .shadow(color: .black.opacity(onPhoto ? 0.5 : 0), radius: 2)
             .fixedSize()
-          VStack(alignment: .leading, spacing: 1) {
+          VStack(alignment: .leading, spacing: 3) {
             Text(h.name).font(.system(size: 14, weight: .black)).foregroundStyle(ink).lineLimit(2).minimumScaleFactor(0.7)
             Text([h.location, h.country].filter { !$0.isEmpty }.joined(separator: ", "))
               .font(.system(size: 11, weight: .semibold)).foregroundStyle(sub).lineLimit(2).minimumScaleFactor(0.7)
