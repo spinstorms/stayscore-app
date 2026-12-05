@@ -145,7 +145,11 @@ export function legTimes(leg: LegLike | undefined | null, homeZone: string): Leg
     out.departDiffLabel = zoneDifferenceLabel(homeZone, fromZ);
   }
   if (leg.departTime) out.departLocal = leg.departTime;
-  if (leg.duration && parseDurationMinutes(leg.duration)) out.durationLabel = leg.duration;
+  {
+    const dm = parseDurationMinutes(leg.duration);
+    const ty = estimateFlightMinutes(leg.fromCode, leg.toCode) || 0;
+    if (leg.duration && dm && !(ty && dm > Math.max(ty * 2, ty + 5 * 60))) out.durationLabel = leg.duration;
+  }
   if (!leg.date || !leg.departTime || !fromZ) return out;
   const dep = localTimeToDate(leg.date, leg.departTime, fromZ);
   if (!dep) return out;
@@ -155,8 +159,19 @@ export function legTimes(leg: LegLike | undefined | null, homeZone: string): Leg
   if (leg.arriveTime && toZ) {
     arr = localTimeToDate(leg.date, leg.arriveTime, toZ);
     while (arr && arr.getTime() <= dep.getTime()) arr = new Date(arr.getTime() + 86400000);
-  } else {
+    // A saved arrival time that makes a flight far longer than the route allows (e.g. a 3-hour Reykjavik–London
+    // flight shown landing "next day") is a wrong time, usually read from a booking email: ignore it and use the
+    // flight length instead (Oliver, 5 Dec).
+    const typical = estimateFlightMinutes(leg.fromCode, leg.toCode) || 0;
+    if (arr && typical) {
+      const mins = (arr.getTime() - dep.getTime()) / 60000;
+      if (mins > Math.max(typical * 2, typical + 5 * 60)) arr = null;
+    }
+  }
+  if (!arr) {
     let mins = parseDurationMinutes(leg.duration);
+    const typical = estimateFlightMinutes(leg.fromCode, leg.toCode) || 0;
+    if (mins && typical && mins > Math.max(typical * 2, typical + 5 * 60)) mins = 0; // a length worked out from a wrong time
     if (!mins) {
       mins = estimateFlightMinutes(leg.fromCode, leg.toCode) || 0;
       if (mins) out.estimated = true;

@@ -261,7 +261,8 @@ function parseFlights(text: string, source: string, now: Date): ImportedLeg[] {
       toCode,
       date: d?.iso,
       departTime: t1?.hhmm,
-      arriveTime: t2?.hhmm,
+      // a second time that would make the flight implausibly long (e.g. a check-in or boarding time) is not the arrival
+      arriveTime: t2?.hhmm && (flightDuration(d?.iso, t1?.hhmm, t2?.hhmm, fromCode, toCode) || !airportTimeZone(fromCode) || !airportTimeZone(toCode)) ? t2.hhmm : undefined,
       duration: flightDuration(d?.iso, t1?.hhmm, t2?.hhmm, fromCode, toCode),
       seat: seat?.[1],
       terminal: terminal?.[1],
