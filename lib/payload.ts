@@ -234,6 +234,7 @@ export const MERGED_HOTELS: Record<string, string> = {
   'the-oberoi-vanyavilas-wildlife-resort-ranthambore': 'the-oberoi-vanyavilas',
   'the-stavrand-russian-river-valley': 'the-stavrand',
   'villa-sant-andrea-a-belmond-hotel-taormina-mare': 'villa-santandrea-a-belmond-hotel',
+  'courtyard-by-marriott-chiang-mai': 'courtyard-chiang-mai',
 };
 
 function foldMerged(raw: RawDirectory): RawDirectory {
