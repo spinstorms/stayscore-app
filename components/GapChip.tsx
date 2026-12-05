@@ -51,16 +51,18 @@ export function GapChip({ hotel, small }: { hotel: Hotel; small?: boolean }) {
   );
 }
 
-/** Corner panel for the hotel page photo: STAYODDS GAP, the number, and both scores. */
-export function GapPanel({ hotel }: { hotel: Hotel }) {
+/** Corner panel for the hotel page photo: who is compared, the difference in words, and both scores. */
+export function GapPanel({ hotel, compact }: { hotel: Hotel; compact?: boolean }) {
   const g = gapInfo(hotel);
   if (!g) return null;
   const c = TONE[g.tone];
-  const big = g.tone === 'eq' ? t('Agree') : `${g.guestsMinus > 0 ? '+' : '−'}${Math.abs(g.guestsMinus)}`;
+  const kicker = g.vs === 'our stay' ? t('GUESTS VS OUR STAY') : t('GUESTS VS CRITICS');
+  const big =
+    g.tone === 'eq' ? t('They agree') : g.guestsMinus > 0 ? `${t('Guests')} +${g.guestsMinus}` : `${t('Guests')} −${Math.abs(g.guestsMinus)}`;
   return (
-    <View style={st.panel} accessibilityLabel={`StayOdds gap: ${g.text}`}>
-      <Text style={[st.kicker, { color: c.fg }]}>{t('STAYODDS GAP')}</Text>
-      <Text style={[st.big, { color: c.fg }]}>{big}</Text>
+    <View style={[st.panel, compact && { paddingVertical: 6, minWidth: 0 }]} accessibilityLabel={`${kicker}: ${g.text}`}>
+      <Text style={[st.kicker, { color: c.fg }]}>{kicker}</Text>
+      <Text style={[st.big, { color: c.fg }, compact && { fontSize: 20, lineHeight: 24 }]}>{big}</Text>
       <Text style={st.both}>
         {g.vs === 'our stay' ? t('Our stay') : t('Critics')} {g.other100} · {t('Guests')} {g.guests100}
       </Text>

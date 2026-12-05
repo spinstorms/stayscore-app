@@ -243,15 +243,8 @@ export function HotelDetailContent({
   const gap = o.opinionGap;
   const odds = o.greatStayOdds;
   const band = odds == null ? 'Guest scores still coming in' : odds >= 90 ? 'A great stay' : odds >= 82 ? 'A very good stay' : odds >= 74 ? 'A good stay, with caveats' : 'Mixed reviews';
-  const who = o.firstHand ? 'we did' : 'critics do';
-  const verdict =
-    gap.delta100 == null
-      ? `${band}.`
-      : Math.abs(gap.delta100) <= 3
-      ? `${band}, and guests agree with ${o.firstHand ? 'us' : 'the critics'}.`
-      : gap.delta100 < 0
-      ? `${band}, and guests like it even more than ${who}.`
-      : `${band}, though guests rate it lower than ${who}.`;
+  // the guests-vs-critics/our-stay comparison is in the panel on the photo, so the verdict doesn't repeat it
+  const verdict = `${band}.`;
   const videoUrl = getHotelVideoUrl(hotel);
   const s = hotel.scores;
   const propStatus = getPropertyStatusMeta(hotel);
@@ -430,9 +423,7 @@ export function HotelDetailContent({
     <View style={[styles.scWhiteCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <Text style={[styles.scCardHeading, { color: sc.ink }]}>{t('Verdict')}</Text>
-        <View style={{ backgroundColor: isDark ? '#342B24' : '#FFF1E8', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 }}>
-          <Text style={{ fontSize: 11, fontWeight: '800', color: sc.deep }}>{o.statusBadge}</Text>
-        </View>
+
       </View>
       <Text style={[styles.scVerdictCopy, { color: sc.sub }]}>{t(verdict)}</Text>
       <View style={{ gap: 8, marginTop: 6 }}>
@@ -795,33 +786,6 @@ export function HotelDetailContent({
                 <Text style={[styles.scScoreCaption, { color: sc.sub }]}>StayOdds score</Text>
               </View>
               <View style={{ alignItems: 'flex-end', gap: 6, flexShrink: 1 }}>
-                {gap.delta100 != null ? (
-                  <View
-                    style={{
-                      backgroundColor: Math.abs(gap.delta100) <= 3 ? '#FFFFFF' : gap.delta100 < 0 ? '#DCFCE7' : '#FEF3C7',
-                      borderWidth: 1,
-                      borderColor: Math.abs(gap.delta100) <= 3 ? sc.border : gap.delta100 < 0 ? '#86EFAC' : '#FCD34D',
-                      borderRadius: 999,
-                      paddingHorizontal: 10,
-                      paddingVertical: 5,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        fontSize: 11.5,
-                        fontWeight: '800',
-                        color: Math.abs(gap.delta100) <= 3 ? sc.deep : gap.delta100 < 0 ? '#166534' : '#92400E',
-                      }}
-                      numberOfLines={1}
-                    >
-                      {Math.abs(gap.delta100) <= 3
-                        ? `StayOdds Gap: ${gap.delta100 === 0 ? '0' : gap.delta100 > 0 ? `+${gap.delta100}` : gap.delta100} · Aligned`
-                        : gap.delta100 < 0
-                        ? `StayOdds Gap: +${Math.abs(gap.delta100)} Guests`
-                        : `StayOdds Gap: -${gap.delta100} vs Critics`}
-                    </Text>
-                  </View>
-                ) : null}
                 {propStatus.tone === 'danger' || propStatus.tone === 'warn' ? (
                   <View style={[styles.scAlertBadge, { backgroundColor: propStatus.tone === 'danger' ? '#FEE2E2' : '#FEF3C7' }]}>
                     <Text style={{ fontSize: 11, fontWeight: '800', color: propStatus.tone === 'danger' ? '#991B1B' : '#92400E' }}>
@@ -899,11 +863,10 @@ export function HotelDetailContent({
                   </View>
                 </>
               ) : null}
-              {Platform.OS === 'android' && !isSidePane ? null : (
-                <View pointerEvents="none" style={{ position: 'absolute', right: 12 + railR, bottom: 36 }}>
-                  <GapPanel hotel={hotel} />
-                </View>
-              )}
+              {/* top-left: clear of the side rail (folded Duo) and of the Android score over the photo */}
+              <View pointerEvents="none" style={{ position: 'absolute', left: 12 + railL, top: 12 }}>
+                <GapPanel hotel={hotel} compact />
+              </View>
               {allPhotos.length > 1 ? (
                 <View style={[styles.photoCountPill, { top: 12, bottom: undefined, right: 12 + railR }]}>
                   <Ionicons name="images-outline" size={12} color="#FFFFFF" />
@@ -952,35 +915,6 @@ export function HotelDetailContent({
                   {brandInfo.primaryBrand !== 'Independent & Boutique' ? ` · ${brandInfo.primaryBrand}` : ''}
                 </Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-                  <View style={{ backgroundColor: sc.pill, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 }}>
-                    <Text style={{ fontSize: 11, fontWeight: '800', color: sc.deep }}>{o.statusBadge}</Text>
-                  </View>
-                  {gap.delta100 != null ? (
-                    <View
-                      style={{
-                        backgroundColor: Math.abs(gap.delta100) <= 3 ? sc.pill : gap.delta100 < 0 ? '#DCFCE7' : '#FEF3C7',
-                        borderWidth: 1,
-                        borderColor: Math.abs(gap.delta100) <= 3 ? sc.border : gap.delta100 < 0 ? '#86EFAC' : '#FCD34D',
-                        paddingHorizontal: 10,
-                        paddingVertical: 4,
-                        borderRadius: 999,
-                      }}
-                    >
-                      <Text
-                        style={{
-                          fontSize: 11,
-                          fontWeight: '800',
-                          color: Math.abs(gap.delta100) <= 3 ? sc.deep : gap.delta100 < 0 ? '#166534' : '#92400E',
-                        }}
-                      >
-                        {Math.abs(gap.delta100) <= 3
-                          ? `Gap: ${gap.delta100 === 0 ? '0' : gap.delta100 > 0 ? `+${gap.delta100}` : gap.delta100} Aligned`
-                          : gap.delta100 < 0
-                          ? `Gap: +${Math.abs(gap.delta100)} Guests`
-                          : `Gap: -${gap.delta100} vs Critics`}
-                      </Text>
-                    </View>
-                  ) : null}
                   {isSidePane && onStartCompare ? (
                     <Pressable accessibilityRole="button"
                       onPress={() => {
