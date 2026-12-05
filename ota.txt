@@ -212,3 +212,4 @@ Remove rating dates
 2026-12-05 02:35 Starlink notice only for airlines fitted across the whole fleet; BA, Iberia, Aer Lingus and other rolling-out airlines no longer say "Starlink Wi-Fi on some aircraft" on every flight
 2026-12-05 02:55 Video cards on the wide home (Duo/iPad) no longer show view totals (Oliver: a low count looks bad); title and hotel line only
 2026-12-05 03:00 Watch tab: every video and Short shows the hotel(s) in it with photo, StayOdds % and a tap through to the hotel page ("HOTEL IN THIS VIDEO"); Short titles no longer cut with …
+2026-12-05 03:41 Sharper logos: Rosewood, Waldorf Astoria, Auberge, Jumeirah, COMO, Dorchester Collection, Singita
