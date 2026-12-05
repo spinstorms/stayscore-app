@@ -15,7 +15,6 @@ import { useThemeColors } from '../lib/theme';
 import type { TransportLeg } from '../lib/tripExport';
 import type { Hotel, VideoItem } from '../lib/types';
 import { openExternalUrl } from '../lib/api';
-import { fmtNum } from '../lib/format';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import { Tiles } from './FlipClock';
 import { NearbyTopCard } from './NearbyTopCard';
@@ -460,9 +459,7 @@ export function LatestFilms({ hotels, videos, height = 240, fill = false, titleC
                   {v.title.split(' | ').slice(1).join(' · ')}
                 </Text>
               ) : null}
-              {v.viewsText || v.views ? (
-                <Text style={{ color: '#E5DED6', fontSize: 12.5, fontWeight: '700', marginTop: 3 }}>{v.viewsText || `${fmtNum(v.views || 0)} ${t('views')}`}</Text>
-              ) : null}
+              {/* no view totals on videos (Oliver 5 Dec): a low count looks bad */}
             </View>
           </Pressable>
         ))}
