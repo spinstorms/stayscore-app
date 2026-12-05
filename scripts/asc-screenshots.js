@@ -39,14 +39,14 @@ async function main() {
   for (const v of vers) console.log('version', v.attributes.versionString, v.attributes.appStoreState || v.attributes.appVersionState, v.id);
 
   if (cfg.mode === 'status') {
-    for (const v of vers.slice(0, 3)) {
+    for (const v of vers.slice(0, 1)) {
       const locs = (await api('GET', `/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations`)).data;
-      for (const l of locs.slice(0, 2)) {
+      for (const l of locs) {
         const sets = (await api('GET', `/v1/appStoreVersionLocalizations/${l.id}/appScreenshotSets?include=appScreenshots`)).data;
         for (const s of sets) {
           const shots = (await api('GET', `/v1/appScreenshotSets/${s.id}/appScreenshots`)).data;
           const f = shots[0]?.attributes;
-          console.log(`  ${v.attributes.versionString} ${l.attributes.locale} ${s.attributes.screenshotDisplayType}: ${shots.length} shots; first ${f?.fileName} ${f?.imageAsset?.width}x${f?.imageAsset?.height}`);
+          console.log(`  ${v.attributes.versionString} ${l.attributes.locale} ${s.attributes.screenshotDisplayType}: ${shots.length} shots: ${shots.map((x) => `${x.attributes.fileName} ${x.attributes.imageAsset?.width}x${x.attributes.imageAsset?.height}`).join(' | ')}`);
         }
         const prev = (await api('GET', `/v1/appStoreVersionLocalizations/${l.id}/appPreviewSets`)).data;
         for (const s of prev) console.log(`  ${v.attributes.versionString} ${l.attributes.locale} PREVIEW ${s.attributes.previewType}`);
