@@ -100,7 +100,7 @@ export function TextRow({ c, text, last, muted }: { c: SectionColors; text: stri
 
 /** Guest ratings (Dec 2026, Oliver's pick "E"): the guest % with an agreement strip, then one tile per site
  *  with its mark, score and review count. No bars across the screen, no rings. */
-export type GuestSite = { name: string; rating: number; scale: number; reviewCount?: number | null; url?: string; faded?: boolean; live?: boolean };
+export type GuestSite = { name: string; rating: number; scale: number; reviewCount?: number | null; url?: string | null; faded?: boolean; live?: boolean };
 
 const SITE_MARKS: { re: RegExp; mark: string; bg: string; fg: string; border?: boolean }[] = [
   { re: /tripadvisor/i, mark: 'T', bg: '#34E0A1', fg: '#0B3B2A' },
