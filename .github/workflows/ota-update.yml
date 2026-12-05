@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: "22", cache: npm }
       - run: npm ci
+      - name: Type check (an OTA with a type error never ships)
+        run: npx tsc --noEmit
       - name: Hotel data slot (pull from Supabase at most twice a day, to stay inside the free egress)
         id: slot
         run: echo "slot=$(date -u +%Y%m%d)-$(( $(date -u +%H) / 12 ))" >> "$GITHUB_OUTPUT"
