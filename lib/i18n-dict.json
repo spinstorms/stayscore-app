@@ -26349,5 +26349,44 @@
   "fa": "با همه هزینه‌ها،",
   "zh-Hans": "含全部费用，",
   "ko": "총액,"
+ },
+ "All {n} sites agree": {
+  "es": "Los {n} sitios coinciden",
+  "pt-BR": "Os {n} sites concordam",
+  "fr": "Les {n} sites sont d’accord",
+  "de": "Alle {n} Seiten sind sich einig",
+  "it": "Tutti i {n} siti concordano",
+  "ar": "جميع المواقع الـ{n} متفقة",
+  "ja": "{n}サイトすべてが一致",
+  "id": "Semua {n} situs sepakat",
+  "fa": "هر {n} سایت هم‌نظرند",
+  "zh-Hans": "全部{n}个网站看法一致",
+  "ko": "{n}개 사이트 모두 일치"
+ },
+ "{a} of {n} sites agree": {
+  "es": "{a} de {n} sitios coinciden",
+  "pt-BR": "{a} de {n} sites concordam",
+  "fr": "{a} sites sur {n} sont d’accord",
+  "de": "{a} von {n} Seiten sind sich einig",
+  "it": "{a} siti su {n} concordano",
+  "ar": "{a} من {n} مواقع متفقة",
+  "ja": "{n}サイト中{a}サイトが一致",
+  "id": "{a} dari {n} situs sepakat",
+  "fa": "{a} از {n} سایت هم‌نظرند",
+  "zh-Hans": "{n}个网站中有{a}个看法一致",
+  "ko": "{n}개 중 {a}개 사이트 일치"
+ },
+ "live": {
+  "es": "en directo",
+  "pt-BR": "ao vivo",
+  "fr": "en direct",
+  "de": "live",
+  "it": "in tempo reale",
+  "ar": "مباشر",
+  "ja": "ライブ",
+  "id": "langsung",
+  "fa": "زنده",
+  "zh-Hans": "实时",
+  "ko": "실시간"
  }
 }

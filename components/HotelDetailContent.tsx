@@ -35,7 +35,7 @@ import { ShortlistModal } from './ShortlistModal';
 import { InlineVideo } from './video/InlineVideo';
 import { WhenBox } from './WhenBox';
 import { GapPanel } from './GapChip';
-import { BarRow, Group, LinkRow, TakeawayRow, TextRow, type SectionColors } from './HotelSections';
+import { BarRow, Group, GuestRatings, LinkRow, TakeawayRow, TextRow, type GuestSite, type SectionColors } from './HotelSections';
 import { t } from '../lib/i18n';
 import { RankListModal, rankListFor } from './RankListModal';
 import { PhotoViewerModal } from './PhotoViewerModal';
@@ -629,53 +629,19 @@ export function HotelDetailContent({
         const scaleOf = (x: { scale: number }) => (x.scale === 5 ? 5 : 10);
         return (
           <Group title={t('Guest ratings')} sub={total ? `${fmtNum(total)} ${t('reviews')}` : undefined} c={secC}>
-            {o.guest100 != null && total ? (
-              <TextRow c={secC} muted text={`${t('Guest score')} ${o.guest100}%, ${t('weighted by how many reviews each site has')}`} />
-            ) : null}
-            {srcs.map((x) => (
-              <BarRow
-                key={x.name}
-                c={secC}
-                label={x.name}
-                pct={(Number(x.rating) / scaleOf(x)) * 100}
-                value={`${Number(x.rating).toFixed(1)}/${scaleOf(x)}`}
-                note={x.reviewCount ? `${fmtNum(Number(x.reviewCount))} ${t('reviews')}` : undefined}
-                onPress={x.url ? () => openExternalUrl(x.url!) : undefined}
-              />
-            ))}
-            {listedSrcs.map((x) => (
-              <BarRow
-                key={`l-${x.name}`}
-                c={secC}
-                faded
-                label={x.name}
-                pct={(Number(x.rating) / scaleOf(x)) * 100}
-                value={`${Number(x.rating).toFixed(1)}/${scaleOf(x)}`}
-                note={`${x.reviewCount ? `${fmtNum(Number(x.reviewCount))} ${t('reviews')}, ` : ''}${t('not counted')}`}
-                onPress={x.url ? () => openExternalUrl(x.url!) : undefined}
-              />
-            ))}
-            {!hasTa && ta ? (
-              <BarRow
-                c={secC}
-                faded={ta.n != null && ta.n < 20}
-                label="Tripadvisor"
-                pct={(ta.r / 5) * 100}
-                value={`${ta.r.toFixed(1)}/5`}
-                note={ta.n ? `${fmtNum(ta.n)} ${t('reviews')}${ta.n < 20 ? `, ${t('not counted')}` : ''}` : undefined}
-                onPress={ta.u ? () => openExternalUrl(ta.u!) : undefined}
-              />
-            ) : null}
-            {validLiveGoogle && !srcs.length ? (
-              <BarRow
-                c={secC}
-                label="Google"
-                pct={(validLiveGoogle.rating / 5) * 100}
-                value={`${validLiveGoogle.rating.toFixed(1)}/5`}
-                note={validLiveGoogle.reviewCount ? `${fmtNum(validLiveGoogle.reviewCount)} ${t('reviews')}, live` : t('live')}
-                onPress={validLiveGoogle.googleMapsUri ? () => openExternalUrl(validLiveGoogle.googleMapsUri!) : undefined}
-              />
-            ) : null}
+            {(() => {
+              const sites: GuestSite[] = [
+                ...srcs.map((x) => ({ ...x })),
+                ...listedSrcs.map((x) => ({ ...x, faded: true })),
+                ...(!hasTa && ta ? [{ name: 'Tripadvisor', rating: ta.r, scale: 5, reviewCount: ta.n, url: ta.u, faded: ta.n != null && ta.n < 20 }] : []),
+                ...(validLiveGoogle && !srcs.length ? [{ name: 'Google', rating: validLiveGoogle.rating, scale: 5, reviewCount: validLiveGoogle.reviewCount, url: validLiveGoogle.googleMapsUri, live: true }] : []),
+              ];
+              return sites.length ? (
+                <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: secC.border }}>
+                  <GuestRatings c={secC} sites={sites} guest100={o.guest100 ?? null} total={total} t={t} fmt={(n) => fmtNum(n)} onOpen={(u) => openExternalUrl(u)} />
+                </View>
+              ) : null;
+            })()}
             {!srcs.length && !validLiveGoogle && !ta ? <TextRow c={secC} muted text={t('Guest scores still coming in.')} /> : null}
             {ta?.k || ta?.a?.length ? <TextRow c={secC} muted text={`Tripadvisor: ${[ta.k, ...(ta.a || [])].filter(Boolean).join(' · ')}`} /> : null}
             <LinkRow c={secC} icon="logo-google" label={t('Read reviews on Google Maps')} external onPress={() => openExternalUrl(validLiveGoogle?.googleMapsUri || liveGoogle?.googleMapsUri || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${hotel.name} ${hotel.location || hotel.country || ''}`)}`)} />

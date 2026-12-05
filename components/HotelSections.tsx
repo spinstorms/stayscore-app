@@ -98,6 +98,118 @@ export function TextRow({ c, text, last, muted }: { c: SectionColors; text: stri
   );
 }
 
+/** Guest ratings (Dec 2026, Oliver's pick "E"): the guest % with an agreement strip, then one tile per site
+ *  with its mark, score and review count. No bars across the screen, no rings. */
+export type GuestSite = { name: string; rating: number; scale: number; reviewCount?: number | null; url?: string; faded?: boolean; live?: boolean };
+
+const SITE_MARKS: { re: RegExp; mark: string; bg: string; fg: string; border?: boolean }[] = [
+  { re: /tripadvisor/i, mark: 'T', bg: '#34E0A1', fg: '#0B3B2A' },
+  { re: /google/i, mark: 'G', bg: '#FFFFFF', fg: '#4285F4', border: true },
+  { re: /booking/i, mark: 'B.', bg: '#003580', fg: '#FFFFFF' },
+  { re: /hotels\.com/i, mark: 'H', bg: '#D32F2F', fg: '#FFFFFF' },
+  { re: /expedia/i, mark: 'E', bg: '#FFC94D', fg: '#1B1B3A' },
+  { re: /verified|nuit|licen/i, mark: '✓', bg: '#1F7A4D', fg: '#FFFFFF' },
+  { re: /agoda/i, mark: 'A', bg: '#5C2D91', fg: '#FFFFFF' },
+  { re: /trip\.com/i, mark: 'T', bg: '#287DFA', fg: '#FFFFFF' },
+  { re: /priceline/i, mark: 'P', bg: '#0068EF', fg: '#FFFFFF' },
+  { re: /kayak/i, mark: 'K', bg: '#FF690F', fg: '#FFFFFF' },
+];
+function siteMark(name: string) {
+  return SITE_MARKS.find((m) => m.re.test(name)) || { mark: name.replace(/[^A-Za-z]/g, '').slice(0, 1).toUpperCase() || '•', bg: '#6B6157', fg: '#FFFFFF' };
+}
+function Mark({ name, size }: { name: string; size: number }) {
+  const m = siteMark(name) as { mark: string; bg: string; fg: string; border?: boolean };
+  return (
+    <View style={{ width: size, height: size, borderRadius: size * 0.28, backgroundColor: m.bg, alignItems: 'center', justifyContent: 'center', borderWidth: m.border ? StyleSheet.hairlineWidth : 0, borderColor: '#D9D2C8' }}>
+      <Text style={{ color: m.fg, fontWeight: '800', fontSize: size * (m.mark.length > 1 ? 0.34 : 0.42) }} allowFontScaling={false}>{m.mark}</Text>
+    </View>
+  );
+}
+
+export function GuestRatings({ c, sites, guest100, total, t, fmt, onOpen }: {
+  c: SectionColors; sites: GuestSite[]; guest100: number | null; total: number;
+  t: (s: string, v?: Record<string, string | number>) => string; fmt: (n: number) => string; onOpen: (url: string) => void;
+}) {
+  const [w, setW] = React.useState(0);
+  const pctOf = (s: GuestSite) => (Number(s.rating) / (s.scale === 5 ? 5 : 10)) * 100;
+  const counted = sites.filter((s) => !s.faded);
+  const pcts = counted.map(pctOf).sort((a, b) => a - b);
+  const median = pcts.length ? pcts[Math.floor((pcts.length - 1) / 2)] : 0;
+  const agree = counted.filter((s) => Math.abs(pctOf(s) - median) <= 8).length;
+  const lo = pcts.length ? Math.min(...pcts) : 0;
+  const hi = pcts.length ? Math.max(...pcts) : 0;
+  const from = Math.max(0, Math.min(80, Math.floor((lo - 6) / 10) * 10));
+  const x = (p: number) => ((Math.max(from, Math.min(100, p)) - from) / (100 - from)) * w;
+  const tile = c.isDark ? '#262220' : '#F7F3EE';
+  const showStrip = counted.length >= 2;
+  const agreeTxt = counted.length < 2 ? '' : agree === counted.length ? t('All {n} sites agree', { n: counted.length }) : t('{a} of {n} sites agree', { a: agree, n: counted.length });
+  return (
+    <View style={{ paddingTop: 14, paddingBottom: 14, gap: 12 }}>
+      {guest100 != null ? (
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+            <Text style={{ fontSize: 34, fontWeight: '800', color: GREEN, fontVariant: ['tabular-nums'] }}>{`${guest100}%`}</Text>
+            <Text style={{ fontSize: 14, color: c.sub }}>{t('guests')}</Text>
+          </View>
+          {agreeTxt ? <Text style={{ fontSize: 14, fontWeight: '700', color: agree === counted.length ? GREEN : '#B45309' }}>{agreeTxt}</Text> : null}
+        </View>
+      ) : null}
+      {showStrip ? (
+        <View>
+          <View style={{ height: 36 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+            <View style={{ position: 'absolute', left: 0, right: 0, top: 15, height: 6, borderRadius: 3, backgroundColor: c.isDark ? '#3A322B' : '#ECE5DB' }} />
+            {w > 0 ? (
+              <>
+                <View style={{ position: 'absolute', left: x(lo), width: Math.max(6, x(hi) - x(lo)), top: 15, height: 6, borderRadius: 3, backgroundColor: c.isDark ? '#1F6B4C' : '#BFE3D2' }} />
+                {counted
+                  .map((s) => ({ s, p: pctOf(s) }))
+                  .sort((a, b) => a.p - b.p)
+                  .map(({ s, p }, i) => (
+                    <View key={s.name} style={{ position: 'absolute', left: Math.max(0, Math.min(w - 20, x(p) - 10)), top: i % 2 ? 18 : -2, borderRadius: 7, borderWidth: 2, borderColor: c.card }}>
+                      <Mark name={s.name} size={16} />
+                    </View>
+                  ))}
+              </>
+            ) : null}
+          </View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
+            <Text style={{ fontSize: 12, color: c.muted }}>{`${from}%`}</Text>
+            <Text style={{ fontSize: 12, color: c.muted }}>{`${Math.round(lo)}–${Math.round(hi)}%`}</Text>
+            <Text style={{ fontSize: 12, color: c.muted }}>100%</Text>
+          </View>
+        </View>
+      ) : null}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        {sites.map((s) => {
+          const out = s.scale === 5 ? 5 : 10;
+          const note = `${s.reviewCount ? `${fmt(Number(s.reviewCount))} ${t('reviews')}` : ''}${s.faded ? `${s.reviewCount ? ', ' : ''}${t('not counted')}` : s.live ? `${s.reviewCount ? ', ' : ''}${t('live')}` : ''}`;
+          const body = (
+            <>
+              <Mark name={s.name} size={42} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ fontSize: 21, fontWeight: '800', color: s.faded ? c.muted : c.ink, fontVariant: ['tabular-nums'] }}>
+                  {Number(s.rating).toFixed(1)}
+                  <Text style={{ fontSize: 13, fontWeight: '600', color: c.muted }}>{`/${out}`}</Text>
+                </Text>
+                <Text style={{ fontSize: 13, fontWeight: '600', color: s.faded ? c.muted : c.ink }} numberOfLines={1}>{s.name}</Text>
+                {note ? <Text style={{ fontSize: 12, color: c.muted }} numberOfLines={1}>{note}</Text> : null}
+              </View>
+            </>
+          );
+          const style = { flexBasis: '47%' as const, flexGrow: 1, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, padding: 11, borderRadius: 16, backgroundColor: tile, opacity: s.faded ? 0.75 : 1 };
+          return s.url ? (
+            <Pressable key={s.name} onPress={() => onOpen(s.url!)} style={({ pressed }) => [style, pressed && { opacity: 0.6 }]} accessibilityRole="link" accessibilityLabel={`${s.name} ${Number(s.rating).toFixed(1)}/${out}${note ? `, ${note}` : ''}`}>
+              {body}
+            </Pressable>
+          ) : (
+            <View key={s.name} style={style}>{body}</View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 const st = StyleSheet.create({
   head: { paddingHorizontal: 4, marginBottom: 8 },
   headTxt: { fontSize: 21, fontWeight: '800', letterSpacing: -0.3 },

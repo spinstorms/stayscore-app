@@ -235,3 +235,4 @@ Remove rating dates
 2026-12-05 17:20 square foldables keep the side-by-side Home when half-folded
 2026-12-05 18:35 trip planner map: hotel pins are always real map pins (no drifting plates)
 2026-12-05 19:20 trip planner: honest live-price box (no 'Add dates' when dates are set; Aman etc. book on their own site); flight card opens in the strip's place; flight labels no longer collide
+2026-12-05 19:15 Guest ratings: guest % with an agreement strip and one tile per site (mark, score, reviews); replaces the bars
