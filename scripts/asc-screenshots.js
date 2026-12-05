@@ -34,8 +34,13 @@ async function api(method, p, body) {
 
 async function fillSet(set, type, dir, locale) {
   const files = fs.readdirSync(dir).filter((f) => /\.(png|jpe?g)$/i.test(f)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-  const old = (await api('GET', `/v1/appScreenshotSets/${set.id}/appScreenshots`)).data;
-  for (const o of old) await api('DELETE', `/v1/appScreenshots/${o.id}`);
+  for (let round = 0; round < 5; round++) {
+    const old = (await api('GET', `/v1/appScreenshotSets/${set.id}/appScreenshots?limit=50`)).data;
+    console.log(`  ${locale} ${type}: removing ${old.length} old`);
+    if (!old.length) break;
+    for (const o of old) await api('DELETE', `/v1/appScreenshots/${o.id}`);
+    await new Promise((r) => setTimeout(r, 5000));
+  }
   const ids = [];
   for (const f of files) {
     const buf = fs.readFileSync(path.join(dir, f));
