@@ -214,3 +214,4 @@ Remove rating dates
 2026-12-05 03:00 Watch tab: every video and Short shows the hotel(s) in it with photo, StayOdds % and a tap through to the hotel page ("HOTEL IN THIS VIDEO"); Short titles no longer cut with …
 2026-12-05 03:41 Sharper logos: Rosewood, Waldorf Astoria, Auberge, Jumeirah, COMO, Dorchester Collection, Singita
 2026-12-05 03:56 Sharper logos from the brands' own sites: Four Seasons, Ritz-Carlton, Six Senses, One&Only, Park Hyatt, Andaz, Luxury Collection, JW Marriott, EDITION, Conrad, Kempinski, Oberoi, Langham, Peninsula, Belmond, Soneva, Montage and more
+2026-12-05 03:59 Sharper logos: Anantara, Barceló, Viceroy, Nayara, andBeyond, Corinthia
