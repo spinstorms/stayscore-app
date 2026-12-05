@@ -38,6 +38,21 @@ def trim(im):
     box = a.getbbox()
     return im.crop(box) if box else im
 
+OVERRIDES = json.loads((Path(__file__).parent / "overrides.json").read_text()) if (Path(__file__).parent / "overrides.json").exists() else {}
+
+def from_override(slug, o):
+    import subprocess, tempfile
+    data = get(o["url"])
+    if o["url"].lower().endswith(".svg"):
+        svg = data.decode("utf-8", "replace")
+        if o.get("color"):
+            svg = re.sub(r'fill="#(?:FFFFFF|FFF|ffffff|fff)"', f'fill="{o["color"]}"', svg)
+        with tempfile.TemporaryDirectory() as td:
+            Path(td, "a.svg").write_text(svg)
+            subprocess.run(["rsvg-convert", "-h", "900", "-o", f"{td}/a.png", f"{td}/a.svg"], check=True)
+            return Image.open(f"{td}/a.png").convert("RGBA")
+    return Image.open(io.BytesIO(data)).convert("RGBA")
+
 choices = {}
 slugs = sorted(p.stem for p in SRC.glob("*.png"))
 only = sys.argv[1:]
@@ -45,6 +60,16 @@ for slug in slugs:
     if only and slug not in only:
         continue
     name = NAMES.get(slug, slug.replace("-", " ").title())
+    if slug in OVERRIDES:
+        try:
+            img = trim(from_override(slug, OVERRIDES[slug]))
+            h = 240; w = max(1, round(img.width * h / img.height))
+            if w > 1200: w, h = 1200, max(1, round(img.height * 1200 / img.width))
+            img.resize((w, h), Image.LANCZOS).save(OUT / f"{slug}.png", optimize=True)
+            choices[slug] = {"name": name, "found": OVERRIDES[slug]["url"], "page": OVERRIDES[slug].get("source"), "size": [w, h]}
+        except Exception as e:  # noqa: BLE001
+            choices[slug] = {"name": name, "error": "override: " + str(e)[:200]}
+        continue
     try:
         res = api({"action": "query", "list": "search", "srnamespace": 6, "srlimit": 8,
                    "srsearch": f'{name} logo filetype:drawing'})["query"]["search"]

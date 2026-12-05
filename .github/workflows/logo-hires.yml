@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pillow
+      - run: pip install pillow && sudo apt-get install -y -q librsvg2-bin
       - run: python scripts/logos/find_hires_logos.py ${{ github.event.inputs.slugs }}
       - name: Put the candidates on the logo-candidates branch (review only, never merged)
         run: |
