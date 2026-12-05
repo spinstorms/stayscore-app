@@ -34,7 +34,8 @@ import { ShareCardModal } from './ShareCardModal';
 import { ShortlistModal } from './ShortlistModal';
 import { InlineVideo } from './video/InlineVideo';
 import { WhenBox } from './WhenBox';
-import { GapPanel } from './GapChip';
+import { GapPanel, gapInfo } from './GapChip';
+import { BrandPlate } from './BrandPlate';
 import { dkBg, dkBorder, dkFg, darkifyStyles } from '../lib/darkStyles';
 import { BarRow, Group, GuestRatings, ScoreTiles, LinkRow, TakeawayRow, TextRow, type GuestSite, type SectionColors } from './HotelSections';
 import { t } from '../lib/i18n';
@@ -425,25 +426,45 @@ export function HotelDetailContent({
     </View>
   );
 
-  // Quick Verdict progress bar card (always crisp pure white inside ShareCard sheet/panel)
+  // Verdict card: the hotel's brand logo, the StayOdds Gap (do guests agree with critics / our stay?), and the
+  // sources behind the score with their own logos. With only one source the tile would just repeat the big %,
+  // so the card carries the key takeaways instead (and they aren't repeated further down).
+  const gap = gapInfo(hotel);
+  const guestLogoNames = ((((hotel.verifiedGuest?.licensed as any)?.sources || []) as { name: string }[]).map((x) => x.name)).filter(Boolean);
+  const verdictTiles = [
+    ...(o.guest100 != null ? [{ key: 'g', icon: 'people-outline' as const, value: `${Math.round(o.guest100)}%`, label: t('Guests'), logos: guestLogoNames.length ? guestLogoNames : undefined }] : []),
+    ...(o.critic100 != null ? [{ key: 'c', icon: 'ribbon-outline' as const, value: `${Math.round(o.critic100)}%`, label: t('Critics') }] : []),
+    ...(o.ours100 != null ? [{ key: 'o', icon: 'videocam-outline' as const, value: `${Math.round(o.ours100)}%`, label: t('Our stay') }] : []),
+  ];
+  const takeawaysInVerdict = duoSpread && verdictTiles.length < 2 && Boolean(hotel.standout || hotel.watchOut);
   const verdictBarCard = (
     <View style={[styles.scWhiteCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <Text style={[styles.scCardHeading, { color: sc.ink }]}>{t('Verdict')}</Text>
-
+        {hotel.brand ? <BrandPlate brand={hotel.brand} height={20} maxWidth={110} /> : null}
       </View>
       <Text style={[styles.scVerdictCopy, { color: sc.sub }]}>{t(verdict)}</Text>
-      <View style={{ marginTop: 6 }}>
-        <ScoreTiles
-          c={{ ...secC, isDark }}
-          compact
-          items={[
-            ...(o.guest100 != null ? [{ key: 'g', icon: 'people-outline' as const, value: `${Math.round(o.guest100)}%`, label: t('Guests') }] : []),
-            ...(o.critic100 != null ? [{ key: 'c', icon: 'ribbon-outline' as const, value: `${Math.round(o.critic100)}%`, label: t('Critics') }] : []),
-            ...(o.ours100 != null ? [{ key: 'o', icon: 'videocam-outline' as const, value: `${Math.round(o.ours100)}%`, label: t('Our stay') }] : []),
-          ]}
-        />
-      </View>
+      {gap ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, padding: 10, borderRadius: 14, backgroundColor: isDark ? (gap.tone === 'up' ? '#14352A' : gap.tone === 'down' ? '#3A2A12' : '#2D2722') : gap.tone === 'up' ? '#E7F6EE' : gap.tone === 'down' ? '#FFF1DB' : '#F7F3EE' }}>
+          <Text style={{ fontSize: 22, fontWeight: '900', color: isDark ? (gap.tone === 'up' ? '#5EE0A8' : gap.tone === 'down' ? '#FFB45C' : sc.ink) : gap.tone === 'up' ? '#0F6E4E' : gap.tone === 'down' ? '#8A4B0A' : sc.ink }}>
+            {gap.tone === 'eq' ? '=' : `${gap.guestsMinus > 0 ? '+' : '−'}${Math.abs(Math.round(gap.guestsMinus))}`}
+          </Text>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 14, fontWeight: '800', color: sc.ink }}>{gap.tone === 'eq' ? (gap.vs === 'our stay' ? t('Guests agree with our stay') : t('Guests agree with critics')) : gap.text}</Text>
+            <Text style={{ fontSize: 12.5, color: sc.sub }}>{`${gap.vs === 'our stay' ? t('Our stay') : t('Critics')} ${gap.other100} · ${t('Guests')} ${gap.guests100}`}</Text>
+          </View>
+        </View>
+      ) : null}
+      {verdictTiles.length >= 2 ? (
+        <View style={{ marginTop: 8 }}>
+          <ScoreTiles c={{ ...secC, isDark }} compact items={verdictTiles} />
+        </View>
+      ) : takeawaysInVerdict ? (
+        <View style={{ marginTop: 4 }}>
+          {hotel.standout ? <TakeawayRow c={secC} icon="heart-outline" color="#0F7A5C" title={o.firstHand ? t('Why go') : t('Why guests love it')} text={t(hotel.standout)} last={!hotel.watchOut} /> : null}
+          {hotel.watchOut ? <TakeawayRow c={secC} icon="alert-circle-outline" color="#B45309" title={t('Know before you book')} text={t(hotel.watchOut)} last /> : null}
+        </View>
+      ) : null}
     </View>
   );
 
@@ -700,9 +721,7 @@ export function HotelDetailContent({
               style={styles.duoHeroWrap}
             >
               <Image source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail)} style={styles.duoHeroImg} contentFit="cover" cachePolicy="memory-disk" />
-              <View pointerEvents="none" style={{ position: 'absolute', left: 12, top: 12 }}>
-                <GapPanel hotel={hotel} />
-              </View>
+              {/* the StayOdds Gap sits in the Verdict card beside the photo here, so it isn't shown twice */}
               {allPhotos.length > 1 ? (
                 <View style={styles.photoCountPill}>
                   <Ionicons name="images-outline" size={12} color="#FFFFFF" />
@@ -962,7 +981,7 @@ export function HotelDetailContent({
 
       {/* Hotel page sections (Dec 2026 redesign): one scroll of Apple-style grouped lists — no tabs, nothing removed */}
       {o.firstHand ? ourStayGroup : guestGroup}
-      {hotel.standout || hotel.watchOut ? (
+      {(hotel.standout || hotel.watchOut) && !takeawaysInVerdict ? (
         <Group title={t('Key takeaways')} c={secC}>
           {hotel.standout ? <TakeawayRow c={secC} icon="heart-outline" color="#0F7A5C" title={o.firstHand ? t('Why go') : t('Why guests love it')} text={t(hotel.standout)} last={!hotel.watchOut} /> : null}
           {hotel.watchOut ? <TakeawayRow c={secC} icon="alert-circle-outline" color="#B45309" title={t('Know before you book')} text={t(hotel.watchOut)} last /> : null}

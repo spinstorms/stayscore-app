@@ -121,7 +121,7 @@ const SITE_MARKS: { re: RegExp; mark: string; bg: string; fg: string; domain?: s
 function siteMark(name: string) {
   return SITE_MARKS.find((m) => m.re.test(name)) || { mark: name.replace(/[^A-Za-z]/g, '').slice(0, 1).toUpperCase() || '•', bg: '#6B6157', fg: '#FFFFFF' };
 }
-function Mark({ name, size }: { name: string; size: number }) {
+export function Mark({ name, size }: { name: string; size: number }) {
   const m = siteMark(name) as { mark: string; bg: string; fg: string; domain?: string };
   const [failed, setFailed] = React.useState(false);
   const logo = m.domain && !failed;
@@ -236,16 +236,27 @@ export function GuestRatings({ c, sites, guest100, total, t, fmt, onOpen }: {
 /** Score tiles (Dec 2026): an icon, the score and what it's for, two to a row. Replaces the bars across the screen. */
 export function ScoreTiles({ c, items, compact }: {
   c: SectionColors; compact?: boolean;
-  items: { key: string; icon: keyof typeof Ionicons.glyphMap; value: string; out?: string; label: string; color?: string }[];
+  items: { key: string; icon: keyof typeof Ionicons.glyphMap; value: string; out?: string; label: string; color?: string; logos?: string[] }[];
 }) {
   const tile = c.isDark ? '#2D2722' : '#F7F3EE';
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingVertical: compact ? 0 : 14 }}>
       {items.map((it) => (
         <View key={it.key} style={{ flexBasis: compact ? '30%' : '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 10, padding: compact ? 10 : 11, borderRadius: 16, backgroundColor: tile }}>
-          <View style={{ width: compact ? 34 : 42, height: compact ? 34 : 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.isDark ? '#3A2A20' : '#FFE8DB' }}>
-            <Ionicons name={it.icon} size={compact ? 18 : 21} color={it.color || c.orange} />
-          </View>
+          {it.logos && it.logos.length ? (
+            // the review sites' own logos, overlapping, instead of a generic icon
+            <View style={{ flexDirection: 'row', height: compact ? 34 : 42, alignItems: 'center' }}>
+              {it.logos.slice(0, 3).map((n, i) => (
+                <View key={n} style={{ marginLeft: i ? -12 : 0, borderRadius: 10, borderWidth: 2, borderColor: tile }}>
+                  <Mark name={n} size={compact ? 26 : 30} />
+                </View>
+              ))}
+            </View>
+          ) : (
+            <View style={{ width: compact ? 34 : 42, height: compact ? 34 : 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.isDark ? '#3A2A20' : '#FFE8DB' }}>
+              <Ionicons name={it.icon} size={compact ? 18 : 21} color={it.color || c.orange} />
+            </View>
+          )}
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={{ fontSize: compact ? 19 : 21, fontWeight: '800', color: c.ink, fontVariant: ['tabular-nums'] }}>
               {it.value}
