@@ -61,6 +61,8 @@ export interface TripRouteMapProps {
   logoPins?: boolean;
   /** width covered by a panel on the right of the map: the camera centres the stops in the space left of it */
   coverRight?: number;
+  /** where the Fly my trip button sits from the top (iPad Home: under the trip chips in the top-left corner) */
+  flyTop?: number;
   /** points covered at the top (search, pills, flight clock) and bottom (the sheet): the first view fits the stops
       into the open band between them, so no pin opens under a card */
   coverTop?: number;
@@ -118,6 +120,7 @@ export function TripRouteMap({
   hotelCards = false,
   logoPins = false,
   coverRight = 0,
+  flyTop = 12,
   coverTop = 0,
   coverBottom = 0,
 }: TripRouteMapProps) {
@@ -254,7 +257,7 @@ export function TripRouteMap({
     const minZoom = Math.log2(360 / room);
     return c.zoom >= minZoom ? c : { ...c, zoom: minZoom };
   };
-  const camera = useMemo(() => onGlobe(rawCamera()), [geoStops, geoSearchPins, focusHotel, bounds, journeys.length, hotelCards, coverRight, coverTop, coverBottom, mapSize.w, mapSize.h]);
+  const camera = useMemo(() => onGlobe(rawCamera()), [geoStops, geoSearchPins, focusHotel, bounds, journeys.length, hotelCards, logoPins, coverRight, coverTop, coverBottom, mapSize.w, mapSize.h]);
   function rawCamera() {
     if (
       focusHotel &&
@@ -276,7 +279,7 @@ export function TripRouteMap({
       };
     }
     const base = cameraFor(bounds);
-    if (hotelCards && coverRight > 0 && mapSize.w > coverRight + 120) {
+    if ((hotelCards || logoPins) && coverRight > 0 && mapSize.w > coverRight + 120) {
       // keep the stops in the open part of the map, left of the panel: zoom out to fit it, then slide the centre right
       const W = mapSize.w;
       const free = W - coverRight;
@@ -1031,7 +1034,7 @@ export function TripRouteMap({
             },
             fullBleed
               ? { top: undefined, bottom: bottomInset, left: 14 }
-              : { top: 12, left: 12 },
+              : { top: flyTop, left: 12 },
           ]}
         >
           <Ionicons

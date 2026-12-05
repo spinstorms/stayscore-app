@@ -258,9 +258,11 @@ function PhotoTile({
       {photo ? <ExpoImage source={photo} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
       <PhotoShade />
       <View style={{ position: 'absolute', left: 12, right: 12, top: 12 }}>
-        <Text style={{ color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-          {label}
-        </Text>
+        {label ? (
+          <Text style={{ color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+            {label}
+          </Text>
+        ) : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6, marginTop: 2 }}>
           <Text style={{ color: '#FF8B5E', fontSize: height > 270 ? 50 : 42, fontWeight: '900', letterSpacing: -1.5 }} numberOfLines={1} adjustsFontSizeToFit>
             {pct != null ? `${pct}%` : '—'}
@@ -318,14 +320,14 @@ export function useHomeTrip(hotels: Hotel[], trips: TripCollection[], skip = 0, 
   return { trip, stops, tripScore, days: tripInfo.days, flight: tripInfo.flight, leg: tripInfo.leg };
 }
 
-export function SotdPhotoTile({ hotels, onOpenHotel, height = 250, stretch = false }: { hotels: Hotel[]; onOpenHotel: (h: Hotel) => void; height?: number; stretch?: boolean }) {
+export function SotdPhotoTile({ hotels, onOpenHotel, height = 250, stretch = false, hideLabel = false }: { hotels: Hotel[]; onOpenHotel: (h: Hotel) => void; height?: number; stretch?: boolean; /** the title already sits above the photo (iPad) */ hideLabel?: boolean }) {
   const sotd = useSotdPick(hotels);
   if (!sotd) return null;
   return (
     <PhotoTile
       stretch={stretch}
       photo={resolveHotelPhotoSource(sotd.h.id, sotd.h.thumbnail)}
-      label={t('SCORE OF THE DAY')}
+      label={hideLabel ? '' : t('SCORE OF THE DAY')}
       pct={sotd.odds}
       caption="STAYODDS"
       title={sotd.h.name}

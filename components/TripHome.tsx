@@ -430,6 +430,48 @@ export function TripHome() {
 
   const bannerHeight = Math.max(twoCol ? 236 : 214, insets.top + (twoCol ? 180 : 164));
 
+  // iPad: logo, search and the Watch / language pills share one header row (Gemini review, Oliver 5 Dec), so the
+  // trip map starts higher up the screen
+  const headerSearch = bigTablet && process.env.EXPO_OS === 'ios';
+  const searchPill = (
+        <View
+          style={[
+            styles.bentoSearchPill,
+            headerSearch ? { flex: 1, maxWidth: 680, marginBottom: 0, marginHorizontal: 22 } : null,
+            {
+              backgroundColor: isDark ? '#221E1B' : '#FFFFFF',
+              borderColor: isDark ? '#383029' : '#E6D6C5',
+            },
+          ]}
+        >
+          <Ionicons name="search" size={18} color={isDark ? '#A39A8E' : '#8A7D70'} style={{ marginLeft: 4 }} />
+          <TextInput
+            value={text}
+            onChangeText={setText}
+            onSubmitEditing={() => run(text)}
+            onLayout={(e) => setSearchW(e.nativeEvent.layout.width)}
+            placeholder={
+              searchW === 0 ? (width < 430 ? t('Maldives in Jan, Bulgari, 3 Keys') : t('Maldives in Jan, Bulgari, 3 MICHELIN Keys'))
+                : searchW >= 345 ? t('Maldives in Jan, Bulgari, 3 MICHELIN Keys')
+                : searchW >= 280 ? t('Maldives in Jan, Bulgari, 3 Keys')
+                : t('Maldives in Jan, Bulgari')
+            }
+            placeholderTextColor={isDark ? '#9A9084' : '#7D7166'}
+            style={[styles.searchPillInput, { color: colors.inkPrimary }]}
+            returnKeyType="go"
+            accessibilityLabel="Describe your trip in plain English"
+          />
+          <Pressable
+            style={[styles.searchPillAction, { backgroundColor: '#E8501A' }]}
+            accessibilityRole="button"
+            onPress={() => (text.trim() && text.trim() !== query ? run(text) : run(nextSurprise(query, hotels)))}
+          >
+            <Text style={styles.searchPillActionText}>
+              {text.trim() && text.trim() !== query ? t('Ask') : t('Surprise')}
+            </Text>
+          </Pressable>
+        </View>
+  );
   return (
     <ScrollView
       ref={scrollRef}
@@ -526,6 +568,8 @@ export function TripHome() {
           </Text>
         </View>
 
+        {headerSearch ? searchPill : null}
+
         <View style={styles.headerPillsLeft}>
           <Pressable
             onPress={() => {
@@ -570,44 +614,8 @@ export function TripHome() {
       <View style={[styles.bodyWrap, { backgroundColor: colors.sand }]}>
       <View style={[styles.body, { maxWidth: bigTablet ? 1700 : 1200, paddingLeft: insets.left + horizontalPadding, paddingRight: insets.right + horizontalPadding, paddingTop: 10 }]}>
 
-        {/* 1. Smart "Where to go" Search Pill */}
-        <View
-          style={[
-            styles.bentoSearchPill,
-            {
-              backgroundColor: isDark ? '#221E1B' : '#FFFFFF',
-              borderColor: isDark ? '#383029' : '#E6D6C5',
-            },
-          ]}
-        >
-          <Ionicons name="search" size={18} color={isDark ? '#A39A8E' : '#8A7D70'} style={{ marginLeft: 4 }} />
-          <TextInput
-            value={text}
-            onChangeText={setText}
-            onSubmitEditing={() => run(text)}
-            onLayout={(e) => setSearchW(e.nativeEvent.layout.width)}
-            placeholder={
-              searchW === 0 ? (width < 430 ? t('Maldives in Jan, Bulgari, 3 Keys') : t('Maldives in Jan, Bulgari, 3 MICHELIN Keys'))
-                : searchW >= 345 ? t('Maldives in Jan, Bulgari, 3 MICHELIN Keys')
-                : searchW >= 280 ? t('Maldives in Jan, Bulgari, 3 Keys')
-                : t('Maldives in Jan, Bulgari')
-            }
-            placeholderTextColor={isDark ? '#9A9084' : '#7D7166'}
-            style={[styles.searchPillInput, { color: colors.inkPrimary }]}
-            returnKeyType="go"
-            accessibilityLabel="Describe your trip in plain English"
-          />
-          <Pressable
-            style={[styles.searchPillAction, { backgroundColor: '#E8501A' }]}
-            accessibilityRole="button"
-            onPress={() => (text.trim() && text.trim() !== query ? run(text) : run(nextSurprise(query, hotels)))}
-          >
-            <Text style={styles.searchPillActionText}>
-              {text.trim() && text.trim() !== query ? t('Ask') : t('Surprise')}
-            </Text>
-          </Pressable>
-        </View>
-
+        {/* 1. Smart "Where to go" Search Pill (iPad: in the header row instead, Dec 2026) */}
+        {headerSearch ? null : searchPill}
         {query ? (
           <View style={styles.section}>
             <View style={styles.understood}>

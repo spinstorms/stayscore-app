@@ -37,6 +37,7 @@ export function NearbyTopCard({
   columns = 3,
   fillWith,
   onDark = false,
+  flush = false,
 }: {
   hotels: Hotel[];
   onOpen: (h: Hotel) => void;
@@ -48,6 +49,8 @@ export function NearbyTopCard({
   /** drawn on a dark panel (iPad Home) whatever the app theme: light text, dark cards (Oliver 4 Dec: "Top picks"
    *  and the hotel names were dark on dark on iPad in light mode) */
   onDark?: boolean;
+  /** no top margin: lines up with a column beside it (iPad Score of the Day) */
+  flush?: boolean;
 }) {
   const [gridW, setGridW] = useState(0);
   const theme = useThemeColors();
@@ -175,7 +178,7 @@ export function NearbyTopCard({
   }
 
   return (
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, flush ? { marginTop: 0 } : null]}>
       <View style={styles.head}>
         <Ionicons name="navigate" size={15} color="#E8501A" />
         <Text style={[styles.title, { color: colors.inkPrimary, flex: 1 }]} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
@@ -369,7 +372,7 @@ export function NearbyTopCard({
 
 const styles = StyleSheet.create({
   wrap: { marginTop: 14, gap: 10 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 34 },
   title: { fontSize: 20, fontWeight: '700' },
   card: { width: 168, borderRadius: 18, borderWidth: 1, overflow: 'hidden' },
   img: { width: '100%', height: 104 },

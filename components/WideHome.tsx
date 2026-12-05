@@ -146,7 +146,7 @@ export function NextFlightCard({ hotels, trips, onOpen, fill = false }: { hotels
 }
 
 /** The trip on the map, as a big rounded tile (iPad Home). */
-export function TripMapTile({ hotels, trips, height, onOpen, flex = 1.55, children, glance = false, tripId, hotelCards = false, coverRight = 0 }: { hotels: Hotel[]; trips: TripCollection[]; height: number; onOpen: () => void; flex?: number; children?: React.ReactNode; glance?: boolean; tripId?: string; hotelCards?: boolean; coverRight?: number }) {
+export function TripMapTile({ hotels, trips, height, onOpen, flex = 1.55, children, glance = false, tripId, hotelCards = false, coverRight = 0, logoPins = false, flyTop }: { hotels: Hotel[]; trips: TripCollection[]; height: number; onOpen: () => void; flex?: number; children?: React.ReactNode; glance?: boolean; tripId?: string; hotelCards?: boolean; coverRight?: number; logoPins?: boolean; flyTop?: number }) {
   const home = useHomeTrip(hotels, trips, 0);
   const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
   const picked = tripId ? trips.find((tr) => tr.id === tripId) : undefined;
@@ -168,6 +168,8 @@ export function TripMapTile({ hotels, trips, height, onOpen, flex = 1.55, childr
         glance={glance}
         satellite
         hotelCards={hotelCards}
+        logoPins={logoPins}
+        flyTop={flyTop}
         coverRight={coverRight}
         onOpenFullMap={onOpen}
         onSelectStop={onOpen}
@@ -385,10 +387,10 @@ export function NextTripPanel({ hotels, trips, onOpen, horizontal = false, compa
                 onOpen();
               }}
               accessibilityRole="button"
-              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#E8501A', borderRadius: Platform.OS === 'android' ? 24 : 16, paddingVertical: 12 }}
+              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#E8501A', borderRadius: Platform.OS === 'android' ? 24 : 16, minHeight: 54, paddingVertical: 12 }}
             >
-              <Ionicons name="globe-outline" size={17} color="#FFFFFF" />
-              <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>{t('Open trip planner')}</Text>
+              <Ionicons name="globe-outline" size={20} color="#FFFFFF" />
+              <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '900' }}>{t('Open trip planner')}</Text>
             </Pressable>
           ) : (
             mapAndButton
@@ -466,7 +468,7 @@ export function LatestFilms({ hotels, videos, height = 240, fill = false, titleC
 }
 
 /** Trip buttons on the Home map (‹ Iceland · Thailand · … ›): the map and the trip details change together. */
-function TripPager({ list, idx, onPick, right }: { list: TripCollection[]; idx: number; onPick: (i: number) => void; right: number }) {
+function TripPager({ list, idx, onPick, right, alignLeft = false }: { list: TripCollection[]; idx: number; onPick: (i: number) => void; right: number; alignLeft?: boolean }) {
   if (list.length < 2) return null;
   const step = (d: number) => {
     lightImpact();
@@ -474,7 +476,7 @@ function TripPager({ list, idx, onPick, right }: { list: TripCollection[]; idx: 
   };
   const setSel = onPick;
   return (
-            <View style={{ position: 'absolute', top: 12, left: 140, right: Math.max(right, 140), alignItems: 'center' }} pointerEvents="box-none">
+            <View style={alignLeft ? { position: 'absolute', top: 12, left: 12, right: right + 12, alignItems: 'flex-start' } : { position: 'absolute', top: 12, left: 140, right: Math.max(right, 140), alignItems: 'center' }} pointerEvents="box-none">
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(20,17,15,0.88)', borderRadius: 999, padding: 4, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' }}>
                 <Pressable onPress={() => step(-1)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Previous trip')} style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)' }}>
                   <Ionicons name="chevron-back" size={17} color="#FFFFFF" />
@@ -561,8 +563,10 @@ export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpen
     <View style={{ gap: 22, marginTop: 8, marginBottom: 22 }}>
       {/* the trip map, full width, with big hotel cards on it and the trip's own flight + hotel panel; page through your trips */}
       <View style={{ flexDirection: 'row' }}>
-        <TripMapTile hotels={hotels} trips={trips} tripId={cur?.id} height={mapH} onOpen={onOpenTrips} flex={1} hotelCards coverRight={panelW + 28}>
-          <TripPager list={list} idx={idx} onPick={setSel} right={panelW + 28} />
+        {/* Gemini review (Oliver 5 Dec): the hotel shows as its small logo pin, not a big name card (the panel on the
+            right already names it); the trip chips sit in the map's top-left corner, with Fly my trip under them */}
+        <TripMapTile hotels={hotels} trips={trips} tripId={cur?.id} height={mapH} onOpen={onOpenTrips} flex={1} logoPins coverRight={panelW + 28} flyTop={list.length > 1 ? 62 : 12}>
+          <TripPager list={list} idx={idx} onPick={setSel} right={panelW + 28} alignLeft />
           <View style={{ position: 'absolute', right: 14, top: 64, width: panelW }} pointerEvents="box-none">
             <NextTripPanel hotels={hotels} trips={trips} tripId={cur?.id} onOpen={onOpenTrips} compact />
           </View>
@@ -570,11 +574,20 @@ export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpen
       </View>
       {/* scores section on its own warm band, films on a deep red band, so the page reads in clear sections */}
       <View style={{ flexDirection: 'row', gap: 18, alignItems: 'stretch', backgroundColor: '#1E1713', borderRadius: 30, padding: 16, borderWidth: 1, borderColor: 'rgba(255,139,94,0.14)' }}>
-        <View style={{ flex: 1, flexDirection: 'row' }}>
-          <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={landscape ? 545 : 470} stretch />
+        {/* both columns start with the same header row, so the titles share a baseline and the photos a top edge */}
+        <View style={{ flex: 1, gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 34 }}>
+            <Ionicons name="trophy" size={15} color="#E8501A" />
+            <Text style={{ color: '#F4EDE3', fontSize: 20, fontWeight: '700' }} accessibilityRole="header">
+              {t('Score of the day')}
+            </Text>
+          </View>
+          <View style={{ flex: 1, flexDirection: 'row' }}>
+            <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={landscape ? 500 : 430} stretch hideLabel />
+          </View>
         </View>
         <View style={{ flex: 1 }}>
-          <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} squares={6} columns={3} fillWith={topPicks} onDark />
+          <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} squares={6} columns={3} fillWith={topPicks} onDark flush />
         </View>
       </View>
       <View style={{ backgroundColor: '#22100F', borderRadius: 30, padding: 16, borderWidth: 1, borderColor: 'rgba(220,38,38,0.2)' }}>
