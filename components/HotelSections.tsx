@@ -177,18 +177,22 @@ export function GuestRatings({ c, sites, guest100, total, t, fmt, onOpen }: {
       ) : null}
       {showStrip ? (
         <View>
-          <View style={{ height: ms * 2 + 6 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-            <View style={{ position: 'absolute', left: 0, right: 0, top: ms + 1, height: 6 * k, borderRadius: 3 * k, backgroundColor: c.isDark ? '#3A322B' : '#ECE5DB' }} />
+          <View style={{ height: 2 * (ms + 4) + 10 + 6 * k }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+            <View style={{ position: 'absolute', left: 0, right: 0, top: ms + 9, height: 6 * k, borderRadius: 3 * k, backgroundColor: c.isDark ? '#3A322B' : '#ECE5DB' }} />
             {w > 0 ? (
               <>
-                <View style={{ position: 'absolute', left: x(lo), width: Math.max(6, x(hi) - x(lo)), top: ms + 1, height: 6 * k, borderRadius: 3 * k, backgroundColor: c.isDark ? '#1F6B4C' : '#BFE3D2' }} />
+                <View style={{ position: 'absolute', left: x(lo), width: Math.max(6, x(hi) - x(lo)), top: ms + 9, height: 6 * k, borderRadius: 3 * k, backgroundColor: c.isDark ? '#1F6B4C' : '#BFE3D2' }} />
                 {counted
                   .map((s) => ({ s, p: pctOf(s) }))
                   .sort((a, b) => a.p - b.p)
                   .map(({ s, p }, i) => (
-                    <View key={s.name} style={{ position: 'absolute', left: Math.max(0, Math.min(w - ms - 4, x(p) - ms / 2 - 2)), top: i % 2 ? ms + 4 : -2, borderRadius: ms * 0.35, borderWidth: 2, borderColor: c.card }}>
-                      <Mark name={s.name} size={ms} />
-                    </View>
+                    // logos sit clear of the line (above / below, alternating) with a small tick to their spot on it
+                    <React.Fragment key={s.name}>
+                      <View style={{ position: 'absolute', left: Math.max(0, Math.min(w - 2, x(p) - 1)), top: i % 2 ? ms + 9 + 6 * k : ms + 4, width: 2, height: 5, borderRadius: 1, backgroundColor: c.isDark ? '#6B6157' : '#B9AFA3' }} />
+                      <View style={{ position: 'absolute', left: Math.max(0, Math.min(w - ms - 4, x(p) - ms / 2 - 2)), top: i % 2 ? ms + 14 + 6 * k : 0, borderRadius: ms * 0.35, borderWidth: 2, borderColor: c.card }}>
+                        <Mark name={s.name} size={ms} />
+                      </View>
+                    </React.Fragment>
                   ))}
               </>
             ) : null}
