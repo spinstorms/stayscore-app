@@ -218,10 +218,13 @@ export function TripHome() {
   const twoCol = isSplitScreen || width >= 620;
   const isTablet = isSplitScreen && Math.min(width, height) >= 700;
   // iPad-sized windows (not the unfolded Duo): the P4 Home with the live trip map
-  const bigTablet = Math.min(width, height) >= 740 && width >= 740;
   // Duo / foldables: open (600pt+ wide, smaller than an iPad) or folded (a wider-than-iPhone outer screen)
   const fold = useFoldablePosture();
-  const duoOpen = !bigTablet && (width >= 600 || fold.isUnfolded || fold.isTabletop);
+  // a book-style Android foldable opened flat (Pixel Fold, Galaxy Z Fold): a near-square inner screen. It gets the
+  // Duo layout (map beside Score of the Day), not the iPad one, even though it is iPad-sized (Oliver 5 Dec).
+  const squareFold = Platform.OS === 'android' && Math.min(width, height) >= 600 && Math.max(width, height) / Math.min(width, height) < 1.35 && Math.max(width, height) < 1100;
+  const bigTablet = Math.min(width, height) >= 740 && width >= 740 && !squareFold;
+  const duoOpen = !bigTablet && (width >= 600 || fold.isUnfolded || fold.isTabletop || squareFold);
   const duoFolded = !bigTablet && !duoOpen && height > width && width / height >= 0.6;
   const safe = useSafeAreaInsets();
   const rail = useRailInsets();
@@ -678,7 +681,7 @@ export function TripHome() {
                   topPicks={topPickHotels}
                   onOpenHotel={open}
                   onOpenTrips={() => router.push('/my-trips' as never)}
-                  mode={width > height && !fold.isTabletop ? 'book' : 'half'}
+                  mode={(width > height || squareFold) && !fold.isTabletop ? 'book' : 'half'}
                   gap={fold.foldGap}
                   screenH={height}
                   videos={videos}

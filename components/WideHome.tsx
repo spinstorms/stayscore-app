@@ -540,8 +540,9 @@ export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpen
             <TripPager list={list} idx={idx} onPick={setSel} right={0} />
           </TripMapTile>
         </View>
-        <View style={{ flexDirection: 'row', gap: 14 }}>
-          <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={landscape ? 320 : 340} />
+        {/* Score of the Day stretches to the full height of the flight + check-in column (same size, Oliver 5 Dec) */}
+        <View style={{ flexDirection: 'row', gap: 14, alignItems: 'stretch' }}>
+          <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={landscape ? 320 : 340} stretch />
           {cur && flights.byTrip[cur.id] ? (
             <View style={{ flex: 1, gap: 12 }}>
               <FlightIslandCard hotels={hotels} trip={cur} next={flights.byTrip[cur.id]} onOpen={onOpenTrips} hideRing marginBottom={0} />
@@ -800,7 +801,8 @@ export function DuoHomeTop({ hotels, detailedHotels, trips, topPicks, onOpenHote
   const bookFlight = useNextFlight(trips);
   const bookTrip = bookFlight ? trips.find((tr) => tr.id === bookFlight.tripId) : undefined;
   if (mode === 'book') {
-    const mapH = Math.max(280, Math.round(screenH * 0.44));
+    // the map and Score of the Day sit side by side at exactly the same height (Oliver: always the same size)
+    const mapH = Math.max(280, Math.round(screenH * 0.4));
     return (
       // both halves end level: the flight card grows on the left page, our newest films fill the right page
       <View style={{ flexDirection: 'row', gap: Math.max(16, gap), marginTop: 14, marginBottom: 18, alignItems: 'stretch' }}>
@@ -819,7 +821,7 @@ export function DuoHomeTop({ hotels, detailedHotels, trips, topPicks, onOpenHote
         </View>
         <View style={{ flex: 1 }}>
           <View style={{ flexDirection: 'row' }}>
-            <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={Math.max(240, Math.round(screenH * 0.36))} />
+            <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={mapH} />
           </View>
           <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} squares={3} columns={3} fillWith={topPicks} />
           {videos.some((v) => !v.isShort) ? (
