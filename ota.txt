@@ -218,3 +218,4 @@ Remove rating dates
 2026-12-05T11:39:55Z hotel pages: one scroll with grouped sections (Our stay, Key takeaways, Guest ratings with bars, Critics and awards, Plan your stay, Prices); tabs and top buttons removed, nothing removed
 2026-12-05T11:48:36Z Duo home: trip card now the same height as the hotel card beside it
 2026-12-05T11:53:34Z iPad home: trip card stretches to match the card beside it
+2026-12-05T11:57:22Z hotel pages: new grouped-list design (Our stay, Key takeaways, Guest ratings with bars, Critics and awards) as in the mockups; fewer buttons at the top

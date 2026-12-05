@@ -33,6 +33,7 @@ import { ShareCardModal } from './ShareCardModal';
 import { ShortlistModal } from './ShortlistModal';
 import { InlineVideo } from './video/InlineVideo';
 import { WhenBox } from './WhenBox';
+import { BarRow, Group, LinkRow, TakeawayRow, TextRow, type SectionColors } from './HotelSections';
 import { t } from '../lib/i18n';
 import { RankListModal, rankListFor } from './RankListModal';
 import { PhotoViewerModal } from './PhotoViewerModal';
@@ -302,6 +303,7 @@ export function HotelDetailContent({
         pageBg: '#FAF6F0',
       };
 
+  const secC: SectionColors = { card: sc.card, ink: sc.ink, sub: sc.sub, muted: sc.muted, border: sc.border, orange: sc.orange, isDark };
   const tabletopSplit = isTabletop && !isSidePane;
   // Concept C: unfolded iPhone Duo / Galaxy Z Fold / iPad wide 2-column Magazine Spread
   const insets = useSafeAreaInsets();
@@ -674,7 +676,6 @@ export function HotelDetailContent({
               </Text>
             </View>
 
-            {statPills}
             {verdictBarCard}
 
             <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -685,27 +686,8 @@ export function HotelDetailContent({
               >
                 <Text style={styles.scPrimaryCtaText}>{t('Check Live Prices')}</Text>
               </Pressable>
-              <Pressable
-                style={[styles.scSecondaryCta, { backgroundColor: sc.card, borderColor: sc.border, flex: 0.9 }]}
-                onPress={() => {
-                  lightImpact();
-                  pushToCompare(hotel.id);
-                  router.push('/compare');
-                }}
-                accessibilityRole="button"
-              >
-                <Text style={[styles.scSecondaryCtaText, { color: sc.ink }]}>{t('Compare VS')}</Text>
-              </Pressable>
             </View>
 
-            {quickActionBar}
-            <FeatureTip
-              id="hotel_map"
-              icon="map-outline"
-              pointer="none"
-              title="See it on the map"
-              body="Tap Map to jump to this hotel on the map, with the scores of every hotel around it."
-            />
           </View>
         </View>
       ) : (
@@ -896,54 +878,46 @@ export function HotelDetailContent({
           onOpenHotel={(id) => router.push({ pathname: '/hotel/[id]', params: { id } })}
         />
 
-      {/* Hotel page sections (Dec 2026 redesign): one scroll, grouped like Apple Maps place cards — no tabs, nothing removed */}
-      <View style={{ marginTop: 22, marginBottom: 2, paddingHorizontal: 4 }}>
-        <Text style={[styles.groupHead, { color: sc.ink }]} accessibilityRole="header">{t('Our stay')}</Text>
-        <Text style={[styles.groupSub, { color: sc.sub }]}>{t('Filmed and scored by us')}</Text>
-      </View>
-      {/* First-Hand Uncharted Scorecard */}
-      <View style={styles.sectionCard}>
-        <Text style={styles.sectionEyebrow}>FILMED AND SCORED BY US</Text>
-        <Text style={styles.sectionTitle}>
-          My Uncharted Scorecard{o.personalScoreLabel ? ` (${o.personalScoreLabel})` : ''}
-        </Text>
+      {/* Hotel page sections (Dec 2026 redesign): one scroll of Apple-style grouped lists — no tabs, nothing removed */}
+      <Group title={t('Our stay')} sub={o.firstHand ? t('filmed and scored by us') : undefined} c={secC}>
         {o.firstHand && s ? (
-          <View style={{ marginTop: 10, gap: 10 }}>
-            {s.value != null ? (
-              <ScoreBar label="Value" value={s.value} max={5} suffix=" / 5" color={Colors.accent} whole />
-            ) : null}
-            {s.rooms != null ? (
-              <ScoreBar label="Room Quality" value={s.rooms} max={5} suffix=" / 5" color={Colors.accent} whole />
-            ) : null}
-            {s.grounds != null ? (
-              <ScoreBar label="Vibe / Layout" value={s.grounds} max={5} suffix=" / 5" color={Colors.accent} whole />
-            ) : null}
-            {s.food != null ? (
-              <ScoreBar label="Food" value={s.food} max={5} suffix=" / 5" color={Colors.accent} whole />
-            ) : null}
-            {s.service != null ? (
-              <ScoreBar label="Service" value={s.service} max={5} suffix=" / 5" color={Colors.accent} whole />
-            ) : null}
-          </View>
+          <>
+            {hotel.verdict ? <TextRow c={secC} text={t(hotel.verdict)} /> : null}
+            {([
+              ['Rooms', s.rooms],
+              ['Vibe and layout', s.grounds],
+              ['Food', s.food],
+              ['Service', s.service],
+              ['Value', s.value],
+            ] as [string, number | null | undefined][])
+              .filter(([, v]) => v != null)
+              .map(([k, v]) => (
+                <BarRow key={k} c={secC} label={t(k)} pct={(Number(v) / 5) * 100} value={`${Number(v)}/5`} labelW={92} />
+              ))}
+            {o.opinionGap.narrative ? <TextRow c={secC} muted text={`${t('Where our take differs')}: ${o.opinionGap.narrative}`} /> : null}
+          </>
         ) : (
-          <View style={styles.noticeBox}>
-            <Text style={styles.noticeTitle}>
-              {o.visited
+          <LinkRow
+            c={secC}
+            icon="videocam-outline"
+            iconColor={secC.muted}
+            label={
+              o.visited
                 ? hotel.coverageType === 'Short Tour'
-                  ? 'Short Tour Preview (Unscored)'
-                  : 'Filmed Stay Review (Qualitative Only)'
-                : 'Global Directory — Not Stayed Yet'}
-            </Text>
-            <Text style={styles.noticeText}>
-              {o.visited
-                ? `${BRAND.foundingContributor} filmed this property qualitatively without assigning a numeric scorecard — we never invent scores after the fact.`
-                : `${BRAND.foundingContributor} has not filmed a first-hand stay at ${hotel.name} yet.`}
-            </Text>
-          </View>
+                  ? t('Short tour, not scored')
+                  : t('Filmed, not scored')
+                : t('Not filmed yet')
+            }
+            body={o.visited ? t('We never add a score after the fact.') : t('So this score is from guests and critics only.')}
+            last={!videoUrl}
+          />
         )}
-      </View>
+        {videoUrl ? (
+          <LinkRow c={secC} icon="play-circle" iconColor={secC.orange} label={hotel.coverageType === 'Short Tour' ? t('Watch our short') : t('Watch our stay')} onPress={() => openExternalUrl(videoUrl)} last />
+        ) : null}
+      </Group>
       {videoUrl && !tabletopSplit && !duoSpread ? (
-        <View style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
+        <View style={{ marginTop: 10, borderRadius: 18, overflow: 'hidden' }}>
           <InlineVideo
             url={videoUrl}
             aspect={hotel.coverageType === 'Short Tour' ? 9 / 16 : 16 / 9}
@@ -952,75 +926,11 @@ export function HotelDetailContent({
           />
         </View>
       ) : null}
-      {/* Separated Layer 2: Linked YouTube Video Reviews */}
-      <View style={styles.sectionCard}>
-        <Text style={styles.sectionEyebrow}>DIRECT VIDEO LINKS</Text>
-        <Text style={styles.sectionTitle}>
-          Linked YouTube Video Reviews ({(videoUrl ? 1 : 0) + o.youtubeReviews.length})
-        </Text>
-        <View style={{ marginTop: 10, gap: 10 }}>
-          {videoUrl ? (
-            <Pressable accessibilityRole="button" style={styles.sourceRow} onPress={() => openExternalUrl(videoUrl)}>
-              <Ionicons name="logo-youtube" size={18} color="#DC2626" />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.sourceTitle}>
-                  {BRAND.foundingContributor} ({hotel.coverageType}) ↗
-                </Text>
-                <Text style={styles.sourceBody} numberOfLines={2}>
-                  {t(hotel.verdict)}
-                </Text>
-              </View>
-            </Pressable>
-          ) : null}
-          {o.youtubeReviews.map((yt, idx) => {
-            const unverified = isScoreUnverified(yt);
-            return (
-              <Pressable accessibilityRole="button"
-                key={`${yt.creatorName}-${idx}`}
-                style={styles.sourceRow}
-                onPress={() => openExternalUrl(yt.sourceUrl)}
-              >
-                <Ionicons name="logo-youtube" size={18} color="#DC2626" />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.sourceTitle}>
-                    {yt.creatorName} {yt.sentiment ? `• ${yt.sentiment}` : ''} ↗
-                  </Text>
-                  {yt.takeaway ? <Text style={styles.sourceBody}>{yt.takeaway}</Text> : null}
-                </View>
-                {unverified ? (
-                  <View style={[styles.sourceScorePill, { backgroundColor: '#FEF3C7' }]}>
-                    <Text style={[styles.sourceScoreText, { color: '#92400E' }]}>Unverified Score</Text>
-                  </View>
-                ) : null}
-              </Pressable>
-            );
-          })}
-          {!videoUrl && o.youtubeReviews.length === 0 ? (
-            <Text style={styles.emptyNotice}>
-              No YouTube video reviews linked yet. Creators are never attributed without a direct YouTube link.
-            </Text>
-          ) : null}
-        </View>
-      </View>
       {hotel.standout || hotel.watchOut ? (
-        <>
-      <View style={{ marginTop: 22, marginBottom: 2, paddingHorizontal: 4 }}>
-        <Text style={[styles.groupHead, { color: sc.ink }]} accessibilityRole="header">{t('Key takeaways')}</Text>
-        
-      </View>
-      {hotel.standout ? (
-        <View style={[styles.loveCard, { marginTop: 0, backgroundColor: sc.card, borderColor: sc.border, borderTopColor: '#16A34A' }]}>
-          <Text style={[styles.loveTitle, { color: sc.ink }]}>{t('Why guests love it')}</Text>
-          <Text style={[styles.loveText, { color: sc.sub }]}>{t(hotel.standout)}</Text>
-        </View>
-      ) : null}
-      {hotel.watchOut ? (
-        <View style={[styles.loveCard, { marginTop: 0, backgroundColor: sc.card, borderColor: sc.border, borderTopColor: '#F59E0B' }]}>
-          <Text style={[styles.loveTitle, { color: sc.ink }]}>{t('Know before you book')}</Text>
-          <Text style={[styles.loveText, { color: sc.sub }]}>{t(hotel.watchOut)}</Text>
-        </View>
-      ) : null}
-        </>
+        <Group title={t('Key takeaways')} c={secC}>
+          {hotel.standout ? <TakeawayRow c={secC} icon="heart-outline" color="#0F7A5C" title={o.firstHand ? t('Why go') : t('Why guests love it')} text={t(hotel.standout)} last={!hotel.watchOut} /> : null}
+          {hotel.watchOut ? <TakeawayRow c={secC} icon="alert-circle-outline" color="#B45309" title={t('Know before you book')} text={t(hotel.watchOut)} last /> : null}
+        </Group>
       ) : null}
       {/* Quick Decision Grid: Price, Best Months, Room Tip, Drinking Water, Dining & Status */}
       <View style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
@@ -1226,284 +1136,84 @@ export function HotelDetailContent({
         ) : null}
       </View>
 
-      <View style={{ marginTop: 22, marginBottom: 2, paddingHorizontal: 4 }}>
-        <Text style={[styles.groupHead, { color: sc.ink }]} accessibilityRole="header">{t('Guest ratings')}</Text>
-        <Text style={[styles.groupSub, { color: sc.sub }]}>{t('Every review site we hold, weighted by how many reviews each has')}</Text>
-      </View>
-      {/* Weighting Card */}
-      <View style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
-        <Text style={[styles.sectionEyebrow, { color: sc.deep }]}>TRANSPARENT WEIGHTING</Text>
-        <Text style={[styles.sectionTitle, { color: sc.ink }]}>How This {BRAND.name} % Is Weighted</Text>
-        <Text style={[styles.sectionSub, { color: sc.sub }]}>{o.equationSummary}</Text>
-
-        <View style={styles.weightGrid}>
-          {o.weights.firstHand > 0 ? (
-          <View style={styles.weightBox}>
-            <Text style={styles.weightPct}>{o.weights.firstHand}%</Text>
-            <Text style={styles.weightLbl}>{t("My Stay")}</Text>
-            <Text style={styles.weightVal}>
-              {o.ours100 != null
-                ? o.personalScoreLabel
-                  ? `${o.personalScoreLabel.replace(/ /g, '')} → ${o.ours100}%`
-                  : `${o.ours100}%`
-                : 'Unscored'}
-            </Text>
-          </View>) : null}
-          {o.weights.critics > 0 ? (
-          <View style={styles.weightBox}>
-            <Text style={styles.weightPct}>{o.weights.critics}%</Text>
-            <Text style={styles.weightLbl}>{t("Published Critics")}</Text>
-            <Text style={styles.weightVal}>
-              {o.critic100 != null
-                ? `${o.critic100}%`
-                : o.unverifiedEditorial && o.unverifiedEditorial.length > 0
-                ? 'Unverified'
-                : '—'}
-            </Text>
-          </View>) : null}
-          {o.weights.guests > 0 ? (
-          <View style={styles.weightBox}>
-            <Text style={styles.weightPct}>{o.weights.guests}%</Text>
-            <Text style={styles.weightLbl}>{t("Guests")}</Text>
-            <Text style={styles.weightVal}>
-              {o.guest100 != null
-                ? o.verifiedGuest
-                  ? `${o.verifiedGuest.rating.toFixed(1)}${o.verifiedGuest.scale === 5 ? '★' : `/${o.verifiedGuest.scale}`} → ${o.guest100}%`
-                  : `${o.guest100}%`
-                : 'Live…'}
-            </Text>
-          </View>) : null}
-        </View>
-        {(hotel.verifiedGuest?.licensed as any)?.sources?.length ? (
-          <View style={styles.guestSources}>
-            <Text style={styles.guestSourcesHead}>
-              {t("Guest score")}: {o.guest100}% {t("from")} {fmtNum(Number(hotel.verifiedGuest?.licensed?.reviewCount || 0))} {t("reviews, weighted by how many each source has")}
-            </Text>
-            {((hotel.verifiedGuest?.licensed as any).sources as { name: string; rating: number; scale: number; reviewCount?: number | null }[]).map((s) => (
-              <View key={s.name} style={styles.guestSourceRow}>
-                <Text style={[styles.guestSourceName, { width: 118 }]} numberOfLines={2}>{s.name}</Text>
-                <View style={styles.guestBarTrack}>
-                  <View style={[styles.guestBarFill, { width: `${Math.max(0, Math.min(100, (Number(s.rating) / (s.scale === 5 ? 5 : 10)) * 100))}%` }]} />
-                </View>
-                <View style={{ width: 74, alignItems: 'flex-end' }}>
-                  <Text style={styles.guestSourceVal}>{Number(s.rating).toFixed(1)}/{s.scale === 5 ? 5 : 10}</Text>
-                  {s.reviewCount ? <Text style={{ fontSize: 11.5, color: Colors.inkMuted }}>{fmtNum(Number(s.reviewCount))} {t("reviews")}</Text> : null}
-                </View>
-              </View>
+      {(() => {
+        const srcs = ((hotel.verifiedGuest?.licensed as any)?.sources || []) as { name: string; rating: number; scale: number; reviewCount?: number | null; url?: string }[];
+        const listedSrcs = ((hotel.verifiedGuest?.licensed as any)?.listed || []) as { name: string; rating: number; scale: number; reviewCount?: number | null; url?: string }[];
+        const hasTa = [...srcs, ...listedSrcs].some((x) => /tripadvisor/i.test(x.name));
+        const total = Number(hotel.verifiedGuest?.licensed?.reviewCount || 0);
+        const scaleOf = (x: { scale: number }) => (x.scale === 5 ? 5 : 10);
+        return (
+          <Group title={t('Guest ratings')} sub={total ? `${fmtNum(total)} ${t('reviews')}` : undefined} c={secC}>
+            {o.guest100 != null && total ? (
+              <TextRow c={secC} muted text={`${t('Guest score')} ${o.guest100}%, ${t('weighted by how many reviews each site has')}`} />
+            ) : null}
+            {srcs.map((x) => (
+              <BarRow
+                key={x.name}
+                c={secC}
+                label={x.name}
+                pct={(Number(x.rating) / scaleOf(x)) * 100}
+                value={`${Number(x.rating).toFixed(1)}/${scaleOf(x)}`}
+                note={x.reviewCount ? `${fmtNum(Number(x.reviewCount))} ${t('reviews')}` : undefined}
+                onPress={x.url ? () => openExternalUrl(x.url!) : undefined}
+              />
             ))}
-            {(((hotel.verifiedGuest?.licensed as any)?.listed || []) as { name: string; rating: number; scale: number; reviewCount?: number | null }[]).map((s) => (
-              <View key={`listed-${s.name}`} style={[styles.guestSourceRow, { opacity: 0.7 }]}>
-                <Text style={styles.guestSourceName}>
-                  {s.name} <Text style={{ fontSize: 11 }}>({t('not counted: under 20 reviews')})</Text>
-                </Text>
-                <Text style={styles.guestSourceVal}>
-                  {Number(s.rating).toFixed(1)}/{s.scale === 5 ? 5 : 10}
-                  {s.reviewCount ? ` · ${fmtNum(Number(s.reviewCount))} ${t('reviews')}` : ''}
-                </Text>
-              </View>
+            {listedSrcs.map((x) => (
+              <BarRow
+                key={`l-${x.name}`}
+                c={secC}
+                faded
+                label={x.name}
+                pct={(Number(x.rating) / scaleOf(x)) * 100}
+                value={`${Number(x.rating).toFixed(1)}/${scaleOf(x)}`}
+                note={`${x.reviewCount ? `${fmtNum(Number(x.reviewCount))} ${t('reviews')}, ` : ''}${t('not counted')}`}
+                onPress={x.url ? () => openExternalUrl(x.url!) : undefined}
+              />
             ))}
-          </View>
-        ) : null}
-        {o.unverifiedEditorial && o.unverifiedEditorial.length > 0 ? (
-          <View style={[styles.noticeBox, { marginTop: 10, backgroundColor: '#FFFBEB', borderColor: '#FDE68A' }]}>
-            <Text style={[styles.noticeTitle, { color: '#92400E' }]}>Score Verification Transparency</Text>
-            <Text style={[styles.noticeText, { color: '#92400E' }]}>
-              {o.unverifiedEditorial.map((u) => u.sourceName).join(', ')} awards a points/rating score in their linked review, but the exact figure could not be verified from published text or captions — marked “Score/points awarded — unable to verify exact figure” and excluded from numeric StayOdds calculations.
-            </Text>
-          </View>
-        ) : null}
-      </View>
-      {/* RESTORED: Dual-Mode Consensus & Opinion Gap Card */}
-      <View
-        style={[styles.sectionCard, styles.gapCard, { backgroundColor: sc.card, borderColor: sc.border, borderLeftColor: palette.ring }]}
-      >
-        <View style={styles.gapHeader}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.sectionEyebrow}>OPINION GAP • HYPE VS. REALITY</Text>
-            <Text style={styles.sectionTitle}>{o.opinionGap.title}</Text>
-            <Text style={styles.gapHeadline}>{o.opinionGap.headline}</Text>
-          </View>
-          <View style={styles.deltaBadge}>
-            <Text style={styles.deltaBig}>{o.opinionGap.deltaLabel}</Text>
-            <Text style={styles.deltaSub}>DELTA</Text>
-          </View>
-        </View>
-
-        <View style={{ marginTop: 12, gap: 10 }}>
-          <ScoreBar
-            label={`${o.opinionGap.leftLabel} (${o.opinionGap.leftDisplay})`}
-            value={o.opinionGap.left100 || 0}
-            max={100}
-            suffix="/100"
-            color={Colors.accent}
-          />
-          {o.firstHand && o.critic100 != null ? (
-            <ScoreBar
-              label={`Published Critics (${o.editorialRatings.filter((e) => e.normalized100 != null).map((e) => e.sourceName).join(', ')})`}
-              value={o.critic100}
-              max={100}
-              suffix="/100"
-              color={Colors.amber}
-            />
-          ) : null}
-          <ScoreBar
-            label={`${o.opinionGap.rightLabel} (${o.opinionGap.rightDisplay})`}
-            value={o.opinionGap.right100 || 0}
-            max={100}
-            suffix="/100"
-            color={Colors.teal}
-          />
-        </View>
-
-        {validLiveGoogle ? (
-          <Pressable accessibilityRole="button"
-            style={styles.googleStrip}
-            onPress={() => validLiveGoogle.googleMapsUri && openExternalUrl(validLiveGoogle.googleMapsUri)}
-          >
-            <View style={{ flex: 1, paddingRight: 8 }}>
-              <Text style={styles.googleStripText}>
-                Live Google Rating: {validLiveGoogle.rating.toFixed(1)} ★
-                {validLiveGoogle.reviewCount ? ` (${fmtNum(validLiveGoogle.reviewCount)} reviews)` : ''}
-              </Text>
-              <Text style={[styles.googleAttr, { marginTop: 2, fontWeight: '500' }]}>
-                {liveGoogle?.policyNotice || 'Reviews are not verified by Google.'}
-              </Text>
-            </View>
-            <Text style={styles.googleAttr}>Powered by Google</Text>
-          </Pressable>
-        ) : (
-          <Pressable accessibilityRole="button"
-            style={styles.googleStrip}
-            onPress={() =>
-              openExternalUrl(
-                liveGoogle?.googleMapsUri ||
-                  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${hotel.name} ${hotel.location || hotel.country || ''}`)}`
-              )
-            }
-          >
-            <Text style={styles.googleStripText}>Check live guest reviews on Google Maps ↗</Text>
-            <Text style={styles.googleAttr}>Google Maps</Text>
-          </Pressable>
-        )}
-
-        {/* Tripadvisor, saved from stayodds.com with the date it was checked (no live Tripadvisor calls) */}
-        {ta ? (
-          <Pressable accessibilityRole="button" style={styles.googleStrip} onPress={() => ta.u && openExternalUrl(ta.u)} disabled={!ta.u}>
-            <View style={{ flex: 1, paddingRight: 8 }}>
-              <Text style={styles.googleStripText}>
-                Tripadvisor: {ta.r.toFixed(1)} / 5{ta.n ? ` from ${fmtNum(ta.n)} reviews` : ''}
-              </Text>
-              {ta.k || ta.a?.length ? (
-                <Text style={[styles.googleAttr, { marginTop: 2, fontWeight: '600' }]}>{[ta.k, ...(ta.a || [])].filter(Boolean).join(' · ')}</Text>
-              ) : null}
-              <Text style={[styles.googleAttr, { marginTop: 2, fontWeight: '500' }]}>
-                {ta.n != null && ta.n < 20 ? 'Source: Tripadvisor · shown for information, not counted in the score (under 20 reviews)' : 'Source: Tripadvisor'}
-              </Text>
-            </View>
-            {ta.u ? <Text style={styles.googleAttr}>Read reviews ↗</Text> : null}
-          </Pressable>
-        ) : (
-          <Pressable accessibilityRole="button"
-            style={styles.googleStrip}
-            onPress={() =>
-              openExternalUrl(
-                `https://www.tripadvisor.com/Search?q=${encodeURIComponent(`${hotel.name} ${hotel.location || hotel.country || ''}`)}`
-              )
-            }
-          >
-            <Text style={styles.googleStripText}>Check guest reviews on Tripadvisor ↗</Text>
-            <Text style={styles.googleAttr}>Tripadvisor</Text>
-          </Pressable>
-        )}
-
-        {o.firstHand && o.opinionGap.narrative ? (
-          <Text style={styles.gapNarrative}>
-            <Text style={{ fontWeight: '800' }}>What I Liked &amp; Where My Take Differs: </Text>
-            {o.opinionGap.narrative}
-          </Text>
-        ) : null}
-      </View>
-      <Pressable accessibilityRole="button"
-        onPress={() => openExternalUrl(getTripAdvisorUrl(hotel))}
-        style={{
-          alignSelf: 'flex-start',
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 5,
-          paddingVertical: 7,
-          paddingHorizontal: 12,
-          borderRadius: 999,
-          borderWidth: 1,
-          borderColor: sc.border,
-          backgroundColor: sc.card,
-        }}
-      >
-        <Text style={{ fontSize: 12.5, fontWeight: '700', color: sc.ink }}>Read more on TripAdvisor</Text>
-        <Ionicons name="open-outline" size={13} color={sc.muted} />
-      </Pressable>
-      {/* Our Stay / Critics vs Guests numeric tiles + collapsible formula explainer */}
-      <View style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
-        {gap.left100 != null && gap.right100 != null ? (
-          <View style={styles.gapRow}>
-            <View style={[styles.gapTile, { backgroundColor: isDark ? '#2E251F' : '#FFF7F2' }]}>
-              <Text style={[styles.gapBig, { color: sc.ink }]}>{gap.left100}</Text>
-              <Text style={[styles.gapLbl, { color: sc.muted }]}>{o.firstHand ? 'Our stay' : 'Critics'}</Text>
-            </View>
-            <View style={[styles.gapTile, { backgroundColor: isDark ? '#25292E' : '#F1F5F9' }]}>
-              <Text style={[styles.gapBig, { color: sc.ink }]}>{gap.right100}</Text>
-              <Text style={[styles.gapLbl, { color: sc.muted }]}>{t('Guests')}</Text>
-            </View>
-            <View style={[styles.gapTile, { backgroundColor: isDark ? '#32221A' : '#FFF1E8' }]}>
-              <Text style={[styles.gapBig, { color: sc.deep }]}>
-                {gap.delta100 != null ? (gap.delta100 > 0 ? `+${gap.delta100}` : `${gap.delta100}`.replace('-', '−')) : '—'}
-              </Text>
-              <Text style={[styles.gapLbl, { color: sc.muted }]}>Gap</Text>
-            </View>
-          </View>
-        ) : null}
-        {o.verifiedGuest?.reviewCount ? (
-          <Text style={[styles.gapNote, { color: sc.sub, marginTop: gap.left100 != null ? 10 : 0 }]}>
-            {fmtNum(o.verifiedGuest.reviewCount)} guest reviews rate it {o.verifiedGuest.rating.toFixed(1)}/{o.verifiedGuest.scale}
-            {o.personalScoreLabel ? ` · our filmed stay ${o.personalScoreLabel}` : ''}.
-          </Text>
-        ) : null}
-
-        {/* Collapsible How StayOdds % Is Calculated Explainer */}
-        <View style={[styles.explainerBox, { backgroundColor: isDark ? '#2B2521' : '#FAF6F0', borderColor: sc.border }]}>
-          <Pressable accessibilityRole="button"
-            style={styles.explainerHead}
-            onPress={() => setShowExplainer((prev) => !prev)}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
-              <Ionicons name="help-circle-outline" size={15} color={sc.orange} />
-              <Text style={[styles.explainerHeadText, { color: sc.ink }]}>How is this StayOdds % calculated?</Text>
-            </View>
-            <Ionicons name={showExplainer ? 'chevron-up' : 'chevron-down'} size={15} color={sc.muted} />
-          </Pressable>
-          {showExplainer ? (
-            <View style={styles.explainerBody}>
-              <View style={[styles.explainerEq, { backgroundColor: sc.card, borderColor: sc.border }]}>
+            {!hasTa && ta ? (
+              <BarRow
+                c={secC}
+                faded={ta.n != null && ta.n < 20}
+                label="Tripadvisor"
+                pct={(ta.r / 5) * 100}
+                value={`${ta.r.toFixed(1)}/5`}
+                note={ta.n ? `${fmtNum(ta.n)} ${t('reviews')}${ta.n < 20 ? `, ${t('not counted')}` : ''}` : undefined}
+                onPress={ta.u ? () => openExternalUrl(ta.u!) : undefined}
+              />
+            ) : null}
+            {validLiveGoogle && !srcs.length ? (
+              <BarRow
+                c={secC}
+                label="Google"
+                pct={(validLiveGoogle.rating / 5) * 100}
+                value={`${validLiveGoogle.rating.toFixed(1)}/5`}
+                note={validLiveGoogle.reviewCount ? `${fmtNum(validLiveGoogle.reviewCount)} ${t('reviews')}, live` : t('live')}
+                onPress={validLiveGoogle.googleMapsUri ? () => openExternalUrl(validLiveGoogle.googleMapsUri!) : undefined}
+              />
+            ) : null}
+            {!srcs.length && !validLiveGoogle && !ta ? <TextRow c={secC} muted text={t('Guest scores still coming in.')} /> : null}
+            {ta?.k || ta?.a?.length ? <TextRow c={secC} muted text={`Tripadvisor: ${[ta.k, ...(ta.a || [])].filter(Boolean).join(' · ')}`} /> : null}
+            <LinkRow c={secC} icon="logo-google" label={t('Read reviews on Google Maps')} external onPress={() => openExternalUrl(validLiveGoogle?.googleMapsUri || liveGoogle?.googleMapsUri || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${hotel.name} ${hotel.location || hotel.country || ''}`)}`)} />
+            <LinkRow c={secC} icon="chatbubbles-outline" label={t('Read reviews on Tripadvisor')} external onPress={() => openExternalUrl(ta?.u || getTripAdvisorUrl(hotel))} />
+            <LinkRow c={secC} icon="information-circle-outline" label={t('How the score works')} onPress={() => setShowExplainer((p) => !p)} last={!showExplainer} />
+            {showExplainer ? (
+              <View style={{ paddingBottom: 14, gap: 8 }}>
                 <Text style={[styles.explainerEqText, { color: sc.ink }]}>{o.equationSummary}</Text>
+                {o.weights.firstHand > 0 ? <Text style={[styles.explainerBullet, { color: sc.sub }]}>• {t('Our stay')}: {o.weights.firstHand}% · {o.ours100 != null ? `${o.personalScoreLabel ? `${o.personalScoreLabel.replace(/ /g, '')} → ` : ''}${o.ours100}%` : t('Unscored')}</Text> : null}
+                {o.weights.critics > 0 ? <Text style={[styles.explainerBullet, { color: sc.sub }]}>• {t('Published Critics')}: {o.weights.critics}% · {o.critic100 != null ? `${o.critic100}%` : '—'}</Text> : null}
+                {o.weights.guests > 0 ? <Text style={[styles.explainerBullet, { color: sc.sub }]}>• {t('Guests')}: {o.weights.guests}% · {o.guest100 != null ? `${o.guest100}%` : '—'}</Text> : null}
+                <Text style={[styles.explainerBullet, { color: sc.sub }]}>• {t('Our stay: five categories, each out of 5.')} {t('Critics: only critics with a real published score.')} {t('Guests: every saved guest rating as a % of its maximum, weighted by review count; sites with under 20 reviews are shown but not counted.')}</Text>
+                <Text style={[styles.explainerBullet, { color: sc.sub }]}>• {t('Fixed weights: 40/30/30 with all three, 55/45 with our stay and one other, 35/65 critics and guests, 100% with one source.')}</Text>
+                {o.unverifiedEditorial && o.unverifiedEditorial.length > 0 ? (
+                  <Text style={[styles.explainerBullet, { color: '#92400E' }]}>
+                    • {o.unverifiedEditorial.map((u) => u.sourceName).join(', ')}: {t('a score is mentioned but the exact figure could not be verified, so it is not counted.')}
+                  </Text>
+                ) : null}
               </View>
-              <Text style={[styles.explainerBullet, { color: sc.sub }]}>
-                • <Text style={[styles.explainerStrong, { color: sc.ink }]}>Zero double-counting:</Text> StayOdds % is purely the weighted average of the independent numeric scores above — never inflated or adjusted by hidden bonuses.
-              </Text>
-              <Text style={[styles.explainerBullet, { color: sc.sub }]}>
-                • <Text style={[styles.explainerStrong, { color: sc.ink }]}>My Stay (/25):</Text> Our 5-category stay score (Value, Rooms, Vibe, Food, Service — each out of 5, × 4 for 100%).
-              </Text>
-              <Text style={[styles.explainerBullet, { color: sc.sub }]}>
-                • <Text style={[styles.explainerStrong, { color: sc.ink }]}>Published Critics (/100):</Text> Only critics with a real numeric score. Comments-only reviews (like The Points Guy) and official awards are linked separately without invented numbers.
-              </Text>
-              <Text style={[styles.explainerBullet, { color: sc.sub }]}>
-                • <Text style={[styles.explainerStrong, { color: sc.ink }]}>Guests:</Text> Every saved guest rating (Tripadvisor, Google and verified booking guests) as a % of its maximum, weighted by how many reviews each has.
-              </Text>
-              <Text style={[styles.explainerBullet, { color: sc.sub }]}>
-                • <Text style={[styles.explainerStrong, { color: sc.ink }]}>Fixed weights:</Text> 40/30/30 (all three) • 55/45 (two with our stay) • 35/65 (Critics + Guests) • 100% (one numeric source).
-              </Text>
-            </View>
-          ) : null}
-        </View>
-      </View>
+            ) : null}
+          </Group>
+        );
+      })()}
       {ranks?.area ? (
         <View style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
           <Text style={[styles.rankHeading, { color: sc.orange }]}>{t('How guests rank it')}</Text>
@@ -1563,80 +1273,34 @@ export function HotelDetailContent({
           ) : null}
         </View>
       ) : null}
-      <View style={{ marginTop: 22, marginBottom: 2, paddingHorizontal: 4 }}>
-        <Text style={[styles.groupHead, { color: sc.ink }]} accessibilityRole="header">{t('Critics and awards')}</Text>
-        
-      </View>
-      {/* Separated Layer 1: Official Awards & Editorial Reviews */}
-      <View style={styles.sectionCard}>
-        <Text style={styles.sectionEyebrow}>DIRECTLY SOURCED</Text>
-        <Text style={styles.sectionTitle}>
-          Official Awards &amp; Editorial Reviews ({o.editorialRatings.length + o.officialAwards.length})
-        </Text>
-        {o.editorialRatings.length > 0 || o.officialAwards.length > 0 ? (
-          <View style={{ marginTop: 10, gap: 10 }}>
-            {o.officialAwards.map((aw, idx) => (
-              <Pressable accessibilityRole="button"
-                key={`${aw.label}-${idx}`}
-                style={styles.sourceRow}
-                onPress={() => openExternalUrl(aw.sourceUrl)}
-              >
-                <Ionicons name="ribbon" size={16} color={Colors.amber} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.sourceTitle}>
-                    {aw.label} {aw.year ? `(${aw.year})` : ''} ↗
-                  </Text>
-                  {aw.awardBody ? <Text style={styles.sourceBody}>{aw.awardBody}</Text> : null}
-                </View>
-                <View style={styles.sourceScorePill}>
-                  <Text style={styles.sourceScoreText}>Official Award</Text>
-                </View>
-              </Pressable>
-            ))}
-            {o.editorialRatings.map((item, idx) => {
-              const unverified = isScoreUnverified(item);
-              const isDirectLink = Boolean(item.sourceUrl) && !/isthewaterfree\.com/i.test(item.sourceUrl);
-              const cleanTakeaway = (item.takeaway || '').replace(/\s*\(as listed by isthewaterfree\.com\)/gi, '').trim();
-              const inner = (
-                <>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.sourceTitle}>{item.sourceName}{isDirectLink ? ' ↗' : ''}</Text>
-                    {cleanTakeaway ? <Text style={styles.sourceBody}>{cleanTakeaway}</Text> : null}
-                  </View>
-                  <View style={[styles.sourceScorePill, unverified && { backgroundColor: '#FEF3C7' }]}>
-                    <Text style={[styles.sourceScoreText, unverified && { color: '#92400E' }]}>
-                      {unverified
-                        ? 'Score awarded — unverified'
-                        : item.normalized100 != null
-                        ? item.rawScore || `${item.normalized100}/100`
-                        : isDirectLink
-                        ? 'Review ↗'
-                        : 'Review'}
-                    </Text>
-                  </View>
-                </>
-              );
-              return isDirectLink ? (
-                <Pressable accessibilityRole="button"
-                  key={`${item.sourceName}-${idx}`}
-                  style={styles.sourceRow}
-                  onPress={() => openExternalUrl(item.sourceUrl)}
-                >
-                  {inner}
-                </Pressable>
-              ) : (
-                <View key={`${item.sourceName}-${idx}`} style={styles.sourceRow}>
-                  {inner}
-                </View>
-              );
-            })}
-          </View>
-        ) : (
-          <Text style={styles.emptyNotice}>
-            Zero unlinked critic scores shown. Every editorial rating or official award requires a verified source URL.
-          </Text>
-        )}
-      </View>
+      <Group title={t('Critics and awards')} c={secC}>
+        {o.officialAwards.map((aw, idx) => (
+          <LinkRow key={`aw-${aw.label}-${idx}`} c={secC} icon="ribbon-outline" iconColor="#B45309" label={`${aw.label}${aw.year ? ` (${aw.year})` : ''}`} body={aw.awardBody || undefined} external onPress={aw.sourceUrl ? () => openExternalUrl(aw.sourceUrl) : undefined} />
+        ))}
+        {o.editorialRatings.map((item, idx) => {
+          const unverified = isScoreUnverified(item);
+          const isDirectLink = Boolean(item.sourceUrl) && !/isthewaterfree\.com/i.test(item.sourceUrl);
+          const cleanTakeaway = (item.takeaway || '').replace(/\s*\(as listed by isthewaterfree\.com\)/gi, '').trim();
+          return (
+            <LinkRow
+              key={`ed-${item.sourceName}-${idx}`}
+              c={secC}
+              icon="newspaper-outline"
+              label={item.sourceName}
+              body={cleanTakeaway && !/review\.?$/i.test(cleanTakeaway) ? cleanTakeaway : undefined}
+              right={unverified ? t('Score unverified') : item.normalized100 != null ? item.rawScore || `${item.normalized100}/100` : t('Review')}
+              external
+              onPress={isDirectLink ? () => openExternalUrl(item.sourceUrl) : undefined}
+            />
+          );
+        })}
+        {o.youtubeReviews.map((yt, idx) => (
+          <LinkRow key={`yt-${yt.creatorName}-${idx}`} c={secC} icon="logo-youtube" iconColor="#DC2626" label={`${yt.creatorName}${yt.sentiment ? ` · ${yt.sentiment}` : ''}`} body={yt.takeaway || undefined} right={isScoreUnverified(yt) ? t('Score unverified') : undefined} external onPress={() => openExternalUrl(yt.sourceUrl)} />
+        ))}
+        {o.officialAwards.length + o.editorialRatings.length + o.youtubeReviews.length === 0 ? (
+          <TextRow c={secC} muted last text={t('No critic reviews or awards with a source link yet. We only show ones we can link to.')} />
+        ) : null}
+      </Group>
       <View style={{ marginTop: 22, marginBottom: 2, paddingHorizontal: 4 }}>
         <Text style={[styles.groupHead, { color: sc.ink }]} accessibilityRole="header">{t('Plan your stay')}</Text>
         
