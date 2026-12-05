@@ -45,6 +45,13 @@ export default function HotelDetailRoute() {
               router.push('/compare');
             }}
           />
+          {typeof hotel.lat === 'number' && typeof hotel.lng === 'number' && !(hotel.lat === 0 && hotel.lng === 0) ? (
+            <Stack.Toolbar.Button
+              icon="map"
+              accessibilityLabel="Show on the map"
+              onPress={() => router.navigate({ pathname: '/map', params: { hotel: hotel.id, t: String(Date.now()) } } as never)}
+            />
+          ) : null}
           <Stack.Toolbar.Button
             icon="square.and.arrow.up"
             accessibilityLabel="Share this hotel"

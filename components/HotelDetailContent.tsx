@@ -5,7 +5,7 @@ import { Image } from './SafeImage';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { recordHotelView } from '../lib/recentHotels';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActionSheetIOS, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { pinHotelToWidget, pinnedWidgetHotels, unpinHotelFromWidget } from '../lib/widgetSync';
 import { ScoreRing } from './ScoreRing';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -546,6 +546,168 @@ export function HotelDetailContent({
     </View>
   );
 
+  // One "More" button replaces the row of six buttons: an iOS action sheet (Android: a simple menu)
+  const hasCoords = typeof hotel.lat === 'number' && typeof hotel.lng === 'number' && !(hotel.lat === 0 && hotel.lng === 0);
+  const openMore = () => {
+    lightImpact();
+    const acts: { label: string; run: () => void }[] = [];
+    if (hasCoords) {
+      acts.push({ label: t('Show on map'), run: () => router.navigate({ pathname: '/map', params: { hotel: hotel.id, t: String(Date.now()) } } as never) });
+      acts.push({ label: t('Directions'), run: () => void openDirections(hotel.lat as number, hotel.lng as number, hotel.name) });
+    }
+    acts.push({ label: t('Compare with another hotel'), run: () => { pushToCompare(hotel.id); router.push('/compare'); } });
+    acts.push({ label: saved ? t('Saved to trips…') : t('Save to shortlist'), run: () => { if (!saved) toggleShortlist(hotel.id); setShowShortlistModal(true); } });
+    acts.push({ label: t('Share card'), run: () => setShowShareModal(true) });
+    acts.push({ label: t('Pin to widget'), run: () => void pinToWidget() });
+    acts.push({ label: t('Insights'), run: () => router.push(routes.insights() as never) });
+    if (Platform.OS === 'ios') {
+      ActionSheetIOS.showActionSheetWithOptions(
+        { options: [...acts.map((a) => a.label), t('Cancel')], cancelButtonIndex: acts.length, title: hotel.name },
+        (i) => { if (i < acts.length) acts[i].run(); }
+      );
+    } else {
+      // Android dialogs show at most three buttons: two actions, then "More…" for the next two
+      const page = (from: number): void => {
+        const chunk = acts.slice(from, from + 2).map((a) => ({ text: a.label, onPress: a.run }));
+        const rest = from + 2 < acts.length;
+        Alert.alert(hotel.name, undefined, [...chunk, rest ? { text: t('More…'), onPress: () => page(from + 2) } : { text: t('Cancel'), style: 'cancel' as const }]);
+      };
+      page(0);
+    }
+  };
+  // Scores first: our stay leads only when we filmed and scored it; otherwise the guest scores lead
+  const ourStayGroup = !o.firstHand && !o.visited ? null : (
+    <>
+      <Group title={t('Our stay')} sub={o.firstHand ? t('filmed and scored by us') : undefined} c={secC}>
+        {o.firstHand && s ? (
+          <>
+            {hotel.verdict ? <TextRow c={secC} text={t(hotel.verdict)} /> : null}
+            {([
+              ['Rooms', s.rooms],
+              ['Vibe and layout', s.grounds],
+              ['Food', s.food],
+              ['Service', s.service],
+              ['Value', s.value],
+            ] as [string, number | null | undefined][])
+              .filter(([, v]) => v != null)
+              .map(([k, v]) => (
+                <BarRow key={k} c={secC} label={t(k)} pct={(Number(v) / 5) * 100} value={`${Number(v)}/5`} labelW={92} />
+              ))}
+            {o.opinionGap.narrative ? <TextRow c={secC} muted text={`${t('Where our take differs')}: ${o.opinionGap.narrative}`} /> : null}
+          </>
+        ) : (
+          <LinkRow
+            c={secC}
+            icon="videocam-outline"
+            iconColor={secC.muted}
+            label={
+              o.visited
+                ? hotel.coverageType === 'Short Tour'
+                  ? t('Short tour, not scored')
+                  : t('Filmed, not scored')
+                : t('Not filmed yet')
+            }
+            body={o.visited ? t('We never add a score after the fact.') : t('So this score is from guests and critics only.')}
+            last={!videoUrl}
+          />
+        )}
+        {videoUrl ? (
+          <LinkRow c={secC} icon="play-circle" iconColor={secC.orange} label={hotel.coverageType === 'Short Tour' ? t('Watch our short') : t('Watch our stay')} onPress={() => openExternalUrl(videoUrl)} last />
+        ) : null}
+      </Group>
+      {videoUrl && !tabletopSplit && !duoSpread ? (
+        <View style={{ marginTop: 10, borderRadius: 18, overflow: 'hidden' }}>
+          <InlineVideo
+            url={videoUrl}
+            aspect={hotel.coverageType === 'Short Tour' ? 9 / 16 : 16 / 9}
+            badge={hotel.coverageType === 'Short Tour' ? 'Our short' : 'Our video review'}
+            style={hotel.coverageType === 'Short Tour' ? { maxWidth: 300, alignSelf: 'center' } : undefined}
+          />
+        </View>
+      ) : null}
+    </>
+  );
+  const guestGroup = (
+      (() => {
+        const srcs = ((hotel.verifiedGuest?.licensed as any)?.sources || []) as { name: string; rating: number; scale: number; reviewCount?: number | null; url?: string }[];
+        const listedSrcs = ((hotel.verifiedGuest?.licensed as any)?.listed || []) as { name: string; rating: number; scale: number; reviewCount?: number | null; url?: string }[];
+        const hasTa = [...srcs, ...listedSrcs].some((x) => /tripadvisor/i.test(x.name));
+        const total = Number(hotel.verifiedGuest?.licensed?.reviewCount || 0);
+        const scaleOf = (x: { scale: number }) => (x.scale === 5 ? 5 : 10);
+        return (
+          <Group title={t('Guest ratings')} sub={total ? `${fmtNum(total)} ${t('reviews')}` : undefined} c={secC}>
+            {o.guest100 != null && total ? (
+              <TextRow c={secC} muted text={`${t('Guest score')} ${o.guest100}%, ${t('weighted by how many reviews each site has')}`} />
+            ) : null}
+            {srcs.map((x) => (
+              <BarRow
+                key={x.name}
+                c={secC}
+                label={x.name}
+                pct={(Number(x.rating) / scaleOf(x)) * 100}
+                value={`${Number(x.rating).toFixed(1)}/${scaleOf(x)}`}
+                note={x.reviewCount ? `${fmtNum(Number(x.reviewCount))} ${t('reviews')}` : undefined}
+                onPress={x.url ? () => openExternalUrl(x.url!) : undefined}
+              />
+            ))}
+            {listedSrcs.map((x) => (
+              <BarRow
+                key={`l-${x.name}`}
+                c={secC}
+                faded
+                label={x.name}
+                pct={(Number(x.rating) / scaleOf(x)) * 100}
+                value={`${Number(x.rating).toFixed(1)}/${scaleOf(x)}`}
+                note={`${x.reviewCount ? `${fmtNum(Number(x.reviewCount))} ${t('reviews')}, ` : ''}${t('not counted')}`}
+                onPress={x.url ? () => openExternalUrl(x.url!) : undefined}
+              />
+            ))}
+            {!hasTa && ta ? (
+              <BarRow
+                c={secC}
+                faded={ta.n != null && ta.n < 20}
+                label="Tripadvisor"
+                pct={(ta.r / 5) * 100}
+                value={`${ta.r.toFixed(1)}/5`}
+                note={ta.n ? `${fmtNum(ta.n)} ${t('reviews')}${ta.n < 20 ? `, ${t('not counted')}` : ''}` : undefined}
+                onPress={ta.u ? () => openExternalUrl(ta.u!) : undefined}
+              />
+            ) : null}
+            {validLiveGoogle && !srcs.length ? (
+              <BarRow
+                c={secC}
+                label="Google"
+                pct={(validLiveGoogle.rating / 5) * 100}
+                value={`${validLiveGoogle.rating.toFixed(1)}/5`}
+                note={validLiveGoogle.reviewCount ? `${fmtNum(validLiveGoogle.reviewCount)} ${t('reviews')}, live` : t('live')}
+                onPress={validLiveGoogle.googleMapsUri ? () => openExternalUrl(validLiveGoogle.googleMapsUri!) : undefined}
+              />
+            ) : null}
+            {!srcs.length && !validLiveGoogle && !ta ? <TextRow c={secC} muted text={t('Guest scores still coming in.')} /> : null}
+            {ta?.k || ta?.a?.length ? <TextRow c={secC} muted text={`Tripadvisor: ${[ta.k, ...(ta.a || [])].filter(Boolean).join(' · ')}`} /> : null}
+            <LinkRow c={secC} icon="logo-google" label={t('Read reviews on Google Maps')} external onPress={() => openExternalUrl(validLiveGoogle?.googleMapsUri || liveGoogle?.googleMapsUri || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${hotel.name} ${hotel.location || hotel.country || ''}`)}`)} />
+            <LinkRow c={secC} icon="chatbubbles-outline" label={t('Read reviews on Tripadvisor')} external onPress={() => openExternalUrl(ta?.u || getTripAdvisorUrl(hotel))} />
+            <LinkRow c={secC} icon="information-circle-outline" label={t('How the score works')} onPress={() => setShowExplainer((p) => !p)} last={!showExplainer} />
+            {showExplainer ? (
+              <View style={{ paddingBottom: 14, gap: 8 }}>
+                <Text style={[styles.explainerEqText, { color: sc.ink }]}>{o.equationSummary}</Text>
+                {o.weights.firstHand > 0 ? <Text style={[styles.explainerBullet, { color: sc.sub }]}>• {t('Our stay')}: {o.weights.firstHand}% · {o.ours100 != null ? `${o.personalScoreLabel ? `${o.personalScoreLabel.replace(/ /g, '')} → ` : ''}${o.ours100}%` : t('Unscored')}</Text> : null}
+                {o.weights.critics > 0 ? <Text style={[styles.explainerBullet, { color: sc.sub }]}>• {t('Published Critics')}: {o.weights.critics}% · {o.critic100 != null ? `${o.critic100}%` : '—'}</Text> : null}
+                {o.weights.guests > 0 ? <Text style={[styles.explainerBullet, { color: sc.sub }]}>• {t('Guests')}: {o.weights.guests}% · {o.guest100 != null ? `${o.guest100}%` : '—'}</Text> : null}
+                <Text style={[styles.explainerBullet, { color: sc.sub }]}>• {t('Our stay: five categories, each out of 5.')} {t('Critics: only critics with a real published score.')} {t('Guests: every saved guest rating as a % of its maximum, weighted by review count; sites with under 20 reviews are shown but not counted.')}</Text>
+                <Text style={[styles.explainerBullet, { color: sc.sub }]}>• {t('Fixed weights: 40/30/30 with all three, 55/45 with our stay and one other, 35/65 critics and guests, 100% with one source.')}</Text>
+                {o.unverifiedEditorial && o.unverifiedEditorial.length > 0 ? (
+                  <Text style={[styles.explainerBullet, { color: '#92400E' }]}>
+                    • {o.unverifiedEditorial.map((u) => u.sourceName).join(', ')}: {t('a score is mentioned but the exact figure could not be verified, so it is not counted.')}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+          </Group>
+        );
+      })()
+  );
+
   const scorecardScroll = (
     <ScrollView
       ref={scrollRef}
@@ -879,53 +1041,7 @@ export function HotelDetailContent({
         />
 
       {/* Hotel page sections (Dec 2026 redesign): one scroll of Apple-style grouped lists — no tabs, nothing removed */}
-      <Group title={t('Our stay')} sub={o.firstHand ? t('filmed and scored by us') : undefined} c={secC}>
-        {o.firstHand && s ? (
-          <>
-            {hotel.verdict ? <TextRow c={secC} text={t(hotel.verdict)} /> : null}
-            {([
-              ['Rooms', s.rooms],
-              ['Vibe and layout', s.grounds],
-              ['Food', s.food],
-              ['Service', s.service],
-              ['Value', s.value],
-            ] as [string, number | null | undefined][])
-              .filter(([, v]) => v != null)
-              .map(([k, v]) => (
-                <BarRow key={k} c={secC} label={t(k)} pct={(Number(v) / 5) * 100} value={`${Number(v)}/5`} labelW={92} />
-              ))}
-            {o.opinionGap.narrative ? <TextRow c={secC} muted text={`${t('Where our take differs')}: ${o.opinionGap.narrative}`} /> : null}
-          </>
-        ) : (
-          <LinkRow
-            c={secC}
-            icon="videocam-outline"
-            iconColor={secC.muted}
-            label={
-              o.visited
-                ? hotel.coverageType === 'Short Tour'
-                  ? t('Short tour, not scored')
-                  : t('Filmed, not scored')
-                : t('Not filmed yet')
-            }
-            body={o.visited ? t('We never add a score after the fact.') : t('So this score is from guests and critics only.')}
-            last={!videoUrl}
-          />
-        )}
-        {videoUrl ? (
-          <LinkRow c={secC} icon="play-circle" iconColor={secC.orange} label={hotel.coverageType === 'Short Tour' ? t('Watch our short') : t('Watch our stay')} onPress={() => openExternalUrl(videoUrl)} last />
-        ) : null}
-      </Group>
-      {videoUrl && !tabletopSplit && !duoSpread ? (
-        <View style={{ marginTop: 10, borderRadius: 18, overflow: 'hidden' }}>
-          <InlineVideo
-            url={videoUrl}
-            aspect={hotel.coverageType === 'Short Tour' ? 9 / 16 : 16 / 9}
-            badge={hotel.coverageType === 'Short Tour' ? 'Our short' : 'Our video review'}
-            style={hotel.coverageType === 'Short Tour' ? { maxWidth: 300, alignSelf: 'center' } : undefined}
-          />
-        </View>
-      ) : null}
+      {o.firstHand ? ourStayGroup : guestGroup}
       {hotel.standout || hotel.watchOut ? (
         <Group title={t('Key takeaways')} c={secC}>
           {hotel.standout ? <TakeawayRow c={secC} icon="heart-outline" color="#0F7A5C" title={o.firstHand ? t('Why go') : t('Why guests love it')} text={t(hotel.standout)} last={!hotel.watchOut} /> : null}
@@ -1136,84 +1252,7 @@ export function HotelDetailContent({
         ) : null}
       </View>
 
-      {(() => {
-        const srcs = ((hotel.verifiedGuest?.licensed as any)?.sources || []) as { name: string; rating: number; scale: number; reviewCount?: number | null; url?: string }[];
-        const listedSrcs = ((hotel.verifiedGuest?.licensed as any)?.listed || []) as { name: string; rating: number; scale: number; reviewCount?: number | null; url?: string }[];
-        const hasTa = [...srcs, ...listedSrcs].some((x) => /tripadvisor/i.test(x.name));
-        const total = Number(hotel.verifiedGuest?.licensed?.reviewCount || 0);
-        const scaleOf = (x: { scale: number }) => (x.scale === 5 ? 5 : 10);
-        return (
-          <Group title={t('Guest ratings')} sub={total ? `${fmtNum(total)} ${t('reviews')}` : undefined} c={secC}>
-            {o.guest100 != null && total ? (
-              <TextRow c={secC} muted text={`${t('Guest score')} ${o.guest100}%, ${t('weighted by how many reviews each site has')}`} />
-            ) : null}
-            {srcs.map((x) => (
-              <BarRow
-                key={x.name}
-                c={secC}
-                label={x.name}
-                pct={(Number(x.rating) / scaleOf(x)) * 100}
-                value={`${Number(x.rating).toFixed(1)}/${scaleOf(x)}`}
-                note={x.reviewCount ? `${fmtNum(Number(x.reviewCount))} ${t('reviews')}` : undefined}
-                onPress={x.url ? () => openExternalUrl(x.url!) : undefined}
-              />
-            ))}
-            {listedSrcs.map((x) => (
-              <BarRow
-                key={`l-${x.name}`}
-                c={secC}
-                faded
-                label={x.name}
-                pct={(Number(x.rating) / scaleOf(x)) * 100}
-                value={`${Number(x.rating).toFixed(1)}/${scaleOf(x)}`}
-                note={`${x.reviewCount ? `${fmtNum(Number(x.reviewCount))} ${t('reviews')}, ` : ''}${t('not counted')}`}
-                onPress={x.url ? () => openExternalUrl(x.url!) : undefined}
-              />
-            ))}
-            {!hasTa && ta ? (
-              <BarRow
-                c={secC}
-                faded={ta.n != null && ta.n < 20}
-                label="Tripadvisor"
-                pct={(ta.r / 5) * 100}
-                value={`${ta.r.toFixed(1)}/5`}
-                note={ta.n ? `${fmtNum(ta.n)} ${t('reviews')}${ta.n < 20 ? `, ${t('not counted')}` : ''}` : undefined}
-                onPress={ta.u ? () => openExternalUrl(ta.u!) : undefined}
-              />
-            ) : null}
-            {validLiveGoogle && !srcs.length ? (
-              <BarRow
-                c={secC}
-                label="Google"
-                pct={(validLiveGoogle.rating / 5) * 100}
-                value={`${validLiveGoogle.rating.toFixed(1)}/5`}
-                note={validLiveGoogle.reviewCount ? `${fmtNum(validLiveGoogle.reviewCount)} ${t('reviews')}, live` : t('live')}
-                onPress={validLiveGoogle.googleMapsUri ? () => openExternalUrl(validLiveGoogle.googleMapsUri!) : undefined}
-              />
-            ) : null}
-            {!srcs.length && !validLiveGoogle && !ta ? <TextRow c={secC} muted text={t('Guest scores still coming in.')} /> : null}
-            {ta?.k || ta?.a?.length ? <TextRow c={secC} muted text={`Tripadvisor: ${[ta.k, ...(ta.a || [])].filter(Boolean).join(' · ')}`} /> : null}
-            <LinkRow c={secC} icon="logo-google" label={t('Read reviews on Google Maps')} external onPress={() => openExternalUrl(validLiveGoogle?.googleMapsUri || liveGoogle?.googleMapsUri || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${hotel.name} ${hotel.location || hotel.country || ''}`)}`)} />
-            <LinkRow c={secC} icon="chatbubbles-outline" label={t('Read reviews on Tripadvisor')} external onPress={() => openExternalUrl(ta?.u || getTripAdvisorUrl(hotel))} />
-            <LinkRow c={secC} icon="information-circle-outline" label={t('How the score works')} onPress={() => setShowExplainer((p) => !p)} last={!showExplainer} />
-            {showExplainer ? (
-              <View style={{ paddingBottom: 14, gap: 8 }}>
-                <Text style={[styles.explainerEqText, { color: sc.ink }]}>{o.equationSummary}</Text>
-                {o.weights.firstHand > 0 ? <Text style={[styles.explainerBullet, { color: sc.sub }]}>• {t('Our stay')}: {o.weights.firstHand}% · {o.ours100 != null ? `${o.personalScoreLabel ? `${o.personalScoreLabel.replace(/ /g, '')} → ` : ''}${o.ours100}%` : t('Unscored')}</Text> : null}
-                {o.weights.critics > 0 ? <Text style={[styles.explainerBullet, { color: sc.sub }]}>• {t('Published Critics')}: {o.weights.critics}% · {o.critic100 != null ? `${o.critic100}%` : '—'}</Text> : null}
-                {o.weights.guests > 0 ? <Text style={[styles.explainerBullet, { color: sc.sub }]}>• {t('Guests')}: {o.weights.guests}% · {o.guest100 != null ? `${o.guest100}%` : '—'}</Text> : null}
-                <Text style={[styles.explainerBullet, { color: sc.sub }]}>• {t('Our stay: five categories, each out of 5.')} {t('Critics: only critics with a real published score.')} {t('Guests: every saved guest rating as a % of its maximum, weighted by review count; sites with under 20 reviews are shown but not counted.')}</Text>
-                <Text style={[styles.explainerBullet, { color: sc.sub }]}>• {t('Fixed weights: 40/30/30 with all three, 55/45 with our stay and one other, 35/65 critics and guests, 100% with one source.')}</Text>
-                {o.unverifiedEditorial && o.unverifiedEditorial.length > 0 ? (
-                  <Text style={[styles.explainerBullet, { color: '#92400E' }]}>
-                    • {o.unverifiedEditorial.map((u) => u.sourceName).join(', ')}: {t('a score is mentioned but the exact figure could not be verified, so it is not counted.')}
-                  </Text>
-                ) : null}
-              </View>
-            ) : null}
-          </Group>
-        );
-      })()}
+      {o.firstHand ? guestGroup : ourStayGroup}
       {ranks?.area ? (
         <View style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
           <Text style={[styles.rankHeading, { color: sc.orange }]}>{t('How guests rank it')}</Text>
@@ -1305,7 +1344,10 @@ export function HotelDetailContent({
         <Text style={[styles.groupHead, { color: sc.ink }]} accessibilityRole="header">{t('Plan your stay')}</Text>
         
       </View>
-      {quickActionBar}
+      <Group c={secC}>
+        {hasCoords ? <LinkRow c={secC} icon="map-outline" label={t('Show on map')} onPress={() => { lightImpact(); router.navigate({ pathname: '/map', params: { hotel: hotel.id, t: String(Date.now()) } } as never); }} /> : null}
+        <LinkRow c={secC} icon="ellipsis-horizontal-circle-outline" label={t('More')} right={t('Directions, share card, widget')} onPress={openMore} last />
+      </Group>
       {/* Pre-Loaded Head-to-Head Rival Matchups */}
       {(() => {
         const stop = new Set(['the', 'of', 'and', 'at', 'in', 'by', 'bay', 'beach', 'island', 'resort', 'city', 'north', 'south', 'east', 'west', 'new']);

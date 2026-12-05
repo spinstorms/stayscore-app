@@ -2,9 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
 import { useStayOdds } from '../lib/store';
 import { Fonts, useThemeColors } from '../lib/theme';
+import { Ionicons } from '@expo/vector-icons';
+import { t } from '../lib/i18n';
 
 const HERO_IMG = require('../assets/images/hero/maldives.jpg');
-const BRAND_MARK = require('../assets/images/stayodds-logo-white.png');
+const APP_ICON = require('../assets/images/icon.png');
 
 const subtitlesFor = (count: number) => [
   count ? `${count.toLocaleString('en-GB')} luxury hotels · Real guest odds` : 'Luxury hotels · Real guest odds',
@@ -135,45 +137,27 @@ export function StayOddsSplashOverlay() {
       <View style={styles.meridianH} pointerEvents="none" />
       <View style={styles.meridianV} pointerEvents="none" />
 
-      <Animated.View
-        style={[
-          styles.card,
-          { backgroundColor: sc.cardBg, borderColor: sc.cardBorder, transform: [{ scale }] },
-        ]}
-      >
-        <View style={styles.photoWrap}>
-          <Image source={HERO_IMG} style={styles.photo} resizeMode="cover" />
-          <View style={styles.photoShade} />
-          <View style={styles.photoTopRow}>
-            <View style={styles.brandChip}>
-              <Image source={BRAND_MARK} style={styles.brandIcon} />
-              <Text style={styles.brandChipText}>THE UNCHARTED ITINERARY</Text>
-            </View>
-          </View>
-          <Animated.View style={[styles.scoreBadge, { transform: [{ scale: pulse }] }]}>
-            <Text style={styles.scoreNum}>96%</Text>
-            <Text style={styles.scoreLbl}>STAYODDS</Text>
-          </Animated.View>
+      {/* Option A "Clean compass" (Dec 2026): no photo card, just the brand in the rings */}
+      <Animated.View style={[styles.center, { transform: [{ scale }] }]}>
+        <Image source={APP_ICON} style={styles.appIcon} />
+        <Text style={styles.wordmarkA}>
+          StayOdds<Text style={{ color: sc.orange }}>.</Text>
+        </Text>
+        <Text style={styles.taglineA}>{t('Your Travel Sidekick.')}</Text>
+        <Text style={styles.sublineA} numberOfLines={1}>
+          {SUBTITLES[lineIdx]}
+        </Text>
+        <View style={styles.trackA}>
+          <Animated.View style={[styles.progressFill, { width: barWidth, backgroundColor: sc.orange }]} />
         </View>
-
-        <View style={styles.body}>
-          <Text style={[styles.wordmark, { color: sc.ink }]}>
-            StayOdds<Text style={{ color: sc.orange }}>.</Text>
+        <View style={styles.fromBlock}>
+          <Ionicons name="logo-youtube" size={56} color="#FF0000" />
+          <Text style={styles.fromText}>
+            {t('From')} <Text style={{ fontWeight: '800', color: '#FFF7F0' }}>The Uncharted Itinerary</Text> {t('on YouTube')}
           </Text>
-          <Text style={[styles.tagline, { color: sc.deep }]}>KNOW YOUR ODDS BEFORE YOU BOOK</Text>
-          <Text style={[styles.subline, { color: sc.sub }]} numberOfLines={1}>
-            {SUBTITLES[lineIdx]}
-          </Text>
-
-          <View style={[styles.progressTrack, { backgroundColor: sc.trackBg }]}>
-            <Animated.View style={[styles.progressFill, { width: barWidth, backgroundColor: sc.orange }]} />
-          </View>
         </View>
       </Animated.View>
 
-      <Text style={styles.bottomWatermark} pointerEvents="none">
-        LUXURY HOTEL INTELLIGENCE · REAL RATINGS ONLY
-      </Text>
     </Animated.View>
   );
 }
@@ -274,6 +258,14 @@ const styles = StyleSheet.create({
     letterSpacing: 2.2,
     textAlign: 'center',
   },
+  center: { alignItems: 'center', paddingHorizontal: 12 },
+  appIcon: { width: 84, height: 84, borderRadius: 20, marginBottom: 24 },
+  wordmarkA: { color: '#FFF7F0', fontSize: 50, fontWeight: '900', letterSpacing: -1.6, fontFamily: Fonts.serifBold },
+  taglineA: { marginTop: 10, color: '#FF8A57', fontSize: 20, fontWeight: '700', textAlign: 'center' },
+  sublineA: { marginTop: 8, color: 'rgba(255,240,228,0.8)', fontSize: 15, fontWeight: '600', textAlign: 'center' },
+  trackA: { marginTop: 24, width: 200, height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: 'rgba(255,232,210,0.16)' },
+  fromBlock: { marginTop: 30, alignItems: 'center', gap: 6 },
+  fromText: { color: 'rgba(255,240,228,0.9)', fontSize: 15, textAlign: 'center' },
   card: {
     width: '100%',
     maxWidth: 360,
