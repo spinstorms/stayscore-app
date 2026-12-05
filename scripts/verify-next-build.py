@@ -85,6 +85,7 @@ ITEMS = [
     ('N56b', 'Scores without boxes, rest (Oliver 5 Dec): small/medium hotel widget percentage and the Live Activity photo badge are colour only (apricot on photo, coral on light), name wraps to 2 lines instead of truncating', [('targets/widgets/StayOddsWidgets.swift', r'onPhoto \? Brand\.apricot : Brand\.coral'), ('targets/widgets/StayOddsLiveActivity.swift', r'\.shadow\(color: \.black\.opacity\(0\.7\), radius: 2\)\s*\.padding\(6\)')]),
     ('N57', 'Watch complications stay under WidgetKit archival image limit (build 37 grey placeholders): photos fitted to 36k px, logos to 9k px', [('targets/watch-widgets/StayOddsWatchWidgets.swift', r'photoArea: Double = 36_000'), ('targets/watch-widgets/StayOddsWatchWidgets.swift', r'logoArea: Double = 9_000'), ('targets/watch-widgets/StayOddsWatchWidgets.swift', r'WatchPhotos\.logo\(top\?\.logoKey\)')]),
     ('N58', 'Hotel widget scores as small rings, centred (Oliver 5 Dec): ScoreStat rings replace the full-width score bars', [('targets/widgets/StayOddsWidgets.swift', r'private struct ScoreStat'), ('targets/widgets/StayOddsWidgets.swift', r'func scoreStats\(_ h: WidgetHotelSnapshot, limit: Int\)')]),
+    ('N59', 'Hotel widget location wraps to 2 lines, never "Englefield Green, U…" (Oliver 5 Dec)', [('targets/widgets/StayOddsWidgets.swift', r'N59: two lines, never')]),
     ('N13', 'Store screenshots v3 + header ready to upload', [('promo-artwork/final-v3/app-store-header-3840x1646.png', None), ('promo-artwork/final-v3/iphone-6.9/1.png', None)]),
 ]
 

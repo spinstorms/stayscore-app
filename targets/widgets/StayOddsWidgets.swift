@@ -917,8 +917,9 @@ struct PinnedHotelWidgetView: View {
           Text([h.location, h.country].filter { !$0.isEmpty }.joined(separator: ", "))
             .font(.system(size: 11, weight: .semibold))
             .foregroundStyle(sub)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
+            // N59: two lines, never "Englefield Green, U…" (Oliver 5 Dec)
+            .lineLimit(2).minimumScaleFactor(0.8)
+            .fixedSize(horizontal: false, vertical: true)
         }
       } else {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -930,7 +931,7 @@ struct PinnedHotelWidgetView: View {
           VStack(alignment: .leading, spacing: 1) {
             Text(h.name).font(.system(size: 14, weight: .black)).foregroundStyle(ink).lineLimit(2).minimumScaleFactor(0.7)
             Text([h.location, h.country].filter { !$0.isEmpty }.joined(separator: ", "))
-              .font(.system(size: 11, weight: .semibold)).foregroundStyle(sub).lineLimit(1).minimumScaleFactor(0.7)
+              .font(.system(size: 11, weight: .semibold)).foregroundStyle(sub).lineLimit(2).minimumScaleFactor(0.7)
           }
         }
         // why it scores what it does: guests, critics & awards, our own stay
