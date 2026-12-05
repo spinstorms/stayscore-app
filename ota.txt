@@ -232,3 +232,4 @@ Remove rating dates
 2026-12-05 16:40 Top StayOdds cards: review count and a small +/- StayOdds Gap mark under the %
 2026-12-05 16:50 flights: ignore an arrival time that makes a short flight land next day
 2026-12-05 16:55 Android book foldables get the Duo Home (map beside Score of the Day, same height); iPad Score of the Day matches the trip column
+2026-12-05 17:20 square foldables keep the side-by-side Home when half-folded

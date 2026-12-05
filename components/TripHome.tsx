@@ -681,7 +681,7 @@ export function TripHome() {
                   topPicks={topPickHotels}
                   onOpenHotel={open}
                   onOpenTrips={() => router.push('/my-trips' as never)}
-                  mode={(width > height || squareFold) && !fold.isTabletop ? 'book' : 'half'}
+                  mode={squareFold || (width > height && !fold.isTabletop) ? 'book' : 'half'}  /* a square foldable keeps the side-by-side layout when it is half-folded too: its hinge position can't be told from the screen shape */
                   gap={fold.foldGap}
                   screenH={height}
                   videos={videos}
