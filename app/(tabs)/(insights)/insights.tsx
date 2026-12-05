@@ -1,4 +1,5 @@
 import { fmtNum } from '../../../lib/format';
+import { SmoothShade } from '@/components/SmoothShade';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
@@ -217,11 +218,7 @@ export function InsightsScreen() {
             {d.favourites.slice(0, 3).map((f) => (
               <Pressable key={f.id} onPress={() => open(f.id)} accessibilityRole="button" accessibilityLabel={`${f.name}, ${f.g} out of 100`} style={{ flex: 1, height: twoCol ? 170 : 120, borderRadius: 16, overflow: 'hidden', backgroundColor: '#2A231E', justifyContent: 'flex-end' }}>
                 <Image source={photoFor(f.id)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
-                <View style={StyleSheet.absoluteFill} pointerEvents="none">
-                  {[0, 0, 0.15, 0.55, 0.85].map((o, k) => (
-                    <View key={k} style={{ flex: 1, backgroundColor: `rgba(12,10,8,${o})` }} />
-                  ))}
-                </View>
+                <SmoothShade stops={[[0.0, 0.0], [0.25, 0.0], [0.5, 0.15], [0.75, 0.55], [1.0, 0.85]]} />
                 <View style={{ padding: 9 }}>
                   <Text style={{ color: '#FF8B5E', fontSize: 18, fontWeight: '900' }}>{f.g}</Text>
                   <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' }} numberOfLines={2}>{f.name}</Text>
@@ -439,11 +436,7 @@ export function InsightsScreen() {
               style={{ flexBasis: twoCol ? '31%' : '47%', flexGrow: 1, height: 190, borderRadius: 18, overflow: 'hidden', backgroundColor: '#2A231E', justifyContent: 'flex-end' }}
             >
               <Image source={photoFor(f.id)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
-              <View style={StyleSheet.absoluteFill} pointerEvents="none">
-                {[0.2, 0, 0.1, 0.5, 0.85].map((o, k) => (
-                  <View key={k} style={{ flex: 1, backgroundColor: `rgba(12,10,8,${o})` }} />
-                ))}
-              </View>
+              <SmoothShade stops={[[0.0, 0.2], [0.25, 0.0], [0.5, 0.1], [0.75, 0.5], [1.0, 0.85]]} />
               <View style={{ position: 'absolute', left: 9, top: 9, backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
                 <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>#{i + 1}</Text>
               </View>

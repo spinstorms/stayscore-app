@@ -440,11 +440,7 @@ export function LatestFilms({ hotels, videos, height = 240, fill = false, titleC
             style={{ flex: 1, height: fill ? undefined : height, borderRadius: Platform.OS === 'android' ? 28 : small ? 20 : 24, overflow: 'hidden', backgroundColor: '#1D1916', justifyContent: 'flex-end' }}
           >
             <ExpoImage source={filmPhoto(v, hotels)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
-            <View style={StyleSheet.absoluteFill} pointerEvents="none">
-              {[0.35, 0.1, 0.05, 0.2, 0.55, 0.8].map((o, k) => (
-                <View key={k} style={{ flex: 1, backgroundColor: `rgba(12,10,8,${o})` }} />
-              ))}
-            </View>
+            <SmoothShade stops={[[0.0, 0.35], [0.2, 0.1], [0.4, 0.05], [0.6, 0.2], [0.8, 0.55], [1.0, 0.8]]} />
             <View style={{ position: 'absolute', left: small ? 10 : 16, top: small ? 10 : 14, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#DC2626', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
               <Ionicons name="play" size={12} color="#FFFFFF" />
               <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900', letterSpacing: 0.6 }}>{i === 0 ? t('NEW FILM') : t('FILMED STAY')}</Text>
