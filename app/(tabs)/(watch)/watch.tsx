@@ -11,6 +11,9 @@ import {
   View,
 } from 'react-native';
 import { InlineVideo } from '../../../components/video/InlineVideo';
+import { hotelsInVideo, VideoHotels } from '../../../components/video/VideoHotels';
+import { computeStayOdds } from '../../../lib/scoring';
+import { useRouter } from 'expo-router';
 import { openExternalUrl } from '../../../lib/api';
 import { useAdaptiveLayout } from '../../../lib/layout';
 import { useStayOdds } from '../../../lib/store';
@@ -21,7 +24,8 @@ import { UnchartedHubBar } from '../../../components/UnchartedHubBar';
 import { t } from '../../../lib/i18n';
 
 export function WatchScreen({ embedded = false }: { embedded?: boolean } = {}) {
-  const { videos, shorts, refreshing, refresh } = useStayOdds();
+  const { videos, shorts, hotels, refreshing, refresh } = useStayOdds();
+  const router = useRouter();
   const { isSplitScreen, width: winW, horizontalPadding } = useAdaptiveLayout();
   const { isDark } = useThemeColors();
   const twoCol = isSplitScreen || winW >= 620;
@@ -135,6 +139,7 @@ export function WatchScreen({ embedded = false }: { embedded?: boolean } = {}) {
               {featured.summary?.tldr ? (
                 <Text style={{ color: c.ink, fontSize: 14, lineHeight: 20, marginTop: 4 }} numberOfLines={5}>{featured.summary.tldr}</Text>
               ) : null}
+              <VideoHotels video={featured} hotels={hotels} dark={isDark} />
               <Pressable onPress={() => openExternalUrl(featured.url)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }} accessibilityRole="link">
                 <Ionicons name="logo-youtube" size={15} color="#E11D2E" />
                 <Text style={{ color: c.ink, fontWeight: '800', fontSize: 13 }}>{t('Open on YouTube')} ↗</Text>
@@ -160,7 +165,25 @@ export function WatchScreen({ embedded = false }: { embedded?: boolean } = {}) {
             renderItem={({ item }) => (
               <View style={{ width: 138 }}>
                 <InlineVideo url={item.url} thumbnail={item.thumbnail || item.fallbackThumbnail} aspect={9 / 16} style={{ borderRadius: 16 }} />
-                <Text style={{ fontSize: 12.5, fontWeight: '700', color: c.ink, marginTop: 6, lineHeight: 16 }} numberOfLines={2}>{item.title}</Text>
+                <Text style={{ fontSize: 12.5, fontWeight: '700', color: c.ink, marginTop: 6, lineHeight: 16 }} numberOfLines={4} adjustsFontSizeToFit minimumFontScale={0.9}>{item.title}</Text>
+                {(() => {
+                  // the hotel in this Short and its score, one tap to its page (Oliver 5 Dec)
+                  const h = hotelsInVideo(item, hotels)[0];
+                  if (!h) return null;
+                  const odds = computeStayOdds(h).greatStayOdds;
+                  return (
+                    <Pressable
+                      onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: h.id } })}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${h.name}${odds != null ? `, StayOdds ${odds} percent` : ''}. Open hotel`}
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 5, backgroundColor: c.soft, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 5 }}
+                    >
+                      {odds != null ? <Text style={{ color: c.coral, fontSize: 15, fontWeight: '900' }}>{odds}%</Text> : null}
+                      <Text style={{ color: c.ink, fontSize: 12, fontWeight: '800', flex: 1 }} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.92}>{h.name.split(',')[0]}</Text>
+                      <Ionicons name="chevron-forward" size={13} color={c.sub} />
+                    </Pressable>
+                  );
+                })()}
               </View>
             )}
           />
@@ -183,6 +206,7 @@ export function WatchScreen({ embedded = false }: { embedded?: boolean } = {}) {
                   {v.summary?.tldr ? (
                     <Text style={{ color: c.sub, fontSize: 13, lineHeight: 18, marginTop: 2 }} numberOfLines={2}>{v.summary.tldr}</Text>
                   ) : null}
+                  <VideoHotels video={v} hotels={hotels} dark={isDark} />
                 </View>
               </View>
             ))}
