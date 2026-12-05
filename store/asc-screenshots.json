@@ -1,7 +1,10 @@
 {
-  "mode": "status",
-  "version": "1.3.0",
+  "mode": "ppo",
+  "experimentName": "New screenshots Dec 2026",
+  "traffic": 50,
+  "submit": false,
   "sets": {
-    "APP_IPHONE_67": "promo-artwork/final-v3/iphone-6.9"
+    "APP_IPHONE_DUO": "store/ppo/duo",
+    "APP_IPHONE_67": "store/ppo/iphone"
   }
 }

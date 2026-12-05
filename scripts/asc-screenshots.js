@@ -32,6 +32,29 @@ async function api(method, p, body) {
   return t ? JSON.parse(t) : {};
 }
 
+async function fillSet(set, type, dir, locale) {
+  const files = fs.readdirSync(dir).filter((f) => /\.(png|jpe?g)$/i.test(f)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  const old = (await api('GET', `/v1/appScreenshotSets/${set.id}/appScreenshots`)).data;
+  for (const o of old) await api('DELETE', `/v1/appScreenshots/${o.id}`);
+  const ids = [];
+  for (const f of files) {
+    const buf = fs.readFileSync(path.join(dir, f));
+    const name = `stayodds-${type.toLowerCase()}-${f}`;
+    const shot = (await api('POST', '/v1/appScreenshots', { data: { type: 'appScreenshots', attributes: { fileName: name, fileSize: buf.length }, relationships: { appScreenshotSet: { data: { type: 'appScreenshotSets', id: set.id } } } } })).data;
+    for (const op of shot.attributes.uploadOperations) {
+      const part = buf.subarray(op.offset, op.offset + op.length);
+      const headers = Object.fromEntries((op.requestHeaders || []).map((h) => [h.name, h.value]));
+      const r = await fetch(op.url, { method: op.method, headers, body: part });
+      if (!r.ok) throw new Error(`upload part ${f} -> ${r.status}`);
+    }
+    const md5 = crypto.createHash('md5').update(buf).digest('hex');
+    await api('PATCH', `/v1/appScreenshots/${shot.id}`, { data: { type: 'appScreenshots', id: shot.id, attributes: { uploaded: true, sourceFileChecksum: md5 } } });
+    ids.push(shot.id);
+    console.log(`  ${locale} ${type} uploaded ${f}`);
+  }
+  await api('PATCH', `/v1/appScreenshotSets/${set.id}/relationships/appScreenshots`, { data: ids.map((id) => ({ type: 'appScreenshots', id })) });
+}
+
 async function main() {
   const app = (await api('GET', `/v1/apps?filter[bundleId]=${BUNDLE}`)).data[0];
   console.log('app', app.id, app.attributes.name);
@@ -51,6 +74,50 @@ async function main() {
         const prev = (await api('GET', `/v1/appStoreVersionLocalizations/${l.id}/appPreviewSets`)).data;
         for (const s of prev) console.log(`  ${v.attributes.versionString} ${l.attributes.locale} PREVIEW ${s.attributes.previewType}`);
       }
+    }
+    return;
+  }
+
+
+  if (cfg.mode === 'ppo') {
+    // Product page test with one treatment holding the new screenshots; no new app build needed.
+    console.log('primary locale', app.attributes.primaryLocale);
+    let exp = (await api('GET', `/v1/apps/${app.id}/appStoreVersionExperimentsV2?limit=20`)).data.find((e) => e.attributes.name === cfg.experimentName);
+    if (!exp) {
+      exp = (await api('POST', '/v2/appStoreVersionExperiments', { data: { type: 'appStoreVersionExperiments', attributes: { name: cfg.experimentName, platform: 'IOS', trafficProportion: cfg.traffic || 50 }, relationships: { app: { data: { type: 'apps', id: app.id } } } } })).data;
+      console.log('created test', exp.id);
+    } else console.log('test exists', exp.id, exp.attributes.state);
+    let tr = (await api('GET', `/v2/appStoreVersionExperiments/${exp.id}/appStoreVersionExperimentTreatments`)).data[0];
+    if (!tr) tr = (await api('POST', '/v1/appStoreVersionExperimentTreatments', { data: { type: 'appStoreVersionExperimentTreatments', attributes: { name: 'New screenshots' }, relationships: { appStoreVersionExperimentV2: { data: { type: 'appStoreVersionExperiments', id: exp.id } } } } })).data;
+    console.log('treatment', tr.id);
+    let tlocs = (await api('GET', `/v1/appStoreVersionExperimentTreatments/${tr.id}/appStoreVersionExperimentTreatmentLocalizations`)).data;
+    for (const loc of cfg.locales || [app.attributes.primaryLocale]) {
+      if (!tlocs.find((x) => x.attributes.locale === loc)) {
+        tlocs.push((await api('POST', '/v1/appStoreVersionExperimentTreatmentLocalizations', { data: { type: 'appStoreVersionExperimentTreatmentLocalizations', attributes: { locale: loc }, relationships: { appStoreVersionExperimentTreatment: { data: { type: 'appStoreVersionExperimentTreatments', id: tr.id } } } } })).data);
+      }
+    }
+    for (const l of tlocs) {
+      console.log('treatment locale', l.attributes.locale);
+      for (const [type, dir] of Object.entries(cfg.sets)) {
+        const sets = (await api('GET', `/v1/appStoreVersionExperimentTreatmentLocalizations/${l.id}/appScreenshotSets`)).data;
+        let set = sets.find((s) => s.attributes.screenshotDisplayType === type);
+        if (!set) set = (await api('POST', '/v1/appScreenshotSets', { data: { type: 'appScreenshotSets', attributes: { screenshotDisplayType: type }, relationships: { appStoreVersionExperimentTreatmentLocalization: { data: { type: 'appStoreVersionExperimentTreatmentLocalizations', id: l.id } } } } })).data;
+        await fillSet(set, type, dir, l.attributes.locale);
+      }
+    }
+    await new Promise((r) => setTimeout(r, 40000));
+    for (const l of tlocs) {
+      const sets = (await api('GET', `/v1/appStoreVersionExperimentTreatmentLocalizations/${l.id}/appScreenshotSets`)).data;
+      for (const s of sets) {
+        const shots = (await api('GET', `/v1/appScreenshotSets/${s.id}/appScreenshots`)).data;
+        console.log(`  ${l.attributes.locale} ${s.attributes.screenshotDisplayType}: ${shots.map((x) => `${x.attributes.imageAsset?.width}x${x.attributes.imageAsset?.height}:${x.attributes.assetDeliveryState?.state}`).join(', ')}`);
+      }
+    }
+    if (cfg.submit) {
+      const rs = (await api('POST', '/v1/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: app.id } } } } })).data;
+      await api('POST', '/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: { data: { type: 'reviewSubmissions', id: rs.id } }, appStoreVersionExperimentV2: { data: { type: 'appStoreVersionExperiments', id: exp.id } } } } });
+      await api('PATCH', `/v1/reviewSubmissions/${rs.id}`, { data: { type: 'reviewSubmissions', id: rs.id, attributes: { submitted: true } } });
+      console.log('submitted for review', rs.id);
     }
     return;
   }
