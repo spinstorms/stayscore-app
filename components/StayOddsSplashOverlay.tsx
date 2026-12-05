@@ -34,6 +34,7 @@ export function StayOddsSplashOverlay() {
   const progress = useRef(new Animated.Value(0.08)).current;
   const pulse = useRef(new Animated.Value(1)).current;
   const exitedRef = useRef(false);
+  const stopRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     Animated.spring(scale, {
@@ -61,6 +62,11 @@ export function StayOddsSplashOverlay() {
     const beatTimer = setTimeout(() => setMinBeatDone(true), 850);
     const capTimer = setTimeout(() => setHardCapDone(true), 2600);
     const lineTimer = setInterval(() => setLineIdx((i) => (i + 1) % SUBTITLES.length), 1050);
+    // the overlay stays in the tree after it fades out (it just draws nothing), so stop its timer and pulse then
+    stopRef.current = () => {
+      pulseLoop.stop();
+      clearInterval(lineTimer);
+    };
 
     return () => {
       pulseLoop.stop();
@@ -93,7 +99,10 @@ export function StayOddsSplashOverlay() {
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
-    ]).start(() => setMounted(false));
+    ]).start(() => {
+      stopRef.current?.();
+      setMounted(false);
+    });
   }, [ready, opacity, scale, progress]);
 
   if (!mounted) return null;

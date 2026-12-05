@@ -51,6 +51,22 @@ const SQ = 50;
 const TIP = 6;
 const cache = new Map<string, LogoPinIcon>();
 const fails = new Map<string, number>();
+/**
+ * How many screens currently show each picture. Pictures are native images whose size counts against the app's
+ * JavaScript memory, so the cache is capped (Dec 2026 iPad crash after ~75 min on the map): once it holds more
+ * than MAX_CACHED, the oldest pictures that no open map is showing are dropped (and drawn again if needed).
+ */
+const inUse = new Map<string, number>();
+const MAX_CACHED = 240;
+function trimCache() {
+  if (cache.size <= MAX_CACHED) return;
+  for (const k of cache.keys()) {
+    if (cache.size <= MAX_CACHED) break;
+    if (inUse.get(k)) continue;
+    cache.delete(k);
+    fails.delete(k);
+  }
+}
 const keyOf = (i: LogoPinItem) => [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0].join('|');
 
 function shortName(name: string): string {
@@ -143,6 +159,7 @@ export function useLogoPinIcons(items: LogoPinItem[], enabled = true): { icons: 
       const img = await ExpoImage.loadAsync(uri.startsWith('file://') ? uri : `file://${uri}`);
       // the tip's point is at the bottom of the plate, PAD above the picture's lower edge
       cache.set(k, { ref: img, anchor: { x: 0.5, y: FULL_SIZE && h > 0 ? Math.min(1, (h - PAD) / h) : 1 }, w, h });
+      trimCache();
     } catch {
       // leave it to the normal % pill, and try again a little later (up to 3 times) rather than giving up for good
       const n = (fails.get(k) || 0) + 1;
@@ -154,6 +171,20 @@ export function useLogoPinIcons(items: LogoPinItem[], enabled = true): { icons: 
       bump((n) => n + 1);
     }
   }, []);
+
+  // mark this screen's pictures as in use, so trimming never drops one that is on a map right now
+  useEffect(() => {
+    const keys = wanted.map(keyOf);
+    keys.forEach((k) => inUse.set(k, (inUse.get(k) || 0) + 1));
+    trimCache();
+    return () => {
+      keys.forEach((k) => {
+        const n = (inUse.get(k) || 1) - 1;
+        if (n > 0) inUse.set(k, n);
+        else inUse.delete(k);
+      });
+    };
+  }, [wanted]);
 
   const icons: Record<string, LogoPinIcon> = {};
   for (const i of wanted) {
