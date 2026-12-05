@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Image as ExpoImage } from 'expo-image';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
@@ -102,26 +103,42 @@ export function TextRow({ c, text, last, muted }: { c: SectionColors; text: stri
  *  with its mark, score and review count. No bars across the screen, no rings. */
 export type GuestSite = { name: string; rating: number; scale: number; reviewCount?: number | null; url?: string | null; faded?: boolean; live?: boolean };
 
-const SITE_MARKS: { re: RegExp; mark: string; bg: string; fg: string; border?: boolean }[] = [
-  { re: /tripadvisor/i, mark: 'T', bg: '#34E0A1', fg: '#0B3B2A' },
-  { re: /google/i, mark: 'G', bg: '#FFFFFF', fg: '#4285F4', border: true },
-  { re: /booking/i, mark: 'B.', bg: '#003580', fg: '#FFFFFF' },
-  { re: /hotels\.com/i, mark: 'H', bg: '#D32F2F', fg: '#FFFFFF' },
-  { re: /expedia/i, mark: 'E', bg: '#FFC94D', fg: '#1B1B3A' },
+// Real site logos (each site's own icon, served by Google's favicon service, so none of our bandwidth); the coloured
+// letter underneath shows until it loads or if it can't. "Verified booking guests" is checked before Booking.com.
+const SITE_MARKS: { re: RegExp; mark: string; bg: string; fg: string; domain?: string }[] = [
   { re: /verified|nuit|licen/i, mark: '✓', bg: '#1F7A4D', fg: '#FFFFFF' },
-  { re: /agoda/i, mark: 'A', bg: '#5C2D91', fg: '#FFFFFF' },
-  { re: /trip\.com/i, mark: 'T', bg: '#287DFA', fg: '#FFFFFF' },
-  { re: /priceline/i, mark: 'P', bg: '#0068EF', fg: '#FFFFFF' },
-  { re: /kayak/i, mark: 'K', bg: '#FF690F', fg: '#FFFFFF' },
+  { re: /tripadvisor/i, mark: 'T', bg: '#34E0A1', fg: '#0B3B2A', domain: 'tripadvisor.com' },
+  { re: /google/i, mark: 'G', bg: '#FFFFFF', fg: '#4285F4', domain: 'google.com' },
+  { re: /booking\.com|^booking$/i, mark: 'B.', bg: '#003580', fg: '#FFFFFF', domain: 'booking.com' },
+  { re: /hotels\.com/i, mark: 'H', bg: '#D32F2F', fg: '#FFFFFF', domain: 'hotels.com' },
+  { re: /expedia/i, mark: 'E', bg: '#FFC94D', fg: '#1B1B3A', domain: 'expedia.com' },
+  { re: /agoda/i, mark: 'A', bg: '#5C2D91', fg: '#FFFFFF', domain: 'agoda.com' },
+  { re: /trip\.com/i, mark: 'T', bg: '#287DFA', fg: '#FFFFFF', domain: 'trip.com' },
+  { re: /priceline/i, mark: 'P', bg: '#0068EF', fg: '#FFFFFF', domain: 'priceline.com' },
+  { re: /kayak/i, mark: 'K', bg: '#FF690F', fg: '#FFFFFF', domain: 'kayak.com' },
+  { re: /yelp/i, mark: 'Y', bg: '#D32323', fg: '#FFFFFF', domain: 'yelp.com' },
 ];
 function siteMark(name: string) {
   return SITE_MARKS.find((m) => m.re.test(name)) || { mark: name.replace(/[^A-Za-z]/g, '').slice(0, 1).toUpperCase() || '•', bg: '#6B6157', fg: '#FFFFFF' };
 }
 function Mark({ name, size }: { name: string; size: number }) {
-  const m = siteMark(name) as { mark: string; bg: string; fg: string; border?: boolean };
+  const m = siteMark(name) as { mark: string; bg: string; fg: string; domain?: string };
+  const [failed, setFailed] = React.useState(false);
+  const logo = m.domain && !failed;
   return (
-    <View style={{ width: size, height: size, borderRadius: size * 0.28, backgroundColor: m.bg, alignItems: 'center', justifyContent: 'center', borderWidth: m.border ? StyleSheet.hairlineWidth : 0, borderColor: '#D9D2C8' }}>
-      <Text style={{ color: m.fg, fontWeight: '800', fontSize: size * (m.mark.length > 1 ? 0.34 : 0.42) }} allowFontScaling={false}>{m.mark}</Text>
+    <View style={{ width: size, height: size, borderRadius: size * 0.28, backgroundColor: logo ? '#FFFFFF' : m.bg, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      {logo ? (
+        <ExpoImage
+          source={{ uri: `https://www.google.com/s2/favicons?domain=${m.domain}&sz=128` }}
+          style={{ width: size * 0.78, height: size * 0.78 }}
+          contentFit="contain"
+          cachePolicy="disk"
+          onError={() => setFailed(true)}
+          accessibilityIgnoresInvertColors
+        />
+      ) : (
+        <Text style={{ color: m.fg, fontWeight: '800', fontSize: size * (m.mark.length > 1 ? 0.34 : 0.42) }} allowFontScaling={false}>{m.mark}</Text>
+      )}
     </View>
   );
 }

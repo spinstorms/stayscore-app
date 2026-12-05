@@ -238,3 +238,4 @@ Remove rating dates
 2026-12-05 19:15 Guest ratings: guest % with an agreement strip and one tile per site (mark, score, reviews); replaces the bars
 2026-12-05 19:16 Guest ratings design E (retry after type fix)
 2026-12-05 19:26 trip map: long trips (Japan) no longer slide the camera to Antarctica
+2026-12-05 19:29 guest ratings: real site logos; Verified guests no longer shows the Booking.com mark
