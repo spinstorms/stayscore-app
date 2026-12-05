@@ -208,3 +208,4 @@ Remove rating dates
 2026-12-04 23:50 iPad/iPhone trip globe: a trip spanning half the world (London → Maldives) now opens on the route instead of North America (MapKit dropped an over-wide camera); the map re-aims at the trip each time Trips is opened; Bali flight labels no longer pile up.
 
 2026-12-05 01:30 Map pins without a brand logo show the hotel's name (e.g. Library Samui) instead of the stop number
+2026-12-05 02:11 Sharper hotel brand logos in the app (29 brands incl. Capella, St. Regis, Aman, Fairmont, Mandarin Oriental, Taj)
