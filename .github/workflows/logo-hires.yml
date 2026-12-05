@@ -14,7 +14,7 @@ on:
         default: ""
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   find:
@@ -27,7 +27,10 @@ jobs:
           python-version: "3.12"
       - run: pip install pillow
       - run: python scripts/logos/find_hires_logos.py ${{ github.event.inputs.slugs }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: logo-candidates
-          path: logo-candidates/
+      - name: Put the candidates on the logo-candidates branch (review only, never merged)
+        run: |
+          cd logo-candidates
+          git init -q -b logo-candidates
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git add -A && git commit -qm "Logo candidates for review"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" logo-candidates
