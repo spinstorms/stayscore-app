@@ -151,7 +151,11 @@ export function StayOddsSplashOverlay() {
           <Animated.View style={[styles.progressFill, { width: barWidth, backgroundColor: sc.orange }]} />
         </View>
         <View style={styles.fromBlock}>
-          <Ionicons name="logo-youtube" size={56} color="#FF0000" />
+          {/* white behind the glyph so the play triangle is white, not the background */}
+          <View style={styles.ytWrap}>
+            <View style={styles.ytWhite} />
+            <Ionicons name="logo-youtube" size={56} color="#FF0000" />
+          </View>
           <Text style={styles.fromText}>
             {t('From')} <Text style={{ fontWeight: '800', color: '#FFF7F0' }}>The Uncharted Itinerary</Text> {t('on YouTube')}
           </Text>
@@ -265,6 +269,8 @@ const styles = StyleSheet.create({
   sublineA: { marginTop: 8, color: 'rgba(255,240,228,0.8)', fontSize: 15, fontWeight: '600', textAlign: 'center' },
   trackA: { marginTop: 24, width: 200, height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: 'rgba(255,232,210,0.16)' },
   fromBlock: { marginTop: 30, alignItems: 'center', gap: 6 },
+  ytWrap: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
+  ytWhite: { position: 'absolute', width: 22, height: 20, top: 18, left: 18, backgroundColor: '#FFFFFF' },
   fromText: { color: 'rgba(255,240,228,0.9)', fontSize: 15, textAlign: 'center' },
   card: {
     width: '100%',
