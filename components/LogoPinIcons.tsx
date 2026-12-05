@@ -85,7 +85,7 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
           ) : (
             // no brand logo: the name on up to two lines ("Old / Rectory"), shrinking to fit, never cut to "The Ol"
             <Text style={styles.sqName} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>
-              {item.num ?? shortName(item.name).replace(/^(the|hotel)\s+/i, '')}
+              {shortName(item.name).replace(/^(the|hotel)\s+/i, '')}
             </Text>
           )}
           {item.pct != null ? <Text style={styles.sqPct}>{item.pct}%</Text> : null}
