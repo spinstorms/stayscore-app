@@ -429,7 +429,7 @@ export function HotelDetailContent({
   // Verdict card: the hotel's brand logo, the StayOdds Gap (do guests agree with critics / our stay?), and the
   // sources behind the score with their own logos. With only one source the tile would just repeat the big %,
   // so the card carries the key takeaways instead (and they aren't repeated further down).
-  const gap = gapInfo(hotel);
+  const sGap = gapInfo(hotel);
   const guestLogoNames = ((((hotel.verifiedGuest?.licensed as any)?.sources || []) as { name: string }[]).map((x) => x.name)).filter(Boolean);
   const verdictTiles = [
     ...(o.guest100 != null ? [{ key: 'g', icon: 'people-outline' as const, value: `${Math.round(o.guest100)}%`, label: t('Guests'), logos: guestLogoNames.length ? guestLogoNames : undefined }] : []),
@@ -444,14 +444,14 @@ export function HotelDetailContent({
         {hotel.brand ? <BrandPlate brand={hotel.brand} height={20} maxWidth={110} /> : null}
       </View>
       <Text style={[styles.scVerdictCopy, { color: sc.sub }]}>{t(verdict)}</Text>
-      {gap ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, padding: 10, borderRadius: 14, backgroundColor: isDark ? (gap.tone === 'up' ? '#14352A' : gap.tone === 'down' ? '#3A2A12' : '#2D2722') : gap.tone === 'up' ? '#E7F6EE' : gap.tone === 'down' ? '#FFF1DB' : '#F7F3EE' }}>
-          <Text style={{ fontSize: 22, fontWeight: '900', color: isDark ? (gap.tone === 'up' ? '#5EE0A8' : gap.tone === 'down' ? '#FFB45C' : sc.ink) : gap.tone === 'up' ? '#0F6E4E' : gap.tone === 'down' ? '#8A4B0A' : sc.ink }}>
-            {gap.tone === 'eq' ? '=' : `${gap.guestsMinus > 0 ? '+' : '−'}${Math.abs(Math.round(gap.guestsMinus))}`}
+      {sGap ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, padding: 10, borderRadius: 14, backgroundColor: isDark ? (sGap.tone === 'up' ? '#14352A' : sGap.tone === 'down' ? '#3A2A12' : '#2D2722') : sGap.tone === 'up' ? '#E7F6EE' : sGap.tone === 'down' ? '#FFF1DB' : '#F7F3EE' }}>
+          <Text style={{ fontSize: 22, fontWeight: '900', color: isDark ? (sGap.tone === 'up' ? '#5EE0A8' : sGap.tone === 'down' ? '#FFB45C' : sc.ink) : sGap.tone === 'up' ? '#0F6E4E' : sGap.tone === 'down' ? '#8A4B0A' : sc.ink }}>
+            {sGap.tone === 'eq' ? '=' : `${sGap.guestsMinus > 0 ? '+' : '−'}${Math.abs(Math.round(sGap.guestsMinus))}`}
           </Text>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 14, fontWeight: '800', color: sc.ink }}>{gap.tone === 'eq' ? (gap.vs === 'our stay' ? t('Guests agree with our stay') : t('Guests agree with critics')) : gap.text}</Text>
-            <Text style={{ fontSize: 12.5, color: sc.sub }}>{`${gap.vs === 'our stay' ? t('Our stay') : t('Critics')} ${gap.other100} · ${t('Guests')} ${gap.guests100}`}</Text>
+            <Text style={{ fontSize: 14, fontWeight: '800', color: sc.ink }}>{sGap.tone === 'eq' ? (sGap.vs === 'our stay' ? t('Guests agree with our stay') : t('Guests agree with critics')) : sGap.text}</Text>
+            <Text style={{ fontSize: 12.5, color: sc.sub }}>{`${sGap.vs === 'our stay' ? t('Our stay') : t('Critics')} ${sGap.other100} · ${t('Guests')} ${sGap.guests100}`}</Text>
           </View>
         </View>
       ) : null}
