@@ -42,12 +42,16 @@ export function TripSpotlightCarousel({
   hotels,
   fallbackHotel,
   onOpen,
+  height,
 }: {
   trips: Item[];
   hotels: Hotel[];
   fallbackHotel?: Hotel;
   onOpen: (tripId?: string) => void;
+  /** Fixed height, so the card lines up exactly with the card beside it */
+  height?: number;
 }) {
+  const hStyle = height ? { height, minHeight: height } : null;
   const [w, setW] = useState(0);
   const [page, setPage] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setW(Math.round(e.nativeEvent.layout.width));
@@ -65,7 +69,7 @@ export function TripSpotlightCarousel({
       <Pressable
         key={item?.trip.id ?? 'empty'}
         onPress={() => onOpen(item?.trip.id)}
-        style={[styles.card, w ? { width: w } : null]}
+        style={[styles.card, hStyle, w ? { width: w } : null]}
         accessibilityRole="button"
         accessibilityLabel={item ? `${item.trip.name}. ${route}` : t('Trip Planner')}
       >
@@ -105,13 +109,13 @@ export function TripSpotlightCarousel({
 
   if (!many) {
     return (
-      <View onLayout={onLayout} style={styles.wrap}>
+      <View onLayout={onLayout} style={[styles.wrap, hStyle]}>
         {card(trips[0] ?? null, 0)}
       </View>
     );
   }
   return (
-    <View onLayout={onLayout} style={styles.wrap}>
+    <View onLayout={onLayout} style={[styles.wrap, hStyle]}>
       {w ? (
         <ScrollView
           horizontal

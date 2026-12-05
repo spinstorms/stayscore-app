@@ -982,6 +982,7 @@ export function TripHome() {
                   trips={upcomingTrips}
                   hotels={hotels}
                   fallbackHotel={topRatedHotels[0]?.hotel}
+                  height={twoCol && (duoOpen || duoFolded) ? 336 : undefined}
                   onOpen={(tripId) => {
                     lightImpact();
                     router.push({ pathname: routes.trips() as never, params: tripId ? { trip: tripId } : {} } as never);

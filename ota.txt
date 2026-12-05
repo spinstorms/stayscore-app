@@ -216,3 +216,4 @@ Remove rating dates
 2026-12-05 03:56 Sharper logos from the brands' own sites: Four Seasons, Ritz-Carlton, Six Senses, One&Only, Park Hyatt, Andaz, Luxury Collection, JW Marriott, EDITION, Conrad, Kempinski, Oberoi, Langham, Peninsula, Belmond, Soneva, Montage and more
 2026-12-05 03:59 Sharper logos: Anantara, Barceló, Viceroy, Nayara, andBeyond, Corinthia
 2026-12-05T11:39:55Z hotel pages: one scroll with grouped sections (Our stay, Key takeaways, Guest ratings with bars, Critics and awards, Plan your stay, Prices); tabs and top buttons removed, nothing removed
+2026-12-05T11:48:36Z Duo home: trip card now the same height as the hotel card beside it
