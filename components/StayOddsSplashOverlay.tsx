@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
+import { Text } from '../lib/TText';
 import { useStayOdds } from '../lib/store';
 import { Fonts, useThemeColors } from '../lib/theme';
 import { Ionicons } from '@expo/vector-icons';

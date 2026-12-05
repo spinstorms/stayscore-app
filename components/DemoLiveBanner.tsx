@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import { AppState, Platform, Pressable, Text, View } from 'react-native';
+import { AppState, Platform, Pressable, View } from 'react-native';
+import { Text } from '../lib/TText';
 import { demoLiveKind, DemoKind, endDemoLive, onDemoLiveChange, startDemoLive } from '../lib/demoTrip';
 import { lightImpact } from '../lib/haptics';
 import { useThemeColors } from '../lib/theme';

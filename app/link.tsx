@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../lib/TText';
 import { t } from '../lib/i18n';
 import { linkToSpace } from '../lib/sync';
 import { useThemeColors } from '../lib/theme';

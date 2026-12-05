@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import React from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+import { Text } from '../lib/TText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAdaptiveLayout, useAndroidBarSpace, useTabSideInsetStyle } from '../lib/layout';
 import { Colors, Fonts, useThemeColors, type ThemePalette } from '../lib/theme';

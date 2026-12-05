@@ -3,19 +3,8 @@ import * as Clipboard from 'expo-clipboard';
 import * as Sharing from 'expo-sharing';
 import QRCode from 'qrcode';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Image,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Image, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '../lib/TText';
 import ViewShot from 'react-native-view-shot';
 import { factsFor, loadShareFacts, ShareFormat, Verdict, verdictFor } from '../lib/shareCard';
 import { CompareCard, SingleCard } from './ShareCardV2';

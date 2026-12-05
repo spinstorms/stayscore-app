@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../lib/TText';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { markDropSeen, usePriceWatches, watchKey } from '../lib/priceWatch';
 import { shortDate } from '../lib/dates';

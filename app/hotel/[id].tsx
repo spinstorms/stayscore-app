@@ -1,6 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import React from 'react';
-import { Share, StyleSheet, Text, View } from 'react-native';
+import { Share, StyleSheet, View } from 'react-native';
+import { Text } from '../../lib/TText';
 import { HotelDetailContent } from '../../components/HotelDetailContent';
 import { BRAND } from '../../lib/brand';
 import { buildSingleDeepLink } from '../../lib/propertyStatus';

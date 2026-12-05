@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useMemo } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Text } from '../../lib/TText';
 import { resolveHotelPhotoSource } from '../../lib/bundledMedia';
 import { computeStayOdds } from '../../lib/scoring';
 import type { Hotel, VideoItem } from '../../lib/types';

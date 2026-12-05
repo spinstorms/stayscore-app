@@ -51,6 +51,7 @@ function detect(): Lang {
 let content: Record<string, string> = {};
 let contentLang: Lang = 'en';
 async function loadContent(l: Lang) {
+  memo.clear();
   if (l === 'en') {
     content = {};
     contentLang = 'en';
@@ -78,6 +79,78 @@ export function t(en: string, vars?: Record<string, string | number>): string {
   return s;
 }
 
+/** Templates like "{0} reviews" or "Guests rate {0} highest", matched against finished text on screen. */
+let tplList: { re: RegExp; key: string; names: string[] }[] | null = null;
+function templateList() {
+  if (tplList) return tplList;
+  tplList = [];
+  for (const key of Object.keys(dict)) {
+    if (!/\{\w+\}/.test(key) || !/[A-Za-z]{3}/.test(key.replace(/\{\w+\}/g, ''))) continue;
+    const parts = key.split(/\{\w+\}/);
+    const body = parts.map((p) => p.replace(/[.*+?^$()|[\]\\]/g, '\\$&')).join('(.+?)');
+    const names = (key.match(/\{\w+\}/g) || []).map((x) => x.slice(1, -1));
+    tplList.push({ re: new RegExp('^' + body + '$'), key, names });
+  }
+  // longest first, so "{0} guest reviews" wins over "{0} reviews"
+  tplList.sort((a, b) => b.key.length - a.key.length);
+  return tplList;
+}
+
+const memo = new Map<string, string>();
+const EDGE = /^([\s↗→←✕›‹»«·•|:\-–—▶★☆✓✗()]*)([\s\S]*?)([\s↗→←✕›‹»«·•|:\-–—▶★☆✓✗()]*)$/;
+
+function lookup(en: string): string | undefined {
+  const d = dict[en]?.[current];
+  if (d) return d;
+  if (contentLang === current) return content[en];
+  return undefined;
+}
+
+/**
+ * Translate any finished English text that is about to be drawn (used by the app-wide Text component), so
+ * every label, box and button follows the language without each screen calling t(). Hotel names, numbers
+ * and anything without a translation are left as they are.
+ */
+export function tr(raw: string): string {
+  if (current === 'en' || !raw || !/[A-Za-z]{2}/.test(raw)) return raw;
+  const hit = memo.get(current + '\u0000' + raw);
+  if (hit !== undefined) return hit;
+  const lead = raw.match(/^\s*/)![0];
+  const tail = raw.match(/\s*$/)![0];
+  const s = raw.replace(/\s+/g, ' ').trim();
+  let out = lookup(s);
+  if (out === undefined) {
+    const [, a, core, b] = s.match(EDGE)!;
+    const c = core ? lookup(core) : undefined;
+    if (c !== undefined) out = a + c + b;
+    else if (core) {
+      for (const tpl of templateList()) {
+        const m = core.match(tpl.re);
+        if (!m) continue;
+        const t2 = dict[tpl.key]?.[current];
+        if (!t2) continue;
+        const vals: Record<string, string> = {};
+        tpl.names.forEach((n, i) => (vals[n] = m[i + 1] ?? ''));
+        out = a + t2.replace(/\{(\w+)\}/g, (_x, n: string) => (n in vals ? tr(vals[n]) : _x)) + b;
+        break;
+      }
+      if (out === undefined) {
+        for (const sep of [' · ', ' • ', ' — ', ' | ']) {
+          if (core.includes(sep)) {
+            const parts = core.split(sep).map((p) => tr(p));
+            out = a + parts.join(sep) + b;
+            break;
+          }
+        }
+      }
+    }
+  }
+  const res = out === undefined ? raw : lead + out + tail;
+  if (memo.size > 5000) memo.clear();
+  memo.set(current + '\u0000' + raw, res);
+  return res;
+}
+
 export function getLanguage() {
   return current;
 }
@@ -88,6 +161,7 @@ export function isRtl(l: Lang = current) {
 
 export async function setLanguage(l: Lang) {
   current = l;
+  memo.clear();
   await AsyncStorage.setItem(KEY, l).catch(() => {});
   listeners.forEach((f) => f(l));
   void loadContent(l);

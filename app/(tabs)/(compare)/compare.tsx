@@ -5,19 +5,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { buildCompareInsights, type CompareInsight } from '../../../lib/compareInsights';
 import { loadGuestRanks } from '../../../lib/ranks';
-import {
-  FlatList,
-  Modal,
-  Platform,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { FlatList, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../../../lib/TText';
 import { ShareCardModal } from '../../../components/ShareCardModal';
 import { getHotelVideoUrl, openExternalUrl } from '../../../lib/api';
 import { BRAND } from '../../../lib/brand';

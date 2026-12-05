@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../lib/TText';
 import { t } from '../lib/i18n';
 import { getCurrencySymbol, type LiveStopRate } from '../lib/tripExport';
 

@@ -1,6 +1,7 @@
 import { Image as ExpoImage, type ImageRef } from 'expo-image';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Platform, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, StyleSheet, View } from 'react-native';
+import { Text } from '../lib/TText';
 import { captureRef } from 'react-native-view-shot';
 import { brandLogoSource } from '../lib/widgetSync';
 

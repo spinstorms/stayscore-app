@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../lib/TText';
 
 /**
  * A progress ring for a 0–100 score, built from two rotating half-discs (no SVG needed).

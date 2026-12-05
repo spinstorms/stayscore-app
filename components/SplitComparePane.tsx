@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from './SafeImage';
 import React, { useEffect, useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../lib/TText';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact, verdictFanfare } from '../lib/haptics';

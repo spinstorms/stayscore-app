@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../lib/TText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openExternalUrl } from '../lib/api';
 import { lightImpact } from '../lib/haptics';

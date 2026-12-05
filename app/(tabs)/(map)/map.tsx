@@ -5,17 +5,8 @@ import { findNearby, getCurrentLocation, getLocationStatus, requestLocation } fr
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  NativeScrollEvent,
-  NativeSyntheticEvent,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, FlatList, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../../lib/TText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassSurface } from '../../../components/GlassSurface';
 import { lazyTab } from '../../../components/LazyTab';

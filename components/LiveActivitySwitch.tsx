@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Platform, StyleSheet, Switch, Text, View } from 'react-native';
+import { Platform, StyleSheet, Switch, View } from 'react-native';
+import { Text } from '../lib/TText';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { autoLiveEnabled, onAutoLiveChange, setAutoLiveEnabled } from '../lib/liveSettings';

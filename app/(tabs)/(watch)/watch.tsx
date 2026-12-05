@@ -1,15 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
-import {
-  FlatList,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../../../lib/TText';
 import { InlineVideo } from '../../../components/video/InlineVideo';
 import { hotelsInVideo, VideoHotels } from '../../../components/video/VideoHotels';
 import { computeStayOdds } from '../../../lib/scoring';

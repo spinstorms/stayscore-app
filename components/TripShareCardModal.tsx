@@ -4,19 +4,8 @@ import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import * as Clipboard from 'expo-clipboard';
 import * as Sharing from 'expo-sharing';
 import React, { useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Image,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Image, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '../lib/TText';
 import ViewShot from 'react-native-view-shot';
 import { lightImpact } from '../lib/haptics';
 import { computeStayOdds } from '../lib/scoring';

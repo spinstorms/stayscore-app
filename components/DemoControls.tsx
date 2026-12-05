@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../lib/TText';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { demoLiveKind, DemoKind, endDemoLive, onDemoLiveChange, SHOWCASE_ID, startDemoHotelLive, startDemoLive } from '../lib/demoTrip';
 import { lightImpact } from '../lib/haptics';

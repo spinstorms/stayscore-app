@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from '../SafeImage';
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from '../../lib/TText';
 import { openExternalUrl } from '../../lib/api';
 import { Colors } from '../../lib/theme';
 import { youtubeId } from './youtube';

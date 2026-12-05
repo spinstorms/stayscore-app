@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+import { Text } from '../lib/TText';
 import { aircraftMaker, aircraftShort } from '../lib/aircraft';
 
 /* eslint-disable @typescript-eslint/no-require-imports */

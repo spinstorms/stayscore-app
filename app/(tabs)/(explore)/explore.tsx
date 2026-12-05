@@ -3,17 +3,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Image } from '../../../components/SafeImage';
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../../../lib/TText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExploreCardGallery } from '../../../components/ExploreCardGallery';
 import { HotelDetailContent } from '../../../components/HotelDetailContent';

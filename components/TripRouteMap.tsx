@@ -1,7 +1,8 @@
 import type { TransportLeg } from '../lib/tripExport';
 import { fmtNum } from '../lib/format';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../lib/TText';
 import { lightImpact } from '../lib/haptics';
 import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';

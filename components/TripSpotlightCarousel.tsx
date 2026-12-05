@@ -1,6 +1,7 @@
 import { Image as ExpoImage } from './SafeImage';
 import React, { useState } from 'react';
-import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../lib/TText';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { t } from '../lib/i18n';
 import type { TripCollection } from '../lib/store';

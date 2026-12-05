@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../lib/TText';
 import type { LegTimes } from '../lib/homeTime';
 import { liveFlightLine, useLiveFlight } from '../lib/flightStatus';
 import { useThemeColors } from '../lib/theme';

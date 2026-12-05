@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Dimensions, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Dimensions, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../lib/TText';
 import type { LegTimes } from '../lib/homeTime';
 import { lightImpact } from '../lib/haptics';
 

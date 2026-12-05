@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Image, Platform, Pressable, Text, View } from 'react-native';
+import { Image, Platform, Pressable, View } from 'react-native';
+import { Text } from '../lib/TText';
 import type { LegTimes } from '../lib/homeTime';
 import { liveFlightLine, useLiveFlight } from '../lib/flightStatus';
 import { airlineCode } from '../lib/aircraft';

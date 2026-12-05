@@ -1,7 +1,8 @@
 import { Image } from '../../../components/SafeImage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../../lib/TText';
 import { michelinKeys, w50Rank, type DiningMap } from '../../../lib/awards';
 import { resolveHotelPhotoSource } from '../../../lib/bundledMedia';
 import { holidayDates, saveDates, shortDate, nightsBetween, type QuickDateKey } from '../../../lib/dates';

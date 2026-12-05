@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '../lib/TText';
 import { BrandPlate } from '../components/BrandPlate';
 import { SmoothShade } from '../components/SmoothShade';
 import { Image } from '../components/SafeImage';
