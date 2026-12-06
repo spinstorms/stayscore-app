@@ -238,7 +238,7 @@ export const MERGED_HOTELS: Record<string, string> = {
 };
 
 /** Hotels that have closed for good (website: property-corrections.json "remove"); left out of the app too. */
-export const REMOVED_HOTELS = new Set<string>(['hilton-frankfurt-gravenbruch', 'the-opposite-house-beijing']);
+export const REMOVED_HOTELS = new Set<string>(['hilton-frankfurt-gravenbruch', 'the-opposite-house-beijing', 'soneva-kiri']);
 
 function foldMerged(raw: RawDirectory): RawDirectory {
   const props = raw.props.filter((r) => !MERGED_HOTELS[String(r.id)] && !REMOVED_HOTELS.has(String(r.id)));
