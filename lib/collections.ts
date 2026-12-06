@@ -17,8 +17,10 @@ export interface HotelCollection {
 }
 
 const URL = 'https://stayodds.com/data/stayodds-collections.json';
-const STORE_KEY = 'stayodds_collections_v1';
-const MAX_AGE_MS = 12 * 60 * 60 * 1000;
+// v2 (6 Dec): phones kept a copy saved before the winter collections (Northern Lights, Christmas markets, winter
+// sun) were added, and only refreshed it after 12 hours
+const STORE_KEY = 'stayodds_collections_v2';
+const MAX_AGE_MS = 6 * 60 * 60 * 1000;
 
 let cache: HotelCollection[] | null = null;
 let inFlight: Promise<HotelCollection[] | null> | null = null;

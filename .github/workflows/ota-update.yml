@@ -32,6 +32,11 @@ jobs:
       - name: Bundle the latest hotel data (so the app opens with every hotel, even offline)
         if: steps.datacache.outputs.cache-hit != 'true'
         run: node scripts/snapshot-data.mjs
+      - name: Bundle the latest collections (Northern Lights, Christmas markets...; a few KB from stayodds.com)
+        run: |
+          curl -fsSL "https://stayodds.com/data/stayodds-collections.json?v=$(date +%s)" -o /tmp/col.json \
+            && node -e "const d=require('/tmp/col.json');if(!(d.collections||[]).length)process.exit(1)" \
+            && cp /tmp/col.json assets/data/collections.json || echo "kept the bundled collections"
       - name: Check the Expo token is set
         run: test -n "${{ secrets.EXPO_TOKEN }}" || (echo "EXPO_TOKEN secret is missing" && exit 1)
       - name: Publish to preview and production (iOS + Android)
