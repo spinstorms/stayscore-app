@@ -820,8 +820,10 @@ export function TripRouteMap({
           {...(cardsOn || fullBleed || fillParent ? { onCameraMove: camMove } : {})}
           markers={[]}
           annotations={[
+            // the logo pin gets its own id: the map keeps a pin drawn once per id, so swapping the quick "1" pill for
+            // the logo under the same id left the first trip showing just "1" until you switched trips (Oliver, 6 Dec)
             ...stopPins.filter((pin) => !cardedIds.has(pin.h.id)).map(({ h, nums, odds }) => logoIcons[h.id] ? {
-              id: h.id,
+              id: `logo:${h.id}`,
               coordinates: { latitude: h.lat, longitude: h.lng },
               text: '',
               icon: logoIcons[h.id].ref,
@@ -898,7 +900,8 @@ export function TripRouteMap({
               : []),
           ]}
           {...({ onPolylineClick: (e: { id?: string }) => pickFromId(e?.id) } as object)}
-          onAnnotationClick={(a) => {
+          onAnnotationClick={(a0) => {
+            const a = { ...a0, id: typeof a0.id === 'string' ? a0.id.replace(/^logo:/, '') : a0.id };
             if (pickFromId(a.id)) return;
             if (typeof a.id === 'string' && (a.id.startsWith('airport:') || a.id.startsWith('plane:'))) return;
             if (typeof a.id === 'string' && a.id.startsWith('search:')) {
@@ -944,7 +947,7 @@ export function TripRouteMap({
               const o = computeStayOdds(h).greatStayOdds;
               const ic = logoIcons[h.id];
               return {
-                id: h.id,
+                id: ic ? `logo:${h.id}` : h.id,
                 coordinates: { latitude: h.lat, longitude: h.lng },
                 title: `Stop ${geoStops.indexOf(h) + 1}: ${h.name}`,
                 snippet: `${o != null ? `${o}% StayOdds · ` : ''}${h.location}, ${h.country}`,
@@ -996,7 +999,8 @@ export function TripRouteMap({
               : []),
           ]}
           {...({ onPolylineClick: (e: { id?: string }) => pickFromId(e?.id) } as object)}
-          onMarkerClick={(m) => {
+          onMarkerClick={(m0) => {
+            const m = { ...m0, id: typeof m0.id === 'string' ? m0.id.replace(/^logo:/, '') : m0.id };
             if (pickFromId(m.id)) return;
             const found = geoStops.find((h) => h.id === m.id);
             if (found && onSelectStop) {

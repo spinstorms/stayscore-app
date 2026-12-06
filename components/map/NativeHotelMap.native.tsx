@@ -229,7 +229,9 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     }, [clusterItems]);
 
     const handleItemTap = useCallback(
-      (id?: string) => {
+      (rawId?: string) => {
+        // logo pins carry a "logo:" id so the map redraws them when the logo picture arrives
+        const id = rawId?.replace(/^logo:/, '');
         if (!id) return;
         const cluster = clusterLookup.get(id);
         if (cluster) {
@@ -349,7 +351,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         const pillText = item.scorePct != null ? `${item.scorePct}%` : '★';
         const plate = plateIcons[item.id];
         if (plate) {
-          return { id: item.id, coordinates: { latitude: item.lat, longitude: item.lng }, text: '', icon: plate.ref, anchor: plate.anchor };
+          return { id: `logo:${item.id}`, coordinates: { latitude: item.lat, longitude: item.lng }, text: '', icon: plate.ref, anchor: plate.anchor };
         }
         return {
           id: item.id,
@@ -420,7 +422,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       const pct = item.scorePct != null ? `${item.scorePct}% · ` : '';
       const plate = plateIcons[item.id];
       return {
-        id: item.id,
+        id: plate ? `logo:${item.id}` : item.id,
         coordinates: { latitude: item.lat, longitude: item.lng },
         title: `${pct}${item.hotel.name}`,
         snippet: `${item.hotel.location}, ${item.hotel.country}`,
