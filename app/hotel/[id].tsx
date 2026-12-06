@@ -7,6 +7,7 @@ import { BRAND } from '../../lib/brand';
 import { buildSingleDeepLink } from '../../lib/propertyStatus';
 import { useStayOdds } from '../../lib/store';
 import { Colors } from '../../lib/theme';
+import { t } from '../../lib/i18n';
 
 const IOS = process.env.EXPO_OS === 'ios';
 
@@ -28,6 +29,12 @@ export default function HotelDetailRoute() {
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ title: hotel.name }} />
+      {IOS && !router.canGoBack() ? (
+        // Opened straight onto this page (widget, Live Activity, link): no native Back, so add one that goes Home.
+        <Stack.Toolbar placement="left">
+          <Stack.Toolbar.Button icon="chevron.backward" accessibilityLabel={t('Back')} onPress={() => router.replace('/')} />
+        </Stack.Toolbar>
+      ) : null}
       {IOS ? (
         // Native header actions. On iPhone Duo these move into the side rail with Back,
         // the same way system apps place their actions.

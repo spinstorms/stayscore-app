@@ -177,4 +177,9 @@ function withObserve<T>(C: T): T {
   }
 }
 
+
+// Hotel pages opened from a widget, Live Activity, Spotlight or a shared link land on top of the tabs,
+// so the page always has a Back button (without this the hotel page was the only screen in the stack).
+export const unstable_settings = { anchor: '(tabs)' };
+
 export default withObserve(RootLayout);
