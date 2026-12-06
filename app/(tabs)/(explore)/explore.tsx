@@ -1159,6 +1159,9 @@ export function StayOddsHomeScreen() {
       {searchFocused && !search.trim() ? (
         <View style={{ gap: 6 }}>
           {recentSearches.length > 0 ? (
+            <Text style={[styles.chipRowLabel, { color: colors.inkMuted }]}>{t('Recent searches')}</Text>
+          ) : null}
+          {recentSearches.length > 0 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.regionRow}>
               {recentSearches.map((term) => (
                 <Pressable accessibilityRole="button"
@@ -1179,6 +1182,7 @@ export function StayOddsHomeScreen() {
               </Pressable>
             </ScrollView>
           ) : null}
+          <Text style={[styles.chipRowLabel, { color: colors.inkMuted }]}>{t('Popular')}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.regionRow}>
             {TRENDING_DESTINATIONS.map((dest) => (
               <Pressable accessibilityRole="button"
@@ -1669,6 +1673,7 @@ export function StayOddsHomeScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.sand },
+  chipRowLabel: { fontSize: 12, fontFamily: Fonts.sansSemi, fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase', marginLeft: 4, marginTop: 2 },
   mapBtnWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 30 },
   mapBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, height: 48, borderRadius: 24, maxWidth: '86%',
