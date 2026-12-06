@@ -1,7 +1,7 @@
 # START HERE — handover to Claude Code (3 Dec 2026, 18:40 UK)
 - 5 Dec 2026 23:59: the App Store product page test was APPLIED to live 1.3.0 (new iPhone/Duo/iPad screenshots for everyone); header stayodds-header-v3.png and search art stayodds-search-v3.jpg published. Next app version: use the same sets (store/ppo). stayodds.com/app/ uses the same art.
 - 5 Dec 2026: device frames = Apple's official bezels only (promo-artwork/apple-bezels, with bezel.py compose()). Oliver: no drawn/generic frames anywhere. He is taking new LIGHT-mode simulator screenshots for the App Store, app page and guide.
-- 5 Dec 2026 evening: hotel page Guest ratings now use Oliver's design E (components/HotelSections.tsx GuestRatings: guest % + "All N sites agree" strip with site marks, then a 2-column tile per site; no bars, no rings). Shipped by OTA for him to test on device. Website version not done yet (the site hotel page belongs to the redesign window).
+- 5 Dec 2026 evening: hotel page Guest ratings now use Oliver's design E (components/HotelSections.tsx GuestRatings: guest % + "All N sites agree" strip with site marks, then a 2-column tile per site; no bars, no rings). Shipped by OTA for him to test on device. Website version done 6 Dec (build_stayodds_site.py _guest_ratings_e, stayodds-hotel.css v=12).
 
 You're picking up StayOdds from a Claude cloud session. That session and you share the **same GitHub repos**, so always `git pull` before you start and push when you're done; the other side does the same. Section 1 onwards below this block is older (1.1.0 era) background. Where it disagrees with this block, this block wins.
 
