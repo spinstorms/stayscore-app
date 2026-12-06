@@ -4,7 +4,7 @@ import { autoLiveEnabled } from './liveSettings';
 import { baseHotelId, orderedStopIds } from './tripExport';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
-import { BRAND_LOGO_ASSETS, CARD_PHOTO_ASSETS } from './bundledMedia';
+import { BRAND_LOGO_ASSETS, CARD_PHOTO_ASSETS, HOTEL_LOGO_ASSETS } from './bundledMedia';
 import { flightLogoKeys } from './aircraft';
 import { AIRLINE_LOGO_ASSETS } from './airlineLogoAssets';
 import { regionalKeyForPlace } from './regionalPhotos';
@@ -359,18 +359,24 @@ const BRAND_ALIASES: Record<string, string> = {
   'lxr hotels and resorts': 'lxr-hotels-and-resorts', lxr: 'lxr-hotels-and-resorts', 'andbeyond': 'andbeyond', atlantis: 'kerzner-atlantis',
   'the excellence collection': 'excellence-collection', 'excellence group': 'excellence-collection', 'maybourne group': 'maybourne',
   'auberge resorts': 'auberge-resorts-collection', auberge: 'auberge-resorts-collection', 'cheval blanc': 'cheval-blanc', 'conrad hotels': 'conrad',
-  'preferred hotels and resorts': 'preferred-hotels', 'hoshino resorts': 'hoshinoya', 'grand hyatt': 'world-of-hyatt', 'hyatt place': 'world-of-hyatt',
-  hyatt: 'world-of-hyatt', 'hyatt zilara': 'hyatt-all-inclusive', 'hyatt ziva': 'hyatt-all-inclusive', 'unbound collection': 'world-of-hyatt',
+  'preferred hotels and resorts': 'preferred-hotels', 'hoshino resorts': 'hoshinoya', 'grand hyatt': 'grand-hyatt', 'hyatt place': 'hyatt-place',
+  hyatt: 'world-of-hyatt', 'hyatt zilara': 'hyatt-zilara', 'hyatt ziva': 'hyatt-ziva', 'unbound collection': 'unbound-collection',
   'marriott hotels': 'marriott-bonvoy', marriott: 'marriott-bonvoy', 'luxury collection': 'the-luxury-collection', 'marriott luxury collection': 'the-luxury-collection',
-  moxy: 'marriott-bonvoy', 'aloft hotels': 'marriott-bonvoy', 'hilton garden inn': 'hilton-honors', 'le méridien': 'le-meridien', 'nayara resorts': 'nayara',
+  moxy: 'moxy', 'aloft hotels': 'aloft', 'hilton garden inn': 'hilton-garden-inn', 'le méridien': 'le-meridien', 'nayara resorts': 'nayara',
   'the langham': 'langham', 'sofitel legend': 'sofitel', peninsula: 'the-peninsula', 'vignette collection (ihg)': 'vignette-collection',
   'rosewood hotels and resorts': 'rosewood', 'rosewood hotels': 'rosewood', 'six senses': 'six-senses', edition: 'edition', 'st. regis': 'st-regis',
   'park hyatt': 'park-hyatt', alila: 'alila', 'waldorf astoria': 'waldorf-astoria', regent: 'regent', intercontinental: 'intercontinental',
   kimpton: 'kimpton', patina: 'patina', raffles: 'raffles', 'design hotels': 'design-hotels', belmond: 'belmond',
   wynn: 'wynn-resorts', 'bürgenstock': 'burgenstock', 'hoteles xcaret': 'grupo-xcaret', 'chablé hotels': 'chable-hotels', 'chable hotels': 'chable-hotels',
-  fairfield: 'marriott-bonvoy', 'fairfield by marriott': 'marriott-bonvoy', secrets: 'secrets-resorts', 'impression by secrets': 'secrets-resorts',
-  'curio collection': 'hilton-honors', aloft: 'marriott-bonvoy', 'beaches resorts': 'sandals-beaches', 'four seasons yachts': 'four-seasons',
-  'club med': 'club-med', ikos: 'ikos', elewana: 'elewana', wilderness: 'wilderness', sani: 'sani', martinhal: 'martinhal',
+  fairfield: 'fairfield-by-marriott', 'fairfield by marriott': 'fairfield-by-marriott', secrets: 'secrets-resorts', 'impression by secrets': 'secrets-resorts',
+  'curio collection': 'curio-collection', aloft: 'aloft', 'beaches resorts': 'sandals-beaches', 'four seasons yachts': 'four-seasons',
+  'club med': 'club-med', ikos: 'ikos-resorts', elewana: 'elewana-collection', wilderness: 'wilderness-safaris', sani: 'sani-resort', martinhal: 'martinhal',
+  // 6 Dec 2026 (no missing logos): brand strings in the data -> the logo file of that brand
+  'viceroy hotels': 'viceroy', 'zoëtry wellness and spa resorts': 'zoetry', 'zoetry wellness and spa resorts': 'zoetry', dreams: 'dreams-resorts',
+  karisma: 'karisma-hotels-and-resorts', centara: 'centara-hotels-and-resorts', 'ac hotels by marriott': 'ac-hotels', 'doubletree by hilton': 'doubletree',
+  'ramada by wyndham': 'ramada', 'residence inn by marriott': 'residence-inn', 'towneplace suites by marriott': 'towneplace-suites', trs: 'trs-hotels',
+  fusion: 'fusion-resorts', 'mövenpick': 'movenpick', movenpick: 'movenpick', 'design hotels / marriott': 'design-hotels', 'belmond / lvmh': 'belmond',
+  'aman / janu': 'janu', 'thon hotels': 'thon', 'lindner hotels': 'lindner', 'pullman hotels': 'pullman', 'the unbound collection by hyatt': 'unbound-collection',
 };
 
 function plainSlug(s: string): string {
@@ -400,8 +406,12 @@ function slugBrand(name: string): string {
   return direct || plainSlug(lower);
 }
 
-/** The hotel brand's bundled logo image (app-side), or null when we don't have one. */
-export function brandLogoSource(brand?: string | null): number | null {
+/**
+ * The hotel's bundled logo (app-side), or null when we don't have one: its own logo first when we have it
+ * (independents and one-off hotels, HOTEL_LOGO_ASSETS, same files as stayodds.com), else its brand's logo.
+ */
+export function brandLogoSource(brand?: string | null, hotelId?: string | null): number | null {
+  if (hotelId && HOTEL_LOGO_ASSETS[hotelId]) return HOTEL_LOGO_ASSETS[hotelId];
   if (!brand) return null;
   return BRAND_LOGO_ASSETS[slugBrand(brand)] ?? null;
 }

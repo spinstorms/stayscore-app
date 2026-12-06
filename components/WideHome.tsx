@@ -269,7 +269,7 @@ export function CheckInCard({ hotels, trips, tripId, onOpen, fill = false, margi
     <ExpoImage source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
     <SmoothShade stops={[[0.0, 0.72], [0.22, 0.45], [0.45, 0.42], [0.7, 0.78], [1.0, 0.92]]} />
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <BrandPlate brand={hotel.brand} height={14} maxWidth={84} />
+      <BrandPlate brand={hotel.brand} hotelId={hotel.id} height={14} maxWidth={84} />
       <Text style={{ color: '#FFB38F', fontSize: 12, fontWeight: '900', letterSpacing: 0.8, flexShrink: 1 }} numberOfLines={1}>
         {t('CHECK-IN')}
       </Text>

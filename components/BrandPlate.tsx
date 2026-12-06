@@ -5,10 +5,11 @@ import { Image } from './SafeImage';
 
 /**
  * The hotel brand's own logo on a small white plate (Four Seasons, Aman, EDITION…), for photo cards, map cards and
- * lists. Draws nothing for independents or brands we have no logo for. Logos are bundled, so no data is used.
+ * lists. Independents show their own logo when we have it (pass hotelId). Draws nothing when there is no logo.
+ * Logos are bundled, so no data is used.
  */
-export function BrandPlate({ brand, height = 14, maxWidth = 80, style, bare = false }: { brand?: string | null; height?: number; maxWidth?: number; style?: StyleProp<ViewStyle>; bare?: boolean }) {
-  const src = brandLogoSource(brand);
+export function BrandPlate({ brand, hotelId, height = 14, maxWidth = 80, style, bare = false }: { brand?: string | null; hotelId?: string | null; height?: number; maxWidth?: number; style?: StyleProp<ViewStyle>; bare?: boolean }) {
+  const src = brandLogoSource(brand, hotelId);
   if (!src) return null;
   // size the plate to the logo itself, so a wide plate never dwarfs a small logo
   let w = maxWidth;

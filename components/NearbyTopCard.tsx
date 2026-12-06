@@ -255,7 +255,7 @@ export function NearbyTopCard({
                           <SmoothShade stops={[[0.00, 0.05], [0.33, 0.2], [0.67, 0.38], [1.00, 0.55]]} />
                         </View>
                         <Text style={{ position: 'absolute', left: 8, bottom: 5, color: '#FFFFFF', fontSize: size > 130 ? 19 : 16, fontWeight: '900' }}>{n.score}%</Text>
-                        <BrandPlate brand={n.hotel.brand} height={size > 130 ? 12 : 10} maxWidth={size * 0.55} style={{ position: 'absolute', left: 7, top: 7 }} />
+                        <BrandPlate brand={n.hotel.brand} hotelId={n.hotel.id} height={size > 130 ? 12 : 10} maxWidth={size * 0.55} style={{ position: 'absolute', left: 7, top: 7 }} />
                       </View>
                       <Text style={{ color: colors.inkPrimary, fontSize: 12.5, fontWeight: '800', marginTop: 5, lineHeight: 16 }} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.85}>
                         {n.hotel.name}

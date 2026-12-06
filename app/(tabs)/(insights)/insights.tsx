@@ -972,6 +972,10 @@ function BrandTabs({ index, value, onChange }: { index: BrandIndex; value: strin
   const shown = q.trim() ? all.filter((k) => index.tabs[k].name.toLowerCase().includes(q.trim().toLowerCase())) : all;
   const storyKeys = ['all', ...index.groups, ...top, ...(pickedOutside ? [value] : [])];
   const logoForKey = (k: string): string | null => {
+    // the website build names each brand's logo file (brands/index.json tabs[k].logo): use it first, so brands whose
+    // file differs from the key (The Oberoi, Taj, Sandals, LXR, Barceló…) show their logo instead of initials
+    const own = (index.tabs[k] as { logo?: string } | undefined)?.logo;
+    if (own) return own.startsWith('http') ? own : `${SITE_URL}${own}`;
     const clean = k.replace(/^group-/, '');
     const slugMap: Record<string, string> = {
       accor: 'accor',

@@ -958,7 +958,7 @@ export function TripHome() {
                                 <Text style={{ color: '#FF8C5A', fontSize: 11, fontWeight: '800' }}>▶ FILMED</Text>
                               </View>
                             ) : null}
-                            <BrandPlate brand={h.brand} height={14} maxWidth={90} />
+                            <BrandPlate brand={h.brand} hotelId={h.id} height={14} maxWidth={90} />
                           </View>
                         </View>
                         <View style={{ zIndex: 2, backgroundColor: 'rgba(20,18,16,0.76)', borderRadius: 13, paddingHorizontal: 10, paddingVertical: 7 }}>

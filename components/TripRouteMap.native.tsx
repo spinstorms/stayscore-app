@@ -654,7 +654,7 @@ export function TripRouteMap({
       const h = pin.h;
       const known = pin.odds.filter((x): x is number => x != null);
       const o = known.length ? Math.max(...known) : null;
-      const logo = brandLogoSource(h.brand);
+      const logo = brandLogoSource(h.brand, h.id);
       const photo = resolveHotelPhotoSource(h.id, h.thumbnail);
       const big = cardH > 60;
       if (!hotelCards) {
@@ -742,7 +742,7 @@ export function TripRouteMap({
     return () => clearTimeout(t);
   }, [logoWaitKey]);
   const waitingForLogo = (h: { id: string; brand?: string | null }) =>
-    logoPins && !hotelCards && !logoWaitOver && !logoIcons[h.id] && !!brandLogoSource(h.brand);
+    logoPins && !hotelCards && !logoWaitOver && !logoIcons[h.id] && !!brandLogoSource(h.brand, h.id);
   logoIconsRef.current = logoIcons;
   // Oliver 4 Dec (Trips globe, Bali): the flight labels and airport pins piled onto each other and onto the hotel
   // pins. With the live camera, each label is placed only where it doesn't cover a hotel pin or a label already

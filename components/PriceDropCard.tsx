@@ -40,7 +40,7 @@ export function PriceDropCards({ hotels, onOpenHotel }: { hotels: Hotel[]; onOpe
                 <Ionicons name="trending-down" size={15} color="#15803D" />
                 <Text style={styles.kicker}>PRICE DROP · SAVE {sym}{saved.toLocaleString('en-GB')}</Text>
               </View>
-              {h?.brand ? <BrandPlate brand={h.brand} height={22} maxWidth={96} style={{ marginBottom: 4 }} /> : null}
+              <BrandPlate brand={h?.brand} hotelId={h?.id} height={22} maxWidth={96} style={{ marginBottom: 4 }} />
               <Text style={styles.name} numberOfLines={2}>
                 {w.hotelName}
               </Text>

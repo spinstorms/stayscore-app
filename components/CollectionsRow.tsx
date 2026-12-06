@@ -72,7 +72,7 @@ export function CollectionsRow({ hotels, onDark = false, fit = false }: { hotels
             >
               {src ? <Image source={src} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
               <SmoothShade stops={[[0, 0.1], [0.35, 0], [0.55, 0.15], [1, 0.85]]} />
-              {top.brand ? <BrandPlate brand={top.brand} height={20} maxWidth={78} style={styles.logo} /> : null}
+              <BrandPlate brand={top.brand} hotelId={top.id} height={20} maxWidth={78} style={styles.logo} />
               <View style={styles.bottom}>
                 <Text style={styles.name} numberOfLines={2}>
                   {c.short}
