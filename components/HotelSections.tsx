@@ -114,6 +114,7 @@ const SITE_MARKS: { re: RegExp; mark: string; bg: string; fg: string; domain?: s
   { re: /expedia/i, mark: 'E', bg: '#FFC94D', fg: '#1B1B3A', domain: 'expedia.com' },
   { re: /agoda/i, mark: 'A', bg: '#5C2D91', fg: '#FFFFFF', domain: 'agoda.com' },
   { re: /trip\.com/i, mark: 'T', bg: '#287DFA', fg: '#FFFFFF', domain: 'trip.com' },
+  { re: /tongcheng|ly\.com/i, mark: '同', bg: '#00A862', fg: '#FFFFFF', domain: 'ly.com' },
   { re: /priceline/i, mark: 'P', bg: '#0068EF', fg: '#FFFFFF', domain: 'priceline.com' },
   { re: /kayak/i, mark: 'K', bg: '#FF690F', fg: '#FFFFFF', domain: 'kayak.com' },
   { re: /yelp/i, mark: 'Y', bg: '#D32323', fg: '#FFFFFF', domain: 'yelp.com' },
