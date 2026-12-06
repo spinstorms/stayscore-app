@@ -22,9 +22,10 @@ function SafeImageImpl(props: ImageProps) {
     return <View style={props.style as StyleProp<ViewStyle>} onLayout={handleLayout} pointerEvents="none" />;
   }
   // a hotel photo from the web: show its country's bundled photo instantly, and keep it if the download fails
+  // (not for inline images such as hotel logos, which are already on the phone)
   const src = props.source as { uri?: string } | undefined;
   const placeholder =
-    props.placeholder ?? (src && typeof src === 'object' && !Array.isArray(src) && src.uri ? regionalPhotoForUri(src.uri) : undefined);
+    props.placeholder ?? (src && typeof src === 'object' && !Array.isArray(src) && src.uri && !src.uri.startsWith('data:') ? regionalPhotoForUri(src.uri) : undefined);
   return (
     <RawImage
       {...props}

@@ -279,3 +279,4 @@ Remove rating dates
 2026-12-06T14:34:43Z predictive search suggestions (Explore + Home)
 2026-12-06T16:19:23Z translations: 40 more app labels in all 11 languages; app now also loads the website's wording so translation fixes arrive without an update
 2026-12-06T22:33:55Z logos: each hotel's own logo on pins, plates and cards (258 checked hotel logos), 51 more brand logos (Grand Hyatt, Hyatt Place, Novotel...), Insights brand rings use the real logo
+2026-12-06T22:40:13Z logos (retry): hotel logos now travel inside the app code, so the update stays under Expo's 1000-file limit; same logos on pins, plates and cards, plus 51 more brand logos

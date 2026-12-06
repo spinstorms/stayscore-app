@@ -4,7 +4,8 @@ import { autoLiveEnabled } from './liveSettings';
 import { baseHotelId, orderedStopIds } from './tripExport';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
-import { BRAND_LOGO_ASSETS, CARD_PHOTO_ASSETS, HOTEL_LOGO_ASSETS } from './bundledMedia';
+import { BRAND_LOGO_ASSETS, CARD_PHOTO_ASSETS } from './bundledMedia';
+import { HOTEL_LOGO_ASSETS, type InlineLogo } from './hotelLogos';
 import { flightLogoKeys } from './aircraft';
 import { AIRLINE_LOGO_ASSETS } from './airlineLogoAssets';
 import { regionalKeyForPlace } from './regionalPhotos';
@@ -410,7 +411,7 @@ function slugBrand(name: string): string {
  * The hotel's bundled logo (app-side), or null when we don't have one: its own logo first when we have it
  * (independents and one-off hotels, HOTEL_LOGO_ASSETS, same files as stayodds.com), else its brand's logo.
  */
-export function brandLogoSource(brand?: string | null, hotelId?: string | null): number | null {
+export function brandLogoSource(brand?: string | null, hotelId?: string | null): number | InlineLogo | null {
   if (hotelId && HOTEL_LOGO_ASSETS[hotelId]) return HOTEL_LOGO_ASSETS[hotelId];
   if (!brand) return null;
   return BRAND_LOGO_ASSETS[slugBrand(brand)] ?? null;
