@@ -254,3 +254,4 @@ Remove rating dates
 2026-12-05 23:59 iPad Home tidy (Gemini review): logo, search and pills in one header row; trip chips top-left of the map with Fly my trip under them; hotel as its logo pin (no big name card); bigger Open trip planner; Score of the day and Near you share a header line
 2026-12-06 00:01 iPad Home tidy (type fix)
 2026-12-06 00:05 Android tablets get the iPad Home layout (one header row, map with trip chips and logo pin, trip panel, lined-up cards); foldables keep the Duo layout
+2026-12-06 00:45 Collections row on every Home (photo of each collection's top hotel, its logo, name and count; See all)

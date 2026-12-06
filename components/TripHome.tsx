@@ -38,6 +38,7 @@ import { GuideSheet, openGuide } from './GuideSheet';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SHOWCASE_TRIP_ID } from '../lib/store';
 import { TripSpotlightCarousel } from './TripSpotlightCarousel';
+import { CollectionsRow } from './CollectionsRow';
 import { ScoreMeta } from './GapChip';
 import { readTripMeta } from '../lib/demoTrip';
 
@@ -710,6 +711,8 @@ export function TripHome() {
               )}
               </>
             )}
+            {/* Collections (overwater villas, safari lodges, ski…): every Home, one slim row (Oliver 6 Dec) */}
+            <CollectionsRow hotels={hotels} fit={bigTablet || duoOpen} />
             {/* Shortcuts as slim chips (Trips, YouTube, Guide, Brands, Insights…): navigation, so the scores stay the focus */}
             <ScrollView
               horizontal
