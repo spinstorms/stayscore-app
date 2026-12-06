@@ -269,17 +269,43 @@ async function fetchStayOddsDataFromNetwork(): Promise<StayOddsPayload> {
   return payload;
 }
 
+type Row = Record<string, any>;
+type AppTables = {
+  properties?: Row[]; property_facts?: Row[]; first_hand_reviews?: Row[]; licensed_guest_scores?: Row[];
+  official_awards?: Row[]; editorial_ratings?: Row[]; youtube_reviews?: Row[]; booking_links?: Row[];
+};
+
+/**
+ * The hotel tables, read from the website (data/app-tables.json on GitHub Pages, free) instead of Supabase, so
+ * people using the app cost no Supabase egress (Oliver, 6 Dec 2026). Same rows the app used to fetch from Supabase;
+ * Supabase is only asked if the website copy can't be reached.
+ */
+async function fetchTables(): Promise<Row[][]> {
+  try {
+    const t = await fetchLiveJson<AppTables>('/data/app-tables.json');
+    if (Array.isArray(t.properties) && t.properties.length > 100) {
+      return [t.properties, t.property_facts || [], t.first_hand_reviews || [], t.licensed_guest_scores || [],
+        t.official_awards || [], t.editorial_ratings || [], t.youtube_reviews || [], t.booking_links || []];
+    }
+  } catch {
+    // fall back to Supabase below
+  }
+  return Promise.all([
+    sbSelect<Row>('properties'),
+    sbSelect<Row>('property_facts').catch(() => []),
+    sbSelect<Row>('first_hand_reviews').catch(() => []),
+    sbSelect<Row>('licensed_guest_scores').catch(() => []),
+    sbSelect<Row>('official_awards').catch(() => []),
+    sbSelect<Row>('editorial_ratings').catch(() => []),
+    sbSelect<Row>('youtube_reviews').catch(() => []),
+    sbSelect<Row>('booking_links').catch(() => []),
+  ]);
+}
+
 export async function fetchRawDirectory(): Promise<RawDirectory> {
-  const [props, facts, fhReviews, licensedScores, awards, editorial, ytReviews, bookingLinks, videosRes, affRes] =
+  const [[props, facts, fhReviews, licensedScores, awards, editorial, ytReviews, bookingLinks], videosRes, affRes] =
     await Promise.all([
-      sbSelect<Record<string, any>>('properties'),
-      sbSelect<Record<string, any>>('property_facts').catch(() => []),
-      sbSelect<Record<string, any>>('first_hand_reviews').catch(() => []),
-      sbSelect<Record<string, any>>('licensed_guest_scores').catch(() => []),
-      sbSelect<Record<string, any>>('official_awards').catch(() => []),
-      sbSelect<Record<string, any>>('editorial_ratings').catch(() => []),
-      sbSelect<Record<string, any>>('youtube_reviews').catch(() => []),
-      sbSelect<Record<string, any>>('booking_links').catch(() => []),
+      fetchTables(),
       fetchLiveJson<{ videos?: VideoItem[]; shorts?: VideoItem[] }>('/data/videos.json').catch(() => ({
         videos: [],
         shorts: [],
