@@ -261,3 +261,4 @@ Remove rating dates
 2026-12-06 01:10 Collections: cards fit the iPhone Duo (no cut-off edge); sharper photos (1500px+) on collection cards
 2026-12-06 01:43 Hotel page: always a Back button (tabs anchored under hotel pages opened from widgets, Live Activities and links; fallback Back on the iPhone Duo rail)
 2026-12-06 02:04 Collections: 47 more sharp official-site photos
+2026-12-06 06:07 Hotel data: held Supabase writes sent and new card photos (Ritz-Carlton Naples, Jumeirah Saadiyat, Fouquet's Saint-Barth); translations for ja, zh-Hans, ko, fa, id
