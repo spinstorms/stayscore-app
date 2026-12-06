@@ -1,4 +1,6 @@
-Read CLAUDE_HANDOVER.md (the START HERE block first) and AGENTS.md before doing anything.
+Read CLAUDE_HANDOVER.md (the START HERE block first) and AGENTS.md before doing anything. Then read AGENTS_WORKING.md in
+spinstorms/uncharted-itinerary-live (main): it lists what other sessions are working on right now. Claim your files there before
+you start, don't touch files another session has claimed, and release your line when you finish.
 
 THE ETHOS: ALWAYS BE MORE BEAUTIFUL. Every change should make StayOdds look better on every platform (iPhone, iPad,
 Duo / foldables, Android, widgets, Live Activities, Watch, website). Use real photos, never plain or stock-looking
