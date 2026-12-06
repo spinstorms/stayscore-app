@@ -1,0 +1,360 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../lib/TText';
+import {
+  bookingComSearchUrl,
+  bookingOptions,
+  datedBookingUrl,
+  isOwnSiteUrl,
+  defaultDates,
+  findQuickDate,
+  isValidRange,
+  loadSavedDates,
+  quickDates,
+  rangeLabel,
+  saveDates,
+  shortDate,
+  type TripDates,
+} from '../lib/dates';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { openExternalUrl } from '../lib/api';
+import {
+  fetchLiveStopRate,
+  getCurrencySymbol,
+  TRIP_CURRENCIES,
+  type LiveStopRate,
+  type TripCurrencyCode,
+} from '../lib/tripExport';
+import { DateRangePicker } from './DateRangePicker';
+import { LivePriceBreakdown } from './LivePriceBreakdown';
+import { Colors } from '../lib/theme';
+import { routes } from '../lib/nav';
+import { t } from '../lib/i18n';
+import { addPriceWatch, removePriceWatch, usePriceWatches, watchKey } from '../lib/priceWatch';
+
+/**
+ * "When are you going?" box from the website's hotel pages: quick dates (weekend, Christmas,
+ * New Year, Valentine's, Easter, summer), remembered between hotels, and carried into the
+ * booking link. `when` preselects a quick date (from the Holidays screen or a ?when= link).
+ */
+export function WhenBox({
+  bookingUrl,
+  priceFrom,
+  when,
+  nuiteeHotelId,
+  searchQuery,
+  hotelName,
+  brand,
+  hotelId,
+}: {
+  bookingUrl?: string;
+  priceFrom?: string;
+  when?: string;
+  /** when set, shows the live room price for the chosen dates */
+  nuiteeHotelId?: string;
+  /** "Hotel name, town, country": used to search a booking site when there's no partner link */
+  searchQuery?: string;
+  hotelName?: string;
+  brand?: string;
+  /** turns on the "alert me if the price drops" switch */
+  hotelId?: string;
+}) {
+  const router = useRouter();
+  const quick = useMemo(() => quickDates(), []);
+  const [dates, setDates] = useState<TripDates>(() => {
+    const q = findQuickDate(when);
+    return q ? { checkin: q.checkin, checkout: q.checkout, adults: 2 } : defaultDates();
+  });
+  const [picked, setPicked] = useState(Boolean(findQuickDate(when)));
+
+  useEffect(() => {
+    const q = findQuickDate(when);
+    if (q) {
+      const d = { checkin: q.checkin, checkout: q.checkout, adults: dates.adults };
+      setDates(d);
+      setPicked(true);
+      saveDates(d);
+      return;
+    }
+    let active = true;
+    loadSavedDates().then((s) => {
+      if (active && s) {
+        setDates(s);
+        setPicked(true);
+      }
+    });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [when]);
+
+  const update = (d: TripDates) => {
+    setDates(d);
+    setPicked(true);
+    saveDates(d);
+  };
+
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [currency, setCurrency] = useState<TripCurrencyCode>('GBP');
+  const [live, setLive] = useState<{ state: 'idle' | 'loading' | 'none' | 'ok'; rate?: LiveStopRate }>({ state: 'idle' });
+
+  useEffect(() => {
+    AsyncStorage.getItem('stayodds_trip_currency_v1')
+      .then((c) => {
+        if (c && TRIP_CURRENCIES.some((x) => x.code === c)) setCurrency(c as TripCurrencyCode);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    if (!nuiteeHotelId || !picked || !isValidRange(dates)) {
+      setLive({ state: 'idle' });
+      return;
+    }
+    let alive = true;
+    setLive({ state: 'loading' });
+    fetchLiveStopRate(nuiteeHotelId, dates.checkin, dates.checkout, currency, dates.adults)
+      .then((r) => {
+        if (alive) setLive(r ? { state: 'ok', rate: r } : { state: 'none' });
+      })
+      .catch(() => alive && setLive({ state: 'none' }));
+    return () => {
+      alive = false;
+    };
+  }, [nuiteeHotelId, picked, dates.checkin, dates.checkout, dates.adults, currency]);
+
+  const label = picked ? rangeLabel(dates) : '';
+  const isCustom = picked && !quick.some((q) => q.checkin === dates.checkin && q.checkout === dates.checkout);
+  const watches = usePriceWatches();
+  const wKey = hotelId && picked ? watchKey({ hotelId, checkIn: dates.checkin, checkOut: dates.checkout }) : '';
+  const watching = wKey ? watches.find((w) => watchKey(w) === wKey) : undefined;
+  const toggleWatch = () => {
+    if (!hotelId || !nuiteeHotelId || live.state !== 'ok' || !live.rate) return;
+    if (watching) removePriceWatch(wKey);
+    else
+      addPriceWatch({
+        hotelId,
+        hotelName: hotelName || hotelId,
+        nuiteeId: nuiteeHotelId,
+        checkIn: dates.checkin,
+        checkOut: dates.checkout,
+        adults: dates.adults,
+        currency,
+        startTotal: live.rate.total,
+      });
+  };
+  const money = (n: number) => `${getCurrencySymbol(currency)}${Math.round(n).toLocaleString('en-GB')}`;
+  // our own hotel page can't take a booking, so search Booking.com for the hotel on these dates instead
+  const ownSite = isOwnSiteUrl(bookingUrl);
+  const url = !ownSite && bookingUrl ? datedBookingUrl(bookingUrl, dates) : searchQuery ? bookingComSearchUrl(searchQuery, dates) : '';
+  const partnerLabel = ownSite ? 'Booking.com' : bookingUrl && /marriott|prf\.hn/i.test(bookingUrl) ? 'Marriott.com' : t('partner site');
+
+  return (
+    <View style={styles.box}>
+      <View style={styles.head}>
+        <Text style={styles.title}>{t("When are you going?")}</Text>
+        {label ? <Text style={styles.picked}>{label}</Text> : null}
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickRow}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('Pick your own dates')}
+          onPress={() => setPickerOpen(true)}
+          style={[styles.chip, isCustom && styles.chipOn]}
+        >
+          <Text style={[styles.chipLabel, isCustom && styles.chipLabelOn]}>
+            <Ionicons name="calendar-outline" size={13} /> {t('Your dates')}
+          </Text>
+          <Text style={[styles.chipDates, isCustom && styles.chipDatesOn]}>
+            {isCustom ? `${shortDate(dates.checkin)} – ${shortDate(dates.checkout)}` : t('Pick any dates')}
+          </Text>
+        </Pressable>
+        {quick.map((q) => {
+          const on = picked && q.checkin === dates.checkin && q.checkout === dates.checkout;
+          return (
+            <Pressable
+              key={q.key}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              onPress={() => update({ checkin: q.checkin, checkout: q.checkout, adults: dates.adults })}
+              style={[styles.chip, on && styles.chipOn]}
+            >
+              <Text style={[styles.chipLabel, on && styles.chipLabelOn]}>{q.label}</Text>
+              <Text style={[styles.chipDates, on && styles.chipDatesOn]}>
+                {shortDate(q.checkin)} – {shortDate(q.checkout)}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+      <View style={styles.adultsRow}>
+        <Text style={styles.adultsLabel}>{t("Adults")}</Text>
+        <Pressable accessibilityRole="button"
+          accessibilityLabel="Fewer adults"
+          hitSlop={8}
+          onPress={() => update({ ...dates, adults: Math.max(1, dates.adults - 1) })}
+          style={styles.stepBtn}
+        >
+          <Ionicons name="remove" size={16} color={Colors.navy} />
+        </Pressable>
+        <Text style={styles.adultsValue}>{dates.adults}</Text>
+        <Pressable accessibilityRole="button"
+          accessibilityLabel="More adults"
+          hitSlop={8}
+          onPress={() => update({ ...dates, adults: Math.min(8, dates.adults + 1) })}
+          style={styles.stepBtn}
+        >
+          <Ionicons name="add" size={16} color={Colors.navy} />
+        </Pressable>
+        <Pressable accessibilityRole="button" style={styles.holidaysLink} onPress={() => router.push(routes.holidays() as never)}>
+          <Text style={styles.holidaysLinkText}>{t("Holiday ideas →")}</Text>
+        </Pressable>
+      </View>
+      {!picked ? (
+        // say what happens: live rooms and rates show right here once dates are picked (for hotels with live prices);
+        // otherwise the partner buttons below are the way to see prices
+        <Pressable
+          style={styles.liveBox}
+          onPress={() => setPickerOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={nuiteeHotelId ? t('Pick dates to see live prices here') : t('Pick dates')}
+        >
+          <Text style={styles.liveMuted}>
+            {nuiteeHotelId
+              ? t('Live prices: pick your dates above and today\'s rooms and rates appear right here.')
+              : t('Live prices aren\'t available for this hotel yet. Pick dates and the buttons below open the partner sites on those dates.')}
+          </Text>
+        </Pressable>
+      ) : null}
+      {nuiteeHotelId && picked ? (
+        <View style={styles.liveBox} accessibilityLiveRegion="polite">
+          {live.state === 'loading' ? (
+            <Text style={styles.liveMuted}>{t('Checking live prices')}</Text>
+          ) : live.state === 'ok' && live.rate ? (
+            <>
+              <LivePriceBreakdown
+                rate={live.rate}
+                adults={dates.adults}
+                rangeLabel={`${shortDate(dates.checkin)} – ${shortDate(dates.checkout)}`}
+              />
+              {hotelId ? (
+                <Pressable
+                  onPress={toggleWatch}
+                  style={[styles.watchBtn, watching && styles.watchBtnOn]}
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: Boolean(watching) }}
+                  accessibilityLabel={t('Alert me if this price drops')}
+                >
+                  <Ionicons name={watching ? 'notifications' : 'notifications-outline'} size={17} color={watching ? '#FFFFFF' : '#166534'} />
+                  <Text style={[styles.watchText, watching && { color: '#FFFFFF' }]}>
+                    {watching
+                      ? watching.lastTotal < watching.startTotal
+                        ? `${t('Price alert on')} · ${t('down from')} ${money(watching.startTotal)}`
+                        : t('Price alert on: we\'ll tell you if it drops')
+                      : t('Alert me if this price drops')}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </>
+          ) : live.state === 'none' ? (
+            <Text style={styles.liveMuted}>{t('No live rooms returned for these dates. Try other dates or check prices below.')}</Text>
+          ) : null}
+        </View>
+      ) : null}
+      <DateRangePicker
+        visible={pickerOpen}
+        checkin={picked ? dates.checkin : undefined}
+        checkout={picked ? dates.checkout : undefined}
+        onClose={() => setPickerOpen(false)}
+        onDone={(ci, co) => {
+          setPickerOpen(false);
+          update({ checkin: ci, checkout: co, adults: dates.adults });
+        }}
+      />
+      {url ? (
+        <Pressable style={styles.btnPrice} onPress={() => openExternalUrl(url)} accessibilityRole="link">
+          <Text style={styles.btnPriceText}>
+            {isValidRange(dates) && picked
+              ? `${t('Book on')} ${partnerLabel} · ${shortDate(dates.checkin)}–${shortDate(dates.checkout)} ↗`
+              : `${t('Check prices on')} ${partnerLabel}${priceFrom ? ` · from ${priceFrom}` : ''} ↗`}
+          </Text>
+        </Pressable>
+      ) : null}
+      {hotelName ? (
+        <View style={{ gap: 6 }}>
+          <Text style={styles.adultsLabel}>{t('Or see rooms on')}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {bookingOptions(hotelName, (searchQuery || '').replace(hotelName, '').replace(/^,\s*/, ''), brand || '', dates)
+              .filter((o) => !url.includes(o.url.split('/')[2] || '@'))
+              .map((o) => (
+                <Pressable
+                  key={o.label}
+                  onPress={() => openExternalUrl(o.url)}
+                  style={styles.altBtn}
+                  accessibilityRole="link"
+                  accessibilityLabel={`${t('See rooms on')} ${o.label}`}
+                >
+                  <Text style={styles.altBtnText}>{o.label} ↗</Text>
+                </Pressable>
+              ))}
+          </View>
+          <Text style={styles.liveMuted}>
+            {t('Each site has its own rooms: if one is sold out for your dates, another may still have them.')}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: { gap: 10, marginTop: 4 },
+  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 6 },
+  title: { fontSize: 15, fontWeight: '800', color: Colors.inkPrimary },
+  picked: { fontSize: 13, fontWeight: '700', color: '#15803D' },
+  quickRow: { gap: 8, paddingRight: 4 },
+  chip: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+    borderRadius: 12,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  chipOn: { backgroundColor: '#16A34A', borderColor: '#16A34A' },
+  chipLabel: { fontSize: 13.5, fontWeight: '800', color: Colors.inkPrimary },
+  chipLabelOn: { color: '#FFFFFF' },
+  chipDates: { fontSize: 11.5, color: Colors.inkMuted, marginTop: 1 },
+  chipDatesOn: { color: '#DCFCE7' },
+  adultsRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  adultsLabel: { fontSize: 13, fontWeight: '700', color: Colors.inkSecondary },
+  stepBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+  },
+  adultsValue: { fontSize: 15, fontWeight: '800', color: Colors.inkPrimary, minWidth: 14, textAlign: 'center' },
+  holidaysLink: { marginLeft: 'auto' },
+  holidaysLinkText: { fontSize: 13, fontWeight: '700', color: Colors.accentDark },
+  btnPrice: { backgroundColor: '#16A34A', borderRadius: 12, minHeight: 46, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  btnPriceText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  altBtn: { borderWidth: 1, borderColor: '#16A34A', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, minHeight: 36, justifyContent: 'center' },
+  altBtnText: { color: '#166534', fontWeight: '800', fontSize: 13 },
+  liveBox: { backgroundColor: '#ECFDF3', borderRadius: 12, padding: 11, gap: 3 },
+  liveBig: { fontSize: 16, fontWeight: '900', color: '#166534' },
+  liveSmall: { fontSize: 13, fontWeight: '700', color: '#166534' },
+  watchBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, alignSelf: 'flex-start', borderWidth: 1, borderColor: '#16A34A', borderRadius: 999, paddingHorizontal: 13, paddingVertical: 8, minHeight: 38 },
+  watchBtnOn: { backgroundColor: '#16A34A' },
+  watchText: { fontSize: 13.5, fontWeight: '800', color: '#166534' },
+  liveMuted: { fontSize: 12.5, color: '#3F5D49', lineHeight: 17 },
+});

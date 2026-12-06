@@ -1,0 +1,448 @@
+/**
+ * Builds the app's hotel list from the raw StayOdds tables. Pure (no React Native imports), so the
+ * same code runs on the phone and in scripts/snapshot-data.mjs, which prepares the bundled copy
+ * at build time; the phone then has nothing to work out on first launch.
+ */
+import { BRAND } from './brand';
+import { PLACEHOLDER_IDS } from './placeholders';
+import type { AffiliateDeal, Hotel, VideoItem } from './types';
+
+const LIVE_BASE_URL = BRAND.liveApiBaseUrl;
+
+
+const MACRO_REGIONS = ['Europe', 'Asia', 'Maldives & Indian Ocean', 'Australia & Pacific', 'Americas', 'Caribbean & Mexico', 'Middle East', 'Africa'];
+const COUNTRY_REGION: Record<string, string> = {
+  Thailand: 'Asia', Indonesia: 'Asia', 'Sri Lanka': 'Asia', Kenya: 'Africa', 'United States': 'Americas', USA: 'Americas',
+  'Saint Barthélemy': 'Caribbean & Mexico', 'Costa Rica': 'Americas', Belize: 'Americas',
+};
+/** Keep every hotel in one of the 8 map regions so a stray value never becomes its own one-hotel chip. */
+function canonRegion(country: string, region: string): string {
+  if (MACRO_REGIONS.includes(region)) return region;
+  if (COUNTRY_REGION[country]) return COUNTRY_REGION[country];
+  const r = region.toLowerCase();
+  if (r.includes('maldives') || r.includes('indian ocean')) return 'Maldives & Indian Ocean';
+  if (r.includes('caribbean') || r.includes('mexico')) return 'Caribbean & Mexico';
+  if (r.includes('australia') || r.includes('pacific')) return 'Australia & Pacific';
+  if (r.includes('europe')) return 'Europe';
+  if (r.includes('middle east')) return 'Middle East';
+  if (r.includes('africa')) return 'Africa';
+  if (r.includes('america')) return 'Americas';
+  return region ? 'Asia' : 'Global';
+}
+
+export function resolveHotelThumbnail(id: string, rawHero?: string | null): string {
+  const hero = String(rawHero || '').trim();
+  const isBlocked =
+    !hero ||
+    hero.includes('www.fourseasons.com') ||
+    hero.includes('www.lungarnocollection.com') ||
+    hero.endsWith('/logo.jpg');
+  const ownPlaceholder = PLACEHOLDER_IDS.has(id)
+    ? `${LIVE_BASE_URL}/assets/placeholders/${id}.webp?v=169`
+    : `${LIVE_BASE_URL}/assets/placeholders/default-stayodds.webp?v=169`;
+  const missingPlaceholder = /\/assets\/placeholders\/([^/?]+)\.webp/.exec(hero);
+  if (missingPlaceholder && !PLACEHOLDER_IDS.has(missingPlaceholder[1])) return ownPlaceholder;
+  if (!isBlocked && /^https?:\/\//i.test(hero)) {
+    const hdHero = hero.includes('bstatic.com') ? hero.replace(/\/max\d+(?:x\d+)?\//, '/max1280x900/') : hero;
+    return hdHero.includes('uncharteditinerary.com/assets/') && !hdHero.includes('?') ? `${hdHero}?v=169` : hdHero;
+  }
+  if (!isBlocked && hero.startsWith('assets/')) return `${LIVE_BASE_URL}/${hero}?v=169`;
+  return ownPlaceholder;
+}
+
+function photoCreditFrom(src: unknown, thumb: string): { text: string; url: string } | null {
+  if (typeof src !== 'string' || !src.startsWith('wikimedia|') || !/^https?:/i.test(thumb)) return null;
+  const [, lic = '', artist = '', page = ''] = src.split('|');
+  const text = `Photo: ${artist.trim() || 'Wikimedia Commons'}${lic.trim() ? `, ${lic.trim()}` : ''} via Wikimedia Commons`;
+  return { text, url: page.trim() };
+}
+
+export type SavedRating = { r: number; n?: number | null; d?: string | null; u?: string | null };
+/** Extra review sites found in the browser: [source, score, scale, reviews, url, critic(1/0), byline, checked]. */
+export type ExtraRow = [string, number | null, number | null, number | null, string, number, string | null, string | null];
+
+type GuestPart = { name: string; rating: number; scale: number; normalized100: number; reviewCount: number | null; verifiedAt?: string; url?: string };
+
+/** Booking.com / Expedia / Hotels.com guest scores from extra-sources.json (20+ reviews only), like the website. */
+function extraGuestParts(rows?: ExtraRow[]): GuestPart[] {
+  const out: GuestPart[] = [];
+  (rows || []).forEach(([source, score, scale, reviews, url, critic, , checked]) => {
+    if (critic || score == null || !scale) return;
+    const n = Number(reviews || 0);
+    if (n < 20) return;
+    out.push({ name: String(source || 'Guest reviews'), rating: Number(score), scale: Number(scale),
+      normalized100: pyRound((Number(score) / Number(scale)) * 100), reviewCount: n, verifiedAt: checked || undefined, url });
+  });
+  return out;
+}
+
+/** Critic reviews from extra-sources.json: a published score (e.g. Telegraph 8/10) counts; others are listed only. */
+function extraCritics(rows?: ExtraRow[]): { sourceName: string; sourceUrl: string; rawScore: string; normalized100: number | null; takeaway: string }[] {
+  return (rows || [])
+    .filter((r) => r[5] && /^http/.test(String(r[4] || '')))
+    .map(([source, score, scale, , url, , byline]) => {
+      const has = score != null && !!scale;
+      return {
+        sourceName: String(source || 'Critic'),
+        sourceUrl: url,
+        rawScore: has ? `${Number(score)}/${Number(scale)}` : 'Editorial Review',
+        normalized100: has ? pyRound((Number(score) / Number(scale)) * 100) : null,
+        takeaway: `${source} review${byline ? ` by ${byline}` : ''}.`,
+      };
+    });
+}
+
+const hostOf = (u?: string) => {
+  const m = String(u || '').match(/^https?:\/\/([^/]+)/i);
+  return m ? m[1].replace(/^www\./, '').toLowerCase() : '';
+};
+
+/**
+ * One guest score from every real guest rating, weighted by review count: exactly the website's
+ * combined_guest_score(). Booking guests out of 10; Tripadvisor and Google (saved copies) out of 5.
+ */
+function combineGuestScores(gs?: Record<string, any> | null, ta?: SavedRating | null, gg?: SavedRating | null, extra?: GuestPart[]): Hotel['verifiedGuest'] {
+  const parts: GuestPart[] = [];
+  if (gs && gs.normalized_100 != null) {
+    parts.push({
+      name: 'Verified booking guests',
+      rating: Number(gs.rating),
+      scale: Number(gs.scale || 10),
+      normalized100: Math.trunc(Number(gs.normalized_100)),
+      reviewCount: gs.review_count != null ? Number(gs.review_count) : null,
+      verifiedAt: gs.verified_at || undefined,
+    });
+  }
+  if (ta && ta.r != null && (ta.n || 0) >= 20) {
+    parts.push({ name: 'Tripadvisor', rating: Number(ta.r), scale: 5, normalized100: pyRound(Number(ta.r) * 20), reviewCount: Number(ta.n), verifiedAt: ta.d || undefined, url: ta.u || undefined });
+  }
+  if (gg && gg.r != null && (gg.n || 0) >= 20) {
+    parts.push({ name: 'Google', rating: Number(gg.r), scale: 5, normalized100: pyRound(Number(gg.r) * 20), reviewCount: Number(gg.n), verifiedAt: gg.d || undefined });
+  }
+  (extra || []).forEach((x) => {
+    if (!parts.some((p) => p.name.toLowerCase() === x.name.toLowerCase())) parts.push(x);
+  });
+  if (!parts.length) return null;
+  // Tripadvisor with fewer than 20 reviews: listed for information only, never counted (same as the website)
+  const listed =
+    ta && ta.r != null && (ta.n || 0) > 0 && (ta.n || 0) < 20
+      ? [{ name: 'Tripadvisor', rating: Number(ta.r), scale: 5, reviewCount: Number(ta.n), url: ta.u || undefined, counted: false, why: 'under 20 reviews' }]
+      : undefined;
+  const counts = parts.map((p) => p.reviewCount || 0);
+  const total = counts.reduce((a, b) => a + b, 0);
+  const n100 = total
+    ? pyRound(parts.reduce((a, p, i) => a + p.normalized100 * counts[i], 0) / total)
+    : pyRound(parts.reduce((a, p) => a + p.normalized100, 0) / parts.length);
+  return {
+    licensed: {
+      sourceName: parts.length > 1 ? 'Guest Reviews' : parts[0].name,
+      rating: pyRound(n100) / 10,
+      scale: 10,
+      normalized100: n100,
+      reviewCount: total || null,
+      attribution: parts.map((p) => p.name).join(' + '),
+      verifiedAt: parts.map((p) => p.verifiedAt || '').sort().pop() || null,
+      sources: parts,
+      ...(listed ? { listed } : {}),
+    },
+  } as Hotel['verifiedGuest'];
+}
+
+/** Python's round(): halves go to the even number, so the app and the website round the same way. */
+function pyRound(x: number): number {
+  const f = Math.floor(x);
+  const d = x - f;
+  if (Math.abs(d - 0.5) < 1e-9) return f % 2 === 0 ? f : f + 1;
+  return Math.round(x);
+}
+
+export interface StayOddsPayload {
+  hotels: Hotel[];
+  visitedCount: number;
+  worldCount: number;
+  videos: VideoItem[];
+  shorts: VideoItem[];
+  deals: AffiliateDeal[];
+  updatedAt: string;
+}
+
+/** The raw tables and site files the directory is built from. Also the shape of the bundled snapshot. */
+export interface RawDirectory {
+  props: Record<string, any>[];
+  facts: Record<string, any>[];
+  fhReviews: Record<string, any>[];
+  licensedScores: Record<string, any>[];
+  awards: Record<string, any>[];
+  editorial: Record<string, any>[];
+  ytReviews: Record<string, any>[];
+  bookingLinks: Record<string, any>[];
+  videosRes: { videos?: VideoItem[]; shorts?: VideoItem[] };
+  affRes: { curated?: AffiliateDeal[]; fromVideos?: AffiliateDeal[] };
+  snapshotAt?: string;
+  /** saved Tripadvisor and Google ratings, the same copies stayodds.com uses */
+  savedRatings?: { tripadvisor?: Record<string, SavedRating>; google?: Record<string, SavedRating>; extra?: Record<string, ExtraRow[]> };
+}
+
+/** Same hotel twice in the database (data/property-corrections.json "merge" on the website): duplicate id -> id we keep.
+ *  The duplicate's awards, critic reviews and videos move to the kept hotel (each only once); its guest ratings are the
+ *  same reviews as the kept hotel's, so they are dropped rather than counted twice. */
+export const MERGED_HOTELS: Record<string, string> = {
+  'the-dorchester-dorchester-collection': 'the-dorchester-london',
+  'mandarin-oriental-lake-como': 'mandarin-oriental-lago-di-como',
+  'the-breakers': 'the-breakers-palm-beach',
+  'jackalope-hotel-mornington-peninsula': 'jackalope-hotel-mornington',
+  'cavas-wine-lodge': 'awasi-mendoza',
+  'jk-place-capri': 'j-k-place-capri',
+  'art-paradiso-paradise-city': 'art-paradiso',
+  'nyungwe-tea-forest-resort': 'one-and-only-nyungwe-house',
+  'primland-auberge-resorts-collection': 'the-lodge-at-primland-auberge-collection',
+  'courtyard-danang-han-river': 'courtyard-by-marriott-danang-han-river',
+  'domaine-de-murtoli-l-hotel-de-la-ferme': 'domaine-de-murtoli',
+  'airelles-gordes-la-bastide': 'la-bastide-de-gordes',
+  'airelles-venezia-a-virtuoso-preview-property': 'airelles-palladio-venezia',
+  'andaz-vienna-am-belvedere': 'hyatt-regency-vienna',
+  'boutique-hotel-puglia-paragon-700-boutique-hotel-spa': 'paragon-700-boutique-hotel-spa',
+  'bowie-house-auberge-resorts-collection': 'bowie-house-auberge-collection',
+  'shanghai-jianyeli-capella-hotel': 'capella-shanghai-jian-ye-li',
+  'chicago-athletic-association-the-unbound-collection': 'chicago-athletic-association',
+  'mandarin-oriental-conservatorium-amsterdam': 'conservatorium-hotel',
+  'courtyard-bangkok-sukhumvit-20': 'courtyard-by-marriott-bangkok-sukhumvit-20',
+  'courtyard-by-marriott-bali-seminyak-resort': 'courtyard-seminyak',
+  'courtyard-phuket-patong-beach': 'courtyard-by-marriott-phuket-patong-beach-resort',
+  'crown-sydney': 'crown-towers-sydney',
+  'so-berlin-das-stue': 'das-stue',
+  'delaire-graff-lodges-and-spa': 'delaire-graff-estate',
+  'esperanza-auberge-cabo': 'esperanza-auberge-collection',
+  'fairfield-bali-kuta-sunset-road': 'fairfield-by-marriott-bali-kuta-sunset-road',
+  'four-seasons-resort-koh-samui': 'four-seasons-koh-samui',
+  'ham-yard-hotel-firmdale-hotels': 'ham-yard-hotel',
+  'hilton-garden-inn-bali-ngurah-rai': 'hilton-garden-inn-bali-ngurah-rai-airport',
+  'iniala-harbour-house': 'iniala-valletta',
+  'the-st-regis-le-morne-resort-mauritius': 'jw-marriott-mauritius',
+  'le-domaine-de-beaulieu': 'le-chateau-de-beaulieu',
+  'le-royal-monceau': 'le-royal-monceau-raffles-paris',
+  'longueville-manor': 'longueville-manor-hotel-and-restaurant',
+  'lumiere-with-inspirato': 'lumiere-by-dunton',
+  'lympstone-manor-hotel-restaurant-and-vineyard': 'lympstone-manor',
+  'park-hyatt-aviara-resort-golf-club-spa': 'park-hyatt-aviara',
+  'the-charles-hotel-a-rocco-forte-hotel': 'rocco-forte-charles-hotel',
+  'solage-auberge-resorts-collection': 'solage-auberge-collection',
+  'the-beaumont-hotel': 'the-beaumont-mayfair',
+  'the-dolli-at-acropolis-a-hotel-to-live': 'the-dolli-at-acropolis',
+  'the-leela-palace-bengaluru-garden-city-s-only-modern-palace-hotel': 'the-leela-palace-bengaluru-garden-citys',
+  'the-lodge-at-blue-sky-auberge-resorts-collection': 'the-lodge-at-blue-sky-auberge-collection',
+  'the-oberoi-vanyavilas-wildlife-resort-ranthambore': 'the-oberoi-vanyavilas',
+  'the-stavrand-russian-river-valley': 'the-stavrand',
+  'villa-sant-andrea-a-belmond-hotel-taormina-mare': 'villa-santandrea-a-belmond-hotel',
+  'courtyard-by-marriott-chiang-mai': 'courtyard-chiang-mai',
+};
+
+/** Hotels that have closed for good (website: property-corrections.json "remove"); left out of the app too. */
+export const REMOVED_HOTELS = new Set<string>(['hilton-frankfurt-gravenbruch', 'the-opposite-house-beijing', 'soneva-kiri']);
+
+function foldMerged(raw: RawDirectory): RawDirectory {
+  const props = raw.props.filter((r) => !MERGED_HOTELS[String(r.id)] && !REMOVED_HOTELS.has(String(r.id)));
+  const move = (rows: Record<string, any>[], key: (r: Record<string, any>) => string) => {
+    const seen = new Set<string>();
+    const out: Record<string, any>[] = [];
+    for (const r of rows) {
+      const pid = String(r.property_id);
+      const row = MERGED_HOTELS[pid] ? { ...r, property_id: MERGED_HOTELS[pid] } : r;
+      const k = `${row.property_id}|${key(row)}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(row);
+    }
+    return out;
+  };
+  return {
+    ...raw,
+    props,
+    awards: move(raw.awards, (r) => `${r.award_body ?? ''}|${r.label ?? ''}|${r.award_year ?? ''}`),
+    editorial: move(raw.editorial, (r) => `${r.source_name ?? ''}|${r.source_url ?? ''}`),
+    ytReviews: move(raw.ytReviews, (r) => String(r.source_url ?? r.id)),
+  };
+}
+
+/** Drops merged duplicates from an already-built list (bundled snapshot, saved copy on the phone). */
+export function withoutMerged(payload: StayOddsPayload): StayOddsPayload {
+  if (!payload?.hotels?.some((h) => MERGED_HOTELS[h.id] || REMOVED_HOTELS.has(h.id))) return payload;
+  return { ...payload, hotels: payload.hotels.filter((h) => !MERGED_HOTELS[h.id] && !REMOVED_HOTELS.has(h.id)) };
+}
+
+function takeaway(v: unknown): string {
+  const t = String(v || '').trim();
+  return t.length < 4 || /^(none|n\/a|null|all)$/i.test(t) ? '' : t;
+}
+
+/** Turns the raw tables into the app's hotel list. Pure and fast: also used for the bundled snapshot. */
+export function buildPayload(rawIn: RawDirectory): StayOddsPayload {
+  const raw = foldMerged(rawIn);
+  const { props, facts, fhReviews, licensedScores, awards, editorial, ytReviews, bookingLinks, videosRes, affRes } = raw;
+
+  const factMap = new Map(facts.map((r) => [String(r.property_id), r]));
+  const fhMap = new Map(fhReviews.map((r) => [String(r.property_id), r]));
+  // A guest rating needs at least 20 reviews; thinner ones are left off. A hotel can have several
+  // (booking-platform guests out of 10, Tripadvisor out of 5): they are combined below, weighted by review count.
+  // Same rule as stayodds.com (build_stayodds_site.py): Tripadvisor and Google come from the saved
+  // rating files, not the database rows; one booking-guest row per hotel, with 20+ reviews.
+  const guestMap = new Map<string, Record<string, any>>();
+  licensedScores
+    .filter((r) => r.partner_source !== 'tripadvisor' && r.partner_source !== 'google')
+    .filter((r) => (r.review_count != null ? Number(r.review_count) >= 20 : r.partner_source !== 'nuitee_connect'))
+    .forEach((r) => guestMap.set(String(r.property_id), r));
+  const savedTa = raw.savedRatings?.tripadvisor || {};
+  const savedGoogle = raw.savedRatings?.google || {};
+  const savedExtra = raw.savedRatings?.extra || {};
+
+  const awardsMap = new Map<string, any[]>();
+  awards.forEach((r) => {
+    const k = String(r.property_id);
+    awardsMap.set(k, [
+      ...(awardsMap.get(k) || []),
+      {
+        awardBody: r.award_body,
+        label: r.label,
+        year: r.award_year,
+        normalized100: r.normalized_100,
+        sourceUrl: r.source_url,
+      },
+    ]);
+  });
+
+  const edMap = new Map<string, any[]>();
+  editorial.forEach((r) => {
+    const k = String(r.property_id);
+    edMap.set(k, [
+      ...(edMap.get(k) || []),
+      {
+        sourceName: r.source_name,
+        sourceUrl: r.source_url,
+        rawScore: r.raw_score,
+        normalized100: r.normalized_100,
+        takeaway: r.takeaway,
+      },
+    ]);
+  });
+
+  const ytMap = new Map<string, any[]>();
+  ytReviews.forEach((r) => {
+    const k = String(r.property_id);
+    ytMap.set(k, [
+      ...(ytMap.get(k) || []),
+      {
+        creatorName: r.creator_name,
+        sourceUrl: r.source_url,
+        sentiment: r.sentiment,
+        takeaway: r.takeaway,
+      },
+    ]);
+  });
+
+  const bkMap = new Map<string, any[]>();
+  bookingLinks.forEach((r) => {
+    const k = String(r.property_id);
+    bkMap.set(k, [
+      ...(bkMap.get(k) || []),
+      {
+        channelType: r.channel_type,
+        partnerName: r.partner_name,
+        url: r.url,
+        mobileAllowed: Boolean(r.mobile_allowed),
+        perksSummary: r.perks_summary,
+        priority: r.priority,
+      },
+    ]);
+  });
+
+  const hotels: Hotel[] = props.map((p) => {
+    const id = String(p.id);
+    const f = factMap.get(id) || {};
+    const fh = fhMap.get(id);
+    const gs = guestMap.get(id);
+    const links = (bkMap.get(id) || []).sort((a, b) => (a.priority || 1) - (b.priority || 1));
+    // Mobile Booking Compliance: prefer mobileAllowed link (StayOdds SEO web page or VIP/mobile-approved partner)
+    const mobileBooking =
+      links.find((l) => l.mobileAllowed)?.url || `${LIVE_BASE_URL}/stayodds/${id}/`;
+
+    const rated = Boolean(fh && fh.overall_score != null);
+    return {
+      id,
+      name: String(p.name || ''),
+      location: String(p.city || ''),
+      country: String(p.country || ''),
+      region: canonRegion(String(p.country || ''), String(p.region || '')),
+      lat: Number(p.lat || 0),
+      lng: Number(p.lng || 0),
+      brand: String(p.brand || ''),
+      priceRange: p.price_tier || undefined,
+      reviewedDate: fh?.reviewed_date || undefined,
+      videoId: fh?.youtube_video_id || undefined,
+      inLiveFeed: Boolean(fh?.in_live_feed),
+      visitedByUs: Boolean(p.visited_by_founder),
+      coverageType: fh?.coverage_type || 'Global Directory',
+      tier: p.tier || 'global_directory',
+      googlePlaceId: p.google_place_id || null,
+      nuiteeHotelId: p.nuitee_hotel_id || null,
+      thumbnail: resolveHotelThumbnail(id, p.hero_image_url),
+      photoCredit: photoCreditFrom(p.image_license_source, resolveHotelThumbnail(id, p.hero_image_url)),
+      scores: rated && fh
+        ? {
+            rooms: fh.rooms_score != null ? Number(fh.rooms_score) : null,
+            grounds: fh.grounds_score != null ? Number(fh.grounds_score) : null,
+            food: fh.food_score != null ? Number(fh.food_score) : null,
+            service: fh.service_score != null ? Number(fh.service_score) : null,
+            value: fh.value_score != null ? Number(fh.value_score) : null,
+          }
+        : null,
+      overall: rated && fh ? Number(fh.overall_score) : null,
+      verdict: String(fh?.verdict || ''),
+      whereWeDiffer: String(fh?.where_we_differ || ''),
+      // junk left by a bad write (Ritz-Carlton Fari had just "E" and "A") shows nothing rather than a stray letter
+      standout: takeaway(f.standout),
+      watchOut: takeaway(f.watch_out),
+      keyFacts: {
+        poolHeating: f.pool_heating || undefined,
+        beachOrReef: f.beach_or_reef || undefined,
+        renovationYear: f.renovation_year || null,
+        transferLogistics: f.transfer_logistics || undefined,
+      },
+      propertyStatus:
+        f.operating_status || f.renovations_extensions || f.nearby_construction
+          ? {
+              operatingStatus: f.operating_status || undefined,
+              renovationsExtensions: f.renovations_extensions || undefined,
+              nearbyConstruction: f.nearby_construction || undefined,
+              sourceUrl: f.status_source_url || undefined,
+              sourceNote: f.status_source_note || undefined,
+              verifiedAt: f.status_verified_at || undefined,
+            }
+          : null,
+      redFlags: Array.isArray(f.red_flag_tags) ? f.red_flag_tags : [],
+      bookingUrl: mobileBooking,
+      bookingLinks: links,
+      shorts: Array.isArray(fh?.shorts) ? fh.shorts : [],
+      verifiedGuest: combineGuestScores(gs, savedTa[id], savedGoogle[id], extraGuestParts(savedExtra[id])),
+      editorialRatings: [
+        ...(edMap.get(id) || []),
+        ...extraCritics(savedExtra[id]).filter(
+          (c) => !(edMap.get(id) || []).some((e) => hostOf(e.sourceUrl) === hostOf(c.sourceUrl))
+        ),
+      ],
+      youtubeReviews: ytMap.get(id) || [],
+      officialAwards: awardsMap.get(id) || [],
+    };
+  });
+
+  const visitedCount = hotels.filter((h) => h.visitedByUs).length;
+  const payload: StayOddsPayload = {
+    hotels,
+    visitedCount,
+    worldCount: hotels.length - visitedCount,
+    videos: videosRes.videos || [],
+    shorts: videosRes.shorts || [],
+    deals: [...(affRes.curated || []), ...(affRes.fromVideos || [])],
+    updatedAt: raw.snapshotAt || new Date().toISOString(),
+  };
+  return payload;
+}

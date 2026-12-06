@@ -1,0 +1,172 @@
+// App Store screenshots through the App Store Connect API (key: EXPO_ASC_API_KEY_P8 secret).
+// Config: store/asc-screenshots.json  { "mode": "status" | "upload", "version": "1.3.0", "sets": { "APP_IPHONE_67": "promo-artwork/final-v3/iphone-6.9" } }
+// status: lists every App Store version, its state and the screenshot sets (type, count, first image size/name).
+// upload: replaces the screenshots in each listed set of that version (all its localizations), in file-name order.
+// Never prints the key.
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+
+const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'store', 'asc-screenshots.json'), 'utf8'));
+const p8 = (process.env.ASC_P8 || '').replace(/\r/g, '').trim();
+const key = crypto.createPrivateKey(p8);
+const ISSUER = '69a6de86-ba6b-47e3-e053-5b8c7c11a4d1';
+const KID = process.env.ASC_KID || 'MRP6H63ULN';
+const BUNDLE = 'com.stayodds.app';
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+function token() {
+  const now = Math.floor(Date.now() / 1000);
+  const head = b64({ alg: 'ES256', kid: KID, typ: 'JWT' });
+  const body = b64({ iss: ISSUER, iat: now, exp: now + 1100, aud: 'appstoreconnect-v1' });
+  const sig = crypto.sign('sha256', Buffer.from(`${head}.${body}`), { key, dsaEncoding: 'ieee-p1363' }).toString('base64url');
+  return `${head}.${body}.${sig}`;
+}
+async function api(method, p, body) {
+  const r = await fetch(`https://api.appstoreconnect.apple.com${p}`, {
+    method,
+    headers: { Authorization: `Bearer ${token()}`, 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const t = await r.text();
+  if (!r.ok) throw new Error(`${method} ${p} -> ${r.status} ${t.slice(0, 600)}`);
+  return t ? JSON.parse(t) : {};
+}
+
+async function fillSet(set, type, dir, locale) {
+  const files = fs.readdirSync(dir).filter((f) => /\.(png|jpe?g)$/i.test(f)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  for (let round = 0; round < 5; round++) {
+    const old = (await api('GET', `/v1/appScreenshotSets/${set.id}/appScreenshots?limit=50`)).data;
+    console.log(`  ${locale} ${type}: removing ${old.length} old`);
+    if (!old.length) break;
+    for (const o of old) await api('DELETE', `/v1/appScreenshots/${o.id}`);
+    await new Promise((r) => setTimeout(r, 5000));
+  }
+  const ids = [];
+  for (const f of files) {
+    const buf = fs.readFileSync(path.join(dir, f));
+    const name = `stayodds-${type.toLowerCase()}-${f}`;
+    const shot = (await api('POST', '/v1/appScreenshots', { data: { type: 'appScreenshots', attributes: { fileName: name, fileSize: buf.length }, relationships: { appScreenshotSet: { data: { type: 'appScreenshotSets', id: set.id } } } } })).data;
+    for (const op of shot.attributes.uploadOperations) {
+      const part = buf.subarray(op.offset, op.offset + op.length);
+      const headers = Object.fromEntries((op.requestHeaders || []).map((h) => [h.name, h.value]));
+      const r = await fetch(op.url, { method: op.method, headers, body: part });
+      if (!r.ok) throw new Error(`upload part ${f} -> ${r.status}`);
+    }
+    const md5 = crypto.createHash('md5').update(buf).digest('hex');
+    await api('PATCH', `/v1/appScreenshots/${shot.id}`, { data: { type: 'appScreenshots', id: shot.id, attributes: { uploaded: true, sourceFileChecksum: md5 } } });
+    ids.push(shot.id);
+    console.log(`  ${locale} ${type} uploaded ${f}`);
+  }
+  await api('PATCH', `/v1/appScreenshotSets/${set.id}/relationships/appScreenshots`, { data: ids.map((id) => ({ type: 'appScreenshots', id })) });
+}
+
+async function main() {
+  const app = (await api('GET', `/v1/apps?filter[bundleId]=${BUNDLE}`)).data[0];
+  console.log('app', app.id, app.attributes.name);
+  const vers = (await api('GET', `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=10`)).data;
+  for (const v of vers) console.log('version', v.attributes.versionString, v.attributes.appStoreState || v.attributes.appVersionState, v.id);
+
+  if (cfg.mode === 'status') {
+    for (const v of vers.slice(0, 1)) {
+      const locs = (await api('GET', `/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations`)).data;
+      for (const l of locs) {
+        const sets = (await api('GET', `/v1/appStoreVersionLocalizations/${l.id}/appScreenshotSets?include=appScreenshots`)).data;
+        for (const s of sets) {
+          const shots = (await api('GET', `/v1/appScreenshotSets/${s.id}/appScreenshots`)).data;
+          const f = shots[0]?.attributes;
+          console.log(`  ${v.attributes.versionString} ${l.attributes.locale} ${s.attributes.screenshotDisplayType}: ${shots.length} shots: ${shots.map((x) => `${x.attributes.fileName} ${x.attributes.imageAsset?.width}x${x.attributes.imageAsset?.height}`).join(' | ')}`);
+        }
+        const prev = (await api('GET', `/v1/appStoreVersionLocalizations/${l.id}/appPreviewSets`)).data;
+        for (const s of prev) console.log(`  ${v.attributes.versionString} ${l.attributes.locale} PREVIEW ${s.attributes.previewType}`);
+      }
+    }
+    return;
+  }
+
+
+  if (cfg.mode === 'ppo') {
+    // Product page test with one treatment holding the new screenshots; no new app build needed.
+    console.log('primary locale', app.attributes.primaryLocale);
+    let exp = (await api('GET', `/v1/apps/${app.id}/appStoreVersionExperimentsV2?limit=20`)).data.find((e) => e.attributes.name === cfg.experimentName);
+    if (!exp) {
+      exp = (await api('POST', '/v2/appStoreVersionExperiments', { data: { type: 'appStoreVersionExperiments', attributes: { name: cfg.experimentName, platform: 'IOS', trafficProportion: cfg.traffic || 50 }, relationships: { app: { data: { type: 'apps', id: app.id } } } } })).data;
+      console.log('created test', exp.id);
+    } else console.log('test exists', exp.id, exp.attributes.state);
+    let tr = (await api('GET', `/v2/appStoreVersionExperiments/${exp.id}/appStoreVersionExperimentTreatments`)).data[0];
+    if (!tr) tr = (await api('POST', '/v1/appStoreVersionExperimentTreatments', { data: { type: 'appStoreVersionExperimentTreatments', attributes: { name: 'New screenshots' }, relationships: { appStoreVersionExperimentV2: { data: { type: 'appStoreVersionExperiments', id: exp.id } } } } })).data;
+    console.log('treatment', tr.id);
+    let tlocs = (await api('GET', `/v1/appStoreVersionExperimentTreatments/${tr.id}/appStoreVersionExperimentTreatmentLocalizations`)).data;
+    for (const loc of cfg.locales || [app.attributes.primaryLocale]) {
+      if (!tlocs.find((x) => x.attributes.locale === loc)) {
+        tlocs.push((await api('POST', '/v1/appStoreVersionExperimentTreatmentLocalizations', { data: { type: 'appStoreVersionExperimentTreatmentLocalizations', attributes: { locale: loc }, relationships: { appStoreVersionExperimentTreatment: { data: { type: 'appStoreVersionExperimentTreatments', id: tr.id } } } } })).data);
+      }
+    }
+    for (const l of tlocs) {
+      console.log('treatment locale', l.attributes.locale);
+      for (const [type, dir] of Object.entries(cfg.sets)) {
+        const sets = (await api('GET', `/v1/appStoreVersionExperimentTreatmentLocalizations/${l.id}/appScreenshotSets`)).data;
+        let set = sets.find((s) => s.attributes.screenshotDisplayType === type);
+        if (!set) set = (await api('POST', '/v1/appScreenshotSets', { data: { type: 'appScreenshotSets', attributes: { screenshotDisplayType: type }, relationships: { appStoreVersionExperimentTreatmentLocalization: { data: { type: 'appStoreVersionExperimentTreatmentLocalizations', id: l.id } } } } })).data;
+        await fillSet(set, type, dir, l.attributes.locale);
+      }
+    }
+    await new Promise((r) => setTimeout(r, 40000));
+    for (const l of tlocs) {
+      const sets = (await api('GET', `/v1/appStoreVersionExperimentTreatmentLocalizations/${l.id}/appScreenshotSets`)).data;
+      for (const s of sets) {
+        const shots = (await api('GET', `/v1/appScreenshotSets/${s.id}/appScreenshots`)).data;
+        console.log(`  ${l.attributes.locale} ${s.attributes.screenshotDisplayType}: ${shots.map((x) => `${x.attributes.imageAsset?.width}x${x.attributes.imageAsset?.height}:${x.attributes.assetDeliveryState?.state}`).join(', ')}`);
+      }
+    }
+    if (cfg.submit) {
+      const rs = (await api('POST', '/v1/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: app.id } } } } })).data;
+      await api('POST', '/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: { data: { type: 'reviewSubmissions', id: rs.id } }, appStoreVersionExperimentV2: { data: { type: 'appStoreVersionExperiments', id: exp.id } } } } });
+      await api('PATCH', `/v1/reviewSubmissions/${rs.id}`, { data: { type: 'reviewSubmissions', id: rs.id, attributes: { submitted: true } } });
+      console.log('submitted for review', rs.id);
+    }
+    return;
+  }
+
+  const v = vers.find((x) => x.attributes.versionString === cfg.version);
+  if (!v) throw new Error(`version ${cfg.version} not found`);
+  const locs = (await api('GET', `/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations`)).data;
+  for (const l of locs) {
+    for (const [type, dir] of Object.entries(cfg.sets)) {
+      const files = fs.readdirSync(dir).filter((f) => /\.(png|jpe?g)$/i.test(f)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      const sets = (await api('GET', `/v1/appStoreVersionLocalizations/${l.id}/appScreenshotSets`)).data;
+      let set = sets.find((s) => s.attributes.screenshotDisplayType === type);
+      if (!set) {
+        set = (await api('POST', '/v1/appScreenshotSets', { data: { type: 'appScreenshotSets', attributes: { screenshotDisplayType: type }, relationships: { appStoreVersionLocalization: { data: { type: 'appStoreVersionLocalizations', id: l.id } } } } })).data;
+      }
+      const old = (await api('GET', `/v1/appScreenshotSets/${set.id}/appScreenshots`)).data;
+      for (const o of old) await api('DELETE', `/v1/appScreenshots/${o.id}`);
+      const ids = [];
+      for (const f of files) {
+        const buf = fs.readFileSync(path.join(dir, f));
+        const name = `stayodds-${type.toLowerCase()}-${f}`;
+        const shot = (await api('POST', '/v1/appScreenshots', { data: { type: 'appScreenshots', attributes: { fileName: name, fileSize: buf.length }, relationships: { appScreenshotSet: { data: { type: 'appScreenshotSets', id: set.id } } } } })).data;
+        for (const op of shot.attributes.uploadOperations) {
+          const part = buf.subarray(op.offset, op.offset + op.length);
+          const headers = Object.fromEntries((op.requestHeaders || []).map((h) => [h.name, h.value]));
+          const r = await fetch(op.url, { method: op.method, headers, body: part });
+          if (!r.ok) throw new Error(`upload part ${f} -> ${r.status}`);
+        }
+        const md5 = crypto.createHash('md5').update(buf).digest('hex');
+        await api('PATCH', `/v1/appScreenshots/${shot.id}`, { data: { type: 'appScreenshots', id: shot.id, attributes: { uploaded: true, sourceFileChecksum: md5 } } });
+        ids.push(shot.id);
+        console.log(`  ${l.attributes.locale} ${type} uploaded ${f}`);
+      }
+      await api('PATCH', `/v1/appScreenshotSets/${set.id}/relationships/appScreenshots`, { data: ids.map((id) => ({ type: 'appScreenshots', id })) });
+    }
+  }
+  // wait for Apple to process, then report
+  await new Promise((r) => setTimeout(r, 30000));
+  for (const l of locs.slice(0, 1)) {
+    const sets = (await api('GET', `/v1/appStoreVersionLocalizations/${l.id}/appScreenshotSets`)).data;
+    for (const s of sets) {
+      const shots = (await api('GET', `/v1/appScreenshotSets/${s.id}/appScreenshots`)).data;
+      console.log(`  ${l.attributes.locale} ${s.attributes.screenshotDisplayType}: ${shots.map((x) => x.attributes.assetDeliveryState?.state).join(',')}`);
+    }
+  }
+}
+main().catch((e) => { console.error(e.message); process.exit(1); });

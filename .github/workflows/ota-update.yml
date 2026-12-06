@@ -1,0 +1,57 @@
+name: Over-the-air update (iOS & Android)
+# A push to ota.txt sends the latest app code to both iOS and Android phones over the air (to phones on the same app version, e.g. 1.1.0).
+on:
+  push:
+    branches: [app-duo-foldables-and-website-parity]
+    paths: [.github/workflows/ota-update.yml, ota.txt]
+  workflow_dispatch:
+    inputs:
+      ios:
+        description: "Include iOS (enabled by default)"
+        type: boolean
+        default: true
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm }
+      - run: npm ci
+      - name: Type check (an OTA with a type error never ships)
+        run: npx tsc --noEmit
+      - name: Hotel data slot (pull from Supabase at most twice a day, to stay inside the free egress)
+        id: slot
+        run: echo "slot=$(date -u +%Y%m%d)-$(( $(date -u +%H) / 12 ))" >> "$GITHUB_OUTPUT"
+      - name: Reuse this half-day's hotel data if another run already pulled it
+        id: datacache
+        uses: actions/cache@v4
+        with:
+          path: assets/data
+          key: hotel-data-${{ steps.slot.outputs.slot }}
+      - name: Bundle the latest hotel data (so the app opens with every hotel, even offline)
+        if: steps.datacache.outputs.cache-hit != 'true'
+        run: node scripts/snapshot-data.mjs
+      - name: Check the Expo token is set
+        run: test -n "${{ secrets.EXPO_TOKEN }}" || (echo "EXPO_TOKEN secret is missing" && exit 1)
+      - name: Publish to preview and production (iOS + Android)
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          PLATFORM: ${{ github.event_name == 'workflow_dispatch' && !inputs.ios && 'android' || 'all' }}
+        run: |
+          npx eas-cli@latest update --channel preview --platform "$PLATFORM" --message "$(tail -1 ota.txt | cut -c22-)" --non-interactive
+          npx eas-cli@latest update --channel production --platform "$PLATFORM" --message "$(tail -1 ota.txt | cut -c22-)" --non-interactive
+      - name: Also send it to phones still on the previous store version (1.2.0), so nobody misses the new design
+        # The app code only calls native features that exist (optional native modules), so it runs safely on 1.2.0.
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          PLATFORM: ${{ github.event_name == 'workflow_dispatch' && !inputs.ios && 'android' || 'all' }}
+        run: |
+          CUR=$(node -p "require('./app.json').expo.version")
+          for OLD in 1.2.0; do
+            [ "$CUR" = "$OLD" ] && continue
+            node -e "const f='app.json',j=require('./'+f);j.expo.version='$OLD';require('fs').writeFileSync(f,JSON.stringify(j,null,2)+'\n')"
+            npx eas-cli@latest update --channel production --platform "$PLATFORM" --message "$(tail -1 ota.txt | cut -c22-) (for $OLD)" --non-interactive
+            npx eas-cli@latest update --channel preview --platform "$PLATFORM" --message "$(tail -1 ota.txt | cut -c22-) (for $OLD)" --non-interactive
+            git checkout app.json
+          done

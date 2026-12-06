@@ -1,0 +1,147 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useMemo, useState } from 'react';
+import { FlatList, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '../lib/TText';
+import { BrandPlate } from '../components/BrandPlate';
+import { SmoothShade } from '../components/SmoothShade';
+import { Image } from '../components/SafeImage';
+import { collectionPhoto, useCollections } from '../lib/collections';
+import { computeStayOdds } from '../lib/scoring';
+import { useStayOdds } from '../lib/store';
+import type { Hotel } from '../lib/types';
+
+/** stayodds.com/collections/ in the app: overwater villas, safari lodges, ski hotels... best StayOdds score first. */
+export default function CollectionsScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams<{ c?: string }>();
+  const { hotels } = useStayOdds();
+  const collections = useCollections();
+  const { width: winW } = useWindowDimensions();
+  // the list's own width, not the window's: on the iPhone Duo the system controls sit in a column on the right,
+  // and cards sized to the whole window ran under them (Oliver 6 Dec)
+  const [listW, setListW] = useState(0);
+  const width = listW || winW;
+  const [active, setActive] = useState<string>(params.c || collections[0]?.slug || 'overwater-villas');
+  const def = collections.find((c) => c.slug === active) ?? collections[0];
+  const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h])), [hotels]);
+  const rows = useMemo(() => (def?.ids ?? []).map((id) => byId.get(id)).filter(Boolean) as Hotel[], [def, byId]);
+  const cols = width >= 1100 ? 3 : width >= 700 ? 2 : 1;
+  const gap = 14;
+  const cardW = Math.floor((Math.min(width, 1400) - 32 - gap * (cols - 1)) / cols);
+
+  const renderItem = ({ item, index }: { item: Hotel; index: number }) => {
+    const pct = computeStayOdds(item).greatStayOdds;
+    const src = collectionPhoto(item.id, item.thumbnail);
+    return (
+      <Pressable
+        style={[styles.card, { width: cardW, height: Math.round(cardW * (cols === 1 ? 0.7 : 0.75)) }]}
+        onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: item.id } })}
+        accessibilityRole="button"
+        accessibilityLabel={`${index + 1}. ${item.name}, ${pct ?? ''}% StayOdds`}
+      >
+        {src ? <Image source={src} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
+        <BottomShade />
+        <View style={styles.rank}>
+          <Text style={styles.rankText}>{index + 1}</Text>
+        </View>
+        {pct != null ? (
+          <View style={styles.pct}>
+            <Text style={styles.pctText}>{pct}%</Text>
+          </View>
+        ) : null}
+        <View style={styles.cardBottom}>
+          {item.brand ? <BrandPlate brand={item.brand} height={30} maxWidth={120} style={{ marginBottom: 8 }} /> : null}
+          <Text style={styles.name} numberOfLines={2}>
+            {item.name}
+          </Text>
+          <Text style={styles.loc} numberOfLines={1}>
+            {[item.location, item.country].filter(Boolean).join(', ')}
+          </Text>
+          {item.visitedByUs ? <Text style={styles.film}>▶ We filmed it</Text> : null}
+        </View>
+      </Pressable>
+    );
+  };
+
+  const header = (
+    <View style={styles.head}>
+      <Text style={styles.kicker}>COLLECTIONS</Text>
+      <Text style={styles.h1}>{def?.title ?? 'Collections'}</Text>
+      {def ? (
+        <Text style={styles.sub}>
+          {def.sub} {rows.length} hotels.
+        </Text>
+      ) : null}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
+        {collections.map((c) => (
+          <Pressable accessibilityRole="button" key={c.slug} onPress={() => setActive(c.slug)} style={[styles.tab, active === c.slug && styles.tabOn]}>
+            <Text style={[styles.tabText, active === c.slug && styles.tabTextOn]}>{c.short}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
+  );
+
+  return (
+    <FlatList
+      key={`cols-${cols}`}
+      style={styles.screen}
+      onLayout={(e) => {
+        const w = Math.round(e.nativeEvent.layout.width);
+        if (w > 0 && Math.abs(w - listW) > 1) setListW(w);
+      }}
+      contentContainerStyle={styles.content}
+      data={rows}
+      numColumns={cols}
+      columnWrapperStyle={cols > 1 ? { gap } : undefined}
+      keyExtractor={(h) => h.id}
+      renderItem={renderItem}
+      ListHeaderComponent={header}
+      ListFooterComponent={
+        <Text style={styles.foot}>
+          Ranked by StayOdds score: verified guests, published critics and our own filmed stays. A hotel is listed when its own
+          description or location places it in this collection.
+        </Text>
+      }
+      initialNumToRender={8}
+    />
+  );
+}
+
+/** Dark fade behind the text at the bottom of the photo (smooth: no stripes). */
+function BottomShade() {
+  return <SmoothShade stops={[[0, 0.2], [0.22, 0], [0.4, 0], [1, 0.82]]} />;
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#FAF6F0' },
+  content: { padding: 16, paddingBottom: 44, gap: 14 },
+  head: { marginBottom: 2 },
+  kicker: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, color: '#E8501A' },
+  h1: { fontSize: 28, fontWeight: '900', color: '#1B1A17', letterSpacing: -0.5, marginTop: 2 },
+  sub: { fontSize: 15, color: '#4A443C', marginTop: 4, lineHeight: 21 },
+  tabs: { gap: 8, paddingVertical: 12 },
+  tab: { paddingHorizontal: 15, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: '#FDBA74', backgroundColor: '#FFF7ED' },
+  tabOn: { backgroundColor: '#E8501A', borderColor: '#E8501A' },
+  tabText: { fontSize: 14, fontWeight: '800', color: '#9A3412' },
+  tabTextOn: { color: '#FFFFFF' },
+  card: {
+    borderRadius: 20,
+    overflow: 'hidden',
+    backgroundColor: '#2A2622',
+    shadowColor: '#1B1A17',
+    shadowOpacity: 0.18,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 5,
+  },
+  rank: { position: 'absolute', top: 12, left: 12, minWidth: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  rankText: { fontSize: 14, fontWeight: '900', color: '#1B1A17' },
+  pct: { position: 'absolute', top: 12, right: 12, backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 5 },
+  pctText: { color: '#FFFFFF', fontWeight: '900', fontSize: 16 },
+  cardBottom: { position: 'absolute', left: 14, right: 14, bottom: 14 },
+  name: { color: '#FFFFFF', fontSize: 20, fontWeight: '900', letterSpacing: -0.3 },
+  loc: { color: 'rgba(255,255,255,0.9)', fontSize: 14, marginTop: 2 },
+  film: { alignSelf: 'flex-start', marginTop: 7, backgroundColor: '#FFE4D6', color: '#9A3412', fontSize: 12, fontWeight: '800', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, overflow: 'hidden' },
+  foot: { fontSize: 13, color: '#6B6158', lineHeight: 19, marginTop: 6 },
+});

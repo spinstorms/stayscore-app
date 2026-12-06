@@ -1,0 +1,242 @@
+Pool & Heating
+Piscina y climatización|Piscina e aquecimento|Piscine et chauffage|Pool & Heizung|Piscina e riscaldamento|المسبح والتدفئة|プールと温水|Kolam & pemanas|استخر و گرمایش|泳池与加热|수영장 & 온수
+Beach & Reef
+Playa y arrecife|Praia e recife|Plage et récif|Strand & Riff|Spiaggia e barriera|الشاطئ والشعاب|ビーチとリーフ|Pantai & terumbu|ساحل و صخره مرجانی|海滩与珊瑚礁|해변 & 산호초
+Opened / Renovated
+Apertura / reforma|Inauguração / reforma|Ouverture / rénovation|Eröffnet / renoviert|Apertura / ristrutturazione|الافتتاح / التجديد|開業 / 改装|Dibuka / direnovasi|افتتاح / بازسازی|开业 / 翻新|개관 / 리노베이션
+Transfers
+Traslados|Traslados|Transferts|Transfers|Trasferimenti|التنقلات|送迎|Transfer|ترانسفر|接送|이동
+Price Tier
+Nivel de precio|Faixa de preço|Niveau de prix|Preisklasse|Fascia di prezzo|الفئة السعرية|価格帯|Tingkat harga|سطح قیمت|价格档位|가격대
+Google Reviews
+Reseñas de Google|Avaliações do Google|Avis Google|Google-Bewertungen|Recensioni Google|مراجعات Google|Googleレビュー|Ulasan Google|نظرهای Google|Google 评价|Google 리뷰
+Verified Guest Score
+Puntuación verificada de huéspedes|Nota verificada de hóspedes|Score client vérifié|Geprüfter Gästescore|Punteggio verificato degli ospiti|درجة الضيوف الموثّقة|確認済みゲストスコア|Skor tamu terverifikasi|امتیاز تأییدشده مهمانان|已验证住客评分|인증된 투숙객 점수
+{0} review{1}
+{0} reseña(s)|{0} avaliação(ões)|{0} avis|{0} Bewertung(en)|{0} recensione/i|{0} مراجعة|レビュー{0}件|{0} ulasan|{0} نظر|{0} 条评价|리뷰 {0}개
+{0} critic{1}
+{0} crítica(s)|{0} crítica(s)|{0} critique(s)|{0} Kritik(en)|{0} critica/he|{0} ناقد|批評{0}件|{0} kritikus|{0} منتقد|{0} 份评论|평론 {0}개
+Uncharted {0}{1} pts vs Consensus
+Uncharted {0}{1} pts frente al consenso|Uncharted {0}{1} pts vs. consenso|Uncharted {0}{1} pts vs consensus|Uncharted {0}{1} Pkt. vs. Konsens|Uncharted {0}{1} punti rispetto al consenso|Uncharted {0}{1} نقطة مقابل الإجماع|Uncharted {0}{1}点（総合評価比）|Uncharted {0}{1} poin vs konsensus|Uncharted {0}{1} امتیاز در برابر اجماع|Uncharted {0}{1} 分（对比综合评价）|Uncharted {0}{1}점 (종합 평가 대비)
+Awarded {0} — open breakdown for live Google reviews.
+Premiado: {0}. Abre el desglose para ver las reseñas actuales de Google.|Premiado: {0} — abra o detalhamento para ver avaliações atuais do Google.|Distinction : {0} — ouvrez le détail pour les avis Google en direct.|Ausgezeichnet: {0} – öffne die Aufschlüsselung für aktuelle Google-Bewertungen.|Premiato: {0}. Apri il dettaglio per le recensioni Google in tempo reale.|حاصل على {0} — افتح التفاصيل لمراجعات Google المباشرة.|受賞：{0}。詳細を開くとGoogleの最新レビューを見られます。|Meraih {0} — buka rincian untuk ulasan Google terkini.|برنده {0} — برای نظرهای لحظه‌ای Google جزئیات را باز کنید.|获奖：{0}——打开详情查看 Google 实时评价。|수상: {0} — 상세를 열어 실시간 Google 리뷰를 보세요.
+Open breakdown for live Google reviews & verified specs.
+Abre el desglose para ver reseñas actuales de Google y datos verificados.|Abra o detalhamento para avaliações atuais do Google e dados verificados.|Ouvrez le détail pour les avis Google en direct et les infos vérifiées.|Öffne die Aufschlüsselung für aktuelle Google-Bewertungen & geprüfte Fakten.|Apri il dettaglio per recensioni Google in tempo reale e dati verificati.|افتح التفاصيل لمراجعات Google المباشرة والمواصفات الموثّقة.|詳細を開くとGoogleの最新レビューと確認済み情報を見られます。|Buka rincian untuk ulasan Google terkini & spesifikasi terverifikasi.|برای نظرهای لحظه‌ای Google و مشخصات تأییدشده، جزئیات را باز کنید.|打开详情查看 Google 实时评价和已核实信息。|상세를 열어 실시간 Google 리뷰와 확인된 정보를 보세요.
+70% Uncharted Video Stay • 30% Consensus ({0}%)
+70% estancia grabada Uncharted • 30% consenso ({0}%)|70% estadia filmada Uncharted • 30% consenso ({0}%)|70 % séjour filmé Uncharted • 30 % consensus ({0} %)|70 % gefilmter Uncharted-Aufenthalt • 30 % Konsens ({0} %)|70% soggiorno filmato Uncharted • 30% consenso ({0}%)|70% إقامة Uncharted المصوّرة • 30% الإجماع ({0}%)|70% Uncharted撮影宿泊 • 30% 総合評価（{0}%）|70% menginap Uncharted difilmkan • 30% konsensus ({0}%)|۷۰٪ اقامت ویدیویی Uncharted • ۳۰٪ اجماع ({0}%)|70% Uncharted 拍摄入住 • 30% 综合评价（{0}%）|70% Uncharted 촬영 숙박 • 30% 종합 평가 ({0}%)
+Uncharted Video Stay
+Estancia grabada Uncharted|Estadia filmada Uncharted|Séjour filmé Uncharted|Gefilmter Uncharted-Aufenthalt|Soggiorno filmato Uncharted|إقامة Uncharted المصوّرة|Uncharted撮影宿泊|Menginap Uncharted difilmkan|اقامت ویدیویی Uncharted|Uncharted 拍摄入住|Uncharted 촬영 숙박
+100% Uncharted Itinerary Stay
+100% estancia Uncharted Itinerary|100% estadia Uncharted Itinerary|100 % séjour Uncharted Itinerary|100 % Uncharted-Itinerary-Aufenthalt|100% soggiorno Uncharted Itinerary|100% إقامة Uncharted Itinerary|100% Uncharted Itinerary宿泊|100% menginap Uncharted Itinerary|۱۰۰٪ اقامت Uncharted Itinerary|100% Uncharted Itinerary 入住|100% Uncharted Itinerary 숙박
+Critics & awards (35%) + guest scores combined (65%)
+Crítica y premios (35%) + puntuaciones de huéspedes combinadas (65%)|Crítica e prêmios (35%) + notas de hóspedes combinadas (65%)|Critiques et distinctions (35 %) + scores clients combinés (65 %)|Kritiker & Auszeichnungen (35 %) + kombinierte Gästescores (65 %)|Critica e premi (35%) + punteggi degli ospiti combinati (65%)|النقاد والجوائز (35%) + درجات الضيوف مجتمعة (65%)|批評家とアワード（35%）＋ゲストスコア統合（65%）|Kritikus & penghargaan (35%) + gabungan skor tamu (65%)|منتقدان و جوایز (۳۵٪) + امتیاز ترکیبی مهمانان (۶۵٪)|评论家与奖项（35%）+ 综合住客评分（65%）|평론가 & 수상 (35%) + 투숙객 점수 합산 (65%)
+Guest scores combined
+Puntuaciones de huéspedes combinadas|Notas de hóspedes combinadas|Scores clients combinés|Kombinierte Gästescores|Punteggi degli ospiti combinati|درجات الضيوف مجتمعة|ゲストスコア統合|Gabungan skor tamu|امتیاز ترکیبی مهمانان|综合住客评分|투숙객 점수 합산
+Guest scores combined ({0})
+Puntuaciones de huéspedes combinadas ({0})|Notas de hóspedes combinadas ({0})|Scores clients combinés ({0})|Kombinierte Gästescores ({0})|Punteggi degli ospiti combinati ({0})|درجات الضيوف مجتمعة ({0})|ゲストスコア統合（{0}）|Gabungan skor tamu ({0})|امتیاز ترکیبی مهمانان ({0})|综合住客评分（{0}）|투숙객 점수 합산 ({0})
+Critics & awards only
+Solo crítica y premios|Só crítica e prêmios|Critiques et distinctions uniquement|Nur Kritiker & Auszeichnungen|Solo critica e premi|النقاد والجوائز فقط|批評家とアワードのみ|Hanya kritikus & penghargaan|فقط منتقدان و جوایز|仅评论家与奖项|평론가 & 수상만
+Strong Agreement
+Gran coincidencia|Forte concordância|Fort accord|Große Übereinstimmung|Forte accordo|اتفاق قوي|強く一致|Sangat sepakat|توافق قوی|高度一致|강한 일치
+Mostly Aligned
+Bastante coincidentes|Bem alinhados|Plutôt alignés|Weitgehend einig|Abbastanza allineati|متوافقة غالبًا|おおむね一致|Cukup selaras|تقریباً هم‌سو|大体一致|대체로 일치
+Opinions Differ
+Opiniones distintas|Opiniões divergem|Avis divergents|Meinungen gehen auseinander|Pareri diversi|الآراء مختلفة|意見が分かれる|Pendapat berbeda|نظرها متفاوت است|意见不一|의견이 다름
+70% Uncharted Stay ({0}{1}%) + 30% Consensus ({2}%) = {3}% StayOdds
+70% estancia Uncharted ({0}{1}%) + 30% consenso ({2}%) = {3}% StayOdds|70% estadia Uncharted ({0}{1}%) + 30% consenso ({2}%) = {3}% StayOdds|70 % séjour Uncharted ({0}{1} %) + 30 % consensus ({2} %) = {3} % StayOdds|70 % Uncharted-Aufenthalt ({0}{1} %) + 30 % Konsens ({2} %) = {3} % StayOdds|70% soggiorno Uncharted ({0}{1}%) + 30% consenso ({2}%) = {3}% StayOdds|70% إقامة Uncharted ({0}{1}%) + 30% الإجماع ({2}%) = {3}% StayOdds|70% Uncharted宿泊（{0}{1}%）＋30% 総合評価（{2}%）＝{3}% StayOdds|70% menginap Uncharted ({0}{1}%) + 30% konsensus ({2}%) = {3}% StayOdds|۷۰٪ اقامت Uncharted ({0}{1}%) + ۳۰٪ اجماع ({2}%) = {3}% StayOdds|70% Uncharted 入住（{0}{1}%）+ 30% 综合评价（{2}%）= {3}% StayOdds|70% Uncharted 숙박 ({0}{1}%) + 30% 종합 평가 ({2}%) = {3}% StayOdds
+100% Uncharted Stay ({0}{1}%) = {2}% StayOdds
+100% estancia Uncharted ({0}{1}%) = {2}% StayOdds|100% estadia Uncharted ({0}{1}%) = {2}% StayOdds|100 % séjour Uncharted ({0}{1} %) = {2} % StayOdds|100 % Uncharted-Aufenthalt ({0}{1} %) = {2} % StayOdds|100% soggiorno Uncharted ({0}{1}%) = {2}% StayOdds|100% إقامة Uncharted ({0}{1}%) = {2}% StayOdds|100% Uncharted宿泊（{0}{1}%）＝{2}% StayOdds|100% menginap Uncharted ({0}{1}%) = {2}% StayOdds|۱۰۰٪ اقامت Uncharted ({0}{1}%) = {2}% StayOdds|100% Uncharted 入住（{0}{1}%）= {2}% StayOdds|100% Uncharted 숙박 ({0}{1}%) = {2}% StayOdds
+Waiting for live Google guest rating — StayOdds blends verified external scores.
+Esperando la valoración actual de Google: StayOdds combina puntuaciones externas verificadas.|Aguardando a avaliação atual do Google — o StayOdds combina notas externas verificadas.|En attente de la note Google en direct : StayOdds combine des scores externes vérifiés.|Warte auf die aktuelle Google-Bewertung – StayOdds kombiniert geprüfte externe Scores.|In attesa della valutazione Google in tempo reale: StayOdds combina punteggi esterni verificati.|بانتظار تقييم Google المباشر — يدمج StayOdds درجات خارجية موثّقة.|Googleの最新ゲスト評価を待っています。StayOddsは確認済みの外部スコアを統合します。|Menunggu rating tamu Google terkini — StayOdds menggabungkan skor eksternal terverifikasi.|در انتظار امتیاز لحظه‌ای Google — StayOdds امتیازهای بیرونی تأییدشده را ترکیب می‌کند.|正在等待 Google 实时住客评分——StayOdds 综合已核实的外部评分。|실시간 Google 투숙객 평점을 기다리는 중 — StayOdds는 확인된 외부 점수를 합산합니다.
+The Uncharted Itinerary video stay leads here — compare directly with guest & critic consensus
+Aquí manda la estancia grabada de The Uncharted Itinerary: compárala con el consenso de huéspedes y crítica|Aqui a estadia filmada do The Uncharted Itinerary lidera — compare com o consenso de hóspedes e crítica|Ici, le séjour filmé de The Uncharted Itinerary prime : comparez-le au consensus clients et critiques|Hier zählt der gefilmte Aufenthalt von The Uncharted Itinerary – vergleiche ihn direkt mit dem Konsens von Gästen & Kritikern|Qui conta il soggiorno filmato di The Uncharted Itinerary: confrontalo con il consenso di ospiti e critica|إقامة The Uncharted Itinerary المصوّرة هي الأساس هنا — قارنها مباشرة بإجماع الضيوف والنقاد|ここではThe Uncharted Itineraryの撮影宿泊が中心。ゲストと批評家の総合評価と直接比較できます|Menginap The Uncharted Itinerary yang difilmkan jadi acuan di sini — bandingkan langsung dengan konsensus tamu & kritikus|اینجا اقامت ویدیویی The Uncharted Itinerary محور است — مستقیم با اجماع مهمانان و منتقدان مقایسه کنید|这里以 The Uncharted Itinerary 的拍摄入住为主——可直接与住客和评论家的综合评价对比|여기서는 The Uncharted Itinerary 촬영 숙박이 기준입니다 — 투숙객·평론가 종합 평가와 바로 비교하세요
+{0} awards a score (unverified figure — excluded from numeric math)
+{0} otorga una puntuación (cifra sin verificar, fuera de los cálculos)|{0} dá uma nota (número não verificado — fora dos cálculos)|{0} attribue une note (chiffre non vérifié, exclu des calculs)|{0} vergibt einen Score (Zahl nicht geprüft – nicht eingerechnet)|{0} assegna un punteggio (cifra non verificata, esclusa dai calcoli)|يمنح {0} درجة (رقم غير موثّق — مستبعد من الحساب)|{0}がスコアを付与（数値未確認のため計算から除外）|{0} memberi skor (angka belum terverifikasi — tidak dihitung)|{0} امتیاز داده است (عدد تأییدنشده — از محاسبه کنار گذاشته شد)|{0} 给出了评分（数字未核实，不计入计算）|{0}이(가) 점수를 줌(미확인 수치 — 계산 제외)
+Recognised with {0}
+Reconocido con {0}|Reconhecido com {0}|Distingué par {0}|Ausgezeichnet mit {0}|Riconosciuto con {0}|حائز على {0}|{0}を受賞|Diakui dengan {0}|برنده {0}|获得 {0}|{0} 수상
+{0} published critics
+{0} críticas publicadas|{0} críticas publicadas|{0} critiques publiées|{0} veröffentlichte Kritiken|{0} critiche pubblicate|{0} تقييمات نقدية منشورة|公表された批評{0}件|{0} kritikus terbitan|{0} نقد منتشرشده|{0} 份已发布评论|공개된 평론 {0}개
+Tight agreement ({0} pts) — The Uncharted Itinerary matched consensus
+Gran coincidencia ({0} pts): The Uncharted Itinerary coincide con el consenso|Concordância forte ({0} pts) — o The Uncharted Itinerary bateu com o consenso|Accord serré ({0} pts) : The Uncharted Itinerary rejoint le consensus|Enge Übereinstimmung ({0} Pkt.) – The Uncharted Itinerary liegt beim Konsens|Accordo stretto ({0} punti): The Uncharted Itinerary in linea con il consenso|اتفاق وثيق ({0} نقطة) — تطابق The Uncharted Itinerary مع الإجماع|差はわずか{0}点。The Uncharted Itineraryの評価は総合評価と一致|Sangat sepakat ({0} poin) — The Uncharted Itinerary sejalan dengan konsensus|توافق نزدیک ({0} امتیاز) — The Uncharted Itinerary با اجماع هم‌خوان بود|高度一致（相差 {0} 分）——The Uncharted Itinerary 与综合评价一致|근소한 차이({0}점) — The Uncharted Itinerary가 종합 평가와 일치
+Tight agreement ({0} pts) — {1} & real guests agree
+Gran coincidencia ({0} pts): {1} y los huéspedes reales coinciden|Concordância forte ({0} pts) — {1} e hóspedes reais concordam|Accord serré ({0} pts) : {1} et les vrais clients s'accordent|Enge Übereinstimmung ({0} Pkt.) – {1} & echte Gäste sind sich einig|Accordo stretto ({0} punti): {1} e gli ospiti reali concordano|اتفاق وثيق ({0} نقطة) — يتفق {1} والضيوف الحقيقيون|差はわずか{0}点。{1}と実際のゲストの評価が一致|Sangat sepakat ({0} poin) — {1} & tamu nyata sepakat|توافق نزدیک ({0} امتیاز) — {1} و مهمانان واقعی هم‌نظرند|高度一致（相差 {0} 分）——{1} 与真实住客看法一致|근소한 차이({0}점) — {1}와(과) 실제 투숙객 의견 일치
+The Uncharted Itinerary rated this +{0} pts higher than consensus
+The Uncharted Itinerary lo puntuó +{0} pts por encima del consenso|O The Uncharted Itinerary deu +{0} pts acima do consenso|The Uncharted Itinerary l'a noté +{0} pts au-dessus du consensus|The Uncharted Itinerary bewertete es +{0} Pkt. höher als der Konsens|The Uncharted Itinerary gli ha dato +{0} punti rispetto al consenso|قيّمه The Uncharted Itinerary أعلى من الإجماع بـ+{0} نقطة|The Uncharted Itineraryの評価は総合評価より+{0}点高い|The Uncharted Itinerary menilainya +{0} poin lebih tinggi dari konsensus|The Uncharted Itinerary آن را +{0} امتیاز بالاتر از اجماع ارزیابی کرد|The Uncharted Itinerary 的评分比综合评价高 {0} 分|The Uncharted Itinerary가 종합 평가보다 +{0}점 높게 평가
+{0} rated this +{1} pts higher than real guests
+{0} lo puntuó +{1} pts por encima de los huéspedes reales|{0} deu +{1} pts acima dos hóspedes reais|{0} l'a noté +{1} pts au-dessus des vrais clients|{0} bewertete es +{1} Pkt. höher als echte Gäste|{0} gli ha dato +{1} punti rispetto agli ospiti reali|قيّمه {0} أعلى من الضيوف الحقيقيين بـ+{1} نقطة|{0}の評価は実際のゲストより+{1}点高い|{0} menilainya +{1} poin lebih tinggi dari tamu nyata|{0} آن را +{1} امتیاز بالاتر از مهمانان واقعی ارزیابی کرد|{0} 的评分比真实住客高 {1} 分|{0}이(가) 실제 투숙객보다 +{1}점 높게 평가
+The Uncharted Itinerary rated this {0} pts stricter than consensus — see what held it back
+The Uncharted Itinerary fue {0} pts más exigente que el consenso: mira qué lo frenó|O The Uncharted Itinerary foi {0} pts mais rígido que o consenso — veja o que pesou|The Uncharted Itinerary a été {0} pts plus sévère que le consensus : voyez pourquoi|The Uncharted Itinerary war {0} Pkt. strenger als der Konsens – sieh, was es bremste|The Uncharted Itinerary è stato più severo di {0} punti rispetto al consenso: scopri perché|كان The Uncharted Itinerary أشد صرامة بـ{0} نقطة من الإجماع — اعرف السبب|The Uncharted Itineraryの評価は総合評価より{0}点厳しめ。その理由を確認|The Uncharted Itinerary {0} poin lebih ketat dari konsensus — lihat alasannya|The Uncharted Itinerary {0} امتیاز سخت‌گیرتر از اجماع بود — ببینید چه چیزی مانعش شد|The Uncharted Itinerary 的评分比综合评价严格 {0} 分——看看原因|The Uncharted Itinerary가 종합 평가보다 {0}점 엄격 — 이유를 확인하세요
+Real guests rated this +{0} pts higher than {1}
+Los huéspedes reales lo puntuaron +{0} pts por encima de {1}|Hóspedes reais deram +{0} pts acima de {1}|Les vrais clients l'ont noté +{0} pts au-dessus de {1}|Echte Gäste bewerteten es +{0} Pkt. höher als {1}|Gli ospiti reali gli hanno dato +{0} punti rispetto a {1}|قيّمه الضيوف الحقيقيون أعلى من {1} بـ+{0} نقطة|実際のゲストの評価は{1}より+{0}点高い|Tamu nyata menilainya +{0} poin lebih tinggi dari {1}|مهمانان واقعی آن را +{0} امتیاز بالاتر از {1} ارزیابی کردند|真实住客的评分比 {1} 高 {0} 分|실제 투숙객이 {1}보다 +{0}점 높게 평가
+The Uncharted Itinerary vs. Consensus
+The Uncharted Itinerary frente al consenso|The Uncharted Itinerary vs. consenso|The Uncharted Itinerary vs consensus|The Uncharted Itinerary vs. Konsens|The Uncharted Itinerary contro il consenso|The Uncharted Itinerary مقابل الإجماع|The Uncharted Itinerary対総合評価|The Uncharted Itinerary vs konsensus|The Uncharted Itinerary در برابر اجماع|The Uncharted Itinerary 对比综合评价|The Uncharted Itinerary vs 종합 평가
+Published Critics vs. Real Guests
+Crítica publicada frente a huéspedes reales|Crítica publicada vs. hóspedes reais|Critiques publiées vs vrais clients|Veröffentlichte Kritiken vs. echte Gäste|Critica pubblicata contro ospiti reali|النقاد المنشورة مقابل الضيوف الحقيقيين|公表された批評対実際のゲスト|Kritikus terbitan vs tamu nyata|نقدهای منتشرشده در برابر مهمانان واقعی|已发布评论 vs 真实住客|공개된 평론 vs 실제 투숙객
+The Uncharted Itinerary (Video Stay)
+The Uncharted Itinerary (estancia grabada)|The Uncharted Itinerary (estadia filmada)|The Uncharted Itinerary (séjour filmé)|The Uncharted Itinerary (gefilmter Aufenthalt)|The Uncharted Itinerary (soggiorno filmato)|The Uncharted Itinerary (إقامة مصوّرة)|The Uncharted Itinerary（撮影宿泊）|The Uncharted Itinerary (menginap difilmkan)|The Uncharted Itinerary (اقامت ویدیویی)|The Uncharted Itinerary（拍摄入住）|The Uncharted Itinerary (촬영 숙박)
+No critic score
+Sin puntuación de crítica|Sem nota da crítica|Pas de score critique|Kein Kritikerscore|Nessun punteggio della critica|لا توجد درجة نقدية|批評スコアなし|Tanpa skor kritikus|بدون امتیاز منتقد|暂无评论家评分|평론가 점수 없음
+Real Guest Score
+Puntuación real de huéspedes|Nota real de hóspedes|Score réel des clients|Echter Gästescore|Punteggio reale degli ospiti|درجة الضيوف الحقيقية|実際のゲストスコア|Skor tamu nyata|امتیاز واقعی مهمانان|真实住客评分|실제 투숙객 점수
+{0}{1} pts
+{0}{1} pts|{0}{1} pts|{0}{1} pts|{0}{1} Pkt.|{0}{1} punti|{0}{1} نقطة|{0}{1}点|{0}{1} poin|{0}{1} امتیاز|{0}{1} 分|{0}{1}점
+Uncharted Short
+Short de Uncharted|Short do Uncharted|Short Uncharted|Uncharted-Short|Short di Uncharted|مقطع Uncharted القصير|Unchartedショート|Video pendek Uncharted|ویدیوی کوتاه Uncharted|Uncharted 短视频|Uncharted 쇼츠
+Japan
+Japón|Japão|Japon|Japan|Giappone|اليابان|日本|Jepang|ژاپن|日本|일본
+Mexico
+México|México|Mexique|Mexiko|Messico|المكسيك|メキシコ|Meksiko|مکزیک|墨西哥|멕시코
+Indonesia
+Indonesia|Indonésia|Indonésie|Indonesien|Indonesia|إندونيسيا|インドネシア|Indonesia|اندونزی|印度尼西亚|인도네시아
+Thailand
+Tailandia|Tailândia|Thaïlande|Thailand|Thailandia|تايلاند|タイ|Thailand|تایلند|泰国|태국
+Greece
+Grecia|Grécia|Grèce|Griechenland|Grecia|اليونان|ギリシャ|Yunani|یونان|希腊|그리스
+Turkey
+Turquía|Turquia|Turquie|Türkei|Turchia|تركيا|トルコ|Turki|ترکیه|土耳其|튀르키예
+Egypt
+Egipto|Egito|Égypte|Ägypten|Egitto|مصر|エジプト|Mesir|مصر|埃及|이집트
+3D Hybrid
+Híbrido 3D|Híbrido 3D|Hybride 3D|3D-Hybrid|Ibrido 3D|هجين ثلاثي الأبعاد|3Dハイブリッド|Hibrida 3D|ترکیبی سه‌بعدی|3D 混合|3D 하이브리드
+Show the top-scoring hotels near me
+Ver los hoteles mejor puntuados cerca de mí|Mostrar os hotéis com melhor nota perto de mim|Afficher les hôtels les mieux notés près de moi|Bestbewertete Hotels in meiner Nähe zeigen|Mostra gli hotel con punteggio più alto vicino a me|اعرض الفنادق الأعلى درجة بالقرب مني|近くの高スコアのホテルを表示|Tampilkan hotel dengan skor tertinggi di dekat saya|نمایش هتل‌های با بالاترین امتیاز نزدیک من|显示我附近评分最高的酒店|내 주변 최고 점수 호텔 보기
+MICHELIN {0}
+MICHELIN {0}|MICHELIN {0}|MICHELIN {0}|MICHELIN {0}|MICHELIN {0}|MICHELIN {0}|MICHELIN {0}|MICHELIN {0}|MICHELIN {0}|MICHELIN {0}|MICHELIN {0}
+Trip:
+Viaje:|Viagem:|Voyage :|Reise:|Viaggio:|الرحلة:|トリップ：|Perjalanan:|سفر:|行程：|여행:
+Fly to {0}
+Volar a {0}|Ir até {0}|Aller à {0}|Zu {0} fliegen|Vola su {0}|انتقل إلى {0}|{0}へ移動|Terbang ke {0}|رفتن به {0}|飞到 {0}|{0}(으)로 이동
+Open in Apple Maps
+Abrir en Mapas de Apple|Abrir no Apple Mapas|Ouvrir dans Plans|In Apple Karten öffnen|Apri in Mappe di Apple|افتح في خرائط Apple|Appleマップで開く|Buka di Apple Maps|باز کردن در Apple Maps|在 Apple 地图中打开|Apple 지도에서 열기
+Open in Google Maps
+Abrir en Google Maps|Abrir no Google Maps|Ouvrir dans Google Maps|In Google Maps öffnen|Apri in Google Maps|افتح في خرائط Google|Googleマップで開く|Buka di Google Maps|باز کردن در Google Maps|在 Google 地图中打开|Google 지도에서 열기
+Manage saved trips
+Gestionar viajes guardados|Gerenciar viagens salvas|Gérer les voyages enregistrés|Gespeicherte Reisen verwalten|Gestisci viaggi salvati|إدارة الرحلات المحفوظة|保存したトリップを管理|Kelola perjalanan tersimpan|مدیریت سفرهای ذخیره‌شده|管理已保存的行程|저장한 여행 관리
+Save hotel
+Guardar hotel|Salvar hotel|Enregistrer l'hôtel|Hotel speichern|Salva hotel|حفظ الفندق|ホテルを保存|Simpan hotel|ذخیره هتل|保存酒店|호텔 저장
+No saved hotels in this region yet
+Aún no hay hoteles guardados en esta región|Ainda não há hotéis salvos nesta região|Aucun hôtel enregistré dans cette région|Noch keine gespeicherten Hotels in dieser Region|Ancora nessun hotel salvato in questa zona|لا توجد فنادق محفوظة في هذه المنطقة بعد|この地域に保存したホテルはまだありません|Belum ada hotel tersimpan di wilayah ini|هنوز هتلی در این منطقه ذخیره نشده|此地区尚无已保存的酒店|이 지역에 저장한 호텔이 아직 없습니다
+No hotels matched this map filter
+Ningún hotel coincide con este filtro del mapa|Nenhum hotel corresponde a este filtro do mapa|Aucun hôtel ne correspond à ce filtre|Keine Hotels passen zu diesem Kartenfilter|Nessun hotel corrisponde a questo filtro della mappa|لا توجد فنادق مطابقة لعامل تصفية الخريطة هذا|この地図フィルターに合うホテルはありません|Tidak ada hotel yang cocok dengan filter peta ini|هیچ هتلی با این فیلتر نقشه مطابقت نداشت|没有符合此地图筛选的酒店|이 지도 필터에 맞는 호텔이 없습니다
+Switch to World or All to see all
+Cambia a Mundo o Todos para verlos todos|Mude para Mundo ou Todos para ver todos|Passez à Monde ou Tous pour tout voir|Wechsle zu Welt oder Alle, um alle zu sehen|Passa a Mondo o Tutti per vederli tutti|بدّل إلى العالم أو الكل لرؤية الجميع|「世界」か「すべて」に切り替えると全件表示|Beralih ke Dunia atau Semua untuk melihat semuanya|برای دیدن همه به «جهان» یا «همه» بروید|切换到“全球”或“全部”查看所有|전체를 보려면 세계 또는 전체로 바꾸세요
+plotted luxury properties.
+alojamientos de lujo en el mapa.|propriedades de luxo no mapa.|établissements de luxe sur la carte.|Luxusunterkünfte auf der Karte.|strutture di lusso sulla mappa.|منشأة فاخرة على الخريطة.|軒の高級施設を表示中。|properti mewah di peta.|اقامتگاه لوکس روی نقشه.|家豪华酒店已标注。|곳의 럭셔리 숙소 표시됨.
+Clear area filter
+Quitar filtro de zona|Limpar filtro de área|Effacer le filtre de zone|Gebietsfilter löschen|Cancella filtro zona|مسح تصفية المنطقة|エリアの絞り込みを解除|Hapus filter area|پاک کردن فیلتر منطقه|清除区域筛选|지역 필터 지우기
+in this area
+en esta zona|nesta área|dans cette zone|in diesem Gebiet|in questa zona|في هذه المنطقة|このエリア|di area ini|در این منطقه|此区域内|이 지역
+Show hotel details
+Ver detalles del hotel|Ver detalhes do hotel|Voir les détails de l'hôtel|Hoteldetails anzeigen|Mostra dettagli hotel|عرض تفاصيل الفندق|ホテルの詳細を表示|Tampilkan detail hotel|نمایش جزئیات هتل|显示酒店详情|호텔 상세 보기
+In this area
+En esta zona|Nesta área|Dans cette zone|In diesem Gebiet|In questa zona|في هذه المنطقة|このエリア|Di area ini|در این منطقه|此区域内|이 지역
+Details
+Detalles|Detalhes|Détails|Details|Dettagli|التفاصيل|詳細|Detail|جزئیات|详情|상세
+MORE TOP STAYS IN VIEW
+MÁS ESTANCIAS TOP EN PANTALLA|MAIS ESTADIAS TOP À VISTA|AUTRES SÉJOURS TOP EN VUE|WEITERE TOP-UNTERKÜNFTE IM BLICK|ALTRI TOP NELLA MAPPA|المزيد من أفضل الإقامات في العرض|表示中のその他の人気ステイ|PENGINAPAN TERBAIK LAINNYA|اقامت‌های برتر دیگر در نما|视野中的更多优选住宿|화면 속 다른 인기 숙소
+STAYS •
+ESTANCIAS •|ESTADIAS •|SÉJOURS •|UNTERKÜNFTE •|SOGGIORNI •|إقامات •|ステイ •|PENGINAPAN •|اقامت •|住宿 •|숙소 •
+Switch map style, currently {0}
+Cambiar estilo de mapa, ahora {0}|Trocar estilo do mapa, atual: {0}|Changer de style de carte, actuellement {0}|Kartenstil wechseln, aktuell {0}|Cambia stile mappa, ora {0}|تبديل نمط الخريطة، الحالي {0}|地図のスタイルを変更（現在：{0}）|Ganti gaya peta, saat ini {0}|تغییر سبک نقشه، اکنون {0}|切换地图样式，当前为 {0}|지도 스타일 변경, 현재 {0}
+Reset globe view
+Restablecer vista del globo|Redefinir vista do globo|Réinitialiser la vue du globe|Globusansicht zurücksetzen|Reimposta vista del globo|إعادة ضبط عرض الكرة الأرضية|地球儀の表示をリセット|Atur ulang tampilan globe|بازنشانی نمای کره|重置地球视图|지구본 보기 초기화
+Filter by awards
+Filtrar por premios|Filtrar por prêmios|Filtrer par distinctions|Nach Auszeichnungen filtern|Filtra per premi|التصفية حسب الجوائز|アワードで絞り込む|Filter menurut penghargaan|فیلتر بر اساس جوایز|按奖项筛选|수상별 필터
+Collapse map drawer into floating pill
+Contraer el panel del mapa|Recolher o painel do mapa|Réduire le panneau de la carte|Kartenleiste einklappen|Comprimi il pannello della mappa|طي لوحة الخريطة|地図パネルを折りたたむ|Ciutkan panel peta|جمع کردن پنل نقشه|收起地图面板|지도 패널 접기
+Hide
+Ocultar|Ocultar|Masquer|Ausblenden|Nascondi|إخفاء|非表示|Sembunyikan|پنهان|隐藏|숨기기
+STAYS IN VIEW
+ESTANCIAS EN PANTALLA|ESTADIAS À VISTA|SÉJOURS EN VUE|UNTERKÜNFTE IM BLICK|SOGGIORNI IN VISTA|الإقامات المعروضة|表示中のステイ|PENGINAPAN TERLIHAT|اقامت‌های در نما|视野中的住宿|화면 속 숙소
+Tap to fly
+Toca para ir|Toque para ir|Touchez pour y aller|Tippe zum Hinfliegen|Tocca per andare|اضغط للانتقال|タップで移動|Ketuk untuk terbang|برای رفتن بزنید|点按飞过去|눌러서 이동
+Expand {0} stays drawer
+Desplegar panel de {0} estancias|Expandir painel de {0} estadias|Déplier le panneau de {0} séjours|Leiste mit {0} Unterkünften ausklappen|Espandi pannello di {0} soggiorni|توسيع لوحة {0} إقامات|{0}件のステイパネルを展開|Buka panel {0} penginapan|باز کردن پنل {0} اقامت|展开 {0} 处住宿面板|숙소 {0}곳 패널 펼치기
+• {0} awards
+• {0} premios|• {0} prêmios|• {0} distinctions|• {0} Auszeichnungen|• {0} premi|• {0} جوائز|• アワード{0}件|• {0} penghargaan|• {0} جایزه|• {0} 个奖项|• 수상 {0}개
+Toggle map filters
+Mostrar u ocultar filtros del mapa|Mostrar/ocultar filtros do mapa|Afficher/masquer les filtres|Kartenfilter ein/aus|Mostra/nascondi filtri mappa|تبديل عوامل تصفية الخريطة|地図フィルターの表示切替|Tampilkan/sembunyikan filter peta|نمایش/پنهان فیلترهای نقشه|切换地图筛选|지도 필터 켜기/끄기
+Carousel
+Carrusel|Carrossel|Carrousel|Karussell|Carosello|عرض دوّار|カルーセル|Korsel|نمایش چرخشی|轮播|캐러셀
+All {0} Stays
+Las {0} estancias|Todas as {0} estadias|Les {0} séjours|Alle {0} Unterkünfte|Tutti i {0} soggiorni|كل الإقامات الـ{0}|全{0}件のステイ|Semua {0} penginapan|همه {0} اقامت|全部 {0} 处住宿|숙소 {0}곳 전체
+Hide stays panel
+Ocultar panel de estancias|Ocultar painel de estadias|Masquer le panneau des séjours|Unterkunftsleiste ausblenden|Nascondi pannello soggiorni|إخفاء لوحة الإقامات|ステイパネルを非表示|Sembunyikan panel penginapan|پنهان کردن پنل اقامت‌ها|隐藏住宿面板|숙소 패널 숨기기
+{flight} usually flies {from} → {to}.
+{flight} suele volar {from} → {to}.|{flight} costuma voar {from} → {to}.|{flight} relie habituellement {from} → {to}.|{flight} fliegt meist {from} → {to}.|{flight} di solito vola {from} → {to}.|تطير {flight} عادةً {from} ← {to}.|{flight}は通常 {from} → {to} を運航。|{flight} biasanya terbang {from} → {to}.|{flight} معمولاً {from} ← {to} پرواز می‌کند.|{flight} 通常执飞 {from} → {to}。|{flight}은(는) 보통 {from} → {to} 운항합니다.
+Our lookup says {flight} flies {from} → {to}; your airports are kept. Check the flight number.
+Según nuestra búsqueda, {flight} vuela {from} → {to}; mantenemos tus aeropuertos. Revisa el número de vuelo.|Nossa busca diz que {flight} voa {from} → {to}; seus aeroportos foram mantidos. Confira o número do voo.|D'après notre recherche, {flight} relie {from} → {to} ; vos aéroports sont conservés. Vérifiez le numéro de vol.|Laut unserer Suche fliegt {flight} {from} → {to}; deine Flughäfen bleiben. Prüfe die Flugnummer.|Secondo la nostra ricerca {flight} vola {from} → {to}; i tuoi aeroporti restano. Controlla il numero del volo.|يفيد بحثنا بأن {flight} تطير {from} ← {to}؛ أبقينا مطاراتك. تحقق من رقم الرحلة.|検索では{flight}は{from} → {to}を運航しています。入力した空港はそのままです。便名を確認してください。|Pencarian kami menyebut {flight} terbang {from} → {to}; bandara Anda tetap. Periksa nomor penerbangan.|جست‌وجوی ما می‌گوید {flight} از {from} به {to} می‌رود؛ فرودگاه‌های شما حفظ شد. شماره پرواز را بررسی کنید.|据查询，{flight} 执飞 {from} → {to}；已保留你的机场。请核对航班号。|조회 결과 {flight}은(는) {from} → {to} 운항입니다. 입력한 공항은 유지했으니 편명을 확인하세요.
+Usual times filled in.
+Horarios habituales rellenados.|Horários habituais preenchidos.|Horaires habituels renseignés.|Übliche Zeiten eingetragen.|Orari abituali inseriti.|تمت تعبئة الأوقات المعتادة.|通常の時刻を入力しました。|Waktu biasa sudah diisi.|زمان‌های معمول پر شد.|已填入常规时间。|평소 시간을 채웠습니다.
+Its usual times are {dep} → {arr}.
+Sus horarios habituales son {dep} → {arr}.|Os horários habituais são {dep} → {arr}.|Ses horaires habituels sont {dep} → {arr}.|Die üblichen Zeiten sind {dep} → {arr}.|Gli orari abituali sono {dep} → {arr}.|أوقاتها المعتادة {dep} ← {arr}.|通常は {dep} → {arr} です。|Waktu biasanya {dep} → {arr}.|زمان‌های معمولش {dep} ← {arr} است.|常规时间为 {dep} → {arr}。|평소 시간은 {dep} → {arr}입니다.
+Check against your booking.
+Compruébalo con tu reserva.|Confira com sua reserva.|Vérifiez avec votre réservation.|Gleiche es mit deiner Buchung ab.|Verifica con la tua prenotazione.|طابقها مع حجزك.|予約内容と照らし合わせてください。|Cocokkan dengan pemesanan Anda.|با رزرو خود مقایسه کنید.|请与你的预订核对。|예약 내용과 확인하세요.
+Couldn’t find {flight}. Add the airports from your booking.
+No encontramos {flight}. Añade los aeropuertos de tu reserva.|Não encontramos {flight}. Adicione os aeroportos da sua reserva.|Impossible de trouver {flight}. Ajoutez les aéroports de votre réservation.|{flight} nicht gefunden. Trage die Flughäfen aus deiner Buchung ein.|Impossibile trovare {flight}. Aggiungi gli aeroporti dalla prenotazione.|تعذّر العثور على {flight}. أضف المطارات من حجزك.|{flight}が見つかりません。予約の空港を入力してください。|{flight} tidak ditemukan. Tambahkan bandara dari pemesanan Anda.|{flight} پیدا نشد. فرودگاه‌ها را از رزرو خود اضافه کنید.|找不到 {flight}。请按预订添加机场。|{flight}을(를) 찾지 못했습니다. 예약의 공항을 추가하세요.
+{d} from your times
+{d} según tus horarios|{d} pelos seus horários|{d} d'après vos horaires|{d} laut deinen Zeiten|{d} in base ai tuoi orari|{d} حسب أوقاتك|入力時刻から{d}|{d} dari waktu Anda|{d} بر اساس زمان‌های شما|按你的时间为 {d}|입력한 시간 기준 {d}
+About {d} for this distance
+Unas {d} para esta distancia|Cerca de {d} para esta distância|Environ {d} pour cette distance|Etwa {d} für diese Strecke|Circa {d} per questa distanza|نحو {d} لهذه المسافة|この距離で約{d}|Sekitar {d} untuk jarak ini|حدود {d} برای این مسافت|此距离约 {d}|이 거리라면 약 {d}
+Flight number
+Número de vuelo|Número do voo|Numéro de vol|Flugnummer|Numero del volo|رقم الرحلة|便名|Nomor penerbangan|شماره پرواز|航班号|편명
+Operator (optional)
+Operador (opcional)|Operadora (opcional)|Opérateur (facultatif)|Betreiber (optional)|Operatore (facoltativo)|المشغّل (اختياري)|運航会社（任意）|Operator (opsional)|شرکت (اختیاری)|运营方（可选）|운영사(선택)
+e.g. Lomprayah ferry
+p. ej. ferri Lomprayah|ex.: balsa Lomprayah|ex. ferry Lomprayah|z. B. Lomprayah-Fähre|es. traghetto Lomprayah|مثال: عبّارة Lomprayah|例：Lomprayahフェリー|mis. feri Lomprayah|مثلاً کشتی Lomprayah|例如：Lomprayah 渡轮|예: Lomprayah 페리
+Find
+Buscar|Buscar|Rechercher|Suchen|Cerca|بحث|検索|Cari|جست‌وجو|查找|찾기
+Use {dep} → {arr}
+Usar {dep} → {arr}|Usar {dep} → {arr}|Utiliser {dep} → {arr}|{dep} → {arr} verwenden|Usa {dep} → {arr}|استخدم {dep} ← {arr}|{dep} → {arr} を使う|Pakai {dep} → {arr}|استفاده از {dep} ← {arr}|使用 {dep} → {arr}|{dep} → {arr} 사용
+To
+A|Para|Vers|Nach|A|إلى|到着|Ke|به|到|도착
+When (local time at each airport)
+Cuándo (hora local en cada aeropuerto)|Quando (horário local em cada aeroporto)|Quand (heure locale de chaque aéroport)|Wann (Ortszeit am jeweiligen Flughafen)|Quando (ora locale in ogni aeroporto)|متى (التوقيت المحلي في كل مطار)|日時（各空港の現地時間）|Kapan (waktu lokal di tiap bandara)|زمان (به وقت محلی هر فرودگاه)|时间（各机场当地时间）|일시(각 공항 현지 시간)
+When
+Cuándo|Quando|Quand|Wann|Quando|متى|日時|Kapan|زمان|时间|일시
+Date
+Fecha|Data|Date|Datum|Data|التاريخ|日付|Tanggal|تاریخ|日期|날짜
+e.g. 13 Jan
+p. ej. 13 ene|ex.: 13 jan|ex. 13 janv.|z. B. 13. Jan|es. 13 gen|مثال: 13 يناير|例：1月13日|mis. 13 Jan|مثلاً ۱۳ ژانویه|例如：1月13日|예: 1월 13일
+Departs
+Sale|Parte|Départ|Abflug|Parte|المغادرة|出発|Berangkat|حرکت|出发|출발
+Lands
+Llega|Chega|Arrivée|Landung|Atterra|الهبوط|到着|Tiba|فرود|到达|도착
+Flight time
+Duración del vuelo|Duração do voo|Durée du vol|Flugzeit|Durata del volo|مدة الطيران|飛行時間|Waktu terbang|مدت پرواز|飞行时间|비행 시간
+Journey time
+Duración del trayecto|Duração do trajeto|Durée du trajet|Reisezeit|Durata del viaggio|مدة الرحلة|所要時間|Waktu perjalanan|مدت سفر|行程时间|이동 시간
+That date has already passed. Check the year.
+Esa fecha ya pasó. Revisa el año.|Essa data já passou. Confira o ano.|Cette date est passée. Vérifiez l'année.|Dieses Datum liegt in der Vergangenheit. Prüfe das Jahr.|Quella data è già passata. Controlla l'anno.|هذا التاريخ مضى. تحقق من السنة.|その日付は過ぎています。年を確認してください。|Tanggal itu sudah lewat. Periksa tahunnya.|این تاریخ گذشته است. سال را بررسی کنید.|该日期已过，请检查年份。|이미 지난 날짜입니다. 연도를 확인하세요.
+Add the departure time to see when you land, in local and {home} time, and to follow the flight on the map.
+Añade la hora de salida para ver cuándo aterrizas, en hora local y de {home}, y seguir el vuelo en el mapa.|Adicione o horário de partida para ver quando você pousa, no horário local e de {home}, e acompanhar o voo no mapa.|Ajoutez l'heure de départ pour voir l'heure d'arrivée, locale et de {home}, et suivre le vol sur la carte.|Gib die Abflugzeit ein, um die Landezeit in Ortszeit und {home}-Zeit zu sehen und den Flug auf der Karte zu verfolgen.|Aggiungi l'orario di partenza per vedere quando atterri, in ora locale e di {home}, e seguire il volo sulla mappa.|أضف وقت المغادرة لترى موعد الهبوط بالتوقيت المحلي وتوقيت {home}، ولتتابع الرحلة على الخريطة.|出発時刻を入力すると、現地時間と{home}時間での到着時刻がわかり、地図でフライトを追えます。|Tambahkan waktu keberangkatan untuk melihat kapan Anda mendarat, dalam waktu lokal dan {home}, dan mengikuti penerbangan di peta.|زمان حرکت را اضافه کنید تا ساعت فرود را به وقت محلی و {home} ببینید و پرواز را روی نقشه دنبال کنید.|添加出发时间，即可查看当地及{home}时间的落地时间，并在地图上跟踪航班。|출발 시간을 추가하면 현지 및 {home} 시간 기준 도착 시각을 보고, 지도에서 항공편을 따라갈 수 있습니다.
+Delayed? Type the new landing time and the map and progress update.
+¿Retraso? Escribe la nueva hora de llegada y el mapa y el progreso se actualizan.|Atrasou? Digite o novo horário de chegada e o mapa e o progresso são atualizados.|Retard ? Saisissez la nouvelle heure d'arrivée : la carte et la progression se mettent à jour.|Verspätung? Gib die neue Landezeit ein, Karte und Fortschritt passen sich an.|In ritardo? Inserisci il nuovo orario di atterraggio e mappa e avanzamento si aggiornano.|تأخير؟ اكتب وقت الهبوط الجديد وستتحدث الخريطة والتقدّم.|遅延？新しい到着時刻を入力すると地図と進捗が更新されます。|Tertunda? Ketik waktu mendarat yang baru, peta dan progres akan diperbarui.|تأخیر دارد؟ زمان فرود جدید را وارد کنید تا نقشه و پیشرفت به‌روز شود.|延误了？输入新的落地时间，地图和进度会随之更新。|지연됐나요? 새 도착 시간을 입력하면 지도와 진행 상황이 업데이트됩니다.
+Home time: {zone}
+Hora de casa: {zone}|Horário de casa: {zone}|Heure de chez vous : {zone}|Heimatzeit: {zone}|Orario di casa: {zone}|توقيت بلدك: {zone}|自宅の時間：{zone}|Waktu rumah: {zone}|ساعت خانه: {zone}|家乡时间：{zone}|집 시간: {zone}
+Change
+Cambiar|Alterar|Modifier|Ändern|Cambia|تغيير|変更|Ubah|تغییر|更改|변경
+{0} flight status
+Estado del vuelo {0}|Status do voo {0}|Statut du vol {0}|Flugstatus {0}|Stato del volo {0}|حالة الرحلة {0}|{0}の運航状況|Status penerbangan {0}|وضعیت پرواز {0}|{0} 航班状态|{0} 항공편 현황
+Live status and delays on Google ↗
+Estado y retrasos actuales en Google ↗|Status e atrasos atuais no Google ↗|Statut et retards en direct sur Google ↗|Live-Status und Verspätungen bei Google ↗|Stato e ritardi in tempo reale su Google ↗|الحالة والتأخيرات المباشرة على Google ↗|Googleで最新の運航状況と遅延 ↗|Status & keterlambatan terkini di Google ↗|وضعیت و تأخیرهای لحظه‌ای در Google ↗|在 Google 查看实时状态与延误 ↗|Google에서 실시간 현황과 지연 보기 ↗
+Seat, terminal, gate, aircraft, booking ref, cost, notes
+Asiento, terminal, puerta, avión, localizador, coste, notas|Assento, terminal, portão, aeronave, código da reserva, custo, notas|Siège, terminal, porte, avion, référence, coût, notes|Sitz, Terminal, Gate, Flugzeug, Buchungsnummer, Kosten, Notizen|Posto, terminal, gate, aereo, codice prenotazione, costo, note|المقعد، الصالة، البوابة، الطائرة، رقم الحجز، التكلفة، ملاحظات|座席、ターミナル、ゲート、機材、予約番号、料金、メモ|Kursi, terminal, gerbang, pesawat, kode pemesanan, biaya, catatan|صندلی، ترمینال، گیت، هواپیما، کد رزرو، هزینه، یادداشت|座位、航站楼、登机口、机型、预订编号、费用、备注|좌석, 터미널, 게이트, 기종, 예약번호, 비용, 메모
+Seat
+Asiento|Assento|Siège|Sitz|Posto|المقعد|座席|Kursi|صندلی|座位|좌석
+Terminal
+Terminal|Terminal|Terminal|Terminal|Terminal|الصالة|ターミナル|Terminal|ترمینال|航站楼|터미널
+Gate
+Puerta|Portão|Porte|Gate|Gate|البوابة|ゲート|Gerbang|گیت|登机口|게이트
+Aircraft (e.g. 787-9, A350)
+Avión (p. ej. 787-9, A350)|Aeronave (ex.: 787-9, A350)|Avion (ex. 787-9, A350)|Flugzeug (z. B. 787-9, A350)|Aereo (es. 787-9, A350)|الطائرة (مثل 787-9، A350)|機材（例：787-9、A350）|Pesawat (mis. 787-9, A350)|هواپیما (مثلاً 787-9، A350)|机型（如 787-9、A350）|기종(예: 787-9, A350)
+Booking ref
+Localizador|Código da reserva|Référence|Buchungsnummer|Codice prenotazione|رقم الحجز|予約番号|Kode pemesanan|کد رزرو|预订编号|예약번호
+Cost
+Coste|Custo|Coût|Kosten|Costo|التكلفة|料金|Biaya|هزینه|费用|비용
+Notes (e.g. transfer included)
+Notas (p. ej. traslado incluido)|Notas (ex.: traslado incluído)|Notes (ex. transfert inclus)|Notizen (z. B. Transfer inklusive)|Note (es. trasferimento incluso)|ملاحظات (مثل: النقل مشمول)|メモ（例：送迎込み）|Catatan (mis. termasuk transfer)|یادداشت (مثلاً ترانسفر شامل است)|备注（如：含接送）|메모(예: 픽업 포함)
+Save
+Guardar|Salvar|Enregistrer|Speichern|Salva|حفظ|保存|Simpan|ذخیره|保存|저장
+Delete this transport
+Eliminar este transporte|Excluir este transporte|Supprimer ce transport|Diesen Transport löschen|Elimina questo trasporto|حذف وسيلة النقل هذه|この移動手段を削除|Hapus transportasi ini|حذف این حمل‌ونقل|删除此交通|이 이동 수단 삭제

@@ -1,0 +1,7 @@
+Novità in StayOdds 1.3.0:
+• Collezioni: ville sull'acqua, safari, sci, ryokan, castelli e altro
+• Avvisi di calo prezzo per gli hotel che segui
+• Loghi di compagnia aerea e aereo su voli, widget, Live Activity, Watch e CarPlay
+• Un viaggio e un volo demo da esplorare, facili da nascondere e ripristinare
+• Splendide foto delle destinazioni ovunque, anche su Apple Watch
+• Volo in diretta su Android 16, sorvolo del viaggio più veloce e rifiniture

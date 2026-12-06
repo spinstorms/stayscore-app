@@ -1,0 +1,185 @@
+import EventKit
+import ExpoModulesCore
+import PDFKit
+import PhotosUI
+import UIKit
+import Vision
+
+/// Booking import, all on the phone: text from a screenshot (Vision), text from a shared PDF (PDFKit, with
+/// Vision for scanned pages) and upcoming calendar events (EventKit). Nothing is uploaded anywhere.
+public class StayOddsBookingImportModule: Module {
+  private var picker: ScreenshotPicker?
+  private let eventStore = EKEventStore()
+
+  public func definition() -> ModuleDefinition {
+    Name("StayOddsBookingImport")
+
+    Events("onShare")
+
+    Function("isAvailable") { () -> Bool in true }
+
+    AsyncFunction("pickImageAndReadText") { (promise: Promise) in
+      DispatchQueue.main.async {
+        guard let presenter = self.appContext?.utilities?.currentViewController() else {
+          promise.resolve(nil)
+          return
+        }
+        let picker = ScreenshotPicker { image in
+          self.picker = nil
+          guard let image = image else {
+            promise.resolve(nil)
+            return
+          }
+          TextReader.read(image) { text in promise.resolve(text) }
+        }
+        self.picker = picker
+        picker.present(from: presenter)
+      }
+    }
+
+    AsyncFunction("readTextFromFile") { (uri: String, promise: Promise) in
+      let url: URL
+      if uri.contains("://"), let parsed = URL(string: uri) {
+        url = parsed
+      } else {
+        url = URL(fileURLWithPath: uri)
+      }
+      let scoped = url.startAccessingSecurityScopedResource()
+      defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+      let ext = url.pathExtension.lowercased()
+      if ext == "pdf", let doc = PDFDocument(url: url) {
+        let text = doc.string ?? ""
+        if text.trimmingCharacters(in: .whitespacesAndNewlines).count > 40 {
+          promise.resolve(String(text.prefix(60000)))
+          return
+        }
+        // scanned PDF: read the first pages as pictures
+        var images: [UIImage] = []
+        for i in 0..<min(doc.pageCount, 3) {
+          if let page = doc.page(at: i) {
+            images.append(page.thumbnail(of: CGSize(width: 1600, height: 2200), for: .mediaBox))
+          }
+        }
+        TextReader.readAll(images) { promise.resolve($0) }
+        return
+      }
+      if let data = try? Data(contentsOf: url), let image = UIImage(data: data) {
+        TextReader.read(image) { promise.resolve($0) }
+        return
+      }
+      if let text = try? String(contentsOf: url, encoding: .utf8) {
+        promise.resolve(String(text.prefix(60000)))
+        return
+      }
+      promise.resolve(nil)
+    }
+
+    AsyncFunction("readUpcomingCalendarEvents") { (daysAhead: Int, promise: Promise) in
+      let finish: (Bool) -> Void = { granted in
+        guard granted else {
+          promise.resolve(nil)
+          return
+        }
+        let start = Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()
+        let end = Calendar.current.date(byAdding: .day, value: max(1, min(daysAhead, 730)), to: Date()) ?? Date()
+        let predicate = self.eventStore.predicateForEvents(withStart: start, end: end, calendars: nil)
+        let events = self.eventStore.events(matching: predicate).prefix(800)
+        let out: [[String: Any]] = events.map { e in
+          var item: [String: Any] = [
+            "title": e.title ?? "",
+            "start": (e.startDate ?? Date()).timeIntervalSince1970 * 1000,
+          ]
+          if let end = e.endDate { item["end"] = end.timeIntervalSince1970 * 1000 }
+          if let loc = e.location, !loc.isEmpty { item["location"] = loc }
+          if let notes = e.notes, !notes.isEmpty { item["notes"] = String(notes.prefix(4000)) }
+          return item
+        }
+        promise.resolve(out)
+      }
+      if #available(iOS 17.0, *) {
+        self.eventStore.requestFullAccessToEvents { granted, _ in finish(granted) }
+      } else {
+        self.eventStore.requestAccess(to: .event) { granted, _ in finish(granted) }
+      }
+    }
+
+    // iOS gets shared files through "Open in StayOdds" (handled in JS from the file link); nothing is queued here.
+    AsyncFunction("getSharedPayload") { () -> [String: Any]? in nil }
+    AsyncFunction("clearSharedPayload") { () in }
+  }
+}
+
+/// Shows the system photo picker (no photo-library permission needed) and returns one image.
+final class ScreenshotPicker: NSObject, PHPickerViewControllerDelegate {
+  private let completion: (UIImage?) -> Void
+  private var done = false
+
+  init(completion: @escaping (UIImage?) -> Void) {
+    self.completion = completion
+  }
+
+  func present(from presenter: UIViewController) {
+    var config = PHPickerConfiguration()
+    config.filter = .images
+    config.selectionLimit = 1
+    let vc = PHPickerViewController(configuration: config)
+    vc.delegate = self
+    presenter.present(vc, animated: true)
+  }
+
+  private func finish(_ image: UIImage?) {
+    guard !done else { return }
+    done = true
+    completion(image)
+  }
+
+  func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+    picker.dismiss(animated: true)
+    guard let provider = results.first?.itemProvider, provider.canLoadObject(ofClass: UIImage.self) else {
+      finish(nil)
+      return
+    }
+    provider.loadObject(ofClass: UIImage.self) { object, _ in
+      self.finish(object as? UIImage)
+    }
+  }
+}
+
+enum TextReader {
+  static func read(_ image: UIImage, completion: @escaping (String) -> Void) {
+    guard let cg = image.cgImage else {
+      completion("")
+      return
+    }
+    let request = VNRecognizeTextRequest { req, _ in
+      let lines = (req.results as? [VNRecognizedTextObservation] ?? [])
+        .compactMap { $0.topCandidates(1).first?.string }
+      completion(lines.joined(separator: "\n"))
+    }
+    request.recognitionLevel = .accurate
+    request.usesLanguageCorrection = false
+    DispatchQueue.global(qos: .userInitiated).async {
+      do {
+        try VNImageRequestHandler(cgImage: cg, orientation: .up, options: [:]).perform([request])
+      } catch {
+        completion("")
+      }
+    }
+  }
+
+  static func readAll(_ images: [UIImage], completion: @escaping (String) -> Void) {
+    var parts = [String](repeating: "", count: images.count)
+    let lock = NSLock()
+    let group = DispatchGroup()
+    for (i, img) in images.enumerated() {
+      group.enter()
+      read(img) { text in
+        lock.lock()
+        parts[i] = text
+        lock.unlock()
+        group.leave()
+      }
+    }
+    group.notify(queue: .main) { completion(parts.joined(separator: "\n")) }
+  }
+}

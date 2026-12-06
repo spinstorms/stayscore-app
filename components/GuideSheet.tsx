@@ -1,0 +1,181 @@
+import { Ionicons } from '@expo/vector-icons';
+import React, { useEffect, useRef, useState } from 'react';
+import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../lib/TText';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { openExternalUrl } from '../lib/api';
+import { lightImpact } from '../lib/haptics';
+import { t } from '../lib/i18n';
+import { useThemeColors } from '../lib/theme';
+import { resetFeatureTips } from './FeatureTip';
+import { GUIDE_URL, openWelcomeTour, openWhatsNew } from './WelcomeTour';
+import { openFeedback, openSuggestHotel } from './SupportModals';
+
+const listeners = new Set<() => void>();
+/** Opens the Guide menu from anywhere (the Guide circle on Home). */
+export function openGuide() {
+  listeners.forEach((l) => l());
+}
+
+type IonName = keyof typeof Ionicons.glyphMap;
+
+/** Guide menu: the full user guide, the tours again, and the one-time tips again. */
+export function GuideSheet() {
+  const { colors, isDark } = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState('');
+
+  useEffect(() => {
+    const l = () => {
+      setNote('');
+      setOpen(true);
+    };
+    listeners.add(l);
+    return () => {
+      listeners.delete(l);
+    };
+  }, []);
+
+  const close = () => setOpen(false);
+  // Opening the browser while this sheet is still sliding away leaves an invisible screen on iPhone
+  // (the browser can't show over a closing sheet). So: close first, open the page once it's gone.
+  const pendingUrl = useRef<string | null>(null);
+  const openAfterClose = (url: string) => {
+    pendingUrl.current = url;
+    setOpen(false);
+    setTimeout(flushPending, Platform.OS === 'ios' ? 900 : 350); // backup if onDismiss doesn't fire
+  };
+  const flushPending = () => {
+    const u = pendingUrl.current;
+    pendingUrl.current = null;
+    if (u) setTimeout(() => void openExternalUrl(u), 60);
+  };
+  const section = (anchor: string) => `${GUIDE_URL}#${anchor}`;
+
+  const rows: { icon: IonName; title: string; sub: string; run: () => void }[] = [
+    {
+      icon: 'book-outline',
+      title: 'Full user guide',
+      sub: 'Every feature, step by step',
+      run: () => {
+        openAfterClose(GUIDE_URL);
+      },
+    },
+    ...(Platform.OS === 'ios'
+      ? [
+          {
+            icon: 'mic-outline' as IonName,
+            title: 'Siri, Shortcuts and Control Centre',
+            sub: 'What to say and how to set it up',
+            run: () => {
+              openAfterClose(section('siri'));
+            },
+          },
+        ]
+      : []),
+    {
+      icon: 'apps-outline',
+      title: 'Widgets',
+      sub: Platform.OS === 'ios' ? 'Home Screen, Lock Screen, StandBy, CarPlay, Mac' : 'Add StayOdds to your home screen',
+      run: () => {
+        openAfterClose(section('widgets'));
+      },
+    },
+    {
+      icon: 'play-circle-outline',
+      title: 'Replay the welcome tour',
+      sub: 'The three-screen introduction',
+      run: () => {
+        close();
+        setTimeout(openWelcomeTour, 350);
+      },
+    },
+    {
+      icon: 'sparkles-outline',
+      title: "What's new in 1.2",
+      sub: 'The latest features, one screen each',
+      run: () => {
+        close();
+        setTimeout(openWhatsNew, 350);
+      },
+    },
+    {
+      icon: 'add-circle-outline',
+      title: 'Suggest a hotel',
+      sub: "Missing one? We'll add it with its score",
+      run: () => {
+        close();
+        setTimeout(openSuggestHotel, 350);
+      },
+    },
+    {
+      icon: 'chatbubble-ellipses-outline',
+      title: 'Send feedback or a feature idea',
+      sub: 'It comes straight to us',
+      run: () => {
+        close();
+        setTimeout(openFeedback, 350);
+      },
+    },
+    {
+      icon: 'bulb-outline',
+      title: 'Show tips again',
+      sub: 'The little hints next to buttons come back',
+      run: () => {
+        void resetFeatureTips().then(() => setNote(t('Tips are back. You will see them as you use the app.')));
+      },
+    },
+    {
+      icon: 'images-outline',
+      title: 'Photo credits',
+      sub: 'Destination photos from Wikimedia Commons photographers',
+      run: () => openAfterClose('https://stayodds.com/credits/'),
+    },
+  ];
+
+  return (
+    <Modal visible={open} transparent animationType="slide" onRequestClose={close} onDismiss={flushPending}>
+      <Pressable accessibilityRole="button" style={styles.backdrop} onPress={close} accessibilityLabel={t('Close')} />
+      <View style={[styles.sheet, { backgroundColor: isDark ? '#1C1916' : '#FFFFFF', paddingBottom: insets.bottom + 16 }]}>
+        <View style={styles.handle} />
+        <Text style={[styles.title, { color: colors.inkPrimary }]} accessibilityRole="header">
+          {t('Guide')}
+        </Text>
+        {rows.map((r) => (
+          <Pressable
+            key={r.title}
+            onPress={() => {
+              lightImpact();
+              r.run();
+            }}
+            style={[styles.row, { borderColor: isDark ? '#3A302A' : '#F0E2D6' }]}
+            accessibilityRole="button"
+          >
+            <View style={styles.icon}>
+              <Ionicons name={r.icon} size={18} color="#FFFFFF" />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[styles.rowTitle, { color: colors.inkPrimary }]}>{t(r.title)}</Text>
+              <Text style={[styles.rowSub, { color: colors.inkSecondary }]}>{t(r.sub)}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={colors.inkSecondary} />
+          </Pressable>
+        ))}
+        {note ? <Text style={styles.note}>{note}</Text> : null}
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' },
+  sheet: { borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 18, paddingTop: 10, maxWidth: 620, width: '100%', alignSelf: 'center' },
+  handle: { width: 40, height: 5, borderRadius: 3, backgroundColor: '#D6C6B8', alignSelf: 'center', marginBottom: 10 },
+  title: { fontSize: 22, fontWeight: '900', marginBottom: 6 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
+  icon: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#E8501A', alignItems: 'center', justifyContent: 'center' },
+  rowTitle: { fontSize: 15.5, fontWeight: '800' },
+  rowSub: { fontSize: 13, marginTop: 2 },
+  note: { color: '#E8501A', fontWeight: '700', fontSize: 13.5, marginTop: 12, textAlign: 'center' },
+});

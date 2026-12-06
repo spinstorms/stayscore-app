@@ -1,18 +1,37 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../lib/TText';
 import { BRAND } from '../lib/brand';
 import { Colors } from '../lib/theme';
+import { t } from '../lib/i18n';
+
+/** Open "Suggest a hotel" or "Send feedback" from anywhere (tour, Home, Guide, Explore). */
+type SupportKind = 'hotel' | 'feedback';
+const supportListeners = new Set<(k: SupportKind) => void>();
+export function openSuggestHotel() {
+  supportListeners.forEach((l) => l('hotel'));
+}
+export function openFeedback() {
+  supportListeners.forEach((l) => l('feedback'));
+}
+/** Mounted once at the app root so every screen can open the two forms. */
+export function SupportHost() {
+  const [open, setOpen] = useState<SupportKind | null>(null);
+  React.useEffect(() => {
+    const l = (k: SupportKind) => setOpen(k);
+    supportListeners.add(l);
+    return () => {
+      supportListeners.delete(l);
+    };
+  }, []);
+  return (
+    <>
+      <RequestResortModal visible={open === 'hotel'} onClose={() => setOpen(null)} />
+      <QuickFeedbackModal visible={open === 'feedback'} onClose={() => setOpen(null)} />
+    </>
+  );
+}
 
 interface RequestResortModalProps {
   visible: boolean;
@@ -83,10 +102,10 @@ export function RequestResortModal({ visible, onClose }: RequestResortModalProps
         <View style={styles.card}>
           <View style={styles.head}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.title}>Request a Resort</Text>
-              <Text style={styles.sub}>Missing a property? Add it to our StayOdds research queue.</Text>
+              <Text style={styles.title}>{t('Suggest a hotel')}</Text>
+              <Text style={styles.sub}>{t('Missing a hotel? Tell us and we will add it, with its StayOdds score.')}</Text>
             </View>
-            <Pressable onPress={resetAndClose} hitSlop={10}>
+            <Pressable accessibilityRole="button" onPress={resetAndClose} hitSlop={10}>
               <Ionicons name="close" size={22} color="#FFFFFF" />
             </Pressable>
           </View>
@@ -100,7 +119,7 @@ export function RequestResortModal({ visible, onClose }: RequestResortModalProps
               <Text style={styles.successSub}>
                 Thanks — we&rsquo;ve added your resort to the StayOdds queue.
               </Text>
-              <Pressable style={styles.primaryBtn} onPress={resetAndClose}>
+              <Pressable accessibilityRole="button" style={styles.primaryBtn} onPress={resetAndClose}>
                 <Text style={styles.primaryBtnText}>Done</Text>
               </Pressable>
             </View>
@@ -136,7 +155,7 @@ export function RequestResortModal({ visible, onClose }: RequestResortModalProps
 
               {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={[styles.primaryBtn, submitting && { opacity: 0.65 }]}
                 onPress={handleSubmit}
                 disabled={submitting}
@@ -161,8 +180,9 @@ interface QuickFeedbackModalProps {
 }
 
 export function QuickFeedbackModal({ visible, onClose }: QuickFeedbackModalProps) {
-  const [useful, setUseful] = useState<'Yes' | 'Not yet' | null>(null);
+  const [useful, setUseful] = useState<'Feature idea' | "Something's wrong" | 'Other' | null>(null);
   const [comment, setComment] = useState('');
+  const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
@@ -170,6 +190,7 @@ export function QuickFeedbackModal({ visible, onClose }: QuickFeedbackModalProps
   const resetAndClose = () => {
     setUseful(null);
     setComment('');
+    setEmail('');
     setError('');
     setDone(false);
     onClose();
@@ -177,7 +198,11 @@ export function QuickFeedbackModal({ visible, onClose }: QuickFeedbackModalProps
 
   const handleSubmit = async () => {
     if (!useful) {
-      setError('Please tap Yes or Not yet first.');
+      setError('Please pick what kind of feedback this is.');
+      return;
+    }
+    if (!comment.trim()) {
+      setError('Please tell us a little more.');
       return;
     }
     setError('');
@@ -191,10 +216,12 @@ export function QuickFeedbackModal({ visible, onClose }: QuickFeedbackModalProps
         },
         body: JSON.stringify({
           access_key: BRAND.web3FormsKey,
-          subject: 'StayOdds App Feedback',
+          subject: `StayOdds App Feedback: ${useful}`,
           botcheck: false,
-          useful,
-          comment: comment.trim() || '(no comment)',
+          kind: useful,
+          comment: comment.trim(),
+          reply_to: email.trim() || undefined,
+          email: email.trim() || '(not given)',
           platform: Platform.OS,
         }),
       });
@@ -219,10 +246,10 @@ export function QuickFeedbackModal({ visible, onClose }: QuickFeedbackModalProps
         <View style={styles.card}>
           <View style={styles.head}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.title}>Quick App Feedback</Text>
-              <Text style={styles.sub}>Help us make StayOdds even more useful.</Text>
+              <Text style={styles.title}>{t('Send feedback')}</Text>
+              <Text style={styles.sub}>{t('Ideas for new features, something not working, anything. It comes straight to us.')}</Text>
             </View>
-            <Pressable onPress={resetAndClose} hitSlop={10}>
+            <Pressable accessibilityRole="button" onPress={resetAndClose} hitSlop={10}>
               <Ionicons name="close" size={22} color="#FFFFFF" />
             </Pressable>
           </View>
@@ -233,45 +260,56 @@ export function QuickFeedbackModal({ visible, onClose }: QuickFeedbackModalProps
                 <Ionicons name="checkmark" size={26} color="#0F766E" />
               </View>
               <Text style={styles.successTitle}>Thanks for helping improve StayOdds!</Text>
-              <Pressable style={styles.primaryBtn} onPress={resetAndClose}>
-                <Text style={styles.primaryBtnText}>Close</Text>
+              <Pressable accessibilityRole="button" style={styles.primaryBtn} onPress={resetAndClose}>
+                <Text style={styles.primaryBtnText}>{t("Close")}</Text>
               </Pressable>
             </View>
           ) : (
             <View style={styles.body}>
-              <Text style={styles.label}>Is StayOdds useful?</Text>
-              <View style={styles.choiceRow}>
-                {(['Yes', 'Not yet'] as const).map((opt) => (
-                  <Pressable
+              <Text style={styles.label}>{t('What is it about?')}</Text>
+              <View style={[styles.choiceRow, { flexWrap: 'wrap' }]}>
+                {(['Feature idea', "Something's wrong", 'Other'] as const).map((opt) => (
+                  <Pressable accessibilityRole="button"
                     key={opt}
                     onPress={() => setUseful(opt)}
                     style={[styles.choiceBtn, useful === opt && styles.choiceBtnActive]}
                   >
                     <Ionicons
-                      name={opt === 'Yes' ? 'thumbs-up-outline' : 'thumbs-down-outline'}
+                      name={opt === 'Feature idea' ? 'bulb-outline' : opt === 'Other' ? 'chatbubble-outline' : 'bug-outline'}
                       size={16}
                       color={useful === opt ? '#FFFFFF' : Colors.inkPrimary}
                     />
                     <Text style={[styles.choiceText, useful === opt && styles.choiceTextActive]}>
-                      {opt}
+                      {t(opt)}
                     </Text>
                   </Pressable>
                 ))}
               </View>
 
-              <Text style={styles.label}>What is missing, confusing, or could be better? (Optional)</Text>
+              <Text style={styles.label}>{t('Tell us more')}</Text>
               <TextInput
                 style={[styles.input, styles.textArea]}
                 value={comment}
                 onChangeText={setComment}
-                placeholder="Share a quick thought..."
+                placeholder={t('e.g. "Show home time next to flight arrivals"')}
                 placeholderTextColor={Colors.inkMuted}
                 multiline
+              />
+              <Text style={styles.label}>{t('Your email (optional, if you would like a reply)')}</Text>
+              <TextInput
+                style={styles.input}
+                value={email}
+                onChangeText={setEmail}
+                placeholder="you@example.com"
+                placeholderTextColor={Colors.inkMuted}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
               />
 
               {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={[styles.primaryBtn, submitting && { opacity: 0.65 }]}
                 onPress={handleSubmit}
                 disabled={submitting}
@@ -279,7 +317,7 @@ export function QuickFeedbackModal({ visible, onClose }: QuickFeedbackModalProps
                 {submitting ? (
                   <ActivityIndicator size="small" color="#FFFFFF" />
                 ) : (
-                  <Text style={styles.primaryBtnText}>Send Feedback</Text>
+                  <Text style={styles.primaryBtnText}>{t("Send Feedback")}</Text>
                 )}
               </Pressable>
             </View>

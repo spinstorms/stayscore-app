@@ -1,0 +1,464 @@
+import Constants from 'expo-constants';
+import { useImage } from 'expo-image';
+import { AppleMaps, GoogleMaps } from 'expo-maps';
+import React, { forwardRef, useCallback, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { Platform, StyleSheet } from 'react-native';
+import { lightImpact } from '../../lib/haptics';
+import { useThemeColors } from '../../lib/theme';
+import { useLogoPinIcons, type LogoPinItem } from '../LogoPinIcons';
+import { clusterHotels, type HotelClusterBubble, type HotelScorePin } from '../../lib/mapCluster';
+import {
+  cameraFor,
+  type HotelMapProps,
+  type MapBounds,
+  type MapStyleMode,
+  type NativeHotelMapHandle,
+  type PinKind,
+} from './types';
+
+// Apple Maps through expo-maps needs iOS 17+ (the app itself supports 16.4+)
+const IOS = process.env.EXPO_OS === 'ios' && parseInt(String(Platform.Version), 10) >= 17;
+const googleKey = (
+  Constants.expoConfig?.android as { config?: { googleMaps?: { apiKey?: string } } } | undefined
+)?.config?.googleMaps?.apiKey;
+
+/**
+ * The phone's own map: Apple Maps on iPhone (no setup), Google Maps on Android once a
+ * Google Maps key is in app.json (android.config.googleMaps.apiKey). Without a key Android
+ * falls back to the built-in dot map.
+ */
+
+/** Screen area around a camera, padded by one screen each way and snapped to a grid so small pans don't rebuild pins. Null = no culling (zoomed out / across the date line). */
+function paddedViewBox(lat: number, lng: number, zoom: number, latDelta?: number, lngDelta?: number): MapBounds | null {
+  if (!(zoom >= 4.8)) return null;
+  const latSpan = latDelta && latDelta > 0 ? latDelta : 180 / Math.pow(2, Math.max(1, zoom));
+  const lngSpan = lngDelta && lngDelta > 0 ? lngDelta : 360 / Math.pow(2, Math.max(1, zoom));
+  const step = Math.max(latSpan, lngSpan) / 2;
+  const snap = (v: number) => Math.round(v / step) * step;
+  const cLat = snap(lat);
+  const cLng = snap(lng);
+  const minLng = cLng - lngSpan * 1.5;
+  const maxLng = cLng + lngSpan * 1.5;
+  if (minLng < -180 || maxLng > 180) return null;
+  return {
+    minLat: Math.max(-90, cLat - latSpan * 1.5),
+    maxLat: Math.min(90, cLat + latSpan * 1.5),
+    minLng,
+    maxLng,
+  };
+}
+
+export const nativeMapAvailable = IOS || process.env.EXPO_OS === 'android' || Boolean(googleKey);
+
+const PIN_ANDROID = { maxWidth: 44, maxHeight: 44 };
+const PIN_SRC = IOS
+  ? {
+      ours: require('../../assets/images/pins/dot-ours.png'),
+      global: require('../../assets/images/pins/dot-global.png'),
+      saved: require('../../assets/images/pins/dot-saved.png'),
+    }
+  : {
+      ours: require('../../assets/images/pins/dot-ours-android.png'),
+      global: require('../../assets/images/pins/dot-global-android.png'),
+      saved: require('../../assets/images/pins/dot-saved-android.png'),
+    };
+const PIN_OPTS = IOS ? undefined : PIN_ANDROID;
+
+function resolveStyle(mapStyle?: MapStyleMode, satellite?: boolean): MapStyleMode {
+  if (mapStyle) return mapStyle;
+  return satellite === false ? 'standard' : 'hybrid';
+}
+
+export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
+  function NativeHotelMap(
+    {
+      hotels,
+      selectedId,
+      onSelect,
+      colorFor,
+      bounds,
+      initialCamera: persistedCamera,
+      onCameraMove,
+      scoreFor,
+      mapStyle,
+      satellite,
+      pinKind,
+      showUserLocation,
+    },
+    ref
+  ) {
+    // HIG Maps: the map follows Light/Dark like the rest of the app (our white logo plates read on both)
+    const { isDark: mapDark } = useThemeColors();
+    const appleRef = useRef<AppleMaps.MapView | null>(null);
+    const googleRef = useRef<GoogleMaps.MapView | null>(null);
+    const mountedRef = useRef(true);
+    React.useEffect(() => {
+      mountedRef.current = true;
+      return () => {
+        mountedRef.current = false;
+      };
+    }, []);
+
+    const startCam = useRef(
+      persistedCamera
+        ? {
+            coordinates: {
+              latitude: persistedCamera.latitude,
+              longitude: persistedCamera.longitude,
+            },
+            zoom: persistedCamera.zoom,
+          }
+        : cameraFor(bounds)
+    ).current;
+
+    const [quantizedZoom, setQuantizedZoom] = useState<number>(
+      Math.round((startCam.zoom ?? 2) * 2) / 2
+    );
+    const currentZoomRef = useRef<number>(startCam.zoom ?? 2);
+    // Visible area (padded, snapped to a coarse grid) so we only build pins near the screen.
+    // Without this, zooming in turned all ~4,000 hotels into individual native annotations.
+    const [viewBox, setViewBox] = useState<MapBounds | null>(() =>
+      paddedViewBox(startCam.coordinates.latitude, startCam.coordinates.longitude, startCam.zoom ?? 2)
+    );
+    const updateViewBox = useCallback(
+      (lat: number, lng: number, zoom: number, latDelta?: number, lngDelta?: number) => {
+        const next = paddedViewBox(lat, lng, zoom, latDelta, lngDelta);
+        setViewBox((prev) =>
+          prev && next &&
+          prev.minLat === next.minLat && prev.maxLat === next.maxLat &&
+          prev.minLng === next.minLng && prev.maxLng === next.maxLng
+            ? prev
+            : next
+        );
+      },
+      []
+    );
+    const styleMode = resolveStyle(mapStyle, satellite);
+
+    const setCamera = useCallback(
+      (lat: number, lng: number, zoom: number, duration = 700) => {
+        if (!mountedRef.current) return;
+        currentZoomRef.current = zoom;
+        setQuantizedZoom(Math.round(zoom * 2) / 2);
+        updateViewBox(lat, lng, zoom);
+        const coords = { latitude: lat, longitude: lng };
+        try {
+          if (IOS) {
+            Promise.resolve(
+              appleRef.current?.setCameraPosition({ coordinates: coords, zoom })
+            ).catch(() => {});
+          } else {
+            Promise.resolve(
+              googleRef.current?.setCameraPosition({ coordinates: coords, zoom, duration })
+            ).catch(() => {});
+          }
+        } catch {
+          // Ignore native view tag race when map unmounts during tab/fold switch
+        }
+      },
+      [updateViewBox]
+    );
+
+    useImperativeHandle(
+      ref,
+      () => ({
+        flyToBounds(nextBounds: MapBounds) {
+          const target = cameraFor(nextBounds);
+          setCamera(
+            target.coordinates.latitude,
+            target.coordinates.longitude,
+            target.zoom,
+            700
+          );
+        },
+        flyToHotel(hotel, zoom = 14.5) {
+          setCamera(hotel.lat, hotel.lng, zoom, 800);
+        },
+        flyToCoordinates(latitude: number, longitude: number, zoom: number) {
+          setCamera(latitude, longitude, zoom, 650);
+        },
+      }),
+      [setCamera]
+    );
+
+    const pinOurs = useImage(PIN_SRC.ours, PIN_OPTS);
+    const pinGlobal = useImage(PIN_SRC.global, PIN_OPTS);
+    const pinSaved = useImage(PIN_SRC.saved, PIN_OPTS);
+
+    const resolvePinKind = useCallback(
+      (h: (typeof hotels)[number]): PinKind => (pinKind ? pinKind(h) : 'global'),
+      [pinKind]
+    );
+
+    const resolveScore = useCallback(
+      (h: (typeof hotels)[number]): number | null => (scoreFor ? scoreFor(h) : null),
+      [scoreFor]
+    );
+
+    const iconForKind = useCallback(
+      (k: PinKind) => (k === 'ours' ? pinOurs : k === 'saved' ? pinSaved : pinGlobal) ?? undefined,
+      [pinOurs, pinGlobal, pinSaved]
+    );
+
+    const clusterItems = useMemo(
+      () => clusterHotels(hotels, quantizedZoom, resolvePinKind, resolveScore, selectedId, viewBox),
+      [hotels, quantizedZoom, resolvePinKind, resolveScore, selectedId, viewBox]
+    );
+
+    // Zoomed in, each hotel is a white plate with its brand logo, name and StayOdds % (the same look as the trip
+    // maps), drawn by the map itself so it stays put. Zoomed out, or with many hotels on screen, the % pills stay.
+    const singles = clusterItems.filter((i): i is HotelScorePin => i.type === 'hotel');
+    const plateItems = useMemo<LogoPinItem[]>(() => {
+      if (quantizedZoom < 5 || singles.length > 40) return [];
+      return singles.map((it) => {
+        // Apple HIG (Maps): "clearly identify elements that people select": the picked hotel's plate gets the
+        // orange outline. Only that one plate is redrawn (the others come from the cache), and the hotel card opens
+        // straight away without waiting for it.
+        return { id: it.id, brand: it.hotel.brand, name: it.hotel.name, pct: it.scorePct, selected: it.id === selectedId };
+      });
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [clusterItems, quantizedZoom, selectedId]);
+    const { icons: plateIcons, factory: plateFactory } = useLogoPinIcons(plateItems, plateItems.length > 0);
+
+    const clusterLookup = useMemo(() => {
+      const map = new Map<string, HotelClusterBubble>();
+      for (const item of clusterItems) {
+        if (item.type === 'cluster') map.set(item.id, item);
+      }
+      return map;
+    }, [clusterItems]);
+
+    const handleItemTap = useCallback(
+      (rawId?: string) => {
+        // logo pins carry a "logo:" id so the map redraws them when the logo picture arrives
+        const id = rawId?.replace(/^logo:/, '');
+        if (!id) return;
+        const cluster = clusterLookup.get(id);
+        if (cluster) {
+          lightImpact();
+          const boundsCam = cameraFor(cluster.bounds);
+          const nextZoom = Math.min(13, Math.max(boundsCam.zoom, currentZoomRef.current + 2.4));
+          setCamera(cluster.lat, cluster.lng, nextZoom, 550);
+          return;
+        }
+        lightImpact();
+        onSelect(id);
+      },
+      [clusterLookup, onSelect, setCamera]
+    );
+
+    // A tap near a logo plate that the map didn't hand to the plate itself (Apple's own labels under it, or a tap
+    // on the plate's edge): pick the nearest hotel whose plate covers that spot. Plates stand above their point.
+    const lastItemTapRef = useRef(0);
+    const tapItem = useCallback(
+      (id?: string) => {
+        lastItemTapRef.current = Date.now();
+        handleItemTap(id);
+      },
+      [handleItemTap]
+    );
+    const handleMapClick = useCallback(
+      (e: { coordinates?: { latitude?: number; longitude?: number } }) => {
+        if (Date.now() - lastItemTapRef.current < 400) return;
+        const lat = e.coordinates?.latitude;
+        const lng = e.coordinates?.longitude;
+        if (typeof lat !== 'number' || typeof lng !== 'number') return;
+        const z = currentZoomRef.current;
+        const degPerPt = 360 / (256 * Math.pow(2, z));
+        const cosLat = Math.max(0.2, Math.cos((lat * Math.PI) / 180));
+        let best: { id: string; d: number } | null = null;
+        for (const it of clusterItems) {
+          if (it.type !== 'hotel') continue;
+          const plate = plateIcons[it.id];
+          // points to the right (+) and above (+) the hotel's coordinate
+          const dx = (lng - it.lng) / degPerPt;
+          const dy = (lat - it.lat) / (degPerPt * cosLat);
+          const halfW = plate ? 34 : 26;
+          const top = plate ? 64 : 22;
+          const bottom = plate ? -8 : -22;
+          if (Math.abs(dx) > halfW || dy > top || dy < bottom) continue;
+          const d = Math.hypot(dx, dy - (plate ? 30 : 0));
+          if (!best || d < best.d) best = { id: it.id, d };
+        }
+        if (best) handleItemTap(best.id);
+      },
+      [clusterItems, plateIcons, handleItemTap]
+    );
+
+    const handleCameraEvent = useCallback(
+      (e: {
+        coordinates: { latitude?: number; longitude?: number };
+        zoom: number;
+        latitudeDelta?: number;
+        longitudeDelta?: number;
+      }) => {
+        const z = typeof e.zoom === 'number' && !Number.isNaN(e.zoom) ? e.zoom : currentZoomRef.current;
+        currentZoomRef.current = z;
+        const qz = Math.round(z * 2) / 2;
+        setQuantizedZoom((prev) => (prev === qz ? prev : qz));
+        if (typeof e.coordinates?.latitude === 'number' && typeof e.coordinates?.longitude === 'number') {
+          updateViewBox(e.coordinates.latitude, e.coordinates.longitude, z, e.latitudeDelta, e.longitudeDelta);
+        }
+        if (
+          onCameraMove &&
+          typeof e.coordinates?.latitude === 'number' &&
+          typeof e.coordinates?.longitude === 'number'
+        ) {
+          onCameraMove({
+            latitude: e.coordinates.latitude,
+            longitude: e.coordinates.longitude,
+            zoom: z,
+            latitudeDelta: e.latitudeDelta,
+            longitudeDelta: e.longitudeDelta,
+          });
+        }
+      },
+      [onCameraMove, updateViewBox]
+    );
+
+    if (IOS) {
+      const appleMapType =
+        styleMode === 'hybrid'
+          ? 'HYBRID'
+          : styleMode === 'satellite'
+            ? 'IMAGERY'
+            : 'STANDARD';
+
+      // Score-pill & cluster-bubble native annotations on Apple Maps (ShareCardV2 burnt orange)
+      const appleAnnotations = clusterItems.map((item) => {
+        if (item.type === 'cluster') {
+          return {
+            id: item.id,
+            coordinates: { latitude: item.lat, longitude: item.lng },
+            text: String(item.count),
+            backgroundColor: item.hasSaved
+              ? '#E11D48'
+              : item.hasOurs
+                ? '#E8501A'
+                : '#3A342E',
+            textColor: '#FFFFFF',
+            anchor: { x: 0.5, y: 0.5 },
+          };
+        }
+        const isSelected = item.id === selectedId;
+        const pillBg = isSelected
+          ? '#FFFFFF'
+          : item.kind === 'saved'
+            ? '#E11D48'
+            : item.kind === 'ours'
+              ? '#C2410C'
+              : '#E8501A';
+        const pillText = item.scorePct != null ? `${item.scorePct}%` : '★';
+        const plate = plateIcons[item.id];
+        if (plate) {
+          return { id: `logo:${item.id}`, coordinates: { latitude: item.lat, longitude: item.lng }, text: '', icon: plate.ref, anchor: plate.anchor };
+        }
+        return {
+          id: item.id,
+          coordinates: { latitude: item.lat, longitude: item.lng },
+          text: pillText,
+          backgroundColor: pillBg,
+          textColor: isSelected ? '#1B1A17' : '#FFFFFF',
+          anchor: { x: 0.5, y: 0.5 },
+        };
+      });
+
+      return (
+        <>
+        {plateFactory}
+        <AppleMaps.View
+          ref={appleRef}
+          style={StyleSheet.absoluteFill}
+          cameraPosition={startCam}
+          colorScheme={(mapDark ? 'DARK' : 'LIGHT') as never}
+          markers={[]}
+          annotations={appleAnnotations}
+          onMarkerClick={(m) => tapItem(m.id)}
+          onAnnotationClick={(m) => tapItem(m.id)}
+          onMapClick={handleMapClick}
+          onCameraMove={handleCameraEvent}
+          properties={{
+            mapType: appleMapType as never,
+            // Apple's own hotel labels sat under our plates (the same hotel twice) and took the taps
+            pointsOfInterest: { excluding: ['HOTEL'] } as never,
+            elevation: 'REALISTIC' as never,
+            // HIG Maps: a muted base map lets our logo plates stand out (only applies to the standard map)
+            emphasis: (appleMapType === 'STANDARD' ? 'MUTED' : 'AUTOMATIC') as never,
+            isMyLocationEnabled: Boolean(showUserLocation),
+          }}
+          uiSettings={{
+            // HIG Maps: once the map is turned, the compass appears so you can tap back to north (hidden when north-up)
+            compassEnabled: true,
+            scaleBarEnabled: false,
+            myLocationButtonEnabled: false,
+            togglePitchEnabled: false,
+          }}
+        />
+        </>
+      );
+    }
+
+    const googleMapType =
+      styleMode === 'hybrid'
+        ? 'HYBRID'
+        : styleMode === 'satellite'
+          ? 'SATELLITE'
+          : 'NORMAL';
+
+    const googleMarkers = clusterItems.map((item) => {
+      if (item.type === 'cluster') {
+        const k: PinKind = item.hasSaved ? 'saved' : item.hasOurs ? 'ours' : 'global';
+        return {
+          id: item.id,
+          coordinates: { latitude: item.lat, longitude: item.lng },
+          title: `${item.count} stays`,
+          snippet: 'Tap to zoom in & view StayOdds % scores',
+          icon: iconForKind(k),
+          anchor: { x: 0.5, y: 0.5 },
+          zIndex: 10,
+        };
+      }
+      const isSelected = item.id === selectedId;
+      const pct = item.scorePct != null ? `${item.scorePct}% · ` : '';
+      const plate = plateIcons[item.id];
+      return {
+        id: plate ? `logo:${item.id}` : item.id,
+        coordinates: { latitude: item.lat, longitude: item.lng },
+        title: `${pct}${item.hotel.name}`,
+        snippet: `${item.hotel.location}, ${item.hotel.country}`,
+        icon: plate ? plate.ref : iconForKind(item.kind),
+        anchor: plate ? plate.anchor : { x: 0.5, y: 0.5 },
+        zIndex: isSelected ? 30 : item.kind === 'ours' ? 5 : 1,
+      };
+    });
+
+    return (
+      <>
+      {plateFactory}
+      <GoogleMaps.View
+        ref={googleRef}
+        style={StyleSheet.absoluteFill}
+        cameraPosition={startCam}
+        colorScheme={styleMode === 'standard' ? ('FOLLOW_SYSTEM' as never) : ('DARK' as never)}
+        markers={googleMarkers}
+        onMarkerClick={(m) => handleItemTap(m.id)}
+        onCameraMove={handleCameraEvent}
+        properties={{
+          mapType: googleMapType as never,
+          isBuildingEnabled: true,
+          isMyLocationEnabled: Boolean(showUserLocation),
+        }}
+        uiSettings={{
+          compassEnabled: false,
+          mapToolbarEnabled: false,
+          zoomControlsEnabled: false,
+          zoomGesturesEnabled: true,
+          scrollGesturesEnabled: true,
+          rotationGesturesEnabled: true,
+          tiltGesturesEnabled: true,
+        }}
+      />
+      </>
+    );
+  }
+);

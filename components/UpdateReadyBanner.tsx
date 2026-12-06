@@ -1,0 +1,97 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as Updates from 'expo-updates';
+import { refreshLiveActivity } from '../lib/widgetSync';
+import React, { useEffect, useRef, useState } from 'react';
+import { AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../lib/TText';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { lightImpact } from '../lib/haptics';
+
+const CHECK_EVERY_MS = 30 * 60 * 1000;
+
+/**
+ * StayOdds downloads design and data updates in the background. Until now they only showed after the app was
+ * closed and opened again, so people saw the old look first. When a newer version has finished downloading this
+ * says so, and one tap restarts straight into it. Also checks again when the app comes back to the front.
+ */
+export function UpdateReadyBanner() {
+  const insets = useSafeAreaInsets();
+  const { isUpdatePending } = Updates.useUpdates();
+  const [hidden, setHidden] = useState(false);
+  const lastCheck = useRef(0);
+
+  // move a running flight Live Activity on (boarding / landed) whenever the app comes back
+  useEffect(() => {
+    void refreshLiveActivity();
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') void refreshLiveActivity();
+    });
+    return () => sub.remove();
+  }, []);
+
+  useEffect(() => {
+    if (!Updates.isEnabled || __DEV__) return;
+    const check = async () => {
+      if (Date.now() - lastCheck.current < CHECK_EVERY_MS) return;
+      lastCheck.current = Date.now();
+      try {
+        const r = await Updates.checkForUpdateAsync();
+        if (r.isAvailable) await Updates.fetchUpdateAsync();
+      } catch {
+        // offline or the update server is busy: try again next time
+      }
+    };
+    // the launch check already runs by itself (ON_LOAD); count it so the first resume doesn't repeat it at once
+    lastCheck.current = Date.now();
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') void check();
+    });
+    return () => sub.remove();
+  }, []);
+
+  if (!Updates.isEnabled || !isUpdatePending || hidden) return null;
+  return (
+    <View pointerEvents="box-none" style={[styles.wrap, { top: insets.top + 8 }]}>
+      <View style={[styles.bar, Platform.OS === 'android' ? styles.android : styles.ios]} accessibilityRole="alert">
+        <Ionicons name="sparkles" size={16} color="#FF8B5E" />
+        <Text style={styles.text} numberOfLines={2}>
+          A newer StayOdds is ready
+        </Text>
+        <Pressable
+          onPress={() => {
+            lightImpact();
+            Updates.reloadAsync().catch(() => setHidden(true));
+          }}
+          style={styles.btn}
+          accessibilityRole="button"
+          accessibilityLabel="Restart StayOdds to use the new version"
+        >
+          <Text style={styles.btnText}>Restart</Text>
+        </Pressable>
+        <Pressable onPress={() => setHidden(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Later">
+          <Ionicons name="close" size={16} color="#C9BFB3" />
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { position: 'absolute', left: 12, right: 12, alignItems: 'center', zIndex: 1000, elevation: 1000 },
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    maxWidth: 520,
+    width: '100%',
+    paddingLeft: 14,
+    paddingRight: 12,
+    paddingVertical: 9,
+    backgroundColor: 'rgba(20,18,16,0.95)',
+  },
+  ios: { borderRadius: 18, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
+  android: { borderRadius: 28, elevation: 6 },
+  text: { flex: 1, color: '#FFFFFF', fontSize: 13.5, fontWeight: '700' },
+  btn: { backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 14, height: 34, justifyContent: 'center' },
+  btnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13.5 },
+});

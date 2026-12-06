@@ -1,0 +1,384 @@
+import Foundation
+#if canImport(UIKit)
+import UIKit
+#endif
+#if canImport(SwiftUI)
+import SwiftUI
+#endif
+
+public let stayOddsAppGroup = "group.com.stayodds.app"
+public let stayOddsSnapshotKey = "stayodds_widget_snapshot_v1"
+
+public struct WidgetTripStop: Codable, Identifiable, Hashable {
+  public let id: String
+  public let name: String
+  public let location: String
+  public let country: String
+  public let stayOdds: Int?
+  public let nights: Int
+  public var checkInLabel: String? = nil
+  public var imageKey: String? = nil
+  public var regionKey: String? = nil
+  public var logoKey: String? = nil
+  public var brand: String? = nil
+  public var checkInISO: String? = nil
+  public var lat: Double? = nil
+  public var lng: Double? = nil
+  public var deepLink: String? = nil
+}
+
+public struct WidgetTripSnapshot: Codable, Identifiable, Hashable {
+  public let id: String
+  public let name: String
+  public let targetMonth: Int?
+  public let daysUntil: Int?
+  public let isUrgent: Bool
+  public let stopCount: Int
+  public let stops: [WidgetTripStop]
+  public let deepLink: String
+  public var tripScore: Int? = nil
+  public var regionKey: String? = nil
+  public var imageKey: String? = nil
+  public var topRated: WidgetHotelSnapshot? = nil
+  public var startLabel: String? = nil
+}
+
+public struct WidgetHotelSnapshot: Codable, Identifiable, Hashable {
+  public let id: String
+  public let name: String
+  public let location: String
+  public let country: String
+  public let stayOdds: Int?
+  public let guestScore: Int?
+  public let criticScore: Int?
+  public let gapDelta: Int?
+  public let gapLabel: String?
+  public let awardLabel: String?
+  public let deepLink: String
+  public var ourStay: String? = nil
+  public var ourStay100: Int? = nil
+  public var imageKey: String? = nil
+  public var regionKey: String? = nil
+  public var logoKey: String? = nil
+  public var brand: String? = nil
+}
+
+public struct WidgetCompareSnapshot: Codable, Hashable {
+  public let a: WidgetHotelSnapshot
+  public let b: WidgetHotelSnapshot
+}
+
+public struct WidgetFilmSnapshot: Codable, Identifiable, Hashable {
+  public let id: String
+  public let title: String
+  public let hotelId: String?
+  public let hotelName: String?
+  public let stayOdds: Int?
+  public let publishedLabel: String?
+  public let deepLink: String
+}
+
+public struct WidgetFlightSnapshot: Codable, Identifiable, Hashable {
+  public let id: String
+  public let flightCode: String
+  public let route: String
+  public let duration: String?
+  public let departureEpochMs: Double?
+  public let starlinkStatus: String? // "live" | "rolling_out" | "none"
+  public let starlinkBadge: String?
+  public var mode: String? = nil // flight | seaplane | boat | train | transfer
+  public var departTime: String? = nil
+  public var dateLabel: String? = nil
+  public var seat: String? = nil
+  public var terminal: String? = nil
+  public var bookingRef: String? = nil
+  /// "17:00 +1d" at the destination, "09:00 +1d" at home, "UK", "+7h", "Bangkok" (1.2.1+)
+  public var arriveLocal: String? = nil
+  public var arriveHome: String? = nil
+  public var homeName: String? = nil
+  public var zoneDiff: String? = nil
+  public var arrivePlace: String? = nil
+  /** real landing moment (only when the flight's times are known), for the Watch flight path */
+  public var arrivalEpochMs: Double? = nil
+  public var fromCode: String? = nil
+  public var toCode: String? = nil
+  /// bundled logo names (airline_<iata>, aircraft_<maker>) and the model ("787-9")
+  public var airlineLogoKey: String? = nil
+  public var aircraftLogoKey: String? = nil
+  public var aircraft: String? = nil
+
+  public var arrivalDate: Date? { arrivalEpochMs.map { Date(timeIntervalSince1970: $0 / 1000) } }
+
+  /// "Lands 16:00 +1d Bangkok · 09:00 +1d UK"
+  public var landingLine: String? {
+    guard let local = arriveLocal else { return nil }
+    var s = "Lands \(local)"
+    if let place = arrivePlace { s += " \(place)" }
+    if let home = arriveHome, let name = homeName, home != local { s += " · \(home) \(name)" }
+    return s
+  }
+
+  public var modeLabel: String {
+    switch mode ?? "flight" {
+    case "seaplane": return "Seaplane"
+    case "boat": return "Boat"
+    case "train": return "Train"
+    case "transfer": return "Transfer"
+    default: return "Flight"
+    }
+  }
+
+  public var symbolName: String {
+    switch mode ?? "flight" {
+    case "seaplane": return "airplane.circle"
+    case "boat": return "ferry"
+    case "train": return "tram"
+    case "transfer": return "car"
+    default: return "airplane"
+    }
+  }
+
+  public var departureDate: Date? {
+    departureEpochMs.map { Date(timeIntervalSince1970: $0 / 1000) }
+  }
+}
+
+public struct StayOddsWidgetSnapshot: Codable {
+  public let updatedAt: Double
+  public let upcomingTrip: WidgetTripSnapshot?
+  public let shortlist: [WidgetHotelSnapshot]
+  public let latestFilm: WidgetFilmSnapshot?
+  public let flights: [WidgetFlightSnapshot]?
+  public var legs: [WidgetFlightSnapshot]? = nil
+  public var compare: WidgetCompareSnapshot? = nil
+  /// top-scoring hotels near the user's last known position (1.2.0+)
+  public var nearby: [WidgetHotelSnapshot]? = nil
+  /// every trip of the user's own, soonest first (1.2.1+)
+  public var trips: [WidgetTripSnapshot]? = nil
+  /// hotels pinned with "Pin to widget" in the app, newest first (1.3.0+); they also head `shortlist`
+  public var pinnedIds: [String]? = nil
+
+  /// all trips to flip through: the list when the app sent one, else just the upcoming trip
+  public var allTrips: [WidgetTripSnapshot] {
+    if let t = trips, !t.isEmpty { return t }
+    return upcomingTrip.map { [$0] } ?? []
+  }
+
+  /** The next leg still ahead (by its departure time), else the first leg with no time. */
+  public var nextLeg: WidgetFlightSnapshot? {
+    let all = legs ?? flights ?? []
+    let now = Date()
+    if let timed = all.filter({ ($0.departureDate ?? .distantPast) > now.addingTimeInterval(-3600) })
+      .sorted(by: { ($0.departureDate ?? .distantFuture) < ($1.departureDate ?? .distantFuture) }).first {
+      return timed
+    }
+    return all.first(where: { $0.departureDate == nil })
+  }
+
+  public static let placeholder = StayOddsWidgetSnapshot(
+    updatedAt: Date().timeIntervalSince1970 * 1000,
+    upcomingTrip: WidgetTripSnapshot(
+      id: "trip_showcase_asia_maldives",
+      name: "Grand Asia & Maldives",
+      targetMonth: 7,
+      daysUntil: 5,
+      isUrgent: true,
+      stopCount: 5,
+      stops: [
+        WidgetTripStop(id: "capella-bangkok", name: "Capella Bangkok", location: "Bangkok", country: "Thailand", stayOdds: 97, nights: 3),
+        WidgetTripStop(id: "st-regis-bali", name: "The St. Regis Bali", location: "Nusa Dua", country: "Indonesia", stayOdds: 91, nights: 3),
+        WidgetTripStop(id: "w-maldives", name: "W Maldives", location: "North Ari Atoll", country: "Maldives", stayOdds: 94, nights: 4)
+      ],
+      deepLink: "stayodds://trips"
+    ),
+    shortlist: [
+      WidgetHotelSnapshot(id: "capella-bangkok", name: "Capella Bangkok", location: "Bangkok", country: "Thailand", stayOdds: 97, guestScore: 98, criticScore: 95, gapDelta: 3, gapLabel: "+3 Guests", awardLabel: "3 MICHELIN Keys", deepLink: "stayodds://hotel/capella-bangkok"),
+      WidgetHotelSnapshot(id: "the-sira-lombok", name: "The Sira, Lombok", location: "Lombok", country: "Indonesia", stayOdds: 96, guestScore: 96, criticScore: 95, gapDelta: 1, gapLabel: "Aligned", awardLabel: "1 MICHELIN Key", deepLink: "stayodds://hotel/the-sira-lombok"),
+      WidgetHotelSnapshot(id: "w-maldives", name: "W Maldives", location: "North Ari Atoll", country: "Maldives", stayOdds: 94, guestScore: 95, criticScore: 92, gapDelta: 3, gapLabel: "+3 Guests", awardLabel: "2 MICHELIN Keys", deepLink: "stayodds://hotel/w-maldives")
+    ],
+    latestFilm: WidgetFilmSnapshot(
+      id: "latest-film",
+      title: "Inside Bali's Ultimate Clifftop Escape: The Ungasan",
+      hotelId: "the-ungasan-clifftop-resort",
+      hotelName: "The Ungasan Clifftop Resort",
+      stayOdds: 95,
+      publishedLabel: "2026-11-28",
+      deepLink: "stayodds://watch"
+    ),
+    flights: [placeholderFlight]
+  )
+
+  /// The sample flight in the widget gallery: a full departures board (time, countdown, airline + aircraft logos,
+  /// landing line) rather than a bare route (Oliver 4 Dec: the Next Flight preview looked empty)
+  public static var placeholderFlight: WidgetFlightSnapshot {
+    let depart = Date().addingTimeInterval(2 * 3600 + 15 * 60)
+    let fmt = DateFormatter()
+    fmt.locale = Locale(identifier: "en_GB")
+    fmt.dateFormat = "HH:mm"
+    var f = WidgetFlightSnapshot(
+      id: "flight-demo-1",
+      flightCode: "TG 917",
+      route: "LHR → BKK",
+      duration: "11h 25m",
+      departureEpochMs: depart.timeIntervalSince1970 * 1000,
+      starlinkStatus: nil,
+      starlinkBadge: nil
+    )
+    f.mode = "flight"
+    f.departTime = fmt.string(from: depart)
+    f.dateLabel = "Today"
+    f.seat = "2A"
+    f.terminal = "2"
+    f.arriveLocal = "15:00"
+    f.arrivePlace = "Bangkok"
+    f.arrivalEpochMs = (depart.timeIntervalSince1970 + 11.4 * 3600) * 1000
+    f.fromCode = "LHR"
+    f.toCode = "BKK"
+    f.airlineLogoKey = "airline_tg"
+    f.aircraftLogoKey = "aircraft_boeing"
+    f.aircraft = "777-300ER"
+    return f
+  }
+}
+
+public enum SnapshotStore {
+  /// The phone's real data, or nil when the app has never synced to this device yet.
+  public static func loadIfSynced() -> StayOddsWidgetSnapshot? {
+    guard
+      let defaults = UserDefaults(suiteName: stayOddsAppGroup),
+      let raw = defaults.string(forKey: stayOddsSnapshotKey),
+      let data = raw.data(using: .utf8)
+    else { return nil }
+    return try? JSONDecoder().decode(StayOddsWidgetSnapshot.self, from: data)
+  }
+
+  public static func load() -> StayOddsWidgetSnapshot {
+    guard
+      let defaults = UserDefaults(suiteName: stayOddsAppGroup),
+      let raw = defaults.string(forKey: stayOddsSnapshotKey),
+      let data = raw.data(using: .utf8),
+      let decoded = try? JSONDecoder().decode(StayOddsWidgetSnapshot.self, from: data)
+    else {
+      return .placeholder
+    }
+    return decoded
+  }
+}
+
+
+/// Pictures for widgets and the Watch: a hotel photo saved by the app, else bundled destination artwork.
+public enum SharedArtwork {
+  #if canImport(UIKit)
+  public static func cachedPhoto(_ key: String?) -> UIImage? {
+    guard let key = key, !key.isEmpty,
+          let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: stayOddsAppGroup) else { return nil }
+    let url = base.appendingPathComponent("widget-images", isDirectory: true).appendingPathComponent("\(key).jpg")
+    guard let data = try? Data(contentsOf: url) else { return nil }
+    return UIImage(data: data)
+  }
+
+  public static func bundled(_ name: String, ext: String) -> UIImage? {
+    guard let path = Bundle.main.path(forResource: name, ofType: ext) else { return nil }
+    return UIImage(contentsOfFile: path)
+  }
+
+  /// The destination's own bundled photo (region_<key>.jpg, 75 countries and regions; 1.3.0+), else the older artwork.
+  public static func regionPhoto(_ regionKey: String?) -> UIImage? {
+    guard let r = regionKey, !r.isEmpty else { return nil }
+    let k = r.replacingOccurrences(of: "-", with: "_")
+    return bundled("region_\(k)", ext: "jpg") ?? bundled("widget_\(k)", ext: "jpg")
+  }
+
+  /// the hotel's own photo, then its country's or region's photo (75 bundled), and nothing else: never a stand-in
+  /// Maldives beach for somewhere that isn't the Maldives (Oliver 4 Dec). Callers draw the brand colour when nil.
+  public static func picture(imageKey: String?, regionKey: String?, fallback: String? = nil) -> UIImage? {
+    if let img = cachedPhoto(imageKey) { return img }
+    if let img = regionPhoto(regionKey) { return img }
+    return fallback.flatMap { bundled($0, ext: "jpg") }
+  }
+
+  public static func logo(_ key: String?) -> UIImage? {
+    guard let key = key, !key.isEmpty else { return nil }
+    return bundled(key, ext: "png")
+  }
+  #endif
+}
+
+
+#if canImport(SwiftUI) && canImport(UIKit)
+/// Airline logo and aircraft maker logo + model on small white plates (widgets, CarPlay, StandBy, Live Activity, Watch).
+/// Shows nothing for a logo that isn't bundled, so it never leaves an empty box.
+
+/// A brand, airline or StayOdds logo with no plate behind it (Apple HIG: "display it without a container").
+/// On a photo, logos drawn on a see-through background show as a white mark; logos that are a solid badge (some
+/// airlines) keep their own colours, and on a light background every logo keeps its own colours.
+public struct BareMark: View {
+  let image: UIImage
+  let height: CGFloat
+  var onPhoto: Bool
+  var maxWidthFactor: CGFloat
+
+  // wide wordmarks (Bulgari 10:1) may run to 6x the height so they stay readable instead of shrinking to a sliver
+  public init(image: UIImage, height: CGFloat, onPhoto: Bool = true, maxWidthFactor: CGFloat = 6.0) {
+    self.image = image
+    self.height = height
+    self.onPhoto = onPhoto
+    self.maxWidthFactor = maxWidthFactor
+  }
+
+  static func isSolidBadge(_ image: UIImage) -> Bool {
+    guard let cg = image.cgImage, let data = cg.dataProvider?.data, let ptr = CFDataGetBytePtr(data),
+          cg.bitsPerPixel >= 32 else { return false }
+    let first = cg.alphaInfo == .premultipliedFirst || cg.alphaInfo == .first || cg.alphaInfo == .noneSkipFirst
+    let opaque = cg.alphaInfo == .none || cg.alphaInfo == .noneSkipLast || cg.alphaInfo == .noneSkipFirst
+    if opaque { return true }
+    return (first ? ptr[0] : ptr[3]) > 200
+  }
+
+  public var body: some View {
+    let aspect = image.size.height > 0 ? image.size.width / image.size.height : 3
+    let w = min(height * aspect, height * maxWidthFactor)
+    if onPhoto && !BareMark.isSolidBadge(image) {
+      Image(uiImage: image).renderingMode(.template).resizable().interpolation(.high).scaledToFit()
+        .frame(width: w, height: w / max(aspect, 0.1))
+        .foregroundStyle(.white)
+        .shadow(color: .black.opacity(0.35), radius: 2)
+        .accessibilityHidden(true)
+    } else {
+      Image(uiImage: image).resizable().interpolation(.high).scaledToFit()
+        .frame(width: w, height: w / max(aspect, 0.1))
+        .clipShape(RoundedRectangle(cornerRadius: 3))
+        .accessibilityHidden(true)
+    }
+  }
+}
+
+public struct FlightLogoStrip: View {
+  let airlineKey: String?
+  let aircraftKey: String?
+  let aircraft: String?
+  let height: CGFloat
+
+  public init(airlineKey: String?, aircraftKey: String?, aircraft: String?, height: CGFloat = 14) {
+    self.airlineKey = airlineKey
+    self.aircraftKey = aircraftKey
+    self.aircraft = aircraft
+    self.height = height
+  }
+
+  public var body: some View {
+    // HIG: logo marks without plates; the aircraft as plain text beside the airline's mark
+    HStack(spacing: 6) {
+      if let img = SharedArtwork.logo(airlineKey) {
+        BareMark(image: img, height: height)
+      }
+      if let a = aircraft, !a.isEmpty {
+        Text(a)
+          .font(.system(size: max(11, height * 0.8), weight: .bold))
+          .foregroundStyle(.white.opacity(0.9))
+          .lineLimit(1)
+      }
+    }
+  }
+}
+#endif

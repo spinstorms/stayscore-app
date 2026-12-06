@@ -1,0 +1,2263 @@
+import { fmtNum } from '../../../lib/format';
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from '../../../components/SafeImage';
+import { findNearby, getCurrentLocation, getLocationStatus, requestLocation } from '../../../lib/nearby';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, FlatList, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../../lib/TText';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GlassSurface } from '../../../components/GlassSurface';
+import { lazyTab } from '../../../components/LazyTab';
+import { DotMap } from '../../../components/map/DotMap';
+import { NativeHotelMap, nativeMapAvailable } from '../../../components/map/NativeHotelMap';
+import type { MapBounds, MapCameraState, MapStyleMode, NativeHotelMapHandle } from '../../../components/map/types';
+import { withRailShortcuts } from '../../../components/RailShortcuts';
+import { ShortlistModal } from '../../../components/ShortlistModal';
+import { openExternalUrl } from '../../../lib/api';
+import {
+  applyAwardFilters,
+  AWARD_FILTERS,
+  AWARD_LISTS,
+  matchesAwardList,
+  type AwardFilterId,
+  type AwardListId,
+  type DiningMap,
+} from '../../../lib/awards';
+import { lightImpact } from '../../../lib/haptics';
+import { t } from '../../../lib/i18n';
+import {
+  FOLD_DIVISION_BAND,
+  useAdaptiveLayout,
+  useAndroidBarSpace,
+  useFoldablePosture,
+  useRailInsets,
+} from '../../../lib/layout';
+import { openInMaps } from '../../../lib/openInMaps';
+import { loadGuestRanks } from '../../../lib/ranks';
+import { computeStayOdds, getTonePalette, isVisitedProperty } from '../../../lib/scoring';
+import { useStayOdds } from '../../../lib/store';
+import { resolveHotelPhotoSource } from '../../../lib/bundledMedia';
+import { Colors, Fonts } from '../../../lib/theme';
+import type { Hotel } from '../../../lib/types';
+import { setMapBottomInset } from '../../../lib/widgetSync';
+
+type MapScope = 'all' | 'visited' | 'saved' | AwardListId;
+const AWARD_SCOPES = AWARD_LISTS.map((l) => l.id) as string[];
+
+interface RegionViewport {
+  id: string;
+  label: string;
+  regionFilter: string | null;
+  countryFilter?: string[];
+  minLat: number;
+  maxLat: number;
+  minLng: number;
+  maxLng: number;
+}
+
+const REGION_VIEWPORTS: RegionViewport[] = [
+  { id: 'world', label: 'World', regionFilter: null, minLat: -55, maxLat: 66, minLng: -162, maxLng: 179.5 },
+  { id: 'europe', label: 'Europe', regionFilter: 'Europe', minLat: 35.0, maxLat: 65.5, minLng: -25.0, maxLng: 36.0 },
+  { id: 'asia', label: 'Asia', regionFilter: 'Asia', minLat: -11.5, maxLat: 46.0, minLng: 70.0, maxLng: 146.5 },
+  { id: 'maldives-io', label: 'Maldives & Indian Ocean', regionFilter: 'Maldives & Indian Ocean', minLat: -22.5, maxLat: 8.5, minLng: 51.0, maxLng: 76.0 },
+  { id: 'australia-pacific', label: 'Australia & Pacific', regionFilter: 'Australia & Pacific', minLat: -47.5, maxLat: -10.0, minLng: 112.0, maxLng: 179.5 },
+  { id: 'americas', label: 'Americas', regionFilter: 'Americas', minLat: -54.0, maxLat: 54.0, minLng: -162.0, maxLng: -34.0 },
+  { id: 'caribbean-mexico', label: 'Caribbean & Mexico', regionFilter: 'Caribbean & Mexico', minLat: 10.5, maxLat: 33.0, minLng: -112.0, maxLng: -58.5 },
+  { id: 'middle-east', label: 'Middle East', regionFilter: 'Middle East', minLat: 19.0, maxLat: 31.5, minLng: 29.0, maxLng: 60.0 },
+  { id: 'africa', label: 'Africa', regionFilter: 'Africa', minLat: -36.0, maxLat: 36.0, minLng: -18.0, maxLng: 45.0 },
+  { id: 'japan', label: 'Japan', regionFilter: null, countryFilter: ['Japan'], minLat: 24.0, maxLat: 45.8, minLng: 123.5, maxLng: 146.0 },
+  { id: 'maldives', label: 'Maldives', regionFilter: null, countryFilter: ['Maldives'], minLat: -1.2, maxLat: 7.4, minLng: 71.8, maxLng: 74.6 },
+  { id: 'mexico', label: 'Mexico', regionFilter: null, countryFilter: ['Mexico'], minLat: 16.5, maxLat: 26.0, minLng: -112.0, maxLng: -85.5 },
+  { id: 'bali', label: 'Indonesia', regionFilter: null, countryFilter: ['Indonesia'], minLat: -10.8, maxLat: -6.5, minLng: 109.5, maxLng: 121.0 },
+  { id: 'thailand', label: 'Thailand', regionFilter: null, countryFilter: ['Thailand'], minLat: 6.5, maxLat: 20.5, minLng: 97.5, maxLng: 103.5 },
+  { id: 'greece', label: 'Greece', regionFilter: null, countryFilter: ['Greece'], minLat: 34.8, maxLat: 41.2, minLng: 19.5, maxLng: 28.5 },
+  { id: 'turkey', label: 'Turkey', regionFilter: null, countryFilter: ['Turkey'], minLat: 36.2, maxLat: 42.0, minLng: 26.2, maxLng: 36.5 },
+  { id: 'egypt', label: 'Egypt', regionFilter: null, countryFilter: ['Egypt'], minLat: 23.5, maxLat: 31.5, minLng: 29.0, maxLng: 35.5 },
+];
+
+const MAP_STYLES: MapStyleMode[] = ['hybrid', 'satellite', 'standard'];
+
+function mapStyleLabel(mode: MapStyleMode): string {
+  if (mode === 'hybrid') return '3D Hybrid';
+  if (mode === 'satellite') return t('Satellite');
+  return t('Map');
+}
+
+export function WorldMapScreen() {
+  const router = useRouter();
+  const {
+    hotels,
+    shortlist,
+    tripCollections,
+    isShortlisted,
+    toggleShortlist,
+    pushToCompare,
+    mapViewportId,
+    setMapViewportId,
+    selectedMapHotelId,
+    setSelectedMapHotelId,
+    lastMapCamera,
+    setLastMapCamera,
+    loading,
+  } = useStayOdds();
+
+  const mapRef = useRef<NativeHotelMapHandle | null>(null);
+  const carouselRef = useRef<FlatList<Hotel> | null>(null);
+  const insets = useSafeAreaInsets();
+  const railInsets = useRailInsets();
+  const androidBarSpace = useAndroidBarSpace();
+  const { isSplitScreen, width: winW, height: winH } = useAdaptiveLayout();
+  const { isTabletop } = useFoldablePosture();
+  // Half-folded (tent or laptop pose) opens map-first: no panels or text, just the pins. Tap the pill for the split view.
+  const [mapGlanceOff, setMapGlanceOff] = useState(false);
+  useEffect(() => {
+    if (!isTabletop) setMapGlanceOff(false);
+  }, [isTabletop]);
+
+  const shortLandscape = !isSplitScreen && !isTabletop && winW > winH && winW >= 560;
+  const DOCK_W = 360;
+
+  const viewportId = mapViewportId;
+  const setViewportId = setMapViewportId;
+
+  const params = useLocalSearchParams<{ scope?: string; awards?: string; match?: string; trip?: string; hotel?: string; near?: string; bounds?: string; area?: string; t?: string }>();
+  const [scope, setScope] = useState<MapScope>('all');
+  const [activeTripId, setActiveTripId] = useState<string | null>(params.trip ? String(params.trip) : null);
+  // Where the bottom carousel is centred (your location / a hotel you opened / a pin you tapped)
+  const [carouselAnchor, setCarouselAnchor] = useState<{ lat: number; lng: number } | null>(null);
+  const [awards, setAwards] = useState<AwardFilterId[]>([]);
+  const [awardMatch, setAwardMatch] = useState<'all' | 'any'>('all');
+  const [dining, setDining] = useState<DiningMap>({});
+
+  React.useEffect(() => {
+    if (params.trip) {
+      setActiveTripId(String(params.trip));
+      setAreaBounds(null);
+      setViewportId('world');
+      setSheetVisible(true);
+    }
+    const sc = params.scope ? String(params.scope) : '';
+    if (sc === 'w50' || sc === 'tl100' || sc === 'laliste') {
+      setScope('all');
+      setAwards((a) => (a.includes(sc) ? a : [...a, sc]));
+    } else if (sc && AWARD_SCOPES.includes(sc)) {
+      setScope(sc as MapScope);
+    }
+    if (params.awards) {
+      const ids = String(params.awards)
+        .split(',')
+        .filter((a): a is AwardFilterId => AWARD_FILTERS.some((f) => f.id === a));
+      setAwards(ids);
+    }
+    if (params.match === 'any') setAwardMatch('any');
+  }, [params.scope, params.awards, params.match, params.trip, setViewportId]);
+
+  React.useEffect(() => {
+    let active = true;
+    loadGuestRanks().then((d) => {
+      if (!active || !d?.extras) return;
+      const m: DiningMap = {};
+      for (const [id, x] of Object.entries(d.extras)) if (x.dining?.length) m[id] = x.dining;
+      setDining(m);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const selectedId = selectedMapHotelId || 'taaktana-labuan-bajo';
+  const [sheetVisible, setSheetVisible] = useState<boolean>(true);
+  const [sheetExpanded, setSheetExpanded] = useState<boolean>(false);
+  const [filtersOpen, setFiltersOpen] = useState<boolean>(false);
+  const [awardsOpen, setAwardsOpen] = useState<boolean>(false);
+  const [mapStyle, setMapStyle] = useState<MapStyleMode>('hybrid');
+  const [shortlistTarget, setShortlistTarget] = useState<{ id: string; name: string } | null>(null);
+
+  // "Search this area" state (Airbnb / Apple Maps pattern)
+  const [areaBounds, setAreaBounds] = useState<MapBounds | null>(null);
+  const [pendingAreaBounds, setPendingAreaBounds] = useState<MapBounds | null>(null);
+  const [showSearchArea, setShowSearchArea] = useState<boolean>(false);
+  const suppressAreaUntilRef = useRef<number>(Date.now() + 1800);
+  const suppressAreaPrompt = useCallback(() => {
+    suppressAreaUntilRef.current = Date.now() + 1400;
+  }, []);
+
+  const toggleAward = (id: AwardFilterId) => {
+    lightImpact();
+    setAwards((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]));
+  };
+
+  const viewport = useMemo(
+    () => REGION_VIEWPORTS.find((v) => v.id === viewportId) || REGION_VIEWPORTS[0],
+    [viewportId]
+  );
+
+  const shortlistSet = useMemo(() => new Set(shortlist), [shortlist]);
+  const activeTrip = useMemo(
+    () => (activeTripId ? tripCollections.find((c) => c.id === activeTripId) || null : null),
+    [activeTripId, tripCollections]
+  );
+  const activeTripSet = useMemo(
+    () => (activeTrip ? new Set(activeTrip.hotelIds) : null),
+    [activeTrip]
+  );
+
+  // Cached StayOdds % lookup for map score-pill pins
+  const oddsCache = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof computeStayOdds>>();
+    for (const h of hotels) map.set(h.id, computeStayOdds(h));
+    return map;
+  }, [hotels]);
+
+  const scoreFor = useCallback(
+    (h: Hotel) => oddsCache.get(h.id)?.greatStayOdds ?? null,
+    [oddsCache]
+  );
+
+  const scopeBase = useMemo(() => {
+    return hotels.filter((h) => {
+      if (typeof h.lat !== 'number' || typeof h.lng !== 'number') return false;
+      if (Math.abs(h.lat) < 0.01 && Math.abs(h.lng) < 0.01) return false;
+      if (activeTripSet) return activeTripSet.has(h.id);
+      if (scope === 'visited' && !isVisitedProperty(h)) return false;
+      if (scope === 'saved' && !shortlistSet.has(h.id)) return false;
+      if (AWARD_SCOPES.includes(scope) && !matchesAwardList(h, scope as AwardListId)) return false;
+      return true;
+    });
+  }, [hotels, scope, shortlistSet, activeTripSet]);
+
+  const awardMatched = useMemo(
+    () => (activeTripSet ? scopeBase : applyAwardFilters(scopeBase, awards, awardMatch, dining)),
+    [scopeBase, awards, awardMatch, dining, activeTripSet]
+  );
+
+  const visibleHotels = useMemo(
+    () =>
+      awardMatched.filter((h) => {
+        if (activeTripSet) return true;
+        if (areaBounds) {
+          return (
+            h.lat >= areaBounds.minLat &&
+            h.lat <= areaBounds.maxLat &&
+            h.lng >= areaBounds.minLng &&
+            h.lng <= areaBounds.maxLng
+          );
+        }
+        if (viewport.countryFilter && !viewport.countryFilter.includes(h.country)) return false;
+        if (viewport.regionFilter && h.region !== viewport.regionFilter) return false;
+        return true;
+      }),
+    [awardMatched, viewport, areaBounds, activeTripSet]
+  );
+
+  // Auto-fit map bounds whenever plotting a specific Trip on the full map
+  React.useEffect(() => {
+    if (!activeTrip || !visibleHotels.length) return;
+    suppressAreaPrompt();
+    const lats = visibleHotels.map((h) => h.lat);
+    const lngs = visibleHotels.map((h) => h.lng);
+    const minLat = Math.min(...lats);
+    const maxLat = Math.max(...lats);
+    const minLng = Math.min(...lngs);
+    const maxLng = Math.max(...lngs);
+    const padLat = Math.max(0.5, (maxLat - minLat) * 0.35);
+    const padLng = Math.max(0.5, (maxLng - minLng) * 0.35);
+    setSelectedMapHotelId(visibleHotels[0].id);
+    const timer = setTimeout(() => {
+      mapRef.current?.flyToBounds({
+        minLat: minLat - padLat,
+        maxLat: maxLat + padLat,
+        minLng: minLng - padLng,
+        maxLng: maxLng + padLng,
+      });
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [activeTrip, visibleHotels, suppressAreaPrompt, setSelectedMapHotelId]);
+
+  const handleCameraMove = useCallback(
+    (cam: MapCameraState) => {
+      setLastMapCamera(cam);
+      const latSpan =
+        typeof cam.latitudeDelta === 'number' && cam.latitudeDelta > 0
+          ? cam.latitudeDelta
+          : 180 / Math.pow(2, Math.max(1, cam.zoom));
+      const lngSpan =
+        typeof cam.longitudeDelta === 'number' && cam.longitudeDelta > 0
+          ? cam.longitudeDelta
+          : 360 / Math.pow(2, Math.max(1, cam.zoom));
+      const nextBounds: MapBounds = {
+        minLat: cam.latitude - latSpan / 2,
+        maxLat: cam.latitude + latSpan / 2,
+        minLng: cam.longitude - lngSpan / 2,
+        maxLng: cam.longitude + lngSpan / 2,
+      };
+      setPendingAreaBounds(nextBounds);
+      if (Date.now() > suppressAreaUntilRef.current && cam.zoom >= 3.2) {
+        setShowSearchArea(true);
+      }
+    },
+    [setLastMapCamera]
+  );
+
+  const handleApplySearchArea = useCallback(() => {
+    if (!pendingAreaBounds) return;
+    lightImpact();
+    setAreaBounds(pendingAreaBounds);
+    setCarouselAnchor({
+      lat: (pendingAreaBounds.minLat + pendingAreaBounds.maxLat) / 2,
+      lng: (pendingAreaBounds.minLng + pendingAreaBounds.maxLng) / 2,
+    });
+    setShowSearchArea(false);
+    setSheetVisible(true);
+  }, [pendingAreaBounds]);
+
+  const handleClearSearchArea = useCallback(() => {
+    lightImpact();
+    setAreaBounds(null);
+    setShowSearchArea(false);
+  }, []);
+
+  const savedKey = shortlist.join(',');
+  const colorFor = useCallback(
+    (h: Hotel) =>
+      shortlistSet.has(h.id) ? '#E11D48' : isVisitedProperty(h) ? '#EA580C' : '#0F766E',
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [savedKey]
+  );
+
+  const pinKind = useCallback(
+    (h: Hotel) =>
+      (shortlistSet.has(h.id) ? 'saved' : isVisitedProperty(h) ? 'ours' : 'global') as
+        | 'saved'
+        | 'ours'
+        | 'global',
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [savedKey]
+  );
+
+  const selectedHotel: Hotel | null = useMemo(() => {
+    return (
+      visibleHotels.find((h) => h.id === selectedId) ||
+      visibleHotels[0] ||
+      hotels.find((h) => h.id === selectedId) ||
+      null
+    );
+  }, [visibleHotels, hotels, selectedId]);
+
+  // in the half-folded map-first view, tapping a pin brings the split view back so you can see that hotel
+  const glanceSelRef = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    const id = selectedId ?? null;
+    if (glanceSelRef.current !== undefined && id && id !== glanceSelRef.current && isTabletop && !mapGlanceOff) setMapGlanceOff(true);
+    glanceSelRef.current = id;
+  }, [selectedId, isTabletop, mapGlanceOff]);
+
+
+  const selectedOdds = useMemo(
+    () => (selectedHotel ? oddsCache.get(selectedHotel.id) || computeStayOdds(selectedHotel) : null),
+    [selectedHotel, oddsCache]
+  );
+
+  // Where the carousel is centred: your location, a hotel you opened, or a pin you tapped.
+  // Swiping the carousel never moves it, so the cards stay local and the map doesn't jump around the world.
+
+  // Synced bottom carousel items: hotels around the anchor (best odds first), always including the active hotel
+  const carouselHotels = useMemo(() => {
+    let slice: Hotel[];
+    if (!activeTripSet && carouselAnchor) {
+      slice = findNearby(visibleHotels, carouselAnchor, 40).map((n) => n.hotel);
+    } else {
+      slice = visibleHotels.slice(0, 60);
+    }
+    if (selectedHotel && !slice.some((h) => h.id === selectedHotel.id)) {
+      return [selectedHotel, ...slice.slice(0, 59)];
+    }
+    return slice;
+  }, [visibleHotels, carouselAnchor, activeTripSet, selectedHotel]);
+
+  // No location yet: the first hotel shown becomes the anchor (fixed, so swiping doesn't reshuffle)
+  React.useEffect(() => {
+    if (!carouselAnchor && selectedHotel && !activeTripSet) {
+      setCarouselAnchor({ lat: selectedHotel.lat, lng: selectedHotel.lng });
+    }
+  }, [carouselAnchor, selectedHotel, activeTripSet]);
+
+  // A scroll we start ourselves must not count as a swipe: iOS reports it as a momentum end too, and snapping to
+  // that card used to pick (and fly to) a different hotel than the one you tapped (Oliver, 4 Dec: The Old Rectory).
+  const programmaticScrollAt = useRef(0);
+  // N39: the trip map shares the native inset, so send ours again whenever Explore comes back into view
+  const mapInsetRef = useRef(0);
+  useFocusEffect(
+    useCallback(() => {
+      if (mapInsetRef.current > 0) setMapBottomInset(mapInsetRef.current);
+    }, [])
+  );
+  const scrollCarouselToHotel = useCallback(
+    (id: string) => {
+      const idx = carouselHotels.findIndex((h) => h.id === id);
+      if (idx >= 0 && carouselRef.current) {
+        programmaticScrollAt.current = Date.now();
+        try {
+          carouselRef.current.scrollToIndex({ index: idx, animated: true, viewPosition: 0.5 });
+        } catch {
+          // ignore before initial layout
+        }
+      }
+    },
+    [carouselHotels]
+  );
+
+  const handleSelectById = useCallback(
+    (id: string, fly = false, syncCarousel = true) => {
+      lightImpact();
+      setSelectedMapHotelId(id);
+      setSheetVisible(true);
+      if (syncCarousel) scrollCarouselToHotel(id);
+      if (fly) {
+        const target =
+          visibleHotels.find((h) => h.id === id) || hotels.find((h) => h.id === id);
+        if (target) {
+          suppressAreaPrompt();
+          mapRef.current?.flyToHotel(target, 14.2);
+        }
+      }
+    },
+    [hotels, scrollCarouselToHotel, setSelectedMapHotelId, suppressAreaPrompt, visibleHotels]
+  );
+
+  const handleSelectRegion = useCallback(
+    (rv: RegionViewport) => {
+      lightImpact();
+      suppressAreaPrompt();
+      setAreaBounds(null);
+      setShowSearchArea(false);
+      setViewportId(rv.id);
+      mapRef.current?.flyToBounds(rv);
+    },
+    [setViewportId, suppressAreaPrompt]
+  );
+
+  const handleCycleStyle = useCallback(() => {
+    lightImpact();
+    setMapStyle((prev) => MAP_STYLES[(MAP_STYLES.indexOf(prev) + 1) % MAP_STYLES.length]);
+  }, []);
+
+  const handleFlyToSelected = useCallback(() => {
+    if (!selectedHotel) return;
+    lightImpact();
+    suppressAreaPrompt();
+    mapRef.current?.flyToHotel(selectedHotel, 14.8);
+  }, [selectedHotel, suppressAreaPrompt]);
+
+  // Best odds near you: show the blue dot, fly to the user and open the top-scoring hotel around them
+  const [showUserLocation, setShowUserLocation] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const handleNearMe = useCallback(async () => {
+    lightImpact();
+    setLocating(true);
+    try {
+      let status = await getLocationStatus();
+      if (status !== 'always' && status !== 'whenInUse') status = await requestLocation();
+      if (status !== 'always' && status !== 'whenInUse') return;
+      const here = await getCurrentLocation();
+      if (!here) return;
+      setShowUserLocation(true);
+      setCarouselAnchor(here);
+      setActiveTripId(null);
+      setAreaBounds(null);
+      setShowSearchArea(false);
+      setViewportId('world');
+      suppressAreaPrompt();
+      mapRef.current?.flyToCoordinates?.(here.lat, here.lng, 10.5);
+      const best = findNearby(hotels, here, 1)[0];
+      if (best) {
+        setTimeout(() => handleSelectById(best.hotel.id, false, true), 900);
+      }
+    } finally {
+      setLocating(false);
+    }
+  }, [handleSelectById, hotels, setViewportId, suppressAreaPrompt]);
+
+  // Opened from a hotel page ("Show on map"): fly straight to that hotel
+  React.useEffect(() => {
+    const id = params.hotel ? String(params.hotel) : '';
+    if (!id) return;
+    const opened = hotels.find((h) => h.id === id);
+    if (opened) setCarouselAnchor({ lat: opened.lat, lng: opened.lng });
+    setActiveTripId(null);
+    setAreaBounds(null);
+    setShowSearchArea(false);
+    setViewportId('world');
+    const t1 = setTimeout(() => handleSelectById(id, true, true), 450);
+    return () => clearTimeout(t1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.hotel, params.t]);
+  // Opened from a Listings search ("Map of Singapore"): fly to the area the search covers (Oliver, 6 Dec 2026)
+  React.useEffect(() => {
+    const b = params.bounds ? String(params.bounds).split(',').map(Number) : [];
+    if (b.length !== 4 || b.some((x) => !Number.isFinite(x))) return;
+    const [minLat, maxLat, minLng, maxLng] = b;
+    setActiveTripId(null);
+    setAreaBounds(null);
+    setShowSearchArea(false);
+    setViewportId('world');
+    setCarouselAnchor({ lat: (minLat + maxLat) / 2, lng: (minLng + maxLng) / 2 });
+    const padLat = Math.max(0.04, (maxLat - minLat) * 0.18);
+    const padLng = Math.max(0.04, (maxLng - minLng) * 0.18);
+    const t1 = setTimeout(
+      () => mapRef.current?.flyToBounds({ minLat: minLat - padLat, maxLat: maxLat + padLat, minLng: minLng - padLng, maxLng: maxLng + padLng }),
+      450
+    );
+    return () => clearTimeout(t1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.bounds, params.t]);
+  // First open: if StayOdds already has your location, start on the best-scoring hotel near you
+  // (instead of a fixed default hotel). Never asks for permission here.
+  const autoNearDone = useRef(false);
+  React.useEffect(() => {
+    if (autoNearDone.current || selectedMapHotelId || params.hotel || params.trip || params.near || params.bounds || !hotels.length) return;
+    autoNearDone.current = true;
+    void (async () => {
+      const status = await getLocationStatus();
+      if (status !== 'always' && status !== 'whenInUse') return;
+      const here = (await getCurrentLocation()) ?? null;
+      if (!here) return;
+      const best = findNearby(hotels, here, 1)[0];
+      if (!best) return;
+      setShowUserLocation(true);
+      setCarouselAnchor(here);
+      setViewportId('world');
+      suppressAreaPrompt();
+      mapRef.current?.flyToCoordinates?.(here.lat, here.lng, 10.5);
+      setTimeout(() => handleSelectById(best.hotel.id, false, true), 900);
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hotels.length]);
+
+  React.useEffect(() => {
+    if (params.near) void handleNearMe();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.near, params.t]);
+
+  const nearMeButton = nativeMapAvailable ? (
+    <Pressable
+      style={styles.circleIconBtn}
+      onPress={() => void handleNearMe()}
+      accessibilityRole="button"
+      accessibilityLabel="Show the top-scoring hotels near me"
+    >
+      {locating ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Ionicons name="navigate" size={16} color="#FFFFFF" />}
+    </Pressable>
+  ) : null;
+
+  const handleFlyToRegion = useCallback(() => {
+    lightImpact();
+    suppressAreaPrompt();
+    setAreaBounds(null);
+    setShowSearchArea(false);
+    mapRef.current?.flyToBounds(viewport);
+  }, [suppressAreaPrompt, viewport]);
+
+  const openWebMap = () => {
+    const q = viewport.regionFilter ? `?region=${encodeURIComponent(viewport.regionFilter)}` : '';
+    openExternalUrl(`https://stayodds.com/hotels/${q}`);
+  };
+
+  const handleSavePress = (h: Hotel) => {
+    if (!isShortlisted(h.id)) {
+      toggleShortlist(h.id);
+    } else {
+      lightImpact();
+    }
+    setShortlistTarget({ id: h.id, name: h.name });
+  };
+
+  if (loading && !hotels.length) {
+    return (
+      <View style={styles.center}>
+        <StatusBar style="light" />
+        <ActivityIndicator size="large" color={Colors.uncharted} />
+        <Text style={styles.loadingText}>{t('Plotting luxury stays worldwide…')}</Text>
+      </View>
+    );
+  }
+
+  const isIos = process.env.EXPO_OS === 'ios';
+  const topOffset = Math.max(insets.top, 20) + (isIos ? 58 : 10);
+  const rightControlsTop = Math.max(insets.top, 28) + (isIos ? 54 : 14);
+  const leftInset = railInsets.left + 12;
+  const rightInset = railInsets.right + 12;
+  const railOnSide = insets.left > 40 || insets.right > 40;
+  const mobileBottomOffset =
+    process.env.EXPO_OS === 'ios'
+      ? insets.bottom + (railOnSide ? 12 : 60)
+      : androidBarSpace > 0
+        ? androidBarSpace + 4
+        : Math.max(insets.bottom, 12) + 8;
+
+  // The list is rebuilt around the hotel you tapped (new anchor), so scroll once it has its new order
+  React.useEffect(() => {
+    if (!sheetVisible || !selectedHotel) return;
+    const id = selectedHotel.id;
+    const t = setTimeout(() => scrollCarouselToHotel(id), 60);
+    return () => clearTimeout(t);
+  }, [carouselHotels, selectedHotel, sheetVisible, scrollCarouselToHotel]);
+
+  const carouselCardWidth = shortLandscape
+    ? DOCK_W - 24
+    : Math.min(360, Math.max(264, winW - leftInset - rightInset - 26));
+  const CAROUSEL_GAP = 10;
+
+  const onCarouselSnap = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (Date.now() - programmaticScrollAt.current < 900) return;
+    const offset = e.nativeEvent.contentOffset.x;
+    const idx = Math.max(
+      0,
+      Math.min(carouselHotels.length - 1, Math.round(offset / (carouselCardWidth + CAROUSEL_GAP)))
+    );
+    const snapped = carouselHotels[idx];
+    if (snapped && snapped.id !== selectedHotel?.id) {
+      handleSelectById(snapped.id, true, false);
+    }
+  };
+
+  const renderAwardsPanel = () => (
+    <View style={styles.awardsBox}>
+      <View style={styles.awardsHeaderRow}>
+        <Text style={styles.awardRowLabel}>{t('Awards (pick one or more)')}</Text>
+        {awards.length > 0 ? (
+          <Pressable accessibilityRole="button" onPress={() => setAwards([])} hitSlop={8}>
+            <Text style={styles.awardClearText}>{t('Clear')}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pillRow}>
+        {AWARD_SCOPES.includes(scope)
+          ? AWARD_LISTS.filter((l) => l.id === scope).map((l) => (
+              <Pressable accessibilityRole="button"
+                key={l.id}
+                onPress={() => setScope('all')}
+                style={[styles.glassPill, styles.glassPillActive]}
+              >
+                <Text style={[styles.glassPillText, styles.glassPillTextActive]}>
+                  {l.id === 'w50' ? "World's 50 Best" : l.id === 'tl100' ? "T+L World's Best 100" : l.id === 'laliste' ? 'LA LISTE Top 1000' : `MICHELIN ${l.short}`} ✕
+                </Text>
+              </Pressable>
+            ))
+          : null}
+
+        {AWARD_FILTERS.map((f) => {
+          const on = awards.includes(f.id);
+          const cnt = scopeBase.filter((h) => f.test(h, dining)).length;
+          if (!cnt && !on) return null;
+          return (
+            <Pressable
+              key={f.id}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              onPress={() => toggleAward(f.id)}
+              style={[styles.glassPill, on && styles.glassPillTealActive]}
+            >
+              <Text style={[styles.glassPillText, on && styles.glassPillTextActive]}>
+                {on ? '✓ ' : ''}
+                {f.label} ({cnt})
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      {awards.length > 1 ? (
+        <View style={styles.matchRow}>
+          <Text style={styles.matchText}>{t('Show hotels with')}</Text>
+          {(['all', 'any'] as const).map((m) => (
+            <Pressable
+              key={m}
+              accessibilityRole="button"
+              accessibilityState={{ selected: awardMatch === m }}
+              onPress={() => setAwardMatch(m)}
+              style={[styles.matchBtn, awardMatch === m && styles.matchBtnActive]}
+            >
+              <Text style={[styles.matchBtnText, awardMatch === m && styles.matchBtnTextActive]}>
+                {m === 'all' ? 'all of these' : 'any of these'}
+              </Text>
+            </Pressable>
+          ))}
+          <Text style={styles.matchText}>
+            · {awardMatched.length} hotel{awardMatched.length === 1 ? '' : 's'}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
+
+  const renderFiltersBlock = () => (
+    <View style={styles.filterBlock}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pillRow}>
+        {activeTrip ? (
+          <Pressable accessibilityRole="button"
+            onPress={() => {
+              lightImpact();
+              setActiveTripId(null);
+            }}
+            style={[styles.glassPill, styles.glassPillActive]}
+          >
+            <View style={styles.inlineIconRow}>
+              <Ionicons name="briefcase" size={12} color="#FFFFFF" />
+              <Text style={[styles.glassPillText, styles.glassPillTextActive]}>
+                Trip: {activeTrip.name} ({activeTrip.hotelIds.length}) ✕
+              </Text>
+            </View>
+          </Pressable>
+        ) : null}
+
+        {(
+          [
+            ['all', `All (${fmtNum(hotels.filter((h) => typeof h.lat === 'number' && typeof h.lng === 'number' && (Math.abs(h.lat) >= 0.01 || Math.abs(h.lng) >= 0.01)).length)})`],
+            ['visited', 'Verified'],
+            ['saved', `♥ ${shortlist.length}`],
+          ] as const
+        ).map(([k, lbl]) => {
+          const active = !activeTrip && scope === k;
+          return (
+            <Pressable accessibilityRole="button"
+              key={k}
+              onPress={() => {
+                lightImpact();
+                setActiveTripId(null);
+                setScope(k);
+              }}
+              style={[styles.glassPill, active && styles.glassPillActive]}
+            >
+              <Text style={[styles.glassPillText, active && styles.glassPillTextActive]}>{lbl}</Text>
+            </Pressable>
+          );
+        })}
+
+        <Pressable accessibilityRole="button"
+          onPress={() => {
+            lightImpact();
+            setAwardsOpen((v) => !v);
+          }}
+          style={[styles.glassPill, (awardsOpen || awards.length > 0) && styles.glassPillTealActive]}
+        >
+          <View style={styles.inlineIconRow}>
+            <Ionicons name="trophy-outline" size={12} color="#FFFFFF" />
+            <Text style={[styles.glassPillText, styles.glassPillTextActive]}>
+              Awards{awards.length ? ` (${awards.length})` : ''}
+            </Text>
+          </View>
+        </Pressable>
+      </ScrollView>
+
+      {awardsOpen ? renderAwardsPanel() : null}
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pillRow}>
+        {REGION_VIEWPORTS.map((rv) => {
+          const active = !activeTrip && rv.id === viewportId;
+          return (
+            <Pressable accessibilityRole="button"
+              key={rv.id}
+              onPress={() => {
+                setActiveTripId(null);
+                handleSelectRegion(rv);
+              }}
+              style={[styles.regionChip, active && styles.regionChipActive]}
+            >
+              <Text style={[styles.regionChipText, active && styles.regionChipTextActive]}>
+                {t(rv.label)}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+
+  const renderHotelCardItem = (hotel: Hotel, cardWidth?: number) => {
+    const o = oddsCache.get(hotel.id) || computeStayOdds(hotel);
+    const saved = isShortlisted(hotel.id);
+    const isOurs = isVisitedProperty(hotel);
+    const isActive = selectedHotel?.id === hotel.id;
+    // in the narrow iPad side panel the buttons wrap onto two rows and fill them; carousel cards stay on one row
+    const grow = cardWidth ? null : { flexGrow: 1 };
+
+    return (
+      <View
+        style={[
+          styles.selectedCard,
+          cardWidth ? { width: cardWidth } : null,
+          isActive && styles.selectedCardActive,
+        ]}
+      >
+        <Pressable accessibilityRole="button"
+          style={styles.selectedTop}
+          onPress={() => handleSelectById(hotel.id, true, false)}
+          accessibilityLabel={`Fly to ${hotel.name}`}
+        >
+          <Image source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail)} style={styles.selectedThumb} contentFit="cover" cachePolicy="memory-disk" />
+          <View style={{ flex: 1 }}>
+            <View style={styles.bedBadgeRow}>
+              <View
+                style={[
+                  styles.bedMiniIcon,
+                  { backgroundColor: saved ? '#E11D48' : '#E8501A' },
+                ]}
+              >
+                <Ionicons name="bed" size={11} color="#FFFFFF" />
+              </View>
+              <Text
+                style={[styles.selectedTier, { color: isOurs ? '#C2410C' : '#9A3412' }]}
+                numberOfLines={2}
+              >
+                {o.tierLabel}
+              </Text>
+            </View>
+
+            <Text style={styles.selectedTitle}>
+              {hotel.name}
+            </Text>
+            <Text style={styles.selectedLoc} numberOfLines={2}>
+              {hotel.location}, {hotel.country}
+            </Text>
+          </View>
+
+          <View style={styles.oddsRing}>
+            <Text style={styles.oddsRingNum}>
+              {o.greatStayOdds != null ? `${o.greatStayOdds}%` : '—'}
+            </Text>
+            <Text style={styles.oddsRingLbl}>STAYODDS</Text>
+          </View>
+        </Pressable>
+
+        <View style={[styles.actionRow, cardWidth ? { flexWrap: 'nowrap' } : null]}>
+          <Pressable accessibilityRole="button"
+            style={[styles.primaryBtn, cardWidth ? { flex: 1 } : { flexGrow: 1, minWidth: 160, alignItems: 'center', justifyContent: 'center' }]}
+            onPress={() => {
+              lightImpact();
+              router.push({ pathname: '/hotel/[id]', params: { id: hotel.id } });
+            }}
+          >
+            <Text style={styles.primaryBtnText} numberOfLines={1} adjustsFontSizeToFit={Boolean(cardWidth)} minimumFontScale={0.88}>
+              {t('Full Breakdown →')}
+            </Text>
+          </Pressable>
+
+          <Pressable accessibilityRole="button"
+            style={[styles.secondaryBtn, grow]}
+            accessibilityLabel={
+              process.env.EXPO_OS === 'ios' ? 'Open in Apple Maps' : 'Open in Google Maps'
+            }
+            onPress={() => openInMaps(hotel)}
+          >
+            <Ionicons name="navigate-outline" size={14} color="#1B1A17" />
+            <Text style={styles.secondaryBtnText}>{t('Maps')}</Text>
+          </Pressable>
+
+          <Pressable accessibilityRole="button"
+            style={[styles.secondaryBtn, grow]}
+            onPress={() => {
+              lightImpact();
+              pushToCompare(hotel.id);
+              router.push('/compare');
+            }}
+          >
+            <Ionicons name="git-compare-outline" size={14} color="#1B1A17" />
+            <Text style={styles.secondaryBtnText}>VS</Text>
+          </Pressable>
+
+          <Pressable accessibilityRole="button"
+            style={[styles.secondaryBtn, grow, saved && styles.savedBtnActive]}
+            onPress={() => handleSavePress(hotel)}
+            accessibilityLabel={saved ? 'Manage saved trips' : 'Save hotel'}
+          >
+            <Ionicons
+              name={saved ? 'heart' : 'heart-outline'}
+              size={15}
+              color={saved ? '#E11D48' : '#1B1A17'}
+            />
+          </Pressable>
+        </View>
+      </View>
+    );
+  };
+
+  const renderSelectedCard = () => {
+    if (!selectedHotel || !selectedOdds) {
+      return (
+        <View style={styles.emptyCard}>
+          <Text style={styles.emptyTitle}>
+            {scope === 'saved'
+              ? 'No saved hotels in this region yet'
+              : 'No hotels matched this map filter'}
+          </Text>
+          <Text style={styles.emptySub}>
+            Switch to World or All to see all {fmtNum(hotels.length)} plotted luxury properties.
+          </Text>
+        </View>
+      );
+    }
+    return renderHotelCardItem(selectedHotel);
+  };
+
+  const renderSyncedCarousel = () => {
+    if (!carouselHotels.length) return renderSelectedCard();
+    return (
+      <FlatList
+        ref={carouselRef}
+        data={carouselHotels}
+        keyExtractor={(item) => item.id}
+        horizontal
+        style={{ flexGrow: 0 }}
+        showsHorizontalScrollIndicator={false}
+        decelerationRate="fast"
+        snapToInterval={carouselCardWidth + CAROUSEL_GAP}
+        snapToAlignment="start"
+        contentContainerStyle={{ gap: CAROUSEL_GAP, paddingRight: 16, alignItems: 'flex-start' }}
+        onMomentumScrollEnd={onCarouselSnap}
+        initialScrollIndex={Math.max(0, selectedHotel ? carouselHotels.findIndex((h) => h.id === selectedHotel.id) : 0)}
+        getItemLayout={(_, index) => ({
+          length: carouselCardWidth + CAROUSEL_GAP,
+          offset: (carouselCardWidth + CAROUSEL_GAP) * index,
+          index,
+        })}
+        renderItem={({ item }) => renderHotelCardItem(item, carouselCardWidth)}
+      />
+    );
+  };
+
+  const renderStaysList = (maxHeight?: number) => (
+    <ScrollView
+      style={maxHeight ? { maxHeight } : { flex: 1 }}
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={styles.staysListContent}
+    >
+      {visibleHotels.slice(0, 60).map((hotel) => {
+        const active = selectedHotel?.id === hotel.id;
+        const saved = shortlistSet.has(hotel.id);
+        const isOurs = isVisitedProperty(hotel);
+        const pct = scoreFor(hotel);
+        const iconBg = saved ? '#E11D48' : isOurs ? '#EA580C' : '#0F766E';
+
+        return (
+          <Pressable accessibilityRole="button"
+            key={hotel.id}
+            onPress={() => {
+              setCarouselAnchor({ lat: hotel.lat, lng: hotel.lng });
+              handleSelectById(hotel.id, true);
+              if (!isSplitScreen && !isTabletop) setSheetExpanded(false);
+            }}
+            style={[styles.stayRow, active && styles.stayRowActive]}
+          >
+            <View style={[styles.stayRowIcon, { backgroundColor: iconBg }]}>
+              <Text style={styles.stayRowPct}>{pct != null ? `${pct}%` : '★'}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.stayRowTitle} numberOfLines={2}>
+                {hotel.name}
+              </Text>
+              <Text style={styles.stayRowSub} numberOfLines={2}>
+                {hotel.location}, {hotel.country}
+                {hotel.brand ? ` • ${hotel.brand}` : ''}
+              </Text>
+            </View>
+            <Ionicons
+              name="navigate-outline"
+              size={15}
+              color={active ? '#FF8B5E' : 'rgba(255,255,255,0.45)'}
+            />
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+
+  const mapCanvas = (
+    <View style={StyleSheet.absoluteFill}>
+      {nativeMapAvailable ? (
+        <NativeHotelMap
+          ref={mapRef}
+          hotels={visibleHotels}
+          selectedId={selectedHotel?.id ?? null}
+          onSelect={(id) => {
+            const tapped = hotels.find((h) => h.id === id);
+            if (tapped) setCarouselAnchor({ lat: tapped.lat, lng: tapped.lng });
+            handleSelectById(id, true, true);
+          }}
+          colorFor={colorFor}
+          scoreFor={scoreFor}
+          bounds={viewport}
+          initialCamera={lastMapCamera}
+          onCameraMove={handleCameraMove}
+          mapStyle={mapStyle}
+          pinKind={pinKind}
+          showUserLocation={showUserLocation}
+        />
+      ) : (
+        <DotMap
+          hotels={visibleHotels}
+          selectedId={selectedHotel?.id ?? null}
+          onSelect={(id) => {
+            const tapped = hotels.find((h) => h.id === id);
+            if (tapped) setCarouselAnchor({ lat: tapped.lat, lng: tapped.lng });
+            handleSelectById(id, false, true);
+          }}
+          colorFor={colorFor}
+          bounds={viewport}
+        />
+      )}
+    </View>
+  );
+
+  const searchAreaPill =
+    showSearchArea || areaBounds ? (
+      <View
+        pointerEvents="box-none"
+        style={{
+          position: 'absolute',
+          top: isTabletop
+            ? Math.max(insets.top, 12) + 8
+            : isSplitScreen
+              ? topOffset
+              : topOffset + 62,
+          left: 0,
+          right: 0,
+          alignItems: 'center',
+          zIndex: 28,
+        }}
+      >
+        {showSearchArea ? (
+          <Pressable onPress={handleApplySearchArea} accessibilityRole="button" accessibilityLabel="Search this area">
+            <GlassSurface
+              style={styles.reopenPillGlass}
+              fallbackBackground="rgba(255, 250, 245, 0.94)"
+              fallbackBorderColor="rgba(232, 80, 26, 0.35)"
+              tintColor="rgba(255, 250, 245, 0.86)"
+              colorScheme="light"
+              interactive
+            >
+              <Ionicons name="search" size={14} color="#E8501A" />
+              <Text style={[styles.reopenPillText, { color: '#1B1A17' }]}>{t('Search this area')}</Text>
+            </GlassSurface>
+          </Pressable>
+        ) : areaBounds ? (
+          <Pressable onPress={handleClearSearchArea} accessibilityRole="button" accessibilityLabel="Clear area filter">
+            <GlassSurface
+              style={styles.reopenPillGlass}
+              fallbackBackground="rgba(232, 80, 26, 0.94)"
+              fallbackBorderColor="rgba(255, 255, 255, 0.45)"
+              tintColor="rgba(232, 80, 26, 0.85)"
+              colorScheme="dark"
+              interactive
+            >
+              <Ionicons name="locate" size={14} color="#FFFFFF" />
+              <Text style={styles.reopenPillText}>
+                {fmtNum(visibleHotels.length)} in this area
+              </Text>
+              <Ionicons name="close-circle" size={15} color="rgba(255,255,255,0.9)" />
+            </GlassSurface>
+          </Pressable>
+        ) : null}
+      </View>
+    ) : null;
+
+  const rightControls = null;
+
+  const shortlistModalNode = (
+    <ShortlistModal
+      visible={Boolean(shortlistTarget)}
+      hotelId={shortlistTarget?.id ?? null}
+      hotelName={shortlistTarget?.name}
+      onClose={() => setShortlistTarget(null)}
+    />
+  );
+
+  // Tabletop / Half-Folded Horizontal Pose:
+  // Top Half = Interactive 3D Globe/Map; Middle = 40pt empty fold division band; Bottom Half = Synced Carousel & Controls
+  if (isTabletop && !mapGlanceOff) {
+    return (
+      <View style={styles.screen}>
+        <StatusBar style="light" />
+        {mapCanvas}
+        <Pressable
+          onPress={() => {
+            lightImpact();
+            setMapGlanceOff(true);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Show hotel details"
+          style={{ position: 'absolute', bottom: Math.max(insets.bottom, 12) + 10, right: rightInset + 14 }}
+        >
+          <GlassSurface
+            style={[styles.tabletopPill, { position: 'relative', top: 0, left: 0 }]}
+            fallbackBackground="rgba(13, 21, 28, 0.86)"
+            fallbackBorderColor="rgba(255, 255, 255, 0.16)"
+            tintColor="rgba(13, 21, 28, 0.45)"
+            colorScheme="dark"
+          >
+            <Ionicons name="bed" size={13} color="#EA580C" />
+            <Text style={styles.reopenPillText}>{fmtNum(visibleHotels.length)} stays</Text>
+            <Ionicons name="chevron-up" size={13} color="#FFFFFF" />
+          </GlassSurface>
+        </Pressable>
+      </View>
+    );
+  }
+  if (isTabletop) {
+    return (
+      <View style={styles.screen}>
+        <StatusBar style="light" />
+        <View style={styles.tabletopTop}>
+          {mapCanvas}
+          {rightControls}
+          {searchAreaPill}
+          <GlassSurface
+            style={[styles.tabletopPill, { top: Math.max(insets.top, 12) + 8, left: leftInset }]}
+            fallbackBackground="rgba(13, 21, 28, 0.86)"
+            fallbackBorderColor="rgba(255, 255, 255, 0.16)"
+            tintColor="rgba(13, 21, 28, 0.45)"
+            colorScheme="dark"
+          >
+            <Ionicons name="bed" size={13} color="#EA580C" />
+            <Text style={styles.reopenPillText}>
+              {areaBounds ? 'In this area' : t(viewport.label)} · {fmtNum(visibleHotels.length)} stays
+            </Text>
+          </GlassSurface>
+        </View>
+
+        {/* 40pt Fold-Division Band — zero interactive controls overlap the hinge */}
+        <View style={styles.foldBand}>
+          <View style={styles.foldBandLine} />
+        </View>
+
+        <View
+          style={[
+            styles.tabletopBottom,
+            {
+              paddingLeft: leftInset,
+              paddingRight: rightInset,
+              paddingBottom: Math.max(insets.bottom, 12) + 6,
+            },
+          ]}
+        >
+          {renderFiltersBlock()}
+          {renderSyncedCarousel()}
+
+          {/* Fill the lower half-folded canvas with Selected Hotel Quick Verdict + Top in View */}
+          {(() => {
+            const active = selectedHotel || carouselHotels[0];
+            if (!active) return null;
+            const ao = computeStayOdds(active);
+            const quickList = carouselHotels.filter((h) => h.id !== active.id).slice(0, 3);
+            return (
+              <View style={{ marginTop: 10, gap: 8, flex: 1 }}>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    backgroundColor: 'rgba(255,255,255,0.06)',
+                    borderWidth: 1,
+                    borderColor: 'rgba(255,255,255,0.1)',
+                    borderRadius: 14,
+                    paddingHorizontal: 12,
+                    paddingVertical: 9,
+                    gap: 10,
+                  }}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: '#FF8C5A', fontSize: 11, fontWeight: '800', letterSpacing: 0.6 }}>
+                      {ao.scoreTrackLabel.toUpperCase()} · {active.brand || active.country}
+                    </Text>
+                    <Text style={{ color: '#F5F2EC', fontSize: 12.5, fontWeight: '700', marginTop: 2 }} numberOfLines={2}>
+                      {active.standout || active.verdict || `${active.location}, ${active.country}`}
+                    </Text>
+                  </View>
+                  <Pressable accessibilityRole="button"
+                    onPress={() => {
+                      lightImpact();
+                      router.push({ pathname: '/hotel/[id]', params: { id: active.id } } as never);
+                    }}
+                    style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6 }}
+                  >
+                    <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>{t('Details')} →</Text>
+                  </Pressable>
+                </View>
+
+                {quickList.length ? (
+                  <View style={{ gap: 6 }}>
+                    <Text style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11, fontWeight: '800', letterSpacing: 0.7 }}>
+                      {t('MORE TOP STAYS IN VIEW')}
+                    </Text>
+                    {quickList.map((h) => {
+                      const ho = computeStayOdds(h);
+                      return (
+                        <Pressable accessibilityRole="button"
+                          key={h.id}
+                          onPress={() => {
+                            lightImpact();
+                            router.push({ pathname: '/hotel/[id]', params: { id: h.id } } as never);
+                          }}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            backgroundColor: 'rgba(255,255,255,0.05)',
+                            borderRadius: 12,
+                            paddingHorizontal: 10,
+                            paddingVertical: 7,
+                          }}
+                        >
+                          <View style={{ flex: 1, paddingRight: 8 }}>
+                            <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '700' }} numberOfLines={2}>
+                              {h.name}
+                            </Text>
+                            <Text style={{ color: 'rgba(255,255,255,0.62)', fontSize: 11 }} numberOfLines={2}>
+                              {h.location}, {h.country}
+                            </Text>
+                          </View>
+                          <View style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
+                            <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '900' }}>
+                              {ho.greatStayOdds != null ? `${ho.greatStayOdds}%` : '★'}
+                            </Text>
+                          </View>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ) : null}
+              </View>
+            );
+          })()}
+        </View>
+        {shortlistModalNode}
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.screen}>
+      <StatusBar style="light" />
+
+      {mapCanvas}
+      {searchAreaPill}
+
+      {/* Unfolded Foldable / iPad / Wide Desktop: Collapsible Floating Left Drawer */}
+      {isSplitScreen ? (
+        sheetVisible ? (
+          <View
+            style={[
+              styles.sideSheetGlass,
+              {
+                top: topOffset,
+                left: leftInset,
+                bottom: Math.max(insets.bottom, 14) + 8,
+              },
+            ]}
+          >
+            <View style={styles.sheetHeader}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.sheetKicker}>
+                  STAYS • {fmtNum(visibleHotels.length)}
+                </Text>
+                <Text style={styles.sheetTitle} numberOfLines={1}>
+                  {t(viewport.label)}
+                </Text>
+              </View>
+
+              {nativeMapAvailable ? (
+                <>
+                  {nearMeButton}
+                  <Pressable
+                    style={styles.circleIconBtn}
+                    onPress={handleCycleStyle}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Switch map style, currently ${mapStyleLabel(mapStyle)}`}
+                  >
+                    <Ionicons
+                      name={
+                        mapStyle === 'standard'
+                          ? 'map-outline'
+                          : mapStyle === 'satellite'
+                            ? 'layers-outline'
+                            : 'earth-outline'
+                      }
+                      size={16}
+                      color="#FFFFFF"
+                    />
+                  </Pressable>
+                  <Pressable
+                    style={styles.circleIconBtn}
+                    onPress={handleFlyToRegion}
+                    accessibilityRole="button"
+                    accessibilityLabel="Reset globe view"
+                  >
+                    <Ionicons name="globe-outline" size={16} color="#FFFFFF" />
+                  </Pressable>
+                </>
+              ) : null}
+
+              <Pressable
+                style={styles.circleIconBtn}
+                onPress={() => {
+                  lightImpact();
+                  setAwardsOpen((v) => !v);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Filter by awards"
+              >
+                <Ionicons
+                  name={awardsOpen || awards.length > 0 ? 'options' : 'options-outline'}
+                  size={17}
+                  color={awardsOpen || awards.length > 0 ? '#FF8B5E' : '#FFFFFF'}
+                />
+              </Pressable>
+
+              <Pressable
+                style={styles.collapseDrawerBtn}
+                onPress={() => {
+                  lightImpact();
+                  setSheetVisible(false);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Collapse map drawer into floating pill"
+              >
+                <Ionicons name="chevron-back" size={16} color="#FFFFFF" />
+                <Text style={styles.collapseDrawerText}>Hide</Text>
+              </Pressable>
+            </View>
+
+            {renderFiltersBlock()}
+            {renderSelectedCard()}
+
+            <View style={styles.listHeaderRow}>
+              <Text style={styles.listHeaderLabel}>STAYS IN VIEW</Text>
+              <Text style={styles.listHeaderHint}>Tap to fly</Text>
+            </View>
+            {renderStaysList()}
+          </View>
+        ) : (
+          <View
+            style={[
+              styles.reopenTouchWrap,
+              { top: topOffset, left: leftInset, flexDirection: 'row', alignItems: 'center', gap: 8 },
+            ]}
+          >
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                setSheetVisible(true);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Expand ${viewport.label} stays drawer`}
+            >
+              <GlassSurface
+                style={styles.reopenPillGlass}
+                fallbackBackground="rgba(13, 21, 28, 0.88)"
+                fallbackBorderColor="rgba(255, 255, 255, 0.18)"
+                tintColor="rgba(13, 21, 28, 0.45)"
+                colorScheme="dark"
+              >
+                <Ionicons name="bed" size={15} color="#EA580C" />
+                <Text style={styles.reopenPillText}>
+                  {t(viewport.label)} · {fmtNum(visibleHotels.length)} stays
+                </Text>
+                <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.7)" />
+              </GlassSurface>
+            </Pressable>
+            {nativeMapAvailable ? (
+              <Pressable
+                onPress={() => void handleNearMe()}
+                accessibilityRole="button"
+                accessibilityLabel="Show the top-scoring hotels near me"
+              >
+                <GlassSurface
+                  style={[styles.reopenPillGlass, { paddingHorizontal: 11 }]}
+                  fallbackBackground="rgba(13, 21, 28, 0.88)"
+                  fallbackBorderColor="rgba(255, 255, 255, 0.18)"
+                  tintColor="rgba(13, 21, 28, 0.45)"
+                  colorScheme="dark"
+                >
+                  {locating ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <Ionicons name="navigate" size={16} color="#FFFFFF" />
+                  )}
+                </GlassSurface>
+              </Pressable>
+            ) : null}
+            {nativeMapAvailable ? (
+              <Pressable
+                onPress={handleCycleStyle}
+                accessibilityRole="button"
+                accessibilityLabel={`Switch map style, currently ${mapStyleLabel(mapStyle)}`}
+              >
+                <GlassSurface
+                  style={[styles.reopenPillGlass, { paddingHorizontal: 11 }]}
+                  fallbackBackground="rgba(13, 21, 28, 0.88)"
+                  fallbackBorderColor="rgba(255, 255, 255, 0.18)"
+                  tintColor="rgba(13, 21, 28, 0.45)"
+                  colorScheme="dark"
+                >
+                  <Ionicons
+                    name={
+                      mapStyle === 'standard'
+                        ? 'map-outline'
+                        : mapStyle === 'satellite'
+                          ? 'layers-outline'
+                          : 'earth-outline'
+                    }
+                    size={16}
+                    color="#FFFFFF"
+                  />
+                </GlassSurface>
+              </Pressable>
+            ) : null}
+          </View>
+        )
+      ) : (
+        /* Folded Phone / iPhone Portrait: Single Sleek Top Pill (zero right-edge clutter beside Duo rail) */
+        <>
+          <View
+            style={[
+              styles.mobileTopWrap,
+              shortLandscape
+                ? { top: topOffset, left: leftInset, width: DOCK_W }
+                : { top: topOffset, left: leftInset, right: rightInset + 8 },
+            ]}
+            pointerEvents="box-none"
+          >
+            <GlassSurface
+              style={styles.mobileHeaderGlass}
+              fallbackBackground="rgba(13, 21, 28, 0.86)"
+              fallbackBorderColor="rgba(255, 255, 255, 0.16)"
+              tintColor="rgba(13, 21, 28, 0.48)"
+              colorScheme="dark"
+            >
+              <View style={styles.mobileHeaderMain}>
+                <Pressable accessibilityRole="button"
+                  style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}
+                  onPress={() => {
+                    lightImpact();
+                    setFiltersOpen((v) => !v);
+                  }}
+                >
+                  <View style={styles.mobileBedDot}>
+                    <Ionicons name="bed" size={12} color="#FFFFFF" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.mobileHeaderTitle} numberOfLines={1}>
+                      {t(viewport.label)}
+                    </Text>
+                    <Text style={styles.mobileHeaderSub} numberOfLines={1}>
+                      {fmtNum(visibleHotels.length)} {visibleHotels.length === 1 ? 'stay' : 'stays'}
+                      {awards.length ? ` • ${awards.length} awards` : ''}
+                    </Text>
+                  </View>
+                </Pressable>
+
+                {nearMeButton}
+                {nativeMapAvailable ? (
+                  <Pressable
+                    style={styles.circleIconBtn}
+                    onPress={handleCycleStyle}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Switch map style, currently ${mapStyleLabel(mapStyle)}`}
+                  >
+                    <Ionicons
+                      name={
+                        mapStyle === 'standard'
+                          ? 'map-outline'
+                          : mapStyle === 'satellite'
+                            ? 'layers-outline'
+                            : 'earth-outline'
+                      }
+                      size={16}
+                      color="#E2E8F0"
+                    />
+                  </Pressable>
+                ) : null}
+
+                <Pressable
+                  style={styles.circleIconBtn}
+                  onPress={() => {
+                    lightImpact();
+                    setFiltersOpen((v) => !v);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Toggle map filters"
+                >
+                  <Ionicons
+                    name={filtersOpen ? 'chevron-up' : 'options-outline'}
+                    size={16}
+                    color={filtersOpen || awards.length > 0 ? '#FF8B5E' : '#E2E8F0'}
+                  />
+                </Pressable>
+              </View>
+
+              {filtersOpen ? (
+                <View style={styles.mobileFiltersInner}>{renderFiltersBlock()}</View>
+              ) : null}
+            </GlassSurface>
+          </View>
+
+          {sheetVisible ? (
+            <View
+              style={[
+                styles.bottomSheetGlass,
+                shortLandscape
+                  ? { bottom: Math.max(insets.bottom, 10) + 6, left: leftInset, width: DOCK_W }
+                  : { bottom: mobileBottomOffset, left: leftInset, right: rightInset },
+              ]}
+              onLayout={(e) => {
+                // N39: keep Apple's Maps logo + Legal link 10 pt above the sheet (native, next build).
+                mapInsetRef.current = winH - e.nativeEvent.layout.y + 10;
+                setMapBottomInset(mapInsetRef.current);
+              }}
+            >
+              <View style={styles.sheetTopBar}>
+                <Pressable accessibilityRole="button"
+                  style={styles.handleHitArea}
+                  onPress={() => {
+                    lightImpact();
+                    setSheetExpanded((v) => !v);
+                  }}
+                >
+                  <View style={styles.grabHandle} />
+                </Pressable>
+
+                <View style={styles.bottomHeaderRow}>
+                  <Pressable accessibilityRole="button"
+                    style={styles.listToggleBtn}
+                    onPress={() => {
+                      lightImpact();
+                      setSheetExpanded((v) => !v);
+                    }}
+                  >
+                    <Ionicons
+                      name={sheetExpanded ? 'chevron-down' : 'list-outline'}
+                      size={14}
+                      color="#E2E8F0"
+                    />
+                    <Text style={styles.listToggleText}>
+                      {sheetExpanded ? 'Carousel' : `All ${fmtNum(visibleHotels.length)} Stays`}
+                    </Text>
+                  </Pressable>
+
+                  <View style={[styles.miniLegendRow, shortLandscape && { display: 'none' }]}>
+                    <View style={[styles.legendDot, { backgroundColor: '#EA580C' }]} />
+                    <Text style={styles.miniLegendText}>{t('Verified')}</Text>
+                    <View style={[styles.legendDot, { backgroundColor: '#0F766E' }]} />
+                    <Text style={styles.miniLegendText}>{t('Global')}</Text>
+                  </View>
+
+                  <Pressable accessibilityRole="button"
+                    style={styles.smallCloseBtn}
+                    onPress={() => {
+                      lightImpact();
+                      setSheetVisible(false);
+                    }}
+                    accessibilityLabel="Hide stays panel"
+                  >
+                    <Ionicons name="close" size={15} color="#CBD5E1" />
+                  </Pressable>
+                </View>
+              </View>
+
+              {sheetExpanded ? (
+                <>
+                  {renderSelectedCard()}
+                  {renderStaysList(shortLandscape ? Math.max(120, winH - 330) : 220)}
+                </>
+              ) : (
+                renderSyncedCarousel()
+              )}
+            </View>
+          ) : (
+            <Pressable accessibilityRole="button"
+              onLayout={(e) => {
+                mapInsetRef.current = winH - e.nativeEvent.layout.y + 10;
+                setMapBottomInset(mapInsetRef.current);
+              }}
+              style={[styles.reopenTouchWrap, styles.reopenBottomPos, { bottom: mobileBottomOffset + 4 }]}
+              onPress={() => {
+                lightImpact();
+                setSheetVisible(true);
+              }}
+            >
+              <GlassSurface
+                style={styles.reopenPillGlass}
+                fallbackBackground="rgba(13, 21, 28, 0.88)"
+                fallbackBorderColor="rgba(255, 255, 255, 0.18)"
+                tintColor="rgba(13, 21, 28, 0.45)"
+                colorScheme="dark"
+              >
+                <Ionicons name="bed" size={15} color="#EA580C" />
+                <Text style={styles.reopenPillText}>
+                  {t(viewport.label)} · {fmtNum(visibleHotels.length)} stays
+                </Text>
+              </GlassSurface>
+            </Pressable>
+          )}
+        </>
+      )}
+
+      {shortlistModalNode}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: '#07131A',
+  },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+    backgroundColor: '#07131A',
+  },
+  loadingText: {
+    color: '#CBD5E1',
+    fontSize: 14,
+    fontFamily: Fonts.sansSemi,
+    fontWeight: '600',
+  },
+
+  /* Tabletop / Half-Folded Horizontal Split */
+  tabletopTop: {
+    flex: 1,
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  tabletopPill: {
+    position: 'absolute',
+    zIndex: 25,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+    borderRadius: 999,
+  },
+  foldBand: {
+    height: FOLD_DIVISION_BAND,
+    backgroundColor: '#0A1015',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  foldBandLine: {
+    width: 48,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+  },
+  tabletopBottom: {
+    flex: 1,
+    backgroundColor: '#0D151C',
+    paddingTop: 12,
+    gap: 12,
+    justifyContent: 'flex-start',
+  },
+
+  /* Right-side Floating Map Controls */
+  rightControlsWrap: {
+    position: 'absolute',
+    alignItems: 'flex-end',
+    gap: 7,
+    zIndex: 30,
+  },
+  rightControlsGlass: {
+    width: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    paddingVertical: 4,
+    shadowColor: '#000',
+    shadowOpacity: 0.4,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 8,
+  },
+  controlBtn: {
+    width: 38,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  controlDivider: {
+    width: 24,
+    height: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+  },
+  styleBadge: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  styleBadgeText: {
+    color: '#F1F5F9',
+    fontSize: 11,
+    fontFamily: Fonts.sansBold,
+    fontWeight: '700',
+  },
+
+  /* Unfolded / Tablet Floating Left Glass Sheet */
+  sideSheetGlass: {
+    position: 'absolute',
+    width: 344,
+    zIndex: 25,
+    backgroundColor: 'rgba(13, 21, 28, 0.88)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.15)',
+    borderRadius: 26,
+    padding: 14,
+    gap: 11,
+    shadowColor: '#000',
+    shadowOpacity: 0.48,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 12,
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  sheetKicker: {
+    color: 'rgba(203, 213, 225, 0.7)',
+    fontSize: 11,
+    fontFamily: Fonts.sansExtra,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+  },
+  sheetTitle: {
+    color: '#FFFFFF',
+    fontSize: 22,
+    fontFamily: Fonts.serifBold,
+    fontWeight: '700',
+    letterSpacing: -0.4,
+  },
+  circleIconBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  collapseDrawerBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
+  },
+  collapseDrawerText: {
+    color: '#FFFFFF',
+    fontSize: 11.5,
+    fontFamily: Fonts.sansBold,
+    fontWeight: '700',
+  },
+
+  /* Mobile Portrait Top Floating Filter Bar */
+  mobileTopWrap: {
+    position: 'absolute',
+    zIndex: 25,
+  },
+  mobileHeaderGlass: {
+    borderRadius: 20,
+    shadowColor: '#000',
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 8,
+  },
+  mobileHeaderMain: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  mobileBedDot: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: '#EA580C',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mobileHeaderTitle: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontFamily: Fonts.serifBold,
+    fontWeight: '700',
+  },
+  mobileHeaderSub: {
+    color: 'rgba(203, 213, 225, 0.8)',
+    fontSize: 11,
+    fontFamily: Fonts.sansSemi,
+    fontWeight: '600',
+  },
+  mobileFiltersInner: {
+    paddingHorizontal: 10,
+    paddingBottom: 10,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.1)',
+  },
+
+  /* Filter Pills & Awards */
+  filterBlock: {
+    gap: 8,
+  },
+  pillRow: {
+    gap: 6,
+    paddingRight: 8,
+  },
+  inlineIconRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  glassPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.09)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
+  },
+  glassPillActive: {
+    backgroundColor: '#E8501A',
+    borderColor: '#FF8B5E',
+  },
+  glassPillTealActive: {
+    backgroundColor: '#C2410C',
+    borderColor: '#FF8B5E',
+  },
+  glassPillText: {
+    color: 'rgba(241, 245, 249, 0.86)',
+    fontSize: 11.5,
+    fontFamily: Fonts.sansBold,
+    fontWeight: '700',
+  },
+  glassPillTextActive: {
+    color: '#FFFFFF',
+  },
+  awardsBox: {
+    gap: 7,
+    padding: 9,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.09)',
+  },
+  awardsHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  awardRowLabel: {
+    color: 'rgba(203, 213, 225, 0.8)',
+    fontSize: 11,
+    fontFamily: Fonts.sansBold,
+    fontWeight: '700',
+  },
+  awardClearText: {
+    color: '#FF8B5E',
+    fontSize: 11.5,
+    fontFamily: Fonts.sansBold,
+    fontWeight: '700',
+  },
+  matchRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 6,
+  },
+  matchText: {
+    color: 'rgba(203, 213, 225, 0.8)',
+    fontSize: 11.5,
+  },
+  matchBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+  },
+  matchBtnActive: {
+    backgroundColor: '#E8501A',
+    borderColor: '#FF8B5E',
+  },
+  matchBtnText: {
+    color: '#E2E8F0',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  matchBtnTextActive: {
+    color: '#FFFFFF',
+  },
+  webLinkText: {
+    color: '#FF8B5E',
+    fontSize: 11.5,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
+  },
+  regionChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+  },
+  regionChipActive: {
+    backgroundColor: '#FFEFE4',
+    borderColor: '#FFEFE4',
+  },
+  regionChipText: {
+    color: 'rgba(226, 232, 240, 0.88)',
+    fontSize: 11.5,
+    fontFamily: Fonts.sansSemi,
+    fontWeight: '600',
+  },
+  regionChipTextActive: {
+    color: '#C2410C',
+    fontFamily: Fonts.sansExtra,
+    fontWeight: '800',
+  },
+
+  /* Mobile Portrait Bottom Floating Sheet (Liquid Glass Smoked Tray) */
+  bottomSheetGlass: {
+    position: 'absolute',
+    zIndex: 25,
+    backgroundColor: 'rgba(42, 39, 36, 0.86)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.16)',
+    borderRadius: 30,
+    paddingHorizontal: 12,
+    paddingTop: 8,
+    paddingBottom: 12,
+    gap: 10,
+    shadowColor: '#000',
+    shadowOpacity: 0.38,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 12,
+  },
+  sheetTopBar: {
+    gap: 4,
+  },
+  handleHitArea: {
+    alignItems: 'center',
+    paddingVertical: 4,
+  },
+  grabHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: 'rgba(255, 255, 255, 0.4)',
+  },
+  bottomHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  listToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+  },
+  listToggleText: {
+    color: '#FFFFFF',
+    fontSize: 11.5,
+    fontFamily: Fonts.sansBold,
+    fontWeight: '700',
+  },
+  miniLegendRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  legendDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  miniLegendText: {
+    color: 'rgba(255, 255, 255, 0.78)',
+    fontSize: 11,
+    fontFamily: Fonts.sansSemi,
+    fontWeight: '600',
+    marginRight: 4,
+  },
+  smallCloseBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  /* Selected Hotel Pure-White Floating Card inside Liquid Glass Sheet */
+  selectedCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 13,
+    borderWidth: 1,
+    borderColor: '#ECE0D3',
+    gap: 10,
+    shadowColor: '#000',
+    shadowOpacity: 0.14,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  selectedCardActive: {
+    borderColor: '#E8501A',
+    borderWidth: 2,
+  },
+  selectedTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 11,
+  },
+  selectedThumb: {
+    width: 62,
+    height: 62,
+    borderRadius: 15,
+    backgroundColor: '#FAF6F0',
+  },
+  bedBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  bedMiniIcon: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  selectedTier: {
+    fontSize: 11,
+    fontFamily: Fonts.sansExtra,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  selectedTitle: {
+    color: '#1B1A17',
+    fontSize: 15.5,
+    fontFamily: Fonts.serifBold,
+    fontWeight: '800',
+    marginTop: 2,
+  },
+  selectedLoc: {
+    color: '#4A443C',
+    fontSize: 12,
+    fontFamily: Fonts.sans,
+    marginTop: 1,
+  },
+  oddsRing: {
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    minWidth: 58,
+  },
+  oddsRingNum: {
+    color: '#E8501A',
+    fontSize: 26,
+    fontFamily: Fonts.sansExtra,
+    fontWeight: '900',
+    letterSpacing: -0.9,
+    lineHeight: 28,
+  },
+  oddsRingLbl: {
+    color: '#C2410C',
+    fontSize: 11,
+    fontFamily: Fonts.sansBold,
+    fontWeight: '800',
+    letterSpacing: 0.7,
+  },
+  actionRow: {
+    // wraps in a narrow panel (iPad map), so "Full Breakdown" gets its own row instead of being cut off
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 7,
+  },
+  primaryBtn: {
+    backgroundColor: '#E8501A',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12.5,
+    fontFamily: Fonts.sansExtra,
+    fontWeight: '800',
+  },
+  secondaryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    borderRadius: 14,
+    backgroundColor: '#FAF6F0',
+    borderWidth: 1,
+    borderColor: '#E6D6C5',
+  },
+  savedBtnActive: {
+    backgroundColor: '#FFF1F2',
+    borderColor: '#F43F5E',
+  },
+  secondaryBtnText: {
+    color: '#1B1A17',
+    fontSize: 12,
+    fontFamily: Fonts.sansBold,
+    fontWeight: '800',
+  },
+
+  /* Stays List */
+  listHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 2,
+  },
+  listHeaderLabel: {
+    color: 'rgba(148, 163, 184, 0.85)',
+    fontSize: 11,
+    fontFamily: Fonts.sansExtra,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+  },
+  listHeaderHint: {
+    color: '#FF8B5E',
+    fontSize: 11,
+    fontFamily: Fonts.sansSemi,
+    fontWeight: '600',
+  },
+  staysListContent: {
+    gap: 6,
+    paddingBottom: 6,
+  },
+  stayRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.07)',
+  },
+  stayRowActive: {
+    backgroundColor: 'rgba(234, 88, 12, 0.22)',
+    borderColor: 'rgba(255, 139, 94, 0.55)',
+  },
+  stayRowIcon: {
+    minWidth: 36,
+    height: 26,
+    paddingHorizontal: 6,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stayRowPct: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontFamily: Fonts.sansExtra,
+    fontWeight: '800',
+  },
+  stayRowTitle: {
+    color: '#FFFFFF',
+    fontSize: 13.5,
+    fontFamily: Fonts.sansBold,
+    fontWeight: '700',
+  },
+  stayRowSub: {
+    color: 'rgba(203, 213, 225, 0.72)',
+    fontSize: 11.5,
+    fontFamily: Fonts.sans,
+    marginTop: 1,
+  },
+
+  /* Reopen Pill */
+  reopenTouchWrap: {
+    position: 'absolute',
+    zIndex: 25,
+  },
+  reopenPillGlass: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 999,
+    shadowColor: '#000',
+    shadowOpacity: 0.4,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 8,
+  },
+  reopenBottomPos: {
+    alignSelf: 'center',
+  },
+  reopenPillText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontFamily: Fonts.sansBold,
+    fontWeight: '700',
+  },
+
+  /* Empty State */
+  emptyCard: {
+    padding: 16,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    alignItems: 'center',
+    gap: 4,
+  },
+  emptyTitle: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontFamily: Fonts.sansBold,
+    fontWeight: '700',
+  },
+  emptySub: {
+    color: 'rgba(203, 213, 225, 0.75)',
+    fontSize: 12,
+    fontFamily: Fonts.sans,
+    textAlign: 'center',
+  },
+});
+
+export default lazyTab(withRailShortcuts(WorldMapScreen));

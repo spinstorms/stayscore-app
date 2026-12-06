@@ -1,0 +1,230 @@
+import { Ionicons } from '@expo/vector-icons';
+import React from 'react';
+import { Image, Platform, Pressable, View } from 'react-native';
+import { Text } from '../lib/TText';
+import type { LegTimes } from '../lib/homeTime';
+import { liveFlightLine, useLiveFlight } from '../lib/flightStatus';
+import { airlineCode } from '../lib/aircraft';
+import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
+
+// A white airport departures board: it stays white in dark mode too, so it reads like a real board.
+const BOARD = '#FFFFFF';
+const BORDER = '#E8DDD0';
+const INK = '#141210';
+const SUB = '#6B625A';
+const CORAL = '#E8501A';
+const TILE = '#F2EDE7';
+const TILE_LOW = '#E9E2DA';
+
+/** Split-flap digits: each character on its own little tile with the hinge line across the middle. */
+function Flaps({ text, size = 24, color = INK }: { text: string; size?: number; color?: string }) {
+  const w = Math.round(size * 0.74);
+  const h = Math.round(size * 1.32);
+  return (
+    <View style={{ flexDirection: 'row', gap: 3 }}>
+      {text.split('').map((ch, i) =>
+        ch === ':' || ch === ' ' ? (
+          <Text key={i} style={{ color, fontSize: size, fontWeight: '900', lineHeight: h, marginHorizontal: ch === ' ' ? 2 : -1 }}>
+            {ch === ':' ? ':' : ''}
+          </Text>
+        ) : (
+          <View key={i} style={{ width: w, height: h, borderRadius: 5, overflow: 'hidden', backgroundColor: TILE, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: h / 2, backgroundColor: TILE_LOW }} />
+            <Text
+              style={{
+                color,
+                fontSize: size,
+                fontWeight: '900',
+                fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+                lineHeight: h,
+                textAlign: 'center',
+              }}
+            >
+              {ch}
+            </Text>
+            <View style={{ position: 'absolute', left: 0, right: 0, top: h / 2 - 0.5, height: 1, backgroundColor: 'rgba(0,0,0,0.18)' }} />
+          </View>
+        )
+      )}
+    </View>
+  );
+}
+
+function Label({ children, right }: { children: string; right?: boolean }) {
+  return (
+    <Text style={{ color: SUB, fontSize: 11, fontWeight: '900', letterSpacing: 1, textAlign: right ? 'right' : 'left' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+      {children}
+    </Text>
+  );
+}
+
+/**
+ * A flight at a glance as a white airport departures board: the route big, departure and landing on split-flap
+ * tiles in each airport's own time, and the same two moments in UK (home) time just as big, so nobody has to
+ * work it out. Status, length and the live gate/delay on the day underneath. Used in the trip planner and on the
+ * trip map's "Next flight" card.
+ */
+export default function FlightPassCard({
+  lt,
+  carrier,
+  date,
+  fromCode,
+  toCode,
+  progress,
+  onPress,
+  compact,
+  hideHeader,
+}: {
+  lt: LegTimes;
+  carrier?: string;
+  date?: string;
+  fromCode?: string;
+  toCode?: string;
+  progress?: number;
+  isDark?: boolean;
+  onPress?: () => void;
+  compact?: boolean;
+  /** the flight number and date are already shown above (the map's "Next flight" card) */
+  hideHeader?: boolean;
+}) {
+  const live = liveFlightLine(useLiveFlight(carrier, date, lt.depart));
+  // the airline's own logo instead of a generic plane, when we have it bundled
+  const airline = AIRLINE_LOGO_ASSETS[airlineCode(carrier)];
+  const est = lt.estimated ? '≈' : '';
+  const [arrTime, arrDay] = (lt.arriveLocal || '').split(' ');
+  const strip = (v?: string) => (v || '').replace(/\s*[+-]\d+d$/, '');
+  // leaving from home's time zone, the local departure time already is UK time
+  const depHome = strip(lt.departHome) || (!lt.departDiffLabel || lt.departDiffLabel === 'same time' ? lt.departLocal || '' : '');
+  const arrHome = strip(lt.arriveHome) || (lt.diffLabel === 'same time' ? strip(lt.arriveLocal) : '');
+  const when = date
+    ? new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+    : null;
+  const p = typeof progress === 'number' ? Math.min(Math.max(progress, 0), 1) : null;
+  const status = p != null ? (p >= 1 ? 'LANDED' : 'IN THE AIR') : lt.depart && lt.depart.getTime() < Date.now() ? 'FLOWN' : 'ON TIME';
+  const statusBg = status === 'IN THE AIR' || status === 'ON TIME' ? '#10B981' : CORAL;
+  const big = compact ? 22 : 26;
+  const homeName = (lt.homeName || 'Home').toUpperCase();
+  const sameTime = lt.diffLabel === 'same time';
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={[
+        `Flight ${carrier || ''} ${fromCode || ''} to ${toCode || ''}`,
+        when,
+        lt.departLocal ? `departs ${lt.departLocal} local` : 'no departure time yet',
+        lt.arriveLocal ? `lands ${lt.arriveLocal} local` : '',
+        arrHome ? `${arrHome} ${lt.homeName} time` : '',
+      ]
+        .filter(Boolean)
+        .join(', ')}
+      style={{ backgroundColor: BOARD, borderRadius: Platform.OS === 'android' ? 24 : 20, borderWidth: 1, borderColor: BORDER, padding: compact ? 12 : 14 }}
+    >
+      {hideHeader ? null : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 }}>
+          {airline ? (
+            <Image source={airline.src} style={{ height: 18, width: Math.min(18 * airline.ratio, 96) }} resizeMode="contain" accessibilityIgnoresInvertColors />
+          ) : (
+            <Ionicons name="airplane" size={12} color={CORAL} />
+          )}
+          <Text style={{ color: CORAL, fontSize: 11, fontWeight: '900', letterSpacing: 1, flex: 1 }} numberOfLines={1}>
+            {['DEPARTURES', carrier?.toUpperCase(), when?.toUpperCase()].filter(Boolean).join('  ·  ')}
+          </Text>
+          <View style={{ backgroundColor: statusBg, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2 }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900', letterSpacing: 0.5 }}>{status}</Text>
+          </View>
+        </View>
+      )}
+
+      {/* route: codes and cities, the plane between */}
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: INK, fontSize: compact ? 24 : 28, fontWeight: '900', letterSpacing: 1 }}>{fromCode || '???'}</Text>
+          {lt.departPlace ? (
+            <Text style={{ color: SUB, fontSize: 11.5, fontWeight: '700' }} numberOfLines={1}>
+              {lt.departPlace}
+            </Text>
+          ) : null}
+        </View>
+        <View style={{ alignItems: 'center', paddingHorizontal: 6 }}>
+          <Ionicons name="airplane" size={18} color={CORAL} />
+          {lt.durationLabel ? <Text style={{ color: SUB, fontSize: 11, fontWeight: '800' }}>{lt.durationLabel}</Text> : null}
+        </View>
+        <View style={{ flex: 1, alignItems: 'flex-end' }}>
+          <Text style={{ color: INK, fontSize: compact ? 24 : 28, fontWeight: '900', letterSpacing: 1 }}>{toCode || '???'}</Text>
+          {lt.arrivePlace ? (
+            <Text style={{ color: SUB, fontSize: 11.5, fontWeight: '700' }} numberOfLines={1}>
+              {lt.arrivePlace}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+
+      {lt.departLocal ? (
+        <>
+          {/* local times, each airport's own clock */}
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 10 }}>
+            <View style={{ gap: 3, flex: 1, minWidth: 0 }}>
+              <Label>DEPARTS · LOCAL</Label>
+              <Flaps text={lt.departLocal} size={big} />
+            </View>
+            <View style={{ gap: 3, alignItems: 'flex-end', flex: 1, minWidth: 0 }}>
+              <Label right>{arrDay ? (arrDay === '+1d' ? 'LANDS · NEXT DAY' : `LANDS · ${arrDay}`) : 'LANDS · LOCAL'}</Label>
+              <Flaps text={arrTime ? `${est}${arrTime}`.replace('≈', '') : '--:--'} size={big} />
+            </View>
+          </View>
+          {/* the same two moments in UK (home) time, just as big */}
+          {!sameTime && (depHome || arrHome) ? (
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: BORDER }}>
+              <View style={{ gap: 3, flex: 1, minWidth: 0 }}>
+                <Label>{`DEPARTS · ${homeName} TIME`}</Label>
+                <Flaps text={depHome || '--:--'} size={big} color={CORAL} />
+              </View>
+              <View style={{ gap: 3, alignItems: 'flex-end', flex: 1, minWidth: 0 }}>
+                <Label right>{`LANDS · ${homeName} TIME`}</Label>
+                <Flaps text={arrHome || '--:--'} size={big} color={CORAL} />
+              </View>
+            </View>
+          ) : null}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
+            {sameTime ? (
+              <View style={{ backgroundColor: TILE, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 }}>
+                <Text style={{ color: INK, fontSize: 11.5, fontWeight: '800' }}>{`Same time as ${lt.homeName || 'home'}`}</Text>
+              </View>
+            ) : lt.diffLabel && lt.arrivePlace ? (
+              <View style={{ backgroundColor: TILE, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 }}>
+                <Text style={{ color: INK, fontSize: 11.5, fontWeight: '800' }}>{`${lt.arrivePlace} ${lt.diffLabel}`}</Text>
+              </View>
+            ) : null}
+            {p != null ? (
+              <View style={{ backgroundColor: TILE, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 }}>
+                <Text style={{ color: CORAL, fontSize: 11.5, fontWeight: '800' }}>{`${Math.round(p * 100)}% there`}</Text>
+              </View>
+            ) : null}
+            {lt.estimated ? (
+              <View style={{ backgroundColor: TILE, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 }}>
+                <Text style={{ color: SUB, fontSize: 11.5, fontWeight: '800' }}>Landing time estimated</Text>
+              </View>
+            ) : null}
+          </View>
+          {p != null ? (
+            <View style={{ height: 4, borderRadius: 2, backgroundColor: TILE, marginTop: 10, overflow: 'hidden' }}>
+              <View style={{ width: `${p * 100}%` as `${number}%`, height: 4, backgroundColor: CORAL }} />
+            </View>
+          ) : null}
+        </>
+      ) : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 }}>
+          <Ionicons name="add-circle" size={14} color={CORAL} />
+          <Text style={{ color: CORAL, fontSize: 12.5, fontWeight: '800' }}>Tap to add the departure time</Text>
+        </View>
+      )}
+      {live ? (
+        <Text style={{ color: '#059669', fontSize: 12, fontWeight: '800', marginTop: 8 }} numberOfLines={2}>
+          {live}
+        </Text>
+      ) : null}
+    </Pressable>
+  );
+}
