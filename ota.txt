@@ -271,3 +271,4 @@ Remove rating dates
 2026-12-06T11:26:41Z no duplicate first photo (gallery originals instead of the small cover copy)
 2026-12-06T11:49:23Z search starts at the top, sorted by highest StayOdds
 2026-12-06T12:49:23Z map button shows after typing; search jumps to the first result; logo pins drawn once the logo is ready
+2026-12-06T12:50:28Z map button shows after typing; search jumps to the first result; logo pins drawn once the logo is ready

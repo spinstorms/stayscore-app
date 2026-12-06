@@ -735,12 +735,12 @@ export function TripRouteMap({
   // A hotel with a brand logo isn't put on the map until its logo picture is ready (up to 2.5 s), so the map draws
   // the logo pin first time. Apple Maps kept the quick "1" pill it drew first and ignored the swap (Oliver, 6 Dec).
   const [logoWaitOver, setLogoWaitOver] = useState(false);
-  const stopKey = stopPins.map((p) => p.h.id).join('|');
+  const logoWaitKey = stopPins.map((p) => p.h.id).join('|');
   useEffect(() => {
     setLogoWaitOver(false);
     const t = setTimeout(() => setLogoWaitOver(true), 2500);
     return () => clearTimeout(t);
-  }, [stopKey]);
+  }, [logoWaitKey]);
   const waitingForLogo = (h: { id: string; brand?: string | null }) =>
     logoPins && !hotelCards && !logoWaitOver && !logoIcons[h.id] && !!brandLogoSource(h.brand);
   logoIconsRef.current = logoIcons;
