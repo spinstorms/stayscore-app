@@ -732,6 +732,17 @@ export function TripRouteMap({
     [logoPins, hotelCards, stopPins]
   );
   const { icons: logoIcons, factory: logoFactory } = useLogoPinIcons(logoPinItems, logoPins && !hotelCards);
+  // A hotel with a brand logo isn't put on the map until its logo picture is ready (up to 2.5 s), so the map draws
+  // the logo pin first time. Apple Maps kept the quick "1" pill it drew first and ignored the swap (Oliver, 6 Dec).
+  const [logoWaitOver, setLogoWaitOver] = useState(false);
+  const stopKey = stopPins.map((p) => p.h.id).join('|');
+  useEffect(() => {
+    setLogoWaitOver(false);
+    const t = setTimeout(() => setLogoWaitOver(true), 2500);
+    return () => clearTimeout(t);
+  }, [stopKey]);
+  const waitingForLogo = (h: { id: string; brand?: string | null }) =>
+    logoPins && !hotelCards && !logoWaitOver && !logoIcons[h.id] && !!brandLogoSource(h.brand);
   logoIconsRef.current = logoIcons;
   // Oliver 4 Dec (Trips globe, Bali): the flight labels and airport pins piled onto each other and onto the hotel
   // pins. With the live camera, each label is placed only where it doesn't cover a hotel pin or a label already
@@ -822,7 +833,7 @@ export function TripRouteMap({
           annotations={[
             // the logo pin gets its own id: the map keeps a pin drawn once per id, so swapping the quick "1" pill for
             // the logo under the same id left the first trip showing just "1" until you switched trips (Oliver, 6 Dec)
-            ...stopPins.filter((pin) => !cardedIds.has(pin.h.id)).map(({ h, nums, odds }) => logoIcons[h.id] ? {
+            ...stopPins.filter((pin) => !cardedIds.has(pin.h.id) && !waitingForLogo(pin.h)).map(({ h, nums, odds }) => logoIcons[h.id] ? {
               id: `logo:${h.id}`,
               coordinates: { latitude: h.lat, longitude: h.lng },
               text: '',
@@ -943,7 +954,7 @@ export function TripRouteMap({
           colorScheme={isDark ? ('DARK' as never) : ('LIGHT' as never)}
           {...(cardsOn || fullBleed || fillParent ? { onCameraMove: camMove } : {})}
           markers={[
-            ...geoStops.filter((h) => !cardedIds.has(h.id)).map((h, i) => {
+            ...geoStops.filter((h) => !cardedIds.has(h.id) && !waitingForLogo(h)).map((h, i) => {
               const o = computeStayOdds(h).greatStayOdds;
               const ic = logoIcons[h.id];
               return {

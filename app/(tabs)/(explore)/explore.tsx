@@ -215,7 +215,21 @@ export function StayOddsHomeScreen() {
   // a new search starts at the top of the list (it used to stay wherever you had scrolled to)
   const listRef = useRef<FlatList<Hotel>>(null);
   useEffect(() => {
-    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+    // searching: bring the first (highest-scoring) result to the top of the screen, past the banner and filters
+    // (Dec 2026: going to offset 0 left the results starting halfway down)
+    const t = setTimeout(() => {
+      if (search.trim() && filtered.length) {
+        try {
+          listRef.current?.scrollToIndex({ index: 0, animated: false, viewPosition: 0 });
+        } catch {
+          listRef.current?.scrollToOffset({ offset: 0, animated: false });
+        }
+      } else {
+        listRef.current?.scrollToOffset({ offset: 0, animated: false });
+      }
+    }, 120);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search]);
 
   // "Map of Singapore": the area the current search covers, so the map can open straight on it (Oliver, 6 Dec 2026)
@@ -244,7 +258,7 @@ export function StayOddsHomeScreen() {
   };
   const mapButtonBottom =
     process.env.EXPO_OS === 'ios' ? insets.bottom + 64 : androidBarSpace > 0 ? androidBarSpace + 10 : Math.max(insets.bottom, 12) + 12;
-  const searchMapButton = searchArea && !searchFocused ? (
+  const searchMapButton = searchArea ? (
     <View pointerEvents="box-none" style={[styles.mapBtnWrap, { bottom: mapButtonBottom }]}>
       <Pressable
         accessibilityRole="button"
@@ -1482,6 +1496,9 @@ export function StayOddsHomeScreen() {
           <FlatList
             ref={listRef}
             data={filtered}
+            keyboardDismissMode="on-drag"
+            keyboardShouldPersistTaps="handled"
+            onScrollToIndexFailed={(info) => listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false })}
             keyExtractor={(item) => item.id}
             renderItem={renderCard}
             ListHeaderComponent={listHeader}
@@ -1629,6 +1646,9 @@ export function StayOddsHomeScreen() {
       <FlatList
         ref={listRef}
         data={filtered}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+        onScrollToIndexFailed={(info) => listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false })}
         keyExtractor={(item) => item.id}
         renderItem={renderCard}
         ListHeaderComponent={listHeader}
