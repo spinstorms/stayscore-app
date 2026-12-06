@@ -15,6 +15,8 @@ import { InlineVideo } from './video/InlineVideo';
 import { useAdaptiveLayout } from '../lib/layout';
 import { computeStayOdds } from '../lib/scoring';
 import { searchAreaBounds } from '../lib/searchArea';
+import { suggestSearches } from '../lib/searchSuggest';
+import { SearchSuggestions } from './SearchSuggestions';
 import { useStayOdds } from '../lib/store';
 import { Colors, Fonts, useThemeColors } from '../lib/theme';
 import { matchTrip, nextSurprise, parseTripQuery, sortTripResults } from '../lib/tripQuery';
@@ -215,6 +217,8 @@ export function TripHome() {
     [hotels, parsed, query]
   );
   const resultsArea = useMemo(() => (results.length ? searchAreaBounds(results) : null), [results]);
+  // predictive search while typing: "sing" offers Singapore (Oliver, 6 Dec 2026)
+  const suggestions = useMemo(() => (text.trim().length >= 2 && text.trim() !== query ? suggestSearches(hotels, text) : []), [hotels, text, query]);
 
   const ready = hotels.length > 0;
   const { height, width } = useWindowDimensions();
@@ -630,6 +634,7 @@ export function TripHome() {
 
         {/* 1. Smart "Where to go" Search Pill (iPad: in the header row instead, Dec 2026) */}
         {headerSearch ? null : searchPill}
+        {suggestions.length ? <SearchSuggestions items={suggestions} isDark={isDark} onPick={(label) => run(label)} /> : null}
         {query ? (
           <View style={styles.section} onLayout={(e) => { layoutY.current.section = e.nativeEvent.layout.y; scrollToResults(); }}>
             <View style={styles.understood}>

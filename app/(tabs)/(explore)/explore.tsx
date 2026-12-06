@@ -37,6 +37,8 @@ import { useCollections } from '../../../lib/collections';
 import { resolveHotelPhotoSource } from '../../../lib/bundledMedia';
 import { Colors, Fonts, useThemeColors } from '../../../lib/theme';
 import type { Hotel } from '../../../lib/types';
+import { suggestSearches } from '../../../lib/searchSuggest';
+import { SearchSuggestions } from '../../../components/SearchSuggestions';
 
 type Scope = 'all' | 'visited' | 'world' | 'saved';
 const IOS = process.env.EXPO_OS === 'ios';
@@ -231,6 +233,9 @@ export function StayOddsHomeScreen() {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search]);
+
+  // predictive search: "sing" offers Singapore (Oliver, 6 Dec 2026)
+  const suggestions = useMemo(() => (searchFocused ? suggestSearches(hotels, search) : []), [hotels, search, searchFocused]);
 
   // "Map of Singapore": the area the current search covers, so the map can open straight on it (Oliver, 6 Dec 2026)
   const androidBarSpace = useAndroidBarSpace();
@@ -1155,6 +1160,16 @@ export function StayOddsHomeScreen() {
         })()}
       </View>
 
+      {searchFocused && search.trim().length >= 2 && suggestions.length ? (
+        <SearchSuggestions
+          items={suggestions}
+          isDark={isDark}
+          onPick={(label) => {
+            setSearch(label);
+            addRecentSearch(label);
+          }}
+        />
+      ) : null}
       {/* Quick-Switch Recent & Trending Destinations when search is focused */}
       {searchFocused && !search.trim() ? (
         <View style={{ gap: 6 }}>
