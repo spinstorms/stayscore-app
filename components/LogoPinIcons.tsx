@@ -87,10 +87,11 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
   useEffect(() => {
     if (fired.current || !laidOut || !logoDone || !ref.current) return;
     fired.current = true;
-    // one more frame so the logo is painted before the capture
-    const t = setTimeout(() => ref.current && onReady(ref.current, laidOut.w, laidOut.h), 60);
+    // the logo has been displayed (not just loaded); wait a few frames so it is painted before the capture.
+    // Dec 2026: at 60 ms the first trip-map pin was sometimes captured with only its stop number (no logo).
+    const t = setTimeout(() => ref.current && onReady(ref.current, laidOut.w, laidOut.h), logo ? 220 : 60);
     return () => clearTimeout(t);
-  }, [laidOut, logoDone, onReady]);
+  }, [laidOut, logoDone, onReady, logo]);
   const showName = item.showName || !logo;
   const bg = '#FFFFFF';
   if (!FULL_SIZE) {
@@ -99,7 +100,7 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
       <View ref={ref} collapsable={false} style={styles.sqWrap} onLayout={() => setLaidOut({ w: SQ, h: SQ })}>
         <View style={[styles.sqBox, item.selected && { borderWidth: 2, borderColor: '#E8501A' }]}>
           {logo ? (
-            <Image source={logo} style={{ width: logoW, height: logoH }} resizeMode="contain" onLoadEnd={() => setLogoDone(true)} onError={() => setLogoDone(true)} />
+            <ExpoImage source={logo} style={{ width: logoW, height: logoH }} contentFit="contain" cachePolicy="memory" transition={0} onDisplay={() => setLogoDone(true)} onError={() => setLogoDone(true)} />
           ) : (
             // no brand logo: the name on up to two lines ("Old / Rectory"), shrinking to fit, never cut to "The Ol"
             <Text style={styles.sqName} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>
@@ -127,7 +128,7 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
         ) : null}
         {logo ? (
           <View style={styles.logoBox}>
-            <Image source={logo} style={{ width: logoW, height: logoH }} resizeMode="contain" onLoadEnd={() => setLogoDone(true)} onError={() => setLogoDone(true)} />
+            <ExpoImage source={logo} style={{ width: logoW, height: logoH }} contentFit="contain" cachePolicy="memory" transition={0} onDisplay={() => setLogoDone(true)} onError={() => setLogoDone(true)} />
           </View>
         ) : null}
         {showName ? (

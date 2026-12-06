@@ -94,6 +94,11 @@ export function ExploreCardGallery({
           showsHorizontalScrollIndicator={false}
           onMomentumScrollEnd={onScrollEnd}
           getItemLayout={(_, index) => ({ length: width, offset: width * index, index })}
+          // only the photo you see (and the next) is loaded; the rest load as you swipe. Loading all six as each
+          // card scrolled in made the Listings scroll jerky (Dec 2026)
+          initialNumToRender={1}
+          maxToRenderPerBatch={1}
+          windowSize={3}
           renderItem={({ item }) => (
             <Pressable
               onPress={onPress}

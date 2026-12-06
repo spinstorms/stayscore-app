@@ -265,3 +265,4 @@ Remove rating dates
 2026-12-06 06:16 Collections: 37 more sharp photos; no duplicate Leela Palace Bengaluru
 2026-12-06T10:14:29Z Careyes Expedia rating
 2026-12-06T10:41:34Z app reads hotel tables from the website (GitHub Pages) instead of Supabase
+2026-12-06T10:53:46Z trip map pins wait for the logo; smoother Listings scroll
