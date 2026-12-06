@@ -572,7 +572,7 @@ function CompareScreen() {
             {hotel.name}
           </Text>
           <Text style={{ fontSize: 12.5, color: sc.sub, lineHeight: 17 }}>
-            {hotel.location}, {hotel.country}
+            {[hotel.location, hotel.country].filter(Boolean).join(", ")}
             {hotel.priceRange ? ` · ${hotel.priceRange}` : ''}
             {brandInfo.primaryBrand !== 'Independent & Boutique'
               ? ` · ${brandInfo.primaryBrand}`
@@ -1279,7 +1279,7 @@ function CompareScreen() {
                       {item.name}
                     </Text>
                     <Text style={styles.pickerLoc} numberOfLines={1}>
-                      {item.location}, {item.country} · {o.tierLabel}
+                      {[item.location, item.country].filter(Boolean).join(", ")} · {o.tierLabel}
                     </Text>
                   </View>
                   <View style={styles.pickerScorePill}>

@@ -880,7 +880,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     const list = q
       ? hotels.filter((h) => {
           const hay = `${h.name} ${h.location} ${h.country} ${h.region || ''} ${h.brand || ''}`.toLowerCase();
-          return hay.includes(q);
+          // from the start of a word: "bali" must not find "Jabali"
+          return ` ${hay.replace(/[^\p{L}\p{N}]+/gu, ' ')}`.includes(` ${q}`);
         })
       : [...hotels].sort(
           (a, b) =>
@@ -1750,7 +1751,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                       {h.name}
                     </Text>
                     <Text style={[styles.stopMeta, { color: sc.sub }]} numberOfLines={1}>
-                      {h.location}, {h.country}
+                      {[h.location, h.country].filter(Boolean).join(", ")}
                     </Text>
                     <Pressable accessibilityRole="button"
                       onPress={(e) => {
@@ -2404,7 +2405,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                               {h.name}
                             </Text>
                             <Text style={styles.mapSearchSub} numberOfLines={1}>
-                              {h.location}, {h.country}
+                              {[h.location, h.country].filter(Boolean).join(", ")}
                               {odds != null ? ` · ${odds}%` : ''}
                             </Text>
                           </Pressable>
@@ -3201,7 +3202,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                       {h.name}
                     </Text>
                     <Text style={[styles.pickerMeta, { color: sc.sub }]} numberOfLines={1}>
-                      {h.location}, {h.country}
+                      {[h.location, h.country].filter(Boolean).join(", ")}
                       {odds != null ? ` · ${odds}% StayOdds` : ''}
                     </Text>
                     {bestSeason !== null ? (

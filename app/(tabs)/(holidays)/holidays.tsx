@@ -129,7 +129,7 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
               {h.name}
             </Text>
             <Text style={[styles.meta, { color: sc.sub }]} numberOfLines={1}>
-              {h.location}, {h.country}
+              {[h.location, h.country].filter(Boolean).join(", ")}
             </Text>
             <View style={styles.badges}>
               {h.visitedByUs ? (

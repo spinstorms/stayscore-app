@@ -246,7 +246,7 @@ export function SplitComparePane({
                   {h.name}
                 </Text>
                 <Text style={[styles.colLoc, { color: sc.sub }]} numberOfLines={1}>
-                  {h.location}, {h.country}
+                  {[h.location, h.country].filter(Boolean).join(", ")}
                 </Text>
 
                 <View style={styles.pillStack}>

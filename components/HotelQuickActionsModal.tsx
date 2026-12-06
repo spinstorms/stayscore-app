@@ -99,7 +99,7 @@ export function HotelQuickActionsModal({
                 {hotel.name}
               </Text>
               <Text style={[styles.loc, { color: colors.inkSecondary }]} numberOfLines={1}>
-                {hotel.location}, {hotel.country}
+                {[hotel.location, hotel.country].filter(Boolean).join(", ")}
               </Text>
             </View>
             <View

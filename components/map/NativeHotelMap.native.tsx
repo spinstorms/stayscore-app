@@ -2,13 +2,15 @@ import Constants from 'expo-constants';
 import { useImage } from 'expo-image';
 import { AppleMaps, GoogleMaps } from 'expo-maps';
 import React, { forwardRef, useCallback, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions } from 'react-native';
 import { lightImpact } from '../../lib/haptics';
 import { useThemeColors } from '../../lib/theme';
 import { useLogoPinIcons, type LogoPinItem } from '../LogoPinIcons';
 import { clusterHotels, type HotelClusterBubble, type HotelScorePin } from '../../lib/mapCluster';
 import {
   cameraFor,
+  cameraForView,
+  shiftForCover,
   type HotelMapProps,
   type MapBounds,
   type MapStyleMode,
@@ -84,9 +86,13 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       satellite,
       pinKind,
       showUserLocation,
+      coverInsets,
     },
     ref
   ) {
+    const { width: winW, height: winH } = useWindowDimensions();
+    const coverRef = useRef(coverInsets);
+    coverRef.current = coverInsets;
     // HIG Maps: the map follows Light/Dark like the rest of the app (our white logo plates read on both)
     const { isDark: mapDark } = useThemeColors();
     const appleRef = useRef<AppleMaps.MapView | null>(null);
@@ -163,7 +169,8 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       ref,
       () => ({
         flyToBounds(nextBounds: MapBounds) {
-          const target = cameraFor(nextBounds);
+          // fit into the part of the map our panels leave open (never under the side panel or the sheet)
+          const target = cameraForView(nextBounds, winW, winH, coverRef.current);
           setCamera(
             target.coordinates.latitude,
             target.coordinates.longitude,
@@ -172,13 +179,15 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
           );
         },
         flyToHotel(hotel, zoom = 14.5) {
-          setCamera(hotel.lat, hotel.lng, zoom, 800);
+          const c = shiftForCover(hotel.lat, hotel.lng, zoom, coverRef.current);
+          setCamera(c.coordinates.latitude, c.coordinates.longitude, zoom, 800);
         },
         flyToCoordinates(latitude: number, longitude: number, zoom: number) {
-          setCamera(latitude, longitude, zoom, 650);
+          const c = shiftForCover(latitude, longitude, zoom, coverRef.current);
+          setCamera(c.coordinates.latitude, c.coordinates.longitude, zoom, 650);
         },
       }),
-      [setCamera]
+      [setCamera, winW, winH]
     );
 
     const pinOurs = useImage(PIN_SRC.ours, PIN_OPTS);

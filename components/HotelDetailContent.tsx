@@ -785,7 +785,7 @@ export function HotelDetailContent({
                 {hotel.name}
               </Text>
               <Text style={[styles.scSubtitle, { color: sc.sub }]}>
-                {hotel.location}, {hotel.country}
+                {[hotel.location, hotel.country].filter(Boolean).join(", ")}
                 {brandInfo.primaryBrand !== 'Independent & Boutique' ? ` · ${brandInfo.primaryBrand}` : ''}
                 {hotel.priceRange ? ` · from ${hotel.priceRange}` : ''}
               </Text>
@@ -908,7 +908,7 @@ export function HotelDetailContent({
                   {hotel.name}
                 </Text>
                 <Text style={[styles.scSubtitle, { color: sc.sub }]}>
-                  {hotel.location}, {hotel.country}
+                  {[hotel.location, hotel.country].filter(Boolean).join(", ")}
                   {brandInfo.primaryBrand !== 'Independent & Boutique' ? ` · ${brandInfo.primaryBrand}` : ''}
                 </Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
@@ -1396,7 +1396,7 @@ export function HotelDetailContent({
                         vs {rv.name}
                       </Text>
                       <Text style={styles.sourceBody} numberOfLines={1}>
-                        {rv.location}, {rv.country}
+                        {[rv.location, rv.country].filter(Boolean).join(", ")}
                         {rv.priceRange ? ` • ${rv.priceRange}` : ''}
                       </Text>
                     </View>
@@ -1545,7 +1545,7 @@ export function HotelDetailContent({
                     {hotel.name}
                   </Text>
                   <Text style={{ color: 'rgba(226, 232, 240, 0.85)', fontSize: 12 }} numberOfLines={1}>
-                    {hotel.location}, {hotel.country}
+                    {[hotel.location, hotel.country].filter(Boolean).join(", ")}
                   </Text>
                 </View>
                 <View

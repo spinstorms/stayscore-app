@@ -167,6 +167,12 @@ export function StayOddsHomeScreen() {
     return o;
   };
 
+  // a search matches from the start of a word: "bali" finds Bali, never "Jabali Ridge" in Tanzania (Oliver, 6 Dec 2026);
+  // "sing" still finds Singapore as you type
+  const startsAWord = (text: string, q: string) => {
+    const esc = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(^|[^\\p{L}\\p{N}])${esc}`, 'u').test(text);
+  };
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     const activeFeat = FEATURE_FILTERS.find((f) => f.id === feature) || FEATURE_FILTERS[0];
@@ -184,7 +190,7 @@ export function StayOddsHomeScreen() {
         if (selectedMonth > 0 && !isBestInMonth(h, selectedMonth)) return false;
         if (!q) return true;
         // exact first; if nothing matches, forgive missing hyphens and small typos ("ritc cartlon maldives")
-        return fuzzy ? fuzzyMatch(textOf(h), q) : textOf(h).toLowerCase().includes(q);
+        return fuzzy ? fuzzyMatch(textOf(h), q) : startsAWord(textOf(h).toLowerCase(), q);
       });
     const exact = pass(false);
     return (exact.length || !q ? exact : pass(true))
@@ -484,7 +490,7 @@ export function StayOddsHomeScreen() {
               }}
               numberOfLines={2}
             >
-              {h.location}, {h.country}
+              {[h.location, h.country].filter(Boolean).join(", ")}
               {h.brand ? ` · ${h.brand}` : ''}
             </Text>
           </View>

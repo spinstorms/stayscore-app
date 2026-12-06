@@ -46,6 +46,18 @@ export interface HotelMapProps {
   satellite?: boolean;
   /** which StayOdds pin to draw: our filmed stays (orange), every other hotel (teal), or saved (rose) */
   pinKind?: (h: Hotel) => PinKind;
+  /**
+   * How much of each edge our own panels cover (points): the side panel on iPad / open Duo, the bottom sheet on
+   * phones. flyToBounds / flyToHotel fit the place into the part of the map you can see, never under a panel.
+   */
+  coverInsets?: CoverInsets;
+}
+
+export interface CoverInsets {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
 }
 
 export function cameraFor(b: MapBounds) {
@@ -55,4 +67,39 @@ export function cameraFor(b: MapBounds) {
   // rough zoom from the region's size: world ~1.4, a country ~5, an island group ~7
   const zoom = Math.max(1.2, Math.min(9.5, Math.log2(360 / Math.max(span, 0.4)) - 0.4));
   return { coordinates: { latitude: lat, longitude: lng }, zoom };
+}
+
+// Web Mercator, 0..1 across the world (256-point tiles at zoom 0, as Apple and Google maps use)
+const mx = (lng: number) => (lng + 180) / 360;
+const my = (lat: number) => {
+  const r = (Math.max(-85, Math.min(85, lat)) * Math.PI) / 180;
+  return (1 - Math.log(Math.tan(Math.PI / 4 + r / 2)) / Math.PI) / 2;
+};
+const lngOf = (x: number) => x * 360 - 180;
+const latOf = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
+
+/**
+ * Camera that shows the whole of `b` inside the part of the map our panels leave open (Oliver, 6 Dec 2026: "Map of
+ * Bali" put Bali under the side panel). Falls back to cameraFor() when the map's size isn't known.
+ */
+export function cameraForView(b: MapBounds, w: number, h: number, cover?: CoverInsets, maxZoom = 15) {
+  if (!(w > 0 && h > 0)) return cameraFor(b);
+  const c = cover ?? { top: 0, right: 0, bottom: 0, left: 0 };
+  const visW = Math.max(120, w - c.left - c.right);
+  const visH = Math.max(120, h - c.top - c.bottom);
+  const dx = Math.max(1e-6, Math.abs(mx(b.maxLng) - mx(b.minLng)));
+  const dy = Math.max(1e-6, Math.abs(my(b.minLat) - my(b.maxLat)));
+  // 88% of the open area, so the edge hotels aren't flush against a panel
+  const zoom = Math.max(1.2, Math.min(maxZoom, Math.log2(Math.min((visW * 0.88) / (dx * 256), (visH * 0.88) / (dy * 256)))));
+  return shiftForCover((b.minLat + b.maxLat) / 2, (b.minLng + b.maxLng) / 2, zoom, cover);
+}
+
+/** Camera centre that puts (lat, lng) in the middle of the open part of the map at this zoom. */
+export function shiftForCover(lat: number, lng: number, zoom: number, cover?: CoverInsets) {
+  const c = cover ?? { top: 0, right: 0, bottom: 0, left: 0 };
+  const world = 256 * Math.pow(2, zoom);
+  // the open area's centre sits (left-right)/2 right of and (top-bottom)/2 below the map's centre
+  const x = mx(lng) - (c.left - c.right) / 2 / world;
+  const y = my(lat) - (c.top - c.bottom) / 2 / world;
+  return { coordinates: { latitude: latOf(Math.max(0.001, Math.min(0.999, y))), longitude: lngOf(((x % 1) + 1) % 1) }, zoom };
 }

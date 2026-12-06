@@ -9,10 +9,21 @@ import { collectionPhoto, useCollections } from '../lib/collections';
 import { computeStayOdds } from '../lib/scoring';
 import { useStayOdds } from '../lib/store';
 import type { Hotel } from '../lib/types';
+import { useThemeColors } from '../lib/theme';
 
 /** stayodds.com/collections/ in the app: overwater villas, safari lodges, ski hotels... best StayOdds score first. */
 export default function CollectionsScreen() {
   const router = useRouter();
+  // follows Light/Dark like every other screen (Oliver 6 Dec: a light page between dark bars in Dark Mode)
+  const { isDark, colors } = useThemeColors();
+  const th = {
+    screen: { backgroundColor: colors.bgCanvas },
+    h1: { color: colors.inkPrimary },
+    sub: { color: colors.inkSecondary },
+    tab: isDark ? { backgroundColor: colors.unchartedTint, borderColor: colors.unchartedBorder } : null,
+    tabText: isDark ? { color: '#FFB08A' } : null,
+    foot: { color: colors.inkMuted },
+  };
   const params = useLocalSearchParams<{ c?: string }>();
   const { hotels } = useStayOdds();
   const collections = useCollections();
@@ -66,16 +77,16 @@ export default function CollectionsScreen() {
   const header = (
     <View style={styles.head}>
       <Text style={styles.kicker}>COLLECTIONS</Text>
-      <Text style={styles.h1}>{def?.title ?? 'Collections'}</Text>
+      <Text style={[styles.h1, th.h1]}>{def?.title ?? 'Collections'}</Text>
       {def ? (
-        <Text style={styles.sub}>
+        <Text style={[styles.sub, th.sub]}>
           {def.sub} {rows.length} hotels.
         </Text>
       ) : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
         {collections.map((c) => (
-          <Pressable accessibilityRole="button" key={c.slug} onPress={() => setActive(c.slug)} style={[styles.tab, active === c.slug && styles.tabOn]}>
-            <Text style={[styles.tabText, active === c.slug && styles.tabTextOn]}>{c.short}</Text>
+          <Pressable accessibilityRole="button" key={c.slug} onPress={() => setActive(c.slug)} style={[styles.tab, th.tab, active === c.slug && styles.tabOn]}>
+            <Text style={[styles.tabText, th.tabText, active === c.slug && styles.tabTextOn]}>{c.short}</Text>
           </Pressable>
         ))}
       </ScrollView>
@@ -85,7 +96,7 @@ export default function CollectionsScreen() {
   return (
     <FlatList
       key={`cols-${cols}`}
-      style={styles.screen}
+      style={[styles.screen, th.screen]}
       onLayout={(e) => {
         const w = Math.round(e.nativeEvent.layout.width);
         if (w > 0 && Math.abs(w - listW) > 1) setListW(w);
@@ -98,7 +109,7 @@ export default function CollectionsScreen() {
       renderItem={renderItem}
       ListHeaderComponent={header}
       ListFooterComponent={
-        <Text style={styles.foot}>
+        <Text style={[styles.foot, th.foot]}>
           Ranked by StayOdds score: verified guests, published critics and our own filmed stays. A hotel is listed when its own
           description or location places it in this collection.
         </Text>

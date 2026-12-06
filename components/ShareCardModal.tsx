@@ -312,7 +312,7 @@ export function ShareCardModal(props: ShareCardModalProps) {
               {hotel.name}
             </Text>
             <Text style={styles.cardHotelLoc} numberOfLines={1}>
-              {hotel.location}, {hotel.country}
+              {[hotel.location, hotel.country].filter(Boolean).join(", ")}
               {hotel.brand ? ` • ${hotel.brand}` : ''}
             </Text>
           </View>
@@ -412,7 +412,7 @@ export function ShareCardModal(props: ShareCardModalProps) {
                 {hotel.name}
               </Text>
               <Text style={styles.cardHotelLoc} numberOfLines={1}>
-                {hotel.location}, {hotel.country}
+                {[hotel.location, hotel.country].filter(Boolean).join(", ")}
                 {hotel.brand ? ` • ${hotel.brand}` : ''}
               </Text>
             </View>

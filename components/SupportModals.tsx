@@ -3,12 +3,24 @@ import React, { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../lib/TText';
 import { BRAND } from '../lib/brand';
-import { Colors } from '../lib/theme';
+import { Colors, useThemeColors } from '../lib/theme';
 import { t } from '../lib/i18n';
 
 /** Open "Suggest a hotel" or "Send feedback" from anywhere (tour, Home, Guide, Explore). */
 type SupportKind = 'hotel' | 'feedback';
 const supportListeners = new Set<(k: SupportKind) => void>();
+/** Dark Mode colours for these forms (they were always white, even in Dark Mode). */
+function useFormDark() {
+  const { isDark, colors: c } = useThemeColors();
+  if (!isDark) return null;
+  return {
+    card: { backgroundColor: c.bgWhite },
+    ink: { color: c.inkPrimary },
+    input: { backgroundColor: c.charcoalCard, borderColor: c.border, color: c.inkPrimary },
+    choice: { backgroundColor: c.charcoalCard, borderColor: c.border },
+  };
+}
+
 export function openSuggestHotel() {
   supportListeners.forEach((l) => l('hotel'));
 }
@@ -39,6 +51,7 @@ interface RequestResortModalProps {
 }
 
 export function RequestResortModal({ visible, onClose }: RequestResortModalProps) {
+  const dk = useFormDark();
   const [resortName, setResortName] = useState('');
   const [destination, setDestination] = useState('');
   const [compareNote, setCompareNote] = useState('');
@@ -99,7 +112,7 @@ export function RequestResortModal({ visible, onClose }: RequestResortModalProps
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.backdrop}
       >
-        <View style={styles.card}>
+        <View style={[styles.card, dk?.card]}>
           <View style={styles.head}>
             <View style={{ flex: 1 }}>
               <Text style={styles.title}>{t('Suggest a hotel')}</Text>
@@ -125,27 +138,27 @@ export function RequestResortModal({ visible, onClose }: RequestResortModalProps
             </View>
           ) : (
             <View style={styles.body}>
-              <Text style={styles.label}>Resort Name *</Text>
+              <Text style={[styles.label, dk?.ink]}>Resort Name *</Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, dk?.input]}
                 value={resortName}
                 onChangeText={setResortName}
                 placeholder="e.g. Amanpulo, Soneva Secret..."
                 placeholderTextColor={Colors.inkMuted}
               />
 
-              <Text style={styles.label}>Country / Destination *</Text>
+              <Text style={[styles.label, dk?.ink]}>Country / Destination *</Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, dk?.input]}
                 value={destination}
                 onChangeText={setDestination}
                 placeholder="e.g. Philippines, Maldives, Amalfi Coast..."
                 placeholderTextColor={Colors.inkMuted}
               />
 
-              <Text style={styles.label}>Comparing it against another hotel? (Optional)</Text>
+              <Text style={[styles.label, dk?.ink]}>Comparing it against another hotel? (Optional)</Text>
               <TextInput
-                style={[styles.input, styles.textArea]}
+                style={[styles.input, dk?.input, styles.textArea]}
                 value={compareNote}
                 onChangeText={setCompareNote}
                 placeholder="Optional note..."
@@ -180,6 +193,7 @@ interface QuickFeedbackModalProps {
 }
 
 export function QuickFeedbackModal({ visible, onClose }: QuickFeedbackModalProps) {
+  const dk = useFormDark();
   const [useful, setUseful] = useState<'Feature idea' | "Something's wrong" | 'Other' | null>(null);
   const [comment, setComment] = useState('');
   const [email, setEmail] = useState('');
@@ -243,7 +257,7 @@ export function QuickFeedbackModal({ visible, onClose }: QuickFeedbackModalProps
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.backdrop}
       >
-        <View style={styles.card}>
+        <View style={[styles.card, dk?.card]}>
           <View style={styles.head}>
             <View style={{ flex: 1 }}>
               <Text style={styles.title}>{t('Send feedback')}</Text>
@@ -266,38 +280,38 @@ export function QuickFeedbackModal({ visible, onClose }: QuickFeedbackModalProps
             </View>
           ) : (
             <View style={styles.body}>
-              <Text style={styles.label}>{t('What is it about?')}</Text>
+              <Text style={[styles.label, dk?.ink]}>{t('What is it about?')}</Text>
               <View style={[styles.choiceRow, { flexWrap: 'wrap' }]}>
                 {(['Feature idea', "Something's wrong", 'Other'] as const).map((opt) => (
                   <Pressable accessibilityRole="button"
                     key={opt}
                     onPress={() => setUseful(opt)}
-                    style={[styles.choiceBtn, useful === opt && styles.choiceBtnActive]}
+                    style={[styles.choiceBtn, dk?.choice, useful === opt && styles.choiceBtnActive]}
                   >
                     <Ionicons
                       name={opt === 'Feature idea' ? 'bulb-outline' : opt === 'Other' ? 'chatbubble-outline' : 'bug-outline'}
                       size={16}
                       color={useful === opt ? '#FFFFFF' : Colors.inkPrimary}
                     />
-                    <Text style={[styles.choiceText, useful === opt && styles.choiceTextActive]}>
+                    <Text style={[styles.choiceText, dk?.ink, useful === opt && styles.choiceTextActive]}>
                       {t(opt)}
                     </Text>
                   </Pressable>
                 ))}
               </View>
 
-              <Text style={styles.label}>{t('Tell us more')}</Text>
+              <Text style={[styles.label, dk?.ink]}>{t('Tell us more')}</Text>
               <TextInput
-                style={[styles.input, styles.textArea]}
+                style={[styles.input, dk?.input, styles.textArea]}
                 value={comment}
                 onChangeText={setComment}
                 placeholder={t('e.g. "Show home time next to flight arrivals"')}
                 placeholderTextColor={Colors.inkMuted}
                 multiline
               />
-              <Text style={styles.label}>{t('Your email (optional, if you would like a reply)')}</Text>
+              <Text style={[styles.label, dk?.ink]}>{t('Your email (optional, if you would like a reply)')}</Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, dk?.input]}
                 value={email}
                 onChangeText={setEmail}
                 placeholder="you@example.com"

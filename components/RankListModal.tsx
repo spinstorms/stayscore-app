@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
 
-import { Colors } from '../lib/theme';
+import { Colors, useThemeColors } from '../lib/theme';
 import { t } from '../lib/i18n';
 import { useSheetTop } from '../lib/useSheetTop';
 
@@ -45,6 +45,19 @@ export function RankListModal({
   onOpenHotel: (id: string) => void;
 }) {
   const [d, setD] = useState<{ title: string; rows: Row[] } | null>(null);
+  // follows Light/Dark like the rest of the app
+  const { isDark, colors: c } = useThemeColors();
+  const dk = isDark
+    ? {
+        sheet: { backgroundColor: c.bgCanvas },
+        head: { borderColor: c.border },
+        ink: { color: c.inkPrimary },
+        muted: { color: c.inkMuted },
+        x: { backgroundColor: c.charcoalCard },
+        me: { backgroundColor: c.unchartedTint },
+        bar: { backgroundColor: c.border },
+      }
+    : null;
   const [failed, setFailed] = useState(false);
   const sheetTop = useSheetTop();
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -64,14 +77,14 @@ export function RankListModal({
   const lo = d ? Math.min(...d.rows.map((r) => r.g)) - 2 : 0;
   return (
     <Modal visible={!!listKey} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <View style={[styles.sheet, sheetTop ? { paddingTop: sheetTop } : null]}>
-        <View style={styles.head}>
+      <View style={[styles.sheet, dk?.sheet, sheetTop ? { paddingTop: sheetTop } : null]}>
+        <View style={[styles.head, dk?.head]}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>{d ? t(d.title) : failed ? t('Couldn’t load this list') : ''}</Text>
-            {d ? <Text style={styles.sub}>{d.rows.length} {t('hotels ranked by guest score (20+ reviews)')}</Text> : null}
+            <Text style={[styles.title, dk?.ink]}>{d ? t(d.title) : failed ? t('Couldn’t load this list') : ''}</Text>
+            {d ? <Text style={[styles.sub, dk?.muted]}>{d.rows.length} {t('hotels ranked by guest score (20+ reviews)')}</Text> : null}
           </View>
-          <Pressable onPress={onClose} style={styles.x} accessibilityRole="button" accessibilityLabel={t('Close')}>
-            <Ionicons name="close" size={22} color={Colors.inkPrimary} />
+          <Pressable onPress={onClose} style={[styles.x, dk?.x]} accessibilityRole="button" accessibilityLabel={t('Close')}>
+            <Ionicons name="close" size={22} color={isDark ? c.inkPrimary : Colors.inkPrimary} />
           </Pressable>
         </View>
         {!d && !failed ? <ActivityIndicator style={{ marginTop: 30 }} color={Colors.accent} /> : null}
@@ -87,23 +100,23 @@ export function RankListModal({
                   onClose();
                   onOpenHotel(r.id);
                 }}
-                style={[styles.row, mine && styles.rowMe]}
+                style={[styles.row, mine && styles.rowMe, mine && dk?.me]}
               >
-                <Text style={styles.rank}>{i + 1}</Text>
+                <Text style={[styles.rank, dk?.muted]}>{i + 1}</Text>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={[styles.name, !mine && { color: Colors.accentDark }]} numberOfLines={2}>
+                  <Text style={[styles.name, dk?.ink, !mine && { color: isDark ? c.accentDark : Colors.accentDark }]} numberOfLines={2}>
                     {r.name}
                   </Text>
-                  <Text style={styles.meta}>
+                  <Text style={[styles.meta, dk?.muted]}>
                     {r.where} · {fmtNum(r.rc)} {t('reviews')}
                     {r.gbp ? ` · ${t('from')} £${fmtNum(r.gbp)}` : ''}
                     {mine ? ` · ${t('this hotel')}` : ''}
                   </Text>
                 </View>
-                <View style={styles.bar}>
+                <View style={[styles.bar, dk?.bar]}>
                   <View style={[styles.barFill, { width: `${w}%` }]} />
                 </View>
-                <Text style={styles.score}>{r.g}</Text>
+                <Text style={[styles.score, dk?.ink]}>{r.g}</Text>
               </Pressable>
             );
           })}

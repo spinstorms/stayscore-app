@@ -29,7 +29,7 @@ import {
 } from '../lib/tripExport';
 import { DateRangePicker } from './DateRangePicker';
 import { LivePriceBreakdown } from './LivePriceBreakdown';
-import { Colors } from '../lib/theme';
+import { Colors, useThemeColors } from '../lib/theme';
 import { routes } from '../lib/nav';
 import { t } from '../lib/i18n';
 import { addPriceWatch, removePriceWatch, usePriceWatches, watchKey } from '../lib/priceWatch';
@@ -61,6 +61,19 @@ export function WhenBox({
   /** turns on the "alert me if the price drops" switch */
   hotelId?: string;
 }) {
+  // follows Light/Dark (white chips and pale green boxes looked out of place in Dark Mode)
+  const { isDark, colors: c } = useThemeColors();
+  const dk = isDark
+    ? {
+        ink: { color: c.inkPrimary },
+        ink2: { color: c.inkSecondary },
+        muted: { color: c.inkMuted },
+        chip: { backgroundColor: c.charcoalCard, borderColor: c.border },
+        live: { backgroundColor: '#12291C' },
+        green: { color: '#4ADE80' },
+        greenMuted: { color: '#A7C9B1' },
+      }
+    : null;
   const router = useRouter();
   const quick = useMemo(() => quickDates(), []);
   const [dates, setDates] = useState<TripDates>(() => {
@@ -155,20 +168,20 @@ export function WhenBox({
   return (
     <View style={styles.box}>
       <View style={styles.head}>
-        <Text style={styles.title}>{t("When are you going?")}</Text>
-        {label ? <Text style={styles.picked}>{label}</Text> : null}
+        <Text style={[styles.title, dk?.ink]}>{t("When are you going?")}</Text>
+        {label ? <Text style={[styles.picked, dk?.green]}>{label}</Text> : null}
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickRow}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('Pick your own dates')}
           onPress={() => setPickerOpen(true)}
-          style={[styles.chip, isCustom && styles.chipOn]}
+          style={[styles.chip, dk?.chip, isCustom && styles.chipOn]}
         >
-          <Text style={[styles.chipLabel, isCustom && styles.chipLabelOn]}>
+          <Text style={[styles.chipLabel, dk?.ink, isCustom && styles.chipLabelOn]}>
             <Ionicons name="calendar-outline" size={13} /> {t('Your dates')}
           </Text>
-          <Text style={[styles.chipDates, isCustom && styles.chipDatesOn]}>
+          <Text style={[styles.chipDates, dk?.muted, isCustom && styles.chipDatesOn]}>
             {isCustom ? `${shortDate(dates.checkin)} – ${shortDate(dates.checkout)}` : t('Pick any dates')}
           </Text>
         </Pressable>
@@ -180,10 +193,10 @@ export function WhenBox({
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
               onPress={() => update({ checkin: q.checkin, checkout: q.checkout, adults: dates.adults })}
-              style={[styles.chip, on && styles.chipOn]}
+              style={[styles.chip, dk?.chip, on && styles.chipOn]}
             >
-              <Text style={[styles.chipLabel, on && styles.chipLabelOn]}>{q.label}</Text>
-              <Text style={[styles.chipDates, on && styles.chipDatesOn]}>
+              <Text style={[styles.chipLabel, dk?.ink, on && styles.chipLabelOn]}>{q.label}</Text>
+              <Text style={[styles.chipDates, dk?.muted, on && styles.chipDatesOn]}>
                 {shortDate(q.checkin)} – {shortDate(q.checkout)}
               </Text>
             </Pressable>
@@ -191,21 +204,21 @@ export function WhenBox({
         })}
       </ScrollView>
       <View style={styles.adultsRow}>
-        <Text style={styles.adultsLabel}>{t("Adults")}</Text>
+        <Text style={[styles.adultsLabel, dk?.ink2]}>{t("Adults")}</Text>
         <Pressable accessibilityRole="button"
           accessibilityLabel="Fewer adults"
           hitSlop={8}
           onPress={() => update({ ...dates, adults: Math.max(1, dates.adults - 1) })}
-          style={styles.stepBtn}
+          style={[styles.stepBtn, dk?.chip]}
         >
           <Ionicons name="remove" size={16} color={Colors.navy} />
         </Pressable>
-        <Text style={styles.adultsValue}>{dates.adults}</Text>
+        <Text style={[styles.adultsValue, dk?.ink]}>{dates.adults}</Text>
         <Pressable accessibilityRole="button"
           accessibilityLabel="More adults"
           hitSlop={8}
           onPress={() => update({ ...dates, adults: Math.min(8, dates.adults + 1) })}
-          style={styles.stepBtn}
+          style={[styles.stepBtn, dk?.chip]}
         >
           <Ionicons name="add" size={16} color={Colors.navy} />
         </Pressable>
@@ -217,12 +230,12 @@ export function WhenBox({
         // say what happens: live rooms and rates show right here once dates are picked (for hotels with live prices);
         // otherwise the partner buttons below are the way to see prices
         <Pressable
-          style={styles.liveBox}
+          style={[styles.liveBox, dk?.live]}
           onPress={() => setPickerOpen(true)}
           accessibilityRole="button"
           accessibilityLabel={nuiteeHotelId ? t('Pick dates to see live prices here') : t('Pick dates')}
         >
-          <Text style={styles.liveMuted}>
+          <Text style={[styles.liveMuted, dk?.greenMuted]}>
             {nuiteeHotelId
               ? t('Live prices: pick your dates above and today\'s rooms and rates appear right here.')
               : t('Live prices aren\'t available for this hotel yet. Pick dates and the buttons below open the partner sites on those dates.')}
@@ -230,9 +243,9 @@ export function WhenBox({
         </Pressable>
       ) : null}
       {nuiteeHotelId && picked ? (
-        <View style={styles.liveBox} accessibilityLiveRegion="polite">
+        <View style={[styles.liveBox, dk?.live]} accessibilityLiveRegion="polite">
           {live.state === 'loading' ? (
-            <Text style={styles.liveMuted}>{t('Checking live prices')}</Text>
+            <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('Checking live prices')}</Text>
           ) : live.state === 'ok' && live.rate ? (
             <>
               <LivePriceBreakdown
@@ -249,7 +262,7 @@ export function WhenBox({
                   accessibilityLabel={t('Alert me if this price drops')}
                 >
                   <Ionicons name={watching ? 'notifications' : 'notifications-outline'} size={17} color={watching ? '#FFFFFF' : '#166534'} />
-                  <Text style={[styles.watchText, watching && { color: '#FFFFFF' }]}>
+                  <Text style={[styles.watchText, dk?.green, watching && { color: '#FFFFFF' }]}>
                     {watching
                       ? watching.lastTotal < watching.startTotal
                         ? `${t('Price alert on')} · ${t('down from')} ${money(watching.startTotal)}`
@@ -260,7 +273,7 @@ export function WhenBox({
               ) : null}
             </>
           ) : live.state === 'none' ? (
-            <Text style={styles.liveMuted}>{t('No live rooms returned for these dates. Try other dates or check prices below.')}</Text>
+            <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('No live rooms returned for these dates. Try other dates or check prices below.')}</Text>
           ) : null}
         </View>
       ) : null}
@@ -285,7 +298,7 @@ export function WhenBox({
       ) : null}
       {hotelName ? (
         <View style={{ gap: 6 }}>
-          <Text style={styles.adultsLabel}>{t('Or see rooms on')}</Text>
+          <Text style={[styles.adultsLabel, dk?.ink2]}>{t('Or see rooms on')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {bookingOptions(hotelName, (searchQuery || '').replace(hotelName, '').replace(/^,\s*/, ''), brand || '', dates)
               .filter((o) => !url.includes(o.url.split('/')[2] || '@'))
@@ -297,11 +310,11 @@ export function WhenBox({
                   accessibilityRole="link"
                   accessibilityLabel={`${t('See rooms on')} ${o.label}`}
                 >
-                  <Text style={styles.altBtnText}>{o.label} ↗</Text>
+                  <Text style={[styles.altBtnText, dk?.green]}>{o.label} ↗</Text>
                 </Pressable>
               ))}
           </View>
-          <Text style={styles.liveMuted}>
+          <Text style={[styles.liveMuted, dk?.greenMuted]}>
             {t('Each site has its own rooms: if one is sold out for your dates, another may still have them.')}
           </Text>
         </View>

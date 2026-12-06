@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
+import { useThemeColors } from '../lib/theme';
 import { openExternalUrl } from '../lib/api';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import {
@@ -26,6 +27,11 @@ import { routes } from '../lib/nav';
 
 export default function AwardListsScreen() {
   const router = useRouter();
+  // follows Light/Dark (Oliver 6 Dec: every screen must match the phone's mode)
+  const { isDark, colors } = useThemeColors();
+  const card = isDark ? { backgroundColor: colors.unchartedTint, borderColor: colors.unchartedBorder } : null;
+  const ink = { color: colors.inkPrimary };
+  const ink2 = { color: colors.inkSecondary };
   const params = useLocalSearchParams<{ list?: string }>();
   const { hotels } = useStayOdds();
   const initial = (AWARD_LISTS.find((l) => l.id === params.list)?.id || 'w50') as AwardListId;
@@ -46,15 +52,15 @@ export default function AwardListsScreen() {
     const ll = active === 'laliste' ? laListeScore(item) : null;
     const rankNum = active === 'w50' ? w50Rank(item) : active === 'tl100' ? tlRank(item) : index + 1;
     return (
-      <Pressable accessibilityRole="button" style={styles.row} onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: item.id } })}>
+      <Pressable accessibilityRole="button" style={[styles.row, card]} onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: item.id } })}>
         <Text style={styles.rank}>{rankNum}</Text>
         <Image source={resolveHotelPhotoSource(item.id, item.thumbnail)} style={styles.thumb} contentFit="cover" cachePolicy="memory-disk" />
         <View style={styles.rowBody}>
-          <Text style={styles.name} numberOfLines={2}>
+          <Text style={[styles.name, ink]} numberOfLines={2}>
             {item.name}
           </Text>
-          <Text style={styles.meta} numberOfLines={1}>
-            {item.location}, {item.country}
+          <Text style={[styles.meta, ink2]} numberOfLines={1}>
+            {[item.location, item.country].filter(Boolean).join(", ")}
           </Text>
         </View>
         <View style={styles.scoreBox}>
@@ -97,17 +103,17 @@ export default function AwardListsScreen() {
   );
 
   const footer = (
-    <View style={styles.about}>
-      <Text style={styles.aboutTitle}>{explainer.title}</Text>
-      <Text style={styles.aboutBody}>{explainer.body}</Text>
+    <View style={[styles.about, card]}>
+      <Text style={[styles.aboutTitle, ink]}>{explainer.title}</Text>
+      <Text style={[styles.aboutBody, ink2]}>{explainer.body}</Text>
       {'levels' in explainer
         ? (explainer as typeof MICHELIN_EXPLAINER).levels.map((l) => (
-            <Text key={l} style={styles.aboutBullet}>
+            <Text key={l} style={[styles.aboutBullet, ink]}>
               • {l}
             </Text>
           ))
         : null}
-      {'footer' in explainer ? <Text style={styles.aboutBody}>{(explainer as typeof MICHELIN_EXPLAINER).footer}</Text> : null}
+      {'footer' in explainer ? <Text style={[styles.aboutBody, ink2]}>{(explainer as typeof MICHELIN_EXPLAINER).footer}</Text> : null}
       <Pressable accessibilityRole="button" onPress={() => openExternalUrl(explainer.sourceUrl)}>
         <Text style={styles.source}>Source ↗</Text>
       </Pressable>
@@ -116,7 +122,7 @@ export default function AwardListsScreen() {
 
   return (
     <FlatList
-      style={styles.screen}
+      style={[styles.screen, { backgroundColor: colors.bgCanvas }]}
       contentContainerStyle={styles.content}
       data={rows}
       keyExtractor={(h) => h.id}

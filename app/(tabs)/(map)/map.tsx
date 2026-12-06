@@ -39,7 +39,7 @@ import { loadGuestRanks } from '../../../lib/ranks';
 import { computeStayOdds, getTonePalette, isVisitedProperty } from '../../../lib/scoring';
 import { useStayOdds } from '../../../lib/store';
 import { resolveHotelPhotoSource } from '../../../lib/bundledMedia';
-import { Colors, Fonts } from '../../../lib/theme';
+import { Colors, Fonts, useThemeColors } from '../../../lib/theme';
 import type { Hotel } from '../../../lib/types';
 import { setMapBottomInset } from '../../../lib/widgetSync';
 
@@ -389,6 +389,22 @@ export function WorldMapScreen() {
   const programmaticScrollAt = useRef(0);
   // N39: the trip map shares the native inset, so send ours again whenever Explore comes back into view
   const mapInsetRef = useRef(0);
+  // how much of the map's bottom the stays sheet covers (phones), so fly-tos land above it
+  const [sheetCover, setSheetCover] = useState(0);
+  // the hotel card follows Light/Dark (Oliver 6 Dec: a white card in Dark Mode didn't match)
+  const { isDark: darkUi } = useThemeColors();
+  const cardTheme = darkUi
+    ? {
+        card: { backgroundColor: '#1E1C1A' },
+        thumb: { backgroundColor: '#262320' },
+        title: { color: '#F5F2EC' },
+        loc: { color: '#C2B9AD' },
+        btn: { backgroundColor: '#262320', borderColor: '#3B3631' },
+        btnText: { color: '#F5F2EC' },
+        saved: { backgroundColor: '#3A1820' },
+        icon: '#F5F2EC',
+      }
+    : { card: null, thumb: null, title: null, loc: null, btn: null, btnText: null, saved: null, icon: '#1B1A17' };
   useFocusEffect(
     useCallback(() => {
       if (mapInsetRef.current > 0) setMapBottomInset(mapInsetRef.current);
@@ -789,6 +805,7 @@ export function WorldMapScreen() {
       <View
         style={[
           styles.selectedCard,
+          cardTheme.card,
           cardWidth ? { width: cardWidth } : null,
           isActive && styles.selectedCardActive,
         ]}
@@ -798,7 +815,7 @@ export function WorldMapScreen() {
           onPress={() => handleSelectById(hotel.id, true, false)}
           accessibilityLabel={`Fly to ${hotel.name}`}
         >
-          <Image source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail)} style={styles.selectedThumb} contentFit="cover" cachePolicy="memory-disk" />
+          <Image source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail)} style={[styles.selectedThumb, cardTheme.thumb]} contentFit="cover" cachePolicy="memory-disk" />
           <View style={{ flex: 1 }}>
             <View style={styles.bedBadgeRow}>
               <View
@@ -817,11 +834,11 @@ export function WorldMapScreen() {
               </Text>
             </View>
 
-            <Text style={styles.selectedTitle}>
+            <Text style={[styles.selectedTitle, cardTheme.title]}>
               {hotel.name}
             </Text>
-            <Text style={styles.selectedLoc} numberOfLines={2}>
-              {hotel.location}, {hotel.country}
+            <Text style={[styles.selectedLoc, cardTheme.loc]} numberOfLines={2}>
+              {[hotel.location, hotel.country].filter(Boolean).join(", ")}
             </Text>
           </View>
 
@@ -847,37 +864,37 @@ export function WorldMapScreen() {
           </Pressable>
 
           <Pressable accessibilityRole="button"
-            style={[styles.secondaryBtn, grow]}
+            style={[styles.secondaryBtn, cardTheme.btn, grow]}
             accessibilityLabel={
               process.env.EXPO_OS === 'ios' ? 'Open in Apple Maps' : 'Open in Google Maps'
             }
             onPress={() => openInMaps(hotel)}
           >
-            <Ionicons name="navigate-outline" size={14} color="#1B1A17" />
-            <Text style={styles.secondaryBtnText}>{t('Maps')}</Text>
+            <Ionicons name="navigate-outline" size={14} color={cardTheme.icon} />
+            <Text style={[styles.secondaryBtnText, cardTheme.btnText]}>{t('Maps')}</Text>
           </Pressable>
 
           <Pressable accessibilityRole="button"
-            style={[styles.secondaryBtn, grow]}
+            style={[styles.secondaryBtn, cardTheme.btn, grow]}
             onPress={() => {
               lightImpact();
               pushToCompare(hotel.id);
               router.push('/compare');
             }}
           >
-            <Ionicons name="git-compare-outline" size={14} color="#1B1A17" />
-            <Text style={styles.secondaryBtnText}>VS</Text>
+            <Ionicons name="git-compare-outline" size={14} color={cardTheme.icon} />
+            <Text style={[styles.secondaryBtnText, cardTheme.btnText]}>VS</Text>
           </Pressable>
 
           <Pressable accessibilityRole="button"
-            style={[styles.secondaryBtn, grow, saved && styles.savedBtnActive]}
+            style={[styles.secondaryBtn, cardTheme.btn, grow, saved && styles.savedBtnActive, saved && cardTheme.saved]}
             onPress={() => handleSavePress(hotel)}
             accessibilityLabel={saved ? 'Manage saved trips' : 'Save hotel'}
           >
             <Ionicons
               name={saved ? 'heart' : 'heart-outline'}
               size={15}
-              color={saved ? '#E11D48' : '#1B1A17'}
+              color={saved ? '#E11D48' : cardTheme.icon}
             />
           </Pressable>
         </View>
@@ -960,7 +977,7 @@ export function WorldMapScreen() {
                 {hotel.name}
               </Text>
               <Text style={styles.stayRowSub} numberOfLines={2}>
-                {hotel.location}, {hotel.country}
+                {[hotel.location, hotel.country].filter(Boolean).join(", ")}
                 {hotel.brand ? ` • ${hotel.brand}` : ''}
               </Text>
             </View>
@@ -974,6 +991,16 @@ export function WorldMapScreen() {
       })}
     </ScrollView>
   );
+
+  // The part of the map our own panels cover, so "Map of Bali", hotel taps and trip fits land in the open part
+  // (Oliver, 6 Dec 2026: Bali sat under the side panel). iPad / open Duo: the side panel on the left;
+  // phones: the stays sheet at the bottom (or the left dock in landscape); always the top bar and the right rail.
+  const coverInsets = {
+    top: topOffset + (isSplitScreen ? 0 : 56),
+    right: rightInset,
+    bottom: isSplitScreen || shortLandscape ? Math.max(insets.bottom, 14) + 8 : sheetVisible ? Math.max(sheetCover, 0) : Math.max(insets.bottom, 14) + 60,
+    left: isSplitScreen ? (sheetVisible ? leftInset + 344 + 12 : leftInset) : shortLandscape && sheetVisible ? leftInset + DOCK_W + 12 : leftInset,
+  };
 
   const mapCanvas = (
     <View style={StyleSheet.absoluteFill}>
@@ -995,6 +1022,7 @@ export function WorldMapScreen() {
           mapStyle={mapStyle}
           pinKind={pinKind}
           showUserLocation={showUserLocation}
+          coverInsets={coverInsets}
         />
       ) : (
         <DotMap
@@ -1216,7 +1244,7 @@ export function WorldMapScreen() {
                               {h.name}
                             </Text>
                             <Text style={{ color: 'rgba(255,255,255,0.62)', fontSize: 11 }} numberOfLines={2}>
-                              {h.location}, {h.country}
+                              {[h.location, h.country].filter(Boolean).join(", ")}
                             </Text>
                           </View>
                           <View style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
@@ -1516,6 +1544,7 @@ export function WorldMapScreen() {
                 // N39: keep Apple's Maps logo + Legal link 10 pt above the sheet (native, next build).
                 mapInsetRef.current = winH - e.nativeEvent.layout.y + 10;
                 setMapBottomInset(mapInsetRef.current);
+                setSheetCover(Math.round(winH - e.nativeEvent.layout.y));
               }}
             >
               <View style={styles.sheetTopBar}>
@@ -1581,6 +1610,7 @@ export function WorldMapScreen() {
               onLayout={(e) => {
                 mapInsetRef.current = winH - e.nativeEvent.layout.y + 10;
                 setMapBottomInset(mapInsetRef.current);
+                setSheetCover(Math.round(winH - e.nativeEvent.layout.y));
               }}
               style={[styles.reopenTouchWrap, styles.reopenBottomPos, { bottom: mobileBottomOffset + 4 }]}
               onPress={() => {

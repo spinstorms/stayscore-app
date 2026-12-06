@@ -1100,7 +1100,7 @@ export function TripRouteMap({
                 {activeStop.name}
               </Text>
               <Text style={styles.tourSub} numberOfLines={1}>
-                {activeStop.location}, {activeStop.country}
+                {[activeStop.location, activeStop.country].filter(Boolean).join(", ")}
               </Text>
             </Pressable>
             {activeOdds != null ? (

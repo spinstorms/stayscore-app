@@ -249,7 +249,7 @@ function TripCardCanvas({
                   style={{ fontSize: (story ? 19 : wide ? 18 : 15) * u, color: C.sub, fontWeight: '600' }}
                   numberOfLines={1}
                 >
-                  {stop.hotel.location}, {stop.hotel.country}
+                  {[stop.hotel.location, stop.hotel.country].filter(Boolean).join(", ")}
                 </Text>
                 <Text
                   style={{ fontSize: (story ? 17 : wide ? 16 : 14) * u, color: C.deep, fontWeight: '800' }}

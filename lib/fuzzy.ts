@@ -40,7 +40,8 @@ export function fuzzyMatch(text: string, query: string): boolean {
   const q = normText(query);
   if (!q) return true;
   const t = normText(text);
-  if (t.includes(q) || t.replace(/ /g, '').includes(q.replace(/ /g, ''))) return true;
+  // from the start of a word only ("bali" must not find "jabali")
+  if (` ${t}`.includes(` ${q}`)) return true;
   const words = t.split(' ');
   return q.split(' ').every((tok) => {
     if (tok.length <= 2) return words.some((w) => w.startsWith(tok));

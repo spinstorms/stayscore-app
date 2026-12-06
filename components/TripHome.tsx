@@ -295,7 +295,7 @@ export function TripHome() {
             {h.name}
           </Text>
           <Text style={[styles.cardMeta, { color: colors.inkSecondary }]} numberOfLines={1}>
-            {h.location}, {h.country}
+            {[h.location, h.country].filter(Boolean).join(", ")}
           </Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 2 }}>
             <View style={{ backgroundColor: isDark ? '#332A24' : '#FFFFFF', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
@@ -1258,7 +1258,7 @@ export function TripHome() {
                                 {h.name}
                               </Text>
                               <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 11, fontWeight: '600' }} numberOfLines={1}>
-                                {h.location}, {h.country}
+                                {[h.location, h.country].filter(Boolean).join(", ")}
                               </Text>
                             </View>
                           </Pressable>

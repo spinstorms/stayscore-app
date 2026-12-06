@@ -59,7 +59,6 @@ export function suggestSearches(hotels: Hotel[], typed: string, max = 5): Sugges
     let s = -1;
     if (e.norm.startsWith(q)) s = 3;
     else if (e.words.some((w) => w.startsWith(q))) s = 2;
-    else if (q.length >= 4 && e.norm.includes(q)) s = 1;
     if (s < 0) continue;
     scored.push({ e, s });
   }
