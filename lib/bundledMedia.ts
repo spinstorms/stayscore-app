@@ -555,3 +555,20 @@ export function resolveHotelPhotoSource(hotelId: string | undefined | null, fall
   // no photo of its own anywhere: its country's (or region's) bundled photo, never a blank box
   return regionalPhotoForHotel(hotelId);
 }
+
+/**
+ * The sharpest photo we can show for a big tile (Score of the Day, hero cards): the bundled card photos are about
+ * 800 px wide, which looks soft across a whole iPhone (1,170 px). So the full-size photo from the hotel's own
+ * listing is drawn over the bundled one (shown at once, and kept if offline). Other sites' images, so no
+ * bandwidth of ours (Oliver 6 Dec: "Score of the Day on my iPhone is blurry").
+ */
+export function sharpHotelPhoto(
+  hotelId: string | undefined | null,
+  thumbnail?: string | null,
+  sharpUri?: string | null,
+): { source: ImageSource | number | undefined; placeholder: ImageSource | number | undefined } {
+  const local = hotelId ? CARD_PHOTO_ASSETS[hotelId] : undefined;
+  const remote = sharpUri || (thumbnail && /^https?:/.test(thumbnail) ? thumbnail : null);
+  if (local && remote) return { source: { uri: remote }, placeholder: local };
+  return { source: resolveHotelPhotoSource(hotelId, thumbnail), placeholder: undefined };
+}

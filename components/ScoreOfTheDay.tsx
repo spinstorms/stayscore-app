@@ -5,7 +5,8 @@ import { SmoothShade } from './SmoothShade';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
-import { resolveHotelPhotoSource } from '../lib/bundledMedia';
+import { resolveHotelPhotoSource, sharpHotelPhoto } from '../lib/bundledMedia';
+import { sharpPhotoUri } from '../lib/collections';
 import { fmtNum } from '../lib/format';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
@@ -97,7 +98,10 @@ export function ScoreOfTheDay({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h:
         ]}
       >
         <View style={{ height: 180 }}>
-          <ExpoImage source={resolveHotelPhotoSource(h.id, h.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+          {(() => {
+            const p = sharpHotelPhoto(h.id, h.thumbnail, sharpPhotoUri(h.id));
+            return <ExpoImage source={p.source} placeholder={p.placeholder} placeholderContentFit="cover" transition={0} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />;
+          })()}
           <View style={[styles.scorePill, { backgroundColor: android ? (isDark ? '#3B2A22' : '#FFDBC9') : '#FFFFFF', borderRadius: android ? 20 : 18 }]}>
             <Text style={[styles.scoreBig, { color: accent }]}>{odds}%</Text>
             <Text style={[styles.scoreTag, { color: android ? (isDark ? '#F5EDE2' : '#5C4033') : '#5E554B' }]}>STAYODDS</Text>
@@ -214,6 +218,7 @@ function PhotoShade() {
 function PhotoTile({
   gapHotel,
   photo,
+  photoPlaceholder,
   label,
   pct,
   caption,
@@ -229,6 +234,8 @@ function PhotoTile({
   /** grow taller than `height` to match the column beside it (iPad Home: no empty gap under the photo) */
   stretch?: boolean;
   photo: ReturnType<typeof resolveHotelPhotoSource>;
+  /** bundled photo shown at once while the sharp one loads */
+  photoPlaceholder?: ReturnType<typeof resolveHotelPhotoSource>;
   label: string;
   pct: number | null;
   caption: string;
@@ -255,7 +262,7 @@ function PhotoTile({
       android_ripple={{ color: 'rgba(255,255,255,0.12)' }}
       style={{ flex: 1, ...(stretch ? { minHeight: height } : { height }), borderRadius: Platform.OS === 'android' ? 28 : 24, overflow: 'hidden', backgroundColor: '#1D1916' }}
     >
-      {photo ? <ExpoImage source={photo} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
+      {photo ? <ExpoImage source={photo} placeholder={photoPlaceholder} placeholderContentFit="cover" transition={0} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
       <PhotoShade />
       <View style={{ position: 'absolute', left: 12, right: 12, top: 12 }}>
         {label ? (
@@ -326,7 +333,8 @@ export function SotdPhotoTile({ hotels, onOpenHotel, height = 250, stretch = fal
   return (
     <PhotoTile
       stretch={stretch}
-      photo={resolveHotelPhotoSource(sotd.h.id, sotd.h.thumbnail)}
+      photo={sharpHotelPhoto(sotd.h.id, sotd.h.thumbnail, sharpPhotoUri(sotd.h.id)).source}
+      photoPlaceholder={sharpHotelPhoto(sotd.h.id, sotd.h.thumbnail, sharpPhotoUri(sotd.h.id)).placeholder}
       label={hideLabel ? '' : t('SCORE OF THE DAY')}
       pct={sotd.odds}
       caption="STAYODDS"
@@ -363,7 +371,8 @@ export function TripPhotoTile({ hotels, trips, onOpenTrips, height = 250, skip =
   const when = days == null || days < 0 ? '' : ` · ${untilLabel(days)}`;
   return (
     <PhotoTile
-      photo={first ? resolveHotelPhotoSource(first.id, first.thumbnail) : undefined}
+      photo={first ? sharpHotelPhoto(first.id, first.thumbnail, sharpPhotoUri(first.id)).source : undefined}
+      photoPlaceholder={first ? sharpHotelPhoto(first.id, first.thumbnail, sharpPhotoUri(first.id)).placeholder : undefined}
       label={`${label ?? (trip.id === 'trip_showcase_asia_maldives' ? t('DEMO TRIP') : t('YOUR TRIP'))}${when}`}
       pct={tripScore}
       caption={t('TRIP')}
@@ -436,7 +445,8 @@ export function RecentPickTile({ hotels, recentIds, lastSearch, exclude = [], on
   const odds = computeStayOdds(pick.h).greatStayOdds;
   return (
     <PhotoTile
-      photo={resolveHotelPhotoSource(pick.h.id, pick.h.thumbnail)}
+      photo={sharpHotelPhoto(pick.h.id, pick.h.thumbnail, sharpPhotoUri(pick.h.id)).source}
+      photoPlaceholder={sharpHotelPhoto(pick.h.id, pick.h.thumbnail, sharpPhotoUri(pick.h.id)).placeholder}
       label={pick.label}
       pct={odds}
       caption="STAYODDS"
