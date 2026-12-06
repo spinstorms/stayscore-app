@@ -6,7 +6,7 @@ import { BrandPlate } from './BrandPlate';
 import { Image } from './SafeImage';
 import { SmoothShade } from './SmoothShade';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
-import { useCollections } from '../lib/collections';
+import { collectionPhoto, useCollections } from '../lib/collections';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { useThemeColors } from '../lib/theme';
@@ -61,7 +61,7 @@ export function CollectionsRow({ hotels, onDark = false, fit = false }: { hotels
       </View>
       <ScrollView horizontal scrollEnabled={!(fit && tileW * tiles.length + gap * (tiles.length - 1) <= w + 1)} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap }}>
         {tiles.map(({ c, top, count }) => {
-          const src = resolveHotelPhotoSource(top.id, top.thumbnail);
+          const src = collectionPhoto(top.id, top.thumbnail);
           return (
             <Pressable
               key={c.slug}

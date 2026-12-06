@@ -5,8 +5,7 @@ import { Text } from '../lib/TText';
 import { BrandPlate } from '../components/BrandPlate';
 import { SmoothShade } from '../components/SmoothShade';
 import { Image } from '../components/SafeImage';
-import { resolveHotelPhotoSource } from '../lib/bundledMedia';
-import { useCollections } from '../lib/collections';
+import { collectionPhoto, useCollections } from '../lib/collections';
 import { computeStayOdds } from '../lib/scoring';
 import { useStayOdds } from '../lib/store';
 import type { Hotel } from '../lib/types';
@@ -17,18 +16,22 @@ export default function CollectionsScreen() {
   const params = useLocalSearchParams<{ c?: string }>();
   const { hotels } = useStayOdds();
   const collections = useCollections();
-  const { width } = useWindowDimensions();
+  const { width: winW } = useWindowDimensions();
+  // the list's own width, not the window's: on the iPhone Duo the system controls sit in a column on the right,
+  // and cards sized to the whole window ran under them (Oliver 6 Dec)
+  const [listW, setListW] = useState(0);
+  const width = listW || winW;
   const [active, setActive] = useState<string>(params.c || collections[0]?.slug || 'overwater-villas');
   const def = collections.find((c) => c.slug === active) ?? collections[0];
   const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h])), [hotels]);
   const rows = useMemo(() => (def?.ids ?? []).map((id) => byId.get(id)).filter(Boolean) as Hotel[], [def, byId]);
   const cols = width >= 1100 ? 3 : width >= 700 ? 2 : 1;
   const gap = 14;
-  const cardW = (Math.min(width, 1400) - 32 - gap * (cols - 1)) / cols;
+  const cardW = Math.floor((Math.min(width, 1400) - 32 - gap * (cols - 1)) / cols);
 
   const renderItem = ({ item, index }: { item: Hotel; index: number }) => {
     const pct = computeStayOdds(item).greatStayOdds;
-    const src = resolveHotelPhotoSource(item.id, item.thumbnail);
+    const src = collectionPhoto(item.id, item.thumbnail);
     return (
       <Pressable
         style={[styles.card, { width: cardW, height: Math.round(cardW * (cols === 1 ? 0.7 : 0.75)) }]}
@@ -83,6 +86,10 @@ export default function CollectionsScreen() {
     <FlatList
       key={`cols-${cols}`}
       style={styles.screen}
+      onLayout={(e) => {
+        const w = Math.round(e.nativeEvent.layout.width);
+        if (w > 0 && Math.abs(w - listW) > 1) setListW(w);
+      }}
       contentContainerStyle={styles.content}
       data={rows}
       numColumns={cols}

@@ -258,3 +258,4 @@ Remove rating dates
 2026-12-06T00:36:34Z missing-ratings fill (Tripadvisor, Google, Trip.com, Booking.com, Tongcheng), Tongcheng site mark
 2026-12-06T00:59:55Z Oliver's 6 Dec data decisions (blank umbrella ratings, Kiri removed, renames)
 2026-12-06T01:00:21Z no guest rating for umbrella entries (reads site corrections)
+2026-12-06 01:10 Collections: cards fit the iPhone Duo (no cut-off edge); sharper photos (1500px+) on collection cards
