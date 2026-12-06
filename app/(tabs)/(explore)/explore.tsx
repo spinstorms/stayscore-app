@@ -2,7 +2,7 @@ import { fmtNum } from '../../../lib/format';
 import { fuzzyMatch } from '../../../lib/fuzzy';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image } from '../../../components/SafeImage';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../lib/TText';
@@ -206,10 +206,17 @@ export function StayOddsHomeScreen() {
         const ob = oddsOf(b);
         const tierRank = (o: ReturnType<typeof computeStayOdds>) =>
           o.firstHand ? 2 : o.visited ? 1 : 0;
-        if (tierRank(ob) !== tierRank(oa)) return tierRank(ob) - tierRank(oa);
+        // searching a place ("Singapore"): highest StayOdds first, nothing else (Oliver, 6 Dec 2026)
+        if (!q && tierRank(ob) !== tierRank(oa)) return tierRank(ob) - tierRank(oa);
         return (ob.greatStayOdds ?? -1) - (oa.greatStayOdds ?? -1) || a.name.localeCompare(b.name);
       });
   }, [scopedHotels, region, feature, selectedMonth, search]);
+
+  // a new search starts at the top of the list (it used to stay wherever you had scrolled to)
+  const listRef = useRef<FlatList<Hotel>>(null);
+  useEffect(() => {
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [search]);
 
   // "Map of Singapore": the area the current search covers, so the map can open straight on it (Oliver, 6 Dec 2026)
   const androidBarSpace = useAndroidBarSpace();
@@ -1473,6 +1480,7 @@ export function StayOddsHomeScreen() {
           ]}
         >
           <FlatList
+            ref={listRef}
             data={filtered}
             keyExtractor={(item) => item.id}
             renderItem={renderCard}
@@ -1619,6 +1627,7 @@ export function StayOddsHomeScreen() {
     <View style={[styles.screen, { backgroundColor: colors.sand }]}>
       {iosToolbar}
       <FlatList
+        ref={listRef}
         data={filtered}
         keyExtractor={(item) => item.id}
         renderItem={renderCard}
