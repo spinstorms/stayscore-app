@@ -59,9 +59,15 @@ async function loadContent(l: Lang) {
   }
   if (contentLang === l) return;
   try {
-    const res = await fetch(`https://stayodds.com/assets/i18n/${l}/hotels.json`);
+    // hotel text, plus the website's own wording (labels, templates, video titles), so translation fixes made
+    // for stayodds.com reach the app on the next launch without an app update
+    const [res, common] = await Promise.all([
+      fetch(`https://stayodds.com/assets/i18n/${l}/hotels.json`),
+      fetch(`https://stayodds.com/assets/i18n/${l}/common.json`).catch(() => null),
+    ]);
     if (!res.ok) return;
-    content = (await res.json()) as Record<string, string>;
+    const site = common && common.ok ? ((await common.json().catch(() => ({}))) as Record<string, string>) : {};
+    content = { ...site, ...((await res.json()) as Record<string, string>) };
     contentLang = l;
     listeners.forEach((f) => f(current));
   } catch {

@@ -277,3 +277,4 @@ Remove rating dates
 2026-12-06T13:26:26Z Home search: best score first, scrolls to the results, Map button; logo pins back to the plain image
 2026-12-06T13:32:33Z trip map logo pin: expo-image again + capture safety net
 2026-12-06T14:34:43Z predictive search suggestions (Explore + Home)
+2026-12-06T16:19:23Z translations: 40 more app labels in all 11 languages; app now also loads the website's wording so translation fixes arrive without an update
