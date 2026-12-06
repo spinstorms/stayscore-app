@@ -238,13 +238,16 @@ async function withLiveRatePolicy(payload: StayOddsPayload): Promise<StayOddsPay
  */
 async function withCorrections(payload: StayOddsPayload): Promise<StayOddsPayload> {
   try {
-    const c = await fetchLiveJson<{ properties?: Record<string, { name?: string; nuitee_hotel_id?: string | null }>; merge?: Record<string, string>; remove?: Record<string, string> }>(
+    const c = await fetchLiveJson<{ properties?: Record<string, { name?: string; nuitee_hotel_id?: string | null }>; merge?: Record<string, string>; remove?: Record<string, string>; no_guest_rating?: Record<string, string> }>(
       '/data/property-corrections.json'
     );
     const props = c.properties || {};
     const gone = new Set([...Object.keys(c.merge || {}), ...Object.keys(c.remove || {})]);
     const hotels = (payload.hotels as Array<{ id: string; name: string; nuiteeHotelId?: string | null }>).filter((h) => !gone.has(h.id));
+    // Oliver 6 Dec 2026: umbrella resorts, towers, club levels and villas inside a resort show no guest rating
+    const blank = new Set(Object.keys(c.no_guest_rating || {}));
     for (const h of hotels) {
+      if (blank.has(h.id)) (h as { verifiedGuest?: unknown }).verifiedGuest = null;
       const f = props[h.id];
       if (!f) continue;
       if (typeof f.name === 'string' && f.name.trim()) h.name = f.name.trim();
