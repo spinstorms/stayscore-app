@@ -64,6 +64,22 @@ const BRAND_LOGO_FILES = fs.existsSync(BRAND_LOGO_DIR)
   : [];
 WIDGET_ARTWORK_FILES.push(...BRAND_LOGO_FILES);
 
+// N66 (next build): each hotel's own logo (independents and one-off hotels, the same checked files the app and
+// stayodds.com show), named logo_h_<id with - as _>.png, for the widgets, CarPlay, Live Activities, Watch and Android.
+// lib/widgetSync.ts widgetLogoKey() sends these keys only when the bridge says hotelLogosV1, so older builds keep
+// the brand logo.
+const HOTEL_LOGO_DIR = path.join(__dirname, '..', 'assets', 'hotel-logos');
+const HOTEL_LOGO_FILES = fs.existsSync(HOTEL_LOGO_DIR)
+  ? fs
+      .readdirSync(HOTEL_LOGO_DIR)
+      .filter((f) => /^[a-z0-9-]+\.png$/.test(f))
+      .map((f) => ({
+        src: ['assets', 'hotel-logos', f],
+        dest: `logo_h_${f.replace(/\.png$/i, '').replace(/-/g, '_')}.png`,
+      }))
+  : [];
+WIDGET_ARTWORK_FILES.push(...HOTEL_LOGO_FILES);
+
 // Airline logos (airline_<iata>.png) and aircraft maker logos (aircraft_boeing.png …), sized for widgets.
 // The same files go into the iOS widgets (home screen, Lock Screen, StandBy, CarPlay, Live Activity),
 // the Watch app, the Watch complications and Android res/drawable, so a flight shows its logos everywhere.
@@ -97,6 +113,7 @@ const WATCH_ARTWORK_FILES = [
   ...FLIGHT_LOGO_FILES,
   ...REGION_PHOTO_FILES,
   ...BRAND_LOGO_FILES,
+  ...HOTEL_LOGO_FILES,
 ];
 
 // Watch complications: destination photos (plus the four older ones for Bali and Bora Bora, which have no region_
@@ -106,6 +123,7 @@ const WATCH_COMPLICATION_FILES = [
   ...FLIGHT_LOGO_FILES,
   ...REGION_PHOTO_FILES,
   ...BRAND_LOGO_FILES,
+  ...HOTEL_LOGO_FILES,
 ];
 
 function withStayOddsIosFiles(config) {
@@ -476,6 +494,11 @@ function withStayOddsAndroidWidgetFiles(config) {
           const dest = `logo_${f.replace(/\.png$/, '').replace(/-/g, '_')}.png`;
           fs.copyFileSync(path.join(logoDir, f), path.join(drawableDest, dest));
         }
+      }
+      // N66: each hotel's own logo, same names as iOS (logo_h_<id>.png)
+      for (const f of HOTEL_LOGO_FILES) {
+        const from = path.join(projectRoot, ...f.src);
+        if (fs.existsSync(from)) fs.copyFileSync(from, path.join(drawableDest, f.dest));
       }
       // Airline + aircraft maker logos, same names as iOS (airline_<iata>.png, aircraft_<maker>.png)
       const flightLogoDir = path.join(projectRoot, 'assets', 'flight-logos');

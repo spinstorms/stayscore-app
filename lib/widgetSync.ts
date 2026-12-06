@@ -417,8 +417,18 @@ export function brandLogoSource(brand?: string | null, hotelId?: string | null):
   return BRAND_LOGO_ASSETS[slugBrand(brand)] ?? null;
 }
 
-/** Brand logo bundled with the widgets (same files as the app), or nothing. */
-export function widgetLogoKey(brand?: string | null): string | undefined {
+/** N66: true when this native build carries each hotel's own logo in the widgets, CarPlay, Live Activity and Watch. */
+export function hotelLogosInWidgets(): boolean {
+  const bridge = getNativeBridge() as { hotelLogosV1?: () => boolean } | null;
+  return typeof bridge?.hotelLogosV1 === 'function';
+}
+
+/**
+ * Logo bundled with the widgets (same files as the app), or nothing: the hotel's own logo first (logo_h_<id>, from the
+ * N66 build on), else its brand's logo.
+ */
+export function widgetLogoKey(brand?: string | null, hotelId?: string | null): string | undefined {
+  if (hotelId && HOTEL_LOGO_ASSETS[hotelId] && hotelLogosInWidgets()) return `logo_h_${hotelId.replace(/-/g, '_')}`;
   if (!brand) return undefined;
   const slug = slugBrand(brand);
   return BRAND_LOGO_ASSETS[slug] ? `logo_${slug.replace(/-/g, '_')}` : undefined;
@@ -502,7 +512,7 @@ function visualFor(h: Hotel): WidgetVisual {
     // fall to its country's or region's bundled photo, never another hotel's or a stand-in beach (Oliver 4 Dec)
     imageKey: hasOwnPhoto(h) ? widgetImageKey(h.id) : undefined,
     regionKey: widgetRegionKey(h),
-    logoKey: widgetLogoKey(h.brand),
+    logoKey: widgetLogoKey(h.brand, h.id),
     brand: h.brand || undefined,
   };
 }
@@ -761,7 +771,7 @@ export function hotelBrief(id?: string): { name: string; logoKey?: string; stayO
   if (!id || !lastArgs) return null;
   const h = lastArgs.hotels.find((x) => x.id === id);
   if (!h) return null;
-  return { name: h.name.split(/[,(—–]/)[0].trim(), logoKey: widgetLogoKey(h.brand), stayOdds: computeStayOdds(h).greatStayOdds ?? null };
+  return { name: h.name.split(/[,(—–]/)[0].trim(), logoKey: widgetLogoKey(h.brand, h.id), stayOdds: computeStayOdds(h).greatStayOdds ?? null };
 }
 
 export function resyncWidgetsAndWatch(): void {
@@ -1085,7 +1095,7 @@ async function startStayLiveIfDue(): Promise<void> {
         statusLabel: 'CHECK-OUT',
         targetTimestampMs: end.getTime(),
         imageKey: widgetImageKey(r.hotelId),
-        hotelLogoKey: widgetLogoKey(lastArgs?.hotels.find((x) => x.id === r.hotelId)?.brand),
+        hotelLogoKey: widgetLogoKey(lastArgs?.hotels.find((x) => x.id === r.hotelId)?.brand, r.hotelId),
         regionKey: (() => {
           const h = lastArgs?.hotels.find((x) => x.id === r.hotelId);
           return h ? widgetRegionKey(h) : undefined;

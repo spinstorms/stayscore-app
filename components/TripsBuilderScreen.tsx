@@ -1511,7 +1511,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           : {}),
         imageKey: widgetImageKey(next.hotel.id),
         // the hotel's logo on the check-in / stay card, white on the photo (Oliver 4 Dec)
-        hotelLogoKey: widgetLogoKey(next.hotel.brand),
+        hotelLogoKey: widgetLogoKey(next.hotel.brand, next.hotel.id),
         nights: next.nights,
         seat: flying ? leg?.seat : undefined,
         terminal: flying ? leg?.terminal : undefined,

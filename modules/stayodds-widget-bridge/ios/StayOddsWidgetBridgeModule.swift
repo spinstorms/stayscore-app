@@ -211,6 +211,8 @@ public class StayOddsWidgetBridgeModule: Module {
     Function("liveActivityFitsPhotos") { () -> Bool in true }
     // N39: how much of the map's bottom our glass sheet covers, so Apple's logo + Legal link sit just above it.
     Function("mapLegalInsetV1") { () -> Bool in true }
+    // N66: the widgets, CarPlay, Live Activity and Watch carry each hotel's own logo (logo_h_<id>.png)
+    Function("hotelLogosV1") { () -> Bool in true }
     Function("setMapBottomInset") { (points: Double) in
       UserDefaults.standard.set(max(0, min(points, 600)), forKey: "stayodds_map_bottom_inset")
     }
