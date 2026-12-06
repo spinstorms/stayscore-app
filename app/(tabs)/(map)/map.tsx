@@ -122,7 +122,7 @@ export function WorldMapScreen() {
   const viewportId = mapViewportId;
   const setViewportId = setMapViewportId;
 
-  const params = useLocalSearchParams<{ scope?: string; awards?: string; match?: string; trip?: string; hotel?: string; near?: string; t?: string }>();
+  const params = useLocalSearchParams<{ scope?: string; awards?: string; match?: string; trip?: string; hotel?: string; near?: string; bounds?: string; area?: string; t?: string }>();
   const [scope, setScope] = useState<MapScope>('all');
   const [activeTripId, setActiveTripId] = useState<string | null>(params.trip ? String(params.trip) : null);
   // Where the bottom carousel is centred (your location / a hotel you opened / a pin you tapped)
@@ -494,11 +494,30 @@ export function WorldMapScreen() {
     return () => clearTimeout(t1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.hotel, params.t]);
+  // Opened from a Listings search ("Map of Singapore"): fly to the area the search covers (Oliver, 6 Dec 2026)
+  React.useEffect(() => {
+    const b = params.bounds ? String(params.bounds).split(',').map(Number) : [];
+    if (b.length !== 4 || b.some((x) => !Number.isFinite(x))) return;
+    const [minLat, maxLat, minLng, maxLng] = b;
+    setActiveTripId(null);
+    setAreaBounds(null);
+    setShowSearchArea(false);
+    setViewportId('world');
+    setCarouselAnchor({ lat: (minLat + maxLat) / 2, lng: (minLng + maxLng) / 2 });
+    const padLat = Math.max(0.04, (maxLat - minLat) * 0.18);
+    const padLng = Math.max(0.04, (maxLng - minLng) * 0.18);
+    const t1 = setTimeout(
+      () => mapRef.current?.flyToBounds({ minLat: minLat - padLat, maxLat: maxLat + padLat, minLng: minLng - padLng, maxLng: maxLng + padLng }),
+      450
+    );
+    return () => clearTimeout(t1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.bounds, params.t]);
   // First open: if StayOdds already has your location, start on the best-scoring hotel near you
   // (instead of a fixed default hotel). Never asks for permission here.
   const autoNearDone = useRef(false);
   React.useEffect(() => {
-    if (autoNearDone.current || selectedMapHotelId || params.hotel || params.trip || params.near || !hotels.length) return;
+    if (autoNearDone.current || selectedMapHotelId || params.hotel || params.trip || params.near || params.bounds || !hotels.length) return;
     autoNearDone.current = true;
     void (async () => {
       const status = await getLocationStatus();

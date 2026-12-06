@@ -28,7 +28,7 @@ import {
 import { lightImpact } from '../../../lib/haptics';
 import { t } from '../../../lib/i18n';
 import { getBrandCategories, getMonthShortName, getPartnerPrograms, isBestInMonth } from '../../../lib/insights';
-import { formatPersonalScore, useAdaptiveLayout, useFoldablePosture } from '../../../lib/layout';
+import { formatPersonalScore, useAdaptiveLayout, useAndroidBarSpace, useFoldablePosture } from '../../../lib/layout';
 import { routes } from '../../../lib/nav';
 import { computeStayOdds, getTripAdvisorUrl, isVisitedProperty } from '../../../lib/scoring';
 import { shareTripShortlist } from '../../../lib/shareShortlist';
@@ -210,6 +210,48 @@ export function StayOddsHomeScreen() {
         return (ob.greatStayOdds ?? -1) - (oa.greatStayOdds ?? -1) || a.name.localeCompare(b.name);
       });
   }, [scopedHotels, region, feature, selectedMonth, search]);
+
+  // "Map of Singapore": the area the current search covers, so the map can open straight on it (Oliver, 6 Dec 2026)
+  const androidBarSpace = useAndroidBarSpace();
+  const searchArea = useMemo(() => {
+    const q = search.trim();
+    if (q.length < 2) return null;
+    let pts = filtered.filter((h) => Number.isFinite(h.lat) && Number.isFinite(h.lng) && (h.lat !== 0 || h.lng !== 0));
+    if (!pts.length) return null;
+    if (pts.length > 4) {
+      // leave out the odd far-away match (a "Singapore" hotel brand elsewhere) so the map isn't zoomed out to the world
+      const med = (a: number[]) => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
+      const mLat = med(pts.map((h) => h.lat));
+      const mLng = med(pts.map((h) => h.lng));
+      const near = pts.filter((h) => Math.abs(h.lat - mLat) < 12 && Math.abs(h.lng - mLng) < 18);
+      if (near.length >= Math.ceil(pts.length * 0.6)) pts = near;
+    }
+    const lats = pts.map((h) => h.lat);
+    const lngs = pts.map((h) => h.lng);
+    return { label: q, bounds: [Math.min(...lats), Math.max(...lats), Math.min(...lngs), Math.max(...lngs)].map((x) => x.toFixed(4)).join(',') };
+  }, [search, filtered]);
+  const openSearchOnMap = () => {
+    if (!searchArea) return;
+    lightImpact();
+    router.navigate({ pathname: '/map', params: { bounds: searchArea.bounds, area: searchArea.label, t: String(Date.now()) } } as never);
+  };
+  const mapButtonBottom =
+    process.env.EXPO_OS === 'ios' ? insets.bottom + 64 : androidBarSpace > 0 ? androidBarSpace + 10 : Math.max(insets.bottom, 12) + 12;
+  const searchMapButton = searchArea && !searchFocused ? (
+    <View pointerEvents="box-none" style={[styles.mapBtnWrap, { bottom: mapButtonBottom }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('Show {area} on the map').replace('{area}', searchArea.label)}
+        onPress={openSearchOnMap}
+        style={({ pressed }) => [styles.mapBtn, { backgroundColor: isDark ? '#F5F2EC' : '#1B1A17', opacity: pressed ? 0.85 : 1 }]}
+      >
+        <Ionicons name="map" size={18} color={isDark ? '#1B1A17' : '#FFFFFF'} />
+        <Text style={[styles.mapBtnText, { color: isDark ? '#1B1A17' : '#FFFFFF' }]} numberOfLines={1}>
+          {t('Map of {area}').replace('{area}', searchArea.label)}
+        </Text>
+      </Pressable>
+    </View>
+  ) : null;
 
   const selectedHotel = useMemo(
     () =>
@@ -1567,6 +1609,7 @@ export function StayOddsHomeScreen() {
             />
           ) : null}
         </View>
+        {searchMapButton}
         {modals}
       </View>
     );
@@ -1589,6 +1632,7 @@ export function StayOddsHomeScreen() {
         windowSize={9}
         updateCellsBatchingPeriod={30}
       />
+      {searchMapButton}
       {modals}
     </View>
   );
@@ -1596,6 +1640,12 @@ export function StayOddsHomeScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.sand },
+  mapBtnWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 30 },
+  mapBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, height: 48, borderRadius: 24, maxWidth: '86%',
+    shadowColor: '#000', shadowOpacity: 0.22, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 8,
+  },
+  mapBtnText: { fontSize: 16, fontFamily: Fonts.sansSemi, fontWeight: '700' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: Colors.sand },
   loadingText: { color: Colors.inkSecondary, fontSize: 14, fontFamily: Fonts.sansSemi, fontWeight: '600' },
 
