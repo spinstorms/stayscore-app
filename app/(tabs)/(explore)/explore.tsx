@@ -1159,7 +1159,7 @@ export function StayOddsHomeScreen() {
       {searchFocused && !search.trim() ? (
         <View style={{ gap: 6 }}>
           {recentSearches.length > 0 ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.regionRow}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.regionRow}>
               {recentSearches.map((term) => (
                 <Pressable accessibilityRole="button"
                   key={`rec-${term}`}
@@ -1179,7 +1179,7 @@ export function StayOddsHomeScreen() {
               </Pressable>
             </ScrollView>
           ) : null}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.regionRow}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.regionRow}>
             {TRENDING_DESTINATIONS.map((dest) => (
               <Pressable accessibilityRole="button"
                 key={`tr-${dest}`}
@@ -1200,7 +1200,7 @@ export function StayOddsHomeScreen() {
 
       {/* Named Trip Shortlists row when viewing Saved */}
       {scope === 'saved' ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.regionRow}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.regionRow}>
           <Pressable accessibilityRole="button"
             onPress={() => {
               lightImpact();

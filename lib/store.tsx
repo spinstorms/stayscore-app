@@ -198,7 +198,10 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
         if (!raw) return;
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
-          setRecentSearches(parsed.filter((x): x is string => typeof x === 'string' && x.trim().length > 0).slice(0, 6));
+          const clean = parsed.filter((x): x is string => typeof x === 'string' && x.trim().length > 1);
+          // drop part-typed duplicates saved before (keep the longest of "Clar", "Clari", "Clarion")
+          const kept = clean.filter((x, i) => !clean.some((y, j) => j !== i && y.toLowerCase() !== x.toLowerCase() && y.toLowerCase().startsWith(x.toLowerCase())));
+          setRecentSearches(kept.filter((x, i) => kept.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === i).slice(0, 6));
         }
       })
       .catch(() => {});
@@ -243,7 +246,12 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
     const q = raw.trim();
     if (q.length < 2) return;
     setRecentSearches((prev) => {
-      const next = [q, ...prev.filter((item) => item.toLowerCase() !== q.toLowerCase())].slice(0, 6);
+      // one chip per search: "Clar" and "Clari" are just "Clarion" part-typed, so a longer search replaces them
+      const lq = q.toLowerCase();
+      const next = [q, ...prev.filter((item) => {
+        const li = item.toLowerCase();
+        return li !== lq && !lq.startsWith(li) && !li.startsWith(lq);
+      })].slice(0, 6);
       AsyncStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(next)).catch(() => {});
       return next;
     });
