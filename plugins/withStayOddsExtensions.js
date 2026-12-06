@@ -74,7 +74,10 @@ const HOTEL_LOGO_FILES = fs.existsSync(HOTEL_LOGO_DIR)
       .readdirSync(HOTEL_LOGO_DIR)
       .filter((f) => /^[a-z0-9-]+\.png$/.test(f))
       .map((f) => ({
-        src: ['assets', 'hotel-logos', f],
+        // the sharp 720x240 copy (assets/hotel-logos-hd, from the site's hires_hotel_logos.py) when there is one
+        src: fs.existsSync(path.join(__dirname, '..', 'assets', 'hotel-logos-hd', f))
+          ? ['assets', 'hotel-logos-hd', f]
+          : ['assets', 'hotel-logos', f],
         dest: `logo_h_${f.replace(/\.png$/i, '').replace(/-/g, '_')}.png`,
       }))
   : [];

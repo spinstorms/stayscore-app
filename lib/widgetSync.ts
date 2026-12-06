@@ -411,10 +411,35 @@ function slugBrand(name: string): string {
  * The hotel's bundled logo (app-side), or null when we don't have one: its own logo first when we have it
  * (independents and one-off hotels, HOTEL_LOGO_ASSETS, same files as stayodds.com), else its brand's logo.
  */
-export function brandLogoSource(brand?: string | null, hotelId?: string | null): number | InlineLogo | null {
+export function brandLogoSource(
+  brand?: string | null,
+  hotelId?: string | null,
+  sharp = true,
+): number | InlineLogo | { uri: string; width: number; height: number } | null {
+  // the sharp 720x240 copy when we have one (callers pass hotelLogoPlaceholder() so the bundled one shows at once);
+  // map pins pass sharp=false: they are captured as a picture once, at a size where the bundled logo is already crisp
+  if (sharp && hotelId) {
+    const hd = hotelLogoSharp(hotelId);
+    if (hd) return hd;
+  }
   if (hotelId && HOTEL_LOGO_ASSETS[hotelId]) return HOTEL_LOGO_ASSETS[hotelId];
   if (!brand) return null;
   return BRAND_LOGO_ASSETS[slugBrand(brand)] ?? null;
+}
+
+/**
+ * The hotel's own logo at its sharpest: a 720x240 copy on stayodds.com (kept in the phone's disk cache after the first
+ * view) when we have one, else the bundled logo. Pair it with hotelLogoPlaceholder() so the bundled logo shows at once.
+ */
+export function hotelLogoSharp(hotelId?: string | null): { uri: string; width: number; height: number } | null {
+  const l = hotelId ? HOTEL_LOGO_ASSETS[hotelId] : undefined;
+  if (!l?.hd) return null;
+  return { uri: `https://stayodds.com/assets/hotel-logos-hd/${hotelId}.png`, width: l.hd[0], height: l.hd[1] };
+}
+
+/** The bundled (inline) hotel logo, shown instantly while the sharp copy loads or when offline. */
+export function hotelLogoPlaceholder(hotelId?: string | null): InlineLogo | undefined {
+  return hotelId ? HOTEL_LOGO_ASSETS[hotelId] : undefined;
 }
 
 /** N66: true when this native build carries each hotel's own logo in the widgets, CarPlay, Live Activity and Watch. */

@@ -76,7 +76,7 @@ function shortName(name: string): string {
 
 function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, w: number, h: number) => void }) {
   const ref = useRef<ViewRef>(null);
-  const logo = brandLogoSource(item.brand, item.id);
+  const logo = brandLogoSource(item.brand, item.id, false);
   const dims = logo ? Image.resolveAssetSource(logo) : null;
   const ratio = dims && dims.height && dims.width ? dims.width / dims.height : 3;
   const logoH = FULL_SIZE ? 26 : Math.min(17, 42 / ratio);

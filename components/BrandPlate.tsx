@@ -1,12 +1,13 @@
 import React from 'react';
 import { Image as RNImage, View, type StyleProp, type ViewStyle } from 'react-native';
-import { brandLogoSource } from '../lib/widgetSync';
+import { brandLogoSource, hotelLogoPlaceholder } from '../lib/widgetSync';
 import { Image } from './SafeImage';
 
 /**
  * The hotel brand's own logo on a small white plate (Four Seasons, Aman, EDITION…), for photo cards, map cards and
  * lists. Independents show their own logo when we have it (pass hotelId). Draws nothing when there is no logo.
- * Logos are bundled, so no data is used.
+ * Logos are bundled, so no data is used; a hotel's own logo also has a sharp copy on stayodds.com, fetched once and
+ * kept in the disk cache, drawn over the bundled one.
  */
 export function BrandPlate({ brand, hotelId, height = 14, maxWidth = 80, style, bare = false }: { brand?: string | null; hotelId?: string | null; height?: number; maxWidth?: number; style?: StyleProp<ViewStyle>; bare?: boolean }) {
   const src = brandLogoSource(brand, hotelId);
@@ -19,7 +20,7 @@ export function BrandPlate({ brand, hotelId, height = 14, maxWidth = 80, style, 
   } catch {
     // keep maxWidth
   }
-  const img = <Image source={src} style={{ width: w, height }} contentFit="contain" contentPosition={bare ? 'left' : 'center'} cachePolicy="memory-disk" />;
+  const img = <Image source={src} placeholder={hotelLogoPlaceholder(hotelId)} placeholderContentFit="contain" style={{ width: w, height }} contentFit="contain" contentPosition={bare ? 'left' : 'center'} cachePolicy="memory-disk" transition={0} />;
   if (bare) return <View style={style}>{img}</View>;
   return (
     <View
