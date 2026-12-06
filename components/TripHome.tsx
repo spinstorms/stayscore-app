@@ -14,6 +14,7 @@ import { lightImpact } from '../lib/haptics';
 import { InlineVideo } from './video/InlineVideo';
 import { useAdaptiveLayout } from '../lib/layout';
 import { computeStayOdds } from '../lib/scoring';
+import { searchAreaBounds } from '../lib/searchArea';
 import { useStayOdds } from '../lib/store';
 import { Colors, Fonts, useThemeColors } from '../lib/theme';
 import { matchTrip, nextSurprise, parseTripQuery, sortTripResults } from '../lib/tripQuery';
@@ -213,6 +214,7 @@ export function TripHome() {
     () => (query ? sortTripResults(matchTrip(hotels, parsed), parsed, guest) : []),
     [hotels, parsed, query]
   );
+  const resultsArea = useMemo(() => (results.length ? searchAreaBounds(results) : null), [results]);
 
   const ready = hotels.length > 0;
   const { height, width } = useWindowDimensions();
@@ -241,7 +243,17 @@ export function TripHome() {
     setText(qText);
     setQuery(qText.trim());
     setLimit(SHOW);
-    if (qText.trim()) setTimeout(() => scrollRef.current?.scrollTo({ y: heroHeight - 40, animated: true }), 120);
+    // scroll to where the results really start (measured), not a fixed guess: on the folded Duo the guess landed
+    // halfway down the list (Oliver, 6 Dec 2026)
+    if (qText.trim()) pendingScroll.current = true;
+  };
+  const pendingScroll = useRef(false);
+  const layoutY = useRef({ wrap: 0, body: 0, section: 0 });
+  const scrollToResults = () => {
+    if (!pendingScroll.current) return;
+    pendingScroll.current = false;
+    const y = layoutY.current.wrap + layoutY.current.body + layoutY.current.section - 8;
+    setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, y), animated: true }), 60);
   };
   const open = (h: Hotel) => {
     lightImpact();
@@ -613,13 +625,13 @@ export function TripHome() {
         </View>
       </View>
 
-      <View style={[styles.bodyWrap, { backgroundColor: colors.sand }]}>
-      <View style={[styles.body, { maxWidth: bigTablet ? 1700 : 1200, paddingLeft: insets.left + horizontalPadding, paddingRight: insets.right + horizontalPadding, paddingTop: 10 }]}>
+      <View style={[styles.bodyWrap, { backgroundColor: colors.sand }]} onLayout={(e) => { layoutY.current.wrap = e.nativeEvent.layout.y; }}>
+      <View style={[styles.body, { maxWidth: bigTablet ? 1700 : 1200, paddingLeft: insets.left + horizontalPadding, paddingRight: insets.right + horizontalPadding, paddingTop: 10 }]} onLayout={(e) => { layoutY.current.body = e.nativeEvent.layout.y; }}>
 
         {/* 1. Smart "Where to go" Search Pill (iPad: in the header row instead, Dec 2026) */}
         {headerSearch ? null : searchPill}
         {query ? (
-          <View style={styles.section}>
+          <View style={styles.section} onLayout={(e) => { layoutY.current.section = e.nativeEvent.layout.y; scrollToResults(); }}>
             <View style={styles.understood}>
               <Text style={[styles.understoodLabel, { color: colors.inkSecondary }]}>{t('We understood:')}</Text>
               {parsed.chips.map((c) => (
@@ -641,9 +653,30 @@ export function TripHome() {
               <Text style={[styles.sub, { color: colors.inkSecondary }]}>{t('Getting the latest hotels…')}</Text>
             ) : results.length ? (
               <>
-                <Text style={[styles.h2, { color: colors.inkPrimary }]}>
-                  {results.length} hotel{results.length === 1 ? '' : 's'} match, best first
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+                  <Text style={[styles.h2, { color: colors.inkPrimary, flexShrink: 1 }]}>
+                    {results.length} hotel{results.length === 1 ? '' : 's'} match, best first
+                  </Text>
+                  {resultsArea ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t('Show {area} on the map').replace('{area}', query)}
+                      onPress={() => {
+                        lightImpact();
+                        router.navigate({ pathname: '/map', params: { bounds: resultsArea, area: query, t: String(Date.now()) } } as never);
+                      }}
+                      style={({ pressed }) => ({
+                        flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 16, height: 40, borderRadius: 20,
+                        backgroundColor: isDark ? '#F5F2EC' : '#1B1A17', opacity: pressed ? 0.85 : 1,
+                      })}
+                    >
+                      <Ionicons name="map" size={16} color={isDark ? '#1B1A17' : '#FFFFFF'} />
+                      <Text style={{ color: isDark ? '#1B1A17' : '#FFFFFF', fontWeight: '700', fontSize: 15 }} numberOfLines={1}>
+                        {t('Map of {area}').replace('{area}', query.length > 22 ? `${query.slice(0, 21)}…` : query)}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </View>
                 <View style={twoCol ? styles.grid : undefined}>
                   {results.slice(0, limit).map((h) => renderCard(h))}
                 </View>

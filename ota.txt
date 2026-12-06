@@ -274,3 +274,4 @@ Remove rating dates
 2026-12-06T12:50:28Z map button shows after typing; search jumps to the first result; logo pins drawn once the logo is ready
 2026-12-06T13:02:53Z recent-search chips: no part-typed duplicates, first tap works
 2026-12-06T13:09:14Z labels for Recent searches and Popular chips
+2026-12-06T13:26:26Z Home search: best score first, scrolls to the results, Map button; logo pins back to the plain image

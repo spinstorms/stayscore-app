@@ -2,6 +2,7 @@ import { FEATURE_FILTERS, getMichelinKeyCount, getW50BestRank, type VerifiedFeat
 import { fuzzyMatch } from './fuzzy';
 import { getBrandCategories, isBestInMonth } from './insights';
 import type { Hotel } from './types';
+import { computeStayOdds } from './scoring';
 
 /**
  * "Describe your trip" — the same plain-English parser as stayodds.com's trip finder
@@ -384,6 +385,7 @@ export function sortTripResults(list: Hotel[], q: TripQuery, guest: (h: Hotel) =
   if (q.feature.startsWith('50best')) out.sort((a, b) => (getW50BestRank(a) ?? 999) - (getW50BestRank(b) ?? 999));
   else if (q.feature.startsWith('michelin')) out.sort((a, b) => (getMichelinKeyCount(b) ?? 0) - (getMichelinKeyCount(a) ?? 0) || guest(b) - guest(a));
   else if (q.sortBy === 'price_asc') out.sort((a, b) => (lowestGbp(a) ?? 99999) - (lowestGbp(b) ?? 99999));
-  else out.sort((a, b) => Number(Boolean(b.visitedByUs)) - Number(Boolean(a.visitedByUs)) || guest(b) - guest(a));
+  // highest StayOdds first, the number shown on each card (Oliver, 6 Dec 2026: our own stays first looked random)
+  else out.sort((a, b) => (computeStayOdds(b).greatStayOdds ?? guest(b)) - (computeStayOdds(a).greatStayOdds ?? guest(a)));
   return out;
 }
