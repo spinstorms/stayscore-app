@@ -268,3 +268,4 @@ Remove rating dates
 2026-12-06T10:53:46Z trip map pins wait for the logo; smoother Listings scroll
 2026-12-06T11:04:38Z logo pins swap in on first open (trip + Explore maps)
 2026-12-06T11:24:29Z Map of <search> button in Listings
+2026-12-06T11:26:41Z no duplicate first photo (gallery originals instead of the small cover copy)

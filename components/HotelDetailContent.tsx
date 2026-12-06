@@ -276,7 +276,9 @@ export function HotelDetailContent({
   };
   const guestProfile = getGuestProfile(hotel);
   const galleryRest = (hotel.gallery || []).filter((u) => u && u !== hotel.thumbnail);
-  const allPhotos = [hotel.thumbnail, ...galleryRest].filter(Boolean) as string[];
+  // the small list cover (assets/thumbs/…) is a copy of a gallery photo: with a gallery, show the full-size originals only
+  const thumbIsCopy = !!hotel.thumbnail && /\/assets\/thumbs\//.test(hotel.thumbnail) && galleryRest.length > 0;
+  const allPhotos = (thumbIsCopy ? galleryRest : [hotel.thumbnail, ...galleryRest]).filter(Boolean) as string[];
   const roomTip = getRoomTipInfo(hotel);
 
   // ShareCardV2 warm editorial palette (Light & Dark)

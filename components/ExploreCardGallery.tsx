@@ -35,7 +35,11 @@ export function ExploreCardGallery({
   const photos = useMemo(() => {
     const seen = new Set<string>();
     const out: string[] = [];
-    for (const u of [thumbnail, ...(gallery || [])]) {
+    // The list's small cover (assets/thumbs/…) is a compressed copy of one of the gallery photos, so showing both
+    // put the same picture first and second (Oliver, 6 Dec 2026). With a gallery, start on the full-size originals;
+    // the small copy stays as the placeholder while the first one loads. Our own film stills (card-photos) stay first.
+    const smallCopy = !!thumbnail && /\/assets\/thumbs\//.test(thumbnail) && (gallery || []).some(Boolean);
+    for (const u of smallCopy ? gallery || [] : [thumbnail, ...(gallery || [])]) {
       if (u && typeof u === 'string' && !seen.has(u)) {
         seen.add(u);
         out.push(u);
@@ -60,6 +64,8 @@ export function ExploreCardGallery({
         {photos[0] ? (
           <Image
             source={{ uri: photos[0] }}
+            placeholder={thumbnail && thumbnail !== photos[0] ? { uri: thumbnail } : undefined}
+            placeholderContentFit="cover"
             style={styles.img}
             contentFit="cover"
             cachePolicy="memory-disk"
@@ -99,7 +105,7 @@ export function ExploreCardGallery({
           initialNumToRender={1}
           maxToRenderPerBatch={1}
           windowSize={3}
-          renderItem={({ item }) => (
+          renderItem={({ item, index }) => (
             <Pressable
               onPress={onPress}
               onLongPress={onLongPress}
@@ -110,6 +116,8 @@ export function ExploreCardGallery({
             >
               <Image
                 source={{ uri: item }}
+                placeholder={index === 0 && thumbnail && thumbnail !== item ? { uri: thumbnail } : undefined}
+                placeholderContentFit="cover"
                 style={styles.img}
                 contentFit="cover"
                 cachePolicy="memory-disk"
@@ -122,6 +130,8 @@ export function ExploreCardGallery({
       ) : (
         <Image
           source={{ uri: photos[0] }}
+          placeholder={thumbnail && thumbnail !== photos[0] ? { uri: thumbnail } : undefined}
+          placeholderContentFit="cover"
           style={styles.img}
           contentFit="cover"
           cachePolicy="memory-disk"
