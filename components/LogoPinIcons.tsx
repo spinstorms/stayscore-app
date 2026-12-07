@@ -83,12 +83,24 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
   const logoW = logo ? Math.min(FULL_SIZE ? 120 : 42, Math.max(18, ratio * logoH)) : 0;
   const [laidOut, setLaidOut] = useState<{ w: number; h: number } | null>(null);
   const [logoDone, setLogoDone] = useState(!logo);
+  // Oliver 7 Dec: the first trip's pin again came out without its logo. The hotel logos are now inline pictures
+  // (decoded on first use), and the 800 ms safety net captured the plate before the cold logo was painted. So the
+  // logo is decoded first (loadAsync), the plate draws the decoded picture, and only then is it captured.
+  const [decoded, setDecoded] = useState<ImageRef | null>(null);
+  useEffect(() => {
+    if (!logo) return;
+    let live = true;
+    ExpoImage.loadAsync(logo as never)
+      .then((r) => { if (live) setDecoded(r); })
+      .catch(() => { if (live) setLogoDone(true); });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item.id, item.brand]);
   const fired = useRef(false);
-  // safety net: a logo that never reports it is shown (seen on a first trip open) must not leave the pin without
-  // its picture, so after 800 ms the plate is captured anyway
+  // safety net: if a logo never reports it is shown, capture anyway after 2.5 s (the map waits 6 s for the picture)
   useEffect(() => {
     if (logoDone) return;
-    const t = setTimeout(() => setLogoDone(true), 800);
+    const t = setTimeout(() => setLogoDone(true), 2500);
     return () => clearTimeout(t);
   }, [logoDone]);
   useEffect(() => {
@@ -107,7 +119,7 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
       <View ref={ref} collapsable={false} style={styles.sqWrap} onLayout={() => setLaidOut({ w: SQ, h: SQ })}>
         <View style={[styles.sqBox, item.selected && { borderWidth: 2, borderColor: '#E8501A' }]}>
           {logo ? (
-            <ExpoImage source={logo} style={{ width: logoW, height: logoH }} contentFit="contain" cachePolicy="memory" transition={0} onDisplay={() => setLogoDone(true)} onError={() => setLogoDone(true)} />
+            decoded ? <ExpoImage source={decoded} style={{ width: logoW, height: logoH }} contentFit="contain" transition={0} onDisplay={() => setLogoDone(true)} onError={() => setLogoDone(true)} /> : <View style={{ width: logoW, height: logoH }} />
           ) : (
             // no brand logo: the name on up to two lines ("Old / Rectory"), shrinking to fit, never cut to "The Ol"
             <Text style={styles.sqName} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>
@@ -135,7 +147,7 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
         ) : null}
         {logo ? (
           <View style={styles.logoBox}>
-            <ExpoImage source={logo} style={{ width: logoW, height: logoH }} contentFit="contain" cachePolicy="memory" transition={0} onDisplay={() => setLogoDone(true)} onError={() => setLogoDone(true)} />
+            {decoded ? <ExpoImage source={decoded} style={{ width: logoW, height: logoH }} contentFit="contain" transition={0} onDisplay={() => setLogoDone(true)} onError={() => setLogoDone(true)} /> : <View style={{ width: logoW, height: logoH }} />}
           </View>
         ) : null}
         {showName ? (

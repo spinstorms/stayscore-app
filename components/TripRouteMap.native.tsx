@@ -739,7 +739,7 @@ export function TripRouteMap({
   const logoWaitKey = stopPins.map((p) => p.h.id).join('|');
   useEffect(() => {
     setLogoWaitOver(false);
-    const t = setTimeout(() => setLogoWaitOver(true), 4000);
+    const t = setTimeout(() => setLogoWaitOver(true), 6000);
     return () => clearTimeout(t);
   }, [logoWaitKey]);
   const waitingForLogo = (h: { id: string; brand?: string | null }) =>
