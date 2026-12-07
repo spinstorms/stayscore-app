@@ -1,4 +1,5 @@
 import { Stack } from 'expo-router';
+import { dkTone } from '../lib/appearance';
 import React from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
@@ -14,7 +15,7 @@ function resolveTone(tone: Tone, colors: ThemePalette) {
       // Watch / Deals / Holidays: the frame (status bar strip, rail gutter, header) is the page colour, so there's
       // no orange border around a dark page; orange stays as the accent inside the page.
       const dark = colors.bgCanvas !== Colors.bgCanvas;
-      const page = dark ? HUB_PAGE.dark : HUB_PAGE.light;
+      const page = dark ? dkTone(HUB_PAGE.dark) : HUB_PAGE.light;
       return { header: page, tint: colors.uncharted, title: dark ? '#F5EEE8' : '#1F1A16', bg: page };
     }
     case 'uncharted':

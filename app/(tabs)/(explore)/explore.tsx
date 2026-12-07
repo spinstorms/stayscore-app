@@ -39,6 +39,7 @@ import { Colors, Fonts, useThemeColors } from '../../../lib/theme';
 import type { Hotel } from '../../../lib/types';
 import { suggestSearches } from '../../../lib/searchSuggest';
 import { SearchSuggestions } from '../../../components/SearchSuggestions';
+import { dkTone } from '../../../lib/appearance';
 
 type Scope = 'all' | 'visited' | 'world' | 'saved';
 const IOS = process.env.EXPO_OS === 'ios';
@@ -277,8 +278,8 @@ export function StayOddsHomeScreen() {
         onPress={openSearchOnMap}
         style={({ pressed }) => [styles.mapBtn, { backgroundColor: isDark ? '#F5F2EC' : '#1B1A17', opacity: pressed ? 0.85 : 1 }]}
       >
-        <Ionicons name="map" size={18} color={isDark ? '#1B1A17' : '#FFFFFF'} />
-        <Text style={[styles.mapBtnText, { color: isDark ? '#1B1A17' : '#FFFFFF' }]} numberOfLines={1}>
+        <Ionicons name="map" size={18} color={isDark ? dkTone('#1B1A17') : '#FFFFFF'} />
+        <Text style={[styles.mapBtnText, { color: isDark ? dkTone('#1B1A17') : '#FFFFFF' }]} numberOfLines={1}>
           {t('Map of {area}').replace('{area}', searchArea.label)}
         </Text>
       </Pressable>
@@ -410,9 +411,9 @@ export function StayOddsHomeScreen() {
     const tripBestSeason = tripMonth ? isBestInMonth(h, tripMonth) : null;
 
     const sc = {
-      bg: isDark ? '#1F1B18' : '#FFEFE4',
-      border: isDark ? '#342B24' : '#F2D7C3',
-      pill: isDark ? '#2B2521' : '#FFFFFF',
+      bg: isDark ? dkTone('#1F1B18') : '#FFEFE4',
+      border: isDark ? dkTone('#342B24') : '#F2D7C3',
+      pill: isDark ? dkTone('#2B2521') : '#FFFFFF',
       ink: isDark ? '#F5F2EC' : '#1B1A17',
       sub: isDark ? '#C2B9AD' : '#4A443C',
       muted: isDark ? '#948B80' : '#6B6257',
@@ -507,7 +508,7 @@ export function StayOddsHomeScreen() {
               borderRadius: 18,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: saved ? (isDark ? '#3B1D24' : '#FFF1F2') : sc.pill,
+              backgroundColor: saved ? (isDark ? dkTone('#3B1D24') : '#FFF1F2') : sc.pill,
               borderWidth: 1,
               borderColor: saved ? '#F43F5E' : sc.border,
             }}
@@ -629,7 +630,7 @@ export function StayOddsHomeScreen() {
           style={{
             borderRadius: 18,
             overflow: 'hidden',
-            backgroundColor: isDark ? '#2A2420' : '#F6C9AD',
+            backgroundColor: isDark ? dkTone('#2A2420') : '#F6C9AD',
             position: 'relative',
           }}
         >
@@ -766,7 +767,7 @@ export function StayOddsHomeScreen() {
           style={[
             styles.compareBanner,
             {
-              backgroundColor: isDark ? '#2B1B14' : '#FFF5EE',
+              backgroundColor: isDark ? dkTone('#2B1B14') : '#FFF5EE',
               borderColor: colors.uncharted,
             },
           ]}
@@ -1560,9 +1561,9 @@ export function StayOddsHomeScreen() {
                 marginBottom: 4,
                 padding: 12,
                 borderRadius: 18,
-                backgroundColor: isDark ? '#231D19' : '#FFF4EC',
+                backgroundColor: isDark ? dkTone('#231D19') : '#FFF4EC',
                 borderWidth: 1,
-                borderColor: isDark ? '#3D2E25' : '#F2D7C3',
+                borderColor: isDark ? dkTone('#3D2E25') : '#F2D7C3',
                 gap: 8,
               }}
             >
@@ -1591,25 +1592,25 @@ export function StayOddsHomeScreen() {
                 </Pressable>
               </View>
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                <View style={{ flex: 1, backgroundColor: isDark ? '#1A1613' : '#FFFFFF', borderRadius: 12, padding: 8 }}>
+                <View style={{ flex: 1, backgroundColor: isDark ? dkTone('#1A1613') : '#FFFFFF', borderRadius: 12, padding: 8 }}>
                   <Text style={{ fontSize: 11, fontWeight: '700', color: colors.inkMuted }}>AVG STAYODDS</Text>
                   <Text style={{ fontSize: 16, fontWeight: '900', color: '#E8501A' }}>
                     {activeBrandInsights.avgOdds != null ? `${activeBrandInsights.avgOdds}%` : '—'}
                   </Text>
                 </View>
-                <View style={{ flex: 1, backgroundColor: isDark ? '#1A1613' : '#FFFFFF', borderRadius: 12, padding: 8 }}>
+                <View style={{ flex: 1, backgroundColor: isDark ? dkTone('#1A1613') : '#FFFFFF', borderRadius: 12, padding: 8 }}>
                   <Text style={{ fontSize: 11, fontWeight: '700', color: colors.inkMuted }}>GUESTS</Text>
                   <Text style={{ fontSize: 16, fontWeight: '900', color: isDark ? '#F5F2EC' : '#1B1A17' }}>
                     {activeBrandInsights.avgGuest != null ? `${activeBrandInsights.avgGuest}%` : '—'}
                   </Text>
                 </View>
-                <View style={{ flex: 1, backgroundColor: isDark ? '#1A1613' : '#FFFFFF', borderRadius: 12, padding: 8 }}>
+                <View style={{ flex: 1, backgroundColor: isDark ? dkTone('#1A1613') : '#FFFFFF', borderRadius: 12, padding: 8 }}>
                   <Text style={{ fontSize: 11, fontWeight: '700', color: colors.inkMuted }}>CRITICS</Text>
                   <Text style={{ fontSize: 16, fontWeight: '900', color: isDark ? '#F5F2EC' : '#1B1A17' }}>
                     {activeBrandInsights.avgCritic != null ? `${activeBrandInsights.avgCritic}%` : '—'}
                   </Text>
                 </View>
-                <View style={{ flex: 1, backgroundColor: isDark ? '#1A1613' : '#FFFFFF', borderRadius: 12, padding: 8 }}>
+                <View style={{ flex: 1, backgroundColor: isDark ? dkTone('#1A1613') : '#FFFFFF', borderRadius: 12, padding: 8 }}>
                   <Text style={{ fontSize: 11, fontWeight: '700', color: colors.inkMuted }}>AWARDS</Text>
                   <Text style={{ fontSize: 16, fontWeight: '900', color: isDark ? '#F5F2EC' : '#1B1A17' }}>
                     {activeBrandInsights.awardTotal}

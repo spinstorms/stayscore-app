@@ -12,6 +12,7 @@ import { buildStayOddsPick } from '../lib/pick';
 import { computeStayOdds } from '../lib/scoring';
 import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
+import { dkTone } from '../lib/appearance';
 
 interface SplitComparePaneProps {
   hotelA: Hotel;
@@ -57,15 +58,15 @@ export function SplitComparePane({
   );
 
   const sc = {
-    bg: isDark ? '#1F1B18' : '#FFEFE4',
-    border: isDark ? '#342B24' : '#F2D7C3',
-    pill: isDark ? '#2B2521' : '#FFFFFF',
+    bg: isDark ? dkTone('#1F1B18') : '#FFEFE4',
+    border: isDark ? dkTone('#342B24') : '#F2D7C3',
+    pill: isDark ? dkTone('#2B2521') : '#FFFFFF',
     ink: isDark ? '#F5F2EC' : '#1B1A17',
     sub: isDark ? '#C2B9AD' : '#4A443C',
     muted: isDark ? '#948B80' : '#6B6257',
     orange: '#E8501A',
     deep: isDark ? '#FF7A47' : '#C2410C',
-    quiet: isDark ? '#635A52' : '#B4A596',
+    quiet: isDark ? dkTone('#635A52') : '#B4A596',
   };
 
   const scoreA = oddsA.greatStayOdds ?? -1;

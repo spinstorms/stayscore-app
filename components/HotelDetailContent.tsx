@@ -36,12 +36,13 @@ import { InlineVideo } from './video/InlineVideo';
 import { WhenBox } from './WhenBox';
 import { GapPanel, gapInfo } from './GapChip';
 import { BrandPlate } from './BrandPlate';
-import { dkBg, dkBorder, dkFg, darkifyStyles } from '../lib/darkStyles';
+import { dkBg, dkBorder, dkFg, darkStylesFor } from '../lib/darkStyles';
 import { BarRow, Group, GuestRatings, ScoreTiles, LinkRow, TakeawayRow, TextRow, type GuestSite, type SectionColors } from './HotelSections';
 import { t } from '../lib/i18n';
 import { RankListModal, rankListFor } from './RankListModal';
 import { PhotoViewerModal } from './PhotoViewerModal';
 import { getTripadvisor } from '../lib/tripadvisor';
+import { dkTone } from '../lib/appearance';
 
 const formatTaDate = (d: string) => {
   const x = new Date(d);
@@ -73,7 +74,7 @@ function ScoreBar({
   color: string;
   whole?: boolean;
 }) {
-  const styles = useThemeColors().isDark ? darkStyles : lightStyles;
+  const styles = useThemeColors().isDark ? darkStylesFor('hotel', lightStyles) : lightStyles;
   const pct = Math.max(4, Math.min(100, Math.round((value / max) * 100)));
   return (
     <View style={styles.barRow}>
@@ -92,7 +93,7 @@ function ScoreBar({
 }
 
 function RankScale({ title, r, onPress }: { title: string; r: RankEntry; onPress?: () => void }) {
-  const styles = useThemeColors().isDark ? darkStyles : lightStyles;
+  const styles = useThemeColors().isDark ? darkStylesFor('hotel', lightStyles) : lightStyles;
   const pos = r.of <= 1 ? 0 : Math.round(((r.rank - 1) / (r.of - 1)) * 100);
   return (
     <Pressable style={{ marginTop: 12 }} onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined}>
@@ -135,7 +136,7 @@ export function HotelDetailContent({
   }, [hotel.id]);
   const router = useRouter();
   const { colors, isDark } = useThemeColors();
-  const styles = isDark ? darkStyles : lightStyles;
+  const styles = isDark ? darkStylesFor('hotel', lightStyles) : lightStyles;
   const fgc = isDark ? dkFg : (v: string) => v;
   const bgc = isDark ? dkBg : (v: string) => v;
   const bdc = isDark ? dkBorder : (v: string) => v;
@@ -390,7 +391,7 @@ export function HotelDetailContent({
   // Compact white segmented pill bar (Concept B & C)
   const segmentedTabs = (
     <View
-      style={[styles.segTrack, { backgroundColor: isDark ? '#2B2521' : 'rgba(255,255,255,0.78)', borderColor: sc.border }]}
+      style={[styles.segTrack, { backgroundColor: isDark ? dkTone('#2B2521') : 'rgba(255,255,255,0.78)', borderColor: sc.border }]}
       onLayout={(e) => {
         setDetailsY(e.nativeEvent.layout.y);
         setTabsH(e.nativeEvent.layout.height);
@@ -519,7 +520,7 @@ export function HotelDetailContent({
         style={[
           styles.scActionBtn,
           {
-            backgroundColor: saved ? (isDark ? '#2E1A22' : '#FFF1F2') : sc.card,
+            backgroundColor: saved ? (isDark ? dkTone('#2E1A22') : '#FFF1F2') : sc.card,
             borderColor: saved ? '#F43F5E' : sc.border,
           },
         ]}
@@ -995,24 +996,24 @@ export function HotelDetailContent({
         <Text style={[styles.sectionTitle, { color: sc.ink }]}>{t('When to go and which room')}</Text>
         <View style={styles.factGrid}>
           {hotel.priceRange ? (
-            <View style={[styles.soFactTile, { backgroundColor: isDark ? '#2B2521' : '#FAF6F0', borderColor: sc.border }]}>
+            <View style={[styles.soFactTile, { backgroundColor: isDark ? dkTone('#2B2521') : '#FAF6F0', borderColor: sc.border }]}>
               <Text style={[styles.factKicker, { color: sc.muted }]}>{t('PRICE')}</Text>
               <Text style={[styles.soFactValue, { color: sc.ink }]}>From {hotel.priceRange}</Text>
             </View>
           ) : null}
-          <View style={[styles.soFactTile, { backgroundColor: isDark ? '#2B2521' : '#FAF6F0', borderColor: sc.border }]}>
+          <View style={[styles.soFactTile, { backgroundColor: isDark ? dkTone('#2B2521') : '#FAF6F0', borderColor: sc.border }]}>
             <Text style={[styles.factKicker, { color: sc.muted }]}>{t('BEST MONTHS')}</Text>
             <Text style={[styles.soFactValue, { color: sc.ink }]}>{bestMonths.shortLabel}</Text>
             <Text style={[styles.factNote, { color: sc.sub }]} numberOfLines={2}>{bestMonths.note}</Text>
           </View>
           {roomTip ? (
-            <View style={[styles.soFactTile, { backgroundColor: isDark ? '#2B2521' : '#FAF6F0', borderColor: sc.border }]}>
+            <View style={[styles.soFactTile, { backgroundColor: isDark ? dkTone('#2B2521') : '#FAF6F0', borderColor: sc.border }]}>
               <Text style={[styles.factKicker, { color: sc.muted }]}>{roomTip.label.toUpperCase()}</Text>
               <Text style={[styles.soFactValue, { fontSize: 13, color: sc.ink }]} numberOfLines={3}>{roomTip.text}</Text>
             </View>
           ) : null}
           {extras?.waterPolicy ? (
-            <Pressable accessibilityRole="button" style={[styles.soFactTile, { backgroundColor: isDark ? '#2B2521' : '#FAF6F0', borderColor: sc.border }]} onPress={() => openExternalUrl(extras.waterPolicy!.url)}>
+            <Pressable accessibilityRole="button" style={[styles.soFactTile, { backgroundColor: isDark ? dkTone('#2B2521') : '#FAF6F0', borderColor: sc.border }]} onPress={() => openExternalUrl(extras.waterPolicy!.url)}>
               <Text style={[styles.factKicker, { color: sc.muted }]}>DRINKING WATER</Text>
               <Text style={[styles.soFactValue, { fontSize: 13, color: sc.ink }]}>{extras.waterPolicy.status}</Text>
               <Text style={[styles.factNote, { color: sc.sub }]} numberOfLines={3}>
@@ -1020,7 +1021,7 @@ export function HotelDetailContent({
               </Text>
             </Pressable>
           ) : extras?.water ? (
-            <View style={[styles.soFactTile, { backgroundColor: isDark ? '#2B2521' : '#FAF6F0', borderColor: sc.border }]}>
+            <View style={[styles.soFactTile, { backgroundColor: isDark ? dkTone('#2B2521') : '#FAF6F0', borderColor: sc.border }]}>
               <Text style={[styles.factKicker, { color: sc.muted }]}>DRINKING WATER</Text>
               <Text style={[styles.soFactValue, { fontSize: 13, color: sc.ink }]}>
                 {extras.water.paid && !extras.water.free
@@ -1035,13 +1036,13 @@ export function HotelDetailContent({
             </View>
           ) : null}
           {extras?.dining?.length ? (
-            <Pressable accessibilityRole="button" style={[styles.soFactTile, { backgroundColor: isDark ? '#2B2521' : '#FAF6F0', borderColor: sc.border }]} onPress={() => openExternalUrl(extras.dining![0].url)}>
+            <Pressable accessibilityRole="button" style={[styles.soFactTile, { backgroundColor: isDark ? dkTone('#2B2521') : '#FAF6F0', borderColor: sc.border }]} onPress={() => openExternalUrl(extras.dining![0].url)}>
               <Text style={[styles.factKicker, { color: sc.muted }]}>DINE AT THE HOTEL</Text>
               <Text style={[styles.soFactValue, { fontSize: 13, color: sc.ink }]}>{extras.dining[0].name}</Text>
               <Text style={[styles.factNote, { color: sc.sub }]}>{extras.dining[0].distinction} · MICHELIN Guide</Text>
             </Pressable>
           ) : null}
-          <View style={[styles.soFactTile, { backgroundColor: isDark ? '#2B2521' : '#FAF6F0', borderColor: sc.border }]}>
+          <View style={[styles.soFactTile, { backgroundColor: isDark ? dkTone('#2B2521') : '#FAF6F0', borderColor: sc.border }]}>
             <Text style={[styles.factKicker, { color: sc.muted }]}>STATUS</Text>
             <Text style={[styles.soFactValue, { fontSize: 13, color: sc.ink }]}>{propStatus.badge}</Text>
           </View>
@@ -1217,7 +1218,7 @@ export function HotelDetailContent({
                   <Pressable accessibilityRole="button"
                     key={a.id}
                     disabled={a.me}
-                    style={[styles.altRow, a.me && { backgroundColor: isDark ? '#32221A' : '#FFF7F2', borderRadius: 8, paddingHorizontal: 6 }]}
+                    style={[styles.altRow, a.me && { backgroundColor: isDark ? dkTone('#32221A') : '#FFF7F2', borderRadius: 8, paddingHorizontal: 6 }]}
                     onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: a.id } })}
                   >
                     <Text style={[styles.altName, { color: sc.ink }, a.me && { fontWeight: '800' }]} numberOfLines={1}>
@@ -2286,5 +2287,4 @@ const lightStyles = StyleSheet.create({
   },
 });
 
-// Dark Mode partner of every fixed light colour above (lib/darkStyles)
-const darkStyles = darkifyStyles(lightStyles);
+// Dark Mode partner of every fixed light colour above: lib/darkStyles darkStylesFor (per dark look)

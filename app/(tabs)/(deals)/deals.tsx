@@ -14,6 +14,7 @@ import { useAdaptiveLayout } from '../../../lib/layout';
 import { useStayOdds } from '../../../lib/store';
 import { useThemeColors } from '../../../lib/theme';
 import type { AffiliateDeal } from '../../../lib/types';
+import { dkTone } from '../../../lib/appearance';
 
 /**
  * Deals: the same design as uncharteditinerary.com/links: five shelves grouped by what each offer is for,
@@ -53,12 +54,12 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const { horizontalPadding } = useAdaptiveLayout();
   const { isDark } = useThemeColors();
   const c = {
-    page: isDark ? '#17120F' : '#FBF7F2',
-    card: isDark ? '#1E1915' : '#FFFFFF',
-    line: isDark ? '#3A302A' : '#EADFD3',
+    page: isDark ? dkTone('#17120F') : '#FBF7F2',
+    card: isDark ? dkTone('#1E1915') : '#FFFFFF',
+    line: isDark ? dkTone('#3A302A') : '#EADFD3',
     ink: isDark ? '#F5EEE8' : '#1F1A16',
     sub: isDark ? '#C9BBAF' : '#6B6158',
-    soft: isDark ? '#2A211B' : '#FFF1E8',
+    soft: isDark ? dkTone('#2A211B') : '#FFF1E8',
     coral: '#E8501A',
   };
   const [query, setQuery] = useState('');

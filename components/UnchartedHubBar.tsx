@@ -10,6 +10,7 @@ import { t } from '../lib/i18n';
 import { routes } from '../lib/nav';
 import { useThemeColors } from '../lib/theme';
 import { GlassSurface } from './GlassSurface';
+import { dkTone } from '../lib/appearance';
 
 export type HubSection = 'watch' | 'deals' | 'holidays';
 
@@ -68,7 +69,7 @@ export function UnchartedHubBar({
   };
 
   const sliderBg = onOrange ? '#FFFFFF' : isDark ? '#F5F2EC' : '#1D1916';
-  const activeText = onOrange ? '#C2410C' : isDark ? '#1D1916' : '#FFFFFF';
+  const activeText = onOrange ? '#C2410C' : isDark ? dkTone('#1D1916') : '#FFFFFF';
   const ink = onOrange ? '#FFFFFF' : isDark ? '#F5F2EC' : '#1B1A17';
   const sub = onOrange ? 'rgba(255,255,255,0.88)' : isDark ? '#B9AFA4' : '#575049';
 

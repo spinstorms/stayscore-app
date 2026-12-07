@@ -5,6 +5,7 @@
  * These helpers turn a light colour into its dark-mode partner; colours that already work on dark are left alone.
  */
 import { DarkColors, LightColors } from './theme';
+import { getDarkVariant, toneFor, type DarkVariant } from './appearance';
 
 const CARD = '#26211D';
 const BORDER = '#342B24';
@@ -72,6 +73,9 @@ export function dkFg(v: string): string {
 }
 /** surfaces */
 export function dkBg(v: string): string {
+  return toneFor(getDarkVariant(), dkBgBase(v));
+}
+function dkBgBase(v: string): string {
   const c = parse(v);
   if (!c) return v;
   if (bright(c) < 0.6) return v;
@@ -83,6 +87,9 @@ export function dkBg(v: string): string {
 }
 /** borders and hairlines */
 export function dkBorder(v: string): string {
+  return toneFor(getDarkVariant(), dkBorderBase(v));
+}
+function dkBorderBase(v: string): string {
   const c = parse(v);
   if (!c || bright(c) < 0.55) return v;
   if (chroma(c) < 24) return BORDER;
@@ -95,17 +102,26 @@ const BG = /^(backgroundColor)$/;
 const BD = /^border(Top|Bottom|Left|Right)?Color$/;
 
 /** Map a whole StyleSheet-style object to its dark partner. */
-export function darkifyStyles<T extends Record<string, any>>(raw: T): T {
+export function darkifyStyles<T extends Record<string, any>>(raw: T, variant: DarkVariant | null = null): T {
   const out: Record<string, any> = {};
   for (const name of Object.keys(raw)) {
     const st = raw[name];
     const o: Record<string, any> = {};
     for (const k of Object.keys(st)) {
       const v = st[k];
-      o[k] = typeof v !== 'string' ? v : FG.test(k) ? dkFg(v) : BG.test(k) ? dkBg(v) : BD.test(k) ? dkBorder(v) : v;
+      o[k] = typeof v !== 'string' ? v : FG.test(k) ? dkFg(v) : BG.test(k) ? toneFor(variant, dkBgBase(v)) : BD.test(k) ? toneFor(variant, dkBorderBase(v)) : v;
     }
     out[name] = o;
   }
   return out as T;
 }
 export const DARK_TEXT = { ink: INK, sub: SUB, muted: MUTED };
+
+/** darkifyStyles for each dark look, made once per look and kept. */
+const _cache = new Map<string, any>();
+export function darkStylesFor<T extends Record<string, any>>(id: string, raw: T): T {
+  const v = getDarkVariant();
+  const key = `${id}:${v ?? 'dark'}`;
+  if (!_cache.has(key)) _cache.set(key, darkifyStyles(raw, v));
+  return _cache.get(key);
+}

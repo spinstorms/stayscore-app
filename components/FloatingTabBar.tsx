@@ -12,6 +12,7 @@ import { selectionTick } from '../lib/haptics';
 import { ANDROID_BAR_HEIGHT, ANDROID_RAIL_PILL } from '../lib/layout';
 import { Fonts, useThemeColors } from '../lib/theme';
 import { loadMaterialYouPalette, type MaterialYouPalette } from '../lib/widgetSync';
+import { dkTone } from '../lib/appearance';
 
 export type FloatingTab = {
   name: string;
@@ -318,7 +319,7 @@ export const FloatingTabBar = memo(function FloatingTabBar({
         <Pressable accessibilityRole="button" style={styles.moreScrim} onPress={() => setMoreOpen(false)} accessibilityLabel={tr('Close')}>
           <Pressable accessibilityRole="button"
             onPress={() => {}}
-            style={[styles.moreSheet, { paddingBottom: insets.bottom + 18, backgroundColor: isDark ? '#1E1814' : '#FFF8F3' }]}
+            style={[styles.moreSheet, { paddingBottom: insets.bottom + 18, backgroundColor: isDark ? dkTone('#1E1814') : '#FFF8F3' }]}
           >
             <View style={[styles.moreHandle, { backgroundColor: isDark ? 'rgba(255,255,255,0.25)' : 'rgba(60,30,15,0.2)' }]} />
             <Text style={[styles.moreTitle, { color: isDark ? '#FFFFFF' : '#1F1A16' }]}>{tr('More from StayOdds')}</Text>
@@ -334,7 +335,7 @@ export const FloatingTabBar = memo(function FloatingTabBar({
                   }}
                   style={({ pressed }) => [
                     styles.moreTile,
-                    { backgroundColor: isDark ? '#2A211B' : '#FFFFFF', borderColor: isDark ? 'rgba(255,226,209,0.13)' : '#EADFD3', opacity: pressed ? 0.85 : 1 },
+                    { backgroundColor: isDark ? dkTone('#2A211B') : '#FFFFFF', borderColor: isDark ? 'rgba(255,226,209,0.13)' : '#EADFD3', opacity: pressed ? 0.85 : 1 },
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel={tr(it.label)}

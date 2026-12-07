@@ -22,6 +22,7 @@ import { Colors, useThemeColors } from '../../../lib/theme';
 import { lazyTab } from '../../../components/LazyTab';
 import { withRailShortcuts } from '../../../components/RailShortcuts';
 import { useSheetTop } from '../../../lib/useSheetTop';
+import { dkTone } from '../../../lib/appearance';
 
 const n = (x: number) => fmtNum(x);
 // Same links as the Share / Copy link buttons on stayodds.com/insights/: each insight opens at its own place.
@@ -107,8 +108,8 @@ export function InsightsScreen() {
       <View style={[styles.center, { padding: 24 }]}>
         <View
           style={{
-            backgroundColor: isDark ? '#221E1B' : '#FFFFFF',
-            borderColor: isDark ? '#3A322B' : '#DFCFC0',
+            backgroundColor: isDark ? dkTone('#221E1B') : '#FFFFFF',
+            borderColor: isDark ? dkTone('#3A322B') : '#DFCFC0',
             borderWidth: 1,
             borderRadius: 24,
             padding: 24,
@@ -739,18 +740,18 @@ function RangeRows({ rows, min }: { rows: { label: string; stat: RangeStat; logo
 }
 
 function makeStyles(isDark: boolean) {
-  const pageBg = isDark ? '#12100E' : '#EFE6DA';
-  const panelBg = isDark ? '#221E1B' : '#FFFFFF';
-  const subSurface = isDark ? '#191614' : '#FAF4EC';
-  const border = isDark ? '#3A322B' : '#DFCFC0';
-  const borderSoft = isDark ? '#2F2822' : '#EBE0D4';
+  const pageBg = isDark ? dkTone('#12100E') : '#EFE6DA';
+  const panelBg = isDark ? dkTone('#221E1B') : '#FFFFFF';
+  const subSurface = isDark ? dkTone('#191614') : '#FAF4EC';
+  const border = isDark ? dkTone('#3A322B') : '#DFCFC0';
+  const borderSoft = isDark ? dkTone('#2F2822') : '#EBE0D4';
   const ink = isDark ? '#F7F3ED' : '#141210';
   const body = isDark ? '#D4CBC1' : '#2F2A25';
   const muted = isDark ? '#A59B90' : '#574E45';
   const accent = '#E8501A';
   const deep = isDark ? '#FF8454' : '#9A3412';
-  const barTrack = isDark ? '#302923' : '#F2E7DA';
-  const barWarm = isDark ? '#7C351B' : '#F9CBB4';
+  const barTrack = isDark ? dkTone('#302923') : '#F2E7DA';
+  const barWarm = isDark ? dkTone('#7C351B') : '#F9CBB4';
 
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: pageBg },
@@ -1023,7 +1024,7 @@ function BrandTabs({ index, value, onChange }: { index: BrandIndex; value: strin
                   borderRadius: 29,
                   padding: 3,
                   borderWidth: on ? 2.5 : 2,
-                  borderColor: on ? '#E8501A' : isDark ? '#3A322B' : '#E2D3C3',
+                  borderColor: on ? '#E8501A' : isDark ? dkTone('#3A322B') : '#E2D3C3',
                   backgroundColor: isAll ? '#1D1916' : '#FFFFFF',
                   alignItems: 'center',
                   justifyContent: 'center',

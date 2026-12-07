@@ -22,6 +22,7 @@ import {
 } from '../lib/sync';
 import { useThemeColors } from '../lib/theme';
 import { QrMatrixBox } from './ShareCardModal';
+import { dkTone } from '../lib/appearance';
 
 /** "Sync & share": share the open trip for editing, and link your other devices. */
 export function SyncShareModal({
@@ -82,7 +83,7 @@ export function SyncShareModal({
     if (ok) setLinkText('');
   };
 
-  const card = { backgroundColor: isDark ? '#221E1B' : '#FFFFFF', borderColor: isDark ? '#383029' : '#E6D6C5' };
+  const card = { backgroundColor: isDark ? dkTone('#221E1B') : '#FFFFFF', borderColor: isDark ? dkTone('#383029') : '#E6D6C5' };
   const last = status.lastSyncedAt ? new Date(status.lastSyncedAt) : null;
   const deviceLink = space ? spaceLink(space, 'link') : '';
 
@@ -90,7 +91,7 @@ export function SyncShareModal({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <Pressable accessibilityRole="button" style={styles.backdrop} onPress={onClose} accessibilityLabel={t('Close')}>
         <Pressable accessibilityRole="button"
-          style={[styles.sheet, { backgroundColor: isDark ? '#171412' : '#FBF7F2', paddingBottom: insets.bottom + 16 }]}
+          style={[styles.sheet, { backgroundColor: isDark ? dkTone('#171412') : '#FBF7F2', paddingBottom: insets.bottom + 16 }]}
           onPress={() => {}}
         >
           <ScrollView contentContainerStyle={{ gap: 14 }} showsVerticalScrollIndicator={false}>
@@ -133,7 +134,7 @@ export function SyncShareModal({
                 <Switch
                   value={status.enabled}
                   onValueChange={(v) => void setSyncEnabled(v)}
-                  trackColor={{ true: '#E8501A', false: isDark ? '#4A3F37' : '#D9CBBE' }}
+                  trackColor={{ true: '#E8501A', false: isDark ? dkTone('#4A3F37') : '#D9CBBE' }}
                   accessibilityLabel={t('Sync my devices')}
                 />
               </View>

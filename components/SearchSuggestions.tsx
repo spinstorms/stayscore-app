@@ -5,6 +5,7 @@ import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import type { Suggestion } from '../lib/searchSuggest';
 import { Text } from '../lib/TText';
+import { dkTone } from '../lib/appearance';
 
 /** Predictive search suggestions under a search box: one tap fills in the search (Oliver, 6 Dec 2026). */
 export function SearchSuggestions({
@@ -38,7 +39,7 @@ export function SearchSuggestions({
           }}
           style={({ pressed }) => [
             styles.pill,
-            { backgroundColor: isDark ? '#2B2521' : '#FFFFFF', borderColor: isDark ? '#3E322A' : '#E6D6C5', opacity: pressed ? 0.8 : 1 },
+            { backgroundColor: isDark ? dkTone('#2B2521') : '#FFFFFF', borderColor: isDark ? dkTone('#3E322A') : '#E6D6C5', opacity: pressed ? 0.8 : 1 },
           ]}
         >
           <Ionicons

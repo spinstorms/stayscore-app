@@ -6,6 +6,7 @@ import { t } from '../lib/i18n';
 import { autoLiveEnabled, onAutoLiveChange, setAutoLiveEnabled } from '../lib/liveSettings';
 import { useThemeColors } from '../lib/theme';
 import { endAndroidLiveFlightNotification, endTripLiveActivity } from '../lib/widgetSync';
+import { dkTone } from '../lib/appearance';
 
 /** On/off for the automatic trip countdown on the Lock Screen (Apple HIG: let people turn it off in the app). */
 export function LiveActivitySwitch() {
@@ -17,7 +18,7 @@ export function LiveActivitySwitch() {
   }, []);
   const where = Platform.OS === 'ios' ? t('Lock Screen and Dynamic Island') : t('notifications');
   return (
-    <View style={[styles.row, { backgroundColor: isDark ? '#221D19' : '#FFF7F0', borderColor: isDark ? '#3A3029' : '#F2D7C3' }]}>
+    <View style={[styles.row, { backgroundColor: isDark ? dkTone('#221D19') : '#FFF7F0', borderColor: isDark ? dkTone('#3A3029') : '#F2D7C3' }]}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={[styles.title, { color: colors.inkPrimary }]}>{t('Trip countdown on the')} {where}</Text>
         <Text style={[styles.sub, { color: colors.inkSecondary }]}>

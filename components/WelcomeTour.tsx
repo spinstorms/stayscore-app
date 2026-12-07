@@ -11,6 +11,7 @@ import { requestLocation } from '../lib/nearby';
 import { useThemeColors } from '../lib/theme';
 import { useStayOdds } from '../lib/store';
 import { openFeedback, openSuggestHotel } from './SupportModals';
+import { dkTone } from '../lib/appearance';
 
 // v2 (3 Dec 2026): the score-first welcome, shown once to everyone, existing users too
 const SEEN_KEY = 'stayodds_welcome_tour_v2';
@@ -193,7 +194,7 @@ export function WelcomeTour() {
     <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={() => void finish(false)}>
       {/* side insets too: the iPhone Duo outer screen puts the camera and status bar on the right edge */}
       <View style={[styles.backdrop, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24, paddingLeft: insets.left + 22, paddingRight: insets.right + 22 }]}>
-        <View style={[styles.card, { backgroundColor: isDark ? '#1C1916' : '#FFFFFF' }]}>
+        <View style={[styles.card, { backgroundColor: isDark ? dkTone('#1C1916') : '#FFFFFF' }]}>
           <Pressable
             style={styles.skip}
             onPress={() => void finish(false)}
@@ -216,7 +217,7 @@ export function WelcomeTour() {
           {mode === 'new' ? <Text style={styles.newTag}>{t("NEW IN STAYODDS 1.2")}</Text> : null}
           <View style={styles.dots} accessibilityLabel={`${index + 1} of ${slides.length}`}>
             {slides.map((s, i) => (
-              <View key={s.title} style={[styles.dot, { backgroundColor: i === index ? '#E8501A' : isDark ? '#4A3F37' : '#E6D6C5' }]} />
+              <View key={s.title} style={[styles.dot, { backgroundColor: i === index ? '#E8501A' : isDark ? dkTone('#4A3F37') : '#E6D6C5' }]} />
             ))}
           </View>
           <Pressable
@@ -242,7 +243,7 @@ export function WelcomeTour() {
           {last && mode === 'welcome' ? (
             <View style={styles.helpRow}>
               <Pressable
-                style={[styles.helpBtn, { borderColor: isDark ? '#4A3F37' : '#E6D6C5' }]}
+                style={[styles.helpBtn, { borderColor: isDark ? dkTone('#4A3F37') : '#E6D6C5' }]}
                 onPress={() => {
                   void finish(false);
                   setTimeout(openSuggestHotel, 450);
@@ -253,7 +254,7 @@ export function WelcomeTour() {
                 <Text style={[styles.helpText, { color: colors.inkPrimary }]}>{t('Suggest a hotel')}</Text>
               </Pressable>
               <Pressable
-                style={[styles.helpBtn, { borderColor: isDark ? '#4A3F37' : '#E6D6C5' }]}
+                style={[styles.helpBtn, { borderColor: isDark ? dkTone('#4A3F37') : '#E6D6C5' }]}
                 onPress={() => {
                   void finish(false);
                   setTimeout(openFeedback, 450);

@@ -45,6 +45,7 @@ import { TripSpotlightCarousel } from './TripSpotlightCarousel';
 import { CollectionsRow } from './CollectionsRow';
 import { ScoreMeta } from './GapChip';
 import { readTripMeta } from '../lib/demoTrip';
+import { dkTone } from '../lib/appearance';
 
 const guest = (h: Hotel) => h.verifiedGuest?.licensed?.normalized100 ?? 0;
 const SHOW = 24;
@@ -277,8 +278,8 @@ export function TripHome() {
         style={[
           styles.card,
           {
-            backgroundColor: isDark ? '#251F1B' : '#FFEFE4',
-            borderColor: isDark ? '#3E322A' : '#F2D7C3',
+            backgroundColor: isDark ? dkTone('#251F1B') : '#FFEFE4',
+            borderColor: isDark ? dkTone('#3E322A') : '#F2D7C3',
             borderRadius: 20,
             padding: 12,
           },
@@ -301,13 +302,13 @@ export function TripHome() {
             {[h.location, h.country].filter(Boolean).join(", ")}
           </Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 2 }}>
-            <View style={{ backgroundColor: isDark ? '#332A24' : '#FFFFFF', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
+            <View style={{ backgroundColor: isDark ? dkTone('#332A24') : '#FFFFFF', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
               <Text style={{ fontSize: 11, fontWeight: '700', color: colors.inkSecondary }}>☀ {best.shortLabel}</Text>
             </View>
             {gapDelta != null ? (
               <View
                 style={{
-                  backgroundColor: Math.abs(gapDelta) <= 3 ? (isDark ? '#332A24' : '#FFFFFF') : gapDelta < 0 ? '#DCFCE7' : '#FEF3C7',
+                  backgroundColor: Math.abs(gapDelta) <= 3 ? (isDark ? dkTone('#332A24') : '#FFFFFF') : gapDelta < 0 ? '#DCFCE7' : '#FEF3C7',
                   borderRadius: 999,
                   paddingHorizontal: 8,
                   paddingVertical: 2,
@@ -335,7 +336,7 @@ export function TripHome() {
           style={[
             styles.score,
             {
-              backgroundColor: isDark ? '#332A24' : '#FFFFFF',
+              backgroundColor: isDark ? dkTone('#332A24') : '#FFFFFF',
               borderRadius: 14,
               paddingHorizontal: 10,
               paddingVertical: 8,
@@ -460,8 +461,8 @@ export function TripHome() {
             styles.bentoSearchPill,
             headerSearch ? { flex: 1, maxWidth: 680, marginBottom: 0, marginHorizontal: 22 } : null,
             {
-              backgroundColor: isDark ? '#221E1B' : '#FFFFFF',
-              borderColor: isDark ? '#383029' : '#E6D6C5',
+              backgroundColor: isDark ? dkTone('#221E1B') : '#FFFFFF',
+              borderColor: isDark ? dkTone('#383029') : '#E6D6C5',
             },
           ]}
         >
@@ -588,6 +589,8 @@ export function TripHome() {
                   { m: 'system', icon: 'contrast-outline', label: t('Automatic'), sub: t('Follows your phone') },
                   { m: 'light', icon: 'sunny', label: t('Light'), sub: t('Always light') },
                   { m: 'dark', icon: 'moon', label: t('Dark'), sub: t('Always dark') },
+                  { m: 'midnight', icon: 'moon-outline', label: t('Midnight'), sub: t('True black, easy on the eyes at night') },
+                  { m: 'sunset', icon: 'partly-sunny-outline', label: t('Sunset'), sub: t('Deep warm brown with amber') },
                 ] as const
               ).map((o) => {
                 const on = look === o.m;
@@ -669,13 +672,13 @@ export function TripHome() {
               width: 34,
               height: 32,
               borderRadius: 999,
-              backgroundColor: isDark ? '#251F1B' : '#FFFFFF',
+              backgroundColor: isDark ? dkTone('#251F1B') : '#FFFFFF',
               borderWidth: 1,
-              borderColor: isDark ? '#3A312B' : '#E5D6C6',
+              borderColor: isDark ? dkTone('#3A312B') : '#E5D6C6',
               marginRight: 6,
             }}
           >
-            <Ionicons name={look === 'light' ? 'sunny' : look === 'dark' ? 'moon' : 'contrast-outline'} size={15} color={colors.inkPrimary} />
+            <Ionicons name={look === 'light' ? 'sunny' : look === 'dark' ? 'moon' : look === 'midnight' ? 'moon-outline' : look === 'sunset' ? 'partly-sunny-outline' : 'contrast-outline'} size={15} color={colors.inkPrimary} />
           </Pressable>
           <Pressable
             onPress={() => {
@@ -691,9 +694,9 @@ export function TripHome() {
               paddingHorizontal: 11,
               paddingVertical: 7,
               borderRadius: 999,
-              backgroundColor: isDark ? '#251F1B' : '#FFFFFF',
+              backgroundColor: isDark ? dkTone('#251F1B') : '#FFFFFF',
               borderWidth: 1,
-              borderColor: isDark ? '#3A312B' : '#E5D6C6',
+              borderColor: isDark ? dkTone('#3A312B') : '#E5D6C6',
             }}
           >
             <Ionicons name="globe-outline" size={15} color={colors.inkPrimary} />
@@ -719,7 +722,7 @@ export function TripHome() {
                   key={c}
                   style={[
                     styles.chip,
-                    { color: colors.inkPrimary, backgroundColor: isDark ? '#332219' : '#FFE8DD' },
+                    { color: colors.inkPrimary, backgroundColor: isDark ? dkTone('#332219') : '#FFE8DD' },
                   ]}
                 >
                   {c}
@@ -750,8 +753,8 @@ export function TripHome() {
                         backgroundColor: isDark ? '#F5F2EC' : '#1B1A17', opacity: pressed ? 0.85 : 1,
                       })}
                     >
-                      <Ionicons name="map" size={16} color={isDark ? '#1B1A17' : '#FFFFFF'} />
-                      <Text style={{ color: isDark ? '#1B1A17' : '#FFFFFF', fontWeight: '700', fontSize: 15 }} numberOfLines={1}>
+                      <Ionicons name="map" size={16} color={isDark ? dkTone('#1B1A17') : '#FFFFFF'} />
+                      <Text style={{ color: isDark ? dkTone('#1B1A17') : '#FFFFFF', fontWeight: '700', fontSize: 15 }} numberOfLines={1}>
                         {t('Map of {area}').replace('{area}', query.length > 22 ? `${query.slice(0, 21)}…` : query)}
                       </Text>
                     </Pressable>
@@ -963,9 +966,9 @@ export function TripHome() {
                     paddingLeft: 5,
                     paddingRight: 13,
                     borderRadius: 999,
-                    backgroundColor: isDark ? '#221E1B' : '#FFFFFF',
+                    backgroundColor: isDark ? dkTone('#221E1B') : '#FFFFFF',
                     borderWidth: 1,
-                    borderColor: isDark ? '#383029' : '#E8DDD0',
+                    borderColor: isDark ? dkTone('#383029') : '#E8DDD0',
                     overflow: 'hidden',
                   }}
                 >
@@ -1360,9 +1363,9 @@ export function TripHome() {
                             paddingLeft: 6,
                             paddingRight: 14,
                             borderRadius: 999,
-                            backgroundColor: isDark ? '#241F1B' : '#FFFFFF',
+                            backgroundColor: isDark ? dkTone('#241F1B') : '#FFFFFF',
                             borderWidth: 1,
-                            borderColor: isDark ? '#383029' : '#E5D6C6',
+                            borderColor: isDark ? dkTone('#383029') : '#E5D6C6',
                           }}
                         >
                           <ExpoImage

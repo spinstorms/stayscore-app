@@ -1,4 +1,5 @@
 import { useColorScheme } from 'react-native';
+import { toneFor, useAppearanceMode, type DarkVariant } from './appearance';
 
 export const Fonts = {
   serif: undefined,
@@ -130,13 +131,43 @@ export const Colors = LightColors;
 
 export type ThemePalette = typeof LightColors;
 
-/** Live adaptive theme hook responding automatically to iOS/Android light & dark appearance. */
+const tonePalette = (v: DarkVariant, over: Partial<ThemePalette>): ThemePalette => {
+  const out = { ...DarkColors };
+  (Object.keys(out) as (keyof ThemePalette)[]).forEach((k) => {
+    out[k] = toneFor(v, out[k]);
+  });
+  return { ...out, ...over };
+};
+
+/** Midnight: true black for OLED screens at night (like X's "Lights out"); same teal actions. */
+export const MidnightColors: ThemePalette = tonePalette('midnight', {
+  navy: '#000000',
+  sand: '#000000',
+  bgCanvas: '#000000',
+  navyDeep: '#000000',
+});
+
+/** Sunset: deep warm brown with amber actions, like a hotel bar after dark. */
+export const SunsetColors: ThemePalette = tonePalette('sunset', {
+  accent: '#F59E0B',
+  accentDark: '#FBBF24',
+  accentInk: '#1A0F08',
+  accentSoft: '#3A2410',
+  accentBorder: '#6B4416',
+  teal: '#FBBF24',
+  tealSoft: '#3A2410',
+  tealBorder: '#6B4416',
+});
+
+/** Live adaptive theme hook: the phone's Light / Dark, or the app's own choice (Automatic, Light, Dark, Midnight,
+ *  Sunset) from the Appearance button. Midnight and Sunset are dark looks (isDark is true). */
 export function useThemeColors(): { isDark: boolean; colors: ThemePalette; fonts: typeof Fonts } {
   const scheme = useColorScheme();
+  const mode = useAppearanceMode();
   const isDark = scheme === 'dark';
   return {
     isDark,
-    colors: isDark ? DarkColors : LightColors,
+    colors: !isDark ? LightColors : mode === 'midnight' ? MidnightColors : mode === 'sunset' ? SunsetColors : DarkColors,
     fonts: Fonts,
   };
 }

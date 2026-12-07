@@ -13,6 +13,7 @@ import { SITE_URL } from '../lib/siteInsights';
 import { useStayOdds } from '../lib/store';
 import { useThemeColors } from '../lib/theme';
 import { routes } from '../lib/nav';
+import { dkTone } from '../lib/appearance';
 
 const SLUG_MAP: Record<string, string> = {
   accor: 'accor',
@@ -131,9 +132,9 @@ export default function BrandsScreen() {
   }, [hotels, q]);
 
   const cols = isSplitScreen || width >= 720 ? 3 : 2;
-  const pageBg = isDark ? '#141210' : '#FAF6F0';
-  const cardBg = isDark ? '#1F1B18' : '#FFFFFF';
-  const cardBorder = isDark ? '#342B24' : '#E8DCCE';
+  const pageBg = isDark ? dkTone('#141210') : '#FAF6F0';
+  const cardBg = isDark ? dkTone('#1F1B18') : '#FFFFFF';
+  const cardBorder = isDark ? dkTone('#342B24') : '#E8DCCE';
   const ink = isDark ? '#F5F2EC' : '#1B1A17';
   const muted = isDark ? '#9E948A' : '#6B6257';
 
@@ -217,7 +218,7 @@ export default function BrandsScreen() {
               style={{
                 width: '100%',
                 maxWidth: 380,
-                backgroundColor: isDark ? '#1D1916' : '#FFFFFF',
+                backgroundColor: isDark ? dkTone('#1D1916') : '#FFFFFF',
                 borderColor: cardBorder,
                 borderWidth: 1,
                 borderRadius: 26,

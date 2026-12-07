@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { useThemeColors } from '../lib/theme';
+import { dkTone } from '../lib/appearance';
 
 const DOW = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
@@ -85,7 +86,7 @@ export function DateRangePicker({
   const nights = start && end ? Math.round((parseIso(end).getTime() - parseIso(start).getTime()) / 86400000) : 0;
   const minMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   const canBack = month > minMonth;
-  const bg = isDark ? '#1C1916' : '#FFFFFF';
+  const bg = isDark ? dkTone('#1C1916') : '#FFFFFF';
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -147,7 +148,7 @@ export function DateRangePicker({
                 onPress={() => tap(d)}
                 style={[
                   styles.cell,
-                  inRange && { backgroundColor: isDark ? '#3A2A20' : '#FFE3D3' },
+                  inRange && { backgroundColor: isDark ? dkTone('#3A2A20') : '#FFE3D3' },
                   isEdge && styles.edge,
                 ]}
                 accessibilityRole="button"
@@ -157,7 +158,7 @@ export function DateRangePicker({
                 <Text
                   style={[
                     styles.day,
-                    { color: past ? (isDark ? '#5A4F47' : '#C9BDB2') : colors.inkPrimary },
+                    { color: past ? (isDark ? dkTone('#5A4F47') : '#C9BDB2') : colors.inkPrimary },
                     isEdge && { color: '#FFFFFF', fontWeight: '900' },
                   ]}
                 >

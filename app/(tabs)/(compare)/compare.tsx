@@ -29,6 +29,7 @@ import type { Hotel } from '../../../lib/types';
 import { lazyTab } from '../../../components/LazyTab';
 import { withRailShortcuts } from '../../../components/RailShortcuts';
 import { t } from '../../../lib/i18n';
+import { dkTone } from '../../../lib/appearance';
 
 type PickerTarget = 'A' | 'B' | 'C' | null;
 
@@ -45,15 +46,15 @@ function CompareScreen() {
   const params = useLocalSearchParams<{ a?: string; b?: string; c?: string }>();
   const { colors, isDark } = useThemeColors();
   const sc = {
-    bg: isDark ? '#1F1B18' : '#FFEFE4',
-    border: isDark ? '#342B24' : '#F2D7C3',
-    pill: isDark ? '#2B2521' : '#FFFFFF',
+    bg: isDark ? dkTone('#1F1B18') : '#FFEFE4',
+    border: isDark ? dkTone('#342B24') : '#F2D7C3',
+    pill: isDark ? dkTone('#2B2521') : '#FFFFFF',
     ink: isDark ? '#F5F2EC' : '#1B1A17',
     sub: isDark ? '#C2B9AD' : '#4A443C',
     muted: isDark ? '#948B80' : '#6B6257',
     orange: '#E8501A',
     deep: isDark ? '#FF7A47' : '#C2410C',
-    quiet: isDark ? '#635A52' : '#B4A596',
+    quiet: isDark ? dkTone('#635A52') : '#B4A596',
   };
   const { foldGap } = useFoldablePosture();
   const splitGap = Math.max(12, foldGap);
@@ -250,7 +251,7 @@ function CompareScreen() {
     const display = side === 'A' ? displayA : side === 'B' ? displayB : displayC || '—';
 
     return (
-      <View style={[styles.metricRow, wins && { backgroundColor: isDark ? '#32221A' : '#FFF1E8', borderRadius: 10, paddingHorizontal: 8, marginHorizontal: -8 }]}>
+      <View style={[styles.metricRow, wins && { backgroundColor: isDark ? dkTone('#32221A') : '#FFF1E8', borderRadius: 10, paddingHorizontal: 8, marginHorizontal: -8 }]}>
         <Text style={[styles.metricLabel, { color: sc.sub }]}>{label}</Text>
         <View style={styles.metricValWrap}>
           {wins && <Ionicons name="star" size={12} color={sc.orange} />}
@@ -290,7 +291,7 @@ function CompareScreen() {
             minHeight: isSplitScreen ? 182 : 158,
             borderRadius: 22,
             overflow: 'hidden',
-            backgroundColor: isDark ? '#26211D' : '#2C241E',
+            backgroundColor: isDark ? dkTone('#26211D') : '#2C241E',
             borderWidth: isLeading ? 2 : 1,
             borderColor: isLeading ? sc.orange : sc.border,
             position: 'relative',

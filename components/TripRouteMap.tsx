@@ -6,6 +6,7 @@ import { Text } from '../lib/TText';
 import { lightImpact } from '../lib/haptics';
 import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
+import { dkTone } from '../lib/appearance';
 
 export interface TripRouteMapProps {
   stops: Hotel[];
@@ -88,10 +89,10 @@ export function TripRouteMap({
   const spanLng = Math.max(0.5, maxLng - minLng);
 
   const sc = {
-    bg: isDark ? '#1A1714' : '#F3ECE2',
-    border: isDark ? '#342B24' : '#F2D7C3',
-    pillBg: isDark ? '#1F1B18' : '#FFEFE4',
-    btnBg: isDark ? '#2B2521' : '#FFFFFF',
+    bg: isDark ? dkTone('#1A1714') : '#F3ECE2',
+    border: isDark ? dkTone('#342B24') : '#F2D7C3',
+    pillBg: isDark ? dkTone('#1F1B18') : '#FFEFE4',
+    btnBg: isDark ? dkTone('#2B2521') : '#FFFFFF',
     ink: isDark ? '#F5F2EC' : '#1B1A17',
     deep: isDark ? '#FF7A47' : '#C2410C',
     orange: '#E8501A',

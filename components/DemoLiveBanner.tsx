@@ -5,6 +5,7 @@ import { Text } from '../lib/TText';
 import { demoLiveKind, DemoKind, endDemoLive, onDemoLiveChange, startDemoLive } from '../lib/demoTrip';
 import { lightImpact } from '../lib/haptics';
 import { useThemeColors } from '../lib/theme';
+import { dkTone } from '../lib/appearance';
 
 /** While the demo Live Activity (iOS) or countdown notification (Android) is running: say so on Home, with End. */
 export function DemoLiveBanner() {
@@ -38,12 +39,12 @@ export function DemoLiveBanner() {
         paddingLeft: 10,
         paddingRight: 10,
         borderRadius: Platform.OS === 'android' ? 22 : 18,
-        backgroundColor: isDark ? '#1A242C' : '#EEF5FC',
+        backgroundColor: isDark ? dkTone('#1A242C') : '#EEF5FC',
         borderWidth: 1,
-        borderColor: isDark ? '#2A3A47' : '#D3E5F6',
+        borderColor: isDark ? dkTone('#2A3A47') : '#D3E5F6',
       }}
     >
-      <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? '#24394A' : '#FFFFFF' }}>
+      <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? dkTone('#24394A') : '#FFFFFF' }}>
         <Ionicons name={hotel ? 'key' : 'airplane'} size={18} color={accent} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -62,7 +63,7 @@ export function DemoLiveBanner() {
         hitSlop={8}
         accessibilityRole="button"
         accessibilityLabel={hotel ? 'End the demo check-in' : 'End the demo flight'}
-        style={{ paddingHorizontal: 14, height: 34, borderRadius: 999, justifyContent: 'center', backgroundColor: isDark ? '#2C3A46' : '#FFFFFF' }}
+        style={{ paddingHorizontal: 14, height: 34, borderRadius: 999, justifyContent: 'center', backgroundColor: isDark ? dkTone('#2C3A46') : '#FFFFFF' }}
       >
         <Text style={{ color: accent, fontWeight: '800', fontSize: 13 }}>End</Text>
       </Pressable>

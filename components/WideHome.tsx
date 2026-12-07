@@ -22,6 +22,7 @@ import { NearbyTopCard } from './NearbyTopCard';
 import { BrandPlate } from './BrandPlate';
 import { SotdPhotoTile, TripPhotoTile, untilLabel, useHomeTrip } from './ScoreOfTheDay';
 import { TripRouteMap } from './TripRouteMap';
+import { dkTone } from '../lib/appearance';
 
 type NextFlight = { leg: TransportLeg; tripId: string; at: number; demo: boolean };
 
@@ -157,7 +158,7 @@ export function TripMapTile({ hotels, trips, height, onOpen, flex = 1.55, childr
   const { isDark } = useThemeColors();
   if (geo.length < 1) return null;
   return (
-    <View style={{ flex, height, borderRadius: Platform.OS === 'android' ? 28 : 24, overflow: 'hidden', backgroundColor: isDark ? '#0B0D12' : '#0B0D12' }}>
+    <View style={{ flex, height, borderRadius: Platform.OS === 'android' ? 28 : 24, overflow: 'hidden', backgroundColor: isDark ? dkTone('#0B0D12') : '#0B0D12' }}>
       <TripRouteMap
         stops={geo}
         totalNights={0}

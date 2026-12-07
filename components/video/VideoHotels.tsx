@@ -8,6 +8,7 @@ import { computeStayOdds } from '../../lib/scoring';
 import type { Hotel, VideoItem } from '../../lib/types';
 import { Image } from '../SafeImage';
 import { youtubeId } from './youtube';
+import { dkTone } from '../../lib/appearance';
 
 /**
  * The hotels a video features (Oliver 5 Dec: "see the rating straight from the video"). Matched by the
@@ -53,7 +54,7 @@ export function VideoHotels({
   if (!list.length) return null;
   const ink = dark ? '#F5EEE8' : '#1F1A16';
   const sub = dark ? '#C9BBAF' : '#6B6158';
-  const bg = dark ? '#2A211B' : '#FFF1E8';
+  const bg = dark ? dkTone('#2A211B') : '#FFF1E8';
   const score = dark ? '#FF8C5A' : '#E8501A';
 
   const chips = list.map((h) => {

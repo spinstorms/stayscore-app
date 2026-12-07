@@ -9,6 +9,7 @@ import { t } from '../lib/i18n';
 import { useStayOdds } from '../lib/store';
 import { useThemeColors } from '../lib/theme';
 import { Image } from './SafeImage';
+import { dkTone } from '../lib/appearance';
 
 /**
  * Demo controls, so anyone can see how StayOdds works and tidy it away again:
@@ -35,8 +36,8 @@ export function DemoControls({ compact = false }: { compact?: boolean }) {
   }, []);
   const photo = resolveHotelPhotoSource(demoTrip?.hotelIds?.[0] || 'capella-bangkok');
   const where = Platform.OS === 'ios' ? t('Lock Screen') : t('notifications');
-  const card = isDark ? '#221D19' : '#FFF7F0';
-  const border = isDark ? '#3A3029' : '#F2D7C3';
+  const card = isDark ? dkTone('#221D19') : '#FFF7F0';
+  const border = isDark ? dkTone('#3A3029') : '#F2D7C3';
 
   const Btn = ({ label, onPress, solid, icon }: { label: string; onPress: () => void; solid?: boolean; icon: keyof typeof Ionicons.glyphMap }) => (
     <Pressable

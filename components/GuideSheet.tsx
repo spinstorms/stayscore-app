@@ -10,6 +10,7 @@ import { useThemeColors } from '../lib/theme';
 import { resetFeatureTips } from './FeatureTip';
 import { GUIDE_URL, openWelcomeTour, openWhatsNew } from './WelcomeTour';
 import { openFeedback, openSuggestHotel } from './SupportModals';
+import { dkTone } from '../lib/appearance';
 
 const listeners = new Set<() => void>();
 /** Opens the Guide menu from anywhere (the Guide circle on Home). */
@@ -137,7 +138,7 @@ export function GuideSheet() {
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={close} onDismiss={flushPending}>
       <Pressable accessibilityRole="button" style={styles.backdrop} onPress={close} accessibilityLabel={t('Close')} />
-      <View style={[styles.sheet, { backgroundColor: isDark ? '#1C1916' : '#FFFFFF', paddingBottom: insets.bottom + 16 }]}>
+      <View style={[styles.sheet, { backgroundColor: isDark ? dkTone('#1C1916') : '#FFFFFF', paddingBottom: insets.bottom + 16 }]}>
         <View style={styles.handle} />
         <Text style={[styles.title, { color: colors.inkPrimary }]} accessibilityRole="header">
           {t('Guide')}
@@ -149,7 +150,7 @@ export function GuideSheet() {
               lightImpact();
               r.run();
             }}
-            style={[styles.row, { borderColor: isDark ? '#3A302A' : '#F0E2D6' }]}
+            style={[styles.row, { borderColor: isDark ? dkTone('#3A302A') : '#F0E2D6' }]}
             accessibilityRole="button"
           >
             <View style={styles.icon}>

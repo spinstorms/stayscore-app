@@ -28,6 +28,7 @@ import type { Hotel } from '../lib/types';
 import { resyncWidgetsAndWatch } from '../lib/widgetSync';
 import { BrandPlate } from './BrandPlate';
 import { ScoreRing } from './ScoreRing';
+import { dkTone } from '../lib/appearance';
 
 /** Home's first section: the highest-scoring hotels around you, with the score as the hero. */
 export function NearbyTopCard({
@@ -150,8 +151,8 @@ export function NearbyTopCard({
 
   if (!squares && (!nearbySupported() || status === 'restricted' || status === 'unavailable')) return null;
 
-  const cardBg = isDark ? '#221E1B' : '#FFFFFF';
-  const border = isDark ? '#383029' : '#E6D6C5';
+  const cardBg = isDark ? dkTone('#221E1B') : '#FFFFFF';
+  const border = isDark ? dkTone('#383029') : '#E6D6C5';
 
   const noLoc = !here || nearby.length === 0;
   if (noLoc && !squares) {
@@ -247,7 +248,7 @@ export function NearbyTopCard({
                       accessibilityRole="button"
                       accessibilityLabel={`${n.hotel.name}, StayOdds score ${n.score} percent, ${n.sub}`}
                     >
-                      <View style={{ width: size, height: size, borderRadius: Platform.OS === 'android' ? 20 : 18, overflow: 'hidden', backgroundColor: isDark ? '#332A24' : '#F3E3D6' }}>
+                      <View style={{ width: size, height: size, borderRadius: Platform.OS === 'android' ? 20 : 18, overflow: 'hidden', backgroundColor: isDark ? dkTone('#332A24') : '#F3E3D6' }}>
                         {resolveHotelPhotoSource(n.hotel.id, n.hotel.thumbnail) ? (
                           <ExpoImage source={resolveHotelPhotoSource(n.hotel.id, n.hotel.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
                         ) : null}
@@ -320,7 +321,7 @@ export function NearbyTopCard({
                 cachePolicy="memory-disk"
               />
             ) : (
-              <View style={[styles.img, { backgroundColor: isDark ? '#332A24' : '#F3E3D6' }]} />
+              <View style={[styles.img, { backgroundColor: isDark ? dkTone('#332A24') : '#F3E3D6' }]} />
             )}
             <View style={styles.scorePill}>
               <Text style={styles.score}>{n.score}%</Text>
@@ -357,7 +358,7 @@ export function NearbyTopCard({
             <Switch
               value={alerts.enabled}
               onValueChange={(v) => void toggleAlerts(v)}
-              trackColor={{ true: '#E8501A', false: isDark ? '#4A3F37' : '#D9CBBE' }}
+              trackColor={{ true: '#E8501A', false: isDark ? dkTone('#4A3F37') : '#D9CBBE' }}
               accessibilityLabel={t('Nearby alerts')}
             />
             <Pressable onPress={dismissAlertCard} hitSlop={8} accessibilityRole="button">

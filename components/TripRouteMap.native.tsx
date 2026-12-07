@@ -24,6 +24,7 @@ import FlightTimesStrip from './FlightTimesStrip';
 import FlightPassCard from './FlightPassCard';
 import { FlipClock } from './FlipClock';
 import { alongRoute, smoothFlightPath } from '../lib/flightPath';
+import { dkTone } from '../lib/appearance';
 
 const IOS = process.env.EXPO_OS === 'ios' && parseInt(String(Platform.Version), 10) >= 17;
 
@@ -553,9 +554,9 @@ export function TripRouteMap({
   );
 
   const sc = {
-    border: isDark ? '#342B24' : '#F2D7C3',
+    border: isDark ? dkTone('#342B24') : '#F2D7C3',
     pillBg: isDark ? 'rgba(31, 27, 24, 0.94)' : 'rgba(255, 239, 228, 0.95)',
-    btnBg: isDark ? '#2B2521' : '#FFFFFF',
+    btnBg: isDark ? dkTone('#2B2521') : '#FFFFFF',
     ink: isDark ? '#F5F2EC' : '#1B1A17',
     deep: isDark ? '#FF7A47' : '#C2410C',
     orange: '#E8501A',
@@ -1173,8 +1174,8 @@ export function TripRouteMap({
           style={[
             styles.flightCard,
             flipClockStrip && flipClockTop != null
-              ? { top: flipClockTop, left: 12, right: 12 + rightInset, alignSelf: 'center', maxWidth: 520, paddingVertical: 10, backgroundColor: isDark ? '#15110F' : '#FFFFFF', borderColor: sc.border }
-              : [{ top: cardTop, right: 12 + rightInset, left: undefined, width: cardW, paddingVertical: 10, backgroundColor: isDark ? '#15110F' : '#FFFFFF', borderColor: sc.border }, cardDrag.dragStyle],
+              ? { top: flipClockTop, left: 12, right: 12 + rightInset, alignSelf: 'center', maxWidth: 520, paddingVertical: 10, backgroundColor: isDark ? dkTone('#15110F') : '#FFFFFF', borderColor: sc.border }
+              : [{ top: cardTop, right: 12 + rightInset, left: undefined, width: cardW, paddingVertical: 10, backgroundColor: isDark ? dkTone('#15110F') : '#FFFFFF', borderColor: sc.border }, cardDrag.dragStyle],
           ]}
         >
           <View style={styles.dragGrip} />
@@ -1256,7 +1257,7 @@ export function TripRouteMap({
               fullBleed || fillParent
                 ? [{ top: cardTop, right: 12 + rightInset, left: undefined, width: cardW }, cardDrag.dragStyle]
                 : { bottom: bottomInset + 10 },
-              { backgroundColor: isDark ? '#17120F' : '#FFFFFF', borderColor: sc.border },
+              { backgroundColor: isDark ? dkTone('#17120F') : '#FFFFFF', borderColor: sc.border },
             ]}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -1278,7 +1279,7 @@ export function TripRouteMap({
               toCode={pickedJourney.to.code}
               flight={leg.carrier}
               date={leg.date}
-              colors={{ ink: sc.ink, sub: isDark ? '#C2B9AD' : '#4A443C', accent: isDark ? '#38BDF8' : '#0369A1', bg: isDark ? '#221E1B' : '#FAF6F0', border: sc.border }}
+              colors={{ ink: sc.ink, sub: isDark ? '#C2B9AD' : '#4A443C', accent: isDark ? '#38BDF8' : '#0369A1', bg: isDark ? dkTone('#221E1B') : '#FAF6F0', border: sc.border }}
             />
             {[leg.terminal ? `Terminal ${leg.terminal}` : null, leg.seat ? `Seat ${leg.seat}` : null, leg.aircraft ? aircraftName(leg.aircraft) : null, leg.bookingRef ? `Ref ${leg.bookingRef}` : null].filter(Boolean).length ? (
               <Text style={{ color: sc.ink, fontSize: 12, marginTop: 6 }}>

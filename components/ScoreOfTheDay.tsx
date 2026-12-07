@@ -17,6 +17,7 @@ import type { Hotel } from '../lib/types';
 import { ScoreRing } from './ScoreRing';
 import { BrandPlate } from './BrandPlate';
 import { readTripMeta } from '../lib/demoTrip';
+import { dkTone } from '../lib/appearance';
 
 function sourceNames(h: Hotel): string[] {
   return (((h.verifiedGuest?.licensed as { sources?: { name: string }[] } | undefined)?.sources ?? []) as { name: string }[]).map((s) => s.name);
@@ -94,7 +95,7 @@ export function ScoreOfTheDay({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h:
         style={[
           styles.card,
           { backgroundColor: surface, borderRadius: android ? 28 : 24 },
-          android ? null : [styles.iosShadow, { borderColor: isDark ? '#383029' : '#E8DDD0', borderWidth: 1 }],
+          android ? null : [styles.iosShadow, { borderColor: isDark ? dkTone('#383029') : '#E8DDD0', borderWidth: 1 }],
         ]}
       >
         <View style={{ height: 180 }}>
@@ -102,7 +103,7 @@ export function ScoreOfTheDay({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h:
             const p = sharpHotelPhoto(h.id, h.thumbnail, sharpPhotoUri(h.id));
             return <ExpoImage source={p.source} placeholder={p.placeholder} placeholderContentFit="cover" transition={0} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />;
           })()}
-          <View style={[styles.scorePill, { backgroundColor: android ? (isDark ? '#3B2A22' : '#FFDBC9') : '#FFFFFF', borderRadius: android ? 20 : 18 }]}>
+          <View style={[styles.scorePill, { backgroundColor: android ? (isDark ? dkTone('#3B2A22') : '#FFDBC9') : '#FFFFFF', borderRadius: android ? 20 : 18 }]}>
             <Text style={[styles.scoreBig, { color: accent }]}>{odds}%</Text>
             <Text style={[styles.scoreTag, { color: android ? (isDark ? '#F5EDE2' : '#5C4033') : '#5E554B' }]}>STAYODDS</Text>
           </View>
@@ -166,7 +167,7 @@ export function TripScoreTile({ hotels, trips, onOpen }: { hotels: Hotel[]; trip
   }, [hotels, trips]);
   if (!info) return null;
   const { trip, stops, score, example } = info;
-  const bg = isDark ? '#3B2A22' : '#FFDBC9';
+  const bg = isDark ? dkTone('#3B2A22') : '#FFDBC9';
   const ink = isDark ? '#FFE9DE' : '#2B160C';
   const names = stops.slice(0, 2).map((h) => h.name.split(',')[0]).join(', ');
   return (
@@ -182,7 +183,7 @@ export function TripScoreTile({ hotels, trips, onOpen }: { hotels: Hotel[]; trip
         accessibilityLabel={`${trip.name}. ${t('Trip score')} ${score ?? ''} percent, the average of ${stops.length} hotels`}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: bg, borderRadius: 28, padding: 16, overflow: 'hidden' }}
       >
-        <ScoreRing value={score} size={92} thickness={9} fill={bg} track={isDark ? '#5A4035' : '#FFC4A8'} color={isDark ? '#FF8B5E' : '#C2410C'} caption={t('Trip score')} />
+        <ScoreRing value={score} size={92} thickness={9} fill={bg} track={isDark ? dkTone('#5A4035') : '#FFC4A8'} color={isDark ? '#FF8B5E' : '#C2410C'} caption={t('Trip score')} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={{ color: ink, fontSize: 20, fontWeight: '900' }} numberOfLines={2}>
             {trip.name}

@@ -5,6 +5,7 @@ import { useStayOdds } from '../lib/store';
 import { Fonts, useThemeColors } from '../lib/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { t } from '../lib/i18n';
+import { dkTone } from '../lib/appearance';
 
 const HERO_IMG = require('../assets/images/hero/maldives.jpg');
 const APP_ICON = require('../assets/images/icon.png');
@@ -109,9 +110,9 @@ export function StayOddsSplashOverlay() {
 
   const sc = {
     pageBg: '#0B1720',
-    cardBg: isDark ? '#1F1B18' : '#FFEFE4',
+    cardBg: isDark ? dkTone('#1F1B18') : '#FFEFE4',
     cardBorder: isDark ? 'rgba(255,220,185,0.22)' : 'rgba(255,244,232,0.52)',
-    trackBg: isDark ? '#2E2620' : '#F2D7C3',
+    trackBg: isDark ? dkTone('#2E2620') : '#F2D7C3',
     ink: isDark ? '#F5F2EC' : '#1B1A17',
     sub: isDark ? '#C2B9AD' : '#4A443C',
     orange: '#E8501A',

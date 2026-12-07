@@ -6,6 +6,7 @@ import { Text } from '../lib/TText';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { useThemeColors } from '../lib/theme';
+import { dkTone } from '../lib/appearance';
 
 const PREFIX = 'stayodds_tip_v1_';
 const WELCOME_SEEN_KEY = 'stayodds_welcome_tour_v1';
@@ -83,8 +84,8 @@ export function FeatureTip({
     void AsyncStorage.setItem(PREFIX + id, String(Date.now())).catch(() => undefined);
   };
 
-  const bg = isDark ? '#2A211B' : '#FFF4EC';
-  const border = isDark ? '#5A3A26' : '#F6C9AE';
+  const bg = isDark ? dkTone('#2A211B') : '#FFF4EC';
+  const border = isDark ? dkTone('#5A3A26') : '#F6C9AE';
   return (
     <View style={[styles.wrap, style]} accessibilityRole="alert">
       {pointer === 'up' ? <View style={[styles.arrow, styles.arrowUp, { backgroundColor: bg, borderColor: border }]} /> : null}

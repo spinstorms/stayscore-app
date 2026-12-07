@@ -14,6 +14,7 @@ import type { VideoItem } from '../../../lib/types';
 import { lazyTab } from '../../../components/LazyTab';
 import { UnchartedHubBar } from '../../../components/UnchartedHubBar';
 import { t } from '../../../lib/i18n';
+import { dkTone } from '../../../lib/appearance';
 
 export function WatchScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const { videos, shorts, hotels, refreshing, refresh } = useStayOdds();
@@ -23,12 +24,12 @@ export function WatchScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const twoCol = isSplitScreen || winW >= 620;
   // same palette as Deals and the website's /links page
   const c = {
-    page: isDark ? '#17120F' : '#FBF7F2',
-    card: isDark ? '#1E1915' : '#FFFFFF',
-    line: isDark ? '#3A302A' : '#EADFD3',
+    page: isDark ? dkTone('#17120F') : '#FBF7F2',
+    card: isDark ? dkTone('#1E1915') : '#FFFFFF',
+    line: isDark ? dkTone('#3A302A') : '#EADFD3',
     ink: isDark ? '#F5EEE8' : '#1F1A16',
     sub: isDark ? '#C9BBAF' : '#6B6158',
-    soft: isDark ? '#2A211B' : '#FFF1E8',
+    soft: isDark ? dkTone('#2A211B') : '#FFF1E8',
     coral: '#E8501A',
   };
 

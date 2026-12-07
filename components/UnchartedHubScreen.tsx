@@ -15,6 +15,7 @@ import { useAdaptiveLayout, useSideInsetStyle } from '../lib/layout';
 import { useThemeColors } from '../lib/theme';
 import { routes } from '../lib/nav';
 import { HubSection, UnchartedHubBar } from './UnchartedHubBar';
+import { dkTone } from '../lib/appearance';
 
 const IOS = process.env.EXPO_OS === 'ios';
 const ORDER: HubSection[] = ['watch', 'deals', 'holidays'];
@@ -105,7 +106,7 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
   };
 
   // one calm page colour for all three sections (matches Deals, Watch and the website)
-  const pageBg = isDark ? '#14110F' : '#FBF7F2';
+  const pageBg = isDark ? dkTone('#14110F') : '#FBF7F2';
   const bgStyle = useAnimatedStyle(() => ({ backgroundColor: pageBg }));
   const headerInk = isDark ? '#F5F2EC' : '#1B1A17';
 

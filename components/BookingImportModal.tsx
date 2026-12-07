@@ -15,6 +15,7 @@ import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
+import { dkTone } from '../lib/appearance';
 
 const MODE_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
   flight: 'airplane-outline',
@@ -39,9 +40,9 @@ export interface BookingImportModalProps {
 export function BookingImportModal({ visible, onClose, hotels, tripName, initialText, initialLabel, onApply }: BookingImportModalProps) {
   const { isDark } = useThemeColors();
   const c = {
-    bg: isDark ? '#1B1815' : '#FAF6F0',
-    card: isDark ? '#26211D' : '#FFFFFF',
-    border: isDark ? '#3A322B' : '#ECE0D3',
+    bg: isDark ? dkTone('#1B1815') : '#FAF6F0',
+    card: isDark ? dkTone('#26211D') : '#FFFFFF',
+    border: isDark ? dkTone('#3A322B') : '#ECE0D3',
     ink: isDark ? '#F5F2EC' : '#1B1A17',
     sub: isDark ? '#C2B9AD' : '#4A443C',
     muted: isDark ? '#948B80' : '#6B6257',

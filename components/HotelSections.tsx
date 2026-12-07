@@ -3,6 +3,7 @@ import { Image as ExpoImage } from 'expo-image';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
+import { dkTone } from '../lib/appearance';
 
 /**
  * Hotel page building blocks (Dec 2026 redesign): Apple-style grouped lists.
@@ -49,8 +50,8 @@ export function BarRow({ c, label, pct, value, note, faded, last, labelW = 112, 
       <Text style={[st.rowTxt, { color: faded ? c.muted : c.ink, width: labelW }]} numberOfLines={2}>
         {label}
       </Text>
-      <View style={[st.track, { backgroundColor: c.isDark ? '#3A322B' : '#F1ECE4' }]}>
-        <View style={[st.fill, { width: `${Math.max(2, Math.min(100, pct))}%`, backgroundColor: faded ? (c.isDark ? '#5C534A' : '#CFC5B8') : GREEN }]} />
+      <View style={[st.track, { backgroundColor: c.isDark ? dkTone('#3A322B') : '#F1ECE4' }]}>
+        <View style={[st.fill, { width: `${Math.max(2, Math.min(100, pct))}%`, backgroundColor: faded ? (c.isDark ? dkTone('#5C534A') : '#CFC5B8') : GREEN }]} />
       </View>
       <View style={{ minWidth: 64, alignItems: 'flex-end' }}>
         <Text style={[st.val, { color: faded ? c.muted : c.ink }]}>{value}</Text>
@@ -162,7 +163,7 @@ export function GuestRatings({ c, sites, guest100, total, t, fmt, onOpen }: {
   const hi = pcts.length ? Math.max(...pcts) : 0;
   const from = Math.max(0, Math.min(80, Math.floor((lo - 6) / 10) * 10));
   const x = (p: number) => ((Math.max(from, Math.min(100, p)) - from) / (100 - from)) * w;
-  const tile = c.isDark ? '#262220' : '#F7F3EE';
+  const tile = c.isDark ? dkTone('#262220') : '#F7F3EE';
   const showStrip = counted.length >= 2;
   const agreeTxt = counted.length < 2 ? '' : agree === counted.length ? t('All {n} sites agree', { n: counted.length }) : t('{a} of {n} sites agree', { a: agree, n: counted.length });
   return (
@@ -179,17 +180,17 @@ export function GuestRatings({ c, sites, guest100, total, t, fmt, onOpen }: {
       {showStrip ? (
         <View>
           <View style={{ height: 2 * (ms + 4) + 10 + 6 * k }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-            <View style={{ position: 'absolute', left: 0, right: 0, top: ms + 9, height: 6 * k, borderRadius: 3 * k, backgroundColor: c.isDark ? '#3A322B' : '#ECE5DB' }} />
+            <View style={{ position: 'absolute', left: 0, right: 0, top: ms + 9, height: 6 * k, borderRadius: 3 * k, backgroundColor: c.isDark ? dkTone('#3A322B') : '#ECE5DB' }} />
             {w > 0 ? (
               <>
-                <View style={{ position: 'absolute', left: x(lo), width: Math.max(6, x(hi) - x(lo)), top: ms + 9, height: 6 * k, borderRadius: 3 * k, backgroundColor: c.isDark ? '#1F6B4C' : '#BFE3D2' }} />
+                <View style={{ position: 'absolute', left: x(lo), width: Math.max(6, x(hi) - x(lo)), top: ms + 9, height: 6 * k, borderRadius: 3 * k, backgroundColor: c.isDark ? dkTone('#1F6B4C') : '#BFE3D2' }} />
                 {counted
                   .map((s) => ({ s, p: pctOf(s) }))
                   .sort((a, b) => a.p - b.p)
                   .map(({ s, p }, i) => (
                     // logos sit clear of the line (above / below, alternating) with a small tick to their spot on it
                     <React.Fragment key={s.name}>
-                      <View style={{ position: 'absolute', left: Math.max(0, Math.min(w - 2, x(p) - 1)), top: i % 2 ? ms + 9 + 6 * k : ms + 4, width: 2, height: 5, borderRadius: 1, backgroundColor: c.isDark ? '#6B6157' : '#B9AFA3' }} />
+                      <View style={{ position: 'absolute', left: Math.max(0, Math.min(w - 2, x(p) - 1)), top: i % 2 ? ms + 9 + 6 * k : ms + 4, width: 2, height: 5, borderRadius: 1, backgroundColor: c.isDark ? dkTone('#6B6157') : '#B9AFA3' }} />
                       <View style={{ position: 'absolute', left: Math.max(0, Math.min(w - ms - 4, x(p) - ms / 2 - 2)), top: i % 2 ? ms + 14 + 6 * k : 0, borderRadius: ms * 0.35, borderWidth: 2, borderColor: c.card }}>
                         <Mark name={s.name} size={ms} />
                       </View>
@@ -243,7 +244,7 @@ export function ScoreTiles({ c, items, compact }: {
   c: SectionColors; compact?: boolean;
   items: { key: string; icon: keyof typeof Ionicons.glyphMap; value: string; out?: string; label: string; color?: string; logos?: string[] }[];
 }) {
-  const tile = c.isDark ? '#2D2722' : '#F7F3EE';
+  const tile = c.isDark ? dkTone('#2D2722') : '#F7F3EE';
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingVertical: compact ? 0 : 14 }}>
       {items.map((it) => (
@@ -258,7 +259,7 @@ export function ScoreTiles({ c, items, compact }: {
               ))}
             </View>
           ) : (
-            <View style={{ width: compact ? 34 : 42, height: compact ? 34 : 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.isDark ? '#3A2A20' : '#FFE8DB' }}>
+            <View style={{ width: compact ? 34 : 42, height: compact ? 34 : 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.isDark ? dkTone('#3A2A20') : '#FFE8DB' }}>
               <Ionicons name={it.icon} size={compact ? 18 : 21} color={it.color || c.orange} />
             </View>
           )}

@@ -16,6 +16,7 @@ import { StayOddsSplashOverlay } from '../components/StayOddsSplashOverlay';
 import { SupportHost } from '../components/SupportModals';
 import { Colors, Fonts, useThemeColors } from '../lib/theme';
 import { restoreAppearance } from '../lib/appearance';
+import { dkTone } from '../lib/appearance';
 
 // the app's own Light / Dark choice, applied before the first screen draws
 restoreAppearance();
@@ -80,14 +81,14 @@ function RootStack() {
   const bottomPad = process.env.EXPO_OS === 'android' ? { paddingBottom: insets.bottom } : null;
 
   const hubHeader = {
-    headerStyle: { backgroundColor: isDark ? '#141210' : '#FAF6F0' },
+    headerStyle: { backgroundColor: isDark ? dkTone('#141210') : '#FAF6F0' },
     headerTintColor: '#E8501A',
     headerTitleStyle: {
       fontWeight: '800' as const,
       color: isDark ? '#F5F2EC' : '#1B1A17',
       fontFamily: Fonts.sansBold,
     },
-    contentStyle: { backgroundColor: isDark ? '#141210' : '#FAF6F0', ...sidePadding, ...bottomPad },
+    contentStyle: { backgroundColor: isDark ? dkTone('#141210') : '#FAF6F0', ...sidePadding, ...bottomPad },
   };
 
   return (

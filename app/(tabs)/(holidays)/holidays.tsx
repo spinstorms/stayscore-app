@@ -14,6 +14,7 @@ import type { Hotel } from '../../../lib/types';
 import { lazyTab } from '../../../components/LazyTab';
 import { UnchartedHubBar } from '../../../components/UnchartedHubBar';
 import { t } from '../../../lib/i18n';
+import { dkTone } from '../../../lib/appearance';
 
 type Filter = 'top' | 'w50' | 'keys' | 'stars' | '';
 const FILTERS: [Filter, string][] = [
@@ -98,10 +99,10 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
 
   // same palette as Watch and Deals (and the website)
   const sc = {
-    pageBg: isDark ? '#17120F' : '#FBF7F2',
-    cardBg: isDark ? '#1E1915' : '#FFFFFF',
-    cardBorder: isDark ? '#3A302A' : '#EADFD3',
-    pillBg: isDark ? '#2A211B' : '#FFF1E8',
+    pageBg: isDark ? dkTone('#17120F') : '#FBF7F2',
+    cardBg: isDark ? dkTone('#1E1915') : '#FFFFFF',
+    cardBorder: isDark ? dkTone('#3A302A') : '#EADFD3',
+    pillBg: isDark ? dkTone('#2A211B') : '#FFF1E8',
     ink: isDark ? '#F5EEE8' : '#1F1A16',
     sub: isDark ? '#C9BBAF' : '#6B6158',
     muted: isDark ? '#9C8F84' : '#8A7F76',

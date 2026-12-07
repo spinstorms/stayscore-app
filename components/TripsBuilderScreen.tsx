@@ -75,6 +75,7 @@ import type { ImportedItem, ImportedLeg, ImportedStay } from '../lib/bookingImpo
 import { onShareReceived, takeSharedPayload } from '../lib/bookingImportNative';
 import { TripRouteMap } from './TripRouteMap';
 import { TripShareCardModal } from './TripShareCardModal';
+import { dkTone } from '../lib/appearance';
 
 const TRIP_META_STORAGE_KEY = 'stayodds_trip_plan_meta_v2';
 const TRIP_CURRENCY_STORAGE_KEY = 'stayodds_trip_currency_v1';
@@ -2997,7 +2998,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       {undo ? (
         <View style={styles.undoBar} pointerEvents="box-none">
           <View style={[styles.undoInner, { backgroundColor: isDark ? '#F5F2EC' : '#1B1A17' }]}>
-            <Text style={{ flex: 1, color: isDark ? '#1B1A17' : '#FFFFFF', fontWeight: '800', fontSize: 13.5 }} numberOfLines={1}>
+            <Text style={{ flex: 1, color: isDark ? dkTone('#1B1A17') : '#FFFFFF', fontWeight: '800', fontSize: 13.5 }} numberOfLines={1}>
               {undo.label}
             </Text>
             <Pressable

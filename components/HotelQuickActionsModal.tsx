@@ -12,6 +12,7 @@ import { openInMaps } from '../lib/openInMaps';
 import { computeStayOdds } from '../lib/scoring';
 import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
+import { dkTone } from '../lib/appearance';
 
 interface HotelQuickActionsModalProps {
   hotel: Hotel | null;
@@ -119,7 +120,7 @@ export function HotelQuickActionsModal({
             style={[
               styles.menuBox,
               {
-                backgroundColor: isDark ? '#1E1C1A' : '#FFFFFF',
+                backgroundColor: isDark ? dkTone('#1E1C1A') : '#FFFFFF',
                 borderColor: colors.border,
               },
             ]}
