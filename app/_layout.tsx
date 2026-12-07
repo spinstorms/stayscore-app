@@ -15,6 +15,10 @@ import { StayOddsProvider } from '../lib/store';
 import { StayOddsSplashOverlay } from '../components/StayOddsSplashOverlay';
 import { SupportHost } from '../components/SupportModals';
 import { Colors, Fonts, useThemeColors } from '../lib/theme';
+import { restoreAppearance } from '../lib/appearance';
+
+// the app's own Light / Dark choice, applied before the first screen draws
+restoreAppearance();
 
 // Freeze inactive tabs & background stack screens so heavy off-screen views
 // (Map, Explore, Compare, Trips) don't burn Android JS/UI frames while hidden.

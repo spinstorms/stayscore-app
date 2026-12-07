@@ -282,3 +282,4 @@ Remove rating dates
 2026-12-06T22:40:13Z logos (retry): hotel logos now travel inside the app code, so the update stays under Expo's 1000-file limit; same logos on pins, plates and cards, plus 51 more brand logos
 2026-12-06T23:48:21Z search finds whole words (Bali no longer shows Jabali Ridge); maps fit places into the open part of the screen, never under the panel; Collections, Awards and forms follow Dark Mode; sharp Score of the Day photo; Northern Lights, Christmas markets and Winter sun collections; The Halcyon Maldives photo
 2026-12-07T00:12:05Z logos: Regent's current wordmark; first sharp hotel logos (shown over the bundled ones on cards, plates and hotel pages)
+2026-12-07T03:24:15Z Appearance button on Home (beside the language button): Automatic, Light or Dark for the whole app

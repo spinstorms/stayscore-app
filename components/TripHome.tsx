@@ -25,6 +25,7 @@ import { routes } from '../lib/nav';
 import { openExternalUrl } from '../lib/api';
 import { BRAND } from '../lib/brand';
 import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../lib/i18n';
+import { setAppearance, useAppearanceMode } from '../lib/appearance';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { hasDetailedScore, RecentPickTile } from './ScoreOfTheDay';
 import { BrandPlate } from './BrandPlate';
@@ -198,6 +199,8 @@ export function TripHome() {
   const focused = useIsFocused();
   const { colors, isDark } = useThemeColors();
   const [langOpen, setLangOpen] = useState(false);
+  const [lookOpen, setLookOpen] = useState(false);
+  const look = useAppearanceMode();
   const { hotels, deals, videos, tripCollections, recentSearches } = useStayOdds();
   const recentViews = useRecentHotelViews();
   const recentViewIds = useMemo(() => recentViews.map((e) => e.id), [recentViews]);
@@ -562,6 +565,57 @@ export function TripHome() {
           </View>
         </View>
       </Modal>
+      <Modal
+        visible={lookOpen}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        navigationBarTranslucent
+        onRequestClose={() => setLookOpen(false)}
+      >
+        <View style={styles.sheetWrap}>
+          <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={() => setLookOpen(false)} accessibilityLabel={t('Close')} />
+          <View style={[styles.sheet, { backgroundColor: colors.bgWhite, paddingBottom: insets.bottom + 16 }]}>
+            <View style={styles.sheetHead}>
+              <Text style={[styles.sheetTitle, { color: colors.inkPrimary }]}>{t('Appearance')}</Text>
+              <Pressable onPress={() => setLookOpen(false)} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('Close')}>
+                <Ionicons name="close" size={22} color={colors.inkPrimary} />
+              </Pressable>
+            </View>
+            <View style={{ paddingHorizontal: 16, gap: 8 }}>
+              {(
+                [
+                  { m: 'system', icon: 'contrast-outline', label: t('Automatic'), sub: t('Follows your phone') },
+                  { m: 'light', icon: 'sunny', label: t('Light'), sub: t('Always light') },
+                  { m: 'dark', icon: 'moon', label: t('Dark'), sub: t('Always dark') },
+                ] as const
+              ).map((o) => {
+                const on = look === o.m;
+                return (
+                  <Pressable
+                    key={o.m}
+                    style={[styles.langRow, { borderColor: colors.sandBorder, gap: 12, flexBasis: 'auto', flexGrow: 0, minHeight: 60, paddingVertical: 10, justifyContent: 'flex-start' }, on && { backgroundColor: colors.accentSoft, borderColor: colors.accent }]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    onPress={() => {
+                      lightImpact();
+                      setLookOpen(false);
+                      setAppearance(o.m);
+                    }}
+                  >
+                    <Ionicons name={o.icon} size={18} color={on ? colors.accent : colors.inkPrimary} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.langName, { color: colors.inkPrimary }, on && { fontWeight: '800' }]}>{o.label}</Text>
+                      <Text style={{ fontSize: 13, color: colors.inkMuted, marginTop: 2 }}>{o.sub}</Text>
+                    </View>
+                    {on ? <Ionicons name="checkmark" size={18} color={colors.accent} /> : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        </View>
+      </Modal>
       {focused ? <StatusBar style={isDark ? 'light' : 'dark'} /> : null}
 
       {/* Clean Airy Header (no giant hero banner squeezing the page down) */}
@@ -602,6 +656,27 @@ export function TripHome() {
             <Text style={styles.ytTopPillText}>{t('Watch')}</Text>
           </Pressable>
 
+          <Pressable
+            onPress={() => {
+              lightImpact();
+              setLookOpen(true);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t('Appearance')}
+            style={{
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: 34,
+              height: 32,
+              borderRadius: 999,
+              backgroundColor: isDark ? '#251F1B' : '#FFFFFF',
+              borderWidth: 1,
+              borderColor: isDark ? '#3A312B' : '#E5D6C6',
+              marginRight: 6,
+            }}
+          >
+            <Ionicons name={look === 'light' ? 'sunny' : look === 'dark' ? 'moon' : 'contrast-outline'} size={15} color={colors.inkPrimary} />
+          </Pressable>
           <Pressable
             onPress={() => {
               lightImpact();
