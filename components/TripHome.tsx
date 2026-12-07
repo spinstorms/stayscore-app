@@ -26,6 +26,7 @@ import { openExternalUrl } from '../lib/api';
 import { BRAND } from '../lib/brand';
 import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../lib/i18n';
 import { setAppearance, useAppearanceMode } from '../lib/appearance';
+import { openStoreReviewPage } from '../lib/storeReview';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { hasDetailedScore, RecentPickTile } from './ScoreOfTheDay';
 import { BrandPlate } from './BrandPlate';
@@ -615,6 +616,26 @@ export function TripHome() {
                   </Pressable>
                 );
               })}
+              <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.sandBorder, marginVertical: 6 }} />
+              <Pressable
+                style={[styles.langRow, { borderColor: colors.sandBorder, gap: 12, flexBasis: 'auto', flexGrow: 0, minHeight: 56, paddingVertical: 10, justifyContent: 'flex-start' }]}
+                accessibilityRole="link"
+                accessibilityLabel={t('Rate StayOdds')}
+                onPress={() => {
+                  lightImpact();
+                  setLookOpen(false);
+                  void openStoreReviewPage();
+                }}
+              >
+                <Ionicons name="star" size={18} color={colors.accent} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.langName, { color: colors.inkPrimary }]}>{t('Rate StayOdds')}</Text>
+                  <Text style={{ fontSize: 13, color: colors.inkMuted, marginTop: 2 }}>
+                    {Platform.OS === 'android' ? t('Opens Google Play') : t('Opens the App Store')}
+                  </Text>
+                </View>
+                <Ionicons name="open-outline" size={16} color={colors.inkMuted} />
+              </Pressable>
             </View>
           </View>
         </View>

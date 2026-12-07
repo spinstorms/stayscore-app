@@ -27051,5 +27051,44 @@
   "fa": "قهوه‌ای گرم و عمیق با کهربایی",
   "zh-Hans": "深暖棕配琥珀色",
   "ko": "깊고 따뜻한 갈색과 앰버"
+ },
+ "Rate StayOdds": {
+  "es": "Valorar StayOdds",
+  "pt-BR": "Avaliar o StayOdds",
+  "fr": "Noter StayOdds",
+  "de": "StayOdds bewerten",
+  "it": "Valuta StayOdds",
+  "ar": "قيّم StayOdds",
+  "ja": "StayOddsを評価",
+  "id": "Beri nilai StayOdds",
+  "fa": "به StayOdds امتیاز دهید",
+  "zh-Hans": "给 StayOdds 评分",
+  "ko": "StayOdds 평가하기"
+ },
+ "Opens the App Store": {
+  "es": "Abre la App Store",
+  "pt-BR": "Abre a App Store",
+  "fr": "Ouvre l'App Store",
+  "de": "Öffnet den App Store",
+  "it": "Apre l'App Store",
+  "ar": "يفتح App Store",
+  "ja": "App Storeを開きます",
+  "id": "Membuka App Store",
+  "fa": "App Store را باز می‌کند",
+  "zh-Hans": "打开 App Store",
+  "ko": "App Store 열기"
+ },
+ "Opens Google Play": {
+  "es": "Abre Google Play",
+  "pt-BR": "Abre o Google Play",
+  "fr": "Ouvre Google Play",
+  "de": "Öffnet Google Play",
+  "it": "Apre Google Play",
+  "ar": "يفتح Google Play",
+  "ja": "Google Playを開きます",
+  "id": "Membuka Google Play",
+  "fa": "Google Play را باز می‌کند",
+  "zh-Hans": "打开 Google Play",
+  "ko": "Google Play 열기"
  }
 }

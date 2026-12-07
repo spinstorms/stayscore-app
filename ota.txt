@@ -289,3 +289,4 @@ Remove rating dates
 2026-12-07T09:10:05Z retry: previous OTA run stopped at its first step (runner hiccup); same Appearance translations
 2026-12-07T09:11:32Z OTA: Appearance translations (workflow fixed: 08:00/09:00 UTC runs failed on the hour '09' read as octal)
 2026-12-07T10:28:33Z First trip's logo pin: decode the inline logo before capturing the plate; map waits up to 6 s
+2026-12-07T20:59:59Z OTA: in-app rating prompt rules (3 good actions, 2 days after install, once per version, 120-day gap) + Rate StayOdds row in Appearance

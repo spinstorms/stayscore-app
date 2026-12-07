@@ -173,34 +173,15 @@ export function refreshNearbyAlerts(): void {
   if (b?.refreshNearbyAlerts) void b.refreshNearbyAlerts().catch(() => false);
 }
 
-// ---- store rating prompt ----
+// ---- store rating prompt (rules in lib/storeReview.ts) ----
 
-const REVIEW_KEY = 'stayodds_review_prompt_v1';
-
-/**
- * Called after a good moment (a saved trip, a decisive compare, a filled plan). Asks for a rating at most once every
- * four months, and only after a few good moments, so it never interrupts someone who has just arrived.
- */
+/** After a positive action (a shortlisted hotel, a saved trip, a score breakdown read). Never call it from a button. */
 export async function noteGoodMoment(reason: string): Promise<void> {
-  const b = bridge();
-  if (!b?.requestReview) return;
   try {
-    const raw = await AsyncStorage.getItem(REVIEW_KEY);
-    const state = raw ? (JSON.parse(raw) as { moments?: number; lastAsked?: number; firstSeen?: number }) : {};
-    const now = Date.now();
-    const moments = (state.moments ?? 0) + 1;
-    const firstSeen = state.firstSeen ?? now;
-    const lastAsked = state.lastAsked ?? 0;
-    const ready = moments >= 3 && now - firstSeen > 2 * 24 * 3600 * 1000 && now - lastAsked > 120 * 24 * 3600 * 1000;
-    await AsyncStorage.setItem(
-      REVIEW_KEY,
-      JSON.stringify({ moments, firstSeen, lastAsked: ready ? now : lastAsked, lastReason: reason })
-    );
-    if (ready) {
-      setTimeout(() => {
-        void b.requestReview?.().catch(() => false);
-      }, 1200);
-    }
+    const b = bridge();
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { noteMeaningfulAction } = require('./storeReview') as typeof import('./storeReview');
+    await noteMeaningfulAction(reason, b?.requestReview ? () => b.requestReview!() : undefined);
   } catch {
     // never block the user's action
   }

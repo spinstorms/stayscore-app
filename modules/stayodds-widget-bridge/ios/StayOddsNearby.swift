@@ -361,11 +361,15 @@ final class StayOddsNearby: NSObject, CLLocationManagerDelegate, UNUserNotificat
 
   // MARK: rating prompt
 
+  // N67: StoreKit's AppStore.requestReview(in:) (iOS 16+); SKStoreReviewController is deprecated. The timing rules
+  // (milestones, 2 days after install, once per version / 120 days) live in lib/storeReview.ts.
   func requestReview() {
-    DispatchQueue.main.async {
-      let scene = UIApplication.shared.connectedScenes
-        .first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene
-      if let scene = scene {
+    Task { @MainActor in
+      guard let scene = UIApplication.shared.connectedScenes
+        .first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene else { return }
+      if #available(iOS 16.0, *) {
+        AppStore.requestReview(in: scene)
+      } else {
         SKStoreReviewController.requestReview(in: scene)
       }
     }

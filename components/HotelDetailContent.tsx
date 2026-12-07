@@ -43,6 +43,7 @@ import { RankListModal, rankListFor } from './RankListModal';
 import { PhotoViewerModal } from './PhotoViewerModal';
 import { getTripadvisor } from '../lib/tripadvisor';
 import { dkTone } from '../lib/appearance';
+import { noteGoodMoment } from '../lib/nearby';
 
 const formatTaDate = (d: string) => {
   const x = new Date(d);
@@ -678,7 +679,7 @@ export function HotelDetailContent({
             {ta?.k || ta?.a?.length ? <TextRow c={secC} muted text={`Tripadvisor: ${[ta.k, ...(ta.a || [])].filter(Boolean).join(' · ')}`} /> : null}
             <LinkRow c={secC} icon="logo-google" label={t('Read reviews on Google Maps')} external onPress={() => openExternalUrl(validLiveGoogle?.googleMapsUri || liveGoogle?.googleMapsUri || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${hotel.name} ${hotel.location || hotel.country || ''}`)}`)} />
             <LinkRow c={secC} icon="chatbubbles-outline" label={t('Read reviews on Tripadvisor')} external onPress={() => openExternalUrl(ta?.u || getTripAdvisorUrl(hotel))} />
-            <LinkRow c={secC} icon="information-circle-outline" label={t('How the score works')} onPress={() => setShowExplainer((p) => !p)} last={!showExplainer} />
+            <LinkRow c={secC} icon="information-circle-outline" label={t('How the score works')} onPress={() => { if (!showExplainer) void noteGoodMoment('score-breakdown'); setShowExplainer((p) => !p); }} last={!showExplainer} />
             {showExplainer ? (
               <View style={{ paddingBottom: 14, gap: 8 }}>
                 <Text style={[styles.explainerEqText, { color: sc.ink }]}>{o.equationSummary}</Text>
