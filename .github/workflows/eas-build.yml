@@ -47,7 +47,7 @@ jobs:
       - run: npm ci
       - name: Hotel data slot (pull from Supabase at most twice a day, to stay inside the free egress)
         id: slot
-        run: echo "slot=$(date -u +%Y%m%d)-$(( $(date -u +%H) / 12 ))" >> "$GITHUB_OUTPUT"
+        run: echo "slot=$(date -u +%Y%m%d)-$(( 10#$(date -u +%H) / 12 ))" >> "$GITHUB_OUTPUT"
       - name: Reuse this half-day's hotel data if another run already pulled it
         id: datacache
         uses: actions/cache@v4

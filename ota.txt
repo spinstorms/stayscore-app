@@ -287,3 +287,4 @@ Remove rating dates
 2026-12-07T04:14:23Z logos: 216 hotels now show a sharp copy of their own logo (cards, plates, hotel pages)
 2026-12-07T09:03:28Z translations: new Appearance options (Automatic/Light/Dark, Midnight, Sunset) in all 11 languages
 2026-12-07T09:10:05Z retry: previous OTA run stopped at its first step (runner hiccup); same Appearance translations
+2026-12-07T09:11:32Z OTA: Appearance translations (workflow fixed: 08:00/09:00 UTC runs failed on the hour '09' read as octal)
