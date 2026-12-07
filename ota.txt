@@ -284,3 +284,4 @@ Remove rating dates
 2026-12-07T00:12:05Z logos: Regent's current wordmark; first sharp hotel logos (shown over the bundled ones on cards, plates and hotel pages)
 2026-12-07T03:24:15Z Appearance button on Home (beside the language button): Automatic, Light or Dark for the whole app
 2026-12-07T03:38:31Z Appearance: two new looks, Midnight (true black) and Sunset (deep warm brown with amber), alongside Automatic, Light and Dark
+2026-12-07T04:14:23Z logos: 216 hotels now show a sharp copy of their own logo (cards, plates, hotel pages)
