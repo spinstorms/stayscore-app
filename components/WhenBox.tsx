@@ -97,9 +97,10 @@ export function WhenBox({
         ink2: { color: c.inkSecondary },
         muted: { color: c.inkMuted },
         chip: { backgroundColor: c.charcoalCard, borderColor: c.border },
-        live: { backgroundColor: '#12291C' },
-        green: { color: '#4ADE80' },
-        greenMuted: { color: '#A7C9B1' },
+        live: { backgroundColor: '#24201C' },
+        green: { color: '#F5EFE8' },
+        greenMuted: { color: '#CFC4B8' },
+        card: { backgroundColor: c.charcoalCard, borderColor: c.border },
       }
     : null;
   const router = useRouter();
@@ -274,6 +275,9 @@ export function WhenBox({
           <Text style={styles.holidaysLinkText}>{t("Holiday ideas →")}</Text>
         </Pressable>
       </View>
+      <View style={[styles.rateCard, dk?.card]}>
+        <Text style={[styles.rateKicker, dk?.ink]}>{t('Standard rate')}</Text>
+        <Text style={[styles.rateSub, dk?.muted]}>{t('Room only, booked on Booking.com or our partner sites')}</Text>
       {!picked ? (
         // say what happens: live rooms and rates show right here once dates are picked (for hotels with live prices);
         // otherwise the partner buttons below are the way to see prices
@@ -339,24 +343,27 @@ export function WhenBox({
         <Pressable style={styles.btnPrice} onPress={() => openExternalUrl(url)} accessibilityRole="link">
           <Text style={styles.btnPriceText}>
             {isValidRange(dates) && picked
-              ? `${t('Book on')} ${partnerLabel} · ${shortDate(dates.checkin)}–${shortDate(dates.checkout)} ↗`
+              ? `${t('Book standard rate')} · ${partnerLabel} ↗`
               : `${t('Check prices on')} ${partnerLabel}${priceFrom ? ` · from ${priceFrom}` : ''} ↗`}
           </Text>
         </Pressable>
       ) : null}
+      </View>
       {perksId ? (
-        <View style={{ gap: 6 }}>
+        <View style={[styles.rateCard, styles.rateCardVip, isDark && { backgroundColor: '#2A1E16', borderColor: '#7C3A1A' }]}>
+          <Text style={[styles.rateKicker, { color: isDark ? '#FB923C' : '#B8400F' }]}>{t('VIP perks rate')}</Text>
+          <Text style={[styles.rateSub, dk?.muted]}>{t('Through our partner WhataHotel!: usually breakfast for two, a hotel credit and an upgrade if available')}</Text>
           <Pressable
             style={styles.btnPerks}
             onPress={() => openExternalUrl(perks.state === 'ok' && perks.rate ? perks.rate.url : whatahotelUrl(perksId, isValidRange(dates) ? dates : defaultDates()))}
             accessibilityRole="link"
-            accessibilityLabel={t('Book with free VIP perks')}
+            accessibilityLabel={t('Book VIP perks rate')}
           >
             <Text style={[styles.btnPerksText, isDark && { color: '#FB923C' }]}>
               <Ionicons name="gift-outline" size={15} color={isDark ? '#FB923C' : '#B8400F'} />{' '}
               {perks.state === 'ok' && perks.rate
-                ? `${t('Book with free VIP perks')} · ${CUR[perks.rate.currency] || perks.rate.currency + ' '}${Math.round(perks.rate.total).toLocaleString('en-GB')}`
-                : t('Book with free VIP perks')}{' '}↗
+                ? `${t('Book VIP perks rate')} · ${CUR[perks.rate.currency] || perks.rate.currency + ' '}${Math.round(perks.rate.total).toLocaleString('en-GB')}`
+                : t('Book VIP perks rate')}{' '}↗
             </Text>
           </Pressable>
           {perks.state === 'loading' ? (
@@ -370,9 +377,7 @@ export function WhenBox({
           ) : perks.state === 'none' ? (
             <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('No live perks rate came back for these dates. The button still opens WhataHotel! to check.')}</Text>
           ) : null}
-          <Text style={[styles.liveMuted, dk?.greenMuted]}>
-            {t('Usually breakfast for two, a hotel credit and an upgrade if available, booked through our partner WhataHotel! This rate can be higher than Booking.com, so compare both.')}
-          </Text>
+          <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('The VIP perks rate adds extras like breakfast and can cost more than the standard rate.')}</Text>
         </View>
       ) : null}
       {hotelName ? (
@@ -442,14 +447,18 @@ const styles = StyleSheet.create({
   btnPriceText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
   btnPerks: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: '#E8501A', borderRadius: 12, minHeight: 46, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   btnPerksText: { color: '#B8400F', fontWeight: '800', fontSize: 15 },
-  perksLive: { fontSize: 13, lineHeight: 18, color: '#3B302A' },
+  perksLive: { fontSize: 14, lineHeight: 20, color: '#1D1916' },
   altBtn: { borderWidth: 1, borderColor: '#16A34A', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, minHeight: 36, justifyContent: 'center' },
   altBtnText: { color: '#166534', fontWeight: '800', fontSize: 13 },
-  liveBox: { backgroundColor: '#ECFDF3', borderRadius: 12, padding: 11, gap: 3 },
+  liveBox: { backgroundColor: '#F7F3EE', borderRadius: 12, padding: 11, gap: 3 },
   liveBig: { fontSize: 16, fontWeight: '900', color: '#166534' },
   liveSmall: { fontSize: 13, fontWeight: '700', color: '#166534' },
   watchBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, alignSelf: 'flex-start', borderWidth: 1, borderColor: '#16A34A', borderRadius: 999, paddingHorizontal: 13, paddingVertical: 8, minHeight: 38 },
   watchBtnOn: { backgroundColor: '#16A34A' },
   watchText: { fontSize: 13.5, fontWeight: '800', color: '#166534' },
-  liveMuted: { fontSize: 12.5, color: '#3F5D49', lineHeight: 17 },
+  liveMuted: { fontSize: 13, color: '#4A3F38', lineHeight: 18 },
+  rateCard: { borderWidth: 1.5, borderColor: '#E2DAD0', backgroundColor: '#FFFFFF', borderRadius: 16, padding: 12, gap: 8 },
+  rateCardVip: { borderColor: '#F0B48E', backgroundColor: '#FFF8F2' },
+  rateKicker: { fontSize: 12, fontWeight: '900', letterSpacing: 0.9, textTransform: 'uppercase', color: '#1D1916' },
+  rateSub: { fontSize: 12.5, lineHeight: 17, color: '#6B5E55', marginTop: -4 },
 });

@@ -18,8 +18,8 @@ export function LivePriceBreakdown({
 }) {
   const sym = getCurrencySymbol(rate.currency);
   const money = (n: number) => `${sym}${Math.round(n).toLocaleString('en-GB')}`;
-  const ink = dark ? '#DCFCE7' : '#166534';
-  const sub = dark ? '#B7D9C2' : '#3F5D49';
+  const ink = dark ? '#F5EFE8' : '#1D1916';
+  const sub = dark ? '#CFC4B8' : '#5C5048';
   const lines: string[] = [];
   if (rate.payAtHotel && rate.payAtHotel > 0 && rate.prepaid != null) {
     const what = (rate.fees || []).map((f) => `${f.name.toLowerCase()} ${money(f.amount)}`).join(', ');
