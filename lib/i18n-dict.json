@@ -27090,5 +27090,31 @@
   "fa": "Google Play را باز می‌کند",
   "zh-Hans": "打开 Google Play",
   "ko": "Google Play 열기"
+ },
+ "Close StayOdds?": {
+  "es": "¿Cerrar StayOdds?",
+  "pt-BR": "Fechar o StayOdds?",
+  "fr": "Fermer StayOdds ?",
+  "de": "StayOdds schließen?",
+  "it": "Chiudere StayOdds?",
+  "ar": "إغلاق StayOdds؟",
+  "ja": "StayOddsを終了しますか？",
+  "id": "Tutup StayOdds?",
+  "fa": "StayOdds بسته شود؟",
+  "zh-Hans": "退出 StayOdds？",
+  "ko": "StayOdds를 종료할까요?"
+ },
+ "Exit": {
+  "es": "Salir",
+  "pt-BR": "Sair",
+  "fr": "Quitter",
+  "de": "Beenden",
+  "it": "Esci",
+  "ar": "خروج",
+  "ja": "終了",
+  "id": "Keluar",
+  "fa": "خروج",
+  "zh-Hans": "退出",
+  "ko": "종료"
  }
 }

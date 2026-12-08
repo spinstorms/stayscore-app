@@ -1,7 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { Alert, BackHandler, Platform } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { enableFreeze } from 'react-native-screens';
 import { BRAND } from '../lib/brand';
@@ -49,6 +49,33 @@ function RootLayout() {
 
 function RootStack() {
   const router = useRouter();
+  // Android: pressing Back on the first screen asks before closing the app (Google Play tester feedback, 8 Dec 2026).
+  // Registered here, before the navigator's own handler, so Back still goes back normally everywhere else and the
+  // question only appears when there is nowhere left to go back to.
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    let asking = false;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      try {
+        if (router.canGoBack()) return false;
+      } catch {
+        // fall through to the question
+      }
+      if (asking) return true;
+      asking = true;
+      Alert.alert(
+        t('Close StayOdds?'),
+        undefined,
+        [
+          { text: t('Cancel'), style: 'cancel', onPress: () => { asking = false; } },
+          { text: t('Exit'), style: 'destructive', onPress: () => { asking = false; BackHandler.exitApp(); } },
+        ],
+        { cancelable: true, onDismiss: () => { asking = false; } },
+      );
+      return true;
+    });
+    return () => sub.remove();
+  }, [router]);
   // a booking shared to StayOdds from Gmail, Files or Photos opens the Trip Planner's import sheet
   useEffect(() => {
     if (Platform.OS === 'web') return;
