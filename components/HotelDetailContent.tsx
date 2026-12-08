@@ -1450,6 +1450,7 @@ export function HotelDetailContent({
             hotelName={hotel.name}
             brand={hotel.brand}
             hotelId={hotel.id}
+            city={(hotel.location || '').split(',')[0].trim()}
           />
         </View>
       </View>

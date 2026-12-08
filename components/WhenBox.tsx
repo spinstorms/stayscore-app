@@ -36,6 +36,25 @@ import { addPriceWatch, removePriceWatch, usePriceWatches, watchKey } from '../l
 import WHATAHOTEL_IDS from '../lib/whatahotelIds.json';
 
 /** WhataHotel! (Lorraine Travel, Virtuoso/STARS-style perks) booking page for the chosen dates; referCode=uncharted tracks it to us. */
+type PerksRate = { room: string; perks: string; total: number; currency: string; cancelBy: string; url: string };
+const perksCache = new Map<string, PerksRate | null>();
+/** Live WhataHotel! perks rate from our small Supabase function (key stays on the server; ~1 KB, cached 30 min). */
+async function fetchPerksRate(id: number, name: string, city: string, d: TripDates): Promise<PerksRate | null> {
+  const k = `${id}|${d.checkin}|${d.checkout}|${d.adults}`;
+  if (perksCache.has(k)) return perksCache.get(k) ?? null;
+  try {
+    const q = `id=${id}&name=${encodeURIComponent(name)}&city=${encodeURIComponent(city)}&checkin=${d.checkin}&checkout=${d.checkout}&adults=${d.adults}`;
+    const res = await fetch(`https://yfupehkygkkccybefuam.supabase.co/functions/v1/whatahotel-rates?${q}`, { headers: { Accept: 'application/json' } });
+    const j = res.ok ? await res.json() : null;
+    const r: PerksRate | null = j?.rates?.[0] && typeof j.rates[0].total === 'number' ? j.rates[0] : null;
+    perksCache.set(k, r);
+    return r;
+  } catch {
+    return null;
+  }
+}
+const CUR: Record<string, string> = { USD: '$', EUR: '€', GBP: '£' };
+
 function whatahotelUrl(id: number, d: TripDates): string {
   return `https://www.whatahotel.com/booking/showRates.cfm?hotelID=${id}&guests=${d.adults}&checkIn=${d.checkin}&checkOut=${d.checkout}&referCode=uncharted`;
 }
@@ -54,6 +73,7 @@ export function WhenBox({
   hotelName,
   brand,
   hotelId,
+  city,
 }: {
   bookingUrl?: string;
   priceFrom?: string;
@@ -64,6 +84,8 @@ export function WhenBox({
   searchQuery?: string;
   hotelName?: string;
   brand?: string;
+  /** town for the WhataHotel! live perks lookup */
+  city?: string;
   /** turns on the "alert me if the price drops" switch */
   hotelId?: string;
 }) {
@@ -168,6 +190,25 @@ export function WhenBox({
   const money = (n: number) => `${getCurrencySymbol(currency)}${Math.round(n).toLocaleString('en-GB')}`;
   // our own hotel page can't take a booking, so search Booking.com for the hotel on these dates instead
   const perksId: number | undefined = hotelId ? (WHATAHOTEL_IDS as Record<string, number>)[hotelId] : undefined;
+  const [perks, setPerks] = useState<{ state: 'idle' | 'loading' | 'ok' | 'none'; rate?: PerksRate | null }>({ state: 'idle' });
+  // only once the person has picked dates (keeps calls to our server, and Supabase egress, low)
+  useEffect(() => {
+    if (!perksId || !picked || !isValidRange(dates) || !hotelName) {
+      setPerks({ state: 'idle' });
+      return;
+    }
+    let live = true;
+    setPerks({ state: 'loading' });
+    const timer = setTimeout(() => {
+      fetchPerksRate(perksId, hotelName, city || '', dates).then((r) => {
+        if (live) setPerks(r ? { state: 'ok', rate: r } : { state: 'none' });
+      });
+    }, 400);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [perksId, picked, dates.checkin, dates.checkout, dates.adults, hotelName, city]);
   const ownSite = isOwnSiteUrl(bookingUrl);
   const url = !ownSite && bookingUrl ? datedBookingUrl(bookingUrl, dates) : searchQuery ? bookingComSearchUrl(searchQuery, dates) : '';
   const partnerLabel = ownSite ? 'Booking.com' : bookingUrl && /marriott|prf\.hn/i.test(bookingUrl) ? 'Marriott.com' : t('partner site');
@@ -307,14 +348,28 @@ export function WhenBox({
         <View style={{ gap: 6 }}>
           <Pressable
             style={styles.btnPerks}
-            onPress={() => openExternalUrl(whatahotelUrl(perksId, isValidRange(dates) ? dates : defaultDates()))}
+            onPress={() => openExternalUrl(perks.state === 'ok' && perks.rate ? perks.rate.url : whatahotelUrl(perksId, isValidRange(dates) ? dates : defaultDates()))}
             accessibilityRole="link"
             accessibilityLabel={t('Book with free VIP perks')}
           >
             <Text style={[styles.btnPerksText, isDark && { color: '#FB923C' }]}>
-              <Ionicons name="gift-outline" size={15} color={isDark ? '#FB923C' : '#B8400F'} /> {t('Book with free VIP perks')} ↗
+              <Ionicons name="gift-outline" size={15} color={isDark ? '#FB923C' : '#B8400F'} />{' '}
+              {perks.state === 'ok' && perks.rate
+                ? `${t('Book with free VIP perks')} · ${CUR[perks.rate.currency] || perks.rate.currency + ' '}${Math.round(perks.rate.total).toLocaleString('en-GB')}`
+                : t('Book with free VIP perks')}{' '}↗
             </Text>
           </Pressable>
+          {perks.state === 'loading' ? (
+            <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('Checking live perks prices')}</Text>
+          ) : perks.state === 'ok' && perks.rate ? (
+            <Text style={[styles.perksLive, isDark && { color: '#F5E6DA' }]}>
+              {`${t('Total for your dates')} · ${perks.rate.room}`}
+              {perks.rate.perks ? `\n${t('Includes')}: ${perks.rate.perks.replace(/(WhataHotel!\s*)+/g, 'WhataHotel! ').trim()}` : ''}
+              {perks.rate.cancelBy ? `\n${t('Free cancellation until')} ${shortDate(perks.rate.cancelBy)}` : ''}
+            </Text>
+          ) : perks.state === 'none' ? (
+            <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('No live perks rate came back for these dates. The button still opens WhataHotel! to check.')}</Text>
+          ) : null}
           <Text style={[styles.liveMuted, dk?.greenMuted]}>
             {t('Usually breakfast for two, a hotel credit and an upgrade if available, booked through our partner WhataHotel! This rate can be higher than Booking.com, so compare both.')}
           </Text>
@@ -387,6 +442,7 @@ const styles = StyleSheet.create({
   btnPriceText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
   btnPerks: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: '#E8501A', borderRadius: 12, minHeight: 46, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   btnPerksText: { color: '#B8400F', fontWeight: '800', fontSize: 15 },
+  perksLive: { fontSize: 13, lineHeight: 18, color: '#3B302A' },
   altBtn: { borderWidth: 1, borderColor: '#16A34A', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, minHeight: 36, justifyContent: 'center' },
   altBtnText: { color: '#166534', fontWeight: '800', fontSize: 13 },
   liveBox: { backgroundColor: '#ECFDF3', borderRadius: 12, padding: 11, gap: 3 },
