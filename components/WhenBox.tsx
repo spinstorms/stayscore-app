@@ -191,9 +191,9 @@ export function WhenBox({
   // our own hotel page can't take a booking, so search Booking.com for the hotel on these dates instead
   const perksId: number | undefined = hotelId ? (WHATAHOTEL_IDS as Record<string, number>)[hotelId] : undefined;
   const [perks, setPerks] = useState<{ state: 'idle' | 'loading' | 'ok' | 'none'; rate?: PerksRate | null }>({ state: 'idle' });
-  // only once the person has picked dates (keeps calls to our server, and Supabase egress, low)
+  // loads by itself for the dates shown (default dates until the person picks their own); ~1 KB per hotel opened
   useEffect(() => {
-    if (!perksId || !picked || !isValidRange(dates) || !hotelName) {
+    if (!perksId || !isValidRange(dates) || !hotelName) {
       setPerks({ state: 'idle' });
       return;
     }
@@ -208,7 +208,7 @@ export function WhenBox({
       live = false;
       clearTimeout(timer);
     };
-  }, [perksId, picked, dates.checkin, dates.checkout, dates.adults, hotelName, city]);
+  }, [perksId, dates.checkin, dates.checkout, dates.adults, hotelName, city]);
   const ownSite = isOwnSiteUrl(bookingUrl);
   const url = !ownSite && bookingUrl ? datedBookingUrl(bookingUrl, dates) : searchQuery ? bookingComSearchUrl(searchQuery, dates) : '';
   const partnerLabel = ownSite ? 'Booking.com' : bookingUrl && /marriott|prf\.hn/i.test(bookingUrl) ? 'Marriott.com' : t('partner site');
@@ -363,7 +363,7 @@ export function WhenBox({
             <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('Checking live perks prices')}</Text>
           ) : perks.state === 'ok' && perks.rate ? (
             <Text style={[styles.perksLive, isDark && { color: '#F5E6DA' }]}>
-              {`${t('Total for your dates')} · ${perks.rate.room}`}
+              {`${picked ? t('Total for your dates') : `${t('Total for')} ${shortDate(dates.checkin)}–${shortDate(dates.checkout)}`} · ${perks.rate.room}`}
               {perks.rate.perks ? `\n${t('Includes')}: ${perks.rate.perks.replace(/(WhataHotel!\s*)+/g, 'WhataHotel! ').trim()}` : ''}
               {perks.rate.cancelBy ? `\n${t('Free cancellation until')} ${shortDate(perks.rate.cancelBy)}` : ''}
             </Text>

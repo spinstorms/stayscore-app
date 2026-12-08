@@ -294,3 +294,4 @@ Remove rating dates
 2026-12-08T11:07Z Android: Back on the first screen asks 'Close StayOdds?' with Exit / Cancel (Play tester feedback)
 2026-12-08T22:30Z OTA: WhataHotel! 'Book with free VIP perks' button + compare-both note under the Booking.com button on the Prices section of 1,077 hotels
 2026-12-08T23:05Z OTA: live WhataHotel! VIP perks price for the chosen dates (Prices section), VIP perks collection, 1,238 perks hotels
+2026-12-08T23:30Z OTA: crash fix (expo-image abort on a NaN-sized image: guest-site logos + SafeImage guard), perks price loads by itself, 1,239 perks hotels

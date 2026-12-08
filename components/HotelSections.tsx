@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Image as ExpoImage } from 'expo-image';
+import { Image as ExpoImage } from './SafeImage';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
@@ -156,7 +156,7 @@ export function GuestRatings({ c, sites, guest100, total, t, fmt, onOpen }: {
   const ms = Math.round(16 * k * (k > 1 ? 1.3 : 1));
   const pctOf = (s: GuestSite) => (Number(s.rating) / (s.scale === 5 ? 5 : 10)) * 100;
   const counted = sites.filter((s) => !s.faded);
-  const pcts = counted.map(pctOf).sort((a, b) => a - b);
+  const pcts = counted.map(pctOf).filter((p) => Number.isFinite(p)).sort((a, b) => a - b);
   const median = pcts.length ? pcts[Math.floor((pcts.length - 1) / 2)] : 0;
   const agree = counted.filter((s) => Math.abs(pctOf(s) - median) <= 8).length;
   const lo = pcts.length ? Math.min(...pcts) : 0;
@@ -186,6 +186,7 @@ export function GuestRatings({ c, sites, guest100, total, t, fmt, onOpen }: {
                 <View style={{ position: 'absolute', left: x(lo), width: Math.max(6, x(hi) - x(lo)), top: ms + 9, height: 6 * k, borderRadius: 3 * k, backgroundColor: c.isDark ? dkTone('#1F6B4C') : '#BFE3D2' }} />
                 {counted
                   .map((s) => ({ s, p: pctOf(s) }))
+                  .filter(({ p }) => Number.isFinite(p))
                   .sort((a, b) => a.p - b.p)
                   .map(({ s, p }, i) => (
                     // logos sit clear of the line (above / below, alternating) with a small tick to their spot on it

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { Image as RawImage, type ImageProps } from 'expo-image';
 import { regionalPhotoForUri } from '../lib/regionalPhotos';
 
@@ -18,6 +18,12 @@ function SafeImageImpl(props: ImageProps) {
     if (ok !== sized) setSized(ok);
     onLayout?.(e);
   };
+  // a width or height that is not a real number (NaN from a sum on missing data) aborts the native view the same way
+  const flat = (StyleSheet.flatten(props.style as StyleProp<ViewStyle>) || {}) as { width?: unknown; height?: unknown };
+  const badDim = (v: unknown) => typeof v === 'number' && (!Number.isFinite(v) || v < 0);
+  if (badDim(flat.width) || badDim(flat.height)) {
+    return <View pointerEvents="none" />;
+  }
   if (!sized) {
     return <View style={props.style as StyleProp<ViewStyle>} onLayout={handleLayout} pointerEvents="none" />;
   }
