@@ -33,6 +33,12 @@ import { Colors, useThemeColors } from '../lib/theme';
 import { routes } from '../lib/nav';
 import { t } from '../lib/i18n';
 import { addPriceWatch, removePriceWatch, usePriceWatches, watchKey } from '../lib/priceWatch';
+import WHATAHOTEL_IDS from '../lib/whatahotelIds.json';
+
+/** WhataHotel! (Lorraine Travel, Virtuoso/STARS-style perks) booking page for the chosen dates; referCode=uncharted tracks it to us. */
+function whatahotelUrl(id: number, d: TripDates): string {
+  return `https://www.whatahotel.com/booking/showRates.cfm?hotelID=${id}&guests=${d.adults}&checkIn=${d.checkin}&checkOut=${d.checkout}&referCode=uncharted`;
+}
 
 /**
  * "When are you going?" box from the website's hotel pages: quick dates (weekend, Christmas,
@@ -161,6 +167,7 @@ export function WhenBox({
   };
   const money = (n: number) => `${getCurrencySymbol(currency)}${Math.round(n).toLocaleString('en-GB')}`;
   // our own hotel page can't take a booking, so search Booking.com for the hotel on these dates instead
+  const perksId: number | undefined = hotelId ? (WHATAHOTEL_IDS as Record<string, number>)[hotelId] : undefined;
   const ownSite = isOwnSiteUrl(bookingUrl);
   const url = !ownSite && bookingUrl ? datedBookingUrl(bookingUrl, dates) : searchQuery ? bookingComSearchUrl(searchQuery, dates) : '';
   const partnerLabel = ownSite ? 'Booking.com' : bookingUrl && /marriott|prf\.hn/i.test(bookingUrl) ? 'Marriott.com' : t('partner site');
@@ -296,6 +303,23 @@ export function WhenBox({
           </Text>
         </Pressable>
       ) : null}
+      {perksId ? (
+        <View style={{ gap: 6 }}>
+          <Pressable
+            style={styles.btnPerks}
+            onPress={() => openExternalUrl(whatahotelUrl(perksId, isValidRange(dates) ? dates : defaultDates()))}
+            accessibilityRole="link"
+            accessibilityLabel={t('Book with free VIP perks')}
+          >
+            <Text style={[styles.btnPerksText, isDark && { color: '#FB923C' }]}>
+              <Ionicons name="gift-outline" size={15} color={isDark ? '#FB923C' : '#B8400F'} /> {t('Book with free VIP perks')} ↗
+            </Text>
+          </Pressable>
+          <Text style={[styles.liveMuted, dk?.greenMuted]}>
+            {t('Usually breakfast for two, a hotel credit and an upgrade if available, booked through our partner WhataHotel! This rate can be higher than Booking.com, so compare both.')}
+          </Text>
+        </View>
+      ) : null}
       {hotelName ? (
         <View style={{ gap: 6 }}>
           <Text style={[styles.adultsLabel, dk?.ink2]}>{t('Or see rooms on')}</Text>
@@ -361,6 +385,8 @@ const styles = StyleSheet.create({
   holidaysLinkText: { fontSize: 13, fontWeight: '700', color: Colors.accentDark },
   btnPrice: { backgroundColor: '#16A34A', borderRadius: 12, minHeight: 46, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   btnPriceText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  btnPerks: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: '#E8501A', borderRadius: 12, minHeight: 46, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  btnPerksText: { color: '#B8400F', fontWeight: '800', fontSize: 15 },
   altBtn: { borderWidth: 1, borderColor: '#16A34A', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, minHeight: 36, justifyContent: 'center' },
   altBtnText: { color: '#166534', fontWeight: '800', fontSize: 13 },
   liveBox: { backgroundColor: '#ECFDF3', borderRadius: 12, padding: 11, gap: 3 },

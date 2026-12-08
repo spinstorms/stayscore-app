@@ -292,3 +292,4 @@ Remove rating dates
 2026-12-07T20:59:59Z OTA: in-app rating prompt rules (3 good actions, 2 days after install, once per version, 120-day gap) + Rate StayOdds row in Appearance
 2026-12-07T22:03:23Z OTA: Regent logo 600 px (widget size limit)
 2026-12-08T11:07Z Android: Back on the first screen asks 'Close StayOdds?' with Exit / Cancel (Play tester feedback)
+2026-12-08T22:30Z OTA: WhataHotel! 'Book with free VIP perks' button + compare-both note under the Booking.com button on the Prices section of 1,077 hotels
