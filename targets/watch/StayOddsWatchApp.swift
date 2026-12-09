@@ -518,8 +518,10 @@ struct FlightsWatchView: View {
               VStack(alignment: .leading, spacing: 4) {
                 HStack {
                   if let logo = SharedArtwork.logo(fl.airlineLogoKey) {
-                    // N79: wide logos (Singapore Airlines) capped so "SQ 949" stays on one line
-                    Image(uiImage: logo).resizable().scaledToFit().frame(maxWidth: 58, maxHeight: 13)
+                    // N79: logos sized from their own shape, wide ones capped at 52 pt, so "SQ 949" and "13h 05m" stay on one line
+                    let aspect = logo.size.height > 0 ? logo.size.width / logo.size.height : 1
+                    let lw = min(52, 13 * aspect)
+                    Image(uiImage: logo).resizable().scaledToFit().frame(width: lw, height: lw / aspect)
                       .padding(.horizontal, 5).padding(.vertical, 3).background(Capsule().fill(Color.white))
                   } else {
                     Image(systemName: fl.symbolName).foregroundStyle(apricot)
@@ -530,6 +532,7 @@ struct FlightsWatchView: View {
                   Spacer()
                   if let dur = fl.duration {
                     Text(dur)
+                      .lineLimit(1).fixedSize()
                       .font(.caption2)
                       .foregroundStyle(.secondary)
                   }
