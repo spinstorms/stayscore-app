@@ -212,8 +212,8 @@ export function RateScoutHomeCard({
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: '#fff', borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: '#EADCCD', marginTop: 14 },
-  hero: { height: 150, justifyContent: 'flex-end', padding: 14, backgroundColor: '#3E6B5A' },
+  card: { backgroundColor: '#fff', borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: '#EADCCD', marginTop: 14, marginBottom: 4, maxWidth: 720, width: '100%', alignSelf: 'center' },
+  hero: { height: 120, justifyContent: 'flex-end', padding: 14, backgroundColor: '#3E6B5A' },
   shade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.28)' },
   kicker: { position: 'absolute', top: 12, left: 12, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 12, paddingHorizontal: 9, paddingVertical: 4 },
   kickerTxt: { color: '#fff', fontSize: 12, fontWeight: '800', letterSpacing: 0.5, textTransform: 'uppercase' },

@@ -823,8 +823,6 @@ export function TripHome() {
             <DemoLiveBanner />
             {/* Price alerts the user turned on: shows only when a price falls */}
             <PriceDropCards hotels={hotels} onOpenHotel={open} />
-            {/* Rate Scout: cheapest dates for your trip's hotel (or the last one you opened), VIP perks first */}
-            <RateScoutHomeCard hotels={hotels} trips={tripCollections} recentIds={recentViewIds} active={focused} onOpenHotel={open} />
             {bigTablet ? (
               /* iPad (S1): trip sidebar (next flight, next hotel, small map, trip planner) beside Score of the Day, your trip and near you */
               <WideHomeTop
@@ -869,6 +867,8 @@ export function TripHome() {
               </>
             )}
             {/* Collections (overwater villas, safari lodges, ski…): every Home, one slim row (Oliver 6 Dec) */}
+            {/* Rate Scout sits under the scores (Oliver, 9 Dec: the scores come first on Home), VIP perks first */}
+            <RateScoutHomeCard hotels={hotels} trips={tripCollections} recentIds={recentViewIds} active={focused} onOpenHotel={open} />
             <CollectionsRow hotels={hotels} fit={bigTablet || duoOpen} />
             {/* Shortcuts as slim chips (Trips, YouTube, Guide, Brands, Insights…): navigation, so the scores stay the focus */}
             <ScrollView

@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openExternalUrl } from '../lib/api';
@@ -252,7 +252,10 @@ export function WelcomeTour() {
           <Text style={[styles.title, { color: colors.inkPrimary }]} accessibilityRole="header">
             {t(slide.title)}
           </Text>
-          <Text style={[styles.body, { color: colors.inkSecondary }]}>{t(slide.body).replace('{count}', countLabel)}</Text>
+          {/* long pages (the AI page in some languages) scroll inside the card instead of pushing it off the top of the screen */}
+          <ScrollView style={styles.bodyScroll} contentContainerStyle={{ flexGrow: 0 }} showsVerticalScrollIndicator={false} bounces={false}>
+            <Text style={[styles.body, { color: colors.inkSecondary }]}>{t(slide.body).replace('{count}', countLabel)}</Text>
+          </ScrollView>
           {slide.ai ? (
             <View style={[styles.aiStatus, { backgroundColor: ai.available ? 'rgba(46,160,90,0.14)' : isDark ? dkTone('#2A2420') : '#F6EEE6' }]}>
               <Ionicons name={ai.available ? 'checkmark-circle' : ai.reason === 'downloading' ? 'cloud-download-outline' : 'information-circle-outline'} size={16} color={ai.available ? '#2E9F5A' : colors.inkSecondary} />
@@ -337,7 +340,8 @@ export function WelcomeTour() {
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', paddingHorizontal: 22 },
-  card: { borderRadius: 26, padding: 24, alignItems: 'center', maxWidth: 460, width: '100%', alignSelf: 'center' },
+  card: { borderRadius: 26, padding: 24, paddingTop: 34, alignItems: 'center', maxWidth: 460, width: '100%', alignSelf: 'center', maxHeight: '100%', flexShrink: 1 },
+  bodyScroll: { flexGrow: 0, flexShrink: 1, alignSelf: 'stretch' },
   skip: { position: 'absolute', top: 16, right: 18 },
   helpRow: { flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap', justifyContent: 'center' },
   helpBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
