@@ -53,12 +53,20 @@ def write_hotel_logos(ids: list[str]) -> None:
     (APP / "lib" / "hotelLogos.ts").write_text(out, encoding="utf-8")
 
 
+# App-side choices the website copy must not undo (9 Dec 2026): the site's Legacy Yen Tu logo is unreadable at app size,
+# so that hotel shows its MGallery brand logo; Siri Sala uses the sharp 413 px official logo (made dark) the app keeps.
+APP_DROP = {"legacy-yen-tu-mgallery"}
+APP_KEEP = {"siri-sala-private-thai-villa"}
+
+
 def main() -> int:
     added = []
     for sub in ("brand-logos", "hotel-logos"):
         (APP / "assets" / sub).mkdir(parents=True, exist_ok=True)
         for f in sorted((SITE / "assets" / sub).glob("*.png")):
             dst = APP / "assets" / sub / f.name
+            if sub == "hotel-logos" and (f.stem in APP_DROP or f.stem in APP_KEEP):
+                continue
             if sub == "hotel-logos" or not dst.exists():
                 if not dst.exists() or dst.read_bytes() != f.read_bytes():
                     shutil.copyfile(f, dst)
@@ -76,7 +84,7 @@ def main() -> int:
     hd_dir.mkdir(parents=True, exist_ok=True)
     for k in hotels:
         f = SITE / "assets" / "hotel-logos-hd" / f"{k}.png"
-        if f.exists():
+        if f.exists() and k not in APP_KEEP:
             shutil.copyfile(f, hd_dir / f.name)
     write_hotel_logos(hotels)
     print(f"{len(added)} files copied; {len(brands)} brand logos, {len(hotels)} hotel logos inline in lib/hotelLogos.ts")
