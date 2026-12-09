@@ -1553,8 +1553,11 @@ private struct IslandPlate: View {
   let key: String?
   var body: some View {
     if let logo = liveLogo(key) {
-      Image(uiImage: logo).resizable().scaledToFit()
-        .frame(maxWidth: 100, maxHeight: 14)
+      // sized from the logo's own shape, so the white plate hugs it (a max frame stretched the plate to 100 pt)
+      let ratio = logo.size.width / max(1, logo.size.height)
+      let h = min(14, 100 / max(ratio, 0.1))
+      Image(uiImage: logo).resizable()
+        .frame(width: h * ratio, height: h)
         .padding(.horizontal, 6).padding(.vertical, 4)
         .background(Color.white, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
         .fixedSize()
