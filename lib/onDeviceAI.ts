@@ -87,6 +87,32 @@ const RULES = (extra = '') =>
     .filter(Boolean)
     .join('\n');
 
+/**
+ * Tap-to-test on the AI guide page (Oliver, 9 Dec 2026: a Pixel 11 Pro Fold said "Not on this phone"). Skips the status
+ * check and asks the model for one word, so the answer shows whether Gemini Nano / Apple Intelligence really runs here,
+ * or the exact error Android or iOS gives back. Also re-checks the status, so the line updates once it works.
+ */
+export async function aiSelfTest(): Promise<{ ok: boolean; status: AIStatus; detail: string; ms: number }> {
+  const t0 = Date.now();
+  const b = bridge();
+  const status = await aiStatus(true).catch(() => ({ available: false, reason: 'error' }) as AIStatus);
+  if (!b?.aiGenerate) return { ok: false, status, detail: 'no-bridge', ms: Date.now() - t0 };
+  try {
+    const out = await Promise.race([
+      b.aiGenerate('Reply with exactly one word.', 'Say hello.', 32, 0),
+      new Promise<string>((_, rej) => setTimeout(() => rej(new Error('No answer after 30 seconds')), 30000)),
+    ]);
+    const text = String(out || '').trim();
+    if (text) {
+      cached = { available: true, engine: status.engine || (Platform.OS === 'ios' ? 'apple-intelligence' : 'gemini-nano') };
+      return { ok: true, status: cached, detail: text.slice(0, 60), ms: Date.now() - t0 };
+    }
+    return { ok: false, status, detail: 'The model answered with nothing', ms: Date.now() - t0 };
+  } catch (e: any) {
+    return { ok: false, status, detail: String(e?.message || e || 'unknown error').slice(0, 240), ms: Date.now() - t0 };
+  }
+}
+
 export async function generate(instructions: string, prompt: string, maxTokens = 300, temperature = 0.3): Promise<string> {
   const s = await aiStatus();
   const b = bridge();

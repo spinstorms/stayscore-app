@@ -28234,5 +28234,83 @@
   "fa": "قیمت در صفحه رزرو",
   "zh-Hans": "价格见预订页面",
   "ko": "가격은 예약 페이지에서"
+ },
+ "Tap to test the AI on this phone": {
+  "es": "Toca para probar la IA en este teléfono",
+  "pt-BR": "Toque para testar a IA neste telefone",
+  "fr": "Touchez pour tester l’IA sur ce téléphone",
+  "de": "Tippe, um die KI auf diesem Handy zu testen",
+  "it": "Tocca per provare l’IA su questo telefono",
+  "ar": "اضغط لاختبار الذكاء الاصطناعي على هذا الهاتف",
+  "ja": "タップしてこの端末の AI をテスト",
+  "id": "Ketuk untuk menguji AI di ponsel ini",
+  "fa": "برای آزمایش هوش مصنوعی این گوشی ضربه بزنید",
+  "zh-Hans": "轻点测试此手机上的 AI",
+  "ko": "탭하여 이 휴대폰의 AI 테스트"
+ },
+ "Testing the AI on this phone…": {
+  "es": "Probando la IA en este teléfono…",
+  "pt-BR": "Testando a IA neste telefone…",
+  "fr": "Test de l’IA sur ce téléphone…",
+  "de": "KI auf diesem Handy wird getestet …",
+  "it": "Prova dell’IA su questo telefono…",
+  "ar": "جارٍ اختبار الذكاء الاصطناعي على هذا الهاتف…",
+  "ja": "この端末の AI をテスト中…",
+  "id": "Menguji AI di ponsel ini…",
+  "fa": "در حال آزمایش هوش مصنوعی این گوشی…",
+  "zh-Hans": "正在测试此手机上的 AI…",
+  "ko": "이 휴대폰의 AI 테스트 중…"
+ },
+ "It works: the AI on this phone answered \"{0}\" in {1} seconds.": {
+  "es": "Funciona: la IA de este teléfono respondió «{0}» en {1} segundos.",
+  "pt-BR": "Funciona: a IA deste telefone respondeu \"{0}\" em {1} segundos.",
+  "fr": "Ça marche : l’IA de ce téléphone a répondu « {0} » en {1} secondes.",
+  "de": "Es funktioniert: Die KI auf diesem Handy hat in {1} Sekunden „{0}“ geantwortet.",
+  "it": "Funziona: l’IA di questo telefono ha risposto «{0}» in {1} secondi.",
+  "ar": "يعمل: أجاب الذكاء الاصطناعي على هذا الهاتف «{0}» خلال {1} ثانية.",
+  "ja": "動作しています：この端末の AI が {1} 秒で「{0}」と答えました。",
+  "id": "Berfungsi: AI di ponsel ini menjawab \"{0}\" dalam {1} detik.",
+  "fa": "کار می‌کند: هوش مصنوعی این گوشی در {1} ثانیه پاسخ داد «{0}».",
+  "zh-Hans": "可以使用：此手机上的 AI 在 {1} 秒内回答了“{0}”。",
+  "ko": "작동합니다: 이 휴대폰의 AI가 {1}초 만에 \"{0}\"라고 답했습니다."
+ },
+ "This version of StayOdds has no AI built in. Update the app.": {
+  "es": "Esta versión de StayOdds no incluye IA. Actualiza la app.",
+  "pt-BR": "Esta versão do StayOdds não tem IA. Atualize o app.",
+  "fr": "Cette version de StayOdds n’intègre pas l’IA. Mettez l’app à jour.",
+  "de": "Diese StayOdds-Version hat keine KI. Bitte aktualisiere die App.",
+  "it": "Questa versione di StayOdds non include l’IA. Aggiorna l’app.",
+  "ar": "هذا الإصدار من StayOdds لا يتضمن الذكاء الاصطناعي. حدّث التطبيق.",
+  "ja": "このバージョンの StayOdds には AI が入っていません。アプリを更新してください。",
+  "id": "Versi StayOdds ini belum punya AI. Perbarui aplikasinya.",
+  "fa": "این نسخه از StayOdds هوش مصنوعی ندارد. برنامه را به‌روز کنید.",
+  "zh-Hans": "此版本的 StayOdds 未内置 AI。请更新应用。",
+  "ko": "이 버전의 StayOdds에는 AI가 없습니다. 앱을 업데이트하세요."
+ },
+ "The AI did not answer. What the phone said: {0}": {
+  "es": "La IA no respondió. Lo que dijo el teléfono: {0}",
+  "pt-BR": "A IA não respondeu. O que o telefone disse: {0}",
+  "fr": "L’IA n’a pas répondu. Message du téléphone : {0}",
+  "de": "Die KI hat nicht geantwortet. Meldung des Handys: {0}",
+  "it": "L’IA non ha risposto. Messaggio del telefono: {0}",
+  "ar": "لم يُجب الذكاء الاصطناعي. رسالة الهاتف: {0}",
+  "ja": "AI が応答しませんでした。端末のメッセージ：{0}",
+  "id": "AI tidak menjawab. Pesan dari ponsel: {0}",
+  "fa": "هوش مصنوعی پاسخ نداد. پیام گوشی: {0}",
+  "zh-Hans": "AI 没有回答。手机提示：{0}",
+  "ko": "AI가 응답하지 않았습니다. 휴대폰 메시지: {0}"
+ },
+ "Runs a quick test of the AI on this phone": {
+  "es": "Hace una prueba rápida de la IA en este teléfono",
+  "pt-BR": "Faz um teste rápido da IA neste telefone",
+  "fr": "Lance un test rapide de l’IA sur ce téléphone",
+  "de": "Startet einen kurzen KI-Test auf diesem Handy",
+  "it": "Esegue un rapido test dell’IA su questo telefono",
+  "ar": "يُجري اختبارًا سريعًا للذكاء الاصطناعي على هذا الهاتف",
+  "ja": "この端末の AI を簡単にテストします",
+  "id": "Menjalankan tes singkat AI di ponsel ini",
+  "fa": "یک آزمایش سریع از هوش مصنوعی این گوشی انجام می‌دهد",
+  "zh-Hans": "快速测试此手机上的 AI",
+  "ko": "이 휴대폰의 AI를 빠르게 테스트합니다"
  }
 }

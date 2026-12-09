@@ -10,7 +10,7 @@ import { t } from '../lib/i18n';
 import { requestLocation } from '../lib/nearby';
 import { useThemeColors } from '../lib/theme';
 import { useStayOdds } from '../lib/store';
-import { useOnDeviceAI } from '../lib/onDeviceAI';
+import { aiSelfTest, useOnDeviceAI } from '../lib/onDeviceAI';
 import { openFeedback, openSuggestHotel } from './SupportModals';
 import { dkTone } from '../lib/appearance';
 
@@ -169,7 +169,17 @@ export function WelcomeTour() {
   const insets = useSafeAreaInsets();
   const [visible, setVisible] = useState(false);
   const [mode, setMode] = useState<'welcome' | 'new' | 'ai' | 'scout'>('welcome');
-  const ai = useOnDeviceAI();
+  const [aiOverride, setAiOverride] = useState<ReturnType<typeof useOnDeviceAI> | null>(null);
+  const aiLive = useOnDeviceAI();
+  const ai = aiOverride || aiLive;
+  const [aiTest, setAiTest] = useState<{ busy?: boolean; ok?: boolean; detail?: string; ms: number } | null>(null);
+  const runAiTest = async () => {
+    if (aiTest?.busy) return;
+    setAiTest({ busy: true, ms: 0 });
+    const r = await aiSelfTest();
+    setAiOverride(r.status);
+    setAiTest({ ok: r.ok, detail: r.detail, ms: r.ms });
+  };
   const [index, setIndex] = useState(0);
   const { hotels } = useStayOdds();
   // "3,900+": rounded down to the hundred so it stays true as hotels are added
@@ -257,7 +267,13 @@ export function WelcomeTour() {
             <Text style={[styles.body, { color: colors.inkSecondary }]}>{t(slide.body).replace('{count}', countLabel)}</Text>
           </ScrollView>
           {slide.ai ? (
-            <View style={[styles.aiStatus, { backgroundColor: ai.available ? 'rgba(46,160,90,0.14)' : isDark ? dkTone('#2A2420') : '#F6EEE6' }]}>
+            <>
+            <Pressable
+              onPress={() => void runAiTest()}
+              accessibilityRole="button"
+              accessibilityHint={t('Runs a quick test of the AI on this phone')}
+              style={[styles.aiStatus, { backgroundColor: ai.available ? 'rgba(46,160,90,0.14)' : isDark ? dkTone('#2A2420') : '#F6EEE6' }]}
+            >
               <Ionicons name={ai.available ? 'checkmark-circle' : ai.reason === 'downloading' ? 'cloud-download-outline' : 'information-circle-outline'} size={16} color={ai.available ? '#2E9F5A' : colors.inkSecondary} />
               <Text style={[styles.aiStatusText, { color: ai.available ? '#2E9F5A' : colors.inkSecondary }]}>
                 {ai.available
@@ -272,7 +288,20 @@ export function WelcomeTour() {
                         ? t('Turn on Apple Intelligence in Settings › Apple Intelligence & Siri')
                         : t('Not on this phone: you get the normal search')}
               </Text>
-            </View>
+              <Ionicons name="flask-outline" size={14} color={colors.inkSecondary} style={{ marginLeft: 2 }} />
+            </Pressable>
+            <Text style={[styles.aiTestText, { color: aiTest?.ok ? '#2E9F5A' : colors.inkSecondary }]}>
+              {aiTest == null
+                ? t('Tap to test the AI on this phone')
+                : aiTest.busy
+                  ? t('Testing the AI on this phone…')
+                  : aiTest.ok
+                    ? t('It works: the AI on this phone answered "{0}" in {1} seconds.', { 0: aiTest.detail || "", 1: (aiTest.ms / 1000).toFixed(1) })
+                    : aiTest.detail === 'no-bridge'
+                      ? t('This version of StayOdds has no AI built in. Update the app.')
+                      : t('The AI did not answer. What the phone said: {0}', { 0: aiTest.detail || "" })}
+            </Text>
+            </>
           ) : null}
           {mode === 'new' ? <Text style={styles.newTag}>{t("NEW IN STAYODDS 1.2")}</Text> : null}
           {mode === 'ai' || mode === 'scout' ? <Text style={styles.newTag}>{t('NEW IN STAYODDS 1.3')}</Text> : null}
@@ -361,6 +390,7 @@ const styles = StyleSheet.create({
   body: { fontSize: 15, lineHeight: 21, textAlign: 'center', marginTop: 10 },
   aiStatus: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 },
   aiStatusText: { fontSize: 13.5, fontWeight: '700', flexShrink: 1 },
+  aiTestText: { fontSize: 12.5, lineHeight: 17, textAlign: 'center', marginTop: 8, paddingHorizontal: 6 },
   newTag: { marginTop: 14, fontSize: 11.5, fontWeight: '900', letterSpacing: 1.2, color: '#E8501A' },
   dots: { flexDirection: 'row', gap: 6, marginTop: 20 },
   dot: { width: 8, height: 8, borderRadius: 4 },
