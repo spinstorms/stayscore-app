@@ -21,6 +21,9 @@ export type LogoPinItem = {
   /** show the hotel name next to the logo (Explore map); trip maps show the name only when there is no logo */
   showName?: boolean;
   selected?: boolean;
+  /** a plain coloured pill instead of a hotel plate (Android airports, planes, flight labels: Google Maps has no
+   * text markers, so without a picture they showed its default red pin; iPhone draws these as text annotations) */
+  pill?: { text: string; bg: string };
 };
 
 /** w / h: the picture's size in points (with its shadow room), so the map can keep other labels off it */
@@ -67,7 +70,8 @@ function trimCache() {
     fails.delete(k);
   }
 }
-const keyOf = (i: LogoPinItem) => [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0].join('|');
+const keyOf = (i: LogoPinItem) =>
+  [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0, i.pill ? `${i.pill.text}~${i.pill.bg}` : ''].join('|');
 
 function shortName(name: string): string {
   // never cut with "…": the plate shows the full first part of the name on up to two lines
@@ -122,6 +126,23 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
   }, [laidOut, logoDone, logo]);
   const showName = item.showName || !logo;
   const bg = '#FFFFFF';
+  if (item.pill) {
+    return (
+      <View
+        ref={ref}
+        collapsable={false}
+        style={styles.pillWrap}
+        onLayout={(e) => {
+          const { width: w, height: h } = e.nativeEvent.layout;
+          setLaidOut((o) => (o && Math.abs(o.w - w) < 0.5 && Math.abs(o.h - h) < 0.5 ? o : { w, h }));
+        }}
+      >
+        <View style={[styles.pill, { backgroundColor: item.pill.bg }]}>
+          <Text style={styles.pillText} numberOfLines={1}>{item.pill.text}</Text>
+        </View>
+      </View>
+    );
+  }
   if (!FULL_SIZE) {
     // exactly 50 x 50 pt: the box (logo above the %), then the tip
     return (
@@ -190,7 +211,7 @@ export function useLogoPinIcons(items: LogoPinItem[], enabled = true): { icons: 
       const uri = await captureRef(view, { format: 'png', quality: 1, result: 'tmpfile' });
       const img = await ExpoImage.loadAsync(uri.startsWith('file://') ? uri : `file://${uri}`);
       // the tip's point is at the bottom of the plate, PAD above the picture's lower edge
-      cache.set(k, { ref: img, anchor: { x: 0.5, y: FULL_SIZE && h > 0 ? Math.min(1, (h - PAD) / h) : 1 }, w, h });
+      cache.set(k, { ref: img, anchor: item.pill ? { x: 0.5, y: 0.5 } : { x: 0.5, y: FULL_SIZE && h > 0 ? Math.min(1, (h - PAD) / h) : 1 }, w, h });
       trimCache();
     } catch {
       // leave it to the normal % pill, and try again a little later (up to 3 times) rather than giving up for good
@@ -269,6 +290,9 @@ const styles = StyleSheet.create({
   logoBox: { height: 30, justifyContent: 'center' },
   name: { color: '#1B1A17', fontSize: 14, lineHeight: 16, fontWeight: '900', letterSpacing: -0.2, maxWidth: 150, flexShrink: 1 },
   pct: { color: '#E8501A', fontSize: 20, fontWeight: '900', letterSpacing: -0.5 },
+  pillWrap: { padding: 4, alignSelf: 'flex-start', backgroundColor: 'transparent' },
+  pill: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 3 },
+  pillText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
   sqWrap: { width: SQ, height: SQ, alignItems: 'center', backgroundColor: 'transparent' },
   sqBox: { width: SQ, height: SQ - 7, borderRadius: 11, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', gap: 1, paddingHorizontal: 3 },
   sqName: { color: '#1B1A17', fontSize: 11, lineHeight: 12, fontWeight: '900', textAlign: 'center', maxWidth: 44 },

@@ -740,6 +740,27 @@ export function TripRouteMap({
     [logoPins, hotelCards, stopPins]
   );
   const { icons: logoIcons, factory: logoFactory } = useLogoPinIcons(logoPinItems, logoPins && !hotelCards);
+  // Android: Google Maps has no text markers (iPhone draws these pills as text annotations), so without a picture every
+  // airport, plane, flight label and not-yet-ready stop showed Google's default red pin (Oliver, 9 Dec). Draw the same
+  // pills as pictures; a marker is only added once its picture is ready.
+  const stopPillText = (nums: number[], odds: (number | null)[]) => {
+    const known = odds.filter((x): x is number => x != null);
+    const o = known.length ? Math.max(...known) : null;
+    const n = pinNumLabel(nums);
+    if (glance || (cardsOn && liveCam)) return o != null ? `${o}%` : n;
+    return o != null ? `${n} · ${o}%` : n;
+  };
+  const pillItems = useMemo<LogoPinItem[]>(() => {
+    if (IOS) return [];
+    return [
+      ...stopPins.map(({ h, nums, odds }) => ({ id: `stop:${h.id}`, name: '', pill: { text: String(stopPillText(nums, odds)), bg: '#E8501A' } })),
+      ...airportPins.map((p) => ({ id: `airport:${p.code}`, name: '', pill: { text: String(glance ? p.code : `✈ ${p.code}`), bg: '#0B3B5C' } })),
+      ...livePlanes.filter((p) => p.label).map((p) => ({ id: `pill:${p.id}`, name: '', pill: { text: String(p.label), bg: '#0284C7' } })),
+      ...(glance ? [] : flightLabels).filter((p) => p.label).map((p) => ({ id: `pill:${p.id}`, name: '', pill: { text: String(p.label), bg: '#0284C7' } })),
+    ];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stopPins, airportPins, livePlanes, flightLabels, glance, cardsOn, liveCam]);
+  const { icons: pillIcons, factory: pillFactory } = useLogoPinIcons(pillItems, !IOS);
   // A hotel with a brand logo isn't put on the map until its logo picture is ready (up to 2.5 s), so the map draws
   // the logo pin first time. Apple Maps kept the quick "1" pill it drew first and ignored the swap (Oliver, 6 Dec).
   const [logoWaitOver, setLogoWaitOver] = useState(false);
@@ -829,6 +850,7 @@ export function TripRouteMap({
     >
       {/* map-pin plates are drawn here, behind the map (on screen so the capture always works), then captured */}
       {logoFactory}
+      {pillFactory}
       {IOS ? (
         <AppleMaps.View
           ref={appleRef}
@@ -962,37 +984,44 @@ export function TripRouteMap({
           colorScheme={isDark ? ('DARK' as never) : ('LIGHT' as never)}
           {...(cardsOn || fullBleed || fillParent ? { onCameraMove: camMove } : {})}
           markers={[
-            ...geoStops.filter((h) => !cardedIds.has(h.id) && !waitingForLogo(h)).map((h, i) => {
-              const o = computeStayOdds(h).greatStayOdds;
-              const ic = logoIcons[h.id];
-              return {
-                id: ic ? `logo:${h.id}` : h.id,
-                coordinates: { latitude: h.lat, longitude: h.lng },
-                title: `Stop ${geoStops.indexOf(h) + 1}: ${h.name}`,
-                snippet: `${o != null ? `${o}% StayOdds · ` : ''}${h.location}, ${h.country}`,
-                ...(ic ? { icon: ic.ref } : {}),
-                anchor: ic ? ic.anchor : { x: 0.5, y: 0.5 },
-                zIndex: 20 + i,
-              };
-            }),
-            ...airportPins.filter((p) => !hiddenIds.has(`airport:${p.code}`)).map((p) => ({
+            // grouped like iPhone (stops on top of each other share one pin), logo plate first, else the orange pill
+            ...stopPins
+              .filter(({ h }) => !cardedIds.has(h.id) && !waitingForLogo(h) && (logoIcons[h.id] || pillIcons[`stop:${h.id}`]))
+              .map(({ h, nums }, i) => {
+                const o = computeStayOdds(h).greatStayOdds;
+                const ic = logoIcons[h.id];
+                const pill = pillIcons[`stop:${h.id}`];
+                return {
+                  id: ic ? `logo:${h.id}` : `pill:${h.id}`,
+                  coordinates: { latitude: h.lat, longitude: h.lng },
+                  title: `Stop ${pinNumLabel(nums)}: ${h.name}`,
+                  snippet: `${o != null ? `${o}% StayOdds · ` : ''}${h.location}, ${h.country}`,
+                  icon: (ic || pill).ref,
+                  anchor: (ic || pill).anchor,
+                  zIndex: 20 + i,
+                };
+              }),
+            ...airportPins.filter((p) => !hiddenIds.has(`airport:${p.code}`) && pillIcons[`airport:${p.code}`]).map((p) => ({
               id: `airport:${p.code}`,
               coordinates: { latitude: p.lat, longitude: p.lng },
               title: `✈ ${p.code}`,
+              icon: pillIcons[`airport:${p.code}`].ref,
               anchor: { x: 0.5, y: 0.5 },
               zIndex: 5,
             })),
-            ...livePlanes.filter((p) => !hiddenIds.has(p.id)).map((p) => ({
+            ...livePlanes.filter((p) => !hiddenIds.has(p.id) && pillIcons[`pill:${p.id}`]).map((p) => ({
               id: p.id,
               coordinates: p.coordinates,
               title: p.label,
+              icon: pillIcons[`pill:${p.id}`].ref,
               anchor: { x: 0.5, y: 0.5 },
               zIndex: 30,
             })),
-            ...(glance ? [] : flightLabels).filter((p) => !hiddenIds.has(p.id)).map((p) => ({
+            ...(glance ? [] : flightLabels).filter((p) => !hiddenIds.has(p.id) && pillIcons[`pill:${p.id}`]).map((p) => ({
               id: p.id,
               coordinates: p.coordinates,
               title: p.label,
+              icon: pillIcons[`pill:${p.id}`].ref,
               anchor: { x: 0.5, y: 0.5 },
               zIndex: 25,
             })),
@@ -1019,7 +1048,7 @@ export function TripRouteMap({
           ]}
           {...({ onPolylineClick: (e: { id?: string }) => pickFromId(e?.id) } as object)}
           onMarkerClick={(m0) => {
-            const m = { ...m0, id: typeof m0.id === 'string' ? m0.id.replace(/^logo:/, '') : m0.id };
+            const m = { ...m0, id: typeof m0.id === 'string' ? m0.id.replace(/^(logo|pill):/, '') : m0.id };
             if (pickFromId(m.id)) return;
             const found = geoStops.find((h) => h.id === m.id);
             if (found && onSelectStop) {
