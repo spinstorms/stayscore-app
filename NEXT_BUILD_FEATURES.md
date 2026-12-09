@@ -1,11 +1,11 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 09 Dec 2026, 20:02 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 09 Dec 2026, 21:19 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the exact code of the builds on your devices (iPhone TestFlight 1.3.1 (41), Android internal testing 1.3.0 (7), local builds of fe5be9e / 0574643). Items marked ✓ there are working already and must not be redone; only **new** items need the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**80 of 80 ready**
+**81 of 81 ready**
 
 | # | Feature | Platform | Code | Already built? |
 |---|---|---|---|---|
@@ -89,6 +89,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N80 | Android Gemini Nano: keep rules so the shrunk release build leaves ML Kit GenAI whole, and the error code is read directly (R8 renamed the method the old code looked up) (Oliver 9 Dec, Pixel 11 Pro Fold) | Android | ✓ | **new for Android** |
 | N81 | Android trip widget: hotel rows fit under the real text size and the airline logo row, so the "Lands ..." line is no longer cut in half (Oliver 9 Dec, Pixel Fold) | Android | ✓ | **new for Android** |
 | N82 | ML Kit actually starts in release builds: keep its ComponentRegistrar constructors (R8 removed them, so Gemini Nano threw NullPointerException on every phone and booking-import text recognition broke) | Android | ✓ | **new for Android** |
+| N83 | Watch shows the departure time ("Departs 21:35 LHR · T5") above the landing time on the Travel list and the flight card (Oliver 9 Dec: it only showed when he lands) | iPhone / Watch | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

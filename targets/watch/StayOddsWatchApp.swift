@@ -540,6 +540,11 @@ struct FlightsWatchView: View {
                 Text(fl.route)
                   .font(.caption)
                   .foregroundStyle(.white.opacity(0.85))
+                if let departing = fl.departingLine {
+                  Text(departing)
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(.white)
+                }
                 if let landing = fl.landingLine {
                   Text(landing)
                     .font(.system(size: 11, weight: .bold))
@@ -652,6 +657,9 @@ struct WatchFlightPath: View {
             Text("Lands in").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
             WatchCountdown(to: a, now: now).font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(apricot).monospacedDigit()
           }
+        }
+        if let departing = flight.departingLine {
+          Text(departing).font(.system(size: 10, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
         }
         if let landing = flight.landingLine {
           Text(landing).font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.8)).lineLimit(2)

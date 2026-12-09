@@ -109,6 +109,15 @@ public struct WidgetFlightSnapshot: Codable, Identifiable, Hashable {
 
   public var arrivalDate: Date? { arrivalEpochMs.map { Date(timeIntervalSince1970: $0 / 1000) } }
 
+  /// "Departs 21:35 LHR · T5" (Oliver 9 Dec: the Watch showed when he lands but not when he leaves)
+  public var departingLine: String? {
+    guard let time = departTime, !time.isEmpty else { return nil }
+    var s = "Departs \(time)"
+    if let from = fromCode, !from.isEmpty { s += " \(from)" }
+    if let t = terminal, !t.isEmpty { s += " · T\(t.replacingOccurrences(of: "Terminal ", with: "").replacingOccurrences(of: "T", with: ""))" }
+    return s
+  }
+
   /// "Lands 16:00 +1d Bangkok · 09:00 +1d UK"
   public var landingLine: String? {
     guard let local = arriveLocal else { return nil }
