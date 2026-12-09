@@ -1,3 +1,4 @@
+import { useOnDeviceAI } from '../lib/onDeviceAI';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -226,6 +227,17 @@ export function WhenBox({
     const usd = r.total / fx[from];
     return { main: `≈${money(usd * (fx[currency] || 1))}`, charged: orig };
   };
+  /** perks total in the visitor's currency (null when it can't be converted) */
+  const perksInCurrency = (r: PerksRate): number | null => {
+    const from = r.currency as TripCurrencyCode;
+    if (from === currency) return r.total;
+    if (!(from in fx) || !fx[from]) return null;
+    return (r.total / fx[from]) * (fx[currency] || 1);
+  };
+  // N74 "Is the perks rate worth it?": the real difference against the standard rate for the same dates
+  const ai = useOnDeviceAI();
+  const [worth, setWorth] = useState<{ busy?: boolean; text?: string }>({});
+  useEffect(() => setWorth({}), [dates.checkin, dates.checkout, currency]);
   // our own hotel page can't take a booking, so search Booking.com for the hotel on these dates instead
   const perksId: number | undefined = hotelId ? (WHATAHOTEL_IDS as Record<string, number>)[hotelId] : undefined;
   const [perks, setPerks] = useState<{ state: 'idle' | 'loading' | 'ok' | 'none'; rate?: PerksRate | null }>({ state: 'idle' });
@@ -338,6 +350,49 @@ export function WhenBox({
               {perks.rate.cancelBy ? `\n${t('Free cancellation until')} ${shortDate(perks.rate.cancelBy)}` : ''}
               {perksPrice(perks.rate).charged ? `\n${t('Charged by WhataHotel! as')} ${perksPrice(perks.rate).charged}` : ''}
             </Text>
+          ) : null}
+          {perks.state === 'ok' && perks.rate && picked && live.state === 'ok' && live.rate && perksInCurrency(perks.rate) != null ? (
+            (() => {
+              const p = perksInCurrency(perks.rate!) as number;
+              const diff = Math.round(p - live.rate!.total);
+              const nights = Math.max(1, Math.round((Date.parse(dates.checkout) - Date.parse(dates.checkin)) / 86400000));
+              const line =
+                Math.abs(diff) < 5
+                  ? t('Same price as the standard rate, with the perks included.')
+                  : diff > 0
+                    ? t('{0} more than the standard rate ({1} a night) for the perks.', { 0: money(diff), 1: money(diff / nights) })
+                    : t('{0} less than the standard rate, and the perks are included.', { 0: money(-diff) });
+              const ask = async () => {
+                setWorth({ busy: true });
+                try {
+                  // eslint-disable-next-line @typescript-eslint/no-require-imports
+                  const { generate, languageName } = require('../lib/onDeviceAI') as typeof import('../lib/onDeviceAI');
+                  const lang = languageName();
+                  const txt = await generate(
+                    `You help a hotel guest decide between two rates. Use only the facts given and keep every number exactly as given. Two sentences at most, practical, no hype. Answer in the app language (${lang}).`,
+                    `Standard rate: ${money(live.rate!.total)} for ${nights} nights.\nVIP perks rate: ${money(p)} for the same dates.\nPerks included: ${perks.rate!.perks || 'not listed'}.\nFree cancellation until: ${perks.rate!.cancelBy || 'not stated'}.\nIs the perks rate worth it for two adults?`,
+                    140,
+                    0.3
+                  );
+                  setWorth({ text: txt });
+                } catch {
+                  setWorth({});
+                }
+              };
+              return (
+                <View style={{ marginTop: 6 }}>
+                  <Text style={[styles.perksLive, { fontWeight: '700' }, isDark && { color: '#F5E6DA' }]}>{line}</Text>
+                  {ai.available && !worth.text ? (
+                    <Pressable onPress={ask} hitSlop={8} accessibilityRole="button">
+                      <Text style={{ color: isDark ? '#FB923C' : '#B8400F', fontSize: 15, fontWeight: '700', marginTop: 4 }}>
+                        {worth.busy ? t('Thinking…') : `✦ ${t('Is it worth it?')}`}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                  {worth.text ? <Text style={[styles.perksLive, isDark && { color: '#F5E6DA' }]}>{worth.text}</Text> : null}
+                </View>
+              );
+            })()
           ) : perks.state === 'none' ? (
             <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('No live perks rate came back for these dates. The button still opens WhataHotel! to check.')}</Text>
           ) : null}

@@ -123,9 +123,19 @@ export async function checkPriceWatches(force = false): Promise<PriceWatch[]> {
     if (notify) {
       for (const w of found) {
         const sym = w.currency === 'GBP' ? '£' : w.currency === 'EUR' ? '€' : w.currency === 'USD' ? '$' : `${w.currency} `;
+        const oldP = `${sym}${w.dropFrom?.toLocaleString('en-GB')}`;
+        const newP = `${sym}${w.lastTotal.toLocaleString('en-GB')}`;
+        const plain = `${oldP} → ${newP} for your dates.`;
+        // on-device AI (N72) words it, using the real prices; falls back to the plain line
+        let body = plain;
+        try {
+          // eslint-disable-next-line @typescript-eslint/no-require-imports
+          const { priceDropLine } = require('./onDeviceAI') as typeof import('./onDeviceAI');
+          body = await priceDropLine(w.hotelName, oldP, newP, `${w.checkIn} to ${w.checkOut}`, plain);
+        } catch {}
         await notify(
           `Price drop: ${w.hotelName}`,
-          `${sym}${w.dropFrom?.toLocaleString('en-GB')} → ${sym}${w.lastTotal.toLocaleString('en-GB')} for your dates.`,
+          body,
           `stayodds://hotel/${w.hotelId}`
         ).catch(() => null);
       }

@@ -10,7 +10,8 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
-import { askAboutHotel, rateScout, rightForMe, scoutWindows, useOnDeviceAI, type ScoutWindow } from '../lib/onDeviceAI';
+import { getBestMonths } from '../lib/insights';
+import { askAboutHotel, rateScout, rightForMe, scoutWindows, seasonWindows, useOnDeviceAI, type ScoutWindow } from '../lib/onDeviceAI';
 import { Text, TextInput } from '../lib/TText';
 import { TRIP_CURRENCIES, type TripCurrencyCode } from '../lib/tripExport';
 import type { Hotel } from '../lib/types';
@@ -47,6 +48,9 @@ export function AIInsightCard({ hotel, c }: { hotel: Hotel; c: SectionColors }) 
   const [answer, setAnswer] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [nights, setNights] = useState(4);
+  const [range, setRange] = useState<'weeks' | 'season'>('weeks');
+  const best = getBestMonths(hotel);
+  const inBest = (d: string) => best.months.includes(+d.slice(5, 7));
   const [scout, setScout] = useState<{ results: ScoutWindow[]; summary?: string } | null>(null);
   const canScout = Boolean(hotel.nuiteeHotelId);
   if (!ai.available && !canScout) return null;
@@ -70,7 +74,8 @@ export function AIInsightCard({ hotel, c }: { hotel: Hotel; c: SectionColors }) 
     setScout(null);
     try {
       const start = new Date(Date.now() + 21 * 86400000);
-      const r = await rateScout(hotel, scoutWindows(start, nights, 6), deviceCurrency());
+      const wins = range === 'season' ? seasonWindows(start, nights, 8) : scoutWindows(start, nights, 6);
+      const r = await rateScout(hotel, wins, deviceCurrency(), 2, { months: best.months, label: best.shortLabel });
       setScout(r);
     } catch {
       setScout({ results: [] });
@@ -128,7 +133,18 @@ export function AIInsightCard({ hotel, c }: { hotel: Hotel; c: SectionColors }) 
       {canScout ? (
         <View style={[{ paddingVertical: 12 }, ai.available && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border }]}>
           {ai.available ? <Text style={[s.label, { color: c.sub }]}>{t('Rate Scout')}</Text> : null}
-          <Text style={[s.body, { color: c.sub }]}>{t('Checks live prices for the next six weeks and finds the cheapest dates.')}</Text>
+          <Text style={[s.body, { color: c.sub }]}>
+            {range === 'season'
+              ? t('Checks live prices across the next six months and marks the best months to visit ({0}).', { 0: t(best.shortLabel) })
+              : t('Checks live prices for the next six weeks and finds the cheapest dates.')}
+          </Text>
+          <View style={s.chips}>
+            {(['weeks', 'season'] as const).map((k) => (
+              <Pressable key={k} onPress={() => setRange(k)} style={[s.chip, { borderColor: c.border, backgroundColor: range === k ? c.ink : 'transparent' }]}>
+                <Text style={[s.chipTxt, { color: range === k ? (c.isDark ? '#111' : '#fff') : c.ink }]}>{k === 'weeks' ? t('Next 6 weeks') : t('Best value this season')}</Text>
+              </Pressable>
+            ))}
+          </View>
           <View style={s.chips}>
             {[3, 4, 5, 7].map((n) => (
               <Pressable key={n} onPress={() => setNights(n)} style={[s.chip, { borderColor: c.border, backgroundColor: nights === n ? c.ink : 'transparent' }]}>
@@ -141,10 +157,13 @@ export function AIInsightCard({ hotel, c }: { hotel: Hotel; c: SectionColors }) 
           </View>
           {busy === 'scout' ? <ActivityIndicator style={{ marginTop: 12 }} color={ACCENT} /> : null}
           {scout && !scout.results.length ? <Text style={[s.body, { color: c.sub, marginTop: 10 }]}>{t('No live prices for those dates right now.')}</Text> : null}
-          {scout?.results.map((r, i) => (
+          {scout?.results.map((r, i) => {
+            const bestValue = range === 'season' && scout.results.find((x) => inBest(x.checkIn))?.checkIn === r.checkIn;
+            return (
             <View key={r.checkIn} style={[s.rateRow, { borderBottomColor: c.border }]}>
-              <Text style={[s.rateDate, { color: c.ink, fontWeight: i === 0 ? '700' : '500' }]}>
+              <Text style={[s.rateDate, { color: c.ink, fontWeight: i === 0 || bestValue ? '700' : '500' }]}>
                 {fmtDate(r.checkIn)} – {fmtDate(r.checkOut)}
+                {range === 'season' && inBest(r.checkIn) ? <Text style={{ color: '#0F7A5C', fontSize: 13, fontWeight: '700' }}>{'  '}{bestValue ? t('Best value') : t('Best months')}</Text> : null}
               </Text>
               <Text style={[s.ratePrice, { color: i === 0 ? '#0F7A5C' : c.ink }]}>
                 {sym(r.currency)}
@@ -155,7 +174,8 @@ export function AIInsightCard({ hotel, c }: { hotel: Hotel; c: SectionColors }) 
                 {r.perNight.toLocaleString()}/{t('night')}
               </Text>
             </View>
-          ))}
+            );
+          })}
           {scout?.summary ? <Text style={[s.answer, { color: c.ink }]}>{scout.summary}</Text> : null}
         </View>
       ) : null}

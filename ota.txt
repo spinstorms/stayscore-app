@@ -302,3 +302,4 @@ Remove rating dates
 2026-12-09 02:13 Dark Mode: live price (total, room, breakfast, note) in light text on the Standard rate card, and the VIP perks card sits above it cleanly
 2026-12-09T02:33:11Z OTA: VIP perks rate shown in your own currency (≈, live ECB rate) with WhataHotel!'s charged amount; currency defaults to the phone's region
 2026-12-09T02:45:46Z OTA: Rate Scout on hotel pages (live prices across six weeks); on-device AI screens ready for the next build (hidden until then)
+2026-12-09T09:11:57Z OTA: Rate Scout best value this season, perks-vs-standard difference line; AI booking import, AI price-drop wording, Siri Ask hook (switch on with the next build)

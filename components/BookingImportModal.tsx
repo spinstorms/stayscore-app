@@ -1,3 +1,4 @@
+import { aiReadBookingStays, aiStatus } from '../lib/onDeviceAI';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -57,18 +58,33 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
   const showScreenshot = canReadScreenshots();
   const showCalendar = canReadCalendar();
 
-  const setFound = (found: ImportedItem[], emptyNote: string) => {
+  const setFound = (found: ImportedItem[], emptyNote: string, raw?: string, source?: string) => {
     const all = dedupe(found);
     setItems(all);
     setPicked(Object.fromEntries(all.map((_, i) => [i, true])));
     setNote(all.length ? null : emptyNote);
+    // no hotel stay found: let on-device AI read it (N71); every date it returns must be written in the email
+    if (raw && !all.some((x) => x.kind === 'stay')) {
+      void (async () => {
+        try {
+          const ai = await aiStatus();
+          if (!ai.available) return;
+          const stays = await aiReadBookingStays(raw, hotels, source || t('Shared booking'));
+          if (!stays.length) return;
+          const merged = dedupe([...all, ...stays]);
+          setItems(merged);
+          setPicked(Object.fromEntries(merged.map((_, i) => [i, true])));
+          setNote(null);
+        } catch {}
+      })();
+    }
   };
 
   useEffect(() => {
     if (!visible) return;
     if (initialText) {
       setText(initialText.slice(0, 20000));
-      setFound(parseBooking(initialText, hotels, initialLabel || t('Shared booking')), t('No flights, transfers or hotel dates found in what was shared.'));
+      setFound(parseBooking(initialText, hotels, initialLabel || t('Shared booking')), t('No flights, transfers or hotel dates found in what was shared.'), initialText, initialLabel || t('Shared booking'));
     } else {
       setItems([]);
       setPicked({});
@@ -80,7 +96,7 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
 
   const readText = (raw: string, source: string) => {
     setText(raw.slice(0, 20000));
-    setFound(parseBooking(raw, hotels, source), t('Nothing recognisable yet. Paste the whole confirmation email, including dates and times.'));
+    setFound(parseBooking(raw, hotels, source), t('Nothing recognisable yet. Paste the whole confirmation email, including dates and times.'), raw, source);
   };
 
   const pasteClipboard = async () => {

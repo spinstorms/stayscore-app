@@ -252,6 +252,26 @@ struct ShowDestinationHotelsIntent: AppIntent {
   }
 }
 
+// MARK: - "Ask StayOdds" (N70): say what kind of stay you want; opens Ask StayOdds with it (on-device AI ranks real hotels)
+@available(iOS 16.4, *)
+struct AskStayOddsIntent: AppIntent {
+  static var title: LocalizedStringResource = "Ask StayOdds"
+  static var description = IntentDescription("Describe the stay you want and StayOdds finds matching hotels from its scores.")
+  static var openAppWhenRun: Bool = true
+
+  @Parameter(title: "Request", requestValueDialog: "What kind of stay are you looking for?")
+  var request: String
+
+  @MainActor
+  func perform() async throws -> some IntentResult {
+    let q = request.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? request
+    if let url = URL(string: "stayodds://explore?q=\(q)&ask=1") {
+      await UIApplication.shared.open(url)
+    }
+    return .result()
+  }
+}
+
 @available(iOS 16.4, *)
 struct CheckNextTripIntent: AppIntent {
   static var title: LocalizedStringResource = "Check My Next StayOdds Trip"
@@ -517,6 +537,16 @@ struct StayOddsAppShortcuts: AppShortcutsProvider {
       ],
       shortTitle: "Show Destination",
       systemImageName: "globe"
+    )
+    AppShortcut(
+      intent: AskStayOddsIntent(),
+      phrases: [
+        "Ask \(.applicationName)",
+        "Ask \(.applicationName) for a hotel",
+        "Find me a hotel with \(.applicationName)"
+      ],
+      shortTitle: "Ask StayOdds",
+      systemImageName: "sparkles"
     )
     AppShortcut(
       intent: CheckNextTripIntent(),

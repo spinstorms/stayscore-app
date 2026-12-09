@@ -66,7 +66,7 @@ export function useOnDeviceAI(): AIStatus {
 }
 
 /** The name the model should answer in (the app's language). */
-function languageName(): string {
+export function languageName(): string {
   const code = getLanguage();
   const names: Record<string, string> = {
     en: 'British English', es: 'Spanish', 'pt-BR': 'Brazilian Portuguese', fr: 'French', de: 'German', it: 'Italian',
@@ -261,6 +261,18 @@ export function scoutWindows(from: Date, nights: number, count = 6, weekday?: nu
   return out;
 }
 
+/** N73 best-value week: 8 start dates every 3 weeks across the next ~6 months (one lookup each). */
+export function seasonWindows(from: Date, nights: number, count = 8): { checkIn: string; checkOut: string }[] {
+  const out: { checkIn: string; checkOut: string }[] = [];
+  for (let i = 0; i < count; i++) {
+    const a = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate() + i * 21));
+    const b = new Date(a);
+    b.setUTCDate(b.getUTCDate() + nights);
+    out.push({ checkIn: iso(a), checkOut: iso(b) });
+  }
+  return out;
+}
+
 /**
  * Looks up the live price for each window (the app's existing free rate lookup, max 8 calls), returns the real
  * prices sorted cheapest first. The AI only writes the sentence around them, when available.
@@ -269,7 +281,8 @@ export async function rateScout(
   h: Hotel,
   windows: { checkIn: string; checkOut: string }[],
   currency: string,
-  adults = 2
+  adults = 2,
+  bestMonths?: { months: number[]; label: string }
 ): Promise<{ results: ScoutWindow[]; summary?: string }> {
   if (!h.nuiteeHotelId) return { results: [] };
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -282,13 +295,73 @@ export async function rateScout(
   results.sort((a, b) => a.total - b.total);
   let summary: string | undefined;
   if (results.length >= 2 && (await aiStatus()).available) {
-    const rows = results.map((r) => `${r.checkIn} to ${r.checkOut}: ${r.currency} ${r.total} total (${r.currency} ${r.perNight} a night)`).join('\n');
+    const inBest = (d: string) => Boolean(bestMonths?.months.includes(+d.slice(5, 7)));
+    const rows = results
+      .map((r) => `${r.checkIn} to ${r.checkOut}: ${r.currency} ${r.total} total (${r.currency} ${r.perNight} a night)${bestMonths ? (inBest(r.checkIn) ? ' · in the best months to visit' : ' · outside the best months') : ''}`)
+      .join('\n');
     summary = await generate(
-      RULES('Two sentences at most. Mention the cheapest dates and how much they save against the dearest, using the figures exactly.'),
-      `Live prices just checked for ${h.name}:\n${rows}`,
+      RULES('Two sentences at most. Mention the cheapest dates and how much they save against the dearest, using the figures exactly. If some dates are in the best months to visit, name the cheapest of those as the best value.'),
+      `Live prices just checked for ${h.name}${bestMonths ? ` (best months to visit: ${bestMonths.label})` : ''}:\n${rows}`,
       160,
       0.2
     ).catch(() => undefined);
   }
   return { results, summary };
+}
+
+// ---------- Booking import: the AI reads a confirmation the normal reader couldn't (N71) ----------
+
+/**
+ * Pulls hotel stays out of a booking email or screenshot text. Every field is checked against the text itself:
+ * dates must be dates written in the email, the booking reference must appear in it, and the hotel must be named in
+ * it (matched to a StayOdds hotel when possible). Anything that doesn't check out is dropped, so nothing is made up.
+ */
+export async function aiReadBookingStays(text: string, hotels: Hotel[], source: string) {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const bi = require('./bookingImport') as typeof import('./bookingImport');
+  const raw = await generate(
+    [
+      'Extract hotel stays from a booking confirmation. Reply with JSON only: an array of',
+      '{"hotel": "<hotel name exactly as written>", "checkIn": "YYYY-MM-DD", "checkOut": "YYYY-MM-DD", "bookingRef": "<as written or empty>"}.',
+      'Only include stays the text clearly states. If there are none, reply [].',
+    ].join(' '),
+    text.slice(0, 5000),
+    300,
+    0
+  );
+  const arr = parseJson<{ hotel?: string; checkIn?: string; checkOut?: string; bookingRef?: string }[]>(raw) || [];
+  const written = new Set(bi.findDates(text).map((d) => d.iso));
+  const lower = norm(text);
+  const out: import('./bookingImport').ImportedStay[] = [];
+  for (const x of Array.isArray(arr) ? arr.slice(0, 6) : []) {
+    const name = String(x?.hotel || '').trim();
+    if (!name || !lower.includes(norm(name).slice(0, 12))) continue;
+    const checkIn = x.checkIn && written.has(x.checkIn) ? x.checkIn : undefined;
+    const checkOut = x.checkOut && written.has(x.checkOut) && (!checkIn || x.checkOut > checkIn) ? x.checkOut : undefined;
+    if (!checkIn) continue;
+    const ref = x.bookingRef && text.includes(x.bookingRef) ? x.bookingRef : undefined;
+    const hotel = bi.matchHotel(name, hotels);
+    const nights = checkIn && checkOut ? Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86400000) : undefined;
+    out.push({ kind: 'stay', hotelName: hotel?.name || name, hotelId: hotel?.id, checkIn, checkOut, nights, bookingRef: ref, source });
+  }
+  return out;
+}
+
+// ---------- Price-drop alerts written on the phone (N72) ----------
+
+/** One friendly sentence for a price-drop alert, from the real old and new prices. Falls back to the plain text. */
+export async function priceDropLine(hotelName: string, oldPrice: string, newPrice: string, dates: string, fallback: string): Promise<string> {
+  try {
+    if (!(await aiStatus()).available) return fallback;
+    const line = await generate(
+      RULES('One sentence, at most 22 words, for a phone notification. Use the prices and dates exactly as given.'),
+      `The price for ${hotelName} for ${dates} has dropped from ${oldPrice} to ${newPrice}.`,
+      80,
+      0.4
+    );
+    const digits = (x: string) => x.replace(/[^0-9]/g, '');
+    return line && line.length < 180 && digits(line).includes(digits(newPrice)) && digits(line).includes(digits(oldPrice)) ? line : fallback;
+  } catch {
+    return fallback;
+  }
 }

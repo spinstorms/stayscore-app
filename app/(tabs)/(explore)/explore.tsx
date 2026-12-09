@@ -75,7 +75,7 @@ export function StayOddsHomeScreen() {
   } = useStayOdds();
   const collections = useCollections();
 
-  const params = useLocalSearchParams<{ q?: string }>();
+  const params = useLocalSearchParams<{ q?: string; ask?: string }>();
   const initialQ = typeof params.q === 'string' ? params.q : '';
   const [scope, setScope] = useState<Scope>('all');
   const [activeCollectionId, setActiveCollectionId] = useState<string>('all');
@@ -97,6 +97,10 @@ export function StayOddsHomeScreen() {
   const ai = useOnDeviceAI();
   const [askOpen, setAskOpen] = useState(false);
   const askable = ai.available && search.trim().split(/\s+/).length >= 3;
+  // Siri "Ask StayOdds" (N70) opens stayodds://explore?q=…&ask=1
+  useEffect(() => {
+    if (params.ask === '1' && typeof params.q === 'string' && params.q.trim() && ai.available) setAskOpen(true);
+  }, [params.ask, params.q, ai.available]);
   const [requestOpen, setRequestOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sharedShortlistToast, setSharedShortlistToast] = useState(false);
