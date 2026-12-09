@@ -1432,7 +1432,9 @@ struct StayOddsTripLiveActivity: Widget {
         }
       }
       .background(PhotoBackdrop(image: hotel || !m.isFlight ? m.photo : nil, soft: hotel))
-      .overlay(alignment: .leading) { if m.hasRoute || hotel { JEdge(color: m.statusColor) } }
+      // the coloured edge is a flight status (green / amber / red / blue); hotel cards have none, so an orange edge
+      // never reads as "late" (Oliver 9 Dec: "Does that mean it's good? ... bad?")
+      .overlay(alignment: .leading) { if m.hasRoute { JEdge(color: m.statusColor) } }
       .activityBackgroundTint(LiveBrand.espresso)
       .activitySystemActionForegroundColor(.white)
       .widgetURL(URL(string: context.attributes.deepLink))
