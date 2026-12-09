@@ -103,20 +103,29 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
     const t = setTimeout(() => setLogoDone(true), 2500);
     return () => clearTimeout(t);
   }, [logoDone]);
+  // onReady is a new function on every parent render; keep the latest in a ref so a re-render doesn't restart or
+  // cancel the capture. Before (9 Dec, Android Trips map): the ticking flip clock / live flight re-rendered the map
+  // inside the 220 ms wait, the cleanup cancelled the timer after `fired` was already set, so the plate was never
+  // captured and every stop fell back to Google's plain red pin.
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
   useEffect(() => {
-    if (fired.current || !laidOut || !logoDone || !ref.current) return;
-    fired.current = true;
+    if (fired.current || !laidOut || !logoDone) return;
     // the logo has been displayed (expo-image onDisplay); wait a few frames so it is painted before the capture
     // (60 ms sometimes caught the plate before its logo, Dec 2026)
-    const t = setTimeout(() => ref.current && onReady(ref.current, laidOut.w, laidOut.h), logo ? 220 : 60);
+    const t = setTimeout(() => {
+      if (fired.current || !ref.current) return;
+      fired.current = true;
+      onReadyRef.current(ref.current, laidOut.w, laidOut.h);
+    }, logo ? 220 : 60);
     return () => clearTimeout(t);
-  }, [laidOut, logoDone, onReady, logo]);
+  }, [laidOut, logoDone, logo]);
   const showName = item.showName || !logo;
   const bg = '#FFFFFF';
   if (!FULL_SIZE) {
     // exactly 50 x 50 pt: the box (logo above the %), then the tip
     return (
-      <View ref={ref} collapsable={false} style={styles.sqWrap} onLayout={() => setLaidOut({ w: SQ, h: SQ })}>
+      <View ref={ref} collapsable={false} style={styles.sqWrap} onLayout={() => setLaidOut((o) => o || { w: SQ, h: SQ })}>
         <View style={[styles.sqBox, item.selected && { borderWidth: 2, borderColor: '#E8501A' }]}>
           {logo ? (
             decoded ? <ExpoImage source={decoded} style={{ width: logoW, height: logoH }} contentFit="contain" transition={0} onDisplay={() => setLogoDone(true)} onError={() => setLogoDone(true)} /> : <View style={{ width: logoW, height: logoH }} />
@@ -137,7 +146,10 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
       ref={ref}
       collapsable={false}
       style={styles.wrap}
-      onLayout={(e) => setLaidOut({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      onLayout={(e) => {
+        const { width: w, height: h } = e.nativeEvent.layout;
+        setLaidOut((o) => (o && Math.abs(o.w - w) < 0.5 && Math.abs(o.h - h) < 0.5 ? o : { w, h }));
+      }}
     >
       <View style={[styles.plate, { backgroundColor: bg }, item.selected && { borderWidth: 2, borderColor: '#E8501A' }]}>
         {item.num ? (
