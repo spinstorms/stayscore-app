@@ -310,3 +310,4 @@ Remove rating dates
 2026-12-09T13:49:11Z OTA: Rate Scout checks standard + WhataHotel! VIP perks rates for every stay and shows the cheapest; Book with VIP perks; Rate Scout card on Home; Rate Scout + VIP perks guide page
 2026-12-09 14:16 removed 'perks rate can cost more' note (WhataHotel! asked: luxury brands don't discount to OTAs)
 2026-12-09T14:21:50Z OTA: Rate Scout and dates box use your own currency (phone region, not en-US); clearer perks line
+2026-12-09T14:26:10Z OTA: Rate Scout card below the scores on Home; guide pages no longer touch the top of the screen
