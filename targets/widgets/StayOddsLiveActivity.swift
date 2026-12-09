@@ -182,6 +182,12 @@ private enum LiveBrand {
   /** departures-board amber (C+) */
   static let amber = Color(red: 1.0, green: 0.769, blue: 0.361)
   static let flapBg = Color(red: 0.082, green: 0.090, blue: 0.106)
+  // N84 journey status colours (Oliver 9 Dec): green on time, amber a little late, red very late, blue in the air
+  static let go = Color(red: 0.204, green: 0.780, blue: 0.435)
+  static let late = Color(red: 1.0, green: 0.639, blue: 0.102)
+  static let bad = Color(red: 1.0, green: 0.318, blue: 0.278)
+  static let sky = Color(red: 0.424, green: 0.769, blue: 1.0)
+  static let card = Color(red: 0.102, green: 0.090, blue: 0.082)
 }
 
 @available(iOS 16.2, *)
@@ -212,6 +218,41 @@ private struct LiveModel {
     return beforeDeparture ? "before" : "air"
   }
   var isDemo: Bool { s.statusLabel.uppercased() == "DEMO" }
+
+  // MARK: N84 journey helpers
+  var flightNo: String { a.flightCode?.components(separatedBy: " · ").first ?? "" }
+  var delay: Int { s.delayMinutes ?? 0 }
+  var isCancelled: Bool { isFlight && s.cancelled == true }
+  /** late enough to say so (5+ minutes), and still on the ground */
+  var isDelayed: Bool { isFlight && delay >= 5 && phase != "air" && phase != "landed" }
+  var statusColor: Color {
+    if !isFlight { return LiveBrand.apricot }
+    if isCancelled { return LiveBrand.bad }
+    if phase == "air" || phase == "landed" { return LiveBrand.sky }
+    if delay >= 30 { return LiveBrand.bad }
+    if delay >= 5 { return LiveBrand.late }
+    return LiveBrand.go
+  }
+  var statusText: String {
+    if isCancelled { return "Cancelled" }
+    switch phase {
+    case "landed": return "Landed"
+    case "air": return "In the air"
+    default:
+      if isDelayed { return "Delayed \(delay >= 60 ? "\(delay / 60)h \(delay % 60)m" : "\(delay)m")" }
+      return phase == "boarding" ? "Boarding" : "On time"
+    }
+  }
+  /** "15:00 +1d" -> "15:00" and "+1" */
+  static func clock(_ t: String?) -> String { (t ?? "").split(separator: " ").first.map(String.init) ?? "" }
+  static func dayTag(_ t: String?) -> String? {
+    let parts = (t ?? "").split(separator: " ")
+    guard parts.count > 1, parts[1].hasPrefix("+") else { return nil }
+    return parts[1].replacingOccurrences(of: "d", with: "")
+  }
+  var departClock: String { LiveModel.clock(a.departTime) }
+  var arriveClock: String { LiveModel.clock(s.arriveNew ?? a.arriveTime) }
+  var homeClock: String? { s.homeArrive.map { LiveModel.clock($0) }.flatMap { $0.isEmpty ? nil : $0 } }
 }
 
 /// Flighty-style route: departure code + time, a curved dotted path with the flown part in coral and the plane on it,
@@ -315,10 +356,26 @@ private struct PhotoBackdrop: View {
   let image: UIImage?
   /** C+: the whole photo, darkened only at the top and bottom so the text reads */
   var full: Bool = false
+  /** N84 hotel card: the photo shows through more (Oliver 9 Dec liked the blurred photo), darker only where text sits */
+  var soft: Bool = false
   var body: some View {
     ZStack {
-      LiveBrand.espresso
-      if full, let image {
+      LiveBrand.card
+      if soft, let image {
+        Image(uiImage: image)
+          .resizable()
+          .scaledToFill()
+          .blur(radius: 6, opaque: true)
+        LinearGradient(
+          stops: [
+            .init(color: LiveBrand.card.opacity(0.72), location: 0),
+            .init(color: LiveBrand.card.opacity(0.22), location: 0.55),
+            .init(color: LiveBrand.card.opacity(0.55), location: 1),
+          ],
+          startPoint: .leading, endPoint: .trailing
+        )
+        LinearGradient(colors: [.clear, .black.opacity(0.35)], startPoint: .center, endPoint: .bottom)
+      } else if full, let image {
         // softly blurred so the board and text sit on calm colour, not a busy scene (Oliver 4 Dec)
         Image(uiImage: image)
           .resizable()
@@ -437,7 +494,7 @@ private struct DuoShortTrailing: View {
           // corners were cut; smaller and lifted off the curve
           Text(flag).font(.system(size: 17)).lineLimit(1).fixedSize().padding(.bottom, 6)
         } else {
-          PhotoRing(m: m, size: 26, line: 2.5, showLogo: true)
+          PhotoRing(m: m, size: 26, line: 2.5, showLogo: true, tint: m.statusColor)
         }
       } else if m.phase == "landed" {
         VStack(spacing: 1) {
@@ -489,16 +546,18 @@ private struct PhotoRing: View {
   var size: CGFloat
   var line: CGFloat = 3
   var showLogo = false
+  /** N84: the ring takes the journey's status colour (green, amber, red, blue) */
+  var tint: Color = LiveBrand.coral
   var body: some View {
     ZStack {
       Circle().stroke(Color.white.opacity(0.2), lineWidth: line)
       if let d = m.depart, let r = m.arrive, r > d {
         ProgressView(timerInterval: d...r, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
           .progressViewStyle(.circular)
-          .tint(LiveBrand.coral)
+          .tint(tint)
           .frame(width: size, height: size)
       } else {
-        Circle().trim(from: 0, to: m.progress).stroke(LiveBrand.coral, style: StrokeStyle(lineWidth: line, lineCap: .round)).rotationEffect(.degrees(-90))
+        Circle().trim(from: 0, to: max(m.progress, m.beforeDeparture ? 1 : 0)).stroke(tint, style: StrokeStyle(lineWidth: line, lineCap: .round)).rotationEffect(.degrees(-90))
       }
       Group {
         // compact island: the airline's logo on white (then the hotel's), so you see whose flight it is at a glance
@@ -943,6 +1002,410 @@ private struct CheckInLockScreen: View {
   }
 }
 
+// MARK: N84 journey design (Oliver 9 Dec 2026): one layout from the airport to the hotel
+// A coloured edge says the status at a glance (green on time, amber or red when late, blue in the air, apricot at
+// the hotel); the one fact you need right now is big (departure time, gate, new time, baggage belt); the rest sits
+// in the same tiles along the bottom all the way through. Mock-up: promo-artwork/live-activity-mockups/combined.png
+
+@available(iOS 16.2, *)
+private struct JTile<V: View>: View {
+  let label: String
+  let value: V
+  init(_ label: String, @ViewBuilder value: () -> V) { self.label = label; self.value = value() }
+  var body: some View {
+    VStack(alignment: .leading, spacing: 1) {
+      Text(label).font(.system(size: 11, weight: .bold)).foregroundStyle(LiveBrand.sand)
+        .lineLimit(1).minimumScaleFactor(0.8)
+      value
+        .font(.system(size: 16, weight: .black, design: .rounded)).monospacedDigit()
+        .lineLimit(1).minimumScaleFactor(0.6)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.horizontal, 9).padding(.vertical, 6)
+    .background(Color.black.opacity(0.28), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.white.opacity(0.07), lineWidth: 1))
+  }
+}
+
+@available(iOS 16.2, *)
+private struct JText: View {
+  let text: String
+  var tint: Color = .white
+  init(_ text: String, tint: Color = .white) { self.text = text; self.tint = tint }
+  var body: some View { Text(text).foregroundStyle(tint) }
+}
+
+/// A live countdown sized for a tile or a line: it reserves room for its widest value, so it gets a fixed frame.
+@available(iOS 16.2, *)
+private struct JTimer: View {
+  let goal: Date
+  var width: CGFloat = 86
+  var body: some View {
+    Text(timerInterval: Date()...max(Date(), goal), countsDown: true)
+      .monospacedDigit().foregroundStyle(.white)
+      .frame(maxWidth: width, alignment: .leading)
+  }
+}
+
+@available(iOS 16.2, *)
+private struct JStatus: View {
+  let text: String
+  let color: Color
+  var body: some View {
+    HStack(spacing: 5) {
+      Circle().fill(color).frame(width: 7, height: 7)
+      Text(text).font(.system(size: 12, weight: .heavy)).foregroundStyle(color).lineLimit(1)
+    }
+    .padding(.horizontal, 8).padding(.vertical, 4)
+    .background(color.opacity(0.17), in: Capsule())
+    .fixedSize().layoutPriority(2)
+  }
+}
+
+/// The airline's own logo, in its colours on a small white plate (as on a boarding pass)
+@available(iOS 16.2, *)
+private struct AirlinePlate: View {
+  let key: String?
+  var height: CGFloat = 13
+  var body: some View {
+    if let logo = liveLogo(key) {
+      Image(uiImage: logo).resizable().scaledToFit().frame(height: height)
+        .padding(.horizontal, 6).padding(.vertical, 4)
+        .background(Color.white, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .fixedSize()
+    } else {
+      Image(systemName: "airplane").font(.system(size: 12, weight: .black)).foregroundStyle(LiveBrand.sand)
+    }
+  }
+}
+
+@available(iOS 16.2, *)
+private struct JHeader: View {
+  let m: LiveModel
+  var route = true
+  var body: some View {
+    HStack(spacing: 7) {
+      AirlinePlate(key: m.a.airlineLogoKey)
+      Text(route ? "\(m.flightNo) · \(m.a.fromCode ?? "") → \(m.a.toCode ?? "")" : m.flightNo)
+        .font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.75))
+        .lineLimit(1).minimumScaleFactor(0.7)
+      Spacer(minLength: 4)
+      if m.isDemo {
+        Text("DEMO").font(.system(size: 11, weight: .heavy)).kerning(0.6).foregroundStyle(LiveBrand.sand).fixedSize()
+      }
+      JStatus(text: m.statusText, color: m.statusColor)
+    }
+  }
+}
+
+/// The big fact: a small label over one big value, a short note or two beside it.
+@available(iOS 16.2, *)
+private struct JHero<Side: View>: View {
+  let label: String
+  let value: String
+  var tint: Color = .white
+  var size: CGFloat = 42
+  let side: Side
+  init(_ label: String, _ value: String, tint: Color = .white, size: CGFloat = 42, @ViewBuilder side: () -> Side) {
+    self.label = label; self.value = value; self.tint = tint; self.size = size; self.side = side()
+  }
+  var body: some View {
+    HStack(alignment: .bottom, spacing: 14) {
+      VStack(alignment: .leading, spacing: 0) {
+        Text(label).font(.system(size: 11, weight: .heavy)).kerning(0.9).foregroundStyle(LiveBrand.sand)
+        Text(value).font(.system(size: size, weight: .black, design: .rounded)).monospacedDigit()
+          .foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.55)
+          .shadow(color: tint == .white ? .clear : tint.opacity(0.35), radius: 8)
+      }
+      .layoutPriority(1)
+      VStack(alignment: .leading, spacing: 2) { side }
+        .font(.system(size: 14, weight: .semibold)).foregroundStyle(LiveBrand.sand)
+        .lineLimit(1).minimumScaleFactor(0.7)
+        .padding(.bottom, 4)
+      Spacer(minLength: 0)
+    }
+  }
+}
+
+/// In the air: the two airports with their times and a line that fills with the flight.
+@available(iOS 16.2, *)
+private struct JRoute: View {
+  let m: LiveModel
+  var body: some View {
+    HStack(alignment: .bottom, spacing: 10) {
+      VStack(alignment: .leading, spacing: 2) {
+        Text(m.a.fromCode ?? "").font(.system(size: 30, weight: .black)).foregroundStyle(.white)
+        if !m.departClock.isEmpty {
+          Text("left \(m.departClock)").font(.system(size: 13, weight: .semibold)).foregroundStyle(LiveBrand.sand).monospacedDigit()
+        }
+      }
+      GeometryReader { g in
+        let p = max(0.04, min(0.96, m.progress))
+        ZStack(alignment: .leading) {
+          Capsule().fill(Color.white.opacity(0.16)).frame(height: 3)
+          Capsule().fill(LiveBrand.sky).frame(width: g.size.width * p, height: 3)
+          Image(systemName: "airplane").font(.system(size: 14, weight: .black)).foregroundStyle(LiveBrand.sky)
+            .shadow(color: LiveBrand.sky.opacity(0.6), radius: 4)
+            .offset(x: min(g.size.width - 16, max(0, g.size.width * p - 8)))
+        }
+        .frame(height: 16).frame(maxHeight: .infinity, alignment: .center)
+      }
+      .frame(height: 16)
+      .padding(.bottom, 12)
+      VStack(alignment: .trailing, spacing: 2) {
+        Text(m.a.toCode ?? "").font(.system(size: 30, weight: .black)).foregroundStyle(.white)
+        if !m.arriveClock.isEmpty {
+          (Text("lands ").foregroundColor(LiveBrand.sand)
+           + Text(m.arriveClock).foregroundColor(.white).fontWeight(.bold)
+           + Text(LiveModel.dayTag(m.s.arriveNew ?? m.a.arriveTime).map { " \($0)" } ?? "").foregroundColor(LiveBrand.sand))
+            .font(.system(size: 13, weight: .semibold)).monospacedDigit().lineLimit(1)
+        }
+      }
+    }
+  }
+}
+
+/// Every flight stage on the Lock Screen: before, boarding, delayed, cancelled, in the air, landed.
+@available(iOS 16.2, *)
+private struct FlightJourneyLockScreen: View {
+  let m: LiveModel
+  private var departGoal: Date { m.depart ?? m.s.targetDate }
+  private var landsValue: String {
+    let t = m.arriveClock
+    return t.isEmpty ? "—" : t + (LiveModel.dayTag(m.s.arriveNew ?? m.a.arriveTime).map { " \($0)" } ?? "")
+  }
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      JHeader(m: m, route: m.phase != "air")
+      Spacer(minLength: 6)
+      hero
+      Spacer(minLength: 8)
+      tiles
+    }
+    .padding(.leading, 19).padding(.trailing, 14).padding(.vertical, 13)
+  }
+
+  @ViewBuilder private var hero: some View {
+    if m.isCancelled {
+      JHero("FLIGHT", "Cancelled", tint: LiveBrand.bad, size: 34) {
+        Text("Check the airline")
+        Text("for your new flight").foregroundStyle(.white)
+      }
+    } else if m.phase == "air" {
+      JRoute(m: m)
+    } else if m.phase == "landed" {
+      if let belt = m.s.baggage {
+        JHero("BAGS", "Belt \(belt)", tint: LiveBrand.sky) {
+          if !m.arriveClock.isEmpty { (Text("Landed ") + Text(m.arriveClock).foregroundColor(.white).bold()) }
+          if let t = m.s.arriveTerminal { (Text("Terminal ") + Text(t).foregroundColor(.white).bold()) }
+        }
+      } else {
+        JHero("WELCOME TO", m.a.toCity ?? m.a.toCode ?? "", size: 34) {
+          if !m.arriveClock.isEmpty { (Text("Landed ") + Text(m.arriveClock).foregroundColor(.white).bold()) }
+          if let t = m.s.arriveTerminal { (Text("Terminal ") + Text(t).foregroundColor(.white).bold()) }
+        }
+      }
+    } else if m.isDelayed {
+      JHero("NEW TIME", LiveModel.clock(m.s.departNew).isEmpty ? m.departClock : LiveModel.clock(m.s.departNew), tint: m.statusColor) {
+        if !m.departClock.isEmpty, m.s.departNew != nil { (Text("was ") + Text(m.departClock).strikethrough()) }
+        HStack(spacing: 4) { Text("in"); JTimer(goal: departGoal).fontWeight(.bold) }
+      }
+    } else if m.phase == "boarding", let gate = m.s.gate, !gate.isEmpty {
+      JHero("GATE", gate, tint: LiveBrand.go) {
+        if !m.departClock.isEmpty { (Text("Departs ") + Text(m.departClock).foregroundColor(.white).bold()) }
+        HStack(spacing: 4) { Text("in"); JTimer(goal: departGoal).fontWeight(.bold) }
+      }
+    } else {
+      JHero(m.phase == "boarding" ? "BOARDING · DEPARTS" : "DEPARTS", m.departClock.isEmpty ? "—" : m.departClock) {
+        if let city = m.a.toCity { (Text("to ") + Text(city).foregroundColor(.white).bold()) }
+        HStack(spacing: 4) { Text("in"); JTimer(goal: departGoal).fontWeight(.bold) }
+      }
+    }
+  }
+
+  @ViewBuilder private var tiles: some View {
+    HStack(spacing: 6) {
+      if m.phase == "air" {
+        JTile("Lands in") { JTimer(goal: m.arrive ?? m.s.targetDate, width: 110) }
+        if let t = m.s.arriveTerminal { JTile("Arrival") { JText("T\(t)") } }
+        else if let seat = m.a.seat { JTile("Seat") { JText(seat) } }
+        if let home = m.homeClock { JTile("At home") { JText(home) } }
+      } else if m.phase == "landed" {
+        if let hotel = m.a.hotelName { JTile("Your hotel") { JText(hotel) } }
+        if let odds = m.s.stayOdds { JTile("StayOdds") { JText("\(odds)%", tint: LiveBrand.apricot) } }
+        if let home = m.homeClock { JTile("At home") { JText(home) } }
+      } else {
+        JTile("Terminal") { JText(m.a.terminal ?? "—") }
+        if !(m.phase == "boarding" && m.s.gate != nil) || m.isDelayed || m.isCancelled {
+          JTile("Gate") { JText(m.s.gate ?? "—") }
+        }
+        if m.isDelayed {
+          JTile("Lands") { JText(landsValue, tint: m.statusColor) }
+        } else if let seat = m.a.seat {
+          JTile("Seat") { JText(seat) }
+          if m.phase == "boarding", m.s.gate != nil { JTile("Lands") { JText(landsValue) } }
+        } else {
+          JTile("Lands") { JText(landsValue) }
+        }
+      }
+    }
+  }
+}
+
+/// The hotel (check-in day and each night): a blurred photo behind (Oliver 9 Dec: "I do like the blurred behind the
+/// live activity"), the photo sharp in a tile, the hotel's own logo, its score, and the same tiles as the flight.
+@available(iOS 16.2, *)
+private struct HotelJourneyLockScreen: View {
+  let m: LiveModel
+  private static let hm: DateFormatter = { let f = DateFormatter(); f.dateFormat = "HH:mm"; return f }()
+  private var stay: Bool { m.phase == "stay" }
+  private var place: String? {
+    let city = m.s.subtitle.split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
+    return city.isEmpty ? nil : city
+  }
+  var body: some View {
+    let n = max(1, m.a.nights ?? 1)
+    let i = min(n, max(1, m.s.nightIndex ?? 1))
+    VStack(alignment: .leading, spacing: 0) {
+      HStack(alignment: .center, spacing: 12) {
+        if let img = liveFill(m.photo, minPx: 200) {
+          Image(uiImage: img).resizable().scaledToFill()
+            .frame(width: 64, height: 64)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.white.opacity(0.18), lineWidth: 1))
+            .shadow(color: .black.opacity(0.35), radius: 6, y: 2)
+        }
+        VStack(alignment: .leading, spacing: 2) {
+          HStack(spacing: 6) {
+            if let logo = liveLogo(m.a.hotelLogoKey) {
+              BareLogo(image: logo, height: 24).frame(maxWidth: 110, alignment: .leading)
+            } else {
+              Image(systemName: stay ? "moon.stars.fill" : "key.fill").font(.system(size: 13, weight: .black)).foregroundStyle(LiveBrand.apricot)
+            }
+            Spacer(minLength: 4)
+            if let odds = m.s.stayOdds {
+              ViewThatFits(in: .horizontal) {
+                JStatus(text: "\(odds)% StayOdds", color: LiveBrand.apricot)
+                JStatus(text: "\(odds)%", color: LiveBrand.apricot)
+              }
+            }
+          }
+          Text(m.a.title).font(.system(size: 19, weight: .black)).foregroundStyle(.white)
+            .lineLimit(1).minimumScaleFactor(0.65)
+            .shadow(color: .black.opacity(0.4), radius: 3)
+          HStack(spacing: 4) {
+            Text(stay ? "Check-out in" : "Check-in in").foregroundStyle(LiveBrand.sand)
+            StayCountdown(goal: m.s.targetDate).foregroundStyle(.white).fontWeight(.bold)
+          }
+          .font(.system(size: 13.5, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+        }
+      }
+      Spacer(minLength: 8)
+      HStack(spacing: 6) {
+        if stay {
+          JTile("Tonight") { JText("Night \(i) of \(n)") }
+          JTile("Check-out") { JText(HotelJourneyLockScreen.hm.string(from: m.s.targetDate)) }
+        } else {
+          JTile("Check-in") { JText(LiveModel.clock(m.a.arriveTime).isEmpty ? HotelJourneyLockScreen.hm.string(from: m.s.targetDate) : LiveModel.clock(m.a.arriveTime)) }
+          JTile("Stay") { JText("\(n) \(n == 1 ? "night" : "nights")") }
+        }
+        if let place { JTile("Where") { JText(place) } }
+      }
+    }
+    .padding(.leading, 19).padding(.trailing, 14).padding(.vertical, 13)
+  }
+}
+
+/// The coloured status edge down the left of the card.
+@available(iOS 16.2, *)
+private struct JEdge: View {
+  let color: Color
+  var body: some View {
+    Rectangle().fill(color).frame(width: 5)
+      .shadow(color: color.opacity(0.6), radius: 6)
+      .frame(maxHeight: .infinity)
+  }
+}
+
+
+// MARK: N84 island pieces
+
+/// The big fact in the held-open island, by stage: departs in / gate / new time / lands in / belt / cancelled.
+@available(iOS 16.2, *)
+private struct IslandFact: View {
+  let m: LiveModel
+  private func fact(_ label: String, _ value: String, _ tint: Color) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Text(label).font(.system(size: 11, weight: .heavy)).kerning(0.6).foregroundStyle(LiveBrand.sand)
+      Text(value).font(.system(size: 22, weight: .black, design: .rounded)).foregroundStyle(tint)
+        .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+  }
+  var body: some View {
+    if m.isCancelled {
+      fact("FLIGHT", "Cancelled", LiveBrand.bad)
+    } else if m.phase == "landed" {
+      fact(m.s.baggage == nil ? "LANDED" : "BAGS", m.s.baggage.map { "Belt \($0)" } ?? m.arriveClock, LiveBrand.sky)
+    } else if m.isDelayed {
+      fact("NEW TIME", LiveModel.clock(m.s.departNew ?? m.a.departTime), m.statusColor)
+    } else if m.phase == "boarding", let gate = m.s.gate, !gate.isEmpty {
+      fact("GATE", gate, LiveBrand.go)
+    } else {
+      VStack(alignment: .leading, spacing: 0) {
+        Text(m.beforeDeparture ? "DEPARTS IN" : "LANDS IN")
+          .font(.system(size: 11, weight: .heavy)).kerning(0.6).foregroundStyle(LiveBrand.sand)
+        Text(timerInterval: Date()...max(Date(), m.beforeDeparture ? (m.depart ?? m.s.targetDate) : m.s.targetDate), countsDown: true)
+          .font(.system(size: 22, weight: .black, design: .rounded)).foregroundStyle(.white)
+          .monospacedDigit().lineLimit(1).multilineTextAlignment(.leading)
+          .fixedSize(horizontal: false, vertical: true) // the island squeezes height: never shrink the time
+          // a fixed width: a timer asks for its widest possible text, so it would shrink or push everything out
+          .frame(width: 124, alignment: .leading)
+      }
+    }
+  }
+}
+
+@available(iOS 16.2, *)
+private struct IslandTile<V: View>: View {
+  let label: String
+  let value: V
+  init(_ label: String, @ViewBuilder value: () -> V) { self.label = label; self.value = value() }
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Text(label).font(.system(size: 11, weight: .bold)).foregroundStyle(LiveBrand.sand).lineLimit(1)
+      value.font(.system(size: 14, weight: .black, design: .rounded)).monospacedDigit()
+        .lineLimit(1).minimumScaleFactor(0.6)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.horizontal, 7).padding(.vertical, 4)
+    .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+  }
+}
+
+@available(iOS 16.2, *)
+private struct IslandTiles: View {
+  let m: LiveModel
+  var body: some View {
+    HStack(spacing: 5) {
+      if m.phase == "air" || m.phase == "landed" {
+        if m.phase == "landed", let t = m.s.arriveTerminal { IslandTile("Terminal") { JText(t) } }
+        if let hotel = m.a.hotelName { IslandTile("Your hotel") { JText(hotel) } }
+        if let odds = m.s.stayOdds { IslandTile("StayOdds") { JText("\(odds)%", tint: LiveBrand.apricot) } }
+      } else if m.isDelayed {
+        if !m.departClock.isEmpty, m.s.departNew != nil { IslandTile("Was") { Text(m.departClock).strikethrough().foregroundStyle(LiveBrand.sand) } }
+        IslandTile("Gate") { JText(m.s.gate ?? "—") }
+        IslandTile("Lands") { JText(m.arriveClock, tint: m.statusColor) }
+      } else {
+        IslandTile("Terminal") { JText(m.a.terminal ?? "—") }
+        if !(m.phase == "boarding" && m.s.gate != nil) { IslandTile("Gate") { JText(m.s.gate ?? "—") } }
+        if let seat = m.a.seat { IslandTile("Seat") { JText(seat) } }
+        else { IslandTile("Lands") { JText(m.arriveClock) } }
+      }
+    }
+  }
+}
+
 // MARK: Widget
 
 @available(iOS 16.2, *)
@@ -950,39 +1413,42 @@ struct StayOddsTripLiveActivity: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: StayOddsTripAttributes.self) { context in
       let m = LiveModel(context: context)
+      // N84 (Oliver 9 Dec): one journey layout for every flight stage and the hotel; the drive card keeps its own
+      let hotel = m.phase == "stay" || m.phase == "checkin"
       Group {
-        switch m.phase {
-        case "stay": NightsLockScreen(m: m)
-        case "checkin": CheckInLockScreen(m: m)
-        case "landed": LandedLockScreen(m: m)
-        case "boarding" where m.hasRoute: BoardingLockScreen(m: m)
-        default:
-          if m.hasRoute { FlightPhotoLockScreen(m: m) } else { StayLockScreen(m: m) }
+        if m.hasRoute {
+          FlightJourneyLockScreen(m: m)
+        } else if hotel {
+          HotelJourneyLockScreen(m: m)
+        } else {
+          StayLockScreen(m: m)
         }
       }
-      .background(PhotoBackdrop(
-        image: (m.hasRoute || m.phase == "stay" || m.phase == "landed" || m.phase == "checkin") ? m.photo : nil,
-        full: m.hasRoute && (m.phase == "before" || m.phase == "air")
-      ))
+      .background(PhotoBackdrop(image: hotel || !m.isFlight ? m.photo : nil, soft: hotel))
+      .overlay(alignment: .leading) { if m.hasRoute || hotel { JEdge(color: m.statusColor) } }
       .activityBackgroundTint(LiveBrand.espresso)
       .activitySystemActionForegroundColor(.white)
       .widgetURL(URL(string: context.attributes.deepLink))
     } dynamicIsland: { context in
       let m = LiveModel(context: context)
       // C+: on the way (before take-off and in the air) the island shows the photo ring, the route and amber flaps
-      let cplus = m.hasRoute && (m.phase == "before" || m.phase == "air")
-      let landLocal = (m.a.arriveTime ?? "").split(separator: " ").first.map(String.init) ?? ""
+      // N84: every flight stage uses the same island (ring, route, landing time), so it never jumps between layouts
+      let cplus = m.hasRoute
+      let landLocal = m.arriveClock
       // compact island (Oliver 4 Dec: "numbers next to each other, not on top of each other"): the clock time sits
       // left of the camera beside the ring, the live countdown right of it, each on one line
-      let compactClock = ((m.hasRoute && m.beforeDeparture ? m.a.departTime : m.a.arriveTime) ?? "").split(separator: " ").first.map(String.init) ?? ""
-      let compactTint = m.s.hasStarlink ? LiveBrand.emerald : (cplus ? LiveBrand.amber : LiveBrand.apricot)
+      // N84: the clock in the status colour: green when on time, amber/red with the NEW time when late, blue in the air
+      let compactClock = m.hasRoute && m.beforeDeparture
+        ? (m.isDelayed ? LiveModel.clock(m.s.departNew ?? m.a.departTime) : m.departClock)
+        : LiveModel.clock(m.s.arriveNew ?? m.a.arriveTime)
+      let compactTint = m.s.hasStarlink && m.phase == "air" ? LiveBrand.emerald : (m.isFlight ? m.statusColor : LiveBrand.apricot)
       let showCompactClock = !compactClock.isEmpty && m.phase != "landed" && m.phase != "stay" && m.phase != "boarding"
       return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
           if cplus {
             // just the destination photo in its progress ring (Oliver 4 Dec: the airline logo squeezed under the ring
             // and the hotel logo beside the name made it busy; the flight code and the compact ring carry the airline)
-            PhotoRing(m: m, size: 48, line: 3.5)
+            PhotoRing(m: m, size: 48, line: 3.5, tint: m.statusColor)
               .padding(.leading, 4).padding(.top, 2)
           } else if m.hasRoute {
             CodeBlock(code: m.a.fromCode ?? "", time: m.a.departTime, city: nil, alignment: .leading, big: 22)
@@ -1074,16 +1540,7 @@ struct StayOddsTripLiveActivity: Widget {
               // both values the same size and weight, labels the same as the row above
               let parts = (m.s.homeArrive ?? "").split(separator: " ", maxSplits: 1).map(String.init)
               HStack(alignment: .lastTextBaseline) {
-                VStack(alignment: .leading, spacing: 0) {
-                  Text(m.beforeDeparture ? "DEPARTS IN" : "LANDS IN")
-                    .font(.system(size: 11, weight: .heavy)).kerning(0.6).foregroundStyle(LiveBrand.sand)
-                  Text(timerInterval: Date()...max(Date(), m.beforeDeparture ? (m.depart ?? m.s.targetDate) : m.s.targetDate), countsDown: true)
-                    .font(.system(size: 22, weight: .black, design: .rounded)).foregroundStyle(.white)
-                    .monospacedDigit().lineLimit(1).multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true) // the island squeezes height: never shrink the time
-                    // a fixed width: a timer asks for its widest possible text, so it would shrink or push everything out
-                    .frame(width: 124, alignment: .leading)
-                }
+                IslandFact(m: m)
                 Spacer(minLength: 8)
                 if let t = parts.first, !t.isEmpty {
                   VStack(alignment: .trailing, spacing: 0) {
@@ -1129,18 +1586,9 @@ struct StayOddsTripLiveActivity: Widget {
               }
             }
             }
-            if cplus, let hotel = m.a.hotelName, let odds = m.s.stayOdds {
-              // the hotel you land into, on its own line under the landing time (Oliver 4 Dec: it sat right on top
-              // of "Lands in"), with room above it. No hotel logo on flights: with the flight, the destination photo
-              // and the times it looked busy (Oliver 4 Dec); hotel check-in / stay islands keep their logo
-              HStack(spacing: 6) {
-                (Text("\(hotel)  ").foregroundColor(.white) + Text("\(odds)%").foregroundColor(LiveBrand.apricot)
-                 + Text(" STAYODDS").font(.system(size: 11, weight: .heavy)).foregroundColor(LiveBrand.sand))
-                  .font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
-                  .fixedSize(horizontal: false, vertical: true) // full height: it shrinks only if a long name needs the width
-                Spacer(minLength: 0)
-              }
-              .padding(.top, 0)
+            if cplus {
+              // N84: the same tiles as the Lock Screen card, smaller (gate, terminal, seat; the hotel once in the air)
+              IslandTiles(m: m).padding(.top, 2)
             }
           }
           .padding(.horizontal, 6)
@@ -1150,12 +1598,12 @@ struct StayOddsTripLiveActivity: Widget {
         // icon only, so narrow islands (the Duo) never squash the timer; C+: the destination photo in its progress ring
         if m.phase == "boarding", let gate = m.s.gate, !gate.isEmpty {
           // boarding: the gate is what you need, in green (Flighty-style)
-          Text(gate).font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(LiveBrand.emerald)
+          Text(gate).font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(LiveBrand.go)
             .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: 28)
         } else if cplus || m.hasRoute {
           LimitedWidth {
             HStack(spacing: 6) {
-              PhotoRing(m: m, size: 26, line: 2.5, showLogo: true)
+              PhotoRing(m: m, size: 26, line: 2.5, showLogo: true, tint: m.statusColor)
               if showCompactClock { CompactClock(text: compactClock, tint: compactTint) }
             }
           } short: {
@@ -1168,7 +1616,7 @@ struct StayOddsTripLiveActivity: Widget {
             } else if showCompactClock {
               DuoShortClock(text: compactClock, tint: compactTint)
             } else {
-              PhotoRing(m: m, size: 26, line: 2.5, showLogo: true)
+              PhotoRing(m: m, size: 26, line: 2.5, showLogo: true, tint: m.statusColor)
             }
           }
         } else if !m.isFlight, let img = liveFill(m.photo, minPx: 84) {
@@ -1193,8 +1641,12 @@ struct StayOddsTripLiveActivity: Widget {
         }
       } compactTrailing: {
         LimitedWidth {
-        if m.phase == "landed" {
-          Text("Landed").font(.system(size: 12, weight: .heavy)).foregroundStyle(LiveBrand.emerald)
+        if m.isCancelled {
+          Text("Cancelled").font(.system(size: 12, weight: .heavy)).foregroundStyle(LiveBrand.bad)
+        } else if m.phase == "landed" {
+          // N84: the baggage belt once it's known, else "Landed", in the in-the-air blue
+          Text(m.s.baggage.map { "Belt \($0)" } ?? "Landed").font(.system(size: 13, weight: .heavy, design: .rounded))
+            .foregroundStyle(LiveBrand.sky).lineLimit(1).minimumScaleFactor(0.7)
         } else if m.phase == "stay", let i = m.s.nightIndex, let n = m.a.nights {
           Text("\(i)/\(n)").font(.system(size: 12, weight: .heavy, design: .rounded)).foregroundStyle(LiveBrand.apricot)
         } else {
@@ -1203,7 +1655,7 @@ struct StayOddsTripLiveActivity: Widget {
         // a clock time (always right) rather than hours that would freeze between updates. Fixed width, so the
         // side island (landscape) and the Duo never cut it to "1:29:...".
         let goal = max(Date(), m.hasRoute && m.beforeDeparture ? (m.depart ?? m.s.targetDate) : m.s.targetDate)
-        let tint = m.s.hasStarlink ? LiveBrand.emerald : (cplus ? LiveBrand.amber : LiveBrand.apricot)
+        let tint = m.s.hasStarlink && m.phase == "air" ? LiveBrand.emerald : (m.isFlight ? m.statusColor : LiveBrand.apricot)
         let fresh = m.s.pushedAt.map { Date().timeIntervalSince($0) < 12 * 60 } ?? false
         if fresh, let h = m.s.hoursLeft, let mins = m.s.minutesLeft, h >= 1 {
           // N35, Flighty-style: Supabase pushes the time left every 5 minutes, so the hours can stand big over
@@ -1244,7 +1696,7 @@ struct StayOddsTripLiveActivity: Widget {
       } minimal: {
         // a ring that fills as the flight goes, around the destination photo (C+), else the plane
         if cplus {
-          PhotoRing(m: m, size: 22, line: 2.5, showLogo: true)
+          PhotoRing(m: m, size: 22, line: 2.5, showLogo: true, tint: m.statusColor)
         } else if let d = m.depart, let r = m.arrive, r > d {
           ProgressView(timerInterval: d...r, countsDown: false) { EmptyView() } currentValueLabel: {
             Image(systemName: "airplane").font(.system(size: 11, weight: .black)).foregroundStyle(.white)

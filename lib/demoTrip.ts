@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform } from 'react-native';
 import type { TransportLeg, TripPlanMeta } from './tripExport';
 import { legPairKey } from './tripExport';
-import { cacheWidgetPhoto, endAndroidLiveFlightNotification, endTripLiveActivity, liveActivityRunningNow, startAndroidLiveFlightNotification, startTripLiveActivity } from './widgetSync';
+import { cacheWidgetPhoto, endAndroidLiveFlightNotification, endTripLiveActivity, liveActivityRunningNow, startAndroidLiveFlightNotification, startTripLiveActivity, updateLiveActivityState } from './widgetSync';
 import { regionalPhotoUrl } from './regionalPhotos';
 
 /**
@@ -130,7 +130,11 @@ export async function startDemoLive(): Promise<boolean> {
       airlineLogoKey: 'airline_tg',
       aircraftLogoKey: 'aircraft_boeing',
       aircraft: '777-300ER',
+      // N84: seat and terminal for the tiles on the new card
+      seat: '11A',
+      terminal: '2',
     });
+    await AsyncStorage.setItem(DEMO_STAGE_KEY, '0').catch(() => undefined);
   } else if (Platform.OS === 'android') {
     ok = await startAndroidLiveFlightNotification({
       title: 'DEMO · TG917 London → Bangkok',
@@ -160,6 +164,33 @@ export async function startDemoLive(): Promise<boolean> {
   }
   demoListeners.forEach((f) => f());
   return ok;
+}
+
+const DEMO_STAGE_KEY = 'stayodds_demo_stage_v1';
+/** N84: the demo flight's stages in order (it starts in the air) */
+const DEMO_STAGES = ['air', 'landed', 'before', 'boarding', 'delayed'] as const;
+
+/**
+ * N84 (iPhone): moves the demo flight's Live Activity to its next stage, so the whole journey can be seen in a minute:
+ * in the air, landed (belt 7), three hours before, boarding (gate B32), delayed 45 minutes, then round again.
+ */
+export async function demoNextStage(): Promise<string | null> {
+  if (Platform.OS !== 'ios') return null;
+  const i = (Number((await AsyncStorage.getItem(DEMO_STAGE_KEY)) || '0') + 1) % DEMO_STAGES.length;
+  const stage = DEMO_STAGES[i];
+  const now = Date.now();
+  const min = 60000;
+  const p: Record<string, unknown> = { delayMinutes: 0, departNew: '', arriveNew: '', cancelled: false };
+  if (stage === 'air') Object.assign(p, { phase: 'air', departAtMs: now - 30 * min, arriveAtMs: now + DEMO_MINUTES * min, targetTimestampMs: now + DEMO_MINUTES * min });
+  if (stage === 'landed') Object.assign(p, { phase: 'landed', departAtMs: now - 11 * 60 * min, arriveAtMs: now - 8 * min, targetTimestampMs: now - 8 * min, baggage: '7', arriveTerminal: '1' });
+  if (stage === 'before') Object.assign(p, { phase: 'before', departAtMs: now + 178 * min, arriveAtMs: now + 178 * min + 685 * min, targetTimestampMs: now + 178 * min + 685 * min });
+  if (stage === 'boarding') Object.assign(p, { phase: 'boarding', gate: 'B32', departAtMs: now + 25 * min, arriveAtMs: now + 25 * min + 685 * min, targetTimestampMs: now + 25 * min + 685 * min });
+  if (stage === 'delayed') Object.assign(p, { phase: 'before', delayMinutes: 45, departNew: '22:20', arriveNew: '15:45', departAtMs: now + 65 * min, arriveAtMs: now + 65 * min + 685 * min, targetTimestampMs: now + 65 * min + 685 * min });
+  const ok = await updateLiveActivityState(p);
+  if (!ok) return null;
+  await AsyncStorage.setItem(DEMO_STAGE_KEY, String(i)).catch(() => undefined);
+  demoListeners.forEach((f) => f());
+  return stage;
 }
 
 /**

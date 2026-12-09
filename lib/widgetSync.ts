@@ -291,6 +291,16 @@ export interface LiveActivityPayload {
   airlineLogoKey?: string;
   aircraftLogoKey?: string;
   aircraft?: string;
+  /** N84: the flight number and local date, so the Live Activity can be fed the live gate, delay and baggage belt */
+  flightNumber?: string;
+  flightDate?: string;
+  /** N84 live flight facts (1.3.1+ builds draw them; older ones ignore them) */
+  delayMinutes?: number;
+  departNew?: string;
+  arriveNew?: string;
+  baggage?: string;
+  arriveTerminal?: string;
+  cancelled?: boolean;
 }
 
 export interface MaterialYouPalette {
@@ -1101,9 +1111,46 @@ async function startStayLiveIfDue(): Promise<void> {
   if (!raw) return;
   const all: Record<string, { name: string; rows: StayRow[] }> = JSON.parse(raw);
   const now = new Date();
+  // N84 (Oliver 9 Dec): on check-in day the hotel card starts in the morning, counting down to check-in, unless a
+  // flight's card is still running (it hands over to the hotel two hours after landing)
+  const flightOn = await (async () => {
+    try {
+      const cur = JSON.parse((await AsyncStorage.getItem(LIVE_PAYLOAD_KEY)) || 'null') as LiveActivityPayload | null;
+      if (!cur || cur.mode !== 'flight') return false;
+      return (cur.arriveAtMs ?? cur.targetTimestampMs) + 2 * 3600000 > now.getTime() && liveActivityRunningNow() !== false;
+    } catch {
+      return false;
+    }
+  })();
   for (const [tripId, trip] of Object.entries(all)) {
     if (tripId === 'trip_showcase_asia_maldives') continue;
     for (const r of trip.rows) {
+      const morning = new Date(`${r.checkIn}T08:00:00`);
+      const checkInAt = new Date(`${r.checkIn}T15:00:00`);
+      if (!flightOn && now >= morning && now < checkInAt) {
+        const ciKey = `stayodds_checkin_live_${tripId}_${r.hotelId}`;
+        if (await AsyncStorage.getItem(ciKey)) return;
+        await AsyncStorage.setItem(ciKey, '1');
+        const h = lastArgs?.hotels.find((x) => x.id === r.hotelId);
+        await startTripLiveActivity({
+          tripName: trip.name,
+          title: r.name,
+          subtitle: r.location || '',
+          mode: 'checkin',
+          deepLink: `stayodds://hotel/${encodeURIComponent(r.hotelId)}`,
+          stayOdds: r.odds,
+          statusLabel: 'CHECK-IN',
+          targetTimestampMs: checkInAt.getTime(),
+          arriveTime: '15:00',
+          imageKey: widgetImageKey(r.hotelId),
+          hotelLogoKey: widgetLogoKey(h?.brand, r.hotelId),
+          hotelName: r.name,
+          regionKey: h ? widgetRegionKey(h) : undefined,
+          nights: r.nights,
+          arrival: 'none',
+        });
+        return;
+      }
       const start = new Date(`${r.checkIn}T15:00:00`);
       const end = new Date(`${r.checkOut}T11:00:00`);
       if (!(now >= start && now < end)) continue;
@@ -1139,6 +1186,52 @@ async function startStayLiveIfDue(): Promise<void> {
  * When the app comes back to the front, move a running flight Live Activity on: boarding in the last 45 minutes
  * (with a gentle alert), landed after arrival. Needs a 1.3 build (updateLiveActivity); does nothing before that.
  */
+/** "2026-12-10T22:20:00+00:00" (the flight API gives airport-local times) -> "22:20" */
+const apiClock = (s: string | null | undefined) => (s && s.length >= 16 ? s.slice(11, 16) : '');
+
+type LivePayload = LiveActivityPayload & { phase?: string | null; schedDepartAtMs?: number; schedArriveAtMs?: number };
+
+/**
+ * N84: the live gate, delay, new times and baggage belt for the running flight Live Activity, from the same
+ * cached flight-status lookup the trip screens use (at most two lookups per flight, from 8 h before departure).
+ * Returns only what changed, ready for updateLiveActivity, plus a gentle alert for a new delay, gate or cancellation.
+ */
+async function liveFlightChanges(p: LivePayload): Promise<{ changes: Partial<LivePayload>; alert?: { alertTitle: string; alertBody: string } } | null> {
+  if (!p.flightNumber || !p.flightDate || !p.departAtMs) return null;
+  // required here, not imported at the top: flightStatus -> demoTrip -> widgetSync would be a cycle
+  const { fetchLiveFlight } = require('./flightStatus') as typeof import('./flightStatus');
+  const schedDep = p.schedDepartAtMs ?? p.departAtMs;
+  const schedArr = p.schedArriveAtMs ?? p.arriveAtMs;
+  const l = await fetchLiveFlight(p.flightNumber, p.flightDate, new Date(schedDep));
+  if (!l) return null;
+  const delay = Math.max(0, Math.round(l.depart.delay ?? 0));
+  const arrDelay = Math.max(0, Math.round(l.arrive.delay ?? delay));
+  const next: Partial<LivePayload> = {
+    schedDepartAtMs: schedDep,
+    schedArriveAtMs: schedArr,
+    delayMinutes: delay >= 5 ? delay : 0,
+    departNew: delay >= 5 ? apiClock(l.depart.estimated) || '' : '',
+    arriveNew: delay >= 5 || (l.arrive.estimated && l.arrive.estimated !== l.arrive.scheduled) ? apiClock(l.arrive.estimated) || '' : '',
+    departAtMs: schedDep + (delay >= 5 ? delay * 60000 : 0),
+    ...(schedArr ? { arriveAtMs: schedArr + (arrDelay >= 5 ? arrDelay * 60000 : 0) } : {}),
+    ...(l.depart.gate ? { gate: l.depart.gate } : {}),
+    ...(l.arrive.baggage ? { baggage: l.arrive.baggage } : {}),
+    ...(l.arrive.terminal ? { arriveTerminal: l.arrive.terminal } : {}),
+    cancelled: l.flightStatus === 'cancelled',
+  };
+  const changes: Partial<LivePayload> = {};
+  for (const [k, v] of Object.entries(next)) {
+    if ((p as unknown as Record<string, unknown>)[k] !== v) (changes as Record<string, unknown>)[k] = v;
+  }
+  if (!Object.keys(changes).length) return null;
+  const code = (p.flightCode ?? '').split(' · ')[0];
+  let alert: { alertTitle: string; alertBody: string } | undefined;
+  if (changes.cancelled === true) alert = { alertTitle: `${code} is cancelled`, alertBody: 'Check the airline app for your new flight' };
+  else if (changes.delayMinutes && changes.delayMinutes >= 5) alert = { alertTitle: `${code} delayed ${changes.delayMinutes} min`, alertBody: next.departNew ? `Now leaves ${next.departNew}` : 'New time on your Lock Screen' };
+  else if (changes.gate) alert = { alertTitle: `${code}: gate ${changes.gate}`, alertBody: `${p.fromCode ?? ''} → ${p.toCode ?? ''}` };
+  return { changes, alert };
+}
+
 export async function refreshLiveActivity(): Promise<void> {
   if (Platform.OS !== 'ios') return;
   void startStayLiveIfDue().catch(() => undefined);
@@ -1147,14 +1240,24 @@ export async function refreshLiveActivity(): Promise<void> {
     if (!bridge?.updateLiveActivity) return;
     const raw = await AsyncStorage.getItem(LIVE_PAYLOAD_KEY);
     if (!raw) return;
-    const p = JSON.parse(raw) as LiveActivityPayload & { phase?: string | null };
+    let p = JSON.parse(raw) as LivePayload;
     if (p.mode !== 'flight' || !p.departAtMs) return;
+    // N84: live gate / delay / belt first, so the stage below uses the new departure time
+    const live = await liveFlightChanges(p).catch(() => null);
+    if (live) {
+      const ok = await bridge.updateLiveActivity({ ...live.changes, ...(live.alert ?? {}) });
+      if (ok) {
+        p = { ...p, ...live.changes };
+        await AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify(p));
+      }
+    }
     const now = Date.now();
+    const dep = p.departAtMs ?? now;
     const arrive = p.arriveAtMs ?? p.targetTimestampMs;
     let phase: string | null = null;
     if (now >= arrive) phase = 'landed';
-    else if (now < p.departAtMs && p.departAtMs - now < 45 * 60000) phase = 'boarding';
-    else if (now >= p.departAtMs) phase = 'air';
+    else if (now < dep && dep - now < 45 * 60000) phase = 'boarding';
+    else if (now >= dep) phase = 'air';
     if (!phase || phase === p.phase) return;
     const alert =
       phase === 'boarding'
@@ -1166,6 +1269,17 @@ export async function refreshLiveActivity(): Promise<void> {
     if (ok) await AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify({ ...p, phase }));
   } catch {
     // never interrupt the app
+  }
+}
+
+/** N84: the demo's stage buttons move the running Live Activity on (false on builds without updateLiveActivity) */
+export async function updateLiveActivityState(payload: Record<string, unknown>): Promise<boolean> {
+  if (Platform.OS !== 'ios') return false;
+  try {
+    const bridge = getNativeBridge();
+    return bridge?.updateLiveActivity ? await bridge.updateLiveActivity(payload) : false;
+  } catch {
+    return false;
   }
 }
 

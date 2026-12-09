@@ -85,6 +85,9 @@ export async function startNextFlightLive(): Promise<boolean> {
       terminal: leg.terminal,
       gate: (leg as TransportLeg & { gate?: string }).gate,
       arrival: 'flight',
+      // N84: so the Live Activity can be fed the live gate, delay and baggage belt (lib/widgetSync refreshLiveActivity)
+      flightNumber: leg.carrier,
+      flightDate: leg.date,
       ...flightLogoKeys(leg.carrier, leg.aircraft, (c) => !!AIRLINE_LOGO_ASSETS[c]),
       ...(dest ? { hotelName: dest.name, hotelLogoKey: dest.logoKey, stayOdds: dest.stayOdds ?? undefined } : {}),
     });

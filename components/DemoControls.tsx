@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
-import { demoLiveKind, DemoKind, endDemoLive, onDemoLiveChange, SHOWCASE_ID, startDemoHotelLive, startDemoLive } from '../lib/demoTrip';
+import { demoLiveKind, DemoKind, demoNextStage, endDemoLive, onDemoLiveChange, SHOWCASE_ID, startDemoHotelLive, startDemoLive } from '../lib/demoTrip';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { useStayOdds } from '../lib/store';
@@ -87,7 +87,13 @@ export function DemoControls({ compact = false }: { compact?: boolean }) {
           {live ? ` · ${t('live now')}` : ''}
         </Text>
         {live ? (
-          <Btn label={t('Stop')} icon="stop-circle-outline" onPress={() => void endDemoLive()} />
+          <View style={styles.btnPair}>
+            {Platform.OS === 'ios' ? (
+              // N84: step the Lock Screen card and the Dynamic Island through every stage of the journey
+              <Btn label={t('Next stage')} icon="play-skip-forward" solid onPress={() => void demoNextStage()} />
+            ) : null}
+            <Btn label={t('Stop')} icon="stop-circle-outline" onPress={() => void endDemoLive()} />
+          </View>
         ) : (
           <Btn label={t('Play')} icon="airplane" solid onPress={() => void startDemoLive()} />
         )}
@@ -120,5 +126,6 @@ const styles = StyleSheet.create({
   rowLabel: { flex: 1, fontSize: 15, fontWeight: '800' },
   btn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 14, height: 38 },
   btnSolid: { backgroundColor: '#E8501A', borderColor: '#E8501A' },
+  btnPair: { flexDirection: 'row', gap: 8 },
   btnText: { fontSize: 14, fontWeight: '800' },
 });

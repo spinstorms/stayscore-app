@@ -28546,5 +28546,18 @@
   "fa": "اختلاف زیاد",
   "zh-Hans": "差距很大",
   "ko": "큰 차이"
+ },
+ "Next stage": {
+  "es": "Siguiente fase",
+  "pt-BR": "Próxima etapa",
+  "fr": "Étape suivante",
+  "de": "Nächste Phase",
+  "it": "Fase successiva",
+  "ar": "المرحلة التالية",
+  "ja": "次のステージ",
+  "id": "Tahap berikutnya",
+  "fa": "مرحله بعد",
+  "zh-Hans": "下一阶段",
+  "ko": "다음 단계"
  }
 }

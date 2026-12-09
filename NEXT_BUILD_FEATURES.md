@@ -1,11 +1,11 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 09 Dec 2026, 21:19 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 09 Dec 2026, 22:54 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the exact code of the builds on your devices (iPhone TestFlight 1.3.1 (41), Android internal testing 1.3.0 (7), local builds of fe5be9e / 0574643). Items marked ✓ there are working already and must not be redone; only **new** items need the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**81 of 81 ready**
+**81 of 82 ready** · items marked ✗ still need code
 
 | # | Feature | Platform | Code | Already built? |
 |---|---|---|---|---|
@@ -55,7 +55,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N42 | Watch Hotel Score complication (4 Dec): with nothing saved it said "Save a hotel" although two trips were planned; it now falls back to the best-scoring hotel of your next trip ("In 7 days · Iceland"), then the trip top pick, then the best near you, and never shows "Guests — · Critics —" | iPhone / Watch | ✓ | ✓ in iPhone build 41 |
 | N43 | Expanded flight island tidied (4 Dec): no airline logo squeezed under the photo ring and no hotel logo beside the hotel line; the flight code says the airline, the compact ring keeps its logo (N45 moved the hotel line) | iPhone | ✓ | ✓ in iPhone build 41 |
 | N44 | Watch (4 Dec): the Hotel score complication shows your next trip's hotel (the one you're in now, else the next check-in: "Check-in in 5 days · Thailand"), swapping every half hour with the best hotel near you, with the hotel's brand logo on full-colour faces; the 180 hotel brand logos (and the 4 older photos for Bali and Bora Bora) are bundled in the Watch app and complications next to the 75 destination photos and 326 airline/aircraft logos; brand logo on the Watch stop page | iPhone / Watch | ✓ | ✓ in iPhone build 41 |
-| N45 | Expanded flight island (4 Dec): the hotel you land into moved off the line above "Lands in" onto its own line under the landing time (name and score, no hotel logo on flight islands: too busy; hotel check-in / stay islands keep it), with room above | iPhone | ✓ | ✓ in iPhone build 41 |
+| N45 | Expanded flight island (4 Dec): the hotel you land into moved off the line above "Lands in" onto its own line under the landing time (name and score, no hotel logo on flight islands: too busy; hotel check-in / stay islands keep it), with room above | iPhone | ✗ | ✓ in iPhone build 41 |
 | N46 | Expanded flight island (4 Dec): the "Lands in" / "Departs in" countdown big (24 pt) and the time at home big ("09:00" 22 pt, "at home" small) | iPhone | ✓ | ✓ in iPhone build 41 |
 | N47 | Expanded flight island redesign (4 Dec): two columns of small label over one value: TG917 · DEMO / LHR → BKK, city over the 15:00 flaps, LANDS IN over the countdown, AT HOME over 09:00 | iPhone | ✓ | ✓ in iPhone build 41 |
 | N48 | Compact island side by side (4 Dec): 15:00 clock beside the photo ring on the left, the live countdown on one line on the right | iPhone | ✓ | ✓ in iPhone build 41 |
@@ -90,6 +90,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N81 | Android trip widget: hotel rows fit under the real text size and the airline logo row, so the "Lands ..." line is no longer cut in half (Oliver 9 Dec, Pixel Fold) | Android | ✓ | **new for Android** |
 | N82 | ML Kit actually starts in release builds: keep its ComponentRegistrar constructors (R8 removed them, so Gemini Nano threw NullPointerException on every phone and booking-import text recognition broke) | Android | ✓ | **new for Android** |
 | N83 | Watch shows the departure time ("Departs 21:35 LHR · T5") above the landing time on the Travel list and the flight card (Oliver 9 Dec: it only showed when he lands) | iPhone / Watch | ✓ | **new** |
+| N84 | Live Activity journey design (Oliver 9 Dec): one layout from airport to hotel with a status-coloured edge (green on time, amber/red late, blue in the air), the big fact per stage (departs, gate, new time, route, baggage belt), tiles for terminal/gate/seat; hotel card with blurred photo, logo and photo tile; island ring and clock in the status colour, stage fact and tiles when held open; live gate/delay/belt from the flight API; morning check-in card | iPhone | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

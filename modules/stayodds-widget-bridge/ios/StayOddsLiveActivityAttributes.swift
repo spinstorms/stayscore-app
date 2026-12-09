@@ -24,6 +24,16 @@ public struct StayOddsTripAttributes: ActivityAttributes {
     public var pushedAt: Date?
     public var hoursLeft: Int?
     public var minutesLeft: Int?
+    // N84 (Oliver 9 Dec, journey design): live flight facts from the flight API, all optional
+    /** minutes late at departure (5+ shows amber, 30+ red) */
+    public var delayMinutes: Int?
+    /** the new local departure / arrival time when delayed ("22:20") */
+    public var departNew: String?
+    public var arriveNew: String?
+    /** baggage belt and arrival terminal, shown after landing */
+    public var baggage: String?
+    public var arriveTerminal: String?
+    public var cancelled: Bool?
 
     public init(
       subtitle: String,
@@ -39,7 +49,13 @@ public struct StayOddsTripAttributes: ActivityAttributes {
       gate: String? = nil,
       pushedAt: Date? = nil,
       hoursLeft: Int? = nil,
-      minutesLeft: Int? = nil
+      minutesLeft: Int? = nil,
+      delayMinutes: Int? = nil,
+      departNew: String? = nil,
+      arriveNew: String? = nil,
+      baggage: String? = nil,
+      arriveTerminal: String? = nil,
+      cancelled: Bool? = nil
     ) {
       self.subtitle = subtitle
       self.targetDate = targetDate
@@ -55,6 +71,12 @@ public struct StayOddsTripAttributes: ActivityAttributes {
       self.pushedAt = pushedAt
       self.hoursLeft = hoursLeft
       self.minutesLeft = minutesLeft
+      self.delayMinutes = delayMinutes
+      self.departNew = departNew
+      self.arriveNew = arriveNew
+      self.baggage = baggage
+      self.arriveTerminal = arriveTerminal
+      self.cancelled = cancelled
     }
   }
 

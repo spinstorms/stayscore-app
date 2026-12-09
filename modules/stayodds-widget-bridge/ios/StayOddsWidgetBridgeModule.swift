@@ -400,7 +400,13 @@ public class StayOddsWidgetBridgeModule: Module {
           homeArrive: str("homeArrive"),
           phase: str("phase"),
           nightIndex: liveInt(payload["nightIndex"]),
-          gate: str("gate")
+          gate: str("gate"),
+          delayMinutes: liveInt(payload["delayMinutes"]),
+          departNew: str("departNew"),
+          arriveNew: str("arriveNew"),
+          baggage: str("baggage"),
+          arriveTerminal: str("arriveTerminal"),
+          cancelled: payload["cancelled"] as? Bool
         )
         // a flight goes stale when it lands, which flips the card to "Welcome to …" even if the app isn't opened
         let stale = date("arriveAtMs") ?? targetDate.addingTimeInterval(3600)
@@ -443,6 +449,13 @@ public class StayOddsWidgetBridgeModule: Module {
         if let v = str("phase") { st.phase = v }
         if let v = liveInt(payload["nightIndex"]) { st.nightIndex = v }
         if let v = str("gate") { st.gate = v }
+        // N84: live flight facts (gate above); 0 / "" clear a delay that was made up
+        if let v = liveInt(payload["delayMinutes"]) { st.delayMinutes = v > 0 ? v : nil }
+        if let v = payload["departNew"] as? String { st.departNew = v.isEmpty ? nil : v }
+        if let v = payload["arriveNew"] as? String { st.arriveNew = v.isEmpty ? nil : v }
+        if let v = str("baggage") { st.baggage = v }
+        if let v = str("arriveTerminal") { st.arriveTerminal = v }
+        if let v = payload["cancelled"] as? Bool { st.cancelled = v }
         let alert: AlertConfiguration? = (payload["alertTitle"] as? String).map {
           AlertConfiguration(title: LocalizedStringResource(stringLiteral: $0), body: LocalizedStringResource(stringLiteral: (payload["alertBody"] as? String) ?? ""), sound: .default)
         }
