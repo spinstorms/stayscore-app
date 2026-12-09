@@ -11,7 +11,8 @@ a pin under a hotel card). Fill space rather than leaving empty gaps, and keep t
 BEFORE ANY NATIVE BUILD (EAS cloud, `eas build --local` or Xcode): run `python3 scripts/verify-next-build.py`.
 Every item must show ✓. If anything is ✗, write it first (or ask Oliver to drop it). The EAS build workflow runs
 the same check and stops by itself. When an item is added to the next-build to-do (tracker doc + handover), add a
-row for it to scripts/verify-next-build.py in the same commit.
+row for it to scripts/verify-next-build.py in the same commit, then run `python3 scripts/features-list.py` so
+NEXT_BUILD_FEATURES.md (the features list Oliver reads, kept in this repo) is up to date too.
 
 Everything that can ship as an over-the-air update ships that way (append a line to ota.txt and push); Oliver tests
 on his own devices. Builds are only for native code.

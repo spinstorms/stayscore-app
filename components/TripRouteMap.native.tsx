@@ -122,9 +122,13 @@ export function TripRouteMap({
   logoPins = false,
   coverRight = 0,
   flyTop = 12,
-  coverTop = 0,
+  coverTop: coverTopProp = 0,
   coverBottom = 0,
 }: TripRouteMapProps) {
+  // the flight strip / opened flight card can be taller than the room the screen reserved for it (folded Duo: big
+  // digits + place names); measure it so hotel logo cards never sit underneath it (Oliver 9 Dec)
+  const [clockBox, setClockBox] = useState(0);
+  const coverTop = flipClockStrip && flipClockTop != null && clockBox > 0 ? Math.max(coverTopProp, flipClockTop + clockBox + 8) : coverTopProp;
   // the big photo cards are drawn over the map; logo pins are real map pins (pictures) so they never drift. Until a
   // stop's picture is ready the map shows its own "1 · 89%" pill, which is also a real map pin: plates drawn over the
   // map lagged behind and pointed at the wrong spot while the map moved (Oliver, 5 Dec)
@@ -288,15 +292,18 @@ export function TripRouteMap({
       const lngSpan = IOS ? 360 / Math.pow(2, zoom) : (360 * W) / (256 * Math.pow(2, zoom));
       return { ...base, zoom, coordinates: { ...base.coordinates, longitude: base.coordinates.longitude + (lngSpan * coverRight) / W / 2 } };
     }
-    if (!hotelCards && (coverTop > 0 || coverBottom > 0) && mapSize.h > coverTop + coverBottom + 100 && mapSize.w > 0) {
+    // logo pins stand on their point, so the plate (~52 pt) rises above it: leave that much under the top cover too,
+    // or the topmost hotel's logo tucks under the flight strip (folded Duo, Oliver 9 Dec)
+    const topRoom = coverTop > 0 ? coverTop + (logoPins ? 52 : 0) : 0;
+    if (!hotelCards && (topRoom > 0 || coverBottom > 0) && mapSize.h > topRoom + coverBottom + 100 && mapSize.w > 0) {
       // fit the stops into the open band between the top cards and the sheet, then slide them into its middle
       const H = mapSize.h;
       const W = mapSize.w;
-      const free = H - coverTop - coverBottom;
+      const free = H - topRoom - coverBottom;
       const zoom = base.zoom - Math.log2(H / free);
       const lngSpan = IOS ? 360 / Math.pow(2, zoom) : (360 * W) / (256 * Math.pow(2, zoom));
       const latPerPx = (lngSpan / W) * Math.cos((base.coordinates.latitude * Math.PI) / 180);
-      const shiftPx = (coverBottom - coverTop) / 2; // the band's middle sits this far above the screen's middle
+      const shiftPx = (coverBottom - topRoom) / 2; // the band's middle sits this far above the screen's middle
       // A long trip (London → Tokyo) is zoomed far out, where this slide ran to tens of degrees and dropped the camera
       // on Antarctica. Keep the slide inside the trip's own box, and don't slide at all once the whole world is in view.
       const lat0 = base.coordinates.latitude;
@@ -1162,12 +1169,14 @@ export function TripRouteMap({
           top={flipClockTop ?? safe.top + 178}
           right={12 + rightInset}
           strip={flipClockStrip}
+          onHeight={(h) => setClockBox((v) => (Math.abs(v - h) > 1 ? h : v))}
           onOpenCard={() => setFlightsOpen(true)}
         />
       ) : null}
       {(fullBleed || fillParent) && !glance && !pickedJourney && upcoming.length && flightsOpen ? (
         <Animated.View
           {...(flipClockStrip ? {} : cardDrag.panHandlers)}
+          onLayout={flipClockStrip ? (e) => { const h = e.nativeEvent.layout.height; setClockBox((v) => (Math.abs(v - h) > 1 ? h : v)); } : undefined}
           accessibilityHint={flipClockStrip ? undefined : 'Drag to move it'}
           // opened from the times strip, the card opens in the strip's own place (same box, Oliver 5 Dec) instead of a
           // remembered dragged spot that could land it down behind the trip sheet

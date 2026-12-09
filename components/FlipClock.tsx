@@ -74,6 +74,7 @@ export function FlipClock({
   top,
   right,
   onOpenCard,
+  onHeight,
   strip = false,
 }: {
   lt: LegTimes;
@@ -84,6 +85,8 @@ export function FlipClock({
   top: number;
   right: number;
   onOpenCard: () => void;
+  /** the strip's real height on screen, so the map keeps hotel cards out from under it (folded Duo, 9 Dec) */
+  onHeight?: (h: number) => void;
   /** phones and the folded Duo: one slim row across the map, under the trip pills */
   strip?: boolean;
 }) {
@@ -185,7 +188,7 @@ export function FlipClock({
       ? `${carrier || 'Flight'} lands in ${left}, at ${local} ${place} time${home ? `, ${home} ${lt.homeName}` : ''}`
       : `${carrier || 'Flight'} lands at ${local} ${place} time${home ? `, ${home} ${lt.homeName}` : ''}, ${countdown}`;
     return (
-      <View style={[styles.strip, { top, right, left: 12 }]} accessibilityLabel={a11yS}>
+      <View style={[styles.strip, { top, right, left: 12 }]} accessibilityLabel={a11yS} onLayout={(e) => onHeight?.(e.nativeEvent.layout.height)}>
         <Pressable
           onPress={() => {
             lightImpact();
