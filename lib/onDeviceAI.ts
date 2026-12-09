@@ -211,6 +211,8 @@ export async function whyAbeatsB(a: Hotel, b: Hotel, who?: string): Promise<stri
 
 export type AskFilters = {
   place?: string;
+  /** plain-words search only: any of these countries ("the Alps" = Switzerland, Austria …) */
+  countries?: string[];
   country?: string;
   brand?: string;
   keywords?: string[];
@@ -268,6 +270,7 @@ export function applyFilters(hotels: Hotel[], f: AskFilters, limit = 8): Hotel[]
       const where = norm(`${h.location} ${h.country} ${h.region} ${h.name}`);
       if (place && !where.includes(place)) return null;
       if (country && !norm(`${h.country} ${h.location}`).includes(country)) return null;
+      if (f.countries?.length && !f.countries.some((c) => norm(h.country).includes(norm(c)))) return null;
       if (brand && !norm(`${h.brand} ${h.name}`).includes(brand)) return null;
       if (f.firstHandOnly && !o.firstHand) return null;
       if (f.guestsAboveCritics && !(o.guest100 != null && o.critic100 != null && o.guest100 > o.critic100)) return null;
@@ -281,6 +284,12 @@ export function applyFilters(hotels: Hotel[], f: AskFilters, limit = 8): Hotel[]
     .filter(Boolean) as { h: Hotel; rank: number }[];
   return scored.sort((a, b) => b.rank - a.rank).slice(0, limit).map((x) => x.h);
 }
+
+const PLACE_GROUPS: Record<string, string[]> = {
+  alps: ['Switzerland', 'Austria', 'France', 'Italy', 'Germany', 'Slovenia', 'Liechtenstein'],
+  caribbean: ['Barbados', 'Saint Lucia', 'St Lucia', 'Jamaica', 'Bahamas', 'Antigua', 'Anguilla', 'Turks and Caicos', 'Grenada', 'St Barth', 'Saint Barth', 'British Virgin Islands', 'Dominican Republic', 'Puerto Rico', 'Aruba', 'Mustique', 'St Vincent', 'Saint Vincent', 'Cayman', 'Nevis', 'Curacao'],
+  africa: ['South Africa', 'Kenya', 'Tanzania', 'Botswana', 'Namibia', 'Rwanda', 'Zambia', 'Zimbabwe', 'Uganda', 'Morocco', 'Mauritius', 'Seychelles', 'Madagascar', 'Mozambique', 'Malawi'],
+};
 
 const PLAIN_FEATURES = ['adults-only', 'overwater', 'ski', 'beach', 'family', 'spa', 'safari', 'castle', 'chalet', 'villa', 'pool', 'romantic', 'quiet', 'vineyard', 'rooftop', 'view', 'bar'];
 
@@ -299,6 +308,8 @@ export function plainFilters(query: string, hotels: Hotel[]): AskFilters {
   }
   let place = '';
   for (const n of names) if (n.length > place.length && q.includes(` ${n} `)) place = n;
+  const alias = Object.entries(PLACE_GROUPS).find(([k]) => q.includes(` ${k}`));
+  if (alias && !place) return { countries: alias[1], keywords: PLAIN_FEATURES.filter((k) => q.includes(` ${k}`)).slice(0, 6) };
   const keywords = PLAIN_FEATURES.filter((k) => q.includes(` ${k}`)).slice(0, 6);
   return { place: place || undefined, keywords };
 }
