@@ -28312,5 +28312,44 @@
   "fa": "یک آزمایش سریع از هوش مصنوعی این گوشی انجام می‌دهد",
   "zh-Hans": "快速测试此手机上的 AI",
   "ko": "이 휴대폰의 AI를 빠르게 테스트합니다"
+ },
+ "AI ON THIS PHONE": {
+  "es": "IA EN ESTE TELÉFONO",
+  "pt-BR": "IA NESTE TELEFONE",
+  "fr": "IA SUR CE TÉLÉPHONE",
+  "de": "KI AUF DIESEM HANDY",
+  "it": "IA SU QUESTO TELEFONO",
+  "ar": "الذكاء الاصطناعي على هذا الهاتف",
+  "ja": "この端末の AI",
+  "id": "AI DI PONSEL INI",
+  "fa": "هوش مصنوعی این گوشی",
+  "zh-Hans": "此手机上的 AI",
+  "ko": "이 휴대폰의 AI"
+ },
+ "Phone reports: {0}": {
+  "es": "El teléfono indica: {0}",
+  "pt-BR": "O telefone informa: {0}",
+  "fr": "Le téléphone indique : {0}",
+  "de": "Das Handy meldet: {0}",
+  "it": "Il telefono segnala: {0}",
+  "ar": "يُبلغ الهاتف: {0}",
+  "ja": "端末の報告: {0}",
+  "id": "Ponsel melaporkan: {0}",
+  "fa": "گزارش گوشی: {0}",
+  "zh-Hans": "手机报告：{0}",
+  "ko": "휴대폰 보고: {0}"
+ },
+ "Test the AI": {
+  "es": "Probar la IA",
+  "pt-BR": "Testar a IA",
+  "fr": "Tester l’IA",
+  "de": "KI testen",
+  "it": "Prova l’IA",
+  "ar": "اختبر الذكاء الاصطناعي",
+  "ja": "AI をテスト",
+  "id": "Uji AI",
+  "fa": "آزمایش هوش مصنوعی",
+  "zh-Hans": "测试 AI",
+  "ko": "AI 테스트"
  }
 }

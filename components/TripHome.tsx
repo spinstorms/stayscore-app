@@ -1,3 +1,4 @@
+import { AITestCard } from './AITestCard';
 import { fmtNum, currentMonthName } from '../lib/format';
 import { useRailInsets, useFoldablePosture } from '../lib/layout';
 import { Ionicons } from '@expo/vector-icons';
@@ -1430,6 +1431,8 @@ export function TripHome() {
             })() : null}
             {/* Demo trip + demo flight: hide, bring back, play */}
             <DemoControls />
+            {/* the on-device AI's status and a one-tap test, so a phone that says "not available" shows why */}
+            <AITestCard />
             {/* Apple HIG: an in-app switch for the automatic Lock Screen trip countdown */}
             <LiveActivitySwitch />
           </>

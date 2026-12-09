@@ -1,0 +1,6 @@
+AI ON THIS PHONE
+IA EN ESTE TELÉFONO|IA NESTE TELEFONE|IA SUR CE TÉLÉPHONE|KI AUF DIESEM HANDY|IA SU QUESTO TELEFONO|الذكاء الاصطناعي على هذا الهاتف|この端末の AI|AI DI PONSEL INI|هوش مصنوعی این گوشی|此手机上的 AI|이 휴대폰의 AI
+Phone reports: {0}
+El teléfono indica: {0}|O telefone informa: {0}|Le téléphone indique : {0}|Das Handy meldet: {0}|Il telefono segnala: {0}|يُبلغ الهاتف: {0}|端末の報告: {0}|Ponsel melaporkan: {0}|گزارش گوشی: {0}|手机报告：{0}|휴대폰 보고: {0}
+Test the AI
+Probar la IA|Testar a IA|Tester l’IA|KI testen|Prova l’IA|اختبر الذكاء الاصطناعي|AI をテスト|Uji AI|آزمایش هوش مصنوعی|测试 AI|AI 테스트
