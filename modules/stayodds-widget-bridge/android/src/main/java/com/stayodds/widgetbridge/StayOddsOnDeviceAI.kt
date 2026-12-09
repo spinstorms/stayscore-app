@@ -35,17 +35,18 @@ object StayOddsOnDeviceAI {
     }
     scope.launch {
       try {
-        when (client().checkStatus()) {
+        when (val st = client().checkStatus()) {
           FeatureStatus.AVAILABLE -> done(mapOf("available" to true, "engine" to "gemini-nano"))
           FeatureStatus.DOWNLOADABLE -> {
             startDownload()
             done(mapOf("available" to false, "engine" to "gemini-nano", "reason" to "downloading"))
           }
           FeatureStatus.DOWNLOADING -> done(mapOf("available" to false, "engine" to "gemini-nano", "reason" to "downloading"))
-          else -> done(mapOf("available" to false, "engine" to "gemini-nano", "reason" to "device"))
+          // N77 (Oliver 9 Dec, Pixel 11 Pro Fold): say what Google actually reported, not just "device"
+          else -> done(mapOf("available" to false, "engine" to "gemini-nano", "reason" to "device (status $st)"))
         }
       } catch (e: Throwable) {
-        done(mapOf("available" to false, "engine" to "gemini-nano", "reason" to "device"))
+        done(mapOf("available" to false, "engine" to "gemini-nano", "reason" to "device (${describe(e)})"))
       }
     }
   }
@@ -87,8 +88,19 @@ object StayOddsOnDeviceAI {
         val text = response.candidates.firstOrNull()?.text
         if (text.isNullOrBlank()) done(null, "empty") else done(text, null)
       } catch (e: Throwable) {
-        done(null, e.message ?: "failed")
+        done(null, describe(e))
       }
     }
+  }
+
+  /** The error's type, Google's error code when it has one, and the message and cause, so the in-app test shows the real reason. */
+  private fun describe(e: Throwable): String {
+    val code = try {
+      e.javaClass.methods.firstOrNull { it.name == "getErrorCode" && it.parameterCount == 0 }?.invoke(e)?.toString()
+    } catch (x: Throwable) {
+      null
+    }
+    val cause = e.cause?.let { c -> "; cause ${c.javaClass.simpleName}: ${c.message ?: ""}" } ?: ""
+    return "${e.javaClass.simpleName}${if (code != null) " (code $code)" else ""}: ${e.message ?: "no message"}$cause".take(400)
   }
 }
