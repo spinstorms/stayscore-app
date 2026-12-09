@@ -298,6 +298,9 @@ struct TripDetailWatchView: View {
           } label: {
             HStack {
               VStack(alignment: .leading, spacing: 2) {
+                if let logo = SharedArtwork.logo(stop.logoKey) {
+                  BareMark(image: logo, height: 14, onPhoto: true, maxWidthFactor: 6)
+                }
                 Text("\(idx + 1). \(stop.name)").font(.system(size: 13, weight: .bold)).lineLimit(2)
                 Text([stop.checkInLabel, "\(stop.nights)n", stop.location].compactMap { $0 }.joined(separator: " · "))
                   .font(.caption2).foregroundStyle(.secondary)
@@ -316,7 +319,12 @@ struct TripDetailWatchView: View {
             HotelScoreWatchView(hotel: top)
           } label: {
             HStack {
-              Text(top.name).font(.system(size: 13, weight: .bold)).lineLimit(2)
+              VStack(alignment: .leading, spacing: 2) {
+                if let logo = SharedArtwork.logo(top.logoKey) {
+                  BareMark(image: logo, height: 14, onPhoto: true, maxWidthFactor: 6)
+                }
+                Text(top.name).font(.system(size: 13, weight: .bold)).lineLimit(2)
+              }
               Spacer()
               Text(top.stayOdds.map { "\($0)%" } ?? "—")
                 .font(.system(size: 13, weight: .black, design: .rounded)).foregroundStyle(coral)
@@ -325,7 +333,8 @@ struct TripDetailWatchView: View {
         }
       }
     }
-    .navigationTitle(trip.name)
+    // N79: the card above already shows the trip name in full; the title said "Grand Asia & Ma"
+    .navigationTitle("Trip")
     // N4: open this trip on the iPhone (StayOdds icon in the app switcher / Lock Screen)
     .userActivity("com.stayodds.app.trip") { activity in
       activity.title = trip.name
@@ -675,7 +684,7 @@ struct StayOddsWatchApp: App {
 
 
 /// N79 (Oliver 9 Dec: Watch said "Departs in 5089:54:35"): a ticking timer only inside the last 24 hours;
-/// further out "212 days" or "1 day 4 h" (months only past a year), so each flight in a list reads differently.
+/// then "30 h" up to 3 days, then "212 days" (months only past a year), so each flight in a list reads differently.
 struct WatchCountdown: View {
   let to: Date
   let now: Date
@@ -684,14 +693,15 @@ struct WatchCountdown: View {
     if secs < 86_400 {
       Text(to, style: .timer)
     } else {
-      let days = Int(secs / 86_400)
-      let hours = Int(secs.truncatingRemainder(dividingBy: 86_400) / 3_600)
+      // calendar days, the same count the trip card uses ("In 213 days")
+      let cal = Calendar.current
+      let days = max(1, cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: to)).day ?? 1)
       if days > 365 {
         Text("\(Int((Double(days) / 30.44).rounded())) months")
-      } else if days >= 3 || hours == 0 {
-        Text(days == 1 ? "1 day" : "\(days) days")
+      } else if secs >= 72 * 3_600 {
+        Text("\(days) days")
       } else {
-        Text(days == 1 ? "1 day \(hours) h" : "\(days) days \(hours) h")
+        Text("\(Int(secs / 3_600)) h")
       }
     }
   }
