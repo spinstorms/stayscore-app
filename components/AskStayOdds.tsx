@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
-import { applyFilters, queryToFilters, whyEachFits } from '../lib/onDeviceAI';
+import { applyFilters, plainFilters, queryToFilters, whyEachFits } from '../lib/onDeviceAI';
 import { computeStayOdds } from '../lib/scoring';
 import { useStayOdds } from '../lib/store';
 import { Text } from '../lib/TText';
@@ -37,7 +37,8 @@ export function AskStayOdds({ query, visible, onClose }: { query: string; visibl
     setWhy({});
     (async () => {
       try {
-        const f = await queryToFilters(query);
+        // the phone's AI turns the sentence into filters; if it can't answer, the plain-words filters still find hotels
+        const f = await queryToFilters(query).catch(() => plainFilters(query, hotels));
         let list = applyFilters(hotels, f, 8);
         // nothing matched every word: keep the place and loosen the features
         if (!list.length && (f.keywords || []).length) list = applyFilters(hotels, { ...f, keywords: [] }, 8);

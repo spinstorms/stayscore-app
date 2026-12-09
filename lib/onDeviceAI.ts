@@ -282,6 +282,27 @@ export function applyFilters(hotels: Hotel[], f: AskFilters, limit = 8): Hotel[]
   return scored.sort((a, b) => b.rank - a.rank).slice(0, limit).map((x) => x.h);
 }
 
+const PLAIN_FEATURES = ['adults-only', 'overwater', 'ski', 'beach', 'family', 'spa', 'safari', 'castle', 'chalet', 'villa', 'pool', 'romantic', 'quiet', 'vineyard', 'rooftop', 'view', 'bar'];
+
+/**
+ * Filters without the AI, for when the phone's model can't answer (no Apple Intelligence or Gemini Nano, or it
+ * fails): the longest place name from StayOdds' own hotels that appears in the request, plus feature words.
+ */
+export function plainFilters(query: string, hotels: Hotel[]): AskFilters {
+  const q = ` ${norm(query).replace(/[^a-z0-9 -]/g, ' ')} `;
+  const names = new Set<string>();
+  for (const h of hotels) {
+    for (const part of [h.country, h.region, ...String(h.location || '').split(',')]) {
+      const n = norm(part).trim();
+      if (n.length > 3) names.add(n);
+    }
+  }
+  let place = '';
+  for (const n of names) if (n.length > place.length && q.includes(` ${n} `)) place = n;
+  const keywords = PLAIN_FEATURES.filter((k) => q.includes(` ${k}`)).slice(0, 6);
+  return { place: place || undefined, keywords };
+}
+
 /** Step 3: one short "why it fits" line per result, from each hotel's facts. Missing lines are simply left out. */
 export async function whyEachFits(query: string, hotels: Hotel[]): Promise<Record<string, string>> {
   await primeMoney();
