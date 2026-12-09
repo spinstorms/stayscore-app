@@ -159,12 +159,8 @@ export const FloatingTabBar = memo(function FloatingTabBar({
   const indicatorY = useSharedValue(0);
   const indicatorOpacity = useSharedValue(0);
 
-  // Reset initial-snap flag when switching between rail and bottom bar
-  useEffect(() => {
-    hasPositionedRef.current = false;
-    setLayouts({});
-    indicatorOpacity.value = 0;
-  }, [rail, indicatorOpacity]);
+  // Rail <-> bottom bar: app/(tabs)/_layout.tsx gives each shape its own bar (key), so it starts clean. The old reset here
+  // ran on mount too and wiped the item positions just measured, so the active pill never showed (Oliver 9 Dec, Pixel Fold).
 
   const handleItemLayout = useCallback((name: string, layout: ItemLayout) => {
     setLayouts((prev) => {
