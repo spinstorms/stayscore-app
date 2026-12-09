@@ -3,6 +3,7 @@ package com.stayodds.widgetbridge
 import android.os.Build
 import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
+import com.google.mlkit.genai.common.GenAiException
 import com.google.mlkit.genai.prompt.Generation
 import com.google.mlkit.genai.prompt.GenerativeModel
 import com.google.mlkit.genai.prompt.SystemInstruction
@@ -43,7 +44,7 @@ object StayOddsOnDeviceAI {
           }
           FeatureStatus.DOWNLOADING -> done(mapOf("available" to false, "engine" to "gemini-nano", "reason" to "downloading"))
           // N77 (Oliver 9 Dec, Pixel 11 Pro Fold): say what Google actually reported, not just "device"
-          else -> done(mapOf("available" to false, "engine" to "gemini-nano", "reason" to "device (status $st)"))
+          else -> done(mapOf("available" to false, "engine" to "gemini-nano", "reason" to "device (status ${if (st == FeatureStatus.UNAVAILABLE) "UNAVAILABLE" else st.toString()})"))
         }
       } catch (e: Throwable) {
         done(mapOf("available" to false, "engine" to "gemini-nano", "reason" to "device (${describe(e)})"))
@@ -95,11 +96,8 @@ object StayOddsOnDeviceAI {
 
   /** The error's type, Google's error code when it has one, and the message and cause, so the in-app test shows the real reason. */
   private fun describe(e: Throwable): String {
-    val code = try {
-      e.javaClass.methods.firstOrNull { it.name == "getErrorCode" && it.parameterCount == 0 }?.invoke(e)?.toString()
-    } catch (x: Throwable) {
-      null
-    }
+    // N80: read Google's code directly (looking the method up by name failed once R8 renamed it)
+    val code = (e as? GenAiException)?.errorCode?.toString()
     val cause = e.cause?.let { c -> "; cause ${c.javaClass.simpleName}: ${c.message ?: ""}" } ?: ""
     return "${e.javaClass.simpleName}${if (code != null) " (code $code)" else ""}: ${e.message ?: "no message"}$cause".take(400)
   }

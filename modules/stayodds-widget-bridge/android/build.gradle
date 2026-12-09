@@ -11,6 +11,8 @@ android {
   defaultConfig {
     versionCode 1
     versionName '1.0.0'
+    // N80: keep ML Kit GenAI whole in the shrunk release build
+    consumerProguardFiles 'consumer-rules.pro'
   }
 }
 
