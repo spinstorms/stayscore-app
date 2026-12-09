@@ -45,6 +45,9 @@ export default function TabsLayout() {
   const renderTabBar = useCallback(
     (props: any) => (
       <FloatingTabBar
+        // Oliver 9 Dec (Pixel Fold): folding the phone switched the rail to the bottom bar but left its icons and labels
+        // blank; a fresh bar for each shape starts clean
+        key={isSplitScreen ? 'rail' : 'bar'}
         state={props.state}
         tabs={labelled}
         rail={isSplitScreen}

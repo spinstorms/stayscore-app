@@ -324,3 +324,4 @@ Remove rating dates
 2026-12-09T18:47:37Z OTA: sharp Siri Sala logo; Legacy Yen Tu shows the MGallery logo
 2026-12-09T18:52:25Z OTA: Android Ask StayOdds and Compare picker headers sit below the status bar
 2026-12-09T19:03:27Z OTA: hotel page shows Check Live Prices once (Fold showed it twice)
+Folding a Pixel Fold no longer leaves the bottom tab bar blank (it rebuilds itself when it changes from the side rail to the bottom bar)
