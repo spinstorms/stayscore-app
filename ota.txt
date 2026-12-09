@@ -316,3 +316,4 @@ Remove rating dates
 2026-12-09T15:30:05Z OTA: tap-to-test the AI on the guide's AI page
 2026-12-09T15:39:02Z OTA: Home content sits closer to the Android rail
 2026-12-09T16:02:58Z OTA: widget critics/guests label in plain words
+2026-12-09T17:39:45Z OTA: AI on this phone card with a Test button on Home
