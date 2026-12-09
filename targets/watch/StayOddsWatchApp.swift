@@ -117,8 +117,8 @@ struct HotelScoreWatchView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 8) {
-        // N79: the hotel's photo (else its country's) with its logo, instead of text on black
-        if let img = WatchThumb.picture(imageKey: hotel.imageKey, regionKey: hotel.regionKey) {
+        // N79: the hotel's own photo with its logo; never its country's (Westminster over Fairmont Windsor Park looked wrong)
+        if let img = WatchThumb.picture(imageKey: hotel.imageKey, regionKey: nil) {
           Color.clear.frame(height: 78)
             .overlay(Image(uiImage: img).resizable().aspectRatio(contentMode: .fill))
             .overlay(alignment: .bottomLeading) {
@@ -150,9 +150,12 @@ struct HotelScoreWatchView: View {
             Text(hotel.guestScore.map { "\($0)%" } ?? "—").font(.system(size: 16, weight: .black))
           }
           Spacer()
-          VStack(alignment: .trailing) {
-            Text("CRITICS").font(.system(size: 9, weight: .heavy)).foregroundStyle(.secondary)
-            Text(hotel.criticScore.map { "\($0)%" } ?? "—").font(.system(size: 16, weight: .black))
+          // N79: no bare dash when a hotel has no critics' score yet
+          if let critics = hotel.criticScore {
+            VStack(alignment: .trailing) {
+              Text("CRITICS").font(.system(size: 9, weight: .heavy)).foregroundStyle(.secondary)
+              Text("\(critics)%").font(.system(size: 16, weight: .black))
+            }
           }
         }
         if let ours = hotel.ourStay {
@@ -515,13 +518,15 @@ struct FlightsWatchView: View {
               VStack(alignment: .leading, spacing: 4) {
                 HStack {
                   if let logo = SharedArtwork.logo(fl.airlineLogoKey) {
-                    Image(uiImage: logo).resizable().scaledToFit().frame(height: 13)
+                    // N79: wide logos (Singapore Airlines) capped so "SQ 949" stays on one line
+                    Image(uiImage: logo).resizable().scaledToFit().frame(maxWidth: 58, maxHeight: 13)
                       .padding(.horizontal, 5).padding(.vertical, 3).background(Capsule().fill(Color.white))
                   } else {
                     Image(systemName: fl.symbolName).foregroundStyle(apricot)
                   }
                   Text(fl.flightCode)
                     .font(.system(size: 14, weight: .black))
+                    .lineLimit(1).minimumScaleFactor(0.8).layoutPriority(1)
                   Spacer()
                   if let dur = fl.duration {
                     Text(dur)
