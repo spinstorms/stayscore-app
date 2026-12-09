@@ -1,0 +1,128 @@
+/**
+ * Ask StayOdds: describe the stay in your own words ("quiet adults-only beach hotel in Bali that guests rate above
+ * critics"). On-device AI turns it into filters, the app picks matching hotels from its own data and ranks them by
+ * real scores, then the AI adds one line on why each fits. Nothing leaves the phone and no figure is invented.
+ */
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { resolveHotelPhotoSource } from '../lib/bundledMedia';
+import { lightImpact } from '../lib/haptics';
+import { t } from '../lib/i18n';
+import { applyFilters, queryToFilters, whyEachFits } from '../lib/onDeviceAI';
+import { computeStayOdds } from '../lib/scoring';
+import { useStayOdds } from '../lib/store';
+import { Text } from '../lib/TText';
+import { useThemeColors } from '../lib/theme';
+import type { Hotel } from '../lib/types';
+import { BrandPlate } from './BrandPlate';
+import { Image } from './SafeImage';
+
+export function AskStayOdds({ query, visible, onClose }: { query: string; visible: boolean; onClose: () => void }) {
+  const { hotels } = useStayOdds();
+  const { colors } = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const [state, setState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
+  const [results, setResults] = useState<Hotel[]>([]);
+  const [why, setWhy] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!visible || !query.trim()) return;
+    let live = true;
+    setState('busy');
+    setResults([]);
+    setWhy({});
+    (async () => {
+      try {
+        const f = await queryToFilters(query);
+        let list = applyFilters(hotels, f, 8);
+        // nothing matched every word: keep the place and loosen the features
+        if (!list.length && (f.keywords || []).length) list = applyFilters(hotels, { ...f, keywords: [] }, 8);
+        if (!live) return;
+        setResults(list);
+        setState('done');
+        const w = await whyEachFits(query, list).catch(() => ({}));
+        if (live) setWhy(w);
+      } catch {
+        if (live) setState('error');
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [visible, query, hotels]);
+
+  const ink = colors.inkPrimary;
+  const sub = colors.inkMuted;
+  const bg = colors.bgCanvas;
+  const card = colors.bgWhite;
+  const border = colors.border;
+
+  return (
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: bg, paddingTop: 16, paddingBottom: insets.bottom }}>
+        <View style={s.head}>
+          <Ionicons name="sparkles" size={20} color="#C2410C" />
+          <Text style={[s.title, { color: ink }]}>{t('Ask StayOdds')}</Text>
+          <Pressable onPress={onClose} hitSlop={12} accessibilityLabel={t('Close')}>
+            <Ionicons name="close-circle" size={28} color={sub} />
+          </Pressable>
+        </View>
+        <Text style={[s.query, { color: sub }]} numberOfLines={3}>
+          “{query.trim()}”
+        </Text>
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+          {state === 'busy' ? <ActivityIndicator color="#C2410C" style={{ marginTop: 30 }} /> : null}
+          {state === 'error' ? <Text style={[s.empty, { color: sub }]}>{t('Couldn’t answer that just now. Please try again.')}</Text> : null}
+          {state === 'done' && !results.length ? <Text style={[s.empty, { color: sub }]}>{t('No StayOdds hotels match that yet. Try fewer details.')}</Text> : null}
+          {results.map((h) => {
+            const o = computeStayOdds(h);
+            return (
+              <Pressable
+                key={h.id}
+                onPress={() => {
+                  lightImpact();
+                  onClose();
+                  router.push({ pathname: '/hotel/[id]', params: { id: h.id } });
+                }}
+                style={[s.card, { backgroundColor: card, borderColor: border }]}
+              >
+                <Image source={resolveHotelPhotoSource(h.id, h.thumbnail) as any} style={s.photo} contentFit="cover" />
+                <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <BrandPlate brand={h.brand} hotelId={h.id} height={14} maxWidth={64} />
+                    <Text style={[s.name, { color: ink }]} numberOfLines={2}>
+                      {h.name}
+                    </Text>
+                  </View>
+                  <Text style={[s.loc, { color: sub }]} numberOfLines={1}>
+                    {[h.location, h.country].filter(Boolean).join(', ')}
+                    {o.overallIndex != null ? `  ·  ${Math.round(o.overallIndex)}%` : ''}
+                  </Text>
+                  {why[h.id] ? <Text style={[s.why, { color: ink }]}>{why[h.id]}</Text> : null}
+                </View>
+              </Pressable>
+            );
+          })}
+          {state === 'done' && results.length ? <Text style={[s.note, { color: sub }]}>{t('Picked and ranked from StayOdds scores. Written on your phone.')}</Text> : null}
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+}
+
+const s = StyleSheet.create({
+  head: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 },
+  title: { flex: 1, fontSize: 22, fontWeight: '800' },
+  query: { fontSize: 16, fontStyle: 'italic', paddingHorizontal: 16, marginTop: 6 },
+  card: { flexDirection: 'row', gap: 12, borderWidth: 1, borderRadius: 16, padding: 10 },
+  photo: { width: 96, height: 96, borderRadius: 12 },
+  name: { flex: 1, fontSize: 17, fontWeight: '700' },
+  loc: { fontSize: 14 },
+  why: { fontSize: 15, lineHeight: 20, marginTop: 2 },
+  empty: { fontSize: 16, textAlign: 'center', marginTop: 30 },
+  note: { fontSize: 12, textAlign: 'center', marginTop: 4 },
+});

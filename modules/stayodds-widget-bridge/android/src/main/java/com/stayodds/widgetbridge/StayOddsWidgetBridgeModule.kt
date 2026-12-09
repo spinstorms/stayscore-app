@@ -226,6 +226,17 @@ class StayOddsWidgetBridgeModule : Module() {
       true
     }
 
+    // on-device Gemini Nano (N69): free, private, only on phones with AICore (Pixel 9/10, Galaxy S26 and others)
+    AsyncFunction("aiStatus") { promise: Promise ->
+      StayOddsOnDeviceAI.status { promise.resolve(it) }
+    }
+
+    AsyncFunction("aiGenerate") { instructions: String, prompt: String, maxTokens: Int, temperature: Double, promise: Promise ->
+      StayOddsOnDeviceAI.generate(instructions, prompt, maxTokens, temperature) { text, err ->
+        if (text != null) promise.resolve(text) else promise.reject("ERR_AI", err ?: "failed", null)
+      }
+    }
+
     AsyncFunction("requestReview") { ->
       val activity = appContext.currentActivity ?: return@AsyncFunction false
       val manager = ReviewManagerFactory.create(activity)

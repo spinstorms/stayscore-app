@@ -44,6 +44,7 @@ import { PhotoViewerModal } from './PhotoViewerModal';
 import { getTripadvisor } from '../lib/tripadvisor';
 import { dkTone } from '../lib/appearance';
 import { noteGoodMoment } from '../lib/nearby';
+import { AIInsightCard } from './AIInsightCard';
 
 const formatTaDate = (d: string) => {
   const x = new Date(d);
@@ -991,6 +992,8 @@ export function HotelDetailContent({
           {hotel.watchOut ? <TakeawayRow c={secC} icon="alert-circle-outline" color="#B45309" title={t('Know before you book')} text={t(hotel.watchOut)} last /> : null}
         </Group>
       ) : null}
+      {/* On-device AI (Apple Intelligence / Gemini Nano) + Rate Scout (live prices across six weeks) */}
+      <AIInsightCard hotel={hotel} c={secC} />
       {/* Quick Decision Grid: Price, Best Months, Room Tip, Drinking Water, Dining & Status */}
       <View style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
         <Text style={[styles.sectionEyebrow, { color: sc.deep }]}>AT A GLANCE</Text>

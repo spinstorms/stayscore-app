@@ -11,6 +11,6 @@ Pod::Spec.new do |s|
 
   s.dependency 'ExpoModulesCore'
   s.frameworks = 'WidgetKit', 'WatchConnectivity', 'CoreLocation', 'UserNotifications', 'StoreKit', 'Security'
-  s.weak_frameworks = 'ActivityKit', 'CoreSpotlight', 'AppIntents', 'UniformTypeIdentifiers'
+  s.weak_frameworks = 'ActivityKit', 'CoreSpotlight', 'AppIntents', 'UniformTypeIdentifiers', 'FoundationModels'
   s.source_files = 'ios/**/*.{h,m,mm,swift}'
 end

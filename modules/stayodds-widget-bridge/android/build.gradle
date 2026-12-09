@@ -20,4 +20,6 @@ dependencies {
   implementation 'com.google.android.play:review:2.0.2'
   // geofences for nearby alerts (free, on-device)
   implementation 'com.google.android.gms:play-services-location:21.3.0'
+  // on-device Gemini Nano (ML Kit GenAI Prompt API, free, runs in AICore on the phone)
+  implementation 'com.google.mlkit:genai-prompt:1.0.0'
 }

@@ -1,4 +1,7 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools">
+  <!-- ML Kit GenAI needs Android 8; the app still installs on older phones and simply hides the AI features there -->
+  <uses-sdk tools:overrideLibrary="com.google.mlkit.genai.prompt, com.google.mlkit.genai.common" />
   <application>
     <!-- best odds near you: geofence alerts, and re-adding the geofences after the phone restarts -->
     <receiver

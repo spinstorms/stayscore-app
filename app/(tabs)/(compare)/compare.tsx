@@ -1,3 +1,4 @@
+import { AICompareVerdict } from '../../../components/AIInsightCard';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { Image } from '../../../components/SafeImage';
@@ -1093,6 +1094,11 @@ function CompareScreen() {
           );
         })() : null}
 
+        {hotelA && hotelB ? (
+          <View style={{ marginHorizontal: horizontalPadding }}>
+            <AICompareVerdict a={hotelA} b={hotelB} sc={sc} />
+          </View>
+        ) : null}
         {hotelA && hotelB ? (
           <View style={[styles.genWrap, { marginHorizontal: horizontalPadding }]}>
             {genInsights ? (

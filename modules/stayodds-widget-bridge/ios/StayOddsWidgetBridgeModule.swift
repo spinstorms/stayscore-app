@@ -272,6 +272,16 @@ public class StayOddsWidgetBridgeModule: Module {
       StayOddsNearby.shared.notifyNow(title: title, body: body, url: url) { ok in promise.resolve(ok) }
     }
 
+    // MARK: on-device Apple Intelligence (N68): free, private, iOS 26+ on Apple Intelligence iPhones
+
+    Function("aiStatus") { () -> [String: Any] in
+      StayOddsOnDeviceAI.status()
+    }
+
+    AsyncFunction("aiGenerate") { (instructions: String, prompt: String, maxTokens: Int, temperature: Double) async throws -> String in
+      try await StayOddsOnDeviceAI.generate(instructions: instructions, prompt: prompt, maxTokens: maxTokens, temperature: temperature)
+    }
+
     AsyncFunction("requestReview") { () -> Bool in
       StayOddsNearby.shared.requestReview()
       return true

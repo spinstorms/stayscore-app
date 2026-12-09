@@ -1,0 +1,294 @@
+/**
+ * On-device AI (Dec 2026): Apple Intelligence on iPhone (iOS 26+), Gemini Nano on Android (Pixel 9/10, Galaxy S26
+ * and others). Both are free, private and work offline. Older phones and builds without the native functions (before
+ * N68/N69) get `available: false` and every AI feature stays hidden.
+ *
+ * Rule for every feature: the model only rewords, ranks and explains StayOdds' own data (scores, guest and critic
+ * figures, our stay notes, live prices fetched by the app). It never supplies a number of its own: any figure shown
+ * comes from the data, and the instructions forbid inventing facts.
+ */
+import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
+import { getLanguage, LANGUAGES } from './i18n';
+import { computeStayOdds } from './scoring';
+import type { Hotel } from './types';
+
+type Bridge = {
+  aiStatus?: () => Promise<AIStatus> | AIStatus;
+  aiGenerate?: (instructions: string, prompt: string, maxTokens: number, temperature: number) => Promise<string>;
+};
+
+export type AIStatus = { available: boolean; engine?: 'apple-intelligence' | 'gemini-nano'; reason?: string };
+
+function bridge(): Bridge | null {
+  if (Platform.OS === 'web') return null;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { requireOptionalNativeModule } = require('expo-modules-core');
+    return requireOptionalNativeModule('StayOddsWidgetBridge') as Bridge | null;
+  } catch {
+    return null;
+  }
+}
+
+let cached: AIStatus | null = null;
+let pending: Promise<AIStatus> | null = null;
+
+export async function aiStatus(force = false): Promise<AIStatus> {
+  if (cached && !force && (cached.available || cached.reason !== 'downloading')) return cached;
+  if (pending) return pending;
+  pending = (async () => {
+    const b = bridge();
+    if (!b?.aiStatus || !b.aiGenerate) return { available: false, reason: 'build' } as AIStatus;
+    try {
+      const s = await b.aiStatus();
+      return { available: Boolean(s?.available), engine: s?.engine, reason: s?.reason } as AIStatus;
+    } catch {
+      return { available: false, reason: 'error' } as AIStatus;
+    }
+  })();
+  cached = await pending;
+  pending = null;
+  return cached;
+}
+
+/** Re-checks when the model was still downloading, so the features appear once the phone has it. */
+export function useOnDeviceAI(): AIStatus {
+  const [s, setS] = useState<AIStatus>(cached || { available: false });
+  useEffect(() => {
+    let live = true;
+    void aiStatus().then((r) => live && setS(r));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return s;
+}
+
+/** The name the model should answer in (the app's language). */
+function languageName(): string {
+  const code = getLanguage();
+  const names: Record<string, string> = {
+    en: 'British English', es: 'Spanish', 'pt-BR': 'Brazilian Portuguese', fr: 'French', de: 'German', it: 'Italian',
+    ar: 'Arabic', ja: 'Japanese', id: 'Indonesian', fa: 'Persian', 'zh-Hans': 'Simplified Chinese', ko: 'Korean',
+  };
+  return names[code] || LANGUAGES.find((l) => l.code === code)?.name || 'British English';
+}
+
+const RULES = (extra = '') =>
+  [
+    'You are the StayOdds assistant inside a luxury hotel comparison app.',
+    'Use ONLY the facts given in the prompt. Never add hotels, scores, prices, awards, distances or amenities that are not in the facts.',
+    'If the facts do not answer something, say so briefly. Keep every number exactly as given.',
+    'Hotel and brand names stay exactly as written. Plain, warm, professional tone; no slang, no hype, no emojis.',
+    `Write the answer in ${languageName()}.`,
+    extra,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+export async function generate(instructions: string, prompt: string, maxTokens = 300, temperature = 0.3): Promise<string> {
+  const s = await aiStatus();
+  const b = bridge();
+  if (!s.available || !b?.aiGenerate) throw new Error('AI unavailable');
+  const out = await b.aiGenerate(instructions, prompt.slice(0, 6000), maxTokens, temperature);
+  return String(out || '').trim();
+}
+
+const pct = (v: number | null | undefined) => (typeof v === 'number' && Number.isFinite(v) ? `${Math.round(v)}%` : 'not known');
+
+/** Everything the app knows about a hotel, as plain lines (only real data). */
+export function factSheet(h: Hotel): string {
+  const o = computeStayOdds(h);
+  const g = h.verifiedGuest?.licensed;
+  const lines = [
+    `Hotel: ${h.name} (id ${h.id})`,
+    `Where: ${[h.location, h.country].filter(Boolean).join(', ')}${h.region ? ` · region ${h.region}` : ''}`,
+    h.brand ? `Brand: ${h.brand}` : '',
+    `StayOdds score: ${pct(o.overallIndex)}`,
+    `Critics score: ${pct(o.critic100)}`,
+    `Guests score: ${pct(o.guest100)}${g?.reviewCount ? ` from ${g.reviewCount} reviews` : ''}`,
+    o.firstHand ? `Our own stay score: ${pct(o.ours100)} (we stayed and filmed it)` : 'We have not stayed here ourselves.',
+    o.founderVsMarketLabel ? `StayOdds Gap: ${o.founderVsMarketLabel}` : '',
+    h.priceRange ? `Price from: ${h.priceRange}` : '',
+    h.verdict ? `Verdict: ${h.verdict}` : '',
+    h.standout ? `Why people love it: ${h.standout}` : '',
+    h.watchOut ? `Know before you book: ${h.watchOut}` : '',
+    h.whereWeDiffer ? `Where we differ from other reviews: ${h.whereWeDiffer}` : '',
+    h.keyFacts?.beachOrReef ? `Beach or reef: ${h.keyFacts.beachOrReef}` : '',
+    h.keyFacts?.poolHeating ? `Pool: ${h.keyFacts.poolHeating}` : '',
+    h.keyFacts?.transferLogistics ? `Getting there: ${h.keyFacts.transferLogistics}` : '',
+    h.keyFacts?.renovationYear ? `Last renovated: ${h.keyFacts.renovationYear}` : '',
+    (h.officialAwards || []).length ? `Awards: ${(h.officialAwards || []).map((a: any) => a.name || a.title || a.award).filter(Boolean).slice(0, 5).join('; ')}` : '',
+    (h.redFlags || []).length ? `Red flags: ${(h.redFlags || []).slice(0, 4).join('; ')}` : '',
+    h.propertyStatus?.operatingStatus ? `Status: ${h.propertyStatus.operatingStatus}` : '',
+  ];
+  return lines.filter(Boolean).join('\n');
+}
+
+/** "Is it right for me?": three short bullets for who is travelling, from the hotel's own data. */
+export async function rightForMe(h: Hotel, who: string): Promise<string> {
+  return generate(
+    RULES('Answer with exactly three short bullet points starting with "• ", then one short line starting with "Bottom line:".'),
+    `Traveller: ${who}\nIs this hotel a good fit for them? Weigh what matters to this traveller.\n\nFACTS\n${factSheet(h)}`,
+    260
+  );
+}
+
+/** A free question about one hotel, answered only from its facts. */
+export async function askAboutHotel(h: Hotel, question: string): Promise<string> {
+  return generate(RULES('Answer in at most four sentences.'), `Question: ${question.slice(0, 300)}\n\nFACTS\n${factSheet(h)}`, 260);
+}
+
+/** Head-to-head: why one wins, in plain words, from both fact sheets. */
+export async function whyAbeatsB(a: Hotel, b: Hotel, who?: string): Promise<string> {
+  return generate(
+    RULES('Write at most five sentences. Name the winner for this traveller in the first sentence, then the trade-offs. Use the scores exactly as given.'),
+    `${who ? `Traveller: ${who}\n` : ''}Compare these two hotels.\n\nHOTEL A\n${factSheet(a)}\n\nHOTEL B\n${factSheet(b)}`,
+    320
+  );
+}
+
+// ---------- Ask StayOdds: plain-language search over the app's own hotels ----------
+
+export type AskFilters = {
+  place?: string;
+  country?: string;
+  brand?: string;
+  keywords?: string[];
+  firstHandOnly?: boolean;
+  guestsAboveCritics?: boolean;
+  sort?: 'score' | 'guests' | 'critics' | 'ours' | 'gap';
+};
+
+function parseJson<T>(raw: string): T | null {
+  const m = raw.match(/\{[\s\S]*\}|\[[\s\S]*\]/);
+  if (!m) return null;
+  try {
+    return JSON.parse(m[0]) as T;
+  } catch {
+    return null;
+  }
+}
+
+/** Step 1: the model turns the request into filters (JSON only). Always answers in English keys. */
+export async function queryToFilters(query: string): Promise<AskFilters> {
+  const raw = await generate(
+    [
+      'Convert a hotel search request into JSON filters. Reply with JSON only, no other text.',
+      'Keys (all optional): place (city, island or area, in English), country (in English), brand,',
+      'keywords (up to 6 short English words for features such as "adults-only", "overwater", "ski", "beach", "family", "spa", "infinity pool", "quiet", "safari"),',
+      'firstHandOnly (true if they want hotels StayOdds stayed in or filmed), guestsAboveCritics (true if they want hotels guests rate above critics),',
+      'sort: one of "score","guests","critics","ours","gap".',
+      'The request may be in any language; output English values.',
+    ].join(' '),
+    query.slice(0, 400),
+    160,
+    0.1
+  );
+  const f = parseJson<AskFilters>(raw) || {};
+  if (f.keywords && !Array.isArray(f.keywords)) f.keywords = [];
+  return f;
+}
+
+const norm = (s?: string | null) =>
+  (s || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '');
+
+/** Step 2: filter and rank locally (real data only). */
+export function applyFilters(hotels: Hotel[], f: AskFilters, limit = 8): Hotel[] {
+  const place = norm(f.place);
+  const country = norm(f.country);
+  const brand = norm(f.brand);
+  const kws = (f.keywords || []).map(norm).filter(Boolean).slice(0, 6);
+  const scored = hotels
+    .filter((h) => !h.propertyStatus?.operatingStatus || !/closed/i.test(h.propertyStatus.operatingStatus))
+    .map((h) => {
+      const o = computeStayOdds(h);
+      const where = norm(`${h.location} ${h.country} ${h.region} ${h.name}`);
+      if (place && !where.includes(place)) return null;
+      if (country && !norm(`${h.country} ${h.location}`).includes(country)) return null;
+      if (brand && !norm(`${h.brand} ${h.name}`).includes(brand)) return null;
+      if (f.firstHandOnly && !o.firstHand) return null;
+      if (f.guestsAboveCritics && !(o.guest100 != null && o.critic100 != null && o.guest100 > o.critic100)) return null;
+      const text = norm(`${h.name} ${h.verdict} ${h.standout} ${h.watchOut} ${h.whereWeDiffer} ${JSON.stringify(h.keyFacts || {})}`);
+      const hits = kws.filter((k) => text.includes(k)).length;
+      if (kws.length && hits === 0) return null;
+      const base =
+        f.sort === 'guests' ? o.guest100 : f.sort === 'critics' ? o.critic100 : f.sort === 'ours' ? o.ours100 : f.sort === 'gap' ? (o.guest100 ?? 0) - (o.critic100 ?? 0) : o.overallIndex;
+      return { h, rank: hits * 100 + (base ?? 0) };
+    })
+    .filter(Boolean) as { h: Hotel; rank: number }[];
+  return scored.sort((a, b) => b.rank - a.rank).slice(0, limit).map((x) => x.h);
+}
+
+/** Step 3: one short "why it fits" line per result, from each hotel's facts. Missing lines are simply left out. */
+export async function whyEachFits(query: string, hotels: Hotel[]): Promise<Record<string, string>> {
+  if (!hotels.length) return {};
+  const sheets = hotels.slice(0, 6).map((h) => factSheet(h)).join('\n---\n');
+  const raw = await generate(
+    RULES('Reply with JSON only: an array of {"id": "<hotel id>", "why": "<one sentence, max 20 words>"} for each hotel, in the same order.'),
+    `Request: ${query.slice(0, 300)}\nSay why each hotel fits the request, using only its facts.\n\n${sheets}`,
+    420,
+    0.2
+  );
+  const arr = parseJson<{ id: string; why: string }[]>(raw) || [];
+  const out: Record<string, string> = {};
+  for (const x of arr) if (x?.id && x?.why && hotels.some((h) => h.id === x.id)) out[x.id] = String(x.why).slice(0, 200);
+  return out;
+}
+
+// ---------- Rate Scout: checks live prices across several dates, then explains the cheapest ----------
+
+export type ScoutWindow = { checkIn: string; checkOut: string; total: number; perNight: number; currency: string };
+
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+
+/** Candidate stays of `nights` nights starting each week from `from`, at most `count` of them. */
+export function scoutWindows(from: Date, nights: number, count = 6, weekday?: number): { checkIn: string; checkOut: string }[] {
+  const out: { checkIn: string; checkOut: string }[] = [];
+  const d = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate()));
+  if (weekday != null) while (d.getUTCDay() !== weekday) d.setUTCDate(d.getUTCDate() + 1);
+  for (let i = 0; i < count; i++) {
+    const a = new Date(d);
+    a.setUTCDate(a.getUTCDate() + i * 7);
+    const b = new Date(a);
+    b.setUTCDate(b.getUTCDate() + nights);
+    out.push({ checkIn: iso(a), checkOut: iso(b) });
+  }
+  return out;
+}
+
+/**
+ * Looks up the live price for each window (the app's existing free rate lookup, max 8 calls), returns the real
+ * prices sorted cheapest first. The AI only writes the sentence around them, when available.
+ */
+export async function rateScout(
+  h: Hotel,
+  windows: { checkIn: string; checkOut: string }[],
+  currency: string,
+  adults = 2
+): Promise<{ results: ScoutWindow[]; summary?: string }> {
+  if (!h.nuiteeHotelId) return { results: [] };
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { fetchLiveStopRate } = require('./tripExport') as typeof import('./tripExport');
+  const results: ScoutWindow[] = [];
+  for (const w of windows.slice(0, 8)) {
+    const r = await fetchLiveStopRate(h.nuiteeHotelId, w.checkIn, w.checkOut, currency as any, adults).catch(() => null);
+    if (r?.total) results.push({ ...w, total: r.total, perNight: r.perNight, currency });
+  }
+  results.sort((a, b) => a.total - b.total);
+  let summary: string | undefined;
+  if (results.length >= 2 && (await aiStatus()).available) {
+    const rows = results.map((r) => `${r.checkIn} to ${r.checkOut}: ${r.currency} ${r.total} total (${r.currency} ${r.perNight} a night)`).join('\n');
+    summary = await generate(
+      RULES('Two sentences at most. Mention the cheapest dates and how much they save against the dearest, using the figures exactly.'),
+      `Live prices just checked for ${h.name}:\n${rows}`,
+      160,
+      0.2
+    ).catch(() => undefined);
+  }
+  return { results, summary };
+}

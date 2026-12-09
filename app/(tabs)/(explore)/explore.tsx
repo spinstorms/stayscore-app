@@ -39,6 +39,8 @@ import { Colors, Fonts, useThemeColors } from '../../../lib/theme';
 import type { Hotel } from '../../../lib/types';
 import { suggestSearches } from '../../../lib/searchSuggest';
 import { SearchSuggestions } from '../../../components/SearchSuggestions';
+import { AskStayOdds } from '../../../components/AskStayOdds';
+import { useOnDeviceAI } from '../../../lib/onDeviceAI';
 import { dkTone } from '../../../lib/appearance';
 
 type Scope = 'all' | 'visited' | 'world' | 'saved';
@@ -91,6 +93,10 @@ export function StayOddsHomeScreen() {
     }
   }, [params.q]);
   const [searchFocused, setSearchFocused] = useState(false);
+  // Ask StayOdds (on-device AI): a sentence in the search box becomes a ranked list of real StayOdds hotels
+  const ai = useOnDeviceAI();
+  const [askOpen, setAskOpen] = useState(false);
+  const askable = ai.available && search.trim().split(/\s+/).length >= 3;
   const [requestOpen, setRequestOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sharedShortlistToast, setSharedShortlistToast] = useState(false);
@@ -877,6 +883,7 @@ export function StayOddsHomeScreen() {
             onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
             onSubmitEditing={() => {
               if (search.trim()) addRecentSearch(search);
+              if (askable) setAskOpen(true);
             }}
             placeholder={t('Search Maldives, Bali, Aman')}
             placeholderTextColor="#8B8176"
@@ -1167,6 +1174,23 @@ export function StayOddsHomeScreen() {
         })()}
       </View>
 
+      {askable ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            lightImpact();
+            setAskOpen(true);
+          }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14, backgroundColor: isDark ? '#2A1A12' : '#FFF1E9', borderWidth: 1, borderColor: isDark ? '#5A2E18' : '#F6C9AE' }}
+        >
+          <Ionicons name="sparkles" size={18} color="#C2410C" />
+          <Text style={{ flex: 1, fontSize: 16, fontWeight: '600', color: isDark ? '#F5E6DC' : '#7A2E0C' }} numberOfLines={2}>
+            {t('Ask StayOdds')}: “{search.trim()}”
+          </Text>
+          <Ionicons name="chevron-forward" size={17} color="#C2410C" />
+        </Pressable>
+      ) : null}
+      <AskStayOdds query={search} visible={askOpen} onClose={() => setAskOpen(false)} />
       {searchFocused && search.trim().length >= 2 && suggestions.length ? (
         <SearchSuggestions
           items={suggestions}
