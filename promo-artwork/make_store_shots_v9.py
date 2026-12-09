@@ -16,7 +16,7 @@ BEZEL = ROOT / "apple-bezels" / "iphone-17-pro-max-cosmic-orange.png"
 ICON = ROOT.parent / "assets" / "images" / "icon.png"
 D5, D9 = ROOT / "real-dec5-sim", ROOT / "real-dec9-sim"
 SHOTS = [  # (file, line 1 in ink, line 2 in orange)
-    (D5 / "iphone-home.png", "Luxury hotels,", "scored honestly."),
+    (D9 / "iphone-home.png", "Luxury hotels,", "scored honestly."),
     (D9 / "iphone-hotel-eiger.png", "One honest score", "for every hotel."),
     (D9 / "iphone-ask.png", "Just ask for", "the stay you want."),
     (D9 / "iphone-rate-scout.png", "Find the cheapest", "nights to go."),
