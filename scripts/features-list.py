@@ -33,23 +33,25 @@ def num(i):
 
 # What the builds people already have contain, checked by running this same check at each build's commit
 # (git worktree, 9 Dec): iPhone TestFlight 1.3.0 (39) = 8a732ae, Android 1.2.0 (6) = 0818eba.
+# 9 Dec, local EAS builds (eas build --local) of 0574643: iPhone 1.3.0 (40) and Android 1.3.0 (7) contain every item up to N75.
 # Anything already in a build is working on the devices: don't "fix" it again, only new items need the next build.
-NOT_IN_IPHONE_39 = {'N65', 'N66', 'N67', 'N68', 'N69', 'N70'}
-NOT_IN_ANDROID_6 = {f'N{i}' for i in range(24, 71)} | {'N56b'}  # N58 was already in it
+NOT_IN_IPHONE_40 = set()  # build 39 lacked N65-N70; build 40 has everything up to N75
+NOT_IN_ANDROID_7 = set()  # build 6 lacked N24-N70 and N56b; build 7 has everything up to N75
+LAST_BUILT = 75  # highest item number in builds 40 / 7; anything above is new
 
 
 def shipped(iid: str, plat: str) -> str:
     n = num(iid)[0]
-    ios = iid not in NOT_IN_IPHONE_39 and n <= 70
-    andr = iid == 'N58' or (iid not in NOT_IN_ANDROID_6 and n <= 70)
+    ios = iid not in NOT_IN_IPHONE_40 and n <= LAST_BUILT
+    andr = iid not in NOT_IN_ANDROID_7 and n <= LAST_BUILT
     if plat.startswith('iPhone') and plat != 'iPhone + Android':
-        return '✓ in iPhone build 39' if ios else '**new**'
+        return '✓ in iPhone build 40' if ios else '**new**'
     if plat == 'Android':
-        return '✓ in Android build 6' if andr else '**new for Android**'
+        return '✓ in Android build 7' if andr else '**new for Android**'
     if ios and andr:
         return '✓ in both builds'
     if ios:
-        return '✓ iPhone build 39 · **new for Android**'
+        return '✓ iPhone build 40 · **new for Android**'
     return '**new**'
 
 
@@ -74,7 +76,7 @@ lines = [
     '',
     f'Made by `scripts/features-list.py` on {datetime.now(timezone.utc).strftime("%d %b %Y, %H:%M")} UTC from `scripts/verify-next-build.py`.',
     '✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.',
-    'Already built? = checked against the exact code of the builds on your devices (iPhone TestFlight 1.3.0 (39), Android 1.2.0 (6)). Items marked ✓ there are working already and must not be redone; only **new** items need the next build.',
+    'Already built? = checked against the exact code of the builds on your devices (iPhone TestFlight 1.3.0 (40), Android internal testing 1.3.0 (7), local builds of 0574643). Items marked ✓ there are working already and must not be redone; only **new** items need the next build.',
     'Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.',
     '',
     f'**{sum(1 for v in status.values() if v == "✓")} of {len(status)} ready**' + ('' if all(v == '✓' for v in status.values()) else ' · items marked ✗ still need code'),
