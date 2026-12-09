@@ -41,6 +41,7 @@ import { openWhatsNew, WelcomeTour } from './WelcomeTour';
 import { openFeedback, openSuggestHotel } from './SupportModals';
 import { FeatureTip } from './FeatureTip';
 import { GuideSheet, openGuide } from './GuideSheet';
+import { AskHomeCard } from './AskHomeCard';
 import { AskStayOdds } from './AskStayOdds';
 import { RateScoutHomeCard, RateScoutTile } from './RateScoutHomeCard';
 import { useOnDeviceAI } from '../lib/onDeviceAI';
@@ -873,7 +874,7 @@ export function TripHome() {
             {/* Collections (overwater villas, safari lodges, ski…): every Home, one slim row (Oliver 6 Dec) */}
             {/* Rate Scout sits under the scores (Oliver, 9 Dec: the scores come first on Home), VIP perks first */}
             {/* phones show Rate Scout as a half tile beside Score of the Day; wide screens keep the card here */}
-            {bigTablet || duoOpen || duoFolded ? <RateScoutHomeCard hotels={hotels} trips={tripCollections} recentIds={recentViewIds} active={focused} onOpenHotel={open} /> : null}
+            {bigTablet || duoOpen || duoFolded ? <RateScoutHomeCard hotels={hotels} trips={tripCollections} recentIds={recentViewIds} active={focused} onOpenHotel={open} side={bigTablet ? <AskHomeCard onAsk={openAsk} /> : undefined} /> : null}
             <CollectionsRow hotels={hotels} fit={bigTablet || duoOpen} />
             {/* Shortcuts as slim chips (Trips, YouTube, Guide, Brands, Insights…): navigation, so the scores stay the focus */}
             <ScrollView

@@ -317,6 +317,65 @@ export function plainFilters(query: string, hotels: Hotel[]): AskFilters {
   return { place: place || undefined, keywords };
 }
 
+/**
+ * The model's filters, tidied so one odd value can't empty the list (Oliver 9 Dec, iPad with Apple Intelligence:
+ * "Cosy ski chalet hotel in the Alps with a spa" and "Luxury city hotel in Tokyo with a view and a great bar" found
+ * nothing, though StayOdds has 32 Tokyo hotels). "Alps" becomes its countries, "Tokyo, Japan" its first part, a brand
+ * no StayOdds hotel carries ("luxury") is dropped, and the stayed-in / guests-above-critics switches stay only when the
+ * request asks for them.
+ */
+export function tidyFilters(f: AskFilters, query: string, hotels: Hotel[]): AskFilters {
+  const q = ` ${norm(query)} `;
+  const out: AskFilters = { ...f };
+  const placeRaw = norm(out.place).trim();
+  if (placeRaw) {
+    const group = Object.entries(PLACE_GROUPS).find(([k]) => placeRaw.includes(k));
+    if (group) {
+      out.place = undefined;
+      out.countries = group[1];
+    } else {
+      out.place = placeRaw.split(',')[0].trim() || undefined;
+    }
+  }
+  const countryRaw = norm(out.country).trim();
+  if (countryRaw) {
+    const group = Object.entries(PLACE_GROUPS).find(([k]) => countryRaw.includes(k));
+    if (group) {
+      out.country = undefined;
+      out.countries = group[1];
+    } else out.country = countryRaw.split(',')[0].trim() || undefined;
+  }
+  if (out.brand) {
+    const b = norm(out.brand).trim();
+    // describing words the model sometimes files as a brand ("Luxury" would keep only Marriott's Luxury Collection)
+    const generic = /^(luxury|luxurious|boutique|five.?star|5.?star|upscale|premium|design|resort|hotel|city|historic|modern)$/;
+    if (generic.test(b) || !hotels.some((h) => norm(`${h.brand} ${h.name}`).includes(b))) out.brand = undefined;
+  }
+  if (out.firstHandOnly && !/(stayed|filmed|visited|first.?hand|been to|your own|you stayed)/.test(q)) out.firstHandOnly = false;
+  if (out.guestsAboveCritics && !/(guest|critic|review)/.test(q)) out.guestsAboveCritics = false;
+  return out;
+}
+
+/**
+ * Ask's search: the model's filters first, then ever looser ones, so a sensible request always finds hotels. Each step
+ * keeps the place when it can: all words, then the place without feature words, then the plain-words reading of the
+ * request, then that place alone.
+ */
+export function askSearch(query: string, hotels: Hotel[], ai: AskFilters | null, limit = 8): Hotel[] {
+  const plain = plainFilters(query, hotels);
+  const steps: AskFilters[] = [];
+  if (ai) {
+    const t = tidyFilters(ai, query, hotels);
+    steps.push(t, { ...t, keywords: [] }, { ...t, keywords: [], brand: undefined, firstHandOnly: false, guestsAboveCritics: false });
+  }
+  steps.push(plain, { ...plain, keywords: [] });
+  for (const f of steps) {
+    const list = applyFilters(hotels, f, limit);
+    if (list.length) return list;
+  }
+  return [];
+}
+
 /** Step 3: one short "why it fits" line per result, from each hotel's facts. Missing lines are simply left out. */
 export async function whyEachFits(query: string, hotels: Hotel[]): Promise<Record<string, string>> {
   await primeMoney();

@@ -7,11 +7,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
-import { applyFilters, plainFilters, queryToFilters, whyEachFits } from '../lib/onDeviceAI';
+import { askSearch, queryToFilters, whyEachFits } from '../lib/onDeviceAI';
 import { computeStayOdds } from '../lib/scoring';
 import { useStayOdds } from '../lib/store';
 import { Text } from '../lib/TText';
@@ -19,6 +19,13 @@ import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
 import { BrandPlate } from './BrandPlate';
 import { Image } from './SafeImage';
+
+
+/** iOS: SafeAreaView (top, sides, bottom) inside the sheet; Android keeps its own padding from the window insets. */
+function SheetBox({ style, children }: { style: any; children: React.ReactNode }) {
+  if (Platform.OS === 'ios') return <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={style}>{children}</SafeAreaView>;
+  return <View style={style}>{children}</View>;
+}
 
 export function AskStayOdds({ query, visible, onClose }: { query: string; visible: boolean; onClose: () => void }) {
   const { hotels } = useStayOdds();
@@ -38,10 +45,9 @@ export function AskStayOdds({ query, visible, onClose }: { query: string; visibl
     (async () => {
       try {
         // the phone's AI turns the sentence into filters; if it can't answer, the plain-words filters still find hotels
-        const f = await queryToFilters(query).catch(() => plainFilters(query, hotels));
-        let list = applyFilters(hotels, f, 8);
-        // nothing matched every word: keep the place and loosen the features
-        if (!list.length && (f.keywords || []).length) list = applyFilters(hotels, { ...f, keywords: [] }, 8);
+        const f = await queryToFilters(query).catch(() => null);
+        // the model's filters first, then looser ones (askSearch), so a sensible request always finds hotels
+        const list = askSearch(query, hotels, f, 8);
         if (!live) return;
         setResults(list);
         setState('done');
@@ -64,7 +70,9 @@ export function AskStayOdds({ query, visible, onClose }: { query: string; visibl
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: bg, paddingTop: Platform.OS === 'android' ? insets.top + 12 : 16, paddingBottom: insets.bottom }}>
+      {/* iOS: a native safe-area box measures what really overlaps this sheet (Oliver 9 Dec, iPad: the close button and
+          the message sat under the time/Wi-Fi pill in the top-right corner); on iPhone's card-style sheet that's nothing */}
+      <SheetBox style={{ flex: 1, backgroundColor: bg, paddingTop: Platform.OS === 'android' ? insets.top + 12 : 16, paddingBottom: Platform.OS === 'android' ? insets.bottom : 0 }}>
         <View style={s.head}>
           <Ionicons name="sparkles" size={20} color="#C2410C" />
           <Text style={[s.title, { color: ink }]}>{t('Ask StayOdds')}</Text>
@@ -110,7 +118,7 @@ export function AskStayOdds({ query, visible, onClose }: { query: string; visibl
           })}
           {state === 'done' && results.length ? <Text style={[s.note, { color: sub }]}>{t('Picked and ranked from StayOdds scores. Written on your phone.')}</Text> : null}
         </ScrollView>
-      </View>
+      </SheetBox>
     </Modal>
   );
 }

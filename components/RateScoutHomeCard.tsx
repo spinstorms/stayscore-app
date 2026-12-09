@@ -101,6 +101,7 @@ export function RateScoutHomeCard({
   recentIds,
   active,
   onOpenHotel,
+  side,
 }: {
   hotels: Hotel[];
   trips: TripCollection[];
@@ -108,6 +109,8 @@ export function RateScoutHomeCard({
   /** only scouts while Home is on screen */
   active: boolean;
   onOpenHotel: (h: Hotel) => void;
+  /** iPad: a card shown beside Rate Scout (Oliver 9 Dec: alone it sat in the middle with empty sides); shown alone when there are no prices */
+  side?: React.ReactNode;
 }) {
   const { pick, res } = useHomeScout(hotels, trips, recentIds, active);
   const { isDark } = useThemeColors();
@@ -121,7 +124,7 @@ export function RateScoutHomeCard({
       }
     : null;
   // nothing to promote when no prices came back: keep Home tidy
-  if (!pick || res.state === 'none' || res.state === 'idle') return null;
+  if (!pick || res.state === 'none' || res.state === 'idle') return side ? <View style={s.sideRow}>{side}</View> : null;
   const h = pick.h;
   const odds = computeStayOdds(h).greatStayOdds;
   const best = res.results?.[0];
@@ -130,8 +133,8 @@ export function RateScoutHomeCard({
   const what = pk ? cleanPerks(pk.rate.perks) : '';
   const photo = resolveHotelPhotoSource(h.id, h.thumbnail);
 
-  return (
-    <View style={[s.card, dk?.card]}>
+  const card = (
+    <View style={[s.card, dk?.card, side ? s.cardBeside : null]}>
       <Pressable onPress={() => onOpenHotel(h)} accessibilityRole="button" accessibilityLabel={`${t('Rate Scout')}: ${h.name}`}>
         <View style={s.hero}>
           {photo ? <ExpoImage source={photo as any} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
@@ -216,9 +219,18 @@ export function RateScoutHomeCard({
       </View>
     </View>
   );
+  if (!side) return card;
+  return (
+    <View style={s.sideRow}>
+      <View style={{ flex: 1.35, minWidth: 0 }}>{card}</View>
+      {side}
+    </View>
+  );
 }
 
 const s = StyleSheet.create({
+  cardBeside: { marginTop: 0, marginBottom: 0, maxWidth: '100%', flex: 1 },
+  sideRow: { flexDirection: 'row', alignItems: 'stretch', gap: 16, marginTop: 14, marginBottom: 4 },
   card: { backgroundColor: '#fff', borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: '#EADCCD', marginTop: 14, marginBottom: 4, maxWidth: 720, width: '100%', alignSelf: 'center' },
   hero: { height: 120, justifyContent: 'flex-end', padding: 14, backgroundColor: '#3E6B5A' },
   shade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.28)' },
