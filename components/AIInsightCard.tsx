@@ -13,6 +13,7 @@ import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { getBestMonths } from '../lib/insights';
 import { askAboutHotel, rateScout, rightForMe, scoutWindows, seasonWindows, useOnDeviceAI, type ScoutWindow } from '../lib/onDeviceAI';
+import { userCurrency } from '../lib/deviceCurrency';
 import { cleanPerks, perksIdFor } from '../lib/perksRates';
 import { Text, TextInput } from '../lib/TText';
 import { TRIP_CURRENCIES, type TripCurrencyCode } from '../lib/tripExport';
@@ -21,19 +22,6 @@ import { Group, type SectionColors } from './HotelSections';
 
 const ACCENT = '#C2410C';
 
-function deviceCurrency(): TripCurrencyCode {
-  try {
-    const loc = Intl.NumberFormat().resolvedOptions().locale || 'en-GB';
-    const region = (loc.split('-')[1] || '').toUpperCase();
-    const map: Record<string, TripCurrencyCode> = {
-      GB: 'GBP', US: 'USD', AU: 'AUD', CA: 'CAD', CH: 'CHF', JP: 'JPY', SG: 'SGD', AE: 'AED',
-      DE: 'EUR', FR: 'EUR', IT: 'EUR', ES: 'EUR', PT: 'EUR', NL: 'EUR', IE: 'EUR', AT: 'EUR', BE: 'EUR', GR: 'EUR', FI: 'EUR',
-    };
-    return map[region] || 'GBP';
-  } catch {
-    return 'GBP';
-  }
-}
 
 const sym = (c: string) => TRIP_CURRENCIES.find((x) => x.code === c)?.symbol || `${c} `;
 const fmtDate = (s: string) => {
@@ -78,7 +66,7 @@ export function AIInsightCard({ hotel, c }: { hotel: Hotel; c: SectionColors }) 
     try {
       const start = new Date(Date.now() + 21 * 86400000);
       const wins = range === 'season' ? seasonWindows(start, nights, 8) : scoutWindows(start, nights, 6);
-      const r = await rateScout(hotel, wins, deviceCurrency(), 2, { months: best.months, label: best.shortLabel });
+      const r = await rateScout(hotel, wins, await userCurrency(), 2, { months: best.months, label: best.shortLabel });
       setScout(r);
     } catch {
       setScout({ results: [] });

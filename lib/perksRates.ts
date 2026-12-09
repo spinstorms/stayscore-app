@@ -26,7 +26,8 @@ export function cleanPerks(p: string): string {
     .replace(/\s+-\s*/g, ': ')
     .replace(/\s+/g, ' ')
     .trim();
-  if (!s) return '';
+  // a bare label ("Exclusive Rate", "Special offer") says nothing about the perks themselves
+  if (!s || /^(exclusive|special|member|members|vip|best|preferred)?\s*(rate|offer|package|price)s?$/i.test(s)) return '';
   const lower = s === s.toUpperCase() ? s.toLowerCase() : s;
   return lower.charAt(0).toUpperCase() + lower.slice(1);
 }

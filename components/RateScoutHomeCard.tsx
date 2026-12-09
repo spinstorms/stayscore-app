@@ -12,6 +12,7 @@ import { openExternalUrl } from '../lib/api';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
+import { userCurrency } from '../lib/deviceCurrency';
 import { cleanPerks, perksIdFor } from '../lib/perksRates';
 import { rateScout, scoutWindows, type ScoutWindow } from '../lib/onDeviceAI';
 import { dkTone } from '../lib/appearance';
@@ -19,7 +20,7 @@ import { computeStayOdds } from '../lib/scoring';
 import { useThemeColors } from '../lib/theme';
 import { SHOWCASE_TRIP_ID, type TripCollection } from '../lib/store';
 import { Text } from '../lib/TText';
-import { TRIP_CURRENCIES, type TripCurrencyCode } from '../lib/tripExport';
+import { TRIP_CURRENCIES } from '../lib/tripExport';
 import type { Hotel } from '../lib/types';
 import { BrandPlate } from './BrandPlate';
 import { Image as ExpoImage } from './SafeImage';
@@ -27,15 +28,6 @@ import { Image as ExpoImage } from './SafeImage';
 const ACCENT = '#E8501A';
 const KEY = 'stayodds_scout_home_v1';
 
-function deviceCurrency(): TripCurrencyCode {
-  try {
-    const region = ((Intl.NumberFormat().resolvedOptions().locale || 'en-GB').split('-')[1] || '').toUpperCase();
-    const map: Record<string, TripCurrencyCode> = { GB: 'GBP', US: 'USD', AU: 'AUD', CA: 'CAD', CH: 'CHF', JP: 'JPY', SG: 'SGD', AE: 'AED', DE: 'EUR', FR: 'EUR', IT: 'EUR', ES: 'EUR', PT: 'EUR', NL: 'EUR', IE: 'EUR', AT: 'EUR', BE: 'EUR', GR: 'EUR', FI: 'EUR' };
-    return map[region] || 'GBP';
-  } catch {
-    return 'GBP';
-  }
-}
 const sym = (c: string) => TRIP_CURRENCIES.find((x) => x.code === c)?.symbol || `${c} `;
 const money = (n: number, c: string) => `${sym(c)}${Math.round(n).toLocaleString('en-GB')}`;
 const fmtDate = (s: string) => {
@@ -100,8 +92,8 @@ export function RateScoutHomeCard({
     if (!pick || !active) return;
     let alive = true;
     const day = new Date().toISOString().slice(0, 10);
-    const cur = deviceCurrency();
     (async () => {
+      const cur = await userCurrency();
       try {
         const raw = await AsyncStorage.getItem(KEY);
         const saved = raw ? JSON.parse(raw) : null;

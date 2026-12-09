@@ -36,21 +36,10 @@ import { Colors, useThemeColors } from '../lib/theme';
 import { routes } from '../lib/nav';
 import { t } from '../lib/i18n';
 import { addPriceWatch, removePriceWatch, usePriceWatches, watchKey } from '../lib/priceWatch';
+import { regionCurrency as localeCurrency } from '../lib/deviceCurrency';
 import { fetchPerksRate, perksIdFor, whatahotelUrl, type PerksRate } from '../lib/perksRates';
 
 const CUR: Record<string, string> = { USD: 'US$', EUR: '€', GBP: '£' };
-/** The visitor's currency from the phone's region, when they haven't picked one. */
-function localeCurrency(): TripCurrencyCode {
-  let region = '';
-  try {
-    const loc = Intl.DateTimeFormat().resolvedOptions().locale || '';
-    region = (loc.split(/[-_]/).find((p, i) => i > 0 && /^[A-Z]{2}$/.test(p)) || '').toUpperCase();
-  } catch {}
-  const EURO = ['AT', 'BE', 'CY', 'DE', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PT', 'SI', 'SK'];
-  const MAP: Record<string, TripCurrencyCode> = { GB: 'GBP', US: 'USD', AU: 'AUD', CA: 'CAD', CH: 'CHF', JP: 'JPY', SG: 'SGD', AE: 'AED' };
-  if (EURO.includes(region)) return 'EUR';
-  return MAP[region] || 'GBP';
-}
 
 
 /**
