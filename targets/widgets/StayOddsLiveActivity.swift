@@ -1278,7 +1278,8 @@ private struct HotelJourneyLockScreen: View {
         VStack(alignment: .leading, spacing: 2) {
           HStack(spacing: 6) {
             if let logo = liveLogo(m.a.hotelLogoKey) {
-              BareLogo(image: logo, height: 24).frame(maxWidth: 110, alignment: .leading)
+              // big enough to read as the hotel's own mark over the blurred photo (Oliver 9 Dec: logo + photo)
+              BareLogo(image: logo, height: 32).frame(maxWidth: 140, alignment: .leading)
             } else {
               Image(systemName: stay ? "moon.stars.fill" : "key.fill").font(.system(size: 13, weight: .black)).foregroundStyle(LiveBrand.apricot)
             }
