@@ -21,8 +21,10 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { openExternalUrl } from '../lib/api';
 import {
+  DEFAULT_USD_RATES,
   fetchLiveStopRate,
   getCurrencySymbol,
+  loadTripFxRates,
   TRIP_CURRENCIES,
   type LiveStopRate,
   type TripCurrencyCode,
@@ -61,7 +63,19 @@ async function fetchPerksRate(id: number, name: string, city: string, d: TripDat
     return null;
   }
 }
-const CUR: Record<string, string> = { USD: '$', EUR: '€', GBP: '£' };
+const CUR: Record<string, string> = { USD: 'US$', EUR: '€', GBP: '£' };
+/** The visitor's currency from the phone's region, when they haven't picked one. */
+function localeCurrency(): TripCurrencyCode {
+  let region = '';
+  try {
+    const loc = Intl.DateTimeFormat().resolvedOptions().locale || '';
+    region = (loc.split(/[-_]/).find((p, i) => i > 0 && /^[A-Z]{2}$/.test(p)) || '').toUpperCase();
+  } catch {}
+  const EURO = ['AT', 'BE', 'CY', 'DE', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PT', 'SI', 'SK'];
+  const MAP: Record<string, TripCurrencyCode> = { GB: 'GBP', US: 'USD', AU: 'AUD', CA: 'CAD', CH: 'CHF', JP: 'JPY', SG: 'SGD', AE: 'AED' };
+  if (EURO.includes(region)) return 'EUR';
+  return MAP[region] || 'GBP';
+}
 
 function whatahotelUrl(id: number, d: TripDates): string {
   return `https://www.whatahotel.com/booking/showRates.cfm?hotelID=${id}&guests=${d.adults}&checkIn=${d.checkin}&checkOut=${d.checkout}&referCode=uncharted`;
@@ -151,10 +165,17 @@ export function WhenBox({
   const [currency, setCurrency] = useState<TripCurrencyCode>('GBP');
   const [live, setLive] = useState<{ state: 'idle' | 'loading' | 'none' | 'ok'; rate?: LiveStopRate }>({ state: 'idle' });
 
+  // live ECB rates (free, from Frankfurter) so a perks rate quoted in another currency shows in the visitor's own
+  const [fx, setFx] = useState<Record<TripCurrencyCode, number>>(DEFAULT_USD_RATES);
+  useEffect(() => {
+    loadTripFxRates().then(setFx).catch(() => undefined);
+  }, []);
+
   useEffect(() => {
     AsyncStorage.getItem('stayodds_trip_currency_v1')
       .then((c) => {
         if (c && TRIP_CURRENCIES.some((x) => x.code === c)) setCurrency(c as TripCurrencyCode);
+        else setCurrency(localeCurrency());
       })
       .catch(() => undefined);
   }, []);
@@ -197,6 +218,14 @@ export function WhenBox({
       });
   };
   const money = (n: number) => `${getCurrencySymbol(currency)}${Math.round(n).toLocaleString('en-GB')}`;
+  // perks rate: in the visitor's currency (approximate, live ECB rate) with what WhataHotel! actually charges kept small
+  const perksPrice = (r: PerksRate): { main: string; charged: string } => {
+    const from = r.currency as TripCurrencyCode;
+    const orig = `${CUR[r.currency] || (TRIP_CURRENCIES.some((c) => c.code === from) ? getCurrencySymbol(from) : r.currency + ' ')}${Math.round(r.total).toLocaleString('en-GB')}`;
+    if (from === currency || !(from in fx) || !fx[from]) return { main: orig, charged: '' };
+    const usd = r.total / fx[from];
+    return { main: `≈${money(usd * (fx[currency] || 1))}`, charged: orig };
+  };
   // our own hotel page can't take a booking, so search Booking.com for the hotel on these dates instead
   const perksId: number | undefined = hotelId ? (WHATAHOTEL_IDS as Record<string, number>)[hotelId] : undefined;
   const [perks, setPerks] = useState<{ state: 'idle' | 'loading' | 'ok' | 'none'; rate?: PerksRate | null }>({ state: 'idle' });
@@ -296,7 +325,7 @@ export function WhenBox({
             <Text style={styles.btnPerksText}>
               <Ionicons name="gift-outline" size={15} color="#FFFFFF" />{' '}
               {perks.state === 'ok' && perks.rate
-                ? `${t('Book VIP perks rate')} · ${CUR[perks.rate.currency] || perks.rate.currency + ' '}${Math.round(perks.rate.total).toLocaleString('en-GB')}`
+                ? `${t('Book VIP perks rate')} · ${perksPrice(perks.rate).main}`
                 : t('Book VIP perks rate')}{' '}↗
             </Text>
           </Pressable>
@@ -307,6 +336,7 @@ export function WhenBox({
               {`${picked ? t('Total for your dates') : `${t('Total for')} ${shortDate(dates.checkin)}–${shortDate(dates.checkout)}`} · ${perks.rate.room}`}
               {perks.rate.perks ? `\n${t('Includes')}: ${perks.rate.perks.replace(/(WhataHotel!\s*)+/g, 'WhataHotel! ').trim()}` : ''}
               {perks.rate.cancelBy ? `\n${t('Free cancellation until')} ${shortDate(perks.rate.cancelBy)}` : ''}
+              {perksPrice(perks.rate).charged ? `\n${t('Charged by WhataHotel! as')} ${perksPrice(perks.rate).charged}` : ''}
             </Text>
           ) : perks.state === 'none' ? (
             <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('No live perks rate came back for these dates. The button still opens WhataHotel! to check.')}</Text>

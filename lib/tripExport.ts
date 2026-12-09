@@ -49,7 +49,7 @@ let fxPromise: Promise<Record<TripCurrencyCode, number>> | null = null;
 export async function loadTripFxRates(): Promise<Record<TripCurrencyCode, number>> {
   if (cachedFxRates) return cachedFxRates;
   if (!fxPromise) {
-    fxPromise = fetch('https://api.frankfurter.app/latest?from=USD&to=GBP,EUR,AUD,CAD,CHF,JPY,SGD')
+    fxPromise = fetch('https://api.frankfurter.dev/v1/latest?from=USD&to=GBP,EUR,AUD,CAD,CHF,JPY,SGD')
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         const next: Record<TripCurrencyCode, number> = { ...DEFAULT_USD_RATES };
