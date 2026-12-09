@@ -91,8 +91,22 @@ export function NextFlightCard({ hotels, trips, onOpen, fill = false }: { hotels
     .map((h) => computeStayOdds(h).greatStayOdds)
     .filter((x): x is number => typeof x === 'number');
   const tripScore = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
-  // the hotel you're flying to (the trip's first stop) as the card's picture
-  const cover = trip ? trip.hotelIds.map((id) => byId.get(id)).find((h): h is Hotel => Boolean(h)) : undefined;
+  // the hotel you're flying to (the trip's first stop) as the card's picture; with no flight yet, the first stop of
+  // the trip Home features, else the best-scored hotel with a photo, so the card is never a plain black box
+  // (Oliver 9 Dec: "that doesn't look good, we need to have something in that box")
+  const home = useHomeTrip(hotels, trips, 0);
+  const fallback = useMemo(() => {
+    if (home.stops[0]) return home.stops[0];
+    let best: Hotel | undefined;
+    let bestScore = -1;
+    for (const h of hotels) {
+      if (!h.thumbnail) continue;
+      const sc = computeStayOdds(h).greatStayOdds ?? 0;
+      if (sc > bestScore) { best = h; bestScore = sc; }
+    }
+    return best;
+  }, [home.stops, hotels]);
+  const cover = (trip ? trip.hotelIds.map((id) => byId.get(id)).find((h): h is Hotel => Boolean(h)) : undefined) ?? (next ? undefined : fallback);
   const days = next ? Math.floor((new Date(next.leg.date + 'T00:00:00').getTime() - new Date(new Date().toDateString()).getTime()) / 86400000) : null;
   const when = days == null ? '' : days <= 0 ? t('TODAY') : days === 1 ? t('TOMORROW') : `${t('IN')} ${days} ${t('DAYS')}`;
   return (
@@ -134,13 +148,28 @@ export function NextFlightCard({ hotels, trips, onOpen, fill = false }: { hotels
           ) : null}
         </>
       ) : (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Ionicons name="airplane" size={22} color="#FF8B5E" />
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '800' }}>{t('No flights yet')}</Text>
-            <Text style={{ color: '#C9BFB3', fontSize: 12.5, marginTop: 2 }}>{t('Add a flight to a trip to see the countdown here.')}</Text>
+        <>
+          <Text style={{ color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 1 }} numberOfLines={1}>
+            {t('YOUR NEXT FLIGHT')}
+          </Text>
+          <Text style={{ color: '#FFFFFF', fontSize: 26, fontWeight: '900', marginTop: 4 }} numberOfLines={2}>
+            {t('Flying somewhere?')}
+          </Text>
+          <Text style={{ color: '#E4DBD0', fontSize: 13.5, fontWeight: '600', marginTop: 4, lineHeight: 19 }} numberOfLines={3}>
+            {t('Add your flight to a trip. The countdown, gate and landing time show here and on your Lock Screen.')}
+          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: '#E8541E', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 9 }}>
+              <Ionicons name="airplane" size={15} color="#FFFFFF" />
+              <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>{t('Add a flight')}</Text>
+            </View>
+            {cover ? (
+              <Text style={{ color: '#C9BFB3', fontSize: 11.5, fontWeight: '700', flexShrink: 1, marginLeft: 10, textAlign: 'right' }} numberOfLines={1}>
+                {cover.name}
+              </Text>
+            ) : null}
           </View>
-        </View>
+        </>
       )}
     </Pressable>
   );

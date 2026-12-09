@@ -28559,5 +28559,57 @@
   "fa": "مرحله بعد",
   "zh-Hans": "下一阶段",
   "ko": "다음 단계"
+ },
+ "YOUR NEXT FLIGHT": {
+  "es": "TU PRÓXIMO VUELO",
+  "pt-BR": "SEU PRÓXIMO VOO",
+  "fr": "VOTRE PROCHAIN VOL",
+  "de": "DEIN NÄCHSTER FLUG",
+  "it": "IL TUO PROSSIMO VOLO",
+  "ar": "رحلتك القادمة",
+  "ja": "次のフライト",
+  "id": "PENERBANGAN BERIKUTNYA",
+  "fa": "پرواز بعدی شما",
+  "zh-Hans": "你的下一个航班",
+  "ko": "다음 항공편"
+ },
+ "Flying somewhere?": {
+  "es": "¿Vas a volar?",
+  "pt-BR": "Vai viajar de avião?",
+  "fr": "Vous prenez l'avion ?",
+  "de": "Fliegst du bald?",
+  "it": "Devi prendere un volo?",
+  "ar": "مسافر قريبًا؟",
+  "ja": "どこかへ飛びますか？",
+  "id": "Mau terbang ke mana?",
+  "fa": "قصد پرواز دارید؟",
+  "zh-Hans": "要出发了吗？",
+  "ko": "어디로 떠나시나요?"
+ },
+ "Add your flight to a trip. The countdown, gate and landing time show here and on your Lock Screen.": {
+  "es": "Añade tu vuelo a un viaje. La cuenta atrás, la puerta y la hora de llegada aparecen aquí y en la pantalla de bloqueo.",
+  "pt-BR": "Adicione seu voo a uma viagem. A contagem, o portão e o horário de chegada aparecem aqui e na tela bloqueada.",
+  "fr": "Ajoutez votre vol à un voyage. Le compte à rebours, la porte et l'heure d'arrivée s'affichent ici et sur l'écran verrouillé.",
+  "de": "Füge deinen Flug einer Reise hinzu. Countdown, Gate und Landezeit erscheinen hier und auf dem Sperrbildschirm.",
+  "it": "Aggiungi il tuo volo a un viaggio. Conto alla rovescia, gate e orario di arrivo compaiono qui e nella schermata di blocco.",
+  "ar": "أضف رحلتك الجوية إلى رحلة. يظهر العد التنازلي والبوابة ووقت الهبوط هنا وعلى شاشة القفل.",
+  "ja": "フライトをトリップに追加すると、カウントダウン、搭乗口、到着時刻がこことロック画面に表示されます。",
+  "id": "Tambahkan penerbangan ke perjalanan. Hitung mundur, gerbang, dan jam mendarat muncul di sini dan di layar kunci.",
+  "fa": "پرواز خود را به سفر اضافه کنید. شمارش معکوس، گیت و زمان فرود اینجا و روی صفحه قفل نمایش داده می‌شود.",
+  "zh-Hans": "把航班加入行程，倒计时、登机口和落地时间会显示在这里和锁屏上。",
+  "ko": "여행에 항공편을 추가하세요. 카운트다운, 탑승구, 도착 시간이 여기와 잠금 화면에 표시됩니다."
+ },
+ "Add a flight": {
+  "es": "Añadir vuelo",
+  "pt-BR": "Adicionar voo",
+  "fr": "Ajouter un vol",
+  "de": "Flug hinzufügen",
+  "it": "Aggiungi volo",
+  "ar": "أضف رحلة",
+  "ja": "フライトを追加",
+  "id": "Tambah penerbangan",
+  "fa": "افزودن پرواز",
+  "zh-Hans": "添加航班",
+  "ko": "항공편 추가"
  }
 }
