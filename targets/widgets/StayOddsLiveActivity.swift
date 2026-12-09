@@ -1451,7 +1451,7 @@ struct StayOddsTripLiveActivity: Widget {
         ? (m.isDelayed ? LiveModel.clock(m.s.departNew ?? m.a.departTime) : m.departClock)
         : LiveModel.clock(m.s.arriveNew ?? m.a.arriveTime)
       let compactTint = m.s.hasStarlink && m.phase == "air" ? LiveBrand.emerald : (m.isFlight ? m.statusColor : LiveBrand.apricot)
-      let showCompactClock = !compactClock.isEmpty && m.phase != "landed" && m.phase != "stay" && m.phase != "boarding"
+      let showCompactClock = m.hasRoute && !compactClock.isEmpty && m.phase != "landed" && m.phase != "stay" && m.phase != "boarding"
       return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
           if cplus {
@@ -1687,14 +1687,17 @@ struct StayOddsTripLiveActivity: Widget {
         // one line: the live countdown, big (the clock time is left of the camera, beside the ring). A frame,
         // because a live timer asks for its widest possible text and would stretch the island edge to edge
         Group {
-          if m.hasRoute { Text(timerInterval: Date()...goal, countsDown: true) } else { StayCountdown(goal: goal, fields: 1) }
+          // N84: within a day (check-in morning) the ticking timer, like the flights; "2 hours" in words ran past the
+          // 60 pt slot and was cut to "? hours" (sim, 9 Dec). Further out, one word ("3 days") still fits.
+          if m.hasRoute || goal.timeIntervalSinceNow < 24 * 60 * 60 { Text(timerInterval: Date()...goal, countsDown: true) }
+          else { StayCountdown(goal: goal, fields: 1) }
         }
         .font(.system(size: 15, weight: .black, design: .rounded))
         .foregroundStyle(.white)
         .monospacedDigit()
         .lineLimit(1).minimumScaleFactor(0.6)
         .multilineTextAlignment(.trailing)
-        .frame(width: m.hasRoute ? 62 : 60, alignment: .trailing)
+        .frame(width: 62, alignment: .trailing)
         }
         }
         } short: {
