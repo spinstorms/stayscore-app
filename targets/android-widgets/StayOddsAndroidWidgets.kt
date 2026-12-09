@@ -5,7 +5,11 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
 import android.net.Uri
 import android.os.Bundle
 import android.util.TypedValue
@@ -86,6 +90,9 @@ internal fun applyCardScale(views: RemoteViews, options: Bundle?) {
   views.setTextViewTextSize(R.id.widget_detail, TypedValue.COMPLEX_UNIT_SP, if (big) 15.5f else if (mid) 13.5f else 12f)
   views.setTextViewTextSize(R.id.widget_eyebrow, TypedValue.COMPLEX_UNIT_SP, if (big) 11.5f else 9.5f)
   views.setTextViewTextSize(R.id.widget_badge, TypedValue.COMPLEX_UNIT_SP, if (big) 24f else 18f)
+  // Oliver, 9 Dec 2026 (Pixel Fold): on 2x2 widgets the label shrank to "…" between the logo and the score
+  val w = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
+  views.setViewVisibility(R.id.widget_eyebrow, if (w in 1..219) View.INVISIBLE else View.VISIBLE)
 }
 
 /**
@@ -100,7 +107,7 @@ internal fun fillHotelRows(context: Context, views: RemoteViews, items: List<JSO
   }
   val h = widgetHeightDp(options)
   val big = h >= 260
-  val rowH = if (big) 46 else 38
+  val rowH = if (big) 52 else 44
   // room under the top row and the title (and anything the caller keeps above the rows)
   val free = h - 28 - 26 - (if (big) 34 else 26) - reserveDp
   val n = maxOf(1, minOf(items.size, 6, free / rowH))
@@ -113,8 +120,9 @@ internal fun fillHotelRows(context: Context, views: RemoteViews, items: List<JSO
     row.setTextViewTextSize(R.id.row_pct, TypedValue.COMPLEX_UNIT_SP, if (big) 15f else 13f)
     val key = item.optString("logoKey")
     val res = if (key.isBlank()) 0 else context.resources.getIdentifier(key, "drawable", context.packageName)
-    if (res != 0) {
-      row.setImageViewResource(R.id.row_logo, res)
+    val rowPlate = if (res != 0) logoPlate(context, res, 15f, 70f) else null
+    if (rowPlate != null) {
+      row.setImageViewBitmap(R.id.row_logo, rowPlate)
       row.setViewVisibility(R.id.row_logo_plate, View.VISIBLE)
     } else {
       row.setViewVisibility(R.id.row_logo_plate, View.GONE)
@@ -132,11 +140,44 @@ internal fun fillHotelRows(context: Context, views: RemoteViews, items: List<JSO
 internal fun jsonList(arr: org.json.JSONArray?): List<JSONObject> =
   if (arr == null) emptyList() else (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
 
+/**
+ * A brand logo on its white plate, drawn here as one bitmap (Oliver, 9 Dec 2026: on the Pixel Fold the plates were
+ * rounded at the top and cut off at the bottom, and tall logos like Capella lost their lower half in the 14dp slot).
+ * The logo is fitted whole inside `heightDp` (at most `maxWidthDp` wide), with even padding and all four corners rounded.
+ */
+internal fun logoPlate(context: Context, res: Int, heightDp: Float, maxWidthDp: Float): Bitmap? {
+  return try {
+    val d = context.resources.displayMetrics.density
+    val src = BitmapFactory.decodeResource(context.resources, res) ?: return null
+    if (src.width <= 0 || src.height <= 0) return null
+    val padX = 7f * d
+    val padY = 4f * d
+    val slotH = heightDp * d
+    var lw = slotH * src.width / src.height
+    var lh = slotH
+    val maxW = maxWidthDp * d
+    if (lw > maxW) {
+      lw = maxW
+      lh = maxW * src.height / src.width
+    }
+    val out = Bitmap.createBitmap((lw + 2 * padX).toInt(), (slotH + 2 * padY).toInt(), Bitmap.Config.ARGB_8888)
+    val c = Canvas(out)
+    val plate = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xF7FFFFFF.toInt() }
+    c.drawRoundRect(RectF(0f, 0f, out.width.toFloat(), out.height.toFloat()), 7f * d, 7f * d, plate)
+    val top = padY + (slotH - lh) / 2f
+    c.drawBitmap(src, null, RectF(padX, top, padX + lw, top + lh), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+    out
+  } catch (e: Throwable) {
+    null
+  }
+}
+
 /** The hotel brand's logo (bundled as res/drawable/logo_<slug>.png, the same key the app sends), else hidden. */
 internal fun applyBrandLogo(views: RemoteViews, context: Context, logoKey: String?) {
   val res = if (logoKey.isNullOrBlank()) 0 else context.resources.getIdentifier(logoKey, "drawable", context.packageName)
-  if (res != 0) {
-    views.setImageViewResource(R.id.widget_brand_logo, res)
+  val plate = if (res != 0) logoPlate(context, res, 18f, 92f) else null
+  if (plate != null) {
+    views.setImageViewBitmap(R.id.widget_brand_logo, plate)
     views.setViewVisibility(R.id.widget_brand_plate, View.VISIBLE)
   } else {
     views.setViewVisibility(R.id.widget_brand_plate, View.GONE)
@@ -148,10 +189,12 @@ internal fun applyFlightLogos(views: RemoteViews, context: Context, leg: JSONObj
   fun res(key: String?): Int = if (key.isNullOrBlank()) 0 else context.resources.getIdentifier(key, "drawable", context.packageName)
   val airline = res(leg?.optString("airlineLogoKey"))
   val maker = res(leg?.optString("aircraftLogoKey"))
-  if (airline != 0) views.setImageViewResource(R.id.widget_airline_logo, airline)
-  views.setViewVisibility(R.id.widget_airline_plate, if (airline != 0) View.VISIBLE else View.GONE)
-  if (maker != 0) views.setImageViewResource(R.id.widget_aircraft_logo, maker)
-  views.setViewVisibility(R.id.widget_aircraft_plate, if (maker != 0) View.VISIBLE else View.GONE)
+  val a = if (airline != 0) logoPlate(context, airline, 18f, 92f) else null
+  if (a != null) views.setImageViewBitmap(R.id.widget_airline_logo, a)
+  views.setViewVisibility(R.id.widget_airline_plate, if (a != null) View.VISIBLE else View.GONE)
+  val m = if (maker != 0) logoPlate(context, maker, 18f, 92f) else null
+  if (m != null) views.setImageViewBitmap(R.id.widget_aircraft_logo, m)
+  views.setViewVisibility(R.id.widget_aircraft_plate, if (m != null) View.VISIBLE else View.GONE)
 }
 
 /** The destination's own bundled photo (res/drawable/region_<key>.jpg, 75 countries and regions; 1.3.0+), else the older artwork. */
@@ -205,12 +248,14 @@ class NearMeWidgetProvider : AppWidgetProvider() {
 
     applyBackdrop(views, context, top?.optString("imageKey"), regionArtFor(context, top?.optString("regionKey"), R.drawable.widget_neutral))
     applyBrandLogo(views, context, top?.optString("logoKey"))
-    views.setTextViewText(R.id.widget_eyebrow, "· BEST NEAR YOU")
+    views.setTextViewText(R.id.widget_eyebrow, "BEST NEAR YOU")
     views.setTextViewText(R.id.widget_title, top?.optString("name")?.takeIf { it.isNotBlank() } ?: "Best odds near you")
     views.setTextViewText(R.id.widget_badge, if (top != null && !top.isNull("stayOdds")) "${top.optInt("stayOdds")}%" else "📍")
     views.setTextViewText(R.id.widget_detail, detail)
     applyCardScale(views, options)
-    val nearRows = expanded && fillHotelRows(context, views, jsonList(list), options, 3200)
+    // the title already names the best hotel: the rows list the next ones, so it isn't shown twice
+    val topName = top?.optString("name").orEmpty()
+    val nearRows = expanded && fillHotelRows(context, views, jsonList(list).filter { it.optString("name") != topName }, options, 3200)
     views.setViewVisibility(R.id.widget_detail, if (nearRows) View.GONE else View.VISIBLE)
     val link = top?.optString("deepLink")?.takeIf { it.isNotBlank() } ?: "stayodds://explore"
     views.setOnClickPendingIntent(R.id.widget_root, deepLinkPendingIntent(context, link, 105))
@@ -325,7 +370,7 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
     applyBackdrop(views, context, trip?.optString("imageKey"), regionArtFor(context, trip?.optString("regionKey"), R.drawable.widget_neutral))
     applyBrandLogo(views, context, trip?.optJSONArray("stops")?.optJSONObject(0)?.optString("logoKey"))
     applyFlightLogos(views, context, nextLeg)
-    views.setTextViewText(R.id.widget_eyebrow, "· TRIP PLANNER")
+    views.setTextViewText(R.id.widget_eyebrow, "TRIP PLANNER")
     views.setTextViewText(R.id.widget_title, title)
     views.setTextViewText(R.id.widget_badge, badge)
     views.setTextViewText(R.id.widget_detail, detail)
@@ -460,7 +505,7 @@ class PinnedHotelWidgetProvider : AppWidgetProvider() {
 
     applyBackdrop(views, context, hotel?.optString("imageKey"), regionArtFor(context, hotel?.optString("regionKey"), R.drawable.widget_neutral))
     applyBrandLogo(views, context, hotel?.optString("logoKey"))
-    views.setTextViewText(R.id.widget_eyebrow, "· SCORECARD")
+    views.setTextViewText(R.id.widget_eyebrow, "SCORECARD")
     views.setTextViewText(R.id.widget_title, name)
     views.setTextViewText(R.id.widget_badge, odds)
     views.setTextViewText(R.id.widget_detail, detail)
@@ -512,7 +557,7 @@ class ShortlistWatchlistWidgetProvider : AppWidgetProvider() {
     val firstSaved = list?.optJSONObject(0)
     applyBackdrop(views, context, firstSaved?.optString("imageKey"), regionArtFor(context, firstSaved?.optString("regionKey"), R.drawable.widget_neutral))
     applyBrandLogo(views, context, firstSaved?.optString("logoKey"))
-    views.setTextViewText(R.id.widget_eyebrow, "· WATCHLIST")
+    views.setTextViewText(R.id.widget_eyebrow, "WATCHLIST")
     views.setTextViewText(R.id.widget_title, "Top Saved Resorts")
     views.setTextViewText(R.id.widget_badge, if (count > 0) "$count" else "VS")
     views.setTextViewText(R.id.widget_detail, lines)
@@ -547,7 +592,7 @@ class LatestFilmedWidgetProvider : AppWidgetProvider() {
     // the film's own hotel photo when it's saved, else the brand colour (no stand-in Bali beach, Oliver 4 Dec)
     val filmId = film?.optString("hotelId")?.takeIf { it.isNotBlank() }
     applyBackdrop(views, context, filmId?.let { "h_" + it.replace(Regex("[^A-Za-z0-9_-]"), "_").take(70) }, R.drawable.widget_neutral)
-    views.setTextViewText(R.id.widget_eyebrow, "· NEW FILM")
+    views.setTextViewText(R.id.widget_eyebrow, "NEW FILM")
     views.setTextViewText(R.id.widget_title, title)
     views.setTextViewText(R.id.widget_badge, odds)
     views.setTextViewText(R.id.widget_detail, "▶ Watch our latest luxury hotel review")
@@ -600,13 +645,13 @@ class DriveHotelWidgetProvider : AppWidgetProvider() {
     val name = stop?.optString("name")?.takeIf { it.isNotBlank() } ?: "Your next hotel"
     applyBackdrop(views, context, stop?.optString("imageKey"), regionArtFor(context, stop?.optString("regionKey"), R.drawable.widget_neutral))
     applyBrandLogo(views, context, stop?.optString("logoKey"))
-    views.setTextViewText(R.id.widget_eyebrow, "· DRIVE TO YOUR HOTEL")
+    views.setTextViewText(R.id.widget_eyebrow, "DRIVE TO YOUR HOTEL")
     views.setTextViewText(R.id.widget_title, name)
     views.setTextViewText(R.id.widget_badge, if (stop != null && !stop.isNull("stayOdds")) "${stop.optInt("stayOdds")}%" else "🚗")
     views.setTextViewText(
       R.id.widget_detail,
       if (stop == null) "Add a hotel to a trip in StayOdds"
-      else listOfNotNull(stop.optString("checkInLabel").takeIf { it.isNotBlank() }?.let { "Check-in $it" }, "Tap to drive there").joinToString(" · ")
+      else listOfNotNull(stop.optString("checkInLabel").takeIf { it.isNotBlank() }?.let { "Check-in $it" }, "Tap to drive there").joinToString("\n")
     )
     val lat = stop?.optDouble("lat", Double.NaN) ?: Double.NaN
     val lng = stop?.optDouble("lng", Double.NaN) ?: Double.NaN

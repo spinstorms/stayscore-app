@@ -250,6 +250,8 @@ export function TripHome() {
   const safe = useSafeAreaInsets();
   const rail = useRailInsets();
   const insets = { ...safe, left: rail.left, right: rail.right };
+  // next to the Android rail the content starts 16dp from the pill (Material 3), not 26 (Oliver, Pixel Fold 9 Dec)
+  const leftPad = rail.left > safe.left ? 10 : horizontalPadding;
   const sideInset = Math.max(insets.left, insets.right);
   const [viewH, setViewH] = useState(height);
   const heroHeight = Math.max(460, viewH);
@@ -666,7 +668,7 @@ export function TripHome() {
           // iOS already insets this ScrollView by the safe area (status bar + the transparent nav bar's height),
           // so adding insets.top again left a ~110pt gap above the wordmark on iPhone (and ~55pt on iPad).
           paddingTop: process.env.EXPO_OS === 'ios' ? (width >= 580 ? 24 : 10) : insets.top + 10,
-          paddingLeft: insets.left + horizontalPadding,
+          paddingLeft: insets.left + leftPad,
           paddingRight: insets.right + horizontalPadding,
           paddingBottom: 6,
           flexDirection: 'row',
@@ -747,7 +749,7 @@ export function TripHome() {
       </View>
 
       <View style={[styles.bodyWrap, { backgroundColor: colors.sand }]} onLayout={(e) => { layoutY.current.wrap = e.nativeEvent.layout.y; }}>
-      <View style={[styles.body, { maxWidth: bigTablet ? 1700 : 1200, paddingLeft: insets.left + horizontalPadding, paddingRight: insets.right + horizontalPadding, paddingTop: 10 }]} onLayout={(e) => { layoutY.current.body = e.nativeEvent.layout.y; }}>
+      <View style={[styles.body, { maxWidth: bigTablet ? 1700 : 1200, paddingLeft: insets.left + leftPad, paddingRight: insets.right + horizontalPadding, paddingTop: 10 }]} onLayout={(e) => { layoutY.current.body = e.nativeEvent.layout.y; }}>
 
         {/* 1. Smart "Where to go" Search Pill (iPad: in the header row instead, Dec 2026) */}
         {headerSearch ? null : searchPill}

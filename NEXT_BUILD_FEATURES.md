@@ -1,11 +1,11 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 09 Dec 2026, 12:32 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 09 Dec 2026, 15:38 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the exact code of the builds on your devices (iPhone TestFlight 1.3.1 (41), Android internal testing 1.3.0 (7), local builds of fe5be9e / 0574643). Items marked ✓ there are working already and must not be redone; only **new** items need the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**73 of 73 ready**
+**74 of 74 ready**
 
 | # | Feature | Platform | Code | Already built? |
 |---|---|---|---|---|
@@ -82,6 +82,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N69 | On-device Gemini Nano (ML Kit GenAI Prompt API 1.0.0) on Android: aiStatus/aiGenerate, minSdk override so Android 7 still installs (Oliver 9 Dec) | Android | ✓ | ✓ in Android build 7 |
 | N70 | Siri / Shortcuts "Ask StayOdds" App Intent (10th App Shortcut, Apple's maximum) opens Ask StayOdds with the spoken request (Oliver 9 Dec) | iPhone | ✓ | ✓ in iPhone build 41 |
 | N75 | iPhone crash fix: expo-image never sets a NaN image position (TestFlight 1.3.0 (39) crash on the pricing screen, 9 Dec); expo-image built from source so the patch is used | Both | ✓ | ✓ in both builds |
+| N76 | Android widgets: logo plates drawn whole with all corners rounded (Capella was cut off), no stray "·" before labels, no "…" label on 2x2, check-in on its own line, no half-clipped row, Near you rows skip the title hotel (Oliver, Pixel Fold 9 Dec) | Android | ✓ | **new for Android** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

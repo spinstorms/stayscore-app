@@ -47,18 +47,12 @@
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:layout_marginStart="8dp"
-    android:background="@drawable/stayodds_widget_logo_plate"
-    android:paddingLeft="5dp"
-    android:paddingTop="2dp"
-    android:paddingRight="5dp"
-    android:paddingBottom="2dp"
     android:visibility="gone">
 
     <ImageView
       android:id="@+id/row_logo"
       android:layout_width="wrap_content"
-      android:layout_height="13dp"
-      android:maxWidth="64dp"
+      android:layout_height="wrap_content"
       android:adjustViewBounds="true"
       android:contentDescription="Hotel brand"
       android:scaleType="fitCenter" />
