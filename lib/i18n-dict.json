@@ -28130,5 +28130,18 @@
   "fa": "در صفحهٔ هتل، ۳ تا ۷ شب انتخاب کنید و «پیدا کردن ارزان‌ترین تاریخ‌ها» را بزنید. Rate Scout قیمت‌های زندهٔ شش هفتهٔ آینده یا کل فصل را از دو منبع بررسی می‌کند: نرخ عادی و نرخ مزایای VIP از WhataHotel! (صبحانه، اعتبار هتل، ارتقا در صورت امکان). ارزان‌تر را نشان می‌دهد، از ارزان‌ترین. هتل سفر شما خودبه‌خود در صفحهٔ اصلی می‌آید. وقتی روبان را دیدید، «رزرو با مزایای VIP» امکانات اضافه را می‌دهد، اغلب با همان قیمت یا کمتر. روی همهٔ گوشی‌ها کار می‌کند.",
   "zh-Hans": "在酒店页面选择 3 到 7 晚，然后点“查找最便宜的日期”。Rate Scout 会从两个来源查询未来六周或整个季节的实时价格：标准价和 WhataHotel! 的 VIP 礼遇价（早餐、酒店消费额度、视情况升级）。显示更便宜的价格，从低到高排列。你行程中的酒店会自动出现在首页。看到丝带标志时，点“含 VIP 礼遇预订”即可获得额外礼遇，价格常常相同甚至更低。所有手机都能用。",
   "ko": "호텔 페이지에서 3~7박을 고르고 가장 저렴한 날짜 찾기를 누르세요. Rate Scout는 앞으로 6주 또는 시즌 전체의 실시간 요금을 두 출처에서 확인합니다: 일반 요금과 WhataHotel! VIP 혜택 요금(조식, 호텔 크레딧, 가능 시 업그레이드). 더 저렴한 요금을 저렴한 순으로 보여 줍니다. 여행 중인 호텔은 홈에 자동으로 나타납니다. 리본이 보이면 VIP 혜택으로 예약을 눌러 혜택을 받으세요. 같은 가격이거나 더 저렴한 경우도 많습니다. 모든 휴대폰에서 작동합니다."
+ },
+ "Perks for this hotel are listed on the WhataHotel! booking page.": {
+  "es": "Las ventajas de este hotel aparecen en la página de reserva de WhataHotel!.",
+  "pt-BR": "As vantagens deste hotel aparecem na página de reserva da WhataHotel!.",
+  "fr": "Les avantages de cet hôtel figurent sur la page de réservation WhataHotel!.",
+  "de": "Die Vorteile dieses Hotels stehen auf der Buchungsseite von WhataHotel!.",
+  "it": "I vantaggi di questo hotel sono indicati nella pagina di prenotazione di WhataHotel!.",
+  "ar": "مزايا هذا الفندق مذكورة في صفحة الحجز على WhataHotel!.",
+  "ja": "このホテルの特典は WhataHotel! の予約ページに記載されています。",
+  "id": "Fasilitas hotel ini tercantum di halaman pemesanan WhataHotel!.",
+  "fa": "مزایای این هتل در صفحهٔ رزرو WhataHotel! آمده است.",
+  "zh-Hans": "该酒店的礼遇列在 WhataHotel! 预订页面上。",
+  "ko": "이 호텔의 혜택은 WhataHotel! 예약 페이지에 나와 있습니다."
  }
 }

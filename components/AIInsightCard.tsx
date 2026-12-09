@@ -195,7 +195,7 @@ export function AIInsightCard({ hotel, c }: { hotel: Hotel; c: SectionColors }) 
                     </Text>
                     {pkCheaper ? <Text style={[s.perksTag]}>{t('Cheapest')}</Text> : null}
                   </View>
-                  {what ? <Text style={[s.perksBody, { color: c.sub }]}>{t('Includes')}: {what}</Text> : null}
+                  <Text style={[s.perksBody, { color: c.sub }]}>{what ? `${t('Includes')}: ${what}` : t('Perks for this hotel are listed on the WhataHotel! booking page.')}</Text>
                   {diff != null ? (
                     <Text style={[s.perksBody, { color: diff <= 0 ? '#0F7A5C' : c.sub, fontWeight: '600' }]}>
                       {diff < 0

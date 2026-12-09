@@ -174,7 +174,7 @@ export function RateScoutHomeCard({
                     {t('VIP perks rate')} · {pk.total != null ? money(pk.total, best.currency) : money(pk.rate.total, pk.rate.currency)}
                   </Text>
                 </View>
-                {what ? <Text style={[s.perksBody, dk?.muted]}>{t('Includes')}: {what}</Text> : null}
+                <Text style={[s.perksBody, dk?.muted]}>{what ? `${t('Includes')}: ${what}` : t('Perks for this hotel are listed on the WhataHotel! booking page.')}</Text>
                 {diff != null ? (
                   <Text style={[s.perksBody, { color: diff <= 0 ? (isDark ? '#4ADE80' : '#0F7A5C') : isDark ? '#B5A89C' : '#6B6058', fontWeight: '600' }]}>
                     {diff < 0
