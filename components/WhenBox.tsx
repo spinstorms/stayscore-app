@@ -43,10 +43,18 @@ async function fetchPerksRate(id: number, name: string, city: string, d: TripDat
   const k = `${id}|${d.checkin}|${d.checkout}|${d.adults}`;
   if (perksCache.has(k)) return perksCache.get(k) ?? null;
   try {
-    const q = `id=${id}&name=${encodeURIComponent(name)}&city=${encodeURIComponent(city)}&checkin=${d.checkin}&checkout=${d.checkout}&adults=${d.adults}`;
-    const res = await fetch(`https://yfupehkygkkccybefuam.supabase.co/functions/v1/whatahotel-rates?${q}`, { headers: { Accept: 'application/json' } });
-    const j = res.ok ? await res.json() : null;
-    const r: PerksRate | null = j?.rates?.[0] && typeof j.rates[0].total === 'number' ? j.rates[0] : null;
+    // WhataHotel! finds hotels by name + a place. The first location part is often a neighbourhood or island, so try the
+    // other parts too (country first) and stop at the first one that returns rates (usually one call).
+    const parts = city.split(',').map((x) => x.trim()).filter(Boolean);
+    const tries = Array.from(new Set(parts.length > 1 ? [...parts.slice(1).reverse(), parts[0]] : parts)).slice(0, 4);
+    let r: PerksRate | null = null;
+    for (const place of tries) {
+      const q = `id=${id}&name=${encodeURIComponent(name)}&city=${encodeURIComponent(place)}&checkin=${d.checkin}&checkout=${d.checkout}&adults=${d.adults}`;
+      const res = await fetch(`https://yfupehkygkkccybefuam.supabase.co/functions/v1/whatahotel-rates?${q}`, { headers: { Accept: 'application/json' } });
+      const j = res.ok ? await res.json() : null;
+      r = j?.rates?.[0] && typeof j.rates[0].total === 'number' ? j.rates[0] : null;
+      if (r) break;
+    }
     perksCache.set(k, r);
     return r;
   } catch {

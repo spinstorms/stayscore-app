@@ -1450,7 +1450,7 @@ export function HotelDetailContent({
             hotelName={hotel.name}
             brand={hotel.brand}
             hotelId={hotel.id}
-            city={(hotel.location || '').split(',')[0].trim()}
+            city={[hotel.location, hotel.country].filter(Boolean).join(', ')}
           />
         </View>
       </View>
