@@ -110,7 +110,12 @@ internal fun fillHotelRows(context: Context, views: RemoteViews, items: List<JSO
   val rowH = if (big) 52 else 44
   // room under the top row and the title (and anything the caller keeps above the rows)
   val free = h - 28 - 26 - (if (big) 34 else 26) - reserveDp
-  val n = maxOf(1, minOf(items.size, 6, free / rowH))
+  // N81: with text kept above (reserveDp), only add rows that really fit; forcing one row hid the last text line
+  val n = maxOf(if (reserveDp > 0) 0 else 1, minOf(items.size, 6, free / rowH))
+  if (n == 0) {
+    views.setViewVisibility(R.id.widget_rows, View.GONE)
+    return false
+  }
   for (i in 0 until n) {
     val item = items[i]
     val row = RemoteViews(context.packageName, R.layout.stayodds_widget_row)
@@ -378,8 +383,13 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
     applyCardScale(views, options)
     if (expanded && trip != null) {
       // the trip's hotels as rows (score, name, logo) under the summary, as many as fit
+      // N81 (Oliver 9 Dec, Pixel Fold): the "Lands …" line was cut in half by the hotel row. Count each text line at the
+      // size applyCardScale really uses, plus the airline logo row above the title.
       val summaryLines = detail.count { it == '\n' } + 1
-      fillHotelRows(context, views, jsonList(trip.optJSONArray("stops")), options, 3300, reserveDp = summaryLines * 20 + (if (count > 1) 30 else 0))
+      val hDp = widgetHeightDp(options)
+      val lineDp = if (hDp >= 260) 23 else if (hDp >= 170) 20 else 18
+      val logoRowDp = if (nextLeg != null) 40 else 0
+      fillHotelRows(context, views, jsonList(trip.optJSONArray("stops")), options, 3300, reserveDp = summaryLines * lineDp + 6 + logoRowDp + (if (count > 1) 30 else 0))
     }
     if (count > 1) {
       views.setViewVisibility(R.id.widget_nav_bar, View.VISIBLE)
