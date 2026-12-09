@@ -314,3 +314,4 @@ Remove rating dates
 2026-12-09T14:35:06Z OTA: Rate Scout half tile beside Score of the Day on phones
 2026-12-09T14:52:43Z OTA: prices always in your currency (AI answers, Rate Scout, VIP perks), with an approximate-price note
 2026-12-09T15:30:05Z OTA: tap-to-test the AI on the guide's AI page
+2026-12-09T15:39:02Z OTA: Home content sits closer to the Android rail
