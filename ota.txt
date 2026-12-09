@@ -311,3 +311,4 @@ Remove rating dates
 2026-12-09 14:16 removed 'perks rate can cost more' note (WhataHotel! asked: luxury brands don't discount to OTAs)
 2026-12-09T14:21:50Z OTA: Rate Scout and dates box use your own currency (phone region, not en-US); clearer perks line
 2026-12-09T14:26:10Z OTA: Rate Scout card below the scores on Home; guide pages no longer touch the top of the screen
+2026-12-09T14:35:06Z OTA: Rate Scout half tile beside Score of the Day on phones
