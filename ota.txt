@@ -305,3 +305,4 @@ Remove rating dates
 2026-12-09T09:11:57Z OTA: Rate Scout best value this season, perks-vs-standard difference line; AI booking import, AI price-drop wording, Siri Ask hook (switch on with the next build)
 2026-12-09T09:38:50Z OTA: folded Duo — hotel logo pins kept out from under the flight strip (strip height measured, room for the plate)
 2026-12-09T12:45:38Z OTA: on-device AI in the Home box (Apple Intelligence / Gemini: type a sentence, tap Ask) + AI page in the welcome guide and Guide menu, 11 languages
+2026-12-09T13:05:02Z OTA: Android trip maps show hotel logo plates (capture no longer cancelled by re-renders) and pills for stops, airports and flights instead of red pins
