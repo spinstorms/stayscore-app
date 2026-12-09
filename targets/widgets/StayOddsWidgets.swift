@@ -115,6 +115,16 @@ private func pct(_ v: Int?) -> String { v.map { "\($0)%" } ?? "—" }
 
 /// Time to go, worded to fit (Oliver 4 Dec): three flaps of days ("218") read badly and pushed the label to
 /// "DAY S...", so past 99 days it counts months ("7" "MONTHS TO GO"), then days once it's under 100.
+/// N79: flight widgets said "7 months, 2 weeks" (the system's long relative text). Now "In 7 months" / "In 40 days",
+/// with the live relative time only on the day itself, like the trip widget.
+private struct LegWhen: View {
+  let to: Date, now: Date
+  var body: some View {
+    let days = Calendar.current.dateComponents([.day], from: now, to: to).day ?? 0
+    if days >= 1 { Text(ToGo(days: days).phrase) } else { Text(to, style: .relative) }
+  }
+}
+
 private struct ToGo {
   let value: String, unit: String, short: String
   init(days: Int) {
@@ -1414,7 +1424,7 @@ struct NextLegView: View {
             Label(leg.modeLabel.uppercased(), systemImage: leg.symbolName).font(.system(size: 11, weight: .heavy))
             Text(legLine(leg)).font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
             if let d = leg.departureDate, d > entry.date {
-              Text(d, style: .relative).font(.system(size: 11, weight: .semibold))
+              LegWhen(to: d, now: entry.date).font(.system(size: 11, weight: .semibold))
             } else {
               Text([leg.dateLabel, leg.departTime].compactMap { $0 }.joined(separator: " · ")).font(.system(size: 11))
             }
@@ -1456,7 +1466,7 @@ struct NextLegView: View {
             if family == .systemSmall {
               if let t = leg.departTime { WFlap(text: t, size: 18) }
               if let d = leg.departureDate, d > entry.date {
-                Text(d, style: .relative).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.9)).lineLimit(1).minimumScaleFactor(0.7)
+                LegWhen(to: d, now: entry.date).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.9)).lineLimit(1).minimumScaleFactor(0.7)
               }
             } else {
               HStack(spacing: 8) {
@@ -1464,7 +1474,7 @@ struct NextLegView: View {
                 if let term = leg.terminal { Text("T\(term)").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.85)) }
                 Spacer()
                 if let d = leg.departureDate, d > entry.date {
-                  Text(d, style: .relative).font(.system(size: 11, weight: .heavy)).foregroundStyle(CPlus.amber).multilineTextAlignment(.trailing)
+                  LegWhen(to: d, now: entry.date).font(.system(size: 11, weight: .heavy)).foregroundStyle(CPlus.amber).multilineTextAlignment(.trailing)
                 }
               }
             }

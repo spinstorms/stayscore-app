@@ -1,4 +1,5 @@
 import SwiftUI
+import ImageIO
 import UIKit
 import WatchConnectivity
 import Combine
@@ -116,6 +117,19 @@ struct HotelScoreWatchView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 8) {
+        // N79: the hotel's photo (else its country's) with its logo, instead of text on black
+        if let img = WatchThumb.picture(imageKey: hotel.imageKey, regionKey: hotel.regionKey) {
+          Color.clear.frame(height: 78)
+            .overlay(Image(uiImage: img).resizable().aspectRatio(contentMode: .fill))
+            .overlay(alignment: .bottomLeading) {
+              if let logo = SharedArtwork.logo(hotel.logoKey) {
+                BareMark(image: logo, height: 16, onPhoto: true, maxWidthFactor: 6).padding(6)
+              }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        } else if let logo = SharedArtwork.logo(hotel.logoKey) {
+          BareMark(image: logo, height: 18, onPhoto: true, maxWidthFactor: 6)
+        }
         Text(hotel.name).font(.headline)
         Text([hotel.location, hotel.country].filter { !$0.isEmpty }.joined(separator: ", ")).font(.caption2).foregroundStyle(.secondary)
         HStack {
@@ -373,7 +387,11 @@ struct NearbyWatchView: View {
               HotelScoreWatchView(hotel: hotel)
             } label: {
               HStack {
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 2) {
+                  // N79: the hotel's own or brand logo on each row (the list was plain grey boxes)
+                  if let logo = SharedArtwork.logo(hotel.logoKey) {
+                    BareMark(image: logo, height: 14, onPhoto: true, maxWidthFactor: 6)
+                  }
                   Text(hotel.name).font(.system(size: 13, weight: .bold)).lineLimit(2)
                   Text(hotel.location).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                 }
@@ -400,8 +418,11 @@ struct ShortlistWatchView: View {
           HotelScoreWatchView(hotel: hotel)
         } label: {
           HStack {
-            VStack(alignment: .leading, spacing: 1) {
-              Text(hotel.name).font(.system(size: 13, weight: .bold)).lineLimit(1)
+            VStack(alignment: .leading, spacing: 2) {
+              if let logo = SharedArtwork.logo(hotel.logoKey) {
+                BareMark(image: logo, height: 14, onPhoto: true, maxWidthFactor: 6)
+              }
+              Text(hotel.name).font(.system(size: 13, weight: .bold)).lineLimit(2)
               Text(hotel.country).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
@@ -508,7 +529,7 @@ struct FlightsWatchView: View {
                     .foregroundStyle(apricot)
                 }
                 if let d = fl.departureDate, d > Date() {
-                  Text(d, style: .relative)
+                  HStack(spacing: 3) { Text("In"); WatchCountdown(to: d, now: Date()) }
                     .font(.system(size: 12, weight: .bold, design: .rounded))
                     .foregroundStyle(apricot)
                 } else if fl.dateLabel != nil || fl.departTime != nil {
@@ -607,12 +628,12 @@ struct WatchFlightPath: View {
         if let d = dep, d > now {
           HStack(spacing: 4) {
             Text("Departs in").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
-            Text(d, style: .timer).font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(apricot).monospacedDigit()
+            WatchCountdown(to: d, now: now).font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(apricot).monospacedDigit()
           }
         } else if let a = arr, a > now {
           HStack(spacing: 4) {
             Text("Lands in").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
-            Text(a, style: .timer).font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(apricot).monospacedDigit()
+            WatchCountdown(to: a, now: now).font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(apricot).monospacedDigit()
           }
         }
         if let landing = flight.landingLine {
@@ -649,5 +670,52 @@ struct StayOddsWatchApp: App {
       }
       .tabViewStyle(.verticalPage)
     }
+  }
+}
+
+
+/// N79 (Oliver 9 Dec: Watch said "Departs in 5089:54:35"): a ticking timer only inside the last 24 hours;
+/// further out "212 days" or "1 day 4 h" (months only past a year), so each flight in a list reads differently.
+struct WatchCountdown: View {
+  let to: Date
+  let now: Date
+  var body: some View {
+    let secs = to.timeIntervalSince(now)
+    if secs < 86_400 {
+      Text(to, style: .timer)
+    } else {
+      let days = Int(secs / 86_400)
+      let hours = Int(secs.truncatingRemainder(dividingBy: 86_400) / 3_600)
+      if days > 365 {
+        Text("\(Int((Double(days) / 30.44).rounded())) months")
+      } else if days >= 3 || hours == 0 {
+        Text(days == 1 ? "1 day" : "\(days) days")
+      } else {
+        Text(days == 1 ? "1 day \(hours) h" : "\(days) days \(hours) h")
+      }
+    }
+  }
+}
+
+
+/// N79: hotel page photo, decoded at Watch size (under 120,000 pixels) so it stays light on memory.
+enum WatchThumb {
+  static func picture(imageKey: String?, regionKey: String?) -> UIImage? {
+    var url: URL? = nil
+    if let k = imageKey, !k.isEmpty,
+       let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: stayOddsAppGroup) {
+      let u = base.appendingPathComponent("widget-images", isDirectory: true).appendingPathComponent("\(k).jpg")
+      if FileManager.default.fileExists(atPath: u.path) { url = u }
+    }
+    if url == nil, let r = regionKey, !r.isEmpty {
+      let k = r.replacingOccurrences(of: "-", with: "_")
+      url = Bundle.main.url(forResource: "region_\(k)", withExtension: "jpg") ?? Bundle.main.url(forResource: "widget_\(k)", withExtension: "jpg")
+    }
+    guard let url, let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+    let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                 kCGImageSourceThumbnailMaxPixelSize: 440,
+                                 kCGImageSourceCreateThumbnailWithTransform: true]
+    guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
+    return UIImage(cgImage: cg)
   }
 }

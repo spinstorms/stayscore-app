@@ -1,11 +1,11 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 09 Dec 2026, 18:11 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 09 Dec 2026, 18:44 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the exact code of the builds on your devices (iPhone TestFlight 1.3.1 (41), Android internal testing 1.3.0 (7), local builds of fe5be9e / 0574643). Items marked ✓ there are working already and must not be redone; only **new** items need the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**76 of 76 ready**
+**77 of 77 ready**
 
 | # | Feature | Platform | Code | Already built? |
 |---|---|---|---|---|
@@ -85,6 +85,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N76 | Android widgets: logo plates drawn whole with all corners rounded (Capella was cut off), no stray "·" before labels, no "…" label on 2x2, check-in on its own line, no half-clipped row, Near you rows skip the title hotel (Oliver, Pixel Fold 9 Dec) | Android | ✓ | **new for Android** |
 | N77 | Android on-device AI reports the real ML Kit status and error (type, error code, cause) instead of "device"/"failed", shown by the Home AI test card (Oliver, Pixel 11 Pro Fold 9 Dec) | Android | ✓ | **new for Android** |
 | N78 | iPhone Hotel Score widget shows the hotel's own or brand logo top left, also when it steps through several hotels (the arrows used to take its place) (Oliver 9 Dec) | iPhone | ✓ | **new** |
+| N79 | Watch: flight countdowns say "In 212 days" (not "5089:54:35" or "7mths 2days"), Near you and Shortlist rows show hotel logos, hotel page has a photo; iPhone flight widgets say "In 7 months" (Oliver 9 Dec) | iPhone / Watch | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 
