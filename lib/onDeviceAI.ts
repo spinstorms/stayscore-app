@@ -286,6 +286,9 @@ export function applyFilters(hotels: Hotel[], f: AskFilters, limit = 8): Hotel[]
 }
 
 const PLACE_GROUPS: Record<string, string[]> = {
+  scotland: ['United Kingdom'],
+  england: ['United Kingdom'],
+  wales: ['United Kingdom'],
   alps: ['Switzerland', 'Austria', 'France', 'Italy', 'Germany', 'Slovenia', 'Liechtenstein'],
   caribbean: ['Barbados', 'Saint Lucia', 'St Lucia', 'Jamaica', 'Bahamas', 'Antigua', 'Anguilla', 'Turks and Caicos', 'Grenada', 'St Barth', 'Saint Barth', 'British Virgin Islands', 'Dominican Republic', 'Puerto Rico', 'Aruba', 'Mustique', 'St Vincent', 'Saint Vincent', 'Cayman', 'Nevis', 'Curacao'],
   africa: ['South Africa', 'Kenya', 'Tanzania', 'Botswana', 'Namibia', 'Rwanda', 'Zambia', 'Zimbabwe', 'Uganda', 'Morocco', 'Mauritius', 'Seychelles', 'Madagascar', 'Mozambique', 'Malawi'],

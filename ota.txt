@@ -320,3 +320,4 @@ Remove rating dates
 2026-12-09 18:02 AI card on Home: Try it runs a real Ask StayOdds search with a random idea
 2026-12-09T18:09:06Z OTA: Ask StayOdds falls back to plain-words search when the phone's AI can't answer
 2026-12-09T18:17:32Z OTA: plain-words Ask search knows the Alps, the Caribbean and Africa
+2026-12-09T18:27:30Z OTA: plain-words Ask search maps Scotland, England and Wales to the UK
