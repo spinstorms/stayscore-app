@@ -71,10 +71,12 @@
     </LinearLayout>
 
     <!-- hotel brand logo, and on the trip card the next flight's airline + aircraft maker logos, on white plates -->
+    <!-- no centring/baseline here and the top gap as padding inside each plate (so no gap when there is no logo): centring plates that each carried a top margin
+         pushed the logo down and cut off its bottom (Oliver, Pixel Fold 9 Dec) -->
     <LinearLayout
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:gravity="center_vertical"
+      android:baselineAligned="false"
       android:orientation="horizontal">
 
       <!-- the hotel brand's own logo on a small white plate, like the iPhone widgets -->
@@ -82,7 +84,7 @@
         android:id="@+id/widget_brand_plate"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:paddingTop="8dp"
         android:visibility="gone">
 
         <ImageView
@@ -98,8 +100,8 @@
         android:id="@+id/widget_airline_plate"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
         android:layout_marginStart="6dp"
+        android:paddingTop="8dp"
         android:visibility="gone">
 
         <ImageView
@@ -115,8 +117,8 @@
         android:id="@+id/widget_aircraft_plate"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
         android:layout_marginStart="6dp"
+        android:paddingTop="8dp"
         android:visibility="gone">
 
         <ImageView
