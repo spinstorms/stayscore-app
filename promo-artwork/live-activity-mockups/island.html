@@ -51,6 +51,14 @@
   .hname { font-size:18px; font-weight:800; letter-spacing:-.3px; margin-top:2px; }
   .min { display:flex; gap:10px; align-items:center; margin-top:4px; color:#4a423b; font-size:13px; }
   .mini { width:40px; height:40px; border-radius:50%; background:#000; display:flex; align-items:center; justify-content:center; }
+  .duo { display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap; }
+  .duo figure { display:flex; flex-direction:column; align-items:center; gap:6px; font-size:11.5px; color:#6b625a; font-weight:600; }
+  .vp { background:#000; border-radius:999px; width:46px; height:132px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:9px 0 11px; }
+  .vp .lg { width:30px; height:30px; border-radius:50%; background:#fff url(img/tg.png) center/78% no-repeat; padding:2px; box-shadow:0 0 0 2.5px var(--c); }
+  .vp .ph { width:30px; height:30px; border-radius:50%; background:url(img/capella-bangkok.jpg) center/cover; box-shadow:0 0 0 2.5px var(--apricot); }
+  .vp .cam { width:16px; height:16px; border-radius:50%; background:#111; }
+  .vp .v { font-size:15px; font-weight:800; line-height:1.02; text-align:center; font-variant-numeric:tabular-nums; }
+  .vp .v small { font-size:11px; opacity:.85; }
   .how { margin-top:8px; color:#4a423b; font-size:13px; line-height:1.55; }
   .how b { color:#1d1916; }
 </style>
@@ -118,6 +126,17 @@
     </div>
   </div></div>
 
+  <div class="row"><div class="stage">iPhone Duo<small>the same design, stacked: the island stands upright beside the camera, so the logo sits on top and the number below</small></div>
+    <div class="duo">
+      <figure><div class="vp" style="--c:var(--go)"><div class="lg"></div><div class="cam"></div><div class="v" style="color:var(--go)">21<br>35</div></div>Before</figure>
+      <figure><div class="vp" style="--c:var(--go)"><div class="lg"></div><div class="cam"></div><div class="v" style="color:var(--go)">B32</div></div>Boarding</figure>
+      <figure><div class="vp" style="--c:var(--bad)"><div class="lg"></div><div class="cam"></div><div class="v" style="color:var(--bad)">22<br>20</div></div>Delayed</figure>
+      <figure><div class="vp" style="--c:var(--sky)"><div class="lg"></div><div class="cam"></div><div class="v" style="color:var(--sky)">1<small>h</small><br>28<small>m</small></div></div>In the air</figure>
+      <figure><div class="vp" style="--c:var(--sky)"><div class="lg"></div><div class="cam"></div><div class="v" style="color:var(--sky)"><small>Belt</small><br>7</div></div>Landed</figure>
+      <figure><div class="vp"><div class="ph"></div><div class="cam"></div><div class="v" style="color:var(--apricot)">2<small>h</small><br>29<small>m</small></div></div>Hotel</figure>
+    </div>
+  </div>
+
   <div class="row"><div class="stage">Smallest<small>when two apps share the island</small></div>
     <div class="min"><div class="mini"><div class="ring" style="background:var(--go);width:30px;height:30px"><div style="background:#fff url(img/tg.png) center/70% no-repeat"></div></div></div>
       <div class="mini"><div class="ring" style="background:var(--bad);width:30px;height:30px"><div style="background:#fff url(img/tg.png) center/70% no-repeat"></div></div></div>
@@ -125,6 +144,6 @@
       <span>The airline logo or hotel photo in a ring of the status colour.</span></div>
   </div>
 
-  <p class="how"><b>What changes from today's island:</b> the photo ring and Bangkok flip clock give way to the airline logo, and each stage leads with the one thing you need (departure time, gate, new time, time to landing, belt, check-in countdown) in its status colour. The held-open island is the Lock Screen card in black, without the tile boxes.</p>
+  <p class="how"><b>What changes from today's island:</b> on every phone, the Duo included (no more flag there), the photo ring and Bangkok flip clock give way to the airline logo, and each stage leads with the one thing you need (departure time, gate, new time, time to landing, belt, check-in countdown) in its status colour. The held-open island is the Lock Screen card in black, without the tile boxes.</p>
 </body>
 </html>
