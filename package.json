@@ -56,7 +56,8 @@
     "autolinking": {
       "ios": {
         "buildFromSource": [
-          "expo-maps"
+          "expo-maps",
+          "expo-image"
         ]
       }
     }

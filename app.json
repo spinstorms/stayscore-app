@@ -103,6 +103,7 @@
       "expo-sharing",
       "expo-maps",
       "./plugins/withExpoMapsIconSize",
+      "./plugins/withExpoImageSafeLayout",
       "./plugins/withStayOddsExtensions",
       "expo-observe"
     ],

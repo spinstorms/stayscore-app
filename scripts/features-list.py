@@ -26,6 +26,33 @@ out = subprocess.run(['python3', str(ROOT / 'scripts' / 'verify-next-build.py')]
 status = {m.group(2): m.group(1) for m in re.finditer(r'([✓✗]) (N\d+[a-z]?)\b', out)}
 
 
+def num(i):
+    m = re.match(r'N(\d+)([a-z]?)', i)
+    return (int(m.group(1)), m.group(2)) if m else (9999, '')
+
+
+# What the builds people already have contain, checked by running this same check at each build's commit
+# (git worktree, 9 Dec): iPhone TestFlight 1.3.0 (39) = 8a732ae, Android 1.2.0 (6) = 0818eba.
+# Anything already in a build is working on the devices: don't "fix" it again, only new items need the next build.
+NOT_IN_IPHONE_39 = {'N65', 'N66', 'N67', 'N68', 'N69', 'N70'}
+IN_ANDROID_6 = {f'N{i}' for i in range(1, 24)} | {'N58'}
+
+
+def shipped(iid: str, plat: str) -> str:
+    n = num(iid)[0]
+    ios = iid not in NOT_IN_IPHONE_39 and n <= 70
+    andr = iid in IN_ANDROID_6
+    if plat.startswith('iPhone') and plat != 'iPhone + Android':
+        return '✓ in iPhone build 39' if ios else '**new**'
+    if plat == 'Android':
+        return '✓ in Android build 6' if andr else '**new for Android**'
+    if ios and andr:
+        return '✓ in both builds'
+    if ios:
+        return '✓ iPhone build 39 · **new for Android**'
+    return '**new**'
+
+
 def platform(checks) -> str:
     files = ' '.join(str(f) for f, _ in checks)
     ios = bool(re.search(r'targets/(app|widgets|watch|watch-widgets)|/ios/|\.swift|podspec', files))
@@ -42,25 +69,22 @@ def platform(checks) -> str:
 handover = (ROOT / 'CLAUDE_HANDOVER.md').read_text()
 ota = [re.sub(r'\*\*', '', m)[:260].rstrip() + ('…' if len(m) > 260 else '') for m in re.findall(r'^- \((?:OTA|JS)[^)]*\) (.+)$', handover, re.M)]
 
-def num(i):
-    m = re.match(r'N(\d+)([a-z]?)', i)
-    return (int(m.group(1)), m.group(2)) if m else (9999, '')
-
 lines = [
     '# StayOdds: every feature waiting for the next build',
     '',
     f'Made by `scripts/features-list.py` on {datetime.now(timezone.utc).strftime("%d %b %Y, %H:%M")} UTC from `scripts/verify-next-build.py`.',
     '✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.',
+    'Already built? = checked against the exact code of the builds on your devices (iPhone TestFlight 1.3.0 (39), Android 1.2.0 (6)). Items marked ✓ there are working already and must not be redone; only **new** items need the next build.',
     'Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.',
     '',
     f'**{sum(1 for v in status.values() if v == "✓")} of {len(status)} ready**' + ('' if all(v == '✓' for v in status.values()) else ' · items marked ✗ still need code'),
     '',
-    '| # | Feature | Platform | Code |',
-    '|---|---|---|---|',
+    '| # | Feature | Platform | Code | Already built? |',
+    '|---|---|---|---|---|',
 ]
 for it in sorted(items, key=lambda x: num(x[0])):
     iid, title, checks = it[0], it[1], it[2]
-    lines.append(f'| {iid} | {title.replace("|", "/")} | {platform(checks)} | {status.get(iid, "?")} |')
+    lines.append(f'| {iid} | {title.replace("|", "/")} | {platform(checks)} | {status.get(iid, "?")} | {shipped(iid, platform(checks))} |')
 if ota:
     lines += ['', '## Already on phones by update (switch fully on with the build where noted)', '']
     lines += [f'- {x}' for x in ota]

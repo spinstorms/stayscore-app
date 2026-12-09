@@ -1,85 +1,87 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 09 Dec 2026, 09:38 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 09 Dec 2026, 09:53 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
+Already built? = checked against the exact code of the builds on your devices (iPhone TestFlight 1.3.0 (39), Android 1.2.0 (6)). Items marked ✓ there are working already and must not be redone; only **new** items need the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**72 of 72 ready**
+**73 of 73 ready**
 
-| # | Feature | Platform | Code |
-|---|---|---|---|
-| N1 | Watch trip cards use each trip's own hotel photo | iPhone / Watch | ✓ |
-| N2 | Watch flight timer starts the iPhone Live Activity | iPhone / Watch | ✓ |
-| N3 | Smart Stack complications show the hotel/trip photo, brighter (dark only if no photo) | iPhone / Watch | ✓ |
-| N4 | Handoff for trips (Watch -> iPhone) | iPhone / Watch | ✓ |
-| N5 | Android Drive widget opens Google Maps navigation | Android | ✓ |
-| N5b | Android Drive widget registered | Android | ✓ |
-| N6 | Photo Watch complications | iPhone / Watch | ✓ |
-| N7 | Image library update + crash reports (EAS Observe) | Both | ✓ |
-| N8 | Dynamic Island compact: plane icon + short timer | iPhone | ✓ |
-| N9 | Live Activity: flight path, plane, destination photo | iPhone | ✓ |
-| N10 | Live Activity stages: boarding, landed, nights | iPhone | ✓ |
-| N10b | Live Activity: plain hotel check-in card | iPhone | ✓ |
-| N10c | Start the nights card on check-in day + Gate field (JS, after the build) | Both | ✓ |
-| N11 | Watch flight path (plane on a curve), linked to the iPhone | iPhone / Watch | ✓ |
-| N12 | Android progress-style live flight notification | Both | ✓ |
-| N13 | Store screenshots v3 + header ready to upload | Both | ✓ |
-| N14 | Version bumped past 1.2.0 (new runtime, so the new native code gets its own updates) | Both | ✓ |
-| N16 | Android widgets show the hotel brand logo (white plate), like iPhone | Android | ✓ |
-| N17 | Android widgets: bigger text on bigger widgets + hotel rows (score, name, logo) that fill the widget | Android | ✓ |
-| N18 | Price-drop alert notifications (notifyNow on iOS + Android; the app already shows drops on Home by OTA) | iPhone + Android | ✓ |
-| N19 | First launch waits up to 3 s for the newest design (updates.fallbackToCacheTimeout 3000) | Both | ✓ |
-| N20 | Flight Live Activity uses the destination country photo when there is no hotel photo | Both | ✓ |
-| N21 | Aircraft type with Boeing/Airbus/Embraer logo (flight editor, cards; Live Activity flight code) | Both | ✓ |
-| N22 | Airline + aircraft logos everywhere: iOS widgets (StandBy, CarPlay), Live Activity, Watch app + complications, Android widget + live notification | iPhone + Android | ✓ |
-| N23 | Airline logos in the app (323 airlines, Wikidata/Commons) on flight boards and leg cards; Club Med brand logo | Both | ✓ |
-| N24 | Trip planner maps: white plate with the hotel brand logo + StayOdds % for every stop (logoPins), not only the foldable/iPad Home maps | Both | ✓ |
-| N25 | Several pinned hotel widgets: each new Hotel Score widget takes a different pinned hotel (iOS currentConfigurations; Android per-widget hotel) | iPhone + Android | ✓ |
-| N26 | C+ Live Activity: full destination photo, departures board on dark glass with amber split-flaps (StayOdds key/wordmark later removed, N37), airline/aircraft/hotel logo plates; island photo ring + flaps | iPhone | ✓ |
-| N27 | C+ widgets: amber split-flap times/days (scores stay bold type), dark glass panels (key/wordmark later removed, N37), photo Next Flight widget (small + new medium), photo kept in CarPlay | iPhone | ✓ |
-| N28 | C+ extras: Shortlist medium as 3 photo tiles (logo + bold %), Watch flight card on the destination picture, Android trip widget times in amber monospace | iPhone + Android | ✓ |
-| N29 | Destination photos bundled everywhere: 75 region_<key>.jpg in the iOS widgets, Live Activity, Watch app, Watch complications and Android drawables; used when there is no hotel photo | iPhone + Android | ✓ |
-| N30 | Big map logo plates on iPhone: expo-maps patched to draw annotation icons at their own size (was a fixed 50 pt square that squashed them); bridge reports mapIconsFullSize | iPhone | ✓ |
-| N31 | Hotel photos from the app itself: widgets, CarPlay, Live Activity and Watch take the hotel photos bundled in the app (copied as files, no download) on iOS and Android; Watch face rectangular complications show the photo on full-colour faces | iPhone + Android | ✓ |
-| N32 | Hotel Score widget arrows work on every widget: each widget steps through the shortlist on its own (keyed by its chosen hotel), even when a hotel was picked in Edit Widget; bigger 30 pt arrow buttons | iPhone | ✓ |
-| N33 | Big map logo plates for real: expo-maps built from source so the N30 patch is compiled in (build 32 used the prebuilt XCFramework and the plates were squashed); bridge says mapIconsFullSizeV2 | iPhone | ✓ |
-| N34 | Dynamic Island redo: airline logo (else hotel logo) inside the progress ring, two-line time (clock time big, live countdown small, fixed width so no "1:29:..."), photo ring uses a small copy so it is never blank, hotel brand logo in the expanded hotel island (N43 took it off the flight one) | iPhone | ✓ |
-| N35 | Flighty-style pushed island countdown: Live Activity asks for a push token, the app registers the flight with Supabase (live-activity-push), the island shows big hours over minutes from 5-minute pushes and falls back to its own clock when pushes stop; aps-environment + frequent updates | iPhone | ✓ |
-| N36 | Approved calm Live Activity (4 Dec 15:10): Lock Screen card with one header (bare airline mark + flight no.; no StayOdds key, Oliver 4 Dec), big route + landing flaps, plane progress bar, one time line; Dynamic Island: destination flag in the ring, gate when boarding, hours/minutes right, logos without plates in the expanded island | iPhone | ✓ |
-| N37 | Apple-guideline widget pass (approved 4 Dec 15:20): text 11 pt and up in widgets, Live Activity and Watch; no StayOdds key, logo or wordmark at all in widgets or the Live Activity (Oliver 4 Dec); hotel and airline logos straight on the photo (BareMark); bigger names in the StandBy/CarPlay small widgets (photos kept); calm boarding card with the gate big | iPhone | ✓ |
-| N38 | Siri / Action button / Spotlight shortcut "Start my trip on the Lock Screen" (Apple HIG: offer an App Shortcut that starts your Live Activity); the in-app on/off switch for the automatic trip countdown shipped by OTA on 4 Dec | iPhone | ✓ |
-| N39 | Apple Maps logo + Legal link stay visible 10 pt above our glass sheets (Apple Maps terms + HIG Maps); expo-maps patched with safeAreaPadding fed by the app | iPhone | ✓ |
-| N40 | Duo + no-truncation pass (4 Dec): hotel Live Activities (check-in / nights) with the hotel photo softly blurred behind the text, hours-and-minutes countdowns, airline logo on flight cards, narrower compact island; trip countdown widget shows the bare number; widgets never cut names with "..." (ViewThatFits / extra lines, film title falls back to the part before " / ") | iPhone | ✓ |
-| N41 | Duo Dynamic Island (4 Dec): the punch-hole island is limited in width, so the slot under the ring carries the same information as the standard island (layout updated by N49: clock on top, time left below), "1h" over "29m" from pushes, the night count, the last hour's minutes, Landed; island ring photos sized by their short side, so they are sharp, not blurred | iPhone | ✓ |
-| N42 | Watch Hotel Score complication (4 Dec): with nothing saved it said "Save a hotel" although two trips were planned; it now falls back to the best-scoring hotel of your next trip ("In 7 days · Iceland"), then the trip top pick, then the best near you, and never shows "Guests — · Critics —" | iPhone / Watch | ✓ |
-| N43 | Expanded flight island tidied (4 Dec): no airline logo squeezed under the photo ring and no hotel logo beside the hotel line; the flight code says the airline, the compact ring keeps its logo (N45 moved the hotel line) | iPhone | ✓ |
-| N44 | Watch (4 Dec): the Hotel score complication shows your next trip's hotel (the one you're in now, else the next check-in: "Check-in in 5 days · Thailand"), swapping every half hour with the best hotel near you, with the hotel's brand logo on full-colour faces; the 180 hotel brand logos (and the 4 older photos for Bali and Bora Bora) are bundled in the Watch app and complications next to the 75 destination photos and 326 airline/aircraft logos; brand logo on the Watch stop page | iPhone / Watch | ✓ |
-| N45 | Expanded flight island (4 Dec): the hotel you land into moved off the line above "Lands in" onto its own line under the landing time (name and score, no hotel logo on flight islands: too busy; hotel check-in / stay islands keep it), with room above | iPhone | ✓ |
-| N46 | Expanded flight island (4 Dec): the "Lands in" / "Departs in" countdown big (24 pt) and the time at home big ("09:00" 22 pt, "at home" small) | iPhone | ✓ |
-| N47 | Expanded flight island redesign (4 Dec): two columns of small label over one value: TG917 · DEMO / LHR → BKK, city over the 15:00 flaps, LANDS IN over the countdown, AT HOME over 09:00 | iPhone | ✓ |
-| N48 | Compact island side by side (4 Dec): 15:00 clock beside the photo ring on the left, the live countdown on one line on the right | iPhone | ✓ |
-| N49 | Duo narrow island (4 Dec): the countdown big on top as 1h over 29m (cut from the live timer), MIN in the last hour, the destination flag alone below | iPhone | ✓ |
-| N50 | Duo island, same for the hotel check-in (4 Dec): time to check-in big on top (2h over 29m) with the flag below, like the flight, instead of the check-in clock "01 45"; "0h" (not a blank) when a countdown passes the hour between updates | iPhone | ✓ |
-| N51 | Trip Countdown small widget: "42 DAYS TO GO" never cut to "TO..." (ViewThatFits: big count, smaller count, words under the count) (Oliver 5 Dec) | iPhone | ✓ |
-| N52 | Watch complications stuck on the grey placeholder (Oliver 5 Dec): photos decoded once at 360 px and shared between the 13 timeline entries (WatchPhotos), so the extension stays inside the watchOS memory budget | iPhone / Watch | ✓ |
-| N53 | Sharper brand logos (Oliver 5 Dec: Capella soft in the check-in Live Activity): 68 logos replaced with up to 180 px tall, 600 px wide versions (Wikimedia Commons and Wikipedia logo files + the Capella site SVG), reviewed by eye; widgets, Live Activity, Watch and Android pick them up from assets/brand-logos | Both | ✓ |
-| N54 | Watch face photo complications (Oliver 5 Dec): photo rounded (16 pt) and filling the slot, logo and text 10 pt in from the sides so nothing sits under the corners, hotel logo 16 pt (was a 12 pt smudge), detail lines drop their last part instead of ending in "…" | iPhone / Watch | ✓ |
-| N55 | Hotel check-in island on the Duo (Oliver 5 Dec): hotel photo inset 8/10 pt from the expanded island's rounded top-left corner, flag in the narrow pill 17 pt and lifted 6 pt off its round end | iPhone | ✓ |
-| N56 | Scores in colour, no boxes (Oliver 5 Dec): watchlist, trip card, compare "+N pts ahead" widgets and the check-in Lock Screen card show the number in apricot with no coral capsule over the photo | iPhone | ✓ |
-| N56b | Scores without boxes, rest (Oliver 5 Dec): small/medium hotel widget percentage and the Live Activity photo badge are colour only (apricot on photo, coral on light), name wraps to 2 lines instead of truncating | iPhone | ✓ |
-| N57 | Watch complications stay under WidgetKit archival image limit (build 37 grey placeholders): photos fitted to 36k px, logos to 9k px | iPhone / Watch | ✓ |
-| N59 | Hotel widget location wraps to 2 lines, never "Englefield Green, U…" (Oliver 5 Dec) | iPhone | ✓ |
-| N60 | Hotel widget: one reason line instead of a score breakdown (Oliver 5 Dec): your stay, else award, else critics score, else nothing; no rings, no dashes, no repeated guest score | iPhone | ✓ |
-| N61 | Hotel widget text spaced out (Oliver 5 Dec): 8 pt above the reason line, 3 pt between name and place | iPhone | ✓ |
-| N62 | Hotel widget score level with the name (Oliver 5 Dec): 34 pt score centred on the name + place block | iPhone | ✓ |
-| N63 | Android widgets match tonight's iPhone changes (Oliver 5 Dec): score in apricot with no coral pill (card + rows), names wrap/auto-size instead of "…", pinned hotel shows one reason line instead of Guests/Critics | Android | ✓ |
-| N64 | Best odds near you widget (Oliver 5 Dec): the directions button has its own place at the end of each row instead of sitting on top of the hotel name | iPhone | ✓ |
-| N65 | Watch Hotel score complication: choose any hotel (pinned, trip, saved, near you) in the face editor, like the phone widget (Oliver 5 Dec) | iPhone / Watch | ✓ |
-| N66 | Each hotel's own logo (258 checked independents) in the widgets, CarPlay, Live Activity, Watch, complications and Android widgets (Oliver 6 Dec) | iPhone + Android | ✓ |
-| N67 | In-app rating prompt uses AppStore.requestReview(in:) on iOS 16+ (no deprecated SKStoreReviewController); JS rules ship by OTA (Oliver 7 Dec) | iPhone | ✓ |
-| N68 | On-device Apple Intelligence (Foundation Models, iOS 26+): aiStatus/aiGenerate in the bridge, FoundationModels weak-linked (Oliver 9 Dec) | iPhone | ✓ |
-| N69 | On-device Gemini Nano (ML Kit GenAI Prompt API 1.0.0) on Android: aiStatus/aiGenerate, minSdk override so Android 7 still installs (Oliver 9 Dec) | Android | ✓ |
-| N70 | Siri / Shortcuts "Ask StayOdds" App Intent (10th App Shortcut, Apple's maximum) opens Ask StayOdds with the spoken request (Oliver 9 Dec) | iPhone | ✓ |
+| # | Feature | Platform | Code | Already built? |
+|---|---|---|---|---|
+| N1 | Watch trip cards use each trip's own hotel photo | iPhone / Watch | ✓ | ✓ in iPhone build 39 |
+| N2 | Watch flight timer starts the iPhone Live Activity | iPhone / Watch | ✓ | ✓ in iPhone build 39 |
+| N3 | Smart Stack complications show the hotel/trip photo, brighter (dark only if no photo) | iPhone / Watch | ✓ | ✓ in iPhone build 39 |
+| N4 | Handoff for trips (Watch -> iPhone) | iPhone / Watch | ✓ | ✓ in iPhone build 39 |
+| N5 | Android Drive widget opens Google Maps navigation | Android | ✓ | ✓ in Android build 6 |
+| N5b | Android Drive widget registered | Android | ✓ | **new for Android** |
+| N6 | Photo Watch complications | iPhone / Watch | ✓ | ✓ in iPhone build 39 |
+| N7 | Image library update + crash reports (EAS Observe) | Both | ✓ | ✓ in both builds |
+| N8 | Dynamic Island compact: plane icon + short timer | iPhone | ✓ | ✓ in iPhone build 39 |
+| N9 | Live Activity: flight path, plane, destination photo | iPhone | ✓ | ✓ in iPhone build 39 |
+| N10 | Live Activity stages: boarding, landed, nights | iPhone | ✓ | ✓ in iPhone build 39 |
+| N10b | Live Activity: plain hotel check-in card | iPhone | ✓ | ✓ in iPhone build 39 |
+| N10c | Start the nights card on check-in day + Gate field (JS, after the build) | Both | ✓ | ✓ iPhone build 39 · **new for Android** |
+| N11 | Watch flight path (plane on a curve), linked to the iPhone | iPhone / Watch | ✓ | ✓ in iPhone build 39 |
+| N12 | Android progress-style live flight notification | Both | ✓ | ✓ in both builds |
+| N13 | Store screenshots v3 + header ready to upload | Both | ✓ | ✓ in both builds |
+| N14 | Version bumped past 1.2.0 (new runtime, so the new native code gets its own updates) | Both | ✓ | ✓ in both builds |
+| N16 | Android widgets show the hotel brand logo (white plate), like iPhone | Android | ✓ | ✓ in Android build 6 |
+| N17 | Android widgets: bigger text on bigger widgets + hotel rows (score, name, logo) that fill the widget | Android | ✓ | ✓ in Android build 6 |
+| N18 | Price-drop alert notifications (notifyNow on iOS + Android; the app already shows drops on Home by OTA) | iPhone + Android | ✓ | ✓ in both builds |
+| N19 | First launch waits up to 3 s for the newest design (updates.fallbackToCacheTimeout 3000) | Both | ✓ | ✓ in both builds |
+| N20 | Flight Live Activity uses the destination country photo when there is no hotel photo | Both | ✓ | ✓ in both builds |
+| N21 | Aircraft type with Boeing/Airbus/Embraer logo (flight editor, cards; Live Activity flight code) | Both | ✓ | ✓ in both builds |
+| N22 | Airline + aircraft logos everywhere: iOS widgets (StandBy, CarPlay), Live Activity, Watch app + complications, Android widget + live notification | iPhone + Android | ✓ | ✓ in both builds |
+| N23 | Airline logos in the app (323 airlines, Wikidata/Commons) on flight boards and leg cards; Club Med brand logo | Both | ✓ | ✓ in both builds |
+| N24 | Trip planner maps: white plate with the hotel brand logo + StayOdds % for every stop (logoPins), not only the foldable/iPad Home maps | Both | ✓ | ✓ iPhone build 39 · **new for Android** |
+| N25 | Several pinned hotel widgets: each new Hotel Score widget takes a different pinned hotel (iOS currentConfigurations; Android per-widget hotel) | iPhone + Android | ✓ | ✓ iPhone build 39 · **new for Android** |
+| N26 | C+ Live Activity: full destination photo, departures board on dark glass with amber split-flaps (StayOdds key/wordmark later removed, N37), airline/aircraft/hotel logo plates; island photo ring + flaps | iPhone | ✓ | ✓ in iPhone build 39 |
+| N27 | C+ widgets: amber split-flap times/days (scores stay bold type), dark glass panels (key/wordmark later removed, N37), photo Next Flight widget (small + new medium), photo kept in CarPlay | iPhone | ✓ | ✓ in iPhone build 39 |
+| N28 | C+ extras: Shortlist medium as 3 photo tiles (logo + bold %), Watch flight card on the destination picture, Android trip widget times in amber monospace | iPhone + Android | ✓ | ✓ iPhone build 39 · **new for Android** |
+| N29 | Destination photos bundled everywhere: 75 region_<key>.jpg in the iOS widgets, Live Activity, Watch app, Watch complications and Android drawables; used when there is no hotel photo | iPhone + Android | ✓ | ✓ iPhone build 39 · **new for Android** |
+| N30 | Big map logo plates on iPhone: expo-maps patched to draw annotation icons at their own size (was a fixed 50 pt square that squashed them); bridge reports mapIconsFullSize | iPhone | ✓ | ✓ in iPhone build 39 |
+| N31 | Hotel photos from the app itself: widgets, CarPlay, Live Activity and Watch take the hotel photos bundled in the app (copied as files, no download) on iOS and Android; Watch face rectangular complications show the photo on full-colour faces | iPhone + Android | ✓ | ✓ iPhone build 39 · **new for Android** |
+| N32 | Hotel Score widget arrows work on every widget: each widget steps through the shortlist on its own (keyed by its chosen hotel), even when a hotel was picked in Edit Widget; bigger 30 pt arrow buttons | iPhone | ✓ | ✓ in iPhone build 39 |
+| N33 | Big map logo plates for real: expo-maps built from source so the N30 patch is compiled in (build 32 used the prebuilt XCFramework and the plates were squashed); bridge says mapIconsFullSizeV2 | iPhone | ✓ | ✓ in iPhone build 39 |
+| N34 | Dynamic Island redo: airline logo (else hotel logo) inside the progress ring, two-line time (clock time big, live countdown small, fixed width so no "1:29:..."), photo ring uses a small copy so it is never blank, hotel brand logo in the expanded hotel island (N43 took it off the flight one) | iPhone | ✓ | ✓ in iPhone build 39 |
+| N35 | Flighty-style pushed island countdown: Live Activity asks for a push token, the app registers the flight with Supabase (live-activity-push), the island shows big hours over minutes from 5-minute pushes and falls back to its own clock when pushes stop; aps-environment + frequent updates | iPhone | ✓ | ✓ in iPhone build 39 |
+| N36 | Approved calm Live Activity (4 Dec 15:10): Lock Screen card with one header (bare airline mark + flight no.; no StayOdds key, Oliver 4 Dec), big route + landing flaps, plane progress bar, one time line; Dynamic Island: destination flag in the ring, gate when boarding, hours/minutes right, logos without plates in the expanded island | iPhone | ✓ | ✓ in iPhone build 39 |
+| N37 | Apple-guideline widget pass (approved 4 Dec 15:20): text 11 pt and up in widgets, Live Activity and Watch; no StayOdds key, logo or wordmark at all in widgets or the Live Activity (Oliver 4 Dec); hotel and airline logos straight on the photo (BareMark); bigger names in the StandBy/CarPlay small widgets (photos kept); calm boarding card with the gate big | iPhone | ✓ | ✓ in iPhone build 39 |
+| N38 | Siri / Action button / Spotlight shortcut "Start my trip on the Lock Screen" (Apple HIG: offer an App Shortcut that starts your Live Activity); the in-app on/off switch for the automatic trip countdown shipped by OTA on 4 Dec | iPhone | ✓ | ✓ in iPhone build 39 |
+| N39 | Apple Maps logo + Legal link stay visible 10 pt above our glass sheets (Apple Maps terms + HIG Maps); expo-maps patched with safeAreaPadding fed by the app | iPhone | ✓ | ✓ in iPhone build 39 |
+| N40 | Duo + no-truncation pass (4 Dec): hotel Live Activities (check-in / nights) with the hotel photo softly blurred behind the text, hours-and-minutes countdowns, airline logo on flight cards, narrower compact island; trip countdown widget shows the bare number; widgets never cut names with "..." (ViewThatFits / extra lines, film title falls back to the part before " / ") | iPhone | ✓ | ✓ in iPhone build 39 |
+| N41 | Duo Dynamic Island (4 Dec): the punch-hole island is limited in width, so the slot under the ring carries the same information as the standard island (layout updated by N49: clock on top, time left below), "1h" over "29m" from pushes, the night count, the last hour's minutes, Landed; island ring photos sized by their short side, so they are sharp, not blurred | iPhone | ✓ | ✓ in iPhone build 39 |
+| N42 | Watch Hotel Score complication (4 Dec): with nothing saved it said "Save a hotel" although two trips were planned; it now falls back to the best-scoring hotel of your next trip ("In 7 days · Iceland"), then the trip top pick, then the best near you, and never shows "Guests — · Critics —" | iPhone / Watch | ✓ | ✓ in iPhone build 39 |
+| N43 | Expanded flight island tidied (4 Dec): no airline logo squeezed under the photo ring and no hotel logo beside the hotel line; the flight code says the airline, the compact ring keeps its logo (N45 moved the hotel line) | iPhone | ✓ | ✓ in iPhone build 39 |
+| N44 | Watch (4 Dec): the Hotel score complication shows your next trip's hotel (the one you're in now, else the next check-in: "Check-in in 5 days · Thailand"), swapping every half hour with the best hotel near you, with the hotel's brand logo on full-colour faces; the 180 hotel brand logos (and the 4 older photos for Bali and Bora Bora) are bundled in the Watch app and complications next to the 75 destination photos and 326 airline/aircraft logos; brand logo on the Watch stop page | iPhone / Watch | ✓ | ✓ in iPhone build 39 |
+| N45 | Expanded flight island (4 Dec): the hotel you land into moved off the line above "Lands in" onto its own line under the landing time (name and score, no hotel logo on flight islands: too busy; hotel check-in / stay islands keep it), with room above | iPhone | ✓ | ✓ in iPhone build 39 |
+| N46 | Expanded flight island (4 Dec): the "Lands in" / "Departs in" countdown big (24 pt) and the time at home big ("09:00" 22 pt, "at home" small) | iPhone | ✓ | ✓ in iPhone build 39 |
+| N47 | Expanded flight island redesign (4 Dec): two columns of small label over one value: TG917 · DEMO / LHR → BKK, city over the 15:00 flaps, LANDS IN over the countdown, AT HOME over 09:00 | iPhone | ✓ | ✓ in iPhone build 39 |
+| N48 | Compact island side by side (4 Dec): 15:00 clock beside the photo ring on the left, the live countdown on one line on the right | iPhone | ✓ | ✓ in iPhone build 39 |
+| N49 | Duo narrow island (4 Dec): the countdown big on top as 1h over 29m (cut from the live timer), MIN in the last hour, the destination flag alone below | iPhone | ✓ | ✓ in iPhone build 39 |
+| N50 | Duo island, same for the hotel check-in (4 Dec): time to check-in big on top (2h over 29m) with the flag below, like the flight, instead of the check-in clock "01 45"; "0h" (not a blank) when a countdown passes the hour between updates | iPhone | ✓ | ✓ in iPhone build 39 |
+| N51 | Trip Countdown small widget: "42 DAYS TO GO" never cut to "TO..." (ViewThatFits: big count, smaller count, words under the count) (Oliver 5 Dec) | iPhone | ✓ | ✓ in iPhone build 39 |
+| N52 | Watch complications stuck on the grey placeholder (Oliver 5 Dec): photos decoded once at 360 px and shared between the 13 timeline entries (WatchPhotos), so the extension stays inside the watchOS memory budget | iPhone / Watch | ✓ | ✓ in iPhone build 39 |
+| N53 | Sharper brand logos (Oliver 5 Dec: Capella soft in the check-in Live Activity): 68 logos replaced with up to 180 px tall, 600 px wide versions (Wikimedia Commons and Wikipedia logo files + the Capella site SVG), reviewed by eye; widgets, Live Activity, Watch and Android pick them up from assets/brand-logos | Both | ✓ | ✓ iPhone build 39 · **new for Android** |
+| N54 | Watch face photo complications (Oliver 5 Dec): photo rounded (16 pt) and filling the slot, logo and text 10 pt in from the sides so nothing sits under the corners, hotel logo 16 pt (was a 12 pt smudge), detail lines drop their last part instead of ending in "…" | iPhone / Watch | ✓ | ✓ in iPhone build 39 |
+| N55 | Hotel check-in island on the Duo (Oliver 5 Dec): hotel photo inset 8/10 pt from the expanded island's rounded top-left corner, flag in the narrow pill 17 pt and lifted 6 pt off its round end | iPhone | ✓ | ✓ in iPhone build 39 |
+| N56 | Scores in colour, no boxes (Oliver 5 Dec): watchlist, trip card, compare "+N pts ahead" widgets and the check-in Lock Screen card show the number in apricot with no coral capsule over the photo | iPhone | ✓ | ✓ in iPhone build 39 |
+| N56b | Scores without boxes, rest (Oliver 5 Dec): small/medium hotel widget percentage and the Live Activity photo badge are colour only (apricot on photo, coral on light), name wraps to 2 lines instead of truncating | iPhone | ✓ | ✓ in iPhone build 39 |
+| N57 | Watch complications stay under WidgetKit archival image limit (build 37 grey placeholders): photos fitted to 36k px, logos to 9k px | iPhone / Watch | ✓ | ✓ in iPhone build 39 |
+| N59 | Hotel widget location wraps to 2 lines, never "Englefield Green, U…" (Oliver 5 Dec) | iPhone | ✓ | ✓ in iPhone build 39 |
+| N60 | Hotel widget: one reason line instead of a score breakdown (Oliver 5 Dec): your stay, else award, else critics score, else nothing; no rings, no dashes, no repeated guest score | iPhone | ✓ | ✓ in iPhone build 39 |
+| N61 | Hotel widget text spaced out (Oliver 5 Dec): 8 pt above the reason line, 3 pt between name and place | iPhone | ✓ | ✓ in iPhone build 39 |
+| N62 | Hotel widget score level with the name (Oliver 5 Dec): 34 pt score centred on the name + place block | iPhone | ✓ | ✓ in iPhone build 39 |
+| N63 | Android widgets match tonight's iPhone changes (Oliver 5 Dec): score in apricot with no coral pill (card + rows), names wrap/auto-size instead of "…", pinned hotel shows one reason line instead of Guests/Critics | Android | ✓ | **new for Android** |
+| N64 | Best odds near you widget (Oliver 5 Dec): the directions button has its own place at the end of each row instead of sitting on top of the hotel name | iPhone | ✓ | ✓ in iPhone build 39 |
+| N65 | Watch Hotel score complication: choose any hotel (pinned, trip, saved, near you) in the face editor, like the phone widget (Oliver 5 Dec) | iPhone / Watch | ✓ | **new** |
+| N66 | Each hotel's own logo (258 checked independents) in the widgets, CarPlay, Live Activity, Watch, complications and Android widgets (Oliver 6 Dec) | iPhone + Android | ✓ | **new** |
+| N67 | In-app rating prompt uses AppStore.requestReview(in:) on iOS 16+ (no deprecated SKStoreReviewController); JS rules ship by OTA (Oliver 7 Dec) | iPhone | ✓ | **new** |
+| N68 | On-device Apple Intelligence (Foundation Models, iOS 26+): aiStatus/aiGenerate in the bridge, FoundationModels weak-linked (Oliver 9 Dec) | iPhone | ✓ | **new** |
+| N69 | On-device Gemini Nano (ML Kit GenAI Prompt API 1.0.0) on Android: aiStatus/aiGenerate, minSdk override so Android 7 still installs (Oliver 9 Dec) | Android | ✓ | **new for Android** |
+| N70 | Siri / Shortcuts "Ask StayOdds" App Intent (10th App Shortcut, Apple's maximum) opens Ask StayOdds with the spoken request (Oliver 9 Dec) | iPhone | ✓ | **new** |
+| N75 | iPhone crash fix: expo-image never sets a NaN image position (TestFlight 1.3.0 (39) crash on the pricing screen, 9 Dec); expo-image built from source so the patch is used | Both | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 
