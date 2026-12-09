@@ -67,9 +67,24 @@ async function main() {
   for (const v of vers) console.log('version', v.attributes.versionString, v.attributes.appStoreState || v.attributes.appVersionState, v.id);
 
   if (cfg.mode === 'status') {
-    for (const v of vers.slice(0, 1)) {
+    // read-only: the app name/subtitle, and each of the newest versions' build, text and screenshots
+    const infos = (await api('GET', `/v1/apps/${app.id}/appInfos`)).data;
+    for (const inf of infos.slice(0, 2)) {
+      const il = (await api('GET', `/v1/appInfos/${inf.id}/appInfoLocalizations`)).data;
+      for (const x of il) console.log(`appinfo ${inf.attributes.appStoreState || inf.attributes.state} ${x.attributes.locale}: name="${x.attributes.name}" subtitle="${x.attributes.subtitle}"`);
+    }
+    for (const v of vers.slice(0, cfg.versions || 1)) {
+      const b = (await api('GET', `/v1/appStoreVersions/${v.id}/build`).catch(() => ({}))).data;
+      console.log(`== ${v.attributes.versionString} state=${v.attributes.appStoreState} build=${b?.attributes?.version || 'none'}`);
       const locs = (await api('GET', `/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations`)).data;
       for (const l of locs) {
+        const a = l.attributes;
+        if (/^en/.test(a.locale)) {
+          console.log(`---- ${a.locale} promo: ${a.promotionalText}`);
+          console.log(`---- ${a.locale} keywords: ${a.keywords}`);
+          console.log(`---- ${a.locale} whatsNew:\n${a.whatsNew}`);
+          console.log(`---- ${a.locale} description:\n${a.description}`);
+        } else console.log(`---- ${a.locale} (desc ${String(a.description || '').length} chars, whatsNew ${a.whatsNew ? 'yes' : 'none'})`);
         const sets = (await api('GET', `/v1/appStoreVersionLocalizations/${l.id}/appScreenshotSets?include=appScreenshots`)).data;
         for (const s of sets) {
           const shots = (await api('GET', `/v1/appScreenshotSets/${s.id}/appScreenshots`)).data;
