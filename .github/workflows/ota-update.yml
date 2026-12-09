@@ -46,14 +46,14 @@ jobs:
         run: |
           npx eas-cli@latest update --channel preview --platform "$PLATFORM" --message "$(tail -1 ota.txt | cut -c22-)" --non-interactive
           npx eas-cli@latest update --channel production --platform "$PLATFORM" --message "$(tail -1 ota.txt | cut -c22-)" --non-interactive
-      - name: Also send it to phones still on the previous store version (1.2.0), so nobody misses the new design
-        # The app code only calls native features that exist (optional native modules), so it runs safely on 1.2.0.
+      - name: Also send it to phones still on earlier versions (1.3.0, 1.2.0), so nobody misses the new design
+        # The app code only calls native features that exist (optional native modules), so it runs safely on 1.3.0 and 1.2.0. iOS moved to 1.3.1 on 9 Dec because Apple closed the 1.3.0 train; Android 1.3.0 (7) stays on runtime 1.3.0.
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           PLATFORM: ${{ github.event_name == 'workflow_dispatch' && !inputs.ios && 'android' || 'all' }}
         run: |
           CUR=$(node -p "require('./app.json').expo.version")
-          for OLD in 1.2.0; do
+          for OLD in 1.3.0 1.2.0; do
             [ "$CUR" = "$OLD" ] && continue
             node -e "const f='app.json',j=require('./'+f);j.expo.version='$OLD';require('fs').writeFileSync(f,JSON.stringify(j,null,2)+'\n')"
             npx eas-cli@latest update --channel production --platform "$PLATFORM" --message "$(tail -1 ota.txt | cut -c22-) (for $OLD)" --non-interactive
