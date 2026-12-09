@@ -31,6 +31,7 @@ import { lazyTab } from '../../../components/LazyTab';
 import { withRailShortcuts } from '../../../components/RailShortcuts';
 import { t } from '../../../lib/i18n';
 import { dkTone } from '../../../lib/appearance';
+import { useSheetTop } from '../../../lib/useSheetTop';
 
 type PickerTarget = 'A' | 'B' | 'C' | null;
 
@@ -43,6 +44,7 @@ function matchesHotelQuery(h: Hotel, rawQuery: string): boolean {
 }
 
 function CompareScreen() {
+  const sheetTop = useSheetTop();
   const router = useRouter();
   const params = useLocalSearchParams<{ a?: string; b?: string; c?: string }>();
   const { colors, isDark } = useThemeColors();
@@ -1205,7 +1207,7 @@ function CompareScreen() {
         presentationStyle="pageSheet"
         onRequestClose={() => setPickerTarget(null)}
       >
-        <View style={styles.modalWrap}>
+        <View style={[styles.modalWrap, Platform.OS === 'android' ? { paddingTop: sheetTop + 12 } : null]}>
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>
               Choose Hotel {pickerTarget} ({pickerList.length})

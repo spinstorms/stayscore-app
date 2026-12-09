@@ -6,7 +6,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact } from '../lib/haptics';
@@ -64,7 +64,7 @@ export function AskStayOdds({ query, visible, onClose }: { query: string; visibl
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: bg, paddingTop: 16, paddingBottom: insets.bottom }}>
+      <View style={{ flex: 1, backgroundColor: bg, paddingTop: Platform.OS === 'android' ? insets.top + 12 : 16, paddingBottom: insets.bottom }}>
         <View style={s.head}>
           <Ionicons name="sparkles" size={20} color="#C2410C" />
           <Text style={[s.title, { color: ink }]}>{t('Ask StayOdds')}</Text>
