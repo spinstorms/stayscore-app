@@ -546,7 +546,8 @@ function hotelSnapshot(h: Hotel): WidgetHotelSnapshot {
   const odds = computeStayOdds(h);
   const awards = getVerifiedAwards(h);
   const delta = odds.opinionGap.delta100;
-  const gapLabel = delta != null ? (delta > 0 ? `+${delta} Guests` : delta < 0 ? `${delta} Gap` : 'Aligned') : null;
+  // who scores it higher, in words a glance can read: "-15 Gap" read as a mistake on the Pixel widget (Oliver 9 Dec)
+  const gapLabel = delta != null ? (delta > 0 ? `Guests +${delta}` : delta < 0 ? `Critics +${-delta}` : 'Critics agree') : null;
   return {
     id: h.id,
     name: widgetName(h.name),
