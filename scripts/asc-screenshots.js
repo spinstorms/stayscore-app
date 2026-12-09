@@ -4,6 +4,7 @@
 // upload: replaces the screenshots in each listed set of that version (all its localizations), in file-name order.
 // version: { "mode": "version", "version": "1.3.1", "build": "43", "text": "store/release-1.3.1-en.json", "textLocales": ["en-GB","en-US"],
 //   "sets": { "APP_IPHONE_67": "promo-artwork/final-v10/iphone-6.9" }, "setLocales": ["en-US"] }
+//   "textDir": "store/i18n-1.3.1" writes <locale>.json to each language.
 //   creates the version if missing (Apple copies the last version's text and screenshots), attaches the build, writes the text to the
 //   listed locales, replaces the listed screenshot sets in setLocales. It never submits for review.
 // ASC_CONFIG=<file> runs with another config (for local runs, so the workflow on push stays on "status").
@@ -125,6 +126,14 @@ async function main() {
       const text = JSON.parse(fs.readFileSync(cfg.text, 'utf8'));
       for (const l of locs.filter((x) => (cfg.textLocales || []).includes(x.attributes.locale))) {
         await api('PATCH', `/v1/appStoreVersionLocalizations/${l.id}`, { data: { type: 'appStoreVersionLocalizations', id: l.id, attributes: text } });
+        console.log('text written', l.attributes.locale);
+      }
+    }
+    if (cfg.textDir) {  // one <locale>.json per language (promotionalText, keywords, whatsNew, description)
+      for (const l of locs) {
+        const f = path.join(cfg.textDir, `${l.attributes.locale}.json`);
+        if (!fs.existsSync(f)) continue;
+        await api('PATCH', `/v1/appStoreVersionLocalizations/${l.id}`, { data: { type: 'appStoreVersionLocalizations', id: l.id, attributes: JSON.parse(fs.readFileSync(f, 'utf8')) } });
         console.log('text written', l.attributes.locale);
       }
     }
