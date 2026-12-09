@@ -311,6 +311,9 @@ export function WhenBox({
           ) : perks.state === 'none' ? (
             <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('No live perks rate came back for these dates. The button still opens WhataHotel! to check.')}</Text>
           ) : null}
+          <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('The VIP perks rate adds extras like breakfast and can cost more than the standard rate.')}</Text>
+        </View>
+      ) : null}
       <View style={[styles.rateCard, dk?.card]}>
         <Text style={[styles.rateKicker, dk?.ink]}>{t('Standard rate')}</Text>
         <Text style={[styles.rateSub, dk?.muted]}>{t('Room only, booked on Booking.com or our partner sites')}</Text>
@@ -340,6 +343,7 @@ export function WhenBox({
                 rate={live.rate}
                 adults={dates.adults}
                 rangeLabel={`${shortDate(dates.checkin)} – ${shortDate(dates.checkout)}`}
+                dark={isDark}
               />
               {hotelId ? (
                 <Pressable
@@ -385,9 +389,6 @@ export function WhenBox({
         </Pressable>
       ) : null}
       </View>
-          <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('The VIP perks rate adds extras like breakfast and can cost more than the standard rate.')}</Text>
-        </View>
-      ) : null}
       {hotelName ? (
         <View style={{ gap: 6 }}>
           <Text style={[styles.adultsLabel, dk?.ink2]}>{t('Or see rooms on')}</Text>

@@ -299,3 +299,4 @@ Remove rating dates
 2026-12-09T00:05Z OTA: Prices section split into labelled STANDARD RATE and VIP PERKS RATE cards; easier-to-read colours
 2026-12-09 01:42 VIP perks live prices now load for hotels whose first location name isn't a town (e.g. Four Seasons Bora Bora): the app tries the country and other place names until WhataHotel! answers
 2026-12-09 02:06 VIP perks rate now comes first and is the filled button on hotel screens that have it; the standard rate card and button sit below
+2026-12-09 02:13 Dark Mode: live price (total, room, breakfast, note) in light text on the Standard rate card, and the VIP perks card sits above it cleanly
