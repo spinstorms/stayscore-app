@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
+import { AskStayOdds } from './AskStayOdds';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
 import { dkTone } from '../lib/appearance';
@@ -12,13 +13,21 @@ import { useThemeColors } from '../lib/theme';
  * "AI on this phone", next to the demo controls at the bottom of Home (Oliver, 9 Dec 2026: on his Pixel 11 Pro Fold
  * Gemini showed as "not available" with no way to see why). Shows what the phone reports, and a Test button that asks
  * the on-device model for one word and shows its answer, or the phone's own error message, so we can see the cause.
+ * Try it runs a real Ask StayOdds search with a random idea (Another idea picks a new one).
  */
 export function AITestCard() {
   const { colors, isDark } = useThemeColors();
   const live = useOnDeviceAI();
   const [status, setStatus] = useState<AIStatus | null>(null);
   const [test, setTest] = useState<{ busy?: boolean; ok?: boolean; detail?: string; ms: number } | null>(null);
+  const [idea, setIdea] = useState(() => Math.floor(Math.random() * IDEAS.length));
+  const [askOpen, setAskOpen] = useState(false);
   if (Platform.OS === 'web') return null;
+  const phrase = t(IDEAS[idea]);
+  const nextIdea = () => {
+    lightImpact();
+    setIdea((i) => (i + 1 + Math.floor(Math.random() * (IDEAS.length - 1))) % IDEAS.length);
+  };
   const ai = status || live;
   const engine = Platform.OS === 'ios' ? 'Apple Intelligence' : 'Gemini Nano';
   const card = isDark ? dkTone('#221D19') : '#FFF7F0';
@@ -70,19 +79,43 @@ export function AITestCard() {
           <Text style={[styles.sub, { color: ai.available ? '#2E9F5A' : colors.inkSecondary }]}>{statusText}</Text>
         </View>
       </View>
+      <Pressable
+        onPress={() => {
+          lightImpact();
+          setAskOpen(true);
+        }}
+        style={[styles.idea, { borderColor: border, backgroundColor: isDark ? dkTone('#2A231E') : '#FFFFFF' }]}
+        accessibilityRole="button"
+        accessibilityLabel={`${t('Ask StayOdds')}: ${phrase}`}
+      >
+        <Text style={[styles.ideaText, { color: colors.inkPrimary }]} numberOfLines={2}>
+          “{phrase}”
+        </Text>
+      </Pressable>
+      <View style={styles.row}>
+        <Pressable onPress={nextIdea} style={[styles.btn, { borderColor: '#E8501A' }]} accessibilityRole="button" accessibilityLabel={t('Another idea')}>
+          <Ionicons name="shuffle" size={16} color="#E8501A" />
+          <Text style={[styles.btnText, { color: '#E8501A' }]}>{t('Another idea')}</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => {
+            lightImpact();
+            setAskOpen(true);
+          }}
+          style={[styles.btn, styles.btnSolid]}
+          accessibilityRole="button"
+          accessibilityLabel={t('Try it')}
+        >
+          <Ionicons name="sparkles" size={15} color="#FFFFFF" />
+          <Text style={[styles.btnText, { color: '#FFFFFF' }]}>{t('Try it')}</Text>
+        </Pressable>
+      </View>
       <View style={styles.row}>
         <Text style={[styles.meta, { color: colors.inkSecondary }]} numberOfLines={2}>
           {[model, os, ai.available ? null : ai.reason ? t('Phone reports: {0}', { 0: ai.reason }) : null].filter(Boolean).join(' · ')}
         </Text>
-        <Pressable
-          onPress={() => void run()}
-          style={[styles.btn, styles.btnSolid, test?.busy && { opacity: 0.6 }]}
-          accessibilityRole="button"
-          accessibilityLabel={t('Test the AI')}
-          accessibilityHint={t('Runs a quick test of the AI on this phone')}
-        >
-          <Ionicons name="flask-outline" size={15} color="#FFFFFF" />
-          <Text style={[styles.btnText, { color: '#FFFFFF' }]}>{t('Test the AI')}</Text>
+        <Pressable onPress={() => void run()} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Check the AI')} accessibilityHint={t('Runs a quick test of the AI on this phone')}>
+          <Text style={[styles.link, test?.busy && { opacity: 0.6 }]}>{t('Check the AI')}</Text>
         </Pressable>
       </View>
       {result ? (
@@ -90,9 +123,22 @@ export function AITestCard() {
           {result}
         </Text>
       ) : null}
+      <AskStayOdds query={phrase} visible={askOpen} onClose={() => setAskOpen(false)} />
     </View>
   );
 }
+
+// Ideas the Try it button asks (Oliver, 9 Dec 2026: make the card do something useful, not just say hello).
+const IDEAS = [
+  'Romantic overwater villa in the Maldives for our anniversary',
+  'Quiet beach hotel for two in May',
+  'Cosy ski chalet hotel in the Alps with a spa',
+  'Safari lodge in Africa where guests rate the wildlife highly',
+  'Family-friendly resort in the Caribbean in February',
+  'Luxury city hotel in Tokyo with a view and a great bar',
+  'Historic castle hotel in Scotland for a long weekend',
+  'Adults-only hideaway in Bali with a private pool villa',
+];
 
 const styles = StyleSheet.create({
   card: { borderRadius: 20, borderWidth: 1, padding: 14, gap: 10, marginVertical: 10 },
@@ -107,4 +153,7 @@ const styles = StyleSheet.create({
   btnSolid: { backgroundColor: '#E8501A', borderColor: '#E8501A' },
   btnText: { fontSize: 14, fontWeight: '800' },
   result: { fontSize: 13.5, lineHeight: 19 },
+  idea: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12 },
+  ideaText: { fontSize: 16, lineHeight: 22, fontWeight: '700' },
+  link: { fontSize: 13, fontWeight: '800', color: '#E8501A' },
 });

@@ -317,3 +317,4 @@ Remove rating dates
 2026-12-09T15:39:02Z OTA: Home content sits closer to the Android rail
 2026-12-09T16:02:58Z OTA: widget critics/guests label in plain words
 2026-12-09T17:39:45Z OTA: AI on this phone card with a Test button on Home
+2026-12-09 18:02 AI card on Home: Try it runs a real Ask StayOdds search with a random idea
