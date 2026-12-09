@@ -2,12 +2,17 @@
 // Config: store/asc-screenshots.json  { "mode": "status" | "upload", "version": "1.3.0", "sets": { "APP_IPHONE_67": "promo-artwork/final-v3/iphone-6.9" } }
 // status: lists every App Store version, its state and the screenshot sets (type, count, first image size/name).
 // upload: replaces the screenshots in each listed set of that version (all its localizations), in file-name order.
+// version: { "mode": "version", "version": "1.3.1", "build": "43", "text": "store/release-1.3.1-en.json", "textLocales": ["en-GB","en-US"],
+//   "sets": { "APP_IPHONE_67": "promo-artwork/final-v10/iphone-6.9" }, "setLocales": ["en-US"] }
+//   creates the version if missing (Apple copies the last version's text and screenshots), attaches the build, writes the text to the
+//   listed locales, replaces the listed screenshot sets in setLocales. It never submits for review.
+// ASC_CONFIG=<file> runs with another config (for local runs, so the workflow on push stays on "status").
 // Never prints the key.
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
-const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'store', 'asc-screenshots.json'), 'utf8'));
+const cfg = JSON.parse(fs.readFileSync(process.env.ASC_CONFIG || path.join(__dirname, '..', 'store', 'asc-screenshots.json'), 'utf8'));
 const p8 = (process.env.ASC_P8 || '').replace(/\r/g, '').trim();
 const key = crypto.createPrivateKey(p8);
 const ISSUER = '69a6de86-ba6b-47e3-e053-5b8c7c11a4d1';
@@ -98,6 +103,51 @@ async function main() {
     return;
   }
 
+
+  if (cfg.mode === 'version') {
+    console.log('primary locale', app.attributes.primaryLocale);
+    let v = vers.find((x) => x.attributes.versionString === cfg.version);
+    if (!v) {
+      v = (await api('POST', '/v1/appStoreVersions', { data: { type: 'appStoreVersions', attributes: { platform: 'IOS', versionString: cfg.version }, relationships: { app: { data: { type: 'apps', id: app.id } } } } })).data;
+      console.log('created version', cfg.version, v.id);
+      await new Promise((r) => setTimeout(r, 15000));
+    } else console.log('version exists', cfg.version, v.attributes.appStoreState);
+    const builds = (await api('GET', `/v1/builds?filter[app]=${app.id}&filter[preReleaseVersion.version]=${cfg.version}&filter[processingState]=VALID&sort=-uploadedDate&limit=10`)).data;
+    console.log('valid builds', builds.map((b) => `${b.attributes.version} (${b.attributes.uploadedDate})`).join(', '));
+    const b = cfg.build ? builds.find((x) => x.attributes.version === String(cfg.build)) : builds[0];
+    if (b) {
+      await api('PATCH', `/v1/appStoreVersions/${v.id}/relationships/build`, { data: { type: 'builds', id: b.id } });
+      console.log('build attached', b.attributes.version);
+    } else console.log('no build attached');
+    const locs = (await api('GET', `/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations`)).data;
+    console.log('locales', locs.map((l) => l.attributes.locale).join(' '));
+    if (cfg.text) {
+      const text = JSON.parse(fs.readFileSync(cfg.text, 'utf8'));
+      for (const l of locs.filter((x) => (cfg.textLocales || []).includes(x.attributes.locale))) {
+        await api('PATCH', `/v1/appStoreVersionLocalizations/${l.id}`, { data: { type: 'appStoreVersionLocalizations', id: l.id, attributes: text } });
+        console.log('text written', l.attributes.locale);
+      }
+    }
+    for (const l of locs.filter((x) => (cfg.setLocales || []).includes(x.attributes.locale))) {
+      for (const [type, dir] of Object.entries(cfg.sets || {})) {
+        const sets = (await api('GET', `/v1/appStoreVersionLocalizations/${l.id}/appScreenshotSets`)).data;
+        let set = sets.find((s) => s.attributes.screenshotDisplayType === type);
+        if (!set) set = (await api('POST', '/v1/appScreenshotSets', { data: { type: 'appScreenshotSets', attributes: { screenshotDisplayType: type }, relationships: { appStoreVersionLocalization: { data: { type: 'appStoreVersionLocalizations', id: l.id } } } } })).data;
+        await fillSet(set, type, dir, l.attributes.locale);
+      }
+    }
+    await new Promise((r) => setTimeout(r, 40000));
+    for (const l of locs.filter((x) => /^en/.test(x.attributes.locale))) {
+      const a = (await api('GET', `/v1/appStoreVersionLocalizations/${l.id}`)).data.attributes;
+      console.log(`${l.attributes.locale}: promo ${String(a.promotionalText || '').length}, whatsNew ${String(a.whatsNew || '').length}, desc ${String(a.description || '').length}, keywords "${a.keywords}"`);
+      const sets = (await api('GET', `/v1/appStoreVersionLocalizations/${l.id}/appScreenshotSets`)).data;
+      for (const s of sets) {
+        const shots = (await api('GET', `/v1/appScreenshotSets/${s.id}/appScreenshots`)).data;
+        console.log(`  ${s.attributes.screenshotDisplayType}: ${shots.map((x) => `${x.attributes.fileName}:${x.attributes.assetDeliveryState?.state}`).join(', ')}`);
+      }
+    }
+    return;
+  }
 
   if (cfg.mode === 'ppo') {
     // Product page test with one treatment holding the new screenshots; no new app build needed.

@@ -1,7 +1,10 @@
 # StayOdds 1.3.1: App Store listing (draft for Oliver, 9 Dec 2026)
 
-Nothing here is uploaded yet. English (UK and US) first; the 10 other App Store languages follow once Oliver approves the English.
-Version 1.3.1 does not exist in App Store Connect yet (live: 1.3.0, build 39). The build for it is TestFlight 1.3.1 (41).
+**9 Dec 23:59: UPLOADED.** Version 1.3.1 now exists in App Store Connect (Prepare for Submission, NOT submitted), build 46 attached.
+The final English text (AI first) is in `store/release-1.3.1-en.json` and is on en-GB and en-US; that file wins over the older draft below.
+iPhone 6.9" and 6.1" sets = `promo-artwork/final-v10/` (`make_store_shots_v10.py`, Ask StayOdds first), on en-US, which every other language falls back to.
+iPad, Duo and Watch sets were copied over from 1.3.0 by Apple. The 11 other languages still carry 1.3.0's text and have no What's New yet: translate once Oliver approves the English.
+Re-run: `ASC_CONFIG=<config with "mode": "version"> ASC_P8="$(cat ~/.appstoreconnect/private_keys/AuthKey_MRP6H63ULN.p8)" node scripts/asc-screenshots.js` (see the header of that script).
 App name and subtitle stay as they are: "StayOdds: Your Travel Sidekick" / "Hotel scores, trips & flights".
 
 ## Promotional text (170 max; can change any time without review)
