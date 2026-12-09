@@ -35,13 +35,13 @@ def num(i):
 # (git worktree, 9 Dec): iPhone TestFlight 1.3.0 (39) = 8a732ae, Android 1.2.0 (6) = 0818eba.
 # Anything already in a build is working on the devices: don't "fix" it again, only new items need the next build.
 NOT_IN_IPHONE_39 = {'N65', 'N66', 'N67', 'N68', 'N69', 'N70'}
-IN_ANDROID_6 = {f'N{i}' for i in range(1, 24)} | {'N58'}
+NOT_IN_ANDROID_6 = {f'N{i}' for i in range(24, 71)} | {'N56b'}  # N58 was already in it
 
 
 def shipped(iid: str, plat: str) -> str:
     n = num(iid)[0]
     ios = iid not in NOT_IN_IPHONE_39 and n <= 70
-    andr = iid in IN_ANDROID_6
+    andr = iid == 'N58' or (iid not in NOT_IN_ANDROID_6 and n <= 70)
     if plat.startswith('iPhone') and plat != 'iPhone + Android':
         return '✓ in iPhone build 39' if ios else '**new**'
     if plat == 'Android':

@@ -14,14 +14,14 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N3 | Smart Stack complications show the hotel/trip photo, brighter (dark only if no photo) | iPhone / Watch | ✓ | ✓ in iPhone build 39 |
 | N4 | Handoff for trips (Watch -> iPhone) | iPhone / Watch | ✓ | ✓ in iPhone build 39 |
 | N5 | Android Drive widget opens Google Maps navigation | Android | ✓ | ✓ in Android build 6 |
-| N5b | Android Drive widget registered | Android | ✓ | **new for Android** |
+| N5b | Android Drive widget registered | Android | ✓ | ✓ in Android build 6 |
 | N6 | Photo Watch complications | iPhone / Watch | ✓ | ✓ in iPhone build 39 |
 | N7 | Image library update + crash reports (EAS Observe) | Both | ✓ | ✓ in both builds |
 | N8 | Dynamic Island compact: plane icon + short timer | iPhone | ✓ | ✓ in iPhone build 39 |
 | N9 | Live Activity: flight path, plane, destination photo | iPhone | ✓ | ✓ in iPhone build 39 |
 | N10 | Live Activity stages: boarding, landed, nights | iPhone | ✓ | ✓ in iPhone build 39 |
 | N10b | Live Activity: plain hotel check-in card | iPhone | ✓ | ✓ in iPhone build 39 |
-| N10c | Start the nights card on check-in day + Gate field (JS, after the build) | Both | ✓ | ✓ iPhone build 39 · **new for Android** |
+| N10c | Start the nights card on check-in day + Gate field (JS, after the build) | Both | ✓ | ✓ in both builds |
 | N11 | Watch flight path (plane on a curve), linked to the iPhone | iPhone / Watch | ✓ | ✓ in iPhone build 39 |
 | N12 | Android progress-style live flight notification | Both | ✓ | ✓ in both builds |
 | N13 | Store screenshots v3 + header ready to upload | Both | ✓ | ✓ in both builds |
