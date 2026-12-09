@@ -1366,20 +1366,21 @@ private struct IslandFact: View {
   }
 }
 
+/// N84: one slim chip ("Gate B32"): the held-open island has room for one short line under the big fact, no more
 @available(iOS 16.2, *)
 private struct IslandTile<V: View>: View {
   let label: String
   let value: V
   init(_ label: String, @ViewBuilder value: () -> V) { self.label = label; self.value = value() }
   var body: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      Text(label).font(.system(size: 11, weight: .bold)).foregroundStyle(LiveBrand.sand).lineLimit(1)
+    HStack(alignment: .firstTextBaseline, spacing: 4) {
+      Text(label).font(.system(size: 11, weight: .bold)).foregroundStyle(LiveBrand.sand).lineLimit(1).fixedSize()
       value.font(.system(size: 14, weight: .black, design: .rounded)).monospacedDigit()
         .lineLimit(1).minimumScaleFactor(0.6)
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(.horizontal, 7).padding(.vertical, 4)
-    .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+    .padding(.horizontal, 8).frame(height: 22)
+    .background(Color.white.opacity(0.1), in: Capsule())
+    .fixedSize(horizontal: false, vertical: true)
   }
 }
 
@@ -1390,8 +1391,12 @@ private struct IslandTiles: View {
     HStack(spacing: 5) {
       if m.phase == "air" || m.phase == "landed" {
         if m.phase == "landed", let t = m.s.arriveTerminal { IslandTile("Terminal") { JText(t) } }
-        if let hotel = m.a.hotelName { IslandTile("Your hotel") { JText(hotel) } }
-        if let odds = m.s.stayOdds { IslandTile("StayOdds") { JText("\(odds)%", tint: LiveBrand.apricot) } }
+        if let hotel = m.a.hotelName {
+          // the hotel you land into and its score in one chip (no hotel logo on flight islands: too busy, Oliver 4 Dec)
+          IslandTile("Your hotel") {
+            Text(hotel).foregroundColor(.white) + Text(m.s.stayOdds.map { "  \($0)%" } ?? "").foregroundColor(LiveBrand.apricot)
+          }
+        }
       } else if m.isDelayed {
         if !m.departClock.isEmpty, m.s.departNew != nil { IslandTile("Was") { Text(m.departClock).strikethrough().foregroundStyle(LiveBrand.sand) } }
         IslandTile("Gate") { JText(m.s.gate ?? "—") }
@@ -1402,6 +1407,7 @@ private struct IslandTiles: View {
         if let seat = m.a.seat { IslandTile("Seat") { JText(seat) } }
         else { IslandTile("Lands") { JText(m.arriveClock) } }
       }
+      Spacer(minLength: 0)
     }
   }
 }
