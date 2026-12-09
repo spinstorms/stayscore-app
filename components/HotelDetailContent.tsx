@@ -853,8 +853,7 @@ export function HotelDetailContent({
                 // Android: the big photo-led header — the StayOdds score in large orange numbers over the photo
                 <>
                   <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.12)' }]} />
-                  <View pointerEvents="none" style={styles.aHeroShadeMid} />
-                  <View pointerEvents="none" style={styles.aHeroShadeLow} />
+                  <View pointerEvents="none" style={styles.aHeroShade} />
                   <View pointerEvents="none" style={[styles.aHeroText, { left: 20 + railL, right: 20 + railR }]}>
                     <Text
                       style={styles.aHeroScore}
@@ -1795,8 +1794,11 @@ const lightStyles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: '800',
   },
-  aHeroShadeMid: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '55%', backgroundColor: 'rgba(20,14,10,0.28)' },
-  aHeroShadeLow: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '32%', backgroundColor: 'rgba(20,14,10,0.42)' },
+  // One smooth fade behind the big score (Oliver 9 Dec: two stacked flat boxes showed hard lines across the photo)
+  aHeroShade: {
+    position: 'absolute', left: 0, right: 0, bottom: 0, height: '62%',
+    backgroundImage: 'linear-gradient(to bottom, rgba(20,14,10,0) 0%, rgba(20,14,10,0.22) 40%, rgba(20,14,10,0.62) 100%)',
+  },
   aHeroText: { position: 'absolute', bottom: 40 },
   aHeroScore: { color: '#FF7A3D', fontSize: 84, fontWeight: '900', letterSpacing: -3, lineHeight: 88, textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 8 },
   aHeroLabel: { color: '#FFFFFF', fontSize: 12, fontWeight: '900', letterSpacing: 2, marginTop: -2 },
