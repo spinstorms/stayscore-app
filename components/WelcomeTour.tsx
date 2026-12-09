@@ -247,7 +247,13 @@ export function WelcomeTour() {
                   ? t('Ready on this phone')
                   : ai.reason === 'downloading'
                     ? t('Downloading to this phone, check back soon')
-                    : t('Not on this phone: you get the normal search')}
+                    : ai.reason === 'build'
+                      ? IS_IOS
+                        ? t('Needs StayOdds 1.3.1 or newer: update from the App Store or TestFlight')
+                        : t('Needs the newest StayOdds: update from Google Play')
+                      : ai.reason === 'disabled'
+                        ? t('Turn on Apple Intelligence in Settings › Apple Intelligence & Siri')
+                        : t('Not on this phone: you get the normal search')}
               </Text>
             </View>
           ) : null}

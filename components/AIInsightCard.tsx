@@ -156,7 +156,7 @@ export function AIInsightCard({ hotel, c }: { hotel: Hotel; c: SectionColors }) 
             </Pressable>
           </View>
           {busy === 'scout' ? <ActivityIndicator style={{ marginTop: 12 }} color={ACCENT} /> : null}
-          {scout && !scout.results.length ? <Text style={[s.body, { color: c.sub, marginTop: 10 }]}>{t('No live prices for those dates right now.')}</Text> : null}
+          {scout && !scout.results.length ? <Text style={[s.body, { color: c.sub, marginTop: 10 }]}>{t('No rooms came back for these dates. The hotel may be full then (holidays sell out first), or our live-rate partner doesn’t sell those nights. Try other nights or Best value this season.')}</Text> : null}
           {scout?.results.map((r, i) => {
             const bestValue = range === 'season' && scout.results.find((x) => inBest(x.checkIn))?.checkIn === r.checkIn;
             return (

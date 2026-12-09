@@ -296,10 +296,9 @@ export async function fetchLiveStopRate(
       `&checkin=${encodeURIComponent(checkIn)}&checkout=${encodeURIComponent(checkOut)}` +
       `&adults=${adults}&currency=${encodeURIComponent(currency)}`;
     const res = await fetch(url, { headers: { Accept: 'application/json' } });
-    if (!res.ok) {
-      liveStopRateCache.set(k, null);
-      return null;
-    }
+    // a failed lookup (busy service, network blip) is not remembered as "no price": the next tap tries again
+    // (9 Dec 2026: Rate Scout showed nothing for the rest of the session after one bad answer)
+    if (!res.ok) return null;
     const data = await res.json();
     const r = data?.rates?.[nuiteeHotelId];
     if (r && typeof r.total === 'number' && Number.isFinite(r.total) && r.total > 0) {

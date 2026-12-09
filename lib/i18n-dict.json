@@ -27909,5 +27909,57 @@
   "fa": "از StayOdds بپرسید (هوش مصنوعی روی دستگاه",
   "zh-Hans": "问 StayOdds（设备端 AI）",
   "ko": "StayOdds에 묻기(기기 내 AI"
+ },
+ "No rooms came back for these dates. The hotel may be full then (holidays sell out first), or our live-rate partner doesn’t sell those nights. Try other nights or Best value this season.": {
+  "es": "No hay habitaciones para estas fechas. Puede que el hotel esté lleno (los festivos se agotan primero) o que nuestro socio de tarifas en directo no venda esas noches. Prueba otras noches o Mejor precio de la temporada.",
+  "pt-BR": "Não há quartos para estas datas. O hotel pode estar lotado (feriados esgotam primeiro) ou nosso parceiro de tarifas ao vivo não vende essas noites. Tente outras noites ou Melhor preço da temporada.",
+  "fr": "Aucune chambre pour ces dates. L'hôtel est peut-être complet (les fêtes partent en premier), ou notre partenaire de tarifs en direct ne vend pas ces nuits. Essayez d'autres nuits ou Meilleur prix de la saison.",
+  "de": "Für diese Daten gibt es keine Zimmer. Das Hotel ist dann vielleicht ausgebucht (Feiertage zuerst), oder unser Live-Preis-Partner verkauft diese Nächte nicht. Probiere andere Nächte oder Bester Preis der Saison.",
+  "it": "Nessuna camera per queste date. L'hotel potrebbe essere al completo (le festività si esauriscono prima) o il nostro partner per le tariffe in tempo reale non vende quelle notti. Prova altre notti o Miglior prezzo della stagione.",
+  "ar": "لا توجد غرف لهذه التواريخ. قد يكون الفندق ممتلئًا حينها (العطلات تنفد أولًا)، أو أن شريك الأسعار المباشرة لا يبيع تلك الليالي. جرّب ليالي أخرى أو أفضل قيمة هذا الموسم.",
+  "ja": "この日程では空室が見つかりませんでした。満室の可能性があります（休暇シーズンは早く埋まります）。または提携先のリアルタイム料金でその泊数を扱っていません。別の泊数か「今シーズンのお得な時期」をお試しください。",
+  "id": "Tidak ada kamar untuk tanggal ini. Hotel mungkin penuh (musim liburan habis lebih dulu), atau mitra tarif langsung kami tidak menjual malam itu. Coba malam lain atau Harga terbaik musim ini.",
+  "fa": "برای این تاریخ‌ها اتاقی پیدا نشد. ممکن است هتل پر باشد (تعطیلات زودتر پر می‌شوند) یا همکار نرخ زندهٔ ما آن شب‌ها را نمی‌فروشد. شب‌های دیگر یا «بهترین قیمت این فصل» را امتحان کنید.",
+  "zh-Hans": "这些日期没有可订房间。酒店可能已满（节假日最先售罄），或我们的实时价格合作方不销售这些晚数。请试试其他晚数或“本季最超值”。",
+  "ko": "이 날짜에는 객실이 없습니다. 호텔이 만실일 수 있고(연휴가 먼저 마감됩니다), 실시간 요금 파트너가 그 숙박일을 판매하지 않을 수도 있습니다. 다른 숙박일이나 이번 시즌 최저가를 시도해 보세요."
+ },
+ "Needs StayOdds 1.3.1 or newer: update from the App Store or TestFlight": {
+  "es": "Necesita StayOdds 1.3.1 o posterior: actualiza desde el App Store o TestFlight",
+  "pt-BR": "Requer StayOdds 1.3.1 ou mais recente: atualize pela App Store ou TestFlight",
+  "fr": "Nécessite StayOdds 1.3.1 ou plus récent : mettez à jour via l'App Store ou TestFlight",
+  "de": "Benötigt StayOdds 1.3.1 oder neuer: über App Store oder TestFlight aktualisieren",
+  "it": "Richiede StayOdds 1.3.1 o successiva: aggiorna da App Store o TestFlight",
+  "ar": "يتطلب StayOdds 1.3.1 أو أحدث: حدّث من App Store أو TestFlight",
+  "ja": "StayOdds 1.3.1 以降が必要です：App Store または TestFlight からアップデートしてください",
+  "id": "Memerlukan StayOdds 1.3.1 atau lebih baru: perbarui dari App Store atau TestFlight",
+  "fa": "به StayOdds 1.3.1 یا جدیدتر نیاز دارد: از App Store یا TestFlight به‌روزرسانی کنید",
+  "zh-Hans": "需要 StayOdds 1.3.1 或更新版本：请通过 App Store 或 TestFlight 更新",
+  "ko": "StayOdds 1.3.1 이상이 필요합니다: App Store 또는 TestFlight에서 업데이트하세요"
+ },
+ "Needs the newest StayOdds: update from Google Play": {
+  "es": "Necesita la última versión de StayOdds: actualiza desde Google Play",
+  "pt-BR": "Requer o StayOdds mais recente: atualize pelo Google Play",
+  "fr": "Nécessite la dernière version de StayOdds : mettez à jour via Google Play",
+  "de": "Benötigt das neueste StayOdds: über Google Play aktualisieren",
+  "it": "Richiede l'ultima versione di StayOdds: aggiorna da Google Play",
+  "ar": "يتطلب أحدث إصدار من StayOdds: حدّث من Google Play",
+  "ja": "最新の StayOdds が必要です：Google Play からアップデートしてください",
+  "id": "Memerlukan StayOdds terbaru: perbarui dari Google Play",
+  "fa": "به جدیدترین StayOdds نیاز دارد: از Google Play به‌روزرسانی کنید",
+  "zh-Hans": "需要最新版 StayOdds：请通过 Google Play 更新",
+  "ko": "최신 StayOdds가 필요합니다: Google Play에서 업데이트하세요"
+ },
+ "Turn on Apple Intelligence in Settings › Apple Intelligence & Siri": {
+  "es": "Activa Apple Intelligence en Ajustes › Apple Intelligence y Siri",
+  "pt-BR": "Ative a Apple Intelligence em Ajustes › Apple Intelligence e Siri",
+  "fr": "Activez Apple Intelligence dans Réglages › Apple Intelligence et Siri",
+  "de": "Schalte Apple Intelligence ein unter Einstellungen › Apple Intelligence & Siri",
+  "it": "Attiva Apple Intelligence in Impostazioni › Apple Intelligence e Siri",
+  "ar": "فعّل Apple Intelligence من الإعدادات › Apple Intelligence وSiri",
+  "ja": "設定 › Apple Intelligence と Siri で Apple Intelligence をオンにしてください",
+  "id": "Aktifkan Apple Intelligence di Pengaturan › Apple Intelligence & Siri",
+  "fa": "Apple Intelligence را در تنظیمات › Apple Intelligence و Siri روشن کنید",
+  "zh-Hans": "请在“设置 › Apple Intelligence 与 Siri”中打开 Apple Intelligence",
+  "ko": "설정 › Apple Intelligence 및 Siri에서 Apple Intelligence를 켜세요"
  }
 }
