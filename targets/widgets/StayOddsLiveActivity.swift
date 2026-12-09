@@ -1413,6 +1413,157 @@ private struct IslandTiles: View {
   }
 }
 
+// MARK: N85 small island (Oliver 9 Dec, true-size mock-up promo-artwork/live-activity-mockups/island-true.png)
+// The same island on every phone: the destination flag in a ring of the status colour, then one value in that
+// colour. The iPhone puts them side by side, the Duo (limited width) stands them on end. Airline logos are left out
+// of the small island and the smallest circle: at 24 pt most of them (British Airways, Air France, Lufthansa) can't
+// be read. They stay in the held-open island and on the Lock Screen.
+
+@available(iOS 16.2, *)
+private func islandTint(_ m: LiveModel) -> Color { m.isFlight ? m.statusColor : LiveBrand.apricot }
+
+/// The one value: a label and a short text ("Gate" "B32", "Late" "45m", "Belt" "7"), or a countdown goal.
+@available(iOS 16.2, *)
+private func islandValue(_ m: LiveModel) -> (label: String?, text: String?, goal: Date?) {
+  if m.isCancelled { return (nil, "Cancelled", nil) }
+  switch m.phase {
+  case "landed": return m.s.baggage.map { ("Belt", $0, nil) } ?? (nil, "Landed", nil)
+  case "stay":
+    if let i = m.s.nightIndex, let n = m.a.nights { return ("Night", "\(i)/\(n)", nil) }
+    return (nil, nil, m.s.targetDate)
+  default: break
+  }
+  if m.isDelayed {
+    let d = m.delay
+    return ("Late", d >= 60 ? "\(d / 60)h\(String(format: "%02d", d % 60))" : "\(d)m", nil)
+  }
+  if m.phase == "boarding", let gate = m.s.gate, !gate.isEmpty { return ("Gate", gate, nil) }
+  if m.hasRoute, m.beforeDeparture { return (nil, nil, m.depart ?? m.s.targetDate) }
+  return (nil, nil, m.s.targetDate)
+}
+
+/// A countdown as "2h 10m" (or "2h" over "10m" on the Duo) that ticks by itself: the island can't run its own
+/// clock, so Apple's timer ("2:10:40") is drawn twice and clipped to the hours and the minutes (as N49's
+/// DuoSplitTimer, now in the status colour and at any size). Measured at 13 pt: digit 9.3, ":SS" 22.9.
+@available(iOS 16.2, *)
+private struct HMTimer: View {
+  let goal: Date
+  var size: CGFloat = 16
+  var tint: Color
+  var vertical = false
+  private var k: CGFloat { size / 13 }
+  private func part(_ range: ClosedRange<Date>, shift: CGFloat, width: CGFloat) -> some View {
+    Text(timerInterval: range, pauseTime: nil, countsDown: true)
+      .font(.system(size: size, weight: .black, design: .rounded)).foregroundStyle(tint)
+      .monospacedDigit().multilineTextAlignment(.trailing).lineLimit(1)
+      .frame(width: 110 * k, alignment: .trailing)
+      .offset(x: shift * k)
+      .frame(width: width * k, height: size * 1.25, alignment: .trailing).clipped()
+  }
+  private func unit(_ u: String) -> some View {
+    Text(u).font(.system(size: size * 0.7, weight: .heavy, design: .rounded)).foregroundStyle(tint.opacity(0.85))
+      .fixedSize().layoutPriority(1)
+  }
+  var body: some View {
+    let left = goal.timeIntervalSinceNow
+    let range = Date()...max(Date().addingTimeInterval(1), goal)
+    if left >= 99 * 3600 {
+      // more than four days out: whole days, there's no ticking needed
+      HStack(alignment: .lastTextBaseline, spacing: 0) {
+        Text("\(Int(left / 86400))").font(.system(size: size, weight: .black, design: .rounded)).foregroundStyle(tint)
+        unit("d")
+      }
+    } else if left >= 3600 {
+      // under 10 hours a one-digit hour window from a timer 10 hours ahead, so the hour never drops to a blank
+      let under10 = left < 10 * 3600
+      let hours = HStack(alignment: .lastTextBaseline, spacing: 0) {
+        part(under10 ? Date()...goal.addingTimeInterval(10 * 3600) : range, shift: 46.5, width: under10 ? 9.3 : 18.6)
+        unit("h")
+      }
+      let mins = HStack(alignment: .lastTextBaseline, spacing: 0) { part(range, shift: 23.6, width: 18.6); unit("m") }
+      if vertical {
+        VStack(spacing: -2) { hours; mins }
+      } else {
+        HStack(alignment: .lastTextBaseline, spacing: 3) { hours; mins }
+      }
+    } else {
+      HStack(alignment: .lastTextBaseline, spacing: 0) { part(range, shift: 23.6, width: 18.6); unit("m") }
+    }
+  }
+}
+
+/// The small island's value, side by side (iPhone) or stacked (Duo / limited width).
+@available(iOS 16.2, *)
+private struct IslandValue: View {
+  let m: LiveModel
+  var vertical = false
+  var body: some View {
+    let v = islandValue(m)
+    let tint = islandTint(m)
+    let size: CGFloat = vertical ? 12.5 : 16
+    Group {
+      if let goal = v.goal {
+        HMTimer(goal: goal, size: size, tint: tint, vertical: vertical)
+      } else if vertical {
+        VStack(spacing: -1) {
+          if let l = v.label { Text(l).font(.system(size: 9, weight: .heavy, design: .rounded)).foregroundStyle(tint.opacity(0.85)) }
+          Text(v.text ?? "").font(.system(size: v.label == nil ? 10 : size, weight: .black, design: .rounded)).foregroundStyle(tint)
+        }
+        .lineLimit(1).minimumScaleFactor(0.5)
+        .frame(maxWidth: 30)
+      } else {
+        HStack(alignment: .lastTextBaseline, spacing: 3) {
+          if let l = v.label { Text(l).font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(tint.opacity(0.85)) }
+          Text(v.text ?? "").font(.system(size: v.label == nil ? 14 : size, weight: .black, design: .rounded)).foregroundStyle(tint)
+        }
+        .lineLimit(1).minimumScaleFactor(0.7).fixedSize()
+      }
+    }
+    .monospacedDigit()
+  }
+}
+
+/// The destination flag in a ring of the status colour (the hotel's photo when there's no flag, then a plane / key).
+@available(iOS 16.2, *)
+private struct FlagRing: View {
+  let m: LiveModel
+  var size: CGFloat = 23
+  var body: some View {
+    let tint = islandTint(m)
+    ZStack {
+      Circle().fill(Color(white: 0.11))
+      if let flag = m.a.destFlag, !flag.isEmpty {
+        Text(flag).font(.system(size: size * 0.6)).fixedSize()
+      } else if !m.isFlight, let img = liveFill(m.photo, minPx: 84) {
+        Image(uiImage: img).resizable().scaledToFill().frame(width: size, height: size).clipShape(Circle())
+      } else {
+        Image(systemName: m.isFlight ? "airplane" : "key.fill").font(.system(size: size * 0.42, weight: .black)).foregroundStyle(tint)
+      }
+    }
+    .frame(width: size, height: size)
+    .clipShape(Circle())
+    .overlay(Circle().stroke(tint, lineWidth: 2))
+    .padding(1)
+  }
+}
+
+/// The airline's logo for the held-open island: big enough to read, capped at 100 pt wide so the route still fits.
+@available(iOS 16.2, *)
+private struct IslandPlate: View {
+  let key: String?
+  var body: some View {
+    if let logo = liveLogo(key) {
+      Image(uiImage: logo).resizable().scaledToFit()
+        .frame(maxWidth: 100, maxHeight: 14)
+        .padding(.horizontal, 6).padding(.vertical, 4)
+        .background(Color.white, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .fixedSize()
+    } else {
+      Image(systemName: "airplane").font(.system(size: 13, weight: .black)).foregroundStyle(LiveBrand.sand)
+    }
+  }
+}
+
 // MARK: Widget
 
 @available(iOS 16.2, *)
@@ -1443,22 +1594,12 @@ struct StayOddsTripLiveActivity: Widget {
       // C+: on the way (before take-off and in the air) the island shows the photo ring, the route and amber flaps
       // N84: every flight stage uses the same island (ring, route, landing time), so it never jumps between layouts
       let cplus = m.hasRoute
-      let landLocal = m.arriveClock
-      // compact island (Oliver 4 Dec: "numbers next to each other, not on top of each other"): the clock time sits
-      // left of the camera beside the ring, the live countdown right of it, each on one line
-      // N84: the clock in the status colour: green when on time, amber/red with the NEW time when late, blue in the air
-      let compactClock = m.hasRoute && m.beforeDeparture
-        ? (m.isDelayed ? LiveModel.clock(m.s.departNew ?? m.a.departTime) : m.departClock)
-        : LiveModel.clock(m.s.arriveNew ?? m.a.arriveTime)
-      let compactTint = m.s.hasStarlink && m.phase == "air" ? LiveBrand.emerald : (m.isFlight ? m.statusColor : LiveBrand.apricot)
-      let showCompactClock = m.hasRoute && !compactClock.isEmpty && m.phase != "landed" && m.phase != "stay" && m.phase != "boarding"
       return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
           if cplus {
-            // just the destination photo in its progress ring (Oliver 4 Dec: the airline logo squeezed under the ring
-            // and the hotel logo beside the name made it busy; the flight code and the compact ring carry the airline)
-            PhotoRing(m: m, size: 48, line: 3.5, tint: m.statusColor)
-              .padding(.leading, 4).padding(.top, 2)
+            // N85: the airline's own logo, readable at this size (capped at 100 pt wide)
+            IslandPlate(key: m.a.airlineLogoKey)
+              .padding(.leading, 6).padding(.top, 6)
           } else if m.hasRoute {
             CodeBlock(code: m.a.fromCode ?? "", time: m.a.departTime, city: nil, alignment: .leading, big: 22)
               .padding(.leading, 6)
@@ -1472,17 +1613,10 @@ struct StayOddsTripLiveActivity: Widget {
           }
         }
         DynamicIslandExpandedRegion(.trailing) {
-          if cplus, !landLocal.isEmpty {
-            // Redesign (Oliver 4 Dec, "too squished, busy"): every block is the same small label over one value, in
-            // two columns: what (flight, route; lands in) on the left, when (local time; time at home) on the right.
-            // The label is the city, so "15:00" reads as Bangkok time and the flight line needs no "TO BANGKOK".
-            let city = (m.a.toCity ?? "").uppercased()
-            VStack(alignment: .trailing, spacing: 3) {
-              Text(!city.isEmpty && city.count <= 10 ? city : (m.a.toCode ?? "LOCAL"))
-                .font(.system(size: 11, weight: .heavy)).kerning(0.6).foregroundStyle(LiveBrand.sand).lineLimit(1)
-              FlapText(text: landLocal, size: 20)
-            }
-            .padding(.trailing, 4).padding(.top, 2)
+          if cplus {
+            // N85: the status pill, in the status colour (On time, Delayed 45m, In the air, Landed)
+            JStatus(text: m.statusText, color: m.statusColor)
+              .padding(.trailing, 6).padding(.top, 6)
           } else if m.hasRoute {
             CodeBlock(code: m.a.toCode ?? "", time: m.a.arriveTime, city: nil, alignment: .trailing, big: 22)
               .padding(.trailing, 6)
@@ -1503,19 +1637,11 @@ struct StayOddsTripLiveActivity: Widget {
         }
         DynamicIslandExpandedRegion(.center) {
           if cplus {
-            VStack(alignment: .leading, spacing: 1) {
-              // the label of the left column: flight code (and DEMO), never shrunk under 11 pt or cut; the city
-              // lives over the landing flaps now
-              let code = m.a.flightCode?.components(separatedBy: " · ").first
-              ViewThatFits(in: .horizontal) {
-                Text([code, m.isDemo ? "DEMO" : nil].compactMap { $0 }.joined(separator: " · ").uppercased())
-                Text((code ?? "").uppercased())
-              }
-                .font(.system(size: 11, weight: .heavy)).kerning(0.6).foregroundStyle(LiveBrand.amber).lineLimit(1)
-              Text("\(m.a.fromCode ?? "") → \(m.a.toCode ?? "")")
-                .font(.system(size: 20, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // N85: flight and route on one line under the camera
+            Text("\(m.flightNo)\(m.isDemo ? " · DEMO" : "") · \(m.a.fromCode ?? "") → \(m.a.toCode ?? "")")
+              .font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.75))
+              .lineLimit(1).minimumScaleFactor(0.7)
+              .frame(maxWidth: .infinity, alignment: .center)
           } else if m.hasRoute {
             Text([m.a.flightCode, m.isDemo ? "DEMO" : nil].compactMap { $0 }.joined(separator: " · "))
               .font(.system(size: 11, weight: .heavy))
@@ -1604,126 +1730,22 @@ struct StayOddsTripLiveActivity: Widget {
           .padding(.top, cplus ? 2 : 0)
         }
       } compactLeading: {
-        // icon only, so narrow islands (the Duo) never squash the timer; C+: the destination photo in its progress ring
-        if m.phase == "boarding", let gate = m.s.gate, !gate.isEmpty {
-          // boarding: the gate is what you need, in green (Flighty-style)
-          Text(gate).font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(LiveBrand.go)
-            .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: 28)
-        } else if cplus || m.hasRoute {
-          LimitedWidth {
-            HStack(spacing: 6) {
-              PhotoRing(m: m, size: 26, line: 2.5, showLogo: true, tint: m.statusColor)
-              if showCompactClock { CompactClock(text: compactClock, tint: compactTint) }
-            }
-          } short: {
-            // the Duo / limited width: the clock time on top, the countdown big in the bottom slot
-            // Oliver 4 Dec: the Duo's slot is too small for the photo ring plus the time, so here the
-            // time stands alone as "15" / "00" and the destination flag sits over the countdown below (DuoShortTrailing);
-            // the photo stays everywhere else
-            if let g = duoTimerGoal(m) {
-              DuoSplitTimer(goal: g)
-            } else if showCompactClock {
-              DuoShortClock(text: compactClock, tint: compactTint)
-            } else {
-              PhotoRing(m: m, size: 26, line: 2.5, showLogo: true, tint: m.statusColor)
-            }
-          }
-        } else if !m.isFlight, let img = liveFill(m.photo, minPx: 84) {
-          // hotels (Oliver 4 Dec): the hotel's own photo in a coral ring, not a generic key / moon icon
-          let ring = Image(uiImage: img).resizable().scaledToFill()
-            .frame(width: 22, height: 22).clipShape(Circle())
-            .overlay(Circle().stroke(LiveBrand.coral, lineWidth: 2).padding(-2))
-            .padding(2)
-          LimitedWidth {
-            HStack(spacing: 6) {
-              ring
-              if showCompactClock { CompactClock(text: compactClock, tint: compactTint) }
-            }
-          } short: {
-            if let g = duoTimerGoal(m) { DuoSplitTimer(goal: g) }
-            else if showCompactClock { DuoShortClock(text: compactClock, tint: compactTint) } else { ring }
-          }
+        // N85: the flag ring, the same on every phone (top slot on the Duo); the drive card keeps its car
+        if m.isFlight || m.phase == "checkin" || m.phase == "stay" {
+          FlagRing(m: m, size: 23)
         } else {
-        Image(systemName: m.phase == "checkin" ? "key.fill" : m.phase == "stay" ? "moon.stars.fill" : m.phase == "landed" ? "airplane.arrival" : m.isFlight ? "airplane" : "building.2.fill")
-          .font(.system(size: 12, weight: .black))
-          .foregroundStyle(m.phase == "landed" ? LiveBrand.emerald : LiveBrand.coral)
+          Image(systemName: "car.fill").font(.system(size: 12, weight: .black)).foregroundStyle(LiveBrand.coral)
         }
       } compactTrailing: {
+        // N85: one value in the status colour, side by side on the iPhone, stood on end on the Duo
         LimitedWidth {
-        if m.isCancelled {
-          Text("Cancelled").font(.system(size: 12, weight: .heavy)).foregroundStyle(LiveBrand.bad)
-        } else if m.phase == "landed" {
-          // N84: the baggage belt once it's known, else "Landed", in the in-the-air blue
-          Text(m.s.baggage.map { "Belt \($0)" } ?? "Landed").font(.system(size: 13, weight: .heavy, design: .rounded))
-            .foregroundStyle(LiveBrand.sky).lineLimit(1).minimumScaleFactor(0.7)
-        } else if m.phase == "stay", let i = m.s.nightIndex, let n = m.a.nights {
-          Text("\(i)/\(n)").font(.system(size: 12, weight: .heavy, design: .rounded)).foregroundStyle(LiveBrand.apricot)
-        } else {
-        // two lines (Oliver 4 Dec): the clock time big (when it departs, or lands once airborne), the live
-        // countdown small under it. Only the system countdown ticks by itself in the island, so the big number is
-        // a clock time (always right) rather than hours that would freeze between updates. Fixed width, so the
-        // side island (landscape) and the Duo never cut it to "1:29:...".
-        let goal = max(Date(), m.hasRoute && m.beforeDeparture ? (m.depart ?? m.s.targetDate) : m.s.targetDate)
-        let tint = m.s.hasStarlink && m.phase == "air" ? LiveBrand.emerald : (m.isFlight ? m.statusColor : LiveBrand.apricot)
-        let fresh = m.s.pushedAt.map { Date().timeIntervalSince($0) < 12 * 60 } ?? false
-        if fresh, let h = m.s.hoursLeft, let mins = m.s.minutesLeft, h >= 1 {
-          // N35, Flighty-style: Supabase pushes the time left every 5 minutes, so the hours can stand big over
-          // the minutes ("1h" over "29m"); without fresh pushes (offline in the air) it falls back below
-          (Text("\(h)h ").font(.system(size: 15, weight: .black, design: .rounded)).foregroundColor(.white)
-           + Text("\(mins)m").font(.system(size: 15, weight: .black, design: .rounded)).foregroundColor(LiveBrand.sand))
-          .monospacedDigit()
-          .lineLimit(1).minimumScaleFactor(0.7)
-          .frame(width: 62, alignment: .trailing)
-        } else if m.hasRoute, goal.timeIntervalSinceNow < 60 * 60 {
-          // the last hour: Apple's own timer ticks by itself, minutes and seconds, big
-          Text(timerInterval: Date()...goal, pauseTime: nil, countsDown: true, showsHours: false)
-            .font(.system(size: 13, weight: .black, design: .rounded))
-            .foregroundStyle(tint)
-            .monospacedDigit()
-            .lineLimit(1).minimumScaleFactor(0.7)
-            .multilineTextAlignment(.trailing)
-            .frame(width: 44, alignment: .trailing)
-        } else {
-        // one line: the live countdown, big (the clock time is left of the camera, beside the ring). A frame,
-        // because a live timer asks for its widest possible text and would stretch the island edge to edge
-        Group {
-          // N84: within a day (check-in morning) the ticking timer, like the flights; "2 hours" in words ran past the
-          // 60 pt slot and was cut to "? hours" (sim, 9 Dec). Further out, one word ("3 days") still fits.
-          if m.hasRoute || goal.timeIntervalSinceNow < 24 * 60 * 60 { Text(timerInterval: Date()...goal, countsDown: true) }
-          else { StayCountdown(goal: goal, fields: 1) }
-        }
-        .font(.system(size: 15, weight: .black, design: .rounded))
-        .foregroundStyle(.white)
-        .monospacedDigit()
-        .lineLimit(1).minimumScaleFactor(0.6)
-        .multilineTextAlignment(.trailing)
-        .frame(width: 62, alignment: .trailing)
-        }
-        }
+          IslandValue(m: m)
         } short: {
-        // limited width (the Duo's punch-hole island, landscape, two activities): a 28 pt slot. Oliver 4 Dec: the
-        // Duo left it as an empty black gap under the ring, so it carries the one thing you need, short enough to fit
-        DuoShortTrailing(m: m, tint: m.s.hasStarlink ? LiveBrand.emerald : (cplus ? LiveBrand.amber : LiveBrand.apricot))
+          IslandValue(m: m, vertical: true)
         }
       } minimal: {
-        // a ring that fills as the flight goes, around the destination photo (C+), else the plane
-        if cplus {
-          PhotoRing(m: m, size: 22, line: 2.5, showLogo: true, tint: m.statusColor)
-        } else if let d = m.depart, let r = m.arrive, r > d {
-          ProgressView(timerInterval: d...r, countsDown: false) { EmptyView() } currentValueLabel: {
-            Image(systemName: "airplane").font(.system(size: 11, weight: .black)).foregroundStyle(.white)
-          }
-          .progressViewStyle(.circular)
-          .tint(LiveBrand.coral)
-        } else if !m.isFlight, let img = liveFill(m.photo, minPx: 72) {
-          Image(uiImage: img).resizable().scaledToFill()
-            .frame(width: 20, height: 20).clipShape(Circle())
-            .overlay(Circle().stroke(LiveBrand.coral, lineWidth: 2).padding(-1.5))
-        } else {
-          Image(systemName: m.isFlight ? "airplane" : "sparkles")
-            .font(.system(size: 12, weight: .bold))
-            .foregroundStyle(LiveBrand.coral)
-        }
+        // N85: two apps share the island: the flag in its status ring
+        FlagRing(m: m, size: 21)
       }
       .widgetURL(URL(string: context.attributes.deepLink))
     }
