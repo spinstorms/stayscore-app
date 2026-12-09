@@ -757,7 +757,7 @@ type TopProps = {
 };
 
 /** iPhone Home top: near-you squares, Score of the Day, then the trip box with its map and flight. */
-export function PhoneHomeTop({ hotels, detailedHotels, trips, topPicks, onOpenHotel, onOpenTrips, rows = 1, videos = [] }: TopProps & { rows?: number }) {
+export function PhoneHomeTop({ hotels, detailedHotels, trips, topPicks, onOpenHotel, onOpenTrips, rows = 1, videos = [], scoutTile }: TopProps & { rows?: number; /** Rate Scout half tile, beside Score of the Day (Oliver 9 Dec) */ scoutTile?: React.ReactNode }) {
   const { colors } = useThemeColors();
   const firstTrip = useTripList(hotels, trips)[0];
   const flights = useTripFlights(trips);
@@ -791,8 +791,9 @@ export function PhoneHomeTop({ hotels, detailedHotels, trips, topPicks, onOpenHo
   return (
     <View>
       <NearbyTopCard hotels={detailedHotels} onOpen={onOpenHotel} squares={3 * rows} columns={3} fillWith={topPicks} />
-      <View style={{ flexDirection: 'row', marginTop: 16, marginBottom: 14 }}>
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 16, marginBottom: 14 }}>
         <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={rows > 1 ? 200 : 210} />
+        {scoutTile}
       </View>
       <TripBox hotels={hotels} trips={trips} onOpen={onOpenTrips} compact={rows > 1} />
     </View>

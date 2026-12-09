@@ -7,7 +7,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { openExternalUrl } from '../lib/api';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact } from '../lib/haptics';
@@ -41,20 +41,8 @@ const priceable = (h?: Hotel) => Boolean(h && (h.nuiteeHotelId || perksIdFor(h.i
 
 type Pick = { h: Hotel; why: string };
 
-export function RateScoutHomeCard({
-  hotels,
-  trips,
-  recentIds,
-  active,
-  onOpenHotel,
-}: {
-  hotels: Hotel[];
-  trips: TripCollection[];
-  recentIds: string[];
-  /** only scouts while Home is on screen */
-  active: boolean;
-  onOpenHotel: (h: Hotel) => void;
-}) {
+/** Which hotel to scout on Home, and its cheapest stays (both price sources), once a day. Shared by the card and the tile. */
+export function useHomeScout(hotels: Hotel[], trips: TripCollection[], recentIds: string[], active: boolean) {
   const pick = useMemo<Pick | null>(() => {
     if (!hotels.length) return null;
     const byId = new Map(hotels.map((h) => [h.id, h]));
@@ -76,16 +64,6 @@ export function RateScoutHomeCard({
     return { h: top[day % top.length].h, why: t('Top pick') };
   }, [hotels, trips, recentIds]);
 
-  const { isDark } = useThemeColors();
-  const dk = isDark
-    ? {
-        card: { backgroundColor: dkTone('#221E1B'), borderColor: dkTone('#383029') },
-        ink: { color: '#F5EDE6' },
-        muted: { color: '#B5A89C' },
-        perks: { backgroundColor: 'rgba(232,80,26,0.16)' },
-        chip: { borderColor: dkTone('#3E322A') },
-      }
-    : null;
   const [res, setRes] = useState<{ state: 'idle' | 'loading' | 'ok' | 'none'; results?: ScoutWindow[] }>({ state: 'idle' });
 
   useEffect(() => {
@@ -114,6 +92,34 @@ export function RateScoutHomeCard({
     };
   }, [pick, active]);
 
+  return { pick, res };
+}
+
+export function RateScoutHomeCard({
+  hotels,
+  trips,
+  recentIds,
+  active,
+  onOpenHotel,
+}: {
+  hotels: Hotel[];
+  trips: TripCollection[];
+  recentIds: string[];
+  /** only scouts while Home is on screen */
+  active: boolean;
+  onOpenHotel: (h: Hotel) => void;
+}) {
+  const { pick, res } = useHomeScout(hotels, trips, recentIds, active);
+  const { isDark } = useThemeColors();
+  const dk = isDark
+    ? {
+        card: { backgroundColor: dkTone('#221E1B'), borderColor: dkTone('#383029') },
+        ink: { color: '#F5EDE6' },
+        muted: { color: '#B5A89C' },
+        perks: { backgroundColor: 'rgba(232,80,26,0.16)' },
+        chip: { borderColor: dkTone('#3E322A') },
+      }
+    : null;
   // nothing to promote when no prices came back: keep Home tidy
   if (!pick || res.state === 'none' || res.state === 'idle') return null;
   const h = pick.h;
@@ -236,4 +242,108 @@ const s = StyleSheet.create({
   btnTxt: { color: '#fff', fontSize: 16, fontWeight: '800' },
   link: { alignItems: 'center', paddingVertical: 8 },
   linkTxt: { color: '#8A7D70', fontSize: 15, fontWeight: '600' },
+});
+
+/**
+ * Home (phones): Rate Scout as a half tile beside Score of the Day, the same size and style (Oliver, 9 Dec 2026:
+ * the scores stay at the top; Rate Scout sits next to them, not across the screen). Tap the tile for every date on the
+ * hotel page; the small pill books the VIP perks rate.
+ */
+export function RateScoutTile({
+  hotels,
+  trips,
+  recentIds,
+  active,
+  onOpenHotel,
+  height = 210,
+}: {
+  hotels: Hotel[];
+  trips: TripCollection[];
+  recentIds: string[];
+  active: boolean;
+  onOpenHotel: (h: Hotel) => void;
+  height?: number;
+}) {
+  const { pick, res } = useHomeScout(hotels, trips, recentIds, active);
+  if (!pick || res.state === 'none' || res.state === 'idle') return null;
+  const h = pick.h;
+  const best = res.results?.[0];
+  const pk = best?.perks;
+  const diff = pk?.total != null && best?.std != null ? pk.total - best.std : null;
+  const photo = resolveHotelPhotoSource(h.id, h.thumbnail);
+  const perksLine = !pk
+    ? ''
+    : diff == null
+      ? t('VIP perks rate')
+      : diff < 0
+        ? t('VIP perks, {0} less', { 0: money(-diff, best!.currency) })
+        : diff === 0
+          ? t('VIP perks, same price')
+          : t('VIP perks, {0} more', { 0: money(diff, best!.currency) });
+  return (
+    <Pressable
+      onPress={() => {
+        lightImpact();
+        onOpenHotel(h);
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={best ? `${t('Rate Scout')}: ${h.name}, ${fmtDate(best.checkIn)}, ${money(best.total, best.currency)}` : `${t('Rate Scout')}: ${h.name}`}
+      style={{ flex: 1, height, borderRadius: Platform.OS === 'android' ? 28 : 24, overflow: 'hidden', backgroundColor: '#1D1916' }}
+    >
+      {photo ? <ExpoImage source={photo as any} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(12,9,7,0.42)' }]} />
+      <View style={{ position: 'absolute', left: 12, right: 12, top: 12 }}>
+        <Text style={tl.label} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+          {t('RATE SCOUT')} · {pick.why.toUpperCase()}
+        </Text>
+        {best ? (
+          <>
+            <Text style={tl.price} numberOfLines={1} adjustsFontSizeToFit>
+              {money(best.total, best.currency)}
+            </Text>
+            <Text style={tl.dates} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+              {fmtDate(best.checkIn)} – {fmtDate(best.checkOut)} · {t('{0} nights', { 0: 4 })}
+            </Text>
+          </>
+        ) : (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }}>
+            <ActivityIndicator color="#FFB38F" />
+            <Text style={tl.dates}>{t('Checking prices')}</Text>
+          </View>
+        )}
+      </View>
+      <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, gap: 6 }}>
+        <BrandPlate brand={h.brand} hotelId={h.id} height={12} maxWidth={90} />
+        <Text style={tl.name} numberOfLines={2}>
+          {h.name}
+        </Text>
+        {pk ? (
+          <Pressable
+            onPress={() => {
+              lightImpact();
+              openExternalUrl(pk.rate.url);
+            }}
+            accessibilityRole="link"
+            accessibilityLabel={t('Book with VIP perks')}
+            hitSlop={6}
+            style={tl.pill}
+          >
+            <Ionicons name="ribbon-outline" size={12} color="#fff" />
+            <Text style={tl.pillTxt} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+              {perksLine}
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
+const tl = StyleSheet.create({
+  label: { color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 1 },
+  price: { color: '#7EE2A8', fontSize: 34, fontWeight: '900', letterSpacing: -1, marginTop: 2 },
+  dates: { color: '#F4EDE3', fontSize: 12.5, fontWeight: '800' },
+  name: { color: '#FFFFFF', fontSize: 15.5, fontWeight: '900' },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: ACCENT, borderRadius: 12, paddingHorizontal: 9, paddingVertical: 5 },
+  pillTxt: { color: '#fff', fontSize: 12, fontWeight: '800', flexShrink: 1 },
 });

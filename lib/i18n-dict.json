@@ -28143,5 +28143,70 @@
   "fa": "مزایای این هتل در صفحهٔ رزرو WhataHotel! آمده است.",
   "zh-Hans": "该酒店的礼遇列在 WhataHotel! 预订页面上。",
   "ko": "이 호텔의 혜택은 WhataHotel! 예약 페이지에 나와 있습니다."
+ },
+ "VIP perks, {0} less": {
+  "es": "Ventajas VIP, {0} menos",
+  "pt-BR": "Vantagens VIP, {0} a menos",
+  "fr": "Avantages VIP, {0} de moins",
+  "de": "VIP-Vorteile, {0} günstiger",
+  "it": "Vantaggi VIP, {0} in meno",
+  "ar": "مزايا VIP، أقل بـ {0}",
+  "ja": "VIP 特典、{0} お得",
+  "id": "Fasilitas VIP, {0} lebih murah",
+  "fa": "مزایای VIP، {0} ارزان‌تر",
+  "zh-Hans": "VIP 礼遇，便宜 {0}",
+  "ko": "VIP 혜택, {0} 저렴"
+ },
+ "VIP perks, {0} more": {
+  "es": "Ventajas VIP, {0} más",
+  "pt-BR": "Vantagens VIP, {0} a mais",
+  "fr": "Avantages VIP, {0} de plus",
+  "de": "VIP-Vorteile, {0} teurer",
+  "it": "Vantaggi VIP, {0} in più",
+  "ar": "مزايا VIP، أكثر بـ {0}",
+  "ja": "VIP 特典、+{0}",
+  "id": "Fasilitas VIP, {0} lebih mahal",
+  "fa": "مزایای VIP، {0} گران‌تر",
+  "zh-Hans": "VIP 礼遇，贵 {0}",
+  "ko": "VIP 혜택, {0} 추가"
+ },
+ "VIP perks, same price": {
+  "es": "Ventajas VIP, mismo precio",
+  "pt-BR": "Vantagens VIP, mesmo preço",
+  "fr": "Avantages VIP, même prix",
+  "de": "VIP-Vorteile, gleicher Preis",
+  "it": "Vantaggi VIP, stesso prezzo",
+  "ar": "مزايا VIP، بنفس السعر",
+  "ja": "VIP 特典、同じ料金",
+  "id": "Fasilitas VIP, harga sama",
+  "fa": "مزایای VIP، همان قیمت",
+  "zh-Hans": "VIP 礼遇，价格相同",
+  "ko": "VIP 혜택, 같은 가격"
+ },
+ "RATE SCOUT": {
+  "es": "RATE SCOUT",
+  "pt-BR": "RATE SCOUT",
+  "fr": "RATE SCOUT",
+  "de": "RATE SCOUT",
+  "it": "RATE SCOUT",
+  "ar": "RATE SCOUT",
+  "ja": "RATE SCOUT",
+  "id": "RATE SCOUT",
+  "fa": "RATE SCOUT",
+  "zh-Hans": "RATE SCOUT",
+  "ko": "RATE SCOUT"
+ },
+ "Checking prices": {
+  "es": "Buscando precios",
+  "pt-BR": "Verificando preços",
+  "fr": "Vérification des prix",
+  "de": "Preise werden geprüft",
+  "it": "Controllo dei prezzi",
+  "ar": "جارٍ التحقق من الأسعار",
+  "ja": "料金を確認中",
+  "id": "Memeriksa harga",
+  "fa": "در حال بررسی قیمت‌ها",
+  "zh-Hans": "正在查询价格",
+  "ko": "가격 확인 중"
  }
 }

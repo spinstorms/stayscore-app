@@ -41,7 +41,7 @@ import { openFeedback, openSuggestHotel } from './SupportModals';
 import { FeatureTip } from './FeatureTip';
 import { GuideSheet, openGuide } from './GuideSheet';
 import { AskStayOdds } from './AskStayOdds';
-import { RateScoutHomeCard } from './RateScoutHomeCard';
+import { RateScoutHomeCard, RateScoutTile } from './RateScoutHomeCard';
 import { useOnDeviceAI } from '../lib/onDeviceAI';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SHOWCASE_TRIP_ID } from '../lib/store';
@@ -862,13 +862,15 @@ export function TripHome() {
                   onOpenTrips={() => router.push('/my-trips' as never)}
                   rows={duoFolded ? 2 : 1}
                   videos={videos}
+                  scoutTile={duoFolded ? undefined : <RateScoutTile hotels={hotels} trips={tripCollections} recentIds={recentViewIds} active={focused} onOpenHotel={open} />}
                 />
               )}
               </>
             )}
             {/* Collections (overwater villas, safari lodges, ski…): every Home, one slim row (Oliver 6 Dec) */}
             {/* Rate Scout sits under the scores (Oliver, 9 Dec: the scores come first on Home), VIP perks first */}
-            <RateScoutHomeCard hotels={hotels} trips={tripCollections} recentIds={recentViewIds} active={focused} onOpenHotel={open} />
+            {/* phones show Rate Scout as a half tile beside Score of the Day; wide screens keep the card here */}
+            {bigTablet || duoOpen || duoFolded ? <RateScoutHomeCard hotels={hotels} trips={tripCollections} recentIds={recentViewIds} active={focused} onOpenHotel={open} /> : null}
             <CollectionsRow hotels={hotels} fit={bigTablet || duoOpen} />
             {/* Shortcuts as slim chips (Trips, YouTube, Guide, Brands, Insights…): navigation, so the scores stay the focus */}
             <ScrollView
