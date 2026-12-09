@@ -173,16 +173,19 @@ def platform_rules():
     # Bundled art sent to the extension: logos small enough for the compact island (157 px) once fitted; no photo
     # over 1200 px (widget memory: WidgetKit extensions are killed above ~30 MB)
     big = []
-    for d, limit in (('assets/flight-logos', 400), ('assets/brand-logos', 600), ('assets/region-photos-native', 1200)):
+    for d, limit in (('assets/flight-logos', 400), ('assets/brand-logos', 600), ('assets/hotel-logos', 720), ('assets/hotel-logos-hd', 720), ('assets/region-photos-native', 1200)):
         for f in sorted((ROOT / d).glob('*')) if (ROOT / d).exists() else []:
             if f.suffix.lower() in ('.png', '.jpg', '.jpeg'):
                 w, h = img_px(f)
                 if max(w, h) > limit:
                     big.append(f'{f.name} {w}x{h} > {limit}px')
-    out.append(('Widget extension art within size limits (logos ≤ 400-600 px, photos ≤ 1200 px)', not big, '; '.join(big[:6])))
+    out.append(('Widget extension art within size limits (logos ≤ 400-720 px, photos ≤ 1200 px)', not big, '; '.join(big[:6])))
     # Google: Android widgets RemoteViews bitmaps must stay under the binder limit (~1 MB): photos are scaled in code
     kt = (ROOT / 'targets/android-widgets/StayOddsAndroidWidgets.kt')
     ktxt = kt.read_text() if kt.exists() else ''
+    ext = (ROOT / 'plugins/withStayOddsExtensions.js').read_text()
+    out.append(('Google: hotel logos in drawable-nodpi (never scaled up by screen density)', "path.join(nodpiDest, f.dest)" in ext,
+                'HOTEL_LOGO_FILES are copied into res/drawable (mdpi), so Android scales them up x3-4'))
     out.append(('Google: Android widget bitmaps scaled down before setImageViewBitmap (1 MB binder limit)',
                 ('setImageViewBitmap' not in ktxt) or bool(re.search(r'createScaledBitmap|inSampleSize', ktxt)),
                 'setImageViewBitmap used without createScaledBitmap / inSampleSize'))

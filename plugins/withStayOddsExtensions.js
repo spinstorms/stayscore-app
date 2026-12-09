@@ -498,10 +498,14 @@ function withStayOddsAndroidWidgetFiles(config) {
           fs.copyFileSync(path.join(logoDir, f), path.join(drawableDest, dest));
         }
       }
-      // N66: each hotel's own logo, same names as iOS (logo_h_<id>.png)
+      // N66: each hotel's own logo, same names as iOS (logo_h_<id>.png). In drawable-nodpi so Android never scales
+      // the sharp 720x240 files up by the screen density (res/drawable counts as mdpi: x3.5 on a Pixel would decode
+      // each at ~2500 px and use ~8 MB). The views have a fixed dp height, so the logo looks the same size.
+      const nodpiDest = path.join(resDest, 'drawable-nodpi');
+      fs.mkdirSync(nodpiDest, { recursive: true });
       for (const f of HOTEL_LOGO_FILES) {
         const from = path.join(projectRoot, ...f.src);
-        if (fs.existsSync(from)) fs.copyFileSync(from, path.join(drawableDest, f.dest));
+        if (fs.existsSync(from)) fs.copyFileSync(from, path.join(nodpiDest, f.dest));
       }
       // Airline + aircraft maker logos, same names as iOS (airline_<iata>.png, aircraft_<maker>.png)
       const flightLogoDir = path.join(projectRoot, 'assets', 'flight-logos');
