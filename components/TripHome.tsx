@@ -41,6 +41,7 @@ import { openFeedback, openSuggestHotel } from './SupportModals';
 import { FeatureTip } from './FeatureTip';
 import { GuideSheet, openGuide } from './GuideSheet';
 import { AskStayOdds } from './AskStayOdds';
+import { RateScoutHomeCard } from './RateScoutHomeCard';
 import { useOnDeviceAI } from '../lib/onDeviceAI';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SHOWCASE_TRIP_ID } from '../lib/store';
@@ -822,6 +823,8 @@ export function TripHome() {
             <DemoLiveBanner />
             {/* Price alerts the user turned on: shows only when a price falls */}
             <PriceDropCards hotels={hotels} onOpenHotel={open} />
+            {/* Rate Scout: cheapest dates for your trip's hotel (or the last one you opened), VIP perks first */}
+            <RateScoutHomeCard hotels={hotels} trips={tripCollections} recentIds={recentViewIds} active={focused} onOpenHotel={open} />
             {bigTablet ? (
               /* iPad (S1): trip sidebar (next flight, next hotel, small map, trip planner) beside Score of the Day, your trip and near you */
               <WideHomeTop

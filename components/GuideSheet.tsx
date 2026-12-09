@@ -8,7 +8,7 @@ import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { useThemeColors } from '../lib/theme';
 import { resetFeatureTips } from './FeatureTip';
-import { GUIDE_URL, openAIIntro, openWelcomeTour, openWhatsNew } from './WelcomeTour';
+import { GUIDE_URL, openAIIntro, openScoutIntro, openWelcomeTour, openWhatsNew } from './WelcomeTour';
 import { openFeedback, openSuggestHotel } from './SupportModals';
 import { dkTone } from '../lib/appearance';
 
@@ -99,6 +99,15 @@ export function GuideSheet() {
       run: () => {
         close();
         setTimeout(openAIIntro, 350);
+      },
+    },
+    {
+      icon: 'pricetags-outline',
+      title: 'Rate Scout and VIP perks',
+      sub: 'Cheapest dates from two price sources, and when to book with perks',
+      run: () => {
+        close();
+        setTimeout(openScoutIntro, 350);
       },
     },
     {

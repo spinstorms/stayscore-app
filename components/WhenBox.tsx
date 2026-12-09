@@ -36,34 +36,8 @@ import { Colors, useThemeColors } from '../lib/theme';
 import { routes } from '../lib/nav';
 import { t } from '../lib/i18n';
 import { addPriceWatch, removePriceWatch, usePriceWatches, watchKey } from '../lib/priceWatch';
-import WHATAHOTEL_IDS from '../lib/whatahotelIds.json';
+import { fetchPerksRate, perksIdFor, whatahotelUrl, type PerksRate } from '../lib/perksRates';
 
-/** WhataHotel! (Lorraine Travel, Virtuoso/STARS-style perks) booking page for the chosen dates; referCode=uncharted tracks it to us. */
-type PerksRate = { room: string; perks: string; total: number; currency: string; cancelBy: string; url: string };
-const perksCache = new Map<string, PerksRate | null>();
-/** Live WhataHotel! perks rate from our small Supabase function (key stays on the server; ~1 KB, cached 30 min). */
-async function fetchPerksRate(id: number, name: string, city: string, d: TripDates): Promise<PerksRate | null> {
-  const k = `${id}|${d.checkin}|${d.checkout}|${d.adults}`;
-  if (perksCache.has(k)) return perksCache.get(k) ?? null;
-  try {
-    // WhataHotel! finds hotels by name + a place. The first location part is often a neighbourhood or island, so try the
-    // other parts too (country first) and stop at the first one that returns rates (usually one call).
-    const parts = city.split(',').map((x) => x.trim()).filter(Boolean);
-    const tries = Array.from(new Set(parts.length > 1 ? [...parts.slice(1).reverse(), parts[0]] : parts)).slice(0, 4);
-    let r: PerksRate | null = null;
-    for (const place of tries) {
-      const q = `id=${id}&name=${encodeURIComponent(name)}&city=${encodeURIComponent(place)}&checkin=${d.checkin}&checkout=${d.checkout}&adults=${d.adults}`;
-      const res = await fetch(`https://yfupehkygkkccybefuam.supabase.co/functions/v1/whatahotel-rates?${q}`, { headers: { Accept: 'application/json' } });
-      const j = res.ok ? await res.json() : null;
-      r = j?.rates?.[0] && typeof j.rates[0].total === 'number' ? j.rates[0] : null;
-      if (r) break;
-    }
-    perksCache.set(k, r);
-    return r;
-  } catch {
-    return null;
-  }
-}
 const CUR: Record<string, string> = { USD: 'US$', EUR: '€', GBP: '£' };
 /** The visitor's currency from the phone's region, when they haven't picked one. */
 function localeCurrency(): TripCurrencyCode {
@@ -78,9 +52,6 @@ function localeCurrency(): TripCurrencyCode {
   return MAP[region] || 'GBP';
 }
 
-function whatahotelUrl(id: number, d: TripDates): string {
-  return `https://www.whatahotel.com/booking/showRates.cfm?hotelID=${id}&guests=${d.adults}&checkIn=${d.checkin}&checkOut=${d.checkout}&referCode=uncharted`;
-}
 
 /**
  * "When are you going?" box from the website's hotel pages: quick dates (weekend, Christmas,
@@ -239,7 +210,7 @@ export function WhenBox({
   const [worth, setWorth] = useState<{ busy?: boolean; text?: string }>({});
   useEffect(() => setWorth({}), [dates.checkin, dates.checkout, currency]);
   // our own hotel page can't take a booking, so search Booking.com for the hotel on these dates instead
-  const perksId: number | undefined = hotelId ? (WHATAHOTEL_IDS as Record<string, number>)[hotelId] : undefined;
+  const perksId: number | undefined = perksIdFor(hotelId);
   const [perks, setPerks] = useState<{ state: 'idle' | 'loading' | 'ok' | 'none'; rate?: PerksRate | null }>({ state: 'idle' });
   // loads by itself for the dates shown (default dates until the person picks their own); ~1 KB per hotel opened
   useEffect(() => {

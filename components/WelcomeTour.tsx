@@ -18,10 +18,11 @@ import { dkTone } from '../lib/appearance';
 const SEEN_KEY = 'stayodds_welcome_tour_v2';
 const WHATS_NEW_KEY = 'stayodds_whats_new_1_2_v1';
 // 9 Dec 2026: one page on the on-device AI, shown once to people who already saw the welcome (new users get it inside it)
-const AI_KEY = 'stayodds_ai_intro_v1';
+// v2 (9 Dec 2026): the AI page plus the new Rate Scout + VIP perks page, shown once to everyone
+const AI_KEY = 'stayodds_ai_intro_v2';
 
 /** Opens the "What's new" tour from anywhere (the Home shortcut uses it). */
-const openListeners = new Set<(mode: 'welcome' | 'new' | 'ai') => void>();
+const openListeners = new Set<(mode: 'welcome' | 'new' | 'ai' | 'scout') => void>();
 export function openWhatsNew() {
   openListeners.forEach((l) => l('new'));
 }
@@ -30,6 +31,10 @@ export function openWelcomeTour() {
   openListeners.forEach((l) => l('welcome'));
 }
 /** The on-device AI page on its own (Guide menu). */
+/** Rate Scout + VIP perks page on its own (from the guide). */
+export function openScoutIntro() {
+  openListeners.forEach((l) => l('scout'));
+}
 export function openAIIntro() {
   openListeners.forEach((l) => l('ai'));
 }
@@ -48,6 +53,14 @@ const AI_SLIDE: { icon: IonName; big: string; title: string; body: string; ai: t
     ? 'Type a sentence in the Home or Explore search, like "quiet beach hotel for two in May", and tap Ask. Apple Intelligence finds and explains matching hotels from StayOdds scores, answers questions on hotel pages, sums up Rate Scout and reads booking emails. You can also say "Ask StayOdds" to Siri. It needs iPhone 15 Pro or newer with iOS 26 and Apple Intelligence turned on in Settings. It runs on your iPhone: free, private, no internet needed.'
     : 'Type a sentence in the Home or Explore search, like "quiet beach hotel for two in May", and tap Ask. Gemini Nano finds and explains matching hotels from StayOdds scores, answers questions on hotel pages, sums up Rate Scout and reads booking emails. It works on phones with Gemini Nano: Pixel 9 and 10, Galaxy S26 and some Xiaomi, Honor and vivo phones. The first time, Android downloads it in the background. It runs on your phone: free and private.',
   ai: true,
+};
+
+/** Rate Scout: cheapest dates from both price sources, and the VIP perks rate pushed first. */
+const SCOUT_SLIDE: { icon: IonName; big: string; title: string; body: string; ai?: true } = {
+  icon: 'pricetags',
+  big: 'Rate Scout',
+  title: 'Find the cheapest dates, with VIP perks',
+  body: 'On a hotel page, pick 3 to 7 nights and tap Find cheapest dates. Rate Scout checks live prices for the next six weeks, or across the season, from two sources: the standard rate and the WhataHotel! VIP perks rate (breakfast, hotel credit, upgrades when available). It shows whichever is cheaper, cheapest first. Your trip’s hotel shows up on Home by itself. When you see the ribbon, Book with VIP perks gets you the extras, often for the same price or less. Works on every phone.',
 };
 
 const SLIDES: { icon: IonName; big: string; title: string; body: string; ai?: true }[] = [
@@ -70,6 +83,7 @@ const SLIDES: { icon: IonName; big: string; title: string; body: string; ai?: tr
     body: 'Build a multi-stop trip on a 3D globe with hotels, flights and transfers, live prices for every night, and keep it on your Lock Screen, Watch and in the car.',
   },
   AI_SLIDE,
+  SCOUT_SLIDE,
   {
     icon: 'navigate',
     big: 'Near you',
@@ -154,7 +168,7 @@ export function WelcomeTour() {
   const { colors, isDark } = useThemeColors();
   const insets = useSafeAreaInsets();
   const [visible, setVisible] = useState(false);
-  const [mode, setMode] = useState<'welcome' | 'new' | 'ai'>('welcome');
+  const [mode, setMode] = useState<'welcome' | 'new' | 'ai' | 'scout'>('welcome');
   const ai = useOnDeviceAI();
   const [index, setIndex] = useState(0);
   const { hotels } = useStayOdds();
@@ -182,7 +196,7 @@ export function WelcomeTour() {
         }
       })
       .catch(() => undefined);
-    const open = (m: 'welcome' | 'new' | 'ai') => {
+    const open = (m: 'welcome' | 'new' | 'ai' | 'scout') => {
       setMode(m);
       setIndex(0);
       setVisible(true);
@@ -194,7 +208,7 @@ export function WelcomeTour() {
     };
   }, []);
 
-  const slides = mode === 'welcome' ? SLIDES : mode === 'ai' ? [AI_SLIDE] : WHATS_NEW;
+  const slides = mode === 'welcome' ? SLIDES : mode === 'ai' ? [AI_SLIDE, SCOUT_SLIDE] : mode === 'scout' ? [SCOUT_SLIDE] : WHATS_NEW;
   // open the guide only once the tour has gone (a browser can't show over a closing modal on iPhone)
   const pendingGuide = useRef(false);
   const flushGuide = () => {
@@ -207,7 +221,7 @@ export function WelcomeTour() {
     lightImpact();
     setVisible(false);
     setIndex(0);
-    void AsyncStorage.setItem(mode === 'welcome' ? SEEN_KEY : mode === 'ai' ? AI_KEY : WHATS_NEW_KEY, String(Date.now())).catch(() => undefined);
+    void AsyncStorage.setItem(mode === 'welcome' ? SEEN_KEY : mode === 'ai' || mode === 'scout' ? AI_KEY : WHATS_NEW_KEY, String(Date.now())).catch(() => undefined);
     if (askLocation) void requestLocation();
   };
 
@@ -258,7 +272,7 @@ export function WelcomeTour() {
             </View>
           ) : null}
           {mode === 'new' ? <Text style={styles.newTag}>{t("NEW IN STAYODDS 1.2")}</Text> : null}
-          {mode === 'ai' ? <Text style={styles.newTag}>{t('NEW IN STAYODDS 1.3')}</Text> : null}
+          {mode === 'ai' || mode === 'scout' ? <Text style={styles.newTag}>{t('NEW IN STAYODDS 1.3')}</Text> : null}
           <View style={styles.dots} accessibilityLabel={`${index + 1} of ${slides.length}`}>
             {slides.map((s, i) => (
               <View key={s.title} style={[styles.dot, { backgroundColor: i === index ? '#E8501A' : isDark ? dkTone('#4A3F37') : '#E6D6C5' }]} />

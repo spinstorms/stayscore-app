@@ -242,7 +242,19 @@ export async function whyEachFits(query: string, hotels: Hotel[]): Promise<Recor
 
 // ---------- Rate Scout: checks live prices across several dates, then explains the cheapest ----------
 
-export type ScoutWindow = { checkIn: string; checkOut: string; total: number; perNight: number; currency: string };
+/**
+ * One stay Rate Scout checked. `total` is the best price found for it (in `currency`): the standard live rate or the
+ * WhataHotel! VIP perks rate, whichever is lower. `std` and `perks` keep both so the card can show the difference.
+ */
+export type ScoutWindow = {
+  checkIn: string;
+  checkOut: string;
+  total: number;
+  perNight: number;
+  currency: string;
+  std?: number;
+  perks?: { total: number | null; rate: import('./perksRates').PerksRate };
+};
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -284,25 +296,47 @@ export async function rateScout(
   adults = 2,
   bestMonths?: { months: number[]; label: string }
 ): Promise<{ results: ScoutWindow[]; summary?: string }> {
-  if (!h.nuiteeHotelId) return { results: [] };
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { fetchLiveStopRate } = require('./tripExport') as typeof import('./tripExport');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const P = require('./perksRates') as typeof import('./perksRates');
+  const perksId = P.perksIdFor(h.id);
+  if (!h.nuiteeHotelId && !perksId) return { results: [] };
+  const fx = perksId ? await P.loadAllFx() : {};
+  const city = [h.location, h.country].filter(Boolean).join(', ');
   const results: ScoutWindow[] = [];
+  // both price sources for every stay (standard live rate + VIP perks rate), so the best price is never missed
   for (const w of windows.slice(0, 8)) {
-    const r = await fetchLiveStopRate(h.nuiteeHotelId, w.checkIn, w.checkOut, currency as any, adults).catch(() => null);
-    if (r?.total) results.push({ ...w, total: r.total, perNight: r.perNight, currency });
+    const nights = Math.max(1, Math.round((Date.parse(w.checkOut) - Date.parse(w.checkIn)) / 86400000));
+    const [std, pr] = await Promise.all([
+      h.nuiteeHotelId ? fetchLiveStopRate(h.nuiteeHotelId, w.checkIn, w.checkOut, currency as any, adults).catch(() => null) : Promise.resolve(null),
+      perksId ? P.fetchPerksRate(perksId, h.name, city, { checkin: w.checkIn, checkout: w.checkOut, adults }).catch(() => null) : Promise.resolve(null),
+    ]);
+    const stdTotal = std?.total || undefined;
+    const pTotal = pr ? P.convert(pr.total, pr.currency, currency, fx) : null;
+    const perks = pr ? { total: pTotal != null ? Math.round(pTotal) : null, rate: pr } : undefined;
+    let total: number | undefined = stdTotal;
+    if (pTotal != null && (total == null || pTotal < total)) total = Math.round(pTotal);
+    if (total != null) results.push({ ...w, total, perNight: Math.round(total / nights), currency, std: stdTotal, perks });
+    else if (pr) results.push({ ...w, total: Math.round(pr.total), perNight: Math.round(pr.total / nights), currency: pr.currency, perks });
   }
-  results.sort((a, b) => a.total - b.total);
+  results.sort((a, b) => (a.currency === b.currency ? a.total - b.total : a.currency === currency ? -1 : 1));
   let summary: string | undefined;
   if (results.length >= 2 && (await aiStatus()).available) {
     const inBest = (d: string) => Boolean(bestMonths?.months.includes(+d.slice(5, 7)));
     const rows = results
-      .map((r) => `${r.checkIn} to ${r.checkOut}: ${r.currency} ${r.total} total (${r.currency} ${r.perNight} a night)${bestMonths ? (inBest(r.checkIn) ? ' · in the best months to visit' : ' · outside the best months') : ''}`)
+      .map((r) => {
+        const parts = [`${r.checkIn} to ${r.checkOut}: best ${r.currency} ${r.total} total`];
+        if (r.std) parts.push(`standard rate ${r.currency} ${r.std}`);
+        if (r.perks?.total != null) parts.push(`VIP perks rate ${r.currency} ${r.perks.total} (includes ${P.cleanPerks(r.perks.rate.perks) || 'perks'})`);
+        if (bestMonths) parts.push(inBest(r.checkIn) ? 'in the best months to visit' : 'outside the best months');
+        return parts.join(' · ');
+      })
       .join('\n');
     summary = await generate(
-      RULES('Two sentences at most. Mention the cheapest dates and how much they save against the dearest, using the figures exactly. If some dates are in the best months to visit, name the cheapest of those as the best value.'),
+      RULES('Two sentences at most. Mention the cheapest dates and how much they save against the dearest, using the figures exactly. If a VIP perks rate is cheaper or only a little dearer than the standard rate, recommend booking with VIP perks and name what they include. If some dates are in the best months to visit, name the cheapest of those as the best value.'),
       `Live prices just checked for ${h.name}${bestMonths ? ` (best months to visit: ${bestMonths.label})` : ''}:\n${rows}`,
-      160,
+      180,
       0.2
     ).catch(() => undefined);
   }

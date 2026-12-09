@@ -8,10 +8,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { openExternalUrl } from '../lib/api';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { getBestMonths } from '../lib/insights';
 import { askAboutHotel, rateScout, rightForMe, scoutWindows, seasonWindows, useOnDeviceAI, type ScoutWindow } from '../lib/onDeviceAI';
+import { cleanPerks, perksIdFor } from '../lib/perksRates';
 import { Text, TextInput } from '../lib/TText';
 import { TRIP_CURRENCIES, type TripCurrencyCode } from '../lib/tripExport';
 import type { Hotel } from '../lib/types';
@@ -52,7 +54,8 @@ export function AIInsightCard({ hotel, c }: { hotel: Hotel; c: SectionColors }) 
   const best = getBestMonths(hotel);
   const inBest = (d: string) => best.months.includes(+d.slice(5, 7));
   const [scout, setScout] = useState<{ results: ScoutWindow[]; summary?: string } | null>(null);
-  const canScout = Boolean(hotel.nuiteeHotelId);
+  const hasPerks = Boolean(perksIdFor(hotel.id));
+  const canScout = Boolean(hotel.nuiteeHotelId) || hasPerks;
   if (!ai.available && !canScout) return null;
 
   const run = async (key: string, fn: () => Promise<string>) => {
@@ -137,6 +140,7 @@ export function AIInsightCard({ hotel, c }: { hotel: Hotel; c: SectionColors }) 
             {range === 'season'
               ? t('Checks live prices across the next six months and marks the best months to visit ({0}).', { 0: t(best.shortLabel) })
               : t('Checks live prices for the next six weeks and finds the cheapest dates.')}
+            {hasPerks ? ` ${t('It checks the VIP perks rate (breakfast, credit, upgrades) as well as the standard rate, and shows whichever is cheaper.')}` : ''}
           </Text>
           <View style={s.chips}>
             {(['weeks', 'season'] as const).map((k) => (
@@ -159,23 +163,59 @@ export function AIInsightCard({ hotel, c }: { hotel: Hotel; c: SectionColors }) 
           {scout && !scout.results.length ? <Text style={[s.body, { color: c.sub, marginTop: 10 }]}>{t('No rooms came back for these dates. The hotel may be full then (holidays sell out first), or our live-rate partner doesn’t sell those nights. Try other nights or Best value this season.')}</Text> : null}
           {scout?.results.map((r, i) => {
             const bestValue = range === 'season' && scout.results.find((x) => inBest(x.checkIn))?.checkIn === r.checkIn;
+            const money = (n: number, cur = r.currency) => `${sym(cur)}${Math.round(n).toLocaleString('en-GB')}`;
+            const pk = r.perks;
+            const pkCheaper = pk?.total != null && (r.std == null || pk.total <= r.std);
+            const diff = pk?.total != null && r.std != null ? pk.total - r.std : null;
+            const pkPrice = pk ? (pk.total != null ? money(pk.total) : money(pk.rate.total, pk.rate.currency)) : '';
+            const what = pk ? cleanPerks(pk.rate.perks) : '';
             return (
-            <View key={r.checkIn} style={[s.rateRow, { borderBottomColor: c.border }]}>
-              <Text style={[s.rateDate, { color: c.ink, fontWeight: i === 0 || bestValue ? '700' : '500' }]}>
-                {fmtDate(r.checkIn)} – {fmtDate(r.checkOut)}
-                {range === 'season' && inBest(r.checkIn) ? <Text style={{ color: '#0F7A5C', fontSize: 13, fontWeight: '700' }}>{'  '}{bestValue ? t('Best value') : t('Best months')}</Text> : null}
-              </Text>
-              <Text style={[s.ratePrice, { color: i === 0 ? '#0F7A5C' : c.ink }]}>
-                {sym(r.currency)}
-                {r.total.toLocaleString()}
-              </Text>
-              <Text style={[s.rateNight, { color: c.muted }]}>
-                {sym(r.currency)}
-                {r.perNight.toLocaleString()}/{t('night')}
-              </Text>
+            <View key={r.checkIn} style={[s.rateBlock, { borderBottomColor: c.border }]}>
+              <View style={s.rateRow}>
+                <Text style={[s.rateDate, { color: c.ink, fontWeight: i === 0 || bestValue ? '700' : '500' }]}>
+                  {fmtDate(r.checkIn)} – {fmtDate(r.checkOut)}
+                  {range === 'season' && inBest(r.checkIn) ? <Text style={{ color: '#0F7A5C', fontSize: 13, fontWeight: '700' }}>{'  '}{bestValue ? t('Best value') : t('Best months')}</Text> : null}
+                </Text>
+                <Text style={[s.ratePrice, { color: i === 0 ? '#0F7A5C' : c.ink }]}>{money(r.total)}</Text>
+                <Text style={[s.rateNight, { color: c.muted }]}>
+                  {money(r.perNight)}/{t('night')}
+                </Text>
+              </View>
+              {pk ? (
+                <Pressable
+                  onPress={() => openExternalUrl(pk.rate.url)}
+                  accessibilityRole="link"
+                  accessibilityLabel={t('Book with VIP perks')}
+                  style={[s.perks, { borderColor: i === 0 ? ACCENT : c.border, backgroundColor: i === 0 ? (c.isDark ? 'rgba(232,80,26,0.14)' : '#FFF4EC') : 'transparent' }]}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Ionicons name="ribbon-outline" size={15} color={ACCENT} />
+                    <Text style={[s.perksHead, { color: ACCENT }]}>
+                      {t('VIP perks rate')} · {pkPrice}
+                    </Text>
+                    {pkCheaper ? <Text style={[s.perksTag]}>{t('Cheapest')}</Text> : null}
+                  </View>
+                  {what ? <Text style={[s.perksBody, { color: c.sub }]}>{t('Includes')}: {what}</Text> : null}
+                  {diff != null ? (
+                    <Text style={[s.perksBody, { color: diff <= 0 ? '#0F7A5C' : c.sub, fontWeight: '600' }]}>
+                      {diff < 0
+                        ? t('{0} less than the standard rate, and the perks are included.', { 0: money(-diff) })
+                        : diff === 0
+                          ? t('Same price as the standard rate, with the perks included.')
+                          : t('{0} more than the standard rate for the perks.', { 0: money(diff) })}
+                    </Text>
+                  ) : null}
+                  {i === 0 ? (
+                    <View style={s.perksBtn}>
+                      <Text style={s.perksBtnTxt}>{t('Book with VIP perks')} ↗</Text>
+                    </View>
+                  ) : null}
+                </Pressable>
+              ) : null}
             </View>
             );
           })}
+          {scout?.results.some((r) => r.perks) ? <Text style={[s.note, { color: c.muted }]}>{t('VIP perks rates are booked with WhataHotel! and may be charged in the hotel’s own currency. Prices in your currency use today’s exchange rate.')}</Text> : null}
           {scout?.summary ? <Text style={[s.answer, { color: c.ink }]}>{scout.summary}</Text> : null}
         </View>
       ) : null}
@@ -193,7 +233,14 @@ const s = StyleSheet.create({
   input: { flex: 1, fontSize: 16, paddingVertical: 10 },
   answer: { fontSize: 16, lineHeight: 23, marginTop: 12 },
   note: { fontSize: 12, marginTop: 6 },
-  rateRow: { flexDirection: 'row', alignItems: 'baseline', paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, gap: 10 },
+  rateBlock: { paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  rateRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
+  perks: { marginTop: 8, borderWidth: 1, borderRadius: 14, padding: 10, gap: 4 },
+  perksHead: { fontSize: 15, fontWeight: '700', flexShrink: 1 },
+  perksTag: { fontSize: 12, fontWeight: '800', color: '#fff', backgroundColor: '#0F7A5C', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2, overflow: 'hidden' },
+  perksBody: { fontSize: 14, lineHeight: 20 },
+  perksBtn: { marginTop: 6, backgroundColor: ACCENT, borderRadius: 12, paddingVertical: 10, alignItems: 'center' },
+  perksBtnTxt: { color: '#fff', fontSize: 15, fontWeight: '700' },
   rateDate: { flex: 1, fontSize: 16 },
   ratePrice: { fontSize: 17, fontWeight: '700' },
   rateNight: { fontSize: 13, minWidth: 82, textAlign: 'right' },
