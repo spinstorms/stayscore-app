@@ -327,3 +327,5 @@ Remove rating dates
 Folding a Pixel Fold no longer leaves the bottom tab bar blank (it rebuilds itself when it changes from the side rail to the bottom bar)
 Folding a Pixel Fold: the orange-tinted pill behind the current tab shows again after the tab bar rebuilds
 Android hotel page: the shading behind the big score fades smoothly (no more hard lines across the photo)
+Android trip card: "Hotel" and "Flight" buttons fit on a folded phone (they were cut to "Add Hot…" / "Add Flig…")
+Trip dates read day first everywhere ("10 Jul 2027 · 5 stops · 16 nights", was "Jul 10, 2027 · 5 stops · 16n")

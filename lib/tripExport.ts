@@ -223,12 +223,13 @@ export function addDaysIso(iso: string, days: number): string {
 
 export function formatShortDateIso(iso: string): string {
   const dt = parseIsoDate(iso);
-  return `${MONTHS_SHORT[dt.getUTCMonth()]} ${dt.getUTCDate()}`;
+  return `${dt.getUTCDate()} ${MONTHS_SHORT[dt.getUTCMonth()]}`;
 }
 
 export function formatFullDateIso(iso: string): string {
   const dt = parseIsoDate(iso);
-  return `${MONTHS_SHORT[dt.getUTCMonth()]} ${dt.getUTCDate()}, ${dt.getUTCFullYear()}`;
+  // day first, as everywhere else in the app ("10 Jul 2027"; Oliver 9 Dec: the trip sheet said "Jul 10, 2027")
+  return `${dt.getUTCDate()} ${MONTHS_SHORT[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`;
 }
 
 const LIVE_HOTEL_RATES_URL = 'https://yfupehkygkkccybefuam.supabase.co/functions/v1/live-hotel-rates';

@@ -2192,10 +2192,12 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 setPickerSearch('');
                 setPickerOpen(true);
               }}
+              accessibilityLabel={t('Add Hotel')}
               style={[styles.primaryCta, { backgroundColor: sc.orange, flex: 1, flexDirection: 'row', gap: 5, paddingVertical: 10 }]}
             >
               <Ionicons name="add-circle" size={16} color="#FFFFFF" />
-              <Text style={styles.primaryCtaText} numberOfLines={1}>{t('Add Hotel')}</Text>
+              {/* Android has Import on this row too (five buttons), so the long labels were cut to "Add Hot…" (Oliver 9 Dec, Pixel Fold) */}
+              <Text style={styles.primaryCtaText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{Platform.OS === 'ios' ? t('Add Hotel') : t('Hotel')}</Text>
             </Pressable>
 
             <Pressable accessibilityRole="button"
@@ -2208,6 +2210,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   openExternalUrl(`https://www.google.com/travel/flights?q=Flights+to+${encodeURIComponent(dest)}`);
                 }
               }}
+              accessibilityLabel={t('Add Flight')}
               style={[
                 styles.primaryCta,
                 {
@@ -2220,7 +2223,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               ]}
             >
               <Ionicons name="airplane" size={15} color="#FF8C5A" />
-              <Text style={styles.primaryCtaText} numberOfLines={1}>{t('Add Flight')}</Text>
+              <Text style={styles.primaryCtaText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{Platform.OS === 'ios' ? t('Add Flight') : t('Flight')}</Text>
             </Pressable>
 
             {/* iPhone, iPad and Mac have Import on the toolbar button; Android has no toolbar, so it stays here */}
@@ -2482,7 +2485,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   </View>
                   <Text style={[styles.glassTripSub, creamSheet && { color: sc.sub }]} numberOfLines={1}>
                     {formatFullDateIso(startDateIso)} · {orderedStopHotels.length}{' '}
-                    {orderedStopHotels.length === 1 ? 'stop' : 'stops'} · {totalNights}n
+                    {orderedStopHotels.length === 1 ? t('stop') : t('stops')} · {totalNights} {totalNights === 1 ? t('night') : t('nights')}
                   </Text>
                 </Pressable>
                 <Pressable accessibilityRole="button" onPress={cycleSheetSnap} style={{ alignItems: 'flex-end' }}>
