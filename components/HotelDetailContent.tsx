@@ -796,15 +796,18 @@ export function HotelDetailContent({
 
             {verdictBarCard}
 
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Pressable
-                style={[styles.scPrimaryCta, { backgroundColor: sc.orange, flex: 1.2 }]}
-                onPress={openPricesTab}
-                accessibilityRole="button"
-              >
-                <Text style={styles.scPrimaryCtaText}>{t('Check Live Prices')}</Text>
-              </Pressable>
-            </View>
+            {/* only where there's no bottom bar: on the Fold both showed "Check Live Prices" at once (9 Dec) */}
+            {isSidePane || tabletopSplit ? (
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <Pressable
+                  style={[styles.scPrimaryCta, { backgroundColor: sc.orange, flex: 1.2 }]}
+                  onPress={openPricesTab}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.scPrimaryCtaText}>{t('Check Live Prices')}</Text>
+                </Pressable>
+              </View>
+            ) : null}
 
             {/* our film sits under the score, so the photo column and this panel end level */}
             {videoUrl ? (
