@@ -10,15 +10,18 @@ import { t } from '../lib/i18n';
 import { requestLocation } from '../lib/nearby';
 import { useThemeColors } from '../lib/theme';
 import { useStayOdds } from '../lib/store';
+import { useOnDeviceAI } from '../lib/onDeviceAI';
 import { openFeedback, openSuggestHotel } from './SupportModals';
 import { dkTone } from '../lib/appearance';
 
 // v2 (3 Dec 2026): the score-first welcome, shown once to everyone, existing users too
 const SEEN_KEY = 'stayodds_welcome_tour_v2';
 const WHATS_NEW_KEY = 'stayodds_whats_new_1_2_v1';
+// 9 Dec 2026: one page on the on-device AI, shown once to people who already saw the welcome (new users get it inside it)
+const AI_KEY = 'stayodds_ai_intro_v1';
 
 /** Opens the "What's new" tour from anywhere (the Home shortcut uses it). */
-const openListeners = new Set<(mode: 'welcome' | 'new') => void>();
+const openListeners = new Set<(mode: 'welcome' | 'new' | 'ai') => void>();
 export function openWhatsNew() {
   openListeners.forEach((l) => l('new'));
 }
@@ -26,11 +29,28 @@ export function openWhatsNew() {
 export function openWelcomeTour() {
   openListeners.forEach((l) => l('welcome'));
 }
+/** The on-device AI page on its own (Guide menu). */
+export function openAIIntro() {
+  openListeners.forEach((l) => l('ai'));
+}
 export const GUIDE_URL = 'https://stayodds.com/guide/';
 
 type IonName = keyof typeof Ionicons.glyphMap;
 
-const SLIDES: { icon: IonName; big: string; title: string; body: string }[] = [
+const IS_IOS = Platform.OS === 'ios';
+
+/** Where the on-device AI is, what it does and which phones have it (Apple Intelligence on iPhone, Gemini Nano on Android). */
+const AI_SLIDE: { icon: IonName; big: string; title: string; body: string; ai: true } = {
+  icon: 'sparkles',
+  big: 'Ask AI',
+  title: IS_IOS ? 'Ask StayOdds with Apple Intelligence' : 'Ask StayOdds with Gemini',
+  body: IS_IOS
+    ? 'Type a sentence in the Home or Explore search, like "quiet beach hotel for two in May", and tap Ask. Apple Intelligence finds and explains matching hotels from StayOdds scores, answers questions on hotel pages, sums up Rate Scout and reads booking emails. You can also say "Ask StayOdds" to Siri. It needs iPhone 15 Pro or newer with iOS 26 and Apple Intelligence turned on in Settings. It runs on your iPhone: free, private, no internet needed.'
+    : 'Type a sentence in the Home or Explore search, like "quiet beach hotel for two in May", and tap Ask. Gemini Nano finds and explains matching hotels from StayOdds scores, answers questions on hotel pages, sums up Rate Scout and reads booking emails. It works on phones with Gemini Nano: Pixel 9 and 10, Galaxy S26 and some Xiaomi, Honor and vivo phones. The first time, Android downloads it in the background. It runs on your phone: free and private.',
+  ai: true,
+};
+
+const SLIDES: { icon: IonName; big: string; title: string; body: string; ai?: true }[] = [
   {
     icon: 'ribbon',
     big: '93%',
@@ -49,6 +69,7 @@ const SLIDES: { icon: IonName; big: string; title: string; body: string }[] = [
     title: 'Then plan the whole trip',
     body: 'Build a multi-stop trip on a 3D globe with hotels, flights and transfers, live prices for every night, and keep it on your Lock Screen, Watch and in the car.',
   },
+  AI_SLIDE,
   {
     icon: 'navigate',
     big: 'Near you',
@@ -57,10 +78,9 @@ const SLIDES: { icon: IonName; big: string; title: string; body: string }[] = [
   },
 ];
 
-const IS_IOS = Platform.OS === 'ios';
 
 /** Every 1.2 feature and how to use it. Shown once to people who already had the app, and from Home any time. */
-const WHATS_NEW: { icon: IonName; big: string; title: string; body: string }[] = [
+const WHATS_NEW: { icon: IonName; big: string; title: string; body: string; ai?: true }[] = [
   {
     icon: 'navigate',
     big: 'Near you',
@@ -134,7 +154,8 @@ export function WelcomeTour() {
   const { colors, isDark } = useThemeColors();
   const insets = useSafeAreaInsets();
   const [visible, setVisible] = useState(false);
-  const [mode, setMode] = useState<'welcome' | 'new'>('welcome');
+  const [mode, setMode] = useState<'welcome' | 'new' | 'ai'>('welcome');
+  const ai = useOnDeviceAI();
   const [index, setIndex] = useState(0);
   const { hotels } = useStayOdds();
   // "3,900+": rounded down to the hundred so it stays true as hotels are added
@@ -143,21 +164,25 @@ export function WelcomeTour() {
   useEffect(() => {
     if (Platform.OS === 'web') return;
     let alive = true;
-    Promise.all([AsyncStorage.getItem(SEEN_KEY), AsyncStorage.getItem(WHATS_NEW_KEY)])
-      .then(([welcome, whatsNew]) => {
+    Promise.all([AsyncStorage.getItem(SEEN_KEY), AsyncStorage.getItem(WHATS_NEW_KEY), AsyncStorage.getItem(AI_KEY)])
+      .then(([welcome, whatsNew, aiSeen]) => {
         if (!alive) return;
         if (!welcome) {
-          // brand-new: the short welcome; "What's new" stays on Home for later
+          // brand-new: the short welcome (it includes the AI page); "What's new" stays on Home for later
           setMode('welcome');
           setVisible(true);
           void AsyncStorage.setItem(WHATS_NEW_KEY, 'skip').catch(() => undefined);
+          void AsyncStorage.setItem(AI_KEY, 'welcome').catch(() => undefined);
         } else if (!whatsNew) {
           setMode('new');
+          setVisible(true);
+        } else if (!aiSeen) {
+          setMode('ai');
           setVisible(true);
         }
       })
       .catch(() => undefined);
-    const open = (m: 'welcome' | 'new') => {
+    const open = (m: 'welcome' | 'new' | 'ai') => {
       setMode(m);
       setIndex(0);
       setVisible(true);
@@ -169,7 +194,7 @@ export function WelcomeTour() {
     };
   }, []);
 
-  const slides = mode === 'welcome' ? SLIDES : WHATS_NEW;
+  const slides = mode === 'welcome' ? SLIDES : mode === 'ai' ? [AI_SLIDE] : WHATS_NEW;
   // open the guide only once the tour has gone (a browser can't show over a closing modal on iPhone)
   const pendingGuide = useRef(false);
   const flushGuide = () => {
@@ -182,7 +207,7 @@ export function WelcomeTour() {
     lightImpact();
     setVisible(false);
     setIndex(0);
-    void AsyncStorage.setItem(mode === 'welcome' ? SEEN_KEY : WHATS_NEW_KEY, String(Date.now())).catch(() => undefined);
+    void AsyncStorage.setItem(mode === 'welcome' ? SEEN_KEY : mode === 'ai' ? AI_KEY : WHATS_NEW_KEY, String(Date.now())).catch(() => undefined);
     if (askLocation) void requestLocation();
   };
 
@@ -214,7 +239,20 @@ export function WelcomeTour() {
             {t(slide.title)}
           </Text>
           <Text style={[styles.body, { color: colors.inkSecondary }]}>{t(slide.body).replace('{count}', countLabel)}</Text>
+          {slide.ai ? (
+            <View style={[styles.aiStatus, { backgroundColor: ai.available ? 'rgba(46,160,90,0.14)' : isDark ? dkTone('#2A2420') : '#F6EEE6' }]}>
+              <Ionicons name={ai.available ? 'checkmark-circle' : ai.reason === 'downloading' ? 'cloud-download-outline' : 'information-circle-outline'} size={16} color={ai.available ? '#2E9F5A' : colors.inkSecondary} />
+              <Text style={[styles.aiStatusText, { color: ai.available ? '#2E9F5A' : colors.inkSecondary }]}>
+                {ai.available
+                  ? t('Ready on this phone')
+                  : ai.reason === 'downloading'
+                    ? t('Downloading to this phone, check back soon')
+                    : t('Not on this phone: you get the normal search')}
+              </Text>
+            </View>
+          ) : null}
           {mode === 'new' ? <Text style={styles.newTag}>{t("NEW IN STAYODDS 1.2")}</Text> : null}
+          {mode === 'ai' ? <Text style={styles.newTag}>{t('NEW IN STAYODDS 1.3')}</Text> : null}
           <View style={styles.dots} accessibilityLabel={`${index + 1} of ${slides.length}`}>
             {slides.map((s, i) => (
               <View key={s.title} style={[styles.dot, { backgroundColor: i === index ? '#E8501A' : isDark ? dkTone('#4A3F37') : '#E6D6C5' }]} />
@@ -297,6 +335,8 @@ const styles = StyleSheet.create({
   big: { fontSize: 40, fontWeight: '900', color: '#E8501A', marginTop: 14 },
   title: { fontSize: 22, fontWeight: '800', textAlign: 'center', marginTop: 6 },
   body: { fontSize: 15, lineHeight: 21, textAlign: 'center', marginTop: 10 },
+  aiStatus: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 },
+  aiStatusText: { fontSize: 13.5, fontWeight: '700', flexShrink: 1 },
   newTag: { marginTop: 14, fontSize: 11.5, fontWeight: '900', letterSpacing: 1.2, color: '#E8501A' },
   dots: { flexDirection: 'row', gap: 6, marginTop: 20 },
   dot: { width: 8, height: 8, borderRadius: 4 },

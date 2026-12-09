@@ -8,7 +8,7 @@ import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { useThemeColors } from '../lib/theme';
 import { resetFeatureTips } from './FeatureTip';
-import { GUIDE_URL, openWelcomeTour, openWhatsNew } from './WelcomeTour';
+import { GUIDE_URL, openAIIntro, openWelcomeTour, openWhatsNew } from './WelcomeTour';
 import { openFeedback, openSuggestHotel } from './SupportModals';
 import { dkTone } from '../lib/appearance';
 
@@ -90,6 +90,15 @@ export function GuideSheet() {
       run: () => {
         close();
         setTimeout(openWelcomeTour, 350);
+      },
+    },
+    {
+      icon: 'sparkles',
+      title: 'Ask StayOdds (on-device AI)',
+      sub: Platform.OS === 'ios' ? 'Apple Intelligence: where it is and which iPhones have it' : 'Gemini: where it is and which phones have it',
+      run: () => {
+        close();
+        setTimeout(openAIIntro, 350);
       },
     },
     {

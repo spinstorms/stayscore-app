@@ -40,6 +40,8 @@ import { openWhatsNew, WelcomeTour } from './WelcomeTour';
 import { openFeedback, openSuggestHotel } from './SupportModals';
 import { FeatureTip } from './FeatureTip';
 import { GuideSheet, openGuide } from './GuideSheet';
+import { AskStayOdds } from './AskStayOdds';
+import { useOnDeviceAI } from '../lib/onDeviceAI';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SHOWCASE_TRIP_ID } from '../lib/store';
 import { TripSpotlightCarousel } from './TripSpotlightCarousel';
@@ -210,6 +212,12 @@ export function TripHome() {
   const params = useLocalSearchParams<{ q?: string }>();
   const initial = typeof params.q === 'string' ? params.q : '';
   const [text, setText] = useState(initial);
+  // On-device AI (Apple Intelligence / Gemini Nano, N68/N69): on phones that have it, a sentence typed in the Home box
+  // ("quiet beach hotel for a couple in May") opens Ask StayOdds, like Explore search. Other phones keep the trip search.
+  const ai = useOnDeviceAI();
+  const [askOpen, setAskOpen] = useState(false);
+  const [askQuery, setAskQuery] = useState('');
+  const askable = (q: string) => ai.available && q.trim().split(/\s+/).length >= 3;
   // the hint is picked by the field's real width, so it's never cut to "3…" (Duo outer screen, 4 Dec)
   const [searchW, setSearchW] = useState(0);
   const [query, setQuery] = useState(initial);
@@ -255,6 +263,11 @@ export function TripHome() {
     // scroll to where the results really start (measured), not a fixed guess: on the folded Duo the guess landed
     // halfway down the list (Oliver, 6 Dec 2026)
     if (qText.trim()) pendingScroll.current = true;
+  };
+  const openAsk = (qText: string) => {
+    lightImpact();
+    setAskQuery(qText.trim());
+    setAskOpen(true);
   };
   const pendingScroll = useRef(false);
   const layoutY = useRef({ wrap: 0, body: 0, section: 0 });
@@ -467,14 +480,15 @@ export function TripHome() {
             },
           ]}
         >
-          <Ionicons name="search" size={18} color={isDark ? '#A39A8E' : '#8A7D70'} style={{ marginLeft: 4 }} />
+          <Ionicons name={ai.available ? 'sparkles' : 'search'} size={18} color={ai.available ? '#E8501A' : isDark ? '#A39A8E' : '#8A7D70'} style={{ marginLeft: 4 }} />
           <TextInput
             value={text}
             onChangeText={setText}
-            onSubmitEditing={() => run(text)}
+            onSubmitEditing={() => (askable(text) ? openAsk(text) : run(text))}
             onLayout={(e) => setSearchW(e.nativeEvent.layout.width)}
             placeholder={
-              searchW === 0 ? (width < 430 ? t('Maldives in Jan, Bulgari, 3 Keys') : t('Maldives in Jan, Bulgari, 3 MICHELIN Keys'))
+              ai.available ? (searchW >= 300 || (searchW === 0 && width >= 430) ? t('Ask: quiet beach hotel for two in May') : t('Ask: quiet beach hotel in May'))
+                : searchW === 0 ? (width < 430 ? t('Maldives in Jan, Bulgari, 3 Keys') : t('Maldives in Jan, Bulgari, 3 MICHELIN Keys'))
                 : searchW >= 345 ? t('Maldives in Jan, Bulgari, 3 MICHELIN Keys')
                 : searchW >= 280 ? t('Maldives in Jan, Bulgari, 3 Keys')
                 : t('Maldives in Jan, Bulgari')
@@ -487,10 +501,12 @@ export function TripHome() {
           <Pressable
             style={[styles.searchPillAction, { backgroundColor: '#E8501A' }]}
             accessibilityRole="button"
-            onPress={() => (text.trim() && text.trim() !== query ? run(text) : run(nextSurprise(query, hotels)))}
+            onPress={() =>
+              askable(text) ? openAsk(text) : text.trim() && text.trim() !== query ? run(text) : run(nextSurprise(query, hotels))
+            }
           >
             <Text style={styles.searchPillActionText}>
-              {text.trim() && text.trim() !== query ? t('Ask') : t('Surprise')}
+              {askable(text) || (text.trim() && text.trim() !== query) ? t('Ask') : t('Surprise')}
             </Text>
           </Pressable>
         </View>
@@ -511,6 +527,7 @@ export function TripHome() {
     >
       <WelcomeTour />
       <GuideSheet />
+      <AskStayOdds query={askQuery} visible={askOpen} onClose={() => setAskOpen(false)} />
       <Modal
         visible={langOpen}
         transparent
