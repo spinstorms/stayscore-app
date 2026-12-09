@@ -99,6 +99,7 @@ ITEMS = [
     ('N59', 'Hotel widget location wraps to 2 lines, never "Englefield Green, U…" (Oliver 5 Dec)', [('targets/widgets/StayOddsWidgets.swift', r'N59: two lines, never')]),
     ('N76', 'Android widgets: logo plates drawn whole with all corners rounded (Capella was cut off), no stray "·" before labels, no "…" label on 2x2, check-in on its own line, no half-clipped row, Near you rows skip the title hotel (Oliver, Pixel Fold 9 Dec)', [(ANDROIDW, r'internal fun logoPlate'), (ANDROIDW, r'"BEST NEAR YOU"'), (ANDROIDW, r'filter \{ it\.optString\("name"\) != topName \}')]),
     ('N77', 'Android on-device AI reports the real ML Kit status and error (type, error code, cause) instead of "device"/"failed", shown by the Home AI test card (Oliver, Pixel 11 Pro Fold 9 Dec)', [('modules/stayodds-widget-bridge/android/src/main/java/com/stayodds/widgetbridge/StayOddsOnDeviceAI.kt', r'private fun describe\(e: Throwable\)')]),
+    ('N78', 'iPhone Hotel Score widget shows the hotel\'s own or brand logo top left, also when it steps through several hotels (the arrows used to take its place) (Oliver 9 Dec)', [('targets/widgets/StayOddsWidgets.swift', r'N78 \(Oliver 9 Dec: no hotel logos on his widget\)')]),
     ('N13', 'Store screenshots v3 + header ready to upload', [('promo-artwork/final-v3/app-store-header-3840x1646.png', None), ('promo-artwork/final-v3/iphone-6.9/1.png', None)]),
 ]
 

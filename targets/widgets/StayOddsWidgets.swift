@@ -827,6 +827,10 @@ struct PinnedHotelWidgetView: View {
       HStack(spacing: 6) {
         if entry.style == .minimal {
           Text("STAYODDS").font(.system(size: 11, weight: .black)).foregroundStyle(Brand.coral)
+        } else if SharedArtwork.logo(h.logoKey) != nil {
+          // N78 (Oliver 9 Dec: no hotel logos on his widget): the hotel's own or brand logo top left, so it shows
+          // when the arrows are there too (they used to take its place); the StayOdds mark only when there is none
+          BrandLogoChip(logoKey: h.logoKey, height: family == .systemSmall ? 18 : 20, onPhoto: onPhoto)
         } else {
           StayOddsLogoMark(light: onPhoto, height: 12)
         }
@@ -855,8 +859,6 @@ struct PinnedHotelWidgetView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Next hotel")
           }
-        } else if entry.style != .minimal {
-          BrandLogoChip(logoKey: h.logoKey, height: 20, onPhoto: onPhoto)
         }
       }
       Spacer(minLength: 0)
