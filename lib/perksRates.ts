@@ -84,6 +84,18 @@ export function loadAllFx(): Promise<Record<string, number>> {
         if (Object.keys(out).length < 5) fxAll = null; // try again next time
         return out;
       })
+      // the ECB has no rate for some hotel currencies (Maldives rufiyaa, riyals, dong, baht on some days): a second free
+      // source fills those in, and the dollar pegs cover the rest when both are down
+      .then(async (out) => {
+        try {
+          const r = await fetch('https://open.er-api.com/v6/latest/USD');
+          const j = r.ok ? await r.json() : null;
+          for (const [k, v] of Object.entries(j?.rates || {})) if (!out[k] && Number(v) > 0) out[k] = Number(v);
+        } catch {}
+        const PEGS: Record<string, number> = { SAR: 3.75, QAR: 3.64, OMR: 0.3845, BHD: 0.376, JOD: 0.709, MVR: 15.42, HKD: 7.8 };
+        for (const [k, v] of Object.entries(PEGS)) if (!out[k]) out[k] = v;
+        return out;
+      })
       .catch(() => {
         fxAll = null;
         return { USD: 1, AED: 3.6725 } as Record<string, number>;

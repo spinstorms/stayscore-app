@@ -28208,5 +28208,31 @@
   "fa": "در حال بررسی قیمت‌ها",
   "zh-Hans": "正在查询价格",
   "ko": "가격 확인 중"
+ },
+ "Prices are in your currency at today’s exchange rate, so they’re a close guide, not exact. Tap through to see the exact amount before you book.": {
+  "es": "Los precios están en tu moneda al tipo de cambio de hoy: son una buena guía, no exactos. Toca para ver el importe exacto antes de reservar.",
+  "pt-BR": "Os preços estão na sua moeda pelo câmbio de hoje: são uma boa referência, não exatos. Toque para ver o valor exato antes de reservar.",
+  "fr": "Les prix sont dans votre devise au taux du jour : c’est un bon repère, pas un montant exact. Touchez pour voir le montant exact avant de réserver.",
+  "de": "Die Preise sind in deiner Währung zum heutigen Kurs: ein guter Richtwert, nicht exakt. Tippe, um vor der Buchung den genauen Betrag zu sehen.",
+  "it": "I prezzi sono nella tua valuta al cambio di oggi: un’indicazione affidabile, non esatta. Tocca per vedere l’importo esatto prima di prenotare.",
+  "ar": "الأسعار بعملتك بسعر صرف اليوم، فهي تقريبية وليست دقيقة. اضغط لرؤية المبلغ الدقيق قبل الحجز.",
+  "ja": "料金は今日の為替レートであなたの通貨に換算した目安で、正確な金額ではありません。予約前にタップして正確な金額をご確認ください。",
+  "id": "Harga ditampilkan dalam mata uang Anda dengan kurs hari ini, jadi hanya perkiraan, bukan angka pasti. Ketuk untuk melihat jumlah pastinya sebelum memesan.",
+  "fa": "قیمت‌ها با نرخ امروز به واحد پول شما است، پس تقریبی‌اند نه دقیق. پیش از رزرو برای دیدن مبلغ دقیق ضربه بزنید.",
+  "zh-Hans": "价格按今日汇率换算成你的货币，仅供参考，并非精确金额。预订前请点击查看确切金额。",
+  "ko": "가격은 오늘 환율로 회원님 통화에 맞춘 참고 금액이며 정확한 금액은 아닙니다. 예약 전에 눌러서 정확한 금액을 확인하세요."
+ },
+ "price on the booking page": {
+  "es": "precio en la página de reserva",
+  "pt-BR": "preço na página de reserva",
+  "fr": "prix sur la page de réservation",
+  "de": "Preis auf der Buchungsseite",
+  "it": "prezzo nella pagina di prenotazione",
+  "ar": "السعر في صفحة الحجز",
+  "ja": "料金は予約ページで",
+  "id": "harga di halaman pemesanan",
+  "fa": "قیمت در صفحه رزرو",
+  "zh-Hans": "价格见预订页面",
+  "ko": "가격은 예약 페이지에서"
  }
 }

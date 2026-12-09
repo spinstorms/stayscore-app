@@ -37,7 +37,7 @@ import { routes } from '../lib/nav';
 import { t } from '../lib/i18n';
 import { addPriceWatch, removePriceWatch, usePriceWatches, watchKey } from '../lib/priceWatch';
 import { regionCurrency as localeCurrency } from '../lib/deviceCurrency';
-import { fetchPerksRate, perksIdFor, whatahotelUrl, type PerksRate } from '../lib/perksRates';
+import { loadAllFx, fetchPerksRate, perksIdFor, whatahotelUrl, type PerksRate } from '../lib/perksRates';
 
 const CUR: Record<string, string> = { USD: 'US$', EUR: '€', GBP: '£' };
 
@@ -130,6 +130,8 @@ export function WhenBox({
   const [fx, setFx] = useState<Record<TripCurrencyCode, number>>(DEFAULT_USD_RATES);
   useEffect(() => {
     loadTripFxRates().then(setFx).catch(() => undefined);
+    // every currency (baht, yen, rufiyaa...), so a hotel's own currency always converts to the visitor's
+    loadAllFx().then((all) => setFx((cur) => ({ ...all, ...cur }) as Record<TripCurrencyCode, number>)).catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -183,9 +185,12 @@ export function WhenBox({
   const perksPrice = (r: PerksRate): { main: string; charged: string } => {
     const from = r.currency as TripCurrencyCode;
     const orig = `${CUR[r.currency] || (TRIP_CURRENCIES.some((c) => c.code === from) ? getCurrencySymbol(from) : r.currency + ' ')}${Math.round(r.total).toLocaleString('en-GB')}`;
-    if (from === currency || !(from in fx) || !fx[from]) return { main: orig, charged: '' };
+    if (from === currency) return { main: orig, charged: '' };
+    // no rate for the hotel's currency yet: point to the booking page rather than show baht or yen
+    if (!(from in fx) || !fx[from]) return { main: t('price on the booking page'), charged: '' };
     const usd = r.total / fx[from];
-    return { main: `≈${money(usd * (fx[currency] || 1))}`, charged: orig };
+    // your currency only (Oliver 9 Dec): the booking page has the exact amount
+    return { main: `≈${money(usd * (fx[currency] || 1))}`, charged: '' };
   };
   /** perks total in the visitor's currency (null when it can't be converted) */
   const perksInCurrency = (r: PerksRate): number | null => {

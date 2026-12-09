@@ -155,7 +155,8 @@ export function AIInsightCard({ hotel, c }: { hotel: Hotel; c: SectionColors }) 
             const pk = r.perks;
             const pkCheaper = pk?.total != null && (r.std == null || pk.total <= r.std);
             const diff = pk?.total != null && r.std != null ? pk.total - r.std : null;
-            const pkPrice = pk ? (pk.total != null ? money(pk.total) : money(pk.rate.total, pk.rate.currency)) : '';
+            // never the hotel's own currency (baht, yen...): when it can't be converted, the booking page has the price
+            const pkPrice = pk ? (pk.total != null ? money(pk.total) : t('price on the booking page')) : '';
             const what = pk ? cleanPerks(pk.rate.perks) : '';
             return (
             <View key={r.checkIn} style={[s.rateBlock, { borderBottomColor: c.border }]}>
@@ -203,7 +204,7 @@ export function AIInsightCard({ hotel, c }: { hotel: Hotel; c: SectionColors }) 
             </View>
             );
           })}
-          {scout?.results.some((r) => r.perks) ? <Text style={[s.note, { color: c.muted }]}>{t('VIP perks rates are booked with WhataHotel! and may be charged in the hotel’s own currency. Prices in your currency use today’s exchange rate.')}</Text> : null}
+          {scout?.results.length ? <Text style={[s.note, { color: c.muted }]}>{t('Prices are in your currency at today’s exchange rate, so they’re a close guide, not exact. Tap through to see the exact amount before you book.')}</Text> : null}
           {scout?.summary ? <Text style={[s.answer, { color: c.ink }]}>{scout.summary}</Text> : null}
         </View>
       ) : null}

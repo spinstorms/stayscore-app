@@ -95,6 +95,35 @@ export async function generate(instructions: string, prompt: string, maxTokens =
   return String(out || '').trim();
 }
 
+/**
+ * Prices in the AI's facts are in the phone's currency (Oliver, 9 Dec 2026: no dollars for someone in the UK, no yen
+ * unless they're in Japan). The stored guide prices ("$850+") are converted with the ECB rates and marked as approximate.
+ */
+let money: { cur: string; fx: Record<string, number> } | null = null;
+async function primeMoney(): Promise<void> {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { userCurrency } = require('./deviceCurrency') as typeof import('./deviceCurrency');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { loadAllFx } = require('./perksRates') as typeof import('./perksRates');
+    const [cur, fx] = await Promise.all([userCurrency(), loadAllFx()]);
+    money = { cur, fx };
+  } catch {}
+}
+const SYM: Record<string, string> = { $: 'USD', '£': 'GBP', '€': 'EUR', '¥': 'JPY' };
+const CODE_SYM: Record<string, string> = { GBP: '£', USD: '$', EUR: '€', JPY: '¥', AUD: 'A$', CAD: 'C$', SGD: 'S$', CHF: 'CHF ', AED: 'AED ' };
+/** "$850+" → "about £670 a night (approximate conversion)"; unchanged when it has no number or no rate is known */
+function localPrice(range: string): string {
+  const m = range.replace(/,/g, '').match(/([$£€¥])\s?(\d{2,6})/);
+  if (!m || !money) return range;
+  const from = SYM[m[1]];
+  if (from === money.cur) return range;
+  const a = money.fx[from], b = money.fx[money.cur];
+  if (!a || !b) return range;
+  const v = Math.round(((Number(m[2]) / a) * b) / 10) * 10;
+  return `about ${CODE_SYM[money.cur] || money.cur + ' '}${v.toLocaleString('en-GB')} a night (approximate conversion)`;
+}
+
 const pct = (v: number | null | undefined) => (typeof v === 'number' && Number.isFinite(v) ? `${Math.round(v)}%` : 'not known');
 
 /** Everything the app knows about a hotel, as plain lines (only real data). */
@@ -110,7 +139,7 @@ export function factSheet(h: Hotel): string {
     `Guests score: ${pct(o.guest100)}${g?.reviewCount ? ` from ${g.reviewCount} reviews` : ''}`,
     o.firstHand ? `Our own stay score: ${pct(o.ours100)} (we stayed and filmed it)` : 'We have not stayed here ourselves.',
     o.founderVsMarketLabel ? `StayOdds Gap: ${o.founderVsMarketLabel}` : '',
-    h.priceRange ? `Price from: ${h.priceRange}` : '',
+    h.priceRange ? `Price from: ${localPrice(h.priceRange)}` : '',
     h.verdict ? `Verdict: ${h.verdict}` : '',
     h.standout ? `Why people love it: ${h.standout}` : '',
     h.watchOut ? `Know before you book: ${h.watchOut}` : '',
@@ -128,6 +157,7 @@ export function factSheet(h: Hotel): string {
 
 /** "Is it right for me?": three short bullets for who is travelling, from the hotel's own data. */
 export async function rightForMe(h: Hotel, who: string): Promise<string> {
+  await primeMoney();
   return generate(
     RULES('Answer with exactly three short bullet points starting with "• ", then one short line starting with "Bottom line:".'),
     `Traveller: ${who}\nIs this hotel a good fit for them? Weigh what matters to this traveller.\n\nFACTS\n${factSheet(h)}`,
@@ -137,11 +167,13 @@ export async function rightForMe(h: Hotel, who: string): Promise<string> {
 
 /** A free question about one hotel, answered only from its facts. */
 export async function askAboutHotel(h: Hotel, question: string): Promise<string> {
+  await primeMoney();
   return generate(RULES('Answer in at most four sentences.'), `Question: ${question.slice(0, 300)}\n\nFACTS\n${factSheet(h)}`, 260);
 }
 
 /** Head-to-head: why one wins, in plain words, from both fact sheets. */
 export async function whyAbeatsB(a: Hotel, b: Hotel, who?: string): Promise<string> {
+  await primeMoney();
   return generate(
     RULES('Write at most five sentences. Name the winner for this traveller in the first sentence, then the trade-offs. Use the scores exactly as given.'),
     `${who ? `Traveller: ${who}\n` : ''}Compare these two hotels.\n\nHOTEL A\n${factSheet(a)}\n\nHOTEL B\n${factSheet(b)}`,
@@ -226,6 +258,7 @@ export function applyFilters(hotels: Hotel[], f: AskFilters, limit = 8): Hotel[]
 
 /** Step 3: one short "why it fits" line per result, from each hotel's facts. Missing lines are simply left out. */
 export async function whyEachFits(query: string, hotels: Hotel[]): Promise<Record<string, string>> {
+  await primeMoney();
   if (!hotels.length) return {};
   const sheets = hotels.slice(0, 6).map((h) => factSheet(h)).join('\n---\n');
   const raw = await generate(
@@ -302,7 +335,8 @@ export async function rateScout(
   const P = require('./perksRates') as typeof import('./perksRates');
   const perksId = P.perksIdFor(h.id);
   if (!h.nuiteeHotelId && !perksId) return { results: [] };
-  const fx = perksId ? await P.loadAllFx() : {};
+  let fx = perksId ? await P.loadAllFx() : {};
+  if (perksId && !fx[currency]) fx = await P.loadAllFx(); // one retry when the rates didn't load
   const city = [h.location, h.country].filter(Boolean).join(', ');
   const results: ScoutWindow[] = [];
   // both price sources for every stay (standard live rate + VIP perks rate), so the best price is never missed
@@ -318,7 +352,7 @@ export async function rateScout(
     let total: number | undefined = stdTotal;
     if (pTotal != null && (total == null || pTotal < total)) total = Math.round(pTotal);
     if (total != null) results.push({ ...w, total, perNight: Math.round(total / nights), currency, std: stdTotal, perks });
-    else if (pr) results.push({ ...w, total: Math.round(pr.total), perNight: Math.round(pr.total / nights), currency: pr.currency, perks });
+    // no exchange rate for the hotel's currency: skip the stay rather than show it in baht or yen
   }
   results.sort((a, b) => (a.currency === b.currency ? a.total - b.total : a.currency === currency ? -1 : 1));
   let summary: string | undefined;

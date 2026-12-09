@@ -169,7 +169,7 @@ export function RateScoutHomeCard({
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <Ionicons name="ribbon-outline" size={15} color="#C2410C" />
                   <Text style={s.perksHead}>
-                    {t('VIP perks rate')} · {pk.total != null ? money(pk.total, best.currency) : money(pk.rate.total, pk.rate.currency)}
+                    {t('VIP perks rate')} · {pk.total != null ? money(pk.total, best.currency) : t('price on the booking page')}
                   </Text>
                 </View>
                 <Text style={[s.perksBody, dk?.muted]}>{what ? `${t('Includes')}: ${what}` : t('Perks for this hotel are listed on the WhataHotel! booking page.')}</Text>
@@ -210,6 +210,7 @@ export function RateScoutHomeCard({
             <Pressable onPress={() => onOpenHotel(h)} style={pk ? s.link : s.btn} accessibilityRole="button">
               <Text style={pk ? [s.linkTxt, dk?.muted] : s.btnTxt}>{t('See all dates and prices')}</Text>
             </Pressable>
+            <Text style={[{ fontSize: 12, lineHeight: 16, color: '#8A7D70', textAlign: 'center', marginTop: 2 }, dk?.muted]}>{t('Prices are in your currency at today’s exchange rate, so they’re a close guide, not exact. Tap through to see the exact amount before you book.')}</Text>
           </>
         )}
       </View>
