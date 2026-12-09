@@ -283,6 +283,34 @@ export function WhenBox({
           <Text style={styles.holidaysLinkText}>{t("Holiday ideas →")}</Text>
         </Pressable>
       </View>
+      {perksId ? (
+        <View style={[styles.rateCard, styles.rateCardVip, isDark && { backgroundColor: '#2A1E16', borderColor: '#7C3A1A' }]}>
+          <Text style={[styles.rateKicker, { color: isDark ? '#FB923C' : '#B8400F' }]}>{t('VIP perks rate')}</Text>
+          <Text style={[styles.rateSub, dk?.muted]}>{t('Through our partner WhataHotel!: usually breakfast for two, a hotel credit and an upgrade if available')}</Text>
+          <Pressable
+            style={styles.btnPerks}
+            onPress={() => openExternalUrl(perks.state === 'ok' && perks.rate ? perks.rate.url : whatahotelUrl(perksId, isValidRange(dates) ? dates : defaultDates()))}
+            accessibilityRole="link"
+            accessibilityLabel={t('Book VIP perks rate')}
+          >
+            <Text style={styles.btnPerksText}>
+              <Ionicons name="gift-outline" size={15} color="#FFFFFF" />{' '}
+              {perks.state === 'ok' && perks.rate
+                ? `${t('Book VIP perks rate')} · ${CUR[perks.rate.currency] || perks.rate.currency + ' '}${Math.round(perks.rate.total).toLocaleString('en-GB')}`
+                : t('Book VIP perks rate')}{' '}↗
+            </Text>
+          </Pressable>
+          {perks.state === 'loading' ? (
+            <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('Checking live perks prices')}</Text>
+          ) : perks.state === 'ok' && perks.rate ? (
+            <Text style={[styles.perksLive, isDark && { color: '#F5E6DA' }]}>
+              {`${picked ? t('Total for your dates') : `${t('Total for')} ${shortDate(dates.checkin)}–${shortDate(dates.checkout)}`} · ${perks.rate.room}`}
+              {perks.rate.perks ? `\n${t('Includes')}: ${perks.rate.perks.replace(/(WhataHotel!\s*)+/g, 'WhataHotel! ').trim()}` : ''}
+              {perks.rate.cancelBy ? `\n${t('Free cancellation until')} ${shortDate(perks.rate.cancelBy)}` : ''}
+            </Text>
+          ) : perks.state === 'none' ? (
+            <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('No live perks rate came back for these dates. The button still opens WhataHotel! to check.')}</Text>
+          ) : null}
       <View style={[styles.rateCard, dk?.card]}>
         <Text style={[styles.rateKicker, dk?.ink]}>{t('Standard rate')}</Text>
         <Text style={[styles.rateSub, dk?.muted]}>{t('Room only, booked on Booking.com or our partner sites')}</Text>
@@ -348,8 +376,8 @@ export function WhenBox({
         }}
       />
       {url ? (
-        <Pressable style={styles.btnPrice} onPress={() => openExternalUrl(url)} accessibilityRole="link">
-          <Text style={styles.btnPriceText}>
+        <Pressable style={[styles.btnPrice, perksId ? styles.btnPriceAlt : null]} onPress={() => openExternalUrl(url)} accessibilityRole="link">
+          <Text style={[styles.btnPriceText, perksId ? styles.btnPriceAltText : null]}>
             {isValidRange(dates) && picked
               ? `${t('Book standard rate')} · ${partnerLabel} ↗`
               : `${t('Check prices on')} ${partnerLabel}${priceFrom ? ` · from ${priceFrom}` : ''} ↗`}
@@ -357,34 +385,6 @@ export function WhenBox({
         </Pressable>
       ) : null}
       </View>
-      {perksId ? (
-        <View style={[styles.rateCard, styles.rateCardVip, isDark && { backgroundColor: '#2A1E16', borderColor: '#7C3A1A' }]}>
-          <Text style={[styles.rateKicker, { color: isDark ? '#FB923C' : '#B8400F' }]}>{t('VIP perks rate')}</Text>
-          <Text style={[styles.rateSub, dk?.muted]}>{t('Through our partner WhataHotel!: usually breakfast for two, a hotel credit and an upgrade if available')}</Text>
-          <Pressable
-            style={styles.btnPerks}
-            onPress={() => openExternalUrl(perks.state === 'ok' && perks.rate ? perks.rate.url : whatahotelUrl(perksId, isValidRange(dates) ? dates : defaultDates()))}
-            accessibilityRole="link"
-            accessibilityLabel={t('Book VIP perks rate')}
-          >
-            <Text style={[styles.btnPerksText, isDark && { color: '#FB923C' }]}>
-              <Ionicons name="gift-outline" size={15} color={isDark ? '#FB923C' : '#B8400F'} />{' '}
-              {perks.state === 'ok' && perks.rate
-                ? `${t('Book VIP perks rate')} · ${CUR[perks.rate.currency] || perks.rate.currency + ' '}${Math.round(perks.rate.total).toLocaleString('en-GB')}`
-                : t('Book VIP perks rate')}{' '}↗
-            </Text>
-          </Pressable>
-          {perks.state === 'loading' ? (
-            <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('Checking live perks prices')}</Text>
-          ) : perks.state === 'ok' && perks.rate ? (
-            <Text style={[styles.perksLive, isDark && { color: '#F5E6DA' }]}>
-              {`${picked ? t('Total for your dates') : `${t('Total for')} ${shortDate(dates.checkin)}–${shortDate(dates.checkout)}`} · ${perks.rate.room}`}
-              {perks.rate.perks ? `\n${t('Includes')}: ${perks.rate.perks.replace(/(WhataHotel!\s*)+/g, 'WhataHotel! ').trim()}` : ''}
-              {perks.rate.cancelBy ? `\n${t('Free cancellation until')} ${shortDate(perks.rate.cancelBy)}` : ''}
-            </Text>
-          ) : perks.state === 'none' ? (
-            <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('No live perks rate came back for these dates. The button still opens WhataHotel! to check.')}</Text>
-          ) : null}
           <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('The VIP perks rate adds extras like breakfast and can cost more than the standard rate.')}</Text>
         </View>
       ) : null}
@@ -452,9 +452,11 @@ const styles = StyleSheet.create({
   holidaysLink: { marginLeft: 'auto' },
   holidaysLinkText: { fontSize: 13, fontWeight: '700', color: Colors.accentDark },
   btnPrice: { backgroundColor: '#16A34A', borderRadius: 12, minHeight: 46, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  btnPriceAlt: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: '#16A34A' },
+  btnPriceAltText: { color: '#16A34A' },
   btnPriceText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
-  btnPerks: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: '#E8501A', borderRadius: 12, minHeight: 46, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
-  btnPerksText: { color: '#B8400F', fontWeight: '800', fontSize: 15 },
+  btnPerks: { backgroundColor: '#E8501A', borderRadius: 12, minHeight: 46, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  btnPerksText: { color: '#FFFFFF', fontWeight: '800', fontSize: 15 },
   perksLive: { fontSize: 14, lineHeight: 20, color: '#1D1916' },
   altBtn: { borderWidth: 1, borderColor: '#16A34A', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, minHeight: 36, justifyContent: 'center' },
   altBtnText: { color: '#166534', fontWeight: '800', fontSize: 13 },
