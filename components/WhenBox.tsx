@@ -367,7 +367,6 @@ export function WhenBox({
           ) : perks.state === 'none' ? (
             <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('No live perks rate came back for these dates. The button still opens WhataHotel! to check.')}</Text>
           ) : null}
-          <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('The VIP perks rate adds extras like breakfast and can cost more than the standard rate.')}</Text>
         </View>
       ) : null}
       <View style={[styles.rateCard, dk?.card]}>
