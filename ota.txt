@@ -332,3 +332,4 @@ Trip dates read day first everywhere ("10 Jul 2027 · 5 stops · 16 nights", was
 Ask StayOdds finds hotels for requests like "ski chalet in the Alps with a spa" or "hotel in Tokyo with a great bar" (it came back empty when the AI read "Alps" as a town or "luxury" as a brand); it now loosens the search step by step
 iPad Ask sheet: the close button and text no longer sit under the time and Wi-Fi in the corner
 iPad Home: Rate Scout has an "Ask StayOdds" card beside it with four example requests, instead of sitting alone in the middle
+Review-site agreement is stricter and says the gap in points: 0-3 "All sites agree", 4-6 "Close: 5 points apart", 7-9 "Sites differ by 8 points", 10+ "Big gap: 12 points apart" (it used to call sites up to 16 points apart "agree"); the hotel badge gets a new "Big Gap" level to match the website

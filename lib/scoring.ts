@@ -1,3 +1,4 @@
+import { gapBand } from './agreement';
 import { fmtNum } from './format';
 import { getTripadvisor } from './tripadvisor';
 import { Colors } from './theme';
@@ -364,14 +365,19 @@ function computeStayOddsUncached(
       scoreTrack === 'verified' && founderVsMarketDelta != null
         ? Math.abs(founderVsMarketDelta)
         : Math.max(...activeScores) - Math.min(...activeScores);
-    if (spread100 <= 6) {
+    // same bands everywhere (lib/agreement.ts): 10+ points is a big gap, not "mostly aligned"
+    const band = gapBand(spread100);
+    if (band === 'agree') {
       statusBadge = 'Strong Agreement';
       statusTone = 'accent';
-    } else if (spread100 <= 12) {
+    } else if (band === 'close') {
       statusBadge = 'Mostly Aligned';
       statusTone = 'teal';
-    } else {
+    } else if (band === 'differ') {
       statusBadge = 'Opinions Differ';
+      statusTone = 'amber';
+    } else {
+      statusBadge = 'Big Gap';
       statusTone = 'amber';
     }
   }
@@ -401,18 +407,19 @@ function computeStayOddsUncached(
       scoredEditorial.length === 1 && primaryCritic
         ? primaryCritic.sourceName
         : `${scoredEditorial.length} published critics`;
-    if (Math.abs(delta100) <= 5) {
+    const big = gapBand(delta100) === 'big' ? ': a big gap' : '';
+    if (gapBand(delta100) === 'agree') {
       headline = firstHand
         ? `Our score and the guest score are within ${Math.abs(delta100)} points`
         : `${criticName} and guests score it within ${Math.abs(delta100)} points`;
-    } else if (delta100 > 5) {
+    } else if (delta100 > 0) {
       headline = firstHand
-        ? `We scored it ${delta100} points higher than guests`
-        : `${criticName} scored it ${delta100} points higher than guests`;
+        ? `We scored it ${delta100} points higher than guests${big}`
+        : `${criticName} scored it ${delta100} points higher than guests${big}`;
     } else {
       headline = firstHand
-        ? `Guests scored it ${Math.abs(delta100)} points higher than we did`
-        : `Guests scored it ${Math.abs(delta100)} points higher than ${criticName}`;
+        ? `Guests scored it ${Math.abs(delta100)} points higher than we did${big}`
+        : `Guests scored it ${Math.abs(delta100)} points higher than ${criticName}${big}`;
     }
   }
 

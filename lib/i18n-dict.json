@@ -28494,5 +28494,57 @@
   "fa": "پناهگاه مخصوص بزرگسالان در بالی با ویلای استخر خصوصی",
   "zh-Hans": "巴厘岛带私人泳池别墅的成人专属度假地",
   "ko": "개인 수영장 빌라가 있는 발리의 성인 전용 휴양지"
+ },
+ "Close: {d} points apart": {
+  "es": "Cerca: {d} puntos de diferencia",
+  "pt-BR": "Próximos: {d} pontos de diferença",
+  "fr": "Proches : {d} points d’écart",
+  "de": "Nah beieinander: {d} Punkte Abstand",
+  "it": "Vicini: {d} punti di distanza",
+  "ar": "متقاربة: فارق {d} نقاط",
+  "ja": "近い：{d}ポイント差",
+  "id": "Dekat: selisih {d} poin",
+  "fa": "نزدیک: {d} امتیاز اختلاف",
+  "zh-Hans": "接近：相差{d}分",
+  "ko": "비슷함: {d}점 차이"
+ },
+ "Sites differ by {d} points": {
+  "es": "Los sitios difieren en {d} puntos",
+  "pt-BR": "Os sites diferem em {d} pontos",
+  "fr": "Les sites diffèrent de {d} points",
+  "de": "Die Seiten liegen {d} Punkte auseinander",
+  "it": "I siti differiscono di {d} punti",
+  "ar": "تختلف المواقع بفارق {d} نقاط",
+  "ja": "サイト間で{d}ポイントの差",
+  "id": "Situs berbeda {d} poin",
+  "fa": "سایت‌ها {d} امتیاز اختلاف دارند",
+  "zh-Hans": "各网站相差{d}分",
+  "ko": "사이트 간 {d}점 차이"
+ },
+ "Big gap: {d} points apart": {
+  "es": "Gran diferencia: {d} puntos",
+  "pt-BR": "Grande diferença: {d} pontos",
+  "fr": "Gros écart : {d} points",
+  "de": "Großer Abstand: {d} Punkte",
+  "it": "Grande divario: {d} punti",
+  "ar": "فجوة كبيرة: {d} نقاط",
+  "ja": "大きな差：{d}ポイント",
+  "id": "Selisih besar: {d} poin",
+  "fa": "اختلاف زیاد: {d} امتیاز",
+  "zh-Hans": "差距很大：相差{d}分",
+  "ko": "큰 차이: {d}점"
+ },
+ "Big Gap": {
+  "es": "Gran diferencia",
+  "pt-BR": "Grande diferença",
+  "fr": "Gros écart",
+  "de": "Großer Abstand",
+  "it": "Grande divario",
+  "ar": "فجوة كبيرة",
+  "ja": "大きな差",
+  "id": "Selisih besar",
+  "fa": "اختلاف زیاد",
+  "zh-Hans": "差距很大",
+  "ko": "큰 차이"
  }
 }

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { GAP_COLORS, gapBand } from '../lib/agreement';
 import { Image as ExpoImage } from './SafeImage';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -157,15 +158,25 @@ export function GuestRatings({ c, sites, guest100, total, t, fmt, onOpen }: {
   const pctOf = (s: GuestSite) => (Number(s.rating) / (s.scale === 5 ? 5 : 10)) * 100;
   const counted = sites.filter((s) => !s.faded);
   const pcts = counted.map(pctOf).filter((p) => Number.isFinite(p)).sort((a, b) => a - b);
-  const median = pcts.length ? pcts[Math.floor((pcts.length - 1) / 2)] : 0;
-  const agree = counted.filter((s) => Math.abs(pctOf(s) - median) <= 8).length;
   const lo = pcts.length ? Math.min(...pcts) : 0;
   const hi = pcts.length ? Math.max(...pcts) : 0;
   const from = Math.max(0, Math.min(80, Math.floor((lo - 6) / 10) * 10));
   const x = (p: number) => ((Math.max(from, Math.min(100, p)) - from) / (100 - from)) * w;
   const tile = c.isDark ? dkTone('#262220') : '#F7F3EE';
   const showStrip = counted.length >= 2;
-  const agreeTxt = counted.length < 2 ? '' : agree === counted.length ? t('All {n} sites agree', { n: counted.length }) : t('{a} of {n} sites agree', { a: agree, n: counted.length });
+  // the gap between the highest and lowest site, said plainly (lib/agreement.ts explains the bands)
+  const spread = Math.round(hi - lo);
+  const band = gapBand(spread);
+  const agreeTxt =
+    counted.length < 2
+      ? ''
+      : band === 'agree'
+      ? t('All {n} sites agree', { n: counted.length })
+      : band === 'close'
+      ? t('Close: {d} points apart', { d: spread })
+      : band === 'differ'
+      ? t('Sites differ by {d} points', { d: spread })
+      : t('Big gap: {d} points apart', { d: spread });
   return (
     <View style={{ paddingTop: 14, paddingBottom: 14, gap: 12 * k }} onLayout={(e) => setCw(e.nativeEvent.layout.width)}>
       {guest100 != null ? (
@@ -174,7 +185,7 @@ export function GuestRatings({ c, sites, guest100, total, t, fmt, onOpen }: {
             <Text style={{ fontSize: 34 * k, fontWeight: '800', color: GREEN, fontVariant: ['tabular-nums'] }}>{`${guest100}%`}</Text>
             <Text style={{ fontSize: 14 * k, color: c.sub }}>{t('guests')}</Text>
           </View>
-          {agreeTxt ? <Text style={{ fontSize: 14 * k, fontWeight: '700', color: agree === counted.length ? GREEN : '#B45309' }}>{agreeTxt}</Text> : null}
+          {agreeTxt ? <Text style={{ fontSize: 14 * k, fontWeight: '700', color: band === 'agree' ? GREEN : GAP_COLORS[band] }}>{agreeTxt}</Text> : null}
         </View>
       ) : null}
       {showStrip ? (
