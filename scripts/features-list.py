@@ -38,7 +38,7 @@ def num(i):
 # Anything already in a build is working on the devices: don't "fix" it again, only new items need the next build.
 NOT_IN_IPHONE_41 = set()  # build 39 lacked N65-N70; build 40 has everything up to N75
 NOT_IN_ANDROID_7 = set()  # build 6 lacked N24-N70 and N56b; build 7 has everything up to N75
-LAST_BUILT = 75  # highest item number in builds 40 / 7; anything above is new
+LAST_BUILT = 88  # iOS 1.3.1 (49), edf294a, 10 Dec
 
 
 def shipped(iid: str, plat: str) -> str:
