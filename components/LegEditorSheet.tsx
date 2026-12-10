@@ -156,6 +156,8 @@ export function formToLeg(form: LegForm, base: TransportLeg | undefined, homeZon
   return leg;
 }
 
+const FLIGHT_EXAMPLES = ['SQ 322', 'EK 7', 'QF 1', 'TG 917', 'CX 251', 'AA 100', 'LH 400', 'QR 7', 'NH 212', 'DL 1', 'AF 22', 'BA 15'];
+
 export default function LegEditorSheet({
   seed,
   base,
@@ -291,6 +293,8 @@ export default function LegEditorSheet({
   }, [flightNo, flying]);
 
   // live preview: typed arrival wins, then flight length, then a typical time for the distance
+  // a different airline's flight as the example each time (Oliver 10 Dec: always "BA 800" read as if only BA worked)
+  const [flightExample] = useState(() => FLIGHT_EXAMPLES[Math.floor(Math.random() * FLIGHT_EXAMPLES.length)]);
   const preview = useMemo(() => {
     if (!f) return null;
     const leg = formToLeg(f, undefined, homeZone, () => undefined);
@@ -359,7 +363,7 @@ export default function LegEditorSheet({
                 <TextInput
                   value={f.carrier}
                   onChangeText={(v) => set({ carrier: v })}
-                  placeholder={flying ? 'BA 800' : t('e.g. Lomprayah ferry')}
+                  placeholder={flying ? `e.g. ${flightExample}` : t('e.g. Lomprayah ferry')}
                   placeholderTextColor={c.muted}
                   autoCapitalize={flying ? 'characters' : 'words'}
                   autoCorrect={false}
