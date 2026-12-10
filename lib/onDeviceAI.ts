@@ -10,6 +10,8 @@
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { getLanguage, LANGUAGES } from './i18n';
+import { getBestMonths, getGuestProfile, getPartnerPrograms, getRoomTipInfo } from './insights';
+import { loadGuestRanks, ordinal } from './ranks';
 import { computeStayOdds } from './scoring';
 import type { Hotel } from './types';
 
@@ -152,8 +154,70 @@ function localPrice(range: string): string {
 
 const pct = (v: number | null | undefined) => (typeof v === 'number' && Number.isFinite(v) ? `${Math.round(v)}%` : 'not known');
 
-/** Everything the app knows about a hotel, as plain lines (only real data). */
-export function factSheet(h: Hotel): string {
+const clip = (v: unknown, n = 220) => {
+  const x = String(v || '').replace(/\s+/g, ' ').trim();
+  return x.length > n ? `${x.slice(0, n - 1).trimEnd()}…` : x;
+};
+
+/**
+ * The extra facts every hotel has, even the ~750 with no write-up of their own (Oliver 10 Dec 2026: "make sure every
+ * hotel has data the AIs can read"): critics' and YouTube creators' one-line verdicts, the guest rating on each site,
+ * best months, room tip, family / adults-only, loyalty programme, live status. All real StayOdds data.
+ */
+function moreFacts(h: Hotel): string[] {
+  const out: string[] = [];
+  const crit = (h.editorialRatings || []).filter((e) => e?.sourceName).slice(0, 4);
+  for (const e of crit) out.push(`Critic, ${e.sourceName}: ${typeof e.normalized100 === 'number' ? `${Math.round(e.normalized100)}%` : e.rawScore || ''}${e.takeaway ? ` · "${clip(e.takeaway)}"` : ''}`);
+  const yt = (h.youtubeReviews || []).filter((y) => y?.creatorName).slice(0, 3);
+  for (const y of yt) out.push(`YouTube review by ${y.creatorName}${y.sentiment ? ` (${y.sentiment})` : ''}${y.takeaway ? `: "${clip(y.takeaway)}"` : ''}`);
+  const src = ((h.verifiedGuest?.licensed as any)?.sources || []) as { name?: string; rating?: number; scale?: number; reviewCount?: number }[];
+  const sites = src.filter((x) => x?.name && typeof x.rating === 'number').slice(0, 5);
+  if (sites.length) out.push(`Guest ratings by site: ${sites.map((x) => `${x.name} ${x.rating}/${x.scale || 5}${x.reviewCount ? ` (${x.reviewCount} reviews)` : ''}`).join('; ')}`);
+  else if (h.verifiedGuest?.google?.rating) out.push(`Google rating: ${h.verifiedGuest.google.rating}/5${h.verifiedGuest.google.reviewCount ? ` (${h.verifiedGuest.google.reviewCount} reviews)` : ''}`);
+  try {
+    const b = getBestMonths(h);
+    out.push(`Best time to go: ${b.shortLabel}${b.note ? ` (${b.note})` : ''}`);
+  } catch {}
+  try {
+    const tip = getRoomTipInfo(h);
+    if (tip?.text) out.push(`Room tip: ${clip(tip.text)}`);
+  } catch {}
+  try {
+    const g = getGuestProfile(h);
+    if (g.adultsOnly) out.push('Adults only.');
+    else if (g.familyFriendly) out.push(`Good for families${g.detail ? `: ${g.detail}` : ''}.`);
+  } catch {}
+  try {
+    const p = getPartnerPrograms(h);
+    const prog = [p.pointsProgram && `points with ${p.pointsProgram}`, p.preferredProgram && `perks through ${p.preferredProgram}`].filter(Boolean).join(', ');
+    if (prog) out.push(`Loyalty: ${prog}`);
+  } catch {}
+  if (h.propertyStatus?.renovationsExtensions) out.push(`Renovations: ${clip(h.propertyStatus.renovationsExtensions)}`);
+  if (h.propertyStatus?.nearbyConstruction) out.push(`Nearby construction: ${clip(h.propertyStatus.nearbyConstruction)}`);
+  if (h.coverageType) out.push(`StayOdds coverage: ${h.coverageType}`);
+  return out;
+}
+
+/** factSheet plus guest ranks, Michelin dining and water policy from the website's guest-ranks file (single-hotel questions). */
+export async function factSheetFull(h: Hotel): Promise<string> {
+  const lines = [factSheet(h)];
+  try {
+    const r = await loadGuestRanks();
+    const rk = r?.ranks?.[h.id];
+    if (rk?.area) lines.push(`Guest rank: ${ordinal(rk.area.rank)} of ${rk.area.of} in ${rk.area.group}${rk.area.top && rk.area.top !== h.name ? ` (top: ${rk.area.top})` : ''}`);
+    if (rk?.price) lines.push(`Guest rank in its price band: ${ordinal(rk.price.rank)} of ${rk.price.of} (${rk.price.group})`);
+    const alt = (r?.alternatives?.[h.id] || []).slice(0, 2);
+    if (alt.length) lines.push(`Better-rated by guests nearby: ${alt.map((a) => `${a.name} (${a.g}%)`).join('; ')}`);
+    const ex = r?.extras?.[h.id];
+    if (ex?.dining?.length) lines.push(`Dining: ${ex.dining.slice(0, 3).map((d) => `${d.name} (${d.distinction})`).join('; ')}`);
+    if (ex?.waterPolicy?.summary) lines.push(`Drinking water: ${clip(ex.waterPolicy.summary, 160)}`);
+    else if (ex?.water?.text) lines.push(`Drinking water: ${clip(ex.water.text, 160)}`);
+  } catch {}
+  return lines.join('\n');
+}
+
+/** Everything the app knows about a hotel, as plain lines (only real data). `brief` keeps it short for many hotels at once. */
+export function factSheet(h: Hotel, brief = false): string {
   const o = computeStayOdds(h);
   const g = h.verifiedGuest?.licensed;
   const lines = [
@@ -178,6 +242,7 @@ export function factSheet(h: Hotel): string {
     (h.officialAwards || []).length ? `Awards: ${(h.officialAwards || []).map((a) => [a.label, a.awardBody && !String(a.label || '').includes(a.awardBody) ? `(${a.awardBody})` : ''].filter(Boolean).join(' ')).filter(Boolean).slice(0, 5).join('; ')}` : '',
     (h.redFlags || []).length ? `Red flags: ${(h.redFlags || []).slice(0, 4).join('; ')}` : '',
     h.propertyStatus?.operatingStatus ? `Status: ${h.propertyStatus.operatingStatus}` : '',
+    ...(brief ? [] : moreFacts(h)),
   ];
   return lines.filter(Boolean).join('\n');
 }
@@ -187,7 +252,7 @@ export async function rightForMe(h: Hotel, who: string): Promise<string> {
   await primeMoney();
   return generate(
     RULES('Answer with exactly three short bullet points starting with "• ", then one short line starting with "Bottom line:".'),
-    `Traveller: ${who}\nIs this hotel a good fit for them? Weigh what matters to this traveller.\n\nFACTS\n${factSheet(h)}`,
+    `Traveller: ${who}\nIs this hotel a good fit for them? Weigh what matters to this traveller.\n\nFACTS\n${await factSheetFull(h)}`,
     260
   );
 }
@@ -195,7 +260,7 @@ export async function rightForMe(h: Hotel, who: string): Promise<string> {
 /** A free question about one hotel, answered only from its facts. */
 export async function askAboutHotel(h: Hotel, question: string): Promise<string> {
   await primeMoney();
-  return generate(RULES('Answer in at most four sentences.'), `Question: ${question.slice(0, 300)}\n\nFACTS\n${factSheet(h)}`, 260);
+  return generate(RULES('Answer in at most four sentences.'), `Question: ${question.slice(0, 300)}\n\nFACTS\n${await factSheetFull(h)}`, 260);
 }
 
 /** Head-to-head: why one wins, in plain words, from both fact sheets. */
@@ -381,7 +446,7 @@ export function askSearch(query: string, hotels: Hotel[], ai: AskFilters | null,
 export async function whyEachFits(query: string, hotels: Hotel[]): Promise<Record<string, string>> {
   await primeMoney();
   if (!hotels.length) return {};
-  const sheets = hotels.slice(0, 6).map((h) => factSheet(h)).join('\n---\n');
+  const sheets = hotels.slice(0, 6).map((h) => factSheet(h, true)).join('\n---\n');
   const raw = await generate(
     RULES('Reply with JSON only: an array of {"id": "<hotel id>", "why": "<one sentence, max 20 words>"} for each hotel, in the same order.'),
     `Request: ${query.slice(0, 300)}\nSay why each hotel fits the request, using only its facts.\n\n${sheets}`,
