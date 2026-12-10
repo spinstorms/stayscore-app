@@ -232,7 +232,11 @@ def platform_rules():
     small_ios = 0
     for f in WIDGETS + [LA]:
         if f.exists():
-            small_ios += sum(1 for v in re.findall(r'\.font\(\.system\(size: (\d+(?:\.\d+)?)', f.read_text()) if float(v) < 11)
+            t = f.read_text()
+            small_ios += sum(1 for v in re.findall(r'\.font\(\.system\(size: (\d+(?:\.\d+)?)', t) if float(v) < 11)
+            # also catch `size: island ? 10.5 : 11` style ternaries (both branches)
+            for a, b in re.findall(r'\.font\(\.system\(size: [^,?]+\? *(\d+(?:\.\d+)?) *: *(\d+(?:\.\d+)?)', t):
+                small_ios += (float(a) < 11) + (float(b) < 11)
     out.append(('Apple: widget and Live Activity text 11 pt or larger (one 9.5 pt island countdown allowed)', small_ios <= 1, f'{small_ios} fixed sizes under 11 pt'))
     return out
 

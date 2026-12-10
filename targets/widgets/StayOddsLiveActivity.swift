@@ -1016,7 +1016,7 @@ private struct JTile<V: View>: View {
   init(_ label: String, @ViewBuilder value: () -> V) { self.label = label; self.value = value() }
   var body: some View {
     VStack(alignment: .leading, spacing: island ? 0 : 1) {
-      Text(label).font(.system(size: island ? 10.5 : 11, weight: .bold)).foregroundStyle(LiveBrand.sand)
+      Text(label).font(.system(size: 11, weight: .bold)).foregroundStyle(LiveBrand.sand)
         .lineLimit(1).minimumScaleFactor(0.8)
       value
         .font(.system(size: island ? 14 : 16, weight: .black, design: .rounded)).monospacedDigit()
@@ -1125,7 +1125,7 @@ private struct JHero<Side: View>: View {
   var body: some View {
     HStack(alignment: .bottom, spacing: 14) {
       VStack(alignment: .leading, spacing: 0) {
-        Text(label).font(.system(size: island ? 10.5 : 11, weight: .heavy)).kerning(0.9).foregroundStyle(LiveBrand.sand)
+        Text(label).font(.system(size: 11, weight: .heavy)).kerning(0.9).foregroundStyle(LiveBrand.sand)
         Text(value).font(.system(size: island ? size * 0.62 : size, weight: .black, design: .rounded)).monospacedDigit()
           .foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.55)
           .shadow(color: tint == .white ? .clear : tint.opacity(0.35), radius: 8)
