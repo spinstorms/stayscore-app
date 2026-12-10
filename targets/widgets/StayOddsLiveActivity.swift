@@ -1649,7 +1649,8 @@ struct StayOddsTripLiveActivity: Widget {
               Text("\(m.flightNo)\(demo) · \(route)").font(.system(size: 13, weight: .bold)).fixedSize()
               Text("\(m.flightNo)\(demo) · \(route)").font(.system(size: 11.5, weight: .bold)).fixedSize()
               Text("\(route)\(demo)").font(.system(size: 13, weight: .bold)).fixedSize()
-              Text(route).font(.system(size: 13, weight: .bold)).fixedSize()
+              Text("\(route)\(demo)").font(.system(size: 11, weight: .bold)).fixedSize()
+              Text("\(route)\(demo)").font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
             }
             .foregroundStyle(.white.opacity(0.75))
             .frame(maxWidth: .infinity, alignment: .center)
