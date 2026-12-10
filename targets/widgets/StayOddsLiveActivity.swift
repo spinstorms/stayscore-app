@@ -1640,11 +1640,19 @@ struct StayOddsTripLiveActivity: Widget {
         }
         DynamicIslandExpandedRegion(.center) {
           if cplus {
-            // N85: flight and route on one line under the camera
-            Text("\(m.flightNo)\(m.isDemo ? " · DEMO" : "") · \(m.a.fromCode ?? "") → \(m.a.toCode ?? "")")
-              .font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.75))
-              .lineLimit(1).minimumScaleFactor(0.7)
-              .frame(maxWidth: .infinity, alignment: .center)
+            // N85: flight and route on one line under the camera. A wide status pill ("Delayed 45m") on the Duo
+            // left too little room and the route was cut to "TG917 · DEMO · L…", so it steps down instead: the
+            // route always stays whole, DEMO stays whenever it fits, the flight number goes first
+            let route = "\(m.a.fromCode ?? "") → \(m.a.toCode ?? "")"
+            let demo = m.isDemo ? " · DEMO" : ""
+            ViewThatFits(in: .horizontal) {
+              Text("\(m.flightNo)\(demo) · \(route)").font(.system(size: 13, weight: .bold)).fixedSize()
+              Text("\(m.flightNo)\(demo) · \(route)").font(.system(size: 11.5, weight: .bold)).fixedSize()
+              Text("\(route)\(demo)").font(.system(size: 13, weight: .bold)).fixedSize()
+              Text(route).font(.system(size: 13, weight: .bold)).fixedSize()
+            }
+            .foregroundStyle(.white.opacity(0.75))
+            .frame(maxWidth: .infinity, alignment: .center)
           } else if m.hasRoute {
             Text([m.a.flightCode, m.isDemo ? "DEMO" : nil].compactMap { $0 }.joined(separator: " · "))
               .font(.system(size: 11, weight: .heavy))
