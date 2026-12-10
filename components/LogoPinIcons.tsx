@@ -83,8 +83,13 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
   const logo = brandLogoSource(item.brand, item.id, false);
   const dims = logo ? Image.resolveAssetSource(logo) : null;
   const ratio = dims && dims.height && dims.width ? dims.width / dims.height : 3;
-  const logoH = FULL_SIZE ? 26 : Math.min(17, 42 / ratio);
-  const logoW = logo ? Math.min(FULL_SIZE ? 120 : 42, Math.max(18, ratio * logoH)) : 0;
+  // the box always has the logo's own shape. Before (Oliver 10 Dec, Seoul): very wide logos (Grand Hyatt is 7:1,
+  // Banyan Tree 9:1) got a 120 x 26 box; the decoded picture filled its height and was cut at both sides
+  // ("AND | HYA", "YAN T", "OUR POINT"). Now a wide logo gets up to 160 pt and a shorter box instead.
+  const maxH = FULL_SIZE ? 26 : 17;
+  const maxW = FULL_SIZE ? (ratio > 4.5 ? 160 : 120) : 42;
+  const logoW = logo ? Math.min(maxW, ratio * maxH) : 0;
+  const logoH = logo ? logoW / ratio : 0;
   const [laidOut, setLaidOut] = useState<{ w: number; h: number } | null>(null);
   const [logoDone, setLogoDone] = useState(!logo);
   // Oliver 7 Dec: the first trip's pin again came out without its logo. The hotel logos are now inline pictures

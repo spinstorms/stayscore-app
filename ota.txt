@@ -339,3 +339,4 @@ Android AI card says Android's AI service isn't answering (with Update Android A
 Ask StayOdds and hotel AI answers now know each hotel's awards (the fact sheet read the wrong award fields, so awards were always missing)
 Hotel AI answers (Ask, Is it right for me?, compare) now read every fact StayOdds has: critics' and YouTube verdicts, guest ratings per site, best months, room tip, family or adults-only, loyalty, guest rank, Michelin dining and water policy, so hotels without a write-up get real answers too
 Rate boxes on hotel pages are shorter: each rate shows just its price and button, and a tap on 'What is included' or the total opens the details
+Map pins show wide hotel logos in full (Grand Hyatt, Four Points, Banyan Tree and others were cut off at both sides); the logo box now takes each logo's own shape
