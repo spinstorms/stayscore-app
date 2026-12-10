@@ -112,6 +112,12 @@ async function main() {
     if (!v) throw new Error(`no version ${cfg.version}`);
     const subs = (await api('GET', `/v1/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&limit=20`)).data;
     for (const s of subs) console.log('submission', s.id, s.attributes.state, s.attributes.submittedDate || '');
+    for (const id of cfg.cancelIds || []) {  // other submissions to pull back, e.g. a header/search-art one blocking the version
+      const s = subs.find((x) => x.id === id);
+      if (!s || !['WAITING_FOR_REVIEW', 'IN_REVIEW', 'UNRESOLVED_ISSUES', 'READY_FOR_REVIEW'].includes(s.attributes.state)) { console.log('skip', id, s?.attributes.state); continue; }
+      await api('PATCH', `/v1/reviewSubmissions/${id}`, { data: { type: 'reviewSubmissions', id, attributes: { canceled: true } } });
+      console.log('canceled', id);
+    }
     if (cfg.cancel) {
       for (const s of subs.filter((x) => ['WAITING_FOR_REVIEW', 'IN_REVIEW', 'UNRESOLVED_ISSUES'].includes(x.attributes.state))) {
         const items = (await api('GET', `/v1/reviewSubmissions/${s.id}/items?include=appStoreVersion`)).data;

@@ -1,7 +1,7 @@
 {
   "mode": "resubmit",
   "version": "1.3.1",
-  "build": "48",
-  "cancel": true,
+  "cancelIds": ["45cc2d25-8028-468d-9d4d-6100e332ea59"],
+  "cancel": false,
   "submit": false
 }
