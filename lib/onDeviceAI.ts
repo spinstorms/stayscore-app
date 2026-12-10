@@ -174,7 +174,8 @@ export function factSheet(h: Hotel): string {
     h.keyFacts?.poolHeating ? `Pool: ${h.keyFacts.poolHeating}` : '',
     h.keyFacts?.transferLogistics ? `Getting there: ${h.keyFacts.transferLogistics}` : '',
     h.keyFacts?.renovationYear ? `Last renovated: ${h.keyFacts.renovationYear}` : '',
-    (h.officialAwards || []).length ? `Awards: ${(h.officialAwards || []).map((a: any) => a.name || a.title || a.award).filter(Boolean).slice(0, 5).join('; ')}` : '',
+    // awards are { label, awardBody, year } (the old a.name / a.title never existed, so the AI never saw a hotel's awards)
+    (h.officialAwards || []).length ? `Awards: ${(h.officialAwards || []).map((a) => [a.label, a.awardBody && !String(a.label || '').includes(a.awardBody) ? `(${a.awardBody})` : ''].filter(Boolean).join(' ')).filter(Boolean).slice(0, 5).join('; ')}` : '',
     (h.redFlags || []).length ? `Red flags: ${(h.redFlags || []).slice(0, 4).join('; ')}` : '',
     h.propertyStatus?.operatingStatus ? `Status: ${h.propertyStatus.operatingStatus}` : '',
   ];
