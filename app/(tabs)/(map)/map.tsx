@@ -1,7 +1,7 @@
 import { fmtNum } from '../../../lib/format';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from '../../../components/SafeImage';
-import { findNearby, getCurrentLocation, getLocationStatus, requestLocation } from '../../../lib/nearby';
+import { findNearby, getCurrentLocation, getLastLocation, getLocationStatus, requestLocation } from '../../../lib/nearby';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -538,16 +538,26 @@ export function WorldMapScreen() {
     void (async () => {
       const status = await getLocationStatus();
       if (status !== 'always' && status !== 'whenInUse') return;
+      // Start straight away from the last place StayOdds saw you (saved on the phone), so the map doesn't sit on
+      // a fixed hotel (it was Ta'aktana, Labuan Bajo) while the GPS warms up; then move only if the fresh fix
+      // finds a different nearest hotel (Oliver, 10 Dec 2026)
+      const go = (here: { lat: number; lng: number }, wait: number) => {
+        const best = findNearby(hotels, here, 1)[0];
+        if (!best) return null;
+        setShowUserLocation(true);
+        setCarouselAnchor(here);
+        setViewportId('world');
+        suppressAreaPrompt();
+        mapRef.current?.flyToCoordinates?.(here.lat, here.lng, 10.5);
+        setTimeout(() => handleSelectById(best.hotel.id, false, true), wait);
+        return best.hotel.id;
+      };
+      const saved = await getLastLocation();
+      const first = saved ? go(saved, 300) : null;
       const here = (await getCurrentLocation()) ?? null;
       if (!here) return;
-      const best = findNearby(hotels, here, 1)[0];
-      if (!best) return;
-      setShowUserLocation(true);
-      setCarouselAnchor(here);
-      setViewportId('world');
-      suppressAreaPrompt();
-      mapRef.current?.flyToCoordinates?.(here.lat, here.lng, 10.5);
-      setTimeout(() => handleSelectById(best.hotel.id, false, true), 900);
+      if (findNearby(hotels, here, 1)[0]?.hotel.id === first) return;
+      go(here, first ? 300 : 900);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hotels.length]);
