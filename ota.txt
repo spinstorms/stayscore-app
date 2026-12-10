@@ -335,4 +335,4 @@ iPad Home: Rate Scout has an "Ask StayOdds" card beside it with four example req
 Review-site agreement is stricter and says the gap in points: 0-3 "All sites agree", 4-6 "Close: 5 points apart", 7-9 "Sites differ by 8 points", 10+ "Big gap: 12 points apart" (it used to call sites up to 16 points apart "agree"); the hotel badge gets a new "Big Gap" level to match the website
 Home: with no flight yet, the flight card shows the photo of your next hotel (or a top-rated hotel) with "Flying somewhere?" and an Add a flight button, instead of a plain black box
 Widgets: a ranking now names its list ("No. 2 · World's 50 Best Hotels", "No. 2 · T+L World's Best"), so two hotels ranked No. 2 on different lists no longer both read as the world's No. 2
-- 10 Dec 2026: Android AI card says Android's AI service isn't answering (with Update Android AICore steps) instead of "Not on this phone" when Gemini Nano fails to connect (error 601), 11 languages.
+Android AI card says Android's AI service isn't answering (with Update Android AICore steps) instead of "Not on this phone" when Gemini Nano fails to connect (error 601), 11 languages.
