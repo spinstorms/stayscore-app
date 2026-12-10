@@ -1600,8 +1600,31 @@ private struct FlagRing: View {
     }
     .frame(width: size, height: size)
     .clipShape(Circle())
-    .overlay(Circle().stroke(tint, lineWidth: 2))
+    .overlay { FlagRingStroke(m: m, tint: tint, size: size) }
     .padding(1)
+  }
+}
+
+/// N88 (Oliver 10 Dec): in the air the ring fills like a clock from take-off to landing (a faint track, then the
+/// status colour going round). Apple's timer progress view moves on its own, so it keeps filling between updates.
+/// Every other stage keeps the full ring in its status colour. Before: the N85 flag ring was always a full circle.
+@available(iOS 16.2, *)
+private struct FlagRingStroke: View {
+  let m: LiveModel
+  let tint: Color
+  let size: CGFloat
+  var body: some View {
+    if m.isFlight, m.phase == "air", !m.isCancelled, let d = m.depart, let r = m.arrive, r > d {
+      ZStack {
+        Circle().stroke(tint.opacity(0.28), lineWidth: 2)
+        ProgressView(timerInterval: d...r, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+          .progressViewStyle(.circular)
+          .tint(tint)
+          .frame(width: size, height: size)
+      }
+    } else {
+      Circle().stroke(tint, lineWidth: 2)
+    }
   }
 }
 
