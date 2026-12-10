@@ -105,6 +105,49 @@ async function main() {
   }
 
 
+  if (cfg.mode === 'resubmit') {
+    // Pull cfg.version back from App Review (if it is waiting/in review), attach build cfg.build, and only send it
+    // for review again when cfg.submit is true. Oliver 10 Dec 2026: swap build 46 for 48 (matching island).
+    const v = vers.find((x) => x.attributes.versionString === cfg.version);
+    if (!v) throw new Error(`no version ${cfg.version}`);
+    const subs = (await api('GET', `/v1/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&limit=20`)).data;
+    for (const s of subs) console.log('submission', s.id, s.attributes.state, s.attributes.submittedDate || '');
+    if (cfg.cancel) {
+      for (const s of subs.filter((x) => ['WAITING_FOR_REVIEW', 'IN_REVIEW', 'UNRESOLVED_ISSUES'].includes(x.attributes.state))) {
+        const items = (await api('GET', `/v1/reviewSubmissions/${s.id}/items?include=appStoreVersion`)).data;
+        const hasVersion = items.some((it) => it.relationships?.appStoreVersion?.data?.id === v.id);
+        console.log('submission', s.id, 'items', items.length, 'has', cfg.version, hasVersion);
+        if (!hasVersion) continue;
+        await api('PATCH', `/v1/reviewSubmissions/${s.id}`, { data: { type: 'reviewSubmissions', id: s.id, attributes: { canceled: true } } });
+        console.log('canceled', s.id);
+      }
+      for (let i = 0; i < 20; i++) {
+        await new Promise((r) => setTimeout(r, 15000));
+        const st = (await api('GET', `/v1/appStoreVersions/${v.id}`)).data.attributes;
+        console.log('version state', st.appStoreState || st.appVersionState);
+        if (!['WAITING_FOR_REVIEW', 'IN_REVIEW'].includes(st.appStoreState)) break;
+      }
+    }
+    if (cfg.build) {
+      const builds = (await api('GET', `/v1/builds?filter[app]=${app.id}&filter[preReleaseVersion.version]=${cfg.version}&sort=-uploadedDate&limit=10`)).data;
+      console.log('builds', builds.map((b) => `${b.attributes.version}:${b.attributes.processingState}`).join(', '));
+      const b = builds.find((x) => x.attributes.version === String(cfg.build) && x.attributes.processingState === 'VALID');
+      if (!b) throw new Error(`build ${cfg.build} not VALID yet`);
+      await api('PATCH', `/v1/appStoreVersions/${v.id}/relationships/build`, { data: { type: 'builds', id: b.id } });
+      console.log('build attached', b.attributes.version);
+    }
+    if (cfg.submit) {
+      const rs = (await api('POST', '/v1/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: app.id } } } } })).data;
+      await api('POST', '/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: { data: { type: 'reviewSubmissions', id: rs.id } }, appStoreVersion: { data: { type: 'appStoreVersions', id: v.id } } } } });
+      await api('PATCH', `/v1/reviewSubmissions/${rs.id}`, { data: { type: 'reviewSubmissions', id: rs.id, attributes: { submitted: true } } });
+      console.log('submitted for review', rs.id);
+    }
+    const b2 = (await api('GET', `/v1/appStoreVersions/${v.id}/build`).catch(() => ({}))).data;
+    const st2 = (await api('GET', `/v1/appStoreVersions/${v.id}`)).data.attributes;
+    console.log(`== ${cfg.version} state=${st2.appStoreState} build=${b2?.attributes?.version || 'none'}`);
+    return;
+  }
+
   if (cfg.mode === 'version') {
     console.log('primary locale', app.attributes.primaryLocale);
     let v = vers.find((x) => x.attributes.versionString === cfg.version);

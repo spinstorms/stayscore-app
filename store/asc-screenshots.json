@@ -1,4 +1,7 @@
 {
-  "mode": "status",
-  "versions": 2
+  "mode": "resubmit",
+  "version": "1.3.1",
+  "build": "48",
+  "cancel": true,
+  "submit": false
 }
