@@ -552,6 +552,19 @@ function visualFor(h: Hotel): WidgetVisual {
   };
 }
 
+// A ranking needs its list's name: "No. 2 in the World" on its own made Capella Bangkok (The World's 50 Best
+// Hotels) and Baros Maldives (Travel + Leisure) both look like the world's No. 2 (Oliver 10 Dec)
+function widgetAwardLabel(a: { awardBody?: string | null; label?: string | null } | undefined): string | null {
+  if (!a) return null;
+  const body = String(a.awardBody || '');
+  const label = String(a.label || '');
+  const rank = label.match(/No\.\s*(\d+)/i)?.[1];
+  if (rank && /50\s*best/i.test(body)) return `No. ${rank} · World's 50 Best Hotels`;
+  if (rank && /travel\s*\+\s*leisure/i.test(body)) return `No. ${rank} · T+L World's Best`;
+  if (rank && body && !label.toLowerCase().includes(body.toLowerCase())) return `${label.replace(/\s*\(\d{4}\)\s*$/, '')} · ${body}`;
+  return label || body || null;
+}
+
 function hotelSnapshot(h: Hotel): WidgetHotelSnapshot {
   const odds = computeStayOdds(h);
   const awards = getVerifiedAwards(h);
@@ -568,7 +581,7 @@ function hotelSnapshot(h: Hotel): WidgetHotelSnapshot {
     criticScore: odds.critic100 ?? null,
     gapDelta: delta ?? null,
     gapLabel,
-    awardLabel: awards[0]?.label || awards[0]?.awardBody || null,
+    awardLabel: widgetAwardLabel(awards[0]),
     deepLink: `stayodds://hotel/${encodeURIComponent(h.id)}`,
     ourStay: odds.personalScore25 != null ? `${odds.personalScore25}/${odds.personalScoreMax || 25}` : null,
     ourStay100: odds.ours100 ?? null,
