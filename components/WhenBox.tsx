@@ -206,6 +206,9 @@ export function WhenBox({
   // our own hotel page can't take a booking, so search Booking.com for the hotel on these dates instead
   const perksId: number | undefined = perksIdFor(hotelId);
   const [perks, setPerks] = useState<{ state: 'idle' | 'loading' | 'ok' | 'none'; rate?: PerksRate | null }>({ state: 'idle' });
+  // the rate cards show only the price and the button; everything else opens with a tap
+  const [perksOpen, setPerksOpen] = useState(false);
+  const [stdOpen, setStdOpen] = useState(false);
   // loads by itself for the dates shown (default dates until the person picks their own); ~1 KB per hotel opened
   useEffect(() => {
     if (!perksId || !isValidRange(dates) || !hotelName) {
@@ -292,7 +295,6 @@ export function WhenBox({
       {perksId ? (
         <View style={[styles.rateCard, styles.rateCardVip, isDark && { backgroundColor: '#2A1E16', borderColor: '#7C3A1A' }]}>
           <Text style={[styles.rateKicker, { color: isDark ? '#FB923C' : '#B8400F' }]}>{t('VIP perks rate')}</Text>
-          <Text style={[styles.rateSub, dk?.muted]}>{t('Through our partner WhataHotel!: usually breakfast for two, a hotel credit and an upgrade if available')}</Text>
           <Pressable
             style={styles.btnPerks}
             onPress={() => openExternalUrl(perks.state === 'ok' && perks.rate ? perks.rate.url : whatahotelUrl(perksId, isValidRange(dates) ? dates : defaultDates()))}
@@ -306,9 +308,23 @@ export function WhenBox({
                 : t('Book VIP perks rate')}{' '}↗
             </Text>
           </Pressable>
+          <Pressable
+            onPress={() => setPerksOpen((o) => !o)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: perksOpen }}
+            style={styles.moreRow}
+          >
+            <Text style={[styles.moreText, { color: isDark ? '#FB923C' : '#B8400F' }]}>{perksOpen ? t('Hide details') : t('What is included')}</Text>
+            <Ionicons name={perksOpen ? 'chevron-up' : 'chevron-down'} size={15} color={isDark ? '#FB923C' : '#B8400F'} />
+          </Pressable>
           {perks.state === 'loading' ? (
             <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('Checking live perks prices')}</Text>
-          ) : perks.state === 'ok' && perks.rate ? (
+          ) : null}
+          {perksOpen ? (
+            <>
+              <Text style={[styles.rateSub, dk?.muted]}>{t('Through our partner WhataHotel!: usually breakfast for two, a hotel credit and an upgrade if available')}</Text>
+          {perks.state === 'ok' && perks.rate ? (
             <Text style={[styles.perksLive, isDark && { color: '#F5E6DA' }]}>
               {`${picked ? t('Total for your dates') : `${t('Total for')} ${shortDate(dates.checkin)}–${shortDate(dates.checkout)}`} · ${perks.rate.room}`}
               {perks.rate.perks ? `\n${t('Includes')}: ${perks.rate.perks.replace(/(WhataHotel!\s*)+/g, 'WhataHotel! ').trim()}` : ''}
@@ -361,11 +377,12 @@ export function WhenBox({
           ) : perks.state === 'none' ? (
             <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('No live perks rate came back for these dates. The button still opens WhataHotel! to check.')}</Text>
           ) : null}
+            </>
+          ) : null}
         </View>
       ) : null}
       <View style={[styles.rateCard, dk?.card]}>
         <Text style={[styles.rateKicker, dk?.ink]}>{t('Standard rate')}</Text>
-        <Text style={[styles.rateSub, dk?.muted]}>{t('Room only, booked on Booking.com or our partner sites')}</Text>
       {!picked ? (
         // say what happens: live rooms and rates show right here once dates are picked (for hotels with live prices);
         // otherwise the partner buttons below are the way to see prices
@@ -388,12 +405,26 @@ export function WhenBox({
             <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('Checking live prices')}</Text>
           ) : live.state === 'ok' && live.rate ? (
             <>
-              <LivePriceBreakdown
-                rate={live.rate}
-                adults={dates.adults}
-                rangeLabel={`${shortDate(dates.checkin)} – ${shortDate(dates.checkout)}`}
-                dark={isDark}
-              />
+              <Pressable
+                onPress={() => setStdOpen((o) => !o)}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: stdOpen }}
+                style={styles.moreRow}
+              >
+                <Text style={[styles.moreText, dk?.green]}>{`${t('Total for your dates')} · ${money(live.rate.total)}`}</Text>
+                <Ionicons name={stdOpen ? 'chevron-up' : 'chevron-down'} size={15} color="#166534" />
+              </Pressable>
+              {stdOpen ? (
+                <>
+                  <Text style={[styles.rateSub, dk?.muted]}>{t('Room only, booked on Booking.com or our partner sites')}</Text>
+                  <LivePriceBreakdown
+                    rate={live.rate}
+                    adults={dates.adults}
+                    rangeLabel={`${shortDate(dates.checkin)} – ${shortDate(dates.checkout)}`}
+                    dark={isDark}
+                  />
+                </>
+              ) : null}
               {hotelId ? (
                 <Pressable
                   onPress={toggleWatch}
@@ -521,4 +552,6 @@ const styles = StyleSheet.create({
   rateCardVip: { borderColor: '#F0B48E', backgroundColor: '#FFF8F2' },
   rateKicker: { fontSize: 12, fontWeight: '900', letterSpacing: 0.9, textTransform: 'uppercase', color: '#1D1916' },
   rateSub: { fontSize: 12.5, lineHeight: 17, color: '#6B5E55', marginTop: -4 },
+  moreRow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4 },
+  moreText: { fontSize: 14, fontWeight: '700' },
 });

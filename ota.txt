@@ -338,3 +338,4 @@ Widgets: a ranking now names its list ("No. 2 · World's 50 Best Hotels", "No. 2
 Android AI card says Android's AI service isn't answering (with Update Android AICore steps) instead of "Not on this phone" when Gemini Nano fails to connect (error 601), 11 languages.
 Ask StayOdds and hotel AI answers now know each hotel's awards (the fact sheet read the wrong award fields, so awards were always missing)
 Hotel AI answers (Ask, Is it right for me?, compare) now read every fact StayOdds has: critics' and YouTube verdicts, guest ratings per site, best months, room tip, family or adults-only, loyalty, guest rank, Michelin dining and water policy, so hotels without a write-up get real answers too
+Rate boxes on hotel pages are shorter: each rate shows just its price and button, and a tap on 'What is included' or the total opens the details
