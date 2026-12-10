@@ -32,7 +32,8 @@ const fmtDate = (s: string) => {
   }
 };
 
-export function AIInsightCard({ hotel, c }: { hotel: Hotel; c: SectionColors }) {
+/** part (Oliver 10 Dec, mock-up approved): 'ask' sits right under the score card, 'scout' keeps Rate Scout lower down */
+export function AIInsightCard({ hotel, c, part = 'both' }: { hotel: Hotel; c: SectionColors; part?: 'ask' | 'scout' | 'both' }) {
   const ai = useOnDeviceAI();
   const [busy, setBusy] = useState<string | null>(null);
   const [answer, setAnswer] = useState<string | null>(null);
@@ -44,7 +45,9 @@ export function AIInsightCard({ hotel, c }: { hotel: Hotel; c: SectionColors }) 
   const [scout, setScout] = useState<{ results: ScoutWindow[]; summary?: string } | null>(null);
   const hasPerks = Boolean(perksIdFor(hotel.id));
   const canScout = Boolean(hotel.nuiteeHotelId) || hasPerks;
-  if (!ai.available && !canScout) return null;
+  const showAsk = ai.available && part !== 'scout';
+  const showScout = canScout && part !== 'ask';
+  if (!showAsk && !showScout) return null;
 
   const run = async (key: string, fn: () => Promise<string>) => {
     lightImpact();
@@ -85,8 +88,8 @@ export function AIInsightCard({ hotel, c }: { hotel: Hotel; c: SectionColors }) 
   const engine = ai.engine === 'gemini-nano' ? 'Gemini Nano' : 'Apple Intelligence';
 
   return (
-    <Group title={ai.available ? t('Ask about this hotel') : t('Rate Scout')} sub={ai.available ? t('On your phone · {0}', { 0: engine }) : undefined} c={c}>
-      {ai.available ? (
+    <Group title={showAsk ? t('Ask about this hotel') : t('Rate Scout')} sub={showAsk ? t('On your phone · {0}', { 0: engine }) : undefined} c={c}>
+      {showAsk ? (
         <View style={{ paddingVertical: 12 }}>
           <Text style={[s.label, { color: c.sub }]}>{t('Is it right for me?')}</Text>
           <View style={s.chips}>
@@ -121,9 +124,9 @@ export function AIInsightCard({ hotel, c }: { hotel: Hotel; c: SectionColors }) 
           {answer ? <Text style={[s.note, { color: c.muted }]}>{t('Written on your phone from this page’s StayOdds data.')}</Text> : null}
         </View>
       ) : null}
-      {canScout ? (
-        <View style={[{ paddingVertical: 12 }, ai.available && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border }]}>
-          {ai.available ? <Text style={[s.label, { color: c.sub }]}>{t('Rate Scout')}</Text> : null}
+      {showScout ? (
+        <View style={[{ paddingVertical: 12 }, showAsk && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border }]}>
+          {showAsk ? <Text style={[s.label, { color: c.sub }]}>{t('Rate Scout')}</Text> : null}
           <Text style={[s.body, { color: c.sub }]}>
             {range === 'season'
               ? t('Checks live prices across the next six months and marks the best months to visit ({0}).', { 0: t(best.shortLabel) })

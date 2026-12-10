@@ -987,6 +987,8 @@ export function HotelDetailContent({
         />
 
       {/* Hotel page sections (Dec 2026 redesign): one scroll of Apple-style grouped lists — no tabs, nothing removed */}
+      {/* Ask StayOdds (on-device AI) right under the score card (Oliver approved the mock-up 10 Dec) */}
+      <AIInsightCard hotel={hotel} c={secC} part="ask" />
       {o.firstHand ? ourStayGroup : guestGroup}
       {(hotel.standout || hotel.watchOut) && !takeawaysInVerdict ? (
         <Group title={t('Key takeaways')} c={secC}>
@@ -995,7 +997,7 @@ export function HotelDetailContent({
         </Group>
       ) : null}
       {/* On-device AI (Apple Intelligence / Gemini Nano) + Rate Scout (live prices across six weeks) */}
-      <AIInsightCard hotel={hotel} c={secC} />
+      <AIInsightCard hotel={hotel} c={secC} part="scout" />
       {/* Quick Decision Grid: Price, Best Months, Room Tip, Drinking Water, Dining & Status */}
       <View style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
         <Text style={[styles.sectionEyebrow, { color: sc.deep }]}>AT A GLANCE</Text>
