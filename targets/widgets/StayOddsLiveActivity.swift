@@ -1011,19 +1011,31 @@ private struct CheckInLockScreen: View {
 private struct JTile<V: View>: View {
   let label: String
   let value: V
+  /// Oliver 10 Dec: the held-open island is the Lock Screen card, so it uses this same tile, a little tighter, on black
+  @Environment(\.jIsland) private var island
   init(_ label: String, @ViewBuilder value: () -> V) { self.label = label; self.value = value() }
   var body: some View {
-    VStack(alignment: .leading, spacing: 1) {
-      Text(label).font(.system(size: 11, weight: .bold)).foregroundStyle(LiveBrand.sand)
+    VStack(alignment: .leading, spacing: island ? 0 : 1) {
+      Text(label).font(.system(size: island ? 10.5 : 11, weight: .bold)).foregroundStyle(LiveBrand.sand)
         .lineLimit(1).minimumScaleFactor(0.8)
       value
-        .font(.system(size: 16, weight: .black, design: .rounded)).monospacedDigit()
+        .font(.system(size: island ? 14.5 : 16, weight: .black, design: .rounded)).monospacedDigit()
         .lineLimit(1).minimumScaleFactor(0.6)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(.horizontal, 9).padding(.vertical, 6)
-    .background(Color.black.opacity(0.28), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.white.opacity(0.07), lineWidth: 1))
+    .padding(.horizontal, 9).padding(.vertical, island ? 3.5 : 6)
+    .background(island ? Color.white.opacity(0.09) : Color.black.opacity(0.28), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.white.opacity(island ? 0 : 0.07), lineWidth: 1))
+    .fixedSize(horizontal: false, vertical: true)
+  }
+}
+
+/// true inside the held-open Dynamic Island: the shared journey pieces draw a little smaller there
+private struct JIslandKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+  var jIsland: Bool {
+    get { self[JIslandKey.self] }
+    set { self[JIslandKey.self] = newValue }
   }
 }
 
@@ -1109,21 +1121,23 @@ private struct JHero<Side: View>: View {
   init(_ label: String, _ value: String, tint: Color = .white, size: CGFloat = 42, @ViewBuilder side: () -> Side) {
     self.label = label; self.value = value; self.tint = tint; self.size = size; self.side = side()
   }
+  @Environment(\.jIsland) private var island
   var body: some View {
     HStack(alignment: .bottom, spacing: 14) {
       VStack(alignment: .leading, spacing: 0) {
-        Text(label).font(.system(size: 11, weight: .heavy)).kerning(0.9).foregroundStyle(LiveBrand.sand)
-        Text(value).font(.system(size: size, weight: .black, design: .rounded)).monospacedDigit()
+        Text(label).font(.system(size: island ? 10.5 : 11, weight: .heavy)).kerning(0.9).foregroundStyle(LiveBrand.sand)
+        Text(value).font(.system(size: island ? size * 0.72 : size, weight: .black, design: .rounded)).monospacedDigit()
           .foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.55)
           .shadow(color: tint == .white ? .clear : tint.opacity(0.35), radius: 8)
       }
       .layoutPriority(1)
-      VStack(alignment: .leading, spacing: 2) { side }
-        .font(.system(size: 14, weight: .semibold)).foregroundStyle(LiveBrand.sand)
+      VStack(alignment: .leading, spacing: island ? 0 : 2) { side }
+        .font(.system(size: island ? 13 : 14, weight: .semibold)).foregroundStyle(LiveBrand.sand)
         .lineLimit(1).minimumScaleFactor(0.7)
-        .padding(.bottom, 4)
+        .padding(.bottom, island ? 2 : 4)
       Spacer(minLength: 0)
     }
+    .fixedSize(horizontal: false, vertical: true)
   }
 }
 
@@ -1131,10 +1145,11 @@ private struct JHero<Side: View>: View {
 @available(iOS 16.2, *)
 private struct JRoute: View {
   let m: LiveModel
+  @Environment(\.jIsland) private var island
   var body: some View {
     HStack(alignment: .bottom, spacing: 10) {
-      VStack(alignment: .leading, spacing: 2) {
-        Text(m.a.fromCode ?? "").font(.system(size: 30, weight: .black)).foregroundStyle(.white)
+      VStack(alignment: .leading, spacing: island ? 0 : 2) {
+        Text(m.a.fromCode ?? "").font(.system(size: island ? 24 : 30, weight: .black)).foregroundStyle(.white)
         if !m.departClock.isEmpty {
           Text("left \(m.departClock)").font(.system(size: 13, weight: .semibold)).foregroundStyle(LiveBrand.sand).monospacedDigit()
         }
@@ -1152,8 +1167,8 @@ private struct JRoute: View {
       }
       .frame(height: 16)
       .padding(.bottom, 12)
-      VStack(alignment: .trailing, spacing: 2) {
-        Text(m.a.toCode ?? "").font(.system(size: 30, weight: .black)).foregroundStyle(.white)
+      VStack(alignment: .trailing, spacing: island ? 0 : 2) {
+        Text(m.a.toCode ?? "").font(.system(size: island ? 24 : 30, weight: .black)).foregroundStyle(.white)
         if !m.arriveClock.isEmpty {
           (Text("lands ").foregroundColor(LiveBrand.sand)
            + Text(m.arriveClock).foregroundColor(.white).fontWeight(.bold)
@@ -1169,20 +1184,31 @@ private struct JRoute: View {
 @available(iOS 16.2, *)
 private struct FlightJourneyLockScreen: View {
   let m: LiveModel
+  /// Oliver 10 Dec: the held-open island shows this same card. Its header (airline, route, status) sits beside and
+  /// under the camera, so the island draws only the big fact and the tiles from here.
+  var island = false
   private var departGoal: Date { m.depart ?? m.s.targetDate }
   private var landsValue: String {
     let t = m.arriveClock
     return t.isEmpty ? "—" : t + (LiveModel.dayTag(m.s.arriveNew ?? m.a.arriveTime).map { " \($0)" } ?? "")
   }
   var body: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      JHeader(m: m, route: m.phase != "air")
-      Spacer(minLength: 6)
-      hero
-      Spacer(minLength: 8)
-      tiles
+    if island {
+      VStack(alignment: .leading, spacing: 5) {
+        hero
+        tiles
+      }
+      .environment(\.jIsland, true)
+    } else {
+      VStack(alignment: .leading, spacing: 0) {
+        JHeader(m: m, route: m.phase != "air")
+        Spacer(minLength: 6)
+        hero
+        Spacer(minLength: 8)
+        tiles
+      }
+      .padding(.horizontal, 15).padding(.vertical, 13)
     }
-    .padding(.leading, 19).padding(.trailing, 14).padding(.vertical, 13)
   }
 
   @ViewBuilder private var hero: some View {
@@ -1257,15 +1283,60 @@ private struct FlightJourneyLockScreen: View {
 @available(iOS 16.2, *)
 private struct HotelJourneyLockScreen: View {
   let m: LiveModel
+  /// Oliver 10 Dec: the held-open island shows this same card; the logo and score pill sit beside the camera there
+  var island = false
   private static let hm: DateFormatter = { let f = DateFormatter(); f.dateFormat = "HH:mm"; return f }()
   private var stay: Bool { m.phase == "stay" }
   private var place: String? {
     let city = m.s.subtitle.split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
     return city.isEmpty ? nil : city
   }
-  var body: some View {
+  private var countdown: some View {
+    HStack(spacing: 4) {
+      Text(stay ? "Check-out in" : "Check-in in").foregroundStyle(LiveBrand.sand)
+      StayCountdown(goal: m.s.targetDate).foregroundStyle(.white).fontWeight(.bold)
+    }
+    .font(.system(size: island ? 13 : 13.5, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+  }
+  @ViewBuilder private var tiles: some View {
     let n = max(1, m.a.nights ?? 1)
     let i = min(n, max(1, m.s.nightIndex ?? 1))
+    HStack(spacing: 6) {
+      if stay {
+        JTile("Tonight") { JText("Night \(i) of \(n)") }
+        JTile("Check-out") { JText(HotelJourneyLockScreen.hm.string(from: m.s.targetDate)) }
+      } else {
+        JTile("Check-in") { JText(LiveModel.clock(m.a.arriveTime).isEmpty ? HotelJourneyLockScreen.hm.string(from: m.s.targetDate) : LiveModel.clock(m.a.arriveTime)) }
+        JTile("Stay") { JText("\(n) \(n == 1 ? "night" : "nights")") }
+      }
+      if let place { JTile("Where") { JText(place) } }
+    }
+  }
+  var body: some View {
+    if island {
+      VStack(alignment: .leading, spacing: 6) {
+        HStack(alignment: .center, spacing: 11) {
+          if let img = liveFill(m.photo, minPx: 150) {
+            Image(uiImage: img).resizable().scaledToFill()
+              .frame(width: 48, height: 48)
+              .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+              .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.white.opacity(0.18), lineWidth: 1))
+          }
+          VStack(alignment: .leading, spacing: 1) {
+            Text(m.a.title).font(.system(size: 18, weight: .black)).foregroundStyle(.white)
+              .lineLimit(1).minimumScaleFactor(0.65)
+            countdown
+          }
+          Spacer(minLength: 0)
+        }
+        tiles
+      }
+      .environment(\.jIsland, true)
+    } else {
+      lockBody
+    }
+  }
+  private var lockBody: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(alignment: .center, spacing: 12) {
         if let img = liveFill(m.photo, minPx: 200) {
@@ -1294,26 +1365,13 @@ private struct HotelJourneyLockScreen: View {
           Text(m.a.title).font(.system(size: 19, weight: .black)).foregroundStyle(.white)
             .lineLimit(1).minimumScaleFactor(0.65)
             .shadow(color: .black.opacity(0.4), radius: 3)
-          HStack(spacing: 4) {
-            Text(stay ? "Check-out in" : "Check-in in").foregroundStyle(LiveBrand.sand)
-            StayCountdown(goal: m.s.targetDate).foregroundStyle(.white).fontWeight(.bold)
-          }
-          .font(.system(size: 13.5, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+          countdown
         }
       }
       Spacer(minLength: 8)
-      HStack(spacing: 6) {
-        if stay {
-          JTile("Tonight") { JText("Night \(i) of \(n)") }
-          JTile("Check-out") { JText(HotelJourneyLockScreen.hm.string(from: m.s.targetDate)) }
-        } else {
-          JTile("Check-in") { JText(LiveModel.clock(m.a.arriveTime).isEmpty ? HotelJourneyLockScreen.hm.string(from: m.s.targetDate) : LiveModel.clock(m.a.arriveTime)) }
-          JTile("Stay") { JText("\(n) \(n == 1 ? "night" : "nights")") }
-        }
-        if let place { JTile("Where") { JText(place) } }
-      }
+      tiles
     }
-    .padding(.leading, 19).padding(.trailing, 14).padding(.vertical, 13)
+    .padding(.horizontal, 15).padding(.vertical, 13)
   }
 }
 
@@ -1586,9 +1644,8 @@ struct StayOddsTripLiveActivity: Widget {
         }
       }
       .background(PhotoBackdrop(image: hotel || !m.isFlight ? m.photo : nil, soft: hotel))
-      // the coloured edge is a flight status (green / amber / red / blue); hotel cards have none, so an orange edge
-      // never reads as "late" (Oliver 9 Dec: "Does that mean it's good? ... bad?")
-      .overlay(alignment: .leading) { if m.hasRoute { JEdge(color: m.statusColor) } }
+      // Oliver 10 Dec: no coloured edge. The island can't carry one down its full height, so neither does the card;
+      // the status colour stays on the pill and the big number
       .activityBackgroundTint(LiveBrand.espresso)
       .activitySystemActionForegroundColor(.white)
       .widgetURL(URL(string: context.attributes.deepLink))
@@ -1597,6 +1654,8 @@ struct StayOddsTripLiveActivity: Widget {
       // C+: on the way (before take-off and in the air) the island shows the photo ring, the route and amber flaps
       // N84: every flight stage uses the same island (ring, route, landing time), so it never jumps between layouts
       let cplus = m.hasRoute
+      // Oliver 10 Dec: held open, the hotel shows its Lock Screen card too (logo and score beside the camera)
+      let hotelCard = !m.hasRoute && !m.isFlight && (m.phase == "stay" || m.phase == "checkin")
       return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
           if cplus {
@@ -1606,6 +1665,14 @@ struct StayOddsTripLiveActivity: Widget {
           } else if m.hasRoute {
             CodeBlock(code: m.a.fromCode ?? "", time: m.a.departTime, city: nil, alignment: .leading, big: 22)
               .padding(.leading, 6)
+          } else if hotelCard {
+            if let logo = liveLogo(m.a.hotelLogoKey) {
+              BareLogo(image: logo, height: 30).frame(maxWidth: 110, maxHeight: 34, alignment: .leading)
+                .padding(.leading, 8).padding(.top, 4)
+            } else {
+              Image(systemName: m.phase == "stay" ? "moon.stars.fill" : "key.fill").font(.system(size: 15, weight: .black))
+                .foregroundStyle(LiveBrand.apricot).padding(.leading, 10).padding(.top, 8)
+            }
           } else if let img = m.photo {
             // N55 (Oliver 5 Dec, Duo): the photo sat up in the island's rounded top-left corner, so it is inset
             // from the curve on both sides and its own corners follow the island's
@@ -1623,6 +1690,10 @@ struct StayOddsTripLiveActivity: Widget {
           } else if m.hasRoute {
             CodeBlock(code: m.a.toCode ?? "", time: m.a.arriveTime, city: nil, alignment: .trailing, big: 22)
               .padding(.trailing, 6)
+          } else if hotelCard {
+            if let odds = m.s.stayOdds {
+              JStatus(text: "\(odds)% StayOdds", color: LiveBrand.apricot).padding(.trailing, 6).padding(.top, 6)
+            }
           } else if !m.isFlight, let logo = liveLogo(m.a.hotelLogoKey) {
             // hotel cards: the brand logo, big, in the space right of the island (Oliver 4 Dec: "the hotel logos
             // could be bigger because there's a lot of wasted space there")
@@ -1658,6 +1729,8 @@ struct StayOddsTripLiveActivity: Widget {
             Text([m.a.flightCode, m.isDemo ? "DEMO" : nil].compactMap { $0 }.joined(separator: " · "))
               .font(.system(size: 11, weight: .heavy))
               .foregroundStyle(LiveBrand.apricot)
+          } else if hotelCard {
+            EmptyView()
           } else {
             // hotel cards: the brand logo above the hotel name, as in the mock-ups (Oliver 4 Dec: "the logo in the
             // live activity when expanded")
@@ -1678,6 +1751,14 @@ struct StayOddsTripLiveActivity: Widget {
           }
         }
         DynamicIslandExpandedRegion(.bottom) {
+          if cplus {
+            // Oliver 10 Dec: the held-open island IS the Lock Screen card (same big fact, same three tiles)
+            FlightJourneyLockScreen(m: m, island: true)
+              .padding(.horizontal, 6).padding(.top, 2)
+          } else if hotelCard {
+            HotelJourneyLockScreen(m: m, island: true)
+              .padding(.horizontal, 6).padding(.top, 2)
+          } else {
           VStack(spacing: cplus ? 2 : 6) {
             if m.hasRoute && !cplus {
               FlightPath(progress: m.progress, depart: m.depart, arrive: m.arrive, height: 26)
@@ -1740,6 +1821,7 @@ struct StayOddsTripLiveActivity: Widget {
           }
           .padding(.horizontal, 6)
           .padding(.top, cplus ? 2 : 0)
+          }
         }
       } compactLeading: {
         // N85: the flag ring, the same on every phone (top slot on the Duo); the drive card keeps its car

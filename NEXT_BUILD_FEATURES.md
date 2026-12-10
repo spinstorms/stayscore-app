@@ -1,11 +1,11 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 09 Dec 2026, 23:44 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 10 Dec 2026, 01:20 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the exact code of the builds on your devices (iPhone TestFlight 1.3.1 (41), Android internal testing 1.3.0 (7), local builds of fe5be9e / 0574643). Items marked ✓ there are working already and must not be redone; only **new** items need the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**83 of 83 ready**
+**84 of 84 ready**
 
 | # | Feature | Platform | Code | Already built? |
 |---|---|---|---|---|
@@ -92,6 +92,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N83 | Watch shows the departure time ("Departs 21:35 LHR · T5") above the landing time on the Travel list and the flight card (Oliver 9 Dec: it only showed when he lands) | iPhone / Watch | ✓ | **new** |
 | N84 | Live Activity journey design (Oliver 9 Dec): one layout from airport to hotel with a status-coloured edge (green on time, amber/red late, blue in the air), the big fact per stage (departs, gate, new time, route, baggage belt), tiles for terminal/gate/seat; hotel card with blurred photo, logo and photo tile; island ring and clock in the status colour, stage fact and tiles when held open; live gate/delay/belt from the flight API; morning check-in card | iPhone | ✓ | **new** |
 | N85 | Dynamic Island, one design on every phone (Oliver 9 Dec, true-size mock-up promo-artwork/live-activity-mockups/island-true.png): destination flag in a status-coloured ring, one value in that colour (2h 10m, Gate B32, Late 45m, 1h 28m, Belt 7, check-in 2h 29m), side by side on the iPhone and stacked on the Duo; airline logos only in the held-open island (capped 100 pt) and on the Lock Screen | iPhone | ✓ | **new** |
+| N86 | Held-open Dynamic Island = the Lock Screen card (Oliver 10 Dec, mock-ups promo-artwork/live-activity-mockups/one-design-no-bar-*.png): same big fact and three tiles for every flight stage and the hotel, logo and status beside the camera; no coloured edge on either | iPhone | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 
