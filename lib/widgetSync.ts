@@ -1,5 +1,5 @@
 import { BRAND } from './brand';
-import { flagForRegion } from './regionFlags';
+import { flagForCountry, flagForRegion } from './regionFlags';
 import { autoLiveEnabled } from './liveSettings';
 import { baseHotelId, orderedStopIds } from './tripExport';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -288,6 +288,8 @@ export interface LiveActivityPayload {
   hotelName?: string;
   hotelLogoKey?: string;
   /** 1.3.0: bundled logos shown on the Lock Screen / Dynamic Island (airline_tg, aircraft_boeing) and the model */
+  /** the destination hotel's country, for the island's flag (every country; the photo area only covers some) */
+  destCountry?: string;
   airlineLogoKey?: string;
   aircraftLogoKey?: string;
   aircraft?: string;
@@ -816,11 +818,11 @@ export async function unpinHotelFromWidget(hotelId: string): Promise<void> {
 }
 
 /** Short name, bundled brand logo key and StayOdds % of a hotel the app has loaded (for the Live Activity plate). */
-export function hotelBrief(id?: string): { name: string; logoKey?: string; stayOdds: number | null } | null {
+export function hotelBrief(id?: string): { name: string; logoKey?: string; stayOdds: number | null; country?: string } | null {
   if (!id || !lastArgs) return null;
   const h = lastArgs.hotels.find((x) => x.id === id);
   if (!h) return null;
-  return { name: h.name.split(/[,(—–]/)[0].trim(), logoKey: widgetLogoKey(h.brand, h.id), stayOdds: computeStayOdds(h).greatStayOdds ?? null };
+  return { name: h.name.split(/[,(—–]/)[0].trim(), logoKey: widgetLogoKey(h.brand, h.id), stayOdds: computeStayOdds(h).greatStayOdds ?? null, country: h.country || undefined };
 }
 
 export function resyncWidgetsAndWatch(): void {
@@ -1084,7 +1086,7 @@ export async function startTripLiveActivity(payload: LiveActivityPayload): Promi
       ...payload,
       imageKey: fits || !payload.regionKey ? payload.imageKey : undefined,
       // the destination's flag for the island ring (next build; older builds ignore it)
-      destFlag: flagForRegion(payload.regionKey),
+      destFlag: flagForCountry(payload.destCountry) ?? flagForRegion(payload.regionKey),
       stayOdds: payload.stayOdds ?? undefined,
     });
     if (ok) void AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify({ ...payload, phase: null })).catch(() => undefined);
@@ -1159,6 +1161,7 @@ async function startStayLiveIfDue(): Promise<void> {
           hotelLogoKey: widgetLogoKey(h?.brand, r.hotelId),
           hotelName: r.name,
           regionKey: h ? widgetRegionKey(h) : undefined,
+          destCountry: h?.country || undefined,
           nights: r.nights,
           arrival: 'none',
         });
@@ -1182,6 +1185,7 @@ async function startStayLiveIfDue(): Promise<void> {
         targetTimestampMs: end.getTime(),
         imageKey: widgetImageKey(r.hotelId),
         hotelLogoKey: widgetLogoKey(lastArgs?.hotels.find((x) => x.id === r.hotelId)?.brand, r.hotelId),
+        destCountry: lastArgs?.hotels.find((x) => x.id === r.hotelId)?.country || undefined,
         regionKey: (() => {
           const h = lastArgs?.hotels.find((x) => x.id === r.hotelId);
           return h ? widgetRegionKey(h) : undefined;

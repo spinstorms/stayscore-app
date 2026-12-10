@@ -1486,6 +1486,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       const ok = await startTripLiveActivity({
         tripName: activeTrip.name,
         title: next.hotel.name,
+        destCountry: next.hotel.country || undefined,
         subtitle,
         flightCode: flying ? [leg?.carrier, leg?.aircraft ? aircraftShort(leg.aircraft) : null].filter(Boolean).join(' · ') || undefined : undefined,
         mode: flying ? 'flight' : 'checkin',

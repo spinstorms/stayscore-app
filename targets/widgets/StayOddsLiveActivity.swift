@@ -1594,6 +1594,10 @@ private struct FlagRing: View {
         Text(flag).font(.system(size: size * 0.6)).fixedSize()
       } else if !m.isFlight, let img = liveFill(m.photo, minPx: 84) {
         Image(uiImage: img).resizable().scaledToFill().frame(width: size, height: size).clipShape(Circle())
+      } else if m.isFlight, let logo = liveLogo(m.a.airlineLogoKey) {
+        // N89 (Oliver 10 Dec): no flag → the airline's logo on a white disc, so you still see whose flight it is
+        Circle().fill(Color.white)
+        Image(uiImage: logo).resizable().scaledToFit().frame(width: size * 0.62, height: size * 0.62)
       } else {
         Image(systemName: m.isFlight ? "airplane" : "key.fill").font(.system(size: size * 0.42, weight: .black)).foregroundStyle(tint)
       }

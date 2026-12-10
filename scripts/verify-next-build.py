@@ -110,6 +110,7 @@ ITEMS = [
     ('N86', 'Held-open Dynamic Island = the Lock Screen card (Oliver 10 Dec, mock-ups promo-artwork/live-activity-mockups/one-design-no-bar-*.png): same big fact and three tiles for every flight stage and the hotel, logo and status beside the camera; no coloured edge on either', [('targets/widgets/StayOddsLiveActivity.swift', r'FlightJourneyLockScreen\(m: m, island: true\)'), ('targets/widgets/StayOddsLiveActivity.swift', r'HotelJourneyLockScreen\(m: m, island: true\)')]),
     ('N87', 'Share cards can be saved to Photos on iPhone: Photos permission line + Apple share sheet with Save Image (was Save to Files only)', [('app.json', r'"NSPhotoLibraryAddUsageDescription"'), (BRIDGE, r'Function\("canSaveImageToPhotos"\)'), ('lib/shareImage.ts', r'canSaveImageToPhotos'), ('components/ShareCardModal.tsx', r'shareImageFile'), ('components/TripShareCardModal.tsx', r'shareImageFile')]),
     ('N88', 'Island flag ring fills like a clock from take-off to landing (was always a full circle since N85)', [(LA, r'struct FlagRingStroke'), (LA, r'overlay \{ FlagRingStroke')]),
+    ('N89', 'Island ring: airline logo on white when the destination has no flag (was a plane icon); flags for every country ship by OTA', [(LA, r'N89 \(Oliver 10 Dec\): no flag'), ('lib/regionFlags.ts', r'export function flagForCountry')]),
     ('N13', 'Store screenshots v3 + header ready to upload', [('promo-artwork/final-v3/app-store-header-3840x1646.png', None), ('promo-artwork/final-v3/iphone-6.9/1.png', None)]),
 ]
 

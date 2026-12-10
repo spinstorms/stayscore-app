@@ -64,6 +64,7 @@ export async function startNextFlightLive(): Promise<boolean> {
       imageKey: rk && rUrl ? `r_${rk}` : undefined,
       // the same destination photo is bundled in 1.3.0+, used if the saved copy isn't there
       regionKey: rk ? rk.replace(/-/g, '_') : undefined,
+      destCountry: dest?.country,
       tripName: names[best.tripId] || 'Your trip',
       title: `${lt.departPlace || leg.fromCode || ''} → ${lt.arrivePlace || leg.toCode || ''}`,
       subtitle: lt.arriveLocal ? `Lands ${lt.arriveLocal}${lt.arrivePlace ? ` ${lt.arrivePlace}` : ''}` : leg.carrier || '',
