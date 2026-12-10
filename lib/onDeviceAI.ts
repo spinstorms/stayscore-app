@@ -422,6 +422,17 @@ export function tidyFilters(f: AskFilters, query: string, hotels: Hotel[]): AskF
   return out;
 }
 
+/** The last Ask with a place in it, and the hotels it showed (kept in memory only, gone when the app restarts). */
+let lastAsk: { f: AskFilters; shown: string[]; at: number } | null = null;
+let askAllShown: string | null = null;
+/** After a "more" that found nothing new: the place whose hotels have all been shown ("Miami"), else null. */
+export function askAllShownPlace(): string | null {
+  return askAllShown;
+}
+/** "more", "any others?", "something cheaper", "similar ones", "what else" … */
+const FOLLOW_UP = / (more|other|others|another|else|next|similar|alternatives?|cheaper|also|again) /;
+const MORE = / (more|other|others|another|else|next|alternatives?) /;
+
 /**
  * Ask's search: the model's filters first, then ever looser ones, so a sensible request always finds hotels. Each step
  * keeps the place when it can: all words, then the place without feature words, then the plain-words reading of the
@@ -429,6 +440,28 @@ export function tidyFilters(f: AskFilters, query: string, hotels: Hotel[]): AskF
  */
 export function askSearch(query: string, hotels: Hotel[], ai: AskFilters | null, limit = 8): Hotel[] {
   const plain = plainFilters(query, hotels);
+  const q = ` ${norm(query).replace(/[^a-z0-9 -]/g, ' ')} `;
+  const hasWhere = (f: AskFilters | null) => Boolean(f && (f.place || f.country || f.countries?.length || f.brand));
+  // Greg (WhataHotel) 10 Dec: after Miami, "show me more" listed Lombok and the Maldives. A follow-up with no place of
+  // its own carries on from the last question's place (for 30 minutes); "more" / "other" also skips hotels already shown
+  const prev = lastAsk && Date.now() - lastAsk.at < 30 * 60000 ? lastAsk : null;
+  if (prev && FOLLOW_UP.test(q) && !hasWhere(ai ? tidyFilters(ai, query, hotels) : null) && !hasWhere(plain)) {
+    const carry: AskFilters = { place: prev.f.place, country: prev.f.country, countries: prev.f.countries, brand: prev.f.brand };
+    const skip = new Set(MORE.test(q) ? prev.shown : []);
+    const pool = hotels.filter((h) => !skip.has(h.id));
+    const kws = [...(ai?.keywords || []), ...(plain.keywords || [])];
+    for (const f of [{ ...carry, keywords: kws, sort: ai?.sort }, carry]) {
+      const list = applyFilters(pool, f, limit);
+      if (list.length) {
+        lastAsk = { f: carry, shown: [...skip, ...list.map((h) => h.id)], at: Date.now() };
+        askAllShown = null;
+        return list;
+      }
+    }
+    askAllShown = carry.place || carry.country || carry.brand || 'there';
+    return [];
+  }
+  askAllShown = null;
   const steps: AskFilters[] = [];
   if (ai) {
     const t = tidyFilters(ai, query, hotels);
@@ -437,7 +470,12 @@ export function askSearch(query: string, hotels: Hotel[], ai: AskFilters | null,
   steps.push(plain, { ...plain, keywords: [] });
   for (const f of steps) {
     const list = applyFilters(hotels, f, limit);
-    if (list.length) return list;
+    if (list.length) {
+      // remember the place for a follow-up; a question with no place doesn't replace the last one
+      if (hasWhere(f)) lastAsk = { f, shown: list.map((h) => h.id), at: Date.now() };
+      else if (prev) lastAsk = prev;
+      return list;
+    }
   }
   return [];
 }

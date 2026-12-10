@@ -343,3 +343,4 @@ Map pins show wide hotel logos in full (Grand Hyatt, Four Points, Banyan Tree an
 Share images are much smaller (a few hundred KB instead of up to 10 MB): hotel, compare and trip cards save as high-quality JPEG at 1080 px, Insights cards at 1080 px, so they fit social media and forum limits
 2026-12-10T12:35:34Z Island flags for every country (was 69 of 144 hotel countries): flag from the hotel's own country
 2026-12-10T12:59:02Z Search: 'hotels in Orlando', 'Orlando Florida', 'Miami Florida' found nothing; now word by word, filler words ignored, Florida finds its cities
+2026-12-10T13:00:31Z Ask StayOdds: 'show me more' after Miami listed Lombok and the Maldives; follow-ups now carry on from the last place and skip hotels already shown

@@ -28637,5 +28637,18 @@
   "fa": "سرویس هوش مصنوعی Android (Android AICore) وصل نشد. Android AICore و Private Compute Services را در Play Store به‌روز کنید، گوشی را دوباره راه‌اندازی کنید و دوباره آزمایش کنید.",
   "zh-Hans": "Android 的 AI 服务（Android AICore）未能连接。请在 Play 商店更新 Android AICore 和 Private Compute Services，重启手机后再测试。",
   "ko": "Android AI 서비스(Android AICore)가 연결되지 않았습니다. Play 스토어에서 Android AICore와 Private Compute Services를 업데이트하고 휴대폰을 다시 시작한 다음 다시 테스트하세요."
+ },
+ "That’s every StayOdds hotel in {0} we have. Try another place.": {
+  "es": "Esos son todos los hoteles de StayOdds que tenemos en {0}. Prueba otro lugar.",
+  "pt-BR": "Esses são todos os hotéis do StayOdds que temos em {0}. Tente outro lugar.",
+  "fr": "Ce sont tous les hôtels StayOdds que nous avons à {0}. Essayez un autre endroit.",
+  "de": "Das sind alle StayOdds-Hotels, die wir in {0} haben. Versuche einen anderen Ort.",
+  "it": "Questi sono tutti gli hotel StayOdds che abbiamo a {0}. Prova un altro posto.",
+  "ar": "هذه كل فنادق StayOdds لدينا في {0}. جرّب مكانًا آخر.",
+  "ja": "{0}のStayOddsホテルはこれですべてです。別の場所をお試しください。",
+  "id": "Itu semua hotel StayOdds yang kami punya di {0}. Coba tempat lain.",
+  "fa": "این همه هتل‌های StayOdds ما در {0} است. جای دیگری را امتحان کنید.",
+  "zh-Hans": "这就是我们在{0}的全部 StayOdds 酒店。试试别的地方吧。",
+  "ko": "{0}에 있는 StayOdds 호텔은 이것이 전부입니다. 다른 곳을 찾아보세요."
  }
 }

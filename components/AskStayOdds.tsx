@@ -11,7 +11,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
-import { askSearch, queryToFilters, whyEachFits } from '../lib/onDeviceAI';
+import { askSearch, queryToFilters, whyEachFits, askAllShownPlace } from '../lib/onDeviceAI';
 import { computeStayOdds } from '../lib/scoring';
 import { useStayOdds } from '../lib/store';
 import { Text } from '../lib/TText';
@@ -35,6 +35,7 @@ export function AskStayOdds({ query, visible, onClose }: { query: string; visibl
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const [results, setResults] = useState<Hotel[]>([]);
   const [why, setWhy] = useState<Record<string, string>>({});
+  const [allShown, setAllShown] = useState<string | null>(null);
 
   useEffect(() => {
     if (!visible || !query.trim()) return;
@@ -50,6 +51,7 @@ export function AskStayOdds({ query, visible, onClose }: { query: string; visibl
         const list = askSearch(query, hotels, f, 8);
         if (!live) return;
         setResults(list);
+        setAllShown(list.length ? null : askAllShownPlace());
         setState('done');
         const w = await whyEachFits(query, list).catch(() => ({}));
         if (live) setWhy(w);
@@ -86,7 +88,7 @@ export function AskStayOdds({ query, visible, onClose }: { query: string; visibl
         <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
           {state === 'busy' ? <ActivityIndicator color="#C2410C" style={{ marginTop: 30 }} /> : null}
           {state === 'error' ? <Text style={[s.empty, { color: sub }]}>{t('Couldn’t answer that just now. Please try again.')}</Text> : null}
-          {state === 'done' && !results.length ? <Text style={[s.empty, { color: sub }]}>{t('No StayOdds hotels match that yet. Try fewer details.')}</Text> : null}
+          {state === 'done' && !results.length ? <Text style={[s.empty, { color: sub }]}>{allShown ? t('That’s every StayOdds hotel in {0} we have. Try another place.', { 0: allShown.replace(/\b\w/g, (c) => c.toUpperCase()) }) : t('No StayOdds hotels match that yet. Try fewer details.')}</Text> : null}
           {results.map((h) => {
             const o = computeStayOdds(h);
             return (
