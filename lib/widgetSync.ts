@@ -1358,6 +1358,12 @@ export async function startAndroidLiveFlightNotification(payload: {
   airlineLogoKey?: string;
   aircraftLogoKey?: string;
   aircraft?: string;
+  /** N92: laid out like the iPhone card (Departs · to Reykjavik · Terminal · Gate · Seat, then Welcome to …) */
+  toCity?: string;
+  terminal?: string;
+  gate?: string;
+  seat?: string;
+  hotelName?: string;
 }): Promise<boolean> {
   if (Platform.OS !== 'android') return false;
   try {

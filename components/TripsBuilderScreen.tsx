@@ -70,7 +70,7 @@ import { DemoControls } from './DemoControls';
 import { autoLiveEnabled } from '../lib/liveSettings';
 import { AircraftBadge } from './AircraftBadge';
 import { AirlineBadge } from './AirlineBadge';
-import { aircraftName, aircraftShort } from '../lib/aircraft';
+import { aircraftName, aircraftShort, flightLogoKeys } from '../lib/aircraft';
 import type { ImportedItem, ImportedLeg, ImportedStay } from '../lib/bookingImport';
 import { onShareReceived, takeSharedPayload } from '../lib/bookingImportNative';
 import { TripRouteMap } from './TripRouteMap';
@@ -1452,7 +1452,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     // hotels usually open check-in mid-afternoon; the countdown runs to 3pm local time on check-in day
     const targetMs = new Date(`${next.checkIn}T15:00:00`).getTime();
     const prev = nextIdx > 0 ? schedule[nextIdx - 1] : null;
-    const leg = prev ? activeMeta.legsByPair[legPairKey(prev.hotel.id, next.hotel.id)] : undefined;
+    // the first stop's flight is the trip's arrival leg (e.g. BA800 London → Reykjavik); it used to be left out, so the
+    // countdown showed only the check-in (Oliver 10 Dec)
+    const leg = prev ? activeMeta.legsByPair[legPairKey(prev.hotel.id, next.hotel.id)] : nextIdx === 0 ? activeMeta.arrivalLeg : undefined;
     const flying = leg?.mode === 'flight';
     const starlink = flying ? checkStarlinkStatus(leg?.carrier) : null;
     const hasStarlink = starlink?.status === 'live';
@@ -1549,6 +1551,13 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               departAtMs: flt.depart?.getTime(),
               arriveAtMs: flt.arrive && !flt.estimated ? flt.arrive.getTime() : undefined,
               homeArrive: flt.arriveHome ? `${flt.arriveHome.replace(/\s*[+-]\d+d$/, '')} at home` : undefined,
+              // N92 builds lay these out like the iPhone card; older builds ignore them
+              toCity: flt.arrivePlace,
+              terminal: leg.terminal,
+              gate: leg.gate,
+              seat: leg.seat,
+              hotelName: next.hotel.name,
+              ...flightLogoKeys(leg.carrier, leg.aircraft),
             }
           : {}),
         imageKey: widgetImageKey(next.hotel.id),

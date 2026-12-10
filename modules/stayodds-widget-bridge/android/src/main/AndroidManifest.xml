@@ -19,6 +19,10 @@
     <receiver
       android:name="com.stayodds.widgetbridge.StayOddsCheckinReceiver"
       android:exported="false" />
+    <!-- N92: moves the live flight notification on (plane position, Departs → Lands → Welcome) -->
+    <receiver
+      android:name="com.stayodds.widgetbridge.StayOddsLiveFlightReceiver"
+      android:exported="false" />
     <!-- Quick Settings tile: best hotel near me -->
     <service
       android:name="com.stayodds.widgetbridge.StayOddsNearbyTile"

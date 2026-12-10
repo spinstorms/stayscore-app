@@ -396,11 +396,15 @@ class StayOddsWidgetBridgeModule : Module() {
       if (Build.VERSION.SDK_INT >= 36 && departMs != null && arriveMs != null && arriveMs > departMs) {
         try {
           manager.notify(LIVE_NOTIFICATION_ID, buildFlightProgressNotification(context, payload, departMs, arriveMs, pending))
+          // N92: post it again every few minutes so the plane moves and Departs → Lands → Welcome follow the flight
+          LiveFlightTicker.save(context, payload + mapOf("deepLink" to deepLink))
+          LiveFlightTicker.schedule(context, departMs, arriveMs)
           return@AsyncFunction true
         } catch (_: Throwable) {
           // fall back to the plain countdown
         }
       }
+      LiveFlightTicker.stop(context)
       manager.notify(LIVE_NOTIFICATION_ID, builder.build())
       true
     }
@@ -410,6 +414,7 @@ class StayOddsWidgetBridgeModule : Module() {
       val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
         ?: return@AsyncFunction false
       manager.cancel(LIVE_NOTIFICATION_ID)
+      LiveFlightTicker.stop(context)
       true
     }
   }
@@ -430,10 +435,12 @@ private fun saveLocation(context: Context, loc: Location) {
     .apply()
 }
 
-/** Android 16 (API 36) ProgressStyle flight notification: departure and landing points, the flown part in coral,
- *  a plane as the tracker, the destination photo as the large icon. */
+/** Android 16 (API 36) ProgressStyle flight notification, laid out like the iPhone Lock Screen card (N92, Oliver 10 Dec):
+ *  before take-off "Departs 07:25" with terminal, gate and seat; in the air the route with the plane moving along the bar
+ *  and "Lands 10:40"; after landing "Welcome to Reykjavik". The airport codes sit at each end of the bar, the airline
+ *  logo is the large icon, and LiveFlightTicker posts it again every few minutes so the plane and the words move on. */
 @androidx.annotation.RequiresApi(36)
-private fun buildFlightProgressNotification(
+internal fun buildFlightProgressNotification(
   context: Context,
   payload: Map<String, Any?>,
   departMs: Long,
@@ -445,6 +452,8 @@ private fun buildFlightProgressNotification(
   val progress = (((now - departMs).toDouble() / (arriveMs - departMs).toDouble()) * total).toInt().coerceIn(0, total)
   val coral = Color.parseColor("#E8501A")
   val apricot = Color.parseColor("#FF8C5A")
+  val from = (payload["fromCode"] as? String).orEmpty()
+  val to = (payload["toCode"] as? String).orEmpty()
   val style = android.app.Notification.ProgressStyle()
     .setStyledByProgress(true)
     .setProgressSegments(listOf(android.app.Notification.ProgressStyle.Segment(total).setColor(coral)))
@@ -457,32 +466,73 @@ private fun buildFlightProgressNotification(
     .setProgress(progress)
   val planeRes = context.resources.getIdentifier("stayodds_plane", "drawable", context.packageName)
   if (planeRes != 0) style.setProgressTrackerIcon(android.graphics.drawable.Icon.createWithResource(context, planeRes))
+  // the big airport codes at each end of the bar, as on the iPhone card
+  try {
+    if (from.isNotEmpty()) style.setProgressStartIcon(android.graphics.drawable.Icon.createWithBitmap(codeBadge(from, coral)))
+    if (to.isNotEmpty()) style.setProgressEndIcon(android.graphics.drawable.Icon.createWithBitmap(codeBadge(to, coral)))
+  } catch (_: Throwable) {}
 
-  val from = (payload["fromCode"] as? String).orEmpty()
-  val to = (payload["toCode"] as? String).orEmpty()
-  val code = (payload["flightCode"] as? String).orEmpty()
+  val code = (payload["flightCode"] as? String).orEmpty().ifEmpty { "Your flight" }
   val demo = (payload["statusLabel"] as? String)?.uppercase() == "DEMO"
-  val title = listOf(code, if (from.isNotEmpty() && to.isNotEmpty()) "$from → $to" else null).filterNotNull().filter { it.isNotEmpty() }.joinToString(" · ")
-  val lands = (payload["arriveTime"] as? String)?.let { "Lands $it" }
-  val home = payload["homeArrive"] as? String
-  val text = listOfNotNull(if (now < departMs) "Departs ${payload["departTime"] ?: ""}".trim() else lands, home).joinToString(" · ")
+  val toCity = (payload["toCity"] as? String)?.takeIf { it.isNotBlank() }
+  val departTime = (payload["departTime"] as? String)?.takeIf { it.isNotBlank() }
+  val arriveTime = (payload["arriveTime"] as? String)?.takeIf { it.isNotBlank() }
+  val home = (payload["homeArrive"] as? String)?.takeIf { it.isNotBlank() }
+  val terminal = (payload["terminal"] as? String)?.takeIf { it.isNotBlank() }
+  val gate = (payload["gate"] as? String)?.takeIf { it.isNotBlank() }
+  val seat = (payload["seat"] as? String)?.takeIf { it.isNotBlank() }
+  val hotel = (payload["hotelName"] as? String)?.takeIf { it.isNotBlank() }
+  val route = if (from.isNotEmpty() && to.isNotEmpty()) "$from → $to" else null
+  val phase = when {
+    now < departMs -> "before"
+    now < arriveMs -> "air"
+    else -> "landed"
+  }
+  val title: String
+  val text: String
+  val chip: String?
+  when (phase) {
+    "before" -> {
+      title = listOfNotNull(code, departTime?.let { "Departs $it" } ?: route).joinToString(" · ")
+      text = listOfNotNull(toCity?.let { "to $it" } ?: route, terminal?.let { "Terminal $it" }, gate?.let { "Gate $it" }, seat?.let { "Seat $it" })
+        .joinToString(" · ")
+      chip = departTime
+    }
+    "air" -> {
+      title = listOfNotNull(code, route).joinToString(" · ")
+      text = listOfNotNull(arriveTime?.let { "Lands $it" + (toCity?.let { c -> " $c" } ?: "") }, home).joinToString(" · ")
+      chip = arriveTime?.let { "Lands $it" }
+    }
+    else -> {
+      title = toCity?.let { "Welcome to $it" } ?: listOfNotNull(code, "Landed").joinToString(" · ")
+      text = listOfNotNull(arriveTime?.let { "Landed $it" }, hotel?.let { "Next: $it" }).joinToString(" · ")
+      chip = null
+    }
+  }
 
   val b = android.app.Notification.Builder(context, "stayodds_live_trip")
     .setSmallIcon(context.applicationInfo.icon)
-    .setContentTitle(if (demo) "DEMO · $title" else title.ifEmpty { (payload["title"] as? String) ?: "Your flight" })
+    .setContentTitle(if (demo) "DEMO · $title" else title)
     .setContentText(text.ifEmpty { (payload["subtitle"] as? String).orEmpty() })
     .setSubText((payload["tripName"] as? String) ?: "StayOdds")
     .setColor(coral)
-    .setOngoing(true)
+    .setOngoing(phase != "landed")
     .setOnlyAlertOnce(true)
     .setContentIntent(pending)
     .setCategory(android.app.Notification.CATEGORY_PROGRESS)
     .setStyle(style)
-    .setWhen(if (now < departMs) departMs else arriveMs)
-    .setUsesChronometer(true)
-    .setChronometerCountDown(true)
-    .setShowWhen(true)
-    .setTimeoutAfter((arriveMs - now).coerceAtLeast(0) + 6 * 3600 * 1000L)
+  if (phase != "landed") {
+    // counts down to take-off, then to landing
+    b.setWhen(if (phase == "before") departMs else arriveMs)
+      .setUsesChronometer(true)
+      .setChronometerCountDown(true)
+      .setShowWhen(true)
+      .setTimeoutAfter((arriveMs - now).coerceAtLeast(0) + 6 * 3600 * 1000L)
+  } else {
+    b.setShowWhen(false).setTimeoutAfter(2 * 3600 * 1000L)
+  }
+  // the status-bar chip (Android 16 Live Updates): the next time that matters
+  if (chip != null) try { b.setShortCriticalText(chip) } catch (_: Throwable) {}
   // a "live update" chip in the status bar where the system allows it
   b.extras.putBoolean("android.requestPromotedOngoing", true)
   // the airline's own logo on a white tile (bundled res/drawable/airline_<iata>.png), else the destination photo
@@ -521,4 +571,22 @@ private fun buildFlightProgressNotification(
     } catch (_: Throwable) {}
   }
   return b.build()
+}
+
+/** A small rounded badge with an airport code ("LHR") for each end of the progress bar. */
+private fun codeBadge(code: String, color: Int): android.graphics.Bitmap {
+  val w = 120
+  val h = 72
+  val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+  val c = android.graphics.Canvas(bmp)
+  val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+  p.color = color
+  c.drawRoundRect(0f, 0f, w.toFloat(), h.toFloat(), 22f, 22f, p)
+  p.color = Color.WHITE
+  p.textAlign = android.graphics.Paint.Align.CENTER
+  p.typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+  p.textSize = 40f
+  val y = h / 2f - (p.descent() + p.ascent()) / 2f
+  c.drawText(code.take(4).uppercase(), w / 2f, y, p)
+  return bmp
 }
