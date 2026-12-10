@@ -520,11 +520,18 @@ struct TripCountdownWidgetView: View {
                 Spacer(minLength: 4)
                 if let d = leg.departureDate, d > entry.date {
                   // "in 7mo" / "in 40d" rather than the system's long "7 mths, 5 days"; a live timer on the day itself
+                  // N90: never .fixedSize() on the live relative text. On the day of the flight (under 24 h) that
+                  // combination blanked the whole large widget (white in the gallery, black on the Home Screen).
                   let days = Calendar.current.dateComponents([.day], from: entry.date, to: d).day ?? 0
-                  Group {
-                    if days >= 1 { Text("in \(ToGo(days: days).short)") } else { Text(d, style: .relative) }
+                  if days >= 1 {
+                    Text("in \(ToGo(days: days).short)")
+                      .font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot).lineLimit(1).fixedSize()
+                  } else {
+                    Text(d, style: .relative)
+                      .font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot)
+                      .multilineTextAlignment(.trailing).lineLimit(1).minimumScaleFactor(0.7)
+                      .frame(maxWidth: 96, alignment: .trailing)
                   }
-                  .font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot).lineLimit(1).fixedSize()
                 } else if let when = leg.dateLabel {
                   Text(when).font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.85))
                 }

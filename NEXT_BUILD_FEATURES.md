@@ -1,11 +1,11 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 10 Dec 2026, 12:50 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 10 Dec 2026, 18:39 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the exact code of the builds on your devices (iPhone TestFlight 1.3.1 (41), Android internal testing 1.3.0 (7), local builds of fe5be9e / 0574643). Items marked ✓ there are working already and must not be redone; only **new** items need the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**87 of 87 ready**
+**88 of 88 ready**
 
 | # | Feature | Platform | Code | Already built? |
 |---|---|---|---|---|
@@ -96,6 +96,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N87 | Share cards can be saved to Photos on iPhone: Photos permission line + Apple share sheet with Save Image (was Save to Files only) | iPhone | ✓ | ✓ in iPhone build 50 |
 | N88 | Island flag ring fills like a clock from take-off to landing (was always a full circle since N85) | iPhone | ✓ | ✓ in iPhone build 50 |
 | N89 | Island ring: airline logo on white when the destination has no flag (was a plane icon); flags for every country ship by OTA | iPhone | ✓ | ✓ in iPhone build 50 |
+| N90 | Large Trip Countdown no longer goes black on the day of a flight (live countdown under 24 h without fixedSize; Oliver 10 Dec, flying BA800) | iPhone | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 
