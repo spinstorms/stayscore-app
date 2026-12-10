@@ -38,7 +38,7 @@ def num(i):
 # Anything already in a build is working on the devices: don't "fix" it again, only new items need the next build.
 NOT_IN_IPHONE_41 = set()  # build 39 lacked N65-N70; build 40 has everything up to N75
 NOT_IN_ANDROID_7 = set()  # build 6 lacked N24-N70 and N56b; build 7 has everything up to N75
-LAST_BUILT_IOS = 88  # iOS 1.3.1 (49), edf294a, 10 Dec
+LAST_BUILT_IOS = 89  # iOS 1.3.1 (50), c3cbf90, 10 Dec
 LAST_BUILT_ANDROID = 75  # unchanged by the iOS build; Android items above this still count as new
 
 
@@ -47,7 +47,7 @@ def shipped(iid: str, plat: str) -> str:
     ios = iid not in NOT_IN_IPHONE_41 and n <= LAST_BUILT_IOS
     andr = iid not in NOT_IN_ANDROID_7 and n <= LAST_BUILT_ANDROID
     if plat.startswith('iPhone') and plat != 'iPhone + Android':
-        return '✓ in iPhone build 49' if ios else '**new**'
+        return '✓ in iPhone build 50' if ios else '**new**'
     if plat == 'Android':
         return '✓ in Android build 7' if andr else '**new for Android**'
     if ios and andr:
