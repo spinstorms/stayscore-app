@@ -14,6 +14,12 @@ the same check and stops by itself. When an item is added to the next-build to-d
 row for it to scripts/verify-next-build.py in the same commit, then run `python3 scripts/features-list.py` so
 NEXT_BUILD_FEATURES.md (the features list Oliver reads, kept in this repo) is up to date too.
 
+NEW VERSION FOR EVERY BUILD (Oliver's rule, 10 Dec 2026): every native build gets the next app version in app.json
+(1.3.1 → 1.3.2 → 1.3.3), never just a new build number in brackets. Then any build on TestFlight can be submitted to
+Apple as it is, with no rebuild just to change the number (Apple closes a version once it approves it), and builds
+are easy to tell apart. Bump the version, commit it, then build. When the version moves up, add the old version to
+the `for OLD in …` list in .github/workflows/ota-update.yml so phones on it keep getting over-the-air updates.
+
 Everything that can ship as an over-the-air update ships that way (append a line to ota.txt and push); Oliver tests
 on his own devices. Builds are only for native code.
 
