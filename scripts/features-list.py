@@ -47,7 +47,7 @@ def shipped(iid: str, plat: str) -> str:
     ios = iid not in NOT_IN_IPHONE_41 and n <= LAST_BUILT_IOS
     andr = iid not in NOT_IN_ANDROID_7 and n <= LAST_BUILT_ANDROID
     if plat.startswith('iPhone') and plat != 'iPhone + Android':
-        return '✓ in iPhone build 41' if ios else '**new**'
+        return '✓ in iPhone build 49' if ios else '**new**'
     if plat == 'Android':
         return '✓ in Android build 7' if andr else '**new for Android**'
     if ios and andr:
