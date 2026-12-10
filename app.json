@@ -20,6 +20,7 @@
       "infoPlist": {
         "UIRequiresFullScreen": false,
         "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryAddUsageDescription": "StayOdds saves the share cards you make to your Photos when you tap Save Image.",
         "NSLocationWhenInUseUsageDescription": "StayOdds uses your location to show the highest-scoring hotels near you, in the app, on your widgets and in CarPlay. Your location stays on your phone.",
         "CFBundleAllowMixedLocalizations": true,
         "CFBundleDevelopmentRegion": "en",

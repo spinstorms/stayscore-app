@@ -207,6 +207,11 @@ public class StayOddsWidgetBridgeModule: Module {
     Function("mapIconsFullSizeV2") { () -> Bool in true }
     // 1.3.0 build 31+: cacheWidgetImages also takes file:// photos from the app's own bundle
     Function("cachesLocalImages") { () -> Bool in true }
+    // next build (N87): Info.plist has NSPhotoLibraryAddUsageDescription, so the share sheet can offer Save Image
+    // (without it, Save Image would crash the app)
+    Function("canSaveImageToPhotos") { () -> Bool in
+      Bundle.main.object(forInfoDictionaryKey: "NSPhotoLibraryAddUsageDescription") != nil
+    }
     // next build: the Live Activity shrinks photos to fit (N34), so the app can send hotel photos again
     Function("liveActivityFitsPhotos") { () -> Bool in true }
     // N39: how much of the map's bottom our glass sheet covers, so Apple's logo + Legal link sit just above it.

@@ -2,10 +2,10 @@ import { fmtNum } from '../lib/format';
 import { Ionicons } from '@expo/vector-icons';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import * as Clipboard from 'expo-clipboard';
-import * as Sharing from 'expo-sharing';
 import React, { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../lib/TText';
+import { shareImageFile } from '../lib/shareImage';
 import ViewShot from 'react-native-view-shot';
 import { lightImpact } from '../lib/haptics';
 import { computeStayOdds } from '../lib/scoring';
@@ -468,13 +468,7 @@ export function TripShareCardModal(props: TripShareCardModalProps) {
       }
       const uri = await shotRef.current?.capture?.();
       if (!uri) throw new Error('Capture returned empty URI');
-      if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(uri, {
-          mimeType: 'image/jpeg',
-          dialogTitle: `${tripName} — StayOdds Trip Card`,
-          UTI: 'public.jpeg',
-        });
-      } else {
+      if (!(await shareImageFile(uri, { title: `${tripName} — StayOdds Trip Card`, mimeType: 'image/jpeg', UTI: 'public.jpeg' }))) {
         await Share.share({
           title: `${tripName} — StayOdds Trip`,
           message: `${tripName} (${schedule.length} stops · ${totalNights} nights${avgOdds != null ? ` · ${avgOdds}% avg StayOdds` : ''}) ${shareUrl}`,

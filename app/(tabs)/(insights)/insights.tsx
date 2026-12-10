@@ -3,7 +3,7 @@ import { SmoothShade } from '@/components/SmoothShade';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
-import * as Sharing from 'expo-sharing';
+import { shareImageFile } from '../../../lib/shareImage';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image } from '../../../components/SafeImage';
 import { ActivityIndicator, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -643,9 +643,7 @@ function Panel({ eyebrow, title, sub, children, link: linkOverride }: { eyebrow:
         return;
       }
       const uri = await shotRef.current?.capture?.();
-      if (uri && (await Sharing.isAvailableAsync())) {
-        await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: title, UTI: 'public.png' });
-      } else {
+      if (!uri || !(await shareImageFile(uri, { title, mimeType: 'image/png', UTI: 'public.png' }))) {
         await Share.share({ title, message, url: link });
       }
     } catch {

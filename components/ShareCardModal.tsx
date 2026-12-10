@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
-import * as Sharing from 'expo-sharing';
+import { shareImageFile } from '../lib/shareImage';
 import QRCode from 'qrcode';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -167,13 +167,7 @@ export function ShareCardModal(props: ShareCardModalProps) {
       const uri = await shotRef.current?.capture?.();
       if (!uri) throw new Error('Capture returned empty URI');
 
-      const canShareFile = await Sharing.isAvailableAsync();
-      if (canShareFile) {
-        await Sharing.shareAsync(uri, {
-          mimeType: 'image/jpeg',
-          dialogTitle: meta.title,
-          UTI: 'public.jpeg',
-        });
+      if (await shareImageFile(uri, { title: meta.title, mimeType: 'image/jpeg', UTI: 'public.jpeg' })) {
         showToast('Scorecard image ready to share!');
       } else {
         await Share.share({
