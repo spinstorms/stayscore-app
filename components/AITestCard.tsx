@@ -35,6 +35,12 @@ export function AITestCard() {
   const model = String((Platform.constants as any)?.Model || (Platform.constants as any)?.model || '').trim();
   const os = Platform.OS === 'ios' ? `iOS ${Platform.Version}` : `Android ${(Platform.constants as any)?.Release ?? Platform.Version}`;
 
+  // Oliver, 10 Dec 2026: his Pixel 11 Pro Fold said "Not on this phone" while the real error was AICore refusing to
+  // connect (GenAiException 601 BINDING_FAILURE / CONNECTION_ERROR). Gemini Nano is there; Android's AI service isn't answering.
+  const aicoreDown = Platform.OS === 'android' && /BINDING_FAILURE|CONNECTION_ERROR|failed to bind/i.test(`${test?.detail || ''} ${ai.reason || ''}`);
+  const nanoPhone = Platform.OS === 'android' && /^Pixel (9|1\d)\b/i.test(model) && String(ai.reason || '').startsWith('device');
+  const aicoreCode = (/code (\d{3})/i.exec(test?.detail || '') || [])[1] || '';
+
   const statusText = ai.available
     ? t('Ready on this phone')
     : ai.reason === 'downloading'
@@ -45,7 +51,9 @@ export function AITestCard() {
           : t('Needs the newest StayOdds: update from Google Play')
         : ai.reason === 'disabled'
           ? t('Turn on Apple Intelligence in Settings › Apple Intelligence & Siri')
-          : t('Not on this phone: you get the normal search');
+          : aicoreDown || nanoPhone
+            ? t("Should work on this phone, but Android's AI service isn't answering yet")
+            : t('Not on this phone: you get the normal search');
 
   const run = async () => {
     if (test?.busy) return;
@@ -63,6 +71,9 @@ export function AITestCard() {
         ? t('Testing the AI on this phone…')
         : test.ok
           ? t('It works: the AI on this phone answered "{0}" in {1} seconds.', { 0: test.detail || '', 1: (test.ms / 1000).toFixed(1) })
+          : aicoreDown
+            ? t("Android's AI service (Android AICore) didn't connect. Update Android AICore and Private Compute Services in the Play Store, restart the phone, then test again.") +
+              (aicoreCode ? ` (Google ${aicoreCode})` : '')
           : test.detail === 'no-bridge'
             ? t('This version of StayOdds has no AI built in. Update the app.')
             : t('The AI did not answer. What the phone said: {0}', { 0: test.detail || '' });
