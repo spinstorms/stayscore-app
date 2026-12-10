@@ -463,16 +463,16 @@ export function TripShareCardModal(props: TripShareCardModalProps) {
     try {
       if (Platform.OS === 'web') {
         await Clipboard.setStringAsync(shareUrl).catch(() => {});
-        showToast('Trip link copied! Open on iOS/Android or stayodds.com/trips to export PNG.');
+        showToast('Trip link copied! Open on iOS/Android or stayodds.com/trips to export the image.');
         return;
       }
       const uri = await shotRef.current?.capture?.();
       if (!uri) throw new Error('Capture returned empty URI');
       if (await Sharing.isAvailableAsync()) {
         await Sharing.shareAsync(uri, {
-          mimeType: 'image/png',
+          mimeType: 'image/jpeg',
           dialogTitle: `${tripName} — StayOdds Trip Card`,
-          UTI: 'public.png',
+          UTI: 'public.jpeg',
         });
       } else {
         await Share.share({
@@ -527,7 +527,7 @@ export function TripShareCardModal(props: TripShareCardModalProps) {
 
         <ScrollView contentContainerStyle={styles.previewWrap} showsVerticalScrollIndicator={false}>
           <View style={styles.shotFrame}>
-            <ViewShot ref={shotRef} options={{ format: 'png', quality: 1, result: 'tmpfile' }}>
+            <ViewShot ref={shotRef} options={{ format: 'jpg', quality: 0.92, result: 'tmpfile', width: format === '16:9' ? 1920 : 1080 }}>
               <TripCardCanvas {...props} format={format} w={previewW} />
             </ViewShot>
           </View>
@@ -542,7 +542,7 @@ export function TripShareCardModal(props: TripShareCardModalProps) {
               <Ionicons name="image-outline" size={18} color="#FFFFFF" />
             )}
             <Text style={styles.shareBtnText}>
-              {exporting ? 'Rendering PNG…' : 'Export & Share Image'}
+              {exporting ? 'Making the image…' : 'Export & Share Image'}
             </Text>
           </Pressable>
         </View>

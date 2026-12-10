@@ -656,7 +656,7 @@ function Panel({ eyebrow, title, sub, children, link: linkOverride }: { eyebrow:
   };
   return (
     <View style={[styles.panelWrap, colWidth ? { width: colWidth } : { width: '100%' }]}>
-      <ViewShot ref={shotRef} options={{ format: 'png', quality: 1, result: 'tmpfile' }} style={styles.panel}>
+      <ViewShot ref={shotRef} options={{ format: 'png', quality: 1, result: 'tmpfile', width: 1080 }} style={styles.panel}>
         <View style={styles.shareBrand}>
           <View style={styles.shareBrandLeft}>
             <Image source={require('../../../assets/images/stayodds-logo-white.png')} style={styles.shareLogo} />

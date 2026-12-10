@@ -161,7 +161,7 @@ export function ShareCardModal(props: ShareCardModalProps) {
     try {
       if (Platform.OS === 'web') {
         await Clipboard.setStringAsync(meta.deepLink).catch(() => {});
-        showToast('Deep link copied! Open on iOS/Android or live web to export PNG.');
+        showToast('Deep link copied! Open on iOS/Android or live web to export the image.');
         return;
       }
       const uri = await shotRef.current?.capture?.();
@@ -170,11 +170,11 @@ export function ShareCardModal(props: ShareCardModalProps) {
       const canShareFile = await Sharing.isAvailableAsync();
       if (canShareFile) {
         await Sharing.shareAsync(uri, {
-          mimeType: 'image/png',
+          mimeType: 'image/jpeg',
           dialogTitle: meta.title,
-          UTI: 'public.png',
+          UTI: 'public.jpeg',
         });
-        showToast('Scorecard PNG ready to share!');
+        showToast('Scorecard image ready to share!');
       } else {
         await Share.share({
           title: meta.title,
@@ -517,10 +517,13 @@ export function ShareCardModal(props: ShareCardModalProps) {
 
           {/* Capturable Branded Card */}
           <View style={styles.previewShell}>
+            {/* JPEG at 92%: a few hundred KB instead of a PNG of up to 10 MB (Oliver 10 Dec: too big for social media and
+                forums). The rounded corners sit on this wrapper, so the picture itself is a full rectangle (a JPEG
+                can't be see-through, so rounded corners in the picture would come out black). */}
+            <View style={{ borderRadius: 12, overflow: 'hidden' }}>
             <ViewShot
               ref={shotRef}
-              options={{ format: 'png', quality: 1, result: 'tmpfile', width: format === '16:9' ? 1920 : 1080, height: format === '1:1' ? 1080 : format === '16:9' ? 1080 : 1920 }}
-              style={{ borderRadius: 12, overflow: 'hidden' }}
+              options={{ format: 'jpg', quality: 0.92, result: 'tmpfile', width: format === '16:9' ? 1920 : 1080, height: format === '1:1' ? 1080 : format === '16:9' ? 1080 : 1920 }}
             >
               {props.mode === 'vs' ? (
                 <CompareCard list={cardList} v={cardVerdict as Verdict} format={format} w={previewW} />
@@ -528,6 +531,7 @@ export function ShareCardModal(props: ShareCardModalProps) {
                 <SingleCard F={cardList[0]} format={format} w={previewW} />
               )}
             </ViewShot>
+            </View>
           </View>
 
           {toast ? (
