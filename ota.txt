@@ -354,3 +354,4 @@ Share images are much smaller (a few hundred KB instead of up to 10 MB): hotel, 
 2026-12-10T18:57:23Z Example trip: change a flight's number or date and Find looks it up (it used to do nothing)
 2026-12-10T19:34:36Z The Heights Melasti: Oliver's own photo of the villa's pool replaces the beach-club photo
 N92: Android countdown sends city, terminal, gate, seat, airline logo; first stop includes the arrival flight
+Trips in date order using flight dates; Pick Hotels shows the trip's country first

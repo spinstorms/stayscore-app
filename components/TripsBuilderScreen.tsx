@@ -348,12 +348,22 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   // the example trip always last
   const sortedTrips = useMemo(() => {
     const todayIso = new Date().toISOString().slice(0, 10);
-    const startOf = (c: TripCollection) => metaMap[c.id]?.startDate || '';
+    // a trip with no start date set still has a date when its flight or a booking does (Iceland: only BA800 on 11 Dec
+    // was dated, so it sorted after Japan in Oct 2027; Oliver 10 Dec)
+    const startOf = (c: TripCollection) => {
+      const m = metaMap[c.id];
+      if (!m) return '';
+      if (m.startDate) return m.startDate;
+      const booked = Object.values(m.bookedCheckIn || {}).filter(Boolean).sort()[0];
+      const flown = m.arrivalLeg?.date && /^\d{4}-\d{2}-\d{2}$/.test(m.arrivalLeg.date) ? m.arrivalLeg.date : '';
+      return [booked, flown].filter(Boolean).sort()[0] || '';
+    };
     const endOf = (c: TripCollection) => {
       const m = metaMap[c.id];
-      if (!m?.startDate) return '';
+      const st = startOf(c);
+      if (!m || !st) return '';
       const nights = (m.order?.length ? m.order : c.hotelIds).reduce((n, id) => n + (m.nightsByHotel?.[id] ?? 3), 0);
-      return addDaysIso(m.startDate, nights);
+      return addDaysIso(st, nights);
     };
     const rank = (c: TripCollection) => {
       if (c.id === SHOWCASE_TRIP_ID) return 3;
@@ -406,8 +416,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   );
 
   const startDateIso = useMemo(
-    () => activeMeta.startDate || defaultStartDateForMonth(activeTrip?.targetMonth),
-    [activeMeta.startDate, activeTrip?.targetMonth]
+    () =>
+      activeMeta.startDate ||
+      (activeMeta.arrivalLeg?.date && /^\d{4}-\d{2}-\d{2}$/.test(activeMeta.arrivalLeg.date) ? activeMeta.arrivalLeg.date : '') ||
+      defaultStartDateForMonth(activeTrip?.targetMonth),
+    [activeMeta.startDate, activeMeta.arrivalLeg?.date, activeTrip?.targetMonth]
   );
 
   const orderedStopHotels: Hotel[] = useMemo(() => {
@@ -884,12 +897,24 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           // from the start of a word: "bali" must not find "Jabali"
           return ` ${hay.replace(/[^\p{L}\p{N}]+/gu, ' ')}`.includes(` ${q}`);
         })
-      : [...hotels].sort(
-          (a, b) =>
-            (computeStayOdds(b).greatStayOdds ?? 0) - (computeStayOdds(a).greatStayOdds ?? 0)
-        );
+      : (() => {
+          // the trip's own places first (Oliver 10 Dec: "Add to Iceland" opened on Bali, the Maldives and Costa Rica).
+          // Countries come from the stops already in the trip and from the trip's name ("Iceland", "Japan Highlights").
+          const norm = (x?: string | null) => (x || '').trim().toLowerCase();
+          const tripHotels = (activeTrip?.hotelIds || []).map((id) => hotels.find((h) => h.id === baseHotelId(id))).filter(Boolean) as Hotel[];
+          const countries = new Set(tripHotels.map((h) => norm(h.country)).filter(Boolean));
+          const regions = new Set(tripHotels.map((h) => norm(h.region)).filter(Boolean));
+          const name = ` ${norm(activeTrip?.name).replace(/[^\p{L}\p{N}]+/gu, ' ')} `;
+          for (const h of hotels) {
+            const c = norm(h.country);
+            if (c && !countries.has(c) && name.includes(` ${c} `)) countries.add(c);
+          }
+          const tier = (h: Hotel) => (countries.has(norm(h.country)) ? 0 : regions.has(norm(h.region)) ? 1 : 2);
+          const odds = (h: Hotel) => computeStayOdds(h).greatStayOdds ?? 0;
+          return [...hotels].sort((a, b) => tier(a) - tier(b) || odds(b) - odds(a));
+        })();
     return list.slice(0, 60);
-  }, [pickerOpen, pickerSearch, hotels]);
+  }, [pickerOpen, pickerSearch, hotels, activeTrip?.hotelIds, activeTrip?.name]);
 
   // The trip sheet over the map is cream (the app's warm page colour) in light and dark mode alike; in dark mode it is a
   // slightly deeper cream so it doesn't glare at night. Its cards, pills and pop-ups follow it.
@@ -1096,7 +1121,13 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     const slot = legEditor.slot || 'pair';
     updateActiveMeta(activeTrip.id, (cur) =>
       slot === 'arrival'
-        ? { ...cur, arrivalLeg: leg }
+        ? {
+            ...cur,
+            arrivalLeg: leg,
+            // a trip with no start date starts the day the flight there leaves (Oliver 10 Dec: Iceland had BA800 on
+            // 11 Dec but no start date, so its stop dates and place in the trip list were wrong)
+            ...(!cur.startDate && leg.date && /^\d{4}-\d{2}-\d{2}$/.test(leg.date) ? { startDate: leg.date } : {}),
+          }
         : slot === 'departure'
         ? { ...cur, departureLeg: leg }
         : { ...cur, legsByPair: { ...cur.legsByPair, [key]: leg } }
