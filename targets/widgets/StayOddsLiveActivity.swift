@@ -1019,11 +1019,11 @@ private struct JTile<V: View>: View {
       Text(label).font(.system(size: island ? 10.5 : 11, weight: .bold)).foregroundStyle(LiveBrand.sand)
         .lineLimit(1).minimumScaleFactor(0.8)
       value
-        .font(.system(size: island ? 14.5 : 16, weight: .black, design: .rounded)).monospacedDigit()
+        .font(.system(size: island ? 14 : 16, weight: .black, design: .rounded)).monospacedDigit()
         .lineLimit(1).minimumScaleFactor(0.6)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(.horizontal, 9).padding(.vertical, island ? 3.5 : 6)
+    .padding(.horizontal, 9).padding(.vertical, island ? 2.5 : 6)
     .background(island ? Color.white.opacity(0.09) : Color.black.opacity(0.28), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.white.opacity(island ? 0 : 0.07), lineWidth: 1))
     .fixedSize(horizontal: false, vertical: true)
@@ -1126,13 +1126,13 @@ private struct JHero<Side: View>: View {
     HStack(alignment: .bottom, spacing: 14) {
       VStack(alignment: .leading, spacing: 0) {
         Text(label).font(.system(size: island ? 10.5 : 11, weight: .heavy)).kerning(0.9).foregroundStyle(LiveBrand.sand)
-        Text(value).font(.system(size: island ? size * 0.72 : size, weight: .black, design: .rounded)).monospacedDigit()
+        Text(value).font(.system(size: island ? size * 0.62 : size, weight: .black, design: .rounded)).monospacedDigit()
           .foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.55)
           .shadow(color: tint == .white ? .clear : tint.opacity(0.35), radius: 8)
       }
       .layoutPriority(1)
       VStack(alignment: .leading, spacing: island ? 0 : 2) { side }
-        .font(.system(size: island ? 13 : 14, weight: .semibold)).foregroundStyle(LiveBrand.sand)
+        .font(.system(size: island ? 12.5 : 14, weight: .semibold)).foregroundStyle(LiveBrand.sand)
         .lineLimit(1).minimumScaleFactor(0.7)
         .padding(.bottom, island ? 2 : 4)
       Spacer(minLength: 0)
@@ -1149,7 +1149,7 @@ private struct JRoute: View {
   var body: some View {
     HStack(alignment: .bottom, spacing: 10) {
       VStack(alignment: .leading, spacing: island ? 0 : 2) {
-        Text(m.a.fromCode ?? "").font(.system(size: island ? 24 : 30, weight: .black)).foregroundStyle(.white)
+        Text(m.a.fromCode ?? "").font(.system(size: island ? 22 : 30, weight: .black)).foregroundStyle(.white)
         if !m.departClock.isEmpty {
           Text("left \(m.departClock)").font(.system(size: 13, weight: .semibold)).foregroundStyle(LiveBrand.sand).monospacedDigit()
         }
@@ -1168,7 +1168,7 @@ private struct JRoute: View {
       .frame(height: 16)
       .padding(.bottom, 12)
       VStack(alignment: .trailing, spacing: island ? 0 : 2) {
-        Text(m.a.toCode ?? "").font(.system(size: island ? 24 : 30, weight: .black)).foregroundStyle(.white)
+        Text(m.a.toCode ?? "").font(.system(size: island ? 22 : 30, weight: .black)).foregroundStyle(.white)
         if !m.arriveClock.isEmpty {
           (Text("lands ").foregroundColor(LiveBrand.sand)
            + Text(m.arriveClock).foregroundColor(.white).fontWeight(.bold)
@@ -1194,7 +1194,7 @@ private struct FlightJourneyLockScreen: View {
   }
   var body: some View {
     if island {
-      VStack(alignment: .leading, spacing: 5) {
+      VStack(alignment: .leading, spacing: 3) {
         hero
         tiles
       }
@@ -1314,16 +1314,16 @@ private struct HotelJourneyLockScreen: View {
   }
   var body: some View {
     if island {
-      VStack(alignment: .leading, spacing: 6) {
+      VStack(alignment: .leading, spacing: 4) {
         HStack(alignment: .center, spacing: 11) {
           if let img = liveFill(m.photo, minPx: 150) {
             Image(uiImage: img).resizable().scaledToFill()
-              .frame(width: 48, height: 48)
+              .frame(width: 40, height: 40)
               .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
               .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.white.opacity(0.18), lineWidth: 1))
           }
           VStack(alignment: .leading, spacing: 1) {
-            Text(m.a.title).font(.system(size: 18, weight: .black)).foregroundStyle(.white)
+            Text(m.a.title).font(.system(size: 17, weight: .black)).foregroundStyle(.white)
               .lineLimit(1).minimumScaleFactor(0.65)
             countdown
           }
@@ -1753,11 +1753,12 @@ struct StayOddsTripLiveActivity: Widget {
         DynamicIslandExpandedRegion(.bottom) {
           if cplus {
             // Oliver 10 Dec: the held-open island IS the Lock Screen card (same big fact, same three tiles)
+            // inset so the end tiles clear the island's rounded corners
             FlightJourneyLockScreen(m: m, island: true)
-              .padding(.horizontal, 6).padding(.top, 2)
+              .padding(.horizontal, 10)
           } else if hotelCard {
             HotelJourneyLockScreen(m: m, island: true)
-              .padding(.horizontal, 6).padding(.top, 2)
+              .padding(.horizontal, 10)
           } else {
           VStack(spacing: cplus ? 2 : 6) {
             if m.hasRoute && !cplus {
