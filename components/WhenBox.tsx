@@ -84,6 +84,7 @@ export function WhenBox({
         green: { color: '#F5EFE8' },
         greenMuted: { color: '#CFC4B8' },
         card: { backgroundColor: c.charcoalCard, borderColor: c.border },
+        divider: { borderTopColor: c.border },
       }
     : null;
   const router = useRouter();
@@ -209,6 +210,7 @@ export function WhenBox({
   // the rate cards show only the price and the button; everything else opens with a tap
   const [perksOpen, setPerksOpen] = useState(false);
   const [stdOpen, setStdOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   // loads by itself for the dates shown (default dates until the person picks their own); ~1 KB per hotel opened
   useEffect(() => {
     if (!perksId || !isValidRange(dates) || !hotelName) {
@@ -230,6 +232,125 @@ export function WhenBox({
   const ownSite = isOwnSiteUrl(bookingUrl);
   const url = !ownSite && bookingUrl ? datedBookingUrl(bookingUrl, dates) : searchQuery ? bookingComSearchUrl(searchQuery, dates) : '';
   const partnerLabel = ownSite ? 'Booking.com' : bookingUrl && /marriott|prf\.hn/i.test(bookingUrl) ? 'Marriott.com' : t('partner site');
+
+  const alertBtn = hotelId && live.state === 'ok' && live.rate ? (
+                <Pressable
+                  onPress={toggleWatch}
+                  style={[styles.watchBtn, watching && styles.watchBtnOn]}
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: Boolean(watching) }}
+                  accessibilityLabel={t('Alert me if this price drops')}
+                >
+                  <Ionicons name={watching ? 'notifications' : 'notifications-outline'} size={17} color={watching ? '#FFFFFF' : '#166534'} />
+                  <Text style={[styles.watchText, dk?.green, watching && { color: '#FFFFFF' }]}>
+                    {watching
+                      ? watching.lastTotal < watching.startTotal
+                        ? `${t('Price alert on')} · ${t('down from')} ${money(watching.startTotal)}`
+                        : t('Price alert on: we\'ll tell you if it drops')
+                      : t('Alert me if this price drops')}
+                  </Text>
+                </Pressable>
+  ) : null;
+  const standardBody = (
+    <>
+      {!picked ? (
+        // say what happens: live rooms and rates show right here once dates are picked (for hotels with live prices);
+        // otherwise the partner buttons below are the way to see prices
+        <Pressable
+          style={[styles.liveBox, dk?.live]}
+          onPress={() => setPickerOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={nuiteeHotelId ? t('Pick dates to see live prices here') : t('Pick dates')}
+        >
+          <Text style={[styles.liveMuted, dk?.greenMuted]}>
+            {nuiteeHotelId
+              ? t('Live prices: pick your dates above and today\'s rooms and rates appear right here.')
+              : t('Live prices aren\'t available for this hotel yet. Pick dates and the buttons below open the partner sites on those dates.')}
+          </Text>
+        </Pressable>
+      ) : null}
+      {nuiteeHotelId && picked ? (
+        <View style={[styles.liveBox, dk?.live]} accessibilityLiveRegion="polite">
+          {live.state === 'loading' ? (
+            <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('Checking live prices')}</Text>
+          ) : live.state === 'ok' && live.rate ? (
+            <>
+              <Pressable
+                onPress={() => setStdOpen((o) => !o)}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: stdOpen }}
+                style={styles.moreRow}
+              >
+                <Text style={[styles.moreText, dk?.green]}>{`${t('Total for your dates')} · ${money(live.rate.total)}`}</Text>
+                <Ionicons name={stdOpen ? 'chevron-up' : 'chevron-down'} size={15} color="#166534" />
+              </Pressable>
+              {stdOpen ? (
+                <>
+                  <Text style={[styles.rateSub, dk?.muted]}>{t('Room only, booked on Booking.com or our partner sites')}</Text>
+                  <LivePriceBreakdown
+                    rate={live.rate}
+                    adults={dates.adults}
+                    rangeLabel={`${shortDate(dates.checkin)} – ${shortDate(dates.checkout)}`}
+                    dark={isDark}
+                  />
+                </>
+              ) : null}
+              {alertBtn}
+            </>
+          ) : live.state === 'none' ? (
+            <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('No live rooms returned for these dates. Try other dates or check prices below.')}</Text>
+          ) : null}
+        </View>
+      ) : null}
+    </>
+  );
+  const standardBtn = (
+    <>
+      {url ? (
+        <Pressable style={[styles.btnPrice, perksId ? styles.btnPriceAlt : null]} onPress={() => openExternalUrl(url)} accessibilityRole="link">
+          <Text style={[styles.btnPriceText, perksId ? styles.btnPriceAltText : null]}>
+            {isValidRange(dates) && picked
+              ? `${t('Book standard rate')} · ${partnerLabel} ↗`
+              : `${t('Check prices on')} ${partnerLabel}${priceFrom ? ` · from ${priceFrom}` : ''} ↗`}
+          </Text>
+        </Pressable>
+      ) : null}
+    </>
+  );
+  const otherSites = (
+    <>
+      {hotelName ? (
+        <View style={{ gap: 6 }}>
+          <Text style={[styles.adultsLabel, dk?.ink2]}>{t('Or see rooms on')}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {bookingOptions(hotelName, (searchQuery || '').replace(hotelName, '').replace(/^,\s*/, ''), brand || '', dates)
+              .filter((o) => !url.includes(o.url.split('/')[2] || '@'))
+              .map((o) => (
+                <Pressable
+                  key={o.label}
+                  onPress={() => openExternalUrl(o.url)}
+                  style={styles.altBtn}
+                  accessibilityRole="link"
+                  accessibilityLabel={`${t('See rooms on')} ${o.label}`}
+                >
+                  <Text style={[styles.altBtnText, dk?.green]}>{o.label} ↗</Text>
+                </Pressable>
+              ))}
+          </View>
+          <Text style={[styles.liveMuted, dk?.greenMuted]}>
+            {t('Each site has its own rooms: if one is sold out for your dates, another may still have them.')}
+          </Text>
+        </View>
+      ) : null}
+    </>
+  );
+  // Oliver 10 Dec 2026 (Greg at WhataHotel! found the old card confusing): when the perks rate is cheaper than or the
+  // same as the standard rate, both prices sit side by side; when it costs more, the perks rate shows alone and the
+  // standard rate moves under More options
+  const pTotal = perks.state === 'ok' && perks.rate ? perksInCurrency(perks.rate) : null;
+  const sTotal = picked && live.state === 'ok' && live.rate ? live.rate.total : null;
+  const saving = pTotal != null && sTotal != null ? Math.round(sTotal - pTotal) : null;
+  const sideBySide = saving != null && saving >= -4;
 
   return (
     <View style={styles.box}>
@@ -293,8 +414,44 @@ export function WhenBox({
         </Pressable>
       </View>
       {perksId ? (
-        <View style={[styles.rateCard, styles.rateCardVip, isDark && { backgroundColor: '#2A1E16', borderColor: '#7C3A1A' }]}>
-          <Text style={[styles.rateKicker, { color: isDark ? '#FB923C' : '#B8400F' }]}>{t('VIP perks rate')}</Text>
+        <>
+          {perks.state === 'ok' && perks.rate ? (
+            <Text style={[styles.totalLine, dk?.muted]}>{`${t('Your total')} · ${shortDate(dates.checkin)} – ${shortDate(dates.checkout)}`}</Text>
+          ) : null}
+          <View style={styles.tilesRow}>
+            <View style={[styles.tile, styles.tileVip, isDark && { backgroundColor: '#2A1E16', borderColor: '#C2410C' }]}>
+              <View style={styles.tileHead}>
+                <Text style={[styles.rateKicker, { color: isDark ? '#FB923C' : '#B8400F' }]} numberOfLines={1}>{t('VIP perks rate')}</Text>
+                {sideBySide && saving != null ? (
+                  <View style={styles.badge}>
+                    <Text style={styles.badgeText} numberOfLines={1}>{saving >= 5 ? t('{0} less', { 0: money(saving) }) : t('Same price')}</Text>
+                  </View>
+                ) : null}
+              </View>
+              <View style={sideBySide ? null : styles.tileWideBody}>
+                <View style={sideBySide ? null : { flexShrink: 1 }}>
+                  {perks.state === 'ok' && perks.rate ? (
+                    <Text style={[styles.tilePrice, dk?.ink]} numberOfLines={1} adjustsFontSizeToFit>{perksPrice(perks.rate).main}</Text>
+                  ) : perks.state === 'loading' ? (
+                    <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('Checking live perks prices')}</Text>
+                  ) : perks.state === 'none' ? (
+                    <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('No live perks rate came back for these dates. The button still opens WhataHotel! to check.')}</Text>
+                  ) : null}
+                  {sideBySide ? null : <Text style={[styles.tileSub, dk?.muted]}>{t('Through our partner WhataHotel!')}</Text>}
+                </View>
+                <Text style={[styles.tileSub, dk?.muted, !sideBySide && { textAlign: 'right' }]}>
+                  {`${t('Breakfast for two')}\n${t('Hotel credit')}\n${t('Upgrade if available')}`}
+                </Text>
+              </View>
+            </View>
+            {sideBySide && sTotal != null ? (
+              <View style={[styles.tile, dk?.card]}>
+                <Text style={[styles.rateKicker, dk?.ink]} numberOfLines={1}>{t('Standard rate')}</Text>
+                <Text style={[styles.tilePrice, dk?.ink]} numberOfLines={1} adjustsFontSizeToFit>{money(sTotal)}</Text>
+                <Text style={[styles.tileSub, dk?.muted]}>{`${t('Room only')}\n${partnerLabel}`}</Text>
+              </View>
+            ) : null}
+          </View>
           <Pressable
             style={styles.btnPerks}
             onPress={() => openExternalUrl(perks.state === 'ok' && perks.rate ? perks.rate.url : whatahotelUrl(perksId, isValidRange(dates) ? dates : defaultDates()))}
@@ -318,9 +475,6 @@ export function WhenBox({
             <Text style={[styles.moreText, { color: isDark ? '#FB923C' : '#B8400F' }]}>{perksOpen ? t('Hide details') : t('What is included')}</Text>
             <Ionicons name={perksOpen ? 'chevron-up' : 'chevron-down'} size={15} color={isDark ? '#FB923C' : '#B8400F'} />
           </Pressable>
-          {perks.state === 'loading' ? (
-            <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('Checking live perks prices')}</Text>
-          ) : null}
           {perksOpen ? (
             <>
               <Text style={[styles.rateSub, dk?.muted]}>{t('Through our partner WhataHotel!: usually breakfast for two, a hotel credit and an upgrade if available')}</Text>
@@ -379,76 +533,54 @@ export function WhenBox({
           ) : null}
             </>
           ) : null}
-        </View>
-      ) : null}
-      <View style={[styles.rateCard, dk?.card]}>
-        <Text style={[styles.rateKicker, dk?.ink]}>{t('Standard rate')}</Text>
-      {!picked ? (
-        // say what happens: live rooms and rates show right here once dates are picked (for hotels with live prices);
-        // otherwise the partner buttons below are the way to see prices
-        <Pressable
-          style={[styles.liveBox, dk?.live]}
-          onPress={() => setPickerOpen(true)}
-          accessibilityRole="button"
-          accessibilityLabel={nuiteeHotelId ? t('Pick dates to see live prices here') : t('Pick dates')}
-        >
-          <Text style={[styles.liveMuted, dk?.greenMuted]}>
-            {nuiteeHotelId
-              ? t('Live prices: pick your dates above and today\'s rooms and rates appear right here.')
-              : t('Live prices aren\'t available for this hotel yet. Pick dates and the buttons below open the partner sites on those dates.')}
-          </Text>
-        </Pressable>
-      ) : null}
-      {nuiteeHotelId && picked ? (
-        <View style={[styles.liveBox, dk?.live]} accessibilityLiveRegion="polite">
-          {live.state === 'loading' ? (
-            <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('Checking live prices')}</Text>
-          ) : live.state === 'ok' && live.rate ? (
-            <>
-              <Pressable
-                onPress={() => setStdOpen((o) => !o)}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: stdOpen }}
-                style={styles.moreRow}
-              >
-                <Text style={[styles.moreText, dk?.green]}>{`${t('Total for your dates')} · ${money(live.rate.total)}`}</Text>
-                <Ionicons name={stdOpen ? 'chevron-up' : 'chevron-down'} size={15} color="#166534" />
-              </Pressable>
-              {stdOpen ? (
-                <>
-                  <Text style={[styles.rateSub, dk?.muted]}>{t('Room only, booked on Booking.com or our partner sites')}</Text>
-                  <LivePriceBreakdown
-                    rate={live.rate}
-                    adults={dates.adults}
-                    rangeLabel={`${shortDate(dates.checkin)} – ${shortDate(dates.checkout)}`}
-                    dark={isDark}
-                  />
-                </>
-              ) : null}
-              {hotelId ? (
-                <Pressable
-                  onPress={toggleWatch}
-                  style={[styles.watchBtn, watching && styles.watchBtnOn]}
-                  accessibilityRole="switch"
-                  accessibilityState={{ checked: Boolean(watching) }}
-                  accessibilityLabel={t('Alert me if this price drops')}
-                >
-                  <Ionicons name={watching ? 'notifications' : 'notifications-outline'} size={17} color={watching ? '#FFFFFF' : '#166534'} />
-                  <Text style={[styles.watchText, dk?.green, watching && { color: '#FFFFFF' }]}>
-                    {watching
-                      ? watching.lastTotal < watching.startTotal
-                        ? `${t('Price alert on')} · ${t('down from')} ${money(watching.startTotal)}`
-                        : t('Price alert on: we\'ll tell you if it drops')
-                      : t('Alert me if this price drops')}
-                  </Text>
-                </Pressable>
-              ) : null}
-            </>
-          ) : live.state === 'none' ? (
-            <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('No live rooms returned for these dates. Try other dates or check prices below.')}</Text>
+          {sideBySide && url ? (
+            <Pressable onPress={() => openExternalUrl(url)} accessibilityRole="link" hitSlop={6} style={[styles.divided, dk?.divider]}>
+              <Text style={[styles.linkText, dk?.green]}>{`${t('Book standard rate')} · ${partnerLabel} ↗`}</Text>
+            </Pressable>
           ) : null}
-        </View>
-      ) : null}
+          <Pressable
+            onPress={() => setMoreOpen((o) => !o)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: moreOpen }}
+            style={[styles.moreOptions, styles.divided, dk?.divider]}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.moreTitle, dk?.ink]}>{t('More options')}</Text>
+              <Text style={[styles.liveMuted, dk?.muted]}>
+                {watching
+                  ? t('Price alert on: we\'ll tell you if it drops')
+                  : sideBySide
+                    ? t('Price alert and other sites')
+                    : sTotal != null
+                      ? t('Standard rate {0}, price alert, other sites', { 0: money(sTotal) })
+                      : t('Standard rate, price alert, other sites')}
+              </Text>
+            </View>
+            <Ionicons name={moreOpen ? 'chevron-up' : 'chevron-down'} size={18} color={isDark ? '#C9BFB5' : '#6B5E55'} />
+          </Pressable>
+          {moreOpen ? (
+            <View style={{ gap: 10 }}>
+              {sideBySide ? alertBtn : (
+                <View style={[styles.rateCard, dk?.card]}>
+                  <Text style={[styles.rateKicker, dk?.ink]}>{t('Standard rate')}</Text>
+                  {standardBody}
+                  {standardBtn}
+                </View>
+              )}
+              {otherSites}
+            </View>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <View style={[styles.rateCard, dk?.card]}>
+            <Text style={[styles.rateKicker, dk?.ink]}>{t('Standard rate')}</Text>
+            {standardBody}
+            {standardBtn}
+          </View>
+          {otherSites}
+        </>
+      )}
       <DateRangePicker
         visible={pickerOpen}
         checkin={picked ? dates.checkin : undefined}
@@ -459,39 +591,6 @@ export function WhenBox({
           update({ checkin: ci, checkout: co, adults: dates.adults });
         }}
       />
-      {url ? (
-        <Pressable style={[styles.btnPrice, perksId ? styles.btnPriceAlt : null]} onPress={() => openExternalUrl(url)} accessibilityRole="link">
-          <Text style={[styles.btnPriceText, perksId ? styles.btnPriceAltText : null]}>
-            {isValidRange(dates) && picked
-              ? `${t('Book standard rate')} · ${partnerLabel} ↗`
-              : `${t('Check prices on')} ${partnerLabel}${priceFrom ? ` · from ${priceFrom}` : ''} ↗`}
-          </Text>
-        </Pressable>
-      ) : null}
-      </View>
-      {hotelName ? (
-        <View style={{ gap: 6 }}>
-          <Text style={[styles.adultsLabel, dk?.ink2]}>{t('Or see rooms on')}</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {bookingOptions(hotelName, (searchQuery || '').replace(hotelName, '').replace(/^,\s*/, ''), brand || '', dates)
-              .filter((o) => !url.includes(o.url.split('/')[2] || '@'))
-              .map((o) => (
-                <Pressable
-                  key={o.label}
-                  onPress={() => openExternalUrl(o.url)}
-                  style={styles.altBtn}
-                  accessibilityRole="link"
-                  accessibilityLabel={`${t('See rooms on')} ${o.label}`}
-                >
-                  <Text style={[styles.altBtnText, dk?.green]}>{o.label} ↗</Text>
-                </Pressable>
-              ))}
-          </View>
-          <Text style={[styles.liveMuted, dk?.greenMuted]}>
-            {t('Each site has its own rooms: if one is sold out for your dates, another may still have them.')}
-          </Text>
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -554,4 +653,18 @@ const styles = StyleSheet.create({
   rateSub: { fontSize: 12.5, lineHeight: 17, color: '#6B5E55', marginTop: -4 },
   moreRow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4 },
   moreText: { fontSize: 14, fontWeight: '700' },
+  totalLine: { fontSize: 13.5, fontWeight: '600', color: '#6B5E55' },
+  tilesRow: { flexDirection: 'row', gap: 10 },
+  tile: { flex: 1, borderWidth: 1.5, borderColor: '#E2DAD0', backgroundColor: '#FFFFFF', borderRadius: 18, padding: 13, gap: 6 },
+  tileVip: { borderWidth: 2.5, borderColor: '#E8501A', backgroundColor: '#FFF4EE' },
+  tileHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  tileWideBody: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
+  tilePrice: { fontSize: 30, fontWeight: '900', color: '#1D1916', letterSpacing: -0.5 },
+  tileSub: { fontSize: 13, lineHeight: 18, color: '#6B5E55' },
+  badge: { backgroundColor: '#E2F5E9', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, flexShrink: 1 },
+  badgeText: { color: '#1A8C4A', fontWeight: '800', fontSize: 12 },
+  divided: { borderTopWidth: 1, borderTopColor: '#E8E2DA', paddingTop: 12 },
+  linkText: { fontSize: 15, fontWeight: '700', color: '#166534' },
+  moreOptions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  moreTitle: { fontSize: 15, fontWeight: '700', color: '#1D1916' },
 });
