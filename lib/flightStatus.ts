@@ -129,7 +129,8 @@ export async function fetchFlightSchedule(carrier?: string | null): Promise<Flig
     local = JSON.parse((await AsyncStorage.getItem(SCHED_KEY)) || '{}') || {};
   } catch {}
   const hit = local[flight];
-  if (hit && Date.now() - hit.at < (hit.s ? 30 : 2) * 24 * HOUR) return hit.s;
+  // a found schedule is kept 30 days; "not found" only 6 hours, so one bad answer can't hide a flight for days
+  if (hit && Date.now() - hit.at < (hit.s ? 30 * 24 : 6) * HOUR) return hit.s;
   try {
     const r = await fetch(`${URL_BASE}?mode=schedule&flight=${flight}`, AUTH);
     const j = r.ok ? await r.json() : null;

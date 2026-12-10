@@ -18,6 +18,19 @@ export interface FlightRoute {
 const CACHE_KEY = 'stayodds_flight_routes_v1';
 type Cached = FlightRoute & { ap?: [string, number, number, string, string?][] ; at: number };
 let cache: Record<string, Cached | null> | null = null;
+/** a "not found" is only trusted for 6 hours: one bad answer or network blip must not hide a flight for good */
+const MISS_MS = 6 * 3600_000;
+const MISS_KEY = 'stayodds_flight_route_misses_v1';
+let misses: Record<string, number> | null = null;
+async function loadMisses(): Promise<Record<string, number>> {
+  if (misses) return misses;
+  try {
+    misses = JSON.parse((await AsyncStorage.getItem(MISS_KEY)) || '{}') || {};
+  } catch {
+    misses = {};
+  }
+  return misses!;
+}
 
 async function loadCache(): Promise<Record<string, Cached | null>> {
   if (cache) return cache;
@@ -42,7 +55,11 @@ export async function lookupFlightRoute(text?: string | null): Promise<FlightRou
   if (!flight) return null;
   const c = await loadCache();
   const hit = c[flight];
-  if (hit !== undefined) return hit;
+  if (hit) return hit;
+  // older versions kept "not found" (null) for ever; drop those and retry
+  if (hit === null) delete c[flight];
+  const m = await loadMisses();
+  if (m[flight] && Date.now() - m[flight] < MISS_MS) return null;
   try {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 8000);
@@ -50,8 +67,8 @@ export async function lookupFlightRoute(text?: string | null): Promise<FlightRou
     clearTimeout(timer);
     if (!res.ok) {
       if (res.status === 404) {
-        c[flight] = null;
-        AsyncStorage.setItem(CACHE_KEY, JSON.stringify(c)).catch(() => undefined);
+        m[flight] = Date.now();
+        AsyncStorage.setItem(MISS_KEY, JSON.stringify(m)).catch(() => undefined);
       }
       return null;
     }
