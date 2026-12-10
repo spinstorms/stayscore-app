@@ -874,7 +874,7 @@ export function TripHome() {
             {/* Collections (overwater villas, safari lodges, ski…): every Home, one slim row (Oliver 6 Dec) */}
             {/* Rate Scout sits under the scores (Oliver, 9 Dec: the scores come first on Home), VIP perks first */}
             {/* phones show Rate Scout as a half tile beside Score of the Day; wide screens keep the card here */}
-            {bigTablet || duoOpen || duoFolded ? <RateScoutHomeCard hotels={hotels} trips={tripCollections} recentIds={recentViewIds} active={focused} onOpenHotel={open} side={bigTablet ? <AskHomeCard onAsk={openAsk} /> : undefined} /> : null}
+            {bigTablet || duoOpen || duoFolded ? <RateScoutHomeCard hotels={hotels} trips={tripCollections} recentIds={recentViewIds} active={focused} onOpenHotel={open} side={bigTablet || duoOpen ? <AskHomeCard onAsk={openAsk} /> : undefined}  /* Duo too: alone the card stretched across the whole screen (Oliver, 10 Dec) */ /> : null}
             <CollectionsRow hotels={hotels} fit={bigTablet || duoOpen} />
             {/* Shortcuts as slim chips (Trips, YouTube, Guide, Brands, Insights…): navigation, so the scores stay the focus */}
             <ScrollView
