@@ -150,7 +150,14 @@ export function legTimes(leg: LegLike | undefined | null, homeZone: string): Leg
     const ty = estimateFlightMinutes(leg.fromCode, leg.toCode) || 0;
     if (leg.duration && dm && !(ty && dm > Math.max(ty * 2, ty + 5 * 60))) out.durationLabel = leg.duration;
   }
-  if (!leg.date || !leg.departTime || !fromZ) return out;
+  if (!leg.date || !leg.departTime || !fromZ) {
+    // no date yet: we can't work out the moment, but a landing time the traveller typed still shows (not --:--)
+    if (leg.arriveTime) {
+      out.arriveLocal = leg.arriveTime;
+      out.arriveHHMM = leg.arriveTime;
+    }
+    return out;
+  }
   const dep = localTimeToDate(leg.date, leg.departTime, fromZ);
   if (!dep) return out;
   out.depart = dep;

@@ -203,7 +203,8 @@ function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string, homeZone?
     route: leg.fromCode && leg.toCode ? `${leg.fromCode} → ${leg.toCode}` : fallbackRoute,
     fromCode: leg.fromCode || undefined,
     toCode: leg.toCode || undefined,
-    duration: leg.duration || undefined,
+    // the checked length (a stored one the route can't have, e.g. 16h 50m for Reykjavik–London, is dropped)
+    duration: (lt ? lt.durationLabel : leg.duration) || undefined,
     // the real moment, from the departure airport's own time zone when we know it
     departureEpochMs: lt?.depart ? lt.depart.getTime() : legEpoch(leg.date, leg.departTime),
     // an estimated landing (no flight time entered) is marked ≈ so it's never mistaken for the schedule

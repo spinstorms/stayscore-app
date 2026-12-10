@@ -132,7 +132,10 @@ export async function fetchFlightSchedule(carrier?: string | null): Promise<Flig
   // a found schedule is kept 30 days; "not found" only 6 hours, so one bad answer can't hide a flight for days
   if (hit && Date.now() - hit.at < (hit.s ? 30 * 24 : 6) * HOUR) return hit.s;
   try {
-    const r = await fetch(`${URL_BASE}?mode=schedule&flight=${flight}`, AUTH);
+    // 8 s at most (a weak signal used to leave the spinner going and the free route lookup never ran)
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch(`${URL_BASE}?mode=schedule&flight=${flight}`, { ...AUTH, signal: ctl.signal }).finally(() => clearTimeout(timer));
     const j = r.ok ? await r.json() : null;
     if (!j) return null;
     const s: FlightSchedule | null = j.status === 'schedule' && j.departTime ? j : null;

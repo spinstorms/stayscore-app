@@ -45,7 +45,7 @@ async function loadCache(): Promise<Record<string, Cached | null>> {
 
 /** "ba 0800" → "BA800"; null if it doesn't look like a flight number. */
 export function normaliseFlightNumber(text?: string | null): string | null {
-  const m = (text || '').trim().toUpperCase().match(/^([A-Z0-9]{2})\s?0*(\d{1,4})[A-Z]?$/);
+  const m = (text || '').trim().toUpperCase().match(/^([A-Z0-9]{2})[\s -]*0*(\d{1,4})[A-Z]?$/);
   if (!m || /^\d{2}$/.test(m[1])) return null;
   return `${m[1]}${m[2]}`;
 }

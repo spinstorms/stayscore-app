@@ -57,34 +57,61 @@ type Colors = {
 
 /** "0725", "7.25", "7:25" → "07:25"; anything else → "" */
 export function normTime(v: string): string {
-  const s = v.trim().replace(/[.h]/g, ':');
+  // full-width digits and colons from some Android/Asian keyboards, "7:25 am", "07 25", "7-25"
+  let s = v
+    .replace(/[\uFF10-\uFF19]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 0xff10 + 48))
+    .replace(/[\uFF1A\uFE13]/g, ':')
+    .trim()
+    .toLowerCase();
+  const ap = s.match(/\s*([ap])\.?\s*m?\.?$/);
+  if (ap) s = s.slice(0, ap.index).trim();
+  s = s.replace(/[.h\s-]+/g, ':');
   let m = s.match(/^(\d{1,2}):(\d{2})$/);
   if (!m) m = s.match(/^(\d{1,2})(\d{2})$/);
+  if (!m && ap) m = s.match(/^(\d{1,2})()$/);
   if (!m) return '';
-  const h = +m[1];
-  const mi = +m[2];
+  let h = +m[1];
+  const mi = m[2] ? +m[2] : 0;
+  if (ap) {
+    if (h < 1 || h > 12) return '';
+    h = (h % 12) + (ap[1] === 'p' ? 12 : 0);
+  }
   return h < 24 && mi < 60 ? `${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')}` : '';
 }
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 /** "2026-12-11", "11/12/2026", "11 Dec 2026", "11 Dec" → "2026-12-11"; anything else → "" */
 export function normDate(v: string, fallbackYear = new Date().getFullYear()): string {
-  const s = v.trim().toLowerCase();
-  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-  if (m) return iso(+m[1], +m[2], +m[3]);
-  m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})$/);
-  if (m) return iso(m[3].length === 2 ? 2000 + +m[3] : +m[3], +m[2], +m[1]);
-  m = s.match(/^(\d{1,2})\s*([a-z]{3})[a-z]*\.?\s*(\d{4})?$/);
-  if (m && MONTHS.includes(m[2])) {
-    if (m[3]) return iso(+m[3], MONTHS.indexOf(m[2]) + 1, +m[1]);
+  // "Sun 13 Dec", "13th Dec", "Dec 13", "13-Dec-2026", "2026/12/13", "13/12" all read as a date
+  const s = v
+    .trim()
+    .toLowerCase()
+    .replace(/^(mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?\s+/, '')
+    .replace(/(\d)(st|nd|rd|th)\b/g, '$1')
+    .replace(/,/g, ' ')
+    .replace(/\s+/g, ' ');
+  const nextTime = (mo: number, d: number) => {
     // no year typed: the next time that date comes round (13 Jan typed in December means next January)
-    const thisYear = iso(fallbackYear, MONTHS.indexOf(m[2]) + 1, +m[1]);
-    return thisYear && thisYear < new Date().toISOString().slice(0, 10) ? iso(fallbackYear + 1, MONTHS.indexOf(m[2]) + 1, +m[1]) : thisYear;
-  }
+    const thisYear = iso(fallbackYear, mo, d);
+    return thisYear && thisYear < new Date().toISOString().slice(0, 10) ? iso(fallbackYear + 1, mo, d) : thisYear;
+  };
+  const yr = (y: string) => (y.length === 2 ? 2000 + +y : +y);
+  let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+  if (m) return iso(+m[1], +m[2], +m[3]);
+  m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/);
+  if (m) return iso(yr(m[3]), +m[2], +m[1]) || iso(yr(m[3]), +m[1], +m[2]); // day first; month first if that can't be
+  m = s.match(/^(\d{1,2})[/.](\d{1,2})$/);
+  if (m) return nextTime(+m[2], +m[1]);
+  const mon = (w: string) => MONTHS.indexOf(w.slice(0, 3)) + 1;
+  m = s.match(/^(\d{1,2})[\s-]*([a-z]{3,})\.?(?:[\s-]+(\d{2}|\d{4}))?$/);
+  if (m && mon(m[2])) return m[3] ? iso(yr(m[3]), mon(m[2]), +m[1]) : nextTime(mon(m[2]), +m[1]);
+  m = s.match(/^([a-z]{3,})\.?[\s-]*(\d{1,2})(?:[\s-]+(\d{2}|\d{4}))?$/);
+  if (m && mon(m[1])) return m[3] ? iso(yr(m[3]), mon(m[1]), +m[2]) : nextTime(mon(m[1]), +m[2]);
   return '';
 }
 function iso(y: number, mo: number, d: number): string {
-  if (mo < 1 || mo > 12 || d < 1 || d > 31) return '';
+  // a real calendar day only: "31 Feb" is not a date (it used to roll over into March)
+  if (mo < 1 || mo > 12 || d < 1 || d > new Date(Date.UTC(y, mo, 0)).getUTCDate()) return '';
   return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 function fmtMins(m: number): string {
@@ -171,6 +198,8 @@ export default function LegEditorSheet({
   const set = (patch: Partial<LegForm>) => setF((cur) => (cur ? { ...cur, ...patch } : cur));
   const flying = f?.mode === 'flight' || f?.mode === 'seaplane';
   const flightNo = f ? normaliseFlightNumber(f.carrier) : null;
+  const liveFlight = useRef<string | null>(null);
+  liveFlight.current = flightNo;
 
   // usual times offered when the ones typed differ from the airline's schedule
   const [schedOffer, setSchedOffer] = useState<{ departTime: string; arriveTime: string } | null>(null);
@@ -191,6 +220,10 @@ export default function LegEditorSheet({
     const sch = await fetchFlightSchedule(flightNo);
     const r = sch?.fromCode && sch?.toCode ? null : await lookupFlightRoute(flightNo);
     setBusy(false);
+    // the flight number was changed (or another leg opened) while we waited: this answer is for something else
+    if (liveFlight.current !== flightNo) return;
+    const setIfSame = (patch: Partial<LegForm>) =>
+      setF((cur) => (cur && normaliseFlightNumber(cur.carrier) === flightNo ? { ...cur, ...patch } : cur));
     const from = sch?.fromCode || r?.fromCode || null;
     const to = sch?.toCode || r?.toCode || null;
     const fromName = (from && airportByCode(from)?.name) || r?.fromCity || from || '';
@@ -199,13 +232,14 @@ export default function LegEditorSheet({
     if (from && to) {
       const differs = userAirports && (f.fromCode.toUpperCase() !== from || f.toCode.toUpperCase() !== to);
       if (!userAirports || (force && !sch)) {
-        guessed.current = false;
-        set({ fromCode: from, toCode: to });
+        // an automatic lookup's airports stay "guessed", so the full number (BA8 → BA80 → BA800) can still replace them
+        guessed.current = !force;
+        setIfSame({ fromCode: from, toCode: to });
         notes.push(t('{flight} usually flies {from} → {to}.', { flight: flightNo, from: fromName, to: toName }));
       } else if (differs) {
         // a schedule match is reliable; the callsign database is not, so we only mention it
         if (sch && force) {
-          set({ fromCode: from, toCode: to });
+          setIfSame({ fromCode: from, toCode: to });
           notes.push(t('{flight} usually flies {from} → {to}.', { flight: flightNo, from: fromName, to: toName }));
         } else {
           notes.push(
@@ -227,7 +261,11 @@ export default function LegEditorSheet({
       if (!typedDep) {
         setF((cur) =>
           cur && normaliseFlightNumber(cur.carrier) === flightNo
-            ? { ...cur, departTime: sch.departTime || '', arriveTime: normTime(cur.arriveTime) ? cur.arriveTime : sch.arriveTime || '' }
+            ? {
+                ...cur,
+                departTime: normTime(cur.departTime) ? cur.departTime : sch.departTime || '',
+                arriveTime: normTime(cur.arriveTime) ? cur.arriveTime : sch.arriveTime || '',
+              }
             : cur
         );
         notes.push(t('Usual times filled in.'));
@@ -237,11 +275,16 @@ export default function LegEditorSheet({
       }
     }
     if (notes.length) setRouteNote(`${notes.join(' ')} ${t('Check against your booking.')}`);
-    else if (force) setRouteNote(t('Couldn’t find {flight}. Add the airports from your booking.', { flight: flightNo }));
+    else if (force && from && to) {
+      // found, and it matches what's already there: say so (this used to say "Couldn't find")
+      const times = sch?.departTime && sch.arriveTime ? ` ${sch.departTime} → ${sch.arriveTime}` : '';
+      setRouteNote(t('{flight} found: {from} → {to}{times}. It matches your details.', { flight: flightNo, from, to, times }));
+    } else if (force) setRouteNote(t('Couldn’t find {flight}. Add the airports from your booking.', { flight: flightNo }));
   };
   useEffect(() => {
-    if (!flightNo || !flying) return;
-    const tm = setTimeout(() => void findRoute(false), 700);
+    // "BA8" and "BA80" are real flights on other routes: don't look up a number that is still being typed
+    if (!flightNo || !flying || !/\d{3}/.test(flightNo)) return;
+    const tm = setTimeout(() => void findRoute(false), 1200);
     return () => clearTimeout(tm);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flightNo, flying]);
@@ -421,6 +464,11 @@ export default function LegEditorSheet({
                   />
                 </View>
               </View>
+              {f.date.trim() && !normDate(f.date) ? (
+                <Text style={[styles.mini, { color: c.accent }]}>{t('Date not recognised: try 13 Dec or 13/12/2026')}</Text>
+              ) : !f.date.trim() && (normTime(f.departTime) || normTime(f.arriveTime)) ? (
+                <Text style={[styles.mini, { color: c.accent }]}>{t('Add the date so the countdown and landing time can show')}</Text>
+              ) : null}
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Text style={[styles.mini, { color: c.muted }]}>{flying ? t('Flight time') : t('Journey time')}</Text>
                 <TextInput
