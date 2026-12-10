@@ -1,4 +1,5 @@
 import { AICompareVerdict } from '../../../components/AIInsightCard';
+import { countryFilter } from '../../../lib/countrySearch';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { Image } from '../../../components/SafeImage';
@@ -37,8 +38,11 @@ type PickerTarget = 'A' | 'B' | 'C' | null;
 
 const PICKER_FILLER = new Set(['hotel', 'hotels', 'in', 'near', 'the', 'a', 'an', 'at', 'for', 'of', 'and', '&', 'best', 'top', 'florida']);
 
-function matchesHotelQuery(h: Hotel, rawQuery: string): boolean {
-  const q = rawQuery.trim().toLowerCase();
+function matchesHotelQuery(h: Hotel, rawQuery: string, all?: Hotel[]): boolean {
+  // a country in the search shows that country only (Oliver 10 Dec: "Oman" also found Romania)
+  const cf = all ? countryFilter(rawQuery, all) : null;
+  if (cf && !cf.keep(h)) return false;
+  const q = (cf ? cf.rest : rawQuery).trim().toLowerCase();
   if (!q) return true;
   const brands = getBrandCategories(h).allBrands.join(' ');
   const hay = `${h.name} ${h.location} ${h.country} ${h.brand || ''} ${brands} ${h.region || ''}`.toLowerCase();
@@ -146,17 +150,17 @@ function CompareScreen() {
 
   const inlineMatchesA = useMemo(() => {
     if (!inlineSearchA.trim()) return [];
-    return hotels.filter((h) => matchesHotelQuery(h, inlineSearchA)).slice(0, 6);
+    return hotels.filter((h) => matchesHotelQuery(h, inlineSearchA, hotels)).slice(0, 6);
   }, [hotels, inlineSearchA]);
 
   const inlineMatchesB = useMemo(() => {
     if (!inlineSearchB.trim()) return [];
-    return hotels.filter((h) => matchesHotelQuery(h, inlineSearchB)).slice(0, 6);
+    return hotels.filter((h) => matchesHotelQuery(h, inlineSearchB, hotels)).slice(0, 6);
   }, [hotels, inlineSearchB]);
 
   const inlineMatchesC = useMemo(() => {
     if (!inlineSearchC.trim()) return [];
-    return hotels.filter((h) => matchesHotelQuery(h, inlineSearchC)).slice(0, 6);
+    return hotels.filter((h) => matchesHotelQuery(h, inlineSearchC, hotels)).slice(0, 6);
   }, [hotels, inlineSearchC]);
 
   const pickerList = useMemo(() => {
@@ -168,7 +172,7 @@ function CompareScreen() {
         if (pickerScope === 'visited' && !isVisitedProperty(h)) return false;
         if (pickerScope === 'global' && isVisitedProperty(h)) return false;
         if (pickerScope === 'saved' && !savedSet.has(h.id)) return false;
-        return matchesHotelQuery(h, pickerQuery);
+        return matchesHotelQuery(h, pickerQuery, hotels);
       })
       .sort((a, b) => {
         const oa = computeStayOdds(a);

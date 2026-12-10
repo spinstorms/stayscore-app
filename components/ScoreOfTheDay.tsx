@@ -1,4 +1,5 @@
 import { GapChip } from './GapChip';
+import { countryFilter } from '../lib/countrySearch';
 import { Image as ExpoImage } from './SafeImage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SmoothShade } from './SmoothShade';
@@ -428,11 +429,12 @@ export function RecentPickTile({ hotels, recentIds, lastSearch, exclude = [], on
         .map((h) => ({ h, o: computeStayOdds(h).greatStayOdds ?? 0 }))
         .filter((x) => x.o > 0)
         .sort((a, b) => b.o - a.o);
+    const cf = countryFilter(lastSearch || '', hotels);
     const q = (lastSearch || '').trim().toLowerCase();
     if (q.length >= 3) {
-      const words = q.split(/\s+/).filter((w) => w.length >= 3 && !/^\d|[£$€]/.test(w));
-      const hits = words.length
-        ? scored(hotels.filter((h) => words.every((w) => `${h.name} ${h.location} ${h.country} ${h.region || ''} ${h.brand || ''}`.toLowerCase().includes(w))))
+      const words = cf.rest.trim().toLowerCase().split(/\s+/).filter((w) => w.length >= 3 && !/^\d|[£$€]/.test(w));
+      const hits = words.length || cf.country
+        ? scored(hotels.filter((h) => cf.keep(h) && words.every((w) => `${h.name} ${h.location} ${h.country} ${h.region || ''} ${h.brand || ''}`.toLowerCase().includes(w))))
         : [];
       if (hits[0]) return { h: hits[0].h, label: `${t('FROM YOUR SEARCH')} · ${lastSearch!.trim().toUpperCase()}` };
     }

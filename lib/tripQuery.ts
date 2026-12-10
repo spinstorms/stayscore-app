@@ -1,3 +1,4 @@
+import { countryFilter } from './countrySearch';
 import { FEATURE_FILTERS, getMichelinKeyCount, getW50BestRank, type VerifiedFeature } from './features';
 import { fuzzyMatch } from './fuzzy';
 import { getBrandCategories, isBestInMonth } from './insights';
@@ -342,8 +343,11 @@ export function matchTrip(hotels: Hotel[], q: TripQuery): Hotel[] {
 
 function matchTripWith(hotels: Hotel[], q: TripQuery, fuzzy: boolean): Hotel[] {
   const feat = FEATURE_FILTERS.find((f) => f.id === (q.feature as VerifiedFeature));
-  const search = q.search.toLowerCase();
+  // a country in the search shows that country only ("Iceland" never finds a Maldives hotel that mentions Iceland)
+  const cf = countryFilter(q.search, hotels);
+  const search = cf.rest.toLowerCase();
   return hotels.filter((h) => {
+    if (!cf.keep(h)) return false;
     if (q.region !== 'All' && h.region !== q.region) return false;
     if (q.excludeCountries.length && q.excludeCountries.includes(String(h.country).toLowerCase())) return false;
     if (q.includeLocations.length) {

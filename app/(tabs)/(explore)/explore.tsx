@@ -1,5 +1,6 @@
 import { fmtNum } from '../../../lib/format';
 import { fuzzyMatch } from '../../../lib/fuzzy';
+import { countryFilter } from '../../../lib/countrySearch';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -199,7 +200,9 @@ export function StayOddsHomeScreen() {
     return new RegExp(`(^|[^\\p{L}\\p{N}])${esc}`, 'u').test(text);
   };
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    // a country in the search shows that country only (Oliver 10 Dec); the rest of the words match as before
+    const cf = countryFilter(search, hotels);
+    const q = cf.rest.trim().toLowerCase();
     // Greg (WhataHotel) 10 Dec: "hotels in Orlando", "Orlando Florida" and "Miami Florida" found nothing (the whole
     // phrase had to match). If the phrase doesn't match, every remaining word must start a word, filler words dropped;
     // a US state matches its own cities, since our hotels list the city, not the state
@@ -216,6 +219,7 @@ export function StayOddsHomeScreen() {
     };
     const pass = (fuzzy: boolean | 'words') => scopedHotels
       .filter((h) => {
+        if (!cf.keep(h)) return false;
         if (region !== 'All' && h.region !== region) return false;
         if (activeFeat.id !== 'all' && !activeFeat.match(h)) return false;
         if (selectedMonth > 0 && !isBestInMonth(h, selectedMonth)) return false;

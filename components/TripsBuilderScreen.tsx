@@ -1,4 +1,5 @@
 import { noteLocalChange, onSyncedMeta } from '../lib/sync';
+import { countryFilter } from '../lib/countrySearch';
 import { SyncShareModal } from './SyncShareModal';
 import { SmoothShade } from './SmoothShade';
 import { openExternalUrl } from '../lib/api';
@@ -679,11 +680,13 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const mapSearchResults: Hotel[] = useMemo(() => {
     const { textQuery, maxNightlyUsd } = parsedMapQuery;
     if (textQuery.length < 2 && maxNightlyUsd == null) return [];
+    const cf = countryFilter(textQuery, hotels);
     return hotels
       .filter((h) => {
+        if (!cf.keep(h)) return false;
         if (textQuery.length >= 2) {
           const hay = `${h.name} ${h.location} ${h.country} ${h.region || ''} ${h.brand || ''}`.toLowerCase();
-          const tokens = textQuery.split(/\s+/).filter(Boolean);
+          const tokens = cf.rest.toLowerCase().split(/\s+/).filter(Boolean);
           if (!tokens.every((tok) => hay.includes(tok))) return false;
         }
         if (maxNightlyUsd != null) {
@@ -890,12 +893,17 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
 
   const pickerResults: Hotel[] = useMemo(() => {
     if (!pickerOpen) return [];
+    const cf = countryFilter(pickerSearch, hotels);
     const q = pickerSearch.trim().toLowerCase();
+    const rest = cf.rest.trim().toLowerCase();
     const list = q
       ? hotels.filter((h) => {
+          // a country shows that country only (Oliver 10 Dec)
+          if (!cf.keep(h)) return false;
+          if (!rest) return true;
           const hay = `${h.name} ${h.location} ${h.country} ${h.region || ''} ${h.brand || ''}`.toLowerCase();
           // from the start of a word: "bali" must not find "Jabali"
-          return ` ${hay.replace(/[^\p{L}\p{N}]+/gu, ' ')}`.includes(` ${q}`);
+          return ` ${hay.replace(/[^\p{L}\p{N}]+/gu, ' ')}`.includes(` ${rest}`);
         })
       : (() => {
           // the trip's own places first (Oliver 10 Dec: "Add to Iceland" opened on Bali, the Maldives and Costa Rica).
