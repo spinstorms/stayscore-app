@@ -43,6 +43,20 @@ import { AskStayOdds } from '../../../components/AskStayOdds';
 import { useOnDeviceAI } from '../../../lib/onDeviceAI';
 import { dkTone } from '../../../lib/appearance';
 
+/** Words people add around a place ("hotels in Orlando") that no hotel's own text starts with. */
+const SEARCH_FILLER = new Set(['hotel', 'hotels', 'in', 'near', 'the', 'a', 'an', 'at', 'for', 'of', 'to', 'and', '&', 'best', 'top', 'stay', 'stays', 'where', 'show', 'me', 'find', 'around']);
+/** A US state → its cities in StayOdds (our hotels list the city, not the state). */
+const US_STATE_PLACES: Record<string, string[]> = {
+  florida: ['miami', 'surfside', 'bal harbour', 'fisher island', 'orlando', 'palm beach', 'naples', 'key west', 'florida keys', 'little torch key', 'fort lauderdale', 'boca raton', 'tampa', 'sarasota', 'amelia island', 'st. petersburg', 'destin', 'jupiter', 'kissimmee', 'lake buena vista', 'santa rosa beach', 'islamorada'],
+  california: ['los angeles', 'beverly hills', 'santa monica', 'san francisco', 'napa', 'sonoma', 'big sur', 'carmel', 'malibu', 'san diego', 'la jolla', 'santa barbara', 'montecito', 'palm springs', 'healdsburg', 'calistoga', 'ojai', 'laguna beach', 'west hollywood'],
+  'new york': ['new york', 'manhattan', 'brooklyn', 'the hamptons', 'montauk', 'hudson valley'],
+  hawaii: ['maui', 'oahu', 'honolulu', 'kauai', 'big island', 'lanai', 'kona', 'wailea'],
+  texas: ['austin', 'dallas', 'houston', 'san antonio', 'marfa'],
+  colorado: ['aspen', 'vail', 'denver', 'telluride', 'beaver creek'],
+  nevada: ['las vegas'],
+  arizona: ['scottsdale', 'sedona', 'phoenix', 'tucson'],
+};
+
 type Scope = 'all' | 'visited' | 'world' | 'saved';
 const IOS = process.env.EXPO_OS === 'ios';
 const stripEmoji = (s: string) => s.replace(/^[^A-Za-z0-9']+\s*/, '');
@@ -186,6 +200,12 @@ export function StayOddsHomeScreen() {
   };
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
+    // Greg (WhataHotel) 10 Dec: "hotels in Orlando", "Orlando Florida" and "Miami Florida" found nothing (the whole
+    // phrase had to match). If the phrase doesn't match, every remaining word must start a word, filler words dropped;
+    // a US state matches its own cities, since our hotels list the city, not the state
+    const words = q
+      .split(/[\s,]+/)
+      .filter((w) => w && !SEARCH_FILLER.has(w));
     const activeFeat = FEATURE_FILTERS.find((f) => f.id === feature) || FEATURE_FILTERS[0];
     const textOf = (h: Hotel) => {
       const brands = getBrandCategories(h).allBrands;
@@ -194,17 +214,29 @@ export function StayOddsHomeScreen() {
         .filter(Boolean)
         .join(' ');
     };
-    const pass = (fuzzy: boolean) => scopedHotels
+    const pass = (fuzzy: boolean | 'words') => scopedHotels
       .filter((h) => {
         if (region !== 'All' && h.region !== region) return false;
         if (activeFeat.id !== 'all' && !activeFeat.match(h)) return false;
         if (selectedMonth > 0 && !isBestInMonth(h, selectedMonth)) return false;
         if (!q) return true;
         // exact first; if nothing matches, forgive missing hyphens and small typos ("ritc cartlon maldives")
+        if (fuzzy === 'words') {
+          const text = textOf(h).toLowerCase();
+          const us = /united states|^usa$/i.test(h.country || '');
+          return words.length > 0 && words.every((w) => {
+            const state = US_STATE_PLACES[w];
+            if (state) return us && (text.includes(w) || state.some((c) => startsAWord(text, c)));
+            return startsAWord(text, w);
+          });
+        }
         return fuzzy ? fuzzyMatch(textOf(h), q) : startsAWord(textOf(h).toLowerCase(), q);
       });
     const exact = pass(false);
-    return (exact.length || !q ? exact : pass(true))
+    // a state ('florida') always goes word by word, so its cities count too
+    const hasState = words.some((w) => US_STATE_PLACES[w]);
+    const byWords = !q || words.length === 0 || (exact.length && !hasState) ? exact : pass('words');
+    return (byWords.length || !q ? byWords : pass(true))
       .sort((a, b) => {
         if (feature === '50best_50' || feature === '50best_100') {
           const ra = getW50BestRank(a) ?? 9999;

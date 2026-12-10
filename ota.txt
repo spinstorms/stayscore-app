@@ -342,3 +342,4 @@ Rate boxes on hotel pages are shorter: each rate shows just its price and button
 Map pins show wide hotel logos in full (Grand Hyatt, Four Points, Banyan Tree and others were cut off at both sides); the logo box now takes each logo's own shape
 Share images are much smaller (a few hundred KB instead of up to 10 MB): hotel, compare and trip cards save as high-quality JPEG at 1080 px, Insights cards at 1080 px, so they fit social media and forum limits
 2026-12-10T12:35:34Z Island flags for every country (was 69 of 144 hotel countries): flag from the hotel's own country
+2026-12-10T12:59:02Z Search: 'hotels in Orlando', 'Orlando Florida', 'Miami Florida' found nothing; now word by word, filler words ignored, Florida finds its cities

@@ -35,12 +35,16 @@ import { useSheetTop } from '../../../lib/useSheetTop';
 
 type PickerTarget = 'A' | 'B' | 'C' | null;
 
+const PICKER_FILLER = new Set(['hotel', 'hotels', 'in', 'near', 'the', 'a', 'an', 'at', 'for', 'of', 'and', '&', 'best', 'top', 'florida']);
+
 function matchesHotelQuery(h: Hotel, rawQuery: string): boolean {
   const q = rawQuery.trim().toLowerCase();
   if (!q) return true;
   const brands = getBrandCategories(h).allBrands.join(' ');
   const hay = `${h.name} ${h.location} ${h.country} ${h.brand || ''} ${brands} ${h.region || ''}`.toLowerCase();
-  return q.split(/\s+/).every((tok) => hay.includes(tok));
+  // "hotels in Orlando" (Greg, 10 Dec): words no hotel's text has don't count
+  const toks = q.split(/[\s,]+/).filter((w) => w && !PICKER_FILLER.has(w));
+  return toks.length === 0 || toks.every((tok) => hay.includes(tok));
 }
 
 function CompareScreen() {
