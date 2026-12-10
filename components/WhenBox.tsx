@@ -2,7 +2,7 @@ import { useOnDeviceAI } from '../lib/onDeviceAI';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../lib/TText';
 import {
   bookingComSearchUrl,
@@ -209,6 +209,8 @@ export function WhenBox({
   const [perks, setPerks] = useState<{ state: 'idle' | 'loading' | 'ok' | 'none'; rate?: PerksRate | null }>({ state: 'idle' });
   // the rate cards show only the price and the button; everything else opens with a tap
   const [perksOpen, setPerksOpen] = useState(false);
+  // iPad / open Duo: no button runs the full width of the screen (Oliver, 10 Dec 2026, mock-up approved)
+  const wide = useWindowDimensions().width >= 600;
   const [stdOpen, setStdOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   // loads by itself for the dates shown (default dates until the person picks their own); ~1 KB per hotel opened
@@ -452,20 +454,32 @@ export function WhenBox({
               </View>
             ) : null}
           </View>
+          <View style={wide ? styles.btnRow : null}>
           <Pressable
-            style={styles.btnPerks}
+            style={[styles.btnPerks, wide && { flex: 1 }]}
             onPress={() => openExternalUrl(perks.state === 'ok' && perks.rate ? perks.rate.url : whatahotelUrl(perksId, isValidRange(dates) ? dates : defaultDates()))}
             accessibilityRole="link"
             accessibilityLabel={t('Book VIP perks rate')}
           >
             <Text style={styles.btnPerksText}>
               <Ionicons name="gift-outline" size={15} color="#FFFFFF" />{' '}
-              {perks.state === 'ok' && perks.rate
+              {perks.state === 'ok' && perks.rate && !(wide && sideBySide)
                 ? `${t('Book VIP perks rate')} · ${perksPrice(perks.rate).main}`
                 : t('Book VIP perks rate')}{' '}↗
             </Text>
           </Pressable>
-          <Pressable
+          {wide && sideBySide && url ? (
+            <Pressable onPress={() => openExternalUrl(url)} accessibilityRole="link" style={[styles.btnStd, isDark && { backgroundColor: 'transparent', borderColor: '#4ADE80' }]}>
+              <Text style={[styles.btnStdText, isDark && { color: '#4ADE80' }]} numberOfLines={1} adjustsFontSizeToFit>{`${t('Book standard rate')} · ${partnerLabel} ↗`}</Text>
+            </Pressable>
+          ) : wide ? (
+            <Pressable onPress={() => setPerksOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: perksOpen }} style={[styles.btnStd, { flexDirection: 'row', gap: 6, borderColor: isDark ? '#C2410C' : '#F3C9B0', backgroundColor: isDark ? 'transparent' : '#FFF7F1' }]}>
+              <Text style={[styles.btnStdText, { color: isDark ? '#FB923C' : '#B8400F' }]}>{perksOpen ? t('Hide details') : t('What is included')}</Text>
+              <Ionicons name={perksOpen ? 'chevron-up' : 'chevron-down'} size={15} color={isDark ? '#FB923C' : '#B8400F'} />
+            </Pressable>
+          ) : null}
+          </View>
+          {wide && !sideBySide ? null : <Pressable
             onPress={() => setPerksOpen((o) => !o)}
             hitSlop={8}
             accessibilityRole="button"
@@ -474,7 +488,7 @@ export function WhenBox({
           >
             <Text style={[styles.moreText, { color: isDark ? '#FB923C' : '#B8400F' }]}>{perksOpen ? t('Hide details') : t('What is included')}</Text>
             <Ionicons name={perksOpen ? 'chevron-up' : 'chevron-down'} size={15} color={isDark ? '#FB923C' : '#B8400F'} />
-          </Pressable>
+          </Pressable>}
           {perksOpen ? (
             <>
               <Text style={[styles.rateSub, dk?.muted]}>{t('Through our partner WhataHotel!: usually breakfast for two, a hotel credit and an upgrade if available')}</Text>
@@ -533,7 +547,7 @@ export function WhenBox({
           ) : null}
             </>
           ) : null}
-          {sideBySide && url ? (
+          {sideBySide && url && !wide ? (
             <Pressable onPress={() => openExternalUrl(url)} accessibilityRole="link" hitSlop={6} style={[styles.divided, dk?.divider]}>
               <Text style={[styles.linkText, dk?.green]}>{`${t('Book standard rate')} · ${partnerLabel} ↗`}</Text>
             </Pressable>
@@ -637,6 +651,9 @@ const styles = StyleSheet.create({
   btnPriceText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
   btnPerks: { backgroundColor: '#E8501A', borderRadius: 12, minHeight: 46, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   btnPerksText: { color: '#FFFFFF', fontWeight: '800', fontSize: 15 },
+  btnRow: { flexDirection: 'row', gap: 10 },
+  btnStd: { flex: 1, borderWidth: 1.5, borderColor: '#166534', backgroundColor: '#FFFFFF', borderRadius: 12, minHeight: 46, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  btnStdText: { color: '#166534', fontWeight: '800', fontSize: 15 },
   perksLive: { fontSize: 14, lineHeight: 20, color: '#1D1916' },
   altBtn: { borderWidth: 1, borderColor: '#16A34A', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, minHeight: 36, justifyContent: 'center' },
   altBtnText: { color: '#166534', fontWeight: '800', fontSize: 13 },

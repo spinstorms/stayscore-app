@@ -348,3 +348,4 @@ Share images are much smaller (a few hundred KB instead of up to 10 MB): hotel, 
 2026-12-10T13:24:04Z VIP perks button for 35 new Miami and Orlando hotels from WhataHotel!'s list
 2026-12-10T16:43:09Z Explore map starts at the hotel nearest your last known location straight away, instead of Ta'aktana while the GPS warms up
 2026-12-10T16:44:49Z Open Duo home: Rate Scout card sits beside the Ask StayOdds card (as on iPad) instead of across the whole screen
+2026-12-10T17:14:54Z iPad/Duo price card: VIP and standard booking buttons side by side under their boxes (approved mock-up); a lone VIP button shares its row with What is included
