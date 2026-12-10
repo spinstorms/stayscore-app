@@ -6,7 +6,7 @@ import { Text, TextInput } from '../lib/TText';
 import { airportByCode, estimateFlightMinutes } from '../lib/airports';
 import { lookupFlightRoute, normaliseFlightNumber } from '../lib/flightLookup';
 import { fetchFlightSchedule } from '../lib/flightStatus';
-import { isDemoLeg } from '../lib/demoTrip';
+import { isDemoFlight, isDemoLeg } from '../lib/demoTrip';
 import { HOME_ZONES, homeZoneLabel, legTimes, parseDurationMinutes } from '../lib/homeTime';
 import { lightImpact } from '../lib/haptics';
 import { openExternalUrl } from '../lib/api';
@@ -212,7 +212,8 @@ export default function LegEditorSheet({
   const findRoute = async (force: boolean) => {
     if (!f || !flightNo) return;
     // demo flights on the example trip: no lookups at all
-    if (isDemoLeg(f as never)) return;
+    // only while it is still the example flight: change the number or date and it's your own flight, so look it up
+    if (isDemoLeg(f as never) && isDemoFlight(f.carrier, normDate(f.date))) return;
     const userAirports = Boolean(f.fromCode && f.toCode && !guessed.current);
     if (!force && userAirports && normTime(f.departTime) && normTime(f.arriveTime)) return;
     setBusy(true);

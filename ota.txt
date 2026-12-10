@@ -351,3 +351,4 @@ Share images are much smaller (a few hundred KB instead of up to 10 MB): hotel, 
 2026-12-10T17:14:54Z iPad/Duo price card: VIP and standard booking buttons side by side under their boxes (approved mock-up); a lone VIP button shares its row with What is included
 2026-12-10T18:31:00Z Flight lookups: a "not found" is only remembered for 6 hours (was for good / 2 days), so BA800 and similar are found again after a blip
 2026-12-10T18:37:27Z Add a flight: says "found, matches your details" instead of "Couldn't find"; half-typed numbers (BA8) no longer take over; dates like Sun 13 Dec / 13/12 / Dec 13 and times like 7:25 pm work; landing time shows without a date; 8 s lookup timeout; widget never shows an impossible flight length; VIP perks Fairmont photos show the whole picture, not a strip of sky
+2026-12-10T18:57:23Z Example trip: change a flight's number or date and Find looks it up (it used to do nothing)
