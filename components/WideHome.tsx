@@ -49,7 +49,10 @@ export function useTripFlights(trips: TripCollection[]): { best: NextFlight | nu
           for (const leg of legs) {
             if (leg.mode !== 'flight' || !leg.date) continue;
             const at = new Date(`${leg.date}T${leg.departTime || '12:00'}:00`).getTime();
-            if (!Number.isFinite(at) || at < now) continue;
+            // keep a flight until 3 h after it lands, so the Home card can follow it in the air and after landing
+            // (Oliver 11 Dec on BA800: it dropped off at take-off, so the card never showed "in the air")
+            const lands = legTimes(leg, 'Europe/London').arrive?.getTime() ?? at + 4 * 3600000;
+            if (!Number.isFinite(at) || lands + 3 * 3600000 < now) continue;
             const demo = isDemoLeg(leg);
             const f = { leg, tripId: tr.id, at, demo };
             if (!byTrip[tr.id] || at < byTrip[tr.id].at) byTrip[tr.id] = f;

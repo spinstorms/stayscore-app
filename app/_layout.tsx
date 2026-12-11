@@ -10,6 +10,7 @@ import { startShareWatcher } from '../lib/bookingImportNative';
 import { watchPendingShares } from '../lib/pendingShare';
 import { scheduleDemoLiveOnce } from '../lib/demoTrip';
 import { UpdateReadyBanner } from '../components/UpdateReadyBanner';
+import TentFlightView from '../components/TentFlightView';
 import { useLanguage, t } from '../lib/i18n';
 import { useSideInsetStyle } from '../lib/layout';
 import { StayOddsProvider } from '../lib/store';
@@ -40,6 +41,8 @@ function RootLayout() {
       <StayOddsProvider>
         <StatusBar style={isDark ? 'light' : 'dark'} />
         <RootStack key={lang} />
+        {/* iPhone Duo / foldable stood up half-folded on a flight day: a live flight board on the map (Oliver 11 Dec) */}
+        {Platform.OS !== 'web' ? <TentFlightView /> : null}
         <StayOddsSplashOverlay />
         <SupportHost />
         {Platform.OS !== 'web' ? <UpdateReadyBanner /> : null}
