@@ -1140,7 +1140,13 @@ async function startStayLiveIfDue(): Promise<void> {
     try {
       const cur = JSON.parse((await AsyncStorage.getItem(LIVE_PAYLOAD_KEY)) || 'null') as LiveActivityPayload | null;
       if (!cur || cur.mode !== 'flight') return false;
-      return (cur.arriveAtMs ?? cur.targetTimestampMs) + 2 * 3600000 > now.getTime() && liveActivityRunningNow() !== false;
+      const landsAt = cur.arriveAtMs ?? cur.targetTimestampMs;
+      // landed and already away from the airport: hand over to the hotel straight away (Oliver 11 Dec)
+      if (landsAt < now.getTime()) {
+        const { hasLeftAirport } = require('./nearby') as typeof import('./nearby');
+        if (await hasLeftAirport((cur as { toCode?: string }).toCode)) return false;
+      }
+      return landsAt + 2 * 3600000 > now.getTime() && liveActivityRunningNow() !== false;
     } catch {
       return false;
     }

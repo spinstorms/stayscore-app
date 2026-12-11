@@ -378,3 +378,4 @@ Flight number example varies by airline
 2026-12-11T11:01:37Z Tent flight board in Flighty's layout: full-screen map with the whole route, glass controls on the right (map type, follow plane, close), flight pill at the top, bottom band with the profile curve edge to edge, LHR/KEF and times, big time to landing, three facts underneath
 2026-12-11T11:04:30Z Trip planner: 'What I paid' on each hotel stop, compared with today's live price (cheaper now / good price)
 2026-12-11T11:43:13Z Tent flight board now follows Flighty's layout closely: route fills the map, black fade band, thick profile curve edge to edge with LHR/KEF inside its ends and times under, time left in the middle, three facts on the bottom row (after landing: belt, local time, drive to your hotel)
+2026-12-11T11:44:06Z After landing: once you've left the airport (GPS), the Lock Screen card hands over to your hotel's check-in card and the tent board moves on to the hotel straight away

@@ -186,3 +186,16 @@ export async function noteGoodMoment(reason: string): Promise<void> {
     // never block the user's action
   }
 }
+
+/**
+ * Has the phone left the airport it landed at (more than 3 km away)? Uses a fresh fix when it can, else the last one.
+ * Oliver 11 Dec: he'd left Keflavík with the app open but the flight cards stayed on "landed" instead of the hotel.
+ */
+export async function hasLeftAirport(code: string | undefined | null): Promise<boolean> {
+  if (!code) return false;
+  const { airportByCode } = require('./airports') as typeof import('./airports');
+  const ap = airportByCode(code);
+  if (!ap) return false;
+  const here = (await getCurrentLocation().catch(() => null)) ?? (await getLastLocation());
+  return Boolean(here && distanceKm(here, { lat: ap.lat, lng: ap.lng }) > 3);
+}

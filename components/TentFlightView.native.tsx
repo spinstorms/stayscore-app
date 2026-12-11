@@ -24,6 +24,7 @@ import type { TransportLeg } from '../lib/tripExport';
 import type { Hotel } from '../lib/types';
 import { useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
 import { placesAround, whereOnTrip, fmtKm, openDirections, type AroundPlace } from '../lib/aroundYou';
+import { hasLeftAirport } from '../lib/nearby';
 
 /**
  * Tent mode flight tracker (Oliver 11 Dec, "like Flighty"): stand the iPhone Duo / a foldable up half-folded on the
@@ -140,7 +141,7 @@ function useActiveFlight(homeZone: string): Active | null {
     let on = true;
     const look = () =>
       AsyncStorage.getItem('stayodds_trip_plan_meta_v2')
-        .then((raw) => {
+        .then(async (raw) => {
           const meta: Record<string, any> = readTripMeta(raw);
           const now = Date.now();
           let best: (Active & { at: number }) | null = null;
@@ -156,6 +157,12 @@ function useActiveFlight(homeZone: string): Active | null {
               if (now < dep - 3 * 3600000 || now > arr + 2 * 3600000) continue;
               if (!best || dep < best.at) best = { leg, tripId, at: dep };
             }
+          }
+          // landed and away from the airport: the board moves on to the hotel (Around you near it) (Oliver 11 Dec)
+          if (best) {
+            const lt = legTimes(best.leg, homeZone);
+            const arr = lt.arrive?.getTime() ?? best.at + 4 * 3600000;
+            if (now > arr && (await hasLeftAirport(best.leg.toCode))) best = null;
           }
           if (on) setActive(best ? { leg: best.leg, tripId: best.tripId } : null);
         })
