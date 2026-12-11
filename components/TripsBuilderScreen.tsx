@@ -650,7 +650,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   // full: up to just under the toolbar (Import / More), counted from where the sheet really stands (above the tab bar);
   // it used to ignore that and rose under the toolbar (Oliver 11 Dec, iPhone 17 Pro Max)
   const [pageH, setPageH] = useState(0);
-  const fullH = Math.max(420, Math.round((pageH || winH) - sheetBottomGap - (Math.max(insets.top, 20) + 54)));
+  // iPad's side panel stops under the search bar and trip pills (they were hidden under it, QA 12 Dec)
+  const fullH = Math.max(
+    420,
+    Math.round((pageH || winH) - sheetBottomGap - (sidePanelW && topStackBottom ? topStackBottom + 10 : Math.max(insets.top, 20) + 54)),
+  );
   const [sheetSnap, setSheetSnap] = useState<'peek' | 'mid' | 'full'>('mid');
   const sheetHeightAnim = useRef(new Animated.Value(midH)).current;
   const sheetHeightValRef = useRef(midH);
@@ -663,7 +667,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   }, [isTabletop, sheetSnap]);
 
   useEffect(() => {
-    const target = sheetSnap === 'peek' ? peekH : sheetSnap === 'full' ? fullH : midH;
+    // never taller than full (on iPad's side panel that keeps it under the search bar and trip pills)
+    const target = sheetSnap === 'peek' ? peekH : sheetSnap === 'full' ? fullH : Math.min(midH, fullH);
     sheetHeightValRef.current = target;
     Animated.spring(sheetHeightAnim, {
       toValue: target,
@@ -706,11 +711,20 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           sheetHeightAnim.setValue(next);
         },
         onPanResponderRelease: (_, g) => {
+          // a quick flick moves one stop in its direction however short it was (iPad QA: a quick swipe didn't collapse)
+          if (Math.abs(g.vy) > 0.45) {
+            const order = [peekH, midH, fullH];
+            const start = dragStartRef.current;
+            const at = order.reduce((bi, h, i) => (Math.abs(h - start) < Math.abs(order[bi] - start) ? i : bi), 0);
+            const to = Math.max(0, Math.min(2, at + (g.vy > 0 ? -1 : 1)));
+            snapToHeight(order[to]);
+            return;
+          }
           const projected = dragStartRef.current - g.dy - g.vy * 140;
           snapToHeight(projected);
         },
       }),
-    [peekH, fullH, sheetHeightAnim, snapToHeight]
+    [peekH, midH, fullH, sheetHeightAnim, snapToHeight]
   );
 
   const cycleSheetSnap = () => {
@@ -1017,7 +1031,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     warnText: scDark ? '#FCD34D' : '#92400E',
   };
   // pulled all the way up the sheet is the page: solid, so the map's pins and labels don't ghost through the text
-  const sheetSolid = sheetSnap === 'full';
+  // solid at every height: at 97% the search bar, trip pills and Fly My Trip ghosted through (iPad QA 12 Dec)
+  const sheetSolid = true;
   const sheetBg = creamSheet
     ? isDark
       ? sheetSolid ? '#E2D7C5' : 'rgba(226,215,197,0.97)'
@@ -2991,8 +3006,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       />
 
       {/* Trip switcher: every trip, rename, new trip */}
-      <Modal visible={switcherOpen} transparent animationType="slide" onRequestClose={() => setSwitcherOpen(false)}>
-        <Pressable accessibilityRole="button" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' }} onPress={() => setSwitcherOpen(false)} />
+      <Modal visible={switcherOpen} transparent animationType="fade" onRequestClose={() => setSwitcherOpen(false)}>
+        {/* the haze covers the whole screen, round the sides of the sheet too (iPad: only a strip at the left and bottom
+            was dimmed, QA 12 Dec) */}
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} style={StyleSheet.absoluteFill} onPress={() => setSwitcherOpen(false)} />
         <View
           style={{
             backgroundColor: sc.pageBg,
@@ -3132,6 +3150,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             {/* Demo trip and demo flight: hide them, bring them back, play the flight; the board opens once the sheet has gone */}
             <DemoControls compact onBeforeBoard={() => setSwitcherOpen(false)} />
           </ScrollView>
+        </View>
         </View>
       </Modal>
       <BookingImportModal
