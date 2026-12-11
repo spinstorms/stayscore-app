@@ -5,6 +5,7 @@ import { Animated, Dimensions, PanResponder, Platform, Pressable, StyleSheet, Vi
 import { Text } from '../lib/TText';
 import type { LegTimes } from '../lib/homeTime';
 import { lightImpact } from '../lib/haptics';
+import { setFlightBoardOpen } from '../lib/flightBoard';
 
 const MODE_KEY = 'stayodds_flipclock_mode_v1';
 const POS_KEY = 'stayodds_flipclock_offset_v1';
@@ -223,6 +224,10 @@ export function FlipClock({
             </View>
           ) : null}
         </Pressable>
+        {/* the full-screen flight board (tent-mode view) on any phone */}
+        <Pressable onPress={() => { lightImpact(); setFlightBoardOpen(true); }} hitSlop={10} accessibilityRole="button" accessibilityLabel="Open the full-screen flight board" style={{ marginRight: 10 }}>
+          <Ionicons name="expand" size={16} color="#FFFFFF" />
+        </Pressable>
         <Pressable onPress={toggle} hitSlop={10} accessibilityRole="button" accessibilityLabel="Make the flight clock smaller">
           <Ionicons name="chevron-up" size={15} color="#C9BFB3" />
         </Pressable>
@@ -242,6 +247,9 @@ export function FlipClock({
         <Text style={styles.carrier} numberOfLines={1}>
           {carrier || ''}
         </Text>
+        <Pressable onPress={() => { lightImpact(); setFlightBoardOpen(true); }} hitSlop={10} accessibilityRole="button" accessibilityLabel="Open the full-screen flight board" style={{ marginRight: 8 }}>
+          <Ionicons name="expand" size={15} color="#FFFFFF" />
+        </Pressable>
         <Pressable onPress={toggle} hitSlop={10} accessibilityRole="button" accessibilityLabel="Make the flight clock smaller">
           <Ionicons name="chevron-up" size={15} color="#C9BFB3" />
         </Pressable>

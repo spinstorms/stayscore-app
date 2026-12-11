@@ -16,6 +16,7 @@ import { applyLiveTimes, useLiveFlight } from '../lib/flightStatus';
 import { lightImpact } from '../lib/haptics';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import { useFoldablePosture } from '../lib/layout';
+import { onFlightBoard, setFlightBoardOpen } from '../lib/flightBoard';
 import { computeStayOdds } from '../lib/scoring';
 import { useStayOdds } from '../lib/store';
 import { Text } from '../lib/TText';
@@ -232,7 +233,13 @@ function ProfileCurve({ progress, stage }: { progress: number; stage: 'before' |
 }
 
 export default function TentFlightView() {
-  const { isTabletop } = useFoldablePosture();
+  const fold = useFoldablePosture();
+  // tent / tabletop, and any half-open fold or a hinge folded back past flat: iPhone Duo stood up as a tent reported
+  // as "book" (landscape, hinge half open), so the board never showed (Oliver 11 Dec)
+  const halfOpen = Boolean(fold.hinge && (fold.isTabletop || fold.isBook || fold.hinge.angle > 185));
+  const [forced, setForced] = useState(false);
+  useEffect(() => onFlightBoard((o) => setForced(o)), []);
+  const isTabletop = halfOpen || forced;
   const homeZone = useHomeTimeZone();
   const active = useActiveFlight(homeZone);
   const [hidden, setHidden] = useState<string | null>(null);
@@ -240,12 +247,13 @@ export default function TentFlightView() {
     AsyncStorage.getItem(HIDDEN_KEY).then((v) => setHidden(v)).catch(() => undefined);
   }, []);
   const key = active ? `${active.leg.carrier}|${active.leg.date}` : `around|${new Date().toDateString()}`;
-  if (!isTabletop || hidden === key) return null;
+  if (!isTabletop || (hidden === key && !forced)) return null;
   if (!active) {
     return (
       <TentAroundBoard
         onAside={() => setHidden(key)}
         onHide={() => {
+          if (forced) return setFlightBoardOpen(false);
           lightImpact();
           setHidden(key);
           void AsyncStorage.setItem(HIDDEN_KEY, key).catch(() => undefined);
@@ -259,6 +267,7 @@ export default function TentFlightView() {
       homeZone={homeZone}
       onAside={() => setHidden(key)}
       onHide={() => {
+        if (forced) return setFlightBoardOpen(false);
         lightImpact();
         setHidden(key);
         void AsyncStorage.setItem(HIDDEN_KEY, key).catch(() => undefined);
