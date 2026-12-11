@@ -357,14 +357,14 @@ export function createImaging({ fflate, jpeg }) {
     const out = resample(src, cx, cy, cw, chh, w, h);
     const d = out.data;
     if (wash) {
-      // light pass: the photo melts into the pass colour towards the bottom left, where Wallet writes the hotel
-      // name in dark ink; the top and the right keep the photo clear
+      // light pass: the photo's top stays clear and it melts into the pass colour below (a little higher on the
+      // left), where Wallet writes the place and the hotel name in dark ink, so any length of name stays readable
       const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
       for (let y = 0; y < h; y++) {
         const fy = y / (h - 1 || 1);
         for (let x = 0; x < w; x++) {
           const fx = x / (w - 1 || 1);
-          const a = 0.97 * smooth((0.66 - fx) / 0.36) * (0.8 + 0.2 * fy);
+          const a = 0.96 * smooth((fy - 0.24 + 0.2 * (1 - fx)) / 0.34);
           const o = (y * w + x) * 3;
           d[o] = d[o] + (wash[0] - d[o]) * a;
           d[o + 1] = d[o + 1] + (wash[1] - d[o + 1]) * a;
