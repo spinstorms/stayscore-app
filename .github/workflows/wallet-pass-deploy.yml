@@ -1,0 +1,77 @@
+# Apple Wallet stay passes: deploys the wallet-pass Supabase Edge Function (supabase/functions/wallet-pass) and gives
+# it the pass certificate. Run by hand only: Actions > Wallet pass service > Run workflow.
+#
+# Needs these repo secrets (Settings > Secrets and variables > Actions):
+#   WALLET_PASS_P12           base64 .p12: Pass Type ID certificate pass.com.stayodds.app.stay + private key + Apple WWDR G4
+#   WALLET_PASS_P12_PASSWORD  its password
+#   SUPABASE_ACCESS_TOKEN     a Supabase personal access token (the same one uncharted-itinerary-live uses)
+# The certificate goes straight from GitHub's secrets to the function's secrets; it is never printed or written to the repo.
+# Free: Edge Functions are on the Supabase free plan; the function has no database or storage.
+name: Wallet pass service
+
+on:
+  workflow_dispatch:
+    inputs:
+      set_certificate:
+        description: "Copy WALLET_PASS_P12 and its password into the function's secrets (needed the first time and after renewing the certificate)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: wallet-pass-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: yfupehkygkkccybefuam
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Self-test with a throwaway certificate (never the real one)
+        run: |
+          npm i --no-audit --no-fund --prefix "$RUNNER_TEMP/wallet-deps" node-forge@1.4.4 fflate@0.8.4 jpeg-js@0.4.4 >/dev/null
+          WALLET_DEPS="$RUNNER_TEMP/wallet-deps/node_modules" node supabase/functions/wallet-pass/selftest.mjs "$RUNNER_TEMP/wallet-selftest"
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Check the Supabase token
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then echo "::error::Add the SUPABASE_ACCESS_TOKEN secret to this repo (same token as uncharted-itinerary-live)"; exit 1; fi
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "https://api.supabase.com/v1/projects/$PROJECT_REF/functions")
+          echo "Supabase API answered $code"
+          [ "$code" = "200" ] || { echo "::error::the token can't read this project's functions (HTTP $code)"; exit 1; }
+
+      - name: Give the function the pass certificate
+        if: ${{ github.event.inputs.set_certificate == 'true' }}
+        env:
+          WALLET_PASS_P12: ${{ secrets.WALLET_PASS_P12 }}
+          WALLET_PASS_P12_PASSWORD: ${{ secrets.WALLET_PASS_P12_PASSWORD }}
+        run: |
+          if [ -z "$WALLET_PASS_P12" ] || [ -z "$WALLET_PASS_P12_PASSWORD" ]; then echo "::error::WALLET_PASS_P12 or WALLET_PASS_P12_PASSWORD is missing"; exit 1; fi
+          # JSON built by jq from the environment, sent on stdin: the values never appear in a command line or the log
+          code=$(jq -n --arg p12 "$WALLET_PASS_P12" --arg pw "$WALLET_PASS_P12_PASSWORD" \
+              '[{name:"WALLET_PASS_P12",value:$p12},{name:"WALLET_PASS_P12_PASSWORD",value:$pw}]' \
+            | curl -s -o /dev/null -w '%{http_code}' -X POST \
+                -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
+                --data-binary @- "https://api.supabase.com/v1/projects/$PROJECT_REF/secrets")
+          echo "Supabase secrets answered $code"
+          case "$code" in 200|201|204) ;; *) echo "::error::setting the function secrets failed (HTTP $code)"; exit 1;; esac
+
+      - name: Deploy wallet-pass
+        run: supabase functions deploy wallet-pass --project-ref "$PROJECT_REF" --no-verify-jwt --use-api --yes
+
+      - name: Check the signer
+        run: |
+          sleep 5
+          body=$(curl -s "https://$PROJECT_REF.supabase.co/functions/v1/wallet-pass")
+          echo "$body" | jq '{ok, signer, passTypeIdentifier, certificateValidUntil}'
+          [ "$(echo "$body" | jq -r .ok)" = "true" ] || { echo "::error::the function is deployed but can't sign yet (see 'signer' above)"; exit 1; }
