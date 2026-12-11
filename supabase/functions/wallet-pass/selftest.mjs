@@ -1,0 +1,209 @@
+// Self-test for the wallet-pass function, with a throwaway self-signed certificate (never the real one).
+// Builds sample passes and checks pass.json, the pictures, manifest.json and the signature.
+//
+//   npm i --prefix /some/dir node-forge@1.4.4 fflate@0.8.4 jpeg-js@0.4.4
+//   WALLET_DEPS=/some/dir/node_modules node supabase/functions/wallet-pass/selftest.mjs [outDir] [photo.jpg]
+//
+// With openssl on the PATH it also verifies the signature (openssl cms -verify) and opens an AES-256 .p12 made by
+// openssl, like the ones Keychain Access exports today.
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createPassKit, createSigner, normaliseInput } from './passkit.js';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, '..', '..', '..');
+const deps = process.env.WALLET_DEPS || join(root, 'node_modules');
+const require = createRequire(join(deps, 'x.js'));
+const forge = require('node-forge');
+const fflate = require('fflate');
+const jpeg = require('jpeg-js');
+
+const out = process.argv[2] || join(tmpdir(), 'wallet-pass-selftest');
+mkdirSync(out, { recursive: true });
+let failures = 0;
+const check = (ok, what) => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`);
+  if (!ok) failures++;
+};
+
+// ---------- throwaway certificates: a fake "WWDR" CA and a Pass Type ID leaf ----------
+const pki = forge.pki;
+function makeCert({ subject, issuer, signKey, publicKey, serial, ca }) {
+  const c = pki.createCertificate();
+  c.publicKey = publicKey;
+  c.serialNumber = serial;
+  c.validity.notBefore = new Date(Date.now() - 86400000);
+  c.validity.notAfter = new Date(Date.now() + 30 * 86400000);
+  c.setSubject(subject);
+  c.setIssuer(issuer);
+  c.setExtensions(ca ? [{ name: 'basicConstraints', cA: true }, { name: 'keyUsage', keyCertSign: true, cRLSign: true }] : [{ name: 'basicConstraints', cA: false }, { name: 'keyUsage', digitalSignature: true }]);
+  c.sign(signKey, forge.md.sha256.create());
+  return c;
+}
+console.log('making throwaway keys…');
+const caKeys = pki.rsa.generateKeyPair(2048);
+const leafKeys = pki.rsa.generateKeyPair(2048);
+const caName = [{ name: 'commonName', value: 'Test Worldwide Developer Relations Certification Authority' }, { name: 'organizationName', value: 'Throwaway Test CA' }];
+const ca = makeCert({ subject: caName, issuer: caName, signKey: caKeys.privateKey, publicKey: caKeys.publicKey, serial: '01', ca: true });
+const leafName = [
+  { type: '0.9.2342.19200300.100.1.1', value: 'pass.com.stayodds.app.stay' },
+  { name: 'commonName', value: 'Pass Type ID: pass.com.stayodds.app.stay' },
+  { name: 'organizationalUnitName', value: '28FL3NRRMJ' },
+  { name: 'organizationName', value: 'Throwaway Test' },
+];
+const leaf = makeCert({ subject: leafName, issuer: caName, signKey: caKeys.privateKey, publicKey: leafKeys.publicKey, serial: '02', ca: false });
+const password = 'throwaway-test';
+const p12Der = forge.asn1.toDer(forge.pkcs12.toPkcs12Asn1(leafKeys.privateKey, [leaf, ca], password, { algorithm: '3des' })).getBytes();
+const p12B64 = forge.util.encode64(p12Der);
+writeFileSync(join(out, 'test-ca.pem'), pki.certificateToPem(ca));
+
+const signer = createSigner(forge, p12B64, password);
+check(signer.passTypeIdentifier === 'pass.com.stayodds.app.stay', `pass type id read from the certificate (${signer.passTypeIdentifier})`);
+check(signer.teamIdentifier === '28FL3NRRMJ', `team id read from the certificate (${signer.teamIdentifier})`);
+let threw = '';
+try {
+  createSigner(forge, p12B64, 'wrong');
+} catch (e) {
+  threw = e.message;
+}
+check(/could not open/.test(threw), 'wrong password gives a plain error');
+
+const hasOpenssl = (() => {
+  try {
+    execFileSync('openssl', ['version'], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+})();
+if (hasOpenssl) {
+  // a modern .p12 (AES-256-CBC, PBKDF2, SHA-256 MAC), as openssl 3 and current Keychain Access write
+  writeFileSync(join(out, 'leaf.pem'), pki.certificateToPem(leaf));
+  writeFileSync(join(out, 'leaf.key'), pki.privateKeyToPem(leafKeys.privateKey));
+  execFileSync('openssl', ['pkcs12', '-export', '-inkey', join(out, 'leaf.key'), '-in', join(out, 'leaf.pem'), '-certfile', join(out, 'test-ca.pem'), '-out', join(out, 'modern.p12'), '-passout', `pass:${password}`, '-keypbe', 'AES-256-CBC', '-certpbe', 'AES-256-CBC', '-macalg', 'sha256'], { stdio: 'ignore' });
+  let ok = false;
+  try {
+    const s2 = createSigner(forge, readFileSync(join(out, 'modern.p12')).toString('base64'), password);
+    ok = s2.passTypeIdentifier === 'pass.com.stayodds.app.stay';
+  } catch (e) {
+    console.log('   ', e.message);
+  }
+  check(ok, 'opens an AES-256 / SHA-256 .p12 made by openssl');
+}
+
+// ---------- sample pictures ----------
+let photoBytes;
+if (process.argv[3] && existsSync(process.argv[3])) photoBytes = readFileSync(process.argv[3]);
+else {
+  const w = 1600, h = 1067;
+  const data = Buffer.alloc(w * h * 4);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const o = (y * w + x) * 4;
+      data[o] = 40 + (180 * x) / w;
+      data[o + 1] = 90 + (120 * y) / h;
+      data[o + 2] = 160;
+      data[o + 3] = 255;
+    }
+  photoBytes = jpeg.encode({ data, width: w, height: h }, 85).data;
+}
+const logoPath = join(root, 'assets/brand-logos/aman.png');
+const logoBytes = existsSync(logoPath) ? readFileSync(logoPath) : null;
+
+const kit = createPassKit({ forge, fflate, jpeg });
+
+const base = {
+  hotelId: 'amandari',
+  hotelName: 'Amandari',
+  location: 'Ubud',
+  country: 'Indonesia',
+  lat: -8.4983,
+  lng: 115.2459,
+  timeZone: 'Asia/Makassar',
+  checkIn: '2027-03-10',
+  checkOut: '2027-03-13',
+  stayOdds: 92,
+  tripName: 'Bali 2027',
+  bookingRef: 'AMN-48213',
+};
+
+const bad = normaliseInput({ ...base, checkOut: '2027-03-09' });
+check(!bad.ok, 'refuses check-out before check-in');
+check(!normaliseInput({ ...base, hotelName: '' }).ok, 'refuses a missing hotel name');
+check(normaliseInput({ ...base, photoUrl: 'http://x/y.jpg' }).stay.photoUrl === '', 'drops a non-https photo link');
+check(normaliseInput({ ...base, logoPath: '/../../etc/passwd' }).stay.logoPath === '', 'drops a logo path outside stayodds.com logos');
+
+const REQUIRED = ['formatVersion', 'passTypeIdentifier', 'teamIdentifier', 'serialNumber', 'organizationName', 'description'];
+const W3C = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/;
+
+async function run(name, input, pics) {
+  const n = normaliseInput(input);
+  check(n.ok, `${name}: input accepted`);
+  const t0 = Date.now();
+  const res = await kit.build(n.stay, { signer, ...pics });
+  console.log(`     built in ${Date.now() - t0} ms, ${res.pkpass.length} bytes, strip=${res.hasStrip} hotelLogo=${res.hasHotelLogo}`);
+  const file = join(out, `${name}.pkpass`);
+  writeFileSync(file, res.pkpass);
+  const dir = join(out, name);
+  mkdirSync(dir, { recursive: true });
+  const unz = fflate.unzipSync(res.pkpass);
+  for (const [k, v] of Object.entries(unz)) writeFileSync(join(dir, k), v);
+  const pass = JSON.parse(Buffer.from(unz['pass.json']).toString('utf8'));
+  check(REQUIRED.every((k) => pass[k] !== undefined && pass[k] !== ''), `${name}: pass.json has the required keys`);
+  check(pass.formatVersion === 1 && pass.teamIdentifier === '28FL3NRRMJ' && pass.passTypeIdentifier === 'pass.com.stayodds.app.stay', `${name}: ids`);
+  check(W3C.test(pass.relevantDate) && W3C.test(pass.expirationDate), `${name}: W3C dates (${pass.relevantDate})`);
+  check(pass.relevantDate === '2027-03-10T15:00:00+08:00', `${name}: check-in 15:00 hotel time in Bali`);
+  const keys = [];
+  for (const area of ['headerFields', 'primaryFields', 'secondaryFields', 'auxiliaryFields', 'backFields']) for (const f of pass.eventTicket[area] || []) keys.push(f.key);
+  check(new Set(keys).size === keys.length, `${name}: field keys are unique`);
+  check(pass.eventTicket.headerFields.length <= 3 && pass.eventTicket.primaryFields.length <= 2, `${name}: field counts within Wallet limits`);
+  const manifest = JSON.parse(Buffer.from(unz['manifest.json']).toString('utf8'));
+  const crypto = await import('node:crypto');
+  const listed = Object.keys(manifest).sort();
+  const present = Object.keys(unz).filter((k) => k !== 'manifest.json' && k !== 'signature').sort();
+  check(JSON.stringify(listed) === JSON.stringify(present), `${name}: manifest lists every file`);
+  check(present.every((k) => crypto.createHash('sha1').update(unz[k]).digest('hex') === manifest[k]), `${name}: manifest SHA-1s match`);
+  check(['icon.png', 'icon@2x.png', 'logo.png', 'logo@2x.png', 'logo@3x.png', 'pass.json'].every((k) => unz[k]), `${name}: icon and logo present`);
+  for (const k of present.filter((x) => x.endsWith('.png'))) {
+    const img = kit.imaging.decodePNG(unz[k]);
+    if (!img) check(false, `${name}: ${k} decodes`);
+    else if (k.startsWith('strip')) {
+      const s = k.includes('@3x') ? 3 : k.includes('@2x') ? 2 : 1;
+      check(img.width === 375 * s && img.height === 98 * s, `${name}: ${k} is ${img.width}x${img.height}`);
+    } else if (k.startsWith('logo')) {
+      const s = k.includes('@3x') ? 3 : k.includes('@2x') ? 2 : 1;
+      check(img.width <= 160 * s && img.height <= 50 * s, `${name}: ${k} fits 160x50 pt (${img.width}x${img.height})`);
+    }
+  }
+  if (hasOpenssl) {
+    let ok = false;
+    try {
+      execFileSync('openssl', ['cms', '-verify', '-binary', '-inform', 'DER', '-in', join(dir, 'signature'), '-content', join(dir, 'manifest.json'), '-CAfile', join(out, 'test-ca.pem'), '-purpose', 'any', '-out', join(dir, 'verified.out')], { stdio: 'pipe' });
+      ok = true;
+    } catch (e) {
+      console.log('   ', String(e.stderr || e.message).slice(0, 300));
+    }
+    check(ok, `${name}: signature verifies against manifest.json (openssl cms)`);
+    let tampered = false;
+    try {
+      writeFileSync(join(dir, 'manifest.tampered'), Buffer.concat([Buffer.from(unz['manifest.json']), Buffer.from(' ')]));
+      execFileSync('openssl', ['cms', '-verify', '-binary', '-inform', 'DER', '-in', join(dir, 'signature'), '-content', join(dir, 'manifest.tampered'), '-CAfile', join(out, 'test-ca.pem'), '-purpose', 'any', '-out', join(dir, 'x.out')], { stdio: 'pipe' });
+    } catch {
+      tampered = true;
+    }
+    check(tampered, `${name}: a changed manifest fails verification`);
+  }
+  return pass;
+}
+
+await run('photo-and-hotel-logo', base, { photoBytes, logoBytes });
+await run('photo-no-logo', { ...base, bookingRef: '' }, { photoBytes, logoBytes: null });
+await run('coral-no-photo', { ...base, stayOdds: null, hotelId: '' }, { photoBytes: null, logoBytes: null });
+
+console.log(failures ? `\n${failures} check(s) FAILED` : '\nall checks passed');
+console.log(`passes and their unpacked files: ${out}`);
+process.exit(failures ? 1 : 0);

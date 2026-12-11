@@ -655,6 +655,160 @@ struct NearMeComplication: Widget {
   }
 }
 
+// MARK: - 5. Taxi card (1.3.5): one tap to the hotel in the local language, ready for the driver
+
+/// The few taxi-card fields the complication needs from the iPhone's `watchExtras` (full model in StayOddsWatchApp.swift)
+private struct TaxiExtrasEnvelope: Decodable {
+  struct Stay: Decodable {
+    let hotelId: String
+    var localName: String? = nil
+  }
+  struct Extras: Decodable {
+    var stays: [Stay]? = nil
+  }
+  let watchExtras: Extras?
+}
+
+/// Tonight's stay (same rule as the Watch app's WatchStay.current) and its local-script name
+private enum TaxiStay {
+  static let iso: DateFormatter = {
+    let f = DateFormatter()
+    f.calendar = Calendar(identifier: .gregorian)
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.dateFormat = "yyyy-MM-dd"
+    return f
+  }()
+
+  static func current(_ s: StayOddsWidgetSnapshot?, at now: Date) -> WidgetTripStop? {
+    guard let t = s?.upcomingTrip, t.id != "trip_showcase_asia_maldives", !t.stops.isEmpty else { return nil }
+    let today = iso.string(from: now)
+    let cal = Calendar(identifier: .gregorian)
+    if let tonight = t.stops.first(where: { st in
+      guard let i = st.checkInISO, let d = iso.date(from: i), let o = cal.date(byAdding: .day, value: max(1, st.nights), to: d) else { return false }
+      return i <= today && today < iso.string(from: o)
+    }) { return tonight }
+    return t.stops.first(where: { ($0.checkInISO ?? "") > today }) ?? t.stops.first
+  }
+
+  /// true on a day you're staying at (or arriving at) one of the trip's hotels
+  static func onTrip(_ s: StayOddsWidgetSnapshot?, at now: Date) -> Bool {
+    guard let st = current(s, at: now), let i = st.checkInISO, let d = iso.date(from: i),
+          let o = Calendar(identifier: .gregorian).date(byAdding: .day, value: max(1, st.nights), to: d) else { return false }
+    let today = iso.string(from: now)
+    return i <= today && today <= iso.string(from: o)
+  }
+
+  static func localName(for id: String?) -> String? {
+    guard let id, let raw = UserDefaults(suiteName: stayOddsAppGroup)?.string(forKey: stayOddsSnapshotKey),
+          let data = raw.data(using: .utf8),
+          let env = try? JSONDecoder().decode(TaxiExtrasEnvelope.self, from: data) else { return nil }
+    return env.watchExtras?.stays?.first { $0.hotelId == id }?.localName.flatMap { $0.isEmpty ? nil : $0 }
+  }
+}
+
+struct TaxiEntry: TimelineEntry {
+  let date: Date
+  let stop: WidgetTripStop?
+  let localName: String?
+  let relevance: TimelineEntryRelevance?
+}
+
+struct TaxiProvider: TimelineProvider {
+  func placeholder(in context: Context) -> TaxiEntry {
+    TaxiEntry(date: Date(), stop: nil, localName: nil, relevance: nil)
+  }
+
+  private func entry(at date: Date, snap: StayOddsWidgetSnapshot?) -> TaxiEntry {
+    let stop = TaxiStay.current(snap, at: date)
+    // Smart Stack: high on the days you're at (or arriving at) a hotel, out of the way otherwise
+    let score: Float = stop == nil ? 0 : (TaxiStay.onTrip(snap, at: date) ? 60 : 5)
+    return TaxiEntry(date: date, stop: stop, localName: TaxiStay.localName(for: stop?.id), relevance: TimelineEntryRelevance(score: score))
+  }
+
+  func getSnapshot(in context: Context, completion: @escaping (TaxiEntry) -> Void) {
+    completion(entry(at: Date(), snap: SnapshotStore.loadIfSynced()))
+  }
+
+  func getTimeline(in context: Context, completion: @escaping (Timeline<TaxiEntry>) -> Void) {
+    let snap = SnapshotStore.loadIfSynced()
+    let now = Date()
+    var entries = [entry(at: now, snap: snap)]
+    // the hotel changes at midnight on a moving day
+    if let midnight = Calendar.current.nextDate(after: now, matching: DateComponents(hour: 0, minute: 1), matchingPolicy: .nextTime) {
+      entries.append(entry(at: midnight, snap: snap))
+    }
+    completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(6 * 3600))))
+  }
+}
+
+struct TaxiComplicationView: View {
+  @Environment(\.widgetFamily) var family
+  @Environment(\.showsWidgetContainerBackground) private var onCard
+  let entry: TaxiEntry
+
+  var body: some View {
+    let stop = entry.stop
+    switch family {
+    case .accessoryRectangular:
+      // in the Smart Stack it is a small white taxi card; on a face it takes the face's colours
+      let ink: Color = onCard ? .black : .primary
+      VStack(alignment: .leading, spacing: 1) {
+        HStack(spacing: 4) {
+          Image(systemName: "car.fill").font(.system(size: 10, weight: .bold))
+          Text("TAXI CARD").font(.system(size: 10.5, weight: .heavy))
+          Spacer(minLength: 2)
+          if let key = stop?.logoKey, let logo = WatchPhotos.logo(key) {
+            let aspect = logo.size.height > 0 ? max(0.2, logo.size.width / logo.size.height) : 3
+            let w = min(11 * aspect, 44)
+            Image(uiImage: logo).renderingMode(.template).resizable().scaledToFit()
+              .frame(width: w, height: w / aspect)
+              .foregroundStyle(ink.opacity(0.8))
+          }
+        }
+        .foregroundStyle(onCard ? Color(red: 0.898, green: 0.325, blue: 0.180) : orange)
+        Text(entry.localName ?? stop?.name ?? "Your hotel")
+          .font(.system(size: 16, weight: .heavy))
+          .foregroundStyle(ink)
+          .lineLimit(1)
+          .minimumScaleFactor(0.6)
+        Text(stop.map { entry.localName != nil ? $0.name : $0.location } ?? "Add a trip on iPhone")
+          .font(.system(size: 11, weight: .semibold))
+          .foregroundStyle(onCard ? Color.black.opacity(0.6) : .secondary)
+          .lineLimit(1)
+      }
+    case .accessoryInline:
+      Label(stop.map { "Taxi to \($0.name)" } ?? "Taxi card", systemImage: "car.fill")
+    case .accessoryCorner:
+      Image(systemName: "car.fill")
+        .font(.system(size: 20, weight: .bold))
+        .widgetLabel(stop?.name ?? "Taxi card")
+    default:
+      ZStack {
+        AccessoryWidgetBackground()
+        VStack(spacing: 0) {
+          Image(systemName: "car.fill").font(.system(size: 16, weight: .bold))
+          Text("TAXI").font(.system(size: 8, weight: .heavy))
+        }
+      }
+      .widgetLabel(stop?.name ?? "Taxi card")
+    }
+  }
+}
+
+struct TaxiCardComplication: Widget {
+  let kind = "StayOddsWatchTaxiCard"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: TaxiProvider()) { entry in
+      TaxiComplicationView(entry: entry)
+        .widgetURL(URL(string: "stayodds-watch://taxi"))
+        .containerBackground(for: .widget) { Color.white }
+    }
+    .configurationDisplayName("Taxi card")
+    .description("Show your hotel to a taxi driver in the local language, in one tap.")
+    .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
+  }
+}
+
 @main
 struct StayOddsWatchWidgetsBundle: WidgetBundle {
   var body: some Widget {
@@ -662,5 +816,6 @@ struct StayOddsWatchWidgetsBundle: WidgetBundle {
     HotelScoreComplication()
     NextLegComplication()
     NearMeComplication()
+    TaxiCardComplication()
   }
 }

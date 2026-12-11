@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { localHotelName, localLangFor, type LocalName } from '../lib/travelExtras';
+import { t } from '../lib/i18n';
 import { Text } from '../lib/TText';
 import { isTranslateAvailable, translateMany } from '../lib/translate';
 import type { Hotel } from '../lib/types';
@@ -65,7 +66,7 @@ export function TaxiCard({ hotel, onClose }: { hotel: Hotel; onClose: () => void
             {tx?.head ?? (lang === 'th' ? 'กรุณาไปส่งที่' : 'Please take me to')}
           </Text>
         </View>
-        {local === undefined ? <Text style={{ color: '#8A8178', fontSize: 20 }}>Finding the local name…</Text> : null}
+        {local === undefined ? <Text style={{ color: '#8A8178', fontSize: 20 }}>{t('Finding the local name…')}</Text> : null}
         <View style={{ flex: 1, justifyContent: 'center', gap: 14, flexDirection: wide && local?.address ? 'row' : 'column', alignItems: wide ? 'center' : 'stretch' }}>
           <Text style={{ flex: wide && local?.address ? 1 : undefined, color: '#000000', fontSize: headSize, fontWeight: '900', lineHeight: Math.round(headSize * 1.25) }} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.4}>
             {localName ?? name}
@@ -85,7 +86,7 @@ export function TaxiCard({ hotel, onClose }: { hotel: Hotel; onClose: () => void
           {tx?.name && !local?.name ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Ionicons name="language" size={15} color="#8A8178" />
-              <Text style={{ color: '#8A8178', fontSize: 13, fontWeight: '600' }}>Translated on this phone</Text>
+              <Text style={{ color: '#8A8178', fontSize: 13, fontWeight: '600' }}>{t('Translated on this phone')}</Text>
             </View>
           ) : null}
         </View>
@@ -97,7 +98,7 @@ export function TaxiCard({ hotel, onClose }: { hotel: Hotel; onClose: () => void
         onPress={onClose}
         hitSlop={10}
         accessibilityRole="button"
-        accessibilityLabel="Close the taxi card"
+        accessibilityLabel={t('Close the taxi card')}
         style={{ position: 'absolute', top: insets.top + 10, left: insets.left + 10, width: 48, height: 48, borderRadius: 24, backgroundColor: '#F1ECE4', alignItems: 'center', justifyContent: 'center' }}
       >
         <Ionicons name="close" size={24} color="#1B1A17" />

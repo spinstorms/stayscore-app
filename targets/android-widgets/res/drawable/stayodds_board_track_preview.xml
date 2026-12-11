@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the Flight board widget's arc in the widget picker preview (the real one is drawn in code with the plane on it) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="300dp"
+  android:height="26dp"
+  android:viewportWidth="300"
+  android:viewportHeight="26">
+  <path
+    android:pathData="M4,23 Q150,-12 296,23"
+    android:strokeColor="#47FFFFFF"
+    android:strokeWidth="2.5"
+    android:strokeLineCap="round" />
+  <path
+    android:pathData="M4,23 Q62,9 120,6"
+    android:strokeColor="#FF34C76F"
+    android:strokeWidth="3"
+    android:strokeLineCap="round" />
+  <path
+    android:fillColor="#FFFFFFFF"
+    android:pathData="M120,6 m-9,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0" />
+</vector>

@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { t } from '../lib/i18n';
 import { Text } from '../lib/TText';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { bookedDropLine, dayLabel, markDropSeen, setBookedWatch, syncBookedWatches, useBookedStays, usePriceWatches, watchKey } from '../lib/priceWatch';
@@ -60,7 +61,7 @@ export function PriceDropCards({ hotels, trips = [], onOpenHotel }: { hotels: Ho
               <View style={styles.body}>
                 <View style={styles.kickerRow}>
                   <Ionicons name="trending-down" size={15} color="#15803D" />
-                  <Text style={styles.kicker}>YOUR BOOKING · SAVE {sym}{line.saved.toLocaleString('en-GB')}</Text>
+                  <Text style={styles.kicker}>{t('YOUR BOOKING · SAVE {amount}', { amount: `${sym}${line.saved.toLocaleString('en-GB')}` })}</Text>
                 </View>
                 <BrandPlate brand={h?.brand} hotelId={h?.id} height={22} maxWidth={96} style={{ marginBottom: 4 }} />
                 <Text style={styles.headline} numberOfLines={3}>
@@ -82,13 +83,13 @@ export function PriceDropCards({ hotels, trips = [], onOpenHotel }: { hotels: Ho
                   </View>
                 ) : null}
                 <Text style={styles.dates}>
-                  {shortDate(w.checkIn)} to {shortDate(w.checkOut)} · same dates, all-in
+                  {t('{from} to {to} · same dates, all-in', { from: shortDate(w.checkIn), to: shortDate(w.checkOut) })}
                 </Text>
                 <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setBookedWatch(watchKey(w), false)} style={{ alignSelf: 'flex-start', marginTop: 6 }}>
-                  <Text style={styles.stop}>Stop watching this stay</Text>
+                  <Text style={styles.stop}>{t('Stop watching this stay')}</Text>
                 </Pressable>
               </View>
-              <Pressable accessibilityRole="button" hitSlop={10} onPress={() => markDropSeen(watchKey(w))} accessibilityLabel="Dismiss" style={styles.close}>
+              <Pressable accessibilityRole="button" hitSlop={10} onPress={() => markDropSeen(watchKey(w))} accessibilityLabel={t('Dismiss')} style={styles.close}>
                 <Ionicons name="close" size={18} color="#3F5D49" />
               </Pressable>
             </Pressable>
@@ -104,13 +105,13 @@ export function PriceDropCards({ hotels, trips = [], onOpenHotel }: { hotels: Ho
               if (h) onOpenHotel(h);
             }}
             accessibilityRole="button"
-            accessibilityLabel={`Price drop at ${w.hotelName}: ${sym}${w.dropFrom} down to ${sym}${w.lastTotal}`}
+            accessibilityLabel={t('Price drop at {hotel}: {from} down to {to}', { hotel: w.hotelName, from: `${sym}${w.dropFrom}`, to: `${sym}${w.lastTotal}` })}
           >
             {src ? <Image source={src} style={styles.photo} contentFit="cover" cachePolicy="memory-disk" /> : <View style={styles.photo} />}
             <View style={styles.body}>
               <View style={styles.kickerRow}>
                 <Ionicons name="trending-down" size={15} color="#15803D" />
-                <Text style={styles.kicker}>PRICE DROP · SAVE {sym}{saved.toLocaleString('en-GB')}</Text>
+                <Text style={styles.kicker}>{t('PRICE DROP · SAVE {amount}', { amount: `${sym}${saved.toLocaleString('en-GB')}` })}</Text>
               </View>
               <BrandPlate brand={h?.brand} hotelId={h?.id} height={22} maxWidth={96} style={{ marginBottom: 4 }} />
               <Text style={styles.name} numberOfLines={2}>
@@ -126,10 +127,12 @@ export function PriceDropCards({ hotels, trips = [], onOpenHotel }: { hotels: Ho
                 {w.lastTotal.toLocaleString('en-GB')}
               </Text>
               <Text style={styles.dates}>
-                {shortDate(w.checkIn)} to {shortDate(w.checkOut)} · all-in, {w.adults} adult{w.adults === 1 ? '' : 's'}
+                {w.adults === 1
+                  ? t('{from} to {to} · all-in, 1 adult', { from: shortDate(w.checkIn), to: shortDate(w.checkOut) })
+                  : t('{from} to {to} · all-in, {n} adults', { from: shortDate(w.checkIn), to: shortDate(w.checkOut), n: w.adults })}
               </Text>
             </View>
-            <Pressable accessibilityRole="button" hitSlop={10} onPress={() => markDropSeen(watchKey(w))} accessibilityLabel="Dismiss" style={styles.close}>
+            <Pressable accessibilityRole="button" hitSlop={10} onPress={() => markDropSeen(watchKey(w))} accessibilityLabel={t('Dismiss')} style={styles.close}>
               <Ionicons name="close" size={18} color="#3F5D49" />
             </Pressable>
           </Pressable>
@@ -161,10 +164,10 @@ function BookedWatchRow({
         {src ? <Image source={src} style={styles.watchThumb} contentFit="cover" cachePolicy="memory-disk" /> : null}
         <View style={{ flex: 1 }}>
           <Text style={styles.watchTitle} numberOfLines={1}>
-            {on ? (on === 1 ? 'Watching your booked stay' : `Watching ${on} booked stays`) : 'Price watch is off'}
+            {on ? (on === 1 ? t('Watching your booked stay') : t('Watching {n} booked stays', { n: on })) : t('Price watch is off')}
           </Text>
           <Text style={styles.watchSub} numberOfLines={2}>
-            {on ? "We'll tell you if the same dates get cheaper than you paid" : 'Turn it on to hear when a stay gets cheaper'}
+            {on ? t("We'll tell you if the same dates get cheaper than you paid") : t('Turn it on to hear when a stay gets cheaper')}
           </Text>
         </View>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color="#3F5D49" />
@@ -178,11 +181,10 @@ function BookedWatchRow({
                   {b.hotelName}
                 </Text>
                 <Text style={styles.watchSub} numberOfLines={1}>
-                  {dayLabel(b.checkIn)} · paid {getCurrencySymbol(b.currency)}
-                  {b.paid.toLocaleString('en-GB')}
+                  {dayLabel(b.checkIn)} · {t('paid {amount}', { amount: `${getCurrencySymbol(b.currency)}${b.paid.toLocaleString('en-GB')}` })}
                 </Text>
               </View>
-              <Switch value={!b.off} onValueChange={(v) => void setBookedWatch(b.key, v)} trackColor={{ true: '#15803D', false: '#CBD5CF' }} accessibilityLabel={`Watch the price of ${b.hotelName}`} />
+              <Switch value={!b.off} onValueChange={(v) => void setBookedWatch(b.key, v)} trackColor={{ true: '#15803D', false: '#CBD5CF' }} accessibilityLabel={t('Watch the price of {hotel}', { hotel: b.hotelName })} />
             </View>
           ))
         : null}

@@ -52,7 +52,9 @@ class StayOddsWidgetBridgeModule : Module() {
         "com.stayodds.app.widgets.ShortlistWatchlistWidgetProvider",
         "com.stayodds.app.widgets.LatestFilmedWidgetProvider",
         "com.stayodds.app.widgets.NearMeWidgetProvider",
-        "com.stayodds.app.widgets.DriveHotelWidgetProvider"
+        "com.stayodds.app.widgets.DriveHotelWidgetProvider",
+        // 1.3.5 Flight board widget
+        "com.stayodds.app.widgets.FlightBoardWidgetProvider"
       )
       for (className in providers) {
         try {

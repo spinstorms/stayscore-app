@@ -1,9 +1,10 @@
 import { BRAND } from './brand';
+import { buildWatchExtras } from './watchExtras';
 import { flagForCountry, flagForRegion } from './regionFlags';
 import { autoLiveEnabled } from './liveSettings';
 import { baseHotelId, orderedStopIds } from './tripExport';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { BRAND_LOGO_ASSETS, CARD_PHOTO_ASSETS } from './bundledMedia';
 import { HOTEL_LOGO_ASSETS, type InlineLogo } from './hotelLogos';
 import { flightLogoKeys } from './aircraft';
@@ -15,6 +16,7 @@ import { computeStayOdds, getVerifiedAwards } from './scoring';
 import type { TripCollection } from './store';
 import { getHomeTimeZone, legTimes } from './homeTime';
 import type { Hotel, VideoItem } from './types';
+import type { WidgetFlightBoard } from './flightBoardWidget';
 
 export const APP_GROUP_ID = 'group.com.stayodds.app';
 export const WIDGET_SNAPSHOT_KEY = 'stayodds_widget_snapshot_v1';
@@ -154,6 +156,8 @@ export interface StayOddsWidgetSnapshot {
   nearby?: WidgetHotelSnapshot[];
   /** every trip of the user's own, soonest first, for flipping between trips on widgets and the Watch (1.2.1+) */
   trips?: WidgetTripSnapshot[];
+  /** the next or current flight for the Flight board widget (1.3.5+, lib/flightBoardWidget.ts) */
+  flightBoard?: WidgetFlightBoard | null;
 }
 
 /** Same key the Trip Planner saves its plan under (components/TripsBuilderScreen.tsx). */
@@ -829,6 +833,31 @@ export function hotelBrief(id?: string): { name: string; logoKey?: string; stayO
 export function resyncWidgetsAndWatch(): void {
   if (lastArgs) void syncWidgetsAndWatch(lastArgs);
 }
+
+let flightBoardWatching = false;
+/**
+ * The Flight board widget's flight. Loaded lazily (flightBoardWidget -> demoTrip -> widgetSync is a cycle). The first
+ * call also re-syncs when the flight demo changes stage and when the app comes back to the front, so new live times,
+ * gate and belt reach the widget.
+ */
+async function flightBoardFor(snapshot: StayOddsWidgetSnapshot): Promise<WidgetFlightBoard | null> {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const fb = require('./flightBoardWidget') as typeof import('./flightBoardWidget');
+    if (!flightBoardWatching) {
+      flightBoardWatching = true;
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      (require('./demoTrip') as typeof import('./demoTrip')).onDemoLiveChange(() => resyncWidgetsAndWatch());
+      AppState.addEventListener('change', (st) => {
+        if (st === 'active') resyncWidgetsAndWatch();
+      });
+    }
+    const withPhoto = new Set<string>([...(snapshot.upcomingTrip?.stops ?? []).map((s) => s.id), ...snapshot.shortlist.map((h) => h.id)]);
+    return await fb.buildFlightBoard(hotelBrief, (id) => (id && withPhoto.has(id) ? widgetImageKey(id) : undefined));
+  } catch {
+    return null;
+  }
+}
 let spotlightIndexedCount = 0;
 let catalogSaved = false;
 
@@ -930,6 +959,15 @@ export async function syncWidgetsAndWatch(args: {
     const here = await getLastLocation();
     if (here) {
       snapshot.nearby = findNearby(args.hotels, here, 5).map((n) => hotelSnapshot(n.hotel));
+    }
+    // 1.3.5 Flight board widget: the next or current flight with live times, gate, belt and the hotel it goes to
+    snapshot.flightBoard = await flightBoardFor(snapshot);
+    // the Watch's taxi card and bedside clock: tonight's hotel in the local script, its time zone and tomorrow's weather
+    try {
+      const watchExtras = await buildWatchExtras(snapshot.upcomingTrip);
+      if (watchExtras) (snapshot as StayOddsWidgetSnapshot & { watchExtras?: unknown }).watchExtras = watchExtras;
+    } catch {
+      // the Watch fetches what it lacks itself
     }
     const json = JSON.stringify(snapshot);
     const hash = JSON.stringify({ ...snapshot, updatedAt: 0 });

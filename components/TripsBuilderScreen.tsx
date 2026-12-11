@@ -58,6 +58,7 @@ import { bookingComSearchUrl, datedBookingUrl, exactDatesKey, isOwnSiteUrl } fro
 import { LivePriceBreakdown } from './LivePriceBreakdown';
 import { type Airport, airportByCode, airportsInText, homeAirportGuess, nearestAirport } from '../lib/airports';
 import { PaidVsLive } from './PaidVsLive';
+import { WalletPassButton } from './WalletPassButton';
 import FlightTimesStrip from './FlightTimesStrip';
 import LegEditorSheet, { type LegEditorSeed } from './LegEditorSheet';
 import SwipeToDelete from './SwipeToDelete';
@@ -78,6 +79,7 @@ import { onShareReceived, takeSharedPayload } from '../lib/bookingImportNative';
 import { TripRouteMap } from './TripRouteMap';
 import { TripShareCardModal } from './TripShareCardModal';
 import { SharePlayTripBar } from './SharePlayTripBar';
+import { TripRecapButton } from './TripRecap';
 import { dkTone } from '../lib/appearance';
 import { privateRef, privateText, usePrivacyFold } from '../lib/privacyFold';
 import { Private } from './Private';
@@ -1889,6 +1891,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   </View>
                 </Pressable>
 
+                {/* 1.3.5: the stay as an Apple Wallet pass (iPhone builds with the Wallet module, dated stays only) */}
+                <WalletPassButton style={{ marginTop: 10, marginLeft: 12 }} stay={{ hotel: h, checkIn: item.checkIn, checkOut: item.checkOut, tripName: activeTrip.name }} />
+
                 {/* Nights stepper + Reorder + Remove */}
                 <View style={[styles.stopControls, { borderTopColor: sc.cardBorder }]}>
                   <View style={[styles.stepper, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}>
@@ -2125,6 +2130,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     return (
       <>
         <SharePlayTripBar trip={activeTrip} cream={creamSheet} />
+        <TripRecapButton trip={activeTrip} meta={activeMeta} schedule={schedule} />
         {embedded && hasGeoStops ? (
           <TripRouteMap
             stops={orderedStopHotels}

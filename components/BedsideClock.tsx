@@ -7,6 +7,7 @@ import { formatInZone } from '../lib/airports';
 import { isAlarmAvailable, setWakeAlarm } from '../lib/alarm';
 import { lightImpact } from '../lib/haptics';
 import { tomorrowWeather, weatherWords, type Tomorrow } from '../lib/travelExtras';
+import { getLanguage, t } from '../lib/i18n';
 import { Text } from '../lib/TText';
 import type { Hotel } from '../lib/types';
 import { BrandPlate } from './BrandPlate';
@@ -46,7 +47,7 @@ export function BedsideClock({ hotel, zone, checkoutTomorrow, onClose }: { hotel
   const w = weatherWords(tm?.code ?? null);
 
   return (
-    <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close the bedside clock" style={[StyleSheet.absoluteFill, { backgroundColor: '#000000', zIndex: 50, alignItems: 'center', justifyContent: 'center', paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+    <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Close the bedside clock')} style={[StyleSheet.absoluteFill, { backgroundColor: '#000000', zIndex: 50, alignItems: 'center', justifyContent: 'center', paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <Text style={{ color: WARM, fontSize: clockSize, fontWeight: '200', fontVariant: ['tabular-nums'], letterSpacing: -2, opacity: 0.9 }} numberOfLines={1} adjustsFontSizeToFit>
         {time}
       </Text>
@@ -56,21 +57,21 @@ export function BedsideClock({ hotel, zone, checkoutTomorrow, onClose }: { hotel
           <View style={styles.item}>
             <Ionicons name="sunny-outline" size={24} color={DIM} />
             <Text style={styles.big}>{tm.sunrise}</Text>
-            <Text style={styles.small}>Sunrise</Text>
+            <Text style={styles.small}>{t('Sunrise')}</Text>
           </View>
         ) : null}
         {tm?.maxC != null ? (
           <View style={styles.item}>
             <Ionicons name={`${w.icon}-outline` as never} size={24} color={DIM} />
             <Text style={styles.big}>{tm.minC != null ? `${showTemp(tm.maxC, false)} / ${showTemp(tm.minC)}` : showTemp(tm.maxC)}</Text>
-            <Text style={styles.small}>{`Tomorrow${w.label ? `, ${w.label.toLowerCase()}` : ''}${tm.rainPct != null && tm.rainPct >= 40 ? `, ${tm.rainPct}% rain` : ''}`}</Text>
+            <Text style={styles.small}>{`${t('Tomorrow')}${w.label ? `, ${getLanguage() === 'de' ? w.label : w.label.toLowerCase()}` : ''}${tm.rainPct != null && tm.rainPct >= 40 ? `, ${t('{pct}% rain', { pct: tm.rainPct })}` : ''}`}</Text>
           </View>
         ) : null}
         {checkoutTomorrow ? (
           <View style={styles.item}>
             <Ionicons name="key-outline" size={24} color={DIM} />
             <Text style={styles.big}>{checkoutTomorrow}</Text>
-            <Text style={styles.small}>Checkout tomorrow</Text>
+            <Text style={styles.small}>{t('Checkout tomorrow')}</Text>
           </View>
         ) : null}
       </View>
@@ -112,7 +113,7 @@ function WakeAlarm({ zone, hotelName }: { zone: string; hotelName: string }) {
       setDone(hhmm);
       setOpen(false);
     } else {
-      setErr(r.reason === 'denied' ? 'Alarms are switched off for StayOdds in Settings' : r.reason === 'noclock' ? 'No clock app on this phone can take the alarm' : "The alarm couldn't be set. Please try again");
+      setErr(r.reason === 'denied' ? t('Alarms are switched off for StayOdds in Settings') : r.reason === 'noclock' ? t('No clock app on this phone can take the alarm') : t("The alarm couldn't be set. Please try again"));
     }
   };
   const step = (d: number) => {
@@ -122,53 +123,53 @@ function WakeAlarm({ zone, hotelName }: { zone: string; hotelName: string }) {
 
   if (done && !open) {
     return (
-      <Pressable onPress={() => { setDone(null); setOpen(true); }} accessibilityRole="button" accessibilityLabel={`Alarm set for ${done}. Change it`} style={[styles.alarmBtn, { marginTop: 30, borderColor: 'rgba(255,176,102,0.35)' }]}>
+      <Pressable onPress={() => { setDone(null); setOpen(true); }} accessibilityRole="button" accessibilityLabel={t('Alarm set for {time}. Change it', { time: done })} style={[styles.alarmBtn, { marginTop: 30, borderColor: 'rgba(255,176,102,0.35)' }]}>
         <Ionicons name="checkmark-circle-outline" size={20} color={WARM} />
-        <Text style={styles.alarmText}>{`Alarm set for ${done}`}</Text>
+        <Text style={styles.alarmText}>{t('Alarm set for {time}', { time: done })}</Text>
       </Pressable>
     );
   }
   if (!open) {
     return (
-      <Pressable onPress={() => { lightImpact(); setOpen(true); }} accessibilityRole="button" accessibilityLabel="Set a wake-up alarm" style={[styles.alarmBtn, { marginTop: 30 }]}>
+      <Pressable onPress={() => { lightImpact(); setOpen(true); }} accessibilityRole="button" accessibilityLabel={t('Set a wake-up alarm')} style={[styles.alarmBtn, { marginTop: 30 }]}>
         <Ionicons name="alarm-outline" size={20} color={WARM} />
-        <Text style={styles.alarmText}>Set a wake-up alarm</Text>
+        <Text style={styles.alarmText}>{t('Set a wake-up alarm')}</Text>
       </Pressable>
     );
   }
   const customLabel = `${pad(Math.floor((custom ?? 420) / 60))}:${pad((custom ?? 420) % 60)}`;
   return (
     <Pressable onPress={() => undefined} style={{ marginTop: 26, alignItems: 'center', gap: 12, paddingHorizontal: 16 }}>
-      <Text style={styles.small}>Wake me at</Text>
+      <Text style={styles.small}>{t('Wake me at')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 }}>
         {CHIPS.map((c) => (
-          <Pressable key={c} onPress={() => set(c)} disabled={busy} accessibilityRole="button" accessibilityLabel={`Set an alarm for ${c}`} style={styles.chip}>
+          <Pressable key={c} onPress={() => set(c)} disabled={busy} accessibilityRole="button" accessibilityLabel={t('Set an alarm for {time}', { time: c })} style={styles.chip}>
             <Text style={styles.chipText}>{c}</Text>
           </Pressable>
         ))}
         {custom == null ? (
-          <Pressable onPress={() => { lightImpact(); setCustom(7 * 60 + 15); }} accessibilityRole="button" accessibilityLabel="Choose another time" style={styles.chip}>
-            <Text style={styles.chipText}>Other time</Text>
+          <Pressable onPress={() => { lightImpact(); setCustom(7 * 60 + 15); }} accessibilityRole="button" accessibilityLabel={t('Choose another time')} style={styles.chip}>
+            <Text style={styles.chipText}>{t('Other time')}</Text>
           </Pressable>
         ) : null}
       </View>
       {custom != null ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <Pressable onPress={() => step(-15)} hitSlop={8} accessibilityRole="button" accessibilityLabel="15 minutes earlier" style={styles.round}>
+          <Pressable onPress={() => step(-15)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('15 minutes earlier')} style={styles.round}>
             <Ionicons name="remove" size={22} color={WARM} />
           </Pressable>
           <Text style={[styles.big, { minWidth: 92, textAlign: 'center' }]}>{customLabel}</Text>
-          <Pressable onPress={() => step(15)} hitSlop={8} accessibilityRole="button" accessibilityLabel="15 minutes later" style={styles.round}>
+          <Pressable onPress={() => step(15)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('15 minutes later')} style={styles.round}>
             <Ionicons name="add" size={22} color={WARM} />
           </Pressable>
-          <Pressable onPress={() => set(customLabel)} disabled={busy} accessibilityRole="button" accessibilityLabel={`Set an alarm for ${customLabel}`} style={[styles.chip, { backgroundColor: 'rgba(255,176,102,0.18)' }]}>
-            <Text style={styles.chipText}>Set</Text>
+          <Pressable onPress={() => set(customLabel)} disabled={busy} accessibilityRole="button" accessibilityLabel={t('Set an alarm for {time}', { time: customLabel })} style={[styles.chip, { backgroundColor: 'rgba(255,176,102,0.18)' }]}>
+            <Text style={styles.chipText}>{t('Set')}</Text>
           </Pressable>
         </View>
       ) : null}
       {err ? <Text style={[styles.small, { textAlign: 'center' }]}>{err}</Text> : null}
-      <Pressable onPress={() => { setOpen(false); setErr(null); }} hitSlop={8} accessibilityRole="button" accessibilityLabel="Not now">
-        <Text style={[styles.small, { opacity: 0.8 }]}>Not now</Text>
+      <Pressable onPress={() => { setOpen(false); setErr(null); }} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Not now')}>
+        <Text style={[styles.small, { opacity: 0.8 }]}>{t('Not now')}</Text>
       </Pressable>
     </Pressable>
   );

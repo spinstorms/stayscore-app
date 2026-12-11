@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { nearestAirport, zoneOffsetMinutes } from './airports';
+import { t } from './i18n';
 
 /**
  * Small, free travel helpers for the fold boards (Oliver 11 Dec: "build them all in"):
@@ -37,13 +38,13 @@ export function jetLagPlan(homeZone: string, destZone: string, at: Date, arriveL
   const direction = diff > 0 ? 'east' : 'west';
   const h = arriveLocalHour ?? 12;
   let onBoard: string;
-  if (h >= 5 && h < 13) onBoard = 'Sleep on the plane and wake up for landing';
-  else if (h >= 13 && h < 19) onBoard = 'Nap early on, then stay awake for the last few hours';
-  else onBoard = 'Stay awake on the plane, then sleep when you get to the hotel';
+  if (h >= 5 && h < 13) onBoard = t('Sleep on the plane and wake up for landing');
+  else if (h >= 13 && h < 19) onBoard = t('Nap early on, then stay awake for the last few hours');
+  else onBoard = t('Stay awake on the plane, then sleep when you get to the hotel');
   const firstDay =
     direction === 'east'
-      ? `Get outside in the morning light, no coffee after 14:00, bed by 22:00 local time`
-      : `Get outside in the late afternoon light and stay up until at least 21:00 local time`;
+      ? t('Get outside in the morning light, no coffee after 14:00, bed by 22:00 local time')
+      : t('Get outside in the late afternoon light and stay up until at least 21:00 local time');
   return { shiftHours: shift, direction, onBoard, firstDay };
 }
 
@@ -106,10 +107,25 @@ export function arrivalInfo(country?: string | null, zone?: string | null): Arri
   const c = (country ?? '').trim().toLowerCase();
   if (c) {
     const hit = ARRIVAL.find((a) => a.country.toLowerCase() === c || a.names?.some((n) => n.toLowerCase() === c));
-    if (hit) return hit;
+    if (hit) return localArrival(hit);
   }
-  if (zone) return ARRIVAL.find((a) => a.zones.includes(zone)) ?? null;
+  if (zone) {
+    const hit = ARRIVAL.find((a) => a.zones.includes(zone));
+    return hit ? localArrival(hit) : null;
+  }
   return null;
+}
+
+/** The chips in the app's language, at call time (country stays English: it's also used for partner links). */
+function localArrival(a: ArrivalInfo): ArrivalInfo {
+  return {
+    country: a.country,
+    plugs: a.plugs.startsWith('Type ') ? t('Type {letters}', { letters: a.plugs.slice(5) }) : t(a.plugs),
+    currency: t(a.currency),
+    tipping: t(a.tipping),
+    emergency: t(a.emergency),
+    sim: t(a.sim),
+  };
 }
 
 // ---------- what you're flying over ----------
@@ -117,9 +133,9 @@ export function arrivalInfo(country?: string | null, zone?: string | null): Arri
 /** "near Tehran" when there's an airport within 350 km, otherwise "over the sea" (it's mostly sea when there isn't) */
 export function overPlace(lat: number, lng: number): string {
   const a = nearestAirport(lat, lng, 350);
-  if (!a) return 'over open water';
+  if (!a) return t('over open water');
   const city = a.name.split(',')[0].replace(/ (International )?Airport$/i, '');
-  return `near ${city}`;
+  return t('near {city}', { city });
 }
 
 // ---------- taxi card: the hotel in the local script ----------
@@ -224,11 +240,11 @@ export async function tomorrowWeather(lat: number, lng: number): Promise<Tomorro
 
 export function weatherWords(code: number | null): { label: string; icon: string } {
   if (code == null) return { label: '', icon: 'partly-sunny' };
-  if (code === 0) return { label: 'Clear', icon: 'sunny' };
-  if (code <= 2) return { label: 'Partly cloudy', icon: 'partly-sunny' };
-  if (code === 3) return { label: 'Cloudy', icon: 'cloudy' };
-  if (code <= 48) return { label: 'Fog', icon: 'cloud' };
-  if (code <= 67 || (code >= 80 && code <= 82)) return { label: 'Rain', icon: 'rainy' };
-  if (code <= 77 || code === 85 || code === 86) return { label: 'Snow', icon: 'snow' };
-  return { label: 'Storms', icon: 'thunderstorm' };
+  if (code === 0) return { label: t('Clear skies'), icon: 'sunny' };
+  if (code <= 2) return { label: t('Partly cloudy'), icon: 'partly-sunny' };
+  if (code === 3) return { label: t('Cloudy'), icon: 'cloudy' };
+  if (code <= 48) return { label: t('Fog'), icon: 'cloud' };
+  if (code <= 67 || (code >= 80 && code <= 82)) return { label: t('Rain'), icon: 'rainy' };
+  if (code <= 77 || code === 85 || code === 86) return { label: t('Snow'), icon: 'snow' };
+  return { label: t('Storms'), icon: 'thunderstorm' };
 }

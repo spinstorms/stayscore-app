@@ -1989,6 +1989,364 @@ struct DriveHotelWidget: Widget {
   }
 }
 
+// MARK: - 10. Flight board (1.3.5): the next or current flight like the tent board, Home Screen small and medium
+struct FlightBoardEntry: TimelineEntry {
+  let date: Date
+  let board: WidgetFlightBoard?
+  /// the gallery and a phone that has never synced show the sample board, never an empty one
+  var sample: Bool = false
+}
+
+struct FlightBoardProvider: TimelineProvider {
+  func placeholder(in context: Context) -> FlightBoardEntry {
+    FlightBoardEntry(date: Date(), board: .sample, sample: true)
+  }
+
+  func getSnapshot(in context: Context, completion: @escaping (FlightBoardEntry) -> Void) {
+    if let b = SnapshotStore.loadIfSynced()?.flightBoard, b.expiresDate > Date() {
+      completion(FlightBoardEntry(date: Date(), board: b))
+    } else {
+      completion(placeholder(in: context))
+    }
+  }
+
+  /// Entries at boarding, take-off and landing, and every few minutes in the air so the plane moves along the line
+  /// with the app closed (the countdown and the bar under it run by themselves between entries).
+  func getTimeline(in context: Context, completion: @escaping (Timeline<FlightBoardEntry>) -> Void) {
+    let now = Date()
+    let synced = SnapshotStore.loadIfSynced()
+    guard let b = synced?.flightBoard, b.expiresDate > now else {
+      let entry = synced == nil ? placeholder(in: context) : FlightBoardEntry(date: now, board: nil)
+      completion(Timeline(entries: [entry], policy: .after(now.addingTimeInterval(3 * 3600))))
+      return
+    }
+    var dates: [Date] = [now]
+    for t in [b.boardingDate, b.departDate, b.arriveDate] where t > now { dates.append(t) }
+    if now < b.arriveDate {
+      // at most 90 steps across the flight, never closer than 5 minutes
+      let start = max(now, b.departDate)
+      let step = max(300, b.arriveDate.timeIntervalSince(b.departDate) / 90)
+      var t = start.addingTimeInterval(step)
+      while t < b.arriveDate && dates.count < 100 {
+        if t > now { dates.append(t) }
+        t = t.addingTimeInterval(step)
+      }
+    }
+    dates = Array(Set(dates)).sorted()
+    let entries = dates.map { FlightBoardEntry(date: $0, board: b) }
+    // after the last entry: the "In 3 days" line changes daily before the flight; the board ends 3 h after landing
+    let after = now < b.boardingDate ? min(b.boardingDate, now.addingTimeInterval(6 * 3600)) : b.expiresDate
+    completion(Timeline(entries: entries, policy: .after(max(after, (dates.last ?? now).addingTimeInterval(60)))))
+  }
+}
+
+/// One flight colour everywhere (lib/flightColors.ts): green on time, amber 15+ min late, red 45+ or cancelled.
+private enum BoardInk {
+  static let onTime = Color(red: 0.204, green: 0.780, blue: 0.435)
+  static let late = Color(red: 1.0, green: 0.639, blue: 0.102)
+  static let bad = Color(red: 1.0, green: 0.318, blue: 0.278)
+  static let time = Color(red: 1.0, green: 0.545, blue: 0.369) // #FF8B5E, the board's times
+  static let sub = Color(red: 0.788, green: 0.749, blue: 0.702) // #C9BFB3
+
+  static func status(_ b: WidgetFlightBoard) -> Color {
+    if b.cancelled == true { return bad }
+    let d = b.delayMinutes ?? 0
+    return d >= 45 ? bad : d >= 15 ? late : onTime
+  }
+}
+
+private extension WidgetFlightBoard {
+  /// "On time", "Delayed 25m", "Boarding · Gate B32", "In the air", "Landed · Belt 7"
+  func statusText(_ stage: Stage) -> String {
+    if cancelled == true { return "Cancelled" }
+    switch stage {
+    case .before:
+      if let d = delayMinutes, d >= 5 { return "Delayed \(d)m" }
+      return "On time"
+    case .boarding:
+      if let g = gate, !g.isEmpty { return "Boarding · Gate \(g)" }
+      return "Boarding soon"
+    case .air: return "In the air"
+    case .landed:
+      if let belt = baggage, !belt.isEmpty { return "Landed · Belt \(belt)" }
+      return "Landed"
+    }
+  }
+
+  /// the facts under the line, by stage (the status already says boarding gate, delay and belt)
+  func facts(_ stage: Stage) -> [(String, String)] {
+    var out: [(String, String)] = []
+    switch stage {
+    case .before, .boarding:
+      if let t = terminal, !t.isEmpty { out.append(("TERMINAL", t.replacingOccurrences(of: "Terminal ", with: ""))) }
+      out.append(("GATE", gate.flatMap { $0.isEmpty ? nil : $0 } ?? "TBC"))
+      if let s = seat, !s.isEmpty { out.append(("SEAT", s)) }
+    case .air:
+      if let s = seat, !s.isEmpty { out.append(("SEAT", s)) }
+      if let a = arriveTime { out.append(("LANDS", a)) }
+    case .landed:
+      out.append(("BELT", baggage.flatMap { $0.isEmpty ? nil : $0 } ?? "TBC"))
+      if let t = arriveTerminal, !t.isEmpty { out.append(("TERMINAL", t)) }
+    }
+    return out
+  }
+}
+
+/// The flight line as a gentle arc between the two airports: flown part in the status colour, the rest faint, the
+/// plane on it pointing along the arc (the tent board's profile curve).
+private struct BoardArc: Shape {
+  func path(in rect: CGRect) -> Path {
+    var p = Path()
+    p.move(to: CGPoint(x: rect.minX + 4, y: rect.maxY - 3))
+    p.addQuadCurve(to: CGPoint(x: rect.maxX - 4, y: rect.maxY - 3), control: CGPoint(x: rect.midX, y: rect.minY - rect.height * 0.55))
+    return p
+  }
+}
+
+private struct BoardTrack: View {
+  let progress: Double
+  let landed: Bool
+  let color: Color
+  var body: some View {
+    GeometryReader { geo in
+      let rect = CGRect(origin: .zero, size: geo.size)
+      let t = min(0.995, max(0.005, progress))
+      let path = BoardArc().path(in: rect)
+      let at = path.trimmedPath(from: 0, to: t).currentPoint ?? CGPoint(x: rect.minX, y: rect.maxY)
+      let back = path.trimmedPath(from: 0, to: max(0, t - 0.02)).currentPoint ?? at
+      let angle = atan2(at.y - back.y, at.x - back.x)
+      ZStack(alignment: .topLeading) {
+        BoardArc().stroke(Color.white.opacity(0.28), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [1, 5]))
+        BoardArc().trim(from: 0, to: landed ? 1 : t).stroke(color, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+        Circle().fill(color).frame(width: 7, height: 7).position(x: rect.minX + 4, y: rect.maxY - 3)
+        Circle().fill(landed ? color : Color.white.opacity(0.5)).frame(width: 7, height: 7).position(x: rect.maxX - 4, y: rect.maxY - 3)
+        if !landed {
+          ZStack {
+            Circle().fill(.white).frame(width: 20, height: 20).shadow(color: .black.opacity(0.4), radius: 2)
+            Image(systemName: "airplane").font(.system(size: 11, weight: .black)).foregroundStyle(color)
+              .rotationEffect(.radians(angle))
+          }
+          .position(at)
+        }
+      }
+    }
+    .accessibilityHidden(true)
+  }
+}
+
+/// The hotel brand's logo and its StayOdds %, or the hotel's name when no logo is bundled.
+private struct BoardHotel: View {
+  let b: WidgetFlightBoard
+  var logoHeight: CGFloat = 16
+  var body: some View {
+    if b.hotelName != nil || b.hotelLogoKey != nil {
+      HStack(spacing: 6) {
+        if let img = SharedArtwork.logo(b.hotelLogoKey) {
+          BareMark(image: img, height: logoHeight, maxWidthFactor: 4.5)
+        } else if let n = b.hotelName {
+          Text(n).font(.system(size: 12, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
+        }
+        if let s = b.stayOdds {
+          Text("\(s)%").font(.system(size: logoHeight * 0.95, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot)
+        }
+      }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel([b.hotelName, b.stayOdds.map { "StayOdds \($0) percent" }].compactMap { $0 }.joined(separator: ", "))
+    }
+  }
+}
+
+/// The big number: time to take-off (a live timer on the day, "In 3 days" before), time to landing, or Landed.
+private struct BoardHero: View {
+  let b: WidgetFlightBoard
+  let stage: WidgetFlightBoard.Stage
+  let now: Date
+  let size: CGFloat
+  var body: some View {
+    Group {
+      switch stage {
+      case .landed:
+        Text("Landed")
+      case .air:
+        Text(timerInterval: now...max(now, b.arriveDate), countsDown: true)
+      case .before, .boarding:
+        if b.departDate.timeIntervalSince(now) > 24 * 3600 {
+          LegWhen(to: b.departDate, now: now)
+        } else {
+          Text(timerInterval: now...max(now, b.departDate), countsDown: true)
+        }
+      }
+    }
+    .font(.system(size: size, weight: .heavy, design: .rounded)).monospacedDigit()
+    .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.55)
+  }
+}
+
+private struct BoardCode: View {
+  let code: String
+  let time: String?
+  let was: String?
+  let size: CGFloat
+  var alignment: HorizontalAlignment = .leading
+  var body: some View {
+    VStack(alignment: alignment, spacing: 0) {
+      Text(code).font(.system(size: size, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+      HStack(spacing: 4) {
+        if let w = was, !w.isEmpty {
+          Text(w).font(.system(size: 11, weight: .bold)).strikethrough().foregroundStyle(BoardInk.sub)
+        }
+        Text(time ?? "--:--").font(.system(size: size * 0.52, weight: .bold, design: .rounded)).monospacedDigit()
+          .foregroundStyle(was == nil ? BoardInk.time : BoardInk.late)
+      }
+      .lineLimit(1).minimumScaleFactor(0.7)
+    }
+  }
+}
+
+struct FlightBoardView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: FlightBoardEntry
+
+  var body: some View {
+    Group {
+      if let b = entry.board {
+        let stage = b.stage(at: entry.date)
+        if family == .systemSmall { small(b, stage) } else { medium(b, stage) }
+      } else {
+        VStack(alignment: .leading, spacing: 6) {
+          Image(systemName: "airplane.departure").font(.system(size: 22, weight: .bold)).foregroundStyle(Brand.apricot)
+          Spacer(minLength: 0)
+          Text("Your flight board").font(.system(size: 17, weight: .black)).foregroundStyle(.white)
+          Text("Add a flight to a trip in StayOdds and it shows here, live.")
+            .font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(3).minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+      }
+    }
+    .containerBackground(for: .widget) {
+      PhotoBackdrop(imageKey: entry.board?.imageKey, regionKey: entry.board?.regionKey ?? "iceland", topOpacity: 0.62, bottomOpacity: 0.94)
+    }
+    .widgetURL(URL(string: entry.board?.deepLink ?? "stayodds://my-trips"))
+  }
+
+  /// airline logo (or the plane), flight number and the status pill in the flight colour
+  private func header(_ b: WidgetFlightBoard, _ stage: WidgetFlightBoard.Stage, compact: Bool) -> some View {
+    let ink = BoardInk.status(b)
+    return HStack(spacing: 6) {
+      if let img = SharedArtwork.logo(b.airlineLogoKey) {
+        BareMark(image: img, height: compact ? 15 : 17, maxWidthFactor: compact ? 3.2 : 4.5)
+      } else {
+        Image(systemName: "airplane").font(.system(size: 13, weight: .black)).foregroundStyle(ink)
+      }
+      Text(b.flightCode).font(.system(size: compact ? 13 : 15, weight: .black)).foregroundStyle(.white).lineLimit(1).fixedSize()
+      if !compact {
+        HStack(spacing: 5) {
+          Circle().fill(ink).frame(width: 7, height: 7)
+          Text(b.demo == true ? "Demo · \(b.statusText(stage))" : b.statusText(stage))
+            .font(.system(size: 12, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
+        }
+        .padding(.horizontal, 8).padding(.vertical, 3)
+        .background(Capsule().fill(Color.black.opacity(0.45)))
+        .overlay(Capsule().stroke(ink.opacity(0.7), lineWidth: 1))
+      }
+      Spacer(minLength: 4)
+    }
+  }
+
+  private func heroCaption(_ b: WidgetFlightBoard, _ stage: WidgetFlightBoard.Stage) -> String {
+    switch stage {
+    case .before, .boarding: return b.departDate.timeIntervalSince(entry.date) > 24 * 3600 ? (b.departTime.map { "leaves \($0)" } ?? "to go") : "to take-off"
+    case .air: return "to \(b.toCity ?? b.toCode)"
+    case .landed: return "in \(b.toCity ?? b.toCode)"
+    }
+  }
+
+  private func medium(_ b: WidgetFlightBoard, _ stage: WidgetFlightBoard.Stage) -> some View {
+    let ink = BoardInk.status(b)
+    return VStack(alignment: .leading, spacing: 0) {
+      HStack(alignment: .center, spacing: 6) {
+        header(b, stage, compact: false)
+        BoardHotel(b: b, logoHeight: 16)
+      }
+      Spacer(minLength: 4)
+      HStack(alignment: .bottom, spacing: 6) {
+        BoardCode(code: b.fromCode, time: b.departTime, was: b.departWas, size: 30)
+        VStack(spacing: 0) {
+          BoardHero(b: b, stage: stage, now: entry.date, size: 30)
+          Text(heroCaption(b, stage)).font(.system(size: 12, weight: .semibold)).foregroundStyle(BoardInk.sub).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity)
+        BoardCode(code: b.toCode, time: b.arriveTime, was: b.arriveWas, size: 30, alignment: .trailing)
+      }
+      BoardTrack(progress: b.progress(at: entry.date), landed: stage == .landed, color: ink)
+        .frame(height: 20)
+        .padding(.top, 5)
+      Spacer(minLength: 4)
+      HStack(spacing: 0) {
+        ForEach(Array(b.facts(stage).enumerated()), id: \.offset) { i, f in
+          HStack(spacing: 5) {
+            Text(f.0).font(.system(size: 11, weight: .heavy)).foregroundStyle(BoardInk.sub)
+            Text(f.1).font(.system(size: 15, weight: .black, design: .rounded))
+              .foregroundStyle(f.0 == "BELT" && f.1 != "TBC" ? Brand.apricot : .white)
+          }
+          .lineLimit(1).minimumScaleFactor(0.7)
+          .frame(maxWidth: .infinity, alignment: i == 0 ? .leading : .center)
+        }
+        if stage == .air {
+          ProgressView(timerInterval: b.departDate...b.arriveDate, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+            .progressViewStyle(.linear).tint(ink).frame(maxWidth: 70)
+        }
+      }
+    }
+    .padding(.horizontal, 15)
+    .padding(.vertical, 13)
+    .photoWhenBackgroundRemoved(imageKey: b.imageKey, regionKey: b.regionKey, top: 0.62, bottom: 0.94)
+  }
+
+  private func small(_ b: WidgetFlightBoard, _ stage: WidgetFlightBoard.Stage) -> some View {
+    let ink = BoardInk.status(b)
+    return VStack(alignment: .leading, spacing: 0) {
+      header(b, stage, compact: true)
+      Spacer(minLength: 2)
+      HStack(alignment: .firstTextBaseline, spacing: 0) {
+        Text(b.fromCode).font(.system(size: 22, weight: .black)).foregroundStyle(.white)
+        Spacer(minLength: 2)
+        Text(b.toCode).font(.system(size: 22, weight: .black)).foregroundStyle(.white)
+      }
+      .lineLimit(1).minimumScaleFactor(0.7)
+      BoardTrack(progress: b.progress(at: entry.date), landed: stage == .landed, color: ink)
+        .frame(height: 16)
+        .padding(.top, 2)
+      BoardHero(b: b, stage: stage, now: entry.date, size: 25)
+        .padding(.top, 3)
+      HStack(spacing: 5) {
+        Circle().fill(ink).frame(width: 7, height: 7)
+        Text(b.statusText(stage)).font(.system(size: 12, weight: .heavy)).foregroundStyle(.white.opacity(0.92))
+          .lineLimit(1).minimumScaleFactor(0.7)
+      }
+      Spacer(minLength: 2)
+      BoardHotel(b: b, logoHeight: 14)
+    }
+    .padding(13)
+    .photoWhenBackgroundRemoved(imageKey: b.imageKey, regionKey: b.regionKey, top: 0.62, bottom: 0.94)
+  }
+}
+
+struct FlightBoardWidget: Widget {
+  let kind = "FlightBoardWidget"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: FlightBoardProvider()) { entry in
+      FlightBoardView(entry: entry)
+    }
+    .configurationDisplayName("Flight Board")
+    .description("Follow your flight like a departures board: times, gate, delays, the plane on its way, your bags and your hotel's score.")
+    .supportedFamilies([.systemSmall, .systemMedium])
+    .containerBackgroundRemovable(false)
+    .contentMarginsDisabled()
+  }
+}
+
 // MARK: - WidgetBundle Entry Point
 @main
 struct StayOddsWidgetBundle: WidgetBundle {
@@ -2001,6 +2359,7 @@ struct StayOddsWidgetBundle: WidgetBundle {
     LatestFilmedWidget()
     HeadToHeadWidget()
     NextLegWidget()
+    FlightBoardWidget()
     TopPickWidget()
     NearMeWidget()
     DriveHotelWidget()

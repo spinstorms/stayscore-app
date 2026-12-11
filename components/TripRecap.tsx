@@ -1,0 +1,668 @@
+import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Image, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import ViewShot from 'react-native-view-shot';
+import { airlineCode } from '../lib/aircraft';
+import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
+import { airportByCode } from '../lib/airports';
+import { resolveHotelPhotoSource } from '../lib/bundledMedia';
+import { lightImpact } from '../lib/haptics';
+import { getLanguage, t } from '../lib/i18n';
+import { flagForCountry } from '../lib/regionFlags';
+import { computeStayOdds } from '../lib/scoring';
+import { shareImageFile } from '../lib/shareImage';
+import { buildPointsMapLayout } from '../lib/staticRouteMap';
+import { SHOWCASE_TRIP_ID, type TripCollection } from '../lib/store';
+import { Text } from '../lib/TText';
+import { useThemeColors } from '../lib/theme';
+import { baseHotelId, legPairKey, type ScheduledStop, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
+import { useSheetTop } from '../lib/useSheetTop';
+import { BrandPlate } from './BrandPlate';
+
+/**
+ * Trip recap (Oliver 11 Dec): when the last stay of a trip has ended, a recap to share when you get home. The trip
+ * name and dates, the route on a real map with every hotel's logo as its pin, each stay with its photo, logo,
+ * StayOdds % and nights, the flights (airline logos, distance flown), the countries with flags, the best stay and
+ * your own score when you rated the stays. Share makes one tall picture with a small "Made with StayOdds" footer.
+ * Pure JS (view-shot and the share sheet are in every build), so it ships over the air.
+ */
+
+const RATINGS_KEY = 'stayodds_stay_ratings_v1';
+const SHOWN_KEY = 'stayodds_trip_recap_shown_v1';
+const CORAL = '#FF8B5E';
+const ORANGE = '#E8501A';
+const GOLD = '#FFB547';
+
+interface Palette {
+  bg: string;
+  card: string;
+  line: string;
+  ink: string;
+  sub: string;
+  tile: string;
+  dark: boolean;
+}
+
+const DARK: Palette = { bg: '#0F0D0C', card: '#1C1917', line: 'rgba(255,255,255,0.08)', ink: '#FFFFFF', sub: '#C9BFB3', tile: 'rgba(255,255,255,0.06)', dark: true };
+const LIGHT: Palette = { bg: '#FBF7F2', card: '#FFFFFF', line: '#EADFD2', ink: '#1B1A17', sub: '#6B6158', tile: '#F4ECE2', dark: false };
+
+function todayIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function fmtDay(iso: string, opts: Intl.DateTimeFormatOptions) {
+  const d = new Date(`${iso}T12:00:00Z`);
+  if (isNaN(d.getTime())) return iso;
+  try {
+    return d.toLocaleDateString(getLanguage() === 'en' ? 'en-GB' : getLanguage(), { ...opts, timeZone: 'UTC' });
+  } catch {
+    return d.toLocaleDateString('en-GB', { ...opts, timeZone: 'UTC' });
+  }
+}
+
+function dateRange(a: string, b: string) {
+  const sameYear = a.slice(0, 4) === b.slice(0, 4);
+  return `${fmtDay(a, sameYear ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' })}  ·  ${fmtDay(b, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+}
+
+function kmBetween(aLat: number, aLng: number, bLat: number, bLng: number) {
+  const r = Math.PI / 180;
+  const h = Math.sin(((bLat - aLat) * r) / 2) ** 2 + Math.cos(aLat * r) * Math.cos(bLat * r) * Math.sin(((bLng - aLng) * r) / 2) ** 2;
+  return Math.round(12742 * Math.asin(Math.sqrt(h)));
+}
+
+function fmtKm(n: number) {
+  try {
+    return n.toLocaleString(getLanguage() === 'en' ? 'en-GB' : getLanguage());
+  } catch {
+    return String(n);
+  }
+}
+
+function flightLabel(carrier?: string) {
+  const c = (carrier || '').toUpperCase().replace(/\s+/g, '');
+  const m = /^([A-Z0-9]{2})0*(\d{1,4}[A-Z]?)$/.exec(c);
+  return m ? `${m[1]} ${m[2]}` : (carrier || '').trim();
+}
+
+interface RecapFlight {
+  key: string;
+  leg: TransportLeg;
+  from?: string;
+  to?: string;
+  km: number | null;
+  logo?: { src: number; ratio: number };
+}
+
+export interface RecapData {
+  stops: ScheduledStop[];
+  start: string;
+  end: string;
+  nights: number;
+  flights: RecapFlight[];
+  kmFlown: number;
+  countries: { name: string; flag?: string }[];
+  avgOdds: number | null;
+}
+
+export function buildRecap(schedule: ScheduledStop[], meta: TripPlanMeta): RecapData | null {
+  if (!schedule.length) return null;
+  const between = schedule.slice(0, -1).map((s, i) => meta.legsByPair?.[legPairKey(s.hotel.id, schedule[i + 1].hotel.id)]);
+  const legs = [meta.arrivalLeg, ...between, meta.departureLeg].filter((l): l is TransportLeg => Boolean(l && (l.mode === 'flight' || l.mode === 'seaplane')));
+  const flights: RecapFlight[] = legs.map((leg, i) => {
+    const A = airportByCode(leg.fromCode);
+    const B = airportByCode(leg.toCode);
+    return {
+      key: `${i}-${leg.carrier || ''}-${leg.fromCode || ''}-${leg.toCode || ''}`,
+      leg,
+      from: leg.fromCode?.toUpperCase(),
+      to: leg.toCode?.toUpperCase(),
+      km: A && B ? kmBetween(A.lat, A.lng, B.lat, B.lng) : null,
+      logo: AIRLINE_LOGO_ASSETS[airlineCode(leg.carrier)],
+    };
+  });
+  const seen = new Set<string>();
+  const countries: { name: string; flag?: string }[] = [];
+  for (const s of schedule) {
+    const c = (s.hotel.country || '').trim();
+    if (!c || seen.has(c.toLowerCase())) continue;
+    seen.add(c.toLowerCase());
+    countries.push({ name: c, flag: flagForCountry(c) });
+  }
+  const odds = schedule.map((s) => computeStayOdds(s.hotel).greatStayOdds).filter((x): x is number => typeof x === 'number');
+  return {
+    stops: schedule,
+    start: schedule[0].checkIn,
+    end: schedule[schedule.length - 1].checkOut,
+    nights: schedule.reduce((a, s) => a + s.nights, 0),
+    flights,
+    kmFlown: flights.reduce((a, f) => a + (f.km || 0), 0),
+    countries,
+    avgOdds: odds.length ? Math.round(odds.reduce((a, b) => a + b, 0) / odds.length) : null,
+  };
+}
+
+/** The route on a real map (Carto, free), every hotel shown by its own brand logo, joined in order. */
+function RecapMap({ stops, width, height, u, pal }: { stops: ScheduledStop[]; width: number; height: number; u: number; pal: Palette }) {
+  const geo = stops.filter((s) => Number.isFinite(s.hotel.lat) && Number.isFinite(s.hotel.lng));
+  const layout = useMemo(
+    () => (geo.length ? buildPointsMapLayout(geo.map((s) => ({ id: s.hotel.id, lat: s.hotel.lat as number, lng: s.hotel.lng as number })), width, height, pal.dark ? 'dark' : 'voyager', 0.55) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [geo.map((s) => s.hotel.id).join('|'), width, height, pal.dark]
+  );
+  if (!layout) return null;
+  const pts = layout.points;
+  const dot = 5 * u;
+  const dots: { x: number; y: number; k: string }[] = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    const d = Math.hypot(b.x - a.x, b.y - a.y);
+    const n = Math.max(2, Math.floor(d / (11 * u)));
+    for (let j = 1; j < n; j++) dots.push({ x: a.x + ((b.x - a.x) * j) / n, y: a.y + ((b.y - a.y) * j) / n, k: `${i}-${j}` });
+  }
+  return (
+    <View style={{ width, height, borderRadius: 22 * u, overflow: 'hidden', backgroundColor: pal.dark ? '#1A1D21' : '#E6EFF4' }}>
+      {layout.tiles.map((tl) => (
+        <Image key={tl.key} source={{ uri: tl.url }} style={{ position: 'absolute', left: tl.left, top: tl.top, width: tl.size, height: tl.size }} />
+      ))}
+      {dots.map((p) => (
+        <View key={p.k} style={{ position: 'absolute', left: p.x - dot / 2, top: p.y - dot / 2, width: dot, height: dot, borderRadius: dot / 2, backgroundColor: ORANGE }} />
+      ))}
+      {geo.map((s, i) => {
+        const p = pts[i];
+        if (!p) return null;
+        const hid = baseHotelId(s.hotel.id);
+        return (
+          <View key={s.hotel.id} style={{ position: 'absolute', left: p.x - 60 * u, top: p.y - 15 * u, width: 120 * u, alignItems: 'center' }}>
+            <View style={{ shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } }}>
+              {s.hotel.brand || hid ? (
+                <BrandPlate brand={s.hotel.brand} hotelId={hid} height={18 * u} maxWidth={84 * u} style={{ alignSelf: 'center', borderWidth: 1.5 * u, borderColor: ORANGE }} />
+              ) : null}
+            </View>
+            <View style={{ marginTop: 3 * u, width: 18 * u, height: 18 * u, borderRadius: 9 * u, backgroundColor: ORANGE, borderWidth: 2 * u, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: '#FFFFFF', fontSize: 9.5 * u, fontWeight: '900' }}>{s.stopNumber}</Text>
+            </View>
+          </View>
+        );
+      })}
+      <View style={{ position: 'absolute', right: 8 * u, bottom: 6 * u, backgroundColor: pal.dark ? 'rgba(0,0,0,0.55)' : 'rgba(255,255,255,0.85)', borderRadius: 999, paddingHorizontal: 6 * u, paddingVertical: 1.5 * u }}>
+        <Text style={{ fontSize: 7.5 * u, fontWeight: '700', color: pal.sub }}>© OpenStreetMap · CARTO</Text>
+      </View>
+    </View>
+  );
+}
+
+function Stars({ value, size, onRate, showEmpty, color = GOLD, empty }: { value: number; size: number; onRate?: (n: number) => void; showEmpty: boolean; color?: string; empty: string }) {
+  if (!value && !showEmpty) return null;
+  return (
+    <View style={{ flexDirection: 'row', gap: size * 0.12 }}>
+      {[1, 2, 3, 4, 5].map((n) => {
+        const on = value >= n;
+        const icon = <Ionicons name={on ? 'star' : 'star-outline'} size={size} color={on ? color : empty} />;
+        return onRate ? (
+          <Pressable
+            key={n}
+            hitSlop={4}
+            accessibilityRole="button"
+            accessibilityLabel={t('Rate {n} out of 5', { n })}
+            onPress={() => {
+              lightImpact();
+              onRate(value === n ? 0 : n);
+            }}
+          >
+            {icon}
+          </Pressable>
+        ) : (
+          <View key={n}>{icon}</View>
+        );
+      })}
+    </View>
+  );
+}
+
+function Stat({ value, label, u, pal, accent }: { value: string; label: string; u: number; pal: Palette; accent?: string }) {
+  return (
+    <View style={{ flex: 1, backgroundColor: pal.card, borderRadius: 18 * u, borderWidth: 1, borderColor: pal.line, paddingVertical: 12 * u, paddingHorizontal: 8 * u, alignItems: 'center' }}>
+      <Text style={{ color: accent || pal.ink, fontSize: 30 * u, fontWeight: '900', letterSpacing: -0.8 * u }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+        {value}
+      </Text>
+      <Text style={{ color: pal.sub, fontSize: 10.5 * u, fontWeight: '900', letterSpacing: 0.8 * u, marginTop: 2 * u }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+function SectionTitle({ text, u, pal }: { text: string; u: number; pal: Palette }) {
+  return <Text style={{ color: pal.sub, fontSize: 12 * u, fontWeight: '900', letterSpacing: 1.4 * u, marginTop: 22 * u, marginBottom: 10 * u }}>{text}</Text>;
+}
+
+function RecapCanvas({
+  trip,
+  data,
+  width,
+  pal,
+  ratings,
+  onRate,
+  capturing,
+}: {
+  trip: TripCollection;
+  data: RecapData;
+  width: number;
+  pal: Palette;
+  ratings: Record<string, number>;
+  onRate: (stopId: string, n: number) => void;
+  capturing: boolean;
+}) {
+  const u = width / 390;
+  const pad = 18 * u;
+  const inner = width - pad * 2;
+  const rated = data.stops.map((s) => ratings[`${trip.id}:${s.hotel.id}`] || 0);
+  const ratedVals = rated.filter((r) => r > 0);
+  const yourScore = ratedVals.length ? Math.round((ratedVals.reduce((a, b) => a + b, 0) / ratedVals.length) * 10) / 10 : null;
+  const bestIdx = (() => {
+    let best = 0;
+    let bestV = -1;
+    data.stops.forEach((s, i) => {
+      // your own stars first; StayOdds % breaks ties and picks when nothing is rated
+      const v = (ratedVals.length ? rated[i] * 1000 : 0) + (computeStayOdds(s.hotel).greatStayOdds ?? 0);
+      if (v > bestV) {
+        bestV = v;
+        best = i;
+      }
+    });
+    return best;
+  })();
+  const best = data.stops[bestIdx];
+  const bestOdds = computeStayOdds(best.hotel).greatStayOdds;
+  const heroPhoto = resolveHotelPhotoSource(baseHotelId(best.hotel.id), best.hotel.thumbnail);
+  const hasGeo = data.stops.some((s) => Number.isFinite(s.hotel.lat) && Number.isFinite(s.hotel.lng));
+  const stats = [
+    { value: String(data.nights), label: data.nights === 1 ? t('NIGHT') : t('NIGHTS') },
+    { value: String(data.stops.length), label: data.stops.length === 1 ? t('HOTEL') : t('HOTELS') },
+    data.countries.length ? { value: String(data.countries.length), label: data.countries.length === 1 ? t('COUNTRY') : t('COUNTRIES') } : null,
+    data.kmFlown > 0 ? { value: fmtKm(data.kmFlown), label: t('KM FLOWN') } : data.avgOdds != null ? { value: `${data.avgOdds}%`, label: 'STAYODDS', accent: CORAL } : null,
+  ].filter((x): x is { value: string; label: string; accent?: string } => Boolean(x));
+
+  return (
+    <View style={{ width, backgroundColor: pal.bg }}>
+      {/* hero: the best stay's photo, the trip name big, the dates and the flags */}
+      <View style={{ width, height: 330 * u, backgroundColor: '#1D1916' }}>
+        {heroPhoto ? <Image source={heroPhoto as never} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(10,8,6,0.18)' }]} />
+        {[0, 1, 2, 3, 4].map((i) => (
+          <View key={i} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${62 - i * 11}%` as `${number}%`, backgroundColor: 'rgba(10,8,6,0.2)' }} />
+        ))}
+        <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 70 * u, backgroundColor: 'rgba(10,8,6,0.22)' }} />
+        <View style={{ position: 'absolute', top: 16 * u, left: pad, right: pad, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ backgroundColor: ORANGE, borderRadius: 999, paddingHorizontal: 11 * u, paddingVertical: 4 * u, flexDirection: 'row', alignItems: 'center', gap: 5 * u }}>
+            <Ionicons name="sparkles" size={12 * u} color="#FFFFFF" />
+            <Text style={{ color: '#FFFFFF', fontSize: 11.5 * u, fontWeight: '900', letterSpacing: 1.2 * u }}>{t('TRIP RECAP')}</Text>
+          </View>
+          {data.avgOdds != null ? (
+            <View style={{ backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 999, paddingHorizontal: 11 * u, paddingVertical: 4 * u, flexDirection: 'row', alignItems: 'baseline', gap: 5 * u }}>
+              <Text style={{ color: CORAL, fontSize: 15 * u, fontWeight: '900' }}>{`${data.avgOdds}%`}</Text>
+              <Text style={{ color: '#FFFFFF', fontSize: 9.5 * u, fontWeight: '900', letterSpacing: 1 * u }}>{t('TRIP STAYODDS')}</Text>
+            </View>
+          ) : null}
+        </View>
+        <View style={{ position: 'absolute', left: pad, right: pad, bottom: 18 * u }}>
+          {data.countries.length ? (
+            <Text style={{ fontSize: 26 * u, marginBottom: 4 * u }} numberOfLines={1}>
+              {data.countries.map((c) => c.flag || '').filter(Boolean).join(' ')}
+            </Text>
+          ) : null}
+          <Text style={{ color: '#FFFFFF', fontSize: 40 * u, fontWeight: '900', letterSpacing: -1 * u, lineHeight: 44 * u }} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6}>
+            {trip.name}
+          </Text>
+          <Text style={{ color: '#FFE4D6', fontSize: 15 * u, fontWeight: '800', marginTop: 4 * u }} numberOfLines={1}>
+            {dateRange(data.start, data.end)}
+          </Text>
+        </View>
+      </View>
+
+      <View style={{ paddingHorizontal: pad, paddingBottom: pad }}>
+        {/* the numbers */}
+        <View style={{ flexDirection: 'row', gap: 8 * u, marginTop: 14 * u }}>
+          {stats.map((s) => (
+            <Stat key={s.label} value={s.value} label={s.label} u={u} pal={pal} accent={s.accent} />
+          ))}
+        </View>
+
+        {/* countries with flags */}
+        {data.countries.length ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 * u, marginTop: 12 * u }}>
+            {data.countries.map((c) => (
+              <View key={c.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 * u, backgroundColor: pal.tile, borderRadius: 999, paddingHorizontal: 11 * u, paddingVertical: 5 * u }}>
+                {c.flag ? <Text style={{ fontSize: 17 * u }}>{c.flag}</Text> : null}
+                <Text style={{ color: pal.ink, fontSize: 14 * u, fontWeight: '800' }}>{t(c.name)}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
+        {/* the route */}
+        {hasGeo ? (
+          <>
+            <SectionTitle text={t('YOUR ROUTE')} u={u} pal={pal} />
+            <RecapMap stops={data.stops} width={inner} height={(data.stops.length > 1 ? 250 : 190) * u} u={u} pal={pal} />
+          </>
+        ) : null}
+
+        {/* the best stay */}
+        {data.stops.length > 1 ? (
+          <>
+            <SectionTitle text={ratedVals.length ? t('YOUR FAVOURITE STAY') : t('BEST-RATED STAY')} u={u} pal={pal} />
+            <View style={{ borderRadius: 22 * u, overflow: 'hidden', height: 150 * u, backgroundColor: '#1D1916' }}>
+              {heroPhoto ? <Image source={heroPhoto as never} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
+              <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(10,8,6,0.42)' }]} />
+              <View style={{ flex: 1, padding: 14 * u, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10 * u }}>
+                <View style={{ flex: 1, gap: 6 * u }}>
+                  <BrandPlate brand={best.hotel.brand} hotelId={baseHotelId(best.hotel.id)} height={18 * u} maxWidth={110 * u} />
+                  <Text style={{ color: '#FFFFFF', fontSize: 21 * u, fontWeight: '900', lineHeight: 24 * u }} numberOfLines={2}>
+                    {best.hotel.name}
+                  </Text>
+                  {rated[bestIdx] ? <Stars value={rated[bestIdx]} size={15 * u} showEmpty={false} empty="#FFFFFF" /> : null}
+                </View>
+                {bestOdds != null ? (
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Text style={{ color: CORAL, fontSize: 40 * u, fontWeight: '900', letterSpacing: -1.2 * u, lineHeight: 42 * u }}>{`${bestOdds}%`}</Text>
+                    <Text style={{ color: '#FFFFFF', fontSize: 9.5 * u, fontWeight: '900', letterSpacing: 1.2 * u }}>STAYODDS</Text>
+                  </View>
+                ) : null}
+              </View>
+            </View>
+          </>
+        ) : null}
+
+        {/* every stay */}
+        <SectionTitle text={data.stops.length === 1 ? t('WHERE YOU STAYED') : t('WHERE YOU STAYED · {n} HOTELS', { n: data.stops.length })} u={u} pal={pal} />
+        <View style={{ gap: 10 * u }}>
+          {data.stops.map((s, i) => {
+            const hid = baseHotelId(s.hotel.id);
+            const photo = resolveHotelPhotoSource(hid, s.hotel.thumbnail);
+            const odds = computeStayOdds(s.hotel).greatStayOdds;
+            const flag = flagForCountry(s.hotel.country);
+            return (
+              <View key={s.hotel.id} style={{ flexDirection: 'row', backgroundColor: pal.card, borderRadius: 20 * u, borderWidth: 1, borderColor: pal.line, overflow: 'hidden' }}>
+                <View style={{ width: 118 * u, minHeight: 118 * u, backgroundColor: '#1D1916' }}>
+                  {photo ? <Image source={photo as never} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
+                  <View style={{ position: 'absolute', left: 7 * u, top: 7 * u, width: 22 * u, height: 22 * u, borderRadius: 11 * u, backgroundColor: ORANGE, borderWidth: 2 * u, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ color: '#FFFFFF', fontSize: 11 * u, fontWeight: '900' }}>{i + 1}</Text>
+                  </View>
+                  {odds != null ? (
+                    <View style={{ position: 'absolute', right: 6 * u, bottom: 6 * u, backgroundColor: 'rgba(10,8,6,0.72)', borderRadius: 10 * u, paddingHorizontal: 7 * u, paddingVertical: 2 * u }}>
+                      <Text style={{ color: CORAL, fontSize: 17 * u, fontWeight: '900' }}>{`${odds}%`}</Text>
+                    </View>
+                  ) : null}
+                </View>
+                <View style={{ flex: 1, padding: 11 * u, gap: 5 * u, justifyContent: 'center' }}>
+                  <BrandPlate brand={s.hotel.brand} hotelId={hid} height={15 * u} maxWidth={96 * u} style={pal.dark ? undefined : { borderWidth: 1, borderColor: pal.line }} />
+                  <Text style={{ color: pal.ink, fontSize: 16.5 * u, fontWeight: '900', lineHeight: 20 * u }} numberOfLines={2}>
+                    {s.hotel.name}
+                  </Text>
+                  <Text style={{ color: pal.sub, fontSize: 12.5 * u, fontWeight: '700' }} numberOfLines={1}>
+                    {[flag, [s.hotel.location, s.hotel.country].filter(Boolean).join(', ')].filter(Boolean).join(' ')}
+                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 * u, flexWrap: 'wrap' }}>
+                    <View style={{ backgroundColor: pal.dark ? 'rgba(232,80,26,0.18)' : '#FFEDE3', borderRadius: 999, paddingHorizontal: 8 * u, paddingVertical: 2 * u }}>
+                      <Text style={{ color: pal.dark ? CORAL : '#C2410C', fontSize: 12 * u, fontWeight: '900' }}>{s.nights === 1 ? t('1 night') : t('{n} nights', { n: s.nights })}</Text>
+                    </View>
+                    <Text style={{ color: pal.sub, fontSize: 11.5 * u, fontWeight: '700' }} numberOfLines={1}>
+                      {`${fmtDay(s.checkIn, { day: 'numeric', month: 'short' })} · ${fmtDay(s.checkOut, { day: 'numeric', month: 'short' })}`}
+                    </Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 * u, marginTop: 1 * u }}>
+                    <Stars value={rated[i]} size={17 * u} showEmpty={!capturing} onRate={capturing ? undefined : (n) => onRate(s.hotel.id, n)} empty={pal.dark ? '#5A524B' : '#D6C9BA'} />
+                    {!capturing && !rated[i] ? <Text style={{ color: pal.sub, fontSize: 11 * u, fontWeight: '700' }}>{t('Tap to rate')}</Text> : null}
+                  </View>
+                </View>
+              </View>
+            );
+          })}
+        </View>
+
+        {/* flights */}
+        {data.flights.length ? (
+          <>
+            <SectionTitle
+              text={data.kmFlown > 0 ? t('FLIGHTS · {km} KM', { km: fmtKm(data.kmFlown) }) : t('FLIGHTS')}
+              u={u}
+              pal={pal}
+            />
+            <View style={{ backgroundColor: pal.card, borderRadius: 20 * u, borderWidth: 1, borderColor: pal.line, paddingHorizontal: 12 * u }}>
+              {data.flights.map((f, i) => (
+                <View key={f.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 * u, paddingVertical: 11 * u, borderTopWidth: i ? 1 : 0, borderTopColor: pal.line }}>
+                  <View style={{ width: 92 * u, height: 34 * u, backgroundColor: '#FFFFFF', borderRadius: 10 * u, alignItems: 'center', justifyContent: 'center', borderWidth: pal.dark ? 0 : 1, borderColor: pal.line, paddingHorizontal: 6 * u }}>
+                    {f.logo ? (
+                      <Image source={f.logo.src} style={{ height: 20 * u, width: Math.min(20 * u * f.logo.ratio, 80 * u) }} resizeMode="contain" />
+                    ) : (
+                      <Ionicons name="airplane" size={18 * u} color={ORANGE} />
+                    )}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: pal.ink, fontSize: 18 * u, fontWeight: '900', letterSpacing: 0.5 * u }} numberOfLines={1}>
+                      {f.from && f.to ? `${f.from}  ✈  ${f.to}` : flightLabel(f.leg.carrier) || t('Flight')}
+                    </Text>
+                    <Text style={{ color: pal.sub, fontSize: 12 * u, fontWeight: '700' }} numberOfLines={1}>
+                      {[f.from && f.to ? flightLabel(f.leg.carrier) : '', f.leg.date ? fmtDay(f.leg.date, { weekday: 'short', day: 'numeric', month: 'short' }) : ''].filter(Boolean).join(' · ')}
+                    </Text>
+                  </View>
+                  {f.km ? (
+                    <View style={{ alignItems: 'flex-end' }}>
+                      <Text style={{ color: pal.ink, fontSize: 16 * u, fontWeight: '900' }}>{fmtKm(f.km)}</Text>
+                      <Text style={{ color: pal.sub, fontSize: 9.5 * u, fontWeight: '900', letterSpacing: 0.8 * u }}>KM</Text>
+                    </View>
+                  ) : null}
+                </View>
+              ))}
+            </View>
+          </>
+        ) : null}
+
+        {/* your score, when you rated the stays */}
+        {yourScore != null ? (
+          <View style={{ marginTop: 22 * u, borderRadius: 22 * u, backgroundColor: pal.dark ? '#2A1B12' : '#FFF1E8', borderWidth: 1, borderColor: pal.dark ? '#4A2C1C' : '#FFD4C2', padding: 16 * u, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={{ gap: 6 * u }}>
+              <Text style={{ color: pal.dark ? '#FFB38F' : '#C2410C', fontSize: 12 * u, fontWeight: '900', letterSpacing: 1.4 * u }}>{t('YOUR SCORE')}</Text>
+              <Stars value={Math.round(yourScore)} size={22 * u} showEmpty empty={pal.dark ? '#5A524B' : '#E7C9B5'} />
+              <Text style={{ color: pal.sub, fontSize: 12 * u, fontWeight: '700' }}>
+                {ratedVals.length === 1 ? t('from 1 stay you rated') : t('from {n} stays you rated', { n: ratedVals.length })}
+              </Text>
+            </View>
+            <Text style={{ color: pal.dark ? CORAL : ORANGE, fontSize: 54 * u, fontWeight: '900', letterSpacing: -2 * u }}>
+              {yourScore.toFixed(1)}
+              <Text style={{ fontSize: 22 * u, color: pal.sub, letterSpacing: 0 }}>/5</Text>
+            </Text>
+          </View>
+        ) : null}
+
+        {/* footer */}
+        <View style={{ marginTop: 22 * u, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 * u }}>
+          <Image source={require('../assets/images/icon.png')} style={{ width: 20 * u, height: 20 * u, borderRadius: 5 * u }} />
+          <Text style={{ color: pal.sub, fontSize: 12.5 * u, fontWeight: '800' }}>
+            {t('Made with StayOdds')}
+            <Text style={{ color: pal.dark ? CORAL : ORANGE, fontWeight: '900' }}>{'  ·  stayodds.com'}</Text>
+          </Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function useRatings() {
+  const [ratings, setRatings] = useState<Record<string, number>>({});
+  useEffect(() => {
+    AsyncStorage.getItem(RATINGS_KEY)
+      .then((s) => {
+        if (s) setRatings(JSON.parse(s) as Record<string, number>);
+      })
+      .catch(() => {});
+  }, []);
+  const rate = useCallback((key: string, n: number) => {
+    setRatings((cur) => {
+      const next = { ...cur };
+      if (n > 0) next[key] = n;
+      else delete next[key];
+      AsyncStorage.setItem(RATINGS_KEY, JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+  }, []);
+  return { ratings, rate };
+}
+
+export function TripRecapModal({ visible, onClose, trip, data }: { visible: boolean; onClose: () => void; trip: TripCollection; data: RecapData }) {
+  const { isDark } = useThemeColors();
+  const pal = isDark ? DARK : LIGHT;
+  const sheetTop = useSheetTop();
+  const { width: winW } = useWindowDimensions();
+  const cardW = Math.min(winW - 24, 460);
+  const { ratings, rate } = useRatings();
+  const [capturing, setCapturing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const shot = useRef<React.ComponentRef<typeof ViewShot>>(null);
+
+  const shareText = `${trip.name}: ${data.nights === 1 ? t('1 night') : t('{n} nights', { n: data.nights })}, ${data.stops.length === 1 ? t('1 hotel') : t('{n} hotels', { n: data.stops.length })}${data.countries.length ? ` ${data.countries.map((c) => c.flag || '').join('')}` : ''}. ${t('Made with StayOdds')} https://stayodds.com`;
+
+  const onShare = async () => {
+    if (busy) return;
+    lightImpact();
+    setBusy(true);
+    setCapturing(true);
+    try {
+      if (Platform.OS === 'web') {
+        await Share.share({ message: shareText });
+        return;
+      }
+      // let the card redraw without the "tap to rate" bits first
+      await new Promise((r) => setTimeout(r, 160));
+      const uri = await shot.current?.capture?.();
+      if (!uri) throw new Error('no picture');
+      if (!(await shareImageFile(uri, { title: `${trip.name} · StayOdds`, mimeType: 'image/jpeg', UTI: 'public.jpeg' }))) {
+        await Share.share({ message: shareText, url: uri });
+      }
+    } catch {
+      await Share.share({ message: shareText }).catch(() => {});
+    } finally {
+      setCapturing(false);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: isDark ? '#0A0908' : '#F1EAE1', paddingTop: sheetTop || 0 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10 }}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: ORANGE, fontSize: 12, fontWeight: '900', letterSpacing: 1.2 }}>{t('TRIP RECAP')}</Text>
+            <Text style={{ color: pal.ink, fontSize: 22, fontWeight: '900' }} numberOfLines={1}>
+              {trip.name}
+            </Text>
+          </View>
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Close')} hitSlop={8} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: pal.tile, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="close" size={22} color={pal.ink} />
+          </Pressable>
+        </View>
+        <ScrollView contentContainerStyle={{ alignItems: 'center', paddingBottom: 110, paddingTop: 4 }}>
+          <View style={{ borderRadius: 26, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } }}>
+            <ViewShot ref={shot} options={{ format: 'jpg', quality: 0.92, result: 'tmpfile' }}>
+              <RecapCanvas trip={trip} data={data} width={cardW} pal={pal} ratings={ratings} onRate={(stopId, n) => rate(`${trip.id}:${stopId}`, n)} capturing={capturing} />
+            </ViewShot>
+          </View>
+        </ScrollView>
+        <View style={{ position: 'absolute', left: 18, right: 18, bottom: 28 }}>
+          <Pressable
+            onPress={() => void onShare()}
+            accessibilityRole="button"
+            accessibilityLabel={t('Share trip recap')}
+            disabled={busy}
+            style={{ backgroundColor: ORANGE, borderRadius: 18, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } }}
+          >
+            {busy ? <ActivityIndicator color="#FFFFFF" /> : <Ionicons name="share-outline" size={20} color="#FFFFFF" />}
+            <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '900' }}>{t('Share')}</Text>
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+/**
+ * The trip page's recap entry: a photo banner once the trip is over (and the recap opens by itself once, in the
+ * three weeks after the last check-out), a slim button before that so you can preview it.
+ */
+export function TripRecapButton({ trip, meta, schedule }: { trip: TripCollection | null; meta: TripPlanMeta; schedule: ScheduledStop[] }) {
+  const { isDark } = useThemeColors();
+  const pal = isDark ? DARK : LIGHT;
+  const data = useMemo(() => buildRecap(schedule, meta), [schedule, meta]);
+  const [open, setOpen] = useState(false);
+  const today = todayIso();
+  const ended = Boolean(data && data.end <= today);
+  const realDates = Boolean(meta.startDate || meta.arrivalLeg?.date);
+
+  useEffect(() => {
+    if (!trip || !data || !ended || !realDates || trip.id === SHOWCASE_TRIP_ID) return;
+    const daysSince = (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${data.end}T00:00:00Z`)) / 86400000;
+    if (!(daysSince >= 0 && daysSince <= 21)) return;
+    let cancelled = false;
+    AsyncStorage.getItem(SHOWN_KEY)
+      .then((s) => {
+        const shown = s ? (JSON.parse(s) as string[]) : [];
+        const tag = `${trip.id}:${data.end}`;
+        if (cancelled || shown.includes(tag)) return;
+        AsyncStorage.setItem(SHOWN_KEY, JSON.stringify([...shown, tag].slice(-50))).catch(() => {});
+        setTimeout(() => {
+          if (!cancelled) setOpen(true);
+        }, 900);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [trip?.id, data?.end, ended, realDates, today]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!trip || !data) return null;
+  const photos = data.stops.slice(0, 3).map((s) => resolveHotelPhotoSource(baseHotelId(s.hotel.id), s.hotel.thumbnail));
+  const go = () => {
+    lightImpact();
+    setOpen(true);
+  };
+
+  return (
+    <>
+      {ended ? (
+        <Pressable onPress={go} accessibilityRole="button" accessibilityLabel={t('Trip recap')} style={{ marginHorizontal: 12, marginTop: 8, marginBottom: 4, height: 86, borderRadius: 20, overflow: 'hidden', backgroundColor: '#1D1916' }}>
+          <View style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>
+            {photos.map((p, i) => (p ? <Image key={i} source={p as never} style={{ flex: 1, height: '100%' }} resizeMode="cover" /> : null))}
+          </View>
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(10,8,6,0.5)' }]} />
+          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12 }}>
+            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="sparkles" size={22} color="#FFFFFF" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900' }} numberOfLines={1}>
+                {t('Your trip recap')}
+              </Text>
+              <Text style={{ color: '#FFE4D6', fontSize: 13, fontWeight: '700' }} numberOfLines={1}>
+                {`${data.countries.map((c) => c.flag || '').join(' ')}${data.countries.length ? '  ' : ''}${data.nights === 1 ? t('1 night') : t('{n} nights', { n: data.nights })} · ${t('Share where you stayed')}`}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
+          </View>
+        </Pressable>
+      ) : (
+        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginHorizontal: 12, marginTop: 6 }}>
+          <Pressable onPress={go} accessibilityRole="button" accessibilityLabel={t('Trip recap')} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: pal.card, borderColor: pal.line, borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+            <Ionicons name="sparkles" size={14} color={ORANGE} />
+            <Text style={{ color: pal.ink, fontSize: 13, fontWeight: '800' }}>{t('Trip recap')}</Text>
+          </Pressable>
+        </View>
+      )}
+      {open ? <TripRecapModal visible={open} onClose={() => setOpen(false)} trip={trip} data={data} /> : null}
+    </>
+  );
+}

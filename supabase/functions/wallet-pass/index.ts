@@ -1,0 +1,163 @@
+// @ts-nocheck: Deno code (Supabase Edge Function); the app's own TypeScript check doesn't know Deno.
+/**
+ * wallet-pass: signs StayOdds "stay passes" for Apple Wallet (build 1.3.5+).
+ *
+ *   POST /functions/v1/wallet-pass   JSON stay (see normaliseInput in passkit.js)
+ *     Accept: application/json         -> { pass: <base64 .pkpass>, serial }
+ *     otherwise                        -> the .pkpass itself (application/vnd.apple.pkpass)
+ *   GET  /functions/v1/wallet-pass   -> { ok, signer: 'ready' | <what is wrong> } (no secret is ever shown)
+ *
+ * Secrets (set by .github/workflows/wallet-pass-deploy.yml from the GitHub secrets of the same names):
+ *   WALLET_PASS_P12            base64 .p12: Pass Type ID certificate + private key + Apple WWDR G4
+ *   WALLET_PASS_P12_PASSWORD   its password
+ * Free: no database, no storage; pictures are fetched per request and nothing is kept.
+ */
+import forge from 'npm:node-forge@1.4.4';
+import * as fflate from 'npm:fflate@0.8.4';
+import jpeg from 'npm:jpeg-js@0.4.4';
+import { createPassKit, createSigner, normaliseInput, DEFAULTS } from './passkit.js';
+
+const kit = createPassKit({ forge, fflate, jpeg });
+
+let signer = null;
+let signerError = null;
+function getSigner() {
+  if (signer) return signer;
+  try {
+    signer = createSigner(forge, Deno.env.get('WALLET_PASS_P12'), Deno.env.get('WALLET_PASS_P12_PASSWORD'));
+    signerError = null;
+  } catch (e) {
+    signerError = String(e?.message || e);
+    signer = null;
+  }
+  return signer;
+}
+
+// light rate limit, per running copy of the function: 12 passes per 10 minutes per address, 400 an hour in all
+const perIp = new Map();
+let hourStart = Date.now();
+let hourCount = 0;
+function limited(ip) {
+  const now = Date.now();
+  if (now - hourStart > 3600_000) {
+    hourStart = now;
+    hourCount = 0;
+  }
+  if (++hourCount > 400) return true;
+  const list = (perIp.get(ip) || []).filter((t) => now - t < 600_000);
+  list.push(now);
+  perIp.set(ip, list);
+  if (perIp.size > 5000) perIp.clear();
+  return list.length > 12;
+}
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, accept, x-client-info',
+};
+const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
+
+/** A picture from the web: https only, images only, at most 6 MB, 8 seconds. */
+async function fetchImage(url) {
+  if (!url) return null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal, redirect: 'follow', headers: { Accept: 'image/png,image/jpeg,image/*;q=0.8' } });
+    if (!res.ok || !new URL(res.url).protocol.startsWith('https')) return null;
+    const type = res.headers.get('content-type') || '';
+    if (type && !/^image\/|octet-stream/i.test(type)) return null;
+    const len = Number(res.headers.get('content-length') || 0);
+    if (len > 6_000_000) return null;
+    const buf = new Uint8Array(await res.arrayBuffer());
+    return buf.length > 6_000_000 ? null : buf;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function b64ToU8(b64) {
+  try {
+    const s = atob(b64);
+    const u = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+    return u;
+  } catch {
+    return null;
+  }
+}
+function u8ToB64(u8) {
+  let s = '';
+  for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (req.method === 'GET') {
+    const s = getSigner();
+    return json(200, {
+      ok: Boolean(s),
+      signer: s ? 'ready' : signerError,
+      passTypeIdentifier: s?.passTypeIdentifier ?? null,
+      certificateValidUntil: s?.notAfter ?? null,
+    });
+  }
+  if (req.method !== 'POST') return json(405, { error: 'POST a stay' });
+
+  const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
+  if (limited(ip)) return json(429, { error: 'Too many passes just now. Try again in a few minutes.' });
+
+  const len = Number(req.headers.get('content-length') || 0);
+  if (len > 600_000) return json(413, { error: 'Too big' });
+  let body;
+  try {
+    const text = await req.text();
+    if (text.length > 600_000) return json(413, { error: 'Too big' });
+    body = JSON.parse(text);
+  } catch {
+    return json(400, { error: 'Send the stay as JSON.' });
+  }
+  const parsed = normaliseInput(body);
+  if (!parsed.ok) return json(400, { error: parsed.error });
+  const stay = parsed.stay;
+
+  const s = getSigner();
+  if (!s) {
+    console.error('wallet-pass signer:', signerError);
+    return json(503, { error: 'Wallet passes are not set up yet.' });
+  }
+
+  const [photoBytes, logoFromSite] = await Promise.all([
+    fetchImage(stay.photoUrl),
+    stay.logoPng ? Promise.resolve(null) : stay.logoPath ? fetchImage(`https://stayodds.com${stay.logoPath}`) : Promise.resolve(null),
+  ]);
+  const logoBytes = stay.logoPng ? b64ToU8(stay.logoPng) : logoFromSite;
+
+  try {
+    const out = await kit.build(stay, {
+      signer: s,
+      photoBytes,
+      logoBytes,
+      passTypeIdentifier: Deno.env.get('WALLET_PASS_TYPE_ID') || s.passTypeIdentifier || DEFAULTS.passTypeIdentifier,
+      teamIdentifier: Deno.env.get('WALLET_TEAM_ID') || s.teamIdentifier || DEFAULTS.teamIdentifier,
+    });
+    const wantsJson = /application\/json/i.test(req.headers.get('accept') || '');
+    if (wantsJson) return json(200, { pass: u8ToB64(out.pkpass), serial: out.serialNumber, strip: out.hasStrip, hotelLogo: out.hasHotelLogo });
+    return new Response(out.pkpass, {
+      status: 200,
+      headers: {
+        ...CORS,
+        'Content-Type': 'application/vnd.apple.pkpass',
+        'Content-Disposition': `attachment; filename="${out.serialNumber}.pkpass"`,
+        'Cache-Control': 'no-store',
+      },
+    });
+  } catch (e) {
+    console.error('wallet-pass build failed:', String(e?.message || e).slice(0, 300));
+    return json(500, { error: "Couldn't make the pass just now." });
+  }
+});

@@ -672,3 +672,277 @@ class DriveHotelWidgetProvider : AppWidgetProvider() {
     manager.updateAppWidget(id, views)
   }
 }
+
+/**
+ * 1.3.5 Flight board widget: the next or current flight like the tent board (lib/flightBoardWidget.ts writes
+ * `flightBoard` into the snapshot). The stage comes from the times, so it moves on with the app closed: the countdown
+ * is a Chronometer that ticks by itself, and an alarm redraws the arc and the plane every few minutes in the air and
+ * at boarding, take-off and landing. Small (2x2) and medium (4x2) layouts with the same ids.
+ */
+class FlightBoardWidgetProvider : AppWidgetProvider() {
+  companion object {
+    private const val ON_TIME = 0xFF34C76F.toInt()
+    private const val LATE = 0xFFFFA31A.toInt()
+    private const val BAD = 0xFFFF5147.toInt()
+    private const val SUB = 0xFFC9BFB3.toInt()
+    private const val APRICOT = 0xFFFF8C5A.toInt()
+    private const val TIME = 0xFFFF8B5E.toInt()
+    private const val MIN = 60_000L
+  }
+
+  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+    ids.forEach { render(context, manager, it) }
+    scheduleNext(context, ids)
+  }
+
+  override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
+    render(context, manager, id)
+  }
+
+  override fun onDisabled(context: Context) {
+    val am = context.getSystemService(Context.ALARM_SERVICE) as? android.app.AlarmManager ?: return
+    am.cancel(tickIntent(context, intArrayOf()))
+  }
+
+  private fun tickIntent(context: Context, ids: IntArray): PendingIntent {
+    val intent = Intent(context, FlightBoardWidgetProvider::class.java).apply {
+      action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+      putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+    }
+    return PendingIntent.getBroadcast(context, 7431, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+  }
+
+  /** Inexact alarm (no exact-alarm permission): every 5 min in the air, else at boarding, take-off, landing and the end. */
+  private fun scheduleNext(context: Context, ids: IntArray) {
+    val am = context.getSystemService(Context.ALARM_SERVICE) as? android.app.AlarmManager ?: return
+    val b = readSnapshot(context)?.optJSONObject("flightBoard")
+    val now = System.currentTimeMillis()
+    if (b == null || ids.isEmpty()) {
+      am.cancel(tickIntent(context, ids))
+      return
+    }
+    val dep = b.optDouble("departEpochMs", 0.0).toLong()
+    val arr = b.optDouble("arriveEpochMs", 0.0).toLong()
+    val marks = listOf(dep - 45 * MIN, dep, arr, arr + 180 * MIN).filter { it > now }
+    var next = marks.minOrNull() ?: return
+    if (now in dep until arr) next = minOf(next, now + 5 * MIN)
+    else if (dep - now in 1 until 24 * 60 * MIN) next = minOf(next, now + 30 * MIN)
+    am.set(android.app.AlarmManager.RTC, next, tickIntent(context, ids))
+  }
+
+  private fun s(b: JSONObject, k: String): String? = b.optString(k).takeIf { it.isNotBlank() && it != "null" }
+
+  private fun hm(ms: Long): String {
+    val m = maxOf(0L, ms / MIN)
+    return if (m >= 60) "${m / 60}h ${"%02d".format(m % 60)}m" else "${m}m"
+  }
+
+  private fun plate(context: Context, key: String?, heightDp: Float, maxWidthDp: Float): Bitmap? {
+    val res = if (key.isNullOrBlank()) 0 else context.resources.getIdentifier(key, "drawable", context.packageName)
+    return if (res != 0) logoPlate(context, res, heightDp, maxWidthDp) else null
+  }
+
+  /** The arc between the airports with the flown part in the flight colour and the plane on it (the tent board's curve). */
+  private fun track(context: Context, widthDp: Int, heightDp: Int, progress: Float, landed: Boolean, color: Int): Bitmap? {
+    return try {
+      val d = context.resources.displayMetrics.density
+      // at most 1000 px wide: sharp, and far under the RemoteViews bitmap limit
+      val scale = minOf(d, 1000f / maxOf(1, widthDp))
+      val w = maxOf(40, (widthDp * scale).toInt())
+      val h = maxOf(12, (heightDp * scale).toInt())
+      val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+      val c = Canvas(out)
+      val pad = 5f * scale
+      val y0 = h - 3.5f * scale
+      val path = android.graphics.Path().apply {
+        moveTo(pad, y0)
+        quadTo(w / 2f, -h * 0.55f, w - pad, y0)
+      }
+      val faint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeWidth = 2.5f * scale; strokeCap = Paint.Cap.ROUND
+        this.color = 0x47FFFFFF
+        pathEffect = android.graphics.DashPathEffect(floatArrayOf(1f * scale, 5f * scale), 0f)
+      }
+      c.drawPath(path, faint)
+      val pm = android.graphics.PathMeasure(path, false)
+      val t = if (landed) 1f else progress.coerceIn(0.005f, 0.995f)
+      val flown = android.graphics.Path()
+      pm.getSegment(0f, pm.length * t, flown, true)
+      val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 3f * scale; strokeCap = Paint.Cap.ROUND; this.color = color }
+      c.drawPath(flown, line)
+      val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+      c.drawCircle(pad, y0, 3.5f * scale, dot)
+      c.drawCircle(w - pad, y0, 3.5f * scale, if (landed) dot else Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = 0x80FFFFFF.toInt() })
+      if (!landed) {
+        val pos = FloatArray(2)
+        val tan = FloatArray(2)
+        pm.getPosTan(pm.length * t, pos, tan)
+        val r = 10f * scale
+        val disc = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = 0xFFFFFFFF.toInt(); setShadowLayer(2f * scale, 0f, 0f, 0x66000000) }
+        c.drawCircle(pos[0], pos[1], r, disc)
+        val plane = context.getDrawable(R.drawable.stayodds_plane)?.mutate()
+        if (plane != null) {
+          plane.setTint(color)
+          val pr = (7f * scale).toInt()
+          c.save()
+          c.rotate(Math.toDegrees(kotlin.math.atan2(tan[1].toDouble(), tan[0].toDouble())).toFloat(), pos[0], pos[1])
+          plane.setBounds((pos[0] - pr).toInt(), (pos[1] - pr).toInt(), (pos[0] + pr).toInt(), (pos[1] + pr).toInt())
+          plane.draw(c)
+          c.restore()
+        }
+      }
+      out
+    } catch (_: Throwable) {
+      null
+    }
+  }
+
+  private fun render(context: Context, manager: AppWidgetManager, id: Int) {
+    val options = manager.getAppWidgetOptions(id)
+    val widthDp = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0)?.takeIf { it > 0 }
+      ?: options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250) ?: 250
+    val small = widthDp < 230
+    val views = RemoteViews(context.packageName, if (small) R.layout.stayodds_widget_flight_board_small else R.layout.stayodds_widget_flight_board)
+    val now = System.currentTimeMillis()
+    val b = readSnapshot(context)?.optJSONObject("flightBoard")
+    val dep = b?.optDouble("departEpochMs", 0.0)?.toLong() ?: 0L
+    val arr = b?.optDouble("arriveEpochMs", 0.0)?.toLong() ?: 0L
+    if (b == null || arr + 180 * MIN < now) {
+      applyBackdrop(views, context, null, R.drawable.widget_neutral)
+      views.setTextViewText(R.id.fb_code, "Flight board")
+      views.setTextViewText(R.id.fb_status, "Add a flight to a trip and it shows here, live")
+      views.setTextViewText(R.id.fb_from, "")
+      views.setTextViewText(R.id.fb_to, "")
+      views.setTextViewText(R.id.fb_hero, "✈")
+      views.setViewVisibility(R.id.fb_hero_timer, View.GONE)
+      views.setViewVisibility(R.id.fb_track, View.GONE)
+      views.setViewVisibility(R.id.fb_pct, View.GONE)
+      views.setViewVisibility(R.id.fb_hotel_logo, View.GONE)
+      views.setViewVisibility(R.id.fb_airline, View.GONE)
+      if (!small) {
+        views.setTextViewText(R.id.fb_dep_time, "")
+        views.setTextViewText(R.id.fb_arr_time, "")
+        views.setTextViewText(R.id.fb_caption, "")
+        views.setTextViewText(R.id.fb_facts, "Open StayOdds to add one")
+      }
+      views.setOnClickPendingIntent(R.id.fb_root, deepLinkPendingIntent(context, "stayodds://my-trips", 107))
+      manager.updateAppWidget(id, views)
+      return
+    }
+
+    val stage = when {
+      now >= arr -> "landed"
+      now >= dep -> "air"
+      now >= dep - 45 * MIN -> "boarding"
+      else -> "before"
+    }
+    val cancelled = b.optBoolean("cancelled", false)
+    val delay = b.optInt("delayMinutes", 0)
+    val color = when {
+      cancelled || delay >= 45 -> BAD
+      delay >= 15 -> LATE
+      else -> ON_TIME
+    }
+    val toCity = s(b, "toCity") ?: s(b, "toCode") ?: ""
+    val gate = s(b, "gate")
+    val belt = s(b, "baggage")
+    val status = when {
+      cancelled -> "Cancelled"
+      stage == "before" -> if (delay >= 5) "Delayed ${delay}m" else "On time"
+      stage == "boarding" -> if (gate != null) "Boarding · Gate $gate" else "Boarding soon"
+      stage == "air" -> "In the air"
+      else -> if (belt != null) "Landed · Belt $belt" else "Landed"
+    }
+    val statusText = android.text.SpannableString("● ${if (b.optBoolean("demo", false)) "Demo · " else ""}$status").apply {
+      setSpan(android.text.style.ForegroundColorSpan(color), 0, 1, 0)
+    }
+
+    applyBackdrop(views, context, s(b, "imageKey"), regionArtFor(context, s(b, "regionKey"), R.drawable.widget_neutral))
+    val airline = plate(context, s(b, "airlineLogoKey"), if (small) 15f else 17f, if (small) 60f else 80f)
+    if (airline != null) views.setImageViewBitmap(R.id.fb_airline, airline)
+    views.setViewVisibility(R.id.fb_airline, if (airline != null) View.VISIBLE else View.GONE)
+    views.setTextViewText(R.id.fb_code, s(b, "flightCode") ?: "Flight")
+    views.setTextViewText(R.id.fb_status, statusText)
+    views.setTextViewText(R.id.fb_from, s(b, "fromCode") ?: "")
+    views.setTextViewText(R.id.fb_to, s(b, "toCode") ?: "")
+
+    // the hotel this flight takes you to: its brand logo on a plate and its StayOdds %
+    val hotel = plate(context, s(b, "hotelLogoKey"), if (small) 15f else 16f, if (small) 74f else 84f)
+    if (hotel != null) views.setImageViewBitmap(R.id.fb_hotel_logo, hotel)
+    views.setViewVisibility(R.id.fb_hotel_logo, if (hotel != null) View.VISIBLE else View.GONE)
+    val pct = if (b.has("stayOdds") && !b.isNull("stayOdds")) "${b.optInt("stayOdds")}%" else null
+    views.setTextViewText(R.id.fb_pct, pct ?: (if (hotel == null) s(b, "hotelName") ?: "" else ""))
+    views.setViewVisibility(R.id.fb_pct, if (pct != null || (hotel == null && s(b, "hotelName") != null)) View.VISIBLE else View.GONE)
+
+    // the big number: a ticking countdown on the day, "In 3 days" before, Landed after
+    val target = if (stage == "air") arr else dep
+    val live = stage != "landed" && target - now in 1 until 24 * 60 * MIN
+    if (live) {
+      views.setChronometer(R.id.fb_hero_timer, android.os.SystemClock.elapsedRealtime() + (target - now), null, true)
+      views.setChronometerCountDown(R.id.fb_hero_timer, true)
+    }
+    views.setViewVisibility(R.id.fb_hero_timer, if (live) View.VISIBLE else View.GONE)
+    views.setViewVisibility(R.id.fb_hero, if (live) View.GONE else View.VISIBLE)
+    val days = ((dep - now) / (24 * 60 * MIN)).toInt()
+    views.setTextViewText(R.id.fb_hero, if (stage == "landed") "Landed" else if (days >= 1) "In $days ${if (days == 1) "day" else "days"}" else hm(target - now))
+
+    val progress = if (arr > dep) ((now - dep).toFloat() / (arr - dep)).coerceIn(0f, 1f) else 0f
+    val trackBmp = track(context, maxOf(80, widthDp - if (small) 26 else 32), if (small) 20 else 26, progress, stage == "landed", color)
+    if (trackBmp != null) views.setImageViewBitmap(R.id.fb_track, trackBmp)
+    views.setViewVisibility(R.id.fb_track, View.VISIBLE)
+
+    if (!small) {
+      val was = s(b, "departWas")
+      val depTime = s(b, "departTime") ?: "--:--"
+      views.setTextViewText(
+        R.id.fb_dep_time,
+        if (was != null) android.text.SpannableString("$was $depTime").apply {
+          setSpan(android.text.style.StrikethroughSpan(), 0, was.length, 0)
+          setSpan(android.text.style.ForegroundColorSpan(SUB), 0, was.length, 0)
+          setSpan(android.text.style.RelativeSizeSpan(0.75f), 0, was.length, 0)
+        } else depTime
+      )
+      views.setTextColor(R.id.fb_dep_time, if (was != null) LATE else TIME)
+      views.setTextViewText(R.id.fb_arr_time, s(b, "arriveTime") ?: "--:--")
+      views.setTextViewText(R.id.fb_caption, when (stage) {
+        "air" -> "to $toCity"
+        "landed" -> "in $toCity"
+        else -> if (days >= 1) "leaves ${s(b, "departTime") ?: ""}" else "to take-off"
+      })
+      // the facts for the stage, labels small and grey, values big and white (the belt in the brand colour)
+      val facts = mutableListOf<Pair<String, String>>()
+      when (stage) {
+        "before", "boarding" -> {
+          s(b, "terminal")?.let { facts.add("TERMINAL" to it.removePrefix("Terminal ")) }
+          facts.add("GATE" to (gate ?: "TBC"))
+          s(b, "seat")?.let { facts.add("SEAT" to it) }
+        }
+        "air" -> {
+          s(b, "seat")?.let { facts.add("SEAT" to it) }
+          s(b, "arriveTime")?.let { facts.add("LANDS" to it) }
+          facts.add("LEFT" to hm(arr - now))
+        }
+        else -> {
+          facts.add("BELT" to (belt ?: "TBC"))
+          s(b, "arriveTerminal")?.let { facts.add("TERMINAL" to it) }
+          s(b, "hotelName")?.let { facts.add("NEXT" to it) }
+        }
+      }
+      val sb = android.text.SpannableStringBuilder()
+      facts.forEachIndexed { i, (k, v) ->
+        if (i > 0) sb.append("     ")
+        val ks = sb.length
+        sb.append(k).append(" ")
+        sb.setSpan(android.text.style.ForegroundColorSpan(SUB), ks, sb.length, 0)
+        sb.setSpan(android.text.style.RelativeSizeSpan(0.8f), ks, sb.length, 0)
+        val vs = sb.length
+        sb.append(v)
+        if (k == "BELT" && belt != null) sb.setSpan(android.text.style.ForegroundColorSpan(APRICOT), vs, sb.length, 0)
+      }
+      views.setTextViewText(R.id.fb_facts, sb)
+    }
+
+    views.setOnClickPendingIntent(R.id.fb_root, deepLinkPendingIntent(context, s(b, "deepLink") ?: "stayodds://my-trips", 107))
+    manager.updateAppWidget(id, views)
+  }
+}

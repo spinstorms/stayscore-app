@@ -6,6 +6,7 @@ import Combine
 import WidgetKit
 import MapKit
 import CoreLocation
+import WatchKit
 
 private func loadWatchImage(_ name: String, ext: String) -> UIImage? {
   guard let path = Bundle.main.path(forResource: name, ofType: ext) else { return nil }
@@ -23,6 +24,11 @@ final class WatchDataStore: NSObject, ObservableObject, WCSessionDelegate {
   @Published var photoVersion = 0
   @Published var snapshot: StayOddsWidgetSnapshot = SnapshotStore.loadIfSynced() ?? emptySnapshot
   @Published var hasSynced: Bool = SnapshotStore.loadIfSynced() != nil
+  /// 1.3.5: the taxi card's local-script name and address, the hotel's time zone and tomorrow's weather (sent by the
+  /// iPhone inside the same snapshot, as `watchExtras`)
+  @Published var extras: WatchExtras? = WatchExtrasStore.load()
+  /// 1.3.5: the Watch's own forecast for the bedside clock, when the iPhone's is missing or out of date
+  @Published var ownWeather: WatchWeather? = WatchExtrasStore.loadOwnWeather()
 
   override init() {
     super.init()
@@ -36,8 +42,10 @@ final class WatchDataStore: NSObject, ObservableObject, WCSessionDelegate {
 
   func reloadFromAppGroup() {
     guard let loaded = SnapshotStore.loadIfSynced() else { return }
+    let extras = WatchExtrasStore.load()
     DispatchQueue.main.async {
       self.snapshot = loaded
+      self.extras = extras
       self.hasSynced = true
     }
   }
@@ -95,8 +103,10 @@ final class WatchDataStore: NSObject, ObservableObject, WCSessionDelegate {
     WidgetCenter.shared.reloadAllTimelines()
     guard let data = raw.data(using: .utf8),
           let decoded = try? JSONDecoder().decode(StayOddsWidgetSnapshot.self, from: data) else { return }
+    let extras = WatchExtrasStore.decode(raw)
     DispatchQueue.main.async {
       self.snapshot = decoded
+      self.extras = extras
       self.hasSynced = true
     }
   }
@@ -681,19 +691,40 @@ struct WatchFlightPath: View {
   }
 }
 
+/// The pages of the Watch app, top to bottom (the Digital Crown moves between them)
+enum WatchPage: Hashable {
+  case trips, flights, taxi, bedside, nearby, shortlist
+}
+
 @main
 struct StayOddsWatchApp: App {
   @StateObject private var store = WatchDataStore()
+  @State private var page: WatchPage = .trips
 
   var body: some Scene {
     WindowGroup {
-      TabView {
-        TripsWatchView(store: store)
-        FlightsWatchView(store: store)
-        NearbyWatchView(store: store)
-        ShortlistWatchView(store: store)
+      TabView(selection: $page) {
+        TripsWatchView(store: store).tag(WatchPage.trips)
+        FlightsWatchView(store: store).tag(WatchPage.flights)
+        TaxiCardPage(store: store).tag(WatchPage.taxi)
+        BedsideClockPage(store: store).tag(WatchPage.bedside)
+        NearbyWatchView(store: store).tag(WatchPage.nearby)
+        ShortlistWatchView(store: store).tag(WatchPage.shortlist)
       }
       .tabViewStyle(.verticalPage)
+      // 1.3.5: the Taxi card complication opens stayodds-watch://taxi (and the clock stayodds-watch://bedside)
+      .onOpenURL { url in
+        switch url.host {
+        case "taxi": page = .taxi
+        case "bedside": page = .bedside
+        default: break
+        }
+      }
+      // the taxi card turns the right way up for the driver when you turn your wrist to show it (Apple's
+      // autorotation, the same thing Wallet does for a boarding pass); everywhere else it stays off
+      .onChange(of: page) { _, now in
+        WKApplication.shared().isAutorotating = (now == .taxi)
+      }
     }
   }
 }
@@ -743,5 +774,594 @@ enum WatchThumb {
                                  kCGImageSourceCreateThumbnailWithTransform: true]
     guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
     return UIImage(cgImage: cg)
+  }
+}
+
+
+// MARK: - 1.3.5: taxi card and bedside clock
+
+/// The bedside clock's warm amber (#FFB066), the same as the iPhone's
+private let bedsideAmber = Color(red: 1.0, green: 0.690, blue: 0.400)
+/// The taxi card's heading colour on white (#E5532E, as on the iPhone)
+private let taxiCoral = Color(red: 0.898, green: 0.325, blue: 0.180)
+/// The built-in example trip is never "your hotel"
+private let showcaseTripId = "trip_showcase_asia_maldives"
+
+/// One stay's extras from the iPhone (lib/watchExtras.ts WatchStayExtra)
+struct WatchStayExtra: Codable, Hashable {
+  let hotelId: String
+  var name: String? = nil
+  var lang: String? = nil
+  var localName: String? = nil
+  var localAddress: String? = nil
+  var head: String? = nil
+  var translated: Bool? = nil
+  var timeZone: String? = nil
+}
+
+/// One day's forecast at the hotel; `date` is YYYY-MM-DD in the hotel's time zone
+struct WatchDay: Codable, Hashable {
+  let date: String
+  var sunrise: String? = nil
+  var maxC: Double? = nil
+  var minC: Double? = nil
+  var rainPct: Double? = nil
+  var code: Int? = nil
+}
+
+struct WatchWeather: Codable, Hashable {
+  let hotelId: String
+  var timeZone: String? = nil
+  var days: [WatchDay] = []
+  /** when the Watch fetched it itself (seconds since 1970); nil for the iPhone's */
+  var fetchedAt: Double? = nil
+}
+
+struct WatchExtras: Codable {
+  var v: Int? = nil
+  var currentId: String? = nil
+  var stays: [WatchStayExtra]? = nil
+  var weather: WatchWeather? = nil
+
+  func stay(_ id: String?) -> WatchStayExtra? {
+    guard let id else { return nil }
+    return stays?.first { $0.hotelId == id }
+  }
+}
+
+private struct WatchExtrasEnvelope: Decodable {
+  let watchExtras: WatchExtras?
+}
+
+enum WatchExtrasStore {
+  private static let ownWeatherKey = "stayodds_watch_weather_v1"
+
+  static func decode(_ raw: String?) -> WatchExtras? {
+    guard let data = raw?.data(using: .utf8) else { return nil }
+    return (try? JSONDecoder().decode(WatchExtrasEnvelope.self, from: data))?.watchExtras
+  }
+
+  static func load() -> WatchExtras? {
+    decode(UserDefaults(suiteName: stayOddsAppGroup)?.string(forKey: stayOddsSnapshotKey))
+  }
+
+  static func loadOwnWeather() -> WatchWeather? {
+    guard let data = UserDefaults(suiteName: stayOddsAppGroup)?.data(forKey: ownWeatherKey) else { return nil }
+    return try? JSONDecoder().decode(WatchWeather.self, from: data)
+  }
+
+  static func saveOwnWeather(_ w: WatchWeather) {
+    guard let data = try? JSONEncoder().encode(w) else { return }
+    UserDefaults(suiteName: stayOddsAppGroup)?.set(data, forKey: ownWeatherKey)
+  }
+}
+
+/// Which hotel is "yours" tonight. Same rule as lib/watchExtras.ts currentStop: the stay whose dates cover today,
+/// else the next one, else the first.
+enum WatchStay {
+  private static let cal = Calendar(identifier: .gregorian)
+  private static let iso: DateFormatter = {
+    let f = DateFormatter()
+    f.calendar = Calendar(identifier: .gregorian)
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.dateFormat = "yyyy-MM-dd"
+    return f
+  }()
+
+  static func trip(_ s: StayOddsWidgetSnapshot) -> WidgetTripSnapshot? {
+    guard let t = s.upcomingTrip, t.id != showcaseTripId, !t.stops.isEmpty else { return nil }
+    return t
+  }
+
+  static func current(_ s: StayOddsWidgetSnapshot, now: Date = Date()) -> WidgetTripStop? {
+    guard let stops = trip(s)?.stops else { return nil }
+    let today = iso.string(from: now)
+    func checkout(_ st: WidgetTripStop) -> String? {
+      guard let i = st.checkInISO, let d = iso.date(from: i),
+            let o = cal.date(byAdding: .day, value: max(1, st.nights), to: d) else { return nil }
+      return iso.string(from: o)
+    }
+    if let tonight = stops.first(where: { st in
+      guard let i = st.checkInISO, let o = checkout(st) else { return false }
+      return i <= today && today < o
+    }) { return tonight }
+    return stops.first(where: { ($0.checkInISO ?? "") > today }) ?? stops.first
+  }
+
+  /// YYYY-MM-DD of `date` in a time zone
+  static func day(_ date: Date, in zone: TimeZone) -> String {
+    var c = cal
+    c.timeZone = zone
+    let p = c.dateComponents([.year, .month, .day], from: date)
+    return String(format: "%04d-%02d-%02d", p.year ?? 0, p.month ?? 0, p.day ?? 0)
+  }
+}
+
+/// "Please take me to" in the local language, for when the iPhone couldn't translate it. Only languages we're sure
+/// of; anywhere else the card says it in English.
+enum TaxiWords {
+  static func lang(for country: String) -> String? {
+    switch country.trimmingCharacters(in: .whitespaces).lowercased() {
+    case "thailand": return "th"
+    case "japan": return "ja"
+    case "china", "hong kong", "taiwan", "macau": return "zh"
+    case "south korea", "korea": return "ko"
+    case "united arab emirates", "uae", "qatar", "oman", "saudi arabia", "egypt", "morocco", "jordan", "bahrain", "kuwait": return "ar"
+    case "greece": return "el"
+    case "russia": return "ru"
+    case "vietnam": return "vi"
+    case "israel": return "he"
+    case "türkiye", "turkey": return "tr"
+    case "indonesia": return "id"
+    case "malaysia": return "ms"
+    case "india": return "hi"
+    case "cambodia": return "km"
+    case "laos": return "lo"
+    default: return nil
+    }
+  }
+
+  static func head(lang: String?, country: String) -> String? {
+    let traditional = ["hong kong", "taiwan", "macau"].contains(country.trimmingCharacters(in: .whitespaces).lowercased())
+    switch lang {
+    case "th": return "กรุณาไปส่งที่"
+    case "ja": return "ここまでお願いします"
+    case "zh": return traditional ? "請帶我去" : "请带我去"
+    case "ko": return "여기로 가 주세요"
+    case "ar": return "من فضلك خذني إلى"
+    case "el": return "Παρακαλώ, πηγαίνετέ με εδώ"
+    case "ru": return "Отвезите меня, пожалуйста, сюда"
+    case "vi": return "Vui lòng đưa tôi đến"
+    case "he": return "בבקשה, קח אותי לכאן"
+    case "tr": return "Lütfen beni buraya götürün"
+    case "id": return "Tolong antar saya ke"
+    case "ms": return "Tolong bawa saya ke"
+    case "hi": return "कृपया मुझे यहाँ ले चलिए"
+    case "km": return "សូមជូនខ្ញុំទៅ"
+    case "lo": return "ກະລຸນາພາຂ້ອຍໄປ"
+    default: return nil
+    }
+  }
+
+  static func isRightToLeft(_ lang: String?) -> Bool {
+    ["ar", "he", "fa", "ur", "dv"].contains(lang ?? "")
+  }
+}
+
+/// The hotel's brand logo, small, in the ink colour of the card (solid badges keep their own colours)
+struct TaxiLogo: View {
+  let key: String?
+  let ink: Color
+  var height: CGFloat = 14
+
+  var body: some View {
+    if let img = SharedArtwork.logo(key) {
+      let aspect = img.size.height > 0 ? max(0.2, img.size.width / img.size.height) : 3
+      let w = min(height * aspect, height * 4.5)
+      if BareMark.isSolidBadge(img) {
+        Image(uiImage: img).resizable().interpolation(.high).scaledToFit()
+          .frame(width: w, height: w / aspect)
+          .clipShape(RoundedRectangle(cornerRadius: 3))
+          .accessibilityHidden(true)
+      } else {
+        Image(uiImage: img).renderingMode(.template).resizable().interpolation(.high).scaledToFit()
+          .frame(width: w, height: w / aspect)
+          .foregroundStyle(ink)
+          .accessibilityHidden(true)
+      }
+    } else {
+      Image(systemName: "bed.double.fill").font(.system(size: height * 0.85, weight: .bold)).foregroundStyle(ink.opacity(0.7))
+        .accessibilityHidden(true)
+    }
+  }
+}
+
+/// Taxi card (Oliver 11 Dec, Watch 1.3.5): the hotel in the driver's own script, black on white, as big as the screen
+/// allows. It picks the biggest size at which the whole card fits; when even the smallest doesn't, the Digital Crown
+/// scrolls it. With Always On (or the wrist lowered to show the driver) it turns white on black, which stays readable
+/// on the dimmed screen.
+struct TaxiCardView: View {
+  let stop: WidgetTripStop
+  let extra: WatchStayExtra?
+  @Environment(\.isLuminanceReduced) private var dim
+
+  private static let sizes: [CGFloat] = [40, 34, 29, 25, 22]
+
+  var body: some View {
+    GeometryReader { geo in
+      ViewThatFits(in: .vertical) {
+        ForEach(Self.sizes, id: \.self) { size in
+          card(size: size)
+            .frame(width: geo.size.width)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        ScrollView {
+          card(size: 20).frame(width: geo.size.width)
+        }
+      }
+    }
+  }
+
+  private func card(size: CGFloat) -> some View {
+    let ink: Color = dim ? .white : .black
+    let accent: Color = dim ? apricot : taxiCoral
+    let lang = extra?.lang ?? TaxiWords.lang(for: stop.country)
+    let localName = extra?.localName.flatMap { $0.isEmpty || $0 == stop.name ? nil : $0 }
+    let address = extra?.localAddress.flatMap { $0.isEmpty ? nil : $0 }
+    let big = localName ?? stop.name
+    let head = extra?.head ?? TaxiWords.head(lang: lang, country: stop.country) ?? "Please take me to"
+    let place = [stop.location, stop.country].filter { !$0.isEmpty }.joined(separator: ", ")
+
+    return VStack(alignment: .leading, spacing: max(5, size * 0.2)) {
+      HStack(alignment: .center, spacing: 5) {
+        Image(systemName: "car.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(accent)
+        Text(head)
+          .font(.system(size: 14, weight: .heavy))
+          .foregroundStyle(accent)
+          .lineLimit(2)
+          .minimumScaleFactor(0.7)
+        Spacer(minLength: 4)
+        TaxiLogo(key: stop.logoKey, ink: ink)
+      }
+      .environment(\.layoutDirection, TaxiWords.isRightToLeft(head != "Please take me to" ? lang : nil) ? .rightToLeft : .leftToRight)
+
+      VStack(alignment: .leading, spacing: max(3, size * 0.15)) {
+        Text(big)
+          .font(.system(size: size, weight: .heavy))
+          .minimumScaleFactor(0.85)
+          .fixedSize(horizontal: false, vertical: true)
+        if let address {
+          Text(address)
+            .font(.system(size: max(15, (size * 0.6).rounded()), weight: .bold))
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      }
+      .foregroundStyle(ink)
+      .multilineTextAlignment(.leading)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .environment(\.layoutDirection, localName != nil || address != nil ? (TaxiWords.isRightToLeft(lang) ? .rightToLeft : .leftToRight) : .leftToRight)
+
+      Rectangle().fill(ink.opacity(0.18)).frame(height: 1)
+
+      VStack(alignment: .leading, spacing: 1) {
+        if big != stop.name {
+          Text(stop.name).font(.system(size: 13, weight: .bold)).foregroundStyle(ink.opacity(0.75))
+        }
+        if !place.isEmpty {
+          Text(place).font(.system(size: 12, weight: .medium)).foregroundStyle(ink.opacity(0.6))
+        }
+        if extra?.translated == true {
+          Label("Name translated on iPhone", systemImage: "character.bubble")
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(ink.opacity(0.5))
+        }
+      }
+    }
+    .padding(.horizontal, 6)
+    .padding(.vertical, 2)
+  }
+}
+
+/// The Taxi page: tonight's hotel straight away, with a button to show another hotel of the trip.
+struct TaxiCardPage: View {
+  @ObservedObject var store: WatchDataStore
+  @Environment(\.isLuminanceReduced) private var dim
+  @State private var pickedId: String? = nil
+  @State private var choosing = false
+
+  var body: some View {
+    let trip = WatchStay.trip(store.snapshot)
+    let stop = pickedId.flatMap { id in trip?.stops.first { $0.id == id } } ?? WatchStay.current(store.snapshot)
+    let bg: Color = stop != nil && !dim ? .white : .black
+
+    NavigationStack {
+      Group {
+        if let stop {
+          TaxiCardView(stop: stop, extra: store.extras?.stay(stop.id))
+            .toolbar {
+              if (trip?.stops.count ?? 0) > 1 {
+                ToolbarItem(placement: .topBarLeading) {
+                  Button { choosing = true } label: {
+                    Image(systemName: "list.bullet")
+                  }
+                  .accessibilityLabel("Show another hotel")
+                }
+              }
+            }
+            .sheet(isPresented: $choosing) {
+              List {
+                ForEach(trip?.stops ?? []) { st in
+                  Button {
+                    pickedId = st.id == WatchStay.current(store.snapshot)?.id ? nil : st.id
+                    choosing = false
+                  } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                      if let logo = SharedArtwork.logo(st.logoKey) {
+                        BareMark(image: logo, height: 13, onPhoto: true, maxWidthFactor: 6)
+                      }
+                      Text(st.name).font(.system(size: 14, weight: .bold)).lineLimit(2)
+                      Text([st.checkInLabel, st.location].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+                        .font(.caption2).foregroundStyle(.secondary)
+                    }
+                  }
+                }
+              }
+              .navigationTitle("Taxi to")
+            }
+        } else {
+          VStack(spacing: 8) {
+            Image(systemName: "car.fill").font(.system(size: 26, weight: .bold)).foregroundStyle(apricot)
+            Text("Taxi card").font(.headline)
+            Text(store.hasSynced
+                 ? "Add a trip on StayOdds iPhone and your hotel shows here in the local language, ready for the driver."
+                 : "Open StayOdds on your iPhone to send your trip to your Watch.")
+              .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+          }
+          .padding(.horizontal, 6)
+        }
+      }
+      .containerBackground(bg, for: .navigation)
+    }
+    .containerBackground(bg, for: .tabView)
+    .userActivity("com.stayodds.app.hotel", isActive: stop != nil) { activity in
+      guard let stop else { return }
+      activity.title = stop.name
+      activity.webpageURL = URL(string: "https://stayodds.com/hotel/\(stop.id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? stop.id)/")
+      activity.isEligibleForHandoff = true
+    }
+  }
+}
+
+/// Temperatures in the unit the Watch uses (Settings > General > Language & Region, through Locale): "12° / 4°C"
+enum WatchTemp {
+  static func usesFahrenheit() -> Bool {
+    let f = MeasurementFormatter()
+    f.locale = .current
+    return f.string(from: Measurement(value: 0, unit: UnitTemperature.celsius)).contains("F")
+  }
+
+  /// "12°C", in the Watch's own unit
+  static func one(_ c: Double) -> String {
+    let f = MeasurementFormatter()
+    f.locale = .current
+    f.unitStyle = .medium
+    f.numberFormatter.maximumFractionDigits = 0
+    return f.string(from: Measurement(value: c, unit: UnitTemperature.celsius))
+  }
+
+  /// "12° / 4°C": the high without its unit, the low with it
+  static func range(max hi: Double?, min lo: Double?) -> String? {
+    guard let hi else { return lo.map(one) }
+    guard let lo else { return one(hi) }
+    let v = usesFahrenheit() ? hi * 9 / 5 + 32 : hi
+    return "\(Int(v.rounded()))° / \(one(lo))"
+  }
+}
+
+enum WatchWeatherWords {
+  static func of(_ code: Int?) -> (label: String, symbol: String) {
+    guard let c = code else { return ("", "cloud.sun.fill") }
+    switch c {
+    case 0: return ("Clear", "sun.max.fill")
+    case 1...2: return ("Partly cloudy", "cloud.sun.fill")
+    case 3: return ("Cloudy", "cloud.fill")
+    case 4...48: return ("Fog", "cloud.fog.fill")
+    case 49...67, 80...82: return ("Rain", "cloud.rain.fill")
+    case 68...77, 85...86: return ("Snow", "cloud.snow.fill")
+    default: return ("Storms", "cloud.bolt.rain.fill")
+    }
+  }
+}
+
+extension WatchDataStore {
+  /// The forecast for a stay: the iPhone's, plus any days the Watch fetched itself
+  func forecast(for stop: WidgetTripStop?) -> WatchWeather? {
+    guard let stop else { return nil }
+    var out = WatchWeather(hotelId: stop.id)
+    if let w = extras?.weather, w.hotelId == stop.id {
+      out.days = w.days
+      out.timeZone = w.timeZone
+    }
+    if let own = ownWeather, own.hotelId == stop.id {
+      for d in own.days where !out.days.contains(where: { $0.date == d.date }) { out.days.append(d) }
+      if out.timeZone == nil { out.timeZone = own.timeZone }
+    }
+    return out.days.isEmpty && out.timeZone == nil ? nil : out
+  }
+
+  /// The hotel's time zone: from the iPhone, else from the forecast, else the Watch's own
+  func hotelZone(for stop: WidgetTripStop?) -> TimeZone {
+    let id = extras?.stay(stop?.id)?.timeZone ?? forecast(for: stop)?.timeZone
+    return id.flatMap { TimeZone(identifier: $0) } ?? .current
+  }
+
+  /// Fetches the forecast on the Watch (Open-Meteo, free, no key) only when nothing covers the morning wanted, at most
+  /// once an hour per hotel.
+  func refreshWeatherIfNeeded(stop: WidgetTripStop?, morning: String) async {
+    guard let stop, let lat = stop.lat, let lng = stop.lng else { return }
+    if let f = forecast(for: stop), f.timeZone != nil, f.days.contains(where: { $0.date == morning }) { return }
+    if let own = ownWeather, own.hotelId == stop.id, let at = own.fetchedAt, Date().timeIntervalSince1970 - at < 3600 { return }
+    let url = URL(string: "https://api.open-meteo.com/v1/forecast?latitude=\(lat)&longitude=\(lng)&daily=sunrise,temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=auto&forecast_days=3")!
+    struct OpenMeteo: Decodable {
+      struct Daily: Decodable {
+        let time: [String]?
+        let sunrise: [String?]?
+        let temperature_2m_max: [Double?]?
+        let temperature_2m_min: [Double?]?
+        let precipitation_probability_max: [Double?]?
+        let weather_code: [Int?]?
+      }
+      let timezone: String?
+      let daily: Daily?
+    }
+    guard let (data, resp) = try? await URLSession.shared.data(from: url),
+          (resp as? HTTPURLResponse)?.statusCode == 200,
+          let om = try? JSONDecoder().decode(OpenMeteo.self, from: data),
+          let d = om.daily, let times = d.time else { return }
+    func at<T>(_ a: [T?]?, _ i: Int) -> T? { guard let a, i < a.count else { return nil }; return a[i] }
+    let days: [WatchDay] = times.enumerated().map { i, date in
+      WatchDay(
+        date: date,
+        sunrise: at(d.sunrise, i).map { String($0.suffix(5)) },
+        maxC: at(d.temperature_2m_max, i),
+        minC: at(d.temperature_2m_min, i),
+        rainPct: at(d.precipitation_probability_max, i),
+        code: at(d.weather_code, i)
+      )
+    }
+    let w = WatchWeather(hotelId: stop.id, timeZone: om.timezone, days: days, fetchedAt: Date().timeIntervalSince1970)
+    WatchExtrasStore.saveOwnWeather(w)
+    await MainActor.run { self.ownWeather = w }
+  }
+}
+
+/// Bedside clock (Watch 1.3.5): a dim amber clock in the hotel's time zone with sunrise and the weather for the
+/// morning, for the nightstand (Nightstand mode while charging) and Always On. Black everywhere else, so it doesn't
+/// light up the room.
+struct BedsideClockPage: View {
+  @ObservedObject var store: WatchDataStore
+  @Environment(\.isLuminanceReduced) private var dim
+
+  var body: some View {
+    let stop = WatchStay.current(store.snapshot)
+    let zone = store.hotelZone(for: stop)
+
+    TimelineView(.everyMinute) { ctx in
+      let now = ctx.date
+      let morning = Self.morning(now: now, zone: zone)
+      let day = store.forecast(for: stop)?.days.first { $0.date == morning.date }
+      let clock = Self.clock(now, zone: zone)
+      let awayFromHome = zone.secondsFromGMT(for: now) != TimeZone.current.secondsFromGMT(for: now)
+
+      VStack(spacing: 0) {
+        HStack(alignment: .firstTextBaseline, spacing: 3) {
+          Text(clock.time)
+            .font(.system(size: 64, weight: .light, design: .rounded))
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+          if let ampm = clock.ampm {
+            Text(ampm).font(.system(size: 15, weight: .medium, design: .rounded))
+          }
+        }
+        Text(Self.dayLine(now, zone: zone))
+          .font(.system(size: 13, weight: .semibold))
+          .opacity(0.6)
+          .lineLimit(1)
+          .minimumScaleFactor(0.7)
+        if awayFromHome, let stop, !stop.location.isEmpty {
+          Text("\(stop.location) time")
+            .font(.system(size: 11, weight: .medium))
+            .opacity(0.45)
+            .lineLimit(1)
+        }
+
+        Spacer(minLength: 6)
+
+        if day?.sunrise != nil || day?.maxC != nil {
+          HStack(alignment: .top, spacing: 14) {
+            if let sunrise = day?.sunrise {
+              VStack(spacing: 1) {
+                Image(systemName: "sunrise.fill").font(.system(size: 14))
+                Text(sunrise).font(.system(size: 17, weight: .medium, design: .rounded)).monospacedDigit()
+                Text("Sunrise").font(.system(size: 10, weight: .semibold)).opacity(0.6)
+              }
+            }
+            if let temps = WatchTemp.range(max: day?.maxC, min: day?.minC) {
+              let words = WatchWeatherWords.of(day?.code)
+              VStack(spacing: 1) {
+                Image(systemName: words.symbol).font(.system(size: 14))
+                Text(temps).font(.system(size: 17, weight: .medium, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                Text(Self.weatherLine(morning.label, words.label, rain: day?.rainPct))
+                  .font(.system(size: 10, weight: .semibold)).opacity(0.6).lineLimit(1).minimumScaleFactor(0.7)
+              }
+            }
+          }
+          .symbolRenderingMode(.monochrome)
+        }
+
+        Spacer(minLength: 6)
+
+        if let stop {
+          HStack(spacing: 5) {
+            TaxiLogo(key: stop.logoKey, ink: bedsideAmber, height: 11)
+            Text(stop.name).font(.system(size: 11, weight: .semibold)).lineLimit(1)
+          }
+          .opacity(0.5)
+        } else {
+          Text("Add a trip on iPhone for your hotel's time and weather")
+            .font(.system(size: 10, weight: .medium)).opacity(0.45)
+            .multilineTextAlignment(.center)
+        }
+      }
+      .foregroundStyle(bedsideAmber)
+      .opacity(dim ? 0.6 : 0.92)
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .task(id: "\(stop?.id ?? "")|\(morning.date)") {
+        await store.refreshWeatherIfNeeded(stop: stop, morning: morning.date)
+      }
+    }
+    .containerBackground(Color.black, for: .tabView)
+    .accessibilityElement(children: .combine)
+  }
+
+  /// Before 4 am the morning that matters is today's; after that, tomorrow's
+  static func morning(now: Date, zone: TimeZone) -> (date: String, label: String) {
+    var cal = Calendar(identifier: .gregorian)
+    cal.timeZone = zone
+    if cal.component(.hour, from: now) < 4 { return (WatchStay.day(now, in: zone), "This morning") }
+    let next = cal.date(byAdding: .day, value: 1, to: now) ?? now.addingTimeInterval(86_400)
+    return (WatchStay.day(next, in: zone), "Tomorrow")
+  }
+
+  /// "23:41", or "11:41" + "PM" where the Watch uses the 12-hour clock
+  static func clock(_ d: Date, zone: TimeZone) -> (time: String, ampm: String?) {
+    let twelve = (DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: .current) ?? "").contains("a")
+    let f = DateFormatter()
+    f.locale = .current
+    f.timeZone = zone
+    f.dateFormat = twelve ? "h:mm" : "HH:mm"
+    guard twelve else { return (f.string(from: d), nil) }
+    let a = DateFormatter()
+    a.locale = .current
+    a.timeZone = zone
+    a.dateFormat = "a"
+    return (f.string(from: d), a.string(from: d))
+  }
+
+  /// "Friday 12 December" in the hotel's time zone
+  static func dayLine(_ d: Date, zone: TimeZone) -> String {
+    let f = DateFormatter()
+    f.locale = .current
+    f.timeZone = zone
+    f.setLocalizedDateFormatFromTemplate("EEEEdMMMM")
+    return f.string(from: d)
+  }
+
+  static func weatherLine(_ when: String, _ words: String, rain: Double?) -> String {
+    var s = when
+    if !words.isEmpty { s += ", \(words.lowercased())" }
+    if let r = rain, r >= 40 { s += ", \(Int(r))% rain" }
+    return s
   }
 }

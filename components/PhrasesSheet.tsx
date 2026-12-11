@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lightImpact } from '../lib/haptics';
-import { getLanguage } from '../lib/i18n';
+import { getLanguage, t } from '../lib/i18n';
 import { Text } from '../lib/TText';
 import { isTranslateAvailable, languageName, phraseLangFor, translateMany } from '../lib/translate';
 import type { Hotel } from '../lib/types';
@@ -43,11 +43,11 @@ export function PhrasesPill({ lang, onPress }: { lang: string; onPress: () => vo
       }}
       hitSlop={6}
       accessibilityRole="button"
-      accessibilityLabel={`Local phrases in ${languageName(lang)}`}
+      accessibilityLabel={t('Local phrases in {lang}', { lang: languageName(lang) })}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6, backgroundColor: 'rgba(255,138,92,0.16)', borderWidth: 1, borderColor: 'rgba(255,138,92,0.55)' }}
     >
       <Ionicons name="chatbubbles" size={15} color={CORAL} />
-      <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }}>Local phrases</Text>
+      <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }}>{t('Local phrases')}</Text>
     </Pressable>
   );
 }
@@ -80,7 +80,7 @@ export function PhrasesSheet({ lang, hotel, onClose }: { lang: string; hotel?: H
       <Pressable
         onPress={() => setBig(null)}
         accessibilityRole="button"
-        accessibilityLabel="Back to the phrases"
+        accessibilityLabel={t('Back to the phrases')}
         style={[StyleSheet.absoluteFill, { backgroundColor: '#F7F2EA', zIndex: 60, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Math.max(28, insets.left + 20), paddingTop: insets.top + 20, paddingBottom: insets.bottom + 20, gap: 16 }]}
       >
         <Ionicons name={p.icon} size={34} color="#E5532E" />
@@ -94,31 +94,31 @@ export function PhrasesSheet({ lang, hotel, onClose }: { lang: string; hotel?: H
           </View>
         ) : null}
         <View style={{ height: 1, alignSelf: 'stretch', backgroundColor: 'rgba(27,26,23,0.15)' }} />
-        <Text style={{ color: '#6B635A', fontSize: 20, fontWeight: '700', textAlign: 'center' }}>{p.en}</Text>
-        <Text style={{ color: '#8A8178', fontSize: 14, fontWeight: '600' }}>Tap to go back</Text>
+        <Text style={{ color: '#6B635A', fontSize: 20, fontWeight: '700', textAlign: 'center' }}>{t(p.en)}</Text>
+        <Text style={{ color: '#8A8178', fontSize: 14, fontWeight: '600' }}>{t('Tap to go back')}</Text>
       </Pressable>
     );
   }
 
   return (
-    <Pressable onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.55)', zIndex: 40, justifyContent: 'flex-end', alignItems: 'center' }]} accessibilityLabel="Close">
+    <Pressable onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.55)', zIndex: 40, justifyContent: 'flex-end', alignItems: 'center' }]} accessibilityLabel={t('Close')}>
       <Pressable onPress={() => undefined} style={{ width: '100%', maxWidth: 640, maxHeight: '88%', backgroundColor: '#141210', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 18, paddingHorizontal: 18, paddingBottom: insets.bottom + 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 4 }}>
           <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,138,92,0.16)', alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="chatbubbles" size={19} color={CORAL} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '900' }}>Local phrases</Text>
-            <Text style={{ color: 'rgba(255,255,255,0.6)', fontSize: 13.5, fontWeight: '600' }}>{`In ${name}, translated on your phone. Tap one to show it big.`}</Text>
+            <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '900' }}>{t('Local phrases')}</Text>
+            <Text style={{ color: 'rgba(255,255,255,0.6)', fontSize: 13.5, fontWeight: '600' }}>{t('In {name}, translated on your phone. Tap one to show it big.', { name })}</Text>
           </View>
-          <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close">
+          <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Close')}>
             <Ionicons name="close" size={24} color="#FFFFFF" />
           </Pressable>
         </View>
         {local === null ? (
           <View style={{ paddingVertical: 22, gap: 6 }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '800' }}>{`Your phone can't translate into ${name} just now`}</Text>
-            <Text style={{ color: 'rgba(255,255,255,0.65)', fontSize: 14, fontWeight: '600' }}>The language may need a one-off download first. Try again when you have wifi.</Text>
+            <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '800' }}>{t("Your phone can't translate into {name} just now", { name })}</Text>
+            <Text style={{ color: 'rgba(255,255,255,0.65)', fontSize: 14, fontWeight: '600' }}>{t('The language may need a one-off download first. Try again when you have wifi.')}</Text>
           </View>
         ) : (
           <ScrollView style={{ marginTop: 10 }} contentContainerStyle={{ gap: 8, paddingBottom: 4 }} showsVerticalScrollIndicator={false}>
@@ -131,7 +131,7 @@ export function PhrasesSheet({ lang, hotel, onClose }: { lang: string; hotel?: H
                   setBig(i);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={local ? `${p.en}. Show it big` : p.en}
+                accessibilityLabel={local ? t('{phrase}. Show it big', { phrase: t(p.en) }) : t(p.en)}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.07)', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12 }}
               >
                 <Ionicons name={p.icon} size={20} color={CORAL} />
@@ -141,7 +141,7 @@ export function PhrasesSheet({ lang, hotel, onClose }: { lang: string; hotel?: H
                   ) : (
                     <View style={{ height: 22, width: '55%', borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.12)', marginBottom: 2 }} />
                   )}
-                  <Text style={{ color: 'rgba(255,255,255,0.62)', fontSize: 14, fontWeight: '600' }} numberOfLines={1}>{p.en}</Text>
+                  <Text style={{ color: 'rgba(255,255,255,0.62)', fontSize: 14, fontWeight: '600' }} numberOfLines={1}>{t(p.en)}</Text>
                 </View>
                 {local ? <Ionicons name="expand" size={17} color="rgba(255,255,255,0.45)" /> : null}
               </Pressable>

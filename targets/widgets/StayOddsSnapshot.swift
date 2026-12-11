@@ -152,6 +152,87 @@ public struct WidgetFlightSnapshot: Codable, Identifiable, Hashable {
   }
 }
 
+/// 1.3.5 Flight board widget: the next or current flight as the tent board shows it (lib/flightBoardWidget.ts).
+/// The app sends the live-adjusted times, gate, delay and belt; the widget works out the stage from the times, so it
+/// moves from boarding to in the air to landed with the app closed.
+public struct WidgetFlightBoard: Codable, Hashable {
+  public enum Stage { case before, boarding, air, landed }
+
+  public let id: String
+  public let flightCode: String
+  public var airlineLogoKey: String? = nil
+  public let fromCode: String
+  public let toCode: String
+  public var fromCity: String? = nil
+  public var toCity: String? = nil
+  public var departTime: String? = nil
+  public var departWas: String? = nil
+  public var arriveTime: String? = nil
+  public var arriveWas: String? = nil
+  public let departEpochMs: Double
+  public let arriveEpochMs: Double
+  public var terminal: String? = nil
+  public var gate: String? = nil
+  public var seat: String? = nil
+  public var arriveTerminal: String? = nil
+  public var baggage: String? = nil
+  public var delayMinutes: Int? = nil
+  public var cancelled: Bool? = nil
+  public var hotelName: String? = nil
+  public var hotelLogoKey: String? = nil
+  public var stayOdds: Int? = nil
+  public var imageKey: String? = nil
+  public var regionKey: String? = nil
+  public var demo: Bool? = nil
+  public var deepLink: String? = nil
+
+  public var departDate: Date { Date(timeIntervalSince1970: departEpochMs / 1000) }
+  public var arriveDate: Date { Date(timeIntervalSince1970: arriveEpochMs / 1000) }
+  /// boarding shows for the last 45 minutes before the (live) departure
+  public var boardingDate: Date { departDate.addingTimeInterval(-45 * 60) }
+  /// the board keeps the flight for 3 hours after landing (the belt, then the hotel)
+  public var expiresDate: Date { arriveDate.addingTimeInterval(3 * 3600) }
+
+  public func stage(at now: Date) -> Stage {
+    if now >= arriveDate { return .landed }
+    if now >= departDate { return .air }
+    if now >= boardingDate { return .boarding }
+    return .before
+  }
+
+  /// 0 before take-off, 1 after landing, the share of the flight flown in between
+  public func progress(at now: Date) -> Double {
+    let span = max(60, arriveDate.timeIntervalSince(departDate))
+    return min(1, max(0, now.timeIntervalSince(departDate) / span))
+  }
+
+  /// the gallery's sample board: BA 800 London to Reykjavik, an hour into the flight
+  public static var sample: WidgetFlightBoard {
+    let dep = Date().addingTimeInterval(-62 * 60)
+    let fmt = DateFormatter()
+    fmt.locale = Locale(identifier: "en_GB")
+    fmt.dateFormat = "HH:mm"
+    fmt.timeZone = TimeZone(identifier: "Europe/London")
+    var b = WidgetFlightBoard(id: "sample", flightCode: "BA 800", fromCode: "LHR", toCode: "KEF",
+                              departEpochMs: dep.timeIntervalSince1970 * 1000,
+                              arriveEpochMs: (dep.timeIntervalSince1970 + 3 * 3600 + 5 * 60) * 1000)
+    b.airlineLogoKey = "airline_ba"
+    b.fromCity = "London"
+    b.toCity = "Reykjavik"
+    b.departTime = fmt.string(from: dep)
+    fmt.timeZone = TimeZone(identifier: "Atlantic/Reykjavik")
+    b.arriveTime = fmt.string(from: b.arriveDate)
+    b.terminal = "5"
+    b.gate = "A10"
+    b.seat = "3A"
+    b.hotelName = "The Reykjavik EDITION"
+    b.hotelLogoKey = "logo_edition"
+    b.stayOdds = 93
+    b.regionKey = "iceland"
+    return b
+  }
+}
+
 public struct StayOddsWidgetSnapshot: Codable {
   public let updatedAt: Double
   public let upcomingTrip: WidgetTripSnapshot?
@@ -166,6 +247,8 @@ public struct StayOddsWidgetSnapshot: Codable {
   public var trips: [WidgetTripSnapshot]? = nil
   /// hotels pinned with "Pin to widget" in the app, newest first (1.3.0+); they also head `shortlist`
   public var pinnedIds: [String]? = nil
+  /// the next or current flight for the Flight board widget (1.3.5+)
+  public var flightBoard: WidgetFlightBoard? = nil
 
   /// all trips to flip through: the list when the app sent one, else just the upcoming trip
   public var allTrips: [WidgetTripSnapshot] {
@@ -319,6 +402,7 @@ extension StayOddsWidgetSnapshot {
     snap.nearby = nearby
     snap.trips = [trip]
     snap.pinnedIds = pinnedIds?.filter { seen.contains($0) }
+    snap.flightBoard = flightBoard
     return snap
   }
 }

@@ -7,4 +7,5 @@
   <string name="widget_desc_latest">Watch the newest Uncharted Itinerary hotel review.</string>
   <string name="widget_desc_near">Find the highest-scoring hotels near you, with directions.</string>
   <string name="widget_desc_drive">See your trip\'s hotel and its StayOdds score, with directions.</string>
+  <string name="widget_desc_flight">Follow your flight like a departures board: times, gate, delays, the plane on its way, your bags and your hotel\'s score.</string>
 </resources>
