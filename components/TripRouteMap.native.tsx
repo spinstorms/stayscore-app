@@ -282,7 +282,7 @@ export function TripRouteMap({
     // The Reykjavik EDITION's logo pin sat under the search bar on the folded Duo in landscape)
     const single = allPts.length === 1 && !journeys.length;
     const base = single ? { coordinates: { latitude: allPts[0].lat, longitude: allPts[0].lng }, zoom: 11 } : cameraFor(bounds);
-    if ((hotelCards || logoPins) && coverRight > 0 && mapSize.w > coverRight + 120) {
+    if (hotelCards && coverRight > 0 && mapSize.w > coverRight + 120) {
       // keep the stops in the open part of the map, left of the panel: zoom out to fit it, then slide the centre right
       const W = mapSize.w;
       const free = W - coverRight;
@@ -292,13 +292,16 @@ export function TripRouteMap({
     }
     // logo pins stand on their point, so the plate (~52 pt) rises above it: leave that much under the top cover too,
     // or the topmost hotel's logo tucks under the flight strip (folded Duo, Oliver 9 Dec)
-    const topRoom = coverTop > 0 ? coverTop + (logoPins ? 52 : 0) : 0;
-    if (!hotelCards && (topRoom > 0 || coverBottom > 0) && mapSize.h > topRoom + coverBottom + 100 && mapSize.w > 0) {
-      // fit the stops into the open band between the top cards and the sheet, then slide them into its middle
+    // (76 pt: the plate plus its number badge; 52 left the EDITION logo under the flight clock, Oliver 11 Dec)
+    const topRoom = coverTop > 0 ? coverTop + (logoPins ? 76 : 0) : 0;
+    const rightRoom = coverRight > 0 && mapSize.w > coverRight + 160 ? coverRight + (logoPins ? 90 : 0) : 0;
+    if (!hotelCards && (topRoom > 0 || coverBottom > 0 || rightRoom > 0) && mapSize.h > topRoom + coverBottom + 100 && mapSize.w > 0) {
+      // fit the stops into the open box between the top cards, the sheet and the phone's right-hand column, then
+      // slide them into its middle
       const H = mapSize.h;
       const W = mapSize.w;
       const free = H - topRoom - coverBottom;
-      const zoom = base.zoom - Math.log2(H / free);
+      const zoom = base.zoom - Math.max(Math.log2(H / free), rightRoom ? Math.log2(W / (W - rightRoom)) : 0);
       const lngSpan = IOS ? 360 / Math.pow(2, zoom) : (360 * W) / (256 * Math.pow(2, zoom));
       const latPerPx = (lngSpan / W) * Math.cos((base.coordinates.latitude * Math.PI) / 180);
       const shiftPx = (coverBottom - topRoom) / 2; // the band's middle sits this far above the screen's middle
@@ -307,7 +310,8 @@ export function TripRouteMap({
       const lat0 = base.coordinates.latitude;
       const slid = zoom < 3 ? lat0 : lat0 - shiftPx * latPerPx;
       const latitude = single ? Math.max(-70, Math.min(70, slid)) : Math.max(bounds.minLat, Math.min(bounds.maxLat, Math.max(-70, Math.min(70, slid))));
-      return { ...base, zoom, coordinates: { ...base.coordinates, latitude: Number.isFinite(latitude) ? latitude : lat0 } };
+      const lngShift = rightRoom && zoom >= 3 ? (lngSpan * rightRoom) / W / 2 : 0;
+      return { ...base, zoom, coordinates: { latitude: Number.isFinite(latitude) ? latitude : lat0, longitude: base.coordinates.longitude + lngShift } };
     }
     return base;
   }
@@ -1357,7 +1361,8 @@ export function TripRouteMap({
           </Animated.View>
         );
       })() : null}
-      {hasFlights && !glance && !noteHidden && !pickedJourney && !((fullBleed || fillParent) && upcoming.length) ? (
+      {/* not over the full-screen trip map: it sat on the route and the pins (Oliver 11 Dec: "so busy") */}
+      {hasFlights && !glance && !noteHidden && !pickedJourney && !(fullBleed || fillParent) ? (
         <View
           style={[styles.flightNote, fullBleed || fillParent ? { top: safe.top + 178, right: 12 + rightInset } : { bottom: bottomInset + 10 }]}
           pointerEvents="box-none"

@@ -2018,9 +2018,12 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
+      // over the map the row stops where the phone's own right-hand column starts (the Duo's clock pill and tab bar):
+      // pills scrolled under it before (Oliver 11 Dec: "+ Trip" under the clock)
+      style={floatingOverMap && !embedded ? { marginRight: railInsets.right } : undefined}
       contentContainerStyle={[
         styles.tripTabs,
-        floatingOverMap && { paddingLeft: padL, paddingRight: padR, paddingVertical: 4 },
+        floatingOverMap && { paddingLeft: padL, paddingRight: padR - (embedded ? 0 : railInsets.right), paddingVertical: 4 },
       ]}
     >
       {sortedTrips.map((trip) => {
@@ -2384,6 +2387,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             logoPins={!tripGlance}
             glance={tripGlance}
             rightInset={railInsets.right}
+            // pins and their cards stay left of the phone's own right-hand column too
+            coverRight={!sidePanelW && !twoCol ? railInsets.right : 0}
             flipClockTop={clockStrip && topStackBottom ? topStackBottom + 6 : topStackY + 56}
             flipClockStrip={clockStrip}
             // the search bar and trip pills float over the map in every layout (wide and folded landscape too), so the
