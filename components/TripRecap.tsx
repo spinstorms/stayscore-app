@@ -174,23 +174,54 @@ function RecapMap({ stops, width, height, u, pal }: { stops: ScheduledStop[]; wi
       {dots.map((p) => (
         <View key={p.k} style={{ position: 'absolute', left: p.x - dot / 2, top: p.y - dot / 2, width: dot, height: dot, borderRadius: dot / 2, backgroundColor: ORANGE }} />
       ))}
-      {geo.map((s, i) => {
-        const p = pts[i];
-        if (!p) return null;
-        const hid = baseHotelId(s.hotel.id);
+      {/* every stop: its number on the point, its logo plate beside it on the first side where it doesn't cover another
+          stop's plate or number (QA 12 Dec 2026, iPad: Lombok 3 and Labuan Bajo 4 sat on top of each other) */}
+      {(() => {
+        const PW = 100 * u; // widest plate (84 logo + padding + border)
+        const PH = 30 * u;
+        const gapP = 12 * u;
+        const circles = geo.map((_, i) => pts[i]).filter(Boolean).map((p) => ({ x: p.x - 10 * u, y: p.y - 10 * u, w: 20 * u, h: 20 * u }));
+        const placed: { x: number; y: number; w: number; h: number }[] = [];
+        const hits = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
+          a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+        const inside = (r: { x: number; y: number; w: number; h: number }) => r.x >= 2 && r.y >= 2 && r.x + r.w <= width - 2 && r.y + r.h <= height - 2;
+        const spots = geo.map((s, i) => {
+          const p = pts[i];
+          if (!p) return null;
+          const tries = [
+            { x: p.x - PW / 2, y: p.y - gapP - PH }, // above
+            { x: p.x - PW / 2, y: p.y + gapP }, // below
+            { x: p.x + gapP, y: p.y - PH / 2 }, // right
+            { x: p.x - gapP - PW, y: p.y - PH / 2 }, // left
+            { x: p.x + gapP * 0.6, y: p.y - gapP - PH }, // above right
+            { x: p.x - gapP * 0.6 - PW, y: p.y + gapP }, // below left
+          ].map((r) => ({ ...r, w: PW, h: PH }));
+          const ok = (r: (typeof tries)[number]) => inside(r) && !placed.some((q) => hits(r, q)) && !circles.some((c, j) => j !== i && hits(r, c));
+          const r = tries.find(ok) ?? tries.find((t) => !placed.some((q) => hits(t, q))) ?? tries[0];
+          placed.push(r);
+          return { s, p, r };
+        });
         return (
-          <View key={s.hotel.id} style={{ position: 'absolute', left: p.x - 60 * u, top: p.y - 15 * u, width: 120 * u, alignItems: 'center' }}>
-            <View style={{ shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } }}>
-              {s.hotel.brand || hid ? (
-                <BrandPlate brand={s.hotel.brand} hotelId={hid} height={18 * u} maxWidth={84 * u} style={{ alignSelf: 'center', borderWidth: 1.5 * u, borderColor: ORANGE }} />
-              ) : null}
-            </View>
-            <View style={{ marginTop: 3 * u, width: 18 * u, height: 18 * u, borderRadius: 9 * u, backgroundColor: ORANGE, borderWidth: 2 * u, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: '#FFFFFF', fontSize: 9.5 * u, fontWeight: '900' }}>{s.stopNumber}</Text>
-            </View>
-          </View>
+          <>
+            {spots.map((sp) =>
+              sp && (sp.s.hotel.brand || baseHotelId(sp.s.hotel.id)) ? (
+                <View key={`plate-${sp.s.hotel.id}`} style={{ position: 'absolute', left: sp.r.x, top: sp.r.y, width: sp.r.w, height: sp.r.h, alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } }}>
+                    <BrandPlate brand={sp.s.hotel.brand} hotelId={baseHotelId(sp.s.hotel.id)} height={18 * u} maxWidth={84 * u} style={{ alignSelf: 'center', borderWidth: 1.5 * u, borderColor: ORANGE }} />
+                  </View>
+                </View>
+              ) : null,
+            )}
+            {spots.map((sp) =>
+              sp ? (
+                <View key={`num-${sp.s.hotel.id}`} style={{ position: 'absolute', left: sp.p.x - 9 * u, top: sp.p.y - 9 * u, width: 18 * u, height: 18 * u, borderRadius: 9 * u, backgroundColor: ORANGE, borderWidth: 2 * u, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ color: '#FFFFFF', fontSize: 9.5 * u, fontWeight: '900' }}>{sp.s.stopNumber}</Text>
+                </View>
+              ) : null,
+            )}
+          </>
         );
-      })}
+      })()}
       <View style={{ position: 'absolute', right: 8 * u, bottom: 6 * u, backgroundColor: pal.dark ? 'rgba(0,0,0,0.55)' : 'rgba(255,255,255,0.85)', borderRadius: 999, paddingHorizontal: 6 * u, paddingVertical: 1.5 * u }}>
         <Text style={{ fontSize: 7.5 * u, fontWeight: '700', color: pal.sub }}>© OpenStreetMap · CARTO</Text>
       </View>
@@ -528,7 +559,10 @@ export function TripRecapModal({ visible, onClose, trip, data }: { visible: bool
   // the iPhone Duo keeps its clock and wifi column down the right edge, over this sheet: keep the close button and
   // the card clear of it (Oliver 11 Dec: the ✕ and the card's score pill were under it)
   const side = useSafeAreaInsets();
-  const cardW = Math.min(winW - 24 - side.left - side.right, 460);
+  // the sheet's own width (an iPad page sheet is narrower than the window): the card fills it, up to 720 pt, instead of
+  // a phone-width card between black gutters (QA 12 Dec 2026, iPad)
+  const [sheetW, setSheetW] = useState(0);
+  const cardW = Math.min((sheetW || winW) - 32 - side.left - side.right, 720);
   const { ratings, rate } = useRatings();
   const [capturing, setCapturing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -565,7 +599,7 @@ export function TripRecapModal({ visible, onClose, trip, data }: { visible: bool
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       {/* a page sheet leaves the status bar over the black strip above the sheet: white text there (Oliver 11 Dec) */}
       {visible && Platform.OS === 'ios' ? <StatusBar style="light" /> : null}
-      <View style={{ flex: 1, backgroundColor: isDark ? '#0A0908' : '#F1EAE1', paddingTop: sheetTop || 0 }}>
+      <View onLayout={(e) => setSheetW(e.nativeEvent.layout.width)} style={{ flex: 1, backgroundColor: isDark ? '#0A0908' : '#F1EAE1', paddingTop: sheetTop || 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 18 + side.left, paddingRight: 18 + side.right, paddingTop: 16, paddingBottom: 10 }}>
           <View style={{ flex: 1 }}>
             <Text style={{ color: ORANGE, fontSize: 12, fontWeight: '900', letterSpacing: 1.2 }}>{t('TRIP RECAP')}</Text>
