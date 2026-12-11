@@ -247,13 +247,15 @@ async function overpass(body: string): Promise<any | null> {
   return null;
 }
 
-async function fromOsm(here: LatLng, cat: AroundCategory): Promise<NearPlace[]> {
+/** null when no Overpass server answered (not the same as nothing there) */
+async function fromOsm(here: LatLng, cat: AroundCategory, scale = 1): Promise<NearPlace[] | null> {
   const spec = OSM[cat];
   if (!spec) return [];
-  const body = `[out:json][timeout:20];(${spec.q.map((q) => `${q}(around:${spec.m},${here.lat},${here.lng});`).join('')});out center 80;`;
+  const m = Math.min(15000, Math.round(spec.m * scale));
+  const body = `[out:json][timeout:20];(${spec.q.map((q) => `${q}(around:${m},${here.lat},${here.lng});`).join('')});out center 80;`;
   try {
     const j = await overpass(body);
-    if (!j) return [];
+    if (!j) return null;
     const seen = new Set<string>();
     const out: NearPlace[] = [];
     for (const e of (j?.elements ?? []) as any[]) {
@@ -274,8 +276,16 @@ async function fromOsm(here: LatLng, cat: AroundCategory): Promise<NearPlace[]> 
     }
     return out.sort((a, b) => a.km - b.km);
   } catch {
-    return [];
+    return null;
   }
+}
+
+/** In a city a short walk is plenty; in the countryside (few places) look four times as far. */
+async function osmNear(here: LatLng, cat: AroundCategory): Promise<NearPlace[] | null> {
+  const first = await fromOsm(here, cat);
+  if (first === null || first.length >= 5) return first;
+  const wide = await fromOsm(here, cat, 4);
+  return wide && wide.length > first.length ? wide : first;
 }
 
 /**
@@ -283,7 +293,7 @@ async function fromOsm(here: LatLng, cat: AroundCategory): Promise<NearPlace[]> 
  * photographed places (as on the board), Nature mixes those with OpenStreetMap parks and viewpoints, and Food, Coffee,
  * Nightlife, Shopping and Wellness come from OpenStreetMap. All free, no keys, asked from the phone, kept 6 hours.
  */
-export async function placesByCategory(here: LatLng, cat: AroundCategory, limit = 30): Promise<NearPlace[]> {
+export async function placesByCategory(here: LatLng, cat: AroundCategory, limit = 30): Promise<NearPlace[] | null> {
   const key = `${cat}:${here.lat.toFixed(2)},${here.lng.toFixed(2)}`;
   const hit = await cached(key);
   if (hit) return hit.slice(0, limit);
@@ -294,8 +304,14 @@ export async function placesByCategory(here: LatLng, cat: AroundCategory, limit 
   else if (cat === 'nature') {
     const w = wiki.filter((p) => NATURE.test(`${p.about ?? ''} ${p.name}`)).map((p) => fromWiki(p, 'nature'));
     const names = new Set(w.map((p) => p.name.toLowerCase()));
-    list = [...w, ...(await fromOsm(here, 'nature')).filter((p) => !names.has(p.name.toLowerCase()))];
-  } else list = await fromOsm(here, cat);
+    const osm = await osmNear(here, 'nature');
+    if (osm === null && !w.length) return null;
+    list = [...w, ...(osm ?? []).filter((p) => !names.has(p.name.toLowerCase()))];
+  } else {
+    const osm = await osmNear(here, cat);
+    if (osm === null) return null;
+    list = osm;
+  }
   if (list.length) await keep(key, list);
   return list.slice(0, limit);
 }

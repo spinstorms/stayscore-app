@@ -88,8 +88,8 @@ export function PackingCard({
   const more = new Set(trip.stops.map((s) => s.city)).size - 1;
   const photo = resolveHotelPhotoSource(first.hotel.id, first.hotel.thumbnail);
   const done = items.filter((i) => ticks.includes(i.id)).length;
-  // wide enough for a grid (a Duo pane, iPad): every item, grouped, two or three tight columns; phones keep the list
-  const cols = cardW >= 640 ? 3 : cardW >= 420 ? 2 : 1;
+  // a grid in a Duo pane (two columns) or an iPad-wide card (three): every item, grouped; phones keep the list
+  const cols = cardW >= 600 ? 3 : side && cardW >= 300 ? 2 : 1;
   const grid = cols > 1;
   const shown = all || grid ? items : items.slice(0, FIRST_ROWS);
   const cellW = grid ? Math.floor((cardW - 28 - (cols - 1) * 8) / cols) : 0;

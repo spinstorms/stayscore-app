@@ -139,6 +139,15 @@ export function WorldMapScreen() {
       mapRef.current?.flyToBounds({ minLat: Math.min(...lats) - pad, maxLat: Math.max(...lats) + pad, minLng: Math.min(...lngs) - pad, maxLng: Math.max(...lngs) + pad });
     }, 80);
   }, []);
+  const aroundFolded = useRef(false);
+  useEffect(() => {
+    if (!around || aroundFolded.current || aroundOpen === false) return;
+    if (isSplitScreen) {
+      aroundFolded.current = true;
+      setSheetVisible(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [around, isSplitScreen]);
   const handleAroundPlacePress = useCallback((id: string) => {
     const p = aroundListRef.current.find((x) => x.id === id);
     if (p) directionsToPlace({ lat: p.lat, lng: p.lng, name: p.name, photo: p.photo, about: p.about });
@@ -1095,7 +1104,7 @@ export function WorldMapScreen() {
               ? topOffset
               : topOffset + 62,
           left: 0,
-          right: 0,
+          right: aroundIsOpen && aroundSide ? rightInset + AROUND_W + 12 : 0,
           alignItems: 'center',
           zIndex: 28,
         }}
@@ -1329,7 +1338,7 @@ export function WorldMapScreen() {
             onLayout={aroundSide ? undefined : (e) => setAroundCoverH(Math.round(winH - e.nativeEvent.layout.y))}
             style={
               aroundSide
-                ? { position: 'absolute', zIndex: 26, top: topOffset, right: rightInset, width: AROUND_W, bottom: Math.max(insets.bottom, 14) + 8 }
+                ? { position: 'absolute', zIndex: 26, top: topOffset, right: rightInset, width: AROUND_W, maxHeight: winH - topOffset - Math.max(insets.bottom, 14) - 8 }
                 : { position: 'absolute', zIndex: 26, left: leftInset, right: rightInset, bottom: mobileBottomOffset }
             }
           />
@@ -1342,7 +1351,14 @@ export function WorldMapScreen() {
                 : { position: 'absolute', zIndex: 26, left: leftInset, bottom: (sheetVisible ? Math.max(sheetCover, mobileBottomOffset + 48) : mobileBottomOffset + 52) + 8 }
             }
           >
-            <AroundHotelPill around={around} onPress={() => setAroundOpen(true)} />
+            <AroundHotelPill
+              around={around}
+              onPress={() => {
+                setAroundOpen(true);
+                // open Duo / iPad: the map gets the left pane while you look around the hotel (the stays drawer folds to its pill)
+                if (aroundSide) setSheetVisible(false);
+              }}
+            />
           </View>
         )
       ) : null}

@@ -33993,5 +33993,18 @@
   "fa": "سلامت و آفتاب",
   "zh-Hans": "健康和防晒",
   "ko": "건강과 햇빛"
+ },
+ "The places service is busy. Tap to try again.": {
+  "es": "El servicio de lugares está ocupado. Toca para reintentar.",
+  "pt-BR": "O serviço de lugares está ocupado. Toque para tentar de novo.",
+  "fr": "Le service des lieux est occupé. Touchez pour réessayer.",
+  "de": "Der Ortsdienst ist ausgelastet. Tippe, um es erneut zu versuchen.",
+  "it": "Il servizio dei luoghi è occupato. Tocca per riprovare.",
+  "ar": "خدمة الأماكن مشغولة. اضغط للمحاولة مرة أخرى.",
+  "ja": "場所のサービスが混み合っています。タップして再試行してください。",
+  "id": "Layanan tempat sedang sibuk. Ketuk untuk mencoba lagi.",
+  "fa": "سرویس مکان‌ها شلوغ است. برای تلاش دوباره بزنید.",
+  "zh-Hans": "地点服务繁忙，点按重试。",
+  "ko": "장소 서비스가 혼잡해요. 탭해서 다시 시도하세요."
  }
 }

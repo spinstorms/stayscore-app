@@ -66,13 +66,22 @@ export function AroundHotelPanel({
   const { stay, when } = around;
   const [cat, setCat] = useState<AroundCategory>('top');
   const [list, setList] = useState<NearPlace[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     let on = true;
     setList(null);
+    setFailed(false);
     placesByCategory({ lat: stay.lat, lng: stay.lng }, cat)
       .then((l) => {
         if (!on) return;
+        if (l === null) {
+          setFailed(true);
+          setList([]);
+          onPlaces(stay, []);
+          return;
+        }
         setList(l);
         onPlaces(stay, l);
       })
@@ -81,7 +90,7 @@ export function AroundHotelPanel({
       on = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stay.id, cat]);
+  }, [stay.id, cat, retry]);
 
   const photo = useMemo(() => resolveHotelPhotoSource(stay.id, stay.thumbnail), [stay.id, stay.thumbnail]);
   const whenTxt =
@@ -139,13 +148,25 @@ export function AroundHotelPanel({
           <ActivityIndicator color="#FF8B5E" />
           <Text style={s.emptyTxt}>{t('Finding places near the hotel…')}</Text>
         </View>
+      ) : failed ? (
+        <Pressable
+          onPress={() => {
+            lightImpact();
+            setRetry((n) => n + 1);
+          }}
+          accessibilityRole="button"
+          style={s.empty}
+        >
+          <Ionicons name="refresh" size={22} color="#FF8B5E" />
+          <Text style={s.emptyTxt}>{t('The places service is busy. Tap to try again.')}</Text>
+        </Pressable>
       ) : list.length === 0 ? (
         <View style={s.empty}>
           <Ionicons name={catOf(cat).icon as keyof typeof Ionicons.glyphMap} size={22} color="#8E9AA6" />
           <Text style={s.emptyTxt}>{t('Nothing found near the hotel for this one. Try another.')}</Text>
         </View>
       ) : (
-        <ScrollView style={maxListHeight ? { maxHeight: maxListHeight } : { flex: 1 }} contentContainerStyle={{ paddingBottom: 4 }} showsVerticalScrollIndicator={false}>
+        <ScrollView style={maxListHeight ? { maxHeight: maxListHeight } : { flexShrink: 1, flexGrow: 0 }} contentContainerStyle={{ paddingBottom: 4 }} showsVerticalScrollIndicator={false}>
           {list.slice(0, 20).map((p, i) => {
             const c = catOf(p.cat);
             return (
