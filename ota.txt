@@ -385,3 +385,4 @@ Flight number example varies by airline
 2026-12-11T13:53:37Z tent boards open by themselves, price alert from What I paid, flip clock title, landed row
 2026-12-11T14:07:09Z demo flight and demo check-in drive the tent boards like a real trip
 2026-12-11T14:20:38Z flight board like Flighty: smooth fade into a solid panel, clean thin profile line, route framed above; demo Next stage everywhere
+2026-12-11T14:21:26Z flight board: flat map framed on the route, thick Flighty profile line, city and code on the pins

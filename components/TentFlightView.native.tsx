@@ -63,7 +63,7 @@ function useMapType(): [boolean, () => void] {
 }
 
 const appleProps = (sat: boolean) =>
-  ({ mapType: sat ? 'HYBRID' : 'STANDARD', elevation: 'REALISTIC', emphasis: sat ? 'AUTOMATIC' : 'MUTED', pointsOfInterest: { excluding: ['HOTEL'] } }) as never;
+  ({ mapType: sat ? 'HYBRID' : 'STANDARD', elevation: 'FLAT', emphasis: sat ? 'AUTOMATIC' : 'MUTED', pointsOfInterest: { excluding: ['HOTEL'] } }) as never;
 const googleProps = (sat: boolean) => ({ mapType: sat ? 'HYBRID' : 'NORMAL' }) as never;
 
 /** The map-type control, top right on the map like Apple Maps' own. */
@@ -241,14 +241,15 @@ function ProfileCurve({ progress, stage, h }: { progress: number; stage: 'before
     for (let i = 0; i < N; i++) {
       const t0 = i / N, t1 = (i + 1) / N;
       const x0 = t0 * w, x1 = t1 * w, y0 = y(t0), y1 = y(t1);
-      const len = Math.hypot(x1 - x0, y1 - y0) + 0.8;
+      const len = Math.hypot(x1 - x0, y1 - y0) + 1.5;
       const ang = (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI;
       const flown = (t0 + t1) / 2 <= progress;
-      const th = flown ? 3 : 2;
+      // Flighty: one thick line, bright where flown and a deeper shade of the same colour ahead
+      const th = 6;
       segs.push(
         <View
           key={i}
-          style={{ position: 'absolute', left: (x0 + x1) / 2 - len / 2, top: (y0 + y1) / 2 - th / 2, width: len, height: th, backgroundColor: flown ? CORAL : '#4A4A4F', transform: [{ rotate: `${ang}deg` }] }}
+          style={{ position: 'absolute', left: (x0 + x1) / 2 - len / 2, top: (y0 + y1) / 2 - th / 2, width: len, height: th, backgroundColor: flown ? '#FF6A33' : '#8A3A1C', borderRadius: 3, transform: [{ rotate: `${ang}deg` }] }}
         />
       );
     }
@@ -497,8 +498,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
   const code = (leg.carrier || '').toUpperCase().replace(/\s+/g, '').replace(/^([A-Z0-9]{2})0*/, '$1 ');
   const pillItems: LogoPinItem[] = useMemo(
     () => [
-      ...(from ? [{ id: 'tent:from', name: '', pill: { text: leg.fromCode || '', bg: '#15110F' } }] : []),
-      ...(to ? [{ id: 'tent:to', name: '', pill: { text: leg.toCode || '', bg: '#15110F' } }] : []),
+      ...(from ? [{ id: 'tent:from', name: '', pill: { text: `${lt.departPlace ? `${lt.departPlace}  ` : ''}${leg.fromCode || ''}`, bg: '#15110F' } }] : []),
+      ...(to ? [{ id: 'tent:to', name: '', pill: { text: `${lt.arrivePlace ? `${lt.arrivePlace}  ` : ''}${leg.toCode || ''}`, bg: '#15110F' } }] : []),
       { id: 'tent:plane', name: '', pill: { text: `✈ ${code}`, bg: CORAL } },
     ],
     [from, to, leg.fromCode, leg.toCode, code]
@@ -682,7 +683,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
         <Text style={[styles.time, { left: sidePad, top: curveH + 8, fontSize: timeSize, color: lt.departWas ? AMBER : CORAL_SOFT }]}>{depClock || '--:--'}</Text>
         <Text style={[styles.time, { right: sidePad, top: curveH + 8, fontSize: timeSize, color: CORAL_SOFT }]}>{arrClock || '--:--'}</Text>
         <View style={{ position: 'absolute', left: 0, right: 0, top: curveH * 0.34, alignItems: 'center' }} pointerEvents="none">
-          <Text style={{ color: '#FFFFFF', fontSize: heroSize, fontWeight: '800', fontVariant: ['tabular-nums'] }} numberOfLines={1}>
+          <Text style={{ color: '#FFFFFF', fontSize: heroSize, fontWeight: '700', fontVariant: ['tabular-nums'] }} numberOfLines={1}>
             {stage === 'landed' ? 'Landed' : hm(stage === 'before' ? dep - now : arr - now)}
           </Text>
           <Text style={{ color: '#FFFFFF', fontSize: heroSize * 0.42, fontWeight: '500' }} numberOfLines={1}>
