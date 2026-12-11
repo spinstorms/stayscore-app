@@ -7,7 +7,9 @@ import { getLanguage, t } from '../lib/i18n';
 import { Text } from '../lib/TText';
 import { isTranslateAvailable, languageName, phraseLangFor, translateMany } from '../lib/translate';
 import type { Hotel } from '../lib/types';
+import { useScreenBrightness } from '../lib/screenBrightness';
 import { BrandPlate } from './BrandPlate';
+import { SpeakButton } from './SpeakButton';
 
 const CORAL = '#FF8A5C';
 
@@ -72,6 +74,8 @@ export function PhrasesSheet({ lang, hotel, onClose }: { lang: string; hotel?: H
   }, [lang]);
   const name = languageName(lang);
   const wide = win.width > win.height;
+  // 1.3.6: a phrase shown big gets the screen at full brightness (put back when you go back)
+  useScreenBrightness(big != null && Boolean(local?.[big]), 1);
 
   if (big != null && local?.[big]) {
     const p = PHRASES[big];
@@ -93,6 +97,7 @@ export function PhrasesSheet({ lang, hotel, onClose }: { lang: string; hotel?: H
             <Text style={{ color: '#1B1A17', fontSize: 19, fontWeight: '800' }} numberOfLines={2}>{hotel.name}</Text>
           </View>
         ) : null}
+        <SpeakButton text={local[big]} lang={lang} country={hotel?.country} size={50} label={t('Play aloud')} />
         <View style={{ height: 1, alignSelf: 'stretch', backgroundColor: 'rgba(27,26,23,0.15)' }} />
         <Text style={{ color: '#6B635A', fontSize: 20, fontWeight: '700', textAlign: 'center' }}>{t(p.en)}</Text>
         <Text style={{ color: '#8A8178', fontSize: 14, fontWeight: '600' }}>{t('Tap to go back')}</Text>
@@ -143,6 +148,7 @@ export function PhrasesSheet({ lang, hotel, onClose }: { lang: string; hotel?: H
                   )}
                   <Text style={{ color: 'rgba(255,255,255,0.62)', fontSize: 14, fontWeight: '600' }} numberOfLines={1}>{t(p.en)}</Text>
                 </View>
+                {local?.[i] ? <SpeakButton text={local[i]} lang={lang} country={hotel?.country} size={36} color={CORAL} background="rgba(255,138,92,0.16)" /> : null}
                 {local ? <Ionicons name="expand" size={17} color="rgba(255,255,255,0.45)" /> : null}
               </Pressable>
             ))}

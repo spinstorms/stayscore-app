@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatInZone } from '../lib/airports';
 import { isAlarmAvailable, setWakeAlarm } from '../lib/alarm';
 import { lightImpact } from '../lib/haptics';
+import { useScreenBrightness } from '../lib/screenBrightness';
+import { playChime } from '../lib/sounds';
 import { tomorrowWeather, weatherWords, type Tomorrow } from '../lib/travelExtras';
 import { getLanguage, t } from '../lib/i18n';
 import { Text } from '../lib/TText';
@@ -26,6 +28,8 @@ export function BedsideClock({ hotel, zone, checkoutTomorrow, onClose }: { hotel
   const win = useWindowDimensions();
   const [now, setNow] = useState(new Date());
   const [tm, setTm] = useState<Tomorrow | null>(null);
+  // 1.3.6: a clock that stays on all night, dimmed low so it doesn't light up the room (put back on close)
+  useScreenBrightness(true, 0.08);
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 10_000);
     return () => clearInterval(id);
@@ -110,6 +114,7 @@ function WakeAlarm({ zone, hotelName }: { zone: string; hotelName: string }) {
     const r = await setWakeAlarm(h, m, `Good morning at ${hotelName}`.slice(0, 60), zone);
     setBusy(false);
     if (r.ok) {
+      playChime(); // a soft two-note chime to say it's set (follows the silent switch)
       setDone(hhmm);
       setOpen(false);
     } else {

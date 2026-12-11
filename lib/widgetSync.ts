@@ -747,6 +747,9 @@ async function scheduleCheckinReminders(trips: WidgetTripSnapshot[], flights: Wi
       if (a > now) list.push({ id: `ci3-${t.id}-${st.id}`, title: `3 days to ${st.name}`, body: `Check-in ${st.checkInLabel || ''}${score}. Tap for directions, times and your plan.`, fireAtMs: a, url });
       const b = at(2, 15);
       if (b > now) list.push({ id: `ci2-${t.id}-${st.id}`, title: `48 hours to ${st.name}`, body: `Check-in ${st.checkInLabel || ''} · ${st.location}. Time to check your transfer.`, fireAtMs: b, url });
+      // check-in day, 08:30 (the phone's own clock, so it's morning wherever you wake up)
+      const d0 = at(0, 8) + 30 * 60000;
+      if (d0 > now) list.push({ id: `ci0-${t.id}-${st.id}`, title: `Check-in day: ${st.name}`, body: `Today's the day${score}. Tap for directions and your plan.`, fireAtMs: d0, url });
     }
   }
   // flights with a real departure time entered: online check-in (most airlines open it about 24h before) and time to

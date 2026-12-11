@@ -39,6 +39,8 @@ const WEIGHT: Record<string, number> = {
   'score-breakdown': 1,
   shortlist: ACTIONS_NEEDED,
   trip: ACTIONS_NEEDED,
+  // 1.3.6: closing the recap of a trip that has ended (a happy moment, never mid-task)
+  'trip-recap': ACTIONS_NEEDED,
 };
 
 function appVersion(): string {

@@ -80,6 +80,8 @@ import { TripRouteMap } from './TripRouteMap';
 import { TripShareCardModal } from './TripShareCardModal';
 import { SharePlayTripBar } from './SharePlayTripBar';
 import { TripRecapButton } from './TripRecap';
+import { addTripToCalendar, calendarAvailable } from '../lib/tripCalendar';
+import { askTripAlertsOnce, willAskTripAlerts } from '../lib/localNotifications';
 import { dkTone } from '../lib/appearance';
 import { privateRef, privateText, usePrivacyFold } from '../lib/privacyFold';
 import { Private } from './Private';
@@ -981,6 +983,16 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     primeFlightRoutes();
   }, []);
 
+  // 1.3.6: the first time a trip gets real dates (or a timed flight), ask once for proper notifications so the
+  // check-in morning and leave-for-the-airport reminders can reach the Lock Screen. Never at launch.
+  const offerTripAlerts = () => {
+    void willAskTripAlerts().then((ask) => {
+      if (!ask) return;
+      showToast(t('StayOdds can remind you on check-in day and when to leave for the airport'));
+      setTimeout(() => void askTripAlertsOnce(), 1400);
+    });
+  };
+
   const shiftStartDate = (tripId: string, days: number) => {
     lightImpact();
     const nextIso = addDaysIso(startDateIso, days);
@@ -1165,6 +1177,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     );
     setLegEditor(null);
     showToast(t('Saved'));
+    if (leg.date && leg.departTime) setTimeout(offerTripAlerts, 2700);
   };
 
   // what the editor opens with
@@ -1484,6 +1497,25 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
 
   const handleCalendarExport = async () => {
     if (!activeTrip || !schedule.length) return;
+    // 1.3.6: straight into the phone's calendar (permission asked now, on tap); older builds keep the .ics file
+    if (calendarAvailable()) {
+      lightImpact();
+      const r = await addTripToCalendar({ tripId: activeTrip.id, schedule, meta: activeMeta, homeZone });
+      if (r.status === 'ok') {
+        const n = r.added + r.updated;
+        showToast(n ? (n === 1 ? t('Added 1 event to your calendar') : t('Added {n} events to your calendar', { n })) : t('Already in your calendar'));
+        return;
+      }
+      if (r.status === 'denied') {
+        showToast(t('Allow Calendar for StayOdds in Settings to add your trip'));
+        return;
+      }
+      if (r.status === 'nothing') {
+        showToast(t('Add dates to your trip first'));
+        return;
+      }
+      // unavailable / failed: fall through to the .ics file
+    }
     const ok = await exportTripToCalendarIcs({
       tripName: activeTrip.name,
       schedule,
@@ -2845,7 +2877,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         onClose={() => setStartPickerOpen(false)}
         onDone={(d) => {
           setStartPickerOpen(false);
-          if (activeTrip) updateActiveMeta(activeTrip.id, (cur) => ({ ...cur, startDate: d }));
+          if (activeTrip) {
+            updateActiveMeta(activeTrip.id, (cur) => ({ ...cur, startDate: d }));
+            offerTripAlerts();
+          }
         }}
       />
 
@@ -3546,7 +3581,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               ]}
             >
               <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>
-                Save to Calendar (.ics)
+                {calendarAvailable() ? t('Add to Calendar') : 'Save to Calendar (.ics)'}
               </Text>
             </Pressable>
 

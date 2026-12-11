@@ -175,13 +175,27 @@ export function refreshNearbyAlerts(): void {
 
 // ---- store rating prompt (rules in lib/storeReview.ts) ----
 
+/** 1.3.6: expo-store-review, used only when our own module has no review call (same system sheet). */
+function expoStoreReview(): (() => Promise<boolean>) | undefined {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { optionalPackage } = require('./nativeOptional') as typeof import('./nativeOptional');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const SR = optionalPackage<typeof import('expo-store-review')>('ExpoStoreReview', () => require('expo-store-review'));
+  if (!SR) return undefined;
+  return async () => {
+    if (!(await SR.isAvailableAsync())) return false; // the system sheet only, never a jump to the store
+    await SR.requestReview();
+    return true;
+  };
+}
+
 /** After a positive action (a shortlisted hotel, a saved trip, a score breakdown read). Never call it from a button. */
 export async function noteGoodMoment(reason: string): Promise<void> {
   try {
     const b = bridge();
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { noteMeaningfulAction } = require('./storeReview') as typeof import('./storeReview');
-    await noteMeaningfulAction(reason, b?.requestReview ? () => b.requestReview!() : undefined);
+    await noteMeaningfulAction(reason, b?.requestReview ? () => b.requestReview!() : expoStoreReview());
   } catch {
     // never block the user's action
   }

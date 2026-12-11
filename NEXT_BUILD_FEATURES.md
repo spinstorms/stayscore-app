@@ -1,11 +1,11 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 11 Dec 2026, 19:46 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 11 Dec 2026, 20:23 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the exact code of the builds on your devices (iPhone TestFlight 1.3.1 (41), Android internal testing 1.3.0 (7), local builds of fe5be9e / 0574643). Items marked ✓ there are working already and must not be redone; only **new** items need the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**112 of 112 ready**
+**121 of 121 ready**
 
 | # | Feature | Platform | Code | Already built? |
 |---|---|---|---|---|
@@ -121,6 +121,15 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N112 | Apple Wallet stay passes, signed by the wallet-pass Edge Function (key never in the app). iPhone only | iPhone | ✓ | **new** |
 | N113 | App Clip: a stayodds.com hotel link, QR code or NFC tag opens a small native hotel card; the full app opens hotel links too | iPhone | ✓ | **new** |
 | N114 | Restart crash fix: react-native-worklets patched so an over-the-air restart no longer crashes | Both | ✓ | **new** |
+| N115 | Directions inside the app: Apple Maps routes (drive/walk line, time, steps; transit time) on a map sheet with the hotel logo, OSRM on Android and older builds, small Start in Maps | iPhone | ✓ | **new** |
+| N116 | Native extras installed: brightness, speech, calendar, notifications, store review, audio, network | Both | ✓ | **new** |
+| N117 | Taxi card at full brightness, bedside clock dimmed and kept awake | Both | ✓ | **new** |
+| N118 | Read aloud: taxi card address and phrases in the local language | Both | ✓ | **new** |
+| N119 | Add to Calendar: stays and flights from the trip menu | Both | ✓ | **new** |
+| N120 | Notifications: banners and taps routed, asked once at the first dated trip, check-in day reminder | Both | ✓ | **new** |
+| N121 | Rating prompt after a happy moment (trip recap) | Both | ✓ | **new** |
+| N122 | Alarm chime on the bedside clock | Both | ✓ | **new** |
+| N123 | Offline helper for later features | Both | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

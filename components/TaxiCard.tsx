@@ -8,7 +8,9 @@ import { t } from '../lib/i18n';
 import { Text } from '../lib/TText';
 import { isTranslateAvailable, translateMany, translateStatus } from '../lib/translate';
 import type { Hotel } from '../lib/types';
+import { useScreenBrightness } from '../lib/screenBrightness';
 import { BrandPlate } from './BrandPlate';
+import { SpeakButton } from './SpeakButton';
 
 /**
  * Taxi card (Oliver 11 Dec): turn the phone to the driver and they see where you're going, big, in their own language
@@ -20,6 +22,8 @@ export function TaxiCard({ hotel, onClose }: { hotel: Hotel; onClose: () => void
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
   const [local, setLocal] = useState<LocalName | null | undefined>(undefined);
+  // 1.3.6: full brightness and no auto-lock while the driver reads it (put back on close)
+  useScreenBrightness(true, 1);
   useEffect(() => {
     let on = true;
     localHotelName(hotel).then((x) => on && setLocal(x)).catch(() => on && setLocal(null));
@@ -65,6 +69,9 @@ export function TaxiCard({ hotel, onClose }: { hotel: Hotel; onClose: () => void
   const hasLocal = Boolean(localName || local?.address);
   const headSize = Math.round(Math.min(base * 0.13, 120));
   const addrSize = Math.round(headSize * (localName ? 0.62 : 0.8));
+  const heading = builtInHead ?? tx?.head ?? 'Please take me to';
+  // what the speaker button reads to the driver, in their language when we have it
+  const spoken = `${heading} ${localName ?? name}${local?.address ? `, ${local.address}` : ''}`;
 
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: '#FFFFFF', zIndex: 50 }]}>
@@ -72,7 +79,7 @@ export function TaxiCard({ hotel, onClose }: { hotel: Hotel; onClose: () => void
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Ionicons name="car" size={Math.round(headSize * 0.42)} color="#E5532E" />
           <Text style={{ color: '#E5532E', fontSize: Math.round(headSize * 0.42), fontWeight: '900', flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-            {builtInHead ?? tx?.head ?? 'Please take me to'}
+            {heading}
           </Text>
         </View>
         {local === undefined ? <Text style={{ color: '#8A8178', fontSize: 20 }}>{t('Finding the local name…')}</Text> : null}
@@ -98,6 +105,7 @@ export function TaxiCard({ hotel, onClose }: { hotel: Hotel; onClose: () => void
               <Text style={{ color: '#8A8178', fontSize: 13, fontWeight: '600' }}>{t('Translated on this phone')}</Text>
             </View>
           ) : null}
+          {local !== undefined ? <SpeakButton text={spoken} lang={lang ?? 'en'} country={hotel.country} size={52} /> : null}
         </View>
       </View>
       <View style={{ position: 'absolute', top: insets.top + 12, right: insets.right + 16, backgroundColor: '#FFFFFF', borderRadius: 10, borderWidth: 1, borderColor: 'rgba(27,26,23,0.12)', paddingHorizontal: 10, paddingVertical: 6 }}>

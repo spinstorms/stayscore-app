@@ -662,7 +662,22 @@ export function TripRecapButton({ trip, meta, schedule }: { trip: TripCollection
           </Pressable>
         </View>
       )}
-      {open ? <TripRecapModal visible={open} onClose={() => setOpen(false)} trip={trip} data={data} /> : null}
+      {open ? (
+        <TripRecapModal
+          visible={open}
+          onClose={() => {
+            setOpen(false);
+            // 1.3.6: a happy moment for the store rating sheet, after a real trip has ended. The rules in
+            // lib/storeReview.ts still apply (2 days after install, once per version, 120 days apart; the OS caps it too)
+            if (ended && realDates && trip.id !== SHOWCASE_TRIP_ID) {
+              // eslint-disable-next-line @typescript-eslint/no-require-imports
+              void (require('../lib/nearby') as typeof import('../lib/nearby')).noteGoodMoment('trip-recap');
+            }
+          }}
+          trip={trip}
+          data={data}
+        />
+      ) : null}
     </>
   );
 }
