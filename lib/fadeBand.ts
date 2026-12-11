@@ -1,0 +1,4 @@
+/** A smooth black fade (clear at the top, 95% black from 62% down) for the bottom band of full-screen maps.
+ *  One stretched image instead of stacked translucent strips, which showed as visible stripes (Oliver 11 Dec). */
+export const FADE_BAND_URI =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAEACAYAAACZCaebAAABdElEQVR42u3G20feAQCA4a/D2ldttamUTTNLmkxmSZJkZJJJZDKRJCaRScyMJJGJmUQyE0lmJpLJJCXJLLOk2TSV2qHVtk5/QZ7ufuyiyy6+l5cnFA6HQw6dEFH+P6IdQIwDiDWccQBxhrOG4yDekGBINJwznDckGZINFwwXDSmGVEOaId2QYbhkuGzINFwxXDVcM2QZsg05huuGXMMNQ57hpuGWId9QYCg0FBmKDSWGUsNtQ5nhjqHcUGG4a6g0VBmqDfcMNYb7hlpDnaHe0GBoNDwwNBmaDS2Gh4ZWQ5vhkeGx4Ymh3dBh6DR0GboNTw09hmeG54ZeQ5+h3zBgeGF4aRg0DBmGDSOGV4bXhjeGUcOYYdzw1jBheGeYNEwZpg0zhlnDnGHe8N7wwbBg+Gj4ZFg0LBmWDZ8NXwxfDSuGb4ZVw5ph3bBh2DR8N/ww/DT8MmwZfhu2DTuGP4a/hn+GXQew5wD2HcCBAzh0BBFEcNpwBEJffcY1/olkAAAAAElFTkSuQmCC';

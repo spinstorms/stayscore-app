@@ -142,9 +142,14 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
           setLaidOut((o) => (o && Math.abs(o.w - w) < 0.5 && Math.abs(o.h - h) < 0.5 ? o : { w, h }));
         }}
       >
-        <View style={[styles.pill, { backgroundColor: item.pill.bg }]}>
-          <Text style={styles.pillText} numberOfLines={1}>{item.pill.text}</Text>
-        </View>
+        {item.pill.text ? (
+          <View style={[styles.pill, { backgroundColor: item.pill.bg }]}>
+            <Text style={styles.pillText} numberOfLines={1}>{item.pill.text}</Text>
+          </View>
+        ) : (
+          // an empty pill is a round marker dot (airports on the flight board)
+          <View style={[styles.pill, { width: 16, height: 16, paddingHorizontal: 0, paddingVertical: 0, backgroundColor: item.pill.bg, borderWidth: 3, borderColor: item.pill.bg === '#FFFFFF' ? '#15110F' : '#FFFFFF' }]} />
+        )}
       </View>
     );
   }

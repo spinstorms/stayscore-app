@@ -26,6 +26,16 @@ import type { Hotel } from '../lib/types';
 import { useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
 import { placesAround, whereOnTrip, fmtKm, openDirections, type AroundPlace } from '../lib/aroundYou';
 import { hasLeftAirport } from '../lib/nearby';
+import { FADE_BAND_URI } from '../lib/fadeBand';
+
+/** the band's fade into black: one smooth stretched image (stacked strips showed as stripes, Oliver 11 Dec) */
+function FadeBand() {
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <Image source={{ uri: FADE_BAND_URI }} resizeMode="stretch" style={StyleSheet.absoluteFill} />
+    </View>
+  );
+}
 
 /**
  * Tent mode flight tracker (Oliver 11 Dec, "like Flighty"): stand the iPhone Duo / a foldable up half-folded on the
@@ -211,34 +221,42 @@ const fmtDist = (km: number) => {
 function ProfileCurve({ progress, stage, h }: { progress: number; stage: 'before' | 'air' | 'landed'; h: number }) {
   const [w, setW] = useState(0);
   const smooth = (x: number) => x * x * (3 - 2 * x);
-  const top = 6, low = h - 4;
+  const TH = 7;
+  const top = TH, low = h - TH / 2;
   const y = (t: number) => {
-    const up = t < 0.28 ? smooth(t / 0.28) : t > 0.72 ? smooth((1 - t) / 0.28) : 1;
+    const up = t < 0.26 ? smooth(t / 0.26) : t > 0.74 ? smooth((1 - t) / 0.26) : 1;
     return low - up * (low - top);
   };
-  const N = 140;
+  // Oliver 11 Dec ("looks like a child has drawn it"): the old line was 140 see-through pieces, so every overlap showed
+  // as a bead. Now solid colours (a deep coral ahead, bright coral behind), short round-capped pieces every ~2.5 pt,
+  // so the joins disappear and the line reads as one smooth stroke.
   const segs = [];
   if (w > 0) {
+    const N = Math.max(60, Math.round(w / 2.5));
     for (let i = 0; i < N; i++) {
       const t0 = i / N, t1 = (i + 1) / N;
       const x0 = t0 * w, x1 = t1 * w, y0 = y(t0), y1 = y(t1);
-      const len = Math.hypot(x1 - x0, y1 - y0) + 2;
+      const len = Math.hypot(x1 - x0, y1 - y0) + TH;
       const ang = (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI;
+      const done = (t0 + t1) / 2 <= progress;
       segs.push(
         <View
           key={i}
-          style={{ position: 'absolute', left: (x0 + x1) / 2 - len / 2, top: (y0 + y1) / 2 - 3, width: len, height: 6, borderRadius: 3, backgroundColor: t1 <= progress ? CORAL : 'rgba(232,80,26,0.42)', transform: [{ rotate: `${ang}deg` }] }}
+          style={{ position: 'absolute', left: (x0 + x1) / 2 - len / 2, top: (y0 + y1) / 2 - TH / 2, width: len, height: TH, borderRadius: TH / 2, backgroundColor: done ? CORAL : '#5C2412', zIndex: done ? 2 : 1, transform: [{ rotate: `${ang}deg` }] }}
         />
       );
     }
   }
   const t = Math.min(0.995, Math.max(0.005, progress));
+  // the plane points along the line (climbing, level, descending)
+  const dy = y(Math.min(1, t + 0.004)) - y(Math.max(0, t - 0.004));
+  const tilt = w > 0 ? (Math.atan2(dy, w * 0.008) * 180) / Math.PI : 0;
   return (
     <View style={{ height: h, width: '100%' }} onLayout={(e) => setW(e.nativeEvent.layout.width)} pointerEvents="none">
       {segs}
       {w > 0 && stage !== 'landed' ? (
-        <View style={{ position: 'absolute', left: t * w - 14, top: y(t) - 14, width: 28, height: 28, borderRadius: 14, backgroundColor: CORAL, alignItems: 'center', justifyContent: 'center', borderWidth: 2.5, borderColor: '#FFFFFF' }}>
-          <Ionicons name="airplane" size={14} color="#FFFFFF" />
+        <View style={{ position: 'absolute', zIndex: 3, left: t * w - 16, top: y(t) - 16, width: 32, height: 32, borderRadius: 16, backgroundColor: CORAL, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#FFFFFF', shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 6 }}>
+          <Ionicons name="airplane" size={16} color="#FFFFFF" style={{ transform: [{ rotate: `${tilt}deg` }] }} />
         </View>
       ) : null}
     </View>
@@ -447,21 +465,49 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
   }, [path, plane, progress]);
 
   // camera: the whole route before take-off and after landing; in the air, close on the plane
+  // Oliver 11 Dec (TG917 on its side): the route sat low, under the band, with its labels piled on the band's text.
+  // Fit the real flown path (the great circle bows north) into the open map between the top pill and the band, and
+  // keep the region on the globe (MapKit drops a region that runs past a pole).
+  const bandFrac = win.height < 560 ? 0.47 : 0.42;
   const camera = useMemo(() => {
     if (!from || !to) return null;
     if (follow && stage === 'air' && plane) return { coordinates: { latitude: plane.lat, longitude: plane.lng }, zoom: 5.4 };
-    // the whole route filling the map above the band, like Flighty (it was a far-off globe)
-    const midLat = (from.lat + to.lat) / 2;
-    const lngSpan = Math.max(0.5, Math.abs(from.lng - to.lng));
-    const latSpan = Math.max(0.5, Math.abs(from.lat - to.lat) / Math.max(0.2, Math.cos((midLat * Math.PI) / 180)));
-    const mapH = win.height * 0.5;
-    const zLng = Math.log2((win.width * 0.55 * 360) / (256 * lngSpan));
-    const zLat = Math.log2((mapH * 0.7 * 360) / (256 * latSpan));
-    const zoom = Math.max(1.5, Math.min(9, Math.min(zLng, zLat)));
-    const degPerPt = (360 / (256 * Math.pow(2, zoom))) * Math.cos((midLat * Math.PI) / 180);
-    // route centre at about 28% down the screen
-    return { coordinates: { latitude: midLat - degPerPt * win.height * 0.22, longitude: (from.lng + to.lng) / 2 }, zoom };
-  }, [from, to, stage, follow, plane?.lat, plane?.lng, win.width, win.height]);
+    const pts = path.length >= 2 ? path : [{ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng }];
+    const lats = pts.map((p) => p.lat);
+    const raw = pts.map((p) => p.lng);
+    // a route over the date line (LAX → SYD): measure it the short way round
+    const lngs = Math.max(...raw) - Math.min(...raw) > 180 ? raw.map((x) => (x < 0 ? x + 360 : x)) : raw;
+    const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+    const midLat = (minLat + maxLat) / 2;
+    const midLng = (Math.min(...lngs) + Math.max(...lngs)) / 2;
+    const W = win.width, H = win.height;
+    const topUsed = insets.top + 64;
+    const freeH = Math.max(120, H * (1 - bandFrac) - topUsed);
+    const freeMid = topUsed + freeH / 2;
+    const lngSpan = Math.max(0.5, Math.max(...lngs) - Math.min(...lngs)) * 1.25;
+    const latSpan = Math.max(0.5, maxLat - minLat) * 1.35;
+    let zoom: number;
+    let degPerPt: number;
+    if (IOS) {
+      // expo-maps (iOS) shows a square region 360/2^zoom degrees across the map's shorter side
+      const side = Math.min(W, H);
+      zoom = Math.log2(Math.min((360 * side) / (lngSpan * W), (360 * side) / (latSpan * H * (freeH / H))));
+      zoom = Math.max(1, Math.min(9, zoom));
+      degPerPt = 360 / Math.pow(2, zoom) / side;
+    } else {
+      const cos = Math.max(0.2, Math.cos((midLat * Math.PI) / 180));
+      zoom = Math.max(1.5, Math.min(9, Math.min(Math.log2((W * 0.85 * 360) / (256 * lngSpan)), Math.log2((freeH * 360 * cos) / (256 * latSpan)))));
+      degPerPt = (360 / (256 * Math.pow(2, zoom))) * cos;
+    }
+    // slide the camera so the route's middle lands in the middle of the open map
+    let lat = midLat - degPerPt * (H / 2 - freeMid);
+    lat = Math.max(-75, Math.min(75, lat));
+    if (IOS) {
+      const room = 2 * (90 - Math.min(80, Math.abs(lat))) - 4;
+      zoom = Math.max(zoom, Math.log2(360 / room));
+    }
+    return { coordinates: { latitude: lat, longitude: midLng > 180 ? midLng - 360 : midLng }, zoom };
+  }, [from, to, path, stage, follow, plane?.lat, plane?.lng, win.width, win.height, insets.top, bandFrac]);
   const appleRef = useRef<React.ComponentRef<typeof AppleMaps.View>>(null);
   const googleRef = useRef<React.ComponentRef<typeof GoogleMaps.View>>(null);
   const firstCam = useRef(camera);
@@ -475,13 +521,14 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
   const code = (leg.carrier || '').toUpperCase().replace(/\s+/g, '').replace(/^([A-Z0-9]{2})0*/, '$1 ');
   const pillItems: LogoPinItem[] = useMemo(
     () => [
-      ...(from ? [{ id: 'tent:from', name: '', pill: { text: leg.fromCode || '', bg: '#15110F' } }] : []),
-      ...(to ? [{ id: 'tent:to', name: '', pill: { text: leg.toCode || '', bg: '#15110F' } }] : []),
-      { id: 'tent:plane', name: '', pill: { text: `✈ ${code}`, bg: CORAL } },
+      // the codes are already big in the band, so the map only marks the airports (never the same thing twice)
+      ...(from ? [{ id: 'tent:from', name: '', pill: { text: '', bg: '#FFFFFF' } }] : []),
+      ...(to ? [{ id: 'tent:to', name: '', pill: { text: '', bg: CORAL } }] : []),
+      { id: 'tent:plane', name: '', pill: { text: '✈', bg: CORAL } },
     ],
-    [from, to, leg.fromCode, leg.toCode, code]
+    [from, to]
   );
-  const { icons: pills, factory: pillFactory } = useLogoPinIcons(pillItems, !IOS);
+  const { icons: pills, factory: pillFactory } = useLogoPinIcons(pillItems, true);
   const logoItems: LogoPinItem[] = useMemo(() => (stay?.brand ? [{ id: `tent:${stay.id}`, brand: stay.brand, name: stay.name, pct: score }] : []), [stay, score]);
   const { icons: logos, factory: logoFactory } = useLogoPinIcons(logoItems, Boolean(stay?.brand));
   const logo = stay ? logos[`tent:${stay.id}`] : undefined;
@@ -542,8 +589,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
   const sameClock = lt.diffLabel === 'same time';
   const destNow = localNow(toZone);
   const H = win.height;
-  const bandH = Math.round(H * (short ? 0.56 : 0.5));
-  const curveH = Math.round(bandH * 0.42);
+  const bandH = Math.round(H * bandFrac);
+  const curveH = Math.round(bandH * 0.4);
   const codeSize = short ? 34 : 44;
   const timeSize = short ? 20 : 26;
   const heroSize = short ? 40 : 52;
@@ -587,13 +634,13 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
               colorScheme={'DARK' as never}
               markers={[]}
               annotations={[
-                ...(from ? [{ id: 'tent:from', coordinates: { latitude: from.lat, longitude: from.lng }, text: `${lt.departPlace ? `${lt.departPlace}  ` : ''}${leg.fromCode || ''}`, backgroundColor: '#15110F', textColor: '#FFFFFF' }] : []),
-                ...(to ? [{ id: 'tent:to', coordinates: { latitude: to.lat, longitude: to.lng }, text: `${lt.arrivePlace ? `${lt.arrivePlace}  ` : ''}${leg.toCode || ''}`, backgroundColor: CORAL, textColor: '#FFFFFF' }] : []),
+                ...(from && pills['tent:from'] ? [{ id: 'tent:from', coordinates: { latitude: from.lat, longitude: from.lng }, text: '', icon: pills['tent:from'].ref, anchor: { x: 0.5, y: 0.5 } }] : []),
+                ...(to && pills['tent:to'] ? [{ id: 'tent:to', coordinates: { latitude: to.lat, longitude: to.lng }, text: '', icon: pills['tent:to'].ref, anchor: { x: 0.5, y: 0.5 } }] : []),
                 ...(stay && logo ? [{ id: `logo:${stay.id}`, coordinates: { latitude: stay.lat, longitude: stay.lng }, text: '', icon: logo.ref, anchor: logo.anchor }] : []),
-                ...(plane && stage !== 'landed' ? [{ id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, text: `✈ ${code}`, backgroundColor: CORAL, textColor: '#FFFFFF' }] : []),
+                ...(plane && stage !== 'landed' && pills['tent:plane'] ? [{ id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, text: '', icon: pills['tent:plane'].ref, anchor: { x: 0.5, y: 0.5 } }] : []),
               ] as never}
               polylines={[
-                ...(aheadLine.length >= 2 ? [{ id: 'tent:ahead', coordinates: aheadLine, color: 'rgba(255,255,255,0.75)', width: 3, contourStyle: 'GEODESIC' as never }] : []),
+                ...(aheadLine.length >= 2 ? [{ id: 'tent:ahead', coordinates: aheadLine, color: 'rgba(255,255,255,0.6)', width: 3.5, contourStyle: 'GEODESIC' as never }] : []),
                 ...(flownLine.length >= 2 ? [{ id: 'tent:flown', coordinates: flownLine, color: CORAL, width: 5, contourStyle: 'GEODESIC' as never }] : []),
               ]}
               properties={appleProps(sat)}
@@ -647,16 +694,14 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
       {/* the band, as Flighty: a fade from the map into black, the curve edge to edge, the airport codes inside its ends
           with their times just under, the time left in the middle, and three facts along the bottom */}
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: bandH }} pointerEvents="box-none">
-        {Array.from({ length: 10 }, (_, i) => (
-          <View key={i} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${100 - i * 9}%` as `${number}%`, backgroundColor: 'rgba(8,8,8,0.13)' }} />
-        ))}
+        <FadeBand />
         <View style={{ position: 'absolute', left: 0, right: 0, top: 0 }}>
           <ProfileCurve progress={progress} stage={stage} h={curveH} />
         </View>
-        <Text style={[styles.code, { left: sidePad, top: curveH - codeSize - 6, fontSize: codeSize }]}>{leg.fromCode || ''}</Text>
-        <Text style={[styles.code, { right: sidePad, top: curveH - codeSize - 6, fontSize: codeSize }]}>{leg.toCode || ''}</Text>
-        <Text style={[styles.time, { left: sidePad, top: curveH + 8, fontSize: timeSize, color: lt.departWas ? AMBER : CORAL_SOFT }]}>{depClock || '--:--'}</Text>
-        <Text style={[styles.time, { right: sidePad, top: curveH + 8, fontSize: timeSize, color: CORAL_SOFT }]}>{arrClock || '--:--'}</Text>
+        <Text style={[styles.code, { left: sidePad, top: curveH + 2, fontSize: codeSize }]}>{leg.fromCode || ''}</Text>
+        <Text style={[styles.code, { right: sidePad, top: curveH + 2, fontSize: codeSize }]}>{leg.toCode || ''}</Text>
+        <Text style={[styles.time, { left: sidePad, top: curveH + codeSize + 6, fontSize: timeSize, color: lt.departWas ? AMBER : CORAL_SOFT }]}>{depClock || '--:--'}</Text>
+        <Text style={[styles.time, { right: sidePad, top: curveH + codeSize + 6, fontSize: timeSize, color: CORAL_SOFT }]}>{arrClock || '--:--'}</Text>
         <View style={{ position: 'absolute', left: 0, right: 0, top: curveH * 0.34, alignItems: 'center' }} pointerEvents="none">
           <Text style={{ color: '#FFFFFF', fontSize: heroSize, fontWeight: '800', fontVariant: ['tabular-nums'] }} numberOfLines={1}>
             {stage === 'landed' ? 'Landed' : hm(stage === 'before' ? dep - now : arr - now)}
@@ -795,9 +840,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel }: { onHide: ()
         </Pressable>
       </View>
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 40, paddingBottom: insets.bottom + 10 }}>
-        {Array.from({ length: 10 }, (_, i) => (
-          <View key={i} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${100 - i * 9}%` as `${number}%`, backgroundColor: 'rgba(8,8,8,0.13)' }} />
-        ))}
+        <FadeBand />
         <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '800', paddingHorizontal: Math.max(18, insets.left + 14), marginBottom: 8 }} numberOfLines={1}>
           {`Around you in ${stay.location || 'town'}`}
           <Text style={{ color: SUB, fontSize: 14, fontWeight: '600' }}>{`  ·  ${fmtKm(distKm(here, { lat: stay.lat, lng: stay.lng }))} from your hotel`}</Text>
