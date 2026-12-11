@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { showTemp } from '../lib/temperature';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppleMaps, GoogleMaps } from 'expo-maps';
-import { Image as ExpoImage } from 'expo-image';
+import { Image as ExpoImage, type ImageRef } from 'expo-image';
+import { captureRef } from 'react-native-view-shot';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -296,6 +297,63 @@ function ProfileCurve({ progress, stage, h, color }: { progress: number; stage: 
   );
 }
 
+/** The plane's heading on a north-up Mercator map, as a compass bearing (0 north, 90 east), from a point just behind
+ * to just ahead on the route. Rounded to 10 degrees so the marker picture is only redrawn when the turn shows. */
+function planeHeading(path: { lat: number; lng: number }[], progress: number): number {
+  if (path.length < 2) return 90;
+  const a = alongRoute(path, Math.max(0, progress - 0.01));
+  const b = alongRoute(path, Math.min(1, progress + 0.01));
+  const merc = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, lat)) * Math.PI) / 360));
+  let dLng = b.lng - a.lng;
+  if (dLng > 180) dLng -= 360;
+  if (dLng < -180) dLng += 360;
+  const dx = (dLng * Math.PI) / 180, dy = merc(b.lat) - merc(a.lat);
+  if (Math.abs(dx) + Math.abs(dy) < 1e-9) return 90;
+  const deg = (Math.atan2(dx, dy) * 180) / Math.PI;
+  return ((Math.round(deg / 10) * 10) % 360 + 360) % 360;
+}
+
+/** The plane marker as a picture: the green rounded square (with the flight code beside it on Android, as before) and
+ * the plane inside turned to `heading`. Map markers can't be rotated in expo-maps, so the glyph is turned and captured. */
+const planeIconCache = new Map<string, ImageRef>();
+function usePlaneIcon(heading: number, bg: string, label: string): { icon: ImageRef | null; factory: React.ReactNode } {
+  const key = `${heading}|${bg}|${label}`;
+  const [, bump] = useState(0);
+  const ref = useRef<React.ComponentRef<typeof View>>(null);
+  const busy = useRef<string | null>(null);
+  const icon = planeIconCache.get(key) ?? null;
+  useEffect(() => {
+    if (icon || busy.current === key) return;
+    busy.current = key;
+    const t = setTimeout(async () => {
+      try {
+        if (!ref.current) return;
+        const uri = await captureRef(ref.current, { format: 'png', quality: 1, result: 'tmpfile' });
+        const img = await ExpoImage.loadAsync(uri.startsWith('file://') ? uri : `file://${uri}`);
+        if (planeIconCache.size > 40) planeIconCache.clear();
+        planeIconCache.set(key, img);
+      } catch {
+        // the plain marker stays until the next heading step tries again
+      } finally {
+        busy.current = null;
+        bump((n) => n + 1);
+      }
+    }, 60);
+    return () => { clearTimeout(t); if (busy.current === key) busy.current = null; };
+  }, [key, icon]);
+  const factory = icon ? null : (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, zIndex: -1 }}>
+      <View ref={ref} collapsable={false} style={{ padding: 4, alignSelf: 'flex-start', backgroundColor: 'transparent' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 26, minWidth: 26, paddingHorizontal: label ? 7 : 0, justifyContent: 'center', borderRadius: label ? 13 : 6, backgroundColor: bg, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 3 }}>
+          <Ionicons name="airplane" size={15} color="#FFFFFF" style={{ transform: [{ rotate: `${heading - 90}deg` }] }} />
+          {label ? <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }} numberOfLines={1}>{label}</Text> : null}
+        </View>
+      </View>
+    </View>
+  );
+  return { icon, factory };
+}
+
 /** The last flight replayed as if it were in the air now (70 min flown), with no live lookups. */
 function previewOf(a: Active, landed = false): Active {
   const fmt = (ms: number, code?: string) => {
@@ -559,6 +617,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
 
   const path = useMemo(() => (from && to ? smoothFlightPath({ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng }) : []), [from, to]);
   const plane = path.length >= 2 ? alongRoute(path, progress) : null;
+  // the plane faces along the route where it is now (Oliver 11 Dec: it always pointed east on a north-west to south-east line)
+  const heading = useMemo(() => planeHeading(path, progress), [path, progress]);
   // flown part coral, the rest white: split the path at the plane
   // the path point just behind the plane, by distance (as alongRoute places it), not by point count
   const planeSeg = useMemo(() => {
@@ -669,11 +729,11 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
     () => [
       ...(from ? [{ id: 'tent:from', name: '', pill: { text: `${lt.departPlace ? `${lt.departPlace}  ` : ''}${leg.fromCode || ''}`, bg: '#15110F' } }] : []),
       ...(to ? [{ id: 'tent:to', name: '', pill: { text: `${lt.arrivePlace ? `${lt.arrivePlace}  ` : ''}${leg.toCode || ''}`, bg: '#15110F' } }] : []),
-      { id: 'tent:plane', name: '', pill: { text: `✈ ${code}`, bg: flightColor } },
     ],
     [from, to, leg.fromCode, leg.toCode, code, flightColor]
   );
   const { icons: pills, factory: pillFactory } = useLogoPinIcons(pillItems, !IOS);
+  const { icon: planeIcon, factory: planeFactory } = usePlaneIcon(heading, flightColor, IOS ? '' : code.trim());
   const logoItems: LogoPinItem[] = useMemo(() => (stay?.brand ? [{ id: `tent:${stay.id}`, brand: stay.brand, name: stay.name, pct: score }] : []), [stay, score]);
   const { icons: logos, factory: logoFactory } = useLogoPinIcons(logoItems, Boolean(stay?.brand));
   const logo = stay ? logos[`tent:${stay.id}`] : undefined;
@@ -795,7 +855,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
                 ...(from ? [{ id: 'tent:from', coordinates: { latitude: from.lat, longitude: from.lng }, text: leg.fromCode || '', backgroundColor: '#15110F', textColor: '#FFFFFF' }] : []),
                 ...(to ? [{ id: 'tent:to', coordinates: { latitude: to.lat, longitude: to.lng }, text: leg.toCode || '', backgroundColor: CORAL, textColor: '#FFFFFF' }] : []),
                 ...(stay && logo ? [{ id: `logo:${stay.id}`, coordinates: { latitude: stay.lat, longitude: stay.lng }, text: '', icon: logo.ref, anchor: logo.anchor }] : []),
-                ...(plane && stage !== 'landed' ? [{ id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, text: '✈', backgroundColor: flightColor, textColor: '#FFFFFF' }] : []),
+                ...(plane && stage !== 'landed' ? [planeIcon ? { id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, text: '', icon: planeIcon } : { id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, text: '✈', backgroundColor: flightColor, textColor: '#FFFFFF' }] : []),
               ] as never}
               polylines={[
                 ...(aheadLine.length >= 2 ? [{ id: 'tent:ahead', coordinates: aheadLine, color: 'rgba(255,255,255,0.75)', width: 3, contourStyle: 'GEODESIC' as never }] : []),
@@ -815,7 +875,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
                 ...(from && pills['tent:from'] ? [{ id: 'tent:from', coordinates: { latitude: from.lat, longitude: from.lng }, icon: pills['tent:from'].ref, anchor: { x: 0.5, y: 0.5 } }] : []),
                 ...(to && pills['tent:to'] ? [{ id: 'tent:to', coordinates: { latitude: to.lat, longitude: to.lng }, icon: pills['tent:to'].ref, anchor: { x: 0.5, y: 0.5 } }] : []),
                 ...(stay && logo ? [{ id: `logo:${stay.id}`, coordinates: { latitude: stay.lat, longitude: stay.lng }, icon: logo.ref, anchor: logo.anchor }] : []),
-                ...(plane && stage !== 'landed' && pills['tent:plane'] ? [{ id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, icon: pills['tent:plane'].ref, anchor: { x: 0.5, y: 0.5 }, zIndex: 30 }] : []),
+                ...(plane && stage !== 'landed' && planeIcon ? [{ id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, icon: planeIcon, anchor: { x: 0.5, y: 0.5 }, zIndex: 30 }] : []),
               ] as never}
               polylines={[
                 ...(aheadLine.length >= 2 ? [{ id: 'tent:ahead', coordinates: aheadLine, color: 'rgba(255,255,255,0.75)', width: 5, geodesic: true }] : []),
@@ -986,6 +1046,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
       {taxi && stay ? <TaxiCard hotel={stay} onClose={() => setTaxi(false)} /> : null}
       {sheet ? <PartnerSheet topic={sheet} options={partnerOptions(sheet, deals, partnerPlace)} onClose={() => setSheet(null)} /> : null}
       {pillFactory}
+      {planeFactory}
       {logoFactory}
     </View>
   );
