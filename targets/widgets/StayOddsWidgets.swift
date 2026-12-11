@@ -1993,7 +1993,10 @@ struct StayOddsWidgetBundle: WidgetBundle {
     NearMeWidget()
     DriveHotelWidget()
     #if canImport(ActivityKit)
-    if #available(iOS 16.2, *) {
+    // N96: iOS 18 gets the version with the Apple Watch (small) layout; one of the two, never both
+    if #available(iOS 18.0, *) {
+      StayOddsTripLiveActivityWithWatch()
+    } else {
       StayOddsTripLiveActivity()
     }
     #endif

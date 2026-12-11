@@ -1671,12 +1671,14 @@ private struct IslandPlate: View {
 
 @available(iOS 16.2, *)
 struct StayOddsTripLiveActivity: Widget {
-  var body: some WidgetConfiguration {
+  var body: some WidgetConfiguration { Self.configuration() }
+
+  static func configuration() -> ActivityConfiguration<StayOddsTripAttributes> {
     ActivityConfiguration(for: StayOddsTripAttributes.self) { context in
       let m = LiveModel(context: context)
       // N84 (Oliver 9 Dec): one journey layout for every flight stage and the hotel; the drive card keeps its own
       let hotel = m.phase == "stay" || m.phase == "checkin"
-      Group {
+      LiveFamilySwitch(m: m) {
         if m.hasRoute {
           FlightJourneyLockScreen(m: m)
         } else if hotel {
@@ -1888,4 +1890,76 @@ struct StayOddsTripLiveActivity: Widget {
     }
   }
 }
+
+/// N96: on iOS 18 the same Live Activity also offers the small family, so the Apple Watch Smart Stack (and CarPlay)
+/// get WatchSmallLiveView instead of the island's squashed compact views (Oliver 11 Dec: "time is squashed").
+@available(iOS 18.0, *)
+struct StayOddsTripLiveActivityWithWatch: Widget {
+  var body: some WidgetConfiguration {
+    StayOddsTripLiveActivity.configuration().supplementalActivityFamilies([.small])
+  }
+}
+
+/// N96: picks the Watch layout when the system asks for the small family (Smart Stack, CarPlay), else the full card.
+@available(iOS 16.2, *)
+struct LiveFamilySwitch<Full: View>: View {
+  let m: LiveModel
+  @ViewBuilder let full: () -> Full
+  var body: some View {
+    if #available(iOS 18.0, *) {
+      SmallFamilyReader(m: m, full: full)
+    } else {
+      full()
+    }
+  }
+}
+
+@available(iOS 18.0, *)
+private struct SmallFamilyReader<Full: View>: View {
+  @Environment(\.activityFamily) private var family
+  let m: LiveModel
+  @ViewBuilder let full: () -> Full
+  var body: some View {
+    if family == .small { WatchSmallLiveView(m: m) } else { full() }
+  }
+}
+
+/// N96: the Watch / small card: route, a moving bar in the air, one big timer that fits, and the hotel after landing.
+@available(iOS 16.2, *)
+struct WatchSmallLiveView: View {
+  let m: LiveModel
+  var body: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      HStack(spacing: 4) {
+        Image(systemName: m.isFlight ? "airplane" : "bed.double.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(LiveBrand.coral)
+        Text(m.hasRoute ? "\(m.a.fromCode ?? "") → \(m.a.toCode ?? "")" : (m.a.hotelName ?? "StayOdds"))
+          .font(.system(size: 14, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+        Spacer(minLength: 2)
+        Text(m.statusText).font(.system(size: 11, weight: .bold)).foregroundStyle(m.statusColor).lineLimit(1)
+      }
+      if m.isFlight, m.phase == "landed" {
+        Text(m.a.hotelName ?? "Welcome").font(.system(size: 15, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+        if let odds = m.s.stayOdds { Text("\(odds)% StayOdds").font(.system(size: 12, weight: .bold)).foregroundStyle(LiveBrand.apricot) }
+      } else if m.isFlight {
+        let goal = m.beforeDeparture ? (m.depart ?? m.s.targetDate) : (m.arrive ?? m.s.targetDate)
+        HStack(alignment: .firstTextBaseline) {
+          Text(m.beforeDeparture ? "Leaves in" : "Lands in").font(.system(size: 11, weight: .semibold)).foregroundStyle(LiveBrand.sand)
+          Spacer(minLength: 4)
+          Text(timerInterval: Date()...max(Date(), goal), countsDown: true)
+            .font(.system(size: 20, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(.white)
+            .multilineTextAlignment(.trailing).lineLimit(1).minimumScaleFactor(0.6)
+        }
+        if !m.beforeDeparture, let d = m.depart, let r = m.arrive, r > d {
+          ProgressView(timerInterval: d...r, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+            .progressViewStyle(.linear).tint(LiveBrand.sky)
+        }
+      } else {
+        Text(timerInterval: Date()...max(Date(), m.s.targetDate), countsDown: true)
+          .font(.system(size: 20, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
+      }
+    }
+    .padding(10)
+  }
+}
+
 #endif

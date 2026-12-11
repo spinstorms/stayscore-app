@@ -1,11 +1,11 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 11 Dec 2026, 10:35 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 11 Dec 2026, 10:48 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the exact code of the builds on your devices (iPhone TestFlight 1.3.1 (41), Android internal testing 1.3.0 (7), local builds of fe5be9e / 0574643). Items marked ✓ there are working already and must not be redone; only **new** items need the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**93 of 93 ready**
+**94 of 94 ready**
 
 | # | Feature | Platform | Code | Already built? |
 |---|---|---|---|---|
@@ -102,6 +102,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N93 | Live Activity: a stored boarding/before stage expires at departure, so the card shows In the air at the next push or refresh without opening the app (Oliver 11 Dec, BA800 stayed on boarding) | iPhone | ✓ | **new** |
 | N94 | Live Activity in the air: "left" shows the real departure (07:43 after a delay), the bar is a timer progress view that moves between updates, and "At home" only shows when home has a different clock (Oliver 11 Dec, BA800) | iPhone | ✓ | **new** |
 | N95 | Watch Next leg complication follows the flight: in the air a moving progress bar/ring and lands-in timer, then your hotel and its score after landing; legs stay next until 3 h after landing (Oliver 11 Dec) | iPhone / Watch | ✓ | **new** |
+| N96 | Apple Watch Smart Stack: the Live Activity offers the small family (iOS 18) with its own layout (route, status, lands-in timer that fits, moving bar, hotel after landing) instead of the squashed island views (Oliver 11 Dec) | iPhone | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 
