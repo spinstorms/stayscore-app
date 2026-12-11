@@ -599,17 +599,29 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     }, [hasTopMap, peekH, sheetBottomGap])
   );
   // the trip page's header and map are always dark: white status bar text while it's on screen, in light mode too
-  // (Oliver 11 Dec, folded Duo: the clock was black on the dark header). iPhone takes the status bar from the native
-  // screen (view-controller based), so it's set on this screen's options; Android uses expo-status-bar below.
+  // (Oliver 11 Dec, folded Duo: the clock was black on the dark header). On iPhone the root stack's "(tabs)" screen
+  // decides the status bar (react-native-screens stops there: the native tab bar doesn't pass it on, and a
+  // <StatusBar> from expo-status-bar only reaches modals), so set it on that screen while this page is focused.
   const navigation = useNavigation();
-  useEffect(() => {
-    if (embedded) return;
-    try {
-      (navigation as { setOptions?: (o: object) => void }).setOptions?.({ statusBarStyle: hasTopMap ? 'light' : isDark ? 'light' : 'dark' });
-    } catch {
-      // not inside a native stack (web)
-    }
-  }, [navigation, hasTopMap, isDark, embedded]);
+  useFocusEffect(
+    useCallback(() => {
+      if (embedded || process.env.EXPO_OS !== 'ios') return undefined;
+      type Nav = { getParent?: () => Nav | undefined; setOptions?: (o: object) => void };
+      let top = navigation as unknown as Nav;
+      for (let p = top.getParent?.(); p; p = p.getParent?.()) top = p;
+      const style = hasTopMap || isDark ? 'light' : 'dark';
+      try {
+        top.setOptions?.({ statusBarStyle: style });
+      } catch {
+        // not inside a native stack
+      }
+      return () => {
+        try {
+          top.setOptions?.({ statusBarStyle: 'auto' });
+        } catch {}
+      };
+    }, [navigation, hasTopMap, isDark, embedded]),
+  );
   const [screenFocused, setScreenFocused] = useState(false);
   useFocusEffect(
     useCallback(() => {
