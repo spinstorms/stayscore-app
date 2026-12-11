@@ -25,6 +25,7 @@ import type { TransportLeg } from '../lib/tripExport';
 import type { Hotel } from '../lib/types';
 import { useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
 import { placesAround, whereOnTrip, fmtKm, openDirections, type AroundPlace } from '../lib/aroundYou';
+import { osmAround, weatherAround, type AroundWeather, type OsmPlace } from '../lib/aroundExtras';
 import { hasLeftAirport } from '../lib/nearby';
 
 /**
@@ -228,7 +229,7 @@ function Fade({ height, to = 1, color = '5,5,6' }: { height: number; to?: number
 function ProfileCurve({ progress, stage, h }: { progress: number; stage: 'before' | 'air' | 'landed'; h: number }) {
   const [w, setW] = useState(0);
   const smooth = (x: number) => x * x * (3 - 2 * x);
-  const top = 6, low = h - 4;
+  const top = 9, low = h - 3;
   const y = (t: number) => {
     const up = t < 0.28 ? smooth(t / 0.28) : t > 0.72 ? smooth((1 - t) / 0.28) : 1;
     return low - up * (low - top);
@@ -245,11 +246,11 @@ function ProfileCurve({ progress, stage, h }: { progress: number; stage: 'before
       const ang = (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI;
       const flown = (t0 + t1) / 2 <= progress;
       // Flighty: one thick line, bright where flown and a deeper shade of the same colour ahead
-      const th = 6;
+      const th = flown ? 3.5 : 2.5;
       segs.push(
         <View
           key={i}
-          style={{ position: 'absolute', left: (x0 + x1) / 2 - len / 2, top: (y0 + y1) / 2 - th / 2, width: len, height: th, backgroundColor: flown ? '#FF6A33' : '#8A3A1C', borderRadius: 3, transform: [{ rotate: `${ang}deg` }] }}
+          style={{ position: 'absolute', left: (x0 + x1) / 2 - len / 2, top: (y0 + y1) / 2 - th / 2, width: len, height: th, backgroundColor: flown ? '#FF6A33' : '#3A3A3E', transform: [{ rotate: `${ang}deg` }] }}
         />
       );
     }
@@ -259,8 +260,8 @@ function ProfileCurve({ progress, stage, h }: { progress: number; stage: 'before
     <View style={{ height: h, width: '100%' }} onLayout={(e) => setW(e.nativeEvent.layout.width)} pointerEvents="none">
       {segs}
       {w > 0 && stage !== 'landed' ? (
-        <View style={{ position: 'absolute', left: t * w - 13, top: y(t) - 13, width: 26, height: 26, borderRadius: 13, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', shadowColor: CORAL, shadowOpacity: 0.8, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } }}>
-          <Ionicons name="airplane" size={15} color={CORAL} />
+        <View style={{ position: 'absolute', left: t * w - 10, top: y(t) - 10, width: 20, height: 20, borderRadius: 10, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="airplane" size={12} color={CORAL} />
         </View>
       ) : null}
     </View>
@@ -477,13 +478,13 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
     const lngSpan = Math.max(0.5, Math.abs(from.lng - to.lng));
     const latSpan = Math.max(0.5, Math.abs(from.lat - to.lat) / Math.max(0.2, Math.cos((midLat * Math.PI) / 180)));
     // the open map is the top ~45% (the panel and its fade take the rest): fit the route in it with room around
-    const mapH = win.height * 0.42;
+    const mapH = win.height * 0.55;
     const zLng = Math.log2((win.width * 0.6 * 360) / (256 * lngSpan));
     const zLat = Math.log2((mapH * 0.75 * 360) / (256 * latSpan));
     const zoom = Math.max(1.5, Math.min(9, Math.min(zLng, zLat)));
     const degPerPt = (360 / (256 * Math.pow(2, zoom))) * Math.cos((midLat * Math.PI) / 180);
     // move the camera down so the route's centre sits about 24% from the top (screen centre is 50%)
-    return { coordinates: { latitude: Math.max(-70, Math.min(70, midLat - degPerPt * win.height * 0.26)), longitude: (from.lng + to.lng) / 2 }, zoom };
+    return { coordinates: { latitude: Math.max(-70, Math.min(70, midLat - degPerPt * win.height * 0.18)), longitude: (from.lng + to.lng) / 2 }, zoom };
   }, [from, to, stage, follow, plane?.lat, plane?.lng, win.width, win.height]);
   const appleRef = useRef<React.ComponentRef<typeof AppleMaps.View>>(null);
   const googleRef = useRef<React.ComponentRef<typeof GoogleMaps.View>>(null);
@@ -565,15 +566,14 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
   const sameClock = lt.diffLabel === 'same time';
   const destNow = localNow(toZone);
   const H = win.height;
-  const bandH = Math.round(H * (short ? 0.56 : 0.5));
-  const curveH = Math.round(bandH * 0.42);
-  const codeSize = short ? 34 : 44;
-  const timeSize = short ? 20 : 26;
-  const heroSize = short ? 40 : 52;
-  const factSize = short ? 24 : 30;
+  // compact like Flighty (Oliver 11 Dec: "not take up lots of space"): the map gets about two thirds
+  const codeSize = short ? 30 : 40;
+  const timeSize = short ? 18 : 22;
+  const heroSize = short ? 34 : 46;
+  const factSize = short ? 20 : 26;
   const sidePad = Math.max(18, insets.left + 14);
   const driveMin = stay && to ? Math.max(5, Math.round(((distKm({ lat: to.lat, lng: to.lng }, { lat: stay.lat, lng: stay.lng }) * 1.25) / 60) * 12) * 5) : null;
-  type Fact = { k: string; v: string; dim?: boolean; onPress?: () => void };
+  type Fact = { k: string; v: string; dim?: boolean; hl?: boolean; onPress?: () => void };
   const factsRaw: (Fact | null)[] =
     stage === 'before'
       ? [
@@ -588,7 +588,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
             remainingKm != null ? { k: 'Remaining distance', v: fmtDist(remainingKm) } : null,
           ]
         : [
-            { k: 'Baggage belt', v: live?.arrive.baggage || 'TBC', dim: !live?.arrive.baggage },
+            // after landing the bags come first, in the brand colour with a suitcase (Oliver 11 Dec)
+            { k: 'Baggage belt', v: live?.arrive.baggage || 'TBC', dim: !live?.arrive.baggage, hl: Boolean(live?.arrive.baggage) },
             { k: lt.arrivePlace || 'Local time', v: destNow },
             stay && driveMin != null
               ? { k: `to ${stay.name.replace(/^The\s+/i, '').split(' ').slice(0, 2).join(' ')}`, v: `≈${driveMin >= 60 ? `${Math.floor(driveMin / 60)}h ${driveMin % 60}m` : `${driveMin} min`}`, onPress: () => openDirections({ lat: stay.lat, lng: stay.lng, name: stay.name }) }
@@ -669,28 +670,36 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
 
       {/* the band, as Flighty: a fade from the map into black, the curve edge to edge, the airport codes inside its ends
           with their times just under, the time left in the middle, and three facts along the bottom */}
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: bandH }} pointerEvents="box-none">
-        {/* Flighty: the map fades smoothly into a solid black panel, so nothing on the map shows behind the numbers */}
-        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -curveH * 0.9 }}>
-          <Fade height={curveH * 0.9 + curveH * 0.35} />
+      {/* Flighty layout, stacked from the bottom up and as short as it can be (Oliver 11 Dec: "too big ... should be
+          right at the bottom"): codes, times and the time left on one row, a slim flight line under them, the facts
+          last. A smooth fade above it into solid black, so nothing on the map shows behind the text. */}
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 4, paddingBottom: insets.bottom + (short ? 8 : 14) }} pointerEvents="box-none">
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -70 }}>
+          <Fade height={74} />
         </View>
-        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: curveH * 0.35, bottom: 0, backgroundColor: 'rgb(5,5,6)' }} />
-        <View style={{ position: 'absolute', left: 0, right: 0, top: 0 }}>
-          <ProfileCurve progress={progress} stage={stage} h={curveH} />
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 4, bottom: 0, backgroundColor: 'rgb(5,5,6)' }} />
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: sidePad }} pointerEvents="none">
+          <View style={{ minWidth: 80 }}>
+            <Text style={{ color: '#FFFFFF', fontSize: codeSize, fontWeight: '800', letterSpacing: -0.5 }}>{leg.fromCode || ''}</Text>
+            <Text style={{ fontSize: timeSize, fontWeight: '700', fontVariant: ['tabular-nums'], color: lt.departWas ? AMBER : CORAL_SOFT }}>{depClock || '--:--'}</Text>
+          </View>
+          <View style={{ flex: 1, alignItems: 'center' }}>
+            <Text style={{ color: '#FFFFFF', fontSize: heroSize, fontWeight: '700', fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+              {stage === 'landed' ? 'Landed' : hm(stage === 'before' ? dep - now : arr - now)}
+            </Text>
+            <Text style={{ color: SUB, fontSize: heroSize * 0.4, fontWeight: '600' }} numberOfLines={1}>
+              {stage === 'before' ? (lt.departWas ? `to take-off · was ${lt.departWas}` : 'to take-off') : `${stage === 'air' ? 'to' : 'in'} ${lt.arrivePlace || leg.toCode || ''}`}
+            </Text>
+          </View>
+          <View style={{ minWidth: 80, alignItems: 'flex-end' }}>
+            <Text style={{ color: '#FFFFFF', fontSize: codeSize, fontWeight: '800', letterSpacing: -0.5 }}>{leg.toCode || ''}</Text>
+            <Text style={{ fontSize: timeSize, fontWeight: '700', fontVariant: ['tabular-nums'], color: CORAL_SOFT }}>{arrClock || '--:--'}</Text>
+          </View>
         </View>
-        <Text style={[styles.code, { left: sidePad, top: curveH - codeSize - 6, fontSize: codeSize }]}>{leg.fromCode || ''}</Text>
-        <Text style={[styles.code, { right: sidePad, top: curveH - codeSize - 6, fontSize: codeSize }]}>{leg.toCode || ''}</Text>
-        <Text style={[styles.time, { left: sidePad, top: curveH + 8, fontSize: timeSize, color: lt.departWas ? AMBER : CORAL_SOFT }]}>{depClock || '--:--'}</Text>
-        <Text style={[styles.time, { right: sidePad, top: curveH + 8, fontSize: timeSize, color: CORAL_SOFT }]}>{arrClock || '--:--'}</Text>
-        <View style={{ position: 'absolute', left: 0, right: 0, top: curveH * 0.34, alignItems: 'center' }} pointerEvents="none">
-          <Text style={{ color: '#FFFFFF', fontSize: heroSize, fontWeight: '700', fontVariant: ['tabular-nums'] }} numberOfLines={1}>
-            {stage === 'landed' ? 'Landed' : hm(stage === 'before' ? dep - now : arr - now)}
-          </Text>
-          <Text style={{ color: '#FFFFFF', fontSize: heroSize * 0.42, fontWeight: '500' }} numberOfLines={1}>
-            {stage === 'before' ? (lt.departWas ? `to take-off · was ${lt.departWas}` : 'to take-off') : `${stage === 'air' ? 'to' : 'in'} ${lt.arrivePlace || leg.toCode || ''}`}
-          </Text>
+        <View style={{ marginHorizontal: sidePad, marginTop: short ? 6 : 10, marginBottom: short ? 8 : 14 }} pointerEvents="none">
+          <ProfileCurve progress={progress} stage={stage} h={short ? 26 : 34} />
         </View>
-        <View style={{ position: 'absolute', left: sidePad, right: sidePad, bottom: insets.bottom + (short ? 10 : 18), flexDirection: 'row', justifyContent: 'center' }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', paddingHorizontal: sidePad }}>
           {facts.map((x, i) => (
             <Pressable
               key={x.k}
@@ -698,7 +707,10 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
               onPress={x.onPress}
               style={{ alignItems: 'center', paddingHorizontal: short ? 16 : 26, borderLeftWidth: i ? 1 : 0, borderLeftColor: 'rgba(255,255,255,0.22)', maxWidth: '36%' }}
             >
-              <Text style={{ color: x.dim ? SUB : '#FFFFFF', fontSize: factSize, fontWeight: '700', fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{x.v}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                {x.hl ? <Ionicons name="briefcase" size={factSize * 0.75} color={CORAL_SOFT} /> : null}
+                <Text style={{ color: x.hl ? CORAL_SOFT : x.dim ? SUB : '#FFFFFF', fontSize: x.hl ? factSize * 1.15 : factSize, fontWeight: '700', fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{x.v}</Text>
+              </View>
               <Text style={{ color: '#FFFFFF', fontSize: factSize * 0.55, fontWeight: '500' }} numberOfLines={1}>{x.k}</Text>
             </Pressable>
           ))}
@@ -734,7 +746,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel }: { onHide: ()
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
   const [sat, toggleSat] = useMapType();
-  const [data, setData] = useState<{ here: { lat: number; lng: number }; stay: Hotel; list: AroundPlace[] } | null>(null);
+  const [data, setData] = useState<{ here: { lat: number; lng: number }; stay: Hotel; list: AroundPlace[]; food: OsmPlace[]; wx: AroundWeather | null } | null>(null);
   const tripKey = tripCollections.map((t) => t.id + t.hotelIds.join(',')).join('|');
   useEffect(() => {
     let on = true;
@@ -743,8 +755,24 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel }: { onHide: ()
       const demoStay = demoHotel ? hotels.find((h) => h.id === 'capella-bangkok') : undefined;
       const w = demoStay ? { here: { lat: demoStay.lat, lng: demoStay.lng }, stay: demoStay } : await whereOnTrip(tripCollections, hotels, true);
       if (!w) return on && setData(null);
-      const list = await placesAround(w.here, 10);
-      if (on) setData(list.length ? { here: w.here, stay: w.stay, list } : null);
+      // Wikipedia landmarks + the weather first, then OpenStreetMap (sights with photos, food and drink) as soon as it
+      // answers: the public map server can be slow, and the board mustn't wait for it (Oliver 11 Dec: "more")
+      const [wiki, wxNow] = await Promise.all([placesAround(w.here, 10), weatherAround(w.here)]);
+      if (on) setData(wiki.length ? { here: w.here, stay: w.stay, list: wiki, food: [], wx: wxNow } : null);
+      const osm = await osmAround(w.here);
+      if (!on || !osm.length) return;
+      const names = new Set(wiki.map((p) => p.name.toLowerCase()));
+      const osmSights: AroundPlace[] = osm
+        .filter((p) => (p.kind === 'sight' || p.kind === 'nature') && p.photo && !names.has(p.name.toLowerCase()))
+        .slice(0, 8)
+        .map((p) => ({ id: p.id, name: p.name, about: p.detail, photo: p.photo!, lat: p.lat, lng: p.lng, km: p.km, url: '' }));
+      const list = [...wiki, ...osmSights].sort((a, b) => a.km - b.km).slice(0, 12);
+      // food and drink: open ones first, then nearest
+      const food = osm
+        .filter((p) => p.kind === 'food' || p.kind === 'cafe' || p.kind === 'drink')
+        .sort((a, b) => (a.openNow === b.openNow ? a.km - b.km : a.openNow ? -1 : b.openNow ? 1 : a.km - b.km))
+        .slice(0, 10);
+      if (list.length || food.length) setData({ here: w.here, stay: w.stay, list, food, wx: wxNow });
     })().catch(() => undefined);
     return () => {
       on = false;
@@ -756,7 +784,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel }: { onHide: ()
   const logoItems: LogoPinItem[] = useMemo(() => (data?.stay.brand ? [{ id: `tent:${data.stay.id}`, brand: data.stay.brand, name: data.stay.name }] : []), [data]);
   const { icons: logos, factory: logoFactory } = useLogoPinIcons(logoItems, Boolean(data?.stay.brand));
   if (!data) return null;
-  const { here, stay, list } = data;
+  const { here, stay, list, food, wx } = data;
   const logo = logos[`tent:${stay.id}`];
   const far = Math.max(1, ...list.map((p) => p.km));
   const zoomA = Math.max(9, Math.min(14, 13.5 - Math.log2(far)));
@@ -824,10 +852,25 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel }: { onHide: ()
           <Fade height={100} />
         </View>
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 40, bottom: 0, backgroundColor: 'rgb(5,5,6)' }} />
-        <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '800', paddingHorizontal: Math.max(18, insets.left + 14), marginBottom: 8 }} numberOfLines={1}>
-          {`Around you in ${stay.location || 'town'}`}
-          <Text style={{ color: SUB, fontSize: 14, fontWeight: '600' }}>{`  ·  ${fmtKm(distKm(here, { lat: stay.lat, lng: stay.lng }))} from your hotel`}</Text>
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Math.max(18, insets.left + 14), marginBottom: 10, gap: 12 }}>
+          <Text style={{ flex: 1, color: '#FFFFFF', fontSize: 22, fontWeight: '800' }} numberOfLines={1}>
+            {`Around you in ${stay.location || 'town'}`}
+            <Text style={{ color: SUB, fontSize: 14, fontWeight: '600' }}>{`  ·  ${fmtKm(distKm(here, { lat: stay.lat, lng: stay.lng }))} from your hotel`}</Text>
+          </Text>
+          {wx ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Ionicons name={wx.icon} size={18} color="#FFD27A" />
+              <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>{`${wx.tempC}°`}</Text>
+              <Text style={{ color: SUB, fontSize: 13, fontWeight: '600' }}>{wx.label}</Text>
+              {wx.sunset ? (
+                <>
+                  <Ionicons name="sunny-outline" size={14} color="#FF9E6B" style={{ marginLeft: 6 }} />
+                  <Text style={{ color: SUB, fontSize: 13, fontWeight: '600' }}>{`Sunset ${wx.sunset}`}</Text>
+                </>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: Math.max(18, insets.left + 14) }}>
           {list.map((p, i) => (
             <Pressable key={p.id} onPress={() => { lightImpact(); openDirections(p); }} accessibilityRole="button" accessibilityLabel={`${p.name}, ${fmtKm(p.km)}. Directions`} style={{ width: wide ? 150 : 128, height: wide ? 92 : 100, borderRadius: 14, overflow: 'hidden', backgroundColor: '#2A221D' }}>
@@ -838,11 +881,33 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel }: { onHide: ()
               </View>
               <View style={{ position: 'absolute', left: 8, right: 8, bottom: 6 }}>
                 <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '800' }} numberOfLines={1}>{p.name}</Text>
-                <Text style={{ color: '#FFB38F', fontSize: 11.5, fontWeight: '800' }}>{fmtKm(p.km)}</Text>
+                <Text style={{ color: '#FFB38F', fontSize: 11.5, fontWeight: '800' }} numberOfLines={1}>{p.about ? `${fmtKm(p.km)} · ${p.about}` : fmtKm(p.km)}</Text>
               </View>
             </Pressable>
           ))}
         </ScrollView>
+        {food.length ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }} contentContainerStyle={{ gap: 8, paddingHorizontal: Math.max(18, insets.left + 14) }}>
+            {food.map((p) => (
+              <Pressable
+                key={p.id}
+                onPress={() => { lightImpact(); openDirections(p); }}
+                accessibilityRole="button"
+                accessibilityLabel={`${p.name}, ${p.detail ?? ''}, ${fmtKm(p.km)}${p.openNow ? ', open now' : ''}. Directions`}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, maxWidth: 260 }}
+              >
+                <Ionicons name={p.kind === 'cafe' ? 'cafe' : p.kind === 'drink' ? 'wine' : 'restaurant'} size={16} color={CORAL_SOFT} />
+                <View style={{ minWidth: 0, flexShrink: 1 }}>
+                  <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }} numberOfLines={1}>{p.name}</Text>
+                  <Text style={{ color: SUB, fontSize: 11.5, fontWeight: '600' }} numberOfLines={1}>
+                    {[p.detail, fmtKm(p.km)].filter(Boolean).join(' · ')}
+                    {p.openNow === true ? <Text style={{ color: '#4ADE80', fontWeight: '800' }}>{'  Open now'}</Text> : p.openNow === false ? <Text style={{ color: '#9CA3AF' }}>{'  Closed'}</Text> : null}
+                  </Text>
+                </View>
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : null}
       </View>
       {factory}
       {logoFactory}
