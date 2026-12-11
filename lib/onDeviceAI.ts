@@ -323,6 +323,14 @@ const norm = (s?: string | null) =>
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '');
 
+/** True when `words` appears in `text` as whole words (both already normalised). */
+function hasWords(text: string, words: string): boolean {
+  const i = text.indexOf(words);
+  if (i < 0) return false;
+  const re = new RegExp(`(^|[^a-z0-9])${words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^a-z0-9])`);
+  return re.test(text);
+}
+
 /** Step 2: filter and rank locally (real data only). */
 export function applyFilters(hotels: Hotel[], f: AskFilters, limit = 8): Hotel[] {
   const place = norm(f.place);
@@ -334,7 +342,8 @@ export function applyFilters(hotels: Hotel[], f: AskFilters, limit = 8): Hotel[]
     .map((h) => {
       const o = computeStayOdds(h);
       const where = norm(`${h.location} ${h.country} ${h.region} ${h.name}`);
-      if (place && !where.includes(place)) return null;
+      // whole words only: "Bali" must not match Jabali Ridge (Tanzania), Rebali Riads (Morocco) or Chapung Sebali (QA 12 Dec 2026)
+      if (place && !hasWords(where, place)) return null;
       if (country && !norm(`${h.country} ${h.location}`).includes(country)) return null;
       if (f.countries?.length && !f.countries.some((c) => norm(h.country).includes(norm(c)))) return null;
       if (brand && !norm(`${h.brand} ${h.name}`).includes(brand)) return null;
@@ -380,7 +389,15 @@ export function plainFilters(query: string, hotels: Hotel[]): AskFilters {
   const alias = Object.entries(PLACE_GROUPS).find(([k]) => q.includes(` ${k}`));
   if (alias && !place) return { countries: alias[1], keywords: PLAIN_FEATURES.filter((k) => q.includes(` ${k}`)).slice(0, 6) };
   const keywords = PLAIN_FEATURES.filter((k) => q.includes(` ${k}`)).slice(0, 6);
-  return { place: place || undefined, keywords };
+  // a hotel brand named in the words ("Four Seasons Bali"), so the plain search keeps to it (QA 12 Dec 2026: it listed
+  // any hotel in Bali, and Jabali Ridge in Tanzania, but no Four Seasons)
+  let brand = '';
+  const qb = q.replace(/\s+/g, ' ');
+  for (const h of hotels) {
+    const b = norm(h.brand).replace(/[^a-z0-9 -]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (b.length > 4 && b.length > brand.length && b !== place && qb.includes(` ${b} `)) brand = b;
+  }
+  return { place: place || undefined, brand: brand || undefined, keywords };
 }
 
 /**
@@ -467,7 +484,7 @@ export function askSearch(query: string, hotels: Hotel[], ai: AskFilters | null,
     const t = tidyFilters(ai, query, hotels);
     steps.push(t, { ...t, keywords: [] }, { ...t, keywords: [], brand: undefined, firstHandOnly: false, guestsAboveCritics: false });
   }
-  steps.push(plain, { ...plain, keywords: [] });
+  steps.push(plain, { ...plain, keywords: [] }, ...(plain.brand ? [{ ...plain, keywords: [], brand: undefined }] : []));
   for (const f of steps) {
     const list = applyFilters(hotels, f, limit);
     if (list.length) {

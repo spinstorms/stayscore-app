@@ -439,3 +439,4 @@ Wallet pass: soft peach with the hotel photo, the booking details you imported (
 2026-12-11 flight board: the landed demo shows its baggage belt (7) and terminal even when it landed by the clock
 2026-12-12 Android foldables (Pixel 9/10 Pro Fold, Galaxy Z Fold): held like a book (portrait, hinge down the middle) now opens the trip journal; turned sideways half-folded (laptop/tabletop) gets the boards, not the other way round
 2026-12-12 iPad QA: taxi card keeps a dark status bar (it vanished white-on-white), bedside clock hides the status bar, iPad says iPad not phone in the AI cards, Lombok and Labuan Bajo flights no longer say Bali
+2026-12-12 Ask StayOdds: places match whole words (Bali no longer finds Jabali Ridge in Tanzania or Rebali Riads in Morocco) and a brand in the words keeps to that brand (Four Seasons Bali lists the Four Seasons)
