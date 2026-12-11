@@ -1046,11 +1046,10 @@ function CompareScreen() {
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: 12,
+                gap: 10,
               }}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, flex: 1, minWidth: 220 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}>
                 <View style={{ alignItems: 'flex-start' }}>
                   <Text
                     style={{
@@ -1073,35 +1072,36 @@ function CompareScreen() {
                   <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 0.9, color: sc.deep, textTransform: 'uppercase' }}>
                     {isClearWin ? '★ STAYODDS PICK' : '★ CLOSE CALL'}
                   </Text>
-                  <Text style={{ fontSize: 16, fontWeight: '800', color: sc.ink, lineHeight: 20 }} numberOfLines={1}>
+                  {/* two lines for the name and three for the reason: one line cut them to "TA'AKTANA, a Lu…" and
+                      "91% for T…" (QA 12 Dec 2026) */}
+                  <Text style={{ fontSize: 16, fontWeight: '800', color: sc.ink, lineHeight: 20 }} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>
                     {isClearWin && winEntry ? winEntry.hotel.name : pick.title}
                   </Text>
                   {pick.why[0] ? (
-                    <Text style={{ fontSize: 12.5, color: sc.sub, marginTop: 2, lineHeight: 17 }} numberOfLines={2}>
+                    <Text style={{ fontSize: 12.5, color: sc.sub, marginTop: 2, lineHeight: 17 }} numberOfLines={3}>
                       {pick.why[0]}
                     </Text>
                   ) : null}
                 </View>
               </View>
 
+              {/* a round link button, so the pick's name and reason get the width (the "Copy Link" pill squeezed them) */}
               <Pressable accessibilityRole="button"
+                accessibilityLabel={copiedLink ? 'Copied' : 'Copy Link'}
                 onPress={handleShareVsLink}
+                hitSlop={6}
                 style={{
-                  flexDirection: 'row',
+                  width: 40,
+                  height: 40,
                   alignItems: 'center',
-                  gap: 5,
-                  paddingHorizontal: 12,
-                  paddingVertical: 8,
-                  borderRadius: 999,
+                  justifyContent: 'center',
+                  borderRadius: 20,
                   backgroundColor: copiedLink ? '#16A34A' : sc.pill,
                   borderWidth: 1,
                   borderColor: copiedLink ? '#16A34A' : sc.border,
                 }}
               >
-                <Ionicons name={copiedLink ? 'checkmark' : 'link-outline'} size={14} color={copiedLink ? '#FFFFFF' : sc.ink} />
-                <Text style={{ color: copiedLink ? '#FFFFFF' : sc.ink, fontSize: 12, fontWeight: '700' }}>
-                  {copiedLink ? 'Copied' : 'Copy Link'}
-                </Text>
+                <Ionicons name={copiedLink ? 'checkmark' : 'link-outline'} size={18} color={copiedLink ? '#FFFFFF' : sc.ink} />
               </Pressable>
             </View>
           );

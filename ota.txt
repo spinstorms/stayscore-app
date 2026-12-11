@@ -454,3 +454,4 @@ Wallet pass: soft peach with the hotel photo, the booking details you imported (
 Around your hotel loads cafes and restaurants again (all map servers at once, Photon fallback, a day's cache), only categories with places, orange chips, hotel in the middle; Home scroll edge, own photos for Thailand, Italy and each collection, Score of the day label shaded; map header counts the area in view
 2026-12-11 flight clock strip: the countdown says 'leaves in 210 days' (it counts to take-off) and counts calendar days like Home
 2026-12-11 flight board: in the air the big countdown follows the time dial; on a phone on its side the route fits again (plane on screen); jet lag tip on two readable lines
+2026-12-12 Compare: the StayOdds Pick shows the whole hotel name and reason (two and three lines), with a round link button
