@@ -1,14 +1,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { nearestAirport, zoneOffsetMinutes } from './airports';
+import { BRAND } from './brand';
 import { t } from './i18n';
+import { isLatinScript, localLangFor, usesTraditionalChinese } from './localLanguage';
 
 /**
  * Small, free travel helpers for the fold boards (Oliver 11 Dec: "build them all in"):
  * - jetLagPlan: a two-line plan from the time zones alone (no data, no cost)
  * - arrivalInfo: plugs, money, tipping, emergency number, SIM, kept in the app so it works before you're online
  * - overPlace: what the plane is flying over, from the bundled airport list
- * - localHotelName: the hotel's name and address in the local script for a taxi driver (OpenStreetMap Nominatim, free,
- *   once per hotel, cached for good)
+ * - localHotelName: the hotel's name and address in the local language for a taxi driver (the website's per-hotel
+ *   table first, then OpenStreetMap Nominatim, free, once per hotel, cached for good)
  * - tomorrowWeather: sunrise and tomorrow's forecast for the bedside clock (Open-Meteo, free, cached 3 h)
  */
 
@@ -138,14 +140,10 @@ export function overPlace(lat: number, lng: number): string {
   return t('near {city}', { city });
 }
 
-// ---------- taxi card: the hotel in the local script ----------
+// ---------- taxi card: the hotel in the local language ----------
 
-const LANG: Record<string, string> = {
-  thailand: 'th', japan: 'ja', china: 'zh', 'hong kong': 'zh', taiwan: 'zh', 'south korea': 'ko', korea: 'ko',
-  'united arab emirates': 'ar', uae: 'ar', qatar: 'ar', oman: 'ar', 'saudi arabia': 'ar', egypt: 'ar', morocco: 'ar', jordan: 'ar',
-  greece: 'el', russia: 'ru', vietnam: 'vi', israel: 'he', cambodia: 'km', laos: 'lo', 'sri lanka': 'si', india: 'hi', georgia: 'ka', armenia: 'hy',
-  türkiye: 'tr', turkey: 'tr', indonesia: 'id', malaysia: 'ms', maldives: 'dv',
-};
+// The country -> language map and the hand-written "Please take me to" lines live in lib/localLanguage.ts
+export { localLangFor, takeMeTo, isLatinScript } from './localLanguage';
 
 export interface LocalName {
   lang: string;
@@ -153,39 +151,175 @@ export interface LocalName {
   address: string | null;
 }
 
-const LN_KEY = 'stayodds_local_name_v1';
+const LN_KEY = 'stayodds_local_name_v2';
+const TABLE_KEY = 'stayodds_local_names_table_v1';
+const TABLE_TTL = 3 * 24 * 3600_000;
 
-export function localLangFor(country?: string | null): string | null {
-  return LANG[(country ?? '').trim().toLowerCase()] ?? null;
+type TableRow = { lang?: string; name?: string | null; address?: string | null };
+let tableMemo: Promise<Record<string, TableRow>> | null = null;
+
+/**
+ * The per-hotel local names worked out on the website side (data/hotel-local-names.json, made once from
+ * OpenStreetMap by scripts/fill_hotel_local_names.py, also merged into app-tables.json as hotel_local_names).
+ * Read first, so most hotels need no map lookup from the phone at all. Kept for 3 days.
+ */
+async function localNamesTable(): Promise<Record<string, TableRow>> {
+  if (tableMemo) return tableMemo;
+  tableMemo = (async () => {
+    let stale: Record<string, TableRow> | null = null;
+    try {
+      const raw = await AsyncStorage.getItem(TABLE_KEY);
+      if (raw) {
+        const x = JSON.parse(raw) as { at: number; v: Record<string, TableRow> };
+        if (Date.now() - x.at < TABLE_TTL) return x.v;
+        stale = x.v;
+      }
+    } catch {}
+    try {
+      const r = await fetch(`${BRAND.liveApiBaseUrl}/data/hotel-local-names.json`, { headers: { Accept: 'application/json' } });
+      if (r.ok) {
+        const j = await r.json();
+        const v = (j && typeof j === 'object' && j.hotels && typeof j.hotels === 'object' ? j.hotels : j) as Record<string, TableRow>;
+        AsyncStorage.setItem(TABLE_KEY, JSON.stringify({ at: Date.now(), v })).catch(() => undefined);
+        return v;
+      }
+    } catch {}
+    tableMemo = null; // try again next time
+    return stale ?? {};
+  })();
+  return tableMemo;
 }
 
-/** The hotel's name and street address in the local language, from OpenStreetMap. null when there's no local script
- *  to show (the English is fine) or nothing was found. */
+// OpenStreetMap asks for at most one request a second from each app
+let osmNext = 0;
+async function osmJson(url: string): Promise<any> {
+  const wait = osmNext - Date.now();
+  osmNext = Math.max(Date.now(), osmNext) + 1100;
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  const r = await fetch(url, { headers: UA });
+  return r.ok ? r.json() : null;
+}
+
+const NON_LATIN = /[^\u0000-ɏ]/;
+function fold(s: string): string {
+  let x = s;
+  try {
+    x = x.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  } catch {}
+  return x.toLowerCase().replace(/[^0-9a-z\u00C0-\uFFFF]+/g, ' ').trim();
+}
+const SKIP_WORDS = new Set(['the', 'hotel', 'hotels', 'resort', 'resorts', 'spa', 'and', 'by', 'at', 'of', 'suites', 'villas', 'collection', 'residences', 'lodge', 'boutique']);
+
+const HOTEL_TYPES = new Set(['hotel', 'resort', 'guest_house', 'motel', 'chalet', 'apartment', 'hostel']);
+const NUMBER_FIRST = new Set(['fr', 'en', 'ar', 'he', 'th', 'vi', 'ms', 'id', 'tl', 'hi', 'ja', 'zh', 'ko', 'km', 'lo']);
+
+/**
+ * Is this OpenStreetMap place really the hotel? It must be mapped as a hotel (not the lagoon, spa, restaurant or car
+ * park next to it: "The Retreat at Blue Lagoon" must not become "Bláa lónið"), and either share at least half of the
+ * name's real words or sit within 300 m. Same rules as scripts/fill_hotel_local_names.py on the website side.
+ */
+function distM(p: any, h: { lat: number; lng: number }): number {
+  const lat = Number(p?.lat);
+  const lon = Number(p?.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return Infinity;
+  const dy = (lat - h.lat) * 111_000;
+  const dx = (lon - h.lng) * 111_000 * Math.cos((h.lat * Math.PI) / 180);
+  return Math.hypot(dx, dy);
+}
+
+function isTheHotel(p: any, h: { name: string; lat: number; lng: number }): boolean {
+  if (!p || p.error) return false;
+  const cat = p.category ?? p.class;
+  if (!((cat === 'tourism' && HOTEL_TYPES.has(p.type)) || (cat === 'building' && p.type === 'hotel'))) return false;
+  const words = fold(h.name).split(' ').filter((w) => w.length >= 3 && !SKIP_WORDS.has(w));
+  const nd = (p.namedetails ?? {}) as Record<string, string>;
+  const names = Object.keys(nd)
+    .filter((k) => k.startsWith('name') || k === 'int_name')
+    .map((k) => fold(String(nd[k])))
+    .join(' | ');
+  if (words.length && words.filter((w) => names.includes(w)).length * 2 >= words.length) return true;
+  return distM(p, h) < 300;
+}
+
+/**
+ * The hotel's own name in the local language, only when the map really has one: name:<lang> when it differs from
+ * the English; for other scripts the plain name when it is written in that script; for Latin-script languages the
+ * plain name when the map also lists a different English one, or when it is the same name with its local letters
+ * (Hotel Ranga -> Hotel Rangá). Never a translation.
+ */
+function localNameFrom(nd: Record<string, string> | undefined, lang: string, english: string, traditional: boolean): string | null {
+  if (!nd) return null;
+  const keys = lang === 'zh' ? (traditional ? ['name:zh-Hant', 'name:zh_Hant', 'name:zh-HK', 'name:zh-TW', 'name:zh'] : ['name:zh-Hans', 'name:zh_Hans', 'name:zh']) : lang === 'no' ? ['name:no', 'name:nb'] : [`name:${lang}`];
+  let cand: string | null = null;
+  for (const k of keys) {
+    if (nd[k]) {
+      cand = nd[k];
+      break;
+    }
+  }
+  const base = nd.name;
+  if (!cand && base) {
+    if (!isLatinScript(lang)) cand = NON_LATIN.test(base) ? base : null;
+    else if (nd['name:en'] && nd['name:en'].trim().toLowerCase() !== base.trim().toLowerCase()) cand = base;
+    else if (fold(base) === fold(english) && base.trim() !== english.trim()) cand = base;
+  }
+  if (!cand) return null;
+  cand = cand.trim();
+  if (cand.toLowerCase() === english.trim().toLowerCase()) return null;
+  if (!isLatinScript(lang) && !NON_LATIN.test(cand)) return null;
+  return cand;
+}
+
+function addressFrom(ad: Record<string, string> | undefined, lang: string): string | null {
+  if (!ad) return null;
+  const hn = ad.house_number;
+  const street = ad.road ? (hn ? (NUMBER_FIRST.has(lang) ? `${hn} ${ad.road}` : `${ad.road} ${hn}`) : ad.road) : null;
+  const parts = [street, ad.suburb ?? ad.quarter ?? ad.neighbourhood, ad.city_district ?? ad.district, ad.city ?? ad.town ?? ad.village ?? ad.municipality ?? ad.county ?? ad.state].filter(Boolean) as string[];
+  return Array.from(new Set(parts)).join(', ') || null;
+}
+
+/**
+ * The hotel's name and street address in the local language, for the taxi card. In this order: the website's
+ * per-hotel table, then OpenStreetMap from the phone (once per hotel, cached for good). null when English is the
+ * local language or nothing was found. The name is null unless the map has a real local name for this hotel.
+ */
 export async function localHotelName(h: { id: string; name: string; location?: string; country?: string; lat: number; lng: number }): Promise<LocalName | null> {
-  const lang = localLangFor(h.country);
+  const lang = localLangFor(h.country, h.location);
   if (!lang) return null;
   const key = `${LN_KEY}:${h.id}`;
   try {
     const hit = await AsyncStorage.getItem(key);
     if (hit) return JSON.parse(hit) as LocalName;
   } catch {}
+  // 1. the website's table
   try {
+    const row = (await localNamesTable())[h.id];
+    if (row && (row.name || row.address)) {
+      const out: LocalName = { lang: row.lang || lang, name: row.name && row.name !== h.name ? row.name : null, address: row.address || null };
+      AsyncStorage.setItem(key, JSON.stringify(out)).catch(() => undefined);
+      return out;
+    }
+  } catch {}
+  // 2. OpenStreetMap from the phone
+  if (!Number.isFinite(h.lat) || !Number.isFinite(h.lng)) return null;
+  try {
+    const traditional = usesTraditionalChinese(h.country);
+    const al = lang === 'zh' && traditional ? 'zh-Hant,zh' : lang;
     // the hotel itself: search near its own coordinates (a 0.03° box), asking for every name it has
     const box = `${h.lng - 0.03},${h.lat + 0.03},${h.lng + 0.03},${h.lat - 0.03}`;
     const q = encodeURIComponent(h.name.replace(/^The\s+/i, ''));
-    const r = await fetch(`https://nominatim.openstreetmap.org/search?q=${q}&format=jsonv2&namedetails=1&addressdetails=1&limit=1&bounded=1&viewbox=${box}&accept-language=${lang}`, { headers: UA });
-    const j = r.ok ? await r.json() : [];
-    const p = Array.isArray(j) ? j[0] : null;
-    let name: string | null = p?.namedetails?.[`name:${lang}`] ?? (p?.namedetails?.name && /[^\u0000-ɏ]/.test(p.namedetails.name) ? p.namedetails.name : null);
-    let address: string | null = null;
-    // the street and district in the local language from the coordinates (works even when the hotel isn't on the map)
-    const rv = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${h.lat}&lon=${h.lng}&format=jsonv2&zoom=17&addressdetails=1&accept-language=${lang}`, { headers: UA });
-    const rj = rv.ok ? await rv.json() : null;
-    const ad = rj?.address ?? p?.address;
-    if (ad) {
-      const parts = [ad.road, ad.suburb ?? ad.quarter ?? ad.neighbourhood, ad.city_district ?? ad.district, ad.city ?? ad.town ?? ad.state].filter(Boolean);
-      address = Array.from(new Set(parts)).join(', ') || null;
+    const j = await osmJson(`https://nominatim.openstreetmap.org/search?q=${q}&format=jsonv2&namedetails=1&addressdetails=1&limit=3&bounded=1&viewbox=${box}&accept-language=${al}`);
+    const p = Array.isArray(j) ? j.find((x: any) => isTheHotel(x, h)) ?? null : null;
+    let name = localNameFrom(p?.namedetails, lang, h.name, traditional);
+    // the street and district in the local language: from the hotel itself when the map has it (one request), else
+    // from the coordinates (works even when the hotel isn't on the map)
+    let ad: Record<string, string> | undefined = p && p.address?.road && distM(p, h) < 300 ? p.address : undefined;
+    if (!ad) {
+      const rj = await osmJson(`https://nominatim.openstreetmap.org/reverse?lat=${h.lat}&lon=${h.lng}&format=jsonv2&zoom=18&addressdetails=1&namedetails=1&accept-language=${al}`);
+      if (!name && rj && isTheHotel(rj, h)) name = localNameFrom(rj.namedetails, lang, h.name, traditional);
+      ad = rj?.address ?? p?.address;
     }
+    const address = addressFrom(ad, lang);
     if (!name && !address) return null;
     const out: LocalName = { lang, name, address };
     AsyncStorage.setItem(key, JSON.stringify(out)).catch(() => undefined);

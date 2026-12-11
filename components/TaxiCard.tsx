@@ -2,18 +2,19 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { localHotelName, localLangFor, type LocalName } from '../lib/travelExtras';
+import { isLatinScript, localLangFor, takeMeTo } from '../lib/localLanguage';
+import { localHotelName, type LocalName } from '../lib/travelExtras';
 import { t } from '../lib/i18n';
 import { Text } from '../lib/TText';
-import { isTranslateAvailable, translateMany } from '../lib/translate';
+import { isTranslateAvailable, translateMany, translateStatus } from '../lib/translate';
 import type { Hotel } from '../lib/types';
 import { BrandPlate } from './BrandPlate';
 
 /**
- * Taxi card (Oliver 11 Dec): turn the phone to the driver and they see where you're going, big, in their own script
- * (Capella Bangkok in Thai), with the street and district under it. You see the English underneath. It needs the
- * internet once per hotel (OpenStreetMap), then works offline. When the map has no local name, the phone translates
- * the hotel's name and the "Please take me to" line itself (build 1.3.4+, on-device, free).
+ * Taxi card (Oliver 11 Dec): turn the phone to the driver and they see where you're going, big, in their own language
+ * in every country (Capella Bangkok in Thai, a Reykjavik hotel in Icelandic), with the street and district under it.
+ * You see the English underneath. The local name and street come from the website's per-hotel table, else
+ * OpenStreetMap once per hotel, then it works offline. "Please take me to" is hand-written for every language.
  */
 export function TaxiCard({ hotel, onClose }: { hotel: Hotel; onClose: () => void }) {
   const insets = useSafeAreaInsets();
@@ -26,26 +27,35 @@ export function TaxiCard({ hotel, onClose }: { hotel: Hotel; onClose: () => void
       on = false;
     };
   }, [hotel]);
-  // no local name on the map: translate it on the phone (Apple Translation / ML Kit), plus the "Please take me to" line
+  // The heading comes from the hand-written table (lib/localLanguage.ts). The phone's translator (Apple Translation /
+  // ML Kit) is only asked for a heading the table lacks, and for the hotel's name when the map has none AND the local
+  // script isn't Latin letters (a Thai driver can't read "Capella", an Icelandic one can, and brand names like
+  // "The Retreat" must never be translated). Languages the phone can't translate (Icelandic on iPhone) just keep the
+  // street from the map.
+  const lang = localLangFor(hotel.country, hotel.location);
+  const builtInHead = takeMeTo(lang, hotel.country);
   const [tx, setTx] = useState<{ name: string | null; head: string | null } | null>(null);
   useEffect(() => {
-    const to = localLangFor(hotel.country);
-    if (local === undefined || !to || !isTranslateAvailable()) return;
+    if (local === undefined || !lang || !isTranslateAvailable()) return;
+    const needHead = !builtInHead;
+    const needName = !local?.name && !isLatinScript(lang);
+    if (!needHead && !needName) return;
     let on = true;
-    const needName = !local?.name;
-    const texts = needName ? ['Please take me to', hotel.name] : ['Please take me to'];
-    translateMany(texts, to)
+    const texts = [needHead ? 'Please take me to' : null, needName ? hotel.name : null].filter((x): x is string => Boolean(x));
+    translateStatus(lang)
+      .then((st) => (st === 'unsupported' ? null : translateMany(texts, lang)))
       .then((out) => {
         if (!on || !out) return;
-        const head = out[0] && out[0] !== texts[0] ? out[0] : null;
-        const nm = needName && out[1] && out[1] !== hotel.name ? out[1] : null;
+        const head = needHead && out[0] && out[0] !== 'Please take me to' ? out[0] : null;
+        const ni = needHead ? 1 : 0;
+        const nm = needName && out[ni] && out[ni] !== hotel.name ? out[ni] : null;
         setTx({ head, name: nm });
       })
       .catch(() => undefined);
     return () => {
       on = false;
     };
-  }, [local, hotel.country, hotel.name]);
+  }, [local, lang, builtInHead, hotel.name]);
   // Built for the driver, not for looks (Oliver 11 Dec): no photo, the logo small in the corner, and the words the
   // driver reads as big as the screen allows, shrinking only to fit
   const base = Math.min(win.width, win.height);
@@ -53,7 +63,6 @@ export function TaxiCard({ hotel, onClose }: { hotel: Hotel; onClose: () => void
   const name = hotel.name;
   const localName = local?.name && local.name !== name ? local.name : tx?.name ?? null;
   const hasLocal = Boolean(localName || local?.address);
-  const lang = localLangFor(hotel.country);
   const headSize = Math.round(Math.min(base * 0.13, 120));
   const addrSize = Math.round(headSize * (localName ? 0.62 : 0.8));
 
@@ -63,7 +72,7 @@ export function TaxiCard({ hotel, onClose }: { hotel: Hotel; onClose: () => void
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Ionicons name="car" size={Math.round(headSize * 0.42)} color="#E5532E" />
           <Text style={{ color: '#E5532E', fontSize: Math.round(headSize * 0.42), fontWeight: '900', flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-            {tx?.head ?? (lang === 'th' ? 'กรุณาไปส่งที่' : 'Please take me to')}
+            {builtInHead ?? tx?.head ?? 'Please take me to'}
           </Text>
         </View>
         {local === undefined ? <Text style={{ color: '#8A8178', fontSize: 20 }}>{t('Finding the local name…')}</Text> : null}

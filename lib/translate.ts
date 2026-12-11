@@ -7,7 +7,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
-import { localLangFor } from './travelExtras';
+import { localLangFor } from './localLanguage';
 
 type NativeTranslate = {
   isAvailable?: () => boolean;
@@ -42,6 +42,7 @@ export function isTranslateAvailable(): boolean {
 
 /** 'installed' (works offline now), 'supported' (needs the one-time download) or 'unsupported'. */
 export async function translateStatus(to: string, from = 'en'): Promise<'installed' | 'supported' | 'unsupported'> {
+  to = translatorCode(to);
   const m = mod();
   if (!m?.languageStatus || !isTranslateAvailable()) return 'unsupported';
   try {
@@ -73,6 +74,7 @@ async function loadPair(pair: string): Promise<Record<string, string>> {
 export async function translateMany(texts: string[], to: string, from = 'en', allowDownload = true): Promise<string[] | null> {
   if (!texts.length) return [];
   if (!to || to === from) return texts.slice();
+  to = translatorCode(to);
   const m = mod();
   if (!m?.translateBatch || !isTranslateAvailable()) return null;
   const pair = `${from}>${to}`;
@@ -100,17 +102,15 @@ export async function translate(text: string, to: string, from = 'en', allowDown
   return out ? out[0] : null;
 }
 
-// Latin-script countries the taxi card doesn't need (the English name is fine for a driver), but where phrases help.
-const PHRASE_LANG: Record<string, string> = {
-  france: 'fr', monaco: 'fr', belgium: 'fr', switzerland: 'de', germany: 'de', austria: 'de', spain: 'es', mexico: 'es',
-  argentina: 'es', chile: 'es', peru: 'es', colombia: 'es', 'costa rica': 'es', italy: 'it', portugal: 'pt', brazil: 'pt',
-  netherlands: 'nl', poland: 'pl', 'czech republic': 'cs', czechia: 'cs', croatia: 'hr', iceland: 'is', denmark: 'da',
-  sweden: 'sv', norway: 'no', finland: 'fi', hungary: 'hu', romania: 'ro', ukraine: 'uk', philippines: 'tl',
-};
+/** The language for the "Local phrases" sheet: the same country map as the taxi card (lib/localLanguage.ts), so every
+ *  country with a local language other than English gets both. */
+export function phraseLangFor(country?: string | null, city?: string | null): string | null {
+  return localLangFor(country, city);
+}
 
-/** The language for the "Local phrases" sheet: the taxi card's local script first, then common Latin-script ones. */
-export function phraseLangFor(country?: string | null): string | null {
-  return localLangFor(country) ?? PHRASE_LANG[(country ?? '').trim().toLowerCase()] ?? null;
+/** The code the phone's translator understands (OpenStreetMap's Norwegian is "no", the translators want "nb"). */
+export function translatorCode(lang: string): string {
+  return lang === 'no' ? 'nb' : lang;
 }
 
 const NAMES: Record<string, string> = {
@@ -118,7 +118,9 @@ const NAMES: Record<string, string> = {
   he: 'Hebrew', km: 'Khmer', lo: 'Lao', si: 'Sinhala', hi: 'Hindi', ka: 'Georgian', hy: 'Armenian', tr: 'Turkish',
   id: 'Indonesian', ms: 'Malay', dv: 'Dhivehi', fr: 'French', de: 'German', es: 'Spanish', it: 'Italian', pt: 'Portuguese',
   nl: 'Dutch', pl: 'Polish', cs: 'Czech', hr: 'Croatian', is: 'Icelandic', da: 'Danish', sv: 'Swedish', no: 'Norwegian',
-  fi: 'Finnish', hu: 'Hungarian', ro: 'Romanian', uk: 'Ukrainian', tl: 'Filipino',
+  fi: 'Finnish', hu: 'Hungarian', ro: 'Romanian', uk: 'Ukrainian', tl: 'Filipino', mn: 'Mongolian', ne: 'Nepali',
+  ur: 'Urdu', bn: 'Bengali', az: 'Azerbaijani', uz: 'Uzbek', ca: 'Catalan', sk: 'Slovak', bg: 'Bulgarian', sr: 'Serbian',
+  sl: 'Slovenian', et: 'Estonian', lv: 'Latvian', lt: 'Lithuanian', sw: 'Swahili', nb: 'Norwegian',
 };
 
 export function languageName(code: string): string {

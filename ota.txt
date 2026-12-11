@@ -404,3 +404,4 @@ Taxi card for the driver: no photo, logo in the corner, the local name and addre
 Folded Duo trip page: solid header with search, pills and clock, map in its own band, nothing overlaps
 Flight board: closer framing on short flights, zoom + and − buttons, Airport map after landing; Around you: actions as labelled pills
 Trip recap to share when you get home, translations for all the new travel features, Add to Apple Wallet on stays (1.3.5 builds)
+Taxi card in the local language for every country, with real local hotel names and streets from OpenStreetMap
