@@ -1,25 +1,51 @@
 diff --git a/supabase/functions/flight-status/index.ts b/supabase/functions/flight-status/index.ts
-index a189e67..1993826 100644
+index a189e67..1221988 100644
 --- a/supabase/functions/flight-status/index.ts
 +++ b/supabase/functions/flight-status/index.ts
-@@ -3,7 +3,7 @@
+@@ -1,9 +1,9 @@
+ // Supabase Edge Function: flight-status
+ // Day-of-flight status (gate, terminal, delay, estimated times) from Aviationstack's FREE plan.
  // Guardrails (free plan = 100 requests a month, personal use):
- //   1. Only answers from 8 h before departure until departure. Never before, never in flight.
- //   2. At most 2 paid lookups per flight per day, shared by every device through flight_status_cache:
+-//   1. Only answers from 8 h before departure until departure. Never before, never in flight.
+-//   2. At most 2 paid lookups per flight per day, shared by every device through flight_status_cache:
 -//        window A: 8 h → 2 h before departure, window B: last 2 h before departure.
-+//        window A: 8 h → 75 min before departure, window B: last 75 min (gate usually out by then).
++//   1. Only answers from 8 h before departure until 90 min after the timetable departure.
++//   2. At most 4 paid lookups per flight per day, shared by every device through flight_status_cache:
++//        A 8 h → 2 h before, B 2 h → 60 min, C last 60 min (gate), D 15–90 min after departure (in the air).
  //   3. Atomic monthly cap via try_consume_monthly_quota (AVIATIONSTACK_MONTHLY_CAP, default 90).
  //   4. No key / cap reached / outside window → { status: "estimate" } and the app keeps its free estimate.
  //   5. ?mode=schedule&flight=TG917 (asked only when someone types a flight number into a trip): the usual
-@@ -120,8 +120,9 @@ Deno.serve(async (req: Request) => {
+@@ -16,6 +16,7 @@ const CORS = {
+   "Access-Control-Allow-Methods": "GET, OPTIONS",
+ };
+ const SERVICE = "aviationstack";
++const MIN = 60_000;
+ const HOUR = 3600_000;
+ 
+ function json(payload: Record<string, unknown>, status = 200): Response {
+@@ -119,9 +120,13 @@ Deno.serve(async (req: Request) => {
+     const now = Date.now();
      const toGo = departUtc - now;
      if (toGo > 8 * HOUR) return json({ status: "estimate", reason: "too_early", opensAt: new Date(departUtc - 8 * HOUR).toISOString() });
-     if (toGo <= 0) return json({ status: "estimate", reason: "departed" });
+-    if (toGo <= 0) return json({ status: "estimate", reason: "departed" });
 -    const window = toGo > 2 * HOUR ? "A" : "B";
 -    const windowStart = window === "A" ? departUtc - 8 * HOUR : departUtc - 2 * HOUR;
-+    const LATE = 75 * 60_000; // second look in the last 75 min, when the gate is usually out (Oliver 11 Dec, BA800)
-+    const window = toGo > LATE ? "A" : "B";
-+    const windowStart = window === "A" ? departUtc - 8 * HOUR : departUtc - LATE;
++    // Four looks per flight (Oliver 11 Dec, happy to use more calls): A 8 h-2 h (times, terminal, any delay),
++    // B 2 h-60 min (fresh delay), C last 60 min (the gate), D 15-90 min after the timetable departure (took off,
++    // actual departure, new landing estimate). Each window answers once for every device.
++    if (toGo <= -90 * MIN) return json({ status: "estimate", reason: "departed" });
++    if (toGo <= 0 && toGo > -15 * MIN) return json({ status: "estimate", reason: "taxiing" });
++    const window = toGo > 2 * HOUR ? "A" : toGo > 60 * MIN ? "B" : toGo > 0 ? "C" : "D";
++    const windowStart = { A: departUtc - 8 * HOUR, B: departUtc - 2 * HOUR, C: departUtc - 60 * MIN, D: departUtc + 15 * MIN }[window];
  
      const apiKey = Deno.env.get("AVIATIONSTACK_KEY");
      const sbUrl = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/$/, "");
+@@ -137,7 +142,7 @@ Deno.serve(async (req: Request) => {
+         ? json({ status: "live", fetchedAt: cached.fetched_at, ...cached.payload })
+         : json({ status: "estimate", reason: "not_found" });
+     }
+-    if (cached && cached.lookups >= 2) {
++    if (cached && cached.lookups >= 4) {
+       return cached.payload ? json({ status: "live", fetchedAt: cached.fetched_at, ...cached.payload }) : json({ status: "estimate", reason: "not_found" });
+     }
+ 

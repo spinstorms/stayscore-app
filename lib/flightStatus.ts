@@ -23,7 +23,7 @@ export interface LiveFlight {
   arrive: { terminal: string | null; gate: string | null; baggage: string | null; delay: number | null; scheduled: string | null; estimated: string | null };
 }
 
-type Entry = { at: number; window: 'A' | 'B'; data: LiveFlight | null };
+type Entry = { at: number; window: 'A' | 'B' | 'C' | 'D'; data: LiveFlight | null };
 let mem: Record<string, Entry> | null = null;
 const inflight: Record<string, Promise<LiveFlight | null>> = {};
 
@@ -75,11 +75,14 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
   const cache = await load();
   const key = `${flight}|${date}`;
   if (toGo > 8 * HOUR) return null;
-  if (toGo <= 0) return cache[key]?.data ?? null; // in the air: keep the last pre-departure info, no new lookup
-  // second look in the last 75 minutes, when the gate is usually out (Oliver 11 Dec: BA800's gate came after a 1h39m check)
-  const window = toGo > 75 * 60_000 ? 'A' : 'B';
+  // Four looks per flight, matching the server (Oliver 11 Dec): A 8 h-2 h, B 2 h-60 min, C last 60 min (the gate),
+  // D 15-90 min after the timetable departure (took off, new landing time). Outside those, keep the last answer.
+  const MIN = 60_000;
+  if (toGo <= -90 * MIN || (toGo <= 0 && toGo > -15 * MIN)) return cache[key]?.data ?? null;
+  const window: Entry['window'] = toGo > 2 * HOUR ? 'A' : toGo > 60 * MIN ? 'B' : toGo > 0 ? 'C' : 'D';
+  const order = { A: 0, B: 1, C: 2, D: 3 } as const;
   const hit = cache[key];
-  if (hit && (hit.window === window || hit.window === 'B')) return hit.data;
+  if (hit && order[hit.window] >= order[window]) return hit.data;
   if (key in inflight) return inflight[key];
   inflight[key] = (async () => {
     try {
@@ -204,6 +207,8 @@ export type LiveLegTimes = LegTimes & {
   /** the timetable landing when the live one moved */
   arriveWas?: string;
   cancelled: boolean;
+  /** the flight data says it has left (actual departure time, or status active) */
+  tookOff?: boolean;
 };
 
 /**
@@ -213,9 +218,13 @@ export type LiveLegTimes = LegTimes & {
 export function applyLiveTimes(lt: LegTimes, l: LiveFlight | null): LiveLegTimes {
   const cancelled = l?.flightStatus === 'cancelled';
   if (!l || cancelled) return { ...lt, delayMin: 0, cancelled };
-  const dDelay = l.depart.delay && l.depart.delay >= 5 ? Math.round(l.depart.delay) : 0;
+  // after take-off (the D look), the real departure time wins over the estimate
+  const mins = (iso: string | null) => (iso && iso.length >= 16 ? Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10), +iso.slice(11, 13), +iso.slice(14, 16)) / 60000 : null);
+  const act = mins(l.depart.actual), sch = mins(l.depart.scheduled);
+  const actualLate = act != null && sch != null ? Math.round(act - sch) : null;
+  const dDelay = actualLate != null ? (actualLate >= 5 ? actualLate : 0) : l.depart.delay && l.depart.delay >= 5 ? Math.round(l.depart.delay) : 0;
   const aDelay = l.arrive.delay && l.arrive.delay >= 5 ? Math.round(l.arrive.delay) : 0;
-  const out: LiveLegTimes = { ...lt, delayMin: dDelay, cancelled: false };
+  const out: LiveLegTimes = { ...lt, delayMin: dDelay, cancelled: false, tookOff: act != null || l.flightStatus === 'active' };
   if (dDelay && lt.departLocal) {
     out.departWas = lt.departLocal;
     out.departLocal = shiftClock(lt.departLocal, dDelay);

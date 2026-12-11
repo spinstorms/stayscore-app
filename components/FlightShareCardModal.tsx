@@ -4,6 +4,8 @@ import { ActivityIndicator, Image, Modal, Pressable, ScrollView, Share, StyleShe
 import ViewShot from 'react-native-view-shot';
 import { Text } from '../lib/TText';
 import { airlineCode } from '../lib/aircraft';
+import { airportByCode } from '../lib/airports';
+import { buildPointsMapLayout } from '../lib/staticRouteMap';
 import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import type { LiveFlight, LiveLegTimes } from '../lib/flightStatus';
@@ -219,28 +221,57 @@ function FlightCardCanvas({ info, format, w }: { info: FlightShareInfo; format: 
 }
 
 
-/** The route as a dotted great-circle-style arc between the two airports, the plane at its top. */
-function RouteArc({ width, height, u, from, to }: { width: number; height: number; u: number; from?: string; to?: string }) {
-  const n = 34;
-  const x0 = width * 0.1, x1 = width * 0.9, yb = height * 0.78, lift = height * 0.62;
-  const pt = (t: number) => ({ x: x0 + (x1 - x0) * t, y: yb - lift * 4 * t * (1 - t) });
+/**
+ * The route on a real map (Carto's free dark basemap, Oliver 11 Dec: "a physical map, not just a line"): the two
+ * airports framed, a dotted curved flight path between them, the plane on it, and the airport codes.
+ */
+function RouteMap({ width, height, u, from, to }: { width: number; height: number; u: number; from?: string; to?: string }) {
+  const A = airportByCode(from);
+  const B = airportByCode(to);
+  const layout = A && B ? buildPointsMapLayout([{ id: 'a', lat: A.lat, lng: A.lng }, { id: 'b', lat: B.lat, lng: B.lng }], width, height, 'dark', 0.6) : null;
+  if (!layout) return null;
+  const [pa, pb] = layout.points;
+  const dx = pb.x - pa.x, dy = pb.y - pa.y;
+  const dist = Math.hypot(dx, dy) || 1;
+  // curve toward the top of the map, like a flight path on a flat map
+  let nx = -dy / dist, ny = dx / dist;
+  if (ny > 0) { nx = -nx; ny = -ny; }
+  const lift = dist * 0.22;
+  const cp = { x: (pa.x + pb.x) / 2 + nx * lift, y: (pa.y + pb.y) / 2 + ny * lift };
+  const pt = (t: number) => ({
+    x: (1 - t) ** 2 * pa.x + 2 * (1 - t) * t * cp.x + t ** 2 * pb.x,
+    y: (1 - t) ** 2 * pa.y + 2 * (1 - t) * t * cp.y + t ** 2 * pb.y,
+  });
+  const n = Math.max(14, Math.round(dist / (16 * u)));
   const dot = 7 * u;
-  const end = 26 * u;
-  const top = pt(0.5);
+  const end = 24 * u;
+  const mid = pt(0.5);
+  const tan = { x: pb.x - pa.x, y: pb.y - pa.y };
+  const angle = (Math.atan2(tan.y, tan.x) * 180) / Math.PI;
+  const tag = (p: { x: number; y: number }, code: string, color: string) => (
+    <View key={code} style={{ position: 'absolute', left: p.x - 60 * u, top: p.y + 18 * u, width: 120 * u, alignItems: 'center' }}>
+      <View style={{ backgroundColor: 'rgba(11,10,9,0.75)', borderRadius: 10 * u, paddingHorizontal: 12 * u, paddingVertical: 4 * u }}>
+        <Text style={{ color, fontSize: 26 * u, fontWeight: '900', letterSpacing: 1.5 * u }}>{code}</Text>
+      </View>
+    </View>
+  );
   return (
-    <View style={{ width, height }}>
-      {Array.from({ length: n + 1 }, (_, i) => i / n).filter((t) => t > 0.05 && t < 0.95 && Math.abs(t - 0.5) > 0.06).map((t) => {
+    <View style={{ width, height, borderRadius: 28 * u, overflow: 'hidden', backgroundColor: '#1A1D21' }}>
+      {layout.tiles.map((t) => (
+        <Image key={t.key} source={{ uri: t.url }} style={{ position: 'absolute', left: t.left, top: t.top, width: t.size, height: t.size }} />
+      ))}
+      {Array.from({ length: n + 1 }, (_, i) => i / n).filter((t) => t > 0.04 && t < 0.96 && Math.abs(t - 0.5) > 0.07).map((t) => {
         const p = pt(t);
-        return <View key={t} style={{ position: 'absolute', left: p.x - dot / 2, top: p.y - dot / 2, width: dot, height: dot, borderRadius: dot / 2, backgroundColor: t < 0.5 ? CORAL : 'rgba(255,255,255,0.55)' }} />;
+        return <View key={t} style={{ position: 'absolute', left: p.x - dot / 2, top: p.y - dot / 2, width: dot, height: dot, borderRadius: dot / 2, backgroundColor: CORAL }} />;
       })}
-      {[pt(0), pt(1)].map((p, i) => (
+      {[pa, pb].map((p, i) => (
         <View key={i} style={{ position: 'absolute', left: p.x - end / 2, top: p.y - end / 2, width: end, height: end, borderRadius: end / 2, borderWidth: 6 * u, borderColor: i ? INK : CORAL, backgroundColor: '#0B0A09' }} />
       ))}
-      <View style={{ position: 'absolute', left: top.x - 40 * u, top: top.y - 40 * u, width: 80 * u, height: 80 * u, borderRadius: 40 * u, backgroundColor: CORAL, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name="airplane" size={46 * u} color="#FFFFFF" />
+      <View style={{ position: 'absolute', left: mid.x - 34 * u, top: mid.y - 34 * u, width: 68 * u, height: 68 * u, borderRadius: 34 * u, backgroundColor: CORAL, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: `${angle}deg` }] }}>
+        <Ionicons name="airplane" size={38 * u} color="#FFFFFF" />
       </View>
-      {from ? <Text style={{ position: 'absolute', left: pt(0).x - 80 * u, width: 160 * u, textAlign: 'center', top: yb + 22 * u, color: SUB, fontSize: 26 * u, fontWeight: '900', letterSpacing: 2 * u }}>{from}</Text> : null}
-      {to ? <Text style={{ position: 'absolute', left: pt(1).x - 80 * u, width: 160 * u, textAlign: 'center', top: yb + 22 * u, color: SUB, fontSize: 26 * u, fontWeight: '900', letterSpacing: 2 * u }}>{to}</Text> : null}
+      {from ? tag(pa, from, CORAL) : null}
+      {to ? tag(pb, to, INK) : null}
     </View>
   );
 }
@@ -265,7 +296,7 @@ function FlightOnlyCanvas({ info, format, w }: { info: FlightShareInfo; format: 
     live?.arrive.baggage ? { k: 'BELT', v: live.arrive.baggage } : null,
   ].filter((x): x is { k: string; v: string } => Boolean(x));
   const arcW = wide ? W * 0.5 : W - pad * 2;
-  const arcH = (story ? 520 : wide ? 560 : 330) * u;
+  const arcH = (story ? 640 : wide ? 760 : 380) * u;
   return (
     <View style={{ width: W, height: H, backgroundColor: '#0B1220', overflow: 'hidden', padding: pad }}>
       {/* night-sky glow behind the arc */}
@@ -299,7 +330,7 @@ function FlightOnlyCanvas({ info, format, w }: { info: FlightShareInfo; format: 
             </View>
           ) : null}
         </View>
-        <RouteArc width={arcW} height={arcH} u={u} from={info.fromCode} to={info.toCode} />
+        <RouteMap width={arcW} height={arcH} u={u} from={info.fromCode} to={info.toCode} />
         {!wide ? (
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <TimeBlock label={lt.departWas ? 'NEW TIME' : 'DEPARTS'} value={dep} was={lt.departWas} color={lt.departWas ? AMBER : INK} u={u} size={time} />

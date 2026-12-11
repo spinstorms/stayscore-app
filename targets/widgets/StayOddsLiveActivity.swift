@@ -210,7 +210,9 @@ private struct LiveModel {
   var photo: UIImage? { liveFit(SharedArtwork.picture(imageKey: a.imageKey, regionKey: a.regionKey), maxPx: 600) }
   /** boarding (last 45 min before departure), air, landed (stale after landing), stay (at the hotel) */
   var phase: String {
-    if let p = s.phase { return p }
+    // N93: a stored "boarding"/"before" only holds until departure; after that the card works it out (in the air),
+    // so it moves on at the next push or refresh without the app being opened (Oliver 11 Dec, BA800 stuck on boarding)
+    if let p = s.phase, !((p == "boarding" || p == "before") && (depart.map { $0 <= Date() } ?? false)) { return p }
     if a.mode == "stay" { return "stay" }
     guard isFlight else { return a.arrival == "drive" ? "drive" : "checkin" }
     if context.isStale || (arrive.map { $0 < Date() } ?? false) { return "landed" }

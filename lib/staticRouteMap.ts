@@ -139,3 +139,64 @@ export function buildStaticRouteMapLayout(
 
   return { tiles, pins, segments };
 }
+
+export interface PointsMapLayout {
+  tiles: RouteMapTile[];
+  points: { id: string; x: number; y: number }[];
+}
+
+/**
+ * Real map tiles framed around any points (e.g. two airports for a flight share card), in Carto's free basemaps.
+ * style 'dark' (dark_all) suits the dark flight cards; 'voyager' is the light one the trip card uses.
+ * Images load from Carto, so none of our own bandwidth is used.
+ */
+export function buildPointsMapLayout(
+  pts: { id: string; lat: number; lng: number }[],
+  width: number,
+  height: number,
+  style: 'dark' | 'voyager' = 'dark',
+  fill = 0.62
+): PointsMapLayout | null {
+  const geo = pts.filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+  if (!geo.length || width <= 0 || height <= 0) return null;
+  // across the date line, work in one continuous longitude range
+  const base = geo[0].lng;
+  const lngs = geo.map((p) => (p.lng - base > 180 ? p.lng - 360 : p.lng - base < -180 ? p.lng + 360 : p.lng));
+  const lats = geo.map((p) => p.lat);
+  const cLng = (Math.min(...lngs) + Math.max(...lngs)) / 2;
+  const cLat = (Math.min(...lats) + Math.max(...lats)) / 2;
+  const TILE = 256;
+  let z = 2;
+  for (let cand = 10; cand >= 1; cand--) {
+    const xs = lngs.map((l) => lngToTileX(l, cand) * TILE);
+    const ys = lats.map((l) => latToTileY(l, cand) * TILE);
+    if (Math.max(...xs) - Math.min(...xs) <= width * fill && Math.max(...ys) - Math.min(...ys) <= height * fill) {
+      z = cand;
+      break;
+    }
+    z = cand;
+  }
+  const cxT = lngToTileX(cLng, z);
+  const cyT = latToTileY(cLat, z);
+  const nTiles = Math.pow(2, z);
+  const tiles: RouteMapTile[] = [];
+  const layer = style === 'dark' ? 'dark_all' : 'voyager';
+  for (let tx = Math.floor(cxT - width / (2 * TILE)) - 1; tx <= Math.ceil(cxT + width / (2 * TILE)) + 1; tx++) {
+    for (let ty = Math.max(0, Math.floor(cyT - height / (2 * TILE)) - 1); ty <= Math.min(nTiles - 1, Math.ceil(cyT + height / (2 * TILE)) + 1); ty++) {
+      const wrapX = ((tx % nTiles) + nTiles) % nTiles;
+      tiles.push({
+        key: `${layer}-${z}-${tx}-${ty}`,
+        url: `https://basemaps.cartocdn.com/rastertiles/${layer}/${z}/${wrapX}/${ty}@2x.png?key=${CARTO_KEY}`,
+        left: width / 2 + (tx - cxT) * TILE,
+        top: height / 2 + (ty - cyT) * TILE,
+        size: TILE + 1,
+      });
+    }
+  }
+  const points = geo.map((p, i) => ({
+    id: p.id,
+    x: width / 2 + (lngToTileX(lngs[i], z) - cxT) * TILE,
+    y: height / 2 + (latToTileY(p.lat, z) - cyT) * TILE,
+  }));
+  return { tiles, points };
+}
