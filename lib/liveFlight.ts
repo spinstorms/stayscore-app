@@ -95,7 +95,8 @@ export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promis
       arriveTime: leg.arriveTime,
       departAtMs: best.dep,
       arriveAtMs: best.arr,
-      homeArrive: lt.arriveHome ? `${lt.arriveHome.replace(/\s*[+-]\d+d$/, '')} at home` : undefined,
+      // no 'At home' tile when home and the destination share a clock (Reykjavik = UK in winter; Oliver 11 Dec)
+      homeArrive: lt.arriveHome && lt.diffLabel !== 'same time' ? `${lt.arriveHome.replace(/\s*[+-]\d+d$/, '')} at home` : undefined,
       seat: leg.seat,
       terminal: leg.terminal,
       gate: (leg as TransportLeg & { gate?: string }).gate,

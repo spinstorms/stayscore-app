@@ -96,15 +96,18 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
       const u = `${URL_BASE}?flight=${flight}&date=${date}&departUtc=${encodeURIComponent(depart.toISOString())}${arrive ? `&arriveUtc=${encodeURIComponent(arrive.toISOString())}` : ''}`;
       const r = await fetch(u, AUTH);
       const j = r.ok ? await r.json() : null;
-      const data: LiveFlight | null = j?.status === 'live' ? j : null;
+      const fresh: LiveFlight | null = j?.status === 'live' ? j : null;
+      // a window that gives nothing new (server says departed / cap reached) keeps the last real answer: the tent
+      // board lost the 18-min delay at landing and showed 07:25 again (Oliver 11 Dec)
+      const data: LiveFlight | null = fresh ?? cache[key]?.data ?? null;
       // only remember answers that came from a lookup window (not "too early"), so we ask again later
-      if (j && (j.status === 'live' || ['not_found', 'cap_reached'].includes(j.reason))) {
+      if (j && (j.status === 'live' || ['not_found', 'cap_reached', 'departed', 'taxiing'].includes(j.reason))) {
         cache[key] = { at: Date.now(), window, data };
         AsyncStorage.setItem(CACHE_KEY, JSON.stringify(cache)).catch(() => {});
       }
       return data;
     } catch {
-      return null;
+      return cache[key]?.data ?? null;
     } finally {
       delete inflight[key];
     }

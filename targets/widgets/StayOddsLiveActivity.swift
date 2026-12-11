@@ -253,6 +253,10 @@ private struct LiveModel {
     return parts[1].replacingOccurrences(of: "d", with: "")
   }
   var departClock: String { LiveModel.clock(a.departTime) }
+  /// N94: when it really left / leaves (the new time after a delay), for "left 07:43" (Oliver 11 Dec: said 07:25)
+  var leftClock: String { LiveModel.clock(s.departNew ?? a.departTime) }
+  /// N94: "At home" only when home's clock differs from the destination's (Reykjavik = UK in winter showed 10:40 twice)
+  var homeClockIfDifferent: String? { homeClock.flatMap { $0 == arriveClock ? nil : $0 } }
   var arriveClock: String { LiveModel.clock(s.arriveNew ?? a.arriveTime) }
   var homeClock: String? { s.homeArrive.map { LiveModel.clock($0) }.flatMap { $0.isEmpty ? nil : $0 } }
 }
@@ -1153,14 +1157,21 @@ private struct JRoute: View {
       VStack(alignment: .leading, spacing: island ? 0 : 2) {
         Text(m.a.fromCode ?? "").font(.system(size: island ? 22 : 30, weight: .black)).foregroundStyle(.white)
         if !m.departClock.isEmpty {
-          Text("left \(m.departClock)").font(.system(size: 13, weight: .semibold)).foregroundStyle(LiveBrand.sand).monospacedDigit()
+          Text("\(m.beforeDeparture ? "leaves" : "left") \(m.leftClock)").font(.system(size: 13, weight: .semibold)).foregroundStyle(LiveBrand.sand).monospacedDigit()
         }
       }
       GeometryReader { g in
         let p = max(0.04, min(0.96, m.progress))
         ZStack(alignment: .leading) {
           Capsule().fill(Color.white.opacity(0.16)).frame(height: 3)
-          Capsule().fill(LiveBrand.sky).frame(width: g.size.width * p, height: 3)
+          // N94: in the air the bar is Apple's timer progress view, so it keeps moving between updates (it sat at the
+          // start all flight, Oliver 11 Dec); the plane rides at the last update's place
+          if !m.beforeDeparture, let d = m.depart, let r = m.arrive, r > d, r > Date() {
+            ProgressView(timerInterval: d...r, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+              .progressViewStyle(.linear).tint(LiveBrand.sky).frame(height: 3)
+          } else {
+            Capsule().fill(LiveBrand.sky).frame(width: g.size.width * p, height: 3)
+          }
           Image(systemName: "airplane").font(.system(size: 14, weight: .black)).foregroundStyle(LiveBrand.sky)
             .shadow(color: LiveBrand.sky.opacity(0.6), radius: 4)
             .offset(x: min(g.size.width - 16, max(0, g.size.width * p - 8)))
@@ -1257,11 +1268,13 @@ private struct FlightJourneyLockScreen: View {
         JTile("Lands in") { JTimer(goal: m.arrive ?? m.s.targetDate, width: 110) }
         if let t = m.s.arriveTerminal { JTile("Arrival") { JText("T\(t)") } }
         else if let seat = m.a.seat { JTile("Seat") { JText(seat) } }
-        if let home = m.homeClock { JTile("At home") { JText(home) } }
+        if let home = m.homeClockIfDifferent { JTile("At home") { JText(home) } }
+        else if let odds = m.s.stayOdds, let hotel = m.a.hotelName { JTile("Then") { JText("\(hotel.split(separator: " ").prefix(2).joined(separator: " ")) \(odds)%") } }
       } else if m.phase == "landed" {
         if let hotel = m.a.hotelName { JTile("Your hotel") { JText(hotel) } }
         if let odds = m.s.stayOdds { JTile("StayOdds") { JText("\(odds)%", tint: LiveBrand.apricot) } }
-        if let home = m.homeClock { JTile("At home") { JText(home) } }
+        if let belt = m.s.baggage { JTile("Belt") { JText(belt) } }
+        else if let home = m.homeClockIfDifferent { JTile("At home") { JText(home) } }
       } else {
         JTile("Terminal") { JText(m.a.terminal ?? "—") }
         if !(m.phase == "boarding" && m.s.gate != nil) || m.isDelayed || m.isCancelled {

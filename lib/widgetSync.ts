@@ -1061,6 +1061,13 @@ async function registerLivePush(bridge: NativeBridge, payload: LiveActivityPaylo
           stayOdds: payload.stayOdds ?? null,
           homeArrive: (p as { homeArrive?: string }).homeArrive ?? null,
           gate: (p as { gate?: string }).gate ?? null,
+          // kept by the server once it passes them through (docs/live-activity-push.patch)
+          delayMinutes: (p as { delayMinutes?: number }).delayMinutes ?? null,
+          departNew: (p as { departNew?: string }).departNew || null,
+          arriveNew: (p as { arriveNew?: string }).arriveNew || null,
+          baggage: (p as { baggage?: string }).baggage ?? null,
+          arriveTerminal: (p as { arriveTerminal?: string }).arriveTerminal ?? null,
+          cancelled: Boolean((p as { cancelled?: boolean }).cancelled),
         },
         departAt: p.departAtMs ?? null,
         arriveAt: p.arriveAtMs ?? null,
@@ -1220,16 +1227,18 @@ async function liveFlightChanges(p: LivePayload): Promise<{ changes: Partial<Liv
   const { fetchLiveFlight } = require('./flightStatus') as typeof import('./flightStatus');
   const schedDep = p.schedDepartAtMs ?? p.departAtMs;
   const schedArr = p.schedArriveAtMs ?? p.arriveAtMs;
-  const l = await fetchLiveFlight(p.flightNumber, p.flightDate, new Date(schedDep));
+  const l = await fetchLiveFlight(p.flightNumber, p.flightDate, new Date(schedDep), schedArr ? new Date(schedArr) : undefined);
   if (!l) return null;
   const delay = Math.max(0, Math.round(l.depart.delay ?? 0));
-  const arrDelay = Math.max(0, Math.round(l.arrive.delay ?? delay));
+  // the landing only moves when the flight data moves it: the Lock Screen counted to 10:58 while the island and the
+  // card said 10:40 (Oliver 11 Dec, BA800 18 min late leaving)
+  const arrDelay = Math.max(0, Math.round(l.arrive.delay ?? 0));
   const next: Partial<LivePayload> = {
     schedDepartAtMs: schedDep,
     schedArriveAtMs: schedArr,
     delayMinutes: delay >= 5 ? delay : 0,
     departNew: delay >= 5 ? apiClock(l.depart.estimated) || '' : '',
-    arriveNew: delay >= 5 || (l.arrive.estimated && l.arrive.estimated !== l.arrive.scheduled) ? apiClock(l.arrive.estimated) || '' : '',
+    arriveNew: arrDelay >= 5 && l.arrive.estimated && l.arrive.estimated !== l.arrive.scheduled ? apiClock(l.arrive.estimated) || '' : '',
     departAtMs: schedDep + (delay >= 5 ? delay * 60000 : 0),
     ...(schedArr ? { arriveAtMs: schedArr + (arrDelay >= 5 ? arrDelay * 60000 : 0) } : {}),
     ...(l.depart.gate ? { gate: l.depart.gate } : {}),
@@ -1267,6 +1276,9 @@ export async function refreshLiveActivity(): Promise<void> {
       if (ok) {
         p = { ...p, ...live.changes };
         await AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify(p));
+        // Supabase's 5-minute pushes replace the whole card, so give it the new times and delay too; otherwise the
+        // next push put the old times back (Oliver 11 Dec: island and Lock Screen disagreed)
+        void registerLivePush(bridge, p as unknown as LiveActivityPayload);
       }
     }
     const now = Date.now();

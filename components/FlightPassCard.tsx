@@ -108,7 +108,16 @@ export default function FlightPassCard({
   const when = date
     ? new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
     : null;
-  const p = typeof progress === 'number' ? Math.min(Math.max(progress, 0), 1) : null;
+  // the bar and "% there" move on their own every 30 s from the live times (Oliver 11 Dec: stuck at 48% in the air)
+  const [nowMs, setNowMs] = React.useState(Date.now());
+  React.useEffect(() => {
+    const id = setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+  const depMs = lt.depart?.getTime();
+  const arrMs = lt.arrive?.getTime();
+  const liveP = depMs && arrMs && arrMs > depMs && nowMs >= depMs ? Math.min(1, (nowMs - depMs) / (arrMs - depMs)) : null;
+  const p = liveP != null ? liveP : typeof progress === 'number' ? Math.min(Math.max(progress, 0), 1) : null;
   const status = p != null
     ? (p >= 1 ? 'LANDED' : 'IN THE AIR')
     : lt.cancelled

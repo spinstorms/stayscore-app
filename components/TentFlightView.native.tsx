@@ -192,9 +192,9 @@ const fmtDist = (km: number) => {
  * The flight's profile like Flighty's: climb, cruise, descent drawn as a smooth curve, coral where you've been,
  * faint ahead, the plane on it at the right slope. Drawn with small rotated segments (no SVG in the app).
  */
-function ProfileCurve({ progress, stage }: { progress: number; stage: 'before' | 'air' | 'landed' }) {
+function ProfileCurve({ progress, stage, h = 58 }: { progress: number; stage: 'before' | 'air' | 'landed'; h?: number }) {
   const [w, setW] = useState(0);
-  const H = 58;
+  const H = h;
   const smooth = (x: number) => x * x * (3 - 2 * x);
   const y = (t: number) => {
     const up = t < 0.16 ? smooth(t / 0.16) : t > 0.84 ? smooth((1 - t) / 0.16) : 1;
@@ -239,7 +239,11 @@ export default function TentFlightView() {
   const halfOpen = Boolean(fold.hinge && (fold.isTabletop || fold.isBook || fold.hinge.angle > 185));
   const [forced, setForced] = useState(false);
   useEffect(() => onFlightBoard((o) => setForced(o)), []);
-  const isTabletop = halfOpen || forced;
+  const win0 = useWindowDimensions();
+  // a phone (or folded Duo) turned on its side on a flight day opens the board by itself, like Flighty; the Duo's tent
+  // didn't always come through as half-open (Oliver 11 Dec)
+  const sideways = win0.width > win0.height && Math.min(win0.width, win0.height) < 600;
+  const isTabletop = halfOpen || forced || sideways;
   const homeZone = useHomeTimeZone();
   const active = useActiveFlight(homeZone);
   const [hidden, setHidden] = useState<string | null>(null);
@@ -249,6 +253,7 @@ export default function TentFlightView() {
   const key = active ? `${active.leg.carrier}|${active.leg.date}` : `around|${new Date().toDateString()}`;
   if (!isTabletop || (hidden === key && !forced)) return null;
   if (!active) {
+    if (!halfOpen && !forced) return null;
     return (
       <TentAroundBoard
         onAside={() => setHidden(key)}
@@ -328,12 +333,17 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
   // camera: the whole route before take-off and after landing; in the air, close on the plane
   const camera = useMemo(() => {
     if (!from || !to) return null;
-    if (stage === 'air' && plane) return { coordinates: { latitude: plane.lat, longitude: plane.lng }, zoom: 5.2 };
+    if (stage === 'air' && plane) {
+      // on a wide screen the board sits on the left, so the plane goes in the open map on the right
+      const span = (360 * win.width) / (256 * Math.pow(2, 5.2));
+      const shift = win.width > win.height ? span * 0.27 : 0;
+      return { coordinates: { latitude: plane.lat, longitude: plane.lng - shift }, zoom: 5.2 };
+    }
     const lat = (from.lat + to.lat) / 2;
     const lng = (from.lng + to.lng) / 2;
     const span = Math.max(Math.abs(from.lat - to.lat), Math.abs(from.lng - to.lng) / 2);
     return { coordinates: { latitude: lat, longitude: lng }, zoom: Math.max(1.5, Math.min(8, Math.log2(360 / Math.max(span * 1.8, 0.5)) - 0.6)) };
-  }, [from, to, stage, plane?.lat, plane?.lng]);
+  }, [from, to, stage, plane?.lat, plane?.lng, win.width, win.height]);
   const appleRef = useRef<React.ComponentRef<typeof AppleMaps.View>>(null);
   const googleRef = useRef<React.ComponentRef<typeof GoogleMaps.View>>(null);
   const firstCam = useRef(camera);
@@ -396,12 +406,13 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
             leg.seat ? { k: 'SEAT', v: leg.seat } : null,
           ]
         : [
-            lt.durationLabel ? { k: 'FLIGHT', v: lt.durationLabel } : null,
             leg.seat ? { k: 'SEAT', v: leg.seat } : null,
           ]
   ).filter((x): x is { k: string; v: string } => Boolean(x));
 
   const wide = win.width > win.height;
+  // folded Duo / phone on its side: about 460 pt tall, so the board stays compact and the map shows (Oliver 11 Dec)
+  const short = win.height < 560;
   const flownLine = split.flown.map((p) => ({ latitude: p.lat, longitude: p.lng }));
   const aheadLine = split.ahead.map((p) => ({ latitude: p.lat, longitude: p.lng }));
 
@@ -458,7 +469,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
         style={[
           styles.panel,
           wide
-            ? { left: 12 + insets.left, right: 12 + insets.right, bottom: insets.bottom + 10, paddingHorizontal: 22 }
+            ? { left: 12 + insets.left, bottom: insets.bottom + 10, paddingHorizontal: 18, paddingVertical: short ? 10 : 16, width: Math.min(640, (win.width - insets.left - insets.right) * (short ? 0.6 : 0.7)) }
             : { left: 12 + insets.left, right: 12 + insets.right, bottom: insets.bottom + 12 },
         ]}
       >
@@ -484,10 +495,10 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
 
         {/* Flighty-style band: the flight profile (climb, cruise, descent) with the plane on it, the two airports big at
             the ends with their times, and the countdown in the middle (Oliver 11 Dec, Flighty screenshot) */}
-        <ProfileCurve progress={progress} stage={stage} />
+        <ProfileCurve progress={progress} stage={stage} h={short ? 38 : 58} />
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginTop: 4 }}>
           <View>
-            <Text style={{ color: '#FFFFFF', fontSize: wide ? 40 : 30, fontWeight: '900', letterSpacing: -0.5 }}>{leg.fromCode || ''}</Text>
+            <Text style={{ color: '#FFFFFF', fontSize: short ? 26 : wide ? 40 : 30, fontWeight: '900', letterSpacing: -0.5 }}>{leg.fromCode || ''}</Text>
             <Text style={{ color: lt.departWas ? AMBER : CORAL_SOFT, fontSize: 20, fontWeight: '900', fontVariant: ['tabular-nums'] }}>
               {depClock || '--:--'}
               {lt.departWas ? <Text style={{ color: SUB, fontSize: 12, textDecorationLine: 'line-through' }}>{`  ${lt.departWas}`}</Text> : null}
@@ -497,7 +508,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
             {stage === 'landed' ? (
               <Text style={{ color: '#FFFFFF', fontSize: wide ? 34 : 26, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit>{`Welcome to ${lt.arrivePlace || leg.toCode || ''}`}</Text>
             ) : (
-              <Text style={{ color: '#FFFFFF', fontSize: wide ? 46 : 34, fontWeight: '900', fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit>
+              <Text style={{ color: '#FFFFFF', fontSize: short ? 30 : wide ? 46 : 34, fontWeight: '900', fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit>
                 {hm(stage === 'before' ? dep - now : arr - now)}
               </Text>
             )}
@@ -506,20 +517,20 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
             </Text>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
-            <Text style={{ color: '#FFFFFF', fontSize: wide ? 40 : 30, fontWeight: '900', letterSpacing: -0.5 }}>{leg.toCode || ''}</Text>
+            <Text style={{ color: '#FFFFFF', fontSize: short ? 26 : wide ? 40 : 30, fontWeight: '900', letterSpacing: -0.5 }}>{leg.toCode || ''}</Text>
             <Text style={{ color: CORAL_SOFT, fontSize: 20, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{arrClock || '--:--'}</Text>
           </View>
         </View>
 
         {/* local time where you're going (and at home, only when it's different) and the distance left */}
-        <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 12, gap: 0 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: short ? 6 : 12, gap: 0 }}>
           {[
             { v: localNow(lt.arrivePlace ? toZone : null) , k: lt.diffLabel === 'same time' ? `${lt.arrivePlace || leg.toCode} & ${lt.homeName}` : lt.arrivePlace || leg.toCode || '' },
             ...(lt.diffLabel && lt.diffLabel !== 'same time' ? [{ v: localNow(homeZone), k: lt.homeName }] : []),
             ...(remainingKm != null && stage !== 'landed' ? [{ v: `≈${fmtDist(remainingKm)}`, k: 'Left to fly' }] : []),
           ].map((x, i) => (
             <View key={x.k} style={{ flex: 1, alignItems: 'center', borderLeftWidth: i ? 1 : 0, borderLeftColor: 'rgba(255,255,255,0.14)' }}>
-              <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{x.v}</Text>
+              <Text style={{ color: '#FFFFFF', fontSize: short ? 17 : 22, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{x.v}</Text>
               <Text style={{ color: SUB, fontSize: 12, fontWeight: '800' }} numberOfLines={1}>{x.k}</Text>
             </View>
           ))}

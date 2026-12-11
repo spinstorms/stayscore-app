@@ -92,6 +92,11 @@ struct WatchComplicationProvider: TimelineProvider {
     for i in 1...12 {
       entries.append(WatchComplicationEntry(date: now.addingTimeInterval(Double(i) * 1800), snapshot: snap, slot: i))
     }
+    // N95: swap exactly at take-off and at landing (flight -> in the air -> your hotel)
+    for d in [snap?.nextLeg?.departureDate, snap?.nextLeg?.arrivalDate].compactMap({ $0 }) where d > now && d < now.addingTimeInterval(6 * 3600) {
+      entries.append(WatchComplicationEntry(date: d, snapshot: snap, slot: entries.count))
+    }
+    entries.sort { $0.date < $1.date }
     completion(Timeline(entries: entries, policy: .atEnd))
   }
 }
@@ -471,7 +476,18 @@ struct NextLegComplicationView: View {
 
   var body: some View {
     let leg = entry.snapshot?.nextLeg
-    let left = countdown(to: leg?.departureDate, from: entry.date)
+    let dep = leg?.departureDate, arr = leg?.arrivalDate
+    // N95: in the air, then the hotel once you've landed (like the folded trip planner)
+    if let d = dep, let a = arr, a > d, entry.date >= d, entry.date < a {
+      InFlightComplication(leg: leg!, depart: d, arrive: a)
+    } else if let a = arr, entry.date >= a, let stop = entry.snapshot?.upcomingTrip?.stops.first {
+      LandedHotelComplication(stop: stop, place: leg?.arrivePlace ?? leg?.toCode)
+    } else {
+      beforeView(leg: leg, left: countdown(to: dep, from: entry.date))
+    }
+  }
+
+  @ViewBuilder private func beforeView(leg: WidgetFlightSnapshot?, left: String?) -> some View {
     switch family {
     case .accessoryRectangular:
       VStack(alignment: .leading, spacing: 1) {
@@ -507,6 +523,71 @@ struct NextLegComplicationView: View {
         }
       }
       .widgetLabel(leg?.route ?? "Next leg")
+    }
+  }
+}
+
+/// N95: in the air. The bar and ring are Apple's timer progress views, so they move on their own all flight.
+struct InFlightComplication: View {
+  @Environment(\.widgetFamily) var family
+  let leg: WidgetFlightSnapshot
+  let depart: Date
+  let arrive: Date
+  var body: some View {
+    switch family {
+    case .accessoryRectangular:
+      VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: 4) {
+          Image(systemName: "airplane").font(.system(size: 11, weight: .bold)).foregroundStyle(orange)
+          Text(leg.flightCode.isEmpty ? "IN THE AIR" : leg.flightCode).font(.system(size: 11, weight: .black)).foregroundStyle(orange).lineLimit(1)
+          Spacer(minLength: 2)
+          Text(timerInterval: Date()...max(Date(), arrive), countsDown: true).font(.system(size: 11, weight: .bold, design: .rounded)).monospacedDigit().multilineTextAlignment(.trailing).frame(maxWidth: 56)
+        }
+        Text("\(leg.fromCode ?? "") → \(leg.toCode ?? "")  lands \(leg.arriveLocal?.split(separator: " ").first.map(String.init) ?? "")").font(.system(size: 12.5, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
+        ProgressView(timerInterval: depart...arrive, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+          .progressViewStyle(.linear).tint(orange)
+      }
+    case .accessoryInline:
+      Label("\(leg.flightCode) · lands \(leg.arriveLocal?.split(separator: " ").first.map(String.init) ?? "")", systemImage: "airplane")
+    case .accessoryCorner:
+      Image(systemName: "airplane").font(.system(size: 16, weight: .bold))
+        .widgetLabel { ProgressView(timerInterval: depart...arrive, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }.tint(orange) }
+    default:
+      ProgressView(timerInterval: depart...arrive, countsDown: false) {
+        Image(systemName: "airplane")
+      } currentValueLabel: {
+        Image(systemName: "airplane").font(.system(size: 13, weight: .bold))
+      }
+      .progressViewStyle(.circular).tint(orange)
+      .widgetLabel { Text(timerInterval: Date()...max(Date(), arrive), countsDown: true) }
+    }
+  }
+}
+
+/// N95: landed. Your hotel takes over: its name and StayOdds score on its own photo.
+struct LandedHotelComplication: View {
+  @Environment(\.widgetFamily) var family
+  let stop: WidgetTripStop
+  let place: String?
+  var body: some View {
+    switch family {
+    case .accessoryRectangular:
+      VStack(alignment: .leading, spacing: 1) {
+        Text(place.map { "WELCOME TO \($0.uppercased())" } ?? "YOUR HOTEL").font(.system(size: 10.5, weight: .black)).foregroundStyle(orange).lineLimit(1)
+        Text(stop.name).font(.system(size: 13, weight: .bold)).lineLimit(2).minimumScaleFactor(0.8)
+        Text(stop.stayOdds.map { "\($0)% StayOdds · \(stop.nights) night\(stop.nights == 1 ? "" : "s")" } ?? stop.location).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1)
+      }
+    case .accessoryInline:
+      Label("\(stop.name)\(stop.stayOdds.map { " · \($0)%" } ?? "")", systemImage: "bed.double.fill")
+    default:
+      ZStack {
+        AccessoryWidgetBackground()
+        VStack(spacing: 0) {
+          Image(systemName: "bed.double.fill").font(.system(size: 11, weight: .bold))
+          Text(stop.stayOdds.map { "\($0)" } ?? "—").font(.system(size: 15, weight: .black, design: .rounded))
+        }
+      }
+      .widgetLabel(stop.name)
     }
   }
 }

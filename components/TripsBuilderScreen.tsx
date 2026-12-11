@@ -1547,7 +1547,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 arriveTime: leg.arriveTime,
                 departAtMs: lt.depart?.getTime(),
                 arriveAtMs: lt.arrive && !lt.estimated ? lt.arrive.getTime() : undefined,
-                homeArrive: lt.arriveHome ? `${lt.arriveHome.replace(/\s*[+-]\d+d$/, '')} at home` : undefined,
+                // no 'At home' tile when home and the destination share a clock (Reykjavik = UK in winter; Oliver 11 Dec)
+                homeArrive: lt.arriveHome && lt.diffLabel !== 'same time' ? `${lt.arriveHome.replace(/\s*[+-]\d+d$/, '')} at home` : undefined,
               };
             })()
           : {}),

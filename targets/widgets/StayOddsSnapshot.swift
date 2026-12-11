@@ -177,7 +177,9 @@ public struct StayOddsWidgetSnapshot: Codable {
   public var nextLeg: WidgetFlightSnapshot? {
     let all = legs ?? flights ?? []
     let now = Date()
-    if let timed = all.filter({ ($0.departureDate ?? .distantPast) > now.addingTimeInterval(-3600) })
+    // N95: a leg stays "next" until 3 h after it lands (or 1 h after it leaves when the landing time is unknown), so
+    // complications and widgets can follow it in the air and then show the hotel (Oliver 11 Dec)
+    if let timed = all.filter({ ($0.arrivalDate?.addingTimeInterval(3 * 3600) ?? ($0.departureDate ?? .distantPast).addingTimeInterval(3600)) > now })
       .sorted(by: { ($0.departureDate ?? .distantFuture) < ($1.departureDate ?? .distantFuture) }).first {
       return timed
     }
