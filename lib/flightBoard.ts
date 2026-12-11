@@ -26,3 +26,18 @@ export function onFlightBoardPreview(l: PreviewListener): () => void {
     previewListeners.delete(l);
   };
 }
+
+/** Home's demo buttons for the fold features (Oliver 11 Dec: "add some demo buttons on the homepage"): open the board
+ *  straight at the time dial, after landing, the taxi card or the bedside clock, on any phone in any posture. */
+export type TryBoardFeature = 'timeDial' | 'landed' | 'taxi' | 'bedside';
+type TryListener = (k: TryBoardFeature) => void;
+const tryListeners = new Set<TryListener>();
+export function tryBoardFeature(k: TryBoardFeature) {
+  tryListeners.forEach((l) => l(k));
+}
+export function onTryBoardFeature(l: TryListener): () => void {
+  tryListeners.add(l);
+  return () => {
+    tryListeners.delete(l);
+  };
+}

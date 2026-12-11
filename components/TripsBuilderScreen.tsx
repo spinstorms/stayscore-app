@@ -78,6 +78,9 @@ import { onShareReceived, takeSharedPayload } from '../lib/bookingImportNative';
 import { TripRouteMap } from './TripRouteMap';
 import { TripShareCardModal } from './TripShareCardModal';
 import { dkTone } from '../lib/appearance';
+import { privateRef, privateText, usePrivacyFold } from '../lib/privacyFold';
+import { Private } from './Private';
+import { TripBookView } from './TripBookView';
 
 const TRIP_META_STORAGE_KEY = 'stayodds_trip_plan_meta_v2';
 const TRIP_CURRENCY_STORAGE_KEY = 'stayodds_trip_currency_v1';
@@ -166,7 +169,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const [currency, setCurrency] = useState<TripCurrencyCode>('GBP');
   const [fxRates, setFxRates] = useState<Record<TripCurrencyCode, number>>(DEFAULT_USD_RATES);
 
-  const fmtMoney = (usd: number) => formatTripMoney(usd, currency, fxRates);
+  // privacy fold: prices and booking refs masked while a foldable is partly closed (lib/privacyFold.ts)
+  const { hidden: privHidden } = usePrivacyFold();
+  const fmtMoney = (usd: number) => privateText(formatTripMoney(usd, currency, fxRates), privHidden);
   const curSymbol = getCurrencySymbol(currency);
 
   const selectCurrency = (next: TripCurrencyCode) => {
@@ -556,7 +561,13 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const sidePanelW = winW >= 900 ? Math.min(680, Math.max(560, Math.round(winW * 0.46))) : null;
   const topMapHeight = Math.max(twoCol ? 360 : 335, insets.top + (twoCol ? 300 : 265));
 
-  const { isTabletop, foldGap } = useFoldablePosture();
+  const { isTabletop, isBook, foldGap } = useFoldablePosture();
+  // book posture (foldable held open like a book): the trip journal, one day across two pages (TripBookView).
+  // "Full trip" on it goes back to this planner until the phone is folded again.
+  const [bookOff, setBookOff] = useState(false);
+  useEffect(() => {
+    if (!isBook) setBookOff(false);
+  }, [isBook]);
   // Half-folded (tent or laptop pose): just the map with score-only pins. One tap on the chip brings the details back.
   const [glanceOff, setGlanceOff] = useState(false);
   useEffect(() => {
@@ -727,6 +738,13 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     [startDateIso, orderedStopHotels, activeMeta.nightsByHotel, activeMeta.rateByHotel, liveRates, currency, fxRates]
   );
 
+  // the flight / transfer from each stop to the next, for the book-mode journal
+  const legsBetween = useMemo(
+    () => orderedStopHotels.slice(0, -1).map((h, i) => activeMeta.legsByPair[legPairKey(h.id, orderedStopHotels[i + 1].id)]),
+    [orderedStopHotels, activeMeta.legsByPair]
+  );
+  const bookJournal = isBook && !bookOff && !embedded && Boolean(activeTrip) && schedule.length > 0;
+
   // N10c: remember this trip's stays so the app can show "Night 1 of 3" on the Lock Screen while you're there
   useEffect(() => {
     if (!activeTrip || !schedule.length) return;
@@ -835,7 +853,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   );
   const totalNights = useMemo(() => schedule.reduce((s, x) => s + x.nights, 0), [schedule]);
 
-  const fmtLocal = (amt: number) => `${curSymbol}${fmtNum(Math.round(amt))}`;
+  const fmtLocalRaw = (amt: number) => `${curSymbol}${fmtNum(Math.round(amt))}`;
+  const fmtLocal = (amt: number) => privateText(fmtLocalRaw(amt), privHidden);
 
   const {
     hotelSubtotal,
@@ -1681,7 +1700,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     <Text style={{ color: sc.orange, fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>
                       {(slot === 'arrival' ? t('Getting there') : t('Going home')).toUpperCase()}
                     </Text>
-                    {[leg.terminal ? `T${leg.terminal}` : null, leg.gate ? `${t('Gate')} ${leg.gate}` : null, leg.seat ? `${t('Seat')} ${leg.seat}` : null, leg.bookingRef ? `${t('Ref')} ${leg.bookingRef}` : null]
+                    {[leg.terminal ? `T${leg.terminal}` : null, leg.gate ? `${t('Gate')} ${leg.gate}` : null, leg.seat ? `${t('Seat')} ${leg.seat}` : null, leg.bookingRef ? `${t('Ref')} ${privateRef(leg.bookingRef, privHidden)}` : null]
                       .filter(Boolean)
                       .map((x) => (
                         <View key={x as string} style={{ backgroundColor: sc.cardBg, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
@@ -1703,7 +1722,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     leg.terminal ? `T${leg.terminal}` : null,
                     leg.seat ? `${t('Seat')} ${leg.seat}` : null,
                     leg.aircraft ? aircraftName(leg.aircraft) : null,
-                    leg.bookingRef ? `${t('Ref')} ${leg.bookingRef}` : null,
+                    leg.bookingRef ? `${t('Ref')} ${privateRef(leg.bookingRef, privHidden)}` : null,
                   ]
                     .filter(Boolean)
                     .join(' · ') || t('Tap to add the time')}
@@ -2162,9 +2181,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                 {fetchingLive ? <ActivityIndicator size="small" color="#FFFFFF" /> : null}
-                <Text style={{ color: '#FFFFFF', fontSize: estimatedTotalLocal != null ? 22 : 15, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-                  {estimatedTotalLocal != null ? fmtLocal(estimatedTotalLocal) : liveTriedNone ? t('No live rooms') : hasLiveCapable ? t('Check prices') : t('No live prices')}
-                </Text>
+                <Private onDark off={estimatedTotalLocal == null}>
+                  <Text style={{ color: '#FFFFFF', fontSize: estimatedTotalLocal != null ? 22 : 15, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                    {estimatedTotalLocal != null ? fmtLocalRaw(estimatedTotalLocal) : liveTriedNone ? t('No live rooms') : hasLiveCapable ? t('Check prices') : t('No live prices')}
+                  </Text>
+                </Private>
               </View>
               <Text style={{ color: 'rgba(255,255,255,0.88)', fontSize: 11, fontWeight: '700' }} numberOfLines={1}>
                 {fetchingLive
@@ -2364,6 +2385,23 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   useEffect(() => {
     setClockRoom(clockStrip);
   }, [clockStrip]);
+
+  if (bookJournal && activeTrip) {
+    return (
+      <View style={styles.root}>
+        <TripBookView
+          tripName={activeTrip.name}
+          schedule={schedule}
+          arrivalLeg={activeMeta.arrivalLeg}
+          departureLeg={activeMeta.departureLeg}
+          legsBetween={legsBetween}
+          journeys={tripJourneys}
+          onOpenHotel={(h) => router.push({ pathname: '/hotel/[id]', params: { id: baseHotelId(h.id) } })}
+          onClose={() => setBookOff(true)}
+        />
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.root, { backgroundColor: hasTopMap ? '#05080D' : sc.pageBg }]}>

@@ -1092,6 +1092,25 @@ export function StayOddsHomeScreen() {
                 router.push(routes.holidays() as never);
               },
             },
+            {
+              // Road trip hotels: the best StayOdds hotels for every night of a drive
+              key: 'story-road-trip',
+              label: t('Road trip'),
+              uri: hotels.find(
+                (h) =>
+                  ['Iceland', 'United States', 'USA', 'Australia', 'New Zealand', 'South Africa', 'Scotland', 'Italy', 'France'].includes(h.country) &&
+                  h.thumbnail &&
+                  /^https?:\/\//i.test(h.thumbnail) &&
+                  h.thumbnail !== pickRegionThumb('Europe')
+              )?.thumbnail,
+              localSrc: require('../../../assets/images/hero/thumb-bali.jpg'),
+              active: false,
+              ringHot: true,
+              onPress: () => {
+                lightImpact();
+                router.push('/road-trip' as never);
+              },
+            },
           ];
 
           // Collections (overwater villas, safari lodges, ski...) right after Awards, each with its top hotel's photo

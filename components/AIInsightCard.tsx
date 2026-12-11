@@ -19,6 +19,8 @@ import { Text, TextInput } from '../lib/TText';
 import { TRIP_CURRENCIES, type TripCurrencyCode } from '../lib/tripExport';
 import type { Hotel } from '../lib/types';
 import { Group, type SectionColors } from './HotelSections';
+import { Private } from './Private';
+import { privateText, usePrivacyFold } from '../lib/privacyFold';
 
 const ACCENT = '#C2410C';
 
@@ -43,6 +45,8 @@ export function AIInsightCard({ hotel, c, part = 'both' }: { hotel: Hotel; c: Se
   const best = getBestMonths(hotel);
   const inBest = (d: string) => best.months.includes(+d.slice(5, 7));
   const [scout, setScout] = useState<{ results: ScoutWindow[]; summary?: string } | null>(null);
+  // privacy fold: amounts masked while a foldable is partly closed
+  const { hidden: priceHidden } = usePrivacyFold();
   const hasPerks = Boolean(perksIdFor(hotel.id));
   const canScout = Boolean(hotel.nuiteeHotelId) || hasPerks;
   const showAsk = ai.available && part !== 'scout';
@@ -154,7 +158,8 @@ export function AIInsightCard({ hotel, c, part = 'both' }: { hotel: Hotel; c: Se
           {scout && !scout.results.length ? <Text style={[s.body, { color: c.sub, marginTop: 10 }]}>{t('No rooms came back for these dates. The hotel may be full then (holidays sell out first), or our live-rate partner doesn’t sell those nights. Try other nights or Best value this season.')}</Text> : null}
           {scout?.results.map((r, i) => {
             const bestValue = range === 'season' && scout.results.find((x) => inBest(x.checkIn))?.checkIn === r.checkIn;
-            const money = (n: number, cur = r.currency) => `${sym(cur)}${Math.round(n).toLocaleString('en-GB')}`;
+            const moneyRaw = (n: number, cur = r.currency) => `${sym(cur)}${Math.round(n).toLocaleString('en-GB')}`;
+            const money = (n: number, cur = r.currency) => privateText(moneyRaw(n, cur), priceHidden);
             const pk = r.perks;
             const pkCheaper = pk?.total != null && (r.std == null || pk.total <= r.std);
             const diff = pk?.total != null && r.std != null ? pk.total - r.std : null;
@@ -168,7 +173,9 @@ export function AIInsightCard({ hotel, c, part = 'both' }: { hotel: Hotel; c: Se
                   {fmtDate(r.checkIn)} – {fmtDate(r.checkOut)}
                   {range === 'season' && inBest(r.checkIn) ? <Text style={{ color: '#0F7A5C', fontSize: 13, fontWeight: '700' }}>{'  '}{bestValue ? t('Best value') : t('Best months')}</Text> : null}
                 </Text>
-                <Text style={[s.ratePrice, { color: i === 0 ? '#0F7A5C' : c.ink }]}>{money(r.total)}</Text>
+                <Private align="right">
+                  <Text style={[s.ratePrice, { color: i === 0 ? '#0F7A5C' : c.ink }]}>{moneyRaw(r.total)}</Text>
+                </Private>
                 <Text style={[s.rateNight, { color: c.muted }]}>
                   {money(r.perNight)}/{t('night')}
                 </Text>
@@ -208,7 +215,7 @@ export function AIInsightCard({ hotel, c, part = 'both' }: { hotel: Hotel; c: Se
             );
           })}
           {scout?.results.length ? <Text style={[s.note, { color: c.muted }]}>{t('Prices are in your currency at today’s exchange rate, so they’re a close guide, not exact. Tap through to see the exact amount before you book.')}</Text> : null}
-          {scout?.summary ? <Text style={[s.answer, { color: c.ink }]}>{scout.summary}</Text> : null}
+          {scout?.summary ? <Text style={[s.answer, { color: c.ink }]}>{privateText(scout.summary, priceHidden)}</Text> : null}
         </View>
       ) : null}
     </Group>

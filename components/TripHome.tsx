@@ -35,6 +35,7 @@ import { BrandPlate } from './BrandPlate';
 import { DemoLiveBanner } from './DemoLiveBanner';
 import { DuoHomeTop, PhoneHomeTop, WideHomeTop } from './WideHome';
 import { PriceDropCards } from './PriceDropCard';
+import { PackingCard } from './PackingCard';
 import { DemoControls } from './DemoControls';
 import { LiveActivitySwitch } from './LiveActivitySwitch';
 import { useRecentHotelViews } from '../lib/recentHotels';
@@ -827,7 +828,7 @@ export function TripHome() {
             {/* Scores first: the highest-scoring hotels around you */}
             <DemoLiveBanner />
             {/* Price alerts the user turned on: shows only when a price falls */}
-            <PriceDropCards hotels={hotels} onOpenHotel={open} />
+            <PriceDropCards hotels={hotels} trips={tripCollections} onOpenHotel={open} />
             {bigTablet ? (
               /* iPad (S1): trip sidebar (next flight, next hotel, small map, trip planner) beside Score of the Day, your trip and near you */
               <WideHomeTop
@@ -874,6 +875,8 @@ export function TripHome() {
             )}
             {/* Arrived: places to visit around you, once the phone is near one of your trip's hotels (Oliver 11 Dec) */}
             <AroundYouCard trips={tripCollections} hotels={hotels} dark={isDark} height={bigTablet || duoOpen ? 220 : 190} />
+            {/* Packing list for a trip starting within a week (or the demo trip), with the weather for the dates */}
+            <PackingCard trips={tripCollections} hotels={hotels} dark={isDark} />
             {/* Collections (overwater villas, safari lodges, ski…): every Home, one slim row (Oliver 6 Dec) */}
             {/* Rate Scout sits under the scores (Oliver, 9 Dec: the scores come first on Home), VIP perks first */}
             {/* phones show Rate Scout as a half tile beside Score of the Day; wide screens keep the card here */}

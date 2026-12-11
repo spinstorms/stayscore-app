@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
 import { t } from '../lib/i18n';
+import { privateText, usePrivacyFold } from '../lib/privacyFold';
 import { getCurrencySymbol, type LiveStopRate } from '../lib/tripExport';
 
 /** Explains a live price: what it includes, what's paid at the hotel, the room, and cheaper/flexible options. */
@@ -17,7 +18,9 @@ export function LivePriceBreakdown({
   dark?: boolean;
 }) {
   const sym = getCurrencySymbol(rate.currency);
-  const money = (n: number) => `${sym}${Math.round(n).toLocaleString('en-GB')}`;
+  // privacy fold: amounts masked while a foldable is partly closed
+  const { hidden } = usePrivacyFold();
+  const money = (n: number) => privateText(`${sym}${Math.round(n).toLocaleString('en-GB')}`, hidden);
   const ink = dark ? '#F5EFE8' : '#1D1916';
   const sub = dark ? '#CFC4B8' : '#5C5048';
   const lines: string[] = [];

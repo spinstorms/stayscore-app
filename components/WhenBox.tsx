@@ -4,6 +4,8 @@ import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../lib/TText';
+import { privateText, usePrivacyFold } from '../lib/privacyFold';
+import { Private } from './Private';
 import {
   bookingComSearchUrl,
   bookingOptions,
@@ -124,6 +126,8 @@ export function WhenBox({
   };
 
   const [pickerOpen, setPickerOpen] = useState(false);
+  // privacy fold: amounts masked while a foldable is partly closed
+  const { hidden: priceHidden } = usePrivacyFold();
   const [currency, setCurrency] = useState<TripCurrencyCode>('GBP');
   const [live, setLive] = useState<{ state: 'idle' | 'loading' | 'none' | 'ok'; rate?: LiveStopRate }>({ state: 'idle' });
 
@@ -181,9 +185,15 @@ export function WhenBox({
         startTotal: live.rate.total,
       });
   };
-  const money = (n: number) => `${getCurrencySymbol(currency)}${Math.round(n).toLocaleString('en-GB')}`;
-  // perks rate: in the visitor's currency (approximate, live ECB rate) with what WhataHotel! actually charges kept small
+  const moneyRaw = (n: number) => `${getCurrencySymbol(currency)}${Math.round(n).toLocaleString('en-GB')}`;
+  const money = (n: number) => privateText(moneyRaw(n), priceHidden);
+  // the big tile prices: shown raw inside <Private>, which draws the mask itself
   const perksPrice = (r: PerksRate): { main: string; charged: string } => {
+    const p = perksPriceRaw(r);
+    return { main: privateText(p.main, priceHidden), charged: privateText(p.charged, priceHidden) };
+  };
+  // perks rate: in the visitor's currency (approximate, live ECB rate) with what WhataHotel! actually charges kept small
+  const perksPriceRaw = (r: PerksRate): { main: string; charged: string } => {
     const from = r.currency as TripCurrencyCode;
     const orig = `${CUR[r.currency] || (TRIP_CURRENCIES.some((c) => c.code === from) ? getCurrencySymbol(from) : r.currency + ' ')}${Math.round(r.total).toLocaleString('en-GB')}`;
     if (from === currency) return { main: orig, charged: '' };
@@ -191,7 +201,7 @@ export function WhenBox({
     if (!(from in fx) || !fx[from]) return { main: t('price on the booking page'), charged: '' };
     const usd = r.total / fx[from];
     // your currency only (Oliver 9 Dec): the booking page has the exact amount
-    return { main: `≈${money(usd * (fx[currency] || 1))}`, charged: '' };
+    return { main: `≈${moneyRaw(usd * (fx[currency] || 1))}`, charged: '' };
   };
   /** perks total in the visitor's currency (null when it can't be converted) */
   const perksInCurrency = (r: PerksRate): number | null => {
@@ -433,7 +443,9 @@ export function WhenBox({
               <View style={sideBySide ? null : styles.tileWideBody}>
                 <View style={sideBySide ? null : { flexShrink: 1 }}>
                   {perks.state === 'ok' && perks.rate ? (
-                    <Text style={[styles.tilePrice, dk?.ink]} numberOfLines={1} adjustsFontSizeToFit>{perksPrice(perks.rate).main}</Text>
+                    <Private style={{ alignSelf: 'flex-start', maxWidth: '100%' }}>
+                      <Text style={[styles.tilePrice, dk?.ink]} numberOfLines={1} adjustsFontSizeToFit>{perksPriceRaw(perks.rate).main}</Text>
+                    </Private>
                   ) : perks.state === 'loading' ? (
                     <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('Checking live perks prices')}</Text>
                   ) : perks.state === 'none' ? (
@@ -449,7 +461,9 @@ export function WhenBox({
             {sideBySide && sTotal != null ? (
               <View style={[styles.tile, dk?.card]}>
                 <Text style={[styles.rateKicker, dk?.ink]} numberOfLines={1}>{t('Standard rate')}</Text>
-                <Text style={[styles.tilePrice, dk?.ink]} numberOfLines={1} adjustsFontSizeToFit>{money(sTotal)}</Text>
+                <Private style={{ alignSelf: 'flex-start', maxWidth: '100%' }}>
+                  <Text style={[styles.tilePrice, dk?.ink]} numberOfLines={1} adjustsFontSizeToFit>{moneyRaw(sTotal)}</Text>
+                </Private>
                 <Text style={[styles.tileSub, dk?.muted]}>{`${t('Room only')}\n${partnerLabel}`}</Text>
               </View>
             ) : null}
@@ -519,7 +533,7 @@ export function WhenBox({
                   const lang = languageName();
                   const txt = await generate(
                     `You help a hotel guest decide between two rates. Use only the facts given and keep every number exactly as given. Two sentences at most, practical, no hype. Answer in the app language (${lang}).`,
-                    `Standard rate: ${money(live.rate!.total)} for ${nights} nights.\nVIP perks rate: ${money(p)} for the same dates.\nPerks included: ${perks.rate!.perks || 'not listed'}.\nFree cancellation until: ${perks.rate!.cancelBy || 'not stated'}.\nIs the perks rate worth it for two adults?`,
+                    `Standard rate: ${moneyRaw(live.rate!.total)} for ${nights} nights.\nVIP perks rate: ${moneyRaw(p)} for the same dates.\nPerks included: ${perks.rate!.perks || 'not listed'}.\nFree cancellation until: ${perks.rate!.cancelBy || 'not stated'}.\nIs the perks rate worth it for two adults?`,
                     140,
                     0.3
                   );

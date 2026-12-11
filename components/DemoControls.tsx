@@ -1,9 +1,10 @@
+import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
-import { previewFlightBoard } from '../lib/flightBoard';
+import { previewFlightBoard, tryBoardFeature } from '../lib/flightBoard';
 import { demoFlightStageLabel, demoLiveKind, DemoKind, demoNextStage, endDemoLive, onDemoLiveChange, SHOWCASE_ID, startDemoHotelLive, startDemoLive } from '../lib/demoTrip';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
@@ -108,6 +109,19 @@ export function DemoControls({ compact = false }: { compact?: boolean }) {
             {t('Flight board')}
           </Text>
           <Btn label={t('Preview')} icon="expand" solid onPress={() => previewFlightBoard()} />
+        </View>
+      ) : null}
+      {Platform.OS !== 'web' ? (
+        // the new fold and travel features, one tap each on any phone (Oliver 11 Dec: "demo buttons on the homepage")
+        <View style={{ gap: 8 }}>
+          <Text style={[styles.rowLabel, { color: colors.inkPrimary }]}>{t('Try the new features')}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Btn label={t('Time dial')} icon="time-outline" onPress={() => tryBoardFeature('timeDial')} />
+            <Btn label={t('After landing')} icon="airplane-outline" onPress={() => tryBoardFeature('landed')} />
+            <Btn label={t('Taxi card')} icon="car-outline" onPress={() => tryBoardFeature('taxi')} />
+            <Btn label={t('Bedside clock')} icon="moon-outline" onPress={() => tryBoardFeature('bedside')} />
+            <Btn label={t('Road trip')} icon="map-outline" onPress={() => router.push('/road-trip' as never)} />
+          </View>
         </View>
       ) : null}
       {Platform.OS === 'ios' ? (

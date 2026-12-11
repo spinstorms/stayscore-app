@@ -24,12 +24,14 @@ import { TRIP_CURRENCIES } from '../lib/tripExport';
 import type { Hotel } from '../lib/types';
 import { BrandPlate } from './BrandPlate';
 import { Image as ExpoImage } from './SafeImage';
+import { Private } from './Private';
+import { privateText, usePrivacyFold } from '../lib/privacyFold';
 
 const ACCENT = '#E8501A';
 const KEY = 'stayodds_scout_home_v1';
 
 const sym = (c: string) => TRIP_CURRENCIES.find((x) => x.code === c)?.symbol || `${c} `;
-const money = (n: number, c: string) => `${sym(c)}${Math.round(n).toLocaleString('en-GB')}`;
+const moneyRaw = (n: number, c: string) => `${sym(c)}${Math.round(n).toLocaleString('en-GB')}`;
 const fmtDate = (s: string) => {
   try {
     return new Date(`${s}T12:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
@@ -114,6 +116,9 @@ export function RateScoutHomeCard({
 }) {
   const { pick, res } = useHomeScout(hotels, trips, recentIds, active);
   const { isDark } = useThemeColors();
+  // privacy fold: amounts masked while a foldable is partly closed
+  const { hidden } = usePrivacyFold();
+  const money = (n: number, c: string) => privateText(moneyRaw(n, c), hidden);
   const dk = isDark
     ? {
         card: { backgroundColor: dkTone('#221E1B'), borderColor: dkTone('#383029') },
@@ -165,7 +170,9 @@ export function RateScoutHomeCard({
               <Text style={[s.dates, dk?.ink]}>
                 {fmtDate(best.checkIn)} – {fmtDate(best.checkOut)}
               </Text>
-              <Text style={[s.price, isDark && { color: '#4ADE80' }]}>{money(best.total, best.currency)}</Text>
+              <Private align="right">
+                <Text style={[s.price, isDark && { color: '#4ADE80' }]}>{moneyRaw(best.total, best.currency)}</Text>
+              </Private>
             </View>
             {pk ? (
               <View style={[s.perks, dk?.perks]}>
@@ -278,6 +285,8 @@ export function RateScoutTile({
   height?: number;
 }) {
   const { pick, res } = useHomeScout(hotels, trips, recentIds, active);
+  const { hidden } = usePrivacyFold();
+  const money = (n: number, c: string) => privateText(moneyRaw(n, c), hidden);
   if (!pick || res.state === 'none' || res.state === 'idle') return null;
   const h = pick.h;
   const best = res.results?.[0];
@@ -311,9 +320,11 @@ export function RateScoutTile({
         </Text>
         {best ? (
           <>
-            <Text style={tl.price} numberOfLines={1} adjustsFontSizeToFit>
-              {money(best.total, best.currency)}
-            </Text>
+            <Private onDark style={{ alignSelf: 'flex-start', maxWidth: '100%' }}>
+              <Text style={tl.price} numberOfLines={1} adjustsFontSizeToFit>
+                {moneyRaw(best.total, best.currency)}
+              </Text>
+            </Private>
             <Text style={tl.dates} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
               {fmtDate(best.checkIn)} – {fmtDate(best.checkOut)} · {t('{0} nights', { 0: 4 })}
             </Text>
