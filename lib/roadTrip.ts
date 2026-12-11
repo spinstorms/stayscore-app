@@ -3,6 +3,7 @@ import { canonicalCountry, inCountry, splitCountry } from './countrySearch';
 import { fuzzyMatch, normText } from './fuzzy';
 import { computeStayOdds } from './scoring';
 import type { Hotel } from './types';
+import { fmtRoadKm } from './units';
 
 /**
  * Road trip hotels: a driving route from the free public OSRM server (no key, no cost), cut into days by how long
@@ -441,5 +442,6 @@ export function fmtDrive(min: number): string {
 }
 
 export function fmtKm(km: number): string {
-  return `${Math.round(km).toLocaleString('en-GB')} km`;
+  // the phone's unit, the same as Directions (it said km here and miles there, QA 12 Dec 2026)
+  return fmtRoadKm(Math.round(km));
 }

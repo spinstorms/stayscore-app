@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import { t } from './i18n';
 import { haversineKm, thinLine, type LatLng } from './roadTrip';
+import { usesMiles } from './units';
 
 /**
  * Directions shown inside StayOdds (build 1.3.6+). iPhone: Apple Maps routes through the StayOddsDirections native
@@ -325,9 +326,9 @@ export function fmtDuration(seconds: number): string {
   return m ? t('{h} h {m} min', { h, m }) : t('{h} h', { h });
 }
 
-/** Miles and yards for British and American English, metres and kilometres for everyone else. */
+/** Miles and yards or metres and kilometres, as the phone counts them (lib/units: the same rule as Road trip). */
 export function fmtDistance(meters: number): string {
-  const miles = /^en-(GB|US)/.test(Intl.DateTimeFormat().resolvedOptions().locale || '');
+  const miles = usesMiles();
   if (miles) {
     const mi = meters / 1609.344;
     if (mi < 0.1) return `${Math.max(10, Math.round((meters * 1.09361) / 10) * 10)} yd`;

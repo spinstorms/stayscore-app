@@ -3,9 +3,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
-import { boundsOf, type LatLng } from '../lib/roadTrip';
+import { boundsOf, haversineKm, type LatLng } from '../lib/roadTrip';
 import { cameraForView } from './map/types';
-import { useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
+import { LOGO_PINS_FULL_SIZE, useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
 import type { RoadTripMapProps } from './RoadTripMap.types';
 
 export type { RoadTripMapProps } from './RoadTripMap.types';
@@ -28,7 +28,7 @@ export default function RoadTripMap({ line, start, finish, stops, nights, focus,
   const googleRef = useRef<GoogleMaps.MapView | null>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
 
-  const pins = useMemo<Pin[]>(() => {
+  const allPins = useMemo<Pin[]>(() => {
     const out: Pin[] = [];
     if (start) out.push({ id: 'start', at: start, text: t('Start'), bg: START, z: 10 });
     stops.forEach((s, i) => out.push({ id: `stop:${i}`, at: s, text: stops.length > 1 ? `${t('Stop')} ${i + 1}` : t('Stop'), bg: STOP, z: 11 }));
@@ -37,8 +37,29 @@ export default function RoadTripMap({ line, start, finish, stops, nights, focus,
     return out;
   }, [start, finish, stops, nights]);
 
+  // A night (or the finish) with its hotel's plate right beside it showed the pill half over the plate (QA 12 Dec
+  // 2026: "Night 1" under Grantley Hall, "Finish" under Fingal). One marker instead: the plate carries the label as
+  // its badge and the pill goes. Only where plates are drawn full size (the 50 pt squares have no badge).
+  const badgeFor = useMemo(() => {
+    const out = new Map<string, string>(); // hotel id -> label
+    const gone = new Set<string>(); // pin ids now shown on a plate
+    if (!LOGO_PINS_FULL_SIZE) return { out, gone };
+    for (const p of allPins) {
+      if (!(p.id.startsWith('night:') || p.id === 'finish')) continue;
+      const h = hotels.find((x) => !out.has(x.id) && haversineKm(x, p.at) <= 40);
+      if (!h) continue;
+      out.set(h.id, p.text);
+      gone.add(p.id);
+    }
+    return { out, gone };
+  }, [allPins, hotels]);
+  const pins = useMemo(() => allPins.filter((p) => !badgeFor.gone.has(p.id)), [allPins, badgeFor]);
+
   // hotel logo plates for the chosen night, Android pills for every pin
-  const logoItems = useMemo<LogoPinItem[]>(() => hotels.map((h) => ({ id: h.id, brand: h.brand, name: h.name, pct: h.pct })), [hotels]);
+  const logoItems = useMemo<LogoPinItem[]>(
+    () => hotels.map((h) => ({ id: h.id, brand: h.brand, name: h.name, pct: h.pct, num: badgeFor.out.get(h.id) ?? null })),
+    [hotels, badgeFor],
+  );
   const { icons: logoIcons, factory: logoFactory } = useLogoPinIcons(logoItems, true);
   const pillItems = useMemo<LogoPinItem[]>(() => (IOS ? [] : pins.map((p) => ({ id: `pill:${p.id}`, name: '', pill: { text: p.text, bg: p.bg } }))), [pins]);
   const { icons: pillIcons, factory: pillFactory } = useLogoPinIcons(pillItems, !IOS);

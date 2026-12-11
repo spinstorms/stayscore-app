@@ -30,6 +30,7 @@ import RoadTripMap from './RoadTripMap';
 import type { RoadTripMapHotel } from './RoadTripMap.types';
 import { Image } from './SafeImage';
 import { SmoothShade } from './SmoothShade';
+import { usesMiles } from '../lib/units';
 
 const CORAL = '#E8501A';
 
@@ -380,7 +381,7 @@ export default function RoadTripPlanner() {
         </Pressable>
         {d.picks.length ? (
           <>
-            {d.wider ? <Text style={[styles.wider, th.muted]}>{t('Nothing within 40 km, so these are a little further.')}</Text> : null}
+            {d.wider ? <Text style={[styles.wider, th.muted]}>{usesMiles() ? t('Nothing within 25 miles, so these are a little further.') : t('Nothing within 40 km, so these are a little further.')}</Text> : null}
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hotelRow} decelerationRate="fast" snapToInterval={cardW + 12} snapToAlignment="start">
               {d.picks.map(hotelCard)}
             </ScrollView>

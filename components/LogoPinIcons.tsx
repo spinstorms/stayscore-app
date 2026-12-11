@@ -204,6 +204,9 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
  * Pictures for the given pins. Returns the ready icons by id (from a shared cache) and an off-screen element to
  * render anywhere in the tree (it draws the plates still to be captured, a few at a time).
  */
+/** true when map plates are drawn at their own size (wide plates with the stop number badge), false for 50 pt squares */
+export const LOGO_PINS_FULL_SIZE = FULL_SIZE;
+
 export function useLogoPinIcons(items: LogoPinItem[], enabled = true): { icons: Record<string, LogoPinIcon>; factory: React.ReactNode } {
   const [, bump] = useState(0);
   const busy = useRef(new Set<string>());
