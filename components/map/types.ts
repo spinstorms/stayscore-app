@@ -84,13 +84,13 @@ export function cameraFor(b: MapBounds) {
 }
 
 // Web Mercator, 0..1 across the world (256-point tiles at zoom 0, as Apple and Google maps use)
-const mx = (lng: number) => (lng + 180) / 360;
-const my = (lat: number) => {
+export const mx = (lng: number) => (lng + 180) / 360;
+export const my = (lat: number) => {
   const r = (Math.max(-85, Math.min(85, lat)) * Math.PI) / 180;
   return (1 - Math.log(Math.tan(Math.PI / 4 + r / 2)) / Math.PI) / 2;
 };
-const lngOf = (x: number) => x * 360 - 180;
-const latOf = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
+export const lngOf = (x: number) => x * 360 - 180;
+export const latOf = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
 
 /**
  * Camera that shows the whole of `b` inside the part of the map our panels leave open (Oliver, 6 Dec 2026: "Map of

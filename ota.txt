@@ -418,3 +418,4 @@ Book view map holds the map inset clear so MapKit frames the whole page
 Around you moves from Home to the Map tab (Around your hotel, with Food, Coffee, Sights, Nature, Nightlife, Shopping, Wellness), packing list keeps to one Duo pane in a grouped grid
 Flight board map: the plane now faces along its route (it always pointed east), on iPhone and Android
 Trip page status bar: light text set on the root tabs screen while the page is focused (iPhone)
+Airport map pill: camera resent after the map type change; directions map measures where Apple centres it and room for the logo plate

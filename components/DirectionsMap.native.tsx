@@ -5,6 +5,7 @@ import { t } from '../lib/i18n';
 import { boundsOf, type LatLng } from '../lib/roadTrip';
 import { appleCameraForView, cameraForView } from './map/types';
 import { useMapSafeArea } from './map/useMapSafeArea';
+import { useAppleCameraFix } from './map/useAppleCameraFix';
 import { useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
 import { useClearMapInset } from './map/useClearMapInset';
 import type { DirectionsMapProps } from './DirectionsMap.types';
@@ -49,14 +50,19 @@ export default function DirectionsMap({ from, to, line, destId, destBrand, destN
     const padLat = Math.max(0.0015, (b.maxLat - b.minLat) * 0.08);
     const padLng = Math.max(0.0015, (b.maxLng - b.minLng) * 0.08);
     const box = { minLat: b.minLat - padLat, maxLat: b.maxLat + padLat, minLng: b.minLng - padLng, maxLng: b.maxLng + padLng };
-    // the logo plate sits above its point, so leave room at the top for it (and the close button top left)
-    const cover = { top: 64 + coverTop, right: 30, bottom: 30, left: 30 };
-    // Apple Maps reads zoom differently from Google's tiles and fits inside its safe area: convert for its real size
-    return IOS ? appleCameraForView(box, size.w, size.h, cover, 16, safe) : cameraForView(box, size.w, size.h, cover, 16);
+    // the logo plate sits above its point and is about 200 pt wide, so leave room at the top and on both sides for it
+    // (Oliver 11 Dec: London's plate ran off the left edge under the close button)
+    const cover = { top: 64 + coverTop, right: 100, bottom: 30, left: 100 };
+    const view = cameraForView(box, size.w, size.h, cover, 16);
+    if (!IOS) return view;
+    // Apple Maps reads zoom differently from Google's tiles and fits inside its safe area: its zoom from that, and the
+    // centre measured from the view (useAppleCameraFix then moves it to where MapKit really puts the middle)
+    return { ...view, zoom: appleCameraForView(box, size.w, size.h, cover, 16, safe).zoom };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey]);
   // the native map is only made once we know its real size, so its first camera already fits the route
   const ready = size.w > 0 && size.h > 0 && (!IOS || safe != null);
+  const fix = useAppleCameraFix(size.w);
   const initialCamera = useRef(camera);
   const made = useRef(false);
   if (!made.current) initialCamera.current = camera;
@@ -65,7 +71,11 @@ export default function DirectionsMap({ from, to, line, destId, destBrand, destN
   useEffect(() => {
     if (!ready) return;
     const move = () => {
-      if (IOS) Promise.resolve(appleRef.current?.setCameraPosition(camera)).catch(() => {});
+      if (IOS) {
+        const cam = fix.adjust(camera);
+        fix.markSent(cam);
+        Promise.resolve(appleRef.current?.setCameraPosition(cam)).catch(() => {});
+      }
       else Promise.resolve(googleRef.current?.setCameraPosition({ ...camera, duration: 600 })).catch(() => {});
     };
     // once straight away and once more after the map has settled (a call made while MapKit is still loading is dropped)
@@ -75,7 +85,7 @@ export default function DirectionsMap({ from, to, line, destId, destBrand, destN
       clearTimeout(a);
       clearTimeout(b);
     };
-  }, [camera, ready]);
+  }, [camera, ready, fix.version]);
 
   const coords = useMemo(() => line.map((p) => ({ latitude: p.lat, longitude: p.lng })), [line]);
   const color = walking ? WALK : CORAL;
@@ -96,6 +106,7 @@ export default function DirectionsMap({ from, to, line, destId, destBrand, destN
           ref={appleRef}
           style={StyleSheet.absoluteFill}
           cameraPosition={initialCamera.current}
+          onCameraMove={fix.onCameraMove as never}
           colorScheme={(isDark ? 'DARK' : 'LIGHT') as never}
           markers={[]}
           annotations={[

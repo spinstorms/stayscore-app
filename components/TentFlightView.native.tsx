@@ -719,8 +719,9 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
     };
     move();
     // again once the map has settled: a move sent while MapKit is still loading tiles or changing map type is dropped
-    const id = setTimeout(move, 500);
-    return () => clearTimeout(id);
+    // (the Airport map pill switches the map type, and its zoom to the terminal was lost at 500 ms, Oliver 11 Dec)
+    const ids = [500, 1200, 2200].map((ms) => setTimeout(move, ms));
+    return () => ids.forEach(clearTimeout);
   }, [camera?.coordinates.latitude, camera?.coordinates.longitude, camera?.zoom, sat, showAirportMap]);
 
   // pins: airports and the plane as pills, the hotel as its logo plate (Android needs them as pictures)
