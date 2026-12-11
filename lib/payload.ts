@@ -300,6 +300,8 @@ export function withoutMerged(payload: StayOddsPayload): StayOddsPayload {
 
 function takeaway(v: unknown): string {
   const t = String(v || '').trim();
+  // filler with nothing to say ("Great hotel", "Nice stay.") is left off rather than shown as a takeaway (QA 12 Dec)
+  if (/^(an? )?(really |very )?(great|good|nice|lovely|excellent|amazing|fantastic|wonderful|beautiful|perfect)( hotel| stay| place| resort| property| location)?[.!]*$/i.test(t)) return '';
   return t.length < 4 || /^(none|n\/a|null|all)$/i.test(t) ? '' : t;
 }
 

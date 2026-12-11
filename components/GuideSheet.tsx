@@ -112,8 +112,9 @@ export function GuideSheet() {
     },
     {
       icon: 'sparkles-outline',
-      title: "What's new in 1.2",
-      sub: 'The latest features, one screen each',
+      // was "What's new in 1.2" on 1.3.x (QA 12 Dec): the tour shows the features, not a version
+      title: 'Feature tour',
+      sub: 'The main features, one screen each',
       run: () => {
         close();
         setTimeout(openWhatsNew, 350);

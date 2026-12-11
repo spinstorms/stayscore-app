@@ -1031,10 +1031,13 @@ export function HotelDetailContent({
               <Text style={[styles.factNote, { color: sc.sub }]}>{extras.dining[0].distinction} · MICHELIN Guide</Text>
             </Pressable>
           ) : null}
-          <View style={[styles.soFactTile, { backgroundColor: isDark ? dkTone('#2B2521') : '#FAF6F0', borderColor: sc.border }]}>
-            <Text style={[styles.factKicker, { color: sc.muted }]}>STATUS</Text>
-            <Text style={[styles.soFactValue, { fontSize: 13, color: sc.ink }]}>{propStatus.badge}</Text>
-          </View>
+          {/* only when there's news (open, works, closed): "No Confirmed Works Listed" is already in the panel below */}
+          {propStatus.tone !== 'neutral' ? (
+            <View style={[styles.soFactTile, { backgroundColor: isDark ? dkTone('#2B2521') : '#FAF6F0', borderColor: sc.border }]}>
+              <Text style={[styles.factKicker, { color: sc.muted }]}>STATUS</Text>
+              <Text style={[styles.soFactValue, { fontSize: 13, color: sc.ink }]}>{propStatus.badge}</Text>
+            </View>
+          ) : null}
         </View>
 
         {(partnerInfo.preferredProgram || partnerInfo.pointsProgram || guestProfile.badgeLabel) ? (
@@ -1169,18 +1172,8 @@ export function HotelDetailContent({
           )}
         </View>
 
-        {hotel.standout ? (
-          <>
-            <Text style={[styles.noteHead, { color: Colors.teal, marginTop: 12 }]}>{t("Standout Strengths")}</Text>
-            <Text style={styles.noteText}>{t(hotel.standout)}</Text>
-          </>
-        ) : null}
-        {hotel.watchOut ? (
-          <>
-            <Text style={[styles.noteHead, { color: Colors.amber, marginTop: 10 }]}>{t("Watch-Outs Before Booking")}</Text>
-            <Text style={styles.noteText}>{t(hotel.watchOut)}</Text>
-          </>
-        ) : null}
+        {/* the standout and watch-out already show under Key takeaways (or in the verdict card), so they aren't
+            repeated here (QA 12 Dec: "Great hotel" twice on one page) */}
       </View>
 
       {o.firstHand ? guestGroup : ourStayGroup}

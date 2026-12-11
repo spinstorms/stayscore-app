@@ -34097,5 +34097,31 @@
   "fa": "روی iPad شما · {0}",
   "zh-Hans": "在你的 iPad 上 · {0}",
   "ko": "내 iPad에서 · {0}"
+ },
+ "Feature tour": {
+  "es": "Recorrido por las funciones",
+  "pt-BR": "Tour pelos recursos",
+  "fr": "Visite des fonctionnalités",
+  "de": "Funktionstour",
+  "it": "Tour delle funzioni",
+  "ar": "جولة في الميزات",
+  "ja": "機能ツアー",
+  "id": "Tur fitur",
+  "fa": "گشتی در امکانات",
+  "zh-Hans": "功能导览",
+  "ko": "기능 둘러보기"
+ },
+ "The main features, one screen each": {
+  "es": "Las funciones principales, una pantalla cada una",
+  "pt-BR": "Os principais recursos, uma tela cada",
+  "fr": "Les principales fonctionnalités, un écran chacune",
+  "de": "Die wichtigsten Funktionen, je ein Bildschirm",
+  "it": "Le funzioni principali, una schermata ciascuna",
+  "ar": "أهم الميزات، شاشة لكل ميزة",
+  "ja": "主な機能を1画面ずつ",
+  "id": "Fitur utama, satu layar masing-masing",
+  "fa": "امکانات اصلی، هر کدام در یک صفحه",
+  "zh-Hans": "主要功能，每屏一项",
+  "ko": "주요 기능을 한 화면씩"
  }
 }

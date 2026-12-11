@@ -303,7 +303,6 @@ export function WelcomeTour() {
             </Text>
             </>
           ) : null}
-          {mode === 'new' ? <Text style={styles.newTag}>{t("NEW IN STAYODDS 1.2")}</Text> : null}
           {mode === 'ai' || mode === 'scout' ? <Text style={styles.newTag}>{t('NEW IN STAYODDS 1.3')}</Text> : null}
           <View style={styles.dots} accessibilityLabel={`${index + 1} of ${slides.length}`}>
             {slides.map((s, i) => (

@@ -443,3 +443,4 @@ Wallet pass: soft peach with the hotel photo, the booking details you imported (
 2026-12-12 iPad Explore: the Map of <search> button sits over the hotel list, not across the hotel page's Ask box
 2026-12-12 iPad QA: Trip recap photos stay in their frames (stop photos spread behind the names and dates, unreadable; the hero spilled under the number tiles); the Lock Screen switch on iPad no longer mentions the Dynamic Island
 2026-12-12 Road trip on an upright iPad or tablet: the map sits over the list full width instead of a narrow strip that cut off the start and finish
+2026-12-12 iPhone QA: hotel page no longer repeats the standout and watch-out under Good to know, the Status tile only shows when there's news (open, works, closed), filler takeaways like "Great hotel" are left off; Guide's "What's new in 1.2" is now the Feature tour, without the 1.2 tag
