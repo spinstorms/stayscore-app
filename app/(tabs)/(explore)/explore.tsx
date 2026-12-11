@@ -1,6 +1,7 @@
 import { fmtNum } from '../../../lib/format';
 import { fuzzyMatch } from '../../../lib/fuzzy';
 import { countryFilter } from '../../../lib/countrySearch';
+import { pickRoadPhoto } from '../../../lib/roadPhotos';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -1096,14 +1097,8 @@ export function StayOddsHomeScreen() {
               // Road trip hotels: the best StayOdds hotels for every night of a drive
               key: 'story-road-trip',
               label: t('Road trip'),
-              uri: hotels.find(
-                (h) =>
-                  ['Iceland', 'United States', 'USA', 'Australia', 'New Zealand', 'South Africa', 'Scotland', 'Italy', 'France'].includes(h.country) &&
-                  h.thumbnail &&
-                  /^https?:\/\//i.test(h.thumbnail) &&
-                  h.thumbnail !== pickRegionThumb('Europe')
-              )?.thumbnail,
-              localSrc: require('../../../assets/images/hero/thumb-bali.jpg'),
+              // a famous road (Route 66, Trollstigen...), the one in the searched country when we have it
+              localSrc: pickRoadPhoto(countryFilter(search, hotels).country).thumb,
               active: false,
               ringHot: true,
               onPress: () => {

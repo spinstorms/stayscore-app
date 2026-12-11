@@ -3,10 +3,11 @@ import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CARD_PHOTO_ASSETS, resolveHotelPhotoSource } from '../lib/bundledMedia';
+import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact, selectionTick } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { useFoldablePosture } from '../lib/layout';
+import { pickRoadPhoto } from '../lib/roadPhotos';
 import { getCurrentLocation, getLastLocation, requestLocation } from '../lib/nearby';
 import {
   DRIVE_HOURS,
@@ -21,7 +22,6 @@ import {
   type RoadPlace,
   type RouteResult,
 } from '../lib/roadTrip';
-import { computeStayOdds } from '../lib/scoring';
 import { useStayOdds } from '../lib/store';
 import { Text, TextInput } from '../lib/TText';
 import { useThemeColors } from '../lib/theme';
@@ -144,17 +144,8 @@ export default function RoadTripPlanner() {
     if (y != null) scrollRef.current?.scrollTo({ y: Math.max(0, daysTop.current + y - 12), animated: true });
   };
 
-  // hero photo before a route exists: the best-rated hotel we carry a photo of
-  const heroHotel = useMemo(() => {
-    let best: { id: string; thumb: string; pct: number } | null = null;
-    for (const h of hotels) {
-      if (!CARD_PHOTO_ASSETS[h.id]) continue;
-      const p = computeStayOdds(h).greatStayOdds ?? 0;
-      if (!best || p > best.pct) best = { id: h.id, thumb: h.thumbnail, pct: p };
-    }
-    return best;
-  }, [hotels]);
-  const heroSrc = heroHotel ? resolveHotelPhotoSource(heroHotel.id, heroHotel.thumb) : require('../assets/images/hero/bali.jpg');
+  // hero photo before a route exists: a famous road (Route 66, Trollstigen...), the one in the route's country if we have it
+  const heroRoad = useMemo(() => pickRoadPhoto(finish?.sub ?? start?.sub ?? null), [start, finish]);
 
   const examples = useMemo(() => {
     const out: [RoadPlace, RoadPlace][] = [];
@@ -433,12 +424,17 @@ export default function RoadTripPlanner() {
 
   const hero = (tall: boolean) => (
     <View style={[styles.hero, tall ? StyleSheet.absoluteFill : { height: 170 }]}>
-      <Image source={heroSrc} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+      <Image source={heroRoad.src} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
       <SmoothShade stops={[[0, 0.1], [0.35, 0], [0.5, 0], [1, 0.8]]} />
       <View style={styles.heroText}>
         <Text style={styles.kicker}>{t('ROAD TRIP')}</Text>
         <Text style={styles.heroTitle}>{t('Hotels for every night of the drive')}</Text>
+        <View style={styles.heroRoadRow}>
+          <Ionicons name="car-sport" size={14} color="rgba(255,255,255,0.9)" />
+          <Text style={styles.heroRoad} numberOfLines={1}>{`${heroRoad.road}, ${heroRoad.place}`}</Text>
+        </View>
       </View>
+      <Text style={styles.heroCredit} numberOfLines={1}>{heroRoad.credit}</Text>
     </View>
   );
 
@@ -717,6 +713,9 @@ const styles = StyleSheet.create({
   heroText: { position: 'absolute', left: 18, right: 18, bottom: 16 },
   kicker: { color: '#FFB08A', fontSize: 12, fontWeight: '900', letterSpacing: 1.4 },
   heroTitle: { color: '#FFFFFF', fontSize: 26, fontWeight: '900', letterSpacing: -0.5, marginTop: 2 },
+  heroRoadRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6 },
+  heroRoad: { color: 'rgba(255,255,255,0.92)', fontSize: 14, fontWeight: '700', flexShrink: 1 },
+  heroCredit: { position: 'absolute', top: 8, right: 10, maxWidth: '80%', color: 'rgba(255,255,255,0.78)', fontSize: 10.5, fontWeight: '600', textShadowColor: 'rgba(0,0,0,0.55)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
   loading: { position: 'absolute', top: 12, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(15,43,51,0.88)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
   loadingText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
   wholeRoute: { position: 'absolute', top: 12, left: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(15,43,51,0.88)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
