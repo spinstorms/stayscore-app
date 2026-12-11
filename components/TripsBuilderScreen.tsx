@@ -59,7 +59,8 @@ import { bookingComSearchUrl, datedBookingUrl, exactDatesKey, isOwnSiteUrl } fro
 import { LivePriceBreakdown } from './LivePriceBreakdown';
 import { type Airport, airportByCode, airportsInText, homeAirportGuess, nearestAirport } from '../lib/airports';
 import { PaidVsLive } from './PaidVsLive';
-import { WalletPassButton } from './WalletPassButton';
+import { FlightWalletButton, WalletPassButton } from './WalletPassButton';
+import { flightCanBePass } from '../lib/walletPass';
 import FlightTimesStrip from './FlightTimesStrip';
 import LegEditorSheet, { type LegEditorSeed } from './LegEditorSheet';
 import SwipeToDelete from './SwipeToDelete';
@@ -108,6 +109,13 @@ const EMPTY_META: TripPlanMeta = {
   order: [],
   legsByPair: {},
 };
+
+/** "Chao Phraya River, Bangkok, Thailand" → "Bangkok": the town, for a leg's title */
+function shortPlace(loc?: string | null): string {
+  const parts = String(loc || '').split(',').map((x) => x.trim()).filter(Boolean);
+  if (parts.length <= 1) return parts[0] || '';
+  return parts.length >= 3 ? parts[parts.length - 2] : parts[0];
+}
 
 /** Commands from the Trips toolbar (the side / top button on iPhone, iPad and Mac). */
 export type TripsCommand = 'import' | 'trips' | 'share';
@@ -1813,7 +1821,13 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 {(() => {
                   const lt = legTimes(leg, homeZone);
                   if (leg.mode === 'flight' || leg.mode === 'seaplane')
-                    return <FlightTimesStrip compact lt={lt} fromCode={leg.fromCode} toCode={leg.toCode} colors={stripColors} flight={leg.carrier} date={leg.date} stayHotel={stop} />;
+                    return (
+                      <>
+                        <FlightTimesStrip compact lt={lt} fromCode={leg.fromCode} toCode={leg.toCode} colors={stripColors} flight={leg.carrier} date={leg.date} stayHotel={stop} />
+                        {/* the flight's details as a Wallet pass, like the stays' button (iPhone; not a boarding pass) */}
+                        {Platform.OS === 'ios' && flightCanBePass(leg) ? <FlightWalletButton leg={leg} style={{ marginTop: 10 }} /> : null}
+                      </>
+                    );
                   const line = legTimesLine(lt);
                   return line ? (
                     <Text style={[styles.legMeta, { color: '#38BDF8', fontWeight: '700' }]} numberOfLines={1}>
@@ -1930,9 +1944,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                             paddingHorizontal: 9,
                             paddingVertical: 3,
                             alignSelf: 'flex-start',
+                            flexShrink: 1,
                           }}
                         >
-                          <Text style={[styles.stopPrice, { color: sc.okText }]}>
+                          <Text style={[styles.stopPrice, { color: sc.okText, flexShrink: 1 }]}>
                             Live · {fmtLocal(item.liveRate.total)} ({nights}n · {fmtLocal(item.liveRate.perNight)}/nt
                             {item.liveRate.refundable ? ' · Refundable' : ''})
                           </Text>
@@ -2067,7 +2082,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                       {leg && modeObj ? (
                         <>
                           <Text style={[styles.legTitle, { color: sc.ink }]} numberOfLines={1}>
-                            {modeObj.label} · {h.location} → {nextStop.hotel.location}
+                            {/* a flight reads as its route ("Flight · BKK → DPS"), not the hotels' street addresses */}
+                            {modeObj.label} ·{' '}
+                            {leg.mode === 'flight' && leg.fromCode && leg.toCode
+                              ? `${leg.fromCode} → ${leg.toCode}`
+                              : `${shortPlace(h.location)} → ${shortPlace(nextStop.hotel.location)}`}
                           </Text>
                           <Text style={[styles.legMeta, { color: sc.sub }]} numberOfLines={1}>
                             {[
@@ -2083,7 +2102,12 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                           {(() => {
                             const lt = legTimes(leg, homeZone);
                             if (leg.mode === 'flight' || leg.mode === 'seaplane')
-                              return <FlightTimesStrip compact lt={lt} fromCode={leg.fromCode} toCode={leg.toCode} colors={stripColors} flight={leg.carrier} date={leg.date} stayHotel={nextStop.hotel} />;
+                              return (
+                                <>
+                                  <FlightTimesStrip compact lt={lt} fromCode={leg.fromCode} toCode={leg.toCode} colors={stripColors} flight={leg.carrier} date={leg.date} stayHotel={nextStop.hotel} />
+                                  {Platform.OS === 'ios' && flightCanBePass(leg) ? <FlightWalletButton leg={leg} style={{ marginTop: 10 }} /> : null}
+                                </>
+                              );
                             const line = legTimesLine(lt);
                             return line ? (
                               <Text style={[styles.legMeta, { color: '#38BDF8', fontWeight: '700' }]} numberOfLines={1}>
@@ -3600,7 +3624,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             style={[styles.modalCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder, gap: 10 }]}
             onPress={() => {}}
           >
-            <Text style={[styles.modalTitle, { color: sc.ink }]}>Export &amp; Trip Options</Text>
+            <Text style={[styles.modalTitle, { color: sc.ink }]}>{t('Export & trip options')}</Text>
 
             <Pressable
               onPress={() => {
@@ -3621,7 +3645,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               }}
               style={[
                 styles.secondaryCta,
-                { justifyContent: 'flex-start', paddingVertical: 13, backgroundColor: sc.pillBg, borderColor: sc.orange },
+                { justifyContent: 'flex-start', paddingVertical: 13, backgroundColor: sc.pillBg, borderColor: sc.cardBorder },
               ]}
               accessibilityRole="button"
             >
@@ -3638,7 +3662,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               }}
               style={[
                 styles.secondaryCta,
-                { justifyContent: 'flex-start', paddingVertical: 13, backgroundColor: sc.pillBg, borderColor: sc.orange },
+                { justifyContent: 'flex-start', paddingVertical: 13, backgroundColor: sc.pillBg, borderColor: sc.cardBorder },
               ]}
             >
               <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>
@@ -3664,7 +3688,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               ]}
             >
               <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>
-                {calendarAvailable() ? t('Add to Calendar') : 'Save to Calendar (.ics)'}
+                {calendarAvailable() ? t('Add to calendar') : t('Save to calendar (.ics)')}
               </Text>
             </Pressable>
 
@@ -3710,7 +3734,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               ]}
             >
               <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>
-                Share Text Itinerary ({currency})
+                {t('Share text itinerary ({currency})', { currency })}
               </Text>
             </Pressable>
 
@@ -3732,7 +3756,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               ]}
             >
               <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>
-                Compare Stops Side-by-Side
+                {t('Compare stops side by side')}
               </Text>
             </Pressable>
 
@@ -3753,7 +3777,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             >
               <Ionicons name="trash-outline" size={18} color="#DC2626" />
               <Text style={[styles.secondaryCtaText, { color: '#DC2626', fontSize: 14.5 }]}>
-                Delete Trip
+                {t('Delete trip')}
               </Text>
             </Pressable>
           </Pressable>
@@ -4135,7 +4159,8 @@ const styles = StyleSheet.create({
   stopThumb: { width: 74, height: 64, borderRadius: 12 },
   stopName: { fontSize: 16, fontWeight: '800', letterSpacing: -0.2 },
   stopMeta: { fontSize: 12.5 },
-  rateRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3 },
+  // the pill shrinks and wraps inside the name column so the edit mark never runs into the score (Oliver 11 Dec)
+  rateRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3, maxWidth: '100%', paddingRight: 14 },
   stopPrice: { fontSize: 12, fontWeight: '800' },
   stopOddsBox: { alignItems: 'flex-end', minWidth: 62 },
   stopOddsNum: { fontSize: 26, fontWeight: '900', letterSpacing: -0.8, lineHeight: 28 },

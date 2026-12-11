@@ -154,8 +154,10 @@ export default function FlightPassCard({
           ) : (
             <Ionicons name="airplane" size={12} color={CORAL} />
           )}
-          <Text style={{ color: CORAL, fontSize: 11, fontWeight: '900', letterSpacing: 1, flex: 1 }} numberOfLines={1}>
-            {['DEPARTURES', carrier?.toUpperCase(), when?.toUpperCase()].filter(Boolean).join('  ·  ')}
+          {/* the flight number and day say it all next to the airline's logo; "DEPARTURES" only when there's nothing
+              else, so the line no longer cuts off on a phone (Oliver 11 Dec: "DEPARTURE…") */}
+          <Text style={{ color: CORAL, fontSize: 11, fontWeight: '900', letterSpacing: 1, flex: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+            {(carrier || when ? [carrier?.toUpperCase(), when?.toUpperCase()] : ['DEPARTURES']).filter(Boolean).join('  ·  ')}
           </Text>
           <View style={{ backgroundColor: statusBg, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2 }}>
             <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900', letterSpacing: 0.5 }}>{status}</Text>
