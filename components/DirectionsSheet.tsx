@@ -171,6 +171,10 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
       animationType="slide"
       presentationStyle={Platform.OS === 'ios' ? 'pageSheet' : undefined}
       onRequestClose={onClose}
+      // a swipe down closes the page sheet; without this React Native never hears about it, so the sheet's map stayed
+      // mounted (and kept the trip map's Legal inset cleared) after it had gone
+      {...({ allowSwipeDismissal: true } as object)}
+      onDismiss={onClose}
       statusBarTranslucent={Platform.OS === 'android'}
     >
       {target ? (
@@ -194,7 +198,8 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
               hitSlop={10}
               accessibilityRole="button"
               accessibilityLabel={t('Close')}
-              style={[styles.close, { top: (Platform.OS === 'android' ? insets.top : 0) + 14 }]}
+              // top LEFT: the iPhone Duo keeps its clock and wifi pill down the right edge, right over a top-right ✕
+              style={[styles.close, { top: (Platform.OS === 'android' ? insets.top : 0) + 14, left: 14 + insets.left }]}
             >
               <Ionicons name="close" size={22} color="#1B1A17" />
             </Pressable>
@@ -364,7 +369,6 @@ const styles = StyleSheet.create({
   grabber: { position: 'absolute', top: 7, alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: 'rgba(0,0,0,0.25)' },
   close: {
     position: 'absolute',
-    right: 14,
     width: 38,
     height: 38,
     borderRadius: 19,

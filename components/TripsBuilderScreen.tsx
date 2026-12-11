@@ -9,7 +9,7 @@ import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from './SafeImage';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, FlatList, Modal, PanResponder, PermissionsAndroid, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -599,7 +599,17 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     }, [hasTopMap, peekH, sheetBottomGap])
   );
   // the trip page's header and map are always dark: white status bar text while it's on screen, in light mode too
-  // (Oliver 11 Dec, folded Duo: the clock was black on the dark header)
+  // (Oliver 11 Dec, folded Duo: the clock was black on the dark header). iPhone takes the status bar from the native
+  // screen (view-controller based), so it's set on this screen's options; Android uses expo-status-bar below.
+  const navigation = useNavigation();
+  useEffect(() => {
+    if (embedded) return;
+    try {
+      (navigation as { setOptions?: (o: object) => void }).setOptions?.({ statusBarStyle: hasTopMap ? 'light' : isDark ? 'light' : 'dark' });
+    } catch {
+      // not inside a native stack (web)
+    }
+  }, [navigation, hasTopMap, isDark, embedded]);
   const [screenFocused, setScreenFocused] = useState(false);
   useFocusEffect(
     useCallback(() => {

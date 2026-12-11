@@ -117,3 +117,24 @@ export function appleZoomFor(tileZoom: number, w: number, h: number, lat: number
   const fitPts = Math.max(40, Math.min(w, h * cosLat));
   return tileZoom + Math.log2(256 / fitPts);
 }
+
+/**
+ * Apple's map (SwiftUI Map) centres and fits its camera inside its own safe area, not the whole view. On the iPhone
+ * Duo the clock and wifi column down the right edge is safe area, so every fitted Apple map sat 70 to 90pt left of
+ * where we meant and a little too far out (Oliver 11 Dec: the plane under the flight board's buttons). Fit in the
+ * part MapKit really uses: the view less `safe` (the window's safe area where it overlaps the map, from
+ * useMapSafeArea), with the covers measured from that part, then convert to Apple's zoom.
+ */
+export function appleCameraForView(b: MapBounds, w: number, h: number, cover: CoverInsets, maxZoom: number, safe?: CoverInsets | null) {
+  const s = safe ?? { top: 0, right: 0, bottom: 0, left: 0 };
+  const W = Math.max(120, w - s.left - s.right);
+  const H = Math.max(120, h - s.top - s.bottom);
+  const c = {
+    top: Math.max(0, cover.top - s.top),
+    right: Math.max(0, cover.right - s.right),
+    bottom: Math.max(0, cover.bottom - s.bottom),
+    left: Math.max(0, cover.left - s.left),
+  };
+  const cam = cameraForView(b, W, H, c, maxZoom);
+  return { ...cam, zoom: appleZoomFor(cam.zoom, W, H, cam.coordinates.latitude) };
+}

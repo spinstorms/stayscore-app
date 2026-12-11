@@ -3,7 +3,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { t } from '../lib/i18n';
 import { boundsOf, type LatLng } from '../lib/roadTrip';
-import { appleZoomFor, cameraForView } from './map/types';
+import { appleCameraForView, cameraForView } from './map/types';
+import { useMapSafeArea } from './map/useMapSafeArea';
 import { useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
 import { useClearMapInset } from './map/useClearMapInset';
 import type { DirectionsMapProps } from './DirectionsMap.types';
@@ -26,6 +27,8 @@ export default function DirectionsMap({ from, to, line, destId, destBrand, destN
   const [size, setSize] = useState({ w: 0, h: 0 });
   // this map has nothing over its bottom edge: drop the inset a trip page or Explore may have left for its sheet
   useClearMapInset();
+  // Apple's map fits inside its safe area (the Duo's clock column overlaps this sheet's map on the right)
+  const { ref: frameRef, onLayout: measureFrame, safe, safeKey } = useMapSafeArea();
 
   const plates = useMemo<LogoPinItem[]>(
     () => [
@@ -38,27 +41,22 @@ export default function DirectionsMap({ from, to, line, destId, destBrand, destN
   const destIcon = icons[destId];
   const youIcon = icons['pill:you'];
 
-  const fitKey = `${line.length}|${line[0]?.lat}|${line[line.length - 1]?.lng}|${from?.lat}|${to.lat}|${size.w}x${size.h}|${coverTop}`;
+  const fitKey = `${line.length}|${line[0]?.lat}|${line[line.length - 1]?.lng}|${from?.lat}|${to.lat}|${size.w}x${size.h}|${coverTop}|${safeKey}`;
   const camera = useMemo(() => {
     const pts: LatLng[] = line.length ? [...line, to] : ([from, to].filter(Boolean) as LatLng[]);
     const b = boundsOf(pts);
     // a little room round the route, and never closer than a few streets
     const padLat = Math.max(0.0015, (b.maxLat - b.minLat) * 0.08);
     const padLng = Math.max(0.0015, (b.maxLng - b.minLng) * 0.08);
-    const cam = cameraForView(
-      { minLat: b.minLat - padLat, maxLat: b.maxLat + padLat, minLng: b.minLng - padLng, maxLng: b.maxLng + padLng },
-      size.w,
-      size.h,
-      // the logo plate sits above its point, so leave room at the top for it; the close button sits top right
-      { top: 64 + coverTop, right: 36, bottom: 30, left: 30 },
-      16,
-    );
-    // Apple Maps reads zoom differently from Google's tiles: convert for this map's real size
-    return IOS ? { ...cam, zoom: appleZoomFor(cam.zoom, size.w, size.h, cam.coordinates.latitude) } : cam;
+    const box = { minLat: b.minLat - padLat, maxLat: b.maxLat + padLat, minLng: b.minLng - padLng, maxLng: b.maxLng + padLng };
+    // the logo plate sits above its point, so leave room at the top for it (and the close button top left)
+    const cover = { top: 64 + coverTop, right: 30, bottom: 30, left: 30 };
+    // Apple Maps reads zoom differently from Google's tiles and fits inside its safe area: convert for its real size
+    return IOS ? appleCameraForView(box, size.w, size.h, cover, 16, safe) : cameraForView(box, size.w, size.h, cover, 16);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey]);
   // the native map is only made once we know its real size, so its first camera already fits the route
-  const ready = size.w > 0 && size.h > 0;
+  const ready = size.w > 0 && size.h > 0 && (!IOS || safe != null);
   const initialCamera = useRef(camera);
   const made = useRef(false);
   if (!made.current) initialCamera.current = camera;
@@ -84,8 +82,10 @@ export default function DirectionsMap({ from, to, line, destId, destBrand, destN
 
   return (
     <View
+      ref={frameRef}
       style={StyleSheet.absoluteFill}
       onLayout={(e) => {
+        measureFrame();
         const { width, height } = e.nativeEvent.layout;
         setSize((s) => (Math.abs(s.w - width) < 1 && Math.abs(s.h - height) < 1 ? s : { w: width, h: height }));
       }}

@@ -39,7 +39,8 @@ import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
 import { osmAround, weatherAround, type AroundWeather, type OsmPlace } from '../lib/aroundExtras';
 import { hasLeftAirport } from '../lib/nearby';
 import { terminalPoint } from '../lib/airportTerminals';
-import { appleZoomFor, cameraForView } from './map/types';
+import { appleCameraForView, cameraForView } from './map/types';
+import { useMapSafeArea } from './map/useMapSafeArea';
 import { useClearMapInset } from './map/useClearMapInset';
 
 /**
@@ -586,9 +587,11 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
   const [mapSize, setMapSize] = useState({ w: 0, h: 0 });
   // nothing covers this map's bottom edge for MapKit: drop the inset the trip page leaves for its sheet
   useClearMapInset();
+  // Apple's map centres inside its safe area: the Duo's clock column on the right pushed the plane under the buttons
+  const { ref: frameRef, onLayout: measureFrame, safe, safeKey } = useMapSafeArea();
   const chipRoom = stage === 'air' || stage === 'before' ? 58 : stage === 'landed' ? 52 : 0;
   const baseCamera = useMemo(() => {
-    if (!from || !to || !(mapSize.w > 0 && mapSize.h > 0)) return null;
+    if (!from || !to || !(mapSize.w > 0 && mapSize.h > 0) || (IOS && !safe)) return null;
     const W = mapSize.w;
     const H = mapSize.h;
     // the open part of the map: under the flight pill (and the landed pills), right of the control column, above the
@@ -613,8 +616,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
       let minLat = Math.min(...lats), maxLat = Math.max(...lats), minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
       if (maxLat - minLat < minSpan) { const m = (minLat + maxLat) / 2; minLat = m - minSpan / 2; maxLat = m + minSpan / 2; }
       if (maxLng - minLng < minSpan) { const m = (minLng + maxLng) / 2; minLng = m - minSpan / 2; maxLng = m + minSpan / 2; }
-      const cam = cameraForView({ minLat, maxLat, minLng, maxLng }, W, H, cover, maxZoom);
-      return IOS ? { ...cam, zoom: appleZoomFor(cam.zoom, W, H, cam.coordinates.latitude) } : cam;
+      const box = { minLat, maxLat, minLng, maxLng };
+      return IOS ? appleCameraForView(box, W, H, cover, maxZoom, safe) : cameraForView(box, W, H, cover, maxZoom);
     };
     if (showAirportMap && terminalAt) {
       // the terminal about 500 m across: close enough for Apple's 3D buildings and Google's indoor floor plans (17+)
@@ -638,7 +641,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
     }
     return fit([{ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng }, ...path.filter((_, k) => k % 6 === 0)], 9, 0.5);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [from, to, stage, follow, plane?.lat, plane?.lng, planeSeg, mapSize.w, mapSize.h, stripH, chipRoom, insets.top, insets.left, insets.right, stay?.id, showAirportMap, terminalAt?.lat, terminalAt?.lng]);
+  }, [from, to, stage, follow, plane?.lat, plane?.lng, planeSeg, mapSize.w, mapSize.h, stripH, chipRoom, insets.top, insets.left, insets.right, stay?.id, showAirportMap, terminalAt?.lat, terminalAt?.lng, safeKey]);
   const appleRef = useRef<React.ComponentRef<typeof AppleMaps.View>>(null);
   const googleRef = useRef<React.ComponentRef<typeof GoogleMaps.View>>(null);
   // + and − on the controls nudge the framing closer or further out; a new stage starts from the automatic framing
@@ -772,8 +775,10 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <View
+        ref={frameRef}
         style={[StyleSheet.absoluteFill, { backgroundColor: '#0B0A09' }]}
         onLayout={(e) => {
+          measureFrame();
           const { width, height } = e.nativeEvent.layout;
           setMapSize((m) => (Math.abs(m.w - width) < 1 && Math.abs(m.h - height) < 1 ? m : { w: width, h: height }));
         }}
@@ -1026,6 +1031,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
   const tripKey = tripCollections.map((t) => t.id + t.hotelIds.join(',')).join('|');
   // only while the board is actually showing (it stays mounted, empty, when you're not near a trip hotel)
   useClearMapInset(Boolean(data));
+  const { ref: frameRef, onLayout: measureFrame, safe } = useMapSafeArea();
   useEffect(() => {
     let on = true;
     (async () => {
@@ -1088,26 +1094,24 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
   const pts = [here, { lat: stay.lat, lng: stay.lng }, ...near];
   const W = mapSize.w || win.width;
   const Hm = mapSize.h || win.height;
-  const camTile = cameraForView(
-    { minLat: Math.min(...pts.map((p) => p.lat)), maxLat: Math.max(...pts.map((p) => p.lat)), minLng: Math.min(...pts.map((p) => p.lng)), maxLng: Math.max(...pts.map((p) => p.lng)) },
-    W,
-    Hm,
-    { top: insets.top + 104, left: insets.left + 74, right: insets.right + 20, bottom: Math.min(Hm * 0.6, (bandH || Hm * 0.35) + 10) },
-    15.5,
-  );
-  const cam = IOS ? { ...camTile, zoom: appleZoomFor(camTile.zoom, W, Hm, camTile.coordinates.latitude) } : camTile;
+  const aroundBox = { minLat: Math.min(...pts.map((p) => p.lat)), maxLat: Math.max(...pts.map((p) => p.lat)), minLng: Math.min(...pts.map((p) => p.lng)), maxLng: Math.max(...pts.map((p) => p.lng)) };
+  const aroundCover = { top: insets.top + 104, left: insets.left + 74, right: insets.right + 20, bottom: Math.min(Hm * 0.6, (bandH || Hm * 0.35) + 10) };
+  // Apple's map fits inside its safe area (the Duo's clock column), Google's uses the whole view
+  const cam = IOS ? appleCameraForView(aroundBox, W, Hm, aroundCover, 15.5, safe) : cameraForView(aroundBox, W, Hm, aroundCover, 15.5);
   const fromHotelKm = distKm(here, { lat: stay.lat, lng: stay.lng });
   const wide = win.width > win.height;
   return (
     <View style={StyleSheet.absoluteFill}>
       <View
+        ref={frameRef}
         style={[StyleSheet.absoluteFill, { backgroundColor: '#0B0A09' }]}
         onLayout={(e) => {
+          measureFrame();
           const { width, height } = e.nativeEvent.layout;
           setMapSize((m) => (Math.abs(m.w - width) < 1 && Math.abs(m.h - height) < 1 ? m : { w: width, h: height }));
         }}
       >
-        {!mapSize.w || !bandH ? null : IOS ? (
+        {!mapSize.w || !bandH || (IOS && !safe) ? null : IOS ? (
           <AppleMaps.View
             style={StyleSheet.absoluteFill}
             cameraPosition={cam}

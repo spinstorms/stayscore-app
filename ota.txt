@@ -410,3 +410,4 @@ Native extras: taxi card at full brightness, read aloud, Add to Calendar, trip r
 Duo fixes: maps fit their real size (directions, flight board, Around you, trip book), walk fallback, transit card, Directions on the hotel page, taxi card word breaks, bedside logo, smooth recap fade
 Map inset: full-frame maps hold the inset clear until they close, the trip page's own value comes back after
 Guest scores: no one review site counts for more than 40% (same as the website)
+Apple maps fit inside their safe area (Duo clock column), white status bar on the trip page, swipe closes directions, directions strings translated
