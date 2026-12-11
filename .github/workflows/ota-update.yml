@@ -10,6 +10,10 @@ on:
         description: "Include iOS (enabled by default)"
         type: boolean
         default: true
+# one update at a time; a newer push cancels an older run, so an older bundle can never land on top of a newer one
+concurrency:
+  group: ota-update
+  cancel-in-progress: true
 jobs:
   update:
     runs-on: ubuntu-latest
