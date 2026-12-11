@@ -2178,6 +2178,29 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       >
         <Text style={[styles.newTripBtnText, { color: sc.orange }]}>+ {t('New Trip')}</Text>
       </Pressable>
+      {/* Road trip planner: hotels for every night of a drive */}
+      <Pressable accessibilityRole="button"
+        accessibilityLabel={t('Road trip')}
+        onPress={() => {
+          lightImpact();
+          router.push('/road-trip' as never);
+        }}
+        style={[
+          styles.newTripBtn,
+          {
+            backgroundColor: floatingOverMap
+              ? isDark
+                ? 'rgba(234, 223, 207, 0.96)'
+                : 'rgba(251, 247, 242, 0.97)'
+              : sc.pillBg,
+            borderColor: sc.orange,
+          },
+          floatingOverMap && styles.floatingPillShadow,
+        ]}
+      >
+        <Ionicons name="car-sport" size={16} color={sc.orange} />
+        <Text style={[styles.newTripBtnText, { color: sc.orange }]}>{t('Road trip')}</Text>
+      </Pressable>
     </ScrollView>
   );
 
