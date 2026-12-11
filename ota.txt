@@ -472,3 +472,4 @@ iPad: packing list full width in three or four columns, trip map fits clear of t
 2026-12-12 Guide: open it from the ⋯ menu (iPhone), the toolbar (iPad) or More (Android) on every screen, not only Home's shortcut chips
 2026-12-12 (next build, no change on phones yet) Watch: readable Departs in, Taxi card for the demo trip, bedside clock without the repeated time, Near you on photos; permission texts say device instead of phone
 2026-12-12 Around you / taxi card / bedside clock on Android: Wikipedia refused Android's default okhttp user agent (403), so the board never filled; Android now names the app
+2026-12-11 23:52 Trip page: search bar and trip pills hide while the sheet is full (last pill peeked past the sheet on the folded Duo)

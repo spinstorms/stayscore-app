@@ -2611,10 +2611,12 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           <>
           {/* 2. Floating Top Overlay: Trip Selector Pills + Inline Map Search-to-Add */}
           <View
-            pointerEvents="box-none"
+            pointerEvents={sheetSnap === 'full' && !sidePanelW ? 'none' : 'box-none'}
             style={[
               styles.floatingTopStack,
-              { top: topStackY },
+              // the full sheet covers the search bar; the trip pills row is wider than the sheet, so its last pill peeked
+              // out at the sheet's edge (folded Duo, 11 Dec): hide the stack while the sheet is full
+              { top: topStackY, opacity: sheetSnap === 'full' && !sidePanelW ? 0 : 1 },
             ]}
             onLayout={(e) => {
               const b = Math.round(e.nativeEvent.layout.y + e.nativeEvent.layout.height);
