@@ -1,11 +1,11 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 11 Dec 2026, 18:39 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 11 Dec 2026, 19:46 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the exact code of the builds on your devices (iPhone TestFlight 1.3.1 (41), Android internal testing 1.3.0 (7), local builds of fe5be9e / 0574643). Items marked ✓ there are working already and must not be redone; only **new** items need the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**106 of 106 ready**
+**112 of 112 ready**
 
 | # | Feature | Platform | Code | Already built? |
 |---|---|---|---|---|
@@ -115,6 +115,12 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N106 | Home Screen quick actions (press and hold the icon): My trip, Around me, Search hotels, Rate Scout | iPhone | ✓ | **new** |
 | N107 | Scan a printed booking confirmation with the camera (VisionKit iOS 16+, Google document scanner on Android) | iPhone + Android | ✓ | **new** |
 | N108 | Plan together (SharePlay, iOS 15+): on a FaceTime call everyone sees the same trip live, hotels opened on one phone open on all, add hotels, a heart each. iPhone only | iPhone | ✓ | **new** |
+| N109 | Flight board widget (iPhone small/medium + Android): next or current flight with airline logo, codes and times, countdown, arc with the plane, status and the hotel logo with its StayOdds % | iPhone + Android | ✓ | **new** |
+| N110 | Airport map after landing: Airport map pill zooms to the arrival terminal; Google indoor floor plans, Apple 3D buildings | Both | ✓ | **new** |
+| N111 | Apple Watch taxi card and bedside clock, with a Taxi card complication | iPhone / Watch | ✓ | **new** |
+| N112 | Apple Wallet stay passes, signed by the wallet-pass Edge Function (key never in the app). iPhone only | iPhone | ✓ | **new** |
+| N113 | App Clip: a stayodds.com hotel link, QR code or NFC tag opens a small native hotel card; the full app opens hotel links too | iPhone | ✓ | **new** |
+| N114 | Restart crash fix: react-native-worklets patched so an over-the-air restart no longer crashes | Both | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

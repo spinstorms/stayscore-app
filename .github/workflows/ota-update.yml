@@ -54,7 +54,7 @@ jobs:
         run: |
           CUR=$(node -p "require('./app.json').expo.version")
           # every version still on phones: add the old one here each time app.json moves up (Oliver 10 Dec: new version every build)
-          for OLD in 1.3.3 1.3.2 1.3.1 1.3.0 1.2.0; do
+          for OLD in 1.3.4 1.3.3 1.3.2 1.3.1 1.3.0 1.2.0; do
             [ "$CUR" = "$OLD" ] && continue
             node -e "const f='app.json',j=require('./'+f);j.expo.version='$OLD';require('fs').writeFileSync(f,JSON.stringify(j,null,2)+'\n')"
             npx eas-cli@latest update --channel production --platform "$PLATFORM" --message "$(tail -1 ota.txt | cut -c22-) (for $OLD)" --non-interactive

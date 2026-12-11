@@ -2,7 +2,7 @@
   "expo": {
     "name": "StayOdds",
     "slug": "stayodds",
-    "version": "1.3.4",
+    "version": "1.3.5",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "stayodds",
@@ -11,6 +11,10 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.stayodds.app",
       "buildNumber": "3",
+      "associatedDomains": [
+        "applinks:stayodds.com",
+        "appclips:stayodds.com"
+      ],
       "entitlements": {
         "com.apple.security.application-groups": [
           "group.com.stayodds.app"
@@ -163,6 +167,19 @@
                     "com.apple.security.application-groups": [
                       "group.com.stayodds.app"
                     ]
+                  }
+                },
+                {
+                  "targetName": "StayOddsClip",
+                  "bundleIdentifier": "com.stayodds.app.Clip",
+                  "entitlements": {
+                    "com.apple.developer.associated-domains": [
+                      "appclips:stayodds.com"
+                    ],
+                    "com.apple.developer.parent-application-identifiers": [
+                      "28FL3NRRMJ.com.stayodds.app"
+                    ],
+                    "com.apple.developer.on-demand-install-capable": true
                   }
                 }
               ]

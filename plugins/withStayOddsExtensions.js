@@ -13,6 +13,9 @@ const WIDGET_BUNDLE_ID = 'com.stayodds.app.widgets';
 const WATCH_BUNDLE_ID = 'com.stayodds.app.watchkitapp';
 const WATCH_WIDGETS_BUNDLE_ID = 'com.stayodds.app.watchkitapp.widgets';
 const SHARE_BUNDLE_ID = 'com.stayodds.app.share';
+// App Clip (app 1.3.5): opens from stayodds.com hotel links, QR codes and NFC tags. Registered by Oliver with the
+// parent com.stayodds.app; its entitlements are in targets/clip/StayOddsClip.entitlements and app.json appExtensions.
+const CLIP_BUNDLE_ID = 'com.stayodds.app.Clip';
 // Watch face complications need their own App Store provisioning profile on EAS before they can be built.
 // Turn on once the profile for com.stayodds.app.watchkitapp.widgets is uploaded (and re-add it to app.json appExtensions).
 const INCLUDE_WATCH_COMPLICATIONS = true;
@@ -183,6 +186,36 @@ function withStayOddsIosFiles(config) {
 
       // 2c. Share extension (Share › StayOdds)
       copyDirRecursive(path.join(projectRoot, 'targets', 'share'), path.join(iosRoot, 'StayOddsShare'));
+
+      // 2d. App Clip (plain SwiftUI, no React Native): sources + an asset catalog with the app icon and the StayOdds mark
+      const clipDest = path.join(iosRoot, 'StayOddsClip');
+      copyDirRecursive(path.join(projectRoot, 'targets', 'clip'), clipDest);
+      const clipAssets = path.join(clipDest, 'Assets.xcassets');
+      const assetInfo = { info: { author: 'xcode', version: 1 } };
+      fs.mkdirSync(path.join(clipAssets, 'AppIcon.appiconset'), { recursive: true });
+      fs.writeFileSync(path.join(clipAssets, 'Contents.json'), JSON.stringify(assetInfo, null, 2));
+      const clipIcon = path.join(projectRoot, 'assets', 'images', 'icon.png');
+      if (fs.existsSync(clipIcon)) {
+        fs.copyFileSync(clipIcon, path.join(clipAssets, 'AppIcon.appiconset', 'AppIcon-1024.png'));
+      }
+      fs.writeFileSync(
+        path.join(clipAssets, 'AppIcon.appiconset', 'Contents.json'),
+        JSON.stringify(
+          { images: [{ filename: 'AppIcon-1024.png', idiom: 'universal', platform: 'ios', size: '1024x1024' }], ...assetInfo },
+          null,
+          2
+        )
+      );
+      const clipMarkDir = path.join(clipAssets, 'stayodds-logo-white.imageset');
+      fs.mkdirSync(clipMarkDir, { recursive: true });
+      const clipMark = path.join(projectRoot, 'assets', 'images', 'stayodds-logo-white.png');
+      if (fs.existsSync(clipMark)) {
+        fs.copyFileSync(clipMark, path.join(clipMarkDir, 'stayodds-logo-white.png'));
+      }
+      fs.writeFileSync(
+        path.join(clipMarkDir, 'Contents.json'),
+        JSON.stringify({ images: [{ filename: 'stayodds-logo-white.png', idiom: 'universal' }], ...assetInfo }, null, 2)
+      );
 
       // 3. Create minimal watchOS Assets.xcassets with 1024x1024 AppIcon so TestFlight validation passes
       const watchIconDir = path.join(watchDest, 'Assets.xcassets', 'AppIcon.appiconset');
@@ -438,6 +471,46 @@ function withStayOddsXcodeTargets(config) {
       });
     }
 
+    // 4. App Clip: an on-demand-install-capable app embedded in the main app at StayOdds.app/AppClips/
+    if (!xcodeProject.pbxTargetByName('StayOddsClip')) {
+      // 'application' adds the target and makes the main app depend on it; no embed phase is made for that type
+      const clipTarget = xcodeProject.addTarget('StayOddsClip', 'application', 'StayOddsClip', CLIP_BUNDLE_ID);
+      const nativeTargets = xcodeProject.pbxNativeTargetSection();
+      if (nativeTargets[clipTarget.uuid]) {
+        nativeTargets[clipTarget.uuid].productType = '"com.apple.product-type.application.on-demand-install-capable"';
+      }
+      const clipGroup = xcodeProject.addPbxGroup([], 'StayOddsClip', 'StayOddsClip');
+      xcodeProject.addToPbxGroup(clipGroup.uuid, xcodeProject.getFirstProject().firstProject.mainGroup);
+      xcodeProject.addBuildPhase(['StayOddsClip/StayOddsClipApp.swift'], 'PBXSourcesBuildPhase', 'Sources', clipTarget.uuid);
+      xcodeProject.addBuildPhase([], 'PBXFrameworksBuildPhase', 'Frameworks', clipTarget.uuid);
+      xcodeProject.addBuildPhase(['StayOddsClip/Assets.xcassets'], 'PBXResourcesBuildPhase', 'Resources', clipTarget.uuid);
+      // Embed App Clips: products directory (16) + $(CONTENTS_FOLDER_PATH)/AppClips, the same way the Watch app is
+      // embedded ('watch2_app' only picks dstSubfolderSpec 16 here)
+      xcodeProject.addBuildPhase(
+        ['StayOddsClip.app'],
+        'PBXCopyFilesBuildPhase',
+        'Embed App Clips',
+        mainTarget.uuid,
+        'watch2_app',
+        '"$(CONTENTS_FOLDER_PATH)/AppClips"'
+      );
+      configureTargetBuildSettings(xcodeProject, 'StayOddsClip', {
+        PRODUCT_BUNDLE_IDENTIFIER: `"${CLIP_BUNDLE_ID}"`,
+        INFOPLIST_FILE: '"StayOddsClip/Info.plist"',
+        CODE_SIGN_ENTITLEMENTS: '"StayOddsClip/StayOddsClip.entitlements"',
+        ASSETCATALOG_COMPILER_APPICON_NAME: 'AppIcon',
+        SDKROOT: 'iphoneos',
+        IPHONEOS_DEPLOYMENT_TARGET: '17.0',
+        SWIFT_VERSION: '5.0',
+        TARGETED_DEVICE_FAMILY: '"1,2"',
+        GENERATE_INFOPLIST_FILE: 'NO',
+        SKIP_INSTALL: 'YES',
+        LD_RUNPATH_SEARCH_PATHS: '"$(inherited) @executable_path/Frameworks"',
+        MARKETING_VERSION: marketingVersion,
+        CURRENT_PROJECT_VERSION: '1',
+      });
+    }
+
     return mod;
   });
 }
@@ -608,6 +681,7 @@ function withStayOddsAndroidWidgetManifest(config) {
         resource: '@xml/widget_drive_hotel_info',
         extraActions: [],
       },
+      { name: '.widgets.FlightBoardWidgetProvider', label: 'StayOdds Flight board', resource: '@xml/widget_flight_board_info', extraActions: [] },
     ];
 
     for (const r of receivers) {
