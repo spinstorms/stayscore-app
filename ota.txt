@@ -433,3 +433,4 @@ Fold: held like a book goes to the trip journal; the boards and bedside clock ar
 Duo: flight board, Around you, taxi card and bedside clock are tent-mode only; elsewhere a hint says to stand the phone up as a tent
 Fold posture: a book fold settles again (the settle timer read the stand-in posture), so the trip journal shows
 Wallet pass: soft peach with the hotel photo, the booking details you imported (confirmation QR, room, guests, total, booked via, hotel phone and address) and the taxi address
+2026-12-11 directions: route summary scrolls clear of the Start in Maps footer; arrival shown on the hotel's clock and named when it differs from the phone's

@@ -34006,5 +34006,18 @@
   "fa": "سرویس مکان‌ها شلوغ است. برای تلاش دوباره بزنید.",
   "zh-Hans": "地点服务繁忙，点按重试。",
   "ko": "장소 서비스가 혼잡해요. 탭해서 다시 시도하세요."
+ },
+ "{place} time": {
+  "es": "hora de {place}",
+  "pt-BR": "horário de {place}",
+  "fr": "heure de {place}",
+  "de": "Ortszeit {place}",
+  "it": "ora di {place}",
+  "ar": "بتوقيت {place}",
+  "ja": "{place}時間",
+  "id": "waktu {place}",
+  "fa": "به وقت {place}",
+  "zh-Hans": "{place}时间",
+  "ko": "{place} 시간"
  }
 }

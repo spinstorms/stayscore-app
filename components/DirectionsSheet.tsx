@@ -15,6 +15,7 @@ import { BrandPlate } from './BrandPlate';
 import DirectionsMap from './DirectionsMap';
 import { Image } from './SafeImage';
 import { brandLogoSource } from '../lib/widgetSync';
+import { airportTimeZone, deviceTimeZone, formatInZone, nearestAirport, zoneOffsetMinutes, zoneShortName } from '../lib/airports';
 
 const CORAL = '#E8501A';
 /** further than this and a road route makes no sense (another country, across the sea): we say so instead */
@@ -60,6 +61,9 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
   const win = useWindowDimensions();
   const [loc, setLoc] = useState<Loc>({ state: 'finding' });
   const [mode, setMode] = useState<TravelMode>('drive');
+  // the footer's real height, so the last line of the route can always scroll clear of it (Oliver 11 Dec: "24 mi ·
+  // Arrive 23:18" sat under Start in Maps)
+  const [footerH, setFooterH] = useState(0);
   const [routes, setRoutes] = useState<Partial<Record<TravelMode, RouteState>>>({});
   const key = target ? `${target.lat},${target.lng}` : '';
   const live = useRef(key);
@@ -134,6 +138,18 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
   const transitHere = canShowTransit();
 
   const arrive = route ? (route.arriveAt && route.arriveAt > Date.now() ? route.arriveAt : Date.now() + route.seconds * 1000) : null;
+  // the arrival time on the hotel's clock, named when it isn't the phone's (Oliver 11 Dec)
+  const destZone = target ? airportTimeZone(nearestAirport(target.lat, target.lng, 400)?.code) : null;
+  const arriveLabel = (() => {
+    if (!arrive) return '';
+    const here = deviceTimeZone();
+    const at = new Date(arrive);
+    if (destZone && zoneOffsetMinutes(destZone, at) !== zoneOffsetMinutes(here, at)) {
+      const time = formatInZone(at, destZone);
+      if (time) return t('Arrive {time}', { time: `${time} ${t('{place} time', { place: zoneShortName(destZone) })}` });
+    }
+    return t('Arrive {time}', { time: fmtClock(arrive) });
+  })();
 
   let status: React.ReactNode = null;
   if (loc.state === 'finding' || cur?.state === 'loading' || (from && !tooFar && !cur && !(mode === 'transit' && !transitHere))) {
@@ -208,7 +224,7 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
           <ScrollView
             style={{ flex: 1 }}
             contentInsetAdjustmentBehavior="never"
-            contentContainerStyle={[styles.body, wide && styles.bodyWide, { paddingBottom: 110 + insets.bottom }]}
+            contentContainerStyle={[styles.body, wide && styles.bodyWide, { paddingBottom: Math.max(110 + insets.bottom, footerH + 28) }]}
             showsVerticalScrollIndicator={false}
           >
             {/* where you're going: the hotel's own logo, or the place's photo */}
@@ -260,7 +276,7 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
                   {arrive ? (
                     <Text style={[styles.dist, { color: colors.inkSecondary }]}>
                       {route.meters ? '  ·  ' : ''}
-                      {t('Arrive {time}', { time: fmtClock(arrive) })}
+                      {arriveLabel}
                     </Text>
                   ) : null}
                 </View>
@@ -295,7 +311,10 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
           </ScrollView>
 
           {/* the small way out to real turn-by-turn (CarPlay, Android Auto, live traffic) */}
-          <View style={[styles.footer, { paddingBottom: Math.max(16, insets.bottom + 8), backgroundColor: colors.bgCanvas, borderTopColor: colors.borderSoft }]}>
+          <View
+            onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setFooterH((v) => (Math.abs(v - h) < 2 ? v : h)); }}
+            style={[styles.footer, { paddingBottom: Math.max(16, insets.bottom + 8), backgroundColor: colors.bgCanvas, borderTopColor: colors.borderSoft }]}
+          >
             <Pressable onPress={startInMaps} accessibilityRole="button" style={styles.startBtn}>
               <Ionicons name="navigate" size={18} color="#FFFFFF" />
               <Text style={styles.startText}>{t('Start in Maps')}</Text>
