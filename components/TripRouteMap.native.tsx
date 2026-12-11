@@ -305,8 +305,9 @@ export function TripRouteMap({
     // The Reykjavik EDITION's logo pin sat under the search bar on the folded Duo in landscape)
     const single = allPts.length === 1 && !journeys.length;
     if (fitView && mapSize.w > 0 && mapSize.h > 0 && !single) {
-      // the logo plate rises ~76 pt above its point and is ~140 pt wide: room for it on every side, the summary pill below
-      const cam = cameraForView(bounds, mapSize.w, mapSize.h, { top: 58 + (logoPins ? 70 : 0), bottom: 58, left: logoPins ? 74 : 24, right: logoPins ? 74 : 24 }, 12);
+      // the logo plate rises ~76 pt above its point and is ~140 pt wide: room for it on every side, the summary pill below,
+      // and the panels laid over the map (iPad Home: the flight and hotel panel covered the trip's pins, QA 12 Dec)
+      const cam = cameraForView(bounds, mapSize.w, mapSize.h, { top: 58 + (logoPins ? 70 : 0), bottom: 58, left: logoPins ? 74 : 24, right: (logoPins ? 74 : 24) + (mapSize.w > coverRight + 200 ? coverRight : 0) }, 12);
       return IOS ? { ...cam, zoom: appleZoomFor(cam.zoom, mapSize.w, mapSize.h, cam.coordinates.latitude) } : cam;
     }
     const base = single ? { coordinates: { latitude: allPts[0].lat, longitude: allPts[0].lng }, zoom: 11 } : cameraFor(bounds);

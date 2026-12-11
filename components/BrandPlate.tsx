@@ -9,6 +9,12 @@ import { Image } from './SafeImage';
  * Logos are bundled, so no data is used; a hotel's own logo also has a sharp copy on stayodds.com, fetched once and
  * kept in the disk cache, drawn over the bundled one.
  */
+/** One-colour logos drawn so pale they vanish on the white plate (QA 12 Dec, iPad): shown in a deeper shade of their own colour. */
+const FAINT_LOGO_TINT: Record<string, string> = {
+  'jabulani-safari': '#5E5244',
+  'kokkini-porta-rossa': '#A3242F',
+};
+
 export function BrandPlate({ brand, hotelId, height = 14, maxWidth = 80, style, bare = false }: { brand?: string | null; hotelId?: string | null; height?: number; maxWidth?: number; style?: StyleProp<ViewStyle>; bare?: boolean }) {
   const src = brandLogoSource(brand, hotelId);
   if (!src) return null;
@@ -20,7 +26,8 @@ export function BrandPlate({ brand, hotelId, height = 14, maxWidth = 80, style, 
   } catch {
     // keep maxWidth
   }
-  const img = <Image source={src} placeholder={hotelLogoPlaceholder(hotelId)} placeholderContentFit="contain" style={{ width: w, height }} contentFit="contain" contentPosition={bare ? 'left' : 'center'} cachePolicy="memory-disk" transition={0} />;
+  const tint = hotelId ? FAINT_LOGO_TINT[hotelId] : undefined;
+  const img = <Image source={src} tintColor={tint} placeholder={hotelLogoPlaceholder(hotelId)} placeholderContentFit="contain" style={{ width: w, height }} contentFit="contain" contentPosition={bare ? 'left' : 'center'} cachePolicy="memory-disk" transition={0} />;
   if (bare) return <View style={style}>{img}</View>;
   return (
     <View

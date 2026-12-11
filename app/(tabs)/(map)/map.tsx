@@ -16,6 +16,7 @@ import { NativeHotelMap, nativeMapAvailable } from '../../../components/map/Nati
 import type { MapBounds, MapCameraState, MapPlace, MapStyleMode, NativeHotelMapHandle } from '../../../components/map/types';
 import type { NearPlace } from '../../../lib/aroundYou';
 import { directionsToPlace } from '../../../lib/directionsSheet';
+import { useScreenStatusBar } from '../../../lib/useScreenStatusBar';
 import { withRailShortcuts } from '../../../components/RailShortcuts';
 import { ShortlistModal } from '../../../components/ShortlistModal';
 import { openExternalUrl } from '../../../lib/api';
@@ -113,6 +114,8 @@ export function WorldMapScreen() {
   const androidBarSpace = useAndroidBarSpace();
   const { isSplitScreen, width: winW, height: winH } = useAdaptiveLayout();
   const { isTabletop } = useFoldablePosture();
+  // the map is always dark (satellite or night): white clock and battery on iPhone and iPad
+  useScreenStatusBar('light');
   // Half-folded (tent or laptop pose) opens map-first: no panels or text, just the pins. Tap the pill for the split view.
   const [mapGlanceOff, setMapGlanceOff] = useState(false);
   useEffect(() => {
@@ -993,13 +996,21 @@ export function WorldMapScreen() {
     );
   };
 
+  // zoomed in by hand (QA 12 Dec: "World · 4,196 stays" over Bangkok, world hotels listed over Bali): the stays the map
+  // shows, best first; the header names the map area and counts them
+  const inViewHotels =
+    showSearchArea && pendingAreaBounds && !areaBounds
+      ? visibleHotels
+          .filter((h) => h.lat >= pendingAreaBounds.minLat && h.lat <= pendingAreaBounds.maxLat && h.lng >= pendingAreaBounds.minLng && h.lng <= pendingAreaBounds.maxLng)
+          .sort((a, b) => (scoreFor(b) ?? 0) - (scoreFor(a) ?? 0))
+      : null;
   const renderStaysList = (maxHeight?: number) => (
     <ScrollView
       style={maxHeight ? { maxHeight } : { flex: 1 }}
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.staysListContent}
     >
-      {visibleHotels.slice(0, 60).map((hotel) => {
+      {(inViewHotels ?? visibleHotels).slice(0, 60).map((hotel) => {
         const active = selectedHotel?.id === hotel.id;
         const saved = shortlistSet.has(hotel.id);
         const isOurs = isVisitedProperty(hotel);
@@ -1042,11 +1053,7 @@ export function WorldMapScreen() {
   // The part of the map our own panels cover, so "Map of Bali", hotel taps and trip fits land in the open part
   // (Oliver, 6 Dec 2026: Bali sat under the side panel). iPad / open Duo: the side panel on the left;
   // phones: the stays sheet at the bottom (or the left dock in landscape); always the top bar and the right rail.
-  // zoomed in by hand (QA 12 Dec: "World · 4,196 stays" over Bangkok): name the map area and count the stays in it
-  const inView =
-    showSearchArea && pendingAreaBounds && !areaBounds
-      ? visibleHotels.filter((h) => h.lat >= pendingAreaBounds.minLat && h.lat <= pendingAreaBounds.maxLat && h.lng >= pendingAreaBounds.minLng && h.lng <= pendingAreaBounds.maxLng).length
-      : null;
+  const inView = inViewHotels ? inViewHotels.length : null;
   const headLabel = inView !== null ? t('This map area') : t(viewport.label);
   const headCount = inView ?? visibleHotels.length;
   const aroundSide = isSplitScreen || shortLandscape;

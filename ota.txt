@@ -464,3 +464,4 @@ Around your hotel loads cafes and restaurants again (all map servers at once, Ph
 2026-12-11 trip map: airport and flight labels under the search bar or the phone's right-hand column are hidden
 2026-12-11 trip page: the sheet is solid at every height, stays under the search bar and pills on iPad, and a quick flick moves it one stop; My trips dims the whole screen
 2026-12-11 around you board: the place cards share the full width (iPad landscape)
+iPad: packing list full width in three or four columns, trip map fits clear of the flight panel, Top StayOdds and half cards reach the right edge, pale logos deepened, Guide chips on iPad Home; Map tab lists the stays in view with a white status bar; Home status bar only on Home

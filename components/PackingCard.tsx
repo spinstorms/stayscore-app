@@ -39,7 +39,10 @@ export function PackingCard({
   side,
   fallback,
   gap = 16,
+  wide = false,
 }: {
+  /** big screens (iPad): the full width like the sections around it, not a 720 pt column */
+  wide?: boolean;
   trips: TripCollection[];
   hotels: Hotel[];
   dark?: boolean;
@@ -89,10 +92,12 @@ export function PackingCard({
   const photo = resolveHotelPhotoSource(first.hotel.id, first.hotel.thumbnail);
   const done = items.filter((i) => ticks.includes(i.id)).length;
   // a grid in a Duo pane (two columns) or an iPad-wide card (three): every item, grouped; phones keep the list
-  const cols = cardW >= 600 ? 3 : side && cardW >= 300 ? 2 : 1;
+  const cols = cardW >= 1000 ? 4 : cardW >= 600 ? 3 : side && cardW >= 300 ? 2 : 1;
   const grid = cols > 1;
   const shown = all || grid ? items : items.slice(0, FIRST_ROWS);
-  const cellW = grid ? Math.floor((cardW - 28 - (cols - 1) * 8) / cols) : 0;
+  // the card's 1 pt borders and the body's 14 pt padding come off first, and a point of slack, or the last cell wraps
+  // (QA 12 Dec, iPad: three-column cells laid out two to a row with an empty right third)
+  const cellW = grid ? Math.floor((cardW - 2 - 28 - (cols - 1) * 8 - 1) / cols) : 0;
   const groups = grid ? groupItems(shown) : [];
   const when = trip.demo
     ? t('DEMO TRIP')
@@ -116,7 +121,7 @@ export function PackingCard({
   const card = (
     <View
       onLayout={(e) => setCardW(Math.round(e.nativeEvent.layout.width))}
-      style={[s.card, side ? s.cardPane : null, { backgroundColor: dark ? '#1E1C1A' : '#FFFFFF', borderColor: dark ? '#332C26' : '#EADCCD' }]}
+      style={[s.card, side ? s.cardPane : wide ? { maxWidth: '100%' } : null, { backgroundColor: dark ? '#1E1C1A' : '#FFFFFF', borderColor: dark ? '#332C26' : '#EADCCD' }]}
     >
       <View style={[s.hero, grid && { height: 132 }]}>
         {photo ? <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={150} /> : null}

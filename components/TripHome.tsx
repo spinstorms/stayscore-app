@@ -4,7 +4,7 @@ import { useFlightSoon } from '../lib/tips';
 import { fmtNum, currentMonthName } from '../lib/format';
 import { useRailInsets, useFoldablePosture } from '../lib/layout';
 import { Ionicons } from '@expo/vector-icons';
-import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
+import { useIsFocused, useLocalSearchParams, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image as ExpoImage } from './SafeImage';
@@ -44,6 +44,7 @@ import { openWhatsNew, WelcomeTour } from './WelcomeTour';
 import { openFeedback, openSuggestHotel } from './SupportModals';
 import { FeatureTip } from './FeatureTip';
 import { GuideSheet, openGuide } from './GuideSheet';
+import { useScreenStatusBar } from '../lib/useScreenStatusBar';
 import { AskHomeCard } from './AskHomeCard';
 import { AskStayOdds } from './AskStayOdds';
 import { RateScoutHomeCard, RateScoutTile } from './RateScoutHomeCard';
@@ -207,7 +208,13 @@ function RotatingTopBanner({
 export function TripHome() {
   const router = useRouter();
   const focused = useIsFocused();
+  // the status bar only while Home itself is on screen: with native tabs Home stayed "focused" under the Trips tab,
+  // so its dark status bar beat the trip page's light one on the black globe (QA 12 Dec, iPad light mode)
+  const pathname = usePathname();
+  const homeOnScreen = focused && (pathname === '/' || pathname === '' || pathname === '/index');
   const { colors, isDark } = useThemeColors();
+  // and natively, which is what iOS reads with native tabs (lib/useScreenStatusBar.ts)
+  useScreenStatusBar(isDark ? 'light' : 'dark');
   const [langOpen, setLangOpen] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
   const look = useAppearanceMode();
@@ -668,7 +675,7 @@ export function TripHome() {
           </View>
         </View>
       </Modal>
-      {focused ? <StatusBar style={isDark ? 'light' : 'dark'} /> : null}
+      {homeOnScreen ? <StatusBar style={isDark ? 'light' : 'dark'} /> : null}
 
       {/* Clean Airy Header (no giant hero banner squeezing the page down) */}
       <View
@@ -898,7 +905,7 @@ export function TripHome() {
                 fallback={<RateScoutHomeCard hotels={hotels} trips={tripCollections} recentIds={recentViewIds} active={focused} onOpenHotel={open} side={<AskHomeCard onAsk={openAsk} />} />}
               />
             ) : (
-              <PackingCard trips={tripCollections} hotels={hotels} dark={isDark} />
+              <PackingCard trips={tripCollections} hotels={hotels} dark={isDark} wide={bigTablet} />
             )}
             {/* Collections (overwater villas, safari lodges, ski…): every Home, one slim row (Oliver 6 Dec) */}
             {/* Rate Scout sits under the scores (Oliver, 9 Dec: the scores come first on Home), VIP perks first */}
@@ -910,7 +917,9 @@ export function TripHome() {
               horizontal
               showsHorizontalScrollIndicator={false}
               // iPad (S1) keeps Home calm: the sidebar and tiles cover these
-              style={{ marginTop: 18, marginBottom: 18, flexGrow: 0, display: bigTablet ? 'none' : 'flex' }}
+              // iPad (S1) keeps Home calm: the sidebar and tiles cover most of these, but not the Guide, What's new,
+              // Suggest or Feedback, so those stay (QA 12 Dec: no way to open the Guide on a big iPad)
+              style={{ marginTop: 18, marginBottom: 18, flexGrow: 0 }}
               contentContainerStyle={{ gap: 8, paddingRight: 8 }}
             >
               {[
@@ -1024,7 +1033,7 @@ export function TripHome() {
                   photo: require('../assets/images/hero/thumb-seychelles.jpg'),
                   onPress: () => router.push(routes.map() as never),
                 },
-              ].map((item) => (
+              ].filter((item) => !bigTablet || ['whatsnew', 'suggest', 'feedback', 'guide'].includes(item.key)).map((item) => (
                 <Pressable
                   key={item.key}
                   onPress={() => {
@@ -1083,7 +1092,9 @@ export function TripHome() {
                         key={h.id}
                         onPress={() => open(h)}
                         style={{
-                          width: width >= 1024 ? '23.8%' : '48.5%',
+                          // grow to fill the row: fixed percentages plus the 12 pt gaps left a 45 pt right margin on iPad (QA 12 Dec)
+                          flexGrow: 1,
+                          flexBasis: width >= 1024 ? '22%' : '45%',
                           height: 164,
                           borderRadius: 20,
                           overflow: 'hidden',
@@ -1757,7 +1768,8 @@ const styles = StyleSheet.create({
     padding: 10,
     marginBottom: 10,
   },
-  cardHalf: { width: '48.5%', marginBottom: 0 },
+  // two halves that meet the right edge whatever the gap (48.5% each fell 23 pt short on iPad, QA 12 Dec)
+  cardHalf: { flexGrow: 1, flexBasis: '45%', minWidth: 0, marginBottom: 0 },
   cardThird: { flexBasis: 220, flexGrow: 1 },
   cardImg: { width: 76, height: 76, borderRadius: 10, backgroundColor: '#2A2724' },
   cardName: { fontSize: 15.5, fontFamily: Fonts.serifBold, fontWeight: '700', color: Colors.inkPrimary },
