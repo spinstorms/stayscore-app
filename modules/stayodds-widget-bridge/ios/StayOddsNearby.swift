@@ -88,7 +88,10 @@ final class StayOddsNearby: NSObject, CLLocationManagerDelegate, UNUserNotificat
   }
 
   /// Saves the fences and watches them (needs "Always"); iOS allows 20 regions, nearby hotels use the rest.
-  func setTripFences(_ fences: [[String: Any]]) {
+  func setTripFences(_ raw: [[String: Any]]) {
+    // UserDefaults aborts the app on NSNull or any non property-list value (1.3.6 launch crash, 11 Dec): keep only
+    // strings and numbers
+    let fences: [[String: Any]] = raw.map { f in f.filter { $0.value is String || $0.value is NSNumber } }
     defaults?.set(fences, forKey: "stayodds_trip_fences")
     for region in manager.monitoredRegions where region.identifier.hasPrefix("trip_") {
       manager.stopMonitoring(for: region)

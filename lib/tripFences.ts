@@ -64,7 +64,7 @@ export async function syncTripFences(hotels: Hotel[], trips: { id: string; hotel
         lat: ap.lat,
         lng: ap.lng,
         radius: 4000,
-        hotel: stay?.name ?? null,
+        ...(stay?.name ? { hotel: stay.name } : {}),
         title: `Welcome to ${place}`,
         body: stay ? `Tap for directions to ${stay.name}.` : 'Your trip is in StayOdds.',
         url: stay ? (Platform.OS === 'ios' ? `http://maps.apple.com/?daddr=${stay.lat},${stay.lng}` : `https://www.google.com/maps/dir/?api=1&destination=${stay.lat},${stay.lng}`) : 'stayodds://trips',
@@ -84,8 +84,12 @@ export async function syncTripFences(hotels: Hotel[], trips: { id: string; hotel
       }
     }
   }
+  // iOS saves these in UserDefaults, which aborts the whole app on a null (NSNull) or any non plist value
+  // (1.3.6 crashed at launch, 11 Dec): keep only strings and finite numbers
+  const clean = (list: Record<string, unknown>[]) =>
+    list.slice(0, 4).map((f) => Object.fromEntries(Object.entries(f).filter(([, v]) => typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v)))));
   try {
-    await b.setTripFences(fences.slice(0, 4));
+    await b.setTripFences(clean(fences));
   } catch {
     return;
   }
@@ -100,7 +104,7 @@ export async function syncTripFences(hotels: Hotel[], trips: { id: string; hotel
     "StayOdds can tell when you've left the airport and reached your hotel, even with the app closed, so your Lock Screen card moves on and you get directions. Your location stays on your phone.",
     [
       { text: 'Not now', style: 'cancel' },
-      { text: 'Continue', onPress: () => void b.requestAlwaysLocation?.().then(() => b.setTripFences?.(fences.slice(0, 4))).catch(() => undefined) },
+      { text: 'Continue', onPress: () => void b.requestAlwaysLocation?.().then(() => b.setTripFences?.(clean(fences))).catch(() => undefined) },
     ]
   );
 }
