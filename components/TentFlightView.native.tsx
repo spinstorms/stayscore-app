@@ -651,7 +651,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
           <Text style={{ color: '#1B1A17', fontSize: 14, fontWeight: '800' }}>{status.text}</Text>
         </View>
       </View>
-      <View style={{ position: 'absolute', top: insets.top + 10, right: insets.right + 10, backgroundColor: 'rgba(245,240,232,0.92)', borderRadius: 26, paddingVertical: 6, width: 52, alignItems: 'center', gap: 2 }}>
+      {/* top LEFT: the Duo keeps its clock and wifi pill on the right edge, which the controls kept running into (Oliver 11 Dec) */}
+      <View style={{ position: 'absolute', top: insets.top + 10, left: insets.left + 10, backgroundColor: 'rgba(245,240,232,0.92)', borderRadius: 26, paddingVertical: 6, width: 52, alignItems: 'center', gap: 2 }}>
         <Pressable onPress={toggleSat} hitSlop={6} accessibilityRole="button" accessibilityLabel={sat ? 'Show the standard map' : 'Show the satellite map'} style={styles.ctl}>
           <Ionicons name={sat ? 'map' : 'globe'} size={22} color="#1B1A17" />
         </Pressable>
@@ -826,7 +827,8 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel }: { onHide: ()
           <Text style={{ color: '#C2410C', fontSize: 15, fontWeight: '900' }}>{`${computeStayOdds(stay).greatStayOdds}%`}</Text>
         </Pressable>
       </View>
-      <View style={{ position: 'absolute', top: insets.top + 10, right: insets.right + 10, backgroundColor: 'rgba(245,240,232,0.92)', borderRadius: 26, paddingVertical: 6, width: 52, alignItems: 'center', gap: 2 }}>
+      {/* top LEFT: the Duo keeps its clock and wifi pill on the right edge, which the controls kept running into (Oliver 11 Dec) */}
+      <View style={{ position: 'absolute', top: insets.top + 10, left: insets.left + 10, backgroundColor: 'rgba(245,240,232,0.92)', borderRadius: 26, paddingVertical: 6, width: 52, alignItems: 'center', gap: 2 }}>
         <Pressable onPress={toggleSat} hitSlop={6} accessibilityRole="button" accessibilityLabel={sat ? 'Show the standard map' : 'Show the satellite map'} style={styles.ctl}>
           <Ionicons name={sat ? 'map' : 'globe'} size={22} color="#1B1A17" />
         </Pressable>

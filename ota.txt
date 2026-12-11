@@ -389,3 +389,4 @@ Flight number example varies by airline
 2026-12-11T14:28:07Z flight board stacked low and short like Flighty with a slim flight line; baggage belt highlighted after landing; Around you adds weather, sunset, OpenStreetMap sights, food and drink with open now
 2026-12-11T14:41:31Z flight board map: whole route framed above the strip (Apple Maps zoom allowance)
 2026-12-11T15:10:02Z board fade: one real gradient, no visible lines
+2026-12-11T16:04:37Z flight board and Around you: controls top left, clear of the Duo's clock pill
