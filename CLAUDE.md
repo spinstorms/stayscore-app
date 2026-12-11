@@ -2,6 +2,11 @@ Read CLAUDE_HANDOVER.md (the START HERE block first) and AGENTS.md before doing 
 spinstorms/uncharted-itinerary-live (main): it lists what other sessions are working on right now. Claim your files there before
 you start, don't touch files another session has claimed, and release your line when you finish.
 
+BUILD ON THE MAC, NEVER IN THE CLOUD (Oliver's rule, repeated 11 Dec 2026 after Claude used 8 EAS cloud builds in one day):
+every native build is `npx eas-cli build --local --platform ios|android --profile production` on Oliver's Mac, then
+`npx eas-cli submit --path <file>`. Do NOT run the eas-build.yml GitHub workflow or `eas build` without --local; the
+cloud build allowance is limited and paid. If a local build is impossible, stop and ask Oliver first.
+
 THE ETHOS: ALWAYS BE MORE BEAUTIFUL. Every change should make StayOdds look better on every platform (iPhone, iPad,
 Duo / foldables, Android, widgets, Live Activities, Watch, website). Use real photos, never plain or stock-looking
 boxes. Wherever a hotel appears and it fits, show its brand logo (components/BrandPlate.tsx in the app,
