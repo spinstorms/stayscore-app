@@ -208,6 +208,23 @@ const fmtDist = (km: number) => {
  * along the cruise and down to the bottom-right, bright where you've been and dimmer ahead, with a small plane marker
  * riding on it. Drawn with overlapping rotated segments (there's no SVG in the app).
  */
+/**
+ * A smooth fade from clear to black, built from fine non-overlapping slices (no gradient package in the build). Ten
+ * stacked see-through strips showed as stripes (Oliver 11 Dec: "the gradient is all messed up"); 48 slices with an
+ * eased alpha can't be seen as steps.
+ */
+function Fade({ height, to = 1, color = '5,5,6' }: { height: number; to?: number; color?: string }) {
+  const n = 48;
+  const ease = (x: number) => x * x * (3 - 2 * x);
+  return (
+    <View pointerEvents="none" style={{ height }}>
+      {Array.from({ length: n }, (_, i) => (
+        <View key={i} style={{ height: height / n + 0.5, marginBottom: -0.5, backgroundColor: `rgba(${color},${(ease((i + 0.5) / n) * to).toFixed(3)})` }} />
+      ))}
+    </View>
+  );
+}
+
 function ProfileCurve({ progress, stage, h }: { progress: number; stage: 'before' | 'air' | 'landed'; h: number }) {
   const [w, setW] = useState(0);
   const smooth = (x: number) => x * x * (3 - 2 * x);
@@ -216,18 +233,22 @@ function ProfileCurve({ progress, stage, h }: { progress: number; stage: 'before
     const up = t < 0.28 ? smooth(t / 0.28) : t > 0.72 ? smooth((1 - t) / 0.28) : 1;
     return low - up * (low - top);
   };
-  const N = 140;
+  // Flighty's profile line: one thin smooth stroke, bright for the part flown and dim grey ahead. Built from short
+  // butt-ended pieces of solid colour (translucent rounded pieces overlapped into dots: "looks like a child drew it")
+  const N = 220;
   const segs = [];
   if (w > 0) {
     for (let i = 0; i < N; i++) {
       const t0 = i / N, t1 = (i + 1) / N;
       const x0 = t0 * w, x1 = t1 * w, y0 = y(t0), y1 = y(t1);
-      const len = Math.hypot(x1 - x0, y1 - y0) + 2;
+      const len = Math.hypot(x1 - x0, y1 - y0) + 0.8;
       const ang = (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI;
+      const flown = (t0 + t1) / 2 <= progress;
+      const th = flown ? 3 : 2;
       segs.push(
         <View
           key={i}
-          style={{ position: 'absolute', left: (x0 + x1) / 2 - len / 2, top: (y0 + y1) / 2 - 3, width: len, height: 6, borderRadius: 3, backgroundColor: t1 <= progress ? CORAL : 'rgba(232,80,26,0.42)', transform: [{ rotate: `${ang}deg` }] }}
+          style={{ position: 'absolute', left: (x0 + x1) / 2 - len / 2, top: (y0 + y1) / 2 - th / 2, width: len, height: th, backgroundColor: flown ? CORAL : '#4A4A4F', transform: [{ rotate: `${ang}deg` }] }}
         />
       );
     }
@@ -237,8 +258,8 @@ function ProfileCurve({ progress, stage, h }: { progress: number; stage: 'before
     <View style={{ height: h, width: '100%' }} onLayout={(e) => setW(e.nativeEvent.layout.width)} pointerEvents="none">
       {segs}
       {w > 0 && stage !== 'landed' ? (
-        <View style={{ position: 'absolute', left: t * w - 14, top: y(t) - 14, width: 28, height: 28, borderRadius: 14, backgroundColor: CORAL, alignItems: 'center', justifyContent: 'center', borderWidth: 2.5, borderColor: '#FFFFFF' }}>
-          <Ionicons name="airplane" size={14} color="#FFFFFF" />
+        <View style={{ position: 'absolute', left: t * w - 13, top: y(t) - 13, width: 26, height: 26, borderRadius: 13, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', shadowColor: CORAL, shadowOpacity: 0.8, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } }}>
+          <Ionicons name="airplane" size={15} color={CORAL} />
         </View>
       ) : null}
     </View>
@@ -454,13 +475,14 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
     const midLat = (from.lat + to.lat) / 2;
     const lngSpan = Math.max(0.5, Math.abs(from.lng - to.lng));
     const latSpan = Math.max(0.5, Math.abs(from.lat - to.lat) / Math.max(0.2, Math.cos((midLat * Math.PI) / 180)));
-    const mapH = win.height * 0.5;
-    const zLng = Math.log2((win.width * 0.55 * 360) / (256 * lngSpan));
-    const zLat = Math.log2((mapH * 0.7 * 360) / (256 * latSpan));
+    // the open map is the top ~45% (the panel and its fade take the rest): fit the route in it with room around
+    const mapH = win.height * 0.42;
+    const zLng = Math.log2((win.width * 0.6 * 360) / (256 * lngSpan));
+    const zLat = Math.log2((mapH * 0.75 * 360) / (256 * latSpan));
     const zoom = Math.max(1.5, Math.min(9, Math.min(zLng, zLat)));
     const degPerPt = (360 / (256 * Math.pow(2, zoom))) * Math.cos((midLat * Math.PI) / 180);
-    // route centre at about 28% down the screen
-    return { coordinates: { latitude: midLat - degPerPt * win.height * 0.22, longitude: (from.lng + to.lng) / 2 }, zoom };
+    // move the camera down so the route's centre sits about 24% from the top (screen centre is 50%)
+    return { coordinates: { latitude: Math.max(-70, Math.min(70, midLat - degPerPt * win.height * 0.26)), longitude: (from.lng + to.lng) / 2 }, zoom };
   }, [from, to, stage, follow, plane?.lat, plane?.lng, win.width, win.height]);
   const appleRef = useRef<React.ComponentRef<typeof AppleMaps.View>>(null);
   const googleRef = useRef<React.ComponentRef<typeof GoogleMaps.View>>(null);
@@ -587,10 +609,10 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
               colorScheme={'DARK' as never}
               markers={[]}
               annotations={[
-                ...(from ? [{ id: 'tent:from', coordinates: { latitude: from.lat, longitude: from.lng }, text: `${lt.departPlace ? `${lt.departPlace}  ` : ''}${leg.fromCode || ''}`, backgroundColor: '#15110F', textColor: '#FFFFFF' }] : []),
-                ...(to ? [{ id: 'tent:to', coordinates: { latitude: to.lat, longitude: to.lng }, text: `${lt.arrivePlace ? `${lt.arrivePlace}  ` : ''}${leg.toCode || ''}`, backgroundColor: CORAL, textColor: '#FFFFFF' }] : []),
+                ...(from ? [{ id: 'tent:from', coordinates: { latitude: from.lat, longitude: from.lng }, text: leg.fromCode || '', backgroundColor: '#15110F', textColor: '#FFFFFF' }] : []),
+                ...(to ? [{ id: 'tent:to', coordinates: { latitude: to.lat, longitude: to.lng }, text: leg.toCode || '', backgroundColor: CORAL, textColor: '#FFFFFF' }] : []),
                 ...(stay && logo ? [{ id: `logo:${stay.id}`, coordinates: { latitude: stay.lat, longitude: stay.lng }, text: '', icon: logo.ref, anchor: logo.anchor }] : []),
-                ...(plane && stage !== 'landed' ? [{ id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, text: `✈ ${code}`, backgroundColor: CORAL, textColor: '#FFFFFF' }] : []),
+                ...(plane && stage !== 'landed' ? [{ id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, text: '✈', backgroundColor: CORAL, textColor: '#FFFFFF' }] : []),
               ] as never}
               polylines={[
                 ...(aheadLine.length >= 2 ? [{ id: 'tent:ahead', coordinates: aheadLine, color: 'rgba(255,255,255,0.75)', width: 3, contourStyle: 'GEODESIC' as never }] : []),
@@ -647,9 +669,11 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
       {/* the band, as Flighty: a fade from the map into black, the curve edge to edge, the airport codes inside its ends
           with their times just under, the time left in the middle, and three facts along the bottom */}
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: bandH }} pointerEvents="box-none">
-        {Array.from({ length: 10 }, (_, i) => (
-          <View key={i} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${100 - i * 9}%` as `${number}%`, backgroundColor: 'rgba(8,8,8,0.13)' }} />
-        ))}
+        {/* Flighty: the map fades smoothly into a solid black panel, so nothing on the map shows behind the numbers */}
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -curveH * 0.9 }}>
+          <Fade height={curveH * 0.9 + curveH * 0.35} />
+        </View>
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: curveH * 0.35, bottom: 0, backgroundColor: 'rgb(5,5,6)' }} />
         <View style={{ position: 'absolute', left: 0, right: 0, top: 0 }}>
           <ProfileCurve progress={progress} stage={stage} h={curveH} />
         </View>
@@ -795,9 +819,10 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel }: { onHide: ()
         </Pressable>
       </View>
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 40, paddingBottom: insets.bottom + 10 }}>
-        {Array.from({ length: 10 }, (_, i) => (
-          <View key={i} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${100 - i * 9}%` as `${number}%`, backgroundColor: 'rgba(8,8,8,0.13)' }} />
-        ))}
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -60 }}>
+          <Fade height={100} />
+        </View>
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 40, bottom: 0, backgroundColor: 'rgb(5,5,6)' }} />
         <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '800', paddingHorizontal: Math.max(18, insets.left + 14), marginBottom: 8 }} numberOfLines={1}>
           {`Around you in ${stay.location || 'town'}`}
           <Text style={{ color: SUB, fontSize: 14, fontWeight: '600' }}>{`  ·  ${fmtKm(distKm(here, { lat: stay.lat, lng: stay.lng }))} from your hotel`}</Text>

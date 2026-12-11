@@ -4,7 +4,7 @@ import { AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { previewFlightBoard } from '../lib/flightBoard';
-import { demoLiveKind, DemoKind, demoNextStage, endDemoLive, onDemoLiveChange, SHOWCASE_ID, startDemoHotelLive, startDemoLive } from '../lib/demoTrip';
+import { demoFlightStageLabel, demoLiveKind, DemoKind, demoNextStage, endDemoLive, onDemoLiveChange, SHOWCASE_ID, startDemoHotelLive, startDemoLive } from '../lib/demoTrip';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { useStayOdds } from '../lib/store';
@@ -23,10 +23,14 @@ export function DemoControls({ compact = false }: { compact?: boolean }) {
   const { tripCollections, showExampleTrip, deleteTripCollection } = useStayOdds();
   const demoTrip = tripCollections.find((c) => c.id === SHOWCASE_ID);
   const [liveKind, setLiveKind] = useState<DemoKind | null>(null);
+  const [stage, setStage] = useState<string | null>(null);
   const live = liveKind === 'flight';
   const hotelLive = liveKind === 'hotel';
   useEffect(() => {
-    const check = () => demoLiveKind().then(setLiveKind).catch(() => setLiveKind(null));
+    const check = () => {
+      demoLiveKind().then(setLiveKind).catch(() => setLiveKind(null));
+      demoFlightStageLabel().then(setStage).catch(() => setStage(null));
+    };
     check();
     const off = onDemoLiveChange(check);
     const sub = AppState.addEventListener('change', (s) => s === 'active' && check());
@@ -85,14 +89,12 @@ export function DemoControls({ compact = false }: { compact?: boolean }) {
       <View style={styles.row}>
         <Text style={[styles.rowLabel, { color: colors.inkPrimary }]} numberOfLines={1}>
           {t('Demo flight')}
-          {live ? ` · ${t('live now')}` : ''}
+          {live ? ` · ${stage ? t(stage) : t('live now')}` : ''}
         </Text>
         {live ? (
           <View style={styles.btnPair}>
-            {Platform.OS === 'ios' ? (
-              // N84: step the Lock Screen card and the Dynamic Island through every stage of the journey
-              <Btn label={t('Next stage')} icon="play-skip-forward" solid onPress={() => void demoNextStage()} />
-            ) : null}
+            {/* N84: step the Lock Screen card, the Dynamic Island and the tent board through every stage */}
+            <Btn label={t('Next stage')} icon="play-skip-forward" solid onPress={() => void demoNextStage()} />
             <Btn label={t('Stop')} icon="stop-circle-outline" onPress={() => void endDemoLive()} />
           </View>
         ) : (

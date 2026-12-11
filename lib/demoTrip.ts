@@ -176,7 +176,6 @@ const DEMO_STAGES = ['air', 'landed', 'before', 'boarding', 'delayed'] as const;
  * in the air, landed (belt 7), three hours before, boarding (gate B32), delayed 45 minutes, then round again.
  */
 export async function demoNextStage(): Promise<string | null> {
-  if (Platform.OS !== 'ios') return null;
   const i = (Number((await AsyncStorage.getItem(DEMO_STAGE_KEY)) || '0') + 1) % DEMO_STAGES.length;
   const stage = DEMO_STAGES[i];
   const now = Date.now();
@@ -187,8 +186,9 @@ export async function demoNextStage(): Promise<string | null> {
   if (stage === 'before') Object.assign(p, { phase: 'before', departAtMs: now + 178 * min, arriveAtMs: now + 178 * min + 685 * min, targetTimestampMs: now + 178 * min + 685 * min });
   if (stage === 'boarding') Object.assign(p, { phase: 'boarding', gate: 'B32', departAtMs: now + 25 * min, arriveAtMs: now + 25 * min + 685 * min, targetTimestampMs: now + 25 * min + 685 * min });
   if (stage === 'delayed') Object.assign(p, { phase: 'before', delayMinutes: 45, departNew: '22:20', arriveNew: '15:45', departAtMs: now + 65 * min, arriveAtMs: now + 65 * min + 685 * min, targetTimestampMs: now + 65 * min + 685 * min });
-  const ok = await updateLiveActivityState(p);
-  if (!ok) return null;
+  // the in-app demo (tent board, flip clock) moves on even when the Lock Screen card can't be updated (card swiped
+  // away, Android, simulator), so every stage can be tested in the app (Oliver 11 Dec)
+  if (Platform.OS === 'ios') await updateLiveActivityState(p).catch(() => false);
   await AsyncStorage.setItem(DEMO_STAGE_KEY, String(i)).catch(() => undefined);
   await saveDemoFlightState({
     stage,
@@ -254,6 +254,13 @@ const DEMO_FLIGHT_STATE_KEY = 'stayodds_demo_flight_state_v1';
 async function saveDemoFlightState(st: DemoFlightState) {
   await AsyncStorage.setItem(DEMO_FLIGHT_STATE_KEY, JSON.stringify(st)).catch(() => undefined);
 }
+/** the demo flight's current stage, for the Demo card ("live now · Landed") */
+export async function demoFlightStageLabel(): Promise<string | null> {
+  const st = await demoFlightState();
+  if (!st) return null;
+  return { air: 'In the air', landed: 'Landed', before: '3 h before', boarding: 'Boarding', delayed: 'Delayed' }[st.stage] ?? null;
+}
+
 export async function demoFlightState(): Promise<DemoFlightState | null> {
   if ((await demoLiveKind()) !== 'flight') return null;
   try {
