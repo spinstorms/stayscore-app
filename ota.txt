@@ -467,3 +467,4 @@ Around your hotel loads cafes and restaurants again (all map servers at once, Ph
 iPad: packing list full width in three or four columns, trip map fits clear of the flight panel, Top StayOdds and half cards reach the right edge, pale logos deepened, Guide chips on iPad Home; Map tab lists the stays in view with a white status bar; Home status bar only on Home
 2026-12-12 Hotel page: the brand's logo sits on the big photo, and on iPad the photo strip fills the width
 2026-12-12 Trip recap on iPad: the card fills the sheet, and route pins move their logos aside so none sit on another
+2026-12-12 Road trip on an upright iPad: a deeper road photo banner

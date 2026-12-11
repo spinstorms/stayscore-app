@@ -426,7 +426,8 @@ export default function RoadTripPlanner() {
   );
 
   const hero = (tall: boolean) => (
-    <View style={[styles.hero, tall ? StyleSheet.absoluteFill : { height: 170 }]}>
+    // a phone keeps the 170 pt banner; an upright iPad gets a deeper one (the 1600 px road photo across ~1000 pt)
+    <View style={[styles.hero, tall ? StyleSheet.absoluteFill : { height: width >= 700 ? Math.round(Math.min(340, width * 0.32)) : 170 }]}>
       <Image source={heroRoad.src} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
       <SmoothShade stops={[[0, 0.1], [0.35, 0], [0.5, 0], [1, 0.8]]} />
       <View style={styles.heroText}>
