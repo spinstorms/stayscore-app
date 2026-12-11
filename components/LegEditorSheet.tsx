@@ -13,6 +13,7 @@ import { openExternalUrl } from '../lib/api';
 import { t } from '../lib/i18n';
 import { TRANSPORT_MODES, type TransportLeg, type TransportMode } from '../lib/tripExport';
 import FlightTimesStrip from './FlightTimesStrip';
+import { FlightWalletButton } from './WalletPassButton';
 
 export interface LegForm {
   mode: TransportMode;
@@ -596,6 +597,8 @@ export default function LegEditorSheet({
                 />
               </View>
             ) : null}
+            {/* a saved flight's details in Apple Wallet (never a boarding pass) */}
+            {!seed.isNew && f.mode === 'flight' ? <FlightWalletButton leg={formToLeg(f, base, homeZone, costToUsd)} /> : null}
           </ScrollView>
 
           <View style={{ flexDirection: 'row', gap: 8 }}>

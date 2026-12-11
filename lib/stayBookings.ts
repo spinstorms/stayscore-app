@@ -20,6 +20,9 @@ export interface StayBooking {
   bookedVia?: string;
   hotelPhone?: string;
   hotelAddress?: string;
+  /** what the traveller typed in "What did you pay?" (when the confirmation had no total) */
+  paidAmount?: number;
+  paidCurrency?: string;
   savedAt: number;
 }
 
@@ -70,4 +73,26 @@ export async function rememberStayBookings(items: ImportedItem[]): Promise<void>
 export async function stayBookingFor(hotelId: string, checkIn?: string | null): Promise<StayBooking | null> {
   const all = await readAll();
   return all[keyOf(hotelId, checkIn || undefined)] || all[keyOf(hotelId)] || null;
+}
+
+/**
+ * "What did you pay?" for a stay (Wallet button sheet): kept with the stay's booking details. An amount of 0 or less
+ * removes it. Never throws.
+ */
+export async function setStayPaid(hotelId: string, checkIn: string | undefined, checkOut: string | undefined, amount: number, currency: string): Promise<void> {
+  try {
+    const all = await readAll();
+    const k = keyOf(hotelId, checkIn);
+    const prev: StayBooking = all[k] || { hotelId, checkIn, checkOut, savedAt: Date.now() };
+    const next: StayBooking = { ...prev, savedAt: Date.now() };
+    if (amount > 0 && /^[A-Z]{3}$/.test(currency)) {
+      next.paidAmount = Math.round(amount * 100) / 100;
+      next.paidCurrency = currency;
+    } else {
+      delete next.paidAmount;
+      delete next.paidCurrency;
+    }
+    all[k] = next;
+    await AsyncStorage.setItem(KEY, JSON.stringify(all));
+  } catch {}
 }

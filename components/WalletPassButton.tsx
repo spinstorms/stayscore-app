@@ -3,7 +3,10 @@ import { AccessibilityInfo, ActivityIndicator, Platform, Pressable, View, type S
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { Text } from '../lib/TText';
-import { addStayToWallet, canAddWalletPasses, stayHasDates, walletPassesSupported, type WalletStay } from '../lib/walletPass';
+import { useLoyaltyStatuses } from '../lib/loyalty';
+import { addFlightToWallet, addStayToWallet, canAddWalletPasses, flightCanBePass, stayHasDates, stayLoyalty, walletPassesSupported, type WalletResult, type WalletStay } from '../lib/walletPass';
+import { baseHotelId, type TransportLeg } from '../lib/tripExport';
+import { HotelStatusSheet } from './HotelStatusSheet';
 
 /**
  * "Add to Apple Wallet" for a booked stay (build 1.3.5+), in the style of Apple's badge: black, the Wallet glyph,
@@ -23,6 +26,21 @@ export function WalletPassButton({
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const dated = stayHasDates(stay.checkIn, stay.checkOut);
+  // the hotel's loyalty programme: "Add your status", or "About 23,400 Bonvoy points with your Titanium Elite status"
+  const statuses = useLoyaltyStatuses();
+  const [sheet, setSheet] = useState(false);
+  const [info, setInfo] = useState<Awaited<ReturnType<typeof stayLoyalty>> | null>(null);
+  useEffect(() => {
+    if (!can || !dated || sheet) return;
+    let live = true;
+    void stayLoyalty(stay)
+      .then((v) => live && setInfo(v))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [can, dated, sheet, statuses, stay.hotel.id, stay.checkIn, stay.checkOut]);
 
   useEffect(() => {
     let live = true;
@@ -104,6 +122,39 @@ export function WalletPassButton({
           {note}
         </Text>
       ) : null}
+      {info?.programme ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            lightImpact();
+            setSheet(true);
+          }}
+          hitSlop={6}
+          style={{ maxWidth: 320 }}
+        >
+          <Text style={{ fontSize: 12.5, color: '#8E8E93' }} numberOfLines={2}>
+            {info.estimate
+              ? info.estimate.tier
+                ? t('About {n} {points} with your {tier} status', { n: info.estimate.points.toLocaleString('en-GB'), points: info.estimate.pointsName, tier: info.estimate.tier })
+                : t('About {n} {points} for this stay', { n: info.estimate.points.toLocaleString('en-GB'), points: info.estimate.pointsName })
+              : info.status
+              ? [info.programme.name, info.status.tier].filter(Boolean).join(' · ')
+              : null}
+            {info.estimate || info.status ? '  ' : ''}
+            <Text style={{ fontSize: 12.5, color: '#C2410C', fontWeight: '700' }}>
+              {!info.status ? t('Add your {programme} status', { programme: info.programme.name }) : !info.price ? t('What did you pay?') : t('Edit')}
+            </Text>
+          </Text>
+        </Pressable>
+      ) : null}
+      {sheet ? (
+        <HotelStatusSheet
+          visible={sheet}
+          onClose={() => setSheet(false)}
+          only={info?.programme?.id}
+          stay={{ hotelId: baseHotelId(stay.hotel.id), hotelName: stay.hotel.name, checkIn: stay.checkIn, checkOut: stay.checkOut }}
+        />
+      ) : null}
     </View>
   );
 }
@@ -134,6 +185,114 @@ function WalletGlyph({ size }: { size: number }) {
           }}
         />
       </View>
+    </View>
+  );
+}
+
+/**
+ * The same "Add to Apple Wallet" badge for any pass (airline status card, flight details). Draws nothing where
+ * Wallet passes can't be added (Android, older builds, restricted phones).
+ */
+export function AddToWalletButton({
+  make,
+  label,
+  style,
+  height = 40,
+}: {
+  make: () => Promise<WalletResult>;
+  /** what the button adds, for VoiceOver */
+  label?: string;
+  style?: StyleProp<ViewStyle>;
+  height?: number;
+}) {
+  const [can, setCan] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    if (Platform.OS === 'ios' && walletPassesSupported()) {
+      void canAddWalletPasses().then((ok) => {
+        if (live) setCan(ok);
+      });
+    }
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!can) return null;
+  const onPress = async () => {
+    if (busy) return;
+    lightImpact();
+    setBusy(true);
+    setNote(null);
+    const r = await make();
+    setBusy(false);
+    const msg =
+      r === 'added'
+        ? t('Added to Apple Wallet')
+        : r === 'offline'
+        ? t("Couldn't reach StayOdds. Check your connection and try again.")
+        : r === 'error' || r === 'invalid'
+        ? t("Couldn't make the pass just now. Try again in a minute.")
+        : null;
+    setNote(msg);
+    if (msg) AccessibilityInfo.announceForAccessibility?.(msg);
+  };
+  const s = height / 40;
+  return (
+    <View style={[{ alignSelf: 'flex-start', gap: 4 }, style]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label ? `${t('Add to Apple Wallet')}: ${label}` : t('Add to Apple Wallet')}
+        accessibilityState={{ busy }}
+        onPress={onPress}
+        style={({ pressed }) => ({
+          height,
+          minWidth: 132 * s,
+          paddingLeft: 9 * s,
+          paddingRight: 12 * s,
+          borderRadius: 8 * s,
+          backgroundColor: '#000',
+          borderWidth: 1,
+          borderColor: '#A6A6A6',
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8 * s,
+          opacity: pressed ? 0.75 : 1,
+        })}
+      >
+        {busy ? (
+          <View style={{ width: 26 * s, alignItems: 'center' }}>
+            <ActivityIndicator size="small" color="#fff" />
+          </View>
+        ) : (
+          <WalletGlyph size={26 * s} />
+        )}
+        <View>
+          <Text style={{ color: '#fff', fontSize: 10 * s, lineHeight: 12 * s, fontWeight: '500' }} maxFontSizeMultiplier={1.2}>
+            {t('Add to')}
+          </Text>
+          <Text style={{ color: '#fff', fontSize: 16 * s, lineHeight: 19 * s, fontWeight: '600', letterSpacing: -0.2 }} maxFontSizeMultiplier={1.2}>
+            Apple Wallet
+          </Text>
+        </View>
+      </Pressable>
+      {note ? (
+        <Text style={{ fontSize: 12, color: '#8E8E93' }} numberOfLines={2}>
+          {note}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** "Add to Apple Wallet" for a flight with a number, a date and both airports: its details, not a boarding pass. */
+export function FlightWalletButton({ leg, style }: { leg: TransportLeg; style?: StyleProp<ViewStyle> }) {
+  if (!flightCanBePass(leg)) return null;
+  return (
+    <View style={[{ gap: 4, marginTop: 4 }, style]}>
+      <AddToWalletButton label={`${leg.carrier} ${leg.fromCode} ${leg.toCode}`} make={() => addFlightToWallet(leg)} />
+      <Text style={{ fontSize: 12, color: '#8E8E93' }}>{t('Flight details for your Lock Screen on the day. Not a boarding pass.')}</Text>
     </View>
   );
 }
