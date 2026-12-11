@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { openFeedback, openSuggestHotel } from './SupportModals';
+import { openGuide } from './GuideSheet';
 import { useRouter } from 'expo-router';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LayoutChangeEvent, Modal, Pressable, StyleSheet, View } from 'react-native';
@@ -361,6 +362,8 @@ const MORE_ITEMS: { key: string; label: string; sub: string; ion: keyof typeof I
   { key: 'insights', label: 'Insights', sub: 'What guests love and complain about', ion: 'stats-chart', colour: '#1F3A5F', href: routes.insights },
   { key: 'suggest', label: 'Suggest a hotel', sub: "Missing one? We'll add it with its score", ion: 'add-circle', colour: '#0F766E', href: () => '', action: () => openSuggestHotel() },
   { key: 'feedback', label: 'Feedback', sub: 'Feature ideas or something not working', ion: 'chatbubble-ellipses', colour: '#1F1A16', href: () => '', action: () => openFeedback() },
+  // the Guide on every device: Home's shortcut chips, its only door, are hidden on big tablets (QA 12 Dec 2026)
+  { key: 'guide', label: 'Guide', sub: 'How StayOdds works, the tours and tips again', ion: 'help-circle', colour: '#C2410C', href: () => '', action: () => openGuide() },
 ];
 
 const TAB_HREF: Record<string, string> = {

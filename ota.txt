@@ -469,3 +469,4 @@ iPad: packing list full width in three or four columns, trip map fits clear of t
 2026-12-12 Trip recap on iPad: the card fills the sheet, and route pins move their logos aside so none sit on another
 2026-12-12 Road trip on an upright iPad: a deeper road photo banner
 2026-12-12 Emirates: its wordmark instead of a tiny red square on flight chips and cards
+2026-12-12 Guide: open it from the ⋯ menu (iPhone), the toolbar (iPad) or More (Android) on every screen, not only Home's shortcut chips

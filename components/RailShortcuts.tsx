@@ -4,6 +4,7 @@ import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../lib/i18n';
 import { routes } from '../lib/nav';
+import { openGuide } from './GuideSheet';
 
 const IOS = process.env.EXPO_OS === 'ios';
 
@@ -51,6 +52,10 @@ export function RailShortcuts() {
           >
             {t('Holiday dates')}
           </Stack.Toolbar.MenuAction>
+          {/* the Guide on every device (its only door was Home's shortcut chips, hidden on big tablets; QA 12 Dec 2026) */}
+          <Stack.Toolbar.MenuAction icon="questionmark.circle" onPress={() => openGuide()}>
+            {t('Guide')}
+          </Stack.Toolbar.MenuAction>
         </Stack.Toolbar.Menu>
       </Stack.Toolbar>
     );
@@ -78,6 +83,8 @@ export function RailShortcuts() {
         accessibilityLabel={t('Holiday dates')}
         onPress={() => router.push(routes.holidays() as never)}
       />
+      {/* the Guide on iPad and other big screens, where Home's shortcut chips (its only door) are hidden (QA 12 Dec 2026) */}
+      <Stack.Toolbar.Button icon="questionmark.circle" accessibilityLabel={t('Guide')} onPress={() => openGuide()} />
     </Stack.Toolbar>
   );
 }
@@ -130,6 +137,9 @@ export function TripsToolbar({ onCommand }: { onCommand: (c: 'import' | 'trips' 
         </Stack.Toolbar.MenuAction>
         <Stack.Toolbar.MenuAction icon="gift" onPress={() => router.push(routes.holidays() as never)}>
           {t('Holiday dates')}
+        </Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction icon="questionmark.circle" onPress={() => openGuide()}>
+          {t('Guide')}
         </Stack.Toolbar.MenuAction>
       </Stack.Toolbar.Menu>
     </Stack.Toolbar>

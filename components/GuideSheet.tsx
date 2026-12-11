@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
@@ -14,7 +15,20 @@ import { dkTone } from '../lib/appearance';
 
 const listeners = new Set<() => void>();
 /** Opens the Guide menu from anywhere (the Guide circle on Home). */
-export function openGuide() {
+export function openGuide(tries = 0) {
+  // the sheet lives on Home: opened from another tab before Home has ever been shown (a link straight to Explore),
+  // go Home first, then open it once Home is there
+  if (!listeners.size) {
+    if (tries === 0) {
+      try {
+        router.navigate('/' as never);
+      } catch {
+        // stay put
+      }
+    }
+    if (tries < 8) setTimeout(() => openGuide(tries + 1), 250);
+    return;
+  }
   listeners.forEach((l) => l());
 }
 
