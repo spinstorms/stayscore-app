@@ -132,12 +132,45 @@ function localArrival(a: ArrivalInfo): ArrivalInfo {
 
 // ---------- what you're flying over ----------
 
-/** "near Tehran" when there's an airport within 350 km, otherwise "over the sea" (it's mostly sea when there isn't) */
+/**
+ * Big cities under the long-haul routes that the airport list doesn't cover, so the time dial doesn't call the middle
+ * of India or Iran "open water" (Oliver 11 Dec: "over open water" with the plane over India).
+ */
+const OVERFLIGHT: [number, number, string][] = [
+  [17.385, 78.4867, 'Hyderabad'], [12.9716, 77.5946, 'Bengaluru'], [13.0827, 80.2707, 'Chennai'], [22.5726, 88.3639, 'Kolkata'],
+  [23.0225, 72.5714, 'Ahmedabad'], [21.1458, 79.0882, 'Nagpur'], [26.9124, 75.7873, 'Jaipur'], [26.8467, 80.9462, 'Lucknow'],
+  [25.3176, 82.9739, 'Varanasi'], [23.2599, 77.4126, 'Bhopal'], [20.2961, 85.8245, 'Bhubaneswar'], [18.5204, 73.8567, 'Pune'],
+  [15.3173, 75.7139, 'Hubballi'], [9.9312, 76.2673, 'Kochi'], [24.8607, 67.0011, 'Karachi'], [31.5204, 74.3587, 'Lahore'],
+  [33.6844, 73.0479, 'Islamabad'], [30.1798, 66.975, 'Quetta'], [34.5553, 69.2075, 'Kabul'], [31.6289, 65.7372, 'Kandahar'],
+  [35.6892, 51.389, 'Tehran'], [32.6546, 51.668, 'Isfahan'], [29.5918, 52.5837, 'Shiraz'], [36.2605, 59.6168, 'Mashhad'],
+  [30.2839, 57.0834, 'Kerman'], [29.4963, 60.8629, 'Zahedan'], [38.08, 46.2919, 'Tabriz'], [33.3152, 44.3661, 'Baghdad'],
+  [36.191, 44.0092, 'Erbil'], [39.9334, 32.8597, 'Ankara'], [38.4237, 27.1428, 'Izmir'], [37.0662, 37.3833, 'Gaziantep'],
+  [39.7767, 30.5206, 'Eskisehir'], [41.7151, 44.8271, 'Tbilisi'], [40.4093, 49.8671, 'Baku'], [40.1792, 44.4991, 'Yerevan'],
+  [41.2995, 69.2401, 'Tashkent'], [37.9601, 58.3261, 'Ashgabat'], [43.222, 76.8512, 'Almaty'], [38.5598, 68.787, 'Dushanbe'],
+  [24.7136, 46.6753, 'Riyadh'], [21.4858, 39.1925, 'Jeddah'], [26.4207, 50.0888, 'Dammam'], [15.3694, 44.191, "Sana'a"],
+  [23.8103, 90.4125, 'Dhaka'], [22.3569, 91.7832, 'Chittagong'], [16.8409, 96.1735, 'Yangon'], [21.9588, 96.0891, 'Mandalay'],
+  [18.7883, 98.9853, 'Chiang Mai'], [17.9757, 102.6331, 'Vientiane'], [11.5564, 104.9282, 'Phnom Penh'], [27.4728, 89.639, 'Thimphu'],
+  [44.4268, 26.1025, 'Bucharest'], [42.6977, 23.3219, 'Sofia'], [47.4979, 19.0402, 'Budapest'], [44.7866, 20.4489, 'Belgrade'],
+  [48.2082, 16.3738, 'Vienna'], [50.0755, 14.4378, 'Prague'], [52.2297, 21.0122, 'Warsaw'], [50.4501, 30.5234, 'Kyiv'],
+  [46.4825, 30.7233, 'Odesa'], [45.0355, 38.9753, 'Krasnodar'], [47.2357, 39.7015, 'Rostov-on-Don'], [55.7558, 37.6173, 'Moscow'],
+];
+
+/** "near Tehran" when there's an airport or big city within 350 km, otherwise "over open water" (mostly sea then) */
 export function overPlace(lat: number, lng: number): string {
   const a = nearestAirport(lat, lng, 350);
-  if (!a) return t('over open water');
-  const city = a.name.split(',')[0].replace(/ (International )?Airport$/i, '');
-  return t('near {city}', { city });
+  let best: { d: number; city: string } | null = a ? { d: kmBetween(lat, lng, a.lat, a.lng), city: a.name.split(',')[0].replace(/ (International )?Airport$/i, '') } : null;
+  for (const [la, ln, city] of OVERFLIGHT) {
+    const d = kmBetween(lat, lng, la, ln);
+    if (d < 350 && (!best || d < best.d)) best = { d, city };
+  }
+  if (!best) return t('over open water');
+  return t('near {city}', { city: best.city });
+}
+
+function kmBetween(a: number, b: number, c: number, d: number): number {
+  const r = Math.PI / 180;
+  const x = Math.sin(((c - a) * r) / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(((d - b) * r) / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(x)));
 }
 
 // ---------- taxi card: the hotel in the local language ----------

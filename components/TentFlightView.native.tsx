@@ -984,7 +984,9 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
               key={x.k}
               disabled={!x.onPress}
               onPress={x.onPress}
-              style={{ alignItems: 'center', paddingHorizontal: short ? 16 : 26, borderLeftWidth: i ? 1 : 0, borderLeftColor: 'rgba(255,255,255,0.22)', maxWidth: '36%' }}
+              // equal shares of the row, so three or four facts always fit between the edges (Oliver 11 Dec, iPhone
+              // upright: the row ran off both sides and "Remaining distance" was cut to "Remaining…")
+              style={{ flex: 1, flexBasis: 0, maxWidth: facts.length <= 2 ? 220 : undefined, alignItems: 'center', paddingHorizontal: short ? 6 : 10, borderLeftWidth: i ? 1 : 0, borderLeftColor: 'rgba(255,255,255,0.22)' }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 {x.hotel ? (
@@ -995,7 +997,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
                 {x.hl ? <Ionicons name="briefcase" size={factSize * 0.75} color={CORAL_SOFT} /> : null}
                 <Text style={{ color: x.hl || x.hotel ? CORAL_SOFT : x.dim ? SUB : '#FFFFFF', fontSize: x.hl ? factSize * 1.15 : factSize, fontWeight: '700', fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{x.v}</Text>
               </View>
-              <Text style={{ color: '#FFFFFF', fontSize: factSize * 0.55, fontWeight: '500' }} numberOfLines={1}>{x.k}</Text>
+              <Text style={{ color: '#FFFFFF', fontSize: factSize * 0.55, fontWeight: '500', textAlign: 'center', lineHeight: factSize * 0.68 }} numberOfLines={2}>{x.k}</Text>
             </Pressable>
           ))}
         </View>
@@ -1187,6 +1189,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
   const cam = IOS ? appleCameraForView(aroundBox, W, Hm, aroundCover, 15.5, safe) : cameraForView(aroundBox, W, Hm, aroundCover, 15.5);
   const fromHotelKm = distKm(here, { lat: stay.lat, lng: stay.lng });
   const wide = win.width > win.height;
+  const titleOwnLine = win.width - insets.left - insets.right < 640;
   return (
     <View style={StyleSheet.absoluteFill}>
       <View
@@ -1287,8 +1290,10 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
           <Fade height={100} />
         </View>
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 40, bottom: 0, backgroundColor: 'rgb(5,5,6)' }} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Math.max(18, insets.left + 14), marginBottom: 10, gap: 12 }}>
-          <Text style={{ flex: 1, color: '#FFFFFF', fontSize: 22, fontWeight: '800' }} numberOfLines={1}>
+        {/* on a narrow screen the title gets its own line, the phrases and weather go under it (Oliver 11 Dec, iPhone:
+            the title had shrunk to "A…") */}
+        <View style={{ flexDirection: 'row', flexWrap: titleOwnLine ? 'wrap' : 'nowrap', alignItems: 'center', paddingHorizontal: Math.max(18, insets.left + 14), marginBottom: 10, columnGap: 12, rowGap: 8 }}>
+          <Text style={[{ color: '#FFFFFF', fontSize: 22, fontWeight: '800' }, titleOwnLine ? { width: '100%' } : { flex: 1 }]} numberOfLines={titleOwnLine ? 2 : 1}>
             {`Around you in ${stay.location || 'town'}`}
             <Text style={{ color: SUB, fontSize: 14, fontWeight: '600' }}>{fromHotelKm < 0.05 ? '  ·  At your hotel' : `  ·  ${fmtKm(fromHotelKm)} from your hotel`}</Text>
           </Text>
