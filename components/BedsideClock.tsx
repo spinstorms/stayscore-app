@@ -50,7 +50,7 @@ export function BedsideClock({ hotel, zone, checkoutTomorrow, onClose }: { hotel
   try {
     day = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: zone }).format(now);
   } catch {}
-  const clockSize = Math.min(win.width * 0.3, (win.height - insets.top - insets.bottom) * 0.48);
+  const clockSize = Math.min(win.width * 0.3, (win.height - insets.top - insets.bottom) * 0.4);
   const w = weatherWords(tm?.code ?? null);
 
   return (
@@ -71,7 +71,7 @@ export function BedsideClock({ hotel, zone, checkoutTomorrow, onClose }: { hotel
           <View style={styles.item}>
             <Ionicons name={`${w.icon}-outline` as never} size={24} color={DIM} />
             <Text style={styles.big}>{tm.minC != null ? `${showTemp(tm.maxC, false)} / ${showTemp(tm.minC)}` : showTemp(tm.maxC)}</Text>
-            <Text style={styles.small}>{`${t('Tomorrow')}${w.label ? `, ${getLanguage() === 'de' ? w.label : w.label.toLowerCase()}` : ''}${tm.rainPct != null && tm.rainPct >= 40 ? `, ${t('{pct}% rain', { pct: tm.rainPct })}` : ''}`}</Text>
+            <Text style={styles.small}>{`${t('Tomorrow')}${w.label ? `, ${getLanguage() === 'de' ? w.label : w.label.toLowerCase()}` : ''}${tm.rainPct != null && tm.rainPct >= 40 && !/rain|shower|drizzle/i.test(w.label || '') ? `, ${t('{pct}% rain', { pct: tm.rainPct })}` : tm.rainPct != null && tm.rainPct >= 40 ? ` (${tm.rainPct}%)` : ''}`}</Text>
           </View>
         ) : null}
         {checkoutTomorrow ? (
@@ -85,14 +85,14 @@ export function BedsideClock({ hotel, zone, checkoutTomorrow, onClose }: { hotel
       <WakeAlarm zone={zone} hotelName={hotel.name} />
       {/* the hotel at the foot: its photo and its own logo, softened for the dark room (Oliver 11 Dec: it was a plain
           brown box). Dimmed as a whole, never tinted, so the logo keeps its real colours */}
-      <View style={{ position: 'absolute', bottom: insets.bottom + 14, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: 0.62 }}>
+      <View style={{ marginTop: 26, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: 0.42 }}>
         <View style={{ width: 44, height: 44, borderRadius: 22, overflow: 'hidden', backgroundColor: '#1A1410' }}>
           <Image source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail) as never} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
           <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.25)' }]} />
         </View>
         {brandLogoSource(hotel.brand, hotel.id) ? (
-          <View style={{ backgroundColor: '#F4EBDD', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 }}>
-            <BrandPlate brand={hotel.brand} hotelId={hotel.id} height={26} maxWidth={130} bare />
+          <View style={{ backgroundColor: '#D9CBB4', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 }}>
+            <BrandPlate brand={hotel.brand} hotelId={hotel.id} height={20} maxWidth={110} bare />
           </View>
         ) : null}
         <Text style={{ color: DIM, fontSize: 16, fontWeight: '700' }} numberOfLines={1}>{hotel.name}</Text>
