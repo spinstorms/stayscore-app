@@ -408,3 +408,4 @@ Taxi card in the local language for every country, with real local hotel names a
 Directions inside the app: route on our own map with times and steps, Start in Maps for turn-by-turn
 Native extras: taxi card at full brightness, read aloud, Add to Calendar, trip reminders, alarm chime (full use in 1.3.6)
 Duo fixes: maps fit their real size (directions, flight board, Around you, trip book), walk fallback, transit card, Directions on the hotel page, taxi card word breaks, bedside logo, smooth recap fade
+Map inset: full-frame maps hold the inset clear until they close, the trip page's own value comes back after

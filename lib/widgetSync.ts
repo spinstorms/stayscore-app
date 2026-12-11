@@ -1466,7 +1466,7 @@ export function mapLegalInsetSupported(): boolean {
   const bridge = getNativeBridge() as { mapLegalInsetV1?: () => boolean } | null;
   return typeof bridge?.mapLegalInsetV1 === 'function';
 }
-export function setMapBottomInset(points: number): void {
+function applyMapInset(points: number): void {
   if (!mapLegalInsetSupported()) return;
   const v = Math.max(0, Math.round(points));
   if (v === lastMapInset) return;
@@ -1475,26 +1475,33 @@ export function setMapBottomInset(points: number): void {
     (getNativeBridge() as { setMapBottomInset?: (p: number) => void } | null)?.setMapBottomInset?.(v);
   } catch {}
 }
+export function setMapBottomInset(points: number): void {
+  // while a full-frame map is open (holdMapInsetClear), the screen underneath only updates what comes back afterwards
+  if (insetHolds > 0) {
+    insetAfterHolds = Math.max(0, Math.round(points));
+    return;
+  }
+  applyMapInset(points);
+}
 
 /**
  * A map with nothing over its bottom edge (the directions sheet, the flight board, the airport map) opens on top of a
  * screen that may have told the native map to keep its bottom 300+ points clear for a sheet. The inset is shared by
  * every Apple map, so such a map fitted its route into the top third only (Oliver's Duo, 11 Dec 2026: an 11-mile route
  * as a squiggle under the logo plate, Legal a third of the way down). Call this before the map mounts: it clears the
- * inset and gives back a function that puts the previous value back when the map goes away.
+ * inset and gives back a function that puts the screen underneath's value back when the last such map goes away.
  */
-const clearInsetHolds: number[] = [];
+let insetHolds = 0;
+let insetAfterHolds = 0;
 export function holdMapInsetClear(): () => void {
-  const prev = Math.max(0, lastMapInset);
-  clearInsetHolds.push(prev);
-  setMapBottomInset(0);
+  if (insetHolds === 0) insetAfterHolds = Math.max(0, lastMapInset);
+  insetHolds += 1;
+  applyMapInset(0);
   let done = false;
   return () => {
     if (done) return;
     done = true;
-    const i = clearInsetHolds.lastIndexOf(prev);
-    if (i >= 0) clearInsetHolds.splice(i, 1);
-    // only the last map to close restores the screen underneath
-    if (!clearInsetHolds.length) setMapBottomInset(prev);
+    insetHolds = Math.max(0, insetHolds - 1);
+    if (insetHolds === 0) applyMapInset(insetAfterHolds);
   };
 }

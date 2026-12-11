@@ -1019,12 +1019,13 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
   const { hotels, tripCollections } = useStayOdds();
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
-  useClearMapInset();
   const [mapSize, setMapSize] = useState({ w: 0, h: 0 });
   const [bandH, setBandH] = useState(0);
   const [sat, toggleSat] = useMapType();
   const [data, setData] = useState<{ here: { lat: number; lng: number }; stay: Hotel; list: AroundPlace[]; food: OsmPlace[]; wx: AroundWeather | null } | null>(null);
   const tripKey = tripCollections.map((t) => t.id + t.hotelIds.join(',')).join('|');
+  // only while the board is actually showing (it stays mounted, empty, when you're not near a trip hotel)
+  useClearMapInset(Boolean(data));
   useEffect(() => {
     let on = true;
     (async () => {
