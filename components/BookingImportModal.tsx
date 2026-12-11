@@ -13,6 +13,7 @@ import {
 } from '../lib/bookingImport';
 import { canReadCalendar, canReadScreenshots, canScanConfirmation, pickScreenshotText, readCalendar, scanConfirmation } from '../lib/bookingImportNative';
 import { lightImpact } from '../lib/haptics';
+import { rememberStayBookings } from '../lib/stayBookings';
 import { t } from '../lib/i18n';
 import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
@@ -169,6 +170,8 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
   const apply = () => {
     if (!chosen.length) return;
     lightImpact();
+    // confirmation number, room, guests, price, booking site, hotel phone and address, for the Wallet pass
+    void rememberStayBookings(chosen);
     onApply(chosen);
   };
 

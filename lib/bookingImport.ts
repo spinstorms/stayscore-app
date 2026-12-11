@@ -40,6 +40,16 @@ export interface ImportedStay {
   checkOut?: string;
   nights?: number;
   bookingRef?: string;
+  /** as written in the confirmation, e.g. "Deluxe King Room" */
+  roomType?: string;
+  /** e.g. "2 adults, 1 child" or "2 guests" */
+  guests?: string;
+  /** the total with its currency, as written, e.g. "£1,240.00" */
+  price?: string;
+  /** the site or programme it was booked through, when the confirmation names one (Booking.com, Expedia, ...) */
+  bookedVia?: string;
+  hotelPhone?: string;
+  hotelAddress?: string;
   /** StayOdds hotel this booking matched, when the name is a confident match */
   hotelId?: string;
   source: string;
@@ -349,6 +359,96 @@ function allBookingRefs(text: string): string[] {
   return out;
 }
 
+
+// ---------- the rest of a hotel confirmation (only what is written; anything unclear is left out) ----------
+
+const VIA: [RegExp, string][] = [
+  [/booking\.com/i, 'Booking.com'],
+  [/hotels\.com/i, 'Hotels.com'],
+  [/\bexpedia\b/i, 'Expedia'],
+  [/\bagoda\b/i, 'Agoda'],
+  [/\btrip\.com\b/i, 'Trip.com'],
+  [/\bairbnb\b/i, 'Airbnb'],
+  [/mr\s*(?:&|and)\s*mrs\s*smith/i, 'Mr & Mrs Smith'],
+  [/tablet\s*hotels|tablethotels\.com/i, 'Tablet Hotels'],
+  [/whatahotel/i, 'WhataHotel!'],
+  [/fine hotels\s*(?:\+|&|and)\s*resorts/i, 'Amex Fine Hotels + Resorts'],
+  [/\bvirtuoso\b/i, 'Virtuoso'],
+  [/marriott bonvoy|marriott\.com/i, 'Marriott Bonvoy'],
+  [/hilton honors|hilton\.com/i, 'Hilton Honors'],
+  [/world of hyatt|hyatt\.com/i, 'World of Hyatt'],
+  [/\bihg\b|ihg one rewards/i, 'IHG One Rewards'],
+  [/\ball\.accor\b|accor live limitless|all accor/i, 'ALL Accor'],
+  [/secret escapes/i, 'Secret Escapes'],
+  [/lastminute\.com/i, 'lastminute.com'],
+  [/\bpriceline\b/i, 'Priceline'],
+  [/\bhopper\b/i, 'Hopper'],
+  [/\bkayak\b/i, 'KAYAK'],
+  [/british airways holidays|ba holidays/i, 'British Airways Holidays'],
+  [/\bjet2\s*holidays\b/i, 'Jet2holidays'],
+  [/\btui\b/i, 'TUI'],
+];
+
+const tidy = (s: string | undefined, max: number) => {
+  const v = (s || '').replace(/\s+/g, ' ').replace(/^[\s:;,.\-–]+|[\s;,\-–]+$/g, '').trim();
+  return v && v.length <= max ? v : undefined;
+};
+
+/** Room, guests, price, booking site, hotel phone and address from a hotel confirmation, when written plainly. */
+export function stayExtras(text: string): Pick<ImportedStay, 'roomType' | 'guests' | 'price' | 'bookedVia' | 'hotelPhone' | 'hotelAddress'> {
+  const out: Pick<ImportedStay, 'roomType' | 'guests' | 'price' | 'bookedVia' | 'hotelPhone' | 'hotelAddress'> = {};
+  const room =
+    text.match(/\b(?:room(?:\s*type)?|accommodation|unit\s*type)\s*[:\-]\s*([^\n]{3,70})/i)?.[1] ||
+    text.match(/\b\d\s*x\s+([A-Z][^\n]{0,60}?\b(?:room|suite|villa|studio|apartment|bungalow|pavilion|chalet|cabin|tent|residence)\b[^\n]{0,40})/i)?.[1];
+  const roomType = tidy(room?.split(/\s{2,}|\s[|•·]\s/)[0], 70);
+  if (roomType && !/^\d+$/.test(roomType) && !/\b(?:service|only|rate)\b\s*$/i.test(roomType)) out.roomType = roomType;
+
+  const adults = text.match(/\b(\d{1,2})\s+adults?\b(?:\s*(?:,|and|&|\+)\s*(\d{1,2})\s+(?:child(?:ren)?|kids?))?/i);
+  if (adults && +adults[1] > 0) {
+    out.guests = `${+adults[1]} ${+adults[1] === 1 ? 'adult' : 'adults'}${adults[2] && +adults[2] > 0 ? `, ${+adults[2]} ${+adults[2] === 1 ? 'child' : 'children'}` : ''}`;
+  } else {
+    const g = text.match(/\b(?:number of guests|guests|occupancy)\s*[:\-]\s*(\d{1,2})\b/i);
+    if (g && +g[1] > 0) out.guests = `${+g[1]} ${+g[1] === 1 ? 'guest' : 'guests'}`;
+  }
+
+  const money = String.raw`(?:[A-Z]{3} ?|[£$€¥₹฿₩₫] ?)\d[\d., ]{0,12}\d(?: ?[A-Z]{3}\b)?|\d[\d., ]{0,12}\d ?(?:[A-Z]{3}\b|[£$€])`;
+  const priceM = text.match(new RegExp(String.raw`\b(?:grand total|total (?:price|amount|cost|charge|paid|due)|total for (?:your |the )?stay|total|amount paid|amount charged|price for \d+ nights?)\s*(?:\([^)\n]{0,40}\))?\s*[:\-]?\s*(${money})`, 'i'));
+  const price = tidy(priceM?.[1], 24);
+  if (price && /\d/.test(price)) out.price = price;
+
+  const viaLine = text.match(/\b(?:booked (?:via|through|on|with)|thank(?:s| you) for (?:booking|reserving) (?:with|on|through))\s+([A-Z][\w.&!' ]{2,40})/i)?.[1] || '';
+  let bestAt = Infinity;
+  for (const [re, name] of VIA) {
+    const inLine = viaLine && re.test(viaLine);
+    const m = re.exec(text);
+    if (inLine) {
+      out.bookedVia = name;
+      break;
+    }
+    if (m && m.index < bestAt) {
+      bestAt = m.index;
+      out.bookedVia = name;
+    }
+  }
+
+  const phone = text.match(/\b(?:hotel\s+)?(?:tel(?:ephone)?|phone|ph)\.?\s*(?:number|no\.?)?\s*[:.]?\s*(\+?\(?\d[\d\s().\-]{6,20}\d)/i)?.[1];
+  const digits = (phone || '').replace(/\D/g, '');
+  if (phone && digits.length >= 7 && digits.length <= 15) out.hotelPhone = phone.replace(/\s+/g, ' ').trim();
+
+  const addrRe = /\b(?:hotel\s+|property\s+)?address\s*[:\-]\s*([^\n]{8,160})/gi;
+  let am: RegExpExecArray | null;
+  while ((am = addrRe.exec(text))) {
+    const before = text.slice(Math.max(0, am.index - 8), am.index).toLowerCase();
+    if (/e-?mail\s*$|web\s*$|ip\s*$|billing\s*$/.test(before) || /@|https?:/i.test(am[1])) continue;
+    const a = tidy(am[1], 160);
+    if (a && /[A-Za-zÀ-￿]/.test(a)) {
+      out.hotelAddress = a;
+      break;
+    }
+  }
+  return out;
+}
+
 /**
  * One confirmation or screenshot can hold several bookings (e.g. the same hotel before and after another stop).
  * Split at each "check-in" and read each part on its own, so every booking becomes its own stay.
@@ -436,6 +536,7 @@ function parseOneStay(text: string, source: string, now: Date, hotels: Hotel[], 
       checkOut,
       nights,
       bookingRef: bookingRefNear(text),
+      ...stayExtras(text),
       source,
     },
   ];

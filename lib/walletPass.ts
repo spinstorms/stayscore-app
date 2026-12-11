@@ -1,7 +1,9 @@
 /**
- * Apple Wallet "stay passes" (build 1.3.5+). A booked stay in a trip becomes a Wallet pass: hotel photo, its logo,
- * check-in and check-out in hotel time, StayOdds %, where it is, the booking reference on the back. It shows on the
- * Lock Screen on check-in day and near the hotel.
+ * Apple Wallet "stay passes" (build 1.3.5+). A booked stay in a trip becomes a Wallet pass on the app's soft peach:
+ * the hotel photo (the same one the app shows), its logo, check-in and check-out in hotel time, StayOdds %, and the
+ * booking details the traveller imported (lib/stayBookings.ts: confirmation number, room, guests, price, booking
+ * site, hotel phone and address). Only details that exist are sent; nothing is made up. It shows on the Lock Screen
+ * on check-in day and near the hotel.
  *
  * The pass is signed by the wallet-pass Supabase Edge Function (supabase/functions/wallet-pass): the signing key
  * stays in the function's secrets and never comes to the phone. The app sends the stay, gets the .pkpass back and
@@ -13,8 +15,11 @@
 import { Platform } from 'react-native';
 import { airportTimeZone, deviceTimeZone, nearestAirport } from './airports';
 import { BRAND } from './brand';
+import { CARD_PHOTO_ASSETS } from './bundledMedia';
 import { HOTEL_LOGO_ASSETS } from './hotelLogos';
 import { computeStayOdds } from './scoring';
+import { stayBookingFor, type StayBooking } from './stayBookings';
+import { localHotelName } from './travelExtras';
 import { baseHotelId } from './tripExport';
 import type { Hotel } from './types';
 import { widgetLogoKey } from './widgetSync';
@@ -65,6 +70,10 @@ export interface WalletStay {
   checkOut: string;
   tripName?: string | null;
   bookingRef?: string | null;
+  /** details from the imported confirmation (looked up by addStayToWallet when not given) */
+  booking?: Partial<StayBooking> | null;
+  /** the hotel's street address in the local language, for a taxi (lib/travelExtras.ts), when known */
+  localAddress?: string | null;
   /** hotel time, HH:mm (defaults 15:00 and 12:00; the pass says these are the usual times) */
   checkInTime?: string;
   checkOutTime?: string;
@@ -106,9 +115,13 @@ export function walletPassRequest(stay: WalletStay): Record<string, unknown> {
   } catch {
     odds = null;
   }
-  const photo = typeof h.thumbnail === 'string' && /^https:\/\//i.test(h.thumbnail) && !h.thumbnail.includes('/placeholders/') ? h.thumbnail : undefined;
+  const id = baseHotelId(h.id);
+  // the photo the app shows: its bundled card photo first (also on stayodds.com), then the hotel's own listing photo
+  const thumb = typeof h.thumbnail === 'string' && /^https:\/\//i.test(h.thumbnail) && !h.thumbnail.includes('/placeholders/') ? h.thumbnail : undefined;
+  const photos = [CARD_PHOTO_ASSETS[id] ? `${BRAND.stayOddsUrl}assets/card-photos/${id}.webp` : undefined, thumb].filter(Boolean) as string[];
+  const b = stay.booking || {};
   return {
-    hotelId: baseHotelId(h.id),
+    hotelId: id,
     hotelName: h.name,
     location: h.location,
     country: h.country,
@@ -121,8 +134,16 @@ export function walletPassRequest(stay: WalletStay): Record<string, unknown> {
     checkOutTime: stay.checkOutTime,
     stayOdds: odds,
     tripName: stay.tripName || undefined,
-    bookingRef: stay.bookingRef || undefined,
-    photoUrl: photo,
+    bookingRef: stay.bookingRef || b.bookingRef || undefined,
+    roomType: b.roomType || undefined,
+    guests: b.guests || undefined,
+    price: b.price || undefined,
+    bookedVia: b.bookedVia || undefined,
+    hotelPhone: b.hotelPhone || undefined,
+    hotelAddress: b.hotelAddress || undefined,
+    localAddress: stay.localAddress || undefined,
+    photoUrl: photos[0],
+    photoUrls: photos.length > 1 ? photos : undefined,
     ...logoFor(h),
   };
 }
@@ -135,6 +156,17 @@ export async function addStayToWallet(stay: WalletStay): Promise<WalletResult> {
   const m = mod();
   if (!m?.addPass || !stayHasDates(stay.checkIn, stay.checkOut)) return 'unavailable';
   let base64: string | undefined;
+  // what the traveller imported for this stay, and the local-language address (both quick and optional)
+  const id = baseHotelId(stay.hotel.id);
+  const withTimeout = <T,>(p: Promise<T>, ms: number): Promise<T | null> =>
+    Promise.race([p.catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), ms))]);
+  const [booking, local] = await Promise.all([
+    stay.booking !== undefined ? Promise.resolve(stay.booking) : withTimeout(stayBookingFor(id, stay.checkIn), 1500),
+    stay.localAddress !== undefined || !Number.isFinite(stay.hotel.lat) || !Number.isFinite(stay.hotel.lng)
+      ? Promise.resolve(null)
+      : withTimeout(localHotelName({ id, name: stay.hotel.name, location: stay.hotel.location, country: stay.hotel.country, lat: stay.hotel.lat, lng: stay.hotel.lng }), 2500),
+  ]);
+  const full: WalletStay = { ...stay, booking: booking ?? stay.booking ?? null, localAddress: stay.localAddress ?? local?.address ?? null };
   try {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 25000);
@@ -147,7 +179,7 @@ export async function addStayToWallet(stay: WalletStay): Promise<WalletResult> {
         apikey: BRAND.supabasePublishableKey,
         Authorization: `Bearer ${BRAND.supabasePublishableKey}`,
       },
-      body: JSON.stringify(walletPassRequest(stay)),
+      body: JSON.stringify(walletPassRequest(full)),
     }).finally(() => clearTimeout(timer));
     if (!res.ok) return 'error';
     const body = (await res.json()) as { pass?: string };
