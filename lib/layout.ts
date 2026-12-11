@@ -1,4 +1,5 @@
 import { useHinge, type Hinge } from 'expo-hinge';
+import { useEffect, useRef, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -29,22 +30,46 @@ export function useFoldablePosture(): {
   const verticalBarEdge: VerticalBarEdge =
     insets.left > 40 ? 'left' : insets.right > 40 ? 'right' : null;
 
+  // Half-open needs a real fold, with a band between "fold" and "flat" so a phone held nearly flat doesn't flick
+  // between layouts as the angle wobbles (Oliver 11 Dec: a tiny fold flashed the book journal on and off).
+  // Enter half-open at 150 degrees or less, leave it only above 165.
+  const wasPartial = useRef(false);
+  const knownAngle = hinge != null && typeof hinge.angle === 'number' && hinge.angle > 0;
+  let partialNow = false;
+  if (hinge && hinge.status !== 'closed') {
+    if (knownAngle) partialNow = hinge.angle >= 45 && hinge.angle <= (wasPartial.current ? 165 : 150);
+    else partialNow = hinge.status === 'partiallyOpen';
+  }
+  wasPartial.current = partialNow;
+
   let posture: FoldablePosture = 'standard';
   if (hinge) {
-    const partial =
-      hinge.status === 'partiallyOpen' ||
-      (hinge.status !== 'closed' && hinge.angle >= 45 && hinge.angle <= 155);
-    if (hinge.status === 'closed' || hinge.angle < 15) {
+    const partial = partialNow;
+    if (hinge.status === 'closed' || (knownAngle && hinge.angle < 15)) {
       posture = 'closed';
     } else if (partial) {
       // On book-style foldables (iPhone Duo, Galaxy Z Fold, Pixel Fold), the hinge runs
       // VERTICALLY in wide landscape/book orientation (width >= height -> book mode) and
       // HORIZONTALLY only when rotated sideways into laptop/clamshell pose (height > width -> tabletop).
       posture = height > width ? 'tabletop' : 'book';
-    } else if (hinge.status === 'fullyOpen' && width >= 600) {
+    } else if (width >= 600) {
       posture = 'flat';
     }
   }
+
+  // and a short settle: a new half-open posture only counts once it has held for 400 ms (going flat or closed is at once)
+  const [settled, setSettled] = useState<FoldablePosture>(posture);
+  useEffect(() => {
+    if (posture === settled) return;
+    const half = posture === 'book' || posture === 'tabletop';
+    if (!half) {
+      setSettled(posture);
+      return;
+    }
+    const tm = setTimeout(() => setSettled(posture), 400);
+    return () => clearTimeout(tm);
+  }, [posture, settled]);
+  posture = (posture === 'book' || posture === 'tabletop') && settled !== posture ? (settled === 'book' || settled === 'tabletop' ? settled : width >= 600 ? 'flat' : 'standard') : posture;
 
   const isTabletop = posture === 'tabletop';
   const isBook = posture === 'book';

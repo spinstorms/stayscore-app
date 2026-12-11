@@ -422,3 +422,4 @@ Airport map pill: camera resent after the map type change; directions map measur
 Landed board opens straight on the arrival terminal at indoor zoom where the terminal is known; the pill goes back to airport and hotel
 Around you board: actions back down the side as big labelled buttons, sized to the room above the band (icons, then scrolling, when short)
 2026-12-11 22:15 Road trip chip beside + New Trip on the Trips page opens the road trip planner
+Fold: half-open needs a real fold (150 degrees or less), with a band and 0.4 s settle, so a slight fold no longer flashes the journal or boards
