@@ -10,7 +10,9 @@
  * Secrets (set by .github/workflows/wallet-pass-deploy.yml from the GitHub secrets of the same names):
  *   WALLET_PASS_P12            base64 .p12: Pass Type ID certificate + private key + Apple WWDR G4
  *   WALLET_PASS_P12_PASSWORD   its password
- * Free: no database, no storage; pictures are fetched per request and nothing is kept.
+ * Free: no database, no storage; pictures are fetched per request and nothing is kept. Photos Wallet can't take
+ * as they are (WebP, the app's card photos) are turned into a small JPEG by wsrv.nl, the free open-source image
+ * proxy; if that fails too the pass is made without a photo.
  */
 import forge from 'npm:node-forge@1.4.4';
 import * as fflate from 'npm:fflate@0.8.4';
@@ -79,6 +81,22 @@ async function fetchImage(url) {
   }
 }
 
+const isPngOrJpeg = (b) => b && b.length > 8 && ((b[0] === 0x89 && b[1] === 0x50) || (b[0] === 0xff && b[1] === 0xd8));
+
+/**
+ * The hotel photo for the strip: the first of the app's photos that works. PNG and JPEG are used as they are (when
+ * not huge); anything else (WebP) or a very large file comes back from wsrv.nl as a JPEG about 1,200 px wide.
+ */
+async function fetchPhoto(urls) {
+  for (const url of urls || []) {
+    const direct = /\.webp(\?|$)/i.test(url) ? null : await fetchImage(url);
+    if (direct && isPngOrJpeg(direct) && direct.length < 2_500_000) return direct;
+    const small = await fetchImage(`https://wsrv.nl/?url=${encodeURIComponent(url)}&w=1200&h=900&fit=inside&we&output=jpg&q=82`);
+    if (small && isPngOrJpeg(small)) return small;
+  }
+  return null;
+}
+
 function b64ToU8(b64) {
   try {
     const s = atob(b64);
@@ -132,7 +150,7 @@ Deno.serve(async (req) => {
   }
 
   const [photoBytes, logoFromSite] = await Promise.all([
-    fetchImage(stay.photoUrl),
+    fetchPhoto(stay.photoUrls),
     stay.logoPng ? Promise.resolve(null) : stay.logoPath ? fetchImage(`https://stayodds.com${stay.logoPath}`) : Promise.resolve(null),
   ]);
   const logoBytes = stay.logoPng ? b64ToU8(stay.logoPng) : logoFromSite;

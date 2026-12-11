@@ -5,9 +5,10 @@
  *
  *   decodeImage(bytes)       PNG or JPEG -> { width, height, data: RGBA Uint8Array } (null when it can't)
  *   encodePNG(img)           RGBA or RGB -> PNG bytes
- *   stripImage(img, w, h)    cover-crop a photo to w x h, shaded so white text over it stays readable
+ *   stripImage(img, w, h, focusY, wash)  cover-crop a photo to w x h, shaded so white text over it stays readable,
+ *                            or (with wash [r,g,b]) melting into that colour at the bottom left for dark text
  *   logoMask(img)            any logo -> a white logo (alpha only), trimmed, or null
- *   fitLogo(mask, maxW, maxH) white logo scaled to fit a box
+ *   fitLogo(mask, maxW, maxH, ink) logo in one colour (white unless ink [r,g,b]) scaled to fit a box
  */
 
 export function createImaging({ fflate, jpeg }) {
@@ -334,7 +335,7 @@ export function createImaging({ fflate, jpeg }) {
    * The strip behind the hotel name: the photo cover-cropped to w x h (focus a little above the middle, where a
    * hotel's building usually sits), with a soft shade towards the bottom left so white text stays readable.
    */
-  function stripImage(img, w, h, focusY = 0.45) {
+  function stripImage(img, w, h, focusY = 0.45, wash = null) {
     // RGBA -> RGB (photos have no transparency that matters; anything transparent goes on black)
     const rgb = new Uint8Array(img.width * img.height * 3);
     for (let i = 0, j = 0; i < img.data.length; i += 4, j += 3) {
@@ -355,6 +356,23 @@ export function createImaging({ fflate, jpeg }) {
     const cy = Math.min(img.height - chh, Math.max(0, img.height * focusY - chh / 2));
     const out = resample(src, cx, cy, cw, chh, w, h);
     const d = out.data;
+    if (wash) {
+      // light pass: the photo melts into the pass colour towards the bottom left, where Wallet writes the hotel
+      // name in dark ink; the top and the right keep the photo clear
+      const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+      for (let y = 0; y < h; y++) {
+        const fy = y / (h - 1 || 1);
+        for (let x = 0; x < w; x++) {
+          const fx = x / (w - 1 || 1);
+          const a = 0.97 * smooth((0.66 - fx) / 0.36) * (0.8 + 0.2 * fy);
+          const o = (y * w + x) * 3;
+          d[o] = d[o] + (wash[0] - d[o]) * a;
+          d[o + 1] = d[o + 1] + (wash[1] - d[o + 1]) * a;
+          d[o + 2] = d[o + 2] + (wash[2] - d[o + 2]) * a;
+        }
+      }
+      return out;
+    }
     for (let y = 0; y < h; y++) {
       const fy = y / (h - 1 || 1);
       for (let x = 0; x < w; x++) {
@@ -432,17 +450,17 @@ export function createImaging({ fflate, jpeg }) {
     return { width: tw, height: th, data: out, channels: 1 };
   }
 
-  /** White RGBA logo that fits maxW x maxH (keeps its shape). */
-  function fitLogo(mask, maxW, maxH) {
+  /** One-colour RGBA logo (white unless ink [r,g,b]) that fits maxW x maxH (keeps its shape). */
+  function fitLogo(mask, maxW, maxH, ink = [255, 255, 255]) {
     const k = Math.min(maxW / mask.width, maxH / mask.height);
     const w = Math.max(1, Math.round(mask.width * k));
     const h = Math.max(1, Math.round(mask.height * k));
     const a = resample(mask, 0, 0, mask.width, mask.height, w, h);
     const out = new Uint8Array(w * h * 4);
     for (let i = 0; i < w * h; i++) {
-      out[i * 4] = 255;
-      out[i * 4 + 1] = 255;
-      out[i * 4 + 2] = 255;
+      out[i * 4] = ink[0];
+      out[i * 4 + 1] = ink[1];
+      out[i * 4 + 2] = ink[2];
       out[i * 4 + 3] = a.data[i];
     }
     return { width: w, height: h, data: out, channels: 4 };

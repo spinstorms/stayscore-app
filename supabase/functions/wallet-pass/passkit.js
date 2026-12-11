@@ -16,13 +16,17 @@ export const DEFAULTS = {
 };
 
 const THEMES = {
+  // the app's soft peach (#FFEFE4) with its deep StayOdds orange labels (#C2410C) and near-black values (#1B1A17).
+  // Wallet passes have one fixed background colour and don't follow Dark Mode, so this is the look everywhere.
+  peach: { backgroundColor: 'rgb(255, 239, 228)', foregroundColor: 'rgb(27, 26, 23)', labelColor: 'rgb(194, 65, 12)', ink: [27, 26, 23], wash: [255, 239, 228] },
   // the hotel's dark look: near-black with StayOdds coral labels, over the hotel photo
-  dark: { backgroundColor: 'rgb(22, 20, 19)', foregroundColor: 'rgb(255, 255, 255)', labelColor: 'rgb(236, 122, 89)' },
+  dark: { backgroundColor: 'rgb(22, 20, 19)', foregroundColor: 'rgb(255, 255, 255)', labelColor: 'rgb(236, 122, 89)', ink: [255, 255, 255], wash: null },
   // StayOdds coral (#E8501A)
-  coral: { backgroundColor: 'rgb(232, 80, 26)', foregroundColor: 'rgb(255, 255, 255)', labelColor: 'rgb(255, 221, 205)' },
+  coral: { backgroundColor: 'rgb(232, 80, 26)', foregroundColor: 'rgb(255, 255, 255)', labelColor: 'rgb(255, 221, 205)', ink: [255, 255, 255], wash: null },
 };
 
-// Apple's sizes in points (event ticket): strip 375 x 98, logo up to 160 x 50
+// Apple's sizes in points (event ticket): strip 375 x 98 (375 x 123 is for the other pass styles, 375 x 144 for
+// coupons and store cards), logo up to 160 x 50
 const STRIP = { w: 375, h: 98 };
 const LOGO = { w: 150, h: 40 };
 
@@ -69,8 +73,10 @@ function validZone(tz) {
  *   hotelId, hotelName, location, country, lat, lng, timeZone (IANA, the hotel's),
  *   checkIn 'YYYY-MM-DD', checkOut 'YYYY-MM-DD', checkInTime '15:00', checkOutTime '12:00',
  *   stayOdds 0-100, tripName, bookingRef,
- *   photoUrl (https), logoPng (base64 PNG) or logoPath ('/assets/brand-logos/<slug>.png' on stayodds.com),
- *   theme 'dark' | 'coral' (optional)
+ *   from the traveller's imported confirmation, only when it had them: roomType, guests, price, bookedVia,
+ *   hotelPhone, hotelAddress; localAddress (the street in the local language, for a taxi),
+ *   photoUrl (https) and photoUrls (https, tried in order), logoPng (base64 PNG) or logoPath
+ *   ('/assets/brand-logos/<slug>.png' on stayodds.com), theme 'peach' (default) | 'dark' | 'coral' (optional)
  * }
  */
 export function normaliseInput(body) {
@@ -87,6 +93,11 @@ export function normaliseInput(body) {
   const hasGeo = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
   const odds = Number(body.stayOdds);
   const photoUrl = clean(body.photoUrl, 600);
+  const https = (u) => /^https:\/\/[^\s]+$/i.test(u);
+  const photoUrls = [photoUrl, ...(Array.isArray(body.photoUrls) ? body.photoUrls.slice(0, 4).map((u) => clean(u, 600)) : [])]
+    .filter((u, i, a) => u && https(u) && a.indexOf(u) === i)
+    .slice(0, 3);
+  const phone = clean(body.hotelPhone, 30);
   const logoPath = clean(body.logoPath, 120);
   const logoPng = typeof body.logoPng === 'string' && body.logoPng.length < 400_000 ? body.logoPng.replace(/^data:image\/png;base64,/, '').replace(/\s+/g, '') : '';
   return {
@@ -107,10 +118,18 @@ export function normaliseInput(body) {
       stayOdds: Number.isFinite(odds) && odds >= 0 && odds <= 100 ? Math.round(odds) : null,
       tripName: clean(body.tripName, 60),
       bookingRef: clean(body.bookingRef, 40),
-      photoUrl: /^https:\/\/[^\s]+$/i.test(photoUrl) ? photoUrl : '',
+      roomType: clean(body.roomType, 80),
+      guests: clean(body.guests, 40),
+      price: clean(body.price, 30),
+      bookedVia: clean(body.bookedVia, 50),
+      hotelPhone: /^\+?[\d\s().-]{7,30}$/.test(phone) && phone.replace(/\D/g, '').length >= 7 ? phone : '',
+      hotelAddress: clean(body.hotelAddress, 200),
+      localAddress: clean(body.localAddress, 200),
+      photoUrl: https(photoUrl) ? photoUrl : '',
+      photoUrls,
       logoPath: /^\/assets\/(brand-logos|hotel-logos|hotel-logos-hd)\/[a-z0-9-]+\.png$/.test(logoPath) ? logoPath : '',
       logoPng,
-      theme: body.theme === 'coral' || body.theme === 'dark' ? body.theme : null,
+      theme: body.theme === 'coral' || body.theme === 'dark' || body.theme === 'peach' ? body.theme : null,
     },
   };
 }
@@ -142,29 +161,57 @@ export function hotelTime(dateIso, hhmm, timeZone) {
 // ---------------- pass.json ----------------
 
 export function passJson(stay, opts) {
-  const theme = THEMES[opts.theme] || THEMES.dark;
+  const { ink: _ink, wash: _wash, ...theme } = THEMES[opts.theme] || THEMES.peach;
   const checkInAt = hotelTime(stay.checkIn, stay.checkInTime, stay.timeZone);
   const checkOutAt = hotelTime(stay.checkOut, stay.checkOutTime, stay.timeZone);
   const place = [stay.location, stay.country].filter(Boolean).join(', ');
-  const dateField = (key, label, value, align) => ({
-    key, label, value, dateStyle: 'PKDateStyleMedium', timeStyle: 'PKDateStyleShort', ignoresTimeZone: true, textAlignment: align,
+  // the front shows the day only (three or four fields share one row under the photo); the back has the times
+  const dayField = (key, label, value, align) => ({
+    key, label, value, dateStyle: 'PKDateStyleMedium', timeStyle: 'PKDateStyleNone', ignoresTimeZone: true, ...(align ? { textAlignment: align } : {}),
   });
-  const header = stay.stayOdds != null
-    ? [{ key: 'odds', label: 'STAYODDS', value: `${stay.stayOdds}%`, textAlignment: 'PKTextAlignmentRight' }]
-    : [{ key: 'nightsHead', label: 'NIGHTS', value: stay.nights, textAlignment: 'PKTextAlignmentRight' }];
+  // the nights are in the row under the photo, so without a StayOdds score the header carries nothing twice
+  const header = stay.stayOdds != null ? [{ key: 'odds', label: 'STAYODDS', value: `${stay.stayOdds}%`, textAlignment: 'PKTextAlignmentRight' }] : [];
   const pageUrl = stay.hotelId ? `https://stayodds.com/stayodds/${encodeURIComponent(stay.hotelId)}/` : 'https://stayodds.com/';
   const mapsUrl = stay.lat != null
     ? `https://maps.apple.com/?q=${encodeURIComponent(stay.hotelName)}&ll=${stay.lat},${stay.lng}`
-    : `https://maps.apple.com/?q=${encodeURIComponent([stay.hotelName, place].filter(Boolean).join(', '))}`;
+    : `https://maps.apple.com/?q=${encodeURIComponent([stay.hotelName, stay.hotelAddress || place].filter(Boolean).join(', '))}`;
+
+  // front: one row under the photo (Wallet puts secondary and auxiliary fields in a single row of up to four when
+  // there is a strip image); without a photo the auxiliary fields get a row of their own
+  const secondary = [
+    dayField('checkIn', 'CHECK-IN', checkInAt),
+    dayField('checkOut', 'CHECK-OUT', checkOutAt),
+    { key: 'nights', label: 'NIGHTS', value: stay.nights },
+  ];
+  const auxiliary = [];
+  if (opts.hasStrip) {
+    if (stay.guests) auxiliary.push({ key: 'guests', label: 'GUESTS', value: stay.guests });
+  } else {
+    if (stay.roomType) auxiliary.push({ key: 'room', label: 'ROOM', value: stay.roomType });
+    if (stay.guests) auxiliary.push({ key: 'guests', label: 'GUESTS', value: stay.guests });
+    if (!auxiliary.length && stay.tripName) auxiliary.push({ key: 'trip', label: 'TRIP', value: stay.tripName });
+  }
+
+  // the last field of each row sits against the right edge, like a ticket
+  const rows = opts.hasStrip ? [[...secondary, ...auxiliary]] : [secondary, auxiliary];
+  for (const row of rows) if (row.length > 1) row[row.length - 1].textAlignment = 'PKTextAlignmentRight';
+
+  // back: the booking first (only what the confirmation said), then the stay, then the hotel
   const back = [];
-  if (stay.bookingRef) back.push({ key: 'ref', label: 'BOOKING REFERENCE', value: stay.bookingRef });
+  if (stay.bookingRef) back.push({ key: 'ref', label: 'CONFIRMATION NUMBER', value: stay.bookingRef });
+  if (stay.roomType) back.push({ key: 'roomBack', label: 'ROOM', value: stay.roomType });
+  if (stay.guests) back.push({ key: 'guestsBack', label: 'GUESTS', value: stay.guests });
+  if (stay.price) back.push({ key: 'price', label: 'TOTAL', value: stay.price });
+  if (stay.bookedVia) back.push({ key: 'via', label: 'BOOKED VIA', value: stay.bookedVia });
   back.push(
     { key: 'checkInBack', label: 'CHECK-IN', value: checkInAt, dateStyle: 'PKDateStyleFull', timeStyle: 'PKDateStyleShort', ignoresTimeZone: true },
     { key: 'checkOutBack', label: 'CHECK-OUT', value: checkOutAt, dateStyle: 'PKDateStyleFull', timeStyle: 'PKDateStyleShort', ignoresTimeZone: true },
     { key: 'times', label: 'TIMES', value: `Usual check-in from ${stay.checkInTime} and check-out by ${stay.checkOutTime}, hotel time. Your booking has the exact times.` },
-    { key: 'address', label: 'WHERE', value: [stay.hotelName, place].filter(Boolean).join('\n') },
-    { key: 'directions', label: 'DIRECTIONS', value: mapsUrl },
   );
+  if (stay.hotelPhone) back.push({ key: 'phone', label: 'HOTEL PHONE', value: stay.hotelPhone });
+  back.push({ key: 'address', label: 'ADDRESS', value: [stay.hotelName, stay.hotelAddress || place].filter(Boolean).join('\n') });
+  if (stay.localAddress && stay.localAddress !== stay.hotelAddress) back.push({ key: 'localAddress', label: 'ADDRESS FOR THE TAXI', value: stay.localAddress });
+  back.push({ key: 'directions', label: 'DIRECTIONS', value: mapsUrl });
   if (stay.tripName) back.push({ key: 'tripBack', label: 'TRIP', value: stay.tripName });
   if (stay.stayOdds != null) {
     back.push({ key: 'oddsBack', label: 'STAYODDS', value: `${stay.stayOdds}% odds of a great stay, from guest ratings and critics.\n${pageUrl}` });
@@ -185,17 +232,18 @@ export function passJson(stay, opts) {
     // iOS 18: relevant all of check-in day (the Lock Screen shows it), older iOS uses relevantDate
     relevantDates: [{ startDate: hotelTime(stay.checkIn, '00:00', stay.timeZone), endDate: hotelTime(stay.checkIn, '23:59', stay.timeZone) }],
     expirationDate: hotelTime(stay.checkOut, '23:59', stay.timeZone),
+    // the lower half: the confirmation number as a QR code with the number written under it, for the front desk;
+    // with no confirmation number, the hotel's StayOdds page
+    barcodes: [
+      stay.bookingRef
+        ? { format: 'PKBarcodeFormatQR', message: stay.bookingRef, messageEncoding: 'iso-8859-1', altText: `Confirmation ${stay.bookingRef}` }
+        : { format: 'PKBarcodeFormatQR', message: pageUrl, messageEncoding: 'iso-8859-1', altText: 'stayodds.com' },
+    ],
     eventTicket: {
       headerFields: header,
-      primaryFields: [{ key: 'hotel', label: (stay.tripName || 'Your stay').toUpperCase(), value: stay.hotelName }],
-      secondaryFields: [
-        dateField('checkIn', 'CHECK-IN', checkInAt, 'PKTextAlignmentLeft'),
-        dateField('checkOut', 'CHECK-OUT', checkOutAt, 'PKTextAlignmentRight'),
-      ],
-      auxiliaryFields: [
-        { key: 'nights', label: 'NIGHTS', value: stay.nights },
-        ...(place ? [{ key: 'place', label: 'WHERE', value: place, textAlignment: 'PKTextAlignmentRight' }] : []),
-      ],
+      primaryFields: [{ key: 'hotel', label: (place || stay.tripName || 'Your stay').toUpperCase(), value: stay.hotelName }],
+      secondaryFields: secondary,
+      auxiliaryFields: auxiliary,
       backFields: back,
     },
     semantics: {
@@ -205,6 +253,8 @@ export function passJson(stay, opts) {
       eventStartDate: checkInAt,
       eventEndDate: checkOutAt,
       ...(stay.lat != null ? { venueLocation: { latitude: stay.lat, longitude: stay.lng } } : {}),
+      ...(stay.hotelPhone ? { venuePhoneNumber: stay.hotelPhone } : {}),
+      ...(stay.bookingRef ? { confirmationNumber: stay.bookingRef } : {}),
     },
   };
   if (opts.logoText) pass.logoText = opts.logoText;
@@ -297,18 +347,18 @@ export function createPassKit(deps) {
   const img = createImaging(deps);
   const { fflate } = deps;
 
-  function stripFiles(photoBytes) {
+  function stripFiles(photoBytes, wash) {
     if (!photoBytes) return null;
     const photo = img.decodeImage(photoBytes);
     if (!photo || photo.width < 200 || photo.height < 60) return null;
     const out = {};
     for (const [s, name] of [[1, 'strip.png'], [2, 'strip@2x.png'], [3, 'strip@3x.png']]) {
-      out[name] = img.encodePNG(img.stripImage(photo, STRIP.w * s, STRIP.h * s));
+      out[name] = img.encodePNG(img.stripImage(photo, STRIP.w * s, STRIP.h * s, 0.45, wash));
     }
     return out;
   }
 
-  function logoFiles(logoBytes) {
+  function logoFiles(logoBytes, ink) {
     if (!logoBytes) return null;
     const logo = img.decodeImage(logoBytes);
     if (!logo) return null;
@@ -317,15 +367,17 @@ export function createPassKit(deps) {
     const out = {};
     for (const [s, name] of [[1, 'logo.png'], [2, 'logo@2x.png'], [3, 'logo@3x.png']]) {
       // wide wordmarks use the width, tall marks are kept to the logo height
-      out[name] = img.encodePNG(img.fitLogo(mask, LOGO.w * s, LOGO.h * s));
+      out[name] = img.encodePNG(img.fitLogo(mask, LOGO.w * s, LOGO.h * s, ink));
     }
     return out;
   }
 
   async function build(stay, { signer, photoBytes, logoBytes, passTypeIdentifier, teamIdentifier, appStoreId }) {
-    const strip = stripFiles(photoBytes);
-    const hotelLogo = logoFiles(logoBytes);
-    const theme = stay.theme || (strip ? 'dark' : 'coral');
+    const theme = stay.theme || 'peach';
+    const look = THEMES[theme];
+    const strip = stripFiles(photoBytes, look.wash);
+    // the hotel's logo in the pass's ink: near-black on peach, white on the dark and coral looks
+    const hotelLogo = logoFiles(logoBytes, look.ink);
     const files = {};
     files['icon.png'] = b64ToU8(ASSETS['icon.png']);
     files['icon@2x.png'] = b64ToU8(ASSETS['icon@2x.png']);
@@ -333,7 +385,8 @@ export function createPassKit(deps) {
     let logoText = null;
     if (hotelLogo) Object.assign(files, hotelLogo);
     else {
-      const m = theme === 'coral' ? 'markWhite' : 'mark';
+      // the StayOdds mark in its own colours (navy key, coral circle) on peach; white-keyed on dark; all white on coral
+      const m = theme === 'coral' ? 'markWhite' : theme === 'peach' ? 'markLight' : 'mark';
       files['logo.png'] = b64ToU8(ASSETS[`${m}.png`]);
       files['logo@2x.png'] = b64ToU8(ASSETS[`${m}@2x.png`]);
       files['logo@3x.png'] = b64ToU8(ASSETS[`${m}@3x.png`]);
@@ -344,6 +397,7 @@ export function createPassKit(deps) {
     const serialNumber = `stay-${(await sha1Hex(new TextEncoder().encode(serialSource))).slice(0, 24)}`;
     const pass = passJson(stay, {
       theme,
+      hasStrip: Boolean(strip),
       logoText,
       serialNumber,
       passTypeIdentifier: passTypeIdentifier || DEFAULTS.passTypeIdentifier,

@@ -111,7 +111,7 @@ else {
     }
   photoBytes = jpeg.encode({ data, width: w, height: h }, 85).data;
 }
-const logoPath = join(root, 'assets/brand-logos/aman.png');
+const logoPath = join(root, process.env.WALLET_LOGO || 'assets/brand-logos/aman.png');
 const logoBytes = existsSync(logoPath) ? readFileSync(logoPath) : null;
 
 const kit = createPassKit({ forge, fflate, jpeg });
@@ -129,6 +129,12 @@ const base = {
   stayOdds: 92,
   tripName: 'Bali 2027',
   bookingRef: 'AMN-48213',
+  roomType: 'Valley Suite',
+  guests: '2 adults',
+  price: 'USD 3,150.00',
+  bookedVia: 'Virtuoso',
+  hotelPhone: '+62 361 975333',
+  hotelAddress: 'Jalan Raya Kedewatan, Ubud, Bali 80571',
 };
 
 const bad = normaliseInput({ ...base, checkOut: '2027-03-09' });
@@ -136,6 +142,8 @@ check(!bad.ok, 'refuses check-out before check-in');
 check(!normaliseInput({ ...base, hotelName: '' }).ok, 'refuses a missing hotel name');
 check(normaliseInput({ ...base, photoUrl: 'http://x/y.jpg' }).stay.photoUrl === '', 'drops a non-https photo link');
 check(normaliseInput({ ...base, logoPath: '/../../etc/passwd' }).stay.logoPath === '', 'drops a logo path outside stayodds.com logos');
+check(normaliseInput({ ...base, hotelPhone: 'call us' }).stay.hotelPhone === '', 'drops a phone that is not a number');
+check(normaliseInput({ ...base, photoUrl: 'https://a/1.jpg', photoUrls: ['https://a/1.jpg', 'http://b/2.jpg', 'https://c/3.webp'] }).stay.photoUrls.join() === 'https://a/1.jpg,https://c/3.webp', 'photo list: https only, no repeats');
 
 const REQUIRED = ['formatVersion', 'passTypeIdentifier', 'teamIdentifier', 'serialNumber', 'organizationName', 'description'];
 const W3C = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/;
@@ -161,6 +169,12 @@ async function run(name, input, pics) {
   for (const area of ['headerFields', 'primaryFields', 'secondaryFields', 'auxiliaryFields', 'backFields']) for (const f of pass.eventTicket[area] || []) keys.push(f.key);
   check(new Set(keys).size === keys.length, `${name}: field keys are unique`);
   check(pass.eventTicket.headerFields.length <= 3 && pass.eventTicket.primaryFields.length <= 2, `${name}: field counts within Wallet limits`);
+  if (res.hasStrip) check(pass.eventTicket.secondaryFields.length + pass.eventTicket.auxiliaryFields.length <= 4, `${name}: one row of at most four fields under the photo`);
+  const backKeys = pass.eventTicket.backFields.map((f) => f.key);
+  for (const [k, field] of [['bookingRef', 'ref'], ['roomType', 'roomBack'], ['guests', 'guestsBack'], ['price', 'price'], ['bookedVia', 'via'], ['hotelPhone', 'phone']]) {
+    check(Boolean(n.stay[k]) === backKeys.includes(field), `${name}: back ${field} only when ${k} was sent`);
+  }
+  check(pass.barcodes?.[0]?.format === 'PKBarcodeFormatQR', `${name}: QR code fills the lower half (${pass.barcodes?.[0]?.altText})`);
   const manifest = JSON.parse(Buffer.from(unz['manifest.json']).toString('utf8'));
   const crypto = await import('node:crypto');
   const listed = Object.keys(manifest).sort();
@@ -201,8 +215,9 @@ async function run(name, input, pics) {
 }
 
 await run('photo-and-hotel-logo', base, { photoBytes, logoBytes });
-await run('photo-no-logo', { ...base, bookingRef: '' }, { photoBytes, logoBytes: null });
-await run('coral-no-photo', { ...base, stayOdds: null, hotelId: '' }, { photoBytes: null, logoBytes: null });
+await run('photo-no-logo', { ...base, bookingRef: '', roomType: '', price: '', bookedVia: '', hotelPhone: '' }, { photoBytes, logoBytes: null });
+await run('peach-no-photo', { ...base, stayOdds: null, hotelId: '', guests: '' }, { photoBytes: null, logoBytes: null });
+await run('dark-photo', { ...base, theme: 'dark' }, { photoBytes, logoBytes });
 
 console.log(failures ? `\n${failures} check(s) FAILED` : '\nall checks passed');
 console.log(`passes and their unpacked files: ${out}`);
