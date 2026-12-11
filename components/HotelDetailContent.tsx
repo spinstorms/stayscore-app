@@ -38,6 +38,7 @@ import { InlineVideo } from './video/InlineVideo';
 import { WhenBox } from './WhenBox';
 import { GapPanel, gapInfo } from './GapChip';
 import { BrandPlate } from './BrandPlate';
+import { brandLogoSource } from '../lib/widgetSync';
 import { LookAroundCard } from './LookAroundCard';
 import { dkBg, dkBorder, dkFg, darkStylesFor } from '../lib/darkStyles';
 import { BarRow, Group, GuestRatings, ScoreTiles, LinkRow, TakeawayRow, TextRow, type GuestSite, type SectionColors } from './HotelSections';
@@ -291,6 +292,10 @@ export function HotelDetailContent({
   // the small list cover (assets/thumbs/…) is a copy of a gallery photo: with a gallery, show the full-size originals only
   const thumbIsCopy = !!hotel.thumbnail && /\/assets\/thumbs\//.test(hotel.thumbnail) && galleryRest.length > 0;
   const allPhotos = (thumbIsCopy ? galleryRest : [hotel.thumbnail, ...galleryRest]).filter(Boolean) as string[];
+  // the photos after the hero: with a thumbs copy the hero IS the first gallery photo, so the strip starts at the second
+  // (it repeated the hero as its first thumbnail, QA 12 Dec 2026)
+  const stripPhotos = allPhotos.slice(1);
+  const hasBrandLogo = !!brandLogoSource(hotel.brand, hotel.id);
   const roomTip = getRoomTipInfo(hotel);
 
   // ShareCardV2 warm editorial palette (Light & Dark)
@@ -545,13 +550,8 @@ export function HotelDetailContent({
   const openMore = () => {
     lightImpact();
     const acts: { label: string; run: () => void }[] = [];
-    if (hasCoords) {
-      acts.push({ label: t('Show on map'), run: () => router.navigate({ pathname: '/map', params: { hotel: hotel.id, t: String(Date.now()) } } as never) });
-      acts.push({ label: t('Directions'), run: () => showDirections({ lat: hotel.lat as number, lng: hotel.lng as number, name: hotel.name, hotelId: hotel.id, brand: hotel.brand, subtitle: [hotel.location, hotel.country].filter(Boolean).join(', ') || null }) });
-    }
+    // Directions, Map, Save and Share are the tiles under the score card, so the menu doesn't repeat them (QA 12 Dec 2026)
     acts.push({ label: t('Compare with another hotel'), run: () => { pushToCompare(hotel.id); router.push('/compare'); } });
-    acts.push({ label: saved ? t('Saved to trips…') : t('Save to shortlist'), run: () => { if (!saved) toggleShortlist(hotel.id); setShowShortlistModal(true); } });
-    acts.push({ label: t('Share card'), run: () => setShowShareModal(true) });
     acts.push({ label: t('Pin to widget'), run: () => void pinToWidget() });
     acts.push({ label: t('Insights'), run: () => router.push(routes.insights() as never) });
     if (Platform.OS === 'ios') {
@@ -894,8 +894,12 @@ export function HotelDetailContent({
                 </Text>
                 <Text style={[styles.scSubtitle, { color: sc.sub }]}>
                   {[hotel.location, hotel.country].filter(Boolean).join(", ")}
-                  {brandInfo.primaryBrand !== 'Independent & Boutique' ? ` · ${brandInfo.primaryBrand}` : ''}
+                  {!hasBrandLogo && brandInfo.primaryBrand !== 'Independent & Boutique' ? ` · ${brandInfo.primaryBrand}` : ''}
                 </Text>
+                {/* the brand's own logo instead of its name in grey (QA 12 Dec 2026: no Capella logo on the score card) */}
+                {hasBrandLogo ? (
+                  <BrandPlate brand={hotel.brand} hotelId={hotel.id} height={22} maxWidth={140} style={{ marginTop: 4, borderWidth: StyleSheet.hairlineWidth, borderColor: sc.border }} />
+                ) : null}
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
                   {isSidePane && onStartCompare ? (
                     <Pressable accessibilityRole="button"
@@ -923,14 +927,14 @@ export function HotelDetailContent({
               </View>
             </View>
 
-            {galleryRest.length >= 2 ? (
+            {stripPhotos.length >= 2 ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bThumbStrip}>
-                {galleryRest.slice(0, 6).map((u, k) => (
+                {stripPhotos.slice(0, 6).map((u, k) => (
                   <Pressable key={u} onLongPress={() => void pinToWidget()} delayLongPress={380} onPress={() => setPhotoAt(k + 1)} accessibilityRole="imagebutton" accessibilityLabel={`${t('Photo')} ${k + 2}`}>
                     <Image source={{ uri: u }} style={styles.bThumbImg} contentFit="cover" cachePolicy="memory-disk" />
-                    {k === 5 && galleryRest.length > 6 ? (
+                    {k === 5 && stripPhotos.length > 6 ? (
                       <View style={styles.photoMore}>
-                        <Text style={styles.photoMoreTxt}>+{galleryRest.length - 6}</Text>
+                        <Text style={styles.photoMoreTxt}>+{stripPhotos.length - 6}</Text>
                       </View>
                     ) : null}
                   </Pressable>
@@ -1270,8 +1274,8 @@ export function HotelDetailContent({
       {/* 1.3.4: street-level look at the entrance (Apple Look Around / Google Street View); takes no room without imagery */}
       {hasCoords ? <LookAroundCard hotel={hotel} c={secC} /> : null}
       <Group c={secC} tight>
-        {hasCoords ? <LinkRow c={secC} icon="map-outline" label={t('Show on map')} onPress={() => { lightImpact(); router.navigate({ pathname: '/map', params: { hotel: hotel.id, t: String(Date.now()) } } as never); }} /> : null}
-        <LinkRow c={secC} icon="ellipsis-horizontal-circle-outline" label={t('More')} right={t('Directions, share card, widget')} onPress={openMore} last />
+        {/* Show on map is the Map tile at the top; More no longer offers Directions (QA 12 Dec 2026) */}
+        <LinkRow c={secC} icon="ellipsis-horizontal-circle-outline" label={t('More')} right={t('Compare, widget, insights')} onPress={openMore} last />
       </Group>
       {/* Pre-Loaded Head-to-Head Rival Matchups */}
       {(() => {
