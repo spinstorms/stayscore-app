@@ -192,7 +192,7 @@ const fmtDist = (km: number) => {
  * The flight's profile like Flighty's: climb, cruise, descent drawn as a smooth curve, coral where you've been,
  * faint ahead, the plane on it at the right slope. Drawn with small rotated segments (no SVG in the app).
  */
-function ProfileCurve({ progress, stage, h = 58 }: { progress: number; stage: 'before' | 'air' | 'landed'; h?: number }) {
+function ProfileCurve({ progress, stage, h = 58, edge = false }: { progress: number; stage: 'before' | 'air' | 'landed'; h?: number; edge?: boolean }) {
   const [w, setW] = useState(0);
   const H = h;
   const smooth = (x: number) => x * x * (3 - 2 * x);
@@ -221,7 +221,7 @@ function ProfileCurve({ progress, stage, h = 58 }: { progress: number; stage: 'b
   const px = t * w;
   const slope = (Math.atan2(y(t + 0.005) - y(t - 0.005), w * 0.01) * 180) / Math.PI;
   return (
-    <View style={{ height: H, marginTop: 10 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+    <View style={{ height: H, marginTop: edge ? 0 : 10 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {segs}
       {w > 0 && stage !== 'landed' ? (
         <View style={{ position: 'absolute', left: px - 15, top: y(t) - 15, width: 30, height: 30, borderRadius: 15, backgroundColor: CORAL, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#0B0A09', transform: [{ rotate: `${slope}deg` }] }}>
@@ -293,6 +293,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
   }, []);
 
   const [sat, toggleSat] = useMapType();
+  const [follow, setFollow] = useState(false);
   const planned = useMemo(() => legTimes(leg, homeZone), [leg, homeZone]);
   const live = useLiveFlight(leg.carrier, leg.date, planned.depart, planned.arrive);
   const lt = applyLiveTimes(planned, live);
@@ -333,17 +334,15 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
   // camera: the whole route before take-off and after landing; in the air, close on the plane
   const camera = useMemo(() => {
     if (!from || !to) return null;
-    if (stage === 'air' && plane) {
-      // on a wide screen the board sits on the left, so the plane goes in the open map on the right
-      const span = (360 * win.width) / (256 * Math.pow(2, 5.2));
-      const shift = win.width > win.height ? span * 0.27 : 0;
-      return { coordinates: { latitude: plane.lat, longitude: plane.lng - shift }, zoom: 5.2 };
-    }
+    if (follow && stage === 'air' && plane) return { coordinates: { latitude: plane.lat, longitude: plane.lng }, zoom: 5.4 };
+    // the whole route, like Flighty, nudged up so it sits above the bottom band
     const lat = (from.lat + to.lat) / 2;
     const lng = (from.lng + to.lng) / 2;
     const span = Math.max(Math.abs(from.lat - to.lat), Math.abs(from.lng - to.lng) / 2);
-    return { coordinates: { latitude: lat, longitude: lng }, zoom: Math.max(1.5, Math.min(8, Math.log2(360 / Math.max(span * 1.8, 0.5)) - 0.6)) };
-  }, [from, to, stage, plane?.lat, plane?.lng, win.width, win.height]);
+    const zoom = Math.max(1.5, Math.min(8, Math.log2(360 / Math.max(span * 2.2, 0.5)) - 0.4));
+    const degPerPt = 360 / (256 * Math.pow(2, zoom));
+    return { coordinates: { latitude: lat - degPerPt * win.height * 0.18, longitude: lng }, zoom };
+  }, [from, to, stage, follow, plane?.lat, plane?.lng, win.width, win.height]);
   const appleRef = useRef<React.ComponentRef<typeof AppleMaps.View>>(null);
   const googleRef = useRef<React.ComponentRef<typeof GoogleMaps.View>>(null);
   const firstCam = useRef(camera);
@@ -413,6 +412,29 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
   const wide = win.width > win.height;
   // folded Duo / phone on its side: about 460 pt tall, so the board stays compact and the map shows (Oliver 11 Dec)
   const short = win.height < 560;
+  const sameClock = lt.diffLabel === 'same time';
+  const destNow = localNow(toZone);
+  const stayFact = stay ? { k: score != null ? `${score}% StayOdds` : 'Your hotel', v: stay.name.replace(/^The\s+/i, '').split(' ').slice(0, 2).join(' ') } : null;
+  const facts: { k: string; v: string; dim?: boolean }[] = (
+    stage === 'before'
+      ? [
+          { k: 'Terminal', v: String(live?.depart.terminal || leg.terminal || '—') },
+          { k: 'Gate', v: live?.depart.gate || leg.gate || 'TBC', dim: !(live?.depart.gate || leg.gate) },
+          leg.seat ? { k: 'Seat', v: leg.seat } : stayFact,
+        ]
+      : stage === 'air'
+        ? [
+            { k: sameClock ? `${lt.arrivePlace || leg.toCode} & ${lt.homeName}` : lt.arrivePlace || leg.toCode || '', v: destNow },
+            sameClock ? null : { k: lt.homeName || 'Home', v: localNow(homeZone) },
+            remainingKm != null ? { k: 'Left to fly', v: `≈${fmtDist(remainingKm)}` } : null,
+            stayFact,
+          ].filter(Boolean).slice(0, 3)
+        : [
+            { k: 'Baggage belt', v: live?.arrive.baggage || 'TBC', dim: !live?.arrive.baggage },
+            { k: 'Arrived at', v: live?.arrive.terminal ? `T${live.arrive.terminal}` : leg.toCode || '' },
+            { k: lt.arrivePlace || 'Local time', v: destNow },
+          ]
+  ).filter((x): x is { k: string; v: string; dim?: boolean } => Boolean(x));
   const flownLine = split.flown.map((p) => ({ latitude: p.lat, longitude: p.lng }));
   const aheadLine = split.ahead.map((p) => ({ latitude: p.lat, longitude: p.lng }));
 
@@ -428,8 +450,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
               colorScheme={'DARK' as never}
               markers={[]}
               annotations={[
-                ...(from ? [{ id: 'tent:from', coordinates: { latitude: from.lat, longitude: from.lng }, text: leg.fromCode || '', backgroundColor: '#15110F', textColor: '#FFFFFF' }] : []),
-                ...(to ? [{ id: 'tent:to', coordinates: { latitude: to.lat, longitude: to.lng }, text: leg.toCode || '', backgroundColor: '#15110F', textColor: '#FFFFFF' }] : []),
+                ...(from ? [{ id: 'tent:from', coordinates: { latitude: from.lat, longitude: from.lng }, text: `${lt.departPlace ? `${lt.departPlace}  ` : ''}${leg.fromCode || ''}`, backgroundColor: '#15110F', textColor: '#FFFFFF' }] : []),
+                ...(to ? [{ id: 'tent:to', coordinates: { latitude: to.lat, longitude: to.lng }, text: `${lt.arrivePlace ? `${lt.arrivePlace}  ` : ''}${leg.toCode || ''}`, backgroundColor: CORAL, textColor: '#FFFFFF' }] : []),
                 ...(stay && logo ? [{ id: `logo:${stay.id}`, coordinates: { latitude: stay.lat, longitude: stay.lng }, text: '', icon: logo.ref, anchor: logo.anchor }] : []),
                 ...(plane && stage !== 'landed' ? [{ id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, text: `✈ ${code}`, backgroundColor: CORAL, textColor: '#FFFFFF' }] : []),
               ] as never}
@@ -463,107 +485,71 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
         ) : null}
       </View>
 
-      <MapTypeButton sat={sat} onToggle={toggleSat} top={insets.top + 12} right={insets.right + 12} />
-      {/* the board, StayOdds-dark like the Live Activity: bottom on a tall screen, the side on a wide one */}
-      <View
-        style={[
-          styles.panel,
-          wide
-            ? { left: 12 + insets.left, bottom: insets.bottom + 10, paddingHorizontal: 18, paddingVertical: short ? 10 : 16, width: Math.min(640, (win.width - insets.left - insets.right) * (short ? 0.6 : 0.7)) }
-            : { left: 12 + insets.left, right: 12 + insets.right, bottom: insets.bottom + 12 },
-        ]}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <View style={{ backgroundColor: '#FFFFFF', borderRadius: 9, paddingHorizontal: 9, paddingVertical: 5 }}>
-            {airline ? (
-              <Image source={airline.src} style={{ height: 18, width: Math.min(18 * airline.ratio, 110) }} resizeMode="contain" />
-            ) : (
-              <Ionicons name="airplane" size={16} color={CORAL} />
-            )}
-          </View>
-          <Text style={{ color: AMBER, fontSize: 12, fontWeight: '900', letterSpacing: 0.8, flex: 1 }} numberOfLines={1}>
-            {code}
-          </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: status.color }} />
-            <Text style={{ color: status.color, fontSize: 13, fontWeight: '900' }}>{status.text}</Text>
-          </View>
-          <Pressable onPress={onHide} hitSlop={10} accessibilityRole="button" accessibilityLabel="Hide the flight tracker for this flight">
-            <Ionicons name="close-circle" size={24} color="rgba(255,255,255,0.55)" />
-          </Pressable>
+      {/* Flighty layout (Oliver 11 Dec): the map fills the screen, controls in one glass column on the right, the flight
+          as a little pill at the top, and a full-width dark band at the bottom with the profile curve edge to edge */}
+      <View style={{ position: 'absolute', top: insets.top + 10, left: 0, right: 0, alignItems: 'center' }} pointerEvents="box-none">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(245,240,232,0.92)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+          {airline ? <Image source={airline.src} style={{ height: 16, width: Math.min(16 * airline.ratio, 100) }} resizeMode="contain" /> : <Ionicons name="airplane" size={15} color={CORAL} />}
+          <Text style={{ color: '#1B1A17', fontSize: 15, fontWeight: '900' }}>{code}</Text>
+          <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: status.color }} />
+          <Text style={{ color: '#1B1A17', fontSize: 14, fontWeight: '800' }}>{status.text}</Text>
         </View>
+      </View>
+      <View style={{ position: 'absolute', top: insets.top + 10, right: insets.right + 10, backgroundColor: 'rgba(245,240,232,0.92)', borderRadius: 26, paddingVertical: 6, width: 52, alignItems: 'center', gap: 2 }}>
+        <Pressable onPress={toggleSat} hitSlop={6} accessibilityRole="button" accessibilityLabel={sat ? 'Show the standard map' : 'Show the satellite map'} style={styles.ctl}>
+          <Ionicons name={sat ? 'map' : 'globe'} size={22} color="#1B1A17" />
+        </Pressable>
+        <Pressable onPress={() => { lightImpact(); setFollow((f) => !f); }} hitSlop={6} accessibilityRole="button" accessibilityLabel={follow ? 'Show the whole route' : 'Follow the plane'} style={styles.ctl}>
+          <Ionicons name={follow ? 'contract' : 'locate'} size={22} color="#1B1A17" />
+        </Pressable>
+        <Pressable onPress={onHide} hitSlop={6} accessibilityRole="button" accessibilityLabel="Close the flight board" style={styles.ctl}>
+          <Ionicons name="close" size={22} color="#1B1A17" />
+        </Pressable>
+      </View>
 
-        {/* Flighty-style band: the flight profile (climb, cruise, descent) with the plane on it, the two airports big at
-            the ends with their times, and the countdown in the middle (Oliver 11 Dec, Flighty screenshot) */}
-        <ProfileCurve progress={progress} stage={stage} h={short ? 38 : 58} />
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginTop: 4 }}>
-          <View>
-            <Text style={{ color: '#FFFFFF', fontSize: short ? 26 : wide ? 40 : 30, fontWeight: '900', letterSpacing: -0.5 }}>{leg.fromCode || ''}</Text>
-            <Text style={{ color: lt.departWas ? AMBER : CORAL_SOFT, fontSize: 20, fontWeight: '900', fontVariant: ['tabular-nums'] }}>
-              {depClock || '--:--'}
-              {lt.departWas ? <Text style={{ color: SUB, fontSize: 12, textDecorationLine: 'line-through' }}>{`  ${lt.departWas}`}</Text> : null}
-            </Text>
-          </View>
-          <View style={{ alignItems: 'center', flex: 1, paddingHorizontal: 8 }}>
-            {stage === 'landed' ? (
-              <Text style={{ color: '#FFFFFF', fontSize: wide ? 34 : 26, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit>{`Welcome to ${lt.arrivePlace || leg.toCode || ''}`}</Text>
-            ) : (
-              <Text style={{ color: '#FFFFFF', fontSize: short ? 30 : wide ? 46 : 34, fontWeight: '900', fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit>
-                {hm(stage === 'before' ? dep - now : arr - now)}
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }} pointerEvents="box-none">
+        {/* the fade from map to band */}
+        {[0.15, 0.35, 0.55, 0.75].map((o, i) => (
+          <View key={i} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${100 - i * 8}%` as `${number}%`, backgroundColor: `rgba(11,10,9,${o * 0.32})` }} />
+        ))}
+        <ProfileCurve progress={progress} stage={stage} h={short ? 44 : 64} edge />
+        <View style={{ paddingHorizontal: Math.max(16, insets.left + 12), paddingBottom: insets.bottom + (short ? 8 : 14) }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginTop: -4 }}>
+            <View>
+              <Text style={{ color: '#FFFFFF', fontSize: short ? 32 : 40, fontWeight: '900', letterSpacing: -0.5 }}>{leg.fromCode || ''}</Text>
+              <Text style={{ color: lt.departWas ? AMBER : CORAL_SOFT, fontSize: short ? 18 : 22, fontWeight: '900', fontVariant: ['tabular-nums'] }}>
+                {depClock || '--:--'}
+                {lt.departWas ? <Text style={{ color: SUB, fontSize: 12, textDecorationLine: 'line-through' }}>{`  ${lt.departWas}`}</Text> : null}
               </Text>
-            )}
-            <Text style={{ color: SUB, fontSize: 14, fontWeight: '800' }} numberOfLines={1}>
-              {stage === 'before' ? `to take-off${lt.departWas ? ' (new time)' : ''}` : stage === 'air' ? `to ${lt.arrivePlace || leg.toCode || ''}` : arrClock ? `landed ${arrClock}` : ''}
-            </Text>
-          </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <Text style={{ color: '#FFFFFF', fontSize: short ? 26 : wide ? 40 : 30, fontWeight: '900', letterSpacing: -0.5 }}>{leg.toCode || ''}</Text>
-            <Text style={{ color: CORAL_SOFT, fontSize: 20, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{arrClock || '--:--'}</Text>
-          </View>
-        </View>
-
-        {/* local time where you're going (and at home, only when it's different) and the distance left */}
-        <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: short ? 6 : 12, gap: 0 }}>
-          {[
-            { v: localNow(lt.arrivePlace ? toZone : null) , k: lt.diffLabel === 'same time' ? `${lt.arrivePlace || leg.toCode} & ${lt.homeName}` : lt.arrivePlace || leg.toCode || '' },
-            ...(lt.diffLabel && lt.diffLabel !== 'same time' ? [{ v: localNow(homeZone), k: lt.homeName }] : []),
-            ...(remainingKm != null && stage !== 'landed' ? [{ v: `≈${fmtDist(remainingKm)}`, k: 'Left to fly' }] : []),
-          ].map((x, i) => (
-            <View key={x.k} style={{ flex: 1, alignItems: 'center', borderLeftWidth: i ? 1 : 0, borderLeftColor: 'rgba(255,255,255,0.14)' }}>
-              <Text style={{ color: '#FFFFFF', fontSize: short ? 17 : 22, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{x.v}</Text>
-              <Text style={{ color: SUB, fontSize: 12, fontWeight: '800' }} numberOfLines={1}>{x.k}</Text>
             </View>
-          ))}
-        </View>
+            <View style={{ alignItems: 'center', flex: 1, paddingHorizontal: 8 }}>
+              <Text style={{ color: '#FFFFFF', fontSize: short ? 34 : 44, fontWeight: '900', fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit>
+                {stage === 'landed' ? 'Landed' : hm(stage === 'before' ? dep - now : arr - now)}
+              </Text>
+              <Text style={{ color: SUB, fontSize: short ? 14 : 16, fontWeight: '800' }} numberOfLines={1}>
+                {stage === 'before' ? 'to take-off' : stage === 'air' ? `to ${lt.arrivePlace || leg.toCode || ''}` : `in ${lt.arrivePlace || leg.toCode || ''}`}
+              </Text>
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={{ color: '#FFFFFF', fontSize: short ? 32 : 40, fontWeight: '900', letterSpacing: -0.5 }}>{leg.toCode || ''}</Text>
+              <Text style={{ color: CORAL_SOFT, fontSize: short ? 18 : 22, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{arrClock || '--:--'}</Text>
+            </View>
+          </View>
 
-        {tiles.length ? (
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-            {tiles.map((x) => (
-              <View key={x.k} style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.07)', borderRadius: 14, paddingVertical: 8, paddingHorizontal: 10 }}>
-                <Text style={{ color: SUB, fontSize: 10.5, fontWeight: '900', letterSpacing: 0.7 }} numberOfLines={1}>{x.k}</Text>
-                <Text style={{ color: x.v === 'TBC' ? SUB : '#FFFFFF', fontSize: 19, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{x.v}</Text>
+          {/* three facts, Flighty-style, by stage; never the same thing twice */}
+          <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: short ? 8 : 14 }}>
+            {facts.map((x, i) => (
+              <View key={x.k} style={{ flex: 1, alignItems: 'center', borderLeftWidth: i ? 1 : 0, borderLeftColor: 'rgba(255,255,255,0.16)', paddingHorizontal: 6 }}>
+                <Text style={{ color: x.dim ? SUB : '#FFFFFF', fontSize: short ? 20 : 26, fontWeight: '900', fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{x.v}</Text>
+                <Text style={{ color: SUB, fontSize: short ? 12 : 14, fontWeight: '800' }} numberOfLines={1}>{x.k}</Text>
               </View>
             ))}
           </View>
-        ) : null}
 
-        {stay ? (
-          stage === 'landed' ? (
-            // landed: the journey to the hotel and the hotel itself (Oliver 11 Dec)
+          {stage === 'landed' && stay ? (
             <HotelPanel hotel={stay} score={score} from={to ? { lat: to.lat, lng: to.lng, code: leg.toCode || '' } : null} onOpen={() => openHotelPage(stay.id, onAside)} />
-          ) : (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 }}>
-              <View style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 2.5, borderColor: CORAL, padding: 2 }}>
-                <ExpoImage source={resolveHotelPhotoSource(stay.id, stay.thumbnail)} style={{ flex: 1, borderRadius: 20 }} contentFit="cover" cachePolicy="memory-disk" />
-              </View>
-              <Text style={{ flex: 1 }} numberOfLines={1}>
-                <Text style={{ color: SUB, fontSize: 12, fontWeight: '800' }}>Staying at </Text>
-                <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>{stay.name}</Text>
-                {score != null ? <Text style={{ color: CORAL_SOFT, fontSize: 14, fontWeight: '900' }}>{`  ${score}%`}</Text> : null}
-              </Text>
-            </View>
-          )
-        ) : null}
+          ) : null}
+        </View>
       </View>
       {pillFactory}
       {logoFactory}
@@ -572,6 +558,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
 }
 
 const styles = StyleSheet.create({
+  ctl: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   panel: {
     position: 'absolute',
     backgroundColor: 'rgba(11,10,9,0.9)',

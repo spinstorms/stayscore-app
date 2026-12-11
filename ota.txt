@@ -375,3 +375,4 @@ Flight number example varies by airline
 2026-12-11T08:46:58Z Flight board: opens on the Duo half-open in either direction (tent was seen as 'book'), and on any phone from the new expand button on the flight clock
 2026-12-11T08:50:38Z Flight board opens on the half-open Duo and from the flight clock's expand button (resend: a server file in docs/ stopped the last one)
 2026-12-11T10:35:39Z Flights: Lock Screen and island agree on landing time; no 'At home' when it's the same clock; trip planner card's bar and % move on their own; tent board opens by itself with the phone on its side, smaller on the folded screen, plane in view; delay kept after landing
+2026-12-11T11:01:37Z Tent flight board in Flighty's layout: full-screen map with the whole route, glass controls on the right (map type, follow plane, close), flight pill at the top, bottom band with the profile curve edge to edge, LHR/KEF and times, big time to landing, three facts underneath
