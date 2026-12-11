@@ -1,10 +1,14 @@
 import { useHinge, type Hinge } from 'expo-hinge';
 import { useEffect, useRef, useState } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { Platform, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export type FoldablePosture = 'tabletop' | 'book' | 'flat' | 'closed' | 'standard';
 export type VerticalBarEdge = 'left' | 'right' | null;
+
+/** Android foldables whose inner screen is landscape-first (hinge vertical when wider than tall), like the iPhone Duo. */
+const ANDROID_LANDSCAPE_FIRST_FOLD =
+  Platform.OS === 'android' && /^pixel fold$/i.test(String((Platform.constants as { Model?: string }).Model ?? '').trim());
 
 /** 40pt clearance band around the horizontal/vertical fold hinge so controls never sit on the crease. */
 export const FOLD_DIVISION_BAND = 40;
@@ -56,6 +60,11 @@ export function useFoldablePosture(): {
       // VERTICALLY in wide landscape/book orientation (width >= height -> book mode) and
       // HORIZONTALLY only when rotated sideways into laptop/clamshell pose (height > width -> tabletop).
       posture = height > width ? 'tabletop' : 'book';
+      // Android (12 Dec): the inner screen of a Galaxy Z Fold or Pixel 9/10 Pro Fold is portrait-first, so its hinge runs
+      // DOWN the screen when it is taller than wide (held like a book) and ACROSS it when turned sideways (laptop /
+      // tabletop). Only the first Pixel Fold is landscape-first like the Duo. expo-hinge doesn't say which way the fold
+      // runs, so go by the model. Without this a Pixel Fold held like a book got the tent boards and never the journal.
+      if (Platform.OS === 'android' && !ANDROID_LANDSCAPE_FIRST_FOLD) posture = width > height ? 'tabletop' : 'book';
     } else if (width >= 600) {
       posture = 'flat';
     }
