@@ -111,6 +111,29 @@ private struct BrandLogoChip: View {
   }
 }
 
+/// N125: the brand's logo in its own colours on a small white plate (the app's BrandPlate), for busy photos where a
+/// thin white mark disappears (QA 12 Dec 2026: Baros and Capella almost invisible on the large Watchlist). Tinted and
+/// Clear Home Screens keep the bare mark, since the system turns a plate into a solid block there.
+private struct LogoPlate: View {
+  @Environment(\.widgetRenderingMode) private var mode
+  let logoKey: String?
+  var height: CGFloat = 16
+
+  var body: some View {
+    if let img = SharedArtwork.logo(logoKey) {
+      if mode != .fullColor || BareMark.isSolidBadge(img) {
+        BareMark(image: img, height: height, onPhoto: true)
+      } else {
+        BareMark(image: img, height: height, onPhoto: false, maxWidthFactor: 4.5)
+          .padding(.horizontal, height * 0.4)
+          .padding(.vertical, height * 0.22)
+          .background(RoundedRectangle(cornerRadius: height * 0.4, style: .continuous).fill(Color.white.opacity(0.96)))
+          .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+      }
+    }
+  }
+}
+
 private func pct(_ v: Int?) -> String { v.map { "\($0)%" } ?? "—" }
 
 /// Time to go, worded to fit (Oliver 4 Dec): three flaps of days ("218") read badly and pushed the label to
@@ -986,6 +1009,12 @@ struct ShortlistWatchlistView: View {
   @Environment(\.widgetFamily) var family
   let entry: ShortlistEntry
 
+  /// N125: the photo behind the list is the second hotel's: the first is the Hotel Score widget's hotel, so both
+  /// widgets showed the same Pendry photo side by side (QA 12 Dec 2026)
+  private var backdrop: WidgetHotelSnapshot? {
+    entry.hotels.dropFirst().first(where: { $0.imageKey != nil }) ?? entry.hotels.first
+  }
+
   var body: some View {
     if family == .accessoryRectangular {
       VStack(alignment: .leading, spacing: 1) {
@@ -1028,9 +1057,9 @@ struct ShortlistWatchlistView: View {
       }
     }
     .padding(16)
-    .photoWhenBackgroundRemoved(imageKey: entry.hotels.first?.imageKey, regionKey: entry.hotels.first?.regionKey)
+    .photoWhenBackgroundRemoved(imageKey: backdrop?.imageKey, regionKey: backdrop?.regionKey)
     .containerBackground(for: .widget) {
-      PhotoBackdrop(imageKey: entry.hotels.first?.imageKey, regionKey: entry.hotels.first?.regionKey, topOpacity: 0.35, bottomOpacity: 0.85)
+      PhotoBackdrop(imageKey: backdrop?.imageKey, regionKey: backdrop?.regionKey, topOpacity: 0.35, bottomOpacity: 0.85)
     }
     .widgetURL(URL(string: "stayodds://compare"))
   }
@@ -1059,15 +1088,16 @@ struct ShortlistWatchlistView: View {
       }
     }
     .padding(12)
-    .photoWhenBackgroundRemoved(imageKey: entry.hotels.first?.imageKey, regionKey: entry.hotels.first?.regionKey)
+    .photoWhenBackgroundRemoved(imageKey: backdrop?.imageKey, regionKey: backdrop?.regionKey)
     .containerBackground(for: .widget) {
-      PhotoBackdrop(imageKey: entry.hotels.first?.imageKey, regionKey: entry.hotels.first?.regionKey, topOpacity: 0.5, bottomOpacity: 0.9)
+      PhotoBackdrop(imageKey: backdrop?.imageKey, regionKey: backdrop?.regionKey, topOpacity: 0.5, bottomOpacity: 0.9)
     }
     .widgetURL(URL(string: "stayodds://compare"))
   }
 
   private var fullBody: some View {
     let limit = family == .systemLarge ? 5 : 3
+    let large = family == .systemLarge
     return VStack(alignment: .leading, spacing: 8) {
       HStack {
         HStack(spacing: 6) {
@@ -1077,42 +1107,49 @@ struct ShortlistWatchlistView: View {
         Spacer()
         Text("Compare →").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
       }
-      VStack(spacing: 6) {
+      // N125 (large): the five rows share the whole height (the bottom third was empty), each on a soft dark band so
+      // the names read on any photo, with the brand logo on a white plate (QA 12 Dec 2026)
+      VStack(spacing: large ? 7 : 6) {
         ForEach(Array(entry.hotels.prefix(limit))) { h in
           HStack {
             VStack(alignment: .leading, spacing: 1) {
               // one line if it fits, else two smaller lines, never "The St. Regis…"
               ViewThatFits(in: .horizontal) {
-                Text(h.name).font(.system(size: 12.5, weight: .bold)).lineLimit(1).fixedSize()
-                Text(h.name).font(.system(size: 11, weight: .bold)).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                Text(h.name).font(.system(size: large ? 14 : 12.5, weight: .bold)).lineLimit(1).fixedSize()
+                Text(h.name).font(.system(size: large ? 12.5 : 11, weight: .bold)).lineLimit(3).fixedSize(horizontal: false, vertical: true)
               }
               .foregroundStyle(.white)
-              Text(h.country).font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.7)
+              Text(h.country).font(.system(size: large ? 12 : 11, weight: .medium)).foregroundStyle(.white.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.7)
             }
             .layoutPriority(1)
             Spacer(minLength: 4)
-            BrandLogoChip(logoKey: h.logoKey, height: 16)
-            if let gap = h.gapLabel, family == .systemLarge {
-              Text(gap).font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.8))
+            if large { LogoPlate(logoKey: h.logoKey, height: 17) } else { BrandLogoChip(logoKey: h.logoKey, height: 16) }
+            if let gap = h.gapLabel, large {
+              Text(gap).font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.85))
                 .lineLimit(1).fixedSize()
             }
             Text(h.stayOdds.map { "\($0)%" } ?? "—")
               // N56 (Oliver 5 Dec): the number in colour, no box over the photo, like the other widgets
-              .font(.system(size: 16, weight: .black, design: .rounded))
+              .font(.system(size: large ? 19 : 16, weight: .black, design: .rounded))
               .foregroundStyle(Brand.apricot)
               .shadow(color: .black.opacity(0.5), radius: 2)
               .lineLimit(1).fixedSize()
           }
           .padding(.horizontal, 8).padding(.vertical, 4)
+          .frame(maxHeight: large ? .infinity : nil)
+          .background {
+            if large { RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.black.opacity(0.32)) }
+          }
           .cplusPanel(10)
         }
       }
-      Spacer(minLength: 0)
+      .frame(maxHeight: large ? .infinity : nil, alignment: .top)
+      if !large { Spacer(minLength: 0) }
     }
     .padding(14)
-    .photoWhenBackgroundRemoved(imageKey: entry.hotels.first?.imageKey, regionKey: entry.hotels.first?.regionKey)
+    .photoWhenBackgroundRemoved(imageKey: backdrop?.imageKey, regionKey: backdrop?.regionKey)
     .containerBackground(for: .widget) {
-      PhotoBackdrop(imageKey: entry.hotels.first?.imageKey, regionKey: entry.hotels.first?.regionKey, topOpacity: 0.48, bottomOpacity: 0.88)
+      PhotoBackdrop(imageKey: backdrop?.imageKey, regionKey: backdrop?.regionKey, topOpacity: 0.48, bottomOpacity: 0.88)
     }
     .widgetURL(URL(string: "stayodds://compare"))
   }
@@ -1173,7 +1210,10 @@ struct LatestFilmedView: View {
         }
       }
       Spacer(minLength: 0)
-      Text("NEW FILM").font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot)
+      // N125: white on a coral pill, so it reads on a white building as well as a dark one (QA 12 Dec 2026)
+      Text("NEW FILM").font(.system(size: 11, weight: .heavy)).tracking(0.4).foregroundStyle(.white)
+        .padding(.horizontal, 6).padding(.vertical, 2)
+        .background(Capsule().fill(Brand.coral))
       // never "Is This Bingin's…" (Oliver: no truncation): the whole title if it fits, else the part before
       // " | " (YouTube titles end in "| Hotel name"), else that part a size smaller
       let shortTitle = f.title.components(separatedBy: " | ").first ?? f.title
@@ -1196,7 +1236,7 @@ struct LatestFilmedView: View {
     .padding(14)
     .photoWhenBackgroundRemoved(imageKey: f.hotelId.map { "h_" + $0.replacingOccurrences(of: "[^A-Za-z0-9_-]", with: "_", options: .regularExpression) }, regionKey: nil)
     .containerBackground(for: .widget) {
-      PhotoBackdrop(imageKey: f.hotelId.map { "h_" + $0.replacingOccurrences(of: "[^A-Za-z0-9_-]", with: "_", options: .regularExpression) }, regionKey: nil, topOpacity: 0.34, bottomOpacity: 0.88)
+      PhotoBackdrop(imageKey: f.hotelId.map { "h_" + $0.replacingOccurrences(of: "[^A-Za-z0-9_-]", with: "_", options: .regularExpression) }, regionKey: nil, topOpacity: 0.48, bottomOpacity: 0.92)
     }
     .widgetURL(URL(string: f.deepLink))
   }

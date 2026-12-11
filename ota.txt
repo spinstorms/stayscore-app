@@ -459,3 +459,4 @@ Around your hotel loads cafes and restaurants again (all map servers at once, Ph
 2026-12-11 taxi card: with no local name the Thai street fills the card big and the English name steps down; bedside clock: a visible close button
 2026-12-11 trip page: dark mode uses the dark sheet over the globe
 2026-12-12 Flight board widget shows the demo trip's TG917 when you have no flight of your own (it said Add a flight); a demo Live Activity ends when the demo does, and the demo flight runs on TG917's own times
+2026-12-12 (next build, no change on phones yet) Watchlist and Latest Filmed Review widgets: readable logos, rows that fill the large widget, own photo; light status bar on the splash noted for the build
