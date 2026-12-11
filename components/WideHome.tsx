@@ -17,6 +17,7 @@ import type { TransportLeg } from '../lib/tripExport';
 import type { Hotel, VideoItem } from '../lib/types';
 import { openExternalUrl } from '../lib/api';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
+import { useLiveFlight } from '../lib/flightStatus';
 import { Tiles } from './FlipClock';
 import { NearbyTopCard } from './NearbyTopCard';
 import { BrandPlate } from './BrandPlate';
@@ -710,6 +711,49 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
   const city = (lt.arrivePlace || leg.toCode || '').toUpperCase();
   const photo = stops[0];
   const ring = compact ? 50 : 56;
+  // Oliver 11 Dec (flying BA800): on the day the card should follow the flight like the Live Activity, with terminal,
+  // gate, seat and live status, not sit on the times. From 24 h before take-off until 3 h after landing.
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+  const depMs = lt.depart?.getTime();
+  const arrMs = lt.arrive && !lt.estimated ? lt.arrive.getTime() : depMs ? depMs + 3 * 3600000 : undefined;
+  const live = useLiveFlight(demo ? undefined : leg.carrier, leg.date, lt.depart ?? undefined);
+  const dayOf = !demo && depMs != null && arrMs != null && now > depMs - 24 * 3600000 && now < arrMs + 3 * 3600000;
+  const stage: 'before' | 'air' | 'landed' = !dayOf || now < (depMs ?? 0) ? 'before' : now < (arrMs ?? 0) ? 'air' : 'landed';
+  const hm = (ms: number) => {
+    const m = Math.max(0, Math.round(ms / 60000));
+    return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m}m`;
+  };
+  const hhmm = (iso: string | null | undefined) => (iso && iso.length >= 16 ? iso.slice(11, 16) : null);
+  const delay = live?.depart.delay && live.depart.delay >= 5 ? live.depart.delay : 0;
+  const cancelled = live?.flightStatus === 'cancelled';
+  const newDepart = delay ? hhmm(live?.depart.estimated) : null;
+  const status = !live ? null : cancelled ? { text: t('Cancelled'), color: '#F87171' } : live.flightStatus === 'diverted' ? { text: t('Diverted'), color: '#F87171' } : delay ? { text: `${t('Late')} ${delay}m`, color: '#FBBF24' } : { text: t('On time'), color: '#4ADE80' };
+  const tiles: { k: string; v: string; color?: string }[] = !dayOf
+    ? []
+    : stage === 'before'
+      ? [
+          { k: t('TERMINAL'), v: live?.depart.terminal || leg.terminal || '' },
+          { k: t('GATE'), v: live?.depart.gate || leg.gate || '' },
+          { k: t('SEAT'), v: leg.seat || '' },
+          ...(status ? [{ k: t('STATUS'), v: status.text, color: status.color }] : []),
+        ].filter((x) => x.v)
+      : [
+          { k: t('ARRIVES T'), v: live?.arrive.terminal || '' },
+          { k: t('BELT'), v: live?.arrive.baggage || '' },
+          { k: t('SEAT'), v: stage === 'air' ? leg.seat || '' : '' },
+          ...(stage === 'air' && hhmm(live?.arrive.estimated) ? [{ k: t('LANDS'), v: hhmm(live?.arrive.estimated)! }] : []),
+        ].filter((x) => x.v);
+  const departLabel = !dayOf
+    ? `${t('DEPARTS')}${when}`
+    : stage === 'before'
+      ? `${t('DEPARTS')} · ${t('IN')} ${hm((depMs ?? 0) + delay * 60000 - now).toUpperCase()}`
+      : stage === 'air'
+        ? `${t('IN THE AIR')} · ${t('LANDS IN')}`
+        : t('LANDED');
   return (
     <Pressable
       onPress={() => {
@@ -752,11 +796,17 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
       {/* row 2: departs (local) · at home, same label-over-value as the island */}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <View>
-          <Text style={{ color: '#C9BFB3', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 }}>
-            {t('DEPARTS')}
-            {when}
-          </Text>
-          <Text style={{ color: '#FFFFFF', fontSize: 26, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{leg.departTime || '--:--'}</Text>
+          <Text style={{ color: dayOf ? '#FFB547' : '#C9BFB3', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 }}>{departLabel}</Text>
+          {stage === 'before' ? (
+            <Text style={{ color: '#FFFFFF', fontSize: 26, fontWeight: '900', fontVariant: ['tabular-nums'] }}>
+              {newDepart || leg.departTime || '--:--'}
+              {newDepart && leg.departTime ? <Text style={{ color: '#8A7F75', fontSize: 15, textDecorationLine: 'line-through' }}>  {leg.departTime}</Text> : null}
+            </Text>
+          ) : (
+            <Text style={{ color: '#FFFFFF', fontSize: 26, fontWeight: '900', fontVariant: ['tabular-nums'] }} numberOfLines={1}>
+              {stage === 'air' ? hm((arrMs ?? 0) - now) : `${t('Welcome to')} ${lt.arrivePlace || leg.toCode || ''}`}
+            </Text>
+          )}
         </View>
         {homeTime ? (
           <View style={{ alignItems: 'flex-end' }}>
@@ -765,6 +815,17 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
           </View>
         ) : null}
       </View>
+      {/* flight day: terminal, gate, seat and live status as tiles, like the Live Activity (Oliver 11 Dec) */}
+      {tiles.length ? (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {tiles.map((x) => (
+            <View key={x.k} style={{ flex: 1, minWidth: 0, backgroundColor: '#1C1916', borderRadius: 14, paddingVertical: 8, paddingHorizontal: 10 }}>
+              <Text style={{ color: '#C9BFB3', fontSize: 10.5, fontWeight: '900', letterSpacing: 0.7 }} numberOfLines={1}>{x.k}</Text>
+              <Text style={{ color: x.color || '#FFFFFF', fontSize: 19, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{x.v}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
       {/* row 3: the trip and its score, like the hotel line under the island */}
       <Text numberOfLines={2}>
         <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>{trip.name}  </Text>
