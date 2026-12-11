@@ -11,7 +11,7 @@ import { Animated, Easing, PanResponder, Pressable, ScrollView, StyleSheet, useW
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
-import { useFoldablePosture } from '../lib/layout';
+import { useFoldablePosture, useRailInsets } from '../lib/layout';
 import { computeStayOdds } from '../lib/scoring';
 import { useThemeColors } from '../lib/theme';
 import { addDaysIso, baseHotelId, TRANSPORT_MODES, type ScheduledStop, type TransportLeg } from '../lib/tripExport';
@@ -139,7 +139,10 @@ export function TripBookView({
   const bottom = safeEdges.bottom + 10;
   const mid = W / 2;
   const gap = Math.max(foldGap, 24) / 2;
-  const leftX = safeEdges.left + edge;
+  // Android's floating tab rail sits over the left edge of an open foldable: the left page starts clear of it (12 Dec,
+  // Pixel Fold held like a book had the rail over the day's first lines). iOS has no rail, so this is safeEdges.left there.
+  const rail = useRailInsets();
+  const leftX = Math.max(safeEdges.left, rail.left) + edge;
   const leftW = Math.max(200, mid - gap - leftX);
   const rightX = mid + gap;
   const rightW = Math.max(200, W - safeEdges.right - edge - rightX);
