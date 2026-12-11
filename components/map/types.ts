@@ -51,6 +51,20 @@ export interface HotelMapProps {
    * phones. flyToBounds / flyToHotel fit the place into the part of the map you can see, never under a panel.
    */
   coverInsets?: CoverInsets;
+  /** Around [hotel] places (Map tab): numbered dots in each category's colour; a tap calls onPlacePress */
+  places?: MapPlace[];
+  onPlacePress?: (id: string) => void;
+}
+
+export interface MapPlace {
+  id: string;
+  lat: number;
+  lng: number;
+  /** short text on the dot, e.g. "3" */
+  label: string;
+  name: string;
+  about?: string | null;
+  color: string;
 }
 
 export interface CoverInsets {

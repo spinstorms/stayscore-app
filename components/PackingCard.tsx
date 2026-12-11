@@ -32,12 +32,32 @@ const FIRST_ROWS = 6;
  * hotel's photo and logo, the weather for the dates (free Open-Meteo forecast, or last year's weather when the stay
  * is too far off), and a tick list built from simple rules in lib/packing.ts. Ticks are kept on the phone per trip.
  */
-export function PackingCard({ trips, hotels, dark = false }: { trips: TripCollection[]; hotels: Hotel[]; dark?: boolean }) {
+export function PackingCard({
+  trips,
+  hotels,
+  dark = false,
+  side,
+  fallback,
+  gap = 16,
+}: {
+  trips: TripCollection[];
+  hotels: Hotel[];
+  dark?: boolean;
+  /**
+   * Open Duo / book foldables: the card keeps to one pane (Oliver 11 Dec: "I don't want it to take both sides") and
+   * this sits in the other pane, `gap` apart so nothing straddles the hinge.
+   */
+  side?: React.ReactNode;
+  /** shown instead when there's no packing list (e.g. the side cards in their usual full-width row) */
+  fallback?: React.ReactNode;
+  gap?: number;
+}) {
   const [trip, setTrip] = useState<PackTrip | null>(null);
   const [wx, setWx] = useState<WxSummary | null | undefined>(undefined);
   const [ticks, setTicks] = useState<string[]>([]);
   const [all, setAll] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const [cardW, setCardW] = useState(0);
   const { deals } = useStayOdds();
   const dealById = useMemo(() => new Map((deals || []).filter((d) => d?.id && d.url).map((d) => [d.id, d])), [deals]);
 
@@ -62,13 +82,18 @@ export function PackingCard({ trips, hotels, dark = false }: { trips: TripCollec
   }, [tripKey, hotels.length]);
 
   const items = useMemo(() => (trip ? buildPackingList(trip, wx ?? null) : []), [trip, wx]);
-  if (!trip || hidden || !items.length) return null;
+  if (!trip || hidden || !items.length) return fallback ? <>{fallback}</> : null;
 
   const first = trip.stops[0];
   const more = new Set(trip.stops.map((s) => s.city)).size - 1;
   const photo = resolveHotelPhotoSource(first.hotel.id, first.hotel.thumbnail);
   const done = items.filter((i) => ticks.includes(i.id)).length;
-  const shown = all ? items : items.slice(0, FIRST_ROWS);
+  // wide enough for a grid (a Duo pane, iPad): every item, grouped, two or three tight columns; phones keep the list
+  const cols = cardW >= 640 ? 3 : cardW >= 420 ? 2 : 1;
+  const grid = cols > 1;
+  const shown = all || grid ? items : items.slice(0, FIRST_ROWS);
+  const cellW = grid ? Math.floor((cardW - 28 - (cols - 1) * 8) / cols) : 0;
+  const groups = grid ? groupItems(shown) : [];
   const when = trip.demo
     ? t('DEMO TRIP')
     : trip.inDays === 0
@@ -88,9 +113,12 @@ export function PackingCard({ trips, hotels, dark = false }: { trips: TripCollec
     void saveTicks(trip.trip.id, next);
   };
 
-  return (
-    <View style={[s.card, { backgroundColor: dark ? '#1E1C1A' : '#FFFFFF', borderColor: dark ? '#332C26' : '#EADCCD' }]}>
-      <View style={s.hero}>
+  const card = (
+    <View
+      onLayout={(e) => setCardW(Math.round(e.nativeEvent.layout.width))}
+      style={[s.card, side ? s.cardPane : null, { backgroundColor: dark ? '#1E1C1A' : '#FFFFFF', borderColor: dark ? '#332C26' : '#EADCCD' }]}
+    >
+      <View style={[s.hero, grid && { height: 132 }]}>
         {photo ? <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={150} /> : null}
         <View style={s.shadeTop} />
         <View style={s.shadeBottom} />
@@ -147,53 +175,112 @@ export function PackingCard({ trips, hotels, dark = false }: { trips: TripCollec
           <View style={[s.barFill, { width: `${Math.round((done / items.length) * 100)}%` }]} />
         </View>
 
-        {shown.map((it) => {
-          const on = ticks.includes(it.id);
-          return (
-            <Pressable
-              key={it.id}
-              onPress={() => toggle(it.id)}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: on }}
-              accessibilityLabel={it.why ? `${it.label}, ${it.why}` : it.label}
-              style={[s.item, { borderColor: line }]}
-            >
-              <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={26} color={on ? '#0F7A5C' : dark ? '#7C7067' : '#C9B8A6'} />
-              <Ionicons name={`${it.icon}-outline` as keyof typeof Ionicons.glyphMap} size={19} color={on ? sub : ACCENT} style={{ width: 22 }} />
-              <View style={{ flex: 1 }}>
-                <Text style={[s.itemTxt, { color: on ? sub : ink }, on && s.itemDone]} numberOfLines={2}>
-                  {it.label}
-                </Text>
-                {it.why ? (
-                  <Text style={[s.why, { color: sub }]} numberOfLines={2}>
-                    {it.why}
-                  </Text>
-                ) : null}
-                {it.deal && dealById.get(it.deal) ? (
-                  <Pressable
-                    onPress={() => {
-                      lightImpact();
-                      void Linking.openURL(affiliateUrl(dealById.get(it.deal!)!.url)).catch(() => undefined);
-                    }}
-                    accessibilityRole="link"
-                    accessibilityLabel={`${t('Get one')}: ${dealById.get(it.deal)!.title}`}
-                    hitSlop={8}
-                    style={s.getOne}
-                  >
-                    <Text style={s.getOneTxt}>
-                      {t('Get one')}
-                      {it.deal === 'sheet-1' ? ` · ${t('code {c}', { c: dealById.get(it.deal)!.promoCode || 'TRIPREADY' })}` : ''}
-                    </Text>
-                    <Ionicons name="open-outline" size={13} color={ACCENT} />
-                  </Pressable>
-                ) : null}
+        {grid ? (
+          groups.map((g) => (
+            <View key={g.key} style={{ marginTop: 10 }}>
+              <Text style={[s.groupTxt, { color: sub }]}>{t(g.label).toUpperCase()}</Text>
+              <View style={s.gridWrap}>
+                {g.items.map((it) => {
+                  const on = ticks.includes(it.id);
+                  const deal = it.deal ? dealById.get(it.deal) : undefined;
+                  return (
+                    <Pressable
+                      key={it.id}
+                      onPress={() => toggle(it.id)}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: on }}
+                      accessibilityLabel={it.why ? `${it.label}, ${it.why}` : it.label}
+                      style={[s.cell, { width: cellW, backgroundColor: on ? (dark ? '#1F2A24' : '#EEF6F1') : dark ? '#26221F' : '#FBF6F0', borderColor: on ? (dark ? '#2F4A3D' : '#CFE5D8') : line }]}
+                    >
+                      <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={on ? '#0F7A5C' : dark ? '#7C7067' : '#C9B8A6'} />
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                          <Ionicons name={`${it.icon}-outline` as keyof typeof Ionicons.glyphMap} size={14} color={on ? sub : ACCENT} />
+                          <Text style={[s.cellTxt, { color: on ? sub : ink }, on && s.itemDone]} numberOfLines={2}>
+                            {it.label}
+                          </Text>
+                        </View>
+                        {it.why ? (
+                          <Text style={[s.cellWhy, { color: sub }]} numberOfLines={1}>
+                            {it.why}
+                          </Text>
+                        ) : null}
+                        {deal ? (
+                          <Pressable
+                            onPress={() => {
+                              lightImpact();
+                              void Linking.openURL(affiliateUrl(deal.url)).catch(() => undefined);
+                            }}
+                            accessibilityRole="link"
+                            accessibilityLabel={`${t('Get one')}: ${deal.title}`}
+                            hitSlop={6}
+                            style={s.getOne}
+                          >
+                            <Text style={[s.getOneTxt, { fontSize: 12.5 }]}>
+                              {t('Get one')}
+                              {it.deal === 'sheet-1' ? ` · ${t('code {c}', { c: deal.promoCode || 'TRIPREADY' })}` : ''}
+                            </Text>
+                            <Ionicons name="open-outline" size={12} color={ACCENT} />
+                          </Pressable>
+                        ) : null}
+                      </View>
+                    </Pressable>
+                  );
+                })}
               </View>
-            </Pressable>
-          );
-        })}
+            </View>
+          ))
+        ) : (
+          <>
+          {shown.map((it) => {
+            const on = ticks.includes(it.id);
+            return (
+              <Pressable
+                key={it.id}
+                onPress={() => toggle(it.id)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: on }}
+                accessibilityLabel={it.why ? `${it.label}, ${it.why}` : it.label}
+                style={[s.item, { borderColor: line }]}
+              >
+                <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={26} color={on ? '#0F7A5C' : dark ? '#7C7067' : '#C9B8A6'} />
+                <Ionicons name={`${it.icon}-outline` as keyof typeof Ionicons.glyphMap} size={19} color={on ? sub : ACCENT} style={{ width: 22 }} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[s.itemTxt, { color: on ? sub : ink }, on && s.itemDone]} numberOfLines={2}>
+                    {it.label}
+                  </Text>
+                  {it.why ? (
+                    <Text style={[s.why, { color: sub }]} numberOfLines={2}>
+                      {it.why}
+                    </Text>
+                  ) : null}
+                  {it.deal && dealById.get(it.deal) ? (
+                    <Pressable
+                      onPress={() => {
+                        lightImpact();
+                        void Linking.openURL(affiliateUrl(dealById.get(it.deal!)!.url)).catch(() => undefined);
+                      }}
+                      accessibilityRole="link"
+                      accessibilityLabel={`${t('Get one')}: ${dealById.get(it.deal)!.title}`}
+                      hitSlop={8}
+                      style={s.getOne}
+                    >
+                      <Text style={s.getOneTxt}>
+                        {t('Get one')}
+                        {it.deal === 'sheet-1' ? ` · ${t('code {c}', { c: dealById.get(it.deal)!.promoCode || 'TRIPREADY' })}` : ''}
+                      </Text>
+                      <Ionicons name="open-outline" size={13} color={ACCENT} />
+                    </Pressable>
+                  ) : null}
+                </View>
+              </Pressable>
+            );
+          })}
+          </>
+        )}
 
         <View style={s.footer}>
-          {items.length > FIRST_ROWS ? (
+          {!grid && items.length > FIRST_ROWS ? (
             <Pressable
               onPress={() => {
                 lightImpact();
@@ -229,6 +316,29 @@ export function PackingCard({ trips, hotels, dark = false }: { trips: TripCollec
       </View>
     </View>
   );
+  if (!side) return card;
+  return (
+    <View style={[s.paneRow, { gap }]}>
+      <View style={{ flex: 1, minWidth: 0 }}>{card}</View>
+      <View style={{ flex: 1, minWidth: 0 }}>{side}</View>
+    </View>
+  );
+}
+
+/** Packing groups for the grid (by item id, see lib/packing.ts buildPackingList). */
+const GROUPS: { key: string; label: string; re: RegExp }[] = [
+  { key: 'docs', label: 'Documents and money', re: /^(passport|cards|money_card)$/ },
+  { key: 'tech', label: 'Tech and power', re: /^(esim|chargers|adapter_.*)$/ },
+  { key: 'flight', label: 'For the flight', re: /^(flight|sleep)$/ },
+  { key: 'clothes', label: 'Clothes and weather', re: /^(clothes_.*|evening_layer|snow_boots|rain.*|swim|sandals|hat)$/ },
+  { key: 'health', label: 'Health and sun', re: /^(meds|bugs|suncream)$/ },
+];
+
+function groupItems<T extends { id: string }>(items: T[]): { key: string; label: string; items: T[] }[] {
+  const out = GROUPS.map((g) => ({ key: g.key, label: g.label, items: items.filter((it) => g.re.test(it.id)) }));
+  const rest = items.filter((it) => !GROUPS.some((g) => g.re.test(it.id)));
+  if (rest.length) out.push({ key: 'other', label: 'Other', items: rest });
+  return out.filter((g) => g.items.length);
 }
 
 const s = StyleSheet.create({
@@ -260,5 +370,12 @@ const s = StyleSheet.create({
   hideTxt: { fontSize: 14, fontWeight: '600' },
   getOne: { flexDirection: 'row', alignItems: 'center', gap: 3, alignSelf: 'flex-start', marginTop: 3 },
   getOneTxt: { color: ACCENT, fontSize: 13.5, fontWeight: '800' },
+  cardPane: { maxWidth: '100%', marginTop: 14, marginBottom: 4 },
+  paneRow: { flexDirection: 'row', alignItems: 'stretch', marginBottom: 12 },
+  groupTxt: { fontSize: 11.5, fontWeight: '900', letterSpacing: 0.8, marginBottom: 6 },
+  gridWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  cell: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 9, paddingVertical: 8, borderRadius: 14, borderWidth: 1 },
+  cellTxt: { fontSize: 14.5, fontWeight: '800', flexShrink: 1 },
+  cellWhy: { fontSize: 12, fontWeight: '600', marginTop: 2 },
   partner: { fontSize: 12, fontWeight: '500', marginTop: 10, opacity: 0.85 },
 });

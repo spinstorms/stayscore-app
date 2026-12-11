@@ -87,6 +87,8 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       pinKind,
       showUserLocation,
       coverInsets,
+      places,
+      onPlacePress,
     },
     ref
   ) {
@@ -240,6 +242,11 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     const handleItemTap = useCallback(
       (rawId?: string) => {
         // logo pins carry a "logo:" id so the map redraws them when the logo picture arrives
+        if (rawId?.startsWith('place:')) {
+          lightImpact();
+          onPlacePress?.(rawId.slice(6));
+          return;
+        }
         const id = rawId?.replace(/^logo:/, '');
         if (!id) return;
         const cluster = clusterLookup.get(id);
@@ -253,7 +260,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         lightImpact();
         onSelect(id);
       },
-      [clusterLookup, onSelect, setCamera]
+      [clusterLookup, onSelect, setCamera, onPlacePress]
     );
 
     // A tap near a logo plate that the map didn't hand to the plate itself (Apple's own labels under it, or a tap
@@ -372,6 +379,17 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         };
       });
 
+      for (const p of places ?? []) {
+        appleAnnotations.push({
+          id: `place:${p.id}`,
+          coordinates: { latitude: p.lat, longitude: p.lng },
+          text: p.label,
+          backgroundColor: p.color,
+          textColor: '#FFFFFF',
+          anchor: { x: 0.5, y: 0.5 },
+        });
+      }
+
       return (
         <>
         {plateFactory}
@@ -440,6 +458,18 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         zIndex: isSelected ? 30 : item.kind === 'ours' ? 5 : 1,
       };
     });
+
+    for (const p of places ?? []) {
+      googleMarkers.push({
+        id: `place:${p.id}`,
+        coordinates: { latitude: p.lat, longitude: p.lng },
+        title: `${p.label}. ${p.name}`,
+        snippet: p.about ?? '',
+        icon: undefined as never,
+        anchor: { x: 0.5, y: 1 },
+        zIndex: 20,
+      });
+    }
 
     return (
       <>

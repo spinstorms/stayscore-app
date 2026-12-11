@@ -8,11 +8,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, FlatList, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../lib/TText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AroundHotelPanel, AroundHotelPill, mapPlacesFor, useAroundStay } from '../../../components/AroundHotelPanel';
 import { GlassSurface } from '../../../components/GlassSurface';
 import { lazyTab } from '../../../components/LazyTab';
 import { DotMap } from '../../../components/map/DotMap';
 import { NativeHotelMap, nativeMapAvailable } from '../../../components/map/NativeHotelMap';
-import type { MapBounds, MapCameraState, MapStyleMode, NativeHotelMapHandle } from '../../../components/map/types';
+import type { MapBounds, MapCameraState, MapPlace, MapStyleMode, NativeHotelMapHandle } from '../../../components/map/types';
+import type { NearPlace } from '../../../lib/aroundYou';
+import { directionsToPlace } from '../../../lib/directionsSheet';
 import { withRailShortcuts } from '../../../components/RailShortcuts';
 import { ShortlistModal } from '../../../components/ShortlistModal';
 import { openExternalUrl } from '../../../lib/api';
@@ -115,6 +118,31 @@ export function WorldMapScreen() {
   useEffect(() => {
     if (!isTabletop) setMapGlanceOff(false);
   }, [isTabletop]);
+
+  // Around [hotel] (Oliver 11 Dec): only while you're staying at a trip hotel, arriving within a day, or near one.
+  // Side panel on the open Duo / iPad (right of the map, clear of the hinge), a sheet on phones that opens from a pill.
+  const around = useAroundStay(tripCollections, hotels);
+  const [aroundOpen, setAroundOpen] = useState<boolean | null>(null);
+  const [aroundPlaces, setAroundPlaces] = useState<MapPlace[]>([]);
+  const aroundListRef = useRef<NearPlace[]>([]);
+  const [aroundCoverH, setAroundCoverH] = useState(0);
+  const handleAroundPlaces = useCallback((stay: Hotel, list: NearPlace[]) => {
+    aroundListRef.current = list;
+    const pts = mapPlacesFor(list);
+    setAroundPlaces(pts);
+    // fit the hotel and the nearest places (not every far one) in the part of the map you can see
+    const near = [{ lat: stay.lat, lng: stay.lng }, ...pts.slice(0, 10)];
+    const lats = near.map((p) => p.lat);
+    const lngs = near.map((p) => p.lng);
+    const pad = 0.004;
+    setTimeout(() => {
+      mapRef.current?.flyToBounds({ minLat: Math.min(...lats) - pad, maxLat: Math.max(...lats) + pad, minLng: Math.min(...lngs) - pad, maxLng: Math.max(...lngs) + pad });
+    }, 80);
+  }, []);
+  const handleAroundPlacePress = useCallback((id: string) => {
+    const p = aroundListRef.current.find((x) => x.id === id);
+    if (p) directionsToPlace({ lat: p.lat, lng: p.lng, name: p.name, photo: p.photo, about: p.about });
+  }, []);
 
   const shortLandscape = !isSplitScreen && !isTabletop && winW > winH && winW >= 560;
   const DOCK_W = 360;
@@ -1005,10 +1033,13 @@ export function WorldMapScreen() {
   // The part of the map our own panels cover, so "Map of Bali", hotel taps and trip fits land in the open part
   // (Oliver, 6 Dec 2026: Bali sat under the side panel). iPad / open Duo: the side panel on the left;
   // phones: the stays sheet at the bottom (or the left dock in landscape); always the top bar and the right rail.
+  const aroundSide = isSplitScreen || shortLandscape;
+  const aroundIsOpen = Boolean(around) && (aroundOpen ?? aroundSide);
+  const AROUND_W = 340;
   const coverInsets = {
     top: topOffset + (isSplitScreen ? 0 : 56),
-    right: rightInset,
-    bottom: isSplitScreen || shortLandscape ? Math.max(insets.bottom, 14) + 8 : sheetVisible ? Math.max(sheetCover, 0) : Math.max(insets.bottom, 14) + 60,
+    right: rightInset + (aroundIsOpen && aroundSide ? AROUND_W + 12 : 0),
+    bottom: isSplitScreen || shortLandscape ? Math.max(insets.bottom, 14) + 8 : aroundIsOpen ? Math.max(aroundCoverH, 0) : sheetVisible ? Math.max(sheetCover, 0) : Math.max(insets.bottom, 14) + 60,
     left: isSplitScreen ? (sheetVisible ? leftInset + 344 + 12 : leftInset) : shortLandscape && sheetVisible ? leftInset + DOCK_W + 12 : leftInset,
   };
 
@@ -1033,6 +1064,8 @@ export function WorldMapScreen() {
           pinKind={pinKind}
           showUserLocation={showUserLocation}
           coverInsets={coverInsets}
+          places={aroundIsOpen ? aroundPlaces : undefined}
+          onPlacePress={handleAroundPlacePress}
         />
       ) : (
         <DotMap
@@ -1282,6 +1315,37 @@ export function WorldMapScreen() {
 
       {mapCanvas}
       {searchAreaPill}
+
+      {around ? (
+        aroundIsOpen ? (
+          <AroundHotelPanel
+            around={around}
+            onPlaces={handleAroundPlaces}
+            onClose={() => {
+              setAroundOpen(false);
+              setAroundPlaces([]);
+            }}
+            maxListHeight={aroundSide ? undefined : Math.min(250, Math.round(winH * 0.3))}
+            onLayout={aroundSide ? undefined : (e) => setAroundCoverH(Math.round(winH - e.nativeEvent.layout.y))}
+            style={
+              aroundSide
+                ? { position: 'absolute', zIndex: 26, top: topOffset, right: rightInset, width: AROUND_W, bottom: Math.max(insets.bottom, 14) + 8 }
+                : { position: 'absolute', zIndex: 26, left: leftInset, right: rightInset, bottom: mobileBottomOffset }
+            }
+          />
+        ) : (
+          <View
+            pointerEvents="box-none"
+            style={
+              aroundSide
+                ? { position: 'absolute', zIndex: 26, top: topOffset, right: rightInset }
+                : { position: 'absolute', zIndex: 26, left: leftInset, bottom: (sheetVisible ? Math.max(sheetCover, mobileBottomOffset + 48) : mobileBottomOffset + 52) + 8 }
+            }
+          >
+            <AroundHotelPill around={around} onPress={() => setAroundOpen(true)} />
+          </View>
+        )
+      ) : null}
 
       {/* Unfolded Foldable / iPad / Wide Desktop: Collapsible Floating Left Drawer */}
       {isSplitScreen ? (
@@ -1542,7 +1606,7 @@ export function WorldMapScreen() {
             </GlassSurface>
           </View>
 
-          {sheetVisible ? (
+          {aroundIsOpen ? null : sheetVisible ? (
             <View
               style={[
                 styles.bottomSheetGlass,

@@ -415,3 +415,4 @@ Fix: 1.3.6 crashed at launch when a flight lands within 48 hours (travel-day fen
 Apple map zoom solved exactly so world-wide fits stay valid (book view showed only Europe), trip recap clear of the Duo clock column
 Bedside clock: hotel row under the alarm (no overlap), dimmer logo, rain said once
 Book view map holds the map inset clear so MapKit frames the whole page
+Around you moves from Home to the Map tab (Around your hotel, with Food, Coffee, Sights, Nature, Nightlife, Shopping, Wellness), packing list keeps to one Duo pane in a grouped grid

@@ -3,7 +3,6 @@ import { TipBubble } from './TipBubble';
 import { useFlightSoon } from '../lib/tips';
 import { fmtNum, currentMonthName } from '../lib/format';
 import { useRailInsets, useFoldablePosture } from '../lib/layout';
-import { AroundYouCard } from './AroundYouCard';
 import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -254,6 +253,8 @@ export function TripHome() {
   const bigTablet = Math.min(width, height) >= 740 && width >= 740 && !squareFold;
   const duoOpen = !bigTablet && (width >= 600 || fold.isUnfolded || fold.isTabletop || squareFold);
   const duoFolded = !bigTablet && !duoOpen && height > width && width / height >= 0.6;
+  // the open Duo / a book foldable side by side (hinge down the middle), not the half-open or upright pose
+  const duoBook = duoOpen && (squareFold || (width > height && !fold.isTabletop));
   const safe = useSafeAreaInsets();
   const rail = useRailInsets();
   const insets = { ...safe, left: rail.left, right: rail.right };
@@ -877,14 +878,32 @@ export function TripHome() {
               )}
               </>
             )}
-            {/* Arrived: places to visit around you, once the phone is near one of your trip's hotels (Oliver 11 Dec) */}
-            <AroundYouCard trips={tripCollections} hotels={hotels} dark={isDark} height={bigTablet || duoOpen ? 220 : 190} />
+            {/* Around you is not on Home (Oliver 11 Dec: StayOdds isn't a things-to-do app); it's on the Map tab
+                while you're at a trip hotel (components/AroundHotelPanel.tsx) and on the arrival board */}
             {/* Packing list for a trip starting within a week (or the demo trip), with the weather for the dates */}
-            <PackingCard trips={tripCollections} hotels={hotels} dark={isDark} />
+            {/* Open Duo side by side: packing keeps to the left pane, Rate Scout and Ask in the right one (Oliver 11 Dec) */}
+            {duoBook ? (
+              <PackingCard
+                trips={tripCollections}
+                hotels={hotels}
+                dark={isDark}
+                gap={Math.max(16, fold.foldGap)}
+                side={
+                  <View style={{ flex: 1 }}>
+                    <RateScoutHomeCard hotels={hotels} trips={tripCollections} recentIds={recentViewIds} active={focused} onOpenHotel={open} />
+                    <View style={{ height: 14 }} />
+                    <AskHomeCard onAsk={openAsk} />
+                  </View>
+                }
+                fallback={<RateScoutHomeCard hotels={hotels} trips={tripCollections} recentIds={recentViewIds} active={focused} onOpenHotel={open} side={<AskHomeCard onAsk={openAsk} />} />}
+              />
+            ) : (
+              <PackingCard trips={tripCollections} hotels={hotels} dark={isDark} />
+            )}
             {/* Collections (overwater villas, safari lodges, ski…): every Home, one slim row (Oliver 6 Dec) */}
             {/* Rate Scout sits under the scores (Oliver, 9 Dec: the scores come first on Home), VIP perks first */}
             {/* phones show Rate Scout as a half tile beside Score of the Day; wide screens keep the card here */}
-            {bigTablet || duoOpen || duoFolded ? <RateScoutHomeCard hotels={hotels} trips={tripCollections} recentIds={recentViewIds} active={focused} onOpenHotel={open} side={bigTablet || duoOpen ? <AskHomeCard onAsk={openAsk} /> : undefined}  /* Duo too: alone the card stretched across the whole screen (Oliver, 10 Dec) */ /> : null}
+            {!duoBook && (bigTablet || duoOpen || duoFolded) ? <RateScoutHomeCard hotels={hotels} trips={tripCollections} recentIds={recentViewIds} active={focused} onOpenHotel={open} side={bigTablet || duoOpen ? <AskHomeCard onAsk={openAsk} /> : undefined}  /* Duo too: alone the card stretched across the whole screen (Oliver, 10 Dec) */ /> : null}
             <CollectionsRow hotels={hotels} fit={bigTablet || duoOpen} />
             {/* Shortcuts as slim chips (Trips, YouTube, Guide, Brands, Insights…): navigation, so the scores stay the focus */}
             <ScrollView
