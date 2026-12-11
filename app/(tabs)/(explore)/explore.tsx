@@ -263,7 +263,10 @@ export function StayOddsHomeScreen() {
           o.firstHand ? 2 : o.visited ? 1 : 0;
         // searching a place ("Singapore"): highest StayOdds first, nothing else (Oliver, 6 Dec 2026)
         if (!q && tierRank(ob) !== tierRank(oa)) return tierRank(ob) - tierRank(oa);
-        return (ob.greatStayOdds ?? -1) - (oa.greatStayOdds ?? -1) || a.name.localeCompare(b.name);
+        return (ob.greatStayOdds ?? -1) - (oa.greatStayOdds ?? -1) ||
+          // same StayOdds %: more guest reviews first (Oliver, 11 Dec 2026)
+          (b.verifiedGuest?.licensed?.reviewCount ?? 0) - (a.verifiedGuest?.licensed?.reviewCount ?? 0) ||
+          a.name.localeCompare(b.name);
       });
   }, [scopedHotels, region, feature, selectedMonth, search]);
 
