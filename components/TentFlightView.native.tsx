@@ -1228,6 +1228,15 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
   const fromHotelKm = distKm(here, { lat: stay.lat, lng: stay.lng });
   const wide = win.width > win.height;
   const titleOwnLine = win.width - insets.left - insets.right < 640;
+  // the place cards share the whole width when they fit (iPad landscape: five small cards filled only the left half)
+  const placeW = (() => {
+    const base = wide ? 150 : 128;
+    const n = Math.max(1, list.length);
+    const room = win.width - 2 * Math.max(18, insets.left + 14) - 8 * (n - 1) - insets.right;
+    const share = Math.floor(room / n);
+    return share > base ? Math.min(300, share) : base;
+  })();
+  const placeH = Math.round(Math.max(wide ? 92 : 100, Math.min(150, placeW * 0.6)));
   return (
     <View style={StyleSheet.absoluteFill}>
       <View
@@ -1352,7 +1361,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: Math.max(18, insets.left + 14) }}>
           {list.map((p, i) => (
-            <Pressable key={p.id} onPress={() => { lightImpact(); directionsToPlace(p); }} accessibilityRole="button" accessibilityLabel={`${p.name}, ${fmtKm(p.km)}. Directions`} style={{ width: wide ? 150 : 128, height: wide ? 92 : 100, borderRadius: 14, overflow: 'hidden', backgroundColor: '#2A221D' }}>
+            <Pressable key={p.id} onPress={() => { lightImpact(); directionsToPlace(p); }} accessibilityRole="button" accessibilityLabel={`${p.name}, ${fmtKm(p.km)}. Directions`} style={{ width: placeW, height: placeH, borderRadius: 14, overflow: 'hidden', backgroundColor: '#2A221D' }}>
               <ExpoImage source={{ uri: p.photo }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
               <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '60%', backgroundColor: 'rgba(11,10,9,0.6)' }} />
               <View style={{ position: 'absolute', top: 6, left: 6, width: 20, height: 20, borderRadius: 10, backgroundColor: CORAL, alignItems: 'center', justifyContent: 'center' }}>
