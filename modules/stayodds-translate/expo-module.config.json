@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["StayOddsTranslateModule"],
+    "podspecPath": "StayOddsTranslate.podspec"
+  },
+  "android": {
+    "modules": ["com.stayodds.translate.StayOddsTranslateModule"]
+  }
+}

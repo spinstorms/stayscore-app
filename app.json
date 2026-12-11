@@ -2,7 +2,7 @@
   "expo": {
     "name": "StayOdds",
     "slug": "stayodds",
-    "version": "1.3.3",
+    "version": "1.3.4",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "stayodds",
@@ -108,6 +108,9 @@
       "./plugins/withExpoMapsIconSize",
       "./plugins/withExpoImageSafeLayout",
       "./plugins/withStayOddsExtensions",
+      "./plugins/withStayOddsWakeAlarm",
+      "./plugins/withStayOddsShortcutsAndScan",
+      "./plugins/withSharePlay",
       "expo-observe"
     ],
     "experiments": {

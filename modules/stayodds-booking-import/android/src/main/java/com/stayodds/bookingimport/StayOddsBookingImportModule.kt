@@ -18,6 +18,9 @@ import android.provider.MediaStore
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import expo.modules.kotlin.Promise
@@ -25,6 +28,7 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
 private const val PICK_IMAGE_REQUEST = 47021
+private const val SCAN_REQUEST = 47023
 
 /**
  * Booking import, all on the phone: text from a screenshot or PDF (ML Kit text recognition), bookings shared to
@@ -32,6 +36,7 @@ private const val PICK_IMAGE_REQUEST = 47021
  */
 class StayOddsBookingImportModule : Module() {
   private var pendingPick: Promise? = null
+  private var pendingScan: Promise? = null
   private var pendingShare: Map<String, String>? = null
 
   private val context: Context?
@@ -51,6 +56,31 @@ class StayOddsBookingImportModule : Module() {
     }
 
     OnActivityResult { _, payload ->
+      if (payload.requestCode == SCAN_REQUEST) {
+        val scan = pendingScan ?: return@OnActivityResult
+        pendingScan = null
+        val data = payload.data
+        val result = if (payload.resultCode == Activity.RESULT_OK && data != null) {
+          GmsDocumentScanningResult.fromActivityResultIntent(data)
+        } else {
+          null
+        }
+        val pages = result?.pages?.map { it.imageUri }.orEmpty()
+        if (pages.isEmpty()) {
+          scan.resolve(mapOf("status" to "cancelled"))
+          return@OnActivityResult
+        }
+        val bitmaps = pages.mapNotNull { loadBitmap(it) }
+        if (bitmaps.isEmpty()) {
+          scan.resolve(mapOf("status" to "cancelled"))
+          return@OnActivityResult
+        }
+        recognise(bitmaps) { text ->
+          val clean = text?.trim().orEmpty()
+          scan.resolve(if (clean.isEmpty()) mapOf("status" to "cancelled") else mapOf("status" to "ok", "text" to clean))
+        }
+        return@OnActivityResult
+      }
       if (payload.requestCode != PICK_IMAGE_REQUEST) return@OnActivityResult
       val promise = pendingPick ?: return@OnActivityResult
       pendingPick = null
@@ -85,6 +115,46 @@ class StayOddsBookingImportModule : Module() {
       } catch (_: Throwable) {
         pendingPick = null
         promise.resolve(null)
+      }
+    }
+
+    // N-scan (1.3.4): read a printed booking confirmation with the camera. Google's document scanner (Play services,
+    // runs on the phone, no camera permission needed) finds and flattens the page, then ML Kit reads the text.
+    AsyncFunction("canScanConfirmation") { true }
+
+    AsyncFunction("scanConfirmationText") { promise: Promise ->
+      val activity = appContext.currentActivity
+      if (activity == null) {
+        promise.resolve(mapOf("status" to "unavailable"))
+        return@AsyncFunction
+      }
+      pendingScan?.resolve(mapOf("status" to "cancelled"))
+      pendingScan = promise
+      val options = GmsDocumentScannerOptions.Builder()
+        .setGalleryImportAllowed(false)
+        .setPageLimit(3)
+        .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
+        .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_BASE_WITH_FILTER)
+        .build()
+      try {
+        GmsDocumentScanning.getClient(options)
+          .getStartScanIntent(activity)
+          .addOnSuccessListener { sender ->
+            try {
+              activity.startIntentSenderForResult(sender, SCAN_REQUEST, null, 0, 0, 0)
+            } catch (_: Throwable) {
+              pendingScan = null
+              promise.resolve(mapOf("status" to "unavailable"))
+            }
+          }
+          .addOnFailureListener {
+            // no Google Play services, not enough memory, or the scanner could not be downloaded
+            pendingScan = null
+            promise.resolve(mapOf("status" to "unavailable"))
+          }
+      } catch (_: Throwable) {
+        pendingScan = null
+        promise.resolve(mapOf("status" to "unavailable"))
       }
     }
 

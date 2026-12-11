@@ -39,6 +39,9 @@ type NativeImport = {
   getSharedPayload?: () => Promise<SharedPayload | null>;
   clearSharedPayload?: () => Promise<void>;
   addListener?: (event: string, cb: (p: SharedPayload) => void) => { remove: () => void };
+  // build 1.3.4+: read a printed confirmation with the camera
+  canScanConfirmation?: () => Promise<boolean>;
+  scanConfirmationText?: () => Promise<{ status?: string; text?: string } | null>;
 };
 
 let cached: NativeImport | null | undefined;
@@ -59,6 +62,34 @@ function mod(): NativeImport | null {
 export const canReadScreenshots = () => Boolean(mod()?.pickImageAndReadText);
 export const canReadCalendar = () => Boolean(mod()?.readUpcomingCalendarEvents);
 export const canReceiveShares = () => Boolean(mod()?.getSharedPayload);
+
+/**
+ * Build 1.3.4+: can this phone scan a printed booking confirmation with the camera? (iPhone: VisionKit live text,
+ * iOS 16+; Android: Google's document scanner.) False on older builds, the web and Expo Go, so the option hides.
+ */
+export async function canScanConfirmation(): Promise<boolean> {
+  const m = mod();
+  if (!m?.scanConfirmationText || !m.canScanConfirmation) return false;
+  try {
+    return Boolean(await m.canScanConfirmation());
+  } catch {
+    return false;
+  }
+}
+
+export type ScanResult = { status: 'ok'; text: string } | { status: 'cancelled' | 'denied' | 'unavailable' };
+
+/** Opens the camera scanner and returns the text read from the page, all on the phone. */
+export async function scanConfirmation(): Promise<ScanResult> {
+  try {
+    const r = await mod()?.scanConfirmationText?.();
+    if (r?.status === 'ok' && typeof r.text === 'string' && r.text.trim()) return { status: 'ok', text: r.text };
+    if (r?.status === 'denied' || r?.status === 'unavailable') return { status: r.status };
+    return { status: r ? 'cancelled' : 'unavailable' };
+  } catch {
+    return { status: 'unavailable' };
+  }
+}
 
 export async function pickScreenshotText(): Promise<string | null> {
   try {

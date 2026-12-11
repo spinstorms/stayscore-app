@@ -260,7 +260,16 @@ public enum SnapshotStore {
       let raw = defaults.string(forKey: stayOddsSnapshotKey),
       let data = raw.data(using: .utf8)
     else { return nil }
-    return try? JSONDecoder().decode(StayOddsWidgetSnapshot.self, from: data)
+    return (try? JSONDecoder().decode(StayOddsWidgetSnapshot.self, from: data)).map(applyFocus)
+  }
+
+  /// Travel Focus (1.3.4): the StayOdds Focus filter (targets/app StayOddsTravelFocusFilter) is on.
+  public static var travelFocusOn: Bool {
+    UserDefaults(suiteName: stayOddsAppGroup)?.bool(forKey: "stayodds_focus_trip_only_v1") ?? false
+  }
+
+  static func applyFocus(_ snap: StayOddsWidgetSnapshot) -> StayOddsWidgetSnapshot {
+    travelFocusOn ? snap.onlyCurrentTrip() : snap
   }
 
   public static func load() -> StayOddsWidgetSnapshot {
@@ -272,7 +281,45 @@ public enum SnapshotStore {
     else {
       return .placeholder
     }
-    return decoded
+    return applyFocus(decoded)
+  }
+}
+
+extension StayOddsWidgetSnapshot {
+  /// Only the current trip and its hotels, in trip order (Travel Focus). Unchanged when there is no trip.
+  public func onlyCurrentTrip() -> StayOddsWidgetSnapshot {
+    guard let trip = upcomingTrip ?? trips?.first else { return self }
+    let byId = Dictionary(shortlist.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+    var seen = Set<String>()
+    var hotels: [WidgetHotelSnapshot] = []
+    for stop in trip.stops {
+      let base = stop.id.components(separatedBy: "~r").first ?? stop.id
+      guard seen.insert(base).inserted else { continue }
+      if let known = byId[base] {
+        hotels.append(known)
+        continue
+      }
+      var h = WidgetHotelSnapshot(
+        id: base, name: stop.name, location: stop.location, country: stop.country, stayOdds: stop.stayOdds,
+        guestScore: nil, criticScore: nil, gapDelta: nil, gapLabel: nil, awardLabel: nil,
+        deepLink: stop.deepLink ?? "stayodds://hotel/\(base)"
+      )
+      h.imageKey = stop.imageKey
+      h.regionKey = stop.regionKey
+      h.logoKey = stop.logoKey
+      h.brand = stop.brand
+      hotels.append(h)
+    }
+    var snap = StayOddsWidgetSnapshot(
+      updatedAt: updatedAt, upcomingTrip: trip, shortlist: hotels.isEmpty ? shortlist : hotels,
+      latestFilm: latestFilm, flights: flights
+    )
+    snap.legs = legs
+    snap.compare = compare
+    snap.nearby = nearby
+    snap.trips = [trip]
+    snap.pinnedIds = pinnedIds?.filter { seen.contains($0) }
+    return snap
   }
 }
 

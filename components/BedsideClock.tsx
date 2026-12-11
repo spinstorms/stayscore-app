@@ -3,6 +3,8 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatInZone } from '../lib/airports';
+import { isAlarmAvailable, setWakeAlarm } from '../lib/alarm';
+import { lightImpact } from '../lib/haptics';
 import { tomorrowWeather, weatherWords, type Tomorrow } from '../lib/travelExtras';
 import { Text } from '../lib/TText';
 import type { Hotel } from '../lib/types';
@@ -14,7 +16,8 @@ const DIM = 'rgba(255,176,102,0.55)';
 /**
  * Bedside clock (Oliver 11 Dec): stand the phone half open on the bedside table at the hotel and it turns into a dim,
  * warm clock: the time, sunrise, tomorrow's weather and, when you're leaving tomorrow, checkout. Tap to go back.
- * Deliberately dark and amber so it doesn't light up the room.
+ * Deliberately dark and amber so it doesn't light up the room. From build 1.3.4 it can also set a wake-up alarm
+ * (AlarmKit on iOS 26+, the Clock app on Android); the button hides where the phone can't.
  */
 export function BedsideClock({ hotel, zone, checkoutTomorrow, onClose }: { hotel: Hotel; zone: string; checkoutTomorrow?: string | null; onClose: () => void }) {
   const insets = useSafeAreaInsets();
@@ -70,6 +73,7 @@ export function BedsideClock({ hotel, zone, checkoutTomorrow, onClose }: { hotel
           </View>
         ) : null}
       </View>
+      <WakeAlarm zone={zone} hotelName={hotel.name} />
       <View style={{ position: 'absolute', bottom: insets.bottom + 16, flexDirection: 'row', alignItems: 'center', gap: 10, opacity: 0.5 }}>
         {hotel.brand ? (
           <View style={{ backgroundColor: 'rgba(255,176,102,0.85)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3 }}>
@@ -82,7 +86,99 @@ export function BedsideClock({ hotel, zone, checkoutTomorrow, onClose }: { hotel
   );
 }
 
+const CHIPS = ['06:30', '07:00', '07:30', '08:00'];
+const pad = (n: number) => `${n}`.padStart(2, '0');
+
+/** "Set a wake-up alarm": quick times plus a custom one, in the same dim amber as the clock. */
+function WakeAlarm({ zone, hotelName }: { zone: string; hotelName: string }) {
+  const [can] = useState(() => isAlarmAvailable());
+  const [open, setOpen] = useState(false);
+  const [custom, setCustom] = useState<number | null>(null); // minutes after midnight
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  if (!can) return null;
+
+  const set = async (hhmm: string) => {
+    if (busy) return;
+    lightImpact();
+    setBusy(true);
+    setErr(null);
+    const [h, m] = hhmm.split(':').map((x) => parseInt(x, 10));
+    const r = await setWakeAlarm(h, m, `Good morning at ${hotelName}`.slice(0, 60), zone);
+    setBusy(false);
+    if (r.ok) {
+      setDone(hhmm);
+      setOpen(false);
+    } else {
+      setErr(r.reason === 'denied' ? 'Alarms are switched off for StayOdds in Settings' : r.reason === 'noclock' ? 'No clock app on this phone can take the alarm' : "The alarm couldn't be set. Please try again");
+    }
+  };
+  const step = (d: number) => {
+    lightImpact();
+    setCustom((c) => (((c ?? 7 * 60) + d) % 1440 + 1440) % 1440);
+  };
+
+  if (done && !open) {
+    return (
+      <Pressable onPress={() => { setDone(null); setOpen(true); }} accessibilityRole="button" accessibilityLabel={`Alarm set for ${done}. Change it`} style={[styles.alarmBtn, { marginTop: 30, borderColor: 'rgba(255,176,102,0.35)' }]}>
+        <Ionicons name="checkmark-circle-outline" size={20} color={WARM} />
+        <Text style={styles.alarmText}>{`Alarm set for ${done}`}</Text>
+      </Pressable>
+    );
+  }
+  if (!open) {
+    return (
+      <Pressable onPress={() => { lightImpact(); setOpen(true); }} accessibilityRole="button" accessibilityLabel="Set a wake-up alarm" style={[styles.alarmBtn, { marginTop: 30 }]}>
+        <Ionicons name="alarm-outline" size={20} color={WARM} />
+        <Text style={styles.alarmText}>Set a wake-up alarm</Text>
+      </Pressable>
+    );
+  }
+  const customLabel = `${pad(Math.floor((custom ?? 420) / 60))}:${pad((custom ?? 420) % 60)}`;
+  return (
+    <Pressable onPress={() => undefined} style={{ marginTop: 26, alignItems: 'center', gap: 12, paddingHorizontal: 16 }}>
+      <Text style={styles.small}>Wake me at</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 }}>
+        {CHIPS.map((c) => (
+          <Pressable key={c} onPress={() => set(c)} disabled={busy} accessibilityRole="button" accessibilityLabel={`Set an alarm for ${c}`} style={styles.chip}>
+            <Text style={styles.chipText}>{c}</Text>
+          </Pressable>
+        ))}
+        {custom == null ? (
+          <Pressable onPress={() => { lightImpact(); setCustom(7 * 60 + 15); }} accessibilityRole="button" accessibilityLabel="Choose another time" style={styles.chip}>
+            <Text style={styles.chipText}>Other time</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      {custom != null ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <Pressable onPress={() => step(-15)} hitSlop={8} accessibilityRole="button" accessibilityLabel="15 minutes earlier" style={styles.round}>
+            <Ionicons name="remove" size={22} color={WARM} />
+          </Pressable>
+          <Text style={[styles.big, { minWidth: 92, textAlign: 'center' }]}>{customLabel}</Text>
+          <Pressable onPress={() => step(15)} hitSlop={8} accessibilityRole="button" accessibilityLabel="15 minutes later" style={styles.round}>
+            <Ionicons name="add" size={22} color={WARM} />
+          </Pressable>
+          <Pressable onPress={() => set(customLabel)} disabled={busy} accessibilityRole="button" accessibilityLabel={`Set an alarm for ${customLabel}`} style={[styles.chip, { backgroundColor: 'rgba(255,176,102,0.18)' }]}>
+            <Text style={styles.chipText}>Set</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {err ? <Text style={[styles.small, { textAlign: 'center' }]}>{err}</Text> : null}
+      <Pressable onPress={() => { setOpen(false); setErr(null); }} hitSlop={8} accessibilityRole="button" accessibilityLabel="Not now">
+        <Text style={[styles.small, { opacity: 0.8 }]}>Not now</Text>
+      </Pressable>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  alarmBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1.5, borderColor: 'rgba(255,176,102,0.55)', borderRadius: 999, paddingHorizontal: 18, paddingVertical: 10 },
+  alarmText: { color: WARM, fontSize: 17, fontWeight: '600', opacity: 0.9 },
+  chip: { borderWidth: 1.5, borderColor: 'rgba(255,176,102,0.5)', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8, minWidth: 74, alignItems: 'center' },
+  chipText: { color: WARM, fontSize: 18, fontWeight: '600', fontVariant: ['tabular-nums'], opacity: 0.9 },
+  round: { width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: 'rgba(255,176,102,0.45)', alignItems: 'center', justifyContent: 'center' },
   item: { alignItems: 'center', gap: 2, minWidth: 110 },
   big: { color: WARM, fontSize: 28, fontWeight: '500', fontVariant: ['tabular-nums'], opacity: 0.85 },
   small: { color: DIM, fontSize: 15, fontWeight: '600' },

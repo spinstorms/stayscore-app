@@ -11,7 +11,7 @@ import {
   parseCalendarEvents,
   type ImportedItem,
 } from '../lib/bookingImport';
-import { canReadCalendar, canReadScreenshots, pickScreenshotText, readCalendar } from '../lib/bookingImportNative';
+import { canReadCalendar, canReadScreenshots, canScanConfirmation, pickScreenshotText, readCalendar, scanConfirmation } from '../lib/bookingImportNative';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { useThemeColors } from '../lib/theme';
@@ -57,6 +57,18 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
 
   const showScreenshot = canReadScreenshots();
   const showCalendar = canReadCalendar();
+  // 1.3.4: camera scan of a printed confirmation (hidden on older builds and phones that can't)
+  const [showScan, setShowScan] = useState(false);
+  useEffect(() => {
+    if (!visible) return;
+    let live = true;
+    void canScanConfirmation().then((yes) => {
+      if (live) setShowScan(yes);
+    });
+    return () => {
+      live = false;
+    };
+  }, [visible]);
 
   const setFound = (found: ImportedItem[], emptyNote: string, raw?: string, source?: string) => {
     const all = dedupe(found);
@@ -126,6 +138,19 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
     readText(raw, t('Screenshot'));
   };
 
+  const fromCamera = async () => {
+    lightImpact();
+    setBusy('scan');
+    const r = await scanConfirmation();
+    setBusy(null);
+    if (r.status === 'ok') {
+      readText(r.text, t('Printed confirmation'));
+      return;
+    }
+    if (r.status === 'denied') setNote(t('StayOdds needs the camera to read your confirmation. Turn it on in Settings, then try again.'));
+    else if (r.status === 'unavailable') setNote(t('The camera scanner is not available right now. You can take a photo and use Read a screenshot instead.'));
+  };
+
   const fromCalendar = async () => {
     lightImpact();
     setBusy('calendar');
@@ -180,6 +205,32 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
           </View>
 
           <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
+            {showScan ? (
+              <Pressable
+                onPress={fromCamera}
+                disabled={Boolean(busy)}
+                accessibilityRole="button"
+                accessibilityLabel={t('Scan a printed confirmation')}
+                accessibilityHint={t('Opens the camera and reads the booking from the paper')}
+                style={({ pressed }) => [
+                  s.scan,
+                  { backgroundColor: isDark ? dkTone('#3A1E12') : '#FFF1EA', borderColor: isDark ? dkTone('#6A3420') : '#F6C9B3', opacity: busy && busy !== 'scan' ? 0.5 : pressed ? 0.85 : 1 },
+                ]}
+              >
+                <View style={[s.scanIcon, { backgroundColor: c.orange }]}>
+                  {busy === 'scan' ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Ionicons name="scan" size={22} color="#FFFFFF" />}
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[s.scanTitle, { color: c.ink }]} numberOfLines={2}>
+                    {t('Scan a printed confirmation')}
+                  </Text>
+                  <Text style={[s.scanSub, { color: c.sub }]} numberOfLines={2}>
+                    {t('Point your camera at the paper. It is read on your phone.')}
+                  </Text>
+                </View>
+                <Ionicons name="camera-outline" size={22} color={c.orange} />
+              </Pressable>
+            ) : null}
             <View style={s.sources}>
               <SourceButton id="paste" icon="clipboard-outline" label={t('Paste copied email')} onPress={pasteClipboard} />
               {showScreenshot ? <SourceButton id="screenshot" icon="image-outline" label={t('Read a screenshot')} onPress={fromScreenshot} /> : null}
@@ -283,6 +334,10 @@ const s = StyleSheet.create({
   eyebrow: { fontSize: 11, fontWeight: '900', letterSpacing: 1.2 },
   title: { fontSize: 20, fontWeight: '800', marginTop: 2 },
   sources: { flexDirection: 'row', gap: 8 },
+  scan: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 18, padding: 14 },
+  scanIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  scanTitle: { fontSize: 16, fontWeight: '800' },
+  scanSub: { fontSize: 12.5, marginTop: 2, lineHeight: 17 },
   source: { flex: 1, borderWidth: 1, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 8, alignItems: 'center', gap: 6, minHeight: 74, justifyContent: 'center' },
   sourceText: { fontSize: 12.5, fontWeight: '800', textAlign: 'center' },
   help: { fontSize: 12, lineHeight: 17 },

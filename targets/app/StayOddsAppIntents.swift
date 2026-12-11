@@ -2,6 +2,15 @@
 import AppIntents
 import Foundation
 import UIKit
+#if canImport(WidgetKit)
+import WidgetKit
+#endif
+#if canImport(Vision)
+import Vision
+#endif
+#if canImport(VisualIntelligence)
+import VisualIntelligence
+#endif
 
 // MARK: - Hotel catalog (saved by the app into the shared App Group: id, name, place, country, score)
 private struct CatalogHotel: Decodable {
@@ -568,4 +577,145 @@ struct StayOddsAppShortcuts: AppShortcutsProvider {
     )
   }
 }
+
+// MARK: - Focus filter: on a Travel Focus, StayOdds widgets show only the current trip (1.3.4)
+// The system runs perform() when the Focus turns on, when its settings change and when it turns off (then with the
+// default values, so the default must be "off"). The answer goes into the App Group, where the widgets read it
+// (targets/widgets/StayOddsSnapshot.swift SnapshotStore.travelFocusOn).
+let stayOddsFocusTripOnlyKey = "stayodds_focus_trip_only_v1"
+
+@available(iOS 16.4, *)
+struct StayOddsTravelFocusFilter: SetFocusFilterIntent {
+  static var title: LocalizedStringResource = "Show My Current Trip"
+  static var description: IntentDescription? = IntentDescription(
+    "When this Focus is on, StayOdds widgets show only your current trip and its hotels."
+  )
+
+  @Parameter(title: "Only show my current trip", default: false)
+  var onlyCurrentTrip: Bool
+
+  var displayRepresentation: DisplayRepresentation {
+    onlyCurrentTrip
+      ? DisplayRepresentation(title: "Current trip only", subtitle: "Widgets show just your trip")
+      : DisplayRepresentation(title: "Everything", subtitle: "Widgets show all your hotels")
+  }
+
+  func perform() async throws -> some IntentResult {
+    let defaults = UserDefaults(suiteName: "group.com.stayodds.app")
+    defaults?.set(onlyCurrentTrip, forKey: stayOddsFocusTripOnlyKey)
+    #if canImport(WidgetKit)
+    WidgetCenter.shared.reloadAllTimelines()
+    #endif
+    return .result()
+  }
+}
+
+// MARK: - Open a hotel's StayOdds page (Visual Intelligence results, Spotlight, Shortcuts)
+@available(iOS 16.4, *)
+struct OpenStayOddsHotelIntent: OpenIntent {
+  static var title: LocalizedStringResource = "Open Hotel in StayOdds"
+  static var description = IntentDescription("Open a hotel's StayOdds page with its score and live prices.")
+
+  @Parameter(title: "Hotel")
+  var target: StayOddsHotelEntity
+
+  @MainActor
+  func perform() async throws -> some IntentResult {
+    if target.id.hasPrefix(stayOddsSearchPrefix) {
+      await openStayOddsSearch(String(target.id.dropFirst(stayOddsSearchPrefix.count)))
+      return .result()
+    }
+    let id = target.id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? target.id
+    if let url = URL(string: "stayodds://hotel/\(id)") {
+      await UIApplication.shared.open(url)
+    }
+    return .result()
+  }
+}
+
+// MARK: - Visual Intelligence (iOS 26): point the camera at a hotel, or take a screenshot of one, to see StayOdds
+// Apple's labels are general ("building", "pool"), so the words in the picture are read on the phone with Vision
+// (free, offline) and matched against the hotel catalogue the app saves (hotel-catalog.json).
+private enum StayOddsVisualMatch {
+  /// Text lines read from the picture, best first. Runs on the phone only.
+  static func readText(_ pixelBuffer: CVPixelBuffer) -> [String] {
+    #if canImport(Vision)
+    let request = VNRecognizeTextRequest()
+    request.recognitionLevel = .accurate
+    request.usesLanguageCorrection = false
+    let handler = VNImageRequestHandler(cvPixelBuffer: pixelBuffer, options: [:])
+    guard (try? handler.perform([request])) != nil else { return [] }
+    return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+    #else
+    return []
+    #endif
+  }
+
+  /// Catalogue hotels named in the text, best match first.
+  static func hotels(in lines: [String], limit: Int = 10) -> [CatalogHotel] {
+    let clean = lines.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { $0.count >= 3 }
+    guard !clean.isEmpty else { return [] }
+    let everything = " " + clean.map { HotelCatalog.fold($0) }.joined(separator: " ") + " "
+    var scores: [String: (CatalogHotel, Double)] = [:]
+
+    // 1. the hotel's whole name appears in the picture (a sign, a booking page, a map card)
+    for h in HotelCatalog.all() {
+      let name = HotelCatalog.fold(h.n)
+      guard name.count >= 6, HotelCatalog.words(h.n).count >= 1 else { continue }
+      if everything.contains(" \(name) ") || everything.contains(" \(name)") {
+        let place = HotelCatalog.fold("\(h.l ?? "") \(h.c ?? "")").split(separator: " ")
+        let placeBonus = place.contains { $0.count >= 4 && everything.contains(" \($0) ") } ? 5.0 : 0
+        scores[h.id] = (h, 100 + Double(name.count) + placeBonus + Double(h.s ?? 0) / 1000)
+      }
+    }
+
+    // 2. a line that reads like a hotel name ("Four Seasons Bali") matched word by word
+    for (i, line) in clean.prefix(25).enumerated() where HotelCatalog.words(line).count >= 2 {
+      for (rank, h) in HotelCatalog.search(line).prefix(3).enumerated() where scores[h.id] == nil {
+        scores[h.id] = (h, 50 - Double(rank) * 5 - Double(i) * 0.5 + Double(h.s ?? 0) / 1000)
+      }
+    }
+    return scores.values.sorted { $0.1 > $1.1 }.prefix(limit).map { $0.0 }
+  }
+
+  @available(iOS 16.4, *)
+  static func entity(_ h: CatalogHotel) -> StayOddsHotelEntity {
+    let place = [h.l, h.c].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+    return StayOddsHotelEntity(id: h.id, name: h.n, place: place, score: h.s)
+  }
+}
+
+#if canImport(VisualIntelligence)
+@available(iOS 26.0, *)
+private func stayOddsLines(_ input: SemanticContentDescriptor) -> [String] {
+  var lines: [String] = []
+  if let buffer = input.pixelBuffer {
+    lines = buffer.withUnsafeBuffer { StayOddsVisualMatch.readText($0) }
+  }
+  return lines + input.labels
+}
+
+@available(iOS 26.0, *)
+struct StayOddsHotelVisualQuery: IntentValueQuery {
+  func values(for input: SemanticContentDescriptor) async throws -> [StayOddsHotelEntity] {
+    StayOddsVisualMatch.hotels(in: stayOddsLines(input)).map(StayOddsVisualMatch.entity)
+  }
+}
+
+/// "More results" under the Visual Intelligence results: opens StayOdds on a search for what was read.
+@available(iOS 26.0, *)
+@AppIntent(schema: .visualIntelligence.semanticContentSearch)
+struct StayOddsVisualSearchIntent: AppIntent {
+  var semanticContent: SemanticContentDescriptor
+
+  @MainActor
+  func perform() async throws -> some IntentResult {
+    let lines = stayOddsLines(semanticContent)
+    let best = StayOddsVisualMatch.hotels(in: lines, limit: 1).first
+    let query = best?.n ?? lines.first(where: { HotelCatalog.words($0).count >= 2 }) ?? "hotels"
+    await openStayOddsSearch(query)
+    return .result()
+  }
+}
+#endif
 #endif

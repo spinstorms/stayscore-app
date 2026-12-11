@@ -1,4 +1,6 @@
 import { fmtNum } from '../lib/format';
+import { TipBubble } from './TipBubble';
+import { useIsFoldable } from '../lib/tips';
 import { FeatureTip } from './FeatureTip';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from './SafeImage';
@@ -36,6 +38,7 @@ import { InlineVideo } from './video/InlineVideo';
 import { WhenBox } from './WhenBox';
 import { GapPanel, gapInfo } from './GapChip';
 import { BrandPlate } from './BrandPlate';
+import { LookAroundCard } from './LookAroundCard';
 import { dkBg, dkBorder, dkFg, darkStylesFor } from '../lib/darkStyles';
 import { BarRow, Group, GuestRatings, ScoreTiles, LinkRow, TakeawayRow, TextRow, type GuestSite, type SectionColors } from './HotelSections';
 import { t } from '../lib/i18n';
@@ -143,6 +146,7 @@ export function HotelDetailContent({
   const bgc = isDark ? dkBg : (v: string) => v;
   const bdc = isDark ? dkBorder : (v: string) => v;
   const { isTabletop } = useFoldablePosture();
+  const isFoldable = useIsFoldable();
   const {
     hotels,
     setCompareA,
@@ -1294,6 +1298,8 @@ export function HotelDetailContent({
         <Text style={[styles.groupHead, { color: sc.ink }]} accessibilityRole="header">{t('Plan your stay')}</Text>
         
       </View>
+      {/* 1.3.4: street-level look at the entrance (Apple Look Around / Google Street View); hidden without imagery */}
+      {hasCoords ? <LookAroundCard hotel={hotel} c={secC} /> : null}
       <Group c={secC}>
         {hasCoords ? <LinkRow c={secC} icon="map-outline" label={t('Show on map')} onPress={() => { lightImpact(); router.navigate({ pathname: '/map', params: { hotel: hotel.id, t: String(Date.now()) } } as never); }} /> : null}
         <LinkRow c={secC} icon="ellipsis-horizontal-circle-outline" label={t('More')} right={t('Directions, share card, widget')} onPress={openMore} last />
@@ -1448,6 +1454,7 @@ export function HotelDetailContent({
         <View style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
           <Text style={[styles.sectionTitle, { color: sc.ink }]}>{t('Prices')}</Text>
           {hotel.priceRange ? <Text style={[styles.subtitle, { color: sc.sub }]}>From {hotel.priceRange}</Text> : null}
+          <TipBubble tip="fold-hide-prices" when={isFoldable} />
           <WhenBox
             bookingUrl={hotel.bookingUrl}
             priceFrom={hotel.priceRange ? hotel.priceRange.replace(/\s*\/\s*night/i, '') : undefined}

@@ -1,4 +1,6 @@
 import { AITestCard } from './AITestCard';
+import { TipBubble } from './TipBubble';
+import { useFlightSoon } from '../lib/tips';
 import { fmtNum, currentMonthName } from '../lib/format';
 import { useRailInsets, useFoldablePosture } from '../lib/layout';
 import { AroundYouCard } from './AroundYouCard';
@@ -245,6 +247,7 @@ export function TripHome() {
   // iPad-sized windows (not the unfolded Duo): the P4 Home with the live trip map
   // Duo / foldables: open (600pt+ wide, smaller than an iPad) or folded (a wider-than-iPhone outer screen)
   const fold = useFoldablePosture();
+  const flightSoon = useFlightSoon(2);
   // a book-style Android foldable opened flat (Pixel Fold, Galaxy Z Fold): a near-square inner screen. It gets the
   // Duo layout (map beside Score of the Day), not the iPad one, even though it is iPad-sized (Oliver 5 Dec).
   const squareFold = Platform.OS === 'android' && Math.min(width, height) >= 600 && Math.max(width, height) / Math.min(width, height) < 1.35 && Math.max(width, height) < 1100;
@@ -827,6 +830,7 @@ export function TripHome() {
           <>
             {/* Scores first: the highest-scoring hotels around you */}
             <DemoLiveBanner />
+            <TipBubble tip="tent-flight-board" when={flightSoon} />
             {/* Price alerts the user turned on: shows only when a price falls */}
             <PriceDropCards hotels={hotels} trips={tripCollections} onOpenHotel={open} />
             {bigTablet ? (

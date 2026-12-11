@@ -6,13 +6,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { localHotelName, localLangFor, type LocalName } from '../lib/travelExtras';
 import { Text } from '../lib/TText';
+import { isTranslateAvailable, translateMany } from '../lib/translate';
 import type { Hotel } from '../lib/types';
 import { BrandPlate } from './BrandPlate';
 
 /**
  * Taxi card (Oliver 11 Dec): turn the phone to the driver and they see where you're going, big, in their own script
  * (Capella Bangkok in Thai), with the street and district under it. You see the English underneath. It needs the
- * internet once per hotel (OpenStreetMap), then works offline.
+ * internet once per hotel (OpenStreetMap), then works offline. When the map has no local name, the phone translates
+ * the hotel's name and the "Please take me to" line itself (build 1.3.4+, on-device, free).
  */
 export function TaxiCard({ hotel, onClose }: { hotel: Hotel; onClose: () => void }) {
   const insets = useSafeAreaInsets();
@@ -25,11 +27,31 @@ export function TaxiCard({ hotel, onClose }: { hotel: Hotel; onClose: () => void
       on = false;
     };
   }, [hotel]);
+  // no local name on the map: translate it on the phone (Apple Translation / ML Kit), plus the "Please take me to" line
+  const [tx, setTx] = useState<{ name: string | null; head: string | null } | null>(null);
+  useEffect(() => {
+    const to = localLangFor(hotel.country);
+    if (local === undefined || !to || !isTranslateAvailable()) return;
+    let on = true;
+    const needName = !local?.name;
+    const texts = needName ? ['Please take me to', hotel.name] : ['Please take me to'];
+    translateMany(texts, to)
+      .then((out) => {
+        if (!on || !out) return;
+        const head = out[0] && out[0] !== texts[0] ? out[0] : null;
+        const nm = needName && out[1] && out[1] !== hotel.name ? out[1] : null;
+        setTx({ head, name: nm });
+      })
+      .catch(() => undefined);
+    return () => {
+      on = false;
+    };
+  }, [local, hotel.country, hotel.name]);
   const wide = win.width > win.height;
   const big = Math.min(win.width, win.height) > 600;
   const photo = resolveHotelPhotoSource(hotel.id, hotel.thumbnail);
   const name = hotel.name;
-  const hasLocal = Boolean(local?.name || local?.address);
+  const hasLocal = Boolean(local?.name || local?.address || tx?.name);
   const lang = localLangFor(hotel.country);
   const headSize = big ? 64 : wide ? 46 : 40;
 
@@ -45,13 +67,13 @@ export function TaxiCard({ hotel, onClose }: { hotel: Hotel; onClose: () => void
         <View style={{ flex: 1, paddingTop: wide ? insets.top + 18 : 22, paddingBottom: insets.bottom + 18, paddingLeft: (wide ? 28 : 22) , paddingRight: insets.right + 22, justifyContent: 'center', gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Ionicons name="car" size={22} color="#E5532E" />
-            <Text style={{ color: '#E5532E', fontSize: 16, fontWeight: '900', letterSpacing: 1.2 }}>{lang === 'th' ? 'กรุณาไปส่งที่' : 'PLEASE TAKE ME TO'}</Text>
+            <Text style={{ color: '#E5532E', fontSize: 16, fontWeight: '900', letterSpacing: 1.2 }}>{tx?.head ?? (lang === 'th' ? 'กรุณาไปส่งที่' : 'PLEASE TAKE ME TO')}</Text>
           </View>
           {local === undefined ? (
             <Text style={{ color: '#8A8178', fontSize: 18 }}>Finding the local name…</Text>
           ) : null}
           <Text style={{ color: '#1B1A17', fontSize: headSize, fontWeight: '800', lineHeight: headSize * 1.22 }} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.5}>
-            {local?.name ?? name}
+            {local?.name ?? tx?.name ?? name}
           </Text>
           {local?.address ? (
             <Text style={{ color: '#1B1A17', fontSize: headSize * 0.5, fontWeight: '600', lineHeight: headSize * 0.68 }} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.6}>
@@ -61,6 +83,12 @@ export function TaxiCard({ hotel, onClose }: { hotel: Hotel; onClose: () => void
           <View style={{ height: 1, backgroundColor: 'rgba(27,26,23,0.15)', marginVertical: 6 }} />
           {hasLocal ? (
             <Text style={{ color: '#4A443E', fontSize: 20, fontWeight: '700' }} numberOfLines={2}>{name}</Text>
+          ) : null}
+          {tx?.name && !local?.name ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Ionicons name="language" size={15} color="#8A8178" />
+              <Text style={{ color: '#8A8178', fontSize: 14, fontWeight: '600' }}>Translated on this phone</Text>
+            </View>
           ) : null}
           <Text style={{ color: '#6B635A', fontSize: 17 }} numberOfLines={2}>{[hotel.location, hotel.country].filter(Boolean).join(', ')}</Text>
         </View>

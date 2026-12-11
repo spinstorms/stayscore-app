@@ -37,6 +37,25 @@ public class StayOddsBookingImportModule: Module {
       }
     }
 
+    // N-scan (1.3.4): read a printed booking confirmation with the camera (VisionKit, iOS 16+)
+    AsyncFunction("canScanConfirmation") { () -> Bool in
+      MainActor.assumeIsolated { ConfirmationScanner.isSupported }
+    }.runOnQueue(.main)
+
+    AsyncFunction("scanConfirmationText") { (promise: Promise) in
+      MainActor.assumeIsolated {
+        guard let presenter = self.appContext?.utilities?.currentViewController() else {
+          promise.resolve(["status": "unavailable"])
+          return
+        }
+        ConfirmationScanner.scan(from: presenter) { status, text in
+          var out: [String: Any] = ["status": status]
+          if let text = text { out["text"] = text }
+          promise.resolve(out)
+        }
+      }
+    }.runOnQueue(.main)
+
     AsyncFunction("readTextFromFile") { (uri: String, promise: Promise) in
       let url: URL
       if uri.contains("://"), let parsed = URL(string: uri) {

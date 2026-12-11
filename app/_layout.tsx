@@ -7,6 +7,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { enableFreeze } from 'react-native-screens';
 import { BRAND } from '../lib/brand';
 import { startShareWatcher } from '../lib/bookingImportNative';
+import { useQuickActions } from '../lib/quickActions';
 import { watchPendingShares } from '../lib/pendingShare';
 import { scheduleDemoLiveOnce } from '../lib/demoTrip';
 import { UpdateReadyBanner } from '../components/UpdateReadyBanner';
@@ -53,6 +54,8 @@ function RootLayout() {
 
 function RootStack() {
   const router = useRouter();
+  // Home Screen quick actions (press and hold the icon): My trip, Around me, Search hotels, Rate Scout
+  useQuickActions();
   // Android: pressing Back on the first screen asks before closing the app (Google Play tester feedback, 8 Dec 2026).
   // Registered here, before the navigator's own handler, so Back still goes back normally everywhere else and the
   // question only appears when there is nowhere left to go back to.

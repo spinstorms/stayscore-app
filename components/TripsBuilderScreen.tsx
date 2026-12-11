@@ -77,6 +77,7 @@ import type { ImportedItem, ImportedLeg, ImportedStay } from '../lib/bookingImpo
 import { onShareReceived, takeSharedPayload } from '../lib/bookingImportNative';
 import { TripRouteMap } from './TripRouteMap';
 import { TripShareCardModal } from './TripShareCardModal';
+import { SharePlayTripBar } from './SharePlayTripBar';
 import { dkTone } from '../lib/appearance';
 import { privateRef, privateText, usePrivacyFold } from '../lib/privacyFold';
 import { Private } from './Private';
@@ -2123,6 +2124,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     if (!activeTrip) return null;
     return (
       <>
+        <SharePlayTripBar trip={activeTrip} cream={creamSheet} />
         {embedded && hasGeoStops ? (
           <TripRouteMap
             stops={orderedStopHotels}

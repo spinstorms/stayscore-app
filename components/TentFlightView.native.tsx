@@ -27,6 +27,7 @@ import { useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
 import { BrandPlate } from './BrandPlate';
 import { BedsideClock } from './BedsideClock';
 import { TaxiCard } from './TaxiCard';
+import { PhrasesPill, PhrasesSheet, phrasesLang } from './PhrasesSheet';
 import { PartnerSheet } from './PartnerSheet';
 import { partnerOptions, type PartnerTopic } from '../lib/tripPartners';
 import { arrivalInfo, jetLagPlan, overPlace } from '../lib/travelExtras';
@@ -962,6 +963,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
   const { deals } = useStayOdds();
   const [sheet, setSheet] = useState<PartnerTopic | null>(null);
   const [bed, setBed] = useState<boolean | null>(startMode === 'bedside' ? true : startMode ? false : null);
+  const [phrases, setPhrases] = useState(false);
   const [tick, setTick] = useState(Date.now());
   useEffect(() => {
     const id = setInterval(() => setTick(Date.now()), 60_000);
@@ -1056,6 +1058,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
             {`Around you in ${stay.location || 'town'}`}
             <Text style={{ color: SUB, fontSize: 14, fontWeight: '600' }}>{`  ·  ${fmtKm(distKm(here, { lat: stay.lat, lng: stay.lng }))} from your hotel`}</Text>
           </Text>
+          {phrasesLang(stay.country) ? <PhrasesPill lang={phrasesLang(stay.country)!} onPress={() => setPhrases(true)} /> : null}
           {wx ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Ionicons name={wx.icon} size={18} color="#FFD27A" />
@@ -1109,6 +1112,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
         ) : null}
       </View>
       {taxi ? <TaxiCard hotel={stay} onClose={() => setTaxi(false)} /> : null}
+      {phrases && phrasesLang(stay.country) ? <PhrasesSheet lang={phrasesLang(stay.country)!} hotel={stay} onClose={() => setPhrases(false)} /> : null}
       {sheet ? <PartnerSheet topic={sheet} options={partnerOptions(sheet, deals, { country: stay.country, city: stay.location })} onClose={() => setSheet(null)} /> : null}
       {factory}
       {logoFactory}
