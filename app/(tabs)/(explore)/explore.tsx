@@ -1618,6 +1618,8 @@ export function StayOddsHomeScreen() {
             windowSize={9}
             updateCellsBatchingPeriod={30}
           />
+          {/* over the list it maps, not the middle of the screen where it covered the hotel's Ask box (QA 12 Dec 2026, iPad) */}
+          {searchMapButton}
         </View>
 
         {/* Clear crease band on unfolded foldables / iPhone Duo book pose */}
@@ -1741,7 +1743,6 @@ export function StayOddsHomeScreen() {
             />
           ) : null}
         </View>
-        {searchMapButton}
         {modals}
       </View>
     );
