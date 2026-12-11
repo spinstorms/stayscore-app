@@ -18,6 +18,10 @@ import type { Hotel } from '../lib/types';
  * photo tiles: each collection shown with its best-scoring hotel's photo and brand logo, its name and how many
  * hotels it holds. Phones scroll sideways; wide screens (iPad, Android tablets, an open Duo) fit them all in one row.
  */
+/** Hand-picked covers where the top hotel's photo crops badly in a tall tile. Oliver 11 Dec: VIP perks showed the
+ *  corner of Fairmont Peace Hotel's roof and a lot of sky. */
+const COVER: Record<string, string> = { 'vip-perks': 'baros-maldives' };
+
 export function CollectionsRow({ hotels, onDark = false, fit = false }: { hotels: Hotel[]; onDark?: boolean; fit?: boolean }) {
   const router = useRouter();
   const collections = useCollections();
@@ -28,7 +32,8 @@ export function CollectionsRow({ hotels, onDark = false, fit = false }: { hotels
     () =>
       collections
         .map((c) => {
-          const top = c.ids.map((id) => byId.get(id)).find((h) => h && (h.thumbnail || resolveHotelPhotoSource(h.id)));
+          const chosen = COVER[c.slug] && c.ids.includes(COVER[c.slug]) ? byId.get(COVER[c.slug]) : undefined;
+          const top = chosen ?? c.ids.map((id) => byId.get(id)).find((h) => h && (h.thumbnail || resolveHotelPhotoSource(h.id)));
           const count = c.ids.filter((id) => byId.has(id)).length;
           return top && count ? { c, top, count } : null;
         })
