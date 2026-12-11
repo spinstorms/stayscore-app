@@ -429,3 +429,4 @@ VIP perks: 6 more Maldives resorts bookable through WhataHotel!
 Flight board facts share the row on iPhone (labels wrap), Around title on its own line when narrow, time dial knows the big cities under long-haul routes
 Trip recap sheet: white status bar text over the black strip above the sheet
 Fold: trust the phone's own half-open status again (folding stopped responding on a real Duo); keep the settle so it doesn't flash
+Fold: held like a book goes to the trip journal; the boards and bedside clock are for the tent and tabletop

@@ -436,9 +436,10 @@ export default function TentFlightView() {
   // Oliver 11 Dec (2): "they should open automatically when it's in tent mode", not from a button. Any hinge that
   // isn't shut or flat counts: half open either way (15-170°) or folded back past flat (over 190°, the tent itself).
   const hg = fold.hinge;
-  const halfOpen = Boolean(
-    hg && (fold.isTabletop || fold.isBook || hg.status === 'partiallyOpen' || (hg.status !== 'closed' && ((hg.angle >= 15 && hg.angle <= 170) || hg.angle > 190)))
-  );
+  // Oliver 11 Dec (3): folding the open Duo inwards like a book went to the bedside clock and then the city board and
+  // never reached the trip journal. Held like a book (screens facing you, hinge folded in) belongs to the journal on the
+  // trip page; the boards are for the tent (folded back past flat) and the laptop-style tabletop.
+  const halfOpen = Boolean(hg && hg.status !== 'closed' && (fold.isTabletop || hg.angle > 190));
   const [forced, setForced] = useState(false);
   useEffect(() => onFlightBoard((o) => setForced(o)), []);
   const win0 = useWindowDimensions();
