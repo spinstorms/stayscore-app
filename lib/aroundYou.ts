@@ -65,7 +65,10 @@ export async function placesAround(here: LatLng, limit = 12): Promise<AroundPlac
     `&generator=geosearch&ggscoord=${here.lat}%7C${here.lng}&ggsradius=10000&ggslimit=50` +
     '&prop=pageimages%7Ccoordinates%7Cdescription%7Cinfo&inprop=url&piprop=thumbnail&pithumbsize=640';
   try {
-    const r = await fetch(url, { headers: { Accept: 'application/json', 'Api-User-Agent': 'StayOdds/1.3 (hello@uncharteditinerary.com)' } });
+    // Android's own fetch says "okhttp/4.x", which Wikipedia refuses (403), so Around you, the taxi card and the bedside
+    // clock never appeared on Android foldables (12 Dec). Android lets the app name itself; iOS already sends StayOdds.
+    const ua = 'StayOdds/1.3 (hello@uncharteditinerary.com)';
+    const r = await fetch(url, { headers: { Accept: 'application/json', 'Api-User-Agent': ua, ...(Platform.OS === 'android' ? { 'User-Agent': ua } : null) } });
     if (!r.ok) return [];
     const j = await r.json();
     const pages: any[] = Object.values(j?.query?.pages ?? {});
