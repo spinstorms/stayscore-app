@@ -398,3 +398,4 @@ Flight number example varies by airline
 2026-12-11T18:02:00Z flight board: map framing leaves room for the controls on the left
 2026-12-11T18:23:55Z fold boards: hinge time dial, jet-lag line, arrival card, taxi card for the driver, bedside clock
 2026-12-11T18:28:05Z fold + travel features: packing list, booked-stay price watch, privacy fold, book-mode trip journal, road trip planner, partner links (eSIM, transfers, money, tours), time dial buttons, Try the new features on Home
+Taxi card: photo beside the text on near-square fold screens, no empty band

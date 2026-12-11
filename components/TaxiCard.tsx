@@ -47,7 +47,8 @@ export function TaxiCard({ hotel, onClose }: { hotel: Hotel; onClose: () => void
       on = false;
     };
   }, [local, hotel.country, hotel.name]);
-  const wide = win.width > win.height;
+  // near-square fold screens (Pixel Fold, Duo open) put the photo beside the text, so there is no empty band
+  const wide = win.width > win.height * 0.85;
   const big = Math.min(win.width, win.height) > 600;
   const photo = resolveHotelPhotoSource(hotel.id, hotel.thumbnail);
   const name = hotel.name;
