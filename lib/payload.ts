@@ -101,6 +101,32 @@ const hostOf = (u?: string) => {
  * One guest score from every real guest rating, weighted by review count: exactly the website's
  * combined_guest_score(). Booking guests out of 10; Tripadvisor and Google (saved copies) out of 5.
  */
+// Same as the website's scripts/site_weights.py (Oliver 11 Dec 2026): guest ratings are averaged by review count, but no
+// one site may count for more than 40% (half, with two sites), and a site is never trimmed below 1,000 reviews' worth.
+// Stops two sites that give almost every hotel top marks (Trip.com and Tripadvisor China, same group since 2019) from
+// outvoting Google and verified booking guests.
+const SITE_CAP = 0.4;
+const SITE_FLOOR = 1000;
+export function cappedWeights(counts: number[]): number[] {
+  const pos = counts.filter((c) => c > 0);
+  if (pos.length < 2) return counts.map((c) => (c > 0 ? c : 0));
+  const cap = Math.max(SITE_CAP, 1 / pos.length);
+  const w = [...pos].sort((a, b) => a - b);
+  let t = w[w.length - 1];
+  for (let k = 0; k < w.length; k++) {
+    const rest = w.length - k;
+    if (cap * rest >= 1) continue;
+    const small = w.slice(0, k).reduce((a, b) => a + b, 0);
+    const tTry = (cap * small) / (1 - cap * rest);
+    if ((k === 0 || w[k - 1] <= tTry) && w[k] >= tTry) {
+      t = tTry;
+      break;
+    }
+  }
+  t = Math.max(t, SITE_FLOOR);
+  return counts.map((c) => (c > 0 ? Math.min(c, t) : 0));
+}
+
 function combineGuestScores(gs?: Record<string, any> | null, ta?: SavedRating | null, gg?: SavedRating | null, extra?: GuestPart[]): Hotel['verifiedGuest'] {
   const parts: GuestPart[] = [];
   if (gs && gs.normalized_100 != null) {
@@ -130,8 +156,10 @@ function combineGuestScores(gs?: Record<string, any> | null, ta?: SavedRating | 
       : undefined;
   const counts = parts.map((p) => p.reviewCount || 0);
   const total = counts.reduce((a, b) => a + b, 0);
-  const n100 = total
-    ? pyRound(parts.reduce((a, p, i) => a + p.normalized100 * counts[i], 0) / total)
+  const w = cappedWeights(counts);
+  const wTotal = w.reduce((a, b) => a + b, 0);
+  const n100 = total && wTotal
+    ? pyRound(parts.reduce((a, p, i) => a + p.normalized100 * w[i], 0) / wTotal)
     : pyRound(parts.reduce((a, p) => a + p.normalized100, 0) / parts.length);
   return {
     licensed: {
