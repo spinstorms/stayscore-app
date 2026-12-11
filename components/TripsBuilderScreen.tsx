@@ -607,19 +607,22 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     useCallback(() => {
       if (embedded || process.env.EXPO_OS !== 'ios') return undefined;
       type Nav = { getParent?: () => Nav | undefined; setOptions?: (o: object) => void };
-      let top = navigation as unknown as Nav;
-      for (let p = top.getParent?.(); p; p = p.getParent?.()) top = p;
+      // every screen from this one up to the root: which of them iOS asks depends on how the navigators nest (the
+      // top one alone didn't reach it, Oliver 11 Dec, iPhone 17 Pro Max: clock still black on the globe)
+      const chain: Nav[] = [];
+      for (let p: Nav | undefined = navigation as unknown as Nav; p; p = p.getParent?.()) chain.push(p);
       const style = hasTopMap || isDark ? 'light' : 'dark';
-      try {
-        top.setOptions?.({ statusBarStyle: style });
-      } catch {
-        // not inside a native stack
-      }
-      return () => {
-        try {
-          top.setOptions?.({ statusBarStyle: 'auto' });
-        } catch {}
+      const set = (v: string) => {
+        for (const n of chain) {
+          try {
+            n.setOptions?.({ statusBarStyle: v });
+          } catch {
+            // not a native stack screen
+          }
+        }
       };
+      set(style);
+      return () => set('auto');
     }, [navigation, hasTopMap, isDark, embedded]),
   );
   const [screenFocused, setScreenFocused] = useState(false);
@@ -636,7 +639,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         // stops' logo pins, so nothing opens under a card; on short screens (the folded Duo) the sheet gives way
         Math.max(250, Math.min(Math.round(winH * (winW / winH >= 0.6 ? 0.64 : 0.54)), winH - sheetBottomGap - (topStackBottom + 6 + 66 + MAP_BAND)))
       : Math.max(250, Math.min(430, Math.round(winH * 0.48), topStackBottom ? winH - sheetBottomGap - (topStackBottom + MAP_BAND) : 430));
-  const fullH = Math.max(420, Math.round(winH - Math.max(insets.top, 20) - 96));
+  // full: up to just under the toolbar (Import / More), counted from where the sheet really stands (above the tab bar);
+  // it used to ignore that and rose under the toolbar (Oliver 11 Dec, iPhone 17 Pro Max)
+  const [pageH, setPageH] = useState(0);
+  const fullH = Math.max(420, Math.round((pageH || winH) - sheetBottomGap - (Math.max(insets.top, 20) + 54)));
   const [sheetSnap, setSheetSnap] = useState<'peek' | 'mid' | 'full'>('mid');
   const sheetHeightAnim = useRef(new Animated.Value(midH)).current;
   const sheetHeightValRef = useRef(midH);
@@ -1001,7 +1007,15 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     warnBg: scDark ? '#3B2314' : '#FEF3C7',
     warnText: scDark ? '#FCD34D' : '#92400E',
   };
-  const sheetBg = creamSheet ? (isDark ? 'rgba(226,215,197,0.97)' : 'rgba(251,247,242,0.97)') : isDark ? 'rgba(28, 26, 24, 0.94)' : 'rgba(42, 39, 36, 0.91)';
+  // pulled all the way up the sheet is the page: solid, so the map's pins and labels don't ghost through the text
+  const sheetSolid = sheetSnap === 'full';
+  const sheetBg = creamSheet
+    ? isDark
+      ? sheetSolid ? '#E2D7C5' : 'rgba(226,215,197,0.97)'
+      : sheetSolid ? '#FBF7F2' : 'rgba(251,247,242,0.97)'
+    : isDark
+      ? sheetSolid ? '#1C1A18' : 'rgba(28, 26, 24, 0.94)'
+      : sheetSolid ? '#2A2724' : 'rgba(42, 39, 36, 0.91)';
 
   const stripColors = {
     ink: sc.ink,
@@ -2539,6 +2553,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             // pins always keep clear of them (Oliver 11 Dec: the EDITION pin was under the bar on the folded Duo)
             coverTop={duoStack ? 0 : hasTopMap && topStackBottom ? topStackBottom + (clockStrip ? 6 + 66 : 0) + 8 : 0}
             coverBottom={duoStack ? 0 : hasTopMap && !twoCol && !sidePanelW && !tripGlance ? midH + sheetBottomGap + 8 : 0}
+            // Fly My Trip and Full Map sit just above the sheet, not behind it and the tab bar (Oliver 11 Dec, iPhone)
+            bottomInset={!duoStack && hasTopMap && !twoCol && !sidePanelW && !tripGlance && sheetSnap !== 'full' ? (sheetSnap === 'peek' ? peekH : midH) + sheetBottomGap + 12 : 34}
             searchPins={mapSearchResults}
             focusHotel={mapFocusHotel}
             onSelectStop={(h) => router.push({ pathname: '/hotel/[id]', params: { id: baseHotelId(h.id) } })}
@@ -2655,6 +2671,15 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
 
           {!tripGlance ? (
           <>
+          {/* the page's real height (above the tab bar), for the sheet's full height */}
+          <View
+            pointerEvents="none"
+            style={StyleSheet.absoluteFill}
+            onLayout={(e) => {
+              const h = Math.round(e.nativeEvent.layout.height);
+              setPageH((v) => (Math.abs(v - h) < 2 ? v : h));
+            }}
+          />
           {/* 3. TRUE Floating, Swipeable Liquid Glass Bottom Sheet (rounded on all 4 corners) */}
           <Animated.View
             style={[

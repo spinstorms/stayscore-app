@@ -447,3 +447,4 @@ Wallet pass: soft peach with the hotel photo, the booking details you imported (
 2026-12-12 trip journal (Android foldable held like a book): the left page starts clear of the floating tab rail, which covered the day's first lines
 2026-12-12 iPad QA: Watch, Deals and Holidays toolbar buttons now move to the page they name (Deals showed the Watch page under a Deals title)
 2026-12-12 Wallet: hotel loyalty status (Settings and under Add to Apple Wallet) on stay passes with a points estimate, What did you pay?, the brand logo at the top of every pass; your own airline status card for Wallet (Settings, Airline status); Add to Apple Wallet for a saved flight (flight details, not a boarding pass)
+2026-12-11 trip page (iPhone): status bar set on every screen up to the root so the clock is white on the globe; full sheet stops under the toolbar and is solid; Fly My Trip sits above the sheet
