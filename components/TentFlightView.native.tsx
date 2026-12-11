@@ -446,7 +446,17 @@ export default function TentFlightView() {
   // a phone (or folded Duo) turned on its side on a flight day opens the board by itself, like Flighty; the Duo's tent
   // didn't always come through as half-open (Oliver 11 Dec)
   const sideways = win0.width > win0.height && Math.min(win0.width, win0.height) < 600;
-  const isTabletop = halfOpen || forced || sideways;
+  // Oliver 11 Dec (4): on a foldable the boards are TENT MODE features only, never on the open inner screen or the
+  // folded cover screen, and no button opens them there (the expand button, previews and Try it explain the tent
+  // instead). Phones without a hinge keep turning sideways and the expand button.
+  const hinged = hg != null;
+  const isTabletop = hinged ? halfOpen : halfOpen || forced || sideways;
+  const [tentHint, setTentHint] = useState(0);
+  useEffect(() => {
+    if (!tentHint) return;
+    const tm = setTimeout(() => setTentHint(0), 3200);
+    return () => clearTimeout(tm);
+  }, [tentHint]);
   // (a preview shows in any posture)
   const homeZone = useHomeTimeZone();
   const realActive = useActiveFlight(homeZone);
@@ -489,6 +499,25 @@ export default function TentFlightView() {
     AsyncStorage.removeItem(HIDDEN_KEY).catch(() => undefined);
   }, []);
   const key = active ? `${active.demo ? `demo:${active.demo.stage}|` : ''}${active.leg.carrier}|${active.leg.date}` : `around|${demoHotel ? 'demo|' : ''}${new Date().toDateString()}`;
+  // on a foldable that isn't in a tent, anything that asked for a board just explains how to get it
+  if (hinged && !halfOpen && (aroundTry || preview || forced)) {
+    if (!tentHint) setTimeout(() => {
+      setTentHint(Date.now());
+      setPreview(null);
+      setAroundTry(null);
+      if (forced) setFlightBoardOpen(false);
+    }, 0);
+  }
+  if (tentHint && !(hinged && halfOpen)) {
+    return (
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 120, alignItems: 'center', zIndex: 60 }}>
+        <View style={{ backgroundColor: 'rgba(12,10,8,0.92)', borderRadius: 999, paddingHorizontal: 20, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Ionicons name="triangle-outline" size={18} color="#FFB066" />
+          <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>Stand your phone up as a tent to open this</Text>
+        </View>
+      </View>
+    );
+  }
   if (aroundTry) {
     return <TentAroundBoard demoHotel startMode={aroundTry} onAside={() => setAroundTry(null)} onHide={() => setAroundTry(null)} />;
   }
