@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActivityIndicator, Image, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import ViewShot from 'react-native-view-shot';
 import { airlineCode } from '../lib/aircraft';
@@ -518,7 +519,10 @@ export function TripRecapModal({ visible, onClose, trip, data }: { visible: bool
   const pal = isDark ? DARK : LIGHT;
   const sheetTop = useSheetTop();
   const { width: winW } = useWindowDimensions();
-  const cardW = Math.min(winW - 24, 460);
+  // the iPhone Duo keeps its clock and wifi column down the right edge, over this sheet: keep the close button and
+  // the card clear of it (Oliver 11 Dec: the ✕ and the card's score pill were under it)
+  const side = useSafeAreaInsets();
+  const cardW = Math.min(winW - 24 - side.left - side.right, 460);
   const { ratings, rate } = useRatings();
   const [capturing, setCapturing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -554,7 +558,7 @@ export function TripRecapModal({ visible, onClose, trip, data }: { visible: bool
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: isDark ? '#0A0908' : '#F1EAE1', paddingTop: sheetTop || 0 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 18 + side.left, paddingRight: 18 + side.right, paddingTop: 16, paddingBottom: 10 }}>
           <View style={{ flex: 1 }}>
             <Text style={{ color: ORANGE, fontSize: 12, fontWeight: '900', letterSpacing: 1.2 }}>{t('TRIP RECAP')}</Text>
             <Text style={{ color: pal.ink, fontSize: 22, fontWeight: '900' }} numberOfLines={1}>
@@ -565,14 +569,14 @@ export function TripRecapModal({ visible, onClose, trip, data }: { visible: bool
             <Ionicons name="close" size={22} color={pal.ink} />
           </Pressable>
         </View>
-        <ScrollView contentContainerStyle={{ alignItems: 'center', paddingBottom: 110, paddingTop: 4 }}>
+        <ScrollView contentContainerStyle={{ alignItems: 'center', paddingBottom: 110, paddingTop: 4, paddingLeft: side.left, paddingRight: side.right }}>
           <View style={{ borderRadius: 26, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } }}>
             <ViewShot ref={shot} options={{ format: 'jpg', quality: 0.92, result: 'tmpfile' }}>
               <RecapCanvas trip={trip} data={data} width={cardW} pal={pal} ratings={ratings} onRate={(stopId, n) => rate(`${trip.id}:${stopId}`, n)} capturing={capturing} />
             </ViewShot>
           </View>
         </ScrollView>
-        <View style={{ position: 'absolute', left: 18, right: 18, bottom: 28 }}>
+        <View style={{ position: 'absolute', left: 18 + side.left, right: 18 + side.right, bottom: 28 }}>
           <Pressable
             onPress={() => void onShare()}
             accessibilityRole="button"

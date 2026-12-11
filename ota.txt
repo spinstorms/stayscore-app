@@ -412,3 +412,4 @@ Map inset: full-frame maps hold the inset clear until they close, the trip page'
 Guest scores: no one review site counts for more than 40% (same as the website)
 Apple maps fit inside their safe area (Duo clock column), white status bar on the trip page, swipe closes directions, directions strings translated
 Fix: 1.3.6 crashed at launch when a flight lands within 48 hours (travel-day fences)
+Apple map zoom solved exactly so world-wide fits stay valid (book view showed only Europe), trip recap clear of the Duo clock column

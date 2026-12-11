@@ -113,9 +113,26 @@ export function shiftForCover(lat: number, lng: number, zoom: number, cover?: Co
  */
 export function appleZoomFor(tileZoom: number, w: number, h: number, lat: number): number {
   if (!(w > 0 && h > 0)) return tileZoom;
-  const cosLat = Math.max(0.05, Math.cos((Math.max(-85, Math.min(85, lat)) * Math.PI) / 180));
-  const fitPts = Math.max(40, Math.min(w, h * cosLat));
-  return tileZoom + Math.log2(256 / fitPts);
+  // points per degree of longitude the tile zoom means
+  const want = (256 * Math.pow(2, tileZoom)) / 360;
+  const c = Math.max(-84, Math.min(84, lat));
+  const rad = Math.PI / 180;
+  // Mercator height of a latitude, in degrees of longitude
+  const Y = (phi: number) => Math.log(Math.tan(Math.PI / 4 + (Math.max(-89.5, Math.min(89.5, phi)) * rad) / 2)) / rad;
+  // MapKit shows the whole S × S degree region, so its scale is set by whichever side is tighter
+  const scaleFor = (S: number) => Math.min(w / S, h / Math.max(1e-9, Y(c + S / 2) - Y(c - S / 2)));
+  // a region past a pole isn't valid (MapKit then frames something else entirely: the book view showed only Europe for
+  // a London to Thailand trip), so the span stops short of it
+  const maxS = Math.max(0.001, Math.min(359, 2 * (89.5 - Math.abs(c))));
+  if (scaleFor(maxS) >= want) return Math.log2(360 / maxS);
+  let lo = 1e-7;
+  let hi = maxS;
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    if (scaleFor(mid) > want) lo = mid;
+    else hi = mid;
+  }
+  return Math.log2(360 / ((lo + hi) / 2));
 }
 
 /**
