@@ -57,6 +57,7 @@ import { BookingImportModal } from './BookingImportModal';
 import { bookingComSearchUrl, datedBookingUrl, exactDatesKey, isOwnSiteUrl } from '../lib/dates';
 import { LivePriceBreakdown } from './LivePriceBreakdown';
 import { type Airport, airportByCode, airportsInText, homeAirportGuess, nearestAirport } from '../lib/airports';
+import { PaidVsLive } from './PaidVsLive';
 import FlightTimesStrip from './FlightTimesStrip';
 import LegEditorSheet, { type LegEditorSeed } from './LegEditorSheet';
 import SwipeToDelete from './SwipeToDelete';
@@ -1847,6 +1848,17 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                       )}
                       <Ionicons name="create-outline" size={12} color={sc.deep} />
                     </Pressable>
+                    {/* What I paid vs today's live price (Oliver 11 Dec) */}
+                    {activeTrip ? (
+                      <PaidVsLive
+                        tripId={activeTrip.id}
+                        hotelId={h.id}
+                        liveTotal={item.isLive && item.liveRate ? item.liveRate.total : null}
+                        fmt={fmtLocal}
+                        symbol={curSymbol}
+                        colors={{ ink: sc.ink, sub: sc.sub, okBg: sc.okBg, okText: sc.okText, line: sc.cardBorder, deep: sc.deep }}
+                      />
+                    ) : null}
                   </View>
                   <View style={styles.stopOddsBox}>
                     <Text style={[styles.stopOddsNum, { color: sc.orange }]}>
