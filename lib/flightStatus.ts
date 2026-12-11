@@ -23,7 +23,7 @@ export interface LiveFlight {
   arrive: { terminal: string | null; gate: string | null; baggage: string | null; delay: number | null; scheduled: string | null; estimated: string | null };
 }
 
-type Entry = { at: number; window: 'A' | 'B' | 'C' | 'D' | 'E'; data: LiveFlight | null };
+type Entry = { at: number; window: 'A' | 'B' | 'C' | 'D' | 'M' | 'E'; data: LiveFlight | null };
 let mem: Record<string, Entry> | null = null;
 const inflight: Record<string, Promise<LiveFlight | null>> = {};
 
@@ -82,9 +82,12 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
   // Only callers that know the landing time ask for it (the tent board and the Home card).
   const toLand = arrive ? arrive.getTime() - Date.now() : null;
   const inE = toLand != null && toLand <= 10 * MIN && toLand > -60 * MIN;
-  if (!inE && (toGo <= -90 * MIN || (toGo <= 0 && toGo > -15 * MIN))) return cache[key]?.data ?? null;
-  const window: Entry['window'] = inE ? 'E' : toGo > 2 * HOUR ? 'A' : toGo > 60 * MIN ? 'B' : toGo > 0 ? 'C' : 'D';
-  const order = { A: 0, B: 1, C: 2, D: 3, E: 4 } as const;
+  // M (Oliver 11 Dec): one look halfway through the flight (40-60% of the way), still on time or late?
+  const flown = arrive ? (Date.now() - depart.getTime()) / Math.max(1, arrive.getTime() - depart.getTime()) : null;
+  const inM = !inE && flown != null && flown >= 0.4 && flown <= 0.6;
+  if (!inE && !inM && (toGo <= -90 * MIN || (toGo <= 0 && toGo > -15 * MIN))) return cache[key]?.data ?? null;
+  const window: Entry['window'] = inE ? 'E' : inM ? 'M' : toGo > 2 * HOUR ? 'A' : toGo > 60 * MIN ? 'B' : toGo > 0 ? 'C' : 'D';
+  const order = { A: 0, B: 1, C: 2, D: 3, M: 4, E: 5 } as const;
   const hit = cache[key];
   if (hit && order[hit.window] >= order[window]) return hit.data;
   if (key in inflight) return inflight[key];

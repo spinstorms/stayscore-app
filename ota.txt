@@ -371,3 +371,4 @@ Flight number example varies by airline
 2026-12-11T08:29:23Z Around you: once you're at one of your trip's hotels, Home suggests places to visit nearby with real photos and directions; in tent mode the stood-up screen shows them on the map; after landing the tent flight board shows them too
 2026-12-11T08:31:39Z Around you (fix): tent board import
 2026-12-11T08:36:49Z Tent mode after landing: baggage belt and arrival terminal, then your hotel with distance and drive time from the airport, Directions and Hotel buttons; at the hotel, Around you keeps the hotel card; Standard/Satellite map switch on the tent maps
+2026-12-11T08:39:23Z Flights: one more live check halfway through the flight (on time or late), six per flight in all

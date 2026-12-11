@@ -721,7 +721,8 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
   }, []);
   const depMs = lt.depart?.getTime();
   const arrMs = lt.arrive && !lt.estimated ? lt.arrive.getTime() : depMs ? depMs + 3 * 3600000 : undefined;
-  const live = useLiveFlight(demo ? undefined : leg.carrier, leg.date, lt.depart ?? undefined);
+  // with the landing time, so the Home card also gets the halfway check and the baggage belt after landing
+  const live = useLiveFlight(demo ? undefined : leg.carrier, leg.date, lt.depart ?? undefined, lt.arrive && !lt.estimated ? lt.arrive : undefined);
   const dayOf = !demo && depMs != null && arrMs != null && now > depMs - 24 * 3600000 && now < arrMs + 3 * 3600000;
   const stage: 'before' | 'air' | 'landed' = !dayOf || now < (depMs ?? 0) ? 'before' : now < (arrMs ?? 0) ? 'air' : 'landed';
   const hm = (ms: number) => {
