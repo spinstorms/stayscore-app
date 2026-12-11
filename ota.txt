@@ -457,3 +457,4 @@ Around your hotel loads cafes and restaurants again (all map servers at once, Ph
 2026-12-12 Compare: the StayOdds Pick shows the whole hotel name and reason (two and three lines), with a round link button
 2026-12-12 Road trip and Directions: distances in the phone's own unit everywhere (miles in the UK and US, km elsewhere), and each night's hotel plate carries the Night or Finish label instead of a pill on top of it
 2026-12-11 taxi card: with no local name the Thai street fills the card big and the English name steps down; bedside clock: a visible close button
+2026-12-11 trip page: dark mode uses the dark sheet over the globe

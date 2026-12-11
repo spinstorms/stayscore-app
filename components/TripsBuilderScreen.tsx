@@ -997,7 +997,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
 
   // The trip sheet over the map is cream (the app's warm page colour) in light and dark mode alike; in dark mode it is a
   // slightly deeper cream so it doesn't glare at night. Its cards, pills and pop-ups follow it.
-  const creamSheet = hasTopMap;
+  // dark mode gets the dark sheet over the globe too; the cream one stayed bright at night (Oliver 11 Dec, QA 45)
+  const creamSheet = hasTopMap && !isDark;
   const scDark = isDark && !creamSheet;
   const dimCream = isDark && creamSheet;
   const sc = {
