@@ -394,3 +394,4 @@ Flight number example varies by airline
 2026-12-11T16:19:10Z one flight colour: green on time, amber 15+ late, red 45+ or cancelled; flight lines, plane and status match everywhere
 2026-12-11T16:32:11Z trip map: zoomed-out globe also moves the stops clear of the phone's right column
 2026-12-11T17:29:38Z hotel lists: hotels on the same StayOdds % are ordered by number of guest reviews (most first) instead of A-Z
+2026-12-11T17:46:55Z flight board: plane centred in the open map, zooms to airport and hotel after landing, hotel logo and StayOdds % in the row
