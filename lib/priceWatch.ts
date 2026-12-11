@@ -51,11 +51,51 @@ async function load(): Promise<PriceWatch[]> {
   }
   // drop alerts for stays that have started
   watches = watches.filter((w) => w.checkIn >= today());
+  // alerts set before the background check existed reach it on the first open of a 1.3.4+ build
+  mirrorToNative(watches);
   return watches;
+}
+
+type NativePrice = { setPriceWatches?: (json: string) => unknown; priceWatchLows?: () => string };
+function nativePrice(): NativePrice | null {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { requireOptionalNativeModule } = require('expo-modules-core');
+    return requireOptionalNativeModule('StayOddsWidgetBridge') as NativePrice | null;
+  } catch {
+    return null;
+  }
+}
+
+/** N98 (1.3.4+): the phone checks these about once a day in the background, with the app closed. */
+function mirrorToNative(list: PriceWatch[]) {
+  const b = nativePrice();
+  if (typeof b?.setPriceWatches !== 'function') return;
+  try {
+    b.setPriceWatches(
+      JSON.stringify(
+        list.map((w) => ({ key: watchKey(w), hotelId: w.hotelId, hotelName: w.hotelName, nuiteeId: w.nuiteeId, checkIn: w.checkIn, checkOut: w.checkOut, adults: w.adults, currency: w.currency, lowTotal: w.lowTotal }))
+      )
+    );
+  } catch {
+    // older build
+  }
+}
+
+/** Drops the background check already announced, so the app doesn't announce them again. */
+function nativeLows(): Record<string, number> {
+  const b = nativePrice();
+  if (typeof b?.priceWatchLows !== 'function') return {};
+  try {
+    return JSON.parse(b.priceWatchLows() || '{}') as Record<string, number>;
+  } catch {
+    return {};
+  }
 }
 
 async function save(next: PriceWatch[]) {
   watches = next;
+  mirrorToNative(next);
   listeners.forEach((fn) => fn(next));
   try {
     await AsyncStorage.setItem(KEY, JSON.stringify(next));
@@ -101,7 +141,12 @@ export async function checkPriceWatches(force = false): Promise<PriceWatch[]> {
   const found: PriceWatch[] = [];
   try {
     const list = await load();
-    const next = [...list];
+    const lows = nativeLows();
+    // a drop the background check already announced counts as shown (lowTotal), so it isn't announced twice
+    const next = list.map((w) => {
+      const n = lows[watchKey(w)];
+      return typeof n === 'number' && n < w.lowTotal ? { ...w, lowTotal: n, lastTotal: n, dropFrom: w.dropFrom ?? w.lowTotal, dropAt: w.dropAt ?? Date.now() } : w;
+    });
     for (let i = 0; i < next.length; i++) {
       const w = next[i];
       if (!force && Date.now() - w.lastChecked < CHECK_EVERY_MS) continue;

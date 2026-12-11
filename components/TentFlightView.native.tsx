@@ -112,8 +112,8 @@ function HotelPanel({ hotel, score, from, onOpen }: { hotel: Hotel; score: numbe
       <View style={{ flex: 1, minWidth: 0, justifyContent: 'space-between' }}>
         <View>
           <Text style={{ color: SUB, fontSize: 10.5, fontWeight: '900', letterSpacing: 0.7 }}>{from ? 'YOUR HOTEL' : 'YOU ARE STAYING AT'}</Text>
-          <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '900' }} numberOfLines={1}>{hotel.name}</Text>
-          <Text style={{ color: SUB, fontSize: 12.5, fontWeight: '700' }} numberOfLines={1}>
+          <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{hotel.name}</Text>
+          <Text style={{ color: SUB, fontSize: 12.5, fontWeight: '700' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
             {from && km != null && mins != null ? `From ${from.code}: ≈${fmtKm(km)} · ≈${mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins} min`} drive` : [hotel.location, hotel.country].filter(Boolean).join(', ')}
           </Text>
         </View>
@@ -265,7 +265,12 @@ export default function TentFlightView() {
   const fold = useFoldablePosture();
   // tent / tabletop, and any half-open fold or a hinge folded back past flat: iPhone Duo stood up as a tent reported
   // as "book" (landscape, hinge half open), so the board never showed (Oliver 11 Dec)
-  const halfOpen = Boolean(fold.hinge && (fold.isTabletop || fold.isBook || fold.hinge.angle > 185));
+  // Oliver 11 Dec (2): "they should open automatically when it's in tent mode", not from a button. Any hinge that
+  // isn't shut or flat counts: half open either way (15-170°) or folded back past flat (over 190°, the tent itself).
+  const hg = fold.hinge;
+  const halfOpen = Boolean(
+    hg && (fold.isTabletop || fold.isBook || hg.status === 'partiallyOpen' || (hg.status !== 'closed' && ((hg.angle >= 15 && hg.angle <= 170) || hg.angle > 190)))
+  );
   const [forced, setForced] = useState(false);
   useEffect(() => onFlightBoard((o) => setForced(o)), []);
   const win0 = useWindowDimensions();
@@ -287,9 +292,14 @@ export default function TentFlightView() {
     []
   );
   const active = preview ?? realActive;
+  // ✕ closes the board only until the phone is folded or turned again: standing it up as a tent opens it every time
+  // (it used to stay hidden for the whole flight or day after one tap, so it looked like it needed a button)
   const [hidden, setHidden] = useState<string | null>(null);
   useEffect(() => {
-    AsyncStorage.getItem(HIDDEN_KEY).then((v) => setHidden(v)).catch(() => undefined);
+    if (!isTabletop) setHidden(null);
+  }, [isTabletop]);
+  useEffect(() => {
+    AsyncStorage.removeItem(HIDDEN_KEY).catch(() => undefined);
   }, []);
   const key = active ? `${active.leg.carrier}|${active.leg.date}` : `around|${new Date().toDateString()}`;
   if ((!isTabletop && !preview) || (hidden === key && !forced && !preview)) return null;
@@ -302,7 +312,6 @@ export default function TentFlightView() {
           if (forced) return setFlightBoardOpen(false);
           lightImpact();
           setHidden(key);
-          void AsyncStorage.setItem(HIDDEN_KEY, key).catch(() => undefined);
         }}
       />
     );
@@ -317,7 +326,6 @@ export default function TentFlightView() {
         if (forced) return setFlightBoardOpen(false);
         lightImpact();
         setHidden(key);
-        void AsyncStorage.setItem(HIDDEN_KEY, key).catch(() => undefined);
       }}
     />
   );
@@ -445,6 +453,10 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
       ? [
           { k: 'BAGGAGE BELT', v: live?.arrive.baggage || 'TBC' },
           live?.arrive.terminal ? { k: 'ARRIVED AT', v: `Terminal ${live.arrive.terminal}` } : null,
+          // the belt alone left most of the row empty (Oliver 11 Dec): how the landing went fills it
+          typeof live?.arrive.delay === 'number'
+            ? { k: 'LANDED', v: live.arrive.delay >= 5 ? `${live.arrive.delay} min late` : live.arrive.delay <= -5 ? `${-live.arrive.delay} min early` : 'On time' }
+            : null,
         ]
       : stage === 'before'
         ? [

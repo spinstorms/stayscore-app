@@ -1397,9 +1397,13 @@ struct NextLegProvider: TimelineProvider {
     let leg = snap?.nextLeg
     let entry = NextLegEntry(date: Date(), leg: leg, tripName: snap?.upcomingTrip?.name,
                              imageKey: snap?.upcomingTrip?.imageKey, regionKey: snap?.upcomingTrip?.regionKey)
-    // move on to the following leg an hour after this one departs
+    // N99: redraw at take-off and at landing so the widget switches to In the air / Landed on time; the next leg
+    // takes over 3 h after landing (the snapshot's nextLeg rule)
     var next = Date().addingTimeInterval(3 * 3600)
-    if let d = leg?.departureDate, d.addingTimeInterval(3600) > Date() { next = min(next, d.addingTimeInterval(3600)) }
+    for t in [leg?.departureDate, leg?.arrivalDate, leg?.arrivalDate?.addingTimeInterval(3 * 3600 + 60)] {
+      if let t = t, t > Date() { next = min(next, t) }
+    }
+    if leg?.arrivalDate == nil, let d = leg?.departureDate, d.addingTimeInterval(3600) > Date() { next = min(next, d.addingTimeInterval(3600)) }
     completion(Timeline(entries: [entry], policy: .after(next)))
   }
 }
@@ -1437,6 +1441,13 @@ struct NextLegView: View {
             }
           }
         default:
+          if let dep = leg.departureDate, let arr = leg.arrivalDate, dep <= entry.date, arr > dep,
+             entry.date < arr.addingTimeInterval(3 * 3600) {
+            // N99 (Oliver 11 Dec): in the air, a lands-in timer and a bar that moves by itself; then Landed
+            InAirLegView(leg: leg, dep: dep, arr: arr, now: entry.date, small: family == .systemSmall)
+              .padding(14)
+              .photoWhenBackgroundRemoved(imageKey: entry.imageKey, regionKey: entry.regionKey)
+          } else {
           // C+: the destination photo with the departures board; the departure time on amber split-flaps
           VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
@@ -1488,6 +1499,7 @@ struct NextLegView: View {
           }
           .padding(14)
           .photoWhenBackgroundRemoved(imageKey: entry.imageKey, regionKey: entry.regionKey)
+          }
         }
       } else {
         switch family {
@@ -1994,15 +2006,56 @@ struct StayOddsWidgetBundle: WidgetBundle {
     DriveHotelWidget()
     #if canImport(ActivityKit)
     // N96: iOS 18 gets the version with the Apple Watch (small) layout; one of the two, never both
+    // N96: the Live Activity with the Apple Watch (small) layout, iOS 18 and later. The widget list can't take if/else
+    // and registering the plain one as well would give iOS 18 two cards for the same activity, so iOS 17 (iPhone XS /
+    // XR only) has no Live Activity; the bridge doesn't start one there.
     if #available(iOS 18.0, *) {
       StayOddsTripLiveActivityWithWatch()
-    } else {
-      StayOddsTripLiveActivity()
     }
     #endif
     if #available(iOS 18.0, *) {
       StayOddsTripControl()
       StayOddsCompareControl()
+    }
+  }
+}
+
+
+/// N99: the Home Screen flight widget while the flight is in the air (and for 3 h after landing).
+struct InAirLegView: View {
+  let leg: WidgetFlightSnapshot
+  let dep: Date
+  let arr: Date
+  let now: Date
+  let small: Bool
+
+  var body: some View {
+    let landed = now >= arr
+    VStack(alignment: .leading, spacing: 6) {
+      HStack(spacing: 6) {
+        CPlusMark(size: 10, wordmark: !small)
+        Spacer(minLength: 2)
+        if SharedArtwork.logo(leg.airlineLogoKey) != nil {
+          FlightLogoStrip(airlineKey: leg.airlineLogoKey, aircraftKey: nil, aircraft: nil, height: 14)
+        } else {
+          Image(systemName: "airplane").font(.system(size: 14, weight: .bold)).foregroundStyle(CPlus.amber)
+        }
+      }
+      Spacer(minLength: 0)
+      Text(landed ? "LANDED" : "IN THE AIR · LANDS IN")
+        .font(.system(size: 11, weight: .heavy)).foregroundStyle(CPlus.amber).lineLimit(1).minimumScaleFactor(0.7)
+      if landed {
+        Text(leg.route).font(.system(size: small ? 20 : 24, weight: .black)).foregroundStyle(.white)
+          .lineLimit(1).minimumScaleFactor(0.6)
+      } else {
+        Text(timerInterval: now...arr, countsDown: true)
+          .font(.system(size: small ? 26 : 32, weight: .black, design: .rounded)).monospacedDigit()
+          .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
+      }
+      ProgressView(timerInterval: dep...arr, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+        .progressViewStyle(.linear).tint(CPlus.amber)
+      Text(landed ? (leg.landingLine ?? leg.flightCode) : "\(leg.flightCode) · \(leg.route)")
+        .font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.7)
     }
   }
 }

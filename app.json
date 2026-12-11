@@ -25,6 +25,8 @@
         "CFBundleAllowMixedLocalizations": true,
         "CFBundleDevelopmentRegion": "en",
         "NSSupportsLiveActivities": true,
+        "UIBackgroundModes": ["fetch"],
+        "BGTaskSchedulerPermittedIdentifiers": ["com.stayodds.app.pricecheck"],
         "NSCalendarsFullAccessUsageDescription": "StayOdds looks for flights, transfers and hotel stays in your calendar so it can add them to your trip. Events stay on your phone.",
         "NSCalendarsUsageDescription": "StayOdds looks for flights, transfers and hotel stays in your calendar so it can add them to your trip. Events stay on your phone.",
         "LSSupportsOpeningDocumentsInPlace": false,

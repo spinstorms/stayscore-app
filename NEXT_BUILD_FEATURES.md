@@ -1,11 +1,11 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 11 Dec 2026, 12:05 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 11 Dec 2026, 13:53 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the exact code of the builds on your devices (iPhone TestFlight 1.3.1 (41), Android internal testing 1.3.0 (7), local builds of fe5be9e / 0574643). Items marked ✓ there are working already and must not be redone; only **new** items need the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**95 of 95 ready**
+**97 of 97 ready**
 
 | # | Feature | Platform | Code | Already built? |
 |---|---|---|---|---|
@@ -104,6 +104,8 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N95 | Watch Next leg complication follows the flight: in the air a moving progress bar/ring and lands-in timer, then your hotel and its score after landing; legs stay next until 3 h after landing (Oliver 11 Dec) | iPhone / Watch | ✓ | **new** |
 | N96 | Apple Watch Smart Stack: the Live Activity offers the small family (iOS 18) with its own layout (route, status, lands-in timer that fits, moving bar, hotel after landing) instead of the squashed island views (Oliver 11 Dec) | iPhone | ✓ | **new** |
 | N97 | Background location for the travel day: geofences round the arrival airport (leaving it moves the Lock Screen card to landed + "On the way to" the hotel, notification with directions) and the hotel (arriving ends the flight card, welcome notification), with the app closed; iOS region monitoring + Android geofencing, Always asked once after an explanation; last location kept for widgets offline (Oliver 11 Dec) | iPhone + Android | ✓ | **new** |
+| N98 | Price-drop alerts with the app closed: the app hands its price alerts (and the price you paid, from + What I paid) to the phone, which checks each stay about every 12 hours in the background (iOS background refresh, Android WorkManager) and notifies when it is 5% and at least 10 lower; drops it announced are not announced again in the app (Oliver 11 Dec) | iPhone + Android | ✓ | **new** |
+| N99 | iPhone Home Screen flight widget follows the flight: In the air with a lands-in timer and a bar that moves by itself, then Landed with the arrival line for 3 h; redraws at take-off and landing. Also fixes two compile errors in the N96 Watch code (private LiveModel; no if/else in the widget list, so the Live Activity is iOS 18+ and the bridge skips iOS 17) (Oliver 11 Dec) | iPhone | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

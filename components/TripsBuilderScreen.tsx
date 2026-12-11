@@ -1854,6 +1854,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                         tripId={activeTrip.id}
                         hotelId={h.id}
                         liveTotal={item.isLive && item.liveRate ? item.liveRate.total : null}
+                        watch={h.nuiteeHotelId ? { hotelId: baseHotelId(h.id), hotelName: h.name, nuiteeId: h.nuiteeHotelId, checkIn: item.checkIn, checkOut: item.checkOut, currency } : undefined}
                         fmt={fmtLocal}
                         symbol={curSymbol}
                         colors={{ ink: sc.ink, sub: sc.sub, okBg: sc.okBg, okText: sc.okText, line: sc.cardBorder, deep: sc.deep }}

@@ -282,6 +282,14 @@ public class StayOddsWidgetBridgeModule: Module {
       StayOddsNearby.shared.scheduleReminders(json) { count in promise.resolve(count) }
     }
 
+    // N98: price alerts checked in the background about once a day while the app is closed
+    Function("setPriceWatches") { (json: String) in
+      StayOddsPriceCheck.setWatches(json)
+    }
+    Function("priceWatchLows") { () -> String in
+      StayOddsPriceCheck.lowsJson()
+    }
+
     AsyncFunction("notifyNow") { (title: String, body: String, url: String, promise: Promise) in
       StayOddsNearby.shared.notifyNow(title: title, body: body, url: url) { ok in promise.resolve(ok) }
     }
@@ -359,6 +367,8 @@ public class StayOddsWidgetBridgeModule: Module {
     AsyncFunction("startLiveActivity") { (payload: [String: Any]) -> Bool in
       #if canImport(ActivityKit)
       if #available(iOS 16.2, *) {
+        // N96: the Live Activity widget is registered on iOS 18+ only (with its Apple Watch layout); none on iOS 17
+        guard #available(iOS 18.0, *) else { return false }
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return false }
         // End any existing StayOdds Live Activity first so we keep one clean Dynamic Island slot
         for existing in Activity<StayOddsTripAttributes>.activities {

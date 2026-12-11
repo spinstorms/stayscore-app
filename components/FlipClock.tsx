@@ -244,9 +244,8 @@ export function FlipClock({
         <Text style={styles.eyebrow} numberOfLines={1}>
           {inAir ? 'LANDS IN' : `LANDS ${toCode || ''}`}
         </Text>
-        <Text style={styles.carrier} numberOfLines={1}>
-          {carrier || ''}
-        </Text>
+        {/* the flight number sits under the clock now: beside "LANDS IN" it was cut to "BA…" (Oliver 11 Dec) */}
+        <View style={{ flex: 1 }} />
         <Pressable onPress={() => { lightImpact(); setFlightBoardOpen(true); }} hitSlop={10} accessibilityRole="button" accessibilityLabel="Open the full-screen flight board" style={{ marginRight: 8 }}>
           <Ionicons name="expand" size={15} color="#FFFFFF" />
         </Pressable>
@@ -276,6 +275,7 @@ export function FlipClock({
           </Text>
         )}
         {inAir ? <Text style={styles.sub}>{`Lands ${local}${place ? ` ${place}` : ''}`}</Text> : null}
+        {carrier ? <Text style={[styles.sub, { color: '#B9AFA4', fontWeight: '800' }]} numberOfLines={1}>{carrier}</Text> : null}
         {home ? (
           <>
             <View style={styles.divider} />

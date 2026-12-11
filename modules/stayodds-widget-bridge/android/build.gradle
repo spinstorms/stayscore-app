@@ -18,6 +18,8 @@ android {
 
 dependencies {
   implementation 'androidx.core:core-ktx:1.13.1'
+  // N98: background price-drop checks while the app is closed
+  implementation 'androidx.work:work-runtime-ktx:2.10.1'
   // Google Play in-app review card (free)
   implementation 'com.google.android.play:review:2.0.2'
   // geofences for nearby alerts (free, on-device)

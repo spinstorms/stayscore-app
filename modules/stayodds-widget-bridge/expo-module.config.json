@@ -10,7 +10,8 @@
     "podspecPath": "StayOddsWidgetBridge.podspec",
     "appDelegateSubscribers": [
       "StayOddsSpotlightAppDelegate",
-      "StayOddsNearbyAppDelegate"
+      "StayOddsNearbyAppDelegate",
+      "StayOddsPriceCheckAppDelegate"
     ]
   },
   "android": {

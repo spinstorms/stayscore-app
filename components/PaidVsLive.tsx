@@ -3,6 +3,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { lightImpact } from '../lib/haptics';
+import { addPriceWatch, removePriceWatch, watchKey } from '../lib/priceWatch';
+import type { TripCurrencyCode } from '../lib/tripExport';
 import { Text } from '../lib/TText';
 
 /**
@@ -24,7 +26,32 @@ async function load(): Promise<Paid> {
   }
   return memo!;
 }
-async function save(k: string, v: number | null) {
+/** the stay to watch for a price below what you paid (needs the hotel's live-price id and the stay's dates) */
+export interface PaidWatch {
+  hotelId: string;
+  hotelName: string;
+  nuiteeId: string;
+  checkIn: string;
+  checkOut: string;
+  currency: TripCurrencyCode;
+}
+
+/** Oliver 11 Dec: tell me when the live rate drops below what I paid. Saving what you paid turns on a price alert
+ *  for that stay, measured from what you paid (the existing alerts: 5% and at least 10 lower, checked at most twice
+ *  a day, a notification when it falls); clearing it turns the alert off. */
+async function syncWatch(w: PaidWatch | undefined, v: number | null) {
+  if (!w || !w.nuiteeId || !w.checkIn || !w.checkOut) return;
+  const today = new Date().toISOString().slice(0, 10);
+  if (w.checkIn < today) return;
+  if (v == null) {
+    await removePriceWatch(watchKey(w)).catch(() => undefined);
+    return;
+  }
+  await addPriceWatch({ ...w, adults: 2, startTotal: v }).catch(() => undefined);
+}
+
+async function save(k: string, v: number | null, w?: PaidWatch) {
+  void syncWatch(w, v);
   const p = { ...(await load()) };
   if (v == null) delete p[k];
   else p[k] = v;
@@ -55,7 +82,10 @@ export function PaidVsLive({
   fmt,
   symbol,
   colors,
+  watch,
 }: {
+  /** turns on a price alert from what you paid (Oliver 11 Dec) */
+  watch?: PaidWatch;
   tripId: string;
   hotelId: string;
   /** the live price for the same dates, in the trip currency (null while unknown) */
@@ -83,7 +113,7 @@ export function PaidVsLive({
           style={{ flex: 1, minWidth: 90, color: colors.ink, fontSize: 14, fontWeight: '800', borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 2 }}
           onSubmitEditing={() => {
             const n = Number(text);
-            void save(k, Number.isFinite(n) && n > 0 ? Math.round(n) : null);
+            void save(k, Number.isFinite(n) && n > 0 ? Math.round(n) : null, watch);
             setEditing(false);
           }}
         />
@@ -94,7 +124,7 @@ export function PaidVsLive({
           onPress={() => {
             lightImpact();
             const n = Number(text);
-            void save(k, Number.isFinite(n) && n > 0 ? Math.round(n) : null);
+            void save(k, Number.isFinite(n) && n > 0 ? Math.round(n) : null, watch);
             setEditing(false);
           }}
         >

@@ -1902,7 +1902,7 @@ struct StayOddsTripLiveActivityWithWatch: Widget {
 
 /// N96: picks the Watch layout when the system asks for the small family (Smart Stack, CarPlay), else the full card.
 @available(iOS 16.2, *)
-struct LiveFamilySwitch<Full: View>: View {
+private struct LiveFamilySwitch<Full: View>: View {
   let m: LiveModel
   @ViewBuilder let full: () -> Full
   var body: some View {
@@ -1926,7 +1926,7 @@ private struct SmallFamilyReader<Full: View>: View {
 
 /// N96: the Watch / small card: route, a moving bar in the air, one big timer that fits, and the hotel after landing.
 @available(iOS 16.2, *)
-struct WatchSmallLiveView: View {
+private struct WatchSmallLiveView: View {
   let m: LiveModel
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {

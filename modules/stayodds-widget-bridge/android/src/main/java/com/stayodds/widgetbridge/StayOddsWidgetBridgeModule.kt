@@ -245,6 +245,17 @@ class StayOddsWidgetBridgeModule : Module() {
       CheckinReminders.schedule(context, json)
     }
 
+    // N98: price alerts checked in the background about every 12 hours while the app is closed
+    Function("setPriceWatches") { json: String ->
+      val context = appContext.reactContext ?: return@Function false
+      PriceCheck.setWatches(context, json)
+      true
+    }
+    Function("priceWatchLows") { ->
+      val context = appContext.reactContext ?: return@Function "{}"
+      PriceCheck.lowsJson(context)
+    }
+
     AsyncFunction("notifyNow") { title: String, body: String, url: String ->
       val context = appContext.reactContext ?: return@AsyncFunction false
       PriceAlerts.notifyNow(context, title, body, url)
