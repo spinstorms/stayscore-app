@@ -164,6 +164,11 @@ export function HotelDetailContent({
   const [detailsY, setDetailsY] = useState(0);
   // the tab bar sits inside the white sheet, so its own y is relative to that sheet; add the sheet's offset in the scroll view
   const [sheetY, setSheetY] = useState(0);
+  // the first screen of the folded / phone page should end with the Directions, Map, Saved and Share tiles in view,
+  // not under the "Pick your dates" bar (Oliver 11 Dec, folded Duo): the photo gives up the height they need
+  const [fitBox, setFitBox] = useState({ scrollH: 0, sheetH: 0, barH: 0 });
+  const setFit = (k: 'scrollH' | 'sheetH' | 'barH', v: number) =>
+    setFitBox((b) => (Math.abs(b[k] - v) < 2 ? b : { ...b, [k]: Math.round(v) }));
   // open Duo / tablets: the tabs sit in the details section under the two-page spread, not in the photo sheet
   const [bodyY, setBodyY] = useState(0);
   const [tabsH, setTabsH] = useState(0);
@@ -667,6 +672,7 @@ export function HotelDetailContent({
   const scorecardScroll = (
     <ScrollView
       ref={scrollRef}
+      onLayout={(e) => setFit('scrollH', e.nativeEvent.layout.height)}
       style={[styles.scroll, { backgroundColor: sc.pageBg }]}
       contentContainerStyle={[
         styles.content,
@@ -808,7 +814,13 @@ export function HotelDetailContent({
                       ? 225
                       : Platform.OS === 'android'
                         ? Math.min(440, Math.max(320, Math.round(winW * 0.95)))
-                        : Math.min(360, Math.max(260, Math.round(winW * 0.68))),
+                        : (() => {
+                            const full = Math.min(360, Math.max(260, Math.round(winW * 0.68)));
+                            const { scrollH, sheetH, barH } = fitBox;
+                            if (!scrollH || !sheetH || !barH) return full;
+                            // the sheet overlaps the photo by 24
+                            return Math.max(200, Math.min(full, scrollH - barH - sheetH + 24 - 4));
+                          })(),
                   },
                 ]}
                 contentFit="cover"
@@ -844,7 +856,10 @@ export function HotelDetailContent({
           ) : null}
 
           <View
-            onLayout={(e) => setSheetY(e.nativeEvent.layout.y)}
+            onLayout={(e) => {
+              setSheetY(e.nativeEvent.layout.y);
+              setFit('sheetH', e.nativeEvent.layout.height);
+            }}
             style={[
               styles.bSheet,
               {
@@ -1435,6 +1450,7 @@ export function HotelDetailContent({
 
   const stickyBottomBar = !isSidePane && !tabletopSplit ? (
     <View
+      onLayout={(e) => setFit('barH', e.nativeEvent.layout.height)}
       style={[
         styles.stickyBar,
         {
