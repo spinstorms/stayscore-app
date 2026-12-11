@@ -311,7 +311,7 @@ export function TripRouteMap({
       const lat0 = base.coordinates.latitude;
       const slid = zoom < 3 ? lat0 : lat0 - shiftPx * latPerPx;
       const latitude = single ? Math.max(-70, Math.min(70, slid)) : Math.max(bounds.minLat, Math.min(bounds.maxLat, Math.max(-70, Math.min(70, slid))));
-      const lngShift = rightRoom && zoom >= 3 ? (lngSpan * rightRoom) / W / 2 : 0;
+      const lngShift = rightRoom ? (Math.min(lngSpan, 180) * rightRoom) / W / 2 : 0;
       return { ...base, zoom, coordinates: { latitude: Number.isFinite(latitude) ? latitude : lat0, longitude: base.coordinates.longitude + lngShift } };
     }
     return base;
