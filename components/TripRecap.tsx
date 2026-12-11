@@ -391,8 +391,10 @@ function RecapCanvas({
             return (
               <View key={s.hotel.id} style={{ flexDirection: 'row', backgroundColor: pal.card, borderRadius: 20 * u, borderWidth: 1, borderColor: pal.line, overflow: 'hidden' }}>
                 {/* overflow hidden: an aspect-fill photo drew past its square, behind the hotel's name and dates (QA 12 Dec 2026, iPad) */}
-                <View style={{ width: 118 * u, minHeight: 118 * u, backgroundColor: '#1D1916', overflow: 'hidden' }}>
-                  {photo ? <Image source={photo as never} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
+                <View style={{ width: 118 * u, minHeight: 118 * u, alignSelf: 'stretch', backgroundColor: '#1D1916', overflow: 'hidden', borderTopLeftRadius: 19 * u, borderBottomLeftRadius: 19 * u }}>
+                  {/* the photo's own frame is pinned to the square too (width and height, not only absoluteFill), so a
+                      cover-scaled photo can never draw across the name, dates and stars (QA 12 Dec 2026, iPhone dark) */}
+                  {photo ? <Image source={photo as never} style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 118 * u, overflow: 'hidden' }} resizeMode="cover" /> : null}
                   <View style={{ position: 'absolute', left: 7 * u, top: 7 * u, width: 22 * u, height: 22 * u, borderRadius: 11 * u, backgroundColor: ORANGE, borderWidth: 2 * u, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ color: '#FFFFFF', fontSize: 11 * u, fontWeight: '900' }}>{i + 1}</Text>
                   </View>
@@ -402,7 +404,8 @@ function RecapCanvas({
                     </View>
                   ) : null}
                 </View>
-                <View style={{ flex: 1, padding: 11 * u, gap: 5 * u, justifyContent: 'center' }}>
+                {/* solid card colour behind the words: light text never sits on a photo's sky */}
+                <View style={{ flex: 1, padding: 11 * u, gap: 5 * u, justifyContent: 'center', backgroundColor: pal.card }}>
                   <BrandPlate brand={s.hotel.brand} hotelId={hid} height={15 * u} maxWidth={96 * u} style={pal.dark ? undefined : { borderWidth: 1, borderColor: pal.line }} />
                   <Text style={{ color: pal.ink, fontSize: 16.5 * u, fontWeight: '900', lineHeight: 20 * u }} numberOfLines={2}>
                     {s.hotel.name}
