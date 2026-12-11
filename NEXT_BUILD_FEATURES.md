@@ -1,11 +1,11 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 11 Dec 2026, 20:23 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 11 Dec 2026, 22:29 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the exact code of the builds on your devices (iPhone TestFlight 1.3.1 (41), Android internal testing 1.3.0 (7), local builds of fe5be9e / 0574643). Items marked ✓ there are working already and must not be redone; only **new** items need the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**121 of 121 ready**
+**122 of 122 ready**
 
 | # | Feature | Platform | Code | Already built? |
 |---|---|---|---|---|
@@ -130,6 +130,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N121 | Rating prompt after a happy moment (trip recap) | Both | ✓ | **new** |
 | N122 | Alarm chime on the bedside clock | Both | ✓ | **new** |
 | N123 | Offline helper for later features | Both | ✓ | **new** |
+| N124 | Trip fences never write a null to UserDefaults (1.3.6 launch crash guard) | iPhone | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 
