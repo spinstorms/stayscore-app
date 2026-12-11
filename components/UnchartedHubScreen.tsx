@@ -71,6 +71,11 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
     if (paneW > 0) pagerRef.current?.scrollTo({ x: ORDER.indexOf(next) * paneW, animated: true });
   };
 
+  // the native toolbar keeps the first onPress it was given, so it calls the latest select through a ref
+  // (before, the tag button changed the title to Deals but left the Watch or Holidays page on screen)
+  const selectRef = useRef(select);
+  selectRef.current = select;
+
   const goHome = () => {
     lightImpact();
     if (router.canGoBack()) {
@@ -132,19 +137,19 @@ export function UnchartedHubScreen({ initialSection }: { initialSection: HubSect
             icon={active === 'watch' ? 'play.circle.fill' : 'play.circle'}
             selected={active === 'watch'}
             accessibilityLabel={t('Watch our stays')}
-            onPress={() => select('watch')}
+            onPress={() => selectRef.current('watch')}
           />
           <Stack.Toolbar.Button
             icon={active === 'deals' ? 'tag.fill' : 'tag'}
             selected={active === 'deals'}
             accessibilityLabel={t('Deals')}
-            onPress={() => select('deals')}
+            onPress={() => selectRef.current('deals')}
           />
           <Stack.Toolbar.Button
             icon={active === 'holidays' ? 'calendar.circle.fill' : 'calendar'}
             selected={active === 'holidays'}
             accessibilityLabel={t('Holiday dates')}
-            onPress={() => select('holidays')}
+            onPress={() => selectRef.current('holidays')}
           />
         </Stack.Toolbar>
       ) : (
