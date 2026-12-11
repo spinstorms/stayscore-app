@@ -1,3 +1,4 @@
+import type { Hotel } from '../lib/types';
 import React from 'react';
 import { View } from 'react-native';
 import { Text } from '../lib/TText';
@@ -27,6 +28,7 @@ export default function FlightTimesStrip({
   compact,
   flight,
   date,
+  stayHotel,
 }: {
   lt: LegTimes;
   fromCode?: string;
@@ -36,6 +38,8 @@ export default function FlightTimesStrip({
   /** flight number + departure date: on the day, adds gate, terminal and delay from the free live check */
   flight?: string;
   date?: string;
+  /** the hotel this flight takes you to (share card photo) */
+  stayHotel?: Hotel | null;
 }) {
   const { isDark } = useThemeColors();
   // with only the airports known, still show the route and the time difference (times appear once entered)
@@ -43,7 +47,7 @@ export default function FlightTimesStrip({
   // the card is its own dark Live-Activity-style panel now, so no extra frame around it
   return (
     <View style={{ marginTop: 8 }}>
-      <FlightPassCard lt={lt} carrier={flight} date={date} fromCode={fromCode} toCode={toCode} isDark={isDark} compact={compact} />
+      <FlightPassCard lt={lt} carrier={flight} date={date} fromCode={fromCode} toCode={toCode} isDark={isDark} compact={compact} stayHotel={stayHotel} />
     </View>
   );
 }

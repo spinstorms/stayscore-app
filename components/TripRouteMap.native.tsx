@@ -529,6 +529,19 @@ export function TripRouteMap({
       .sort((a, b) => (a.lt.depart?.getTime() ?? Infinity) - (b.lt.depart?.getTime() ?? Infinity) || String(a.j.leg?.date).localeCompare(String(b.j.leg?.date)));
   }, [journeys, homeZone]);
 
+  // the hotel a flight takes you to: the trip stop nearest its arrival airport (photo on the share card)
+  const stayNear = (pt?: TripJourneyPoint | null) => {
+    if (!pt || !stops.length) return null;
+    let best: (typeof stops)[number] | null = null;
+    let bd = Infinity;
+    for (const h of stops) {
+      if (typeof h.lat !== 'number' || typeof h.lng !== 'number') continue;
+      const d = (h.lat - pt.lat) ** 2 + ((h.lng - pt.lng) * Math.cos((pt.lat * Math.PI) / 180)) ** 2;
+      if (d < bd) { bd = d; best = h; }
+    }
+    // within ~300 km of the airport, else it's not where this flight goes
+    return bd < 7.5 ? best : null;
+  };
   const curPlanned = upcoming[Math.min(flightIdx, Math.max(upcoming.length - 1, 0))];
   // on the day, the map clock and countdown follow the live times (a delay moves departure; Oliver 11 Dec, BA800)
   const curLive = useLiveFlight((curPlanned?.j.leg as TransportLeg | undefined)?.carrier, (curPlanned?.j.leg as TransportLeg | undefined)?.date, curPlanned?.lt.depart);
@@ -1265,6 +1278,7 @@ export function TripRouteMap({
                 hideHeader
                 isDark={isDark}
                 lt={curPlanned!.lt}
+                stayHotel={stayNear(cur.j.to)}
                 carrier={(cur.j.leg as TransportLeg).carrier}
                 date={(cur.j.leg as TransportLeg).date}
                 fromCode={cur.j.from.code}
@@ -1323,6 +1337,7 @@ export function TripRouteMap({
               toCode={pickedJourney.to.code}
               flight={leg.carrier}
               date={leg.date}
+              stayHotel={stayNear(pickedJourney.to)}
               colors={{ ink: sc.ink, sub: isDark ? '#C2B9AD' : '#4A443C', accent: isDark ? '#38BDF8' : '#0369A1', bg: isDark ? dkTone('#221E1B') : '#FAF6F0', border: sc.border }}
             />
             {[leg.terminal ? `Terminal ${leg.terminal}` : null, leg.seat ? `Seat ${leg.seat}` : null, leg.aircraft ? aircraftName(leg.aircraft) : null, leg.bookingRef ? `Ref ${leg.bookingRef}` : null].filter(Boolean).length ? (

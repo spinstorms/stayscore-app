@@ -1711,7 +1711,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 {(() => {
                   const lt = legTimes(leg, homeZone);
                   if (leg.mode === 'flight' || leg.mode === 'seaplane')
-                    return <FlightTimesStrip compact lt={lt} fromCode={leg.fromCode} toCode={leg.toCode} colors={stripColors} flight={leg.carrier} date={leg.date} />;
+                    return <FlightTimesStrip compact lt={lt} fromCode={leg.fromCode} toCode={leg.toCode} colors={stripColors} flight={leg.carrier} date={leg.date} stayHotel={stop} />;
                   const line = legTimesLine(lt);
                   return line ? (
                     <Text style={[styles.legMeta, { color: '#38BDF8', fontWeight: '700' }]} numberOfLines={1}>
@@ -1966,7 +1966,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                           {(() => {
                             const lt = legTimes(leg, homeZone);
                             if (leg.mode === 'flight' || leg.mode === 'seaplane')
-                              return <FlightTimesStrip compact lt={lt} fromCode={leg.fromCode} toCode={leg.toCode} colors={stripColors} flight={leg.carrier} date={leg.date} />;
+                              return <FlightTimesStrip compact lt={lt} fromCode={leg.fromCode} toCode={leg.toCode} colors={stripColors} flight={leg.carrier} date={leg.date} stayHotel={nextStop.hotel} />;
                             const line = legTimesLine(lt);
                             return line ? (
                               <Text style={[styles.legMeta, { color: '#38BDF8', fontWeight: '700' }]} numberOfLines={1}>

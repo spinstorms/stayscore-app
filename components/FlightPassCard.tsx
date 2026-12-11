@@ -4,6 +4,8 @@ import { Image, Platform, Pressable, View } from 'react-native';
 import { Text } from '../lib/TText';
 import type { LegTimes } from '../lib/homeTime';
 import { applyLiveTimes, liveFlightLine, useLiveFlight } from '../lib/flightStatus';
+import type { Hotel } from '../lib/types';
+import { FlightShareCardModal } from './FlightShareCardModal';
 import { airlineCode } from '../lib/aircraft';
 import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
 
@@ -74,6 +76,7 @@ export default function FlightPassCard({
   onPress,
   compact,
   hideHeader,
+  stayHotel,
 }: {
   lt: LegTimes;
   carrier?: string;
@@ -86,7 +89,10 @@ export default function FlightPassCard({
   compact?: boolean;
   /** the flight number and date are already shown above (the map's "Next flight" card) */
   hideHeader?: boolean;
+  /** the hotel this flight takes you to: the photo and the stay on the share card */
+  stayHotel?: Hotel | null;
 }) {
+  const [shareOpen, setShareOpen] = React.useState(false);
   const liveData = useLiveFlight(carrier, date, plannedLt.depart);
   // on the day, the board shows the live times (a delay moves departure; landing moves only when the airline says)
   const lt = applyLiveTimes(plannedLt, liveData);
@@ -220,6 +226,17 @@ export default function FlightPassCard({
                 <Text style={{ color: SUB, fontSize: 11.5, fontWeight: '800' }}>Landing time estimated</Text>
               </View>
             ) : null}
+            {/* share the flight with friends and family, like Flighty (Oliver 11 Dec) */}
+            <Pressable
+              onPress={() => setShareOpen(true)}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="Share this flight"
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: CORAL, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}
+            >
+              <Ionicons name="share-outline" size={12} color="#FFFFFF" />
+              <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '900' }}>Share flight</Text>
+            </Pressable>
           </View>
           {p != null ? (
             <View style={{ height: 4, borderRadius: 2, backgroundColor: TILE, marginTop: 10, overflow: 'hidden' }}>
@@ -237,6 +254,13 @@ export default function FlightPassCard({
         <Text style={{ color: '#059669', fontSize: 12, fontWeight: '800', marginTop: 8 }} numberOfLines={2}>
           {live}
         </Text>
+      ) : null}
+      {shareOpen ? (
+        <FlightShareCardModal
+          visible
+          onClose={() => setShareOpen(false)}
+          info={{ lt, live: liveData, carrier, date, fromCode, toCode, stayHotel }}
+        />
       ) : null}
     </Pressable>
   );
