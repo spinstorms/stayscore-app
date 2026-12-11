@@ -15,9 +15,9 @@ export type SectionColors = { card: string; ink: string; sub: string; muted: str
 
 const GREEN = '#0F7A5C';
 
-export function Group({ title, sub, c, children }: { title?: string; sub?: string; c: SectionColors; children: React.ReactNode }) {
+export function Group({ title, sub, c, children, tight }: { title?: string; sub?: string; c: SectionColors; children: React.ReactNode; tight?: boolean }) {
   return (
-    <View style={{ marginTop: 22 }}>
+    <View style={{ marginTop: tight ? 10 : 22 }}>
       {title ? (
         <View style={st.head}>
           <Text style={[st.headTxt, { color: c.ink }]} accessibilityRole="header">

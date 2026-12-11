@@ -477,102 +477,61 @@ export function HotelDetailContent({
     </View>
   );
 
-  // Shared quick action buttons row (Compare VS, Shortlist/Trips, Share Card)
-  const quickActionBar = (
-    <View style={styles.scActionRow}>
-      <Pressable accessibilityRole="button"
-        style={[styles.scActionBtn, { backgroundColor: sc.card, borderColor: sc.border }]}
-        onPress={() => {
-          lightImpact();
-          pushToCompare(hotel.id);
-          router.push('/compare');
-        }}
-      >
-        <Ionicons name="git-compare-outline" size={15} color={sc.deep} />
-        <Text style={[styles.scActionText, { color: sc.ink }]}>{t('Compare VS')}</Text>
-      </Pressable>
-
-      {typeof hotel.lat === 'number' && typeof hotel.lng === 'number' && !(hotel.lat === 0 && hotel.lng === 0) ? (
-        <Pressable
-          style={[styles.scActionBtn, { backgroundColor: sc.card, borderColor: sc.border }]}
-          onPress={() => {
-            lightImpact();
-            router.navigate({ pathname: '/map', params: { hotel: hotel.id, t: String(Date.now()) } } as never);
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={`Show ${hotel.name} on the map`}
-        >
-          <Ionicons name="map-outline" size={15} color={sc.deep} />
-          <Text style={[styles.scActionText, { color: sc.ink }]}>{t('Map')}</Text>
-        </Pressable>
-      ) : null}
-
-      {typeof hotel.lat === 'number' && typeof hotel.lng === 'number' && !(hotel.lat === 0 && hotel.lng === 0) ? (
-        <Pressable
-          style={[styles.scActionBtn, { backgroundColor: sc.card, borderColor: sc.border }]}
-          onPress={() => {
-            lightImpact();
-            showDirections({ lat: hotel.lat as number, lng: hotel.lng as number, name: hotel.name, hotelId: hotel.id, brand: hotel.brand, subtitle: [hotel.location, hotel.country].filter(Boolean).join(', ') || null });
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={`Directions to ${hotel.name}`}
-        >
-          <Ionicons name="navigate-outline" size={15} color={sc.deep} />
-          <Text style={[styles.scActionText, { color: sc.ink }]}>{t('Directions')}</Text>
-        </Pressable>
-      ) : null}
-
-      <Pressable accessibilityRole="button"
-        style={[
-          styles.scActionBtn,
+  // Quick actions under the score card (Oliver, 11 Dec 2026: Directions was only at the bottom of the More menu).
+  // Four tiles in the Apple Maps place-card style: Directions first in coral, then Map, Save and Share.
+  const hasPlace = typeof hotel.lat === 'number' && typeof hotel.lng === 'number' && !(hotel.lat === 0 && hotel.lng === 0);
+  const quickTiles: { key: string; icon: keyof typeof Ionicons.glyphMap; label: string; primary?: boolean; on?: boolean; run: () => void }[] = [
+    ...(hasPlace
+      ? [
           {
-            backgroundColor: saved ? (isDark ? dkTone('#2E1A22') : '#FFF1F2') : sc.card,
-            borderColor: saved ? '#F43F5E' : sc.border,
+            key: 'dir',
+            icon: 'navigate' as const,
+            label: t('Directions'),
+            primary: true,
+            run: () => showDirections({ lat: hotel.lat as number, lng: hotel.lng as number, name: hotel.name, hotelId: hotel.id, brand: hotel.brand, subtitle: [hotel.location, hotel.country].filter(Boolean).join(', ') || null }),
           },
-        ]}
-        onPress={() => {
-          if (!saved) toggleShortlist(hotel.id);
-          else lightImpact();
-          setShowShortlistModal(true);
-        }}
-      >
-        <Ionicons name={saved ? 'heart' : 'heart-outline'} size={15} color={saved ? '#E11D48' : sc.sub} />
-        <Text
-          style={[
-            styles.scActionText,
-            { color: saved ? (isDark ? '#FB7185' : '#BE123C') : sc.ink },
+          { key: 'map', icon: 'map-outline' as const, label: t('Map'), run: () => router.navigate({ pathname: '/map', params: { hotel: hotel.id, t: String(Date.now()) } } as never) },
+        ]
+      : []),
+    {
+      key: 'save',
+      icon: saved ? ('heart' as const) : ('heart-outline' as const),
+      label: saved ? t('Saved') : t('Save'),
+      on: saved,
+      run: () => {
+        if (!saved) toggleShortlist(hotel.id);
+        setShowShortlistModal(true);
+      },
+    },
+    { key: 'share', icon: 'share-outline' as const, label: t('Share'), run: () => setShowShareModal(true) },
+  ];
+  const quickActionBar = (
+    <View style={styles.qaRow}>
+      {quickTiles.map((q) => (
+        <Pressable
+          key={q.key}
+          accessibilityRole="button"
+          accessibilityLabel={q.key === 'dir' ? `${t('Directions')}: ${hotel.name}` : q.label}
+          onPress={() => {
+            lightImpact();
+            q.run();
+          }}
+          style={({ pressed }) => [
+            styles.qaTile,
+            q.primary
+              ? { backgroundColor: sc.orange, borderColor: sc.orange }
+              : q.on
+                ? { backgroundColor: isDark ? dkTone('#2E1A22') : '#FFF1F2', borderColor: '#F43F5E' }
+                : { backgroundColor: sc.card, borderColor: sc.border },
+            pressed && { opacity: 0.75, transform: [{ scale: 0.97 }] },
           ]}
-          numberOfLines={1}
         >
-          {saved
-            ? savedTrips.length > 0
-              ? `Saved (${savedTrips.length})`
-              : t('Saved')
-            : t('Shortlist')}
-        </Text>
-      </Pressable>
-
-      <Pressable accessibilityRole="button"
-        style={[styles.scActionBtn, { backgroundColor: sc.card, borderColor: sc.border }]}
-        onPress={() => {
-          lightImpact();
-          setShowShareModal(true);
-        }}
-      >
-        <Ionicons name="share-outline" size={15} color={sc.deep} />
-        <Text style={[styles.scActionText, { color: sc.ink }]}>{t('Share Card')}</Text>
-      </Pressable>
-
-      <Pressable accessibilityRole="button"
-        style={[styles.scActionBtn, { backgroundColor: sc.card, borderColor: sc.border }]}
-        onPress={() => {
-          lightImpact();
-          router.push(routes.insights() as never);
-        }}
-      >
-        <Ionicons name="stats-chart-outline" size={15} color={sc.deep} />
-        <Text style={[styles.scActionText, { color: sc.ink }]}>{t('Insights')}</Text>
-      </Pressable>
+          <Ionicons name={q.icon} size={21} color={q.primary ? '#FFFFFF' : q.on ? '#E11D48' : sc.deep} />
+          <Text style={[styles.qaText, { color: q.primary ? '#FFFFFF' : q.on ? (isDark ? '#FB7185' : '#BE123C') : sc.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+            {q.label}
+          </Text>
+        </Pressable>
+      ))}
     </View>
   );
 
@@ -800,6 +759,8 @@ export function HotelDetailContent({
 
             {verdictBarCard}
 
+            {quickActionBar}
+
             {/* only where there's no bottom bar: on the Fold both showed "Check Live Prices" at once (9 Dec) */}
             {isSidePane || tabletopSplit ? (
               <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -968,6 +929,7 @@ export function HotelDetailContent({
               </Pressable>
             ) : null}
 
+            {quickActionBar}
           </View>
         </View>
       )}
@@ -1296,11 +1258,10 @@ export function HotelDetailContent({
       </Group>
       <View style={{ marginTop: 22, marginBottom: 2, paddingHorizontal: 4 }}>
         <Text style={[styles.groupHead, { color: sc.ink }]} accessibilityRole="header">{t('Plan your stay')}</Text>
-        
       </View>
-      {/* 1.3.4: street-level look at the entrance (Apple Look Around / Google Street View); hidden without imagery */}
+      {/* 1.3.4: street-level look at the entrance (Apple Look Around / Google Street View); takes no room without imagery */}
       {hasCoords ? <LookAroundCard hotel={hotel} c={secC} /> : null}
-      <Group c={secC}>
+      <Group c={secC} tight>
         {hasCoords ? <LinkRow c={secC} icon="map-outline" label={t('Show on map')} onPress={() => { lightImpact(); router.navigate({ pathname: '/map', params: { hotel: hotel.id, t: String(Date.now()) } } as never); }} /> : null}
         <LinkRow c={secC} icon="ellipsis-horizontal-circle-outline" label={t('More')} right={t('Directions, share card, widget')} onPress={openMore} last />
       </Group>
@@ -1811,6 +1772,19 @@ const lightStyles = StyleSheet.create({
   aHeroText: { position: 'absolute', bottom: 40 },
   aHeroScore: { color: '#FF7A3D', fontSize: 84, fontWeight: '900', letterSpacing: -3, lineHeight: 88, textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 8 },
   aHeroLabel: { color: '#FFFFFF', fontSize: 12, fontWeight: '900', letterSpacing: 2, marginTop: -2 },
+  qaRow: { flexDirection: 'row', gap: 8, marginTop: 14 },
+  qaTile: {
+    flex: 1,
+    minWidth: 0,
+    height: 62,
+    borderRadius: 16,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingHorizontal: 4,
+  },
+  qaText: { fontSize: 13, fontWeight: '800' },
   scActionRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

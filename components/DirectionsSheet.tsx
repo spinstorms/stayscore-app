@@ -147,8 +147,20 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
     status = <Note icon="location-outline" text={t('Turn on location to see the way from where you are. Start in Maps still works.')} colors={colors} />;
   } else if (tooFar) {
     status = <Note icon="airplane-outline" text={t("You're a long way from here. The route shows when you're nearer, or Start in Maps to plan it now.")} colors={colors} />;
-  } else if (mode === 'transit' && !transitHere) {
-    status = <Note icon="train-outline" text={t('Public transport times open in Maps, with every line and stop.')} colors={colors} />;
+  } else if (mode === 'transit' && (!transitHere || cur?.state === 'none')) {
+    // no times in the app (Android, older builds, or Apple has none for this trip): a clean way into Maps instead
+    const drive = routes.drive?.state === 'ok' ? routes.drive.route : null;
+    status = (
+      <TransitCard
+        onOpen={() => {
+          lightImpact();
+          void openDirections(target!.lat, target!.lng, target!.name, 'transit');
+        }}
+        driveLine={drive ? t('By car it takes about {time}.', { time: fmtDuration(drive.seconds) }) : null}
+        isDark={isDark}
+        colors={colors}
+      />
+    );
   } else if (cur?.state === 'none') {
     status = <Note icon="map-outline" text={mode === 'walk' ? t('No walking route found from here. Try Drive, or Start in Maps.') : t('No route found from here. Start in Maps to try there.')} colors={colors} />;
   }
@@ -163,7 +175,7 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
     >
       {target ? (
         <View style={[styles.root, { backgroundColor: colors.bgCanvas }]}>
-          <View style={{ height: mapH + (Platform.OS === 'android' ? insets.top : 0) }}>
+          <View style={{ height: mapH + (Platform.OS === 'android' ? insets.top : 0), overflow: 'hidden' }}>
             <DirectionsMap
               from={from}
               to={target}
@@ -190,6 +202,7 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
 
           <ScrollView
             style={{ flex: 1 }}
+            contentInsetAdjustmentBehavior="never"
             contentContainerStyle={[styles.body, wide && styles.bodyWide, { paddingBottom: 110 + insets.bottom }]}
             showsVerticalScrollIndicator={false}
           >
@@ -235,7 +248,7 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
             {route ? (
               <View style={styles.summary}>
                 <Text style={[styles.time, { color: colors.inkPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
-                  {fmtDuration(route.seconds)}
+                  {route.estimate ? t('About {time}', { time: fmtDuration(route.seconds) }) : fmtDuration(route.seconds)}
                 </Text>
                 <View style={styles.summaryLine}>
                   {route.meters ? <Text style={[styles.dist, { color: colors.inkSecondary }]}>{fmtDistance(route.meters)}</Text> : null}
@@ -246,6 +259,11 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
                     </Text>
                   ) : null}
                 </View>
+                {route.estimate ? (
+                  <Text style={[styles.sub, { color: colors.inkSecondary, marginTop: 6 }]}>
+                    {t("There's no footpath right from where you are, so this is the nearest way on foot. Start in Maps for the exact way.")}
+                  </Text>
+                ) : null}
                 {route.mode === 'transit' && route.departAt ? (
                   <Text style={[styles.sub, { color: colors.inkSecondary, marginTop: 6 }]}>
                     {t('Leave {time} by public transport. Start in Maps for the lines and stops.', { time: fmtClock(route.departAt) })}
@@ -298,6 +316,29 @@ function Note({ icon, text, colors }: { icon: keyof typeof Ionicons.glyphMap; te
   );
 }
 
+function TransitCard({ onOpen, driveLine, isDark, colors }: { onOpen: () => void; driveLine: string | null; isDark: boolean; colors: Palette }) {
+  return (
+    <View style={[styles.transit, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#FFFFFF', borderColor: colors.borderSoft }]}>
+      <View style={styles.transitTop}>
+        <View style={styles.transitIcon}>
+          <Ionicons name="train" size={24} color={CORAL} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={[styles.transitTitle, { color: colors.inkPrimary }]}>{t('Trains and buses')}</Text>
+          <Text style={[styles.transitText, { color: colors.inkSecondary }]}>
+            {Platform.OS === 'ios' ? t('Apple Maps has every line, stop and time for this trip.') : t('Google Maps has every line, stop and time for this trip.')}
+            {driveLine ? ` ${driveLine}` : ''}
+          </Text>
+        </View>
+      </View>
+      <Pressable onPress={onOpen} accessibilityRole="button" style={styles.transitBtn}>
+        <Ionicons name="train-outline" size={18} color={CORAL} />
+        <Text style={styles.transitBtnText}>{t('Open in Maps for trains and buses')}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 function StepRow({ step, last, colors }: { step: RouteStep; last: boolean; colors: Palette }) {
   return (
     <View style={[styles.step, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }]}>
@@ -336,7 +377,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 4,
   },
-  body: { paddingHorizontal: 20, paddingTop: 18, gap: 16 },
+  body: { paddingHorizontal: 20, paddingTop: 24, gap: 16 },
   bodyWide: { maxWidth: 640, width: '100%', alignSelf: 'center' },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   photo: { width: 64, height: 64, borderRadius: 14 },
@@ -355,6 +396,13 @@ const styles = StyleSheet.create({
   statusText: { fontSize: 17, fontWeight: '700' },
   note: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 12 },
   noteText: { flex: 1, fontSize: 17, lineHeight: 23, fontWeight: '600' },
+  transit: { borderRadius: 18, borderWidth: 1, padding: 16, gap: 14 },
+  transitTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
+  transitIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(232,80,26,0.12)', alignItems: 'center', justifyContent: 'center' },
+  transitTitle: { fontSize: 19, fontWeight: '900', marginBottom: 3 },
+  transitText: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  transitBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 46, borderRadius: 23, borderWidth: 1.5, borderColor: CORAL },
+  transitBtnText: { color: CORAL, fontSize: 16, fontWeight: '800' },
   steps: { borderRadius: 18, borderWidth: 1, paddingHorizontal: 14 },
   step: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 },
   stepIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(232,80,26,0.12)', alignItems: 'center', justifyContent: 'center' },

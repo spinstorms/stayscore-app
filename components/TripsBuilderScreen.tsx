@@ -10,6 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from './SafeImage';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, FlatList, Modal, PanResponder, PermissionsAndroid, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text, TextInput } from '../lib/TText';
@@ -596,6 +597,15 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       // the small embedded map (Home) has no sheet over it: Apple's logo stays at its own bottom edge
       setMapBottomInset(hasTopMap ? peekH + sheetBottomGap + 10 : 0);
     }, [hasTopMap, peekH, sheetBottomGap])
+  );
+  // the trip page's header and map are always dark: white status bar text while it's on screen, in light mode too
+  // (Oliver 11 Dec, folded Duo: the clock was black on the dark header)
+  const [screenFocused, setScreenFocused] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      setScreenFocused(true);
+      return () => setScreenFocused(false);
+    }, [])
   );
   const midH = isTabletop
     ? Math.max(240, Math.round(winH * 0.46) - Math.round(foldGap / 2))
@@ -2450,6 +2460,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
 
   return (
     <View style={[styles.root, { backgroundColor: hasTopMap ? '#05080D' : sc.pageBg }]}>
+      {hasTopMap && screenFocused ? <StatusBar style="light" /> : null}
       {hasTopMap && activeTrip ? (
         <View style={styles.root}>
           {/* folded Duo: the solid header behind the search, pills and clock */}
@@ -2906,7 +2917,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               <Ionicons name="close" size={22} color={sc.ink} />
             </Pressable>
           </View>
-          <ScrollView style={{ marginTop: 6 }} keyboardShouldPersistTaps="handled">
+          {/* the trips and the demo controls scroll together: with the demo controls fixed under the list, the list
+              shrank to nothing on the folded Duo (Oliver 11 Dec: "My trips lists no trips") */}
+          <ScrollView style={{ marginTop: 6, flexGrow: 0, flexShrink: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             {sortedTrips.map((trip) => {
               const on = trip.id === activeTrip?.id;
               const editing = renaming?.id === trip.id;
@@ -3010,20 +3023,20 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 </View>
               );
             })}
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                setSwitcherOpen(false);
+                setTimeout(() => setCreateOpen(true), 300);
+              }}
+              style={[styles.primaryCta, { backgroundColor: sc.orange, marginTop: 6 }]}
+              accessibilityRole="button"
+            >
+              <Text style={styles.primaryCtaText}>+ {t('New trip')}</Text>
+            </Pressable>
+            {/* Demo trip and demo flight: hide them, bring them back, play the flight; the board opens once the sheet has gone */}
+            <DemoControls compact onBeforeBoard={() => setSwitcherOpen(false)} />
           </ScrollView>
-          <Pressable
-            onPress={() => {
-              lightImpact();
-              setSwitcherOpen(false);
-              setTimeout(() => setCreateOpen(true), 300);
-            }}
-            style={[styles.primaryCta, { backgroundColor: sc.orange, marginTop: 6 }]}
-            accessibilityRole="button"
-          >
-            <Text style={styles.primaryCtaText}>+ {t('New trip')}</Text>
-          </Pressable>
-          {/* Demo trip and demo flight: hide them, bring them back, play the flight */}
-          <DemoControls compact />
         </View>
       </Modal>
       <BookingImportModal

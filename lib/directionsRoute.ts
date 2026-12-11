@@ -32,6 +32,11 @@ export type DirectionsRoute = {
   line: LatLng[];
   steps: RouteStep[];
   source: 'apple' | 'osrm';
+  /**
+   * Walk only: no footpath route joins up from exactly where the phone is (an airport airside, a motorway services),
+   * so the way is the nearest path that does, or, failing that, the roads at walking pace. Shown as "about".
+   */
+  estimate?: boolean;
   /** transit only: when to leave and arrive (ms since 1970) */
   departAt?: number;
   arriveAt?: number;
@@ -130,7 +135,8 @@ async function appleRoute(from: LatLng, to: LatLng, mode: TravelMode): Promise<D
 /** The road trip planner's server (driving) and the FOSSGIS foot server (walking). Both free, no key. */
 const OSRM = {
   drive: 'https://router.project-osrm.org/route/v1/driving',
-  walk: 'https://routing.openstreetmap.de/routed-foot/route/v1/driving',
+  // FOSSGIS serves each profile under its own path; the last part is the profile name OSRM expects
+  walk: 'https://routing.openstreetmap.de/routed-foot/route/v1/foot',
 } as const;
 
 type OsrmStep = {
@@ -270,7 +276,42 @@ export async function fetchDirections(from: LatLng, to: LatLng, mode: TravelMode
   if (mode === 'transit') return null;
   // walking routes over 60 km aren't useful (and the foot server is slow on them)
   if (mode === 'walk' && haversineKm(from, to) > 60) return null;
-  return osrmRoute(from, to, mode, destName);
+  const direct = await osrmRoute(from, to, mode, destName);
+  if (direct || mode !== 'walk') return direct;
+  return walkFallback(from, to, destName);
+}
+
+/** A point `km` along the straight line from a to b. */
+function towards(a: LatLng, b: LatLng, km: number): LatLng {
+  const d = Math.max(0.001, haversineKm(a, b));
+  const f = Math.min(0.9, km / d);
+  return { lat: a.lat + (b.lat - a.lat) * f, lng: a.lng + (b.lng - a.lng) * f };
+}
+
+/**
+ * The foot server says "NoRoute" when the start snaps onto a path cut off from the rest (Heathrow airside, Oliver's
+ * Duo, 11 Dec 2026: "No walking route found" for an 11-mile trip). Try from a little way towards the hotel, where
+ * the paths join the town, and draw the first bit straight. If even that fails, use the drive route at walking pace.
+ */
+async function walkFallback(from: LatLng, to: LatLng, destName: string): Promise<DirectionsRoute | null> {
+  for (const km of [0.4, 1, 2]) {
+    if (haversineKm(from, to) < km * 2) break;
+    const start = towards(from, to, km);
+    const r = await osrmRoute(start, to, 'walk', destName, 9000);
+    if (r) {
+      const gap = haversineKm(from, start) * 1000 * 1.3;
+      return {
+        ...r,
+        seconds: r.seconds + (gap / 1000 / 5) * 3600,
+        meters: (r.meters ?? 0) + gap,
+        line: [from, ...r.line],
+        estimate: true,
+      };
+    }
+  }
+  const car = await osrmRoute(from, to, 'drive', destName, 9000);
+  if (!car || !car.meters) return null;
+  return { ...car, mode: 'walk', seconds: (car.meters / 1000 / 4.8) * 3600, steps: [], estimate: true };
 }
 
 // ---------- formatting ----------

@@ -19,6 +19,7 @@ import { useThemeColors } from '../lib/theme';
 import { baseHotelId, legPairKey, type ScheduledStop, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
 import { useSheetTop } from '../lib/useSheetTop';
 import { BrandPlate } from './BrandPlate';
+import { SmoothShade } from './SmoothShade';
 
 /**
  * Trip recap (Oliver 11 Dec): when the last stay of a trip has ended, a recap to share when you get home. The trip
@@ -292,11 +293,9 @@ function RecapCanvas({
       {/* hero: the best stay's photo, the trip name big, the dates and the flags */}
       <View style={{ width, height: 330 * u, backgroundColor: '#1D1916' }}>
         {heroPhoto ? <Image source={heroPhoto as never} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(10,8,6,0.18)' }]} />
-        {[0, 1, 2, 3, 4].map((i) => (
-          <View key={i} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${62 - i * 11}%` as `${number}%`, backgroundColor: 'rgba(10,8,6,0.2)' }} />
-        ))}
-        <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 70 * u, backgroundColor: 'rgba(10,8,6,0.22)' }} />
+        {/* one smooth fade (GPU-stretched gradient images), dark at the top for the pills and at the foot for the name;
+            the stacked see-through bands showed as steps across the photo (Oliver 11 Dec) */}
+        <SmoothShade stops={[[0, 0.55], [0.28, 0.2], [0.42, 0.2], [1, 0.95]]} />
         <View style={{ position: 'absolute', top: 16 * u, left: pad, right: pad, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ backgroundColor: ORANGE, borderRadius: 999, paddingHorizontal: 11 * u, paddingVertical: 4 * u, flexDirection: 'row', alignItems: 'center', gap: 5 * u }}>
             <Ionicons name="sparkles" size={12 * u} color="#FFFFFF" />

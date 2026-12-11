@@ -13,6 +13,9 @@ import { getLanguage, t } from '../lib/i18n';
 import { Text } from '../lib/TText';
 import type { Hotel } from '../lib/types';
 import { BrandPlate } from './BrandPlate';
+import { Image } from './SafeImage';
+import { resolveHotelPhotoSource } from '../lib/bundledMedia';
+import { brandLogoSource } from '../lib/widgetSync';
 
 const WARM = '#FFB066';
 const DIM = 'rgba(255,176,102,0.55)';
@@ -80,13 +83,19 @@ export function BedsideClock({ hotel, zone, checkoutTomorrow, onClose }: { hotel
         ) : null}
       </View>
       <WakeAlarm zone={zone} hotelName={hotel.name} />
-      <View style={{ position: 'absolute', bottom: insets.bottom + 16, flexDirection: 'row', alignItems: 'center', gap: 10, opacity: 0.5 }}>
-        {hotel.brand ? (
-          <View style={{ backgroundColor: 'rgba(255,176,102,0.85)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3 }}>
-            <BrandPlate brand={hotel.brand} hotelId={hotel.id} height={14} maxWidth={80} bare />
+      {/* the hotel at the foot: its photo and its own logo, softened for the dark room (Oliver 11 Dec: it was a plain
+          brown box). Dimmed as a whole, never tinted, so the logo keeps its real colours */}
+      <View style={{ position: 'absolute', bottom: insets.bottom + 14, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: 0.62 }}>
+        <View style={{ width: 44, height: 44, borderRadius: 22, overflow: 'hidden', backgroundColor: '#1A1410' }}>
+          <Image source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail) as never} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.25)' }]} />
+        </View>
+        {brandLogoSource(hotel.brand, hotel.id) ? (
+          <View style={{ backgroundColor: '#F4EBDD', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 }}>
+            <BrandPlate brand={hotel.brand} hotelId={hotel.id} height={26} maxWidth={130} bare />
           </View>
         ) : null}
-        <Text style={{ color: DIM, fontSize: 15, fontWeight: '600' }} numberOfLines={1}>{hotel.name}</Text>
+        <Text style={{ color: DIM, fontSize: 16, fontWeight: '700' }} numberOfLines={1}>{hotel.name}</Text>
       </View>
     </Pressable>
   );

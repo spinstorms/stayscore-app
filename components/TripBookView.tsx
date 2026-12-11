@@ -262,7 +262,8 @@ export function TripBookView({
     <View style={[StyleSheet.absoluteFill, { backgroundColor: isDark ? colors.bgCanvas : '#EFE6DA' }]} {...pan.panHandlers}>
       {/* LEFT PAGE: the day's plan */}
       <Animated.View style={[s.page, { left: leftX, top, width: leftW, height: pageH, backgroundColor: paper, borderColor: pageBorder, borderTopRightRadius: 6, borderBottomRightRadius: 6 }, leftStyle]}>
-        <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 72, gap: 14 }} showsVerticalScrollIndicator={false}>
+        {/* the photo grows to fill the page, so a quiet day isn't a card and a blank page (Oliver 11 Dec) */}
+        <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 72, gap: 14, flexGrow: 1 }} showsVerticalScrollIndicator={false}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Text style={[s.kicker, { color: ORANGE, flex: 1 }]} numberOfLines={1}>
               {t('Day {0} of {1}', { 0: idx + 1, 1: days.length }).toUpperCase()} · {tripName.toUpperCase()}
@@ -277,7 +278,7 @@ export function TripBookView({
           <Text style={[s.date, { color: ink }]}>{longDate(day.date)}</Text>
 
           {hero ? (
-            <Pressable onPress={() => onOpenHotel(hero.hotel)} accessibilityRole="button" accessibilityLabel={hero.hotel.name} style={s.hero}>
+            <Pressable onPress={() => onOpenHotel(hero.hotel)} accessibilityRole="button" accessibilityLabel={hero.hotel.name} style={[s.hero, { flexGrow: 1, maxHeight: Math.max(210, pageH * 0.78) }]}>
               <Image source={resolveHotelPhotoSource(baseHotelId(hero.hotel.id), hero.hotel.thumbnail) as never} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
               <SmoothShade stops={[[0, 0.45], [0.3, 0.1], [0.55, 0.15], [1, 0.85]]} />
               <View style={s.heroTop}>
@@ -341,6 +342,8 @@ export function TripBookView({
             avgOdds={null}
             height={pageH - 10 - 56}
             logoPins
+            fitView
+            noFlightNote
             onSelectStop={onOpenHotel}
           />
           <View pointerEvents="none" style={s.mapTag}>
@@ -385,7 +388,7 @@ const s = StyleSheet.create({
   kicker: { fontSize: 12, fontWeight: '900', letterSpacing: 1.2 },
   date: { fontSize: 30, fontWeight: '900', letterSpacing: -0.6, lineHeight: 36, marginTop: -6 },
   closeBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
-  hero: { height: 210, borderRadius: 18, overflow: 'hidden', backgroundColor: '#1D1916' },
+  hero: { minHeight: 210, borderRadius: 18, overflow: 'hidden', backgroundColor: '#1D1916' },
   heroTop: { position: 'absolute', top: 12, left: 12, right: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   oddsPill: { backgroundColor: 'rgba(20,16,12,0.72)', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5, alignItems: 'center' },
   oddsNum: { color: '#FF8B5E', fontSize: 24, fontWeight: '900', letterSpacing: -0.5, lineHeight: 27 },

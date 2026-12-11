@@ -29,6 +29,10 @@ export interface TripRouteMapProps {
   /** native only: "Edit" on a flight's details card */
   onEditJourney?: (journey: TripJourney) => void;
   /** native only: half-folded (tent / tabletop) map-first glance view; ignored on web */
+  /** native only: fit inside the measured map box */
+  fitView?: boolean;
+  /** native only: leave out the flight-data note */
+  noFlightNote?: boolean;
   glance?: boolean;
   /** native only: satellite photo map */
   satellite?: boolean;

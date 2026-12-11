@@ -10,7 +10,44 @@ import { isTranslateAvailable, translateMany, translateStatus } from '../lib/tra
 import type { Hotel } from '../lib/types';
 import { useScreenBrightness } from '../lib/screenBrightness';
 import { BrandPlate } from './BrandPlate';
+import { brandLogoSource } from '../lib/widgetSync';
 import { SpeakButton } from './SpeakButton';
+
+// Scripts written without spaces between words: Thai, Lao, Khmer, Burmese, Chinese, Japanese (Korean uses spaces)
+const NO_SPACE = /[\u0E00-\u0EFF\u1000-\u109F\u1780-\u17FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/;
+// marks that sit over or under the letter before them and take no width of their own (Thai, Lao, Khmer, Burmese)
+const MARK = /[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E\u0EB1\u0EB4-\u0EBC\u0EC8-\u0ECD\u17B4-\u17D3\u102B-\u103E\u0300-\u036F]/;
+
+/** about how wide `s` is, in ems, in a heavy font */
+function emWidth(s: string): number {
+  let w = 0;
+  for (const ch of s) {
+    if (MARK.test(ch)) continue;
+    const c = ch.codePointAt(0) ?? 0;
+    w += c >= 0x3000 ? 1 : c >= 0x0e00 && c <= 0x109f ? 0.66 : c >= 0x1780 && c <= 0x17ff ? 0.7 : /[A-Z0-9]/.test(ch) ? 0.68 : ch === ' ' ? 0.28 : 0.56;
+  }
+  return w;
+}
+
+/**
+ * Words in Thai, Chinese and the like have no spaces round them, and when one is wider than the line iOS cuts it
+ * anywhere (Oliver 11 Dec: กรุงเทพมหานคร split as กรุงเทพมหาน / คร). So for those scripts the size is worked out here:
+ * small enough that the longest piece between commas or spaces fits on one line, each comma piece on its own line,
+ * and the whole lot fits the height. Latin text is left to the system's own shrink-to-fit.
+ */
+function fitWords(text: string, width: number, height: number, maxSize: number, lineH: number): { text: string; size: number } | null {
+  if (!NO_SPACE.test(text) || !(width > 40)) return null;
+  const parts = text.split(/,\s*/).map((x) => x.trim()).filter(Boolean);
+  const pieces = parts.flatMap((x) => x.split(/\s+/));
+  const longest = Math.max(...pieces.map(emWidth), 1);
+  let size = Math.min(maxSize, (width * 0.96) / longest);
+  for (let i = 0; i < 30; i++) {
+    const lines = parts.reduce((n, x) => n + Math.max(1, Math.ceil((emWidth(x) * size) / width)), 0);
+    if (lines * size * lineH <= height || size < 18) break;
+    size *= 0.92;
+  }
+  return { text: parts.map((x, i) => (i < parts.length - 1 ? `${x},` : x)).join('\n'), size: Math.floor(size) };
+}
 
 /**
  * Taxi card (Oliver 11 Dec): turn the phone to the driver and they see where you're going, big, in their own language
@@ -70,12 +107,18 @@ export function TaxiCard({ hotel, onClose }: { hotel: Hotel; onClose: () => void
   const headSize = Math.round(Math.min(base * 0.13, 120));
   const addrSize = Math.round(headSize * (localName ? 0.62 : 0.8));
   const heading = builtInHead ?? tx?.head ?? 'Please take me to';
+  // the words' column: half the width side by side, the whole width stacked; the height between heading and footer
+  const sideBySide = wide && Boolean(local?.address);
+  const colW = (win.width - insets.left - insets.right - 44 - (sideBySide ? 14 : 0)) / (sideBySide ? 2 : 1);
+  const colH = win.height - insets.top - insets.bottom - 96 - 16 - headSize * 0.6 - 110;
+  const nameFit = fitWords(localName ?? name, colW, sideBySide ? colH : colH * (local?.address ? 0.45 : 1), headSize, 1.25);
+  const addrFit = local?.address ? fitWords(local.address, colW, sideBySide ? colH : colH * 0.55, addrSize, 1.3) : null;
   // what the speaker button reads to the driver, in their language when we have it
   const spoken = `${heading} ${localName ?? name}${local?.address ? `, ${local.address}` : ''}`;
 
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: '#FFFFFF', zIndex: 50 }]}>
-      <View style={{ flex: 1, paddingTop: insets.top + 70, paddingBottom: insets.bottom + 16, paddingLeft: insets.left + 22, paddingRight: insets.right + 22, gap: 12 }}>
+      <View style={{ flex: 1, paddingTop: insets.top + 96, paddingBottom: insets.bottom + 16, paddingLeft: insets.left + 22, paddingRight: insets.right + 22, gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Ionicons name="car" size={Math.round(headSize * 0.42)} color="#E5532E" />
           <Text style={{ color: '#E5532E', fontSize: Math.round(headSize * 0.42), fontWeight: '900', flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
@@ -84,13 +127,25 @@ export function TaxiCard({ hotel, onClose }: { hotel: Hotel; onClose: () => void
         </View>
         {local === undefined ? <Text style={{ color: '#8A8178', fontSize: 20 }}>{t('Finding the local name…')}</Text> : null}
         <View style={{ flex: 1, justifyContent: 'center', gap: 14, flexDirection: wide && local?.address ? 'row' : 'column', alignItems: wide ? 'center' : 'stretch' }}>
-          <Text style={{ flex: wide && local?.address ? 1 : undefined, color: '#000000', fontSize: headSize, fontWeight: '900', lineHeight: Math.round(headSize * 1.25) }} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.4}>
-            {localName ?? name}
-          </Text>
-          {local?.address ? (
-            <Text style={{ flex: wide ? 1 : undefined, color: '#000000', fontSize: addrSize, fontWeight: '700', lineHeight: Math.round(addrSize * 1.3) }} numberOfLines={4} adjustsFontSizeToFit minimumFontScale={0.45}>
-              {local.address}
+          {nameFit ? (
+            <Text style={{ flex: sideBySide ? 1 : undefined, color: '#000000', fontSize: nameFit.size, fontWeight: '900', lineHeight: Math.round(nameFit.size * 1.25) }} lineBreakStrategyIOS="standard">
+              {nameFit.text}
             </Text>
+          ) : (
+            <Text style={{ flex: sideBySide ? 1 : undefined, color: '#000000', fontSize: headSize, fontWeight: '900', lineHeight: Math.round(headSize * 1.25) }} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.4} lineBreakStrategyIOS="standard">
+              {localName ?? name}
+            </Text>
+          )}
+          {local?.address ? (
+            addrFit ? (
+              <Text style={{ flex: wide ? 1 : undefined, color: '#000000', fontSize: addrFit.size, fontWeight: '700', lineHeight: Math.round(addrFit.size * 1.3) }} lineBreakStrategyIOS="standard">
+                {addrFit.text}
+              </Text>
+            ) : (
+              <Text style={{ flex: wide ? 1 : undefined, color: '#000000', fontSize: addrSize, fontWeight: '700', lineHeight: Math.round(addrSize * 1.3) }} numberOfLines={4} adjustsFontSizeToFit minimumFontScale={0.45} lineBreakStrategyIOS="standard">
+                {local.address}
+              </Text>
+            )
           ) : null}
         </View>
         <View style={{ height: 1, backgroundColor: 'rgba(27,26,23,0.15)' }} />
@@ -108,8 +163,9 @@ export function TaxiCard({ hotel, onClose }: { hotel: Hotel; onClose: () => void
           {local !== undefined ? <SpeakButton text={spoken} lang={lang ?? 'en'} country={hotel.country} size={52} /> : null}
         </View>
       </View>
-      <View style={{ position: 'absolute', top: insets.top + 12, right: insets.right + 16, backgroundColor: '#FFFFFF', borderRadius: 10, borderWidth: 1, borderColor: 'rgba(27,26,23,0.12)', paddingHorizontal: 10, paddingVertical: 6 }}>
-        {hotel.brand ? <BrandPlate brand={hotel.brand} hotelId={hotel.id} height={26} maxWidth={140} bare /> : <Ionicons name="bed" size={24} color="#1B1A17" />}
+      {/* the hotel's own logo, big enough to read across a taxi (the sharp 720 px copy, not the small bundled one) */}
+      <View style={{ position: 'absolute', top: insets.top + 8, right: insets.right + 16, backgroundColor: '#FFFFFF', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 3 }}>
+        {hotel.brand || brandLogoSource(null, hotel.id) ? <BrandPlate brand={hotel.brand} hotelId={hotel.id} height={Math.round(Math.min(64, Math.max(44, base * 0.11)))} maxWidth={Math.round(Math.min(260, base * 0.5))} bare /> : <Ionicons name="bed" size={30} color="#1B1A17" />}
       </View>
       <Pressable
         onPress={onClose}

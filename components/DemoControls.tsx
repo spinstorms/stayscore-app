@@ -19,7 +19,13 @@ import { dkTone } from '../lib/appearance';
  * - Demo flight: play it on the Lock Screen / Dynamic Island (iPhone) or as a live notification (Android), or stop it
  * New installs start with both (the trip is added once, the flight plays once). Hiding never touches your own trips.
  */
-export function DemoControls({ compact = false }: { compact?: boolean }) {
+export function DemoControls({ compact = false, onBeforeBoard }: { compact?: boolean; onBeforeBoard?: () => void }) {
+  // the board is drawn at the app root, under any open Modal (the My trips sheet): close the sheet first, then open it
+  const board = (open: () => void) => {
+    if (!onBeforeBoard) return open();
+    onBeforeBoard();
+    setTimeout(open, 420);
+  };
   const { colors, isDark } = useThemeColors();
   const { tripCollections, showExampleTrip, deleteTripCollection } = useStayOdds();
   const demoTrip = tripCollections.find((c) => c.id === SHOWCASE_ID);
@@ -108,7 +114,7 @@ export function DemoControls({ compact = false }: { compact?: boolean }) {
           <Text style={[styles.rowLabel, { color: colors.inkPrimary }]} numberOfLines={2}>
             {t('Flight board')}
           </Text>
-          <Btn label={t('Preview')} icon="expand" solid onPress={() => previewFlightBoard()} />
+          <Btn label={t('Preview')} icon="expand" solid onPress={() => board(previewFlightBoard)} />
         </View>
       ) : null}
       {Platform.OS !== 'web' ? (
@@ -116,11 +122,11 @@ export function DemoControls({ compact = false }: { compact?: boolean }) {
         <View style={{ gap: 8 }}>
           <Text style={[styles.rowLabel, { color: colors.inkPrimary }]}>{t('Try the new features')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            <Btn label={t('Time dial')} icon="time-outline" onPress={() => tryBoardFeature('timeDial')} />
-            <Btn label={t('After landing')} icon="airplane-outline" onPress={() => tryBoardFeature('landed')} />
-            <Btn label={t('Taxi card')} icon="car-outline" onPress={() => tryBoardFeature('taxi')} />
-            <Btn label={t('Bedside clock')} icon="moon-outline" onPress={() => tryBoardFeature('bedside')} />
-            <Btn label={t('Road trip')} icon="map-outline" onPress={() => router.push('/road-trip' as never)} />
+            <Btn label={t('Time dial')} icon="time-outline" onPress={() => board(() => tryBoardFeature('timeDial'))} />
+            <Btn label={t('After landing')} icon="airplane-outline" onPress={() => board(() => tryBoardFeature('landed'))} />
+            <Btn label={t('Taxi card')} icon="car-outline" onPress={() => board(() => tryBoardFeature('taxi'))} />
+            <Btn label={t('Bedside clock')} icon="moon-outline" onPress={() => board(() => tryBoardFeature('bedside'))} />
+            <Btn label={t('Road trip')} icon="map-outline" onPress={() => board(() => router.push('/road-trip' as never))} />
           </View>
         </View>
       ) : null}

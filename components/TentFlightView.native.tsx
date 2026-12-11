@@ -39,6 +39,8 @@ import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
 import { osmAround, weatherAround, type AroundWeather, type OsmPlace } from '../lib/aroundExtras';
 import { hasLeftAirport } from '../lib/nearby';
 import { terminalPoint } from '../lib/airportTerminals';
+import { appleZoomFor, cameraForView } from './map/types';
+import { useClearMapInset } from './map/useClearMapInset';
 
 /**
  * Tent mode flight tracker (Oliver 11 Dec, "like Flighty"): stand the iPhone Duo / a foldable up half-folded on the
@@ -557,12 +559,21 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
   const path = useMemo(() => (from && to ? smoothFlightPath({ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng }) : []), [from, to]);
   const plane = path.length >= 2 ? alongRoute(path, progress) : null;
   // flown part coral, the rest white: split the path at the plane
+  // the path point just behind the plane, by distance (as alongRoute places it), not by point count
+  const planeSeg = useMemo(() => {
+    if (path.length < 2) return 0;
+    const legs = path.slice(1).map((p, k) => distKm(path[k], p));
+    let want = Math.min(1, Math.max(0, progress)) * legs.reduce((a, x) => a + x, 0);
+    for (let k = 0; k < legs.length; k++) {
+      if (want <= legs[k]) return k;
+      want -= legs[k];
+    }
+    return legs.length - 1;
+  }, [path, progress]);
   const split = useMemo(() => {
     if (!plane || path.length < 2) return { flown: [], ahead: path };
-    const n = path.length - 1;
-    const i = Math.min(n, Math.max(0, Math.floor(progress * n)));
-    return { flown: [...path.slice(0, i + 1), plane], ahead: [plane, ...path.slice(i + 1)] };
-  }, [path, plane, progress]);
+    return { flown: [...path.slice(0, planeSeg + 1), plane], ahead: [plane, ...path.slice(planeSeg + 1)] };
+  }, [path, plane, planeSeg]);
 
   // camera: the whole route before take-off and after landing; in the air, close on the plane
   // camera (Oliver 11 Dec: "the plane is always in the top corner"; "when you land shouldn't it zoom into the airport"):
@@ -570,64 +581,84 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
   // either orientation. Before take-off the whole route; in the air the plane in the middle with the way ahead in view;
   // after landing close on the airport and the hotel.
   const [stripH, setStripH] = useState(0);
+  // the map's real size (Oliver 11 Dec: on the half-open Duo the fit used the whole window, so the destination ran off
+  // the right edge); the map is drawn only once this is known, so its first camera already fits
+  const [mapSize, setMapSize] = useState({ w: 0, h: 0 });
+  // nothing covers this map's bottom edge for MapKit: drop the inset the trip page leaves for its sheet
+  useClearMapInset();
+  const chipRoom = stage === 'air' || stage === 'before' ? 58 : stage === 'landed' ? 52 : 0;
   const baseCamera = useMemo(() => {
-    if (!from || !to) return null;
-    const W = win.width;
-    const H = win.height;
-    const openTop = insets.top + 70;
-    const openBottom = H - (stripH || H * (H < 560 ? 0.5 : 0.3));
-    const openH = Math.max(120, openBottom - openTop);
-    // Apple Maps draws about 1.4 zoom levels closer than the 256-point tile sum (measured on the Duo)
-    const APPLE = IOS ? 1.4 : 0;
-    const fit = (pts: { lat: number; lng: number }[], centre?: { lat: number; lng: number }, minZoom = 0.5, maxZoom = 9, minSpan = 0.05) => {
-      const lats = pts.map((p) => p.lat), lngs = pts.map((p) => p.lng);
-      const c = centre ?? { lat: (Math.min(...lats) + Math.max(...lats)) / 2, lng: (Math.min(...lngs) + Math.max(...lngs)) / 2 };
-      const half = (xs: number[], m: number) => Math.max(...xs.map((x) => Math.abs(x - m)));
-      const lngSpan = Math.max(minSpan, 2 * half(lngs, c.lng));
-      const latSpan = Math.max(minSpan, (2 * half(lats, c.lat)) / Math.max(0.2, Math.cos((c.lat * Math.PI) / 180)));
-      // the map controls sit down the left edge, so the usable width starts after them
-      const leftRoom = insets.left + 84;
-      const zLng = Math.log2(((W - leftRoom) * 0.8 * 360) / (256 * lngSpan)) - APPLE;
-      const zLat = Math.log2((openH * 0.78 * 360) / (256 * latSpan)) - APPLE;
-      const zoom = Math.max(minZoom, Math.min(maxZoom, zLng, zLat));
-      const latPerPt = (360 / (256 * Math.pow(2, zoom + APPLE))) * Math.cos((c.lat * Math.PI) / 180);
-      // slide so the centre point sits in the middle of the open map, not the middle of the screen
-      const shiftPts = H / 2 - (openTop + openBottom) / 2;
-      const lngPerPt = 360 / (256 * Math.pow(2, zoom + APPLE));
-      return { coordinates: { latitude: Math.max(-70, Math.min(70, c.lat - shiftPts * latPerPt)), longitude: c.lng - (leftRoom / 2) * lngPerPt }, zoom };
+    if (!from || !to || !(mapSize.w > 0 && mapSize.h > 0)) return null;
+    const W = mapSize.w;
+    const H = mapSize.h;
+    // the open part of the map: under the flight pill (and the landed pills), right of the control column, above the
+    // bottom band and the chip that sits on it
+    const cover = {
+      top: insets.top + (stage === 'landed' ? 108 : 62),
+      left: insets.left + 74,
+      right: insets.right + 20,
+      bottom: Math.min(H * 0.62, (stripH || H * (H < 560 ? 0.45 : 0.3)) + chipRoom),
+    };
+    type P = { lat: number; lng: number };
+    const fit = (pts: P[], maxZoom: number, minSpan = 0.02, centre?: P) => {
+      let lats = pts.map((p) => p.lat);
+      let lngs = pts.map((p) => p.lng);
+      if (centre) {
+        // keep `centre` in the middle: mirror the box round it
+        const dLat = Math.max(...lats.map((x) => Math.abs(x - centre.lat)));
+        const dLng = Math.max(...lngs.map((x) => Math.abs(x - centre.lng)));
+        lats = [centre.lat - dLat, centre.lat + dLat];
+        lngs = [centre.lng - dLng, centre.lng + dLng];
+      }
+      let minLat = Math.min(...lats), maxLat = Math.max(...lats), minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
+      if (maxLat - minLat < minSpan) { const m = (minLat + maxLat) / 2; minLat = m - minSpan / 2; maxLat = m + minSpan / 2; }
+      if (maxLng - minLng < minSpan) { const m = (minLng + maxLng) / 2; minLng = m - minSpan / 2; maxLng = m + minSpan / 2; }
+      const cam = cameraForView({ minLat, maxLat, minLng, maxLng }, W, H, cover, maxZoom);
+      return IOS ? { ...cam, zoom: appleZoomFor(cam.zoom, W, H, cam.coordinates.latitude) } : cam;
     };
     if (showAirportMap && terminalAt) {
-      // the terminal about 500 m across: Google draws indoor floor plans from zoom 17, Apple its 3D terminal close up
-      const d = 0.0025;
-      return fit([{ lat: terminalAt.lat + d, lng: terminalAt.lng + d * 1.6 }, { lat: terminalAt.lat - d, lng: terminalAt.lng - d * 1.6 }], terminalAt, 12, IOS ? 16.4 : 18, 0.004);
+      // the terminal about 500 m across: close enough for Apple's 3D buildings and Google's indoor floor plans (17+)
+      const d = 0.0022;
+      return fit([{ lat: terminalAt.lat + d, lng: terminalAt.lng + d * 1.6 }, { lat: terminalAt.lat - d, lng: terminalAt.lng - d * 1.6 }], 17.6, 0.003, terminalAt);
     }
     if (stage === 'landed') {
       // the arrival airport and the hotel you're heading to (or just the airport, close up)
-      return stay ? fit([{ lat: to.lat, lng: to.lng }, { lat: stay.lat, lng: stay.lng }], undefined, 3, 12.5) : fit([{ lat: to.lat + 0.05, lng: to.lng + 0.05 }, { lat: to.lat - 0.05, lng: to.lng - 0.05 }], { lat: to.lat, lng: to.lng }, 3, 12);
+      return stay ? fit([{ lat: to.lat, lng: to.lng }, { lat: stay.lat, lng: stay.lng }], 12.5, 0.04) : fit([{ lat: to.lat + 0.04, lng: to.lng + 0.06 }, { lat: to.lat - 0.04, lng: to.lng - 0.06 }], 12);
     }
     if (stage === 'air' && plane) {
-      // the box around the plane grows with the flight: a short hop (London to Reykjavik) stays close enough to see the
-      // hotel, a long haul still shows the way ahead (Oliver 11 Dec: "the Reykjavik EDITION is too small")
       const span = Math.max(Math.abs(from.lat - to.lat), Math.abs(from.lng - to.lng) * Math.cos((to.lat * Math.PI) / 180));
-      const pad = Math.max(0.8, Math.min(6, span * 0.18));
-      if (follow) return fit([{ lat: plane.lat + pad * 0.6, lng: plane.lng + pad }, { lat: plane.lat - pad * 0.6, lng: plane.lng - pad }], { lat: plane.lat, lng: plane.lng });
-      // plane in the middle, the way ahead to the destination in view
-      return fit([{ lat: to.lat, lng: to.lng }, { lat: plane.lat + pad * 0.7, lng: plane.lng + pad }, { lat: plane.lat - pad * 0.7, lng: plane.lng - pad }], { lat: plane.lat, lng: plane.lng });
+      if (follow) {
+        // close on the plane, in the middle of the open map: a few hundred km across on a long haul, less on a hop
+        const pad = Math.max(0.6, Math.min(3, span * 0.07));
+        return fit([{ lat: plane.lat + pad * 0.6, lng: plane.lng + pad }, { lat: plane.lat - pad * 0.6, lng: plane.lng - pad }], 9, 0.5, { lat: plane.lat, lng: plane.lng });
+      }
+      // the plane and the whole way ahead to the destination
+      const ahead = path.slice(planeSeg + 1).filter((_, k, all) => k % 4 === 0 || k === all.length - 1);
+      return fit([{ lat: plane.lat, lng: plane.lng }, ...ahead, { lat: to.lat, lng: to.lng }], 9, 0.5);
     }
-    return fit([{ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng }]);
-  }, [from, to, stage, follow, plane?.lat, plane?.lng, win.width, win.height, stripH, insets.top, insets.left, stay?.id, showAirportMap, terminalAt?.lat, terminalAt?.lng]);
+    return fit([{ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng }, ...path.filter((_, k) => k % 6 === 0)], 9, 0.5);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [from, to, stage, follow, plane?.lat, plane?.lng, planeSeg, mapSize.w, mapSize.h, stripH, chipRoom, insets.top, insets.left, insets.right, stay?.id, showAirportMap, terminalAt?.lat, terminalAt?.lng]);
   const appleRef = useRef<React.ComponentRef<typeof AppleMaps.View>>(null);
   const googleRef = useRef<React.ComponentRef<typeof GoogleMaps.View>>(null);
   // + and − on the controls nudge the framing closer or further out; a new stage starts from the automatic framing
   const [zoomBias, setZoomBias] = useState(0);
   useEffect(() => setZoomBias(0), [stage]);
   const camera = useMemo(() => (baseCamera ? { ...baseCamera, zoom: Math.max(0.5, Math.min(18, baseCamera.zoom + zoomBias)) } : null), [baseCamera, zoomBias]);
+  // the first camera the map is made with (set once, when the map's size is first known)
   const firstCam = useRef(camera);
+  if (!firstCam.current && camera) firstCam.current = camera;
   useEffect(() => {
     if (!camera) return;
-    if (IOS) Promise.resolve((appleRef.current as any)?.setCameraPosition?.(camera)).catch(() => {});
-    else Promise.resolve((googleRef.current as any)?.setCameraPosition?.({ ...camera, duration: 900 })).catch(() => {});
-  }, [camera?.coordinates.latitude, camera?.coordinates.longitude, camera?.zoom]);
+    const move = () => {
+      if (IOS) Promise.resolve((appleRef.current as any)?.setCameraPosition?.(camera)).catch(() => {});
+      else Promise.resolve((googleRef.current as any)?.setCameraPosition?.({ ...camera, duration: 900 })).catch(() => {});
+    };
+    move();
+    // again once the map has settled: a move sent while MapKit is still loading tiles or changing map type is dropped
+    const id = setTimeout(move, 500);
+    return () => clearTimeout(id);
+  }, [camera?.coordinates.latitude, camera?.coordinates.longitude, camera?.zoom, sat, showAirportMap]);
 
   // pins: airports and the plane as pills, the hotel as its logo plate (Android needs them as pictures)
   const code = (leg.carrier || '').toUpperCase().replace(/\s+/g, '').replace(/^([A-Z0-9]{2})0*/, '$1 ');
@@ -659,18 +690,10 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
           ? { text: `Delayed ${lt.delayMin}m`, color: flightColor }
           : { text: live ? 'On time' : 'Scheduled', color: flightColor };
   const toZone = airportTimeZone(leg.toCode) || null;
-  const remainingKm = useMemo(() => {
-    if (!plane || path.length < 2) return null;
-    let km = 0;
-    const n = path.length - 1;
-    const i = Math.min(n, Math.max(0, Math.floor(progress * n)));
-    let prev = plane;
-    for (let k = i + 1; k <= n; k++) {
-      km += distKm(prev, path[k]);
-      prev = path[k];
-    }
-    return km;
-  }, [plane?.lat, plane?.lng, path, progress]);
+  // the plane sits at `progress` of the path's LENGTH (alongRoute), so what's left is the rest of that length. Counting
+  // from the point at progress × the number of points made it climb while the plane moved (5,707 then 5,709, 5,711 mi)
+  const pathKm = useMemo(() => path.slice(1).reduce((km, p, k) => km + distKm(path[k], p), 0), [path]);
+  const remainingKm = plane && path.length >= 2 ? Math.max(0, pathKm * (1 - progress)) : null;
   const depClock = (lt.departLocal || '').split(' ')[0];
   const arrClock = (lt.arriveLocal || '').split(' ')[0];
   const tiles = (
@@ -748,7 +771,13 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: '#0B0A09' }]}>
+      <View
+        style={[StyleSheet.absoluteFill, { backgroundColor: '#0B0A09' }]}
+        onLayout={(e) => {
+          const { width, height } = e.nativeEvent.layout;
+          setMapSize((m) => (Math.abs(m.w - width) < 1 && Math.abs(m.h - height) < 1 ? m : { w: width, h: height }));
+        }}
+      >
         {firstCam.current ? (
           IOS ? (
             <AppleMaps.View
@@ -977,10 +1006,22 @@ const styles = StyleSheet.create({
  * screen shows where you are on the map, with the places around you pinned and as photo cards to tap for directions.
  * Nothing shows when you're not near a trip hotel.
  */
+/** Hotels aren't "places around you" (Oliver 11 Dec: Mandarin Oriental was card 5 next to Capella) */
+const LODGING = /\b(hotels?|resorts?|hostels?|motels?|inns?|lodges?|suites|guest ?houses?|serviced apartments?|ryokan|boutique hotel)\b/i;
+function isLodging(p: { name: string; about?: string | null; detail?: string | null }, ourNames: Set<string>): boolean {
+  const n = p.name.toLowerCase();
+  if (ourNames.has(n)) return true;
+  for (const o of ourNames) if (o.length > 8 && (n.startsWith(o) || o.startsWith(n))) return true;
+  return LODGING.test(p.name) || LODGING.test(p.about ?? '') || LODGING.test(p.detail ?? '');
+}
+
 function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: { onHide: () => void; onAside: () => void; onPreview?: () => void; demoHotel?: boolean; startMode?: 'taxi' | 'bedside' }) {
   const { hotels, tripCollections } = useStayOdds();
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
+  useClearMapInset();
+  const [mapSize, setMapSize] = useState({ w: 0, h: 0 });
+  const [bandH, setBandH] = useState(0);
   const [sat, toggleSat] = useMapType();
   const [data, setData] = useState<{ here: { lat: number; lng: number }; stay: Hotel; list: AroundPlace[]; food: OsmPlace[]; wx: AroundWeather | null } | null>(null);
   const tripKey = tripCollections.map((t) => t.id + t.hotelIds.join(',')).join('|');
@@ -993,13 +1034,15 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
       if (!w) return on && setData(null);
       // Wikipedia landmarks + the weather first, then OpenStreetMap (sights with photos, food and drink) as soon as it
       // answers: the public map server can be slow, and the board mustn't wait for it (Oliver 11 Dec: "more")
-      const [wiki, wxNow] = await Promise.all([placesAround(w.here, 10), weatherAround(w.here)]);
+      const ourNames = new Set(hotels.map((h) => h.name.toLowerCase()));
+      const [wikiAll, wxNow] = await Promise.all([placesAround(w.here, 10), weatherAround(w.here)]);
+      const wiki = wikiAll.filter((p) => !isLodging(p, ourNames));
       if (on) setData(wiki.length ? { here: w.here, stay: w.stay, list: wiki, food: [], wx: wxNow } : null);
       const osm = await osmAround(w.here);
       if (!on || !osm.length) return;
       const names = new Set(wiki.map((p) => p.name.toLowerCase()));
       const osmSights: AroundPlace[] = osm
-        .filter((p) => (p.kind === 'sight' || p.kind === 'nature') && p.photo && !names.has(p.name.toLowerCase()))
+        .filter((p) => (p.kind === 'sight' || p.kind === 'nature') && p.photo && !names.has(p.name.toLowerCase()) && !isLodging(p, ourNames))
         .slice(0, 8)
         .map((p) => ({ id: p.id, name: p.name, about: p.detail, photo: p.photo!, lat: p.lat, lng: p.lng, km: p.km, url: '' }));
       const list = [...wiki, ...osmSights].sort((a, b) => a.km - b.km).slice(0, 12);
@@ -1039,15 +1082,31 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
   const atHotel = distKm(here, { lat: stay.lat, lng: stay.lng }) < 1.5;
   const bedOn = bed ?? (atHotel && Number.isFinite(hotelHour) && (hotelHour >= 21 || hotelHour < 6));
   if (bedOn) return <BedsideClock hotel={stay} zone={hotelZone} onClose={() => setBed(false)} />;
-  const far = Math.max(1, ...list.map((p) => p.km));
-  const zoomA = Math.max(9, Math.min(14, 13.5 - Math.log2(far)));
-  // you and the places in the open map above the band
-  const cam = { coordinates: { latitude: here.lat - (360 / (256 * Math.pow(2, zoomA))) * Math.cos((here.lat * Math.PI) / 180) * win.height * 0.2, longitude: here.lng }, zoom: zoomA };
+  // you, the hotel and the nearest places, inside the open map: under the pills, right of the controls, above the band
+  const near = [...list].sort((a, b) => a.km - b.km).slice(0, 8);
+  const pts = [here, { lat: stay.lat, lng: stay.lng }, ...near];
+  const W = mapSize.w || win.width;
+  const Hm = mapSize.h || win.height;
+  const camTile = cameraForView(
+    { minLat: Math.min(...pts.map((p) => p.lat)), maxLat: Math.max(...pts.map((p) => p.lat)), minLng: Math.min(...pts.map((p) => p.lng)), maxLng: Math.max(...pts.map((p) => p.lng)) },
+    W,
+    Hm,
+    { top: insets.top + 104, left: insets.left + 74, right: insets.right + 20, bottom: Math.min(Hm * 0.6, (bandH || Hm * 0.35) + 10) },
+    15.5,
+  );
+  const cam = IOS ? { ...camTile, zoom: appleZoomFor(camTile.zoom, W, Hm, camTile.coordinates.latitude) } : camTile;
+  const fromHotelKm = distKm(here, { lat: stay.lat, lng: stay.lng });
   const wide = win.width > win.height;
   return (
     <View style={StyleSheet.absoluteFill}>
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: '#0B0A09' }]}>
-        {IOS ? (
+      <View
+        style={[StyleSheet.absoluteFill, { backgroundColor: '#0B0A09' }]}
+        onLayout={(e) => {
+          const { width, height } = e.nativeEvent.layout;
+          setMapSize((m) => (Math.abs(m.w - width) < 1 && Math.abs(m.h - height) < 1 ? m : { w: width, h: height }));
+        }}
+      >
+        {!mapSize.w || !bandH ? null : IOS ? (
           <AppleMaps.View
             style={StyleSheet.absoluteFill}
             cameraPosition={cam}
@@ -1111,7 +1170,13 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
           <Ionicons name="close" size={22} color="#1B1A17" />
         </Pressable>
       </View>
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 40, paddingBottom: insets.bottom + 10 }}>
+      <View
+        style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 40, paddingBottom: insets.bottom + 10 }}
+        onLayout={(e) => {
+          const h = Math.round(e.nativeEvent.layout.height) - 40;
+          setBandH((v) => (Math.abs(v - h) < 4 ? v : h));
+        }}
+      >
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -60 }}>
           <Fade height={100} />
         </View>
@@ -1119,7 +1184,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Math.max(18, insets.left + 14), marginBottom: 10, gap: 12 }}>
           <Text style={{ flex: 1, color: '#FFFFFF', fontSize: 22, fontWeight: '800' }} numberOfLines={1}>
             {`Around you in ${stay.location || 'town'}`}
-            <Text style={{ color: SUB, fontSize: 14, fontWeight: '600' }}>{`  ·  ${fmtKm(distKm(here, { lat: stay.lat, lng: stay.lng }))} from your hotel`}</Text>
+            <Text style={{ color: SUB, fontSize: 14, fontWeight: '600' }}>{fromHotelKm < 0.05 ? '  ·  At your hotel' : `  ·  ${fmtKm(fromHotelKm)} from your hotel`}</Text>
           </Text>
           {phrasesLang(stay.country) ? <PhrasesPill lang={phrasesLang(stay.country)!} onPress={() => setPhrases(true)} /> : null}
           {wx ? (

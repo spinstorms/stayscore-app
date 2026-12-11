@@ -103,3 +103,17 @@ export function shiftForCover(lat: number, lng: number, zoom: number, cover?: Co
   const y = my(lat) - (c.top - c.bottom) / 2 / world;
   return { coordinates: { latitude: latOf(Math.max(0.001, Math.min(0.999, y))), longitude: lngOf(((x % 1) + 1) % 1) }, zoom };
 }
+
+/**
+ * expo-maps on iPhone turns `zoom` into an MKCoordinateRegion with BOTH spans 360 / 2^zoom degrees, and MapKit then
+ * fits that square-in-degrees region inside the map (its latitude span stretched by 1 / cos(latitude) on the
+ * Mercator map). So the same number frames very differently from Google's 256-point tile zoom, and depends on the
+ * map's size and shape. This turns a tile zoom (what cameraForView and the fit maths here work in) into the number
+ * Apple Maps needs to show the same scale in a map `w` × `h` points at latitude `lat`.
+ */
+export function appleZoomFor(tileZoom: number, w: number, h: number, lat: number): number {
+  if (!(w > 0 && h > 0)) return tileZoom;
+  const cosLat = Math.max(0.05, Math.cos((Math.max(-85, Math.min(85, lat)) * Math.PI) / 180));
+  const fitPts = Math.max(40, Math.min(w, h * cosLat));
+  return tileZoom + Math.log2(256 / fitPts);
+}

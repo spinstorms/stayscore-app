@@ -13,7 +13,7 @@ import { lightImpact, selectionTick } from '../lib/haptics';
 import { computeStayOdds } from '../lib/scoring';
 import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
-import { cameraFor } from './map/types';
+import { appleZoomFor, cameraFor, cameraForView } from './map/types';
 import { Image as SafeImage } from './SafeImage';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { brandLogoSource, hotelLogoPlaceholder, setMapBottomInset } from '../lib/widgetSync';
@@ -52,6 +52,13 @@ export interface TripRouteMapProps {
   onEditJourney?: (j: TripJourney) => void;
   /** half-folded (tent / tabletop) glance view: just the map, scores only on pins, no cards or buttons */
   glance?: boolean;
+  /**
+   * Fit every stop and flight end inside this map's own measured box (a small map on a page, like the half-open
+   * Duo's trip book), clear of the tag at the top and the summary pill at the bottom, with room for the logo plates.
+   */
+  fitView?: boolean;
+  /** leave out the "flight data isn't live" note (the trip book: it sat on the summary pill) */
+  noFlightNote?: boolean;
   /** satellite photo map (Home tiles) */
   satellite?: boolean;
   /** where the flip clock sits (the trip planner lines it up with the trip pills) */
@@ -119,6 +126,8 @@ export function TripRouteMap({
   journeys = [],
   onEditJourney,
   glance = false,
+  fitView = false,
+  noFlightNote = false,
   satellite = false,
   flipClockTop,
   clockAbove = false,
@@ -267,7 +276,7 @@ export function TripRouteMap({
     const minZoom = Math.log2(360 / room);
     return c.zoom >= minZoom ? c : { ...c, zoom: minZoom };
   };
-  const camera = useMemo(() => onGlobe(rawCamera()), [geoStops, geoSearchPins, focusHotel, bounds, journeys.length, hotelCards, logoPins, coverRight, coverTop, coverBottom, mapSize.w, mapSize.h]);
+  const camera = useMemo(() => onGlobe(rawCamera()), [geoStops, geoSearchPins, focusHotel, bounds, journeys.length, hotelCards, logoPins, coverRight, coverTop, coverBottom, mapSize.w, mapSize.h, fitView]);
   function rawCamera() {
     if (
       focusHotel &&
@@ -285,6 +294,11 @@ export function TripRouteMap({
     // one hotel: centred at street-ish zoom, but still moved clear of the search bar and pills above it (Oliver 11 Dec:
     // The Reykjavik EDITION's logo pin sat under the search bar on the folded Duo in landscape)
     const single = allPts.length === 1 && !journeys.length;
+    if (fitView && mapSize.w > 0 && mapSize.h > 0 && !single) {
+      // the logo plate rises ~76 pt above its point and is ~140 pt wide: room for it on every side, the summary pill below
+      const cam = cameraForView(bounds, mapSize.w, mapSize.h, { top: 58 + (logoPins ? 70 : 0), bottom: 58, left: logoPins ? 74 : 24, right: logoPins ? 74 : 24 }, 12);
+      return IOS ? { ...cam, zoom: appleZoomFor(cam.zoom, mapSize.w, mapSize.h, cam.coordinates.latitude) } : cam;
+    }
     const base = single ? { coordinates: { latitude: allPts[0].lat, longitude: allPts[0].lng }, zoom: 11 } : cameraFor(bounds);
     if (hotelCards && coverRight > 0 && mapSize.w > coverRight + 120) {
       // keep the stops in the open part of the map, left of the panel: zoom out to fit it, then slide the centre right
@@ -869,7 +883,7 @@ export function TripRouteMap({
         (fullBleed || fillParent) && { borderRadius: 0, borderWidth: 0 },
         clockAbove && { overflow: 'visible' },
       ]}
-      onLayout={cardsOn || fullBleed || fillParent ? (e) => {
+      onLayout={cardsOn || fullBleed || fillParent || fitView ? (e) => {
         const { width, height: hh } = e.nativeEvent.layout;
         setMapSize((m) => (Math.abs(m.w - width) < 1 && Math.abs(m.h - hh) < 1 ? m : { w: width, h: hh }));
       } : undefined}
@@ -1368,7 +1382,7 @@ export function TripRouteMap({
         );
       })() : null}
       {/* not over the full-screen trip map: it sat on the route and the pins (Oliver 11 Dec: "so busy") */}
-      {hasFlights && !glance && !noteHidden && !pickedJourney && !(fullBleed || fillParent) ? (
+      {hasFlights && !glance && !noFlightNote && !noteHidden && !pickedJourney && !(fullBleed || fillParent) ? (
         <View
           style={[styles.flightNote, fullBleed || fillParent ? { top: safe.top + 178, right: 12 + rightInset } : { bottom: bottomInset + 10 }]}
           pointerEvents="box-none"

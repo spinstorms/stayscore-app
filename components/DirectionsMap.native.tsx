@@ -3,8 +3,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { t } from '../lib/i18n';
 import { boundsOf, type LatLng } from '../lib/roadTrip';
-import { cameraForView } from './map/types';
+import { appleZoomFor, cameraForView } from './map/types';
 import { useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
+import { useClearMapInset } from './map/useClearMapInset';
 import type { DirectionsMapProps } from './DirectionsMap.types';
 
 export type { DirectionsMapProps } from './DirectionsMap.types';
@@ -23,6 +24,8 @@ export default function DirectionsMap({ from, to, line, destId, destBrand, destN
   const appleRef = useRef<AppleMaps.MapView | null>(null);
   const googleRef = useRef<GoogleMaps.MapView | null>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
+  // this map has nothing over its bottom edge: drop the inset a trip page or Explore may have left for its sheet
+  useClearMapInset();
 
   const plates = useMemo<LogoPinItem[]>(
     () => [
@@ -42,25 +45,39 @@ export default function DirectionsMap({ from, to, line, destId, destBrand, destN
     // a little room round the route, and never closer than a few streets
     const padLat = Math.max(0.0015, (b.maxLat - b.minLat) * 0.08);
     const padLng = Math.max(0.0015, (b.maxLng - b.minLng) * 0.08);
-    return cameraForView(
+    const cam = cameraForView(
       { minLat: b.minLat - padLat, maxLat: b.maxLat + padLat, minLng: b.minLng - padLng, maxLng: b.maxLng + padLng },
       size.w,
       size.h,
-      // the logo plate sits above its point, so leave room at the top for it
-      { top: 56 + coverTop, right: 28, bottom: 28, left: 28 },
+      // the logo plate sits above its point, so leave room at the top for it; the close button sits top right
+      { top: 64 + coverTop, right: 36, bottom: 30, left: 30 },
       16,
     );
+    // Apple Maps reads zoom differently from Google's tiles: convert for this map's real size
+    return IOS ? { ...cam, zoom: appleZoomFor(cam.zoom, size.w, size.h, cam.coordinates.latitude) } : cam;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey]);
-  const [initialCamera] = useState(camera);
+  // the native map is only made once we know its real size, so its first camera already fits the route
+  const ready = size.w > 0 && size.h > 0;
+  const initialCamera = useRef(camera);
+  const made = useRef(false);
+  if (!made.current) initialCamera.current = camera;
+  if (ready) made.current = true;
 
   useEffect(() => {
-    const id = setTimeout(() => {
+    if (!ready) return;
+    const move = () => {
       if (IOS) Promise.resolve(appleRef.current?.setCameraPosition(camera)).catch(() => {});
       else Promise.resolve(googleRef.current?.setCameraPosition({ ...camera, duration: 600 })).catch(() => {});
-    }, 60);
-    return () => clearTimeout(id);
-  }, [camera]);
+    };
+    // once straight away and once more after the map has settled (a call made while MapKit is still loading is dropped)
+    const a = setTimeout(move, 60);
+    const b = setTimeout(move, 450);
+    return () => {
+      clearTimeout(a);
+      clearTimeout(b);
+    };
+  }, [camera, ready]);
 
   const coords = useMemo(() => line.map((p) => ({ latitude: p.lat, longitude: p.lng })), [line]);
   const color = walking ? WALK : CORAL;
@@ -74,11 +91,11 @@ export default function DirectionsMap({ from, to, line, destId, destBrand, destN
       }}
     >
       {factory}
-      {IOS ? (
+      {!ready ? null : IOS ? (
         <AppleMaps.View
           ref={appleRef}
           style={StyleSheet.absoluteFill}
-          cameraPosition={initialCamera}
+          cameraPosition={initialCamera.current}
           colorScheme={(isDark ? 'DARK' : 'LIGHT') as never}
           markers={[]}
           annotations={[
@@ -102,7 +119,7 @@ export default function DirectionsMap({ from, to, line, destId, destBrand, destN
         <GoogleMaps.View
           ref={googleRef}
           style={StyleSheet.absoluteFill}
-          cameraPosition={initialCamera}
+          cameraPosition={initialCamera.current}
           colorScheme={isDark ? ('DARK' as never) : ('LIGHT' as never)}
           markers={[
             ...(from && youIcon
