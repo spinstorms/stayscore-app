@@ -705,6 +705,10 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
       right: insets.right + 20,
       bottom: Math.min(H * 0.62, (stripH || H * (H < 560 ? 0.45 : 0.3)) + chipRoom),
     };
+    // a phone on its side: the band and chip took all but ~100 pt, too short for London → Bangkok, so Apple's map (which
+    // won't zoom out past one world across) threw the fit away and the plane ran off-screen (Oliver 11 Dec). Keep at
+    // least 40% of the height open; the route may then touch the top of the band
+    cover.bottom = Math.max(0, Math.min(cover.bottom, H - cover.top - Math.max(140, H * 0.4)));
     type P = { lat: number; lng: number };
     const fit = (pts: P[], maxZoom: number, minSpan = 0.02, centre?: P) => {
       let lats = pts.map((p) => p.lat);
@@ -996,7 +1000,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
           </View>
           <View style={{ flex: 1, alignItems: 'center' }}>
             <Text style={{ color: '#FFFFFF', fontSize: heroSize, fontWeight: '700', fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-              {stage === 'landed' ? 'Landed' : hm(stage === 'before' ? dep - now : arr - now)}
+              {/* in the air it follows the time dial: look 1 h ahead and 1 h less is left (Oliver 11 Dec) */}
+              {stage === 'landed' ? 'Landed' : hm(stage === 'before' ? dep - now : Math.max(0, arr - shownNow))}
             </Text>
             <Text style={{ color: SUB, fontSize: heroSize * 0.4, fontWeight: '600' }} numberOfLines={1}>
               {stage === 'before' ? (lt.departWas ? `to take-off · was ${lt.departWas}` : 'to take-off') : `${stage === 'air' ? 'to' : 'in'} ${lt.arrivePlace || leg.toCode || ''}`}
@@ -1035,8 +1040,9 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
         </View>
         {jetLine ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: short ? 6 : 10, paddingHorizontal: sidePad }} pointerEvents="none">
-            <Ionicons name="moon" size={factSize * 0.55} color={SUB} />
-            <Text style={{ color: SUB, fontSize: factSize * 0.55, fontWeight: '600', flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{jetLine}</Text>
+            {/* two lines at a readable size rather than one line shrunk to nothing (Oliver 11 Dec, iPhone 17 Pro Max) */}
+            <Ionicons name="moon" size={Math.max(15, factSize * 0.55)} color={SUB} />
+            <Text style={{ color: SUB, fontSize: Math.max(14, factSize * 0.55), lineHeight: Math.max(14, factSize * 0.55) * 1.3, fontWeight: '600', flexShrink: 1, textAlign: 'center' }} numberOfLines={2}>{jetLine}</Text>
           </View>
         ) : null}
       </View>
