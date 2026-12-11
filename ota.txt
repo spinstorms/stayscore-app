@@ -402,3 +402,4 @@ Taxi card: photo beside the text on near-square fold screens, no empty band
 Demo flight: Next button on the board; temperatures show °C or °F from the phone's setting
 Taxi card for the driver: no photo, logo in the corner, the local name and address as big as the screen allows
 Folded Duo trip page: solid header with search, pills and clock, map in its own band, nothing overlaps
+Flight board: closer framing on short flights, zoom + and − buttons, Airport map after landing; Around you: actions as labelled pills

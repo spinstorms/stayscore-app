@@ -37,6 +37,7 @@ import { placesAround, whereOnTrip, fmtKm, openDirections, type AroundPlace } fr
 import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
 import { osmAround, weatherAround, type AroundWeather, type OsmPlace } from '../lib/aroundExtras';
 import { hasLeftAirport } from '../lib/nearby';
+import { terminalPoint } from '../lib/airportTerminals';
 
 /**
  * Tent mode flight tracker (Oliver 11 Dec, "like Flighty"): stand the iPhone Duo / a foldable up half-folded on the
@@ -73,9 +74,12 @@ function useMapType(): [boolean, () => void] {
   ];
 }
 
-const appleProps = (sat: boolean) =>
-  ({ mapType: sat ? 'HYBRID' : 'STANDARD', elevation: 'FLAT', emphasis: sat ? 'AUTOMATIC' : 'MUTED', pointsOfInterest: { excluding: ['HOTEL'] } }) as never;
-const googleProps = (sat: boolean) => ({ mapType: sat ? 'HYBRID' : 'NORMAL' }) as never;
+// `airport` (landed, at the arrival airport): Apple's 3D buildings and full map detail, Google's indoor floor plans
+// and 3D buildings. Neither shows indoor detail on satellite, so the Airport map pill uses the standard map.
+const appleProps = (sat: boolean, airport = false) =>
+  ({ mapType: sat ? 'HYBRID' : 'STANDARD', elevation: airport ? 'REALISTIC' : 'FLAT', emphasis: sat || airport ? 'AUTOMATIC' : 'MUTED', pointsOfInterest: { excluding: ['HOTEL'] } }) as never;
+const googleProps = (sat: boolean, airport = false) =>
+  ({ mapType: sat ? 'HYBRID' : 'NORMAL', ...(airport ? { isIndoorEnabled: true, isBuildingEnabled: true } : null) }) as never;
 
 /** The map-type control, top right on the map like Apple Maps' own. */
 function MapTypeButton({ sat, onToggle, top, right }: { sat: boolean; onToggle: () => void; top: number; right: number }) {
@@ -88,6 +92,23 @@ function MapTypeButton({ sat, onToggle, top, right }: { sat: boolean; onToggle: 
       style={{ position: 'absolute', top, right, width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(11,10,9,0.78)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' }}
     >
       <Ionicons name={sat ? 'map-outline' : 'globe-outline'} size={20} color="#FFFFFF" />
+    </Pressable>
+  );
+}
+
+/** After landing: zoom to the arrival terminal with indoor levels (Google) and 3D buildings (Apple), and back. */
+function AirportMapPill({ on, terminal, onPress }: { on: boolean; terminal: string | null; onPress: () => void }) {
+  const t = terminal ? ` · T${terminal.replace(/^(Terminal\s*|T)/i, '')}` : '';
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: on }}
+      accessibilityLabel={on ? 'Show the whole trip map' : `Show the airport map${terminal ? `, terminal ${terminal}` : ''}`}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: on ? '#F5F0E8' : 'rgba(11,10,9,0.82)', borderWidth: 1, borderColor: on ? '#F5F0E8' : 'rgba(255,255,255,0.22)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 }}
+    >
+      <Ionicons name={on ? 'map' : 'business'} size={16} color={on ? '#1B1A17' : '#FFFFFF'} />
+      <Text style={{ color: on ? '#1B1A17' : '#FFFFFF', fontSize: 14, fontWeight: '900' }}>{on ? 'Trip map' : `Airport map${t}`}</Text>
     </Pressable>
   );
 }
@@ -502,6 +523,14 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
     return jetLagPlan(homeZone, destZone, new Date(dep), Number.isFinite(arrH) ? arrH : null);
   }, [destZone, homeZone, dep, lt.arrive?.getTime()]);
   const [taxi, setTaxi] = useState(false);
+  // Airport map (after landing): close on the arrival terminal, standard map, indoor levels where the map has them
+  const [airportMap, setAirportMap] = useState(false);
+  useEffect(() => {
+    if (stage !== 'landed') setAirportMap(false);
+  }, [stage]);
+  const arrTerminal = live?.arrive.terminal ?? null;
+  const terminalAt = useMemo(() => (to ? terminalPoint(leg.toCode, arrTerminal) ?? { lat: to.lat, lng: to.lng } : null), [to, leg.toCode, arrTerminal]);
+  const showAirportMap = stage === 'landed' && airportMap && terminalAt != null;
   const { deals } = useStayOdds();
   const [sheet, setSheet] = useState<PartnerTopic | null>(null);
 
@@ -540,7 +569,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
   // either orientation. Before take-off the whole route; in the air the plane in the middle with the way ahead in view;
   // after landing close on the airport and the hotel.
   const [stripH, setStripH] = useState(0);
-  const camera = useMemo(() => {
+  const baseCamera = useMemo(() => {
     if (!from || !to) return null;
     const W = win.width;
     const H = win.height;
@@ -549,12 +578,12 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
     const openH = Math.max(120, openBottom - openTop);
     // Apple Maps draws about 1.4 zoom levels closer than the 256-point tile sum (measured on the Duo)
     const APPLE = IOS ? 1.4 : 0;
-    const fit = (pts: { lat: number; lng: number }[], centre?: { lat: number; lng: number }, minZoom = 0.5, maxZoom = 9) => {
+    const fit = (pts: { lat: number; lng: number }[], centre?: { lat: number; lng: number }, minZoom = 0.5, maxZoom = 9, minSpan = 0.05) => {
       const lats = pts.map((p) => p.lat), lngs = pts.map((p) => p.lng);
       const c = centre ?? { lat: (Math.min(...lats) + Math.max(...lats)) / 2, lng: (Math.min(...lngs) + Math.max(...lngs)) / 2 };
       const half = (xs: number[], m: number) => Math.max(...xs.map((x) => Math.abs(x - m)));
-      const lngSpan = Math.max(0.05, 2 * half(lngs, c.lng));
-      const latSpan = Math.max(0.05, (2 * half(lats, c.lat)) / Math.max(0.2, Math.cos((c.lat * Math.PI) / 180)));
+      const lngSpan = Math.max(minSpan, 2 * half(lngs, c.lng));
+      const latSpan = Math.max(minSpan, (2 * half(lats, c.lat)) / Math.max(0.2, Math.cos((c.lat * Math.PI) / 180)));
       // the map controls sit down the left edge, so the usable width starts after them
       const leftRoom = insets.left + 84;
       const zLng = Math.log2(((W - leftRoom) * 0.8 * 360) / (256 * lngSpan)) - APPLE;
@@ -566,19 +595,32 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
       const lngPerPt = 360 / (256 * Math.pow(2, zoom + APPLE));
       return { coordinates: { latitude: Math.max(-70, Math.min(70, c.lat - shiftPts * latPerPt)), longitude: c.lng - (leftRoom / 2) * lngPerPt }, zoom };
     };
+    if (showAirportMap && terminalAt) {
+      // the terminal about 500 m across: Google draws indoor floor plans from zoom 17, Apple its 3D terminal close up
+      const d = 0.0025;
+      return fit([{ lat: terminalAt.lat + d, lng: terminalAt.lng + d * 1.6 }, { lat: terminalAt.lat - d, lng: terminalAt.lng - d * 1.6 }], terminalAt, 12, IOS ? 16.4 : 18, 0.004);
+    }
     if (stage === 'landed') {
       // the arrival airport and the hotel you're heading to (or just the airport, close up)
       return stay ? fit([{ lat: to.lat, lng: to.lng }, { lat: stay.lat, lng: stay.lng }], undefined, 3, 12.5) : fit([{ lat: to.lat + 0.05, lng: to.lng + 0.05 }, { lat: to.lat - 0.05, lng: to.lng - 0.05 }], { lat: to.lat, lng: to.lng }, 3, 12);
     }
     if (stage === 'air' && plane) {
-      if (follow) return fit([{ lat: plane.lat + 4, lng: plane.lng + 6 }, { lat: plane.lat - 4, lng: plane.lng - 6 }], { lat: plane.lat, lng: plane.lng });
-      // plane in the middle, the way ahead to the destination in view (and at least a few hundred miles around it)
-      return fit([{ lat: to.lat, lng: to.lng }, { lat: plane.lat + 6, lng: plane.lng + 8 }, { lat: plane.lat - 6, lng: plane.lng - 8 }], { lat: plane.lat, lng: plane.lng });
+      // the box around the plane grows with the flight: a short hop (London to Reykjavik) stays close enough to see the
+      // hotel, a long haul still shows the way ahead (Oliver 11 Dec: "the Reykjavik EDITION is too small")
+      const span = Math.max(Math.abs(from.lat - to.lat), Math.abs(from.lng - to.lng) * Math.cos((to.lat * Math.PI) / 180));
+      const pad = Math.max(0.8, Math.min(6, span * 0.18));
+      if (follow) return fit([{ lat: plane.lat + pad * 0.6, lng: plane.lng + pad }, { lat: plane.lat - pad * 0.6, lng: plane.lng - pad }], { lat: plane.lat, lng: plane.lng });
+      // plane in the middle, the way ahead to the destination in view
+      return fit([{ lat: to.lat, lng: to.lng }, { lat: plane.lat + pad * 0.7, lng: plane.lng + pad }, { lat: plane.lat - pad * 0.7, lng: plane.lng - pad }], { lat: plane.lat, lng: plane.lng });
     }
     return fit([{ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng }]);
-  }, [from, to, stage, follow, plane?.lat, plane?.lng, win.width, win.height, stripH, insets.top, insets.left, stay?.id]);
+  }, [from, to, stage, follow, plane?.lat, plane?.lng, win.width, win.height, stripH, insets.top, insets.left, stay?.id, showAirportMap, terminalAt?.lat, terminalAt?.lng]);
   const appleRef = useRef<React.ComponentRef<typeof AppleMaps.View>>(null);
   const googleRef = useRef<React.ComponentRef<typeof GoogleMaps.View>>(null);
+  // + and − on the controls nudge the framing closer or further out; a new stage starts from the automatic framing
+  const [zoomBias, setZoomBias] = useState(0);
+  useEffect(() => setZoomBias(0), [stage]);
+  const camera = useMemo(() => (baseCamera ? { ...baseCamera, zoom: Math.max(0.5, Math.min(18, baseCamera.zoom + zoomBias)) } : null), [baseCamera, zoomBias]);
   const firstCam = useRef(camera);
   useEffect(() => {
     if (!camera) return;
@@ -724,7 +766,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
                 ...(aheadLine.length >= 2 ? [{ id: 'tent:ahead', coordinates: aheadLine, color: 'rgba(255,255,255,0.75)', width: 3, contourStyle: 'GEODESIC' as never }] : []),
                 ...(flownLine.length >= 2 ? [{ id: 'tent:flown', coordinates: flownLine, color: flightColor, width: 5, contourStyle: 'GEODESIC' as never }] : []),
               ]}
-              properties={appleProps(sat)}
+              properties={appleProps(sat && !showAirportMap, stage === 'landed')}
               uiSettings={{ compassEnabled: false, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false } as never}
             />
           ) : (
@@ -733,7 +775,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
               style={StyleSheet.absoluteFill}
               cameraPosition={firstCam.current}
               colorScheme={'DARK' as never}
-              properties={googleProps(sat)}
+              properties={googleProps(sat && !showAirportMap, stage === 'landed')}
               markers={[
                 ...(from && pills['tent:from'] ? [{ id: 'tent:from', coordinates: { latitude: from.lat, longitude: from.lng }, icon: pills['tent:from'].ref, anchor: { x: 0.5, y: 0.5 } }] : []),
                 ...(to && pills['tent:to'] ? [{ id: 'tent:to', coordinates: { latitude: to.lat, longitude: to.lng }, icon: pills['tent:to'].ref, anchor: { x: 0.5, y: 0.5 } }] : []),
@@ -744,7 +786,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
                 ...(aheadLine.length >= 2 ? [{ id: 'tent:ahead', coordinates: aheadLine, color: 'rgba(255,255,255,0.75)', width: 5, geodesic: true }] : []),
                 ...(flownLine.length >= 2 ? [{ id: 'tent:flown', coordinates: flownLine, color: flightColor, width: 8, geodesic: true }] : []),
               ]}
-              uiSettings={{ compassEnabled: false, myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false } as never}
+              uiSettings={{ compassEnabled: false, myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false, indoorLevelPickerEnabled: showAirportMap } as never}
             />
           )
         ) : null}
@@ -766,11 +808,16 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
             </Pressable>
           ) : null}
         </View>
-        {stage === 'landed' && stay ? (
-          <Pressable onPress={() => { lightImpact(); setTaxi(true); }} accessibilityRole="button" accessibilityLabel={`Show the taxi driver ${stay.name}`} style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: CORAL, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 }}>
-            <Ionicons name="car" size={16} color="#FFFFFF" />
-            <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>Show the driver</Text>
-          </Pressable>
+        {stage === 'landed' ? (
+          <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {stay ? (
+              <Pressable onPress={() => { lightImpact(); setTaxi(true); }} accessibilityRole="button" accessibilityLabel={`Show the taxi driver ${stay.name}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: CORAL, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 }}>
+                <Ionicons name="car" size={16} color="#FFFFFF" />
+                <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>Show the driver</Text>
+              </Pressable>
+            ) : null}
+            {terminalAt ? <AirportMapPill on={airportMap} terminal={arrTerminal} onPress={() => { lightImpact(); setAirportMap((v) => !v); }} /> : null}
+          </View>
         ) : null}
       </View>
       {/* top LEFT: the Duo keeps its clock and wifi pill on the right edge, which the controls kept running into (Oliver 11 Dec) */}
@@ -780,6 +827,12 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
         </Pressable>
         <Pressable onPress={() => { lightImpact(); setFollow((f) => !f); }} hitSlop={6} accessibilityRole="button" accessibilityLabel={follow ? 'Show the whole route' : 'Follow the plane'} style={styles.ctl}>
           <Ionicons name={follow ? 'contract' : 'locate'} size={22} color="#1B1A17" />
+        </Pressable>
+        <Pressable onPress={() => { lightImpact(); setZoomBias((z) => Math.min(8, z + 1)); }} hitSlop={6} accessibilityRole="button" accessibilityLabel="Zoom in" style={styles.ctl}>
+          <Ionicons name="add" size={24} color="#1B1A17" />
+        </Pressable>
+        <Pressable onPress={() => { lightImpact(); setZoomBias((z) => Math.max(-6, z - 1)); }} hitSlop={6} accessibilityRole="button" accessibilityLabel="Zoom out" style={styles.ctl}>
+          <Ionicons name="remove" size={24} color="#1B1A17" />
         </Pressable>
         <Pressable onPress={onHide} hitSlop={6} accessibilityRole="button" accessibilityLabel="Close the flight board" style={styles.ctl}>
           <Ionicons name="close" size={22} color="#1B1A17" />
@@ -1029,6 +1082,21 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
           <Text style={{ color: '#1B1A17', fontSize: 15, fontWeight: '900' }} numberOfLines={1}>{stay.name}</Text>
           <Text style={{ color: '#C2410C', fontSize: 15, fontWeight: '900' }}>{`${computeStayOdds(stay).greatStayOdds}%`}</Text>
         </Pressable>
+        {/* the board's actions as labelled pills under the hotel (Oliver 11 Dec: down the side, the last one went under
+            the bottom band); the left column keeps only the map controls */}
+        <View style={{ marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingHorizontal: insets.left + 80 }} pointerEvents="box-none">
+          {[
+            { k: 'taxi', icon: 'car', label: 'Taxi card', on: () => setTaxi(true) },
+            { k: 'tours', icon: 'ticket', label: 'Tours', on: () => setSheet('tours') },
+            { k: 'bed', icon: 'moon', label: 'Bedside clock', on: () => setBed(true) },
+            ...(onPreview ? [{ k: 'flight', icon: 'airplane', label: 'Flight board', on: onPreview }] : []),
+          ].map((a) => (
+            <Pressable key={a.k} onPress={() => { lightImpact(); a.on(); }} hitSlop={4} accessibilityRole="button" accessibilityLabel={a.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(11,10,9,0.78)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 }}>
+              <Ionicons name={a.icon as never} size={16} color="#FFB066" />
+              <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>{a.label}</Text>
+            </Pressable>
+          ))}
+        </View>
       </View>
       {/* top LEFT: the Duo keeps its clock and wifi pill on the right edge, which the controls kept running into (Oliver 11 Dec) */}
       <View style={{ position: 'absolute', top: insets.top + 10, left: insets.left + 10, backgroundColor: 'rgba(245,240,232,0.92)', borderRadius: 26, paddingVertical: 6, width: 52, alignItems: 'center', gap: 2 }}>
@@ -1038,20 +1106,6 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
         <Pressable onPress={() => { lightImpact(); openDirections({ lat: stay.lat, lng: stay.lng, name: stay.name }); }} hitSlop={6} accessibilityRole="button" accessibilityLabel="Directions to your hotel" style={styles.ctl}>
           <Ionicons name="navigate" size={22} color="#1B1A17" />
         </Pressable>
-        <Pressable onPress={() => { lightImpact(); setTaxi(true); }} hitSlop={6} accessibilityRole="button" accessibilityLabel="Show a taxi driver where your hotel is" style={styles.ctl}>
-          <Ionicons name="car" size={22} color="#1B1A17" />
-        </Pressable>
-        <Pressable onPress={() => { lightImpact(); setSheet('tours'); }} hitSlop={6} accessibilityRole="button" accessibilityLabel="Tours and tickets nearby" style={styles.ctl}>
-          <Ionicons name="ticket" size={21} color="#1B1A17" />
-        </Pressable>
-        <Pressable onPress={() => { lightImpact(); setBed(true); }} hitSlop={6} accessibilityRole="button" accessibilityLabel="Bedside clock" style={styles.ctl}>
-          <Ionicons name="moon" size={21} color="#1B1A17" />
-        </Pressable>
-        {onPreview ? (
-          <Pressable onPress={onPreview} hitSlop={6} accessibilityRole="button" accessibilityLabel="Preview the flight board with your last flight" style={styles.ctl}>
-            <Ionicons name="airplane" size={22} color="#1B1A17" />
-          </Pressable>
-        ) : null}
         <Pressable onPress={onHide} hitSlop={6} accessibilityRole="button" accessibilityLabel="Close for today" style={styles.ctl}>
           <Ionicons name="close" size={22} color="#1B1A17" />
         </Pressable>
