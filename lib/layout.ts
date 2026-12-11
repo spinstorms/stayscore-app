@@ -61,19 +61,22 @@ export function useFoldablePosture(): {
     }
   }
 
-  // and a short settle: a new half-open posture only counts once it has held for 400 ms (going flat or closed is at once)
-  const [settled, setSettled] = useState<FoldablePosture>(posture);
+  // and a short settle: a new half-open posture only counts once it has held for 400 ms (going flat or closed is at once).
+  // `raw` is a const on purpose: the effect below runs after this render, and reading the reassigned `posture` there
+  // saw the "not settled yet" stand-in (flat), so a book fold never settled and the journal never showed (11 Dec).
+  const raw = posture;
+  const [settled, setSettled] = useState<FoldablePosture>(raw);
   useEffect(() => {
-    if (posture === settled) return;
-    const half = posture === 'book' || posture === 'tabletop';
+    if (raw === settled) return;
+    const half = raw === 'book' || raw === 'tabletop';
     if (!half) {
-      setSettled(posture);
+      setSettled(raw);
       return;
     }
-    const tm = setTimeout(() => setSettled(posture), 400);
+    const tm = setTimeout(() => setSettled(raw), 400);
     return () => clearTimeout(tm);
-  }, [posture, settled]);
-  posture = (posture === 'book' || posture === 'tabletop') && settled !== posture ? (settled === 'book' || settled === 'tabletop' ? settled : width >= 600 ? 'flat' : 'standard') : posture;
+  }, [raw, settled]);
+  posture = (raw === 'book' || raw === 'tabletop') && settled !== raw ? (settled === 'book' || settled === 'tabletop' ? settled : width >= 600 ? 'flat' : 'standard') : raw;
 
   const isTabletop = posture === 'tabletop';
   const isBook = posture === 'book';

@@ -431,3 +431,4 @@ Trip recap sheet: white status bar text over the black strip above the sheet
 Fold: trust the phone's own half-open status again (folding stopped responding on a real Duo); keep the settle so it doesn't flash
 Fold: held like a book goes to the trip journal; the boards and bedside clock are for the tent and tabletop
 Duo: flight board, Around you, taxi card and bedside clock are tent-mode only; elsewhere a hint says to stand the phone up as a tent
+Fold posture: a book fold settles again (the settle timer read the stand-in posture), so the trip journal shows
