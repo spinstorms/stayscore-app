@@ -477,14 +477,16 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
     const midLat = (from.lat + to.lat) / 2;
     const lngSpan = Math.max(0.5, Math.abs(from.lng - to.lng));
     const latSpan = Math.max(0.5, Math.abs(from.lat - to.lat) / Math.max(0.2, Math.cos((midLat * Math.PI) / 180)));
-    // the open map is the top ~45% (the panel and its fade take the rest): fit the route in it with room around
-    const mapH = win.height * 0.55;
-    const zLng = Math.log2((win.width * 0.6 * 360) / (256 * lngSpan));
-    const zLat = Math.log2((mapH * 0.75 * 360) / (256 * latSpan));
-    const zoom = Math.max(1.5, Math.min(9, Math.min(zLng, zLat)));
-    const degPerPt = (360 / (256 * Math.pow(2, zoom))) * Math.cos((midLat * Math.PI) / 180);
-    // move the camera down so the route's centre sits about 24% from the top (screen centre is 50%)
-    return { coordinates: { latitude: Math.max(-70, Math.min(70, midLat - degPerPt * win.height * 0.18)), longitude: (from.lng + to.lng) / 2 }, zoom };
+    // the open map is everything above the bottom strip (~75%). Apple Maps draws about 1.4 zoom levels closer than
+    // the 256-pixel tile sum (measured on the Duo, 11 Dec: LHR to BKK ran off the top), so allow for that
+    const APPLE = IOS ? 1.4 : 0;
+    const mapH = win.height * 0.72;
+    const zLng = Math.log2((win.width * 0.8 * 360) / (256 * lngSpan)) - APPLE;
+    const zLat = Math.log2((mapH * 0.8 * 360) / (256 * latSpan)) - APPLE;
+    const zoom = Math.max(0.5, Math.min(9, Math.min(zLng, zLat)));
+    const degPerPt = (360 / (256 * Math.pow(2, zoom + APPLE))) * Math.cos((midLat * Math.PI) / 180);
+    // centre the route in the open map: about 38% from the top (screen centre is 50%)
+    return { coordinates: { latitude: Math.max(-70, Math.min(70, midLat - degPerPt * win.height * 0.12)), longitude: (from.lng + to.lng) / 2 }, zoom };
   }, [from, to, stage, follow, plane?.lat, plane?.lng, win.width, win.height]);
   const appleRef = useRef<React.ComponentRef<typeof AppleMaps.View>>(null);
   const googleRef = useRef<React.ComponentRef<typeof GoogleMaps.View>>(null);
