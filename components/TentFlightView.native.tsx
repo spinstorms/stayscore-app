@@ -433,7 +433,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
   const sidePad = Math.max(18, insets.left + 14);
   const driveMin = stay && to ? Math.max(5, Math.round(((distKm({ lat: to.lat, lng: to.lng }, { lat: stay.lat, lng: stay.lng }) * 1.25) / 60) * 12) * 5) : null;
   type Fact = { k: string; v: string; dim?: boolean; onPress?: () => void };
-  const facts: Fact[] = (
+  const factsRaw: (Fact | null)[] =
     stage === 'before'
       ? [
           { k: 'Terminal', v: String(live?.depart.terminal || leg.terminal || '—') },
@@ -452,8 +452,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
             stay && driveMin != null
               ? { k: `to ${stay.name.replace(/^The\s+/i, '').split(' ').slice(0, 2).join(' ')}`, v: `≈${driveMin >= 60 ? `${Math.floor(driveMin / 60)}h ${driveMin % 60}m` : `${driveMin} min`}`, onPress: () => openDirections({ lat: stay.lat, lng: stay.lng, name: stay.name }) }
               : null,
-          ]
-  ).filter((x): x is Fact => Boolean(x));
+          ];
+  const facts = factsRaw.filter((x): x is Fact => Boolean(x));
   const flownLine = split.flown.map((p) => ({ latitude: p.lat, longitude: p.lng }));
   const aheadLine = split.ahead.map((p) => ({ latitude: p.lat, longitude: p.lng }));
 
