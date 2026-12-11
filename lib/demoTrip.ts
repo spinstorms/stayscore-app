@@ -80,9 +80,13 @@ const DEMO_LIVE_UNTIL_KEY = 'stayodds_demo_live_until_v1';
 const DEMO_LIVE_KIND_KEY = 'stayodds_demo_live_kind_v1';
 export type DemoKind = 'flight' | 'hotel';
 const DEMO_MINUTES = 90;
+/** TG917's own flight time (11h 25m), the length of every demo stage's flight */
+const DEMO_FLIGHT_MINUTES = 685;
 
 /** Start the demo once per install, ~10 seconds into the first session, so it is waiting at the top when the app closes. */
 export function scheduleDemoLiveOnce(): void {
+  // every launch: a demo card whose demo is over goes (QA 12 Dec 2026: a stale TG917 card stayed on the Lock Screen)
+  void endStaleDemoLive();
   AsyncStorage.getItem(DEMO_LIVE_KEY)
     .then((done) => {
       if (done) return;
@@ -96,6 +100,11 @@ export function scheduleDemoLiveOnce(): void {
 
 export async function startDemoLive(): Promise<boolean> {
   const target = Date.now() + DEMO_MINUTES * 60000;
+  // the trip's own TG917: 21:35 to 15:00, 11 h 25 min, landing when the demo ends. It used to have left 30 minutes ago
+  // on a two-hour flight, so the bar, the clocks and the countdown disagreed with the trip (QA 12 Dec 2026)
+  const departedAt = target - DEMO_FLIGHT_MINUTES * 60000;
+  // never two cards: a demo card left from before (its timer ran out with the app closed) goes first
+  await endStaleDemoLive();
   let ok = false;
   // the demo lands in Bangkok, so its card shows Thailand (saved for the Lock Screen first), never the Maldives
   const thaiUrl = regionalPhotoUrl('thailand');
@@ -118,7 +127,7 @@ export async function startDemoLive(): Promise<boolean> {
       toCity: 'Bangkok',
       departTime: '21:35',
       arriveTime: '15:00',
-      departAtMs: Date.now() - 30 * 60000,
+      departAtMs: departedAt,
       arriveAtMs: target,
       homeArrive: '09:00 at home',
       imageKey: demoImage,
@@ -146,7 +155,7 @@ export async function startDemoLive(): Promise<boolean> {
       toCode: 'BKK',
       departTime: '21:35',
       arriveTime: '15:00',
-      departAtMs: Date.now() - 30 * 60000,
+      departAtMs: departedAt,
       arriveAtMs: target,
       homeArrive: '09:00 at home',
       imageKey: demoImage,
@@ -161,7 +170,7 @@ export async function startDemoLive(): Promise<boolean> {
   if (ok) {
     await AsyncStorage.setItem(DEMO_LIVE_UNTIL_KEY, String(target)).catch(() => undefined);
     await AsyncStorage.setItem(DEMO_LIVE_KIND_KEY, 'flight').catch(() => undefined);
-    await saveDemoFlightState({ stage: 'air', departAtMs: Date.now() - 30 * 60000, arriveAtMs: target });
+    await saveDemoFlightState({ stage: 'air', departAtMs: departedAt, arriveAtMs: target });
   }
   demoListeners.forEach((f) => f());
   return ok;
@@ -183,9 +192,9 @@ export async function demoNextStage(): Promise<string | null> {
   const p: Record<string, unknown> = { delayMinutes: 0, departNew: '', arriveNew: '', cancelled: false };
   if (stage === 'air') Object.assign(p, { phase: 'air', departAtMs: now - 30 * min, arriveAtMs: now + DEMO_MINUTES * min, targetTimestampMs: now + DEMO_MINUTES * min });
   if (stage === 'landed') Object.assign(p, { phase: 'landed', departAtMs: now - 11 * 60 * min, arriveAtMs: now - 8 * min, targetTimestampMs: now - 8 * min, baggage: '7', arriveTerminal: '1' });
-  if (stage === 'before') Object.assign(p, { phase: 'before', departAtMs: now + 178 * min, arriveAtMs: now + 178 * min + 685 * min, targetTimestampMs: now + 178 * min + 685 * min });
-  if (stage === 'boarding') Object.assign(p, { phase: 'boarding', gate: 'B32', departAtMs: now + 25 * min, arriveAtMs: now + 25 * min + 685 * min, targetTimestampMs: now + 25 * min + 685 * min });
-  if (stage === 'delayed') Object.assign(p, { phase: 'before', delayMinutes: 45, departNew: '22:20', arriveNew: '15:45', departAtMs: now + 65 * min, arriveAtMs: now + 65 * min + 685 * min, targetTimestampMs: now + 65 * min + 685 * min });
+  if (stage === 'before') Object.assign(p, { phase: 'before', departAtMs: now + 178 * min, arriveAtMs: now + 178 * min + DEMO_FLIGHT_MINUTES * min, targetTimestampMs: now + 178 * min + DEMO_FLIGHT_MINUTES * min });
+  if (stage === 'boarding') Object.assign(p, { phase: 'boarding', gate: 'B32', departAtMs: now + 25 * min, arriveAtMs: now + 25 * min + DEMO_FLIGHT_MINUTES * min, targetTimestampMs: now + 25 * min + DEMO_FLIGHT_MINUTES * min });
+  if (stage === 'delayed') Object.assign(p, { phase: 'before', delayMinutes: 45, departNew: '22:20', arriveNew: '15:45', departAtMs: now + 65 * min, arriveAtMs: now + 65 * min + DEMO_FLIGHT_MINUTES * min, targetTimestampMs: now + 65 * min + DEMO_FLIGHT_MINUTES * min });
   // the in-app demo (tent board, flip clock) moves on even when the Lock Screen card can't be updated (card swiped
   // away, Android, simulator), so every stage can be tested in the app (Oliver 11 Dec)
   if (Platform.OS === 'ios') await updateLiveActivityState(p).catch(() => false);
@@ -269,7 +278,7 @@ export async function demoFlightState(): Promise<DemoFlightState | null> {
   } catch {}
   // a demo started before this existed: treat it as in the air, landing when the demo ends
   const until = Number((await AsyncStorage.getItem(DEMO_LIVE_UNTIL_KEY).catch(() => null)) || 0);
-  return until ? { stage: 'air', departAtMs: Date.now() - 30 * 60000, arriveAtMs: until } : null;
+  return until ? { stage: 'air', departAtMs: until - DEMO_FLIGHT_MINUTES * 60000, arriveAtMs: until } : null;
 }
 
 /** Which demo is running, or null. */
@@ -289,7 +298,12 @@ export async function endDemoLive(): Promise<void> {
 export async function demoLiveRunning(): Promise<boolean> {
   const v = await AsyncStorage.getItem(DEMO_LIVE_UNTIL_KEY).catch(() => null);
   const timerSaysLive = Boolean(v && Number(v) > Date.now());
-  if (!timerSaysLive || Platform.OS !== 'ios') return timerSaysLive;
+  if (!timerSaysLive) {
+    // the demo is over: its card goes too (it stayed on the Lock Screen with times that no longer matched anything)
+    if (v) void endStaleDemoLive();
+    return false;
+  }
+  if (Platform.OS !== 'ios') return timerSaysLive;
   // builds with liveActivityRunning ask iOS whether the card is really there (swiped away, reinstalled); older
   // builds (OTA) keep trusting the timer
   const running = liveActivityRunningNow();
@@ -298,6 +312,30 @@ export async function demoLiveRunning(): Promise<boolean> {
     return false;
   }
   return true;
+}
+
+/**
+ * Ends a demo Live Activity (or Android live notification) whose demo is over: its timer ran out with the app closed,
+ * or the card outlived the timer. Real flights' and stays' cards are left alone. Safe to call any time.
+ */
+export async function endStaleDemoLive(): Promise<void> {
+  try {
+    const v = await AsyncStorage.getItem(DEMO_LIVE_UNTIL_KEY).catch(() => null);
+    if (v && Number(v) > Date.now()) return; // the demo is still playing
+    let isDemoCard = Boolean(v);
+    if (!isDemoCard && Platform.OS === 'ios') {
+      const raw = await AsyncStorage.getItem('stayodds_live_payload_v1').catch(() => null);
+      const cur = raw ? (JSON.parse(raw) as { tripName?: string; statusLabel?: string } | null) : null;
+      isDemoCard = Boolean(cur && (/· demo$/.test(cur.tripName || '') || cur.statusLabel === 'DEMO'));
+    }
+    if (!isDemoCard) return;
+    await AsyncStorage.removeItem(DEMO_LIVE_UNTIL_KEY).catch(() => undefined);
+    if (Platform.OS === 'ios') await endTripLiveActivity();
+    else if (Platform.OS === 'android') await endAndroidLiveFlightNotification();
+    demoListeners.forEach((f) => f());
+  } catch {
+    // nothing to end
+  }
 }
 
 const demoListeners = new Set<() => void>();

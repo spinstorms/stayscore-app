@@ -60,6 +60,13 @@ const clock = (ms: number | undefined, airport?: string) => {
   const tz = airportTimeZone(airport);
   return ms && tz ? formatInZone(new Date(ms), tz) || undefined : undefined;
 };
+/** "21:35" + 45 min -> "22:20" (a plain clock, wrapping at midnight) */
+const addClock = (hhmm?: string, min = 0) => {
+  const m = /^(\d{1,2}):(\d{2})/.exec(hhmm || '');
+  if (!m) return undefined;
+  const total = (((Number(m[1]) * 60 + Number(m[2]) + min) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+};
 const region = (airport?: string) => {
   const ap = airportByCode(airport);
   const rk = ap ? regionalKeyNear(ap.lat, ap.lng) : null;
@@ -86,9 +93,12 @@ export async function buildFlightBoard(hotel: (id?: string) => HotelBrief, photo
       toCode: 'BKK',
       fromCity: 'London',
       toCity: 'Bangkok',
-      departTime: clock(dep, 'LHR'),
-      departWas: late ? clock(dep - late * 60000, 'LHR') : undefined,
-      arriveTime: clock(demo.arriveAtMs, 'BKK'),
+      // the demo trip's own TG917 clocks (21:35 to 15:00), the same as its Live Activity: the clocks worked out from
+      // the replayed times said something else (QA 12 Dec 2026)
+      departTime: addClock(leg.departTime, late) ?? clock(dep, 'LHR'),
+      departWas: late ? leg.departTime : undefined,
+      arriveTime: addClock(leg.arriveTime, late) ?? clock(demo.arriveAtMs, 'BKK'),
+      arriveWas: late ? leg.arriveTime : undefined,
       departEpochMs: dep,
       arriveEpochMs: demo.arriveAtMs,
       terminal: '2',
@@ -111,6 +121,9 @@ export async function buildFlightBoard(hotel: (id?: string) => HotelBrief, photo
   const home = await getHomeTimeZone();
   const now = Date.now();
   let best: { leg: TransportLeg; hotelId?: string; dep: number } | null = null;
+  // the example trip's next flight (TG917 on the demo trip), used only when there's no real flight: the board stayed
+  // on "Add a flight to a trip" while that trip and its Live Activity showed TG917 (QA 12 Dec 2026)
+  let demoBest: { leg: TransportLeg; hotelId?: string; dep: number } | null = null;
   for (const m of Object.values(meta)) {
     const legs: { leg?: TransportLeg; hotelId?: string }[] = [
       { leg: m?.arrivalLeg, hotelId: m?.order?.[0] },
@@ -118,20 +131,26 @@ export async function buildFlightBoard(hotel: (id?: string) => HotelBrief, photo
       { leg: m?.departureLeg },
     ];
     for (const { leg, hotelId } of legs) {
-      if (!leg || leg.mode !== 'flight' || !leg.date || !leg.departTime || !leg.fromCode || !leg.toCode || isDemoLeg(leg)) continue;
+      if (!leg || leg.mode !== 'flight' || !leg.date || !leg.departTime || !leg.fromCode || !leg.toCode) continue;
       const lt = legTimes(leg, home);
       const dep = lt.depart?.getTime();
       if (!dep) continue;
       const arr = lt.arrive?.getTime() ?? dep + 4 * 3600000;
       if (arr + 3 * 3600000 < now) continue;
+      if (isDemoLeg(leg)) {
+        if (!demoBest || dep < demoBest.dep) demoBest = { leg, hotelId, dep };
+        continue;
+      }
       if (!best || dep < best.dep) best = { leg, hotelId, dep };
     }
   }
+  const isDemo = !best && !!demoBest;
+  best = best ?? demoBest;
   if (!best) return null;
   const { leg } = best;
   const planned = legTimes(leg, home);
-  // the same cached, windowed lookup the tent board and the Home card use: no extra calls
-  const live = await fetchLiveFlight(leg.carrier, leg.date, planned.depart, planned.estimated ? undefined : planned.arrive).catch(() => null);
+  // the same cached, windowed lookup the tent board and the Home card use: no extra calls (never for the example trip)
+  const live = isDemo ? null : await fetchLiveFlight(leg.carrier, leg.date, planned.depart, planned.estimated ? undefined : planned.arrive).catch(() => null);
   const lt = applyLiveTimes(planned, live);
   const dep = lt.depart?.getTime() ?? best.dep;
   const arr = lt.arrive?.getTime() ?? dep + 4 * 3600000;
@@ -163,6 +182,7 @@ export async function buildFlightBoard(hotel: (id?: string) => HotelBrief, photo
     stayOdds: h?.stayOdds ?? undefined,
     imageKey: photoKey(hid),
     regionKey: region(leg.toCode),
+    demo: isDemo || undefined,
     deepLink: 'stayodds://my-trips',
   };
 }
