@@ -214,7 +214,7 @@ export function untilLabel(days: number): string {
 
 /** Soft dark shade at the top and bottom of a photo (smooth: no stripes). */
 function PhotoShade() {
-  return <SmoothShade stops={[[0, 0.62], [0.42, 0], [0.55, 0], [1, 0.74]]} />;
+  return <SmoothShade stops={[[0, 0.7], [0.46, 0], [0.55, 0], [1, 0.74]]} />;
 }
 
 function PhotoTile({
@@ -277,9 +277,12 @@ function PhotoTile({
             {pct != null ? `${pct}%` : '—'}
           </Text>
           {/* narrow tiles (Duo outer screen, small phones): shrink the caption instead of letting it run off the photo */}
-          <Text style={{ color: '#F4EDE3', fontSize: 11, fontWeight: '900', flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-            {caption}
-          </Text>
+          {/* on its own small shade: on a white building the plain label vanished (QA 12 Dec) */}
+          <View style={{ flexShrink: 1, backgroundColor: 'rgba(12,10,8,0.5)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
+            <Text style={{ color: '#F4EDE3', fontSize: 11, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+              {caption}
+            </Text>
+          </View>
         </View>
         {gapHotel ? <GapChip hotel={gapHotel} /> : null}
       </View>

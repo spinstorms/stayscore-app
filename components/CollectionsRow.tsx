@@ -29,15 +29,20 @@ export function CollectionsRow({ hotels, onDark = false, fit = false }: { hotels
   const { colors } = useThemeColors();
   const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
   const tiles = useMemo(
-    () =>
-      collections
+    () => {
+      // every tile its own cover: Top 10 and Guest favourites both opened with the same hotel (QA 12 Dec)
+      const used = new Set<string>();
+      return collections
         .map((c) => {
           const chosen = COVER[c.slug] && c.ids.includes(COVER[c.slug]) ? byId.get(COVER[c.slug]) : undefined;
-          const top = chosen ?? c.ids.map((id) => byId.get(id)).find((h) => h && (h.thumbnail || resolveHotelPhotoSource(h.id)));
+          const withPhoto = c.ids.map((id) => byId.get(id)).filter((h): h is Hotel => Boolean(h && (h.thumbnail || resolveHotelPhotoSource(h.id))));
+          const top = chosen ?? withPhoto.find((h) => !used.has(h.id)) ?? withPhoto[0];
+          if (top) used.add(top.id);
           const count = c.ids.filter((id) => byId.has(id)).length;
           return top && count ? { c, top, count } : null;
         })
-        .filter((x): x is NonNullable<typeof x> => x !== null),
+        .filter((x): x is NonNullable<typeof x> => x !== null);
+    },
     [collections, byId]
   );
   if (!tiles.length) return null;

@@ -1355,8 +1355,9 @@ export function TripHome() {
                 { name: 'Bali', photo: require('../assets/images/hero/thumb-bali.jpg') },
                 { name: 'Bora Bora', photo: require('../assets/images/hero/thumb-bora-bora.jpg') },
                 { name: 'Seychelles', photo: require('../assets/images/hero/thumb-seychelles.jpg') },
-                { name: 'Thailand', photo: require('../assets/images/hero/thumb-bali.jpg') },
-                { name: 'Italy', photo: require('../assets/images/hero/thumb-seychelles.jpg') },
+                // their own places (QA 12 Dec: Thailand showed Bali, Italy the Seychelles): Railay at Rayavadee, Ravello at Caruso
+                { name: 'Thailand', photo: require('../assets/card-photos/rayavadee-krabi.webp') },
+                { name: 'Italy', photo: require('../assets/card-photos/belmond-caruso-amalfi.webp') },
               ];
               return (
                 <View style={{ gap: 18, marginTop: 10 }}>

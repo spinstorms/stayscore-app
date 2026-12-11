@@ -130,13 +130,13 @@ export function WorldMapScreen() {
     aroundListRef.current = list;
     const pts = mapPlacesFor(list);
     setAroundPlaces(pts);
-    // fit the hotel and the nearest places (not every far one) in the part of the map you can see
-    const near = [{ lat: stay.lat, lng: stay.lng }, ...pts.slice(0, 10)];
-    const lats = near.map((p) => p.lat);
-    const lngs = near.map((p) => p.lng);
-    const pad = 0.004;
+    // the hotel in the middle of the part of the map you can see, with the nearest places around it (a box mirrored
+    // about the hotel, so its logo pin never ends up at an edge, under the Dynamic Island or a panel)
+    const near = pts.slice(0, 8);
+    const dLat = Math.max(0.004, ...near.map((p) => Math.abs(p.lat - stay.lat))) * 1.15;
+    const dLng = Math.max(0.004, ...near.map((p) => Math.abs(p.lng - stay.lng))) * 1.15;
     setTimeout(() => {
-      mapRef.current?.flyToBounds({ minLat: Math.min(...lats) - pad, maxLat: Math.max(...lats) + pad, minLng: Math.min(...lngs) - pad, maxLng: Math.max(...lngs) + pad });
+      mapRef.current?.flyToBounds({ minLat: stay.lat - dLat, maxLat: stay.lat + dLat, minLng: stay.lng - dLng, maxLng: stay.lng + dLng });
     }, 80);
   }, []);
   const aroundFolded = useRef(false);
@@ -1042,6 +1042,13 @@ export function WorldMapScreen() {
   // The part of the map our own panels cover, so "Map of Bali", hotel taps and trip fits land in the open part
   // (Oliver, 6 Dec 2026: Bali sat under the side panel). iPad / open Duo: the side panel on the left;
   // phones: the stays sheet at the bottom (or the left dock in landscape); always the top bar and the right rail.
+  // zoomed in by hand (QA 12 Dec: "World · 4,196 stays" over Bangkok): name the map area and count the stays in it
+  const inView =
+    showSearchArea && pendingAreaBounds && !areaBounds
+      ? visibleHotels.filter((h) => h.lat >= pendingAreaBounds.minLat && h.lat <= pendingAreaBounds.maxLat && h.lng >= pendingAreaBounds.minLng && h.lng <= pendingAreaBounds.maxLng).length
+      : null;
+  const headLabel = inView !== null ? t('This map area') : t(viewport.label);
+  const headCount = inView ?? visibleHotels.length;
   const aroundSide = isSplitScreen || shortLandscape;
   const aroundIsOpen = Boolean(around) && (aroundOpen ?? aroundSide);
   const AROUND_W = 340;
@@ -1379,10 +1386,10 @@ export function WorldMapScreen() {
             <View style={styles.sheetHeader}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.sheetKicker}>
-                  STAYS • {fmtNum(visibleHotels.length)}
+                  STAYS • {fmtNum(headCount)}
                 </Text>
                 <Text style={styles.sheetTitle} numberOfLines={1}>
-                  {t(viewport.label)}
+                  {headLabel}
                 </Text>
               </View>
 
@@ -1481,7 +1488,7 @@ export function WorldMapScreen() {
               >
                 <Ionicons name="bed" size={15} color="#EA580C" />
                 <Text style={styles.reopenPillText}>
-                  {t(viewport.label)} · {fmtNum(visibleHotels.length)} stays
+                  {headLabel} · {fmtNum(headCount)} stays
                 </Text>
                 <Ionicons name="chevron-forward" size={14} color="rgba(255,255,255,0.7)" />
               </GlassSurface>
@@ -1568,10 +1575,10 @@ export function WorldMapScreen() {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.mobileHeaderTitle} numberOfLines={1}>
-                      {t(viewport.label)}
+                      {headLabel}
                     </Text>
                     <Text style={styles.mobileHeaderSub} numberOfLines={1}>
-                      {fmtNum(visibleHotels.length)} {visibleHotels.length === 1 ? 'stay' : 'stays'}
+                      {fmtNum(headCount)} {headCount === 1 ? 'stay' : 'stays'}
                       {awards.length ? ` • ${awards.length} awards` : ''}
                     </Text>
                   </View>

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
-import { AROUND_CATEGORIES, aroundStay, fmtKm, placesByCategory, type AroundCategory, type NearPlace } from '../lib/aroundYou';
+import { AROUND_CATEGORIES, aroundStay, fmtKm, mergeSets, osmSets, wikiSets, type AroundCategory, type AroundSets, type NearPlace } from '../lib/aroundYou';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { directionsToPlace } from '../lib/directionsSheet';
 import { lightImpact } from '../lib/haptics';
@@ -65,32 +65,39 @@ export function AroundHotelPanel({
 }) {
   const { stay, when } = around;
   const [cat, setCat] = useState<AroundCategory>('top');
-  const [list, setList] = useState<NearPlace[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [retry, setRetry] = useState(0);
+  // Wikipedia answers in a second or two, OpenStreetMap can take a while: show what has arrived, add the rest after
+  const [wiki, setWiki] = useState<AroundSets | null>(null);
+  const [osm, setOsm] = useState<AroundSets | null | 'loading'>('loading');
 
   useEffect(() => {
     let on = true;
-    setList(null);
-    setFailed(false);
-    placesByCategory({ lat: stay.lat, lng: stay.lng }, cat)
-      .then((l) => {
-        if (!on) return;
-        if (l === null) {
-          setFailed(true);
-          setList([]);
-          onPlaces(stay, []);
-          return;
-        }
-        setList(l);
-        onPlaces(stay, l);
-      })
-      .catch(() => on && setList([]));
+    const here = { lat: stay.lat, lng: stay.lng };
+    setWiki(null);
+    setOsm('loading');
+    wikiSets(here)
+      .then((w) => on && setWiki(w))
+      .catch(() => on && setWiki({}));
+    osmSets(here)
+      .then((o) => on && setOsm(o))
+      .catch(() => on && setOsm(null));
     return () => {
       on = false;
     };
+  }, [stay.id, stay.lat, stay.lng]);
+
+  const sets = useMemo(() => (wiki ? mergeSets(wiki, osm === 'loading' ? null : osm) : null), [wiki, osm]);
+  // only categories with places in them; the OpenStreetMap ones join when they arrive (and stay hidden if they can't)
+  const cats = AROUND_CATEGORIES.filter((c) => sets?.[c.key]?.length);
+  const shownCat: AroundCategory | null = sets ? (sets[cat]?.length ? cat : cats[0]?.key ?? null) : null;
+  const list = sets && shownCat ? sets[shownCat] ?? [] : null;
+  const osmLoading = osm === 'loading';
+  // the list keeps its height while categories load and switch, so the panel doesn't jump
+  const listMin = maxListHeight ? Math.min(maxListHeight, 4 * 66) : 4 * 66;
+  const listKey = list ? `${shownCat}:${list.map((p) => p.id).join(',')}` : '';
+  useEffect(() => {
+    if (list) onPlaces(stay, list);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stay.id, cat, retry]);
+  }, [listKey]);
 
   const photo = useMemo(() => resolveHotelPhotoSource(stay.id, stay.thumbnail), [stay.id, stay.thumbnail]);
   const whenTxt =
@@ -123,8 +130,8 @@ export function AroundHotelPanel({
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={s.chips}>
-        {AROUND_CATEGORIES.map((c) => {
-          const on = c.key === cat;
+        {cats.map((c) => {
+          const on = c.key === shownCat;
           return (
             <Pressable
               key={c.key}
@@ -134,39 +141,33 @@ export function AroundHotelPanel({
               }}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
-              style={[s.chip, on && { backgroundColor: c.color, borderColor: c.color }]}
+              style={[s.chip, on && s.chipOn]}
             >
               <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={14} color={on ? '#FFFFFF' : c.color === '#8B5A2B' ? '#D6A77A' : c.color} />
               <Text style={[s.chipTxt, on && { color: '#FFFFFF' }]}>{t(c.label)}</Text>
             </Pressable>
           );
         })}
+        {osmLoading && sets ? (
+          <View style={[s.chip, { borderStyle: 'dashed' }]}>
+            <ActivityIndicator size="small" color="#FF8B5E" />
+            <Text style={[s.chipTxt, { color: '#AEB8C2' }]}>{t('More on the way')}</Text>
+          </View>
+        ) : null}
       </ScrollView>
 
-      {list === null ? (
-        <View style={s.empty}>
+      {list === null || (!list.length && osmLoading) ? (
+        <View style={[s.empty, { minHeight: listMin }]}>
           <ActivityIndicator color="#FF8B5E" />
           <Text style={s.emptyTxt}>{t('Finding places near the hotel…')}</Text>
         </View>
-      ) : failed ? (
-        <Pressable
-          onPress={() => {
-            lightImpact();
-            setRetry((n) => n + 1);
-          }}
-          accessibilityRole="button"
-          style={s.empty}
-        >
-          <Ionicons name="refresh" size={22} color="#FF8B5E" />
-          <Text style={s.emptyTxt}>{t('The places service is busy. Tap to try again.')}</Text>
-        </Pressable>
       ) : list.length === 0 ? (
-        <View style={s.empty}>
-          <Ionicons name={catOf(cat).icon as keyof typeof Ionicons.glyphMap} size={22} color="#8E9AA6" />
-          <Text style={s.emptyTxt}>{t('Nothing found near the hotel for this one. Try another.')}</Text>
+        <View style={[s.empty, { minHeight: listMin }]}>
+          <Ionicons name="compass-outline" size={22} color="#8E9AA6" />
+          <Text style={s.emptyTxt}>{t('Nothing listed near the hotel yet.')}</Text>
         </View>
       ) : (
-        <ScrollView style={maxListHeight ? { maxHeight: maxListHeight } : { flexShrink: 1, flexGrow: 0 }} contentContainerStyle={{ paddingBottom: 4 }} showsVerticalScrollIndicator={false}>
+        <ScrollView style={maxListHeight ? { maxHeight: maxListHeight, minHeight: listMin } : { flexShrink: 1, flexGrow: 0, minHeight: listMin }} contentContainerStyle={{ paddingBottom: 4 }} showsVerticalScrollIndicator={false}>
           {list.slice(0, 20).map((p, i) => {
             const c = catOf(p.cat);
             return (
@@ -253,6 +254,7 @@ const s = StyleSheet.create({
   title: { color: '#FFFFFF', fontSize: 21, fontWeight: '900', marginTop: 1 },
   chips: { gap: 7, paddingHorizontal: 12, paddingVertical: 11 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', backgroundColor: 'rgba(255,255,255,0.06)' },
+  chipOn: { backgroundColor: '#E8501A', borderColor: '#E8501A' },
   chipTxt: { color: '#E2E8F0', fontSize: 13.5, fontWeight: '800' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 12, paddingVertical: 7 },
   tile: { width: 52, height: 52, borderRadius: 14, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },

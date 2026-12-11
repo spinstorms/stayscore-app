@@ -69,7 +69,10 @@ export function TabStack({
   hideHeader,
   transparentHeader,
   tone,
+  scrollEdge,
 }: {
+  /** iOS 26+: the soft scroll edge under the status bar and header buttons (Home: content no longer runs bare under them) */
+  scrollEdge?: 'soft' | 'hidden';
   screen: string;
   title: string;
   wordmark?: boolean;
@@ -97,7 +100,7 @@ export function TabStack({
         headerShadowVisible: false,
         headerShown: iosTransparent ? true : !compactChrome,
         animation: process.env.EXPO_OS === 'android' ? 'slide_from_right' : 'default',
-        ...(iosTransparent ? { scrollEdgeEffects: { top: 'hidden' as const } } : null),
+        ...(iosTransparent ? { scrollEdgeEffects: { top: scrollEdge ?? ('hidden' as const) } } : null),
         contentStyle: {
           // On iPhone Duo (iOS 27), UINavigationBar starts below the ~18pt top bezel safe area.
           // Matching contentStyle.backgroundColor to the orange header fills that top strip
