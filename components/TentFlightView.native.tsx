@@ -5,6 +5,7 @@ import { Image as ExpoImage } from 'expo-image';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
 import { airlineCode } from '../lib/aircraft';
 import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
 import { airportByCode, airportTimeZone } from '../lib/airports';
@@ -21,7 +22,6 @@ import { Text } from '../lib/TText';
 import type { TransportLeg } from '../lib/tripExport';
 import type { Hotel } from '../lib/types';
 import { useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
-import { AroundYouCard } from './AroundYouCard';
 import { placesAround, whereOnTrip, fmtKm, openDirections, type AroundPlace } from '../lib/aroundYou';
 
 /**
@@ -39,6 +39,96 @@ const CORAL_SOFT = '#FF8B5E';
 const AMBER = '#FFB547';
 const SUB = '#C9BFB3';
 const HIDDEN_KEY = 'stayodds_tent_flight_hidden_v1';
+const MAPTYPE_KEY = 'stayodds_tent_maptype_v1';
+
+/** Standard or Satellite, remembered (Apple HIG Maps: let people choose the map type with a control on the map). */
+function useMapType(): [boolean, () => void] {
+  const [sat, setSat] = useState(true);
+  useEffect(() => {
+    AsyncStorage.getItem(MAPTYPE_KEY).then((v) => v && setSat(v !== 'standard')).catch(() => undefined);
+  }, []);
+  return [
+    sat,
+    () => {
+      lightImpact();
+      setSat((v) => {
+        void AsyncStorage.setItem(MAPTYPE_KEY, v ? 'standard' : 'satellite').catch(() => undefined);
+        return !v;
+      });
+    },
+  ];
+}
+
+const appleProps = (sat: boolean) =>
+  ({ mapType: sat ? 'HYBRID' : 'STANDARD', elevation: 'REALISTIC', emphasis: sat ? 'AUTOMATIC' : 'MUTED', pointsOfInterest: { excluding: ['HOTEL'] } }) as never;
+const googleProps = (sat: boolean) => ({ mapType: sat ? 'HYBRID' : 'NORMAL' }) as never;
+
+/** The map-type control, top right on the map like Apple Maps' own. */
+function MapTypeButton({ sat, onToggle, top, right }: { sat: boolean; onToggle: () => void; top: number; right: number }) {
+  return (
+    <Pressable
+      onPress={onToggle}
+      accessibilityRole="button"
+      accessibilityLabel={sat ? 'Show the standard map' : 'Show the satellite map'}
+      hitSlop={8}
+      style={{ position: 'absolute', top, right, width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(11,10,9,0.78)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' }}
+    >
+      <Ionicons name={sat ? 'map-outline' : 'globe-outline'} size={20} color="#FFFFFF" />
+    </Pressable>
+  );
+}
+
+/** Opens the hotel page: the tent board steps aside for this session so the page is visible. */
+function openHotelPage(id: string, hide: () => void) {
+  lightImpact();
+  hide();
+  try {
+    router.push({ pathname: '/hotel/[id]', params: { id } } as never);
+  } catch {
+    // fine
+  }
+}
+
+/**
+ * The hotel after landing and at the hotel: photo, score, where it is, and (from the airport) how far and a rough
+ * drive time, with directions and the full hotel page one tap away.
+ */
+function HotelPanel({ hotel, score, from, onOpen }: { hotel: Hotel; score: number | null; from: { lat: number; lng: number; code: string } | null; onOpen: () => void }) {
+  const km = from ? distKm({ lat: from.lat, lng: from.lng }, { lat: hotel.lat, lng: hotel.lng }) * 1.25 : null;
+  // a rough road time: 25% more than the straight line, at about 60 km/h; always marked ≈
+  const mins = km != null ? Math.max(5, Math.round((km / 60) * 60 / 5) * 5) : null;
+  return (
+    <View style={{ flexDirection: 'row', gap: 12, marginTop: 12, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 18, padding: 10 }}>
+      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${hotel.name}. Open the hotel page`} style={{ width: 92, height: 92, borderRadius: 14, overflow: 'hidden', backgroundColor: '#2A221D' }}>
+        <ExpoImage source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+        {score != null ? (
+          <View style={{ position: 'absolute', left: 6, bottom: 6, backgroundColor: CORAL, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1 }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '900' }}>{`${score}%`}</Text>
+          </View>
+        ) : null}
+      </Pressable>
+      <View style={{ flex: 1, minWidth: 0, justifyContent: 'space-between' }}>
+        <View>
+          <Text style={{ color: SUB, fontSize: 10.5, fontWeight: '900', letterSpacing: 0.7 }}>{from ? 'YOUR HOTEL' : 'YOU ARE STAYING AT'}</Text>
+          <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '900' }} numberOfLines={1}>{hotel.name}</Text>
+          <Text style={{ color: SUB, fontSize: 12.5, fontWeight: '700' }} numberOfLines={1}>
+            {from && km != null && mins != null ? `From ${from.code}: ≈${fmtKm(km)} · ≈${mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins} min`} drive` : [hotel.location, hotel.country].filter(Boolean).join(', ')}
+          </Text>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
+          <Pressable onPress={() => { lightImpact(); openDirections({ lat: hotel.lat, lng: hotel.lng, name: hotel.name }); }} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: CORAL, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+            <Ionicons name="navigate" size={13} color="#FFFFFF" />
+            <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '900' }}>Directions</Text>
+          </Pressable>
+          <Pressable onPress={onOpen} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+            <Ionicons name="bed-outline" size={13} color="#FFFFFF" />
+            <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '900' }}>Hotel</Text>
+          </Pressable>
+        </View>
+      </View>
+    </View>
+  );
+}
 
 type Active = { leg: TransportLeg; tripId: string };
 
@@ -154,6 +244,7 @@ export default function TentFlightView() {
   if (!active) {
     return (
       <TentAroundBoard
+        onAside={() => setHidden(key)}
         onHide={() => {
           lightImpact();
           setHidden(key);
@@ -166,6 +257,7 @@ export default function TentFlightView() {
     <TentFlightBoard
       active={active}
       homeZone={homeZone}
+      onAside={() => setHidden(key)}
       onHide={() => {
         lightImpact();
         setHidden(key);
@@ -175,7 +267,7 @@ export default function TentFlightView() {
   );
 }
 
-function TentFlightBoard({ active, homeZone, onHide }: { active: Active; homeZone: string; onHide: () => void }) {
+function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active; homeZone: string; onHide: () => void; onAside: () => void }) {
   const { leg } = active;
   const { hotels, tripCollections } = useStayOdds();
   const insets = useSafeAreaInsets();
@@ -186,8 +278,9 @@ function TentFlightBoard({ active, homeZone, onHide }: { active: Active; homeZon
     return () => clearInterval(id);
   }, []);
 
+  const [sat, toggleSat] = useMapType();
   const planned = useMemo(() => legTimes(leg, homeZone), [leg, homeZone]);
-  const live = useLiveFlight(leg.carrier, leg.date, planned.depart);
+  const live = useLiveFlight(leg.carrier, leg.date, planned.depart, planned.arrive);
   const lt = applyLiveTimes(planned, live);
   const from = airportByCode(leg.fromCode);
   const to = airportByCode(leg.toCode);
@@ -284,8 +377,8 @@ function TentFlightBoard({ active, homeZone, onHide }: { active: Active; homeZon
   const tiles = (
     stage === 'landed'
       ? [
-          live?.arrive.terminal ? { k: 'ARRIVES', v: `T${live.arrive.terminal}` } : null,
-          live?.arrive.baggage ? { k: 'BELT', v: live.arrive.baggage } : null,
+          { k: 'BAGGAGE BELT', v: live?.arrive.baggage || 'TBC' },
+          live?.arrive.terminal ? { k: 'ARRIVED AT', v: `Terminal ${live.arrive.terminal}` } : null,
         ]
       : stage === 'before'
         ? [
@@ -324,7 +417,7 @@ function TentFlightBoard({ active, homeZone, onHide }: { active: Active; homeZon
                 ...(aheadLine.length >= 2 ? [{ id: 'tent:ahead', coordinates: aheadLine, color: 'rgba(255,255,255,0.75)', width: 3, contourStyle: 'GEODESIC' as never }] : []),
                 ...(flownLine.length >= 2 ? [{ id: 'tent:flown', coordinates: flownLine, color: CORAL, width: 5, contourStyle: 'GEODESIC' as never }] : []),
               ]}
-              properties={{ mapType: 'HYBRID' as never, elevation: 'REALISTIC' as never, emphasis: 'AUTOMATIC' as never } as never}
+              properties={appleProps(sat)}
               uiSettings={{ compassEnabled: false, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false } as never}
             />
           ) : (
@@ -333,7 +426,7 @@ function TentFlightBoard({ active, homeZone, onHide }: { active: Active; homeZon
               style={StyleSheet.absoluteFill}
               cameraPosition={firstCam.current}
               colorScheme={'DARK' as never}
-              properties={{ mapType: 'HYBRID' as never } as never}
+              properties={googleProps(sat)}
               markers={[
                 ...(from && pills['tent:from'] ? [{ id: 'tent:from', coordinates: { latitude: from.lat, longitude: from.lng }, icon: pills['tent:from'].ref, anchor: { x: 0.5, y: 0.5 } }] : []),
                 ...(to && pills['tent:to'] ? [{ id: 'tent:to', coordinates: { latitude: to.lat, longitude: to.lng }, icon: pills['tent:to'].ref, anchor: { x: 0.5, y: 0.5 } }] : []),
@@ -350,6 +443,7 @@ function TentFlightBoard({ active, homeZone, onHide }: { active: Active; homeZon
         ) : null}
       </View>
 
+      <MapTypeButton sat={sat} onToggle={toggleSat} top={insets.top + 12} right={insets.right + 12} />
       {/* the board, StayOdds-dark like the Live Activity: bottom on a tall screen, the side on a wide one */}
       <View
         style={[
@@ -433,22 +527,22 @@ function TentFlightBoard({ active, homeZone, onHide }: { active: Active; homeZon
           </View>
         ) : null}
 
-        {stage === 'landed' ? (
-          <View style={{ marginTop: 12, marginBottom: -12 }}>
-            <AroundYouCard trips={tripCollections} hotels={hotels} dark height={wide ? 120 : 140} />
-          </View>
-        ) : null}
         {stay ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 }}>
-            <View style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 2.5, borderColor: CORAL, padding: 2 }}>
-              <ExpoImage source={resolveHotelPhotoSource(stay.id, stay.thumbnail)} style={{ flex: 1, borderRadius: 20 }} contentFit="cover" cachePolicy="memory-disk" />
+          stage === 'landed' ? (
+            // landed: the journey to the hotel and the hotel itself (Oliver 11 Dec)
+            <HotelPanel hotel={stay} score={score} from={to ? { lat: to.lat, lng: to.lng, code: leg.toCode || '' } : null} onOpen={() => openHotelPage(stay.id, onAside)} />
+          ) : (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 }}>
+              <View style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 2.5, borderColor: CORAL, padding: 2 }}>
+                <ExpoImage source={resolveHotelPhotoSource(stay.id, stay.thumbnail)} style={{ flex: 1, borderRadius: 20 }} contentFit="cover" cachePolicy="memory-disk" />
+              </View>
+              <Text style={{ flex: 1 }} numberOfLines={1}>
+                <Text style={{ color: SUB, fontSize: 12, fontWeight: '800' }}>Staying at </Text>
+                <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>{stay.name}</Text>
+                {score != null ? <Text style={{ color: CORAL_SOFT, fontSize: 14, fontWeight: '900' }}>{`  ${score}%`}</Text> : null}
+              </Text>
             </View>
-            <Text style={{ flex: 1 }} numberOfLines={1}>
-              <Text style={{ color: SUB, fontSize: 12, fontWeight: '800' }}>{stage === 'landed' ? 'Next: ' : 'Staying at '}</Text>
-              <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>{stay.name}</Text>
-              {score != null ? <Text style={{ color: CORAL_SOFT, fontSize: 14, fontWeight: '900' }}>{`  ${score}%`}</Text> : null}
-            </Text>
-          </View>
+          )
         ) : null}
       </View>
       {pillFactory}
@@ -473,10 +567,11 @@ const styles = StyleSheet.create({
  * screen shows where you are on the map, with the places around you pinned and as photo cards to tap for directions.
  * Nothing shows when you're not near a trip hotel.
  */
-function TentAroundBoard({ onHide }: { onHide: () => void }) {
+function TentAroundBoard({ onHide, onAside }: { onHide: () => void; onAside: () => void }) {
   const { hotels, tripCollections } = useStayOdds();
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
+  const [sat, toggleSat] = useMapType();
   const [data, setData] = useState<{ here: { lat: number; lng: number }; stay: Hotel; list: AroundPlace[] } | null>(null);
   const tripKey = tripCollections.map((t) => t.id + t.hotelIds.join(',')).join('|');
   useEffect(() => {
@@ -515,7 +610,7 @@ function TentAroundBoard({ onHide }: { onHide: () => void }) {
               ...list.map((p, i) => ({ id: `around:${p.id}`, coordinates: { latitude: p.lat, longitude: p.lng }, text: String(i + 1), backgroundColor: CORAL, textColor: '#FFFFFF' })),
               ...(logo ? [{ id: `logo:${stay.id}`, coordinates: { latitude: stay.lat, longitude: stay.lng }, text: '', icon: logo.ref, anchor: logo.anchor }] : []),
             ] as never}
-            properties={{ mapType: 'HYBRID' as never, elevation: 'REALISTIC' as never, pointsOfInterest: { excluding: ['HOTEL'] } } as never}
+            properties={appleProps(sat)}
             uiSettings={{ compassEnabled: false, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false } as never}
             {...({ onAnnotationClick: (a: { id?: string }) => { const p = list.find((x) => `around:${x.id}` === a?.id); if (p) openDirections(p); } } as object)}
           />
@@ -524,7 +619,7 @@ function TentAroundBoard({ onHide }: { onHide: () => void }) {
             style={StyleSheet.absoluteFill}
             cameraPosition={cam}
             colorScheme={'DARK' as never}
-            properties={{ mapType: 'HYBRID' as never } as never}
+            properties={googleProps(sat)}
             markers={[
               ...list.filter((p) => pills[`around:${p.id}`]).map((p) => ({ id: `around:${p.id}`, coordinates: { latitude: p.lat, longitude: p.lng }, icon: pills[`around:${p.id}`].ref, anchor: { x: 0.5, y: 0.5 }, title: p.name })),
               ...(logo ? [{ id: `logo:${stay.id}`, coordinates: { latitude: stay.lat, longitude: stay.lng }, icon: logo.ref, anchor: logo.anchor }] : []),
@@ -533,6 +628,7 @@ function TentAroundBoard({ onHide }: { onHide: () => void }) {
           />
         )}
       </View>
+      <MapTypeButton sat={sat} onToggle={toggleSat} top={insets.top + 12} right={insets.right + 12} />
       <View style={[styles.panel, { left: 12 + insets.left, right: 12 + insets.right, bottom: insets.bottom + 12, paddingBottom: 6 }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 }}>
           <View style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: CORAL, padding: 2 }}>
@@ -544,6 +640,10 @@ function TentAroundBoard({ onHide }: { onHide: () => void }) {
           <Pressable onPress={onHide} hitSlop={10} accessibilityRole="button" accessibilityLabel="Hide for today">
             <Ionicons name="close-circle" size={24} color="rgba(255,255,255,0.55)" />
           </Pressable>
+        </View>
+        {/* the hotel stays on hand while you explore (Oliver 11 Dec) */}
+        <View style={{ marginTop: -12, marginBottom: 10 }}>
+          <HotelPanel hotel={stay} score={computeStayOdds(stay).greatStayOdds} from={null} onOpen={() => openHotelPage(stay.id, onAside)} />
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingBottom: 8 }}>
           {list.map((p, i) => (

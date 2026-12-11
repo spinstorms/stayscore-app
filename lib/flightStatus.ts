@@ -23,7 +23,7 @@ export interface LiveFlight {
   arrive: { terminal: string | null; gate: string | null; baggage: string | null; delay: number | null; scheduled: string | null; estimated: string | null };
 }
 
-type Entry = { at: number; window: 'A' | 'B' | 'C' | 'D'; data: LiveFlight | null };
+type Entry = { at: number; window: 'A' | 'B' | 'C' | 'D' | 'E'; data: LiveFlight | null };
 let mem: Record<string, Entry> | null = null;
 const inflight: Record<string, Promise<LiveFlight | null>> = {};
 
@@ -62,11 +62,11 @@ function withDelayTimes(l: LiveFlight | null): LiveFlight | null {
   return { ...l, depart: fix(l.depart), arrive: fix(l.arrive) };
 }
 
-export async function fetchLiveFlight(carrier: string | undefined, date: string | undefined, depart: Date | undefined): Promise<LiveFlight | null> {
-  return withDelayTimes(await fetchLiveFlightRaw(carrier, date, depart));
+export async function fetchLiveFlight(carrier: string | undefined, date: string | undefined, depart: Date | undefined, arrive?: Date): Promise<LiveFlight | null> {
+  return withDelayTimes(await fetchLiveFlightRaw(carrier, date, depart, arrive));
 }
 
-async function fetchLiveFlightRaw(carrier: string | undefined, date: string | undefined, depart: Date | undefined): Promise<LiveFlight | null> {
+async function fetchLiveFlightRaw(carrier: string | undefined, date: string | undefined, depart: Date | undefined, arrive?: Date): Promise<LiveFlight | null> {
   const flight = normaliseFlightNumber(carrier);
   if (!flight || !date || !depart) return null;
   // the example trip's demo flights never use a live lookup (those are kept for real trips)
@@ -78,15 +78,19 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
   // Four looks per flight, matching the server (Oliver 11 Dec): A 8 h-2 h, B 2 h-60 min, C last 60 min (the gate),
   // D 15-90 min after the timetable departure (took off, new landing time). Outside those, keep the last answer.
   const MIN = 60_000;
-  if (toGo <= -90 * MIN || (toGo <= 0 && toGo > -15 * MIN)) return cache[key]?.data ?? null;
-  const window: Entry['window'] = toGo > 2 * HOUR ? 'A' : toGo > 60 * MIN ? 'B' : toGo > 0 ? 'C' : 'D';
-  const order = { A: 0, B: 1, C: 2, D: 3 } as const;
+  // E (Oliver 11 Dec): from 10 min before landing to an hour after, for the baggage belt and arrival terminal.
+  // Only callers that know the landing time ask for it (the tent board and the Home card).
+  const toLand = arrive ? arrive.getTime() - Date.now() : null;
+  const inE = toLand != null && toLand <= 10 * MIN && toLand > -60 * MIN;
+  if (!inE && (toGo <= -90 * MIN || (toGo <= 0 && toGo > -15 * MIN))) return cache[key]?.data ?? null;
+  const window: Entry['window'] = inE ? 'E' : toGo > 2 * HOUR ? 'A' : toGo > 60 * MIN ? 'B' : toGo > 0 ? 'C' : 'D';
+  const order = { A: 0, B: 1, C: 2, D: 3, E: 4 } as const;
   const hit = cache[key];
   if (hit && order[hit.window] >= order[window]) return hit.data;
   if (key in inflight) return inflight[key];
   inflight[key] = (async () => {
     try {
-      const u = `${URL_BASE}?flight=${flight}&date=${date}&departUtc=${encodeURIComponent(depart.toISOString())}`;
+      const u = `${URL_BASE}?flight=${flight}&date=${date}&departUtc=${encodeURIComponent(depart.toISOString())}${arrive ? `&arriveUtc=${encodeURIComponent(arrive.toISOString())}` : ''}`;
       const r = await fetch(u, AUTH);
       const j = r.ok ? await r.json() : null;
       const data: LiveFlight | null = j?.status === 'live' ? j : null;
@@ -105,12 +109,13 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
   return inflight[key];
 }
 
-export function useLiveFlight(carrier?: string, date?: string, depart?: Date): LiveFlight | null {
+export function useLiveFlight(carrier?: string, date?: string, depart?: Date, arrive?: Date): LiveFlight | null {
   const [live, setLive] = useState<LiveFlight | null>(null);
   const t = depart?.getTime();
+  const ta = arrive?.getTime();
   useEffect(() => {
     let on = true;
-    const run = () => fetchLiveFlight(carrier, date, t ? new Date(t) : undefined).then((d) => on && setLive(d));
+    const run = () => fetchLiveFlight(carrier, date, t ? new Date(t) : undefined, ta ? new Date(ta) : undefined).then((d) => on && setLive(d));
     run();
     // re-check every 20 min while the screen is open (the cache means this only calls out when a window opens)
     const id = setInterval(run, 20 * 60_000);
@@ -118,7 +123,7 @@ export function useLiveFlight(carrier?: string, date?: string, depart?: Date): L
       on = false;
       clearInterval(id);
     };
-  }, [carrier, date, t]);
+  }, [carrier, date, t, ta]);
   return live;
 }
 
