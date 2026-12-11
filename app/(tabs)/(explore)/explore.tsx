@@ -1,7 +1,7 @@
 import { fmtNum } from '../../../lib/format';
 import { fuzzyMatch } from '../../../lib/fuzzy';
 import { countryFilter } from '../../../lib/countrySearch';
-import { pickRoadPhoto } from '../../../lib/roadPhotos';
+import { pickRoadPhoto, ROAD_PHOTOS } from '../../../lib/roadPhotos';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -279,7 +279,9 @@ export function StayOddsHomeScreen() {
     const t = setTimeout(() => {
       if (search.trim() && filtered.length) {
         try {
-          listRef.current?.scrollToIndex({ index: 0, animated: false, viewPosition: 0 });
+          // iPhone: the list runs under the see-through navigation bar, so stop below it (the first result's name
+          // was hidden under the bar after Return, QA 12 Dec 2026)
+          listRef.current?.scrollToIndex({ index: 0, animated: false, viewPosition: 0, viewOffset: IOS ? insets.top + 58 : 8 });
         } catch {
           listRef.current?.scrollToOffset({ offset: 0, animated: false });
         }
@@ -986,8 +988,8 @@ export function StayOddsHomeScreen() {
             hotels.find((h) => h.region === regionMatch && h.thumbnail && /^https?:\/\//i.test(h.thumbnail))?.thumbnail;
           const pickAwardThumb = () =>
             hotels.find((h) => (h.officialAwards?.length ?? 0) > 0 && h.thumbnail && /^https?:\/\//i.test(h.thumbnail))?.thumbnail;
-          const pickTopThumb = () =>
-            hotels.find((h) => h.visitedByUs && h.thumbnail && /^https?:\/\//i.test(h.thumbnail))?.thumbnail;
+          const pickTopThumb = (nth = 0) =>
+            hotels.filter((h) => h.visitedByUs && h.thumbnail && /^https?:\/\//i.test(h.thumbnail))[nth]?.thumbnail;
 
           type StoryBubble = {
             key: string;
@@ -1015,6 +1017,8 @@ export function StayOddsHomeScreen() {
             {
               key: 'story-filmed',
               label: t('Filmed'),
+              // one of the hotels we filmed (it shared the Maldives bubble's photo before, QA 12 Dec 2026)
+              uri: pickTopThumb(),
               localSrc: require('../../../assets/images/hero/thumb-maldives.jpg'),
               active: scope === 'visited',
               ringHot: true,
@@ -1074,7 +1078,7 @@ export function StayOddsHomeScreen() {
             {
               key: 'story-insights',
               label: t('Insights'),
-              uri: pickTopThumb(),
+              uri: pickTopThumb(1),
               localSrc: require('../../../assets/images/hero/thumb-bali.jpg'),
               active: false,
               ringHot: true,
@@ -1148,11 +1152,65 @@ export function StayOddsHomeScreen() {
             });
           }
 
+          // Never the same photo twice in the ring (QA 12 Dec 2026: Filmed and Maldives, Road trip and Americas shared
+          // one). Each bubble keeps its own photo when it's free, else takes the next unused photo from its own pool
+          // (another hotel in that region or collection, another famous road, another of our bundled beach photos).
+          {
+            const httpThumbs = (pred: (h: (typeof hotels)[number]) => boolean) =>
+              hotels.filter((h) => pred(h) && h.thumbnail && /^https?:\/\//i.test(h.thumbnail)).slice(0, 40).map((h) => h.thumbnail as string);
+            const heroThumbs: number[] = [
+              require('../../../assets/images/hero/thumb-seychelles.jpg'),
+              require('../../../assets/images/hero/thumb-bora-bora.jpg'),
+              require('../../../assets/images/hero/thumb-bali.jpg'),
+              require('../../../assets/images/hero/thumb-maldives.jpg'),
+            ];
+            const byIdD = new Map(hotels.map((h) => [h.id, h]));
+            const poolFor = (b: StoryBubble): (string | number)[] => {
+              if (b.key === 'story-filmed' || b.key === 'story-insights') return httpThumbs((h) => !!h.visitedByUs);
+              if (b.key === 'story-awards') return httpThumbs((h) => (h.officialAwards?.length ?? 0) > 0);
+              if (b.key === 'story-maldives') return httpThumbs((h) => h.region === 'Maldives & Indian Ocean');
+              if (b.key === 'story-asia') return httpThumbs((h) => h.region === 'Asia');
+              if (b.key === 'story-europe') return httpThumbs((h) => h.region === 'Europe');
+              if (b.key === 'story-road-trip') return ROAD_PHOTOS.map((r) => r.thumb);
+              if (b.key.startsWith('story-reg-')) {
+                const r = b.key.slice('story-reg-'.length);
+                return httpThumbs((h) => h.region === r);
+              }
+              if (b.key.startsWith('story-col-')) {
+                const c = collections.find((x) => `story-col-${x.slug}` === b.key);
+                return (c?.ids || [])
+                  .map((id) => byIdD.get(id))
+                  .map((h) => (h ? resolveHotelPhotoSource(h.id, h.thumbnail) : undefined))
+                  .map((src) => (typeof src === 'number' ? src : src && typeof src === 'object' && 'uri' in src ? (src as { uri?: string }).uri : undefined))
+                  .filter((x): x is string | number => x != null);
+              }
+              return [];
+            };
+            const keyOf = (x: string | number) => (typeof x === 'number' ? `n${x}` : `u${x}`);
+            const used = new Set<string>();
+            for (const b of storyBubbles) {
+              const own = b.uri ?? b.localSrc;
+              if (own != null && !used.has(keyOf(own))) {
+                used.add(keyOf(own));
+                continue;
+              }
+              const alt = [...poolFor(b), ...heroThumbs].find((x) => !used.has(keyOf(x)));
+              if (alt == null) continue;
+              used.add(keyOf(alt));
+              if (typeof alt === 'number') {
+                b.uri = undefined;
+                b.localSrc = alt;
+              } else {
+                b.uri = alt;
+              }
+            }
+          }
+
           return (
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 12, paddingTop: 2, paddingBottom: 2, paddingRight: 6 }}
+              contentContainerStyle={{ gap: 8, paddingTop: 2, paddingBottom: 2, paddingRight: 6, alignItems: 'flex-start' }}
             >
               {storyBubbles.map((b) => {
                 const imgSource = b.uri ? { uri: b.uri } : b.localSrc!;
@@ -1165,7 +1223,7 @@ export function StayOddsHomeScreen() {
                   <Pressable accessibilityRole="button"
                     key={b.key}
                     onPress={b.onPress}
-                    style={{ alignItems: 'center', width: 64 }}
+                    style={{ alignItems: 'center', width: 70 }}
                   >
                     <View
                       style={{
@@ -1215,11 +1273,15 @@ export function StayOddsHomeScreen() {
                       style={{
                         marginTop: 5,
                         fontSize: 11,
+                        lineHeight: 13,
                         fontWeight: b.active ? '800' : '600',
                         color: b.active ? '#FF8C5A' : 'rgba(255,255,255,0.88)',
                         textAlign: 'center',
                       }}
-                      numberOfLines={1}
+                      // two lines for "Overwater villas", "Safari lodges" (they were cut to "Overwate…", QA 12 Dec 2026)
+                      numberOfLines={2}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.85}
                     >
                       {b.label}
                     </Text>
