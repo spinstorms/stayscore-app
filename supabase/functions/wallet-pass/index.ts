@@ -17,7 +17,7 @@
 import forge from 'npm:node-forge@1.4.4';
 import * as fflate from 'npm:fflate@0.8.4';
 import jpeg from 'npm:jpeg-js@0.4.4';
-import { createPassKit, createSigner, normaliseInput, DEFAULTS } from './passkit.js';
+import { createPassKit, createSigner, normaliseFlight, normaliseInput, normaliseStatusCard, DEFAULTS } from './passkit.js';
 
 const kit = createPassKit({ forge, fflate, jpeg });
 
@@ -139,21 +139,56 @@ Deno.serve(async (req) => {
   } catch {
     return json(400, { error: 'Send the stay as JSON.' });
   }
-  const parsed = normaliseInput(body);
-  if (!parsed.ok) return json(400, { error: parsed.error });
-  const stay = parsed.stay;
-
   const s = getSigner();
   if (!s) {
     console.error('wallet-pass signer:', signerError);
     return json(503, { error: 'Wallet passes are not set up yet.' });
   }
+  const ids = {
+    passTypeIdentifier: Deno.env.get('WALLET_PASS_TYPE_ID') || s.passTypeIdentifier || DEFAULTS.passTypeIdentifier,
+    teamIdentifier: Deno.env.get('WALLET_TEAM_ID') || s.teamIdentifier || DEFAULTS.teamIdentifier,
+  };
+  const wantsJson = /application\/json/i.test(req.headers.get('accept') || '');
+  const reply = (out) =>
+    wantsJson
+      ? json(200, { pass: u8ToB64(out.pkpass), serial: out.serialNumber })
+      : new Response(out.pkpass, {
+          status: 200,
+          headers: { ...CORS, 'Content-Type': 'application/vnd.apple.pkpass', 'Content-Disposition': `attachment; filename="${out.serialNumber}.pkpass"`, 'Cache-Control': 'no-store' },
+        });
+  // 1.3.7+: the traveller's own airline status card, and a flight's details (never a boarding pass)
+  if (body?.kind === 'status' || body?.kind === 'flight') {
+    const parsedX = body.kind === 'status' ? normaliseStatusCard(body) : normaliseFlight(body);
+    if (!parsedX.ok) return json(400, { error: parsedX.error });
+    const item = parsedX.card || parsedX.flight;
+    const logo = item.logoPng ? b64ToU8(item.logoPng) : null;
+    try {
+      const out = body.kind === 'status'
+        ? await kit.buildStatusCard(item, { signer: s, logoBytes: logo && isPngOrJpeg(logo) ? logo : null, ...ids })
+        : await kit.buildFlight(item, { signer: s, logoBytes: logo && isPngOrJpeg(logo) ? logo : null, ...ids });
+      return reply(out);
+    } catch (e) {
+      console.error('wallet-pass build failed:', String(e?.message || e).slice(0, 300));
+      return json(500, { error: "Couldn't make the pass just now." });
+    }
+  }
 
-  const [photoBytes, logoFromSite] = await Promise.all([
-    fetchPhoto(stay.photoUrls),
-    stay.logoPng ? Promise.resolve(null) : stay.logoPath ? fetchImage(`https://stayodds.com${stay.logoPath}`) : Promise.resolve(null),
-  ]);
-  const logoBytes = stay.logoPng ? b64ToU8(stay.logoPng) : logoFromSite;
+  const parsed = normaliseInput(body);
+  if (!parsed.ok) return json(400, { error: parsed.error });
+  const stay = parsed.stay;
+
+  // the logo at the top of the pass: the app's own PNG, else the first of the hotel's or brand's logos on stayodds.com
+  // that can be read; the StayOdds mark only when none can
+  const fetchLogo = async () => {
+    const own = stay.logoPng ? b64ToU8(stay.logoPng) : null;
+    if (own && isPngOrJpeg(own)) return own;
+    for (const pth of stay.logoPaths || []) {
+      const b = await fetchImage(`https://stayodds.com${pth}`);
+      if (b && isPngOrJpeg(b)) return b;
+    }
+    return null;
+  };
+  const [photoBytes, logoBytes] = await Promise.all([fetchPhoto(stay.photoUrls), fetchLogo()]);
 
   try {
     const out = await kit.build(stay, {

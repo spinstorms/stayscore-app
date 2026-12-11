@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createPassKit, createSigner, normaliseInput } from './passkit.js';
+import { createPassKit, createSigner, normaliseFlight, normaliseInput, normaliseStatusCard } from './passkit.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', '..');
@@ -218,6 +218,46 @@ await run('photo-and-hotel-logo', base, { photoBytes, logoBytes });
 await run('photo-no-logo', { ...base, bookingRef: '', roomType: '', price: '', bookedVia: '', hotelPhone: '' }, { photoBytes, logoBytes: null });
 await run('peach-no-photo', { ...base, stayOdds: null, hotelId: '', guests: '' }, { photoBytes: null, logoBytes: null });
 await run('dark-photo', { ...base, theme: 'dark' }, { photoBytes, logoBytes });
+
+// the traveller's status in the hotel's programme, and the points estimate
+{
+  const pass = await run('status-and-points', { ...base, programme: 'Marriott Bonvoy', programmeShort: 'BONVOY', programmeSite: 'https://www.marriott.com/', loyaltyTier: 'Titanium Elite', loyaltyTierShort: 'Titanium', loyaltyNumber: '123456789', pointsEstimate: 23400, pointsName: 'Bonvoy points' }, { photoBytes, logoBytes });
+  check(pass.eventTicket.headerFields[0]?.value === 'Titanium' && pass.eventTicket.headerFields.length === 2, 'status in the header next to the score');
+  const keys = pass.eventTicket.backFields.map((f) => f.key);
+  check(['loyalty', 'points', 'pointsPrice'].every((k) => keys.includes(k)), 'status, points estimate and points price note on the back');
+}
+
+// airline status card and flight details
+async function runOther(name, built) {
+  const unz = fflate.unzipSync(built.pkpass);
+  const dir = join(out, name);
+  mkdirSync(dir, { recursive: true });
+  for (const [k, v] of Object.entries(unz)) writeFileSync(join(dir, k), v);
+  writeFileSync(join(out, `${name}.pkpass`), built.pkpass);
+  const pass = JSON.parse(Buffer.from(unz['pass.json']).toString('utf8'));
+  check(REQUIRED.every((k) => pass[k] !== undefined && pass[k] !== ''), `${name}: pass.json has the required keys`);
+  check(!pass.boardingPass && !pass.barcodes, `${name}: no boarding pass style and no barcode`);
+  if (hasOpenssl) {
+    let ok = false;
+    try {
+      execFileSync('openssl', ['cms', '-verify', '-binary', '-inform', 'DER', '-in', join(dir, 'signature'), '-content', join(dir, 'manifest.json'), '-CAfile', join(out, 'test-ca.pem'), '-purpose', 'any', '-out', join(dir, 'verified.out')], { stdio: 'pipe' });
+      ok = true;
+    } catch {}
+    check(ok, `${name}: signature verifies`);
+  }
+  return pass;
+}
+const airlineLogo = existsSync(join(root, 'assets/airline-logos/RJ.png')) ? readFileSync(join(root, 'assets/airline-logos/RJ.png')) : null;
+const card = normaliseStatusCard({ airline: 'RJ', airlineName: 'Royal Jordanian', programme: 'Royal Club', tier: 'Gold Sparrow', number: 'RJ1234567', alliance: 'oneworld', allianceTier: 'Sapphire' });
+check(card.ok, 'status card input accepted');
+const cardPass = await runOther('status-card', await kit.buildStatusCard(card.card, { signer, logoBytes: airlineLogo }));
+check(Boolean(cardPass.storeCard) && /Not issued by Royal Jordanian/.test(JSON.stringify(cardPass.storeCard.backFields)), 'status card: storeCard, says it is not issued by the airline');
+check(cardPass.backgroundColor === 'rgb(201, 162, 66)', `status card: gold card for a gold tier (${cardPass.backgroundColor})`);
+const fl = normaliseFlight({ flightNumber: 'RJ 111', airline: 'RJ', airlineName: 'Royal Jordanian', date: '2027-03-10', departTime: '15:45', arriveTime: '19:30', from: 'LHR', to: 'AMM', fromName: 'London Heathrow', toName: 'Amman', fromZone: 'Europe/London', toZone: 'Asia/Amman', fromLat: 51.47, fromLng: -0.4543, terminal: '3', seat: '2A', programme: 'Royal Club', tier: 'Gold Sparrow' });
+check(fl.ok, 'flight input accepted');
+const flPass = await runOther('flight', await kit.buildFlight(fl.flight, { signer, logoBytes: airlineLogo }));
+check(flPass.relevantDate === '2027-03-10T15:45:00+00:00' && flPass.locations?.length === 1, `flight: relevant at departure (${flPass.relevantDate}) near the airport`);
+check(/NOT A BOARDING PASS/.test(JSON.stringify(flPass.eventTicket.backFields)), 'flight: back says it is not a boarding pass');
 
 console.log(failures ? `\n${failures} check(s) FAILED` : '\nall checks passed');
 console.log(`passes and their unpacked files: ${out}`);
