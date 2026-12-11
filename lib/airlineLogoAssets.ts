@@ -106,7 +106,7 @@ export const AIRLINE_LOGO_ASSETS: Record<string, { src: number; ratio: number }>
   'EC': { src: require('../assets/airline-logos/EC.png'), ratio: 4.459 },
   'ED': { src: require('../assets/airline-logos/ED.png'), ratio: 3.474 },
   'EI': { src: require('../assets/airline-logos/EI.png'), ratio: 5.290 },
-  'EK': { src: require('../assets/airline-logos/EK.png'), ratio: 0.943 },
+  'EK': { src: require('../assets/airline-logos/EK.png'), ratio: 3.417 },
   'EN': { src: require('../assets/airline-logos/EN.png'), ratio: 5.356 },
   'ET': { src: require('../assets/airline-logos/ET.png'), ratio: 2.409 },
   'EW': { src: require('../assets/airline-logos/EW.png'), ratio: 3.837 },
