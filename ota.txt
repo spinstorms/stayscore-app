@@ -425,3 +425,4 @@ Around you board: actions back down the side as big labelled buttons, sized to t
 Fold: half-open needs a real fold (150 degrees or less), with a band and 0.4 s settle, so a slight fold no longer flashes the journal or boards
 Around your hotel: wider search in the countryside, retry when the places service is busy, panel hugs its list and folds the stays drawer on the open Duo; packing grid in the Duo pane
 Road trip pictures are famous roads now (Route 66, Trollstigen, Great Ocean Road and nine more, rotating daily, the searched or local country first) in the Explore stories ring and the planner hero, with the road name and photo credit
+VIP perks: 6 more Maldives resorts bookable through WhataHotel!
