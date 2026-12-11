@@ -209,21 +209,14 @@ const fmtDist = (km: number) => {
  * along the cruise and down to the bottom-right, bright where you've been and dimmer ahead, with a small plane marker
  * riding on it. Drawn with overlapping rotated segments (there's no SVG in the app).
  */
-/**
- * A smooth fade from clear to black, built from fine non-overlapping slices (no gradient package in the build). Ten
- * stacked see-through strips showed as stripes (Oliver 11 Dec: "the gradient is all messed up"); 48 slices with an
- * eased alpha can't be seen as steps.
- */
+/** A smooth fade from clear to black above the bottom strip (and the Around you panel). */
 function Fade({ height, to = 1, color = '5,5,6' }: { height: number; to?: number; color?: string }) {
-  const n = 48;
-  const ease = (x: number) => x * x * (3 - 2 * x);
-  return (
-    <View pointerEvents="none" style={{ height }}>
-      {Array.from({ length: n }, (_, i) => (
-        <View key={i} style={{ height: height / n + 0.5, marginBottom: -0.5, backgroundColor: `rgba(${color},${(ease((i + 0.5) / n) * to).toFixed(3)})` }} />
-      ))}
-    </View>
-  );
+  // one real gradient drawn by React Native (0.88 has CSS gradients built in): no slices, so no visible steps.
+  // Eased stops so the map melts into black rather than fading at an even rate (Oliver 11 Dec: "20 or 30 lines")
+  const stops = [0, 0.2, 0.4, 0.6, 0.8, 1]
+    .map((x) => `rgba(${color},${(x * x * (3 - 2 * x) * to).toFixed(3)}) ${Math.round(x * 100)}%`)
+    .join(', ');
+  return <View pointerEvents="none" style={{ height, experimental_backgroundImage: `linear-gradient(to bottom, ${stops})` } as never} />;
 }
 
 function ProfileCurve({ progress, stage, h }: { progress: number; stage: 'before' | 'air' | 'landed'; h: number }) {
@@ -676,8 +669,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
           right at the bottom"): codes, times and the time left on one row, a slim flight line under them, the facts
           last. A smooth fade above it into solid black, so nothing on the map shows behind the text. */}
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 4, paddingBottom: insets.bottom + (short ? 8 : 14) }} pointerEvents="box-none">
-        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -70 }}>
-          <Fade height={74} />
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -110 }}>
+          <Fade height={114} />
         </View>
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 4, bottom: 0, backgroundColor: 'rgb(5,5,6)' }} />
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: sidePad }} pointerEvents="none">
