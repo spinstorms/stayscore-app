@@ -2385,7 +2385,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             rightInset={railInsets.right}
             flipClockTop={clockStrip && topStackBottom ? topStackBottom + 6 : topStackY + 56}
             flipClockStrip={clockStrip}
-            coverTop={hasTopMap && !twoCol && !sidePanelW && topStackBottom ? topStackBottom + (clockStrip ? 6 + 66 : 0) + 8 : 0}
+            // the search bar and trip pills float over the map in every layout (wide and folded landscape too), so the
+            // pins always keep clear of them (Oliver 11 Dec: the EDITION pin was under the bar on the folded Duo)
+            coverTop={hasTopMap && topStackBottom ? topStackBottom + (clockStrip ? 6 + 66 : 0) + 8 : 0}
             coverBottom={hasTopMap && !twoCol && !sidePanelW && !tripGlance ? midH + sheetBottomGap + 8 : 0}
             searchPins={mapSearchResults}
             focusHotel={mapFocusHotel}

@@ -18,6 +18,7 @@ import type { Hotel, VideoItem } from '../lib/types';
 import { openExternalUrl } from '../lib/api';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import { applyLiveTimes, useLiveFlight } from '../lib/flightStatus';
+import { FlightShareCardModal } from './FlightShareCardModal';
 import { Tiles } from './FlipClock';
 import { NearbyTopCard } from './NearbyTopCard';
 import { BrandPlate } from './BrandPlate';
@@ -85,6 +86,42 @@ export function useTripList(hotels: Hotel[], trips: TripCollection[]): TripColle
 }
 
 /** Dark card: next flight's departure time, route and landing, then the trip it belongs to with its score. */
+/**
+ * "Share" on the Home flight cards: opens the same flight share card as the trip planner (Trip / Flight / Hotel
+ * designs). Oliver 11 Dec: the Home card had no share button.
+ */
+function ShareFlightChip({ leg, stayHotel, demo = false }: { leg: TransportLeg; stayHotel?: Hotel | null; demo?: boolean }) {
+  const homeZone = useHomeTimeZone();
+  const [open, setOpen] = useState(false);
+  const lt = legTimes(leg, homeZone);
+  const live = useLiveFlight(demo ? undefined : leg.carrier, leg.date, lt.depart ?? undefined, lt.arrive && !lt.estimated ? lt.arrive : undefined);
+  if (!leg.fromCode || !leg.toCode) return null;
+  return (
+    <>
+      <Pressable
+        onPress={() => {
+          lightImpact();
+          setOpen(true);
+        }}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={t('Share this flight')}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}
+      >
+        <Ionicons name="share-outline" size={14} color="#FFFFFF" />
+        <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '900' }}>{t('Share')}</Text>
+      </Pressable>
+      {open ? (
+        <FlightShareCardModal
+          visible
+          onClose={() => setOpen(false)}
+          info={{ lt: applyLiveTimes(lt, live), live, carrier: leg.carrier, date: leg.date, fromCode: leg.fromCode, toCode: leg.toCode, stayHotel }}
+        />
+      ) : null}
+    </>
+  );
+}
+
 export function NextFlightCard({ hotels, trips, onOpen, fill = false }: { hotels: Hotel[]; trips: TripCollection[]; onOpen: () => void; fill?: boolean }) {
   const next = useNextFlight(trips);
   const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
@@ -147,7 +184,8 @@ export function NextFlightCard({ hotels, trips, onOpen, fill = false }: { hotels
               <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800', flex: 1 }} numberOfLines={1}>
                 {trip.name}
               </Text>
-              {tripScore != null ? <Text style={{ color: '#FF8B5E', fontSize: 20, fontWeight: '900' }}>{tripScore}%</Text> : null}
+              {tripScore != null ? <Text style={{ color: '#FF8B5E', fontSize: 20, fontWeight: '900', marginRight: 10 }}>{tripScore}%</Text> : null}
+              <ShareFlightChip leg={next.leg} stayHotel={cover ?? null} demo={next.demo} />
             </View>
           ) : null}
         </>
@@ -840,12 +878,15 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
           ))}
         </View>
       ) : null}
-      {/* row 3: the trip and its score, like the hotel line under the island */}
-      <Text numberOfLines={2}>
-        <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>{trip.name}  </Text>
-        {tripScore != null ? <Text style={{ color: '#FF8B5E', fontSize: 14, fontWeight: '900' }}>{tripScore}%</Text> : null}
-        {tripScore != null ? <Text style={{ color: '#C9BFB3', fontSize: 11, fontWeight: '900', letterSpacing: 0.6 }}> STAYODDS</Text> : null}
-      </Text>
+      {/* row 3: the trip and its score, like the hotel line under the island, and Share (Oliver 11 Dec) */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Text numberOfLines={2} style={{ flex: 1 }}>
+          <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>{trip.name}  </Text>
+          {tripScore != null ? <Text style={{ color: '#FF8B5E', fontSize: 14, fontWeight: '900' }}>{tripScore}%</Text> : null}
+          {tripScore != null ? <Text style={{ color: '#C9BFB3', fontSize: 11, fontWeight: '900', letterSpacing: 0.6 }}> STAYODDS</Text> : null}
+        </Text>
+        <ShareFlightChip leg={leg} stayHotel={photo ?? null} demo={demo} />
+      </View>
     </Pressable>
   );
 }

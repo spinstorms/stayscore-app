@@ -381,3 +381,4 @@ Flight number example varies by airline
 2026-12-11T11:44:06Z After landing: once you've left the airport (GPS), the Lock Screen card hands over to your hotel's check-in card and the tent board moves on to the hotel straight away
 2026-12-11T11:45:25Z Resend: Flighty-style tent board and the airport-to-hotel handover (a type error stopped the last two)
 2026-12-11T12:05:41Z Around you board in the flight board's style (map full screen, hotel pill, glass controls, small place cards in a fade band); fewer non-sights (regions, malls); 'Flight board · Preview' on the Demo card and a plane button on the Around board replay your last flight, even with a trip on the go
+2026-12-11T13:44:35Z Home flight cards have a Share button (Trip / Flight / Hotel share card); trip map keeps hotel pins clear of the search bar in every layout, including one-hotel trips on the folded Duo in landscape

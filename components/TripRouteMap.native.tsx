@@ -278,13 +278,10 @@ export function TripRouteMap({
       };
     }
     const allPts = geoSearchPins.length ? geoSearchPins : geoStops;
-    if (allPts.length === 1 && !journeys.length) {
-      return {
-        coordinates: { latitude: allPts[0].lat, longitude: allPts[0].lng },
-        zoom: 11,
-      };
-    }
-    const base = cameraFor(bounds);
+    // one hotel: centred at street-ish zoom, but still moved clear of the search bar and pills above it (Oliver 11 Dec:
+    // The Reykjavik EDITION's logo pin sat under the search bar on the folded Duo in landscape)
+    const single = allPts.length === 1 && !journeys.length;
+    const base = single ? { coordinates: { latitude: allPts[0].lat, longitude: allPts[0].lng }, zoom: 11 } : cameraFor(bounds);
     if ((hotelCards || logoPins) && coverRight > 0 && mapSize.w > coverRight + 120) {
       // keep the stops in the open part of the map, left of the panel: zoom out to fit it, then slide the centre right
       const W = mapSize.w;
@@ -309,7 +306,7 @@ export function TripRouteMap({
       // on Antarctica. Keep the slide inside the trip's own box, and don't slide at all once the whole world is in view.
       const lat0 = base.coordinates.latitude;
       const slid = zoom < 3 ? lat0 : lat0 - shiftPx * latPerPx;
-      const latitude = Math.max(bounds.minLat, Math.min(bounds.maxLat, Math.max(-70, Math.min(70, slid))));
+      const latitude = single ? Math.max(-70, Math.min(70, slid)) : Math.max(bounds.minLat, Math.min(bounds.maxLat, Math.max(-70, Math.min(70, slid))));
       return { ...base, zoom, coordinates: { ...base.coordinates, latitude: Number.isFinite(latitude) ? latitude : lat0 } };
     }
     return base;
