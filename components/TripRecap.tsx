@@ -293,7 +293,8 @@ function RecapCanvas({
   return (
     <View style={{ width, backgroundColor: pal.bg }}>
       {/* hero: the best stay's photo, the trip name big, the dates and the flags */}
-      <View style={{ width, height: 330 * u, backgroundColor: '#1D1916' }}>
+      {/* overflow hidden: the photo spilled ~50 pt past the shade, under the number tiles (QA 12 Dec 2026, iPad) */}
+      <View style={{ width, height: 330 * u, backgroundColor: '#1D1916', overflow: 'hidden' }}>
         {heroPhoto ? <Image source={heroPhoto as never} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
         {/* one smooth fade (GPU-stretched gradient images), dark at the top for the pills and at the foot for the name;
             the stacked see-through bands showed as steps across the photo (Oliver 11 Dec) */}
@@ -389,7 +390,8 @@ function RecapCanvas({
             const flag = flagForCountry(s.hotel.country);
             return (
               <View key={s.hotel.id} style={{ flexDirection: 'row', backgroundColor: pal.card, borderRadius: 20 * u, borderWidth: 1, borderColor: pal.line, overflow: 'hidden' }}>
-                <View style={{ width: 118 * u, minHeight: 118 * u, backgroundColor: '#1D1916' }}>
+                {/* overflow hidden: an aspect-fill photo drew past its square, behind the hotel's name and dates (QA 12 Dec 2026, iPad) */}
+                <View style={{ width: 118 * u, minHeight: 118 * u, backgroundColor: '#1D1916', overflow: 'hidden' }}>
                   {photo ? <Image source={photo as never} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
                   <View style={{ position: 'absolute', left: 7 * u, top: 7 * u, width: 22 * u, height: 22 * u, borderRadius: 11 * u, backgroundColor: ORANGE, borderWidth: 2 * u, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ color: '#FFFFFF', fontSize: 11 * u, fontWeight: '900' }}>{i + 1}</Text>
@@ -642,7 +644,7 @@ export function TripRecapButton({ trip, meta, schedule }: { trip: TripCollection
       {ended ? (
         <Pressable onPress={go} accessibilityRole="button" accessibilityLabel={t('Trip recap')} style={{ marginHorizontal: 12, marginTop: 8, marginBottom: 4, height: 86, borderRadius: 20, overflow: 'hidden', backgroundColor: '#1D1916' }}>
           <View style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>
-            {photos.map((p, i) => (p ? <Image key={i} source={p as never} style={{ flex: 1, height: '100%' }} resizeMode="cover" /> : null))}
+            {photos.map((p, i) => (p ? <Image key={i} source={p as never} style={{ flex: 1, height: '100%', overflow: 'hidden' }} resizeMode="cover" /> : null))}
           </View>
           <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(10,8,6,0.5)' }]} />
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12 }}>

@@ -441,3 +441,4 @@ Wallet pass: soft peach with the hotel photo, the booking details you imported (
 2026-12-12 iPad QA: taxi card keeps a dark status bar (it vanished white-on-white), bedside clock hides the status bar, iPad says iPad not phone in the AI cards, Lombok and Labuan Bajo flights no longer say Bali
 2026-12-12 Ask StayOdds: places match whole words (Bali no longer finds Jabali Ridge in Tanzania or Rebali Riads in Morocco) and a brand in the words keeps to that brand (Four Seasons Bali lists the Four Seasons)
 2026-12-12 iPad Explore: the Map of <search> button sits over the hotel list, not across the hotel page's Ask box
+2026-12-12 iPad QA: Trip recap photos stay in their frames (stop photos spread behind the names and dates, unreadable; the hero spilled under the number tiles); the Lock Screen switch on iPad no longer mentions the Dynamic Island

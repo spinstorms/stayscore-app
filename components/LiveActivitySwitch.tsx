@@ -16,7 +16,9 @@ export function LiveActivitySwitch() {
     void autoLiveEnabled().then(setOn);
     return onAutoLiveChange(setOn);
   }, []);
-  const where = Platform.OS === 'ios' ? t('Lock Screen and Dynamic Island') : t('notifications');
+  // an iPad has no Dynamic Island (QA 12 Dec 2026)
+  const isPad = Platform.OS === 'ios' && Boolean((Platform as { isPad?: boolean }).isPad);
+  const where = Platform.OS === 'ios' ? (isPad ? t('Lock Screen') : t('Lock Screen and Dynamic Island')) : t('notifications');
   return (
     <View style={[styles.row, { backgroundColor: isDark ? dkTone('#221D19') : '#FFF7F0', borderColor: isDark ? dkTone('#3A3029') : '#F2D7C3' }]}>
       <View style={{ flex: 1, minWidth: 0 }}>
