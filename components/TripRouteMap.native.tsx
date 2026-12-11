@@ -14,6 +14,7 @@ import { computeStayOdds } from '../lib/scoring';
 import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
 import { appleZoomFor, cameraFor, cameraForView } from './map/types';
+import { useClearMapInset } from './map/useClearMapInset';
 import { Image as SafeImage } from './SafeImage';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { brandLogoSource, hotelLogoPlaceholder, setMapBottomInset } from '../lib/widgetSync';
@@ -150,6 +151,9 @@ export function TripRouteMap({
   const logoIconsRef = useRef<Record<string, { ref: unknown; anchor: { x: number; y: number } }>>({});
   // map size and live camera, so the hotel cards can be drawn over the right spot on the map
   const [mapSize, setMapSize] = useState({ w: 0, h: 0 });
+  // a fitted page map (the half-open book view) has nothing over its foot: drop the inset the trip sheet leaves, or
+  // MapKit frames it in the top half (the Legal mark sat mid-map and pin 1 ran off the edge, Oliver 11 Dec)
+  useClearMapInset(fitView);
   const [liveCam, setLiveCam] = useState<{ lat: number; lng: number; zoom: number; lngDelta?: number } | null>(null);
   const { isDark } = useThemeColors();
   const homeZone = useHomeTimeZone();
