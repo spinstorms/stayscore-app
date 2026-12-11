@@ -489,13 +489,16 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
       const half = (xs: number[], m: number) => Math.max(...xs.map((x) => Math.abs(x - m)));
       const lngSpan = Math.max(0.05, 2 * half(lngs, c.lng));
       const latSpan = Math.max(0.05, (2 * half(lats, c.lat)) / Math.max(0.2, Math.cos((c.lat * Math.PI) / 180)));
-      const zLng = Math.log2((W * 0.78 * 360) / (256 * lngSpan)) - APPLE;
+      // the map controls sit down the left edge, so the usable width starts after them
+      const leftRoom = insets.left + 84;
+      const zLng = Math.log2(((W - leftRoom) * 0.8 * 360) / (256 * lngSpan)) - APPLE;
       const zLat = Math.log2((openH * 0.78 * 360) / (256 * latSpan)) - APPLE;
       const zoom = Math.max(minZoom, Math.min(maxZoom, zLng, zLat));
       const latPerPt = (360 / (256 * Math.pow(2, zoom + APPLE))) * Math.cos((c.lat * Math.PI) / 180);
       // slide so the centre point sits in the middle of the open map, not the middle of the screen
       const shiftPts = H / 2 - (openTop + openBottom) / 2;
-      return { coordinates: { latitude: Math.max(-70, Math.min(70, c.lat - shiftPts * latPerPt)), longitude: c.lng }, zoom };
+      const lngPerPt = 360 / (256 * Math.pow(2, zoom + APPLE));
+      return { coordinates: { latitude: Math.max(-70, Math.min(70, c.lat - shiftPts * latPerPt)), longitude: c.lng - (leftRoom / 2) * lngPerPt }, zoom };
     };
     if (stage === 'landed') {
       // the arrival airport and the hotel you're heading to (or just the airport, close up)
@@ -507,7 +510,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
       return fit([{ lat: to.lat, lng: to.lng }, { lat: plane.lat + 6, lng: plane.lng + 8 }, { lat: plane.lat - 6, lng: plane.lng - 8 }], { lat: plane.lat, lng: plane.lng });
     }
     return fit([{ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng }]);
-  }, [from, to, stage, follow, plane?.lat, plane?.lng, win.width, win.height, stripH, insets.top, stay?.id]);
+  }, [from, to, stage, follow, plane?.lat, plane?.lng, win.width, win.height, stripH, insets.top, insets.left, stay?.id]);
   const appleRef = useRef<React.ComponentRef<typeof AppleMaps.View>>(null);
   const googleRef = useRef<React.ComponentRef<typeof GoogleMaps.View>>(null);
   const firstCam = useRef(camera);
