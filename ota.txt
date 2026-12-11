@@ -452,3 +452,4 @@ Wallet pass: soft peach with the hotel photo, the booking details you imported (
 2026-12-12 Hotel page: the brand's logo on the score card, the photo strip starts after the big photo (it repeated it), and Save, Map and Share live in the tiles only (no copies in the top bar or the More menu)
 2026-12-11 trip page: flight legs titled by route (BKK → DPS), flight card header no longer cut off, live price pill keeps clear of the score, options menu in sentence case without red borders, Add to Apple Wallet on flight legs (iPhone)
 Around your hotel loads cafes and restaurants again (all map servers at once, Photon fallback, a day's cache), only categories with places, orange chips, hotel in the middle; Home scroll edge, own photos for Thailand, Italy and each collection, Score of the day label shaded; map header counts the area in view
+2026-12-11 flight clock strip: the countdown says 'leaves in 210 days' (it counts to take-off) and counts calendar days like Home
