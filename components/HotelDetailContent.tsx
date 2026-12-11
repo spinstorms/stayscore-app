@@ -296,6 +296,13 @@ export function HotelDetailContent({
   // (it repeated the hero as its first thumbnail, QA 12 Dec 2026)
   const stripPhotos = allPhotos.slice(1);
   const hasBrandLogo = !!brandLogoSource(hotel.brand, hotel.id);
+  const [stripW, setStripW] = useState(0);
+  const thumbFill = (() => {
+    const n = Math.min(stripPhotos.length, 6);
+    if (!stripW || n < 2) return null;
+    const w = Math.floor((stripW - 8 * (n - 1)) / n);
+    return w > 96 ? { width: w, height: Math.min(120, Math.round(w * 0.7)) } : null;
+  })();
   const roomTip = getRoomTipInfo(hotel);
 
   // ShareCardV2 warm editorial palette (Light & Dark)
@@ -846,6 +853,13 @@ export function HotelDetailContent({
               <View pointerEvents="none" style={{ position: 'absolute', left: 12 + railL, top: 12 }}>
                 <GapPanel hotel={hotel} compact />
               </View>
+              {/* the hotel's brand logo on the photo (QA 12 Dec 2026: none on the hero on iPhone or iPad), bottom right, clear
+                  of the score sheet that overlaps the photo's last 24 pt */}
+              {hasBrandLogo ? (
+                <View pointerEvents="none" style={{ position: 'absolute', right: 14 + railR, bottom: 36 }}>
+                  <BrandPlate brand={hotel.brand} hotelId={hotel.id} height={isSidePane ? 22 : 24} maxWidth={150} />
+                </View>
+              ) : null}
               {allPhotos.length > 1 ? (
                 <View style={[styles.photoCountPill, { top: 12, bottom: undefined, right: 12 + railR }]}>
                   <Ionicons name="images-outline" size={12} color="#FFFFFF" />
@@ -896,8 +910,8 @@ export function HotelDetailContent({
                   {[hotel.location, hotel.country].filter(Boolean).join(", ")}
                   {!hasBrandLogo && brandInfo.primaryBrand !== 'Independent & Boutique' ? ` · ${brandInfo.primaryBrand}` : ''}
                 </Text>
-                {/* the brand's own logo instead of its name in grey (QA 12 Dec 2026: no Capella logo on the score card) */}
-                {hasBrandLogo ? (
+                {/* the brand's logo sits on the big photo (below); here only when there's no photo header (tabletop) */}
+                {hasBrandLogo && tabletopSplit ? (
                   <BrandPlate brand={hotel.brand} hotelId={hotel.id} height={22} maxWidth={140} style={{ marginTop: 4, borderWidth: StyleSheet.hairlineWidth, borderColor: sc.border }} />
                 ) : null}
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
@@ -928,10 +942,12 @@ export function HotelDetailContent({
             </View>
 
             {stripPhotos.length >= 2 ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bThumbStrip}>
+              // on a wide sheet (iPad side pane, landscape) the thumbnails share the whole width instead of leaving a gap
+              // on the right (QA 12 Dec 2026, iPad); on a phone they keep 96 pt and scroll
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bThumbStrip} onLayout={(e) => setStripW(e.nativeEvent.layout.width)}>
                 {stripPhotos.slice(0, 6).map((u, k) => (
                   <Pressable key={u} onLongPress={() => void pinToWidget()} delayLongPress={380} onPress={() => setPhotoAt(k + 1)} accessibilityRole="imagebutton" accessibilityLabel={`${t('Photo')} ${k + 2}`}>
-                    <Image source={{ uri: u }} style={styles.bThumbImg} contentFit="cover" cachePolicy="memory-disk" />
+                    <Image source={{ uri: u }} style={[styles.bThumbImg, thumbFill]} contentFit="cover" cachePolicy="memory-disk" />
                     {k === 5 && stripPhotos.length > 6 ? (
                       <View style={styles.photoMore}>
                         <Text style={styles.photoMoreTxt}>+{stripPhotos.length - 6}</Text>
