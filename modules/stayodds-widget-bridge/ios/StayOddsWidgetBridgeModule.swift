@@ -254,6 +254,15 @@ public class StayOddsWidgetBridgeModule: Module {
       }
     }.runOnQueue(.main)
 
+    // N97: travel-day fences (leave the arrival airport, reach the hotel) that work with the app closed
+    AsyncFunction("setTripFences") { (fences: [[String: Any]]) in
+      StayOddsNearby.shared.setTripFences(fences)
+    }.runOnQueue(.main)
+
+    AsyncFunction("requestAlwaysLocation") { (promise: Promise) in
+      StayOddsNearby.shared.requestAlways { status in promise.resolve(status) }
+    }.runOnQueue(.main)
+
     AsyncFunction("setNearbyAlerts") { (enabled: Bool, minScore: Int, promise: Promise) in
       StayOddsNearby.shared.setAlerts(enabled: enabled, minScore: minScore) { status in promise.resolve(status) }
     }.runOnQueue(.main)

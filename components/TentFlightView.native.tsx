@@ -16,7 +16,7 @@ import { applyLiveTimes, useLiveFlight } from '../lib/flightStatus';
 import { lightImpact } from '../lib/haptics';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import { useFoldablePosture } from '../lib/layout';
-import { onFlightBoard, setFlightBoardOpen } from '../lib/flightBoard';
+import { onFlightBoard, onFlightBoardPreview, setFlightBoardOpen } from '../lib/flightBoard';
 import { computeStayOdds } from '../lib/scoring';
 import { useStayOdds } from '../lib/store';
 import { Text } from '../lib/TText';
@@ -132,9 +132,14 @@ function HotelPanel({ hotel, score, from, onOpen }: { hotel: Hotel; score: numbe
   );
 }
 
-type Active = { leg: TransportLeg; tripId: string };
+type Active = { leg: TransportLeg; tripId: string; preview?: boolean };
 
 /** The flight to follow: a real (not example) flight from 3 h before take-off until 45 min after landing. */
+/** the most recent real flight (finished within a week), for "Preview the flight board" */
+let lastFlightLeg: Active | null = null;
+/** the demo trip's flight, for the preview when there's no real flight yet */
+let demoFlightLeg: Active | null = null;
+
 function useActiveFlight(homeZone: string): Active | null {
   const [active, setActive] = useState<Active | null>(null);
   useEffect(() => {
@@ -148,11 +153,13 @@ function useActiveFlight(homeZone: string): Active | null {
           for (const [tripId, m] of Object.entries(meta || {})) {
             const legs = [m?.arrivalLeg, ...Object.values(m?.legsByPair || {}), m?.departureLeg].filter(Boolean) as TransportLeg[];
             for (const leg of legs) {
+              if (leg.mode === 'flight' && leg.departTime && isDemoLeg(leg) && !demoFlightLeg) demoFlightLeg = { leg, tripId };
               if (leg.mode !== 'flight' || !leg.date || !leg.departTime || isDemoLeg(leg)) continue;
               const lt = legTimes(leg, homeZone);
               const dep = lt.depart?.getTime();
               if (!dep) continue;
               const arr = lt.arrive?.getTime() ?? dep + 4 * 3600000;
+              if (arr < now && now - arr < 7 * 86400000) lastFlightLeg = { leg, tripId };
               // a little slack either side for delays (the live times move it later)
               if (now < dep - 3 * 3600000 || now > arr + 2 * 3600000) continue;
               if (!best || dep < best.at) best = { leg, tripId, at: dep };
@@ -237,6 +244,23 @@ function ProfileCurve({ progress, stage, h }: { progress: number; stage: 'before
   );
 }
 
+/** The last flight replayed as if it were in the air now (70 min flown), with no live lookups. */
+function previewOf(a: Active): Active {
+  const fmt = (ms: number, code?: string) => {
+    const tz = airportTimeZone(code) || undefined;
+    const d = new Date(ms);
+    const date = d.toLocaleDateString('en-CA', { timeZone: tz });
+    const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: tz });
+    return { date, time };
+  };
+  const lt = legTimes(a.leg, 'Europe/London');
+  const dur = lt.depart && lt.arrive ? lt.arrive.getTime() - lt.depart.getTime() : 3 * 3600000;
+  const dep = Date.now() - Math.min(70 * 60000, dur * 0.4);
+  const d = fmt(dep, a.leg.fromCode);
+  const r = fmt(dep + dur, a.leg.toCode);
+  return { tripId: a.tripId, leg: { ...a.leg, date: d.date, departTime: d.time, arriveTime: r.time, gate: a.leg.gate }, preview: true };
+}
+
 export default function TentFlightView() {
   const fold = useFoldablePosture();
   // tent / tabletop, and any half-open fold or a hinge folded back past flat: iPhone Duo stood up as a tent reported
@@ -249,18 +273,30 @@ export default function TentFlightView() {
   // didn't always come through as half-open (Oliver 11 Dec)
   const sideways = win0.width > win0.height && Math.min(win0.width, win0.height) < 600;
   const isTabletop = halfOpen || forced || sideways;
+  // (a preview shows in any posture)
   const homeZone = useHomeTimeZone();
-  const active = useActiveFlight(homeZone);
+  const realActive = useActiveFlight(homeZone);
+  const [preview, setPreview] = useState<Active | null>(null);
+  // the Demo card's "Flight board · Preview" (works with a real trip running too, Oliver 11 Dec)
+  useEffect(
+    () =>
+      onFlightBoardPreview(() => {
+        const src = lastFlightLeg ?? demoFlightLeg;
+        if (src) setPreview(previewOf(src));
+      }),
+    []
+  );
+  const active = preview ?? realActive;
   const [hidden, setHidden] = useState<string | null>(null);
   useEffect(() => {
     AsyncStorage.getItem(HIDDEN_KEY).then((v) => setHidden(v)).catch(() => undefined);
   }, []);
   const key = active ? `${active.leg.carrier}|${active.leg.date}` : `around|${new Date().toDateString()}`;
-  if (!isTabletop || (hidden === key && !forced)) return null;
+  if ((!isTabletop && !preview) || (hidden === key && !forced && !preview)) return null;
   if (!active) {
-    if (!halfOpen && !forced) return null;
     return (
       <TentAroundBoard
+        onPreview={lastFlightLeg ?? demoFlightLeg ? () => { lightImpact(); setPreview(previewOf((lastFlightLeg ?? demoFlightLeg)!)); } : undefined}
         onAside={() => setHidden(key)}
         onHide={() => {
           if (forced) return setFlightBoardOpen(false);
@@ -277,6 +313,7 @@ export default function TentFlightView() {
       homeZone={homeZone}
       onAside={() => setHidden(key)}
       onHide={() => {
+        if (preview) return setPreview(null);
         if (forced) return setFlightBoardOpen(false);
         lightImpact();
         setHidden(key);
@@ -300,7 +337,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
   const [sat, toggleSat] = useMapType();
   const [follow, setFollow] = useState(false);
   const planned = useMemo(() => legTimes(leg, homeZone), [leg, homeZone]);
-  const live = useLiveFlight(leg.carrier, leg.date, planned.depart, planned.arrive);
+  const live = useLiveFlight(active.preview ? undefined : leg.carrier, leg.date, planned.depart, planned.arrive);
   const lt = applyLiveTimes(planned, live);
   const from = airportByCode(leg.fromCode);
   const to = airportByCode(leg.toCode);
@@ -377,7 +414,9 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
   const logo = stay ? logos[`tent:${stay.id}`] : undefined;
 
   const airline = AIRLINE_LOGO_ASSETS[airlineCode(leg.carrier)];
-  const status = lt.cancelled
+  const status = active.preview
+    ? { text: 'Preview of your last flight', color: AMBER }
+    : lt.cancelled
     ? { text: 'Cancelled', color: '#F87171' }
     : stage === 'air'
       ? { text: 'In the air', color: '#38BDF8' }
@@ -586,7 +625,7 @@ const styles = StyleSheet.create({
  * screen shows where you are on the map, with the places around you pinned and as photo cards to tap for directions.
  * Nothing shows when you're not near a trip hotel.
  */
-function TentAroundBoard({ onHide, onAside }: { onHide: () => void; onAside: () => void }) {
+function TentAroundBoard({ onHide, onAside, onPreview }: { onHide: () => void; onAside: () => void; onPreview?: () => void }) {
   const { hotels, tripCollections } = useStayOdds();
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
@@ -614,7 +653,9 @@ function TentAroundBoard({ onHide, onAside }: { onHide: () => void; onAside: () 
   const { here, stay, list } = data;
   const logo = logos[`tent:${stay.id}`];
   const far = Math.max(1, ...list.map((p) => p.km));
-  const cam = { coordinates: { latitude: here.lat, longitude: here.lng }, zoom: Math.max(9, Math.min(14, 13.5 - Math.log2(far))) };
+  const zoomA = Math.max(9, Math.min(14, 13.5 - Math.log2(far)));
+  // you and the places in the open map above the band
+  const cam = { coordinates: { latitude: here.lat - (360 / (256 * Math.pow(2, zoomA))) * Math.cos((here.lat * Math.PI) / 180) * win.height * 0.2, longitude: here.lng }, zoom: zoomA };
   const wide = win.width > win.height;
   return (
     <View style={StyleSheet.absoluteFill}>
@@ -647,39 +688,54 @@ function TentAroundBoard({ onHide, onAside }: { onHide: () => void; onAside: () 
           />
         )}
       </View>
-      <MapTypeButton sat={sat} onToggle={toggleSat} top={insets.top + 12} right={insets.right + 12} />
-      <View style={[styles.panel, { left: 12 + insets.left, right: 12 + insets.right, bottom: insets.bottom + 12, paddingBottom: 6 }]}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-          <View style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: CORAL, padding: 2 }}>
-            <ExpoImage source={resolveHotelPhotoSource(stay.id, stay.thumbnail)} style={{ flex: 1, borderRadius: 17 }} contentFit="cover" cachePolicy="memory-disk" />
-          </View>
-          <Text style={{ flex: 1 }} numberOfLines={1}>
-            <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900' }}>{`Around you in ${stay.location || stay.name}`}</Text>
-          </Text>
-          <Pressable onPress={onHide} hitSlop={10} accessibilityRole="button" accessibilityLabel="Hide for today">
-            <Ionicons name="close-circle" size={24} color="rgba(255,255,255,0.55)" />
+      {/* same Flighty style as the flight board (Oliver 11 Dec): map full screen, hotel pill at the top, glass controls
+          on the right, a black fade band at the bottom with the hotel line and small place cards */}
+      <View style={{ position: 'absolute', top: insets.top + 10, left: 0, right: 0, alignItems: 'center' }} pointerEvents="box-none">
+        <Pressable onPress={() => openHotelPage(stay.id, onAside)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(245,240,232,0.92)', borderRadius: 999, paddingLeft: 5, paddingRight: 12, paddingVertical: 5 }}>
+          <ExpoImage source={resolveHotelPhotoSource(stay.id, stay.thumbnail)} style={{ width: 26, height: 26, borderRadius: 13 }} contentFit="cover" cachePolicy="memory-disk" />
+          <Text style={{ color: '#1B1A17', fontSize: 15, fontWeight: '900' }} numberOfLines={1}>{stay.name}</Text>
+          <Text style={{ color: '#C2410C', fontSize: 15, fontWeight: '900' }}>{`${computeStayOdds(stay).greatStayOdds}%`}</Text>
+        </Pressable>
+      </View>
+      <View style={{ position: 'absolute', top: insets.top + 10, right: insets.right + 10, backgroundColor: 'rgba(245,240,232,0.92)', borderRadius: 26, paddingVertical: 6, width: 52, alignItems: 'center', gap: 2 }}>
+        <Pressable onPress={toggleSat} hitSlop={6} accessibilityRole="button" accessibilityLabel={sat ? 'Show the standard map' : 'Show the satellite map'} style={styles.ctl}>
+          <Ionicons name={sat ? 'map' : 'globe'} size={22} color="#1B1A17" />
+        </Pressable>
+        <Pressable onPress={() => { lightImpact(); openDirections({ lat: stay.lat, lng: stay.lng, name: stay.name }); }} hitSlop={6} accessibilityRole="button" accessibilityLabel="Directions to your hotel" style={styles.ctl}>
+          <Ionicons name="navigate" size={22} color="#1B1A17" />
+        </Pressable>
+        {onPreview ? (
+          <Pressable onPress={onPreview} hitSlop={6} accessibilityRole="button" accessibilityLabel="Preview the flight board with your last flight" style={styles.ctl}>
+            <Ionicons name="airplane" size={22} color="#1B1A17" />
           </Pressable>
-        </View>
-        {/* the hotel stays on hand while you explore (Oliver 11 Dec) */}
-        <View style={{ marginTop: -12, marginBottom: 10 }}>
-          <HotelPanel hotel={stay} score={computeStayOdds(stay).greatStayOdds} from={null} onOpen={() => openHotelPage(stay.id, onAside)} />
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingBottom: 8 }}>
+        ) : null}
+        <Pressable onPress={onHide} hitSlop={6} accessibilityRole="button" accessibilityLabel="Close for today" style={styles.ctl}>
+          <Ionicons name="close" size={22} color="#1B1A17" />
+        </Pressable>
+      </View>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 40, paddingBottom: insets.bottom + 10 }}>
+        {Array.from({ length: 10 }, (_, i) => (
+          <View key={i} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${100 - i * 9}%` as `${number}%`, backgroundColor: 'rgba(8,8,8,0.13)' }} />
+        ))}
+        <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '800', paddingHorizontal: Math.max(18, insets.left + 14), marginBottom: 8 }} numberOfLines={1}>
+          {`Around you in ${stay.location || 'town'}`}
+          <Text style={{ color: SUB, fontSize: 14, fontWeight: '600' }}>{`  ·  ${fmtKm(distKm(here, { lat: stay.lat, lng: stay.lng }))} from your hotel`}</Text>
+        </Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: Math.max(18, insets.left + 14) }}>
           {list.map((p, i) => (
-            <Pressable key={p.id} onPress={() => { lightImpact(); openDirections(p); }} accessibilityRole="button" accessibilityLabel={`${p.name}, ${fmtKm(p.km)}. Directions`} style={{ width: wide ? 170 : 150, height: wide ? 120 : 150, borderRadius: 18, overflow: 'hidden', backgroundColor: '#2A221D' }}>
+            <Pressable key={p.id} onPress={() => { lightImpact(); openDirections(p); }} accessibilityRole="button" accessibilityLabel={`${p.name}, ${fmtKm(p.km)}. Directions`} style={{ width: wide ? 150 : 128, height: wide ? 92 : 100, borderRadius: 14, overflow: 'hidden', backgroundColor: '#2A221D' }}>
               <ExpoImage source={{ uri: p.photo }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
-              <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '55%', backgroundColor: 'rgba(11,10,9,0.55)' }} />
-              <View style={{ position: 'absolute', top: 8, left: 8, width: 22, height: 22, borderRadius: 11, backgroundColor: CORAL, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>{i + 1}</Text>
+              <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '60%', backgroundColor: 'rgba(11,10,9,0.6)' }} />
+              <View style={{ position: 'absolute', top: 6, left: 6, width: 20, height: 20, borderRadius: 10, backgroundColor: CORAL, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900' }}>{i + 1}</Text>
               </View>
-              <View style={{ position: 'absolute', left: 10, right: 10, bottom: 8 }}>
-                <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }} numberOfLines={2}>{p.name}</Text>
-                <Text style={{ color: '#FFB38F', fontSize: 12, fontWeight: '900' }}>{fmtKm(p.km)}</Text>
+              <View style={{ position: 'absolute', left: 8, right: 8, bottom: 6 }}>
+                <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '800' }} numberOfLines={1}>{p.name}</Text>
+                <Text style={{ color: '#FFB38F', fontSize: 11.5, fontWeight: '800' }}>{fmtKm(p.km)}</Text>
               </View>
             </Pressable>
           ))}
         </ScrollView>
-        <Text style={{ color: SUB, fontSize: 10.5, fontWeight: '700', marginBottom: 4 }}>Places and photos from Wikipedia · tap for directions</Text>
       </View>
       {factory}
       {logoFactory}

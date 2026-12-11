@@ -26,7 +26,7 @@ const CACHE_KEY = 'stayodds_around_you_v1';
 const TTL = 6 * 3600 * 1000;
 
 // not things to visit: people, companies, schools, sports clubs, transport, admin areas
-const SKIP = /\b(company|corporation|school|college|university|football|club|politician|businessman|airline|railway station|bus station|disambiguation|municipality|constituency|electoral|road|street|highway|motorway|hospital|bank|band|album|song|ship|aircraft|census)\b/i;
+const SKIP = /\b(company|corporation|school|college|university|football|club|politician|businessman|airline|railway station|bus station|disambiguation|municipality|constituency|electoral|road|street|highway|motorway|hospital|bank|band|album|song|ship|aircraft|census|region|county|district|capital region|province|parish|shopping (mall|centre|center)|mall)\b/i;
 
 /** The trip hotel the phone is near (within 30 km), and where the phone is. */
 export async function whereOnTrip(trips: TripCollection[], hotels: Hotel[], fresh = false): Promise<{ here: LatLng; stay: Hotel } | null> {

@@ -1,6 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Updates from 'expo-updates';
 import { refreshLiveActivity } from '../lib/widgetSync';
+import { syncTripFences } from '../lib/tripFences';
+import { useStayOdds } from '../lib/store';
 import React, { useEffect, useRef, useState } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
@@ -19,6 +21,16 @@ export function UpdateReadyBanner() {
   const { isUpdatePending } = Updates.useUpdates();
   const [hidden, setHidden] = useState(false);
   const lastCheck = useRef(0);
+
+  // N97: travel-day fences (leave the airport, reach the hotel) kept up to date with the trips; builds without the
+  // native part skip it
+  const { hotels, tripCollections } = useStayOdds();
+  const fenceKey = tripCollections.map((c) => c.id + c.hotelIds.join(',')).join('|');
+  useEffect(() => {
+    if (!hotels.length) return;
+    void syncTripFences(hotels, tripCollections).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fenceKey, hotels.length]);
 
   // move a running flight Live Activity on (boarding / landed) whenever the app comes back
   useEffect(() => {

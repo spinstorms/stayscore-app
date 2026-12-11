@@ -380,3 +380,4 @@ Flight number example varies by airline
 2026-12-11T11:43:13Z Tent flight board now follows Flighty's layout closely: route fills the map, black fade band, thick profile curve edge to edge with LHR/KEF inside its ends and times under, time left in the middle, three facts on the bottom row (after landing: belt, local time, drive to your hotel)
 2026-12-11T11:44:06Z After landing: once you've left the airport (GPS), the Lock Screen card hands over to your hotel's check-in card and the tent board moves on to the hotel straight away
 2026-12-11T11:45:25Z Resend: Flighty-style tent board and the airport-to-hotel handover (a type error stopped the last two)
+2026-12-11T12:05:41Z Around you board in the flight board's style (map full screen, hotel pill, glass controls, small place cards in a fade band); fewer non-sights (regions, malls); 'Flight board · Preview' on the Demo card and a plane button on the Around board replay your last flight, even with a trip on the go

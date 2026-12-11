@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
+import { previewFlightBoard } from '../lib/flightBoard';
 import { demoLiveKind, DemoKind, demoNextStage, endDemoLive, onDemoLiveChange, SHOWCASE_ID, startDemoHotelLive, startDemoLive } from '../lib/demoTrip';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
@@ -98,6 +99,15 @@ export function DemoControls({ compact = false }: { compact?: boolean }) {
           <Btn label={t('Play')} icon="airplane" solid onPress={() => void startDemoLive()} />
         )}
       </View>
+      {Platform.OS !== 'web' ? (
+        // the full-screen flight board (tent mode), any time, even with a real trip on the go (Oliver 11 Dec)
+        <View style={styles.row}>
+          <Text style={[styles.rowLabel, { color: colors.inkPrimary }]} numberOfLines={2}>
+            {t('Flight board')}
+          </Text>
+          <Btn label={t('Preview')} icon="expand" solid onPress={() => previewFlightBoard()} />
+        </View>
+      ) : null}
       {Platform.OS === 'ios' ? (
         <View style={styles.row}>
           <Text style={[styles.rowLabel, { color: colors.inkPrimary }]} numberOfLines={2}>

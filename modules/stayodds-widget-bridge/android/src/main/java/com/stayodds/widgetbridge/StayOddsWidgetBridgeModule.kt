@@ -160,6 +160,36 @@ class StayOddsWidgetBridgeModule : Module() {
       }
     }
 
+    // N97: travel-day fences, saved as JSON and watched with the app closed ("Allow all the time")
+    AsyncFunction("setTripFences") { fences: List<Map<String, Any?>> ->
+      val context = appContext.reactContext ?: return@AsyncFunction
+      val arr = org.json.JSONArray()
+      for (f in fences) arr.put(org.json.JSONObject(f.filterValues { it != null }))
+      TripFences.save(context, arr.toString())
+      TripFences.apply(context)
+    }
+
+    AsyncFunction("requestAlwaysLocation") { promise: Promise ->
+      val context = appContext.reactContext
+      if (context == null) { promise.resolve("denied"); return@AsyncFunction }
+      if (NearbyGeofences.hasBackground(context)) { TripFences.apply(context); promise.resolve("always"); return@AsyncFunction }
+      val activity = appContext.currentActivity
+      if (activity == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || locationStatus(context) != "whenInUse") {
+        promise.resolve(locationStatus(context)); return@AsyncFunction
+      }
+      ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), 7314)
+      val handler = Handler(Looper.getMainLooper())
+      var waited = 0
+      val check = object : Runnable {
+        override fun run() {
+          if (NearbyGeofences.hasBackground(context)) { TripFences.apply(context); promise.resolve("always") }
+          else if (waited >= 30000) promise.resolve(locationStatus(context))
+          else { waited += 500; handler.postDelayed(this, 500) }
+        }
+      }
+      handler.postDelayed(check, 800)
+    }
+
     AsyncFunction("setNearbyAlerts") { enabled: Boolean, minScore: Int, promise: Promise ->
       val context = appContext.reactContext
       if (context == null) { promise.resolve("denied"); return@AsyncFunction }

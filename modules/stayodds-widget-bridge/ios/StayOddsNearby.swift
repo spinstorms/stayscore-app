@@ -4,6 +4,9 @@ import CoreLocation
 import UserNotifications
 import StoreKit
 import WidgetKit
+#if canImport(ActivityKit)
+import ActivityKit
+#endif
 
 /// Shared with the widget extension and the Shortcuts intents.
 let stayOddsSharedGroup = "group.com.stayodds.app"
@@ -72,9 +75,90 @@ final class StayOddsNearby: NSObject, CLLocationManagerDelegate, UNUserNotificat
     started = true
     let center = UNUserNotificationCenter.current()
     if center.delegate == nil { center.delegate = self }
-    if alertsEnabled && manager.authorizationStatus == .authorizedAlways {
+    if (alertsEnabled || !tripFences.isEmpty) && manager.authorizationStatus == .authorizedAlways {
       manager.startMonitoringSignificantLocationChanges()
     }
+  }
+
+  // MARK: N97 travel-day fences (Oliver 11 Dec): leaving the arrival airport and reaching the hotel, app closed
+
+  /// [{id, kind: "leaveAirport"|"arriveHotel", lat, lng, radius, title, body, url}] from the app
+  var tripFences: [[String: Any]] {
+    (defaults?.array(forKey: "stayodds_trip_fences") as? [[String: Any]]) ?? []
+  }
+
+  /// Saves the fences and watches them (needs "Always"); iOS allows 20 regions, nearby hotels use the rest.
+  func setTripFences(_ fences: [[String: Any]]) {
+    defaults?.set(fences, forKey: "stayodds_trip_fences")
+    for region in manager.monitoredRegions where region.identifier.hasPrefix("trip_") {
+      manager.stopMonitoring(for: region)
+    }
+    guard manager.authorizationStatus == .authorizedAlways, CLLocationManager.isMonitoringAvailable(for: CLCircularRegion.self) else { return }
+    for f in fences.prefix(4) {
+      guard let id = f["id"] as? String, let lat = f["lat"] as? Double, let lng = f["lng"] as? Double else { continue }
+      let r = CLCircularRegion(center: CLLocationCoordinate2D(latitude: lat, longitude: lng),
+                               radius: min((f["radius"] as? Double) ?? 3000, manager.maximumRegionMonitoringDistance),
+                               identifier: "trip_" + id)
+      let kind = f["kind"] as? String
+      r.notifyOnExit = kind == "leaveAirport"
+      r.notifyOnEntry = kind == "arriveHotel"
+      manager.startMonitoring(for: r)
+    }
+    if !fences.isEmpty { manager.startMonitoringSignificantLocationChanges() }
+  }
+
+  /// "Always" for the travel day, asked only after the app has explained why (iOS shows its own prompt).
+  func requestAlways(_ done: @escaping (String) -> Void) {
+    if manager.authorizationStatus == .authorizedAlways { done(status()); return }
+    authWaiters.append(done)
+    if manager.authorizationStatus == .notDetermined { manager.requestWhenInUseAuthorization() }
+    manager.requestAlwaysAuthorization()
+    DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
+      if !self.authWaiters.isEmpty {
+        let waiters = self.authWaiters
+        self.authWaiters.removeAll()
+        waiters.forEach { $0(self.status()) }
+      }
+    }
+  }
+
+  private func handleTripFence(_ region: CLRegion, entered: Bool) {
+    let id = String(region.identifier.dropFirst("trip_".count))
+    guard let f = tripFences.first(where: { ($0["id"] as? String) == id }) else { return }
+    let kind = f["kind"] as? String
+    if (kind == "leaveAirport" && entered) || (kind == "arriveHotel" && !entered) { return }
+    manager.stopMonitoring(for: region)
+    if let loc = manager.location { save(loc) }
+    let content = UNMutableNotificationContent()
+    content.title = (f["title"] as? String) ?? "StayOdds"
+    content.body = (f["body"] as? String) ?? ""
+    content.sound = .default
+    if let url = f["url"] as? String { content.userInfo = ["url": url] }
+    content.threadIdentifier = "stayodds-trip"
+    UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "trip-\(id)", content: content, trigger: nil), withCompletionHandler: nil)
+    #if canImport(ActivityKit)
+    if #available(iOS 16.2, *) {
+      Task {
+        for a in Activity<StayOddsTripAttributes>.activities where a.attributes.mode == "flight" {
+          if kind == "arriveHotel" {
+            // at the hotel: the flight card is done (the app starts the hotel card when it next opens)
+            await a.end(nil, dismissalPolicy: .default)
+          } else {
+            // off the airport: the card says landed and shows the way to the hotel
+            var st = a.content.state
+            st.phase = "landed"
+            if let hotel = f["hotel"] as? String { st.subtitle = "On the way to \(hotel)" }
+            await a.update(ActivityContent(state: st, staleDate: nil))
+          }
+        }
+      }
+    }
+    #endif
+    WidgetCenter.shared.reloadAllTimelines()
+  }
+
+  func locationManager(_ manager: CLLocationManager, didExitRegion region: CLRegion) {
+    if region.identifier.hasPrefix("trip_") { handleTripFence(region, entered: false) }
   }
 
   // MARK: permissions
@@ -97,6 +181,9 @@ final class StayOddsNearby: NSObject, CLLocationManagerDelegate, UNUserNotificat
     }
     if alertsEnabled && manager.authorizationStatus == .authorizedAlways {
       manager.startMonitoringSignificantLocationChanges()
+    }
+    if manager.authorizationStatus == .authorizedAlways && !tripFences.isEmpty && !manager.monitoredRegions.contains(where: { $0.identifier.hasPrefix("trip_") }) {
+      setTripFences(tripFences)
     }
     if isAuthorized && !locationWaiters.isEmpty {
       manager.requestLocation()
@@ -207,7 +294,7 @@ final class StayOddsNearby: NSObject, CLLocationManagerDelegate, UNUserNotificat
         return d <= 60_000 ? (h, d) : nil
       }
       .sorted { $0.1 < $1.1 }
-      .prefix(19)
+      .prefix(max(0, 19 - min(4, tripFences.count)))
     let wanted = Set(nearest.map { regionPrefix + $0.0.id })
     for region in manager.monitoredRegions where region.identifier.hasPrefix(regionPrefix) && !wanted.contains(region.identifier) {
       manager.stopMonitoring(for: region)
@@ -226,6 +313,7 @@ final class StayOddsNearby: NSObject, CLLocationManagerDelegate, UNUserNotificat
   }
 
   func locationManager(_ manager: CLLocationManager, didEnterRegion region: CLRegion) {
+    if region.identifier.hasPrefix("trip_") { handleTripFence(region, entered: true); return }
     guard alertsEnabled, region.identifier.hasPrefix(regionPrefix) else { return }
     let id = String(region.identifier.dropFirst(regionPrefix.count))
     guard let hotel = loadCatalog().first(where: { $0.id == id }), let score = hotel.s else { return }

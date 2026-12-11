@@ -206,6 +206,8 @@ class StayOddsGeofenceReceiver : BroadcastReceiver() {
 class StayOddsBootReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     if (NearbyGeofences.isEnabled(context)) NearbyGeofences.refresh(context, null)
+    // N97: travel-day fences come back after a restart too
+    try { TripFences.apply(context) } catch (_: Throwable) {}
     CheckinReminders.arm(context)
   }
 }

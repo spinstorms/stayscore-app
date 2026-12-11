@@ -7,6 +7,10 @@
     <receiver
       android:name="com.stayodds.widgetbridge.StayOddsGeofenceReceiver"
       android:exported="false" />
+    <!-- N97: travel-day fences (left the arrival airport, reached the hotel) -->
+    <receiver
+      android:name="com.stayodds.widgetbridge.StayOddsTripFenceReceiver"
+      android:exported="false" />
     <receiver
       android:name="com.stayodds.widgetbridge.StayOddsBootReceiver"
       android:exported="false">
