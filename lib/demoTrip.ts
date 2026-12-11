@@ -161,6 +161,7 @@ export async function startDemoLive(): Promise<boolean> {
   if (ok) {
     await AsyncStorage.setItem(DEMO_LIVE_UNTIL_KEY, String(target)).catch(() => undefined);
     await AsyncStorage.setItem(DEMO_LIVE_KIND_KEY, 'flight').catch(() => undefined);
+    await saveDemoFlightState({ stage: 'air', departAtMs: Date.now() - 30 * 60000, arriveAtMs: target });
   }
   demoListeners.forEach((f) => f());
   return ok;
@@ -189,6 +190,14 @@ export async function demoNextStage(): Promise<string | null> {
   const ok = await updateLiveActivityState(p);
   if (!ok) return null;
   await AsyncStorage.setItem(DEMO_STAGE_KEY, String(i)).catch(() => undefined);
+  await saveDemoFlightState({
+    stage,
+    departAtMs: p.departAtMs as number,
+    arriveAtMs: p.arriveAtMs as number,
+    gate: (p.gate as string) || undefined,
+    baggage: (p.baggage as string) || undefined,
+    delayMinutes: (p.delayMinutes as number) || undefined,
+  });
   demoListeners.forEach((f) => f());
   return stage;
 }
@@ -226,6 +235,34 @@ export async function startDemoHotelLive(): Promise<boolean> {
   }
   demoListeners.forEach((f) => f());
   return ok;
+}
+
+/**
+ * The demo flight as the app sees it (Oliver 11 Dec: "the demo flight should act like a real flight and let me check
+ * it"): the stage and times last sent to the Lock Screen, so the tent-mode flight board and the rest of the app can
+ * follow the demo through Next stage, exactly as they follow a real flight. Null when no demo flight is playing.
+ */
+export type DemoFlightState = {
+  stage: (typeof DEMO_STAGES)[number];
+  departAtMs: number;
+  arriveAtMs: number;
+  gate?: string;
+  baggage?: string;
+  delayMinutes?: number;
+};
+const DEMO_FLIGHT_STATE_KEY = 'stayodds_demo_flight_state_v1';
+async function saveDemoFlightState(st: DemoFlightState) {
+  await AsyncStorage.setItem(DEMO_FLIGHT_STATE_KEY, JSON.stringify(st)).catch(() => undefined);
+}
+export async function demoFlightState(): Promise<DemoFlightState | null> {
+  if ((await demoLiveKind()) !== 'flight') return null;
+  try {
+    const raw = await AsyncStorage.getItem(DEMO_FLIGHT_STATE_KEY);
+    if (raw) return JSON.parse(raw) as DemoFlightState;
+  } catch {}
+  // a demo started before this existed: treat it as in the air, landing when the demo ends
+  const until = Number((await AsyncStorage.getItem(DEMO_LIVE_UNTIL_KEY).catch(() => null)) || 0);
+  return until ? { stage: 'air', departAtMs: Date.now() - 30 * 60000, arriveAtMs: until } : null;
 }
 
 /** Which demo is running, or null. */

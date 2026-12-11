@@ -10,7 +10,8 @@ import { airlineCode } from '../lib/aircraft';
 import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
 import { airportByCode, airportTimeZone } from '../lib/airports';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
-import { isDemoLeg, readTripMeta } from '../lib/demoTrip';
+import { demoFlightState, demoLiveKind, isDemoLeg, onDemoLiveChange, readTripMeta, SHOWCASE_ID, type DemoFlightState } from '../lib/demoTrip';
+import type { LiveFlight } from '../lib/flightStatus';
 import { alongRoute, distKm, smoothFlightPath } from '../lib/flightPath';
 import { applyLiveTimes, useLiveFlight } from '../lib/flightStatus';
 import { lightImpact } from '../lib/haptics';
@@ -132,7 +133,7 @@ function HotelPanel({ hotel, score, from, onOpen }: { hotel: Hotel; score: numbe
   );
 }
 
-type Active = { leg: TransportLeg; tripId: string; preview?: boolean };
+type Active = { leg: TransportLeg; tripId: string; preview?: boolean; demo?: DemoFlightState };
 
 /** The flight to follow: a real (not example) flight from 3 h before take-off until 45 min after landing. */
 /** the most recent real flight (finished within a week), for "Preview the flight board" */
@@ -261,6 +262,58 @@ function previewOf(a: Active): Active {
   return { tripId: a.tripId, leg: { ...a.leg, date: d.date, departTime: d.time, arriveTime: r.time, gate: a.leg.gate }, preview: true };
 }
 
+/** the demo flight's leg (TG917 London → Bangkok), timed to the demo's current stage */
+function demoActive(st: DemoFlightState): Active {
+  const fmt = (ms: number, code?: string) => {
+    const tz = airportTimeZone(code) || undefined;
+    const d = new Date(ms);
+    return {
+      date: d.toLocaleDateString('en-CA', { timeZone: tz }),
+      time: d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: tz }),
+    };
+  };
+  const base: TransportLeg = demoFlightLeg?.leg ?? { mode: 'flight', carrier: 'TG 917', fromCode: 'LHR', toCode: 'BKK', seat: '11A', terminal: '2', aircraft: '777-300ER' };
+  // a delayed demo gives the original time; the delay then moves it (and shows the old time crossed out)
+  const d = fmt(st.departAtMs - (st.delayMinutes || 0) * 60000, base.fromCode);
+  const r = fmt(st.arriveAtMs, base.toCode);
+  return { tripId: demoFlightLeg?.tripId ?? SHOWCASE_ID, leg: { ...base, date: d.date, departTime: d.time, arriveTime: r.time, gate: st.gate ?? base.gate }, demo: st };
+}
+
+/** Oliver 11 Dec: the demo flight drives the tent board like a real flight (follows Next stage), so it can be tested
+ *  without flying. A playing demo comes before the real trip; stopping it hands back to the real trip. */
+function useDemoFlight(): DemoFlightState | null {
+  const [st, setSt] = useState<DemoFlightState | null>(null);
+  useEffect(() => {
+    let on = true;
+    const look = () => demoFlightState().then((x) => on && setSt(x)).catch(() => undefined);
+    look();
+    const off = onDemoLiveChange(look);
+    const id = setInterval(look, 20_000);
+    return () => {
+      on = false;
+      off();
+      clearInterval(id);
+    };
+  }, []);
+  return st;
+}
+
+/** the demo hotel check-in: Around you as if you were at Capella Bangkok */
+function useDemoHotel(): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let live = true;
+    const look = () => demoLiveKind().then((k) => live && setOn(k === 'hotel')).catch(() => undefined);
+    look();
+    const off = onDemoLiveChange(look);
+    return () => {
+      live = false;
+      off();
+    };
+  }, []);
+  return on;
+}
+
 export default function TentFlightView() {
   const fold = useFoldablePosture();
   // tent / tabletop, and any half-open fold or a hinge folded back past flat: iPhone Duo stood up as a tent reported
@@ -291,7 +344,10 @@ export default function TentFlightView() {
       }),
     []
   );
-  const active = preview ?? realActive;
+  const demoSt = useDemoFlight();
+  const demoHotel = useDemoHotel();
+  const demo = useMemo(() => (demoSt ? demoActive(demoSt) : null), [demoSt]);
+  const active = preview ?? demo ?? realActive;
   // ✕ closes the board only until the phone is folded or turned again: standing it up as a tent opens it every time
   // (it used to stay hidden for the whole flight or day after one tap, so it looked like it needed a button)
   const [hidden, setHidden] = useState<string | null>(null);
@@ -301,11 +357,12 @@ export default function TentFlightView() {
   useEffect(() => {
     AsyncStorage.removeItem(HIDDEN_KEY).catch(() => undefined);
   }, []);
-  const key = active ? `${active.leg.carrier}|${active.leg.date}` : `around|${new Date().toDateString()}`;
+  const key = active ? `${active.demo ? `demo:${active.demo.stage}|` : ''}${active.leg.carrier}|${active.leg.date}` : `around|${demoHotel ? 'demo|' : ''}${new Date().toDateString()}`;
   if ((!isTabletop && !preview) || (hidden === key && !forced && !preview)) return null;
   if (!active) {
     return (
       <TentAroundBoard
+        demoHotel={demoHotel}
         onPreview={lastFlightLeg ?? demoFlightLeg ? () => { lightImpact(); setPreview(previewOf((lastFlightLeg ?? demoFlightLeg)!)); } : undefined}
         onAside={() => setHidden(key)}
         onHide={() => {
@@ -345,7 +402,15 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
   const [sat, toggleSat] = useMapType();
   const [follow, setFollow] = useState(false);
   const planned = useMemo(() => legTimes(leg, homeZone), [leg, homeZone]);
-  const live = useLiveFlight(active.preview ? undefined : leg.carrier, leg.date, planned.depart, planned.arrive);
+  const realLive = useLiveFlight(active.preview || active.demo ? undefined : leg.carrier, leg.date, planned.depart, planned.arrive);
+  const live: LiveFlight | null = active.demo
+    ? {
+        flightStatus: active.demo.stage,
+        fetchedAt: new Date().toISOString(),
+        depart: { terminal: leg.terminal ?? null, gate: active.demo.gate ?? null, delay: active.demo.delayMinutes ?? null, scheduled: null, estimated: null, actual: null },
+        arrive: { terminal: active.demo.stage === 'landed' ? '1' : null, gate: null, baggage: active.demo.baggage ?? null, delay: active.demo.stage === 'landed' ? 0 : null, scheduled: null, estimated: null },
+      }
+    : realLive;
   const lt = applyLiveTimes(planned, live);
   const from = airportByCode(leg.fromCode);
   const to = airportByCode(leg.toCode);
@@ -424,6 +489,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
   const airline = AIRLINE_LOGO_ASSETS[airlineCode(leg.carrier)];
   const status = active.preview
     ? { text: 'Preview of your last flight', color: AMBER }
+    : active.demo
+    ? { text: `Demo · ${active.demo.stage === 'air' ? 'In the air' : active.demo.stage === 'landed' ? 'Landed' : active.demo.stage === 'boarding' ? `Boarding · Gate ${active.demo.gate || 'B32'}` : active.demo.stage === 'delayed' ? `Delayed ${active.demo.delayMinutes || 45}m` : 'On time'}`, color: active.demo.stage === 'delayed' ? AMBER : active.demo.stage === 'air' ? '#38BDF8' : '#4ADE80' }
     : lt.cancelled
     ? { text: 'Cancelled', color: '#F87171' }
     : stage === 'air'
@@ -637,7 +704,7 @@ const styles = StyleSheet.create({
  * screen shows where you are on the map, with the places around you pinned and as photo cards to tap for directions.
  * Nothing shows when you're not near a trip hotel.
  */
-function TentAroundBoard({ onHide, onAside, onPreview }: { onHide: () => void; onAside: () => void; onPreview?: () => void }) {
+function TentAroundBoard({ onHide, onAside, onPreview, demoHotel }: { onHide: () => void; onAside: () => void; onPreview?: () => void; demoHotel?: boolean }) {
   const { hotels, tripCollections } = useStayOdds();
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
@@ -647,7 +714,9 @@ function TentAroundBoard({ onHide, onAside, onPreview }: { onHide: () => void; o
   useEffect(() => {
     let on = true;
     (async () => {
-      const w = await whereOnTrip(tripCollections, hotels, true);
+      // the demo hotel check-in puts you at Capella Bangkok, so Around you can be tried anywhere (Oliver 11 Dec)
+      const demoStay = demoHotel ? hotels.find((h) => h.id === 'capella-bangkok') : undefined;
+      const w = demoStay ? { here: { lat: demoStay.lat, lng: demoStay.lng }, stay: demoStay } : await whereOnTrip(tripCollections, hotels, true);
       if (!w) return on && setData(null);
       const list = await placesAround(w.here, 10);
       if (on) setData(list.length ? { here: w.here, stay: w.stay, list } : null);
@@ -656,7 +725,7 @@ function TentAroundBoard({ onHide, onAside, onPreview }: { onHide: () => void; o
       on = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tripKey, hotels.length]);
+  }, [tripKey, hotels.length, demoHotel]);
   const pillItems: LogoPinItem[] = useMemo(() => (data ? data.list.map((p, i) => ({ id: `around:${p.id}`, name: '', pill: { text: String(i + 1), bg: CORAL } })) : []), [data]);
   const { icons: pills, factory } = useLogoPinIcons(pillItems, !IOS);
   const logoItems: LogoPinItem[] = useMemo(() => (data?.stay.brand ? [{ id: `tent:${data.stay.id}`, brand: data.stay.brand, name: data.stay.name }] : []), [data]);
