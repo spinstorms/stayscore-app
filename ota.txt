@@ -391,3 +391,4 @@ Flight number example varies by airline
 2026-12-11T15:10:02Z board fade: one real gradient, no visible lines
 2026-12-11T16:04:37Z flight board and Around you: controls top left, clear of the Duo's clock pill
 2026-12-11T16:16:25Z trip map less busy: pills and pins clear of the phone's right column, flight note off the map, logos clear of the flight clock
+2026-12-11T16:19:10Z one flight colour: green on time, amber 15+ late, red 45+ or cancelled; flight lines, plane and status match everywhere

@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { flightStatusColor } from '../lib/flightColors';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Dimensions, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
@@ -266,7 +267,7 @@ export function FlipClock({
         </View>
         {inAir ? (
           <View style={styles.track}>
-            <View style={[styles.trackFill, { width: `${Math.round(pct * 100)}%` as `${number}%` }]} />
+            <View style={[styles.trackFill, { width: `${Math.round(pct * 100)}%` as `${number}%`, backgroundColor: flightStatusColor((lt as { delayMin?: number | null }).delayMin, Boolean((lt as { cancelled?: boolean }).cancelled)) }]} />
           </View>
         ) : (
           <Text style={styles.sub}>

@@ -182,7 +182,7 @@ private enum LiveBrand {
   /** departures-board amber (C+) */
   static let amber = Color(red: 1.0, green: 0.769, blue: 0.361)
   static let flapBg = Color(red: 0.082, green: 0.090, blue: 0.106)
-  // N84 journey status colours (Oliver 9 Dec): green on time, amber a little late, red very late, blue in the air
+  // journey status colours: green on time, amber a little late, red very late (Oliver 9 Dec; blue dropped 11 Dec)
   static let go = Color(red: 0.204, green: 0.780, blue: 0.435)
   static let late = Color(red: 1.0, green: 0.639, blue: 0.102)
   static let bad = Color(red: 1.0, green: 0.318, blue: 0.278)
@@ -230,9 +230,10 @@ private struct LiveModel {
   var statusColor: Color {
     if !isFlight { return LiveBrand.apricot }
     if isCancelled { return LiveBrand.bad }
-    if phase == "air" || phase == "landed" { return LiveBrand.sky }
-    if delay >= 30 { return LiveBrand.bad }
-    if delay >= 5 { return LiveBrand.late }
+    // one flight colour everywhere (Oliver 11 Dec, lib/flightColors.ts in the app): green on time, amber 15+ min
+    // late, red 45+ or cancelled, in the air too (no separate blue: being in the air isn't news, being late is)
+    if delay >= 45 { return LiveBrand.bad }
+    if delay >= 15 { return LiveBrand.late }
     return LiveBrand.go
   }
   var statusText: String {
@@ -1168,12 +1169,12 @@ private struct JRoute: View {
           // start all flight, Oliver 11 Dec); the plane rides at the last update's place
           if !m.beforeDeparture, let d = m.depart, let r = m.arrive, r > d, r > Date() {
             ProgressView(timerInterval: d...r, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
-              .progressViewStyle(.linear).tint(LiveBrand.sky).frame(height: 3)
+              .progressViewStyle(.linear).tint(m.statusColor).frame(height: 3)
           } else {
-            Capsule().fill(LiveBrand.sky).frame(width: g.size.width * p, height: 3)
+            Capsule().fill(m.statusColor).frame(width: g.size.width * p, height: 3)
           }
-          Image(systemName: "airplane").font(.system(size: 14, weight: .black)).foregroundStyle(LiveBrand.sky)
-            .shadow(color: LiveBrand.sky.opacity(0.6), radius: 4)
+          Image(systemName: "airplane").font(.system(size: 14, weight: .black)).foregroundStyle(m.statusColor)
+            .shadow(color: m.statusColor.opacity(0.6), radius: 4)
             .offset(x: min(g.size.width - 16, max(0, g.size.width * p - 8)))
         }
         .frame(height: 16).frame(maxHeight: .infinity, alignment: .center)
@@ -1234,7 +1235,7 @@ private struct FlightJourneyLockScreen: View {
       JRoute(m: m)
     } else if m.phase == "landed" {
       if let belt = m.s.baggage {
-        JHero("BAGS", "Belt \(belt)", tint: LiveBrand.sky) {
+        JHero("BAGS", "Belt \(belt)", tint: m.statusColor) {
           if !m.arriveClock.isEmpty { (Text("Landed ") + Text(m.arriveClock).foregroundColor(.white).bold()) }
           if let t = m.s.arriveTerminal { (Text("Terminal ") + Text(t).foregroundColor(.white).bold()) }
         }
@@ -1420,7 +1421,7 @@ private struct IslandFact: View {
     if m.isCancelled {
       fact("FLIGHT", "Cancelled", LiveBrand.bad)
     } else if m.phase == "landed" {
-      fact(m.s.baggage == nil ? "LANDED" : "BAGS", m.s.baggage.map { "Belt \($0)" } ?? m.arriveClock, LiveBrand.sky)
+      fact(m.s.baggage == nil ? "LANDED" : "BAGS", m.s.baggage.map { "Belt \($0)" } ?? m.arriveClock, m.statusColor)
     } else if m.isDelayed {
       fact("NEW TIME", LiveModel.clock(m.s.departNew ?? m.a.departTime), m.statusColor)
     } else if m.phase == "boarding", let gate = m.s.gate, !gate.isEmpty {
@@ -1951,7 +1952,7 @@ private struct WatchSmallLiveView: View {
         }
         if !m.beforeDeparture, let d = m.depart, let r = m.arrive, r > d {
           ProgressView(timerInterval: d...r, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
-            .progressViewStyle(.linear).tint(LiveBrand.sky)
+            .progressViewStyle(.linear).tint(m.statusColor)
         }
       } else {
         Text(timerInterval: Date()...max(Date(), m.s.targetDate), countsDown: true)

@@ -25,6 +25,7 @@ import type { TransportLeg } from '../lib/tripExport';
 import type { Hotel } from '../lib/types';
 import { useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
 import { placesAround, whereOnTrip, fmtKm, openDirections, type AroundPlace } from '../lib/aroundYou';
+import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
 import { osmAround, weatherAround, type AroundWeather, type OsmPlace } from '../lib/aroundExtras';
 import { hasLeftAirport } from '../lib/nearby';
 
@@ -219,7 +220,7 @@ function Fade({ height, to = 1, color = '5,5,6' }: { height: number; to?: number
   return <View pointerEvents="none" style={{ height, experimental_backgroundImage: `linear-gradient(to bottom, ${stops})` } as never} />;
 }
 
-function ProfileCurve({ progress, stage, h }: { progress: number; stage: 'before' | 'air' | 'landed'; h: number }) {
+function ProfileCurve({ progress, stage, h, color }: { progress: number; stage: 'before' | 'air' | 'landed'; h: number; color: string }) {
   const [w, setW] = useState(0);
   const smooth = (x: number) => x * x * (3 - 2 * x);
   const top = 9, low = h - 3;
@@ -243,7 +244,7 @@ function ProfileCurve({ progress, stage, h }: { progress: number; stage: 'before
       segs.push(
         <View
           key={i}
-          style={{ position: 'absolute', left: (x0 + x1) / 2 - len / 2, top: (y0 + y1) / 2 - th / 2, width: len, height: th, backgroundColor: flown ? '#FF6A33' : '#3A3A3E', transform: [{ rotate: `${ang}deg` }] }}
+          style={{ position: 'absolute', left: (x0 + x1) / 2 - len / 2, top: (y0 + y1) / 2 - th / 2, width: len, height: th, backgroundColor: flown ? color : FLIGHT_COLORS.ahead, transform: [{ rotate: `${ang}deg` }] }}
         />
       );
     }
@@ -254,7 +255,7 @@ function ProfileCurve({ progress, stage, h }: { progress: number; stage: 'before
       {segs}
       {w > 0 && stage !== 'landed' ? (
         <View style={{ position: 'absolute', left: t * w - 10, top: y(t) - 10, width: 20, height: 20, borderRadius: 10, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="airplane" size={12} color={CORAL} />
+          <Ionicons name="airplane" size={12} color={color} />
         </View>
       ) : null}
     </View>
@@ -428,6 +429,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
       }
     : realLive;
   const lt = applyLiveTimes(planned, live);
+  // one flight colour everywhere: green on time, amber 15+ min late, red 45+ or cancelled (lib/flightStatus.ts)
+  const flightColor = flightStatusColor(Math.max(live?.arrive.delay ?? 0, lt.delayMin ?? 0, active.demo?.stage === 'delayed' ? active.demo.delayMinutes ?? 45 : 0), Boolean(lt.cancelled));
   const from = airportByCode(leg.fromCode);
   const to = airportByCode(leg.toCode);
   const dep = lt.depart?.getTime() ?? now;
@@ -496,9 +499,9 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
     () => [
       ...(from ? [{ id: 'tent:from', name: '', pill: { text: `${lt.departPlace ? `${lt.departPlace}  ` : ''}${leg.fromCode || ''}`, bg: '#15110F' } }] : []),
       ...(to ? [{ id: 'tent:to', name: '', pill: { text: `${lt.arrivePlace ? `${lt.arrivePlace}  ` : ''}${leg.toCode || ''}`, bg: '#15110F' } }] : []),
-      { id: 'tent:plane', name: '', pill: { text: `✈ ${code}`, bg: CORAL } },
+      { id: 'tent:plane', name: '', pill: { text: `✈ ${code}`, bg: flightColor } },
     ],
-    [from, to, leg.fromCode, leg.toCode, code]
+    [from, to, leg.fromCode, leg.toCode, code, flightColor]
   );
   const { icons: pills, factory: pillFactory } = useLogoPinIcons(pillItems, !IOS);
   const logoItems: LogoPinItem[] = useMemo(() => (stay?.brand ? [{ id: `tent:${stay.id}`, brand: stay.brand, name: stay.name, pct: score }] : []), [stay, score]);
@@ -509,16 +512,16 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
   const status = active.preview
     ? { text: 'Preview of your last flight', color: AMBER }
     : active.demo
-    ? { text: `Demo · ${active.demo.stage === 'air' ? 'In the air' : active.demo.stage === 'landed' ? 'Landed' : active.demo.stage === 'boarding' ? `Boarding · Gate ${active.demo.gate || 'B32'}` : active.demo.stage === 'delayed' ? `Delayed ${active.demo.delayMinutes || 45}m` : 'On time'}`, color: active.demo.stage === 'delayed' ? AMBER : active.demo.stage === 'air' ? '#38BDF8' : '#4ADE80' }
+    ? { text: `Demo · ${active.demo.stage === 'air' ? 'In the air' : active.demo.stage === 'landed' ? 'Landed' : active.demo.stage === 'boarding' ? `Boarding · Gate ${active.demo.gate || 'B32'}` : active.demo.stage === 'delayed' ? `Delayed ${active.demo.delayMinutes || 45}m` : 'On time'}`, color: flightColor }
     : lt.cancelled
-    ? { text: 'Cancelled', color: '#F87171' }
+    ? { text: 'Cancelled', color: flightColor }
     : stage === 'air'
-      ? { text: 'In the air', color: '#38BDF8' }
+      ? { text: 'In the air', color: flightColor }
       : stage === 'landed'
-        ? { text: 'Landed', color: '#4ADE80' }
+        ? { text: 'Landed', color: flightColor }
         : lt.delayMin
-          ? { text: `Delayed ${lt.delayMin}m`, color: AMBER }
-          : { text: live ? 'On time' : 'Scheduled', color: '#4ADE80' };
+          ? { text: `Delayed ${lt.delayMin}m`, color: flightColor }
+          : { text: live ? 'On time' : 'Scheduled', color: flightColor };
   const toZone = airportTimeZone(leg.toCode) || null;
   const remainingKm = useMemo(() => {
     if (!plane || path.length < 2) return null;
@@ -609,11 +612,11 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
                 ...(from ? [{ id: 'tent:from', coordinates: { latitude: from.lat, longitude: from.lng }, text: leg.fromCode || '', backgroundColor: '#15110F', textColor: '#FFFFFF' }] : []),
                 ...(to ? [{ id: 'tent:to', coordinates: { latitude: to.lat, longitude: to.lng }, text: leg.toCode || '', backgroundColor: CORAL, textColor: '#FFFFFF' }] : []),
                 ...(stay && logo ? [{ id: `logo:${stay.id}`, coordinates: { latitude: stay.lat, longitude: stay.lng }, text: '', icon: logo.ref, anchor: logo.anchor }] : []),
-                ...(plane && stage !== 'landed' ? [{ id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, text: '✈', backgroundColor: CORAL, textColor: '#FFFFFF' }] : []),
+                ...(plane && stage !== 'landed' ? [{ id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, text: '✈', backgroundColor: flightColor, textColor: '#FFFFFF' }] : []),
               ] as never}
               polylines={[
                 ...(aheadLine.length >= 2 ? [{ id: 'tent:ahead', coordinates: aheadLine, color: 'rgba(255,255,255,0.75)', width: 3, contourStyle: 'GEODESIC' as never }] : []),
-                ...(flownLine.length >= 2 ? [{ id: 'tent:flown', coordinates: flownLine, color: CORAL, width: 5, contourStyle: 'GEODESIC' as never }] : []),
+                ...(flownLine.length >= 2 ? [{ id: 'tent:flown', coordinates: flownLine, color: flightColor, width: 5, contourStyle: 'GEODESIC' as never }] : []),
               ]}
               properties={appleProps(sat)}
               uiSettings={{ compassEnabled: false, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false } as never}
@@ -633,7 +636,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
               ] as never}
               polylines={[
                 ...(aheadLine.length >= 2 ? [{ id: 'tent:ahead', coordinates: aheadLine, color: 'rgba(255,255,255,0.75)', width: 5, geodesic: true }] : []),
-                ...(flownLine.length >= 2 ? [{ id: 'tent:flown', coordinates: flownLine, color: CORAL, width: 8, geodesic: true }] : []),
+                ...(flownLine.length >= 2 ? [{ id: 'tent:flown', coordinates: flownLine, color: flightColor, width: 8, geodesic: true }] : []),
               ]}
               uiSettings={{ compassEnabled: false, myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false } as never}
             />
@@ -693,7 +696,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
           </View>
         </View>
         <View style={{ marginHorizontal: sidePad, marginTop: short ? 6 : 10, marginBottom: short ? 8 : 14 }} pointerEvents="none">
-          <ProfileCurve progress={progress} stage={stage} h={short ? 26 : 34} />
+          <ProfileCurve progress={progress} stage={stage} h={short ? 26 : 34} color={flightColor} />
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'center', paddingHorizontal: sidePad }}>
           {facts.map((x, i) => (

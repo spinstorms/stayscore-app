@@ -545,7 +545,8 @@ struct InFlightComplication: View {
         }
         Text("\(leg.fromCode ?? "") → \(leg.toCode ?? "")  lands \(leg.arriveLocal?.split(separator: " ").first.map(String.init) ?? "")").font(.system(size: 12.5, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
         ProgressView(timerInterval: depart...arrive, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
-          .progressViewStyle(.linear).tint(orange)
+          // the one flight colour (lib/flightColors.ts): green on time
+          .progressViewStyle(.linear).tint(Color(red: 0.204, green: 0.780, blue: 0.435))
       }
     case .accessoryInline:
       Label("\(leg.flightCode) · lands \(leg.arriveLocal?.split(separator: " ").first.map(String.init) ?? "")", systemImage: "airplane")

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { flightStatusColor } from '../lib/flightColors';
 import { fmtNum } from '../lib/format';
 import { aircraftName } from '../lib/aircraft';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -476,14 +477,15 @@ export function TripRouteMap({
     [geoStops]
   );
 
-  // flights in sky blue (curved, great-circle), ground transfers from the airport in a thin light line
+  // flights (curved, great-circle), ground transfers from the airport in a thin light line
   const journeyLines = useMemo(
     () =>
       journeys.map((j) => ({
         id: `journey:${j.id}`,
         // flights follow a rough usual route around closed airspace; ground transfers stay straight
         coordinates: (j.kind === 'flight' ? smoothFlightPath(j.from, j.to) : [j.from, j.to]).map((p) => ({ latitude: p.lat, longitude: p.lng })),
-        color: j.kind === 'flight' ? (j.estimated ? 'rgba(56,189,248,0.45)' : '#38BDF8') : 'rgba(255,255,255,0.85)',
+        // flights in the one flight colour (lib/flightStatus.ts): green on time, amber / red when late
+        color: j.kind === 'flight' ? flightStatusColor(null) + (j.estimated ? '73' : '') : 'rgba(255,255,255,0.85)',
         width: j.kind === 'flight' ? (j.estimated ? 2 : 3) : 2,
         flight: j.kind === 'flight',
       })),
@@ -1239,7 +1241,7 @@ export function TripRouteMap({
           <View style={styles.dragGrip} />
           <Pressable onPress={() => setFlightsOpen((o) => !o)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} accessibilityRole="button" accessibilityLabel={flightsOpen ? 'Hide flights' : 'Show flights'}>
             <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: isDark ? 'rgba(56,189,248,0.16)' : 'rgba(2,132,199,0.12)', alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="airplane" size={12} color={isDark ? '#38BDF8' : '#0284C7'} />
+              <Ionicons name="airplane" size={12} color={isDark ? '#34C76F' : '#15803D'} />
             </View>
             <Text style={{ flex: 1, color: sc.ink, fontWeight: '900', fontSize: 13 }} numberOfLines={1}>
               {typeof cur.j.progress === 'number' ? 'In the air' : flightIdx === 0 ? 'Next flight' : 'Later flight'}
@@ -1339,7 +1341,7 @@ export function TripRouteMap({
               flight={leg.carrier}
               date={leg.date}
               stayHotel={stayNear(pickedJourney.to)}
-              colors={{ ink: sc.ink, sub: isDark ? '#C2B9AD' : '#4A443C', accent: isDark ? '#38BDF8' : '#0369A1', bg: isDark ? dkTone('#221E1B') : '#FAF6F0', border: sc.border }}
+              colors={{ ink: sc.ink, sub: isDark ? '#C2B9AD' : '#4A443C', accent: isDark ? '#34C76F' : '#15803D', bg: isDark ? dkTone('#221E1B') : '#FAF6F0', border: sc.border }}
             />
             {[leg.terminal ? `Terminal ${leg.terminal}` : null, leg.seat ? `Seat ${leg.seat}` : null, leg.aircraft ? aircraftName(leg.aircraft) : null, leg.bookingRef ? `Ref ${leg.bookingRef}` : null].filter(Boolean).length ? (
               <Text style={{ color: sc.ink, fontSize: 12, marginTop: 6 }}>

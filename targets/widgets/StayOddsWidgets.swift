@@ -2023,6 +2023,8 @@ struct StayOddsWidgetBundle: WidgetBundle {
 
 /// N99: the Home Screen flight widget while the flight is in the air (and for 3 h after landing).
 struct InAirLegView: View {
+  /** the one flight colour (lib/flightColors.ts): green on time. Amber means late everywhere else, so not here */
+  private let onTime = Color(red: 0.204, green: 0.780, blue: 0.435)
   let leg: WidgetFlightSnapshot
   let dep: Date
   let arr: Date
@@ -2038,7 +2040,7 @@ struct InAirLegView: View {
         if SharedArtwork.logo(leg.airlineLogoKey) != nil {
           FlightLogoStrip(airlineKey: leg.airlineLogoKey, aircraftKey: nil, aircraft: nil, height: 14)
         } else {
-          Image(systemName: "airplane").font(.system(size: 14, weight: .bold)).foregroundStyle(CPlus.amber)
+          Image(systemName: "airplane").font(.system(size: 14, weight: .bold)).foregroundStyle(onTime)
         }
       }
       Spacer(minLength: 0)
@@ -2053,7 +2055,7 @@ struct InAirLegView: View {
           .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
       }
       ProgressView(timerInterval: dep...arr, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
-        .progressViewStyle(.linear).tint(CPlus.amber)
+        .progressViewStyle(.linear).tint(onTime)
       Text(landed ? (leg.landingLine ?? leg.flightCode) : "\(leg.flightCode) · \(leg.route)")
         .font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.7)
     }

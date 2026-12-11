@@ -950,7 +950,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const stripColors = {
     ink: sc.ink,
     sub: sc.sub,
-    accent: scDark ? '#38BDF8' : '#0369A1',
+    accent: scDark ? '#34C76F' : '#15803D',
     bg: sc.cardBg,
     border: sc.cardBorder,
   };
