@@ -25,6 +25,10 @@ import type { TransportLeg } from '../lib/tripExport';
 import type { Hotel } from '../lib/types';
 import { useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
 import { BrandPlate } from './BrandPlate';
+import { BedsideClock } from './BedsideClock';
+import { TaxiCard } from './TaxiCard';
+import { arrivalInfo, jetLagPlan, overPlace } from '../lib/travelExtras';
+import { formatInZone, nearestAirport } from '../lib/airports';
 import { placesAround, whereOnTrip, fmtKm, openDirections, type AroundPlace } from '../lib/aroundYou';
 import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
 import { osmAround, weatherAround, type AroundWeather, type OsmPlace } from '../lib/aroundExtras';
@@ -437,7 +441,37 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
   const dep = lt.depart?.getTime() ?? now;
   const arr = lt.arrive?.getTime() ?? dep + 3 * 3600000;
   const stage: 'before' | 'air' | 'landed' = now < dep ? 'before' : now < arr ? 'air' : 'landed';
-  const progress = stage === 'before' ? 0 : stage === 'landed' ? 1 : (now - dep) / Math.max(1, arr - dep);
+  // the hinge as a time dial (Oliver 11 Dec): in the air, open the phone wider and the plane runs ahead along the route
+  // (fold it back and it goes back towards take-off); the angle when the board opened is "now". About 50° of hinge
+  // covers the rest of the flight. "Now" puts it back.
+  const hingeAngle = useFoldablePosture().hinge?.angle ?? null;
+  const baseAngle = useRef<number | null>(null);
+  const [, bumpBase] = useState(0);
+  useEffect(() => {
+    if (stage !== 'air') baseAngle.current = null;
+    else if (hingeAngle != null && baseAngle.current == null) {
+      baseAngle.current = hingeAngle;
+      bumpBase((x) => x + 1);
+    }
+  }, [stage, hingeAngle]);
+  const dAng = stage === 'air' && hingeAngle != null && baseAngle.current != null ? hingeAngle - baseAngle.current : 0;
+  const lookFrac = Math.abs(dAng) < 5 ? 0 : Math.max(-1, Math.min(1, (dAng - Math.sign(dAng) * 5) / 45));
+  const lookMs = lookFrac > 0 ? lookFrac * Math.max(0, arr - now) : lookFrac * Math.max(0, now - dep);
+  const shownNow = now + lookMs;
+  const progress = stage === 'before' ? 0 : stage === 'landed' ? 1 : Math.max(0, Math.min(1, (shownNow - dep) / Math.max(1, arr - dep)));
+  const backToNow = () => {
+    lightImpact();
+    baseAngle.current = hingeAngle;
+    bumpBase((x) => x + 1);
+  };
+  // jet lag, from the two time zones alone
+  const destZone = airportTimeZone(leg.toCode);
+  const jet = useMemo(() => {
+    if (!destZone) return null;
+    const arrH = lt.arrive ? parseInt(formatInZone(lt.arrive, destZone).slice(0, 2), 10) : NaN;
+    return jetLagPlan(homeZone, destZone, new Date(dep), Number.isFinite(arrH) ? arrH : null);
+  }, [destZone, homeZone, dep, lt.arrive?.getTime()]);
+  const [taxi, setTaxi] = useState(false);
 
   // the hotel this flight takes you to: the trip's stop nearest the arrival airport
   const stay: Hotel | null = useMemo(() => {
@@ -627,6 +661,10 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
             hotelFact,
           ];
   const facts = factsRaw.filter((x): x is Fact => Boolean(x));
+  const jetLine = jet ? `Jet lag, ${jet.shiftHours}h ${jet.direction === 'east' ? 'ahead' : 'behind'}: ${stage === 'landed' ? jet.firstDay : jet.onBoard}` : null;
+  // the arrival card: plugs, money, tipping, emergency number, SIM, for the country you've just landed in
+  const arrival = stage === 'landed' ? arrivalInfo(stay?.country, destZone) : null;
+  const lookChip = lookFrac !== 0 && plane ? `${lookMs > 0 ? `In ${hm(lookMs)}` : `${hm(-lookMs)} ago`} · ${overPlace(plane.lat, plane.lng)}` : null;
   const flownLine = split.flown.map((p) => ({ latitude: p.lat, longitude: p.lng }));
   const aheadLine = split.ahead.map((p) => ({ latitude: p.lat, longitude: p.lng }));
 
@@ -686,6 +724,12 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
           <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: status.color }} />
           <Text style={{ color: '#1B1A17', fontSize: 14, fontWeight: '800' }}>{status.text}</Text>
         </View>
+        {stage === 'landed' && stay ? (
+          <Pressable onPress={() => { lightImpact(); setTaxi(true); }} accessibilityRole="button" accessibilityLabel={`Show the taxi driver ${stay.name}`} style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: CORAL, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 }}>
+            <Ionicons name="car" size={16} color="#FFFFFF" />
+            <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>Show the driver</Text>
+          </Pressable>
+        ) : null}
       </View>
       {/* top LEFT: the Duo keeps its clock and wifi pill on the right edge, which the controls kept running into (Oliver 11 Dec) */}
       <View style={{ position: 'absolute', top: insets.top + 10, left: insets.left + 10, backgroundColor: 'rgba(245,240,232,0.92)', borderRadius: 26, paddingVertical: 6, width: 52, alignItems: 'center', gap: 2 }}>
@@ -752,7 +796,44 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
             </Pressable>
           ))}
         </View>
+        {jetLine ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: short ? 6 : 10, paddingHorizontal: sidePad }} pointerEvents="none">
+            <Ionicons name="moon" size={factSize * 0.55} color={SUB} />
+            <Text style={{ color: SUB, fontSize: factSize * 0.55, fontWeight: '600', flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{jetLine}</Text>
+          </View>
+        ) : null}
       </View>
+      {/* above the strip: the time dial's "where you'll be", or after landing the arrival card */}
+      {lookChip ? (
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: stripH + 10, alignItems: 'center' }} pointerEvents="box-none">
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(11,10,9,0.88)', borderRadius: 999, paddingLeft: 14, paddingRight: 6, paddingVertical: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }}>
+            <Ionicons name="time" size={18} color={flightColor} />
+            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>{lookChip}</Text>
+            <Pressable onPress={backToNow} accessibilityRole="button" accessibilityLabel="Back to now" style={{ backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 }}>
+              <Text style={{ color: '#1B1A17', fontSize: 14, fontWeight: '900' }}>Now</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : arrival ? (
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: stripH + 10 }} pointerEvents="box-none">
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: sidePad, flexGrow: 1, justifyContent: 'center' }}>
+            {[
+              { i: 'flag', t: `Welcome to ${arrival.country}` },
+              { i: 'flash', t: arrival.plugs },
+              { i: 'cash', t: arrival.currency },
+              { i: 'restaurant', t: `Tip: ${arrival.tipping}` },
+              { i: 'medkit', t: `Emergency ${arrival.emergency}` },
+              { i: 'cellular', t: arrival.sim },
+            ].map((c, i) => (
+              <View key={c.i} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: i ? 'rgba(11,10,9,0.85)' : CORAL, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, borderWidth: i ? 1 : 0, borderColor: 'rgba(255,255,255,0.14)' }}>
+                <Ionicons name={c.i as never} size={15} color={i ? CORAL_SOFT : '#FFFFFF'} />
+                <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }} numberOfLines={1}>{c.t}</Text>
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
+      {taxi && stay ? <TaxiCard hotel={stay} onClose={() => setTaxi(false)} /> : null}
       {pillFactory}
       {logoFactory}
     </View>
@@ -820,9 +901,23 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel }: { onHide: ()
   const { icons: pills, factory } = useLogoPinIcons(pillItems, !IOS);
   const logoItems: LogoPinItem[] = useMemo(() => (data?.stay.brand ? [{ id: `tent:${data.stay.id}`, brand: data.stay.brand, name: data.stay.name }] : []), [data]);
   const { icons: logos, factory: logoFactory } = useLogoPinIcons(logoItems, Boolean(data?.stay.brand));
+  // taxi card back to the hotel, and the bedside clock: on by itself at night (21:00 to 06:00 hotel time) when you're
+  // at the hotel, or from the moon button any time; tap the clock to come back here
+  const [taxi, setTaxi] = useState(false);
+  const [bed, setBed] = useState<boolean | null>(null);
+  const [tick, setTick] = useState(Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setTick(Date.now()), 60_000);
+    return () => clearInterval(id);
+  }, []);
   if (!data) return null;
   const { here, stay, list, food, wx } = data;
   const logo = logos[`tent:${stay.id}`];
+  const hotelZone = airportTimeZone(nearestAirport(stay.lat, stay.lng, 400)?.code) || Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const hotelHour = parseInt(formatInZone(new Date(tick), hotelZone).slice(0, 2), 10);
+  const atHotel = distKm(here, { lat: stay.lat, lng: stay.lng }) < 1.5;
+  const bedOn = bed ?? (atHotel && Number.isFinite(hotelHour) && (hotelHour >= 21 || hotelHour < 6));
+  if (bedOn) return <BedsideClock hotel={stay} zone={hotelZone} onClose={() => setBed(false)} />;
   const far = Math.max(1, ...list.map((p) => p.km));
   const zoomA = Math.max(9, Math.min(14, 13.5 - Math.log2(far)));
   // you and the places in the open map above the band
@@ -875,6 +970,12 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel }: { onHide: ()
         </Pressable>
         <Pressable onPress={() => { lightImpact(); openDirections({ lat: stay.lat, lng: stay.lng, name: stay.name }); }} hitSlop={6} accessibilityRole="button" accessibilityLabel="Directions to your hotel" style={styles.ctl}>
           <Ionicons name="navigate" size={22} color="#1B1A17" />
+        </Pressable>
+        <Pressable onPress={() => { lightImpact(); setTaxi(true); }} hitSlop={6} accessibilityRole="button" accessibilityLabel="Show a taxi driver where your hotel is" style={styles.ctl}>
+          <Ionicons name="car" size={22} color="#1B1A17" />
+        </Pressable>
+        <Pressable onPress={() => { lightImpact(); setBed(true); }} hitSlop={6} accessibilityRole="button" accessibilityLabel="Bedside clock" style={styles.ctl}>
+          <Ionicons name="moon" size={21} color="#1B1A17" />
         </Pressable>
         {onPreview ? (
           <Pressable onPress={onPreview} hitSlop={6} accessibilityRole="button" accessibilityLabel="Preview the flight board with your last flight" style={styles.ctl}>
@@ -947,6 +1048,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel }: { onHide: ()
           </ScrollView>
         ) : null}
       </View>
+      {taxi ? <TaxiCard hotel={stay} onClose={() => setTaxi(false)} /> : null}
       {factory}
       {logoFactory}
     </View>
