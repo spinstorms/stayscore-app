@@ -427,3 +427,4 @@ Around your hotel: wider search in the countryside, retry when the places servic
 Road trip pictures are famous roads now (Route 66, Trollstigen, Great Ocean Road and nine more, rotating daily, the searched or local country first) in the Explore stories ring and the planner hero, with the road name and photo credit
 VIP perks: 6 more Maldives resorts bookable through WhataHotel!
 Flight board facts share the row on iPhone (labels wrap), Around title on its own line when narrow, time dial knows the big cities under long-haul routes
+Trip recap sheet: white status bar text over the black strip above the sheet
