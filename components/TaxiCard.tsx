@@ -1,9 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { Image as ExpoImage } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { localHotelName, localLangFor, type LocalName } from '../lib/travelExtras';
 import { Text } from '../lib/TText';
 import { isTranslateAvailable, translateMany } from '../lib/translate';
@@ -47,59 +45,60 @@ export function TaxiCard({ hotel, onClose }: { hotel: Hotel; onClose: () => void
       on = false;
     };
   }, [local, hotel.country, hotel.name]);
-  // near-square fold screens (Pixel Fold, Duo open) put the photo beside the text, so there is no empty band
-  const wide = win.width > win.height * 0.85;
-  const big = Math.min(win.width, win.height) > 600;
-  const photo = resolveHotelPhotoSource(hotel.id, hotel.thumbnail);
+  // Built for the driver, not for looks (Oliver 11 Dec): no photo, the logo small in the corner, and the words the
+  // driver reads as big as the screen allows, shrinking only to fit
+  const base = Math.min(win.width, win.height);
+  const wide = win.width > win.height * 1.2;
   const name = hotel.name;
-  const hasLocal = Boolean(local?.name || local?.address || tx?.name);
+  const localName = local?.name && local.name !== name ? local.name : tx?.name ?? null;
+  const hasLocal = Boolean(localName || local?.address);
   const lang = localLangFor(hotel.country);
-  const headSize = big ? 64 : wide ? 46 : 40;
+  const headSize = Math.round(Math.min(base * 0.13, 120));
+  const addrSize = Math.round(headSize * (localName ? 0.62 : 0.8));
 
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: '#F7F2EA', zIndex: 50 }]}>
-      <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column' }}>
-        <View style={{ flex: wide ? 0.42 : 0.36 }}>
-          {photo ? <ExpoImage source={photo as never} style={StyleSheet.absoluteFill} contentFit="cover" /> : <View style={[StyleSheet.absoluteFill, { backgroundColor: '#1B1A17' }]} />}
-          <View style={{ position: 'absolute', left: 16 + insets.left, bottom: 16, backgroundColor: '#FFFFFF', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 }}>
-            {hotel.brand ? <BrandPlate brand={hotel.brand} hotelId={hotel.id} height={30} maxWidth={170} bare /> : <Ionicons name="bed" size={28} color="#1B1A17" />}
-          </View>
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: '#FFFFFF', zIndex: 50 }]}>
+      <View style={{ flex: 1, paddingTop: insets.top + 70, paddingBottom: insets.bottom + 16, paddingLeft: insets.left + 22, paddingRight: insets.right + 22, gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Ionicons name="car" size={Math.round(headSize * 0.42)} color="#E5532E" />
+          <Text style={{ color: '#E5532E', fontSize: Math.round(headSize * 0.42), fontWeight: '900', flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+            {tx?.head ?? (lang === 'th' ? 'กรุณาไปส่งที่' : 'Please take me to')}
+          </Text>
         </View>
-        <View style={{ flex: 1, paddingTop: wide ? insets.top + 18 : 22, paddingBottom: insets.bottom + 18, paddingLeft: (wide ? 28 : 22) , paddingRight: insets.right + 22, justifyContent: 'center', gap: 10 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Ionicons name="car" size={22} color="#E5532E" />
-            <Text style={{ color: '#E5532E', fontSize: 16, fontWeight: '900', letterSpacing: 1.2 }}>{tx?.head ?? (lang === 'th' ? 'กรุณาไปส่งที่' : 'PLEASE TAKE ME TO')}</Text>
-          </View>
-          {local === undefined ? (
-            <Text style={{ color: '#8A8178', fontSize: 18 }}>Finding the local name…</Text>
-          ) : null}
-          <Text style={{ color: '#1B1A17', fontSize: headSize, fontWeight: '800', lineHeight: headSize * 1.22 }} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.5}>
-            {local?.name ?? tx?.name ?? name}
+        {local === undefined ? <Text style={{ color: '#8A8178', fontSize: 20 }}>Finding the local name…</Text> : null}
+        <View style={{ flex: 1, justifyContent: 'center', gap: 14, flexDirection: wide && local?.address ? 'row' : 'column', alignItems: wide ? 'center' : 'stretch' }}>
+          <Text style={{ flex: wide && local?.address ? 1 : undefined, color: '#000000', fontSize: headSize, fontWeight: '900', lineHeight: Math.round(headSize * 1.25) }} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.4}>
+            {localName ?? name}
           </Text>
           {local?.address ? (
-            <Text style={{ color: '#1B1A17', fontSize: headSize * 0.5, fontWeight: '600', lineHeight: headSize * 0.68 }} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.6}>
+            <Text style={{ flex: wide ? 1 : undefined, color: '#000000', fontSize: addrSize, fontWeight: '700', lineHeight: Math.round(addrSize * 1.3) }} numberOfLines={4} adjustsFontSizeToFit minimumFontScale={0.45}>
               {local.address}
             </Text>
           ) : null}
-          <View style={{ height: 1, backgroundColor: 'rgba(27,26,23,0.15)', marginVertical: 6 }} />
-          {hasLocal ? (
-            <Text style={{ color: '#4A443E', fontSize: 20, fontWeight: '700' }} numberOfLines={2}>{name}</Text>
-          ) : null}
+        </View>
+        <View style={{ height: 1, backgroundColor: 'rgba(27,26,23,0.15)' }} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1 }}>
+            {hasLocal ? <Text style={{ color: '#4A443E', fontSize: 18, fontWeight: '700' }} numberOfLines={1}>{name}</Text> : null}
+            <Text style={{ color: '#6B635A', fontSize: 15 }} numberOfLines={1}>{[hotel.location, hotel.country].filter(Boolean).join(', ')}</Text>
+          </View>
           {tx?.name && !local?.name ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Ionicons name="language" size={15} color="#8A8178" />
-              <Text style={{ color: '#8A8178', fontSize: 14, fontWeight: '600' }}>Translated on this phone</Text>
+              <Text style={{ color: '#8A8178', fontSize: 13, fontWeight: '600' }}>Translated on this phone</Text>
             </View>
           ) : null}
-          <Text style={{ color: '#6B635A', fontSize: 17 }} numberOfLines={2}>{[hotel.location, hotel.country].filter(Boolean).join(', ')}</Text>
         </View>
+      </View>
+      <View style={{ position: 'absolute', top: insets.top + 12, right: insets.right + 16, backgroundColor: '#FFFFFF', borderRadius: 10, borderWidth: 1, borderColor: 'rgba(27,26,23,0.12)', paddingHorizontal: 10, paddingVertical: 6 }}>
+        {hotel.brand ? <BrandPlate brand={hotel.brand} hotelId={hotel.id} height={26} maxWidth={140} bare /> : <Ionicons name="bed" size={24} color="#1B1A17" />}
       </View>
       <Pressable
         onPress={onClose}
         hitSlop={10}
         accessibilityRole="button"
         accessibilityLabel="Close the taxi card"
-        style={{ position: 'absolute', top: insets.top + 10, left: insets.left + 10, width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(245,240,232,0.95)', alignItems: 'center', justifyContent: 'center' }}
+        style={{ position: 'absolute', top: insets.top + 10, left: insets.left + 10, width: 48, height: 48, borderRadius: 24, backgroundColor: '#F1ECE4', alignItems: 'center', justifyContent: 'center' }}
       >
         <Ionicons name="close" size={24} color="#1B1A17" />
       </Pressable>

@@ -400,3 +400,4 @@ Flight number example varies by airline
 2026-12-11T18:28:05Z fold + travel features: packing list, booked-stay price watch, privacy fold, book-mode trip journal, road trip planner, partner links (eSIM, transfers, money, tours), time dial buttons, Try the new features on Home
 Taxi card: photo beside the text on near-square fold screens, no empty band
 Demo flight: Next button on the board; temperatures show °C or °F from the phone's setting
+Taxi card for the driver: no photo, logo in the corner, the local name and address as big as the screen allows
