@@ -62,8 +62,10 @@ export default function RoadTripPlanner() {
 
   const [boxW, setBoxW] = useState(0);
   const width = boxW || winW;
-  const wide = width >= 700;
   const halves = isBook || posture === 'flat';
+  // side by side only when there's width to spare: an iPad held upright (952 wide) squeezed the map into a 276 pt strip
+  // that cut off the start and finish, so tall screens stack the map over the list like a phone (QA 12 Dec 2026)
+  const wide = width >= 700 && (halves || width > winH * 0.9);
   const panelW = wide ? (halves ? Math.floor((width - foldGap) / 2) : Math.min(480, Math.max(380, Math.round(width * 0.42)))) : width;
 
   const [start, setStart] = useState<RoadPlace | null>(null);
