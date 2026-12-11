@@ -836,6 +836,10 @@ export function TripRouteMap({
     if (!liveCam || mapSize.w < 10) return out;
     type Box = { l: number; r: number; t: number; b: number };
     const placed: Box[] = [];
+    // the search bar and trip pills over the top, and the phone's column on the right, count as taken: an airport or
+    // flight label under them is hidden rather than showing through (Oliver 11 Dec, open Duo: KEF under the search bar)
+    if (coverTop > 0) placed.push({ l: -1e5, r: 1e5, t: -1e5, b: coverTop });
+    if (coverRight > 0) placed.push({ l: mapSize.w - coverRight, r: 1e5, t: -1e5, b: 1e5 });
     const pillW = (text: string) => 18 + text.length * 7.6;
     const hits = (bx: Box) => placed.some((q) => bx.l < q.r + 4 && bx.r > q.l - 4 && bx.t < q.b + 3 && bx.b > q.t - 3);
     const pill = (lat: number, lng: number, text: string): Box | null => {
