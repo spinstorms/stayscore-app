@@ -38,7 +38,34 @@ async function load(): Promise<Record<string, Entry>> {
   return mem!;
 }
 
+/** "2026-12-11T07:25" + 18 min -> "2026-12-11T07:43" (date rolls over past midnight; seconds/offset dropped) */
+function addMinutes(iso: string, mins: number): string {
+  const t = Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10), +iso.slice(11, 13), +iso.slice(14, 16)) + mins * 60_000;
+  return new Date(t).toISOString().slice(0, 16);
+}
+
+/**
+ * Aviationstack sometimes reports a delay (e.g. 18 min) while leaving the estimated time equal to the schedule,
+ * which showed as "NEW TIME 07:25, was 07:25". When there's a delay of 5+ min and the estimate isn't later
+ * than the schedule, the new time is the schedule plus the delay.
+ */
+function withDelayTimes(l: LiveFlight | null): LiveFlight | null {
+  if (!l) return l;
+  const fix = <T extends { delay: number | null; scheduled: string | null; estimated: string | null }>(x: T): T => {
+    const d = Math.round(x.delay ?? 0);
+    if (d < 5 || !x.scheduled || x.scheduled.length < 16) return x;
+    const est = x.estimated && x.estimated.length >= 16 ? x.estimated.slice(0, 16) : null;
+    if (est && est > x.scheduled.slice(0, 16)) return x;
+    return { ...x, estimated: addMinutes(x.scheduled, d) };
+  };
+  return { ...l, depart: fix(l.depart), arrive: fix(l.arrive) };
+}
+
 export async function fetchLiveFlight(carrier: string | undefined, date: string | undefined, depart: Date | undefined): Promise<LiveFlight | null> {
+  return withDelayTimes(await fetchLiveFlightRaw(carrier, date, depart));
+}
+
+async function fetchLiveFlightRaw(carrier: string | undefined, date: string | undefined, depart: Date | undefined): Promise<LiveFlight | null> {
   const flight = normaliseFlightNumber(carrier);
   if (!flight || !date || !depart) return null;
   // the example trip's demo flights never use a live lookup (those are kept for real trips)

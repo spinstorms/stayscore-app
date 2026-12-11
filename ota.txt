@@ -360,3 +360,4 @@ Flight number example varies by airline
 2026-12-11T00:03:39Z Home Collections: the VIP perks tile shows Baros Maldives instead of a corner of Fairmont Peace Hotel's roof against the sky
 2026-12-11T04:51:18Z iPhone: a real flight in the next 12 hours goes on the Lock Screen by itself whenever StayOdds opens (it only started on the Trips screen with that trip picked); a failed start is tried again
 2026-12-11T05:04:34Z Home flight card follows the flight on the day: countdown to take-off with terminal, gate, seat and live status (on time / late / cancelled, new time if delayed); in the air the time to landing; after landing the arrival terminal and baggage belt
+2026-12-11T06:02:52Z Delayed flights show the real new time (schedule + delay) when the flight data's estimate wasn't moved; BA800 read 'NEW TIME 07:25, was 07:25' with an 18 min delay
