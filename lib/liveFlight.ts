@@ -1,8 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isDemoLeg } from './demoTrip';
+import { autoLiveEnabled } from './liveSettings';
+import { AppState, Platform } from 'react-native';
 import { getHomeTimeZone, legTimes } from './homeTime';
 import type { TransportLeg } from './tripExport';
-import { cacheWidgetPhoto, hotelBrief, startTripLiveActivity } from './widgetSync';
+import { cacheWidgetPhoto, hotelBrief, liveActivityRunningNow, startTripLiveActivity } from './widgetSync';
 import { airportByCode } from './airports';
 import { regionalKeyNear, regionalPhotoUrl } from './regionalPhotos';
 import { aircraftShort, flightLogoKeys } from './aircraft';
@@ -15,7 +17,7 @@ const COLLECTIONS_KEYS = ['stayodds_trip_collections_v1', 'stayodds_trip_collect
  * Puts the next real flight on the Lock Screen / Dynamic Island (used when the Watch's flight timer is started:
  * stayodds://live-flight). Picks the soonest flight that hasn't landed yet across all trips.
  */
-export async function startNextFlightLive(): Promise<boolean> {
+export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promise<boolean> {
   try {
     const raw = await AsyncStorage.getItem(META_KEY);
     const meta: Record<string, { arrivalLeg?: TransportLeg; departureLeg?: TransportLeg; legsByPair?: Record<string, TransportLeg>; order?: string[] }> = raw ? JSON.parse(raw) : {};
@@ -52,6 +54,18 @@ export async function startNextFlightLive(): Promise<boolean> {
       }
     }
     if (!best) return false;
+    if (opts.auto) {
+      // Oliver 11 Dec, flying BA800 in a few hours with nothing on his Lock Screen: the automatic start only ran on
+      // the Trips screen with that trip picked. Now any app open within 12 hours of a real flight starts it, once per
+      // flight (only marked done once it really started), and never on top of one already showing.
+      if (best.dep - now > 12 * 3600000) return false;
+      if (liveActivityRunningNow() === true) return false;
+      const key = `liveFlightAuto:${best.leg.carrier || ''}:${best.leg.date || ''}:${best.leg.fromCode || ''}`;
+      if (await AsyncStorage.getItem(key).catch(() => null)) return false;
+      const ok = await startNextFlightLive();
+      if (ok) await AsyncStorage.setItem(key, '1').catch(() => undefined);
+      return ok;
+    }
     const { leg } = best;
     const dest = hotelBrief(best.hotelId);
     const lt = legTimes(leg, home);
@@ -95,4 +109,20 @@ export async function startNextFlightLive(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/** iPhone: start the next real flight's Live Activity by itself when the app opens or comes back to the front. */
+export function watchFlightLive(): () => void {
+  if (Platform.OS !== 'ios') return () => undefined;
+  const run = () => {
+    void autoLiveEnabled().then((on) => (on ? startNextFlightLive({ auto: true }) : false)).catch(() => false);
+  };
+  const t = setTimeout(run, 2500);
+  const sub = AppState.addEventListener('change', (st) => {
+    if (st === 'active') run();
+  });
+  return () => {
+    clearTimeout(t);
+    sub.remove();
+  };
 }

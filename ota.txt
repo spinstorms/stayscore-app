@@ -358,3 +358,4 @@ Trips in date order using flight dates; Pick Hotels shows the trip's country fir
 Country searches show that country only in every search
 Flight number example varies by airline
 2026-12-11T00:03:39Z Home Collections: the VIP perks tile shows Baros Maldives instead of a corner of Fairmont Peace Hotel's roof against the sky
+2026-12-11T04:51:18Z iPhone: a real flight in the next 12 hours goes on the Lock Screen by itself whenever StayOdds opens (it only started on the Trips screen with that trip picked); a failed start is tried again

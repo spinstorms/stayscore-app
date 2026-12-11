@@ -1518,12 +1518,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         }
         return;
       }
-      if (silent) {
-        // start it once per stop, automatically, when the app is opened inside the 12-hour window
-        const key = `liveCountdownStarted:${activeTrip.id}:${next.hotel.id}:${next.checkIn}`;
-        if (await AsyncStorage.getItem(key)) return;
-        await AsyncStorage.setItem(key, '1');
-      }
+      // start it once per stop, automatically, when the app is opened inside the 12-hour window; only marked done once
+      // it really started (it used to be marked first, so one failed start meant none ever again; Oliver 11 Dec)
+      const autoKey = `liveCountdownStarted:${activeTrip.id}:${next.hotel.id}:${next.checkIn}`;
+      if (silent && (await AsyncStorage.getItem(autoKey))) return;
       const ok = await startTripLiveActivity({
         tripName: activeTrip.name,
         title: next.hotel.name,
@@ -1562,6 +1560,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         gate: flying ? leg?.gate : undefined,
         arrival,
       });
+      if (ok) void AsyncStorage.setItem(autoKey, '1').catch(() => undefined);
       if (!silent || ok) showToast(ok ? 'Countdown added to your Lock Screen' : 'Turn on Live Activities for StayOdds in Settings');
       return;
     }

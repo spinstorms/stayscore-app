@@ -1,6 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
+import { watchFlightLive } from '../lib/liveFlight';
 import { Alert, BackHandler, Platform } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { enableFreeze } from 'react-native-screens';
@@ -97,9 +98,12 @@ function RootStack() {
     const stopPending = watchPendingShares(search);
     // once per install: a demo flight Live Activity (iOS) or countdown notification (Android), labelled DEMO
     scheduleDemoLiveOnce();
+    // a real flight in the next 12 hours goes on the Lock Screen by itself (Oliver 11 Dec, BA800)
+    const stopFlightLive = watchFlightLive();
     return () => {
       stopShares();
       stopPending();
+      stopFlightLive();
     };
   }, [router]);
   // Pushed screens (hotel breakdown, award lists) keep their content clear of the iPhone Duo rail.
