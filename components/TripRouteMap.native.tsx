@@ -19,6 +19,7 @@ import { brandLogoSource, hotelLogoPlaceholder, setMapBottomInset } from '../lib
 import { useFocusEffect } from 'expo-router';
 import { useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
+import { applyLiveTimes, useLiveFlight } from '../lib/flightStatus';
 import type { TransportLeg } from '../lib/tripExport';
 import FlightTimesStrip from './FlightTimesStrip';
 import FlightPassCard from './FlightPassCard';
@@ -528,7 +529,10 @@ export function TripRouteMap({
       .sort((a, b) => (a.lt.depart?.getTime() ?? Infinity) - (b.lt.depart?.getTime() ?? Infinity) || String(a.j.leg?.date).localeCompare(String(b.j.leg?.date)));
   }, [journeys, homeZone]);
 
-  const cur = upcoming[Math.min(flightIdx, Math.max(upcoming.length - 1, 0))];
+  const curPlanned = upcoming[Math.min(flightIdx, Math.max(upcoming.length - 1, 0))];
+  // on the day, the map clock and countdown follow the live times (a delay moves departure; Oliver 11 Dec, BA800)
+  const curLive = useLiveFlight((curPlanned?.j.leg as TransportLeg | undefined)?.carrier, (curPlanned?.j.leg as TransportLeg | undefined)?.date, curPlanned?.lt.depart);
+  const cur = curPlanned ? { ...curPlanned, lt: applyLiveTimes(curPlanned.lt, curLive) } : curPlanned;
   // the full flight card only opens by itself from 24 hours before take-off (or in the air); before that it's a slim pill
   const curDepartMs = cur?.lt.depart?.getTime();
   const flightSoon = Boolean(cur && (typeof cur.j.progress === 'number' || (curDepartMs && curDepartMs - Date.now() < 24 * 3600000)));
@@ -541,6 +545,8 @@ export function TripRouteMap({
     const ms = curDepartMs ?? (leg.date ? new Date(`${leg.date}T12:00:00`).getTime() : NaN);
     if (!Number.isFinite(ms)) return '';
     const h = (ms - Date.now()) / 3600000;
+    if (cur.lt.cancelled) return 'cancelled';
+    if (cur.lt.delayMin && h < 24) return `late ${cur.lt.delayMin}m · leaves ${(cur.lt.departLocal || '').split(' ')[0]}`;
     if (h < 1) return 'boarding soon';
     if (h < 24) return `in ${Math.round(h)}h`;
     const d = Math.round(h / 24);
@@ -1258,7 +1264,7 @@ export function TripRouteMap({
                 compact
                 hideHeader
                 isDark={isDark}
-                lt={cur.lt}
+                lt={curPlanned!.lt}
                 carrier={(cur.j.leg as TransportLeg).carrier}
                 date={(cur.j.leg as TransportLeg).date}
                 fromCode={cur.j.from.code}

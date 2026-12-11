@@ -143,7 +143,8 @@ export function FlipClock({
   };
 
   const [local, localDay] = splitTime(lt.arriveLocal);
-  const [home] = splitTime(lt.arriveHome);
+  // landing in the same time zone as home (Reykjavik in winter): one clock, not the same time twice (Oliver 11 Dec)
+  const [home] = lt.diffLabel === 'same time' ? [''] : splitTime(lt.arriveHome);
   const place = lt.arrivePlace || toCode || '';
   const est = Boolean(lt.estimated);
   let left = '';

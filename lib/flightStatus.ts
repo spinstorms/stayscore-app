@@ -3,6 +3,7 @@ import { isDemoFlight } from './demoTrip';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { normaliseFlightNumber } from './flightLookup';
 import { BRAND } from './brand';
+import type { LegTimes } from './homeTime';
 
 /**
  * Day-of-flight status (gate, terminal, delay, new times) from the StayOdds `flight-status` edge function,
@@ -119,15 +120,21 @@ export function useLiveFlight(carrier?: string, date?: string, depart?: Date): L
 
 const hhmm = (s: string | null) => (s && s.length >= 16 ? s.slice(11, 16) : null);
 
-/** "Gate 12 · T2 · delayed 25 min · lands 17:40" — or null when there's nothing live. */
-export function liveFlightLine(l: LiveFlight | null): string | null {
+/**
+ * "Gate 12 · T2 · delayed 25 min · lands 17:40" — or null when there's nothing live. With timesShown, the card
+ * already shows the status and the new times itself, so the line keeps only terminal and gate (never twice).
+ */
+export function liveFlightLine(l: LiveFlight | null, opts?: { timesShown?: boolean }): string | null {
   if (!l) return null;
   const d = l.depart, a = l.arrive;
   const status = l.flightStatus === 'cancelled' ? 'Cancelled' : l.flightStatus === 'diverted' ? 'Diverted' : null;
   const delay = d.delay && d.delay >= 5 ? `delayed ${d.delay} min` : status ? null : 'on time';
   const leaves = d.estimated && d.estimated !== d.scheduled ? `leaves ${hhmm(d.estimated)}` : null;
   const lands = a.estimated ? `lands ${hhmm(a.estimated)}` : null;
-  const parts = [status, d.terminal ? `T${d.terminal}` : null, d.gate ? `Gate ${d.gate}` : null, delay, leaves, lands].filter(Boolean);
+  const parts = (opts?.timesShown
+    ? [d.terminal ? `T${d.terminal}` : null, d.gate ? `Gate ${d.gate}` : null]
+    : [status, d.terminal ? `T${d.terminal}` : null, d.gate ? `Gate ${d.gate}` : null, delay, leaves, lands]
+  ).filter(Boolean);
   if (!parts.length) return null;
   const at = new Date(l.fetchedAt);
   const ago = isNaN(at.getTime()) ? '' : ` (${at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })})`;
@@ -174,4 +181,52 @@ export async function fetchFlightSchedule(carrier?: string | null): Promise<Flig
   } catch {
     return null;
   }
+}
+
+/** "07:25" + 18 -> "07:43"; keeps a day marker ("16:00 +1d") and moves it on past midnight. */
+function shiftClock(v: string | undefined, mins: number): string | undefined {
+  if (!v || !mins) return v;
+  const m = /^(\d{1,2}):(\d{2})(?:\s*([+-]\d+)d)?(.*)$/.exec(v.trim());
+  if (!m) return v;
+  const total = +m[1] * 60 + +m[2] + mins + (m[3] ? +m[3] : 0) * 1440;
+  const day = Math.floor(total / 1440);
+  const t = ((total % 1440) + 1440) % 1440;
+  const hh = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+  return `${hh}${day ? ` ${day > 0 ? '+' : ''}${day}d` : ''}${m[4] || ''}`;
+}
+
+export type LiveLegTimes = LegTimes & {
+  /** minutes late leaving (5+), else 0 */
+  delayMin: number;
+  /** the timetable departure ("07:25") when the live one moved, for "was 07:25" */
+  departWas?: string;
+  /** the timetable landing when the live one moved */
+  arriveWas?: string;
+  cancelled: boolean;
+};
+
+/**
+ * The flight's times with the live delay applied, so every card (trip planner board, map clock, Home card) shows
+ * the same new departure and, when the airline has moved it, the new landing. Without live data it's the timetable.
+ */
+export function applyLiveTimes(lt: LegTimes, l: LiveFlight | null): LiveLegTimes {
+  const cancelled = l?.flightStatus === 'cancelled';
+  if (!l || cancelled) return { ...lt, delayMin: 0, cancelled };
+  const dDelay = l.depart.delay && l.depart.delay >= 5 ? Math.round(l.depart.delay) : 0;
+  const aDelay = l.arrive.delay && l.arrive.delay >= 5 ? Math.round(l.arrive.delay) : 0;
+  const out: LiveLegTimes = { ...lt, delayMin: dDelay, cancelled: false };
+  if (dDelay && lt.departLocal) {
+    out.departWas = lt.departLocal;
+    out.departLocal = shiftClock(lt.departLocal, dDelay);
+    out.departHome = shiftClock(lt.departHome, dDelay);
+    if (lt.depart) out.depart = new Date(lt.depart.getTime() + dDelay * 60000);
+  }
+  // landing only moves when the flight data says so (crews often make up a few minutes in the air)
+  if (aDelay && lt.arriveLocal && !lt.estimated) {
+    out.arriveWas = lt.arriveLocal.split(' ')[0];
+    out.arriveLocal = shiftClock(lt.arriveLocal, aDelay);
+    out.arriveHome = shiftClock(lt.arriveHome, aDelay);
+    if (lt.arrive) out.arrive = new Date(lt.arrive.getTime() + aDelay * 60000);
+  }
+  return out;
 }

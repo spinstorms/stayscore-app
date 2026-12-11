@@ -3,7 +3,7 @@ import React from 'react';
 import { Image, Platform, Pressable, View } from 'react-native';
 import { Text } from '../lib/TText';
 import type { LegTimes } from '../lib/homeTime';
-import { liveFlightLine, useLiveFlight } from '../lib/flightStatus';
+import { applyLiveTimes, liveFlightLine, useLiveFlight } from '../lib/flightStatus';
 import { airlineCode } from '../lib/aircraft';
 import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
 
@@ -65,7 +65,7 @@ function Label({ children, right }: { children: string; right?: boolean }) {
  * trip map's "Next flight" card.
  */
 export default function FlightPassCard({
-  lt,
+  lt: plannedLt,
   carrier,
   date,
   fromCode,
@@ -87,7 +87,10 @@ export default function FlightPassCard({
   /** the flight number and date are already shown above (the map's "Next flight" card) */
   hideHeader?: boolean;
 }) {
-  const live = liveFlightLine(useLiveFlight(carrier, date, lt.depart));
+  const liveData = useLiveFlight(carrier, date, plannedLt.depart);
+  // on the day, the board shows the live times (a delay moves departure; landing moves only when the airline says)
+  const lt = applyLiveTimes(plannedLt, liveData);
+  const live = liveFlightLine(liveData, { timesShown: true });
   // the airline's own logo instead of a generic plane, when we have it bundled
   const airline = AIRLINE_LOGO_ASSETS[airlineCode(carrier)];
   const est = lt.estimated ? '≈' : '';
@@ -100,8 +103,16 @@ export default function FlightPassCard({
     ? new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
     : null;
   const p = typeof progress === 'number' ? Math.min(Math.max(progress, 0), 1) : null;
-  const status = p != null ? (p >= 1 ? 'LANDED' : 'IN THE AIR') : lt.depart && lt.depart.getTime() < Date.now() ? 'FLOWN' : 'ON TIME';
-  const statusBg = status === 'IN THE AIR' || status === 'ON TIME' ? '#10B981' : CORAL;
+  const status = p != null
+    ? (p >= 1 ? 'LANDED' : 'IN THE AIR')
+    : lt.cancelled
+      ? 'CANCELLED'
+      : lt.depart && lt.depart.getTime() < Date.now()
+        ? 'FLOWN'
+        : lt.delayMin
+          ? `DELAYED ${lt.delayMin >= 60 ? `${Math.floor(lt.delayMin / 60)}H ${lt.delayMin % 60}M` : `${lt.delayMin}M`}`
+          : 'ON TIME';
+  const statusBg = status === 'IN THE AIR' || status === 'ON TIME' ? '#10B981' : status.startsWith('DELAYED') ? '#D97706' : status === 'CANCELLED' ? '#DC2626' : CORAL;
   const big = compact ? 22 : 26;
   const homeName = (lt.homeName || 'Home').toUpperCase();
   const sameTime = lt.diffLabel === 'same time';
@@ -166,12 +177,14 @@ export default function FlightPassCard({
           {/* local times, each airport's own clock */}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 10 }}>
             <View style={{ gap: 3, flex: 1, minWidth: 0 }}>
-              <Label>DEPARTS · LOCAL</Label>
-              <Flaps text={lt.departLocal} size={big} />
+              <Label>{lt.departWas ? 'NEW TIME · LOCAL' : 'DEPARTS · LOCAL'}</Label>
+              <Flaps text={lt.departLocal} size={big} color={lt.departWas ? '#D97706' : undefined} />
+              {lt.departWas ? <Was time={lt.departWas} /> : null}
             </View>
             <View style={{ gap: 3, alignItems: 'flex-end', flex: 1, minWidth: 0 }}>
               <Label right>{arrDay ? (arrDay === '+1d' ? 'LANDS · NEXT DAY' : `LANDS · ${arrDay}`) : 'LANDS · LOCAL'}</Label>
-              <Flaps text={arrTime ? `${est}${arrTime}`.replace('≈', '') : '--:--'} size={big} />
+              <Flaps text={arrTime ? `${est}${arrTime}`.replace('≈', '') : '--:--'} size={big} color={lt.arriveWas ? '#D97706' : undefined} />
+              {lt.arriveWas ? <Was time={lt.arriveWas} right /> : null}
             </View>
           </View>
           {/* the same two moments in UK (home) time, just as big */}
@@ -226,5 +239,15 @@ export default function FlightPassCard({
         </Text>
       ) : null}
     </Pressable>
+  );
+}
+
+/** "was 07:25" under a moved time, struck through like the Live Activity */
+function Was({ time, right }: { time: string; right?: boolean }) {
+  return (
+    <Text style={{ color: SUB, fontSize: 12, fontWeight: '800', textAlign: right ? 'right' : 'left' }}>
+      {'was '}
+      <Text style={{ textDecorationLine: 'line-through' }}>{time}</Text>
+    </Text>
   );
 }

@@ -17,7 +17,7 @@ import type { TransportLeg } from '../lib/tripExport';
 import type { Hotel, VideoItem } from '../lib/types';
 import { openExternalUrl } from '../lib/api';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
-import { useLiveFlight } from '../lib/flightStatus';
+import { applyLiveTimes, useLiveFlight } from '../lib/flightStatus';
 import { Tiles } from './FlipClock';
 import { NearbyTopCard } from './NearbyTopCard';
 import { BrandPlate } from './BrandPlate';
@@ -706,8 +706,6 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
   const demo = trip.id === 'trip_showcase_asia_maldives';
   const label = demo ? t('DEMO TRIP') : t('YOUR TRIP');
   const lt = legTimes(leg, homeZone);
-  const landLocal = (lt.arriveLocal || leg.arriveTime || '').split(' ')[0];
-  const homeTime = (lt.arriveHome || '').split(' ')[0];
   const city = (lt.arrivePlace || leg.toCode || '').toUpperCase();
   const photo = stops[0];
   const ring = compact ? 50 : 56;
@@ -731,6 +729,12 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
   const delay = live?.depart.delay && live.depart.delay >= 5 ? live.depart.delay : 0;
   const cancelled = live?.flightStatus === 'cancelled';
   const newDepart = delay ? hhmm(live?.depart.estimated) : null;
+  // landing moves too when the airline has moved it; the same live times as the trip planner and map clock
+  const liveLt = applyLiveTimes(lt, live);
+  const landLocal = (liveLt.arriveLocal || leg.arriveTime || '').split(' ')[0];
+  // landing in home's time zone (Reykjavik in winter): no second, identical "at home" time; the flight length instead
+  const sameZone = lt.diffLabel === 'same time';
+  const homeTime = sameZone ? '' : (liveLt.arriveHome || '').split(' ')[0];
   const status = !live ? null : cancelled ? { text: t('Cancelled'), color: '#F87171' } : live.flightStatus === 'diverted' ? { text: t('Diverted'), color: '#F87171' } : delay ? { text: `${t('Late')} ${delay}m`, color: '#FBBF24' } : { text: t('On time'), color: '#4ADE80' };
   const tiles: { k: string; v: string; color?: string }[] = !dayOf
     ? []
@@ -812,6 +816,11 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={{ color: '#C9BFB3', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 }}>{t('AT HOME')}</Text>
             <Text style={{ color: '#FFB38F', fontSize: 26, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{homeTime}</Text>
+          </View>
+        ) : sameZone && lt.durationLabel && stage === 'before' ? (
+          <View style={{ alignItems: 'flex-end' }}>
+            <Text style={{ color: '#C9BFB3', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 }}>{t('FLIGHT')}</Text>
+            <Text style={{ color: '#FFB38F', fontSize: 26, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{lt.durationLabel}</Text>
           </View>
         ) : null}
       </View>
