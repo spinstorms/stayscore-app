@@ -17,9 +17,11 @@ import { useSideInsetStyle } from '../lib/layout';
 import { StayOddsProvider } from '../lib/store';
 import { StayOddsSplashOverlay } from '../components/StayOddsSplashOverlay';
 import { SupportHost } from '../components/SupportModals';
+import { DirectionsHost } from '../components/DirectionsSheet';
 import { Colors, Fonts, useThemeColors } from '../lib/theme';
 import { restoreAppearance } from '../lib/appearance';
 import { noteAppOpened } from '../lib/storeReview';
+import { installNotificationRouting } from '../lib/localNotifications';
 import { dkTone } from '../lib/appearance';
 
 // the app's own Light / Dark choice, applied before the first screen draws
@@ -46,6 +48,7 @@ function RootLayout() {
         {Platform.OS !== 'web' ? <TentFlightView /> : null}
         <StayOddsSplashOverlay />
         <SupportHost />
+        <DirectionsHost />
         {Platform.OS !== 'web' ? <UpdateReadyBanner /> : null}
       </StayOddsProvider>
     </SafeAreaProvider>
@@ -56,6 +59,10 @@ function RootStack() {
   const router = useRouter();
   // Home Screen quick actions (press and hold the icon): My trip, Around me, Search hotels, Rate Scout
   useQuickActions();
+  // 1.3.6: banners while the app is open and tapped reminders opening their page (does nothing on older builds)
+  useEffect(() => {
+    installNotificationRouting();
+  }, []);
   // Android: pressing Back on the first screen asks before closing the app (Google Play tester feedback, 8 Dec 2026).
   // Registered here, before the navigator's own handler, so Back still goes back normally everywhere else and the
   // question only appears when there is nowhere left to go back to.

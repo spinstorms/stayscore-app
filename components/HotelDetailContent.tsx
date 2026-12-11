@@ -12,7 +12,7 @@ import { Text } from '../lib/TText';
 import { pinHotelToWidget, pinnedWidgetHotels, unpinHotelFromWidget } from '../lib/widgetSync';
 import { ScoreRing } from './ScoreRing';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { openDirections } from '../lib/directions';
+import { showDirections } from '../lib/directionsSheet';
 import { fetchLiveGoogleRating, getHotelVideoUrl, LiveGoogleRating, openExternalUrl } from '../lib/api';
 import { BRAND } from '../lib/brand';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
@@ -512,13 +512,13 @@ export function HotelDetailContent({
           style={[styles.scActionBtn, { backgroundColor: sc.card, borderColor: sc.border }]}
           onPress={() => {
             lightImpact();
-            void openDirections(hotel.lat as number, hotel.lng as number, hotel.name);
+            showDirections({ lat: hotel.lat as number, lng: hotel.lng as number, name: hotel.name, hotelId: hotel.id, brand: hotel.brand, subtitle: [hotel.location, hotel.country].filter(Boolean).join(', ') || null });
           }}
           accessibilityRole="button"
           accessibilityLabel={`Directions to ${hotel.name}`}
         >
           <Ionicons name="navigate-outline" size={15} color={sc.deep} />
-          <Text style={[styles.scActionText, { color: sc.ink }]}>{t('Drive there')}</Text>
+          <Text style={[styles.scActionText, { color: sc.ink }]}>{t('Directions')}</Text>
         </Pressable>
       ) : null}
 
@@ -583,7 +583,7 @@ export function HotelDetailContent({
     const acts: { label: string; run: () => void }[] = [];
     if (hasCoords) {
       acts.push({ label: t('Show on map'), run: () => router.navigate({ pathname: '/map', params: { hotel: hotel.id, t: String(Date.now()) } } as never) });
-      acts.push({ label: t('Directions'), run: () => void openDirections(hotel.lat as number, hotel.lng as number, hotel.name) });
+      acts.push({ label: t('Directions'), run: () => showDirections({ lat: hotel.lat as number, lng: hotel.lng as number, name: hotel.name, hotelId: hotel.id, brand: hotel.brand, subtitle: [hotel.location, hotel.country].filter(Boolean).join(', ') || null }) });
     }
     acts.push({ label: t('Compare with another hotel'), run: () => { pushToCompare(hotel.id); router.push('/compare'); } });
     acts.push({ label: saved ? t('Saved to trips…') : t('Save to shortlist'), run: () => { if (!saved) toggleShortlist(hotel.id); setShowShortlistModal(true); } });

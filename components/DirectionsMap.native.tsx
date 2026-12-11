@@ -1,0 +1,122 @@
+import { AppleMaps, GoogleMaps } from 'expo-maps';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+import { t } from '../lib/i18n';
+import { boundsOf, type LatLng } from '../lib/roadTrip';
+import { cameraForView } from './map/types';
+import { useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
+import type { DirectionsMapProps } from './DirectionsMap.types';
+
+export type { DirectionsMapProps } from './DirectionsMap.types';
+
+const IOS = process.env.EXPO_OS === 'ios' && parseInt(String(Platform.Version), 10) >= 17;
+const CORAL = '#E8501A';
+const WALK = '#0B7A7A';
+const YOU = '#0A84FF';
+
+/**
+ * The directions sheet's map: the route in coral (teal for a walk), a blue You pin where the phone is, and the
+ * hotel's own brand logo plate at the end (the same plates as the trip maps). iPhone: Apple Maps; Android: Google
+ * Maps, with the You pill drawn as a picture there (Google Maps has no text markers).
+ */
+export default function DirectionsMap({ from, to, line, destId, destBrand, destName, destPct, walking, isDark, coverTop = 0 }: DirectionsMapProps) {
+  const appleRef = useRef<AppleMaps.MapView | null>(null);
+  const googleRef = useRef<GoogleMaps.MapView | null>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+
+  const plates = useMemo<LogoPinItem[]>(
+    () => [
+      { id: destId, brand: destBrand ?? null, name: destName, pct: destPct ?? null, showName: !destBrand },
+      ...(IOS ? [] : [{ id: 'pill:you', name: '', pill: { text: t('You'), bg: YOU } }]),
+    ],
+    [destId, destBrand, destName, destPct],
+  );
+  const { icons, factory } = useLogoPinIcons(plates, true);
+  const destIcon = icons[destId];
+  const youIcon = icons['pill:you'];
+
+  const fitKey = `${line.length}|${line[0]?.lat}|${line[line.length - 1]?.lng}|${from?.lat}|${to.lat}|${size.w}x${size.h}|${coverTop}`;
+  const camera = useMemo(() => {
+    const pts: LatLng[] = line.length ? [...line, to] : ([from, to].filter(Boolean) as LatLng[]);
+    const b = boundsOf(pts);
+    // a little room round the route, and never closer than a few streets
+    const padLat = Math.max(0.0015, (b.maxLat - b.minLat) * 0.08);
+    const padLng = Math.max(0.0015, (b.maxLng - b.minLng) * 0.08);
+    return cameraForView(
+      { minLat: b.minLat - padLat, maxLat: b.maxLat + padLat, minLng: b.minLng - padLng, maxLng: b.maxLng + padLng },
+      size.w,
+      size.h,
+      // the logo plate sits above its point, so leave room at the top for it
+      { top: 56 + coverTop, right: 28, bottom: 28, left: 28 },
+      16,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fitKey]);
+  const [initialCamera] = useState(camera);
+
+  useEffect(() => {
+    const id = setTimeout(() => {
+      if (IOS) Promise.resolve(appleRef.current?.setCameraPosition(camera)).catch(() => {});
+      else Promise.resolve(googleRef.current?.setCameraPosition({ ...camera, duration: 600 })).catch(() => {});
+    }, 60);
+    return () => clearTimeout(id);
+  }, [camera]);
+
+  const coords = useMemo(() => line.map((p) => ({ latitude: p.lat, longitude: p.lng })), [line]);
+  const color = walking ? WALK : CORAL;
+
+  return (
+    <View
+      style={StyleSheet.absoluteFill}
+      onLayout={(e) => {
+        const { width, height } = e.nativeEvent.layout;
+        setSize((s) => (Math.abs(s.w - width) < 1 && Math.abs(s.h - height) < 1 ? s : { w: width, h: height }));
+      }}
+    >
+      {factory}
+      {IOS ? (
+        <AppleMaps.View
+          ref={appleRef}
+          style={StyleSheet.absoluteFill}
+          cameraPosition={initialCamera}
+          colorScheme={(isDark ? 'DARK' : 'LIGHT') as never}
+          markers={[]}
+          annotations={[
+            ...(from
+              ? [{ id: 'you', coordinates: { latitude: from.lat, longitude: from.lng }, text: t('You'), backgroundColor: YOU, textColor: '#FFFFFF', anchor: { x: 0.5, y: 0.5 } }]
+              : []),
+            destIcon
+              ? { id: 'dest', coordinates: { latitude: to.lat, longitude: to.lng }, text: '', icon: destIcon.ref, anchor: destIcon.anchor }
+              : { id: 'dest', coordinates: { latitude: to.lat, longitude: to.lng }, text: destName, backgroundColor: CORAL, textColor: '#FFFFFF', anchor: { x: 0.5, y: 1 } },
+          ]}
+          polylines={coords.length >= 2 ? [{ id: 'route', coordinates: coords, color, width: 6 }] : []}
+          properties={{
+            mapType: 'STANDARD' as never,
+            elevation: 'REALISTIC' as never,
+            emphasis: 'MUTED' as never,
+            pointsOfInterest: { excluding: ['HOTEL'] } as never,
+          }}
+          uiSettings={{ compassEnabled: false, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false }}
+        />
+      ) : (
+        <GoogleMaps.View
+          ref={googleRef}
+          style={StyleSheet.absoluteFill}
+          cameraPosition={initialCamera}
+          colorScheme={isDark ? ('DARK' as never) : ('LIGHT' as never)}
+          markers={[
+            ...(from && youIcon
+              ? [{ id: 'you', coordinates: { latitude: from.lat, longitude: from.lng }, title: t('You'), icon: youIcon.ref, anchor: { x: 0.5, y: 0.5 }, zIndex: 20 }]
+              : []),
+            ...(destIcon
+              ? [{ id: 'dest', coordinates: { latitude: to.lat, longitude: to.lng }, title: destName, icon: destIcon.ref, anchor: destIcon.anchor, zIndex: 30 }]
+              : []),
+          ]}
+          polylines={coords.length >= 2 ? [{ id: 'route', coordinates: coords, color, width: 11 }] : []}
+          properties={{ mapType: 'NORMAL' as never }}
+          uiSettings={{ compassEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false, myLocationButtonEnabled: false }}
+        />
+      )}
+    </View>
+  );
+}

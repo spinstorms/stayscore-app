@@ -2,16 +2,24 @@ import { Linking, Platform } from 'react-native';
 
 /**
  * Turn-by-turn directions to a hotel in the phone's own maps app (Apple Maps on iPhone, so it shows in CarPlay;
- * Google Maps on Android, so it shows in Android Auto). Free: just a maps link, no API.
+ * Google Maps on Android, so it shows in Android Auto). Free: just a maps link, no API. In the app this is the
+ * "Start in Maps" button on the in-app DirectionsSheet; widgets, Siri and deep links still call it directly.
+ * mode (default drive) picks driving, walking or public transport in the maps app.
  */
-export async function openDirections(lat: number, lng: number, name?: string): Promise<void> {
+export async function openDirections(lat: number, lng: number, name?: string, mode: 'drive' | 'walk' | 'transit' = 'drive'): Promise<void> {
   const q = encodeURIComponent(name || 'Hotel');
+  const apple = mode === 'walk' ? 'w' : mode === 'transit' ? 'r' : 'd';
+  const google = mode === 'walk' ? 'walking' : mode === 'transit' ? 'transit' : 'driving';
+  const web = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=${google}`;
   const urls =
     Platform.OS === 'ios'
-      ? [`maps://?daddr=${lat},${lng}&dirflg=d&q=${q}`, `https://maps.apple.com/?daddr=${lat},${lng}&dirflg=d`]
+      ? [`maps://?daddr=${lat},${lng}&dirflg=${apple}&q=${q}`, `https://maps.apple.com/?daddr=${lat},${lng}&dirflg=${apple}`]
       : Platform.OS === 'android'
-        ? [`google.navigation:q=${lat},${lng}&mode=d`, `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`]
-        : [`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`];
+        ? // Google's navigation link has no transit, so transit opens the directions page instead
+          mode === 'transit'
+          ? [web]
+          : [`google.navigation:q=${lat},${lng}&mode=${mode === 'walk' ? 'w' : 'd'}`, web]
+        : [web];
   for (const u of urls) {
     try {
       await Linking.openURL(u);

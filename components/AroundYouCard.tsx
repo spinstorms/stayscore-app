@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image as ExpoImage } from 'expo-image';
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { fmtKm, openDirections, placesAround, whereOnTrip, type AroundPlace } from '../lib/aroundYou';
+import { fmtKm, placesAround, whereOnTrip, type AroundPlace } from '../lib/aroundYou';
+import { directionsToPlace } from '../lib/directionsSheet';
 import { lightImpact } from '../lib/haptics';
 import type { TripCollection } from '../lib/store';
 import { Text } from '../lib/TText';
@@ -60,7 +61,7 @@ export function AroundYouCard({
             key={p.id}
             onPress={() => {
               lightImpact();
-              openDirections(p);
+              directionsToPlace(p);
             }}
             accessibilityRole="button"
             accessibilityLabel={`${p.name}, ${fmtKm(p.km)} away. Directions`}

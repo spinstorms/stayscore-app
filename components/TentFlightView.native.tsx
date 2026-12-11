@@ -33,7 +33,8 @@ import { PartnerSheet } from './PartnerSheet';
 import { partnerOptions, type PartnerTopic } from '../lib/tripPartners';
 import { arrivalInfo, jetLagPlan, overPlace } from '../lib/travelExtras';
 import { formatInZone, nearestAirport } from '../lib/airports';
-import { placesAround, whereOnTrip, fmtKm, openDirections, type AroundPlace } from '../lib/aroundYou';
+import { placesAround, whereOnTrip, fmtKm, type AroundPlace } from '../lib/aroundYou';
+import { directionsToHotel, directionsToPlace } from '../lib/directionsSheet';
 import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
 import { osmAround, weatherAround, type AroundWeather, type OsmPlace } from '../lib/aroundExtras';
 import { hasLeftAirport } from '../lib/nearby';
@@ -151,7 +152,7 @@ function HotelPanel({ hotel, score, from, onOpen }: { hotel: Hotel; score: numbe
           </Text>
         </View>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
-          <Pressable onPress={() => { lightImpact(); openDirections({ lat: hotel.lat, lng: hotel.lng, name: hotel.name }); }} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: CORAL, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+          <Pressable onPress={() => { lightImpact(); directionsToHotel(hotel, score); }} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: CORAL, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
             <Ionicons name="navigate" size={13} color="#FFFFFF" />
             <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '900' }}>Directions</Text>
           </Pressable>
@@ -1058,7 +1059,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
             ] as never}
             properties={appleProps(sat)}
             uiSettings={{ compassEnabled: false, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false } as never}
-            {...({ onAnnotationClick: (a: { id?: string }) => { const p = list.find((x) => `around:${x.id}` === a?.id); if (p) openDirections(p); } } as object)}
+            {...({ onAnnotationClick: (a: { id?: string }) => { const p = list.find((x) => `around:${x.id}` === a?.id); if (p) directionsToPlace(p); } } as object)}
           />
         ) : (
           <GoogleMaps.View
@@ -1103,7 +1104,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
         <Pressable onPress={toggleSat} hitSlop={6} accessibilityRole="button" accessibilityLabel={sat ? 'Show the standard map' : 'Show the satellite map'} style={styles.ctl}>
           <Ionicons name={sat ? 'map' : 'globe'} size={22} color="#1B1A17" />
         </Pressable>
-        <Pressable onPress={() => { lightImpact(); openDirections({ lat: stay.lat, lng: stay.lng, name: stay.name }); }} hitSlop={6} accessibilityRole="button" accessibilityLabel="Directions to your hotel" style={styles.ctl}>
+        <Pressable onPress={() => { lightImpact(); directionsToHotel(stay); }} hitSlop={6} accessibilityRole="button" accessibilityLabel="Directions to your hotel" style={styles.ctl}>
           <Ionicons name="navigate" size={22} color="#1B1A17" />
         </Pressable>
         <Pressable onPress={onHide} hitSlop={6} accessibilityRole="button" accessibilityLabel="Close for today" style={styles.ctl}>
@@ -1137,7 +1138,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: Math.max(18, insets.left + 14) }}>
           {list.map((p, i) => (
-            <Pressable key={p.id} onPress={() => { lightImpact(); openDirections(p); }} accessibilityRole="button" accessibilityLabel={`${p.name}, ${fmtKm(p.km)}. Directions`} style={{ width: wide ? 150 : 128, height: wide ? 92 : 100, borderRadius: 14, overflow: 'hidden', backgroundColor: '#2A221D' }}>
+            <Pressable key={p.id} onPress={() => { lightImpact(); directionsToPlace(p); }} accessibilityRole="button" accessibilityLabel={`${p.name}, ${fmtKm(p.km)}. Directions`} style={{ width: wide ? 150 : 128, height: wide ? 92 : 100, borderRadius: 14, overflow: 'hidden', backgroundColor: '#2A221D' }}>
               <ExpoImage source={{ uri: p.photo }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
               <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '60%', backgroundColor: 'rgba(11,10,9,0.6)' }} />
               <View style={{ position: 'absolute', top: 6, left: 6, width: 20, height: 20, borderRadius: 10, backgroundColor: CORAL, alignItems: 'center', justifyContent: 'center' }}>
@@ -1155,7 +1156,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
             {food.map((p) => (
               <Pressable
                 key={p.id}
-                onPress={() => { lightImpact(); openDirections(p); }}
+                onPress={() => { lightImpact(); directionsToPlace(p); }}
                 accessibilityRole="button"
                 accessibilityLabel={`${p.name}, ${p.detail ?? ''}, ${fmtKm(p.km)}${p.openNow ? ', open now' : ''}. Directions`}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, maxWidth: 260 }}

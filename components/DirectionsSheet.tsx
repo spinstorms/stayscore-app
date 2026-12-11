@@ -1,0 +1,369 @@
+import { Ionicons } from '@expo/vector-icons';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { openDirections } from '../lib/directions';
+import { cancelDirections, canShowTransit, fetchDirections, fmtClock, fmtDistance, fmtDuration, type DirectionsRoute, type RouteStep, type StepIcon, type TravelMode } from '../lib/directionsRoute';
+import { onDirections, type DirectionsTarget } from '../lib/directionsSheet';
+import { lightImpact, selectionTick } from '../lib/haptics';
+import { t } from '../lib/i18n';
+import { getCurrentLocation, getLastLocation, requestLocation } from '../lib/nearby';
+import { haversineKm, type LatLng } from '../lib/roadTrip';
+import { Text } from '../lib/TText';
+import { useThemeColors } from '../lib/theme';
+import { BrandPlate } from './BrandPlate';
+import DirectionsMap from './DirectionsMap';
+import { Image } from './SafeImage';
+import { brandLogoSource } from '../lib/widgetSync';
+
+const CORAL = '#E8501A';
+/** further than this and a road route makes no sense (another country, across the sea): we say so instead */
+const TOO_FAR_KM = 1200;
+
+const MODES: { mode: TravelMode; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+  { mode: 'drive', label: 'Drive', icon: 'car-sport' },
+  { mode: 'walk', label: 'Walk', icon: 'walk' },
+  { mode: 'transit', label: 'Transit', icon: 'train' },
+];
+
+const STEP_ICON: Record<StepIcon, keyof typeof Ionicons.glyphMap> = {
+  depart: 'navigate',
+  left: 'arrow-back',
+  right: 'arrow-forward',
+  straight: 'arrow-up',
+  uturn: 'return-down-back',
+  roundabout: 'sync',
+  merge: 'git-merge',
+  arrive: 'flag',
+};
+
+type Loc = { state: 'finding' } | { state: 'ok'; at: LatLng } | { state: 'off' };
+type RouteState = { state: 'loading' } | { state: 'ok'; route: DirectionsRoute } | { state: 'none' };
+
+/** Mounted once at the app root (app/_layout.tsx); opened with showDirections() from lib/directionsSheet.ts. */
+export function DirectionsHost() {
+  const [open, setOpen] = useState<{ target: DirectionsTarget | null; n: number }>({ target: null, n: 0 });
+  // every opening is a fresh sheet (key), so a route or location from the last hotel never flashes up
+  useEffect(() => onDirections((target) => setOpen((o) => ({ target, n: target ? o.n + 1 : o.n }))), []);
+  return <DirectionsSheet key={open.n} target={open.target} onClose={() => setOpen((o) => ({ target: null, n: o.n }))} />;
+}
+
+/**
+ * Directions inside StayOdds (Oliver approved for 1.3.6): a real map with the route, the hotel's own logo at the
+ * end, Drive / Walk / Transit, the time and distance big, every turn listed, and a small "Start in Maps" for real
+ * turn-by-turn (Apple Maps / Google Maps, so CarPlay and Android Auto still work). Routes: Apple Maps on iPhone
+ * 1.3.6+, the free OSRM router elsewhere (lib/directionsRoute.ts).
+ */
+export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget | null; onClose: () => void }) {
+  const { isDark, colors } = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const win = useWindowDimensions();
+  const [loc, setLoc] = useState<Loc>({ state: 'finding' });
+  const [mode, setMode] = useState<TravelMode>('drive');
+  const [routes, setRoutes] = useState<Partial<Record<TravelMode, RouteState>>>({});
+  const key = target ? `${target.lat},${target.lng}` : '';
+  const live = useRef(key);
+  live.current = key;
+
+  // where the phone is: a fresh fix, asking once if needed, else the last one we had
+  useEffect(() => {
+    if (!target) return;
+    setRoutes({});
+    setLoc({ state: 'finding' });
+    let on = true;
+    (async () => {
+      let at = await getCurrentLocation();
+      if (!at) {
+        const st = await requestLocation();
+        if (st === 'whenInUse' || st === 'always') at = await getCurrentLocation();
+      }
+      if (!at) at = await getLastLocation();
+      if (!on) return;
+      if (!at) {
+        setLoc({ state: 'off' });
+        return;
+      }
+      setLoc({ state: 'ok', at });
+      // a short hop on foot, anything longer by car
+      setMode(haversineKm(at, target) < 1.5 ? 'walk' : 'drive');
+    })();
+    return () => {
+      on = false;
+      cancelDirections();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  const from = loc.state === 'ok' ? loc.at : null;
+  const tooFar = Boolean(from && target && haversineKm(from, target) > TOO_FAR_KM);
+
+  // the route for the chosen mode, fetched once per mode
+  useEffect(() => {
+    if (!target || !from || tooFar || routes[mode]) return;
+    if (mode === 'transit' && !canShowTransit()) return;
+    const k = key;
+    setRoutes((r) => ({ ...r, [mode]: { state: 'loading' } }));
+    fetchDirections(from, target, mode, target.name)
+      .then((route) => {
+        if (live.current !== k) return;
+        setRoutes((r) => ({ ...r, [mode]: route ? { state: 'ok', route } : { state: 'none' } }));
+      })
+      .catch(() => {
+        if (live.current === k) setRoutes((r) => ({ ...r, [mode]: { state: 'none' } }));
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, from?.lat, from?.lng, mode, tooFar]);
+
+  const pick = useCallback((m: TravelMode) => {
+    selectionTick();
+    setMode(m);
+  }, []);
+
+  const startInMaps = useCallback(() => {
+    if (!target) return;
+    lightImpact();
+    void openDirections(target.lat, target.lng, target.name, mode);
+  }, [target, mode]);
+
+  const cur = routes[mode];
+  const route = cur?.state === 'ok' ? cur.route : null;
+  const line = useMemo(() => route?.line ?? [], [route]);
+  const mapH = Math.round(Math.min(460, Math.max(240, win.height * 0.42)));
+  const hasLogo = Boolean(target && brandLogoSource(target.brand, target.hotelId));
+  const wide = win.width >= 600;
+  const transitHere = canShowTransit();
+
+  const arrive = route ? (route.arriveAt && route.arriveAt > Date.now() ? route.arriveAt : Date.now() + route.seconds * 1000) : null;
+
+  let status: React.ReactNode = null;
+  if (loc.state === 'finding' || cur?.state === 'loading' || (from && !tooFar && !cur && !(mode === 'transit' && !transitHere))) {
+    status = (
+      <View style={styles.statusRow}>
+        <ActivityIndicator color={CORAL} />
+        <Text style={[styles.statusText, { color: colors.inkSecondary }]}>{loc.state === 'finding' ? t('Finding where you are') : t('Finding the way')}</Text>
+      </View>
+    );
+  } else if (loc.state === 'off') {
+    status = <Note icon="location-outline" text={t('Turn on location to see the way from where you are. Start in Maps still works.')} colors={colors} />;
+  } else if (tooFar) {
+    status = <Note icon="airplane-outline" text={t("You're a long way from here. The route shows when you're nearer, or Start in Maps to plan it now.")} colors={colors} />;
+  } else if (mode === 'transit' && !transitHere) {
+    status = <Note icon="train-outline" text={t('Public transport times open in Maps, with every line and stop.')} colors={colors} />;
+  } else if (cur?.state === 'none') {
+    status = <Note icon="map-outline" text={mode === 'walk' ? t('No walking route found from here. Try Drive, or Start in Maps.') : t('No route found from here. Start in Maps to try there.')} colors={colors} />;
+  }
+
+  return (
+    <Modal
+      visible={Boolean(target)}
+      animationType="slide"
+      presentationStyle={Platform.OS === 'ios' ? 'pageSheet' : undefined}
+      onRequestClose={onClose}
+      statusBarTranslucent={Platform.OS === 'android'}
+    >
+      {target ? (
+        <View style={[styles.root, { backgroundColor: colors.bgCanvas }]}>
+          <View style={{ height: mapH + (Platform.OS === 'android' ? insets.top : 0) }}>
+            <DirectionsMap
+              from={from}
+              to={target}
+              line={line}
+              destId={target.hotelId || `place:${target.name}`}
+              destBrand={target.brand}
+              destName={target.name}
+              destPct={target.pct}
+              walking={mode === 'walk'}
+              isDark={isDark}
+              coverTop={Platform.OS === 'android' ? insets.top : 0}
+            />
+            {Platform.OS === 'ios' ? <View style={styles.grabber} /> : null}
+            <Pressable
+              onPress={onClose}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={t('Close')}
+              style={[styles.close, { top: (Platform.OS === 'android' ? insets.top : 0) + 14 }]}
+            >
+              <Ionicons name="close" size={22} color="#1B1A17" />
+            </Pressable>
+          </View>
+
+          <ScrollView
+            style={{ flex: 1 }}
+            contentContainerStyle={[styles.body, wide && styles.bodyWide, { paddingBottom: 110 + insets.bottom }]}
+            showsVerticalScrollIndicator={false}
+          >
+            {/* where you're going: the hotel's own logo, or the place's photo */}
+            <View style={styles.headRow}>
+              {!hasLogo && target.photo ? <Image source={{ uri: target.photo }} style={styles.photo} contentFit="cover" transition={150} /> : null}
+              <View style={{ flex: 1, minWidth: 0 }}>
+                {hasLogo ? <BrandPlate brand={target.brand} hotelId={target.hotelId} height={26} maxWidth={150} style={styles.plate} /> : null}
+                <Text style={[styles.kicker, { color: colors.inkMuted }]}>{t('Directions to')}</Text>
+                <Text style={[styles.name, { color: colors.inkPrimary }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>
+                  {target.name}
+                </Text>
+                {target.subtitle ? (
+                  <Text style={[styles.sub, { color: colors.inkSecondary }]} numberOfLines={1}>
+                    {target.subtitle}
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+
+            <View style={styles.chips}>
+              {MODES.map((m) => {
+                const on = m.mode === mode;
+                const r = routes[m.mode];
+                const time = r?.state === 'ok' ? fmtDuration(r.route.seconds) : null;
+                return (
+                  <Pressable
+                    key={m.mode}
+                    onPress={() => pick(m.mode)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    style={[styles.chip, { backgroundColor: on ? CORAL : isDark ? 'rgba(255,255,255,0.08)' : '#FFFFFF', borderColor: on ? CORAL : colors.border }]}
+                  >
+                    <Ionicons name={m.icon} size={20} color={on ? '#FFFFFF' : colors.inkPrimary} />
+                    <Text style={[styles.chipText, { color: on ? '#FFFFFF' : colors.inkPrimary }]} numberOfLines={1}>
+                      {time && !on ? time : t(m.label)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {route ? (
+              <View style={styles.summary}>
+                <Text style={[styles.time, { color: colors.inkPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
+                  {fmtDuration(route.seconds)}
+                </Text>
+                <View style={styles.summaryLine}>
+                  {route.meters ? <Text style={[styles.dist, { color: colors.inkSecondary }]}>{fmtDistance(route.meters)}</Text> : null}
+                  {arrive ? (
+                    <Text style={[styles.dist, { color: colors.inkSecondary }]}>
+                      {route.meters ? '  ·  ' : ''}
+                      {t('Arrive {time}', { time: fmtClock(arrive) })}
+                    </Text>
+                  ) : null}
+                </View>
+                {route.mode === 'transit' && route.departAt ? (
+                  <Text style={[styles.sub, { color: colors.inkSecondary, marginTop: 6 }]}>
+                    {t('Leave {time} by public transport. Start in Maps for the lines and stops.', { time: fmtClock(route.departAt) })}
+                  </Text>
+                ) : null}
+              </View>
+            ) : (
+              status
+            )}
+
+            {route && route.steps.length ? (
+              <View style={[styles.steps, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#FFFFFF', borderColor: colors.borderSoft }]}>
+                {route.steps.map((s, i) => (
+                  <StepRow key={i} step={s} last={i === route.steps.length - 1} colors={colors} />
+                ))}
+              </View>
+            ) : null}
+
+            {route ? (
+              <Text style={[styles.credit, { color: colors.inkMuted }]}>
+                {route.source === 'apple' ? t('Route from Apple Maps') : t('Route from OpenStreetMap (OSRM)')}
+              </Text>
+            ) : null}
+          </ScrollView>
+
+          {/* the small way out to real turn-by-turn (CarPlay, Android Auto, live traffic) */}
+          <View style={[styles.footer, { paddingBottom: Math.max(16, insets.bottom + 8), backgroundColor: colors.bgCanvas, borderTopColor: colors.borderSoft }]}>
+            <Pressable onPress={startInMaps} accessibilityRole="button" style={styles.startBtn}>
+              <Ionicons name="navigate" size={18} color="#FFFFFF" />
+              <Text style={styles.startText}>{t('Start in Maps')}</Text>
+            </Pressable>
+            <Text style={[styles.footNote, { color: colors.inkMuted }]} numberOfLines={2}>
+              {Platform.OS === 'ios' ? t('Opens Apple Maps for spoken turn-by-turn and CarPlay') : t('Opens Google Maps for spoken turn-by-turn and Android Auto')}
+            </Text>
+          </View>
+        </View>
+      ) : null}
+    </Modal>
+  );
+}
+
+type Palette = ReturnType<typeof useThemeColors>['colors'];
+
+function Note({ icon, text, colors }: { icon: keyof typeof Ionicons.glyphMap; text: string; colors: Palette }) {
+  return (
+    <View style={styles.note}>
+      <Ionicons name={icon} size={26} color={CORAL} />
+      <Text style={[styles.noteText, { color: colors.inkSecondary }]}>{text}</Text>
+    </View>
+  );
+}
+
+function StepRow({ step, last, colors }: { step: RouteStep; last: boolean; colors: Palette }) {
+  return (
+    <View style={[styles.step, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }]}>
+      <View style={[styles.stepIcon, step.icon === 'arrive' && { backgroundColor: CORAL }]}>
+        <Ionicons name={STEP_ICON[step.icon]} size={20} color={step.icon === 'arrive' ? '#FFFFFF' : CORAL} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={[styles.stepText, { color: colors.inkPrimary }]}>{step.text}</Text>
+        {step.road ? (
+          <Text style={[styles.stepRoad, { color: colors.inkSecondary }]} numberOfLines={2}>
+            {step.road}
+          </Text>
+        ) : null}
+        {step.note ? <Text style={[styles.stepRoad, { color: colors.amber }]}>{step.note}</Text> : null}
+      </View>
+      {step.meters > 0 ? <Text style={[styles.stepDist, { color: colors.inkMuted }]}>{fmtDistance(step.meters)}</Text> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  grabber: { position: 'absolute', top: 7, alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: 'rgba(0,0,0,0.25)' },
+  close: {
+    position: 'absolute',
+    right: 14,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(255,255,255,0.94)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 4,
+  },
+  body: { paddingHorizontal: 20, paddingTop: 18, gap: 16 },
+  bodyWide: { maxWidth: 640, width: '100%', alignSelf: 'center' },
+  headRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  photo: { width: 64, height: 64, borderRadius: 14 },
+  plate: { marginBottom: 8, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(0,0,0,0.08)' },
+  kicker: { fontSize: 13, fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase' },
+  name: { fontSize: 24, lineHeight: 29, fontWeight: '900', letterSpacing: -0.4 },
+  sub: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
+  chips: { flexDirection: 'row', gap: 10 },
+  chip: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, height: 48, borderRadius: 24, borderWidth: 1, paddingHorizontal: 8 },
+  chipText: { fontSize: 16, fontWeight: '800' },
+  summary: { paddingVertical: 2 },
+  time: { fontSize: 46, lineHeight: 52, fontWeight: '900', letterSpacing: -1.2 },
+  summaryLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+  dist: { fontSize: 19, fontWeight: '700' },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 18 },
+  statusText: { fontSize: 17, fontWeight: '700' },
+  note: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 12 },
+  noteText: { flex: 1, fontSize: 17, lineHeight: 23, fontWeight: '600' },
+  steps: { borderRadius: 18, borderWidth: 1, paddingHorizontal: 14 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 },
+  stepIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(232,80,26,0.12)', alignItems: 'center', justifyContent: 'center' },
+  stepText: { fontSize: 17, lineHeight: 22, fontWeight: '700' },
+  stepRoad: { fontSize: 15, lineHeight: 20, fontWeight: '600', marginTop: 2 },
+  stepDist: { fontSize: 15, fontWeight: '700' },
+  credit: { fontSize: 12, fontWeight: '600', textAlign: 'center' },
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 12, paddingHorizontal: 20, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  startBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: CORAL, borderRadius: 999, paddingHorizontal: 18, height: 46 },
+  startText: { color: '#FFFFFF', fontSize: 16, fontWeight: '900' },
+  footNote: { flex: 1, fontSize: 13, lineHeight: 17, fontWeight: '600' },
+});
