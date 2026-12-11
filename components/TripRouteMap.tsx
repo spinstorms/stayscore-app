@@ -44,6 +44,7 @@ export interface TripRouteMapProps {
   coverTop?: number;
   coverBottom?: number;
   flipClockTop?: number;
+  clockAbove?: boolean;
 }
 
 /** Same shape as the native map's journeys (TripRouteMap.native.tsx). */

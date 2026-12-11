@@ -2384,6 +2384,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   // and the trip sheet starts just below it, so neither covers the other
   const clockBesidePills = false;
   const clockStrip = hasFlightClock && !twoCol && !sidePanelW;
+  // Folded iPhone Duo (a system rail down one side, one column): a stacked page, not overlays. A solid header holds the
+  // search, trip pills and flight clock, the map sits in its own band between that header and the trip card, so no pin
+  // can end up under anything (Oliver 11 Dec, after several overlay fixes kept slipping)
+  const duoStack = process.env.EXPO_OS === 'ios' && !twoCol && !sidePanelW && !embedded && (railInsets.right > 40 || railInsets.left > 40);
+  const duoHeaderH = topStackBottom ? topStackBottom + (clockStrip ? 6 + 66 : 0) + 6 : 0;
   useEffect(() => {
     setClockRoom(clockStrip);
   }, [clockStrip]);
@@ -2409,7 +2414,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     <View style={[styles.root, { backgroundColor: hasTopMap ? '#05080D' : sc.pageBg }]}>
       {hasTopMap && activeTrip ? (
         <View style={styles.root}>
-          {/* 1. Full-Screen 100% Interactive 3D Satellite Map behind the side rail and floating sheet */}
+          {/* folded Duo: the solid header behind the search, pills and clock */}
+          {duoStack && !tripGlance && duoHeaderH ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: duoHeaderH, backgroundColor: '#05080D' }} /> : null}
+          {/* 1. Full-Screen 100% Interactive 3D Satellite Map behind the side rail and floating sheet; on the folded Duo,
+              a band between the header and the trip card */}
+          <View style={duoStack ? { position: 'absolute', top: duoHeaderH, left: 0, right: 0, bottom: tripGlance ? 0 : midH + sheetBottomGap } : StyleSheet.absoluteFill}>
           <TripRouteMap
             stops={orderedStopHotels}
             journeys={tripJourneys}
@@ -2429,12 +2438,13 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             rightInset={railInsets.right}
             // pins and their cards stay left of the phone's own right-hand column too
             coverRight={!sidePanelW && !twoCol ? railInsets.right : 0}
-            flipClockTop={clockStrip && topStackBottom ? topStackBottom + 6 : topStackY + 56}
+            flipClockTop={duoStack && clockStrip ? -(66 + 6) : clockStrip && topStackBottom ? topStackBottom + 6 : topStackY + 56}
             flipClockStrip={clockStrip}
+            clockAbove={duoStack}
             // the search bar and trip pills float over the map in every layout (wide and folded landscape too), so the
             // pins always keep clear of them (Oliver 11 Dec: the EDITION pin was under the bar on the folded Duo)
-            coverTop={hasTopMap && topStackBottom ? topStackBottom + (clockStrip ? 6 + 66 : 0) + 8 : 0}
-            coverBottom={hasTopMap && !twoCol && !sidePanelW && !tripGlance ? midH + sheetBottomGap + 8 : 0}
+            coverTop={duoStack ? 0 : hasTopMap && topStackBottom ? topStackBottom + (clockStrip ? 6 + 66 : 0) + 8 : 0}
+            coverBottom={duoStack ? 0 : hasTopMap && !twoCol && !sidePanelW && !tripGlance ? midH + sheetBottomGap + 8 : 0}
             searchPins={mapSearchResults}
             focusHotel={mapFocusHotel}
             onSelectStop={(h) => router.push({ pathname: '/hotel/[id]', params: { id: baseHotelId(h.id) } })}
@@ -2445,6 +2455,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               showToast(`Added ${h.name} to ${activeTrip.name}`);
             }}
           />
+          </View>
 
           {!tripGlance ? (
           <>

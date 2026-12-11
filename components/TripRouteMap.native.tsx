@@ -56,6 +56,8 @@ export interface TripRouteMapProps {
   satellite?: boolean;
   /** where the flip clock sits (the trip planner lines it up with the trip pills) */
   flipClockTop?: number;
+  /** let the flight clock sit above the map's own box (folded Duo: the clock lives in the header over the map band) */
+  clockAbove?: boolean;
   /** phones and the folded Duo: the flip clock as a slim full-width strip */
   flipClockStrip?: boolean;
   /** Home map: a big photo card (hotel, StayOdds %, brand logo) pointing at each stop, instead of only small pins */
@@ -119,6 +121,7 @@ export function TripRouteMap({
   glance = false,
   satellite = false,
   flipClockTop,
+  clockAbove = false,
   flipClockStrip = false,
   hotelCards = false,
   logoPins = false,
@@ -864,6 +867,7 @@ export function TripRouteMap({
         fillParent ? StyleSheet.absoluteFill : { height },
         { borderColor: sc.border },
         (fullBleed || fillParent) && { borderRadius: 0, borderWidth: 0 },
+        clockAbove && { overflow: 'visible' },
       ]}
       onLayout={cardsOn || fullBleed || fillParent ? (e) => {
         const { width, height: hh } = e.nativeEvent.layout;
