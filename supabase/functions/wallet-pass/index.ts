@@ -83,18 +83,46 @@ async function fetchImage(url) {
 
 const isPngOrJpeg = (b) => b && b.length > 8 && ((b[0] === 0x89 && b[1] === 0x50) || (b[0] === 0xff && b[1] === 0xd8));
 
-/**
- * The hotel photo for the strip: the first of the app's photos that works. PNG and JPEG are used as they are (when
- * not huge); anything else (WebP) or a very large file comes back from wsrv.nl as a JPEG about 1,200 px wide.
- */
-async function fetchPhoto(urls) {
-  for (const url of urls || []) {
-    const direct = /\.webp(\?|$)/i.test(url) ? null : await fetchImage(url);
-    if (direct && isPngOrJpeg(direct) && direct.length < 2_500_000) return direct;
-    const small = await fetchImage(`https://wsrv.nl/?url=${encodeURIComponent(url)}&w=1200&h=900&fit=inside&we&output=jpg&q=82`);
-    if (small && isPngOrJpeg(small)) return small;
+/** width and height of a PNG or JPEG, from its header */
+function imageSize(b) {
+  if (!b || b.length < 24) return null;
+  if (b[0] === 0x89 && b[1] === 0x50) return { w: (b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19], h: (b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23] };
+  if (b[0] === 0xff && b[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 < b.length) {
+      if (b[i] !== 0xff) return null;
+      const m = b[i + 1];
+      const len = (b[i + 2] << 8) | b[i + 3];
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { w: (b[i + 7] << 8) | b[i + 8], h: (b[i + 5] << 8) | b[i + 6] };
+      i += 2 + len;
+    }
   }
   return null;
+}
+
+/**
+ * The hotel photo for the strip (QA 12 Dec 2026: the 800 px card photos looked soft at @3x, 1,125 px wide): every
+ * one of the app's photos is fetched, each as a high-quality JPEG up to 1,800 px wide from wsrv.nl when it isn't a
+ * plain PNG/JPEG already, and the widest wins.
+ */
+async function fetchPhoto(urls) {
+  const one = async (url) => {
+    const direct = /\.webp(\?|$)/i.test(url) ? null : await fetchImage(url);
+    if (direct && isPngOrJpeg(direct) && direct.length < 2_500_000) return direct;
+    const big = await fetchImage(`https://wsrv.nl/?url=${encodeURIComponent(url)}&w=1800&h=1200&fit=inside&we&output=jpg&q=92`);
+    return big && isPngOrJpeg(big) ? big : null;
+  };
+  const got = (await Promise.all((urls || []).slice(0, 3).map((u) => one(u).catch(() => null)))).filter(Boolean);
+  let best = null;
+  let bestW = -1;
+  for (const b of got) {
+    const w = imageSize(b)?.w || 0;
+    if (w > bestW + 50) {
+      best = b;
+      bestW = w;
+    }
+  }
+  return best;
 }
 
 function b64ToU8(b64) {

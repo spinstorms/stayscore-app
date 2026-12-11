@@ -357,18 +357,22 @@ export function createImaging({ fflate, jpeg }) {
     const out = resample(src, cx, cy, cw, chh, w, h);
     const d = out.data;
     if (wash) {
-      // light pass: the photo's top stays clear and it melts into the pass colour below (a little higher on the
-      // left), where Wallet writes the place and the hotel name in dark ink, so any length of name stays readable
+      // light pass (QA 12 Dec 2026): Wallet writes the place and the hotel name in white over the strip, so the
+      // photo stays whole and gets a soft dark shade where the name sits (top two thirds, a little more on the
+      // left), never white on pale; only the last few rows melt into the pass colour
       const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
       for (let y = 0; y < h; y++) {
         const fy = y / (h - 1 || 1);
+        const fade = 0.9 * smooth((fy - 0.86) / 0.14);
         for (let x = 0; x < w; x++) {
           const fx = x / (w - 1 || 1);
-          const a = 0.96 * smooth((fy - 0.24 + 0.2 * (1 - fx)) / 0.34);
+          const shade = (0.2 + 0.32 * (1 - smooth((fy - 0.15) / 0.6))) * (1 - 0.35 * fx);
+          const k = 1 - shade;
           const o = (y * w + x) * 3;
-          d[o] = d[o] + (wash[0] - d[o]) * a;
-          d[o + 1] = d[o + 1] + (wash[1] - d[o + 1]) * a;
-          d[o + 2] = d[o + 2] + (wash[2] - d[o + 2]) * a;
+          for (let c = 0; c < 3; c++) {
+            const v = d[o + c] * k;
+            d[o + c] = v + (wash[c] - v) * fade;
+          }
         }
       }
       return out;

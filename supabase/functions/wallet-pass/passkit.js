@@ -176,6 +176,15 @@ export function hotelTime(dateIso, hhmm, timeZone) {
 
 // ---------------- pass.json ----------------
 
+/** "marriott.com" from "https://www.marriott.com/" */
+const siteName = (url) => String(url || '').replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, '');
+
+/** an address with a street: a house number, or a street word in a few languages */
+export function hasStreet(a) {
+  if (!a) return false;
+  return /\d/.test(a) || /\b(street|st\.|road|rd\.?|avenue|ave\.?|boulevard|blvd|lane|drive|way|place|square|jalan|jl\.?|rue|via|calle|avenida|strasse|straße|platz|chome|soi|thanon)\b/i.test(a);
+}
+
 export function passJson(stay, opts) {
   const { ink: _ink, wash: _wash, ...theme } = THEMES[opts.theme] || THEMES.peach;
   const checkInAt = hotelTime(stay.checkIn, stay.checkInTime, stay.timeZone);
@@ -206,6 +215,8 @@ export function passJson(stay, opts) {
   const auxiliary = [];
   if (opts.hasStrip) {
     if (stay.guests) auxiliary.push({ key: 'guests', label: 'GUESTS', value: stay.guests });
+    // a free place in the row: the points estimate (QA: use the space)
+    if (!stay.guests && stay.pointsEstimate) auxiliary.push({ key: 'pointsFront', label: 'POINTS', value: `~${stay.pointsEstimate.toLocaleString('en-GB')}` });
   } else {
     if (stay.roomType) auxiliary.push({ key: 'room', label: 'ROOM', value: stay.roomType });
     if (stay.guests) auxiliary.push({ key: 'guests', label: 'GUESTS', value: stay.guests });
@@ -243,7 +254,8 @@ export function passJson(stay, opts) {
     back.push({
       key: 'pointsPrice',
       label: 'POINTS PRICE',
-      value: `Points prices change with the dates, so StayOdds doesn't guess them. Check the price for your dates at ${stay.programmeSite}`,
+      value: `Points prices change with the dates, so StayOdds doesn't guess them. Check the price for your dates at ${siteName(stay.programmeSite)}.`,
+      attributedValue: `Points prices change with the dates, so StayOdds doesn't guess them. Check the price for your dates at <a href="${stay.programmeSite}">${siteName(stay.programmeSite)}</a>.`,
     });
   }
   back.push(
@@ -252,14 +264,20 @@ export function passJson(stay, opts) {
     { key: 'times', label: 'TIMES', value: `Usual check-in from ${stay.checkInTime} and check-out by ${stay.checkOutTime}, hotel time. Your booking has the exact times.` },
   );
   if (stay.hotelPhone) back.push({ key: 'phone', label: 'HOTEL PHONE', value: stay.hotelPhone });
-  back.push({ key: 'address', label: 'ADDRESS', value: [stay.hotelName, stay.hotelAddress || place].filter(Boolean).join('\n') });
+  // an address only when it has a street (a bare "Nusa Dua, Bali" helps nobody); Wallet makes it tappable
+  if (hasStreet(stay.hotelAddress)) back.push({ key: 'address', label: 'ADDRESS', value: [stay.hotelName, stay.hotelAddress].join('\n') });
   if (stay.localAddress && stay.localAddress !== stay.hotelAddress) back.push({ key: 'localAddress', label: 'ADDRESS FOR THE TAXI', value: stay.localAddress });
-  back.push({ key: 'directions', label: 'DIRECTIONS', value: mapsUrl });
+  back.push({ key: 'directions', label: 'DIRECTIONS', value: 'Open in Maps', attributedValue: `<a href="${mapsUrl.replace(/&/g, '&amp;')}">Open in Maps</a>` });
   if (stay.tripName) back.push({ key: 'tripBack', label: 'TRIP', value: stay.tripName });
   if (stay.stayOdds != null) {
-    back.push({ key: 'oddsBack', label: 'STAYODDS', value: `${stay.stayOdds}% odds of a great stay, from guest ratings and critics.\n${pageUrl}` });
+    back.push({
+      key: 'oddsBack',
+      label: 'STAYODDS',
+      value: `${stay.stayOdds}% odds of a great stay, from guest ratings and critics.\n${pageUrl}`,
+      attributedValue: `${stay.stayOdds}% odds of a great stay, from guest ratings and critics. <a href="${pageUrl}">See the hotel on StayOdds</a>`,
+    });
   } else {
-    back.push({ key: 'page', label: 'STAYODDS', value: pageUrl });
+    back.push({ key: 'page', label: 'STAYODDS', value: pageUrl, attributedValue: `<a href="${pageUrl}">See the hotel on StayOdds</a>` });
   }
 
   const pass = {
@@ -280,7 +298,7 @@ export function passJson(stay, opts) {
     barcodes: [
       stay.bookingRef
         ? { format: 'PKBarcodeFormatQR', message: stay.bookingRef, messageEncoding: 'iso-8859-1', altText: `Confirmation ${stay.bookingRef}` }
-        : { format: 'PKBarcodeFormatQR', message: pageUrl, messageEncoding: 'iso-8859-1', altText: 'stayodds.com' },
+        : { format: 'PKBarcodeFormatQR', message: pageUrl, messageEncoding: 'iso-8859-1', altText: 'Hotel page on StayOdds' },
     ],
     eventTicket: {
       headerFields: header,
