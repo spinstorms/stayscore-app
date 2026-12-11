@@ -10,10 +10,10 @@ on:
         description: "Include iOS (enabled by default)"
         type: boolean
         default: true
-# one update at a time; a newer push cancels an older run, so an older bundle can never land on top of a newer one
+# one update at a time, in order: a running update always finishes, and only the newest waiting push runs after it (GitHub drops older waiting ones), so helpers pushing often never starve every run
 concurrency:
   group: ota-update
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   update:
     runs-on: ubuntu-latest
