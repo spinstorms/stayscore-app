@@ -101,6 +101,12 @@ function MapTypeButton({ sat, onToggle, top, right }: { sat: boolean; onToggle: 
   );
 }
 
+/** the Around board's action buttons: labelled, icon-only, and the gap between them */
+const ACT_W = 84;
+const ACT_H = 62;
+const ACT_ICON = 54;
+const ACT_GAP = 8;
+
 /** After landing: zoom to the arrival terminal with indoor levels (Google) and 3D buildings (Apple), and back. */
 function AirportMapPill({ on, terminal, onPress }: { on: boolean; terminal: string | null; onPress: () => void }) {
   const t = terminal ? ` · T${terminal.replace(/^(Terminal\s*|T)/i, '')}` : '';
@@ -1094,6 +1100,8 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
   const win = useWindowDimensions();
   const [mapSize, setMapSize] = useState({ w: 0, h: 0 });
   const [bandH, setBandH] = useState(0);
+  // the map controls column's height, so the actions column below it knows where it starts
+  const [ctlH, setCtlH] = useState(0);
   const [sat, toggleSat] = useMapType();
   const [data, setData] = useState<{ here: { lat: number; lng: number }; stay: Hotel; list: AroundPlace[]; food: OsmPlace[]; wx: AroundWeather | null } | null>(null);
   const tripKey = tripCollections.map((t) => t.id + t.hotelIds.join(',')).join('|');
@@ -1162,8 +1170,19 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
   const pts = [here, { lat: stay.lat, lng: stay.lng }, ...near];
   const W = mapSize.w || win.width;
   const Hm = mapSize.h || win.height;
+  const actions = [
+    { k: 'taxi', icon: 'car', label: 'Taxi card', on: () => setTaxi(true) },
+    { k: 'tours', icon: 'ticket', label: 'Tours', on: () => setSheet('tours') },
+    { k: 'bed', icon: 'moon', label: 'Bedside clock', on: () => setBed(true) },
+    ...(onPreview ? [{ k: 'flight', icon: 'airplane', label: 'Flight board', on: onPreview }] : []),
+  ];
+  // the room between the controls column and the top of the black band (bandH is the band below its fade)
+  const actionsTop = insets.top + 10 + ctlH + 12;
+  const actionsRoom = Math.max(0, Hm - bandH - 12 - actionsTop);
+  const need = (h: number) => actions.length * h + (actions.length - 1) * ACT_GAP;
+  const actionsMode: 'labelled' | 'icons' | 'scroll' = need(ACT_H) <= actionsRoom ? 'labelled' : need(ACT_ICON) <= actionsRoom ? 'icons' : 'scroll';
   const aroundBox = { minLat: Math.min(...pts.map((p) => p.lat)), maxLat: Math.max(...pts.map((p) => p.lat)), minLng: Math.min(...pts.map((p) => p.lng)), maxLng: Math.max(...pts.map((p) => p.lng)) };
-  const aroundCover = { top: insets.top + 104, left: insets.left + 74, right: insets.right + 20, bottom: Math.min(Hm * 0.6, (bandH || Hm * 0.35) + 10) };
+  const aroundCover = { top: insets.top + 60, left: insets.left + (actionsMode === 'labelled' ? ACT_W + 22 : 74), right: insets.right + 20, bottom: Math.min(Hm * 0.6, (bandH || Hm * 0.35) + 10) };
   // Apple's map fits inside its safe area (the Duo's clock column), Google's uses the whole view
   const cam = IOS ? appleCameraForView(aroundBox, W, Hm, aroundCover, 15.5, safe) : cameraForView(aroundBox, W, Hm, aroundCover, 15.5);
   const fromHotelKm = distKm(here, { lat: stay.lat, lng: stay.lng });
@@ -1215,24 +1234,12 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
           <Text style={{ color: '#1B1A17', fontSize: 15, fontWeight: '900' }} numberOfLines={1}>{stay.name}</Text>
           <Text style={{ color: '#C2410C', fontSize: 15, fontWeight: '900' }}>{`${computeStayOdds(stay).greatStayOdds}%`}</Text>
         </Pressable>
-        {/* the board's actions as labelled pills under the hotel (Oliver 11 Dec: down the side, the last one went under
-            the bottom band); the left column keeps only the map controls */}
-        <View style={{ marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingHorizontal: insets.left + 80 }} pointerEvents="box-none">
-          {[
-            { k: 'taxi', icon: 'car', label: 'Taxi card', on: () => setTaxi(true) },
-            { k: 'tours', icon: 'ticket', label: 'Tours', on: () => setSheet('tours') },
-            { k: 'bed', icon: 'moon', label: 'Bedside clock', on: () => setBed(true) },
-            ...(onPreview ? [{ k: 'flight', icon: 'airplane', label: 'Flight board', on: onPreview }] : []),
-          ].map((a) => (
-            <Pressable key={a.k} onPress={() => { lightImpact(); a.on(); }} hitSlop={4} accessibilityRole="button" accessibilityLabel={a.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(11,10,9,0.78)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 }}>
-              <Ionicons name={a.icon as never} size={16} color="#FFB066" />
-              <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>{a.label}</Text>
-            </Pressable>
-          ))}
-        </View>
       </View>
       {/* top LEFT: the Duo keeps its clock and wifi pill on the right edge, which the controls kept running into (Oliver 11 Dec) */}
-      <View style={{ position: 'absolute', top: insets.top + 10, left: insets.left + 10, backgroundColor: 'rgba(245,240,232,0.92)', borderRadius: 26, paddingVertical: 6, width: 52, alignItems: 'center', gap: 2 }}>
+      <View
+        style={{ position: 'absolute', top: insets.top + 10, left: insets.left + 10, backgroundColor: 'rgba(245,240,232,0.92)', borderRadius: 26, paddingVertical: 6, width: 52, alignItems: 'center', gap: 2 }}
+        onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setCtlH((v) => (Math.abs(v - h) < 2 ? v : h)); }}
+      >
         <Pressable onPress={toggleSat} hitSlop={6} accessibilityRole="button" accessibilityLabel={sat ? 'Show the standard map' : 'Show the satellite map'} style={styles.ctl}>
           <Ionicons name={sat ? 'map' : 'globe'} size={22} color="#1B1A17" />
         </Pressable>
@@ -1243,6 +1250,32 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
           <Ionicons name="close" size={22} color="#1B1A17" />
         </Pressable>
       </View>
+      {/* the board's actions down the left side again, big and labelled (Oliver 11 Dec: "a bit bigger ... I liked how it
+          was down the side before, but then it overlapped"). The column is sized from the measured room between the
+          map controls and the top of the bottom band, so it can never go under the band: labelled buttons when they
+          fit, big icon-only buttons when they don't, and a scrolling column as the last resort. */}
+      {ctlH > 0 && bandH > 0 ? (
+        <View style={{ position: 'absolute', top: actionsTop, left: insets.left + 10, maxHeight: actionsRoom }}>
+          <ScrollView scrollEnabled={actionsMode === 'scroll'} showsVerticalScrollIndicator={false} bounces={false} contentContainerStyle={{ gap: ACT_GAP }}>
+            {actions.map((a) => (
+              <Pressable
+                key={a.k}
+                onPress={() => { lightImpact(); a.on(); }}
+                accessibilityRole="button"
+                accessibilityLabel={a.label}
+                style={({ pressed }) => ({ width: actionsMode === 'labelled' ? ACT_W : ACT_ICON, height: actionsMode === 'labelled' ? ACT_H : ACT_ICON, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: pressed ? 'rgba(40,34,30,0.92)' : 'rgba(11,10,9,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' })}
+              >
+                <Ionicons name={a.icon as never} size={actionsMode === 'labelled' ? 22 : 24} color="#FFB066" />
+                {actionsMode === 'labelled' ? (
+                  <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '800', textAlign: 'center' }} numberOfLines={2}>
+                    {a.label}
+                  </Text>
+                ) : null}
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
       <View
         style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 40, paddingBottom: insets.bottom + 10 }}
         onLayout={(e) => {
