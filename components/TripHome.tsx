@@ -1,6 +1,7 @@
 import { AITestCard } from './AITestCard';
 import { fmtNum, currentMonthName } from '../lib/format';
 import { useRailInsets, useFoldablePosture } from '../lib/layout';
+import { AroundYouCard } from './AroundYouCard';
 import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -871,6 +872,8 @@ export function TripHome() {
               )}
               </>
             )}
+            {/* Arrived: places to visit around you, once the phone is near one of your trip's hotels (Oliver 11 Dec) */}
+            <AroundYouCard trips={tripCollections} hotels={hotels} dark={isDark} height={bigTablet || duoOpen ? 220 : 190} />
             {/* Collections (overwater villas, safari lodges, ski…): every Home, one slim row (Oliver 6 Dec) */}
             {/* Rate Scout sits under the scores (Oliver, 9 Dec: the scores come first on Home), VIP perks first */}
             {/* phones show Rate Scout as a half tile beside Score of the Day; wide screens keep the card here */}

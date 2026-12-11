@@ -21,6 +21,8 @@ import { Text } from '../lib/TText';
 import type { TransportLeg } from '../lib/tripExport';
 import type { Hotel } from '../lib/types';
 import { useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
+import { AroundYouCard } from './AroundYouCard';
+import { placesAround, whereOnTrip, fmtKm, openDirections, type AroundPlace } from '../lib/aroundYou';
 
 /**
  * Tent mode flight tracker (Oliver 11 Dec, "like Flighty"): stand the iPhone Duo / a foldable up half-folded on the
@@ -147,8 +149,19 @@ export default function TentFlightView() {
   useEffect(() => {
     AsyncStorage.getItem(HIDDEN_KEY).then((v) => setHidden(v)).catch(() => undefined);
   }, []);
-  const key = active ? `${active.leg.carrier}|${active.leg.date}` : '';
-  if (!isTabletop || !active || hidden === key) return null;
+  const key = active ? `${active.leg.carrier}|${active.leg.date}` : `around|${new Date().toDateString()}`;
+  if (!isTabletop || hidden === key) return null;
+  if (!active) {
+    return (
+      <TentAroundBoard
+        onHide={() => {
+          lightImpact();
+          setHidden(key);
+          void AsyncStorage.setItem(HIDDEN_KEY, key).catch(() => undefined);
+        }}
+      />
+    );
+  }
   return (
     <TentFlightBoard
       active={active}
@@ -420,6 +433,11 @@ function TentFlightBoard({ active, homeZone, onHide }: { active: Active; homeZon
           </View>
         ) : null}
 
+        {stage === 'landed' ? (
+          <View style={{ marginTop: 12, marginBottom: -12 }}>
+            <AroundYouCard trips={tripCollections} hotels={hotels} dark height={wide ? 120 : 140} />
+          </View>
+        ) : null}
         {stay ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 }}>
             <View style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 2.5, borderColor: CORAL, padding: 2 }}>
@@ -449,3 +467,103 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.08)',
   },
 });
+
+/**
+ * Tent mode on a trip day with no flight (Oliver 11 Dec): you're at one of your trip's places, so the stood-up
+ * screen shows where you are on the map, with the places around you pinned and as photo cards to tap for directions.
+ * Nothing shows when you're not near a trip hotel.
+ */
+function TentAroundBoard({ onHide }: { onHide: () => void }) {
+  const { hotels, tripCollections } = useStayOdds();
+  const insets = useSafeAreaInsets();
+  const win = useWindowDimensions();
+  const [data, setData] = useState<{ here: { lat: number; lng: number }; stay: Hotel; list: AroundPlace[] } | null>(null);
+  const tripKey = tripCollections.map((t) => t.id + t.hotelIds.join(',')).join('|');
+  useEffect(() => {
+    let on = true;
+    (async () => {
+      const w = await whereOnTrip(tripCollections, hotels, true);
+      if (!w) return on && setData(null);
+      const list = await placesAround(w.here, 10);
+      if (on) setData(list.length ? { here: w.here, stay: w.stay, list } : null);
+    })().catch(() => undefined);
+    return () => {
+      on = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tripKey, hotels.length]);
+  const pillItems: LogoPinItem[] = useMemo(() => (data ? data.list.map((p, i) => ({ id: `around:${p.id}`, name: '', pill: { text: String(i + 1), bg: CORAL } })) : []), [data]);
+  const { icons: pills, factory } = useLogoPinIcons(pillItems, !IOS);
+  const logoItems: LogoPinItem[] = useMemo(() => (data?.stay.brand ? [{ id: `tent:${data.stay.id}`, brand: data.stay.brand, name: data.stay.name }] : []), [data]);
+  const { icons: logos, factory: logoFactory } = useLogoPinIcons(logoItems, Boolean(data?.stay.brand));
+  if (!data) return null;
+  const { here, stay, list } = data;
+  const logo = logos[`tent:${stay.id}`];
+  const far = Math.max(1, ...list.map((p) => p.km));
+  const cam = { coordinates: { latitude: here.lat, longitude: here.lng }, zoom: Math.max(9, Math.min(14, 13.5 - Math.log2(far))) };
+  const wide = win.width > win.height;
+  return (
+    <View style={StyleSheet.absoluteFill}>
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: '#0B0A09' }]}>
+        {IOS ? (
+          <AppleMaps.View
+            style={StyleSheet.absoluteFill}
+            cameraPosition={cam}
+            colorScheme={'DARK' as never}
+            markers={[]}
+            annotations={[
+              ...list.map((p, i) => ({ id: `around:${p.id}`, coordinates: { latitude: p.lat, longitude: p.lng }, text: String(i + 1), backgroundColor: CORAL, textColor: '#FFFFFF' })),
+              ...(logo ? [{ id: `logo:${stay.id}`, coordinates: { latitude: stay.lat, longitude: stay.lng }, text: '', icon: logo.ref, anchor: logo.anchor }] : []),
+            ] as never}
+            properties={{ mapType: 'HYBRID' as never, elevation: 'REALISTIC' as never, pointsOfInterest: { excluding: ['HOTEL'] } } as never}
+            uiSettings={{ compassEnabled: false, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false } as never}
+            {...({ onAnnotationClick: (a: { id?: string }) => { const p = list.find((x) => `around:${x.id}` === a?.id); if (p) openDirections(p); } } as object)}
+          />
+        ) : (
+          <GoogleMaps.View
+            style={StyleSheet.absoluteFill}
+            cameraPosition={cam}
+            colorScheme={'DARK' as never}
+            properties={{ mapType: 'HYBRID' as never } as never}
+            markers={[
+              ...list.filter((p) => pills[`around:${p.id}`]).map((p) => ({ id: `around:${p.id}`, coordinates: { latitude: p.lat, longitude: p.lng }, icon: pills[`around:${p.id}`].ref, anchor: { x: 0.5, y: 0.5 }, title: p.name })),
+              ...(logo ? [{ id: `logo:${stay.id}`, coordinates: { latitude: stay.lat, longitude: stay.lng }, icon: logo.ref, anchor: logo.anchor }] : []),
+            ] as never}
+            uiSettings={{ compassEnabled: false, myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false } as never}
+          />
+        )}
+      </View>
+      <View style={[styles.panel, { left: 12 + insets.left, right: 12 + insets.right, bottom: insets.bottom + 12, paddingBottom: 6 }]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+          <View style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: CORAL, padding: 2 }}>
+            <ExpoImage source={resolveHotelPhotoSource(stay.id, stay.thumbnail)} style={{ flex: 1, borderRadius: 17 }} contentFit="cover" cachePolicy="memory-disk" />
+          </View>
+          <Text style={{ flex: 1 }} numberOfLines={1}>
+            <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900' }}>{`Around you in ${stay.location || stay.name}`}</Text>
+          </Text>
+          <Pressable onPress={onHide} hitSlop={10} accessibilityRole="button" accessibilityLabel="Hide for today">
+            <Ionicons name="close-circle" size={24} color="rgba(255,255,255,0.55)" />
+          </Pressable>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingBottom: 8 }}>
+          {list.map((p, i) => (
+            <Pressable key={p.id} onPress={() => { lightImpact(); openDirections(p); }} accessibilityRole="button" accessibilityLabel={`${p.name}, ${fmtKm(p.km)}. Directions`} style={{ width: wide ? 170 : 150, height: wide ? 120 : 150, borderRadius: 18, overflow: 'hidden', backgroundColor: '#2A221D' }}>
+              <ExpoImage source={{ uri: p.photo }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+              <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '55%', backgroundColor: 'rgba(11,10,9,0.55)' }} />
+              <View style={{ position: 'absolute', top: 8, left: 8, width: 22, height: 22, borderRadius: 11, backgroundColor: CORAL, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>{i + 1}</Text>
+              </View>
+              <View style={{ position: 'absolute', left: 10, right: 10, bottom: 8 }}>
+                <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }} numberOfLines={2}>{p.name}</Text>
+                <Text style={{ color: '#FFB38F', fontSize: 12, fontWeight: '900' }}>{fmtKm(p.km)}</Text>
+              </View>
+            </Pressable>
+          ))}
+        </ScrollView>
+        <Text style={{ color: SUB, fontSize: 10.5, fontWeight: '700', marginBottom: 4 }}>Places and photos from Wikipedia · tap for directions</Text>
+      </View>
+      {factory}
+      {logoFactory}
+    </View>
+  );
+}
