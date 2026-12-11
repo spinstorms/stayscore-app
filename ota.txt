@@ -373,3 +373,4 @@ Flight number example varies by airline
 2026-12-11T08:36:49Z Tent mode after landing: baggage belt and arrival terminal, then your hotel with distance and drive time from the airport, Directions and Hotel buttons; at the hotel, Around you keeps the hotel card; Standard/Satellite map switch on the tent maps
 2026-12-11T08:39:23Z Flights: one more live check halfway through the flight (on time or late), six per flight in all
 2026-12-11T08:46:58Z Flight board: opens on the Duo half-open in either direction (tent was seen as 'book'), and on any phone from the new expand button on the flight clock
+2026-12-11T08:50:38Z Flight board opens on the half-open Duo and from the flight clock's expand button (resend: a server file in docs/ stopped the last one)
