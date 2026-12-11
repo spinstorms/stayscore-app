@@ -1,11 +1,11 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 11 Dec 2026, 23:16 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 11 Dec 2026, 23:18 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the exact code of the builds on your devices (iPhone TestFlight 1.3.1 (41), Android internal testing 1.3.0 (7), local builds of fe5be9e / 0574643). Items marked ✓ there are working already and must not be redone; only **new** items need the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**123 of 124 ready** · items marked ✗ still need code
+**124 of 124 ready**
 
 | # | Feature | Platform | Code | Already built? |
 |---|---|---|---|---|
@@ -132,7 +132,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N123 | Offline helper for later features | Both | ✓ | **new** |
 | N124 | Trip fences never write a null to UserDefaults (1.3.6 launch crash guard) | iPhone | ✓ | **new** |
 | N125 | Widgets QA (12 Dec): large Watchlist rows fill the widget on dark bands with brand logos on white plates (Baros and Capella were almost invisible), Watchlist photo is the second hotel so it no longer repeats the Hotel Score photo, Latest Filmed Review "NEW FILM" on a coral pill (orange on a white building) | iPhone | ✓ | **new** |
-| N126 | Launch screen status bar light on the dark navy splash (QA 12 Dec, iPhone 17: dark clock and battery on #0B1720). TO WRITE before the build: app.json expo.ios.infoPlist "UIStatusBarStyle": "UIStatusBarStyleLightContent" (the app sets its own style per screen once it runs) | Both | ✗ | **new** |
+| N126 | Launch screen status bar light on the dark navy splash (QA 12 Dec, iPhone 17: dark clock and battery on #0B1720). TO WRITE before the build: app.json expo.ios.infoPlist "UIStatusBarStyle": "UIStatusBarStyleLightContent" (the app sets its own style per screen once it runs) | Both | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 
