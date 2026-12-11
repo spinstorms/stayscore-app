@@ -37,8 +37,12 @@ export function useFoldablePosture(): {
   const knownAngle = hinge != null && typeof hinge.angle === 'number' && hinge.angle > 0;
   let partialNow = false;
   if (hinge && hinge.status !== 'closed') {
-    if (knownAngle) partialNow = hinge.angle >= 45 && hinge.angle <= (wasPartial.current ? 165 : 150);
-    else partialNow = hinge.status === 'partiallyOpen';
+    // The system's own status wins (a real Duo can report partiallyOpen while the angle reading lags, Oliver 11 Dec:
+    // folding stopped working when only the angle was trusted). The angle band only adds a half-open reading the
+    // status hasn't caught up with yet, with a little hysteresis.
+    partialNow =
+      hinge.status === 'partiallyOpen' ||
+      (knownAngle && hinge.angle >= 45 && hinge.angle <= (wasPartial.current ? 165 : 150));
   }
   wasPartial.current = partialNow;
 
