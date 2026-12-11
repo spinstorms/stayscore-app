@@ -1,7 +1,7 @@
 {
  "ios": {
   "CFBundleDisplayName": "StayOdds",
-  "NSLocationWhenInUseUsageDescription": "StayOdds dapat menampilkan lokasimu di peta hotel agar kamu menemukan hotel mewah di dekatmu. Lokasimu tetap di ponselmu."
+  "NSLocationWhenInUseUsageDescription": "StayOdds dapat menampilkan lokasimu di peta hotel agar kamu menemukan hotel mewah di dekatmu. Lokasimu tetap di perangkatmu."
  },
  "android": {
   "app_name": "StayOdds"

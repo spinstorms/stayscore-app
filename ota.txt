@@ -470,3 +470,4 @@ iPad: packing list full width in three or four columns, trip map fits clear of t
 2026-12-12 Road trip on an upright iPad: a deeper road photo banner
 2026-12-12 Emirates: its wordmark instead of a tiny red square on flight chips and cards
 2026-12-12 Guide: open it from the ⋯ menu (iPhone), the toolbar (iPad) or More (Android) on every screen, not only Home's shortcut chips
+2026-12-12 (next build, no change on phones yet) Watch: readable Departs in, Taxi card for the demo trip, bedside clock without the repeated time, Near you on photos; permission texts say device instead of phone

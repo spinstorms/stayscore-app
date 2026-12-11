@@ -392,6 +392,23 @@ struct TripsWatchView: View {
   }
 }
 
+/// N127: a Near you row's background: the hotel's photo, else its country's, under a dark fade
+private struct NearbyRowPhoto: View {
+  let hotel: WidgetHotelSnapshot
+  var body: some View {
+    let safe = String(hotel.id.unicodeScalars.map { CharacterSet.alphanumerics.contains($0) || $0 == "-" || $0 == "_" ? Character($0) : "_" }.prefix(70))
+    let img = SharedArtwork.cachedPhoto(hotel.imageKey ?? "h_\(safe)") ?? SharedArtwork.regionPhoto(hotel.regionKey)
+    ZStack {
+      Color(red: 0.13, green: 0.11, blue: 0.10)
+      if let img {
+        Color.clear.overlay(Image(uiImage: img).resizable().aspectRatio(contentMode: .fill)).clipped()
+        LinearGradient(colors: [.black.opacity(0.35), .black.opacity(0.8)], startPoint: .top, endPoint: .bottom)
+      }
+    }
+    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+  }
+}
+
 /// The best-scoring hotels near where StayOdds last saw you.
 struct NearbyWatchView: View {
   @ObservedObject var store: WatchDataStore
@@ -420,8 +437,13 @@ struct NearbyWatchView: View {
                 Spacer()
                 Text(hotel.stayOdds.map { "\($0)%" } ?? "—")
                   .font(.system(size: 13, weight: .black, design: .rounded)).foregroundStyle(coral)
+                  .shadow(color: .black.opacity(0.6), radius: 2)
               }
+              .padding(.vertical, 6)
             }
+            // N127: each hotel on its own photo (the hotel's saved photo, else its country's bundled one), darkened for
+            // the text, instead of plain grey rows (QA 12 Dec 2026, watch/06)
+            .listRowBackground(NearbyRowPhoto(hotel: hotel))
           }
         }
       }
@@ -659,12 +681,13 @@ struct WatchFlightPath: View {
         }
         if let d = dep, d > now {
           HStack(spacing: 4) {
-            Text("Departs in").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+            // N127: white with a shadow (grey .secondary vanished on the destination photo, QA 12 Dec 2026)
+            Text("Departs in").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.92)).shadow(color: .black.opacity(0.7), radius: 2)
             WatchCountdown(to: d, now: now).font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(apricot).monospacedDigit()
           }
         } else if let a = arr, a > now {
           HStack(spacing: 4) {
-            Text("Lands in").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+            Text("Lands in").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.92)).shadow(color: .black.opacity(0.7), radius: 2)
             WatchCountdown(to: a, now: now).font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(apricot).monospacedDigit()
           }
         }
@@ -682,7 +705,7 @@ struct WatchFlightPath: View {
           // only the destination's own picture (never a stand-in from somewhere else)
           if let img = SharedArtwork.regionPhoto(regionKey) {
             Color.clear.overlay(Image(uiImage: img).resizable().aspectRatio(contentMode: .fill)).clipped()
-            LinearGradient(colors: [.black.opacity(0.55), .black.opacity(0.15), .black.opacity(0.85)], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [.black.opacity(0.55), .black.opacity(0.35), .black.opacity(0.85)], startPoint: .top, endPoint: .bottom)
           }
         }
         .clipShape(RoundedRectangle(cornerRadius: 14))
@@ -868,13 +891,15 @@ enum WatchStay {
     return f
   }()
 
-  static func trip(_ s: StayOddsWidgetSnapshot) -> WidgetTripSnapshot? {
-    guard let t = s.upcomingTrip, t.id != showcaseTripId, !t.stops.isEmpty else { return nil }
+  /// `demo`: the example trip counts too (N127: the Taxi card said "Add a trip" while the Watch showed the demo trip;
+  /// the bedside clock still ignores it, so it never pretends you're in Bangkok tonight)
+  static func trip(_ s: StayOddsWidgetSnapshot, demo: Bool = false) -> WidgetTripSnapshot? {
+    guard let t = s.upcomingTrip, demo || t.id != showcaseTripId, !t.stops.isEmpty else { return nil }
     return t
   }
 
-  static func current(_ s: StayOddsWidgetSnapshot, now: Date = Date()) -> WidgetTripStop? {
-    guard let stops = trip(s)?.stops else { return nil }
+  static func current(_ s: StayOddsWidgetSnapshot, now: Date = Date(), demo: Bool = false) -> WidgetTripStop? {
+    guard let stops = trip(s, demo: demo)?.stops else { return nil }
     let today = iso.string(from: now)
     func checkout(_ st: WidgetTripStop) -> String? {
       guard let i = st.checkInISO, let d = iso.date(from: i),
@@ -1070,8 +1095,8 @@ struct TaxiCardPage: View {
   @State private var choosing = false
 
   var body: some View {
-    let trip = WatchStay.trip(store.snapshot)
-    let stop = pickedId.flatMap { id in trip?.stops.first { $0.id == id } } ?? WatchStay.current(store.snapshot)
+    let trip = WatchStay.trip(store.snapshot, demo: true)
+    let stop = pickedId.flatMap { id in trip?.stops.first { $0.id == id } } ?? WatchStay.current(store.snapshot, demo: true)
     let bg: Color = stop != nil && !dim ? .white : .black
 
     NavigationStack {
@@ -1092,7 +1117,7 @@ struct TaxiCardPage: View {
               List {
                 ForEach(trip?.stops ?? []) { st in
                   Button {
-                    pickedId = st.id == WatchStay.current(store.snapshot)?.id ? nil : st.id
+                    pickedId = st.id == WatchStay.current(store.snapshot, demo: true)?.id ? nil : st.id
                     choosing = false
                   } label: {
                     VStack(alignment: .leading, spacing: 2) {
@@ -1322,6 +1347,9 @@ struct BedsideClockPage: View {
       }
     }
     .containerBackground(Color.black, for: .tabView)
+    // N127: the system time repeated the big clock at the top (QA 12 Dec 2026, watch/05)
+    .toolbar(.hidden, for: .navigationBar)
+    .persistentSystemOverlays(.hidden)
     .accessibilityElement(children: .combine)
   }
 

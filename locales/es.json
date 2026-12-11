@@ -1,7 +1,7 @@
 {
  "ios": {
   "CFBundleDisplayName": "StayOdds",
-  "NSLocationWhenInUseUsageDescription": "StayOdds puede mostrar dónde estás en el mapa de hoteles para que encuentres hoteles de lujo cerca. Tu ubicación no sale de tu teléfono."
+  "NSLocationWhenInUseUsageDescription": "StayOdds puede mostrar dónde estás en el mapa de hoteles para que encuentres hoteles de lujo cerca. Tu ubicación no sale de tu dispositivo."
  },
  "android": {
   "app_name": "StayOdds"

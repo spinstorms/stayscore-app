@@ -25,7 +25,7 @@
         "UIRequiresFullScreen": false,
         "ITSAppUsesNonExemptEncryption": false,
         "NSPhotoLibraryAddUsageDescription": "StayOdds saves the share cards you make to your Photos when you tap Save Image.",
-        "NSLocationWhenInUseUsageDescription": "StayOdds uses your location to show the highest-scoring hotels near you, in the app, on your widgets and in CarPlay. Your location stays on your phone.",
+        "NSLocationWhenInUseUsageDescription": "StayOdds uses your location to show the highest-scoring hotels near you, in the app, on your widgets and in CarPlay. Your location stays on your device.",
         "CFBundleAllowMixedLocalizations": true,
         "CFBundleDevelopmentRegion": "en",
         "NSSupportsLiveActivities": true,
@@ -35,8 +35,8 @@
         "BGTaskSchedulerPermittedIdentifiers": [
           "com.stayodds.app.pricecheck"
         ],
-        "NSCalendarsFullAccessUsageDescription": "StayOdds looks for flights, transfers and hotel stays in your calendar so it can add them to your trip. Events stay on your phone.",
-        "NSCalendarsUsageDescription": "StayOdds looks for flights, transfers and hotel stays in your calendar so it can add them to your trip. Events stay on your phone.",
+        "NSCalendarsFullAccessUsageDescription": "StayOdds looks for flights, transfers and hotel stays in your calendar so it can add them to your trip. Events stay on your device.",
+        "NSCalendarsUsageDescription": "StayOdds looks for flights, transfers and hotel stays in your calendar so it can add them to your trip. Events stay on your device.",
         "LSSupportsOpeningDocumentsInPlace": false,
         "CFBundleDocumentTypes": [
           {
@@ -58,7 +58,7 @@
             ]
           }
         ],
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "On a travel day StayOdds notices when you leave the airport and reach your hotel, so your Lock Screen card moves on and you get directions, and with nearby alerts on it tells you when you pass a top-scoring hotel, even when the app is closed. Your location stays on your phone.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "On a travel day StayOdds notices when you leave the airport and reach your hotel, so your Lock Screen card moves on and you get directions, and with nearby alerts on it tells you when you pass a top-scoring hotel, even when the app is closed. Your location stays on your device.",
         "NSUserActivityTypes": [
           "com.stayodds.app.flight",
           "com.stayodds.app.hotel",
@@ -128,7 +128,7 @@
       [
         "expo-calendar",
         {
-          "calendarPermission": "StayOdds looks for flights, transfers and hotel stays in your calendar so it can add them to your trip. Events stay on your phone.",
+          "calendarPermission": "StayOdds looks for flights, transfers and hotel stays in your calendar so it can add them to your trip. Events stay on your device.",
           "writeOnlyAccess": true,
           "writeOnlyCalendarPermission": "StayOdds adds your hotel stays and flights to your calendar when you tap Add to Calendar.",
           "remindersPermission": "StayOdds doesn't read or change your reminders."
