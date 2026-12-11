@@ -106,14 +106,18 @@ export function TaxiCard({ hotel, onClose }: { hotel: Hotel; onClose: () => void
   const localName = local?.name && local.name !== name ? local.name : tx?.name ?? null;
   const hasLocal = Boolean(localName || local?.address);
   const headSize = Math.round(Math.min(base * 0.13, 120));
-  const addrSize = Math.round(headSize * (localName ? 0.62 : 0.8));
+  // no local name (Capella Bangkok has none in Thai yet): the street in the driver's script is what they read, so it
+  // gets the room and the size the name would have had (Oliver 11 Dec: a big empty gap under it)
+  const addrLeads = !localName && Boolean(local?.address);
+  const addrSize = Math.round(headSize * (localName ? 0.62 : addrLeads ? 1 : 0.8));
   const heading = builtInHead ?? tx?.head ?? 'Please take me to';
   // the words' column: half the width side by side, the whole width stacked; the height between heading and footer
   const sideBySide = wide && Boolean(local?.address);
   const colW = (win.width - insets.left - insets.right - 44 - (sideBySide ? 14 : 0)) / (sideBySide ? 2 : 1);
   const colH = win.height - insets.top - insets.bottom - 96 - 16 - headSize * 0.6 - 110;
-  const nameFit = fitWords(localName ?? name, colW, sideBySide ? colH : colH * (local?.address ? 0.45 : 1), headSize, 1.25);
-  const addrFit = local?.address ? fitWords(local.address, colW, sideBySide ? colH : colH * 0.55, addrSize, 1.3) : null;
+  const nameShare = addrLeads ? 0.34 : 0.45;
+  const nameFit = fitWords(localName ?? name, colW, sideBySide ? colH : colH * (local?.address ? nameShare : 1), headSize, 1.25);
+  const addrFit = local?.address ? fitWords(local.address, colW, sideBySide ? colH : colH * (1 - nameShare), addrSize, 1.3) : null;
   // what the speaker button reads to the driver, in their language when we have it
   const spoken = `${heading} ${localName ?? name}${local?.address ? `, ${local.address}` : ''}`;
 
@@ -135,7 +139,7 @@ export function TaxiCard({ hotel, onClose }: { hotel: Hotel; onClose: () => void
               {nameFit.text}
             </Text>
           ) : (
-            <Text style={{ flex: sideBySide ? 1 : undefined, color: '#000000', fontSize: headSize, fontWeight: '900', lineHeight: Math.round(headSize * 1.25) }} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.4} lineBreakStrategyIOS="standard">
+            <Text style={{ flex: sideBySide ? 1 : undefined, color: '#000000', fontSize: addrLeads ? Math.round(headSize * 0.72) : headSize, fontWeight: '900', lineHeight: Math.round((addrLeads ? headSize * 0.72 : headSize) * 1.25) }} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.4} lineBreakStrategyIOS="standard">
               {localName ?? name}
             </Text>
           )}

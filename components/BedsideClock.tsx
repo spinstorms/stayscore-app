@@ -58,6 +58,16 @@ export function BedsideClock({ hotel, zone, checkoutTomorrow, onClose }: { hotel
     <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Close the bedside clock')} style={[StyleSheet.absoluteFill, { backgroundColor: '#000000', zIndex: 50, alignItems: 'center', justifyContent: 'center', paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       {/* a night clock: no status bar (it was dark-on-black with only a green battery showing; QA 12 Dec 2026, iPad) */}
       <StatusBar style="light" hidden />
+      {/* a close mark you can see, dim like the rest (tapping anywhere still closes; QA 11 Dec, iPhone 17 Pro Max) */}
+      <Pressable
+        onPress={onClose}
+        hitSlop={12}
+        accessibilityRole="button"
+        accessibilityLabel={t('Close the bedside clock')}
+        style={{ position: 'absolute', top: insets.top + 12, left: insets.left + 16, width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: 'rgba(232,160,90,0.35)', alignItems: 'center', justifyContent: 'center' }}
+      >
+        <Ionicons name="close" size={22} color={WARM} style={{ opacity: 0.7 }} />
+      </Pressable>
       <Text style={{ color: WARM, fontSize: clockSize, fontWeight: '200', fontVariant: ['tabular-nums'], letterSpacing: -2, opacity: 0.9 }} numberOfLines={1} adjustsFontSizeToFit>
         {time}
       </Text>
