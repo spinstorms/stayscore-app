@@ -303,8 +303,8 @@ export interface WxSummary {
   icon: 'thunderstorm' | 'rainy' | 'snow' | 'sunny' | 'partly-sunny' | 'cloudy' | 'cloud';
 }
 
-const fahrenheit = () => deviceRegion() === 'US';
-export const showTemp = (c: number) => `${Math.round(fahrenheit() ? (c * 9) / 5 + 32 : c)}°`;
+import { showTemp } from './temperature';
+export { showTemp };
 
 /** Sums up the first stop's weather (the headline) with every stop's extremes (the list). */
 export function summarise(first: StopWx | null, all: (StopWx | null)[]): WxSummary | null {

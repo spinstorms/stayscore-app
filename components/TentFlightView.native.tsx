@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { showTemp } from '../lib/temperature';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppleMaps, GoogleMaps } from 'expo-maps';
 import { Image as ExpoImage } from 'expo-image';
@@ -10,7 +11,7 @@ import { airlineCode } from '../lib/aircraft';
 import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
 import { airportByCode, airportTimeZone } from '../lib/airports';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
-import { demoFlightState, demoLiveKind, isDemoLeg, onDemoLiveChange, readTripMeta, SHOWCASE_ID, type DemoFlightState } from '../lib/demoTrip';
+import { demoFlightState, demoLiveKind, demoNextStage, isDemoLeg, onDemoLiveChange, readTripMeta, SHOWCASE_ID, type DemoFlightState } from '../lib/demoTrip';
 import type { LiveFlight } from '../lib/flightStatus';
 import { alongRoute, distKm, smoothFlightPath } from '../lib/flightPath';
 import { applyLiveTimes, useLiveFlight } from '../lib/flightStatus';
@@ -757,6 +758,13 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
           <Text style={{ color: '#1B1A17', fontSize: 15, fontWeight: '900' }}>{code}</Text>
           <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: status.color }} />
           <Text style={{ color: '#1B1A17', fontSize: 14, fontWeight: '800' }}>{status.text}</Text>
+          {/* demo only: step the demo flight on without leaving the board (Oliver 11 Dec) */}
+          {active.demo ? (
+            <Pressable onPress={() => { lightImpact(); void demoNextStage(); }} hitSlop={8} accessibilityRole="button" accessibilityLabel="Next stage of the demo flight" style={{ marginLeft: 2, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#1B1A17', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
+              <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '900' }}>Next</Text>
+              <Ionicons name="play-skip-forward" size={13} color="#FFFFFF" />
+            </Pressable>
+          ) : null}
         </View>
         {stage === 'landed' && stay ? (
           <Pressable onPress={() => { lightImpact(); setTaxi(true); }} accessibilityRole="button" accessibilityLabel={`Show the taxi driver ${stay.name}`} style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: CORAL, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 }}>
@@ -1062,7 +1070,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
           {wx ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Ionicons name={wx.icon} size={18} color="#FFD27A" />
-              <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>{`${wx.tempC}°`}</Text>
+              <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>{showTemp(wx.tempC)}</Text>
               <Text style={{ color: SUB, fontSize: 13, fontWeight: '600' }}>{wx.label}</Text>
               {wx.sunset ? (
                 <>

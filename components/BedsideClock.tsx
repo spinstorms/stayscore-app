@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { showTemp } from '../lib/temperature';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -61,7 +62,7 @@ export function BedsideClock({ hotel, zone, checkoutTomorrow, onClose }: { hotel
         {tm?.maxC != null ? (
           <View style={styles.item}>
             <Ionicons name={`${w.icon}-outline` as never} size={24} color={DIM} />
-            <Text style={styles.big}>{`${tm.maxC}° / ${tm.minC ?? ''}°`}</Text>
+            <Text style={styles.big}>{tm.minC != null ? `${showTemp(tm.maxC, false)} / ${showTemp(tm.minC)}` : showTemp(tm.maxC)}</Text>
             <Text style={styles.small}>{`Tomorrow${w.label ? `, ${w.label.toLowerCase()}` : ''}${tm.rainPct != null && tm.rainPct >= 40 ? `, ${tm.rainPct}% rain` : ''}`}</Text>
           </View>
         ) : null}
