@@ -585,13 +585,18 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
     return jetLagPlan(homeZone, destZone, new Date(dep), Number.isFinite(arrH) ? arrH : null);
   }, [destZone, homeZone, dep, lt.arrive?.getTime()]);
   const [taxi, setTaxi] = useState(false);
-  // Airport map (after landing): close on the arrival terminal, standard map, indoor levels where the map has them
-  const [airportMap, setAirportMap] = useState(false);
+  // Airport map (after landing): close on the arrival terminal, standard map, indoor levels where the map has them.
+  // Where we know the terminal (lib/airportTerminals) the landed board opens straight onto it at indoor zoom (Oliver
+  // 11 Dec: "it should zoom right into the airport map"); the pill then toggles back to the airport and hotel.
+  const [airportPick, setAirportPick] = useState<boolean | null>(null);
   useEffect(() => {
-    if (stage !== 'landed') setAirportMap(false);
+    if (stage !== 'landed') setAirportPick(null);
   }, [stage]);
   const arrTerminal = live?.arrive.terminal ?? null;
-  const terminalAt = useMemo(() => (to ? terminalPoint(leg.toCode, arrTerminal) ?? { lat: to.lat, lng: to.lng } : null), [to, leg.toCode, arrTerminal]);
+  const knownTerminal = useMemo(() => (to ? terminalPoint(leg.toCode, arrTerminal) : null), [to, leg.toCode, arrTerminal]);
+  const terminalAt = useMemo(() => knownTerminal ?? (to ? { lat: to.lat, lng: to.lng } : null), [knownTerminal, to]);
+  const airportMap = airportPick ?? knownTerminal != null;
+  const setAirportMap = (f: (v: boolean) => boolean) => setAirportPick(f(airportMap));
   const showAirportMap = stage === 'landed' && airportMap && terminalAt != null;
   const { deals } = useStayOdds();
   const [sheet, setSheet] = useState<PartnerTopic | null>(null);
@@ -680,9 +685,10 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
       return IOS ? appleCameraForView(box, W, H, cover, maxZoom, safe) : cameraForView(box, W, H, cover, maxZoom);
     };
     if (showAirportMap && terminalAt) {
-      // the terminal about 500 m across: close enough for Apple's 3D buildings and Google's indoor floor plans (17+)
-      const d = 0.0022;
-      return fit([{ lat: terminalAt.lat + d, lng: terminalAt.lng + d * 1.6 }, { lat: terminalAt.lat - d, lng: terminalAt.lng - d * 1.6 }], 17.6, 0.003, terminalAt);
+      // the terminal about 250 m across: all the way in, where Apple draws the terminal's inside and Google its indoor
+      // floor plans (18+); only `+` used to get there
+      const d = 0.0011;
+      return fit([{ lat: terminalAt.lat + d, lng: terminalAt.lng + d * 1.6 }, { lat: terminalAt.lat - d, lng: terminalAt.lng - d * 1.6 }], 18.6, 0.0015, terminalAt);
     }
     if (stage === 'landed') {
       // the arrival airport and the hotel you're heading to (or just the airport, close up)

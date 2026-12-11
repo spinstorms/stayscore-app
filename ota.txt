@@ -419,3 +419,4 @@ Around you moves from Home to the Map tab (Around your hotel, with Food, Coffee,
 Flight board map: the plane now faces along its route (it always pointed east), on iPhone and Android
 Trip page status bar: light text set on the root tabs screen while the page is focused (iPhone)
 Airport map pill: camera resent after the map type change; directions map measures where Apple centres it and room for the logo plate
+Landed board opens straight on the arrival terminal at indoor zoom where the terminal is known; the pill goes back to airport and hotel
