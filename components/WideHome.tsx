@@ -741,7 +741,8 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
     : stage === 'before'
       ? [
           { k: t('TERMINAL'), v: live?.depart.terminal || leg.terminal || '' },
-          { k: t('GATE'), v: live?.depart.gate || leg.gate || '' },
+          // the gate tile stays, with TBC, until the gate is out (Oliver 11 Dec: it just vanished)
+          { k: t('GATE'), v: live?.depart.gate || leg.gate || (dayOf ? 'TBC' : '') },
           { k: t('SEAT'), v: leg.seat || '' },
           ...(status ? [{ k: t('STATUS'), v: status.text, color: status.color }] : []),
         ].filter((x) => x.v)

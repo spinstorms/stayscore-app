@@ -1,0 +1,25 @@
+diff --git a/supabase/functions/flight-status/index.ts b/supabase/functions/flight-status/index.ts
+index a189e67..1993826 100644
+--- a/supabase/functions/flight-status/index.ts
++++ b/supabase/functions/flight-status/index.ts
+@@ -3,7 +3,7 @@
+ // Guardrails (free plan = 100 requests a month, personal use):
+ //   1. Only answers from 8 h before departure until departure. Never before, never in flight.
+ //   2. At most 2 paid lookups per flight per day, shared by every device through flight_status_cache:
+-//        window A: 8 h → 2 h before departure, window B: last 2 h before departure.
++//        window A: 8 h → 75 min before departure, window B: last 75 min (gate usually out by then).
+ //   3. Atomic monthly cap via try_consume_monthly_quota (AVIATIONSTACK_MONTHLY_CAP, default 90).
+ //   4. No key / cap reached / outside window → { status: "estimate" } and the app keeps its free estimate.
+ //   5. ?mode=schedule&flight=TG917 (asked only when someone types a flight number into a trip): the usual
+@@ -120,8 +120,9 @@ Deno.serve(async (req: Request) => {
+     const toGo = departUtc - now;
+     if (toGo > 8 * HOUR) return json({ status: "estimate", reason: "too_early", opensAt: new Date(departUtc - 8 * HOUR).toISOString() });
+     if (toGo <= 0) return json({ status: "estimate", reason: "departed" });
+-    const window = toGo > 2 * HOUR ? "A" : "B";
+-    const windowStart = window === "A" ? departUtc - 8 * HOUR : departUtc - 2 * HOUR;
++    const LATE = 75 * 60_000; // second look in the last 75 min, when the gate is usually out (Oliver 11 Dec, BA800)
++    const window = toGo > LATE ? "A" : "B";
++    const windowStart = window === "A" ? departUtc - 8 * HOUR : departUtc - LATE;
+ 
+     const apiKey = Deno.env.get("AVIATIONSTACK_KEY");
+     const sbUrl = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/$/, "");

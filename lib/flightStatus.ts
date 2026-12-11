@@ -76,7 +76,8 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
   const key = `${flight}|${date}`;
   if (toGo > 8 * HOUR) return null;
   if (toGo <= 0) return cache[key]?.data ?? null; // in the air: keep the last pre-departure info, no new lookup
-  const window = toGo > 2 * HOUR ? 'A' : 'B';
+  // second look in the last 75 minutes, when the gate is usually out (Oliver 11 Dec: BA800's gate came after a 1h39m check)
+  const window = toGo > 75 * 60_000 ? 'A' : 'B';
   const hit = cache[key];
   if (hit && (hit.window === window || hit.window === 'B')) return hit.data;
   if (key in inflight) return inflight[key];
@@ -132,7 +133,7 @@ export function liveFlightLine(l: LiveFlight | null, opts?: { timesShown?: boole
   const leaves = d.estimated && d.estimated !== d.scheduled ? `leaves ${hhmm(d.estimated)}` : null;
   const lands = a.estimated ? `lands ${hhmm(a.estimated)}` : null;
   const parts = (opts?.timesShown
-    ? [d.terminal ? `T${d.terminal}` : null, d.gate ? `Gate ${d.gate}` : null]
+    ? [d.terminal ? `T${d.terminal}` : null, d.gate ? `Gate ${d.gate}` : l.flightStatus === 'scheduled' || !l.flightStatus ? 'gate not out yet' : null]
     : [status, d.terminal ? `T${d.terminal}` : null, d.gate ? `Gate ${d.gate}` : null, delay, leaves, lands]
   ).filter(Boolean);
   if (!parts.length) return null;
