@@ -34019,5 +34019,83 @@
   "fa": "به وقت {place}",
   "zh-Hans": "{place}时间",
   "ko": "{place} 시간"
+ },
+ "Ready on this iPad": {
+  "es": "Listo en este iPad",
+  "pt-BR": "Pronto neste iPad",
+  "fr": "Prêt sur cet iPad",
+  "de": "Auf diesem iPad bereit",
+  "it": "Pronto su questo iPad",
+  "ar": "جاهز على هذا الـ iPad",
+  "ja": "この iPad で使えます",
+  "id": "Siap di iPad ini",
+  "fa": "روی این iPad آماده است",
+  "zh-Hans": "本 iPad 已可用",
+  "ko": "이 iPad에서 사용 가능"
+ },
+ "AI ON THIS IPAD": {
+  "es": "IA EN ESTE IPAD",
+  "pt-BR": "IA NESTE IPAD",
+  "fr": "IA SUR CET IPAD",
+  "de": "KI AUF DIESEM IPAD",
+  "it": "IA SU QUESTO IPAD",
+  "ar": "الذكاء الاصطناعي على هذا الـ iPad",
+  "ja": "この iPad の AI",
+  "id": "AI DI IPAD INI",
+  "fa": "هوش مصنوعی این iPad",
+  "zh-Hans": "此 iPad 上的 AI",
+  "ko": "이 iPad의 AI"
+ },
+ "Not on this iPad: you get the normal search": {
+  "es": "No disponible en este iPad: tendrás la búsqueda normal",
+  "pt-BR": "Não disponível neste iPad: você usa a busca normal",
+  "fr": "Pas sur cet iPad : vous avez la recherche normale",
+  "de": "Nicht auf diesem iPad: du bekommst die normale Suche",
+  "it": "Non su questo iPad: avrai la ricerca normale",
+  "ar": "غير متاح على هذا الـ iPad: ستحصل على البحث العادي",
+  "ja": "この iPad では使えません:通常の検索になります",
+  "id": "Tidak ada di iPad ini: Anda mendapat pencarian biasa",
+  "fa": "روی این iPad نیست: جستجوی معمولی را دارید",
+  "zh-Hans": "此 iPad 不支持:将使用普通搜索",
+  "ko": "이 iPad에서는 사용할 수 없어 일반 검색을 사용합니다"
+ },
+ "Testing the AI on this iPad…": {
+  "es": "Probando la IA en este iPad…",
+  "pt-BR": "Testando a IA neste iPad…",
+  "fr": "Test de l'IA sur cet iPad…",
+  "de": "KI auf diesem iPad wird getestet…",
+  "it": "Test dell'IA su questo iPad…",
+  "ar": "جارٍ اختبار الذكاء الاصطناعي على هذا الـ iPad…",
+  "ja": "この iPad の AI をテスト中…",
+  "id": "Menguji AI di iPad ini…",
+  "fa": "در حال آزمایش هوش مصنوعی این iPad…",
+  "zh-Hans": "正在测试此 iPad 上的 AI…",
+  "ko": "이 iPad의 AI를 테스트하는 중…"
+ },
+ "It works: the AI on this iPad answered \"{0}\" in {1} seconds.": {
+  "es": "Funciona: la IA de este iPad respondió \"{0}\" en {1} segundos.",
+  "pt-BR": "Funciona: a IA deste iPad respondeu \"{0}\" em {1} segundos.",
+  "fr": "Ça marche : l'IA de cet iPad a répondu « {0} » en {1} secondes.",
+  "de": "Es klappt: Die KI auf diesem iPad hat in {1} Sekunden \"{0}\" geantwortet.",
+  "it": "Funziona: l'IA di questo iPad ha risposto \"{0}\" in {1} secondi.",
+  "ar": "يعمل: أجاب الذكاء الاصطناعي على هذا الـ iPad \"{0}\" خلال {1} ثانية.",
+  "ja": "動作しています:この iPad の AI が {1} 秒で「{0}」と答えました。",
+  "id": "Berhasil: AI di iPad ini menjawab \"{0}\" dalam {1} detik.",
+  "fa": "کار می‌کند: هوش مصنوعی این iPad در {1} ثانیه پاسخ داد «{0}».",
+  "zh-Hans": "可以使用:此 iPad 上的 AI 在 {1} 秒内回答了“{0}”。",
+  "ko": "작동합니다: 이 iPad의 AI가 {1}초 만에 \"{0}\"라고 답했습니다."
+ },
+ "On your iPad · {0}": {
+  "es": "En tu iPad · {0}",
+  "pt-BR": "No seu iPad · {0}",
+  "fr": "Sur votre iPad · {0}",
+  "de": "Auf deinem iPad · {0}",
+  "it": "Sul tuo iPad · {0}",
+  "ar": "على الـ iPad · {0}",
+  "ja": "iPad 上で · {0}",
+  "id": "Di iPad Anda · {0}",
+  "fa": "روی iPad شما · {0}",
+  "zh-Hans": "在你的 iPad 上 · {0}",
+  "ko": "내 iPad에서 · {0}"
  }
 }

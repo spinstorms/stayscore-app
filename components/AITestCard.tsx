@@ -41,8 +41,10 @@ export function AITestCard() {
   const nanoPhone = Platform.OS === 'android' && /^Pixel (9|1\d)\b/i.test(model) && String(ai.reason || '').startsWith('device');
   const aicoreCode = (/code (\d{3})/i.exec(test?.detail || '') || [])[1] || '';
 
+  // an iPad is not a phone (QA 12 Dec 2026): iPad wording where it shows
+  const isPad = Platform.OS === 'ios' && Boolean((Platform as { isPad?: boolean }).isPad);
   const statusText = ai.available
-    ? t('Ready on this phone')
+    ? isPad ? t('Ready on this iPad') : t('Ready on this phone')
     : ai.reason === 'downloading'
       ? t('Downloading to this phone, check back soon')
       : ai.reason === 'build'
@@ -53,7 +55,7 @@ export function AITestCard() {
           ? t('Turn on Apple Intelligence in Settings › Apple Intelligence & Siri')
           : aicoreDown || nanoPhone
             ? t("Should work on this phone, but Android's AI service isn't answering yet")
-            : t('Not on this phone: you get the normal search');
+            : isPad ? t('Not on this iPad: you get the normal search') : t('Not on this phone: you get the normal search');
 
   const run = async () => {
     if (test?.busy) return;
@@ -68,9 +70,9 @@ export function AITestCard() {
     test == null
       ? null
       : test.busy
-        ? t('Testing the AI on this phone…')
+        ? isPad ? t('Testing the AI on this iPad…') : t('Testing the AI on this phone…')
         : test.ok
-          ? t('It works: the AI on this phone answered "{0}" in {1} seconds.', { 0: test.detail || '', 1: (test.ms / 1000).toFixed(1) })
+          ? t(isPad ? 'It works: the AI on this iPad answered "{0}" in {1} seconds.' : 'It works: the AI on this phone answered "{0}" in {1} seconds.', { 0: test.detail || '', 1: (test.ms / 1000).toFixed(1) })
           : aicoreDown
             ? t("Android's AI service (Android AICore) didn't connect. Update Android AICore and Private Compute Services in the Play Store, restart the phone, then test again.") +
               (aicoreCode ? ` (Google ${aicoreCode})` : '')
@@ -85,7 +87,7 @@ export function AITestCard() {
           <Ionicons name="sparkles" size={24} color="#FFFFFF" />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.kicker}>{t('AI ON THIS PHONE')}</Text>
+          <Text style={styles.kicker}>{isPad ? t('AI ON THIS IPAD') : t('AI ON THIS PHONE')}</Text>
           <Text style={[styles.title, { color: colors.inkPrimary }]}>{engine}</Text>
           <Text style={[styles.sub, { color: ai.available ? '#2E9F5A' : colors.inkSecondary }]}>{statusText}</Text>
         </View>

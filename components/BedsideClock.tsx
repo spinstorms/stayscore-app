@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { StatusBar } from 'expo-status-bar';
 import { showTemp } from '../lib/temperature';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -55,6 +56,8 @@ export function BedsideClock({ hotel, zone, checkoutTomorrow, onClose }: { hotel
 
   return (
     <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Close the bedside clock')} style={[StyleSheet.absoluteFill, { backgroundColor: '#000000', zIndex: 50, alignItems: 'center', justifyContent: 'center', paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+      {/* a night clock: no status bar (it was dark-on-black with only a green battery showing; QA 12 Dec 2026, iPad) */}
+      <StatusBar style="light" hidden />
       <Text style={{ color: WARM, fontSize: clockSize, fontWeight: '200', fontVariant: ['tabular-nums'], letterSpacing: -2, opacity: 0.9 }} numberOfLines={1} adjustsFontSizeToFit>
         {time}
       </Text>

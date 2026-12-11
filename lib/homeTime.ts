@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import {
+  airportByCode,
   airportTimeZone,
   deviceTimeZone,
   estimateFlightMinutes,
@@ -127,6 +128,16 @@ export interface LegTimes {
   estimated?: boolean;
 }
 
+/** Short place for an airport. Asia/Makassar is nicknamed "Bali", which is wrong for Lombok (LOP), Labuan Bajo (LBJ)
+ *  and the rest of central Indonesia, so those airports use their own name (QA 12 Dec 2026, iPad demo trip). */
+function placeForAirport(code: string | undefined, zone: string): string {
+  if (zone === 'Asia/Makassar' && code && code.trim().toUpperCase() !== 'DPS') {
+    const a = airportByCode(code);
+    if (a?.name) return a.name;
+  }
+  return zoneShortName(zone);
+}
+
 type LegLike = { date?: string; departTime?: string; arriveTime?: string; duration?: string; fromCode?: string; toCode?: string };
 
 /** Departure/arrival in local and home time for a leg, from its date, times, duration and airports. */
@@ -137,11 +148,11 @@ export function legTimes(leg: LegLike | undefined | null, homeZone: string): Leg
   const fromZ = airportTimeZone(leg.fromCode);
   const toZ = airportTimeZone(leg.toCode);
   if (toZ) {
-    out.arrivePlace = zoneShortName(toZ);
+    out.arrivePlace = placeForAirport(leg.toCode, toZ);
     out.diffLabel = zoneDifferenceLabel(homeZone, toZ);
   }
   if (fromZ) {
-    out.departPlace = zoneShortName(fromZ);
+    out.departPlace = placeForAirport(leg.fromCode, fromZ);
     out.departDiffLabel = zoneDifferenceLabel(homeZone, fromZ);
   }
   if (leg.departTime) out.departLocal = leg.departTime;

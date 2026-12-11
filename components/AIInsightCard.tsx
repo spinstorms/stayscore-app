@@ -92,7 +92,7 @@ export function AIInsightCard({ hotel, c, part = 'both' }: { hotel: Hotel; c: Se
   const engine = ai.engine === 'gemini-nano' ? 'Gemini Nano' : 'Apple Intelligence';
 
   return (
-    <Group title={showAsk ? t('Ask about this hotel') : t('Rate Scout')} sub={showAsk ? t('On your phone · {0}', { 0: engine }) : undefined} c={c}>
+    <Group title={showAsk ? t('Ask about this hotel') : t('Rate Scout')} sub={showAsk ? t(Platform.OS === 'ios' && (Platform as { isPad?: boolean }).isPad ? 'On your iPad · {0}' : 'On your phone · {0}', { 0: engine }) : undefined} c={c}>
       {showAsk ? (
         <View style={{ paddingVertical: 12 }}>
           <Text style={[s.label, { color: c.sub }]}>{t('Is it right for me?')}</Text>

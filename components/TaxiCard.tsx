@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -118,6 +119,8 @@ export function TaxiCard({ hotel, onClose }: { hotel: Hotel; onClose: () => void
 
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: '#FFFFFF', zIndex: 50 }]}>
+      {/* white card: dark status bar, or the clock and signal vanish white-on-white (QA 12 Dec 2026, iPad from the Trips map) */}
+      <StatusBar style="dark" />
       <View style={{ flex: 1, paddingTop: insets.top + 96, paddingBottom: insets.bottom + 16, paddingLeft: insets.left + 22, paddingRight: insets.right + 22, gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Ionicons name="car" size={Math.round(headSize * 0.42)} color="#E5532E" />
