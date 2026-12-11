@@ -434,3 +434,4 @@ Duo: flight board, Around you, taxi card and bedside clock are tent-mode only; e
 Fold posture: a book fold settles again (the settle timer read the stand-in posture), so the trip journal shows
 Wallet pass: soft peach with the hotel photo, the booking details you imported (confirmation QR, room, guests, total, booked via, hotel phone and address) and the taxi address
 2026-12-11 directions: route summary scrolls clear of the Start in Maps footer; arrival shown on the hotel's clock and named when it differs from the phone's
+2026-12-11 trip map: stop pins that would overlap at the zoom shown share one pill (Home map's two 99% pins)

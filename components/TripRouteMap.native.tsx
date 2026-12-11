@@ -199,12 +199,18 @@ export function TripRouteMap({
 
   /** stops sitting almost on top of each other (e.g. several Bali hotels on a region-wide map) share one pin,
    *  so their labels don't overlap: "2–4 · 93%" instead of three stacked pins */
+  // the zoom the map is really showing, in half steps (so a pan doesn't regroup the pins): two stops 1° apart are far
+  // apart on a city map but one pill on a whole-region Home map (Oliver 11 Dec: two 99% pins sat on top of each other)
+  const shownZoom = liveCam ? Math.round(liveCam.zoom * 2) / 2 : null;
   const stopPins = useMemo(() => {
     if (!geoStops.length) return [] as { h: Hotel; nums: number[]; odds: (number | null)[] }[];
     const lats = geoStops.map((h) => h.lat as number);
     const lngs = geoStops.map((h) => h.lng as number);
     const span = Math.max(Math.max(...lats) - Math.min(...lats), Math.max(...lngs) - Math.min(...lngs), 0.01);
-    const near = span * 0.15; // a label pill is ~15% of the map wide
+    // a label pill is ~15% of the stops' spread, or ~76 pt of the map as it is shown, whichever is wider
+    const W = mapSize.w;
+    const shownSpan = shownZoom != null && W > 10 ? (IOS ? 360 / Math.pow(2, shownZoom) : (360 * W) / (256 * Math.pow(2, shownZoom))) : 0;
+    const near = Math.max(span * 0.15, W > 10 ? (shownSpan * 76) / W : 0);
     const pins: { h: Hotel; nums: number[]; odds: (number | null)[] }[] = [];
     geoStops.forEach((h, i) => {
       const o = computeStayOdds(h).greatStayOdds;
@@ -217,7 +223,7 @@ export function TripRouteMap({
       } else pins.push({ h, nums: [i + 1], odds: [o] });
     });
     return pins;
-  }, [geoStops]);
+  }, [geoStops, shownZoom, mapSize.w]);
 
   const geoSearchPins = useMemo(() => {
     const stopIds = new Set(geoStops.map((h) => h.id));
@@ -269,7 +275,7 @@ export function TripRouteMap({
       minLng: minLng - padLng,
       maxLng: maxLng + padLng,
     };
-  }, [geoStops, geoSearchPins, fullBleed, journeys, hotelCards, stopPins]);
+  }, [geoStops, geoSearchPins, fullBleed, journeys, hotelCards]);
 
   // expo-maps (iOS) turns zoom into a square region 360/2^zoom degrees tall: a trip spanning half the world (London →
   // Maldives) asked for ~151° at 21°N, which runs past the North Pole, so MapKit threw the camera away and the globe
