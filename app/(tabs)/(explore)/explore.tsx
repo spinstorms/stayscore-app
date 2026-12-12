@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image } from '../../../components/SafeImage';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Keyboard, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../lib/TText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExploreCardGallery } from '../../../components/ExploreCardGallery';
@@ -109,6 +109,10 @@ export function StayOddsHomeScreen() {
     }
   }, [params.q]);
   const [searchFocused, setSearchFocused] = useState(false);
+  const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (blurTimer.current) clearTimeout(blurTimer.current);
+  }, []);
   // Ask StayOdds (on-device AI): a sentence in the search box becomes a ranked list of real StayOdds hotels
   const ai = useOnDeviceAI();
   const [askOpen, setAskOpen] = useState(false);
@@ -273,9 +277,18 @@ export function StayOddsHomeScreen() {
 
   // a new search starts at the top of the list (it used to stay wherever you had scrolled to)
   const listRef = useRef<FlatList<Hotel>>(null);
+  const lastScrolledSearch = useRef<string | null>(null);
+  const submittedRef = useRef(false);
   useEffect(() => {
     // searching: bring the first (highest-scoring) result to the top of the screen, past the banner and filters
     // (Dec 2026: going to offset 0 left the results starting halfway down)
+    // (also once the suggestions have folded away, which moves the results up; not just for tapping into the box)
+    const searchChanged = lastScrolledSearch.current !== search;
+    lastScrolledSearch.current = search;
+    const submitted = submittedRef.current;
+    submittedRef.current = false;
+    // a drag that dismisses the keyboard keeps its place in the list
+    if (!searchChanged && !submitted) return;
     const t = setTimeout(() => {
       if (search.trim() && filtered.length) {
         try {
@@ -288,10 +301,10 @@ export function StayOddsHomeScreen() {
       } else {
         listRef.current?.scrollToOffset({ offset: 0, animated: false });
       }
-    }, 120);
+    }, searchFocused ? 120 : 0);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search]);
+  }, [search, searchFocused]);
 
   // predictive search: "sing" offers Singapore (Oliver, 6 Dec 2026)
   const suggestions = useMemo(() => (searchFocused ? suggestSearches(hotels, search) : []), [hotels, search, searchFocused]);
@@ -926,8 +939,20 @@ export function StayOddsHomeScreen() {
             value={search}
             onChangeText={setSearch}
             onFocus={() => setSearchFocused(true)}
-            onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
+            onBlur={() => {
+              // a moment's grace so a tap on a suggestion lands before the suggestions go (not after Return: see below)
+              if (blurTimer.current) clearTimeout(blurTimer.current);
+              blurTimer.current = setTimeout(() => setSearchFocused(false), 180);
+            }}
             onSubmitEditing={() => {
+              // Return: put the list in its final place at once. The suggestions used to fold away 180 ms later and the
+              // results scroll 120 ms after that, so the first tap on the top result landed while the list was still
+              // moving and opened the card that had been under the finger (QA 12 Dec, shot 11).
+              if (blurTimer.current) clearTimeout(blurTimer.current);
+              blurTimer.current = null;
+              submittedRef.current = true;
+              setSearchFocused(false);
+              Keyboard.dismiss();
               if (search.trim()) addRecentSearch(search);
               if (askable) setAskOpen(true);
             }}

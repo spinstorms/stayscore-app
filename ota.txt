@@ -482,3 +482,4 @@ VIP perks list tidy-up (Maldives)
 2026-12-12 Hotel page: a critic's video is hidden when the same score is already listed under critics (wording can differ slightly).
 2026-12-12 Map tab: fits leave room for the logo plates and Apple's Legal label, use Apple's own zoom, and aim where Apple Maps really centres, so pins no longer bunch under the top bar.
 2026-12-12 Hotel page: the hero photo is never repeated as the first thumbnail (any size of it, or the gallery photo our card photo was cut from).
+2026-12-12 Explore: after Return the results settle at once, so the first tap on the top result opens that hotel.
