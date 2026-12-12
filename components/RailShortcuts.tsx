@@ -117,12 +117,14 @@ export function TripsToolbar({ onCommand }: { onCommand: (c: 'import' | 'trips' 
   if (!IOS) return null;
   return (
     <Stack.Toolbar placement="left" tintColor={tint}>
-      <Stack.Toolbar.Button tintColor={tint}
+      {/* template rendering: without it the symbol kept the bar's own (light) colours and drew dark on the dark Trips
+          globe, tint or not (final QA 12 Dec) */}
+      <Stack.Toolbar.Button tintColor={tint} iconRenderingMode="template"
         icon="square.and.arrow.down"
         accessibilityLabel={t('Import bookings')}
         onPress={() => onCommand('import')}
       />
-      <Stack.Toolbar.Menu icon="ellipsis.circle" tintColor={tint} accessibilityLabel={t('Trips and more')}>
+      <Stack.Toolbar.Menu icon="ellipsis.circle" tintColor={tint} iconRenderingMode="template" accessibilityLabel={t('Trips and more')}>
         <Stack.Toolbar.MenuAction icon="square.and.arrow.down" onPress={() => onCommand('import')}>
           {t('Import bookings')}
         </Stack.Toolbar.MenuAction>

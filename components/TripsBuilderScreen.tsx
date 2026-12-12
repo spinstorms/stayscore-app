@@ -17,6 +17,7 @@ import { Text, TextInput } from '../lib/TText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
+import { fmtRoadKm } from '../lib/units';
 import { getBestMonths, getMonthShortName, isBestInMonth } from '../lib/insights';
 import { useAdaptiveLayout, useAndroidBarSpace, useFoldablePosture, useRailInsets } from '../lib/layout';
 import { computeStayOdds } from '../lib/scoring';
@@ -182,6 +183,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const [syncOpen, setSyncOpen] = useState(false);
   const [currency, setCurrency] = useState<TripCurrencyCode>('GBP');
   const [fxRates, setFxRates] = useState<Record<TripCurrencyCode, number>>(DEFAULT_USD_RATES);
+  const [fxReady, setFxReady] = useState(false);
 
   // privacy fold: prices and booking refs masked while a foldable is partly closed (lib/privacyFold.ts)
   const { hidden: privHidden } = usePrivacyFold();
@@ -269,7 +271,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   };
 
   useEffect(() => {
-    loadTripFxRates().then(setFxRates).catch(() => {});
+    loadTripFxRates().then(setFxRates).catch(() => {}).finally(() => setFxReady(true));
     AsyncStorage.getItem(TRIP_CURRENCY_STORAGE_KEY)
       .then((saved) => {
         if (saved && TRIP_CURRENCIES.some((c) => c.code === saved)) {
@@ -928,8 +930,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     estimatedTotal,
     hotelSubtotalLocal,
     transportSubtotalLocal,
-    estimatedTotalLocal,
-    liveCount,
+    estimatedTotalLocal: totalNowLocal,
+    liveCount: liveNow,
   } = useMemo(() => {
     let hSum = 0;
     let hSumLocal = 0;
@@ -968,6 +970,21 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       liveCount: liveStops,
     };
   }, [schedule, activeMeta.legsByPair, currency, fxRates]);
+  // the total holds still while the exchange rates and a round of live prices come in, then moves once (final QA
+  // 12 Dec: it jumped £8,566, £7,978, £10,100 as each hotel's price landed). A new trip or currency starts afresh.
+  const totalKey = `${activeTrip?.id ?? ''}|${currency}|${schedule.length}`;
+  const heldTotal = useRef<{ key: string; total: number | null; live: number } | null>(null);
+  const totalSettled = fxReady && !fetchingLive;
+  if (!heldTotal.current || heldTotal.current.key !== totalKey || totalSettled || heldTotal.current.total == null) {
+    if (!heldTotal.current || heldTotal.current.key !== totalKey || heldTotal.current.total !== totalNowLocal || heldTotal.current.live !== liveNow) {
+      heldTotal.current = { key: totalKey, total: totalNowLocal, live: liveNow };
+    }
+  }
+  const estimatedTotalLocal = heldTotal.current.total;
+  const liveCount = heldTotal.current.live;
+  const allLive = liveCount > 0 && liveCount >= schedule.length;
+  // "£2,093 live" only when every stop has a live price; otherwise it's an estimate, with how many are live
+  const totalNote = allLive ? t('live') : liveCount > 0 ? t('est. · {n} of {m} live', { n: liveCount, m: schedule.length }) : t('est.');
 
   const avgOdds = useMemo(() => {
     const vals = orderedStopHotels
@@ -2108,7 +2125,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                           <Text style={[styles.legMeta, { color: sc.sub }]} numberOfLines={1}>
                             {[
                               leg.date ? `${formatFullDateIso(leg.date)}${leg.departTime ? ` ${leg.departTime}${leg.arriveTime ? `–${leg.arriveTime}` : ''}` : ''}` : null,
-                              distKm != null ? `${fmtNum(distKm)} km` : null,
+                              distKm != null ? fmtRoadKm(distKm) : null,
                               leg.duration,
                               leg.carrier,
                               leg.cost ? fmtMoney(leg.cost) : null,
@@ -2139,7 +2156,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                             + Add transport · {h.location} → {nextStop.hotel.location}
                           </Text>
                           <Text style={[styles.legMeta, { color: sc.muted }]} numberOfLines={1}>
-                            {distKm != null ? `~${fmtNum(distKm)} km · ` : ''}Flight, seaplane, boat, train or transfer
+                            {distKm != null ? `~${fmtRoadKm(distKm)} · ` : ''}Flight, seaplane, boat, train or transfer
                           </Text>
                         </>
                       )}
@@ -2324,7 +2341,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 right: 12,
                 top: 12,
                 maxWidth: '50%',
-                backgroundColor: liveCount > 0 ? 'rgba(16,185,129,0.92)' : 'rgba(20,18,16,0.82)',
+                backgroundColor: allLive ? 'rgba(16,185,129,0.92)' : liveCount > 0 ? 'rgba(13,120,90,0.9)' : 'rgba(20,18,16,0.82)',
                 borderRadius: 16,
                 paddingHorizontal: 12,
                 paddingVertical: 8,
@@ -2343,7 +2360,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 {fetchingLive
                   ? t('Checking live prices')
                   : liveCount > 0
-                  ? `${t('Live')} · ${liveCount}/${schedule.length} · ${currency}`
+                  ? allLive ? `${t('Live')} · ${currency}` : `${t('Estimate')} · ${t('{n} of {m} live', { n: liveCount, m: schedule.length })} · ${currency}`
                   : liveTriedNone
                   ? t('For these dates · tap to retry')
                   : hasLiveCapable
@@ -2791,7 +2808,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   </Text>
                   <Text style={[styles.glassTripTotal, creamSheet && { color: '#15803D' }]}>
                     {estimatedTotalLocal != null
-                      ? `${fmtLocal(estimatedTotalLocal)}${liveCount > 0 ? ' live' : ''}`
+                      ? `${fmtLocal(estimatedTotalLocal)} ${totalNote}`
                       : currency}
                   </Text>
                 </Pressable>
