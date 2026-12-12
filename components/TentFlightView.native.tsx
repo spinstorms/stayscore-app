@@ -717,13 +717,16 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
       const plate = stay ? 60 : 26;
       cover.top += 24;
       cover.bottom += 10;
-      cover.right += east ? plate : 24;
-      cover.left += east ? 18 : plate;
+      // the origin's pill (e.g. "London  LHR", centred on the airport) needs about half its width clear of the control
+      // column on the left as well (coordinator QA 12 Dec: LHR sat under the column and hit the minus button)
+      const pill = 48;
+      cover.right += east ? plate : pill;
+      cover.left += east ? pill : plate;
       // never squeeze the open map below about a third of either side
       const minW = W * 0.34;
       if (W - cover.left - cover.right < minW) {
         const k = (W - minW) / Math.max(1, cover.left + cover.right);
-        cover.left *= k;
+        cover.left = Math.max(insets.left + 74, cover.left * k);
         cover.right *= k;
       }
     }
@@ -764,7 +767,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
       // the plane and the whole way ahead to the destination
       const ahead = path.slice(planeSeg + 1).filter((_, k, all) => k % 4 === 0 || k === all.length - 1);
       const hotelPt = stay ? [{ lat: stay.lat, lng: stay.lng }] : [];
-      return fit([{ lat: plane.lat, lng: plane.lng }, ...ahead, { lat: to.lat, lng: to.lng }, ...hotelPt], 9, 0.5);
+      // the origin too, so where you left from is on the board beside the controls, not under them
+      return fit([{ lat: from.lat, lng: from.lng }, { lat: plane.lat, lng: plane.lng }, ...ahead, { lat: to.lat, lng: to.lng }, ...hotelPt], 9, 0.5);
     }
     return fit([{ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng }, ...(stay ? [{ lat: stay.lat, lng: stay.lng }] : []), ...path.filter((_, k) => k % 6 === 0)], 9, 0.5);
     // eslint-disable-next-line react-hooks/exhaustive-deps
