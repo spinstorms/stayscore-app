@@ -572,7 +572,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
     ? {
         flightStatus: active.demo.stage,
         fetchedAt: new Date().toISOString(),
-        depart: { terminal: leg.terminal ?? null, gate: active.demo.gate ?? null, delay: active.demo.delayMinutes ?? null, scheduled: null, estimated: null, actual: null },
+        depart: { terminal: leg.terminal ?? '2', gate: active.demo.gate ?? null, delay: active.demo.delayMinutes ?? null, scheduled: null, estimated: null, actual: null },
         // the demo's belt and terminal even when it landed by the clock rather than by Next stage (Oliver 11 Dec: the
         // landed demo board said Baggage belt TBC)
         arrive: { terminal: active.demo.stage === 'landed' || active.demo.arriveAtMs <= Date.now() ? '1' : null, gate: null, baggage: active.demo.baggage ?? (active.demo.arriveAtMs <= Date.now() ? '7' : null), delay: active.demo.stage === 'landed' ? 0 : null, scheduled: null, estimated: null },
