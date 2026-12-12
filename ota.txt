@@ -591,3 +591,4 @@ Flight board: Keflavík airport map on the terminal, the trip map back at its ow
 Folded Duo without a motion reading opens the boards with the switch; Around place cards with short descriptions
 2026-12-12 Trip journal map: no more stretched Apple Maps logo stripe after turning a page; the day's plans show as orange numbered pins framed with the hotel; title reads 'Sun 11 · Bangkok'
 Travel boards on every device (Trips menu, Home during a trip); one map rail rule, never under the fade; Around measured from the hotel, no town or duplicate cards, compact panel; bedside clock below the switch; demo landing zooms to the terminal
+Trips map: no fat orange V under a grouped '1–3' plate; route drawn one leg at a time (no mitre spikes)

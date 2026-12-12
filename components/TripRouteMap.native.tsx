@@ -940,6 +940,20 @@ export function TripRouteMap({
     [geoStops]
   );
 
+  // the orange route, one short line per leg: legs between stops that share one plate are left out (zoomed out, a
+  // trip's stops under one "1–3" plate drew a fat orange V below it, final QA 12 Dec), and so are legs of no length.
+  // One line per leg also keeps MapKit's sharp mitred corners away: a leg that turns back on itself drew a long spike
+  const routeSegs = useMemo(() => {
+    const groupOf = new Map<number, number>();
+    stopPins.forEach((p, g) => p.nums.forEach((n) => groupOf.set(n - 1, g)));
+    return polylineCoords.slice(1).flatMap((b, k) => {
+      const a = polylineCoords[k];
+      if (Math.abs(a.latitude - b.latitude) < 1e-5 && Math.abs(a.longitude - b.longitude) < 1e-5) return [];
+      if (groupOf.has(k) && groupOf.get(k) === groupOf.get(k + 1)) return [];
+      return [{ id: k === 0 ? 'trip-route' : `trip-route:${k}`, coordinates: [a, b] }];
+    });
+  }, [polylineCoords, stopPins]);
+
   // flights (curved, great-circle), ground transfers from the airport in a thin light line
   const journeyLines = useMemo(
     () =>
@@ -1560,16 +1574,7 @@ export function TripRouteMap({
               width: l.width,
               contourStyle: (l.flight ? 'GEODESIC' : 'STRAIGHT') as never,
             })),
-            ...(polylineCoords.length >= 2
-              ? [
-                  {
-                    id: 'trip-route',
-                    coordinates: polylineCoords,
-                    color: '#E8501A',
-                    width: 3.5,
-                  },
-                ]
-              : []),
+            ...routeSegs.map((seg) => ({ ...seg, color: '#E8501A', width: 3.5 })),
           ]}
           {...({ onPolylineClick: (e: { id?: string }) => pickFromId(e?.id) } as object)}
           onAnnotationClick={(a0) => {
@@ -1677,17 +1682,7 @@ export function TripRouteMap({
               width: l.flight ? 5 : 3,
               geodesic: l.flight,
             })),
-            ...(polylineCoords.length >= 2
-              ? [
-                  {
-                    id: 'trip-route',
-                    coordinates: polylineCoords,
-                    color: '#E8501A',
-                    width: 6,
-                    geodesic: true,
-                  },
-                ]
-              : []),
+            ...routeSegs.map((seg) => ({ ...seg, color: '#E8501A', width: 6, geodesic: true })),
           ]}
           {...({ onPolylineClick: (e: { id?: string }) => pickFromId(e?.id) } as object)}
           onMarkerClick={(m0) => {
