@@ -8,7 +8,8 @@ import { useIsFocused, useLocalSearchParams, usePathname, useRouter } from 'expo
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image as ExpoImage } from './SafeImage';
-import { Animated, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Image, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Modal } from './FadeModal';
 import { Text, TextInput } from '../lib/TText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassSurface } from './GlassSurface';

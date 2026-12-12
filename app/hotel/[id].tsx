@@ -19,7 +19,11 @@ export default function HotelDetailRoute() {
   const barTint = isDark ? '#F5EFE6' : undefined;
   // read once when the page opens: read on every render, a rotation on iPad could flip it for a moment, mount our
   // own left button and take it away again, and the native Back didn't come back (QA 12 Dec 2026, iPad 13)
-  const [canGoBack] = React.useState(() => router.canGoBack());
+  // (read in a layout effect, not during render: expo-router warns that a render-time read can be stale)
+  const [canGoBack, setCanGoBack] = React.useState(true);
+  React.useLayoutEffect(() => {
+    setCanGoBack(router.canGoBack());
+  }, []);
   const btnDark = isDark ? ({ variant: 'prominent', tintColor: '#3A302A' } as const) : null;
   // a stayodds.com link may carry the page's slug, which can differ from the id after a rename: match by id, then by
   // the name as a slug, then by the slug's start

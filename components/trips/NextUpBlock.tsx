@@ -241,7 +241,8 @@ export function NextUpBlock({
             ? `${t('Today').toUpperCase()} · ${t('Day {n} of {m}', { n: pick.day, m: pick.days }).toUpperCase()}`
             : `${t('Next up').toUpperCase()} · ${t('Check-in').toUpperCase()}`}
         </Text>
-        <Text style={[title, { color: ink }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
+        {/* two lines sized by length, not iOS's two-line shrink-to-fit (it shrank some names to one tiny line) */}
+        <Text style={[title, { color: ink }, h.name.length > 36 ? { fontSize: (title.fontSize ?? 18) - (h.name.length > 46 ? 3 : 1.5) } : null]} numberOfLines={2}>
           {h.name}
         </Text>
         <Text style={[sub, { color: subC }]} numberOfLines={2}>

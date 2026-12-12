@@ -71,7 +71,12 @@ export function StopRow({
             <View style={{ width: ph, height: ph, borderRadius: 12, backgroundColor: c.line }} />
           )}
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={{ color: c.ink, fontSize: compact ? 14.5 : 16, fontWeight: '800', letterSpacing: -0.2 }} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
+            {/* two lines, sized by the name's length: iOS's shrink-to-fit over two lines put "The Sira, a Luxury
+                Collection Resort & Spa" on one tiny line while a name as long beside it stayed full size (QA 12 Dec) */}
+            <Text
+              style={{ color: c.ink, fontSize: (compact ? 14.5 : 16) - (hotel.name.length > 46 ? 2.5 : hotel.name.length > 36 ? 1 : 0), fontWeight: '800', letterSpacing: -0.2 }}
+              numberOfLines={hotel.name.length > 56 ? 3 : 2}
+            >
               {hotel.name}
             </Text>
             <Text style={{ color: c.sub, fontSize: compact ? 12 : 13, fontWeight: '600', marginTop: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>

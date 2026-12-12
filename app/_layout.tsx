@@ -2,7 +2,7 @@ import { Stack, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
 import { watchFlightLive } from '../lib/liveFlight';
-import { Alert, BackHandler, Platform } from 'react-native';
+import { Alert, BackHandler, LogBox, Platform } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { enableFreeze } from 'react-native-screens';
 import { BRAND } from '../lib/brand';
@@ -23,6 +23,14 @@ import { restoreAppearance } from '../lib/appearance';
 import { noteAppOpened } from '../lib/storeReview';
 import { installNotificationRouting } from '../lib/localNotifications';
 import { dkTone } from '../lib/appearance';
+
+// Debug builds only: two native notices filled the yellow "Open debugger to view warnings" banner and hid real ones
+// (QA 12 Dec 2026). "(ADVICE) ... has a shadow set" is React Native's performance tip for shadows on views without
+// a solid background (glass and photo cards, drawn that way on purpose); "Sending onAnimatedValueUpdate with no
+// listeners" is React Native's own native-driver event sent after a listener has gone. Neither is a fault.
+if (__DEV__) {
+  LogBox.ignoreLogs([/\(ADVICE\) View #\d+ of type .* has a shadow set/, 'Sending `onAnimatedValueUpdate` with no listeners registered']);
+}
 
 // the app's own Light / Dark choice, applied before the first screen draws
 restoreAppearance();

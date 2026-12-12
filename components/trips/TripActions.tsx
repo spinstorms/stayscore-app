@@ -34,14 +34,18 @@ export function TripActions({
   onMore: () => void;
 }) {
   const h = compact ? 40 : 44;
+  // the row measures itself: on a narrow side panel (iPad 11 upright, 350 pt) Add with its word and Fly My Trip
+  // squeezed each other and ⋯ went off the card's edge (QA 12 Dec 2026), so there Add becomes a round + button
+  const [rowW, setRowW] = React.useState(0);
+  const roundAdd = compact || (rowW > 0 && rowW < 330);
   const tap = (fn: () => void) => () => {
     lightImpact();
     fn();
   };
   const round = { width: h, height: h, borderRadius: 14, borderWidth: 1, borderColor: c.btnBorder, backgroundColor: c.btnBg, alignItems: 'center' as const, justifyContent: 'center' as const };
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: compact ? 8 : 10 }}>
-      {compact ? (
+    <View onLayout={(e) => setRowW(Math.round(e.nativeEvent.layout.width))} style={{ flexDirection: 'row', alignItems: 'center', gap: compact ? 8 : 10 }}>
+      {roundAdd ? (
         <Pressable onPress={tap(onAdd)} accessibilityRole="button" accessibilityLabel={t('Add')} style={[round, { backgroundColor: c.orange, borderColor: c.orange }]}>
           <Ionicons name="add" size={22} color="#FFFFFF" />
         </Pressable>
@@ -64,7 +68,7 @@ export function TripActions({
           accessibilityRole="button"
           accessibilityLabel={touring ? t('Stop Tour') : t('Fly My Trip')}
           style={{
-            flex: compact ? 1 : 1.6,
+            flex: roundAdd ? 1 : 1.6,
             height: h,
             borderRadius: 14,
             backgroundColor: touring ? c.orange : c.dark ? '#3A302A' : '#14202B',
