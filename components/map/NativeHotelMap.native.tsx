@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { useImage } from 'expo-image';
 import { AppleMaps, GoogleMaps } from 'expo-maps';
-import React, { forwardRef, useCallback, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, useWindowDimensions } from 'react-native';
 import { lightImpact } from '../../lib/haptics';
 import { useThemeColors } from '../../lib/theme';
@@ -140,6 +140,9 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     const currentZoomRef = useRef<number>(startCam.zoom ?? 2);
     // where the map last came to rest (MapKit's own centre), to tell which plates would sit under the top bar
     const [restCam, setRestCam] = useState<{ lat: number; lng: number; zoom: number } | null>(null);
+    // the zoom the map reports at rest spans the view's WIDTH (360 deg / 2^zoom across it): measured on the iPad in
+    // landscape, where the shorter side put every pin a third too close to the middle (QA 12 Dec, retest)
+    const restWorld = Math.max(320, winW);
     const restCamRef = useRef(restCam);
     restCamRef.current = restCam;
     // Visible area (padded, snapped to a coarse grid) so we only build pins near the screen.
@@ -310,7 +313,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     // touching the Ritz-Carlton plate (QA 12 Dec), so the spacing uses whichever is further out
     const fitDegPerPx =
       IOS && restCam && restCam.zoom < quantizedZoom
-        ? 360 / (Math.pow(2, Math.floor(restCam.zoom * 4) / 4) * Math.max(320, Math.min(winW, winH)))
+        ? 360 / (Math.pow(2, Math.floor(restCam.zoom * 4) / 4) * restWorld)
         : degPerPx;
     const boxFor = useCallback(
       (h: (typeof hotels)[number], selected: boolean) =>
@@ -334,7 +337,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     const view = useMemo(() => {
       const c = coverInsets;
       if (!restCam || !c) return null;
-      const world = IOS ? Math.max(320, Math.min(winW, winH)) * Math.pow(2, restCam.zoom) : 256 * Math.pow(2, restCam.zoom);
+      const world = IOS ? restWorld * Math.pow(2, restCam.zoom) : 256 * Math.pow(2, restCam.zoom);
       // MapKit's centre sits in the middle of its safe area; the view's middle is that much off it
       const s = { ...safeInsets, ...(mapKitSafeArea() ?? {}) };
       const dy = IOS ? (s.top - s.bottom - currentMapBottomInset()) / 2 : 0;
@@ -395,11 +398,32 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         const { x, y } = q;
         if (y < band.top + 12 || y > band.bottom - 12 || x < band.left + 16 || x > band.right - 16) return true;
         // a whole pin clear of it (a "1 +3" pin is ~56 pt wide), not just its middle (QA 12 Dec, final)
-        return rects.some((r) => x > r.x - 32 && x < r.x + r.w + 32 && y > r.y - 15 && y < r.y + r.h + 15);
+        // (half a pin's height, 17, plus the usual gap: QA 12 Dec, retest: a "1 +3" pin touched the pill's bottom)
+        return rects.some((r) => x > r.x - 36 && x < r.x + r.w + 36 && y > r.y - 24 && y < r.y + r.h + 24);
       };
       return { plateOut, pinOut, at, project };
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [restCam, coverInsets?.top, coverInsets?.bottom, coverInsets?.left, coverInsets?.right, winW, winH, safeInsets.top, safeInsets.bottom, selectedId, anchorId, JSON.stringify(avoidRects ?? null)]);
+    // A side panel opening or closing (iPad, open Duo) moves the open part of the map: what was in the middle of it
+    // stays in the middle (QA 12 Dec, retest: opening the stays panel left the Bali pins underneath it)
+    const prevSidesRef = useRef<{ left: number; right: number } | null>(null);
+    useEffect(() => {
+      const c = coverInsets;
+      if (!c) return;
+      const prev = prevSidesRef.current;
+      prevSidesRef.current = { left: c.left, right: c.right };
+      const cam = restCamRef.current;
+      if (!prev || !cam || cam.zoom < 3) return;
+      const dl = c.left - prev.left;
+      const dr = c.right - prev.right;
+      if (Math.abs(dl) < 100 && Math.abs(dr) < 100) return;
+      const world = IOS ? restWorld * Math.pow(2, cam.zoom) : 256 * Math.pow(2, cam.zoom);
+      // the camera moves by half the change, so the old open middle lands on the new one
+      const shift = (dl - dr) / 2;
+      const x = mx(cam.lng) - shift / world;
+      setCamera(cam.lat, lngOf(((x % 1) + 1) % 1), cam.zoom, 450);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [coverInsets?.left, coverInsets?.right]);
     // last pass zoomed out and on the globe: nothing may touch on screen (lib/mapCluster.ts mergeOnScreen)
     const clusterItems = useMemo(() => {
       if (!view || quantizedZoom >= 6.5) return rawClusters;
@@ -446,7 +470,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       const list = places ?? [];
       if (!list.length) return { pins: [] as { id: string; lat: number; lng: number; label: string; color: string; name: string; about: string; group?: MapBounds; leadId?: string }[], hide: new Set<string>() };
       // the zoom the map really came to rest at (the aimed one can be a little off)
-      const dpp = restCam && IOS ? 360 / (Math.pow(2, restCam.zoom) * Math.max(320, Math.min(winW, winH))) : degPerPx;
+      const dpp = restCam && IOS ? 360 / (Math.pow(2, restCam.zoom) * restWorld) : degPerPx;
       const latPer = (lat: number) => dpp * Math.max(0.05, Math.cos((lat * Math.PI) / 180));
       const pillW = (label: string) => 14 + 9 * label.length;
       const touch = (a: { lat: number; lng: number }, aw: number, ah: number, aUp: boolean, b: { lat: number; lng: number }, bw: number) => {

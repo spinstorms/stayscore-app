@@ -141,7 +141,7 @@ export function WorldMapScreen() {
   const aroundListRef = useRef<NearPlace[]>([]);
   const [aroundCoverH, setAroundCoverH] = useState(0);
   // where the folded "Around [hotel]" pill's top is (phones), and the screen's real safe area (MapKitSafeProbe)
-  const [aroundPillTop, setAroundPillTop] = useState<number | null>(null);
+  const [aroundPillH, setAroundPillH] = useState(50);
   const [mkSafe, setMkSafe] = useState<{ top: number; bottom: number } | null>(() => mapKitSafeArea());
   const handleAroundPlaces = useCallback((stay: Hotel, list: NearPlace[]) => {
     aroundListRef.current = list;
@@ -1042,7 +1042,20 @@ export function WorldMapScreen() {
   // shows, best first; the header names the map area and counts them
   // From the first render too (QA 12 Dec: the Duo opened over Khao Yai listing world hotels): the camera the map opens
   // with counts, as does a programmatic fly (Around a hotel), as long as it's zoomed in past a whole continent.
-  const viewBounds = pendingAreaBounds ?? boundsOfCamera(lastMapCamera);
+  // only the open part of the map counts as "in view": the stays panel (left) and the Around panel (right) cover the
+  // rest (QA 12 Dec, retest: the card showed TA'AKTANA behind the panel while the list began with Mt Mulligan)
+  const sideL = isSplitScreen && sheetVisible ? leftInset + 344 + 12 : shortLandscape && sheetVisible ? leftInset + DOCK_W + 12 : 0;
+  const sideR = Boolean(around) && (isSplitScreen || shortLandscape) && (aroundOpen ?? true) ? rightInset + 340 + 12 : 0;
+  const fullBounds = pendingAreaBounds ? null : boundsOfCamera(lastMapCamera);
+  const viewBounds =
+    pendingAreaBounds ??
+    (fullBounds && (sideL || sideR) && fullBounds.maxLng > fullBounds.minLng
+      ? {
+          ...fullBounds,
+          minLng: fullBounds.minLng + ((fullBounds.maxLng - fullBounds.minLng) * sideL) / winW,
+          maxLng: fullBounds.maxLng - ((fullBounds.maxLng - fullBounds.minLng) * sideR) / winW,
+        }
+      : fullBounds);
   const inViewHotels =
     viewBounds && !areaBounds && (showSearchArea || (viewportId === 'world' && viewBounds.maxLat - viewBounds.minLat < 25))
       ? visibleHotels
@@ -1056,13 +1069,16 @@ export function WorldMapScreen() {
     if (inViewHotels || areaBounds || !cam || typeof cam.latitude !== 'number' || typeof cam.longitude !== 'number') return null;
     const r = Math.PI / 180;
     const lat0 = cam.latitude * r;
+    // the middle of the open part is east or west of the camera's: on the globe that is a turn of the Earth
+    const R = (1.1 * Math.max(320, winW) * Math.pow(2, cam.zoom ?? 1)) / (2 * Math.PI);
+    const lng0 = cam.longitude + Math.asin(Math.max(-1, Math.min(1, (sideL - sideR) / 2 / R))) / r;
     // how far round the globe you see: most of the hemisphere zoomed right out, less as it zooms in
     // (55 degrees zoomed right out: the globe's rim, where pins crowd and the side sheet sits, is left out)
     const reach = Math.cos(Math.min(55, 80 / Math.pow(2, Math.max(0, (cam.zoom ?? 1) - 2))) * r);
     return visibleHotels
-      .filter((h) => Math.sin(lat0) * Math.sin(h.lat * r) + Math.cos(lat0) * Math.cos(h.lat * r) * Math.cos((h.lng - cam.longitude) * r) > reach)
+      .filter((h) => Math.sin(lat0) * Math.sin(h.lat * r) + Math.cos(lat0) * Math.cos(h.lat * r) * Math.cos((h.lng - lng0) * r) > reach)
       .sort((a, b) => (scoreFor(b) ?? 0) - (scoreFor(a) ?? 0));
-  }, [inViewHotels, areaBounds, lastMapCamera, visibleHotels, scoreFor]);
+  }, [inViewHotels, areaBounds, lastMapCamera, visibleHotels, scoreFor, sideL, sideR, winW, winH]);
   const renderStaysList = (maxHeight?: number) => (
     <ScrollView
       style={maxHeight ? { maxHeight } : { flex: 1 }}
@@ -1141,6 +1157,10 @@ export function WorldMapScreen() {
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shownList, selectedId, aroundIsOpen, activeTripSet]);
+  // the folded "Around [hotel]" pill (phones), worked out rather than measured: a measured top lagged behind the sheet
+  // and Apple's Maps mark ended up under the pill (QA 12 Dec, retest)
+  const aroundPillBottom = (sheetVisible ? Math.max(sheetCover, mobileBottomOffset + 48) : mobileBottomOffset + 52) + 8;
+  const aroundPillTop: number | null = aroundSide ? null : winH - aroundPillBottom - aroundPillH;
   const coverInsets = {
     // iPad / open Duo with the side sheet folded: the "This map area" pill stands top left (QA 12 Dec, final)
     top: topOffset + (isSplitScreen ? (sheetVisible ? 0 : 44) : 56),
@@ -1496,11 +1516,11 @@ export function WorldMapScreen() {
         ) : (
           <View
             pointerEvents="box-none"
-            onLayout={aroundSide ? undefined : (e) => setAroundPillTop(Math.round(e.nativeEvent.layout.y))}
+            onLayout={aroundSide ? undefined : (e) => setAroundPillH(Math.round(e.nativeEvent.layout.height) || 50)}
             style={
               aroundSide
                 ? { position: 'absolute', zIndex: 26, top: topOffset, right: rightInset }
-                : { position: 'absolute', zIndex: 26, left: leftInset, bottom: (sheetVisible ? Math.max(sheetCover, mobileBottomOffset + 48) : mobileBottomOffset + 52) + 8 }
+                : { position: 'absolute', zIndex: 26, left: leftInset, bottom: aroundPillBottom }
             }
           >
             <AroundHotelPill
@@ -1531,12 +1551,10 @@ export function WorldMapScreen() {
             ]}
           >
             <View style={styles.sheetHeader}>
+              {/* the title has its own line below the buttons (QA 12 Dec, retest: squeezed beside them it read "This...") */}
               <View style={{ flex: 1 }}>
-                <Text style={styles.sheetKicker}>
+                <Text style={styles.sheetKicker} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                   STAYS • {fmtNum(headCount)}
-                </Text>
-                <Text style={styles.sheetTitle} numberOfLines={1}>
-                  {headLabel}
                 </Text>
               </View>
 
@@ -1601,6 +1619,9 @@ export function WorldMapScreen() {
                 <Text style={styles.collapseDrawerText}>Hide</Text>
               </Pressable>
             </View>
+            <Text style={[styles.sheetTitle, { marginTop: -4 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+              {headLabel}
+            </Text>
 
             {renderFiltersBlock()}
             {renderSelectedCard()}
@@ -1853,8 +1874,11 @@ export function WorldMapScreen() {
                 setSheetCover(Math.round(winH - e.nativeEvent.layout.y));
               }}
               style={[styles.reopenTouchWrap, styles.reopenBottomPos, { bottom: mobileBottomOffset + 4 }]}
+              accessibilityLabel={`${t(viewport.label)}, ${fmtNum(countOf(visibleHotels.length))} stays`}
               onPress={() => {
-                lightImpact();
+                // it names a region ("World · 4,294 stays"), so it goes there as well as bringing the stays back
+                // (QA 12 Dec, retest: it only reopened the card over Bangkok)
+                handleFlyToRegion();
                 setSheetVisible(true);
               }}
             >

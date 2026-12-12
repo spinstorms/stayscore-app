@@ -286,6 +286,7 @@ function overlapClusters(
       if (g) g.push(h);
       else sides.push([h]);
     }
+    const stranded: Hotel[] = [];
     for (const list of sides) {
       const box = list.length === 1 ? PILL_BOX : BUBBLE_BOX;
       const spot = list.find(
@@ -293,12 +294,22 @@ function overlapClusters(
           !collide(sel, selBox, h, box, degPerPx) &&
           !out.some((o) => collide(o, o.type === 'cluster' ? BUBBLE_BOX : boxOf((o as HotelScorePin).hotel), h, box, degPerPx))
       );
-      if (!spot) continue;
+      if (!spot) {
+        // every one of them sits under the plate (QA 12 Dec, retest: Thailand with Capella picked showed only its plate
+        // while the header said 43 stays): one count bubble just below the selected hotel's point, where its plate
+        // never reaches
+        stranded.push(...list);
+        continue;
+      }
       if (list.length === 1) {
         out.push({ type: 'hotel', id: spot.id, hotel: spot, lat: spot.lat, lng: spot.lng, scorePct: scoreFor(spot), kind: pinKind(spot), compact: true });
       } else {
         out.push(bubble(`cluster:near:${spot.id}:${list.length}`, spot, list));
       }
+    }
+    if (stranded.length) {
+      const below = (selBox.down + BUBBLE_BOX.up + GAP) * degPerPx * Math.cos((sel.lat * Math.PI) / 180);
+      out.push({ ...bubble(`cluster:near:${sel.id}:${stranded.length}`, stranded[0], stranded), lat: sel.lat - below, lng: sel.lng });
     }
   }
   if (sel) out.push({ type: 'hotel', id: sel.id, hotel: sel, lat: sel.lat, lng: sel.lng, scorePct: scoreFor(sel), kind: pinKind(sel) });
