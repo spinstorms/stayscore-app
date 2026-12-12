@@ -1,3 +1,4 @@
+import { galleryWithoutHero } from '../lib/heroPhotos';
 import { Image } from './SafeImage';
 import React, { useMemo, useRef, useState } from 'react';
 import {
@@ -39,7 +40,9 @@ export function ExploreCardGallery({
     // put the same picture first and second (Oliver, 6 Dec 2026). With a gallery, start on the full-size originals;
     // the small copy stays as the placeholder while the first one loads. Our own film stills (card-photos) stay first.
     const smallCopy = !!thumbnail && /\/assets\/thumbs\//.test(thumbnail) && (gallery || []).some(Boolean);
-    for (const u of smallCopy ? gallery || [] : [thumbnail, ...(gallery || [])]) {
+    // the gallery photo our card photo was cut from is the same picture as the cover (QA 12 Dec 2026)
+    const rest = smallCopy ? gallery || [] : galleryWithoutHero(null, thumbnail, gallery);
+    for (const u of smallCopy ? rest : [thumbnail, ...rest]) {
       if (u && typeof u === 'string' && !seen.has(u)) {
         seen.add(u);
         out.push(u);

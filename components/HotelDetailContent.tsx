@@ -1,3 +1,4 @@
+import { galleryWithoutHero } from '../lib/heroPhotos';
 import { fmtNum } from '../lib/format';
 import { TipBubble } from './TipBubble';
 import { useIsFoldable } from '../lib/tips';
@@ -288,7 +289,9 @@ export function HotelDetailContent({
     prices: priceFrom,
   };
   const guestProfile = getGuestProfile(hotel);
-  const galleryRest = (hotel.gallery || []).filter((u) => u && u !== hotel.thumbnail);
+  // never the hero again: any size of the same URL, or the gallery photo our card photo was cut from (QA 12 Dec 2026,
+  // Capella Bangkok and The Sira showed the hero as the first thumbnail)
+  const galleryRest = galleryWithoutHero(hotel.id, hotel.thumbnail, hotel.gallery);
   // the small list cover (assets/thumbs/…) is a copy of a gallery photo: with a gallery, show the full-size originals only
   const thumbIsCopy = !!hotel.thumbnail && /\/assets\/thumbs\//.test(hotel.thumbnail) && galleryRest.length > 0;
   const allPhotos = (thumbIsCopy ? galleryRest : [hotel.thumbnail, ...galleryRest]).filter(Boolean) as string[];
