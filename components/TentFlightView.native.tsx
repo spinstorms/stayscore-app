@@ -18,7 +18,7 @@ import { alongRoute, distKm, smoothFlightPath } from '../lib/flightPath';
 import { applyLiveTimes, useLiveFlight } from '../lib/flightStatus';
 import { lightImpact } from '../lib/haptics';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
-import { gravityAlongHinge, useFoldablePosture, useHingeGravity } from '../lib/layout';
+import { gravityAlongHinge, useFoldablePosture, useHingeGravity, hingeIsShut } from '../lib/layout';
 import { onFlightBoard, onFlightBoardPreview, onTryBoardFeature, setFlightBoardOpen } from '../lib/flightBoard';
 import { computeStayOdds } from '../lib/scoring';
 import { useStayOdds } from '../lib/store';
@@ -444,7 +444,7 @@ function useDemoHotel(): boolean {
 function TentHint({ fold, win }: { fold: ReturnType<typeof useFoldablePosture>; win: { width: number; height: number } }) {
   const hg = fold.hinge;
   const win0 = win;
-  const grav = useHingeGravity(Boolean(hg && hg.status !== 'closed'));
+  const grav = useHingeGravity(Boolean(hg && !hingeIsShut(hg)));
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 120, alignItems: 'center', zIndex: 60 }}>
       <View style={{ backgroundColor: 'rgba(12,10,8,0.92)', borderRadius: 999, paddingHorizontal: 20, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -485,7 +485,7 @@ export default function TentFlightView() {
   const noGravity = fold.gravitySource === 'none' || fold.gravitySource === 'pending' || (fold.gravitySource === 'reading' && !fold.hingeAxis);
   const halfOpen = Boolean(
     hg &&
-      hg.status !== 'closed' &&
+      !hingeIsShut(hg) &&
       (fold.isTabletop || (noGravity && (fold.isBook || hg.angle > 190)))
   );
   const [forced, setForced] = useState(false);

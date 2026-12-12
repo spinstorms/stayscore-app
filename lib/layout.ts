@@ -183,6 +183,17 @@ export function gravityAlongHinge(g: GravityState, wide: boolean): number | null
   return Math.min(1, Math.abs(along) / mag);
 }
 
+/**
+ * Is the hinge shut? A real iPhone Duo (Oliver's screen recording, 12 Dec 15:06) reports status "closed" while the angle
+ * reads 20, 42, 65 and 97 degrees, so the status alone kept every fold "closed" and the boards never opened. When the
+ * angle is known it decides (shut under 10 degrees); the status is only used when there is no angle.
+ */
+export function hingeIsShut(h: { angle?: number; status?: string } | null | undefined): boolean {
+  if (!h) return true;
+  if (typeof h.angle === 'number' && h.angle > 0) return h.angle < 10;
+  return h.status === 'closed';
+}
+
 /** 40pt clearance band around the horizontal/vertical fold hinge so controls never sit on the crease. */
 export const FOLD_DIVISION_BAND = 40;
 
@@ -217,7 +228,7 @@ export function useFoldablePosture(): {
   const wasPartial = useRef(false);
   const knownAngle = hinge != null && typeof hinge.angle === 'number' && hinge.angle > 0;
   let partialNow = false;
-  if (hinge && hinge.status !== 'closed') {
+  if (hinge && !hingeIsShut(hinge)) {
     // The system's own status wins (a real Duo can report partiallyOpen while the angle reading lags, Oliver 11 Dec:
     // folding stopped working when only the angle was trusted). The angle adds a fold the status doesn't call
     // partiallyOpen (fullyOpen or unknown on a shallow tent, 12 Dec): anything from 15 to 170 degrees (held until 176, so
@@ -228,13 +239,13 @@ export function useFoldablePosture(): {
   }
   wasPartial.current = partialNow;
   // gravity decides tent vs book (see gravityAlongHinge); the sensor only runs while a hinge is open
-  const upright = useHingeUpright(Boolean(hinge && hinge.status !== 'closed'));
+  const upright = useHingeUpright(Boolean(hinge && !hingeIsShut(hinge)));
   const hingeAxis = upright == null ? null : upright ? 'upright' : 'level';
 
   let posture: FoldablePosture = 'standard';
   if (hinge) {
     const partial = partialNow;
-    if (hinge.status === 'closed' || (knownAngle && hinge.angle < 15)) {
+    if (hingeIsShut(hinge) || (knownAngle && hinge.angle < 15)) {
       posture = 'closed';
     } else if (partial && hingeAxis) {
       // Gravity knows which way the hinge runs, whatever the window does (rotation lock keeps a tent landscape).
