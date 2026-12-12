@@ -408,21 +408,21 @@ export function WhenBox({
           accessibilityLabel="Fewer adults"
           hitSlop={8}
           onPress={() => update({ ...dates, adults: Math.max(1, dates.adults - 1) })}
-          style={[styles.stepBtn, dk?.chip]}
+          style={[styles.stepBtn, dk?.chip, isDark && { borderColor: '#6B6055', backgroundColor: '#2E2722' }]}
         >
-          <Ionicons name="remove" size={16} color={Colors.navy} />
+          <Ionicons name="remove" size={18} color={isDark ? '#F5EFE8' : Colors.navy} />
         </Pressable>
         <Text style={[styles.adultsValue, dk?.ink]}>{dates.adults}</Text>
         <Pressable accessibilityRole="button"
           accessibilityLabel="More adults"
           hitSlop={8}
           onPress={() => update({ ...dates, adults: Math.min(8, dates.adults + 1) })}
-          style={[styles.stepBtn, dk?.chip]}
+          style={[styles.stepBtn, dk?.chip, isDark && { borderColor: '#6B6055', backgroundColor: '#2E2722' }]}
         >
-          <Ionicons name="add" size={16} color={Colors.navy} />
+          <Ionicons name="add" size={18} color={isDark ? '#F5EFE8' : Colors.navy} />
         </Pressable>
         <Pressable accessibilityRole="button" style={styles.holidaysLink} onPress={() => router.push(routes.holidays() as never)}>
-          <Text style={styles.holidaysLinkText}>{t("Holiday ideas →")}</Text>
+          <Text style={[styles.holidaysLinkText, isDark && { color: '#2DD4BF' }]}>{t("Holiday ideas →")}</Text>
         </Pressable>
       </View>
       {perksId ? (

@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
+import { setSplashVisible } from '../lib/splashState';
 import { Text } from '../lib/TText';
 import { useStayOdds } from '../lib/store';
 import { Fonts, useThemeColors } from '../lib/theme';
-import { Ionicons } from '@expo/vector-icons';
 import { t } from '../lib/i18n';
 import { dkTone } from '../lib/appearance';
 
@@ -78,6 +78,11 @@ export function StayOddsSplashOverlay() {
   }, [scale, progress, pulse]);
 
   const ready = (hotels.length > 0 && minBeatDone) || hardCapDone;
+
+  // the screens behind keep a light status bar on the navy splash until it goes (lib/splashState)
+  useEffect(() => {
+    setSplashVisible(!ready);
+  }, [ready]);
 
   useEffect(() => {
     if (!ready || exitedRef.current) return;
@@ -162,10 +167,12 @@ export function StayOddsSplashOverlay() {
           <Animated.View style={[styles.progressFill, { width: barWidth, backgroundColor: sc.orange }]} />
         </View>
         <View style={styles.fromBlock}>
-          {/* white behind the glyph so the play triangle is white, not the background */}
+          {/* the YouTube play button drawn in plain views: the icon font isn't loaded yet this early, so the old
+              glyph never drew and left only its white backing square (QA 12 Dec 2026) */}
           <View style={styles.ytWrap}>
-            <View style={styles.ytWhite} />
-            <Ionicons name="logo-youtube" size={56} color="#FF0000" />
+            <View style={styles.ytPill}>
+              <View style={styles.ytPlay} />
+            </View>
           </View>
           <Text style={styles.fromText}>
             {t('From')} <Text style={{ fontWeight: '800', color: '#FFF7F0' }}>The Uncharted Itinerary</Text> {t('on YouTube')}
@@ -281,7 +288,19 @@ const styles = StyleSheet.create({
   trackA: { marginTop: 24, width: 200, height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: 'rgba(255,232,210,0.16)' },
   fromBlock: { marginTop: 30, alignItems: 'center', gap: 6 },
   ytWrap: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
-  ytWhite: { position: 'absolute', width: 22, height: 20, top: 18, left: 18, backgroundColor: '#FFFFFF' },
+  ytPill: { width: 50, height: 35, borderRadius: 10, backgroundColor: '#FF0000', alignItems: 'center', justifyContent: 'center' },
+  // a CSS-style triangle: transparent top and bottom borders with a white left border
+  ytPlay: {
+    width: 0,
+    height: 0,
+    marginLeft: 4,
+    borderTopWidth: 8,
+    borderBottomWidth: 8,
+    borderLeftWidth: 14,
+    borderTopColor: 'transparent',
+    borderBottomColor: 'transparent',
+    borderLeftColor: '#FFFFFF',
+  },
   fromText: { color: 'rgba(255,240,228,0.9)', fontSize: 15, textAlign: 'center' },
   card: {
     width: '100%',

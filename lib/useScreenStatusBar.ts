@@ -1,5 +1,6 @@
 import { useFocusEffect, useNavigation } from 'expo-router';
 import { useCallback } from 'react';
+import { useSplashVisible } from './splashState';
 
 /**
  * The status bar style for a tab screen on iPhone and iPad. With native tabs, iOS asks the root stack's "(tabs)" screen
@@ -9,6 +10,9 @@ import { useCallback } from 'react';
  */
 export function useScreenStatusBar(style: 'light' | 'dark' | 'auto') {
   const navigation = useNavigation();
+  // light on the navy launch splash, then the screen's own style once it has gone
+  const splash = useSplashVisible();
+  const eff = splash ? 'light' : style;
   useFocusEffect(
     useCallback(() => {
       if (process.env.EXPO_OS !== 'ios') return undefined;
@@ -24,8 +28,8 @@ export function useScreenStatusBar(style: 'light' | 'dark' | 'auto') {
           }
         }
       };
-      set(style);
+      set(eff);
       return () => set('auto');
-    }, [navigation, style])
+    }, [navigation, eff])
   );
 }
