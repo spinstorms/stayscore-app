@@ -1258,7 +1258,7 @@ export function HotelDetailContent({
       ) : null}
       <Group title={t('Critics and awards')} c={secC}>
         {o.officialAwards.map((aw, idx) => (
-          <LinkRow key={`aw-${aw.label}-${idx}`} c={secC} icon="ribbon-outline" iconColor="#B45309" label={`${aw.label}${aw.year ? ` (${aw.year})` : ''}`} body={aw.awardBody || undefined} external onPress={aw.sourceUrl ? () => openExternalUrl(aw.sourceUrl) : undefined} />
+          <LinkRow key={`aw-${aw.label}-${idx}`} c={secC} icon="ribbon-outline" iconColor="#B45309" label={`${aw.label}${aw.year && !String(aw.label).includes(String(aw.year)) ? ` (${aw.year})` : ''}`} body={aw.awardBody || undefined} external onPress={aw.sourceUrl ? () => openExternalUrl(aw.sourceUrl) : undefined} />
         ))}
         {o.editorialRatings.map((item, idx) => {
           const unverified = isScoreUnverified(item);
@@ -1277,7 +1277,10 @@ export function HotelDetailContent({
             />
           );
         })}
-        {o.youtubeReviews.map((yt, idx) => (
+        {o.youtubeReviews
+          // a creator listed above as a critic with the same words is the same review: show it once (QA 12 Dec 2026, Capella Bangkok)
+          .filter((yt) => { const n = (x?: string | null) => (x || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); return !n(yt.takeaway) || !o.editorialRatings.some((ed) => n(ed.takeaway) === n(yt.takeaway)); })
+          .map((yt, idx) => (
           <LinkRow key={`yt-${yt.creatorName}-${idx}`} c={secC} icon="logo-youtube" iconColor="#DC2626" label={`${yt.creatorName}${yt.sentiment ? ` · ${yt.sentiment}` : ''}`} body={yt.takeaway || undefined} right={isScoreUnverified(yt) ? t('Score unverified') : undefined} external onPress={() => openExternalUrl(yt.sourceUrl)} />
         ))}
         {o.officialAwards.length + o.editorialRatings.length + o.youtubeReviews.length === 0 ? (
@@ -1441,7 +1444,7 @@ export function HotelDetailContent({
         
       </View>
         <View style={[styles.sectionCard, { backgroundColor: sc.card, borderColor: sc.border }]}>
-          <Text style={[styles.sectionTitle, { color: sc.ink }]}>{t('Prices')}</Text>
+          {/* the group heading above already says Prices (it showed twice, QA 12 Dec 2026) */}
           {hotel.priceRange ? <Text style={[styles.subtitle, { color: sc.sub }]}>From {hotel.priceRange}</Text> : null}
           <TipBubble tip="fold-hide-prices" when={isFoldable} />
           <WhenBox

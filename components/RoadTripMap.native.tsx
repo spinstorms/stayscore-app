@@ -4,7 +4,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { boundsOf, haversineKm, type LatLng } from '../lib/roadTrip';
-import { cameraForView } from './map/types';
+import { appleZoomFor, cameraForView } from './map/types';
 import { LOGO_PINS_FULL_SIZE, useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
 import type { RoadTripMapProps } from './RoadTripMap.types';
 
@@ -71,25 +71,42 @@ export default function RoadTripMap({ line, start, finish, stops, nights, focus,
     if (!pts.length) return { coordinates: { latitude: 48, longitude: 5 }, zoom: 3.5 };
     const b = boundsOf(pts);
     const pad = 0.04;
-    return cameraForView(
+    const cam = cameraForView(
       { minLat: b.minLat - pad, maxLat: b.maxLat + pad, minLng: b.minLng - pad, maxLng: b.maxLng + pad },
       size.w,
       size.h,
       { top: 30, right: 20, bottom: 30 + coverBottom, left: 20 },
       12,
     );
+    // Apple Maps reads zoom differently from Google's tiles (see appleZoomFor)
+    return IOS ? { ...cam, zoom: appleZoomFor(cam.zoom, size.w, size.h, cam.coordinates.latitude) } : cam;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey]);
-  const [initialCamera] = useState(camera);
+  // the chosen night, or the whole route
+  const target = useMemo(() => {
+    if (!focus) return camera;
+    const z = 9.3;
+    return { coordinates: { latitude: focus.lat, longitude: focus.lng }, zoom: IOS ? appleZoomFor(z, size.w, size.h, focus.lat) : z };
+  }, [camera, focus, size.w, size.h]);
+  // The map is only made once its size is known, and its camera prop follows the route: it opened on the whole of
+  // Europe with London to Edinburgh squeezed against the top edge and the pills on top of each other (QA 12 Dec 2026,
+  // iPhone 17 Pro Max), because the first camera was the empty-route default and the later moves were dropped
+  const ready = size.w > 0 && size.h > 0;
 
   useEffect(() => {
-    const cam = focus ? { coordinates: { latitude: focus.lat, longitude: focus.lng }, zoom: 9.3 } : camera;
-    const id = setTimeout(() => {
-      if (IOS) Promise.resolve(appleRef.current?.setCameraPosition(cam)).catch(() => {});
-      else Promise.resolve(googleRef.current?.setCameraPosition({ ...cam, duration: 650 })).catch(() => {});
-    }, 60);
-    return () => clearTimeout(id);
-  }, [camera, focus]);
+    if (!ready) return;
+    const move = () => {
+      if (IOS) Promise.resolve(appleRef.current?.setCameraPosition(target)).catch(() => {});
+      else Promise.resolve(googleRef.current?.setCameraPosition({ ...target, duration: 650 })).catch(() => {});
+    };
+    // once straight away and once more after the map has settled (a call made while MapKit is still loading is dropped)
+    const a = setTimeout(move, 60);
+    const b = setTimeout(move, 450);
+    return () => {
+      clearTimeout(a);
+      clearTimeout(b);
+    };
+  }, [target, ready]);
 
   const coords = useMemo(() => line.map((p) => ({ latitude: p.lat, longitude: p.lng })), [line]);
   const pick = (rawId?: string) => {
@@ -116,11 +133,11 @@ export default function RoadTripMap({ line, start, finish, stops, nights, focus,
     >
       {logoFactory}
       {pillFactory}
-      {IOS ? (
+      {!ready ? null : IOS ? (
         <AppleMaps.View
           ref={appleRef}
           style={StyleSheet.absoluteFill}
-          cameraPosition={initialCamera}
+          cameraPosition={target}
           colorScheme={(isDark ? 'DARK' : 'LIGHT') as never}
           markers={[]}
           annotations={[
@@ -156,7 +173,7 @@ export default function RoadTripMap({ line, start, finish, stops, nights, focus,
         <GoogleMaps.View
           ref={googleRef}
           style={StyleSheet.absoluteFill}
-          cameraPosition={initialCamera}
+          cameraPosition={target}
           colorScheme={isDark ? ('DARK' as never) : ('LIGHT' as never)}
           markers={[
             ...pins
