@@ -37,7 +37,9 @@ export function clusterHotels(
   pinKind: (h: Hotel) => PinKind,
   scoreFor: (h: Hotel) => number | null,
   selectedId: string | null,
-  view: MapBounds | null = null
+  view: MapBounds | null = null,
+  /** degrees of longitude per screen point at this camera: turns on overlap clustering when zoomed in */
+  degPerPx?: number
 ): MapClusterItem[] {
   if (!hotels.length) return [];
 
@@ -63,6 +65,12 @@ export function clusterHotels(
   else if (zoom < 3.4) cellDeg = 9;
   else if (zoom < 4.8) cellDeg = 4.5;
   else if (zoom < 6.5) cellDeg = 1.8;
+
+  // Zoomed in (QA 12 Dec: plates piled on top of each other over Bangkok): hotels whose pins would overlap on screen
+  // join into one count bubble, the best-scoring one's spot; tap it to zoom in and they separate.
+  if ((cellDeg === 0 || hotels.length <= 24) && degPerPx && degPerPx > 0) {
+    return overlapClusters(hotels, pinKind, scoreFor, selectedId, degPerPx);
+  }
 
   // Zoomed in closely or small hotel set -> show individual score pills
   if (cellDeg === 0 || hotels.length <= 24) {
@@ -164,5 +172,58 @@ export function clusterHotels(
     });
   }
 
+  return out;
+}
+
+// a logo plate is about 120 x 46 points; two closer than this overlap
+const PLATE_DX = 92;
+const PLATE_DY = 42;
+
+function overlapClusters(hotels: Hotel[], pinKind: (h: Hotel) => PinKind, scoreFor: (h: Hotel) => number | null, selectedId: string | null, degPerPx: number): MapClusterItem[] {
+  const dLngMax = PLATE_DX * degPerPx;
+  const groups: { lead: Hotel; list: Hotel[] }[] = [];
+  const sel = selectedId ? hotels.find((h) => h.id === selectedId) ?? null : null;
+  // best first, so each bubble sits where its best hotel is
+  const order = hotels.filter((h) => h !== sel).sort((a, b) => (scoreFor(b) ?? -1) - (scoreFor(a) ?? -1));
+  for (const h of order) {
+    // latitude degrees per point shrink towards the poles on a Mercator map
+    const dLatMax = PLATE_DY * degPerPx * Math.cos((h.lat * Math.PI) / 180);
+    const near = (p: Hotel) => Math.abs(p.lng - h.lng) < dLngMax && Math.abs(p.lat - h.lat) < dLatMax;
+    const g = groups.find((x) => near(x.lead));
+    if (g) g.list.push(h);
+    else groups.push({ lead: h, list: [h] });
+  }
+  const out: MapClusterItem[] = [];
+  for (const g of groups) {
+    if (g.list.length === 1) {
+      const h = g.lead;
+      out.push({ type: 'hotel', id: h.id, hotel: h, lat: h.lat, lng: h.lng, scorePct: scoreFor(h), kind: pinKind(h) });
+      continue;
+    }
+    let minLat = 90, maxLat = -90, minLng = 180, maxLng = -180, hasOurs = false, hasSaved = false;
+    for (const h of g.list) {
+      minLat = Math.min(minLat, h.lat);
+      maxLat = Math.max(maxLat, h.lat);
+      minLng = Math.min(minLng, h.lng);
+      maxLng = Math.max(maxLng, h.lng);
+      const k = pinKind(h);
+      if (k === 'ours') hasOurs = true;
+      if (k === 'saved') hasSaved = true;
+    }
+    const latPad = Math.max(0.002, (maxLat - minLat) * 0.3);
+    const lngPad = Math.max(0.002, (maxLng - minLng) * 0.3);
+    out.push({
+      type: 'cluster',
+      id: `cluster:px:${g.lead.id}:${g.list.length}`,
+      count: g.list.length,
+      lat: g.lead.lat,
+      lng: g.lead.lng,
+      hasOurs,
+      hasSaved,
+      bounds: { minLat: minLat - latPad, maxLat: maxLat + latPad, minLng: minLng - lngPad, maxLng: maxLng + lngPad },
+      hotels: g.list,
+    });
+  }
+  if (sel) out.push({ type: 'hotel', id: sel.id, hotel: sel, lat: sel.lat, lng: sel.lng, scorePct: scoreFor(sel), kind: pinKind(sel) });
   return out;
 }

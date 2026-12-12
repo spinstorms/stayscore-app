@@ -7,7 +7,9 @@ import { lightImpact } from '../../lib/haptics';
 import { useThemeColors } from '../../lib/theme';
 import { useLogoPinIcons, type LogoPinItem } from '../LogoPinIcons';
 import { clusterHotels, type HotelClusterBubble, type HotelScorePin } from '../../lib/mapCluster';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
+  appleCameraForView,
   cameraFor,
   cameraForView,
   shiftForCover,
@@ -95,6 +97,10 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     const { width: winW, height: winH } = useWindowDimensions();
     const coverRef = useRef(coverInsets);
     coverRef.current = coverInsets;
+    // the map fills the screen, so the window's safe area is the part Apple's map keeps clear (see appleCameraForView)
+    const safeInsets = useSafeAreaInsets();
+    const safeRef = useRef(safeInsets);
+    safeRef.current = safeInsets;
     // HIG Maps: the map follows Light/Dark like the rest of the app (our white logo plates read on both)
     const { isDark: mapDark } = useThemeColors();
     const appleRef = useRef<AppleMaps.MapView | null>(null);
@@ -170,9 +176,13 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     useImperativeHandle(
       ref,
       () => ({
-        flyToBounds(nextBounds: MapBounds) {
+        flyToBounds(nextBounds: MapBounds, opts?: { exact?: boolean }) {
           // fit into the part of the map our panels leave open (never under the side panel or the sheet)
-          const target = cameraForView(nextBounds, winW, winH, coverRef.current);
+          const cover = coverRef.current ?? { top: 0, right: 0, bottom: 0, left: 0 };
+          const target =
+            IOS && opts?.exact
+              ? appleCameraForView(nextBounds, winW, winH, cover, 16, safeRef.current)
+              : cameraForView(nextBounds, winW, winH, coverRef.current);
           setCamera(
             target.coordinates.latitude,
             target.coordinates.longitude,
@@ -211,9 +221,12 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       [pinOurs, pinGlobal, pinSaved]
     );
 
+    // screen points per degree for the overlap clustering: Apple's zoom fits a 360 / 2^zoom degree square into the
+    // map (so it scales with the map's height), Google's is the 256-point tile zoom
+    const degPerPx = IOS ? 360 / (Math.pow(2, quantizedZoom) * Math.max(320, Math.min(winW, winH))) : 360 / (256 * Math.pow(2, quantizedZoom));
     const clusterItems = useMemo(
-      () => clusterHotels(hotels, quantizedZoom, resolvePinKind, resolveScore, selectedId, viewBox),
-      [hotels, quantizedZoom, resolvePinKind, resolveScore, selectedId, viewBox]
+      () => clusterHotels(hotels, quantizedZoom, resolvePinKind, resolveScore, selectedId, viewBox, degPerPx),
+      [hotels, quantizedZoom, resolvePinKind, resolveScore, selectedId, viewBox, degPerPx]
     );
 
     // Zoomed in, each hotel is a white plate with its brand logo, name and StayOdds % (the same look as the trip
@@ -253,7 +266,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         if (cluster) {
           lightImpact();
           const boundsCam = cameraFor(cluster.bounds);
-          const nextZoom = Math.min(13, Math.max(boundsCam.zoom, currentZoomRef.current + 2.4));
+          const nextZoom = Math.min(18, Math.max(boundsCam.zoom, currentZoomRef.current + 2.4));
           setCamera(cluster.lat, cluster.lng, nextZoom, 550);
           return;
         }

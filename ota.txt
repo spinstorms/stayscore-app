@@ -473,3 +473,4 @@ iPad: packing list full width in three or four columns, trip map fits clear of t
 2026-12-12 (next build, no change on phones yet) Watch: readable Departs in, Taxi card for the demo trip, bedside clock without the repeated time, Near you on photos; permission texts say device instead of phone
 2026-12-12 Around you / taxi card / bedside clock on Android: Wikipedia refused Android's default okhttp user agent (403), so the board never filled; Android now names the app
 2026-12-11 23:52 Trip page: search bar and trip pills hide while the sheet is full (last pill peeked past the sheet on the folded Duo)
+2026-12-12 Map: Around [hotel] gets food, coffee, bars and shops from OpenStreetMap's Nominatim first (Overpass only fills gaps), each category as it lands, and stops loading after 25 s; stays drawer starts folded and lists only stays in view; hotel centred between the panels; overlapping hotel pins join into count bubbles when zoomed in.

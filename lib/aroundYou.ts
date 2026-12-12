@@ -166,7 +166,6 @@ const OSM: Partial<Record<AroundCategory, { q: string[]; m: number }>> = {
   wellness: { q: ['nwr["leisure"~"^(spa|sauna)$"]["name"]', 'nwr["amenity"="public_bath"]["name"]', 'nwr["shop"="massage"]["name"]', 'nwr["leisure"="fitness_centre"]["name"]'], m: 4000 },
   nature: { q: ['nwr["leisure"~"^(park|nature_reserve|garden)$"]["name"]', 'nwr["natural"~"^(beach|peak|waterfall|volcano|hot_spring|cave_entrance|bay)$"]["name"]', 'nwr["tourism"="viewpoint"]["name"]'], m: 6000 },
 };
-const OSM_CATS = Object.keys(OSM) as AroundCategory[];
 
 /** Which of our categories an OpenStreetMap element belongs to, from its tags (one combined query answers them all). */
 function osmCategory(tg: Record<string, string>): AroundCategory | null {
@@ -208,7 +207,7 @@ const ABOUT_OSM: Record<string, string> = {
 };
 
 // a day per hotel: restaurants and parks don't move, and it keeps us light on the free servers
-const CAT_CACHE = 'stayodds_around_osm_v2';
+const CAT_CACHE = 'stayodds_around_osm_v3';
 const OSM_TTL = 24 * 3600 * 1000;
 type OsmByCat = Partial<Record<AroundCategory, NearPlace[]>>;
 
@@ -239,9 +238,81 @@ function fromWiki(p: AroundPlace, cat: AroundCategory): NearPlace {
   return { id: `w${p.id}`, name: p.name, about: p.about, photo: p.photo, lat: p.lat, lng: p.lng, km: p.km, cat };
 }
 
+// Two free OpenStreetMap services, no keys. Nominatim (OpenStreetMap's own search) answers "cafe" inside a box in
+// under a second and is up when the Overpass servers aren't (12 Dec: Overpass timing out or 502 most of the evening),
+// so it goes first, one request a second as its rules ask. Overpass then fills in only the categories still empty.
+const UA = 'StayOdds/1.3 (hotel app; around your hotel; stayodds.com)';
+const NOMINATIM: Partial<Record<AroundCategory, string[]>> = {
+  food: ['restaurant'],
+  coffee: ['cafe', 'bakery'],
+  nightlife: ['bar', 'pub'],
+  shopping: ['mall', 'department store', 'boutique'],
+  wellness: ['spa', 'sauna', 'massage'],
+  nature: ['park', 'garden', 'viewpoint', 'waterfall'],
+};
+const NOMI_CATS = Object.keys(NOMINATIM) as AroundCategory[];
+const NOMI_KIND_CAT: Record<string, AroundCategory> = { restaurant: 'food', fast_food: 'food', food_court: 'food', cafe: 'coffee', bakery: 'coffee', bar: 'nightlife', pub: 'nightlife', nightclub: 'nightlife', biergarten: 'nightlife', spa: 'wellness', sauna: 'wellness', massage: 'wellness', public_bath: 'wellness', fitness_centre: 'wellness' };
+
+let nomiNext = 0;
+/** Nominatim's rule: at most one request a second from an app. Every caller waits its turn. */
+async function nomiTurn(): Promise<void> {
+  const now = Date.now();
+  const at = Math.max(now, nomiNext);
+  nomiNext = at + 1100;
+  if (at > now) await new Promise((r) => setTimeout(r, at - now));
+}
+
+function boxAround(here: LatLng, m: number) {
+  const dLat = m / 111000;
+  const dLng = m / (111000 * Math.max(0.2, Math.cos((here.lat * Math.PI) / 180)));
+  return { w: here.lng - dLng, e: here.lng + dLng, s: here.lat - dLat, n: here.lat + dLat };
+}
+
+function aboutOf(kind: string, cuisine?: string, cat?: AroundCategory): string | null {
+  const base = ABOUT_OSM[kind] || (kind ? kind.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : null);
+  const cu = typeof cuisine === 'string' ? cuisine.split(';')[0].replace(/_/g, ' ') : '';
+  return cu && cat === 'food' ? `${cu.replace(/^./, (c) => c.toUpperCase())} ${String(base || '').toLowerCase()}`.trim() : base;
+}
+
+async function nominatimOne(here: LatLng, cat: AroundCategory, word: string, m: number): Promise<NearPlace[] | null> {
+  await nomiTurn();
+  const b = boxAround(here, m);
+  const url =
+    `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(word)}&format=jsonv2&limit=40&bounded=1&accept-language=en&extratags=1` +
+    `&viewbox=${b.w.toFixed(5)},${b.n.toFixed(5)},${b.e.toFixed(5)},${b.s.toFixed(5)}`;
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 10000);
+  try {
+    const r = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': UA }, signal: ctl.signal });
+    if (!r.ok) {
+      if (__DEV__) console.log('[around] nominatim', word, r.status);
+      return null;
+    }
+    const j = (await r.json()) as any[];
+    const out: NearPlace[] = [];
+    for (const e of Array.isArray(j) ? j : []) {
+      const name = String(e?.name || '').trim();
+      const lat = Number(e?.lat);
+      const lng = Number(e?.lon);
+      const kind = String(e?.type || '');
+      if (!name || !isFinite(lat) || !isFinite(lng) || LODGING.test(name) || OSM_LODGING.has(kind)) continue;
+      // "bar" also finds a "Wine Bar and Restaurant" tagged as a bar: file it by its tag, not the word asked
+      const c = NOMI_KIND_CAT[kind] ?? (e?.category === 'shop' ? 'shopping' : cat);
+      out.push({ id: `n${String(e?.osm_type ?? '')[0] ?? ''}${e?.osm_id}`, name, about: aboutOf(kind, e?.extratags?.cuisine, c), photo: null, lat, lng, km: distanceKm(here, { lat, lng }), cat: c });
+    }
+    if (__DEV__) console.log('[around] nominatim', word, out.length);
+    return out;
+  } catch (err) {
+    if (__DEV__) console.log('[around] nominatim failed', word, String(err));
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // public Overpass servers (free, no key). They're often full, half down (an HTML error page) or slow, so the query goes
 // to all of them at once and the first proper answer wins; the others are cancelled.
-const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+const OVERPASS = ['https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 
 function overpass(body: string, timeoutMs = 20000): Promise<any | null> {
   const ctls = OVERPASS.map(() => new AbortController());
@@ -259,14 +330,17 @@ function overpass(body: string, timeoutMs = 20000): Promise<any | null> {
     OVERPASS.forEach((url, i) => {
       fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', 'User-Agent': 'StayOdds/1.3 (hotel app; around your hotel)' },
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', 'User-Agent': UA },
         body: `data=${encodeURIComponent(body)}`,
         signal: ctls[i].signal,
       })
         .then(async (r) => {
-          if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) return null;
+          if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) {
+            if (__DEV__) console.log('[around] overpass', url, r.status);
+            return null;
+          }
           const j = await r.json();
-          return Array.isArray(j?.elements) ? j : null;
+          return Array.isArray(j?.elements) && j.elements.length ? j : null;
         })
         .catch(() => null)
         .then((j) => {
@@ -277,17 +351,19 @@ function overpass(body: string, timeoutMs = 20000): Promise<any | null> {
   });
 }
 
-/** Every OpenStreetMap category in one request (each with its own radius and its own 60-place cap). null = no server answered. */
-async function osmAll(here: LatLng, scale = 1): Promise<OsmByCat | null> {
-  const parts = OSM_CATS.map((cat) => {
+/** The given categories from Overpass in one light query (a box, not a circle: much quicker on the servers). */
+async function overpassCats(here: LatLng, cats: AroundCategory[], scale: number): Promise<OsmByCat | null> {
+  if (!cats.length) return {};
+  const parts = cats.map((cat) => {
     const spec = OSM[cat]!;
-    const m = Math.min(15000, Math.round(spec.m * scale));
-    return `(${spec.q.map((q) => `${q}(around:${m},${here.lat},${here.lng});`).join('')});out center 60;`;
+    const b = boxAround(here, Math.min(15000, Math.round(spec.m * scale)));
+    const bb = `(${b.s.toFixed(5)},${b.w.toFixed(5)},${b.n.toFixed(5)},${b.e.toFixed(5)})`;
+    return `(${spec.q.map((q) => `${q}${bb};`).join('')});out center 40;`;
   });
-  const j = await overpass(`[out:json][timeout:25];${parts.join('')}`);
+  const j = await overpass(`[out:json][timeout:18];${parts.join('')}`);
+  if (__DEV__) console.log('[around] overpass', cats.join(','), j ? j.elements.length : 'no answer');
   if (!j) return null;
   const by: OsmByCat = {};
-  const seen = new Set<string>();
   for (const e of j.elements as any[]) {
     const tg = e?.tags ?? {};
     const cat = osmCategory(tg);
@@ -296,104 +372,60 @@ async function osmAll(here: LatLng, scale = 1): Promise<OsmByCat | null> {
     const lng = e.lon ?? e.center?.lon;
     if (!cat || !name || typeof lat !== 'number' || typeof lng !== 'number') continue;
     if (OSM_LODGING.has(tg.tourism) || LODGING.test(name)) continue;
-    const k = `${cat}:${name.toLowerCase()}`;
-    if (seen.has(k)) continue;
-    seen.add(k);
     const kind = tg.amenity || tg.shop || tg.leisure || tg.natural || tg.tourism || '';
-    const cuisine = typeof tg.cuisine === 'string' ? tg.cuisine.split(';')[0].replace(/_/g, ' ') : '';
-    const base = ABOUT_OSM[kind] || (kind ? kind.replace(/_/g, ' ').replace(/^./, (c: string) => c.toUpperCase()) : null);
-    const about = cuisine && cat === 'food' ? `${cuisine.replace(/^./, (c: string) => c.toUpperCase())} ${String(base || '').toLowerCase()}`.trim() : base;
-    (by[cat] ??= []).push({ id: `o${e.type?.[0] ?? ''}${e.id}`, name, about, photo: null, lat, lng, km: distanceKm(here, { lat, lng }), cat });
+    (by[cat] ??= []).push({ id: `o${e.type?.[0] ?? ''}${e.id}`, name, about: aboutOf(kind, tg.cuisine, cat), photo: null, lat, lng, km: distanceKm(here, { lat, lng }), cat });
+  }
+  return by;
+}
+
+function addTo(by: OsmByCat, more: NearPlace[]) {
+  for (const p of more) {
+    const list = (by[p.cat] ??= []);
+    const k = p.name.toLowerCase();
+    if (!list.some((q) => q.name.toLowerCase() === k)) list.push(p);
   }
   for (const c of Object.keys(by) as AroundCategory[]) by[c]!.sort((a, b) => a.km - b.km);
-  return by;
 }
-
-// Photon (komoot's free OpenStreetMap search, no key): the same places, asked category by category with a couple of
-// words each. Used when no Overpass server answers, which on a busy evening is often.
-const PHOTON: Partial<Record<AroundCategory, { words: string[]; tags: string[] }>> = {
-  food: { words: ['restaurant', 'kitchen'], tags: ['amenity:restaurant'] },
-  coffee: { words: ['coffee', 'cafe'], tags: ['amenity:cafe'] },
-  nightlife: { words: ['bar', 'pub'], tags: ['amenity:bar', 'amenity:pub', 'amenity:nightclub'] },
-  shopping: { words: ['market', 'shopping'], tags: ['shop:mall', 'shop:department_store', 'shop:gift', 'shop:clothes', 'shop:boutique', 'amenity:marketplace'] },
-  wellness: { words: ['spa', 'massage'], tags: ['leisure:spa', 'shop:massage', 'amenity:public_bath', 'leisure:sauna'] },
-  nature: { words: ['park', 'garden'], tags: ['leisure:park', 'leisure:garden', 'leisure:nature_reserve', 'tourism:viewpoint'] },
-};
-
-async function photonOne(here: LatLng, cat: AroundCategory, word: string, scale: number): Promise<NearPlace[] | null> {
-  const spec = PHOTON[cat]!;
-  const m = Math.min(15000, OSM[cat]!.m * scale);
-  const dLat = m / 111000;
-  const dLng = m / (111000 * Math.max(0.2, Math.cos((here.lat * Math.PI) / 180)));
-  const url =
-    `https://photon.komoot.io/api/?q=${encodeURIComponent(word)}&lat=${here.lat}&lon=${here.lng}&limit=40&lang=en` +
-    `&bbox=${here.lng - dLng},${here.lat - dLat},${here.lng + dLng},${here.lat + dLat}` +
-    spec.tags.map((tg) => `&osm_tag=${encodeURIComponent(tg)}`).join('');
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 12000);
-  try {
-    const r = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'StayOdds/1.3 (hotel app; around your hotel)' }, signal: ctl.signal });
-    if (!r.ok) return null;
-    const j = await r.json();
-    const out: NearPlace[] = [];
-    for (const f of (j?.features ?? []) as any[]) {
-      const pr = f?.properties ?? {};
-      const [lng, lat] = f?.geometry?.coordinates ?? [];
-      const name = String(pr.name || '').trim();
-      if (!name || typeof lat !== 'number' || typeof lng !== 'number' || LODGING.test(name)) continue;
-      const kind = String(pr.osm_value || '');
-      const about = ABOUT_OSM[kind] || (kind ? kind.replace(/_/g, ' ').replace(/^./, (c: string) => c.toUpperCase()) : null);
-      out.push({ id: `p${pr.osm_type ?? ''}${pr.osm_id}`, name, about, photo: null, lat, lng, km: distanceKm(here, { lat, lng }), cat });
-    }
-    return out;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function photonAll(here: LatLng, scale = 1): Promise<OsmByCat | null> {
-  const cats = Object.keys(PHOTON) as AroundCategory[];
-  const res = await Promise.all(cats.map((c) => Promise.all(PHOTON[c]!.words.map((w) => photonOne(here, c, w, scale)))));
-  if (res.every((r) => r.every((x) => x === null))) return null;
-  const by: OsmByCat = {};
-  cats.forEach((c, i) => {
-    const seen = new Set<string>();
-    const list = res[i].flatMap((x) => x ?? []).filter((p) => {
-      const k = p.name.toLowerCase();
-      if (seen.has(k)) return false;
-      seen.add(k);
-      return true;
-    });
-    if (list.length) by[c] = list.sort((a, b) => a.km - b.km);
-  });
-  return by;
-}
-
-const countOf = (by: OsmByCat | null) => (by ? Object.values(by).reduce((n, l) => n + (l?.length ?? 0), 0) : 0);
 
 /**
- * Cafes, restaurants, bars, shops, spas and parks near the hotel: Overpass first (all servers at once, 20 s), with
- * Photon asked at the same time as the fallback. In the countryside (few places) both look four times as far.
- * Cached a day per hotel.
+ * Cafes, restaurants, bars, shops, spas and parks near the hotel. Nominatim first, category by category (food and
+ * coffee first), each one passed on as soon as it lands; in the countryside (few places) it looks four times as far.
+ * Then Overpass for whatever is still empty. Gives up after `deadlineMs`, keeping what it has. Cached a day per hotel.
  */
-async function osmNear(here: LatLng): Promise<OsmByCat | null> {
+async function osmNear(here: LatLng, onUpdate: (by: OsmByCat, done: boolean) => void, deadlineMs: number): Promise<void> {
   const key = `${here.lat.toFixed(3)},${here.lng.toFixed(3)}`;
   const hit = await cachedOsm(key);
-  if (hit) return hit;
-  const ask = async (scale: number) => {
-    const photon = photonAll(here, scale);
-    const op = await osmAll(here, scale);
-    return op ?? (await photon);
-  };
-  let by = await ask(1);
-  if (by && countOf(by) < 25) {
-    const wide = await ask(4);
-    if (countOf(wide) > countOf(by)) by = wide;
+  if (hit) {
+    onUpdate(hit, true);
+    return;
   }
-  if (by && countOf(by)) await keepOsm(key, by);
-  return by;
+  const by: OsmByCat = {};
+  const stopAt = Date.now() + deadlineMs;
+  const late = () => Date.now() > stopAt;
+  let answered = false;
+  for (const cat of NOMI_CATS) {
+    let found = 0;
+    for (const scale of [1, 4]) {
+      for (const word of NOMINATIM[cat]!) {
+        if (late()) break;
+        const got = await nominatimOne(here, cat, word, Math.min(15000, OSM[cat]!.m * scale));
+        if (got) answered = true;
+        if (got?.length) {
+          found += got.filter((p) => p.cat === cat).length;
+          addTo(by, got);
+          onUpdate({ ...by }, false);
+        }
+      }
+      if (found >= 3 || late()) break;
+    }
+  }
+  const empty = NOMI_CATS.filter((c) => !by[c]?.length);
+  if (empty.length && !late()) {
+    const op = await overpassCats(here, empty, answered ? 2 : 1);
+    if (op) addTo(by, Object.values(op).flatMap((l) => l ?? []));
+  }
+  onUpdate({ ...by }, true);
+  if (Object.keys(by).length) await keepOsm(key, by);
 }
 
 export type AroundSets = Partial<Record<AroundCategory, NearPlace[]>>;
@@ -405,9 +437,12 @@ export async function wikiSets(here: LatLng): Promise<AroundSets> {
   return { sights: wiki.filter((p) => !isNature(p)).map((p) => fromWiki(p, 'sights')), nature: wiki.filter(isNature).map((p) => fromWiki(p, 'nature')) };
 }
 
-/** OpenStreetMap's cafes, restaurants, bars, shops, spas and parks near the hotel. null when no server answered. */
-export async function osmSets(here: LatLng): Promise<AroundSets | null> {
-  return osmNear(here);
+/**
+ * OpenStreetMap's cafes, restaurants, bars, shops, spas and parks near the hotel, passed on as each category lands.
+ * `done` is true at the end (or after the deadline): the panel then stops saying "More on the way".
+ */
+export async function osmSets(here: LatLng, onUpdate: (sets: AroundSets, done: boolean) => void, deadlineMs = 22000): Promise<void> {
+  return osmNear(here, onUpdate, deadlineMs);
 }
 
 /**

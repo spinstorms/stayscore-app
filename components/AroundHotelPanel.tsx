@@ -67,30 +67,39 @@ export function AroundHotelPanel({
   const [cat, setCat] = useState<AroundCategory>('top');
   // Wikipedia answers in a second or two, OpenStreetMap can take a while: show what has arrived, add the rest after
   const [wiki, setWiki] = useState<AroundSets | null>(null);
-  const [osm, setOsm] = useState<AroundSets | null | 'loading'>('loading');
+  const [osm, setOsm] = useState<AroundSets | null>(null);
+  const [osmDone, setOsmDone] = useState(false);
 
   useEffect(() => {
     let on = true;
     const here = { lat: stay.lat, lng: stay.lng };
     setWiki(null);
-    setOsm('loading');
+    setOsm(null);
+    setOsmDone(false);
     wikiSets(here)
       .then((w) => on && setWiki(w))
       .catch(() => on && setWiki({}));
-    osmSets(here)
-      .then((o) => on && setOsm(o))
-      .catch(() => on && setOsm(null));
+    // each category shows as it lands; after ~25 s whatever hasn't come is left out (no endless "More on the way")
+    osmSets(here, (o, done) => {
+      if (!on) return;
+      setOsm(o);
+      if (done) setOsmDone(true);
+    })
+      .catch(() => undefined)
+      .finally(() => on && setOsmDone(true));
+    const stop = setTimeout(() => on && setOsmDone(true), 25000);
     return () => {
       on = false;
+      clearTimeout(stop);
     };
   }, [stay.id, stay.lat, stay.lng]);
 
-  const sets = useMemo(() => (wiki ? mergeSets(wiki, osm === 'loading' ? null : osm) : null), [wiki, osm]);
+  const osmLoading = !osmDone;
+  const sets = useMemo(() => (wiki ? mergeSets(wiki, osm) : null), [wiki, osm]);
   // only categories with places in them; the OpenStreetMap ones join when they arrive (and stay hidden if they can't)
   const cats = AROUND_CATEGORIES.filter((c) => sets?.[c.key]?.length);
   const shownCat: AroundCategory | null = sets ? (sets[cat]?.length ? cat : cats[0]?.key ?? null) : null;
   const list = sets && shownCat ? sets[shownCat] ?? [] : null;
-  const osmLoading = osm === 'loading';
   // the list keeps its height while categories load and switch, so the panel doesn't jump
   const listMin = maxListHeight ? Math.min(maxListHeight, 4 * 66) : 4 * 66;
   const listKey = list ? `${shownCat}:${list.map((p) => p.id).join(',')}` : '';

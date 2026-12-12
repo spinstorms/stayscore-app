@@ -83,6 +83,14 @@ const REGION_VIEWPORTS: RegionViewport[] = [
 
 const MAP_STYLES: MapStyleMode[] = ['hybrid', 'satellite', 'standard'];
 
+/** The box a camera shows (from its spans, or from the zoom when the map didn't report them). */
+function boundsOfCamera(cam: MapCameraState | null | undefined): MapBounds | null {
+  if (!cam || typeof cam.latitude !== 'number' || typeof cam.longitude !== 'number') return null;
+  const latSpan = typeof cam.latitudeDelta === 'number' && cam.latitudeDelta > 0 ? cam.latitudeDelta : 180 / Math.pow(2, Math.max(1, cam.zoom));
+  const lngSpan = typeof cam.longitudeDelta === 'number' && cam.longitudeDelta > 0 ? cam.longitudeDelta : 360 / Math.pow(2, Math.max(1, cam.zoom));
+  return { minLat: cam.latitude - latSpan / 2, maxLat: cam.latitude + latSpan / 2, minLng: cam.longitude - lngSpan / 2, maxLng: cam.longitude + lngSpan / 2 };
+}
+
 function mapStyleLabel(mode: MapStyleMode): string {
   if (mode === 'hybrid') return '3D Hybrid';
   if (mode === 'satellite') return t('Satellite');
@@ -125,6 +133,8 @@ export function WorldMapScreen() {
   // Around [hotel] (Oliver 11 Dec): only while you're staying at a trip hotel, arriving within a day, or near one.
   // Side panel on the open Duo / iPad (right of the map, clear of the hinge), a sheet on phones that opens from a pill.
   const around = useAroundStay(tripCollections, hotels);
+  const aroundRef = useRef(around);
+  aroundRef.current = around;
   const [aroundOpen, setAroundOpen] = useState<boolean | null>(null);
   const [aroundPlaces, setAroundPlaces] = useState<MapPlace[]>([]);
   const aroundListRef = useRef<NearPlace[]>([]);
@@ -138,19 +148,18 @@ export function WorldMapScreen() {
     const near = pts.slice(0, 8);
     const dLat = Math.max(0.004, ...near.map((p) => Math.abs(p.lat - stay.lat))) * 1.15;
     const dLng = Math.max(0.004, ...near.map((p) => Math.abs(p.lng - stay.lng))) * 1.15;
-    setTimeout(() => {
-      mapRef.current?.flyToBounds({ minLat: stay.lat - dLat, maxLat: stay.lat + dLat, minLng: stay.lng - dLng, maxLng: stay.lng + dLng });
-    }, 80);
-  }, []);
-  const aroundFolded = useRef(false);
-  useEffect(() => {
-    if (!around || aroundFolded.current || aroundOpen === false) return;
-    if (isSplitScreen) {
-      aroundFolded.current = true;
-      setSheetVisible(false);
+    const box = { minLat: stay.lat - dLat, maxLat: stay.lat + dLat, minLng: stay.lng - dLng, maxLng: stay.lng + dLng };
+    // exact: Apple's own zoom and safe area, so the hotel sits in the middle of the gap between the panels (QA 12 Dec:
+    // it was off to one side, out of sight). The first time, once more a moment later: the map may still be
+    // settling, the panels still measuring, or the start-up "near you" fly still landing.
+    const fly = () => mapRef.current?.flyToBounds(box, { exact: true });
+    setTimeout(fly, 80);
+    if (aroundFlownFor.current !== stay.id) {
+      aroundFlownFor.current = stay.id;
+      setTimeout(fly, 1200);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [around, isSplitScreen]);
+  }, []);
+  const aroundFlownFor = useRef<string | null>(null);
   const handleAroundPlacePress = useCallback((id: string) => {
     const p = aroundListRef.current.find((x) => x.id === id);
     if (p) directionsToPlace({ lat: p.lat, lng: p.lng, name: p.name, photo: p.photo, about: p.about });
@@ -158,6 +167,17 @@ export function WorldMapScreen() {
 
   const shortLandscape = !isSplitScreen && !isTabletop && winW > winH && winW >= 560;
   const DOCK_W = 360;
+  // open Duo / iPad / landscape: the stays drawer starts folded while the Around panel is up (QA 12 Dec: both panels
+  // open left a sliver of map between them)
+  const aroundFolded = useRef(false);
+  useEffect(() => {
+    if (!around || aroundFolded.current || aroundOpen === false) return;
+    if (isSplitScreen || shortLandscape) {
+      aroundFolded.current = true;
+      setSheetVisible(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [around, isSplitScreen, shortLandscape]);
 
   const viewportId = mapViewportId;
   const setViewportId = setMapViewportId;
@@ -319,21 +339,7 @@ export function WorldMapScreen() {
   const handleCameraMove = useCallback(
     (cam: MapCameraState) => {
       setLastMapCamera(cam);
-      const latSpan =
-        typeof cam.latitudeDelta === 'number' && cam.latitudeDelta > 0
-          ? cam.latitudeDelta
-          : 180 / Math.pow(2, Math.max(1, cam.zoom));
-      const lngSpan =
-        typeof cam.longitudeDelta === 'number' && cam.longitudeDelta > 0
-          ? cam.longitudeDelta
-          : 360 / Math.pow(2, Math.max(1, cam.zoom));
-      const nextBounds: MapBounds = {
-        minLat: cam.latitude - latSpan / 2,
-        maxLat: cam.latitude + latSpan / 2,
-        minLng: cam.longitude - lngSpan / 2,
-        maxLng: cam.longitude + lngSpan / 2,
-      };
-      setPendingAreaBounds(nextBounds);
+      setPendingAreaBounds(boundsOfCamera(cam));
       if (Date.now() > suppressAreaUntilRef.current && cam.zoom >= 3.2) {
         setShowSearchArea(true);
       }
@@ -582,6 +588,8 @@ export function WorldMapScreen() {
       // a fixed hotel (it was Ta'aktana, Labuan Bajo) while the GPS warms up; then move only if the fresh fix
       // finds a different nearest hotel (Oliver, 10 Dec 2026)
       const go = (here: { lat: number; lng: number }, wait: number) => {
+        // staying somewhere (Around [hotel] is up): the map is about that hotel, so don't fly off or open the drawer
+        if (aroundRef.current) return null;
         const best = findNearby(hotels, here, 1)[0];
         if (!best) return null;
         setShowUserLocation(true);
@@ -589,7 +597,7 @@ export function WorldMapScreen() {
         setViewportId('world');
         suppressAreaPrompt();
         mapRef.current?.flyToCoordinates?.(here.lat, here.lng, 10.5);
-        setTimeout(() => handleSelectById(best.hotel.id, false, true), wait);
+        setTimeout(() => !aroundRef.current && handleSelectById(best.hotel.id, false, true), wait);
         return best.hotel.id;
       };
       const saved = await getLastLocation();
@@ -998,10 +1006,13 @@ export function WorldMapScreen() {
 
   // zoomed in by hand (QA 12 Dec: "World · 4,196 stays" over Bangkok, world hotels listed over Bali): the stays the map
   // shows, best first; the header names the map area and counts them
+  // From the first render too (QA 12 Dec: the Duo opened over Khao Yai listing world hotels): the camera the map opens
+  // with counts, as does a programmatic fly (Around a hotel), as long as it's zoomed in past a whole continent.
+  const viewBounds = pendingAreaBounds ?? boundsOfCamera(lastMapCamera);
   const inViewHotels =
-    showSearchArea && pendingAreaBounds && !areaBounds
+    viewBounds && !areaBounds && (showSearchArea || (viewportId === 'world' && viewBounds.maxLat - viewBounds.minLat < 25))
       ? visibleHotels
-          .filter((h) => h.lat >= pendingAreaBounds.minLat && h.lat <= pendingAreaBounds.maxLat && h.lng >= pendingAreaBounds.minLng && h.lng <= pendingAreaBounds.maxLng)
+          .filter((h) => h.lat >= viewBounds.minLat && h.lat <= viewBounds.maxLat && h.lng >= viewBounds.minLng && h.lng <= viewBounds.maxLng)
           .sort((a, b) => (scoreFor(b) ?? 0) - (scoreFor(a) ?? 0))
       : null;
   const renderStaysList = (maxHeight?: number) => (
