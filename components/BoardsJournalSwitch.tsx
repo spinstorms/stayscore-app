@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { onTravelBoards, setTravelBoardsOpen, travelBoardsOpen } from '../lib/flightBoard';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
-import { setJournalChoice } from '../lib/journalMode';
+import { setJournalChoice, useJournalChoice } from '../lib/journalMode';
 import { hingeIsShut, useFoldablePosture } from '../lib/layout';
 import { Text } from '../lib/TText';
 
@@ -13,8 +14,12 @@ import { Text } from '../lib/TText';
 export const SWITCH_H = 40;
 export const SWITCH_W = 196;
 
+// the journal was reached from the Travel boards by hand: it keeps the switch to go back
+let fromBoards = false;
 export function goToJournal() {
+  fromBoards = travelBoardsOpen();
   setJournalChoice('journal');
+  setTravelBoardsOpen(false);
   try {
     router.navigate('/my-trips' as never);
   } catch {
@@ -23,6 +28,7 @@ export function goToJournal() {
 }
 
 export function BoardsJournalSwitch({ value, tone = 'light' }: { value: 'boards' | 'journal'; tone?: 'light' | 'dark' }) {
+  const hingeFolded = useHingeFolded();
   const bg = tone === 'light' ? 'rgba(245,240,232,0.94)' : 'rgba(11,10,9,0.86)';
   const ink = tone === 'light' ? '#1B1A17' : '#FFFFFF';
   const seg = (k: 'boards' | 'journal', icon: 'grid' | 'book', label: string) => {
@@ -34,7 +40,11 @@ export function BoardsJournalSwitch({ value, tone = 'light' }: { value: 'boards'
           if (on) return;
           lightImpact();
           if (k === 'journal') goToJournal();
-          else setJournalChoice('boards');
+          else {
+            setJournalChoice('boards');
+            // not folded (iPhone, iPad, an open Duo): the boards were opened by hand, so open them again by hand
+            if (!hingeFolded) setTravelBoardsOpen(true);
+          }
         }}
         accessibilityRole="tab"
         accessibilityState={{ selected: on }}
@@ -57,7 +67,23 @@ export function BoardsJournalSwitch({ value, tone = 'light' }: { value: 'boards'
 }
 
 /** a foldable folded at all (book, tent or tabletop): the switch shows */
+/** the Travel boards opened by hand (lib/flightBoard), kept up to date */
+export function useTravelBoardsOpen(): boolean {
+  const [open, setOpen] = useState(travelBoardsOpen());
+  useEffect(() => onTravelBoards(setOpen), []);
+  return open;
+}
+
+/** where the switch shows: any fold, or the Travel boards / their journal opened by hand on any device */
 export function useFoldedNow(): boolean {
+  const hinge = useHingeFolded();
+  const travel = useTravelBoardsOpen();
+  const choice = useJournalChoice();
+  return hinge || travel || (fromBoards && choice === 'journal');
+}
+
+/** a hinge that is folded (book, tent or tabletop) */
+export function useHingeFolded(): boolean {
   const fold = useFoldablePosture();
   const hg = fold.hinge;
   return Boolean(hg && !hingeIsShut(hg) && (fold.isTabletop || fold.isBook || hg.angle > 190));

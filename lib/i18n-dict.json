@@ -35605,5 +35605,18 @@
   "fa": "دیدن یک دفترچه نمونه",
   "zh-Hans": "查看示例日志",
   "ko": "여행 일지 예시 보기"
+ },
+ "Travel boards": {
+  "es": "Paneles de viaje",
+  "pt-BR": "Painéis de viagem",
+  "fr": "Tableaux de voyage",
+  "de": "Reisetafeln",
+  "it": "Pannelli di viaggio",
+  "ar": "لوحات السفر",
+  "ja": "旅のボード",
+  "id": "Papan perjalanan",
+  "fa": "تابلوهای سفر",
+  "zh-Hans": "旅行看板",
+  "ko": "여행 보드"
  }
 }

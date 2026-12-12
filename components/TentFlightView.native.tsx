@@ -10,7 +10,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { getJournalChoice, setJournalChoice, useJournalChoice } from '../lib/journalMode';
 import { t } from '../lib/i18n';
-import { BoardsJournalSwitch, SWITCH_H, SWITCH_W, useFoldedNow } from './BoardsJournalSwitch';
+import { MapRail, railLayout, type RailButton } from './MapRail';
+import { BoardsJournalSwitch, SWITCH_H, SWITCH_W, useFoldedNow, useHingeFolded, useTravelBoardsOpen } from './BoardsJournalSwitch';
 import { airlineCode } from '../lib/aircraft';
 import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
 import { airportByCode, airportTimeZone } from '../lib/airports';
@@ -22,7 +23,7 @@ import { applyLiveTimes, useLiveFlight } from '../lib/flightStatus';
 import { lightImpact } from '../lib/haptics';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import { gravityAlongHinge, useFoldablePosture, useHingeGravity, hingeIsShut } from '../lib/layout';
-import { onFlightBoard, onFlightBoardPreview, onTryBoardFeature, setFlightBoardOpen } from '../lib/flightBoard';
+import { onFlightBoard, onFlightBoardPreview, onTryBoardFeature, setFlightBoardOpen, setTravelBoardsOpen } from '../lib/flightBoard';
 import { computeStayOdds } from '../lib/scoring';
 import { useStayOdds } from '../lib/store';
 import { Text } from '../lib/TText';
@@ -486,7 +487,7 @@ export default function TentFlightView() {
 
 const FOLD_HINT_KEY = 'stayodds_fold_hint_seen_v1';
 function FoldHint() {
-  const folded = useFoldedNow();
+  const folded = useHingeFolded();
   const fold = useFoldablePosture();
   const insets = useSafeAreaInsets();
   const [show, setShow] = useState(false);
@@ -579,7 +580,9 @@ function TentFlightViewInner() {
   // folded cover screen, and no button opens them there (the expand button, previews and Try it explain the tent
   // instead). Phones without a hinge keep turning sideways and the expand button.
   const hinged = hg != null;
-  const isTabletop = hinged ? halfOpen : halfOpen || forced || sideways;
+  // the Travel boards opened by hand (Trips ⋯, Home's trip card) on any device, folded or not
+  const travel = useTravelBoardsOpen();
+  const isTabletop = travel || (hinged ? halfOpen : halfOpen || forced || sideways);
   const [tentHint, setTentHint] = useState(0);
   useEffect(() => {
     if (!tentHint) return;
@@ -632,7 +635,7 @@ function TentFlightViewInner() {
   }, []);
   const key = active ? `${active.demo ? `demo:${active.demo.stage}|` : ''}${active.leg.carrier}|${active.leg.date}` : `around|${demoHotel ? 'demo|' : ''}${new Date().toDateString()}`;
   // on a foldable that isn't in a tent, anything that asked for a board just explains how to get it
-  if (hinged && !halfOpen && (aroundTry || preview || forced)) {
+  if (hinged && !halfOpen && !travel && (aroundTry || preview || forced)) {
     if (!tentHint) setTimeout(() => {
       setTentHint(Date.now());
       setPreview(null);
@@ -640,22 +643,23 @@ function TentFlightViewInner() {
       if (forced) setFlightBoardOpen(false);
     }, 0);
   }
-  if (tentHint && !(hinged && halfOpen)) {
+  if (tentHint && !(hinged && halfOpen) && !travel) {
     return <TentHint fold={fold} win={win0} />;
   }
   if (pick === 'journal') return null;
   if (aroundTry) {
     return <TentAroundBoard demoHotel startMode={aroundTry} onAside={() => setAroundTry(null)} onHide={() => setAroundTry(null)} />;
   }
-  if ((!isTabletop && !preview) || (hidden === key && !forced && !preview)) return null;
+  if ((!isTabletop && !preview) || (hidden === key && !forced && !preview && !travel)) return null;
   if (!active) {
     return (
       <TentAroundBoard
         demoHotel={demoHotel}
-        whenEmpty={isTabletop && !forced ? <TentNextTripBoard homeZone={homeZone} onHide={() => { lightImpact(); setHidden(key); }} onAside={() => setHidden(key)} /> : null}
+        whenEmpty={isTabletop && !forced ? <TentNextTripBoard homeZone={homeZone} onHide={() => { lightImpact(); if (travel) setTravelBoardsOpen(false); else setHidden(key); }} onAside={() => setHidden(key)} /> : null}
         onPreview={lastFlightLeg ?? demoFlightLeg ? () => { lightImpact(); setPreview(previewOf((lastFlightLeg ?? demoFlightLeg)!)); } : undefined}
         onAside={() => setHidden(key)}
         onHide={() => {
+          if (travel) return setTravelBoardsOpen(false);
           if (forced) return setFlightBoardOpen(false);
           lightImpact();
           setHidden(key);
@@ -670,6 +674,7 @@ function TentFlightViewInner() {
       onAside={() => setHidden(key)}
       onHide={() => {
         if (preview) return setPreview(null);
+        if (travel) return setTravelBoardsOpen(false);
         if (forced) return setFlightBoardOpen(false);
         lightImpact();
         setHidden(key);
@@ -751,6 +756,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   // folded: the Boards | Journal switch top left, the controls under it (lib/journalMode)
   const foldedNow = useFoldedNow();
   const swOff = foldedNow ? SWITCH_H + 8 : 0;
+  const winB = useWindowDimensions();
+  const ownRow = foldedNow && winB.width < 700;
   const { leg } = active;
   const { hotels, tripCollections } = useStayOdds();
   const insets = useSafeAreaInsets();
@@ -839,6 +846,14 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const terminalAt = useMemo(() => knownTerminal ?? (to ? { lat: to.lat, lng: to.lng } : null), [knownTerminal, to]);
   const airportMap = airportPick ?? knownTerminal != null;
   const setAirportMap = (f: (v: boolean) => boolean) => setAirportPick(f(airportMap));
+  // the demo and "Preview of your last flight" show the landing too: in to the arrival terminal, then out to the airport
+  // and the hotel (Oliver 12 Dec: "I can't see the map zooming into the airport at all when we do the demo")
+  const isShow = Boolean(active.preview || active.demo);
+  useEffect(() => {
+    if (!isShow || stage !== 'landed' || airportPick !== null || !knownTerminal) return;
+    const tm = setTimeout(() => setAirportPick(false), 6500);
+    return () => clearTimeout(tm);
+  }, [isShow, stage, airportPick, knownTerminal]);
   const showAirportMap = stage === 'landed' && airportMap && terminalAt != null;
   const { deals } = useStayOdds();
   const [sheet, setSheet] = useState<PartnerTopic | null>(null);
@@ -904,7 +919,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
     // the open part of the map: under the flight pill (and the landed pills), right of the control column, above the
     // bottom band and the chip that sits on it
     const cover = {
-      top: insets.top + (stage === 'landed' || switchRow?.length ? 108 : 62),
+      top: insets.top + (stage === 'landed' || switchRow?.length ? 108 : 62) + (ownRow ? SWITCH_H + 8 : 0),
       left: insets.left + 74,
       // (the switch sits over the column's top on a fold; the column itself is no wider)
       right: insets.right + 20,
@@ -978,7 +993,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
     }
     return fit([{ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng }, ...(stay ? [{ lat: stay.lat, lng: stay.lng }] : []), ...path.filter((_, k) => k % 6 === 0)], 9, 0.5);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [from, to, stage, follow, plane?.lat, plane?.lng, planeSeg, mapSize.w, mapSize.h, stripH, chipRoom, insets.top, insets.left, insets.right, stay?.id, showAirportMap, terminalAt?.lat, terminalAt?.lng, safeKey]);
+  }, [from, to, stage, follow, plane?.lat, plane?.lng, planeSeg, mapSize.w, mapSize.h, stripH, chipRoom, insets.top, insets.left, insets.right, stay?.id, showAirportMap, terminalAt?.lat, terminalAt?.lng, safeKey, ownRow]);
   const appleRef = useRef<React.ComponentRef<typeof AppleMaps.View>>(null);
   const googleRef = useRef<React.ComponentRef<typeof GoogleMaps.View>>(null);
   // + and − on the controls nudge the framing closer or further out; a new stage starts from the automatic framing
@@ -1202,12 +1217,13 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
 
       {/* Flighty layout (Oliver 11 Dec): the map fills the screen, controls in one glass column on the right, the flight
           as a little pill at the top, and a full-width dark band at the bottom with the profile curve edge to edge */}
-      <View style={{ position: 'absolute', top: insets.top + 10, left: foldedNow ? insets.left + 20 + SWITCH_W : 0, right: foldedNow ? insets.right + 10 : 0, alignItems: 'center' }} pointerEvents="box-none">
+      {/* beside the switch on a wide screen; on a narrow one (an iPhone upright) the row under it, right of the rail */}
+      <View style={{ position: 'absolute', top: insets.top + 10 + (ownRow ? SWITCH_H + 8 : 0), left: ownRow ? insets.left + 72 : foldedNow ? insets.left + 20 + SWITCH_W : 0, right: foldedNow ? insets.right + 10 : 0, alignItems: 'center' }} pointerEvents="box-none">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(245,240,232,0.92)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
           {airline ? <Image source={airline.src} style={{ height: 16, width: Math.min(16 * airline.ratio, 100) }} resizeMode="contain" /> : <Ionicons name="airplane" size={15} color={CORAL} />}
           <Text style={{ color: '#1B1A17', fontSize: 15, fontWeight: '900' }}>{code}</Text>
           <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: status.color }} />
-          <Text style={{ color: '#1B1A17', fontSize: 14, fontWeight: '800' }}>{status.text}</Text>
+          <Text style={{ color: '#1B1A17', fontSize: 14, fontWeight: '800', flexShrink: 1 }} numberOfLines={1}>{status.text}</Text>
           {/* demo only: step the demo flight on without leaving the board (Oliver 11 Dec) */}
           {active.demo ? (
             <Pressable onPress={() => { lightImpact(); void demoNextStage(); }} hitSlop={8} accessibilityRole="button" accessibilityLabel="Next stage of the demo flight" style={{ marginLeft: 2, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#1B1A17', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
@@ -1218,7 +1234,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
         </View>
         {/* the tent's "next trip" board: switch to Around the next hotel, its taxi card or the bedside clock (12 Dec) */}
         {switchRow.length ? (
-          <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 8 }}>
             {switchRow.map((it) => (
               <Pressable key={it.k} onPress={() => { lightImpact(); it.on(); }} accessibilityRole="button" accessibilityLabel={it.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(11,10,9,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
                 <Ionicons name={it.icon} size={15} color="#FFFFFF" />
@@ -1245,23 +1261,19 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
           <BoardsJournalSwitch value="boards" />
         </View>
       ) : null}
-      <View style={{ position: 'absolute', top: insets.top + 10 + swOff, left: insets.left + 10, backgroundColor: 'rgba(245,240,232,0.92)', borderRadius: 26, paddingVertical: 6, width: 52, alignItems: 'center', gap: 2 }}>
-        <Pressable onPress={toggleSat} hitSlop={6} accessibilityRole="button" accessibilityLabel={sat ? 'Show the standard map' : 'Show the satellite map'} style={styles.ctl}>
-          <Ionicons name={sat ? 'map' : 'globe'} size={22} color="#1B1A17" />
-        </Pressable>
-        <Pressable onPress={() => { lightImpact(); setFollow((f) => !f); }} hitSlop={6} accessibilityRole="button" accessibilityLabel={follow ? 'Show the whole route' : 'Follow the plane'} style={styles.ctl}>
-          <Ionicons name={follow ? 'contract' : 'locate'} size={22} color="#1B1A17" />
-        </Pressable>
-        <Pressable onPress={() => { lightImpact(); setZoomBias((z) => Math.min(8, z + 1)); }} hitSlop={6} accessibilityRole="button" accessibilityLabel="Zoom in" style={styles.ctl}>
-          <Ionicons name="add" size={24} color="#1B1A17" />
-        </Pressable>
-        <Pressable onPress={() => { lightImpact(); setZoomBias((z) => Math.max(-6, z - 1)); }} hitSlop={6} accessibilityRole="button" accessibilityLabel="Zoom out" style={styles.ctl}>
-          <Ionicons name="remove" size={24} color="#1B1A17" />
-        </Pressable>
-        <Pressable onPress={onHide} hitSlop={6} accessibilityRole="button" accessibilityLabel="Close the flight board" style={styles.ctl}>
-          <Ionicons name="close" size={22} color="#1B1A17" />
-        </Pressable>
-      </View>
+      {/* the shared rail rule (components/MapRail): ends above the fade over the band, + and - go first when short */}
+      <MapRail
+        top={insets.top + 10 + swOff}
+        left={insets.left + 10}
+        bottom={win.height - (stripH || win.height * 0.3) - 110 - 40}
+        buttons={[
+          { k: 'sat', icon: sat ? 'map' : 'globe', label: sat ? 'Show the standard map' : 'Show the satellite map', onPress: toggleSat },
+          { k: 'follow', icon: follow ? 'contract' : 'locate', label: follow ? 'Show the whole route' : 'Follow the plane', onPress: () => setFollow((f) => !f) },
+          { k: 'in', icon: 'add', size: 24, label: 'Zoom in', optional: true, onPress: () => setZoomBias((z) => Math.min(8, z + 1)) },
+          { k: 'out', icon: 'remove', size: 24, label: 'Zoom out', optional: true, onPress: () => setZoomBias((z) => Math.max(-6, z - 1)) },
+          { k: 'close', icon: 'close', label: 'Close the flight board', onPress: onHide },
+        ]}
+      />
 
       {/* the band, as Flighty: a fade from the map into black, the curve edge to edge, the airport codes inside its ends
           with their times just under, the time left in the middle, and three facts along the bottom */}
@@ -1406,6 +1418,25 @@ const styles = StyleSheet.create({
  * screen shows where you are on the map, with the places around you pinned and as photo cards to tap for directions.
  * Nothing shows when you're not near a trip hotel.
  */
+/** The town itself out ("Reykjavík · Capital and most populous city of Iceland"), one card per building ("Althing" and
+ *  "Alþingishúsið", 30 m apart), drawings and logos out (a line drawing of the Althing on card 3), nearest first. */
+function cleanPlaces(list: AroundPlace[], stay: { location?: string | null; country?: string | null }): AroundPlace[] {
+  const norm = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/gi, '').toLowerCase();
+  const town = norm(String(stay.location || '').split(',').pop() || '');
+  const towns = new Set([town, ...String(stay.location || '').split(',').map((x) => norm(x)), norm(String(stay.country || ''))].filter((x) => x.length > 2));
+  const TOWNY = /\b(capital|most populous|largest city|city (in|of)|town (in|of)|village (in|of)|municipality|country in|district (in|of)|neighbou?rhood (in|of)|region (in|of)|suburb|county (in|of))\b/i;
+  const DRAWING = /\.svg|drawing|diagram|logo|coat_of_arms|flag_of|_map|plan\.|locator|seal_of/i;
+  const out: AroundPlace[] = [];
+  for (const p of [...list].sort((a, b) => a.km - b.km)) {
+    if (towns.has(norm(p.name)) || TOWNY.test(`${p.about ?? ''}`)) continue;
+    if (DRAWING.test(decodeURIComponent(String(p.photo || '')))) continue;
+    const n = norm(p.name);
+    const dup = out.some((q) => distKm({ lat: q.lat, lng: q.lng }, { lat: p.lat, lng: p.lng }) < 0.08 || (n.length > 4 && (norm(q.name).includes(n) || n.includes(norm(q.name)))));
+    if (!dup) out.push(p);
+  }
+  return out;
+}
+
 /** "Buddhist temple in Bangkok, Thailand" → "Buddhist temple" (the board already says where you are) */
 function shortAbout(about?: string | null): string {
   const a = (about || '').trim();
@@ -1432,12 +1463,13 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
   const [mapSize, setMapSize] = useState({ w: 0, h: 0 });
   const [bandH, setBandH] = useState(0);
   // the map controls column's height, so the actions column below it knows where it starts
-  const [ctlH, setCtlH] = useState(0);
+
   const [sat, toggleSat] = useMapType();
   // folded: the Boards | Journal switch top left, the controls under it (lib/journalMode)
   const foldedNow = useFoldedNow();
   const swOff = foldedNow ? SWITCH_H + 8 : 0;
-  const [data, setData] = useState<{ here: { lat: number; lng: number }; stay: Hotel; list: AroundPlace[]; food: OsmPlace[]; wx: AroundWeather | null } | null>(null);
+  const ownRow = foldedNow && win.width < 700;
+  const [data, setData] = useState<{ here: { lat: number; lng: number }; stay: Hotel; list: AroundPlace[]; food: OsmPlace[]; wx: AroundWeather | null; away?: boolean } | null>(null);
   // looked and found nothing (not near a trip hotel, or no places there): show `whenEmpty` instead of a blank screen
   const [empty, setEmpty] = useState(false);
   const tripKey = tripCollections.map((t) => t.id + t.hotelIds.join(',')).join('|');
@@ -1447,9 +1479,8 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
   // hidden under the panel). Declared after the hold above, so it runs once the inset is held.
   // bandH is the solid black part; its fade rises FADE_RISE above it. Apple's logo and Legal go above the whole fade, on
   // the clear map (Oliver's Duo 12 Dec: "Maps" and Legal sat in the fade, half hidden by the taxi button)
-  // ...and never beside the control column (Oliver's Duo 12 Dec: Maps logo and Legal under the column's buttons)
-  const ctlBottom = insets.top + 10 + swOff + ctlH;
-  const legalInset = bandH ? Math.round(Math.max(0, Math.min(bandH + FADE_RISE, (mapSize.h || win.height) - ctlBottom - 40))) : 0;
+  // ...and never beside the control rail: the rail (components/MapRail) ends 40 pt above the fade, leaving the logo its row
+  const legalInset = bandH ? Math.round(bandH + FADE_RISE) : 0;
   useEffect(() => {
     if (data && legalInset) setHeldMapInset(legalInset);
   }, [data, legalInset]);
@@ -1482,9 +1513,10 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
         const more = (await placesAround(hotelPt, 10).catch(() => [] as AroundPlace[])).filter((p) => !isLodging(p, ourNames) && !wiki.some((q) => q.name === p.name));
         wiki = [...wiki, ...more];
       }
-      // distances from where you are, nearest first
-      wiki = wiki.map((p) => ({ ...p, km: distKm(w.here, { lat: p.lat, lng: p.lng }) })).sort((a, b) => a.km - b.km).slice(0, 10);
-      if (on) setData(wiki.length ? { here: w.here, stay: w.stay, list: wiki, food: [], wx: wxNow } : null);
+      // distances from where the board is about: you when you're by the hotel, else the hotel (Oliver's Duo 12 Dec:
+      // "13 mi" on every card, 13 mi out of Reykjavík); never the town itself, one card per building, real photos only
+      wiki = cleanPlaces(wiki.map((p) => ({ ...p, km: distKm(centre, { lat: p.lat, lng: p.lng }) })), w.stay).slice(0, 10);
+      if (on) setData(wiki.length ? { here: centre, stay: w.stay, list: wiki, food: [], wx: wxNow, away: centre === hotelPt } : null);
       const osm = await osmAround(centre);
       if (on && !wiki.length && !osm.length) setEmpty(true);
       if (!on || !osm.length) return;
@@ -1492,8 +1524,8 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
       const osmSights: AroundPlace[] = osm
         .filter((p) => (p.kind === 'sight' || p.kind === 'nature') && p.photo && !names.has(p.name.toLowerCase()) && !isLodging(p, ourNames))
         .slice(0, 8)
-        .map((p) => ({ id: p.id, name: p.name, about: p.detail, photo: p.photo!, lat: p.lat, lng: p.lng, km: distKm(w.here, { lat: p.lat, lng: p.lng }), url: '' }));
-      const list = [...wiki, ...osmSights].sort((a, b) => a.km - b.km).slice(0, 12);
+        .map((p) => ({ id: p.id, name: p.name, about: p.detail, photo: p.photo!, lat: p.lat, lng: p.lng, km: distKm(centre, { lat: p.lat, lng: p.lng }), url: '' }));
+      const list = cleanPlaces([...wiki, ...osmSights], w.stay).slice(0, 12);
       // food and drink: open ones first, then nearest
       const food = osm
         .filter((p) => p.kind === 'food' || p.kind === 'cafe' || p.kind === 'drink')
@@ -1501,7 +1533,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
         .slice(0, 10);
       if (list.length || food.length) {
         setEmpty(false);
-        setData({ here: w.here, stay: w.stay, list, food, wx: wxNow });
+        setData({ here: centre, stay: w.stay, list, food, wx: wxNow, away: centre === hotelPt });
       } else if (!wiki.length) setEmpty(true);
     })().catch(() => {
       if (on) setEmpty(true);
@@ -1541,6 +1573,12 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
   const pts = [...(distKm(here, { lat: stay.lat, lng: stay.lng }) > 3 ? [] : [here]), { lat: stay.lat, lng: stay.lng }, ...near];
   const W = mapSize.w || win.width;
   const Hm = mapSize.h || win.height;
+  const aroundRail: RailButton[] = [
+    { k: 'sat', icon: sat ? 'map' : 'globe', label: sat ? 'Show the standard map' : 'Show the satellite map', onPress: toggleSat },
+    { k: 'nav', icon: 'navigate', label: 'Directions to your hotel', onPress: () => directionsToHotel(stay) },
+    { k: 'close', icon: 'close', label: 'Close for today', onPress: onHide },
+  ];
+  const ctlH = railLayout(aroundRail, insets.top + 10 + swOff, Hm - (bandH ? bandH + FADE_RISE : Hm * 0.4) - 40).height;
   const actions = [
     { k: 'taxi', icon: 'car', label: 'Taxi card', on: () => setTaxi(true) },
     { k: 'tours', icon: 'ticket', label: 'Tours', on: () => setSheet('tours') },
@@ -1553,7 +1591,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
   const actionsRoom = Math.max(0, Hm - legalInset - 34 - actionsTop);
   const need = (h: number) => actions.length * h + (actions.length - 1) * ACT_GAP;
   // no room down the side for even two (a short tent): the actions go in the band as pills instead of vanishing
-  const actionsMode: 'labelled' | 'icons' | 'scroll' | 'band' = need(ACT_H) <= actionsRoom ? 'labelled' : need(ACT_ICON) <= actionsRoom ? 'icons' : actionsRoom >= 2 * ACT_ICON + ACT_GAP ? 'scroll' : 'band';
+  const actionsMode: 'labelled' | 'icons' | 'scroll' | 'band' = foldedNow ? 'band' : need(ACT_H) <= actionsRoom ? 'labelled' : need(ACT_ICON) <= actionsRoom ? 'icons' : actionsRoom >= 2 * ACT_ICON + ACT_GAP ? 'scroll' : 'band';
   const aroundBox = { minLat: Math.min(...pts.map((p) => p.lat)), maxLat: Math.max(...pts.map((p) => p.lat)), minLng: Math.min(...pts.map((p) => p.lng)), maxLng: Math.max(...pts.map((p) => p.lng)) };
   const aroundCover = { top: insets.top + 74 + (foldedNow ? 0 : 0), left: insets.left + (actionsMode === 'labelled' ? ACT_W + 22 : 74), right: insets.right + 20, bottom: Math.min(Hm * 0.7, (bandH ? bandH + FADE_RISE : Hm * 0.35) + 34) };
   // Apple's map fits inside its safe area (the Duo's clock column), Google's uses the whole view
@@ -1582,10 +1620,9 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
     });
   })();
   const fromHotelKm = distKm(here, { lat: stay.lat, lng: stay.lng });
+  // (more than 3 km away, here is the hotel itself and the board is about the hotel's area)
+  const atHotelArea = !data.away;
   const wide = win.width > win.height;
-  // (also when the place name is long: "Around you in Chao P…" on the Duo in tent mode, final QA 12 Dec; the title is
-  // ~12 pt a character at 22 pt, the phrases pill and weather ~430 pt)
-  const titleOwnLine = win.width - insets.left - insets.right < 640 || `Around you in ${stay.location || 'town'}`.length * 12.5 + 430 > win.width - insets.left - insets.right - 36;
   // the place cards share the whole width when they fit (iPad landscape: five small cards filled only the left half)
   const placeW = (() => {
     const base = wide ? 150 : 128;
@@ -1595,7 +1632,9 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
     // one or two places: bigger cards across the band instead of one small card and empty black
     return share > base ? Math.min(n <= 2 ? 380 : 300, share) : base;
   })();
-  const placeH = Math.round(Math.max(wide ? 92 : 100, Math.min(150, placeW * 0.6)));
+  const padX = Math.max(18, insets.left + 14);
+  // a short screen (the Duo's tent is ~460 pt a half) keeps the cards low so the map gets well over half
+  const placeH = Math.round(Math.max(wide ? 92 : 100, Math.min(Hm < 1000 && wide ? 104 : 150, placeW * 0.6)));
   return (
     <View style={StyleSheet.absoluteFill}>
       <View
@@ -1636,7 +1675,8 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
       </View>
       {/* same Flighty style as the flight board (Oliver 11 Dec): map full screen, hotel pill at the top, glass controls
           on the right, a black fade band at the bottom with the hotel line and small place cards */}
-      <View style={{ position: 'absolute', top: insets.top + 10, left: foldedNow ? insets.left + 20 + SWITCH_W : 0, right: foldedNow ? insets.right + 10 : 0, alignItems: 'center' }} pointerEvents="box-none">
+      {/* beside the switch on a wide screen; on a narrow one (an iPhone upright) the row under it, right of the rail */}
+      <View style={{ position: 'absolute', top: insets.top + 10 + (ownRow ? SWITCH_H + 8 : 0), left: ownRow ? insets.left + 72 : foldedNow ? insets.left + 20 + SWITCH_W : 0, right: foldedNow ? insets.right + 10 : 0, alignItems: 'center' }} pointerEvents="box-none">
         <Pressable onPress={() => openHotelPage(stay.id, onAside)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(245,240,232,0.92)', borderRadius: 999, paddingLeft: 5, paddingRight: 12, paddingVertical: 5 }}>
           {/* the hotel once: its logo, name and score in this one plate (the map's logo pin under it repeated it, Oliver 12 Dec) */}
           {stay.brand ? (
@@ -1654,20 +1694,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
           <BoardsJournalSwitch value="boards" />
         </View>
       ) : null}
-      <View
-        style={{ position: 'absolute', top: insets.top + 10 + swOff, left: insets.left + 10, backgroundColor: 'rgba(245,240,232,0.92)', borderRadius: 26, paddingVertical: 6, width: 52, alignItems: 'center', gap: 2 }}
-        onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setCtlH((v) => (Math.abs(v - h) < 2 ? v : h)); }}
-      >
-        <Pressable onPress={toggleSat} hitSlop={6} accessibilityRole="button" accessibilityLabel={sat ? 'Show the standard map' : 'Show the satellite map'} style={styles.ctl}>
-          <Ionicons name={sat ? 'map' : 'globe'} size={22} color="#1B1A17" />
-        </Pressable>
-        <Pressable onPress={() => { lightImpact(); directionsToHotel(stay); }} hitSlop={6} accessibilityRole="button" accessibilityLabel="Directions to your hotel" style={styles.ctl}>
-          <Ionicons name="navigate" size={22} color="#1B1A17" />
-        </Pressable>
-        <Pressable onPress={onHide} hitSlop={6} accessibilityRole="button" accessibilityLabel="Close for today" style={styles.ctl}>
-          <Ionicons name="close" size={22} color="#1B1A17" />
-        </Pressable>
-      </View>
+      <MapRail top={insets.top + 10 + swOff} left={insets.left + 10} bottom={Hm - (bandH ? bandH + FADE_RISE : Hm * 0.4) - 40} buttons={aroundRail} />
       {/* the board's actions down the left side again, big and labelled (Oliver 11 Dec: "a bit bigger ... I liked how it
           was down the side before, but then it overlapped"). The column is sized from the measured room between the
           map controls and the top of the bottom band, so it can never go under the band: labelled buttons when they
@@ -1695,7 +1722,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
         </View>
       ) : null}
       <View
-        style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 40, paddingBottom: insets.bottom + 10 }}
+        style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 40, paddingBottom: insets.bottom + 8 }}
         onLayout={(e) => {
           const h = Math.round(e.nativeEvent.layout.height) - 40;
           setBandH((v) => (Math.abs(v - h) < 4 ? v : h));
@@ -1705,13 +1732,13 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
           <Fade height={100} />
         </View>
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 40, bottom: 0, backgroundColor: 'rgb(5,5,6)' }} />
-        {/* on a narrow screen the title gets its own line, the phrases and weather go under it (Oliver 11 Dec, iPhone:
-            the title had shrunk to "A…") */}
-        <View style={{ flexDirection: 'row', flexWrap: titleOwnLine ? 'wrap' : 'nowrap', alignItems: 'center', paddingHorizontal: Math.max(18, insets.left + 14), marginBottom: 10, columnGap: 12, rowGap: 8 }}>
-          <Text style={[{ color: '#FFFFFF', fontSize: 22, fontWeight: '800' }, titleOwnLine ? { width: '100%' } : { flex: 1 }]} numberOfLines={titleOwnLine ? 2 : 1}>
-            {`Around you in ${stay.location || 'town'}`}
-            <Text style={{ color: SUB, fontSize: 14, fontWeight: '600' }}>{fromHotelKm < 0.05 ? '  ·  At your hotel' : `  ·  ${fmtKm(fromHotelKm)} from your hotel`}</Text>
-          </Text>
+        {/* compact, so the map keeps most of the tent (Oliver 12 Dec: "the bottom panel takes too much of the screen"):
+            the title on one line, then ONE sideways row of chips (phrases, weather, the board's actions), then the cards */}
+        <Text style={{ color: '#FFFFFF', fontSize: 21, fontWeight: '800', paddingHorizontal: padX, marginBottom: 8 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+          {atHotelArea ? `Around you in ${stay.location || 'town'}` : `Around your hotel in ${stay.location || 'town'}`}
+          {atHotelArea ? <Text style={{ color: SUB, fontSize: 14, fontWeight: '600' }}>{fromHotelKm < 0.05 ? '  ·  At your hotel' : `  ·  ${fmtKm(fromHotelKm)} from your hotel`}</Text> : null}
+        </Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 10 }} contentContainerStyle={{ alignItems: 'center', gap: 10, paddingHorizontal: padX }}>
           {phrasesLang(stay.country) ? <PhrasesPill lang={phrasesLang(stay.country)!} onPress={() => setPhrases(true)} /> : null}
           {wx ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -1734,8 +1761,8 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
                 </Pressable>
               ))
             : null}
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: Math.max(18, insets.left + 14) }}>
+        </ScrollView>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: padX }}>
           {list.map((p, i) => (
             <Pressable key={p.id} onPress={() => { lightImpact(); directionsToPlace(p); }} accessibilityRole="button" accessibilityLabel={`${p.name}, ${fmtKm(p.km)}. Directions`} style={{ width: placeW, height: placeH, borderRadius: 14, overflow: 'hidden', backgroundColor: '#2A221D' }}>
               <ExpoImage source={{ uri: p.photo }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
@@ -1754,14 +1781,14 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
           ))}
         </ScrollView>
         {food.length ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }} contentContainerStyle={{ gap: 8, paddingHorizontal: Math.max(18, insets.left + 14) }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: padX }}>
             {food.map((p) => (
               <Pressable
                 key={p.id}
                 onPress={() => { lightImpact(); directionsToPlace(p); }}
                 accessibilityRole="button"
                 accessibilityLabel={`${p.name}, ${p.detail ?? ''}, ${fmtKm(p.km)}${p.openNow ? ', open now' : ''}. Directions`}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, maxWidth: 260 }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 12, paddingHorizontal: 11, paddingVertical: 6, maxWidth: 260 }}
               >
                 <Ionicons name={p.kind === 'cafe' ? 'cafe' : p.kind === 'drink' ? 'wine' : 'restaurant'} size={16} color={CORAL_SOFT} />
                 <View style={{ minWidth: 0, flexShrink: 1 }}>

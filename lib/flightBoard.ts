@@ -41,3 +41,24 @@ export function onTryBoardFeature(l: TryListener): () => void {
     tryListeners.delete(l);
   };
 }
+
+/** "Travel boards" (Oliver 12 Dec: what does a normal iPhone or an iPad get?): the boards for the current trip opened by
+ *  hand on any device, from Trips ⋯ or Home's trip card, with the Boards | Journal switch and a close X. They stay open
+ *  (turning the device lays them out again) until closed; turning the device alone never opens them. */
+type BoardsListener = (open: boolean) => void;
+const boardsListeners = new Set<BoardsListener>();
+let boardsOpen = false;
+export function setTravelBoardsOpen(open: boolean) {
+  if (boardsOpen === open) return;
+  boardsOpen = open;
+  boardsListeners.forEach((l) => l(open));
+}
+export function travelBoardsOpen() {
+  return boardsOpen;
+}
+export function onTravelBoards(l: BoardsListener): () => void {
+  boardsListeners.add(l);
+  return () => {
+    boardsListeners.delete(l);
+  };
+}

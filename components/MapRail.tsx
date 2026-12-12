@@ -1,0 +1,64 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Pressable, View } from 'react-native';
+
+import { lightImpact } from '../lib/haptics';
+
+/**
+ * The map controls down the left of every board (map style, locate, +, -, close), one size and one rule everywhere
+ * (Oliver's Duo 12 Dec: the X and the + and - ran down into the fade, half hidden, on the flight board and the Around
+ * board). The rail never goes below `bottom` (the top of the fade, the chips or the panel):
+ *   1. all the buttons in a column when they fit;
+ *   2. else the + and - go first (pinch still zooms);
+ *   3. else the rest in a row, which is always short enough.
+ * Buttons are never squeezed or clipped.
+ */
+export const RAIL_BTN = 44;
+export const RAIL_W = 52;
+const PAD = 6;
+const GAP = 2;
+
+export type RailButton = { k: string; icon: string; label: string; onPress: () => void; size?: number; /** dropped first when there's no room (zoom) */ optional?: boolean };
+
+/** how tall the rail will be, and what it shows, for a column starting at `top` that must end above `bottom` */
+export function railLayout(buttons: RailButton[], top: number, bottom: number): { shown: RailButton[]; row: boolean; height: number } {
+  const colH = (n: number) => PAD * 2 + n * RAIL_BTN + Math.max(0, n - 1) * GAP;
+  const room = bottom - top;
+  if (colH(buttons.length) <= room) return { shown: buttons, row: false, height: colH(buttons.length) };
+  const must = buttons.filter((b) => !b.optional);
+  if (colH(must.length) <= room) return { shown: must, row: false, height: colH(must.length) };
+  return { shown: must, row: true, height: RAIL_BTN + PAD * 2 };
+}
+
+export function MapRail({ buttons, top, left, bottom }: { buttons: RailButton[]; top: number; left: number; bottom: number }) {
+  const { shown, row } = railLayout(buttons, top, bottom);
+  return (
+    <View
+      style={{
+        position: 'absolute',
+        top,
+        left,
+        backgroundColor: 'rgba(245,240,232,0.92)',
+        borderRadius: 26,
+        alignItems: 'center',
+        gap: GAP,
+        ...(row ? { flexDirection: 'row', paddingHorizontal: PAD, height: RAIL_BTN + PAD * 2 } : { paddingVertical: PAD, width: RAIL_W }),
+      }}
+    >
+      {shown.map((b) => (
+        <Pressable
+          key={b.k}
+          onPress={() => {
+            lightImpact();
+            b.onPress();
+          }}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel={b.label}
+          style={{ width: RAIL_BTN, height: RAIL_BTN, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Ionicons name={b.icon as never} size={b.size ?? 22} color="#1B1A17" />
+        </Pressable>
+      ))}
+    </View>
+  );
+}

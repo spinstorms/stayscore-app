@@ -22,6 +22,7 @@ import { applyLiveTimes, useLiveFlight } from '../lib/flightStatus';
 import { FlightShareCardModal } from './FlightShareCardModal';
 import { Tiles } from './FlipClock';
 import { NearbyTopCard } from './NearbyTopCard';
+import { TravelBoardsButton } from './TravelBoardsButton';
 import { BrandPlate } from './BrandPlate';
 import { SotdPhotoTile, TripPhotoTile, untilLabel, useHomeTrip } from './ScoreOfTheDay';
 import { TripRouteMap } from './TripRouteMap';
@@ -716,7 +717,20 @@ export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpen
  * as label-over-value, then the trip and its score. Without a flight it is a big photo of the trip with its score,
  * like Score of the Day above it. Tapping opens the trip planner.
  */
-export function TripBox({ hotels, trips, onOpen, compact = false }: { hotels: Hotel[]; trips: TripCollection[]; onOpen: () => void; compact?: boolean }) {
+/** Home's trip card, with "Travel boards" above it while the trip is under way (any device: the boards were only on a fold) */
+export function TripBox(props: { hotels: Hotel[]; trips: TripCollection[]; onOpen: () => void; compact?: boolean }) {
+  const next = useNextFlight(props.trips);
+  const home = useHomeTrip(props.hotels, props.trips, 0);
+  const tripId = (next ? props.trips.find((tr) => tr.id === next.tripId)?.id : undefined) ?? home.trip?.id;
+  return (
+    <>
+      <TravelBoardsButton tripId={tripId} />
+      <TripBoxCard {...props} />
+    </>
+  );
+}
+
+function TripBoxCard({ hotels, trips, onOpen, compact = false }: { hotels: Hotel[]; trips: TripCollection[]; onOpen: () => void; compact?: boolean }) {
   const next = useNextFlight(trips);
   const skipIdx = 0;
   const home = useHomeTrip(hotels, trips, skipIdx);

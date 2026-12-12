@@ -74,6 +74,7 @@ import { HOME_ZONES, homeZoneLabel, legTimes, legTimesLine, setHomeTimeZone, use
 import { DateRangePicker } from './DateRangePicker';
 import { FeatureTip } from './FeatureTip';
 import { SHOWCASE_ID, withShowcaseDemo } from '../lib/demoTrip';
+import { openTravelBoards } from './TravelBoardsButton';
 import { DemoControls } from './DemoControls';
 import { autoLiveEnabled } from '../lib/liveSettings';
 import { AircraftBadge } from './AircraftBadge';
@@ -3422,6 +3423,18 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>{t('Trip journal')}</Text>
               </Pressable>
             ) : null}
+            <Pressable
+              // the boards (flight, Around, taxi card, bedside clock) on any device, not only a folded Duo (12 Dec)
+              onPress={() => {
+                setActionsMenuOpen(false);
+                openTravelBoards();
+              }}
+              style={[styles.secondaryCta, { justifyContent: 'flex-start', paddingVertical: 13, backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
+              accessibilityRole="button"
+            >
+              <Ionicons name="grid-outline" size={16} color={sc.orange} />
+              <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>{t('Travel boards')}</Text>
+            </Pressable>
             {activeTrip && activeTrip.id !== SHOWCASE_ID ? (
               // the example trip's journal from any trip, plans shown, never copied (Oliver 12 Dec: "There's no demo journey")
               <Pressable

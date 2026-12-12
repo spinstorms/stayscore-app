@@ -12,7 +12,7 @@ import { playChime } from '../lib/sounds';
 import { tomorrowWeather, weatherWords, type Tomorrow } from '../lib/travelExtras';
 import { getLanguage, t } from '../lib/i18n';
 import { Text } from '../lib/TText';
-import { BoardsJournalSwitch } from './BoardsJournalSwitch';
+import { BoardsJournalSwitch, SWITCH_H } from './BoardsJournalSwitch';
 import type { Hotel } from '../lib/types';
 import { BrandPlate } from './BrandPlate';
 import { Image } from './SafeImage';
@@ -75,11 +75,14 @@ function ClockFace({ hotel, zone, checkoutTomorrow, onClose, modeSwitch }: { hot
   try {
     day = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: zone }).format(now);
   } catch {}
-  const clockSize = Math.min(win.width * 0.3, (win.height - insets.top - insets.bottom) * 0.4);
+  // the close button and the Boards | Journal switch have their own row at the top; the clock and everything under it
+  // start below that row (Oliver's Duo 12 Dec: the switch sat on the giant digits)
+  const topRow = 14 + Math.max(44, modeSwitch ? SWITCH_H : 44) + 10;
+  const clockSize = Math.min(win.width * 0.3, (win.height - insets.top - topRow - insets.bottom) * 0.36);
   const w = weatherWords(tm?.code ?? null);
 
   return (
-    <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Close the bedside clock')} style={[StyleSheet.absoluteFill, { backgroundColor: '#000000', zIndex: 50, alignItems: 'center', justifyContent: 'center', paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+    <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Close the bedside clock')} style={[StyleSheet.absoluteFill, { backgroundColor: '#000000', zIndex: 50, alignItems: 'center', justifyContent: 'center', paddingTop: insets.top + topRow, paddingBottom: insets.bottom }]}>
       {/* a night clock: no status bar (it was dark-on-black with only a green battery showing; QA 12 Dec 2026, iPad);
           hidden by BedsideClock once its modal is up */}
       {/* a close mark you can see, dim like the rest (tapping anywhere still closes; QA 11 Dec, iPhone 17 Pro Max) */}
