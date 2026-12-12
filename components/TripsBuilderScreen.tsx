@@ -99,6 +99,7 @@ import { dkTone } from '../lib/appearance';
 import { privateRef, privateText, usePrivacyFold } from '../lib/privacyFold';
 import { Private } from './Private';
 import { TripBookView } from './TripBookView';
+import { journalWanted, setJournalChoice, useJournalChoice } from '../lib/journalMode';
 
 const TRIP_META_STORAGE_KEY = 'stayodds_trip_plan_meta_v2';
 const TRIP_CURRENCY_STORAGE_KEY = 'stayodds_trip_currency_v1';
@@ -616,13 +617,19 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   // the trip line, Next up, the first stops and Fly My Trip; the rest scrolls, and the map gets the room
   const compactCard = winH < 520 || (winW < 520 && winH < 760);
 
-  const { isTabletop, isBook, foldGap } = useFoldablePosture();
+  const { isTabletop, isBook, foldGap, hingeAxis } = useFoldablePosture();
+  // the journal: picked from a tent board or ⋯ (any device), or held like a book where gravity can tell (lib/journalMode)
+  const journalPick = useJournalChoice();
+  const journalOn = journalWanted(journalPick, isBook, hingeAxis != null);
   // book posture (foldable held open like a book): the trip journal, one day across two pages (TripBookView).
   // "Full trip" on it goes back to this planner until the phone is folded again.
   const [bookOff, setBookOff] = useState(false);
   useEffect(() => {
     if (!isBook) setBookOff(false);
   }, [isBook]);
+  useEffect(() => {
+    if (journalPick === 'journal') setBookOff(false);
+  }, [journalPick]);
   // Half-folded (tent or laptop pose): just the map with score-only pins. One tap on the chip brings the details back.
   const [glanceOff, setGlanceOff] = useState(false);
   useEffect(() => {
@@ -863,7 +870,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     () => orderedStopHotels.slice(0, -1).map((h, i) => activeMeta.legsByPair[legPairKey(h.id, orderedStopHotels[i + 1].id)]),
     [orderedStopHotels, activeMeta.legsByPair]
   );
-  const bookJournal = isBook && !bookOff && !embedded && Boolean(activeTrip) && schedule.length > 0;
+  const bookJournal = journalOn && !bookOff && !embedded && Boolean(activeTrip) && schedule.length > 0;
 
   // N10c: remember this trip's stays so the app can show "Night 1 of 3" on the Lock Screen while you're there
   useEffect(() => {
@@ -2321,7 +2328,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           legsBetween={legsBetween}
           journeys={tripJourneys}
           onOpenHotel={(h) => router.push({ pathname: '/hotel/[id]', params: { id: baseHotelId(h.id) } })}
-          onClose={() => setBookOff(true)}
+          onClose={() => {
+            setBookOff(true);
+            if (journalPick === 'journal') setJournalChoice(null);
+          }}
         />
       </View>
     );
@@ -3377,6 +3387,21 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             >
               <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>{t('Rename trip · All my trips · New trip')}</Text>
             </Pressable>
+
+            {schedule.length ? (
+              // the day-by-day journal on any device, not only a Duo folded like a book (12 Dec)
+              <Pressable
+                onPress={() => {
+                  setActionsMenuOpen(false);
+                  setJournalChoice('journal');
+                }}
+                style={[styles.secondaryCta, { justifyContent: 'flex-start', paddingVertical: 13, backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
+                accessibilityRole="button"
+              >
+                <Ionicons name="book-outline" size={16} color={sc.orange} />
+                <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>{t('Trip journal')}</Text>
+              </Pressable>
+            ) : null}
 
             {recapData ? (
               <Pressable

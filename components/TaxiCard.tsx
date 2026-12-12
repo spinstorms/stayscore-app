@@ -56,7 +56,7 @@ function fitWords(text: string, width: number, height: number, maxSize: number, 
  * You see the English underneath. The local name and street come from the website's per-hotel table, else
  * OpenStreetMap once per hotel, then it works offline. "Please take me to" is hand-written for every language.
  */
-export function TaxiCard({ hotel, onClose }: { hotel: Hotel; onClose: () => void }) {
+export function TaxiCard({ hotel, onClose, onJournal }: { hotel: Hotel; onClose: () => void; /** tent boards: go to the Trip journal */ onJournal?: () => void }) {
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
   const [local, setLocal] = useState<LocalName | null | undefined>(undefined);
@@ -183,6 +183,18 @@ export function TaxiCard({ hotel, onClose }: { hotel: Hotel; onClose: () => void
       >
         <Ionicons name="close" size={24} color="#1B1A17" />
       </Pressable>
+      {onJournal ? (
+        <Pressable
+          onPress={onJournal}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t('Trip journal')}
+          style={{ position: 'absolute', top: insets.top + 66, left: insets.left + 10, flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: '#F1ECE4' }}
+        >
+          <Ionicons name="book" size={18} color="#1B1A17" />
+          <Text style={{ color: '#1B1A17', fontSize: 14, fontWeight: '800' }}>{t('Trip journal')}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }

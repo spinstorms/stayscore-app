@@ -27,7 +27,7 @@ const DIM = 'rgba(255,176,102,0.55)';
  * Deliberately dark and amber so it doesn't light up the room. From build 1.3.4 it can also set a wake-up alarm
  * (AlarmKit on iOS 26+, the Clock app on Android); the button hides where the phone can't.
  */
-export function BedsideClock(props: { hotel: Hotel; zone: string; checkoutTomorrow?: string | null; onClose: () => void }) {
+export function BedsideClock(props: { hotel: Hotel; zone: string; checkoutTomorrow?: string | null; onClose: () => void; /** tent boards: go to the Trip journal */ onJournal?: () => void }) {
   // QA 12 Dec 2026 (iPhone Duo, tent mode): the battery and clock still showed. With view-controller-based status bar
   // appearance (Info.plist), iOS asks the native screen under the board, which never hears <StatusBar hidden>. React
   // Native's own Modal does follow it, but only for a change made after the modal is up, so the clock opens in a
@@ -50,7 +50,7 @@ export function BedsideClock(props: { hotel: Hotel; zone: string; checkoutTomorr
   );
 }
 
-function ClockFace({ hotel, zone, checkoutTomorrow, onClose }: { hotel: Hotel; zone: string; checkoutTomorrow?: string | null; onClose: () => void }) {
+function ClockFace({ hotel, zone, checkoutTomorrow, onClose, onJournal }: { hotel: Hotel; zone: string; checkoutTomorrow?: string | null; onClose: () => void; onJournal?: () => void }) {
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
   const [now, setNow] = useState(new Date());
@@ -91,6 +91,18 @@ function ClockFace({ hotel, zone, checkoutTomorrow, onClose }: { hotel: Hotel; z
       >
         <Ionicons name="close" size={22} color={WARM} style={{ opacity: 0.7 }} />
       </Pressable>
+      {onJournal ? (
+        <Pressable
+          onPress={onJournal}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t('Trip journal')}
+          style={{ position: 'absolute', top: insets.top + 66, left: insets.left + 16, flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(232,160,90,0.35)' }}
+        >
+          <Ionicons name="book" size={17} color={WARM} style={{ opacity: 0.8 }} />
+          <Text style={{ color: WARM, fontSize: 14, fontWeight: '700', opacity: 0.85 }}>{t('Trip journal')}</Text>
+        </Pressable>
+      ) : null}
       <Text style={{ color: WARM, fontSize: clockSize, fontWeight: '200', fontVariant: ['tabular-nums'], letterSpacing: -2, opacity: 0.9 }} numberOfLines={1} adjustsFontSizeToFit>
         {time}
       </Text>

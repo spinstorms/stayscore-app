@@ -8,6 +8,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import { getJournalChoice, setJournalChoice, useJournalChoice } from '../lib/journalMode';
+import { t } from '../lib/i18n';
 import { airlineCode } from '../lib/aircraft';
 import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
 import { airportByCode, airportTimeZone } from '../lib/airports';
@@ -63,6 +65,17 @@ const HIDDEN_KEY = 'stayodds_tent_flight_hidden_v1';
 const MAPTYPE_KEY = 'stayodds_tent_maptype_v1';
 
 /** Standard or Satellite, remembered (Apple HIG Maps: let people choose the map type with a control on the map). */
+/** A board's "Trip journal" button: the boards step aside and the Trips page shows the journal (lib/journalMode). */
+function openJournal() {
+  lightImpact();
+  setJournalChoice('journal');
+  try {
+    router.navigate('/my-trips' as never);
+  } catch {
+    // the Trips tab shows it next time
+  }
+}
+
 function useMapType(): [boolean, () => void] {
   const [sat, setSat] = useState(true);
   useEffect(() => {
@@ -485,11 +498,21 @@ export default function TentFlightView() {
   // (a build before 1.3.9, or the first moment) any fold opens the boards again, as on 11 Dec when it worked for him; the
   // journal is still on the trip page under the board's ✕. The simulator has no motion sensor and keeps the window rule.
   const noGravity = fold.gravitySource === 'none' || fold.gravitySource === 'pending' || (fold.gravitySource === 'reading' && !fold.hingeAxis);
-  const halfOpen = Boolean(
-    hg &&
-      !hingeIsShut(hg) &&
-      (fold.isTabletop || (noGravity && (fold.isBook || hg.angle > 190)))
-  );
+  // any fold at all (book, tent or tabletop); the journal / boards choice (lib/journalMode) holds while it lasts
+  const folded = Boolean(hg && !hingeIsShut(hg) && (fold.isTabletop || fold.isBook || hg.angle > 190));
+  const pick = useJournalChoice();
+  const wasFolded = useRef(folded);
+  useEffect(() => {
+    // opened flat or shut: forget the choice, the next fold starts fresh (a journal opened from ⋯ on a flat screen stays)
+    if (wasFolded.current && !folded && getJournalChoice() !== null) setJournalChoice(null);
+    wasFolded.current = folded;
+  }, [folded]);
+  const halfOpen =
+    pick === 'journal'
+      ? false
+      : pick === 'boards'
+        ? folded
+        : Boolean(hg && !hingeIsShut(hg) && (fold.isTabletop || (noGravity && (fold.isBook || hg.angle > 190))));
   const [forced, setForced] = useState(false);
   useEffect(() => onFlightBoard((o) => setForced(o)), []);
   const win0 = useWindowDimensions();
@@ -561,6 +584,7 @@ export default function TentFlightView() {
   if (tentHint && !(hinged && halfOpen)) {
     return <TentHint fold={fold} win={win0} />;
   }
+  if (pick === 'journal') return null;
   if (aroundTry) {
     return <TentAroundBoard demoHotel startMode={aroundTry} onAside={() => setAroundTry(null)} onHide={() => setAroundTry(null)} />;
   }
@@ -663,7 +687,9 @@ function TentNextTripBoard({ homeZone, onHide, onAside }: { homeZone: string; on
 
 type SwitchItem = { k: string; icon: React.ComponentProps<typeof Ionicons>['name']; label: string; on: () => void };
 
-function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow }: { active: Active; homeZone: string; onHide: () => void; onAside: () => void; switchRow?: SwitchItem[] }) {
+function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }: { active: Active; homeZone: string; onHide: () => void; onAside: () => void; switchRow?: SwitchItem[] }) {
+  // every flight board can go to the Trip journal (Oliver 12 Dec: no way back to it from the boards)
+  const switchRow: SwitchItem[] = [...(rowIn ?? []), { k: 'journal', icon: 'book', label: t('Trip journal'), on: openJournal }];
   const { leg } = active;
   const { hotels, tripCollections } = useStayOdds();
   const insets = useSafeAreaInsets();
@@ -1128,7 +1154,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow }: { act
           ) : null}
         </View>
         {/* the tent's "next trip" board: switch to Around the next hotel, its taxi card or the bedside clock (12 Dec) */}
-        {switchRow?.length && stage !== 'landed' ? (
+        {switchRow.length ? (
           <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             {switchRow.map((it) => (
               <Pressable key={it.k} onPress={() => { lightImpact(); it.on(); }} accessibilityRole="button" accessibilityLabel={it.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(11,10,9,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
@@ -1282,7 +1308,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow }: { act
           </ScrollView>
         </View>
       ) : null}
-      {taxi && stay ? <TaxiCard hotel={stay} onClose={() => setTaxi(false)} /> : null}
+      {taxi && stay ? <TaxiCard hotel={stay} onClose={() => setTaxi(false)} onJournal={openJournal} /> : null}
       {sheet ? <PartnerSheet topic={sheet} options={partnerOptions(sheet, deals, partnerPlace)} onClose={() => setSheet(null)} /> : null}
       {pillFactory}
       {planeFactory}
@@ -1413,7 +1439,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
   const hotelHour = parseInt(formatInZone(new Date(tick), hotelZone).slice(0, 2), 10);
   const atHotel = distKm(here, { lat: stay.lat, lng: stay.lng }) < 1.5;
   const bedOn = bed ?? (atHotel && Number.isFinite(hotelHour) && (hotelHour >= 21 || hotelHour < 6));
-  if (bedOn) return <BedsideClock hotel={stay} zone={hotelZone} onClose={() => setBed(false)} />;
+  if (bedOn) return <BedsideClock hotel={stay} zone={hotelZone} onClose={() => setBed(false)} onJournal={openJournal} />;
   // you, the hotel and the nearest places, inside the open map: under the pills, right of the controls, above the band
   const near = [...list].sort((a, b) => a.km - b.km).slice(0, 8);
   const pts = [here, { lat: stay.lat, lng: stay.lng }, ...near];
@@ -1424,6 +1450,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
     { k: 'tours', icon: 'ticket', label: 'Tours', on: () => setSheet('tours') },
     { k: 'bed', icon: 'moon', label: 'Bedside clock', on: () => setBed(true) },
     ...(onPreview ? [{ k: 'flight', icon: 'airplane', label: 'Flight board', on: onPreview }] : []),
+    { k: 'journal', icon: 'book', label: t('Trip journal'), on: openJournal },
   ];
   // the room between the controls column and the top of the black band (bandH is the band below its fade)
   const actionsTop = insets.top + 10 + ctlH + 12;
@@ -1635,7 +1662,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
           </ScrollView>
         ) : null}
       </View>
-      {taxi ? <TaxiCard hotel={stay} onClose={() => setTaxi(false)} /> : null}
+      {taxi ? <TaxiCard hotel={stay} onClose={() => setTaxi(false)} onJournal={openJournal} /> : null}
       {phrases && phrasesLang(stay.country) ? <PhrasesSheet lang={phrasesLang(stay.country)!} hotel={stay} onClose={() => setPhrases(false)} /> : null}
       {sheet ? <PartnerSheet topic={sheet} options={partnerOptions(sheet, deals, { country: stay.country, city: stay.location })} onClose={() => setSheet(null)} /> : null}
       {factory}

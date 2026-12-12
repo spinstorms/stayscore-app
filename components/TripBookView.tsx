@@ -25,6 +25,9 @@ import { BrandPlate } from './BrandPlate';
 import { Image } from './SafeImage';
 import { SmoothShade } from './SmoothShade';
 import { TripRouteMap, type TripJourney } from './TripRouteMap';
+import { router } from 'expo-router';
+import { SHOWCASE_ID } from '../lib/demoTrip';
+import { setJournalChoice, setJournalExampleFrom, useJournalExampleFrom } from '../lib/journalMode';
 
 const ORANGE = '#E8501A';
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -129,7 +132,12 @@ export function TripBookView({
 }) {
   const { colors, isDark } = useThemeColors();
   const { width: W, height: H } = useWindowDimensions();
-  const { foldGap, safeEdges } = useFoldablePosture();
+  const { foldGap, safeEdges, isBook, isTabletop } = useFoldablePosture();
+  // folded (book or tent): a "Boards" button goes to the tent boards and stays there while the phone stays folded
+  const folded = isBook || isTabletop;
+  // "See an example": the example trip's journal, then back to the trip you came from (its plans are never copied)
+  const exampleFrom = useJournalExampleFrom();
+  const showingExample = tripId === SHOWCASE_ID && exampleFrom != null && exampleFrom !== SHOWCASE_ID;
   const days = useMemo(() => buildDays(schedule, arrivalLeg, departureLeg, legsBetween), [schedule, arrivalLeg, departureLeg, legsBetween]);
 
   // open on today when the trip is under way, else on day one
@@ -170,6 +178,8 @@ export function TripBookView({
   const rightX = mid + gap;
   const rightW = Math.max(200, W - safeEdges.right - edge - rightX);
   const pageH = Math.max(260, H - top - bottom);
+  // the header's buttons (Example, Boards, Full trip) need about 250 pt beside the day line
+  const narrowHead = leftW < 470 && (folded || Boolean(onClose));
 
   // page turn: the leading page swings about the spine to 90°, the day changes, the other page lands from 90°
   const leftTurn = useRef(new Animated.Value(0)).current;
@@ -346,10 +356,25 @@ export function TripBookView({
       <Animated.View style={[s.page, { left: leftX, top, width: leftW, height: pageH, backgroundColor: paper, borderColor: pageBorder, borderTopRightRadius: 6, borderBottomRightRadius: 6 }, leftStyle]}>
         {/* the photo grows to fill the page, so a quiet day isn't a card and a blank page (Oliver 11 Dec) */}
         <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 56 + 10, gap: 14, flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text style={[s.kicker, { color: ORANGE, flex: 1 }]} numberOfLines={1}>
+          {/* a narrow page gives the buttons their own row, so the day line isn't cut to "DAY 1…" (QA 12 Dec, Duo) */}
+          {narrowHead ? (
+            <Text style={[s.kicker, { color: ORANGE }]} numberOfLines={2}>
               {t('Day {0} of {1}', { 0: idx + 1, 1: days.length }).toUpperCase()} · {tripName.toUpperCase()}
             </Text>
+          ) : null}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {narrowHead ? null : (
+              <Text style={[s.kicker, { color: ORANGE, flex: 1 }]} numberOfLines={1}>
+                {t('Day {0} of {1}', { 0: idx + 1, 1: days.length }).toUpperCase()} · {tripName.toUpperCase()}
+              </Text>
+            )}
+            {showingExample ? <Text style={[s.exampleTag, { color: sub, borderColor: pageBorder }]}>{t('Example')}</Text> : null}
+            {folded ? (
+              <Pressable onPress={() => { lightImpact(); setJournalChoice('boards'); }} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Boards')} style={[s.closeBtn, { borderColor: pageBorder }]}>
+                <Ionicons name="grid-outline" size={15} color={sub} />
+                <Text style={{ color: sub, fontSize: 13, fontWeight: '800' }}>{t('Boards')}</Text>
+              </Pressable>
+            ) : null}
             {onClose ? (
               <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Show the full trip')} style={[s.closeBtn, { borderColor: pageBorder }]}>
                 <Ionicons name="list-outline" size={16} color={sub} />
@@ -358,6 +383,35 @@ export function TripBookView({
             ) : null}
           </View>
           <Text style={[s.date, { color: ink }]}>{longDate(day.date)}</Text>
+          {showingExample ? (
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                const back = exampleFrom;
+                setJournalExampleFrom(null);
+                router.setParams({ trip: back } as never);
+              }}
+              accessibilityRole="button"
+              style={[s.closeBtn, { borderColor: pageBorder, alignSelf: 'flex-start', paddingVertical: 7 }]}
+            >
+              <Ionicons name="arrow-back" size={15} color={ORANGE} />
+              <Text style={{ color: ORANGE, fontSize: 14, fontWeight: '800' }}>{t('Back to my trip')}</Text>
+            </Pressable>
+          ) : !plans.length && tripId && tripId !== SHOWCASE_ID ? (
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                setJournalExampleFrom(tripId);
+                router.setParams({ trip: SHOWCASE_ID } as never);
+              }}
+              accessibilityRole="button"
+              style={[s.closeBtn, { borderColor: pageBorder, alignSelf: 'stretch', paddingVertical: 9, paddingHorizontal: 12, gap: 8 }]}
+            >
+              <Ionicons name="sparkles-outline" size={16} color={ORANGE} />
+              <Text style={{ color: sub, fontSize: 13.5, fontWeight: '700', flex: 1 }}>{t('No plans for this trip yet. See how a planned trip looks.')}</Text>
+              <Text style={{ color: ORANGE, fontSize: 14, fontWeight: '800' }}>{t('See an example')}</Text>
+            </Pressable>
+          ) : null}
 
           {hero ? (
             <Pressable onPress={() => onOpenHotel(hero.hotel)} accessibilityRole="button" accessibilityLabel={hero.hotel.name} style={[s.hero, dayPlans.length ? { height: Math.max(190, Math.min(260, pageH * 0.36)) } : { flexGrow: 1, maxHeight: Math.max(210, pageH * 0.62) }]}>

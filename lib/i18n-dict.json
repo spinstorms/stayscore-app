@@ -35475,5 +35475,83 @@
   "fa": "باز کردن تابلوی پرواز تمام‌صفحه",
   "zh-Hans": "打开全屏航班信息屏",
   "ko": "전체 화면 항공편 보드 열기"
+ },
+ "Trip journal": {
+  "es": "Diario del viaje",
+  "pt-BR": "Diário da viagem",
+  "fr": "Journal de voyage",
+  "de": "Reisetagebuch",
+  "it": "Diario di viaggio",
+  "ar": "يوميات الرحلة",
+  "ja": "旅の日記",
+  "id": "Jurnal perjalanan",
+  "fa": "دفترچه سفر",
+  "zh-Hans": "旅行日志",
+  "ko": "여행 일지"
+ },
+ "Boards": {
+  "es": "Paneles",
+  "pt-BR": "Painéis",
+  "fr": "Tableaux",
+  "de": "Tafeln",
+  "it": "Pannelli",
+  "ar": "اللوحات",
+  "ja": "ボード",
+  "id": "Papan",
+  "fa": "تابلوها",
+  "zh-Hans": "看板",
+  "ko": "보드"
+ },
+ "See an example": {
+  "es": "Ver un ejemplo",
+  "pt-BR": "Ver um exemplo",
+  "fr": "Voir un exemple",
+  "de": "Beispiel ansehen",
+  "it": "Vedi un esempio",
+  "ar": "شاهد مثالًا",
+  "ja": "例を見る",
+  "id": "Lihat contoh",
+  "fa": "دیدن یک نمونه",
+  "zh-Hans": "查看示例",
+  "ko": "예시 보기"
+ },
+ "Example": {
+  "es": "Ejemplo",
+  "pt-BR": "Exemplo",
+  "fr": "Exemple",
+  "de": "Beispiel",
+  "it": "Esempio",
+  "ar": "مثال",
+  "ja": "例",
+  "id": "Contoh",
+  "fa": "نمونه",
+  "zh-Hans": "示例",
+  "ko": "예시"
+ },
+ "Back to my trip": {
+  "es": "Volver a mi viaje",
+  "pt-BR": "Voltar à minha viagem",
+  "fr": "Retour à mon voyage",
+  "de": "Zurück zu meiner Reise",
+  "it": "Torna al mio viaggio",
+  "ar": "العودة إلى رحلتي",
+  "ja": "自分の旅に戻る",
+  "id": "Kembali ke perjalanan saya",
+  "fa": "بازگشت به سفر من",
+  "zh-Hans": "返回我的行程",
+  "ko": "내 여행으로 돌아가기"
+ },
+ "No plans for this trip yet. See how a planned trip looks.": {
+  "es": "Aún no hay planes para este viaje. Mira cómo queda un viaje planificado.",
+  "pt-BR": "Ainda não há planos para esta viagem. Veja como fica uma viagem planejada.",
+  "fr": "Pas encore de projets pour ce voyage. Voyez à quoi ressemble un voyage planifié.",
+  "de": "Noch keine Pläne für diese Reise. So sieht eine geplante Reise aus.",
+  "it": "Ancora nessun programma per questo viaggio. Guarda come appare un viaggio pianificato.",
+  "ar": "لا توجد خطط لهذه الرحلة بعد. شاهد كيف تبدو رحلة مخططة.",
+  "ja": "この旅の予定はまだありません。予定を立てた旅の例を見てみましょう。",
+  "id": "Belum ada rencana untuk perjalanan ini. Lihat contoh perjalanan yang sudah direncanakan.",
+  "fa": "هنوز برنامه‌ای برای این سفر نیست. ببینید یک سفر برنامه‌ریزی‌شده چه شکلی است.",
+  "zh-Hans": "这次行程还没有计划。看看规划好的行程是什么样子。",
+  "ko": "아직 이 여행의 계획이 없어요. 계획된 여행이 어떤 모습인지 보세요."
  }
 }
