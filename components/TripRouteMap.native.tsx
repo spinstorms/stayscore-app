@@ -365,6 +365,9 @@ export function TripRouteMap({
   // the longitude span MapKit reports across the map (in quarter steps of doubling), which on its globe is what the
   // plates' size compares with: the zoom number alone took the folded Duo's two Thailand plates for apart (12 Dec)
   const shownDeltaStep = liveCam?.lngDelta ? Math.round(Math.log2(liveCam.lngDelta) * 4) / 4 : null;
+  // the stops that shared a plate last time stay together until they are clear by a margin (x1.25), so a small zoom
+  // doesn't flip them back and forth
+  const groupedRef = useRef<{ key: string; pairs: Set<string> }>({ key: '', pairs: new Set() });
   const stopPins = useMemo(() => {
     if (!geoStops.length) return [] as { h: Hotel; nums: number[]; odds: (number | null)[] }[];
     const lats = geoStops.map((h) => h.lat as number);
@@ -381,11 +384,17 @@ export function TripRouteMap({
       const b = plateBoxFor({ id: h.id, brand: h.brand, name: h.name, pct: 99 });
       return compactPlates ? Math.round(b.w * 0.62) + 22 : b.w + 30;
     };
-    const plateH = compactPlates ? 40 : Math.max(52, plateBoxFor({ id: '', name: '' }).up);
+    const plateH = compactPlates ? 48 : Math.max(52, plateBoxFor({ id: '', name: '' }).up);
     // before the map reports its camera (it may not, until it is touched), the span the trip fit asked for
     const seenSpan = shownDeltaStep != null ? Math.pow(2, shownDeltaStep) : shownSpan > 0 ? shownSpan : fitSpanRef.current ?? 0;
-    const ppd = platesOn && seenSpan > 0 && W > 10 ? W / seenSpan : 0;
+    // MapKit's reported span covers its own safe area only: the side panel's leading inset and the side safe areas are
+    // outside it (folded Duo on its side: 19.5 deg reported across 255 pt, the whole 678 pt map showing ~55 deg, 12 Dec)
+    const spanW = IOS && shownDeltaStep != null ? Math.max(120, W - safe.left - safe.right - leadingInset) : W;
+    const ppd = platesOn && seenSpan > 0 && W > 10 ? spanW / seenSpan : 0;
+    const tripKey = geoStops.map((h) => h.id).join(',');
+    const before = groupedRef.current.key === tripKey ? groupedRef.current.pairs : new Set<string>();
     const touches = (a: Hotel, b: Hotel) => {
+      const k = before.has(`${a.id}|${b.id}`) ? 1.25 : 1;
       const dLat = Math.abs((a.lat as number) - (b.lat as number));
       const dLng = Math.abs((a.lng as number) - (b.lng as number));
       // (with plates, only the plates' own size on screen decides: the ~76 pt square rule merged Bangkok into Khao Yai's
@@ -396,7 +405,7 @@ export function TripRouteMap({
       const dy = (Math.abs(mercY(a.lat as number) - mercY(b.lat as number)) * 180 * ppd) / Math.PI;
       // a plate stands on its pointer, so the lower plate covers the upper one's pointer once they are closer than a
       // plate's full height, pointer included (plateBoxFor's up)
-      return dx < (plateW(a) + plateW(b)) / 2 + 6 && dy < plateH + 6;
+      return dx < ((plateW(a) + plateW(b)) / 2 + 6) * k && dy < (plateH + 6) * k;
     };
     // a grouped plate shows the first stop's logo, so it shows that hotel's own StayOdds too (final QA 12 Dec: "2–4" had
     // St. Regis's logo with The Sira's 96%); odds[0] is that hotel's
@@ -409,9 +418,12 @@ export function TripRouteMap({
         hit.odds.push(o);
       } else pins.push({ h, nums: [i + 1], odds: [o] });
     });
+    const pairs = new Set<string>();
+    pins.forEach((p) => p.nums.slice(1).forEach((n) => pairs.add(`${p.h.id}|${geoStops[n - 1].id}`)));
+    groupedRef.current = { key: tripKey, pairs };
     return pins;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [geoStops, shownZoom, shownDeltaStep, mapSize.w, platesOn, compactPlates]);
+  }, [geoStops, shownZoom, shownDeltaStep, mapSize.w, platesOn, compactPlates, safe.left, safe.right, leadingInset]);
 
   function rawCamera() {
     askedSpanRef.current = null;
@@ -549,6 +561,11 @@ export function TripRouteMap({
         // Indian Ocean), the whole open map is used instead, so plates don't end up under the trip pills (final QA 12 Dec)
         // (not beside the Trips card's full-height side panel: the whole map is under it there, and the trip went half
         // under the card on iPad; the box right of it is used, the globe as small as it goes)
+        // (a box that leaves only a sliver open is never picked: on the folded Duo on its side the strip above the Trips
+        // panel is ~60 pt tall, and a world-scale trip "fitted" there rolled the globe so the Maldives plate went under
+        // the panel, 12 Dec)
+        const roomy = boxes.filter((b) => Math.min(W - b.left - b.right, H - b.top - b.bottom) >= 50);
+        if (roomy.length && roomy.length < boxes.length) boxes.splice(0, boxes.length, ...roomy);
         const pickFrom = coverPanel && !routeOnly ? [...boxes, base] : boxes;
         const fits = boxes.filter((b) => spanFor(b) <= widest);
         const openSide = (c: { top: number; bottom: number; left: number; right: number }) => Math.min(W - c.left - c.right, H - c.top - c.bottom);
@@ -1291,10 +1308,19 @@ export function TripRouteMap({
       side = Math.max(side, ic.w / 2);
       up = Math.max(up, ic.h * ic.anchor.y);
     }
+    // every stop's own plate counts, grouped or not: otherwise a merged plate let the fit zoom in, which split the plates,
+    // which zoomed back out (folded Duo on its side, Thailand Escape, 12 Dec)
+    if (platesOn) {
+      for (const h of geoStops) {
+        const b = plateBoxFor({ id: h.id, brand: h.brand, name: h.name, pct: 99 });
+        side = Math.max(side, (compactPlates ? Math.round(b.w * 0.62) + 22 : b.w) / 2);
+      }
+    }
     side = Math.round(side);
     up = Math.round(up);
     setPlateReach((r) => (Math.abs(r.side - side) < 2 && Math.abs(r.up - up) < 2 ? r : { side, up }));
-  }, [logoIcons, stopPins, compactPlates]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [logoIcons, stopPins, compactPlates, platesOn, geoStops]);
   // Oliver 4 Dec (Trips globe, Bali): the flight labels and airport pins piled onto each other and onto the hotel
   // pins. With the live camera, each label is placed only where it doesn't cover a hotel pin or a label already
   // placed (hotel pins first, then airports, planes in the air, flight labels); zoom in and the rest appear.
