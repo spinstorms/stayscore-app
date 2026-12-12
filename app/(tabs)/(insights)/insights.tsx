@@ -206,7 +206,7 @@ export function InsightsScreen() {
               [String(d.stats.brands), t('brands')],
               [String(d.stats.countries), t('countries')],
             ].map(([v, l]) => (
-              <View key={l} style={{ flexGrow: 1, flexBasis: twoCol ? 120 : 70, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 11 }}>
+              <View key={l} style={{ flexGrow: 1, flexBasis: twoCol ? 120 : 130, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 11 }}>
                 <Text style={{ color: '#FF8B5E', fontSize: twoCol ? 26 : 21, fontWeight: '900', letterSpacing: -0.5 }}>{v}</Text>
                 <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 11.5, fontWeight: '700' }}>{l}</Text>
               </View>
@@ -222,7 +222,7 @@ export function InsightsScreen() {
                 <SmoothShade stops={[[0.0, 0.0], [0.25, 0.0], [0.5, 0.15], [0.75, 0.55], [1.0, 0.85]]} />
                 <View style={{ padding: 9 }}>
                   <Text style={{ color: '#FF8B5E', fontSize: 18, fontWeight: '900' }}>{f.g}</Text>
-                  <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' }} numberOfLines={2}>{f.name}</Text>
+                  <Text style={{ color: "#FFFFFF", fontSize: f.name.length > 26 ? 10.5 : 11.5, fontWeight: "800" }} numberOfLines={3}>{f.name}</Text>
                 </View>
               </Pressable>
             ))}
@@ -1043,7 +1043,8 @@ function BrandTabs({ index, value, onChange }: { index: BrandIndex; value: strin
                   color: on ? '#E8501A' : isDark ? '#F5F2EC' : '#1B1A17',
                   textAlign: 'center',
                 }}
-                numberOfLines={1}
+                // "Ritz-Carlton" and "Four Seasons" were cut to "Ritz-Cart…" (QA 12 Dec 2026, iPad): two lines
+                numberOfLines={2}
               >
                 {label}
               </Text>

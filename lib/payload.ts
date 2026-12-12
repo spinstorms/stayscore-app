@@ -294,6 +294,10 @@ function foldMerged(raw: RawDirectory): RawDirectory {
 
 /** Drops merged duplicates from an already-built list (bundled snapshot, saved copy on the phone). */
 export function withoutMerged(payload: StayOddsPayload): StayOddsPayload {
+  // a saved copy built before 12 Dec 2026 still has "£400–£700/night": read it as "£400 to £700/night"
+  if (payload?.hotels?.some((h) => h.priceRange && /[–—]/.test(h.priceRange))) {
+    payload = { ...payload, hotels: payload.hotels.map((h) => (h.priceRange && /[–—]/.test(h.priceRange) ? { ...h, priceRange: h.priceRange.replace(/\s*[–—]\s*/g, ' to ') } : h)) };
+  }
   if (!payload?.hotels?.some((h) => MERGED_HOTELS[h.id] || REMOVED_HOTELS.has(h.id))) return payload;
   return { ...payload, hotels: payload.hotels.filter((h) => !MERGED_HOTELS[h.id] && !REMOVED_HOTELS.has(h.id)) };
 }
@@ -405,7 +409,8 @@ export function buildPayload(rawIn: RawDirectory): StayOddsPayload {
       lat: Number(p.lat || 0),
       lng: Number(p.lng || 0),
       brand: String(p.brand || ''),
-      priceRange: p.price_tier || undefined,
+      // 'from £400 to £700/night', not an en dash (UI text rule; QA 12 Dec 2026)
+      priceRange: p.price_tier ? String(p.price_tier).replace(/\s*[–—]\s*/g, ' to ') : undefined,
       reviewedDate: fh?.reviewed_date || undefined,
       videoId: fh?.youtube_video_id || undefined,
       inLiveFeed: Boolean(fh?.in_live_feed),

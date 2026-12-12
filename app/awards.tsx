@@ -56,7 +56,7 @@ export default function AwardListsScreen() {
         <Text style={styles.rank}>{rankNum}</Text>
         <Image source={resolveHotelPhotoSource(item.id, item.thumbnail)} style={styles.thumb} contentFit="cover" cachePolicy="memory-disk" />
         <View style={styles.rowBody}>
-          <Text style={[styles.name, ink]} numberOfLines={2}>
+          <Text style={[styles.name, ink, item.name.length > 40 && { fontSize: 14 }]} numberOfLines={3}>
             {item.name}
           </Text>
           <Text style={[styles.meta, ink2]} numberOfLines={1}>

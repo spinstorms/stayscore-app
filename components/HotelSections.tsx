@@ -263,10 +263,14 @@ export function ScoreTiles({ c, items, compact }: {
   items: { key: string; icon: keyof typeof Ionicons.glyphMap; value: string; out?: string; label: string; color?: string; logos?: string[] }[];
 }) {
   const tile = c.isDark ? dkTone('#2D2722') : '#F7F3EE';
+  // a narrow card (iPad 11 portrait verdict): three logos beside "97%" squeezed it to "9 7 %" down the tile
+  // (QA 12 Dec 2026), so narrow tiles put the logos above the number
+  const [rowW, setRowW] = React.useState(0);
+  const stacked = compact && rowW > 0 && (rowW - 10 * (items.length - 1)) / items.length < 150;
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingVertical: compact ? 0 : 14 }}>
+    <View onLayout={(e) => setRowW(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingVertical: compact ? 0 : 14 }}>
       {items.map((it) => (
-        <View key={it.key} style={{ flexBasis: compact ? '30%' : '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 10, padding: compact ? 10 : 11, borderRadius: 16, backgroundColor: tile }}>
+        <View key={it.key} style={{ flexBasis: compact ? '30%' : '47%', flexGrow: 1, flexDirection: stacked ? 'column' : 'row', alignItems: stacked ? 'flex-start' : 'center', gap: stacked ? 6 : 10, padding: compact ? 10 : 11, borderRadius: 16, backgroundColor: tile }}>
           {it.logos && it.logos.length ? (
             // the review sites' own logos, overlapping, instead of a generic icon
             <View style={{ flexDirection: 'row', height: compact ? 34 : 42, alignItems: 'center' }}>
@@ -281,7 +285,7 @@ export function ScoreTiles({ c, items, compact }: {
               <Ionicons name={it.icon} size={compact ? 18 : 21} color={it.color || c.orange} />
             </View>
           )}
-          <View style={{ flex: 1, minWidth: 0 }}>
+          <View style={stacked ? { minWidth: 0, alignSelf: 'stretch' } : { flex: 1, minWidth: 0 }}>
             <Text style={{ fontSize: compact ? 19 : 21, fontWeight: '800', color: c.ink, fontVariant: ['tabular-nums'] }}>
               {it.value}
               {it.out ? <Text style={{ fontSize: 13, fontWeight: '600', color: c.muted }}>{it.out}</Text> : null}
