@@ -229,8 +229,23 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       },
       [winW, winH]
     );
-    // the offset changed: send the last camera we aimed again, now aimed right (only within a moment of aiming it)
+    // a new Legal inset redraws the map, which cuts short a move it is animating: the camera then rests part-way and
+    // reports that spot, which was read as a ~400 pt offset that sent every later camera kilometres off (final test 12
+    // Dec: Around Capella opened on Dao Khanong, Map of Capella on Samut Sakhon). Don't measure that report, and send
+    // a camera aimed a moment ago once more so it still lands.
     const aimedAtRef = useRef(0);
+    const insetSeen = useRef(legalInset);
+    React.useEffect(() => {
+      if (!IOS || insetSeen.current === legalInset) return;
+      insetSeen.current = legalInset;
+      fix.cancel();
+      const a = lastAimRef.current;
+      if (!a || Date.now() - aimedAtRef.current > 3000) return;
+      const t = setTimeout(() => setCamera(a.lat, a.lng, a.zoom, 500), 60);
+      return () => clearTimeout(t);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [legalInset]);
+    // the offset changed: send the last camera we aimed again, now aimed right (only within a moment of aiming it)
     React.useEffect(() => {
       const a = lastAimRef.current;
       if (!IOS || !a || fix.version === 0 || Date.now() - aimedAtRef.current > 4000) return;
@@ -676,7 +691,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         // only a camera that has landed where we aimed counts: Apple animates long moves (world to street), and a
         // report from the middle of one read as a huge offset that threw every later camera off
         const aim = lastAimRef.current;
-        if (IOS && aim && typeof e.zoom === 'number' && Math.abs(e.zoom - aim.zoom) < 0.15) fix.onCameraMove(e);
+        if (IOS && aim) fix.onCameraMove(e, typeof e.zoom === 'number' && Math.abs(e.zoom - aim.zoom) < 0.15);
         const z = typeof e.zoom === 'number' && !Number.isNaN(e.zoom) ? e.zoom : currentZoomRef.current;
         currentZoomRef.current = z;
         const qz = Math.round(z * 2) / 2;

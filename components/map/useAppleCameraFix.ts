@@ -34,12 +34,17 @@ export function useAppleCameraFix(width: number) {
     sent.current = { lat: latitude, lng: longitude, zoom: cam.zoom ?? 0, at: Date.now() };
   }, []);
 
-  const onCameraMove = useCallback(
+  // Apple reports the camera all through an animated move, and a frame from the middle of one (the zoom already near the
+  // aimed one, the centre still on the way from the last hotel) read as a ~400 pt offset that threw every later camera
+  // off by kilometres (final test 12 Dec: Around Capella opened on Dao Khanong, Map of Capella on Samut Sakhon). So
+  // only the report the map comes to rest on counts: every report restarts a short wait, and the last one is measured.
+  const pending = useRef<{ e: MoveEvent | null; timer: ReturnType<typeof setTimeout> | null }>({ e: null, timer: null });
+  const measure = useCallback(
     (e: MoveEvent) => {
       const s = sent.current;
       const lat = e.coordinates?.latitude;
       const lng = e.coordinates?.longitude;
-      if (!s || lat == null || lng == null || !(width > 0) || Date.now() - s.at > 2500) return;
+      if (!s || lat == null || lng == null || !(width > 0) || Date.now() - s.at > 3000) return;
       sent.current = null;
       const lonDelta = e.longitudeDelta ?? (e.zoom != null ? 360 / Math.pow(2, e.zoom) : 0);
       if (!(lonDelta > 0) || lonDelta >= 360) return;
@@ -59,6 +64,30 @@ export function useAppleCameraFix(width: number) {
     },
     [width],
   );
+  /** every camera report; `landed` says whether it may be the camera we sent (its zoom is the aimed one) */
+  const onCameraMove = useCallback(
+    (e: MoveEvent, landed = true) => {
+      const p = pending.current;
+      p.e = landed ? e : null;
+      if (p.timer) clearTimeout(p.timer);
+      p.timer = setTimeout(() => {
+        p.timer = null;
+        const last = p.e;
+        p.e = null;
+        if (last) measure(last);
+      }, 350);
+    },
+    [measure],
+  );
 
-  return { adjust, markSent, onCameraMove, version };
+  /** the map is about to redraw (its safe area changed): an animated move it was making is cut short and reports where
+   * it stopped, which is no measure of the offset, so forget the camera sent and any report waiting to be measured */
+  const cancel = useCallback(() => {
+    sent.current = null;
+    const p = pending.current;
+    p.e = null;
+    if (p.timer) clearTimeout(p.timer);
+    p.timer = null;
+  }, []);
+  return { adjust, markSent, onCameraMove, cancel, version };
 }
