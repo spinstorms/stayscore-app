@@ -140,7 +140,7 @@ export function NextUpBlock({
     }
     const tiles = inAir ? left : depTime;
     const tileBlock = tiles ? (
-      <View style={{ alignItems: compact ? 'flex-start' : 'flex-end' }}>
+      <View style={{ alignItems: 'flex-end', marginTop: compact ? 12 : 0 }}>
         <Tiles text={tiles} big={!compact} mid={compact} />
         <Text style={[sub, { marginTop: 5, color: lt.delayMin || lt.cancelled ? '#FBBF24' : c.nextSub, fontSize: 11.5 }]} numberOfLines={1}>
           {inAir ? `${t('Lands')} ${(lt.arriveLocal || '').split(' ')[0]} ${t('local')}` : countdown}
@@ -148,7 +148,7 @@ export function NextUpBlock({
       </View>
     ) : null;
     const lead = (
-      <View style={{ flexShrink: 1, minWidth: 0, flex: compact ? undefined : 1 }}>
+      <View style={{ flexShrink: 1, minWidth: 0, flex: 1 }}>
         <Text style={kicker} numberOfLines={1}>
           {inAir ? `${t('In the air').toUpperCase()}${f.leg.carrier ? ` · ${f.leg.carrier}` : ''}` : `${t('Next up').toUpperCase()} · ${t('Flight').toUpperCase()}`}
         </Text>
@@ -177,17 +177,11 @@ export function NextUpBlock({
           accessibilityLabel={`${inAir ? t('In the air') : t('Next up')}: ${f.leg.carrier || ''} ${route}. ${inAir ? '' : `${depTime}, ${countdown}`}`}
           style={box}
         >
-          {compact ? (
-            <View style={{ gap: 8 }}>
-              {lead}
-              {tileBlock}
-            </View>
-          ) : (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              {lead}
-              {tileBlock}
-            </View>
-          )}
+          {/* the departure clock beside the route, on small screens too, so Next up stays one short block */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: compact ? 8 : 12 }}>
+            {lead}
+            {tileBlock}
+          </View>
           {/* the full-screen flight board (the tent-mode view), as the map's flip clock had it */}
           <Pressable
             onPress={() => {

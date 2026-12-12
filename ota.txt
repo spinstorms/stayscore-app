@@ -565,3 +565,4 @@ Trips map: flight labels stay fully on screen (slid along their route, or left o
 2026-12-12 Duo fold: the hinge angle decides shut vs open (a real Duo reports status closed at 20-97 degrees), so the tent boards open
 2026-12-12 OTA publishes every app version at once (parallel runners), so updates reach phones in minutes
 2026-12-12 Trips: one trip card (Next up, stops that open their hotel, actions) over a full-screen route map; no black band when folded, no black cover on fold/unfold
+2026-12-12 Trips card: Next up keeps the flight clock beside the route on small screens; Apple Maps Legal right of the card on a folded Duo on its side

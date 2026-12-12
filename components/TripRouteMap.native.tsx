@@ -202,7 +202,7 @@ export function TripRouteMap({
   // (the Trips card's own side panel on a phone on its side counts too: it leaves about half the screen open, and its
   // width is counted from the screen's own safe edge, which MapKit already keeps clear, e.g. the folded Duo's rail)
   const safeL = useSafeAreaInsets().left;
-  const leadingWant = IOS && (fillParent || fullBleed) && coverPanel && coverPanel.w > 0 && coverPanel.h > 0 && (routeOnly ? winWd - coverPanel.w >= 260 : winHt >= 520 && winWd - coverPanel.w >= 360) ? Math.max(0, Math.round(coverPanel.w - (routeOnly ? safeL : 0))) : 0;
+  const leadingWant = IOS && (fillParent || fullBleed) && coverPanel && coverPanel.w > 0 && coverPanel.h > 0 && (routeOnly ? winWd - coverPanel.w >= 200 : winHt >= 520 && winWd - coverPanel.w >= 360) ? Math.max(0, Math.round(coverPanel.w - (routeOnly ? safeL : 0))) : 0;
   useFocusEffect(
     useCallback(() => {
       if (!IOS) return;
