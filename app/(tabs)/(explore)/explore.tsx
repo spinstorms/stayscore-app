@@ -94,6 +94,12 @@ export function StayOddsHomeScreen() {
   const params = useLocalSearchParams<{ q?: string; ask?: string }>();
   const initialQ = typeof params.q === 'string' ? params.q : '';
   const [scope, setScope] = useState<Scope>('all');
+  // "Filmed" in the story ring and "Verified by us" in the filters are the same choice (the hotels we filmed). It
+  // shows in one place only, where it was picked: picking Verified by us lit up Filmed too (QA 12 Dec 2026)
+  const [filmedBubble, setFilmedBubble] = useState(false);
+  useEffect(() => {
+    if (scope !== 'visited') setFilmedBubble(false);
+  }, [scope]);
   const [activeCollectionId, setActiveCollectionId] = useState<string>('all');
   const [region, setRegion] = useState('All');
   const [feature, setFeature] = useState<VerifiedFeature>('all');
@@ -340,8 +346,11 @@ export function StayOddsHomeScreen() {
   };
   const mapButtonBottom =
     process.env.EXPO_OS === 'ios' ? insets.bottom + 64 : androidBarSpace > 0 ? androidBarSpace + 10 : Math.max(insets.bottom, 12) + 12;
-  const searchMapButton = searchArea ? (
-    <View pointerEvents="box-none" style={[styles.mapBtnWrap, { bottom: mapButtonBottom }]}>
+  // one or two results don't scroll, so a floating pill sat on the last hotel's photo and its dots (QA 12 Dec 2026,
+  // iPhone 17: "Map of Capella Bangkok"): then it goes under the results instead. Longer lists keep it floating, with
+  // room under the last card to scroll it clear.
+  const mapPillInline = Boolean(searchArea) && filtered.length <= 2;
+  const mapPill = searchArea ? (
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('Show {area} on the map').replace('{area}', searchArea.label)}
@@ -353,8 +362,15 @@ export function StayOddsHomeScreen() {
           {t('Map of {area}').replace('{area}', searchArea.label)}
         </Text>
       </Pressable>
-    </View>
   ) : null;
+  const searchMapButton =
+    mapPill && !mapPillInline ? (
+      <View pointerEvents="box-none" style={[styles.mapBtnWrap, { bottom: mapButtonBottom }]}>
+        {mapPill}
+      </View>
+    ) : null;
+  const listFooter = mapPill && mapPillInline ? <View style={{ alignItems: 'center', paddingTop: 2 }}>{mapPill}</View> : undefined;
+  const listContentStyle = mapPill && !mapPillInline ? [styles.listContent, { paddingBottom: mapButtonBottom + 48 + 18 }] : styles.listContent;
 
   const selectedHotel = useMemo(
     () =>
@@ -762,7 +778,7 @@ export function StayOddsHomeScreen() {
     saved: `Shortlist (${savedCount})`,
   };
   const activeFilterLabels = [
-    scope !== 'all' ? scopeLabels[scope].replace(/ \(\d+\)$/, '') : '',
+    scope !== 'all' && !(scope === 'visited' && filmedBubble) ? scopeLabels[scope].replace(/ \(\d+\)$/, '') : '',
     feature !== 'all' ? stripEmoji(FEATURE_FILTERS.find((f) => f.id === feature)?.label || '') : '',
     selectedMonth ? `Best in ${getMonthShortName(selectedMonth)}` : '',
   ].filter(Boolean);
@@ -790,6 +806,7 @@ export function StayOddsHomeScreen() {
               isOn={scope === val}
               onPress={() => {
                 setScope(val);
+                setFilmedBubble(false);
                 setRegion('All');
               }}
             >
@@ -913,6 +930,7 @@ export function StayOddsHomeScreen() {
                     onPress={() => {
                       lightImpact();
                       setScope(val);
+                      setFilmedBubble(false);
                       setRegion('All');
                     }}
                     style={{
@@ -1063,12 +1081,14 @@ export function StayOddsHomeScreen() {
               // one of the hotels we filmed (it shared the Maldives bubble's photo before, QA 12 Dec 2026)
               uri: pickTopThumb(),
               localSrc: require('../../../assets/images/hero/thumb-maldives.jpg'),
-              active: scope === 'visited',
-              ringHot: true,
+              active: scope === 'visited' && filmedBubble,
+              // no standing orange ring: it's a filter like Maldives or Asia, and the hot ring read as still chosen
+              // after clearing (QA 12 Dec 2026). The play badge marks it out.
               showPlay: true,
               onPress: () => {
                 lightImpact();
                 setScope('visited');
+                setFilmedBubble(true);
                 setRegion('All');
               },
             },
@@ -1716,7 +1736,8 @@ export function StayOddsHomeScreen() {
             extraData={resultsStale}
             ListHeaderComponent={listHeader}
             ListEmptyComponent={emptyList}
-            contentContainerStyle={styles.listContent}
+            ListFooterComponent={listFooter}
+            contentContainerStyle={listContentStyle}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
             removeClippedSubviews={process.env.EXPO_OS === 'android'}
             initialNumToRender={5}
@@ -1868,7 +1889,8 @@ export function StayOddsHomeScreen() {
         extraData={resultsStale}
         ListHeaderComponent={listHeader}
         ListEmptyComponent={emptyList}
-        contentContainerStyle={styles.listContent}
+        ListFooterComponent={listFooter}
+        contentContainerStyle={listContentStyle}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
         removeClippedSubviews={process.env.EXPO_OS === 'android'}
         initialNumToRender={5}
