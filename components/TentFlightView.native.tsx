@@ -5,7 +5,7 @@ import { AppleMaps, GoogleMaps } from 'expo-maps';
 import { Image as ExpoImage, type ImageRef } from 'expo-image';
 import { captureRef } from 'react-native-view-shot';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Image, Keyboard, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { getJournalChoice, setJournalChoice, useJournalChoice } from '../lib/journalMode';
@@ -567,6 +567,9 @@ export default function TentFlightView() {
   const [hidden, setHidden] = useState<string | null>(null);
   useEffect(() => {
     if (!isTabletop) setHidden(null);
+    // the board covers the screen: put away a keyboard left up by a search box underneath (it sat over the board
+    // when an iPhone was turned sideways mid-search; QA 12 Dec 2026, iPhone 17)
+    else Keyboard.dismiss();
   }, [isTabletop]);
   useEffect(() => {
     AsyncStorage.removeItem(HIDDEN_KEY).catch(() => undefined);

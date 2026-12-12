@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from '../components/SafeImage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../lib/TText';
 import { useThemeColors } from '../lib/theme';
 import { openExternalUrl } from '../lib/api';
@@ -27,6 +27,10 @@ import { routes } from '../lib/nav';
 
 export default function AwardListsScreen() {
   const router = useRouter();
+  // iPad landscape: two columns, bigger photos, so a list of 100 doesn't run as thin strips across an empty screen
+  // (QA 12 Dec 2026)
+  const { width: winW } = useWindowDimensions();
+  const cols = winW >= 1000 ? 2 : 1;
   // follows Light/Dark (Oliver 6 Dec: every screen must match the phone's mode)
   const { isDark, colors } = useThemeColors();
   const card = isDark ? { backgroundColor: colors.unchartedTint, borderColor: colors.unchartedBorder } : null;
@@ -52,9 +56,9 @@ export default function AwardListsScreen() {
     const ll = active === 'laliste' ? laListeScore(item) : null;
     const rankNum = active === 'w50' ? w50Rank(item) : active === 'tl100' ? tlRank(item) : index + 1;
     return (
-      <Pressable accessibilityRole="button" style={[styles.row, card]} onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: item.id } })}>
+      <Pressable accessibilityRole="button" style={[styles.row, card, cols > 1 && { flex: 1, marginHorizontal: 4.5, padding: 14 }]} onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: item.id } })}>
         <Text style={styles.rank}>{rankNum}</Text>
-        <Image source={resolveHotelPhotoSource(item.id, item.thumbnail)} style={styles.thumb} contentFit="cover" cachePolicy="memory-disk" />
+        <Image source={resolveHotelPhotoSource(item.id, item.thumbnail)} style={[styles.thumb, cols > 1 && { width: 84, height: 84, borderRadius: 14 }]} contentFit="cover" cachePolicy="memory-disk" />
         <View style={styles.rowBody}>
           <Text style={[styles.name, ink, item.name.length > 40 && { fontSize: 14 }]} numberOfLines={3}>
             {item.name}
@@ -127,6 +131,8 @@ export default function AwardListsScreen() {
       data={rows}
       keyExtractor={(h) => h.id}
       renderItem={renderItem}
+      key={`cols-${cols}`}
+      numColumns={cols}
       ListHeaderComponent={header}
       ListFooterComponent={footer}
       initialNumToRender={20}

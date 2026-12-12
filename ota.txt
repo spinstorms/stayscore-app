@@ -582,3 +582,4 @@ Trips map: flight labels stay fully on screen (slid along their route, or left o
 2026-12-12 Ask StayOdds cards show what guests love when the phone's AI has no line (no more empty half cards); no AutoFill bubble on the Ask box; long names on the Rate Scout card no longer cut off
 2026-12-12 Explore: searching a brand lists that brand's hotels first (Four Seasons no longer led by a hotel whose write-up mentions it); long names on Explore cards no longer cut off
 2026-12-12 Trips: plates on the map group only when they'd really touch (Bangkok gets its own plate again); share card stops show their photo with the hotel's logo or name and close stops share one pin; iPad side panel fits its stops (no empty gap) and the dates row stays on one line; journal map shows the day's numbered plans
+2026-12-12 Award Lists in two columns with bigger photos on iPad landscape; turning an iPhone sideways mid-search puts the keyboard away under the flight board
