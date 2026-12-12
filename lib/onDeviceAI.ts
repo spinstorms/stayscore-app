@@ -9,7 +9,7 @@
  */
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
-import { getLanguage, LANGUAGES } from './i18n';
+import { getLanguage, LANGUAGES, t } from './i18n';
 import { getBestMonths, getGuestProfile, getPartnerPrograms, getRoomTipInfo } from './insights';
 import { loadGuestRanks, ordinal } from './ranks';
 import { computeStayOdds } from './scoring';
@@ -247,29 +247,98 @@ export function factSheet(h: Hotel, brief = false): string {
   return lines.filter(Boolean).join('\n');
 }
 
+/**
+ * When the phone's model can't answer, the answer comes straight from the hotel's StayOdds data instead of an error
+ * (QA 12 Dec: "Couldn't answer that just now" in the simulator, where Apple Intelligence's safety model is missing:
+ * "SensitiveContentAnalysisML error 15"; a phone can fail the same way). On the phone only: never a paid call.
+ */
+const tidyLine = (v?: string | null) => String(v || '').replace(/\s*•\s*/g, ', ').replace(/\s+/g, ' ').replace(/[.\s]+$/, '').trim();
+export function plainHotelAnswer(h: Hotel, topic = ''): string {
+  const q = norm(topic);
+  const o = computeStayOdds(h);
+  const lines: string[] = [];
+  if (o.overallIndex != null) lines.push(t('{0} scores {1} on StayOdds.', { 0: h.name, 1: pct(o.overallIndex) }));
+  if (o.guest100 != null && o.critic100 != null) lines.push(t('Guests rate it {0} and critics {1}.', { 0: pct(o.guest100), 1: pct(o.critic100) }));
+  const k = h.keyFacts || {};
+  const best = (() => {
+    try {
+      return getBestMonths(h).shortLabel;
+    } catch {
+      return '';
+    }
+  })();
+  if (/(famil|kid|child|children)/.test(q)) {
+    try {
+      const g = getGuestProfile(h);
+      if (g.adultsOnly) lines.push(t('Adults only, so not one for children.'));
+      else if (g.familyFriendly) lines.push(g.detail ? t('Good for families: {0}', { 0: tidyLine(g.detail) }) : t('Good for families.'));
+    } catch {}
+  }
+  if (/pool/.test(q) && k.poolHeating) lines.push(t('Pool: {0}.', { 0: tidyLine(k.poolHeating) }));
+  if (/(beach|sea|ocean|swim|reef|snorkel|sand)/.test(q) && k.beachOrReef) lines.push(t('Beach: {0}.', { 0: tidyLine(k.beachOrReef) }));
+  if (/(airport|transfer|get there|getting there|arrive|flight)/.test(q) && k.transferLogistics) lines.push(t('Getting there: {0}.', { 0: tidyLine(k.transferLogistics) }));
+  if (/(price|cost|expensive|cheap|value|budget|money|afford)/.test(q) && h.priceRange) lines.push(t('Price guide: {0}.', { 0: tidyLine(h.priceRange) }));
+  if (/(renovat|refurb|dated|new|old)/.test(q) && k.renovationYear) lines.push(t('Last renovated in {0}.', { 0: String(k.renovationYear) }));
+  if (h.standout) lines.push(t('Stands out for: {0}.', { 0: tidyLine(h.standout) }));
+  if (h.watchOut) lines.push(t('Watch out for: {0}.', { 0: tidyLine(h.watchOut) }));
+  if (best) lines.push(t('Best time to go: {0}.', { 0: best }));
+  return lines.join('\n');
+}
+
+/** The model's answer, or the plain StayOdds-data answer when the model fails or says nothing. */
+async function orPlain(run: () => Promise<string>, plain: () => string): Promise<string> {
+  try {
+    const out = await run();
+    if (out.trim()) return out;
+  } catch {}
+  const p = plain();
+  if (!p) throw new Error('no answer');
+  return p;
+}
+
 /** "Is it right for me?": three short bullets for who is travelling, from the hotel's own data. */
 export async function rightForMe(h: Hotel, who: string): Promise<string> {
   await primeMoney();
-  return generate(
-    RULES('Answer with exactly three short bullet points starting with "• ", then one short line starting with "Bottom line:".'),
-    `Traveller: ${who}\nIs this hotel a good fit for them? Weigh what matters to this traveller.\n\nFACTS\n${await factSheetFull(h)}`,
-    260
+  return orPlain(
+    async () =>
+      generate(
+        RULES('Answer with exactly three short bullet points starting with "• ", then one short line starting with "Bottom line:".'),
+        `Traveller: ${who}\nIs this hotel a good fit for them? Weigh what matters to this traveller.\n\nFACTS\n${await factSheetFull(h)}`,
+        260
+      ),
+    () => plainHotelAnswer(h, who)
   );
 }
 
 /** A free question about one hotel, answered only from its facts. */
 export async function askAboutHotel(h: Hotel, question: string): Promise<string> {
   await primeMoney();
-  return generate(RULES('Answer in at most four sentences.'), `Question: ${question.slice(0, 300)}\n\nFACTS\n${await factSheetFull(h)}`, 260);
+  return orPlain(
+    async () => generate(RULES('Answer in at most four sentences.'), `Question: ${question.slice(0, 300)}\n\nFACTS\n${await factSheetFull(h)}`, 260),
+    () => plainHotelAnswer(h, question)
+  );
 }
 
 /** Head-to-head: why one wins, in plain words, from both fact sheets. */
 export async function whyAbeatsB(a: Hotel, b: Hotel, who?: string): Promise<string> {
   await primeMoney();
-  return generate(
-    RULES('Write at most five sentences. Name the winner for this traveller in the first sentence, then the trade-offs. Use the scores exactly as given.'),
-    `${who ? `Traveller: ${who}\n` : ''}Compare these two hotels.\n\nHOTEL A\n${factSheet(a)}\n\nHOTEL B\n${factSheet(b)}`,
-    320
+  return orPlain(
+    () =>
+      generate(
+        RULES('Write at most five sentences. Name the winner for this traveller in the first sentence, then the trade-offs. Use the scores exactly as given.'),
+        `${who ? `Traveller: ${who}\n` : ''}Compare these two hotels.\n\nHOTEL A\n${factSheet(a)}\n\nHOTEL B\n${factSheet(b)}`,
+        320
+      ),
+    () => {
+      const oa = computeStayOdds(a).overallIndex;
+      const ob = computeStayOdds(b).overallIndex;
+      if (oa == null || ob == null) return '';
+      const [w, l, ow, ol] = oa >= ob ? [a, b, oa, ob] : [b, a, ob, oa];
+      const out = [t('{0} comes out ahead on StayOdds: {1} against {2}.', { 0: w.name, 1: pct(ow), 2: pct(ol) })];
+      if (w.standout) out.push(`${w.name}: ${tidyLine(w.standout)}.`);
+      if (l.standout) out.push(`${l.name}: ${tidyLine(l.standout)}.`);
+      return out.join('\n');
+    }
   );
 }
 
@@ -285,6 +354,11 @@ export type AskFilters = {
   firstHandOnly?: boolean;
   guestsAboveCritics?: boolean;
   sort?: 'score' | 'guests' | 'critics' | 'ours' | 'gap';
+  /** set from the request's own words: a beach / ski stay is a hard rule on every search step */
+  beach?: boolean;
+  ski?: boolean;
+  /** month named in the request (1-12): ranks hotels at their best then */
+  month?: number;
 };
 
 function parseJson<T>(raw: string): T | null {
@@ -340,7 +414,85 @@ const INLAND_PLACES = /(^|[^a-z])(ubud|payangan|tegallalang|sidemen|munduk|bedug
 const BEACH_FACTS = /(beach|beachfront|oceanfront|seafront|on the sand|lagoon|overwater|private bay|cove)/;
 const PARTY_PLACES = /(^|[^a-z])(kuta|legian|seminyak|patong|playa d.?en bossa|san antonio|magaluf|khao san|pattaya)([^a-z]|$)/;
 const QUIET_WORDS = new Set(['quiet', 'peaceful', 'secluded', 'tranquil', 'calm']);
-const BEACH_WORDS = new Set(['beach', 'beachfront', 'seaside', 'oceanfront']);
+const BEACH_WORDS = new Set(['beach', 'beaches', 'beachfront', 'seaside', 'oceanfront', 'sea', 'ocean', 'island', 'coast', 'coastal', 'seafront', 'beach hotel', 'beach resort']);
+const SKI_WORDS = new Set(['ski', 'skiing', 'ski-in', 'ski in', 'ski resort', 'ski chalet', 'slopes', 'snow']);
+
+/**
+ * QA 12 Dec 2026: "quiet beach hotel in May" put Hideaway Montestyria (a chalet in Styria, Austria) top at 100%: its
+ * listing facts say "Private beach with snorkeling", and once the looser search steps dropped the feature words any
+ * hotel could rank. A beach request is now a hard rule on every step: never a hotel in a country with no sea, in the
+ * mountains or one whose facts say Alpine; it needs a real beach sign (its own beach fact, or beach / sea / island /
+ * coast in its name, place or write-up). A ski request is the same the other way round.
+ */
+const BEACH_QUERY = /(^|[^a-z])(beach|beaches|beachfront|seaside|sea|ocean|oceanfront|seafront|island|islands|coast|coastal|by the sea|on the sand)([^a-z]|$)/;
+const SKI_QUERY = /(^|[^a-z])(ski|skiing|ski-in|slopes|snow|apres|apres-ski)([^a-z]|$)/;
+const LANDLOCKED = /(^|[^a-z])(austria|switzerland|liechtenstein|andorra|luxembourg|czech|czechia|slovakia|hungary|serbia|north macedonia|kosovo|belarus|moldova|san marino|vatican|armenia|mongolia|nepal|bhutan|laos|afghanistan|tajikistan|kyrgyzstan|uzbekistan|turkmenistan|kazakhstan|bolivia|paraguay|rwanda|uganda|botswana|zambia|zimbabwe|malawi|lesotho|eswatini|swaziland|ethiopia|south sudan|chad|niger|mali|burkina faso|burundi|central african)([^a-z]|$)/;
+const MOUNTAIN_PLACES = /(^|[^a-z])(alps|alpine|tyrol|tirol|styria|steiermark|salzburg|bavaria|bayern|dolomites|dolomiti|engadin|st\.? moritz|zermatt|gstaad|verbier|courchevel|megeve|chamonix|val d.?isere|meribel|cortina|kitzbuhel|lech|ischgl|aspen|vail|telluride|jackson hole|park city|whistler|banff|niseko|hakuba|himalaya|blackheath|blue mountains|kranjska gora|black forest|schwarzwald)([^a-z]|$)/;
+const SKI_PLACES = /(^|[^a-z])(alps|tyrol|tirol|arlberg|dolomites|dolomiti|engadin|st\.? moritz|zermatt|gstaad|verbier|villars|crans.montana|saas.fee|davos|klosters|andermatt|courchevel|megeve|chamonix|val d.?isere|val thorens|meribel|les arcs|tignes|cortina|madonna di campiglio|kitzbuhel|lech|zurs|ischgl|st\.? anton|obergurgl|solden|saalbach|schladming|kranjska gora|reit im winkl|garmisch|aspen|vail|beaver creek|telluride|jackson hole|park city|deer valley|big sky|whistler|banff|lake louise|niseko|hakuba|furano|andorra)([^a-z]|$)/;
+const MOUNTAIN_NAMES = /(chalet|alpin|alpine|berg|bergchalet|almhof|alm |hutte|huette|hüttenhof|mountain|ski lodge|skihotel|gletscher|glacier)/;
+const BEACH_SIGN = /(^|[^a-z])(beach|beaches|beachfront|oceanfront|seafront|seaside|on the sand|lagoon|overwater|ocean|island|islands|isla|ilha|isle|atoll|coast|coastal|bay|cove|reef|marina|seaview|sea view|by the sea|playa|praia|plage|spiaggia|riviera|cays?|keys?)([^a-z]|$)/;
+const MONTHS: Record<string, number> = { january: 1, february: 2, march: 3, april: 4, may: 5, june: 6, july: 7, august: 8, september: 9, october: 10, november: 11, december: 12 };
+/** the stock beach lines from the booking feed ("Direct beachfront access"): Villa Contessa on a lake near Berlin and a
+ * chalet in Styria carry them too, so on their own they only count near the coast */
+const STOCK_BEACH = /^(private beach with snorkeling\/diving access|private beach area|beachfront with snorkeling\/diving|direct beachfront access|direct beachfront \/ coastal access)$/;
+
+/** Places a hotel is known to be by the sea: its own words say so, or its beach fact was written by hand. */
+let coastCache: { list: Hotel[]; pts: [number, number][] } | null = null;
+function coastPoints(hotels: Hotel[]): [number, number][] {
+  if (coastCache?.list === hotels) return coastCache.pts;
+  const pts: [number, number][] = [];
+  for (const h of hotels) {
+    if (!Number.isFinite(h.lat) || !Number.isFinite(h.lng)) continue;
+    const fact = norm(h.keyFacts?.beachOrReef).trim();
+    const own = BEACH_SIGN.test(norm(`${h.name} ${h.location}`));
+    const handWritten = fact && !STOCK_BEACH.test(fact) && /(beach|sea|ocean|reef|coast|lagoon|bay|cove)/.test(fact) && !/lake/.test(fact);
+    if ((own || handWritten) && !LANDLOCKED.test(norm(h.country))) pts.push([h.lat, h.lng]);
+  }
+  coastCache = { list: hotels, pts };
+  return pts;
+}
+function nearCoast(h: Hotel, hotels: Hotel[], km = 30): boolean {
+  if (!Number.isFinite(h.lat) || !Number.isFinite(h.lng)) return false;
+  const d = km / 111;
+  const cos = Math.cos((h.lat * Math.PI) / 180) || 1;
+  return coastPoints(hotels).some(([la, ln]) => Math.abs(la - h.lat) < d && Math.abs(ln - h.lng) * cos < d && Math.hypot(la - h.lat, (ln - h.lng) * cos) < d);
+}
+
+/** True when the hotel could really be a beach stay. */
+function beachOk(h: Hotel, hotels: Hotel[]): boolean {
+  const where = norm(`${h.location} ${h.country} ${h.region}`);
+  const name = norm(h.name);
+  const fact = norm(h.keyFacts?.beachOrReef).trim();
+  if (LANDLOCKED.test(norm(h.country))) return false;
+  if (MOUNTAIN_PLACES.test(where) || MOUNTAIN_PLACES.test(name) || MOUNTAIN_NAMES.test(name)) return false;
+  if (INLAND_PLACES.test(`${where} ${name}`)) return false;
+  if (/(alpine|ski access|golf|lake)/.test(fact) && !/(beach|sea|ocean|coast)/.test(fact)) return false;
+  // its own name or place says beach, sea, island, bay ...
+  if (BEACH_SIGN.test(`${name} ${norm(h.location)}`)) return true;
+  // a beach fact written by hand, or the write-up says so
+  if (fact && !STOCK_BEACH.test(fact) && /(beach|sea|ocean|reef|coast|lagoon|bay|cove|sand)/.test(fact)) return true;
+  if (/(^|[^a-z])(beach|beachfront|oceanfront|seafront|on the sand|overwater)([^a-z]|$)/.test(norm(`${h.standout} ${h.verdict}`))) return true;
+  // the booking feed's stock line only near the coast (within 30 km of a hotel known to be by the sea)
+  return Boolean(fact) && BEACH_SIGN.test(fact) && nearCoast(h, hotels);
+}
+
+/** True when the hotel could really be a ski stay. */
+function skiOk(h: Hotel): boolean {
+  const where = norm(`${h.location} ${h.country} ${h.region}`);
+  const name = norm(h.name);
+  const fact = norm(h.keyFacts?.beachOrReef);
+  if (SKI_PLACES.test(where) || SKI_PLACES.test(name) || /(alpine|ski)/.test(fact)) return true;
+  // a chalet or Alm in a ski country (a "Hotel Chalet" in Tennessee is not a ski stay)
+  if (MOUNTAIN_NAMES.test(name) && /(^|[^a-z])(austria|switzerland|liechtenstein|andorra|france|italy|germany|slovenia|norway|japan|canada)([^a-z]|$)/.test(norm(h.country)) && !BEACH_SIGN.test(where)) return true;
+  return hasWordsLoose(norm(`${h.standout} ${h.verdict} ${h.watchOut}`), 'ski') || /(slopes|piste|apres)/.test(norm(`${h.standout} ${h.verdict}`));
+}
+
+/** Whole-word match that also accepts a plural or -ing ("chalet" finds "Chalets", "ski" finds "skiing", not "Kempinski"). */
+function hasWordsLoose(text: string, word: string): boolean {
+  if (!text.includes(word)) return false;
+  const re = new RegExp(`(^|[^a-z0-9])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(s|es|ing)?($|[^a-z0-9])`);
+  return re.test(text);
+}
 
 /** Step 2: filter and rank locally (real data only). */
 export function applyFilters(hotels: Hotel[], f: AskFilters, limit = 8): Hotel[] {
@@ -349,9 +501,12 @@ export function applyFilters(hotels: Hotel[], f: AskFilters, limit = 8): Hotel[]
   const brand = norm(f.brand);
   const allKws = (f.keywords || []).map(norm).filter(Boolean).slice(0, 6);
   const wantsQuiet = allKws.some((k) => QUIET_WORDS.has(k));
-  const wantsBeach = allKws.some((k) => BEACH_WORDS.has(k));
-  // quiet-type words rank rather than filter; the rest must appear in the hotel's own words
-  const kws = allKws.filter((k) => !QUIET_WORDS.has(k));
+  const wantsBeach = Boolean(f.beach) || allKws.some((k) => BEACH_WORDS.has(k));
+  const wantsSki = Boolean(f.ski) || allKws.some((k) => SKI_WORDS.has(k));
+  // quiet-type words rank rather than filter; beach / ski are checked by beachOk / skiOk; months only rank; the rest
+  // must appear in the hotel's own words
+  const kws = allKws.filter((k) => !QUIET_WORDS.has(k) && !(wantsBeach && BEACH_WORDS.has(k)) && !(wantsSki && SKI_WORDS.has(k)) && !MONTHS[k]);
+  const month = f.month || allKws.map((k) => MONTHS[k]).find(Boolean);
   const scored = hotels
     .filter((h) => !h.propertyStatus?.operatingStatus || !/closed/i.test(h.propertyStatus.operatingStatus))
     .map((h) => {
@@ -364,13 +519,16 @@ export function applyFilters(hotels: Hotel[], f: AskFilters, limit = 8): Hotel[]
       if (brand && !norm(`${h.brand} ${h.name}`).includes(brand)) return null;
       if (f.firstHandOnly && !o.firstHand) return null;
       if (f.guestsAboveCritics && !(o.guest100 != null && o.critic100 != null && o.guest100 > o.critic100)) return null;
-      if (wantsBeach && INLAND_PLACES.test(where)) return null;
+      if (wantsBeach && !beachOk(h, hotels)) return null;
+      if (wantsSki && (!skiOk(h) || (!wantsBeach && BEACH_FACTS.test(norm(h.keyFacts?.beachOrReef)) && !MOUNTAIN_PLACES.test(where)))) return null;
       const text = norm(`${h.name} ${h.verdict} ${h.standout} ${h.watchOut} ${h.whereWeDiffer} ${JSON.stringify(h.keyFacts || {})}`);
-      const hits = kws.filter((k) => text.includes(k)).length;
+      const hits = kws.filter((k) => hasWordsLoose(text, k)).length;
       if (kws.length && hits === 0) return null;
       let bonus = 0;
       if (wantsBeach && BEACH_FACTS.test(norm(`${h.keyFacts?.beachOrReef || ''} ${h.standout} ${h.verdict}`))) bonus += 60;
       if (wantsQuiet && PARTY_PLACES.test(where)) bonus -= 150;
+      // "in May": hotels at their best that month rank higher (StayOdds' own best-months table)
+      if (month && getBestMonths(h).months.includes(month)) bonus += 40;
       const base =
         f.sort === 'guests' ? o.guest100 : f.sort === 'critics' ? o.critic100 : f.sort === 'ours' ? o.ours100 : f.sort === 'gap' ? (o.guest100 ?? 0) - (o.critic100 ?? 0) : o.overallIndex;
       return { h, rank: hits * 100 + bonus + (base ?? 0) };
@@ -469,6 +627,16 @@ export function askAllShownPlace(): string | null {
 const FOLLOW_UP = / (more|other|others|another|else|next|similar|alternatives?|cheaper|also|again) /;
 const MORE = / (more|other|others|another|else|next|alternatives?) /;
 
+/** Hard rules read from the request's own words (any step keeps them). */
+function askMust(q: string): Pick<AskFilters, 'beach' | 'ski' | 'month'> {
+  const out: Pick<AskFilters, 'beach' | 'ski' | 'month'> = {};
+  if (BEACH_QUERY.test(q)) out.beach = true;
+  if (SKI_QUERY.test(q)) out.ski = true;
+  const m = Object.keys(MONTHS).find((k) => new RegExp(`(^|[^a-z])${k}([^a-z]|$)`).test(q));
+  if (m) out.month = MONTHS[m];
+  return out;
+}
+
 /**
  * Ask's search: the model's filters first, then ever looser ones, so a sensible request always finds hotels. Each step
  * keeps the place when it can: all words, then the place without feature words, then the plain-words reading of the
@@ -486,7 +654,7 @@ export function askSearch(query: string, hotels: Hotel[], ai: AskFilters | null,
     const skip = new Set(MORE.test(q) ? prev.shown : []);
     const pool = hotels.filter((h) => !skip.has(h.id));
     const kws = [...(ai?.keywords || []), ...(plain.keywords || [])];
-    for (const f of [{ ...carry, keywords: kws, sort: ai?.sort }, carry]) {
+    for (const f of [{ ...carry, keywords: kws, sort: ai?.sort, ...askMust(q) }, { ...carry, ...askMust(q) }]) {
       const list = applyFilters(pool, f, limit);
       if (list.length) {
         lastAsk = { f: carry, shown: [...skip, ...list.map((h) => h.id)], at: Date.now() };
@@ -504,7 +672,10 @@ export function askSearch(query: string, hotels: Hotel[], ai: AskFilters | null,
     steps.push(t, { ...t, keywords: [] }, { ...t, keywords: [], brand: undefined, firstHandOnly: false, guestsAboveCritics: false });
   }
   steps.push(plain, { ...plain, keywords: [] }, ...(plain.brand ? [{ ...plain, keywords: [], brand: undefined }] : []));
-  for (const f of steps) {
+  // beach / ski / month come from the request itself, so the looser steps can't drop them
+  const must = askMust(q);
+  for (const step of steps) {
+    const f = { ...step, ...must };
     const list = applyFilters(hotels, f, limit);
     if (list.length) {
       // remember the place for a follow-up; a question with no place doesn't replace the last one
