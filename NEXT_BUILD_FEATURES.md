@@ -1,11 +1,11 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 12 Dec 2026, 03:16 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 12 Dec 2026, 14:22 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the exact code of the builds on your devices (iPhone TestFlight 1.3.1 (41), Android internal testing 1.3.0 (7), local builds of fe5be9e / 0574643). Items marked ✓ there are working already and must not be redone; only **new** items need the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**129 of 129 ready**
+**132 of 132 ready**
 
 | # | Feature | Platform | Code | Already built? |
 |---|---|---|---|---|
@@ -137,6 +137,9 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N128 | Permission texts device-neutral: location (and calendar) data "stays on your device", not "phone" (iPad QA 12 Dec), in app.json and all 11 InfoPlist locales | Both | ✓ | **new** |
 | N129 | Widget countdown agrees with the app (QA 12 Dec): flight widgets say "Flight in 209 days" in calendar days to the flight's day, whole days under a year (said "In 7 months"); the trip Lock Screen widget says "Trip starts in 210 days" | iPhone | ✓ | **new** |
 | N130 | Watch crash fix (QA 12 Dec, found before 1.3.8 shipped): the Taxi card's "Other hotels" button moved from the toolbar into the card (a toolbar item there closed the app whenever a trip had more than one hotel); bedside clock in its own NavigationStack with the demo trip (said "Add a trip"); Near you uses the country photo once only | iPhone / Watch | ✓ | **new** |
+| N131 | Native map keeps its camera (1.3.9): expo-maps remembers where its camera last came to rest and puts it back when the map appears again on MapKit's default view (the Americas) after a tab switch; the cameraPosition nudge in TripRouteMap stays as a fallback (a plain @StateObject was tried and broke every ref camera move) | Both | ✓ | **new** |
+| N132 | Map centred right of the side panel (1.3.9): iPad landscape and the open Duo tell the native map how wide the full-height side panel on the left is (safeAreaPadding .leading), so MapKit centres the globe and fly-tos in the open part and keeps Apple's logo + Legal beside the panel; 0 on phones and portrait sheets | iPhone | ✓ | **new** |
+| N133 | Rotation crash fix (Trip planner crash, 1.3.2 (51)): expo-modules-core attaches a SwiftUI view's hosting controller one run-loop tick after it moves window, so a map moving during a rotation no longer changes UIKit's child controller list mid-walk ("collection was mutated while being enumerated") | Both | ✓ | **new** |
 | N134 | Tent vs book from gravity (1.3.9, Oliver's real Duo 12 Dec: a tent reported exactly like a book fold, so the boards never opened): expo-sensors DeviceMotion added; useFoldablePosture decides from the share of gravity along the hinge axis (over 0.6 g book, under 0.4 g tent / tabletop; device y on the Duo, screen axes from the display rotation on Android), window rule only without a reading; fold counts from 15-170 degrees, over 190 or partiallyOpen; tent hint shows the gravity reading | Both | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)

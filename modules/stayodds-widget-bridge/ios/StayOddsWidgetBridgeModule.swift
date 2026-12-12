@@ -221,12 +221,20 @@ public class StayOddsWidgetBridgeModule: Module {
     Function("setMapBottomInset") { (points: Double) in
       UserDefaults.standard.set(max(0, min(points, 600)), forKey: "stayodds_map_bottom_inset")
     }
+    // N132: how much of the map's left a full-height side panel covers (iPad landscape, open Duo), so MapKit centres
+    // the map in the open part right of it and keeps Apple's logo + Legal clear of it
+    Function("mapLeadingInsetV1") { () -> Bool in true }
+    Function("setMapLeadingInset") { (points: Double) in
+      UserDefaults.standard.set(max(0, min(points, 900)), forKey: "stayodds_map_leading_inset")
+    }
     // N35: the running Live Activity's push token (hex), once Apple has given it; nil before that
     Function("liveActivityPushToken") { () -> String? in
       UserDefaults.standard.string(forKey: "stayodds_live_push_token")
     }
 
     OnCreate {
+      // a side panel's inset left over from the last run would push the first map right until the app sends its own
+      UserDefaults.standard.set(0, forKey: "stayodds_map_leading_inset")
       StayOddsWatchLink.shared.activate()
     }
 

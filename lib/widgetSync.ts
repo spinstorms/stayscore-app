@@ -1466,9 +1466,17 @@ export function mapLegalInsetSupported(): boolean {
   const bridge = getNativeBridge() as { mapLegalInsetV1?: () => boolean } | null;
   return typeof bridge?.mapLegalInsetV1 === 'function';
 }
+/** the bottom inset the screens asked for; the native map gets 0 while a side panel's leading inset is on */
+let bottomWanted = 0;
 function applyMapInset(points: number): void {
   if (!mapLegalInsetSupported()) return;
-  const v = Math.max(0, Math.round(points));
+  bottomWanted = Math.max(0, Math.round(points));
+  pushMapBottomInset();
+}
+function pushMapBottomInset(): void {
+  // N132: with a full-height side panel on the left, Apple's mark goes in the bottom corner right of it (the leading
+  // inset), so a bottom inset the height of that panel would only float it mid-screen
+  const v = leadingNow > 0 ? 0 : bottomWanted;
   if (v === lastMapInset) return;
   lastMapInset = v;
   try {
@@ -1518,14 +1526,76 @@ export function setHeldMapInset(points: number): void {
   if (insetHolds > 0) applyMapInset(points);
 }
 export function holdMapInsetClear(): () => void {
-  if (insetHolds === 0) insetAfterHolds = Math.max(0, lastMapInset);
+  if (insetHolds === 0) {
+    insetAfterHolds = bottomWanted;
+    leadingAfterHolds = leadingNow;
+  }
   insetHolds += 1;
+  applyLeadingInset(0);
   applyMapInset(0);
   let done = false;
   return () => {
     if (done) return;
     done = true;
     insetHolds = Math.max(0, insetHolds - 1);
-    if (insetHolds === 0) applyMapInset(insetAfterHolds);
+    if (insetHolds === 0) {
+      applyLeadingInset(leadingAfterHolds);
+      applyMapInset(insetAfterHolds);
+    }
   };
+}
+
+/**
+ * N132 (next iOS build): on iPad landscape and the open Duo a full-height side panel covers the map's left edge. The
+ * native map keeps that many points on its leading side out of its safe area, so MapKit centres the globe and every
+ * fly-to in the open part right of the panel and puts Apple's logo and Legal link in the corner beside it. 0 when
+ * there is no side panel (phones, portrait sheets). Shared by every Apple map, like the bottom inset.
+ */
+let leadingNow = 0;
+let lastLeadingSent = -1;
+let leadingAfterHolds = 0;
+export function mapLeadingInsetSupported(): boolean {
+  if (Platform.OS !== 'ios') return false;
+  const bridge = getNativeBridge() as { mapLeadingInsetV1?: () => boolean } | null;
+  return typeof bridge?.mapLeadingInsetV1 === 'function';
+}
+function applyLeadingInset(points: number): void {
+  if (!mapLeadingInsetSupported()) return;
+  const v = Math.max(0, Math.round(points));
+  const changed = v !== leadingNow;
+  leadingNow = v;
+  if (v !== lastLeadingSent) {
+    lastLeadingSent = v;
+    try {
+      (getNativeBridge() as { setMapLeadingInset?: (p: number) => void } | null)?.setMapLeadingInset?.(v);
+    } catch {}
+  }
+  // the bottom inset the native map gets depends on it (pushMapBottomInset)
+  pushMapBottomInset();
+  if (!changed) return;
+  for (const cb of leadingListeners) {
+    try {
+      cb(v);
+    } catch {}
+  }
+}
+const leadingListeners = new Set<(v: number) => void>();
+/** told whenever the shared Apple map leading inset changes; returns the unsubscribe */
+export function onMapLeadingInsetChange(cb: (v: number) => void): () => void {
+  leadingListeners.add(cb);
+  return () => {
+    leadingListeners.delete(cb);
+  };
+}
+/** the leading inset the native Apple map was last told (0 when none): MapKit centres its camera right of it */
+export function currentMapLeadingInset(): number {
+  return mapLeadingInsetSupported() ? leadingNow : 0;
+}
+export function setMapLeadingInset(points: number): void {
+  // while a full-frame map is open (holdMapInsetClear), the screen underneath only updates what comes back afterwards
+  if (insetHolds > 0) {
+    leadingAfterHolds = Math.max(0, Math.round(points));
+    return;
+  }
+  applyLeadingInset(points);
 }

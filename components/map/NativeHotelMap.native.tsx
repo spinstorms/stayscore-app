@@ -10,7 +10,8 @@ import { clusterHotels, mergeOnScreen, type HotelClusterBubble, type HotelScoreP
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppleCameraFix } from './useAppleCameraFix';
 import { mapKitSafeArea } from './MapKitSafeProbe';
-import { currentMapBottomInset, onMapInsetChange } from '../../lib/widgetSync';
+import { useFocusEffect } from 'expo-router';
+import { currentMapBottomInset, currentMapLeadingInset, onMapInsetChange, onMapLeadingInsetChange, setMapLeadingInset } from '../../lib/widgetSync';
 import {
   appleCameraForView,
   cameraFor,
@@ -103,6 +104,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       onPlacePress,
       focusId,
       avoidRects,
+      leadingInset,
     },
     ref
   ) {
@@ -148,6 +150,28 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     // the Legal inset is read by the native map when it redraws: a new value redraws it
     const [legalInset, setLegalInset] = useState(() => currentMapBottomInset());
     useEffect(() => onMapInsetChange(setLegalInset), []);
+    // N132: the side panel's width on the left (iPad landscape, open Duo), sent to the native map while this screen is
+    // in front, so MapKit centres right of the panel and keeps Apple's mark beside it. Set before the side-panel
+    // effect below runs, which takes the native shift into account.
+    useFocusEffect(
+      useCallback(() => {
+        if (!IOS || leadingInset == null) return;
+        setMapLeadingInset(leadingInset);
+        return () => setMapLeadingInset(0);
+      }, [leadingInset])
+    );
+    const [leading, setLeading] = useState(() => currentMapLeadingInset());
+    // every change redraws the native map, even one that ends where it began (another screen's 0 and back in the
+    // same moment), as the map reads the inset only when it redraws
+    const [leadingDraws, setLeadingDraws] = useState(0);
+    useEffect(
+      () =>
+        onMapLeadingInsetChange((v) => {
+          setLeading(v);
+          setLeadingDraws((n) => n + 1);
+        }),
+      []
+    );
     // the zoom the map reports at rest spans the view's WIDTH (360 deg / 2^zoom across it): measured on the iPad in
     // landscape, where the shorter side put every pin a third too close to the middle (QA 12 Dec, retest)
     const restWorld = Math.max(320, winW);
@@ -184,7 +208,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     const mapKitZoom = (zoom: number) => {
       const s = { ...safeRef.current, ...(mapKitSafeArea() ?? {}) };
       const minView = Math.max(320, Math.min(winW, winH));
-      const minSafe = Math.min(winW - s.left - s.right, winH - s.top - s.bottom - currentMapBottomInset());
+      const minSafe = Math.min(winW - s.left - s.right - currentMapLeadingInset(), winH - s.top - s.bottom - currentMapBottomInset());
       return minSafe > 60 && minSafe < minView ? Math.min(20, zoom + Math.log2(minView / minSafe)) : zoom;
     };
 
@@ -226,7 +250,8 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         // the screen's own safe area (it has the tab bar), as MapKit sees it (MapKitSafeProbe)
         const s = { ...safeRef.current, ...(mapKitSafeArea() ?? {}) };
         const dy = (s.top - s.bottom - currentMapBottomInset()) / 2;
-        const dx = (s.left - s.right) / 2;
+        // (the side panel's leading inset moves it right the same way)
+        const dx = (s.left + currentMapLeadingInset() - s.right) / 2;
         const world = Math.max(320, Math.min(winW, winH)) * Math.pow(2, zoom);
         const y = Math.max(0.001, Math.min(0.999, my(lat) + dy / world));
         const x = mx(lng) + dx / world;
@@ -239,17 +264,17 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     // Dec: Around Capella opened on Dao Khanong, Map of Capella on Samut Sakhon). Don't measure that report, and send
     // a camera aimed a moment ago once more so it still lands.
     const aimedAtRef = useRef(0);
-    const insetSeen = useRef(legalInset);
+    const insetSeen = useRef(`${legalInset}|${leading}`);
     React.useEffect(() => {
-      if (!IOS || insetSeen.current === legalInset) return;
-      insetSeen.current = legalInset;
+      if (!IOS || insetSeen.current === `${legalInset}|${leading}`) return;
+      insetSeen.current = `${legalInset}|${leading}`;
       fix.cancel();
       const a = lastAimRef.current;
       if (!a || Date.now() - aimedAtRef.current > 3000) return;
       const t = setTimeout(() => setCamera(a.lat, a.lng, a.zoom, 500), 60);
       return () => clearTimeout(t);
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [legalInset]);
+    }, [legalInset, leading]);
     // the offset changed: send the last camera we aimed again, now aimed right (only within a moment of aiming it)
     React.useEffect(() => {
       const a = lastAimRef.current;
@@ -292,7 +317,8 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       const s = { ...safeRef.current, ...(mapKitSafeArea() ?? {}) };
       const dy = (s.top - s.bottom - currentMapBottomInset()) / 2;
       const la = lat + turn((cover.top - cover.bottom) / 2) + turn(-dy);
-      const lo = lng - turn((cover.left - cover.right) / 2);
+      // MapKit draws the globe in the middle of its safe area, which the side panel's leading inset already moved right
+      const lo = lng - turn((cover.left - currentMapLeadingInset() - cover.right) / 2);
       return { lat: Math.max(-80, Math.min(80, la)), lng: ((((lo + 180) % 360) + 360) % 360) - 180 };
     };
 
@@ -409,7 +435,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       // MapKit's centre sits in the middle of its safe area; the view's middle is that much off it
       const s = { ...safeInsets, ...(mapKitSafeArea() ?? {}) };
       const dy = IOS ? (s.top - s.bottom - currentMapBottomInset()) / 2 : 0;
-      const dx = IOS ? (s.left - s.right) / 2 : 0;
+      const dx = IOS ? (s.left + currentMapLeadingInset() - s.right) / 2 : 0;
       const midY = my(restCam.lat) - dy / world;
       const midX = mx(restCam.lng) - dx / world;
       const at = (lat: number, lng: number) => {
@@ -473,15 +499,16 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       };
       return { plateOut, pinOut, at, project };
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [restCam, coverInsets?.top, coverInsets?.bottom, coverInsets?.left, coverInsets?.right, winW, winH, safeInsets.top, safeInsets.bottom, selectedId, anchorId, JSON.stringify(avoidRects ?? null)]);
+    }, [restCam, coverInsets?.top, coverInsets?.bottom, coverInsets?.left, coverInsets?.right, winW, winH, safeInsets.top, safeInsets.bottom, selectedId, anchorId, JSON.stringify(avoidRects ?? null), leading]);
     // A side panel opening or closing (iPad, open Duo) moves the open part of the map: what was in the middle of it
     // stays in the middle (QA 12 Dec, retest: opening the stays panel left the Bali pins underneath it)
-    const prevSidesRef = useRef<{ left: number; right: number } | null>(null);
+    const prevSidesRef = useRef<{ left: number; right: number; lead: number } | null>(null);
     useEffect(() => {
       const c = coverInsets;
       if (!c) return;
       const prev = prevSidesRef.current;
-      prevSidesRef.current = { left: c.left, right: c.right };
+      const lead = currentMapLeadingInset();
+      prevSidesRef.current = { left: c.left, right: c.right, lead };
       const cam = restCamRef.current;
       if (!prev || !cam) return;
       const dl = c.left - prev.left;
@@ -500,8 +527,10 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       }
       if (cam.zoom < 3) return;
       const world = IOS ? restWorld * Math.pow(2, cam.zoom) : 256 * Math.pow(2, cam.zoom);
-      // the camera moves by half the change, so the old open middle lands on the new one
-      const shift = (dl - dr) / 2;
+      // the camera moves by half the change, so the old open middle lands on the new one (less what the native map
+      // moved by itself: a new leading inset shifts MapKit's centre by half its change)
+      const shift = (dl - (lead - prev.lead) - dr) / 2;
+      if (Math.abs(shift) < 8) return;
       const x = mx(cam.lng) - shift / world;
       setCamera(cam.lat, lngOf(((x % 1) + 1) % 1), cam.zoom, 450);
       // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -863,6 +892,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
             isMyLocationEnabled: Boolean(showUserLocation),
             // not read by the map: a changed value makes it redraw and pick up the new Legal inset
             stayoddsLegalInset: legalInset,
+            stayoddsLeadingInset: `${leading}:${leadingDraws}`,
           } as never}
           uiSettings={{
             // HIG Maps: once the map is turned, the compass appears so you can tap back to north (hidden when north-up)

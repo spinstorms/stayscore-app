@@ -18,7 +18,7 @@ import { appleZoomFor, cameraFor, cameraForView } from './map/types';
 import { useClearMapInset } from './map/useClearMapInset';
 import { Image as SafeImage } from './SafeImage';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
-import { brandLogoSource, currentMapBottomInset, hotelLogoPlaceholder, onMapInsetChange, setMapBottomInset } from '../lib/widgetSync';
+import { brandLogoSource, currentMapBottomInset, currentMapLeadingInset, hotelLogoPlaceholder, onMapInsetChange, onMapLeadingInsetChange, setMapBottomInset, setMapLeadingInset } from '../lib/widgetSync';
 import { MapKitSafeProbe, mapKitSafeArea } from './map/MapKitSafeProbe';
 import { useFocusEffect } from 'expo-router';
 import { useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
@@ -171,6 +171,29 @@ export function TripRouteMap({
   // the shared Legal inset: MapKit centres its camera above it, so the fit is worked out again when it changes
   const [legalInset, setLegalInset] = useState(() => currentMapBottomInset());
   useEffect(() => onMapInsetChange(setLegalInset), []);
+  // N132: the shared leading inset (a full-height side panel on the left): MapKit centres right of it
+  const [leadingInset, setLeadingInset] = useState(() => currentMapLeadingInset());
+  // every change redraws the native map, even one that ends where it began (another screen's 0 and back in the
+  // same moment), as the map reads the inset only when it redraws
+  const [leadingDraws, setLeadingDraws] = useState(0);
+  useEffect(() => onMapLeadingInsetChange((v) => {
+    setLeadingInset(v);
+    setLeadingDraws((n) => n + 1);
+  }), []);
+  // the trip panel beside the full trip map (iPad, open Duo) runs down the left: the native map keeps it out of its
+  // safe area, so the globe and every fly-to land in the open part right of it and Apple's logo + Legal sit in the
+  // corner beside it. None on phones, a phone on its side (the folded Duo) or a small map.
+  const { height: winHt } = useWindowDimensions();
+  const leadingWant = IOS && (fillParent || fullBleed) && coverPanel && coverPanel.w > 0 && coverPanel.h > 0 && winHt >= 520 ? Math.round(coverPanel.w) : 0;
+  useFocusEffect(
+    useCallback(() => {
+      if (!IOS) return;
+      setMapLeadingInset(leadingWant);
+      return () => {
+        if (leadingWant) setMapLeadingInset(0);
+      };
+    }, [leadingWant])
+  );
   // where the Fly My Trip and Full Map buttons sit on the map (from their layout), so flight labels keep clear of them
   const [btnBoxes, setBtnBoxes] = useState<{ fly?: { x: number; y: number; w: number; h: number }; full?: { x: number; y: number; w: number; h: number } }>({});
   const noteBtn = (k: 'fly' | 'full') => (e: { nativeEvent: { layout: { x: number; y: number; width: number; height: number } } }) => {
@@ -332,7 +355,7 @@ export function TripRouteMap({
     const minZoom = Math.log2(360 / room);
     return c.zoom >= minZoom ? c : { ...c, zoom: minZoom };
   };
-  const camera = useMemo(() => onGlobe(rawCamera()), [geoStops, geoSearchPins, focusHotel, bounds, journeys.length, hotelCards, logoPins, coverRight, coverTop, coverBottom, mapSize.w, mapSize.h, fitView, globeSpan, zoomFix, mkSafe, coverPanel?.w, coverPanel?.h, plateReach, btnBoxes.fly?.y, btnBoxes.fly?.x, legalInset]);
+  const camera = useMemo(() => onGlobe(rawCamera()), [geoStops, geoSearchPins, focusHotel, bounds, journeys.length, hotelCards, logoPins, coverRight, coverTop, coverBottom, mapSize.w, mapSize.h, fitView, globeSpan, zoomFix, mkSafe, coverPanel?.w, coverPanel?.h, plateReach, btnBoxes.fly?.y, btnBoxes.fly?.x, legalInset, leadingInset]);
   function rawCamera() {
     askedSpanRef.current = null;
     if (
@@ -475,13 +498,14 @@ export function TripRouteMap({
         const mk = IOS ? { top: mkSafe?.top ?? safe.top, bottom: (mkSafe?.bottom ?? safe.bottom) + currentMapBottomInset() } : { top: 0, bottom: 0 };
         const offY = (cover.top - cover.bottom) / 2 - (mk.top - mk.bottom) / 2;
         // (the side safe area too: the open Duo's clock column on the right moves MapKit's centre left)
-        const offX = (cover.left - cover.right) / 2 - (IOS ? (safe.left - safe.right) / 2 : 0);
+        // (and the side panel's leading inset, which moves it right)
+        const offX = (cover.left - cover.right) / 2 - (IOS ? (safe.left + currentMapLeadingInset() - safe.right) / 2 : 0);
         const latC = (Math.atan(Math.sinh(merc(midLat) + offY / k)) * 180) / Math.PI;
         const lngC = midLng - (offX * span) / W;
         // the zoom number that gives that scale: MapKit fits a square region into its safe area, so on a wide map (the
         // open Duo, iPad landscape) the height decides it, not the width (appleZoomFor works that out)
         const tileZoom = Math.log2((360 * W) / (256 * span));
-        const zoom = IOS ? appleZoomFor(tileZoom, Math.max(120, W - safe.left - safe.right), Math.max(120, H - mk.top - mk.bottom), latC) : tileZoom;
+        const zoom = IOS ? appleZoomFor(tileZoom, Math.max(120, W - safe.left - safe.right - currentMapLeadingInset()), Math.max(120, H - mk.top - mk.bottom), latC) : tileZoom;
         const fix = IOS && zoomFix && zoomFix.w === W && zoomFix.h === H ? zoomFix.dz : 0;
         return { coordinates: { latitude: Math.max(-80, Math.min(80, latC)), longitude: ((lngC + 540) % 360) - 180 }, zoom: Math.min(zoom + fix, IOS ? 14 : 12) };
       }
@@ -735,7 +759,7 @@ export function TripRouteMap({
       clearTimeout(a);
       clearTimeout(b);
     };
-  }, [refitToken, isDark, sizeKey, legalInset, aimAtTrip]);
+  }, [refitToken, isDark, sizeKey, legalInset, leadingInset, aimAtTrip]);
 
   const polylineCoords = useMemo(
     () => geoStops.map((h) => ({ latitude: h.lat, longitude: h.lng })),
@@ -956,7 +980,7 @@ export function TripRouteMap({
     // MapKit puts the camera's centre in the middle of its own safe area (status bar, tab bar, the shared bottom inset),
     // not the middle of the view: labels were tested ~60 pt off where they really are, so TG917 ran under the
     // countdown bar and TG431 under a plate (final QA 12 Dec)
-    const cx = IOS && mkSafe ? W / 2 + (safe.left - safe.right) / 2 : W / 2;
+    const cx = IOS && mkSafe ? W / 2 + (safe.left + currentMapLeadingInset() - safe.right) / 2 : W / 2;
     const cy = IOS && mkSafe ? H / 2 + (mkSafe.top - (mkSafe.bottom + currentMapBottomInset())) / 2 : H / 2;
     const x = cx + (dLng / span) * W;
     const y = cy - (my(lat) - my(liveCam.lat)) * k;
@@ -1369,6 +1393,7 @@ export function TripRouteMap({
             // not read by the map: a changed value makes it redraw and pick up the new Legal inset (iPad landscape:
             // Apple's logo and Legal sat under the trip panel, final check 12 Dec)
             stayoddsLegalInset: legalInset,
+            stayoddsLeadingInset: `${leadingInset}:${leadingDraws}`,
           } as never}
           uiSettings={{
             // HIG Maps: once the map is turned, the compass appears so you can tap back to north (hidden when north-up)
@@ -1491,7 +1516,9 @@ export function TripRouteMap({
             fullBleed
               ? // Apple's Maps logo and Legal stand just above the sheet in the same corner now: the button goes above
                 // them (final check 12 Dec, iPad portrait: Legal under Fly My Trip)
-                { top: undefined, bottom: IOS && legalInset > 0 && flyLeft < 100 ? Math.max(bottomInset, (mkSafe?.bottom ?? 0) + legalInset + 36) : bottomInset, left: flyLeft }
+                // (N132: beside a side panel the mark stands in the bottom corner right of it, where this button starts: it
+                // goes just above the mark)
+                { top: undefined, bottom: IOS && legalInset > 0 && flyLeft < 100 ? Math.max(bottomInset, (mkSafe?.bottom ?? 0) + legalInset + 36) : IOS && leadingInset > 0 && flyLeft < leadingInset + 120 ? Math.max(bottomInset, (mkSafe?.bottom ?? 0) + 40) : bottomInset, left: flyLeft }
               : { top: flyTop, left: 12 },
           ]}
         >

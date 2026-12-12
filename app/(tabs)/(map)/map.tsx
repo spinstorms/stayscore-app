@@ -1372,6 +1372,9 @@ export function WorldMapScreen() {
           pinKind={pinKind}
           showUserLocation={showUserLocation}
           coverInsets={coverInsets}
+          // N132: the stays panel runs down the whole left (iPad, open Duo): MapKit centres right of it and keeps
+          // Apple's logo + Legal in the corner beside it; none on phones (a sheet) or a phone on its side
+          leadingInset={isSplitScreen && sheetVisible && winH >= 520 ? sideL : 0}
           places={aroundIsOpen ? aroundPlaces : undefined}
           onPlacePress={handleAroundPlacePress}
           focusId={aroundIsOpen && around ? around.stay.id : null}

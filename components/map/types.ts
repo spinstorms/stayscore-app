@@ -60,6 +60,9 @@ export interface HotelMapProps {
   focusId?: string | null;
   /** other things floating over the map (the "Search this area" pill), in screen points: pins keep out from under them */
   avoidRects?: { x: number; y: number; w: number; h: number }[];
+  /** iOS: points a full-height side panel covers on the map's left (iPad landscape, open Duo), 0 without one. The
+   * native map keeps them out of its safe area, so MapKit centres right of the panel and Apple's Legal stays clear */
+  leadingInset?: number;
 }
 
 export interface MapPlace {
