@@ -1126,7 +1126,8 @@ export function WorldMapScreen() {
           top: isTabletop
             ? Math.max(insets.top, 12) + 8
             : isSplitScreen
-              ? topOffset
+              ? // the folded drawer's pill sits top left: go below it rather than over it
+                topOffset + (sheetVisible ? 0 : 52)
               : topOffset + 62,
           left: 0,
           right: aroundIsOpen && aroundSide ? rightInset + AROUND_W + 12 : 0,
