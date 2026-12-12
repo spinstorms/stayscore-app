@@ -21,6 +21,7 @@ import { useThemeColors } from '../lib/theme';
 import { baseHotelId, legPairKey, type ScheduledStop, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
 import { useSheetTop } from '../lib/useSheetTop';
 import { BrandPlate } from './BrandPlate';
+import { Image as Photo } from './SafeImage';
 import { SmoothShade } from './SmoothShade';
 
 /**
@@ -146,6 +147,15 @@ export function buildRecap(schedule: ScheduledStop[], meta: TripPlanMeta): Recap
     avgOdds: odds.length ? Math.round(odds.reduce((a, b) => a + b, 0) / odds.length) : null,
   };
 }
+
+/**
+ * Where to aim a crop on photos whose subject isn't in the middle (CSS object-position). The Sira's photo is half
+ * open sky with the hotel on the right, so a wide banner or a narrow thumbnail showed only sky (QA 12 Dec 2026).
+ */
+const PHOTO_FOCUS: Record<string, { left: string; top: string }> = {
+  'the-sira-lombok': { left: '88%', top: '62%' },
+};
+const focusFor = (hotelId: string) => PHOTO_FOCUS[hotelId] ?? 'center';
 
 /** The route on a real map (Carto, free), every hotel shown by its own brand logo, joined in order. */
 function RecapMap({ stops, width, height, u, pal }: { stops: ScheduledStop[]; width: number; height: number; u: number; pal: Palette }) {
@@ -350,7 +360,9 @@ function RecapCanvas({
       {/* hero: the best stay's photo, the trip name big, the dates and the flags */}
       {/* overflow hidden: the photo spilled ~50 pt past the shade, under the number tiles (QA 12 Dec 2026, iPad) */}
       <View style={{ width, height: 330 * u, backgroundColor: '#1D1916', overflow: 'hidden' }}>
-        {heroPhoto ? <Image source={heroPhoto as never} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
+        {/* expo-image: React Native's Image drew this bundled photo at full width pinned to the top on iOS (a black
+            band under it here, only sky in the banner below) instead of filling the frame (QA 12 Dec 2026) */}
+        {heroPhoto ? <Photo source={heroPhoto as never} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={focusFor(baseHotelId(best.hotel.id)) as never} transition={0} /> : null}
         {/* one smooth fade (GPU-stretched gradient images), dark at the top for the pills and at the foot for the name;
             the stacked see-through bands showed as steps across the photo (Oliver 11 Dec) */}
         <SmoothShade stops={[[0, 0.55], [0.28, 0.2], [0.42, 0.2], [1, 0.95]]} />
@@ -414,7 +426,7 @@ function RecapCanvas({
           <>
             <SectionTitle text={ratedVals.length ? t('YOUR FAVOURITE STAY') : t('BEST-RATED STAY')} u={u} pal={pal} />
             <View style={{ borderRadius: 22 * u, overflow: 'hidden', height: 150 * u, backgroundColor: '#1D1916' }}>
-              {heroPhoto ? <Image source={heroPhoto as never} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
+              {heroPhoto ? <Photo source={heroPhoto as never} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={focusFor(baseHotelId(best.hotel.id)) as never} transition={0} /> : null}
               <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(10,8,6,0.42)' }]} />
               <View style={{ flex: 1, padding: 14 * u, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10 * u }}>
                 <View style={{ flex: 1, gap: 6 * u }}>
@@ -436,7 +448,20 @@ function RecapCanvas({
         ) : null}
 
         {/* every stay */}
-        <SectionTitle text={data.stops.length === 1 ? t('WHERE YOU STAYED') : t('WHERE YOU STAYED · {n} HOTELS', { n: data.stops.length })} u={u} pal={pal} />
+        {/* before the trip it's a preview, so the future tense (QA 12 Dec 2026: "Where you stayed" on a trip next July) */}
+        <SectionTitle
+          text={
+            data.end <= todayIso()
+              ? data.stops.length === 1
+                ? t('WHERE YOU STAYED')
+                : t('WHERE YOU STAYED · {n} HOTELS', { n: data.stops.length })
+              : data.stops.length === 1
+                ? t("WHERE YOU'LL STAY")
+                : t("WHERE YOU'LL STAY · {n} HOTELS", { n: data.stops.length })
+          }
+          u={u}
+          pal={pal}
+        />
         <View style={{ gap: 10 * u }}>
           {data.stops.map((s, i) => {
             const hid = baseHotelId(s.hotel.id);
@@ -449,7 +474,7 @@ function RecapCanvas({
                 <View style={{ width: 118 * u, minHeight: 118 * u, alignSelf: 'stretch', backgroundColor: '#1D1916', overflow: 'hidden', borderTopLeftRadius: 19 * u, borderBottomLeftRadius: 19 * u }}>
                   {/* the photo's own frame is pinned to the square too (width and height, not only absoluteFill), so a
                       cover-scaled photo can never draw across the name, dates and stars (QA 12 Dec 2026, iPhone dark) */}
-                  {photo ? <Image source={photo as never} style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 118 * u, overflow: 'hidden' }} resizeMode="cover" /> : null}
+                  {photo ? <Photo source={photo as never} style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 118 * u, overflow: 'hidden' }} contentFit="cover" contentPosition={focusFor(hid) as never} transition={0} /> : null}
                   <View style={{ position: 'absolute', left: 7 * u, top: 7 * u, width: 22 * u, height: 22 * u, borderRadius: 11 * u, backgroundColor: ORANGE, borderWidth: 2 * u, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ color: '#FFFFFF', fontSize: 11 * u, fontWeight: '900' }}>{i + 1}</Text>
                   </View>
