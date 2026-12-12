@@ -122,16 +122,23 @@ export function TripsToolbar({ onCommand }: { onCommand: (c: 'import' | 'trips' 
   const { isDark } = useThemeColors();
   const tint = isDark ? '#FFFFFF' : '#1B1A17';
   const btn = isDark ? ({ variant: 'prominent', tintColor: DARK_CIRCLE } as const) : ({ tintColor: tint } as const);
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  // the Duo folded sideways stacks this pill and the system tab rail in one column: with both buttons they touched and
+  // the tab rail ran off the bottom (Oliver 12 Dec). Short side-rail screens get the menu alone (Import is its first row)
+  const oneButton = (insets.left > 40 || insets.right > 40) && height < 1000;
   if (!IOS) return null;
   return (
     <Stack.Toolbar placement="left" tintColor={tint}>
       {/* template rendering: without it the symbol kept the bar's own (light) colours and drew dark on the dark Trips
           globe, tint or not (final QA 12 Dec) */}
+      {oneButton ? null : (
       <Stack.Toolbar.Button {...btn} iconRenderingMode="template"
         icon="square.and.arrow.down"
         accessibilityLabel={t('Import bookings')}
         onPress={() => onCommand('import')}
       />
+      )}
       <Stack.Toolbar.Menu icon={isDark ? 'ellipsis' : 'ellipsis.circle'} {...btn} iconRenderingMode="template" accessibilityLabel={t('Trips and more')}>
         <Stack.Toolbar.MenuAction icon="square.and.arrow.down" onPress={() => onCommand('import')}>
           {t('Import bookings')}

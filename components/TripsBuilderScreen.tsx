@@ -127,8 +127,9 @@ const EMPTY_META: TripPlanMeta = {
 /** "Chao Phraya River, Bangkok, Thailand" → "Bangkok": the town, for a leg's title */
 function shortPlace(loc?: string | null): string {
   const parts = String(loc || '').split(',').map((x) => x.trim()).filter(Boolean);
-  if (parts.length <= 1) return parts[0] || '';
-  return parts.length >= 3 ? parts[parts.length - 2] : parts[0];
+  const pick = parts.length <= 1 ? parts[0] || '' : parts.length >= 3 ? parts[parts.length - 2] : parts[0];
+  // short names ("Mu Si", "Koh Chang") never break across lines: non-breaking spaces (Oliver 12 Dec)
+  return pick.length <= 18 ? pick.replace(/ /g, '\u00A0') : pick;
 }
 
 /** Commands from the Trips toolbar (the side / top button on iPhone, iPad and Mac). */

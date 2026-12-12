@@ -593,3 +593,4 @@ Folded Duo without a motion reading opens the boards with the switch; Around pla
 Travel boards on every device (Trips menu, Home during a trip); one map rail rule, never under the fade; Around measured from the hotel, no town or duplicate cards, compact panel; bedside clock below the switch; demo landing zooms to the terminal
 Trips map: no fat orange V under a grouped '1–3' plate; route drawn one leg at a time (no mitre spikes)
 Flight board: compact panel in tent and sideways so the map keeps about 70% of the height; top pills sit beside the map rail, never under it; landed pills wrap
+Trips on the folded Duo / short side-rail screens: one menu button above the tab rail (Import is inside), so the two never touch and the rail fits; short place names like Mu Si never split across lines
