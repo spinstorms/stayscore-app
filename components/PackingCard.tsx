@@ -199,14 +199,16 @@ export function PackingCard({
                     >
                       <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={on ? '#0F7A5C' : dark ? '#7C7067' : '#C9B8A6'} />
                       <View style={{ flex: 1, minWidth: 0 }}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                          <Ionicons name={`${it.icon}-outline` as keyof typeof Ionicons.glyphMap} size={14} color={on ? sub : ACCENT} />
-                          <Text style={[s.cellTxt, { color: on ? sub : ink }, on && s.itemDone]} numberOfLines={2}>
+                        {/* narrow tiles (Duo tent, small phones): the label wraps to three lines instead of cutting off
+                            mid-word ("Data: get an eSIM before yo…", QA 12 Dec 2026) */}
+                        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 5 }}>
+                          <Ionicons name={`${it.icon}-outline` as keyof typeof Ionicons.glyphMap} size={14} color={on ? sub : ACCENT} style={{ marginTop: 3 }} />
+                          <Text style={[s.cellTxt, { color: on ? sub : ink }, on && s.itemDone]} numberOfLines={3}>
                             {it.label}
                           </Text>
                         </View>
                         {it.why ? (
-                          <Text style={[s.cellWhy, { color: sub }]} numberOfLines={1}>
+                          <Text style={[s.cellWhy, { color: sub }]} numberOfLines={2}>
                             {it.why}
                           </Text>
                         ) : null}
@@ -251,7 +253,7 @@ export function PackingCard({
                 <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={26} color={on ? '#0F7A5C' : dark ? '#7C7067' : '#C9B8A6'} />
                 <Ionicons name={`${it.icon}-outline` as keyof typeof Ionicons.glyphMap} size={19} color={on ? sub : ACCENT} style={{ width: 22 }} />
                 <View style={{ flex: 1 }}>
-                  <Text style={[s.itemTxt, { color: on ? sub : ink }, on && s.itemDone]} numberOfLines={2}>
+                  <Text style={[s.itemTxt, { color: on ? sub : ink }, on && s.itemDone]} numberOfLines={3}>
                     {it.label}
                   </Text>
                   {it.why ? (
@@ -380,7 +382,7 @@ const s = StyleSheet.create({
   groupTxt: { fontSize: 11.5, fontWeight: '900', letterSpacing: 0.8, marginBottom: 6 },
   gridWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   cell: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 9, paddingVertical: 8, borderRadius: 14, borderWidth: 1 },
-  cellTxt: { fontSize: 14.5, fontWeight: '800', flexShrink: 1 },
+  cellTxt: { fontSize: 14.5, fontWeight: '800', flex: 1, minWidth: 0 },
   cellWhy: { fontSize: 12, fontWeight: '600', marginTop: 2 },
   partner: { fontSize: 12, fontWeight: '500', marginTop: 10, opacity: 0.85 },
 });
