@@ -2594,11 +2594,16 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             // the search bar and trip pills float over the map in every layout (wide and folded landscape too), so the
             // pins always keep clear of them (Oliver 11 Dec: the EDITION pin was under the bar on the folded Duo)
             coverTop={duoStack ? 0 : hasTopMap && topStackBottom ? topStackBottom + (clockStrip ? 6 + 66 : 0) + 8 : 0}
-            coverBottom={duoStack ? 0 : hasTopMap && !twoCol && !sidePanelW && !tripGlance ? midH + sheetBottomGap + 8 : 0}
+            // beside a wide map the sheet stands in the bottom-left corner instead: the stops go above it or right of it
+            coverPanel={!duoStack && hasTopMap && sidePanelW && !tripGlance ? { w: sidePanelW + 10 + railInsets.left, h: (sheetSnap === 'peek' ? peekH : sheetSnap === 'full' ? fullH : Math.min(midH, fullH)) + sheetBottomGap + 8 } : null}
+            coverBottom={duoStack ? 0 : hasTopMap && !sidePanelW && !tripGlance ? (sheetSnap === 'peek' ? peekH : midH) + sheetBottomGap + 8 : 0}
+            // the stops refit into the open band above the sheet each time it settles at peek or mid (full hides the map,
+            // so the camera stays where mid left it; QA 12 Dec). iPad portrait has the same full-width sheet (only the
+            // side panel of a wide screen leaves the map's foot open), where Bali sat under it and Fly My Trip behind it
             // Fly My Trip and Full Map sit just above the sheet, not behind it and the tab bar (Oliver 11 Dec, iPhone)
             // QA 12 Dec: with the sheet at full height they dropped to 34 pt and sat under the tab bar; there they now tuck
             // in just above the sheet's foot, behind the solid sheet, and come back with it at mid and peek
-            bottomInset={!duoStack && hasTopMap && !twoCol && !sidePanelW && !tripGlance ? (sheetSnap === 'full' ? 0 : sheetSnap === 'peek' ? peekH : midH) + sheetBottomGap + 12 : 34}
+            bottomInset={!duoStack && hasTopMap && !sidePanelW && !tripGlance ? (sheetSnap === 'full' ? 0 : sheetSnap === 'peek' ? peekH : midH) + sheetBottomGap + 12 : 34}
             searchPins={mapSearchResults}
             focusHotel={mapFocusHotel}
             onSelectStop={(h) => router.push({ pathname: '/hotel/[id]', params: { id: baseHotelId(h.id) } })}

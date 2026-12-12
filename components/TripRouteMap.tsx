@@ -47,6 +47,8 @@ export interface TripRouteMapProps {
   /** native only: points covered at the top and bottom (the web map ignores them) */
   coverTop?: number;
   coverBottom?: number;
+  /** a panel standing in the map's bottom-left corner (native only) */
+  coverPanel?: { w: number; h: number } | null;
   flipClockTop?: number;
   clockAbove?: boolean;
 }

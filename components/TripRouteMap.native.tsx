@@ -18,7 +18,8 @@ import { appleZoomFor, cameraFor, cameraForView } from './map/types';
 import { useClearMapInset } from './map/useClearMapInset';
 import { Image as SafeImage } from './SafeImage';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
-import { brandLogoSource, hotelLogoPlaceholder, setMapBottomInset } from '../lib/widgetSync';
+import { brandLogoSource, currentMapBottomInset, hotelLogoPlaceholder, setMapBottomInset } from '../lib/widgetSync';
+import { MapKitSafeProbe, mapKitSafeArea } from './map/MapKitSafeProbe';
 import { useFocusEffect } from 'expo-router';
 import { useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
@@ -81,6 +82,8 @@ export interface TripRouteMapProps {
       into the open band between them, so no pin opens under a card */
   coverTop?: number;
   coverBottom?: number;
+  /** a panel standing in the map's bottom-left corner (the trip sheet beside a wide map): its width and height */
+  coverPanel?: { w: number; h: number } | null;
 }
 
 export interface TripJourneyPoint {
@@ -140,6 +143,7 @@ export function TripRouteMap({
   flyTop = 12,
   coverTop: coverTopProp = 0,
   coverBottom = 0,
+  coverPanel = null,
 }: TripRouteMapProps) {
   // the flight strip / opened flight card can be taller than the room the screen reserved for it (folded Duo: big
   // digits + place names); measure it so hotel logo cards never sit underneath it (Oliver 9 Dec)
@@ -156,6 +160,16 @@ export function TripRouteMap({
   // MapKit frames it in the top half (the Legal mark sat mid-map and pin 1 ran off the edge, Oliver 11 Dec)
   useClearMapInset(fitView);
   const [liveCam, setLiveCam] = useState<{ lat: number; lng: number; zoom: number; lngDelta?: number } | null>(null);
+  // the widest longitude span MapKit's globe will really show in this map (it stops zooming out well before the region
+  // asked for): read back from the camera once it settles, so the trip fit below can work at the scale it gets
+  const [globeSpan, setGlobeSpan] = useState<{ w: number; h: number; span: number } | null>(null);
+  const askedSpanRef = useRef<number | null>(null);
+  // how far the stops' plates reach round their points (half the widest plate across, the tallest above), from the
+  // drawn pin pictures once they're made: a hotel without a brand logo gets a wide name plate (~340 pt)
+  const [plateReach, setPlateReach] = useState({ side: 70, up: 76 });
+  // the screen's real safe area (with the tab bar), which MapKit centres its camera in (MapKitSafeProbe)
+  const [mkSafe, setMkSafe] = useState<{ top: number; bottom: number } | null>(() => mapKitSafeArea());
+  const settleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { isDark } = useThemeColors();
   const homeZone = useHomeTimeZone();
   const safe = useSafeAreaInsets();
@@ -287,8 +301,9 @@ export function TripRouteMap({
     const minZoom = Math.log2(360 / room);
     return c.zoom >= minZoom ? c : { ...c, zoom: minZoom };
   };
-  const camera = useMemo(() => onGlobe(rawCamera()), [geoStops, geoSearchPins, focusHotel, bounds, journeys.length, hotelCards, logoPins, coverRight, coverTop, coverBottom, mapSize.w, mapSize.h, fitView]);
+  const camera = useMemo(() => onGlobe(rawCamera()), [geoStops, geoSearchPins, focusHotel, bounds, journeys.length, hotelCards, logoPins, coverRight, coverTop, coverBottom, mapSize.w, mapSize.h, fitView, globeSpan, mkSafe, coverPanel?.w, coverPanel?.h, plateReach]);
   function rawCamera() {
+    askedSpanRef.current = null;
     if (
       focusHotel &&
       typeof focusHotel.lat === 'number' &&
@@ -321,6 +336,68 @@ export function TripRouteMap({
       const lng = Math.max(bounds.minLng, Math.min(bounds.maxLng, cam.coordinates.longitude));
       const fitted = { ...cam, coordinates: { ...cam.coordinates, longitude: lng } };
       return IOS ? { ...fitted, zoom: appleZoomFor(cam.zoom, mapSize.w, mapSize.h, cam.coordinates.latitude) } : fitted;
+    }
+    // the full-screen trip map (phone Trips tab) with the search bar and pills over its top and the sheet over its
+    // foot: fit the stops themselves, plates and all, into the open band between them at the sheet's current height.
+    // Framing every flight's airport too (London → Bali) centred the globe on India and pushed the Capella and St. Regis
+    // plates off the right edge (QA 12 Dec, iPhone 17); the flights' lines still run off towards their airports.
+    const stopPts = geoStops.filter((h) => Number.isFinite(h.lat as number) && Number.isFinite(h.lng as number));
+    if (logoPins && !hotelCards && (fullBleed || fillParent) && !geoSearchPins.length && stopPts.length >= 2 && (coverTop > 0 || coverBottom > 0) && mapSize.w > coverRight + 200 && mapSize.h > coverTop + coverBottom + 60) {
+      const lats = stopPts.map((h) => h.lat as number);
+      const lngs = stopPts.map((h) => h.lng as number);
+      const sb = { minLat: Math.min(...lats), maxLat: Math.max(...lats), minLng: Math.min(...lngs), maxLng: Math.max(...lngs) };
+      if (sb.maxLng - sb.minLng < 180) {
+        // plates are ~140 pt wide on their point and rise ~76 pt above it (badge included); wider name plates count too
+        // Worked out in the same terms as project() (the visible longitude span across the map's width), at the zoom the
+        // map will really use: the globe can't shrink past its smallest size, and a slide worked out at a zoom it never
+        // reaches threw the stops far south (and cameraForView's 120 pt floor on the open height zoomed in too far for
+        // the short band left above the sheet at mid)
+        const W = mapSize.w;
+        const H = mapSize.h;
+        const merc = (a: number) => Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, a)) * Math.PI) / 360));
+        const midLat = (sb.minLat + sb.maxLat) / 2;
+        const midLng = (sb.minLng + sb.maxLng) / 2;
+        // longitude span across the width that fits the stops both ways into the open box (k = W / span in radians on y)
+        const spanFor = (c: { top: number; bottom: number; left: number; right: number }) => {
+          const visW = Math.max(60, W - c.left - c.right);
+          const visH = Math.max(40, H - c.top - c.bottom);
+          return Math.max(((sb.maxLng - sb.minLng) * W) / (visW * 0.9), ((merc(sb.maxLat) - merc(sb.minLat)) * W * 180) / Math.PI / (visH * 0.9), 0.02);
+        };
+        const pad = plateReach.side + 6;
+        // (the side safe area counts as covered: the open Duo's clock and button column runs down the right)
+        const base = { top: coverTop + plateReach.up + 8, bottom: coverBottom + 14, left: safe.left + pad, right: Math.max(coverRight, safe.right) + pad };
+        // a sheet standing in the bottom-left corner (open Duo, iPad landscape): the stops go either above it or right of
+        // it, whichever open box fits them closer (Oliver's open Duo: a Bangkok plate sat under the sheet)
+        const boxes = coverPanel && coverPanel.w > 0 && coverPanel.h > 0
+          ? [{ ...base, bottom: Math.max(base.bottom, coverPanel.h + 14) }, { ...base, left: coverPanel.w + pad }]
+          : [base];
+        const cover = boxes.reduce((a, b) => (spanFor(b) < spanFor(a) ? b : a));
+        let span = spanFor(cover);
+        if (IOS) {
+          const room = 2 * (90 - Math.min(80, Math.abs(midLat))) - 4; // onGlobe's widest region
+          span = Math.min(span, room);
+          askedSpanRef.current = span;
+          // the globe can't shrink to that: work at the widest it really shows
+          if (globeSpan && globeSpan.w === W && globeSpan.h === H) span = Math.min(span, globeSpan.span);
+        } else {
+          span = Math.min(span, 300);
+        }
+        const k = W / ((span * Math.PI) / 180);
+        // put the stops' middle in the middle of the open band. MapKit puts the camera's centre in the middle of its own
+        // safe area (status bar, tab bar and the sheet's shared bottom inset off), not of the view: with the sheet up
+        // that sat ~130 pt above the middle and the plates went under the search bar
+        const mk = IOS ? { top: mkSafe?.top ?? safe.top, bottom: (mkSafe?.bottom ?? safe.bottom) + currentMapBottomInset() } : { top: 0, bottom: 0 };
+        const offY = (cover.top - cover.bottom) / 2 - (mk.top - mk.bottom) / 2;
+        // (the side safe area too: the open Duo's clock column on the right moves MapKit's centre left)
+        const offX = (cover.left - cover.right) / 2 - (IOS ? (safe.left - safe.right) / 2 : 0);
+        const latC = (Math.atan(Math.sinh(merc(midLat) + offY / k)) * 180) / Math.PI;
+        const lngC = midLng - (offX * span) / W;
+        // the zoom number that gives that scale: MapKit fits a square region into its safe area, so on a wide map (the
+        // open Duo, iPad landscape) the height decides it, not the width (appleZoomFor works that out)
+        const tileZoom = Math.log2((360 * W) / (256 * span));
+        const zoom = IOS ? appleZoomFor(tileZoom, Math.max(120, W - safe.left - safe.right), Math.max(120, H - mk.top - mk.bottom), latC) : tileZoom;
+        return { coordinates: { latitude: Math.max(-80, Math.min(80, latC)), longitude: ((lngC + 540) % 360) - 180 }, zoom: Math.min(zoom, IOS ? 14 : 12) };
+      }
     }
     const base = single ? { coordinates: { latitude: allPts[0].lat, longitude: allPts[0].lng }, zoom: 11 } : cameraFor(bounds);
     if (hotelCards && coverRight > 0 && mapSize.w > coverRight + 120) {
@@ -489,6 +566,16 @@ export function TripRouteMap({
     } catch {
       // Ignore native view tag race on unmount
     }
+    // MapKit drops a move sent while the last one is still gliding (the fit changes again as the logo plates are drawn
+    // and their real sizes come in), which left the map on the earlier camera: send it once more when that has landed
+    if (!IOS) return;
+    const again = setTimeout(() => {
+      if (!mountedRef.current) return;
+      try {
+        Promise.resolve(appleRef.current?.setCameraPosition(camera)).catch(() => {});
+      } catch {}
+    }, 900);
+    return () => clearTimeout(again);
   }, [stopKey, camera, geoStops.length, geoSearchPins.length, focusHotel, tourIdx]);
 
   // the iPad's Trips tab builds its map while the tab is still hidden, and MapKit drops a camera move made off screen
@@ -676,6 +763,16 @@ export function TripRouteMap({
     const lng = e?.coordinates?.longitude;
     if (typeof lat !== 'number' || typeof lng !== 'number' || typeof e.zoom !== 'number' || !Number.isFinite(e.zoom)) return;
     const lngDelta = typeof e.longitudeDelta === 'number' && e.longitudeDelta > 0 ? e.longitudeDelta : undefined;
+    if (IOS && lngDelta) {
+      // once the camera has settled: if it shows less than the fit asked for, the globe is at its smallest
+      if (settleRef.current) clearTimeout(settleRef.current);
+      const asked = askedSpanRef.current;
+      const sz = { w: mapSize.w, h: mapSize.h };
+      settleRef.current = setTimeout(() => {
+        if (!mountedRef.current || !asked || tourIdx !== null || lngDelta < 25 || lngDelta > asked * 0.9) return; // (a pinch in, or the flyover, isn't the globe's limit)
+        setGlobeSpan((g) => (g && g.w === sz.w && g.h === sz.h && g.span >= lngDelta - 0.5 ? g : { ...sz, span: lngDelta }));
+      }, 450);
+    }
     setLiveCam((c) =>
       c && Math.abs(c.lat - lat) < 1e-6 && Math.abs(c.lng - lng) < 1e-6 && Math.abs(c.zoom - e.zoom!) < 1e-4 ? c : { lat, lng, zoom: e.zoom!, lngDelta }
     );
@@ -846,6 +943,19 @@ export function TripRouteMap({
   const waitingForLogo = (h: { id: string; brand?: string | null }) =>
     logoPins && !hotelCards && !logoWaitOver && !logoIcons[h.id] && !!brandLogoSource(h.brand, h.id);
   logoIconsRef.current = logoIcons;
+  useEffect(() => {
+    let side = 70;
+    let up = 76;
+    for (const pin of stopPins) {
+      const ic = logoIcons[pin.h.id];
+      if (!ic?.w || !ic?.h) continue;
+      side = Math.max(side, ic.w / 2);
+      up = Math.max(up, ic.h * ic.anchor.y);
+    }
+    side = Math.round(side);
+    up = Math.round(up);
+    setPlateReach((r) => (Math.abs(r.side - side) < 2 && Math.abs(r.up - up) < 2 ? r : { side, up }));
+  }, [logoIcons, stopPins]);
   // Oliver 4 Dec (Trips globe, Bali): the flight labels and airport pins piled onto each other and onto the hotel
   // pins. With the live camera, each label is placed only where it doesn't cover a hotel pin or a label already
   // placed (hotel pins first, then airports, planes in the air, flight labels); zoom in and the rest appear.
@@ -1147,6 +1257,7 @@ export function TripRouteMap({
       )}
 
       {cardsOn ? renderHotelCards() : null}
+      {IOS && (fullBleed || fillParent) ? <MapKitSafeProbe onChange={setMkSafe} /> : null}
       {geoStops.length >= 2 && !glance ? (
         <Pressable
           onPress={() => {
