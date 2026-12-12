@@ -1,0 +1,56 @@
+diff --git a/node_modules/expo-modules-core/ios/Core/Views/SwiftUI/SwiftUIHostingView.swift b/node_modules/expo-modules-core/ios/Core/Views/SwiftUI/SwiftUIHostingView.swift
+index 86ddf84..9eb9c0f 100644
+--- a/node_modules/expo-modules-core/ios/Core/Views/SwiftUI/SwiftUIHostingView.swift
++++ b/node_modules/expo-modules-core/ios/Core/Views/SwiftUI/SwiftUIHostingView.swift
+@@ -228,9 +228,29 @@ extension ExpoSwiftUI {
+       }
+       #endif
+
++      // StayOdds (N133): attach or detach the hosting controller one run-loop tick later. During a rotation UIKit walks
++      // every view controller's children (_recursiveUpdateContentOverlayInsetsFromParentIfNecessary), and a map moving
++      // window at that moment (expo-maps setCameraPosition run synchronously on the main thread) changed that list
++      // mid-walk: NSGenericException "collection was mutated while being enumerated" (Trip planner crash, 1.3.2 (51)).
++      // Only the latest move counts, and the window and parent are read again when it runs.
++      stayoddsContainmentGeneration &+= 1
++      let generation = stayoddsContainmentGeneration
++      DispatchQueue.main.async { [weak self] in
++        guard let self, self.stayoddsContainmentGeneration == generation else { return }
++        self.stayoddsUpdateContainment()
++      }
++    }
++
++    private var stayoddsContainmentGeneration = 0
++
++    private func stayoddsUpdateContainment() {
+       guard window != nil else {
+-        hostingController.view.removeFromSuperview()
+-        hostingController.removeFromParent()
++        if hostingController.view.superview === self {
++          hostingController.view.removeFromSuperview()
++        }
++        if hostingController.parent != nil {
++          hostingController.removeFromParent()
++        }
+         return
+       }
+
+@@ -258,10 +278,17 @@ extension ExpoSwiftUI {
+         // Swift automatically adds the hostingController in the correct place when the parentController
+         // is UINavigationController, since its children are supposed to be only screens.
+         // Similarly, for UITabBarController we expect its children to be only tabs.
+-        parentController.addChild(hostingController)
++        if hostingController.parent !== parentController {
++          if hostingController.parent != nil {
++            hostingController.removeFromParent()
++          }
++          parentController.addChild(hostingController)
++        }
+       }
+       #endif
+-      addSubview(hostingController.view)
++      if hostingController.view.superview !== self {
++        addSubview(hostingController.view)
++      }
+       #if os(iOS) || os(tvOS)
+       hostingController.didMove(toParent: parentController)
+       forwardAppearanceIfMissed(parentController: parentController)

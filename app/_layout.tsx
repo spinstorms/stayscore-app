@@ -1,36 +1,258 @@
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React from 'react';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import React, { useEffect } from 'react';
+import { watchFlightLive } from '../lib/liveFlight';
+import { Alert, BackHandler, Platform } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { enableFreeze } from 'react-native-screens';
 import { BRAND } from '../lib/brand';
+import { startShareWatcher } from '../lib/bookingImportNative';
+import { useQuickActions } from '../lib/quickActions';
+import { watchPendingShares } from '../lib/pendingShare';
+import { scheduleDemoLiveOnce } from '../lib/demoTrip';
+import { UpdateReadyBanner } from '../components/UpdateReadyBanner';
+import TentFlightView from '../components/TentFlightView';
+import { useLanguage, t } from '../lib/i18n';
+import { useSideInsetStyle } from '../lib/layout';
 import { StayOddsProvider } from '../lib/store';
-import { Colors } from '../lib/theme';
+import { StayOddsSplashOverlay } from '../components/StayOddsSplashOverlay';
+import { SupportHost } from '../components/SupportModals';
+import { DirectionsHost } from '../components/DirectionsSheet';
+import { Colors, Fonts, useThemeColors } from '../lib/theme';
+import { restoreAppearance } from '../lib/appearance';
+import { noteAppOpened } from '../lib/storeReview';
+import { installNotificationRouting } from '../lib/localNotifications';
+import { dkTone } from '../lib/appearance';
 
-export default function RootLayout() {
+// the app's own Light / Dark choice, applied before the first screen draws
+restoreAppearance();
+void noteAppOpened(); // install date for the store rating rules (never prompts)
+
+// Freeze inactive tabs & background stack screens so heavy off-screen views
+// (Map, Explore, Compare, Trips) don't burn Android JS/UI frames while hidden.
+if (Platform.OS !== 'web') {
+  enableFreeze(true);
+}
+
+function RootLayout() {
+  // the whole app redraws in the new language when it changes
+  const lang = useLanguage();
+  const { isDark } = useThemeColors();
+
   return (
     <SafeAreaProvider>
       <StayOddsProvider>
-        <StatusBar style="light" />
-        <Stack
-          screenOptions={{
-            headerStyle: { backgroundColor: Colors.navy },
-            headerTintColor: '#FFFFFF',
-            headerTitleStyle: { fontWeight: '700', color: '#FFFFFF' },
-            headerShadowVisible: false,
-            contentStyle: { backgroundColor: Colors.bgCanvas },
-          }}
-        >
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="awards" options={{ title: 'Award Lists', headerBackTitle: 'Back' }} />
-          <Stack.Screen
-            name="hotel/[id]"
-            options={{
-              title: `${BRAND.name} Breakdown`,
-              headerBackTitle: 'Back',
-            }}
-          />
-        </Stack>
+        <StatusBar style={isDark ? 'light' : 'dark'} />
+        <RootStack key={lang} />
+        {/* iPhone Duo / foldable stood up half-folded on a flight day: a live flight board on the map (Oliver 11 Dec) */}
+        {Platform.OS !== 'web' ? <TentFlightView /> : null}
+        <StayOddsSplashOverlay />
+        <SupportHost />
+        <DirectionsHost />
+        {Platform.OS !== 'web' ? <UpdateReadyBanner /> : null}
       </StayOddsProvider>
     </SafeAreaProvider>
   );
 }
+
+function RootStack() {
+  const router = useRouter();
+  // Home Screen quick actions (press and hold the icon): My trip, Around me, Search hotels, Rate Scout
+  useQuickActions();
+  // 1.3.6: banners while the app is open and tapped reminders opening their page (does nothing on older builds)
+  useEffect(() => {
+    installNotificationRouting();
+  }, []);
+  // Android: pressing Back on the first screen asks before closing the app (Google Play tester feedback, 8 Dec 2026).
+  // Registered here, before the navigator's own handler, so Back still goes back normally everywhere else and the
+  // question only appears when there is nowhere left to go back to.
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    let asking = false;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      try {
+        if (router.canGoBack()) return false;
+      } catch {
+        // fall through to the question
+      }
+      if (asking) return true;
+      asking = true;
+      Alert.alert(
+        t('Close StayOdds?'),
+        undefined,
+        [
+          { text: t('Cancel'), style: 'cancel', onPress: () => { asking = false; } },
+          { text: t('Exit'), style: 'destructive', onPress: () => { asking = false; BackHandler.exitApp(); } },
+        ],
+        { cancelable: true, onDismiss: () => { asking = false; } },
+      );
+      return true;
+    });
+    return () => sub.remove();
+  }, [router]);
+  // a booking shared to StayOdds from Gmail, Files or Photos opens the Trip Planner's import sheet
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const search = (q: string) => {
+      try {
+        router.push({ pathname: '/explore', params: { q } });
+      } catch {
+        // ignore
+      }
+    };
+    const stopShares = startShareWatcher(() => {
+      try {
+        router.push('/my-trips');
+      } catch {
+        // the Trip Planner picks it up next time it opens
+      }
+    }, search);
+    // Share › StayOdds on iPhone (share extension): a hotel page or map pin opens a search for that hotel
+    const stopPending = watchPendingShares(search);
+    // once per install: a demo flight Live Activity (iOS) or countdown notification (Android), labelled DEMO
+    scheduleDemoLiveOnce();
+    // a real flight in the next 12 hours goes on the Lock Screen by itself (Oliver 11 Dec, BA800)
+    const stopFlightLive = watchFlightLive();
+    return () => {
+      stopShares();
+      stopPending();
+      stopFlightLive();
+    };
+  }, [router]);
+  // Pushed screens (hotel breakdown, award lists) keep their content clear of the iPhone Duo rail.
+  const sidePadding = useSideInsetStyle();
+  const insets = useSafeAreaInsets();
+  const { colors, isDark } = useThemeColors();
+  // Android draws edge to edge: keep pushed screens (hotel pages, award lists) above the navigation bar
+  const bottomPad = process.env.EXPO_OS === 'android' ? { paddingBottom: insets.bottom } : null;
+
+  const hubHeader = {
+    headerStyle: { backgroundColor: isDark ? dkTone('#141210') : '#FAF6F0' },
+    headerTintColor: '#E8501A',
+    headerTitleStyle: {
+      fontWeight: '800' as const,
+      color: isDark ? '#F5F2EC' : '#1B1A17',
+      fontFamily: Fonts.sansBold,
+    },
+    contentStyle: { backgroundColor: isDark ? dkTone('#141210') : '#FAF6F0', ...sidePadding, ...bottomPad },
+  };
+
+  return (
+    <Stack
+      screenOptions={({ navigation }) => ({
+        headerStyle: { backgroundColor: colors.bgWhite },
+        headerTintColor: colors.accent,
+        headerTitleStyle: { fontWeight: '700', color: colors.inkPrimary, fontFamily: Fonts.sansBold },
+        headerShadowVisible: false,
+        animation: Platform.OS === 'android' ? 'fade_from_bottom' : 'default',
+        contentStyle: { backgroundColor: colors.bgCanvas, ...sidePadding, ...bottomPad },
+        // At night the native Back was a pale grey "< Back" pill with dark text on every pushed screen (road trip,
+        // collections, award lists...; QA 12 Dec 2026). In dark mode on iOS each pushed screen gets the hotel page's
+        // dark circle with a white chevron instead. A screen's own Stack.Toolbar on the left still wins.
+        ...(Platform.OS === 'ios' && isDark
+          ? {
+              headerBackVisible: false,
+              unstable_headerLeftItems: ({ canGoBack }: { canGoBack?: boolean }) =>
+                canGoBack
+                  ? [
+                      {
+                        type: 'button' as const,
+                        label: '',
+                        accessibilityLabel: 'Back',
+                        icon: { type: 'sfSymbol' as const, name: 'chevron.backward' as const },
+                        variant: 'prominent' as const,
+                        tintColor: '#3A302A',
+                        onPress: () => navigation.goBack(),
+                      },
+                    ]
+                  : [],
+            }
+          : null),
+      })}
+    >
+      {/* The tabs pad their own screens, so the system tab bar / rail itself stays at the edge. */}
+      <Stack.Screen name="(tabs)" options={{ headerShown: false, contentStyle: { backgroundColor: colors.bgCanvas } }} />
+      <Stack.Screen name="awards" options={{ title: t('Award Lists'), headerBackTitle: 'Back' }} />
+      <Stack.Screen name="collections" options={{ title: t('Collections'), headerBackTitle: 'Back' }} />
+      <Stack.Screen
+        name="guest-insights"
+        options={{
+          title: t('Insights'),
+          headerBackTitle: 'Back',
+          ...hubHeader,
+        }}
+      />
+      {/* Unified sliding Hub pages (Trips · Watch · Deals · Holidays) */}
+      <Stack.Screen
+        name="trips"
+        options={{
+          title: t('My Trips'),
+          headerBackTitle: 'Back',
+          ...hubHeader,
+        }}
+      />
+      <Stack.Screen
+        name="videos"
+        options={{
+          title: t('Episodes & Shorts'),
+          headerBackTitle: 'Back',
+          headerStyle: { backgroundColor: '#E8501A' },
+          headerTintColor: '#FFFFFF',
+          headerTitleStyle: {
+            fontWeight: '800' as const,
+            color: '#FFFFFF',
+            fontFamily: Fonts.sansBold,
+          },
+          contentStyle: { backgroundColor: '#E8501A', ...sidePadding, ...bottomPad },
+        }}
+      />
+      <Stack.Screen
+        name="offers"
+        options={{
+          title: t('Deals & Gear'),
+          headerBackTitle: 'Back',
+          ...hubHeader,
+        }}
+      />
+      <Stack.Screen
+        name="holiday-dates"
+        options={{
+          title: t('Holiday Dates'),
+          headerBackTitle: 'Back',
+          ...hubHeader,
+        }}
+      />
+      <Stack.Screen
+        name="hotel/[id]"
+        options={{
+          title: `${BRAND.name} Breakdown`,
+          headerBackTitle: 'Back',
+          contentStyle: { backgroundColor: colors.sand, ...bottomPad },
+        }}
+      />
+    </Stack>
+  );
+}
+
+/**
+ * N7: crash and error reports (EAS Observe). Its native part arrives with the 1.3 build; 1.2 phones get the same
+ * JavaScript by update, so it's only switched on when the app's own version is 1.3 or later.
+ */
+function withObserve<T>(C: T): T {
+  try {
+    const runtime = String((require('expo-updates') as { runtimeVersion?: string }).runtimeVersion || '');
+    const [maj, min] = runtime.split('.').map((n) => Number(n) || 0);
+    if (!(maj > 1 || (maj === 1 && min >= 3))) return C;
+    const obs = require('expo-observe') as { ObserveRoot?: { wrap?: (c: T) => T } };
+    return obs.ObserveRoot?.wrap ? obs.ObserveRoot.wrap(C) : C;
+  } catch {
+    return C;
+  }
+}
+
+
+// Hotel pages opened from a widget, Live Activity, Spotlight or a shared link land on top of the tabs,
+// so the page always has a Back button (without this the hotel page was the only screen in the stack).
+export const unstable_settings = { anchor: '(tabs)' };
+
+export default withObserve(RootLayout);

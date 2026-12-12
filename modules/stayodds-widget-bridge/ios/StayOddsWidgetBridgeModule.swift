@@ -1,0 +1,593 @@
+import ExpoModulesCore
+import UIKit
+import WidgetKit
+import WatchConnectivity
+import UserNotifications
+import Security
+#if canImport(ActivityKit)
+import ActivityKit
+#endif
+#if canImport(CoreSpotlight)
+import CoreSpotlight
+import UniformTypeIdentifiers
+
+#endif
+
+/// JS numbers reach Swift as Double (or NSNumber), so `as? Int` dropped the score, nights and night index from
+/// every Live Activity (Oliver 4 Dec: no StayOdds % on the hotel card). Accepts Int, Double and NSNumber.
+func liveInt(_ v: Any?) -> Int? {
+  if let i = v as? Int { return i }
+  if let d = v as? Double, d.isFinite { return Int(d.rounded()) }
+  if let n = v as? NSNumber { return n.intValue }
+  return nil
+}
+
+private struct SpotlightHotelDTO: Decodable {
+  let id: String
+  let name: String
+  let location: String
+  let country: String
+  let stayOdds: Int?
+}
+
+/// Keeps the phone's WatchConnectivity session alive. Without an activated session on the phone, nothing ever
+/// reaches the Watch (it kept showing its built-in sample trip), so the session is activated as soon as the module
+/// loads and the latest snapshot is re-sent once activation completes.
+final class StayOddsWatchLink: NSObject, WCSessionDelegate {
+  static let shared = StayOddsWatchLink()
+  private var pendingJson: String?
+  private let lock = NSLock()
+
+  func activate() {
+    guard WCSession.isSupported() else { return }
+    let session = WCSession.default
+    if session.delegate == nil { session.delegate = self }
+    if session.activationState != .activated { session.activate() }
+  }
+
+  func send(_ json: String) {
+    lock.lock(); pendingJson = json; lock.unlock()
+    activate()
+    flush()
+  }
+
+  private func flush() {
+    guard WCSession.isSupported() else { return }
+    let session = WCSession.default
+    guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
+    lock.lock(); let json = pendingJson; lock.unlock()
+    guard let json = json else { return }
+    do {
+      try session.updateApplicationContext(["stayodds_widget_snapshot_v1": json, "sentAt": Date().timeIntervalSince1970])
+    } catch {
+      // the application context can be refused when it is too large; the Watch then keeps its last copy
+    }
+    if session.isReachable {
+      session.sendMessage(["stayodds_widget_snapshot_v1": json], replyHandler: nil, errorHandler: nil)
+    }
+  }
+
+  /// N1/N6: small copies of the hotel photos for the Watch app and its complications (the Watch can't read the
+  /// iPhone's App Group). Each photo is sent once per change.
+  func sendPhotos(keys: [String], appGroup: String) {
+    guard WCSession.isSupported() else { return }
+    let session = WCSession.default
+    guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
+          let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) else { return }
+    let dir = base.appendingPathComponent("widget-images", isDirectory: true)
+    let sentKey = "stayodds_watch_photos_sent_v1"
+    var sent = UserDefaults.standard.dictionary(forKey: sentKey) as? [String: Double] ?? [:]
+    for key in keys.prefix(30) {
+      let file = dir.appendingPathComponent("\(key).jpg")
+      guard let attrs = try? FileManager.default.attributesOfItem(atPath: file.path),
+            let modified = (attrs[.modificationDate] as? Date)?.timeIntervalSince1970 else { continue }
+      if sent[key] == modified { continue }
+      guard let img = UIImage(contentsOfFile: file.path) else { continue }
+      let maxSide: CGFloat = 420
+      let scale = min(1, maxSide / max(img.size.width, img.size.height))
+      let size = CGSize(width: max(1, img.size.width * scale), height: max(1, img.size.height * scale))
+      let format = UIGraphicsImageRendererFormat()
+      format.scale = 1
+      let small = UIGraphicsImageRenderer(size: size, format: format).image { _ in img.draw(in: CGRect(origin: .zero, size: size)) }
+      guard let jpg = small.jpegData(compressionQuality: 0.8) else { continue }
+      let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("watch-\(key).jpg")
+      do {
+        try jpg.write(to: tmp, options: .atomic)
+        session.transferFile(tmp, metadata: ["stayodds_photo": key])
+        sent[key] = modified
+      } catch {
+        continue
+      }
+    }
+    UserDefaults.standard.set(sent, forKey: sentKey)
+  }
+
+  /// N2: the Watch's flight timer was started. Apple only lets an app start a Live Activity while it's open, so:
+  /// open → start it now; in the background → a notification that opens StayOdds and starts it with one tap.
+  func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+    handleWatchAction(message)
+  }
+  func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+    handleWatchAction(userInfo)
+  }
+  private func handleWatchAction(_ message: [String: Any]) {
+    guard (message["stayodds_action"] as? String) == "startFlight" else { return }
+    DispatchQueue.main.async {
+      if UIApplication.shared.applicationState == .active {
+        UIApplication.shared.open(URL(string: "stayodds://live-flight")!, options: [:], completionHandler: nil)
+      } else {
+        let content = UNMutableNotificationContent()
+        content.title = "Flight timer started on your Watch"
+        content.body = "Tap to put the flight on your Lock Screen and Dynamic Island."
+        content.userInfo = ["url": "stayodds://live-flight"]
+        content.sound = .default
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "stayodds-watch-flight", content: content, trigger: nil))
+      }
+    }
+  }
+
+  func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+    if activationState == .activated { flush() }
+  }
+  func sessionWatchStateDidChange(_ session: WCSession) { flush() }
+  func sessionReachabilityDidChange(_ session: WCSession) { flush() }
+  func sessionDidBecomeInactive(_ session: WCSession) {}
+  func sessionDidDeactivate(_ session: WCSession) { session.activate() }
+}
+
+private struct WidgetImageJob: Decodable {
+  let key: String
+  let url: String
+}
+
+/// Saves hotel and destination photos for the widgets into the shared App Group, small enough for widget memory.
+private enum WidgetImageCache {
+  static func folder(_ appGroup: String) -> URL? {
+    guard let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) else { return nil }
+    let dir = base.appendingPathComponent("widget-images", isDirectory: true)
+    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    return dir
+  }
+
+  static func safeKey(_ key: String) -> String {
+    String(key.unicodeScalars.map { CharacterSet.alphanumerics.contains($0) || $0 == "-" || $0 == "_" ? Character($0) : "_" }.prefix(80))
+  }
+
+  static func fetch(_ jobs: [WidgetImageJob], appGroup: String) async -> Int {
+    guard let dir = folder(appGroup) else { return 0 }
+    var saved = 0
+    for job in jobs.prefix(40) {
+      let file = dir.appendingPathComponent("\(safeKey(job.key)).jpg")
+      if let attrs = try? FileManager.default.attributesOfItem(atPath: file.path),
+         let modified = attrs[.modificationDate] as? Date,
+         Date().timeIntervalSince(modified) < 14 * 24 * 3600,
+         let bytes = attrs[.size] as? NSNumber, bytes.intValue > 140_000 {
+        continue // fresh and already the sharp (1.2.1+) size
+      }
+      guard let url = URL(string: job.url), url.scheme == "https" || url.isFileURL else { continue }
+      do {
+        let data: Data
+        if url.isFileURL {
+          // a photo bundled in the app (1.3.0 build 31+): copied straight across, no download
+          data = try Data(contentsOf: url)
+        } else {
+          var req = URLRequest(url: url)
+          req.timeoutInterval = 20
+          let (d, resp) = try await URLSession.shared.data(for: req)
+          guard (resp as? HTTPURLResponse)?.statusCode ?? 0 < 400 else { continue }
+          data = d
+        }
+        guard let img = UIImage(data: data) else { continue }
+        let maxSide: CGFloat = 1200 // sharp on the large widget, StandBy and CarPlay
+        let scale = min(1, maxSide / max(img.size.width, img.size.height))
+        let size = CGSize(width: max(1, img.size.width * scale), height: max(1, img.size.height * scale))
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let small = UIGraphicsImageRenderer(size: size, format: format).image { _ in img.draw(in: CGRect(origin: .zero, size: size)) }
+        if let jpg = small.jpegData(compressionQuality: 0.86) {
+          try jpg.write(to: file, options: .atomic)
+          saved += 1
+        }
+      } catch {
+        continue
+      }
+    }
+    return saved
+  }
+}
+
+public class StayOddsWidgetBridgeModule: Module {
+  public func definition() -> ModuleDefinition {
+    Name("StayOddsWidgetBridge")
+
+    // 1.3.0 build 31+: map annotation icons draw at their own size (plugins/withExpoMapsIconSize.js), so the app can
+    // send wide logo plates instead of 50 x 50 pt badges
+    // V2: expo-maps is built from source (package.json expo.autolinking.ios.buildFromSource), so the
+    // withExpoMapsIconSize patch is really compiled in. Build 32 said "mapIconsFullSize" but used the prebuilt framework.
+    Function("mapIconsFullSizeV2") { () -> Bool in true }
+    // 1.3.0 build 31+: cacheWidgetImages also takes file:// photos from the app's own bundle
+    Function("cachesLocalImages") { () -> Bool in true }
+    // next build (N87): Info.plist has NSPhotoLibraryAddUsageDescription, so the share sheet can offer Save Image
+    // (without it, Save Image would crash the app)
+    Function("canSaveImageToPhotos") { () -> Bool in
+      Bundle.main.object(forInfoDictionaryKey: "NSPhotoLibraryAddUsageDescription") != nil
+    }
+    // next build: the Live Activity shrinks photos to fit (N34), so the app can send hotel photos again
+    Function("liveActivityFitsPhotos") { () -> Bool in true }
+    // N39: how much of the map's bottom our glass sheet covers, so Apple's logo + Legal link sit just above it.
+    Function("mapLegalInsetV1") { () -> Bool in true }
+    // N66: the widgets, CarPlay, Live Activity and Watch carry each hotel's own logo (logo_h_<id>.png)
+    Function("hotelLogosV1") { () -> Bool in true }
+    Function("setMapBottomInset") { (points: Double) in
+      UserDefaults.standard.set(max(0, min(points, 600)), forKey: "stayodds_map_bottom_inset")
+    }
+    // N132: how much of the map's left a full-height side panel covers (iPad landscape, open Duo), so MapKit centres
+    // the map in the open part right of it and keeps Apple's logo + Legal clear of it
+    Function("mapLeadingInsetV1") { () -> Bool in true }
+    Function("setMapLeadingInset") { (points: Double) in
+      UserDefaults.standard.set(max(0, min(points, 900)), forKey: "stayodds_map_leading_inset")
+    }
+    // N35: the running Live Activity's push token (hex), once Apple has given it; nil before that
+    Function("liveActivityPushToken") { () -> String? in
+      UserDefaults.standard.string(forKey: "stayodds_live_push_token")
+    }
+
+    OnCreate {
+      // a side panel's inset left over from the last run would push the first map right until the app sends its own
+      UserDefaults.standard.set(0, forKey: "stayodds_map_leading_inset")
+      StayOddsWatchLink.shared.activate()
+    }
+
+    // MARK: best odds near you
+
+    AsyncFunction("nearbyStatus") { () -> [String: Any] in
+      return [
+        "status": StayOddsNearby.shared.status(),
+        "alerts": StayOddsNearby.shared.alertsEnabled,
+        "minScore": StayOddsNearby.shared.minScore
+      ]
+    }.runOnQueue(.main)
+
+    AsyncFunction("requestLocationPermission") { (promise: Promise) in
+      StayOddsNearby.shared.requestWhenInUse { status in promise.resolve(status) }
+    }.runOnQueue(.main)
+
+    AsyncFunction("getCurrentLocation") { (promise: Promise) in
+      StayOddsNearby.shared.currentLocation { loc in
+        if let loc = loc {
+          promise.resolve(["lat": loc.coordinate.latitude, "lng": loc.coordinate.longitude])
+        } else {
+          promise.resolve(nil)
+        }
+      }
+    }.runOnQueue(.main)
+
+    // N97: travel-day fences (leave the arrival airport, reach the hotel) that work with the app closed
+    AsyncFunction("setTripFences") { (fences: [[String: Any]]) in
+      StayOddsNearby.shared.setTripFences(fences)
+    }.runOnQueue(.main)
+
+    AsyncFunction("requestAlwaysLocation") { (promise: Promise) in
+      StayOddsNearby.shared.requestAlways { status in promise.resolve(status) }
+    }.runOnQueue(.main)
+
+    AsyncFunction("setNearbyAlerts") { (enabled: Bool, minScore: Int, promise: Promise) in
+      StayOddsNearby.shared.setAlerts(enabled: enabled, minScore: minScore) { status in promise.resolve(status) }
+    }.runOnQueue(.main)
+
+    // Share › StayOdds: the link or text the share extension left for the app (read once, then cleared)
+    AsyncFunction("getPendingShare") { () -> String? in
+      let d = UserDefaults(suiteName: "group.com.stayodds.app")
+      guard let text = d?.string(forKey: "stayodds_pending_share"), !text.isEmpty else { return nil }
+      d?.removeObject(forKey: "stayodds_pending_share")
+      let at = d?.double(forKey: "stayodds_pending_share_at") ?? 0
+      // ignore anything older than a day
+      if at > 0 && Date().timeIntervalSince1970 - at > 86400 { return nil }
+      return text
+    }
+
+    AsyncFunction("scheduleReminders") { (json: String, promise: Promise) in
+      StayOddsNearby.shared.scheduleReminders(json) { count in promise.resolve(count) }
+    }
+
+    // N98: price alerts checked in the background about once a day while the app is closed
+    Function("setPriceWatches") { (json: String) in
+      StayOddsPriceCheck.setWatches(json)
+    }
+    Function("priceWatchLows") { () -> String in
+      StayOddsPriceCheck.lowsJson()
+    }
+
+    AsyncFunction("notifyNow") { (title: String, body: String, url: String, promise: Promise) in
+      StayOddsNearby.shared.notifyNow(title: title, body: body, url: url) { ok in promise.resolve(ok) }
+    }
+
+    // MARK: on-device Apple Intelligence (N68): free, private, iOS 26+ on Apple Intelligence iPhones
+
+    Function("aiStatus") { () -> [String: Any] in
+      StayOddsOnDeviceAI.status()
+    }
+
+    AsyncFunction("aiGenerate") { (instructions: String, prompt: String, maxTokens: Int, temperature: Double) async throws -> String in
+      try await StayOddsOnDeviceAI.generate(instructions: instructions, prompt: prompt, maxTokens: maxTokens, temperature: temperature)
+    }
+
+    AsyncFunction("requestReview") { () -> Bool in
+      StayOddsNearby.shared.requestReview()
+      return true
+    }
+
+    // MARK: sync key (kept in iCloud Keychain so the user's other Apple devices pick it up)
+
+    AsyncFunction("getSyncKey") { () -> String? in
+      return StayOddsSyncKeychain.read()
+    }
+
+    AsyncFunction("setSyncKey") { (value: String) -> Bool in
+      return StayOddsSyncKeychain.write(value)
+    }
+
+    AsyncFunction("cacheWidgetImages") { (jobsJson: String, appGroup: String) -> Int in
+      guard let data = jobsJson.data(using: .utf8),
+            let jobs = try? JSONDecoder().decode([WidgetImageJob].self, from: data) else { return 0 }
+      let n = await WidgetImageCache.fetch(jobs, appGroup: appGroup)
+      // the Watch gets small copies too (trip cards and photo complications)
+      StayOddsWatchLink.shared.sendPhotos(keys: jobs.map { WidgetImageCache.safeKey($0.key) }, appGroup: appGroup)
+      if n > 0, #available(iOS 14.0, *) {
+        WidgetCenter.shared.reloadAllTimelines()
+      }
+      return n
+    }
+
+    AsyncFunction("saveHotelCatalog") { (json: String, appGroup: String) -> Bool in
+      // compact list (id, name, place, score) for Siri / Shortcuts questions like "what's the score for ..."
+      guard let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) else { return false }
+      do {
+        try json.data(using: .utf8)?.write(to: base.appendingPathComponent("hotel-catalog.json"), options: .atomic)
+        // let Siri learn the new hotel and place names (StayOddsShortcutsUpdater lives in the app target)
+        if let cls = NSClassFromString("StayOddsShortcutsUpdater") {
+          let updater = cls as AnyObject
+          let sel = NSSelectorFromString("update")
+          if updater.responds(to: sel) { _ = updater.perform(sel) }
+        }
+        return true
+      } catch {
+        return false
+      }
+    }
+
+    AsyncFunction("syncSnapshot") { (json: String, appGroup: String) in
+      // 1. Write lightweight JSON snapshot to shared App Group UserDefaults
+      if let defaults = UserDefaults(suiteName: appGroup) {
+        defaults.set(json, forKey: "stayodds_widget_snapshot_v1")
+        defaults.synchronize()
+      }
+
+      // 2. Push to Apple Watch (activates the session first if needed, then sends once it is ready)
+      StayOddsWatchLink.shared.send(json)
+
+      // 3. Trigger immediate WidgetKit timeline reload
+      if #available(iOS 14.0, *) {
+        WidgetCenter.shared.reloadAllTimelines()
+      }
+    }
+
+    AsyncFunction("startLiveActivity") { (payload: [String: Any]) -> Bool in
+      #if canImport(ActivityKit)
+      if #available(iOS 16.2, *) {
+        // N96: the Live Activity widget is registered on iOS 18+ only (with its Apple Watch layout); none on iOS 17
+        guard #available(iOS 18.0, *) else { return false }
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return false }
+        // End any existing StayOdds Live Activity first so we keep one clean Dynamic Island slot
+        for existing in Activity<StayOddsTripAttributes>.activities {
+          await existing.end(nil, dismissalPolicy: .immediate)
+        }
+        let tripName = (payload["tripName"] as? String) ?? "StayOdds Trip"
+        let title = (payload["title"] as? String) ?? "Upcoming Stay"
+        let subtitle = (payload["subtitle"] as? String) ?? ""
+        let flightCode = payload["flightCode"] as? String
+        let mode = (payload["mode"] as? String) ?? "flight"
+        let deepLink = (payload["deepLink"] as? String) ?? "stayodds://trips"
+        let stayOdds = liveInt(payload["stayOdds"])
+        let hasStarlink = (payload["hasStarlink"] as? Bool) ?? false
+        let statusLabel = (payload["statusLabel"] as? String) ?? "LIVE"
+        let targetMs = (payload["targetTimestampMs"] as? Double) ?? (Date().addingTimeInterval(3600 * 4).timeIntervalSince1970 * 1000.0)
+        let targetDate = Date(timeIntervalSince1970: targetMs / 1000.0)
+
+        func str(_ k: String) -> String? { (payload[k] as? String).flatMap { $0.isEmpty ? nil : $0 } }
+        func date(_ k: String) -> Date? { (payload[k] as? Double).map { Date(timeIntervalSince1970: $0 / 1000.0) } }
+        let attrs = StayOddsTripAttributes(
+          tripName: tripName,
+          title: title,
+          flightCode: flightCode,
+          mode: mode,
+          deepLink: deepLink,
+          fromCode: str("fromCode"),
+          toCode: str("toCode"),
+          fromCity: str("fromCity"),
+          toCity: str("toCity"),
+          departTime: str("departTime"),
+          arriveTime: str("arriveTime"),
+          imageKey: str("imageKey"),
+          regionKey: str("regionKey"),
+          nights: liveInt(payload["nights"]),
+          seat: str("seat"),
+          terminal: str("terminal"),
+          arrival: str("arrival"),
+          airlineLogoKey: str("airlineLogoKey"),
+          aircraftLogoKey: str("aircraftLogoKey"),
+          aircraft: str("aircraft"),
+          hotelName: str("hotelName"),
+          hotelLogoKey: str("hotelLogoKey"),
+          destFlag: str("destFlag")
+        )
+        let state = StayOddsTripAttributes.ContentState(
+          subtitle: subtitle,
+          targetDate: targetDate,
+          stayOdds: stayOdds,
+          hasStarlink: hasStarlink,
+          statusLabel: statusLabel,
+          departAt: date("departAtMs"),
+          arriveAt: date("arriveAtMs"),
+          homeArrive: str("homeArrive"),
+          phase: str("phase"),
+          nightIndex: liveInt(payload["nightIndex"]),
+          gate: str("gate"),
+          delayMinutes: liveInt(payload["delayMinutes"]),
+          departNew: str("departNew"),
+          arriveNew: str("arriveNew"),
+          baggage: str("baggage"),
+          arriveTerminal: str("arriveTerminal"),
+          cancelled: payload["cancelled"] as? Bool
+        )
+        // a flight goes stale when it lands, which flips the card to "Welcome to …" even if the app isn't opened
+        let stale = date("arriveAtMs") ?? targetDate.addingTimeInterval(3600)
+        let content = ActivityContent(state: state, staleDate: stale)
+        // N35: a push token, so Supabase can send the island a fresh "1h / 29m" every few minutes (Flighty-style);
+        // falls back to no pushes if the app can't get one
+        let activity = (try? Activity<StayOddsTripAttributes>.request(attributes: attrs, content: content, pushType: .token))
+          ?? (try? Activity<StayOddsTripAttributes>.request(attributes: attrs, content: content, pushType: nil))
+        UserDefaults.standard.removeObject(forKey: "stayodds_live_push_token")
+        if let activity {
+          Task {
+            for await data in activity.pushTokenUpdates {
+              let hex = data.map { String(format: "%02x", $0) }.joined()
+              UserDefaults.standard.set(hex, forKey: "stayodds_live_push_token")
+            }
+          }
+        }
+        return true
+      }
+      #endif
+      return false
+    }
+
+    // 1.3: change the running Live Activity (boarding, gate, landed, night 2 of 3…) without restarting it
+    AsyncFunction("updateLiveActivity") { (payload: [String: Any]) -> Bool in
+      #if canImport(ActivityKit)
+      if #available(iOS 16.2, *) {
+        guard let activity = Activity<StayOddsTripAttributes>.activities.first else { return false }
+        func str(_ k: String) -> String? { (payload[k] as? String).flatMap { $0.isEmpty ? nil : $0 } }
+        func date(_ k: String) -> Date? { (payload[k] as? Double).map { Date(timeIntervalSince1970: $0 / 1000.0) } }
+        var st = activity.content.state
+        if let v = str("subtitle") { st.subtitle = v }
+        if let v = date("targetTimestampMs") { st.targetDate = v }
+        if let v = liveInt(payload["stayOdds"]) { st.stayOdds = v }
+        if let v = payload["hasStarlink"] as? Bool { st.hasStarlink = v }
+        if let v = str("statusLabel") { st.statusLabel = v }
+        if let v = date("departAtMs") { st.departAt = v }
+        if let v = date("arriveAtMs") { st.arriveAt = v }
+        if let v = str("homeArrive") { st.homeArrive = v }
+        if let v = str("phase") { st.phase = v }
+        if let v = liveInt(payload["nightIndex"]) { st.nightIndex = v }
+        if let v = str("gate") { st.gate = v }
+        // N84: live flight facts (gate above); 0 / "" clear a delay that was made up
+        if let v = liveInt(payload["delayMinutes"]) { st.delayMinutes = v > 0 ? v : nil }
+        if let v = payload["departNew"] as? String { st.departNew = v.isEmpty ? nil : v }
+        if let v = payload["arriveNew"] as? String { st.arriveNew = v.isEmpty ? nil : v }
+        if let v = str("baggage") { st.baggage = v }
+        if let v = str("arriveTerminal") { st.arriveTerminal = v }
+        if let v = payload["cancelled"] as? Bool { st.cancelled = v }
+        let alert: AlertConfiguration? = (payload["alertTitle"] as? String).map {
+          AlertConfiguration(title: LocalizedStringResource(stringLiteral: $0), body: LocalizedStringResource(stringLiteral: (payload["alertBody"] as? String) ?? ""), sound: .default)
+        }
+        await activity.update(ActivityContent(state: st, staleDate: st.arriveAt ?? st.targetDate.addingTimeInterval(3600)), alertConfiguration: alert)
+        return true
+      }
+      #endif
+      return false
+    }
+
+    // Is a StayOdds Live Activity really on the Lock Screen? The app used to trust its own timer, so after the card
+    // was swiped away (or the app reinstalled) it still said "Demo flight · live now" with nothing showing.
+    Function("liveActivityRunning") { () -> Bool in
+      #if canImport(ActivityKit)
+      if #available(iOS 16.2, *) {
+        return Activity<StayOddsTripAttributes>.activities.contains { $0.activityState == .active || $0.activityState == .stale }
+      }
+      #endif
+      return false
+    }
+
+    AsyncFunction("endLiveActivity") { () -> Bool in
+      #if canImport(ActivityKit)
+      if #available(iOS 16.2, *) {
+        for existing in Activity<StayOddsTripAttributes>.activities {
+          await existing.end(nil, dismissalPolicy: .immediate)
+        }
+        return true
+      }
+      #endif
+      return false
+    }
+
+    AsyncFunction("indexSpotlight") { (hotelsJson: String) -> Int in
+      #if canImport(CoreSpotlight)
+      guard let data = hotelsJson.data(using: .utf8),
+            let items = try? JSONDecoder().decode([SpotlightHotelDTO].self, from: data) else {
+        return 0
+      }
+      let searchable: [CSSearchableItem] = items.prefix(600).map { h in
+        let attr = CSSearchableItemAttributeSet(contentType: .content)
+        attr.title = h.name
+        let scorePart = h.stayOdds.map { "\($0)% StayOdds · " } ?? ""
+        attr.contentDescription = "\(scorePart)\(h.location), \(h.country) · Verified Luxury Hotel"
+        attr.keywords = [h.name, h.location, h.country, "StayOdds", "luxury hotel"]
+        return CSSearchableItem(
+          uniqueIdentifier: "stayodds://hotel/\(h.id)",
+          domainIdentifier: "com.stayodds.hotels",
+          attributeSet: attr
+        )
+      }
+      CSSearchableIndex.default().indexSearchableItems(searchable) { _ in }
+      return searchable.count
+      #else
+      return 0
+      #endif
+    }
+  }
+}
+
+
+/// Stores the StayOdds sync space (code and key, as JSON) as a synchronizable keychain item, so iCloud Keychain carries
+/// it to the user's iPad and other iPhones and they sync without signing in.
+enum StayOddsSyncKeychain {
+  private static let service = "com.stayodds.sync"
+  private static let account = "sync-space"
+
+  static func read() -> String? {
+    let query: [String: Any] = [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: service,
+      kSecAttrAccount as String: account,
+      kSecAttrSynchronizable as String: kSecAttrSynchronizableAny,
+      kSecReturnData as String: true,
+      kSecMatchLimit as String: kSecMatchLimitOne
+    ]
+    var item: CFTypeRef?
+    guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
+          let data = item as? Data else { return nil }
+    return String(data: data, encoding: .utf8)
+  }
+
+  static func write(_ value: String) -> Bool {
+    guard let data = value.data(using: .utf8) else { return false }
+    let base: [String: Any] = [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: service,
+      kSecAttrAccount as String: account,
+      kSecAttrSynchronizable as String: kSecAttrSynchronizableAny
+    ]
+    SecItemDelete(base as CFDictionary)
+    if value.isEmpty { return true }
+    let add: [String: Any] = [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: service,
+      kSecAttrAccount as String: account,
+      kSecAttrSynchronizable as String: kCFBooleanTrue as Any,
+      kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock,
+      kSecValueData as String: data
+    ]
+    return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
+  }
+}

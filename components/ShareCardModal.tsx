@@ -1,21 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
-import * as Sharing from 'expo-sharing';
+import { shareImageFile } from '../lib/shareImage';
 import QRCode from 'qrcode';
-import React, { useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Image,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Image, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '../lib/TText';
 import ViewShot from 'react-native-view-shot';
+import { factsFor, loadShareFacts, ShareFormat, Verdict, verdictFor } from '../lib/shareCard';
+import { CompareCard, SingleCard } from './ShareCardV2';
+import { useSheetTop } from '../lib/useSheetTop';
 import { openExternalUrl } from '../lib/api';
 import { getCleanCardPhotoUrl } from '../lib/insights';
 import {
@@ -32,7 +25,7 @@ import type { StayOddsResult } from '../lib/scoring';
 import { Colors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
 
-type CardFormat = '1:1' | '9:16';
+type CardFormat = ShareFormat;
 
 export type ShareCardModalProps =
   | {
@@ -55,7 +48,7 @@ export type ShareCardModalProps =
     };
 
 /** Pure React Native QR matrix renderer (100% Expo Go compatible, zero extra native SVG needed). */
-function QrMatrixBox({ value, size = 96 }: { value: string; size?: number }) {
+export function QrMatrixBox({ value, size = 96 }: { value: string; size?: number }) {
   const matrix = useMemo(() => {
     try {
       const qr = QRCode.create(value, { errorCorrectionLevel: 'M' });
@@ -168,20 +161,14 @@ export function ShareCardModal(props: ShareCardModalProps) {
     try {
       if (Platform.OS === 'web') {
         await Clipboard.setStringAsync(meta.deepLink).catch(() => {});
-        showToast('Deep link copied! Open on iOS/Android or live web to export PNG.');
+        showToast('Deep link copied! Open on iOS/Android or live web to export the image.');
         return;
       }
       const uri = await shotRef.current?.capture?.();
       if (!uri) throw new Error('Capture returned empty URI');
 
-      const canShareFile = await Sharing.isAvailableAsync();
-      if (canShareFile) {
-        await Sharing.shareAsync(uri, {
-          mimeType: 'image/png',
-          dialogTitle: meta.title,
-          UTI: 'public.png',
-        });
-        showToast('Scorecard PNG ready to share!');
+      if (await shareImageFile(uri, { title: meta.title, mimeType: 'image/jpeg', UTI: 'public.jpeg' })) {
+        showToast('Scorecard image ready to share!');
       } else {
         await Share.share({
           title: meta.title,
@@ -219,6 +206,24 @@ export function ShareCardModal(props: ShareCardModalProps) {
   };
 
   const isStory = format === '9:16';
+  const [factsTick, setFactsTick] = useState(0);
+  const sheetTop = useSheetTop();
+  useEffect(() => {
+    if (visible) loadShareFacts().then(() => setFactsTick((t) => t + 1));
+  }, [visible]);
+  const { width: winW } = useWindowDimensions();
+  const shellW = Math.min(winW, 720) - 28 - 16;
+  const previewW = format === '9:16' ? Math.min(shellW, 340) : shellW;
+  const cardList = useMemo(() => {
+    if (props.mode === 'vs') {
+      const l = [factsFor(props.hotelA, props.oddsA), factsFor(props.hotelB, props.oddsB)];
+      if (props.hotelC && props.oddsC) l.push(factsFor(props.hotelC, props.oddsC));
+      return l;
+    }
+    return [factsFor(props.hotel, props.odds)];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props, factsTick]);
+  const cardVerdict = useMemo(() => (props.mode === 'vs' ? verdictFor(cardList) : null), [props.mode, cardList]);
 
   const renderCleanPhotoStrip = (hotel: Hotel, height: number) => {
     const photoUrl = getCleanCardPhotoUrl(hotel);
@@ -301,7 +306,7 @@ export function ShareCardModal(props: ShareCardModalProps) {
               {hotel.name}
             </Text>
             <Text style={styles.cardHotelLoc} numberOfLines={1}>
-              {hotel.location}, {hotel.country}
+              {[hotel.location, hotel.country].filter(Boolean).join(", ")}
               {hotel.brand ? ` • ${hotel.brand}` : ''}
             </Text>
           </View>
@@ -401,7 +406,7 @@ export function ShareCardModal(props: ShareCardModalProps) {
                 {hotel.name}
               </Text>
               <Text style={styles.cardHotelLoc} numberOfLines={1}>
-                {hotel.location}, {hotel.country}
+                {[hotel.location, hotel.country].filter(Boolean).join(", ")}
                 {hotel.brand ? ` • ${hotel.brand}` : ''}
               </Text>
             </View>
@@ -478,126 +483,49 @@ export function ShareCardModal(props: ShareCardModalProps) {
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <View style={styles.modalWrap}>
-        <View style={styles.modalHeader}>
+        <View style={[styles.modalHeader, sheetTop ? { paddingTop: sheetTop + 10 } : null]}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.modalEyebrow}>BRANDED STAYODDS EXPORT</Text>
+            <Text style={styles.modalEyebrow}>STAYODDS SHARE CARD</Text>
             <Text style={styles.modalTitle} numberOfLines={1}>
               {meta.title}
             </Text>
           </View>
-          <Pressable onPress={onClose} style={styles.closeBtn} accessibilityLabel="Close share modal">
+          <Pressable accessibilityRole="button" onPress={onClose} style={styles.closeBtn} accessibilityLabel="Close share modal">
             <Ionicons name="close" size={22} color={Colors.inkPrimary} />
           </Pressable>
         </View>
 
         <ScrollView contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator={false}>
           <View style={styles.formatRow}>
-            <Pressable
-              style={[styles.formatPill, format === '1:1' && styles.formatPillActive]}
-              onPress={() => setFormat('1:1')}
-            >
-              <Text style={[styles.formatTitle, format === '1:1' && styles.formatTitleActive]}>1:1 Feed</Text>
-              <Text style={styles.formatSub}>X, Instagram, Reddit</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.formatPill, format === '9:16' && styles.formatPillActive]}
-              onPress={() => setFormat('9:16')}
-            >
-              <Text style={[styles.formatTitle, format === '9:16' && styles.formatTitleActive]}>
-                9:16 Story + QR
-              </Text>
-              <Text style={styles.formatSub}>Stories, WhatsApp, iMessage</Text>
-            </Pressable>
+            {([
+              ['1:1', 'Square', 'Instagram, Facebook'],
+              ['16:9', 'Wide', 'X, LinkedIn, YouTube'],
+              ['9:16', 'Story', 'Stories, TikTok'],
+            ] as const).map(([f, t1, t2]) => (
+              <Pressable accessibilityRole="button" key={f} style={[styles.formatPill, format === f && styles.formatPillActive]} onPress={() => setFormat(f)}>
+                <Text style={[styles.formatTitle, format === f && styles.formatTitleActive]}>{t1} {f}</Text>
+                <Text style={styles.formatSub}>{t2}</Text>
+              </Pressable>
+            ))}
           </View>
 
           {/* Capturable Branded Card */}
           <View style={styles.previewShell}>
+            {/* JPEG at 92%: a few hundred KB instead of a PNG of up to 10 MB (Oliver 10 Dec: too big for social media and
+                forums). The rounded corners sit on this wrapper, so the picture itself is a full rectangle (a JPEG
+                can't be see-through, so rounded corners in the picture would come out black). */}
+            <View style={{ borderRadius: 12, overflow: 'hidden' }}>
             <ViewShot
               ref={shotRef}
-              options={{ format: 'png', quality: 1, result: 'tmpfile' }}
-              style={[styles.cardCanvas, isStory ? styles.cardCanvasStory : styles.cardCanvasSquare]}
+              options={{ format: 'jpg', quality: 0.92, result: 'tmpfile', width: format === '16:9' ? 1920 : 1080, height: format === '1:1' ? 1080 : format === '16:9' ? 1080 : 1920 }}
             >
-              {/* Brand Header */}
-              <View style={styles.brandRow}>
-                <View>
-                  <Text style={styles.wordmark}>
-                    StayOdds<Text style={{ color: '#FF5D22' }}>.</Text>
-                  </Text>
-                  <Text style={styles.brandSub}>by The Uncharted Itinerary</Text>
-                </View>
-                <View style={styles.headerBadge}>
-                  <Text style={styles.headerBadgeTxt}>
-                    {props.mode === 'vs'
-                      ? props.hotelC && props.oddsC
-                        ? '3-HOTEL HEAD-TO-HEAD'
-                        : 'VERIFIED HEAD-TO-HEAD'
-                      : 'VERIFIED SCORECARD'}
-                  </Text>
-                </View>
-              </View>
-
-              {props.mode === 'vs' && meta.verdict ? (
-                <>
-                  {!(props.hotelC && props.oddsC) ? (
-                    <View style={styles.verdictBox}>
-                      <Text style={styles.verdictEyebrow}>VERIFIED VERDICT</Text>
-                      <Text style={styles.verdictHeadline} numberOfLines={2}>
-                        {meta.verdict.headline}
-                      </Text>
-                      <Text style={styles.verdictDetail} numberOfLines={2}>
-                        {meta.verdict.detail}
-                      </Text>
-                    </View>
-                  ) : null}
-
-                  {(() => {
-                    const isThreeWay = Boolean(props.hotelC && props.oddsC);
-                    const scores = [
-                      { s: 'A' as const, v: props.oddsA.greatStayOdds ?? -1 },
-                      { s: 'B' as const, v: props.oddsB.greatStayOdds ?? -1 },
-                      ...(isThreeWay && props.oddsC ? [{ s: 'C' as const, v: props.oddsC.greatStayOdds ?? -1 }] : []),
-                    ];
-                    const maxV = Math.max(...scores.map((x) => x.v));
-                    const winners = scores.filter((x) => x.v === maxV && maxV >= 0).map((x) => x.s);
-                    const singleWinner = winners.length === 1 ? winners[0] : null;
-                    return (
-                      <>
-                        {renderVsMiniCard(props.hotelA, props.oddsA, 'A', singleWinner === 'A', isThreeWay)}
-                        {renderVsMiniCard(props.hotelB, props.oddsB, 'B', singleWinner === 'B', isThreeWay)}
-                        {isThreeWay && props.hotelC && props.oddsC
-                          ? renderVsMiniCard(props.hotelC, props.oddsC, 'C', singleWinner === 'C', true)
-                          : null}
-                      </>
-                    );
-                  })()}
-                </>
-              ) : props.mode === 'single' ? (
-                renderSingleCardContent(props.hotel, props.odds)
-              ) : null}
-
-              {/* Footer (with scannable QR Code on 9:16 Story!) */}
-              {isStory ? (
-                <View style={styles.storyFooter}>
-                  <View style={{ flex: 1, paddingRight: 10 }}>
-                    <Text style={styles.storyFooterEyebrow}>SCAN TO OPEN LIVE BREAKDOWN</Text>
-                    <Text style={styles.storyFooterUrl} numberOfLines={1}>
-                      stayodds.com
-                    </Text>
-                    <Text style={styles.storyFooterNote}>
-                      Zero fabricated scores • Real verified guest ratings, awards &amp; property status.
-                    </Text>
-                  </View>
-                  <QrMatrixBox value={meta.deepLink} size={94} />
-                </View>
+              {props.mode === 'vs' ? (
+                <CompareCard list={cardList} v={cardVerdict as Verdict} format={format} w={previewW} />
               ) : (
-                <View style={styles.squareFooter}>
-                  <Text style={styles.squareFooterUrl} numberOfLines={1}>
-                    stayodds.com
-                  </Text>
-                  <Text style={styles.squareFooterNote}>Zero fabricated scores • Verified data only</Text>
-                </View>
+                <SingleCard F={cardList[0]} format={format} w={previewW} />
               )}
             </ViewShot>
+            </View>
           </View>
 
           {toast ? (
@@ -606,7 +534,7 @@ export function ShareCardModal(props: ShareCardModalProps) {
             </View>
           ) : null}
 
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={[styles.btnPrimary, exporting && { opacity: 0.7 }]}
             onPress={handleSharePng}
             disabled={exporting}
@@ -617,22 +545,22 @@ export function ShareCardModal(props: ShareCardModalProps) {
               <Ionicons name="share-outline" size={18} color="#FFFFFF" />
             )}
             <Text style={styles.btnPrimaryTxt}>
-              {exporting ? 'Generating PNG…' : `Export & Share ${format} PNG`}
+              {exporting ? 'Making the image…' : `Share ${format === '1:1' ? 'square' : format === '16:9' ? 'wide' : 'story'} image`}
             </Text>
           </Pressable>
 
           <View style={styles.secondaryGrid}>
-            <Pressable style={styles.btnSecondary} onPress={handlePostX}>
+            <Pressable accessibilityRole="button" style={styles.btnSecondary} onPress={handlePostX}>
               <Ionicons name="logo-twitter" size={16} color={Colors.inkPrimary} />
               <Text style={styles.btnSecondaryTxt}>Post to X</Text>
             </Pressable>
-            <Pressable style={styles.btnSecondary} onPress={handleCopyLink}>
+            <Pressable accessibilityRole="button" style={styles.btnSecondary} onPress={handleCopyLink}>
               <Ionicons name="link-outline" size={16} color={Colors.inkPrimary} />
               <Text style={styles.btnSecondaryTxt}>Copy Deep Link</Text>
             </Pressable>
           </View>
 
-          <Pressable style={styles.btnSecondaryFull} onPress={handleCopyReddit}>
+          <Pressable accessibilityRole="button" style={styles.btnSecondaryFull} onPress={handleCopyReddit}>
             <Ionicons name="copy-outline" size={16} color={Colors.accentDark} />
             <Text style={[styles.btnSecondaryTxt, { color: Colors.accentDark }]}>
               Copy Reddit / FlyerTalk Markdown Table
@@ -684,7 +612,7 @@ const styles = StyleSheet.create({
   formatSub: { fontSize: 11, color: Colors.inkMuted, marginTop: 2 },
 
   previewShell: {
-    backgroundColor: '#050D19',
+    backgroundColor: '#F3ECE2',
     borderRadius: 18,
     padding: 8,
     alignItems: 'center',

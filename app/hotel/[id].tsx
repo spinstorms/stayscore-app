@@ -1,15 +1,35 @@
-import { useLocalSearchParams, Stack } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../lib/TText';
 import { HotelDetailContent } from '../../components/HotelDetailContent';
 import { BRAND } from '../../lib/brand';
 import { useStayOdds } from '../../lib/store';
-import { Colors } from '../../lib/theme';
+import { Colors, useThemeColors } from '../../lib/theme';
+import { t } from '../../lib/i18n';
+
+const IOS = process.env.EXPO_OS === 'ios';
 
 export default function HotelDetailRoute() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { hotels } = useStayOdds();
-  const hotel = hotels.find((h) => h.id === id) || hotels[0];
+  const { id, when } = useLocalSearchParams<{ id: string; when?: string }>();
+  const { hotels, pushToCompare } = useStayOdds();
+  // at night the round header buttons drew dark icons on pale grey glass (QA 12 Dec 2026): a filled dark warm
+  // circle with a white icon instead, and a light native Back
+  const { isDark } = useThemeColors();
+  const barTint = isDark ? '#F5EFE6' : undefined;
+  // read once when the page opens: read on every render, a rotation on iPad could flip it for a moment, mount our
+  // own left button and take it away again, and the native Back didn't come back (QA 12 Dec 2026, iPad 13)
+  const [canGoBack] = React.useState(() => router.canGoBack());
+  const btnDark = isDark ? ({ variant: 'prominent', tintColor: '#3A302A' } as const) : null;
+  // a stayodds.com link may carry the page's slug, which can differ from the id after a rename: match by id, then by
+  // the name as a slug, then by the slug's start
+  const slug = (x: string) => x.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const key = slug(String(id || ''));
+  const hotel =
+    hotels.find((h) => h.id === id) ||
+    hotels.find((h) => slug(h.id) === key || slug(h.name) === key) ||
+    (key.length > 6 ? hotels.find((h) => key.startsWith(slug(h.name)) || slug(h.name).startsWith(key)) : undefined) ||
+    hotels[0];
 
   if (!hotel) {
     return (
@@ -21,8 +41,38 @@ export default function HotelDetailRoute() {
 
   return (
     <View style={styles.screen}>
-      <Stack.Screen options={{ title: hotel.name }} />
-      <HotelDetailContent hotel={hotel} />
+      {/* At night the native Back (pushed from Explore or Home) was a pale grey "< Back" pill with dark text
+          (QA 12 Dec 2026): in dark mode every route gets the same dark circle, so the native one is hidden */}
+      <Stack.Screen
+        options={{ title: hotel.name, ...(barTint ? { headerTintColor: barTint } : null), ...(IOS && isDark ? { headerBackVisible: false } : null) }}
+      />
+      {IOS && (isDark || !canGoBack) ? (
+        // Opened straight onto this page (widget, Live Activity, link) there is no native Back: this one goes Home.
+        <Stack.Toolbar placement="left">
+          <Stack.Toolbar.Button
+            icon="chevron.backward"
+            {...btnDark}
+            accessibilityLabel={t('Back')}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+          />
+        </Stack.Toolbar>
+      ) : null}
+      {IOS ? (
+        // Native header action: Compare only. Save, Map and Share are the tiles under the score card, so the header
+        // doesn't repeat them (QA 12 Dec 2026). On iPhone Duo this moves into the side rail with Back.
+        <Stack.Toolbar placement="right">
+          <Stack.Toolbar.Button
+            icon="arrow.left.arrow.right"
+            {...btnDark}
+            accessibilityLabel="Compare with another hotel"
+            onPress={() => {
+              pushToCompare(hotel.id);
+              router.push('/compare');
+            }}
+          />
+        </Stack.Toolbar>
+      ) : null}
+      <HotelDetailContent hotel={hotel} when={typeof when === 'string' ? when : undefined} />
     </View>
   );
 }

@@ -1,0 +1,22 @@
+{
+  "platforms": [
+    "apple",
+    "android"
+  ],
+  "apple": {
+    "modules": [
+      "StayOddsWidgetBridgeModule"
+    ],
+    "podspecPath": "StayOddsWidgetBridge.podspec",
+    "appDelegateSubscribers": [
+      "StayOddsSpotlightAppDelegate",
+      "StayOddsNearbyAppDelegate",
+      "StayOddsPriceCheckAppDelegate"
+    ]
+  },
+  "android": {
+    "modules": [
+      "com.stayodds.widgetbridge.StayOddsWidgetBridgeModule"
+    ]
+  }
+}

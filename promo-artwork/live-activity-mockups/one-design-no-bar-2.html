@@ -1,0 +1,56 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+:root{--sand:#C9BFB3;--apricot:#FF8C5A;--go:#34C759;--bad:#FF453A;--sky:#5AB8FF;--peach:#FFB38F}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:440px;background:#1b1714;font-family:-apple-system,"SF Pro Display",system-ui;color:#fff;padding:14px 16px 24px}
+h1{font-size:17px;font-weight:800;margin:4px 0 2px}
+p.sub{font-size:12px;color:#bfae98;margin-bottom:14px;line-height:1.4}
+.stage{margin:0 0 24px}
+.cap{font-size:11px;font-weight:800;letter-spacing:.8px;color:var(--apricot);margin:0 0 6px}
+.lab{font-size:10.5px;color:#9d8f7d;margin:0 0 4px}
+.wall{background:url(img/wall.png) center/cover;border-radius:24px;padding:12px 6px;margin-bottom:10px}
+.lock{width:396px;margin:0 auto;border-radius:22px;padding:12px 14px 13px 16px;background:rgba(20,18,16,.86);box-shadow:0 0 0 1px rgba(255,255,255,.08) inset;position:relative;overflow:hidden}
+.lock.photo{background:none}
+.lock.photo:before{content:"";position:absolute;inset:-12px;background:url(img/capella-bangkok.jpg) center/cover;filter:blur(6px)}
+.lock.photo:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(20,18,16,.78),rgba(20,18,16,.35) 55%,rgba(20,18,16,.6))}
+.lock>*{position:relative;z-index:1}
+.isl{position:relative;width:408px;height:160px;background:#000;border-radius:44px;padding:8px 18px 10px 18px;overflow:hidden}
+.cam{position:absolute;left:50%;top:9px;width:122px;height:36px;margin-left:-61px;border-radius:18px;background:#000;box-shadow:inset 0 0 0 1px #151515}
+.top{display:flex;align-items:center;height:34px;gap:7px}
+.lock .top{height:auto;margin-bottom:4px}
+.plate{background:#fff;border-radius:6px;height:22px;padding:2px 5px;display:flex;align-items:center}
+.plate img{height:18px}
+.hdr{font-size:13px;font-weight:700;color:rgba(255,255,255,.75);white-space:nowrap}
+.demo{font-size:11px;font-weight:900;letter-spacing:.6px;color:var(--sand)}
+.sp{flex:1}
+.pill{font-size:12px;font-weight:800;border-radius:12px;padding:4px 9px;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.pill i{width:7px;height:7px;border-radius:4px;display:inline-block}
+.route{text-align:center;font-size:12.5px;font-weight:700;color:rgba(255,255,255,.75)}
+.hero{display:flex;align-items:flex-end;gap:14px;margin-top:2px}
+.hl{font-size:10.5px;font-weight:900;letter-spacing:.9px;color:var(--sand)}
+.hv{font-size:30px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.lock .hv{font-size:40px}
+.side{font-size:13px;font-weight:600;color:var(--sand);padding-bottom:3px;line-height:1.3}
+.lock .side{font-size:14px}
+.side b{color:#fff}
+.tiles{display:flex;gap:6px;margin-top:5px}
+.lock .tiles{margin-top:9px}
+.tile{flex:1;background:rgba(255,255,255,.09);border-radius:10px;padding:3px 9px 4px;min-width:0}
+.lock .tile{background:rgba(0,0,0,.28);box-shadow:0 0 0 1px rgba(255,255,255,.06) inset;padding:5px 10px 6px}
+.tile .l{font-size:10.5px;font-weight:600;color:var(--sand)}
+.tile .v{font-size:14.5px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.lock .tile .v{font-size:16px}
+.rt{display:flex;align-items:flex-end;gap:10px;margin-top:2px}
+.code{font-size:24px;font-weight:900;line-height:1}
+.lock .code{font-size:30px}
+.small{font-size:12px;font-weight:600;color:var(--sand)}
+.bar{flex:1;position:relative;height:16px;margin-bottom:12px}
+.bar:before{content:"";position:absolute;left:0;right:0;top:7px;height:3px;border-radius:2px;background:rgba(255,255,255,.16)}
+.bar span{position:absolute;left:0;top:7px;height:3px;border-radius:2px;background:var(--sky)}
+.bar em{position:absolute;top:-1px;font-style:normal;color:var(--sky);font-size:14px}
+.hotel{display:flex;gap:11px;align-items:center;margin-top:2px}
+.hotel img.ph{width:48px;height:48px;border-radius:12px;object-fit:cover;border:1px solid rgba(255,255,255,.18)}
+.lock .hotel img.ph{width:64px;height:64px;border-radius:14px}
+.hn{font-size:18px;font-weight:900}
+.lock .hn{font-size:19px}
+.logo{height:28px;filter:invert(1) brightness(2)}
+</style></head><body><h1>Lock Screen and Dynamic Island: one design (2/2)</h1><p class="sub">In the air, landed and the hotel.</p><div class="stage"><div class="cap">4 · IN THE AIR</div><div class="lab">Lock Screen</div><div class="wall"><div class="lock"><div class="top"><div class="plate"><img src="img/tg.png"></div><div class="hdr">TG917</div><div class="sp"></div><div class="demo">DEMO</div><div class="pill" style="background:rgba(90,184,255,.17);color:var(--sky)"><i style="background:var(--sky)"></i>In the air</div></div><div class="rt"><div><div class="code">LHR</div><div class="small">left 21:35</div></div><div class="bar"><span style="width:38%"></span><em style="left:35%">✈︎</em></div><div style="text-align:right"><div class="code">BKK</div><div class="small">lands <b style="color:#fff">15:00</b></div></div></div><div class="tiles"><div class="tile"><div class="l">Lands in</div><div class="v">1:29:41</div></div><div class="tile"><div class="l">Seat</div><div class="v">11A</div></div><div class="tile"><div class="l">At home</div><div class="v">09:00</div></div></div></div></div><div class="lab" style="margin-top:2px">Held open (Dynamic Island)</div><div class="isl"><div class="cam"></div><div class="top"><div class="plate"><img src="img/tg.png"></div><div class="sp"></div><div class="pill" style="background:rgba(90,184,255,.17);color:var(--sky)"><i style="background:var(--sky)"></i>In the air</div></div><div class="route">TG917 · DEMO</div><div class="rt"><div><div class="code">LHR</div><div class="small">left 21:35</div></div><div class="bar"><span style="width:38%"></span><em style="left:35%">✈︎</em></div><div style="text-align:right"><div class="code">BKK</div><div class="small">lands <b style="color:#fff">15:00</b></div></div></div><div class="tiles"><div class="tile"><div class="l">Lands in</div><div class="v">1:29:41</div></div><div class="tile"><div class="l">Seat</div><div class="v">11A</div></div><div class="tile"><div class="l">At home</div><div class="v">09:00</div></div></div></div></div><div class="stage"><div class="cap">5 · LANDED</div><div class="lab">Lock Screen</div><div class="wall"><div class="lock"><div class="top"><div class="plate"><img src="img/tg.png"></div><div class="hdr">TG917 · LHR → BKK</div><div class="sp"></div><div class="demo">DEMO</div><div class="pill" style="background:rgba(90,184,255,.17);color:var(--sky)"><i style="background:var(--sky)"></i>Landed</div></div><div class="hero"><div><div class="hl">BAGS</div><div class="hv" style="color:var(--sky)">Belt 7</div></div><div class="side">Landed <b>15:00</b><br>Terminal <b>1</b></div></div><div class="tiles"><div class="tile"><div class="l">Your hotel</div><div class="v" style="font-size:11.5px;padding-top:3px">Capella Bangkok</div></div><div class="tile"><div class="l">StayOdds</div><div class="v" style=color:var(--apricot)>94%</div></div><div class="tile"><div class="l">At home</div><div class="v">09:00</div></div></div></div></div><div class="lab" style="margin-top:2px">Held open (Dynamic Island)</div><div class="isl"><div class="cam"></div><div class="top"><div class="plate"><img src="img/tg.png"></div><div class="sp"></div><div class="pill" style="background:rgba(90,184,255,.17);color:var(--sky)"><i style="background:var(--sky)"></i>Landed</div></div><div class="route">TG917 · DEMO · LHR → BKK</div><div class="hero"><div><div class="hl">BAGS</div><div class="hv" style="color:var(--sky)">Belt 7</div></div><div class="side">Landed <b>15:00</b><br>Terminal <b>1</b></div></div><div class="tiles"><div class="tile"><div class="l">Your hotel</div><div class="v" style="font-size:11.5px;padding-top:3px">Capella Bangkok</div></div><div class="tile"><div class="l">StayOdds</div><div class="v" style=color:var(--apricot)>94%</div></div><div class="tile"><div class="l">At home</div><div class="v">09:00</div></div></div></div></div><div class="stage"><div class="cap">6 · HOTEL CHECK-IN (and each night)</div><div class="lab">Lock Screen</div><div class="wall"><div class="lock photo"><div class="hotel"><img class="ph" src="img/capella-bangkok.jpg"><div style="flex:1"><div class="top"><img class="logo" src="img/capella.png"><div class="sp"></div><div class="pill" style="background:rgba(255,140,90,.17);color:var(--apricot)"><i style="background:var(--apricot)"></i>94% StayOdds</div></div><div class="hn">Capella Bangkok</div><div class="small" style="font-size:13.5px">Check-in in <b style="color:#fff">2 hours, 29 minutes</b></div></div></div><div class="tiles"><div class="tile"><div class="l">Check-in</div><div class="v">01:40</div></div><div class="tile"><div class="l">Stay</div><div class="v">3 nights</div></div><div class="tile"><div class="l">Where</div><div class="v">Bangkok</div></div></div></div></div><div class="lab" style="margin-top:2px">Held open (Dynamic Island)</div><div class="isl"><div class="cam"></div><div class="top"><img class="logo" src="img/capella.png"><div class="sp"></div><div class="pill" style="background:rgba(255,140,90,.17);color:var(--apricot)"><i style="background:var(--apricot)"></i>94% StayOdds</div></div><div class="hotel"><img class="ph" src="img/capella-bangkok.jpg"><div><div class="hn">Capella Bangkok</div><div class="small" style="font-size:13px">Check-in in <b style="color:#fff">2 hours, 29 minutes</b></div></div></div><div class="tiles"><div class="tile"><div class="l">Check-in</div><div class="v">01:40</div></div><div class="tile"><div class="l">Stay</div><div class="v">3 nights</div></div><div class="tile"><div class="l">Where</div><div class="v">Bangkok</div></div></div></div></div></body></html>

@@ -1,0 +1,270 @@
+Thailand Escape
+Escapada a Tailandia|Escapada na Tailândia|Escapade en Thaïlande|Thailand-Auszeit|Fuga in Thailandia|رحلة إلى تايلاند|タイ旅行|Liburan ke Thailand|سفر به تایلند|泰国之旅|태국 여행
+Jan · Bangkok, Samui & Phuket
+Ene · Bangkok, Samui y Phuket|Jan · Bangkok, Samui e Phuket|Janv. · Bangkok, Samui et Phuket|Jan · Bangkok, Samui & Phuket|Gen · Bangkok, Samui e Phuket|يناير · بانكوك وساموي وبوكيت|1月 · バンコク、サムイ島、プーケット|Jan · Bangkok, Samui & Phuket|ژانویه · بانکوک، سامویی و پوکت|1月 · 曼谷、苏梅岛与普吉岛|1월 · 방콕, 사무이, 푸껫
+Maldives Luxury
+Lujo en Maldivas|Luxo nas Maldivas|Luxe aux Maldives|Malediven-Luxus|Lusso alle Maldive|فخامة جزر المالديف|モルディブの贅沢|Kemewahan Maladewa|لوکس مالدیو|马尔代夫奢华之旅|몰디브 럭셔리
+Feb · Overwater villas
+Feb · Villas sobre el agua|Fev · Bangalôs sobre a água|Févr. · Villas sur pilotis|Feb · Überwasservillen|Feb · Ville sull'acqua|فبراير · فلل فوق الماء|2月 · 水上ヴィラ|Feb · Vila di atas air|فوریه · ویلاهای روی آب|2月 · 水上别墅|2월 · 수상 빌라
+Japan Highlights
+Lo mejor de Japón|O melhor do Japão|L'essentiel du Japon|Japan-Highlights|Il meglio del Giappone|أبرز معالم اليابان|日本のハイライト|Sorotan Jepang|بهترین‌های ژاپن|日本精华游|일본 하이라이트
+Oct · Kyoto & Tokyo
+Oct · Kioto y Tokio|Out · Kyoto e Tóquio|Oct. · Kyoto et Tokyo|Okt · Kyoto & Tokio|Ott · Kyoto e Tokyo|أكتوبر · كيوتو وطوكيو|10月 · 京都と東京|Okt · Kyoto & Tokyo|اکتبر · کیوتو و توکیو|10月 · 京都与东京|10월 · 교토와 도쿄
+≤ {0}{1}/night
+≤ {0}{1}/noche|≤ {0}{1}/noite|≤ {0}{1}/nuit|≤ {0}{1}/Nacht|≤ {0}{1}/notte|≤ {0}{1}/ليلة|≤ {0}{1}/泊|≤ {0}{1}/malam|≤ {0}{1}/شب|≤ {0}{1}/晚|1박 ≤ {0}{1}
+Updated live prices for {0} hotel{1}
+Precios actualizados para {0} hotel{1}|Preços atualizados para {0} hotel{1}|Prix mis à jour pour {0} hôtel{1}|Live-Preise für {0} Hotel{1} aktualisiert|Prezzi aggiornati per {0} hotel{1}|تم تحديث الأسعار المباشرة لـ{0} فندق{1}|{0}軒{1}の最新料金を更新しました|Harga terkini diperbarui untuk {0} hotel{1}|قیمت‌های لحظه‌ای {0} هتل{1} به‌روز شد|已更新 {0} 家酒店{1}的实时价格|호텔 {0}곳{1}의 실시간 가격 업데이트됨
+No live rooms returned for those dates
+No hay habitaciones disponibles para esas fechas|Nenhum quarto disponível nessas datas|Aucune chambre disponible à ces dates|Für diese Daten keine Zimmer gefunden|Nessuna camera disponibile per quelle date|لا توجد غرف متاحة في هذه التواريخ|その日程の空室は見つかりませんでした|Tidak ada kamar tersedia untuk tanggal itu|برای آن تاریخ‌ها اتاقی پیدا نشد|这些日期没有可订房间|해당 날짜에 객실이 없습니다
+Added {0} again as the last stop
+{0} añadido de nuevo como última parada|{0} adicionado de novo como última parada|{0} ajouté à nouveau comme dernière étape|{0} erneut als letzter Stopp hinzugefügt|{0} aggiunto di nuovo come ultima tappa|أُضيف {0} مجددًا كآخر محطة|{0}を最後の滞在先として再追加しました|{0} ditambahkan lagi sebagai pemberhentian terakhir|{0} دوباره به‌عنوان آخرین توقف اضافه شد|已再次将 {0} 添加为最后一站|{0}을(를) 마지막 일정으로 다시 추가했습니다
+Transport deleted
+Transporte eliminado|Transporte excluído|Transport supprimé|Transport gelöscht|Trasporto eliminato|تم حذف وسيلة النقل|移動手段を削除しました|Transportasi dihapus|حمل‌ونقل حذف شد|交通已删除|이동 수단 삭제됨
+{name} removed
+{name} eliminado|{name} removido|{name} supprimé|{name} entfernt|{name} rimosso|تمت إزالة {name}|{name}を削除しました|{name} dihapus|{name} حذف شد|已移除 {name}|{name} 삭제됨
+GETTING THERE
+CÓMO LLEGAR|COMO CHEGAR|ALLER|ANREISE|ANDATA|الوصول|往路|PERJALANAN PERGI|رفتن|去程|가는 길
+GOING HOME
+VUELTA A CASA|VOLTA PARA CASA|RETOUR|HEIMREISE|RITORNO|العودة|復路|PULANG|بازگشت|返程|돌아오는 길
+TRANSPORT BETWEEN STOPS
+TRANSPORTE ENTRE PARADAS|TRANSPORTE ENTRE PARADAS|TRANSPORT ENTRE LES ÉTAPES|TRANSPORT ZWISCHEN STOPPS|TRASPORTI TRA LE TAPPE|التنقل بين المحطات|滞在先間の移動|TRANSPORTASI ANTAR PEMBERHENTIAN|حمل‌ونقل بین توقف‌ها|各站之间的交通|일정 사이 이동
+To {place}
+A {place}|Para {place}|Vers {place}|Nach {place}|Per {place}|إلى {place}|{place}へ|Ke {place}|به {place}|前往 {place}|{place}(으)로
+From {place}
+Desde {place}|De {place}|Depuis {place}|Von {place}|Da {place}|من {place}|{place}から|Dari {place}|از {place}|从 {place}|{place}에서
+My trip
+Mi viaje|Minha viagem|Mon voyage|Meine Reise|Il mio viaggio|رحلتي|マイトリップ|Perjalanan saya|سفر من|我的行程|내 여행
+Some transport had no date; open a stop to add it
+Algún transporte no tenía fecha; abre una parada para añadirla|Algum transporte estava sem data; abra uma parada para adicionar|Certains transports n'avaient pas de date ; ouvrez une étape pour l'ajouter|Bei manchen Transporten fehlt das Datum; öffne einen Stopp, um es einzutragen|Alcuni trasporti non avevano una data; apri una tappa per aggiungerla|بعض وسائل النقل بلا تاريخ؛ افتح محطة لإضافته|日付のない移動があります。滞在先を開いて追加してください|Ada transportasi tanpa tanggal; buka pemberhentian untuk menambahkannya|برخی حمل‌ونقل‌ها تاریخ نداشتند؛ یک توقف را باز کنید تا اضافه کنید|部分交通没有日期，请打开该站添加|날짜가 없는 이동이 있습니다. 일정을 열어 추가하세요
+Added {n} from your bookings
+Añadidos {n} de tus reservas|{n} adicionados das suas reservas|{n} ajoutés depuis vos réservations|{n} aus deinen Buchungen hinzugefügt|{n} aggiunti dalle tue prenotazioni|أُضيف {n} من حجوزاتك|予約から{n}件を追加しました|{n} ditambahkan dari pemesanan Anda|{n} مورد از رزروهای شما اضافه شد|已从你的预订中添加 {n} 项|예약에서 {n}개를 추가했습니다
+My Saved Trip
+Mi viaje guardado|Minha viagem salva|Mon voyage enregistré|Meine gespeicherte Reise|Il mio viaggio salvato|رحلتي المحفوظة|保存したトリップ|Perjalanan tersimpan saya|سفر ذخیره‌شده من|我保存的行程|저장한 여행
+Add 2+ hotels
+Añade 2+ hoteles|Adicione 2+ hotéis|Ajoutez 2 hôtels ou plus|Füge 2+ Hotels hinzu|Aggiungi 2+ hotel|أضف فندقين أو أكثر|2軒以上追加|Tambahkan 2+ hotel|۲ هتل یا بیشتر اضافه کنید|添加 2 家以上酒店|호텔 2곳 이상 추가
+Add at least two hotels to your trip to compare them side by side.
+Añade al menos dos hoteles a tu viaje para compararlos en paralelo.|Adicione pelo menos dois hotéis à viagem para compará-los lado a lado.|Ajoutez au moins deux hôtels à votre voyage pour les comparer côte à côte.|Füge mindestens zwei Hotels hinzu, um sie nebeneinander zu vergleichen.|Aggiungi almeno due hotel al viaggio per confrontarli affiancati.|أضف فندقين على الأقل إلى رحلتك لمقارنتهما جنبًا إلى جنب.|2軒以上追加すると並べて比較できます。|Tambahkan minimal dua hotel untuk membandingkannya berdampingan.|دست‌کم دو هتل به سفرتان اضافه کنید تا کنار هم مقایسه شوند.|至少添加两家酒店即可并排对比。|호텔을 2곳 이상 추가하면 나란히 비교할 수 있습니다.
+Calendar file (.ics) ready — tap Calendar to save
+Archivo de calendario (.ics) listo: toca Calendario para guardarlo|Arquivo de calendário (.ics) pronto — toque em Calendário para salvar|Fichier calendrier (.ics) prêt — touchez Calendrier pour l'enregistrer|Kalenderdatei (.ics) bereit – tippe auf Kalender zum Speichern|File calendario (.ics) pronto: tocca Calendario per salvarlo|ملف التقويم (.ics) جاهز — اضغط على التقويم للحفظ|カレンダーファイル（.ics）の準備ができました。「カレンダー」をタップして保存|File kalender (.ics) siap — ketuk Kalender untuk menyimpan|فایل تقویم (.ics) آماده است — برای ذخیره روی تقویم بزنید|日历文件（.ics）已就绪，点按“日历”保存|캘린더 파일(.ics) 준비 완료 — 캘린더를 눌러 저장하세요
+This trip has no check-in coming up
+Este viaje no tiene ninguna entrada próxima|Esta viagem não tem check-in próximo|Ce voyage n'a pas d'arrivée prochainement|Diese Reise hat keinen anstehenden Check-in|Questo viaggio non ha check-in in arrivo|لا يوجد تسجيل وصول قادم في هذه الرحلة|このトリップに近日のチェックインはありません|Perjalanan ini tidak punya check-in yang akan datang|این سفر پذیرش نزدیکی ندارد|此行程近期没有入住|이 여행에는 예정된 체크인이 없습니다
+Check-in {0} · {1}
+Entrada {0} · {1}|Check-in {0} · {1}|Arrivée {0} · {1}|Check-in {0} · {1}|Check-in {0} · {1}|تسجيل الوصول {0} · {1}|チェックイン {0} · {1}|Check-in {0} · {1}|پذیرش {0} · {1}|入住 {0} · {1}|체크인 {0} · {1}
+{0} days
+{0} días|{0} dias|{0} jours|{0} Tage|{0} giorni|{0} أيام|{0}日|{0} hari|{0} روز|{0} 天|{0}일
+{0} hours
+{0} horas|{0} horas|{0} heures|{0} Stunden|{0} ore|{0} ساعات|{0}時間|{0} jam|{0} ساعت|{0} 小时|{0}시간
+Check-in is in {0}. Apple only allows a Lock Screen countdown in the last 12 hours, so it will start by itself when you open StayOdds then. Until then, add the Next leg widget to your Lock Screen.
+La entrada es en {0}. Apple solo permite la cuenta atrás en la pantalla de bloqueo en las últimas 12 horas, así que empezará sola cuando abras StayOdds entonces. Mientras tanto, añade el widget Próximo tramo a tu pantalla de bloqueo.|O check-in é em {0}. A Apple só permite contagem regressiva na tela bloqueada nas últimas 12 horas, então ela começará sozinha quando você abrir o StayOdds nesse período. Até lá, adicione o widget Próximo trecho à tela bloqueada.|L'arrivée est dans {0}. Apple n'autorise un compte à rebours sur l'écran verrouillé que dans les 12 dernières heures : il démarrera tout seul si vous ouvrez StayOdds à ce moment-là. D'ici là, ajoutez le widget Prochaine étape à votre écran verrouillé.|Check-in ist in {0}. Apple erlaubt einen Sperrbildschirm-Countdown nur in den letzten 12 Stunden, er startet also von selbst, wenn du StayOdds dann öffnest. Bis dahin füge das Widget „Nächste Etappe“ zum Sperrbildschirm hinzu.|Il check-in è tra {0}. Apple consente il conto alla rovescia nella schermata di blocco solo nelle ultime 12 ore, quindi partirà da solo quando aprirai StayOdds in quel momento. Fino ad allora, aggiungi il widget Prossima tappa alla schermata di blocco.|تسجيل الوصول بعد {0}. لا تسمح Apple بالعد التنازلي على شاشة القفل إلا في آخر 12 ساعة، لذا سيبدأ تلقائيًا عند فتح StayOdds حينها. حتى ذلك الحين، أضف أداة «المرحلة التالية» إلى شاشة القفل.|チェックインまで{0}。Appleはロック画面のカウントダウンを直前12時間しか許可していないため、その時間にStayOddsを開くと自動で始まります。それまでは「次の移動」ウィジェットをロック画面に追加してください。|Check-in dalam {0}. Apple hanya mengizinkan hitung mundur di Layar Kunci pada 12 jam terakhir, jadi akan mulai sendiri saat Anda membuka StayOdds nanti. Sampai saat itu, tambahkan widget Perjalanan berikutnya ke Layar Kunci.|پذیرش {0} دیگر است. Apple شمارش معکوس صفحه قفل را فقط در ۱۲ ساعت آخر مجاز می‌داند، پس وقتی آن موقع StayOdds را باز کنید خودش شروع می‌شود. تا آن زمان، ویجت «مرحله بعد» را به صفحه قفل اضافه کنید.|距离入住还有 {0}。Apple 只允许在最后 12 小时内显示锁屏倒计时，届时打开 StayOdds 就会自动开始。在此之前，可将“下一程”小组件添加到锁屏。|체크인까지 {0} 남았습니다. Apple은 잠금 화면 카운트다운을 마지막 12시간에만 허용하므로, 그때 StayOdds를 열면 자동으로 시작됩니다. 그 전까지는 '다음 이동' 위젯을 잠금 화면에 추가하세요.
+{0} at home
+{0} en casa|{0} em casa|{0} chez vous|{0} zu Hause|{0} a casa|{0} في بلدك|自宅時間 {0}|{0} di rumah|{0} به وقت خانه|家乡时间 {0}|집 시간 {0}
+Countdown added to your Lock Screen
+Cuenta atrás añadida a tu pantalla de bloqueo|Contagem adicionada à tela bloqueada|Compte à rebours ajouté à l'écran verrouillé|Countdown zum Sperrbildschirm hinzugefügt|Conto alla rovescia aggiunto alla schermata di blocco|تمت إضافة العد التنازلي إلى شاشة القفل|ロック画面にカウントダウンを追加しました|Hitung mundur ditambahkan ke Layar Kunci|شمارش معکوس به صفحه قفل اضافه شد|倒计时已添加到锁屏|잠금 화면에 카운트다운 추가됨
+Turn on Live Activities for StayOdds in Settings
+Activa las Actividades en vivo de StayOdds en Ajustes|Ative as Atividades ao Vivo do StayOdds nos Ajustes|Activez les Activités en direct de StayOdds dans Réglages|Aktiviere Live-Aktivitäten für StayOdds in den Einstellungen|Attiva le Attività in tempo reale di StayOdds in Impostazioni|فعّل الأنشطة المباشرة لـStayOdds من الإعدادات|設定でStayOddsのライブアクティビティをオンにしてください|Aktifkan Aktivitas Langsung untuk StayOdds di Pengaturan|فعالیت‌های زنده StayOdds را در تنظیمات روشن کنید|请在“设置”中为 StayOdds 打开实时活动|설정에서 StayOdds 실시간 현황을 켜세요
+Allow notifications for StayOdds to see the countdown
+Permite las notificaciones de StayOdds para ver la cuenta atrás|Permita notificações do StayOdds para ver a contagem|Autorisez les notifications de StayOdds pour voir le compte à rebours|Erlaube Mitteilungen für StayOdds, um den Countdown zu sehen|Consenti le notifiche di StayOdds per vedere il conto alla rovescia|اسمح بإشعارات StayOdds لرؤية العد التنازلي|カウントダウンを表示するにはStayOddsの通知を許可してください|Izinkan notifikasi StayOdds untuk melihat hitung mundur|برای دیدن شمارش معکوس، اعلان‌های StayOdds را مجاز کنید|允许 StayOdds 通知以查看倒计时|카운트다운을 보려면 StayOdds 알림을 허용하세요
+Countdown added to your notifications
+Cuenta atrás añadida a tus notificaciones|Contagem adicionada às notificações|Compte à rebours ajouté aux notifications|Countdown zu den Mitteilungen hinzugefügt|Conto alla rovescia aggiunto alle notifiche|تمت إضافة العد التنازلي إلى الإشعارات|通知にカウントダウンを追加しました|Hitung mundur ditambahkan ke notifikasi|شمارش معکوس به اعلان‌ها اضافه شد|倒计时已添加到通知|알림에 카운트다운 추가됨
+Update StayOdds to use the countdown
+Actualiza StayOdds para usar la cuenta atrás|Atualize o StayOdds para usar a contagem|Mettez à jour StayOdds pour utiliser le compte à rebours|Aktualisiere StayOdds, um den Countdown zu nutzen|Aggiorna StayOdds per usare il conto alla rovescia|حدّث StayOdds لاستخدام العد التنازلي|カウントダウンを使うにはStayOddsをアップデートしてください|Perbarui StayOdds untuk memakai hitung mundur|برای استفاده از شمارش معکوس StayOdds را به‌روز کنید|更新 StayOdds 以使用倒计时|카운트다운을 쓰려면 StayOdds를 업데이트하세요
+Full itinerary copied & ready to share
+Itinerario completo copiado y listo para compartir|Roteiro completo copiado e pronto para compartilhar|Itinéraire complet copié et prêt à partager|Komplette Reiseroute kopiert & bereit zum Teilen|Itinerario completo copiato e pronto da condividere|تم نسخ خط الرحلة كاملًا وهو جاهز للمشاركة|全行程をコピーしました。共有できます|Rencana perjalanan lengkap disalin & siap dibagikan|برنامه کامل سفر کپی شد و آماده اشتراک است|完整行程已复制，可直接分享|전체 일정이 복사되어 공유할 준비가 되었습니다
+Delete trip?
+¿Eliminar viaje?|Excluir viagem?|Supprimer le voyage ?|Reise löschen?|Eliminare il viaggio?|حذف الرحلة؟|トリップを削除しますか？|Hapus perjalanan?|سفر حذف شود؟|删除行程？|여행을 삭제할까요?
+Remove "{0}" from your trips?
+¿Quitar «{0}» de tus viajes?|Remover “{0}” das suas viagens?|Retirer « {0} » de vos voyages ?|„{0}“ aus deinen Reisen entfernen?|Rimuovere “{0}” dai tuoi viaggi?|إزالة «{0}» من رحلاتك؟|「{0}」をトリップから削除しますか？|Hapus “{0}” dari perjalanan Anda?|«{0}» از سفرهای شما حذف شود؟|要从你的行程中移除“{0}”吗？|"{0}"을(를) 여행에서 삭제할까요?
+No hotels added yet
+Aún no hay hoteles|Nenhum hotel adicionado ainda|Aucun hôtel ajouté pour l'instant|Noch keine Hotels hinzugefügt|Nessun hotel aggiunto|لم تُضف فنادق بعد|まだホテルがありません|Belum ada hotel|هنوز هتلی اضافه نشده|尚未添加酒店|아직 추가한 호텔이 없습니다
+Tap "Add Hotels" to build your luxury route across all
+Toca «Añadir hoteles» para crear tu ruta de lujo por todos|Toque em “Adicionar hotéis” para montar sua rota de luxo por todos|Touchez « Ajouter des hôtels » pour créer votre itinéraire de luxe parmi tous|Tippe auf „Hotels hinzufügen“, um deine Luxusroute aus allen|Tocca “Aggiungi hotel” per creare il tuo percorso di lusso tra tutti|اضغط على «إضافة فنادق» لبناء مسارك الفاخر عبر كل|「ホテルを追加」をタップして、すべての中から贅沢なルートを作成|Ketuk “Tambah Hotel” untuk menyusun rute mewah Anda dari semua|روی «افزودن هتل» بزنید تا مسیر لوکس خود را از میان همه|点按“添加酒店”，从全部|"호텔 추가"를 눌러 전체
+Getting there
+Cómo llegar|Como chegar|Aller|Anreise|Andata|الوصول|往路|Perjalanan pergi|رفتن|去程|가는 길
+Going home
+Vuelta a casa|Volta para casa|Retour|Heimreise|Ritorno|العودة|復路|Pulang|بازگشت|返程|돌아오는 길
+Ref
+Ref.|Ref.|Réf.|Ref.|Rif.|المرجع|予約番号|Ref|کد|编号|예약번호
+Tap to add the time
+Toca para añadir la hora|Toque para adicionar o horário|Touchez pour ajouter l'heure|Tippe, um die Uhrzeit hinzuzufügen|Tocca per aggiungere l'orario|اضغط لإضافة الوقت|タップして時刻を追加|Ketuk untuk menambah waktu|برای افزودن زمان بزنید|点按添加时间|눌러서 시간 추가
++ Getting there · flight or boat to {place}
++ Cómo llegar · vuelo o barco a {place}|+ Como chegar · voo ou barco para {place}|+ Aller · vol ou bateau vers {place}|+ Anreise · Flug oder Boot nach {place}|+ Andata · volo o barca per {place}|+ الوصول · رحلة جوية أو قارب إلى {place}|+ 往路 · {place}への飛行機または船|+ Pergi · pesawat atau kapal ke {place}|+ رفتن · پرواز یا قایق به {place}|+ 去程 · 飞往或乘船前往 {place}|+ 가는 길 · {place}행 항공편 또는 배편
++ Going home · from {place}
++ Vuelta a casa · desde {place}|+ Volta para casa · de {place}|+ Retour · depuis {place}|+ Heimreise · von {place}|+ Ritorno · da {place}|+ العودة · من {place}|+ 復路 · {place}から|+ Pulang · dari {place}|+ بازگشت · از {place}|+ 返程 · 从 {place}|+ 돌아오는 길 · {place}에서
+Import bookings and plan together
+Importa reservas y planea en compañía|Importe reservas e planeje juntos|Importez vos réservations et planifiez à plusieurs|Buchungen importieren und gemeinsam planen|Importa prenotazioni e pianifica insieme|استورد الحجوزات وخطّط معًا|予約を取り込んで一緒に計画|Impor pemesanan dan rencanakan bersama|رزروها را وارد کنید و با هم برنامه بریزید|导入预订，一起规划|예약을 가져와 함께 계획하세요
+Tap ••• at the top of your trip to import a booking email, screenshot or calendar event, share the trip to edit together, or sync your devices.
+Toca ••• arriba en tu viaje para importar un email de reserva, una captura o un evento del calendario, compartir el viaje para editarlo juntos o sincronizar tus dispositivos.|Toque em ••• no topo da viagem para importar um e-mail de reserva, captura de tela ou evento da agenda, compartilhar a viagem para editar juntos ou sincronizar seus aparelhos.|Touchez ••• en haut de votre voyage pour importer un e-mail de réservation, une capture ou un événement du calendrier, partager le voyage pour le modifier à plusieurs ou synchroniser vos appareils.|Tippe oben in deiner Reise auf •••, um eine Buchungsmail, einen Screenshot oder Kalendertermin zu importieren, die Reise zum gemeinsamen Bearbeiten zu teilen oder deine Geräte zu synchronisieren.|Tocca ••• in alto nel viaggio per importare un'email di prenotazione, uno screenshot o un evento del calendario, condividere il viaggio per modificarlo insieme o sincronizzare i dispositivi.|اضغط ••• أعلى رحلتك لاستيراد بريد حجز أو لقطة شاشة أو حدث تقويم، أو مشاركة الرحلة لتعديلها معًا، أو مزامنة أجهزتك.|トリップ上部の•••をタップすると、予約メール・スクリーンショット・カレンダー予定の取り込み、トリップの共有と共同編集、端末の同期ができます。|Ketuk ••• di atas perjalanan untuk mengimpor email pemesanan, tangkapan layar, atau acara kalender, membagikan perjalanan untuk diedit bersama, atau menyinkronkan perangkat.|روی ••• بالای سفرتان بزنید تا ایمیل رزرو، اسکرین‌شات یا رویداد تقویم را وارد کنید، سفر را برای ویرایش مشترک به اشتراک بگذارید یا دستگاه‌هایتان را همگام کنید.|点按行程顶部的 •••，可导入预订邮件、截图或日历事件，分享行程一起编辑，或同步你的设备。|여행 상단의 •••를 눌러 예약 이메일, 스크린샷, 캘린더 일정을 가져오거나, 여행을 공유해 함께 편집하거나, 기기를 동기화하세요.
+Remove
+Quitar|Remover|Retirer|Entfernen|Rimuovi|إزالة|削除|Hapus|حذف|移除|삭제
+✓ Best Season
+✓ Mejor temporada|✓ Melhor época|✓ Meilleure saison|✓ Beste Saison|✓ Stagione migliore|✓ أفضل موسم|✓ ベストシーズン|✓ Musim terbaik|✓ بهترین فصل|✓ 最佳季节|✓ 최적 시즌
+⚠ Off-Peak
+⚠ Temporada baja|⚠ Baixa temporada|⚠ Basse saison|⚠ Nebensaison|⚠ Bassa stagione|⚠ خارج الموسم|⚠ オフシーズン|⚠ Musim sepi|⚠ خارج از فصل|⚠ 淡季|⚠ 비수기
+Best:
+Mejor:|Melhor:|Meilleur :|Beste:|Migliore:|الأفضل:|ベスト：|Terbaik:|بهترین:|最佳：|최적:
+Live ·
+En directo ·|Ao vivo ·|En direct ·|Live ·|Live ·|مباشر ·|最新 ·|Langsung ·|لحظه‌ای ·|实时 ·|실시간 ·
+· Refundable
+· Reembolsable|· Reembolsável|· Remboursable|· Erstattbar|· Rimborsabile|· قابل للاسترداد|· 返金可|· Bisa dikembalikan|· قابل استرداد|· 可退款|· 환불 가능
+Est. {0} ({1}/nt)
+Aprox. {0} ({1}/noche)|Aprox. {0} ({1}/noite)|Env. {0} ({1}/nuit)|Ca. {0} ({1}/Nacht)|Circa {0} ({1}/notte)|تقديريًا {0} ({1}/ليلة)|約{0}（{1}/泊）|Perk. {0} ({1}/malam)|حدود {0} ({1}/شب)|约 {0}（{1}/晚）|약 {0} (1박 {1})
++ Set nightly rate ({0})
++ Fijar tarifa por noche ({0})|+ Definir diária ({0})|+ Définir le tarif par nuit ({0})|+ Nachtpreis festlegen ({0})|+ Imposta tariffa a notte ({0})|+ تحديد سعر الليلة ({0})|+ 1泊料金を設定（{0}）|+ Atur tarif per malam ({0})|+ تعیین نرخ شبانه ({0})|+ 设置每晚价格（{0}）|+ 1박 요금 설정 ({0})
+Stay at {0} again later in the trip
+Volver a {0} más adelante en el viaje|Ficar no {0} de novo mais tarde na viagem|Séjourner à nouveau à {0} plus tard|Später in der Reise wieder im {0} übernachten|Soggiornare di nuovo al {0} più avanti nel viaggio|الإقامة في {0} مجددًا لاحقًا في الرحلة|旅の後半に{0}へ再度宿泊|Menginap lagi di {0} nanti dalam perjalanan|اقامت دوباره در {0} در ادامه سفر|在行程后段再次入住 {0}|여행 후반에 {0}에 다시 숙박
+Move stop up
+Subir parada|Mover parada para cima|Monter l'étape|Stopp nach oben|Sposta tappa su|نقل المحطة لأعلى|滞在先を上へ|Pindahkan ke atas|انتقال توقف به بالا|上移此站|일정 위로 이동
+Move stop down
+Bajar parada|Mover parada para baixo|Descendre l'étape|Stopp nach unten|Sposta tappa giù|نقل المحطة لأسفل|滞在先を下へ|Pindahkan ke bawah|انتقال توقف به پایین|下移此站|일정 아래로 이동
+Remove this stop from the trip
+Quitar esta parada del viaje|Remover esta parada da viagem|Retirer cette étape du voyage|Diesen Stopp aus der Reise entfernen|Rimuovi questa tappa dal viaggio|إزالة هذه المحطة من الرحلة|この滞在先をトリップから削除|Hapus pemberhentian ini dari perjalanan|حذف این توقف از سفر|从行程中移除此站|이 일정을 여행에서 삭제
+Going back to the same hotel?
+¿Vuelves al mismo hotel?|Voltando ao mesmo hotel?|Vous revenez au même hôtel ?|Zurück ins selbe Hotel?|Torni nello stesso hotel?|هل ستعود إلى الفندق نفسه؟|同じホテルに戻りますか？|Kembali ke hotel yang sama?|به همان هتل برمی‌گردید؟|要回到同一家酒店吗？|같은 호텔로 돌아가나요?
+Tap ↻ on a stop to stay there again later in the trip, e.g. Bangkok before and after the islands.
+Toca ↻ en una parada para volver más adelante, p. ej. Bangkok antes y después de las islas.|Toque em ↻ numa parada para ficar lá de novo mais tarde, ex.: Bangkok antes e depois das ilhas.|Touchez ↻ sur une étape pour y revenir plus tard, ex. Bangkok avant et après les îles.|Tippe bei einem Stopp auf ↻, um später noch einmal dort zu übernachten, z. B. Bangkok vor und nach den Inseln.|Tocca ↻ su una tappa per tornarci più avanti, ad es. Bangkok prima e dopo le isole.|اضغط ↻ على محطة للإقامة فيها مجددًا لاحقًا، مثل بانكوك قبل الجزر وبعدها.|滞在先の↻をタップすると旅の後半にもう一度泊まれます（例：島の前後にバンコク）。|Ketuk ↻ pada pemberhentian untuk menginap lagi nanti, mis. Bangkok sebelum dan sesudah pulau.|روی ↻ یک توقف بزنید تا بعداً دوباره آنجا بمانید، مثلاً بانکوک قبل و بعد از جزیره‌ها.|点按某站的 ↻，即可在行程后段再次入住，例如去海岛前后都住曼谷。|일정의 ↻를 누르면 여행 후반에 다시 묵을 수 있습니다. 예: 섬 여행 전후의 방콕.
+{0} km
+{0} km|{0} km|{0} km|{0} km|{0} km|{0} كم|{0} km|{0} km|{0} کیلومتر|{0} 公里|{0}km
+Tap to add flight / transfer details
+Toca para añadir datos del vuelo o traslado|Toque para adicionar detalhes do voo / traslado|Touchez pour ajouter le vol ou le transfert|Tippe, um Flug- oder Transferdetails hinzuzufügen|Tocca per aggiungere volo / trasferimento|اضغط لإضافة تفاصيل الرحلة الجوية / النقل|タップしてフライト / 送迎の詳細を追加|Ketuk untuk menambah detail penerbangan / transfer|برای افزودن جزئیات پرواز / ترانسفر بزنید|点按添加航班 / 接送信息|눌러서 항공편 / 이동 정보 추가
++ Add transport ·
++ Añadir transporte ·|+ Adicionar transporte ·|+ Ajouter un transport ·|+ Transport hinzufügen ·|+ Aggiungi trasporto ·|+ إضافة وسيلة نقل ·|+ 移動手段を追加 ·|+ Tambah transportasi ·|+ افزودن حمل‌ونقل ·|+ 添加交通 ·|+ 이동 수단 추가 ·
+~{0} km ·
+~{0} km ·|~{0} km ·|~{0} km ·|~{0} km ·|~{0} km ·|~{0} كم ·|約{0} km ·|~{0} km ·|~{0} کیلومتر ·|约 {0} 公里 ·|약 {0}km ·
+Flight, seaplane, boat, train or transfer
+Vuelo, hidroavión, barco, tren o traslado|Voo, hidroavião, barco, trem ou traslado|Vol, hydravion, bateau, train ou transfert|Flug, Wasserflugzeug, Boot, Zug oder Transfer|Volo, idrovolante, barca, treno o trasferimento|طيران أو طائرة مائية أو قارب أو قطار أو نقل|飛行機、水上飛行機、船、列車、送迎|Pesawat, pesawat amfibi, kapal, kereta, atau transfer|پرواز، هواپیمای آبی، قایق، قطار یا ترانسفر|航班、水上飞机、船、火车或接送|항공편, 수상비행기, 배, 기차 또는 이동
+Long-press to rename
+Mantén pulsado para renombrar|Pressione e segure para renomear|Appui long pour renommer|Lange drücken zum Umbenennen|Tieni premuto per rinominare|اضغط مطولًا لإعادة التسمية|長押しで名前を変更|Tekan lama untuk mengganti nama|برای تغییر نام نگه دارید|长按重命名|길게 눌러 이름 변경
+TRIP STAYODDS
+STAYODDS DEL VIAJE|STAYODDS DA VIAGEM|STAYODDS DU VOYAGE|REISE-STAYODDS|STAYODDS DEL VIAGGIO|STAYODDS للرحلة|トリップのSTAYODDS|STAYODDS PERJALANAN|STAYODDS سفر|行程 STAYODDS|여행 STAYODDS
+Add dates
+Añadir fechas|Adicionar datas|Ajouter des dates|Daten hinzufügen|Aggiungi date|إضافة التواريخ|日程を追加|Tambah tanggal|افزودن تاریخ|添加日期|날짜 추가
+Tap for live prices
+Toca para ver precios actuales|Toque para ver preços atuais|Touchez pour les prix en direct|Tippe für Live-Preise|Tocca per i prezzi in tempo reale|اضغط للأسعار المباشرة|タップで最新料金|Ketuk untuk harga terkini|برای قیمت لحظه‌ای بزنید|点按查看实时价格|눌러서 실시간 가격 보기
+Pick the trip start date
+Elige la fecha de inicio del viaje|Escolha a data de início da viagem|Choisissez la date de départ|Wähle das Startdatum der Reise|Scegli la data di inizio del viaggio|اختر تاريخ بدء الرحلة|旅の開始日を選択|Pilih tanggal mulai perjalanan|تاریخ شروع سفر را انتخاب کنید|选择行程开始日期|여행 시작일 선택
+Month
+Mes|Mês|Mois|Monat|Mese|الشهر|月|Bulan|ماه|月份|월
+Add Hotel
+Añadir hotel|Adicionar hotel|Ajouter un hôtel|Hotel hinzufügen|Aggiungi hotel|إضافة فندق|ホテルを追加|Tambah hotel|افزودن هتل|添加酒店|호텔 추가
+Add Flight
+Añadir vuelo|Adicionar voo|Ajouter un vol|Flug hinzufügen|Aggiungi volo|إضافة رحلة جوية|フライトを追加|Tambah penerbangan|افزودن پرواز|添加航班|항공편 추가
+Import
+Importar|Importar|Importer|Importieren|Importa|استيراد|取り込む|Impor|وارد کردن|导入|가져오기
+Share Trip Card
+Compartir tarjeta del viaje|Compartilhar cartão da viagem|Partager la carte du voyage|Reisekarte teilen|Condividi la scheda del viaggio|مشاركة بطاقة الرحلة|トリップカードを共有|Bagikan kartu perjalanan|اشتراک‌گذاری کارت سفر|分享行程卡片|여행 카드 공유
+More trip actions
+Más acciones del viaje|Mais ações da viagem|Plus d'actions|Weitere Reiseaktionen|Altre azioni del viaggio|المزيد من إجراءات الرحلة|その他のトリップ操作|Tindakan perjalanan lainnya|اقدام‌های بیشتر سفر|更多行程操作|여행 작업 더 보기
+Added {0} to {1}
+{0} añadido a {1}|{0} adicionado a {1}|{0} ajouté à {1}|{0} zu {1} hinzugefügt|{0} aggiunto a {1}|أُضيف {0} إلى {1}|{0}を{1}に追加しました|{0} ditambahkan ke {1}|{0} به {1} اضافه شد|已将 {0} 添加到 {1}|{0}을(를) {1}에 추가했습니다
+Removed {0}
+{0} eliminado|{0} removido|{0} retiré|{0} entfernt|{0} rimosso|تمت إزالة {0}|{0}を削除しました|{0} dihapus|{0} حذف شد|已移除 {0}|{0} 삭제됨
+Added {0}
+{0} añadido|{0} adicionado|{0} ajouté|{0} hinzugefügt|{0} aggiunto|أُضيف {0}|{0}を追加しました|{0} ditambahkan|{0} اضافه شد|已添加 {0}|{0} 추가됨
+✓ Added
+✓ Añadido|✓ Adicionado|✓ Ajouté|✓ Hinzugefügt|✓ Aggiunto|✓ تمت الإضافة|✓ 追加済み|✓ Ditambahkan|✓ اضافه شد|✓ 已添加|✓ 추가됨
++ Add
++ Añadir|+ Adicionar|+ Ajouter|+ Hinzufügen|+ Aggiungi|+ إضافة|+ 追加|+ Tambah|+ افزودن|+ 添加|+ 추가
+Switch, rename or add trips
+Cambia, renombra o añade viajes|Troque, renomeie ou adicione viagens|Changer, renommer ou ajouter des voyages|Reisen wechseln, umbenennen oder hinzufügen|Cambia, rinomina o aggiungi viaggi|بدّل الرحلات أو أعد تسميتها أو أضف رحلات|トリップの切替・名前変更・追加|Ganti, ubah nama, atau tambah perjalanan|تغییر، تغییر نام یا افزودن سفر|切换、重命名或添加行程|여행 전환, 이름 변경, 추가
+Hotel
+Hotel|Hotel|Hôtel|Hotel|Hotel|فندق|ホテル|Hotel|هتل|酒店|호텔
+{0}{1}. Show trip details
+{0}{1}. Ver detalles del viaje|{0}{1}. Ver detalhes da viagem|{0}{1}. Voir les détails du voyage|{0}{1}. Reisedetails anzeigen|{0}{1}. Mostra dettagli del viaggio|{0}{1}. عرض تفاصيل الرحلة|{0}{1}。トリップの詳細を表示|{0}{1}. Tampilkan detail perjalanan|{0}{1}. نمایش جزئیات سفر|{0}{1}。显示行程详情|{0}{1}. 여행 세부 정보 보기
+Start your first trip
+Empieza tu primer viaje|Comece sua primeira viagem|Commencez votre premier voyage|Starte deine erste Reise|Inizia il tuo primo viaggio|ابدأ رحلتك الأولى|最初のトリップを始めよう|Mulai perjalanan pertama Anda|اولین سفرتان را شروع کنید|开始你的第一个行程|첫 여행을 시작하세요
++ Create Custom Trip
++ Crear viaje personalizado|+ Criar viagem personalizada|+ Créer un voyage sur mesure|+ Eigene Reise erstellen|+ Crea viaggio personalizzato|+ إنشاء رحلة مخصصة|+ オリジナルのトリップを作成|+ Buat perjalanan kustom|+ ساخت سفر دلخواه|+ 创建自定义行程|+ 나만의 여행 만들기
+Import Saved (
+Importar guardados (|Importar salvos (|Importer les favoris (|Gespeicherte importieren (|Importa salvati (|استيراد المحفوظة (|保存済みを取り込む（|Impor tersimpan (|وارد کردن ذخیره‌شده‌ها (|导入已保存（|저장한 항목 가져오기 (
+1-TAP STARTER ROUTES
+RUTAS DE INICIO EN 1 TOQUE|ROTEIROS PRONTOS EM 1 TOQUE|ITINÉRAIRES PRÊTS EN 1 TOUCHE|STARTER-ROUTEN MIT 1 TIPP|PERCORSI PRONTI CON 1 TOCCO|مسارات جاهزة بنقرة واحدة|ワンタップのおすすめルート|RUTE SIAP 1 KETUK|مسیرهای آماده با یک لمس|一键入门路线|원탭 추천 루트
+Launch →
+Empezar →|Começar →|Lancer →|Starten →|Avvia →|ابدأ ←|開始 →|Mulai →|شروع ←|开始 →|시작 →
+Trip start date
+Fecha de inicio del viaje|Data de início da viagem|Date de départ|Startdatum der Reise|Data di inizio del viaggio|تاريخ بدء الرحلة|旅の開始日|Tanggal mulai perjalanan|تاریخ شروع سفر|行程开始日期|여행 시작일
+My trips
+Mis viajes|Minhas viagens|Mes voyages|Meine Reisen|I miei viaggi|رحلاتي|マイトリップ|Perjalanan saya|سفرهای من|我的行程|내 여행
+Trip name
+Nombre del viaje|Nome da viagem|Nom du voyage|Reisename|Nome del viaggio|اسم الرحلة|トリップ名|Nama perjalanan|نام سفر|行程名称|여행 이름
+Open now
+Abierto ahora|Aberto agora|Ouvert|Jetzt geöffnet|Aperto ora|مفتوح الآن|営業中|Buka sekarang|اکنون باز است|正在营业|지금 열림
+Rename
+Renombrar|Renomear|Renommer|Umbenennen|Rinomina|إعادة تسمية|名前を変更|Ubah nama|تغییر نام|重命名|이름 변경
+Demo trip hidden. Bring it back below or on Home any time.
+Viaje de demostración oculto. Recupéralo abajo o en Inicio cuando quieras.|Viagem demo oculta. Traga de volta abaixo ou no Início quando quiser.|Voyage démo masqué. Réaffichez-le ci-dessous ou sur l'Accueil à tout moment.|Demo-Reise ausgeblendet. Du kannst sie unten oder auf Start jederzeit zurückholen.|Viaggio demo nascosto. Puoi ripristinarlo qui sotto o in Home quando vuoi.|تم إخفاء الرحلة التجريبية. أعدها من الأسفل أو من الرئيسية في أي وقت.|デモトリップを非表示にしました。下またはホームからいつでも戻せます。|Perjalanan demo disembunyikan. Tampilkan lagi di bawah atau di Beranda kapan saja.|سفر نمایشی پنهان شد. هر وقت خواستید از پایین یا صفحه خانه برش گردانید.|演示行程已隐藏，可随时在下方或首页恢复。|데모 여행을 숨겼습니다. 아래나 홈에서 언제든 다시 표시할 수 있습니다.
+Hide the demo trip
+Ocultar el viaje de demostración|Ocultar a viagem demo|Masquer le voyage démo|Demo-Reise ausblenden|Nascondi il viaggio demo|إخفاء الرحلة التجريبية|デモトリップを非表示|Sembunyikan perjalanan demo|پنهان کردن سفر نمایشی|隐藏演示行程|데모 여행 숨기기
+New trip
+Nuevo viaje|Nova viagem|Nouveau voyage|Neue Reise|Nuovo viaggio|رحلة جديدة|新しいトリップ|Perjalanan baru|سفر جدید|新建行程|새 여행
+Your home time
+Tu hora local|Seu horário de casa|Votre heure locale|Deine Heimatzeit|Il tuo orario di casa|توقيت بلدك|自宅の時間|Waktu rumah Anda|ساعت محل زندگی شما|你的家乡时间|집 시간
+Flights show the local time where you land and the time at home.
+Los vuelos muestran la hora local de llegada y la hora en casa.|Os voos mostram o horário local onde você pousa e o horário em casa.|Les vols indiquent l'heure locale d'arrivée et l'heure chez vous.|Flüge zeigen die Ortszeit am Ziel und die Zeit zu Hause.|I voli mostrano l'ora locale all'arrivo e l'ora di casa.|تعرض الرحلات الجوية التوقيت المحلي عند الهبوط والتوقيت في بلدك.|フライトには到着地の現地時間と自宅の時間を表示します。|Penerbangan menampilkan waktu lokal tujuan dan waktu di rumah.|پروازها ساعت محلی مقصد و ساعت محل زندگی شما را نشان می‌دهند.|航班会显示落地当地时间和家乡时间。|항공편에 도착지 현지 시간과 집 시간이 표시됩니다.
+e.g. Thailand Island Hopping
+p. ej. Ruta por las islas de Tailandia|ex.: Roteiro pelas ilhas da Tailândia|ex. Tour des îles en Thaïlande|z. B. Inselhopping in Thailand|es. Tour delle isole thailandesi|مثال: التنقل بين جزر تايلاند|例：タイの島めぐり|mis. Jelajah pulau Thailand|مثلاً جزیره‌گردی در تایلند|例如：泰国跳岛游|예: 태국 섬 투어
+Target travel month (optional):
+Mes de viaje previsto (opcional):|Mês da viagem (opcional):|Mois de voyage visé (facultatif) :|Geplanter Reisemonat (optional):|Mese di viaggio previsto (facoltativo):|شهر السفر المستهدف (اختياري):|旅行予定月（任意）：|Bulan perjalanan (opsional):|ماه سفر (اختیاری):|计划出行月份（可选）：|여행 예정 월(선택):
+Create & Pick Hotels →
+Crear y elegir hoteles →|Criar e escolher hotéis →|Créer et choisir des hôtels →|Erstellen & Hotels wählen →|Crea e scegli gli hotel →|إنشاء واختيار الفنادق ←|作成してホテルを選ぶ →|Buat & pilih hotel →|ساخت و انتخاب هتل‌ها ←|创建并选择酒店 →|만들고 호텔 고르기 →
+Undo
+Deshacer|Desfazer|Annuler|Rückgängig|Annulla|تراجع|元に戻す|Urungkan|واگرد|撤销|실행 취소
+Nightly Rate (
+Tarifa por noche (|Diária (|Tarif par nuit (|Nachtpreis (|Tariffa a notte (|سعر الليلة (|1泊料金（|Tarif per malam (|نرخ شبانه (|每晚价格（|1박 요금 (
+No live price yet for
+Aún no hay precio actual para|Ainda sem preço atual para|Pas encore de prix en direct pour|Noch kein Live-Preis für|Ancora nessun prezzo in tempo reale per|لا يوجد سعر مباشر بعد لـ|まだ最新料金がありません：|Belum ada harga terkini untuk|هنوز قیمت لحظه‌ای ندارد:|暂无实时价格：|아직 실시간 가격 없음:
+This stop is
+Esta parada es|Esta parada é|Cette étape est|Dieser Stopp ist|Questa tappa è|هذه المحطة|この滞在先は|Pemberhentian ini|این توقف|此站为|이 일정은
+Live prices aren't available for this hotel, so type the nightly rate you were quoted.
+No hay precios actuales para este hotel; escribe la tarifa por noche que te dieron.|Não há preços atuais para este hotel; digite a diária que você recebeu.|Pas de prix en direct pour cet hôtel : saisissez le tarif par nuit qu'on vous a donné.|Für dieses Hotel gibt es keine Live-Preise, gib also den genannten Nachtpreis ein.|Prezzi in tempo reale non disponibili per questo hotel: inserisci la tariffa a notte che ti hanno indicato.|الأسعار المباشرة غير متاحة لهذا الفندق، فاكتب سعر الليلة الذي عُرض عليك.|このホテルは最新料金を取得できないため、提示された1泊料金を入力してください。|Harga terkini tidak tersedia untuk hotel ini, jadi ketik tarif per malam yang ditawarkan.|قیمت لحظه‌ای برای این هتل در دسترس نیست، نرخ شبانه‌ای را که به شما گفته‌اند وارد کنید.|这家酒店没有实时价格，请输入你获得的每晚报价。|이 호텔은 실시간 가격을 받을 수 없으니 안내받은 1박 요금을 입력하세요.
+Get the live price again
+Volver a obtener el precio actual|Buscar o preço atual de novo|Récupérer à nouveau le prix en direct|Live-Preis erneut abrufen|Recupera di nuovo il prezzo|احصل على السعر المباشر مجددًا|最新料金を再取得|Ambil harga terkini lagi|دریافت دوباره قیمت لحظه‌ای|重新获取实时价格|실시간 가격 다시 받기
+See rooms and book for these dates
+Ver habitaciones y reservar para estas fechas|Ver quartos e reservar para estas datas|Voir les chambres et réserver à ces dates|Zimmer ansehen und für diese Daten buchen|Vedi le camere e prenota per queste date|اعرض الغرف واحجز لهذه التواريخ|この日程の客室を見て予約|Lihat kamar dan pesan untuk tanggal ini|دیدن اتاق‌ها و رزرو برای این تاریخ‌ها|查看这些日期的房间并预订|이 날짜의 객실 보기 및 예약
+Booked or quoted a different price? Type your nightly rate below and the trip uses it instead.
+¿Reservaste o te dieron otro precio? Escribe tu tarifa por noche abajo y el viaje la usará.|Reservou ou recebeu outro preço? Digite sua diária abaixo e a viagem usará esse valor.|Réservé ou un autre prix ? Saisissez votre tarif par nuit ci-dessous, le voyage l'utilisera.|Anders gebucht oder angeboten? Gib unten deinen Nachtpreis ein, die Reise nutzt ihn dann.|Prenotato o ricevuto un altro prezzo? Inserisci qui sotto la tua tariffa a notte e il viaggio userà quella.|حجزت أو عُرض عليك سعر مختلف؟ اكتب سعر ليلتك أدناه وستستخدمه الرحلة.|別の料金で予約・見積もりしましたか？下に1泊料金を入力すると、トリップにはその料金を使います。|Memesan atau ditawari harga berbeda? Ketik tarif per malam Anda di bawah dan perjalanan akan memakainya.|با قیمت دیگری رزرو کرده‌اید یا پیشنهاد گرفته‌اید؟ نرخ شبانه را پایین وارد کنید تا سفر از آن استفاده کند.|预订或报价不同？在下方输入你的每晚价格，行程将改用此价格。|다른 가격으로 예약했거나 안내받았나요? 아래에 1박 요금을 입력하면 여행에 반영됩니다.
+Check live prices for any dates
+Ver precios actuales para cualquier fecha|Ver preços atuais para qualquer data|Voir les prix en direct pour n'importe quelles dates|Live-Preise für beliebige Daten|Vedi i prezzi per qualsiasi data|تحقق من الأسعار المباشرة لأي تواريخ|任意の日程で最新料金を確認|Cek harga terkini untuk tanggal mana pun|بررسی قیمت لحظه‌ای برای هر تاریخی|查看任意日期的实时价格|원하는 날짜의 실시간 가격 확인
+Save Rate
+Guardar tarifa|Salvar diária|Enregistrer le tarif|Preis speichern|Salva tariffa|حفظ السعر|料金を保存|Simpan tarif|ذخیره نرخ|保存价格|요금 저장
+ADD TO
+AÑADIR A|ADICIONAR A|AJOUTER À|HINZUFÜGEN ZU|AGGIUNGI A|أضف إلى|追加先|TAMBAH KE|افزودن به|添加到|추가할 곳
+Pick Hotels
+Elegir hoteles|Escolher hotéis|Choisir des hôtels|Hotels wählen|Scegli hotel|اختر الفنادق|ホテルを選ぶ|Pilih hotel|انتخاب هتل‌ها|选择酒店|호텔 고르기
+Search {0}luxury hotels, cities, brands...
+Busca entre {0}hoteles de lujo, ciudades, marcas...|Busque {0}hotéis de luxo, cidades, marcas...|Rechercher parmi {0}hôtels de luxe, villes, marques...|{0}Luxushotels, Städte, Marken suchen...|Cerca tra {0}hotel di lusso, città, marchi...|ابحث في {0}فنادق فاخرة ومدن وعلامات...|{0}軒の高級ホテル・都市・ブランドを検索...|Cari {0}hotel mewah, kota, merek...|جست‌وجو در {0}هتل لوکس، شهرها، برندها...|搜索 {0}家豪华酒店、城市、品牌...|럭셔리 호텔 {0}곳, 도시, 브랜드 검색...
+· {0}% StayOdds
+· {0}% StayOdds|· {0}% StayOdds|· {0} % StayOdds|· {0} % StayOdds|· {0}% StayOdds|· {0}% StayOdds|· {0}% StayOdds|· {0}% StayOdds|· {0}% StayOdds|· {0}% StayOdds|· {0}% StayOdds
+✓ Best season for trip month
+✓ Mejor temporada para el mes del viaje|✓ Melhor época para o mês da viagem|✓ Meilleure saison pour le mois du voyage|✓ Beste Saison für den Reisemonat|✓ Stagione migliore per il mese del viaggio|✓ أفضل موسم لشهر الرحلة|✓ 旅行月のベストシーズン|✓ Musim terbaik untuk bulan perjalanan|✓ بهترین فصل برای ماه سفر|✓ 出行月份正值最佳季节|✓ 여행 월이 최적 시즌
+⚠ Off-peak for trip month
+⚠ Temporada baja en el mes del viaje|⚠ Baixa temporada no mês da viagem|⚠ Basse saison pour le mois du voyage|⚠ Nebensaison im Reisemonat|⚠ Bassa stagione nel mese del viaggio|⚠ خارج الموسم في شهر الرحلة|⚠ 旅行月はオフシーズン|⚠ Musim sepi di bulan perjalanan|⚠ خارج از فصل در ماه سفر|⚠ 出行月份为淡季|⚠ 여행 월이 비수기
+Added
+Añadido|Adicionado|Ajouté|Hinzugefügt|Aggiunto|تمت الإضافة|追加済み|Ditambahkan|اضافه شد|已添加|추가됨
+Select Currency
+Elegir moneda|Escolher moeda|Choisir la devise|Währung wählen|Scegli valuta|اختر العملة|通貨を選択|Pilih mata uang|انتخاب ارز|选择货币|통화 선택
+Live exchange rates applied to hotel rates, transport legs, and exports.
+Tipos de cambio actuales aplicados a tarifas de hotel, trayectos y exportaciones.|Câmbio atual aplicado às diárias, trechos de transporte e exportações.|Taux de change en direct appliqués aux tarifs d'hôtel, aux trajets et aux exports.|Aktuelle Wechselkurse für Hotelpreise, Transportetappen und Exporte.|Tassi di cambio in tempo reale applicati a tariffe hotel, trasporti ed esportazioni.|تُطبّق أسعار الصرف المباشرة على أسعار الفنادق ومراحل النقل والتصدير.|ホテル料金、移動区間、書き出しに最新の為替レートを適用します。|Kurs terkini diterapkan pada tarif hotel, perjalanan, dan ekspor.|نرخ لحظه‌ای ارز روی نرخ هتل، مسیرها و خروجی‌ها اعمال می‌شود.|酒店价格、交通行程和导出均按实时汇率换算。|호텔 요금, 이동 구간, 내보내기에 실시간 환율이 적용됩니다.
+Travel Month
+Mes del viaje|Mês da viagem|Mois du voyage|Reisemonat|Mese del viaggio|شهر السفر|旅行月|Bulan perjalanan|ماه سفر|出行月份|여행 월
+Highlights best weather season badges for each stop.
+Destaca las mejores temporadas de clima en cada parada.|Destaca a melhor época de clima em cada parada.|Met en avant la meilleure saison météo pour chaque étape.|Hebt die beste Wettersaison für jeden Stopp hervor.|Evidenzia la stagione migliore per il meteo in ogni tappa.|يبرز أفضل موسم للطقس لكل محطة.|各滞在先の天候ベストシーズンを表示します。|Menyorot musim cuaca terbaik untuk tiap pemberhentian.|بهترین فصل آب‌وهوایی هر توقف را نشان می‌دهد.|标出每一站的最佳天气季节。|일정별로 날씨가 가장 좋은 시즌을 표시합니다.
+Export & Trip Options
+Exportar y opciones del viaje|Exportar e opções da viagem|Export et options du voyage|Export & Reiseoptionen|Esporta e opzioni del viaggio|التصدير وخيارات الرحلة|書き出しとトリップ設定|Ekspor & opsi perjalanan|خروجی و گزینه‌های سفر|导出与行程选项|내보내기 & 여행 옵션
+Rename trip · All my trips · New trip
+Renombrar viaje · Todos mis viajes · Nuevo viaje|Renomear viagem · Todas as viagens · Nova viagem|Renommer · Tous mes voyages · Nouveau voyage|Reise umbenennen · Alle Reisen · Neue Reise|Rinomina viaggio · Tutti i miei viaggi · Nuovo viaggio|إعادة تسمية الرحلة · كل رحلاتي · رحلة جديدة|名前を変更 · すべてのトリップ · 新しいトリップ|Ubah nama · Semua perjalanan · Perjalanan baru|تغییر نام سفر · همه سفرهای من · سفر جدید|重命名行程 · 我的全部行程 · 新建行程|여행 이름 변경 · 내 여행 전체 · 새 여행
+Share to plan together · Sync my devices
+Compartir para planear juntos · Sincronizar mis dispositivos|Compartilhar para planejar juntos · Sincronizar aparelhos|Partager pour planifier ensemble · Synchroniser mes appareils|Teilen & gemeinsam planen · Geräte synchronisieren|Condividi per pianificare insieme · Sincronizza i dispositivi|شارك للتخطيط معًا · زامن أجهزتي|共有して一緒に計画 · 端末を同期|Bagikan untuk merencanakan bersama · Sinkronkan perangkat|اشتراک برای برنامه‌ریزی مشترک · همگام‌سازی دستگاه‌ها|分享一起规划 · 同步我的设备|함께 계획하기 공유 · 내 기기 동기화
+Import bookings (email, screenshot, calendar)
+Importar reservas (email, captura, calendario)|Importar reservas (e-mail, captura, agenda)|Importer des réservations (e-mail, capture, calendrier)|Buchungen importieren (E-Mail, Screenshot, Kalender)|Importa prenotazioni (email, screenshot, calendario)|استيراد الحجوزات (بريد، لقطة شاشة، تقويم)|予約を取り込む（メール、スクリーンショット、カレンダー）|Impor pemesanan (email, tangkapan layar, kalender)|وارد کردن رزروها (ایمیل، اسکرین‌شات، تقویم)|导入预订（邮件、截图、日历）|예약 가져오기(이메일, 스크린샷, 캘린더)
+Save to Calendar (.ics)
+Guardar en el calendario (.ics)|Salvar na agenda (.ics)|Enregistrer dans le calendrier (.ics)|Im Kalender speichern (.ics)|Salva nel calendario (.ics)|حفظ في التقويم (.ics)|カレンダーに保存（.ics）|Simpan ke kalender (.ics)|ذخیره در تقویم (.ics)|保存到日历（.ics）|캘린더에 저장(.ics)
+Check-in countdown on Lock Screen
+Cuenta atrás de entrada en la pantalla de bloqueo|Contagem do check-in na tela bloqueada|Compte à rebours d'arrivée sur l'écran verrouillé|Check-in-Countdown auf dem Sperrbildschirm|Conto alla rovescia del check-in nella schermata di blocco|عدّ تنازلي لتسجيل الوصول على شاشة القفل|ロック画面にチェックインまでのカウントダウン|Hitung mundur check-in di Layar Kunci|شمارش معکوس پذیرش در صفحه قفل|锁屏入住倒计时|잠금 화면 체크인 카운트다운
+Check-in countdown notification
+Notificación de cuenta atrás de entrada|Notificação de contagem do check-in|Notification de compte à rebours d'arrivée|Check-in-Countdown-Mitteilung|Notifica del conto alla rovescia del check-in|إشعار العد التنازلي لتسجيل الوصول|チェックインまでのカウントダウン通知|Notifikasi hitung mundur check-in|اعلان شمارش معکوس پذیرش|入住倒计时通知|체크인 카운트다운 알림
+Share Text Itinerary (
+Compartir itinerario en texto (|Compartilhar roteiro em texto (|Partager l'itinéraire en texte (|Reiseroute als Text teilen (|Condividi itinerario testuale (|مشاركة خط الرحلة نصيًا (|テキストの行程を共有（|Bagikan rencana perjalanan teks (|اشتراک برنامه سفر متنی (|分享文字行程（|텍스트 일정 공유 (
+Compare Stops Side-by-Side
+Comparar paradas en paralelo|Comparar paradas lado a lado|Comparer les étapes côte à côte|Stopps nebeneinander vergleichen|Confronta le tappe affiancate|مقارنة المحطات جنبًا إلى جنب|滞在先を並べて比較|Bandingkan pemberhentian berdampingan|مقایسه توقف‌ها کنار هم|并排对比各站|일정 나란히 비교
+Delete Trip
+Eliminar viaje|Excluir viagem|Supprimer le voyage|Reise löschen|Elimina viaggio|حذف الرحلة|トリップを削除|Hapus perjalanan|حذف سفر|删除行程|여행 삭제

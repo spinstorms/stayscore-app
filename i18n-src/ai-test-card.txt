@@ -1,0 +1,28 @@
+AI ON THIS PHONE
+IA EN ESTE TELÉFONO|IA NESTE TELEFONE|IA SUR CE TÉLÉPHONE|KI AUF DIESEM HANDY|IA SU QUESTO TELEFONO|الذكاء الاصطناعي على هذا الهاتف|この端末の AI|AI DI PONSEL INI|هوش مصنوعی این گوشی|此手机上的 AI|이 휴대폰의 AI
+Phone reports: {0}
+El teléfono indica: {0}|O telefone informa: {0}|Le téléphone indique : {0}|Das Handy meldet: {0}|Il telefono segnala: {0}|يُبلغ الهاتف: {0}|端末の報告: {0}|Ponsel melaporkan: {0}|گزارش گوشی: {0}|手机报告：{0}|휴대폰 보고: {0}
+Test the AI
+Probar la IA|Testar a IA|Tester l’IA|KI testen|Prova l’IA|اختبر الذكاء الاصطناعي|AI をテスト|Uji AI|آزمایش هوش مصنوعی|测试 AI|AI 테스트
+Try it
+Pruébalo|Experimente|Essayez|Ausprobieren|Provalo|جرّبه|試してみる|Coba|امتحانش کن|试试看|사용해 보기
+Another idea
+Otra idea|Outra ideia|Autre idée|Andere Idee|Un’altra idea|فكرة أخرى|別のアイデア|Ide lain|ایده دیگر|换一个|다른 아이디어
+Check the AI
+Comprobar la IA|Verificar a IA|Vérifier l’IA|KI prüfen|Controlla l’IA|تحقّق من الذكاء الاصطناعي|AI を確認|Periksa AI|بررسی هوش مصنوعی|检查 AI|AI 확인
+Romantic overwater villa in the Maldives for our anniversary
+Villa romántica sobre el agua en Maldivas para nuestro aniversario|Villa romântica sobre a água nas Maldivas para o nosso aniversário|Villa romantique sur pilotis aux Maldives pour notre anniversaire|Romantische Overwater-Villa auf den Malediven zum Jahrestag|Villa romantica sull’acqua alle Maldive per il nostro anniversario|فيلا رومانسية فوق الماء في جزر المالديف لذكرى زواجنا|記念日に泊まるモルディブのロマンチックな水上ヴィラ|Vila romantis di atas air di Maladewa untuk ulang tahun pernikahan kami|ویلای رمانتیک روی آب در مالدیو برای سالگرد ازدواجمان|马尔代夫浪漫水上别墅，庆祝我们的纪念日|기념일에 묵을 몰디브의 로맨틱한 수상 빌라
+Quiet beach hotel for two in May
+Hotel de playa tranquilo para dos en mayo|Hotel de praia tranquilo para dois em maio|Hôtel de plage calme pour deux en mai|Ruhiges Strandhotel für zwei im Mai|Hotel sulla spiaggia tranquillo per due a maggio|فندق شاطئي هادئ لشخصين في مايو|5月に二人で泊まる静かなビーチホテル|Hotel pantai yang tenang untuk berdua di bulan Mei|هتل ساحلی آرام برای دو نفر در ماه مه|五月适合两人入住的安静海滨酒店|5월에 둘이 묵을 조용한 해변 호텔
+Cosy ski chalet hotel in the Alps with a spa
+Hotel tipo chalet acogedor en los Alpes con spa|Hotel chalé aconchegante nos Alpes com spa|Hôtel-chalet douillet dans les Alpes avec spa|Gemütliches Chalet-Hotel in den Alpen mit Spa|Hotel chalet accogliente sulle Alpi con spa|فندق شاليه دافئ في جبال الألب مع سبا|スパ付きのアルプスの居心地よいシャレーホテル|Hotel chalet nyaman di Pegunungan Alpen dengan spa|هتل شاله‌ای دنج در آلپ با اسپا|阿尔卑斯山带水疗的温馨木屋酒店|스파가 있는 알프스의 아늑한 샬레 호텔
+Safari lodge in Africa where guests rate the wildlife highly
+Lodge de safari en África con fauna muy valorada por los huéspedes|Lodge de safári na África com vida selvagem bem avaliada pelos hóspedes|Lodge de safari en Afrique où les clients adorent la faune|Safari-Lodge in Afrika, deren Tierwelt Gäste hoch bewerten|Lodge safari in Africa con fauna molto apprezzata dagli ospiti|نُزل سفاري في أفريقيا يقيّم ضيوفه الحياة البرية عالياً|宿泊客が野生動物を高く評価するアフリカのサファリロッジ|Lodge safari di Afrika dengan satwa liar yang dinilai tinggi oleh tamu|اقامتگاه سافاری در آفریقا که مهمانان حیات وحشش را می‌ستایند|客人对野生动物评价很高的非洲狩猎小屋|투숙객이 야생동물을 높이 평가하는 아프리카 사파리 로지
+Family-friendly resort in the Caribbean in February
+Resort familiar en el Caribe en febrero|Resort para famílias no Caribe em fevereiro|Resort familial dans les Caraïbes en février|Familienfreundliches Resort in der Karibik im Februar|Resort per famiglie ai Caraibi a febbraio|منتجع مناسب للعائلات في الكاريبي في فبراير|2月にカリブ海で家族向けのリゾート|Resor ramah keluarga di Karibia pada bulan Februari|استراحتگاه مناسب خانواده در کارائیب در ماه فوریه|二月加勒比海适合家庭的度假村|2월에 카리브해의 가족 친화 리조트
+Luxury city hotel in Tokyo with a view and a great bar
+Hotel urbano de lujo en Tokio con vistas y un gran bar|Hotel de luxo em Tóquio com vista e um ótimo bar|Hôtel de luxe à Tokyo avec vue et un super bar|Luxus-Stadthotel in Tokio mit Aussicht und toller Bar|Hotel di lusso a Tokyo con vista e un ottimo bar|فندق فاخر في طوكيو بإطلالة وبار رائع|眺めと素敵なバーがある東京の高級ホテル|Hotel kota mewah di Tokyo dengan pemandangan dan bar yang bagus|هتل لوکس شهری در توکیو با چشم‌انداز و باری عالی|东京景观好、酒吧出色的豪华城市酒店|전망과 멋진 바가 있는 도쿄의 럭셔리 호텔
+Historic castle hotel in Scotland for a long weekend
+Hotel castillo histórico en Escocia para un fin de semana largo|Hotel em castelo histórico na Escócia para um fim de semana prolongado|Château-hôtel historique en Écosse pour un long week-end|Historisches Schlosshotel in Schottland für ein langes Wochenende|Hotel in un castello storico in Scozia per un weekend lungo|فندق قلعة تاريخي في اسكتلندا لعطلة نهاية أسبوع طويلة|週末旅行に泊まるスコットランドの歴史ある古城ホテル|Hotel kastil bersejarah di Skotlandia untuk akhir pekan panjang|هتل قلعه‌ای تاریخی در اسکاتلند برای یک آخر هفته طولانی|苏格兰适合长周末的历史城堡酒店|긴 주말을 보낼 스코틀랜드의 역사적인 성 호텔
+Adults-only hideaway in Bali with a private pool villa
+Escondite solo para adultos en Bali con villa y piscina privada|Refúgio só para adultos em Bali com villa e piscina privativa|Refuge réservé aux adultes à Bali avec villa et piscine privée|Hideaway nur für Erwachsene auf Bali mit Pool-Villa|Rifugio per soli adulti a Bali con villa e piscina privata|ملاذ للبالغين فقط في بالي مع فيلا بمسبح خاص|プライベートプール付きヴィラがあるバリの大人専用リゾート|Tempat tersembunyi khusus dewasa di Bali dengan vila kolam pribadi|پناهگاه مخصوص بزرگسالان در بالی با ویلای استخر خصوصی|巴厘岛带私人泳池别墅的成人专属度假地|개인 수영장 빌라가 있는 발리의 성인 전용 휴양지

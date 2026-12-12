@@ -1,26 +1,53 @@
-export const Colors = {
-  // Option 3: Coastal Deep Navy & Sunset Orange + Lagoon Teal
-  accent: '#FF5D22',
-  accentDark: '#E04812',
-  accentInk: '#FFFFFF',
-  accentSoft: '#FFF3EE',
-  accentBorder: '#FFD4C2',
+import { useColorScheme } from 'react-native';
+import { toneFor, useAppearanceMode, type DarkVariant } from './appearance';
 
-  navy: '#0F172A',
-  navyDeep: '#071323',
-  navyCard: '#1E293B',
-  charcoal: '#0F172A',
-  charcoalCard: '#1E293B',
+export const Fonts = {
+  serif: undefined,
+  serifBold: undefined,
+  sans: undefined,
+  sansRegular: undefined,
+  sansSemi: undefined,
+  sansBold: undefined,
+  sansExtra: undefined,
+} as const;
+
+export const LightColors = {
+  // Lagoon: white and soft sea-glass surfaces, deep sea-ink text, lagoon-teal actions,
+  // with the logo's coral kept for the brand mark
+  accent: '#0B7A7A',
+  accentDark: '#075E5E',
+  accentInk: '#FFFFFF',
+  accentSoft: '#E6F2F2',
+  accentBorder: '#BFDCDC',
+
+  navy: '#0F2B33',
+  navyDeep: '#0A1F25',
+  navyCard: '#1A3A43',
+  charcoal: '#12333B',
+  charcoalCard: '#1A3A43',
+
+  coral: '#EE6A4C',
+
+  // Colour zones, matching stayodds.com:
+  // - The Uncharted Itinerary (videos, deals, our own stays): the channel's orange
+  uncharted: '#E8501A',
+  unchartedDark: '#C2410C',
+  unchartedTint: '#FFF5EE',
+  unchartedBorder: '#FFD4C2',
+  // - Comparing and choosing (Compare): warm sand
+  sand: '#F7F0E3',
+  sandCard: '#FFFBF4',
+  sandBorder: '#E7DCC8',
 
   bgWhite: '#FFFFFF',
-  bgCanvas: '#F1F5F9',
-  bgWarm: '#F8FAFC',
-  border: '#E2E8F0',
-  borderSoft: '#EDF2F7',
+  bgCanvas: '#F3F8F8',
+  bgWarm: '#F7FBFB',
+  border: '#DCE8E8',
+  borderSoft: '#E8F1F1',
 
-  inkPrimary: '#0F172A',
-  inkSecondary: '#475569',
-  inkMuted: '#64748B',
+  inkPrimary: '#0F2B33',
+  inkSecondary: '#3E5A63',
+  inkMuted: '#557078',
 
   teal: '#0D9488',
   tealSoft: '#CCFBF1',
@@ -42,3 +69,105 @@ export const Colors = {
   emerald: '#0D9488',
   emeraldSoft: '#CCFBF1',
 };
+
+export const DarkColors: typeof LightColors = {
+  // Warm-charcoal luxury Dark Mode (#141312 base, #1E1C1A elevated cards)
+  accent: '#14B8A6',
+  accentDark: '#2DD4BF',
+  accentInk: '#0D1110',
+  accentSoft: '#16312F',
+  accentBorder: '#1F4B47',
+
+  navy: '#141312',
+  navyDeep: '#0D0C0B',
+  navyCard: '#1E1C1A',
+  charcoal: '#1E1C1A',
+  charcoalCard: '#262320',
+
+  coral: '#F47A5E',
+
+  uncharted: '#E8501A',
+  unchartedDark: '#FF7A47',
+  unchartedTint: '#2A1A14',
+  unchartedBorder: '#5A2D1C',
+
+  sand: '#141312',
+  sandCard: '#1E1C1A',
+  sandBorder: '#302C28',
+
+  bgWhite: '#1E1C1A',
+  bgCanvas: '#141312',
+  bgWarm: '#24211E',
+  border: '#302C28',
+  borderSoft: '#262320',
+
+  inkPrimary: '#F5F2EC',
+  inkSecondary: '#C2B9AD',
+  inkMuted: '#948B80',
+
+  teal: '#2DD4BF',
+  tealSoft: '#133533',
+  tealBorder: '#1E524E',
+
+  amber: '#FBBF24',
+  amberRing: '#F59E0B',
+  amberSoft: '#332510',
+  amberBorder: '#573F1A',
+
+  slate: '#CBD5E1',
+  slateSoft: '#262320',
+  slateBorder: '#3B3631',
+
+  bookingBlue: '#60A5FA',
+  bookingSoft: '#17253B',
+  googleGreen: '#2DD4BF',
+  googleSoft: '#133533',
+  emerald: '#2DD4BF',
+  emeraldSoft: '#133533',
+};
+
+/** Default static light palette kept for backwards compatibility with existing StyleSheet.create definitions. */
+export const Colors = LightColors;
+
+export type ThemePalette = typeof LightColors;
+
+const tonePalette = (v: DarkVariant, over: Partial<ThemePalette>): ThemePalette => {
+  const out = { ...DarkColors };
+  (Object.keys(out) as (keyof ThemePalette)[]).forEach((k) => {
+    out[k] = toneFor(v, out[k]);
+  });
+  return { ...out, ...over };
+};
+
+/** Midnight: true black for OLED screens at night (like X's "Lights out"); same teal actions. */
+export const MidnightColors: ThemePalette = tonePalette('midnight', {
+  navy: '#000000',
+  sand: '#000000',
+  bgCanvas: '#000000',
+  navyDeep: '#000000',
+});
+
+/** Sunset: deep warm brown with amber actions, like a hotel bar after dark. */
+export const SunsetColors: ThemePalette = tonePalette('sunset', {
+  accent: '#F59E0B',
+  accentDark: '#FBBF24',
+  accentInk: '#1A0F08',
+  accentSoft: '#3A2410',
+  accentBorder: '#6B4416',
+  teal: '#FBBF24',
+  tealSoft: '#3A2410',
+  tealBorder: '#6B4416',
+});
+
+/** Live adaptive theme hook: the phone's Light / Dark, or the app's own choice (Automatic, Light, Dark, Midnight,
+ *  Sunset) from the Appearance button. Midnight and Sunset are dark looks (isDark is true). */
+export function useThemeColors(): { isDark: boolean; colors: ThemePalette; fonts: typeof Fonts } {
+  const scheme = useColorScheme();
+  const mode = useAppearanceMode();
+  const isDark = scheme === 'dark';
+  return {
+    isDark,
+    colors: !isDark ? LightColors : mode === 'midnight' ? MidnightColors : mode === 'sunset' ? SunsetColors : DarkColors,
+    fonts: Fonts,
+  };
+}

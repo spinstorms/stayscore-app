@@ -1,0 +1,8 @@
+{
+  "platforms": ["apple"],
+  "apple": {
+    "modules": ["StayOddsQuickActionsModule"],
+    "podspecPath": "StayOddsQuickActions.podspec",
+    "appDelegateSubscribers": ["StayOddsQuickActionsAppDelegate"]
+  }
+}

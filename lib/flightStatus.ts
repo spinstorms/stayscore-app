@@ -1,0 +1,253 @@
+import { useEffect, useState } from 'react';
+import { isDemoFlight } from './demoTrip';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { normaliseFlightNumber } from './flightLookup';
+import { BRAND } from './brand';
+import type { LegTimes } from './homeTime';
+
+/**
+ * Day-of-flight status (gate, terminal, delay, new times) from the StayOdds `flight-status` edge function,
+ * which uses Aviationstack's free plan. It only answers from 8 h before departure until take-off, at most
+ * twice per flight (shared by every device), with a hard monthly cap. Before that window, in the air,
+ * or when the cap is reached, the app keeps showing its own free estimate.
+ */
+const URL_BASE = 'https://yfupehkygkkccybefuam.supabase.co/functions/v1/flight-status';
+const HOUR = 3600_000;
+const CACHE_KEY = 'stayodds_flight_status_v1';
+const AUTH = { headers: { apikey: BRAND.supabasePublishableKey, Authorization: `Bearer ${BRAND.supabasePublishableKey}` } };
+
+export interface LiveFlight {
+  flightStatus: string | null;
+  fetchedAt: string;
+  depart: { terminal: string | null; gate: string | null; delay: number | null; scheduled: string | null; estimated: string | null; actual: string | null };
+  arrive: { terminal: string | null; gate: string | null; baggage: string | null; delay: number | null; scheduled: string | null; estimated: string | null };
+}
+
+type Entry = { at: number; window: 'A' | 'B' | 'C' | 'D' | 'M' | 'E'; data: LiveFlight | null };
+let mem: Record<string, Entry> | null = null;
+const inflight: Record<string, Promise<LiveFlight | null>> = {};
+
+async function load(): Promise<Record<string, Entry>> {
+  if (mem) return mem;
+  try {
+    mem = JSON.parse((await AsyncStorage.getItem(CACHE_KEY)) || '{}') || {};
+  } catch {
+    mem = {};
+  }
+  // drop anything older than two days
+  for (const [k, v] of Object.entries(mem!)) if (Date.now() - v.at > 48 * HOUR) delete mem![k];
+  return mem!;
+}
+
+/** "2026-12-11T07:25" + 18 min -> "2026-12-11T07:43" (date rolls over past midnight; seconds/offset dropped) */
+function addMinutes(iso: string, mins: number): string {
+  const t = Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10), +iso.slice(11, 13), +iso.slice(14, 16)) + mins * 60_000;
+  return new Date(t).toISOString().slice(0, 16);
+}
+
+/**
+ * Aviationstack sometimes reports a delay (e.g. 18 min) while leaving the estimated time equal to the schedule,
+ * which showed as "NEW TIME 07:25, was 07:25". When there's a delay of 5+ min and the estimate isn't later
+ * than the schedule, the new time is the schedule plus the delay.
+ */
+function withDelayTimes(l: LiveFlight | null): LiveFlight | null {
+  if (!l) return l;
+  const fix = <T extends { delay: number | null; scheduled: string | null; estimated: string | null }>(x: T): T => {
+    const d = Math.round(x.delay ?? 0);
+    if (d < 5 || !x.scheduled || x.scheduled.length < 16) return x;
+    const est = x.estimated && x.estimated.length >= 16 ? x.estimated.slice(0, 16) : null;
+    if (est && est > x.scheduled.slice(0, 16)) return x;
+    return { ...x, estimated: addMinutes(x.scheduled, d) };
+  };
+  return { ...l, depart: fix(l.depart), arrive: fix(l.arrive) };
+}
+
+export async function fetchLiveFlight(carrier: string | undefined, date: string | undefined, depart: Date | undefined, arrive?: Date): Promise<LiveFlight | null> {
+  return withDelayTimes(await fetchLiveFlightRaw(carrier, date, depart, arrive));
+}
+
+async function fetchLiveFlightRaw(carrier: string | undefined, date: string | undefined, depart: Date | undefined, arrive?: Date): Promise<LiveFlight | null> {
+  const flight = normaliseFlightNumber(carrier);
+  if (!flight || !date || !depart) return null;
+  // the example trip's demo flights never use a live lookup (those are kept for real trips)
+  if (isDemoFlight(flight, date)) return null;
+  const toGo = depart.getTime() - Date.now();
+  const cache = await load();
+  const key = `${flight}|${date}`;
+  if (toGo > 8 * HOUR) return null;
+  // Four looks per flight, matching the server (Oliver 11 Dec): A 8 h-2 h, B 2 h-60 min, C last 60 min (the gate),
+  // D 15-90 min after the timetable departure (took off, new landing time). Outside those, keep the last answer.
+  const MIN = 60_000;
+  // E (Oliver 11 Dec): from 10 min before landing to an hour after, for the baggage belt and arrival terminal.
+  // Only callers that know the landing time ask for it (the tent board and the Home card).
+  const toLand = arrive ? arrive.getTime() - Date.now() : null;
+  const inE = toLand != null && toLand <= 10 * MIN && toLand > -60 * MIN;
+  // M (Oliver 11 Dec): one look halfway through the flight (40-60% of the way), still on time or late?
+  const flown = arrive ? (Date.now() - depart.getTime()) / Math.max(1, arrive.getTime() - depart.getTime()) : null;
+  const inM = !inE && flown != null && flown >= 0.4 && flown <= 0.6;
+  if (!inE && !inM && (toGo <= -90 * MIN || (toGo <= 0 && toGo > -15 * MIN))) return cache[key]?.data ?? null;
+  const window: Entry['window'] = inE ? 'E' : inM ? 'M' : toGo > 2 * HOUR ? 'A' : toGo > 60 * MIN ? 'B' : toGo > 0 ? 'C' : 'D';
+  const order = { A: 0, B: 1, C: 2, D: 3, M: 4, E: 5 } as const;
+  const hit = cache[key];
+  if (hit && order[hit.window] >= order[window]) return hit.data;
+  if (key in inflight) return inflight[key];
+  inflight[key] = (async () => {
+    try {
+      const u = `${URL_BASE}?flight=${flight}&date=${date}&departUtc=${encodeURIComponent(depart.toISOString())}${arrive ? `&arriveUtc=${encodeURIComponent(arrive.toISOString())}` : ''}`;
+      const r = await fetch(u, AUTH);
+      const j = r.ok ? await r.json() : null;
+      const fresh: LiveFlight | null = j?.status === 'live' ? j : null;
+      // a window that gives nothing new (server says departed / cap reached) keeps the last real answer: the tent
+      // board lost the 18-min delay at landing and showed 07:25 again (Oliver 11 Dec)
+      const data: LiveFlight | null = fresh ?? cache[key]?.data ?? null;
+      // only remember answers that came from a lookup window (not "too early"), so we ask again later
+      if (j && (j.status === 'live' || ['not_found', 'cap_reached', 'departed', 'taxiing'].includes(j.reason))) {
+        cache[key] = { at: Date.now(), window, data };
+        AsyncStorage.setItem(CACHE_KEY, JSON.stringify(cache)).catch(() => {});
+      }
+      return data;
+    } catch {
+      return cache[key]?.data ?? null;
+    } finally {
+      delete inflight[key];
+    }
+  })();
+  return inflight[key];
+}
+
+export function useLiveFlight(carrier?: string, date?: string, depart?: Date, arrive?: Date): LiveFlight | null {
+  const [live, setLive] = useState<LiveFlight | null>(null);
+  const t = depart?.getTime();
+  const ta = arrive?.getTime();
+  useEffect(() => {
+    let on = true;
+    const run = () => fetchLiveFlight(carrier, date, t ? new Date(t) : undefined, ta ? new Date(ta) : undefined).then((d) => on && setLive(d));
+    run();
+    // re-check every 20 min while the screen is open (the cache means this only calls out when a window opens)
+    const id = setInterval(run, 20 * 60_000);
+    return () => {
+      on = false;
+      clearInterval(id);
+    };
+  }, [carrier, date, t, ta]);
+  return live;
+}
+
+const hhmm = (s: string | null) => (s && s.length >= 16 ? s.slice(11, 16) : null);
+
+/**
+ * "Gate 12 · T2 · delayed 25 min · lands 17:40" — or null when there's nothing live. With timesShown, the card
+ * already shows the status and the new times itself, so the line keeps only terminal and gate (never twice).
+ */
+export function liveFlightLine(l: LiveFlight | null, opts?: { timesShown?: boolean }): string | null {
+  if (!l) return null;
+  const d = l.depart, a = l.arrive;
+  const status = l.flightStatus === 'cancelled' ? 'Cancelled' : l.flightStatus === 'diverted' ? 'Diverted' : null;
+  const delay = d.delay && d.delay >= 5 ? `delayed ${d.delay} min` : status ? null : 'on time';
+  const leaves = d.estimated && d.estimated !== d.scheduled ? `leaves ${hhmm(d.estimated)}` : null;
+  const lands = a.estimated ? `lands ${hhmm(a.estimated)}` : null;
+  const parts = (opts?.timesShown
+    ? [d.terminal ? `T${d.terminal}` : null, d.gate ? `Gate ${d.gate}` : l.flightStatus === 'scheduled' || !l.flightStatus ? 'gate not out yet' : null]
+    : [status, d.terminal ? `T${d.terminal}` : null, d.gate ? `Gate ${d.gate}` : null, delay, leaves, lands]
+  ).filter(Boolean);
+  if (!parts.length) return null;
+  const at = new Date(l.fetchedAt);
+  const ago = isNaN(at.getTime()) ? '' : ` (${at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })})`;
+  return `Live: ${parts.join(' · ')}${ago}`;
+}
+
+export interface FlightSchedule {
+  fromCode: string | null;
+  toCode: string | null;
+  departTime: string | null;
+  arriveTime: string | null;
+  /** aircraft type when the lookup knows it ("B789") */
+  aircraft?: string | null;
+}
+const SCHED_KEY = 'stayodds_flight_sched_v1';
+
+/**
+ * The usual departure and arrival times for a flight number (local airport times), asked only when someone
+ * types the flight number into a trip. Shared and cached on the server for 60 days, and on the phone too.
+ */
+export async function fetchFlightSchedule(carrier?: string | null): Promise<FlightSchedule | null> {
+  const flight = normaliseFlightNumber(carrier);
+  if (!flight) return null;
+  let local: Record<string, { at: number; s: FlightSchedule | null }> = {};
+  try {
+    local = JSON.parse((await AsyncStorage.getItem(SCHED_KEY)) || '{}') || {};
+  } catch {}
+  const hit = local[flight];
+  // a found schedule is kept 30 days; "not found" only 6 hours, so one bad answer can't hide a flight for days
+  if (hit && Date.now() - hit.at < (hit.s ? 30 * 24 : 6) * HOUR) return hit.s;
+  try {
+    // 8 s at most (a weak signal used to leave the spinner going and the free route lookup never ran)
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch(`${URL_BASE}?mode=schedule&flight=${flight}`, { ...AUTH, signal: ctl.signal }).finally(() => clearTimeout(timer));
+    const j = r.ok ? await r.json() : null;
+    if (!j) return null;
+    const s: FlightSchedule | null = j.status === 'schedule' && j.departTime ? j : null;
+    if (s || j.reason === 'not_found') {
+      local[flight] = { at: Date.now(), s };
+      AsyncStorage.setItem(SCHED_KEY, JSON.stringify(local)).catch(() => {});
+    }
+    return s;
+  } catch {
+    return null;
+  }
+}
+
+/** "07:25" + 18 -> "07:43"; keeps a day marker ("16:00 +1d") and moves it on past midnight. */
+function shiftClock(v: string | undefined, mins: number): string | undefined {
+  if (!v || !mins) return v;
+  const m = /^(\d{1,2}):(\d{2})(?:\s*([+-]\d+)d)?(.*)$/.exec(v.trim());
+  if (!m) return v;
+  const total = +m[1] * 60 + +m[2] + mins + (m[3] ? +m[3] : 0) * 1440;
+  const day = Math.floor(total / 1440);
+  const t = ((total % 1440) + 1440) % 1440;
+  const hh = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+  return `${hh}${day ? ` ${day > 0 ? '+' : ''}${day}d` : ''}${m[4] || ''}`;
+}
+
+export type LiveLegTimes = LegTimes & {
+  /** minutes late leaving (5+), else 0 */
+  delayMin: number;
+  /** the timetable departure ("07:25") when the live one moved, for "was 07:25" */
+  departWas?: string;
+  /** the timetable landing when the live one moved */
+  arriveWas?: string;
+  cancelled: boolean;
+  /** the flight data says it has left (actual departure time, or status active) */
+  tookOff?: boolean;
+};
+
+/**
+ * The flight's times with the live delay applied, so every card (trip planner board, map clock, Home card) shows
+ * the same new departure and, when the airline has moved it, the new landing. Without live data it's the timetable.
+ */
+export function applyLiveTimes(lt: LegTimes, l: LiveFlight | null): LiveLegTimes {
+  const cancelled = l?.flightStatus === 'cancelled';
+  if (!l || cancelled) return { ...lt, delayMin: 0, cancelled };
+  // after take-off (the D look), the real departure time wins over the estimate
+  const mins = (iso: string | null) => (iso && iso.length >= 16 ? Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10), +iso.slice(11, 13), +iso.slice(14, 16)) / 60000 : null);
+  const act = mins(l.depart.actual), sch = mins(l.depart.scheduled);
+  const actualLate = act != null && sch != null ? Math.round(act - sch) : null;
+  const dDelay = actualLate != null ? (actualLate >= 5 ? actualLate : 0) : l.depart.delay && l.depart.delay >= 5 ? Math.round(l.depart.delay) : 0;
+  const aDelay = l.arrive.delay && l.arrive.delay >= 5 ? Math.round(l.arrive.delay) : 0;
+  const out: LiveLegTimes = { ...lt, delayMin: dDelay, cancelled: false, tookOff: act != null || l.flightStatus === 'active' };
+  if (dDelay && lt.departLocal) {
+    out.departWas = lt.departLocal;
+    out.departLocal = shiftClock(lt.departLocal, dDelay);
+    out.departHome = shiftClock(lt.departHome, dDelay);
+    if (lt.depart) out.depart = new Date(lt.depart.getTime() + dDelay * 60000);
+  }
+  // landing only moves when the flight data says so (crews often make up a few minutes in the air)
+  if (aDelay && lt.arriveLocal && !lt.estimated) {
+    out.arriveWas = lt.arriveLocal.split(' ')[0];
+    out.arriveLocal = shiftClock(lt.arriveLocal, aDelay);
+    out.arriveHome = shiftClock(lt.arriveHome, aDelay);
+    if (lt.arrive) out.arrive = new Date(lt.arrive.getTime() + aDelay * 60000);
+  }
+  return out;
+}

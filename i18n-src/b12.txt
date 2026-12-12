@@ -1,0 +1,570 @@
+trip score
+puntuación del viaje|nota da viagem|score du voyage|Reisescore|punteggio del viaggio|درجة الرحلة|トリップスコア|skor perjalanan|امتیاز سفر|行程评分|여행 점수
+Mo
+L|S|L|Mo|L|ن|月|Sn|د|一|월
+Tu
+M|T|M|Di|M|ث|火|Sl|س|二|화
+We
+X|Q|M|Mi|M|ر|水|Rb|چ|三|수
+Th
+J|Q|J|Do|G|خ|木|Km|پ|四|목
+Fr
+V|S|V|Fr|V|ج|金|Jm|ج|五|금
+Sa
+S|S|S|Sa|S|س|土|Sb|ش|六|토
+Su
+D|D|D|So|D|ح|日|Mg|ی|日|일
+Your dates
+Tus fechas|Suas datas|Vos dates|Deine Daten|Le tue date|تواريخك|日程|Tanggal Anda|تاریخ‌های شما|你的日期|날짜
+Tap a date
+Toca una fecha|Toque numa data|Touchez une date|Tippe auf ein Datum|Tocca una data|اضغط على تاريخ|日付をタップ|Ketuk tanggal|یک تاریخ بزنید|点按日期|날짜를 누르세요
+Tap your check-in date
+Toca tu fecha de entrada|Toque na data de check-in|Touchez votre date d'arrivée|Tippe auf dein Check-in-Datum|Tocca la data di check-in|اضغط على تاريخ الوصول|チェックイン日をタップ|Ketuk tanggal check-in|تاریخ پذیرش را بزنید|点按入住日期|체크인 날짜를 누르세요
+now tap your check-out date
+ahora toca tu fecha de salida|agora toque na data de check-out|touchez maintenant votre date de départ|tippe jetzt auf dein Check-out-Datum|ora tocca la data di check-out|الآن اضغط على تاريخ المغادرة|次にチェックアウト日をタップ|sekarang ketuk tanggal check-out|حالا تاریخ تخلیه را بزنید|现在点按退房日期|이제 체크아웃 날짜를 누르세요
+Previous month
+Mes anterior|Mês anterior|Mois précédent|Vorheriger Monat|Mese precedente|الشهر السابق|前の月|Bulan sebelumnya|ماه قبل|上个月|이전 달
+Next month
+Mes siguiente|Próximo mês|Mois suivant|Nächster Monat|Mese successivo|الشهر التالي|次の月|Bulan berikutnya|ماه بعد|下个月|다음 달
+Use this date
+Usar esta fecha|Usar esta data|Utiliser cette date|Dieses Datum verwenden|Usa questa data|استخدم هذا التاريخ|この日付にする|Pakai tanggal ini|استفاده از این تاریخ|使用此日期|이 날짜로
+Use these dates
+Usar estas fechas|Usar estas datas|Utiliser ces dates|Diese Daten verwenden|Usa queste date|استخدم هذه التواريخ|この日程にする|Pakai tanggal ini|استفاده از این تاریخ‌ها|使用这些日期|이 날짜로
+Pick a date
+Elige una fecha|Escolha uma data|Choisissez une date|Datum wählen|Scegli una data|اختر تاريخًا|日付を選択|Pilih tanggal|یک تاریخ انتخاب کنید|选择日期|날짜 선택
+Pick check-in and check-out
+Elige entrada y salida|Escolha check-in e check-out|Choisissez l'arrivée et le départ|Check-in und Check-out wählen|Scegli check-in e check-out|اختر الوصول والمغادرة|チェックインとチェックアウトを選択|Pilih check-in dan check-out|پذیرش و تخلیه را انتخاب کنید|选择入住和退房日期|체크인과 체크아웃 선택
+booking guests
+huéspedes con reserva|hóspedes com reserva|clients ayant réservé|Buchungsgäste|ospiti con prenotazione|ضيوف الحجز|予約ゲスト|tamu pemesanan|مهمانان رزرو|预订住客|예약 투숙객
+Not on the critics’ lists yet
+Aún no figura en las listas de la crítica|Ainda fora das listas da crítica|Pas encore dans les classements|Noch auf keiner Kritikerliste|Non ancora nelle liste della critica|ليس على قوائم النقاد بعد|まだ批評家のリストにはありません|Belum masuk daftar kritikus|هنوز در فهرست منتقدان نیست|尚未进入评论家榜单|아직 평론가 목록에 없음
+Stayed & filmed
+Alojados y grabado|Hospedados e filmado|Séjourné et filmé|Übernachtet & gefilmt|Soggiornato e filmato|أقمنا وصوّرنا|宿泊・撮影済み|Menginap & difilmkan|اقامت و فیلم‌برداری کرده‌ایم|已入住并拍摄|숙박 & 촬영함
+Not stayed yet
+Aún sin alojarnos|Ainda não ficamos|Pas encore séjourné|Noch nicht übernachtet|Non ancora soggiornato|لم نُقم بعد|未宿泊|Belum menginap|هنوز اقامت نکرده‌ایم|尚未入住|아직 숙박 전
+SCORE OF THE DAY
+PUNTUACIÓN DEL DÍA|NOTA DO DIA|SCORE DU JOUR|SCORE DES TAGES|PUNTEGGIO DEL GIORNO|درجة اليوم|今日のスコア|SKOR HARI INI|امتیاز روز|今日评分|오늘의 점수
+{0}: {1}, {2} percent StayOdds
+{0}: {1}, {2} por ciento StayOdds|{0}: {1}, {2} por cento StayOdds|{0} : {1}, {2} pour cent StayOdds|{0}: {1}, {2} Prozent StayOdds|{0}: {1}, {2} per cento StayOdds|{0}: {1}، {2} بالمئة StayOdds|{0}：{1}、StayOdds {2}パーセント|{0}: {1}, {2} persen StayOdds|{0}: {1}، {2} درصد StayOdds|{0}：{1}，StayOdds 百分之{2}|{0}: {1}, StayOdds {2}퍼센트
+Score of the day
+Puntuación del día|Nota do dia|Score du jour|Score des Tages|Punteggio del giorno|درجة اليوم|今日のスコア|Skor hari ini|امتیاز روز|今日评分|오늘의 점수
+{0}. {1} {2} percent, the average of {3} hotels
+{0}. {1} {2} por ciento, la media de {3} hoteles|{0}. {1} {2} por cento, a média de {3} hotéis|{0}. {1} {2} pour cent, la moyenne de {3} hôtels|{0}. {1} {2} Prozent, der Durchschnitt von {3} Hotels|{0}. {1} {2} per cento, la media di {3} hotel|{0}. {1} {2} بالمئة، متوسط {3} فنادق|{0}。{1} {2}パーセント（{3}軒の平均）|{0}. {1} {2} persen, rata-rata {3} hotel|{0}. {1} {2} درصد، میانگین {3} هتل|{0}。{1} 百分之{2}，{3} 家酒店的平均|{0}. {1} {2}퍼센트, 호텔 {3}곳 평균
+average score
+puntuación media|nota média|score moyen|Durchschnittsscore|punteggio medio|متوسط الدرجة|平均スコア|skor rata-rata|امتیاز میانگین|平均评分|평균 점수
+{0}: {1}, {2} percent
+{0}: {1}, {2} por ciento|{0}: {1}, {2} por cento|{0} : {1}, {2} pour cent|{0}: {1}, {2} Prozent|{0}: {1}, {2} per cento|{0}: {1}، {2} بالمئة|{0}：{1}、{2}パーセント|{0}: {1}, {2} persen|{0}: {1}، {2} درصد|{0}：{1}，百分之{2}|{0}: {1}, {2}퍼센트
+DEMO TRIP
+VIAJE DE DEMOSTRACIÓN|VIAGEM DEMO|VOYAGE DÉMO|DEMO-REISE|VIAGGIO DEMO|رحلة تجريبية|デモトリップ|PERJALANAN DEMO|سفر نمایشی|演示行程|데모 여행
+YOUR TRIP
+TU VIAJE|SUA VIAGEM|VOTRE VOYAGE|DEINE REISE|IL TUO VIAGGIO|رحلتك|あなたのトリップ|PERJALANAN ANDA|سفر شما|你的行程|내 여행
+{0}. {1} {2} percent
+{0}. {1} {2} por ciento|{0}. {1} {2} por cento|{0}. {1} {2} pour cent|{0}. {1} {2} Prozent|{0}. {1} {2} per cento|{0}. {1} {2} بالمئة|{0}。{1} {2}パーセント|{0}. {1} {2} persen|{0}. {1} {2} درصد|{0}。{1} 百分之{2}|{0}. {1} {2}퍼센트
+YOU LOOKED AT
+HAS VISTO|VOCÊ VIU|VOUS AVEZ CONSULTÉ|ANGESEHEN|HAI GUARDATO|شاهدته|最近見たホテル|ANDA LIHAT|دیده‌اید|你看过|최근 본 호텔
+FROM YOUR SEARCH
+DE TU BÚSQUEDA|DA SUA BUSCA|DE VOTRE RECHERCHE|AUS DEINER SUCHE|DALLA TUA RICERCA|من بحثك|検索から|DARI PENCARIAN ANDA|از جست‌وجوی شما|来自你的搜索|검색 결과에서
+HIDDEN GEM
+JOYA OCULTA|JOIA ESCONDIDA|PÉPITE CACHÉE|GEHEIMTIPP|GIOIELLO NASCOSTO|جوهرة مخفية|隠れた名宿|PERMATA TERSEMBUNYI|گنج پنهان|小众宝藏|숨은 보석
+, {0} percent
+, {0} por ciento|, {0} por cento|, {0} pour cent|, {0} Prozent|, {0} per cento|، {0} بالمئة|、{0}パーセント|, {0} persen|، {0} درصد|，百分之{0}|, {0}퍼센트
+Transfer
+Traslado|Traslado|Transfert|Transfer|Trasferimento|تنقّل|送迎|Transfer|ترانسفر|接送|이동
+on stayodds.com/trips
+en stayodds.com/trips|em stayodds.com/trips|sur stayodds.com/trips|auf stayodds.com/trips|su stayodds.com/trips|على stayodds.com/trips|stayodds.com/tripsで|di stayodds.com/trips|در stayodds.com/trips|在 stayodds.com/trips|stayodds.com/trips에서
+TRIP ITINERARY
+ITINERARIO|ROTEIRO|ITINÉRAIRE|REISEROUTE|ITINERARIO|خط سير الرحلة|旅程|RENCANA PERJALANAN|برنامه سفر|行程安排|여행 일정
+AVG ODDS
+MEDIA|MÉDIA|MOYENNE|Ø|MEDIA|المتوسط|平均|RATA-RATA|میانگین|平均|평균
+Trip link copied! Open on iOS/Android or stayodds.com/trips to export PNG.
+¡Enlace del viaje copiado! Ábrelo en iOS/Android o en stayodds.com/trips para exportar el PNG.|Link da viagem copiado! Abra no iOS/Android ou em stayodds.com/trips para exportar o PNG.|Lien du voyage copié ! Ouvrez-le sur iOS/Android ou stayodds.com/trips pour exporter le PNG.|Reiselink kopiert! Öffne ihn auf iOS/Android oder stayodds.com/trips, um das PNG zu exportieren.|Link del viaggio copiato! Aprilo su iOS/Android o su stayodds.com/trips per esportare il PNG.|تم نسخ رابط الرحلة! افتحه على iOS/Android أو stayodds.com/trips لتصدير PNG.|トリップのリンクをコピーしました！PNGを書き出すにはiOS/Androidかstayodds.com/tripsで開いてください。|Tautan perjalanan disalin! Buka di iOS/Android atau stayodds.com/trips untuk ekspor PNG.|پیوند سفر کپی شد! برای خروجی PNG آن را در iOS/Android یا stayodds.com/trips باز کنید.|行程链接已复制！在 iOS/Android 或 stayodds.com/trips 打开即可导出 PNG。|여행 링크가 복사되었습니다! PNG로 내보내려면 iOS/Android나 stayodds.com/trips에서 여세요.
+· {0}% avg StayOdds
+· {0}% StayOdds medio|· {0}% StayOdds médio|· {0} % StayOdds moyen|· Ø {0} % StayOdds|· {0}% StayOdds medio|· متوسط StayOdds {0}%|· 平均StayOdds {0}%|· rata-rata StayOdds {0}%|· میانگین StayOdds {0}%|· 平均 StayOdds {0}%|· 평균 StayOdds {0}%
+SHARE TRIP CARD
+COMPARTIR TARJETA DEL VIAJE|COMPARTILHAR CARTÃO DA VIAGEM|PARTAGER LA CARTE DU VOYAGE|REISEKARTE TEILEN|CONDIVIDI LA SCHEDA DEL VIAGGIO|مشاركة بطاقة الرحلة|トリップカードを共有|BAGIKAN KARTU PERJALANAN|اشتراک کارت سفر|分享行程卡片|여행 카드 공유
+Square (1:1)
+Cuadrada (1:1)|Quadrada (1:1)|Carrée (1:1)|Quadratisch (1:1)|Quadrata (1:1)|مربعة (1:1)|正方形（1:1）|Persegi (1:1)|مربع (۱:۱)|方形（1:1）|정사각형(1:1)
+Story (9:16)
+Historia (9:16)|Story (9:16)|Story (9:16)|Story (9:16)|Storia (9:16)|قصة (9:16)|ストーリー（9:16）|Story (9:16)|استوری (۹:۱۶)|快拍（9:16）|스토리(9:16)
+Wide (16:9)
+Panorámica (16:9)|Larga (16:9)|Large (16:9)|Breit (16:9)|Larga (16:9)|عريضة (16:9)|横長（16:9）|Lebar (16:9)|عریض (۱۶:۹)|宽幅（16:9）|가로형(16:9)
+Rendering PNG…
+Generando PNG…|Gerando PNG…|Création du PNG…|PNG wird erstellt…|Creazione PNG…|جارٍ إنشاء PNG…|PNGを作成中…|Membuat PNG…|در حال ساخت PNG…|正在生成 PNG…|PNG 생성 중…
+Export & Share Image
+Exportar y compartir imagen|Exportar e compartilhar imagem|Exporter et partager l'image|Bild exportieren & teilen|Esporta e condividi immagine|تصدير الصورة ومشاركتها|画像を書き出して共有|Ekspor & bagikan gambar|خروجی و اشتراک تصویر|导出并分享图片|이미지 내보내기 & 공유
+IN THE AIR
+EN EL AIRE|NO AR|EN VOL|IN DER LUFT|IN VOLO|في الجو|飛行中|DI UDARA|در هوا|飞行中|비행 중
+ON TIME
+A TIEMPO|NO HORÁRIO|À L'HEURE|PÜNKTLICH|IN ORARIO|في الموعد|定刻|TEPAT WAKTU|به‌موقع|准点|정시
+Flight {0} {1} to {2}
+Vuelo {0} {1} a {2}|Voo {0} {1} para {2}|Vol {0} {1} vers {2}|Flug {0} {1} nach {2}|Volo {0} {1} per {2}|الرحلة {0} {1} إلى {2}|フライト {0} {1}発{2}行き|Penerbangan {0} {1} ke {2}|پرواز {0} {1} به {2}|航班 {0} {1} 飞往 {2}|항공편 {0} {1} → {2}
+departs {0} local
+sale a las {0} hora local|parte às {0} horário local|décolle à {0} heure locale|startet {0} Ortszeit|parte alle {0} ora locale|يغادر {0} بالتوقيت المحلي|現地時間{0}出発|berangkat {0} waktu setempat|حرکت {0} به وقت محلی|当地时间 {0} 起飞|현지 시간 {0} 출발
+no departure time yet
+aún sin hora de salida|ainda sem horário de partida|pas encore d'heure de départ|noch keine Abflugzeit|ancora senza orario di partenza|لا يوجد وقت مغادرة بعد|出発時刻未設定|belum ada waktu berangkat|هنوز زمان حرکت ندارد|尚无起飞时间|출발 시간 없음
+lands {0} local
+aterriza a las {0} hora local|pousa às {0} horário local|atterrit à {0} heure locale|landet {0} Ortszeit|atterra alle {0} ora locale|يهبط {0} بالتوقيت المحلي|現地時間{0}着陸|mendarat {0} waktu setempat|فرود {0} به وقت محلی|当地时间 {0} 降落|현지 시간 {0} 도착
+{0} {1} time
+{0} hora de {1}|{0} no horário de {1}|{0} heure de {1}|{0} {1}-Zeit|{0} ora di {1}|{0} بتوقيت {1}|{1}時間 {0}|{0} waktu {1}|{0} به وقت {1}|{1}时间 {0}|{1} 시간 {0}
+DEPARTS · LOCAL
+SALIDA · LOCAL|PARTIDA · LOCAL|DÉPART · LOCAL|ABFLUG · ORTSZEIT|PARTENZA · LOCALE|المغادرة · محلي|出発 · 現地|BERANGKAT · LOKAL|حرکت · محلی|起飞 · 当地|출발 · 현지
+LANDS · LOCAL{0}
+LLEGADA · LOCAL{0}|CHEGADA · LOCAL{0}|ARRIVÉE · LOCAL{0}|LANDUNG · ORTSZEIT{0}|ARRIVO · LOCALE{0}|الهبوط · محلي{0}|到着 · 現地{0}|TIBA · LOKAL{0}|فرود · محلی{0}|降落 · 当地{0}|도착 · 현지{0}
+· NEXT DAY
+· DÍA SIGUIENTE|· DIA SEGUINTE|· LENDEMAIN|· NÄCHSTER TAG|· GIORNO DOPO|· اليوم التالي|· 翌日|· HARI BERIKUTNYA|· روز بعد|· 次日|· 다음 날
+DEPARTS · {0} TIME
+SALIDA · HORA DE {0}|PARTIDA · HORÁRIO DE {0}|DÉPART · HEURE DE {0}|ABFLUG · {0}-ZEIT|PARTENZA · ORA DI {0}|المغادرة · بتوقيت {0}|出発 · {0}時間|BERANGKAT · WAKTU {0}|حرکت · به وقت {0}|起飞 · {0}时间|출발 · {0} 시간
+LANDS · {0} TIME
+LLEGADA · HORA DE {0}|CHEGADA · HORÁRIO DE {0}|ARRIVÉE · HEURE DE {0}|LANDUNG · {0}-ZEIT|ARRIVO · ORA DI {0}|الهبوط · بتوقيت {0}|到着 · {0}時間|TIBA · WAKTU {0}|فرود · به وقت {0}|降落 · {0}时间|도착 · {0} 시간
+Same time as {0}
+Misma hora que {0}|Mesmo horário que {0}|Même heure que {0}|Gleiche Zeit wie {0}|Stessa ora di {0}|نفس توقيت {0}|{0}と同じ時刻|Sama dengan {0}|هم‌زمان با {0}|与 {0} 时间相同|{0}와(과) 같은 시간
+{0}% there
+{0}% del trayecto|{0}% do caminho|{0} % du trajet|{0} % geschafft|{0}% del tragitto|قُطع {0}%|{0}%到達|{0}% perjalanan|{0}% مسیر طی شد|已完成 {0}%|{0}% 진행
+Landing time estimated
+Hora de llegada estimada|Horário de chegada estimado|Heure d'arrivée estimée|Landezeit geschätzt|Orario di atterraggio stimato|وقت الهبوط تقديري|着陸時刻は推定|Waktu mendarat diperkirakan|زمان فرود تخمینی|降落时间为估算|도착 시간 추정
+Tap to add the departure time
+Toca para añadir la hora de salida|Toque para adicionar o horário de partida|Touchez pour ajouter l'heure de départ|Tippe, um die Abflugzeit hinzuzufügen|Tocca per aggiungere l'orario di partenza|اضغط لإضافة وقت المغادرة|タップして出発時刻を追加|Ketuk untuk menambah waktu berangkat|برای افزودن زمان حرکت بزنید|点按添加起飞时间|눌러서 출발 시간 추가
+StayOdds Score
+Puntuación StayOdds|Nota StayOdds|Score StayOdds|StayOdds-Score|Punteggio StayOdds|درجة StayOdds|StayOddsスコア|Skor StayOdds|امتیاز StayOdds|StayOdds 评分|StayOdds 점수
+Editorial Critics
+Crítica editorial|Crítica editorial|Critiques éditoriales|Redaktionelle Kritiken|Critica editoriale|النقاد التحريريون|編集部の批評|Kritikus redaksi|منتقدان تحریریه|编辑评论|에디터 평론
+Official Awards
+Premios oficiales|Prêmios oficiais|Distinctions officielles|Offizielle Auszeichnungen|Premi ufficiali|الجوائز الرسمية|公式アワード|Penghargaan resmi|جوایز رسمی|官方奖项|공식 수상
+My Stay · Rooms
+Mi estancia · Habitaciones|Minha estadia · Quartos|Mon séjour · Chambres|Mein Aufenthalt · Zimmer|Il mio soggiorno · Camere|إقامتي · الغرف|私の宿泊 · 客室|Menginap saya · Kamar|اقامت من · اتاق‌ها|我的入住 · 客房|나의 숙박 · 객실
+My Stay · Grounds
+Mi estancia · Recinto|Minha estadia · Área externa|Mon séjour · Domaine|Mein Aufenthalt · Anlage|Il mio soggiorno · Spazi|إقامتي · المرافق|私の宿泊 · 敷地|Menginap saya · Area|اقامت من · محوطه|我的入住 · 园区|나의 숙박 · 부지
+My Stay · Dining
+Mi estancia · Gastronomía|Minha estadia · Gastronomia|Mon séjour · Restauration|Mein Aufenthalt · Essen|Il mio soggiorno · Ristorazione|إقامتي · المطاعم|私の宿泊 · 食事|Menginap saya · Kuliner|اقامت من · غذا|我的入住 · 餐饮|나의 숙박 · 다이닝
+My Stay · Service
+Mi estancia · Servicio|Minha estadia · Serviço|Mon séjour · Service|Mein Aufenthalt · Service|Il mio soggiorno · Servizio|إقامتي · الخدمة|私の宿泊 · サービス|Menginap saya · Layanan|اقامت من · خدمات|我的入住 · 服务|나의 숙박 · 서비스
+My Stay · Value
+Mi estancia · Relación calidad-precio|Minha estadia · Custo-benefício|Mon séjour · Rapport qualité-prix|Mein Aufenthalt · Preis-Leistung|Il mio soggiorno · Qualità-prezzo|إقامتي · القيمة|私の宿泊 · コスパ|Menginap saya · Nilai|اقامت من · ارزش|我的入住 · 性价比|나의 숙박 · 가성비
+Swap
+Cambiar|Trocar|Échanger|Tauschen|Scambia|تبديل|入れ替え|Tukar|جابه‌جایی|交换|바꾸기
+Full
+Completo|Completo|Complet|Voll|Completo|كامل|全体|Penuh|کامل|完整|전체
+Exit split compare
+Salir de la comparación|Sair da comparação|Quitter la comparaison|Geteilten Vergleich beenden|Esci dal confronto|الخروج من المقارنة|分割比較を終了|Keluar dari perbandingan|خروج از مقایسه|退出分屏对比|나란히 비교 종료
+Category Breakdown
+Desglose por categorías|Detalhamento por categoria|Détail par catégorie|Aufschlüsselung nach Kategorie|Dettaglio per categoria|التفصيل حسب الفئة|カテゴリー別の内訳|Rincian per kategori|جزئیات بر اساس دسته|分类明细|항목별 상세
+Tap another hotel in the list on the left to swap Hotel B instantly.
+Toca otro hotel de la lista de la izquierda para cambiar el hotel B al instante.|Toque em outro hotel da lista à esquerda para trocar o hotel B na hora.|Touchez un autre hôtel dans la liste de gauche pour remplacer l'hôtel B.|Tippe links auf ein anderes Hotel, um Hotel B sofort zu tauschen.|Tocca un altro hotel nell'elenco a sinistra per cambiare subito l'hotel B.|اضغط على فندق آخر في القائمة على اليسار لتبديل الفندق B فورًا.|左のリストで別のホテルをタップすると、ホテルBをすぐに入れ替えます。|Ketuk hotel lain di daftar kiri untuk langsung menukar Hotel B.|روی هتل دیگری در فهرست سمت چپ بزنید تا هتل B فوراً عوض شود.|点按左侧列表中的其他酒店，即可立即替换酒店 B。|왼쪽 목록에서 다른 호텔을 누르면 호텔 B가 바로 바뀝니다.
+Best Months
+Mejores meses|Melhores meses|Meilleurs mois|Beste Monate|Mesi migliori|أفضل الأشهر|ベストな月|Bulan terbaik|بهترین ماه‌ها|最佳月份|최적의 달
+EXAMPLE FLIGHT
+VUELO DE EJEMPLO|VOO DE EXEMPLO|VOL D'EXEMPLE|BEISPIELFLUG|VOLO DI ESEMPIO|رحلة مثال|フライト例|CONTOH PENERBANGAN|پرواز نمونه|示例航班|예시 항공편
+NEXT FLIGHT
+PRÓXIMO VUELO|PRÓXIMO VOO|PROCHAIN VOL|NÄCHSTER FLUG|PROSSIMO VOLO|الرحلة التالية|次のフライト|PENERBANGAN BERIKUTNYA|پرواز بعدی|下一航班|다음 항공편
+No flights yet
+Aún no hay vuelos|Nenhum voo ainda|Aucun vol pour l'instant|Noch keine Flüge|Ancora nessun volo|لا توجد رحلات بعد|フライトはまだありません|Belum ada penerbangan|هنوز پروازی نیست|尚无航班|아직 항공편이 없습니다
+Add a flight to a trip to see the countdown here.
+Añade un vuelo a un viaje para ver aquí la cuenta atrás.|Adicione um voo a uma viagem para ver a contagem aqui.|Ajoutez un vol à un voyage pour voir le compte à rebours ici.|Füge einer Reise einen Flug hinzu, um hier den Countdown zu sehen.|Aggiungi un volo a un viaggio per vedere qui il conto alla rovescia.|أضف رحلة جوية إلى رحلتك لرؤية العد التنازلي هنا.|トリップにフライトを追加するとここにカウントダウンが表示されます。|Tambahkan penerbangan ke perjalanan untuk melihat hitung mundur di sini.|یک پرواز به سفر اضافه کنید تا شمارش معکوس اینجا نمایش داده شود.|在行程中添加航班即可在此查看倒计时。|여행에 항공편을 추가하면 여기에 카운트다운이 나옵니다.
+CHECKING IN
+ENTRADA|CHECK-IN|ARRIVÉE|CHECK-IN|CHECK-IN|تسجيل الوصول|チェックイン|CHECK-IN|پذیرش|入住|체크인
+Open trip planner
+Abrir planificador de viajes|Abrir planejador de viagem|Ouvrir le créateur de voyage|Reiseplaner öffnen|Apri il pianificatore|افتح مخطط الرحلات|トリッププランナーを開く|Buka perencana perjalanan|باز کردن برنامه‌ریز سفر|打开行程规划|여행 플래너 열기
+YOUR NEXT TRIP
+TU PRÓXIMO VIAJE|SUA PRÓXIMA VIAGEM|VOTRE PROCHAIN VOYAGE|DEINE NÄCHSTE REISE|IL TUO PROSSIMO VIAGGIO|رحلتك القادمة|次のトリップ|PERJALANAN BERIKUTNYA|سفر بعدی شما|你的下一次行程|다음 여행
+Our latest films
+Nuestros últimos vídeos|Nossos vídeos mais recentes|Nos derniers films|Unsere neuesten Filme|I nostri ultimi video|أحدث أفلامنا|最新の動画|Film terbaru kami|جدیدترین فیلم‌های ما|我们的最新影片|최신 영상
+NEW FILM
+NUEVO VÍDEO|NOVO VÍDEO|NOUVEAU FILM|NEUER FILM|NUOVO VIDEO|فيلم جديد|新作動画|FILM BARU|فیلم جدید|新影片|새 영상
+FILMED STAY
+ESTANCIA GRABADA|ESTADIA FILMADA|SÉJOUR FILMÉ|GEFILMTER AUFENTHALT|SOGGIORNO FILMATO|إقامة مصوّرة|撮影した宿泊|MENGINAP DIFILMKAN|اقامت فیلم‌برداری‌شده|拍摄入住|촬영 숙박
+Previous trip
+Viaje anterior|Viagem anterior|Voyage précédent|Vorherige Reise|Viaggio precedente|الرحلة السابقة|前のトリップ|Perjalanan sebelumnya|سفر قبلی|上一个行程|이전 여행
+Next trip
+Siguiente viaje|Próxima viagem|Voyage suivant|Nächste Reise|Viaggio successivo|الرحلة التالية|次のトリップ|Perjalanan berikutnya|سفر بعدی|下一个行程|다음 여행
+{0}. {1}. {2} {3} percent
+{0}. {1}. {2} {3} por ciento|{0}. {1}. {2} {3} por cento|{0}. {1}. {2} {3} pour cent|{0}. {1}. {2} {3} Prozent|{0}. {1}. {2} {3} per cento|{0}. {1}. {2} {3} بالمئة|{0}。{1}。{2} {3}パーセント|{0}. {1}. {2} {3} persen|{0}. {1}. {2} {3} درصد|{0}。{1}。{2} 百分之{3}|{0}. {1}. {2} {3}퍼센트
+{0} to {1}
+{0} a {1}|{0} a {1}|{0} à {1}|{0} bis {1}|{0} a {1}|من {0} إلى {1}|{0}〜{1}|{0} sampai {1}|{0} تا {1}|{0} 至 {1}|{0}~{1}
+Demo flight: example times
+Vuelo de demostración: horarios de ejemplo|Voo demo: horários de exemplo|Vol démo : horaires d'exemple|Demo-Flug: Beispielzeiten|Volo demo: orari di esempio|رحلة تجريبية: أوقات مثال|デモフライト：時刻は例です|Penerbangan demo: contoh waktu|پرواز نمایشی: زمان‌های نمونه|演示航班：示例时间|데모 항공편: 예시 시간
+Fast boat
+Lancha rápida|Lancha rápida|Bateau rapide|Schnellboot|Motoscafo veloce|قارب سريع|高速船|Kapal cepat|قایق تندرو|快艇|쾌속선
+Grand Asia & Maldives · demo
+Gran Asia y Maldivas · demo|Grande Ásia e Maldivas · demo|Grande Asie et Maldives · démo|Großes Asien & Malediven · Demo|Grande Asia e Maldive · demo|آسيا الكبرى والمالديف · تجريبي|アジア＆モルディブ周遊 · デモ|Asia Raya & Maladewa · demo|آسیای بزرگ و مالدیو · نمایشی|亚洲与马尔代夫之旅 · 演示|아시아 & 몰디브 대여행 · 데모
+London → Bangkok
+Londres → Bangkok|Londres → Bangkok|Londres → Bangkok|London → Bangkok|Londra → Bangkok|لندن ← بانكوك|ロンドン → バンコク|London → Bangkok|لندن ← بانکوک|伦敦 → 曼谷|런던 → 방콕
+Lands 15:00 Bangkok · 09:00 UK
+Llega 15:00 Bangkok · 09:00 Reino Unido|Chega 15:00 Bangkok · 09:00 Reino Unido|Arrivée 15:00 Bangkok · 09:00 Royaume-Uni|Landung 15:00 Bangkok · 09:00 UK|Arrivo 15:00 Bangkok · 09:00 Regno Unito|الهبوط 15:00 بانكوك · 09:00 المملكة المتحدة|バンコク15:00着 · イギリス09:00|Tiba 15:00 Bangkok · 09:00 Inggris|فرود ۱۵:۰۰ بانکوک · ۰۹:۰۰ بریتانیا|曼谷 15:00 降落 · 英国 09:00|방콕 15:00 도착 · 영국 09:00
+London
+Londres|Londres|Londres|London|Londra|لندن|ロンドン|London|لندن|伦敦|런던
+09:00 at home
+09:00 en casa|09:00 em casa|09:00 chez vous|09:00 zu Hause|09:00 a casa|09:00 في بلدك|自宅は09:00|09:00 di rumah|۰۹:۰۰ به وقت خانه|家乡 09:00|집 09:00
+DEMO · TG917 London → Bangkok
+DEMO · TG917 Londres → Bangkok|DEMO · TG917 Londres → Bangkok|DÉMO · TG917 Londres → Bangkok|DEMO · TG917 London → Bangkok|DEMO · TG917 Londra → Bangkok|تجريبي · TG917 لندن ← بانكوك|デモ · TG917 ロンドン → バンコク|DEMO · TG917 London → Bangkok|نمایشی · TG917 لندن ← بانکوک|演示 · TG917 伦敦 → 曼谷|데모 · TG917 런던 → 방콕
+Lands 15:00 Bangkok · 09:00 UK. End the demo from Home.
+Llega 15:00 Bangkok · 09:00 Reino Unido. Termina la demo desde Inicio.|Chega 15:00 Bangkok · 09:00 Reino Unido. Encerre a demo no Início.|Arrivée 15:00 Bangkok · 09:00 Royaume-Uni. Arrêtez la démo depuis l'Accueil.|Landung 15:00 Bangkok · 09:00 UK. Beende die Demo auf Start.|Arrivo 15:00 Bangkok · 09:00 Regno Unito. Termina la demo da Home.|الهبوط 15:00 بانكوك · 09:00 المملكة المتحدة. أنهِ التجربة من الرئيسية.|バンコク15:00着 · イギリス09:00。デモはホームから終了できます。|Tiba 15:00 Bangkok · 09:00 Inggris. Akhiri demo dari Beranda.|فرود ۱۵:۰۰ بانکوک · ۰۹:۰۰ بریتانیا. نمایش را از صفحه خانه تمام کنید.|曼谷 15:00 降落 · 英国 09:00。可在首页结束演示。|방콕 15:00 도착 · 영국 09:00. 홈에서 데모를 끝낼 수 있습니다.
+Grand Asia & Maldives
+Gran Asia y Maldivas|Grande Ásia e Maldivas|Grande Asie et Maldives|Großes Asien & Malediven|Grande Asia e Maldive|آسيا الكبرى والمالديف|アジア＆モルディブ周遊|Asia Raya & Maladewa|آسیای بزرگ و مالدیو|亚洲与马尔代夫之旅|아시아 & 몰디브 대여행
+Bangkok, Thailand
+Bangkok, Tailandia|Bangkok, Tailândia|Bangkok, Thaïlande|Bangkok, Thailand|Bangkok, Thailandia|بانكوك، تايلاند|タイ・バンコク|Bangkok, Thailand|بانکوک، تایلند|泰国曼谷|태국 방콕
+All Data
+Todos los datos|Todos os dados|Toutes les données|Alle Daten|Tutti i dati|كل البيانات|すべてのデータ|Semua data|همه داده‌ها|全部数据|전체 데이터
+🏆 Top 50 (#1→50)
+🏆 Top 50 (n.º 1→50)|🏆 Top 50 (nº 1→50)|🏆 Top 50 (n° 1→50)|🏆 Top 50 (Nr. 1→50)|🏆 Top 50 (n. 1→50)|🏆 أفضل 50 (1←50)|🏆 トップ50（1→50位）|🏆 50 Teratas (#1→50)|🏆 ۵۰ برتر (۱→۵۰)|🏆 前 50 名（1→50）|🏆 톱 50 (1→50위)
+💯 Top 100 (#1→100)
+💯 Top 100 (n.º 1→100)|💯 Top 100 (nº 1→100)|💯 Top 100 (n° 1→100)|💯 Top 100 (Nr. 1→100)|💯 Top 100 (n. 1→100)|💯 أفضل 100 (1←100)|💯 トップ100（1→100位）|💯 100 Teratas (#1→100)|💯 ۱۰۰ برتر (۱→۱۰۰)|💯 前 100 名（1→100）|💯 톱 100 (1→100위)
+🗝️ MICHELIN (3→1)
+🗝️ MICHELIN (3→1)|🗝️ MICHELIN (3→1)|🗝️ MICHELIN (3→1)|🗝️ MICHELIN (3→1)|🗝️ MICHELIN (3→1)|🗝️ MICHELIN (3←1)|🗝️ MICHELIN（3→1）|🗝️ MICHELIN (3→1)|🗝️ MICHELIN (۳→۱)|🗝️ MICHELIN（3→1）|🗝️ MICHELIN (3→1)
+🗝️ 3 Keys
+🗝️ 3 Llaves|🗝️ 3 Chaves|🗝️ 3 Clés|🗝️ 3 Schlüssel|🗝️ 3 Chiavi|🗝️ 3 مفاتيح|🗝️ 3キー|🗝️ 3 Kunci|🗝️ ۳ کلید|🗝️ 三钥匙|🗝️ 3키
+🗝️ 2 Keys
+🗝️ 2 Llaves|🗝️ 2 Chaves|🗝️ 2 Clés|🗝️ 2 Schlüssel|🗝️ 2 Chiavi|🗝️ مفتاحان|🗝️ 2キー|🗝️ 2 Kunci|🗝️ ۲ کلید|🗝️ 二钥匙|🗝️ 2키
+🗝️ 1 Key
+🗝️ 1 Llave|🗝️ 1 Chave|🗝️ 1 Clé|🗝️ 1 Schlüssel|🗝️ 1 Chiave|🗝️ مفتاح واحد|🗝️ 1キー|🗝️ 1 Kunci|🗝️ ۱ کلید|🗝️ 一钥匙|🗝️ 1키
+⭐ Forbes
+⭐ Forbes|⭐ Forbes|⭐ Forbes|⭐ Forbes|⭐ Forbes|⭐ Forbes|⭐ Forbes|⭐ Forbes|⭐ Forbes|⭐ Forbes|⭐ Forbes
+Video Reviews
+Reseñas en vídeo|Análises em vídeo|Avis vidéo|Video-Reviews|Video recensioni|مراجعات فيديو|動画レビュー|Ulasan video|نقدهای ویدیویی|视频评测|영상 리뷰
+🥂 Adults-Only
+🥂 Solo adultos|🥂 Só para adultos|🥂 Réservé aux adultes|🥂 Nur für Erwachsene|🥂 Solo adulti|🥂 للبالغين فقط|🥂 大人専用|🥂 Khusus dewasa|🥂 فقط بزرگسالان|🥂 仅限成人|🥂 성인 전용
+👨‍👩‍👧 Family & Kids
+👨‍👩‍👧 Familia y niños|👨‍👩‍👧 Família e crianças|👨‍👩‍👧 Famille et enfants|👨‍👩‍👧 Familie & Kinder|👨‍👩‍👧 Famiglia e bambini|👨‍👩‍👧 العائلة والأطفال|👨‍👩‍👧 家族・子ども|👨‍👩‍👧 Keluarga & anak|👨‍👩‍👧 خانواده و کودکان|👨‍👩‍👧 家庭与儿童|👨‍👩‍👧 가족 & 아이
+✨ Preferred Perks
+✨ Ventajas preferentes|✨ Vantagens preferenciais|✨ Avantages privilégiés|✨ Bevorzugte Vorteile|✨ Vantaggi preferenziali|✨ مزايا مفضّلة|✨ 優待特典|✨ Keuntungan istimewa|✨ مزایای ویژه|✨ 优享礼遇|✨ 우대 혜택
+★ Points Brands
+★ Marcas de puntos|★ Marcas com pontos|★ Marques à points|★ Punkte-Marken|★ Marchi a punti|★ علامات النقاط|★ ポイント対象ブランド|★ Merek poin|★ برندهای امتیازی|★ 积分品牌|★ 포인트 브랜드
+Beach / Reef
+Playa / arrecife|Praia / recife|Plage / récif|Strand / Riff|Spiaggia / barriera|الشاطئ / الشعاب|ビーチ / リーフ|Pantai / terumbu|ساحل / صخره مرجانی|海滩 / 珊瑚礁|해변 / 산호초
+Every hotel, filmed on our own stays
+Cada hotel, grabado en nuestras propias estancias|Cada hotel, filmado nas nossas estadias|Chaque hôtel, filmé lors de nos propres séjours|Jedes Hotel, bei unseren eigenen Aufenthalten gefilmt|Ogni hotel, filmato durante i nostri soggiorni|كل فندق صوّرناه خلال إقاماتنا|すべてのホテルを私たち自身の宿泊で撮影|Setiap hotel, difilmkan saat kami menginap|هر هتل، فیلم‌برداری‌شده در اقامت‌های خود ما|每家酒店都由我们亲自入住拍摄|모든 호텔을 저희가 직접 묵으며 촬영
+full hotel reviews
+reseñas completas de hoteles|análises completas de hotéis|avis complets d'hôtels|vollständige Hotel-Reviews|recensioni complete di hotel|مراجعة كاملة للفنادق|本のホテル完全レビュー|ulasan hotel lengkap|نقد کامل هتل|篇完整酒店评测|개의 전체 호텔 리뷰
+Self-funded, honest, and scored.
+Autofinanciadas, honestas y puntuadas.|Autofinanciadas, honestas e com nota.|Autofinancés, honnêtes et notés.|Selbst finanziert, ehrlich und bewertet.|Autofinanziate, oneste e con punteggio.|بتمويل ذاتي، صادقة، ومقيّمة.|自費で、正直に、採点つき。|Didanai sendiri, jujur, dan dinilai.|با هزینه خودمان، صادقانه و امتیازدار.|自费、诚实、有评分。|자비로, 정직하게, 점수까지.
+Subscribe on YouTube
+Suscríbete en YouTube|Inscreva-se no YouTube|S'abonner sur YouTube|Auf YouTube abonnieren|Iscriviti su YouTube|اشترك على YouTube|YouTubeでチャンネル登録|Berlangganan di YouTube|در YouTube دنبال کنید|在 YouTube 订阅|YouTube 구독
+Search hotels, places or cameras…
+Busca hoteles, lugares o cámaras…|Busque hotéis, lugares ou câmeras…|Rechercher hôtels, lieux ou caméras…|Hotels, Orte oder Kameras suchen…|Cerca hotel, luoghi o videocamere…|ابحث عن فنادق أو أماكن أو كاميرات…|ホテル・場所・カメラを検索…|Cari hotel, tempat, atau kamera…|جست‌وجوی هتل، مکان یا دوربین…|搜索酒店、地点或相机…|호텔, 장소, 카메라 검색…
+Latest episode
+Último episodio|Último episódio|Dernier épisode|Neueste Folge|Ultimo episodio|أحدث حلقة|最新エピソード|Episode terbaru|جدیدترین قسمت|最新一集|최신 에피소드
+Open on YouTube
+Abrir en YouTube|Abrir no YouTube|Ouvrir sur YouTube|Auf YouTube öffnen|Apri su YouTube|افتح على YouTube|YouTubeで開く|Buka di YouTube|باز کردن در YouTube|在 YouTube 打开|YouTube에서 열기
+Shorts
+Shorts|Shorts|Shorts|Shorts|Shorts|المقاطع القصيرة|ショート|Shorts|ویدیوهای کوتاه|短视频|쇼츠
+A minute at each hotel.
+Un minuto en cada hotel.|Um minuto em cada hotel.|Une minute dans chaque hôtel.|Eine Minute in jedem Hotel.|Un minuto in ogni hotel.|دقيقة في كل فندق.|各ホテルを1分で。|Satu menit di setiap hotel.|یک دقیقه در هر هتل.|每家酒店一分钟。|호텔마다 1분.
+{0}{1}. Open hotel
+{0}{1}. Abrir hotel|{0}{1}. Abrir hotel|{0}{1}. Ouvrir l'hôtel|{0}{1}. Hotel öffnen|{0}{1}. Apri hotel|{0}{1}. افتح الفندق|{0}{1}。ホテルを開く|{0}{1}. Buka hotel|{0}{1}. باز کردن هتل|{0}{1}。打开酒店|{0}{1}. 호텔 열기
+, StayOdds {0} percent
+, StayOdds {0} por ciento|, StayOdds {0} por cento|, StayOdds {0} pour cent|, StayOdds {0} Prozent|, StayOdds {0} per cento|، StayOdds {0} بالمئة|、StayOdds {0}パーセント|, StayOdds {0} persen|، StayOdds {0} درصد|，StayOdds 百分之{0}|, StayOdds {0}퍼센트
+All episodes
+Todos los episodios|Todos os episódios|Tous les épisodes|Alle Folgen|Tutti gli episodi|كل الحلقات|すべてのエピソード|Semua episode|همه قسمت‌ها|全部剧集|전체 에피소드
+Trips
+Viajes|Viagens|Voyages|Reisen|Viaggi|الرحلات|トリップ|Perjalanan|سفرها|行程|여행
+Collections
+Colecciones|Coleções|Collections|Sammlungen|Raccolte|المجموعات|コレクション|Koleksi|مجموعه‌ها|合集|컬렉션
+{0} Breakdown
+Desglose de {0}|Detalhamento de {0}|Détail de {0}|Aufschlüsselung {0}|Dettaglio di {0}|تفاصيل {0}|{0}の詳細|Rincian {0}|جزئیات {0}|{0} 详情|{0} 상세
+This weekend
+Este fin de semana|Este fim de semana|Ce week-end|Dieses Wochenende|Questo weekend|عطلة نهاية هذا الأسبوع|今週末|Akhir pekan ini|این آخر هفته|本周末|이번 주말
+Next weekend
+El próximo fin de semana|Próximo fim de semana|Le week-end prochain|Nächstes Wochenende|Il prossimo weekend|عطلة نهاية الأسبوع القادم|来週末|Akhir pekan depan|آخر هفته بعد|下周末|다음 주말
+Christmas
+Navidad|Natal|Noël|Weihnachten|Natale|عيد الميلاد|クリスマス|Natal|کریسمس|圣诞节|크리스마스
+New Year
+Año Nuevo|Ano-Novo|Nouvel An|Neujahr|Capodanno|رأس السنة|年末年始|Tahun Baru|سال نو|新年|새해
+Valentine's
+San Valentín|Dia dos Namorados|Saint-Valentin|Valentinstag|San Valentino|عيد الحب|バレンタイン|Valentine|ولنتاین|情人节|밸런타인데이
+Easter
+Semana Santa|Páscoa|Pâques|Ostern|Pasqua|عيد الفصح|イースター|Paskah|عید پاک|复活节|부활절
+Summer week
+Semana de verano|Semana de verão|Semaine d'été|Sommerwoche|Settimana estiva|أسبوع صيفي|夏の1週間|Seminggu musim panas|هفته تابستانی|夏日一周|여름 일주일
+{0} – {1} · {2} night{3}
+{0} – {1} · {2} noche(s)|{0} – {1} · {2} noite(s)|{0} – {1} · {2} nuit(s)|{0} – {1} · {2} Nacht/Nächte|{0} – {1} · {2} notte/i|{0} – {1} · {2} ليلة|{0}〜{1} · {2}泊|{0} – {1} · {2} malam|{0} – {1} · {2} شب|{0} – {1} · {2} 晚|{0} – {1} · {2}박
+{0} {1} to {2}
+{0} del {1} al {2}|{0} de {1} a {2}|{0} du {1} au {2}|{0} {1} bis {2}|{0} dal {1} al {2}|{0} من {1} إلى {2}|{0} {1}〜{2}|{0} {1} sampai {2}|{0} {1} تا {2}|{0} {1} 至 {2}|{0} {1}~{2}
+Google Hotels
+Google Hoteles|Google Hotéis|Google Hôtels|Google Hotels|Google Hotel|فنادق Google|Googleホテル|Google Hotels|هتل‌های Google|Google 酒店|Google 호텔
+Seaplane
+Hidroavión|Hidroavião|Hydravion|Wasserflugzeug|Idrovolante|طائرة مائية|水上飛行機|Pesawat amfibi|هواپیمای آبی|水上飞机|수상비행기
+Boat
+Barco|Barco|Bateau|Boot|Barca|قارب|船|Kapal|قایق|船|배
+Train
+Tren|Trem|Train|Zug|Treno|قطار|列車|Kereta|قطار|火车|기차
+January
+enero|janeiro|janvier|Januar|gennaio|يناير|1月|Januari|ژانویه|1月|1월
+February
+febrero|fevereiro|février|Februar|febbraio|فبراير|2月|Februari|فوریه|2月|2월
+March
+marzo|março|mars|März|marzo|مارس|3月|Maret|مارس|3月|3월
+April
+abril|abril|avril|April|aprile|أبريل|4月|April|آوریل|4月|4월
+June
+junio|junho|juin|Juni|giugno|يونيو|6月|Juni|ژوئن|6月|6월
+July
+julio|julho|juillet|Juli|luglio|يوليو|7月|Juli|ژوئیه|7月|7월
+August
+agosto|agosto|août|August|agosto|أغسطس|8月|Agustus|اوت|8月|8월
+September
+septiembre|setembro|septembre|September|settembre|سبتمبر|9月|September|سپتامبر|9月|9월
+October
+octubre|outubro|octobre|Oktober|ottobre|أكتوبر|10月|Oktober|اکتبر|10月|10월
+November
+noviembre|novembro|novembre|November|novembre|نوفمبر|11月|November|نوامبر|11月|11월
+December
+diciembre|dezembro|décembre|Dezember|dicembre|ديسمبر|12月|Desember|دسامبر|12月|12월
+Hub
+Centro|Central|Hub|Hub|Hub|المركز|ハブ|Pusat|مرکز|中心|허브
+More from StayOdds
+Más de StayOdds|Mais do StayOdds|Plus de StayOdds|Mehr von StayOdds|Altro da StayOdds|المزيد من StayOdds|StayOddsのその他|Lainnya dari StayOdds|بیشتر از StayOdds|更多 StayOdds 内容|StayOdds 더 보기
+Our hotel films and travel shorts
+Nuestros vídeos de hoteles y shorts de viajes|Nossos vídeos de hotéis e shorts de viagem|Nos films d'hôtels et shorts de voyage|Unsere Hotelfilme und Reise-Shorts|I nostri video di hotel e short di viaggio|أفلامنا عن الفنادق ومقاطع السفر القصيرة|ホテル動画と旅のショート|Film hotel dan video pendek perjalanan kami|فیلم‌های هتل و ویدیوهای کوتاه سفر ما|我们的酒店影片与旅行短视频|호텔 영상과 여행 쇼츠
+Codes, points cards and our kit
+Códigos, tarjetas de puntos y nuestro equipo|Códigos, cartões de pontos e nosso equipamento|Codes, cartes à points et notre matériel|Codes, Punktekarten und unsere Ausrüstung|Codici, carte a punti e la nostra attrezzatura|رموز وبطاقات نقاط ومعداتنا|コード、ポイントカード、私たちの機材|Kode, kartu poin, dan perlengkapan kami|کدها، کارت‌های امتیازی و تجهیزات ما|优惠码、积分卡与我们的装备|코드, 포인트 카드, 저희 장비
+Where to stay for Christmas, Easter and more
+Dónde alojarte en Navidad, Semana Santa y más|Onde ficar no Natal, Páscoa e mais|Où séjourner à Noël, Pâques et plus|Wo du an Weihnachten, Ostern und mehr übernachtest|Dove soggiornare a Natale, Pasqua e non solo|أين تقيم في الميلاد والفصح وغيرهما|クリスマスやイースターなどの滞在先|Tempat menginap saat Natal, Paskah, dan lainnya|کجا برای کریسمس، عید پاک و بیشتر بمانید|圣诞、复活节等假期住哪里|크리스마스, 부활절 등 어디서 묵을지
+What guests love and complain about
+Lo que encanta y lo que molesta a los huéspedes|O que os hóspedes amam e reclamam|Ce que les clients adorent et ce dont ils se plaignent|Was Gäste lieben und bemängeln|Cosa amano e di cosa si lamentano gli ospiti|ما يحبه الضيوف وما يشتكون منه|ゲストが好む点と不満点|Yang disukai dan dikeluhkan tamu|آنچه مهمانان دوست دارند و از آن شکایت دارند|住客喜爱与吐槽的地方|투숙객이 좋아하고 불평하는 점
+Suggest a hotel
+Sugerir un hotel|Sugerir um hotel|Suggérer un hôtel|Hotel vorschlagen|Suggerisci un hotel|اقترح فندقًا|ホテルを提案|Sarankan hotel|پیشنهاد هتل|推荐酒店|호텔 제안
+Missing one? We'll add it with its score
+¿Falta alguno? Lo añadiremos con su puntuación|Falta algum? Vamos adicioná-lo com a nota|Il en manque un ? Nous l'ajouterons avec son score|Fehlt eins? Wir fügen es mit Score hinzu|Ne manca uno? Lo aggiungeremo con il suo punteggio|هل ينقص فندق؟ سنضيفه مع درجته|足りないホテルは？スコア付きで追加します|Ada yang belum ada? Kami tambahkan beserta skornya|هتلی جا افتاده؟ با امتیازش اضافه‌اش می‌کنیم|缺少某家？我们会连同评分一起添加|빠진 곳이 있나요? 점수와 함께 추가할게요
+Feedback
+Comentarios|Feedback|Avis|Feedback|Feedback|الملاحظات|フィードバック|Masukan|بازخورد|反馈|피드백
+Feature ideas or something not working
+Ideas de funciones o algo que no funciona|Ideias de recursos ou algo que não funciona|Idées de fonctionnalités ou un souci|Funktionsideen oder etwas klappt nicht|Idee per funzioni o qualcosa che non va|أفكار ميزات أو شيء لا يعمل|機能のアイデアや不具合|Ide fitur atau ada yang tidak berfungsi|ایده قابلیت یا چیزی که کار نمی‌کند|功能建议或遇到的问题|기능 아이디어나 문제점
+Guest reviews
+Reseñas de huéspedes|Avaliações de hóspedes|Avis clients|Gästebewertungen|Recensioni degli ospiti|مراجعات الضيوف|ゲストのレビュー|Ulasan tamu|نظر مهمانان|住客评价|투숙객 리뷰
+Critic
+Crítica|Crítica|Critique|Kritiker|Critica|ناقد|批評家|Kritikus|منتقد|评论家|평론가
+{0} review{1}.
+{0} reseña(s).|{0} avaliação(ões).|{0} avis.|{0} Bewertung(en).|{0} recensione/i.|{0} مراجعة.|レビュー{0}件。|{0} ulasan.|{0} نظر.|{0} 条评价。|리뷰 {0}개.
+by {0}
+de {0}|por {0}|par {0}|von {0}|di {0}|بواسطة {0}|{0}による|oleh {0}|از {0}|来自 {0}|{0} 제공
+Verified booking guests
+Huéspedes con reserva verificada|Hóspedes com reserva verificada|Clients à réservation vérifiée|Verifizierte Buchungsgäste|Ospiti con prenotazione verificata|ضيوف بحجز موثّق|予約確認済みゲスト|Tamu pemesanan terverifikasi|مهمانان با رزرو تأییدشده|已验证预订的住客|예약 인증 투숙객
+under 20 reviews
+menos de 20 reseñas|menos de 20 avaliações|moins de 20 avis|unter 20 Bewertungen|meno di 20 recensioni|أقل من 20 مراجعة|レビュー20件未満|di bawah 20 ulasan|کمتر از ۲۰ نظر|不足 20 条评价|리뷰 20개 미만
+Global Directory
+Directorio global|Diretório global|Annuaire mondial|Weltverzeichnis|Elenco globale|الدليل العالمي|グローバル一覧|Direktori global|فهرست جهانی|全球目录|글로벌 목록
+Lock Screen
+Pantalla de bloqueo|Tela bloqueada|Écran verrouillé|Sperrbildschirm|Schermata di blocco|شاشة القفل|ロック画面|Layar Kunci|صفحه قفل|锁屏|잠금 화면
+See how StayOdds works
+Mira cómo funciona StayOdds|Veja como o StayOdds funciona|Découvrez comment fonctionne StayOdds|So funktioniert StayOdds|Scopri come funziona StayOdds|اطّلع على طريقة عمل StayOdds|StayOddsの使い方を見る|Lihat cara kerja StayOdds|ببینید StayOdds چطور کار می‌کند|了解 StayOdds 如何运作|StayOdds 작동 방식 보기
+A demo trip with flights, and a demo flight on your
+Un viaje de demostración con vuelos, y un vuelo de demostración en tu|Uma viagem demo com voos, e um voo demo na sua|Un voyage démo avec des vols, et un vol démo sur votre|Eine Demo-Reise mit Flügen und ein Demo-Flug auf deinem|Un viaggio demo con voli e un volo demo sulla tua|رحلة تجريبية برحلات جوية، ورحلة تجريبية على|フライト付きのデモトリップと、次の場所にデモフライト：|Perjalanan demo dengan penerbangan, dan penerbangan demo di|یک سفر نمایشی با پرواز و یک پرواز نمایشی روی|带航班的演示行程，以及显示在以下位置的演示航班：|항공편이 있는 데모 여행과 다음 위치의 데모 항공편:
+Hide them any time and bring them back here.
+Ocúltalos cuando quieras y recupéralos aquí.|Oculte quando quiser e traga de volta aqui.|Masquez-les quand vous voulez et réaffichez-les ici.|Blende sie jederzeit aus und hol sie hier zurück.|Nascondili quando vuoi e ripristinali qui.|أخفها في أي وقت وأعدها من هنا.|いつでも非表示にでき、ここから戻せます。|Sembunyikan kapan saja dan tampilkan lagi di sini.|هر وقت خواستید پنهانشان کنید و از اینجا برگردانید.|可随时隐藏，并在此恢复。|언제든 숨기고 여기서 다시 표시할 수 있습니다.
+Demo flight
+Vuelo de demostración|Voo demo|Vol démo|Demo-Flug|Volo demo|رحلة جوية تجريبية|デモフライト|Penerbangan demo|پرواز نمایشی|演示航班|데모 항공편
+live now
+en directo|ao vivo agora|en direct|jetzt live|in corso|مباشر الآن|ライブ中|sedang berlangsung|اکنون زنده|正在进行|진행 중
+Stop
+Detener|Parar|Arrêter|Stopp|Ferma|إيقاف|停止|Hentikan|توقف|停止|중지
+Play
+Reproducir|Reproduzir|Lire|Abspielen|Riproduci|تشغيل|再生|Putar|پخش|播放|재생
+Cancelled
+Cancelado|Cancelado|Annulé|Annulliert|Cancellato|ملغاة|欠航|Dibatalkan|لغو شد|已取消|결항
+Diverted
+Desviado|Desviado|Dérouté|Umgeleitet|Dirottato|محوّلة|ダイバート|Dialihkan|تغییر مسیر داد|已备降|회항
+delayed {0} min
+retraso de {0} min|atrasado {0} min|retardé de {0} min|{0} Min. Verspätung|in ritardo di {0} min|متأخرة {0} د|{0}分遅れ|terlambat {0} mnt|{0} دقیقه تأخیر|延误 {0} 分钟|{0}분 지연
+on time
+a tiempo|no horário|à l'heure|pünktlich|in orario|في الموعد|定刻|tepat waktu|به‌موقع|准点|정시
+leaves {0}
+sale {0}|parte {0}|part {0}|startet {0}|parte {0}|تغادر {0}|{0}出発|berangkat {0}|حرکت {0}|{0} 出发|{0} 출발
+lands {0}
+llega {0}|chega {0}|arrive {0}|landet {0}|arriva {0}|تهبط {0}|{0}到着|tiba {0}|فرود {0}|{0} 降落|{0} 도착
+Gate {0}
+Puerta {0}|Portão {0}|Porte {0}|Gate {0}|Gate {0}|البوابة {0}|ゲート {0}|Gerbang {0}|گیت {0}|登机口 {0}|게이트 {0}
+Live: {0}{1}
+En directo: {0}{1}|Ao vivo: {0}{1}|En direct : {0}{1}|Live: {0}{1}|In tempo reale: {0}{1}|مباشر: {0}{1}|ライブ：{0}{1}|Langsung: {0}{1}|زنده: {0}{1}|实时：{0}{1}|실시간: {0}{1}
+when you book
+al reservar|na reserva|à la réservation|bei der Buchung|alla prenotazione|عند الحجز|予約時|saat memesan|هنگام رزرو|预订时|예약 시
+paid at the hotel
+pagado en el hotel|pago no hotel|payé à l'hôtel|im Hotel bezahlt|pagato in hotel|يُدفع في الفندق|ホテルで支払い|dibayar di hotel|پرداخت در هتل|到店支付|호텔에서 결제
+free cancellation
+cancelación gratuita|cancelamento grátis|annulation gratuite|kostenlose Stornierung|cancellazione gratuita|إلغاء مجاني|無料キャンセル|pembatalan gratis|لغو رایگان|免费取消|무료 취소
+Flexible (refundable) from
+Flexible (reembolsable) desde|Flexível (reembolsável) a partir de|Flexible (remboursable) dès|Flexibel (erstattbar) ab|Flessibile (rimborsabile) da|مرن (قابل للاسترداد) من|フレキシブル（返金可）〜|Fleksibel (bisa dikembalikan) mulai|انعطاف‌پذیر (قابل استرداد) از|灵活（可退款）起|유연(환불 가능) 최저
+With breakfast from
+Con desayuno desde|Com café da manhã a partir de|Avec petit-déjeuner dès|Mit Frühstück ab|Con colazione da|مع الإفطار من|朝食付き〜|Dengan sarapan mulai|با صبحانه از|含早餐起|조식 포함 최저
+Cheapest room found for
+Habitación más barata encontrada para|Quarto mais barato encontrado para|Chambre la moins chère trouvée pour|Günstigstes Zimmer gefunden für|Camera più economica trovata per|أرخص غرفة لـ|最安の客室：|Kamar termurah untuk|ارزان‌ترین اتاق برای|找到的最便宜房间：|최저가 객실:
+Includes taxes and fees we know of. Member rates, packages and room choice can change what you pay.
+Incluye los impuestos y tasas que conocemos. Tarifas de socio, paquetes y tipo de habitación pueden cambiar lo que pagas.|Inclui os impostos e taxas que conhecemos. Tarifas de membro, pacotes e escolha do quarto podem mudar o valor.|Inclut les taxes et frais connus. Tarifs membres, forfaits et choix de chambre peuvent changer le prix.|Enthält uns bekannte Steuern und Gebühren. Mitgliedspreise, Pakete und Zimmerwahl können den Preis ändern.|Include tasse e costi che conosciamo. Tariffe soci, pacchetti e scelta della camera possono cambiare il prezzo.|يشمل الضرائب والرسوم المعروفة لنا. قد تغيّر أسعار الأعضاء والباقات واختيار الغرفة ما تدفعه.|把握している税金と手数料を含みます。会員料金、パッケージ、客室の選択で支払額は変わることがあります。|Termasuk pajak dan biaya yang kami ketahui. Tarif anggota, paket, dan pilihan kamar bisa mengubah yang Anda bayar.|شامل مالیات و هزینه‌هایی که می‌دانیم. نرخ اعضا، بسته‌ها و انتخاب اتاق ممکن است مبلغ پرداختی را تغییر دهد.|包含我们已知的税费。会员价、套餐和房型选择可能影响实际价格。|저희가 아는 세금과 수수료를 포함합니다. 회원 요금, 패키지, 객실 선택에 따라 금액이 달라질 수 있습니다.
+{0} luxury hotels · Real guest odds
+{0} hoteles de lujo · Probabilidades reales de huéspedes|{0} hotéis de luxo · Notas reais de hóspedes|{0} hôtels de luxe · Vraies notes clients|{0} Luxushotels · Echte Gästechancen|{0} hotel di lusso · Probabilità reali degli ospiti|{0} فندقًا فاخرًا · احتمالات ضيوف حقيقية|{0}軒の高級ホテル · 実際のゲスト評価|{0} hotel mewah · Peluang tamu nyata|{0} هتل لوکس · امتیاز واقعی مهمانان|{0} 家豪华酒店 · 真实住客评分|럭셔리 호텔 {0}곳 · 실제 투숙객 확률
+Luxury hotels · Real guest odds
+Hoteles de lujo · Probabilidades reales de huéspedes|Hotéis de luxo · Notas reais de hóspedes|Hôtels de luxe · Vraies notes clients|Luxushotels · Echte Gästechancen|Hotel di lusso · Probabilità reali degli ospiti|فنادق فاخرة · احتمالات ضيوف حقيقية|高級ホテル · 実際のゲスト評価|Hotel mewah · Peluang tamu nyata|هتل‌های لوکس · امتیاز واقعی مهمانان|豪华酒店 · 真实住客评分|럭셔리 호텔 · 실제 투숙객 확률
+No paid rankings · Real guests vs the critics
+Sin rankings pagados · Huéspedes reales frente a la crítica|Sem rankings pagos · Hóspedes reais vs. crítica|Aucun classement payant · Vrais clients vs critiques|Keine gekauften Rankings · Echte Gäste vs. Kritiker|Nessuna classifica a pagamento · Ospiti reali contro la critica|لا تصنيفات مدفوعة · ضيوف حقيقيون مقابل النقاد|有料ランキングなし · 実際のゲスト対批評家|Tanpa peringkat berbayar · Tamu nyata vs kritikus|بدون رتبه‌بندی پولی · مهمانان واقعی در برابر منتقدان|没有付费排名 · 真实住客 vs 评论家|유료 순위 없음 · 실제 투숙객 vs 평론가
+Matching weather, dining & guest consensus
+Combinando clima, gastronomía y consenso de huéspedes|Cruzando clima, gastronomia e consenso dos hóspedes|Météo, restauration et consensus des clients|Wetter, Essen & Gästekonsens im Abgleich|Meteo, ristorazione e consenso degli ospiti|مطابقة الطقس والمطاعم وإجماع الضيوف|天気・食事・ゲスト評価を照合中|Mencocokkan cuaca, kuliner & konsensus tamu|تطبیق آب‌وهوا، غذا و اجماع مهمانان|匹配天气、餐饮与住客共识|날씨, 다이닝, 투숙객 평가를 맞추는 중
+Your Travel Sidekick.
+Tu compañero de viaje.|Seu parceiro de viagem.|Votre compagnon de voyage.|Dein Reisebegleiter.|Il tuo compagno di viaggio.|رفيقك في السفر.|あなたの旅の相棒。|Teman perjalanan Anda.|همراه سفر شما.|你的旅行好伙伴。|당신의 여행 파트너.
+on YouTube
+en YouTube|no YouTube|sur YouTube|auf YouTube|su YouTube|على YouTube|YouTubeで|di YouTube|در YouTube|在 YouTube|YouTube에서
+breakdown…
+desglose…|detalhamento…|détail…|Aufschlüsselung…|dettaglio…|التفاصيل…|詳細…|rincian…|جزئیات…|详情…|상세…
+Remove from shortlist
+Quitar de la lista|Remover da lista|Retirer de la liste|Von der Merkliste entfernen|Rimuovi dalla lista|إزالة من القائمة المختصرة|候補リストから削除|Hapus dari daftar pilihan|حذف از فهرست منتخب|从候选清单移除|후보 목록에서 삭제
+Compare with another hotel
+Comparar con otro hotel|Comparar com outro hotel|Comparer avec un autre hôtel|Mit einem anderen Hotel vergleichen|Confronta con un altro hotel|قارن بفندق آخر|他のホテルと比較|Bandingkan dengan hotel lain|مقایسه با هتل دیگر|与另一家酒店对比|다른 호텔과 비교
+Show on the map
+Ver en el mapa|Ver no mapa|Voir sur la carte|Auf der Karte zeigen|Mostra sulla mappa|اعرض على الخريطة|地図で表示|Tampilkan di peta|نمایش روی نقشه|在地图上显示|지도에서 보기
+Share this hotel
+Compartir este hotel|Compartilhar este hotel|Partager cet hôtel|Dieses Hotel teilen|Condividi questo hotel|شارك هذا الفندق|このホテルを共有|Bagikan hotel ini|اشتراک این هتل|分享这家酒店|이 호텔 공유
+{0} on {1}: {2}
+{0} en {1}: {2}|{0} no {1}: {2}|{0} sur {1} : {2}|{0} auf {1}: {2}|{0} su {1}: {2}|{0} على {1}: {2}|{1}の{0}：{2}|{0} di {1}: {2}|{0} در {1}: {2}|{1} 上的 {0}：{2}|{1}의 {0}: {2}
+Demo check-in is live
+La entrada de demostración está activa|O check-in demo está ativo|L'arrivée démo est en cours|Demo-Check-in läuft|Il check-in demo è attivo|تسجيل الوصول التجريبي يعمل الآن|デモのチェックインが進行中|Check-in demo sedang berlangsung|پذیرش نمایشی فعال است|演示入住正在进行|데모 체크인 진행 중
+Demo flight is live
+El vuelo de demostración está activo|O voo demo está ativo|Le vol démo est en cours|Demo-Flug läuft|Il volo demo è attivo|الرحلة التجريبية تعمل الآن|デモフライトが進行中|Penerbangan demo sedang berlangsung|پرواز نمایشی فعال است|演示航班正在进行|데모 항공편 진행 중
+See it on your {0}
+Míralo en tu {0}|Veja na sua {0}|Voyez-le sur votre {0}|Sieh es auf deinem {0}|Guardalo sulla tua {0}|شاهده على {0}|{0}で確認|Lihat di {0} Anda|آن را روی {0} ببینید|在你的{0}上查看|{0}에서 확인하세요
+End the demo check-in
+Terminar la entrada de demostración|Encerrar o check-in demo|Arrêter l'arrivée démo|Demo-Check-in beenden|Termina il check-in demo|إنهاء تسجيل الوصول التجريبي|デモのチェックインを終了|Akhiri check-in demo|پایان پذیرش نمایشی|结束演示入住|데모 체크인 종료
+End the demo flight
+Terminar el vuelo de demostración|Encerrar o voo demo|Arrêter le vol démo|Demo-Flug beenden|Termina il volo demo|إنهاء الرحلة التجريبية|デモフライトを終了|Akhiri penerbangan demo|پایان پرواز نمایشی|结束演示航班|데모 항공편 종료
+End
+Terminar|Encerrar|Arrêter|Beenden|Termina|إنهاء|終了|Akhiri|پایان|结束|종료
+Dismiss
+Cerrar|Fechar|Fermer|Schließen|Chiudi|إغلاق|閉じる|Tutup|بستن|关闭|닫기
+Compare Head-to-Head
+Comparar cara a cara|Comparar lado a lado|Comparer en face-à-face|Direkt vergleichen|Confronta testa a testa|مقارنة مباشرة|直接比較|Bandingkan langsung|مقایسه رودررو|正面对比|정면 비교
+Manage Trip Shortlists…
+Gestionar listas de viaje…|Gerenciar listas de viagem…|Gérer les listes de voyage…|Reise-Merklisten verwalten…|Gestisci le liste di viaggio…|إدارة قوائم الرحلات المختصرة…|トリップの候補リストを管理…|Kelola daftar pilihan perjalanan…|مدیریت فهرست‌های منتخب سفر…|管理行程候选清单…|여행 후보 목록 관리…
+Save to Trip Shortlist…
+Guardar en una lista de viaje…|Salvar numa lista de viagem…|Ajouter à une liste de voyage…|Zur Reise-Merkliste…|Salva in una lista di viaggio…|حفظ في قائمة رحلة مختصرة…|トリップの候補リストに保存…|Simpan ke daftar pilihan perjalanan…|ذخیره در فهرست منتخب سفر…|保存到行程候选清单…|여행 후보 목록에 저장…
+Watch Video Review
+Ver reseña en vídeo|Ver análise em vídeo|Voir l'avis vidéo|Video-Review ansehen|Guarda la video recensione|شاهد مراجعة الفيديو|動画レビューを見る|Tonton ulasan video|دیدن نقد ویدیویی|观看视频评测|영상 리뷰 보기
+Share StayOdds Link
+Compartir enlace de StayOdds|Compartilhar link do StayOdds|Partager le lien StayOdds|StayOdds-Link teilen|Condividi link StayOdds|مشاركة رابط StayOdds|StayOddsのリンクを共有|Bagikan tautan StayOdds|اشتراک پیوند StayOdds|分享 StayOdds 链接|StayOdds 링크 공유
+Couldn't open this trip
+No se pudo abrir este viaje|Não foi possível abrir esta viagem|Impossible d'ouvrir ce voyage|Diese Reise konnte nicht geöffnet werden|Impossibile aprire questo viaggio|تعذّر فتح هذه الرحلة|このトリップを開けませんでした|Tidak dapat membuka perjalanan ini|باز کردن این سفر ممکن نشد|无法打开此行程|이 여행을 열 수 없습니다
+Check your connection, or ask for the link to be sent again.
+Revisa tu conexión o pide que te vuelvan a enviar el enlace.|Verifique a conexão ou peça para reenviarem o link.|Vérifiez votre connexion ou demandez qu'on vous renvoie le lien.|Prüfe die Verbindung oder bitte darum, den Link erneut zu senden.|Controlla la connessione o chiedi di reinviare il link.|تحقق من الاتصال، أو اطلب إرسال الرابط مجددًا.|接続を確認するか、リンクを再送してもらってください。|Periksa koneksi, atau minta tautan dikirim ulang.|اتصال را بررسی کنید یا بخواهید پیوند دوباره فرستاده شود.|请检查网络，或请对方重新发送链接。|연결을 확인하거나 링크를 다시 보내 달라고 하세요.
+Go to my trips
+Ir a mis viajes|Ir para minhas viagens|Aller à mes voyages|Zu meinen Reisen|Vai ai miei viaggi|انتقل إلى رحلاتي|マイトリップへ|Ke perjalanan saya|رفتن به سفرهای من|前往我的行程|내 여행으로
+Adding
+Añadiendo|Adicionando|Ajout|Wird hinzugefügt|Aggiunta|جارٍ الإضافة|追加中|Menambahkan|در حال افزودن|正在添加|추가 중
+Adding the shared trip…
+Añadiendo el viaje compartido…|Adicionando a viagem compartilhada…|Ajout du voyage partagé…|Geteilte Reise wird hinzugefügt…|Aggiunta del viaggio condiviso…|جارٍ إضافة الرحلة المُشاركة…|共有されたトリップを追加中…|Menambahkan perjalanan yang dibagikan…|در حال افزودن سفر اشتراکی…|正在添加共享行程…|공유된 여행 추가 중…
+Screen
+Pantalla|Tela|Écran|Bildschirm|Schermata|الشاشة|画面|Layar|صفحه|屏幕|화면
+Import bookings
+Importar reservas|Importar reservas|Importer des réservations|Buchungen importieren|Importa prenotazioni|استيراد الحجوزات|予約を取り込む|Impor pemesanan|وارد کردن رزروها|导入预订|예약 가져오기
+Trips and more
+Viajes y más|Viagens e mais|Voyages et plus|Reisen und mehr|Viaggi e altro|الرحلات والمزيد|トリップなど|Perjalanan dan lainnya|سفرها و بیشتر|行程及更多|여행 외
+My trips · rename · new trip
+Mis viajes · renombrar · nuevo viaje|Minhas viagens · renomear · nova viagem|Mes voyages · renommer · nouveau voyage|Meine Reisen · umbenennen · neue Reise|I miei viaggi · rinomina · nuovo viaggio|رحلاتي · إعادة تسمية · رحلة جديدة|マイトリップ · 名前変更 · 新規|Perjalanan saya · ubah nama · baru|سفرهای من · تغییر نام · سفر جدید|我的行程 · 重命名 · 新建|내 여행 · 이름 변경 · 새 여행
+Plan together · sync devices
+Planear juntos · sincronizar dispositivos|Planejar juntos · sincronizar aparelhos|Planifier ensemble · synchroniser|Gemeinsam planen · Geräte synchronisieren|Pianifica insieme · sincronizza dispositivi|خطّطوا معًا · مزامنة الأجهزة|一緒に計画 · 端末を同期|Rencanakan bersama · sinkronkan perangkat|برنامه‌ریزی مشترک · همگام‌سازی دستگاه‌ها|一起规划 · 同步设备|함께 계획 · 기기 동기화
+Today
+Hoy|Hoje|Aujourd'hui|Heute|Oggi|اليوم|今日|Hari ini|امروز|今天|오늘
+Tomorrow
+Mañana|Amanhã|Demain|Morgen|Domani|غدًا|明日|Besok|فردا|明天|내일
+In
+En|Em|Dans|In|Tra|بعد|あと|Dalam|در|还有|남은 시간
+Trip Planner
+Planificador de viajes|Planejador de viagem|Créateur de voyage|Reiseplaner|Pianificatore di viaggio|مخطط الرحلات|トリッププランナー|Perencana perjalanan|برنامه‌ریز سفر|行程规划|여행 플래너
+TRIPS COMING UP
+PRÓXIMOS VIAJES|PRÓXIMAS VIAGENS|VOYAGES À VENIR|ANSTEHENDE REISEN|VIAGGI IN ARRIVO|رحلات قادمة|今後のトリップ|PERJALANAN MENDATANG|سفرهای پیش رو|即将出行|다가오는 여행
+no score
+sin puntuación|sem nota|pas de score|kein Score|nessun punteggio|بلا درجة|スコアなし|tanpa skor|بدون امتیاز|无评分|점수 없음
+OFFICIAL LUXURY DISTINCTIONS
+DISTINCIONES OFICIALES DE LUJO|DISTINÇÕES OFICIAIS DE LUXO|DISTINCTIONS OFFICIELLES DU LUXE|OFFIZIELLE LUXUS-AUSZEICHNUNGEN|RICONOSCIMENTI UFFICIALI DEL LUSSO|التميزات الرسمية للفخامة|公式ラグジュアリー評価|PENGHARGAAN MEWAH RESMI|نشان‌های رسمی لوکس|官方奢华荣誉|공식 럭셔리 등급
+Explore these hotels on 3D Globe →
+Explora estos hoteles en el globo 3D →|Explore estes hotéis no globo 3D →|Explorez ces hôtels sur le globe 3D →|Diese Hotels auf dem 3D-Globus entdecken →|Esplora questi hotel sul globo 3D →|استكشف هذه الفنادق على الكرة ثلاثية الأبعاد ←|これらのホテルを3D地球儀で見る →|Jelajahi hotel ini di globe 3D →|این هتل‌ها را روی کره سه‌بعدی ببینید ←|在 3D 地球上探索这些酒店 →|3D 지구본에서 이 호텔들 보기 →
+Lock Screen and Dynamic Island
+Pantalla de bloqueo y Dynamic Island|Tela bloqueada e Dynamic Island|Écran verrouillé et Dynamic Island|Sperrbildschirm und Dynamic Island|Schermata di blocco e Dynamic Island|شاشة القفل وDynamic Island|ロック画面とダイナミックアイランド|Layar Kunci dan Dynamic Island|صفحه قفل و Dynamic Island|锁屏和灵动岛|잠금 화면과 Dynamic Island
+Trip countdown on the
+Cuenta atrás del viaje en la|Contagem da viagem na|Compte à rebours du voyage sur|Reise-Countdown auf|Conto alla rovescia del viaggio su|العد التنازلي للرحلة على|トリップのカウントダウン：|Hitung mundur perjalanan di|شمارش معکوس سفر روی|行程倒计时显示在|여행 카운트다운:
+Starts by itself on flight and check-in days.
+Empieza sola los días de vuelo y de entrada.|Começa sozinha nos dias de voo e check-in.|Démarre tout seul les jours de vol et d'arrivée.|Startet an Flug- und Check-in-Tagen von selbst.|Parte da solo nei giorni di volo e check-in.|يبدأ تلقائيًا في أيام الرحلات الجوية وتسجيل الوصول.|フライト日とチェックイン日に自動で始まります。|Mulai sendiri pada hari penerbangan dan check-in.|در روزهای پرواز و پذیرش خودش شروع می‌شود.|在航班日和入住日自动开始。|항공편과 체크인 날에 자동으로 시작됩니다.
+Off. You can still start it from a trip or with Siri.
+Desactivado. Puedes iniciarla desde un viaje o con Siri.|Desativado. Você ainda pode iniciar por uma viagem ou com a Siri.|Désactivé. Vous pouvez toujours le lancer depuis un voyage ou avec Siri.|Aus. Du kannst ihn trotzdem aus einer Reise oder mit Siri starten.|Disattivato. Puoi comunque avviarlo da un viaggio o con Siri.|متوقف. لا يزال بإمكانك بدؤه من رحلة أو عبر Siri.|オフ。トリップやSiriから開始することもできます。|Nonaktif. Anda tetap bisa memulainya dari perjalanan atau dengan Siri.|خاموش. همچنان می‌توانید از یک سفر یا با Siri شروعش کنید.|已关闭。仍可从行程或通过 Siri 开启。|꺼짐. 여행이나 Siri로 직접 시작할 수 있습니다.
+Real ratings only, nothing made up
+Solo valoraciones reales, nada inventado|Só avaliações reais, nada inventado|Uniquement de vraies notes, rien d'inventé|Nur echte Bewertungen, nichts erfunden|Solo valutazioni reali, niente di inventato|تقييمات حقيقية فقط، لا شيء مختلق|実際の評価のみ、作り話なし|Hanya rating nyata, tanpa karangan|فقط امتیازهای واقعی، هیچ چیز ساختگی|只有真实评分，绝不编造|실제 평점만, 지어낸 것 없음
+· from £{0} a night
+· desde £{0} la noche|· a partir de £{0} por noite|· dès {0} £ la nuit|· ab {0} £ pro Nacht|· da {0} £ a notte|· من £{0} لليلة|· 1泊£{0}〜|· mulai £{0} per malam|· از £{0} برای هر شب|· 每晚 £{0} 起|· 1박 £{0}부터
+HEAD TO HEAD
+CARA A CARA|FRENTE A FRENTE|FACE-À-FACE|DIREKTVERGLEICH|TESTA A TESTA|مواجهة مباشرة|直接対決|ADU LANGSUNG|رودررو|正面对决|정면 대결
+TOP 3 COMPARED
+TOP 3 COMPARADOS|TOP 3 COMPARADOS|TOP 3 COMPARÉS|TOP 3 IM VERGLEICH|TOP 3 A CONFRONTO|مقارنة أفضل 3|トップ3比較|3 TERATAS DIBANDINGKAN|مقایسه ۳ برتر|前三对比|톱 3 비교
+A newer StayOdds is ready
+Hay una versión nueva de StayOdds|Uma nova versão do StayOdds está pronta|Une nouvelle version de StayOdds est prête|Eine neuere StayOdds-Version ist bereit|È pronta una nuova versione di StayOdds|إصدار أحدث من StayOdds جاهز|新しいStayOddsの準備ができました|StayOdds versi baru sudah siap|نسخه جدیدتر StayOdds آماده است|StayOdds 新版本已就绪|새 버전 StayOdds 준비 완료
+Restart StayOdds to use the new version
+Reinicia StayOdds para usar la nueva versión|Reinicie o StayOdds para usar a nova versão|Redémarrez StayOdds pour utiliser la nouvelle version|Starte StayOdds neu, um die neue Version zu nutzen|Riavvia StayOdds per usare la nuova versione|أعد تشغيل StayOdds لاستخدام الإصدار الجديد|新しいバージョンを使うにはStayOddsを再起動|Mulai ulang StayOdds untuk memakai versi baru|برای استفاده از نسخه جدید StayOdds را دوباره باز کنید|重启 StayOdds 以使用新版本|새 버전을 쓰려면 StayOdds를 다시 시작하세요
+Restart
+Reiniciar|Reiniciar|Redémarrer|Neu starten|Riavvia|إعادة التشغيل|再起動|Mulai ulang|راه‌اندازی دوباره|重启|다시 시작
+Later
+Más tarde|Depois|Plus tard|Später|Più tardi|لاحقًا|あとで|Nanti|بعداً|稍后|나중에
+2 MICHELIN Keys
+2 Llaves MICHELIN|2 Chaves MICHELIN|2 Clés MICHELIN|2 MICHELIN-Schlüssel|2 Chiavi MICHELIN|مفتاحا MICHELIN|MICHELIN 2キー|2 Kunci MICHELIN|۲ کلید MICHELIN|MICHELIN 二钥匙|MICHELIN 2키
+1 MICHELIN Key
+1 Llave MICHELIN|1 Chave MICHELIN|1 Clé MICHELIN|1 MICHELIN-Schlüssel|1 Chiave MICHELIN|مفتاح MICHELIN واحد|MICHELIN 1キー|1 Kunci MICHELIN|۱ کلید MICHELIN|MICHELIN 一钥匙|MICHELIN 1키
+World's 50 Best Top 100
+World's 50 Best Top 100|World's 50 Best Top 100|World's 50 Best Top 100|World's 50 Best Top 100|World's 50 Best Top 100|World's 50 Best أفضل 100|World's 50 Best トップ100|World's 50 Best 100 Teratas|World's 50 Best ۱۰۰ برتر|World's 50 Best 前 100|World's 50 Best 톱 100
+No major award
+Sin gran premio|Sem grande prêmio|Pas de grande distinction|Keine große Auszeichnung|Nessun premio importante|لا جائزة كبرى|主要アワードなし|Tanpa penghargaan besar|بدون جایزه مهم|无重大奖项|주요 수상 없음
+STAYODDS BRANDS DIRECTORY
+DIRECTORIO DE MARCAS STAYODDS|DIRETÓRIO DE MARCAS STAYODDS|ANNUAIRE DES MARQUES STAYODDS|STAYODDS-MARKENVERZEICHNIS|ELENCO MARCHI STAYODDS|دليل علامات STAYODDS|STAYODDSブランド一覧|DIREKTORI MEREK STAYODDS|فهرست برندهای STAYODDS|STAYODDS 品牌目录|STAYODDS 브랜드 목록
+global luxury brands ranked by portfolio size and real guest StayOdds.
+marcas de lujo globales ordenadas por tamaño de cartera y StayOdds real de huéspedes.|marcas de luxo globais por tamanho de portfólio e StayOdds real de hóspedes.|marques de luxe mondiales classées par taille de portefeuille et StayOdds réel des clients.|globale Luxusmarken nach Portfoliogröße und echtem Gäste-StayOdds.|marchi di lusso globali per dimensione del portfolio e StayOdds reale degli ospiti.|علامة فاخرة عالمية مرتبة حسب حجم المحفظة وStayOdds الحقيقي للضيوف.|のグローバル高級ブランドを、ホテル数と実際のゲストStayOddsで順位付け。|merek mewah global diurutkan menurut jumlah hotel dan StayOdds tamu nyata.|برند لوکس جهانی بر اساس تعداد هتل و StayOdds واقعی مهمانان.|个全球豪华品牌，按酒店数量和真实住客 StayOdds 排名。|개 글로벌 럭셔리 브랜드를 호텔 수와 실제 투숙객 StayOdds로 정렬.
+· {0}% median StayOdds
+· {0}% StayOdds mediano|· {0}% StayOdds mediano|· {0} % StayOdds médian|· {0} % StayOdds-Median|· {0}% StayOdds mediano|· وسيط StayOdds {0}%|· 中央値StayOdds {0}%|· median StayOdds {0}%|· میانه StayOdds {0}%|· StayOdds 中位数 {0}%|· StayOdds 중앙값 {0}%
+{0} is the same time as {1}
+{0} tiene la misma hora que {1}|{0} tem o mesmo horário que {1}|{0} est à la même heure que {1}|{0} hat dieselbe Zeit wie {1}|{0} ha la stessa ora di {1}|{0} بنفس توقيت {1}|{0}は{1}と同じ時刻|{0} sama waktunya dengan {1}|{0} هم‌زمان با {1} است|{0} 与 {1} 时间相同|{0}은(는) {1}와(과) 같은 시간
+{0} is {1} {2} {3}
+{0} va {1} {2} {3}|{0} está {1} {2} {3}|{0} a {1} {2} {3}|{0} ist {1} {2} {3}|{0} è {1} {2} {3}|{0} {1} {2} {3}|{0}は{3}より{1}{2}|{0} {1} {2} {3}|{0} {1} {2} {3}|{0} 比 {3} {2} {1}|{0}은(는) {3}보다 {1}{2}
+ahead of
+por delante de|à frente de|en avance sur|voraus|avanti rispetto a|متقدّمًا على|進んでいる|lebih cepat dari|جلوتر از|快于|빠름
+Price drop at {0}: {1}{2} down to {3}{4}
+Bajada de precio en {0}: de {1}{2} a {3}{4}|Queda de preço no {0}: de {1}{2} para {3}{4}|Baisse de prix à {0} : de {1}{2} à {3}{4}|Preis gesunken bei {0}: von {1}{2} auf {3}{4}|Calo di prezzo a {0}: da {1}{2} a {3}{4}|انخفاض السعر في {0}: من {1}{2} إلى {3}{4}|{0}が値下がり：{1}{2}→{3}{4}|Harga turun di {0}: {1}{2} jadi {3}{4}|کاهش قیمت در {0}: از {1}{2} به {3}{4}|{0} 降价：{1}{2} 降至 {3}{4}|{0} 가격 인하: {1}{2} → {3}{4}
+PRICE DROP · SAVE
+BAJADA DE PRECIO · AHORRA|QUEDA DE PREÇO · ECONOMIZE|BAISSE DE PRIX · ÉCONOMISEZ|PREISSENKUNG · SPARE|CALO DI PREZZO · RISPARMIA|انخفاض السعر · وفّر|値下がり · お得|HARGA TURUN · HEMAT|کاهش قیمت · صرفه‌جویی|降价 · 省|가격 인하 · 절약
+· all-in,
+· todo incluido,|· tudo incluído,|· tout compris,|· alles inklusive,|· tutto incluso,|· شامل الكل،|· 総額、|· semua termasuk,|· با همه هزینه‌ها،|· 含全部费用，|· 총액,
+We couldn't find that screen.
+No encontramos esa pantalla.|Não encontramos essa tela.|Écran introuvable.|Diesen Bildschirm gibt es nicht.|Schermata non trovata.|تعذّر العثور على هذه الشاشة.|その画面が見つかりませんでした。|Layar itu tidak ditemukan.|آن صفحه پیدا نشد.|找不到该页面。|화면을 찾을 수 없습니다.
+Return to
+Volver a|Voltar para|Retour à|Zurück zu|Torna a|العودة إلى|戻る：|Kembali ke|بازگشت به|返回|돌아가기:
+{0}. {1}, {2}% StayOdds
+{0}. {1}, {2}% StayOdds|{0}. {1}, {2}% StayOdds|{0}. {1}, {2} % StayOdds|{0}. {1}, {2} % StayOdds|{0}. {1}, {2}% StayOdds|{0}. {1}، {2}% StayOdds|{0}. {1}、{2}% StayOdds|{0}. {1}, {2}% StayOdds|{0}. {1}، {2}% StayOdds|{0}. {1}，{2}% StayOdds|{0}. {1}, {2}% StayOdds
+Ranked by StayOdds score: verified guests, published critics and our own filmed stays. A hotel is listed when its own description or location places it in this collection.
+Ordenado por puntuación StayOdds: huéspedes verificados, crítica publicada y nuestras estancias grabadas. Un hotel aparece cuando su propia descripción o ubicación lo sitúa en esta colección.|Ordenado pela nota StayOdds: hóspedes verificados, crítica publicada e nossas estadias filmadas. Um hotel entra quando sua própria descrição ou localização o coloca nesta coleção.|Classé par score StayOdds : clients vérifiés, critiques publiées et nos séjours filmés. Un hôtel figure ici quand sa propre description ou son emplacement le place dans cette collection.|Nach StayOdds-Score sortiert: verifizierte Gäste, veröffentlichte Kritiken und unsere gefilmten Aufenthalte. Ein Hotel erscheint, wenn seine eigene Beschreibung oder Lage es in diese Sammlung einordnet.|Ordinati per punteggio StayOdds: ospiti verificati, critica pubblicata e i nostri soggiorni filmati. Un hotel compare quando la sua descrizione o posizione lo colloca in questa raccolta.|مرتبة حسب درجة StayOdds: ضيوف موثّقون ونقاد منشورون وإقاماتنا المصوّرة. يُدرج الفندق عندما يضعه وصفه أو موقعه ضمن هذه المجموعة.|StayOddsスコア順（確認済みゲスト、公表された批評、私たちの撮影宿泊）。ホテル自身の説明や所在地がこのコレクションに当てはまる場合に掲載しています。|Diurutkan menurut skor StayOdds: tamu terverifikasi, kritikus terbitan, dan menginap kami yang difilmkan. Hotel tercantum bila deskripsi atau lokasinya sendiri menempatkannya di koleksi ini.|مرتب‌شده بر اساس امتیاز StayOdds: مهمانان تأییدشده، منتقدان منتشرشده و اقامت‌های فیلم‌برداری‌شده ما. هتلی فهرست می‌شود که توضیح یا موقعیت خودش آن را در این مجموعه قرار دهد.|按 StayOdds 评分排序：已验证住客、已发布评论和我们拍摄的入住。酒店自身的介绍或位置符合本合集时才会入选。|StayOdds 점수순: 인증 투숙객, 공개된 평론, 저희 촬영 숙박. 호텔 자체 설명이나 위치가 이 컬렉션에 해당할 때 포함됩니다.
+Couldn't link this device
+No se pudo vincular este dispositivo|Não foi possível vincular este aparelho|Impossible d'associer cet appareil|Dieses Gerät konnte nicht verknüpft werden|Impossibile collegare questo dispositivo|تعذّر ربط هذا الجهاز|この端末をリンクできませんでした|Tidak dapat menautkan perangkat ini|اتصال این دستگاه ممکن نشد|无法关联此设备|이 기기를 연결할 수 없습니다
+Linking your devices…
+Vinculando tus dispositivos…|Vinculando seus aparelhos…|Association de vos appareils…|Deine Geräte werden verknüpft…|Collegamento dei dispositivi…|جارٍ ربط أجهزتك…|端末をリンク中…|Menautkan perangkat Anda…|در حال اتصال دستگاه‌ها…|正在关联你的设备…|기기 연결 중…
+{0} {1} percent
+{0} {1} por ciento|{0} {1} por cento|{0} {1} pour cent|{0} {1} Prozent|{0} {1} per cento|{0} {1} بالمئة|{0} {1}パーセント|{0} {1} persen|{0} {1} درصد|{0} 百分之{1}|{0} {1}퍼센트
+No score yet
+Aún sin puntuación|Ainda sem nota|Pas encore de score|Noch kein Score|Ancora nessun punteggio|لا درجة بعد|スコアはまだありません|Belum ada skor|هنوز امتیازی نیست|暂无评分|아직 점수 없음
+{0} stays
+{0} estancias|{0} estadias|{0} séjours|{0} Unterkünfte|{0} soggiorni|{0} إقامات|{0}件のステイ|{0} penginapan|{0} اقامت|{0} 处住宿|숙소 {0}곳
+Tap to zoom in & view StayOdds % scores
+Toca para acercar y ver las puntuaciones StayOdds %|Toque para aproximar e ver as notas StayOdds %|Touchez pour zoomer et voir les scores StayOdds %|Tippe zum Zoomen und für StayOdds-%-Scores|Tocca per ingrandire e vedere i punteggi StayOdds %|اضغط للتكبير ورؤية درجات StayOdds %|タップで拡大してStayOdds %スコアを表示|Ketuk untuk memperbesar & melihat skor StayOdds %|برای بزرگ‌نمایی و دیدن امتیازهای StayOdds % بزنید|点按放大并查看 StayOdds % 评分|눌러서 확대하고 StayOdds % 점수 보기
+HOTELS IN THIS VIDEO
+HOTELES DE ESTE VÍDEO|HOTÉIS NESTE VÍDEO|HÔTELS DANS CETTE VIDÉO|HOTELS IN DIESEM VIDEO|HOTEL IN QUESTO VIDEO|الفنادق في هذا الفيديو|この動画のホテル|HOTEL DI VIDEO INI|هتل‌های این ویدیو|本视频中的酒店|이 영상의 호텔
+HOTEL IN THIS VIDEO
+HOTEL DE ESTE VÍDEO|HOTEL NESTE VÍDEO|HÔTEL DANS CETTE VIDÉO|HOTEL IN DIESEM VIDEO|HOTEL IN QUESTO VIDEO|الفندق في هذا الفيديو|この動画のホテル|HOTEL DI VIDEO INI|هتل این ویدیو|本视频中的酒店|이 영상의 호텔
+YouTube video
+Vídeo de YouTube|Vídeo do YouTube|Vidéo YouTube|YouTube-Video|Video YouTube|فيديو YouTube|YouTube動画|Video YouTube|ویدیوی YouTube|YouTube 视频|YouTube 영상
+Price drop: {0}
+Bajada de precio: {0}|Queda de preço: {0}|Baisse de prix : {0}|Preissenkung: {0}|Calo di prezzo: {0}|انخفاض السعر: {0}|値下がり：{0}|Harga turun: {0}|کاهش قیمت: {0}|降价：{0}|가격 인하: {0}
+{0}{1} → {2}{3} for your dates.
+{0}{1} → {2}{3} para tus fechas.|{0}{1} → {2}{3} para suas datas.|{0}{1} → {2}{3} pour vos dates.|{0}{1} → {2}{3} für deine Daten.|{0}{1} → {2}{3} per le tue date.|{0}{1} ← {2}{3} لتواريخك.|あなたの日程で{0}{1} → {2}{3}。|{0}{1} → {2}{3} untuk tanggal Anda.|{0}{1} ← {2}{3} برای تاریخ‌های شما.|你所选日期：{0}{1} → {2}{3}。|선택한 날짜 기준 {0}{1} → {2}{3}.
+Unable to load StayOdds right now.
+No se puede cargar StayOdds ahora.|Não foi possível carregar o StayOdds agora.|Impossible de charger StayOdds pour le moment.|StayOdds kann gerade nicht geladen werden.|Impossibile caricare StayOdds ora.|تعذّر تحميل StayOdds الآن.|現在StayOddsを読み込めません。|Tidak dapat memuat StayOdds sekarang.|اکنون بارگذاری StayOdds ممکن نیست.|暂时无法加载 StayOdds。|지금은 StayOdds를 불러올 수 없습니다.
+Aircraft {0}
+Avión {0}|Aeronave {0}|Avion {0}|Flugzeug {0}|Aereo {0}|الطائرة {0}|機材 {0}|Pesawat {0}|هواپیما {0}|机型 {0}|기종 {0}
+Airline {0}
+Aerolínea {0}|Companhia {0}|Compagnie {0}|Airline {0}|Compagnia {0}|شركة الطيران {0}|航空会社 {0}|Maskapai {0}|شرکت هواپیمایی {0}|航空公司 {0}|항공사 {0}
+Open hotel breakdown
+Abrir desglose del hotel|Abrir detalhamento do hotel|Ouvrir le détail de l'hôtel|Hotelaufschlüsselung öffnen|Apri dettaglio hotel|افتح تفاصيل الفندق|ホテルの詳細を開く|Buka rincian hotel|باز کردن جزئیات هتل|打开酒店详情|호텔 상세 열기
+Got it
+Entendido|Entendi|Compris|Verstanden|Ho capito|حسنًا|了解|Mengerti|فهمیدم|知道了|알겠어요
+Delete
+Eliminar|Excluir|Supprimer|Löschen|Elimina|حذف|削除|Hapus|حذف|删除|삭제
+Map of hotels. Tap a dot to see the hotel.
+Mapa de hoteles. Toca un punto para ver el hotel.|Mapa de hotéis. Toque num ponto para ver o hotel.|Carte des hôtels. Touchez un point pour voir l'hôtel.|Hotelkarte. Tippe auf einen Punkt, um das Hotel zu sehen.|Mappa degli hotel. Tocca un punto per vedere l'hotel.|خريطة الفنادق. اضغط على نقطة لرؤية الفندق.|ホテルの地図。点をタップするとホテルを表示。|Peta hotel. Ketuk titik untuk melihat hotel.|نقشه هتل‌ها. برای دیدن هتل روی یک نقطه بزنید.|酒店地图。点按圆点查看酒店。|호텔 지도. 점을 누르면 호텔을 볼 수 있습니다.
+Play video
+Reproducir vídeo|Reproduzir vídeo|Lire la vidéo|Video abspielen|Riproduci video|تشغيل الفيديو|動画を再生|Putar video|پخش ویدیو|播放视频|영상 재생

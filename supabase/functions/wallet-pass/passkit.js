@@ -1,0 +1,713 @@
+/**
+ * StayOdds "stay pass" for Apple Wallet: builds pass.json, the pictures, manifest.json and the PKCS#7 signature,
+ * and zips them into a .pkpass. Plain JavaScript with its libraries passed in (node-forge, fflate, jpeg-js), so the
+ * Edge Function (Deno) and the Node self-test run exactly this file.
+ *
+ * The signing key only ever lives in the function's secrets (WALLET_PASS_P12, WALLET_PASS_P12_PASSWORD); the app
+ * never sees it.
+ */
+import { createImaging } from './imaging.js';
+import { ASSETS } from './assets.js';
+
+export const DEFAULTS = {
+  passTypeIdentifier: 'pass.com.stayodds.app.stay',
+  teamIdentifier: '28FL3NRRMJ',
+  appStoreId: 6839838086,
+};
+
+const THEMES = {
+  // the app's soft peach (#FFEFE4) with its deep StayOdds orange labels (#C2410C) and near-black values (#1B1A17).
+  // Wallet passes have one fixed background colour and don't follow Dark Mode, so this is the look everywhere.
+  peach: { backgroundColor: 'rgb(255, 239, 228)', foregroundColor: 'rgb(27, 26, 23)', labelColor: 'rgb(194, 65, 12)', ink: [27, 26, 23], wash: [255, 239, 228] },
+  // the hotel's dark look: near-black with StayOdds coral labels, over the hotel photo
+  dark: { backgroundColor: 'rgb(22, 20, 19)', foregroundColor: 'rgb(255, 255, 255)', labelColor: 'rgb(236, 122, 89)', ink: [255, 255, 255], wash: null },
+  // StayOdds coral (#E8501A)
+  coral: { backgroundColor: 'rgb(232, 80, 26)', foregroundColor: 'rgb(255, 255, 255)', labelColor: 'rgb(255, 221, 205)', ink: [255, 255, 255], wash: null },
+};
+
+// Apple's sizes in points (event ticket): strip 375 x 98 (375 x 123 is for the other pass styles, 375 x 144 for
+// coupons and store cards), logo up to 160 x 50
+const STRIP = { w: 375, h: 98 };
+const LOGO = { w: 150, h: 40 };
+
+const b64ToU8 = (b64) => {
+  const s = atob(b64);
+  const u = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+  return u;
+};
+
+function u8ToBinary(u8) {
+  let s = '';
+  for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return s;
+}
+function binaryToU8(s) {
+  const u = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 0xff;
+  return u;
+}
+
+// ---------------- input ----------------
+
+const clean = (v, max) =>
+  typeof v === 'string'
+    ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max)
+    : '';
+const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
+const isClock = (s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+
+function validZone(tz) {
+  if (!tz || typeof tz !== 'string' || tz.length > 64) return false;
+  try {
+    new Intl.DateTimeFormat('en-GB', { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * What the app sends (JSON). Returns { ok: true, stay } or { ok: false, error }.
+ * {
+ *   hotelId, hotelName, location, country, lat, lng, timeZone (IANA, the hotel's),
+ *   checkIn 'YYYY-MM-DD', checkOut 'YYYY-MM-DD', checkInTime '15:00', checkOutTime '12:00',
+ *   stayOdds 0-100, tripName, bookingRef,
+ *   from the traveller's imported confirmation, only when it had them: roomType, guests, price, bookedVia,
+ *   hotelPhone, hotelAddress; localAddress (the street in the local language, for a taxi),
+ *   photoUrl (https) and photoUrls (https, tried in order), logoPng (base64 PNG) or logoPath
+ *   ('/assets/brand-logos/<slug>.png' on stayodds.com), theme 'peach' (default) | 'dark' | 'coral' (optional)
+ * }
+ */
+export function normaliseInput(body) {
+  if (!body || typeof body !== 'object') return { ok: false, error: 'Send the stay as JSON.' };
+  const hotelName = clean(body.hotelName, 80);
+  const checkIn = clean(body.checkIn, 10);
+  const checkOut = clean(body.checkOut, 10);
+  if (!hotelName) return { ok: false, error: 'hotelName is missing.' };
+  if (!isDate(checkIn) || !isDate(checkOut)) return { ok: false, error: 'checkIn and checkOut must be YYYY-MM-DD.' };
+  const nights = Math.round((Date.parse(`${checkOut}T00:00:00Z`) - Date.parse(`${checkIn}T00:00:00Z`)) / 86400000);
+  if (nights < 1 || nights > 60) return { ok: false, error: 'checkOut must be 1 to 60 nights after checkIn.' };
+  const lat = Number(body.lat);
+  const lng = Number(body.lng);
+  const hasGeo = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
+  const odds = Number(body.stayOdds);
+  const photoUrl = clean(body.photoUrl, 600);
+  const https = (u) => /^https:\/\/[^\s]+$/i.test(u);
+  const photoUrls = [photoUrl, ...(Array.isArray(body.photoUrls) ? body.photoUrls.slice(0, 4).map((u) => clean(u, 600)) : [])]
+    .filter((u, i, a) => u && https(u) && a.indexOf(u) === i)
+    .slice(0, 3);
+  const phone = clean(body.hotelPhone, 30);
+  const LOGO_PATH = /^\/assets\/(brand-logos|hotel-logos|hotel-logos-hd)\/[a-z0-9-]+\.png$/;
+  const logoPaths = [clean(body.logoPath, 120), ...(Array.isArray(body.logoPaths) ? body.logoPaths.slice(0, 4).map((u) => clean(u, 120)) : [])]
+    .filter((u, i, a) => u && LOGO_PATH.test(u) && a.indexOf(u) === i)
+    .slice(0, 3);
+  const pts = Number(body.pointsEstimate);
+  const site = clean(body.programmeSite, 80);
+  const logoPath = clean(body.logoPath, 120);
+  const logoPng = typeof body.logoPng === 'string' && body.logoPng.length < 400_000 ? body.logoPng.replace(/^data:image\/png;base64,/, '').replace(/\s+/g, '') : '';
+  return {
+    ok: true,
+    stay: {
+      hotelId: clean(body.hotelId, 120).replace(/[^A-Za-z0-9_~.-]/g, ''),
+      hotelName,
+      location: clean(body.location, 80),
+      country: clean(body.country, 60),
+      lat: hasGeo ? lat : null,
+      lng: hasGeo ? lng : null,
+      timeZone: validZone(body.timeZone) ? body.timeZone : 'UTC',
+      checkIn,
+      checkOut,
+      checkInTime: isClock(body.checkInTime) ? body.checkInTime : '15:00',
+      checkOutTime: isClock(body.checkOutTime) ? body.checkOutTime : '12:00',
+      nights,
+      stayOdds: Number.isFinite(odds) && odds >= 0 && odds <= 100 ? Math.round(odds) : null,
+      tripName: clean(body.tripName, 60),
+      bookingRef: clean(body.bookingRef, 40),
+      roomType: clean(body.roomType, 80),
+      guests: clean(body.guests, 40),
+      price: clean(body.price, 30),
+      bookedVia: clean(body.bookedVia, 50),
+      hotelPhone: /^\+?[\d\s().-]{7,30}$/.test(phone) && phone.replace(/\D/g, '').length >= 7 ? phone : '',
+      hotelAddress: clean(body.hotelAddress, 200),
+      localAddress: clean(body.localAddress, 200),
+      // the traveller's own status in the hotel's programme (informational: added by them, not issued by the hotel)
+      programme: clean(body.programme, 40),
+      programmeShort: clean(body.programmeShort, 20).toUpperCase(),
+      programmeSite: /^https:\/\/[a-z0-9.-]+\/$/i.test(site) ? site : '',
+      loyaltyTier: clean(body.loyaltyTier, 40),
+      loyaltyTierShort: clean(body.loyaltyTierShort || body.loyaltyTier, 16),
+      loyaltyNumber: clean(body.loyaltyNumber, 30),
+      pointsEstimate: Number.isFinite(pts) && pts > 0 && pts < 10_000_000 ? Math.round(pts) : null,
+      pointsName: clean(body.pointsName, 40),
+      photoUrl: https(photoUrl) ? photoUrl : '',
+      photoUrls,
+      logoPath: logoPaths[0] || '',
+      logoPaths,
+      logoPng,
+      theme: body.theme === 'coral' || body.theme === 'dark' || body.theme === 'peach' ? body.theme : null,
+    },
+  };
+}
+
+// ---------------- dates ----------------
+
+function zoneOffsetMinutes(timeZone, atMs) {
+  const f = new Intl.DateTimeFormat('en-GB', {
+    timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+  });
+  const p = Object.fromEntries(f.formatToParts(new Date(atMs)).map((x) => [x.type, x.value]));
+  const asUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second);
+  return Math.round((asUtc - atMs) / 60000);
+}
+
+/** '2027-03-10', '15:00', 'Asia/Makassar' -> '2027-03-10T15:00:00+08:00' (W3C, the hotel's own clock) */
+export function hotelTime(dateIso, hhmm, timeZone) {
+  const [y, m, d] = dateIso.split('-').map(Number);
+  const [h, mi] = hhmm.split(':').map(Number);
+  const guess = Date.UTC(y, m - 1, d, h, mi);
+  let off = zoneOffsetMinutes(timeZone, guess);
+  off = zoneOffsetMinutes(timeZone, guess - off * 60000);
+  const sign = off < 0 ? '-' : '+';
+  const a = Math.abs(off);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${dateIso}T${hhmm}:00${sign}${pad(Math.floor(a / 60))}:${pad(a % 60)}`;
+}
+
+// ---------------- pass.json ----------------
+
+/** "marriott.com" from "https://www.marriott.com/" */
+const siteName = (url) => String(url || '').replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, '');
+
+/** an address with a street: a house number, or a street word in a few languages */
+export function hasStreet(a) {
+  if (!a) return false;
+  return /\d/.test(a) || /\b(street|st\.|road|rd\.?|avenue|ave\.?|boulevard|blvd|lane|drive|way|place|square|jalan|jl\.?|rue|via|calle|avenida|strasse|straße|platz|chome|soi|thanon)\b/i.test(a);
+}
+
+export function passJson(stay, opts) {
+  const { ink: _ink, wash: _wash, ...theme } = THEMES[opts.theme] || THEMES.peach;
+  const checkInAt = hotelTime(stay.checkIn, stay.checkInTime, stay.timeZone);
+  const checkOutAt = hotelTime(stay.checkOut, stay.checkOutTime, stay.timeZone);
+  const place = [stay.location, stay.country].filter(Boolean).join(', ');
+  // the front shows the day only (three or four fields share one row under the photo); the back has the times
+  const dayField = (key, label, value, align) => ({
+    key, label, value, dateStyle: 'PKDateStyleMedium', timeStyle: 'PKDateStyleNone', ignoresTimeZone: true, ...(align ? { textAlignment: align } : {}),
+  });
+  // the nights are in the row under the photo, so without a StayOdds score the header carries nothing twice
+  const header = stay.stayOdds != null ? [{ key: 'odds', label: 'STAYODDS', value: `${stay.stayOdds}%`, textAlignment: 'PKTextAlignmentRight' }] : [];
+  // the traveller's status in the hotel's programme, next to the score (e.g. BONVOY Titanium)
+  if (stay.programme && stay.loyaltyTierShort) {
+    header.unshift({ key: 'status', label: stay.programmeShort || stay.programme.toUpperCase(), value: stay.loyaltyTierShort, textAlignment: 'PKTextAlignmentRight' });
+  }
+  const pageUrl = stay.hotelId ? `https://stayodds.com/stayodds/${encodeURIComponent(stay.hotelId)}/` : 'https://stayodds.com/';
+  const mapsUrl = stay.lat != null
+    ? `https://maps.apple.com/?q=${encodeURIComponent(stay.hotelName)}&ll=${stay.lat},${stay.lng}`
+    : `https://maps.apple.com/?q=${encodeURIComponent([stay.hotelName, stay.hotelAddress || place].filter(Boolean).join(', '))}`;
+
+  // front: one row under the photo (Wallet puts secondary and auxiliary fields in a single row of up to four when
+  // there is a strip image); without a photo the auxiliary fields get a row of their own
+  const secondary = [
+    dayField('checkIn', 'CHECK-IN', checkInAt),
+    dayField('checkOut', 'CHECK-OUT', checkOutAt),
+    { key: 'nights', label: 'NIGHTS', value: stay.nights },
+  ];
+  const auxiliary = [];
+  if (opts.hasStrip) {
+    if (stay.guests) auxiliary.push({ key: 'guests', label: 'GUESTS', value: stay.guests });
+    // a free place in the row: the points estimate (QA: use the space)
+    if (!stay.guests && stay.pointsEstimate) auxiliary.push({ key: 'pointsFront', label: 'POINTS', value: `~${stay.pointsEstimate.toLocaleString('en-GB')}` });
+  } else {
+    if (stay.roomType) auxiliary.push({ key: 'room', label: 'ROOM', value: stay.roomType });
+    if (stay.guests) auxiliary.push({ key: 'guests', label: 'GUESTS', value: stay.guests });
+    if (!auxiliary.length && stay.tripName) auxiliary.push({ key: 'trip', label: 'TRIP', value: stay.tripName });
+  }
+
+  // the last field of each row sits against the right edge, like a ticket
+  const rows = opts.hasStrip ? [[...secondary, ...auxiliary]] : [secondary, auxiliary];
+  for (const row of rows) if (row.length > 1) row[row.length - 1].textAlignment = 'PKTextAlignmentRight';
+
+  // back: the booking first (only what the confirmation said), then the stay, then the hotel
+  const back = [];
+  if (stay.bookingRef) back.push({ key: 'ref', label: 'CONFIRMATION NUMBER', value: stay.bookingRef });
+  if (stay.roomType) back.push({ key: 'roomBack', label: 'ROOM', value: stay.roomType });
+  if (stay.guests) back.push({ key: 'guestsBack', label: 'GUESTS', value: stay.guests });
+  if (stay.price) back.push({ key: 'price', label: 'TOTAL', value: stay.price });
+  if (stay.bookedVia) back.push({ key: 'via', label: 'BOOKED VIA', value: stay.bookedVia });
+  if (stay.programme && (stay.loyaltyTier || stay.loyaltyNumber)) {
+    back.push({
+      key: 'loyalty',
+      label: stay.programme.toUpperCase(),
+      value: [stay.loyaltyTier, stay.loyaltyNumber ? `Member number ${stay.loyaltyNumber}` : '', 'Added by you in StayOdds, for your own reference. Show your programme card or app at check-in.']
+        .filter(Boolean)
+        .join('\n'),
+    });
+  }
+  if (stay.pointsEstimate && stay.pointsName) {
+    back.push({
+      key: 'points',
+      label: 'POINTS FOR THIS STAY',
+      value: `About ${stay.pointsEstimate.toLocaleString('en-GB')} ${stay.pointsName}\nEstimate: room rate before tax, base points plus your status bonus. Promotions not included.`,
+    });
+  }
+  if (stay.programme && stay.programmeSite) {
+    back.push({
+      key: 'pointsPrice',
+      label: 'POINTS PRICE',
+      value: `Points prices change with the dates, so StayOdds doesn't guess them. Check the price for your dates at ${siteName(stay.programmeSite)}.`,
+      attributedValue: `Points prices change with the dates, so StayOdds doesn't guess them. Check the price for your dates at <a href="${stay.programmeSite}">${siteName(stay.programmeSite)}</a>.`,
+    });
+  }
+  back.push(
+    { key: 'checkInBack', label: 'CHECK-IN', value: checkInAt, dateStyle: 'PKDateStyleFull', timeStyle: 'PKDateStyleShort', ignoresTimeZone: true },
+    { key: 'checkOutBack', label: 'CHECK-OUT', value: checkOutAt, dateStyle: 'PKDateStyleFull', timeStyle: 'PKDateStyleShort', ignoresTimeZone: true },
+    { key: 'times', label: 'TIMES', value: `Usual check-in from ${stay.checkInTime} and check-out by ${stay.checkOutTime}, hotel time. Your booking has the exact times.` },
+  );
+  if (stay.hotelPhone) back.push({ key: 'phone', label: 'HOTEL PHONE', value: stay.hotelPhone });
+  // an address only when it has a street (a bare "Nusa Dua, Bali" helps nobody); Wallet makes it tappable
+  if (hasStreet(stay.hotelAddress)) back.push({ key: 'address', label: 'ADDRESS', value: [stay.hotelName, stay.hotelAddress].join('\n') });
+  if (stay.localAddress && stay.localAddress !== stay.hotelAddress) back.push({ key: 'localAddress', label: 'ADDRESS FOR THE TAXI', value: stay.localAddress });
+  back.push({ key: 'directions', label: 'DIRECTIONS', value: 'Open in Maps', attributedValue: `<a href="${mapsUrl.replace(/&/g, '&amp;')}">Open in Maps</a>` });
+  if (stay.tripName) back.push({ key: 'tripBack', label: 'TRIP', value: stay.tripName });
+  if (stay.stayOdds != null) {
+    back.push({
+      key: 'oddsBack',
+      label: 'STAYODDS',
+      value: `${stay.stayOdds}% odds of a great stay, from guest ratings and critics.\n${pageUrl}`,
+      attributedValue: `${stay.stayOdds}% odds of a great stay, from guest ratings and critics. <a href="${pageUrl}">See the hotel on StayOdds</a>`,
+    });
+  } else {
+    back.push({ key: 'page', label: 'STAYODDS', value: pageUrl, attributedValue: `<a href="${pageUrl}">See the hotel on StayOdds</a>` });
+  }
+
+  const pass = {
+    formatVersion: 1,
+    passTypeIdentifier: opts.passTypeIdentifier,
+    teamIdentifier: opts.teamIdentifier,
+    serialNumber: opts.serialNumber,
+    organizationName: 'StayOdds',
+    description: `Hotel stay: ${stay.hotelName}`,
+    ...theme,
+    suppressStripShine: true,
+    relevantDate: checkInAt,
+    // iOS 18: relevant all of check-in day (the Lock Screen shows it), older iOS uses relevantDate
+    relevantDates: [{ startDate: hotelTime(stay.checkIn, '00:00', stay.timeZone), endDate: hotelTime(stay.checkIn, '23:59', stay.timeZone) }],
+    expirationDate: hotelTime(stay.checkOut, '23:59', stay.timeZone),
+    // the lower half: the confirmation number as a QR code with the number written under it, for the front desk;
+    // with no confirmation number, the hotel's StayOdds page
+    barcodes: [
+      stay.bookingRef
+        ? { format: 'PKBarcodeFormatQR', message: stay.bookingRef, messageEncoding: 'iso-8859-1', altText: `Confirmation ${stay.bookingRef}` }
+        : { format: 'PKBarcodeFormatQR', message: pageUrl, messageEncoding: 'iso-8859-1', altText: 'Hotel page on StayOdds' },
+    ],
+    eventTicket: {
+      headerFields: header,
+      primaryFields: [{ key: 'hotel', label: (place || stay.tripName || 'Your stay').toUpperCase(), value: stay.hotelName }],
+      secondaryFields: secondary,
+      auxiliaryFields: auxiliary,
+      backFields: back,
+    },
+    semantics: {
+      eventType: 'PKEventTypeGeneric',
+      eventName: stay.hotelName,
+      venueName: stay.hotelName,
+      eventStartDate: checkInAt,
+      eventEndDate: checkOutAt,
+      ...(stay.lat != null ? { venueLocation: { latitude: stay.lat, longitude: stay.lng } } : {}),
+      ...(stay.hotelPhone ? { venuePhoneNumber: stay.hotelPhone } : {}),
+      ...(stay.bookingRef ? { confirmationNumber: stay.bookingRef } : {}),
+    },
+  };
+  if (opts.logoText) pass.logoText = opts.logoText;
+  if (stay.lat != null) {
+    pass.locations = [{ latitude: stay.lat, longitude: stay.lng, relevantText: `Welcome to ${stay.hotelName}` }];
+  }
+  if (opts.appStoreId) {
+    pass.associatedStoreIdentifiers = [opts.appStoreId];
+    if (stay.hotelId) pass.appLaunchURL = `stayodds://hotel/${encodeURIComponent(stay.hotelId)}`;
+  }
+  return pass;
+}
+
+
+// ---------------- airline status card (made by the traveller, not issued by the airline) ----------------
+
+/** card colour from the tier's name: gold card for Gold, platinum grey, silver, burgundy, and so on */
+export function tierLook(tier) {
+  const t = String(tier || '').toLowerCase();
+  const L = (bg, fg, label, ink, dark) => ({ backgroundColor: bg, foregroundColor: fg, labelColor: label, ink, dark });
+  const navyText = L('rgb(214, 218, 223)', 'rgb(24, 28, 34)', 'rgb(70, 78, 90)', [24, 28, 34], true);
+  if (/burgundy/.test(t)) return L('rgb(110, 22, 52)', 'rgb(255, 255, 255)', 'rgb(240, 200, 210)', [255, 255, 255], false);
+  if (/platinum one|solitaire|hon circle|1k|executive platinum|diamond|ultimate|elite plus|black/.test(t)) return L('rgb(28, 28, 30)', 'rgb(255, 255, 255)', 'rgb(205, 190, 150)', [255, 255, 255], false);
+  if (/platinum|hawk|pps/.test(t)) return L('rgb(96, 101, 108)', 'rgb(255, 255, 255)', 'rgb(222, 226, 231)', [255, 255, 255], false);
+  if (/gold|sparrow|senator|^elite$/.test(t)) return L('rgb(201, 162, 66)', 'rgb(33, 25, 8)', 'rgb(92, 66, 12)', [33, 25, 8], true);
+  if (/silver|jay|frequent traveller|classic plus/.test(t)) return navyText;
+  if (/bronze|sunbird/.test(t)) return L('rgb(150, 96, 56)', 'rgb(255, 255, 255)', 'rgb(250, 222, 196)', [255, 255, 255], false);
+  if (/\bred\b/.test(t)) return L('rgb(180, 18, 30)', 'rgb(255, 255, 255)', 'rgb(255, 210, 210)', [255, 255, 255], false);
+  if (/green/.test(t)) return L('rgb(0, 100, 90)', 'rgb(255, 255, 255)', 'rgb(200, 235, 228)', [255, 255, 255], false);
+  return L('rgb(26, 54, 110)', 'rgb(255, 255, 255)', 'rgb(200, 214, 240)', [255, 255, 255], false);
+}
+
+/**
+ * { airline (IATA), airlineName, programme, tier, number, name?, alliance?, allianceTier?, logoPng? }
+ */
+export function normaliseStatusCard(body) {
+  if (!body || typeof body !== 'object') return { ok: false, error: 'Send the card as JSON.' };
+  const programme = clean(body.programme, 50);
+  const tier = clean(body.tier, 40);
+  if (!programme || !tier) return { ok: false, error: 'programme and tier are needed.' };
+  const alliance = ['oneworld', 'Star Alliance', 'SkyTeam'].includes(body.alliance) ? body.alliance : '';
+  return {
+    ok: true,
+    card: {
+      airline: clean(body.airline, 3).toUpperCase().replace(/[^A-Z0-9]/g, ''),
+      airlineName: clean(body.airlineName, 50),
+      programme,
+      tier,
+      number: clean(body.number, 30),
+      name: clean(body.name, 50),
+      alliance,
+      allianceTier: alliance ? clean(body.allianceTier, 20) : '',
+      logoPng: typeof body.logoPng === 'string' && body.logoPng.length < 400_000 ? body.logoPng.replace(/^data:image\/png;base64,/, '').replace(/\s+/g, '') : '',
+    },
+  };
+}
+
+export function statusCardJson(card, opts) {
+  const { ink: _i, dark: _d, ...colours } = opts.look;
+  const issuer = card.airlineName || card.programme;
+  const secondary = [];
+  if (card.number) secondary.push({ key: 'number', label: 'MEMBER NUMBER', value: card.number });
+  if (card.name) secondary.push({ key: 'name', label: 'NAME', value: card.name, textAlignment: 'PKTextAlignmentRight' });
+  const auxiliary = [];
+  if (card.alliance && card.allianceTier) auxiliary.push({ key: 'alliance', label: card.alliance.toUpperCase(), value: card.allianceTier });
+  auxiliary.push({ key: 'by', label: 'CARD MADE IN', value: 'StayOdds', textAlignment: 'PKTextAlignmentRight' });
+  const pass = {
+    formatVersion: 1,
+    passTypeIdentifier: opts.passTypeIdentifier,
+    teamIdentifier: opts.teamIdentifier,
+    serialNumber: opts.serialNumber,
+    organizationName: 'StayOdds',
+    description: `Your ${card.programme} status (made by you in StayOdds)`,
+    ...colours,
+    storeCard: {
+      headerFields: [],
+      primaryFields: [{ key: 'tier', label: card.programme.toUpperCase(), value: card.tier }],
+      secondaryFields: secondary,
+      auxiliaryFields: auxiliary,
+      backFields: [
+        { key: 'about', label: 'ABOUT THIS CARD', value: `Your status card, made by you in StayOdds. Not issued by ${issuer}. Airline staff may ask for your official card or app.` },
+        { key: 'programmeBack', label: 'PROGRAMME', value: [card.programme, card.tier, card.number ? `Member number ${card.number}` : ''].filter(Boolean).join('\n') },
+        ...(card.alliance && card.allianceTier ? [{ key: 'allianceBack', label: 'ALLIANCE', value: `${card.alliance} ${card.allianceTier}` }] : []),
+        { key: 'stayodds', label: 'STAYODDS', value: 'https://stayodds.com/' },
+      ],
+    },
+  };
+  if (opts.logoText) pass.logoText = opts.logoText;
+  return pass;
+}
+
+// ---------------- flight details (not a boarding pass) ----------------
+
+/**
+ * { flightNumber 'BA 15', airline (IATA), airlineName, date 'YYYY-MM-DD', departTime 'HH:mm', arriveTime, arriveDate,
+ *   from 'LHR', to 'SIN', fromName, toName, fromZone, toZone (IANA), fromLat, fromLng, terminal, gate, seat, aircraft,
+ *   duration, bookingRef, programme, tier, number (the traveller's own status with that airline), logoPng }
+ */
+export function normaliseFlight(body) {
+  if (!body || typeof body !== 'object') return { ok: false, error: 'Send the flight as JSON.' };
+  const flightNumber = clean(body.flightNumber, 12).toUpperCase();
+  const date = clean(body.date, 10);
+  const from = clean(body.from, 3).toUpperCase();
+  const to = clean(body.to, 3).toUpperCase();
+  if (!flightNumber || !isDate(date) || !/^[A-Z]{3}$/.test(from) || !/^[A-Z]{3}$/.test(to)) return { ok: false, error: 'flightNumber, date, from and to are needed.' };
+  const lat = Number(body.fromLat);
+  const lng = Number(body.fromLng);
+  const hasGeo = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
+  const arriveDate = clean(body.arriveDate, 10);
+  return {
+    ok: true,
+    flight: {
+      flightNumber,
+      airline: clean(body.airline, 3).toUpperCase().replace(/[^A-Z0-9]/g, ''),
+      airlineName: clean(body.airlineName, 50),
+      date,
+      departTime: isClock(body.departTime) ? body.departTime : '',
+      arriveTime: isClock(body.arriveTime) ? body.arriveTime : '',
+      arriveDate: isDate(arriveDate) ? arriveDate : date,
+      from,
+      to,
+      fromName: clean(body.fromName, 60),
+      toName: clean(body.toName, 60),
+      fromZone: validZone(body.fromZone) ? body.fromZone : 'UTC',
+      toZone: validZone(body.toZone) ? body.toZone : 'UTC',
+      fromLat: hasGeo ? lat : null,
+      fromLng: hasGeo ? lng : null,
+      terminal: clean(body.terminal, 8),
+      gate: clean(body.gate, 8),
+      seat: clean(body.seat, 6),
+      aircraft: clean(body.aircraft, 30),
+      duration: clean(body.duration, 12),
+      bookingRef: clean(body.bookingRef, 12),
+      programme: clean(body.programme, 50),
+      tier: clean(body.tier, 40),
+      number: clean(body.number, 30),
+      logoPng: typeof body.logoPng === 'string' && body.logoPng.length < 400_000 ? body.logoPng.replace(/^data:image\/png;base64,/, '').replace(/\s+/g, '') : '',
+    },
+  };
+}
+
+export function flightPassJson(f, opts) {
+  const { ink: _i, wash: _w, ...theme } = THEMES.peach;
+  const dep = f.departTime ? hotelTime(f.date, f.departTime, f.fromZone) : hotelTime(f.date, '00:00', f.fromZone);
+  const arr = f.arriveTime ? hotelTime(f.arriveDate, f.arriveTime, f.toZone) : null;
+  const when = (key, label, value, timeKnown, align) => ({
+    key, label, value, dateStyle: 'PKDateStyleMedium', timeStyle: timeKnown ? 'PKDateStyleShort' : 'PKDateStyleNone', ignoresTimeZone: true, ...(align ? { textAlignment: align } : {}),
+  });
+  const secondary = [when('departs', `DEPARTS ${f.from}`, dep, Boolean(f.departTime))];
+  if (arr) secondary.push(when('arrives', `ARRIVES ${f.to}`, arr, true, 'PKTextAlignmentRight'));
+  const auxiliary = [];
+  if (f.terminal) auxiliary.push({ key: 'terminal', label: 'TERMINAL', value: f.terminal });
+  if (f.gate) auxiliary.push({ key: 'gate', label: 'GATE', value: f.gate });
+  if (f.seat) auxiliary.push({ key: 'seat', label: 'SEAT', value: f.seat });
+  if (f.tier) auxiliary.push({ key: 'status', label: (f.programme || 'STATUS').toUpperCase().slice(0, 18), value: f.tier });
+  if (auxiliary.length > 1) auxiliary[auxiliary.length - 1].textAlignment = 'PKTextAlignmentRight';
+  const back = [
+    { key: 'notBoarding', label: 'NOT A BOARDING PASS', value: `Your flight details from StayOdds. To board, use the boarding pass from ${f.airlineName || 'your airline'}.` },
+    { key: 'route', label: 'ROUTE', value: [`${f.fromName || f.from} (${f.from})`, `${f.toName || f.to} (${f.to})`].join('\nto ') },
+  ];
+  if (f.bookingRef) back.push({ key: 'ref', label: 'BOOKING REFERENCE', value: f.bookingRef });
+  if (f.aircraft) back.push({ key: 'aircraft', label: 'AIRCRAFT', value: f.aircraft });
+  if (f.duration) back.push({ key: 'duration', label: 'FLIGHT TIME', value: f.duration });
+  if (f.programme && (f.tier || f.number)) {
+    back.push({ key: 'loyalty', label: f.programme.toUpperCase(), value: [f.tier, f.number ? `Member number ${f.number}` : '', 'Added by you in StayOdds, for your own reference.'].filter(Boolean).join('\n') });
+  }
+  back.push({ key: 'times', label: 'TIMES', value: 'Local time at each airport. Check your airline for changes on the day.' });
+  const pass = {
+    formatVersion: 1,
+    passTypeIdentifier: opts.passTypeIdentifier,
+    teamIdentifier: opts.teamIdentifier,
+    serialNumber: opts.serialNumber,
+    organizationName: 'StayOdds',
+    description: `Flight ${f.flightNumber} ${f.from} to ${f.to} (details, not a boarding pass)`,
+    ...theme,
+    relevantDate: dep,
+    relevantDates: [{ startDate: hotelTime(f.date, '00:00', f.fromZone), endDate: arr || hotelTime(f.date, '23:59', f.fromZone) }],
+    expirationDate: hotelTime(f.arriveDate, '23:59', f.toZone),
+    eventTicket: {
+      headerFields: [{ key: 'flight', label: 'FLIGHT', value: f.flightNumber, textAlignment: 'PKTextAlignmentRight' }],
+      primaryFields: [{ key: 'route', label: [f.fromName, f.toName].filter(Boolean).length === 2 ? `${f.fromName} to ${f.toName}`.toUpperCase().slice(0, 40) : 'FLIGHT', value: `${f.from} → ${f.to}` }],
+      secondaryFields: secondary,
+      auxiliaryFields: auxiliary.slice(0, 4),
+      backFields: back,
+    },
+    semantics: {
+      eventType: 'PKEventTypeGeneric',
+      eventName: `${f.flightNumber} ${f.from} to ${f.to}`,
+      eventStartDate: dep,
+      ...(arr ? { eventEndDate: arr } : {}),
+    },
+  };
+  if (opts.logoText) pass.logoText = opts.logoText;
+  if (f.fromLat != null) pass.locations = [{ latitude: f.fromLat, longitude: f.fromLng, relevantText: `${f.flightNumber} to ${f.toName || f.to}` }];
+  if (opts.appStoreId) pass.associatedStoreIdentifiers = [opts.appStoreId];
+  return pass;
+}
+
+// ---------------- signing ----------------
+
+/**
+ * Reads the .p12 (base64) once: the Pass Type ID certificate, its private key and Apple's WWDR intermediate.
+ * Throws a plain message (never the secret) when something is missing.
+ */
+export function createSigner(forge, p12Base64, password) {
+  if (!p12Base64) throw new Error('WALLET_PASS_P12 is not set');
+  const der = forge.util.decode64(String(p12Base64).replace(/\s+/g, ''));
+  let p12;
+  try {
+    p12 = forge.pkcs12.pkcs12FromAsn1(forge.asn1.fromDer(der), password || '');
+  } catch (e) {
+    throw new Error(`could not open the .p12 (wrong password or unsupported format): ${String(e && e.message).slice(0, 120)}`);
+  }
+  const oids = forge.pki.oids;
+  const keys = [
+    ...(p12.getBags({ bagType: oids.pkcs8ShroudedKeyBag })[oids.pkcs8ShroudedKeyBag] || []),
+    ...(p12.getBags({ bagType: oids.keyBag })[oids.keyBag] || []),
+  ].map((b) => b.key).filter(Boolean);
+  const certs = (p12.getBags({ bagType: oids.certBag })[oids.certBag] || []).map((b) => b.cert).filter(Boolean);
+  if (!keys.length) throw new Error('no private key in the .p12');
+  let key = null;
+  let cert = null;
+  for (const k of keys)
+    for (const c of certs)
+      if (c.publicKey && c.publicKey.n && k.n && c.publicKey.n.equals(k.n)) {
+        key = k;
+        cert = c;
+      }
+  if (!cert) throw new Error('no certificate in the .p12 matches its private key');
+  const wwdr =
+    certs.find((c) => c !== cert && c.subject.hash === cert.issuer.hash) ||
+    certs.find((c) => c !== cert && /Worldwide Developer Relations/i.test((c.subject.getField('CN') || {}).value || ''));
+  if (!wwdr) throw new Error("Apple's WWDR intermediate certificate is not in the .p12");
+  const uid = cert.subject.getField({ type: '0.9.2342.19200300.100.1.1' });
+  const ou = cert.subject.getField('OU');
+  return {
+    passTypeIdentifier: uid ? uid.value : null,
+    teamIdentifier: ou ? ou.value : null,
+    notAfter: cert.validity.notAfter,
+    wwdrName: (wwdr.subject.getField('CN') || {}).value || '',
+    /** detached PKCS#7 (DER) over manifest.json, SHA-256, with both certificates */
+    sign(manifest) {
+      const p7 = forge.pkcs7.createSignedData();
+      p7.content = forge.util.createBuffer(u8ToBinary(manifest), 'raw');
+      p7.addCertificate(cert);
+      p7.addCertificate(wwdr);
+      p7.addSigner({
+        key,
+        certificate: cert,
+        digestAlgorithm: oids.sha256,
+        authenticatedAttributes: [
+          { type: oids.contentType, value: oids.data },
+          { type: oids.messageDigest },
+          { type: oids.signingTime, value: new Date() },
+        ],
+      });
+      p7.sign({ detached: true });
+      return binaryToU8(forge.asn1.toDer(p7.toAsn1()).getBytes());
+    },
+  };
+}
+
+// ---------------- the whole pass ----------------
+
+async function sha1Hex(u8) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-1', u8));
+  return Array.from(d, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * deps: { forge, fflate, jpeg }
+ * Returns { build(stay, { signer, photoBytes, logoBytes }) -> { pkpass: Uint8Array, files, pass } }
+ */
+export function createPassKit(deps) {
+  const img = createImaging(deps);
+  const { fflate } = deps;
+
+  function stripFiles(photoBytes, wash) {
+    if (!photoBytes) return null;
+    const photo = img.decodeImage(photoBytes);
+    if (!photo || photo.width < 200 || photo.height < 60) return null;
+    const out = {};
+    for (const [s, name] of [[1, 'strip.png'], [2, 'strip@2x.png'], [3, 'strip@3x.png']]) {
+      out[name] = img.encodePNG(img.stripImage(photo, STRIP.w * s, STRIP.h * s, 0.45, wash));
+    }
+    return out;
+  }
+
+  function logoFiles(logoBytes, ink) {
+    if (!logoBytes) return null;
+    const logo = img.decodeImage(logoBytes);
+    if (!logo) return null;
+    const mask = img.logoMask(logo);
+    if (!mask || mask.width < 8 || mask.height < 4) return null;
+    const out = {};
+    for (const [s, name] of [[1, 'logo.png'], [2, 'logo@2x.png'], [3, 'logo@3x.png']]) {
+      // wide wordmarks use the width, tall marks are kept to the logo height
+      out[name] = img.encodePNG(img.fitLogo(mask, LOGO.w * s, LOGO.h * s, ink));
+    }
+    return out;
+  }
+
+  async function build(stay, { signer, photoBytes, logoBytes, passTypeIdentifier, teamIdentifier, appStoreId }) {
+    const theme = stay.theme || 'peach';
+    const look = THEMES[theme];
+    const strip = stripFiles(photoBytes, look.wash);
+    // the hotel's logo in the pass's ink: near-black on peach, white on the dark and coral looks
+    const hotelLogo = logoFiles(logoBytes, look.ink);
+    const files = {};
+    files['icon.png'] = b64ToU8(ASSETS['icon.png']);
+    files['icon@2x.png'] = b64ToU8(ASSETS['icon@2x.png']);
+    files['icon@3x.png'] = b64ToU8(ASSETS['icon@3x.png']);
+    let logoText = null;
+    if (hotelLogo) Object.assign(files, hotelLogo);
+    else {
+      // the StayOdds mark in its own colours (navy key, coral circle) on peach; white-keyed on dark; all white on coral
+      const m = theme === 'coral' ? 'markWhite' : theme === 'peach' ? 'markLight' : 'mark';
+      files['logo.png'] = b64ToU8(ASSETS[`${m}.png`]);
+      files['logo@2x.png'] = b64ToU8(ASSETS[`${m}@2x.png`]);
+      files['logo@3x.png'] = b64ToU8(ASSETS[`${m}@3x.png`]);
+      logoText = 'StayOdds';
+    }
+    if (strip) Object.assign(files, strip);
+    const serialSource = [stay.hotelId || stay.hotelName, stay.checkIn, stay.checkOut, stay.tripName].join('|');
+    const serialNumber = `stay-${(await sha1Hex(new TextEncoder().encode(serialSource))).slice(0, 24)}`;
+    const pass = passJson(stay, {
+      theme,
+      hasStrip: Boolean(strip),
+      logoText,
+      serialNumber,
+      passTypeIdentifier: passTypeIdentifier || DEFAULTS.passTypeIdentifier,
+      teamIdentifier: teamIdentifier || DEFAULTS.teamIdentifier,
+      appStoreId: appStoreId === undefined ? DEFAULTS.appStoreId : appStoreId,
+    });
+    const pkpass = await pack(files, pass, signer);
+    return { pkpass, files, pass, serialNumber, hasStrip: Boolean(strip), hasHotelLogo: Boolean(hotelLogo) };
+  }
+
+  /** pass.json + manifest + signature, zipped */
+  async function pack(files, pass, signer) {
+    files['pass.json'] = new TextEncoder().encode(JSON.stringify(pass, null, 2));
+    const manifest = {};
+    for (const [name, bytes] of Object.entries(files)) manifest[name] = await sha1Hex(bytes);
+    files['manifest.json'] = new TextEncoder().encode(JSON.stringify(manifest, null, 2));
+    files['signature'] = signer.sign(files['manifest.json']);
+    const zipInput = {};
+    for (const [name, bytes] of Object.entries(files)) zipInput[name] = [bytes, { level: name.endsWith('.png') ? 0 : 6 }];
+    return fflate.zipSync(zipInput);
+  }
+
+  /** icon + logo (the given logo in `ink`, else the StayOdds mark with "StayOdds" next to it) */
+  function baseFiles(logoBytes, ink, markName) {
+    const files = {
+      'icon.png': b64ToU8(ASSETS['icon.png']),
+      'icon@2x.png': b64ToU8(ASSETS['icon@2x.png']),
+      'icon@3x.png': b64ToU8(ASSETS['icon@3x.png']),
+    };
+    const logo = logoFiles(logoBytes, ink);
+    if (logo) Object.assign(files, logo);
+    else for (const sfx of ['', '@2x', '@3x']) files[`logo${sfx}.png`] = b64ToU8(ASSETS[`${markName}${sfx}.png`]);
+    return { files, hasLogo: Boolean(logo) };
+  }
+
+  /** The traveller's own airline status card (storeCard): see statusCardJson. */
+  async function buildStatusCard(card, { signer, logoBytes, passTypeIdentifier, teamIdentifier }) {
+    const look = tierLook(card.tier);
+    const { files, hasLogo } = baseFiles(logoBytes, look.ink, look.dark ? 'markLight' : 'markWhite');
+    const serialNumber = `status-${(await sha1Hex(new TextEncoder().encode([card.airline, card.programme, card.number].join('|')))).slice(0, 24)}`;
+    const pass = statusCardJson(card, {
+      look,
+      logoText: hasLogo ? null : card.airlineName || card.programme,
+      serialNumber,
+      passTypeIdentifier: passTypeIdentifier || DEFAULTS.passTypeIdentifier,
+      teamIdentifier: teamIdentifier || DEFAULTS.teamIdentifier,
+    });
+    return { pkpass: await pack(files, pass, signer), pass, serialNumber, hasLogo };
+  }
+
+  /** A flight's details (eventTicket on peach, never a boarding pass): see flightPassJson. */
+  async function buildFlight(flight, { signer, logoBytes, passTypeIdentifier, teamIdentifier, appStoreId }) {
+    const look = THEMES.peach;
+    const { files, hasLogo } = baseFiles(logoBytes, look.ink, 'markLight');
+    const serialNumber = `flight-${(await sha1Hex(new TextEncoder().encode([flight.flightNumber, flight.date, flight.from, flight.to].join('|')))).slice(0, 24)}`;
+    const pass = flightPassJson(flight, {
+      logoText: hasLogo ? null : flight.airlineName || flight.flightNumber,
+      serialNumber,
+      passTypeIdentifier: passTypeIdentifier || DEFAULTS.passTypeIdentifier,
+      teamIdentifier: teamIdentifier || DEFAULTS.teamIdentifier,
+      appStoreId: appStoreId === undefined ? DEFAULTS.appStoreId : appStoreId,
+    });
+    return { pkpass: await pack(files, pass, signer), pass, serialNumber, hasLogo };
+  }
+
+  return { build, buildStatusCard, buildFlight, imaging: img };
+}

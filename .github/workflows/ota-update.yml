@@ -1,0 +1,95 @@
+name: Over-the-air update (iOS & Android)
+# A push to ota.txt sends the latest app code to both iOS and Android phones over the air (to phones on the same app version, e.g. 1.1.0).
+# 12 Dec 2026 (Oliver: "hurry up with these OTA updates"): every app version now publishes AT THE SAME TIME, one runner
+# each, instead of one after another (that took 30 to 60 minutes; the current app.json version, which no phone has
+# until it is built, went first). The hotel data is pulled once in `prep` and shared, so Supabase egress doesn't grow.
+on:
+  push:
+    branches: [app-duo-foldables-and-website-parity]
+    paths: [.github/workflows/ota-update.yml, ota.txt]
+  workflow_dispatch:
+    inputs:
+      ios:
+        description: "Include iOS (enabled by default)"
+        type: boolean
+        default: true
+# one update at a time, in order: a running update always finishes, and only the newest waiting push runs after it (GitHub drops older waiting ones), so helpers pushing often never starve every run
+concurrency:
+  group: ota-update
+  cancel-in-progress: false
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    outputs:
+      versions: ${{ steps.versions.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm }
+      - run: npm ci
+      - name: Type check (an OTA with a type error never ships)
+        run: npx tsc --noEmit
+      - name: Versions to publish to (newest first)
+        id: versions
+        run: |
+          CUR=$(node -p "require('./app.json').expo.version")
+          LIST="\"$CUR\""
+          # every version still on phones: add the old one here each time app.json moves up (Oliver 10 Dec: new version every build)
+          for OLD in 1.3.8 1.3.7 1.3.6 1.3.5 1.3.4 1.3.3 1.3.2 1.3.1 1.3.0 1.2.0; do
+            [ "$CUR" = "$OLD" ] && continue
+            LIST="$LIST,\"$OLD\""
+          done
+          echo "list=[$LIST]" >> "$GITHUB_OUTPUT"
+      - name: Hotel data slot (pull from Supabase at most twice a day, to stay inside the free egress)
+        id: slot
+        run: echo "slot=$(date -u +%Y%m%d)-$(( 10#$(date -u +%H) / 12 ))" >> "$GITHUB_OUTPUT"
+      - name: Reuse this half-day's hotel data if another run already pulled it
+        id: datacache
+        uses: actions/cache@v4
+        with:
+          path: assets/data
+          key: hotel-data-${{ steps.slot.outputs.slot }}
+      - name: Bundle the latest hotel data (so the app opens with every hotel, even offline)
+        if: steps.datacache.outputs.cache-hit != 'true'
+        run: node scripts/snapshot-data.mjs
+      - name: Bundle the latest collections (Northern Lights, Christmas markets...; a few KB from stayodds.com)
+        run: |
+          curl -fsSL "https://stayodds.com/data/stayodds-collections.json?v=$(date +%s)" -o /tmp/col.json \
+            && node -e "const d=require('/tmp/col.json');if(!(d.collections||[]).length)process.exit(1)" \
+            && cp /tmp/col.json assets/data/collections.json || echo "kept the bundled collections"
+      - name: Hand the bundled data to the publish runners
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-data
+          path: assets/data
+          retention-days: 1
+      - name: Check the Expo token is set
+        run: test -n "${{ secrets.EXPO_TOKEN }}" || (echo "EXPO_TOKEN secret is missing" && exit 1)
+
+  publish:
+    needs: prep
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(needs.prep.outputs.versions) }}
+    name: publish ${{ matrix.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-data
+          path: assets/data
+      - name: Publish ${{ matrix.version }} to production and preview (iOS + Android)
+        # The app code only calls native features that exist (optional native modules), so it runs safely on older versions.
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          PLATFORM: ${{ github.event_name == 'workflow_dispatch' && !inputs.ios && 'android' || 'all' }}
+        run: |
+          node -e "const f='app.json',j=require('./'+f);j.expo.version='${{ matrix.version }}';require('fs').writeFileSync(f,JSON.stringify(j,null,2)+'\n')"
+          MSG="$(tail -1 ota.txt | cut -c22-) (for ${{ matrix.version }})"
+          npx eas-cli@28.2.0 update --channel production --platform "$PLATFORM" --message "$MSG" --non-interactive
+          npx eas-cli@28.2.0 update --channel preview --platform "$PLATFORM" --message "$MSG" --non-interactive

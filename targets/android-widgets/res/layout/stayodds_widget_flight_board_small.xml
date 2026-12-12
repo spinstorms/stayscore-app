@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1.3.5 Flight board widget (small, 2x2): airline and flight number, the two codes over the arc with the plane, the
+     big countdown, the status in the flight colour and the hotel's logo with its StayOdds %. Same ids as the medium. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/fb_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/stayodds_widget_bg"
+  android:clipToOutline="true">
+
+  <ImageView
+    android:id="@+id/widget_bg_art"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:contentDescription=""
+    android:scaleType="centerCrop"
+    android:src="@drawable/widget_neutral" />
+
+  <ImageView
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:contentDescription=""
+    android:scaleType="fitXY"
+    android:src="@drawable/stayodds_board_shade" />
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="13dp">
+
+    <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:gravity="center_vertical"
+      android:orientation="horizontal">
+
+      <ImageView
+        android:id="@+id/fb_airline"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="6dp"
+        android:adjustViewBounds="true"
+        android:contentDescription="Airline"
+        android:visibility="gone" />
+
+      <TextView
+        android:id="@+id/fb_code"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:fontFamily="sans-serif-black"
+        android:maxLines="1"
+        android:text="BA 800"
+        android:textColor="#FFFFFF"
+        android:textSize="14sp" />
+    </LinearLayout>
+
+    <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="4dp"
+      android:orientation="horizontal">
+
+      <TextView
+        android:id="@+id/fb_from"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:fontFamily="sans-serif-black"
+        android:includeFontPadding="false"
+        android:text="LHR"
+        android:textColor="#FFFFFF"
+        android:textSize="22sp" />
+
+      <TextView
+        android:id="@+id/fb_to"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-black"
+        android:includeFontPadding="false"
+        android:text="KEF"
+        android:textColor="#FFFFFF"
+        android:textSize="22sp" />
+    </LinearLayout>
+
+    <ImageView
+      android:id="@+id/fb_track"
+      android:layout_width="match_parent"
+      android:layout_height="20dp"
+      android:layout_marginTop="3dp"
+      android:contentDescription=""
+      android:scaleType="fitXY"
+      android:src="@drawable/stayodds_board_track_preview" />
+
+    <Chronometer
+      android:id="@+id/fb_hero_timer"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="2dp"
+      android:fontFamily="sans-serif-medium"
+      android:textColor="#FFFFFF"
+      android:textSize="24sp"
+      android:textStyle="bold"
+      android:visibility="gone" />
+
+    <TextView
+      android:id="@+id/fb_hero"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="2dp"
+      android:fontFamily="sans-serif-medium"
+      android:maxLines="1"
+      android:text="2h 03m"
+      android:textColor="#FFFFFF"
+      android:textSize="24sp"
+      android:textStyle="bold" />
+
+    <TextView
+      android:id="@+id/fb_status"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:text="● In the air"
+      android:textColor="#FFFFFF"
+      android:textSize="12sp"
+      android:textStyle="bold" />
+
+    <View
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1" />
+
+    <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:gravity="center_vertical"
+      android:orientation="horizontal">
+
+      <ImageView
+        android:id="@+id/fb_hotel_logo"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:adjustViewBounds="true"
+        android:contentDescription="Hotel brand"
+        android:visibility="gone" />
+
+      <TextView
+        android:id="@+id/fb_pct"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:fontFamily="sans-serif-black"
+        android:maxLines="1"
+        android:text="93%"
+        android:textColor="#FF8C5A"
+        android:textSize="15sp" />
+    </LinearLayout>
+  </LinearLayout>
+</FrameLayout>

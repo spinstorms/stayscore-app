@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Google widget quality WD-4.4: a description in the widget picker; same words as the iPhone widget gallery -->
+  <string name="widget_desc_trip">See your next trip: days to go, each stop\'s score, the next flight or transfer, and the top hotel there.</string>
+  <string name="widget_desc_pinned">See a hotel\'s StayOdds score and why: guests, critics and our own stay.</string>
+  <string name="widget_desc_shortlist">Compare your top saved hotels side by side.</string>
+  <string name="widget_desc_latest">Watch the newest Uncharted Itinerary hotel review.</string>
+  <string name="widget_desc_near">Find the highest-scoring hotels near you, with directions.</string>
+  <string name="widget_desc_drive">See your trip\'s hotel and its StayOdds score, with directions.</string>
+  <string name="widget_desc_flight">Follow your flight like a departures board: times, gate, delays, the plane on its way, your bags and your hotel\'s score.</string>
+</resources>

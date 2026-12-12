@@ -1,0 +1,406 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Ionicons } from '@expo/vector-icons';
+import React, { useEffect, useRef, useState } from 'react';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../lib/TText';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { openExternalUrl } from '../lib/api';
+import { lightImpact } from '../lib/haptics';
+import { t } from '../lib/i18n';
+import { requestLocation } from '../lib/nearby';
+import { useThemeColors } from '../lib/theme';
+import { useStayOdds } from '../lib/store';
+import { aiSelfTest, useOnDeviceAI } from '../lib/onDeviceAI';
+import { openFeedback, openSuggestHotel } from './SupportModals';
+import { dkTone } from '../lib/appearance';
+
+// v2 (3 Dec 2026): the score-first welcome, shown once to everyone, existing users too
+const SEEN_KEY = 'stayodds_welcome_tour_v2';
+const WHATS_NEW_KEY = 'stayodds_whats_new_1_2_v1';
+// 9 Dec 2026: one page on the on-device AI, shown once to people who already saw the welcome (new users get it inside it)
+// v2 (9 Dec 2026): the AI page plus the new Rate Scout + VIP perks page, shown once to everyone
+const AI_KEY = 'stayodds_ai_intro_v2';
+
+/** Opens the "What's new" tour from anywhere (the Home shortcut uses it). */
+const openListeners = new Set<(mode: 'welcome' | 'new' | 'ai' | 'scout') => void>();
+export function openWhatsNew() {
+  openListeners.forEach((l) => l('new'));
+}
+/** Replays the three-screen welcome tour (from the Guide menu). */
+export function openWelcomeTour() {
+  openListeners.forEach((l) => l('welcome'));
+}
+/** The on-device AI page on its own (Guide menu). */
+/** Rate Scout + VIP perks page on its own (from the guide). */
+export function openScoutIntro() {
+  openListeners.forEach((l) => l('scout'));
+}
+export function openAIIntro() {
+  openListeners.forEach((l) => l('ai'));
+}
+export const GUIDE_URL = 'https://stayodds.com/guide/';
+
+type IonName = keyof typeof Ionicons.glyphMap;
+
+const IS_IOS = Platform.OS === 'ios';
+
+/** Where the on-device AI is, what it does and which phones have it (Apple Intelligence on iPhone, Gemini Nano on Android). */
+const AI_SLIDE: { icon: IonName; big: string; title: string; body: string; ai: true } = {
+  icon: 'sparkles',
+  big: 'Ask AI',
+  title: IS_IOS ? 'Ask StayOdds with Apple Intelligence' : 'Ask StayOdds with Gemini',
+  body: IS_IOS
+    ? 'Type a sentence in the Home or Explore search, like "quiet beach hotel for two in May", and tap Ask. Apple Intelligence finds and explains matching hotels from StayOdds scores, answers questions on hotel pages, sums up Rate Scout and reads booking emails. You can also say "Ask StayOdds" to Siri. It needs iPhone 15 Pro or newer with iOS 26 and Apple Intelligence turned on in Settings. It runs on your iPhone: free, private, no internet needed.'
+    : 'Type a sentence in the Home or Explore search, like "quiet beach hotel for two in May", and tap Ask. Gemini Nano finds and explains matching hotels from StayOdds scores, answers questions on hotel pages, sums up Rate Scout and reads booking emails. It works on phones with Gemini Nano: Pixel 9 and 10, Galaxy S26 and some Xiaomi, Honor and vivo phones. The first time, Android downloads it in the background. It runs on your phone: free and private.',
+  ai: true,
+};
+
+/** Rate Scout: cheapest dates from both price sources, and the VIP perks rate pushed first. */
+const SCOUT_SLIDE: { icon: IonName; big: string; title: string; body: string; ai?: true } = {
+  icon: 'pricetags',
+  big: 'Rate Scout',
+  title: 'Find the cheapest dates, with VIP perks',
+  body: 'On a hotel page, pick 3 to 7 nights and tap Find cheapest dates. Rate Scout checks live prices for the next six weeks, or across the season, from two sources: the standard rate and the WhataHotel! VIP perks rate (breakfast, hotel credit, upgrades when available). It shows whichever is cheaper, cheapest first. Your trip’s hotel shows up on Home by itself. When you see the ribbon, Book with VIP perks gets you the extras, often for the same price or less. Works on every phone.',
+};
+
+const SLIDES: { icon: IonName; big: string; title: string; body: string; ai?: true }[] = [
+  {
+    icon: 'ribbon',
+    big: '93%',
+    title: 'One honest score for every hotel',
+    body: 'The odds you will love your stay, for {count} hotels, worked out from real reviews, top critics and our own stays. Not adverts.',
+  },
+  {
+    icon: 'people',
+    big: '3 sides',
+    title: 'Guests vs critics vs us',
+    body: "Real guests on Tripadvisor, Google and booking sites. Top critics: MICHELIN Keys, World's 50 Best, Forbes, Travel + Leisure, LA LISTE. And the hotels we've stayed in and filmed. When they agree, book with confidence.",
+  },
+  {
+    icon: 'airplane',
+    big: 'Trip 92%',
+    title: 'Then plan the whole trip',
+    body: 'Build a multi-stop trip on a 3D globe with hotels, flights and transfers, live prices for every night, and keep it on your Lock Screen, Watch and in the car.',
+  },
+  AI_SLIDE,
+  SCOUT_SLIDE,
+  {
+    icon: 'navigate',
+    big: 'Near you',
+    title: 'The best odds near you',
+    body: 'See the highest-scoring hotels around you, on your widgets, Watch and in the car, with a heads-up as you pass one.',
+  },
+];
+
+
+/** Every 1.2 feature and how to use it. Shown once to people who already had the app, and from Home any time. */
+const WHATS_NEW: { icon: IonName; big: string; title: string; body: string; ai?: true }[] = [
+  {
+    icon: 'navigate',
+    big: 'Near you',
+    title: 'Top StayOdds near you',
+    body: 'Home now opens on the best-scoring hotels around you. Tap Map to see them around your blue dot, or tap the arrow button on the map at any time.',
+  },
+  {
+    icon: 'notifications',
+    big: 'Alerts',
+    title: 'Nearby alerts',
+    body: IS_IOS
+      ? 'Tap Alerts beside Map and choose "Always". When you pass within about 2 km of a hotel scoring 85% or more, you get a heads-up (once a week per hotel). Your location stays on your phone.'
+      : 'Tap Alerts beside Map and choose "Allow all the time". When you pass within about 2 km of a hotel scoring 85% or more, you get a heads-up (once a week per hotel). Your location stays on your phone.',
+  },
+  {
+    icon: 'map',
+    big: 'Map',
+    title: 'Every hotel, on the map',
+    body: 'On any hotel page, tap Map to jump straight to it. Scores sit on the pins, and the drawer lists every stay in view.',
+  },
+  {
+    icon: 'apps',
+    big: 'Widgets',
+    title: 'Widgets with your scores',
+    body: IS_IOS
+      ? 'Touch and hold the Home Screen, tap Edit, then Add Widget and pick StayOdds: Best near you, Trip, Hotel Score, VS, Next leg, Top pick and Watchlist. Touch and hold a Hotel Score widget, then tap Edit Widget, to choose its style. They also work on the Lock Screen and in StandBy.'
+      : 'Touch and hold your home screen, tap Widgets and pick StayOdds: Best near you, Trip, Hotel Score, Watchlist and Latest film.',
+  },
+  ...(IS_IOS
+    ? [
+        {
+          icon: 'car-sport' as IonName,
+          big: 'CarPlay',
+          title: 'In the car and on your Mac',
+          body: 'CarPlay (iOS 26): on your iPhone go to Settings › General › CarPlay › your car › Widgets › Add Widget and choose StayOdds. Mac: System Settings › Desktop & Dock › turn on "Use iPhone widgets", then add StayOdds from Edit Widgets.',
+        },
+        {
+          icon: 'watch' as IonName,
+          big: 'Watch',
+          title: 'StayOdds on Apple Watch',
+          body: 'Open StayOdds on your Watch for your trip score, the top-rated hotels, every flight, boat and transfer with countdowns, and the flight timer. Watch face complications are coming in the next update.',
+        },
+      ]
+    : []),
+  {
+    icon: 'mail-open',
+    big: 'Import',
+    title: 'Import your bookings',
+    body: 'In Trips, tap ••• › Import bookings: paste a confirmation email, read a screenshot, or find bookings in your calendar. You can also share a booking email or PDF straight to StayOdds. Flights, boats and transfers land on your timeline.',
+  },
+  {
+    icon: 'people',
+    big: 'Together',
+    title: 'Sync and plan together',
+    body: 'In Trips, tap ••• › Share to plan together. Send the link and your partner can add hotels from their own phone. "Sync my devices" keeps your trips on all your phones and tablets.',
+  },
+  ...(IS_IOS
+    ? [
+        {
+          icon: 'mic' as IonName,
+          big: 'Shortcuts',
+          title: 'Ask for a score',
+          body: 'Say or type "What\'s a hotel\'s score in StayOdds" or "Show Bali hotels in StayOdds". In Control Centre, tap + to add the StayOdds My trip and Compare buttons.',
+        },
+      ]
+    : []),
+];
+
+/** Four-screen welcome for first launch. Shown once; never blocks anyone who has used the app before. */
+export function WelcomeTour() {
+  const { colors, isDark } = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const [visible, setVisible] = useState(false);
+  const [mode, setMode] = useState<'welcome' | 'new' | 'ai' | 'scout'>('welcome');
+  const [aiOverride, setAiOverride] = useState<ReturnType<typeof useOnDeviceAI> | null>(null);
+  const aiLive = useOnDeviceAI();
+  const ai = aiOverride || aiLive;
+  const [aiTest, setAiTest] = useState<{ busy?: boolean; ok?: boolean; detail?: string; ms: number } | null>(null);
+  const runAiTest = async () => {
+    if (aiTest?.busy) return;
+    setAiTest({ busy: true, ms: 0 });
+    const r = await aiSelfTest();
+    setAiOverride(r.status);
+    setAiTest({ ok: r.ok, detail: r.detail, ms: r.ms });
+  };
+  const [index, setIndex] = useState(0);
+  const { hotels } = useStayOdds();
+  // "3,900+": rounded down to the hundred so it stays true as hotels are added
+  const countLabel = hotels.length >= 100 ? `${(Math.floor(hotels.length / 100) * 100).toLocaleString('en-GB')}+` : 'thousands of';
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    let alive = true;
+    Promise.all([AsyncStorage.getItem(SEEN_KEY), AsyncStorage.getItem(WHATS_NEW_KEY), AsyncStorage.getItem(AI_KEY)])
+      .then(([welcome, whatsNew, aiSeen]) => {
+        if (!alive) return;
+        if (!welcome) {
+          // brand-new: the short welcome (it includes the AI page); "What's new" stays on Home for later
+          setMode('welcome');
+          setVisible(true);
+          void AsyncStorage.setItem(WHATS_NEW_KEY, 'skip').catch(() => undefined);
+          void AsyncStorage.setItem(AI_KEY, 'welcome').catch(() => undefined);
+        } else if (!whatsNew) {
+          setMode('new');
+          setVisible(true);
+        } else if (!aiSeen) {
+          setMode('ai');
+          setVisible(true);
+        }
+      })
+      .catch(() => undefined);
+    const open = (m: 'welcome' | 'new' | 'ai' | 'scout') => {
+      setMode(m);
+      setIndex(0);
+      setVisible(true);
+    };
+    openListeners.add(open);
+    return () => {
+      alive = false;
+      openListeners.delete(open);
+    };
+  }, []);
+
+  const slides = mode === 'welcome' ? SLIDES : mode === 'ai' ? [AI_SLIDE, SCOUT_SLIDE] : mode === 'scout' ? [SCOUT_SLIDE] : WHATS_NEW;
+  // open the guide only once the tour has gone (a browser can't show over a closing modal on iPhone)
+  const pendingGuide = useRef(false);
+  const flushGuide = () => {
+    if (!pendingGuide.current) return;
+    pendingGuide.current = false;
+    setTimeout(() => void openExternalUrl(GUIDE_URL), 60);
+  };
+
+  const finish = async (askLocation: boolean) => {
+    lightImpact();
+    setVisible(false);
+    setIndex(0);
+    void AsyncStorage.setItem(mode === 'welcome' ? SEEN_KEY : mode === 'ai' || mode === 'scout' ? AI_KEY : WHATS_NEW_KEY, String(Date.now())).catch(() => undefined);
+    if (askLocation) void requestLocation();
+  };
+
+  if (!visible) return null;
+  const slide = slides[Math.min(index, slides.length - 1)];
+  const last = index >= slides.length - 1;
+
+  return (
+    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={() => void finish(false)}>
+      {/* side insets too: the iPhone Duo outer screen puts the camera and status bar on the right edge */}
+      <View style={[styles.backdrop, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24, paddingLeft: insets.left + 22, paddingRight: insets.right + 22 }]}>
+        <View style={[styles.card, { backgroundColor: isDark ? dkTone('#1C1916') : '#FFFFFF' }]}>
+          <Pressable
+            style={styles.skip}
+            onPress={() => void finish(false)}
+            accessibilityRole="button"
+            accessibilityLabel={t('Skip the welcome tour')}
+            hitSlop={10}
+          >
+            <Text style={[styles.skipText, { color: colors.inkSecondary }]}>{t('Skip')}</Text>
+          </Pressable>
+          <View style={styles.iconWrap}>
+            <Ionicons name={slide.icon} size={30} color="#FFFFFF" />
+          </View>
+          <Text style={styles.big} accessibilityElementsHidden importantForAccessibility="no">
+            {t(slide.big)}
+          </Text>
+          <Text style={[styles.title, { color: colors.inkPrimary }]} accessibilityRole="header">
+            {t(slide.title)}
+          </Text>
+          {/* long pages (the AI page in some languages) scroll inside the card instead of pushing it off the top of the screen */}
+          <ScrollView style={styles.bodyScroll} contentContainerStyle={{ flexGrow: 0 }} showsVerticalScrollIndicator={false} bounces={false}>
+            <Text style={[styles.body, { color: colors.inkSecondary }]}>{t(slide.body).replace('{count}', countLabel)}</Text>
+          </ScrollView>
+          {slide.ai ? (
+            <>
+            <Pressable
+              onPress={() => void runAiTest()}
+              accessibilityRole="button"
+              accessibilityHint={t('Runs a quick test of the AI on this phone')}
+              style={[styles.aiStatus, { backgroundColor: ai.available ? 'rgba(46,160,90,0.14)' : isDark ? dkTone('#2A2420') : '#F6EEE6' }]}
+            >
+              <Ionicons name={ai.available ? 'checkmark-circle' : ai.reason === 'downloading' ? 'cloud-download-outline' : 'information-circle-outline'} size={16} color={ai.available ? '#2E9F5A' : colors.inkSecondary} />
+              <Text style={[styles.aiStatusText, { color: ai.available ? '#2E9F5A' : colors.inkSecondary }]}>
+                {ai.available
+                  ? t('Ready on this phone')
+                  : ai.reason === 'downloading'
+                    ? t('Downloading to this phone, check back soon')
+                    : ai.reason === 'build'
+                      ? IS_IOS
+                        ? t('Needs StayOdds 1.3.1 or newer: update from the App Store or TestFlight')
+                        : t('Needs the newest StayOdds: update from Google Play')
+                      : ai.reason === 'disabled'
+                        ? t('Turn on Apple Intelligence in Settings › Apple Intelligence & Siri')
+                        : t('Not on this phone: you get the normal search')}
+              </Text>
+              <Ionicons name="flask-outline" size={14} color={colors.inkSecondary} style={{ marginLeft: 2 }} />
+            </Pressable>
+            <Text style={[styles.aiTestText, { color: aiTest?.ok ? '#2E9F5A' : colors.inkSecondary }]}>
+              {aiTest == null
+                ? t('Tap to test the AI on this phone')
+                : aiTest.busy
+                  ? t('Testing the AI on this phone…')
+                  : aiTest.ok
+                    ? t('It works: the AI on this phone answered "{0}" in {1} seconds.', { 0: aiTest.detail || "", 1: (aiTest.ms / 1000).toFixed(1) })
+                    : aiTest.detail === 'no-bridge'
+                      ? t('This version of StayOdds has no AI built in. Update the app.')
+                      : t('The AI did not answer. What the phone said: {0}', { 0: aiTest.detail || "" })}
+            </Text>
+            </>
+          ) : null}
+          {mode === 'ai' || mode === 'scout' ? <Text style={styles.newTag}>{t('NEW IN STAYODDS 1.3')}</Text> : null}
+          <View style={styles.dots} accessibilityLabel={`${index + 1} of ${slides.length}`}>
+            {slides.map((s, i) => (
+              <View key={s.title} style={[styles.dot, { backgroundColor: i === index ? '#E8501A' : isDark ? dkTone('#4A3F37') : '#E6D6C5' }]} />
+            ))}
+          </View>
+          <Pressable
+            style={styles.primary}
+            onPress={() => (last ? void finish(mode === 'welcome') : setIndex(index + 1))}
+            accessibilityRole="button"
+          >
+            <Text style={styles.primaryText}>{last ? (mode === 'welcome' ? t('Show hotels near me') : t('Done')) : t('Next')}</Text>
+          </Pressable>
+          {last ? (
+            <Pressable
+              onPress={() => {
+                pendingGuide.current = true;
+                void finish(false);
+                setTimeout(flushGuide, 650); // the tour unmounts, so wait for its fade-out
+              }}
+              accessibilityRole="link"
+              hitSlop={8}
+            >
+              <Text style={[styles.secondary, { color: '#E8501A' }]}>{t('Read the full user guide')}</Text>
+            </Pressable>
+          ) : null}
+          {last && mode === 'welcome' ? (
+            <View style={styles.helpRow}>
+              <Pressable
+                style={[styles.helpBtn, { borderColor: isDark ? dkTone('#4A3F37') : '#E6D6C5' }]}
+                onPress={() => {
+                  void finish(false);
+                  setTimeout(openSuggestHotel, 450);
+                }}
+                accessibilityRole="button"
+              >
+                <Ionicons name="add-circle-outline" size={16} color="#E8501A" />
+                <Text style={[styles.helpText, { color: colors.inkPrimary }]}>{t('Suggest a hotel')}</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.helpBtn, { borderColor: isDark ? dkTone('#4A3F37') : '#E6D6C5' }]}
+                onPress={() => {
+                  void finish(false);
+                  setTimeout(openFeedback, 450);
+                }}
+                accessibilityRole="button"
+              >
+                <Ionicons name="chatbubble-ellipses-outline" size={16} color="#E8501A" />
+                <Text style={[styles.helpText, { color: colors.inkPrimary }]}>{t('Send feedback')}</Text>
+              </Pressable>
+            </View>
+          ) : null}
+          {last && mode === 'welcome' ? (
+            <Pressable onPress={() => void finish(false)} accessibilityRole="button" hitSlop={8}>
+              <Text style={[styles.secondary, { color: colors.inkSecondary }]}>{t('Not now')}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', paddingHorizontal: 22 },
+  card: { borderRadius: 26, padding: 24, paddingTop: 34, alignItems: 'center', maxWidth: 460, width: '100%', alignSelf: 'center', maxHeight: '100%', flexShrink: 1 },
+  bodyScroll: { flexGrow: 0, flexShrink: 1, alignSelf: 'stretch' },
+  skip: { position: 'absolute', top: 16, right: 18 },
+  helpRow: { flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap', justifyContent: 'center' },
+  helpBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
+  helpText: { fontSize: 13.5, fontWeight: '700' },
+  skipText: { fontSize: 14, fontWeight: '700' },
+  iconWrap: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: '#E8501A',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 12,
+  },
+  big: { fontSize: 40, fontWeight: '900', color: '#E8501A', marginTop: 14 },
+  title: { fontSize: 22, fontWeight: '800', textAlign: 'center', marginTop: 6 },
+  body: { fontSize: 15, lineHeight: 21, textAlign: 'center', marginTop: 10 },
+  aiStatus: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 },
+  aiStatusText: { fontSize: 13.5, fontWeight: '700', flexShrink: 1 },
+  aiTestText: { fontSize: 12.5, lineHeight: 17, textAlign: 'center', marginTop: 8, paddingHorizontal: 6 },
+  newTag: { marginTop: 14, fontSize: 11.5, fontWeight: '900', letterSpacing: 1.2, color: '#E8501A' },
+  dots: { flexDirection: 'row', gap: 6, marginTop: 20 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  primary: {
+    marginTop: 20,
+    backgroundColor: '#E8501A',
+    borderRadius: 16,
+    paddingVertical: 14,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+  },
+  primaryText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  secondary: { fontSize: 14, fontWeight: '700', marginTop: 14 },
+});

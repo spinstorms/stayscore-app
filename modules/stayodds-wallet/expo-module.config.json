@@ -1,0 +1,7 @@
+{
+  "platforms": ["apple"],
+  "apple": {
+    "modules": ["StayOddsWalletModule"],
+    "podspecPath": "StayOddsWallet.podspec"
+  }
+}

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StayOdds Live Activity: one design for the whole journey</title>
+<style>
+  :root { --card:#1a1715; --ink:#f6f1ec; --sub:#a89d93; --tile:#262220; --go:#34c76f; --warn:#ffa31a; --bad:#ff5147; --sky:#6cc4ff; --apricot:#ff9a62; --coral:#e8501a; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:#f3eee8; font-family:-apple-system,"SF Pro Display","SF Pro Text",system-ui,sans-serif; color:var(--ink); width:760px; padding:30px 24px 34px; }
+  h1 { color:#1d1916; font-size:25px; font-weight:800; letter-spacing:-.4px; }
+  .lede { color:#6b625a; font-size:14px; line-height:1.45; margin:6px 0 16px; }
+  .legend { display:flex; flex-wrap:wrap; gap:8px 16px; margin-bottom:20px; font-size:12.5px; color:#4a423b; font-weight:600; }
+  .legend span { display:inline-flex; align-items:center; gap:6px; } .legend i { width:11px; height:11px; border-radius:4px; display:inline-block; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:20px 14px; }
+  .stage { color:#8a8077; font-size:11px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; margin-bottom:6px; }
+  .stage em { font-style:normal; color:#b5aaa0; letter-spacing:.3px; text-transform:none; font-weight:600; }
+  .la { background:var(--card); border-radius:22px; padding:13px 14px 12px 20px; height:172px; position:relative; overflow:hidden; box-shadow:0 6px 18px rgba(30,20,10,.18); display:flex; flex-direction:column; }
+  .edge { position:absolute; left:0; top:0; bottom:0; width:6px; }
+  .mono { font-variant-numeric:tabular-nums; }
+  .top { display:flex; align-items:center; gap:7px; font-size:13px; font-weight:700; color:var(--sub); white-space:nowrap; }
+  .airline { background:#fff; border-radius:7px; padding:3px 6px; height:22px; display:flex; align-items:center; }
+  .airline img { height:14px; }
+  .pill { margin-left:auto; font-size:12px; font-weight:800; padding:4px 9px; border-radius:999px; display:inline-flex; align-items:center; gap:5px; }
+  .pill i { width:7px; height:7px; border-radius:50%; background:currentColor; display:inline-block; }
+  .go{color:var(--go);background:rgba(52,199,111,.14)} .bad{color:var(--bad);background:rgba(255,81,71,.15)} .sky{color:var(--sky);background:rgba(108,196,255,.13)} .apr{color:var(--apricot);background:rgba(255,154,98,.14)}
+  .hero { display:flex; align-items:flex-end; gap:14px; margin-top:8px; }
+  .lbl { font-size:10.5px; font-weight:800; letter-spacing:1px; color:var(--sub); text-transform:uppercase; }
+  .big { font-size:42px; font-weight:800; letter-spacing:-1.4px; line-height:.95; }
+  .side { font-size:13px; color:var(--sub); line-height:1.35; padding-bottom:2px; } .side b { color:var(--ink); }
+  .tiles { margin-top:auto; display:flex; gap:6px; }
+  .tile { background:var(--tile); border-radius:9px; padding:5px 8px; font-size:10.5px; color:var(--sub); font-weight:700; flex:1; }
+  .tile b { display:block; color:var(--ink); font-size:15px; font-weight:800; margin-top:1px; }
+  /* in the air: A's route */
+  .route { display:flex; align-items:flex-end; margin-top:10px; }
+  .code { font-size:28px; font-weight:800; letter-spacing:-.5px; line-height:1; }
+  .time { font-size:13px; font-weight:600; color:var(--sub); margin-top:3px; } .time b { color:var(--ink); }
+  .line { flex:1; margin:0 10px 13px; height:2px; background:#2c2723; position:relative; border-radius:2px; }
+  .line em { position:absolute; left:0; top:0; bottom:0; border-radius:2px; } .line span { position:absolute; top:-8px; font-size:13px; }
+  /* hotel */
+  .la.hotel { background:#1a1715; }
+  .la.hotel::before { content:""; position:absolute; inset:-12px; background:url(img/capella-bangkok.jpg) center/cover; filter:blur(5px); opacity:1; }
+  .la.hotel::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg, rgba(26,23,21,.72), rgba(26,23,21,.18) 55%, rgba(26,23,21,.55)); }
+  .la.hotel > * { position:relative; z-index:1; }
+  .la.hotel .edge { position:absolute; z-index:2; }
+  .la.hotel .tile { background:rgba(20,17,15,.62); backdrop-filter:blur(4px); }
+  .hotel .head { display:flex; gap:12px; align-items:center; margin-top:0; }
+  .thumb { width:84px; height:84px; border-radius:13px; background:url(img/capella-bangkok.jpg) center/cover; flex:none; box-shadow:0 0 0 1px rgba(255,255,255,.08); }
+  .logo-w { height:38px; filter:brightness(0) invert(1); opacity:.92; }
+  .hname { font-size:19px; font-weight:800; letter-spacing:-.3px; margin-top:3px; }
+  .di-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:22px; align-items:center; }
+  .di { background:#000; color:#fff; border-radius:999px; height:32px; padding:0 13px; display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:700; }
+  .di .cam { width:54px; } .di .dot { width:8px; height:8px; border-radius:50%; }
+  .di img { height:14px; filter:brightness(0) invert(1); }
+  .note { font-size:12px; color:#8a8077; width:100%; }
+  .how { margin-top:20px; color:#4a423b; font-size:13px; line-height:1.5; }
+  .how b { color:#1d1916; }
+</style>
+</head>
+<body>
+  <h1>One Live Activity for the whole journey</h1>
+  <p class="lede">The layout stays the same while the most useful fact changes. At the airport, the departure time, gate or new time is shown big (from B). In the air, the two airports and their times come back with the route line (from A). The coloured edge on every card comes from C. The hotel check-in uses the same layout, with its logo and a small photo.</p>
+  <div class="legend">
+    <span><i style="background:#34c76f"></i>On time / boarding</span>
+    <span><i style="background:#ffa31a"></i>Up to 30 min late</span>
+    <span><i style="background:#ff5147"></i>30+ min late or cancelled</span>
+    <span><i style="background:#6cc4ff"></i>In the air / landed</span>
+    <span><i style="background:#ff9a62"></i>Hotel</span>
+  </div>
+
+  <div class="grid">
+    <!-- 1 -->
+    <div>
+      <div class="stage">1 · Heading to the airport <em>from 3 h before</em></div>
+      <div class="la"><div class="edge" style="background:var(--go)"></div>
+        <div class="top"><span class="airline"><img src="img/tg.png"></span>TG917 · LHR → BKK<span class="pill go"><i></i>On time</span></div>
+        <div class="hero">
+          <div><div class="lbl">Departs</div><div class="big mono">21:35</div></div>
+          <div class="side">to <b>Bangkok</b><br>in <b class="mono">2h 58m</b></div>
+        </div>
+        <div class="tiles"><div class="tile">Terminal<b>2</b></div><div class="tile">Gate<b>—</b></div><div class="tile">Seat<b>11A</b></div></div>
+      </div>
+    </div>
+    <!-- 2 -->
+    <div>
+      <div class="stage">2 · Boarding</div>
+      <div class="la"><div class="edge" style="background:var(--go)"></div>
+        <div class="top"><span class="airline"><img src="img/tg.png"></span>TG917 · LHR → BKK<span class="pill go"><i></i>Boarding</span></div>
+        <div class="hero">
+          <div><div class="lbl">Gate</div><div class="big" style="color:var(--go)">B32</div></div>
+          <div class="side">Closes <b class="mono">21:15</b><br>Departs <b class="mono">21:35</b></div>
+        </div>
+        <div class="tiles"><div class="tile">Terminal<b>2</b></div><div class="tile">Seat<b>11A</b></div><div class="tile">Lands<b class="mono">16:00 +1</b></div></div>
+      </div>
+    </div>
+    <!-- 3 -->
+    <div>
+      <div class="stage">If it's delayed</div>
+      <div class="la"><div class="edge" style="background:var(--bad)"></div>
+        <div class="top"><span class="airline"><img src="img/tg.png"></span>TG917 · LHR → BKK<span class="pill bad"><i></i>Delayed 45m</span></div>
+        <div class="hero">
+          <div><div class="lbl">New time</div><div class="big mono" style="color:var(--bad)">22:20</div></div>
+          <div class="side">was <s>21:35</s><br>in <b class="mono">1h 05m</b></div>
+        </div>
+        <div class="tiles"><div class="tile">Terminal<b>2</b></div><div class="tile">Gate<b>B32</b></div><div class="tile">Lands<b class="mono" style="color:var(--bad)">16:40 +1</b></div></div>
+      </div>
+    </div>
+    <!-- 4 -->
+    <div>
+      <div class="stage">3 · In the air</div>
+      <div class="la"><div class="edge" style="background:var(--sky)"></div>
+        <div class="top"><span class="airline"><img src="img/tg.png"></span>TG917<span class="pill sky"><i></i>In the air</span></div>
+        <div class="route">
+          <div><div class="code">LHR</div><div class="time mono">left 21:41</div></div>
+          <div class="line"><em style="width:38%;background:var(--sky)"></em><span style="left:35%;color:var(--sky)">✈︎</span></div>
+          <div style="text-align:right"><div class="code">BKK</div><div class="time mono">lands <b>15:52</b> +1</div></div>
+        </div>
+        <div class="tiles"><div class="tile">Lands in<b class="mono">7h 04m</b></div><div class="tile">Arrival<b>T1</b></div><div class="tile">UK time<b class="mono">08:52</b></div></div>
+      </div>
+    </div>
+    <!-- 5 -->
+    <div>
+      <div class="stage">4 · Landed</div>
+      <div class="la"><div class="edge" style="background:var(--sky)"></div>
+        <div class="top"><span class="airline"><img src="img/tg.png"></span>TG917 · LHR → BKK<span class="pill sky"><i></i>8 min early</span></div>
+        <div class="hero">
+          <div><div class="lbl">Bags</div><div class="big" style="color:var(--sky)">Belt 7</div></div>
+          <div class="side">Landed <b class="mono">15:52</b><br>Terminal <b>1</b></div>
+        </div>
+        <div class="tiles"><div class="tile">To hotel<b>45 min</b></div><div class="tile">Check-in<b class="mono">15:00</b></div><div class="tile">UK time<b class="mono">08:52</b></div></div>
+      </div>
+    </div>
+    <!-- 6 -->
+    <div>
+      <div class="stage">5 · Hotel check-in</div>
+      <div class="la hotel"><div class="edge" style="background:var(--apricot)"></div>
+        <div class="head">
+          <div class="thumb"></div>
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;align-items:center"><img class="logo-w" src="img/capella.png"><span class="pill apr" style="margin-left:auto"><i></i>94% StayOdds</span></div>
+            <div class="hname">Capella Bangkok</div><div class="side" style="padding:0">Check-in in <b class="mono">2h 10m</b></div>
+          </div>
+        </div>
+        <div class="tiles"><div class="tile">Check-in<b class="mono">15:00</b></div><div class="tile">Getting there<b>45 min</b></div><div class="tile">Stay<b>4 nights</b></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="di-row">
+    <div class="di"><span class="dot" style="background:var(--go)"></span>21:35<span class="cam"></span>T2</div>
+    <div class="di"><span class="dot" style="background:var(--go)"></span>Gate<span class="cam"></span>B32</div>
+    <div class="di"><span class="dot" style="background:var(--bad)"></span>+45m<span class="cam"></span>22:20</div>
+    <div class="di"><span class="dot" style="background:var(--sky)"></span>✈︎<span class="cam"></span>7h 04m</div>
+    <div class="di"><span class="dot" style="background:var(--sky)"></span>Bags<span class="cam"></span>Belt 7</div>
+    <div class="di"><span class="dot" style="background:var(--apricot)"></span>Capella<span class="cam"></span>15:00</div>
+    <div class="note">The Dynamic Island follows the same rule: a status dot on the left and the one thing you need on the right.</div>
+  </div>
+
+  <p class="how"><b>How it works:</b> it starts 3 hours before departure and changes by itself. When the gate is announced it becomes the big number. If the flight is delayed, the whole card turns red. Once you take off, the route line appears, and after landing the hotel takes over. The time, gate, terminal and seat stay in the same places all the way through, and gate, terminal and belt fill in from the flight API.</p>
+</body>
+</html>

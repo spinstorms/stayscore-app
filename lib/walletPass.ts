@@ -1,0 +1,363 @@
+/**
+ * Apple Wallet "stay passes" (build 1.3.5+). A booked stay in a trip becomes a Wallet pass on the app's soft peach:
+ * the hotel photo (the same one the app shows), its logo, check-in and check-out in hotel time, StayOdds %, and the
+ * booking details the traveller imported (lib/stayBookings.ts: confirmation number, room, guests, price, booking
+ * site, hotel phone and address). Only details that exist are sent; nothing is made up. It shows on the Lock Screen
+ * on check-in day and near the hotel.
+ *
+ * The pass is signed by the wallet-pass Supabase Edge Function (supabase/functions/wallet-pass): the signing key
+ * stays in the function's secrets and never comes to the phone. The app sends the stay, gets the .pkpass back and
+ * hands it to Apple's "Add to Wallet" sheet (modules/stayodds-wallet).
+ *
+ * iPhone only. Older builds (this JS reaches them over the air) have no StayOddsWallet module, so the button hides.
+ * Android: Google Wallet needs a Google Wallet issuer account, which StayOdds doesn't have yet, so nothing shows.
+ */
+import { Platform } from 'react-native';
+import { airportByCode, airportTimeZone, deviceTimeZone, localTimeToDate, nearestAirport } from './airports';
+import { AIRLINE_LOGO_ASSETS } from './airlineLogoAssets';
+import { airlineProgrammeForCode, airlineStatuses, allianceTierFor, type AirlineProgramme, type AirlineStatus } from './airlineStatus';
+import { BRAND } from './brand';
+import { CARD_PHOTO_ASSETS } from './bundledMedia';
+import { normalizeBrandName } from './insights';
+import { estimatePoints, parseMoney, programmeForHotel, statusFor, tierShortName, type LoyaltyStatus, type PointsEstimate, type Programme } from './loyalty';
+import { HOTEL_LOGO_ASSETS } from './hotelLogos';
+import { computeStayOdds } from './scoring';
+import { stayBookingFor, type StayBooking } from './stayBookings';
+import { localHotelName } from './travelExtras';
+import { baseHotelId, type TransportLeg } from './tripExport';
+import type { Hotel } from './types';
+import { widgetLogoKey } from './widgetSync';
+
+type NativeWallet = {
+  canAddPasses?: () => Promise<boolean>;
+  addPass?: (base64: string) => Promise<string>;
+};
+
+export type WalletResult = 'added' | 'cancelled' | 'exists' | 'invalid' | 'busy' | 'unavailable' | 'error' | 'offline';
+
+const ENDPOINT = `${BRAND.supabaseUrl}/functions/v1/wallet-pass`;
+
+let cached: NativeWallet | null | undefined;
+function mod(): NativeWallet | null {
+  if (cached !== undefined) return cached;
+  if (Platform.OS !== 'ios') return (cached = null);
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { requireOptionalNativeModule } = require('expo-modules-core');
+    cached = (requireOptionalNativeModule('StayOddsWallet') as NativeWallet | null) ?? null;
+  } catch {
+    cached = null;
+  }
+  return cached;
+}
+
+/** This build has the Wallet module (iPhone 1.3.5+). Android and older builds: false. */
+export function walletPassesSupported(): boolean {
+  const m = mod();
+  return Boolean(m?.addPass && m?.canAddPasses);
+}
+
+let canAdd: Promise<boolean> | null = null;
+/** The phone can add passes right now (Wallet there and not restricted). Asked once per session. */
+export function canAddWalletPasses(): Promise<boolean> {
+  if (!walletPassesSupported()) return Promise.resolve(false);
+  if (!canAdd) {
+    canAdd = (mod()!.canAddPasses!() as Promise<boolean>).then(Boolean).catch(() => false);
+  }
+  return canAdd;
+}
+
+export interface WalletStay {
+  hotel: Pick<Hotel, 'id' | 'name' | 'location' | 'country' | 'lat' | 'lng' | 'brand' | 'thumbnail'> & Partial<Hotel>;
+  /** YYYY-MM-DD */
+  checkIn: string;
+  checkOut: string;
+  tripName?: string | null;
+  bookingRef?: string | null;
+  /** details from the imported confirmation (looked up by addStayToWallet when not given) */
+  booking?: Partial<StayBooking> | null;
+  /** the hotel's street address in the local language, for a taxi (lib/travelExtras.ts), when known */
+  localAddress?: string | null;
+  /** the traveller's status in the hotel's programme and the points estimate (filled in by addStayToWallet) */
+  loyalty?: { programme: Programme | null; status: LoyaltyStatus | null; estimate: PointsEstimate | null } | null;
+  /** hotel time, HH:mm (defaults 15:00 and 12:00; the pass says these are the usual times) */
+  checkInTime?: string;
+  checkOutTime?: string;
+}
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Both dates there and the stay at least one night long: the button only shows for these. */
+export function stayHasDates(checkIn?: string | null, checkOut?: string | null): boolean {
+  return Boolean(checkIn && checkOut && DATE.test(checkIn) && DATE.test(checkOut) && checkOut > checkIn);
+}
+
+/** The hotel's clock: the time zone of its nearest airport (the same guess the flight board uses), else the phone's. */
+function hotelZone(lat?: number, lng?: number): string {
+  if (typeof lat === 'number' && typeof lng === 'number' && Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0)) {
+    const z = airportTimeZone(nearestAirport(lat, lng, 400)?.code);
+    if (z) return z;
+  }
+  return deviceTimeZone();
+}
+
+/** Which logo the pass carries: the hotel's own (sharp copy on stayodds.com, or the bundled one), else its brand's. */
+function logoFor(hotel: WalletStay['hotel']): { logoPath?: string; logoPng?: string; logoPaths?: string[] } {
+  const id = baseHotelId(hotel.id);
+  const own = HOTEL_LOGO_ASSETS[id];
+  // every logo we could use, best first; the function takes the first one it can read, so the top of the pass always
+  // carries the hotel's or its brand's logo when StayOdds has one (the StayOdds mark only when there is none)
+  const paths: string[] = [];
+  if (own?.hd) paths.push(`/assets/hotel-logos-hd/${id}.png`);
+  const brandPath = (name?: string | null) => {
+    const key = name ? widgetLogoKey(name, null) : undefined;
+    return key?.startsWith('logo_') ? `/assets/brand-logos/${key.slice(5).replace(/_/g, '-')}.png` : undefined;
+  };
+  let normalised: string | undefined;
+  try {
+    normalised = normalizeBrandName(hotel as Hotel);
+  } catch {
+    normalised = undefined;
+  }
+  for (const pth of [brandPath(hotel.brand), brandPath(normalised)]) if (pth && !paths.includes(pth)) paths.push(pth);
+  const png = own?.uri?.startsWith('data:image/png;base64,') ? own.uri.slice('data:image/png;base64,'.length) : undefined;
+  return { ...(paths[0] ? { logoPath: paths[0] } : {}), ...(paths.length > 1 ? { logoPaths: paths } : {}), ...(png && !own?.hd ? { logoPng: png } : {}) };
+}
+
+/** The hotel's loyalty programme, the traveller's saved status in it, the stay's price and the points estimate. */
+export async function stayLoyalty(stay: WalletStay, booking?: Partial<StayBooking> | null) {
+  const programme = programmeForHotel(stay.hotel);
+  const status = await statusFor(programme?.id);
+  const b = booking === undefined ? await stayBookingFor(baseHotelId(stay.hotel.id), stay.checkIn) : booking;
+  const price = parseMoney(b?.price) || (b?.paidAmount && b.paidCurrency ? { amount: b.paidAmount, currency: b.paidCurrency } : null);
+  const estimate = programme ? await estimatePoints(stay.hotel, price, status).catch(() => null) : null;
+  return { programme, status, price, estimate, booking: b ?? null };
+}
+
+/** Status and points for the pass: only for the hotel's own programme, only what the traveller saved. */
+function loyaltyFields(stay: WalletStay): Record<string, unknown> {
+  const l = stay.loyalty;
+  const out: Record<string, unknown> = {};
+  const b = stay.booking || {};
+  if (!b.price && b.paidAmount && b.paidCurrency) {
+    try {
+      out.price = new Intl.NumberFormat('en-GB', { style: 'currency', currency: b.paidCurrency, maximumFractionDigits: 2 }).format(b.paidAmount);
+    } catch {
+      out.price = `${b.paidCurrency} ${b.paidAmount}`;
+    }
+  }
+  if (!l?.programme) return out;
+  out.programme = l.programme.name;
+  out.programmeShort = l.programme.short;
+  if (l.programme.site) out.programmeSite = l.programme.site;
+  if (l.status) {
+    if (l.status.tier) {
+      out.loyaltyTier = l.status.tier;
+      out.loyaltyTierShort = tierShortName(l.programme, l.status.tier);
+    }
+    if (l.status.number) out.loyaltyNumber = l.status.number;
+  }
+  if (l.estimate) {
+    out.pointsEstimate = l.estimate.points;
+    out.pointsName = l.estimate.pointsName;
+  }
+  return out;
+}
+
+/** The JSON the wallet-pass function takes (exported for checks). */
+export function walletPassRequest(stay: WalletStay): Record<string, unknown> {
+  const h = stay.hotel;
+  let odds: number | null = null;
+  try {
+    odds = computeStayOdds(h as Hotel).greatStayOdds ?? null;
+  } catch {
+    odds = null;
+  }
+  const id = baseHotelId(h.id);
+  // the photo the app shows: its bundled card photo first (also on stayodds.com), then the hotel's own listing photo
+  const thumb = typeof h.thumbnail === 'string' && /^https:\/\//i.test(h.thumbnail) && !h.thumbnail.includes('/placeholders/') ? h.thumbnail : undefined;
+  const photos = [CARD_PHOTO_ASSETS[id] ? `${BRAND.stayOddsUrl}assets/card-photos/${id}.webp` : undefined, thumb].filter(Boolean) as string[];
+  const b = stay.booking || {};
+  return {
+    hotelId: id,
+    hotelName: h.name,
+    location: h.location,
+    country: h.country,
+    lat: h.lat,
+    lng: h.lng,
+    timeZone: hotelZone(h.lat, h.lng),
+    checkIn: stay.checkIn,
+    checkOut: stay.checkOut,
+    checkInTime: stay.checkInTime,
+    checkOutTime: stay.checkOutTime,
+    stayOdds: odds,
+    tripName: stay.tripName || undefined,
+    bookingRef: stay.bookingRef || b.bookingRef || undefined,
+    roomType: b.roomType || undefined,
+    guests: b.guests || undefined,
+    price: b.price || undefined,
+    bookedVia: b.bookedVia || undefined,
+    hotelPhone: b.hotelPhone || undefined,
+    hotelAddress: b.hotelAddress || undefined,
+    localAddress: stay.localAddress || undefined,
+    ...loyaltyFields(stay),
+    photoUrl: photos[0],
+    photoUrls: photos.length > 1 ? photos : undefined,
+    ...logoFor(h),
+  };
+}
+
+/**
+ * Makes the pass and shows Apple's "Add to Wallet" sheet. "exists" means it was already in Wallet (Wallet opens on
+ * it). Never throws.
+ */
+export async function addStayToWallet(stay: WalletStay): Promise<WalletResult> {
+  const m = mod();
+  if (!m?.addPass || !stayHasDates(stay.checkIn, stay.checkOut)) return 'unavailable';
+  // what the traveller imported for this stay, and the local-language address (both quick and optional)
+  const id = baseHotelId(stay.hotel.id);
+  const withTimeout = <T,>(p: Promise<T>, ms: number): Promise<T | null> =>
+    Promise.race([p.catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), ms))]);
+  const [booking, local] = await Promise.all([
+    stay.booking !== undefined ? Promise.resolve(stay.booking) : withTimeout(stayBookingFor(id, stay.checkIn), 1500),
+    stay.localAddress !== undefined || !Number.isFinite(stay.hotel.lat) || !Number.isFinite(stay.hotel.lng)
+      ? Promise.resolve(null)
+      : withTimeout(localHotelName({ id, name: stay.hotel.name, location: stay.hotel.location, country: stay.hotel.country, lat: stay.hotel.lat, lng: stay.hotel.lng }), 2500),
+  ]);
+  const loyalty = await stayLoyalty(stay, booking ?? stay.booking ?? null).catch(() => null);
+  const full: WalletStay = { ...stay, booking: booking ?? stay.booking ?? null, localAddress: stay.localAddress ?? local?.address ?? null, loyalty };
+  return requestAndAdd(walletPassRequest(full));
+}
+
+/** Sends a pass request to the wallet-pass function and shows Apple's "Add to Wallet" sheet. Never throws. */
+async function requestAndAdd(body: Record<string, unknown>): Promise<WalletResult> {
+  const m = mod();
+  if (!m?.addPass) return 'unavailable';
+  let base64: string | undefined;
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 25000);
+    const res = await fetch(ENDPOINT, {
+      method: 'POST',
+      signal: ctrl.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        apikey: BRAND.supabasePublishableKey,
+        Authorization: `Bearer ${BRAND.supabasePublishableKey}`,
+      },
+      body: JSON.stringify(body),
+    }).finally(() => clearTimeout(timer));
+    if (!res.ok) return 'error';
+    const json = (await res.json()) as { pass?: string };
+    base64 = json.pass;
+  } catch {
+    return 'offline';
+  }
+  if (!base64) return 'error';
+  try {
+    const r = await m.addPass(base64);
+    return (['added', 'cancelled', 'exists', 'invalid', 'busy', 'unavailable'] as const).includes(r as never) ? (r as WalletResult) : 'error';
+  } catch {
+    return 'error';
+  }
+}
+
+/** The airline's logo bundled in the app, as base64 PNG (for the top of the card). */
+async function airlineLogoPng(code?: string | null): Promise<string | undefined> {
+  const c = (code || '').trim().toUpperCase().slice(0, 2);
+  const a = c ? AIRLINE_LOGO_ASSETS[c] : undefined;
+  if (!a) return undefined;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Asset } = require('expo-asset');
+    const asset = Asset.fromModule(a.src);
+    if (!asset.localUri) await asset.downloadAsync();
+    const uri: string | null = asset.localUri ?? null;
+    if (!uri) return undefined;
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { File } = require('expo-file-system');
+    const b64: string = await new File(uri).base64();
+    return b64 && b64.length < 380_000 ? b64 : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The traveller's own airline status card for Wallet: their tier, number and alliance level, in the tier's colour,
+ * with the airline's logo. It says on the card that it was made in StayOdds and isn't issued by the airline.
+ */
+export async function addStatusCardToWallet(p: AirlineProgramme, status: AirlineStatus): Promise<WalletResult> {
+  if (!status.tier) return 'unavailable';
+  return requestAndAdd({
+    kind: 'status',
+    airline: p.airline,
+    airlineName: p.airlineName,
+    programme: p.programme,
+    tier: status.tier,
+    number: status.number,
+    name: status.name,
+    alliance: p.alliance,
+    allianceTier: allianceTierFor(p, status.tier),
+    logoPng: await airlineLogoPng(p.airline),
+  });
+}
+
+/** A flight has what a flight pass needs: a flight number, a date and both airports. */
+export function flightCanBePass(leg: Pick<TransportLeg, 'mode' | 'carrier' | 'date' | 'fromCode' | 'toCode'>): boolean {
+  return leg.mode === 'flight' && Boolean(leg.carrier && /^[A-Z0-9]{2}\s?\d{1,4}[A-Z]?$/i.test(leg.carrier.trim()) && leg.date && /^\d{4}-\d{2}-\d{2}$/.test(leg.date) && leg.fromCode && leg.toCode);
+}
+
+/**
+ * A flight's details as a Wallet pass (never a boarding pass): airline logo, flight number, both airports with
+ * local times, terminal, gate and seat when known, and the traveller's status with that airline when saved. It comes
+ * up on the Lock Screen on the day and at the departure airport.
+ */
+export async function addFlightToWallet(leg: TransportLeg): Promise<WalletResult> {
+  if (!flightCanBePass(leg)) return 'unavailable';
+  const flightNumber = leg.carrier!.trim().toUpperCase().replace(/^([A-Z0-9]{2})\s?(\d)/, '$1 $2');
+  const code = flightNumber.slice(0, 2);
+  const from = airportByCode(leg.fromCode);
+  const to = airportByCode(leg.toCode);
+  const fromZone = airportTimeZone(leg.fromCode) || undefined;
+  const toZone = airportTimeZone(leg.toCode) || undefined;
+  // arrival the next day when it lands "earlier" than it left (overnight flights)
+  let arriveDate = leg.date;
+  if (leg.departTime && leg.arriveTime && leg.date && fromZone && toZone) {
+    const d = localTimeToDate(leg.date, leg.departTime, fromZone);
+    const a = localTimeToDate(leg.date, leg.arriveTime, toZone);
+    if (d && a && a.getTime() <= d.getTime()) {
+      const next = new Date(Date.parse(`${leg.date}T00:00:00Z`) + 86400000);
+      arriveDate = next.toISOString().slice(0, 10);
+    }
+  }
+  const prog = airlineProgrammeForCode(code);
+  const status = prog ? (await airlineStatuses())[prog.id] : undefined;
+  return requestAndAdd({
+    kind: 'flight',
+    flightNumber,
+    airline: code,
+    airlineName: prog?.airlineName,
+    date: leg.date,
+    departTime: leg.departTime,
+    arriveTime: leg.arriveTime,
+    arriveDate,
+    from: leg.fromCode,
+    to: leg.toCode,
+    fromName: from?.name,
+    toName: to?.name,
+    fromZone,
+    toZone,
+    fromLat: from?.lat,
+    fromLng: from?.lng,
+    terminal: leg.terminal,
+    gate: leg.gate,
+    seat: leg.seat,
+    aircraft: leg.aircraft,
+    duration: leg.duration,
+    bookingRef: leg.bookingRef,
+    ...(prog && status?.tier ? { programme: prog.programme, tier: status.tier, number: status.number } : {}),
+    logoPng: await airlineLogoPng(code),
+  });
+}

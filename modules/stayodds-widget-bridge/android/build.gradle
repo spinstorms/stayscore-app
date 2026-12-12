@@ -1,0 +1,29 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.stayodds.widgetbridge'
+version = '1.0.0'
+
+android {
+  namespace 'com.stayodds.widgetbridge'
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+    // N80: keep ML Kit GenAI whole in the shrunk release build
+    consumerProguardFiles 'consumer-rules.pro'
+  }
+}
+
+dependencies {
+  implementation 'androidx.core:core-ktx:1.13.1'
+  // N98: background price-drop checks while the app is closed
+  implementation 'androidx.work:work-runtime-ktx:2.10.1'
+  // Google Play in-app review card (free)
+  implementation 'com.google.android.play:review:2.0.2'
+  // geofences for nearby alerts (free, on-device)
+  implementation 'com.google.android.gms:play-services-location:21.3.0'
+  // on-device Gemini Nano (ML Kit GenAI Prompt API, free, runs in AICore on the phone)
+  implementation 'com.google.mlkit:genai-prompt:1.0.0'
+}

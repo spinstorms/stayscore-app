@@ -1,0 +1,1601 @@
+import { BRAND } from './brand';
+import { buildWatchExtras } from './watchExtras';
+import { flagForCountry, flagForRegion } from './regionFlags';
+import { autoLiveEnabled } from './liveSettings';
+import { baseHotelId, orderedStopIds } from './tripExport';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppState, Platform } from 'react-native';
+import { BRAND_LOGO_ASSETS, CARD_PHOTO_ASSETS } from './bundledMedia';
+import { HOTEL_LOGO_ASSETS, type InlineLogo } from './hotelLogos';
+import { flightLogoKeys } from './aircraft';
+import { AIRLINE_LOGO_ASSETS } from './airlineLogoAssets';
+import { regionalKeyForPlace } from './regionalPhotos';
+import { checkStarlinkStatus } from './flights';
+import { findNearby, getLastLocation, refreshNearbyAlerts } from './nearby';
+import { computeStayOdds, getVerifiedAwards } from './scoring';
+import type { TripCollection } from './store';
+import { getHomeTimeZone, legTimes } from './homeTime';
+import type { Hotel, VideoItem } from './types';
+import type { WidgetFlightBoard } from './flightBoardWidget';
+
+export const APP_GROUP_ID = 'group.com.stayodds.app';
+export const WIDGET_SNAPSHOT_KEY = 'stayodds_widget_snapshot_v1';
+
+/** Picture and brand details the widgets and Watch can show for a hotel (1.2.0+). */
+export interface WidgetVisual {
+  /** file name (without .jpg) of the hotel photo saved for the widgets in the App Group */
+  imageKey?: string;
+  /** bundled destination artwork when there is one: bali | maldives | bora_bora | seychelles */
+  regionKey?: string;
+  /** brand logo bundled with the widgets: logo_<slug>.png */
+  logoKey?: string;
+  brand?: string;
+}
+
+export interface WidgetTripStop extends WidgetVisual {
+  id: string;
+  name: string;
+  location: string;
+  country: string;
+  stayOdds: number | null;
+  nights: number;
+  /** "10 Oct" */
+  checkInLabel?: string;
+  /** check-in date "YYYY-MM-DD" from the trip plan (reminders, Watch) */
+  checkInISO?: string;
+  /** for directions from the Watch and widgets */
+  lat?: number;
+  lng?: number;
+  deepLink?: string;
+}
+
+export interface WidgetTripSnapshot {
+  id: string;
+  name: string;
+  targetMonth?: number;
+  daysUntil: number | null;
+  isUrgent: boolean; // true when <= 7 days (TimelineEntryRelevance = 100)
+  stopCount: number;
+  stops: WidgetTripStop[];
+  deepLink: string;
+  /** the trip's own average StayOdds (1.2.0+) */
+  tripScore?: number | null;
+  /** destination picture for the whole trip: the first stop's region or photo */
+  regionKey?: string;
+  imageKey?: string;
+  /** the best-scoring StayOdds hotel in the first stop's country that is not already in the trip */
+  topRated?: WidgetHotelSnapshot | null;
+  startLabel?: string;
+}
+
+export interface WidgetHotelSnapshot extends WidgetVisual {
+  id: string;
+  name: string;
+  location: string;
+  country: string;
+  stayOdds: number | null;
+  guestScore: number | null;
+  criticScore: number | null;
+  gapDelta: number | null;
+  gapLabel: string | null;
+  awardLabel: string | null;
+  deepLink: string;
+  /** our own stay score when we stayed there, e.g. "24/25" */
+  ourStay?: string | null;
+  ourStay100?: number | null;
+}
+
+export interface WidgetCompareSnapshot {
+  a: WidgetHotelSnapshot;
+  b: WidgetHotelSnapshot;
+}
+
+export interface WidgetFilmSnapshot {
+  id: string;
+  title: string;
+  hotelId?: string;
+  hotelName?: string;
+  stayOdds: number | null;
+  publishedLabel?: string;
+  deepLink: string;
+}
+
+export interface WidgetFlightSnapshot {
+  id: string;
+  flightCode: string;
+  route: string;
+  fromCode?: string;
+  toCode?: string;
+  duration?: string;
+  departureEpochMs?: number;
+  starlinkStatus?: 'live' | 'rolling_out' | 'none';
+  starlinkBadge?: string;
+  /** flight | seaplane | boat | train | transfer (1.2.0+) */
+  mode?: string;
+  /** "14:30", local time at departure, as written in the booking */
+  departTime?: string;
+  /** "Sat 10 Oct" */
+  dateLabel?: string;
+  seat?: string;
+  terminal?: string;
+  bookingRef?: string;
+  /** local arrival at the destination, e.g. "17:00 +1d" (1.2.1+ widgets/Watch) */
+  arriveLocal?: string;
+  /** the same moment at home, e.g. "09:00 +1d" */
+  arriveHome?: string;
+  /** home short name, e.g. "UK" */
+  homeName?: string;
+  /** destination vs home, e.g. "+8h" */
+  zoneDiff?: string;
+  /** e.g. "Singapore" */
+  arrivePlace?: string;
+  /** landing as a real moment, only when the times are real (not estimated): drives the landing alert */
+  arrivalEpochMs?: number;
+  /** "09:00" landing at home, no day marker, for the landing alert */
+  arriveHomeHHMM?: string;
+  /** bundled native logos (airline_tg, aircraft_boeing) and the model "787-9" (1.3.0+ widgets, Watch, Android) */
+  airlineLogoKey?: string;
+  aircraftLogoKey?: string;
+  aircraft?: string;
+}
+
+export interface StayOddsWidgetSnapshot {
+  updatedAt: number;
+  /** hotels pinned with "Pin to widget", newest first (they also head the shortlist) */
+  pinnedIds?: string[];
+  upcomingTrip: WidgetTripSnapshot | null;
+  shortlist: WidgetHotelSnapshot[];
+  latestFilm: WidgetFilmSnapshot | null;
+  /** flight legs the user added to their next trip (Apple Watch Flights page + complication) */
+  flights?: WidgetFlightSnapshot[];
+  /** every leg with a mode: flights, seaplanes, boats, trains, transfers, in trip order (1.2.0+) */
+  legs?: WidgetFlightSnapshot[];
+  /** the two hotels last compared (1.2.0+) */
+  compare?: WidgetCompareSnapshot | null;
+  /** top-scoring hotels near the user's last known position (1.2.0+) */
+  nearby?: WidgetHotelSnapshot[];
+  /** every trip of the user's own, soonest first, for flipping between trips on widgets and the Watch (1.2.1+) */
+  trips?: WidgetTripSnapshot[];
+  /** the next or current flight for the Flight board widget (1.3.5+, lib/flightBoardWidget.ts) */
+  flightBoard?: WidgetFlightBoard | null;
+}
+
+/** Same key the Trip Planner saves its plan under (components/TripsBuilderScreen.tsx). */
+const TRIP_META_STORAGE_KEY = 'stayodds_trip_plan_meta_v2';
+
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function legEpoch(date?: string, time?: string): number | undefined {
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return undefined;
+  const [y, mo, d] = date.split('-').map(Number);
+  const [h, mi] = time && /^\d{1,2}:\d{2}$/.test(time) ? time.split(':').map(Number) : [12, 0];
+  // the phone's own time zone: close enough for a countdown, and never shown as an exact time
+  return new Date(y, mo - 1, d, h, mi).getTime();
+}
+
+function legDateLabel(date?: string): string | undefined {
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return undefined;
+  const [y, mo, d] = date.split('-').map(Number);
+  const dt = new Date(y, mo - 1, d);
+  return `${DAY_NAMES[dt.getDay()]} ${d} ${MONTH_NAMES[mo - 1]}`;
+}
+
+type RawLeg = {
+  mode?: string;
+  carrier?: string;
+  duration?: string;
+  date?: string;
+  departTime?: string;
+  fromCode?: string;
+  toCode?: string;
+  arriveTime?: string;
+  seat?: string;
+  terminal?: string;
+  bookingRef?: string;
+  aircraft?: string;
+};
+
+function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string, homeZone?: string): WidgetFlightSnapshot {
+  const lt = homeZone ? legTimes(leg, homeZone) : null;
+  const sl = checkStarlinkStatus(leg.mode === 'flight' ? leg.carrier : '');
+  const label = { flight: 'Flight', seaplane: 'Seaplane', boat: 'Boat', train: 'Train', transfer: 'Transfer' }[leg.mode || 'flight'] || 'Transport';
+  return {
+    id,
+    mode: leg.mode || 'flight',
+    flightCode: leg.carrier || label,
+    route: leg.fromCode && leg.toCode ? `${leg.fromCode} → ${leg.toCode}` : fallbackRoute,
+    fromCode: leg.fromCode || undefined,
+    toCode: leg.toCode || undefined,
+    // the checked length (a stored one the route can't have, e.g. 16h 50m for Reykjavik–London, is dropped)
+    duration: (lt ? lt.durationLabel : leg.duration) || undefined,
+    // the real moment, from the departure airport's own time zone when we know it
+    departureEpochMs: lt?.depart ? lt.depart.getTime() : legEpoch(leg.date, leg.departTime),
+    // an estimated landing (no flight time entered) is marked ≈ so it's never mistaken for the schedule
+    arriveLocal: lt?.arriveLocal ? `${lt.estimated ? '≈' : ''}${lt.arriveLocal}` : undefined,
+    arriveHome: lt?.arriveHome ? `${lt.estimated ? '≈' : ''}${lt.arriveHome}` : undefined,
+    homeName: lt?.homeName,
+    zoneDiff: lt?.diffLabel,
+    arrivePlace: lt?.arrivePlace,
+    arrivalEpochMs: lt?.arrive && !lt.estimated ? lt.arrive.getTime() : undefined,
+    arriveHomeHHMM: lt?.arriveHome ? lt.arriveHome.replace(/\s*[+-]\d+d$/, '') : undefined,
+    departTime: leg.departTime || undefined,
+    dateLabel: legDateLabel(leg.date),
+    seat: leg.seat || undefined,
+    terminal: leg.terminal || undefined,
+    bookingRef: leg.bookingRef || undefined,
+    starlinkStatus: sl.status,
+    starlinkBadge: sl.badge || undefined,
+    ...(leg.mode === 'flight' || !leg.mode ? flightLogoKeys(leg.carrier, leg.aircraft, (c) => !!AIRLINE_LOGO_ASSETS[c]) : {}),
+  };
+}
+
+/** Every transport leg the user entered or imported for their next trip, in trip order. Nothing is invented. */
+async function readTripLegs(tripId: string | undefined, hotelIds: string[], byId: Map<string, Hotel>): Promise<WidgetFlightSnapshot[]> {
+  if (!tripId) return [];
+  const home = await getHomeTimeZone().catch(() => undefined);
+  try {
+    const raw = await AsyncStorage.getItem(TRIP_META_STORAGE_KEY);
+    const meta = raw ? JSON.parse(raw)?.[tripId] : null;
+    if (!meta) return [];
+    const order: string[] = Array.isArray(meta.order) && meta.order.length
+      ? orderedStopIds(hotelIds, meta.order)
+      : hotelIds;
+    const legs = meta.legsByPair || {};
+    const out: WidgetFlightSnapshot[] = [];
+    const first = byId.get(baseHotelId(order[0]));
+    const last = byId.get(baseHotelId(order[order.length - 1]));
+    if (meta.arrivalLeg && first) out.push(toLegSnapshot('arrival', meta.arrivalLeg, `→ ${widgetCity(first.location, first.country) || first.country}`, home));
+    for (let i = 0; i < order.length - 1; i++) {
+      const leg = legs[`${order[i]}__${order[i + 1]}`];
+      const from = byId.get(baseHotelId(order[i]));
+      const to = byId.get(baseHotelId(order[i + 1]));
+      if (!leg || !from || !to) continue;
+      out.push(toLegSnapshot(`${order[i]}__${order[i + 1]}`, leg, `${widgetCity(from.location, from.country) || from.country} → ${widgetCity(to.location, to.country) || to.country}`, home));
+    }
+    if (meta.departureLeg && last) out.push(toLegSnapshot('departure', meta.departureLeg, `${widgetCity(last.location, last.country) || last.country} →`, home));
+    return out.slice(0, 10);
+  } catch {
+    return [];
+  }
+}
+
+export interface LiveActivityPayload {
+  tripName: string;
+  title: string;
+  subtitle: string;
+  flightCode?: string;
+  mode: 'flight' | 'checkin';
+  deepLink: string;
+  stayOdds?: number | null;
+  hasStarlink?: boolean;
+  statusLabel?: string;
+  targetTimestampMs: number;
+  /** 1.3 builds: the flight path and the destination photo (older builds ignore these) */
+  fromCode?: string;
+  toCode?: string;
+  fromCity?: string;
+  toCity?: string;
+  departTime?: string;
+  arriveTime?: string;
+  departAtMs?: number;
+  arriveAtMs?: number;
+  homeArrive?: string;
+  imageKey?: string;
+  regionKey?: string;
+  nights?: number;
+  seat?: string;
+  terminal?: string;
+  gate?: string;
+  /** 1.3: how you get to the hotel ('none' = a plain check-in card with the hotel photo) */
+  arrival?: 'flight' | 'drive' | 'none';
+  /** 1.3.0 C+: the hotel the flight takes you to, for the plate on the Lock Screen and the island */
+  hotelName?: string;
+  hotelLogoKey?: string;
+  /** 1.3.0: bundled logos shown on the Lock Screen / Dynamic Island (airline_tg, aircraft_boeing) and the model */
+  /** the destination hotel's country, for the island's flag (every country; the photo area only covers some) */
+  destCountry?: string;
+  airlineLogoKey?: string;
+  aircraftLogoKey?: string;
+  aircraft?: string;
+  /** N84: the flight number and local date, so the Live Activity can be fed the live gate, delay and baggage belt */
+  flightNumber?: string;
+  flightDate?: string;
+  /** N84 live flight facts (1.3.1+ builds draw them; older ones ignore them) */
+  delayMinutes?: number;
+  departNew?: string;
+  arriveNew?: string;
+  baggage?: string;
+  arriveTerminal?: string;
+  cancelled?: boolean;
+}
+
+export interface MaterialYouPalette {
+  accent: string;
+  accentSoft: string;
+  surfaceLight: string;
+  surfaceDark: string;
+  accentDark: string;
+}
+
+type NativeBridge = {
+  syncSnapshot?: (json: string, appGroup: string) => Promise<void> | void;
+  cacheWidgetImages?: (jobsJson: string, appGroup: string) => Promise<number>;
+  /** 1.3.0 build 31+: cacheWidgetImages also copies file:// photos from the app's own bundle */
+  cachesLocalImages?: () => boolean;
+  saveHotelCatalog?: (json: string, appGroup: string) => Promise<boolean>;
+  startLiveActivity?: (payload: Record<string, unknown>) => Promise<boolean>;
+  /** 1.3 builds: change the running Live Activity in place */
+  updateLiveActivity?: (payload: Record<string, unknown>) => Promise<boolean>;
+  endLiveActivity?: () => Promise<boolean>;
+  indexSpotlight?: (hotelsJson: string) => Promise<number>;
+  getMaterialYouPalette?: () => Promise<MaterialYouPalette | null>;
+  startLiveFlightNotification?: (payload: Record<string, unknown>) => Promise<boolean>;
+  /** replaces all StayOdds check-in reminders with this list (1.2.1+ builds) */
+  scheduleReminders?: (json: string) => Promise<number>;
+  endLiveFlightNotification?: () => Promise<boolean>;
+};
+
+function getNativeBridge(): NativeBridge | null {
+  try {
+    // Lazy-require so Expo Go & older OTA binaries without the v1.1 native module never crash.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { requireOptionalNativeModule } = require('expo-modules-core');
+    return requireOptionalNativeModule('StayOddsWidgetBridge') as NativeBridge | null;
+  } catch {
+    return null;
+  }
+}
+
+function estimateDaysUntilMonth(targetMonth?: number): number | null {
+  if (!targetMonth || targetMonth < 1 || targetMonth > 12) return null;
+  const now = new Date();
+  let year = now.getFullYear();
+  // Target the 1st of the target month; if already passed, roll to next year
+  let target = new Date(year, targetMonth - 1, 1);
+  if (target.getTime() < now.getTime() - 24 * 60 * 60 * 1000) {
+    target = new Date(year + 1, targetMonth - 1, 1);
+  }
+  return Math.max(0, Math.ceil((target.getTime() - now.getTime()) / (24 * 60 * 60 * 1000)));
+}
+
+const BRAND_SLUGS: Record<string, string> = {
+  'four seasons': 'four-seasons', 'ritz-carlton': 'ritz-carlton', 'the ritz-carlton': 'ritz-carlton', 'st. regis': 'st-regis',
+  'st regis': 'st-regis', 'the luxury collection': 'the-luxury-collection', 'luxury collection': 'the-luxury-collection',
+  'one&only': 'oneandonly', 'w hotels': 'w-hotels', 'six senses': 'six-senses', 'mandarin oriental': 'mandarin-oriental',
+  'park hyatt': 'park-hyatt', 'the peninsula': 'the-peninsula', 'peninsula': 'the-peninsula', 'banyan tree': 'banyan-tree',
+  'waldorf astoria': 'waldorf-astoria', 'auberge': 'auberge-resorts', 'auberge resorts collection': 'auberge-resorts',
+};
+
+const BRAND_ALIASES: Record<string, string> = {
+  taj: 'taj-hotels', 'the oberoi': 'oberoi', 'oberoi hotels and resorts': 'oberoi', bulgari: 'bulgari-hotels',
+  'leading hotels': 'leading-hotels-of-the-world', lhw: 'leading-hotels-of-the-world', 'ghm': 'leading-hotels-of-the-world',
+  slh: 'small-luxury-hotels', 'small luxury hotels of the world': 'small-luxury-hotels', 'one and only': 'oneandonly', 'oneandonly': 'oneandonly',
+  'relais and chateaux': 'relais-and-chateaux', 'relais and châteaux': 'relais-and-chateaux', 'the ritz-carlton': 'ritz-carlton', 'ritz-carlton': 'ritz-carlton',
+  'sandals resorts': 'sandals-beaches', sandals: 'sandals-beaches', courtyard: 'courtyard-by-marriott', nobu: 'nobu-hotels', 'como hotels': 'como',
+  'capella hotels': 'capella', 'la réserve': 'la-reserve', 'la reserve': 'la-reserve', 'montage hotels': 'montage', 'the house collective': 'swire-house-collective',
+  'lxr hotels and resorts': 'lxr-hotels-and-resorts', lxr: 'lxr-hotels-and-resorts', 'andbeyond': 'andbeyond', atlantis: 'kerzner-atlantis',
+  'the excellence collection': 'excellence-collection', 'excellence group': 'excellence-collection', 'maybourne group': 'maybourne',
+  'auberge resorts': 'auberge-resorts-collection', auberge: 'auberge-resorts-collection', 'cheval blanc': 'cheval-blanc', 'conrad hotels': 'conrad',
+  'preferred hotels and resorts': 'preferred-hotels', 'hoshino resorts': 'hoshinoya', 'grand hyatt': 'grand-hyatt', 'hyatt place': 'hyatt-place',
+  hyatt: 'world-of-hyatt', 'hyatt zilara': 'hyatt-zilara', 'hyatt ziva': 'hyatt-ziva', 'unbound collection': 'unbound-collection',
+  'marriott hotels': 'marriott-bonvoy', marriott: 'marriott-bonvoy', 'luxury collection': 'the-luxury-collection', 'marriott luxury collection': 'the-luxury-collection',
+  moxy: 'moxy', 'aloft hotels': 'aloft', 'hilton garden inn': 'hilton-garden-inn', 'le méridien': 'le-meridien', 'nayara resorts': 'nayara',
+  'the langham': 'langham', 'sofitel legend': 'sofitel', peninsula: 'the-peninsula', 'vignette collection (ihg)': 'vignette-collection',
+  'rosewood hotels and resorts': 'rosewood', 'rosewood hotels': 'rosewood', 'six senses': 'six-senses', edition: 'edition', 'st. regis': 'st-regis',
+  'park hyatt': 'park-hyatt', alila: 'alila', 'waldorf astoria': 'waldorf-astoria', regent: 'regent', intercontinental: 'intercontinental',
+  kimpton: 'kimpton', patina: 'patina', raffles: 'raffles', 'design hotels': 'design-hotels', belmond: 'belmond',
+  wynn: 'wynn-resorts', 'bürgenstock': 'burgenstock', 'hoteles xcaret': 'grupo-xcaret', 'chablé hotels': 'chable-hotels', 'chable hotels': 'chable-hotels',
+  fairfield: 'fairfield-by-marriott', 'fairfield by marriott': 'fairfield-by-marriott', secrets: 'secrets-resorts', 'impression by secrets': 'secrets-resorts',
+  'curio collection': 'curio-collection', aloft: 'aloft', 'beaches resorts': 'sandals-beaches', 'four seasons yachts': 'four-seasons',
+  'club med': 'club-med', ikos: 'ikos-resorts', elewana: 'elewana-collection', wilderness: 'wilderness-safaris', sani: 'sani-resort', martinhal: 'martinhal',
+  // 6 Dec 2026 (no missing logos): brand strings in the data -> the logo file of that brand
+  'viceroy hotels': 'viceroy', 'zoëtry wellness and spa resorts': 'zoetry', 'zoetry wellness and spa resorts': 'zoetry', dreams: 'dreams-resorts',
+  karisma: 'karisma-hotels-and-resorts', centara: 'centara-hotels-and-resorts', 'ac hotels by marriott': 'ac-hotels', 'doubletree by hilton': 'doubletree',
+  'ramada by wyndham': 'ramada', 'residence inn by marriott': 'residence-inn', 'towneplace suites by marriott': 'towneplace-suites', trs: 'trs-hotels',
+  fusion: 'fusion-resorts', 'mövenpick': 'movenpick', movenpick: 'movenpick', 'design hotels / marriott': 'design-hotels', 'belmond / lvmh': 'belmond',
+  'aman / janu': 'janu', 'thon hotels': 'thon', 'lindner hotels': 'lindner', 'pullman hotels': 'pullman', 'the unbound collection by hyatt': 'unbound-collection',
+};
+
+function plainSlug(s: string): string {
+  return s.replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+/**
+ * Brand name → logo file. Tries the name as written, known aliases, then each part of "Group / Brand" names
+ * (the brand itself first), with and without words like "Hotels", "Resorts", "The".
+ */
+function slugBrand(name: string): string {
+  const lower = name.trim().toLowerCase().replace(/&/g, 'and');
+  const direct = BRAND_SLUGS[name.trim().toLowerCase()] || BRAND_SLUGS[lower] || BRAND_ALIASES[lower];
+  if (direct && BRAND_LOGO_ASSETS[direct]) return direct;
+  const parts = [lower, ...lower.split('/').map((x) => x.trim()).reverse()];
+  for (const part of parts) {
+    const p = part.replace(/\(.*?\)/g, '').trim();
+    const variants = [p, p.replace(/^the\s+/, ''), p.replace(/\s+(hotels?|resorts?|group|collection)(\s+and\s+resorts?)?$/, ''), p.replace(/^the\s+/, '').replace(/\s+(hotels?|resorts?|group)(\s+and\s+resorts?)?$/, '')];
+    for (const v of variants) {
+      const a = BRAND_ALIASES[v] || BRAND_SLUGS[v];
+      if (a && BRAND_LOGO_ASSETS[a]) return a;
+      const sl = plainSlug(v);
+      if (BRAND_LOGO_ASSETS[sl]) return sl;
+      if (BRAND_LOGO_ASSETS[`${sl}-hotels`]) return `${sl}-hotels`;
+    }
+  }
+  return direct || plainSlug(lower);
+}
+
+/**
+ * The hotel's bundled logo (app-side), or null when we don't have one: its own logo first when we have it
+ * (independents and one-off hotels, HOTEL_LOGO_ASSETS, same files as stayodds.com), else its brand's logo.
+ */
+export function brandLogoSource(
+  brand?: string | null,
+  hotelId?: string | null,
+  sharp = true,
+): number | InlineLogo | { uri: string; width: number; height: number } | null {
+  // the sharp 720x240 copy when we have one (callers pass hotelLogoPlaceholder() so the bundled one shows at once);
+  // map pins pass sharp=false: they are captured as a picture once, at a size where the bundled logo is already crisp
+  if (sharp && hotelId) {
+    const hd = hotelLogoSharp(hotelId);
+    if (hd) return hd;
+  }
+  if (hotelId && HOTEL_LOGO_ASSETS[hotelId]) return HOTEL_LOGO_ASSETS[hotelId];
+  if (!brand) return null;
+  return BRAND_LOGO_ASSETS[slugBrand(brand)] ?? null;
+}
+
+/**
+ * The hotel's own logo at its sharpest: a 720x240 copy on stayodds.com (kept in the phone's disk cache after the first
+ * view) when we have one, else the bundled logo. Pair it with hotelLogoPlaceholder() so the bundled logo shows at once.
+ */
+export function hotelLogoSharp(hotelId?: string | null): { uri: string; width: number; height: number } | null {
+  const l = hotelId ? HOTEL_LOGO_ASSETS[hotelId] : undefined;
+  if (!l?.hd) return null;
+  return { uri: `https://stayodds.com/assets/hotel-logos-hd/${hotelId}.png`, width: l.hd[0], height: l.hd[1] };
+}
+
+/** The bundled (inline) hotel logo, shown instantly while the sharp copy loads or when offline. */
+export function hotelLogoPlaceholder(hotelId?: string | null): InlineLogo | undefined {
+  return hotelId ? HOTEL_LOGO_ASSETS[hotelId] : undefined;
+}
+
+/** N66: true when this native build carries each hotel's own logo in the widgets, CarPlay, Live Activity and Watch. */
+export function hotelLogosInWidgets(): boolean {
+  const bridge = getNativeBridge() as { hotelLogosV1?: () => boolean } | null;
+  return typeof bridge?.hotelLogosV1 === 'function';
+}
+
+/**
+ * Logo bundled with the widgets (same files as the app), or nothing: the hotel's own logo first (logo_h_<id>, from the
+ * N66 build on), else its brand's logo.
+ */
+export function widgetLogoKey(brand?: string | null, hotelId?: string | null): string | undefined {
+  if (hotelId && HOTEL_LOGO_ASSETS[hotelId] && hotelLogosInWidgets()) return `logo_h_${hotelId.replace(/-/g, '_')}`;
+  if (!brand) return undefined;
+  const slug = slugBrand(brand);
+  return BRAND_LOGO_ASSETS[slug] ? `logo_${slug.replace(/-/g, '_')}` : undefined;
+}
+
+/** Bundled destination artwork for the four places the widgets ship pictures of. */
+export function widgetRegionKey(h: Pick<Hotel, 'country' | 'location' | 'region'>): string | undefined {
+  const hay = `${h.location} ${h.country}`.toLowerCase();
+  if (/\bbali\b|ubud|uluwatu|seminyak|nusa dua|canggu|jimbaran|sanur/.test(hay)) return 'bali';
+  if (/maldives/.test(hay)) return 'maldives';
+  if (/bora bora|french polynesia|tahiti|moorea/.test(hay)) return 'bora_bora';
+  if (/seychelles/.test(hay)) return 'seychelles';
+  // 1.3.0+: every other destination has its own bundled photo in the widgets, Watch and Android (region_<key>.jpg)
+  return regionalKeyForPlace(h.country, h.region).replace(/-/g, '_');
+}
+
+export function widgetImageKey(id: string): string {
+  return `h_${id.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 70)}`;
+}
+
+/** The hotel's photo bundled in the app, as a local file:// path (null when it has none or it can't be read). */
+async function bundledPhotoFile(id: string): Promise<string | null> {
+  const mod = CARD_PHOTO_ASSETS[id];
+  if (!mod) return null;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Asset } = require('expo-asset');
+    const a = Asset.fromModule(mod);
+    if (!a.localUri) await a.downloadAsync();
+    const uri: string | null = a.localUri ?? null;
+    return uri && uri.startsWith('file://') ? uri : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Asks photo services for a larger copy, so widget and Watch photos stay sharp. */
+function sharpen(url: string): string {
+  return url
+    .replace(/=w\d+-h\d+(-[a-z-]+)?$/i, '=w1400-h1000$1')
+    .replace(/([?&])w=\d{2,3}(?=&|$)/, '$1w=1400')
+    .replace(/([?&])width=\d{2,3}(?=&|$)/, '$1width=1400');
+}
+
+/** The best photo of the hotel itself for widgets: the site's card photo, the hotel's gallery, then its thumbnail. */
+/** True when the hotel has a real photo of its own (bundled in the app or online), not a placeholder. */
+function hasOwnPhoto(h: Hotel): boolean {
+  return Boolean(CARD_PHOTO_ASSETS[h.id]) || widgetPhotoUrl(h) != null;
+}
+
+export function widgetPhotoUrl(h: Hotel): string | null {
+  if (CARD_PHOTO_ASSETS[h.id]) return `https://uncharteditinerary.com/assets/card-photos/${h.id}.webp`;
+  const thumb = typeof h.thumbnail === 'string' ? h.thumbnail : '';
+  if (thumb.startsWith('https') && !thumb.includes('/placeholders/')) return sharpen(thumb);
+  const g = (h.gallery ?? []).find((u) => typeof u === 'string' && u.startsWith('https'));
+  return g ? sharpen(g) : null;
+}
+
+/**
+ * Widgets have one short line for the place: just the town or city ("Chao Phraya River, Bangkok" → "Bangkok"),
+ * and nothing when that is the country itself (Singapore), so the line reads "Bangkok, Thailand" (Oliver 4 Dec).
+ */
+export function widgetCity(location: string, country: string): string {
+  const last = (location || '').split(/[,/]/).map((x) => x.trim()).filter(Boolean).pop() || '';
+  return last.toLowerCase() === (country || '').trim().toLowerCase() ? '' : last;
+}
+
+/**
+ * The hotel's own name for the widgets' one line: "The Sira, a Luxury Collection Resort & Spa" → "The Sira",
+ * "TA'AKTANA, a Luxury Collection Hotel" → "TA'AKTANA", so a name is never cut to "..." (Oliver 4 Dec).
+ * The app and website keep the full name.
+ */
+export function widgetName(name: string): string {
+  const short = (name || '').split(/,\s+an?\s+/i)[0].trim();
+  return short.length >= 3 ? short : name;
+}
+
+function visualFor(h: Hotel): WidgetVisual {
+  return {
+    // a photo key only when the hotel has a photo of its own; otherwise the widgets, Watch, CarPlay and Live Activities
+    // fall to its country's or region's bundled photo, never another hotel's or a stand-in beach (Oliver 4 Dec)
+    imageKey: hasOwnPhoto(h) ? widgetImageKey(h.id) : undefined,
+    regionKey: widgetRegionKey(h),
+    logoKey: widgetLogoKey(h.brand, h.id),
+    brand: h.brand || undefined,
+  };
+}
+
+// A ranking needs its list's name: "No. 2 in the World" on its own made Capella Bangkok (The World's 50 Best
+// Hotels) and Baros Maldives (Travel + Leisure) both look like the world's No. 2 (Oliver 10 Dec)
+function widgetAwardLabel(a: { awardBody?: string | null; label?: string | null } | undefined): string | null {
+  if (!a) return null;
+  const body = String(a.awardBody || '');
+  const label = String(a.label || '');
+  const rank = label.match(/No\.\s*(\d+)/i)?.[1];
+  if (rank && /50\s*best/i.test(body)) return `No. ${rank} · World's 50 Best Hotels`;
+  if (rank && /travel\s*\+\s*leisure/i.test(body)) return `No. ${rank} · T+L World's Best`;
+  if (rank && body && !label.toLowerCase().includes(body.toLowerCase())) return `${label.replace(/\s*\(\d{4}\)\s*$/, '')} · ${body}`;
+  return label || body || null;
+}
+
+function hotelSnapshot(h: Hotel): WidgetHotelSnapshot {
+  const odds = computeStayOdds(h);
+  const awards = getVerifiedAwards(h);
+  const delta = odds.opinionGap.delta100;
+  // who scores it higher, in words a glance can read: "-15 Gap" read as a mistake on the Pixel widget (Oliver 9 Dec)
+  const gapLabel = delta != null ? (delta > 0 ? `Guests +${delta}` : delta < 0 ? `Critics +${-delta}` : 'Critics agree') : null;
+  return {
+    id: h.id,
+    name: widgetName(h.name),
+    location: widgetCity(h.location, h.country),
+    country: h.country,
+    stayOdds: odds.greatStayOdds,
+    guestScore: odds.guest100 ?? null,
+    criticScore: odds.critic100 ?? null,
+    gapDelta: delta ?? null,
+    gapLabel,
+    awardLabel: widgetAwardLabel(awards[0]),
+    deepLink: `stayodds://hotel/${encodeURIComponent(h.id)}`,
+    ourStay: odds.personalScore25 != null ? `${odds.personalScore25}/${odds.personalScoreMax || 25}` : null,
+    ourStay100: odds.ours100 ?? null,
+    ...visualFor(h),
+  };
+}
+
+function buildTripSnapshot(trip: TripCollection, hotels: Hotel[], byId: Map<string, Hotel>): WidgetTripSnapshot {
+  const daysUntil = estimateDaysUntilMonth(trip.targetMonth);
+  const stops: WidgetTripStop[] = trip.hotelIds
+    .slice(0, 6)
+    .map((hid) => byId.get(hid))
+    .filter((h): h is Hotel => Boolean(h))
+    .map((h) => ({
+      id: h.id,
+      name: widgetName(h.name),
+      location: widgetCity(h.location, h.country),
+      country: h.country,
+      stayOdds: computeStayOdds(h).greatStayOdds,
+      nights: 3,
+      lat: typeof h.lat === 'number' ? h.lat : undefined,
+      lng: typeof h.lng === 'number' ? h.lng : undefined,
+      deepLink: `stayodds://hotel/${encodeURIComponent(h.id)}`,
+      ...visualFor(h),
+    }));
+  const scored = stops.map((s) => s.stayOdds).filter((v): v is number => typeof v === 'number');
+  const firstStopHotel = stops[0] ? byId.get(stops[0].id) : undefined;
+  let topRated: WidgetHotelSnapshot | null = null;
+  if (firstStopHotel) {
+    const inTrip = new Set(trip.hotelIds);
+    let best: Hotel | undefined;
+    let bestScore = -1;
+    for (const h of hotels) {
+      if (inTrip.has(h.id) || h.country !== firstStopHotel.country) continue;
+      const sc = computeStayOdds(h).greatStayOdds ?? -1;
+      if (sc > bestScore) {
+        best = h;
+        bestScore = sc;
+      }
+    }
+    if (best) topRated = hotelSnapshot(best);
+  }
+  return {
+    tripScore: scored.length ? Math.round(scored.reduce((a, b) => a + b, 0) / scored.length) : null,
+    regionKey: stops[0]?.regionKey,
+    imageKey: stops[0]?.imageKey,
+    topRated,
+    id: trip.id,
+    name: trip.name,
+    targetMonth: trip.targetMonth,
+    daysUntil,
+    isUrgent: daysUntil != null && daysUntil <= 7,
+    stopCount: trip.hotelIds.length,
+    stops,
+    deepLink: 'stayodds://trips',
+  };
+}
+
+export function buildWidgetSnapshot(args: {
+  hotels: Hotel[];
+  shortlist: string[];
+  tripCollections: TripCollection[];
+  videos: VideoItem[];
+  compareIds?: string[];
+}): StayOddsWidgetSnapshot {
+  const { hotels, shortlist, tripCollections, videos } = args;
+  const byId = new Map<string, Hotel>();
+  for (const h of hotels) byId.set(h.id, h);
+
+  // 1. Next upcoming trip (and every other trip, for flipping on widgets and the Watch)
+  // the built-in example trip is not the user's own trip, so widgets, Siri and the Watch never show it as "your next trip"
+  const ownTrips = tripCollections.filter((t) => t.id !== 'trip_showcase_asia_maldives');
+  // ...but with no trip of your own yet, the Trip widget shows the demo trip (with its hotel photos) instead of an
+  // empty "Plan a Trip" (Oliver 4 Dec). Only here: it never joins `trips`, so no check-in reminders for it.
+  const showcase = tripCollections.find((t) => t.id === 'trip_showcase_asia_maldives' && t.hotelIds.length > 0);
+  const firstTrip = ownTrips.find((t) => t.hotelIds.length > 0) ?? showcase ?? ownTrips[0];
+  const upcomingTrip: WidgetTripSnapshot | null = firstTrip ? buildTripSnapshot(firstTrip, hotels, byId) : null;
+  const trips = ownTrips
+    .filter((t) => t.hotelIds.length > 0)
+    .slice(0, 6)
+    .map((t) => buildTripSnapshot(t, hotels, byId));
+
+  // 2. Top 5 shortlisted hotels (fall back to top StayOdds hotels if shortlist is empty)
+  const shortlistHotels: Hotel[] = [];
+  for (const id of shortlist) {
+    const h = byId.get(id);
+    if (h) shortlistHotels.push(h);
+    if (shortlistHotels.length >= 8) break; // up to 5 pinned + saved hotels, each choosable per widget
+  }
+  if (shortlistHotels.length === 0 && hotels.length > 0) {
+    const topFallback = [...hotels]
+      .filter((h) => (h.verifiedGuest?.licensed?.normalized100 ?? 0) >= 92)
+      .slice(0, 5);
+    shortlistHotels.push(...topFallback);
+  }
+
+  const mappedShortlist: WidgetHotelSnapshot[] = shortlistHotels.map(hotelSnapshot);
+
+  // 2b. The two hotels last compared
+  let compare: WidgetCompareSnapshot | null = null;
+  const [ca, cb] = args.compareIds ?? [];
+  const ha = ca ? byId.get(ca) : undefined;
+  const hb = cb ? byId.get(cb) : undefined;
+  if (ha && hb && ha.id !== hb.id) compare = { a: hotelSnapshot(ha), b: hotelSnapshot(hb) };
+
+  // 3. Latest filmed review
+  let latestFilm: WidgetFilmSnapshot | null = null;
+  const firstVideo = videos[0];
+  if (firstVideo) {
+    const linkedHotel = hotels.find(
+      (h) =>
+        h.visitedByUs &&
+        (firstVideo.title.toLowerCase().includes(h.name.toLowerCase()) ||
+          (h.videoId && firstVideo.id && h.videoId === firstVideo.id))
+    );
+    latestFilm = {
+      id: firstVideo.id,
+      title: firstVideo.title,
+      hotelId: linkedHotel?.id,
+      hotelName: linkedHotel?.name,
+      stayOdds: linkedHotel ? computeStayOdds(linkedHotel).greatStayOdds : null,
+      publishedLabel: firstVideo.publishedDate?.slice(0, 10),
+      deepLink: linkedHotel ? `stayodds://hotel/${encodeURIComponent(linkedHotel.id)}` : 'stayodds://watch',
+    };
+  }
+
+  return {
+    updatedAt: Date.now(),
+    upcomingTrip,
+    trips,
+    shortlist: mappedShortlist,
+    latestFilm,
+    compare,
+  };
+}
+
+let lastReminderHash = '';
+
+/**
+ * Check-in reminders: 3 days before (10:00) and 2 days before (15:00, i.e. 48 hours before a usual check-in)
+ * each planned stay, using only the dates in the user's own trip plan. Older app builds simply skip this.
+ */
+async function scheduleCheckinReminders(trips: WidgetTripSnapshot[], flights: WidgetFlightSnapshot[] = []): Promise<void> {
+  const bridge = getNativeBridge();
+  if (!bridge?.scheduleReminders) return;
+  const now = Date.now();
+  const list: { id: string; title: string; body: string; fireAtMs: number; url: string }[] = [];
+  for (const t of trips) {
+    for (const st of t.stops) {
+      if (!st.checkInISO) continue;
+      const [y, mo, d] = st.checkInISO.split('-').map(Number);
+      const at = (days: number, hour: number) => new Date(y, mo - 1, d - days, hour, 0).getTime();
+      const score = typeof st.stayOdds === 'number' ? ` (${st.stayOdds}% StayOdds)` : '';
+      const url = st.deepLink || 'stayodds://trips';
+      const a = at(3, 10);
+      if (a > now) list.push({ id: `ci3-${t.id}-${st.id}`, title: `3 days to ${st.name}`, body: `Check-in ${st.checkInLabel || ''}${score}. Tap for directions, times and your plan.`, fireAtMs: a, url });
+      const b = at(2, 15);
+      if (b > now) list.push({ id: `ci2-${t.id}-${st.id}`, title: `48 hours to ${st.name}`, body: `Check-in ${st.checkInLabel || ''} · ${st.location}. Time to check your transfer.`, fireAtMs: b, url });
+      // check-in day, 08:30 (the phone's own clock, so it's morning wherever you wake up)
+      const d0 = at(0, 8) + 30 * 60000;
+      if (d0 > now) list.push({ id: `ci0-${t.id}-${st.id}`, title: `Check-in day: ${st.name}`, body: `Today's the day${score}. Tap for directions and your plan.`, fireAtMs: d0, url });
+    }
+  }
+  // flights with a real departure time entered: online check-in (most airlines open it about 24h before) and time to
+  // head to the airport. Ids start with "ci" so the native side replaces them along with the hotel ones.
+  for (const f of flights) {
+    if (f.mode && f.mode !== 'flight') continue;
+    if (!f.departureEpochMs || !f.departTime) continue;
+    const route = f.route || '';
+    const code = f.flightCode || 'Your flight';
+    const url = 'stayodds://trips';
+    const c = f.departureEpochMs - 24 * 3600000;
+    if (c > now) list.push({ id: `ciF24-${f.id}`, title: `${code}: online check-in should be open`, body: `${route} departs ${f.departTime} tomorrow. Most airlines open check-in 24 hours before, so check yours and pick your seat.`, fireAtMs: c, url });
+    // landing: the local time and the time back home, the moment you touch down
+    if (f.arrivalEpochMs && f.arrivalEpochMs > now) {
+      const local = (f.arriveLocal || '').replace(/\s*[+-]\d+d$/, '');
+      const place = f.arrivePlace || (f.route || '').split('→').pop()?.trim() || '';
+      const home = f.arriveHomeHHMM && f.homeName ? `It's ${f.arriveHomeHHMM} back home (${f.homeName}).` : '';
+      list.push({
+        id: `ciFL-${f.id}`,
+        title: `Landed${place ? ` in ${place}` : ''}${local ? ` · ${local} local time` : ''}`,
+        body: `${code} has landed. ${home} Have a great trip!`.replace(/\s+/g, ' ').trim(),
+        fireAtMs: f.arrivalEpochMs,
+        url,
+      });
+    }
+    const g = f.departureEpochMs - 4 * 3600000;
+    if (g > now) list.push({ id: `ciF4-${f.id}`, title: `${code} leaves in 4 hours`, body: `${route} at ${f.departTime}${f.terminal ? ` · Terminal ${f.terminal}` : ''}. Time to head to the airport.`, fireAtMs: g, url });
+  }
+  list.sort((x, y) => x.fireAtMs - y.fireAtMs);
+  const json = JSON.stringify(list.slice(0, 40)); // iOS keeps at most 64 pending
+  if (json === lastReminderHash) return;
+  lastReminderHash = json;
+  await bridge.scheduleReminders(json).catch(() => 0);
+}
+
+let lastPayloadHash = '';
+let lastArgs: Parameters<typeof syncWidgetsAndWatch>[0] | null = null;
+
+/** Re-sends the widget / Watch snapshot after the Trip Planner saves a change (dates, flights). */
+export const WIDGET_PIN_KEY = 'stayodds_widget_pinned_hotel_v1';
+const MAX_PINNED = 5;
+
+/** Hotels pinned with "Pin to widget", newest first (any hotel, no trip needed). */
+export async function pinnedWidgetHotels(): Promise<string[]> {
+  try {
+    const raw = await AsyncStorage.getItem(WIDGET_PIN_KEY);
+    if (!raw) return [];
+    if (raw.startsWith('[')) return (JSON.parse(raw) as unknown[]).filter((x): x is string => typeof x === 'string');
+    return [raw]; // 1 pinned hotel saved by the first version
+  } catch {
+    return [];
+  }
+}
+
+/** Pins a hotel (up to 5) so it heads the Hotel Score widgets; each widget can show a different pinned hotel. */
+export async function pinHotelToWidget(hotelId: string): Promise<void> {
+  const list = [hotelId, ...(await pinnedWidgetHotels()).filter((x) => x !== hotelId)].slice(0, MAX_PINNED);
+  try {
+    await AsyncStorage.setItem(WIDGET_PIN_KEY, JSON.stringify(list));
+  } catch {
+    // ignore
+  }
+  resyncWidgetsAndWatch();
+}
+
+export async function unpinHotelFromWidget(hotelId: string): Promise<void> {
+  const list = (await pinnedWidgetHotels()).filter((x) => x !== hotelId);
+  try {
+    await AsyncStorage.setItem(WIDGET_PIN_KEY, JSON.stringify(list));
+  } catch {
+    // ignore
+  }
+  resyncWidgetsAndWatch();
+}
+
+/** Short name, bundled brand logo key and StayOdds % of a hotel the app has loaded (for the Live Activity plate). */
+export function hotelBrief(id?: string): { name: string; logoKey?: string; stayOdds: number | null; country?: string } | null {
+  if (!id || !lastArgs) return null;
+  const h = lastArgs.hotels.find((x) => x.id === id);
+  if (!h) return null;
+  return { name: h.name.split(/[,(—–]/)[0].trim(), logoKey: widgetLogoKey(h.brand, h.id), stayOdds: computeStayOdds(h).greatStayOdds ?? null, country: h.country || undefined };
+}
+
+export function resyncWidgetsAndWatch(): void {
+  if (lastArgs) void syncWidgetsAndWatch(lastArgs);
+}
+
+let flightBoardWatching = false;
+/**
+ * The Flight board widget's flight. Loaded lazily (flightBoardWidget -> demoTrip -> widgetSync is a cycle). The first
+ * call also re-syncs when the flight demo changes stage and when the app comes back to the front, so new live times,
+ * gate and belt reach the widget.
+ */
+async function flightBoardFor(snapshot: StayOddsWidgetSnapshot): Promise<WidgetFlightBoard | null> {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const fb = require('./flightBoardWidget') as typeof import('./flightBoardWidget');
+    if (!flightBoardWatching) {
+      flightBoardWatching = true;
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      (require('./demoTrip') as typeof import('./demoTrip')).onDemoLiveChange(() => resyncWidgetsAndWatch());
+      AppState.addEventListener('change', (st) => {
+        if (st === 'active') resyncWidgetsAndWatch();
+      });
+    }
+    const withPhoto = new Set<string>([...(snapshot.upcomingTrip?.stops ?? []).map((s) => s.id), ...snapshot.shortlist.map((h) => h.id)]);
+    return await fb.buildFlightBoard(hotelBrief, (id) => (id && withPhoto.has(id) ? widgetImageKey(id) : undefined));
+  } catch {
+    return null;
+  }
+}
+let spotlightIndexedCount = 0;
+let catalogSaved = false;
+
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Uses the Trip Planner's own stop order, nights and start date, so widgets match the app exactly. */
+async function applyTripPlan(trip: WidgetTripSnapshot | null, tripId?: string): Promise<void> {
+  if (!trip || !tripId) return;
+  try {
+    const raw = await AsyncStorage.getItem(TRIP_META_STORAGE_KEY);
+    const meta = raw ? JSON.parse(raw)?.[tripId] : null;
+    if (!meta) return;
+    const order: string[] = Array.isArray(meta.order) ? meta.order : [];
+    if (order.length) {
+      const pos = (id: string) => {
+        const i = order.indexOf(id);
+        return i < 0 ? 999 : i;
+      };
+      trip.stops.sort((a, b) => pos(a.id) - pos(b.id));
+    }
+    const nights: Record<string, number> = meta.nightsByHotel || {};
+    for (const st of trip.stops) st.nights = Math.max(1, nights[st.id] ?? 3);
+    if (typeof meta.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(meta.startDate)) {
+      const [y, mo, d] = meta.startDate.split('-').map(Number);
+      const start = new Date(y, mo - 1, d);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const days = Math.round((start.getTime() - today.getTime()) / 86400000);
+      if (days >= 0) {
+        trip.daysUntil = days;
+        trip.isUrgent = days <= 7;
+      }
+      trip.startLabel = `${d} ${MONTH_SHORT[mo - 1]} ${y}`;
+      let cursor = start;
+      for (const st of trip.stops) {
+        st.checkInLabel = `${cursor.getDate()} ${MONTH_SHORT[cursor.getMonth()]}`;
+        st.checkInISO = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
+        cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + st.nights);
+      }
+    }
+    trip.regionKey = trip.stops[0]?.regionKey;
+    trip.imageKey = trip.stops[0]?.imageKey;
+  } catch {
+    // keep the plain snapshot
+  }
+}
+
+export async function syncWidgetsAndWatch(args: {
+  hotels: Hotel[];
+  shortlist: string[];
+  tripCollections: TripCollection[];
+  videos: VideoItem[];
+  compareIds?: string[];
+}): Promise<void> {
+  if (Platform.OS === 'web') return;
+  try {
+    lastArgs = args;
+    // widgets, Watch and Siri show the trip coming up next (by its start date), not the newest trip
+    let ordered = args.tripCollections;
+    try {
+      const raw = await AsyncStorage.getItem(TRIP_META_STORAGE_KEY);
+      const metaAll = raw ? JSON.parse(raw) : {};
+      const today = new Date().toISOString().slice(0, 10);
+      const start = (id: string): string => metaAll?.[id]?.startDate || '';
+      const end = (t: TripCollection): string => {
+        const m = metaAll?.[t.id];
+        if (!m?.startDate) return '';
+        const n = ((m.order?.length ? m.order : t.hotelIds) as string[]).reduce((a: number, id: string) => a + (m.nightsByHotel?.[id] ?? 3), 0);
+        const d = new Date(`${m.startDate}T12:00:00Z`);
+        d.setUTCDate(d.getUTCDate() + n);
+        return d.toISOString().slice(0, 10);
+      };
+      const rank = (t: TripCollection) => (!start(t.id) ? 1 : end(t) >= today ? 0 : 2);
+      ordered = [...args.tripCollections].sort((a, b) => {
+        const ra = rank(a);
+        const rb = rank(b);
+        if (ra !== rb) return ra - rb;
+        return ra === 0 ? start(a.id).localeCompare(start(b.id)) : ra === 2 ? start(b.id).localeCompare(start(a.id)) : 0;
+      });
+    } catch {
+      ordered = args.tripCollections;
+    }
+    // a hotel pinned with "Pin to widget" goes first, so the Hotel Score widget (and the Watch) show it
+    let shortlist = args.shortlist;
+    const pinned = await pinnedWidgetHotels();
+    if (pinned.length) shortlist = [...pinned, ...args.shortlist.filter((x) => !pinned.includes(x))];
+    const snapshot = buildWidgetSnapshot({ ...args, shortlist, tripCollections: ordered });
+    if (pinned.length) snapshot.pinnedIds = pinned;
+    if (snapshot.upcomingTrip) {
+      const byId = new Map(args.hotels.map((h) => [h.id, h] as const));
+      const trip = args.tripCollections.find((t) => t.id === snapshot.upcomingTrip!.id);
+      await applyTripPlan(snapshot.upcomingTrip, trip?.id);
+      snapshot.legs = await readTripLegs(trip?.id, trip?.hotelIds ?? [], byId);
+      snapshot.flights = snapshot.legs.filter((l) => l.mode === 'flight').slice(0, 6);
+    }
+    for (const t of snapshot.trips ?? []) await applyTripPlan(t, t.id);
+    void scheduleCheckinReminders(snapshot.trips ?? [], snapshot.legs ?? []);
+    // best odds near the last place StayOdds saw the user (Watch, Near Me widget fallback)
+    const here = await getLastLocation();
+    if (here) {
+      snapshot.nearby = findNearby(args.hotels, here, 5).map((n) => hotelSnapshot(n.hotel));
+    }
+    // 1.3.5 Flight board widget: the next or current flight with live times, gate, belt and the hotel it goes to
+    snapshot.flightBoard = await flightBoardFor(snapshot);
+    // the Watch's taxi card and bedside clock: tonight's hotel in the local script, its time zone and tomorrow's weather
+    try {
+      const watchExtras = await buildWatchExtras(snapshot.upcomingTrip);
+      if (watchExtras) (snapshot as StayOddsWidgetSnapshot & { watchExtras?: unknown }).watchExtras = watchExtras;
+    } catch {
+      // the Watch fetches what it lacks itself
+    }
+    const json = JSON.stringify(snapshot);
+    const hash = JSON.stringify({ ...snapshot, updatedAt: 0 });
+    const bridge = getNativeBridge();
+
+    if (hash !== lastPayloadHash) {
+      lastPayloadHash = hash;
+      if (bridge?.syncSnapshot) {
+        await bridge.syncSnapshot(json, APP_GROUP_ID);
+      }
+      // hotel photos for the widgets (small copies, refreshed every two weeks at most)
+      if (bridge?.cacheWidgetImages) {
+        const byId = new Map(args.hotels.map((h) => [h.id, h] as const));
+        const ids = new Set<string>();
+        for (const st of snapshot.upcomingTrip?.stops ?? []) ids.add(st.id);
+        if (snapshot.upcomingTrip?.topRated) ids.add(snapshot.upcomingTrip.topRated.id);
+        for (const h of snapshot.shortlist) ids.add(h.id);
+        if (snapshot.compare) {
+          ids.add(snapshot.compare.a.id);
+          ids.add(snapshot.compare.b.id);
+        }
+        if (snapshot.latestFilm?.hotelId) ids.add(snapshot.latestFilm.hotelId);
+        for (const n of snapshot.nearby ?? []) ids.add(n.id);
+        // the Near Me widget ranks hotels itself (top 3 within the first radius holding 3), so cache those too
+        if (here) for (const n of findNearby(args.hotels, here, 3, 3)) ids.add(n.hotel.id);
+        const hotelsForPhotos = [...ids].map((id) => byId.get(id)).filter((h): h is Hotel => Boolean(h));
+        // 1.3.0 build 31+: hotel photos bundled in the app are copied straight from the app (no download, works
+        // offline, none of our bandwidth); older builds only take https links
+        const local = typeof bridge.cachesLocalImages === 'function' && bridge.cachesLocalImages();
+        const jobs = (
+          await Promise.all(
+            hotelsForPhotos.map(async (h) => {
+              const bundledUrl = local ? await bundledPhotoFile(h.id) : null;
+              return { key: widgetImageKey(h.id), url: bundledUrl ?? widgetPhotoUrl(h) };
+            })
+          )
+        ).filter((j): j is { key: string; url: string } => Boolean(j.url));
+        if (jobs.length) void bridge.cacheWidgetImages(JSON.stringify(jobs), APP_GROUP_ID).catch(() => 0);
+      }
+    }
+
+    // compact hotel list for Shortcuts questions ("what's the StayOdds score for ...")
+    if (bridge?.saveHotelCatalog && !catalogSaved && args.hotels.length > 50) {
+      catalogSaved = true;
+      const catalog = args.hotels
+        .map((h) => ({
+          id: h.id,
+          n: h.name,
+          l: h.location,
+          c: h.country,
+          s: computeStayOdds(h).greatStayOdds,
+          // coordinates for the Near Me widget and nearby alerts
+          ...(typeof h.lat === 'number' && typeof h.lng === 'number' && !(h.lat === 0 && h.lng === 0)
+            ? { a: Math.round(h.lat * 1e5) / 1e5, o: Math.round(h.lng * 1e5) / 1e5 }
+            : null),
+        }))
+        .filter((h) => typeof h.s === 'number');
+      void bridge
+        .saveHotelCatalog(JSON.stringify(catalog), APP_GROUP_ID)
+        .then(() => refreshNearbyAlerts())
+        .catch(() => false);
+    }
+
+    // Index top curated hotels into iOS CoreSpotlight once per session when native bridge supports it
+    if (
+      Platform.OS === 'ios' &&
+      bridge?.indexSpotlight &&
+      args.hotels.length > 0 &&
+      spotlightIndexedCount === 0
+    ) {
+      spotlightIndexedCount = args.hotels.length;
+      const topSpotlight = args.hotels.slice(0, 600).map((h) => ({
+        id: h.id,
+        name: h.name,
+        location: h.location,
+        country: h.country,
+        stayOdds: computeStayOdds(h).greatStayOdds,
+      }));
+      void bridge.indexSpotlight(JSON.stringify(topSpotlight)).catch(() => {});
+    }
+  } catch {
+    // Never interrupt app UX if widget bridge is unavailable
+  }
+}
+
+/** Save one photo (by key) for widgets / Live Activities, e.g. a country photo for a flight with no hotel. */
+export async function cacheWidgetPhoto(key: string, url: string): Promise<void> {
+  try {
+    const bridge = getNativeBridge();
+    if (bridge?.cacheWidgetImages) await bridge.cacheWidgetImages(JSON.stringify([{ key, url }]), APP_GROUP_ID);
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * N35 (Flighty-style countdown): once a flight's Live Activity has a push token, hand the flight to Supabase,
+ * which sends the island the time left ("1h" over "29m") every 5 minutes until it lands. Free (Supabase's Edge
+ * Function allowance, Apple's push service), text only, a few hundred bytes a push. Builds before N35 do nothing.
+ */
+const LIVE_PUSH_URL = 'https://yfupehkygkkccybefuam.supabase.co/functions/v1/live-activity-push';
+async function registerLivePush(bridge: NativeBridge, payload: LiveActivityPayload): Promise<void> {
+  const b = bridge as { liveActivityPushToken?: () => string | null };
+  if (typeof b.liveActivityPushToken !== 'function') return;
+  let token: string | null = null;
+  // Apple hands the token over a moment after the activity starts
+  for (let i = 0; i < 15 && !token; i++) {
+    await new Promise((r) => setTimeout(r, 1000));
+    try {
+      token = b.liveActivityPushToken() ?? null;
+    } catch {
+      return;
+    }
+  }
+  if (!token) return;
+  const p = payload as LiveActivityPayload & { departAtMs?: number; arriveAtMs?: number; flightCode?: string };
+  try {
+    await fetch(LIVE_PUSH_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: BRAND.supabasePublishableKey, Authorization: `Bearer ${BRAND.supabasePublishableKey}` },
+      body: JSON.stringify({
+        action: 'register',
+        token,
+        // a push replaces the island's whole state, so Supabase keeps what the app started it with
+        state: {
+          subtitle: payload.subtitle ?? '',
+          statusLabel: payload.statusLabel ?? 'FLIGHT',
+          hasStarlink: Boolean((payload as { hasStarlink?: boolean }).hasStarlink),
+          stayOdds: payload.stayOdds ?? null,
+          homeArrive: (p as { homeArrive?: string }).homeArrive ?? null,
+          gate: (p as { gate?: string }).gate ?? null,
+          // kept by the server once it passes them through (docs/live-activity-push.patch)
+          delayMinutes: (p as { delayMinutes?: number }).delayMinutes ?? null,
+          departNew: (p as { departNew?: string }).departNew || null,
+          arriveNew: (p as { arriveNew?: string }).arriveNew || null,
+          baggage: (p as { baggage?: string }).baggage ?? null,
+          arriveTerminal: (p as { arriveTerminal?: string }).arriveTerminal ?? null,
+          cancelled: Boolean((p as { cancelled?: boolean }).cancelled),
+        },
+        departAt: p.departAtMs ?? null,
+        arriveAt: p.arriveAtMs ?? null,
+        targetAt: p.targetTimestampMs,
+        flightCode: p.flightCode ?? null,
+        demo: payload.statusLabel === 'DEMO',
+      }),
+    });
+  } catch {
+    // no network: the island keeps its own clock and countdown
+  }
+}
+
+export async function startTripLiveActivity(payload: LiveActivityPayload): Promise<boolean> {
+  if (Platform.OS !== 'ios') return false;
+  try {
+    const bridge = getNativeBridge();
+    if (!bridge?.startLiveActivity) return false;
+    // Live Activities don't draw a photo bigger than their own frame, so the 1200 px widget copy left the Lock
+    // Screen and island blank (build 32, Oliver 4 Dec). Until a build sizes it down (liveActivityFitsPhotos), send
+    // no saved photo and let the native side use the 640 px destination photo bundled with the app.
+    const fits = typeof (bridge as { liveActivityFitsPhotos?: () => boolean }).liveActivityFitsPhotos === 'function';
+    const ok = await bridge.startLiveActivity({
+      ...payload,
+      imageKey: fits || !payload.regionKey ? payload.imageKey : undefined,
+      // the destination's flag for the island ring (next build; older builds ignore it)
+      destFlag: flagForCountry(payload.destCountry) ?? flagForRegion(payload.regionKey),
+      stayOdds: payload.stayOdds ?? undefined,
+    });
+    if (ok) void AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify({ ...payload, phase: null })).catch(() => undefined);
+    if (ok && payload.mode === 'flight') void registerLivePush(bridge, payload);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+const LIVE_PAYLOAD_KEY = 'stayodds_live_payload_v1';
+const STAY_SCHEDULE_KEY = 'stayodds_stay_schedule_v1';
+
+type StayRow = { hotelId: string; name: string; location?: string; odds: number | null; checkIn: string; checkOut: string; nights: number; lat?: number; lng?: number };
+
+/** The planner saves each trip's stays here, so the nights card can start without the hotel list loaded. */
+export async function saveStaySchedule(tripId: string, tripName: string, rows: StayRow[]): Promise<void> {
+  try {
+    const raw = await AsyncStorage.getItem(STAY_SCHEDULE_KEY);
+    const all: Record<string, { name: string; rows: StayRow[] }> = raw ? JSON.parse(raw) : {};
+    all[tripId] = { name: tripName, rows };
+    await AsyncStorage.setItem(STAY_SCHEDULE_KEY, JSON.stringify(all));
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * N10c: while you're staying at a trip's hotel (check-in day from 15:00 until 11:00 on check-out day), the
+ * Lock Screen shows "Night 2 of 3" with the hotel photo. Once per night; needs the 1.3 build (updateLiveActivity).
+ */
+async function startStayLiveIfDue(): Promise<void> {
+  if (!(await autoLiveEnabled())) return;
+  const bridge = getNativeBridge();
+  if (!bridge?.updateLiveActivity || !bridge.startLiveActivity) return;
+  const raw = await AsyncStorage.getItem(STAY_SCHEDULE_KEY);
+  if (!raw) return;
+  const all: Record<string, { name: string; rows: StayRow[] }> = JSON.parse(raw);
+  const now = new Date();
+  // N84 (Oliver 9 Dec): on check-in day the hotel card starts in the morning, counting down to check-in, unless a
+  // flight's card is still running (it hands over to the hotel two hours after landing)
+  const flightOn = await (async () => {
+    try {
+      const cur = JSON.parse((await AsyncStorage.getItem(LIVE_PAYLOAD_KEY)) || 'null') as LiveActivityPayload | null;
+      if (!cur || cur.mode !== 'flight') return false;
+      const landsAt = cur.arriveAtMs ?? cur.targetTimestampMs;
+      // landed and already away from the airport: hand over to the hotel straight away (Oliver 11 Dec)
+      if (landsAt < now.getTime()) {
+        const { hasLeftAirport } = require('./nearby') as typeof import('./nearby');
+        if (await hasLeftAirport((cur as { toCode?: string }).toCode)) return false;
+      }
+      return landsAt + 2 * 3600000 > now.getTime() && liveActivityRunningNow() !== false;
+    } catch {
+      return false;
+    }
+  })();
+  for (const [tripId, trip] of Object.entries(all)) {
+    if (tripId === 'trip_showcase_asia_maldives') continue;
+    for (const r of trip.rows) {
+      const morning = new Date(`${r.checkIn}T08:00:00`);
+      const checkInAt = new Date(`${r.checkIn}T15:00:00`);
+      if (!flightOn && now >= morning && now < checkInAt) {
+        const ciKey = `stayodds_checkin_live_${tripId}_${r.hotelId}`;
+        if (await AsyncStorage.getItem(ciKey)) return;
+        await AsyncStorage.setItem(ciKey, '1');
+        const h = lastArgs?.hotels.find((x) => x.id === r.hotelId);
+        await startTripLiveActivity({
+          tripName: trip.name,
+          title: r.name,
+          subtitle: r.location || '',
+          mode: 'checkin',
+          deepLink: `stayodds://hotel/${encodeURIComponent(r.hotelId)}`,
+          stayOdds: r.odds,
+          statusLabel: 'CHECK-IN',
+          targetTimestampMs: checkInAt.getTime(),
+          arriveTime: '15:00',
+          imageKey: widgetImageKey(r.hotelId),
+          hotelLogoKey: widgetLogoKey(h?.brand, r.hotelId),
+          hotelName: r.name,
+          regionKey: h ? widgetRegionKey(h) : undefined,
+          destCountry: h?.country || undefined,
+          nights: r.nights,
+          arrival: 'none',
+        });
+        return;
+      }
+      const start = new Date(`${r.checkIn}T15:00:00`);
+      const end = new Date(`${r.checkOut}T11:00:00`);
+      if (!(now >= start && now < end)) continue;
+      const night = Math.min(r.nights, Math.max(1, Math.floor((now.getTime() - new Date(`${r.checkIn}T00:00:00`).getTime()) / 86400000) + 1));
+      const key = `stayodds_stay_live_${tripId}_${r.hotelId}_${night}`;
+      if (await AsyncStorage.getItem(key)) return;
+      await AsyncStorage.setItem(key, '1');
+      await startTripLiveActivity({
+        tripName: trip.name,
+        title: r.name,
+        subtitle: r.location || '',
+        mode: 'checkin',
+        deepLink: `stayodds://hotel/${encodeURIComponent(r.hotelId)}`,
+        stayOdds: r.odds,
+        statusLabel: 'CHECK-OUT',
+        targetTimestampMs: end.getTime(),
+        imageKey: widgetImageKey(r.hotelId),
+        hotelLogoKey: widgetLogoKey(lastArgs?.hotels.find((x) => x.id === r.hotelId)?.brand, r.hotelId),
+        destCountry: lastArgs?.hotels.find((x) => x.id === r.hotelId)?.country || undefined,
+        regionKey: (() => {
+          const h = lastArgs?.hotels.find((x) => x.id === r.hotelId);
+          return h ? widgetRegionKey(h) : undefined;
+        })(),
+        nights: r.nights,
+        arrival: 'none',
+      });
+      await bridge.updateLiveActivity({ phase: 'stay', nightIndex: night });
+      return;
+    }
+  }
+}
+
+/**
+ * When the app comes back to the front, move a running flight Live Activity on: boarding in the last 45 minutes
+ * (with a gentle alert), landed after arrival. Needs a 1.3 build (updateLiveActivity); does nothing before that.
+ */
+/** "2026-12-10T22:20:00+00:00" (the flight API gives airport-local times) -> "22:20" */
+const apiClock = (s: string | null | undefined) => (s && s.length >= 16 ? s.slice(11, 16) : '');
+
+type LivePayload = LiveActivityPayload & { phase?: string | null; schedDepartAtMs?: number; schedArriveAtMs?: number };
+
+/**
+ * N84: the live gate, delay, new times and baggage belt for the running flight Live Activity, from the same
+ * cached flight-status lookup the trip screens use (at most two lookups per flight, from 8 h before departure).
+ * Returns only what changed, ready for updateLiveActivity, plus a gentle alert for a new delay, gate or cancellation.
+ */
+async function liveFlightChanges(p: LivePayload): Promise<{ changes: Partial<LivePayload>; alert?: { alertTitle: string; alertBody: string } } | null> {
+  if (!p.flightNumber || !p.flightDate || !p.departAtMs) return null;
+  // required here, not imported at the top: flightStatus -> demoTrip -> widgetSync would be a cycle
+  const { fetchLiveFlight } = require('./flightStatus') as typeof import('./flightStatus');
+  const schedDep = p.schedDepartAtMs ?? p.departAtMs;
+  const schedArr = p.schedArriveAtMs ?? p.arriveAtMs;
+  const l = await fetchLiveFlight(p.flightNumber, p.flightDate, new Date(schedDep), schedArr ? new Date(schedArr) : undefined);
+  if (!l) return null;
+  const delay = Math.max(0, Math.round(l.depart.delay ?? 0));
+  // the landing only moves when the flight data moves it: the Lock Screen counted to 10:58 while the island and the
+  // card said 10:40 (Oliver 11 Dec, BA800 18 min late leaving)
+  const arrDelay = Math.max(0, Math.round(l.arrive.delay ?? 0));
+  const next: Partial<LivePayload> = {
+    schedDepartAtMs: schedDep,
+    schedArriveAtMs: schedArr,
+    delayMinutes: delay >= 5 ? delay : 0,
+    departNew: delay >= 5 ? apiClock(l.depart.estimated) || '' : '',
+    arriveNew: arrDelay >= 5 && l.arrive.estimated && l.arrive.estimated !== l.arrive.scheduled ? apiClock(l.arrive.estimated) || '' : '',
+    departAtMs: schedDep + (delay >= 5 ? delay * 60000 : 0),
+    ...(schedArr ? { arriveAtMs: schedArr + (arrDelay >= 5 ? arrDelay * 60000 : 0) } : {}),
+    ...(l.depart.gate ? { gate: l.depart.gate } : {}),
+    ...(l.arrive.baggage ? { baggage: l.arrive.baggage } : {}),
+    ...(l.arrive.terminal ? { arriveTerminal: l.arrive.terminal } : {}),
+    cancelled: l.flightStatus === 'cancelled',
+  };
+  const changes: Partial<LivePayload> = {};
+  for (const [k, v] of Object.entries(next)) {
+    if ((p as unknown as Record<string, unknown>)[k] !== v) (changes as Record<string, unknown>)[k] = v;
+  }
+  if (!Object.keys(changes).length) return null;
+  const code = (p.flightCode ?? '').split(' · ')[0];
+  let alert: { alertTitle: string; alertBody: string } | undefined;
+  if (changes.cancelled === true) alert = { alertTitle: `${code} is cancelled`, alertBody: 'Check the airline app for your new flight' };
+  else if (changes.delayMinutes && changes.delayMinutes >= 5) alert = { alertTitle: `${code} delayed ${changes.delayMinutes} min`, alertBody: next.departNew ? `Now leaves ${next.departNew}` : 'New time on your Lock Screen' };
+  else if (changes.gate) alert = { alertTitle: `${code}: gate ${changes.gate}`, alertBody: `${p.fromCode ?? ''} → ${p.toCode ?? ''}` };
+  return { changes, alert };
+}
+
+export async function refreshLiveActivity(): Promise<void> {
+  if (Platform.OS !== 'ios') return;
+  void startStayLiveIfDue().catch(() => undefined);
+  try {
+    const bridge = getNativeBridge();
+    if (!bridge?.updateLiveActivity) return;
+    const raw = await AsyncStorage.getItem(LIVE_PAYLOAD_KEY);
+    if (!raw) return;
+    let p = JSON.parse(raw) as LivePayload;
+    if (p.mode !== 'flight' || !p.departAtMs) return;
+    // N84: live gate / delay / belt first, so the stage below uses the new departure time
+    const live = await liveFlightChanges(p).catch(() => null);
+    if (live) {
+      const ok = await bridge.updateLiveActivity({ ...live.changes, ...(live.alert ?? {}) });
+      if (ok) {
+        p = { ...p, ...live.changes };
+        await AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify(p));
+        // Supabase's 5-minute pushes replace the whole card, so give it the new times and delay too; otherwise the
+        // next push put the old times back (Oliver 11 Dec: island and Lock Screen disagreed)
+        void registerLivePush(bridge, p as unknown as LiveActivityPayload);
+      }
+    }
+    const now = Date.now();
+    const dep = p.departAtMs ?? now;
+    const arrive = p.arriveAtMs ?? p.targetTimestampMs;
+    let phase: string | null = null;
+    if (now >= arrive) phase = 'landed';
+    else if (now < dep && dep - now < 45 * 60000) phase = 'boarding';
+    else if (now >= dep) phase = 'air';
+    if (!phase || phase === p.phase) return;
+    const alert =
+      phase === 'boarding'
+        ? { alertTitle: `Boarding soon · ${p.flightCode ?? ''}`, alertBody: `${p.fromCode ?? ''} → ${p.toCode ?? ''}${p.gate ? ` · Gate ${p.gate}` : ''}` }
+        : phase === 'landed'
+        ? { alertTitle: `Welcome to ${p.toCity ?? p.toCode ?? 'your destination'}`, alertBody: 'Tap for directions to your hotel' }
+        : {};
+    const ok = await bridge.updateLiveActivity({ phase, ...alert });
+    if (ok) await AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify({ ...p, phase }));
+  } catch {
+    // never interrupt the app
+  }
+}
+
+/** N84: the demo's stage buttons move the running Live Activity on (false on builds without updateLiveActivity) */
+export async function updateLiveActivityState(payload: Record<string, unknown>): Promise<boolean> {
+  if (Platform.OS !== 'ios') return false;
+  try {
+    const bridge = getNativeBridge();
+    return bridge?.updateLiveActivity ? await bridge.updateLiveActivity(payload) : false;
+  } catch {
+    return false;
+  }
+}
+
+/** true/false when this build can ask iOS whether a StayOdds Live Activity is showing; null on builds that can't. */
+export function liveActivityRunningNow(): boolean | null {
+  if (Platform.OS !== 'ios') return null;
+  try {
+    const fn = (getNativeBridge() as { liveActivityRunning?: () => boolean } | null)?.liveActivityRunning;
+    return typeof fn === 'function' ? Boolean(fn()) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function endTripLiveActivity(): Promise<boolean> {
+  if (Platform.OS !== 'ios') return false;
+  try {
+    const bridge = getNativeBridge();
+    if (!bridge?.endLiveActivity) return false;
+    void AsyncStorage.removeItem(LIVE_PAYLOAD_KEY).catch(() => undefined);
+    return await bridge.endLiveActivity();
+  } catch {
+    return false;
+  }
+}
+
+export async function getMaterialYouPalette(): Promise<MaterialYouPalette | null> {
+  if (Platform.OS !== 'android') return null;
+  try {
+    const bridge = getNativeBridge();
+    if (!bridge?.getMaterialYouPalette) return null;
+    return await bridge.getMaterialYouPalette();
+  } catch {
+    return null;
+  }
+}
+
+export async function startAndroidLiveFlightNotification(payload: {
+  title: string;
+  subtitle: string;
+  hasStarlink?: boolean;
+  /** when set, the notification shows a live countdown to this time */
+  targetTimestampMs?: number;
+  deepLink?: string;
+  /** Android 16+ builds (1.3): the flight as a progress bar with a plane; older builds ignore these */
+  flightCode?: string;
+  fromCode?: string;
+  toCode?: string;
+  departTime?: string;
+  arriveTime?: string;
+  departAtMs?: number;
+  arriveAtMs?: number;
+  homeArrive?: string;
+  imageKey?: string;
+  tripName?: string;
+  statusLabel?: string;
+  /** 1.3.0: bundled airline logo (airline_tg) as the notification's large icon */
+  airlineLogoKey?: string;
+  aircraftLogoKey?: string;
+  aircraft?: string;
+  /** N92: laid out like the iPhone card (Departs · to Reykjavik · Terminal · Gate · Seat, then Welcome to …) */
+  toCity?: string;
+  terminal?: string;
+  gate?: string;
+  seat?: string;
+  hotelName?: string;
+}): Promise<boolean> {
+  if (Platform.OS !== 'android') return false;
+  try {
+    const bridge = getNativeBridge();
+    if (!bridge?.startLiveFlightNotification) return false;
+    return await bridge.startLiveFlightNotification(payload);
+  } catch {
+    return false;
+  }
+}
+
+export async function endAndroidLiveFlightNotification(): Promise<boolean> {
+  if (Platform.OS !== 'android') return false;
+  try {
+    const bridge = getNativeBridge();
+    if (!bridge?.endLiveFlightNotification) return false;
+    return await bridge.endLiveFlightNotification();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Android 12+ wallpaper colours (Material You). Read once per launch and shared, so the tab bar can
+ * pick up the phone's own accent. Returns null on iOS, older Android, or builds without the bridge.
+ */
+let materialYouPromise: Promise<MaterialYouPalette | null> | null = null;
+export function loadMaterialYouPalette(): Promise<MaterialYouPalette | null> {
+  if (!materialYouPromise) materialYouPromise = getMaterialYouPalette();
+  return materialYouPromise;
+}
+
+/**
+ * N39 (next iOS build): tells the native map how much of its bottom edge our glass sheet covers, so Apple's Maps logo
+ * and Legal link stay visible just above it (Apple Maps terms + HIG). Returns true when the native map honours it, so
+ * callers can stop adding their own bottom padding and avoid counting the sheet twice.
+ */
+let lastMapInset = -1;
+export function mapLegalInsetSupported(): boolean {
+  if (Platform.OS !== 'ios') return false;
+  const bridge = getNativeBridge() as { mapLegalInsetV1?: () => boolean } | null;
+  return typeof bridge?.mapLegalInsetV1 === 'function';
+}
+/** the bottom inset the screens asked for; the native map gets 0 while a side panel's leading inset is on */
+let bottomWanted = 0;
+function applyMapInset(points: number): void {
+  if (!mapLegalInsetSupported()) return;
+  bottomWanted = Math.max(0, Math.round(points));
+  pushMapBottomInset();
+}
+function pushMapBottomInset(): void {
+  // N132: with a full-height side panel on the left, Apple's mark goes in the bottom corner right of it (the leading
+  // inset), so a bottom inset the height of that panel would only float it mid-screen
+  const v = leadingNow > 0 ? 0 : bottomWanted;
+  if (v === lastMapInset) return;
+  lastMapInset = v;
+  try {
+    (getNativeBridge() as { setMapBottomInset?: (p: number) => void } | null)?.setMapBottomInset?.(v);
+  } catch {}
+  // the native map only reads the inset when it redraws: maps on screen re-render so Apple's mark moves at once
+  // (QA 12 Dec, final: with the Around panel open the Maps logo and Legal stayed under it)
+  for (const cb of insetListeners) {
+    try {
+      cb(v);
+    } catch {}
+  }
+}
+const insetListeners = new Set<(v: number) => void>();
+/** told whenever the shared Apple map bottom inset changes; returns the unsubscribe */
+export function onMapInsetChange(cb: (v: number) => void): () => void {
+  insetListeners.add(cb);
+  return () => {
+    insetListeners.delete(cb);
+  };
+}
+/** the bottom inset the native Apple map was last told (0 when none): MapKit centres its camera in the part above it */
+export function currentMapBottomInset(): number {
+  return mapLegalInsetSupported() ? Math.max(0, lastMapInset) : 0;
+}
+export function setMapBottomInset(points: number): void {
+  // while a full-frame map is open (holdMapInsetClear), the screen underneath only updates what comes back afterwards
+  if (insetHolds > 0) {
+    insetAfterHolds = Math.max(0, Math.round(points));
+    return;
+  }
+  applyMapInset(points);
+}
+
+/**
+ * A map with nothing over its bottom edge (the directions sheet, the flight board, the airport map) opens on top of a
+ * screen that may have told the native map to keep its bottom 300+ points clear for a sheet. The inset is shared by
+ * every Apple map, so such a map fitted its route into the top third only (Oliver's Duo, 11 Dec 2026: an 11-mile route
+ * as a squiggle under the logo plate, Legal a third of the way down). Call this before the map mounts: it clears the
+ * inset and gives back a function that puts the screen underneath's value back when the last such map goes away.
+ */
+let insetHolds = 0;
+let insetAfterHolds = 0;
+/** while a full-frame map holds the inset (holdMapInsetClear), it may still keep Apple's Legal mark clear of its own
+ * bottom panel (final test 12 Dec, iPhone: Maps logo and Legal under the Around board's panel) */
+export function setHeldMapInset(points: number): void {
+  if (insetHolds > 0) applyMapInset(points);
+}
+export function holdMapInsetClear(): () => void {
+  if (insetHolds === 0) {
+    insetAfterHolds = bottomWanted;
+    leadingAfterHolds = leadingNow;
+  }
+  insetHolds += 1;
+  applyLeadingInset(0);
+  applyMapInset(0);
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    insetHolds = Math.max(0, insetHolds - 1);
+    if (insetHolds === 0) {
+      applyLeadingInset(leadingAfterHolds);
+      applyMapInset(insetAfterHolds);
+    }
+  };
+}
+
+/**
+ * N132 (next iOS build): on iPad landscape and the open Duo a full-height side panel covers the map's left edge. The
+ * native map keeps that many points on its leading side out of its safe area, so MapKit centres the globe and every
+ * fly-to in the open part right of the panel and puts Apple's logo and Legal link in the corner beside it. 0 when
+ * there is no side panel (phones, portrait sheets). Shared by every Apple map, like the bottom inset.
+ */
+let leadingNow = 0;
+let lastLeadingSent = -1;
+let leadingAfterHolds = 0;
+export function mapLeadingInsetSupported(): boolean {
+  if (Platform.OS !== 'ios') return false;
+  const bridge = getNativeBridge() as { mapLeadingInsetV1?: () => boolean } | null;
+  return typeof bridge?.mapLeadingInsetV1 === 'function';
+}
+function applyLeadingInset(points: number): void {
+  if (!mapLeadingInsetSupported()) return;
+  const v = Math.max(0, Math.round(points));
+  const changed = v !== leadingNow;
+  leadingNow = v;
+  if (v !== lastLeadingSent) {
+    lastLeadingSent = v;
+    try {
+      (getNativeBridge() as { setMapLeadingInset?: (p: number) => void } | null)?.setMapLeadingInset?.(v);
+    } catch {}
+  }
+  // the bottom inset the native map gets depends on it (pushMapBottomInset)
+  pushMapBottomInset();
+  if (!changed) return;
+  for (const cb of leadingListeners) {
+    try {
+      cb(v);
+    } catch {}
+  }
+}
+const leadingListeners = new Set<(v: number) => void>();
+/** told whenever the shared Apple map leading inset changes; returns the unsubscribe */
+export function onMapLeadingInsetChange(cb: (v: number) => void): () => void {
+  leadingListeners.add(cb);
+  return () => {
+    leadingListeners.delete(cb);
+  };
+}
+/** the leading inset the native Apple map was last told (0 when none): MapKit centres its camera right of it */
+export function currentMapLeadingInset(): number {
+  return mapLeadingInsetSupported() ? leadingNow : 0;
+}
+export function setMapLeadingInset(points: number): void {
+  // while a full-frame map is open (holdMapInsetClear), the screen underneath only updates what comes back afterwards
+  if (insetHolds > 0) {
+    leadingAfterHolds = Math.max(0, Math.round(points));
+    return;
+  }
+  applyLeadingInset(points);
+}

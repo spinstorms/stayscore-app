@@ -1,0 +1,163 @@
+import { Stack, useRouter } from 'expo-router';
+import React from 'react';
+import { useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { t } from '../lib/i18n';
+import { useThemeColors } from '../lib/theme';
+import { routes } from '../lib/nav';
+import { openGuide } from './GuideSheet';
+
+const IOS = process.env.EXPO_OS === 'ios';
+
+/**
+ * iPhone & iPhone Duo secondary shortcut group (`Insights`, `Watch`, `Deals`, `Holidays`).
+ * Primary 5 tabs in NativeTabs are now: `Home`, `Trips`, `Explore`, `Map`, `Compare`.
+ * Collapses to a single compact menu icon whenever a Duo side rail is present so active
+ * Live Activities (podcasts, timers, navigation) NEVER push the two rail pills into each other.
+ */
+/** night circle behind toolbar icons, shared with the hotel page's Back and Explore's filter button */
+export const DARK_CIRCLE = '#3A302A';
+
+export function RailShortcuts({ onDarkBackdrop = false }: { onDarkBackdrop?: boolean } = {}) {
+  const router = useRouter();
+  const { height, width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  // the round glass buttons drew a dark icon on grey glass at night (QA 12 Dec 2026): icons follow Light / Dark
+  const { isDark } = useThemeColors();
+  // the Map tab's globe, space and satellite views stay dark in Light mode too: light icons there (QA 12 Dec, final)
+  const tint = isDark || onDarkBackdrop ? '#FFFFFF' : '#1B1A17';
+  // at night the glass circles stayed pale grey behind the white icon (QA 12 Dec 2026): the same dark prominent
+  // circle as the hotel page's Back button
+  const btn = isDark ? ({ variant: 'prominent', tintColor: DARK_CIRCLE } as const) : ({ tintColor: tint } as const);
+  if (!IOS) return null;
+
+  const hasDuoRail = insets.right > 40 || insets.left > 40;
+  // phones get one menu: four separate buttons crowd the centred StayOdds wordmark (Explore) on iPhone
+  const compactRail = hasDuoRail || height < 760 || width < 600;
+
+  if (compactRail) {
+    return (
+      <Stack.Toolbar placement="left" tintColor={tint}>
+        <Stack.Toolbar.Menu icon={isDark ? 'ellipsis' : 'ellipsis.circle'} {...btn} accessibilityLabel={t('Insights, Watch, Deals & Holidays')}>
+          <Stack.Toolbar.MenuAction
+            icon="chart.bar"
+            onPress={() => router.push(routes.insights() as never)}
+          >
+            {t('Insights')}
+          </Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction
+            icon="play.circle"
+            onPress={() => router.push(routes.watch() as never)}
+          >
+            {t('Watch our stays')}
+          </Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction
+            icon="tag"
+            onPress={() => router.push(routes.deals() as never)}
+          >
+            {t('Deals')}
+          </Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction
+            icon="gift"
+            onPress={() => router.push(routes.holidays() as never)}
+          >
+            {t('Holiday dates')}
+          </Stack.Toolbar.MenuAction>
+          {/* the Guide on every device (its only door was Home's shortcut chips, hidden on big tablets; QA 12 Dec 2026) */}
+          <Stack.Toolbar.MenuAction icon="questionmark.circle" onPress={() => openGuide()}>
+            {t('Guide')}
+          </Stack.Toolbar.MenuAction>
+        </Stack.Toolbar.Menu>
+      </Stack.Toolbar>
+    );
+  }
+
+  return (
+    <Stack.Toolbar placement="left" tintColor={tint}>
+      <Stack.Toolbar.Button {...btn}
+        icon="chart.bar"
+        accessibilityLabel={t('Insights')}
+        onPress={() => router.push(routes.insights() as never)}
+      />
+      <Stack.Toolbar.Button {...btn}
+        icon="play.circle"
+        accessibilityLabel={t('Watch our stays')}
+        onPress={() => router.push(routes.watch() as never)}
+      />
+      <Stack.Toolbar.Button {...btn}
+        icon="tag"
+        accessibilityLabel={t('Deals')}
+        onPress={() => router.push(routes.deals() as never)}
+      />
+      <Stack.Toolbar.Button {...btn}
+        icon="gift"
+        accessibilityLabel={t('Holiday dates')}
+        onPress={() => router.push(routes.holidays() as never)}
+      />
+      {/* the Guide on iPad and other big screens, where Home's shortcut chips (its only door) are hidden (QA 12 Dec 2026) */}
+      <Stack.Toolbar.Button {...btn} icon="questionmark.circle" accessibilityLabel={t('Guide')} onPress={() => openGuide()} />
+    </Stack.Toolbar>
+  );
+}
+
+export function withRailShortcuts<P extends object>(Screen: React.ComponentType<P>, opts?: { onDarkBackdrop?: boolean }) {
+  function WithShortcuts(props: P) {
+    return (
+      <>
+        <RailShortcuts onDarkBackdrop={opts?.onDarkBackdrop} />
+        <Screen {...props} />
+      </>
+    );
+  }
+  WithShortcuts.displayName = `WithShortcuts(${Screen.displayName || Screen.name || 'Screen'})`;
+  return WithShortcuts;
+}
+
+/**
+ * Trips screen version of the shortcut button: the button itself imports bookings (the most
+ * useful action there), and the menu beside it holds trips, sharing and the other pages.
+ */
+export function TripsToolbar({ onCommand }: { onCommand: (c: 'import' | 'trips' | 'share') => void }) {
+  const router = useRouter();
+  const { isDark } = useThemeColors();
+  const tint = isDark ? '#FFFFFF' : '#1B1A17';
+  const btn = isDark ? ({ variant: 'prominent', tintColor: DARK_CIRCLE } as const) : ({ tintColor: tint } as const);
+  if (!IOS) return null;
+  return (
+    <Stack.Toolbar placement="left" tintColor={tint}>
+      {/* template rendering: without it the symbol kept the bar's own (light) colours and drew dark on the dark Trips
+          globe, tint or not (final QA 12 Dec) */}
+      <Stack.Toolbar.Button {...btn} iconRenderingMode="template"
+        icon="square.and.arrow.down"
+        accessibilityLabel={t('Import bookings')}
+        onPress={() => onCommand('import')}
+      />
+      <Stack.Toolbar.Menu icon={isDark ? 'ellipsis' : 'ellipsis.circle'} {...btn} iconRenderingMode="template" accessibilityLabel={t('Trips and more')}>
+        <Stack.Toolbar.MenuAction icon="square.and.arrow.down" onPress={() => onCommand('import')}>
+          {t('Import bookings')}
+        </Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction icon="suitcase" onPress={() => onCommand('trips')}>
+          {t('My trips · rename · new trip')}
+        </Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction icon="person.2" onPress={() => onCommand('share')}>
+          {t('Plan together · sync devices')}
+        </Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction icon="chart.bar" onPress={() => router.push(routes.insights() as never)}>
+          {t('Insights')}
+        </Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction icon="play.circle" onPress={() => router.push(routes.watch() as never)}>
+          {t('Watch our stays')}
+        </Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction icon="tag" onPress={() => router.push(routes.deals() as never)}>
+          {t('Deals')}
+        </Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction icon="gift" onPress={() => router.push(routes.holidays() as never)}>
+          {t('Holiday dates')}
+        </Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction icon="questionmark.circle" onPress={() => openGuide()}>
+          {t('Guide')}
+        </Stack.Toolbar.MenuAction>
+      </Stack.Toolbar.Menu>
+    </Stack.Toolbar>
+  );
+}

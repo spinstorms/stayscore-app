@@ -1,0 +1,18 @@
+Flight in {0} days
+Vuelo en {0} días|Voo em {0} dias|Vol dans {0} jours|Flug in {0} Tagen|Volo tra {0} giorni|الرحلة بعد {0} يومًا|フライトまであと{0}日|Penerbangan dalam {0} hari|پرواز تا {0} روز دیگر|{0} 天后航班|비행까지 {0}일
+Flight in {0} months
+Vuelo en {0} meses|Voo em {0} meses|Vol dans {0} mois|Flug in {0} Monaten|Volo tra {0} mesi|الرحلة بعد {0} أشهر|フライトまであと{0}か月|Penerbangan dalam {0} bulan|پرواز تا {0} ماه دیگر|{0} 个月后航班|비행까지 {0}개월
+Flight in {0}h
+Vuelo en {0} h|Voo em {0} h|Vol dans {0} h|Flug in {0} Std.|Volo tra {0} h|الرحلة بعد {0} س|フライトまであと{0}時間|Penerbangan dalam {0} jam|پرواز تا {0} ساعت دیگر|{0} 小时后航班|비행까지 {0}시간
+Flight today
+Vuelo hoy|Voo hoje|Vol aujourd'hui|Flug heute|Volo oggi|الرحلة اليوم|本日フライト|Penerbangan hari ini|پرواز امروز|今天航班|오늘 비행
+Flight tomorrow
+Vuelo mañana|Voo amanhã|Vol demain|Flug morgen|Volo domani|الرحلة غدًا|明日フライト|Penerbangan besok|پرواز فردا|明天航班|내일 비행
+Trip starts in {0} days
+El viaje empieza en {0} días|A viagem começa em {0} dias|Le voyage commence dans {0} jours|Reise beginnt in {0} Tagen|Il viaggio inizia tra {0} giorni|تبدأ الرحلة بعد {0} يومًا|旅行まであと{0}日|Perjalanan dimulai dalam {0} hari|سفر تا {0} روز دیگر شروع می‌شود|{0} 天后出发|여행 시작까지 {0}일
+Trip starts in {0} months
+El viaje empieza en {0} meses|A viagem começa em {0} meses|Le voyage commence dans {0} mois|Reise beginnt in {0} Monaten|Il viaggio inizia tra {0} mesi|تبدأ الرحلة بعد {0} أشهر|旅行まであと{0}か月|Perjalanan dimulai dalam {0} bulan|سفر تا {0} ماه دیگر شروع می‌شود|{0} 个月后出发|여행 시작까지 {0}개월
+Trip starts today
+El viaje empieza hoy|A viagem começa hoje|Le voyage commence aujourd'hui|Reise beginnt heute|Il viaggio inizia oggi|تبدأ الرحلة اليوم|本日から旅行|Perjalanan dimulai hari ini|سفر امروز شروع می‌شود|今天出发|오늘 여행 시작
+Trip starts tomorrow
+El viaje empieza mañana|A viagem começa amanhã|Le voyage commence demain|Reise beginnt morgen|Il viaggio inizia domani|تبدأ الرحلة غدًا|明日から旅行|Perjalanan dimulai besok|سفر فردا شروع می‌شود|明天出发|내일 여행 시작

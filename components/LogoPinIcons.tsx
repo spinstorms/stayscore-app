@@ -1,0 +1,349 @@
+import { Image as ExpoImage, type ImageRef } from 'expo-image';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Image, Platform, StyleSheet, View } from 'react-native';
+import { Text } from '../lib/TText';
+import { captureRef } from 'react-native-view-shot';
+import { brandLogoSource } from '../lib/widgetSync';
+
+/**
+ * Map pins as white plates (hotel brand logo, name, StayOdds %) that the MAP itself places, so they stay glued to
+ * the hotel while the map pans, zooms, tilts or flies (overlay views drawn from the camera drift on Apple's 3D
+ * globe). Each plate is drawn once off screen, captured to a picture, and handed to the map as the pin's icon.
+ * Until a plate is ready the caller shows its normal % pill, so nothing is ever missing.
+ */
+export type LogoPinItem = {
+  id: string;
+  brand?: string | null;
+  name: string;
+  pct?: number | null;
+  /** stop number(s) on trip maps, e.g. "1" or "2–3" */
+  num?: string | null;
+  /** show the hotel name next to the logo (Explore map); trip maps show the name only when there is no logo */
+  showName?: boolean;
+  selected?: boolean;
+  /** a plain coloured pill instead of a hotel plate (Android airports, planes, flight labels: Google Maps has no
+   * text markers, so without a picture they showed its default red pin; iPhone draws these as text annotations) */
+  pill?: { text: string; bg: string };
+};
+
+/** w / h: the picture's size in points (with its shadow room), so the map can keep other labels off it */
+export type LogoPinIcon = { ref: ImageRef; anchor: { x: number; y: number }; w?: number; h?: number };
+
+const PAD = 7; // transparent room around the plate for its shadow
+
+/**
+ * expo-maps draws every iPhone map icon in a fixed 50 x 50 pt box, which squashes the wide plates. Build 32 patched
+ * the source but shipped expo-maps' prebuilt framework, so the patch never ran (its bridge still said mapIconsFullSize):
+ * only a build whose bridge has mapIconsFullSizeV2 (expo-maps really built from source) gets the wide plates. Otherwise the plate is a 50 pt square badge (logo above the %), drawn exactly that size so nothing stretches.
+ * Android and patched iPhone builds draw icons at their own size: big wide plates.
+ */
+const FULL_SIZE: boolean = (() => {
+  if (Platform.OS !== 'ios') return true;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { requireOptionalNativeModule } = require('expo-modules-core');
+    const b = requireOptionalNativeModule('StayOddsWidgetBridge') as { mapIconsFullSizeV2?: () => boolean } | null;
+    return typeof b?.mapIconsFullSizeV2 === 'function' ? !!b.mapIconsFullSizeV2() : false;
+  } catch {
+    return false;
+  }
+})();
+/** the native view instance (newer React Native types View as a function component) */
+type ViewRef = React.ComponentRef<typeof View>;
+const SQ = 50;
+const TIP = 6;
+const cache = new Map<string, LogoPinIcon>();
+const fails = new Map<string, number>();
+/**
+ * How many screens currently show each picture. Pictures are native images whose size counts against the app's
+ * JavaScript memory, so the cache is capped (Dec 2026 iPad crash after ~75 min on the map): once it holds more
+ * than MAX_CACHED, the oldest pictures that no open map is showing are dropped (and drawn again if needed).
+ */
+const inUse = new Map<string, number>();
+const MAX_CACHED = 240;
+function trimCache() {
+  if (cache.size <= MAX_CACHED) return;
+  for (const k of cache.keys()) {
+    if (cache.size <= MAX_CACHED) break;
+    if (inUse.get(k)) continue;
+    cache.delete(k);
+    fails.delete(k);
+  }
+}
+const keyOf = (i: LogoPinItem) =>
+  [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0, i.pill ? `${i.pill.text}~${i.pill.bg}` : ''].join('|');
+
+function shortName(name: string): string {
+  // never cut with "…": the plate shows the full first part of the name on up to two lines
+  return name.split(/[,(—–]/)[0].trim();
+}
+
+function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, w: number, h: number) => void }) {
+  const ref = useRef<ViewRef>(null);
+  const logo = brandLogoSource(item.brand, item.id, false);
+  const dims = logo ? Image.resolveAssetSource(logo) : null;
+  const ratio = dims && dims.height && dims.width ? dims.width / dims.height : 3;
+  // the box always has the logo's own shape. Before (Oliver 10 Dec, Seoul): very wide logos (Grand Hyatt is 7:1,
+  // Banyan Tree 9:1) got a 120 x 26 box; the decoded picture filled its height and was cut at both sides
+  // ("AND | HYA", "YAN T", "OUR POINT"). Now a wide logo gets up to 160 pt and a shorter box instead.
+  const maxH = FULL_SIZE ? 26 : 17;
+  const maxW = FULL_SIZE ? (ratio > 4.5 ? 160 : 120) : 42;
+  const logoW = logo ? Math.min(maxW, ratio * maxH) : 0;
+  const logoH = logo ? logoW / ratio : 0;
+  const [laidOut, setLaidOut] = useState<{ w: number; h: number } | null>(null);
+  const [logoDone, setLogoDone] = useState(!logo);
+  // Oliver 7 Dec: the first trip's pin again came out without its logo. The hotel logos are now inline pictures
+  // (decoded on first use), and the 800 ms safety net captured the plate before the cold logo was painted. So the
+  // logo is decoded first (loadAsync), the plate draws the decoded picture, and only then is it captured.
+  const [decoded, setDecoded] = useState<ImageRef | null>(null);
+  useEffect(() => {
+    if (!logo) return;
+    let live = true;
+    ExpoImage.loadAsync(logo as never)
+      .then((r) => { if (live) setDecoded(r); })
+      .catch(() => { if (live) setLogoDone(true); });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item.id, item.brand]);
+  const fired = useRef(false);
+  // safety net: if a logo never reports it is shown, capture anyway after 2.5 s (the map waits 6 s for the picture)
+  useEffect(() => {
+    if (logoDone) return;
+    const t = setTimeout(() => setLogoDone(true), 2500);
+    return () => clearTimeout(t);
+  }, [logoDone]);
+  // onReady is a new function on every parent render; keep the latest in a ref so a re-render doesn't restart or
+  // cancel the capture. Before (9 Dec, Android Trips map): the ticking flip clock / live flight re-rendered the map
+  // inside the 220 ms wait, the cleanup cancelled the timer after `fired` was already set, so the plate was never
+  // captured and every stop fell back to Google's plain red pin.
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
+  useEffect(() => {
+    if (fired.current || !laidOut || !logoDone) return;
+    // the logo has been displayed (expo-image onDisplay); wait a few frames so it is painted before the capture
+    // (60 ms sometimes caught the plate before its logo, Dec 2026)
+    const t = setTimeout(() => {
+      if (fired.current || !ref.current) return;
+      fired.current = true;
+      onReadyRef.current(ref.current, laidOut.w, laidOut.h);
+    }, logo ? 220 : 60);
+    return () => clearTimeout(t);
+  }, [laidOut, logoDone, logo]);
+  const showName = item.showName || !logo;
+  const bg = '#FFFFFF';
+  if (item.pill) {
+    return (
+      <View
+        ref={ref}
+        collapsable={false}
+        style={styles.pillWrap}
+        onLayout={(e) => {
+          const { width: w, height: h } = e.nativeEvent.layout;
+          setLaidOut((o) => (o && Math.abs(o.w - w) < 0.5 && Math.abs(o.h - h) < 0.5 ? o : { w, h }));
+        }}
+      >
+        <View style={[styles.pill, { backgroundColor: item.pill.bg }]}>
+          <Text style={styles.pillText} numberOfLines={1}>{item.pill.text}</Text>
+        </View>
+      </View>
+    );
+  }
+  if (!FULL_SIZE) {
+    // exactly 50 x 50 pt: the box (logo above the %), then the tip
+    return (
+      <View ref={ref} collapsable={false} style={styles.sqWrap} onLayout={() => setLaidOut((o) => o || { w: SQ, h: SQ })}>
+        <View style={[styles.sqBox, item.selected && { borderWidth: 2, borderColor: '#E8501A' }]}>
+          {logo ? (
+            decoded ? <ExpoImage source={decoded} style={{ width: logoW, height: logoH }} contentFit="contain" transition={0} onDisplay={() => setLogoDone(true)} onError={() => setLogoDone(true)} /> : <View style={{ width: logoW, height: logoH }} />
+          ) : (
+            // no brand logo: the name on up to two lines ("Old / Rectory"), shrinking to fit, never cut to "The Ol"
+            <Text style={styles.sqName} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>
+              {shortName(item.name).replace(/^(the|hotel)\s+/i, '')}
+            </Text>
+          )}
+          {item.pct != null ? <Text style={styles.sqPct}>{item.pct}%</Text> : null}
+        </View>
+        <View style={[styles.tip, { borderTopColor: bg, borderLeftWidth: 5, borderRightWidth: 5, borderTopWidth: 7 }]} />
+      </View>
+    );
+  }
+  return (
+    <View
+      ref={ref}
+      collapsable={false}
+      style={styles.wrap}
+      onLayout={(e) => {
+        const { width: w, height: h } = e.nativeEvent.layout;
+        setLaidOut((o) => (o && Math.abs(o.w - w) < 0.5 && Math.abs(o.h - h) < 0.5 ? o : { w, h }));
+      }}
+    >
+      <View style={[styles.plate, { backgroundColor: bg }, item.selected && { borderWidth: 2, borderColor: '#E8501A' }]}>
+        {item.num ? (
+          <View style={styles.num}>
+            <Text style={styles.numText}>{item.num}</Text>
+          </View>
+        ) : null}
+        {logo ? (
+          <View style={styles.logoBox}>
+            {decoded ? <ExpoImage source={decoded} style={{ width: logoW, height: logoH }} contentFit="contain" transition={0} onDisplay={() => setLogoDone(true)} onError={() => setLogoDone(true)} /> : <View style={{ width: logoW, height: logoH }} />}
+          </View>
+        ) : null}
+        {showName ? (
+          <Text style={styles.name} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
+            {shortName(item.name)}
+          </Text>
+        ) : null}
+        {item.pct != null ? <Text style={styles.pct}>{item.pct}%</Text> : null}
+      </View>
+      <View style={[styles.tip, { borderTopColor: bg }]} />
+    </View>
+  );
+}
+
+/**
+ * The on-screen size of a hotel's plate (without its shadow room), worked out the way Plate lays it out, so the map
+ * can tell two plates apart before their pictures exist: `w` wide, centred on the hotel, `up` points above it (the
+ * tip is the hotel's point). Used by the Explore map's overlap clustering (lib/mapCluster.ts).
+ */
+const plateBoxCache = new Map<string, { w: number; up: number; down: number }>();
+export function plateBoxFor(item: { id: string; brand?: string | null; name: string; pct?: number | null; selected?: boolean }): { w: number; up: number; down: number } {
+  const k = `${FULL_SIZE ? 1 : 0}|${item.id}|${item.brand || ''}|${item.pct ?? ''}|${item.selected ? 1 : 0}`;
+  const hit = plateBoxCache.get(k);
+  if (hit) return hit;
+  let box: { w: number; up: number; down: number };
+  if (!FULL_SIZE) {
+    box = { w: SQ, up: SQ, down: 0 };
+  } else {
+    const logo = brandLogoSource(item.brand, item.id, false);
+    const dims = logo ? Image.resolveAssetSource(logo) : null;
+    const ratio = dims && dims.height && dims.width ? dims.width / dims.height : 3;
+    const logoW = logo ? Math.min(ratio > 4.5 ? 160 : 120, ratio * 26) : 0;
+    // the name shows only without a logo: 14 pt heavy, up to 150 pt on two lines
+    const nameW = logo ? 0 : Math.min(150, shortName(item.name).length * 7.6);
+    // the % in 20 pt heavy: about 12.5 pt a digit and 17 for the sign
+    const pctW = item.pct != null ? String(item.pct).length * 12.5 + 17 : 0;
+    const parts = [logoW, nameW, pctW].filter((x) => x > 0);
+    const w = 8 + 11 + parts.reduce((a, b) => a + b, 0) + 6 * Math.max(0, parts.length - 1) + (item.selected ? 4 : 0);
+    box = { w: Math.round(w), up: 44 + TIP + (item.selected ? 4 : 0), down: 0 };
+  }
+  if (plateBoxCache.size > 2000) plateBoxCache.clear();
+  plateBoxCache.set(k, box);
+  return box;
+}
+
+/**
+ * Pictures for the given pins. Returns the ready icons by id (from a shared cache) and an off-screen element to
+ * render anywhere in the tree (it draws the plates still to be captured, a few at a time).
+ */
+/** true when map plates are drawn at their own size (wide plates with the stop number badge), false for 50 pt squares */
+export const LOGO_PINS_FULL_SIZE = FULL_SIZE;
+
+export function useLogoPinIcons(items: LogoPinItem[], enabled = true): { icons: Record<string, LogoPinIcon>; factory: React.ReactNode } {
+  const [, bump] = useState(0);
+  const busy = useRef(new Set<string>());
+  const wanted = useMemo(() => (enabled ? items : []), [enabled, items]);
+  const pending = wanted.filter((i) => !cache.has(keyOf(i))).slice(0, 6);
+
+  const done = useCallback(async (item: LogoPinItem, view: ViewRef, w: number, h: number) => {
+    const k = keyOf(item);
+    try {
+      const uri = await captureRef(view, { format: 'png', quality: 1, result: 'tmpfile' });
+      const img = await ExpoImage.loadAsync(uri.startsWith('file://') ? uri : `file://${uri}`);
+      // the tip's point is at the bottom of the plate, PAD above the picture's lower edge
+      cache.set(k, { ref: img, anchor: item.pill ? { x: 0.5, y: 0.5 } : { x: 0.5, y: FULL_SIZE && h > 0 ? Math.min(1, (h - PAD) / h) : 1 }, w, h });
+      trimCache();
+    } catch {
+      // leave it to the normal % pill, and try again a little later (up to 3 times) rather than giving up for good
+      const n = (fails.get(k) || 0) + 1;
+      fails.set(k, n);
+      cache.set(k, null as unknown as LogoPinIcon);
+      if (n < 3) setTimeout(() => { cache.delete(k); bump((x) => x + 1); }, 4000 * n);
+    } finally {
+      busy.current.delete(k);
+      bump((n) => n + 1);
+    }
+  }, []);
+
+  // mark this screen's pictures as in use, so trimming never drops one that is on a map right now
+  useEffect(() => {
+    const keys = wanted.map(keyOf);
+    keys.forEach((k) => inUse.set(k, (inUse.get(k) || 0) + 1));
+    trimCache();
+    return () => {
+      keys.forEach((k) => {
+        const n = (inUse.get(k) || 1) - 1;
+        if (n > 0) inUse.set(k, n);
+        else inUse.delete(k);
+      });
+    };
+  }, [wanted]);
+
+  const icons: Record<string, LogoPinIcon> = {};
+  for (const i of wanted) {
+    const c = cache.get(keyOf(i));
+    if (c) icons[i.id] = c;
+  }
+
+  const factory = pending.length ? (
+    <View pointerEvents="none" style={styles.offscreen}>
+      {pending.map((item) => {
+        const k = keyOf(item);
+        return (
+          <Plate
+            key={k}
+            item={item}
+            onReady={(v, w, h) => {
+              if (busy.current.has(k)) return;
+              busy.current.add(k);
+              void done(item, v, w, h);
+            }}
+          />
+        );
+      })}
+    </View>
+  ) : null;
+
+  return { icons, factory };
+}
+
+const styles = StyleSheet.create({
+  offscreen: { position: 'absolute', left: 0, top: 0, width: 600, alignItems: 'flex-start', zIndex: -1 },
+  wrap: { padding: PAD, paddingBottom: PAD, alignItems: 'center', alignSelf: 'flex-start', backgroundColor: 'transparent' },
+  plate: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 44,
+    paddingVertical: 4,
+    paddingLeft: 8,
+    paddingRight: 11,
+    borderRadius: 14,
+    shadowColor: '#000',
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 4,
+  },
+  num: { minWidth: 24, height: 24, paddingHorizontal: 5, borderRadius: 12, backgroundColor: '#E8501A', alignItems: 'center', justifyContent: 'center' },
+  numText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
+  logoBox: { height: 30, justifyContent: 'center' },
+  name: { color: '#1B1A17', fontSize: 14, lineHeight: 16, fontWeight: '900', letterSpacing: -0.2, maxWidth: 150, flexShrink: 1 },
+  pct: { color: '#E8501A', fontSize: 20, fontWeight: '900', letterSpacing: -0.5 },
+  pillWrap: { padding: 4, alignSelf: 'flex-start', backgroundColor: 'transparent' },
+  pill: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 3 },
+  pillText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+  sqWrap: { width: SQ, height: SQ, alignItems: 'center', backgroundColor: 'transparent' },
+  sqBox: { width: SQ, height: SQ - 7, borderRadius: 11, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', gap: 1, paddingHorizontal: 3 },
+  sqName: { color: '#1B1A17', fontSize: 11, lineHeight: 12, fontWeight: '900', textAlign: 'center', maxWidth: 44 },
+  sqPct: { color: '#E8501A', fontSize: 15, fontWeight: '900', letterSpacing: -0.4, lineHeight: 17 },
+  tip: {
+    width: 0,
+    height: 0,
+    borderLeftWidth: TIP,
+    borderRightWidth: TIP,
+    borderTopWidth: TIP + 2,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    marginTop: -0.5,
+  },
+});

@@ -1,0 +1,70 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:1:1-34:12
+INJECTED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:1:1-34:12
+	package
+		INJECTED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml
+	xmlns:android
+		ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:1:11-69
+application
+ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:2:3-33:17
+receiver#com.stayodds.widgetbridge.StayOddsGeofenceReceiver
+ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:4:5-6:34
+	android:exported
+		ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:6:7-31
+	android:name
+		ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:5:7-72
+receiver#com.stayodds.widgetbridge.StayOddsBootReceiver
+ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:7:5-14:16
+	android:exported
+		ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:9:7-31
+	android:name
+		ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:8:7-68
+intent-filter#action:name:android.intent.action.BOOT_COMPLETED+action:name:android.intent.action.MY_PACKAGE_REPLACED
+ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:10:7-13:23
+action#android.intent.action.BOOT_COMPLETED
+ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:11:9-71
+	android:name
+		ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:11:17-68
+action#android.intent.action.MY_PACKAGE_REPLACED
+ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:12:9-76
+	android:name
+		ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:12:17-73
+receiver#com.stayodds.widgetbridge.StayOddsCheckinReceiver
+ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:16:5-18:34
+	android:exported
+		ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:18:7-31
+	android:name
+		ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:17:7-71
+service#com.stayodds.widgetbridge.StayOddsNearbyTile
+ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:20:5-32:15
+	android:label
+		ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:23:7-41
+	android:exported
+		ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:22:7-30
+	android:permission
+		ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:25:7-71
+	android:icon
+		ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:24:7-58
+	android:name
+		ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:21:7-66
+intent-filter#action:name:android.service.quicksettings.action.QS_TILE
+ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:26:7-28:23
+action#android.service.quicksettings.action.QS_TILE
+ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:27:9-79
+	android:name
+		ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:27:17-76
+meta-data#android.service.quicksettings.ACTIVE_TILE
+ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:29:7-31:33
+	android:value
+		ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:31:9-30
+	android:name
+		ADDED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:30:9-65
+uses-sdk
+INJECTED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml
+INJECTED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml
+	android:targetSdkVersion
+		INJECTED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml

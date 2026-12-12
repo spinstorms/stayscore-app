@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["StayOddsAlarmModule"],
+    "podspecPath": "StayOddsAlarm.podspec"
+  },
+  "android": {
+    "modules": ["com.stayodds.alarm.StayOddsAlarmModule"]
+  }
+}

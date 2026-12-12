@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- wake-up alarm from the bedside clock: hands the time to the phone's Clock app (normal permission, no prompt) -->
+  <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+  <!-- Android 11+ package visibility: lets the app check that a Clock app can take the alarm -->
+  <queries>
+    <intent>
+      <action android:name="android.intent.action.SET_ALARM" />
+    </intent>
+  </queries>
+</manifest>
