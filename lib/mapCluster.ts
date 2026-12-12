@@ -175,9 +175,9 @@ export function clusterHotels(
   return out;
 }
 
-// a logo plate is about 120 x 46 points; two closer than this overlap
-const PLATE_DX = 92;
-const PLATE_DY = 42;
+// a logo plate is about 120 to 300 x 56 points and stands above its point; two closer than this overlap
+const PLATE_DX = 140;
+const PLATE_DY = 64;
 
 function overlapClusters(hotels: Hotel[], pinKind: (h: Hotel) => PinKind, scoreFor: (h: Hotel) => number | null, selectedId: string | null, degPerPx: number): MapClusterItem[] {
   const dLngMax = PLATE_DX * degPerPx;
