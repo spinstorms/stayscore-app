@@ -1068,6 +1068,15 @@ export function TripRouteMap({
   const { icons: pillIcons, factory: pillFactory } = useLogoPinIcons(pillItems, !IOS);
   // A hotel with a brand logo isn't put on the map until its logo picture is ready (up to 2.5 s), so the map draws
   // the logo pin first time. Apple Maps kept the quick "1" pill it drew first and ignored the swap (Oliver, 6 Dec).
+  // the full-screen trip map flies in to the trip when it opens: its stop plates wait until it has arrived, instead of
+  // sliding under the trip chips and the sheet on the way (final test 12 Dec, Duo tent, fin-duo-01)
+  const [flyingIn, setFlyingIn] = useState(Boolean(fullBleed || fillParent));
+  useEffect(() => {
+    if (!flyingIn) return;
+    const t = setTimeout(() => setFlyingIn(false), 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [logoWaitOver, setLogoWaitOver] = useState(false);
   const logoWaitKey = stopPins.map((p) => p.h.id).join('|');
   useEffect(() => {
@@ -1227,7 +1236,7 @@ export function TripRouteMap({
           annotations={[
             // the logo pin gets its own id: the map keeps a pin drawn once per id, so swapping the quick "1" pill for
             // the logo under the same id left the first trip showing just "1" until you switched trips (Oliver, 6 Dec)
-            ...stopPins.filter((pin) => !cardedIds.has(pin.h.id) && !waitingForLogo(pin.h)).map(({ h, nums, odds }) => logoIcons[h.id] ? {
+            ...stopPins.filter((pin) => !flyingIn && !cardedIds.has(pin.h.id) && !waitingForLogo(pin.h)).map(({ h, nums, odds }) => logoIcons[h.id] ? {
               id: `logo:${h.id}`,
               coordinates: { latitude: h.lat, longitude: h.lng },
               text: '',
@@ -1350,7 +1359,7 @@ export function TripRouteMap({
           markers={[
             // grouped like iPhone (stops on top of each other share one pin), logo plate first, else the orange pill
             ...stopPins
-              .filter(({ h }) => !cardedIds.has(h.id) && !waitingForLogo(h) && (logoIcons[h.id] || pillIcons[`stop:${h.id}`]))
+              .filter(({ h }) => !flyingIn && !cardedIds.has(h.id) && !waitingForLogo(h) && (logoIcons[h.id] || pillIcons[`stop:${h.id}`]))
               .map(({ h, nums }, i) => {
                 const o = computeStayOdds(h).greatStayOdds;
                 const ic = logoIcons[h.id];

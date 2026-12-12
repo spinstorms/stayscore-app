@@ -32,7 +32,7 @@ import { TaxiCard } from './TaxiCard';
 import { PhrasesPill, PhrasesSheet, phrasesLang } from './PhrasesSheet';
 import { PartnerSheet } from './PartnerSheet';
 import { partnerOptions, type PartnerTopic } from '../lib/tripPartners';
-import { arrivalInfo, jetLagPlan, overPlace } from '../lib/travelExtras';
+import { arrivalInfo, jetLagFirstDayTip, jetLagPlan, overPlace } from '../lib/travelExtras';
 import { formatInZone, localTimeToDate, nearestAirport } from '../lib/airports';
 import { placesAround, whereOnTrip, fmtKm, type AroundPlace } from '../lib/aroundYou';
 import { directionsToHotel, directionsToPlace } from '../lib/directionsSheet';
@@ -930,7 +930,9 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
             hotelFact,
           ];
   const facts = factsRaw.filter((x): x is Fact => Boolean(x));
-  const jetLine = jet ? `Jet lag, ${jet.shiftHours}h ${jet.direction === 'east' ? 'ahead' : 'behind'}: ${stage === 'landed' ? jet.firstDay : jet.onBoard}` : null;
+  // after landing, the tip for the time it is there now (it said "no coffee after 14:00" at 15:08, final test 12 Dec)
+  const landedHour = parseInt((zoneNow(toZone) || '').slice(0, 2), 10);
+  const jetLine = jet ? `Jet lag, ${jet.shiftHours}h ${jet.direction === 'east' ? 'ahead' : 'behind'}: ${stage === 'landed' ? jetLagFirstDayTip(jet.direction, Number.isFinite(landedHour) ? landedHour : null) : jet.onBoard}` : null;
   // the arrival card: plugs, money, tipping, emergency number, SIM, for the country you've just landed in
   const arrivalAny = arrivalInfo(stay?.country, destZone);
   const arrival = stage === 'landed' ? arrivalAny : null;

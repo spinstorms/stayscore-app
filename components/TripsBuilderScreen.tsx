@@ -580,7 +580,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const hasTopMap = Boolean(!embedded && activeTrip && hasGeoStops);
   const { height: winH } = useWindowDimensions();
   // iPad and other big screens: the trip sheet is a side panel about half the width, the map stays visible beside it
-  const sidePanelW = winW >= 900 ? Math.min(680, Math.max(560, Math.round(winW * 0.46))) : null;
+  // a phone on its side (folded Duo in landscape): a side panel too, so the bottom sheet doesn't cover most of the
+  // globe and squeeze the plates between it and the chips (final test 12 Dec, fin-duo-02)
+  const landscapePhone = winW > winH && winH < 520 && winW >= 600 && !embedded;
+  const sidePanelW = winW >= 900 ? Math.min(680, Math.max(560, Math.round(winW * 0.46))) : landscapePhone ? Math.round(Math.min(420, Math.max(320, winW * 0.48))) : null;
   const topMapHeight = Math.max(twoCol ? 360 : 335, insets.top + (twoCol ? 300 : 265));
 
   const { isTabletop, isBook, foldGap } = useFoldablePosture();
@@ -1025,15 +1028,18 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     if (!pickerOpen) return [];
     const cf = countryFilter(pickerSearch, hotels);
     const q = pickerSearch.trim().toLowerCase();
-    const rest = cf.rest.trim().toLowerCase();
+    // punctuation and accents as spaces and plain letters, like the hotel names below ("St. Regis Bali" found nothing
+    // while "Regis Bali" did, final test 12 Dec)
+    const plain = (x: string) => x.toLowerCase().normalize('NFD').replace(/\p{M}+/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const rest = plain(cf.rest);
     const list = q
       ? hotels.filter((h) => {
           // a country shows that country only (Oliver 10 Dec)
           if (!cf.keep(h)) return false;
           if (!rest) return true;
-          const hay = `${h.name} ${h.location} ${h.country} ${h.region || ''} ${h.brand || ''}`.toLowerCase();
+          const hay = plain(`${h.name} ${h.location} ${h.country} ${h.region || ''} ${h.brand || ''}`);
           // from the start of a word: "bali" must not find "Jabali"
-          return ` ${hay.replace(/[^\p{L}\p{N}]+/gu, ' ')}`.includes(` ${rest}`);
+          return ` ${hay}`.includes(` ${rest}`);
         })
       : (() => {
           // the trip's own places first (Oliver 10 Dec: "Add to Iceland" opened on Bali, the Maldives and Costa Rica).
@@ -1208,6 +1214,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     offerUndo(t('Transport deleted'), () => updateActiveMeta(tripId, () => before));
   };
 
+  // the trips as they are now, for Undo: the list captured at swipe time still had the hotel, so Undo never put it
+  // back (final test 12 Dec, iPhone: St. Regis removed, Undo, still 4 stops)
+  const tripCollectionsRef = useRef(tripCollections);
+  tripCollectionsRef.current = tripCollections;
   const swipeDeleteStop = (h: Hotel) => {
     if (!activeTrip) return;
     const tripId = activeTrip.id;
@@ -1215,7 +1225,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     const base = baseHotelId(h.id);
     removeStop(tripId, h.id);
     offerUndo(t('{name} removed', { name: h.name }), () => {
-      const col = tripCollections.find((c) => c.id === tripId);
+      const col = tripCollectionsRef.current.find((c) => c.id === tripId);
       if (col && !col.hotelIds.includes(base)) toggleHotelInCollection(tripId, base);
       updateActiveMeta(tripId, () => before);
     });
@@ -3544,6 +3554,16 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             keyExtractor={(item) => item.id}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.pickerList}
+            // a search with no hotels said nothing at all (final test 12 Dec, iPhone): say so
+            ListEmptyComponent={
+              pickerSearch.trim() ? (
+                <View style={{ alignItems: 'center', paddingVertical: 36, paddingHorizontal: 24, gap: 6 }}>
+                  <Ionicons name="search" size={26} color={sc.sub} />
+                  <Text style={{ color: sc.ink, fontSize: 17, fontWeight: '800', textAlign: 'center' }}>{t('No hotels match')}</Text>
+                  <Text style={{ color: sc.sub, fontSize: 14, textAlign: 'center' }}>{t('Try the hotel name, a town or a country')}</Text>
+                </View>
+              ) : undefined
+            }
             renderItem={({ item: h }) => {
               const inTrip = Boolean(activeTrip?.hotelIds.includes(h.id));
               const odds = computeStayOdds(h).greatStayOdds;

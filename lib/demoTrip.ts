@@ -198,6 +198,14 @@ export async function demoNextStage(): Promise<string | null> {
   if (stage === 'before') Object.assign(p, { phase: 'before', gate: 'B32', departAtMs: now + 178 * min, arriveAtMs: now + 178 * min + F, targetTimestampMs: now + 178 * min + F });
   if (stage === 'boarding') Object.assign(p, { phase: 'boarding', gate: 'B32', departAtMs: now + 25 * min, arriveAtMs: now + 25 * min + F, targetTimestampMs: now + 25 * min + F });
   if (stage === 'delayed') Object.assign(p, { phase: 'before', gate: 'B32', delayMinutes: 45, departNew: '22:20', arriveNew: '15:45', departAtMs: now + 65 * min, arriveAtMs: now + 65 * min + F, targetTimestampMs: now + 65 * min + F });
+  // a delay carries on through take-off and landing (final test 12 Dec: after "Delayed 45m", "In the air" went back
+  // to 21:35 and 15:00); a new "3 h before" starts on time again
+  if (stage === 'air' || stage === 'landed') {
+    const prev = await demoFlightState().catch(() => null);
+    if (prev?.delayMinutes && (prev.stage === 'delayed' || prev.stage === 'air')) {
+      Object.assign(p, { delayMinutes: prev.delayMinutes, departNew: '22:20', arriveNew: '15:45' });
+    }
+  }
   // the in-app demo (tent board, flip clock) moves on even when the Lock Screen card can't be updated (card swiped
   // away, Android, simulator), so every stage can be tested in the app (Oliver 11 Dec)
   if (Platform.OS === 'ios') await updateLiveActivityState(p).catch(() => false);

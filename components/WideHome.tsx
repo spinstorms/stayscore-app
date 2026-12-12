@@ -8,7 +8,7 @@ import { Image as ExpoImage } from './SafeImage';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../lib/TText';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
-import { isDemoLeg, readTripMeta } from '../lib/demoTrip';
+import { demoFlightState, isDemoLeg, onDemoLiveChange, readTripMeta, type DemoFlightState } from '../lib/demoTrip';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { computeStayOdds } from '../lib/scoring';
@@ -774,6 +774,23 @@ export function TripBox({ hotels, trips, onOpen, compact = false }: { hotels: Ho
  * flaps; departs · at home; the trip and its score). Used on every Home that has a trip with a flight: iPhone, iPad,
  * the Duo (open, half-open and folded) and Android tablets. fill: grows to fill its column, rows spread out.
  */
+/** the demo flight's stage while the demo is playing (null otherwise), kept up to date */
+function useDemoFlightState(on: boolean): DemoFlightState | null {
+  const [st, setSt] = useState<DemoFlightState | null>(null);
+  useEffect(() => {
+    if (!on) return;
+    let live = true;
+    const look = () => demoFlightState().then((x) => live && setSt(x)).catch(() => undefined);
+    look();
+    const off = onDemoLiveChange(look);
+    return () => {
+      live = false;
+      off();
+    };
+  }, [on]);
+  return on ? st : null;
+}
+
 export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, fill = false, marginBottom = 16, hideRing = false }: { hotels: Hotel[]; trip: TripCollection; next: NextFlight; onOpen: () => void; compact?: boolean; fill?: boolean; marginBottom?: number; hideRing?: boolean }) {
   const homeZone = useHomeTimeZone();
   const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
@@ -798,6 +815,7 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
     const id = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(id);
   }, []);
+  const demoSt = useDemoFlightState(demo);
   const depMs = lt.depart?.getTime();
   const arrMs = lt.arrive && !lt.estimated ? lt.arrive.getTime() : depMs ? depMs + 3 * 3600000 : undefined;
   // with the landing time, so the Home card also gets the halfway check and the baggage belt after landing
@@ -835,7 +853,15 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
           { k: t('SEAT'), v: stage === 'air' ? leg.seat || '' : '' },
           ...(stage === 'air' && hhmm(live?.arrive.estimated) ? [{ k: t('LANDS'), v: hhmm(live?.arrive.estimated)! }] : []),
         ].filter((x) => x.v);
-  const departLabel = !dayOf
+  // the demo flight playing: the card follows it like the Lock Screen card (final test 12 Dec: Home said "Demo flight is
+  // live" while this card said "Departs in 209 days")
+  const departLabel = demo && demoSt
+    ? demoSt.stage === 'air'
+      ? t('IN THE AIR')
+      : demoSt.stage === 'landed'
+        ? t('LANDED')
+        : `${t('DEPARTS')} · ${t('IN')} ${hm(demoSt.departAtMs - now).toUpperCase()}`
+    : !dayOf
     ? `${t('DEPARTS')}${when}`
     : stage === 'before'
       ? `${t('DEPARTS')} · ${t('IN')} ${hm((depMs ?? 0) + delay * 60000 - now).toUpperCase()}`

@@ -43,11 +43,25 @@ export function jetLagPlan(homeZone: string, destZone: string, at: Date, arriveL
   if (h >= 5 && h < 13) onBoard = t('Sleep on the plane and wake up for landing');
   else if (h >= 13 && h < 19) onBoard = t('Nap early on, then stay awake for the last few hours');
   else onBoard = t('Stay awake on the plane, then sleep when you get to the hotel');
-  const firstDay =
-    direction === 'east'
-      ? t('Get outside in the morning light, no coffee after 14:00, bed by 22:00 local time')
-      : t('Get outside in the late afternoon light and stay up until at least 21:00 local time');
+  const firstDay = jetLagFirstDayTip(direction, null);
   return { shiftHours: shift, direction, onBoard, firstDay };
+}
+
+/**
+ * The first-day tip, for the time it is now where you've landed when that's known, so it never says "no coffee after
+ * 14:00" at 15:08 (final test 12 Dec).
+ */
+export function jetLagFirstDayTip(direction: 'east' | 'west', localHour: number | null): string {
+  const h = localHour != null && Number.isFinite(localHour) ? localHour : null;
+  if (direction === 'east') {
+    if (h == null || h < 11) return t('Get outside in the morning light, no coffee after 14:00, bed by 22:00 local time');
+    if (h < 14) return t('Get some daylight, last coffee before 14:00, bed by 22:00 local time');
+    if (h < 21) return t('No more coffee today, get some daylight, then bed by 22:00 local time');
+    return t('Wind down now and sleep by 22:00 local time');
+  }
+  if (h != null && h >= 21) return t('Stay up a little longer, then sleep when you are tired');
+  if (h != null && h >= 16) return t('Get outside in the evening light and stay up until at least 21:00 local time');
+  return t('Get outside in the late afternoon light and stay up until at least 21:00 local time');
 }
 
 // ---------- arrival card ----------
