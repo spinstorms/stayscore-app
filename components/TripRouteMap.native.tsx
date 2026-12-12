@@ -311,10 +311,10 @@ export function TripRouteMap({
       const cam = cameraForView(bounds, mapSize.w, mapSize.h, { top: 58 + (logoPins ? 70 : 0), bottom: 58, left: logoPins ? 74 : 24, right: (logoPins ? 74 : 24) + (mapSize.w > coverRight + 200 ? coverRight : 0) }, 12);
       return IOS ? { ...cam, zoom: appleZoomFor(cam.zoom, mapSize.w, mapSize.h, cam.coordinates.latitude) } : cam;
     }
-    // a panel laid over the map's right side with nothing else on top or below (iPad Home: the flight and check-in panel,
-    // QA 12 Dec: Bali's "2–4" plate sat under it). The rough zoom + slide below misjudged how far a wide panel reaches,
+    // a tile map with logo plates and nothing laid over its top or bottom, maybe a panel on its right (iPad Home: the
+    // flight and check-in panel, QA 12 Dec: Bali's "2–4" plate sat under it). The rough zoom + slide below misjudged how far a wide panel reaches,
     // so fit the stops properly into the open part left of it, with room for the logo plates (~140 pt wide, ~76 pt tall)
-    if (logoPins && !hotelCards && !fullBleed && !fillParent && coverRight > 0 && !coverTop && !coverBottom && !single && mapSize.w > coverRight + 240 && mapSize.h > 220) {
+    if (logoPins && !hotelCards && !fullBleed && !fillParent && !coverTop && !coverBottom && !single && mapSize.w > coverRight + 240 && mapSize.h > 220) {
       const cam = cameraForView(bounds, mapSize.w, mapSize.h, { top: 58 + 70, bottom: 58, left: 74, right: coverRight + 74 }, 12);
       // zoomed right out (a trip across half the world on a narrow map, iPad portrait) the globe can't shrink any further,
       // and the slide away from the panel would turn the stops round the far side of it: keep the centre on the trip
@@ -827,6 +827,15 @@ export function TripRouteMap({
   const { icons: pillIcons, factory: pillFactory } = useLogoPinIcons(pillItems, !IOS);
   // A hotel with a brand logo isn't put on the map until its logo picture is ready (up to 2.5 s), so the map draws
   // the logo pin first time. Apple Maps kept the quick "1" pill it drew first and ignored the swap (Oliver, 6 Dec).
+  // where the Fly My Trip and Full Map buttons sit on the map (from their layout), so flight labels keep clear of them
+  const [btnBoxes, setBtnBoxes] = useState<{ fly?: { x: number; y: number; w: number; h: number }; full?: { x: number; y: number; w: number; h: number } }>({});
+  const noteBtn = (k: 'fly' | 'full') => (e: { nativeEvent: { layout: { x: number; y: number; width: number; height: number } } }) => {
+    const { x, y, width: w, height: h } = e.nativeEvent.layout;
+    setBtnBoxes((b) => {
+      const o = b[k];
+      return o && Math.abs(o.x - x) < 1 && Math.abs(o.y - y) < 1 && Math.abs(o.w - w) < 1 && Math.abs(o.h - h) < 1 ? b : { ...b, [k]: { x, y, w, h } };
+    });
+  };
   const [logoWaitOver, setLogoWaitOver] = useState(false);
   const logoWaitKey = stopPins.map((p) => p.h.id).join('|');
   useEffect(() => {
@@ -849,6 +858,9 @@ export function TripRouteMap({
     // flight label under them is hidden rather than showing through (Oliver 11 Dec, open Duo: KEF under the search bar)
     if (coverTop > 0) placed.push({ l: -1e5, r: 1e5, t: -1e5, b: coverTop });
     if (coverRight > 0) placed.push({ l: mapSize.w - coverRight, r: 1e5, t: -1e5, b: 1e5 });
+    // Fly My Trip and Full Map count as taken too: on iPhone with the sheet at peek the EK 653 label sat under Fly My
+    // Trip (QA 12 Dec)
+    for (const bt of [btnBoxes.fly, btnBoxes.full]) if (bt) placed.push({ l: bt.x, r: bt.x + bt.w, t: bt.y, b: bt.y + bt.h });
     const pillW = (text: string) => 18 + text.length * 7.6;
     const hits = (bx: Box) => placed.some((q) => bx.l < q.r + 4 && bx.r > q.l - 4 && bx.t < q.b + 3 && bx.b > q.t - 3);
     const pill = (lat: number, lng: number, text: string): Box | null => {
@@ -912,7 +924,7 @@ export function TripRouteMap({
         (fullBleed || fillParent) && { borderRadius: 0, borderWidth: 0 },
         clockAbove && { overflow: 'visible' },
       ]}
-      onLayout={cardsOn || fullBleed || fillParent || fitView || (logoPins && coverRight > 0) ? (e) => {
+      onLayout={cardsOn || fullBleed || fillParent || fitView || logoPins ? (e) => {
         const { width, height: hh } = e.nativeEvent.layout;
         setMapSize((m) => (Math.abs(m.w - width) < 1 && Math.abs(m.h - hh) < 1 ? m : { w: width, h: hh }));
       } : undefined}
@@ -1147,6 +1159,7 @@ export function TripRouteMap({
           }}
           accessibilityRole="button"
           accessibilityLabel={tourIdx !== null ? 'Stop 3D trip flyover' : 'Fly my trip in 3D'}
+          onLayout={noteBtn('fly')}
           style={[
             styles.flyBtn,
             {
@@ -1235,6 +1248,7 @@ export function TripRouteMap({
             lightImpact();
             onOpenFullMap();
           }}
+          onLayout={noteBtn('full')}
           style={[
             styles.fullMapBtn,
             { backgroundColor: sc.btnBg, borderColor: sc.border },

@@ -380,7 +380,7 @@ export function CheckInCard({ hotels, trips, tripId, onOpen, fill = false, margi
   );
 }
 
-export function NextTripPanel({ hotels, trips, onOpen, horizontal = false, compact = false, tripId }: { hotels: Hotel[]; trips: TripCollection[]; onOpen: () => void; horizontal?: boolean; compact?: boolean; tripId?: string }) {
+export function NextTripPanel({ hotels, trips, onOpen, horizontal = false, compact = false, tripId, belowMap = false }: { hotels: Hotel[]; trips: TripCollection[]; onOpen: () => void; horizontal?: boolean; compact?: boolean; tripId?: string; belowMap?: boolean }) {
   const flights = useTripFlights(trips);
   const { trip, hotel, start, nights } = useNextHotel(hotels, trips, tripId);
   // the flight shown belongs to the trip shown (never another trip's flight)
@@ -443,7 +443,35 @@ export function NextTripPanel({ hotels, trips, onOpen, horizontal = false, compa
         </View>
         {tripScore != null ? <Text style={{ color: '#FF8B5E', fontSize: 30, fontWeight: '900' }}>{tripScore}%</Text> : null}
       </View>
-      {horizontal ? (
+      {belowMap ? (
+        // under the globe (iPad portrait, QA 12 Dec): the flight and the check-in side by side at the same height, the
+        // planner button across the foot; no little map, the globe right above already shows the trip
+        <>
+          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}>
+            {next ? (
+              <View style={{ flex: 1 }}>
+                <FlightIslandCard hotels={hotels} trip={trip} next={next} onOpen={onOpen} marginBottom={0} hideRing={Boolean(hotel)} fill />
+              </View>
+            ) : null}
+            {hotel ? (
+              <View style={{ flex: 1 }}>
+                <CheckInCard hotels={hotels} trips={trips} tripId={trip.id} onOpen={onOpen} fill marginBottom={0} />
+              </View>
+            ) : null}
+          </View>
+          <Pressable
+            onPress={() => {
+              lightImpact();
+              onOpen();
+            }}
+            accessibilityRole="button"
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#E8501A', borderRadius: Platform.OS === 'android' ? 24 : 16, minHeight: 54, paddingVertical: 12 }}
+          >
+            <Ionicons name="globe-outline" size={20} color="#FFFFFF" />
+            <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '900' }}>{t('Open trip planner')}</Text>
+          </Pressable>
+        </>
+      ) : horizontal ? (
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}>
           {flightBlock}
           {hotelBlock}
@@ -640,13 +668,22 @@ export function WideHomeTop({ hotels, detailedHotels, trips, onOpenHotel, onOpen
       <View style={{ flexDirection: 'row' }}>
         {/* Gemini review (Oliver 5 Dec): the hotel shows as its small logo pin, not a big name card (the panel on the
             right already names it); the trip chips sit in the map's top-left corner, with Fly my trip under them */}
-        <TripMapTile hotels={hotels} trips={trips} tripId={cur?.id} height={mapH} onOpen={onOpenTrips} flex={1} logoPins coverRight={panelW + 28} flyTop={list.length > 1 ? 62 : 12}>
-          <TripPager list={list} idx={idx} onPick={setSel} right={panelW + 28} alignLeft />
-          <View style={{ position: 'absolute', right: 14, top: 64, width: panelW }} pointerEvents="box-none">
-            <NextTripPanel hotels={hotels} trips={trips} tripId={cur?.id} onOpen={onOpenTrips} compact />
-          </View>
-        </TripMapTile>
+        {landscape ? (
+          <TripMapTile hotels={hotels} trips={trips} tripId={cur?.id} height={mapH} onOpen={onOpenTrips} flex={1} logoPins coverRight={panelW + 28} flyTop={list.length > 1 ? 62 : 12}>
+            <TripPager list={list} idx={idx} onPick={setSel} right={panelW + 28} alignLeft />
+            <View style={{ position: 'absolute', right: 14, top: 64, width: panelW }} pointerEvents="box-none">
+              <NextTripPanel hotels={hotels} trips={trips} tripId={cur?.id} onOpen={onOpenTrips} compact />
+            </View>
+          </TripMapTile>
+        ) : (
+          // portrait (QA 12 Dec): the panel over the globe left a narrow strip where the stops' plates overlapped and ran
+          // under it, so the globe takes the full width and the flight and check-in sit side by side underneath
+          <TripMapTile hotels={hotels} trips={trips} tripId={cur?.id} height={500} onOpen={onOpenTrips} flex={1} logoPins flyTop={list.length > 1 ? 62 : 12}>
+            <TripPager list={list} idx={idx} onPick={setSel} right={0} alignLeft />
+          </TripMapTile>
+        )}
       </View>
+      {!landscape && cur ? <NextTripPanel hotels={hotels} trips={trips} tripId={cur.id} onOpen={onOpenTrips} compact belowMap /> : null}
       {/* scores section on its own warm band, films on a deep red band, so the page reads in clear sections */}
       <View style={{ flexDirection: 'row', gap: 18, alignItems: 'stretch', backgroundColor: '#1E1713', borderRadius: 30, padding: 16, borderWidth: 1, borderColor: 'rgba(255,139,94,0.14)' }}>
         {/* both columns start with the same header row, so the titles share a baseline and the photos a top edge */}
