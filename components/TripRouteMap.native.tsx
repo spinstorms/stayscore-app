@@ -437,7 +437,19 @@ export function TripRouteMap({
         return { coordinates: { latitude: Math.max(-80, Math.min(80, latC)), longitude: ((lngC + 540) % 360) - 180 }, zoom: Math.min(zoom + fix, IOS ? 14 : 12) };
       }
     }
-    const base = single ? { coordinates: { latitude: allPts[0].lat, longitude: allPts[0].lng }, zoom: 11 } : cameraFor(bounds);
+    const base0 = single ? { coordinates: { latitude: allPts[0].lat, longitude: allPts[0].lng }, zoom: 11 } : cameraFor(bounds);
+    // a route across a hemisphere (Reykjavik to Thailand) on MapKit's globe: its middle is the centre, but the globe
+    // squeezes and turns away the far ends, so the hotel at one end hung half off the edge (final QA 12 Dec, Duo tent:
+    // "99%" cut at the right). Keep the trip's hotels within ~40 degrees of the centre; the flight's far end can turn away.
+    const base = (() => {
+      if (!IOS || single || !geoStops.length || bounds.maxLng - bounds.minLng < 80) return base0;
+      const hg = geoStops.map((h) => h.lng as number);
+      const hl = geoStops.map((h) => h.lat as number);
+      const { latitude, longitude } = base0.coordinates;
+      const lng = Math.max(Math.max(...hg) - 40, Math.min(Math.min(...hg) + 40, longitude));
+      const lat = Math.max(Math.max(...hl) - 35, Math.min(Math.min(...hl) + 35, latitude));
+      return { ...base0, coordinates: { latitude: lat, longitude: lng } };
+    })();
     if (hotelCards && coverRight > 0 && mapSize.w > coverRight + 120) {
       // keep the stops in the open part of the map, left of the panel: zoom out to fit it, then slide the centre right
       const W = mapSize.w;

@@ -121,7 +121,8 @@ function ClockFace({ hotel, zone, checkoutTomorrow, onClose }: { hotel: Hotel; z
       <WakeAlarm zone={zone} hotelName={hotel.name} />
       {/* the hotel at the foot: its photo and its own logo, softened for the dark room (Oliver 11 Dec: it was a plain
           brown box). Dimmed as a whole, never tinted, so the logo keeps its real colours */}
-      <View style={{ marginTop: 26, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: 0.42 }}>
+      {/* (0.42 left the name almost invisible, final QA 12 Dec: still soft for a dark room, but readable) */}
+      <View style={{ marginTop: 26, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: 0.72 }}>
         <View style={{ width: 44, height: 44, borderRadius: 22, overflow: 'hidden', backgroundColor: '#1A1410' }}>
           <Image source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail) as never} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
           <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.25)' }]} />
@@ -131,7 +132,7 @@ function ClockFace({ hotel, zone, checkoutTomorrow, onClose }: { hotel: Hotel; z
             <BrandPlate brand={hotel.brand} hotelId={hotel.id} height={20} maxWidth={110} bare />
           </View>
         ) : null}
-        <Text style={{ color: DIM, fontSize: 16, fontWeight: '700' }} numberOfLines={1}>{hotel.name}</Text>
+        <Text style={{ color: WARM, fontSize: 17, fontWeight: '700' }} numberOfLines={1}>{hotel.name}</Text>
       </View>
     </Pressable>
   );

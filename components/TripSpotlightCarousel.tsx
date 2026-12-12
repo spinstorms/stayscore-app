@@ -12,12 +12,17 @@ type Item = { trip: TripCollection; start?: string };
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** Best photo for a big card: the hotel's full-size gallery photo, then our card photo, then the thumbnail. */
+/**
+ * Best photo for a big card: our card photo (or the thumbnail), the same one the trip pages show. The first gallery
+ * image is sometimes the hotel's logo (final QA 12 Dec: a huge Maison Mystique crest instead of a photo), so the
+ * gallery is only a last resort, skipping anything that looks like a logo.
+ */
 function coverSource(h?: Hotel) {
   if (!h) return undefined;
-  const big = h.gallery?.find((u) => /^https?:/.test(u));
-  if (big) return { uri: big };
-  return resolveHotelPhotoSource(h.id, h.thumbnail);
+  const own = resolveHotelPhotoSource(h.id, h.thumbnail);
+  if (own) return own;
+  const big = h.gallery?.find((u) => /^https?:/.test(u) && !/logo|brand|crest|\.svg/i.test(u));
+  return big ? { uri: big } : undefined;
 }
 
 function whenLabel(start?: string, month?: number): string | null {

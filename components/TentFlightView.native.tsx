@@ -81,8 +81,10 @@ function useMapType(): [boolean, () => void] {
 
 // `airport` (landed, at the arrival airport): Apple's 3D buildings and full map detail, Google's indoor floor plans
 // and 3D buildings. Neither shows indoor detail on satellite, so the Airport map pill uses the standard map.
+// landed, only the places that help you out of the airport (taxis, trains, car hire, parking): at the terminal every
+// shop and lounge crowded under the flight pill (final QA 12 Dec, Duo tent: Gucci, MCM, Balenciaga...)
 const appleProps = (sat: boolean, airport = false) =>
-  ({ mapType: sat ? 'HYBRID' : 'STANDARD', elevation: airport ? 'REALISTIC' : 'FLAT', emphasis: sat || airport ? 'AUTOMATIC' : 'MUTED', pointsOfInterest: { excluding: ['HOTEL'] } }) as never;
+  ({ mapType: sat ? 'HYBRID' : 'STANDARD', elevation: airport ? 'REALISTIC' : 'FLAT', emphasis: sat || airport ? 'AUTOMATIC' : 'MUTED', pointsOfInterest: airport ? { including: ['AIRPORT', 'PUBLIC_TRANSPORT', 'CAR_RENTAL', 'PARKING'] } : { excluding: ['HOTEL'] } }) as never;
 const googleProps = (sat: boolean, airport = false) =>
   ({ mapType: sat ? 'HYBRID' : 'NORMAL', ...(airport ? { isIndoorEnabled: true, isBuildingEnabled: true } : null) }) as never;
 
@@ -750,8 +752,9 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
     if (showAirportMap && terminalAt) {
       // the terminal about 250 m across: all the way in, where Apple draws the terminal's inside and Google its indoor
       // floor plans (18+); only `+` used to get there
-      const d = 0.0011;
-      return fit([{ lat: terminalAt.lat + d, lng: terminalAt.lng + d * 1.6 }, { lat: terminalAt.lat - d, lng: terminalAt.lng - d * 1.6 }], 18.6, 0.0015, terminalAt);
+      // (calmer than all the way in: the terminal and its kerb, about 500 m across, final QA 12 Dec)
+      const d = 0.0022;
+      return fit([{ lat: terminalAt.lat + d, lng: terminalAt.lng + d * 1.6 }, { lat: terminalAt.lat - d, lng: terminalAt.lng - d * 1.6 }], 17.3, 0.0015, terminalAt);
     }
     if (stage === 'landed') {
       // the arrival airport and the hotel you're heading to (or just the airport, close up)
@@ -808,7 +811,19 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
   const { icon: planeIcon, factory: planeFactory } = usePlaneIcon(heading, flightColor, IOS ? '' : code.trim());
   const logoItems: LogoPinItem[] = useMemo(() => (stay?.brand ? [{ id: `tent:${stay.id}`, brand: stay.brand, name: stay.name, pct: score }] : []), [stay, score]);
   const { icons: logos, factory: logoFactory } = useLogoPinIcons(logoItems, Boolean(stay?.brand));
-  const logo = stay ? logos[`tent:${stay.id}`] : undefined;
+  const logo0 = stay ? logos[`tent:${stay.id}`] : undefined;
+  // the plane coming in to land sat under the hotel's plate (final QA 12 Dec, Duo tent: "near Yangon", no plane in
+  // sight): when the plane is within a plate's reach of the hotel on screen, the plate steps to the side away from it
+  const logo = (() => {
+    if (!logo0 || !stay || !plane || stage === 'landed' || !camera || !(mapSize.w > 0)) return logo0;
+    const span = 360 / Math.pow(2, camera.zoom);
+    const ppd = Math.min(mapSize.w, mapSize.h) / Math.max(1e-6, span);
+    const dx = (plane.lng - stay.lng) * ppd * Math.cos((stay.lat * Math.PI) / 180);
+    const dy = (stay.lat - plane.lat) * ppd; // screen y grows downwards
+    if (Math.abs(dx) > 90 || dy < -70 || dy > 30) return logo0;
+    // the plane west of the hotel: the plate goes east of the point (anchored on its left edge), and the other way round
+    return { ...logo0, anchor: dx <= 0 ? { x: -0.06, y: 0.5 } : { x: 1.06, y: 0.5 } };
+  })();
 
   const airline = AIRLINE_LOGO_ASSETS[airlineCode(leg.carrier)];
   const status = active.preview
@@ -1250,7 +1265,9 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
   const cam = IOS ? appleCameraForView(aroundBox, W, Hm, aroundCover, 15.5, safe) : cameraForView(aroundBox, W, Hm, aroundCover, 15.5);
   const fromHotelKm = distKm(here, { lat: stay.lat, lng: stay.lng });
   const wide = win.width > win.height;
-  const titleOwnLine = win.width - insets.left - insets.right < 640;
+  // (also when the place name is long: "Around you in Chao P…" on the Duo in tent mode, final QA 12 Dec; the title is
+  // ~12 pt a character at 22 pt, the phrases pill and weather ~430 pt)
+  const titleOwnLine = win.width - insets.left - insets.right < 640 || `Around you in ${stay.location || 'town'}`.length * 12.5 + 430 > win.width - insets.left - insets.right - 36;
   // the place cards share the whole width when they fit (iPad landscape: five small cards filled only the left half)
   const placeW = (() => {
     const base = wide ? 150 : 128;

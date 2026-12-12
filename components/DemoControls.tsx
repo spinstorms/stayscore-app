@@ -93,13 +93,14 @@ export function DemoControls({ compact = false, onBeforeBoard }: { compact?: boo
           <Btn label={t('Show')} icon="eye-outline" solid onPress={showExampleTrip} />
         )}
       </View>
-      <View style={styles.row}>
-        <Text style={[styles.rowLabel, { color: colors.inkPrimary }]} numberOfLines={1}>
+      {/* on a narrow screen (folded Duo) the two buttons go under the label rather than cutting it to "Demo fli…" (final QA 12 Dec) */}
+      <View style={[styles.row, live ? { flexWrap: 'wrap', rowGap: 8 } : null]}>
+        <Text style={[styles.rowLabel, { color: colors.inkPrimary }, live ? { flex: 0, flexGrow: 1, flexShrink: 0 } : null]} numberOfLines={1}>
           {t('Demo flight')}
           {live ? ` · ${stage ? t(stage) : t('live now')}` : ''}
         </Text>
         {live ? (
-          <View style={styles.btnPair}>
+          <View style={[styles.btnPair, { marginLeft: 'auto' }]}>
             {/* N84: step the Lock Screen card, the Dynamic Island and the tent board through every stage */}
             <Btn label={t('Next stage')} icon="play-skip-forward" solid onPress={() => void demoNextStage()} />
             <Btn label={t('Stop')} icon="stop-circle-outline" onPress={() => void endDemoLive()} />
