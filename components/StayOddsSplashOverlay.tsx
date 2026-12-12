@@ -1,6 +1,29 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
 import { setSplashVisible } from '../lib/splashState';
+import * as SplashScreen from 'expo-splash-screen';
+
+// Keep the native key splash up until this overlay has painted: the native splash used to go as soon as the first
+// React view mounted, and one white frame of the empty root view flashed between the two (QA 12 Dec 2026). Called
+// when this module loads, which is while app/_layout.tsx is imported, before anything renders.
+try {
+  void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+  SplashScreen.setOptions({ fade: true, duration: 180 });
+} catch {
+  // web or an older native build: nothing to hold
+}
+let nativeSplashHidden = false;
+function hideNativeSplash() {
+  if (nativeSplashHidden) return;
+  nativeSplashHidden = true;
+  try {
+    void SplashScreen.hideAsync().catch(() => undefined);
+  } catch {
+    // nothing to hide
+  }
+}
+// never keep the native splash longer than this, whatever happens to the overlay
+setTimeout(hideNativeSplash, 4000);
 import { Text } from '../lib/TText';
 import { useStayOdds } from '../lib/store';
 import { Fonts, useThemeColors } from '../lib/theme';
@@ -131,6 +154,8 @@ export function StayOddsSplashOverlay() {
 
   return (
     <Animated.View
+      // the overlay has a size and its navy page: wait one frame so it is on screen, then let the native splash go
+      onLayout={() => requestAnimationFrame(hideNativeSplash)}
       pointerEvents={ready ? 'none' : 'auto'}
       style={[
         styles.overlay,

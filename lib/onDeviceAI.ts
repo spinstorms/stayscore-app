@@ -331,12 +331,27 @@ function hasWords(text: string, words: string): boolean {
   return re.test(text);
 }
 
+/**
+ * "Quiet beach hotel in Bali" listed Aloft Kuta and Capella Ubud (QA 12 Dec 2026). A beach request drops hotels in
+ * inland places and lifts hotels whose own facts mention a beach; "quiet" is a preference rather than a filter (few
+ * write-ups use the word), so it ranks party districts lower instead of needing the word in the text.
+ */
+const INLAND_PLACES = /(^|[^a-z])(ubud|payangan|tegallalang|sidemen|munduk|bedugul|kintamani|chiang mai|chiang rai|kandy|ella|sigiriya|nuwara eliya|marrakech|marrakesh|siena|florence)([^a-z]|$)/;
+const BEACH_FACTS = /(beach|beachfront|oceanfront|seafront|on the sand|lagoon|overwater|private bay|cove)/;
+const PARTY_PLACES = /(^|[^a-z])(kuta|legian|seminyak|patong|playa d.?en bossa|san antonio|magaluf|khao san|pattaya)([^a-z]|$)/;
+const QUIET_WORDS = new Set(['quiet', 'peaceful', 'secluded', 'tranquil', 'calm']);
+const BEACH_WORDS = new Set(['beach', 'beachfront', 'seaside', 'oceanfront']);
+
 /** Step 2: filter and rank locally (real data only). */
 export function applyFilters(hotels: Hotel[], f: AskFilters, limit = 8): Hotel[] {
   const place = norm(f.place);
   const country = norm(f.country);
   const brand = norm(f.brand);
-  const kws = (f.keywords || []).map(norm).filter(Boolean).slice(0, 6);
+  const allKws = (f.keywords || []).map(norm).filter(Boolean).slice(0, 6);
+  const wantsQuiet = allKws.some((k) => QUIET_WORDS.has(k));
+  const wantsBeach = allKws.some((k) => BEACH_WORDS.has(k));
+  // quiet-type words rank rather than filter; the rest must appear in the hotel's own words
+  const kws = allKws.filter((k) => !QUIET_WORDS.has(k));
   const scored = hotels
     .filter((h) => !h.propertyStatus?.operatingStatus || !/closed/i.test(h.propertyStatus.operatingStatus))
     .map((h) => {
@@ -349,12 +364,16 @@ export function applyFilters(hotels: Hotel[], f: AskFilters, limit = 8): Hotel[]
       if (brand && !norm(`${h.brand} ${h.name}`).includes(brand)) return null;
       if (f.firstHandOnly && !o.firstHand) return null;
       if (f.guestsAboveCritics && !(o.guest100 != null && o.critic100 != null && o.guest100 > o.critic100)) return null;
+      if (wantsBeach && INLAND_PLACES.test(where)) return null;
       const text = norm(`${h.name} ${h.verdict} ${h.standout} ${h.watchOut} ${h.whereWeDiffer} ${JSON.stringify(h.keyFacts || {})}`);
       const hits = kws.filter((k) => text.includes(k)).length;
       if (kws.length && hits === 0) return null;
+      let bonus = 0;
+      if (wantsBeach && BEACH_FACTS.test(norm(`${h.keyFacts?.beachOrReef || ''} ${h.standout} ${h.verdict}`))) bonus += 60;
+      if (wantsQuiet && PARTY_PLACES.test(where)) bonus -= 150;
       const base =
         f.sort === 'guests' ? o.guest100 : f.sort === 'critics' ? o.critic100 : f.sort === 'ours' ? o.ours100 : f.sort === 'gap' ? (o.guest100 ?? 0) - (o.critic100 ?? 0) : o.overallIndex;
-      return { h, rank: hits * 100 + (base ?? 0) };
+      return { h, rank: hits * 100 + bonus + (base ?? 0) };
     })
     .filter(Boolean) as { h: Hotel; rank: number }[];
   return scored.sort((a, b) => b.rank - a.rank).slice(0, limit).map((x) => x.h);
