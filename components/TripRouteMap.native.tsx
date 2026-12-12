@@ -46,6 +46,8 @@ export interface TripRouteMapProps {
   bottomInset?: number;
   /** full-bleed: Fly My Trip's left edge (beside a side sheet on wide screens, which it would sit behind) */
   flyLeft?: number;
+  /** change it to aim the map at the whole trip again */
+  refitToken?: number;
   searchPins?: Hotel[];
   focusHotel?: Hotel | null;
   onSelectStop?: (hotel: Hotel) => void;
@@ -126,6 +128,7 @@ export function TripRouteMap({
   rightInset = 0,
   bottomInset = 34,
   flyLeft = 14,
+  refitToken = 0,
   searchPins = [],
   focusHotel = null,
   onSelectStop,
@@ -331,9 +334,24 @@ export function TripRouteMap({
     // The Reykjavik EDITION's logo pin sat under the search bar on the folded Duo in landscape)
     const single = allPts.length === 1 && !journeys.length;
     if (fitView && mapSize.w > 0 && mapSize.h > 0 && !single) {
+      // a day with a long flight (the journal's day 1, London to Bangkok) opened on a whole continent: frame the day's
+      // hotels with a region round them and let the route run in from the edge (final test 12 Dec)
+      let fitBox = bounds;
+      const hs = geoStops.filter((h) => Number.isFinite(h.lat as number) && Number.isFinite(h.lng as number));
+      if (journeys.length && hs.length) {
+        const hl = hs.map((h) => h.lat as number);
+        const hg = hs.map((h) => h.lng as number);
+        const hb = { minLat: Math.min(...hl), maxLat: Math.max(...hl), minLng: Math.min(...hg), maxLng: Math.max(...hg) };
+        const spanH = Math.max(hb.maxLat - hb.minLat, hb.maxLng - hb.minLng);
+        const spanAll = Math.max(bounds.maxLat - bounds.minLat, bounds.maxLng - bounds.minLng);
+        if (spanAll > Math.max(8, spanH * 4)) {
+          const pad = Math.max(1.2, spanH * 0.4);
+          fitBox = { minLat: hb.minLat - pad * 0.7, maxLat: hb.maxLat + pad * 0.7, minLng: hb.minLng - pad, maxLng: hb.maxLng + pad };
+        }
+      }
       // the logo plate rises ~76 pt above its point and is ~140 pt wide: room for it on every side, the summary pill below,
       // and the panels laid over the map (iPad Home: the flight and hotel panel covered the trip's pins, QA 12 Dec)
-      const cam = cameraForView(bounds, mapSize.w, mapSize.h, { top: 58 + (logoPins ? 70 : 0), bottom: 58, left: logoPins ? 74 : 24, right: (logoPins ? 74 : 24) + (mapSize.w > coverRight + 200 ? coverRight : 0) }, 12);
+      const cam = cameraForView(fitBox, mapSize.w, mapSize.h, { top: 58 + (logoPins ? 70 : 0), bottom: 58, left: logoPins ? 74 : 24, right: (logoPins ? 74 : 24) + (mapSize.w > coverRight + 200 ? coverRight : 0) }, 12);
       if (IOS && geoStops.length) {
         // a narrow map (the Duo's journal page) can't shrink the globe enough for a long flight (London to Bangkok needs
         // ~100 degrees, a 466 pt page shows ~75): the day's hotels stay in view and the route runs in from the edge,
@@ -342,7 +360,7 @@ export function TripRouteMap({
         const H = mapSize.h;
         const ppd = globeSpan && globeSpan.w === W && globeSpan.h === H ? W / globeSpan.span : 6.2;
         const visLng = W / ppd;
-        if (bounds.maxLng - bounds.minLng + 160 / ppd > visLng) {
+        if (fitBox.maxLng - fitBox.minLng + 160 / ppd > visLng) {
           const hl = geoStops.map((h) => h.lat as number);
           const hg = geoStops.map((h) => h.lng as number);
           const mLng = 90 / ppd;
@@ -607,6 +625,7 @@ export function TripRouteMap({
   useEffect(() => {
     if (tourIdx !== null) return;
     if ((!geoStops.length && !geoSearchPins.length && !focusHotel) || !mountedRef.current) return;
+    progCamAt.current = Date.now() + 900;
     try {
       if (IOS) {
         Promise.resolve(appleRef.current?.setCameraPosition(camera)).catch(() => {});
@@ -634,20 +653,42 @@ export function TripRouteMap({
   cameraRef.current = camera;
   const tourIdxRef = useRef(tourIdx);
   tourIdxRef.current = tourIdx;
+  const aimAtTrip = useCallback(() => {
+    if (!mountedRef.current || tourIdxRef.current !== null) return;
+    progCamAt.current = Date.now();
+    try {
+      if (IOS) Promise.resolve(appleRef.current?.setCameraPosition(cameraRef.current)).catch(() => {});
+      else Promise.resolve(googleRef.current?.setCameraPosition({ ...cameraRef.current, duration: 1 })).catch(() => {});
+    } catch {
+      // ignore
+    }
+  }, []);
+  // sent twice: MapKit drops a move made while the screen is still fading in (final test 12 Dec, iPad: after a pinch,
+  // Explore, Home and a switch to dark, the globe came back on the Americas with the trip out of view)
   useFocusEffect(
     useCallback(() => {
-      const t = setTimeout(() => {
-        if (!mountedRef.current || tourIdxRef.current !== null) return;
-        try {
-          if (IOS) Promise.resolve(appleRef.current?.setCameraPosition(cameraRef.current)).catch(() => {});
-          else Promise.resolve(googleRef.current?.setCameraPosition({ ...cameraRef.current, duration: 1 })).catch(() => {});
-        } catch {
-          // ignore
-        }
-      }, 120);
-      return () => clearTimeout(t);
-    }, [])
+      const a = setTimeout(aimAtTrip, 120);
+      const b = setTimeout(aimAtTrip, 900);
+      return () => {
+        clearTimeout(a);
+        clearTimeout(b);
+      };
+    }, [aimAtTrip])
   );
+  // the trip chip tapped again, or the theme changed (the map redraws its style and can lose the camera)
+  const refitFirst = useRef(true);
+  useEffect(() => {
+    if (refitFirst.current) {
+      refitFirst.current = false;
+      return;
+    }
+    const a = setTimeout(aimAtTrip, 60);
+    const b = setTimeout(aimAtTrip, 900);
+    return () => {
+      clearTimeout(a);
+      clearTimeout(b);
+    };
+  }, [refitToken, isDark, aimAtTrip]);
 
   const polylineCoords = useMemo(
     () => geoStops.map((h) => ({ latitude: h.lat, longitude: h.lng })),
@@ -793,6 +834,8 @@ export function TripRouteMap({
     AsyncStorage.setItem(noteKey, '1').catch(() => {});
   };
 
+  // when the app itself last moved the camera (mount, the fit, a refit), so its glide doesn't count as a pan
+  const progCamAt = useRef(Date.now());
   // HIG Maps: panels over the map step back while you pan or zoom, then return when the map settles
   const panFade = useRef(new Animated.Value(1)).current;
   const panTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -800,6 +843,9 @@ export function TripRouteMap({
   function camMove(e: Parameters<typeof onCam>[0]) {
     onCam(e);
     if (!(fullBleed || fillParent)) return;
+    // only for the person's own pan or pinch: the map's own glide to the trip (on opening, and the re-send after it)
+    // ghosted the countdown panel for ~2 s with "ASIA" showing through it (final test 12 Dec, iPhone dark)
+    if (Date.now() - progCamAt.current < 2200) return;
     if (!panFaded.current) {
       panFaded.current = true;
       Animated.timing(panFade, { toValue: 0.22, duration: 160, useNativeDriver: true }).start();

@@ -33,7 +33,7 @@ import { PhrasesPill, PhrasesSheet, phrasesLang } from './PhrasesSheet';
 import { PartnerSheet } from './PartnerSheet';
 import { partnerOptions, type PartnerTopic } from '../lib/tripPartners';
 import { arrivalInfo, jetLagPlan, overPlace } from '../lib/travelExtras';
-import { formatInZone, nearestAirport } from '../lib/airports';
+import { formatInZone, localTimeToDate, nearestAirport } from '../lib/airports';
 import { placesAround, whereOnTrip, fmtKm, type AroundPlace } from '../lib/aroundYou';
 import { directionsToHotel, directionsToPlace } from '../lib/directionsSheet';
 import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
@@ -821,8 +821,9 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
     const dx = (plane.lng - stay.lng) * ppd * Math.cos((stay.lat * Math.PI) / 180);
     const dy = (stay.lat - plane.lat) * ppd; // screen y grows downwards
     if (Math.abs(dx) > 90 || dy < -70 || dy > 30) return logo0;
-    // the plane west of the hotel: the plate goes east of the point (anchored on its left edge), and the other way round
-    return { ...logo0, anchor: dx <= 0 ? { x: -0.06, y: 0.5 } : { x: 1.06, y: 0.5 } };
+    // the plane west of the hotel: the plate drops below the point, mostly to its left, so it stays on screen at the
+    // right edge (final test 12 Dec: stepping east cut Capella's plate at the edge); the plane east: the plate goes west
+    return { ...logo0, anchor: dx <= 0 ? { x: 0.75, y: -0.35 } : { x: 1.06, y: 0.5 } };
   })();
 
   const airline = AIRLINE_LOGO_ASSETS[airlineCode(leg.carrier)];
@@ -882,7 +883,15 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
   // folded Duo / phone on its side: about 460 pt tall, so the board stays compact and the map shows (Oliver 11 Dec)
   const short = win.height < 560;
   const sameClock = lt.diffLabel === 'same time';
-  const destNow = localNow(toZone);
+  // the demo keeps its own clock (final test 12 Dec: "Bangkok 11:49" beside "1h 30m to Bangkok, lands 15:00"): the
+  // demo's now, on TG917's real July dates, shown in each zone, so the tiles agree with the countdown
+  const demoNowAt = (() => {
+    if (!demoLeg?.date || !demoLeg.departTime) return null;
+    const d0 = localTimeToDate(demoLeg.date, demoLeg.departTime, airportTimeZone(demoLeg.fromCode) || 'Europe/London');
+    return d0 ? new Date(d0.getTime() + demoLate * 60000 + (shownNow - dep)) : null;
+  })();
+  const zoneNow = (zone: string | null) => (demoNowAt && zone ? formatInZone(demoNowAt, zone) : localNow(zone));
+  const destNow = zoneNow(toZone);
   const H = win.height;
   // compact like Flighty (Oliver 11 Dec: "not take up lots of space"): the map gets about two thirds
   const codeSize = short ? 30 : 40;
@@ -910,7 +919,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
         ? [
             hotelFact,
             { k: sameClock ? `${lt.arrivePlace || leg.toCode} & ${lt.homeName}` : lt.arrivePlace || leg.toCode || '', v: destNow },
-            sameClock ? null : { k: lt.homeName || 'Home', v: localNow(homeZone) },
+            sameClock ? null : { k: lt.homeName || 'Home', v: zoneNow(homeZone) },
             remainingKm != null ? { k: 'Remaining distance', v: fmtDist(remainingKm) } : null,
           ]
         : [
@@ -953,7 +962,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
                 ...(from ? [{ id: 'tent:from', coordinates: { latitude: from.lat, longitude: from.lng }, text: leg.fromCode || '', backgroundColor: '#15110F', textColor: '#FFFFFF' }] : []),
                 ...(to ? [{ id: 'tent:to', coordinates: { latitude: to.lat, longitude: to.lng }, text: leg.toCode || '', backgroundColor: CORAL, textColor: '#FFFFFF' }] : []),
                 ...(stay && logo ? [{ id: `logo:${stay.id}`, coordinates: { latitude: stay.lat, longitude: stay.lng }, text: '', icon: logo.ref, anchor: logo.anchor }] : []),
-                ...(plane && stage !== 'landed' ? [planeIcon ? { id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, text: '', icon: planeIcon } : { id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, text: '✈', backgroundColor: flightColor, textColor: '#FFFFFF' }] : []),
+                ...(plane && stage === 'air' ? [planeIcon ? { id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, text: '', icon: planeIcon } : { id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, text: '✈', backgroundColor: flightColor, textColor: '#FFFFFF' }] : []),
               ] as never}
               polylines={[
                 ...(aheadLine.length >= 2 ? [{ id: 'tent:ahead', coordinates: aheadLine, color: 'rgba(255,255,255,0.75)', width: 3, contourStyle: 'GEODESIC' as never }] : []),
@@ -973,7 +982,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
                 ...(from && pills['tent:from'] ? [{ id: 'tent:from', coordinates: { latitude: from.lat, longitude: from.lng }, icon: pills['tent:from'].ref, anchor: { x: 0.5, y: 0.5 } }] : []),
                 ...(to && pills['tent:to'] ? [{ id: 'tent:to', coordinates: { latitude: to.lat, longitude: to.lng }, icon: pills['tent:to'].ref, anchor: { x: 0.5, y: 0.5 } }] : []),
                 ...(stay && logo ? [{ id: `logo:${stay.id}`, coordinates: { latitude: stay.lat, longitude: stay.lng }, icon: logo.ref, anchor: logo.anchor }] : []),
-                ...(plane && stage !== 'landed' && planeIcon ? [{ id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, icon: planeIcon, anchor: { x: 0.5, y: 0.5 }, zIndex: 30 }] : []),
+                ...(plane && stage === 'air' && planeIcon ? [{ id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, icon: planeIcon, anchor: { x: 0.5, y: 0.5 }, zIndex: 30 }] : []),
               ] as never}
               polylines={[
                 ...(aheadLine.length >= 2 ? [{ id: 'tent:ahead', coordinates: aheadLine, color: 'rgba(255,255,255,0.75)', width: 5, geodesic: true }] : []),
@@ -1414,13 +1423,14 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
           {list.map((p, i) => (
             <Pressable key={p.id} onPress={() => { lightImpact(); directionsToPlace(p); }} accessibilityRole="button" accessibilityLabel={`${p.name}, ${fmtKm(p.km)}. Directions`} style={{ width: placeW, height: placeH, borderRadius: 14, overflow: 'hidden', backgroundColor: '#2A221D' }}>
               <ExpoImage source={{ uri: p.photo }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
-              <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '60%', backgroundColor: 'rgba(11,10,9,0.6)' }} />
+              <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '72%', backgroundColor: 'rgba(11,10,9,0.6)' }} />
               <View style={{ position: 'absolute', top: 6, left: 6, width: 20, height: 20, borderRadius: 10, backgroundColor: CORAL, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900' }}>{i + 1}</Text>
               </View>
               <View style={{ position: 'absolute', left: 8, right: 8, bottom: 6 }}>
-                <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '800' }} numberOfLines={1}>{p.name}</Text>
-                <Text style={{ color: '#FFB38F', fontSize: 11.5, fontWeight: '800' }} numberOfLines={1}>{p.about ? `${fmtKm(p.km)} · ${p.about}` : fmtKm(p.km)}</Text>
+                {/* two lines each (final test 12 Dec: "0.3 mi · Buddhis…") */}
+                <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '800' }} numberOfLines={2}>{p.name}</Text>
+                <Text style={{ color: '#FFB38F', fontSize: 11.5, fontWeight: '800' }} numberOfLines={2}>{p.about ? `${fmtKm(p.km)} · ${p.about}` : fmtKm(p.km)}</Text>
               </View>
             </Pressable>
           ))}

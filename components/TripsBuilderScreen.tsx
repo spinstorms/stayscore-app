@@ -261,6 +261,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     setToast(msg);
     setTimeout(() => setToast(null), 2600);
   };
+  // the saved nights and order have been read: until then each stop would count as 3 nights (final test 12 Dec,
+  // iPhone 17: "15 nights" while pricing, then "16 nights")
+  const [metaReady, setMetaReady] = useState(false);
+  // bumped to aim the trip map at the whole trip again (trip chip tapped, theme changed)
+  const [refitToken, setRefitToken] = useState(0);
   // swipe-to-delete leaves a few seconds to undo
   const [undo, setUndo] = useState<{ label: string; run: () => void } | null>(null);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -288,6 +293,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         // the example trip gets example flights once (never over anything the person changed)
         const applyDemo = (m: AllMetaMap) => {
           const withDemo = withShowcaseDemo(m);
+          setMetaReady(true);
           if (!withDemo) {
             setMetaMap(m);
             return;
@@ -319,7 +325,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         }
         applyDemo(migrated);
       })
-      .catch(() => {});
+      .catch(() => setMetaReady(true));
   }, []);
 
   const persistMeta = (updater: (prev: AllMetaMap) => AllMetaMap) => {
@@ -987,7 +993,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     const id = setTimeout(() => setTotalWaitOver(totalKey), 15000);
     return () => clearTimeout(id);
   }, [totalKey]);
-  const liveRoundDone = !hasLiveCapable || liveRoundSig === `${activeTrip?.id}|${scheduleLiveSig}`;
+  const liveRoundDone = metaReady && (!hasLiveCapable || liveRoundSig === `${activeTrip?.id}|${scheduleLiveSig}`);
   const totalSettled = (fxReady && !fetchingLive && liveRoundDone) || totalWaitOver === totalKey;
   {
     const h = heldTotal.current;
@@ -2217,6 +2223,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               lightImpact();
               userPickedTripRef.current = true;
               setSelectedTripId(trip.id);
+              // tapping the chip always brings the trip back into view (final test 12 Dec: after a pinch it stayed lost)
+              setRefitToken((n) => n + 1);
             }}
             onLongPress={() => {
               lightImpact();
@@ -2315,6 +2323,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         <TripRecapButton trip={activeTrip} meta={activeMeta} schedule={schedule} part="card" />
         {embedded && hasGeoStops ? (
           <TripRouteMap
+            refitToken={refitToken}
             stops={orderedStopHotels}
             journeys={tripJourneys}
             onEditJourney={(j) => {
@@ -2347,7 +2356,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               <Text style={{ color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>{t('TRIP STAYODDS')}</Text>
               <Text style={{ color: '#FF8B5E', fontSize: 46, fontWeight: '900', letterSpacing: -1.5, lineHeight: 50 }}>{avgOdds != null ? `${avgOdds}%` : '—'}</Text>
               <Text style={{ color: '#F4EDE3', fontSize: 12, fontWeight: '700' }} numberOfLines={1}>
-                {orderedStopHotels.length} {orderedStopHotels.length === 1 ? t('stop') : t('stops')} · {totalNights} {totalNights === 1 ? t('night') : t('nights')}
+                {orderedStopHotels.length} {orderedStopHotels.length === 1 ? t('stop') : t('stops')}{metaReady ? ` · ${totalNights} ${totalNights === 1 ? t('night') : t('nights')}` : ''}
               </Text>
             </View>
             <Pressable
@@ -2377,13 +2386,18 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   </Text>
                 </Private>
               </View>
-              <Text style={{ color: 'rgba(255,255,255,0.88)', fontSize: 11, fontWeight: '700' }} numberOfLines={1}>
+              {/* two lines rather than "Estimate · 1 of 3 live ·…" on a narrow card (final test 12 Dec, Duo closed) */}
+              <Text style={{ color: 'rgba(255,255,255,0.88)', fontSize: 11, fontWeight: '700', textAlign: 'right' }} numberOfLines={2}>
                 {fetchingLive || totalPending
                   ? t('Checking live prices')
                   : liveCount > 0
                   ? allLive ? `${t('Live')} · ${currency}` : `${t('Estimate')} · ${t('{n} of {m} live', { n: liveCount, m: schedule.length })} · ${currency}`
+                  : estimatedTotalLocal != null
+                  ? // a price is shown: say what it is, quietly (final test 12 Dec: "For these dates · tap to retry" beside
+                    // £8,566 read like an error and wrapped on iPhone 17); the card can still be tapped to look again
+                    `${t('Estimate')} · ${currency}`
                   : liveTriedNone
-                  ? t('For these dates · tap to retry')
+                  ? t('Tap to try again')
                   : hasLiveCapable
                   ? t('Tap for live prices')
                   : t("Book on the hotels' own sites")}
@@ -2612,6 +2626,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               a band between the header and the trip card */}
           <View style={duoStack ? { position: 'absolute', top: duoHeaderH, left: 0, right: 0, bottom: tripGlance ? 0 : midH + sheetBottomGap } : StyleSheet.absoluteFill}>
           <TripRouteMap
+            refitToken={refitToken}
             stops={orderedStopHotels}
             journeys={tripJourneys}
             onEditJourney={(j) => {
@@ -2820,7 +2835,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   </View>
                   <Text style={[styles.glassTripSub, creamSheet && { color: sc.sub }]} numberOfLines={2}>
                     {formatFullDateIso(startDateIso)} · {orderedStopHotels.length}{' '}
-                    {orderedStopHotels.length === 1 ? t('stop') : t('stops')} · {totalNights} {totalNights === 1 ? t('night') : t('nights')}
+                    {orderedStopHotels.length === 1 ? t('stop') : t('stops')}{metaReady ? ` · ${totalNights} ${totalNights === 1 ? t('night') : t('nights')}` : ''}
                   </Text>
                 </Pressable>
                 {/* a steady width, so the title never rewraps when the total arrives (retest 12 Dec) */}

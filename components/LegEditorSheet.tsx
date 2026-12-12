@@ -480,7 +480,7 @@ export default function LegEditorSheet({
                 <TextInput
                   value={f.duration}
                   onChangeText={(v) => set({ duration: v, arriveTime: '' })}
-                  placeholder={preview?.est ? fmtMins(preview.est) : '1h 05m'}
+                  placeholder={normTime(f.arriveTime) && lt?.durationLabel && !lt.estimated ? lt.durationLabel : preview?.est ? fmtMins(preview.est) : '1h 05m'}
                   placeholderTextColor={c.muted}
                   style={[...inputStyle, { flex: 1, paddingVertical: 8 }]}
                 />

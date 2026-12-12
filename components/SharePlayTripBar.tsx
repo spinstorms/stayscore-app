@@ -83,7 +83,8 @@ export function SharePlayTripBar({ trip, cream = false, trailing = null }: { tri
           <SharePlayGlyph size={15} color="#FFFFFF" />
           <Text style={styles.pillText}>{t('Plan together')}</Text>
         </Pressable>
-        <Text style={[styles.pillHint, { color: c.sub }]} numberOfLines={1}>
+        {/* two lines on a narrow sheet (final test 12 Dec, Duo closed: "With…") */}
+        <Text style={[styles.pillHint, { color: c.sub, flexShrink: 1 }]} numberOfLines={2}>
           {s.onCall ? t('Share this trip on your FaceTime call') : t('With FaceTime or Messages')}
         </Text>
         {trailing ? <View style={{ marginLeft: 'auto' }}>{trailing}</View> : null}
