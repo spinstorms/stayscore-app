@@ -7,7 +7,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { buildCompareInsights, type CompareInsight } from '../../../lib/compareInsights';
 import { loadGuestRanks } from '../../../lib/ranks';
-import { FlatList, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../lib/TText';
 import { ShareCardModal } from '../../../components/ShareCardModal';
 import { getHotelVideoUrl, openExternalUrl } from '../../../lib/api';
@@ -26,7 +26,8 @@ import { formatCriticSlot, getPropertyStatusMeta } from '../../../lib/propertySt
 import { computeStayOdds, getTonePalette, getTripAdvisorUrl, isVisitedProperty } from '../../../lib/scoring';
 import { buildStayOddsPick } from '../../../lib/pick';
 import { useStayOdds } from '../../../lib/store';
-import { Colors, Fonts, useThemeColors } from '../../../lib/theme';
+import { Fonts, useThemeColors, type ThemePalette } from '../../../lib/theme';
+import { useLocalPriceRange } from '../../../lib/localPriceRange';
 import type { Hotel } from '../../../lib/types';
 import { lazyTab } from '../../../components/LazyTab';
 import { withRailShortcuts } from '../../../components/RailShortcuts';
@@ -51,11 +52,38 @@ function matchesHotelQuery(h: Hotel, rawQuery: string, all?: Hotel[]): boolean {
   return toks.length === 0 || toks.every((tok) => hay.includes(tok));
 }
 
+/** shown while Compare is first built and while the hotels load, so the tab never opens blank (QA 12 Dec 2026) */
+function ComparePlaceholder() {
+  const { colors, isDark } = useThemeColors();
+  const card = isDark ? dkTone('#1F1B18') : '#FFEFE4';
+  const line = isDark ? dkTone('#2B2521') : '#F6DCC9';
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.sand, paddingHorizontal: 16, paddingTop: 18, gap: 14 }}>
+      <View style={{ height: 12, width: 150, borderRadius: 6, backgroundColor: line }} />
+      <View style={{ height: 26, width: 230, borderRadius: 8, backgroundColor: line }} />
+      {[0, 1].map((i) => (
+        <View key={i} style={{ height: 170, borderRadius: 24, backgroundColor: card, borderWidth: 1, borderColor: line, justifyContent: 'flex-end', padding: 18, gap: 8 }}>
+          <View style={{ height: 18, width: '70%', borderRadius: 6, backgroundColor: line }} />
+          <View style={{ height: 12, width: '45%', borderRadius: 6, backgroundColor: line }} />
+        </View>
+      ))}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 8 }}>
+        <ActivityIndicator color={colors.accent} />
+        <Text style={{ color: colors.inkSecondary, fontSize: 15, fontWeight: '600' }}>{t('Loading luxury stays...')}</Text>
+      </View>
+    </View>
+  );
+}
+
 function CompareScreen() {
   const sheetTop = useSheetTop();
   const router = useRouter();
   const params = useLocalSearchParams<{ a?: string; b?: string; c?: string }>();
   const { colors, isDark } = useThemeColors();
+  // every box on Compare follows Light / Dark (QA 12 Dec 2026: white stats table with near-white text in dark mode)
+  const Colors = colors;
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const localPrice = useLocalPriceRange();
   const sc = {
     bg: isDark ? dkTone('#1F1B18') : '#FFEFE4',
     border: isDark ? dkTone('#342B24') : '#F2D7C3',
@@ -65,7 +93,7 @@ function CompareScreen() {
     muted: isDark ? '#948B80' : '#6B6257',
     orange: '#E8501A',
     deep: isDark ? '#FF7A47' : '#C2410C',
-    quiet: isDark ? dkTone('#635A52') : '#B4A596',
+    quiet: isDark ? '#A39889' : '#B4A596',
   };
   const { foldGap } = useFoldablePosture();
   const splitGap = Math.max(12, foldGap);
@@ -265,7 +293,7 @@ function CompareScreen() {
     const display = side === 'A' ? displayA : side === 'B' ? displayB : displayC || '—';
 
     return (
-      <View style={[styles.metricRow, wins && { backgroundColor: isDark ? dkTone('#32221A') : '#FFF1E8', borderRadius: 10, paddingHorizontal: 8, marginHorizontal: -8 }]}>
+      <View style={[styles.metricRow, { borderBottomColor: sc.border }, wins && { backgroundColor: isDark ? dkTone('#32221A') : '#FFF1E8' }]}>
         <Text style={[styles.metricLabel, { color: sc.sub }]}>{label}</Text>
         <View style={styles.metricValWrap}>
           {wins && <Ionicons name="star" size={12} color={sc.orange} />}
@@ -438,30 +466,22 @@ function CompareScreen() {
     const guestProfile = getGuestProfile(hotel);
     const roomTip = getVerifiedRoomTip(hotel);
 
-    const statusBg =
-      st.tone === 'danger'
-        ? '#FEF2F2'
-        : st.tone === 'warn'
-        ? '#FFFBEB'
-        : st.tone === 'open'
-        ? '#F0FDFA'
-        : Colors.bgCanvas;
     const statusBorder =
       st.tone === 'danger'
-        ? '#FCA5A5'
+        ? isDark ? '#7F1D1D' : '#FCA5A5'
         : st.tone === 'warn'
-        ? '#FCD34D'
+        ? isDark ? '#78350F' : '#FCD34D'
         : st.tone === 'open'
-        ? '#99F6E4'
-        : Colors.borderSoft;
+        ? isDark ? '#1E524E' : '#99F6E4'
+        : sc.border;
     const statusInk =
       st.tone === 'danger'
-        ? '#991B1B'
+        ? isDark ? '#FCA5A5' : '#991B1B'
         : st.tone === 'warn'
-        ? '#92400E'
+        ? isDark ? '#FCD34D' : '#92400E'
         : st.tone === 'open'
-        ? '#0F766E'
-        : Colors.inkSecondary;
+        ? isDark ? '#5EEAD4' : '#0F766E'
+        : sc.sub;
 
     const validScores = [
       { id: hotelA?.id, s: oddsA?.greatStayOdds ?? -1 },
@@ -520,7 +540,7 @@ function CompareScreen() {
                   { backgroundColor: 'rgba(27, 26, 23, 0.72)' },
                 ]}
               >
-                <Text style={styles.sidePillText}>HOTEL {side}</Text>
+                <Text style={[styles.sidePillText, { color: '#FFFFFF' }]}>HOTEL {side}</Text>
               </View>
             )}
             <View
@@ -588,7 +608,7 @@ function CompareScreen() {
           </Text>
           <Text style={{ fontSize: 12.5, color: sc.sub, lineHeight: 17 }}>
             {[hotel.location, hotel.country].filter(Boolean).join(", ")}
-            {hotel.priceRange ? ` · ${hotel.priceRange}` : ''}
+            {hotel.priceRange ? ` · ${localPrice(hotel.priceRange)}` : ''}
             {brandInfo.primaryBrand !== 'Independent & Boutique'
               ? ` · ${brandInfo.primaryBrand}`
               : ''}
@@ -741,31 +761,32 @@ function CompareScreen() {
                 )}
               </>
             ) : null}
-            <View style={styles.metricRow}>
-              <Text style={styles.metricLabel}>{t("Best Dry Months")}</Text>
-              <Text style={styles.metricVal}>☀ {bestMonths.shortLabel}</Text>
+            <View style={[styles.metricRow, { borderBottomColor: sc.border }]}>
+              <Text style={[styles.metricLabel, { color: sc.sub }]}>{t("Best Dry Months")}</Text>
+              <Text style={[styles.metricVal, { color: sc.ink }]}>☀ {bestMonths.shortLabel}</Text>
             </View>
             {hotel.priceRange ? (
-              <View style={styles.metricRow}>
-                <Text style={styles.metricLabel}>Indicative Price Tier</Text>
-                <Text style={styles.metricVal}>{hotel.priceRange}</Text>
+              <View style={[styles.metricRow, { borderBottomColor: sc.border }]}>
+                <Text style={[styles.metricLabel, { color: sc.sub }]}>Indicative Price Tier</Text>
+                <Text style={[styles.metricVal, { color: sc.ink }]}>{localPrice(hotel.priceRange)}</Text>
               </View>
             ) : null}
           </View>
 
-          <View style={styles.noteBox}>
+          <View style={[styles.noteBox, { backgroundColor: isDark ? sc.bg : Colors.bgWarm, borderColor: sc.border }]}>
             <Text style={styles.noteTitle}>How StayOdds % Is Calculated</Text>
             <Text style={styles.noteBody}>{o.equationSummary}</Text>
             {roomTip ? (
               <>
-                <Text style={[styles.noteTitle, { marginTop: 8, color: '#C2410C' }]}>🛏️ First-Hand Room Tip</Text>
+                <Text style={[styles.noteTitle, { marginTop: 8, color: sc.deep }]}>🛏️ First-Hand Room Tip</Text>
                 <Text style={styles.noteBody}>{roomTip}</Text>
               </>
             ) : null}
-            {o.keyFacts.length > 0 ? (
+            {/* the price already has its own row in the table above */}
+            {o.keyFacts.filter((kf) => kf.label !== 'Price Tier').length > 0 ? (
               <View style={{ marginTop: 8, gap: 4 }}>
-                <Text style={[styles.noteTitle, { color: Colors.inkSecondary }]}>Verified Key Facts</Text>
-                {o.keyFacts.slice(0, 3).map((kf) => (
+                <Text style={[styles.noteTitle, { color: sc.sub }]}>Verified Key Facts</Text>
+                {o.keyFacts.filter((kf) => kf.label !== 'Price Tier').slice(0, 3).map((kf) => (
                   <Text key={kf.label} style={styles.noteBody}>
                     <Text style={{ fontWeight: '700' }}>{kf.label}: </Text>
                     {kf.value}
@@ -1074,7 +1095,7 @@ function CompareScreen() {
                   </Text>
                   {/* two lines for the name and three for the reason: one line cut them to "TA'AKTANA, a Lu…" and
                       "91% for T…" (QA 12 Dec 2026) */}
-                  <Text style={{ fontSize: 16, fontWeight: '800', color: sc.ink, lineHeight: 20 }} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>
+                  <Text style={{ fontSize: 16, fontWeight: '800', color: sc.ink, lineHeight: 20 }} numberOfLines={3}>
                     {isClearWin && winEntry ? winEntry.hotel.name : pick.title}
                   </Text>
                   {pick.why[0] ? (
@@ -1317,7 +1338,7 @@ function CompareScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (Colors: ThemePalette) => StyleSheet.create({
   pickBox: { marginTop: 4, marginBottom: 14, padding: 16, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E8F0', borderTopWidth: 4, borderTopColor: '#0B7A7A' },
   pickEyebrow: { fontSize: 11.5, fontWeight: '800', letterSpacing: 0.6, color: '#0B7A7A', marginBottom: 4 },
   pickTitle: { fontSize: 18, fontWeight: '900', color: '#0F172A', marginBottom: 8 },
@@ -1547,7 +1568,7 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderSoft,
-    backgroundColor: Colors.bgWhite,
+    backgroundColor: 'transparent',
   },
   metricRowWin: { backgroundColor: Colors.emeraldSoft },
   metricLabel: { fontSize: 12.5, color: Colors.inkSecondary, fontWeight: '600', flexShrink: 0, maxWidth: '55%' },
@@ -1666,4 +1687,4 @@ const styles = StyleSheet.create({
   pickerScoreText: { color: '#FFFFFF', fontSize: 12.5, fontWeight: '800' },
 });
 
-export default lazyTab(withRailShortcuts(CompareScreen));
+export default lazyTab(withRailShortcuts(CompareScreen), ComparePlaceholder);

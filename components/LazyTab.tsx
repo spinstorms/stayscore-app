@@ -11,7 +11,7 @@ import { useThemeColors } from '../lib/theme';
  * Mounting is scheduled on the next animation frame inside React's concurrent startTransition
  * so the tab bar capsule glide and cross-fade start immediately without dropping tap frames.
  */
-export function lazyTab<P extends object>(Screen: React.ComponentType<P>) {
+export function lazyTab<P extends object>(Screen: React.ComponentType<P>, Placeholder?: React.ComponentType) {
   function LazyTabScreen(props: P) {
     const [opened, setOpened] = useState(false);
     const { colors } = useThemeColors();
@@ -26,7 +26,8 @@ export function lazyTab<P extends object>(Screen: React.ComponentType<P>) {
         return () => cancelAnimationFrame(raf);
       }, [opened])
     );
-    if (!opened) return <View style={{ flex: 1, backgroundColor: colors.bgCanvas }} />;
+    // a tab can show its own placeholder while it is built, so it never opens blank (QA 12 Dec 2026: Compare)
+    if (!opened) return Placeholder ? <Placeholder /> : <View style={{ flex: 1, backgroundColor: colors.bgCanvas }} />;
     return <Screen {...props} />;
   }
   LazyTabScreen.displayName = `Lazy(${Screen.displayName || Screen.name || 'Tab'})`;
