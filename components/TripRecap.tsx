@@ -11,6 +11,7 @@ import { airportByCode } from '../lib/airports';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact } from '../lib/haptics';
 import { getLanguage, t } from '../lib/i18n';
+import { usesMiles } from '../lib/units';
 import { flagForCountry } from '../lib/regionFlags';
 import { computeStayOdds } from '../lib/scoring';
 import { shareImageFile } from '../lib/shareImage';
@@ -66,9 +67,12 @@ function fmtDay(iso: string, opts: Intl.DateTimeFormatOptions) {
   }
 }
 
+/** "10 to 26 Jul 2027", "28 Jun to 3 Jul 2027", "28 Dec 2026 to 3 Jan 2027" (our copy has no dashes; QA 12 Dec 2026) */
 function dateRange(a: string, b: string) {
   const sameYear = a.slice(0, 4) === b.slice(0, 4);
-  return `${fmtDay(a, sameYear ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' })}  ·  ${fmtDay(b, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  const sameMonth = sameYear && a.slice(5, 7) === b.slice(5, 7);
+  const from = fmtDay(a, sameMonth ? { day: 'numeric' } : sameYear ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
+  return t('{a} to {b}', { a: from, b: fmtDay(b, { day: 'numeric', month: 'short', year: 'numeric' }) });
 }
 
 function kmBetween(aLat: number, aLng: number, bLat: number, bLng: number) {
@@ -77,7 +81,9 @@ function kmBetween(aLat: number, aLng: number, bLat: number, bLng: number) {
   return Math.round(12742 * Math.asin(Math.sqrt(h)));
 }
 
-function fmtKm(n: number) {
+/** a flown distance in the phone's unit (lib/units): the recap said "17,225 KM FLOWN" where the app shows miles */
+function fmtKm(km: number) {
+  const n = Math.round(usesMiles() ? km / 1.609344 : km);
   try {
     return n.toLocaleString(getLanguage() === 'en' ? 'en-GB' : getLanguage());
   } catch {
@@ -352,7 +358,7 @@ function RecapCanvas({
     { value: String(data.nights), label: data.nights === 1 ? t('NIGHT') : t('NIGHTS') },
     { value: String(data.stops.length), label: data.stops.length === 1 ? t('HOTEL') : t('HOTELS') },
     data.countries.length ? { value: String(data.countries.length), label: data.countries.length === 1 ? t('COUNTRY') : t('COUNTRIES') } : null,
-    data.kmFlown > 0 ? { value: fmtKm(data.kmFlown), label: t('KM FLOWN') } : data.avgOdds != null ? { value: `${data.avgOdds}%`, label: 'STAYODDS', accent: CORAL } : null,
+    data.kmFlown > 0 ? { value: fmtKm(data.kmFlown), label: usesMiles() ? t('MI FLOWN') : t('KM FLOWN') } : data.avgOdds != null ? { value: `${data.avgOdds}%`, label: 'STAYODDS', accent: CORAL } : null,
   ].filter((x): x is { value: string; label: string; accent?: string } => Boolean(x));
 
   return (
@@ -515,7 +521,7 @@ function RecapCanvas({
         {data.flights.length ? (
           <>
             <SectionTitle
-              text={data.kmFlown > 0 ? t('FLIGHTS · {km} KM', { km: fmtKm(data.kmFlown) }) : t('FLIGHTS')}
+              text={data.kmFlown > 0 ? usesMiles() ? t('FLIGHTS · {km} MI', { km: fmtKm(data.kmFlown) }) : t('FLIGHTS · {km} KM', { km: fmtKm(data.kmFlown) }) : t('FLIGHTS')}
               u={u}
               pal={pal}
             />
@@ -540,7 +546,7 @@ function RecapCanvas({
                   {f.km ? (
                     <View style={{ alignItems: 'flex-end' }}>
                       <Text style={{ color: pal.ink, fontSize: 16 * u, fontWeight: '900' }}>{fmtKm(f.km)}</Text>
-                      <Text style={{ color: pal.sub, fontSize: 9.5 * u, fontWeight: '900', letterSpacing: 0.8 * u }}>KM</Text>
+                      <Text style={{ color: pal.sub, fontSize: 9.5 * u, fontWeight: '900', letterSpacing: 0.8 * u }}>{usesMiles() ? 'MI' : 'KM'}</Text>
                     </View>
                   ) : null}
                 </View>

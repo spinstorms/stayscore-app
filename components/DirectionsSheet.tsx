@@ -78,9 +78,11 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
     (async () => {
       // ask about permission first: with location off, asking for a fix spun "Finding where you are" for 15 to 20 s
       // before "Turn on location" (QA 12 Dec 2026). Off: straight to the last spot we saw or the message. Not asked
-      // yet: the system question first. A fix that takes too long falls back too.
+      // yet: the system question first. A fix that takes over 3 s falls back too: with Location Services off for the
+      // whole phone the permission still reads as allowed, and the 8 s wait was still too long (QA 12 Dec 2026 retest).
+      // A services-off check needs a native call (none in the bridge yet), so the short wait stands in for it.
       const fix = () =>
-        Promise.race([getCurrentLocation(), new Promise<null>((done) => setTimeout(() => done(null), 8000))]);
+        Promise.race([getCurrentLocation(), new Promise<null>((done) => setTimeout(() => done(null), 3000))]);
       let st = await getLocationStatus();
       if (st === 'notDetermined') st = await requestLocation();
       let at = st === 'denied' || st === 'restricted' || st === 'notDetermined' ? null : await fix();

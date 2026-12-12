@@ -370,16 +370,29 @@ export function StayOddsHomeScreen() {
       </View>
     ) : null;
   const listFooter = mapPill && mapPillInline ? <View style={{ alignItems: 'center', paddingTop: 2 }}>{mapPill}</View> : undefined;
-  const listContentStyle = mapPill && !mapPillInline ? [styles.listContent, { paddingBottom: mapButtonBottom + 48 + 18 }] : styles.listContent;
+  // under the list, the pill still needs to clear the floating tab bar (QA 12 Dec 2026, iPhone 17: its lower half
+  // tucked under it)
+  const listContentStyle = mapPill
+    ? [styles.listContent, { paddingBottom: mapPillInline ? mapButtonBottom + 12 : mapButtonBottom + 48 + 18 }]
+    : styles.listContent;
 
+  // the detail beside the list shows the list's first hotel until one is picked here, and again whenever the search or
+  // filters change: it opened on the store's default (TA'AKTANA) while The Sira topped the list (QA 12 Dec 2026, iPad)
+  const [picked, setPicked] = useState(false);
+  const listKey = `${listSearch}|${scope}|${region}|${feature}|${selectedMonth}|${activeCollectionId}`;
+  useEffect(() => setPicked(false), [listKey]);
+  const pick = (id: string) => {
+    setPicked(true);
+    setSelectedExploreHotelId(id);
+  };
   const selectedHotel = useMemo(
     () =>
-      filtered.find((h) => h.id === selectedExploreHotelId) ||
+      (picked ? filtered.find((h) => h.id === selectedExploreHotelId) : undefined) ||
       filtered[0] ||
       hotels.find((h) => h.id === selectedExploreHotelId) ||
       hotels[0] ||
       null,
-    [hotels, filtered, selectedExploreHotelId]
+    [hotels, filtered, selectedExploreHotelId, picked]
   );
 
   // When a brand is selected/searched on unfolded Duo/Foldable screens, compute live Brand Insights
@@ -472,9 +485,9 @@ export function StayOddsHomeScreen() {
         setCompareMode('active');
         return;
       }
-      setSelectedExploreHotelId(h.id);
+      pick(h.id);
     } else {
-      setSelectedExploreHotelId(h.id);
+      pick(h.id);
       router.push({ pathname: '/hotel/[id]', params: { id: h.id } });
     }
   };
@@ -1839,7 +1852,7 @@ export function StayOddsHomeScreen() {
               hotelB={compareSecondHotel}
               onSwap={() => {
                 const prevA = selectedHotel.id;
-                setSelectedExploreHotelId(compareSecondHotel.id);
+                pick(compareSecondHotel.id);
                 setCompareSecondId(prevA);
               }}
               onOpenFullCompare={() => {
@@ -1852,7 +1865,7 @@ export function StayOddsHomeScreen() {
                 setCompareSecondId(null);
               }}
               onSelectSingle={(h) => {
-                setSelectedExploreHotelId(h.id);
+                pick(h.id);
                 setCompareMode('idle');
                 setCompareSecondId(null);
               }}

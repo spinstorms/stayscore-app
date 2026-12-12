@@ -175,7 +175,11 @@ export default function RoadTripPlanner() {
 
   const totalMin = route?.durationMin ?? 0;
   const hasRoute = !!route && !!start && !!finish;
-  const cardW = Math.min(300, Math.max(230, (wide ? panelW : width) - 72));
+  // beside the map, as many whole cards as the column holds, with no card cut at its edge (QA 12 Dec 2026, open Duo):
+  // the column less its padding (16 each side), the day's border and the row's own padding (14 each side)
+  const rowW = panelW - 32 - 3 - 28;
+  const perRow = Math.max(1, Math.floor((rowW + 12) / (230 + 12)));
+  const cardW = wide ? Math.floor((rowW - 12 * (perRow - 1)) / perRow) : Math.min(300, Math.max(230, width - 72));
 
   // ----- pieces -----
   const field = (target: Target, place: RoadPlace | null, placeholder: string, dot: string) => (
@@ -528,14 +532,16 @@ export default function RoadTripPlanner() {
         // a ScrollView grows by default: it took most of the row and left the map a 300 pt strip of blank tiles on the
         // open Duo and a landscape iPad (QA 12 Dec 2026), so it keeps exactly its width
         style={[{ width: panelW, flexGrow: 0, flexShrink: 0 }, th.canvas]}
-        contentContainerStyle={[styles.content, { paddingRight: 16 + insets.right, paddingBottom: insets.bottom + 32 }]}
+        // no rail inset here: the app's Stack already pads every pushed screen clear of the Duo's rail, and adding it again
+        // left an empty light band between the cards and the rail (QA 12 Dec 2026, open Duo)
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}
       >
         {list}
       </ScrollView>
     );
     return (
       <View style={[styles.screen, th.canvas, { flexDirection: 'row' }]} onLayout={(e) => setBoxW(Math.round(e.nativeEvent.layout.width))}>
-        <View style={{ flex: 1, paddingLeft: insets.left }}>{mapOrHero(true)}</View>
+        <View style={{ flex: 1 }}>{mapOrHero(true)}</View>
         {halves && foldGap ? <View style={{ width: foldGap }} /> : null}
         {listPane}
         {modal}
@@ -556,7 +562,7 @@ export default function RoadTripPlanner() {
         ref={scrollRef}
         style={styles.screen}
         onContentSizeChange={(_w, h) => setListH((v) => (Math.abs(v - h) < 2 ? v : Math.round(h)))}
-        contentContainerStyle={[styles.content, { paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingBottom: insets.bottom + 32 }]}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}
         keyboardShouldPersistTaps="handled"
       >
         {list}
@@ -733,7 +739,8 @@ const styles = StyleSheet.create({
   foot: { fontSize: 13, lineHeight: 19 },
   hero: { overflow: 'hidden', backgroundColor: '#2A2622' },
   heroText: { position: 'absolute', left: 18, right: 18, bottom: 16 },
-  kicker: { color: '#FFB08A', fontSize: 12, fontWeight: '900', letterSpacing: 1.4, textShadowColor: 'rgba(0,0,0,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
+  // a solid orange pill, white letters: pale orange text was lost on a bright sky even with a shadow (QA 12 Dec 2026)
+  kicker: { alignSelf: 'flex-start', color: '#FFFFFF', backgroundColor: '#E8501A', borderRadius: 999, overflow: 'hidden', paddingHorizontal: 9, paddingVertical: 3, fontSize: 12, fontWeight: '900', letterSpacing: 1.4 },
   heroTitle: { color: '#FFFFFF', fontSize: 26, fontWeight: '900', letterSpacing: -0.5, marginTop: 2 },
   heroRoadRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6 },
   heroRoad: { color: 'rgba(255,255,255,0.92)', fontSize: 14, fontWeight: '700', flexShrink: 1 },

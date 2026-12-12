@@ -22,8 +22,9 @@ export function Group({ title, sub, c, children, tight }: { title?: string; sub?
         <View style={st.head}>
           <Text style={[st.headTxt, { color: c.ink }]} accessibilityRole="header">
             {title}
-            {sub ? <Text style={[st.headSub, { color: c.muted }]}>{`  ·  ${sub}`}</Text> : null}
           </Text>
+          {/* its own line under the title: inline, "Apple Intelligence" broke off onto a line by itself (QA 12 Dec 2026) */}
+          {sub ? <Text style={[st.headSub, { color: c.muted, marginTop: 1 }]} numberOfLines={1}>{sub}</Text> : null}
         </View>
       ) : null}
       <View style={[st.card, { backgroundColor: c.card, borderColor: c.border }]}>{children}</View>

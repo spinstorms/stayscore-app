@@ -502,7 +502,14 @@ export function TripHome() {
           <TextInput
             value={text}
             onChangeText={setText}
-            onSubmitEditing={() => (askable(text) ? openAsk(text) : run(text))}
+            onSubmitEditing={(e) => {
+              // the box's own text on Return: the state can trail fast typing, and Ask opened with "quiet beach h" for
+              // "quiet beach hotel for two" (QA 12 Dec 2026, iPad)
+              const typed = e?.nativeEvent?.text ?? text;
+              if (typed !== text) setText(typed);
+              if (askable(typed)) openAsk(typed);
+              else run(typed);
+            }}
             onLayout={(e) => setSearchW(e.nativeEvent.layout.width)}
             placeholder={
               ai.available ? (searchW >= 300 || (searchW === 0 && width >= 430) ? t('Ask: quiet beach hotel for two in May') : t('Ask: quiet beach hotel in May'))
