@@ -118,7 +118,7 @@ export function AskStayOdds({ query, visible, onClose }: { query: string; visibl
               </Pressable>
             );
           })}
-          {state === 'done' && results.length ? <Text style={[s.note, { color: sub }]}>{t('Picked and ranked from StayOdds scores. Written on your phone.')}</Text> : null}
+          {state === 'done' && results.length ? <Text style={[s.note, { color: sub }]}>{t('Picked and ranked from StayOdds scores. Written on your device.')}</Text> : null}
         </ScrollView>
       </SheetBox>
     </Modal>

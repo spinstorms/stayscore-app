@@ -147,13 +147,17 @@ export function legTimes(leg: LegLike | undefined | null, homeZone: string): Leg
   if (!leg) return out;
   const fromZ = airportTimeZone(leg.fromCode);
   const toZ = airportTimeZone(leg.toCode);
+  // the difference on the day of the flight, not today: Bangkok is +7h from the UK in December but +6h in July,
+  // when the UK is on summer time (QA 12 Dec 2026)
+  const onDay = /^\d{4}-\d{2}-\d{2}$/.test(leg.date || '') ? new Date(`${leg.date}T12:00:00Z`) : new Date();
+  const at = Number.isFinite(onDay.getTime()) ? onDay : new Date();
   if (toZ) {
     out.arrivePlace = placeForAirport(leg.toCode, toZ);
-    out.diffLabel = zoneDifferenceLabel(homeZone, toZ);
+    out.diffLabel = zoneDifferenceLabel(homeZone, toZ, at);
   }
   if (fromZ) {
     out.departPlace = placeForAirport(leg.fromCode, fromZ);
-    out.departDiffLabel = zoneDifferenceLabel(homeZone, fromZ);
+    out.departDiffLabel = zoneDifferenceLabel(homeZone, fromZ, at);
   }
   if (leg.departTime) out.departLocal = leg.departTime;
   {

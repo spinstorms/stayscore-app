@@ -218,7 +218,12 @@ export default function FlightPassCard({
             </View>
           ) : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
-            {sameTime ? (
+            {sameTime && lt.departPlace && lt.departDiffLabel && lt.departDiffLabel !== 'same time' ? (
+              // flying home: the place you're leaving is the one with the difference ("Maldives +4h"), not "same time"
+              <View style={{ backgroundColor: TILE, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 }}>
+                <Text style={{ color: INK, fontSize: 11.5, fontWeight: '800' }}>{`${lt.departPlace} ${lt.departDiffLabel}`}</Text>
+              </View>
+            ) : sameTime ? (
               <View style={{ backgroundColor: TILE, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 }}>
                 <Text style={{ color: INK, fontSize: 11.5, fontWeight: '800' }}>{`Same time as ${lt.homeName || 'home'}`}</Text>
               </View>

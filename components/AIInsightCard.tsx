@@ -125,7 +125,7 @@ export function AIInsightCard({ hotel, c, part = 'both' }: { hotel: Hotel; c: Se
           </View>
           {busy && busy !== 'scout' ? <ActivityIndicator style={{ marginTop: 12 }} color={ACCENT} /> : null}
           {answer ? <Text style={[s.answer, { color: c.ink }]}>{answer}</Text> : null}
-          {answer ? <Text style={[s.note, { color: c.muted }]}>{t('Written on your phone from this page’s StayOdds data.')}</Text> : null}
+          {answer ? <Text style={[s.note, { color: c.muted }]}>{t('Written on your device from this page’s StayOdds data.')}</Text> : null}
         </View>
       ) : null}
       {showScout ? (
@@ -292,7 +292,7 @@ export function AICompareVerdict({ a, b, sc }: { a: Hotel; b: Hotel; sc: { bg: s
       </View>
       {busy ? <ActivityIndicator style={{ marginTop: 12 }} color={ACCENT} /> : null}
       {text ? <Text style={[s.answer, { color: sc.ink }]}>{text}</Text> : null}
-      {text ? <Text style={[s.note, { color: sc.muted }]}>{t('Written on your phone from both hotels’ StayOdds data.')}</Text> : null}
+      {text ? <Text style={[s.note, { color: sc.muted }]}>{t('Written on your device from both hotels’ StayOdds data.')}</Text> : null}
     </View>
   );
 }

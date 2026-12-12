@@ -31,6 +31,12 @@ import { ScoreRing } from './ScoreRing';
 import { dkTone } from '../lib/appearance';
 
 /** Home's first section: the highest-scoring hotels around you, with the score as the hero. */
+/** "1.4 mi · Silom, Bangkok": never a dangling " · " when a hotel has no area saved (QA 12 Dec 2026, Duo) */
+function nearMeta(km: number, h: Hotel): string {
+  const place = [h.location, h.country].map((x) => String(x || '').trim()).find(Boolean) || '';
+  return [formatDistance(km), place].filter(Boolean).join(' · ');
+}
+
 export function NearbyTopCard({
   hotels,
   onOpen,
@@ -230,7 +236,7 @@ export function NearbyTopCard({
         (() => {
           const gap = 9;
           const size = gridW ? Math.floor((gridW - gap * (columns - 1)) / columns) : 0;
-          const near = nearby.slice(0, squares).map((n) => ({ hotel: n.hotel, score: n.score, sub: `${formatDistance(n.distanceKm)} · ${n.hotel.location}` }));
+          const near = nearby.slice(0, squares).map((n) => ({ hotel: n.hotel, score: n.score, sub: nearMeta(n.distanceKm, n.hotel) }));
           const used = new Set(near.map((n) => n.hotel.id));
           const extra = (fillWith ?? [])
             .filter((h) => !used.has(h.id))
@@ -296,7 +302,7 @@ export function NearbyTopCard({
                   {n.hotel.name}
                 </Text>
                 <Text style={styles.listMeta} numberOfLines={1}>
-                  {formatDistance(n.distanceKm)} · {n.hotel.location}
+                  {nearMeta(n.distanceKm, n.hotel)}
                 </Text>
               </View>
               <ScoreRing value={n.score} size={54} thickness={6} fill="#FFFFFF" track="#F6D9CB" color="#C2410C" label={`${n.score}`} />
@@ -336,7 +342,7 @@ export function NearbyTopCard({
                 {n.hotel.name}
               </Text>
               <Text style={[styles.meta, { color: colors.inkSecondary }]} numberOfLines={1}>
-                {formatDistance(n.distanceKm)} · {n.hotel.location}
+                {nearMeta(n.distanceKm, n.hotel)}
               </Text>
             </View>
           </Pressable>

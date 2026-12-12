@@ -12,12 +12,16 @@ import { Image } from './SafeImage';
 /** One-colour logos drawn so pale they vanish on the white plate (QA 12 Dec, iPad): shown in a deeper shade of their own colour. */
 const FAINT_LOGO_TINT: Record<string, string> = {
   'jabulani-safari': '#5E5244',
-  'kokkini-porta-rossa': '#A3242F',
+  'kokkini-porta-rossa': '#7A1422',
 };
 
-export function BrandPlate({ brand, hotelId, height = 14, maxWidth = 80, style, bare = false }: { brand?: string | null; hotelId?: string | null; height?: number; maxWidth?: number; style?: StyleProp<ViewStyle>; bare?: boolean }) {
-  const src = brandLogoSource(brand, hotelId);
+export function BrandPlate({ brand, hotelId, height: baseHeight = 14, maxWidth = 80, style, bare = false }: { brand?: string | null; hotelId?: string | null; height?: number; maxWidth?: number; style?: StyleProp<ViewStyle>; bare?: boolean }) {
+  const tint = hotelId ? FAINT_LOGO_TINT[hotelId] : undefined;
+  // a tinted logo uses the bundled copy: the untinted placeholder showed while the sharp copy loaded, so it stayed faint
+  const src = brandLogoSource(brand, hotelId, !tint);
   if (!src) return null;
+  // fine-line logos (Kókkini's engraved door) still read faint at 10-12 pt even in a deeper shade: drawn a size up
+  const height = tint ? Math.round(baseHeight * 1.35) : baseHeight;
   // size the plate to the logo itself, so a wide plate never dwarfs a small logo
   let w = maxWidth;
   try {
@@ -26,8 +30,15 @@ export function BrandPlate({ brand, hotelId, height = 14, maxWidth = 80, style, 
   } catch {
     // keep maxWidth
   }
-  const tint = hotelId ? FAINT_LOGO_TINT[hotelId] : undefined;
-  const img = <Image source={src} tintColor={tint} placeholder={hotelLogoPlaceholder(hotelId)} placeholderContentFit="contain" style={{ width: w, height }} contentFit="contain" contentPosition={bare ? 'left' : 'center'} cachePolicy="memory-disk" transition={0} />;
+  // these logos are drawn in see-through hairlines, so a deeper colour alone still read faint (QA 12 Dec 2026): three
+  // stacked copies build the strokes up to solid. React Native's own Image, as expo-image ignored tintColor here.
+  const img = tint ? (
+    <View style={{ width: w, height }}>
+      {[0, 1, 2].map((i) => (
+        <RNImage key={i} source={src as never} style={{ position: 'absolute', width: w, height, tintColor: tint }} resizeMode="contain" />
+      ))}
+    </View>
+  ) : <Image source={src} placeholder={hotelLogoPlaceholder(hotelId)} placeholderContentFit="contain" style={{ width: w, height }} contentFit="contain" contentPosition={bare ? 'left' : 'center'} cachePolicy="memory-disk" transition={0} />;
   if (bare) return <View style={style}>{img}</View>;
   return (
     <View

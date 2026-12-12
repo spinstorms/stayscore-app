@@ -27455,18 +27455,18 @@
   "zh-Hans": "暂时无法回答，请重试。",
   "ko": "지금은 답변할 수 없어요. 다시 시도해 주세요."
  },
- "Written on your phone from this page’s StayOdds data.": {
-  "es": "Escrito en tu teléfono con los datos de StayOdds de esta página.",
-  "pt-BR": "Escrito no seu celular com os dados do StayOdds desta página.",
-  "fr": "Rédigé sur votre téléphone à partir des données StayOdds de cette page.",
-  "de": "Auf deinem Telefon aus den StayOdds-Daten dieser Seite geschrieben.",
-  "it": "Scritto sul tuo telefono con i dati StayOdds di questa pagina.",
-  "ar": "كُتب على هاتفك من بيانات StayOdds في هذه الصفحة.",
+ "Written on your device from this page’s StayOdds data.": {
+  "es": "Escrito en tu dispositivo con los datos de StayOdds de esta página.",
+  "pt-BR": "Escrito no seu dispositivo com os dados do StayOdds desta página.",
+  "fr": "Rédigé sur votre appareil à partir des données StayOdds de cette page.",
+  "de": "Auf deinem Gerät aus den StayOdds-Daten dieser Seite geschrieben.",
+  "it": "Scritto sul tuo dispositivo con i dati StayOdds di questa pagina.",
+  "ar": "كُتب على جهازك من بيانات StayOdds في هذه الصفحة.",
   "ja": "このページのStayOddsデータをもとに端末上で作成。",
-  "id": "Ditulis di ponsel Anda dari data StayOdds di halaman ini.",
-  "fa": "روی گوشی شما از داده‌های StayOdds همین صفحه نوشته شد.",
-  "zh-Hans": "根据本页的 StayOdds 数据在你的手机上生成。",
-  "ko": "이 페이지의 StayOdds 데이터로 휴대폰에서 작성했어요."
+  "id": "Ditulis di perangkat Anda dari data StayOdds di halaman ini.",
+  "fa": "روی دستگاه شما از داده‌های StayOdds همین صفحه نوشته شد.",
+  "ko": "이 페이지의 StayOdds 데이터로 기기에서 작성했어요.",
+  "zh-Hans": "根据本页的 StayOdds 数据在你的设备上生成。"
  },
  "Rate Scout": {
   "es": "Rastreador de tarifas",
@@ -27559,18 +27559,18 @@
   "zh-Hans": "暂时没有符合的 StayOdds 酒店，试试减少条件。",
   "ko": "아직 일치하는 StayOdds 호텔이 없어요. 조건을 줄여 보세요."
  },
- "Picked and ranked from StayOdds scores. Written on your phone.": {
-  "es": "Elegidos y ordenados según las puntuaciones de StayOdds. Escrito en tu teléfono.",
-  "pt-BR": "Escolhidos e ordenados pelas notas do StayOdds. Escrito no seu celular.",
-  "fr": "Choisis et classés selon les scores StayOdds. Rédigé sur votre téléphone.",
-  "de": "Nach StayOdds-Werten ausgewählt und sortiert. Auf deinem Telefon geschrieben.",
-  "it": "Scelti e ordinati in base ai punteggi StayOdds. Scritto sul tuo telefono.",
-  "ar": "مختارة ومرتبة حسب تقييمات StayOdds. كُتبت على هاتفك.",
+ "Picked and ranked from StayOdds scores. Written on your device.": {
+  "es": "Elegidos y ordenados según las puntuaciones de StayOdds. Escrito en tu dispositivo.",
+  "pt-BR": "Escolhidos e ordenados pelas notas do StayOdds. Escrito no seu dispositivo.",
+  "fr": "Choisis et classés selon les scores StayOdds. Rédigé sur votre appareil.",
+  "de": "Nach StayOdds-Werten ausgewählt und sortiert. Auf deinem Gerät geschrieben.",
+  "it": "Scelti e ordinati in base ai punteggi StayOdds. Scritto sul tuo dispositivo.",
+  "ar": "مختارة ومرتبة حسب تقييمات StayOdds. كُتبت على جهازك.",
   "ja": "StayOddsのスコアで選んで順位付け。端末上で作成。",
-  "id": "Dipilih dan diurutkan dari skor StayOdds. Ditulis di ponsel Anda.",
-  "fa": "بر اساس امتیازهای StayOdds انتخاب و مرتب شده. روی گوشی شما نوشته شد.",
-  "zh-Hans": "按 StayOdds 评分挑选并排序。在你的手机上生成。",
-  "ko": "StayOdds 점수로 고르고 순위를 매겼어요. 휴대폰에서 작성했어요."
+  "id": "Dipilih dan diurutkan dari skor StayOdds. Ditulis di perangkat Anda.",
+  "fa": "بر اساس امتیازهای StayOdds انتخاب و رتبه‌بندی شد. روی دستگاه شما نوشته شد.",
+  "ko": "StayOdds 점수로 고르고 순위를 매겼어요. 기기에서 작성했어요.",
+  "zh-Hans": "根据 StayOdds 评分挑选并排序。在你的设备上生成。"
  },
  "Why one wins": {
   "es": "Por qué gana uno",
@@ -27598,18 +27598,18 @@
   "zh-Hans": "哪家更好？",
   "ko": "어디가 더 나을까?"
  },
- "Written on your phone from both hotels’ StayOdds data.": {
-  "es": "Escrito en tu teléfono con los datos de StayOdds de ambos hoteles.",
-  "pt-BR": "Escrito no seu celular com os dados do StayOdds dos dois hotéis.",
-  "fr": "Rédigé sur votre téléphone à partir des données StayOdds des deux hôtels.",
-  "de": "Auf deinem Telefon aus den StayOdds-Daten beider Hotels geschrieben.",
-  "it": "Scritto sul tuo telefono con i dati StayOdds di entrambi gli hotel.",
-  "ar": "كُتب على هاتفك من بيانات StayOdds للفندقين.",
+ "Written on your device from both hotels’ StayOdds data.": {
+  "es": "Escrito en tu dispositivo con los datos de StayOdds de ambos hoteles.",
+  "pt-BR": "Escrito no seu dispositivo com os dados do StayOdds dos dois hotéis.",
+  "fr": "Rédigé sur votre appareil à partir des données StayOdds des deux hôtels.",
+  "de": "Auf deinem Gerät aus den StayOdds-Daten beider Hotels geschrieben.",
+  "it": "Scritto sul tuo dispositivo con i dati StayOdds di entrambi gli hotel.",
+  "ar": "كُتب على جهازك من بيانات StayOdds للفندقين.",
   "ja": "両ホテルのStayOddsデータをもとに端末上で作成。",
-  "id": "Ditulis di ponsel Anda dari data StayOdds kedua hotel.",
-  "fa": "روی گوشی شما از داده‌های StayOdds هر دو هتل نوشته شد.",
-  "zh-Hans": "根据两家酒店的 StayOdds 数据在你的手机上生成。",
-  "ko": "두 호텔의 StayOdds 데이터로 휴대폰에서 작성했어요."
+  "id": "Ditulis di perangkat Anda dari data StayOdds kedua hotel.",
+  "fa": "روی دستگاه شما از داده‌های StayOdds هر دو هتل نوشته شد.",
+  "ko": "두 호텔의 StayOdds 데이터로 기기에서 작성했어요.",
+  "zh-Hans": "根据两家酒店的 StayOdds 数据在你的设备上生成。"
  },
  "Same price as the standard rate, with the perks included.": {
   "es": "Mismo precio que la tarifa estándar, con las ventajas incluidas.",

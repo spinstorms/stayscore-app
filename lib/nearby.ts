@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { computeStayOdds } from './scoring';
 import type { Hotel } from './types';
+import { usesMiles } from './units';
 
 /** "Best odds near you": location, nearby ranking, nearby alerts and the store-rating prompt. */
 
@@ -152,7 +153,13 @@ export function findNearby(hotels: Hotel[], here: LatLng, limit = 10, minInRange
   return all.sort((a, b) => a.distanceKm - b.distanceKm).slice(0, limit);
 }
 
+/** a distance in the phone's own unit (lib/units): Near you said km while the rest of the app said miles (QA 12 Dec 2026) */
 export function formatDistance(km: number): string {
+  if (usesMiles()) {
+    const mi = km / 1.609344;
+    if (mi < 10) return `${Math.max(0.1, Math.round(mi * 10) / 10).toFixed(1)} mi`;
+    return `${Math.round(mi).toLocaleString('en-GB')} mi`;
+  }
   if (km < 1) return `${Math.max(100, Math.round((km * 1000) / 100) * 100)} m`;
   if (km < 10) return `${km.toFixed(1)} km`;
   return `${Math.round(km)} km`;

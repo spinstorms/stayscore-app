@@ -3,6 +3,7 @@ import React from 'react';
 import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../lib/i18n';
+import { useThemeColors } from '../lib/theme';
 import { routes } from '../lib/nav';
 import { openGuide } from './GuideSheet';
 
@@ -18,6 +19,9 @@ export function RailShortcuts() {
   const router = useRouter();
   const { height, width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  // the round glass buttons drew a dark icon on grey glass at night (QA 12 Dec 2026): icons follow Light / Dark
+  const { isDark } = useThemeColors();
+  const tint = isDark ? '#FFFFFF' : '#1B1A17';
   if (!IOS) return null;
 
   const hasDuoRail = insets.right > 40 || insets.left > 40;
@@ -26,8 +30,8 @@ export function RailShortcuts() {
 
   if (compactRail) {
     return (
-      <Stack.Toolbar placement="left">
-        <Stack.Toolbar.Menu icon="ellipsis.circle" accessibilityLabel={t('Insights, Watch, Deals & Holidays')}>
+      <Stack.Toolbar placement="left" tintColor={tint}>
+        <Stack.Toolbar.Menu icon="ellipsis.circle" tintColor={tint} accessibilityLabel={t('Insights, Watch, Deals & Holidays')}>
           <Stack.Toolbar.MenuAction
             icon="chart.bar"
             onPress={() => router.push(routes.insights() as never)}
@@ -62,29 +66,29 @@ export function RailShortcuts() {
   }
 
   return (
-    <Stack.Toolbar placement="left">
-      <Stack.Toolbar.Button
+    <Stack.Toolbar placement="left" tintColor={tint}>
+      <Stack.Toolbar.Button tintColor={tint}
         icon="chart.bar"
         accessibilityLabel={t('Insights')}
         onPress={() => router.push(routes.insights() as never)}
       />
-      <Stack.Toolbar.Button
+      <Stack.Toolbar.Button tintColor={tint}
         icon="play.circle"
         accessibilityLabel={t('Watch our stays')}
         onPress={() => router.push(routes.watch() as never)}
       />
-      <Stack.Toolbar.Button
+      <Stack.Toolbar.Button tintColor={tint}
         icon="tag"
         accessibilityLabel={t('Deals')}
         onPress={() => router.push(routes.deals() as never)}
       />
-      <Stack.Toolbar.Button
+      <Stack.Toolbar.Button tintColor={tint}
         icon="gift"
         accessibilityLabel={t('Holiday dates')}
         onPress={() => router.push(routes.holidays() as never)}
       />
       {/* the Guide on iPad and other big screens, where Home's shortcut chips (its only door) are hidden (QA 12 Dec 2026) */}
-      <Stack.Toolbar.Button icon="questionmark.circle" accessibilityLabel={t('Guide')} onPress={() => openGuide()} />
+      <Stack.Toolbar.Button tintColor={tint} icon="questionmark.circle" accessibilityLabel={t('Guide')} onPress={() => openGuide()} />
     </Stack.Toolbar>
   );
 }
@@ -108,15 +112,17 @@ export function withRailShortcuts<P extends object>(Screen: React.ComponentType<
  */
 export function TripsToolbar({ onCommand }: { onCommand: (c: 'import' | 'trips' | 'share') => void }) {
   const router = useRouter();
+  const { isDark } = useThemeColors();
+  const tint = isDark ? '#FFFFFF' : '#1B1A17';
   if (!IOS) return null;
   return (
-    <Stack.Toolbar placement="left">
-      <Stack.Toolbar.Button
+    <Stack.Toolbar placement="left" tintColor={tint}>
+      <Stack.Toolbar.Button tintColor={tint}
         icon="square.and.arrow.down"
         accessibilityLabel={t('Import bookings')}
         onPress={() => onCommand('import')}
       />
-      <Stack.Toolbar.Menu icon="ellipsis.circle" accessibilityLabel={t('Trips and more')}>
+      <Stack.Toolbar.Menu icon="ellipsis.circle" tintColor={tint} accessibilityLabel={t('Trips and more')}>
         <Stack.Toolbar.MenuAction icon="square.and.arrow.down" onPress={() => onCommand('import')}>
           {t('Import bookings')}
         </Stack.Toolbar.MenuAction>
