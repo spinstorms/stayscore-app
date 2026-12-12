@@ -18,7 +18,7 @@ import { appleZoomFor, cameraFor, cameraForView } from './map/types';
 import { useClearMapInset } from './map/useClearMapInset';
 import { Image as SafeImage } from './SafeImage';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
-import { brandLogoSource, currentMapBottomInset, hotelLogoPlaceholder, setMapBottomInset } from '../lib/widgetSync';
+import { brandLogoSource, currentMapBottomInset, hotelLogoPlaceholder, onMapInsetChange, setMapBottomInset } from '../lib/widgetSync';
 import { MapKitSafeProbe, mapKitSafeArea } from './map/MapKitSafeProbe';
 import { useFocusEffect } from 'expo-router';
 import { useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
@@ -168,6 +168,9 @@ export function TripRouteMap({
   const logoIconsRef = useRef<Record<string, { ref: unknown; anchor: { x: number; y: number } }>>({});
   // map size and live camera, so the hotel cards can be drawn over the right spot on the map
   const [mapSize, setMapSize] = useState({ w: 0, h: 0 });
+  // the shared Legal inset: MapKit centres its camera above it, so the fit is worked out again when it changes
+  const [legalInset, setLegalInset] = useState(() => currentMapBottomInset());
+  useEffect(() => onMapInsetChange(setLegalInset), []);
   // where the Fly My Trip and Full Map buttons sit on the map (from their layout), so flight labels keep clear of them
   const [btnBoxes, setBtnBoxes] = useState<{ fly?: { x: number; y: number; w: number; h: number }; full?: { x: number; y: number; w: number; h: number } }>({});
   const noteBtn = (k: 'fly' | 'full') => (e: { nativeEvent: { layout: { x: number; y: number; width: number; height: number } } }) => {
@@ -329,7 +332,7 @@ export function TripRouteMap({
     const minZoom = Math.log2(360 / room);
     return c.zoom >= minZoom ? c : { ...c, zoom: minZoom };
   };
-  const camera = useMemo(() => onGlobe(rawCamera()), [geoStops, geoSearchPins, focusHotel, bounds, journeys.length, hotelCards, logoPins, coverRight, coverTop, coverBottom, mapSize.w, mapSize.h, fitView, globeSpan, zoomFix, mkSafe, coverPanel?.w, coverPanel?.h, plateReach, btnBoxes.fly?.y, btnBoxes.fly?.x]);
+  const camera = useMemo(() => onGlobe(rawCamera()), [geoStops, geoSearchPins, focusHotel, bounds, journeys.length, hotelCards, logoPins, coverRight, coverTop, coverBottom, mapSize.w, mapSize.h, fitView, globeSpan, zoomFix, mkSafe, coverPanel?.w, coverPanel?.h, plateReach, btnBoxes.fly?.y, btnBoxes.fly?.x, legalInset]);
   function rawCamera() {
     askedSpanRef.current = null;
     if (
@@ -725,7 +728,7 @@ export function TripRouteMap({
       clearTimeout(a);
       clearTimeout(b);
     };
-  }, [refitToken, isDark, sizeKey, aimAtTrip]);
+  }, [refitToken, isDark, sizeKey, legalInset, aimAtTrip]);
 
   const polylineCoords = useMemo(
     () => geoStops.map((h) => ({ latitude: h.lat, longitude: h.lng })),
@@ -1356,7 +1359,10 @@ export function TripRouteMap({
             emphasis: (satellite || fullBleed || fillParent ? 'AUTOMATIC' : 'MUTED') as never,
             // our logo plates show the hotels: no second Apple label for the same hotel
             pointsOfInterest: { excluding: ['HOTEL'] } as never,
-          }}
+            // not read by the map: a changed value makes it redraw and pick up the new Legal inset (iPad landscape:
+            // Apple's logo and Legal sat under the trip panel, final check 12 Dec)
+            stayoddsLegalInset: legalInset,
+          } as never}
           uiSettings={{
             // HIG Maps: once the map is turned, the compass appears so you can tap back to north (hidden when north-up)
             compassEnabled: true,
@@ -1476,7 +1482,9 @@ export function TripRouteMap({
               borderColor: tourIdx !== null ? '#FF8B5E' : 'rgba(255,255,255,0.2)',
             },
             fullBleed
-              ? { top: undefined, bottom: bottomInset, left: flyLeft }
+              ? // Apple's Maps logo and Legal stand just above the sheet in the same corner now: the button goes above
+                // them (final check 12 Dec, iPad portrait: Legal under Fly My Trip)
+                { top: undefined, bottom: IOS && legalInset > 0 && flyLeft < 100 ? Math.max(bottomInset, (mkSafe?.bottom ?? 0) + legalInset + 36) : bottomInset, left: flyLeft }
               : { top: flyTop, left: 12 },
           ]}
         >

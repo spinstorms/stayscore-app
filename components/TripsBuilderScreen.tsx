@@ -626,13 +626,6 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const [topStackBottom, setTopStackBottom] = useState(0);
   const [clockRoom, setClockRoom] = useState(false);
   const sheetBottomGap = Math.max(insets.bottom, barSpace, 10);
-  // N39: Apple's Maps logo + Legal link sit 10 pt above the trip sheet's lowest resting height (native, next build).
-  useFocusEffect(
-    useCallback(() => {
-      // the small embedded map (Home) has no sheet over it: Apple's logo stays at its own bottom edge
-      setMapBottomInset(hasTopMap ? peekH + sheetBottomGap + 10 : 0);
-    }, [hasTopMap, peekH, sheetBottomGap])
-  );
   // the trip page's header and map are always dark: white status bar text while it's on screen, in light mode too
   // (Oliver 11 Dec, folded Duo: the clock was black on the dark header). On iPhone the root stack's "(tabs)" screen
   // decides the status bar (react-native-screens stops there: the native tab bar doesn't pass it on, and a
@@ -684,6 +677,20 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     Math.round((pageH || winH) - sheetBottomGap - (sidePanelW && topStackBottom ? topStackBottom + 10 : Math.max(insets.top, 20) + 54)),
   );
   const [sheetSnap, setSheetSnap] = useState<'peek' | 'mid' | 'full'>('mid');
+  // the side panel's height as it stands (peek, mid or full), for Apple's Legal mark above it
+  const sidePanelInsetH = sheetSnap === 'peek' ? peekH : sheetSnap === 'full' ? fullH : Math.min(midH, fullH);
+  // N39: Apple's Maps logo + Legal link sit 10 pt above the trip sheet's lowest resting height (native, next build).
+  useFocusEffect(
+    useCallback(() => {
+      // the small embedded map (Home) has no sheet over it: Apple's logo stays at its own bottom edge
+      // a side panel (iPad, a phone on its side) stands in the bottom-left corner, over where Apple's mark goes: it goes
+      // just above the panel instead, in the open map (final check 12 Dec, iPad 11 landscape: no Maps logo or Legal)
+      // the bottom sheet the same way: at its peek height only, Apple's mark sat under the sheet whenever it stood at mid
+      // (iPad portrait, final check 12 Dec); at full there is no map to see, so the peek height stands
+      const sheetNow = sidePanelW ? sidePanelInsetH : sheetSnap === 'mid' ? Math.min(midH, fullH) : peekH;
+      setMapBottomInset(!hasTopMap || tripGlance ? (hasTopMap ? peekH + sheetBottomGap + 10 : 0) : Math.min(sheetNow, Math.round(winH * 0.6)) + sheetBottomGap + 10);
+    }, [hasTopMap, peekH, sheetBottomGap, sidePanelW, tripGlance, sidePanelInsetH, winH, sheetSnap, midH, fullH])
+  );
   const sheetHeightAnim = useRef(new Animated.Value(midH)).current;
   const sheetHeightValRef = useRef(midH);
   const dragStartRef = useRef(midH);
