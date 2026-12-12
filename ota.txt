@@ -559,3 +559,4 @@ Trips map: flight labels stay fully on screen (slid along their route, or left o
 2026-12-12 Tent never blank: with no flight under way and away from a trip hotel, the tent shows the next flight's board with Around the next hotel, taxi card and bedside clock
 12 Dec: iPad landscape Trips: side panel leaves a strip for Apple Maps and Legal at full height; Ask about this hotel plain answers tidy dashes
 2026-12-12T14:30:57Z Home: open Duo top rows use the full width like the rows below (rail clearance moved to the page padding)
+2026-12-12T14:43:27Z Duo trip journal: each day has Plans for the day with an Add to this day button (title, optional time, a place near the hotel), numbered in time order, tap to change, remove with Undo; the demo trip shows example plans every day

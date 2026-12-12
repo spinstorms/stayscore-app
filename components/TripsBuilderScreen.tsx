@@ -2677,6 +2677,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     return (
       <View style={styles.root}>
         <TripBookView
+          tripId={activeTrip.id}
           tripName={activeTrip.name}
           schedule={schedule}
           arrivalLeg={activeMeta.arrivalLeg}

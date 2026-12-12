@@ -2,12 +2,15 @@
  * Book-mode trip journal (foldables held open like a book: iPhone Duo, Pixel Fold, Galaxy Z Fold).
  * One day of the trip across two pages: the left page is the day's plan (date, where you sleep with its photo, brand
  * logo and StayOdds %, the flights and transfers that day, check in and check out), the right page is that day's map,
- * framed on the day's stops. Swipe, or tap the arrows, and both pages turn together a day at a time.
+ * framed on the day's stops. Under the hotel sit the day's plans (lib/dayPlans: sights, tables, tours, each with an
+ * optional time and place), numbered in time order, with an Add to this day button; the example trip carries example plans. Swipe, or tap the arrows, and both pages turn together a day at a time.
  * Nothing sits in the crease: each page stops foldGap/2 short of the middle of the window, where the hinge is.
  */
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, PanResponder, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, PanResponder, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { placesAround, type AroundPlace } from '../lib/aroundYou';
+import { newPlanId, normaliseTime, sortPlans, useDayPlans, type DayPlan } from '../lib/dayPlans';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
@@ -100,6 +103,7 @@ function buildDays(schedule: ScheduledStop[], arrivalLeg?: TransportLeg, departu
 }
 
 export function TripBookView({
+  tripId,
   tripName,
   schedule,
   arrivalLeg,
@@ -109,6 +113,8 @@ export function TripBookView({
   onOpenHotel,
   onClose,
 }: {
+  /** the trip's id: its day plans are kept under it */
+  tripId?: string;
   tripName: string;
   schedule: ScheduledStop[];
   arrivalLeg?: TransportLeg;
@@ -133,6 +139,23 @@ export function TripBookView({
   }, [days.length, idx]);
   const day = days[Math.min(idx, days.length - 1)];
 
+  // the day's plans (sights, tables, tours): added here, kept on the phone (lib/dayPlans)
+  const { plans, save: savePlans } = useDayPlans(tripId);
+  const [editor, setEditor] = useState<{ id?: string; date: string; title: string; time: string; place?: DayPlan['place']; demo?: boolean } | null>(null);
+  const [timeBad, setTimeBad] = useState(false);
+  const [undo, setUndo] = useState<{ label: string; run: () => void } | null>(null);
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+  }, []);
+  const offerUndo = (label: string, run: () => void) => {
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+    setUndo({ label, run });
+    undoTimer.current = setTimeout(() => setUndo(null), 10000);
+  };
+  // places near tonight's hotel to pick from (Wikipedia's free list, the same one Around you uses)
+  const [near, setNear] = useState<{ key: string; list: AroundPlace[]; loading: boolean }>({ key: '', list: [], loading: false });
+
   // page geometry: the hinge is the middle of the window; each page keeps half the fold gap clear of it
   const edge = 12;
   const top = safeEdges.top + 10;
@@ -152,12 +175,16 @@ export function TripBookView({
   const leftTurn = useRef(new Animated.Value(0)).current;
   const rightTurn = useRef(new Animated.Value(0)).current;
   const busy = useRef(false);
+  // the pages carry their 3D turn only while turning: a perspective transform left on the page (even at 0°) made MapKit
+  // draw the day map's labels as tall smeared strips (Oliver's Duo held like a book, 12 Dec)
+  const [turning, setTurning] = useState(false);
   const idxRef = useRef(idx);
   idxRef.current = idx;
   const turn = (dir: 1 | -1) => {
     const next = idxRef.current + dir;
     if (busy.current || next < 0 || next >= days.length) return;
     busy.current = true;
+    setTurning(true);
     lightImpact();
     const lead = dir === 1 ? rightTurn : leftTurn;
     const land = dir === 1 ? leftTurn : rightTurn;
@@ -167,15 +194,19 @@ export function TripBookView({
       land.setValue(1);
       Animated.timing(land, { toValue: 0, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => {
         busy.current = false;
+        setTurning(false);
       });
     });
   };
+  // no page turns while a plan is being typed
+  const editorOpen = useRef(false);
+  editorOpen.current = Boolean(editor);
   const turnRef = useRef(turn);
   turnRef.current = turn;
   const pan = useMemo(
     () =>
       PanResponder.create({
-        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 18 && Math.abs(g.dx) > Math.abs(g.dy) * 1.4,
+        onMoveShouldSetPanResponder: (_, g) => !editorOpen.current && Math.abs(g.dx) > 18 && Math.abs(g.dx) > Math.abs(g.dy) * 1.4,
         onPanResponderRelease: (_, g) => {
           if (g.dx < -40 || g.vx < -0.4) turnRef.current(1);
           else if (g.dx > 40 || g.vx > 0.4) turnRef.current(-1);
@@ -184,14 +215,62 @@ export function TripBookView({
     []
   );
 
+  const stay = day ? day.night || day.checkOut || day.checkIns[0] : undefined;
+  const nearHotel = stay?.hotel;
+  const nearKey = nearHotel && Number.isFinite(nearHotel.lat) && Number.isFinite(nearHotel.lng) ? `${nearHotel.lat.toFixed(2)},${nearHotel.lng.toFixed(2)}` : '';
+  useEffect(() => {
+    if (!editor || !nearHotel || !nearKey || near.key === nearKey) return;
+    let live = true;
+    setNear({ key: nearKey, list: [], loading: true });
+    placesAround({ lat: nearHotel.lat, lng: nearHotel.lng }, 10)
+      .then((list) => live && setNear({ key: nearKey, list, loading: false }))
+      .catch(() => live && setNear({ key: nearKey, list: [], loading: false }));
+    return () => {
+      live = false;
+    };
+  }, [Boolean(editor), nearKey]);
+
   if (!day) return null;
 
+  const dayPlans = sortPlans(plans.filter((p) => p.date === day.date));
+  const openAdd = () => {
+    lightImpact();
+    setTimeBad(false);
+    setEditor({ date: day.date, title: '', time: '' });
+  };
+  const openEdit = (p: DayPlan) => {
+    setTimeBad(false);
+    setEditor({ id: p.id, date: p.date, title: p.title, time: p.time || '', place: p.place, demo: p.demo });
+  };
+  const saveEditor = () => {
+    if (!editor) return;
+    const title = editor.title.trim() || editor.place?.name || '';
+    if (!title) return;
+    const time = editor.time.trim() ? normaliseTime(editor.time) : null;
+    if (editor.time.trim() && !time) {
+      setTimeBad(true);
+      return;
+    }
+    const plan: DayPlan = { id: editor.id || newPlanId(), date: editor.date, title, ...(time ? { time } : {}), ...(editor.place ? { place: editor.place } : {}) };
+    // an example you change becomes your own plan
+    const next = editor.id ? plans.map((p) => (p.id === editor.id ? plan : p)) : [...plans, plan];
+    savePlans(next);
+    setEditor(null);
+  };
+  const removePlan = (p: DayPlan) => {
+    const before = plans;
+    lightImpact();
+    savePlans(plans.filter((x) => x.id !== p.id));
+    setEditor(null);
+    offerUndo(t('{name} removed', { name: p.title }), () => savePlans(before));
+  };
+
   // left page turns about its right edge (the spine), the right page about its left edge
-  const leftStyle = {
+  const leftStyle = !turning ? null : {
     transformOrigin: 'right center',
     transform: [{ perspective: 1400 }, { rotateY: leftTurn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '90deg'] }) }],
   } as const;
-  const rightStyle = {
+  const rightStyle = !turning ? null : {
     transformOrigin: 'left center',
     transform: [{ perspective: 1400 }, { rotateY: rightTurn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-90deg'] }) }],
   } as const;
@@ -281,7 +360,7 @@ export function TripBookView({
           <Text style={[s.date, { color: ink }]}>{longDate(day.date)}</Text>
 
           {hero ? (
-            <Pressable onPress={() => onOpenHotel(hero.hotel)} accessibilityRole="button" accessibilityLabel={hero.hotel.name} style={[s.hero, { flexGrow: 1, maxHeight: Math.max(210, pageH * 0.78) }]}>
+            <Pressable onPress={() => onOpenHotel(hero.hotel)} accessibilityRole="button" accessibilityLabel={hero.hotel.name} style={[s.hero, dayPlans.length ? { height: Math.max(190, Math.min(260, pageH * 0.36)) } : { flexGrow: 1, maxHeight: Math.max(210, pageH * 0.62) }]}>
               <Image source={resolveHotelPhotoSource(baseHotelId(hero.hotel.id), hero.hotel.thumbnail) as never} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
               <SmoothShade stops={[[0, 0.45], [0.3, 0.1], [0.55, 0.15], [1, 0.85]]} />
               <View style={s.heroTop}>
@@ -313,9 +392,42 @@ export function TripBookView({
           {day.checkOut && day.checkOut !== hero ? hotelRow(day.checkOut, 'out') : null}
           {day.legs.map(legRow)}
           {day.checkIns.filter((st) => !(heroIsCheckIn && st === hero)).map((st) => hotelRow(st, 'in'))}
-          {quiet && hero ? (
+          {quiet && hero && !dayPlans.length ? (
             <Text style={[s.quiet, { color: sub }]}>{t('Nothing booked to move today. A whole day to enjoy {0}.', { 0: hero.hotel.location || hero.hotel.name })}</Text>
           ) : null}
+
+          {/* THE DAY'S PLANS: what you mean to do, in time order, each one tap to change; and a clear way to add more */}
+          <View style={{ gap: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text style={[s.kicker, { color: ORANGE, flex: 1 }]}>{t('Plans for the day').toUpperCase()}</Text>
+              {dayPlans.some((p) => p.demo) ? <Text style={[s.exampleTag, { color: sub, borderColor: pageBorder }]}>{t('Example plans')}</Text> : null}
+            </View>
+            {dayPlans.map((p, i) => (
+              <Pressable key={p.id} onPress={() => openEdit(p)} accessibilityRole="button" accessibilityLabel={`${p.time ? `${p.time}, ` : ''}${p.title}. ${t('Tap to change')}`} style={[s.planRow, { borderColor: pageBorder }]}>
+                <View style={[s.planNum, { backgroundColor: ORANGE }]}>
+                  <Text style={s.planNumTxt}>{i + 1}</Text>
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[s.rowTitle, { color: ink }]} numberOfLines={2}>
+                    {p.title}
+                  </Text>
+                  <Text style={[s.rowSub, { color: sub }]} numberOfLines={1}>
+                    {[p.time || t('Any time'), p.place && p.place.name !== p.title ? p.place.name : null].filter(Boolean).join(' · ')}
+                  </Text>
+                </View>
+                <Pressable onPress={() => removePlan(p)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`${t('Remove')} ${p.title}`} style={s.planDel}>
+                  <Ionicons name="close" size={18} color={muted} />
+                </Pressable>
+              </Pressable>
+            ))}
+            {!dayPlans.length ? (
+              <Text style={[s.quiet, { color: sub }]}>{t('Nothing planned yet. Add a sight, a table for dinner or a tour, with a time if you like.')}</Text>
+            ) : null}
+            <Pressable onPress={openAdd} accessibilityRole="button" style={[s.addBtn, { backgroundColor: ORANGE }]}>
+              <Ionicons name="add-circle" size={22} color="#FFFFFF" />
+              <Text style={s.addTxt}>{t('Add to this day')}</Text>
+            </Pressable>
+          </View>
         </ScrollView>
         {/* foot of the page: back a day, and the page number like a real book */}
         <View style={[s.foot, { borderTopColor: pageBorder, backgroundColor: paper }]}>
@@ -371,6 +483,124 @@ export function TripBookView({
         <View pointerEvents="none" style={[s.spineR, { backgroundColor: isDark ? 'rgba(0,0,0,0.25)' : 'rgba(90,60,30,0.07)' }]} />
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#000', opacity: rightShade }]} />
       </Animated.View>
+
+      {/* Undo, like the rest of Trips: on the left page, above its foot */}
+      {undo && !editor ? (
+        <View style={[s.undoBar, { left: leftX + 12, width: leftW - 24, top: top + pageH - 56 - 58 }]}>
+          <Text style={s.undoTxt} numberOfLines={1}>
+            {undo.label}
+          </Text>
+          <Pressable
+            onPress={() => {
+              undo.run();
+              setUndo(null);
+            }}
+            hitSlop={10}
+            accessibilityRole="button"
+          >
+            <Text style={s.undoBtn}>{t('Undo')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {/* add or change a plan: a card over the left page, clear of the hinge, at the top so the keyboard leaves it visible */}
+      {editor ? (
+        <View style={StyleSheet.absoluteFill}>
+          <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(20,14,8,0.35)' }]} onPress={() => setEditor(null)} accessibilityLabel={t('Cancel')} />
+          <View style={[s.editor, { left: leftX, top, width: leftW, maxHeight: pageH, backgroundColor: paper, borderColor: pageBorder }]}>
+            <ScrollView contentContainerStyle={{ padding: 18, gap: 12 }} keyboardShouldPersistTaps="handled">
+              <Text style={[s.kicker, { color: ORANGE }]}>{(editor.id ? t('Change this plan') : t('Add to this day')).toUpperCase()} · {shortDay(editor.date)}</Text>
+              <TextInput
+                value={editor.title}
+                onChangeText={(v) => setEditor({ ...editor, title: v })}
+                placeholder={t('What are you doing? e.g. Dinner by the river')}
+                placeholderTextColor={muted}
+                autoFocus={!editor.id}
+                returnKeyType="done"
+                onSubmitEditing={saveEditor}
+                style={[s.input, { color: ink, borderColor: pageBorder }]}
+              />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Ionicons name="time-outline" size={20} color={sub} />
+                <TextInput
+                  value={editor.time}
+                  onChangeText={(v) => {
+                    setTimeBad(false);
+                    setEditor({ ...editor, time: v });
+                  }}
+                  placeholder={t('Time (optional), e.g. 09:30')}
+                  placeholderTextColor={muted}
+                  keyboardType="numbers-and-punctuation"
+                  maxLength={5}
+                  style={[s.input, { flex: 1, color: ink, borderColor: timeBad ? ORANGE : pageBorder }]}
+                />
+              </View>
+              {timeBad ? <Text style={{ color: ORANGE, fontSize: 14, fontWeight: '700' }}>{t('Type the time like 09:30')}</Text> : null}
+              {editor.place ? (
+                <View style={[s.placeChip, { borderColor: ORANGE, alignSelf: 'flex-start' }]}>
+                  <Ionicons name="location" size={15} color={ORANGE} />
+                  <Text style={{ color: ink, fontSize: 15, fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>
+                    {editor.place.name}
+                  </Text>
+                  <Pressable onPress={() => setEditor({ ...editor, place: undefined })} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Remove')}>
+                    <Ionicons name="close" size={16} color={muted} />
+                  </Pressable>
+                </View>
+              ) : null}
+              {nearHotel ? (
+                <View style={{ gap: 8 }}>
+                  <Text style={[s.rowSub, { color: sub }]}>{t('Places near {0}', { 0: nearHotel.name })}</Text>
+                  {near.loading ? <ActivityIndicator color={ORANGE} style={{ alignSelf: 'flex-start' }} /> : null}
+                  {!near.loading && !near.list.length ? <Text style={[s.rowSub, { color: muted }]}>{t('No places to suggest here yet. Type your own above.')}</Text> : null}
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                    {near.list.map((pl) => (
+                      <Pressable
+                        key={pl.id}
+                        onPress={() => setEditor({ ...editor, title: editor.title.trim() ? editor.title : pl.name, place: { name: pl.name, lat: pl.lat, lng: pl.lng } })}
+                        accessibilityRole="button"
+                        style={[s.placeChip, { borderColor: editor.place?.name === pl.name ? ORANGE : pageBorder }]}
+                      >
+                        <Ionicons name="location-outline" size={14} color={sub} />
+                        <Text style={{ color: ink, fontSize: 14, fontWeight: '700', maxWidth: leftW - 90 }} numberOfLines={1}>
+                          {pl.name}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              ) : null}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 }}>
+                {editor.id ? (
+                  <Pressable
+                    onPress={() => {
+                      const p = plans.find((x) => x.id === editor.id);
+                      if (p) removePlan(p);
+                    }}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    style={s.ghostBtn}
+                  >
+                    <Ionicons name="trash-outline" size={18} color={ORANGE} />
+                    <Text style={{ color: ORANGE, fontSize: 16, fontWeight: '800' }}>{t('Remove')}</Text>
+                  </Pressable>
+                ) : null}
+                <View style={{ flex: 1 }} />
+                <Pressable onPress={() => setEditor(null)} hitSlop={8} accessibilityRole="button" style={s.ghostBtn}>
+                  <Text style={{ color: sub, fontSize: 16, fontWeight: '800' }}>{t('Cancel')}</Text>
+                </Pressable>
+                <Pressable
+                  onPress={saveEditor}
+                  disabled={!editor.title.trim() && !editor.place}
+                  accessibilityRole="button"
+                  style={[s.addBtn, { backgroundColor: ORANGE, paddingHorizontal: 20, opacity: !editor.title.trim() && !editor.place ? 0.45 : 1 }]}
+                >
+                  <Text style={s.addTxt}>{t('Save')}</Text>
+                </Pressable>
+              </View>
+            </ScrollView>
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -414,4 +644,18 @@ const s = StyleSheet.create({
   spineR: { position: 'absolute', top: 0, bottom: 0, left: 0, width: 14 },
   mapTag: { position: 'absolute', top: 10, right: 10, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(11,26,32,0.78)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, maxWidth: '55%' },
   mapTagTxt: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  exampleTag: { fontSize: 12, fontWeight: '800', borderWidth: 1, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
+  planRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, paddingVertical: 10, paddingLeft: 10, paddingRight: 6 },
+  planNum: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  planNumTxt: { color: '#FFFFFF', fontSize: 15, fontWeight: '900' },
+  planDel: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
+  addBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 999, paddingVertical: 12, paddingHorizontal: 16 },
+  addTxt: { color: '#FFFFFF', fontSize: 17, fontWeight: '900' },
+  undoBar: { position: 'absolute', height: 48, borderRadius: 14, backgroundColor: '#1D1916', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
+  undoTxt: { color: '#FFFFFF', fontSize: 15, fontWeight: '700', flex: 1 },
+  undoBtn: { color: '#FF8B5E', fontSize: 16, fontWeight: '900' },
+  editor: { position: 'absolute', borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', shadowColor: '#3A2A1A', shadowOpacity: 0.2, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+  input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 17, fontWeight: '600' },
+  placeChip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
+  ghostBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 6 },
 });

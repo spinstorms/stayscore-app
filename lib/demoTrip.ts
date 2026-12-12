@@ -365,3 +365,87 @@ export function isDemoFlight(flight?: string | null, date?: string | null): bool
   if (!flight || !date) return false;
   return DEMO_FLIGHT_KEYS.has(`${flight.replace(/\s+/g, '').toUpperCase()}|${date}`);
 }
+
+// ---- Example day plans for the example trip's journal (Duo book mode, Oliver 12 Dec 2026) ----
+
+/** One thing planned for a day of a trip (a sight, a table for dinner, a tour). Kept on the phone only, never synced. */
+export interface DayPlan {
+  id: string;
+  /** the day, YYYY-MM-DD */
+  date: string;
+  /** HH:MM, local time; none for "some time that day" */
+  time?: string;
+  title: string;
+  place?: { name: string; lat?: number; lng?: number };
+  /** an example from the demo trip: shown with an Example tag, never copied into a real trip and never synced */
+  demo?: boolean;
+}
+
+const dp = (date: string, time: string, title: string, place?: string, lat?: number, lng?: number): DayPlan => ({
+  id: `demo_${date}_${time.replace(':', '')}`,
+  date,
+  time,
+  title,
+  place: place ? { name: place, lat, lng } : undefined,
+  demo: true,
+});
+
+/**
+ * The example trip's plans, two to four a day, at real places near that night's hotel, so the journal shows how a day
+ * fills up. Times are only suggestions; nothing here is a booking and no prices are given.
+ */
+export const SHOWCASE_DEMO_PLANS: DayPlan[] = [
+  // London: the overnight flight out
+  dp('2027-07-09', '18:30', 'Check in for TG917', 'Heathrow Terminal 2', 51.4697, -0.4543),
+  // Bangkok: Capella Bangkok, on the Chao Phraya
+  dp('2027-07-10', '17:00', 'Swim and settle in by the river', 'Capella Bangkok', 13.7206, 100.5137),
+  dp('2027-07-10', '19:30', 'Dinner at Côte by Mauro Colagreco', 'Capella Bangkok', 13.7206, 100.5137),
+  dp('2027-07-11', '08:30', 'Wat Pho and the Reclining Buddha', 'Wat Pho', 13.7465, 100.4927),
+  dp('2027-07-11', '10:30', 'The Grand Palace', 'Grand Palace', 13.75, 100.4913),
+  dp('2027-07-11', '15:00', 'Long-tail boat on the Chao Phraya', 'Tha Tien Pier', 13.7462, 100.4904),
+  dp('2027-07-11', '18:00', 'Sunset at Wat Arun', 'Wat Arun', 13.7437, 100.4888),
+  dp('2027-07-12', '09:30', 'Jim Thompson House', 'Jim Thompson House', 13.7493, 100.5283),
+  dp('2027-07-12', '12:30', 'Street food lunch in Chinatown', 'Yaowarat Road', 13.7398, 100.5096),
+  dp('2027-07-12', '20:00', 'Dinner at Phra Nakhon', 'Capella Bangkok', 13.7206, 100.5137),
+  // Bali: The St. Regis Bali Resort, Nusa Dua
+  dp('2027-07-13', '06:30', 'Leave for the airport', 'Suvarnabhumi Airport', 13.69, 100.7501),
+  dp('2027-07-13', '17:30', 'Sunset walk on Nusa Dua Beach', 'Nusa Dua Beach', -8.8007, 115.2386),
+  dp('2027-07-13', '19:30', 'Dinner at Kayuputi', 'The St. Regis Bali Resort', -8.8007, 115.2386),
+  dp('2027-07-14', '08:30', 'Waves at Water Blow', 'Water Blow, Nusa Dua', -8.8003, 115.2349),
+  dp('2027-07-14', '11:00', 'Swim at Pandawa Beach', 'Pandawa Beach', -8.8455, 115.187),
+  dp('2027-07-14', '17:30', 'Uluwatu Temple and the Kecak fire dance', 'Uluwatu Temple', -8.8291, 115.0849),
+  dp('2027-07-15', '07:00', 'Tegallalang Rice Terraces', 'Tegallalang', -8.4337, 115.279),
+  dp('2027-07-15', '10:30', 'Sacred Monkey Forest Sanctuary', 'Ubud', -8.5188, 115.2585),
+  dp('2027-07-15', '13:00', 'Ubud Palace and the art market', 'Ubud Palace', -8.5069, 115.2625),
+  // Lombok: The Sira, on Medana Bay
+  dp('2027-07-16', '16:00', 'Swim on Medana Bay', 'The Sira Lombok', -8.361, 116.126),
+  dp('2027-07-16', '18:00', 'Sunset over the Gili Islands', 'Medana Bay', -8.361, 116.126),
+  dp('2027-07-17', '08:30', 'Boat to Gili Trawangan', 'Gili Trawangan', -8.35, 116.04),
+  dp('2027-07-17', '10:30', 'Snorkel with turtles off Gili Meno', 'Gili Meno', -8.35, 116.057),
+  dp('2027-07-17', '15:00', 'Cycle round Gili Trawangan', 'Gili Trawangan', -8.35, 116.04),
+  dp('2027-07-18', '07:00', 'Tiu Kelep Waterfall', 'Senaru', -8.3026, 116.4069),
+  dp('2027-07-18', '09:30', 'Sendang Gile Waterfall', 'Senaru', -8.3058, 116.4064),
+  dp('2027-07-18', '12:00', 'Bayan Beleq Mosque', 'Bayan', -8.269, 116.4227),
+  // Flores: TA'AKTANA, Labuan Bajo
+  dp('2027-07-19', '08:00', 'Leave for the airport', 'Lombok International Airport', -8.7573, 116.2767),
+  dp('2027-07-19', '17:30', 'Sunset from Bukit Sylvia', 'Bukit Sylvia, Labuan Bajo', -8.478, 119.877),
+  dp('2027-07-20', '06:00', 'Boat to the Padar Island viewpoint', 'Padar Island', -8.6573, 119.5671),
+  dp('2027-07-20', '10:00', 'Komodo dragons at Loh Liang', 'Komodo Island', -8.564, 119.5),
+  dp('2027-07-20', '13:00', 'Swim at Pink Beach', 'Pink Beach, Komodo', -8.602, 119.521),
+  dp('2027-07-20', '15:30', 'Manta rays at Manta Point', 'Makassar Reef', -8.542, 119.6075),
+  dp('2027-07-21', '09:00', 'Snorkel at Kelor Island', 'Kelor Island', -8.537, 119.823),
+  dp('2027-07-21', '11:30', 'Rangko Cave', 'Rangko Cave', -8.414, 119.951),
+  dp('2027-07-21', '18:30', 'Seafood at Kampung Ujung night market', 'Kampung Ujung, Labuan Bajo', -8.496, 119.878),
+  // Maldives: W Maldives, Fesdu
+  dp('2027-07-22', '05:30', 'Leave for the airport', 'Komodo Airport', -8.4866, 119.889),
+  dp('2027-07-22', '19:00', 'Drinks at WET Deck', 'W Maldives', 4.0213, 72.8044),
+  dp('2027-07-23', '09:00', 'Snorkel the house reef', 'W Maldives', 4.0213, 72.8044),
+  dp('2027-07-23', '13:00', 'Look for whale sharks in South Ari Atoll', 'South Ari Atoll', 3.47, 72.83),
+  dp('2027-07-23', '20:00', 'Dinner at FISH', 'W Maldives', 4.0213, 72.8044),
+  dp('2027-07-24', '10:00', 'Dive the Fesdu Wreck', 'Fesdu Wreck', 4.02, 72.81),
+  dp('2027-07-24', '16:00', 'Picnic on Gaathafushi, the private island', 'Gaathafushi', 4.025, 72.815),
+  dp('2027-07-25', '10:00', 'AWAY Spa', 'W Maldives', 4.0213, 72.8044),
+  dp('2027-07-25', '17:30', 'Sunset dolphin cruise', 'North Ari Atoll', 4.0213, 72.8044),
+  // home
+  dp('2027-07-26', '06:30', 'Seaplane to Velana Airport', 'Velana International Airport', 4.1918, 73.529),
+];
