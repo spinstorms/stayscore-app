@@ -250,7 +250,18 @@ export function WorldMapScreen() {
     };
   }, []);
 
-  const selectedId = selectedMapHotelId || 'taaktana-labuan-bajo';
+  // before a hotel is picked, the card is the stay nearest where the map opens (final check 12 Dec, fin-duo-03: the
+  // fixed TA'AKTANA card sat over a map of Bangkok for ~2 s until the "near you" pick came in)
+  const [openCam] = useState(() => lastMapCamera);
+  const openNearestId = useMemo(() => {
+    if (selectedMapHotelId || !openCam || typeof openCam.latitude !== 'number' || typeof openCam.longitude !== 'number' || (openCam.zoom ?? 0) < 5) return null;
+    return findNearby(hotels, { lat: openCam.latitude, lng: openCam.longitude }, 1)[0]?.hotel.id ?? null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openCam, hotels.length, Boolean(selectedMapHotelId)]);
+  // (zoomed out, no fixed hotel either: the best stay on show leads, as in the list)
+  const selectedId = selectedMapHotelId || openNearestId || '';
+  const [leadId, setLeadId] = useState<string | null>(null);
+  const [carouselW, setCarouselW] = useState(0);
   const [sheetVisible, setSheetVisible] = useState<boolean>(true);
   const [sheetExpanded, setSheetExpanded] = useState<boolean>(false);
   const [filtersOpen, setFiltersOpen] = useState<boolean>(false);
@@ -488,7 +499,9 @@ export function WorldMapScreen() {
     : { card: null, thumb: null, title: null, loc: null, btn: null, btnText: null, saved: null, icon: '#1B1A17' };
   useFocusEffect(
     useCallback(() => {
-      if (mapInsetRef.current > 0) setMapBottomInset(mapInsetRef.current);
+      // 0 too: a side-panel map (iPad, open Duo) keeps Apple's mark in the bottom corner, and an inset another screen
+      // left behind hid it under the stays panel (final check 12 Dec, fin-ipad-02: no Maps logo or Legal)
+      setMapBottomInset(mapInsetRef.current);
     }, [])
   );
   const scrollCarouselToHotel = useCallback(
@@ -592,6 +605,19 @@ export function WorldMapScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.hotel, params.t]);
   // Opened from a Listings search ("Map of Singapore"): fly to the area the search covers (Oliver, 6 Dec 2026)
+  const pendingPickRef = useRef<string | null>(null);
+  const applyPendingPick = () => {
+    const pick = pendingPickRef.current;
+    if (!pick || !hotels.some((h) => h.id === pick)) return;
+    pendingPickRef.current = null;
+    setLeadId(pick);
+    setSelectedMapHotelId(pick);
+    setTimeout(() => scrollCarouselToHotel(pick), 300);
+  };
+  React.useEffect(() => {
+    applyPendingPick();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hotels.length]);
   React.useEffect(() => {
     const b = params.bounds ? String(params.bounds).split(',').map(Number) : [];
     if (b.length !== 4 || b.some((x) => !Number.isFinite(x))) return;
@@ -604,9 +630,11 @@ export function WorldMapScreen() {
     // the hotel the search was for is the card and the map's focus (QA 12 Dec, final: "Map of Capella Bangkok" opened
     // on TA'AKTANA, then Siri Sala)
     const pick = params.pick ? String(params.pick) : '';
-    if (pick && hotels.some((h) => h.id === pick)) {
-      setSelectedMapHotelId(pick);
-      setTimeout(() => scrollCarouselToHotel(pick), 300);
+    if (pick) {
+      // after a cold launch the hotels may still be loading: the pick waits for them (final check 12 Dec, iPhone: the
+      // first "Map of Capella Bangkok" settled on Siri Sala)
+      pendingPickRef.current = pick;
+      applyPendingPick();
     }
     const padLat = Math.max(0.04, (maxLat - minLat) * 0.18);
     const padLng = Math.max(0.04, (maxLng - minLng) * 0.18);
@@ -723,7 +751,12 @@ export function WorldMapScreen() {
 
   const carouselCardWidth = shortLandscape
     ? DOCK_W - 24
-    : Math.min(360, Math.max(264, winW - leftInset - rightInset - 26));
+    : // never wider than the sheet: the closed Duo's clock column leaves ~204 pt, and a 264 pt card stood out past the
+      // sheet's edge, centred off to the right with its % and heart cut (final check 12 Dec, fin-duo-05)
+      // the carousel's own measured width once known (the closed Duo's numbers left it 170 pt and squeezed the text)
+      carouselW > 0
+      ? Math.min(360, carouselW - 18)
+      : Math.min(360, Math.max(Math.min(264, winW - leftInset - rightInset - 26), 180));
   const CAROUSEL_GAP = 10;
 
   const onCarouselSnap = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -1025,6 +1058,10 @@ export function WorldMapScreen() {
     return (
       <FlatList
         ref={carouselRef}
+        onLayout={(e) => {
+          const w = Math.round(e.nativeEvent.layout.width);
+          if (w > 0 && w !== carouselW) setCarouselW(w);
+        }}
         data={carouselHotels}
         keyExtractor={(item) => item.id}
         horizontal
@@ -1087,13 +1124,20 @@ export function WorldMapScreen() {
       .filter((h) => Math.sin(lat0) * Math.sin(h.lat * r) + Math.cos(lat0) * Math.cos(h.lat * r) * Math.cos((h.lng - lng0) * r) > reach)
       .sort((a, b) => (scoreFor(b) ?? 0) - (scoreFor(a) ?? 0));
   }, [inViewHotels, areaBounds, lastMapCamera, visibleHotels, scoreFor, sideL, sideR, winW, winH]);
+  // the hotel the map was opened for ("Map of Capella Bangkok") heads the list while it is the card (final check 12 Dec,
+  // fin-ipad-02: the list began with Siri Sala and Capella wasn't in the first rows)
+  const leadFirst = (list: Hotel[]) => {
+    if (!leadId || selectedHotel?.id !== leadId) return list;
+    const i = list.findIndex((h) => h.id === leadId);
+    return i <= 0 ? list : [list[i], ...list.slice(0, i), ...list.slice(i + 1)];
+  };
   const renderStaysList = (maxHeight?: number) => (
     <ScrollView
       style={maxHeight ? { maxHeight } : { flex: 1 }}
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.staysListContent}
     >
-      {(inViewHotels ?? globeList ?? visibleHotels).slice(0, 60).map((hotel) => {
+      {leadFirst(inViewHotels ?? globeList ?? visibleHotels).slice(0, 60).map((hotel) => {
         const active = selectedHotel?.id === hotel.id;
         const saved = shortlistSet.has(hotel.id);
         const isOurs = isVisitedProperty(hotel);
@@ -1141,6 +1185,9 @@ export function WorldMapScreen() {
   const headCount = inView ?? countOf(visibleHotels.length);
   const aroundSide = isSplitScreen || shortLandscape;
   const aroundIsOpen = Boolean(around) && (aroundOpen ?? aroundSide);
+  // phones with the Around sheet up: the map is about that hotel, and the "Search this area" pill took most of the strip
+  // of map left above the sheet (final check 12 Dec, closed Duo: Capella fitted under the sheet, only place pins above)
+  const searchPillOn = showSearchArea && !(aroundIsOpen && !aroundSide);
   const AROUND_W = 340;
 
   // The card and the map always agree (QA 12 Dec, final: the TA'AKTANA card over a map of Bangkok, the Moxy card
@@ -1163,6 +1210,9 @@ export function WorldMapScreen() {
   useEffect(() => {
     if (aroundIsOpen || activeTripSet || !shownList || !shownList.length) return;
     if (shownList.some((h) => h.id === selectedId)) return;
+    // the hotel the map was just opened for keeps its card while the map flies there (a cold start can take seconds;
+    // final check 12 Dec, iPhone: the card ran past a UK hotel to Siri Sala before the map reached Capella)
+    if (leadId && selectedId === leadId && Date.now() - pickedAtRef.current < 6000) return;
     // still anywhere on screen (a pin, a plate or inside a count bubble) keeps its card (QA 12 Dec, final: zooming out
     // swapped Capella for Kempinski while Capella sat in a "2" bubble): the map's own scale, 360 deg across its width
     const cam = lastMapCamera;
@@ -1179,14 +1229,15 @@ export function WorldMapScreen() {
     }
     // as soon as the map comes to rest (QA 12 Dec, final: the old hotel's card stayed 1 to 2 s after a move); only a
     // fresh pick waits for its fly to land
-    const wait = Math.max(0, 1500 - (Date.now() - pickedAtRef.current));
+    // nothing picked yet (the map opened zoomed out): the list's first stay at once, no stand-in card first
+    const wait = !selectedId ? 0 : Math.max(0, 1500 - (Date.now() - pickedAtRef.current));
     const timer = setTimeout(() => {
       setSelectedMapHotelId(shownList[0].id);
       scrollCarouselToHotel(shownList[0].id);
     }, wait);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shownList, selectedId, aroundIsOpen, activeTripSet]);
+  }, [shownList, selectedId, aroundIsOpen, activeTripSet, leadId]);
   // the folded "Around [hotel]" pill (phones), worked out rather than measured: a measured top lagged behind the sheet
   // and Apple's Maps mark ended up under the pill (QA 12 Dec, retest)
   const aroundPillBottom = (sheetVisible ? Math.max(sheetCover, mobileBottomOffset + 48) : mobileBottomOffset + 52) + 8;
@@ -1194,7 +1245,7 @@ export function WorldMapScreen() {
   const coverInsets = {
     // iPad / open Duo with the side sheet folded: the "This map area" pill stands top left (QA 12 Dec, final)
     // phones: the "Search this area" pill under the header covers the map too, so fits land below it
-    top: topOffset + (isSplitScreen ? (sheetVisible ? 0 : 44) : showSearchArea ? 104 : 56),
+    top: topOffset + (isSplitScreen ? (sheetVisible ? 0 : 44) : searchPillOn ? 104 : 56),
     right: rightInset + (aroundIsOpen && aroundSide ? AROUND_W + 12 : 0),
     // phones: the folded "Around [hotel]" pill above the sheet counts too, so pins and fits stay clear of it
     bottom: isSplitScreen || shortLandscape
@@ -1255,7 +1306,7 @@ export function WorldMapScreen() {
           places={aroundIsOpen ? aroundPlaces : undefined}
           onPlacePress={handleAroundPlacePress}
           focusId={aroundIsOpen && around ? around.stay.id : null}
-          avoidRects={showSearchArea && !filtersOpen && !awardsOpen && searchRect ? [searchRect] : undefined}
+          avoidRects={searchPillOn && !filtersOpen && !awardsOpen && searchRect ? [searchRect] : undefined}
         />
       ) : (
         <DotMap
@@ -1294,7 +1345,7 @@ export function WorldMapScreen() {
           zIndex: 28,
         }}
       >
-        {showSearchArea ? (
+        {searchPillOn ? (
           <Pressable
             ref={searchPillRef}
             onLayout={() =>

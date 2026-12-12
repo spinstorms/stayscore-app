@@ -29,6 +29,9 @@ import {
 
 // Apple Maps through expo-maps needs iOS 17+ (the app itself supports 16.4+)
 const IOS = process.env.EXPO_OS === 'ios' && parseInt(String(Platform.Version), 10) >= 17;
+// the widest a camera is aimed: at zoom 1 Apple's region spans 180 deg and MapKit sometimes drew the far side of the
+// Earth, half a turn from the centre sent (final check 12 Dec, iPad 11: the World view turned onto the Pacific)
+const GLOBE_MIN_ZOOM = 1.25;
 const googleKey = (
   Constants.expoConfig?.android as { config?: { googleMaps?: { apiKey?: string } } } | undefined
 )?.config?.googleMaps?.apiKey;
@@ -133,6 +136,8 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
           }
         : cameraFor(bounds)
     ).current;
+    // the opening camera too (cold launch on the iPad 11 opened on the Pacific)
+    if (IOS && startCam.zoom != null && startCam.zoom < GLOBE_MIN_ZOOM) startCam.zoom = GLOBE_MIN_ZOOM;
 
     const [quantizedZoom, setQuantizedZoom] = useState<number>(
       Math.round((startCam.zoom ?? 2) * 2) / 2
@@ -257,6 +262,19 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
 
     // Apple's zoom z shows 360 / 2^z degrees across the map's shorter side, Google's 256-point tiles far less: the
     // slide clear of the panels is worked out at the tile zoom with the same on-screen scale (it slid ~1.7x too far)
+    /** camera that shows (lat, lng) in the middle of the open part of the map when Apple draws the globe (zoom < 5):
+     * the globe's radius is ~1.1 x the flat scale at the equator (see the view's projection), and an offset on it is a
+     * turn of the Earth; MapKit's own safe-area offset (the sheet's Legal inset) is turned back the same way */
+    const globeCamera = (lat: number, lng: number, zoom: number, cover: { top: number; right: number; bottom: number; left: number }) => {
+      const R = (1.1 * Math.max(320, winW) * Math.pow(2, zoom)) / (2 * Math.PI);
+      const turn = (pts: number) => (Math.asin(Math.max(-0.8, Math.min(0.8, pts / R))) * 180) / Math.PI;
+      const s = { ...safeRef.current, ...(mapKitSafeArea() ?? {}) };
+      const dy = (s.top - s.bottom - currentMapBottomInset()) / 2;
+      const la = lat + turn((cover.top - cover.bottom) / 2) + turn(-dy);
+      const lo = lng - turn((cover.left - cover.right) / 2);
+      return { lat: Math.max(-80, Math.min(80, la)), lng: ((((lo + 180) % 360) + 360) % 360) - 180 };
+    };
+
     const shiftZoom = useCallback(
       (z: number) => (IOS ? z + Math.log2(Math.max(320, Math.min(winW, winH)) / 256) : z),
       [winW, winH]
@@ -284,6 +302,16 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
           const target = IOS
             ? { ...view, zoom: appleCameraForView(nextBounds, winW, winH, cover, opts?.exact ? 16 : 15, safeRef.current).zoom }
             : view;
+          if (IOS && target.zoom < 5) {
+            // zoomed out Apple Maps draws a globe that stays in the middle of the screen: a panel's width can't be
+            // slid clear of, so the globe is turned instead, putting the middle of the box in the middle of the open
+            // part (final check 12 Dec, fin-ipad-01a: the flat-map shift turned the globe ~170 deg, onto the Pacific,
+            // with Asia under the stays panel)
+            const gz = Math.max(GLOBE_MIN_ZOOM, target.zoom);
+            const g = globeCamera((nextBounds.minLat + nextBounds.maxLat) / 2, (nextBounds.minLng + nextBounds.maxLng) / 2, gz, c0);
+            setCamera(g.lat, g.lng, gz, 700);
+            return;
+          }
           const m = forMapKit(target.coordinates.latitude, target.coordinates.longitude, target.zoom);
           setCamera(m.lat, m.lng, target.zoom, 700);
         },
@@ -433,10 +461,21 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       const prev = prevSidesRef.current;
       prevSidesRef.current = { left: c.left, right: c.right };
       const cam = restCamRef.current;
-      if (!prev || !cam || cam.zoom < 3) return;
+      if (!prev || !cam) return;
       const dl = c.left - prev.left;
       const dr = c.right - prev.right;
       if (Math.abs(dl) < 100 && Math.abs(dr) < 100) return;
+      if (IOS && cam.zoom < 5) {
+        // the globe can't slide: the region is aimed again, turned for the new open part (final check 12 Dec,
+        // fin-ipad-01a/b). Turning the camera it rests on instead sometimes showed the far side of the Earth: at
+        // world zoom MapKit's reported centre and the side it draws can be half a turn apart
+        if (!bounds) return;
+        const gz = Math.max(GLOBE_MIN_ZOOM, cam.zoom);
+        const g = globeCamera((bounds.minLat + bounds.maxLat) / 2, (bounds.minLng + bounds.maxLng) / 2, gz, c);
+        setCamera(g.lat, g.lng, gz, 450);
+        return;
+      }
+      if (cam.zoom < 3) return;
       const world = IOS ? restWorld * Math.pow(2, cam.zoom) : 256 * Math.pow(2, cam.zoom);
       // the camera moves by half the change, so the old open middle lands on the new one
       const shift = (dl - dr) / 2;
