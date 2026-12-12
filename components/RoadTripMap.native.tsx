@@ -66,6 +66,7 @@ function fitWithPlates(pts: LatLng[], labels: LatLng[], plates: (LatLng & { w?: 
   let lo = 256 * Math.pow(2, 1.2);
   let hi = 256 * Math.pow(2, maxZoom);
   let S = hi;
+  const ok = fits(lo);
   if (!fits(hi)) {
     for (let i = 0; i < 40; i++) {
       const mid = Math.sqrt(lo * hi);
@@ -77,7 +78,7 @@ function fitWithPlates(pts: LatLng[], labels: LatLng[], plates: (LatLng & { w?: 
   const e = ext(S);
   const zoom = Math.log2(S / 256);
   const c = { lat: latOf(Math.max(0.001, Math.min(0.999, (e.t + e.b) / 2 / S))), lng: lngOf(((((e.l + e.r) / 2 / S) % 1) + 1) % 1) };
-  return shiftForCover(c.lat, c.lng, zoom, cover);
+  return { ...shiftForCover(c.lat, c.lng, zoom, cover), ok };
 }
 
 type Box = { l: number; t: number; r: number; b: number };
@@ -172,26 +173,35 @@ export default function RoadTripMap({ line, start, finish, stops, nights, focus,
 
   const fitKey = `${frameKey}|${size.w}x${size.h}|${coverBottom}|${safeKey}|${focus ? 1 : 0}`;
   const fit = useMemo(() => {
-    if (!frame.pts.length || !(size.w > 0 && size.h > 0)) return { camera: { coordinates: { latitude: 48, longitude: 5 }, zoom: 3.5 }, tileZoom: 3.5 };
+    if (!frame.pts.length || !(size.w > 0 && size.h > 0)) {
+      return { camera: { coordinates: { latitude: 48, longitude: 5 }, zoom: 3.5 }, tileZoom: 3.5, centre: { latitude: 48, longitude: 5 } };
+    }
     // the planner's Whole route button sits top left while a night is chosen; Apple's Maps mark and Legal at the bottom
-    const cover = { top: focus ? 54 : 8, right: 6, bottom: 20 + coverBottom, left: 6 };
+    const cover = { top: focus ? 58 : 14, right: 8, bottom: 22 + coverBottom, left: 8 };
     // one place on its own (only the start picked so far) shows its town, not its streets
     const maxZoom = focus ? 12 : frame.pts.length + frame.plates.length <= 1 ? 9.5 : 12.5;
-    const view = fitWithPlates(frame.pts, frame.labels, frame.plates, size.w, size.h, cover, maxZoom);
-    if (!IOS) return { camera: view, tileZoom: view.zoom };
+    // A narrow pane (the open Duo's half, 300 pt) can't hold the plates at any zoom: the fit then fell to the whole
+    // world with blank tiles above and below (QA 12 Dec 2026). Then, or when room for the plates would push the route
+    // far out, fit the route and its pills only; the plates that don't fit fold into their pills.
+    const route = fitWithPlates(frame.pts, frame.labels, [], size.w, size.h, cover, maxZoom);
+    const full = fitWithPlates(frame.pts, frame.labels, frame.plates, size.w, size.h, cover, maxZoom);
+    const usePlates = full.ok && full.zoom >= route.zoom - 1.5;
+    const plates = usePlates ? frame.plates : [];
+    const { ok: _ok, ...view } = usePlates ? full : route;
+    if (!IOS) return { camera: view, tileZoom: view.zoom, centre: view.coordinates };
     // Apple Maps reads zoom differently from Google's tiles and fits inside its safe area: the scale is worked out in
     // that part of the map; the centre is aimed at the view's middle and useAppleCameraFix moves it to where MapKit
     // really puts it
     const sa = safe ?? { top: 0, right: 0, bottom: 0, left: 0 };
     const W = Math.max(120, size.w - sa.left - sa.right);
     const H = Math.max(120, size.h - sa.top - sa.bottom);
-    const inner = fitWithPlates(frame.pts, frame.labels, frame.plates, W, H, {
+    const inner = fitWithPlates(frame.pts, frame.labels, plates, W, H, {
       top: Math.max(0, cover.top - sa.top),
       right: Math.max(0, cover.right - sa.right),
       bottom: Math.max(0, cover.bottom - sa.bottom),
       left: Math.max(0, cover.left - sa.left),
     }, maxZoom);
-    return { camera: { ...view, zoom: appleZoomFor(inner.zoom, W, H, view.coordinates.latitude) }, tileZoom: inner.zoom };
+    return { camera: { ...view, zoom: appleZoomFor(inner.zoom, W, H, view.coordinates.latitude) }, tileZoom: inner.zoom, centre: view.coordinates };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey]);
   const camera = fit.camera;
@@ -228,8 +238,14 @@ export default function RoadTripMap({ line, start, finish, stops, nights, focus,
   // How big the world is on screen right now (points across 360 degrees), from the camera the map reports, so the
   // plates can be kept apart at whatever zoom the map is at. Stepped, so a small pinch doesn't redo the layout.
   const [worldPts, setWorldPts] = useState(0);
-  useEffect(() => setWorldPts(0), [fitKey]);
+  // and where the map's middle is (0..1 across the world), so a plate that would hang off an edge folds into its pill
+  const [mid, setMid] = useState<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    setWorldPts(0);
+    setMid(null);
+  }, [fitKey]);
   const world = worldPts > 0 ? worldPts : 256 * Math.pow(2, fit.tileZoom);
+  const centre = mid ?? { x: mx(fit.centre.longitude ?? 0), y: my(fit.centre.latitude ?? 0) };
   const onCameraMove = (e: { zoom?: number; longitudeDelta?: number; coordinates?: { latitude?: number; longitude?: number } }) => {
     // only a camera that has landed where we aimed counts, and never a near-world view (MapKit frames those its own
     // way): a half-way report from Bangkok to Edinburgh read as a 300 pt offset and threw the next route off screen
@@ -243,6 +259,15 @@ export default function RoadTripMap({ line, start, finish, stops, nights, focus,
     if (!(w > 0)) return;
     const q = Math.pow(2, Math.round(Math.log2(w) * 4) / 4);
     setWorldPts((p) => (p === q ? p : q));
+    const lat = e.coordinates?.latitude;
+    const lng = e.coordinates?.longitude;
+    if (typeof lat === 'number' && typeof lng === 'number') {
+      // stepped by 24 pt, so a small drag doesn't redo the layout
+      const step = 24 / q;
+      const x = Math.round(mx(lng) / step) * step;
+      const y = Math.round(my(lat) / step) * step;
+      setMid((m) => (m && Math.abs(m.x - x) < step / 2 && Math.abs(m.y - y) < step / 2 ? m : { x, y }));
+    }
   };
 
   // Plates and pills that would sit on top of each other at this zoom (QA 12 Dec 2026: the night plates piled up over
@@ -287,7 +312,21 @@ export default function RoadTripMap({ line, start, finish, stops, nights, focus,
     for (const p of free) if (p.id === 'start' || p.id === 'finish') if (tryPut(pillBox(p), true)) shownPins.add(p.id);
     const withBadge = drawn.filter((h) => [...riding.values()].includes(h.id));
     const rest = drawn.filter((h) => !withBadge.includes(h));
-    for (const h of [...withBadge, ...rest]) if (tryPut(plateBox(h))) shownHotels.add(h.id);
+    // the part of the map a plate must stay inside: clear of the edges, the planner's Whole route button (top left
+    // while a night is chosen) and Apple's Legal mark (QA 12 Dec 2026: plates cut off at the pane's edge and under the
+    // header)
+    const view: Box = {
+      l: centre.x * world - size.w / 2 + 2,
+      r: centre.x * world + size.w / 2 - 2,
+      t: centre.y * world - size.h / 2 + (focus ? 50 : 2),
+      b: centre.y * world + size.h / 2 - 18,
+    };
+    // (a few points of give: MapKit's reported middle can sit a little off the view's)
+    const inside = (b: Box) => !(size.w > 0) || (b.l >= view.l - 8 && b.r <= view.r + 8 && b.t >= view.t - 8 && b.b <= view.b + 8);
+    for (const h of [...withBadge, ...rest]) {
+      const b = plateBox(h);
+      if (inside(b) && tryPut(b)) shownHotels.add(h.id);
+    }
     // pills whose plate made way come back
     const back = allPins.filter((p) => riding.has(p.id) && !shownHotels.has(riding.get(p.id)!)).map((p) => foldedPins.get(p.id) ?? p);
     for (const p of back) if ((p.id === 'start' || p.id === 'finish') && tryPut(pillBox(p), true)) shownPins.add(p.id);
@@ -302,7 +341,7 @@ export default function RoadTripMap({ line, start, finish, stops, nights, focus,
       if (tryPut(pillBox(p))) shownPins.add(p.id);
     }
     return { shownHotels, shownPins, folded };
-  }, [world, hotels, logoIcons, allPins, miniPins, foldedPins, badgeFor]);
+  }, [world, centre.x, centre.y, size.w, size.h, focus, hotels, logoIcons, allPins, miniPins, foldedPins, badgeFor]);
   const pins = useMemo(() => {
     const fold = new Map(layout.folded.map((p) => [p.id, p]));
     return [...allPins, ...miniPins].filter((p) => layout.shownPins.has(p.id)).map((p) => fold.get(p.id) ?? p);

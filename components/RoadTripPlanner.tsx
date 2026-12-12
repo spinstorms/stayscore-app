@@ -62,6 +62,10 @@ export default function RoadTripPlanner() {
   const { hotels, tripCollections, createTripCollection, toggleHotelInCollection } = useStayOdds();
 
   const [boxW, setBoxW] = useState(0);
+  // the stacked layout's own height and its list's, so the photo or map above can grow into what would otherwise be an
+  // empty lower half (QA 12 Dec 2026: an upright iPad showed the form and then half a screen of nothing)
+  const [boxH, setBoxH] = useState(0);
+  const [listH, setListH] = useState(0);
   const width = boxW || winW;
   const halves = isBook || posture === 'flat';
   // side by side only when there's width to spare: an iPad held upright (952 wide) squeezed the map into a 276 pt strip
@@ -425,11 +429,15 @@ export default function RoadTripPlanner() {
     </View>
   );
 
+  /** a banner of at least `base` points that also takes up any room the list below leaves empty (most of the screen) */
+  const fillTo = (base: number) => (boxH > 0 && listH > 0 ? Math.round(Math.max(base, Math.min(boxH * 0.62, boxH - listH))) : base);
+
   const hero = (tall: boolean) => (
     // a phone keeps the 170 pt banner; an upright iPad gets a deeper one (the 1600 px road photo across ~1000 pt)
-    <View style={[styles.hero, tall ? StyleSheet.absoluteFill : { height: width >= 700 ? Math.round(Math.min(340, width * 0.32)) : 170 }]}>
+    <View style={[styles.hero, tall ? StyleSheet.absoluteFill : { height: fillTo(width >= 700 ? Math.round(Math.min(340, width * 0.32)) : 170) }]}>
       <Image source={heroRoad.src} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
-      <SmoothShade stops={[[0, 0.1], [0.35, 0], [0.5, 0], [1, 0.8]]} />
+      {/* the shade rises higher behind the words, so the coral ROAD TRIP line reads on a bright sky (QA 12 Dec 2026) */}
+      <SmoothShade stops={[[0, 0.1], [0.25, 0], [0.42, 0.22], [0.7, 0.55], [1, 0.85]]} />
       <View style={styles.heroText}>
         <Text style={styles.kicker}>{t('ROAD TRIP')}</Text>
         <Text style={styles.heroTitle}>{t('Hotels for every night of the drive')}</Text>
@@ -444,7 +452,8 @@ export default function RoadTripPlanner() {
 
   const mapOrHero = (tall: boolean) =>
     start || finish ? (
-      <View style={tall ? StyleSheet.absoluteFill : { height: Math.round(Math.min(360, Math.max(240, winH * 0.36))) }}>
+      // an upright iPad gets a deeper map (the phone's 360 pt cap left a letterbox over a long list)
+      <View style={tall ? StyleSheet.absoluteFill : { height: fillTo(width >= 700 ? Math.round(Math.min(620, winH * 0.45)) : Math.round(Math.min(360, Math.max(240, winH * 0.36)))) }}>
         <RoadTripMap
           line={line}
           start={start}
@@ -516,7 +525,9 @@ export default function RoadTripPlanner() {
     const listPane = (
       <ScrollView
         ref={scrollRef}
-        style={[{ width: panelW }, th.canvas]}
+        // a ScrollView grows by default: it took most of the row and left the map a 300 pt strip of blank tiles on the
+        // open Duo and a landscape iPad (QA 12 Dec 2026), so it keeps exactly its width
+        style={[{ width: panelW, flexGrow: 0, flexShrink: 0 }, th.canvas]}
         contentContainerStyle={[styles.content, { paddingRight: 16 + insets.right, paddingBottom: insets.bottom + 32 }]}
       >
         {list}
@@ -533,11 +544,18 @@ export default function RoadTripPlanner() {
   }
 
   return (
-    <View style={[styles.screen, th.canvas]} onLayout={(e) => setBoxW(Math.round(e.nativeEvent.layout.width))}>
+    <View
+      style={[styles.screen, th.canvas]}
+      onLayout={(e) => {
+        setBoxW(Math.round(e.nativeEvent.layout.width));
+        setBoxH(Math.round(e.nativeEvent.layout.height));
+      }}
+    >
       {mapOrHero(false)}
       <ScrollView
         ref={scrollRef}
         style={styles.screen}
+        onContentSizeChange={(_w, h) => setListH((v) => (Math.abs(v - h) < 2 ? v : Math.round(h)))}
         contentContainerStyle={[styles.content, { paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingBottom: insets.bottom + 32 }]}
         keyboardShouldPersistTaps="handled"
       >
@@ -715,7 +733,7 @@ const styles = StyleSheet.create({
   foot: { fontSize: 13, lineHeight: 19 },
   hero: { overflow: 'hidden', backgroundColor: '#2A2622' },
   heroText: { position: 'absolute', left: 18, right: 18, bottom: 16 },
-  kicker: { color: '#FFB08A', fontSize: 12, fontWeight: '900', letterSpacing: 1.4 },
+  kicker: { color: '#FFB08A', fontSize: 12, fontWeight: '900', letterSpacing: 1.4, textShadowColor: 'rgba(0,0,0,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
   heroTitle: { color: '#FFFFFF', fontSize: 26, fontWeight: '900', letterSpacing: -0.5, marginTop: 2 },
   heroRoadRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6 },
   heroRoad: { color: 'rgba(255,255,255,0.92)', fontSize: 14, fontWeight: '700', flexShrink: 1 },
