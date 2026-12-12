@@ -256,6 +256,11 @@ export interface LiveStopRate {
 }
 
 const liveStopRateCache = new Map<string, LiveStopRate | null>();
+let liveRatesCapped = false;
+/** true when the last live price lookup came back empty because the service's daily allowance was used up */
+export function liveRatesBusy(): boolean {
+  return liveRatesCapped;
+}
 
 export function liveStopRateKey(
   nuiteeHotelId: string,
@@ -301,6 +306,10 @@ export async function fetchLiveStopRate(
     // (9 Dec 2026: Rate Scout showed nothing for the rest of the session after one bad answer)
     if (!res.ok) return null;
     const data = await res.json();
+    // the service's daily allowance is used up ({"status":"cap_reached","rates":{}}, QA 12 Dec: Capella Bangkok said "No
+    // live rooms returned" for 18-20 Dec): not "no rooms", and not remembered, so a later look asks again
+    liveRatesCapped = data?.status === 'cap_reached';
+    if (liveRatesCapped) return null;
     const r = data?.rates?.[nuiteeHotelId];
     if (r && typeof r.total === 'number' && Number.isFinite(r.total) && r.total > 0) {
       const nights = Math.max(1, Number(r.nights || 1));

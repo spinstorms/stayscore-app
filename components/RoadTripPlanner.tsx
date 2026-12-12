@@ -154,15 +154,25 @@ export default function RoadTripPlanner() {
   // hero photo before a route exists: a famous road (Route 66, Trollstigen...), the one in the route's country if we have it
   const heroRoad = useMemo(() => pickRoadPhoto(finish?.sub ?? start?.sub ?? null), [start, finish]);
 
-  const examples = useMemo(() => {
-    const out: [RoadPlace, RoadPlace][] = [];
-    for (const [a, b] of EXAMPLES) {
-      const pa = searchPlaces(a, hotels, 3).find((p) => p.kind === 'city');
-      const pb = searchPlaces(b, hotels, 3).find((p) => p.kind === 'city');
-      if (pa && pb) out.push([pa, pb]);
-      if (out.length >= 4) break;
-    }
-    return out;
+  // the example drives search every town of 4,000 hotels: done just after the screen is up, not before it opens (QA
+  // 12 Dec: Road trip took ~2 s to open from Trips and the demo menu, iPad too)
+  const [examples, setExamples] = useState<[RoadPlace, RoadPlace][]>([]);
+  useEffect(() => {
+    let live = true;
+    const job = setTimeout(() => {
+      const out: [RoadPlace, RoadPlace][] = [];
+      for (const [a, b] of EXAMPLES) {
+        const pa = searchPlaces(a, hotels, 3).find((p) => p.kind === 'city');
+        const pb = searchPlaces(b, hotels, 3).find((p) => p.kind === 'city');
+        if (pa && pb) out.push([pa, pb]);
+        if (out.length >= 4) break;
+      }
+      if (live) setExamples(out);
+    }, 350);
+    return () => {
+      live = false;
+      clearTimeout(job);
+    };
   }, [hotels]);
 
   const th = {

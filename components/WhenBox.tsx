@@ -26,6 +26,7 @@ import { openExternalUrl } from '../lib/api';
 import {
   DEFAULT_USD_RATES,
   fetchLiveStopRate,
+  liveRatesBusy,
   getCurrencySymbol,
   loadTripFxRates,
   TRIP_CURRENCIES,
@@ -59,7 +60,11 @@ export function WhenBox({
   brand,
   hotelId,
   city,
+  onDatesChange,
 }: {
+  /** the dates picked here and the live total when there is one, for the page's bottom bar (it still said "Pick your
+   * dates" after "Next weekend" was picked, QA 12 Dec) */
+  onDatesChange?: (v: { checkin: string; checkout: string; nights: number; total?: string } | null) => void;
   bookingUrl?: string;
   priceFrom?: string;
   when?: string;
@@ -164,6 +169,22 @@ export function WhenBox({
       alive = false;
     };
   }, [nuiteeHotelId, picked, dates.checkin, dates.checkout, dates.adults, currency]);
+
+  useEffect(() => {
+    if (!onDatesChange) return;
+    if (!picked || !isValidRange(dates)) {
+      onDatesChange(null);
+      return;
+    }
+    const nights = Math.round((Date.parse(`${dates.checkout}T12:00:00Z`) - Date.parse(`${dates.checkin}T12:00:00Z`)) / 86400000);
+    onDatesChange({
+      checkin: dates.checkin,
+      checkout: dates.checkout,
+      nights,
+      total: live.state === 'ok' && live.rate ? privateText(`${getCurrencySymbol(currency)}${Math.round(live.rate.total).toLocaleString('en-GB')}`, priceHidden) : undefined,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [picked, dates.checkin, dates.checkout, live.state, live.rate?.total, currency, priceHidden]);
 
   const label = picked ? rangeLabel(dates) : '';
   const isCustom = picked && !quick.some((q) => q.checkin === dates.checkin && q.checkout === dates.checkout);
@@ -310,7 +331,7 @@ export function WhenBox({
               {alertBtn}
             </>
           ) : live.state === 'none' ? (
-            <Text style={[styles.liveMuted, dk?.greenMuted]}>{t('No live rooms returned for these dates. Try other dates or check prices below.')}</Text>
+            <Text style={[styles.liveMuted, dk?.greenMuted]}>{liveRatesBusy() ? t('Live prices are busy right now. Try again later or check prices below.') : t('No live rooms returned for these dates. Try other dates or check prices below.')}</Text>
           ) : null}
         </View>
       ) : null}

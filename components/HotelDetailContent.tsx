@@ -44,6 +44,7 @@ import { LookAroundCard } from './LookAroundCard';
 import { dkBg, dkBorder, dkFg, darkStylesFor } from '../lib/darkStyles';
 import { BarRow, Group, GuestRatings, ScoreTiles, LinkRow, TakeawayRow, TextRow, type GuestSite, type SectionColors } from './HotelSections';
 import { t } from '../lib/i18n';
+import { shortDate } from '../lib/dates';
 import { RankListModal, rankListFor } from './RankListModal';
 import { PhotoViewerModal } from './PhotoViewerModal';
 import { getTripadvisor } from '../lib/tripadvisor';
@@ -352,6 +353,8 @@ export function HotelDetailContent({
   const railR = !isSidePane ? insets.right : 0;
   const duoSpread = !isSidePane && !tabletopSplit && winW - railL - railR >= 740;
   const tabsTop = () => (duoSpread ? bodyY + detailsY : sheetY + detailsY);
+  // dates picked in the Prices section (WhenBox), shown in the bottom bar
+  const [barDates, setBarDates] = useState<{ checkin: string; checkout: string; nights: number; total?: string } | null>(null);
   const openPricesTab = () => {
     lightImpact();
     setTab('prices');
@@ -699,6 +702,10 @@ export function HotelDetailContent({
         isSidePane && styles.contentSidePane,
       ]}
       showsVerticalScrollIndicator={false}
+      // with the "Ask about this hotel" keyboard up, the first tap on Map, a tile or a chip only closed the keyboard
+      // (QA 12 Dec: Map took 2-3 taps); now it does its job and the keyboard goes too
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
     >
       <PhotoViewerModal photos={allPhotos} start={photoAt} name={hotel.name} onClose={() => setPhotoAt(null)} />
 
@@ -1481,6 +1488,7 @@ export function HotelDetailContent({
             brand={hotel.brand}
             hotelId={hotel.id}
             city={[hotel.location, hotel.country].filter(Boolean).join(', ')}
+            onDatesChange={setBarDates}
           />
         </View>
       </View>
@@ -1504,11 +1512,16 @@ export function HotelDetailContent({
     >
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={[styles.stickyPriceLabel, { color: sc.muted }]}>
-          {hotel.priceRange ? t('Typical nightly rate') : t('Live partner rates')}
+          {barDates ? t('Your dates') : hotel.priceRange ? t('Typical nightly rate') : t('Live partner rates')}
         </Text>
         {/* a long range on a narrow screen ("From £400–£700/night") shrinks a little, then wraps, rather than cut */}
         <Text style={[styles.stickyPriceVal, { color: sc.ink }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8}>
-          {hotel.priceRange ? `From ${hotel.priceRange}` : t('Pick your dates')}
+          {barDates
+            ? // the dates picked under Prices ("Next weekend"), and the live total once it's in
+              [t('{0} to {1}', { 0: shortDate(barDates.checkin), 1: shortDate(barDates.checkout) }), barDates.total || t('{0} nights', { 0: barDates.nights })].join(' · ')
+            : hotel.priceRange
+              ? `From ${hotel.priceRange}`
+              : t('Pick your dates')}
         </Text>
       </View>
       <Pressable
