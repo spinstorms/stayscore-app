@@ -558,3 +558,4 @@ Trips map: flight labels stay fully on screen (slid along their route, or left o
 2026-12-12 Hotel page: the bottom bar shows the dates picked under Prices (and the live total once it's in); Map and other buttons work on the first tap with the keyboard up; "Live prices are busy" instead of "No live rooms" when the price service's daily allowance is used up; Road trip opens at once
 2026-12-12 Tent never blank: with no flight under way and away from a trip hotel, the tent shows the next flight's board with Around the next hotel, taxi card and bedside clock
 12 Dec: iPad landscape Trips: side panel leaves a strip for Apple Maps and Legal at full height; Ask about this hotel plain answers tidy dashes
+2026-12-12T14:30:57Z Home: open Duo top rows use the full width like the rows below (rail clearance moved to the page padding)

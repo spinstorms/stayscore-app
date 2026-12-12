@@ -267,6 +267,10 @@ export function TripHome() {
   const insets = { ...safe, left: rail.left, right: rail.right };
   // next to the Android rail the content starts 16dp from the pill (Material 3), not 26 (Oliver, Pixel Fold 9 Dec)
   const leftPad = rail.left > safe.left ? 10 : horizontalPadding;
+  // The open Duo's tab rail floats over the right edge. Turned one way the Duo gives no right inset for it, so the
+  // whole page (every row, not only the top ones) keeps clear of it; the other way its own inset already clears it.
+  // One value for the whole page, so every row ends at the same right edge (Oliver 12 Dec).
+  const duoRailPad = process.env.EXPO_OS === 'ios' && duoOpen && safe.right < 40 ? 72 : 0;
   const sideInset = Math.max(insets.left, insets.right);
   const [viewH, setViewH] = useState(height);
   const heroHeight = Math.max(460, viewH);
@@ -691,7 +695,7 @@ export function TripHome() {
           // so adding insets.top again left a ~110pt gap above the wordmark on iPhone (and ~55pt on iPad).
           paddingTop: process.env.EXPO_OS === 'ios' ? (width >= 580 ? 24 : 10) : insets.top + 10,
           paddingLeft: insets.left + leftPad,
-          paddingRight: insets.right + horizontalPadding,
+          paddingRight: insets.right + horizontalPadding + duoRailPad,
           paddingBottom: 6,
           flexDirection: 'row',
           alignItems: 'center',
@@ -771,7 +775,7 @@ export function TripHome() {
       </View>
 
       <View style={[styles.bodyWrap, { backgroundColor: colors.sand }]} onLayout={(e) => { layoutY.current.wrap = e.nativeEvent.layout.y; }}>
-      <View style={[styles.body, { maxWidth: bigTablet ? 1700 : 1200, paddingLeft: insets.left + leftPad, paddingRight: insets.right + horizontalPadding, paddingTop: 10 }]} onLayout={(e) => { layoutY.current.body = e.nativeEvent.layout.y; }}>
+      <View style={[styles.body, { maxWidth: bigTablet ? 1700 : 1200, paddingLeft: insets.left + leftPad, paddingRight: insets.right + horizontalPadding + duoRailPad, paddingTop: 10 }]} onLayout={(e) => { layoutY.current.body = e.nativeEvent.layout.y; }}>
 
         {/* 1. Smart "Where to go" Search Pill (iPad: in the header row instead, Dec 2026) */}
         {headerSearch ? null : searchPill}

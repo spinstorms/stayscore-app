@@ -6,7 +6,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Image as ExpoImage } from './SafeImage';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../lib/TText';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { demoFlightState, isDemoLeg, onDemoLiveChange, readTripMeta, type DemoFlightState } from '../lib/demoTrip';
@@ -1038,14 +1037,11 @@ export function DuoHomeTop({ hotels, detailedHotels, trips, topPicks, onOpenHote
   const firstTrip = useTripList(hotels, trips)[0];
   const bookFlight = useNextFlight(trips);
   const bookTrip = bookFlight ? trips.find((tr) => tr.id === bookFlight.tripId) : undefined;
-  const safeRight = useSafeAreaInsets().right;
   if (mode === 'book') {
     // the map and Score of the Day sit side by side at exactly the same height (Oliver: always the same size)
     const mapH = Math.max(280, Math.round(screenH * 0.4));
-    // the open Duo's tab rail floats over the right edge without a safe-area inset of its own: the right page stops
-    // short of it, or Near you's Map button and the last square sat under it (final check 12 Dec, z-duo-04)
-    // (turned round, the Duo reports a right inset of its own that still falls short of the rail)
-    const railPad = Platform.OS === 'ios' ? (safeRight < 40 ? 72 : 44) : 0;
+    // Rail clearance now lives in TripHome's body padding (duoRailPad), so these rows end at the same right edge as
+    // every row below them (Oliver 12 Dec: the top two rows stopped short of the full width, the rows below didn't).
     return (
       // both halves end level: the flight card grows on the left page, our newest films fill the right page
       <View style={{ flexDirection: 'row', gap: Math.max(16, gap), marginTop: 14, marginBottom: 18, alignItems: 'stretch' }}>
@@ -1062,7 +1058,7 @@ export function DuoHomeTop({ hotels, detailedHotels, trips, topPicks, onOpenHote
             <NextFlightCard hotels={hotels} trips={trips} onOpen={onOpenTrips} fill />
           )}
         </View>
-        <View style={{ flex: 1, paddingRight: railPad }}>
+        <View style={{ flex: 1 }}>
           <View style={{ flexDirection: 'row' }}>
             <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={mapH} />
           </View>
