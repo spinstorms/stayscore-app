@@ -12,7 +12,7 @@ import { openExternalUrl } from '../lib/api';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
-import { userCurrency } from '../lib/deviceCurrency';
+import { useUserCurrency } from '../lib/deviceCurrency';
 import { cleanPerks, perksIdFor } from '../lib/perksRates';
 import { rateScout, scoutWindows, type ScoutWindow } from '../lib/onDeviceAI';
 import { dkTone } from '../lib/appearance';
@@ -68,12 +68,13 @@ export function useHomeScout(hotels: Hotel[], trips: TripCollection[], recentIds
 
   const [res, setRes] = useState<{ state: 'idle' | 'loading' | 'ok' | 'none'; results?: ScoutWindow[] }>({ state: 'idle' });
 
+  // the trip's currency (the one picked in Trips), else the phone's region; a new pick asks again
+  const cur = useUserCurrency();
   useEffect(() => {
     if (!pick || !active) return;
     let alive = true;
     const day = new Date().toISOString().slice(0, 10);
     (async () => {
-      const cur = await userCurrency();
       try {
         const raw = await AsyncStorage.getItem(KEY);
         const saved = raw ? JSON.parse(raw) : null;
@@ -92,7 +93,7 @@ export function useHomeScout(hotels: Hotel[], trips: TripCollection[], recentIds
     return () => {
       alive = false;
     };
-  }, [pick, active]);
+  }, [pick, active, cur]);
 
   return { pick, res };
 }

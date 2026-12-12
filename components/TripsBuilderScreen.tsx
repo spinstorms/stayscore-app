@@ -99,6 +99,7 @@ import { dkTone } from '../lib/appearance';
 import { privateRef, privateText, usePrivacyFold } from '../lib/privacyFold';
 import { Private } from './Private';
 import { TripBookView } from './TripBookView';
+import { regionCurrency, setUserCurrency } from '../lib/deviceCurrency';
 import { journalWanted, setJournalChoice, useJournalChoice } from '../lib/journalMode';
 
 const TRIP_META_STORAGE_KEY = 'stayodds_trip_plan_meta_v2';
@@ -193,7 +194,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   );
   const [metaMap, setMetaMap] = useState<AllMetaMap>({});
   const [syncOpen, setSyncOpen] = useState(false);
-  const [currency, setCurrency] = useState<TripCurrencyCode>('GBP');
+  // nothing chosen yet: the phone's region, the same as Rate Scout and prices elsewhere (was always GBP; 12 Dec)
+  const [currency, setCurrency] = useState<TripCurrencyCode>(() => regionCurrency());
   const [fxRates, setFxRates] = useState<Record<TripCurrencyCode, number>>(DEFAULT_USD_RATES);
   const [fxReady, setFxReady] = useState(false);
 
@@ -205,7 +207,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const selectCurrency = (next: TripCurrencyCode) => {
     lightImpact();
     setCurrency(next);
-    AsyncStorage.setItem(TRIP_CURRENCY_STORAGE_KEY, next).catch(() => {});
+    setUserCurrency(next);
   };
 
   // Create trip modal
