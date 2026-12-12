@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -12,6 +13,9 @@ import type { Hotel } from '../lib/types';
 import { useThemeColors } from '../lib/theme';
 
 /** stayodds.com/collections/ in the app: overwater villas, safari lodges, ski hotels... best StayOdds score first. */
+/** lists the website ranks by what guests say (scripts/build_top_lists.py), not by the StayOdds score */
+const GUEST_RANKED = new Set(['top-10', 'guest-favourites']);
+
 export default function CollectionsScreen() {
   const router = useRouter();
   // follows Light/Dark like every other screen (Oliver 6 Dec: a light page between dark bars in Dark Mode)
@@ -35,20 +39,29 @@ export default function CollectionsScreen() {
   const [active, setActive] = useState<string>(params.c || collections[0]?.slug || 'overwater-villas');
   const def = collections.find((c) => c.slug === active) ?? collections[0];
   const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h])), [hotels]);
-  const rows = useMemo(() => (def?.ids ?? []).map((id) => byId.get(id)).filter(Boolean) as Hotel[], [def, byId]);
+  // Top 10 and Guest favourites are ranked by what guests say, but showed the StayOdds %, so #1 read 98% next to #2 at
+  // 99% (QA 12 Dec 2026): those lists show the guest score and are ordered by it (the site's order breaks ties)
+  const guestRanked = GUEST_RANKED.has(def?.slug ?? '');
+  const rows = useMemo(() => {
+    const list = (def?.ids ?? []).map((id) => byId.get(id)).filter(Boolean) as Hotel[];
+    if (!guestRanked) return list;
+    const g = new Map(list.map((h) => [h.id, computeStayOdds(h).guest100 ?? -1] as const));
+    return list.map((h, i) => ({ h, i })).sort((a, b) => g.get(b.h.id)! - g.get(a.h.id)! || a.i - b.i).map((x) => x.h);
+  }, [def, byId, guestRanked]);
   const cols = width >= 1100 ? 3 : width >= 700 ? 2 : 1;
   const gap = 14;
   const cardW = Math.floor((Math.min(width, 1400) - 32 - gap * (cols - 1)) / cols);
 
   const renderItem = ({ item, index }: { item: Hotel; index: number }) => {
-    const pct = computeStayOdds(item).greatStayOdds;
+    const so = computeStayOdds(item);
+    const pct = guestRanked ? so.guest100 : so.greatStayOdds;
     const src = collectionPhoto(item.id, item.thumbnail);
     return (
       <Pressable
         style={[styles.card, { width: cardW, height: Math.round(cardW * (cols === 1 ? 0.7 : 0.75)) }]}
         onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: item.id } })}
         accessibilityRole="button"
-        accessibilityLabel={`${index + 1}. ${item.name}, ${pct ?? ''}% StayOdds`}
+        accessibilityLabel={`${index + 1}. ${item.name}, ${pct ?? ''}% ${guestRanked ? 'guest score' : 'StayOdds'}`}
       >
         {src ? <Image source={src} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
         <BottomShade />
@@ -56,7 +69,8 @@ export default function CollectionsScreen() {
           <Text style={styles.rankText}>{index + 1}</Text>
         </View>
         {pct != null ? (
-          <View style={styles.pct}>
+          <View style={[styles.pct, guestRanked && styles.pctGuest]}>
+            {guestRanked ? <Ionicons name="people" size={15} color="#FFFFFF" /> : null}
             <Text style={styles.pctText}>{pct}%</Text>
           </View>
         ) : null}
@@ -110,8 +124,9 @@ export default function CollectionsScreen() {
       ListHeaderComponent={header}
       ListFooterComponent={
         <Text style={[styles.foot, th.foot]}>
-          Ranked by StayOdds score: verified guests, published critics and our own filmed stays. A hotel is listed when its own
-          description or location places it in this collection.
+          {guestRanked
+            ? 'Ranked by guest score: verified reviews on Google, Tripadvisor, Booking.com and Expedia. The number on each photo is that guest score.'
+            : 'Ranked by StayOdds score: verified guests, published critics and our own filmed stays. A hotel is listed when its own description or location places it in this collection.'}
         </Text>
       }
       initialNumToRender={8}
@@ -149,6 +164,7 @@ const styles = StyleSheet.create({
   rank: { position: 'absolute', top: 12, left: 12, minWidth: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   rankText: { fontSize: 14, fontWeight: '900', color: '#1B1A17' },
   pct: { position: 'absolute', top: 12, right: 12, backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 5 },
+  pctGuest: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   pctText: { color: '#FFFFFF', fontWeight: '900', fontSize: 16 },
   cardBottom: { position: 'absolute', left: 14, right: 14, bottom: 14 },
   name: { color: '#FFFFFF', fontSize: 20, fontWeight: '900', letterSpacing: -0.3 },
