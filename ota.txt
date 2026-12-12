@@ -551,3 +551,4 @@ Trips map: flight labels stay fully on screen (slid along their route, or left o
 2026-12-12 Trips on a phone on its side: plates no longer run off the right edge, side panel stays under the pills with room for Apple's Maps mark and Legal; demo jet-lag line counts on the trip's own date (6h in July)
 2026-12-12 Duo book Home: Near you Map button stays clear of the side rail after the phone is turned round too
 2026-12-12 Trips: the ✕ on a stop now offers Undo, like the swipe
+2026-12-12 Tent hint shows what the hinge reports (angle, status, screen size, posture) to diagnose the Duo tent

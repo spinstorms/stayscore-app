@@ -518,7 +518,13 @@ export default function TentFlightView() {
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 120, alignItems: 'center', zIndex: 60 }}>
         <View style={{ backgroundColor: 'rgba(12,10,8,0.92)', borderRadius: 999, paddingHorizontal: 20, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Ionicons name="triangle-outline" size={18} color="#FFB066" />
-          <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>Stand your phone up as a tent to open this</Text>
+          <View>
+            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>Stand your phone up as a tent to open this</Text>
+            {/* what the hinge reports, so a tent that isn't recognised can be read off the screen (Oliver's Duo, 12 Dec) */}
+            <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12, marginTop: 2 }}>
+              {`Hinge ${hg ? `${Math.round(hg.angle)}° ${hg.status}` : 'none'} · ${Math.round(win0.width)}×${Math.round(win0.height)} · ${fold.posture ?? ''}`}
+            </Text>
+          </View>
         </View>
       </View>
     );
