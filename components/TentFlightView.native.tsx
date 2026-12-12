@@ -40,7 +40,7 @@ import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
 import { osmAround, weatherAround, type AroundWeather, type OsmPlace } from '../lib/aroundExtras';
 import { hasLeftAirport } from '../lib/nearby';
 import { terminalPoint } from '../lib/airportTerminals';
-import { appleCameraForView, cameraForView } from './map/types';
+import { appleCameraForView, cameraForView, mx, my } from './map/types';
 import { useMapSafeArea } from './map/useMapSafeArea';
 import { useClearMapInset } from './map/useClearMapInset';
 import { setHeldMapInset } from '../lib/widgetSync';
@@ -109,6 +109,8 @@ const ACT_W = 84;
 const ACT_H = 62;
 const ACT_ICON = 54;
 const ACT_GAP = 8;
+/** how far the Around board's fade rises above its solid black band */
+const FADE_RISE = 100;
 
 /** After landing: zoom to the arrival terminal with indoor levels (Google) and 3D buildings (Apple), and back. */
 function AirportMapPill({ on, terminal, onPress }: { on: boolean; terminal: string | null; onPress: () => void }) {
@@ -1335,7 +1337,9 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
   useClearMapInset(Boolean(data));
   // Apple's Maps logo and Legal must stay visible: keep them just above the black band (final test 12 Dec, iPhone:
   // hidden under the panel). Declared after the hold above, so it runs once the inset is held.
-  const legalInset = bandH ? Math.round(bandH) : 0;
+  // bandH is the solid black part; its fade rises FADE_RISE above it. Apple's logo and Legal go above the whole fade, on
+  // the clear map (Oliver's Duo 12 Dec: "Maps" and Legal sat in the fade, half hidden by the taxi button)
+  const legalInset = bandH ? Math.round(bandH + FADE_RISE) : 0;
   useEffect(() => {
     if (data && legalInset) setHeldMapInset(legalInset);
   }, [data, legalInset]);
@@ -1423,14 +1427,35 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
   ];
   // the room between the controls column and the top of the black band (bandH is the band below its fade)
   const actionsTop = insets.top + 10 + ctlH + 12;
-  const actionsRoom = Math.max(0, Hm - bandH - 12 - actionsTop);
+  // ...and the column ends above the fade AND above Apple's logo + Legal (about 30 pt over the inset), never on them
+  const actionsRoom = Math.max(0, Hm - legalInset - 34 - actionsTop);
   const need = (h: number) => actions.length * h + (actions.length - 1) * ACT_GAP;
   const actionsMode: 'labelled' | 'icons' | 'scroll' = need(ACT_H) <= actionsRoom ? 'labelled' : need(ACT_ICON) <= actionsRoom ? 'icons' : 'scroll';
   const aroundBox = { minLat: Math.min(...pts.map((p) => p.lat)), maxLat: Math.max(...pts.map((p) => p.lat)), minLng: Math.min(...pts.map((p) => p.lng)), maxLng: Math.max(...pts.map((p) => p.lng)) };
-  const aroundCover = { top: insets.top + 60, left: insets.left + (actionsMode === 'labelled' ? ACT_W + 22 : 74), right: insets.right + 20, bottom: Math.min(Hm * 0.6, (bandH || Hm * 0.35) + 10) };
+  const aroundCover = { top: insets.top + 60, left: insets.left + (actionsMode === 'labelled' ? ACT_W + 22 : 74), right: insets.right + 20, bottom: Math.min(Hm * 0.7, (bandH ? bandH + FADE_RISE : Hm * 0.35) + 34) };
   // Apple's map fits inside its safe area (the Duo's clock column), Google's uses the whole view
   const camSafe = safe && legalInset ? { ...safe, bottom: Math.max(safe.bottom, legalInset) } : safe;
   const cam = IOS ? appleCameraForView(aroundBox, W, Hm, aroundCover, 15.5, camSafe) : cameraForView(aroundBox, W, Hm, aroundCover, 15.5);
+  // close places drew their numbered pins on top of each other ("2", "3", "5" in one clipped stack on Oliver's Duo,
+  // 12 Dec): at the camera's scale, places under ~34 pt apart share one pin numbered "2–3" (or "2, 5")
+  const pinGroups = (() => {
+    const camSafeB = camSafe ?? { top: 0, right: 0, bottom: 0, left: 0 };
+    const tz = cameraForView(aroundBox, Math.max(120, W - camSafeB.left - camSafeB.right), Math.max(120, Hm - camSafeB.top - camSafeB.bottom), aroundCover, 15.5).zoom;
+    const world = 256 * Math.pow(2, tz);
+    const groups: { ids: number[]; x: number; y: number; lat: number; lng: number }[] = [];
+    list.forEach((p, i) => {
+      const x = mx(p.lng) * world;
+      const y = my(p.lat) * world;
+      const g = groups.find((q) => Math.hypot(q.x - x, q.y - y) < 34);
+      if (g) g.ids.push(i);
+      else groups.push({ ids: [i], x, y, lat: p.lat, lng: p.lng });
+    });
+    return groups.map((g) => {
+      const n = g.ids.map((i) => i + 1);
+      const run = n.every((v, k) => k === 0 || v === n[k - 1] + 1);
+      return { ...g, label: n.length === 1 ? String(n[0]) : run ? `${n[0]}–${n[n.length - 1]}` : n.join(', '), first: list[g.ids[0]] };
+    });
+  })();
   const fromHotelKm = distKm(here, { lat: stay.lat, lng: stay.lng });
   const wide = win.width > win.height;
   // (also when the place name is long: "Around you in Chao P…" on the Duo in tent mode, final QA 12 Dec; the title is
@@ -1463,8 +1488,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
             colorScheme={'DARK' as never}
             markers={[]}
             annotations={[
-              ...list.map((p, i) => ({ id: `around:${p.id}`, coordinates: { latitude: p.lat, longitude: p.lng }, text: String(i + 1), backgroundColor: CORAL, textColor: '#FFFFFF' })),
-              ...(logo ? [{ id: `logo:${stay.id}`, coordinates: { latitude: stay.lat, longitude: stay.lng }, text: '', icon: logo.ref, anchor: logo.anchor }] : []),
+              ...pinGroups.map((g) => ({ id: `around:${g.first.id}`, coordinates: { latitude: g.lat, longitude: g.lng }, text: g.label, backgroundColor: CORAL, textColor: '#FFFFFF' })),
             ] as never}
             // not read by the map: a new value redraws it so it picks up the Legal inset above the bottom panel
             properties={{ ...(appleProps(sat) as object), stayoddsLegalInset: legalInset } as never}
@@ -1479,7 +1503,6 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
             properties={googleProps(sat)}
             markers={[
               ...list.filter((p) => pills[`around:${p.id}`]).map((p) => ({ id: `around:${p.id}`, coordinates: { latitude: p.lat, longitude: p.lng }, icon: pills[`around:${p.id}`].ref, anchor: { x: 0.5, y: 0.5 }, title: p.name })),
-              ...(logo ? [{ id: `logo:${stay.id}`, coordinates: { latitude: stay.lat, longitude: stay.lng }, icon: logo.ref, anchor: logo.anchor }] : []),
             ] as never}
             uiSettings={{ compassEnabled: false, myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false } as never}
           />
@@ -1489,8 +1512,13 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
           on the right, a black fade band at the bottom with the hotel line and small place cards */}
       <View style={{ position: 'absolute', top: insets.top + 10, left: 0, right: 0, alignItems: 'center' }} pointerEvents="box-none">
         <Pressable onPress={() => openHotelPage(stay.id, onAside)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(245,240,232,0.92)', borderRadius: 999, paddingLeft: 5, paddingRight: 12, paddingVertical: 5 }}>
-          <ExpoImage source={resolveHotelPhotoSource(stay.id, stay.thumbnail)} style={{ width: 26, height: 26, borderRadius: 13 }} contentFit="cover" cachePolicy="memory-disk" />
-          <Text style={{ color: '#1B1A17', fontSize: 15, fontWeight: '900' }} numberOfLines={1}>{stay.name}</Text>
+          {/* the hotel once: its logo, name and score in this one plate (the map's logo pin under it repeated it, Oliver 12 Dec) */}
+          {stay.brand ? (
+            <BrandPlate brand={stay.brand} hotelId={stay.id} height={18} maxWidth={90} bare style={{ marginLeft: 7 }} />
+          ) : (
+            <ExpoImage source={resolveHotelPhotoSource(stay.id, stay.thumbnail)} style={{ width: 26, height: 26, borderRadius: 13 }} contentFit="cover" cachePolicy="memory-disk" />
+          )}
+          <Text style={{ color: '#1B1A17', fontSize: 15, fontWeight: '900', flexShrink: 1 }} numberOfLines={1}>{stay.name}</Text>
           <Text style={{ color: '#C2410C', fontSize: 15, fontWeight: '900' }}>{`${computeStayOdds(stay).greatStayOdds}%`}</Text>
         </Pressable>
       </View>
