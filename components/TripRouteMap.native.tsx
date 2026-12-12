@@ -1408,7 +1408,9 @@ export function TripRouteMap({
             style={[
               styles.tourCard,
               fullBleed
-                ? { bottom: bottomInset + 44, left: flyLeft, right: 14 + rightInset }
+                ? // above Apple's Maps logo and Legal link, which stand on the shared inset over the safe area (final QA
+                  // 12 Dec, iPhone: the stop card covered them during the flyover)
+                  { bottom: Math.max(bottomInset + 44, IOS && mkSafe ? mkSafe.bottom + currentMapBottomInset() + 32 : 0), left: flyLeft, right: 14 + rightInset }
                 : { bottom: 12, left: 12, right: 12 },
             ]}
           >

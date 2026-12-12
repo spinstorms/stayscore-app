@@ -514,3 +514,4 @@ Trips map: flight labels stay fully on screen (slid along their route, or left o
 2026-12-12 Hotel page: guest rating tiles show the full source name (Verified booking guests); a long critic score sits under the name so the review keeps its width; the compare button says it compares the top 2 rivals (or the one rival by name), which is what it opens.
 2026-12-12 Trips: the total says 'est. · 3 of 5 live' until every stop has a live price and holds still while prices come in; ferry and leg distances in the phone's units; the import button is white on the dark Trips map (agent 138)
 2026-12-12 Explore: the round Filters button has a white icon in Dark (it was dark on grey glass) and turns orange while a filter is on.
+2026-12-12 Fly My Trip: the stop card sits above Apple's Maps logo and Legal link (agent 138)
