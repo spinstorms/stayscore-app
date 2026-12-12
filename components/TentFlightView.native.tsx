@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { getJournalChoice, setJournalChoice, useJournalChoice } from '../lib/journalMode';
 import { t } from '../lib/i18n';
-import { MapRail, railLayout, type RailButton } from './MapRail';
+import { MapRail, railLayout, railWidth, type RailButton } from './MapRail';
 import { BoardsJournalSwitch, SWITCH_H, SWITCH_W, useFoldedNow, useHingeFolded, useTravelBoardsOpen } from './BoardsJournalSwitch';
 import { airlineCode } from '../lib/aircraft';
 import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
@@ -1100,7 +1100,9 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
 
   const wide = win.width > win.height;
   // folded Duo / phone on its side: about 460 pt tall, so the board stays compact and the map shows (Oliver 11 Dec)
-  const short = win.height < 560;
+  // tent and any sideways screen under ~1000 pt tall: the band is compact so the map keeps well over half (Oliver's Duo
+  // 12 Dec: "it's too much in the bottom part and you can't see the map")
+  const short = win.height < 560 || (wide && win.height < 1000);
   const sameClock = lt.diffLabel === 'same time';
   // the demo keeps its own clock (final test 12 Dec: "Bangkok 11:49" beside "1h 30m to Bangkok, lands 15:00"): the
   // demo's now, on TG917's real July dates, shown in each zone, so the tiles agree with the countdown
@@ -1113,10 +1115,22 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const destNow = zoneNow(toZone);
   const H = win.height;
   // compact like Flighty (Oliver 11 Dec: "not take up lots of space"): the map gets about two thirds
-  const codeSize = short ? 30 : 40;
-  const timeSize = short ? 18 : 22;
-  const heroSize = short ? 34 : 46;
-  const factSize = short ? 20 : 26;
+  const codeSize = short ? 26 : 40;
+  const timeSize = short ? 15 : 22;
+  const heroSize = short ? 30 : 46;
+  const factSize = short ? 17 : 26;
+  const fadeH = short ? 70 : 110;
+  // the shared rail (components/MapRail): its buttons, and how much of the top left it takes, so the pills sit beside it
+  const flightRail: RailButton[] = [
+    { k: 'sat', icon: sat ? 'map' : 'globe', label: sat ? 'Show the standard map' : 'Show the satellite map', onPress: toggleSat },
+    { k: 'follow', icon: follow ? 'contract' : 'locate', label: follow ? 'Show the whole route' : 'Follow the plane', onPress: () => setFollow((f) => !f) },
+    { k: 'in', icon: 'add', size: 24, label: 'Zoom in', optional: true, onPress: () => setZoomBias((z) => Math.min(8, z + 1)) },
+    { k: 'out', icon: 'remove', size: 24, label: 'Zoom out', optional: true, onPress: () => setZoomBias((z) => Math.max(-6, z - 1)) },
+    { k: 'close', icon: 'close', label: 'Close the flight board', onPress: onHide },
+  ];
+  const railTop = insets.top + 10 + swOff;
+  const railBottom = win.height - (stripH || win.height * 0.3) - fadeH - 40;
+  const railRight = insets.left + 10 + railWidth(flightRail, railTop, railBottom) + 10;
   const sidePad = Math.max(18, insets.left + 14);
   const driveMin = stay && to ? Math.max(5, Math.round(((distKm({ lat: to.lat, lng: to.lng }, { lat: stay.lat, lng: stay.lng }) * 1.25) / 60) * 12) * 5) : null;
   type Fact = { k: string; v: string; dim?: boolean; hl?: boolean; hotel?: Hotel; onPress?: () => void };
@@ -1218,7 +1232,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
       {/* Flighty layout (Oliver 11 Dec): the map fills the screen, controls in one glass column on the right, the flight
           as a little pill at the top, and a full-width dark band at the bottom with the profile curve edge to edge */}
       {/* beside the switch on a wide screen; on a narrow one (an iPhone upright) the row under it, right of the rail */}
-      <View style={{ position: 'absolute', top: insets.top + 10 + (ownRow ? SWITCH_H + 8 : 0), left: ownRow ? insets.left + 72 : foldedNow ? insets.left + 20 + SWITCH_W : 0, right: foldedNow ? insets.right + 10 : 0, alignItems: 'center' }} pointerEvents="box-none">
+      <View style={{ position: 'absolute', top: insets.top + 10 + (ownRow ? SWITCH_H + 8 : 0), left: foldedNow && !ownRow ? Math.max(insets.left + 20 + SWITCH_W, railRight) : railRight, right: insets.right + 10, alignItems: 'center' }} pointerEvents="box-none">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(245,240,232,0.92)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
           {airline ? <Image source={airline.src} style={{ height: 16, width: Math.min(16 * airline.ratio, 100) }} resizeMode="contain" /> : <Ionicons name="airplane" size={15} color={CORAL} />}
           <Text style={{ color: '#1B1A17', fontSize: 15, fontWeight: '900' }}>{code}</Text>
@@ -1244,7 +1258,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
           </View>
         ) : null}
         {stage === 'landed' ? (
-          <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 8 }}>
             {stay ? (
               <Pressable onPress={() => { lightImpact(); setTaxi(true); }} accessibilityRole="button" accessibilityLabel={`Show the taxi driver ${stay.name}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: CORAL, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 }}>
                 <Ionicons name="car" size={16} color="#FFFFFF" />
@@ -1262,18 +1276,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
         </View>
       ) : null}
       {/* the shared rail rule (components/MapRail): ends above the fade over the band, + and - go first when short */}
-      <MapRail
-        top={insets.top + 10 + swOff}
-        left={insets.left + 10}
-        bottom={win.height - (stripH || win.height * 0.3) - 110 - 40}
-        buttons={[
-          { k: 'sat', icon: sat ? 'map' : 'globe', label: sat ? 'Show the standard map' : 'Show the satellite map', onPress: toggleSat },
-          { k: 'follow', icon: follow ? 'contract' : 'locate', label: follow ? 'Show the whole route' : 'Follow the plane', onPress: () => setFollow((f) => !f) },
-          { k: 'in', icon: 'add', size: 24, label: 'Zoom in', optional: true, onPress: () => setZoomBias((z) => Math.min(8, z + 1)) },
-          { k: 'out', icon: 'remove', size: 24, label: 'Zoom out', optional: true, onPress: () => setZoomBias((z) => Math.max(-6, z - 1)) },
-          { k: 'close', icon: 'close', label: 'Close the flight board', onPress: onHide },
-        ]}
-      />
+      <MapRail top={railTop} left={insets.left + 10} bottom={railBottom} buttons={flightRail} />
 
       {/* the band, as Flighty: a fade from the map into black, the curve edge to edge, the airport codes inside its ends
           with their times just under, the time left in the middle, and three facts along the bottom */}
@@ -1281,8 +1284,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
           right at the bottom"): codes, times and the time left on one row, a slim flight line under them, the facts
           last. A smooth fade above it into solid black, so nothing on the map shows behind the text. */}
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 4, paddingBottom: insets.bottom + (short ? 8 : 14) }} pointerEvents="box-none" onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setStripH((v) => (Math.abs(v - h) < 4 ? v : h)); }}>
-        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -110 }}>
-          <Fade height={114} />
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -fadeH }}>
+          <Fade height={fadeH + 4} />
         </View>
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 4, bottom: 0, backgroundColor: 'rgb(5,5,6)' }} />
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: sidePad }} pointerEvents="none">
@@ -1304,8 +1307,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
             <Text style={{ fontSize: timeSize, fontWeight: '700', fontVariant: ['tabular-nums'], color: CORAL_SOFT }}>{arrClock || '--:--'}</Text>
           </View>
         </View>
-        <View style={{ marginHorizontal: sidePad, marginTop: short ? 6 : 10, marginBottom: short ? 8 : 14 }} pointerEvents="none">
-          <ProfileCurve progress={progress} stage={stage} h={short ? 26 : 34} color={flightColor} />
+        <View style={{ marginHorizontal: sidePad, marginTop: short ? 4 : 10, marginBottom: short ? 6 : 14 }} pointerEvents="none">
+          <ProfileCurve progress={progress} stage={stage} h={short ? 18 : 34} color={flightColor} />
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'center', paddingHorizontal: sidePad }}>
           {facts.map((x, i) => (
@@ -1326,15 +1329,15 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
                 {x.hl ? <Ionicons name="briefcase" size={factSize * 0.75} color={CORAL_SOFT} /> : null}
                 <Text style={{ color: x.hl || x.hotel ? CORAL_SOFT : x.dim ? SUB : '#FFFFFF', fontSize: x.hl ? factSize * 1.15 : factSize, fontWeight: '700', fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{x.v}</Text>
               </View>
-              <Text style={{ color: '#FFFFFF', fontSize: factSize * 0.55, fontWeight: '500', textAlign: 'center', lineHeight: factSize * 0.68 }} numberOfLines={2}>{x.k}</Text>
+              <Text style={{ color: '#FFFFFF', fontSize: Math.max(11, factSize * 0.6), fontWeight: '500', textAlign: 'center', lineHeight: Math.max(13, factSize * 0.7) }} numberOfLines={short ? 1 : 2}>{x.k}</Text>
             </Pressable>
           ))}
         </View>
         {jetLine ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: short ? 6 : 10, paddingHorizontal: sidePad }} pointerEvents="none">
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: short ? 5 : 10, paddingHorizontal: sidePad }} pointerEvents="none">
             {/* two lines at a readable size rather than one line shrunk to nothing (Oliver 11 Dec, iPhone 17 Pro Max) */}
             <Ionicons name="moon" size={Math.max(15, factSize * 0.55)} color={SUB} />
-            <Text style={{ color: SUB, fontSize: Math.max(14, factSize * 0.55), lineHeight: Math.max(14, factSize * 0.55) * 1.3, fontWeight: '600', flexShrink: 1, textAlign: 'center' }} numberOfLines={2}>{jetLine}</Text>
+            <Text style={{ color: SUB, fontSize: Math.max(14, factSize * 0.55), lineHeight: Math.max(14, factSize * 0.55) * 1.3, fontWeight: '600', flexShrink: 1, textAlign: 'center' }} numberOfLines={short ? 1 : 2} adjustsFontSizeToFit={short} minimumFontScale={0.85}>{jetLine}</Text>
           </View>
         ) : null}
       </View>
@@ -1578,6 +1581,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
     { k: 'nav', icon: 'navigate', label: 'Directions to your hotel', onPress: () => directionsToHotel(stay) },
     { k: 'close', icon: 'close', label: 'Close for today', onPress: onHide },
   ];
+  const aroundRailRight = insets.left + 10 + railWidth(aroundRail, insets.top + 10 + swOff, Hm - (bandH ? bandH + FADE_RISE : Hm * 0.4) - 40) + 10;
   const ctlH = railLayout(aroundRail, insets.top + 10 + swOff, Hm - (bandH ? bandH + FADE_RISE : Hm * 0.4) - 40).height;
   const actions = [
     { k: 'taxi', icon: 'car', label: 'Taxi card', on: () => setTaxi(true) },
@@ -1676,7 +1680,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
       {/* same Flighty style as the flight board (Oliver 11 Dec): map full screen, hotel pill at the top, glass controls
           on the right, a black fade band at the bottom with the hotel line and small place cards */}
       {/* beside the switch on a wide screen; on a narrow one (an iPhone upright) the row under it, right of the rail */}
-      <View style={{ position: 'absolute', top: insets.top + 10 + (ownRow ? SWITCH_H + 8 : 0), left: ownRow ? insets.left + 72 : foldedNow ? insets.left + 20 + SWITCH_W : 0, right: foldedNow ? insets.right + 10 : 0, alignItems: 'center' }} pointerEvents="box-none">
+      <View style={{ position: 'absolute', top: insets.top + 10 + (ownRow ? SWITCH_H + 8 : 0), left: foldedNow && !ownRow ? Math.max(insets.left + 20 + SWITCH_W, aroundRailRight) : aroundRailRight, right: insets.right + 10, alignItems: 'center' }} pointerEvents="box-none">
         <Pressable onPress={() => openHotelPage(stay.id, onAside)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(245,240,232,0.92)', borderRadius: 999, paddingLeft: 5, paddingRight: 12, paddingVertical: 5 }}>
           {/* the hotel once: its logo, name and score in this one plate (the map's logo pin under it repeated it, Oliver 12 Dec) */}
           {stay.brand ? (

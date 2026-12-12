@@ -29,6 +29,12 @@ export function railLayout(buttons: RailButton[], top: number, bottom: number): 
   return { shown: must, row: true, height: RAIL_BTN + PAD * 2 };
 }
 
+/** how wide the rail is (52 as a column, wider as a row), for laying things out beside it */
+export function railWidth(buttons: RailButton[], top: number, bottom: number): number {
+  const { shown, row } = railLayout(buttons, top, bottom);
+  return row ? PAD * 2 + shown.length * RAIL_BTN + (shown.length - 1) * GAP : RAIL_W;
+}
+
 export function MapRail({ buttons, top, left, bottom }: { buttons: RailButton[]; top: number; left: number; bottom: number }) {
   const { shown, row } = railLayout(buttons, top, bottom);
   return (
