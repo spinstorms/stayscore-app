@@ -139,14 +139,36 @@ function RootStack() {
 
   return (
     <Stack
-      screenOptions={{
+      screenOptions={({ navigation }) => ({
         headerStyle: { backgroundColor: colors.bgWhite },
         headerTintColor: colors.accent,
         headerTitleStyle: { fontWeight: '700', color: colors.inkPrimary, fontFamily: Fonts.sansBold },
         headerShadowVisible: false,
         animation: Platform.OS === 'android' ? 'fade_from_bottom' : 'default',
         contentStyle: { backgroundColor: colors.bgCanvas, ...sidePadding, ...bottomPad },
-      }}
+        // At night the native Back was a pale grey "< Back" pill with dark text on every pushed screen (road trip,
+        // collections, award lists...; QA 12 Dec 2026). In dark mode on iOS each pushed screen gets the hotel page's
+        // dark circle with a white chevron instead. A screen's own Stack.Toolbar on the left still wins.
+        ...(Platform.OS === 'ios' && isDark
+          ? {
+              headerBackVisible: false,
+              unstable_headerLeftItems: ({ canGoBack }: { canGoBack?: boolean }) =>
+                canGoBack
+                  ? [
+                      {
+                        type: 'button' as const,
+                        label: '',
+                        accessibilityLabel: 'Back',
+                        icon: { type: 'sfSymbol' as const, name: 'chevron.backward' as const },
+                        variant: 'prominent' as const,
+                        tintColor: '#3A302A',
+                        onPress: () => navigation.goBack(),
+                      },
+                    ]
+                  : [],
+            }
+          : null),
+      })}
     >
       {/* The tabs pad their own screens, so the system tab bar / rail itself stays at the edge. */}
       <Stack.Screen name="(tabs)" options={{ headerShown: false, contentStyle: { backgroundColor: colors.bgCanvas } }} />

@@ -177,7 +177,10 @@ export default function RoadTripMap({ line, start, finish, stops, nights, focus,
       return { camera: { coordinates: { latitude: 48, longitude: 5 }, zoom: 3.5 }, tileZoom: 3.5, centre: { latitude: 48, longitude: 5 } };
     }
     // the planner's Whole route button sits top left while a night is chosen; Apple's Maps mark and Legal at the bottom
-    const cover = { top: focus ? 58 : 14, right: 8, bottom: 22 + coverBottom, left: 8 };
+    // sides: a real margin, wider on big maps, so Start and a plate by it sit inside rather than on the edge (iPad 13,
+    // QA 12 Dec 2026: the Start pin touched the left edge; MapKit's own placement can drift a few points either way)
+    const side = Math.round(Math.max(24, Math.min(56, size.w * 0.04)));
+    const cover = { top: focus ? 58 : 14, right: side, bottom: 22 + coverBottom, left: side };
     // one place on its own (only the start picked so far) shows its town, not its streets
     const maxZoom = focus ? 12 : frame.pts.length + frame.plates.length <= 1 ? 9.5 : 12.5;
     // A narrow pane (the open Duo's half, 300 pt) can't hold the plates at any zoom: the fit then fell to the whole
