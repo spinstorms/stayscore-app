@@ -1811,6 +1811,7 @@ struct NearMeHotel {
   let km: Double
   var lat: Double? = nil
   var lng: Double? = nil
+  var logoKey: String? = nil
 }
 
 /// Apple Maps driving directions (opens on the phone, or in CarPlay when connected). Free: a maps link.
@@ -1886,7 +1887,23 @@ struct NearMeProvider: TimelineProvider {
       guard let s = h.stayOdds else { return nil }
       return NearMeHotel(id: h.id, name: h.name, place: h.location, score: s, km: -1)
     }
+    if hotels.isEmpty, let shortlist = shortlistFallback() { return shortlist }
     return NearMeEntry(date: Date(), hotels: Array(hotels.prefix(3)), hasLocation: !hotels.isEmpty)
+  }
+
+  /// N135: with no location the widget never pretends hotels are near the user ("Top hotel near you" samples). It
+  /// shows the best of the user's shortlist (else the top-rated hotel of their trip) with an honest "turn on location"
+  /// line; hasLocation stays false so the view labels it as the shortlist.
+  static func shortlistFallback() -> NearMeEntry? {
+    guard let snap = SnapshotStore.loadIfSynced() else { return nil }
+    var picks = snap.shortlist.filter { $0.stayOdds != nil }.sorted { ($0.stayOdds ?? 0) > ($1.stayOdds ?? 0) }
+    if picks.isEmpty, let top = snap.upcomingTrip?.topRated, top.stayOdds != nil { picks = [top] }
+    guard !picks.isEmpty else { return nil }
+    let hotels = picks.prefix(3).map { h in
+      NearMeHotel(id: h.id, name: h.name, place: [h.location, h.country].filter { !$0.isEmpty }.joined(separator: ", "),
+                  score: h.stayOdds ?? 0, km: -1, logoKey: h.logoKey)
+    }
+    return NearMeEntry(date: Date(), hotels: Array(hotels), hasLocation: false)
   }
 
   private static func distanceKm(_ la1: Double, _ lo1: Double, _ la2: Double, _ lo2: Double) -> Double {
@@ -1898,13 +1915,10 @@ struct NearMeProvider: TimelineProvider {
   }
 
   func placeholder(in context: Context) -> NearMeEntry {
-    // neutral sample for the widget gallery, so it never looks like a real hotel near the user; three rows on a
-    // destination photo so the preview is full, not two lines on black (Oliver 4 Dec)
-    NearMeEntry(date: Date(), hotels: [
-      NearMeHotel(id: "sample", name: "Top hotel near you", place: "Your area", score: 95, km: 2.4),
-      NearMeHotel(id: "sample-2", name: "Runner-up near you", place: "Your area", score: 91, km: 5.0),
-      NearMeHotel(id: "sample-3", name: "Also worth a look", place: "Your area", score: 89, km: 7.8),
-    ], hasLocation: true, sampleRegion: "maldives")
+    if let real = NearMeProvider.shortlistFallback() { return real }
+    // N135: no sample hotels pretending to be near the user: the real shortlist when there is one, else just the
+    // "open StayOdds" line on a destination photo
+    return NearMeEntry(date: Date(), hotels: [], hasLocation: false, sampleRegion: "maldives")
   }
 
   func getSnapshot(in context: Context, completion: @escaping (NearMeEntry) -> Void) {
@@ -1951,8 +1965,10 @@ struct NearMeView: View {
       case .systemMedium, .systemLarge:
         VStack(alignment: .leading, spacing: 6) {
           HStack(spacing: 5) {
-            Image(systemName: "location.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(Brand.apricot)
-            Text("BEST ODDS NEAR YOU").font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot)
+            Image(systemName: entry.hasLocation || entry.hotels.isEmpty ? "location.fill" : "heart.fill")
+              .font(.system(size: 11, weight: .bold)).foregroundStyle(Brand.apricot)
+            Text(entry.hasLocation || entry.hotels.isEmpty ? "BEST ODDS NEAR YOU" : "FROM YOUR SHORTLIST")
+              .font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot)
           }
           if entry.hotels.isEmpty {
             Spacer()
@@ -1999,15 +2015,22 @@ struct NearMeView: View {
               .frame(maxHeight: family == .systemMedium ? .infinity : nil)
             }
             Spacer(minLength: 0)
+            if !entry.hasLocation {
+              Text("Turn on location for hotels near you")
+                .font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.85)
+            }
           }
         }
         .padding(14)
       default:
         // systemSmall: Home Screen, StandBy and CarPlay
         VStack(alignment: .leading, spacing: 2) {
+          let shortlist = !entry.hasLocation && top != nil
           HStack(spacing: 4) {
-            Image(systemName: "location.fill").font(.system(size: 11, weight: .bold))
-            Text("NEAR YOU").font(.system(size: 11, weight: .heavy))
+            Image(systemName: shortlist ? "heart.fill" : "location.fill").font(.system(size: 11, weight: .bold))
+            Text(shortlist ? "SHORTLIST" : "NEAR YOU").font(.system(size: 11, weight: .heavy))
+            Spacer(minLength: 2)
+            if let img = SharedArtwork.logo(top?.logoKey) { BareMark(image: img, height: 15, maxWidthFactor: 3.5) }
           }
           .foregroundStyle(Brand.apricot)
           Spacer()
@@ -2019,6 +2042,9 @@ struct NearMeView: View {
             .font(.system(size: 16, weight: .black)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.75)
           if let km = top.flatMap({ kmLabel($0.km) }) {
             Text(km).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
+          } else if shortlist {
+            Text("Turn on location for hotels near you").font(.system(size: 11, weight: .semibold))
+              .foregroundStyle(.white.opacity(0.8)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
           }
         }
         .padding(14)
@@ -2111,9 +2137,14 @@ struct DriveHotelView: View {
   var body: some View {
     let s = entry.stop
     VStack(alignment: .leading, spacing: 2) {
-      HStack(spacing: 4) {
+      // N135: the hotel's brand logo heads the card (like the other widgets); "YOUR HOTEL" only when there's no logo
+      HStack(spacing: 5) {
         Image(systemName: "car.fill").font(.system(size: 11, weight: .bold))
-        Text("YOUR HOTEL").font(.system(size: 11, weight: .heavy))
+        if let img = SharedArtwork.logo(s?.logoKey) {
+          BareMark(image: img, height: 16, maxWidthFactor: 5.5)
+        } else {
+          Text("YOUR HOTEL").font(.system(size: 11, weight: .heavy))
+        }
       }
       .foregroundStyle(Brand.apricot)
       Spacer()
