@@ -34773,5 +34773,44 @@
   "fa": "جایی که اقامت خواهید کرد · {n} هتل",
   "zh-Hans": "你将入住的地方 · {n} 家酒店",
   "ko": "머물 곳 · 호텔 {n}곳"
+ },
+ "MI FLOWN": {
+  "es": "MILLAS VOLADAS",
+  "pt-BR": "MILHAS VOADAS",
+  "fr": "MILES EN AVION",
+  "de": "GEFLOGENE MEILEN",
+  "it": "MIGLIA IN VOLO",
+  "ar": "ميل طيران",
+  "ja": "飛行距離 mi",
+  "id": "MIL TERBANG",
+  "fa": "مایل پرواز",
+  "zh-Hans": "飞行英里",
+  "ko": "비행 마일"
+ },
+ "FLIGHTS · {km} MI": {
+  "es": "VUELOS · {km} MI",
+  "pt-BR": "VOOS · {km} MI",
+  "fr": "VOLS · {km} MI",
+  "de": "FLÜGE · {km} MI",
+  "it": "VOLI · {km} MI",
+  "ar": "الرحلات الجوية · {km} ميل",
+  "ja": "フライト · {km} mi",
+  "id": "PENERBANGAN · {km} MI",
+  "fa": "پروازها · {km} مایل",
+  "zh-Hans": "航班 · {km} 英里",
+  "ko": "항공편 · {km}마일"
+ },
+ "{a} to {b}": {
+  "es": "{a} a {b}",
+  "pt-BR": "{a} a {b}",
+  "fr": "{a} au {b}",
+  "de": "{a} bis {b}",
+  "it": "{a} al {b}",
+  "ar": "{a} إلى {b}",
+  "ja": "{a}〜{b}",
+  "id": "{a} sampai {b}",
+  "fa": "{a} تا {b}",
+  "zh-Hans": "{a} 至 {b}",
+  "ko": "{a}~{b}"
  }
 }
