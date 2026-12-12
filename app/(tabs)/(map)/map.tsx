@@ -14,6 +14,7 @@ import { lazyTab } from '../../../components/LazyTab';
 import { DotMap } from '../../../components/map/DotMap';
 import { NativeHotelMap, nativeMapAvailable } from '../../../components/map/NativeHotelMap';
 import type { MapBounds, MapCameraState, MapPlace, MapStyleMode, NativeHotelMapHandle } from '../../../components/map/types';
+import { mx, my } from '../../../components/map/types';
 import type { NearPlace } from '../../../lib/aroundYou';
 import { directionsToPlace } from '../../../lib/directionsSheet';
 import { useScreenStatusBar } from '../../../lib/useScreenStatusBar';
@@ -204,7 +205,7 @@ export function WorldMapScreen() {
   const viewportId = mapViewportId;
   const setViewportId = setMapViewportId;
 
-  const params = useLocalSearchParams<{ scope?: string; awards?: string; match?: string; trip?: string; hotel?: string; near?: string; bounds?: string; area?: string; t?: string }>();
+  const params = useLocalSearchParams<{ scope?: string; awards?: string; match?: string; trip?: string; hotel?: string; near?: string; bounds?: string; area?: string; pick?: string; t?: string }>();
   const [scope, setScope] = useState<MapScope>('all');
   const [activeTripId, setActiveTripId] = useState<string | null>(params.trip ? String(params.trip) : null);
   // Where the bottom carousel is centred (your location / a hotel you opened / a pin you tapped)
@@ -600,6 +601,13 @@ export function WorldMapScreen() {
     setShowSearchArea(false);
     setViewportId('world');
     setCarouselAnchor({ lat: (minLat + maxLat) / 2, lng: (minLng + maxLng) / 2 });
+    // the hotel the search was for is the card and the map's focus (QA 12 Dec, final: "Map of Capella Bangkok" opened
+    // on TA'AKTANA, then Siri Sala)
+    const pick = params.pick ? String(params.pick) : '';
+    if (pick && hotels.some((h) => h.id === pick)) {
+      setSelectedMapHotelId(pick);
+      setTimeout(() => scrollCarouselToHotel(pick), 300);
+    }
     const padLat = Math.max(0.04, (maxLat - minLat) * 0.18);
     const padLng = Math.max(0.04, (maxLng - minLng) * 0.18);
     const t1 = setTimeout(
@@ -1155,6 +1163,20 @@ export function WorldMapScreen() {
   useEffect(() => {
     if (aroundIsOpen || activeTripSet || !shownList || !shownList.length) return;
     if (shownList.some((h) => h.id === selectedId)) return;
+    // still anywhere on screen (a pin, a plate or inside a count bubble) keeps its card (QA 12 Dec, final: zooming out
+    // swapped Capella for Kempinski while Capella sat in a "2" bubble): the map's own scale, 360 deg across its width
+    const cam = lastMapCamera;
+    const sel = hotels.find((h) => h.id === selectedId);
+    if (sel && cam && typeof cam.latitude === 'number' && typeof cam.longitude === 'number' && (cam.zoom ?? 0) >= 5) {
+      const world = Math.max(320, winW) * Math.pow(2, cam.zoom);
+      let ddx = mx(sel.lng) - mx(cam.longitude);
+      if (ddx > 0.5) ddx -= 1;
+      if (ddx < -0.5) ddx += 1;
+      const x = winW / 2 + ddx * world;
+      const y = winH / 2 + (my(sel.lat) - my(cam.latitude)) * world;
+      // the camera's centre can sit up to a third of the screen above the view's middle (the sheet's inset)
+      if (x > 0 && x < winW && y > -winH / 3 && y < winH) return;
+    }
     // as soon as the map comes to rest (QA 12 Dec, final: the old hotel's card stayed 1 to 2 s after a move); only a
     // fresh pick waits for its fly to land
     const wait = Math.max(0, 1500 - (Date.now() - pickedAtRef.current));
@@ -1171,7 +1193,8 @@ export function WorldMapScreen() {
   const aroundPillTop: number | null = aroundSide ? null : winH - aroundPillBottom - aroundPillH;
   const coverInsets = {
     // iPad / open Duo with the side sheet folded: the "This map area" pill stands top left (QA 12 Dec, final)
-    top: topOffset + (isSplitScreen ? (sheetVisible ? 0 : 44) : 56),
+    // phones: the "Search this area" pill under the header covers the map too, so fits land below it
+    top: topOffset + (isSplitScreen ? (sheetVisible ? 0 : 44) : showSearchArea ? 104 : 56),
     right: rightInset + (aroundIsOpen && aroundSide ? AROUND_W + 12 : 0),
     // phones: the folded "Around [hotel]" pill above the sheet counts too, so pins and fits stay clear of it
     bottom: isSplitScreen || shortLandscape
@@ -1232,7 +1255,7 @@ export function WorldMapScreen() {
           places={aroundIsOpen ? aroundPlaces : undefined}
           onPlacePress={handleAroundPlacePress}
           focusId={aroundIsOpen && around ? around.stay.id : null}
-          avoidRects={showSearchArea && searchRect ? [searchRect] : undefined}
+          avoidRects={showSearchArea && !filtersOpen && !awardsOpen && searchRect ? [searchRect] : undefined}
         />
       ) : (
         <DotMap
@@ -1251,7 +1274,8 @@ export function WorldMapScreen() {
   );
 
   const searchAreaPill =
-    showSearchArea || areaBounds ? (
+    // hidden while the filter panel is open: it sat on the Verified and Awards chips (QA 12 Dec, final)
+    (showSearchArea || areaBounds) && !filtersOpen && !awardsOpen ? (
       <View
         pointerEvents="box-none"
         style={{

@@ -342,7 +342,9 @@ export function StayOddsHomeScreen() {
   const openSearchOnMap = () => {
     if (!searchArea) return;
     lightImpact();
-    router.navigate({ pathname: '/map', params: { bounds: searchArea.bounds, area: searchArea.label, t: String(Date.now()) } } as never);
+    // the top result comes along so the map opens on its card, not whichever hotel was picked before (QA 12 Dec, final)
+    const pick = filtered.find((h) => Number.isFinite(h.lat) && Number.isFinite(h.lng))?.id;
+    router.navigate({ pathname: '/map', params: { bounds: searchArea.bounds, area: searchArea.label, ...(pick ? { pick } : {}), t: String(Date.now()) } } as never);
   };
   const mapButtonBottom =
     process.env.EXPO_OS === 'ios' ? insets.bottom + 64 : androidBarSpace > 0 ? androidBarSpace + 10 : Math.max(insets.bottom, 12) + 12;

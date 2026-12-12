@@ -1474,6 +1474,21 @@ function applyMapInset(points: number): void {
   try {
     (getNativeBridge() as { setMapBottomInset?: (p: number) => void } | null)?.setMapBottomInset?.(v);
   } catch {}
+  // the native map only reads the inset when it redraws: maps on screen re-render so Apple's mark moves at once
+  // (QA 12 Dec, final: with the Around panel open the Maps logo and Legal stayed under it)
+  for (const cb of insetListeners) {
+    try {
+      cb(v);
+    } catch {}
+  }
+}
+const insetListeners = new Set<(v: number) => void>();
+/** told whenever the shared Apple map bottom inset changes; returns the unsubscribe */
+export function onMapInsetChange(cb: (v: number) => void): () => void {
+  insetListeners.add(cb);
+  return () => {
+    insetListeners.delete(cb);
+  };
 }
 /** the bottom inset the native Apple map was last told (0 when none): MapKit centres its camera in the part above it */
 export function currentMapBottomInset(): number {

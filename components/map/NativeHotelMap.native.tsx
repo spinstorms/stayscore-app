@@ -10,7 +10,7 @@ import { clusterHotels, mergeOnScreen, type HotelClusterBubble, type HotelScoreP
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppleCameraFix } from './useAppleCameraFix';
 import { mapKitSafeArea } from './MapKitSafeProbe';
-import { currentMapBottomInset } from '../../lib/widgetSync';
+import { currentMapBottomInset, onMapInsetChange } from '../../lib/widgetSync';
 import {
   appleCameraForView,
   cameraFor,
@@ -140,6 +140,9 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     const currentZoomRef = useRef<number>(startCam.zoom ?? 2);
     // where the map last came to rest (MapKit's own centre), to tell which plates would sit under the top bar
     const [restCam, setRestCam] = useState<{ lat: number; lng: number; zoom: number } | null>(null);
+    // the Legal inset is read by the native map when it redraws: a new value redraws it
+    const [legalInset, setLegalInset] = useState(() => currentMapBottomInset());
+    useEffect(() => onMapInsetChange(setLegalInset), []);
     // the zoom the map reports at rest spans the view's WIDTH (360 deg / 2^zoom across it): measured on the iPad in
     // landscape, where the shorter side put every pin a third too close to the middle (QA 12 Dec, retest)
     const restWorld = Math.max(320, winW);
@@ -388,7 +391,9 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         const box = plateBoxFor({ id: it.id, brand: it.hotel.brand, name: it.hotel.name, pct: it.scorePct, selected: it.id === selectedId });
         if (y - box.up < band.top || y > band.bottom || x - box.w / 2 < band.left || x + box.w / 2 > band.right) return true;
         // the focused hotel's plate stays even under the "Search this area" pill (it is what the map is about)
-        if (it.id === anchorId) return false;
+        // (only an Around hotel: a hotel that is merely picked moves clear instead; QA 12 Dec, final: Siri Sala's plate
+        // under the pill)
+        if (focusId && it.id === focusId) return false;
         return rects.some((r) => x + box.w / 2 > r.x && x - box.w / 2 < r.x + r.w && y > r.y && y - box.up < r.y + r.h);
       };
       /** a pill or bubble centred on this point has its middle under a panel */
@@ -779,7 +784,9 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
             // HIG Maps: a muted base map lets our logo plates stand out (only applies to the standard map)
             emphasis: (appleMapType === 'STANDARD' ? 'MUTED' : 'AUTOMATIC') as never,
             isMyLocationEnabled: Boolean(showUserLocation),
-          }}
+            // not read by the map: a changed value makes it redraw and pick up the new Legal inset
+            stayoddsLegalInset: legalInset,
+          } as never}
           uiSettings={{
             // HIG Maps: once the map is turned, the compass appears so you can tap back to north (hidden when north-up)
             compassEnabled: true,
