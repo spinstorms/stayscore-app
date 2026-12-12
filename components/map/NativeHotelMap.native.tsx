@@ -9,10 +9,15 @@ import { useLogoPinIcons, type LogoPinItem } from '../LogoPinIcons';
 import { clusterHotels, type HotelClusterBubble, type HotelScorePin } from '../../lib/mapCluster';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppleCameraFix } from './useAppleCameraFix';
+import { currentMapBottomInset } from '../../lib/widgetSync';
 import {
   appleCameraForView,
   cameraFor,
   cameraForView,
+  latOf,
+  lngOf,
+  mx,
+  my,
   shiftForCover,
   type HotelMapProps,
   type MapBounds,
@@ -182,6 +187,24 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       // eslint-disable-next-line react-hooks/exhaustive-deps
       [updateViewBox]
     );
+    // MapKit puts the camera's centre in the middle of its safe area, not of the view, and our sheet's bottom inset
+    // (setMapBottomInset, kept clear for Apple's Legal mark) is part of that safe area: with the stays sheet up the
+    // centre sat ~200 pt above the middle, so a hotel aimed at the gap between the bars landed under the top bar (QA 12
+    // Dec, shot 22). MapKit reports the same centre back, so it can't be measured: work it out. Takes a camera aimed at
+    // the view's middle and gives the one that puts that point there.
+    const forMapKit = useCallback(
+      (lat: number, lng: number, zoom: number) => {
+        if (!IOS) return { lat, lng };
+        const s = safeRef.current;
+        const dy = (s.top - s.bottom - currentMapBottomInset()) / 2;
+        const dx = (s.left - s.right) / 2;
+        const world = Math.max(320, Math.min(winW, winH)) * Math.pow(2, zoom);
+        const y = Math.max(0.001, Math.min(0.999, my(lat) + dy / world));
+        const x = mx(lng) + dx / world;
+        return { lat: latOf(y), lng: lngOf(((x % 1) + 1) % 1) };
+      },
+      [winW, winH]
+    );
     // the offset changed: send the last camera we aimed again, now aimed right (only within a moment of aiming it)
     const aimedAtRef = useRef(0);
     React.useEffect(() => {
@@ -217,22 +240,20 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
           const target = IOS
             ? { ...view, zoom: appleCameraForView(nextBounds, winW, winH, cover, opts?.exact ? 16 : 15, safeRef.current).zoom }
             : view;
-          setCamera(
-            target.coordinates.latitude,
-            target.coordinates.longitude,
-            target.zoom,
-            700
-          );
+          const m = forMapKit(target.coordinates.latitude, target.coordinates.longitude, target.zoom);
+          setCamera(m.lat, m.lng, target.zoom, 700);
         },
         flyToHotel(hotel, zoom = 14.5) {
           aimedAtRef.current = Date.now();
           const c = shiftForCover(hotel.lat, hotel.lng, shiftZoom(zoom), coverRef.current);
-          setCamera(c.coordinates.latitude, c.coordinates.longitude, zoom, 800);
+          const m = forMapKit(c.coordinates.latitude, c.coordinates.longitude, zoom);
+          setCamera(m.lat, m.lng, zoom, 800);
         },
         flyToCoordinates(latitude: number, longitude: number, zoom: number) {
           aimedAtRef.current = Date.now();
           const c = shiftForCover(latitude, longitude, shiftZoom(zoom), coverRef.current);
-          setCamera(c.coordinates.latitude, c.coordinates.longitude, zoom, 650);
+          const m = forMapKit(c.coordinates.latitude, c.coordinates.longitude, zoom);
+          setCamera(m.lat, m.lng, zoom, 650);
         },
       }),
       [setCamera, winW, winH, shiftZoom]

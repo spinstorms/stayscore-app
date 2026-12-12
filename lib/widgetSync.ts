@@ -1475,6 +1475,10 @@ function applyMapInset(points: number): void {
     (getNativeBridge() as { setMapBottomInset?: (p: number) => void } | null)?.setMapBottomInset?.(v);
   } catch {}
 }
+/** the bottom inset the native Apple map was last told (0 when none): MapKit centres its camera in the part above it */
+export function currentMapBottomInset(): number {
+  return mapLegalInsetSupported() ? Math.max(0, lastMapInset) : 0;
+}
 export function setMapBottomInset(points: number): void {
   // while a full-frame map is open (holdMapInsetClear), the screen underneath only updates what comes back afterwards
   if (insetHolds > 0) {
