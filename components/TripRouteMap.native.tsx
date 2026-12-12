@@ -508,7 +508,9 @@ export function TripRouteMap({
         const widest = IOS ? Math.min(room, globeSpan && globeSpan.w === W && globeSpan.h === H ? globeSpan.span : room) : 300;
         // when neither box beside the sheet can hold the stops at the globe's smallest size (open Duo, a trip across the
         // Indian Ocean), the whole open map is used instead, so plates don't end up under the trip pills (final QA 12 Dec)
-        const pickFrom = coverPanel ? [...boxes, base] : boxes;
+        // (not beside the Trips card's full-height side panel: the whole map is under it there, and the trip went half
+        // under the card on iPad; the box right of it is used, the globe as small as it goes)
+        const pickFrom = coverPanel && !routeOnly ? [...boxes, base] : boxes;
         const fits = boxes.filter((b) => spanFor(b) <= widest);
         const openSide = (c: { top: number; bottom: number; left: number; right: number }) => Math.min(W - c.left - c.right, H - c.top - c.bottom);
         const cover = { ...(oneStop
