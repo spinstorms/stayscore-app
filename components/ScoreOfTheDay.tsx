@@ -1,3 +1,4 @@
+import { calendarDaysUntil } from '../lib/countdown';
 import { GapChip } from './GapChip';
 import { countryFilter } from '../lib/countrySearch';
 import { Image as ExpoImage } from './SafeImage';
@@ -253,8 +254,23 @@ function PhotoTile({
   /** show the StayOdds Gap chip (guests vs critics / our stay) under the score */
   gapHotel?: Hotel;
 }) {
+  // the score block hangs from the top and the name block stands on the bottom; on a short tile they met and the
+  // "Guests +5 vs critics" chip sat on the brand logo (QA 12 Dec, shot 34). Measure both: when they would touch, the
+  // logo plate goes first (the name says the hotel), then the reviews box.
+  const [tileH, setTileH] = useState(0);
+  const [topH, setTopH] = useState(0);
+  const [botH, setBotH] = useState(0);
+  const plateRoom = (height > 270 ? 15 : 12) + 6;
+  const badgeRoom = badge ? 32 : 0;
+  const [hide, setHide] = useState({ plate: false, badge: false });
+  const fullBot = botH + (hide.plate ? plateRoom : 0) + (hide.badge ? badgeRoom : 0);
+  const gap = 8;
+  const hidePlate = Boolean(tileH && topH && botH) && topH + fullBot + gap > tileH - 24;
+  const hideBadge = hidePlate && topH + fullBot - plateRoom + gap > tileH - 24;
+  if (hidePlate !== hide.plate || hideBadge !== hide.badge) setHide({ plate: hidePlate, badge: hideBadge });
   return (
     <Pressable
+      onLayout={(e) => setTileH(Math.round(e.nativeEvent.layout.height))}
       onPress={() => {
         lightImpact();
         onPress();
@@ -266,7 +282,7 @@ function PhotoTile({
     >
       {photo ? <ExpoImage source={photo} placeholder={photoPlaceholder} placeholderContentFit="cover" transition={0} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
       <PhotoShade />
-      <View style={{ position: 'absolute', left: 12, right: 12, top: 12 }}>
+      <View style={{ position: 'absolute', left: 12, right: 12, top: 12 }} onLayout={(e) => setTopH(Math.round(e.nativeEvent.layout.height))}>
         {label ? (
           <Text style={{ color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
             {label}
@@ -287,8 +303,8 @@ function PhotoTile({
         {gapHotel ? <GapChip hotel={gapHotel} /> : null}
       </View>
       {/* bottom: brand logo, name, then the reviews box, stacked so nothing covers the label or the name on narrow tiles */}
-      <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, gap: 6 }}>
-        <BrandPlate brand={brand} height={height > 270 ? 15 : 12} maxWidth={90} />
+      <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, gap: 6 }} onLayout={(e) => setBotH(Math.round(e.nativeEvent.layout.height))}>
+        {hide.plate ? null : <BrandPlate brand={brand} height={height > 270 ? 15 : 12} maxWidth={90} />}
         <Text style={{ color: '#FFFFFF', fontSize: 15.5, fontWeight: '900' }} numberOfLines={2}>
           {title}
         </Text>
@@ -297,7 +313,7 @@ function PhotoTile({
             {sub}
           </Text>
         ) : null}
-        {badge ? (
+        {badge && !hide.badge ? (
           <View style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 }}>
             <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>{badge}</Text>
           </View>
@@ -319,8 +335,9 @@ export function useHomeTrip(hotels: Hotel[], trips: TripCollection[], skip = 0, 
     AsyncStorage.getItem('stayodds_trip_plan_meta_v2')
       .then((raw) => {
         const m = readTripMeta(raw)[tripId];
-        const start = m?.startDate ? new Date(`${m.startDate}T12:00:00`).getTime() : NaN;
-        const days = Number.isFinite(start) ? Math.ceil((start - Date.now()) / 86400000) : null;
+        // calendar days to the trip's first day, like every other countdown (lib/countdown; the noon-and-ceil sum
+        // said 211 when the trip card said 210, QA 12 Dec)
+        const days = calendarDaysUntil(m?.startDate);
         setTripInfo({ days, flight: m?.arrivalLeg?.carrier || undefined, leg: m?.arrivalLeg?.mode === 'flight' ? m.arrivalLeg : undefined });
       })
       .catch(() => undefined);

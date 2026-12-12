@@ -1,3 +1,4 @@
+import { calendarDaysUntil, flightCountdown as flightCountdownLabel, flightInHours } from '../lib/countdown';
 import { Ionicons } from '@expo/vector-icons';
 import { flightStatusColor } from '../lib/flightColors';
 import { fmtNum } from '../lib/format';
@@ -594,13 +595,9 @@ export function TripRouteMap({
     if (h < 1) return 'boarding soon';
     // it counts down to take-off, so it says so (the strip's "LANDS" is the landing time beside it), and in calendar
     // days like Home's trip card: "in 210 days" here and 211 on Home (Oliver 11 Dec, iPhone 17 Pro Max)
-    if (h < 24) return `leaves in ${Math.round(h)}h`;
-    const day0 = new Date();
-    day0.setHours(0, 0, 0, 0);
-    const [y, mo, dd] = String(leg.date || '').split('-').map(Number);
-    const legDay = y && mo && dd ? new Date(y, mo - 1, dd).getTime() : (() => { const x = new Date(ms); x.setHours(0, 0, 0, 0); return x.getTime(); })();
-    const d = Math.round((legDay - day0.getTime()) / 86400000);
-    return d <= 1 ? 'leaves tomorrow' : `leaves in ${d} days`;
+    // QA 12 Dec: one wording everywhere (lib/countdown): "Flight in 209 days", counted to the flight's own day
+    if (h < 24) return flightInHours(h);
+    return flightCountdownLabel(calendarDaysUntil(leg.date || ms)) ?? '';
   })();
 
   // a label halfway along each entered flight (tap it for the details)

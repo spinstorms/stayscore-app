@@ -1,3 +1,4 @@
+import { calendarDaysUntil, tripCountdown } from '../lib/countdown';
 import { Image as ExpoImage } from './SafeImage';
 import React, { useState } from 'react';
 import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -20,16 +21,13 @@ function coverSource(h?: Hotel) {
 }
 
 function whenLabel(start?: string, month?: number): string | null {
-  const today = new Date();
   if (start && /^\d{4}-\d{2}-\d{2}$/.test(start)) {
-    const [y, m, d] = start.split('-').map(Number);
-    const dt = new Date(y, m - 1, d);
-    const days = Math.round((dt.getTime() - new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) / 86400000);
+    const [, m, d] = start.split('-').map(Number);
+    // the same count and words as every other screen (lib/countdown): "Trip starts in 210 days · 10 Jul"
+    const days = calendarDaysUntil(start);
     const date = `${d} ${MONTHS[m - 1]}`;
-    if (days < 0) return date;
-    if (days === 0) return `${t('Today')} · ${date}`;
-    if (days === 1) return `${t('Tomorrow')} · ${date}`;
-    return `${t('In')} ${days} ${t('days')} · ${date}`;
+    const lead = tripCountdown(days);
+    return lead ? `${lead} · ${date}` : date;
   }
   return month ? MONTHS[month - 1] : null;
 }

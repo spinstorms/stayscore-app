@@ -1,3 +1,4 @@
+import { calendarDaysUntil } from '../lib/countdown';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { SmoothShade } from './SmoothShade';
@@ -742,8 +743,10 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
   const sc = stops.map((h) => computeStayOdds(h).greatStayOdds).filter((x): x is number => typeof x === 'number');
   const tripScore = sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : null;
   const leg = next.leg;
-  const days = leg.date ? Math.floor((new Date(leg.date + 'T00:00:00').getTime() - new Date(new Date().toDateString()).getTime()) / 86400000) : null;
-  const when = days == null || days < 0 ? '' : ` · ${untilLabel(days)}`;
+  // calendar days to the flight's own day, in whole days under a year like the flip strip and the trip card
+  // ("DEPARTS IN 209 DAYS"; it said "DEPARTS · 7 MONTHS", QA 12 Dec)
+  const days = calendarDaysUntil(leg.date);
+  const when = days == null || days < 0 ? '' : days === 0 ? ` ${t('TODAY')}` : days === 1 ? ` ${t('TOMORROW')}` : ` ${t('IN')} ${days >= 365 ? untilLabel(days) : `${days} ${t('DAYS')}`}`;
   const demo = trip.id === 'trip_showcase_asia_maldives';
   const label = demo ? t('DEMO TRIP') : t('YOUR TRIP');
   const lt = legTimes(leg, homeZone);

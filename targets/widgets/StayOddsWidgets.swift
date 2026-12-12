@@ -140,17 +140,23 @@ private func pct(_ v: Int?) -> String { v.map { "\($0)%" } ?? "—" }
 /// "DAY S...", so past 99 days it counts months ("7" "MONTHS TO GO"), then days once it's under 100.
 /// N79: flight widgets said "7 months, 2 weeks" (the system's long relative text). Now "In 7 months" / "In 40 days",
 /// with the live relative time only on the day itself, like the trip widget.
+/// N129 (QA 12 Dec): one wording with the app (lib/countdown.ts): calendar days to the flight's own day, whole days
+/// under a year, and saying what it counts to: "Flight in 209 days" (it said "In 7 months" beside the app's 209 days).
 private struct LegWhen: View {
   let to: Date, now: Date
   var body: some View {
-    let days = Calendar.current.dateComponents([.day], from: now, to: to).day ?? 0
-    if days >= 1 { Text(ToGo(days: days).phrase) } else { Text(to, style: .relative) }
+    let cal = Calendar.current
+    let days = cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: to)).day ?? 0
+    if days >= 2 { Text(days < 365 ? "Flight in \(days) days" : "Flight in \(Int((Double(days) / 30.44).rounded())) months") }
+    else if days == 1 { Text("Flight tomorrow") }
+    else { Text(to, style: .relative) }
   }
 }
 
 private struct ToGo {
-  let value: String, unit: String, short: String
+  let value: String, unit: String, short: String, days: Int
   init(days: Int) {
+    self.days = days
     if days > 99 {
       let m = max(4, Int((Double(days) / 30.44).rounded()))
       value = "\(m)"; unit = "MONTHS"; short = "\(m)mo"
@@ -160,6 +166,12 @@ private struct ToGo {
   }
   var label: String { "\(unit) TO GO" }
   var phrase: String { unit == "MONTHS" ? "In \(value) months" : "In \(value) \(unit == "DAY" ? "day" : "days")" }
+  /// N129: the trip's own wording, like Home's trip card: "Trip starts in 210 days"
+  var tripPhrase: String {
+    if days <= 0 { return "Trip starts today" }
+    if days == 1 { return "Trip starts tomorrow" }
+    return days < 365 ? "Trip starts in \(days) days" : "Trip starts in \(Int((Double(days) / 30.44).rounded())) months"
+  }
 }
 
 // MARK: - Tinted and Clear Home Screens (iOS 18+): the system turns every shape and picture into a single
@@ -422,7 +434,7 @@ struct TripCountdownWidgetView: View {
           Text("STAYODDS TRIP").font(.system(size: 11, weight: .heavy)).foregroundStyle(.secondary)
           Text(entry.trip?.name ?? "Plan a Trip").font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
           if let days = entry.trip?.daysUntil {
-            Text("\(ToGo(days: days).phrase) · \(entry.trip?.stopCount ?? 0) stops").font(.system(size: 11))
+            Text("\(ToGo(days: days).tripPhrase) · \(entry.trip?.stopCount ?? 0) stops").font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.8)
           } else {
             Text("\(entry.trip?.stopCount ?? 0) luxury stops").font(.system(size: 11))
           }
