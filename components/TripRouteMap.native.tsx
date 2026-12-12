@@ -99,6 +99,8 @@ export interface TripRouteMapProps {
   flyRequest?: number;
   /** the flyover started or stopped */
   onTourChange?: (touring: boolean) => void;
+  /** the day's plans with a place (the trip journal): small numbered pins, the numbers as in the plan list */
+  planPins?: { id: string; num: number; lat: number; lng: number; title: string }[];
 }
 
 export interface TripJourneyPoint {
@@ -168,7 +170,9 @@ export function TripRouteMap({
   routeOnly = false,
   flyRequest = 0,
   onTourChange,
+  planPins = [],
 }: TripRouteMapProps) {
+  const geoPlanPins = planPins.filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
   // the flight strip / opened flight card can be taller than the room the screen reserved for it (folded Duo: big
   // digits + place names); measure it so hotel logo cards never sit underneath it (Oliver 9 Dec)
   // (a cold open: the strip came a second after the first frame and pushed the map down, final test 12 Dec)
@@ -288,53 +292,6 @@ export function TripRouteMap({
     [stops]
   );
 
-  /** stops sitting almost on top of each other (e.g. several Bali hotels on a region-wide map) share one pin,
-   *  so their labels don't overlap: "2–4 · 93%" instead of three stacked pins */
-  // the zoom the map is really showing, in half steps (so a pan doesn't regroup the pins): two stops 1° apart are far
-  // apart on a city map but one pill on a whole-region Home map (Oliver 11 Dec: two 99% pins sat on top of each other)
-  const shownZoom = liveCam ? Math.round(liveCam.zoom * 2) / 2 : null;
-  const stopPins = useMemo(() => {
-    if (!geoStops.length) return [] as { h: Hotel; nums: number[]; odds: (number | null)[] }[];
-    const lats = geoStops.map((h) => h.lat as number);
-    const lngs = geoStops.map((h) => h.lng as number);
-    const span = Math.max(Math.max(...lats) - Math.min(...lats), Math.max(...lngs) - Math.min(...lngs), 0.01);
-    // a label pill is ~15% of the stops' spread, or ~76 pt of the map as it is shown, whichever is wider
-    const W = mapSize.w;
-    const shownSpan = shownZoom != null && W > 10 ? (IOS ? 360 / Math.pow(2, shownZoom) : (360 * W) / (256 * Math.pow(2, shownZoom))) : 0;
-    const near = Math.max(span * 0.15, W > 10 ? (shownSpan * 76) / W : 0);
-    // with logo plates, two stops share one plate whenever their plates would touch on screen at the zoom shown: a plate
-    // is far wider than tall (~200 x 54 pt, compact ~120 x 40), so the square test above let wide plates overlap
-    const mercY = (a: number) => Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, a)) * Math.PI) / 360));
-    const plateW = (h: Hotel) => {
-      const b = plateBoxFor({ id: h.id, brand: h.brand, name: h.name, pct: 99 });
-      return compactPlates ? Math.round(b.w * 0.62) + 22 : b.w + 30;
-    };
-    const plateH = compactPlates ? 40 : 54;
-    const ppd = platesOn && shownSpan > 0 && W > 10 ? W / shownSpan : 0;
-    const touches = (a: Hotel, b: Hotel) => {
-      const dLat = Math.abs((a.lat as number) - (b.lat as number));
-      const dLng = Math.abs((a.lng as number) - (b.lng as number));
-      if (dLat < near && dLng < near) return true;
-      if (!ppd) return false;
-      const dx = Math.min(dLng, 360 - dLng) * ppd;
-      const dy = (Math.abs(mercY(a.lat as number) - mercY(b.lat as number)) * 180 * ppd) / Math.PI;
-      return dx < (plateW(a) + plateW(b)) / 2 + 6 && dy < plateH + 6;
-    };
-    // a grouped plate shows the first stop's logo, so it shows that hotel's own StayOdds too (final QA 12 Dec: "2–4" had
-    // St. Regis's logo with The Sira's 96%); odds[0] is that hotel's
-    const pins: { h: Hotel; nums: number[]; odds: (number | null)[] }[] = [];
-    geoStops.forEach((h, i) => {
-      const o = computeStayOdds(h).greatStayOdds;
-      const hit = pins.find((p) => touches(p.h, h));
-      if (hit) {
-        hit.nums.push(i + 1);
-        hit.odds.push(o);
-      } else pins.push({ h, nums: [i + 1], odds: [o] });
-    });
-    return pins;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [geoStops, shownZoom, mapSize.w, platesOn, compactPlates]);
-
   const geoSearchPins = useMemo(() => {
     const stopIds = new Set(geoStops.map((h) => h.id));
     return searchPins
@@ -367,7 +324,7 @@ export function TripRouteMap({
     const cardPts = hotelCards && spanOf(geoStops) > 6 ? geoStops.slice(0, 1) : geoStops;
     const allPts: { lat: number; lng: number }[] = geoSearchPins.length
       ? [...geoSearchPins]
-      : [...cardPts, ...journeys.flatMap((j) => [j.from, j.to])].filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+      : [...cardPts, ...geoPlanPins, ...journeys.flatMap((j) => [j.from, j.to])].filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
     if (!allPts.length) return { minLat: -10, maxLat: 45, minLng: -10, maxLng: 110 };
     const lats = allPts.map((h) => h.lat);
     const lngs = allPts.map((h) => h.lng);
@@ -385,7 +342,8 @@ export function TripRouteMap({
       minLng: minLng - padLng,
       maxLng: maxLng + padLng,
     };
-  }, [geoStops, geoSearchPins, fullBleed, journeys, hotelCards]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [geoStops, geoSearchPins, fullBleed, journeys, hotelCards, geoPlanPins.map((p) => p.id).join('|')]);
 
   // expo-maps (iOS) turns zoom into a square region 360/2^zoom degrees tall: a trip spanning half the world (London →
   // Maldives) asked for ~151° at 21°N, which runs past the North Pole, so MapKit threw the camera away and the globe
@@ -396,7 +354,65 @@ export function TripRouteMap({
     const minZoom = Math.log2(360 / room);
     return c.zoom >= minZoom ? c : { ...c, zoom: minZoom };
   };
+  /** the longitude span across the map the last trip fit asked for (the plates' grouping uses it until the camera reports) */
+  const fitSpanRef = useRef<number | null>(null);
   const camera = useMemo(() => onGlobe(rawCamera()), [geoStops, geoSearchPins, focusHotel, bounds, journeys.length, hotelCards, logoPins, coverRight, coverTop, coverBottom, mapSize.w, mapSize.h, fitView, globeSpan, zoomFix, mkSafe, coverPanel?.w, coverPanel?.h, plateReach, btnBoxes.fly?.y, btnBoxes.fly?.x, legalInset, leadingInset, routeOnly]);
+  /** stops sitting almost on top of each other (e.g. several Bali hotels on a region-wide map) share one pin,
+   *  so their labels don't overlap: "2–4 · 93%" instead of three stacked pins */
+  // the zoom the map is really showing, in half steps (so a pan doesn't regroup the pins): two stops 1° apart are far
+  // apart on a city map but one pill on a whole-region Home map (Oliver 11 Dec: two 99% pins sat on top of each other)
+  const shownZoom = liveCam ? Math.round(liveCam.zoom * 2) / 2 : null;
+  // the longitude span MapKit reports across the map (in quarter steps of doubling), which on its globe is what the
+  // plates' size compares with: the zoom number alone took the folded Duo's two Thailand plates for apart (12 Dec)
+  const shownDeltaStep = liveCam?.lngDelta ? Math.round(Math.log2(liveCam.lngDelta) * 4) / 4 : null;
+  const stopPins = useMemo(() => {
+    if (!geoStops.length) return [] as { h: Hotel; nums: number[]; odds: (number | null)[] }[];
+    const lats = geoStops.map((h) => h.lat as number);
+    const lngs = geoStops.map((h) => h.lng as number);
+    const span = Math.max(Math.max(...lats) - Math.min(...lats), Math.max(...lngs) - Math.min(...lngs), 0.01);
+    // a label pill is ~15% of the stops' spread, or ~76 pt of the map as it is shown, whichever is wider
+    const W = mapSize.w;
+    const shownSpan = shownZoom != null && W > 10 ? (IOS ? 360 / Math.pow(2, shownZoom) : (360 * W) / (256 * Math.pow(2, shownZoom))) : 0;
+    const near = Math.max(span * 0.15, W > 10 ? (shownSpan * 76) / W : 0);
+    // with logo plates, two stops share one plate whenever their plates would touch on screen at the zoom shown: a plate
+    // is far wider than tall (~200 x 54 pt, compact ~120 x 40), so the square test above let wide plates overlap
+    const mercY = (a: number) => Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, a)) * Math.PI) / 360));
+    const plateW = (h: Hotel) => {
+      const b = plateBoxFor({ id: h.id, brand: h.brand, name: h.name, pct: 99 });
+      return compactPlates ? Math.round(b.w * 0.62) + 22 : b.w + 30;
+    };
+    const plateH = compactPlates ? 40 : Math.max(52, plateBoxFor({ id: '', name: '' }).up);
+    // before the map reports its camera (it may not, until it is touched), the span the trip fit asked for
+    const seenSpan = shownDeltaStep != null ? Math.pow(2, shownDeltaStep) : shownSpan > 0 ? shownSpan : fitSpanRef.current ?? 0;
+    const ppd = platesOn && seenSpan > 0 && W > 10 ? W / seenSpan : 0;
+    const touches = (a: Hotel, b: Hotel) => {
+      const dLat = Math.abs((a.lat as number) - (b.lat as number));
+      const dLng = Math.abs((a.lng as number) - (b.lng as number));
+      // (with plates, only the plates' own size on screen decides: the ~76 pt square rule merged Bangkok into Khao Yai's
+      // plate on the open Duo, 12 Dec, with both plates well apart)
+      if (!ppd) return dLat < near && dLng < near;
+      if (dLat < span * 0.02 && dLng < span * 0.02) return true;
+      const dx = Math.min(dLng, 360 - dLng) * ppd;
+      const dy = (Math.abs(mercY(a.lat as number) - mercY(b.lat as number)) * 180 * ppd) / Math.PI;
+      // a plate stands on its pointer, so the lower plate covers the upper one's pointer once they are closer than a
+      // plate's full height, pointer included (plateBoxFor's up)
+      return dx < (plateW(a) + plateW(b)) / 2 + 6 && dy < plateH + 6;
+    };
+    // a grouped plate shows the first stop's logo, so it shows that hotel's own StayOdds too (final QA 12 Dec: "2–4" had
+    // St. Regis's logo with The Sira's 96%); odds[0] is that hotel's
+    const pins: { h: Hotel; nums: number[]; odds: (number | null)[] }[] = [];
+    geoStops.forEach((h, i) => {
+      const o = computeStayOdds(h).greatStayOdds;
+      const hit = pins.find((p) => touches(p.h, h));
+      if (hit) {
+        hit.nums.push(i + 1);
+        hit.odds.push(o);
+      } else pins.push({ h, nums: [i + 1], odds: [o] });
+    });
+    return pins;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [geoStops, shownZoom, shownDeltaStep, mapSize.w, platesOn, compactPlates]);
+
   function rawCamera() {
     askedSpanRef.current = null;
     if (
@@ -550,6 +566,7 @@ export function TripRouteMap({
         } else {
           span = Math.min(span, 300);
         }
+        fitSpanRef.current = span;
         const k = W / ((span * Math.PI) / 180);
         // put the stops' middle in the middle of the open band. MapKit puts the camera's centre in the middle of its own
         // safe area (status bar, tab bar and the sheet's shared bottom inset off), not of the view: with the sheet up
@@ -1235,11 +1252,13 @@ export function TripRouteMap({
     return [
       ...stopPins.map(({ h, nums, odds }) => ({ id: `stop:${h.id}`, name: '', pill: { text: String(stopPillText(nums, odds, h.name)), bg: '#E8501A' } })),
       ...airportPins.map((p) => ({ id: `airport:${p.code}`, name: '', pill: { text: String(glance ? p.code : `✈ ${p.code}`), bg: '#0B3B5C' } })),
+      ...geoPlanPins.map((p) => ({ id: `plan:${p.id}`, name: '', pill: { text: String(p.num), bg: '#1B4D6B' } })),
       ...livePlanes.filter((p) => p.label).map((p) => ({ id: `pill:${p.id}`, name: '', pill: { text: String(p.label), bg: '#0284C7' } })),
       ...(glance ? [] : flightLabels).filter((p) => p.label).map((p) => ({ id: `pill:${p.id}`, name: '', pill: { text: String(p.label), bg: '#0284C7' } })),
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stopPins, airportPins, livePlanes, flightLabels, glance, cardsOn, liveCam]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stopPins, airportPins, livePlanes, flightLabels, glance, cardsOn, liveCam, geoPlanPins.map((p) => `${p.id}:${p.num}`).join('|')]);
   const { icons: pillIcons, factory: pillFactory } = useLogoPinIcons(pillItems, !IOS);
   // A hotel with a brand logo isn't put on the map until its logo picture is ready (up to 2.5 s), so the map draws
   // the logo pin first time. Apple Maps kept the quick "1" pill it drew first and ignored the swap (Oliver, 6 Dec).
@@ -1466,6 +1485,14 @@ export function TripRouteMap({
               textColor: '#FFFFFF',
               anchor: { x: 0.5, y: 0.5 },
             })),
+            ...geoPlanPins.map((p) => ({
+              id: `plan:${p.id}`,
+              coordinates: { latitude: p.lat, longitude: p.lng },
+              text: String(p.num),
+              backgroundColor: '#1B4D6B',
+              textColor: '#FFFFFF',
+              anchor: { x: 0.5, y: 0.5 },
+            })),
             ...geoSearchPins.map((h) => ({
               id: `search:${h.id}`,
               coordinates: { latitude: h.lat, longitude: h.lng },
@@ -1566,6 +1593,14 @@ export function TripRouteMap({
               icon: pillIcons[`airport:${p.code}`].ref,
               anchor: { x: 0.5, y: 0.5 },
               zIndex: 5,
+            })),
+            ...geoPlanPins.filter((p) => pillIcons[`plan:${p.id}`]).map((p) => ({
+              id: `plan:${p.id}`,
+              coordinates: { latitude: p.lat, longitude: p.lng },
+              title: `${p.num}. ${p.title}`,
+              icon: pillIcons[`plan:${p.id}`].ref,
+              anchor: { x: 0.5, y: 0.5 },
+              zIndex: 15,
             })),
             ...livePlanes.filter((p) => !hiddenIds.has(p.id) && pillIcons[`pill:${p.id}`]).map((p) => ({
               id: p.id,

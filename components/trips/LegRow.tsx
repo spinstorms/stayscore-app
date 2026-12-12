@@ -63,7 +63,7 @@ export function LegRow({
           style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 9, paddingLeft: compact ? 16 : 22, paddingVertical: compact ? 5 : 6, minHeight: 30 }}
         >
           <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={14} color={empty ? c.deep : c.sub} />
-          <Text style={{ flex: 1, color: empty ? c.deep : c.sub, fontSize: compact ? 12 : 13, fontWeight: empty ? '800' : '600' }} numberOfLines={2}>
+          <Text style={{ flex: 1, color: empty ? c.deep : c.sub, fontSize: compact ? 12 : 13, fontWeight: empty ? '800' : '600' }}>
             {code ? <Text style={{ color: c.ink, fontWeight: '900' }}>{`${code}  `}</Text> : null}
             {text}
           </Text>

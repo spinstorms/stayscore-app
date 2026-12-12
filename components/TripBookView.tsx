@@ -515,6 +515,8 @@ export function TripBookView({
             fitView
             noFlightNote
             onSelectStop={onOpenHotel}
+            // the day's plans with a place, numbered as in the list on the left
+            planPins={dayPlans.flatMap((p, i) => (p.place && typeof p.place.lat === 'number' && typeof p.place.lng === 'number' ? [{ id: p.id, num: i + 1, lat: p.place.lat, lng: p.place.lng, title: p.title }] : []))}
           />
           <View pointerEvents="none" style={s.mapTag}>
             <Ionicons name="map-outline" size={14} color="#FFFFFF" />

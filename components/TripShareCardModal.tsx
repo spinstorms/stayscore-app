@@ -1,6 +1,9 @@
 import { fmtNum } from '../lib/format';
 import { Ionicons } from '@expo/vector-icons';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
+import { regionalPhotoForHotel } from '../lib/regionalPhotos';
+import { brandLogoSource } from '../lib/widgetSync';
+import { BrandPlate } from './BrandPlate';
 import * as Clipboard from 'expo-clipboard';
 import React, { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -44,6 +47,33 @@ export interface TripShareCardModalProps {
   avgOdds: number | null;
 }
 
+/**
+ * A stop's photo on the card: its own (bundled, else its listing's), the regional photo if that fails to load, and
+ * always the brand's logo plate (or the hotel's name) over its foot, so the picture is never a plain box (QA 12 Dec:
+ * stop 3 came out as a flat blue square)
+ */
+function StopPhoto({ hotel, u }: { hotel: ScheduledStop['hotel']; u: number }) {
+  const [failed, setFailed] = useState(false);
+  const src = failed ? regionalPhotoForHotel(hotel.id) : resolveHotelPhotoSource(hotel.id, hotel.thumbnail);
+  const hasLogo = !!brandLogoSource(hotel.brand, hotel.id, false);
+  return (
+    <>
+      {src ? <Image source={src as never} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setFailed(true)} /> : null}
+      <View style={{ position: 'absolute', left: 6 * u, right: 6 * u, bottom: 6 * u, alignItems: 'flex-start' }}>
+        {hasLogo ? (
+          <BrandPlate brand={hotel.brand} hotelId={hotel.id} height={13 * u} maxWidth={90 * u} />
+        ) : (
+          <View style={{ backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 6 * u, paddingHorizontal: 6 * u, paddingVertical: 2 * u, maxWidth: '100%' }}>
+            <Text style={{ color: C.ink, fontSize: 10.5 * u, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+              {hotel.name.split(/[,(—–]/)[0].trim()}
+            </Text>
+          </View>
+        )}
+      </View>
+    </>
+  );
+}
+
 function RouteMapSnapshot({
   schedule,
   width,
@@ -68,6 +98,19 @@ function RouteMapSnapshot({
   if (!layout) return null;
 
   const pinSz = Math.max(18, 28 * u);
+  // stops close together on the map share one pin ("3–4") instead of two pins on top of each other (QA 12 Dec)
+  const pins = (() => {
+    const out: { id: string; x: number; y: number; nums: number[] }[] = [];
+    for (const p of layout.pins) {
+      const hit = out.find((o) => Math.hypot(o.x - p.x, o.y - p.y) < pinSz * 1.15);
+      if (hit) hit.nums.push(p.stopNumber);
+      else out.push({ id: p.id, x: p.x, y: p.y, nums: [p.stopNumber] });
+    }
+    return out.map((o) => ({
+      ...o,
+      label: o.nums.length === 1 ? String(o.nums[0]) : o.nums.every((v, k) => k === 0 || v === o.nums[k - 1] + 1) ? `${o.nums[0]}–${o.nums[o.nums.length - 1]}` : o.nums.join(','),
+    }));
+  })();
   return (
     <View
       style={{
@@ -113,14 +156,15 @@ function RouteMapSnapshot({
         />
       ))}
 
-      {layout.pins.map((pin) => (
+      {pins.map((pin) => (
         <View
           key={pin.id}
           style={{
             position: 'absolute',
-            left: pin.x - pinSz / 2,
+            left: pin.x - (pin.nums.length > 1 ? pinSz * 0.85 : pinSz / 2),
             top: pin.y - pinSz / 2,
-            width: pinSz,
+            minWidth: pinSz,
+            paddingHorizontal: pin.nums.length > 1 ? 6 * u : 0,
             height: pinSz,
             borderRadius: pinSz / 2,
             backgroundColor: C.orange,
@@ -131,7 +175,7 @@ function RouteMapSnapshot({
           }}
         >
           <Text style={{ color: '#FFFFFF', fontSize: Math.max(10, 14 * u), fontWeight: '900' }}>
-            {pin.stopNumber}
+            {pin.label}
           </Text>
         </View>
       ))}
@@ -218,9 +262,7 @@ function TripCardCanvas({
                   position: 'relative',
                 }}
               >
-                {resolveHotelPhotoSource(stop.hotel.id, stop.hotel.thumbnail) ? (
-                  <Image source={resolveHotelPhotoSource(stop.hotel.id, stop.hotel.thumbnail) as never} style={StyleSheet.absoluteFill} resizeMode="cover" />
-                ) : null}
+                <StopPhoto hotel={stop.hotel} u={u} />
                 <View
                   style={{
                     position: 'absolute',

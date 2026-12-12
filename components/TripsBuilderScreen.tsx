@@ -647,6 +647,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const [cardScrolled, setCardScrolled] = useState(false);
   const [cardLeadH, setCardLeadH] = useState(0);
   const [cardActH, setCardActH] = useState(0);
+  // the card's list at its full height: the side panel is only as tall as its content (iPad 13 upright left an empty
+  // gap under the stops, QA 12 Dec), the map gets the room below it
+  const [cardBodyH, setCardBodyH] = useState(0);
+  const [settingsRowW, setSettingsRowW] = useState(0);
   const peekH = cardHeadH && cardActH ? cardHeadH + cardActH : 124;
   // bottom of the search bar (measured)
   const [topStackBottom, setTopStackBottom] = useState(0);
@@ -700,7 +704,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   // an app build whose map can't keep the panel out of its safe area (no leading inset): the panel stops short of the
   // foot so Apple's Maps logo and Legal link, in the bottom-left corner, stay in sight under it
   const legalUnderPanel = sideMode && Platform.OS === 'ios' && !mapLeadingInsetSupported();
-  const panelH = Math.max(200, Math.round((pageH || winH) - topStackY - sheetBottomGap - (legalUnderPanel ? 30 : 0)));
+  const panelMaxH = Math.max(200, Math.round((pageH || winH) - topStackY - sheetBottomGap - (legalUnderPanel ? 30 : 0)));
+  const panelH = cardHeadH && cardActH && cardBodyH ? Math.min(panelMaxH, cardHeadH + cardBodyH + cardActH + 2) : panelMaxH;
   // Apple's Maps logo + Legal link: just above the bottom sheet's resting height; beside a side panel MapKit keeps the
   // panel out of its safe area (the leading inset, sent by TripRouteMap), so they sit in the corner right of it
   useFocusEffect(
@@ -2090,16 +2095,25 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     );
   };
 
+  const narrowSettings = settingsRowW > 0 && settingsRowW < 350;
   /** dates, currency and travel month, under the stops */
   const renderTripSettings = () =>
     activeTrip ? (
-      <View style={[styles.metaBarRow, { marginTop: 12 }]}>
+      // one row always: on a narrow panel (iPad 11, 350 pt) "Jul" wrapped onto a second line (QA 12 Dec), so there the
+      // date drops its year and the currency shows just its symbol
+      <View
+        onLayout={(e) => {
+          const v = Math.round(e.nativeEvent.layout.width);
+          setSettingsRowW((o) => (Math.abs(o - v) < 2 ? o : v));
+        }}
+        style={[styles.metaBarRow, { marginTop: 12, flexWrap: 'nowrap' }]}
+      >
         <View style={[styles.dateStepper, { backgroundColor: cc.btnBg, borderColor: cc.btnBorder }]}>
           <Pressable accessibilityRole="button" accessibilityLabel={t('A day earlier')} onPress={() => shiftStartDate(activeTrip.id, -1)} style={styles.dateStepBtn} hitSlop={6}>
             <Ionicons name="chevron-back" size={14} color={cc.deep} />
           </Pressable>
           <Pressable onPress={() => setStartPickerOpen(true)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('Pick the trip start date')}>
-            <Text style={[styles.dateStepText, { color: cc.ink, textDecorationLine: 'underline' }]}>{formatFullDateIso(startDateIso)}</Text>
+            <Text style={[styles.dateStepText, { color: cc.ink, textDecorationLine: 'underline' }]}>{narrowSettings ? formatFullDateIso(startDateIso).replace(/\s+\d{4}$/, '') : formatFullDateIso(startDateIso)}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={t('A day later')} onPress={() => shiftStartDate(activeTrip.id, 1)} style={styles.dateStepBtn} hitSlop={6}>
             <Ionicons name="chevron-forward" size={14} color={cc.deep} />
@@ -2116,7 +2130,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           }}
           style={[styles.statPill, { backgroundColor: cc.btnBg, borderColor: cc.btnBorder }]}
         >
-          <Text style={[styles.statPillText, { color: cc.ink }]}>{TRIP_CURRENCIES.find((x) => x.code === currency)?.label || currency}</Text>
+          <Text style={[styles.statPillText, { color: cc.ink }]}>{narrowSettings ? curSymbol || currency : TRIP_CURRENCIES.find((x) => x.code === currency)?.label || currency}</Text>
           <Ionicons name="chevron-down" size={13} color={cc.muted} />
         </Pressable>
         <Pressable
@@ -2369,7 +2383,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             rightInset={railInsets.right}
             coverRight={!sideMode ? railInsets.right : 0}
             coverTop={!tripGlance && topStackBottom ? topStackBottom + 8 : 0}
-            coverPanel={sideMode && !tripGlance && sidePanelW ? { w: panelLeft + sidePanelW + 10, h: panelH + sheetBottomGap } : null}
+            coverPanel={sideMode && !tripGlance && sidePanelW ? { w: panelLeft + sidePanelW + 10, h: panelMaxH + sheetBottomGap } : null}
             coverBottom={!sideMode && !tripGlance ? (sheetSnap === 'peek' ? peekH : Math.min(midH, fullH)) + sheetBottomGap + 8 : 0}
             // the flyover's stop card sits just above the bottom sheet, or right of the side panel
             flyLeft={sideMode && sidePanelW ? panelLeft + sidePanelW + 12 : 14}
@@ -2532,6 +2546,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               showsVerticalScrollIndicator={false}
               nestedScrollEnabled
               scrollEventThrottle={32}
+              onContentSizeChange={(_w, h) => {
+                const v = Math.round(h);
+                setCardBodyH((o) => (Math.abs(o - v) < 2 ? o : v));
+              }}
               onScroll={(e) => {
                 const on = e.nativeEvent.contentOffset.y > 2;
                 setCardScrolled((v) => (v === on ? v : on));
