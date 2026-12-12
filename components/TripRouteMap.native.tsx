@@ -183,8 +183,10 @@ export function TripRouteMap({
   // the trip panel beside the full trip map (iPad, open Duo) runs down the left: the native map keeps it out of its
   // safe area, so the globe and every fly-to land in the open part right of it and Apple's logo + Legal sit in the
   // corner beside it. None on phones, a phone on its side (the folded Duo) or a small map.
-  const { height: winHt } = useWindowDimensions();
-  const leadingWant = IOS && (fillParent || fullBleed) && coverPanel && coverPanel.w > 0 && coverPanel.h > 0 && winHt >= 520 ? Math.round(coverPanel.w) : 0;
+  const { width: winWd, height: winHt } = useWindowDimensions();
+  // only a side column: the folded Duo's sheet runs nearly the full width, and as a "left inset" it left MapKit a sliver
+  // to centre in, so the trip sat up under the chips (12 Dec)
+  const leadingWant = IOS && (fillParent || fullBleed) && coverPanel && coverPanel.w > 0 && coverPanel.h > 0 && winHt >= 520 && winWd - coverPanel.w >= 360 ? Math.round(coverPanel.w) : 0;
   useFocusEffect(
     useCallback(() => {
       if (!IOS) return;
@@ -761,6 +763,47 @@ export function TripRouteMap({
     };
   }, [refitToken, isDark, sizeKey, legalInset, leadingInset, aimAtTrip]);
 
+  // the window changed size (a Duo folded or opened, an iPad turned). A 3D flyover running then left the map black for
+  // good on the Duo (MapKit stopped drawing after the fold, 12 Dec): the flyover stops and, once the new size has
+  // settled, the map is built again on the trip's camera. Any size change also veils the map until it is back on the
+  // trip, so MapKit's default view of the Americas doesn't flash up in between (iPad rotation, 12 Dec)
+  const [mapEpoch, setMapEpoch] = useState(0);
+  const veil = useRef(new Animated.Value(0)).current;
+  const winKey = `${Math.round(winWd)}x${Math.round(winHt)}`;
+  const winKeyRef = useRef(winKey);
+  const remountWanted = useRef(false);
+  useEffect(() => {
+    if (winKeyRef.current === winKey) return;
+    winKeyRef.current = winKey;
+    if (!IOS || !(fullBleed || fillParent)) return;
+    if (tourIdxRef.current !== null) {
+      stopTour(false);
+      remountWanted.current = true;
+    }
+    const touring = remountWanted.current;
+    veil.stopAnimation();
+    veil.setValue(1);
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    timers.push(setTimeout(() => {
+      if (!mountedRef.current) return;
+      if (touring) {
+        remountWanted.current = false;
+        setPropCam(cameraRef.current);
+        setMapEpoch((e) => e + 1);
+      }
+      timers.push(setTimeout(aimAtTrip, touring ? 250 : 0));
+      timers.push(setTimeout(aimAtTrip, 800));
+      timers.push(setTimeout(() => {
+        if (mountedRef.current) Animated.timing(veil, { toValue: 0, duration: 260, useNativeDriver: true }).start();
+      }, touring ? 1300 : 900));
+    }, 450));
+    return () => {
+      timers.forEach(clearTimeout);
+      if (mountedRef.current) veil.setValue(0);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [winKey]);
+
   const polylineCoords = useMemo(
     () => geoStops.map((h) => ({ latitude: h.lat, longitude: h.lng })),
     [geoStops]
@@ -1276,6 +1319,7 @@ export function TripRouteMap({
       {pillFactory}
       {IOS ? (
         <AppleMaps.View
+          key={`trip-map:${mapEpoch}`}
           ref={appleRef}
           style={StyleSheet.absoluteFill}
           cameraPosition={propCam}
@@ -1491,6 +1535,10 @@ export function TripRouteMap({
           }}
         />
       )}
+      {IOS && (fullBleed || fillParent) ? (
+        // covers the map (not the plates and buttons drawn after it) while it finds the trip again after a size change
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#000', opacity: veil }]} />
+      ) : null}
 
       {cardsOn ? renderHotelCards() : null}
       {IOS && (fullBleed || fillParent) ? <MapKitSafeProbe onChange={setMkSafe} /> : null}

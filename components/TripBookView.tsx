@@ -439,7 +439,8 @@ export function TripBookView({
           ) : (
             <View />
           )}
-          <Text style={[s.pageNo, { color: muted }]}>{idx * 2 + 1}</Text>
+          {/* no page number: on the Duo held like a book it peeked in at the bottom edge between the pages (12 Dec) */}
+          <View />
         </View>
         {/* the spine's soft shadow on the inside edge */}
         <View pointerEvents="none" style={[s.spineL, { backgroundColor: isDark ? 'rgba(0,0,0,0.25)' : 'rgba(90,60,30,0.07)' }]} />
@@ -470,7 +471,7 @@ export function TripBookView({
           </View>
         </View>
         <View style={[s.foot, { borderTopColor: pageBorder, backgroundColor: paper }]}>
-          <Text style={[s.pageNo, { color: muted }]}>{idx * 2 + 2}</Text>
+          <View />
           {next ? (
             <Pressable onPress={() => turn(1)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Next day')} style={s.footBtn}>
               <Text style={[s.footTxt, { color: ink }]}>{shortDay(next.date)}</Text>

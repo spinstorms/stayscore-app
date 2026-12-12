@@ -136,6 +136,16 @@ export function WorldMapScreen() {
   const aroundRef = useRef(around);
   aroundRef.current = around;
   const [aroundOpen, setAroundOpen] = useState<boolean | null>(null);
+  // a hotel or area the map was opened on ("Map of Capella Bangkok", a hotel's "Show on map"): it wins over Around.
+  // Around only opens by itself for that same hotel; otherwise it stays folded to its pill and leaves the camera alone
+  // (QA 12 Dec, iPad: Map of Capella flew to Bangkok, then Around The St. Regis Bali opened and flew back to Bali)
+  const focusParams = useLocalSearchParams<{ hotel?: string; pick?: string; bounds?: string }>();
+  const [mapFocus, setMapFocus] = useState<string | null>(() =>
+    focusParams.hotel ? String(focusParams.hotel) : focusParams.pick ? String(focusParams.pick) : focusParams.bounds ? 'area' : null
+  );
+  const aroundAutoOpen = !mapFocus || (around != null && mapFocus === around.stay.id);
+  const aroundAutoOpenRef = useRef(aroundAutoOpen);
+  aroundAutoOpenRef.current = aroundAutoOpen;
   const [aroundPlaces, setAroundPlaces] = useState<MapPlace[]>([]);
   const aroundListRef = useRef<NearPlace[]>([]);
   const [aroundCoverH, setAroundCoverH] = useState(0);
@@ -192,7 +202,7 @@ export function WorldMapScreen() {
   // open left a sliver of map between them)
   const aroundFolded = useRef(false);
   useEffect(() => {
-    if (!around || aroundFolded.current || aroundOpen === false) return;
+    if (!around || aroundFolded.current || aroundOpen === false || (aroundOpen == null && !aroundAutoOpenRef.current)) return;
     if (isSplitScreen || shortLandscape) {
       aroundFolded.current = true;
       setSheetVisible(false);
@@ -642,6 +652,9 @@ export function WorldMapScreen() {
   React.useEffect(() => {
     const id = params.hotel ? String(params.hotel) : '';
     if (!id) return;
+    setMapFocus(id);
+    // Around stays as you left it only for that same hotel
+    if (aroundRef.current && aroundRef.current.stay.id !== id) setAroundOpen((o) => (o ? false : o));
     const opened = hotels.find((h) => h.id === id);
     if (opened) setCarouselAnchor({ lat: opened.lat, lng: opened.lng });
     setActiveTripId(null);
@@ -670,6 +683,9 @@ export function WorldMapScreen() {
     const b = params.bounds ? String(params.bounds).split(',').map(Number) : [];
     if (b.length !== 4 || b.some((x) => !Number.isFinite(x))) return;
     const [minLat, maxLat, minLng, maxLng] = b;
+    const focusId = params.pick ? String(params.pick) : 'area';
+    setMapFocus(focusId);
+    if (aroundRef.current && aroundRef.current.stay.id !== focusId) setAroundOpen((o) => (o ? false : o));
     setActiveTripId(null);
     setAreaBounds(null);
     setShowSearchArea(false);
@@ -1155,7 +1171,7 @@ export function WorldMapScreen() {
   }, [Boolean(around), aroundOpen, sheetVisible, suppressAreaPrompt]);
   const AROUND_W = shortLandscape ? Math.min(340, Math.round((winW - leftInset - rightInset - 12) * 0.5)) : 340;
   const sideL = isSplitScreen && sheetVisible ? leftInset + 344 + 12 : shortLandscape && sheetVisible ? leftInset + DOCK_W + 12 : 0;
-  const sideR = Boolean(around) && (isSplitScreen || shortLandscape) && (aroundOpen ?? true) ? rightInset + AROUND_W + 12 : 0;
+  const sideR = Boolean(around) && (isSplitScreen || shortLandscape) && (aroundOpen ?? aroundAutoOpen) ? rightInset + AROUND_W + 12 : 0;
   const fullBounds = pendingAreaBounds ? null : boundsOfCamera(lastMapCamera);
   const viewBounds =
     pendingAreaBounds ??
@@ -1249,7 +1265,7 @@ export function WorldMapScreen() {
   const headLabel = inView !== null ? t('This map area') : t(viewport.label);
   const headCount = inView ?? countOf(visibleHotels.length);
   const aroundSide = isSplitScreen || shortLandscape;
-  const aroundIsOpen = Boolean(around) && (aroundOpen ?? aroundSide);
+  const aroundIsOpen = Boolean(around) && (aroundOpen ?? (aroundSide && aroundAutoOpen));
   // phones with the Around sheet up: the map is about that hotel, and the "Search this area" pill took most of the strip
   // of map left above the sheet (final check 12 Dec, closed Duo: Capella fitted under the sheet, only place pins above)
   const searchPillOn = showSearchArea && !(aroundIsOpen && !aroundSide);
