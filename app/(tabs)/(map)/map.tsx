@@ -18,7 +18,7 @@ import { mx, my } from '../../../components/map/types';
 import type { NearPlace } from '../../../lib/aroundYou';
 import { directionsToPlace } from '../../../lib/directionsSheet';
 import { useScreenStatusBar } from '../../../lib/useScreenStatusBar';
-import { withRailShortcuts } from '../../../components/RailShortcuts';
+import { RailShortcuts } from '../../../components/RailShortcuts';
 import { ShortlistModal } from '../../../components/ShortlistModal';
 import { openExternalUrl } from '../../../lib/api';
 import {
@@ -46,7 +46,7 @@ import { useStayOdds } from '../../../lib/store';
 import { resolveHotelPhotoSource } from '../../../lib/bundledMedia';
 import { Colors, Fonts, useThemeColors } from '../../../lib/theme';
 import type { Hotel } from '../../../lib/types';
-import { setMapBottomInset } from '../../../lib/widgetSync';
+import { onMapInsetChange, setMapBottomInset } from '../../../lib/widgetSync';
 import { MapKitSafeProbe, mapKitSafeArea } from '../../../components/map/MapKitSafeProbe';
 
 type MapScope = 'all' | 'visited' | 'saved' | AwardListId;
@@ -124,8 +124,6 @@ export function WorldMapScreen() {
   const androidBarSpace = useAndroidBarSpace();
   const { isSplitScreen, width: winW, height: winH } = useAdaptiveLayout();
   const { isTabletop } = useFoldablePosture();
-  // the map is always dark (satellite or night): white clock and battery on iPhone and iPad
-  useScreenStatusBar('light');
   // Half-folded (tent or laptop pose) opens map-first: no panels or text, just the pins. Tap the pill for the split view.
   const [mapGlanceOff, setMapGlanceOff] = useState(false);
   useEffect(() => {
@@ -267,12 +265,19 @@ export function WorldMapScreen() {
   const [filtersOpen, setFiltersOpen] = useState<boolean>(false);
   const [awardsOpen, setAwardsOpen] = useState<boolean>(false);
   const [mapStyle, setMapStyle] = useState<MapStyleMode>('hybrid');
+  // the clock and battery follow the map under them: white on satellite, hybrid and the night map, black on the light
+  // Standard map (final check 12 Dec, z-ipad-07 / z-iphone-01: white on the light Standard map, unreadable)
+  const { isDark: uiDarkForBar } = useThemeColors();
+  const barStyle: 'light' | 'dark' = mapStyle === 'standard' && !uiDarkForBar ? 'dark' : 'light';
+  useScreenStatusBar(barStyle);
+  useEffect(() => setMapBackdropDark(barStyle === 'light'), [barStyle]);
   const [shortlistTarget, setShortlistTarget] = useState<{ id: string; name: string } | null>(null);
 
   // "Search this area" state (Airbnb / Apple Maps pattern)
   const [areaBounds, setAreaBounds] = useState<MapBounds | null>(null);
   const [pendingAreaBounds, setPendingAreaBounds] = useState<MapBounds | null>(null);
   const [showSearchArea, setShowSearchArea] = useState<boolean>(false);
+  const openAimAtRef = useRef(0);
   // where the "Search this area" pill stands on screen: map pins keep out from under it, like the top bar
   const [searchRect, setSearchRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const searchPillRef = useRef<React.ComponentRef<typeof View> | null>(null);
@@ -290,6 +295,24 @@ export function WorldMapScreen() {
     () => REGION_VIEWPORTS.find((v) => v.id === viewportId) || REGION_VIEWPORTS[0],
     [viewportId]
   );
+  const openStateRef = useRef({
+    viewportId,
+    viewport,
+    area: Boolean(areaBounds),
+    trip: Boolean(activeTripId),
+    searchShown: showSearchArea,
+    bounds: Boolean(params.bounds || params.hotel || params.near),
+    zoom: lastMapCamera?.zoom as number | undefined,
+  });
+  openStateRef.current = {
+    viewportId,
+    viewport,
+    area: Boolean(areaBounds),
+    trip: Boolean(activeTripId),
+    searchShown: showSearchArea,
+    bounds: Boolean(params.bounds || params.hotel || params.near),
+    zoom: lastMapCamera?.zoom,
+  };
 
   const shortlistSet = useMemo(() => new Set(shortlist), [shortlist]);
   const activeTrip = useMemo(
@@ -502,6 +525,29 @@ export function WorldMapScreen() {
       // 0 too: a side-panel map (iPad, open Duo) keeps Apple's mark in the bottom corner, and an inset another screen
       // left behind hid it under the stays panel (final check 12 Dec, fin-ipad-02: no Maps logo or Legal)
       setMapBottomInset(mapInsetRef.current);
+      // the World view zoomed out to the globe (not a place the user panned to): face the stays from the open part of
+      // the map each time the tab opens (final check 12 Dec, z-ipad-03 / -06: it stayed on the Pacific from before)
+      const aimT = setTimeout(() => {
+        const o = openStateRef.current;
+        if (o.viewportId !== 'world' || o.area || o.trip || o.searchShown || o.bounds || (o.zoom ?? 0) >= 5) return;
+        openAimAtRef.current = Date.now();
+        suppressAreaPrompt();
+        mapRef.current?.flyToBounds(o.viewport);
+      }, 250);
+      // a screen kept alive in another tab (the trip page) can set the shared inset while the Map is in front, which
+      // put Apple's mark mid-left behind the stays panel (final check 12 Dec, z-ipad-02 / z-ipad-03b): ours wins here
+      let fixT: ReturnType<typeof setTimeout> | null = null;
+      const off = onMapInsetChange((v) => {
+        if (v === mapInsetRef.current) return;
+        if (fixT) clearTimeout(fixT);
+        fixT = setTimeout(() => setMapBottomInset(mapInsetRef.current), 0);
+      });
+      return () => {
+        off();
+        clearTimeout(aimT);
+        if (fixT) clearTimeout(fixT);
+      };
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
   );
   const scrollCarouselToHotel = useCallback(
@@ -510,7 +556,9 @@ export function WorldMapScreen() {
       if (idx >= 0 && carouselRef.current) {
         programmaticScrollAt.current = Date.now();
         try {
-          carouselRef.current.scrollToIndex({ index: idx, animated: true, viewPosition: 0.5 });
+          // from the carousel's left edge, as a swipe snaps (snapToAlignment start): centred, the card before it
+          // peeked in on the left (final check 12 Dec, z-duo-01)
+          carouselRef.current.scrollToIndex({ index: idx, animated: true, viewPosition: 0 });
         } catch {
           // ignore before initial layout
         }
@@ -638,10 +686,13 @@ export function WorldMapScreen() {
     }
     const padLat = Math.max(0.04, (maxLat - minLat) * 0.18);
     const padLng = Math.max(0.04, (maxLng - minLng) * 0.18);
-    const t1 = setTimeout(
-      () => mapRef.current?.flyToBounds({ minLat: minLat - padLat, maxLat: maxLat + padLat, minLng: minLng - padLng, maxLng: maxLng + padLng }),
-      450
-    );
+    const t1 = setTimeout(() => {
+      // the fly is ours, not a pan: no "Search this area" when it lands (final check 12 Dec, a stray pill after
+      // "Map of Capella" on a slow first open)
+      suppressAreaUntilRef.current = Date.now() + 2600;
+      setShowSearchArea(false);
+      mapRef.current?.flyToBounds({ minLat: minLat - padLat, maxLat: maxLat + padLat, minLng: minLng - padLng, maxLng: maxLng + padLng });
+    }, 450);
     return () => clearTimeout(t1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.bounds, params.t]);
@@ -721,7 +772,7 @@ export function WorldMapScreen() {
   if (loading && !hotels.length) {
     return (
       <View style={styles.center}>
-        <StatusBar style="light" />
+        <StatusBar style={barStyle} />
         <ActivityIndicator size="large" color={Colors.uncharted} />
         <Text style={styles.loadingText}>{t('Plotting luxury stays worldwide…')}</Text>
       </View>
@@ -747,10 +798,16 @@ export function WorldMapScreen() {
     const id = selectedHotel.id;
     const t = setTimeout(() => scrollCarouselToHotel(id), 60);
     return () => clearTimeout(t);
-  }, [carouselHotels, selectedHotel, sheetVisible, scrollCarouselToHotel]);
+    // the card's width too: turning the phone changes it, and the old offset left a card half in (z-duo-01)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [carouselHotels, selectedHotel, sheetVisible, scrollCarouselToHotel, winW, carouselW]);
 
   const carouselCardWidth = shortLandscape
-    ? DOCK_W - 24
+    ? // the dock's carousel as measured (z-duo-01: a 336 pt card in a ~325 pt carousel sat off-centre, the next card
+      // clipped and the one before peeking in)
+      carouselW > 0
+      ? Math.min(DOCK_W - 24, carouselW - 18)
+      : DOCK_W - 24
     : // never wider than the sheet: the closed Duo's clock column leaves ~204 pt, and a 264 pt card stood out past the
       // sheet's edge, centred off to the right with its % and heart cut (final check 12 Dec, fin-duo-05)
       // the carousel's own measured width once known (the closed Duo's numbers left it 170 pt and squeezed the text)
@@ -1089,8 +1146,16 @@ export function WorldMapScreen() {
   // with counts, as does a programmatic fly (Around a hotel), as long as it's zoomed in past a whole continent.
   // only the open part of the map counts as "in view": the stays panel (left) and the Around panel (right) cover the
   // rest (QA 12 Dec, retest: the card showed TA'AKTANA behind the panel while the list began with Mt Mulligan)
+  // the Around side panel: on a phone on its side at most about half the width, so the top bar keeps its buttons
+  // beside it (final check 12 Dec, z-duo-01: the panel ran over the bar's globe and filter buttons)
+  // opening or folding a panel moves the map for it: that refit is ours, not a pan, so no "Search this area"
+  useEffect(() => {
+    suppressAreaPrompt();
+    setShowSearchArea(false);
+  }, [Boolean(around), aroundOpen, sheetVisible, suppressAreaPrompt]);
+  const AROUND_W = shortLandscape ? Math.min(340, Math.round((winW - leftInset - rightInset - 12) * 0.5)) : 340;
   const sideL = isSplitScreen && sheetVisible ? leftInset + 344 + 12 : shortLandscape && sheetVisible ? leftInset + DOCK_W + 12 : 0;
-  const sideR = Boolean(around) && (isSplitScreen || shortLandscape) && (aroundOpen ?? true) ? rightInset + 340 + 12 : 0;
+  const sideR = Boolean(around) && (isSplitScreen || shortLandscape) && (aroundOpen ?? true) ? rightInset + AROUND_W + 12 : 0;
   const fullBounds = pendingAreaBounds ? null : boundsOfCamera(lastMapCamera);
   const viewBounds =
     pendingAreaBounds ??
@@ -1188,7 +1253,6 @@ export function WorldMapScreen() {
   // phones with the Around sheet up: the map is about that hotel, and the "Search this area" pill took most of the strip
   // of map left above the sheet (final check 12 Dec, closed Duo: Capella fitted under the sheet, only place pins above)
   const searchPillOn = showSearchArea && !(aroundIsOpen && !aroundSide);
-  const AROUND_W = 340;
 
   // The card and the map always agree (QA 12 Dec, final: the TA'AKTANA card over a map of Bangkok, the Moxy card
   // behind Around Capella). With Around open the card is the Around hotel; otherwise, once the map has been still
@@ -1230,7 +1294,10 @@ export function WorldMapScreen() {
     // as soon as the map comes to rest (QA 12 Dec, final: the old hotel's card stayed 1 to 2 s after a move); only a
     // fresh pick waits for its fly to land
     // nothing picked yet (the map opened zoomed out): the list's first stay at once, no stand-in card first
-    const wait = !selectedId ? 0 : Math.max(0, 1500 - (Date.now() - pickedAtRef.current));
+    // (or once the opening turn of the globe has landed, so the card isn't from the side it turned away from)
+    const wait = !selectedId
+      ? Math.max(0, openAimAtRef.current + 1300 - Date.now())
+      : Math.max(0, 1500 - (Date.now() - pickedAtRef.current));
     const timer = setTimeout(() => {
       setSelectedMapHotelId(shownList[0].id);
       scrollCarouselToHotel(shownList[0].id);
@@ -1263,7 +1330,9 @@ export function WorldMapScreen() {
   // the left: the stays sheet, the folded "Around [hotel]" pill above it, or the open Around sheet. MapKit adds the
   // inset to the screen's own safe area, which on iPhone includes the tab bar (QA 12 Dec, shot 22: with the window's
   // numbers Legal floated ~50 pt above the sheet, out over the map, beside the Around pill).
-  const phoneSheets = !isSplitScreen && !isTabletop;
+  // (a phone on its side keeps the mark in its bottom corner, the dock ending above it as on the iPad: an inset
+  // the height of the dock moved the whole map up each time it opened or closed; final check 12 Dec, z-duo-01)
+  const phoneSheets = !isSplitScreen && !isTabletop && !shortLandscape;
   const aroundPillShown = Boolean(around) && !aroundIsOpen && !aroundSide;
   const legalTop = !phoneSheets
     ? null
@@ -1338,9 +1407,11 @@ export function WorldMapScreen() {
                 topOffset + (sheetVisible ? 0 : 52)
               : topOffset + 62,
           // centred in the open map, never over the side sheet (QA 12 Dec, final: it sat on the sheet's Hide button)
-          left: isSplitScreen && sheetVisible ? leftInset + 344 + 12 : 0,
-          // and clear of the Around panel or its folded pill, both top right beside the map
-          right: around && aroundSide ? rightInset + AROUND_W + 12 : 0,
+          left: isSplitScreen && sheetVisible ? leftInset + 344 + 12 : shortLandscape && sheetVisible ? leftInset + DOCK_W + 12 : 0,
+          // and clear of the Around panel or its folded pill, both top right beside the map (a phone on its side has
+          // no room beside both: there the pill goes under the folded Around pill, right of the stays dock;
+          // final check 12 Dec, z-duo-01: it sat on the dock)
+          right: around && aroundSide && !(shortLandscape && !aroundIsOpen) ? rightInset + AROUND_W + 12 : shortLandscape ? rightInset : 0,
           alignItems: 'center',
           zIndex: 28,
         }}
@@ -1406,7 +1477,7 @@ export function WorldMapScreen() {
   if (isTabletop && !mapGlanceOff) {
     return (
       <View style={styles.screen}>
-        <StatusBar style="light" />
+        <StatusBar style={barStyle} />
         {mapCanvas}
         <Pressable
           onPress={() => {
@@ -1435,7 +1506,7 @@ export function WorldMapScreen() {
   if (isTabletop) {
     return (
       <View style={styles.screen}>
-        <StatusBar style="light" />
+        <StatusBar style={barStyle} />
         <View style={styles.tabletopTop}>
           {mapCanvas}
           {rightControls}
@@ -1566,7 +1637,7 @@ export function WorldMapScreen() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
+      <StatusBar style={barStyle} />
       <MapKitSafeProbe onChange={setMkSafe} />
 
       {mapCanvas}
@@ -1601,7 +1672,11 @@ export function WorldMapScreen() {
             pointerEvents="box-none"
             onLayout={aroundSide ? undefined : (e) => setAroundPillH(Math.round(e.nativeEvent.layout.height) || 50)}
             style={
-              aroundSide
+              shortLandscape
+                ? // a phone on its side: top right in the Around panel's own column, the top bar ending before it
+                  // (final check 12 Dec, z-duo-01: it covered the bar's globe and filter buttons)
+                  { position: 'absolute', zIndex: 26, top: topOffset, right: rightInset + 8, maxWidth: AROUND_W - 8 }
+                : aroundSide
                 ? { position: 'absolute', zIndex: 26, top: topOffset, right: rightInset }
                 : { position: 'absolute', zIndex: 26, left: leftInset, bottom: aroundPillBottom }
             }
@@ -1801,7 +1876,11 @@ export function WorldMapScreen() {
             style={[
               styles.mobileTopWrap,
               shortLandscape
-                ? { top: topOffset, left: leftInset, width: DOCK_W }
+                ? {
+                    top: topOffset,
+                    left: leftInset,
+                    width: around ? Math.min(DOCK_W, winW - leftInset - rightInset - AROUND_W - 12) : DOCK_W,
+                  }
                 : { top: topOffset, left: leftInset, right: rightInset + 8 },
             ]}
             pointerEvents="box-none"
@@ -1825,7 +1904,7 @@ export function WorldMapScreen() {
                     <Ionicons name="bed" size={12} color="#FFFFFF" />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.mobileHeaderTitle} numberOfLines={1}>
+                    <Text style={styles.mobileHeaderTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                       {headLabel}
                     </Text>
                     <Text style={styles.mobileHeaderSub} numberOfLines={1}>
@@ -1885,7 +1964,7 @@ export function WorldMapScreen() {
               style={[
                 styles.bottomSheetGlass,
                 shortLandscape
-                  ? { bottom: Math.max(insets.bottom, 10) + 6, left: leftInset, width: DOCK_W }
+                  ? { bottom: Math.max(insets.bottom, 14) + 30, left: leftInset, width: DOCK_W }
                   : { bottom: mobileBottomOffset, left: leftInset, right: rightInset },
               ]}
               onLayout={(e) => {
@@ -1956,9 +2035,31 @@ export function WorldMapScreen() {
               onLayout={(e) => {
                 setSheetCover(Math.round(winH - e.nativeEvent.layout.y));
               }}
-              style={[styles.reopenTouchWrap, styles.reopenBottomPos, { bottom: mobileBottomOffset + 4 }]}
+              style={[
+                styles.reopenTouchWrap,
+                styles.reopenBottomPos,
+                { bottom: mobileBottomOffset + 4 },
+                // a phone on its side: under the dock's own place, bottom left, so the folded Around pill (bottom
+                // right) never lands on it (final check 12 Dec, z-duo-01)
+                shortLandscape && { alignSelf: 'flex-start', left: leftInset, bottom: Math.max(insets.bottom, 14) + 30 },
+              ]}
               accessibilityLabel={`${t(viewport.label)}, ${fmtNum(countOf(visibleHotels.length))} stays`}
               onPress={() => {
+                // a phone on its side: the dock comes back over the left of the map, so the card's hotel is moved
+                // into the part left open (final check 12 Dec, z-duo-01: Capella ended under the dock and the card
+                // jumped to Hyatt)
+                if (shortLandscape && selectedHotel) {
+                  lightImpact();
+                  suppressAreaPrompt();
+                  setSheetVisible(true);
+                  const h = selectedHotel;
+                  const z = Math.max(12, lastMapCamera?.zoom ?? 13);
+                  setTimeout(() => {
+                    suppressAreaPrompt();
+                    mapRef.current?.flyToHotel(h, z);
+                  }, 600);
+                  return;
+                }
                 // it names a region ("World · 4,294 stays"), so it goes there as well as bringing the stays back
                 // (QA 12 Dec, retest: it only reopened the card over Bangkok)
                 handleFlyToRegion();
@@ -2640,4 +2741,29 @@ const styles = StyleSheet.create({
   },
 });
 
-export default lazyTab(withRailShortcuts(WorldMapScreen, { onDarkBackdrop: true }));
+// the "..." shortcuts button follows the map under it too: light on the dark maps, dark on the light Standard map
+// (final check 12 Dec, z-iphone-01: it faded to white on the pale map)
+let mapBackdropDark = true;
+const backdropListeners = new Set<(dark: boolean) => void>();
+function setMapBackdropDark(dark: boolean) {
+  if (dark === mapBackdropDark) return;
+  mapBackdropDark = dark;
+  for (const cb of backdropListeners) cb(dark);
+}
+function WorldMapWithShortcuts() {
+  const [dark, setDark] = useState(mapBackdropDark);
+  useEffect(() => {
+    backdropListeners.add(setDark);
+    return () => {
+      backdropListeners.delete(setDark);
+    };
+  }, []);
+  return (
+    <>
+      <RailShortcuts onDarkBackdrop={dark} />
+      <WorldMapScreen />
+    </>
+  );
+}
+
+export default lazyTab(WorldMapWithShortcuts);

@@ -265,6 +265,27 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     /** camera that shows (lat, lng) in the middle of the open part of the map when Apple draws the globe (zoom < 5):
      * the globe's radius is ~1.1 x the flat scale at the equator (see the view's projection), and an offset on it is a
      * turn of the Earth; MapKit's own safe-area offset (the sheet's Legal inset) is turned back the same way */
+    // where a region's stays are on the globe (their mean on the sphere): the zoomed-out globe faces the stays, not
+    // the box's middle (final check 12 Dec, z-ipad-03: World faced the Pacific with Asia under the panel)
+    const hotelsRef = useRef(hotels);
+    hotelsRef.current = hotels;
+    const staysCentre = (b: MapBounds) => {
+      const r = Math.PI / 180;
+      let x = 0;
+      let y = 0;
+      let z = 0;
+      let n = 0;
+      for (const h of hotelsRef.current ?? []) {
+        if (h.lat < b.minLat || h.lat > b.maxLat || h.lng < b.minLng || h.lng > b.maxLng) continue;
+        const cl = Math.cos(h.lat * r);
+        x += cl * Math.cos(h.lng * r);
+        y += cl * Math.sin(h.lng * r);
+        z += Math.sin(h.lat * r);
+        n += 1;
+      }
+      if (n < 3 || Math.hypot(x, y, z) < 1e-6) return { lat: (b.minLat + b.maxLat) / 2, lng: (b.minLng + b.maxLng) / 2 };
+      return { lat: Math.atan2(z, Math.hypot(x, y)) / r, lng: Math.atan2(y, x) / r };
+    };
     const globeCamera = (lat: number, lng: number, zoom: number, cover: { top: number; right: number; bottom: number; left: number }) => {
       const R = (1.1 * Math.max(320, winW) * Math.pow(2, zoom)) / (2 * Math.PI);
       const turn = (pts: number) => (Math.asin(Math.max(-0.8, Math.min(0.8, pts / R))) * 180) / Math.PI;
@@ -308,7 +329,8 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
             // part (final check 12 Dec, fin-ipad-01a: the flat-map shift turned the globe ~170 deg, onto the Pacific,
             // with Asia under the stays panel)
             const gz = Math.max(GLOBE_MIN_ZOOM, target.zoom);
-            const g = globeCamera((nextBounds.minLat + nextBounds.maxLat) / 2, (nextBounds.minLng + nextBounds.maxLng) / 2, gz, c0);
+            const mid = staysCentre(nextBounds);
+            const g = globeCamera(mid.lat, mid.lng, gz, c0);
             setCamera(g.lat, g.lng, gz, 700);
             return;
           }
@@ -471,7 +493,8 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         // world zoom MapKit's reported centre and the side it draws can be half a turn apart
         if (!bounds) return;
         const gz = Math.max(GLOBE_MIN_ZOOM, cam.zoom);
-        const g = globeCamera((bounds.minLat + bounds.maxLat) / 2, (bounds.minLng + bounds.maxLng) / 2, gz, c);
+        const mid = staysCentre(bounds);
+        const g = globeCamera(mid.lat, mid.lng, gz, c);
         setCamera(g.lat, g.lng, gz, 450);
         return;
       }
