@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { showTemp } from '../lib/temperature';
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatInZone } from '../lib/airports';
 import { isAlarmAvailable, setWakeAlarm } from '../lib/alarm';
@@ -27,7 +27,30 @@ const DIM = 'rgba(255,176,102,0.55)';
  * Deliberately dark and amber so it doesn't light up the room. From build 1.3.4 it can also set a wake-up alarm
  * (AlarmKit on iOS 26+, the Clock app on Android); the button hides where the phone can't.
  */
-export function BedsideClock({ hotel, zone, checkoutTomorrow, onClose }: { hotel: Hotel; zone: string; checkoutTomorrow?: string | null; onClose: () => void }) {
+export function BedsideClock(props: { hotel: Hotel; zone: string; checkoutTomorrow?: string | null; onClose: () => void }) {
+  // QA 12 Dec 2026 (iPhone Duo, tent mode): the battery and clock still showed. With view-controller-based status bar
+  // appearance (Info.plist), iOS asks the native screen under the board, which never hears <StatusBar hidden>. React
+  // Native's own Modal does follow it, but only for a change made after the modal is up, so the clock opens in a
+  // full-screen modal and hides the status bar once it is showing. Closing the modal hands the status bar back.
+  const [shown, setShown] = useState(false);
+  return (
+    <Modal
+      visible
+      animationType="fade"
+      presentationStyle="fullScreen"
+      supportedOrientations={['portrait', 'portrait-upside-down', 'landscape', 'landscape-left', 'landscape-right']}
+      statusBarTranslucent
+      navigationBarTranslucent
+      onShow={() => setShown(true)}
+      onRequestClose={props.onClose}
+    >
+      {shown ? <StatusBar style="light" hidden animated /> : null}
+      <ClockFace {...props} />
+    </Modal>
+  );
+}
+
+function ClockFace({ hotel, zone, checkoutTomorrow, onClose }: { hotel: Hotel; zone: string; checkoutTomorrow?: string | null; onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
   const [now, setNow] = useState(new Date());
@@ -56,8 +79,8 @@ export function BedsideClock({ hotel, zone, checkoutTomorrow, onClose }: { hotel
 
   return (
     <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Close the bedside clock')} style={[StyleSheet.absoluteFill, { backgroundColor: '#000000', zIndex: 50, alignItems: 'center', justifyContent: 'center', paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-      {/* a night clock: no status bar (it was dark-on-black with only a green battery showing; QA 12 Dec 2026, iPad) */}
-      <StatusBar style="light" hidden />
+      {/* a night clock: no status bar (it was dark-on-black with only a green battery showing; QA 12 Dec 2026, iPad);
+          hidden by BedsideClock once its modal is up */}
       {/* a close mark you can see, dim like the rest (tapping anywhere still closes; QA 11 Dec, iPhone 17 Pro Max) */}
       <Pressable
         onPress={onClose}
