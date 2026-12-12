@@ -1279,7 +1279,12 @@ export function HotelDetailContent({
         })}
         {o.youtubeReviews
           // a creator listed above as a critic with the same words is the same review: show it once (QA 12 Dec 2026, Capella Bangkok)
-          .filter((yt) => { const n = (x?: string | null) => (x || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); return !n(yt.takeaway) || !o.editorialRatings.some((ed) => n(ed.takeaway) === n(yt.takeaway)); })
+          .filter((yt) => {
+            // compare the words after the first colon, so 'Walker Hotel Index Score: 28/50 ...' matches 'Walker Hotel Index (Ryan Walker): 28/50 ...'
+            const n = (x?: string | null) => { const s = x || ''; const i = s.indexOf(':'); return (i >= 0 ? s.slice(i + 1) : s).toLowerCase().replace(/[^a-z0-9]+/g, ''); };
+            const y = n(yt.takeaway);
+            return y.length < 12 || !o.editorialRatings.some((ed) => { const e = n(ed.takeaway); return e.length >= 12 && (e.includes(y) || y.includes(e)); });
+          })
           .map((yt, idx) => (
           <LinkRow key={`yt-${yt.creatorName}-${idx}`} c={secC} icon="logo-youtube" iconColor="#DC2626" label={`${yt.creatorName}${yt.sentiment ? ` · ${yt.sentiment}` : ''}`} body={yt.takeaway || undefined} right={isScoreUnverified(yt) ? t('Score unverified') : undefined} external onPress={() => openExternalUrl(yt.sourceUrl)} />
         ))}

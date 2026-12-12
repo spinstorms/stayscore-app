@@ -479,3 +479,4 @@ iPad: packing list full width in three or four columns, trip map fits clear of t
 2026-12-12 Around [hotel]: places lookups name StayOdds and stayodds.com to OpenStreetMap, are shared if the panel reopens mid-lookup, and are kept a day per hotel even when nothing is found.
 2026-12-12 Hotel page: Prices heading once, award years not doubled, a critic's video not listed twice; road trip map fits the whole drive on opening.
 VIP perks list tidy-up (Maldives)
+2026-12-12 Hotel page: a critic's video is hidden when the same score is already listed under critics (wording can differ slightly).
