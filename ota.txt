@@ -517,3 +517,4 @@ Trips map: flight labels stay fully on screen (slid along their route, or left o
 2026-12-12 Fly My Trip: the stop card sits above Apple's Maps logo and Legal link (agent 138)
 2026-12-12 Directions: with location off, "Turn on location" shows straight away (it spun "Finding where you are" for 15 to 20 s); not asked yet, the system question comes first; a slow fix falls back after 8 s.
 2026-12-12 Map: globe pins never pile up (on-screen merge, globe projection), Stays in view list and selected card match the map, one stay count everywhere, Around list in phone units, Search pill clear of side panels, Around list fits a folded Duo, Legal mark reset, light shortcut icons on the map (agent 138)
+2026-12-12 Trip recap: 'Where you'll stay' heading translated into all 11 languages

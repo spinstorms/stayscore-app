@@ -34747,5 +34747,31 @@
   "fa": "سفر فردا شروع می‌شود",
   "zh-Hans": "明天出发",
   "ko": "내일 여행 시작"
+ },
+ "WHERE YOU'LL STAY": {
+  "es": "DÓNDE TE ALOJARÁS",
+  "pt-BR": "ONDE VOCÊ VAI FICAR",
+  "fr": "OÙ VOUS DORMIREZ",
+  "de": "WO SIE ÜBERNACHTEN",
+  "it": "DOVE ALLOGGERAI",
+  "ar": "أين ستقيم",
+  "ja": "泊まるホテル",
+  "id": "TEMPAT ANDA AKAN MENGINAP",
+  "fa": "جایی که اقامت خواهید کرد",
+  "zh-Hans": "你将入住的地方",
+  "ko": "머물 곳"
+ },
+ "WHERE YOU'LL STAY · {n} HOTELS": {
+  "es": "DÓNDE TE ALOJARÁS · {n} HOTELES",
+  "pt-BR": "ONDE VOCÊ VAI FICAR · {n} HOTÉIS",
+  "fr": "OÙ VOUS DORMIREZ · {n} HÔTELS",
+  "de": "WO SIE ÜBERNACHTEN · {n} HOTELS",
+  "it": "DOVE ALLOGGERAI · {n} HOTEL",
+  "ar": "أين ستقيم · {n} فنادق",
+  "ja": "泊まるホテル · {n}軒",
+  "id": "TEMPAT ANDA AKAN MENGINAP · {n} HOTEL",
+  "fa": "جایی که اقامت خواهید کرد · {n} هتل",
+  "zh-Hans": "你将入住的地方 · {n} 家酒店",
+  "ko": "머물 곳 · 호텔 {n}곳"
  }
 }
