@@ -2324,6 +2324,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         {embedded && hasGeoStops ? (
           <TripRouteMap
             refitToken={refitToken}
+            clockPending={!metaReady && activeTrip?.id === SHOWCASE_TRIP_ID}
             stops={orderedStopHotels}
             journeys={tripJourneys}
             onEditJourney={(j) => {
@@ -2627,6 +2628,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           <View style={duoStack ? { position: 'absolute', top: duoHeaderH, left: 0, right: 0, bottom: tripGlance ? 0 : midH + sheetBottomGap } : StyleSheet.absoluteFill}>
           <TripRouteMap
             refitToken={refitToken}
+            clockPending={!metaReady && activeTrip?.id === SHOWCASE_TRIP_ID}
             stops={orderedStopHotels}
             journeys={tripJourneys}
             onEditJourney={(j) => {
@@ -2834,8 +2836,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     ) : null}
                   </View>
                   <Text style={[styles.glassTripSub, creamSheet && { color: sc.sub }]} numberOfLines={2}>
-                    {formatFullDateIso(startDateIso)} · {orderedStopHotels.length}{' '}
-                    {orderedStopHotels.length === 1 ? t('stop') : t('stops')}{metaReady ? ` · ${totalNights} ${totalNights === 1 ? t('night') : t('nights')}` : ''}
+                    {/* non-breaking spaces keep "16 nights" and "10 Jul 2027" whole when the line wraps (final test 12 Dec,
+                        iPhone 17: "nights" alone on the second line) */}
+                    {formatFullDateIso(startDateIso).replace(/ /g, '\u00A0')} · {orderedStopHotels.length}{'\u00A0'}
+                    {orderedStopHotels.length === 1 ? t('stop') : t('stops')}{metaReady ? ` · ${totalNights}\u00A0${totalNights === 1 ? t('night') : t('nights')}` : ''}
                   </Text>
                 </Pressable>
                 {/* a steady width, so the title never rewraps when the total arrives (retest 12 Dec) */}

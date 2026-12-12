@@ -23,6 +23,7 @@ export interface TripRouteMapProps {
   flyLeft?: number;
   /** change it to aim the map at the whole trip again */
   refitToken?: number;
+  clockPending?: boolean;
   searchPins?: Hotel[];
   focusHotel?: Hotel | null;
   onSelectStop?: (hotel: Hotel) => void;

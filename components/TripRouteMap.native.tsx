@@ -74,6 +74,8 @@ export interface TripRouteMapProps {
   clockAbove?: boolean;
   /** phones and the folded Duo: the flip clock as a slim full-width strip */
   flipClockStrip?: boolean;
+  /** the trip's flights are still loading: keep the times strip's place so nothing jumps when it arrives */
+  clockPending?: boolean;
   /** Home map: a big photo card (hotel, StayOdds %, brand logo) pointing at each stop, instead of only small pins */
   hotelCards?: boolean;
   /** every map (trip planner, phones): each stop as a white plate with the hotel's brand logo (EDITION, St. Regis…) and its StayOdds %, instead of a plain % pill; leaves the camera as it is */
@@ -116,6 +118,8 @@ function routePoint(a: TripJourneyPoint, b: TripJourneyPoint, f: number): { lati
   return { latitude: p.lat, longitude: p.lng };
 }
 
+/** the times strip's last height on screen, kept for its place while a trip's flights load */
+let lastStripH = 66;
 export function TripRouteMap({
   stops,
   totalNights,
@@ -143,6 +147,7 @@ export function TripRouteMap({
   flipClockTop,
   clockAbove = false,
   flipClockStrip = false,
+  clockPending = false,
   hotelCards = false,
   logoPins = false,
   coverRight = 0,
@@ -153,7 +158,8 @@ export function TripRouteMap({
 }: TripRouteMapProps) {
   // the flight strip / opened flight card can be taller than the room the screen reserved for it (folded Duo: big
   // digits + place names); measure it so hotel logo cards never sit underneath it (Oliver 9 Dec)
-  const [clockBox, setClockBox] = useState(0);
+  // (a cold open: the strip came a second after the first frame and pushed the map down, final test 12 Dec)
+  const [clockBox, setClockBox] = useState(() => (clockPending && flipClockStrip ? lastStripH : 0));
   const coverTop = flipClockStrip && flipClockTop != null && clockBox > 0 ? Math.max(coverTopProp, flipClockTop + clockBox + 8) : coverTopProp;
   // the big photo cards are drawn over the map; logo pins are real map pins (pictures) so they never drift. Until a
   // stop's picture is ready the map shows its own "1 · 89%" pill, which is also a real map pin: plates drawn over the
@@ -162,6 +168,15 @@ export function TripRouteMap({
   const logoIconsRef = useRef<Record<string, { ref: unknown; anchor: { x: number; y: number } }>>({});
   // map size and live camera, so the hotel cards can be drawn over the right spot on the map
   const [mapSize, setMapSize] = useState({ w: 0, h: 0 });
+  // where the Fly My Trip and Full Map buttons sit on the map (from their layout), so flight labels keep clear of them
+  const [btnBoxes, setBtnBoxes] = useState<{ fly?: { x: number; y: number; w: number; h: number }; full?: { x: number; y: number; w: number; h: number } }>({});
+  const noteBtn = (k: 'fly' | 'full') => (e: { nativeEvent: { layout: { x: number; y: number; width: number; height: number } } }) => {
+    const { x, y, width: w, height: h } = e.nativeEvent.layout;
+    setBtnBoxes((b) => {
+      const o = b[k];
+      return o && Math.abs(o.x - x) < 1 && Math.abs(o.y - y) < 1 && Math.abs(o.w - w) < 1 && Math.abs(o.h - h) < 1 ? b : { ...b, [k]: { x, y, w, h } };
+    });
+  };
   // a fitted page map (the half-open book view) has nothing over its foot: drop the inset the trip sheet leaves, or
   // MapKit frames it in the top half (the Legal mark sat mid-map and pin 1 ran off the edge, Oliver 11 Dec)
   useClearMapInset(fitView);
@@ -314,7 +329,7 @@ export function TripRouteMap({
     const minZoom = Math.log2(360 / room);
     return c.zoom >= minZoom ? c : { ...c, zoom: minZoom };
   };
-  const camera = useMemo(() => onGlobe(rawCamera()), [geoStops, geoSearchPins, focusHotel, bounds, journeys.length, hotelCards, logoPins, coverRight, coverTop, coverBottom, mapSize.w, mapSize.h, fitView, globeSpan, zoomFix, mkSafe, coverPanel?.w, coverPanel?.h, plateReach]);
+  const camera = useMemo(() => onGlobe(rawCamera()), [geoStops, geoSearchPins, focusHotel, bounds, journeys.length, hotelCards, logoPins, coverRight, coverTop, coverBottom, mapSize.w, mapSize.h, fitView, globeSpan, zoomFix, mkSafe, coverPanel?.w, coverPanel?.h, plateReach, btnBoxes.fly?.y, btnBoxes.fly?.x]);
   function rawCamera() {
     askedSpanRef.current = null;
     if (
@@ -414,7 +429,11 @@ export function TripRouteMap({
         };
         const pad = plateReach.side + 6;
         // (the side safe area counts as covered: the open Duo's clock and button column runs down the right)
-        const base = { top: coverTop + plateReach.up + 8, bottom: coverBottom + 14, left: safe.left + pad, right: Math.max(coverRight, safe.right) + pad };
+        // Fly My Trip stands just above the sheet: it counts as covered too (final test 12 Dec, iPhone 17: the W plate of
+        // stop 5 sat under it). A point just above it keeps its plate (which rises above the point) clear of it.
+        const flyB = btnBoxes.fly && (!coverPanel || btnBoxes.fly.x >= coverPanel.w) ? btnBoxes.fly : null;
+        const flyCover = flyB ? Math.max(0, H - flyB.y + 6) : 0;
+        const base = { top: coverTop + plateReach.up + 8, bottom: Math.max(coverBottom + 14, flyCover), left: safe.left + pad, right: Math.max(coverRight, safe.right) + pad };
         // a sheet standing in the bottom-left corner (open Duo, iPad landscape): the stops go either above it or right of
         // it, whichever open box fits them closer (Oliver's open Duo: a Bangkok plate sat under the sheet)
         const boxes = coverPanel && coverPanel.w > 0 && coverPanel.h > 0
@@ -751,6 +770,10 @@ export function TripRouteMap({
       })
       .sort((a, b) => (a.lt.depart?.getTime() ?? Infinity) - (b.lt.depart?.getTime() ?? Infinity) || String(a.j.leg?.date).localeCompare(String(b.j.leg?.date)));
   }, [journeys, homeZone]);
+  // the flights have loaded and there are none: give the kept place back
+  useEffect(() => {
+    if (!clockPending && !upcoming.length) setClockBox(0);
+  }, [clockPending, upcoming.length]);
 
   // the hotel a flight takes you to: the trip stop nearest its arrival airport (photo on the share card)
   const stayNear = (pt?: TripJourneyPoint | null) => {
@@ -1045,15 +1068,6 @@ export function TripRouteMap({
   const { icons: pillIcons, factory: pillFactory } = useLogoPinIcons(pillItems, !IOS);
   // A hotel with a brand logo isn't put on the map until its logo picture is ready (up to 2.5 s), so the map draws
   // the logo pin first time. Apple Maps kept the quick "1" pill it drew first and ignored the swap (Oliver, 6 Dec).
-  // where the Fly My Trip and Full Map buttons sit on the map (from their layout), so flight labels keep clear of them
-  const [btnBoxes, setBtnBoxes] = useState<{ fly?: { x: number; y: number; w: number; h: number }; full?: { x: number; y: number; w: number; h: number } }>({});
-  const noteBtn = (k: 'fly' | 'full') => (e: { nativeEvent: { layout: { x: number; y: number; width: number; height: number } } }) => {
-    const { x, y, width: w, height: h } = e.nativeEvent.layout;
-    setBtnBoxes((b) => {
-      const o = b[k];
-      return o && Math.abs(o.x - x) < 1 && Math.abs(o.y - y) < 1 && Math.abs(o.w - w) < 1 && Math.abs(o.h - h) < 1 ? b : { ...b, [k]: { x, y, w, h } };
-    });
-  };
   const [logoWaitOver, setLogoWaitOver] = useState(false);
   const logoWaitKey = stopPins.map((p) => p.h.id).join('|');
   useEffect(() => {
@@ -1553,9 +1567,16 @@ export function TripRouteMap({
           top={flipClockTop ?? safe.top + 178}
           right={12 + rightInset}
           strip={flipClockStrip}
-          onHeight={(h) => setClockBox((v) => (Math.abs(v - h) > 1 ? h : v))}
+          onHeight={(h) => {
+            if (flipClockStrip) lastStripH = h;
+            setClockBox((v) => (Math.abs(v - h) > 1 ? h : v));
+          }}
           onOpenCard={() => setFlightsOpen(true)}
         />
+      ) : null}
+      {(fullBleed || fillParent) && !glance && !pickedJourney && !upcoming.length && clockPending && flipClockStrip && flipClockTop != null ? (
+        // the strip's place, in its own dark glass, until the trip's flights have loaded
+        <View pointerEvents="none" style={{ position: 'absolute', top: flipClockTop, left: 12, right: 12 + rightInset, height: lastStripH, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', backgroundColor: '#0E1014' }} />
       ) : null}
       {(fullBleed || fillParent) && !glance && !pickedJourney && upcoming.length && flightsOpen ? (
         <Animated.View
