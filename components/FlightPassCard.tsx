@@ -52,10 +52,20 @@ function Flaps({ text, size = 24, color = INK }: { text: string; size?: number; 
   );
 }
 
-function Label({ children, right }: { children: string; right?: boolean }) {
+/**
+ * A board label ("DEPARTS · LOCAL"). In a narrow card (the trip planner's flight row on a 6.3" iPhone) the two
+ * labels ran into each other ("DEPARTS · LOCALLANDS · LOCAL", QA 12 Dec): there the clock goes on a second line.
+ */
+function Label({ children, right, narrow }: { children: string; right?: boolean; narrow?: boolean }) {
+  const text = narrow ? children.replace(' · ', '\n') : children;
   return (
-    <Text style={{ color: SUB, fontSize: 11, fontWeight: '900', letterSpacing: 1, textAlign: right ? 'right' : 'left' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-      {children}
+    <Text
+      style={{ color: SUB, fontSize: 11, lineHeight: 14, fontWeight: '900', letterSpacing: narrow ? 0.6 : 1, textAlign: right ? 'right' : 'left' }}
+      numberOfLines={narrow ? 2 : 1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.75}
+    >
+      {text}
     </Text>
   );
 }
@@ -93,6 +103,9 @@ export default function FlightPassCard({
   stayHotel?: Hotel | null;
 }) {
   const [shareOpen, setShareOpen] = React.useState(false);
+  // width of the times row: under ~260 pt each half is too narrow for "DEPARTS · UK TIME" on one line
+  const [rowW, setRowW] = React.useState(0);
+  const narrow = rowW > 0 && rowW < 260;
   const liveData = useLiveFlight(carrier, date, plannedLt.depart);
   // on the day, the board shows the live times (a delay moves departure; landing moves only when the airline says)
   const lt = applyLiveTimes(plannedLt, liveData);
@@ -135,6 +148,8 @@ export default function FlightPassCard({
   return (
     <Pressable
       onPress={onPress}
+      // with nothing to do on a tap, leave it to the card around it (a Pressable with no onPress still took the touch)
+      disabled={!onPress}
       accessibilityRole="button"
       accessibilityLabel={[
         `Flight ${carrier || ''} ${fromCode || ''} to ${toCode || ''}`,
@@ -192,27 +207,33 @@ export default function FlightPassCard({
       {lt.departLocal ? (
         <>
           {/* local times, each airport's own clock */}
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 10 }}>
+          <View
+            style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 10, gap: 12 }}
+            onLayout={(e) => {
+              const w = Math.round(e.nativeEvent.layout.width);
+              setRowW((v) => (Math.abs(v - w) < 2 ? v : w));
+            }}
+          >
             <View style={{ gap: 3, flex: 1, minWidth: 0 }}>
-              <Label>{lt.departWas ? 'NEW TIME · LOCAL' : 'DEPARTS · LOCAL'}</Label>
+              <Label narrow={narrow}>{lt.departWas ? 'NEW TIME · LOCAL' : 'DEPARTS · LOCAL'}</Label>
               <Flaps text={lt.departLocal} size={big} color={lt.departWas ? '#D97706' : undefined} />
               {lt.departWas ? <Was time={lt.departWas} /> : null}
             </View>
             <View style={{ gap: 3, alignItems: 'flex-end', flex: 1, minWidth: 0 }}>
-              <Label right>{arrDay ? (arrDay === '+1d' ? 'LANDS · NEXT DAY' : `LANDS · ${arrDay}`) : 'LANDS · LOCAL'}</Label>
+              <Label right narrow={narrow}>{arrDay ? (arrDay === '+1d' ? 'LANDS · NEXT DAY' : `LANDS · ${arrDay}`) : 'LANDS · LOCAL'}</Label>
               <Flaps text={arrTime ? `${est}${arrTime}`.replace('≈', '') : '--:--'} size={big} color={lt.arriveWas ? '#D97706' : undefined} />
               {lt.arriveWas ? <Was time={lt.arriveWas} right /> : null}
             </View>
           </View>
           {/* the same two moments in UK (home) time, just as big */}
           {!sameTime && (depHome || arrHome) ? (
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: BORDER }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: BORDER, gap: 12 }}>
               <View style={{ gap: 3, flex: 1, minWidth: 0 }}>
-                <Label>{`DEPARTS · ${homeName} TIME`}</Label>
+                <Label narrow={narrow}>{`DEPARTS · ${homeName} TIME`}</Label>
                 <Flaps text={depHome || '--:--'} size={big} color={CORAL} />
               </View>
               <View style={{ gap: 3, alignItems: 'flex-end', flex: 1, minWidth: 0 }}>
-                <Label right>{`LANDS · ${homeName} TIME`}</Label>
+                <Label right narrow={narrow}>{`LANDS · ${homeName} TIME`}</Label>
                 <Flaps text={arrHome || '--:--'} size={big} color={CORAL} />
               </View>
             </View>

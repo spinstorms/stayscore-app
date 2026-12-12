@@ -4,6 +4,7 @@ import { SyncShareModal } from './SyncShareModal';
 import { SmoothShade } from './SmoothShade';
 import { openExternalUrl } from '../lib/api';
 import { buildFlightStatusUrl, checkStarlinkStatus } from '../lib/flights';
+import { mapKitSafeArea } from './map/MapKitSafeProbe';
 import { resyncWidgetsAndWatch, setMapBottomInset, saveStaySchedule, widgetCity, widgetLogoKey, startAndroidLiveFlightNotification, startTripLiveActivity, widgetImageKey } from '../lib/widgetSync';
 import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -213,7 +214,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const [currencyMenuOpen, setCurrencyMenuOpen] = useState(false);
   const [monthMenuOpen, setMonthMenuOpen] = useState(false);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
-  const [switcherOpen, setSwitcherOpen] = useState(false);
+  // the trip switcher keeps its open state in SwitcherHost, so opening it doesn't redraw the whole planner first
+  const switcherRef = useRef<SwitcherHandle>(null);
+  const setSwitcherOpen = useCallback((v: boolean) => (v ? switcherRef.current?.open() : switcherRef.current?.close()), []);
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   const [startPickerOpen, setStartPickerOpen] = useState(false);
   useEffect(() => {
@@ -696,8 +699,13 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         setMapBottomInset(0);
         return;
       }
-      setMapBottomInset(!hasTopMap || tripGlance ? (hasTopMap ? peekH + sheetBottomGap + 10 : 0) : Math.min(sheetNow, Math.round(winH * 0.6)) + sheetBottomGap + 10);
-    }, [hasTopMap, peekH, sheetBottomGap, sidePanelW, tripGlance, sidePanelInsetH, winH, sheetSnap, midH, fullH])
+      // MapKit adds this to its own safe area, which already holds the tab bar and home indicator (sheetBottomGap): adding
+      // the gap again lifted Apple's mark ~85 pt above the sheet, and Fly My Trip with it, up against the flight bar
+      // (QA 12 Dec, iPhone 17). Only the sheet itself, and any gap beyond the map's own safe area, count.
+      const mkBottom = Platform.OS === 'ios' ? (mapKitSafeArea()?.bottom ?? insets.bottom) : 0;
+      const gap = Math.max(0, sheetBottomGap - mkBottom);
+      setMapBottomInset(!hasTopMap || tripGlance ? (hasTopMap ? peekH + gap + 10 : 0) : Math.min(sheetNow, Math.round(winH * 0.6)) + gap + 10);
+    }, [hasTopMap, peekH, sheetBottomGap, sidePanelW, tripGlance, sidePanelInsetH, winH, sheetSnap, midH, fullH, insets.bottom])
   );
   const sheetHeightAnim = useRef(new Animated.Value(midH)).current;
   const sheetHeightValRef = useRef(midH);
@@ -1945,7 +1953,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   if (leg.mode === 'flight' || leg.mode === 'seaplane')
                     return (
                       <>
-                        <FlightTimesStrip compact lt={lt} fromCode={leg.fromCode} toCode={leg.toCode} colors={stripColors} flight={leg.carrier} date={leg.date} stayHotel={stop} />
+                        <FlightTimesStrip compact lt={lt} fromCode={leg.fromCode} toCode={leg.toCode} colors={stripColors} flight={leg.carrier} date={leg.date} stayHotel={stop} onPress={() => openEndLegEditor(slot)} />
                         {/* the flight's details as a Wallet pass, like the stays' button (iPhone; not a boarding pass) */}
                         {Platform.OS === 'ios' && flightCanBePass(leg) ? <FlightWalletButton leg={leg} style={{ marginTop: 10 }} /> : null}
                       </>
@@ -2227,7 +2235,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                             if (leg.mode === 'flight' || leg.mode === 'seaplane')
                               return (
                                 <>
-                                  <FlightTimesStrip compact lt={lt} fromCode={leg.fromCode} toCode={leg.toCode} colors={stripColors} flight={leg.carrier} date={leg.date} stayHotel={nextStop.hotel} />
+                                  <FlightTimesStrip compact lt={lt} fromCode={leg.fromCode} toCode={leg.toCode} colors={stripColors} flight={leg.carrier} date={leg.date} stayHotel={nextStop.hotel} onPress={() => openLegEditor(h, nextStop.hotel)} />
                                   {Platform.OS === 'ios' && flightCanBePass(leg) ? <FlightWalletButton leg={leg} style={{ marginTop: 10 }} /> : null}
                                 </>
                               );
@@ -3146,7 +3154,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       />
 
       {/* Trip switcher: every trip, rename, new trip */}
-      <Modal visible={switcherOpen} transparent animationType="fade" onRequestClose={() => setSwitcherOpen(false)}>
+      <SwitcherHost ref={switcherRef}>
+        {() => (
+        <>
         {/* the haze covers the whole screen, round the sides of the sheet too (iPad: only a strip at the left and bottom
             was dimmed, QA 12 Dec) */}
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}>
@@ -3292,7 +3302,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           </ScrollView>
         </View>
         </View>
-      </Modal>
+        </>
+        )}
+      </SwitcherHost>
       <BookingImportModal
         visible={importOpen}
         onClose={() => {
@@ -4382,4 +4394,19 @@ const styles = StyleSheet.create({
   pickerMeta: { fontSize: 12 },
   pickerToggle: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 999, borderWidth: 1 },
   pickerToggleText: { fontSize: 12, fontWeight: '800' },
+});
+
+type SwitcherHandle = { open: () => void; close: () => void };
+/**
+ * The "My trips" switcher's own open state (QA 12 Dec: the trip-title chevron felt slow, and a tap while the map was
+ * busy could be lost). Held here, opening it redraws only the switcher, not the planner with its map and every stop.
+ */
+const SwitcherHost = React.forwardRef<SwitcherHandle, { children: () => React.ReactNode }>(function SwitcherHost({ children }, ref) {
+  const [open, setOpen] = useState(false);
+  React.useImperativeHandle(ref, () => ({ open: () => setOpen(true), close: () => setOpen(false) }), []);
+  return (
+    <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+      {children()}
+    </Modal>
+  );
 });
