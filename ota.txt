@@ -515,3 +515,4 @@ Trips map: flight labels stay fully on screen (slid along their route, or left o
 2026-12-12 Trips: the total says 'est. · 3 of 5 live' until every stop has a live price and holds still while prices come in; ferry and leg distances in the phone's units; the import button is white on the dark Trips map (agent 138)
 2026-12-12 Explore: the round Filters button has a white icon in Dark (it was dark on grey glass) and turns orange while a filter is on.
 2026-12-12 Fly My Trip: the stop card sits above Apple's Maps logo and Legal link (agent 138)
+2026-12-12 Directions: with location off, "Turn on location" shows straight away (it spun "Finding where you are" for 15 to 20 s); not asked yet, the system question comes first; a slow fix falls back after 8 s.

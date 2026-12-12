@@ -7,7 +7,7 @@ import { cancelDirections, canShowTransit, fetchDirections, fmtClock, fmtDistanc
 import { onDirections, type DirectionsTarget } from '../lib/directionsSheet';
 import { lightImpact, selectionTick } from '../lib/haptics';
 import { t } from '../lib/i18n';
-import { getCurrentLocation, getLastLocation, requestLocation } from '../lib/nearby';
+import { getCurrentLocation, getLastLocation, getLocationStatus, requestLocation } from '../lib/nearby';
 import { haversineKm, type LatLng } from '../lib/roadTrip';
 import { Text } from '../lib/TText';
 import { useThemeColors } from '../lib/theme';
@@ -76,11 +76,14 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
     setLoc({ state: 'finding' });
     let on = true;
     (async () => {
-      let at = await getCurrentLocation();
-      if (!at) {
-        const st = await requestLocation();
-        if (st === 'whenInUse' || st === 'always') at = await getCurrentLocation();
-      }
+      // ask about permission first: with location off, asking for a fix spun "Finding where you are" for 15 to 20 s
+      // before "Turn on location" (QA 12 Dec 2026). Off: straight to the last spot we saw or the message. Not asked
+      // yet: the system question first. A fix that takes too long falls back too.
+      const fix = () =>
+        Promise.race([getCurrentLocation(), new Promise<null>((done) => setTimeout(() => done(null), 8000))]);
+      let st = await getLocationStatus();
+      if (st === 'notDetermined') st = await requestLocation();
+      let at = st === 'denied' || st === 'restricted' || st === 'notDetermined' ? null : await fix();
       if (!at) at = await getLastLocation();
       if (!on) return;
       if (!at) {
