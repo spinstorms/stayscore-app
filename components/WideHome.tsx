@@ -1044,7 +1044,8 @@ export function DuoHomeTop({ hotels, detailedHotels, trips, topPicks, onOpenHote
     const mapH = Math.max(280, Math.round(screenH * 0.4));
     // the open Duo's tab rail floats over the right edge without a safe-area inset of its own: the right page stops
     // short of it, or Near you's Map button and the last square sat under it (final check 12 Dec, z-duo-04)
-    const railPad = Platform.OS === 'ios' && safeRight < 40 ? 72 : 0;
+    // (turned round, the Duo reports a right inset of its own that still falls short of the rail)
+    const railPad = Platform.OS === 'ios' ? (safeRight < 40 ? 72 : 44) : 0;
     return (
       // both halves end level: the flight card grows on the left page, our newest films fill the right page
       <View style={{ flexDirection: 'row', gap: Math.max(16, gap), marginTop: 14, marginBottom: 18, alignItems: 'stretch' }}>
