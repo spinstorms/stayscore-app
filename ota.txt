@@ -569,3 +569,4 @@ Trips map: flight labels stay fully on screen (slid along their route, or left o
 2026-12-12 Trips card on iPad: the route fits right of the side panel, never half under it
 2026-12-12 Trips card on a phone on its side: Apple Maps Legal stays in sight under the side card
 2026-12-12 Trips card: hotel names in stop rows and Next up wrap to two lines (shrinking a little if needed), never cut with an ellipsis
+2026-12-12 OTA: pin eas-cli 28.2.0 (28.3.1 shipped without its @expo/steps, two versions missed the update)

@@ -91,5 +91,5 @@ jobs:
         run: |
           node -e "const f='app.json',j=require('./'+f);j.expo.version='${{ matrix.version }}';require('fs').writeFileSync(f,JSON.stringify(j,null,2)+'\n')"
           MSG="$(tail -1 ota.txt | cut -c22-) (for ${{ matrix.version }})"
-          npx eas-cli@latest update --channel production --platform "$PLATFORM" --message "$MSG" --non-interactive
-          npx eas-cli@latest update --channel preview --platform "$PLATFORM" --message "$MSG" --non-interactive
+          npx eas-cli@28.2.0 update --channel production --platform "$PLATFORM" --message "$MSG" --non-interactive
+          npx eas-cli@28.2.0 update --channel preview --platform "$PLATFORM" --message "$MSG" --non-interactive
