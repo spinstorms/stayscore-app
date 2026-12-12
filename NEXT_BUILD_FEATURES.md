@@ -1,11 +1,11 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 12 Dec 2026, 02:06 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 12 Dec 2026, 03:16 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the exact code of the builds on your devices (iPhone TestFlight 1.3.1 (41), Android internal testing 1.3.0 (7), local builds of fe5be9e / 0574643). Items marked ✓ there are working already and must not be redone; only **new** items need the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**127 of 127 ready**
+**127 of 128 ready** · items marked ✗ still need code
 
 | # | Feature | Platform | Code | Already built? |
 |---|---|---|---|---|
@@ -133,9 +133,10 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N124 | Trip fences never write a null to UserDefaults (1.3.6 launch crash guard) | iPhone | ✓ | **new** |
 | N125 | Widgets QA (12 Dec): large Watchlist rows fill the widget on dark bands with brand logos on white plates (Baros and Capella were almost invisible), Watchlist photo is the second hotel so it no longer repeats the Hotel Score photo, Latest Filmed Review "NEW FILM" on a coral pill (orange on a white building) | iPhone | ✓ | **new** |
 | N126 | Launch screen status bar light on the dark navy splash (QA 12 Dec, iPhone 17: dark clock and battery on #0B1720). TO WRITE before the build: app.json expo.ios.infoPlist "UIStatusBarStyle": "UIStatusBarStyleLightContent" (the app sets its own style per screen once it runs) | Both | ✓ | **new** |
-| N127 | Watch QA (12 Dec): flight card "Departs in"/"Lands in" in white with a shadow on a darker fade; Taxi card uses the demo trip when it is the only trip (said "Add a trip" while the demo showed); bedside clock hides the system time that repeated the big clock; Near you rows on the hotel photo (else its country photo); Emirates as its wide wordmark on the Watch flight card and widgets (assets/flight-logos/airline_ek.png, was a tiny red square) | iPhone / Watch | ✓ | **new** |
+| N127 | Watch QA (12 Dec): flight card "Departs in"/"Lands in" in white with a shadow on a darker fade; Taxi card uses the demo trip when it is the only trip (said "Add a trip" while the demo showed); bedside clock hides the system time that repeated the big clock; Near you rows on the hotel photo (else its country photo); Emirates as its wide wordmark on the Watch flight card and widgets (assets/flight-logos/airline_ek.png, was a tiny red square) | iPhone / Watch | ✗ | **new** |
 | N128 | Permission texts device-neutral: location (and calendar) data "stays on your device", not "phone" (iPad QA 12 Dec), in app.json and all 11 InfoPlist locales | Both | ✓ | **new** |
 | N129 | Widget countdown agrees with the app (QA 12 Dec): flight widgets say "Flight in 209 days" in calendar days to the flight's day, whole days under a year (said "In 7 months"); the trip Lock Screen widget says "Trip starts in 210 days" | iPhone | ✓ | **new** |
+| N130 | Watch crash fix (QA 12 Dec, found before 1.3.8 shipped): the Taxi card's "Other hotels" button moved from the toolbar into the card (a toolbar item there closed the app whenever a trip had more than one hotel); bedside clock in its own NavigationStack with the demo trip (said "Add a trip"); Near you uses the country photo once only | iPhone / Watch | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

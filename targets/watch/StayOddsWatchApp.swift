@@ -395,9 +395,14 @@ struct TripsWatchView: View {
 /// N127: a Near you row's background: the hotel's photo, else its country's, under a dark fade
 private struct NearbyRowPhoto: View {
   let hotel: WidgetHotelSnapshot
-  var body: some View {
+  /// 1.3.8: the country photo only when no row above already used it, so one photo never repeats down the list
+  var allowRegion: Bool = true
+  static func ownPhoto(_ hotel: WidgetHotelSnapshot) -> UIImage? {
     let safe = String(hotel.id.unicodeScalars.map { CharacterSet.alphanumerics.contains($0) || $0 == "-" || $0 == "_" ? Character($0) : "_" }.prefix(70))
-    let img = SharedArtwork.cachedPhoto(hotel.imageKey ?? "h_\(safe)") ?? SharedArtwork.regionPhoto(hotel.regionKey)
+    return SharedArtwork.cachedPhoto(hotel.imageKey ?? "h_\(safe)")
+  }
+  var body: some View {
+    let img = Self.ownPhoto(hotel) ?? (allowRegion ? SharedArtwork.regionPhoto(hotel.regionKey) : nil)
     ZStack {
       Color(red: 0.13, green: 0.11, blue: 0.10)
       if let img {
@@ -421,7 +426,8 @@ struct NearbyWatchView: View {
           Text("Open StayOdds on your iPhone with location on to see the best hotels near you.")
             .font(.footnote).foregroundStyle(.secondary)
         } else {
-          ForEach(near) { hotel in
+          let firstWithoutPhoto = near.firstIndex { NearbyRowPhoto.ownPhoto($0) == nil }
+          ForEach(Array(near.enumerated()), id: \.element.id) { index, hotel in
             NavigationLink {
               HotelScoreWatchView(hotel: hotel)
             } label: {
@@ -443,7 +449,7 @@ struct NearbyWatchView: View {
             }
             // N127: each hotel on its own photo (the hotel's saved photo, else its country's bundled one), darkened for
             // the text, instead of plain grey rows (QA 12 Dec 2026, watch/06)
-            .listRowBackground(NearbyRowPhoto(hotel: hotel))
+            .listRowBackground(NearbyRowPhoto(hotel: hotel, allowRegion: index == firstWithoutPhoto))
           }
         }
       }
@@ -1103,14 +1109,20 @@ struct TaxiCardPage: View {
       Group {
         if let stop {
           TaxiCardView(stop: stop, extra: store.extras?.stay(stop.id))
-            .toolbar {
+            // 1.3.8: the "another hotel" button sits under the card, not in the toolbar. A toolbar item on
+            // this page (NavigationStack inside the vertical-page TabView) hit a UINavigationBar layout
+            // assertion and closed the app as soon as the page showed a trip with more than one hotel.
+            .safeAreaInset(edge: .bottom, spacing: 2) {
               if (trip?.stops.count ?? 0) > 1 {
-                ToolbarItem(placement: .topBarLeading) {
-                  Button { choosing = true } label: {
-                    Image(systemName: "list.bullet")
-                  }
-                  .accessibilityLabel("Show another hotel")
+                Button { choosing = true } label: {
+                  Label("Other hotels", systemImage: "list.bullet")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(dim ? apricot : taxiCoral)
+                    .frame(maxWidth: .infinity)
                 }
+                .buttonStyle(.plain)
+                .padding(.vertical, 4)
+                .accessibilityLabel("Show another hotel")
               }
             }
             .sheet(isPresented: $choosing) {
@@ -1268,10 +1280,17 @@ struct BedsideClockPage: View {
   @Environment(\.isLuminanceReduced) private var dim
 
   var body: some View {
-    let stop = WatchStay.current(store.snapshot)
+    // 1.3.8: a NavigationStack of its own, so hiding its bar really hides the system time (it repeated the big clock)
+    NavigationStack { clockFace }
+      .containerBackground(Color.black, for: .tabView)
+  }
+
+  private var clockFace: some View {
+    // 1.3.8: the demo trip when it is the only trip, the same as the taxi card (said "Add a trip" next to it)
+    let stop = WatchStay.current(store.snapshot, demo: true)
     let zone = store.hotelZone(for: stop)
 
-    TimelineView(.everyMinute) { ctx in
+    return TimelineView(.everyMinute) { ctx in
       let now = ctx.date
       let morning = Self.morning(now: now, zone: zone)
       let day = store.forecast(for: stop)?.days.first { $0.date == morning.date }
@@ -1346,7 +1365,7 @@ struct BedsideClockPage: View {
         await store.refreshWeatherIfNeeded(stop: stop, morning: morning.date)
       }
     }
-    .containerBackground(Color.black, for: .tabView)
+    .containerBackground(Color.black, for: .navigation)
     // N127: the system time repeated the big clock at the top (QA 12 Dec 2026, watch/05)
     .toolbar(.hidden, for: .navigationBar)
     .persistentSystemOverlays(.hidden)
