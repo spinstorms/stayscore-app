@@ -531,6 +531,9 @@ export function TripHome() {
             placeholderTextColor={isDark ? '#9A9084' : '#7D7166'}
             style={[styles.searchPillInput, { color: colors.inkPrimary }]}
             returnKeyType="go"
+            // no iOS "AutoFill" bubble over Top picks when the box is tapped (QA 12 Dec 2026, iPhone 17)
+            textContentType="none"
+            autoComplete="off"
             accessibilityLabel="Describe your trip in plain English"
           />
           <Pressable

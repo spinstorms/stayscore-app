@@ -109,11 +109,17 @@ export function AskStayOdds({ query, visible, onClose }: { query: string; visibl
                       {h.name}
                     </Text>
                   </View>
-                  <Text style={[s.loc, { color: sub }]} numberOfLines={1}>
+                  <Text style={[s.loc, { color: sub }]} numberOfLines={2}>
                     {[h.location, h.country].filter(Boolean).join(', ')}
                     {o.overallIndex != null ? `  ·  ${Math.round(o.overallIndex)}%` : ''}
                   </Text>
-                  {why[h.id] ? <Text style={[s.why, { color: ink }]}>{why[h.id]}</Text> : null}
+                  {why[h.id] ? (
+                    <Text style={[s.why, { color: ink }]}>{why[h.id]}</Text>
+                  ) : h.standout ? (
+                    // no line from the phone's AI (older phones, simulator): what guests love about it, from our data,
+                    // so the card isn't a name and an empty half (QA 12 Dec 2026)
+                    <Text style={[s.why, { color: ink, opacity: 0.85 }]} numberOfLines={3}>{t(h.standout)}</Text>
+                  ) : null}
                 </View>
               </Pressable>
             );

@@ -355,7 +355,8 @@ export function RateScoutTile({
       </View>
       <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, gap: 6 }}>
         <BrandPlate brand={h.brand} hotelId={h.id} height={12} maxWidth={90} />
-        <Text style={tl.name} numberOfLines={2}>
+        {/* long names smaller over three lines, not 'The Sira, a Luxury Collection Resort…' (QA 12 Dec 2026) */}
+        <Text style={[tl.name, h.name.length > 34 && { fontSize: (tl.name.fontSize ?? 18) - 1.5 }]} numberOfLines={3}>
           {h.name}
         </Text>
         {pk ? (
