@@ -2194,10 +2194,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   ? sc.orange
                   : floatingOverMap
                     ? isDark
-                      ? 'rgba(234, 223, 207, 0.96)'
+                      ? 'rgba(28, 26, 24, 0.94)'
                       : 'rgba(251, 247, 242, 0.97)'
                     : sc.cardBg,
-                borderColor: on ? sc.orange : sc.cardBorder,
+                borderColor: on ? sc.orange : floatingOverMap && isDark ? 'rgba(255, 255, 255, 0.22)' : sc.cardBorder,
               },
               floatingOverMap && styles.floatingPillShadow,
             ]}
@@ -2220,9 +2220,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         style={[
           styles.newTripBtn,
           {
+            // dark mode: the same dark glass as the search bar and Fly My Trip, not a cream chip (QA 12 Dec)
             backgroundColor: floatingOverMap
               ? isDark
-                ? 'rgba(234, 223, 207, 0.96)'
+                ? 'rgba(28, 26, 24, 0.94)'
                 : 'rgba(251, 247, 242, 0.97)'
               : sc.pillBg,
             borderColor: sc.orange,
@@ -2242,9 +2243,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         style={[
           styles.newTripBtn,
           {
+            // dark mode: the same dark glass as the search bar and Fly My Trip, not a cream chip (QA 12 Dec)
             backgroundColor: floatingOverMap
               ? isDark
-                ? 'rgba(234, 223, 207, 0.96)'
+                ? 'rgba(28, 26, 24, 0.94)'
                 : 'rgba(251, 247, 242, 0.97)'
               : sc.pillBg,
             borderColor: sc.orange,
@@ -2594,7 +2596,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             coverTop={duoStack ? 0 : hasTopMap && topStackBottom ? topStackBottom + (clockStrip ? 6 + 66 : 0) + 8 : 0}
             coverBottom={duoStack ? 0 : hasTopMap && !twoCol && !sidePanelW && !tripGlance ? midH + sheetBottomGap + 8 : 0}
             // Fly My Trip and Full Map sit just above the sheet, not behind it and the tab bar (Oliver 11 Dec, iPhone)
-            bottomInset={!duoStack && hasTopMap && !twoCol && !sidePanelW && !tripGlance && sheetSnap !== 'full' ? (sheetSnap === 'peek' ? peekH : midH) + sheetBottomGap + 12 : 34}
+            // QA 12 Dec: with the sheet at full height they dropped to 34 pt and sat under the tab bar; there they now tuck
+            // in just above the sheet's foot, behind the solid sheet, and come back with it at mid and peek
+            bottomInset={!duoStack && hasTopMap && !twoCol && !sidePanelW && !tripGlance ? (sheetSnap === 'full' ? 0 : sheetSnap === 'peek' ? peekH : midH) + sheetBottomGap + 12 : 34}
             searchPins={mapSearchResults}
             focusHotel={mapFocusHotel}
             onSelectStop={(h) => router.push({ pathname: '/hotel/[id]', params: { id: baseHotelId(h.id) } })}

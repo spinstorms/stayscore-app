@@ -493,3 +493,4 @@ VIP perks list tidy-up (Maldives)
 2026-12-12 Map tab: hotel plates never overlap (the picked hotel keeps its plate, neighbours become a % pill or a count bubble), no plates under the top bar, and Apple's Maps / Legal mark sits just above the sheet or the Around pill.
 2026-12-12 Flight board: the hotel's logo plate and the plane stay inside the open map (room kept for the pins, hotel included in the framing).
 2026-12-12 Bedside clock: a clean full-screen clock with no status bar; the status bar comes back when it closes.
+2026-12-12 Trips: + New Trip, Road trip and other trips' pills are dark glass in dark mode; Fly My Trip no longer sits under the tab bar with the sheet at full height.
