@@ -709,6 +709,24 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
     // won't zoom out past one world across) threw the fit away and the plane ran off-screen (Oliver 11 Dec). Keep at
     // least 40% of the height open; the route may then touch the top of the band
     cover.bottom = Math.max(0, Math.min(cover.bottom, H - cover.top - Math.max(140, H * 0.4)));
+    // the fit frames points, but the pins drawn on them have size: the hotel's logo plate (about 110 pt wide) at the
+    // destination end and the plane and airport pills (about 30 pt tall). QA 12 Dec: the Capella plate was cut by the
+    // right edge in portrait and the plane sat on the top edge in landscape. Keep room for them inside the open map.
+    if (!(showAirportMap && terminalAt)) {
+      const east = to.lng >= from.lng;
+      const plate = stay ? 60 : 26;
+      cover.top += 24;
+      cover.bottom += 10;
+      cover.right += east ? plate : 24;
+      cover.left += east ? 18 : plate;
+      // never squeeze the open map below about a third of either side
+      const minW = W * 0.34;
+      if (W - cover.left - cover.right < minW) {
+        const k = (W - minW) / Math.max(1, cover.left + cover.right);
+        cover.left *= k;
+        cover.right *= k;
+      }
+    }
     type P = { lat: number; lng: number };
     const fit = (pts: P[], maxZoom: number, minSpan = 0.02, centre?: P) => {
       let lats = pts.map((p) => p.lat);
@@ -745,9 +763,10 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
       }
       // the plane and the whole way ahead to the destination
       const ahead = path.slice(planeSeg + 1).filter((_, k, all) => k % 4 === 0 || k === all.length - 1);
-      return fit([{ lat: plane.lat, lng: plane.lng }, ...ahead, { lat: to.lat, lng: to.lng }], 9, 0.5);
+      const hotelPt = stay ? [{ lat: stay.lat, lng: stay.lng }] : [];
+      return fit([{ lat: plane.lat, lng: plane.lng }, ...ahead, { lat: to.lat, lng: to.lng }, ...hotelPt], 9, 0.5);
     }
-    return fit([{ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng }, ...path.filter((_, k) => k % 6 === 0)], 9, 0.5);
+    return fit([{ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng }, ...(stay ? [{ lat: stay.lat, lng: stay.lng }] : []), ...path.filter((_, k) => k % 6 === 0)], 9, 0.5);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [from, to, stage, follow, plane?.lat, plane?.lng, planeSeg, mapSize.w, mapSize.h, stripH, chipRoom, insets.top, insets.left, insets.right, stay?.id, showAirportMap, terminalAt?.lat, terminalAt?.lng, safeKey]);
   const appleRef = useRef<React.ComponentRef<typeof AppleMaps.View>>(null);
