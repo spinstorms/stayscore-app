@@ -629,7 +629,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const [topStackBottom, setTopStackBottom] = useState(0);
   const [clockRoom, setClockRoom] = useState(false);
   // a phone on its side: room under the side panel for Apple's Maps mark and Legal link, which must stay visible
-  const sheetBottomGap = Math.max(insets.bottom, barSpace, 10, landscapePhone ? 62 : 0);
+  // a side panel on a big screen (iPad landscape) leaves a strip under it for Apple's Maps mark and Legal link: pulled
+  // up tall, the panel covered them while the map beside it was still in view (QA 12 Dec, iPad 11 landscape)
+  const sheetBottomGap = Math.max(insets.bottom, barSpace, 10, landscapePhone ? 62 : 0, sidePanelW && !landscapePhone && !embedded ? insets.bottom + 34 : 0);
   // the trip page's header and map are always dark: white status bar text while it's on screen, in light mode too
   // (Oliver 11 Dec, folded Duo: the clock was black on the dark header). On iPhone the root stack's "(tabs)" screen
   // decides the status bar (react-native-screens stops there: the native tab bar doesn't pass it on, and a
@@ -695,7 +697,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       const sheetNow = sidePanelW ? sidePanelInsetH : sheetSnap === 'mid' ? Math.min(midH, fullH) : peekH;
       // a phone on its side (folded Duo): the side panel runs nearly top to bottom, so lifting the mark over it put it
       // under the trip pills; it sits in the strip under the panel instead
-      if (hasTopMap && sidePanelW && winH < 520 && !tripGlance) {
+      // a tall side panel (iPad landscape at full or mid): lifting the mark over it hit the 60% cap and left it under the
+      // panel, so it sits in the strip under the panel instead, like a phone on its side
+      if (hasTopMap && sidePanelW && !tripGlance && (winH < 520 || sheetNow > Math.round(winH * 0.6) - sheetBottomGap - 10)) {
         setMapBottomInset(0);
         return;
       }

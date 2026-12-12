@@ -252,7 +252,7 @@ export function factSheet(h: Hotel, brief = false): string {
  * (QA 12 Dec: "Couldn't answer that just now" in the simulator, where Apple Intelligence's safety model is missing:
  * "SensitiveContentAnalysisML error 15"; a phone can fail the same way). On the phone only: never a paid call.
  */
-const tidyLine = (v?: string | null) => String(v || '').replace(/\s*•\s*/g, ', ').replace(/\s+/g, ' ').replace(/[.\s]+$/, '').trim();
+const tidyLine = (v?: string | null) => String(v || '').replace(/\s*[•—]\s*/g, ', ').replace(/\s*–\s*/g, '-').replace(/\s+/g, ' ').replace(/[.\s]+$/, '').trim();
 export function plainHotelAnswer(h: Hotel, topic = ''): string {
   const q = norm(topic);
   const o = computeStayOdds(h);
@@ -281,7 +281,7 @@ export function plainHotelAnswer(h: Hotel, topic = ''): string {
   if (/(renovat|refurb|dated|new|old)/.test(q) && k.renovationYear) lines.push(t('Last renovated in {0}.', { 0: String(k.renovationYear) }));
   if (h.standout) lines.push(t('Stands out for: {0}.', { 0: tidyLine(h.standout) }));
   if (h.watchOut) lines.push(t('Watch out for: {0}.', { 0: tidyLine(h.watchOut) }));
-  if (best) lines.push(t('Best time to go: {0}.', { 0: best }));
+  if (best) lines.push(t('Best time to go: {0}.', { 0: tidyLine(best) }));
   return lines.join('\n');
 }
 
