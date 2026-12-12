@@ -151,14 +151,15 @@ export function WorldMapScreen() {
     // about the hotel, so its logo pin never ends up at an edge, under the Dynamic Island or a panel)
     // Phones: the Around sheet leaves only a ~180 pt strip of map, and a box mirrored round eight places fitted at a
     // city-wide zoom where every place pin piled onto the hotel (QA 12 Dec). There the box is just the hotel and the
-    // nearest three places (the ones you see in the sheet), so they stand apart.
+    // first four places (the ones you see in the sheet), so they stand apart.
     const strip = !aroundSideRef.current;
-    const near = pts.slice(0, strip ? 3 : 8);
+    const near = pts.slice(0, strip ? 4 : 8);
     const dLat = Math.max(0.004, ...near.map((p) => Math.abs(p.lat - stay.lat))) * 1.15;
     const dLng = Math.max(0.004, ...near.map((p) => Math.abs(p.lng - stay.lng))) * 1.15;
     const lats = [stay.lat, ...near.map((p) => p.lat)];
     const lngs = [stay.lng, ...near.map((p) => p.lng)];
-    const pad = (a: number, b: number) => Math.max(0.0015, (b - a) * 0.15);
+    // the strip's own fit leaves a pill's room at the edges, so its box needs no padding of its own
+    const pad = (a: number, b: number) => (strip ? 0 : Math.max(0.0015, (b - a) * 0.15));
     const box = strip
       ? {
           minLat: Math.min(...lats) - pad(Math.min(...lats), Math.max(...lats)),
@@ -1150,6 +1151,7 @@ export function WorldMapScreen() {
           coverInsets={coverInsets}
           places={aroundIsOpen ? aroundPlaces : undefined}
           onPlacePress={handleAroundPlacePress}
+          focusId={aroundIsOpen && around ? around.stay.id : null}
         />
       ) : (
         <DotMap

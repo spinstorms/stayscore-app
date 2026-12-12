@@ -56,6 +56,8 @@ export interface HotelMapProps {
   /** Around [hotel] places (Map tab): numbered dots in each category's colour; a tap calls onPlacePress */
   places?: MapPlace[];
   onPlacePress?: (id: string) => void;
+  /** the hotel the map is about (the Around [hotel] stay): its plate always shows and everything else makes way */
+  focusId?: string | null;
 }
 
 export interface MapPlace {
