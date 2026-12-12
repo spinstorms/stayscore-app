@@ -789,14 +789,18 @@ export function StayOddsHomeScreen() {
     setSelectedMonth(0);
   };
 
+  // the round glass Filters button drew a dark icon on grey glass at night (QA 12 Dec 2026): white in Dark, like the
+  // shortcuts button on the left; orange while a filter is on
+  const filterTint = activeFilterLabels.length ? '#E8501A' : isDark ? '#FFFFFF' : '#1B1A17';
   const iosToolbar = railFilters ? (
-    <Stack.Toolbar placement="right">
+    <Stack.Toolbar placement="right" tintColor={filterTint}>
       <Stack.Toolbar.Menu
         icon={
           activeFilterLabels.length
             ? 'line.3.horizontal.decrease.circle.fill'
             : 'line.3.horizontal.decrease.circle'
         }
+        tintColor={filterTint}
         accessibilityLabel={t('Filters')}
       >
         <Stack.Toolbar.Menu title="Show" inline>
