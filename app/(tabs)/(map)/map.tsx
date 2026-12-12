@@ -908,7 +908,7 @@ export function WorldMapScreen() {
           accessibilityLabel={`Fly to ${hotel.name}`}
         >
           <Image source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail)} style={[styles.selectedThumb, cardTheme.thumb]} contentFit="cover" cachePolicy="memory-disk" />
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <View style={styles.bedBadgeRow}>
               <View
                 style={[
@@ -1147,13 +1147,21 @@ export function WorldMapScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aroundIsOpen, around?.stay.id]);
   const shownList = inViewHotels ?? globeList;
+  // when the pick last changed: a hotel just picked from the list or a pin is still being flown to, so it keeps its card
+  const pickedAtRef = useRef(0);
+  useEffect(() => {
+    pickedAtRef.current = Date.now();
+  }, [selectedId]);
   useEffect(() => {
     if (aroundIsOpen || activeTripSet || !shownList || !shownList.length) return;
     if (shownList.some((h) => h.id === selectedId)) return;
+    // as soon as the map comes to rest (QA 12 Dec, final: the old hotel's card stayed 1 to 2 s after a move); only a
+    // fresh pick waits for its fly to land
+    const wait = Math.max(0, 1500 - (Date.now() - pickedAtRef.current));
     const timer = setTimeout(() => {
       setSelectedMapHotelId(shownList[0].id);
       scrollCarouselToHotel(shownList[0].id);
-    }, 1500);
+    }, wait);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shownList, selectedId, aroundIsOpen, activeTripSet]);
@@ -2356,6 +2364,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   selectedTier: {
+    // wraps inside its column rather than running into the score (QA 12 Dec, final: "GLOBAL DIRECTORY" over "100%")
+    flexShrink: 1,
     fontSize: 11,
     fontFamily: Fonts.sansExtra,
     fontWeight: '800',
@@ -2376,6 +2386,7 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   oddsRing: {
+    flexShrink: 0,
     alignItems: 'flex-end',
     justifyContent: 'center',
     minWidth: 58,

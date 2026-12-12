@@ -527,3 +527,4 @@ Trips map: flight labels stay fully on screen (slid along their route, or left o
 2026-12-12 Demo flight board shows Terminal 2 at every stage, like its Lock Screen card
 2026-12-12 Trips: Undo bar after a delete stays for 10 seconds
 2026-12-12 Packing card: item names wrap to up to three lines on narrow tiles instead of cutting off (Data: get an eSIM before you fly) (agent fix-misc)
+2026-12-12 Map: card label wraps before the score, card follows the map as soon as it stops (agent 138)
