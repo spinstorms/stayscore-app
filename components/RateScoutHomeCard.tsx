@@ -128,8 +128,10 @@ export function RateScoutHomeCard({
         chip: { borderColor: dkTone('#3E322A') },
       }
     : null;
-  // nothing to promote when no prices came back: keep Home tidy
-  if (!pick || res.state === 'none' || res.state === 'idle') return side ? <View style={s.sideRow}>{side}</View> : null;
+  // the card keeps its place once it has a hotel: it showed 'Checking prices' and then vanished when none came back,
+  // so Home jumped (QA 12 Dec 2026). With no prices it offers the hotel's live prices instead.
+  if (!pick) return side ? <View style={s.sideRow}>{side}</View> : null;
+  const noPrices = res.state === 'none';
   const h = pick.h;
   const odds = computeStayOdds(h).greatStayOdds;
   const best = res.results?.[0];
@@ -158,7 +160,12 @@ export function RateScoutHomeCard({
         </View>
       </Pressable>
       <View style={s.body}>
-        {res.state === 'loading' || !best ? (
+        {noPrices ? (
+          <View style={s.loading}>
+            <Ionicons name="calendar-outline" size={18} color={ACCENT} />
+            <Text style={[s.muted, dk?.muted]}>{t('Tap for live prices')}</Text>
+          </View>
+        ) : res.state !== 'ok' || !best ? (
           <View style={s.loading}>
             <ActivityIndicator color={ACCENT} />
             <Text style={[s.muted, dk?.muted]}>{t('Checking live prices and VIP perks for the next few weeks')}</Text>
@@ -287,7 +294,10 @@ export function RateScoutTile({
   const { pick, res } = useHomeScout(hotels, trips, recentIds, active);
   const { hidden } = usePrivacyFold();
   const money = (n: number, c: string) => privateText(moneyRaw(n, c), hidden);
-  if (!pick || res.state === 'none' || res.state === 'idle') return null;
+  // keeps its place beside Score of the Day once it has a hotel (it vanished when no prices came back and the row
+  // jumped, QA 12 Dec 2026); with no prices it offers the hotel's live prices instead
+  if (!pick) return null;
+  const noPrices = res.state === 'none';
   const h = pick.h;
   const best = res.results?.[0];
   const pk = best?.perks;
@@ -329,6 +339,11 @@ export function RateScoutTile({
               {fmtDate(best.checkIn)} – {fmtDate(best.checkOut)} · {t('{0} nights', { 0: 4 })}
             </Text>
           </>
+        ) : noPrices ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }}>
+            <Ionicons name="calendar-outline" size={16} color="#FFB38F" />
+            <Text style={tl.dates}>{t('Tap for live prices')}</Text>
+          </View>
         ) : (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }}>
             <ActivityIndicator color="#FFB38F" />

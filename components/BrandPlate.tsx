@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image as RNImage, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image as RNImage, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { brandLogoSource, hotelLogoPlaceholder } from '../lib/widgetSync';
 import { Image } from './SafeImage';
 
@@ -14,6 +14,22 @@ const FAINT_LOGO_TINT: Record<string, string> = {
   'jabulani-safari': '#5E5244',
   'kokkini-porta-rossa': '#7A1422',
 };
+
+/**
+ * Logos drawn in white or cream (measured: their ink is lighter than the white plate can show), which vanished on it,
+ * e.g. The Ungasan in Ask's results (QA 12 Dec 2026): these sit on a dark plate with a fine light edge instead.
+ */
+const LIGHT_LOGOS = new Set([
+  'art-legacy-hotel-baixa-chiado',
+  'hotel-santa-maria-briones',
+  'lime-wood-hotel',
+  'ozen-reserve-bolifushi',
+  'pensione-america',
+  'posada-ayana',
+  'the-blackpine',
+  'the-frances-modern-inn',
+  'the-ungasan-bali',
+]);
 
 export function BrandPlate({ brand, hotelId, height: baseHeight = 14, maxWidth = 80, style, bare = false }: { brand?: string | null; hotelId?: string | null; height?: number; maxWidth?: number; style?: StyleProp<ViewStyle>; bare?: boolean }) {
   const tint = hotelId ? FAINT_LOGO_TINT[hotelId] : undefined;
@@ -40,17 +56,19 @@ export function BrandPlate({ brand, hotelId, height: baseHeight = 14, maxWidth =
     </View>
   ) : <Image source={src} placeholder={hotelLogoPlaceholder(hotelId)} placeholderContentFit="contain" style={{ width: w, height }} contentFit="contain" contentPosition={bare ? 'left' : 'center'} cachePolicy="memory-disk" transition={0} />;
   if (bare) return <View style={style}>{img}</View>;
+  const lightLogo = !!hotelId && LIGHT_LOGOS.has(hotelId);
   return (
     <View
       style={[
         {
           alignSelf: 'flex-start',
-          backgroundColor: 'rgba(255,255,255,0.96)',
+          backgroundColor: lightLogo ? 'rgba(27,23,20,0.94)' : 'rgba(255,255,255,0.96)',
           borderRadius: Math.round(height * 0.45),
           paddingHorizontal: Math.round(height * 0.45),
           paddingVertical: Math.round(height * 0.22),
         },
         style,
+        lightLogo ? { borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.28)' } : null,
       ]}
       pointerEvents="none"
     >

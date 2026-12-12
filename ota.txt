@@ -536,3 +536,4 @@ Trips map: flight labels stay fully on screen (slid along their route, or left o
 2026-12-12 Around board: Apple Maps logo and Legal sit above the bottom panel
 2026-12-12 Hotel page: the Compare button names the two rivals it opens (e.g. Compare with Four Seasons and Kempinski), and the photo gallery has a light status bar on its black background.
 2026-12-12 Hotel page: 'Compare with … and …' button translated into all 11 languages
+2026-12-12 Splash animation starts once the key splash has gone; dark ⋯ and filter buttons as dark circles; white logos (The Ungasan) on a dark plate; Rate Scout keeps its place on Home.

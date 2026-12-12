@@ -13,7 +13,7 @@ import { ExploreCardGallery } from '../../../components/ExploreCardGallery';
 import { HotelDetailContent } from '../../../components/HotelDetailContent';
 import { HotelQuickActionsModal } from '../../../components/HotelQuickActionsModal';
 import { lazyTab } from '../../../components/LazyTab';
-import { withRailShortcuts } from '../../../components/RailShortcuts';
+import { DARK_CIRCLE, withRailShortcuts } from '../../../components/RailShortcuts';
 import { ShortlistModal } from '../../../components/ShortlistModal';
 import { SplitComparePane } from '../../../components/SplitComparePane';
 import { RequestResortModal } from '../../../components/SupportModals';
@@ -811,11 +811,16 @@ export function StayOddsHomeScreen() {
     <Stack.Toolbar placement="right" tintColor={filterTint}>
       <Stack.Toolbar.Menu
         icon={
-          activeFilterLabels.length
-            ? 'line.3.horizontal.decrease.circle.fill'
-            : 'line.3.horizontal.decrease.circle'
+          isDark
+            ? 'line.3.horizontal.decrease'
+            : activeFilterLabels.length
+              ? 'line.3.horizontal.decrease.circle.fill'
+              : 'line.3.horizontal.decrease.circle'
         }
-        tintColor={filterTint}
+        {...(isDark
+          ? // the dark circle with a white icon (orange while filters are on), not a pale grey one (QA 12 Dec 2026)
+            ({ variant: 'prominent', tintColor: activeFilterLabels.length ? '#E8501A' : DARK_CIRCLE } as const)
+          : { tintColor: filterTint })}
         accessibilityLabel={t('Filters')}
       >
         <Stack.Toolbar.Menu title="Show" inline>

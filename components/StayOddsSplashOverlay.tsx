@@ -12,18 +12,23 @@ try {
 } catch {
   // web or an older native build: nothing to hold
 }
-let nativeSplashHidden = false;
-function hideNativeSplash() {
-  if (nativeSplashHidden) return;
-  nativeSplashHidden = true;
-  try {
-    void SplashScreen.hideAsync().catch(() => undefined);
-  } catch {
-    // nothing to hide
+let hidePromise: Promise<void> | null = null;
+/** lets the native splash go (once); resolves when it has gone, so the overlay's animation starts in view */
+function hideNativeSplash(): Promise<void> {
+  if (!hidePromise) {
+    hidePromise = (async () => {
+      try {
+        // never wait on the native side for more than a moment
+        await Promise.race([SplashScreen.hideAsync(), new Promise<void>((r) => setTimeout(r, 1200))]);
+      } catch {
+        // nothing to hide
+      }
+    })();
   }
+  return hidePromise;
 }
 // never keep the native splash longer than this, whatever happens to the overlay
-setTimeout(hideNativeSplash, 4000);
+setTimeout(() => void hideNativeSplash(), 4000);
 import { Text } from '../lib/TText';
 import { useStayOdds } from '../lib/store';
 import { Fonts, useThemeColors } from '../lib/theme';
@@ -52,6 +57,16 @@ export function StayOddsSplashOverlay() {
   const [minBeatDone, setMinBeatDone] = useState(false);
   const [hardCapDone, setHardCapDone] = useState(false);
   const [lineIdx, setLineIdx] = useState(0);
+  // the animation and its timers wait until the native key splash has gone, so the overlay is actually seen (QA 12
+  // Dec 2026: it ran behind the held native splash and everything faded out together)
+  const [live, setLive] = useState(false);
+  const goLive = useRef(() => {
+    void hideNativeSplash().then(() => setLive(true));
+  }).current;
+  useEffect(() => {
+    const id = setTimeout(goLive, 4000);
+    return () => clearTimeout(id);
+  }, [goLive]);
 
   const opacity = useRef(new Animated.Value(1)).current;
   const scale = useRef(new Animated.Value(0.96)).current;
@@ -61,6 +76,7 @@ export function StayOddsSplashOverlay() {
   const stopRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
+    if (!live) return undefined;
     Animated.spring(scale, {
       toValue: 1,
       damping: 18,
@@ -98,7 +114,7 @@ export function StayOddsSplashOverlay() {
       clearTimeout(capTimer);
       clearInterval(lineTimer);
     };
-  }, [scale, progress, pulse]);
+  }, [live, scale, progress, pulse]);
 
   const ready = (hotels.length > 0 && minBeatDone) || hardCapDone;
 
@@ -155,7 +171,7 @@ export function StayOddsSplashOverlay() {
   return (
     <Animated.View
       // the overlay has a size and its navy page: wait one frame so it is on screen, then let the native splash go
-      onLayout={() => requestAnimationFrame(hideNativeSplash)}
+      onLayout={() => requestAnimationFrame(goLive)}
       pointerEvents={ready ? 'none' : 'auto'}
       style={[
         styles.overlay,

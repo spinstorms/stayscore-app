@@ -15,6 +15,9 @@ const IOS = process.env.EXPO_OS === 'ios';
  * Collapses to a single compact menu icon whenever a Duo side rail is present so active
  * Live Activities (podcasts, timers, navigation) NEVER push the two rail pills into each other.
  */
+/** night circle behind toolbar icons, shared with the hotel page's Back and Explore's filter button */
+export const DARK_CIRCLE = '#3A302A';
+
 export function RailShortcuts({ onDarkBackdrop = false }: { onDarkBackdrop?: boolean } = {}) {
   const router = useRouter();
   const { height, width } = useWindowDimensions();
@@ -23,6 +26,9 @@ export function RailShortcuts({ onDarkBackdrop = false }: { onDarkBackdrop?: boo
   const { isDark } = useThemeColors();
   // the Map tab's globe, space and satellite views stay dark in Light mode too: light icons there (QA 12 Dec, final)
   const tint = isDark || onDarkBackdrop ? '#FFFFFF' : '#1B1A17';
+  // at night the glass circles stayed pale grey behind the white icon (QA 12 Dec 2026): the same dark prominent
+  // circle as the hotel page's Back button
+  const btn = isDark ? ({ variant: 'prominent', tintColor: DARK_CIRCLE } as const) : ({ tintColor: tint } as const);
   if (!IOS) return null;
 
   const hasDuoRail = insets.right > 40 || insets.left > 40;
@@ -32,7 +38,7 @@ export function RailShortcuts({ onDarkBackdrop = false }: { onDarkBackdrop?: boo
   if (compactRail) {
     return (
       <Stack.Toolbar placement="left" tintColor={tint}>
-        <Stack.Toolbar.Menu icon="ellipsis.circle" tintColor={tint} accessibilityLabel={t('Insights, Watch, Deals & Holidays')}>
+        <Stack.Toolbar.Menu icon={isDark ? 'ellipsis' : 'ellipsis.circle'} {...btn} accessibilityLabel={t('Insights, Watch, Deals & Holidays')}>
           <Stack.Toolbar.MenuAction
             icon="chart.bar"
             onPress={() => router.push(routes.insights() as never)}
@@ -68,28 +74,28 @@ export function RailShortcuts({ onDarkBackdrop = false }: { onDarkBackdrop?: boo
 
   return (
     <Stack.Toolbar placement="left" tintColor={tint}>
-      <Stack.Toolbar.Button tintColor={tint}
+      <Stack.Toolbar.Button {...btn}
         icon="chart.bar"
         accessibilityLabel={t('Insights')}
         onPress={() => router.push(routes.insights() as never)}
       />
-      <Stack.Toolbar.Button tintColor={tint}
+      <Stack.Toolbar.Button {...btn}
         icon="play.circle"
         accessibilityLabel={t('Watch our stays')}
         onPress={() => router.push(routes.watch() as never)}
       />
-      <Stack.Toolbar.Button tintColor={tint}
+      <Stack.Toolbar.Button {...btn}
         icon="tag"
         accessibilityLabel={t('Deals')}
         onPress={() => router.push(routes.deals() as never)}
       />
-      <Stack.Toolbar.Button tintColor={tint}
+      <Stack.Toolbar.Button {...btn}
         icon="gift"
         accessibilityLabel={t('Holiday dates')}
         onPress={() => router.push(routes.holidays() as never)}
       />
       {/* the Guide on iPad and other big screens, where Home's shortcut chips (its only door) are hidden (QA 12 Dec 2026) */}
-      <Stack.Toolbar.Button tintColor={tint} icon="questionmark.circle" accessibilityLabel={t('Guide')} onPress={() => openGuide()} />
+      <Stack.Toolbar.Button {...btn} icon="questionmark.circle" accessibilityLabel={t('Guide')} onPress={() => openGuide()} />
     </Stack.Toolbar>
   );
 }
@@ -115,17 +121,18 @@ export function TripsToolbar({ onCommand }: { onCommand: (c: 'import' | 'trips' 
   const router = useRouter();
   const { isDark } = useThemeColors();
   const tint = isDark ? '#FFFFFF' : '#1B1A17';
+  const btn = isDark ? ({ variant: 'prominent', tintColor: DARK_CIRCLE } as const) : ({ tintColor: tint } as const);
   if (!IOS) return null;
   return (
     <Stack.Toolbar placement="left" tintColor={tint}>
       {/* template rendering: without it the symbol kept the bar's own (light) colours and drew dark on the dark Trips
           globe, tint or not (final QA 12 Dec) */}
-      <Stack.Toolbar.Button tintColor={tint} iconRenderingMode="template"
+      <Stack.Toolbar.Button {...btn} iconRenderingMode="template"
         icon="square.and.arrow.down"
         accessibilityLabel={t('Import bookings')}
         onPress={() => onCommand('import')}
       />
-      <Stack.Toolbar.Menu icon="ellipsis.circle" tintColor={tint} iconRenderingMode="template" accessibilityLabel={t('Trips and more')}>
+      <Stack.Toolbar.Menu icon={isDark ? 'ellipsis' : 'ellipsis.circle'} {...btn} iconRenderingMode="template" accessibilityLabel={t('Trips and more')}>
         <Stack.Toolbar.MenuAction icon="square.and.arrow.down" onPress={() => onCommand('import')}>
           {t('Import bookings')}
         </Stack.Toolbar.MenuAction>
