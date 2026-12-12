@@ -347,7 +347,9 @@ export function StayOddsHomeScreen() {
     router.navigate({ pathname: '/map', params: { bounds: searchArea.bounds, area: searchArea.label, ...(pick ? { pick } : {}), t: String(Date.now()) } } as never);
   };
   const mapButtonBottom =
-    process.env.EXPO_OS === 'ios' ? insets.bottom + 64 : androidBarSpace > 0 ? androidBarSpace + 10 : Math.max(insets.bottom, 12) + 12;
+    // at least the home-indicator height: the first frame can measure a zero inset, and the pill then opened under
+    // the floating tab bar until a scroll re-laid it out (QA 12 Dec 2026, iPhone 17)
+    process.env.EXPO_OS === 'ios' ? Math.max(insets.bottom, 34) + 64 : androidBarSpace > 0 ? androidBarSpace + 10 : Math.max(insets.bottom, 12) + 12;
   // one or two results don't scroll, so a floating pill sat on the last hotel's photo and its dots (QA 12 Dec 2026,
   // iPhone 17: "Map of Capella Bangkok"): then it goes under the results instead. Longer lists keep it floating, with
   // room under the last card to scroll it clear.

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { FlatList, Image, Modal, NativeScrollEvent, NativeSyntheticEvent, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { useNavigation } from 'expo-router';
 import { Text } from '../lib/TText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../lib/i18n';
@@ -34,6 +35,28 @@ export function PhotoViewerModal({
     if (start != null) setI(start);
   }, [start]);
 
+  // iOS asks the screen under the modal for its status bar style (view-controller-based appearance), and a hotel
+  // page's style won over the modal's own <StatusBar> on iPhone (dark clock on the black gallery, QA 12 Dec 2026).
+  // While the viewer is open the screen itself is set to light, and handed back when it closes.
+  const navigation = useNavigation();
+  const open = start != null;
+  useEffect(() => {
+    if (process.env.EXPO_OS !== 'ios' || !open) return undefined;
+    const nav = navigation as unknown as { setOptions?: (o: object) => void };
+    try {
+      nav.setOptions?.({ statusBarStyle: 'light' });
+    } catch {
+      // not a native stack screen
+    }
+    return () => {
+      try {
+        nav.setOptions?.({ statusBarStyle: undefined });
+      } catch {
+        // not a native stack screen
+      }
+    };
+  }, [open, navigation]);
+
   const go = (k: number) => {
     const n = (k + photos.length) % photos.length;
     setI(n);
@@ -41,8 +64,13 @@ export function PhotoViewerModal({
   };
   useEffect(() => {
     if (start == null) return;
-    strip.current?.scrollToIndex({ index: i, animated: true, viewPosition: 0.5 });
-  }, [i, start]);
+    // centre the chosen thumbnail, clamped to the strip's ends: scrollToIndex centred the first one past the start,
+    // so it opened cut at the left edge (QA 12 Dec 2026)
+    const contentW = 24 + 76 * photos.length - 8;
+    const want = 12 + 76 * i - (width - 68) / 2;
+    const offset = Math.max(0, Math.min(want, contentW - width));
+    strip.current?.scrollToOffset({ offset, animated: true });
+  }, [i, start, width, photos.length]);
 
   const onEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const n = Math.round(e.nativeEvent.contentOffset.x / width);
