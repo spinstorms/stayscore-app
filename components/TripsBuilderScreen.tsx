@@ -2160,7 +2160,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     </Pressable>
                     <Pressable accessibilityRole="button"
                       onPress={() => {
-                        removeStop(activeTrip.id, h.id);
+                        // same Undo as the swipe: the ✕ removed the stop with no way back (QA 12 Dec)
+                        swipeDeleteStop(h);
                       }}
                       style={[styles.miniBtn, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
                       accessibilityLabel="Remove this stop from the trip"
