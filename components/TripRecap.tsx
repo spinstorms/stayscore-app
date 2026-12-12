@@ -175,29 +175,55 @@ function RecapMap({ stops, width, height, u, pal }: { stops: ScheduledStop[]; wi
         <View key={p.k} style={{ position: 'absolute', left: p.x - dot / 2, top: p.y - dot / 2, width: dot, height: dot, borderRadius: dot / 2, backgroundColor: ORANGE }} />
       ))}
       {/* every stop: its number on the point, its logo plate beside it on the first side where it doesn't cover another
-          stop's plate or number (QA 12 Dec 2026, iPad: Lombok 3 and Labuan Bajo 4 sat on top of each other) */}
+          stop's plate or number (QA 12 Dec 2026, iPad: Lombok 3 and Labuan Bajo 4 sat on top of each other). Stops so
+          close that their numbers touch share one pill ("3, 4"), and a plate with no free spot near its stop is left
+          off (the hotels are all listed just below) rather than piled on another (QA 12 Dec 2026, iPhone: 2, 3, 4) */}
       {(() => {
         const PW = 100 * u; // widest plate (84 logo + padding + border)
         const PH = 30 * u;
         const gapP = 12 * u;
-        const circles = geo.map((_, i) => pts[i]).filter(Boolean).map((p) => ({ x: p.x - 10 * u, y: p.y - 10 * u, w: 20 * u, h: 20 * u }));
-        const placed: { x: number; y: number; w: number; h: number }[] = [];
-        const hits = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
-          a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-        const inside = (r: { x: number; y: number; w: number; h: number }) => r.x >= 2 && r.y >= 2 && r.x + r.w <= width - 2 && r.y + r.h <= height - 2;
+        type R = { x: number; y: number; w: number; h: number };
+        const hits = (a: R, b: R) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+        const inside = (r: R) => r.x >= 2 && r.y >= 2 && r.x + r.w <= width - 2 && r.y + r.h <= height - 2;
+        // number pills, one per group of stops whose numbers would touch
+        const groups: { p: { x: number; y: number }; nums: number[]; ids: string[] }[] = [];
+        geo.forEach((s, i) => {
+          const p = pts[i];
+          if (!p) return;
+          const g = groups.find((q) => Math.hypot(q.p.x - p.x, q.p.y - p.y) < 20 * u);
+          if (g) {
+            // the pill sits in the middle of its stops
+            const n = g.nums.length;
+            g.p = { x: (g.p.x * n + p.x) / (n + 1), y: (g.p.y * n + p.y) / (n + 1) };
+            g.nums.push(s.stopNumber);
+            g.ids.push(s.hotel.id);
+          } else groups.push({ p, nums: [s.stopNumber], ids: [s.hotel.id] });
+        });
+        const pill = groups.map((g) => {
+          const text = g.nums.join(', ');
+          const w = Math.max(18 * u, (8 + text.length * 6) * u);
+          return { g, text, r: { x: g.p.x - w / 2, y: g.p.y - 9 * u, w, h: 18 * u } };
+        });
+        const placed: R[] = [];
         const spots = geo.map((s, i) => {
           const p = pts[i];
           if (!p) return null;
-          const tries = [
-            { x: p.x - PW / 2, y: p.y - gapP - PH }, // above
-            { x: p.x - PW / 2, y: p.y + gapP }, // below
-            { x: p.x + gapP, y: p.y - PH / 2 }, // right
-            { x: p.x - gapP - PW, y: p.y - PH / 2 }, // left
-            { x: p.x + gapP * 0.6, y: p.y - gapP - PH }, // above right
-            { x: p.x - gapP * 0.6 - PW, y: p.y + gapP }, // below left
-          ].map((r) => ({ ...r, w: PW, h: PH }));
-          const ok = (r: (typeof tries)[number]) => inside(r) && !placed.some((q) => hits(r, q)) && !circles.some((c, j) => j !== i && hits(r, c));
-          const r = tries.find(ok) ?? tries.find((t) => !placed.some((q) => hits(t, q))) ?? tries[0];
+          const mine = pill.find((q) => q.g.ids.includes(s.hotel.id));
+          const tries: R[] = [];
+          for (const k of [1, 2.2]) {
+            const g = gapP * k;
+            tries.push(
+              { x: p.x - PW / 2, y: p.y - g - PH, w: PW, h: PH }, // above
+              { x: p.x - PW / 2, y: p.y + g, w: PW, h: PH }, // below
+              { x: p.x + g, y: p.y - PH / 2, w: PW, h: PH }, // right
+              { x: p.x - g - PW, y: p.y - PH / 2, w: PW, h: PH }, // left
+              { x: p.x + g * 0.6, y: p.y - g - PH, w: PW, h: PH }, // above right
+              { x: p.x - g * 0.6 - PW, y: p.y + g, w: PW, h: PH }, // below left
+            );
+          }
+          const ok = (r: R) => inside(r) && !placed.some((q) => hits(r, q)) && !pill.some((c) => c !== mine && hits(r, c.r));
+          const r = tries.find(ok);
+          if (!r) return null;
           placed.push(r);
           return { s, p, r };
         });
@@ -212,13 +238,11 @@ function RecapMap({ stops, width, height, u, pal }: { stops: ScheduledStop[]; wi
                 </View>
               ) : null,
             )}
-            {spots.map((sp) =>
-              sp ? (
-                <View key={`num-${sp.s.hotel.id}`} style={{ position: 'absolute', left: sp.p.x - 9 * u, top: sp.p.y - 9 * u, width: 18 * u, height: 18 * u, borderRadius: 9 * u, backgroundColor: ORANGE, borderWidth: 2 * u, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ color: '#FFFFFF', fontSize: 9.5 * u, fontWeight: '900' }}>{sp.s.stopNumber}</Text>
-                </View>
-              ) : null,
-            )}
+            {pill.map((q) => (
+              <View key={`num-${q.g.ids.join('-')}`} style={{ position: 'absolute', left: q.r.x, top: q.r.y, width: q.r.w, height: q.r.h, borderRadius: 9 * u, backgroundColor: ORANGE, borderWidth: 2 * u, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: '#FFFFFF', fontSize: 9.5 * u, fontWeight: '900' }}>{q.text}</Text>
+              </View>
+            ))}
           </>
         );
       })()}
@@ -641,7 +665,8 @@ export function TripRecapModal({ visible, onClose, trip, data }: { visible: bool
  * The trip page's recap entry: a photo banner once the trip is over (and the recap opens by itself once, in the
  * three weeks after the last check-out), a slim button before that so you can preview it.
  */
-export function TripRecapButton({ trip, meta, schedule }: { trip: TripCollection | null; meta: TripPlanMeta; schedule: ScheduledStop[] }) {
+/** `part`: 'pill' renders only the small pill (nothing once the trip has ended), 'card' only the big after-trip card */
+export function TripRecapButton({ trip, meta, schedule, part = 'auto' }: { trip: TripCollection | null; meta: TripPlanMeta; schedule: ScheduledStop[]; part?: 'auto' | 'pill' | 'card' }) {
   const { isDark } = useThemeColors();
   const pal = isDark ? DARK : LIGHT;
   const data = useMemo(() => buildRecap(schedule, meta), [schedule, meta]);
@@ -651,7 +676,7 @@ export function TripRecapButton({ trip, meta, schedule }: { trip: TripCollection
   const realDates = Boolean(meta.startDate || meta.arrivalLeg?.date);
 
   useEffect(() => {
-    if (!trip || !data || !ended || !realDates || trip.id === SHOWCASE_TRIP_ID) return;
+    if (part === 'pill' || !trip || !data || !ended || !realDates || trip.id === SHOWCASE_TRIP_ID) return;
     const daysSince = (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${data.end}T00:00:00Z`)) / 86400000;
     if (!(daysSince >= 0 && daysSince <= 21)) return;
     let cancelled = false;
@@ -672,6 +697,7 @@ export function TripRecapButton({ trip, meta, schedule }: { trip: TripCollection
   }, [trip?.id, data?.end, ended, realDates, today]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!trip || !data) return null;
+  if ((part === 'pill' && ended) || (part === 'card' && !ended)) return null;
   const photos = data.stops.slice(0, 3).map((s) => resolveHotelPhotoSource(baseHotelId(s.hotel.id), s.hotel.thumbnail));
   const go = () => {
     lightImpact();
@@ -702,7 +728,7 @@ export function TripRecapButton({ trip, meta, schedule }: { trip: TripCollection
           </View>
         </Pressable>
       ) : (
-        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginHorizontal: 12, marginTop: 6 }}>
+        <View style={part === 'pill' ? null : { flexDirection: 'row', justifyContent: 'flex-end', marginHorizontal: 12, marginTop: 6 }}>
           <Pressable onPress={go} accessibilityRole="button" accessibilityLabel={t('Trip recap')} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: pal.card, borderColor: pal.line, borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
             <Ionicons name="sparkles" size={14} color={ORANGE} />
             <Text style={{ color: pal.ink, fontSize: 13, fontWeight: '800' }}>{t('Trip recap')}</Text>

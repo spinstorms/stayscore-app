@@ -38,7 +38,12 @@ function SharePlayGlyph({ size, color }: { size: number; color: string }) {
   );
 }
 
-export function SharePlayTripBar({ trip, cream = false }: { trip: TripCollection | null; cream?: boolean }) {
+/**
+ * `trailing` (the Trip recap pill) sits at the end of the Plan together row, so the sheet doesn't carry a row of its own
+ * that is mostly empty (final QA 12 Dec: an empty band between Plan together and Trip recap); without that row it gets
+ * a right-aligned row of its own as before.
+ */
+export function SharePlayTripBar({ trip, cream = false, trailing = null }: { trip: TripCollection | null; cream?: boolean; trailing?: React.ReactNode }) {
   const sp = useSharePlayTrip(trip);
   const { hotels } = useStayOdds();
   const { isDark } = useThemeColors();
@@ -58,11 +63,11 @@ export function SharePlayTripBar({ trip, cream = false }: { trip: TripCollection
     return m;
   }, [hotels]);
 
-  if (!sp.supported) return null;
+  if (!sp.supported) return trailing ? <View style={styles.trailingAlone}>{trailing}</View> : null;
   const s = sp.state;
 
   if (!s.active) {
-    if (!trip || trip.id === SHOWCASE_TRIP_ID) return null;
+    if (!trip || trip.id === SHOWCASE_TRIP_ID) return trailing ? <View style={styles.trailingAlone}>{trailing}</View> : null;
     return (
       <View style={styles.pillRow}>
         <Pressable
@@ -81,6 +86,7 @@ export function SharePlayTripBar({ trip, cream = false }: { trip: TripCollection
         <Text style={[styles.pillHint, { color: c.sub }]} numberOfLines={1}>
           {s.onCall ? t('Share this trip on your FaceTime call') : t('With FaceTime or Messages')}
         </Text>
+        {trailing ? <View style={{ marginLeft: 'auto' }}>{trailing}</View> : null}
       </View>
     );
   }
@@ -109,6 +115,7 @@ export function SharePlayTripBar({ trip, cream = false }: { trip: TripCollection
   }
 
   return (
+    <>
     <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
       <View style={styles.head}>
         <View style={styles.glyphDot}>
@@ -210,6 +217,8 @@ export function SharePlayTripBar({ trip, cream = false }: { trip: TripCollection
         }}
       />
     </View>
+    {trailing ? <View style={styles.trailingAlone}>{trailing}</View> : null}
+    </>
   );
 }
 
@@ -317,6 +326,7 @@ function AddHotelSheet({
 
 const styles = StyleSheet.create({
   pillRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
+  trailingAlone: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: 8 },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -44,6 +44,8 @@ export interface TripRouteMapProps {
   fillParent?: boolean;
   rightInset?: number;
   bottomInset?: number;
+  /** full-bleed: Fly My Trip's left edge (beside a side sheet on wide screens, which it would sit behind) */
+  flyLeft?: number;
   searchPins?: Hotel[];
   focusHotel?: Hotel | null;
   onSelectStop?: (hotel: Hotel) => void;
@@ -123,6 +125,7 @@ export function TripRouteMap({
   fillParent = false,
   rightInset = 0,
   bottomInset = 34,
+  flyLeft = 14,
   searchPins = [],
   focusHotel = null,
   onSelectStop,
@@ -170,6 +173,11 @@ export function TripRouteMap({
   // the screen's real safe area (with the tab bar), which MapKit centres its camera in (MapKitSafeProbe)
   const [mkSafe, setMkSafe] = useState<{ top: number; bottom: number } | null>(() => mapKitSafeArea());
   const settleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // MapKit's zoom for a wide map (open Duo, iPads) doesn't always land on the span asked for: the settled span corrects
+  // the next ask, and only a span that won't move with the zoom counts as the globe's smallest size (final QA 12 Dec:
+  // a close landing was taken for that limit and the stops slid under the trip pills)
+  const [zoomFix, setZoomFix] = useState<{ w: number; h: number; dz: number; tries: number; asked?: number } | null>(null);
+  const lastSettleRef = useRef<{ asked: number; got: number } | null>(null);
   const { isDark } = useThemeColors();
   const homeZone = useHomeTimeZone();
   const safe = useSafeAreaInsets();
@@ -226,6 +234,8 @@ export function TripRouteMap({
     const W = mapSize.w;
     const shownSpan = shownZoom != null && W > 10 ? (IOS ? 360 / Math.pow(2, shownZoom) : (360 * W) / (256 * Math.pow(2, shownZoom))) : 0;
     const near = Math.max(span * 0.15, W > 10 ? (shownSpan * 76) / W : 0);
+    // a grouped plate shows the first stop's logo, so it shows that hotel's own StayOdds too (final QA 12 Dec: "2–4" had
+    // St. Regis's logo with The Sira's 96%); odds[0] is that hotel's
     const pins: { h: Hotel; nums: number[]; odds: (number | null)[] }[] = [];
     geoStops.forEach((h, i) => {
       const o = computeStayOdds(h).greatStayOdds;
@@ -301,7 +311,7 @@ export function TripRouteMap({
     const minZoom = Math.log2(360 / room);
     return c.zoom >= minZoom ? c : { ...c, zoom: minZoom };
   };
-  const camera = useMemo(() => onGlobe(rawCamera()), [geoStops, geoSearchPins, focusHotel, bounds, journeys.length, hotelCards, logoPins, coverRight, coverTop, coverBottom, mapSize.w, mapSize.h, fitView, globeSpan, mkSafe, coverPanel?.w, coverPanel?.h, plateReach]);
+  const camera = useMemo(() => onGlobe(rawCamera()), [geoStops, geoSearchPins, focusHotel, bounds, journeys.length, hotelCards, logoPins, coverRight, coverTop, coverBottom, mapSize.w, mapSize.h, fitView, globeSpan, zoomFix, mkSafe, coverPanel?.w, coverPanel?.h, plateReach]);
   function rawCamera() {
     askedSpanRef.current = null;
     if (
@@ -371,14 +381,20 @@ export function TripRouteMap({
         const boxes = coverPanel && coverPanel.w > 0 && coverPanel.h > 0
           ? [{ ...base, bottom: Math.max(base.bottom, coverPanel.h + 14) }, { ...base, left: coverPanel.w + pad }]
           : [base];
-        const cover = boxes.reduce((a, b) => (spanFor(b) < spanFor(a) ? b : a));
+        // the widest the map can really show: onGlobe's widest region, and on iPhone and iPad the globe's smallest size
+        const room = 2 * (90 - Math.min(80, Math.abs(midLat))) - 4;
+        const widest = IOS ? Math.min(room, globeSpan && globeSpan.w === W && globeSpan.h === H ? globeSpan.span : room) : 300;
+        // when neither box beside the sheet can hold the stops at the globe's smallest size (open Duo, a trip across the
+        // Indian Ocean), the whole open map is used instead, so plates don't end up under the trip pills (final QA 12 Dec)
+        const pickFrom = coverPanel ? [...boxes, base] : boxes;
+        const fits = boxes.filter((b) => spanFor(b) <= widest);
+        const cover = (fits.length ? fits : pickFrom).reduce((a, b) => (spanFor(b) < spanFor(a) ? b : a));
         let span = spanFor(cover);
         if (IOS) {
-          const room = 2 * (90 - Math.min(80, Math.abs(midLat))) - 4; // onGlobe's widest region
           span = Math.min(span, room);
           askedSpanRef.current = span;
           // the globe can't shrink to that: work at the widest it really shows
-          if (globeSpan && globeSpan.w === W && globeSpan.h === H) span = Math.min(span, globeSpan.span);
+          span = Math.min(span, widest);
         } else {
           span = Math.min(span, 300);
         }
@@ -396,7 +412,8 @@ export function TripRouteMap({
         // open Duo, iPad landscape) the height decides it, not the width (appleZoomFor works that out)
         const tileZoom = Math.log2((360 * W) / (256 * span));
         const zoom = IOS ? appleZoomFor(tileZoom, Math.max(120, W - safe.left - safe.right), Math.max(120, H - mk.top - mk.bottom), latC) : tileZoom;
-        return { coordinates: { latitude: Math.max(-80, Math.min(80, latC)), longitude: ((lngC + 540) % 360) - 180 }, zoom: Math.min(zoom, IOS ? 14 : 12) };
+        const fix = IOS && zoomFix && zoomFix.w === W && zoomFix.h === H ? zoomFix.dz : 0;
+        return { coordinates: { latitude: Math.max(-80, Math.min(80, latC)), longitude: ((lngC + 540) % 360) - 180 }, zoom: Math.min(zoom + fix, IOS ? 14 : 12) };
       }
     }
     const base = single ? { coordinates: { latitude: allPts[0].lat, longitude: allPts[0].lng }, zoom: 11 } : cameraFor(bounds);
@@ -771,7 +788,23 @@ export function TripRouteMap({
       const asked = askedSpanRef.current;
       const sz = { w: mapSize.w, h: mapSize.h };
       settleRef.current = setTimeout(() => {
-        if (!mountedRef.current || !asked || tourIdx !== null || lngDelta < 25 || lngDelta > asked * 0.9) return; // (a pinch in, or the flyover, isn't the globe's limit)
+        if (!mountedRef.current || !asked || tourIdx !== null) return;
+        const last = lastSettleRef.current;
+        lastSettleRef.current = { asked, got: lngDelta };
+        const off = lngDelta < asked * 0.9 || lngDelta > asked * 1.15;
+        if (!off) return;
+        // the same ask landing on the same span again after a zoom change: that is the globe's limit
+        const stuck = !!last && Math.abs(last.asked - asked) < asked * 0.02 && Math.abs(last.got - lngDelta) < lngDelta * 0.04;
+        const fx0 = zoomFix && zoomFix.w === sz.w && zoomFix.h === sz.h ? zoomFix : { ...sz, dz: 0, tries: 0 };
+        const fx = fx0.asked != null && Math.abs(fx0.asked - asked) > asked * 0.02 ? { ...fx0, tries: 0 } : fx0;
+        if (!stuck && fx.tries < 3) {
+          const dz = Math.max(-2, Math.min(2, fx.dz + Math.log2(lngDelta / asked)));
+          if (Math.abs(dz - fx.dz) > 0.03) {
+            setZoomFix({ ...sz, dz, tries: fx.tries + 1, asked });
+            return;
+          }
+        }
+        if (lngDelta < 25 || lngDelta > asked * 0.9) return; // (a pinch in, or the flyover, isn't the globe's limit)
         setGlobeSpan((g) => (g && g.w === sz.w && g.h === sz.h && g.span >= lngDelta - 0.5 ? g : { ...sz, span: lngDelta }));
       }, 450);
     }
@@ -790,8 +823,13 @@ export function TripRouteMap({
     const dLng = ((lng - liveCam.lng + 540) % 360) - 180;
     const k = W / ((span * Math.PI) / 180);
     const my = (a: number) => Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, a)) * Math.PI) / 360));
-    const x = W / 2 + (dLng / span) * W;
-    const y = H / 2 - (my(lat) - my(liveCam.lat)) * k;
+    // MapKit puts the camera's centre in the middle of its own safe area (status bar, tab bar, the shared bottom inset),
+    // not the middle of the view: labels were tested ~60 pt off where they really are, so TG917 ran under the
+    // countdown bar and TG431 under a plate (final QA 12 Dec)
+    const cx = IOS && mkSafe ? W / 2 + (safe.left - safe.right) / 2 : W / 2;
+    const cy = IOS && mkSafe ? H / 2 + (mkSafe.top - (mkSafe.bottom + currentMapBottomInset())) / 2 : H / 2;
+    const x = cx + (dLng / span) * W;
+    const y = cy - (my(lat) - my(liveCam.lat)) * k;
     return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
   }
 
@@ -824,7 +862,7 @@ export function TripRouteMap({
     return cardSpots.map(({ pin, l, top, p, cardW, cardH }) => {
       const h = pin.h;
       const known = pin.odds.filter((x): x is number => x != null);
-      const o = known.length ? Math.max(...known) : null;
+      const o = (known.length ? known[0] : null);
       const logo = brandLogoSource(h.brand, h.id);
       const photo = resolveHotelPhotoSource(h.id, h.thumbnail);
       const big = cardH > 60;
@@ -896,7 +934,7 @@ export function TripRouteMap({
       logoPins && !hotelCards
         ? stopPins.map(({ h, nums, odds }) => {
             const known = odds.filter((x): x is number => x != null);
-            return { id: h.id, brand: h.brand, name: h.name, pct: known.length ? Math.max(...known) : null, num: pinNumLabel(nums) };
+            return { id: h.id, brand: h.brand, name: h.name, pct: (known.length ? known[0] : null), num: pinNumLabel(nums) };
           })
         : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -908,7 +946,7 @@ export function TripRouteMap({
   // pills as pictures; a marker is only added once its picture is ready.
   const stopPillText = (nums: number[], odds: (number | null)[]) => {
     const known = odds.filter((x): x is number => x != null);
-    const o = known.length ? Math.max(...known) : null;
+    const o = (known.length ? known[0] : null);
     const n = pinNumLabel(nums);
     if (glance || (cardsOn && liveCam)) return o != null ? `${o}%` : n;
     return o != null ? `${n} · ${o}%` : n;
@@ -1101,7 +1139,7 @@ export function TripRouteMap({
               coordinates: { latitude: h.lat, longitude: h.lng },
               text: (() => {
                 const known = odds.filter((x): x is number => x != null);
-                const o = known.length ? Math.max(...known) : null;
+                const o = (known.length ? known[0] : null);
                 const n =
                   nums.length === 1
                     ? String(nums[0])
@@ -1314,7 +1352,7 @@ export function TripRouteMap({
               borderColor: tourIdx !== null ? '#FF8B5E' : 'rgba(255,255,255,0.2)',
             },
             fullBleed
-              ? { top: undefined, bottom: bottomInset, left: 14 }
+              ? { top: undefined, bottom: bottomInset, left: flyLeft }
               : { top: flyTop, left: 12 },
           ]}
         >
@@ -1337,7 +1375,7 @@ export function TripRouteMap({
             style={[
               styles.tourCard,
               fullBleed
-                ? { bottom: bottomInset + 44, left: 14, right: 14 + rightInset }
+                ? { bottom: bottomInset + 44, left: flyLeft, right: 14 + rightInset }
                 : { bottom: 12, left: 12, right: 12 },
             ]}
           >

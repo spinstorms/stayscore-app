@@ -2272,8 +2272,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     if (!activeTrip) return null;
     return (
       <>
-        <SharePlayTripBar trip={activeTrip} cream={creamSheet} />
-        <TripRecapButton trip={activeTrip} meta={activeMeta} schedule={schedule} />
+        <SharePlayTripBar trip={activeTrip} cream={creamSheet} trailing={<TripRecapButton trip={activeTrip} meta={activeMeta} schedule={schedule} part="pill" />} />
+        <TripRecapButton trip={activeTrip} meta={activeMeta} schedule={schedule} part="card" />
         {embedded && hasGeoStops ? (
           <TripRouteMap
             stops={orderedStopHotels}
@@ -2451,7 +2451,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               style={[
                 styles.primaryCta,
                 {
-                  backgroundColor: '#1B1A17',
+                  // in dark mode a black button vanished into the dark sheet (final QA 12 Dec): a lifted warm grey with an edge
+                  backgroundColor: isDark && !creamSheet ? '#3A302A' : '#1B1A17',
+                  borderWidth: isDark && !creamSheet ? 1 : 0,
+                  borderColor: 'rgba(255,139,94,0.45)',
                   flex: 1,
                   flexDirection: 'row',
                   gap: 5,
@@ -2603,7 +2606,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             // Fly My Trip and Full Map sit just above the sheet, not behind it and the tab bar (Oliver 11 Dec, iPhone)
             // QA 12 Dec: with the sheet at full height they dropped to 34 pt and sat under the tab bar; there they now tuck
             // in just above the sheet's foot, behind the solid sheet, and come back with it at mid and peek
-            bottomInset={!duoStack && hasTopMap && !sidePanelW && !tripGlance ? (sheetSnap === 'full' ? 0 : sheetSnap === 'peek' ? peekH : midH) + sheetBottomGap + 12 : 34}
+            // beside the side sheet of a wide screen (open Duo, iPads) Fly My Trip sat behind the sheet: it goes just right of
+            // it, level with the sheet's foot (final QA 12 Dec)
+            flyLeft={!duoStack && sidePanelW && !tripGlance ? 10 + railInsets.left + sidePanelW + 12 : 14}
+            bottomInset={!duoStack && hasTopMap && !sidePanelW && !tripGlance ? (sheetSnap === 'full' ? 0 : sheetSnap === 'peek' ? peekH : midH) + sheetBottomGap + 12 : !duoStack && sidePanelW && !tripGlance ? sheetBottomGap : 34}
             searchPins={mapSearchResults}
             focusHotel={mapFocusHotel}
             onSelectStop={(h) => router.push({ pathname: '/hotel/[id]', params: { id: baseHotelId(h.id) } })}

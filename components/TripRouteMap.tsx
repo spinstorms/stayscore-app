@@ -19,6 +19,8 @@ export interface TripRouteMapProps {
   fillParent?: boolean;
   rightInset?: number;
   bottomInset?: number;
+  /** native full-bleed: Fly My Trip's left edge */
+  flyLeft?: number;
   searchPins?: Hotel[];
   focusHotel?: Hotel | null;
   onSelectStop?: (hotel: Hotel) => void;

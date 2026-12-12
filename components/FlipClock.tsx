@@ -331,7 +331,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: 'rgba(14,16,20,0.92)',
+    // solid: at 92% the map's ASIA label and the route showed through between the digits (final QA 12 Dec)
+    backgroundColor: '#0E1014',
     borderRadius: 18,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.14)',
