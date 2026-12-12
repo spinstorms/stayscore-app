@@ -74,6 +74,8 @@ export interface TripRouteMapProps {
   clockAbove?: boolean;
   /** phones and the folded Duo: the flip clock as a slim full-width strip */
   flipClockStrip?: boolean;
+  /** start the flight clock as its small pill (a phone on its side) */
+  clockMini?: boolean;
   /** the trip's flights are still loading: keep the times strip's place so nothing jumps when it arrives */
   clockPending?: boolean;
   /** Home map: a big photo card (hotel, StayOdds %, brand logo) pointing at each stop, instead of only small pins */
@@ -147,6 +149,7 @@ export function TripRouteMap({
   flipClockTop,
   clockAbove = false,
   flipClockStrip = false,
+  clockMini = false,
   clockPending = false,
   hotelCards = false,
   logoPins = false,
@@ -434,7 +437,7 @@ export function TripRouteMap({
     // Framing every flight's airport too (London → Bali) centred the globe on India and pushed the Capella and St. Regis
     // plates off the right edge (QA 12 Dec, iPhone 17); the flights' lines still run off towards their airports.
     const stopPts = geoStops.filter((h) => Number.isFinite(h.lat as number) && Number.isFinite(h.lng as number));
-    if (logoPins && !hotelCards && (fullBleed || fillParent) && !geoSearchPins.length && stopPts.length >= 2 && (coverTop > 0 || coverBottom > 0) && mapSize.w > coverRight + 200 && mapSize.h > coverTop + coverBottom + 60) {
+    if (logoPins && !hotelCards && (fullBleed || fillParent) && !geoSearchPins.length && stopPts.length >= 1 && (coverTop > 0 || coverBottom > 0) && mapSize.w > coverRight + 200 && mapSize.h > coverTop + coverBottom + 60) {
       const lats = stopPts.map((h) => h.lat as number);
       const lngs = stopPts.map((h) => h.lng as number);
       const sb = { minLat: Math.min(...lats), maxLat: Math.max(...lats), minLng: Math.min(...lngs), maxLng: Math.max(...lngs) };
@@ -447,13 +450,16 @@ export function TripRouteMap({
         const W = mapSize.w;
         const H = mapSize.h;
         const merc = (a: number) => Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, a)) * Math.PI) / 360));
+        // one hotel (Oliver's Iceland trip, flight tomorrow): town zoom, in the middle of the biggest open box. It used to be
+        // centred on the whole map, its plate under the search bar and trip pills (folded Duo on its side, 12 Dec 14:36)
+        const oneStop = stopPts.length === 1;
         const midLat = (sb.minLat + sb.maxLat) / 2;
         const midLng = (sb.minLng + sb.maxLng) / 2;
         // longitude span across the width that fits the stops both ways into the open box (k = W / span in radians on y)
         const spanFor = (c: { top: number; bottom: number; left: number; right: number }) => {
           const visW = Math.max(60, W - c.left - c.right);
           const visH = Math.max(40, H - c.top - c.bottom);
-          return Math.max(((sb.maxLng - sb.minLng) * W) / (visW * 0.9), ((merc(sb.maxLat) - merc(sb.minLat)) * W * 180) / Math.PI / (visH * 0.9), 0.02);
+          return Math.max(((sb.maxLng - sb.minLng) * W) / (visW * 0.9), ((merc(sb.maxLat) - merc(sb.minLat)) * W * 180) / Math.PI / (visH * 0.9), oneStop ? (360 * W) / (256 * 2 ** 11) : 0.02);
         };
         // 16 pt clear of the edge, not 6: a wide name plate (The Retreat Koh Chang, Duo closed landscape) touched the
         // screen's right edge (final check 12 Dec)
@@ -474,7 +480,13 @@ export function TripRouteMap({
         // rather than the far one running off the screen's edge (final check 12 Dec, The Retreat Koh Chang)
         for (let i = 0; i < boxes.length; i++) {
           const room = W - boxes[i].left - boxes[i].right;
-          if (room < 56) boxes[i] = { ...boxes[i], left: boxes[i].left - (56 - room) };
+          // widened evenly (as far as the screen's own edge allows), so a lone plate stays in the middle of the strip: all
+          // into the panel's side put Oliver's one-stop trip half under the panel (folded Duo on its side, 12 Dec 14:36)
+          if (room < 56) {
+            const d = 56 - room;
+            const r = Math.max(Math.max(coverRight, safe.right) + 16, boxes[i].right - d / 2);
+            boxes[i] = { ...boxes[i], right: r, left: boxes[i].left - (d - (boxes[i].right - r)) };
+          }
         }
         // the widest the map can really show: onGlobe's widest region, and on iPhone and iPad the globe's smallest size
         const room = 2 * (90 - Math.min(80, Math.abs(midLat))) - 4;
@@ -483,7 +495,12 @@ export function TripRouteMap({
         // Indian Ocean), the whole open map is used instead, so plates don't end up under the trip pills (final QA 12 Dec)
         const pickFrom = coverPanel ? [...boxes, base] : boxes;
         const fits = boxes.filter((b) => spanFor(b) <= widest);
-        const cover = (fits.length ? fits : pickFrom).reduce((a, b) => (spanFor(b) < spanFor(a) ? b : a));
+        const openSide = (c: { top: number; bottom: number; left: number; right: number }) => Math.min(W - c.left - c.right, H - c.top - c.bottom);
+        const cover = { ...(oneStop
+          ? boxes.reduce((a, b) => (openSide(b) > openSide(a) ? b : a))
+          : (fits.length ? fits : pickFrom).reduce((a, b) => (spanFor(b) < spanFor(a) ? b : a))) };
+        // a lone plate beside the panel goes in the middle of the strip right of it (its width is the same either side)
+        if (oneStop && coverPanel && cover.left > coverPanel.w * 0.6) Object.assign(cover, { left: coverPanel.w + 28, right: Math.max(coverRight, safe.right) + 4 });
         let span = spanFor(cover);
         if (IOS) {
           span = Math.min(span, room);
@@ -1682,6 +1699,7 @@ export function TripRouteMap({
           top={flipClockTop ?? safe.top + 178}
           right={12 + rightInset}
           strip={flipClockStrip}
+          startMini={clockMini}
           onHeight={(h) => {
             if (flipClockStrip) lastStripH = h;
             setClockBox((v) => (Math.abs(v - h) > 1 ? h : v));

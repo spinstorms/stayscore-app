@@ -627,6 +627,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const MAP_BAND = 170;
   // bottom of the search bar + trip pills (measured), and whether the flight clock strip sits under them
   const [topStackBottom, setTopStackBottom] = useState(0);
+  const [tripTitleW, setTripTitleW] = useState(0);
   const [clockRoom, setClockRoom] = useState(false);
   // a phone on its side: room under the side panel for Apple's Maps mark and Legal link, which must stay visible
   // a side panel on a big screen (iPad landscape) leaves a strip under it for Apple's Maps mark and Legal link: pulled
@@ -686,6 +687,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const [sheetSnap, setSheetSnap] = useState<'peek' | 'mid' | 'full'>('mid');
   // the side panel's height as it stands (peek, mid or full), for Apple's Legal mark above it
   const sidePanelInsetH = sheetSnap === 'peek' ? peekH : sheetSnap === 'full' ? fullH : Math.min(midH, fullH);
+  // the folded Duo's stacked page (same test as duoStack further down, which needs it before then)
+  const duoStackEarly = process.env.EXPO_OS === 'ios' && !twoCol && !sidePanelW && !embedded && (railInsets.right > 40 || railInsets.left > 40);
   // N39: Apple's Maps logo + Legal link sit 10 pt above the trip sheet's lowest resting height (native, next build).
   useFocusEffect(
     useCallback(() => {
@@ -699,6 +702,13 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       // under the trip pills; it sits in the strip under the panel instead
       // a tall side panel (iPad landscape at full or mid): lifting the mark over it hit the 60% cap and left it under the
       // panel, so it sits in the strip under the panel instead, like a phone on its side
+      // the folded Duo's stacked page: the map already has its own band between the header and the trip card, so a bottom
+      // inset the height of the card squeezed the trip into a sliver at the band's top, plates under the search bar and
+      // pills (Oliver's Duo 12 Dec 14:36)
+      if (hasTopMap && duoStackEarly && !tripGlance) {
+        setMapBottomInset(0);
+        return;
+      }
       if (hasTopMap && sidePanelW && !tripGlance && (winH < 520 || sheetNow > Math.round(winH * 0.6) - sheetBottomGap - 10)) {
         setMapBottomInset(0);
         return;
@@ -709,7 +719,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       const mkBottom = Platform.OS === 'ios' ? (mapKitSafeArea()?.bottom ?? insets.bottom) : 0;
       const gap = Math.max(0, sheetBottomGap - mkBottom);
       setMapBottomInset(!hasTopMap || tripGlance ? (hasTopMap ? peekH + gap + 10 : 0) : Math.min(sheetNow, Math.round(winH * 0.6)) + gap + 10);
-    }, [hasTopMap, peekH, sheetBottomGap, sidePanelW, tripGlance, sidePanelInsetH, winH, sheetSnap, midH, fullH, insets.bottom])
+    }, [hasTopMap, peekH, sheetBottomGap, sidePanelW, tripGlance, sidePanelInsetH, winH, sheetSnap, midH, fullH, insets.bottom, duoStackEarly])
   );
   const sheetHeightAnim = useRef(new Animated.Value(midH)).current;
   const sheetHeightValRef = useRef(midH);
@@ -2669,6 +2679,18 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   // can end up under anything (Oliver 11 Dec, after several overlay fixes kept slipping)
   const duoStack = process.env.EXPO_OS === 'ios' && !twoCol && !sidePanelW && !embedded && (railInsets.right > 40 || railInsets.left > 40);
   const duoHeaderH = topStackBottom ? topStackBottom + (clockStrip ? 6 + 66 : 0) + 6 : 0;
+  // the trip title never breaks inside a word (Oliver's folded Duo 12 Dec 14:36: "Icel / and" in the side panel): on a
+  // narrow sheet the totals column gives up width, on a phone on its side the "2 trips" count goes (the pills above list
+  // every trip), and
+  // the title's size is chosen so its longest word fits the width it really has
+  const narrowSheet = (sidePanelW ?? winW - railInsets.left - railInsets.right - 20) < 440;
+  const titleFont = (() => {
+    const name = activeTrip?.name || '';
+    if (!tripTitleW || !name) return 0;
+    const longest = Math.max(1, ...name.split(/\s+/).map((w) => w.length));
+    const room = tripTitleW - 26 - (tripCollections.length > 1 && !landscapePhone ? 60 : 0);
+    return Math.max(13, Math.min(21, Math.floor(room / (longest * 0.66))));
+  })();
   useEffect(() => {
     setClockRoom(clockStrip);
   }, [clockStrip]);
@@ -2722,12 +2744,15 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             rightInset={railInsets.right}
             // pins and their cards stay left of the phone's own right-hand column too
             coverRight={!sidePanelW && !twoCol ? railInsets.right : 0}
-            flipClockTop={duoStack && clockStrip ? -(66 + 6) : clockStrip && topStackBottom ? topStackBottom + 6 : topStackY + 56}
+            // a phone on its side (folded Duo in landscape): the clock is its small pill right under the trip pills (the big
+            // card sat over the pills and covered the only open map beside the panel, Oliver's Duo 12 Dec 14:36)
+            flipClockTop={duoStack && clockStrip ? -(66 + 6) : clockStrip && topStackBottom ? topStackBottom + 6 : landscapePhone && topStackBottom ? topStackBottom + 6 : topStackY + 56}
+            clockMini={landscapePhone}
             flipClockStrip={clockStrip}
             clockAbove={duoStack}
             // the search bar and trip pills float over the map in every layout (wide and folded landscape too), so the
             // pins always keep clear of them (Oliver 11 Dec: the EDITION pin was under the bar on the folded Duo)
-            coverTop={duoStack ? 0 : hasTopMap && topStackBottom ? topStackBottom + (clockStrip ? 6 + 66 : 0) + 8 : 0}
+            coverTop={duoStack ? 0 : hasTopMap && topStackBottom ? topStackBottom + (clockStrip ? 6 + 66 : landscapePhone && hasFlightClock ? 6 + 36 : 0) + 8 : 0}
             // beside a wide map the sheet stands in the bottom-left corner instead: the stops go above it or right of it
             coverPanel={!duoStack && hasTopMap && sidePanelW && !tripGlance ? { w: sidePanelW + 10 + railInsets.left, h: (sheetSnap === 'peek' ? peekH : sheetSnap === 'full' ? fullH : Math.min(midH, fullH)) + sheetBottomGap + 8 } : null}
             coverBottom={duoStack ? 0 : hasTopMap && !sidePanelW && !tripGlance ? (sheetSnap === 'peek' ? peekH : midH) + sheetBottomGap + 8 : 0}
@@ -2896,15 +2921,19 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     setSwitcherOpen(true);
                   }}
                   style={{ flex: 1, minWidth: 0 }}
+                  onLayout={(e) => {
+                    const w = Math.round(e.nativeEvent.layout.width);
+                    setTripTitleW((v) => (Math.abs(v - w) < 2 ? v : w));
+                  }}
                   accessibilityRole="button"
                   accessibilityLabel={`${activeTrip.name}. ${t('Switch, rename or add trips')}`}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Text style={[styles.glassTripTitle, { flexShrink: 1 }, creamSheet && { color: sc.ink }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>
+                    <Text style={[styles.glassTripTitle, { flexShrink: 1 }, titleFont ? { fontSize: titleFont } : null, creamSheet && { color: sc.ink }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>
                       {activeTrip.name}
                     </Text>
                     <Ionicons name="chevron-down-circle" size={20} color={creamSheet ? sc.orange : 'rgba(255,255,255,0.8)'} />
-                    {tripCollections.length > 1 ? (
+                    {tripCollections.length > 1 && !landscapePhone ? (
                       <Text style={{ color: creamSheet ? sc.muted : 'rgba(255,255,255,0.7)', fontSize: 12, fontWeight: '800' }}>
                         {tripCollections.length} {t('trips')}
                       </Text>
@@ -2918,7 +2947,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                   </Text>
                 </Pressable>
                 {/* a steady width, so the title never rewraps when the total arrives (retest 12 Dec) */}
-                <Pressable accessibilityRole="button" onPress={cycleSheetSnap} style={{ alignItems: 'flex-end', minWidth: 156 }}>
+                <Pressable accessibilityRole="button" onPress={cycleSheetSnap} style={{ alignItems: 'flex-end', minWidth: narrowSheet ? 92 : 156 }}>
                   <Text style={[styles.glassTripOdds, creamSheet && { color: sc.orange }]}>
                     {avgOdds != null ? `${avgOdds}%` : '—'}
                   </Text>

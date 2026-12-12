@@ -46,6 +46,8 @@ export interface TripRouteMapProps {
   /** native only: brand-logo plates for each stop */
   logoPins?: boolean;
   flipClockStrip?: boolean;
+  /** start the flight clock as its small pill (a phone on its side; native only) */
+  clockMini?: boolean;
   coverRight?: number;
   /** native only: where Fly my trip sits from the top (iPad Home) */
   flyTop?: number;

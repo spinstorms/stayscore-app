@@ -78,6 +78,7 @@ export function FlipClock({
   onOpenCard,
   onHeight,
   strip = false,
+  startMini = false,
 }: {
   lt: LegTimes;
   carrier?: string;
@@ -91,8 +92,11 @@ export function FlipClock({
   onHeight?: (h: number) => void;
   /** phones and the folded Duo: one slim row across the map, under the trip pills */
   strip?: boolean;
+  /** a phone on its side (folded Duo in landscape): open as the small pill, the big clock left no map beside the trip
+   * panel (Oliver's Duo 12 Dec 14:36: the LANDS card over the trip pills and the hotel plates) */
+  startMini?: boolean;
 }) {
-  const [mini, setMini] = useState(false);
+  const [mini, setMini] = useState(startMini);
   const [now, setNow] = useState(Date.now());
   // drag it anywhere on the map: the offset from its corner is remembered
   const pan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
@@ -128,9 +132,14 @@ export function FlipClock({
   const dragStyle = { transform: pan.getTranslateTransform() };
   useEffect(() => {
     AsyncStorage.getItem(MODE_KEY)
-      .then((v) => setMini(v === 'mini'))
+      .then((v) => {
+        if (!startMini) setMini(v === 'mini');
+      })
       .catch(() => undefined);
-  }, []);
+  }, [startMini]);
+  useEffect(() => {
+    if (startMini) setMini(true);
+  }, [startMini]);
   useEffect(() => {
     if (!inAir) return;
     const t = setInterval(() => setNow(Date.now()), 15000);
