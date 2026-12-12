@@ -1283,11 +1283,11 @@ export function TripRouteMap({
   };
   const pillItems = useMemo<LogoPinItem[]>(() => {
     // (on iPhone and iPad only the journal's plan numbers are drawn as pills: MapKit's own text marker is a balloon)
-    if (IOS) return geoPlanPins.map((p) => ({ id: `plan:${p.id}`, name: '', pill: { text: String(p.num), bg: '#1B4D6B' } }));
+    if (IOS) return geoPlanPins.map((p) => ({ id: `plan:${p.id}`, name: '', pill: { text: String(p.num), bg: '#E8501A' } }));
     return [
       ...stopPins.map(({ h, nums, odds }) => ({ id: `stop:${h.id}`, name: '', pill: { text: String(stopPillText(nums, odds, h.name)), bg: '#E8501A' } })),
       ...airportPins.map((p) => ({ id: `airport:${p.code}`, name: '', pill: { text: String(glance ? p.code : `✈ ${p.code}`), bg: '#0B3B5C' } })),
-      ...geoPlanPins.map((p) => ({ id: `plan:${p.id}`, name: '', pill: { text: String(p.num), bg: '#1B4D6B' } })),
+      ...geoPlanPins.map((p) => ({ id: `plan:${p.id}`, name: '', pill: { text: String(p.num), bg: '#E8501A' } })),
       ...livePlanes.filter((p) => p.label).map((p) => ({ id: `pill:${p.id}`, name: '', pill: { text: String(p.label), bg: '#0284C7' } })),
       ...(glance ? [] : flightLabels).filter((p) => p.label).map((p) => ({ id: `pill:${p.id}`, name: '', pill: { text: String(p.label), bg: '#0284C7' } })),
     ];
@@ -1539,7 +1539,7 @@ export function TripRouteMap({
               id: `plan:${p.id}`,
               coordinates: { latitude: p.lat, longitude: p.lng },
               text: String(p.num),
-              backgroundColor: '#1B4D6B',
+              backgroundColor: '#E8501A',
               textColor: '#FFFFFF',
               anchor: { x: 0.5, y: 0.5 },
             }),

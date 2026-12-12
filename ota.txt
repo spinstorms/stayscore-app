@@ -589,3 +589,4 @@ Boards | Journal switch on every folded screen with a one-time fold hint, See an
 Flight board: Keflavík airport map on the terminal, the trip map back at its own framing
 2026-12-12 Trip journal map: the day's plans show as numbered pins (same numbers as the list), framed with the hotel; plans at the hotel itself don't add a pin
 Folded Duo without a motion reading opens the boards with the switch; Around place cards with short descriptions
+2026-12-12 Trip journal map: no more stretched Apple Maps logo stripe after turning a page; the day's plans show as orange numbered pins framed with the hotel; title reads 'Sun 11 · Bangkok'

@@ -25,6 +25,7 @@ import { BrandPlate } from './BrandPlate';
 import { Image } from './SafeImage';
 import { SmoothShade } from './SmoothShade';
 import { TripRouteMap, type TripJourney } from './TripRouteMap';
+import { useClearMapInset } from './map/useClearMapInset';
 import { router } from 'expo-router';
 import { SHOWCASE_ID } from '../lib/demoTrip';
 import { setJournalExampleFrom, useJournalExampleFrom } from '../lib/journalMode';
@@ -132,6 +133,10 @@ export function TripBookView({
   onClose?: () => void;
 }) {
   const { colors, isDark } = useThemeColors();
+  // the Trips screen underneath keeps the shared Apple-map insets for its sheet and side panel: the page's own map has
+  // nothing over it, so they're cleared while the journal is open. Kept, they pushed the day's plans out of the frame and
+  // stretched Apple's Legal mark into a smeared stripe bottom left (Oliver's Duo, book posture, 12 Dec)
+  useClearMapInset(true);
   const { width: W, height: H } = useWindowDimensions();
   const { foldGap, safeEdges } = useFoldablePosture();
   // folded (book or tent): the Boards | Journal switch, top left
@@ -512,7 +517,11 @@ export function TripBookView({
       {/* RIGHT PAGE: the day's map */}
       <Animated.View style={[s.page, { left: rightX, top, width: rightW, height: pageH, backgroundColor: paper, borderColor: pageBorder, borderTopLeftRadius: 6, borderBottomLeftRadius: 6 }, rightStyle]}>
         <View style={{ flex: 1, margin: 10, marginBottom: 0, borderRadius: 16, overflow: 'hidden', backgroundColor: '#0B1A20' }}>
+          {/* no map while the page turns, and a new one for each day: MapKit's Apple Maps logo and Legal mark, caught in the
+              page's 3D turn, kept the stretched frame afterwards as a tall smeared stripe bottom left (Oliver's Duo, 12 Dec) */}
+          {turning ? null : (
           <TripRouteMap
+            key={`day-map:${day.date}`}
             stops={day.mapStops}
             journeys={dayJourneys}
             totalNights={day.night ? 1 : 0}
@@ -526,11 +535,13 @@ export function TripBookView({
             // the day's plans with a place, numbered as in the list on the left
             planPins={dayPlans.flatMap((p, i) => (p.place && typeof p.place.lat === 'number' && typeof p.place.lng === 'number' ? [{ id: p.id, num: i + 1, lat: p.place.lat, lng: p.place.lng, title: p.title }] : []))}
           />
+          )}
           <View pointerEvents="none" style={s.mapTag}>
             <Ionicons name="map-outline" size={14} color="#FFFFFF" />
             <Text style={s.mapTagTxt} numberOfLines={1}>
               {shortDay(day.date)}
-              {hero?.hotel.location ? ` · ${hero.hotel.location}` : ''}
+              {/* the town only ("Sun 11 · Bangkok"): the hotel's full location ran out of room (Oliver's Duo, 12 Dec) */}
+              {hero?.hotel.location ? ` · ${hero.hotel.location.split(',').pop()?.trim()}` : ''}
             </Text>
           </View>
         </View>
