@@ -588,3 +588,4 @@ Trips map: flight labels stay fully on screen (slid along their route, or left o
 Boards | Journal switch on every folded screen with a one-time fold hint, See an example always in the journal, Around board fixes (places around the hotel, no cut text, pins apart, Maps logo clear), taxi card tight layout, Score of the day no broken words
 Flight board: Keflavík airport map on the terminal, the trip map back at its own framing
 2026-12-12 Trip journal map: the day's plans show as numbered pins (same numbers as the list), framed with the hotel; plans at the hotel itself don't add a pin
+Folded Duo without a motion reading opens the boards with the switch; Around place cards with short descriptions

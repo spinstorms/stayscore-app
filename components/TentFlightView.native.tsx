@@ -544,7 +544,9 @@ function TentFlightViewInner() {
   // apart in useFoldablePosture (hinge level = tent / tabletop, upright = book). With no gravity reading on a real phone
   // (a build before 1.3.9, or the first moment) any fold opens the boards again, as on 11 Dec when it worked for him; the
   // journal is still on the trip page under the board's ✕. The simulator has no motion sensor and keeps the window rule.
-  const noGravity = fold.gravitySource === 'none' || fold.gravitySource === 'pending' || (fold.gravitySource === 'reading' && !fold.hingeAxis);
+  // (no sensor at all, as in the simulator, is the same: a fold opens the boards and the switch is there for the journal;
+  // before, a simulator fold showed the plain trip page with no switch anywhere)
+  const noGravity = fold.gravitySource === 'none' || fold.gravitySource === 'pending' || fold.gravitySource === 'unavailable' || (fold.gravitySource === 'reading' && !fold.hingeAxis);
   // any fold at all (book, tent or tabletop); the journal / boards choice (lib/journalMode) holds while it lasts
   const folded = Boolean(hg && !hingeIsShut(hg) && (fold.isTabletop || fold.isBook || hg.angle > 190));
   const pick = useJournalChoice();
@@ -1407,7 +1409,10 @@ const styles = StyleSheet.create({
 /** "Buddhist temple in Bangkok, Thailand" → "Buddhist temple" (the board already says where you are) */
 function shortAbout(about?: string | null): string {
   const a = (about || '').trim();
-  const cut = a.replace(/\s+in\s+[^,]+(,\s*[^,]+)*$/i, '').trim();
+  let cut = a.replace(/\s+in\s+[^,]+(,\s*[^,]+)*$/i, '').trim();
+  // a long one keeps its first words: "Cathedral of the Catholic Archdiocese of Bangkok" → "Cathedral" (it was cut to
+  // "…of Bangk…" on the Around board)
+  if (cut.length > 30) cut = cut.split(/\s+(?:of|in|on|at|for|and|with|from)\s+|,|;|\(/i)[0].trim();
   return cut.length >= 4 ? cut : a;
 }
 
@@ -1740,7 +1745,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
               </View>
               <View style={{ position: 'absolute', left: 8, right: 8, bottom: 6 }}>
                 {/* two lines each (final test 12 Dec: "0.3 mi · Buddhis…") */}
-                <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '800' }} numberOfLines={2}>{p.name}</Text>
+                <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '800' }} numberOfLines={2}>{p.name.includes(',') ? p.name.replace(/,\s*[^,]+$/, '') : p.name}</Text>
                 {/* without the place it's in ("Buddhist temple in Bangkok, Thailand" on a Bangkok board was cut to
                     "Buddhist temple in Bangkok,…", Oliver's Duo 12 Dec) */}
                 <Text style={{ color: '#FFB38F', fontSize: 11.5, fontWeight: '800' }} numberOfLines={3}>{(() => { const ab = shortAbout(p.about); return ab ? `${fmtKm(p.km)} · ${ab}` : fmtKm(p.km); })()}</Text>
