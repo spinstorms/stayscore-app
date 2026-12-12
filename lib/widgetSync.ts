@@ -7,6 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform } from 'react-native';
 import { BRAND_LOGO_ASSETS, CARD_PHOTO_ASSETS } from './bundledMedia';
 import { HOTEL_LOGO_ASSETS, type InlineLogo } from './hotelLogos';
+import { FAINT_BRAND_LOGO_TINT, FAINT_HOTEL_LOGO_TINT } from './faintLogos';
 import { flightLogoKeys } from './aircraft';
 import { AIRLINE_LOGO_ASSETS } from './airlineLogoAssets';
 import { regionalKeyForPlace } from './regionalPhotos';
@@ -442,6 +443,15 @@ export function brandLogoSource(
   if (hotelId && HOTEL_LOGO_ASSETS[hotelId]) return HOTEL_LOGO_ASSETS[hotelId];
   if (!brand) return null;
   return BRAND_LOGO_ASSETS[slugBrand(brand)] ?? null;
+}
+
+/**
+ * A deeper shade of the logo's own colour when it reads faint on a white plate (lib/faintLogos.ts, measured by
+ * scripts/find-faint-logos.js), for the logo brandLogoSource() picks: the hotel's own, else its brand's.
+ */
+export function faintLogoTint(brand?: string | null, hotelId?: string | null): string | undefined {
+  if (hotelId && HOTEL_LOGO_ASSETS[hotelId]) return FAINT_HOTEL_LOGO_TINT[hotelId];
+  return brand ? FAINT_BRAND_LOGO_TINT[slugBrand(brand)] : undefined;
 }
 
 /**

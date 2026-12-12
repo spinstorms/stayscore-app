@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Image, Platform, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
 import { captureRef } from 'react-native-view-shot';
-import { brandLogoSource } from '../lib/widgetSync';
+import { brandLogoSource, faintLogoTint } from '../lib/widgetSync';
 import { FAINT_LOGO_TINT, LIGHT_LOGOS } from './BrandPlate';
 
 /**
@@ -144,8 +144,8 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
   const logoShown = !!logo && !!decoded;
   const showName = item.showName || !logo || (logoDone && !decoded);
   // pale one-colour logos in a deeper shade of their own colour, white or cream ones on a small dark chip (as BrandPlate)
-  const tint = FAINT_LOGO_TINT[item.id];
   const lightLogo = LIGHT_LOGOS.has(item.id);
+  const tint = FAINT_LOGO_TINT[item.id] ?? (lightLogo ? undefined : faintLogoTint(item.brand, item.id));
   const logoImg = (w: number, h: number) =>
     !decoded ? (
       <View style={{ width: w, height: h }} />

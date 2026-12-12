@@ -1,6 +1,6 @@
 import React from 'react';
 import { Image as RNImage, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { brandLogoSource, hotelLogoPlaceholder } from '../lib/widgetSync';
+import { brandLogoSource, faintLogoTint, hotelLogoPlaceholder } from '../lib/widgetSync';
 import { Image } from './SafeImage';
 
 /**
@@ -32,12 +32,15 @@ export const LIGHT_LOGOS = new Set([
 ]);
 
 export function BrandPlate({ brand, hotelId, height: baseHeight = 14, maxWidth = 80, style, bare = false }: { brand?: string | null; hotelId?: string | null; height?: number; maxWidth?: number; style?: StyleProp<ViewStyle>; bare?: boolean }) {
-  const tint = hotelId ? FAINT_LOGO_TINT[hotelId] : undefined;
+  const handTint = hotelId ? FAINT_LOGO_TINT[hotelId] : undefined;
+  // (and every other logo measured as faint on white: Capella's hairline grey, Maison Mystique's beige, 12 Dec)
+  // (only on the white plate: a bare logo sits on a photo, where a darker shade would read worse)
+  const tint = handTint ?? (bare || LIGHT_LOGOS.has(hotelId || '') ? undefined : faintLogoTint(brand, hotelId));
   // a tinted logo uses the bundled copy: the untinted placeholder showed while the sharp copy loaded, so it stayed faint
   const src = brandLogoSource(brand, hotelId, !tint);
   if (!src) return null;
   // fine-line logos (Kókkini's engraved door) still read faint at 10-12 pt even in a deeper shade: drawn a size up
-  const height = tint ? Math.round(baseHeight * 1.35) : baseHeight;
+  const height = handTint ? Math.round(baseHeight * 1.35) : baseHeight;
   // size the plate to the logo itself, so a wide plate never dwarfs a small logo
   let w = maxWidth;
   try {
