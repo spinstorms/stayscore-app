@@ -21,7 +21,7 @@ import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { brandLogoSource, currentMapBottomInset, currentMapLeadingInset, hotelLogoPlaceholder, onMapInsetChange, onMapLeadingInsetChange, setMapBottomInset, setMapLeadingInset } from '../lib/widgetSync';
 import { MapKitSafeProbe, mapKitSafeArea } from './map/MapKitSafeProbe';
 import { useFocusEffect } from 'expo-router';
-import { useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
+import { plateBoxFor, useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import { applyLiveTimes, useLiveFlight } from '../lib/flightStatus';
 import type { TransportLeg } from '../lib/tripExport';
@@ -232,6 +232,12 @@ export function TripRouteMap({
   // how far the stops' plates reach round their points (half the widest plate across, the tallest above), from the
   // drawn pin pictures once they're made: a hotel without a brand logo gets a wide name plate (~340 pt)
   const [plateReach, setPlateReach] = useState({ side: 70, up: 76 });
+  // the hotels' logo plates ("1 [EDITION] 89%") on every trip map but the tent glance, the Trips screen's route map too
+  // (Oliver 12 Dec: its plain "1" pins looked bare next to the trip journal's plates)
+  const platesOn = (logoPins || routeOnly) && !hotelCards && !glance;
+  // small maps (the folded Duo upright or on its side, a phone on its side): a compact
+  // plate (number, a smaller logo, a smaller %), so several fit beside the card without sitting on each other
+  const compactPlates = routeOnly && mapSize.w > 0 && (mapSize.w < 420 || mapSize.h < 520);
   // the screen's real safe area (with the tab bar), which MapKit centres its camera in (MapKitSafeProbe)
   const [mkSafe, setMkSafe] = useState<{ top: number; bottom: number } | null>(() => mapKitSafeArea());
   const settleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -296,21 +302,38 @@ export function TripRouteMap({
     const W = mapSize.w;
     const shownSpan = shownZoom != null && W > 10 ? (IOS ? 360 / Math.pow(2, shownZoom) : (360 * W) / (256 * Math.pow(2, shownZoom))) : 0;
     const near = Math.max(span * 0.15, W > 10 ? (shownSpan * 76) / W : 0);
+    // with logo plates, two stops share one plate whenever their plates would touch on screen at the zoom shown: a plate
+    // is far wider than tall (~200 x 54 pt, compact ~120 x 40), so the square test above let wide plates overlap
+    const mercY = (a: number) => Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, a)) * Math.PI) / 360));
+    const plateW = (h: Hotel) => {
+      const b = plateBoxFor({ id: h.id, brand: h.brand, name: h.name, pct: 99 });
+      return compactPlates ? Math.round(b.w * 0.62) + 22 : b.w + 30;
+    };
+    const plateH = compactPlates ? 40 : 54;
+    const ppd = platesOn && shownSpan > 0 && W > 10 ? W / shownSpan : 0;
+    const touches = (a: Hotel, b: Hotel) => {
+      const dLat = Math.abs((a.lat as number) - (b.lat as number));
+      const dLng = Math.abs((a.lng as number) - (b.lng as number));
+      if (dLat < near && dLng < near) return true;
+      if (!ppd) return false;
+      const dx = Math.min(dLng, 360 - dLng) * ppd;
+      const dy = (Math.abs(mercY(a.lat as number) - mercY(b.lat as number)) * 180 * ppd) / Math.PI;
+      return dx < (plateW(a) + plateW(b)) / 2 + 6 && dy < plateH + 6;
+    };
     // a grouped plate shows the first stop's logo, so it shows that hotel's own StayOdds too (final QA 12 Dec: "2–4" had
     // St. Regis's logo with The Sira's 96%); odds[0] is that hotel's
     const pins: { h: Hotel; nums: number[]; odds: (number | null)[] }[] = [];
     geoStops.forEach((h, i) => {
       const o = computeStayOdds(h).greatStayOdds;
-      const hit = pins.find(
-        (p) => Math.abs((p.h.lat as number) - (h.lat as number)) < near && Math.abs((p.h.lng as number) - (h.lng as number)) < near
-      );
+      const hit = pins.find((p) => touches(p.h, h));
       if (hit) {
         hit.nums.push(i + 1);
         hit.odds.push(o);
       } else pins.push({ h, nums: [i + 1], odds: [o] });
     });
     return pins;
-  }, [geoStops, shownZoom, mapSize.w]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [geoStops, shownZoom, mapSize.w, platesOn, compactPlates]);
 
   const geoSearchPins = useMemo(() => {
     const stopIds = new Set(geoStops.map((h) => h.id));
@@ -477,7 +500,7 @@ export function TripRouteMap({
         };
         // 16 pt clear of the edge, not 6: a wide name plate (The Retreat Koh Chang, Duo closed landscape) touched the
         // screen's right edge (final check 12 Dec)
-        const reach = routeOnly ? { side: 26, up: 24 } : plateReach;
+        const reach = plateReach;
         const pad = reach.side + 16;
         // (the side safe area counts as covered: the open Duo's clock and button column runs down the right)
         // Fly My Trip stands just above the sheet: it counts as covered too (final test 12 Dec, iPhone 17: the W plate of
@@ -1185,31 +1208,32 @@ export function TripRouteMap({
     nums.length === 1 ? String(nums[0]) : nums.every((v, k) => k === 0 || v === nums[k - 1] + 1) ? `${nums[0]}–${nums[nums.length - 1]}` : nums.join(',');
   const logoPinItems = useMemo<LogoPinItem[]>(
     () =>
-      logoPins && !hotelCards
+      platesOn
         ? stopPins.map(({ h, nums, odds }) => {
             const known = odds.filter((x): x is number => x != null);
-            return { id: h.id, brand: h.brand, name: h.name, pct: (known.length ? known[0] : null), num: pinNumLabel(nums) };
+            return { id: h.id, brand: h.brand, name: h.name, pct: (known.length ? known[0] : null), num: pinNumLabel(nums), compact: compactPlates };
           })
         : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [logoPins, hotelCards, stopPins]
+    [platesOn, compactPlates, stopPins]
   );
-  const { icons: logoIcons, factory: logoFactory } = useLogoPinIcons(logoPinItems, logoPins && !hotelCards);
+  const { icons: logoIcons, factory: logoFactory } = useLogoPinIcons(logoPinItems, platesOn);
   // Android: Google Maps has no text markers (iPhone draws these pills as text annotations), so without a picture every
   // airport, plane, flight label and not-yet-ready stop showed Google's default red pin (Oliver, 9 Dec). Draw the same
   // pills as pictures; a marker is only added once its picture is ready.
-  const stopPillText = (nums: number[], odds: (number | null)[]) => {
+  const stopPillText = (nums: number[], odds: (number | null)[], name = '') => {
     const known = odds.filter((x): x is number => x != null);
     const o = (known.length ? known[0] : null);
     const n = pinNumLabel(nums);
-    if (routeOnly) return n;
+    // (until its plate is ready, never a bare number: the hotel's short name goes with it)
+    if (routeOnly) return name ? `${n} · ${name.split(/[,(—–]/)[0].trim()}` : n;
     if (glance || (cardsOn && liveCam)) return o != null ? `${o}%` : n;
     return o != null ? `${n} · ${o}%` : n;
   };
   const pillItems = useMemo<LogoPinItem[]>(() => {
     if (IOS) return [];
     return [
-      ...stopPins.map(({ h, nums, odds }) => ({ id: `stop:${h.id}`, name: '', pill: { text: String(stopPillText(nums, odds)), bg: '#E8501A' } })),
+      ...stopPins.map(({ h, nums, odds }) => ({ id: `stop:${h.id}`, name: '', pill: { text: String(stopPillText(nums, odds, h.name)), bg: '#E8501A' } })),
       ...airportPins.map((p) => ({ id: `airport:${p.code}`, name: '', pill: { text: String(glance ? p.code : `✈ ${p.code}`), bg: '#0B3B5C' } })),
       ...livePlanes.filter((p) => p.label).map((p) => ({ id: `pill:${p.id}`, name: '', pill: { text: String(p.label), bg: '#0284C7' } })),
       ...(glance ? [] : flightLabels).filter((p) => p.label).map((p) => ({ id: `pill:${p.id}`, name: '', pill: { text: String(p.label), bg: '#0284C7' } })),
@@ -1236,11 +1260,12 @@ export function TripRouteMap({
     return () => clearTimeout(t);
   }, [logoWaitKey]);
   const waitingForLogo = (h: { id: string; brand?: string | null }) =>
-    logoPins && !hotelCards && !logoWaitOver && !logoIcons[h.id] && !!brandLogoSource(h.brand, h.id);
+    platesOn && !logoWaitOver && !logoIcons[h.id] && !!brandLogoSource(h.brand, h.id);
   logoIconsRef.current = logoIcons;
   useEffect(() => {
-    let side = 70;
-    let up = 76;
+    // (before the pictures exist: a compact plate reaches ~45 pt each side and ~50 pt up)
+    let side = compactPlates ? 45 : 70;
+    let up = compactPlates ? 50 : 76;
     for (const pin of stopPins) {
       const ic = logoIcons[pin.h.id];
       if (!ic?.w || !ic?.h) continue;
@@ -1250,7 +1275,7 @@ export function TripRouteMap({
     side = Math.round(side);
     up = Math.round(up);
     setPlateReach((r) => (Math.abs(r.side - side) < 2 && Math.abs(r.up - up) < 2 ? r : { side, up }));
-  }, [logoIcons, stopPins]);
+  }, [logoIcons, stopPins, compactPlates]);
   // Oliver 4 Dec (Trips globe, Bali): the flight labels and airport pins piled onto each other and onto the hotel
   // pins. With the live camera, each label is placed only where it doesn't cover a hotel pin or a label already
   // placed (hotel pins first, then airports, planes in the air, flight labels); zoom in and the rest appear.
@@ -1389,7 +1414,9 @@ export function TripRouteMap({
             // the logo pin gets its own id: the map keeps a pin drawn once per id, so swapping the quick "1" pill for
             // the logo under the same id left the first trip showing just "1" until you switched trips (Oliver, 6 Dec)
             ...stopPins.filter((pin) => !flyingIn && !cardedIds.has(pin.h.id) && !waitingForLogo(pin.h)).map(({ h, nums, odds }) => logoIcons[h.id] ? {
-              id: `logo:${h.id}`,
+              // (a plate drawn with the hotel's name while its logo was late gets its own id too, so the logo plate
+              // that follows really replaces it)
+              id: `${logoIcons[h.id].fallback ? 'logoname' : 'logo'}:${h.id}`,
               coordinates: { latitude: h.lat, longitude: h.lng },
               text: '',
               icon: logoIcons[h.id].ref,
@@ -1406,7 +1433,7 @@ export function TripRouteMap({
                     : nums.every((v, k) => k === 0 || v === nums[k - 1] + 1)
                       ? `${nums[0]}–${nums[nums.length - 1]}`
                       : nums.join(',');
-                if (routeOnly) return n;
+                if (routeOnly) return `${n} · ${h.name.split(/[,(—–]/)[0].trim()}`;
                 if (glance || (cardsOn && liveCam)) return o != null ? `${o}%` : n;
                 return o != null ? `${n} · ${o}%` : n;
               })(),
@@ -1469,7 +1496,7 @@ export function TripRouteMap({
           ]}
           {...({ onPolylineClick: (e: { id?: string }) => pickFromId(e?.id) } as object)}
           onAnnotationClick={(a0) => {
-            const a = { ...a0, id: typeof a0.id === 'string' ? a0.id.replace(/^logo:/, '') : a0.id };
+            const a = { ...a0, id: typeof a0.id === 'string' ? a0.id.replace(/^logo(?:name)?:/, '') : a0.id };
             if (pickFromId(a.id)) return;
             if (typeof a.id === 'string' && (a.id.startsWith('airport:') || a.id.startsWith('plane:'))) return;
             if (typeof a.id === 'string' && a.id.startsWith('search:')) {
@@ -1523,7 +1550,7 @@ export function TripRouteMap({
                 const ic = logoIcons[h.id];
                 const pill = pillIcons[`stop:${h.id}`];
                 return {
-                  id: ic ? `logo:${h.id}` : `pill:${h.id}`,
+                  id: ic ? `${ic.fallback ? 'logoname' : 'logo'}:${h.id}` : `pill:${h.id}`,
                   coordinates: { latitude: h.lat, longitude: h.lng },
                   title: `Stop ${pinNumLabel(nums)}: ${h.name}`,
                   snippet: `${o != null ? `${o}% StayOdds · ` : ''}${h.location}, ${h.country}`,
@@ -1579,7 +1606,7 @@ export function TripRouteMap({
           ]}
           {...({ onPolylineClick: (e: { id?: string }) => pickFromId(e?.id) } as object)}
           onMarkerClick={(m0) => {
-            const m = { ...m0, id: typeof m0.id === 'string' ? m0.id.replace(/^(logo|pill):/, '') : m0.id };
+            const m = { ...m0, id: typeof m0.id === 'string' ? m0.id.replace(/^(logo|logoname|pill):/, '') : m0.id };
             if (pickFromId(m.id)) return;
             const found = geoStops.find((h) => h.id === m.id);
             if (found && onSelectStop) {

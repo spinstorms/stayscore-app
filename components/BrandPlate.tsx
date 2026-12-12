@@ -10,7 +10,7 @@ import { Image } from './SafeImage';
  * kept in the disk cache, drawn over the bundled one.
  */
 /** One-colour logos drawn so pale they vanish on the white plate (QA 12 Dec, iPad): shown in a deeper shade of their own colour. */
-const FAINT_LOGO_TINT: Record<string, string> = {
+export const FAINT_LOGO_TINT: Record<string, string> = {
   'jabulani-safari': '#5E5244',
   'kokkini-porta-rossa': '#7A1422',
 };
@@ -19,7 +19,7 @@ const FAINT_LOGO_TINT: Record<string, string> = {
  * Logos drawn in white or cream (measured: their ink is lighter than the white plate can show), which vanished on it,
  * e.g. The Ungasan in Ask's results (QA 12 Dec 2026): these sit on a dark plate with a fine light edge instead.
  */
-const LIGHT_LOGOS = new Set([
+export const LIGHT_LOGOS = new Set([
   'art-legacy-hotel-baixa-chiado',
   'hotel-santa-maria-briones',
   'lime-wood-hotel',

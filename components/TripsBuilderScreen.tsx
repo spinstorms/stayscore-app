@@ -633,6 +633,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   // the card's measured parts: the grab handle + trip line, Next up + the first stop, and the actions row. The phone's
   // sheet rests at exactly those (trip line, Next up, first stop, actions), so the map keeps the rest of the screen
   const [cardHeadH, setCardHeadH] = useState(0);
+  // the card's list has been scrolled: a hairline and a soft fade under the trip header, so a row going under it
+  // doesn't look sliced ("Ratchaprasong" / "96%" cut at the top, Oliver's folded Duo 12 Dec)
+  const [cardScrolled, setCardScrolled] = useState(false);
   const [cardLeadH, setCardLeadH] = useState(0);
   const [cardActH, setCardActH] = useState(0);
   const peekH = cardHeadH && cardActH ? cardHeadH + cardActH : 124;
@@ -2510,14 +2513,28 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               ) : null}
               {renderTripLine()}
             </View>
+            <View style={styles.floatingSheetScroll}>
             <ScrollView
               style={styles.floatingSheetScroll}
               contentContainerStyle={{ paddingHorizontal: compactCard ? 14 : 18, paddingBottom: 12 }}
               showsVerticalScrollIndicator={false}
               nestedScrollEnabled
+              scrollEventThrottle={32}
+              onScroll={(e) => {
+                const on = e.nativeEvent.contentOffset.y > 2;
+                setCardScrolled((v) => (v === on ? v : on));
+              }}
             >
               {renderCardBody()}
             </ScrollView>
+            {cardScrolled ? (
+              <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: cc.line }}>
+                {[0.92, 0.75, 0.56, 0.38, 0.22, 0.1].map((o) => (
+                  <View key={o} style={{ height: 3, backgroundColor: cc.card, opacity: o }} />
+                ))}
+              </View>
+            ) : null}
+            </View>
             <View
               onLayout={(e) => {
                 const v = Math.round(e.nativeEvent.layout.height);

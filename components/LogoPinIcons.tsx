@@ -4,6 +4,7 @@ import { Image, Platform, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
 import { captureRef } from 'react-native-view-shot';
 import { brandLogoSource } from '../lib/widgetSync';
+import { FAINT_LOGO_TINT, LIGHT_LOGOS } from './BrandPlate';
 
 /**
  * Map pins as white plates (hotel brand logo, name, StayOdds %) that the MAP itself places, so they stay glued to
@@ -24,10 +25,12 @@ export type LogoPinItem = {
   /** a plain coloured pill instead of a hotel plate (Android airports, planes, flight labels: Google Maps has no
    * text markers, so without a picture they showed its default red pin; iPhone draws these as text annotations) */
   pill?: { text: string; bg: string };
+  /** a smaller plate for small maps (folded Duo, a phone on its side): number, a smaller logo and a smaller % */
+  compact?: boolean;
 };
 
 /** w / h: the picture's size in points (with its shadow room), so the map can keep other labels off it */
-export type LogoPinIcon = { ref: ImageRef; anchor: { x: number; y: number }; w?: number; h?: number };
+export type LogoPinIcon = { ref: ImageRef; anchor: { x: number; y: number }; w?: number; h?: number; fallback?: boolean };
 
 const PAD = 7; // transparent room around the plate for its shadow
 
@@ -54,6 +57,9 @@ const SQ = 50;
 const TIP = 6;
 const cache = new Map<string, LogoPinIcon>();
 const fails = new Map<string, number>();
+/** plates captured with the hotel's name because the logo hadn't drawn: drawn again (with the logo) up to 3 times */
+const nameRetries = new Map<string, number>();
+const retryDue = new Set<string>();
 /**
  * How many screens currently show each picture. Pictures are native images whose size counts against the app's
  * JavaScript memory, so the cache is capped (Dec 2026 iPad crash after ~75 min on the map): once it holds more
@@ -68,17 +74,19 @@ function trimCache() {
     if (inUse.get(k)) continue;
     cache.delete(k);
     fails.delete(k);
+    nameRetries.delete(k);
+    retryDue.delete(k);
   }
 }
 const keyOf = (i: LogoPinItem) =>
-  [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0, i.pill ? `${i.pill.text}~${i.pill.bg}` : ''].join('|');
+  [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0, i.pill ? `${i.pill.text}~${i.pill.bg}` : '', i.compact ? 'c' : ''].join('|');
 
 function shortName(name: string): string {
   // never cut with "…": the plate shows the full first part of the name on up to two lines
   return name.split(/[,(—–]/)[0].trim();
 }
 
-function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, w: number, h: number) => void }) {
+function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, w: number, h: number, withLogo: boolean) => void }) {
   const ref = useRef<ViewRef>(null);
   const logo = brandLogoSource(item.brand, item.id, false);
   const dims = logo ? Image.resolveAssetSource(logo) : null;
@@ -86,8 +94,9 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
   // the box always has the logo's own shape. Before (Oliver 10 Dec, Seoul): very wide logos (Grand Hyatt is 7:1,
   // Banyan Tree 9:1) got a 120 x 26 box; the decoded picture filled its height and was cut at both sides
   // ("AND | HYA", "YAN T", "OUR POINT"). Now a wide logo gets up to 160 pt and a shorter box instead.
-  const maxH = FULL_SIZE ? 26 : 17;
-  const maxW = FULL_SIZE ? (ratio > 4.5 ? 160 : 120) : 42;
+  const cp = !!item.compact && FULL_SIZE;
+  const maxH = FULL_SIZE ? (cp ? 18 : 26) : 17;
+  const maxW = FULL_SIZE ? (cp ? (ratio > 4.5 ? 96 : 72) : ratio > 4.5 ? 160 : 120) : 42;
   const logoW = logo ? Math.min(maxW, ratio * maxH) : 0;
   const logoH = logo ? logoW / ratio : 0;
   const [laidOut, setLaidOut] = useState<{ w: number; h: number } | null>(null);
@@ -106,10 +115,12 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.id, item.brand]);
   const fired = useRef(false);
-  // safety net: if a logo never reports it is shown, capture anyway after 2.5 s (the map waits 6 s for the picture)
+  // safety net: if a logo never reports it is shown, capture anyway after 1.5 s, with the hotel's name in its place
+  // (never an empty white plate: a logo that failed or came late used to leave a blank gap, Oliver 12 Dec); the
+  // plate is drawn again with the logo a few seconds later
   useEffect(() => {
     if (logoDone) return;
-    const t = setTimeout(() => setLogoDone(true), 2500);
+    const t = setTimeout(() => setLogoDone(true), 1500);
     return () => clearTimeout(t);
   }, [logoDone]);
   // onReady is a new function on every parent render; keep the latest in a ref so a re-render doesn't restart or
@@ -125,11 +136,28 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
     const t = setTimeout(() => {
       if (fired.current || !ref.current) return;
       fired.current = true;
-      onReadyRef.current(ref.current, laidOut.w, laidOut.h);
+      onReadyRef.current(ref.current, laidOut.w, laidOut.h, !!logo && !!decoded);
     }, logo ? 220 : 60);
     return () => clearTimeout(t);
-  }, [laidOut, logoDone, logo]);
-  const showName = item.showName || !logo;
+  }, [laidOut, logoDone, logo, decoded]);
+  // the logo drawn only once it has been decoded; until then (or if it failed) the plate carries the name instead
+  const logoShown = !!logo && !!decoded;
+  const showName = item.showName || !logo || (logoDone && !decoded);
+  // pale one-colour logos in a deeper shade of their own colour, white or cream ones on a small dark chip (as BrandPlate)
+  const tint = FAINT_LOGO_TINT[item.id];
+  const lightLogo = LIGHT_LOGOS.has(item.id);
+  const logoImg = (w: number, h: number) =>
+    !decoded ? (
+      <View style={{ width: w, height: h }} />
+    ) : tint ? (
+      <View style={{ width: w, height: h }}>
+        {[0, 1, 2].map((i) => (
+          <Image key={i} source={logo as never} style={{ position: 'absolute', width: w, height: h, tintColor: tint }} resizeMode="contain" onLoad={i === 0 ? () => setLogoDone(true) : undefined} onError={i === 0 ? () => setLogoDone(true) : undefined} />
+        ))}
+      </View>
+    ) : (
+      <ExpoImage source={decoded} style={{ width: w, height: h }} contentFit="contain" transition={0} onDisplay={() => setLogoDone(true)} onError={() => setLogoDone(true)} />
+    );
   const bg = '#FFFFFF';
   if (item.pill) {
     return (
@@ -153,8 +181,8 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
     return (
       <View ref={ref} collapsable={false} style={styles.sqWrap} onLayout={() => setLaidOut((o) => o || { w: SQ, h: SQ })}>
         <View style={[styles.sqBox, item.selected && { borderWidth: 2, borderColor: '#E8501A' }]}>
-          {logo ? (
-            decoded ? <ExpoImage source={decoded} style={{ width: logoW, height: logoH }} contentFit="contain" transition={0} onDisplay={() => setLogoDone(true)} onError={() => setLogoDone(true)} /> : <View style={{ width: logoW, height: logoH }} />
+          {logo && !showName ? (
+            logoImg(logoW, logoH)
           ) : (
             // no brand logo: the name on up to two lines ("Old / Rectory"), shrinking to fit, never cut to "The Ol"
             <Text style={styles.sqName} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>
@@ -177,23 +205,23 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
         setLaidOut((o) => (o && Math.abs(o.w - w) < 0.5 && Math.abs(o.h - h) < 0.5 ? o : { w, h }));
       }}
     >
-      <View style={[styles.plate, { backgroundColor: bg }, item.selected && { borderWidth: 2, borderColor: '#E8501A' }]}>
+      <View style={[styles.plate, cp && styles.plateCp, { backgroundColor: bg }, item.selected && { borderWidth: 2, borderColor: '#E8501A' }]}>
         {item.num ? (
-          <View style={styles.num}>
-            <Text style={styles.numText}>{item.num}</Text>
+          <View style={[styles.num, cp && styles.numCp]}>
+            <Text style={[styles.numText, cp && { fontSize: 11.5 }]}>{item.num}</Text>
           </View>
         ) : null}
-        {logo ? (
-          <View style={styles.logoBox}>
-            {decoded ? <ExpoImage source={decoded} style={{ width: logoW, height: logoH }} contentFit="contain" transition={0} onDisplay={() => setLogoDone(true)} onError={() => setLogoDone(true)} /> : <View style={{ width: logoW, height: logoH }} />}
+        {logo && (logoShown || !logoDone) ? (
+          <View style={[styles.logoBox, cp && { height: 22 }, lightLogo && styles.darkChip]}>
+            {logoImg(logoW, logoH)}
           </View>
         ) : null}
         {showName ? (
-          <Text style={styles.name} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
+          <Text style={[styles.name, cp && styles.nameCp]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
             {shortName(item.name)}
           </Text>
         ) : null}
-        {item.pct != null ? <Text style={styles.pct}>{item.pct}%</Text> : null}
+        {item.pct != null ? <Text style={[styles.pct, cp && styles.pctCp]}>{item.pct}%</Text> : null}
       </View>
       <View style={[styles.tip, { borderTopColor: bg }]} />
     </View>
@@ -242,15 +270,24 @@ export function useLogoPinIcons(items: LogoPinItem[], enabled = true): { icons: 
   const [, bump] = useState(0);
   const busy = useRef(new Set<string>());
   const wanted = useMemo(() => (enabled ? items : []), [enabled, items]);
-  const pending = wanted.filter((i) => !cache.has(keyOf(i))).slice(0, 6);
+  // still to draw: new plates, and plates first drawn with the name whose logo is due another try
+  const pending = wanted.filter((i) => !cache.has(keyOf(i)) || retryDue.has(keyOf(i))).slice(0, 6);
 
-  const done = useCallback(async (item: LogoPinItem, view: ViewRef, w: number, h: number) => {
+  const done = useCallback(async (item: LogoPinItem, view: ViewRef, w: number, h: number, withLogo: boolean) => {
     const k = keyOf(item);
     try {
       const uri = await captureRef(view, { format: 'png', quality: 1, result: 'tmpfile' });
       const img = await ExpoImage.loadAsync(uri.startsWith('file://') ? uri : `file://${uri}`);
       // the tip's point is at the bottom of the plate, PAD above the picture's lower edge
-      cache.set(k, { ref: img, anchor: item.pill ? { x: 0.5, y: 0.5 } : { x: 0.5, y: FULL_SIZE && h > 0 ? Math.min(1, (h - PAD) / h) : 1 }, w, h });
+      const fallback = !item.pill && !withLogo && !!brandLogoSource(item.brand, item.id, false);
+      retryDue.delete(k);
+      // a retry that still has no logo keeps the name plate already on the map
+      if (!(fallback && cache.get(k))) cache.set(k, { ref: img, anchor: item.pill ? { x: 0.5, y: 0.5 } : { x: 0.5, y: FULL_SIZE && h > 0 ? Math.min(1, (h - PAD) / h) : 1 }, w, h, fallback });
+      if (fallback) {
+        const n = (nameRetries.get(k) || 0) + 1;
+        nameRetries.set(k, n);
+        if (n <= 3) setTimeout(() => { retryDue.add(k); bump((x) => x + 1); }, 3000 * n);
+      }
       trimCache();
     } catch {
       // leave it to the normal % pill, and try again a little later (up to 3 times) rather than giving up for good
@@ -292,10 +329,10 @@ export function useLogoPinIcons(items: LogoPinItem[], enabled = true): { icons: 
           <Plate
             key={k}
             item={item}
-            onReady={(v, w, h) => {
+            onReady={(v, w, h, withLogo) => {
               if (busy.current.has(k)) return;
               busy.current.add(k);
-              void done(item, v, w, h);
+              void done(item, v, w, h, withLogo);
             }}
           />
         );
@@ -326,6 +363,11 @@ const styles = StyleSheet.create({
   },
   num: { minWidth: 24, height: 24, paddingHorizontal: 5, borderRadius: 12, backgroundColor: '#E8501A', alignItems: 'center', justifyContent: 'center' },
   numText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
+  plateCp: { minHeight: 32, gap: 4, paddingVertical: 3, paddingLeft: 5, paddingRight: 7, borderRadius: 10 },
+  numCp: { minWidth: 19, height: 19, paddingHorizontal: 4, borderRadius: 10 },
+  nameCp: { fontSize: 11.5, lineHeight: 13, maxWidth: 96 },
+  pctCp: { fontSize: 14, letterSpacing: -0.3 },
+  darkChip: { backgroundColor: 'rgba(27,23,20,0.94)', borderRadius: 6, paddingHorizontal: 4 },
   logoBox: { height: 30, justifyContent: 'center' },
   name: { color: '#1B1A17', fontSize: 14, lineHeight: 16, fontWeight: '900', letterSpacing: -0.2, maxWidth: 150, flexShrink: 1 },
   pct: { color: '#E8501A', fontSize: 20, fontWeight: '900', letterSpacing: -0.5 },
