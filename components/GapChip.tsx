@@ -39,13 +39,14 @@ const TONE = {
 };
 
 /** Small pill for photo cards, sits under the orange score pill. */
-export function GapChip({ hotel, small }: { hotel: Hotel; small?: boolean }) {
+/** `wrap`: on a narrow tile the chip runs to two lines instead of "Guests +…" (retest 12 Dec, Duo tent Home) */
+export function GapChip({ hotel, small, wrap }: { hotel: Hotel; small?: boolean; wrap?: boolean }) {
   const g = gapInfo(hotel);
   if (!g) return null;
   const c = TONE[g.tone];
   return (
     <View style={[st.chip, { backgroundColor: c.bg }, small && { paddingHorizontal: 7, paddingVertical: 2 }]} accessibilityLabel={g.text}>
-      <Text style={[st.txt, { color: c.fg }, small && { fontSize: 10.5 }]} numberOfLines={1}>
+      <Text style={[st.txt, { color: c.fg }, small && { fontSize: 10.5 }]} numberOfLines={wrap ? 2 : 1}>
         {c.mark} {g.text}
       </Text>
     </View>

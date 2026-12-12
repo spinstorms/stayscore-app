@@ -222,14 +222,22 @@ function km(aLat: number, aLng: number, bLat: number, bLng: number): number {
   return 12742 * Math.asin(Math.sqrt(h));
 }
 
-/** The closest listed airport to a point (e.g. a hotel), if one is within maxKm. */
+/**
+ * Smaller second airports of a city: they count as this much further away, so the main international airport comes
+ * first when both are near (retest 12 Dec: Add flight offered Don Mueang, DMK, for Bangkok instead of Suvarnabhumi).
+ */
+const SECONDARY_KM: Record<string, number> = { DMK: 60, LGW: 40, STN: 50, LTN: 50, LCY: 30, ORY: 35, LIN: 40 };
+
+/** The closest listed airport to a point (e.g. a hotel), if one is within maxKm; a city's main airport goes first. */
 export function nearestAirport(lat: number, lng: number, maxKm = 220): Airport | null {
   let best: Airport | null = null;
-  let bestD = maxKm;
+  let bestD = Infinity;
   for (const [code, [la, ln, name]] of Object.entries(A)) {
     const d = km(lat, lng, la, ln);
-    if (d < bestD) {
-      bestD = d;
+    if (d >= maxKm) continue;
+    const rank = d + (SECONDARY_KM[code] ?? 0);
+    if (rank < bestD) {
+      bestD = rank;
       best = { code, lat: la, lng: ln, name };
     }
   }

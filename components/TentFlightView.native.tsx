@@ -12,7 +12,7 @@ import { airlineCode } from '../lib/aircraft';
 import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
 import { airportByCode, airportTimeZone } from '../lib/airports';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
-import { demoFlightState, demoLiveKind, demoNextStage, isDemoLeg, onDemoLiveChange, readTripMeta, SHOWCASE_ID, type DemoFlightState } from '../lib/demoTrip';
+import { demoFlightState, demoLiveKind, demoNextStage, isDemoLeg, onDemoLiveChange, readTripMeta, SHOWCASE_DEMO_META, SHOWCASE_ID, type DemoFlightState } from '../lib/demoTrip';
 import type { LiveFlight } from '../lib/flightStatus';
 import { alongRoute, distKm, smoothFlightPath } from '../lib/flightPath';
 import { applyLiveTimes, useLiveFlight } from '../lib/flightStatus';
@@ -844,8 +844,19 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
   // from the point at progress × the number of points made it climb while the plane moved (5,707 then 5,709, 5,711 mi)
   const pathKm = useMemo(() => path.slice(1).reduce((km, p, k) => km + distKm(path[k], p), 0), [path]);
   const remainingKm = plane && path.length >= 2 ? Math.max(0, pathKm * (1 - progress)) : null;
-  const depClock = (lt.departLocal || '').split(' ')[0];
-  const arrClock = (lt.arriveLocal || '').split(' ')[0];
+  // the demo shows the trip's own TG917 clocks (21:35 to 15:00, moved by a delay) at every stage, like its Lock Screen
+  // card and widget: worked out from each stage's replayed times they changed every stage (retest 12 Dec)
+  const demoLeg = active.demo ? SHOWCASE_DEMO_META.arrivalLeg : null;
+  const addClk = (c?: string, m = 0) => {
+    const x = /^(\d{1,2}):(\d{2})/.exec(c || '');
+    if (!x) return undefined;
+    const t = (((+x[1] * 60 + +x[2] + m) % 1440) + 1440) % 1440;
+    return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+  };
+  const demoLate = active.demo?.delayMinutes || 0;
+  const depClock = (demoLeg ? addClk(demoLeg.departTime, demoLate) : undefined) ?? (lt.departLocal || '').split(' ')[0];
+  const arrClock = (demoLeg ? addClk(demoLeg.arriveTime, demoLate) : undefined) ?? (lt.arriveLocal || '').split(' ')[0];
+  const departWas = demoLeg ? (demoLate ? demoLeg.departTime : undefined) : lt.departWas;
   const tiles = (
     stage === 'landed'
       ? [
@@ -1034,7 +1045,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: sidePad }} pointerEvents="none">
           <View style={{ minWidth: 80 }}>
             <Text style={{ color: '#FFFFFF', fontSize: codeSize, fontWeight: '800', letterSpacing: -0.5 }}>{leg.fromCode || ''}</Text>
-            <Text style={{ fontSize: timeSize, fontWeight: '700', fontVariant: ['tabular-nums'], color: lt.departWas ? AMBER : CORAL_SOFT }}>{depClock || '--:--'}</Text>
+            <Text style={{ fontSize: timeSize, fontWeight: '700', fontVariant: ['tabular-nums'], color: departWas ? AMBER : CORAL_SOFT }}>{depClock || '--:--'}</Text>
           </View>
           <View style={{ flex: 1, alignItems: 'center' }}>
             <Text style={{ color: '#FFFFFF', fontSize: heroSize, fontWeight: '700', fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
@@ -1042,7 +1053,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
               {stage === 'landed' ? 'Landed' : hm(stage === 'before' ? dep - now : Math.max(0, arr - shownNow))}
             </Text>
             <Text style={{ color: SUB, fontSize: heroSize * 0.4, fontWeight: '600' }} numberOfLines={1}>
-              {stage === 'before' ? (lt.departWas ? `to take-off · was ${lt.departWas}` : 'to take-off') : `${stage === 'air' ? 'to' : 'in'} ${lt.arrivePlace || leg.toCode || ''}`}
+              {stage === 'before' ? (departWas ? `to take-off · was ${departWas}` : 'to take-off') : `${stage === 'air' ? 'to' : 'in'} ${lt.arrivePlace || leg.toCode || ''}`}
             </Text>
           </View>
           <View style={{ minWidth: 80, alignItems: 'flex-end' }}>

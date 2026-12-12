@@ -258,6 +258,9 @@ function PhotoTile({
   // "Guests +5 vs critics" chip sat on the brand logo (QA 12 Dec, shot 34). Measure both: when they would touch, the
   // logo plate goes first (the name says the hotel), then the reviews box.
   const [tileH, setTileH] = useState(0);
+  const [tileW, setTileW] = useState(0);
+  // a narrow column (Duo in tent mode, ~165 pt): name and chip get more lines rather than "Mandapa, a Ritz-Carlt…"
+  const narrow = tileW > 0 && tileW < 230;
   const [topH, setTopH] = useState(0);
   // the name block (always shown) is measured on its own, so what we hide never changes what we measure
   const [nameH, setNameH] = useState(0);
@@ -271,7 +274,7 @@ function PhotoTile({
   };
   return (
     <Pressable
-      onLayout={(e) => setTileH(Math.round(e.nativeEvent.layout.height))}
+      onLayout={(e) => { setTileH(Math.round(e.nativeEvent.layout.height)); setTileW(Math.round(e.nativeEvent.layout.width)); }}
       onPress={() => {
         lightImpact();
         onPress();
@@ -301,13 +304,13 @@ function PhotoTile({
             </Text>
           </View>
         </View>
-        {gapHotel ? <GapChip hotel={gapHotel} /> : null}
+        {gapHotel ? <GapChip hotel={gapHotel} small={narrow} wrap={narrow} /> : null}
       </View>
       {/* bottom: brand logo, name, then the reviews box, stacked so nothing covers the label or the name on narrow tiles */}
       <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, gap: 6 }}>
         {hide.plate ? null : <BrandPlate brand={brand} height={height > 270 ? 15 : 12} maxWidth={90} />}
         <View style={{ gap: 2 }} onLayout={(e) => setNameH(Math.round(e.nativeEvent.layout.height))}>
-          <Text style={{ color: '#FFFFFF', fontSize: 15.5, fontWeight: '900' }} numberOfLines={2}>
+          <Text style={{ color: '#FFFFFF', fontSize: narrow ? 14 : 15.5, fontWeight: '900' }} numberOfLines={narrow ? 4 : 2}>
             {title}
           </Text>
           {sub ? (

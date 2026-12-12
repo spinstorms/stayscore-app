@@ -1066,7 +1066,11 @@ export function TripRouteMap({
       if (!p) continue;
       const ic = logoIcons[pin.h.id];
       if (ic?.w && ic?.h) {
-        placed.push({ l: p.x - ic.w / 2, r: p.x + ic.w / 2, t: p.y - ic.h * ic.anchor.y, b: p.y + ic.h * (1 - ic.anchor.y) });
+        // padded: where MapKit's globe really draws a point can be ~25 pt from this flat estimate, and a flight label
+        // half under a plate looked broken (retest 12 Dec, iPad landscape: TG431 and SQ 949 under the "2–4" plate)
+        const px = 22;
+        const py = 18;
+        placed.push({ l: p.x - ic.w / 2 - px, r: p.x + ic.w / 2 + px, t: p.y - ic.h * ic.anchor.y - py, b: p.y + ic.h * (1 - ic.anchor.y) + py });
       } else {
         placed.push({ l: p.x - 30, r: p.x + 30, t: p.y - 12, b: p.y + 12 });
       }

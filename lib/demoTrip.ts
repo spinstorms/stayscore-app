@@ -170,7 +170,7 @@ export async function startDemoLive(): Promise<boolean> {
   if (ok) {
     await AsyncStorage.setItem(DEMO_LIVE_UNTIL_KEY, String(target)).catch(() => undefined);
     await AsyncStorage.setItem(DEMO_LIVE_KIND_KEY, 'flight').catch(() => undefined);
-    await saveDemoFlightState({ stage: 'air', departAtMs: departedAt, arriveAtMs: target });
+    await saveDemoFlightState({ stage: 'air', departAtMs: departedAt, arriveAtMs: target, gate: 'B32' });
   }
   demoListeners.forEach((f) => f());
   return ok;
@@ -190,11 +190,14 @@ export async function demoNextStage(): Promise<string | null> {
   const now = Date.now();
   const min = 60000;
   const p: Record<string, unknown> = { delayMinutes: 0, departNew: '', arriveNew: '', cancelled: false };
-  if (stage === 'air') Object.assign(p, { phase: 'air', departAtMs: now - 30 * min, arriveAtMs: now + DEMO_MINUTES * min, targetTimestampMs: now + DEMO_MINUTES * min });
-  if (stage === 'landed') Object.assign(p, { phase: 'landed', departAtMs: now - 11 * 60 * min, arriveAtMs: now - 8 * min, targetTimestampMs: now - 8 * min, baggage: '7', arriveTerminal: '1' });
-  if (stage === 'before') Object.assign(p, { phase: 'before', departAtMs: now + 178 * min, arriveAtMs: now + 178 * min + DEMO_FLIGHT_MINUTES * min, targetTimestampMs: now + 178 * min + DEMO_FLIGHT_MINUTES * min });
-  if (stage === 'boarding') Object.assign(p, { phase: 'boarding', gate: 'B32', departAtMs: now + 25 * min, arriveAtMs: now + 25 * min + DEMO_FLIGHT_MINUTES * min, targetTimestampMs: now + 25 * min + DEMO_FLIGHT_MINUTES * min });
-  if (stage === 'delayed') Object.assign(p, { phase: 'before', delayMinutes: 45, departNew: '22:20', arriveNew: '15:45', departAtMs: now + 65 * min, arriveAtMs: now + 65 * min + DEMO_FLIGHT_MINUTES * min, targetTimestampMs: now + 65 * min + DEMO_FLIGHT_MINUTES * min });
+  // one flight all the way through (retest 12 Dec: "1h 30m to Bangkok" with 4,639 mi left near Istanbul, gate B32 then
+  // TBC): every stage is TG917's own 11 h 25 min, gate B32, and the clocks shown are the trip's 21:35 and 15:00
+  const F = DEMO_FLIGHT_MINUTES * min;
+  if (stage === 'air') Object.assign(p, { phase: 'air', gate: 'B32', departAtMs: now + DEMO_MINUTES * min - F, arriveAtMs: now + DEMO_MINUTES * min, targetTimestampMs: now + DEMO_MINUTES * min });
+  if (stage === 'landed') Object.assign(p, { phase: 'landed', gate: 'B32', departAtMs: now - 8 * min - F, arriveAtMs: now - 8 * min, targetTimestampMs: now - 8 * min, baggage: '7', arriveTerminal: '1' });
+  if (stage === 'before') Object.assign(p, { phase: 'before', gate: 'B32', departAtMs: now + 178 * min, arriveAtMs: now + 178 * min + F, targetTimestampMs: now + 178 * min + F });
+  if (stage === 'boarding') Object.assign(p, { phase: 'boarding', gate: 'B32', departAtMs: now + 25 * min, arriveAtMs: now + 25 * min + F, targetTimestampMs: now + 25 * min + F });
+  if (stage === 'delayed') Object.assign(p, { phase: 'before', gate: 'B32', delayMinutes: 45, departNew: '22:20', arriveNew: '15:45', departAtMs: now + 65 * min, arriveAtMs: now + 65 * min + F, targetTimestampMs: now + 65 * min + F });
   // the in-app demo (tent board, flip clock) moves on even when the Lock Screen card can't be updated (card swiped
   // away, Android, simulator), so every stage can be tested in the app (Oliver 11 Dec)
   if (Platform.OS === 'ios') await updateLiveActivityState(p).catch(() => false);

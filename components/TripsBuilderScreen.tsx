@@ -902,10 +902,17 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     [schedule, currency]
   );
 
+  // which trip's first round of live prices has finished (found or not), so the total can wait for it
+  const [liveRoundSig, setLiveRoundSig] = useState<string | null>(null);
   useEffect(() => {
     if (!activeTrip || !hasLiveCapable) return;
-    fetchLiveRatesForTrip(false);
+    let alive = true;
+    const sig = `${activeTrip.id}|${scheduleLiveSig}`;
+    Promise.resolve(fetchLiveRatesForTrip(false))
+      .catch(() => undefined)
+      .finally(() => alive && setLiveRoundSig(sig));
     return () => {
+      alive = false;
       liveFetchSeqRef.current += 1;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -973,15 +980,29 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   // the total holds still while the exchange rates and a round of live prices come in, then moves once (final QA
   // 12 Dec: it jumped £8,566, £7,978, £10,100 as each hotel's price landed). A new trip or currency starts afresh.
   const totalKey = `${activeTrip?.id ?? ''}|${currency}|${schedule.length}`;
-  const heldTotal = useRef<{ key: string; total: number | null; live: number } | null>(null);
-  const totalSettled = fxReady && !fetchingLive;
-  if (!heldTotal.current || heldTotal.current.key !== totalKey || totalSettled || heldTotal.current.total == null) {
-    if (!heldTotal.current || heldTotal.current.key !== totalKey || heldTotal.current.total !== totalNowLocal || heldTotal.current.live !== liveNow) {
-      heldTotal.current = { key: totalKey, total: totalNowLocal, live: liveNow };
+  const heldTotal = useRef<{ key: string; total: number | null; live: number; settled: boolean } | null>(null);
+  // a slow price or FX lookup never leaves the total waiting for ever
+  const [totalWaitOver, setTotalWaitOver] = useState<string | null>(null);
+  useEffect(() => {
+    const id = setTimeout(() => setTotalWaitOver(totalKey), 15000);
+    return () => clearTimeout(id);
+  }, [totalKey]);
+  const liveRoundDone = !hasLiveCapable || liveRoundSig === `${activeTrip?.id}|${scheduleLiveSig}`;
+  const totalSettled = (fxReady && !fetchingLive && liveRoundDone) || totalWaitOver === totalKey;
+  {
+    const h = heldTotal.current;
+    if (!h || h.key !== totalKey) heldTotal.current = { key: totalKey, total: totalNowLocal, live: liveNow, settled: totalSettled };
+    else if (totalSettled || !h.settled || h.total == null) {
+      if (h.total !== totalNowLocal || h.live !== liveNow || h.settled !== (h.settled || totalSettled)) {
+        heldTotal.current = { key: totalKey, total: totalNowLocal, live: liveNow, settled: h.settled || totalSettled };
+      }
     }
   }
-  const estimatedTotalLocal = heldTotal.current.total;
-  const liveCount = heldTotal.current.live;
+  // retest 12 Dec: £8,058 est. then £11,321 est. two seconds later, and the title rewrapped. No figure until the
+  // first round of prices and exchange rates is in; a quiet "Pricing…" holds its place meanwhile
+  const totalPending = !heldTotal.current!.settled;
+  const estimatedTotalLocal = totalPending ? null : heldTotal.current!.total;
+  const liveCount = totalPending ? 0 : heldTotal.current!.live;
   const allLive = liveCount > 0 && liveCount >= schedule.length;
   // "£2,093 live" only when every stop has a live price; otherwise it's an estimate, with how many are live
   const totalNote = allLive ? t('live') : liveCount > 0 ? t('est. · {n} of {m} live', { n: liveCount, m: schedule.length }) : t('est.');
@@ -2352,12 +2373,12 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 {fetchingLive ? <ActivityIndicator size="small" color="#FFFFFF" /> : null}
                 <Private onDark off={estimatedTotalLocal == null}>
                   <Text style={{ color: '#FFFFFF', fontSize: estimatedTotalLocal != null ? 22 : 15, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-                    {estimatedTotalLocal != null ? fmtLocalRaw(estimatedTotalLocal) : liveTriedNone ? t('No live rooms') : hasLiveCapable ? t('Check prices') : t('No live prices')}
+                    {estimatedTotalLocal != null ? fmtLocalRaw(estimatedTotalLocal) : totalPending ? t('Pricing…') : liveTriedNone ? t('No live rooms') : hasLiveCapable ? t('Check prices') : t('No live prices')}
                   </Text>
                 </Private>
               </View>
               <Text style={{ color: 'rgba(255,255,255,0.88)', fontSize: 11, fontWeight: '700' }} numberOfLines={1}>
-                {fetchingLive
+                {fetchingLive || totalPending
                   ? t('Checking live prices')
                   : liveCount > 0
                   ? allLive ? `${t('Live')} · ${currency}` : `${t('Estimate')} · ${t('{n} of {m} live', { n: liveCount, m: schedule.length })} · ${currency}`
@@ -2797,18 +2818,21 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                       </Text>
                     ) : null}
                   </View>
-                  <Text style={[styles.glassTripSub, creamSheet && { color: sc.sub }]} numberOfLines={1}>
+                  <Text style={[styles.glassTripSub, creamSheet && { color: sc.sub }]} numberOfLines={2}>
                     {formatFullDateIso(startDateIso)} · {orderedStopHotels.length}{' '}
                     {orderedStopHotels.length === 1 ? t('stop') : t('stops')} · {totalNights} {totalNights === 1 ? t('night') : t('nights')}
                   </Text>
                 </Pressable>
-                <Pressable accessibilityRole="button" onPress={cycleSheetSnap} style={{ alignItems: 'flex-end' }}>
+                {/* a steady width, so the title never rewraps when the total arrives (retest 12 Dec) */}
+                <Pressable accessibilityRole="button" onPress={cycleSheetSnap} style={{ alignItems: 'flex-end', minWidth: 156 }}>
                   <Text style={[styles.glassTripOdds, creamSheet && { color: sc.orange }]}>
                     {avgOdds != null ? `${avgOdds}%` : '—'}
                   </Text>
                   <Text style={[styles.glassTripTotal, creamSheet && { color: '#15803D' }]}>
                     {estimatedTotalLocal != null
                       ? `${fmtLocal(estimatedTotalLocal)} ${totalNote}`
+                      : totalPending
+                      ? t('Pricing your trip…')
                       : currency}
                   </Text>
                 </Pressable>
@@ -3322,7 +3346,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       />
 
       {undo ? (
-        <View style={styles.undoBar} pointerEvents="box-none">
+        // above the floating tab bar (retest 12 Dec: at 110 pt it sat behind the iPhone tab bar, so no Undo was seen)
+        <View style={[styles.undoBar, { bottom: Math.max(110, insets.bottom + 120), zIndex: 90, elevation: 30 }]} pointerEvents="box-none">
           <View style={[styles.undoInner, { backgroundColor: isDark ? '#F5F2EC' : '#1B1A17' }]}>
             <Text style={{ flex: 1, color: isDark ? dkTone('#1B1A17') : '#FFFFFF', fontWeight: '800', fontSize: 13.5 }} numberOfLines={1}>
               {undo.label}
