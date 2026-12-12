@@ -99,6 +99,14 @@ function ScoreBar({
   );
 }
 
+// a short name for a rival in a button: its brand when the name carries it and the other rival isn't the same
+// brand ("Four Seasons", "Kempinski"), otherwise the full name
+function rivalShort(h: Hotel, other: Hotel): string {
+  const b = (h.brand || '').trim();
+  if (b && b.length > 2 && h.name.toLowerCase().includes(b.toLowerCase()) && (other.brand || '').trim().toLowerCase() !== b.toLowerCase()) return b;
+  return h.name;
+}
+
 function RankScale({ title, r, onPress }: { title: string; r: RankEntry; onPress?: () => void }) {
   const dark = useThemeColors().isDark;
   const styles = dark ? darkStylesFor('hotel', lightStyles) : lightStyles;
@@ -1441,9 +1449,11 @@ export function HotelDetailContent({
                   }}
                 >
                   <Ionicons name="layers-outline" size={16} color={Colors.accent} />
-                  <Text style={[styles.sourceTitle, { color: Colors.accent, flexShrink: 1 }]} numberOfLines={1}>
+                  {/* names the two it opens: "the top 2 rivals" under three rows read as the two highest scores
+                      (Kempinski, Chatrium) while it opens the first two rows (QA 12 Dec 2026) */}
+                  <Text style={[styles.sourceTitle, { color: Colors.accent, flexShrink: 1, textAlign: 'center' }]} numberOfLines={2}>
                     {rivals.length >= 2
-                      ? `${t('Compare with the top 2 rivals')} →`
+                      ? `${t('Compare with {a} and {b}', { a: rivalShort(rivals[0], rivals[1]), b: rivalShort(rivals[1], rivals[0]) })} →`
                       : `${t('Compare with {name}', { name: rivals[0].name })} →`}
                   </Text>
                 </Pressable>

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { FlatList, Image, Modal, NativeScrollEvent, NativeSyntheticEvent, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { Text } from '../lib/TText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../lib/i18n';
@@ -49,12 +50,26 @@ export function PhotoViewerModal({
   };
 
   // Explicit stage height so the thumbnail FlatList never splits the screen 50/50 and crushes photos
+  const [shown, setShown] = useState(false);
+  useEffect(() => { if (start == null) setShown(false); }, [start]);
   const topBarH = 54;
   const stripH = photos.length > 1 ? 78 : 0;
   const stageH = Math.max(240, height - insets.top - insets.bottom - topBarH - stripH);
 
   return (
-    <Modal visible={start != null} animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
+    <Modal
+      visible={start != null}
+      animationType="fade"
+      presentationStyle="fullScreen"
+      statusBarTranslucent
+      onShow={() => setShown(true)}
+      onDismiss={() => setShown(false)}
+      onRequestClose={onClose}
+      supportedOrientations={['portrait', 'landscape']}
+    >
+      {/* light status bar on the black gallery (it kept the page's dark one, QA 12 Dec 2026). As in BedsideClock, the
+          full-screen modal only follows a status bar change made once it is showing */}
+      {shown && start != null ? <StatusBar style="light" animated /> : null}
       <View style={[s.wrap, { paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }]}>
         <View style={s.top}>
           <Text style={s.cap} numberOfLines={1}>

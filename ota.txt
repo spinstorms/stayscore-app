@@ -534,3 +534,4 @@ Trips map: flight labels stay fully on screen (slid along their route, or left o
 2026-12-12 Map: Maps mark above the open Around panel, picked hotel keeps its card while on screen, Map of a hotel opens on it, Search pill hidden with filters open (agent 138)
 2026-12-12 Trips: Plan together hint gets its own line on a narrow sheet; the trip map refits when a Duo or foldable opens or closes
 2026-12-12 Around board: Apple Maps logo and Legal sit above the bottom panel
+2026-12-12 Hotel page: the Compare button names the two rivals it opens (e.g. Compare with Four Seasons and Kempinski), and the photo gallery has a light status bar on its black background.
