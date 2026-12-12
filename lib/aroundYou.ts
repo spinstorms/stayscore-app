@@ -241,7 +241,10 @@ function fromWiki(p: AroundPlace, cat: AroundCategory): NearPlace {
 // Two free OpenStreetMap services, no keys. Nominatim (OpenStreetMap's own search) answers "cafe" inside a box in
 // under a second and is up when the Overpass servers aren't (12 Dec: Overpass timing out or 502 most of the evening),
 // so it goes first, one request a second as its rules ask. Overpass then fills in only the categories still empty.
-const UA = 'StayOdds/1.3 (hotel app; around your hotel; stayodds.com)';
+// Nominatim's usage policy: name the app and a way to reach us (no personal email), at most one request a second,
+// and cache the answers. Overpass gets the same.
+const UA = 'StayOdds/1.3 (hotel app, places around your hotel; +https://stayodds.com)';
+const REFERER = 'https://stayodds.com/';
 const NOMINATIM: Partial<Record<AroundCategory, string[]>> = {
   food: ['restaurant'],
   coffee: ['cafe', 'bakery'],
@@ -283,7 +286,7 @@ async function nominatimOne(here: LatLng, cat: AroundCategory, word: string, m: 
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 10000);
   try {
-    const r = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': UA }, signal: ctl.signal });
+    const r = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': UA, Referer: REFERER }, signal: ctl.signal });
     if (!r.ok) {
       if (__DEV__) console.log('[around] nominatim', word, r.status);
       return null;
@@ -330,7 +333,7 @@ function overpass(body: string, timeoutMs = 20000): Promise<any | null> {
     OVERPASS.forEach((url, i) => {
       fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', 'User-Agent': UA },
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', 'User-Agent': UA, Referer: REFERER },
         body: `data=${encodeURIComponent(body)}`,
         signal: ctls[i].signal,
       })
@@ -392,6 +395,9 @@ function addTo(by: OsmByCat, more: NearPlace[]) {
  * coffee first), each one passed on as soon as it lands; in the countryside (few places) it looks four times as far.
  * Then Overpass for whatever is still empty. Gives up after `deadlineMs`, keeping what it has. Cached a day per hotel.
  */
+// a hotel already being looked up (the panel closed and opened again, or two screens at once): share that lookup
+const inFlight = new Map<string, { by: OsmByCat; listeners: Set<(by: OsmByCat, done: boolean) => void>; done: Promise<void> }>();
+
 async function osmNear(here: LatLng, onUpdate: (by: OsmByCat, done: boolean) => void, deadlineMs: number): Promise<void> {
   const key = `${here.lat.toFixed(3)},${here.lng.toFixed(3)}`;
   const hit = await cachedOsm(key);
@@ -399,7 +405,20 @@ async function osmNear(here: LatLng, onUpdate: (by: OsmByCat, done: boolean) => 
     onUpdate(hit, true);
     return;
   }
-  const by: OsmByCat = {};
+  const running = inFlight.get(key);
+  if (running) {
+    if (Object.keys(running.by).length) onUpdate({ ...running.by }, false);
+    running.listeners.add(onUpdate);
+    return running.done;
+  }
+  const job = { by: {} as OsmByCat, listeners: new Set([onUpdate]), done: Promise.resolve() };
+  inFlight.set(key, job);
+  const tell = (b: OsmByCat, done: boolean) => job.listeners.forEach((fn) => fn(b, done));
+  job.done = lookUp(here, key, job.by, tell, deadlineMs).finally(() => inFlight.delete(key));
+  return job.done;
+}
+
+async function lookUp(here: LatLng, key: string, by: OsmByCat, onUpdate: (by: OsmByCat, done: boolean) => void, deadlineMs: number): Promise<void> {
   const stopAt = Date.now() + deadlineMs;
   const late = () => Date.now() > stopAt;
   let answered = false;
@@ -425,7 +444,9 @@ async function osmNear(here: LatLng, onUpdate: (by: OsmByCat, done: boolean) => 
     if (op) addTo(by, Object.values(op).flatMap((l) => l ?? []));
   }
   onUpdate({ ...by }, true);
-  if (Object.keys(by).length) await keepOsm(key, by);
+  // kept for a day whenever a service answered, even with nothing found, so the same hotel isn't asked again that
+  // day (only a lookup where every service failed is tried again next time)
+  if (answered || Object.keys(by).length) await keepOsm(key, by);
 }
 
 export type AroundSets = Partial<Record<AroundCategory, NearPlace[]>>;
