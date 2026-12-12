@@ -103,10 +103,11 @@ private struct BrandLogoChip: View {
   let logoKey: String?
   var height: CGFloat = 20
   var onPhoto: Bool = true
+  var maxWidthFactor: CGFloat = 6
 
   var body: some View {
     if let img = SharedArtwork.logo(logoKey) {
-      BareMark(image: img, height: height, onPhoto: onPhoto)
+      BareMark(image: img, height: height, onPhoto: onPhoto, maxWidthFactor: maxWidthFactor)
     }
   }
 }
@@ -144,11 +145,15 @@ private func pct(_ v: Int?) -> String { v.map { "\($0)%" } ?? "—" }
 /// under a year, and saying what it counts to: "Flight in 209 days" (it said "In 7 months" beside the app's 209 days).
 private struct LegWhen: View {
   let to: Date, now: Date
+  /// N135: "Tomorrow" / "In 3 days" where the widget already says it's a flight (the medium flight board's centre)
+  var bare: Bool = false
   var body: some View {
     let cal = Calendar.current
     let days = cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: to)).day ?? 0
-    if days >= 2 { Text(days < 365 ? "Flight in \(days) days" : "Flight in \(Int((Double(days) / 30.44).rounded())) months") }
-    else if days == 1 { Text("Flight tomorrow") }
+    let months = Int((Double(days) / 30.44).rounded())
+    if days >= 2 && bare { Text(days < 365 ? "In \(days) days" : "In \(months) months") }
+    else if days >= 2 { Text(days < 365 ? "Flight in \(days) days" : "Flight in \(months) months") }
+    else if days == 1 { Text(bare ? "Tomorrow" : "Flight tomorrow") }
     else { Text(to, style: .relative) }
   }
 }
@@ -323,6 +328,10 @@ struct TripCountdownEntry: TimelineEntry {
   /// which of the user's trips is showing (flip with the ‹ › buttons) and how many there are
   var index: Int = 0
   var total: Int = 1
+  /// N135: with no trip yet, the top of the shortlist (else the best nearby hotel) fills the widget with its photo
+  var idea: WidgetHotelSnapshot? = nil
+  var photoKey: String? { trip?.imageKey ?? (trip == nil ? idea?.imageKey : nil) }
+  var photoRegion: String? { trip?.regionKey ?? (trip == nil ? idea?.regionKey : nil) }
 }
 
 /// The trip the Trip widget shows: the one picked with ‹ ›, else the next upcoming trip.
@@ -334,7 +343,8 @@ func tripCountdownEntry(_ snap: StayOddsWidgetSnapshot) -> TripCountdownEntry {
   let rel: TimelineEntryRelevance? = (trip?.isUrgent == true) ? TimelineEntryRelevance(score: 100) : TimelineEntryRelevance(score: 25)
   // the next leg belongs to the upcoming trip only
   let leg = (trip?.id == snap.upcomingTrip?.id) ? snap.nextLeg : nil
-  return TripCountdownEntry(date: Date(), trip: trip, relevance: rel, nextLeg: leg, index: idx, total: max(all.count, 1))
+  let idea = trip == nil ? (snap.shortlist.first ?? snap.nearby?.first) : nil
+  return TripCountdownEntry(date: Date(), trip: trip, relevance: rel, nextLeg: leg, index: idx, total: max(all.count, 1), idea: idea)
 }
 
 @available(iOS 17.0, *)
@@ -363,9 +373,11 @@ struct CycleTripIntent: AppIntent {
 struct TripFlipper: View {
   let index: Int
   let total: Int
+  /// N135: tighter for the small widget, so the arrows and "1/2" fit whole beside "1 STOP"
+  var compact: Bool = false
   var body: some View {
     if total > 1 {
-      HStack(spacing: 4) {
+      HStack(spacing: compact ? 2 : 4) {
         Button(intent: CycleTripIntent(step: -1)) {
           Image(systemName: "chevron.left").font(.system(size: 11, weight: .black))
         }.buttonStyle(.plain)
@@ -375,9 +387,49 @@ struct TripFlipper: View {
         }.buttonStyle(.plain)
       }
       .foregroundStyle(.white)
-      .padding(.horizontal, 7).padding(.vertical, 3)
+      .padding(.horizontal, compact ? 5 : 7).padding(.vertical, 3)
       .background(Color.black.opacity(0.45), in: Capsule())
     }
+  }
+}
+
+/// N135: the Trip widget with no trip was "Plan Your Trip" on a plain dark box. Now the top of the shortlist sits on its
+/// own photo: its brand logo (or name) and score, under a small "FROM YOUR SHORTLIST" line, as a nudge to plan around it.
+struct TripIdeaPanel: View {
+  let hotel: WidgetHotelSnapshot
+  var compact: Bool
+  var body: some View {
+    VStack(alignment: .leading, spacing: 3) {
+      Text(compact ? "SHORTLIST" : "FROM YOUR SHORTLIST")
+        .font(.system(size: 11, weight: .heavy)).foregroundStyle(CPlus.amber).lineLimit(1).fixedSize()
+      HStack(spacing: 6) {
+        if let img = SharedArtwork.logo(hotel.logoKey) {
+          BareMark(image: img, height: compact ? 15 : 18, maxWidthFactor: compact ? 4.5 : 6)
+        }
+        if !compact || SharedArtwork.logo(hotel.logoKey) == nil {
+          Text(hotel.name).font(.system(size: compact ? 12 : 13, weight: .bold)).foregroundStyle(.white)
+            .lineLimit(compact ? 2 : 1).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
+        }
+        Spacer(minLength: 0)
+        if let odds = hotel.stayOdds {
+          Text("\(odds)%").font(.system(size: compact ? 18 : 16, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot)
+            .shadow(color: .black.opacity(0.5), radius: 2).fixedSize()
+        }
+      }
+      if !compact {
+        Text([hotel.location, hotel.country].filter { !$0.isEmpty }.joined(separator: ", "))
+          .font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.8)).lineLimit(1)
+      }
+    }
+    .padding(.horizontal, compact ? 0 : 8).padding(.vertical, compact ? 0 : 6)
+    .modifier(IdeaPanelBack(on: !compact))
+  }
+}
+
+private struct IdeaPanelBack: ViewModifier {
+  let on: Bool
+  func body(content: Content) -> some View {
+    if on { content.cplusPanel(10) } else { content }
   }
 }
 
@@ -477,15 +529,35 @@ struct TripCountdownWidgetView: View {
                   }
                 }
               }
+              // N135: with one or two stops the panel had room to spare: the next flight goes under them
+              if stops.count <= 2, let leg = entry.nextLeg, let d = leg.departureDate, d > entry.date {
+                HStack(spacing: 6) {
+                  if SharedArtwork.logo(leg.airlineLogoKey) != nil {
+                    FlightLogoStrip(airlineKey: leg.airlineLogoKey, aircraftKey: nil, aircraft: nil, height: 13)
+                  } else {
+                    Image(systemName: leg.symbolName).font(.system(size: 11, weight: .bold)).foregroundStyle(Brand.apricot)
+                  }
+                  ViewThatFits(in: .horizontal) {
+                    Text(legLine(leg)).fixedSize()
+                    Text(leg.route).fixedSize()
+                  }
+                  .font(.system(size: 12, weight: .bold)).foregroundStyle(.white).lineLimit(1)
+                  Spacer(minLength: 4)
+                  LegWhen(to: d, now: entry.date, bare: true)
+                    .font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot)
+                    .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: 96, alignment: .trailing)
+                }
+              }
             }
             .padding(.horizontal, 8).padding(.vertical, 6)
             .cplusPanel(10)
           }
+          if entry.trip == nil, let idea = entry.idea { TripIdeaPanel(hotel: idea, compact: false) }
         }
         .padding(14)
-        .photoWhenBackgroundRemoved(imageKey: entry.trip?.imageKey, regionKey: entry.trip?.regionKey)
+        .photoWhenBackgroundRemoved(imageKey: entry.photoKey, regionKey: entry.photoRegion)
         .containerBackground(for: .widget) {
-          PhotoBackdrop(imageKey: entry.trip?.imageKey, regionKey: entry.trip?.regionKey, topOpacity: 0.42, bottomOpacity: 0.86)
+          PhotoBackdrop(imageKey: entry.photoKey, regionKey: entry.photoRegion, topOpacity: 0.42, bottomOpacity: 0.86)
         }
       case .systemLarge:
         VStack(alignment: .leading, spacing: 8) {
@@ -514,6 +586,8 @@ struct TripCountdownWidgetView: View {
             }
           }
           Spacer(minLength: 2)
+          // N135: no empty panel when there are no stops
+          if !(entry.trip?.stops ?? []).isEmpty {
           VStack(spacing: 5) {
             ForEach(Array((entry.trip?.stops ?? []).prefix(4).enumerated()), id: \.element.id) { idx, stop in
               HStack(spacing: 7) {
@@ -526,17 +600,24 @@ struct TripCountdownWidgetView: View {
                     Text(stop.name).font(.system(size: 11, weight: .bold)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                   }
                   .foregroundStyle(.white)
-                  Text([stop.checkInLabel, "\(stop.nights)n", stop.location].compactMap { $0 }.joined(separator: " · "))
-                    .font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.7)
+                  // N135: "Wed 10 Dec · 3n · R…" beside a wide logo: the place drops out before anything is cut
+                  ViewThatFits(in: .horizontal) {
+                    Text([stop.checkInLabel, "\(stop.nights)n", stop.location].compactMap { $0 }.joined(separator: " · ")).fixedSize()
+                    Text([stop.checkInLabel, "\(stop.nights)n"].compactMap { $0 }.joined(separator: " · ")).fixedSize()
+                    Text("\(stop.nights)n").fixedSize()
+                  }
+                  .font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
                 }
                 Spacer()
-                BrandLogoChip(logoKey: stop.logoKey, height: 18)
+                // N135: a wordmark (EDITION) no wider than 4x its height, so the name and dates keep their room
+                BrandLogoChip(logoKey: stop.logoKey, height: 18, maxWidthFactor: 4)
                 Text(pct(stop.stayOdds)).font(.system(size: 12, weight: .black)).foregroundStyle(Brand.apricot)
               }
             }
           }
           .padding(8)
           .cplusPanel(12)
+          }
           if let leg = entry.nextLeg {
             VStack(alignment: .leading, spacing: 2) {
               HStack(spacing: 6) {
@@ -590,11 +671,12 @@ struct TripCountdownWidgetView: View {
             .padding(.horizontal, 8).padding(.vertical, 6)
             .cplusPanel(10)
           }
+          if entry.trip == nil, let idea = entry.idea { TripIdeaPanel(hotel: idea, compact: false) }
         }
         .padding(14)
-        .photoWhenBackgroundRemoved(imageKey: entry.trip?.imageKey, regionKey: entry.trip?.regionKey)
+        .photoWhenBackgroundRemoved(imageKey: entry.photoKey, regionKey: entry.photoRegion)
         .containerBackground(for: .widget) {
-          PhotoBackdrop(imageKey: entry.trip?.imageKey, regionKey: entry.trip?.regionKey, topOpacity: 0.40, bottomOpacity: 0.80)
+          PhotoBackdrop(imageKey: entry.photoKey, regionKey: entry.photoRegion, topOpacity: 0.40, bottomOpacity: 0.80)
         }
       case .accessoryInline:
         if let leg = entry.nextLeg, let d = leg.departureDate, d > entry.date {
@@ -608,12 +690,22 @@ struct TripCountdownWidgetView: View {
         // "7 MONTHS TO GO" / "12 DAYS TO GO" read as one line on a departures board: the flaps, then the words stacked
         // beside them, so nothing is ever cut to "..." (Oliver 4 Dec); trip arrows alone on the top row
         VStack(alignment: .leading, spacing: 6) {
-          HStack(spacing: 4) {
-            if entry.trip?.daysUntil == nil {
-              Text("\(entry.trip?.stopCount ?? 0) STOPS").font(.system(size: 12, weight: .heavy)).foregroundStyle(CPlus.amber).lineLimit(1)
+          // N135: "1 ST..." beside a squashed "‹ ›" with no count (Oliver's Duo, 12 Dec). The label never shrinks; the
+          // arrows only show when they fit whole beside it, otherwise the label has the row to itself.
+          let n = entry.trip?.stopCount ?? 0
+          let label = Text(n == 1 ? "1 STOP" : "\(n) STOPS").font(.system(size: 12, weight: .heavy)).foregroundStyle(CPlus.amber)
+            .lineLimit(1).fixedSize()
+          let showLabel = entry.trip?.daysUntil == nil && entry.trip != nil
+          ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) {
+              if showLabel { label }
+              Spacer(minLength: 4)
+              TripFlipper(index: entry.index, total: entry.total, compact: true).fixedSize()
             }
-            Spacer(minLength: 2)
-            TripFlipper(index: entry.index, total: entry.total)
+            HStack(spacing: 4) {
+              if showLabel { label }
+              Spacer(minLength: 0)
+            }
           }
           Spacer(minLength: 0)
           if let days = entry.trip?.daysUntil {
@@ -634,6 +726,23 @@ struct TripCountdownWidgetView: View {
               }
             }
           }
+          // N135: on the trip itself (no countdown) the middle was empty: the stop's brand logo and its score
+          if entry.trip?.daysUntil == nil, let stop = entry.trip?.stops.first {
+            HStack(spacing: 6) {
+              if let img = SharedArtwork.logo(stop.logoKey) {
+                // at most 4.5x as wide as tall, so a wordmark (EDITION) and the score always fit the small width
+                BareMark(image: img, height: 16, maxWidthFactor: 4.5)
+              } else {
+                Text(stop.name).font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+                  .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+              }
+              if let odds = stop.stayOdds {
+                Text("\(odds)%").font(.system(size: 20, weight: .black, design: .rounded)).foregroundStyle(Brand.apricot)
+                  .shadow(color: .black.opacity(0.5), radius: 2).fixedSize()
+              }
+            }
+          }
+          if entry.trip == nil, let idea = entry.idea { TripIdeaPanel(hotel: idea, compact: true) }
           Text(entry.trip?.name ?? "Plan a Trip")
             .font(.system(size: 15, weight: .black))
             .foregroundStyle(.white)
@@ -644,9 +753,9 @@ struct TripCountdownWidgetView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .photoWhenBackgroundRemoved(imageKey: entry.trip?.imageKey, regionKey: entry.trip?.regionKey)
+        .photoWhenBackgroundRemoved(imageKey: entry.photoKey, regionKey: entry.photoRegion)
         .containerBackground(for: .widget) {
-          PhotoBackdrop(imageKey: entry.trip?.imageKey, regionKey: entry.trip?.regionKey, topOpacity: 0.35, bottomOpacity: 0.85)
+          PhotoBackdrop(imageKey: entry.photoKey, regionKey: entry.photoRegion, topOpacity: 0.35, bottomOpacity: 0.85)
         }
       }
     }
@@ -1052,7 +1161,8 @@ struct ShortlistWatchlistView: View {
   private var tilesBody: some View {
     VStack(alignment: .leading, spacing: 0) {
       Text("YOUR SHORTLIST").font(.system(size: 12, weight: .heavy)).foregroundStyle(Brand.amber)
-      Spacer(minLength: 0)
+      // N135: the logos sat right under the heading (St. Regis touched it)
+      Spacer(minLength: 8)
       HStack(alignment: .bottom, spacing: 8) {
         ForEach(Array(entry.hotels.prefix(3))) { h in
           VStack(alignment: .leading, spacing: 3) {
@@ -1114,7 +1224,7 @@ struct ShortlistWatchlistView: View {
       HStack {
         HStack(spacing: 6) {
           StayOddsLogoMark(light: true, height: 12)
-          Text("· WATCHLIST").font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot)
+          Text("WATCHLIST").font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot)
         }
         Spacer()
         Text("Compare →").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
@@ -1128,7 +1238,8 @@ struct ShortlistWatchlistView: View {
               // one line if it fits, else two smaller lines, never "The St. Regis…"
               ViewThatFits(in: .horizontal) {
                 Text(h.name).font(.system(size: large ? 14 : 12.5, weight: .bold)).lineLimit(1).fixedSize()
-                Text(h.name).font(.system(size: large ? 12.5 : 11, weight: .bold)).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                Text(h.name).font(.system(size: large ? 12.5 : 11, weight: .bold)).lineLimit(large ? 2 : 3).minimumScaleFactor(0.85)
+                  .fixedSize(horizontal: false, vertical: true)
               }
               .foregroundStyle(.white)
               Text(h.country).font(.system(size: large ? 12 : 11, weight: .medium)).foregroundStyle(.white.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.7)
@@ -1136,7 +1247,9 @@ struct ShortlistWatchlistView: View {
             .layoutPriority(1)
             Spacer(minLength: 4)
             if large { LogoPlate(logoKey: h.logoKey, height: 17) } else { BrandLogoChip(logoKey: h.logoKey, height: 16) }
-            if let gap = h.gapLabel, large {
+            // N135: a long name ("The St. Regis Bali Resort") ran to three lines and out of its band beside the gap
+            // label; the label only shows when the name fits on one line next to it
+            if let gap = h.gapLabel, large, h.name.count <= 20 {
               Text(gap).font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.85))
                 .lineLimit(1).fixedSize()
             }
@@ -2131,14 +2244,19 @@ private extension WidgetFlightBoard {
     switch stage {
     case .before, .boarding:
       if let t = terminal, !t.isEmpty { out.append(("TERMINAL", t.replacingOccurrences(of: "Terminal ", with: ""))) }
-      out.append(("GATE", gate.flatMap { $0.isEmpty ? nil : $0 } ?? "TBC"))
+      // N135: boarding with a gate: the status pill already says "Boarding · Gate D4"
+      if !(stage == .boarding && !(gate ?? "").isEmpty) {
+        out.append(("GATE", gate.flatMap { $0.isEmpty ? nil : $0 } ?? "TBC"))
+      }
       if let s = seat, !s.isEmpty { out.append(("SEAT", s)) }
     case .air:
+      // N135: no "LANDS 16:35" here: the landing time is already under the arrival code
       if let s = seat, !s.isEmpty { out.append(("SEAT", s)) }
-      if let a = arriveTime { out.append(("LANDS", a)) }
+      if let t = arriveTerminal, !t.isEmpty { out.append(("ARRIVES", t.replacingOccurrences(of: "Terminal ", with: "T"))) }
     case .landed:
       out.append(("BELT", baggage.flatMap { $0.isEmpty ? nil : $0 } ?? "TBC"))
-      if let t = arriveTerminal, !t.isEmpty { out.append(("TERMINAL", t)) }
+      // N135: "Terminal 5" ran to "Termin…" after the TERMINAL label
+      if let t = arriveTerminal, !t.isEmpty { out.append(("TERMINAL", t.replacingOccurrences(of: "Terminal ", with: ""))) }
     }
     return out
   }
@@ -2146,11 +2264,21 @@ private extension WidgetFlightBoard {
 
 /// The flight line as a gentle arc between the two airports: flown part in the status colour, the rest faint, the
 /// plane on it pointing along the arc (the tent board's profile curve).
+/// N135: `inset` keeps the ends (and the plane sitting on them) inside the frame; the small widget's plane at the
+/// start of the line hung 7 pt below the frame onto "Flight tomorrow" (Oliver's Duo, 12 Dec).
 private struct BoardArc: Shape {
+  var inset: CGFloat = 3
   func path(in rect: CGRect) -> Path {
     var p = Path()
-    p.move(to: CGPoint(x: rect.minX + 4, y: rect.maxY - 3))
-    p.addQuadCurve(to: CGPoint(x: rect.maxX - 4, y: rect.maxY - 3), control: CGPoint(x: rect.midX, y: rect.minY - rect.height * 0.55))
+    if inset <= 3 {
+      p.move(to: CGPoint(x: rect.minX + 4, y: rect.maxY - 3))
+      p.addQuadCurve(to: CGPoint(x: rect.maxX - 4, y: rect.maxY - 3), control: CGPoint(x: rect.midX, y: rect.minY - rect.height * 0.55))
+    } else {
+      // ends `inset` up from the bottom, the top of the curve `inset` down from the top: the whole plane stays inside
+      let end = rect.maxY - inset
+      p.move(to: CGPoint(x: rect.minX + inset, y: end))
+      p.addQuadCurve(to: CGPoint(x: rect.maxX - inset, y: end), control: CGPoint(x: rect.midX, y: 2 * (rect.minY + inset) - end))
+    }
     return p
   }
 }
@@ -2159,23 +2287,29 @@ private struct BoardTrack: View {
   let progress: Double
   let landed: Bool
   let color: Color
+  /// the white plane disc; > 0 also keeps the line's ends and top that far inside the frame (small widget)
+  var plane: CGFloat = 20
+  var contained: Bool = false
   var body: some View {
     GeometryReader { geo in
       let rect = CGRect(origin: .zero, size: geo.size)
       let t = min(0.995, max(0.005, progress))
-      let path = BoardArc().path(in: rect)
+      let arc = BoardArc(inset: contained ? plane / 2 : 3)
+      let endInset: CGFloat = contained ? plane / 2 : 4
+      let endY = rect.maxY - (contained ? plane / 2 : 3)
+      let path = arc.path(in: rect)
       let at = path.trimmedPath(from: 0, to: t).currentPoint ?? CGPoint(x: rect.minX, y: rect.maxY)
       let back = path.trimmedPath(from: 0, to: max(0, t - 0.02)).currentPoint ?? at
       let angle = atan2(at.y - back.y, at.x - back.x)
       ZStack(alignment: .topLeading) {
-        BoardArc().stroke(Color.white.opacity(0.28), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [1, 5]))
-        BoardArc().trim(from: 0, to: landed ? 1 : t).stroke(color, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-        Circle().fill(color).frame(width: 7, height: 7).position(x: rect.minX + 4, y: rect.maxY - 3)
-        Circle().fill(landed ? color : Color.white.opacity(0.5)).frame(width: 7, height: 7).position(x: rect.maxX - 4, y: rect.maxY - 3)
+        arc.stroke(Color.white.opacity(0.28), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [1, 5]))
+        arc.trim(from: 0, to: landed ? 1 : t).stroke(color, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+        Circle().fill(color).frame(width: 7, height: 7).position(x: rect.minX + endInset, y: endY)
+        Circle().fill(landed ? color : Color.white.opacity(0.5)).frame(width: 7, height: 7).position(x: rect.maxX - endInset, y: endY)
         if !landed {
           ZStack {
-            Circle().fill(.white).frame(width: 20, height: 20).shadow(color: .black.opacity(0.4), radius: 2)
-            Image(systemName: "airplane").font(.system(size: 11, weight: .black)).foregroundStyle(color)
+            Circle().fill(.white).frame(width: plane, height: plane).shadow(color: .black.opacity(0.4), radius: 2)
+            Image(systemName: "airplane").font(.system(size: plane * 0.55, weight: .black)).foregroundStyle(color)
               .rotationEffect(.radians(angle))
           }
           .position(at)
@@ -2214,6 +2348,8 @@ private struct BoardHero: View {
   let stage: WidgetFlightBoard.Stage
   let now: Date
   let size: CGFloat
+  var bare: Bool = false
+  var alignment: TextAlignment = .leading
   var body: some View {
     Group {
       switch stage {
@@ -2223,13 +2359,15 @@ private struct BoardHero: View {
         Text(timerInterval: now...max(now, b.arriveDate), countsDown: true)
       case .before, .boarding:
         if b.departDate.timeIntervalSince(now) > 24 * 3600 {
-          LegWhen(to: b.departDate, now: now)
+          LegWhen(to: b.departDate, now: now, bare: bare)
         } else {
           Text(timerInterval: now...max(now, b.departDate), countsDown: true)
         }
       }
     }
     .font(.system(size: size, weight: .heavy, design: .rounded)).monospacedDigit()
+    // N135: a live timer takes the whole width and sat left, against "KEF"; centred like the words under it
+    .multilineTextAlignment(alignment)
     .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.55)
   }
 }
@@ -2295,7 +2433,9 @@ struct FlightBoardView: View {
       if !compact {
         HStack(spacing: 5) {
           Circle().fill(ink).frame(width: 7, height: 7)
-          Text(b.demo == true ? "Demo · \(b.statusText(stage))" : b.statusText(stage))
+          // N135: after landing the big word says Landed and the belt has its own tile, so the pill says how on time
+          let pill = stage == .landed && b.cancelled != true ? b.statusText(.before) : b.statusText(stage)
+          Text(b.demo == true ? "Demo · \(pill)" : pill)
             .font(.system(size: 12, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
         }
         .padding(.horizontal, 8).padding(.vertical, 3)
@@ -2306,9 +2446,16 @@ struct FlightBoardView: View {
     }
   }
 
+  private func landedLine(_ b: WidgetFlightBoard) -> String {
+    let belt = "Belt \(b.baggage.flatMap { $0.isEmpty ? nil : $0 } ?? "TBC")"
+    guard let t = b.arriveTerminal, !t.isEmpty else { return belt }
+    return "\(belt) · \(t.replacingOccurrences(of: "Terminal ", with: "T"))"
+  }
+
   private func heroCaption(_ b: WidgetFlightBoard, _ stage: WidgetFlightBoard.Stage) -> String {
     switch stage {
-    case .before, .boarding: return b.departDate.timeIntervalSince(entry.date) > 24 * 3600 ? (b.departTime.map { "leaves \($0)" } ?? "to go") : "to take-off"
+    // N135: the day ("Sat 13 Dec") rather than "leaves 17:55", which repeated the time already under KEF
+    case .before, .boarding: return b.departDate.timeIntervalSince(entry.date) > 24 * 3600 ? b.departDate.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)) : "to take-off"
     case .air: return "to \(b.toCity ?? b.toCode)"
     case .landed: return "in \(b.toCity ?? b.toCode)"
     }
@@ -2317,15 +2464,14 @@ struct FlightBoardView: View {
   private func medium(_ b: WidgetFlightBoard, _ stage: WidgetFlightBoard.Stage) -> some View {
     let ink = BoardInk.status(b)
     return VStack(alignment: .leading, spacing: 0) {
-      HStack(alignment: .center, spacing: 6) {
-        header(b, stage, compact: false)
-        BoardHotel(b: b, logoHeight: 16)
-      }
+      // N135: the status pill was cut to "• …" beside a wide hotel logo (EDITION); the hotel now sits at the end of
+      // the facts row at the bottom, so the top row is the airline, flight number and status in full
+      header(b, stage, compact: false)
       Spacer(minLength: 4)
       HStack(alignment: .bottom, spacing: 6) {
         BoardCode(code: b.fromCode, time: b.departTime, was: b.departWas, size: 30)
         VStack(spacing: 0) {
-          BoardHero(b: b, stage: stage, now: entry.date, size: 30)
+          BoardHero(b: b, stage: stage, now: entry.date, size: 30, bare: true, alignment: .center)
           Text(heroCaption(b, stage)).font(.system(size: 12, weight: .semibold)).foregroundStyle(BoardInk.sub).lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity)
@@ -2345,10 +2491,8 @@ struct FlightBoardView: View {
           .lineLimit(1).minimumScaleFactor(0.7)
           .frame(maxWidth: .infinity, alignment: i == 0 ? .leading : .center)
         }
-        if stage == .air {
-          ProgressView(timerInterval: b.departDate...b.arriveDate, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
-            .progressViewStyle(.linear).tint(ink).frame(maxWidth: 70)
-        }
+        // N135: the bar beside the facts ran into the hotel logo, and the arc above already shows the flight's progress
+        BoardHotel(b: b, logoHeight: 15).fixedSize()
       }
     }
     .padding(.horizontal, 15)
@@ -2367,14 +2511,17 @@ struct FlightBoardView: View {
         Text(b.toCode).font(.system(size: 22, weight: .black)).foregroundStyle(.white)
       }
       .lineLimit(1).minimumScaleFactor(0.7)
-      BoardTrack(progress: b.progress(at: entry.date), landed: stage == .landed, color: ink)
-        .frame(height: 16)
-        .padding(.top, 2)
-      BoardHero(b: b, stage: stage, now: entry.date, size: 25)
-        .padding(.top, 3)
+      // N135: the whole line and plane inside their own 22 pt, clear of the codes above and the countdown below
+      BoardTrack(progress: b.progress(at: entry.date), landed: stage == .landed, color: ink, plane: 16, contained: true)
+        .frame(height: 22)
+        .padding(.top, 1)
+      BoardHero(b: b, stage: stage, now: entry.date, size: 23)
+        .padding(.top, 4)
       HStack(spacing: 5) {
         Circle().fill(ink).frame(width: 7, height: 7)
-        Text(b.statusText(stage)).font(.system(size: 12, weight: .heavy)).foregroundStyle(.white.opacity(0.92))
+        // N135: under the big "Landed", the line gives the belt and terminal rather than "Landed" again
+        Text(stage == .landed && b.cancelled != true ? landedLine(b) : b.statusText(stage))
+          .font(.system(size: 12, weight: .heavy)).foregroundStyle(.white.opacity(0.92))
           .lineLimit(1).minimumScaleFactor(0.7)
       }
       Spacer(minLength: 2)

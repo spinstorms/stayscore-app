@@ -1,11 +1,11 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 12 Dec 2026, 14:22 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 12 Dec 2026, 15:05 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the exact code of the builds on your devices (iPhone TestFlight 1.3.1 (41), Android internal testing 1.3.0 (7), local builds of fe5be9e / 0574643). Items marked ✓ there are working already and must not be redone; only **new** items need the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**132 of 132 ready**
+**133 of 133 ready**
 
 | # | Feature | Platform | Code | Already built? |
 |---|---|---|---|---|
@@ -141,6 +141,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N132 | Map centred right of the side panel (1.3.9): iPad landscape and the open Duo tell the native map how wide the full-height side panel on the left is (safeAreaPadding .leading), so MapKit centres the globe and fly-tos in the open part and keeps Apple's logo + Legal beside the panel; 0 on phones and portrait sheets | iPhone | ✓ | **new** |
 | N133 | Rotation crash fix (Trip planner crash, 1.3.2 (51)): expo-modules-core attaches a SwiftUI view's hosting controller one run-loop tick after it moves window, so a map moving during a rotation no longer changes UIKit's child controller list mid-walk ("collection was mutated while being enumerated") | Both | ✓ | **new** |
 | N134 | Tent vs book from gravity (1.3.9, Oliver's real Duo 12 Dec: a tent reported exactly like a book fold, so the boards never opened): expo-sensors DeviceMotion added; useFoldablePosture decides from the share of gravity along the hinge axis (over 0.6 g book, under 0.4 g tent / tabletop; device y on the Duo, screen axes from the display rotation on Android), window rule only without a reading; fold counts from 15-170 degrees, over 190 or partiallyOpen; tent hint shows the gravity reading | Both | ✓ | **new** |
+| N135 | Home screen widgets fixed and checked (1.3.9, Oliver 12 Dec): small flight board keeps the plane inside the arc, clear of "Flight tomorrow"; small trip shows "1 STOP" in full with a compact "1/2" flipper (or no arrows), plus the stop's logo and score on the trip; medium trip adds the next flight under one or two stops; trip widgets with no trip show the top shortlisted hotel on its own photo; medium flight board puts the hotel in the facts row (status pill no longer "..."), centres the live timer, no duplicate times/gate/LANDS, "Terminal 5" as 5, after landing the line gives belt and terminal; large trip and watchlist rows never cut or run out of their band | iPhone | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 
