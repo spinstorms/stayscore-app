@@ -472,6 +472,12 @@ export function StayOddsHomeScreen() {
     setShortlistTarget({ id: h.id, name: h.name });
   };
 
+  // the cards still show the last search for a moment while the new results are worked out: fade them, so they don't
+  // look ready to tap (a tap on one does nothing, see handleOpenHotel)
+  const resultsStale = listSearch !== search;
+  const renderResult = (p: { item: Hotel; index: number }) => (
+    <View style={resultsStale ? { opacity: 0.35 } : undefined}>{renderCard(p)}</View>
+  );
   const renderCard = ({ item: h, index }: { item: Hotel; index: number }) => {
     const o = computeStayOdds(h);
     const active = isSplitScreen && selectedHotel?.id === h.id;
@@ -1706,7 +1712,8 @@ export function StayOddsHomeScreen() {
             keyboardShouldPersistTaps="handled"
             onScrollToIndexFailed={(info) => listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false })}
             keyExtractor={(item) => item.id}
-            renderItem={renderCard}
+            renderItem={renderResult}
+            extraData={resultsStale}
             ListHeaderComponent={listHeader}
             ListEmptyComponent={emptyList}
             contentContainerStyle={styles.listContent}
@@ -1857,7 +1864,8 @@ export function StayOddsHomeScreen() {
         keyboardShouldPersistTaps="handled"
         onScrollToIndexFailed={(info) => listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false })}
         keyExtractor={(item) => item.id}
-        renderItem={renderCard}
+        renderItem={renderResult}
+        extraData={resultsStale}
         ListHeaderComponent={listHeader}
         ListEmptyComponent={emptyList}
         contentContainerStyle={styles.listContent}

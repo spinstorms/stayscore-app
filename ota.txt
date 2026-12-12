@@ -488,3 +488,4 @@ VIP perks list tidy-up (Maldives)
 2026-12-12 Explore search keeps the box and the results in step (filtering no longer lags the typing), so a tap on the top result opens that hotel; Return uses the box's own text.
 2026-12-12 Home: Score of the day hides the logo plate only when the tile is too short (no flicker); check-in card counts calendar days ("IN 210 DAYS"); Map tab only measures Apple's centre once the camera has landed.
 2026-12-12 Map tab: hotels and their plates land in the open gap between the top bar and the sheet (MapKit centres above our sheet inset; now allowed for).
+2026-12-12 Explore: while new search results are worked out, the old cards fade so they don't look ready to tap.
