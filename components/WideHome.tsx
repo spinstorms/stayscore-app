@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Image as ExpoImage } from './SafeImage';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../lib/TText';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { demoFlightState, isDemoLeg, onDemoLiveChange, readTripMeta, type DemoFlightState } from '../lib/demoTrip';
@@ -829,13 +830,22 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
   const hhmm = (iso: string | null | undefined) => (iso && iso.length >= 16 ? iso.slice(11, 16) : null);
   const delay = live?.depart.delay && live.depart.delay >= 5 ? live.depart.delay : 0;
   const cancelled = live?.flightStatus === 'cancelled';
-  const newDepart = delay ? hhmm(live?.depart.estimated) : null;
+  // the demo flight after "Delayed 45m": every time on the card moves with it, through take-off and landing (final
+  // check 12 Dec, z-duo-03: "LANDED 21:35" with Bangkok 15:00 while the board said 22:20 / 15:45)
+  const demoLate = demo && demoSt?.delayMinutes ? demoSt.delayMinutes : 0;
+  const plusMin = (hm5: string | null | undefined, add: number) => {
+    const m = /^(\d{1,2}):(\d{2})/.exec(hm5 || '');
+    if (!m || !add) return hm5 || null;
+    const tot = (((+m[1] * 60 + +m[2] + add) % 1440) + 1440) % 1440;
+    return `${String(Math.floor(tot / 60)).padStart(2, '0')}:${String(tot % 60).padStart(2, '0')}`;
+  };
+  const newDepart = delay ? hhmm(live?.depart.estimated) : demoLate ? plusMin(leg.departTime, demoLate) : null;
   // landing moves too when the airline has moved it; the same live times as the trip planner and map clock
   const liveLt = applyLiveTimes(lt, live);
-  const landLocal = (liveLt.arriveLocal || leg.arriveTime || '').split(' ')[0];
+  const landLocal = plusMin((liveLt.arriveLocal || leg.arriveTime || '').split(' ')[0], demoLate) || '';
   // landing in home's time zone (Reykjavik in winter): no second, identical "at home" time; the flight length instead
   const sameZone = lt.diffLabel === 'same time';
-  const homeTime = sameZone ? '' : (liveLt.arriveHome || '').split(' ')[0];
+  const homeTime = sameZone ? '' : plusMin((liveLt.arriveHome || '').split(' ')[0], demoLate) || '';
   const status = !live ? null : cancelled ? { text: t('Cancelled'), color: '#F87171' } : live.flightStatus === 'diverted' ? { text: t('Diverted'), color: '#F87171' } : delay ? { text: `${t('Late')} ${delay}m`, color: '#FBBF24' } : { text: t('On time'), color: '#4ADE80' };
   const tiles: { k: string; v: string; color?: string }[] = !dayOf
     ? []
@@ -1028,9 +1038,13 @@ export function DuoHomeTop({ hotels, detailedHotels, trips, topPicks, onOpenHote
   const firstTrip = useTripList(hotels, trips)[0];
   const bookFlight = useNextFlight(trips);
   const bookTrip = bookFlight ? trips.find((tr) => tr.id === bookFlight.tripId) : undefined;
+  const safeRight = useSafeAreaInsets().right;
   if (mode === 'book') {
     // the map and Score of the Day sit side by side at exactly the same height (Oliver: always the same size)
     const mapH = Math.max(280, Math.round(screenH * 0.4));
+    // the open Duo's tab rail floats over the right edge without a safe-area inset of its own: the right page stops
+    // short of it, or Near you's Map button and the last square sat under it (final check 12 Dec, z-duo-04)
+    const railPad = Platform.OS === 'ios' && safeRight < 40 ? 72 : 0;
     return (
       // both halves end level: the flight card grows on the left page, our newest films fill the right page
       <View style={{ flexDirection: 'row', gap: Math.max(16, gap), marginTop: 14, marginBottom: 18, alignItems: 'stretch' }}>
@@ -1047,7 +1061,7 @@ export function DuoHomeTop({ hotels, detailedHotels, trips, topPicks, onOpenHote
             <NextFlightCard hotels={hotels} trips={trips} onOpen={onOpenTrips} fill />
           )}
         </View>
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, paddingRight: railPad }}>
           <View style={{ flexDirection: 'row' }}>
             <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={mapH} />
           </View>

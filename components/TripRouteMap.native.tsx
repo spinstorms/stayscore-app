@@ -427,7 +427,9 @@ export function TripRouteMap({
           const visH = Math.max(40, H - c.top - c.bottom);
           return Math.max(((sb.maxLng - sb.minLng) * W) / (visW * 0.9), ((merc(sb.maxLat) - merc(sb.minLat)) * W * 180) / Math.PI / (visH * 0.9), 0.02);
         };
-        const pad = plateReach.side + 6;
+        // 16 pt clear of the edge, not 6: a wide name plate (The Retreat Koh Chang, Duo closed landscape) touched the
+        // screen's right edge (final check 12 Dec)
+        const pad = plateReach.side + 16;
         // (the side safe area counts as covered: the open Duo's clock and button column runs down the right)
         // Fly My Trip stands just above the sheet: it counts as covered too (final test 12 Dec, iPhone 17: the W plate of
         // stop 5 sat under it). A point just above it keeps its plate (which rises above the point) clear of it.
@@ -672,11 +674,25 @@ export function TripRouteMap({
   cameraRef.current = camera;
   const tourIdxRef = useRef(tourIdx);
   tourIdxRef.current = tourIdx;
+  const aimNudge = useRef(0.00001);
+  const [propCam, setPropCam] = useState(() => initialCameraRef.current);
   const aimAtTrip = useCallback(() => {
     if (!mountedRef.current || tourIdxRef.current !== null) return;
     progCamAt.current = Date.now();
+    // a hair different each time: the native map keeps the last camera it was sent and skips one that is equal, so
+    // after MapKit had lost the trip off screen (the iPad, Trips → Map tab → Trips: the globe on the Americas' night
+    // side) the same camera sent again changed nothing (final check 12 Dec)
+    aimNudge.current = -aimNudge.current;
+    const c = cameraRef.current;
+    const nudged = c.coordinates
+      ? { ...c, coordinates: { ...c.coordinates, longitude: (c.coordinates.longitude ?? 0) + aimNudge.current } }
+      : c;
+    // also through the cameraPosition prop: after a tab switch on the iPad the native map can be rebuilt (it came back on
+    // MapKit's default view of the Americas) and the ref's setCameraPosition then reaches the old copy, not the map on
+    // screen; a changed prop always reaches the one on screen
+    if (IOS) setPropCam(nudged);
     try {
-      if (IOS) Promise.resolve(appleRef.current?.setCameraPosition(cameraRef.current)).catch(() => {});
+      if (IOS) Promise.resolve(appleRef.current?.setCameraPosition(nudged)).catch(() => {});
       else Promise.resolve(googleRef.current?.setCameraPosition({ ...cameraRef.current, duration: 1 })).catch(() => {});
     } catch {
       // ignore
@@ -1228,7 +1244,7 @@ export function TripRouteMap({
         <AppleMaps.View
           ref={appleRef}
           style={StyleSheet.absoluteFill}
-          cameraPosition={initialCameraRef.current}
+          cameraPosition={propCam}
           // HIG Maps: follow Light/Dark like the rest of the app
           colorScheme={(isDark ? 'DARK' : 'LIGHT') as never}
           {...(cardsOn || fullBleed || fillParent ? { onCameraMove: camMove } : {})}

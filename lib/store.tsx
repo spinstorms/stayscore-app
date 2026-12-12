@@ -82,6 +82,8 @@ interface StayOddsContextValue {
   deleteTripCollection: (collectionId: string) => void;
   showExampleTrip: () => void;
   toggleHotelInCollection: (collectionId: string, hotelId: string) => void;
+  /** puts a trip's hotel list back exactly as it was (Undo after a removed stop: same hotels, same order) */
+  setCollectionHotelIds: (collectionId: string, hotelIds: string[]) => void;
   getCollectionsForHotel: (hotelId: string) => TripCollection[];
   refresh: () => Promise<void>;
 }
@@ -440,6 +442,17 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
     [persistCollections, persistShortlist]
   );
 
+  const setCollectionHotelIds = useCallback(
+    (collectionId: string, hotelIds: string[]) => {
+      setTripCollections((prev) => {
+        const next = prev.map((c) => (c.id === collectionId ? { ...c, hotelIds: [...hotelIds] } : c));
+        persistCollections(next);
+        return next;
+      });
+    },
+    [persistCollections]
+  );
+
   const allShortlistSet = useMemo(() => {
     const s = new Set(shortlist);
     for (const c of tripCollections) {
@@ -521,6 +534,7 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
         deleteTripCollection,
         showExampleTrip,
         toggleHotelInCollection,
+        setCollectionHotelIds,
         getCollectionsForHotel,
         refresh: () => hydrate(true),
       }}

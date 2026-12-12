@@ -119,10 +119,12 @@ function AirportMapPill({ on, terminal, onPress }: { on: boolean; terminal: stri
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
       accessibilityLabel={on ? 'Show the whole trip map' : `Show the airport map${terminal ? `, terminal ${terminal}` : ''}`}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: on ? '#F5F0E8' : 'rgba(11,10,9,0.82)', borderWidth: 1, borderColor: on ? '#F5F0E8' : 'rgba(255,255,255,0.22)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 }}
+      // one look either way, and the words say what a tap does: a cream "Trip map" read as the map already showing, so
+      // tapping it to "stay" there swapped to the satellite trip map (final check 12 Dec, Duo tent)
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(11,10,9,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 }}
     >
-      <Ionicons name={on ? 'map' : 'business'} size={16} color={on ? '#1B1A17' : '#FFFFFF'} />
-      <Text style={{ color: on ? '#1B1A17' : '#FFFFFF', fontSize: 14, fontWeight: '900' }}>{on ? 'Trip map' : `Airport map${t}`}</Text>
+      <Ionicons name={on ? 'arrow-back' : 'business'} size={16} color="#FFFFFF" />
+      <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>{on ? 'Back to the trip map' : `Show the airport${t}`}</Text>
     </Pressable>
   );
 }
@@ -623,8 +625,10 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
   const jet = useMemo(() => {
     if (!destZone) return null;
     const arrH = lt.arrive ? parseInt(formatInZone(lt.arrive, destZone).slice(0, 2), 10) : NaN;
-    return jetLagPlan(homeZone, destZone, new Date(dep), Number.isFinite(arrH) ? arrH : null);
-  }, [destZone, homeZone, dep, lt.arrive?.getTime()]);
+    // on the flight's own date: the demo plays today (December, GMT) a flight booked for July (BST), and the line said
+    // "7h ahead" beside clocks 6 h apart (final check 12 Dec, z-duo-02)
+    return jetLagPlan(homeZone, destZone, lt.depart ?? new Date(dep), Number.isFinite(arrH) ? arrH : null);
+  }, [destZone, homeZone, dep, lt.depart?.getTime(), lt.arrive?.getTime()]);
   const [taxi, setTaxi] = useState(false);
   // Airport map (after landing): close on the arrival terminal, standard map, indoor levels where the map has them.
   // Where we know the terminal (lib/airportTerminals) the landed board opens straight onto it at indoor zoom (Oliver

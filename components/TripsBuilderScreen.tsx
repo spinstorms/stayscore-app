@@ -171,6 +171,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     deleteTripCollection,
     setTripCollectionMonth,
     toggleHotelInCollection,
+    setCollectionHotelIds,
     setCompareA,
     setCompareB,
     setCompareC,
@@ -462,6 +463,21 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       })
       .filter((h): h is Hotel => Boolean(h));
   }, [activeTrip, activeMeta.order, hotelById]);
+
+  // the stored hotel list follows the trip's own stop order, so Home's trip card, the widgets and the watch read the
+  // stops in the same order as here (final check 12 Dec, z-iphone-02: an Undo had put the St. Regis first there)
+  useEffect(() => {
+    if (!metaReady || !activeTrip || !activeMeta.order?.length) return;
+    const ids = activeTrip.hotelIds;
+    const want: string[] = [];
+    for (const id of orderedStopIds(ids, activeMeta.order)) {
+      const b = baseHotelId(id);
+      if (ids.includes(b) && !want.includes(b)) want.push(b);
+    }
+    for (const id of ids) if (!want.includes(id)) want.push(id);
+    if (want.length === ids.length && want.some((id, i) => id !== ids[i])) setCollectionHotelIds(activeTrip.id, want);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [metaReady, activeTrip?.id, activeTrip?.hotelIds.join('|'), activeMeta.order?.join('|')]);
 
   // ticks once a minute while one of this trip's flights is in the air (or about to be), to move the plane on the map
   const [nowTick, setNowTick] = useState(() => Date.now());
@@ -881,7 +897,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         const nid = s.hotel.nuiteeHotelId!;
         return force || getCachedLiveStopRate(nid, s.checkIn, s.checkOut, currency) === undefined;
       });
-      if (!toFetch.length) return;
+      if (!toFetch.length) {
+        setFetchingLive(false);
+        return;
+      }
 
       const seq = ++liveFetchSeqRef.current;
       setFetchingLive(true);
@@ -923,9 +942,18 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     return () => {
       alive = false;
       liveFetchSeqRef.current += 1;
+      // the round it cancels never reaches its own "done": the spinner kept turning for good after a stop was removed
+      // and put back (final check 12 Dec, z-iphone-03: "Checking live prices" for 15 minutes beside £8,566 est.)
+      setFetchingLive(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTrip?.id, scheduleLiveSig]);
+  // and never longer than 20 s, whatever happens to the lookups
+  useEffect(() => {
+    if (!fetchingLive) return;
+    const id = setTimeout(() => setFetchingLive(false), 20000);
+    return () => clearTimeout(id);
+  }, [fetchingLive]);
 
   // the trip already has its dates; when the live check came back empty for every stop, say so (not "Add dates")
   const liveTriedNone = useMemo(
@@ -1211,7 +1239,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       if (from && to) delete nextLegs[legPairKey(from.id, to.id)];
       return { ...cur, legsByPair: nextLegs };
     });
-    offerUndo(t('Transport deleted'), () => updateActiveMeta(tripId, () => before));
+    offerUndo(t('Transport removed'), () => updateActiveMeta(tripId, () => before));
   };
 
   // the trips as they are now, for Undo: the list captured at swipe time still had the hotel, so Undo never put it
@@ -1223,10 +1251,18 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     const tripId = activeTrip.id;
     const before = activeMeta;
     const base = baseHotelId(h.id);
+    const prevIds = tripCollectionsRef.current.find((c) => c.id === tripId)?.hotelIds ?? [];
+    const prevAt = prevIds.indexOf(base);
     removeStop(tripId, h.id);
     offerUndo(t('{name} removed', { name: h.name }), () => {
       const col = tripCollectionsRef.current.find((c) => c.id === tripId);
-      if (col && !col.hotelIds.includes(base)) toggleHotelInCollection(tripId, base);
+      // back in its old place: adding it again put it first in the stored list, so Home's trip card, the widgets and
+      // the watch read "St. Regis, Capella, The Sira" with the St. Regis photo (final check 12 Dec, z-iphone-02)
+      if (col && !col.hotelIds.includes(base)) {
+        const ids = [...col.hotelIds];
+        ids.splice(prevAt < 0 ? ids.length : Math.min(prevAt, ids.length), 0, base);
+        setCollectionHotelIds(tripId, ids);
+      }
       updateActiveMeta(tripId, () => before);
     });
   };
@@ -1833,7 +1869,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       const route = leg?.fromCode && leg?.toCode ? `${leg.fromCode} → ${leg.toCode}` : null;
       const isFlightLeg = leg?.mode === 'flight' || leg?.mode === 'seaplane';
       return (
-        <SwipeToDelete enabled={Boolean(leg)} onDelete={() => swipeDeleteLeg(slot)}>
+        <SwipeToDelete label={t('Remove')} enabled={Boolean(leg)} onDelete={() => swipeDeleteLeg(slot)}>
         <Pressable
           onPress={() => openEndLegEditor(slot)}
           accessibilityRole="button"
@@ -2134,7 +2170,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               {nextStop ? (
                 <View style={styles.connectorWrap}>
                   <View style={[styles.connectorLine, { backgroundColor: sc.cardBorder }]} />
-                  <SwipeToDelete enabled={Boolean(leg)} onDelete={() => swipeDeleteLeg('pair', h, nextStop.hotel)}>
+                  <SwipeToDelete label={t('Remove')} enabled={Boolean(leg)} onDelete={() => swipeDeleteLeg('pair', h, nextStop.hotel)}>
                   <Pressable accessibilityRole="button"
                     onPress={() => openLegEditor(h, nextStop.hotel)}
                     style={[
