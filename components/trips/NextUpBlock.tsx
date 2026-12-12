@@ -160,7 +160,7 @@ export function NextUpBlock({
             <View style={{ height: 5, width: `${Math.round(pct * 100)}%` as `${number}%`, backgroundColor: flightStatusColor(lt.delayMin, lt.cancelled) }} />
           </View>
         ) : (
-          <Text style={sub} numberOfLines={1}>
+          <Text style={sub} numberOfLines={2}>
             {bits}
           </Text>
         )}

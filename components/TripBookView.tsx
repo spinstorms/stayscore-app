@@ -318,12 +318,12 @@ export function TripBookView({
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <Text style={[s.rowTitle, { color: ink }]} numberOfLines={1}>
+            <Text style={[s.rowTitle, { color: ink }]}>
               {title}
             </Text>
             {air ? <AirlineBadge carrier={l.leg.carrier} height={22} /> : null}
           </View>
-          <Text style={[s.rowSub, { color: sub }]} numberOfLines={2}>
+          <Text style={[s.rowSub, { color: sub }]}>
             {[l.leg.carrier, route, times].filter(Boolean).join(' · ')}
           </Text>
         </View>
