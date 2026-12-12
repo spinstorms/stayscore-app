@@ -8,6 +8,7 @@ import { useThemeColors } from '../../lib/theme';
 import { useLogoPinIcons, type LogoPinItem } from '../LogoPinIcons';
 import { clusterHotels, type HotelClusterBubble, type HotelScorePin } from '../../lib/mapCluster';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAppleCameraFix } from './useAppleCameraFix';
 import {
   appleCameraForView,
   cameraFor,
@@ -148,6 +149,11 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       []
     );
     const styleMode = resolveStyle(mapStyle, satellite);
+    // Apple's map puts the camera's centre in the middle of its own safe area (the sheet's Legal inset moves it up), so
+    // a fit landed high and the pins bunched under the top bar (QA 12 Dec, shots 22/23): measure that offset after each
+    // move and aim every camera by it, sending the last one again once it is known
+    const fix = useAppleCameraFix(winW);
+    const lastAimRef = useRef<{ lat: number; lng: number; zoom: number } | null>(null);
 
     const setCamera = useCallback(
       (lat: number, lng: number, zoom: number, duration = 700) => {
@@ -158,8 +164,11 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         const coords = { latitude: lat, longitude: lng };
         try {
           if (IOS) {
+            lastAimRef.current = { lat, lng, zoom };
+            const cam = fix.adjust({ coordinates: coords, zoom });
+            fix.markSent(cam);
             Promise.resolve(
-              appleRef.current?.setCameraPosition({ coordinates: coords, zoom })
+              appleRef.current?.setCameraPosition(cam)
             ).catch(() => {});
           } else {
             Promise.resolve(
@@ -170,19 +179,44 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
           // Ignore native view tag race when map unmounts during tab/fold switch
         }
       },
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       [updateViewBox]
+    );
+    // the offset changed: send the last camera we aimed again, now aimed right (only within a moment of aiming it)
+    const aimedAtRef = useRef(0);
+    React.useEffect(() => {
+      const a = lastAimRef.current;
+      if (!IOS || !a || fix.version === 0 || Date.now() - aimedAtRef.current > 4000) return;
+      const cam = fix.adjust({ coordinates: { latitude: a.lat, longitude: a.lng }, zoom: a.zoom });
+      fix.markSent(cam);
+      Promise.resolve(appleRef.current?.setCameraPosition(cam)).catch(() => {});
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [fix.version]);
+
+    // Apple's zoom z shows 360 / 2^z degrees across the map's shorter side, Google's 256-point tiles far less: the
+    // slide clear of the panels is worked out at the tile zoom with the same on-screen scale (it slid ~1.7x too far)
+    const shiftZoom = useCallback(
+      (z: number) => (IOS ? z + Math.log2(Math.max(320, Math.min(winW, winH)) / 256) : z),
+      [winW, winH]
     );
 
     useImperativeHandle(
       ref,
       () => ({
         flyToBounds(nextBounds: MapBounds, opts?: { exact?: boolean }) {
-          // fit into the part of the map our panels leave open (never under the side panel or the sheet)
-          const cover = coverRef.current ?? { top: 0, right: 0, bottom: 0, left: 0 };
-          const target =
-            IOS && opts?.exact
-              ? appleCameraForView(nextBounds, winW, winH, cover, 16, safeRef.current)
-              : cameraForView(nextBounds, winW, winH, coverRef.current);
+          // fit into the part of the map our panels leave open (never under the side panel or the sheet), with room
+          // for the logo plates: a plate stands ~76 pt above its hotel and is ~140 pt wide, and Apple's Legal label
+          // sits just above the sheet (QA 12 Dec, shot 22: plates over the top bar and the Legal label)
+          const c0 = coverRef.current ?? { top: 0, right: 0, bottom: 0, left: 0 };
+          const cover = { top: c0.top + 76, right: c0.right + 70, bottom: c0.bottom + 26, left: c0.left + 70 };
+          aimedAtRef.current = Date.now();
+          // iPhone always uses Apple's own zoom (Google's tile zoom showed Apple maps ~1.7x too close, pushing the
+          // edge hotels under the bars); the centre is aimed at the view's middle and useAppleCameraFix moves it to
+          // where MapKit really puts it
+          const view = cameraForView(nextBounds, winW, winH, cover, opts?.exact ? 16 : 15);
+          const target = IOS
+            ? { ...view, zoom: appleCameraForView(nextBounds, winW, winH, cover, opts?.exact ? 16 : 15, safeRef.current).zoom }
+            : view;
           setCamera(
             target.coordinates.latitude,
             target.coordinates.longitude,
@@ -191,15 +225,17 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
           );
         },
         flyToHotel(hotel, zoom = 14.5) {
-          const c = shiftForCover(hotel.lat, hotel.lng, zoom, coverRef.current);
+          aimedAtRef.current = Date.now();
+          const c = shiftForCover(hotel.lat, hotel.lng, shiftZoom(zoom), coverRef.current);
           setCamera(c.coordinates.latitude, c.coordinates.longitude, zoom, 800);
         },
         flyToCoordinates(latitude: number, longitude: number, zoom: number) {
-          const c = shiftForCover(latitude, longitude, zoom, coverRef.current);
+          aimedAtRef.current = Date.now();
+          const c = shiftForCover(latitude, longitude, shiftZoom(zoom), coverRef.current);
           setCamera(c.coordinates.latitude, c.coordinates.longitude, zoom, 650);
         },
       }),
-      [setCamera, winW, winH]
+      [setCamera, winW, winH, shiftZoom]
     );
 
     const pinOurs = useImage(PIN_SRC.ours, PIN_OPTS);
@@ -321,6 +357,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         latitudeDelta?: number;
         longitudeDelta?: number;
       }) => {
+        if (IOS) fix.onCameraMove(e);
         const z = typeof e.zoom === 'number' && !Number.isNaN(e.zoom) ? e.zoom : currentZoomRef.current;
         currentZoomRef.current = z;
         const qz = Math.round(z * 2) / 2;
@@ -342,6 +379,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
           });
         }
       },
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       [onCameraMove, updateViewBox]
     );
 
