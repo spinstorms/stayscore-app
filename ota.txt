@@ -525,3 +525,4 @@ Trips map: flight labels stay fully on screen (slid along their route, or left o
 2026-12-12 Trips: swipe shows a Delete button (tap to delete) with Undo above the tab bar; total waits for the first price round (Pricing…) then shows one figure; subtitle wraps; Bangkok suggests BKK; demo flight keeps one time, gate and length; Score of the Day wraps on the Duo tent; plates padded so flight labels clear them
 2026-12-12 Map: pins placed with the map's real width scale (iPad landscape), panel title on its own line, map refits when a side panel opens, in-view list and card use the open area, hotels under the picked plate get a bubble, Maps mark above the Around pill, region pill flies to the world (agent 138)
 2026-12-12 Demo flight board shows Terminal 2 at every stage, like its Lock Screen card
+2026-12-12 Trips: Undo bar after a delete stays for 10 seconds

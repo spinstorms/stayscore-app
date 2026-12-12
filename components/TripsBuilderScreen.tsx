@@ -267,7 +267,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const offerUndo = (label: string, run: () => void) => {
     if (undoTimer.current) clearTimeout(undoTimer.current);
     setUndo({ label, run });
-    undoTimer.current = setTimeout(() => setUndo(null), 5000);
+    undoTimer.current = setTimeout(() => setUndo(null), 10000);
   };
 
   useEffect(() => {
