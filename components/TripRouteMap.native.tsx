@@ -172,7 +172,6 @@ export function TripRouteMap({
   onTourChange,
   planPins = [],
 }: TripRouteMapProps) {
-  const geoPlanPins = planPins.filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
   // the flight strip / opened flight card can be taller than the room the screen reserved for it (folded Duo: big
   // digits + place names); measure it so hotel logo cards never sit underneath it (Oliver 9 Dec)
   // (a cold open: the strip came a second after the first frame and pushed the map down, final test 12 Dec)
@@ -290,6 +289,10 @@ export function TripRouteMap({
           Number.isFinite(h.lng)
       ),
     [stops]
+  );
+  // a plan at the hotel itself (a swim, dinner in its restaurant) is already marked by the hotel's plate
+  const geoPlanPins = planPins.filter(
+    (p) => Number.isFinite(p.lat) && Number.isFinite(p.lng) && !geoStops.some((h) => Math.abs((h.lat as number) - p.lat) < 0.002 && Math.abs((h.lng as number) - p.lng) < 0.002)
   );
 
   const geoSearchPins = useMemo(() => {
@@ -603,7 +606,21 @@ export function TripRouteMap({
         return { coordinates: { latitude: Math.max(-80, Math.min(80, latC)), longitude: ((lngC + 540) % 360) - 180 }, zoom: Math.min(zoom + fix, IOS ? 14 : 12) };
       }
     }
-    const base0 = single ? { coordinates: { latitude: allPts[0].lat, longitude: allPts[0].lng }, zoom: 11 } : cameraFor(bounds);
+    // (one hotel with the journal's day plans round it: framed on the hotel and the plans together, a little closer in)
+    const planBox = single && geoPlanPins.length
+      ? (() => {
+          const pts = [...geoPlanPins, { lat: allPts[0].lat as number, lng: allPts[0].lng as number }];
+          const la = pts.map((q) => q.lat);
+          const lo = pts.map((q) => q.lng);
+          return { minLat: Math.min(...la), maxLat: Math.max(...la), minLng: Math.min(...lo), maxLng: Math.max(...lo) };
+        })()
+      : null;
+    const base0 = planBox
+      ? {
+          coordinates: { latitude: (planBox.minLat + planBox.maxLat) / 2, longitude: (planBox.minLng + planBox.maxLng) / 2 },
+          zoom: Math.max(11, Math.min(16, Math.log2((360 * Math.max(200, mapSize.w)) / (256 * Math.max(0.01, (planBox.maxLng - planBox.minLng) * 1.5, (planBox.maxLat - planBox.minLat) * 1.7))))),
+        }
+      : single ? { coordinates: { latitude: allPts[0].lat, longitude: allPts[0].lng }, zoom: 11 } : cameraFor(bounds);
     // a route across a hemisphere (Reykjavik to Thailand) on MapKit's globe: its middle is the centre, but the globe
     // squeezes and turns away the far ends, so the hotel at one end hung half off the edge (final QA 12 Dec, Duo tent:
     // "99%" cut at the right). Keep the trip's hotels within ~40 degrees of the centre; the flight's far end can turn away.
@@ -1265,7 +1282,8 @@ export function TripRouteMap({
     return o != null ? `${n} · ${o}%` : n;
   };
   const pillItems = useMemo<LogoPinItem[]>(() => {
-    if (IOS) return [];
+    // (on iPhone and iPad only the journal's plan numbers are drawn as pills: MapKit's own text marker is a balloon)
+    if (IOS) return geoPlanPins.map((p) => ({ id: `plan:${p.id}`, name: '', pill: { text: String(p.num), bg: '#1B4D6B' } }));
     return [
       ...stopPins.map(({ h, nums, odds }) => ({ id: `stop:${h.id}`, name: '', pill: { text: String(stopPillText(nums, odds, h.name)), bg: '#E8501A' } })),
       ...airportPins.map((p) => ({ id: `airport:${p.code}`, name: '', pill: { text: String(glance ? p.code : `✈ ${p.code}`), bg: '#0B3B5C' } })),
@@ -1276,7 +1294,7 @@ export function TripRouteMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stopPins, airportPins, livePlanes, flightLabels, glance, cardsOn, liveCam, geoPlanPins.map((p) => `${p.id}:${p.num}`).join('|')]);
-  const { icons: pillIcons, factory: pillFactory } = useLogoPinIcons(pillItems, !IOS);
+  const { icons: pillIcons, factory: pillFactory } = useLogoPinIcons(pillItems, !IOS || geoPlanPins.length > 0);
   // A hotel with a brand logo isn't put on the map until its logo picture is ready (up to 2.5 s), so the map draws
   // the logo pin first time. Apple Maps kept the quick "1" pill it drew first and ignored the swap (Oliver, 6 Dec).
   // the full-screen trip map flies in to the trip when it opens: its stop plates wait until it has arrived, instead of
@@ -1511,14 +1529,20 @@ export function TripRouteMap({
               textColor: '#FFFFFF',
               anchor: { x: 0.5, y: 0.5 },
             })),
-            ...geoPlanPins.map((p) => ({
+            ...geoPlanPins.map((p) => pillIcons[`plan:${p.id}`] ? {
+              id: `planic:${p.id}`,
+              coordinates: { latitude: p.lat, longitude: p.lng },
+              text: '',
+              icon: pillIcons[`plan:${p.id}`].ref,
+              anchor: { x: 0.5, y: 0.5 },
+            } : {
               id: `plan:${p.id}`,
               coordinates: { latitude: p.lat, longitude: p.lng },
               text: String(p.num),
               backgroundColor: '#1B4D6B',
               textColor: '#FFFFFF',
               anchor: { x: 0.5, y: 0.5 },
-            })),
+            }),
             ...geoSearchPins.map((h) => ({
               id: `search:${h.id}`,
               coordinates: { latitude: h.lat, longitude: h.lng },
