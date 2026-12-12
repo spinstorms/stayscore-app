@@ -5,7 +5,7 @@ import { SmoothShade } from './SmoothShade';
 import { openExternalUrl } from '../lib/api';
 import { buildFlightStatusUrl, checkStarlinkStatus } from '../lib/flights';
 import { mapKitSafeArea } from './map/MapKitSafeProbe';
-import { resyncWidgetsAndWatch, setMapBottomInset, saveStaySchedule, widgetCity, widgetLogoKey, startAndroidLiveFlightNotification, startTripLiveActivity, widgetImageKey } from '../lib/widgetSync';
+import { mapLeadingInsetSupported, resyncWidgetsAndWatch, setMapBottomInset, saveStaySchedule, widgetCity, widgetLogoKey, startAndroidLiveFlightNotification, startTripLiveActivity, widgetImageKey } from '../lib/widgetSync';
 import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
@@ -684,7 +684,10 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   // the side panel: from level with the search bar to the foot of the page, full height, all of the trip in it
   const topStackY = Math.max(insets.top, 12) + (process.env.EXPO_OS === 'ios' && twoCol ? 62 : twoCol ? 10 : landscapePhone ? 10 : 58);
   const panelLeft = 10 + (embedded ? 0 : railInsets.left);
-  const panelH = Math.max(200, Math.round((pageH || winH) - topStackY - sheetBottomGap));
+  // an app build whose map can't keep the panel out of its safe area (no leading inset): the panel stops short of the
+  // foot so Apple's Maps logo and Legal link, in the bottom-left corner, stay in sight under it
+  const legalUnderPanel = sideMode && Platform.OS === 'ios' && !mapLeadingInsetSupported();
+  const panelH = Math.max(200, Math.round((pageH || winH) - topStackY - sheetBottomGap - (legalUnderPanel ? 30 : 0)));
   // Apple's Maps logo + Legal link: just above the bottom sheet's resting height; beside a side panel MapKit keeps the
   // panel out of its safe area (the leading inset, sent by TripRouteMap), so they sit in the corner right of it
   useFocusEffect(

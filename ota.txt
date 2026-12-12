@@ -567,3 +567,4 @@ Trips map: flight labels stay fully on screen (slid along their route, or left o
 2026-12-12 Trips: one trip card (Next up, stops that open their hotel, actions) over a full-screen route map; no black band when folded, no black cover on fold/unfold
 2026-12-12 Trips card: Next up keeps the flight clock beside the route on small screens; Apple Maps Legal right of the card on a folded Duo on its side
 2026-12-12 Trips card on iPad: the route fits right of the side panel, never half under it
+2026-12-12 Trips card on a phone on its side: Apple Maps Legal stays in sight under the side card
