@@ -175,7 +175,7 @@ export function RateScoutHomeCard({
             <Text style={[s.muted, dk?.muted]}>{t('Cheapest 4 nights in the next few weeks')}</Text>
             <View style={s.row}>
               <Text style={[s.dates, dk?.ink]}>
-                {fmtDate(best.checkIn)} – {fmtDate(best.checkOut)}
+                {t('{0} to {1}', { 0: fmtDate(best.checkIn), 1: fmtDate(best.checkOut) })}
               </Text>
               <Private align="right">
                 <Text style={[s.price, isDark && { color: '#4ADE80' }]}>{moneyRaw(best.total, best.currency)}</Text>
@@ -236,7 +236,8 @@ export function RateScoutHomeCard({
   if (!side) return card;
   return (
     <View style={s.sideRow}>
-      <View style={{ flex: 1.35, minWidth: 0 }}>{card}</View>
+      {/* flexBasis 0: with the default basis a column took its content's width and pushed past the screen edge (open Duo, 12 Dec) */}
+      <View style={{ flexGrow: 1.35, flexShrink: 1, flexBasis: 0, minWidth: 0 }}>{card}</View>
       {side}
     </View>
   );
@@ -336,7 +337,7 @@ export function RateScoutTile({
               </Text>
             </Private>
             <Text style={tl.dates} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-              {fmtDate(best.checkIn)} – {fmtDate(best.checkOut)} · {t('{0} nights', { 0: 4 })}
+              {t('{0} to {1}', { 0: fmtDate(best.checkIn), 1: fmtDate(best.checkOut) })} · {t('{0} nights', { 0: 4 })}
             </Text>
           </>
         ) : noPrices ? (

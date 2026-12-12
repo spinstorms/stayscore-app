@@ -271,7 +271,12 @@ export function TripHome() {
   // The open Duo's tab rail floats over the right edge. Turned one way the Duo gives no right inset for it, so the
   // whole page (every row, not only the top ones) keeps clear of it; the other way its own inset already clears it.
   // One value for the whole page, so every row ends at the same right edge (Oliver 12 Dec).
-  const duoRailPad = process.env.EXPO_OS === 'ios' && duoOpen && safe.right < 40 ? 72 : 0;
+  // Oliver's real Duo (12 Dec, 15:45): with a right inset of its own smaller than the rail (or none) the right column
+  // ran under the rail and off the edge ("Mandapa, a Ritz-Carlton Reserv", Near you tiles cut). The rail (about 50 pt
+  // wide, 24 pt from the edge) is only there when the open Duo is landscape; upright it has a bottom tab bar, and the
+  // old fixed 72 pt left an empty strip down the right. So: room for the rail plus a gap, less what the inset gives.
+  const DUO_RAIL_CLEAR = 96;
+  const duoRailPad = process.env.EXPO_OS === 'ios' && duoOpen && !bigTablet && width > height ? Math.max(0, DUO_RAIL_CLEAR - safe.right - horizontalPadding) : 0;
   const sideInset = Math.max(insets.left, insets.right);
   const [viewH, setViewH] = useState(height);
   const heroHeight = Math.max(460, viewH);

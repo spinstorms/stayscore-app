@@ -417,7 +417,7 @@ export function WhenBox({
             >
               <Text style={[styles.chipLabel, dk?.ink, on && styles.chipLabelOn]}>{q.label}</Text>
               <Text style={[styles.chipDates, dk?.muted, on && styles.chipDatesOn]}>
-                {shortDate(q.checkin)} – {shortDate(q.checkout)}
+                {t('{0} to {1}', { 0: shortDate(q.checkin), 1: shortDate(q.checkout) })}
               </Text>
             </Pressable>
           );

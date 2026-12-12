@@ -612,7 +612,7 @@ export function dedupe(items: ImportedItem[]): ImportedItem[] {
 /** One-line summary for the import preview. */
 export function describeItem(i: ImportedItem): { title: string; detail: string } {
   if (i.kind === 'stay') {
-    const dates = [i.checkIn, i.checkOut].filter(Boolean).map((d) => fmtShort(d!)).join(' – ');
+    const dates = [i.checkIn, i.checkOut].filter(Boolean).map((d) => fmtShort(d!)).join(' to ');
     return {
       title: i.hotelName,
       detail: [dates, i.nights ? `${i.nights} night${i.nights === 1 ? '' : 's'}` : '', i.bookingRef ? `Ref ${i.bookingRef}` : ''].filter(Boolean).join(' · '),

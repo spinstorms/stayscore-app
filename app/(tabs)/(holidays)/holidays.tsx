@@ -159,7 +159,7 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
           accessibilityRole="button"
         >
           <Text style={[styles.ctaText, { color: sc.ink }]}>
-            {t('Check prices for')} {q.label} <Text style={{ color: sc.sub, fontWeight: '600' }}>· {shortDate(q.checkin)} – {shortDate(q.checkout)}</Text>
+            {t('Check prices for')} {q.label} <Text style={{ color: sc.sub, fontWeight: '600' }}>· {t('{0} to {1}', { 0: shortDate(q.checkin), 1: shortDate(q.checkout) })}</Text>
           </Text>
           <Text style={{ color: sc.orange, fontWeight: '900', fontSize: 15 }}>→</Text>
         </Pressable>
@@ -202,7 +202,7 @@ export function HolidaysScreen({ embedded }: { embedded?: boolean } = {}) {
             >
               <Text style={[styles.qLabel, { color: on ? '#FFFFFF' : sc.ink }]}>{d.label}</Text>
               <Text style={[styles.qDates, { color: on ? 'rgba(255,255,255,0.88)' : sc.sub }]}>
-                {shortDate(d.checkin)} – {shortDate(d.checkout)}
+                {t('{0} to {1}', { 0: shortDate(d.checkin), 1: shortDate(d.checkout) })}
               </Text>
             </Pressable>
           );

@@ -61,6 +61,7 @@ export function PackingCard({
   const [all, setAll] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [cardW, setCardW] = useState(0);
+  const [paneW, setPaneW] = useState(0);
   const { deals } = useStayOdds();
   const dealById = useMemo(() => new Map((deals || []).filter((d) => d?.id && d.url).map((d) => [d.id, d])), [deals]);
 
@@ -324,10 +325,15 @@ export function PackingCard({
     </View>
   );
   if (!side) return card;
+  // explicit half widths from the row's own width: with flex alone, the side's cards (width '100%', max 720) were
+  // measured against the whole row and squeezed the packing list to ~90 pt (Oliver's Duo, 12 Dec)
+  const half = paneW > 0 ? Math.floor((paneW - (gap ?? 16)) / 2) : undefined;
   return (
-    <View style={[s.paneRow, { gap }]}>
-      <View style={{ flex: 1, minWidth: 0 }}>{card}</View>
-      <View style={{ flex: 1, minWidth: 0 }}>{side}</View>
+    <View style={[s.paneRow, { gap }]} onLayout={(e) => setPaneW(Math.round(e.nativeEvent.layout.width))}>
+      {/* two equal halves whatever is inside (flexBasis 0): Rate Scout's width once squeezed the packing list to ~90 pt,
+          breaking every word, and ran the right half under the Duo's rail (Oliver's Duo, 12 Dec) */}
+      <View style={half ? { width: half } : { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }}>{card}</View>
+      <View style={half ? { width: half } : { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }}>{side}</View>
     </View>
   );
 }

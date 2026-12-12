@@ -1037,6 +1037,7 @@ export function DuoHomeTop({ hotels, detailedHotels, trips, topPicks, onOpenHote
   const firstTrip = useTripList(hotels, trips)[0];
   const bookFlight = useNextFlight(trips);
   const bookTrip = bookFlight ? trips.find((tr) => tr.id === bookFlight.tripId) : undefined;
+  const [rowW, setRowW] = useState(0);
   if (mode === 'book') {
     // the map and Score of the Day sit side by side at exactly the same height (Oliver: always the same size)
     const mapH = Math.max(280, Math.round(screenH * 0.4));
@@ -1044,8 +1045,9 @@ export function DuoHomeTop({ hotels, detailedHotels, trips, topPicks, onOpenHote
     // every row below them (Oliver 12 Dec: the top two rows stopped short of the full width, the rows below didn't).
     return (
       // both halves end level: the flight card grows on the left page, our newest films fill the right page
-      <View style={{ flexDirection: 'row', gap: Math.max(16, gap), marginTop: 14, marginBottom: 18, alignItems: 'stretch' }}>
-        <View style={{ flex: 1, gap: 12 }}>
+      <View onLayout={(e) => setRowW(Math.round(e.nativeEvent.layout.width))} style={{ flexDirection: 'row', gap: Math.max(16, gap), marginTop: 14, marginBottom: 18, alignItems: 'stretch' }}>
+        {/* equal halves whatever is inside (flexBasis 0): the right one took its content's width and ran under the rail */}
+        <View style={[{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, gap: 12 }, rowW ? { width: Math.floor((rowW - Math.max(16, gap)) / 2), flexGrow: 0, flexShrink: 0, flexBasis: 'auto' as const } : null]}>
           <View style={{ flexDirection: 'row' }}>
             <TripMapTile hotels={hotels} trips={trips} tripId={firstTrip?.id} height={mapH} onOpen={onOpenTrips} flex={1} hotelCards />
           </View>
@@ -1058,7 +1060,7 @@ export function DuoHomeTop({ hotels, detailedHotels, trips, topPicks, onOpenHote
             <NextFlightCard hotels={hotels} trips={trips} onOpen={onOpenTrips} fill />
           )}
         </View>
-        <View style={{ flex: 1 }}>
+        <View style={[{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }, rowW ? { width: Math.floor((rowW - Math.max(16, gap)) / 2), flexGrow: 0, flexShrink: 0, flexBasis: 'auto' as const } : null]}>
           <View style={{ flexDirection: 'row' }}>
             <SotdPhotoTile hotels={hotels} onOpenHotel={onOpenHotel} height={mapH} />
           </View>

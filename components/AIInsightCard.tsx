@@ -170,7 +170,7 @@ export function AIInsightCard({ hotel, c, part = 'both' }: { hotel: Hotel; c: Se
             <View key={r.checkIn} style={[s.rateBlock, { borderBottomColor: c.border }]}>
               <View style={s.rateRow}>
                 <Text style={[s.rateDate, { color: c.ink, fontWeight: i === 0 || bestValue ? '700' : '500' }]}>
-                  {fmtDate(r.checkIn)} – {fmtDate(r.checkOut)}
+                  {t('{0} to {1}', { 0: fmtDate(r.checkIn), 1: fmtDate(r.checkOut) })}
                   {range === 'season' && inBest(r.checkIn) ? <Text style={{ color: '#0F7A5C', fontSize: 13, fontWeight: '700' }}>{'  '}{bestValue ? t('Best value') : t('Best months')}</Text> : null}
                 </Text>
                 <Private align="right">
