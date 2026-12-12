@@ -13,11 +13,23 @@ import { GUIDE_URL, openAIIntro, openScoutIntro, openWelcomeTour, openWhatsNew }
 import { openFeedback, openSuggestHotel } from './SupportModals';
 import { dkTone } from '../lib/appearance';
 
+const IOS_SHEET = Platform.OS === 'ios';
 const listeners = new Set<() => void>();
 /** Opens the Guide menu from anywhere (the Guide circle on Home). */
 export function openGuide(tries = 0) {
   // the sheet lives on Home: opened from another tab before Home has ever been shown (a link straight to Explore),
   // go Home first, then open it once Home is there
+  // the sheet lives on Home, and a sheet raised from a tab that isn't showing waits until you go back there (QA 12
+  // Dec: Guide from Explore's menu did nothing until Home): go Home first, every time
+  if (tries === 0 && listeners.size) {
+    try {
+      router.navigate('/' as never);
+    } catch {
+      // stay put
+    }
+    setTimeout(() => listeners.forEach((l) => l()), 300);
+    return;
+  }
   if (!listeners.size) {
     if (tries === 0) {
       try {
@@ -188,11 +200,23 @@ export function GuideSheet() {
   ];
 
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={close} onDismiss={flushPending}>
-      <Pressable accessibilityRole="button" style={styles.backdrop} onPress={close} accessibilityLabel={t('Close')} />
+    // iPhone / iPad: Apple's own page sheet, which drags down to close like every other sheet (QA 12 Dec: a pan on
+    // our own sheet inside a see-through modal never got the touch on iOS). Android keeps the sheet with its own drag.
+    <Modal
+      visible={open}
+      animationType="slide"
+      onRequestClose={close}
+      onDismiss={flushPending}
+      {...(IOS_SHEET ? { presentationStyle: 'pageSheet' as const } : { transparent: true })}
+    >
+      {IOS_SHEET ? null : <Pressable accessibilityRole="button" style={styles.backdrop} onPress={close} accessibilityLabel={t('Close')} />}
       <Animated.View
-        {...pan.panHandlers}
-        style={[styles.sheet, { backgroundColor: isDark ? dkTone('#1C1916') : '#FFFFFF', paddingBottom: insets.bottom + 16, transform: [{ translateY: dragY }] }]}
+        {...(IOS_SHEET ? {} : pan.panHandlers)}
+        style={[
+          styles.sheet,
+          IOS_SHEET && { flex: 1, maxWidth: undefined, borderTopLeftRadius: 0, borderTopRightRadius: 0 },
+          { backgroundColor: isDark ? dkTone('#1C1916') : '#FFFFFF', paddingBottom: insets.bottom + 16, transform: [{ translateY: dragY }] },
+        ]}
       >
         <View style={styles.handle} />
         <Text style={[styles.title, { color: colors.inkPrimary }]} accessibilityRole="header">
