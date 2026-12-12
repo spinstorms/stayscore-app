@@ -163,6 +163,16 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     const fix = useAppleCameraFix(winW);
     const lastAimRef = useRef<{ lat: number; lng: number; zoom: number } | null>(null);
 
+    // MapKit fits a camera's zoom into the shorter side of its SAFE area, not of the view: with the Around sheet up
+    // that is ~240 pt tall instead of 440 wide, so a fit landed almost a whole zoom level too far out and its pins
+    // piled up (QA 12 Dec: aimed 11.8, landed 10.9). This is the zoom to send for the scale we mean across the view.
+    const mapKitZoom = (zoom: number) => {
+      const s = { ...safeRef.current, ...(mapKitSafeArea() ?? {}) };
+      const minView = Math.max(320, Math.min(winW, winH));
+      const minSafe = Math.min(winW - s.left - s.right, winH - s.top - s.bottom - currentMapBottomInset());
+      return minSafe > 60 && minSafe < minView ? Math.min(20, zoom + Math.log2(minView / minSafe)) : zoom;
+    };
+
     const setCamera = useCallback(
       (lat: number, lng: number, zoom: number, duration = 700) => {
         if (!mountedRef.current) return;
@@ -173,7 +183,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         try {
           if (IOS) {
             lastAimRef.current = { lat, lng, zoom };
-            const cam = fix.adjust({ coordinates: coords, zoom });
+            const cam = fix.adjust({ coordinates: coords, zoom: mapKitZoom(zoom) });
             fix.markSent(cam);
             Promise.resolve(
               appleRef.current?.setCameraPosition(cam)
@@ -188,7 +198,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         }
       },
       // eslint-disable-next-line react-hooks/exhaustive-deps
-      [updateViewBox]
+      [updateViewBox, winW, winH]
     );
     // MapKit puts the camera's centre in the middle of its safe area, not of the view, and our sheet's bottom inset
     // (setMapBottomInset, kept clear for Apple's Legal mark) is part of that safe area: with the stays sheet up the
@@ -214,7 +224,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     React.useEffect(() => {
       const a = lastAimRef.current;
       if (!IOS || !a || fix.version === 0 || Date.now() - aimedAtRef.current > 4000) return;
-      const cam = fix.adjust({ coordinates: { latitude: a.lat, longitude: a.lng }, zoom: a.zoom });
+      const cam = fix.adjust({ coordinates: { latitude: a.lat, longitude: a.lng }, zoom: mapKitZoom(a.zoom) });
       fix.markSent(cam);
       Promise.resolve(appleRef.current?.setCameraPosition(cam)).catch(() => {});
       // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -303,34 +313,134 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     // maps), drawn by the map itself so it stays put. Zoomed out, or with many hotels on screen, the % pills stay.
     // a hotel squeezed in beside the selected plate stays a small % pill (lib/mapCluster.ts)
     const singles = clusterItems.filter((i): i is HotelScorePin => i.type === 'hotel' && !i.compact);
-    // QA 12 Dec (Around Capella Bangkok): hotels further north stood their plates under the see-through top bar. A
-    // plate that would reach under the bar stays the small % pill (the selected one too: its card is in the sheet).
-    const underTopBar = useMemo(() => {
-      const barBottom = coverInsets?.top ?? 0;
-      if (!restCam || !(barBottom > 0)) return null;
+    // QA 12 Dec (Around Capella Bangkok, Ritz-Carlton under the sheet): pins stood under the see-through top bar and
+    // slid under the bottom sheet. Once the map comes to rest, every pin is placed on screen: a plate that would reach
+    // under our panels stays the small % pill, and a pill, count bubble or place pin whose middle is under them is left
+    // off until the map moves again (the selected hotel's card is in the sheet anyway).
+    const view = useMemo(() => {
+      const c = coverInsets;
+      if (!restCam || !c) return null;
       const world = IOS ? Math.max(320, Math.min(winW, winH)) * Math.pow(2, restCam.zoom) : 256 * Math.pow(2, restCam.zoom);
-      // MapKit's centre sits in the middle of its safe area; the view's middle is that much lower or higher
+      // MapKit's centre sits in the middle of its safe area; the view's middle is that much off it
       const s = { ...safeInsets, ...(mapKitSafeArea() ?? {}) };
       const dy = IOS ? (s.top - s.bottom - currentMapBottomInset()) / 2 : 0;
+      const dx = IOS ? (s.left - s.right) / 2 : 0;
       const midY = my(restCam.lat) - dy / world;
-      return (it: HotelScorePin) => {
-        const y = winH / 2 + (my(it.lat) - midY) * world;
-        const up = plateBoxFor({ id: it.id, brand: it.hotel.brand, name: it.hotel.name, pct: it.scorePct }).up;
-        return y - up < barBottom;
+      const midX = mx(restCam.lng) - dx / world;
+      const at = (lat: number, lng: number) => {
+        let ddx = mx(lng) - midX;
+        if (ddx > 0.5) ddx -= 1;
+        if (ddx < -0.5) ddx += 1;
+        return { x: winW / 2 + ddx * world, y: winH / 2 + (my(lat) - midY) * world };
       };
+      // the open part of the map; the side edges only where a panel covers them (a pin cut by the screen's own edge
+      // is normal on a map)
+      const band = {
+        top: c.top,
+        bottom: winH - c.bottom,
+        left: c.left > 40 ? c.left : -Infinity,
+        right: c.right > 40 ? winW - c.right : Infinity,
+      };
+      /** a plate standing on this point would reach under a panel */
+      const plateOut = (it: HotelScorePin) => {
+        const { x, y } = at(it.lat, it.lng);
+        const box = plateBoxFor({ id: it.id, brand: it.hotel.brand, name: it.hotel.name, pct: it.scorePct, selected: it.id === selectedId });
+        return y - box.up < band.top || y > band.bottom || x - box.w / 2 < band.left || x + box.w / 2 > band.right;
+      };
+      /** a pill or bubble centred on this point has its middle under a panel */
+      const pinOut = (lat: number, lng: number) => {
+        const { x, y } = at(lat, lng);
+        return y < band.top + 12 || y > band.bottom - 12 || x < band.left + 16 || x > band.right - 16;
+      };
+      return { plateOut, pinOut };
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [restCam, coverInsets?.top, winW, winH, safeInsets.top, safeInsets.bottom]);
+    }, [restCam, coverInsets?.top, coverInsets?.bottom, coverInsets?.left, coverInsets?.right, winW, winH, safeInsets.top, safeInsets.bottom, selectedId]);
     const plateItems = useMemo<LogoPinItem[]>(() => {
       if (quantizedZoom < 5 || singles.length > 40) return [];
-      return singles.filter((it) => !underTopBar?.(it)).map((it) => {
+      return singles.filter((it) => !view?.plateOut(it)).map((it) => {
         // Apple HIG (Maps): "clearly identify elements that people select": the picked hotel's plate gets the
         // orange outline. Only that one plate is redrawn (the others come from the cache), and the hotel card opens
         // straight away without waiting for it.
         return { id: it.id, brand: it.hotel.brand, name: it.hotel.name, pct: it.scorePct, selected: it.id === selectedId };
       });
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [clusterItems, quantizedZoom, selectedId, underTopBar]);
+    }, [clusterItems, quantizedZoom, selectedId, view]);
     const { icons: plateIcons, factory: plateFactory } = useLogoPinIcons(plateItems, plateItems.length > 0);
+
+    // pins drawn on the map: plates (already inside the open part) and pills, bubbles whose middle is in the open part
+    const shownItems = useMemo(
+      () => (view ? clusterItems.filter((it) => (it.type === 'hotel' && plateIcons[it.id]) || !view.pinOut(it.lat, it.lng)) : clusterItems),
+      [clusterItems, plateIcons, view]
+    );
+
+    // Around [hotel] place pins (QA 12 Dec: with the Around sheet open they piled on top of each other): places whose
+    // numbered pins would touch join the best-ranked one's pin ("1 +3", tap to zoom in), and a pin that would sit on a
+    // hotel's plate is left off. The list in the sheet still has every place.
+    const placePins = useMemo(() => {
+      const list = places ?? [];
+      if (!list.length) return [] as { id: string; lat: number; lng: number; label: string; color: string; name: string; about: string; group?: MapBounds }[];
+      // the zoom the map really came to rest at (the aimed one can be a little off)
+      const dpp = restCam && IOS ? 360 / (Math.pow(2, restCam.zoom) * Math.max(320, Math.min(winW, winH))) : degPerPx;
+      const latPer = (lat: number) => dpp * Math.max(0.05, Math.cos((lat * Math.PI) / 180));
+      const pillW = (label: string) => 14 + 9 * label.length;
+      const touch = (a: { lat: number; lng: number }, aw: number, ah: number, aUp: boolean, b: { lat: number; lng: number }, bw: number) => {
+        const x = (b.lng - a.lng) / dpp;
+        const y = (b.lat - a.lat) / latPer(a.lat);
+        if (Math.abs(x) >= (aw + bw) / 2 + 6) return false;
+        // b is a 24 pt pill centred on its point; a is a pill like it, or a plate standing above its point
+        return aUp ? y + 12 > -6 && y - 12 < ah + 6 : Math.abs(y) < (ah + 24) / 2 + 6;
+      };
+      const plates = shownItems.filter((it): it is HotelScorePin => it.type === 'hotel' && Boolean(plateIcons[it.id]));
+      // hotel % pills and count bubbles keep their spot too (the stay's own pin above all)
+      const dots = shownItems.filter((it) => !(it.type === 'hotel' && plateIcons[it.id]));
+      const groups: { lead: (typeof list)[number]; list: (typeof list)[number][] }[] = [];
+      const blocked: (typeof list)[number][] = [];
+      for (const pl of list) {
+        if (view?.pinOut(pl.lat, pl.lng)) continue;
+        const w = pillW(pl.label);
+        const onHotel =
+          plates.some((h) => {
+            const box = plateBoxFor({ id: h.id, brand: h.hotel.brand, name: h.hotel.name, pct: h.scorePct, selected: h.id === selectedId });
+            return touch(h, box.w, box.up, true, pl, w);
+          }) || dots.some((d) => touch(d, d.type === 'cluster' ? 34 : 48, 26, false, pl, w));
+        if (onHotel) {
+          blocked.push(pl);
+          continue;
+        }
+        // the group's pin grows by its "+N", so allow for that
+        const g = groups.find((x) => touch(x.lead, pillW(x.lead.label) + 22, 24, false, pl, w));
+        if (g) g.list.push(pl);
+        else groups.push({ lead: pl, list: [pl] });
+      }
+      // a place right by a hotel's pin joins the nearest place pin within ~90 pt (so "1" isn't lost under the hotel)
+      for (const pl of blocked) {
+        let best: { g: (typeof groups)[number]; d: number } | null = null;
+        for (const g of groups) {
+          const d = Math.hypot((g.lead.lng - pl.lng) / dpp, (g.lead.lat - pl.lat) / latPer(pl.lat));
+          if (d < 90 && (!best || d < best.d)) best = { g, d };
+        }
+        if (best) best.g.list.push(pl);
+      }
+      return groups.map((g) => {
+        const p0 = g.lead;
+        if (g.list.length === 1) return { id: `place:${p0.id}`, lat: p0.lat, lng: p0.lng, label: p0.label, color: p0.color, name: p0.name, about: p0.about ?? '' };
+        const lats = g.list.map((x) => x.lat);
+        const lngs = g.list.map((x) => x.lng);
+        return {
+          id: `placegroup:${p0.id}`,
+          lat: p0.lat,
+          lng: p0.lng,
+          // the best-ranked place's number (lists are ranked), wherever the pin stands
+          label: `${g.list.reduce((m, x) => (Number(x.label) < Number(m) ? x.label : m), p0.label)} +${g.list.length - 1}`,
+          color: p0.color,
+          name: g.list.map((x) => `${x.label}. ${x.name}`).join(', '),
+          about: '',
+          group: { minLat: Math.min(...lats), maxLat: Math.max(...lats), minLng: Math.min(...lngs), maxLng: Math.max(...lngs) },
+        };
+      });
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [places, degPerPx, view, shownItems, plateIcons, selectedId, restCam, winW, winH]);
+    const placeGroupLookup = useMemo(() => new Map(placePins.filter((p) => p.group).map((p) => [p.id, p])), [placePins]);
 
     const clusterLookup = useMemo(() => {
       const map = new Map<string, HotelClusterBubble>();
@@ -343,6 +453,15 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     const handleItemTap = useCallback(
       (rawId?: string) => {
         // logo pins carry a "logo:" id so the map redraws them when the logo picture arrives
+        if (rawId?.startsWith('placegroup:')) {
+          const g = placeGroupLookup.get(rawId)?.group;
+          if (g) {
+            lightImpact();
+            const nextZoom = Math.min(18, Math.max(cameraFor(g).zoom, currentZoomRef.current + 1.6));
+            setCamera((g.minLat + g.maxLat) / 2, (g.minLng + g.maxLng) / 2, nextZoom, 550);
+          }
+          return;
+        }
         if (rawId?.startsWith('place:')) {
           lightImpact();
           onPlacePress?.(rawId.slice(6));
@@ -361,7 +480,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         lightImpact();
         onSelect(id);
       },
-      [clusterLookup, onSelect, setCamera, onPlacePress]
+      [clusterLookup, onSelect, setCamera, onPlacePress, placeGroupLookup]
     );
 
     // A tap near a logo plate that the map didn't hand to the plate itself (Apple's own labels under it, or a tap
@@ -384,7 +503,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         const degPerPt = 360 / (256 * Math.pow(2, z));
         const cosLat = Math.max(0.2, Math.cos((lat * Math.PI) / 180));
         let best: { id: string; d: number } | null = null;
-        for (const it of clusterItems) {
+        for (const it of shownItems) {
           if (it.type !== 'hotel') continue;
           const plate = plateIcons[it.id];
           // points to the right (+) and above (+) the hotel's coordinate
@@ -399,7 +518,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         }
         if (best) handleItemTap(best.id);
       },
-      [clusterItems, plateIcons, handleItemTap]
+      [shownItems, plateIcons, handleItemTap]
     );
 
     const handleCameraEvent = useCallback(
@@ -449,7 +568,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
             : 'STANDARD';
 
       // Score-pill & cluster-bubble native annotations on Apple Maps (ShareCardV2 burnt orange)
-      const appleAnnotations = clusterItems.map((item) => {
+      const appleAnnotations = shownItems.map((item) => {
         if (item.type === 'cluster') {
           return {
             id: item.id,
@@ -487,9 +606,9 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         };
       });
 
-      for (const p of places ?? []) {
+      for (const p of placePins) {
         appleAnnotations.push({
-          id: `place:${p.id}`,
+          id: p.id,
           coordinates: { latitude: p.lat, longitude: p.lng },
           text: p.label,
           backgroundColor: p.color,
@@ -540,7 +659,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
           ? 'SATELLITE'
           : 'NORMAL';
 
-    const googleMarkers = clusterItems.map((item) => {
+    const googleMarkers = shownItems.map((item) => {
       if (item.type === 'cluster') {
         const k: PinKind = item.hasSaved ? 'saved' : item.hasOurs ? 'ours' : 'global';
         return {
@@ -567,9 +686,9 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       };
     });
 
-    for (const p of places ?? []) {
+    for (const p of placePins) {
       googleMarkers.push({
-        id: `place:${p.id}`,
+        id: p.id,
         coordinates: { latitude: p.lat, longitude: p.lng },
         title: `${p.label}. ${p.name}`,
         snippet: p.about ?? '',

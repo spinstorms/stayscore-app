@@ -498,3 +498,4 @@ VIP perks list tidy-up (Maldives)
 2026-12-12 Road trip map opens framed on the whole route (it showed half of Europe), with room for every logo plate; plates that would overlap make way: a night or Finish keeps its hotel's % on its pill, other hotels show as a small % pill.
 2026-12-12 iPad Home: the trip globe fits every stop's logo plate into the open map left of the flight and check-in panel.
 Home on iPad in portrait: the globe now spans the full width with the flight and check-in side by side underneath, so every stop's plate shows; flight labels on the trip map keep clear of Fly My Trip and Full Map (QA 12 Dec)
+2026-12-12 Map: pins and % pills kept clear of the see-through top bar, the bottom sheet and the Around pill; Around place pins grouped so none pile up, camera zoom corrected for MapKit's safe area (agent 138)

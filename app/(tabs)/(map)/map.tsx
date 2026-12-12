@@ -149,10 +149,24 @@ export function WorldMapScreen() {
     setAroundPlaces(pts);
     // the hotel in the middle of the part of the map you can see, with the nearest places around it (a box mirrored
     // about the hotel, so its logo pin never ends up at an edge, under the Dynamic Island or a panel)
-    const near = pts.slice(0, 8);
+    // Phones: the Around sheet leaves only a ~180 pt strip of map, and a box mirrored round eight places fitted at a
+    // city-wide zoom where every place pin piled onto the hotel (QA 12 Dec). There the box is just the hotel and the
+    // nearest three places (the ones you see in the sheet), so they stand apart.
+    const strip = !aroundSideRef.current;
+    const near = pts.slice(0, strip ? 3 : 8);
     const dLat = Math.max(0.004, ...near.map((p) => Math.abs(p.lat - stay.lat))) * 1.15;
     const dLng = Math.max(0.004, ...near.map((p) => Math.abs(p.lng - stay.lng))) * 1.15;
-    const box = { minLat: stay.lat - dLat, maxLat: stay.lat + dLat, minLng: stay.lng - dLng, maxLng: stay.lng + dLng };
+    const lats = [stay.lat, ...near.map((p) => p.lat)];
+    const lngs = [stay.lng, ...near.map((p) => p.lng)];
+    const pad = (a: number, b: number) => Math.max(0.0015, (b - a) * 0.15);
+    const box = strip
+      ? {
+          minLat: Math.min(...lats) - pad(Math.min(...lats), Math.max(...lats)),
+          maxLat: Math.max(...lats) + pad(Math.min(...lats), Math.max(...lats)),
+          minLng: Math.min(...lngs) - pad(Math.min(...lngs), Math.max(...lngs)),
+          maxLng: Math.max(...lngs) + pad(Math.min(...lngs), Math.max(...lngs)),
+        }
+      : { minLat: stay.lat - dLat, maxLat: stay.lat + dLat, minLng: stay.lng - dLng, maxLng: stay.lng + dLng };
     // exact: Apple's own zoom and safe area, so the hotel sits in the middle of the gap between the panels (QA 12 Dec:
     // it was off to one side, out of sight). The first time, once more a moment later: the map may still be
     // settling, the panels still measuring, or the start-up "near you" fly still landing.
@@ -170,6 +184,9 @@ export function WorldMapScreen() {
   }, []);
 
   const shortLandscape = !isSplitScreen && !isTabletop && winW > winH && winW >= 560;
+  // read inside handleAroundPlaces (made once): the Around panel is a side panel rather than a sheet
+  const aroundSideRef = useRef(false);
+  aroundSideRef.current = isSplitScreen || shortLandscape;
   const DOCK_W = 360;
   // open Duo / iPad / landscape: the stays drawer starts folded while the Around panel is up (QA 12 Dec: both panels
   // open left a sliver of map between them)
@@ -1077,7 +1094,15 @@ export function WorldMapScreen() {
   const coverInsets = {
     top: topOffset + (isSplitScreen ? 0 : 56),
     right: rightInset + (aroundIsOpen && aroundSide ? AROUND_W + 12 : 0),
-    bottom: isSplitScreen || shortLandscape ? Math.max(insets.bottom, 14) + 8 : aroundIsOpen ? Math.max(aroundCoverH, 0) : sheetVisible ? Math.max(sheetCover, 0) : Math.max(insets.bottom, 14) + 60,
+    // phones: the folded "Around [hotel]" pill above the sheet counts too, so pins and fits stay clear of it
+    bottom: isSplitScreen || shortLandscape
+      ? Math.max(insets.bottom, 14) + 8
+      : aroundIsOpen
+        ? Math.max(aroundCoverH, 0)
+        : Math.max(
+            sheetVisible ? Math.max(sheetCover, 0) : Math.max(insets.bottom, 14) + 60,
+            around && aroundPillTop != null ? winH - aroundPillTop : 0
+          ),
     left: isSplitScreen ? (sheetVisible ? leftInset + 344 + 12 : leftInset) : shortLandscape && sheetVisible ? leftInset + DOCK_W + 12 : leftInset,
   };
 
