@@ -256,8 +256,25 @@ export function StayOddsHomeScreen() {
     // a state ('florida') always goes word by word, so its cities count too
     const hasState = words.some((w) => US_STATE_PLACES[w]);
     const byWords = !q || words.length === 0 || (exact.length && !hasState) ? exact : pass('words');
+    // a hotel matched by its name, place or brand comes before one that only mentions the words in its verdict:
+    // "Four Seasons" listed Collegio alla Querce (whose write-up names Four Seasons) above every Four Seasons
+    // (QA 12 Dec 2026, iPhone 17)
+    const coreHit = new Map<string, boolean>();
+    const core = (h: Hotel) => {
+      let v = coreHit.get(h.id);
+      if (v === undefined) {
+        const text = [h.name, h.location, h.country, h.region, h.brand, ...getBrandCategories(h).allBrands].filter(Boolean).join(' ').toLowerCase();
+        v = startsAWord(text, q) || (words.length > 0 && words.every((w) => startsAWord(text, w)));
+        coreHit.set(h.id, v);
+      }
+      return v;
+    };
     return (byWords.length || !q ? byWords : pass(true))
       .sort((a, b) => {
+        if (q) {
+          const ca = core(a), cb = core(b);
+          if (ca !== cb) return ca ? -1 : 1;
+        }
         if (feature === '50best_50' || feature === '50best_100') {
           const ra = getW50BestRank(a) ?? 9999;
           const rb = getW50BestRank(b) ?? 9999;
@@ -584,13 +601,14 @@ export function StayOddsHomeScreen() {
           <View style={{ flex: 1, minWidth: 0, paddingTop: 2 }}>
             <Text
               style={{
-                fontSize: 17.5,
+                // long names a little smaller over up to three lines, not "Resort & S…" (QA 12 Dec 2026)
+                fontSize: h.name.length > 38 ? 16 : 17.5,
                 fontWeight: '800',
                 color: sc.ink,
-                lineHeight: 21,
+                lineHeight: h.name.length > 38 ? 19.5 : 21,
                 letterSpacing: -0.3,
               }}
-              numberOfLines={2}
+              numberOfLines={3}
             >
               {h.name}
             </Text>
