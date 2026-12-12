@@ -195,7 +195,9 @@ export function passJson(stay, opts) {
     key, label, value, dateStyle: 'PKDateStyleMedium', timeStyle: 'PKDateStyleNone', ignoresTimeZone: true, ...(align ? { textAlignment: align } : {}),
   });
   // the nights are in the row under the photo, so without a StayOdds score the header carries nothing twice
-  const header = stay.stayOdds != null ? [{ key: 'odds', label: 'STAYODDS', value: `${stay.stayOdds}%`, textAlignment: 'PKTextAlignmentRight' }] : [];
+  // with the status next to it the label is just ODDS, so both labels fit beside a wide logo (QA: "STAYO…" "BONV…")
+  const twoInHeader = stay.stayOdds != null && !!(stay.programme && stay.loyaltyTierShort);
+  const header = stay.stayOdds != null ? [{ key: 'odds', label: twoInHeader ? 'ODDS' : 'STAYODDS', value: `${stay.stayOdds}%`, textAlignment: 'PKTextAlignmentRight' }] : [];
   // the traveller's status in the hotel's programme, next to the score (e.g. BONVOY Titanium)
   if (stay.programme && stay.loyaltyTierShort) {
     header.unshift({ key: 'status', label: stay.programmeShort || stay.programme.toUpperCase(), value: stay.loyaltyTierShort, textAlignment: 'PKTextAlignmentRight' });
@@ -604,7 +606,7 @@ export function createPassKit(deps) {
     return out;
   }
 
-  function logoFiles(logoBytes, ink) {
+  function logoFiles(logoBytes, ink, maxW = LOGO.w) {
     if (!logoBytes) return null;
     const logo = img.decodeImage(logoBytes);
     if (!logo) return null;
@@ -613,7 +615,7 @@ export function createPassKit(deps) {
     const out = {};
     for (const [s, name] of [[1, 'logo.png'], [2, 'logo@2x.png'], [3, 'logo@3x.png']]) {
       // wide wordmarks use the width, tall marks are kept to the logo height
-      out[name] = img.encodePNG(img.fitLogo(mask, LOGO.w * s, LOGO.h * s, ink));
+      out[name] = img.encodePNG(img.fitLogo(mask, maxW * s, LOGO.h * s, ink));
     }
     return out;
   }
@@ -623,7 +625,8 @@ export function createPassKit(deps) {
     const look = THEMES[theme];
     const strip = stripFiles(photoBytes, look.wash);
     // the hotel's logo in the pass's ink: near-black on peach, white on the dark and coral looks
-    const hotelLogo = logoFiles(logoBytes, look.ink);
+    // two header fields (score + status) need room: a wide wordmark like EDITION is kept narrower
+    const hotelLogo = logoFiles(logoBytes, look.ink, stay.stayOdds != null && stay.programme && stay.loyaltyTierShort ? 105 : LOGO.w);
     const files = {};
     files['icon.png'] = b64ToU8(ASSETS['icon.png']);
     files['icon@2x.png'] = b64ToU8(ASSETS['icon@2x.png']);

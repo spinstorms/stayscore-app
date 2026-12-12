@@ -222,7 +222,7 @@ await run('dark-photo', { ...base, theme: 'dark' }, { photoBytes, logoBytes });
 // the traveller's status in the hotel's programme, and the points estimate
 {
   const pass = await run('status-and-points', { ...base, programme: 'Marriott Bonvoy', programmeShort: 'BONVOY', programmeSite: 'https://www.marriott.com/', loyaltyTier: 'Titanium Elite', loyaltyTierShort: 'Titanium', loyaltyNumber: '123456789', pointsEstimate: 23400, pointsName: 'Bonvoy points' }, { photoBytes, logoBytes });
-  check(pass.eventTicket.headerFields[0]?.value === 'Titanium' && pass.eventTicket.headerFields.length === 2, 'status in the header next to the score');
+  check(pass.eventTicket.headerFields[0]?.value === 'Titanium' && pass.eventTicket.headerFields.length === 2 && pass.eventTicket.headerFields[1]?.label === 'ODDS', 'status in the header next to the score');
   const keys = pass.eventTicket.backFields.map((f) => f.key);
   check(['loyalty', 'points', 'pointsPrice'].every((k) => keys.includes(k)), 'status, points estimate and points price note on the back');
 }
