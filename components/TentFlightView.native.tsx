@@ -43,6 +43,7 @@ import { terminalPoint } from '../lib/airportTerminals';
 import { appleCameraForView, cameraForView } from './map/types';
 import { useMapSafeArea } from './map/useMapSafeArea';
 import { useClearMapInset } from './map/useClearMapInset';
+import { setHeldMapInset } from '../lib/widgetSync';
 
 /**
  * Tent mode flight tracker (Oliver 11 Dec, "like Flighty"): stand the iPhone Duo / a foldable up half-folded on the
@@ -1205,6 +1206,12 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
   const tripKey = tripCollections.map((t) => t.id + t.hotelIds.join(',')).join('|');
   // only while the board is actually showing (it stays mounted, empty, when you're not near a trip hotel)
   useClearMapInset(Boolean(data));
+  // Apple's Maps logo and Legal must stay visible: keep them just above the black band (final test 12 Dec, iPhone:
+  // hidden under the panel). Declared after the hold above, so it runs once the inset is held.
+  const legalInset = bandH ? Math.round(bandH) : 0;
+  useEffect(() => {
+    if (data && legalInset) setHeldMapInset(legalInset);
+  }, [data, legalInset]);
   const { ref: frameRef, onLayout: measureFrame, safe } = useMapSafeArea();
   useEffect(() => {
     let on = true;
@@ -1282,7 +1289,8 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
   const aroundBox = { minLat: Math.min(...pts.map((p) => p.lat)), maxLat: Math.max(...pts.map((p) => p.lat)), minLng: Math.min(...pts.map((p) => p.lng)), maxLng: Math.max(...pts.map((p) => p.lng)) };
   const aroundCover = { top: insets.top + 60, left: insets.left + (actionsMode === 'labelled' ? ACT_W + 22 : 74), right: insets.right + 20, bottom: Math.min(Hm * 0.6, (bandH || Hm * 0.35) + 10) };
   // Apple's map fits inside its safe area (the Duo's clock column), Google's uses the whole view
-  const cam = IOS ? appleCameraForView(aroundBox, W, Hm, aroundCover, 15.5, safe) : cameraForView(aroundBox, W, Hm, aroundCover, 15.5);
+  const camSafe = safe && legalInset ? { ...safe, bottom: Math.max(safe.bottom, legalInset) } : safe;
+  const cam = IOS ? appleCameraForView(aroundBox, W, Hm, aroundCover, 15.5, camSafe) : cameraForView(aroundBox, W, Hm, aroundCover, 15.5);
   const fromHotelKm = distKm(here, { lat: stay.lat, lng: stay.lng });
   const wide = win.width > win.height;
   // (also when the place name is long: "Around you in Chao P…" on the Duo in tent mode, final QA 12 Dec; the title is
@@ -1318,7 +1326,8 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
               ...list.map((p, i) => ({ id: `around:${p.id}`, coordinates: { latitude: p.lat, longitude: p.lng }, text: String(i + 1), backgroundColor: CORAL, textColor: '#FFFFFF' })),
               ...(logo ? [{ id: `logo:${stay.id}`, coordinates: { latitude: stay.lat, longitude: stay.lng }, text: '', icon: logo.ref, anchor: logo.anchor }] : []),
             ] as never}
-            properties={appleProps(sat)}
+            // not read by the map: a new value redraws it so it picks up the Legal inset above the bottom panel
+            properties={{ ...(appleProps(sat) as object), stayoddsLegalInset: legalInset } as never}
             uiSettings={{ compassEnabled: false, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false } as never}
             {...({ onAnnotationClick: (a: { id?: string }) => { const p = list.find((x) => `around:${x.id}` === a?.id); if (p) directionsToPlace(p); } } as object)}
           />

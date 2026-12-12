@@ -1512,6 +1512,11 @@ export function setMapBottomInset(points: number): void {
  */
 let insetHolds = 0;
 let insetAfterHolds = 0;
+/** while a full-frame map holds the inset (holdMapInsetClear), it may still keep Apple's Legal mark clear of its own
+ * bottom panel (final test 12 Dec, iPhone: Maps logo and Legal under the Around board's panel) */
+export function setHeldMapInset(points: number): void {
+  if (insetHolds > 0) applyMapInset(points);
+}
 export function holdMapInsetClear(): () => void {
   if (insetHolds === 0) insetAfterHolds = Math.max(0, lastMapInset);
   insetHolds += 1;
