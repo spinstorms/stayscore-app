@@ -619,7 +619,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       // top one alone didn't reach it, Oliver 11 Dec, iPhone 17 Pro Max: clock still black on the globe)
       const chain: Nav[] = [];
       for (let p: Nav | undefined = navigation as unknown as Nav; p; p = p.getParent?.()) chain.push(p);
-      const style = hasTopMap || isDark ? 'light' : 'dark';
+      // the book-posture journal is a cream page in light mode: dark status bar text there (final QA 12 Dec: white on cream)
+      const style = isDark ? 'light' : isBook && !bookOff ? 'dark' : hasTopMap ? 'light' : 'dark';
       const set = (v: string) => {
         for (const n of chain) {
           try {
@@ -631,7 +632,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       };
       set(style);
       return () => set('auto');
-    }, [navigation, hasTopMap, isDark, embedded]),
+    }, [navigation, hasTopMap, isDark, embedded, isBook, bookOff]),
   );
   const [screenFocused, setScreenFocused] = useState(false);
   useFocusEffect(

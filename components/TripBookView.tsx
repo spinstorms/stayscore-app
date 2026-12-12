@@ -266,7 +266,7 @@ export function TripBookView({
       {/* LEFT PAGE: the day's plan */}
       <Animated.View style={[s.page, { left: leftX, top, width: leftW, height: pageH, backgroundColor: paper, borderColor: pageBorder, borderTopRightRadius: 6, borderBottomRightRadius: 6 }, leftStyle]}>
         {/* the photo grows to fill the page, so a quiet day isn't a card and a blank page (Oliver 11 Dec) */}
-        <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 72, gap: 14, flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 56 + 10, gap: 14, flexGrow: 1 }} showsVerticalScrollIndicator={false}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Text style={[s.kicker, { color: ORANGE, flex: 1 }]} numberOfLines={1}>
               {t('Day {0} of {1}', { 0: idx + 1, 1: days.length }).toUpperCase()} · {tripName.toUpperCase()}

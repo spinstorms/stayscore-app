@@ -334,6 +334,27 @@ export function TripRouteMap({
       // the logo plate rises ~76 pt above its point and is ~140 pt wide: room for it on every side, the summary pill below,
       // and the panels laid over the map (iPad Home: the flight and hotel panel covered the trip's pins, QA 12 Dec)
       const cam = cameraForView(bounds, mapSize.w, mapSize.h, { top: 58 + (logoPins ? 70 : 0), bottom: 58, left: logoPins ? 74 : 24, right: (logoPins ? 74 : 24) + (mapSize.w > coverRight + 200 ? coverRight : 0) }, 12);
+      if (IOS && geoStops.length) {
+        // a narrow map (the Duo's journal page) can't shrink the globe enough for a long flight (London to Bangkok needs
+        // ~100 degrees, a 466 pt page shows ~75): the day's hotels stay in view and the route runs in from the edge,
+        // rather than the middle of the flight (final QA 12 Dec: the page showed Europe and never Mu Si)
+        const W = mapSize.w;
+        const H = mapSize.h;
+        const ppd = globeSpan && globeSpan.w === W && globeSpan.h === H ? W / globeSpan.span : 6.2;
+        const visLng = W / ppd;
+        if (bounds.maxLng - bounds.minLng + 160 / ppd > visLng) {
+          const hl = geoStops.map((h) => h.lat as number);
+          const hg = geoStops.map((h) => h.lng as number);
+          const mLng = 90 / ppd;
+          let lng = cam.coordinates.longitude;
+          lng = Math.max(Math.max(...hg) + mLng - visLng / 2, Math.min(Math.min(...hg) - mLng + visLng / 2, lng));
+          const cos = Math.cos((cam.coordinates.latitude * Math.PI) / 180);
+          const visLat = (H * cos) / ppd;
+          let lat = cam.coordinates.latitude;
+          lat = Math.max(Math.max(...hl) + (100 * cos) / ppd - visLat / 2, Math.min(Math.min(...hl) - (80 * cos) / ppd + visLat / 2, lat));
+          return { coordinates: { latitude: Math.max(-70, Math.min(70, lat)), longitude: ((lng + 540) % 360) - 180 }, zoom: appleZoomFor(cam.zoom, W, H, lat) };
+        }
+      }
       return IOS ? { ...cam, zoom: appleZoomFor(cam.zoom, mapSize.w, mapSize.h, cam.coordinates.latitude) } : cam;
     }
     // a tile map with logo plates and nothing laid over its top or bottom, maybe a panel on its right (iPad Home: the
