@@ -17,6 +17,7 @@ export default function HotelDetailRoute() {
   // circle with a white icon instead, and a light native Back
   const { isDark } = useThemeColors();
   const barTint = isDark ? '#F5EFE6' : undefined;
+  const canGoBack = router.canGoBack();
   const btnDark = isDark ? ({ variant: 'prominent', tintColor: '#3A302A' } as const) : null;
   // a stayodds.com link may carry the page's slug, which can differ from the id after a rename: match by id, then by
   // the name as a slug, then by the slug's start
@@ -38,11 +39,20 @@ export default function HotelDetailRoute() {
 
   return (
     <View style={styles.screen}>
-      <Stack.Screen options={{ title: hotel.name, ...(barTint ? { headerTintColor: barTint } : null) }} />
-      {IOS && !router.canGoBack() ? (
-        // Opened straight onto this page (widget, Live Activity, link): no native Back, so add one that goes Home.
+      {/* At night the native Back (pushed from Explore or Home) was a pale grey "< Back" pill with dark text
+          (QA 12 Dec 2026): in dark mode every route gets the same dark circle, so the native one is hidden */}
+      <Stack.Screen
+        options={{ title: hotel.name, ...(barTint ? { headerTintColor: barTint } : null), ...(IOS && isDark ? { headerBackVisible: false } : null) }}
+      />
+      {IOS && (isDark || !canGoBack) ? (
+        // Opened straight onto this page (widget, Live Activity, link) there is no native Back: this one goes Home.
         <Stack.Toolbar placement="left">
-          <Stack.Toolbar.Button icon="chevron.backward" {...btnDark} accessibilityLabel={t('Back')} onPress={() => router.replace('/')} />
+          <Stack.Toolbar.Button
+            icon="chevron.backward"
+            {...btnDark}
+            accessibilityLabel={t('Back')}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+          />
         </Stack.Toolbar>
       ) : null}
       {IOS ? (

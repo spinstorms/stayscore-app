@@ -1436,7 +1436,8 @@ export function HotelDetailContent({
                     setCompareA(hotel.id);
                     setCompareB(rivals[0].id);
                     setCompareC(rivals[1]?.id ?? null);
-                    router.push('/compare');
+                    // name the three in the link too, so the Compare tab can't fall back to an older link's hotels
+                    router.push({ pathname: '/compare', params: { a: hotel.id, b: rivals[0].id, c: rivals[1]?.id ?? '' } });
                   }}
                 >
                   <Ionicons name="layers-outline" size={16} color={Colors.accent} />

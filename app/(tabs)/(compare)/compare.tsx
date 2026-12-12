@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { Image } from '../../../components/SafeImage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { buildCompareInsights, type CompareInsight } from '../../../lib/compareInsights';
 import { loadGuestRanks } from '../../../lib/ranks';
 import { ActivityIndicator, FlatList, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, View } from 'react-native';
@@ -126,12 +126,18 @@ function CompareScreen() {
   const [showShareModal, setShowShareModal] = useState(false);
   const [showMatchups, setShowMatchups] = useState(false);
 
-  // Support shareable deep-links (?a=slug1&b=slug2&c=slug3)
+  // Support shareable deep-links (?a=slug1&b=slug2&c=slug3). Each link is applied once: the tab keeps its old
+  // params, and re-applying them whenever the hotel list refreshed (live prices) put a stale hotel back over the
+  // slots another screen had just set (Capella's "top 2 rivals" opened with Four Seasons, QA 12 Dec 2026)
+  const appliedParams = useRef('');
   useEffect(() => {
     if (!hotels.length) return;
     const paramA = typeof params.a === 'string' ? params.a.trim() : '';
     const paramB = typeof params.b === 'string' ? params.b.trim() : '';
     const paramC = typeof params.c === 'string' ? params.c.trim() : '';
+    const key = `${paramA}|${paramB}|${paramC}`;
+    if (key === appliedParams.current) return;
+    appliedParams.current = key;
     if (paramA && hotels.some((h) => h.id === paramA) && paramA !== compareA) {
       setCompareA(paramA);
     }

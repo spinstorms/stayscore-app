@@ -324,7 +324,9 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
               <Ionicons name="navigate" size={18} color="#FFFFFF" />
               <Text style={styles.startText}>{t('Start in Maps')}</Text>
             </Pressable>
-            <Text style={[styles.footNote, { color: colors.inkMuted }]} numberOfLines={2}>
+            {/* no line cap: on a 6.3-inch iPhone it needs three lines and was cut at two (QA 12 Dec 2026); the footer
+                measures itself, so the list above keeps clear of the taller note */}
+            <Text style={[styles.footNote, { color: colors.inkMuted }]}>
               {Platform.OS === 'ios' ? t('Opens Apple Maps for spoken turn-by-turn and CarPlay') : t('Opens Google Maps for spoken turn-by-turn and Android Auto')}
             </Text>
           </View>
