@@ -66,14 +66,18 @@ export function BarRow({ c, label, pct, value, note, faded, last, labelW = 112, 
 export function LinkRow({ c, icon, iconColor, label, right, onPress, external, last, body }: {
   c: SectionColors; icon: keyof typeof Ionicons.glyphMap; iconColor?: string; label: string; right?: string; onPress?: () => void; external?: boolean; last?: boolean; body?: string;
 }) {
+  // a long score ("81/100 (Breakfast 3/10)") beside the name squeezed the review into a three-word column on an
+  // iPhone (QA 12 Dec 2026): a short one stays on the right, a long one goes on its own line under the name
+  const rightBelow = Boolean(right && right.length > 9);
   return (
-    <RowShell c={c} last={last} onPress={onPress} label={label} top={Boolean(body)}>
-      <Ionicons name={icon} size={20} color={iconColor || c.ink} style={{ width: 24, marginTop: body ? 1 : 0 }} />
+    <RowShell c={c} last={last} onPress={onPress} label={label} top={Boolean(body) || rightBelow}>
+      <Ionicons name={icon} size={20} color={iconColor || c.ink} style={{ width: 24, marginTop: body || rightBelow ? 1 : 0 }} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={[st.rowTxt, { color: c.ink }]}>{label}</Text>
+        {rightBelow ? <Text style={[st.right, { color: c.muted, textAlign: 'left', marginTop: 2 }]}>{right}</Text> : null}
         {body ? <Text style={[st.body, { color: c.sub }]}>{body}</Text> : null}
       </View>
-      {right ? <Text style={[st.right, { color: c.muted }]} numberOfLines={2}>{right}</Text> : null}
+      {right && !rightBelow ? <Text style={[st.right, { color: c.muted }]} numberOfLines={2}>{right}</Text> : null}
       {onPress ? <Ionicons name={external ? 'open-outline' : 'chevron-forward'} size={17} color={c.muted} /> : null}
     </RowShell>
   );
@@ -230,7 +234,8 @@ export function GuestRatings({ c, sites, guest100, total, t, fmt, onOpen }: {
                   {Number(s.rating).toFixed(1)}
                   <Text style={{ fontSize: 13 * k, fontWeight: '600', color: c.muted }}>{`/${out}`}</Text>
                 </Text>
-                <Text style={{ fontSize: 13 * k, fontWeight: '600', color: s.faded ? c.muted : c.ink }} numberOfLines={1}>{s.name}</Text>
+                {/* two lines: "Verified booking guests" was cut to "Verified bookin…" in a half-width iPhone tile (QA 12 Dec 2026) */}
+                <Text style={{ fontSize: 13 * k, fontWeight: '600', color: s.faded ? c.muted : c.ink }} numberOfLines={2}>{s.name}</Text>
                 {note ? <Text style={{ fontSize: 12 * k, color: c.muted }} numberOfLines={1}>{note}</Text> : null}
               </View>
             </>

@@ -1423,7 +1423,9 @@ export function HotelDetailContent({
                   </Pressable>
                 );
               })}
-              {rivals.length >= 2 ? (
+              {/* Compare has three slots: this hotel and its top two rivals. The button said "Compare All 3" while a
+                  third rival was listed above and left out (QA 12 Dec 2026), so it now says what it opens */}
+              {rivals.length >= 1 ? (
                 <Pressable accessibilityRole="button"
                   style={[
                     styles.sourceRow,
@@ -1432,13 +1434,15 @@ export function HotelDetailContent({
                   onPress={() => {
                     setCompareA(hotel.id);
                     setCompareB(rivals[0].id);
-                    setCompareC(rivals[1].id);
+                    setCompareC(rivals[1]?.id ?? null);
                     router.push('/compare');
                   }}
                 >
                   <Ionicons name="layers-outline" size={16} color={Colors.accent} />
-                  <Text style={[styles.sourceTitle, { color: Colors.accent }]}>
-                    Compare All 3 Side-by-Side →
+                  <Text style={[styles.sourceTitle, { color: Colors.accent, flexShrink: 1 }]} numberOfLines={1}>
+                    {rivals.length >= 2
+                      ? `${t('Compare with the top 2 rivals')} →`
+                      : `${t('Compare with {name}', { name: rivals[0].name })} →`}
                   </Text>
                 </Pressable>
               ) : null}
