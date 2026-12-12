@@ -1494,7 +1494,8 @@ export function HotelDetailContent({
       style={[
         styles.stickyBar,
         {
-          backgroundColor: isDark ? 'rgba(26, 22, 19, 0.96)' : 'rgba(255, 255, 255, 0.97)',
+          // solid: at 96% the page's text showed through at night (QA 12 Dec 2026, folded Duo)
+          backgroundColor: isDark ? '#1A1613' : '#FFFFFF',
           borderTopColor: sc.border,
           paddingLeft: 16 + railL,
           paddingRight: 16 + railR,
@@ -1505,12 +1506,13 @@ export function HotelDetailContent({
         <Text style={[styles.stickyPriceLabel, { color: sc.muted }]}>
           {hotel.priceRange ? t('Typical nightly rate') : t('Live partner rates')}
         </Text>
-        <Text style={[styles.stickyPriceVal, { color: sc.ink }]} numberOfLines={1}>
+        {/* a long range on a narrow screen ("From £400–£700/night") shrinks a little, then wraps, rather than cut */}
+        <Text style={[styles.stickyPriceVal, { color: sc.ink }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8}>
           {hotel.priceRange ? `From ${hotel.priceRange}` : t('Pick your dates')}
         </Text>
       </View>
       <Pressable
-        style={[styles.stickyCtaBtn, { backgroundColor: sc.orange }]}
+        style={[styles.stickyCtaBtn, { backgroundColor: sc.orange, flexShrink: 0 }]}
         onPress={openPricesTab}
         accessibilityRole="button"
       >

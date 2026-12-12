@@ -17,7 +17,9 @@ export default function HotelDetailRoute() {
   // circle with a white icon instead, and a light native Back
   const { isDark } = useThemeColors();
   const barTint = isDark ? '#F5EFE6' : undefined;
-  const canGoBack = router.canGoBack();
+  // read once when the page opens: read on every render, a rotation on iPad could flip it for a moment, mount our
+  // own left button and take it away again, and the native Back didn't come back (QA 12 Dec 2026, iPad 13)
+  const [canGoBack] = React.useState(() => router.canGoBack());
   const btnDark = isDark ? ({ variant: 'prominent', tintColor: '#3A302A' } as const) : null;
   // a stayodds.com link may carry the page's slug, which can differ from the id after a rename: match by id, then by
   // the name as a slug, then by the slug's start
