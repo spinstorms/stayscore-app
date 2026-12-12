@@ -122,10 +122,12 @@ function RankScale({ title, r, onPress }: { title: string; r: RankEntry; onPress
         <View style={[styles.rankDot, { left: `${pos}%` }]} />
       </View>
       <View style={styles.rankFoot}>
-        <Text style={styles.rankFootText} numberOfLines={1}>
+        {/* two lines for a long name, and "Lowest" kept whole (it was "Namia River Retreat - Wellness Inclusive Resor…" over
+            "Lowest:" / "87"; QA 12 Dec 2026, iPhone 17) */}
+        <Text style={[styles.rankFootText, { flex: 1 }]} numberOfLines={2}>
           Top: {r.top} ({r.topScore})
         </Text>
-        <Text style={styles.rankFootText}>Lowest: {r.low}</Text>
+        <Text style={[styles.rankFootText, { flexShrink: 0 }]}>Lowest: {r.low}</Text>
       </View>
     </Pressable>
   );
@@ -1225,7 +1227,7 @@ export function HotelDetailContent({
           <RankScale title={`In ${ranks.area.group}:`} r={ranks.area} onPress={() => openRankList('area')} />
           {ranks.price ? (
             <RankScale
-              title={`At a similar price (${ranks.price.group} a night${ranks.price.where ? ` in ${ranks.price.where}` : ', worldwide'}):`}
+              title={`At a similar price (${ranks.price.group.replace(/\s*[–—]\s*/g, ' to ')} a night${ranks.price.where ? ` in ${ranks.price.where}` : ', worldwide'}):`}
               r={ranks.price}
               onPress={() => openRankList('price')}
             />
@@ -1423,7 +1425,7 @@ export function HotelDetailContent({
                   >
                     <Ionicons name="git-compare-outline" size={18} color={Colors.accent} />
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.sourceTitle} numberOfLines={1}>
+                      <Text style={styles.sourceTitle} numberOfLines={2}>
                         vs {rv.name}
                       </Text>
                       <Text style={styles.sourceBody} numberOfLines={1}>

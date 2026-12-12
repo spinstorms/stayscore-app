@@ -75,7 +75,7 @@ export function LinkRow({ c, icon, iconColor, label, right, onPress, external, l
       <Ionicons name={icon} size={20} color={iconColor || c.ink} style={{ width: 24, marginTop: body || rightBelow ? 1 : 0 }} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={[st.rowTxt, { color: c.ink }]}>{label}</Text>
-        {rightBelow ? <Text style={[st.right, { color: c.muted, textAlign: 'left', marginTop: 2 }]}>{right}</Text> : null}
+        {rightBelow ? <Text style={[st.right, { color: c.muted, textAlign: 'left', marginTop: 2, maxWidth: undefined }]}>{right}</Text> : null}
         {body ? <Text style={[st.body, { color: c.sub }]}>{body}</Text> : null}
       </View>
       {right && !rightBelow ? <Text style={[st.right, { color: c.muted }]} numberOfLines={2}>{right}</Text> : null}
@@ -218,7 +218,7 @@ export function GuestRatings({ c, sites, guest100, total, t, fmt, onOpen }: {
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
             <Text style={{ fontSize: 12 * k, color: c.muted }}>{`${from}%`}</Text>
-            <Text style={{ fontSize: 12 * k, color: c.muted }}>{`${Math.round(lo)}–${Math.round(hi)}%`}</Text>
+            <Text style={{ fontSize: 12 * k, color: c.muted }}>{t('{0} to {1}', { 0: `${Math.round(lo)}%`, 1: `${Math.round(hi)}%` })}</Text>
             <Text style={{ fontSize: 12 * k, color: c.muted }}>100%</Text>
           </View>
         </View>
@@ -235,8 +235,8 @@ export function GuestRatings({ c, sites, guest100, total, t, fmt, onOpen }: {
                   {Number(s.rating).toFixed(1)}
                   <Text style={{ fontSize: 13 * k, fontWeight: '600', color: c.muted }}>{`/${out}`}</Text>
                 </Text>
-                {/* two lines: "Verified booking guests" was cut to "Verified bookin…" in a half-width iPhone tile (QA 12 Dec 2026) */}
-                <Text style={{ fontSize: 13 * k, fontWeight: '600', color: s.faded ? c.muted : c.ink }} numberOfLines={2}>{s.name}</Text>
+                {/* up to three lines: "Verified booking guests" was cut to "Verified bookin…" in a half-width iPhone tile (QA 12 Dec 2026) */}
+                <Text style={{ fontSize: 13 * k, fontWeight: '600', color: s.faded ? c.muted : c.ink }} numberOfLines={3}>{s.name}</Text>
                 {note ? <Text style={{ fontSize: 12 * k, color: c.muted }} numberOfLines={1}>{note}</Text> : null}
               </View>
             </>
