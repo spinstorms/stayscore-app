@@ -126,6 +126,12 @@
       "./plugins/withSharePlay",
       "expo-observe",
       [
+        "expo-sensors",
+        {
+          "motionPermission": "StayOdds uses your device's motion sensor to tell when an iPhone Duo or foldable is stood up as a tent, so it can open the flight board. Nothing is recorded or shared."
+        }
+      ],
+      [
         "expo-calendar",
         {
           "calendarPermission": "StayOdds looks for flights, transfers and hotel stays in your calendar so it can add them to your trip. Events stay on your device.",

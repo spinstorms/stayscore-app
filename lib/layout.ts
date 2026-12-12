@@ -1,6 +1,7 @@
+import { requireOptionalNativeModule } from 'expo';
 import { useHinge, type Hinge } from 'expo-hinge';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, useWindowDimensions } from 'react-native';
+import { Dimensions, Platform, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export type FoldablePosture = 'tabletop' | 'book' | 'flat' | 'closed' | 'standard';
@@ -9,6 +10,178 @@ export type VerticalBarEdge = 'left' | 'right' | null;
 /** Android foldables whose inner screen is landscape-first (hinge vertical when wider than tall), like the iPhone Duo. */
 const ANDROID_LANDSCAPE_FIRST_FOLD =
   Platform.OS === 'android' && /^pixel fold$/i.test(String((Platform.constants as { Model?: string }).Model ?? '').trim());
+
+// ---------------------------------------------------------------------------------------------------------------
+// Which way the hinge runs, from gravity (Oliver's real iPhone Duo, 12 Dec): stood up as a tent the Duo reports exactly
+// what a book fold reports (partially open, angle under 180, window still landscape, and with rotation lock the window
+// never turns), so the hinge reading and the window size can't tell a tent from a book. Gravity can: the part of gravity
+// that lies ALONG the hinge axis doesn't depend on the fold angle or on which half holds the sensor.
+//   held like a book (hinge upright)        -> gravity mostly along the hinge  -> 'book' (trip journal)
+//   tent / tabletop / laptop (hinge level)  -> gravity mostly across the hinge -> 'tabletop' (boards)
+// iPhone Duo: Core Motion axes are fixed to the hardware in the closed phone's portrait frame (cover screen 1398x2034,
+// nativeOrientation 0; the inner panel is mounted at 270, so open it is landscape with the hinge upright, along device y).
+// So the hinge is the device y axis, whatever the interface orientation or rotation lock.
+// Android: sensor axes follow the default display's natural orientation and expo-sensors gives the display rotation, so the
+// reading is turned into screen axes and the hinge taken from the window shape (landscape-first folds like the first Pixel
+// Fold: hinge upright when wider than tall; portrait-first Galaxy Z Fold / Pixel 9-10 Pro Fold: upright when taller).
+// ---------------------------------------------------------------------------------------------------------------
+
+/** 'none': this build has no motion module (before 1.3.9); 'unavailable': no motion sensor (simulator); 'pending': waiting. */
+export type GravityState =
+  | { kind: 'none' | 'unavailable' | 'pending' }
+  | { kind: 'reading'; x: number; y: number; z: number; orientation: number };
+
+type DeviceMotionLike = {
+  isAvailableAsync(): Promise<boolean>;
+  setUpdateInterval(ms: number): void;
+  addListener(cb: (m: { accelerationIncludingGravity?: { x: number; y: number; z: number } | null; orientation?: number }) => void): { remove(): void };
+};
+
+let motionModule: DeviceMotionLike | null | undefined;
+function deviceMotion(): DeviceMotionLike | null {
+  if (motionModule !== undefined) return motionModule;
+  motionModule = null;
+  if (Platform.OS === 'web') return null;
+  try {
+    // 1.3.8 and older have no expo-sensors native code, and the same JS reaches them by OTA: only load it when it's there
+    // (expo-sensors' index needs every sensor's native module, so requiring it on an old build would throw).
+    if (!requireOptionalNativeModule('ExponentDeviceMotion')) return null;
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    motionModule = (require('expo-sensors') as { DeviceMotion: DeviceMotionLike }).DeviceMotion;
+  } catch {
+    motionModule = null;
+  }
+  return motionModule;
+}
+
+let gravity: GravityState = { kind: 'pending' };
+/** hinge upright (book) / level (tent, tabletop) from the latest reading, with hysteresis; null = no reading yet */
+let hingeUpright: boolean | null = null;
+const rawListeners = new Set<(g: GravityState) => void>();
+const axisListeners = new Set<() => void>();
+let users = 0;
+let gravitySub: { remove(): void } | null = null;
+let gravityStarting = false;
+let lastRawEmit = 0;
+
+function setGravity(g: GravityState, force = false) {
+  // book above 0.6 g along the hinge, tent/tabletop below 0.4 g, in between keep the last answer
+  const { width, height } = Dimensions.get('window');
+  const along = gravityAlongHinge(g, width > height);
+  const kindChanged = g.kind !== gravity.kind;
+  let next = hingeUpright;
+  if (along == null) next = g.kind === 'reading' ? hingeUpright : null;
+  else if (along > 0.6) next = true;
+  else if (along < 0.4) next = false;
+  gravity = g;
+  if (next !== hingeUpright || kindChanged) {
+    hingeUpright = next;
+    axisListeners.forEach((l) => l());
+  }
+  const now = Date.now();
+  if (!force && now - lastRawEmit < 300) return;
+  lastRawEmit = now;
+  rawListeners.forEach((l) => l(g));
+}
+
+function startGravity() {
+  if (gravitySub || gravityStarting) return;
+  const dm = deviceMotion();
+  if (!dm) {
+    if (gravity.kind !== 'none') setGravity({ kind: 'none' }, true);
+    return;
+  }
+  gravityStarting = true;
+  dm.isAvailableAsync()
+    .then((ok) => {
+      gravityStarting = false;
+      if (!ok) return setGravity({ kind: 'unavailable' }, true);
+      if (!users || gravitySub) return;
+      dm.setUpdateInterval(250);
+      gravitySub = dm.addListener((m) => {
+        const a = m.accelerationIncludingGravity;
+        if (!a || !Number.isFinite(a.x) || !Number.isFinite(a.y) || !Number.isFinite(a.z)) return;
+        setGravity({ kind: 'reading', x: a.x / 9.81, y: a.y / 9.81, z: a.z / 9.81, orientation: m.orientation ?? 0 }, gravity.kind !== 'reading');
+      });
+    })
+    .catch(() => {
+      gravityStarting = false;
+      setGravity({ kind: 'unavailable' }, true);
+    });
+}
+
+function stopGravity() {
+  gravitySub?.remove();
+  gravitySub = null;
+  if (gravity.kind === 'reading') setGravity({ kind: 'pending' }, true);
+}
+
+/** Keeps the motion sensor running while `active` (a hinge that isn't shut); phones without a hinge never start it. */
+function useGravityUser(active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    users += 1;
+    startGravity();
+    return () => {
+      users -= 1;
+      if (!users) stopGravity();
+    };
+  }, [active]);
+}
+
+/** true = hinge upright (book), false = level (tent / tabletop), null = no gravity reading. Re-renders only when it flips. */
+function useHingeUpright(active: boolean): boolean | null {
+  useGravityUser(active);
+  const [, bump] = useState(0);
+  useEffect(() => {
+    const l = () => bump((x) => x + 1);
+    axisListeners.add(l);
+    return () => {
+      axisListeners.delete(l);
+    };
+  }, []);
+  return active ? hingeUpright : null;
+}
+
+/** Live gravity reading in g (about 3 a second), for the tent hint's readout. */
+export function useHingeGravity(active: boolean): GravityState {
+  useGravityUser(active);
+  const [g, setG] = useState<GravityState>(gravity);
+  useEffect(() => {
+    rawListeners.add(setG);
+    setG(gravity);
+    return () => {
+      rawListeners.delete(setG);
+    };
+  }, []);
+  return g;
+}
+
+/** How the hook decided, for the readout and TentFlightView: gravity, the window shape, or nothing to go on yet. */
+export function gravityKind(): GravityState['kind'] {
+  return gravity.kind;
+}
+/**
+ * Share of gravity along the hinge axis, 0 (hinge level: tent / tabletop) to 1 (hinge upright: book), or null with no
+ * reading. `wide` = window wider than tall (Android needs it to place the hinge on screen).
+ */
+export function gravityAlongHinge(g: GravityState, wide: boolean): number | null {
+  if (g.kind !== 'reading') return null;
+  const mag = Math.hypot(g.x, g.y, g.z);
+  if (mag < 0.5) return null; // falling / thrown: no sensible reading
+  let along: number;
+  if (Platform.OS === 'ios') {
+    along = g.y;
+  } else {
+    // device axes -> screen axes (90/-90 swap x and y; signs don't matter for the share)
+    const quarter = Math.abs(g.orientation) === 90;
+    const sx = quarter ? g.y : g.x;
+    const sy = quarter ? g.x : g.y;
+    const upright = ANDROID_LANDSCAPE_FIRST_FOLD ? wide : !wide; // hinge runs down the screen (screen y)
+    along = upright ? sy : sx;
+  }
+  return Math.min(1, Math.abs(along) / mag);
+}
 
 /** 40pt clearance band around the horizontal/vertical fold hinge so controls never sit on the crease. */
 export const FOLD_DIVISION_BAND = 40;
@@ -20,6 +193,10 @@ export const FOLD_DIVISION_BAND = 40;
 export function useFoldablePosture(): {
   hinge: Hinge | null;
   posture: FoldablePosture;
+  /** which way the hinge runs, from gravity: 'upright' (book), 'level' (tent / tabletop), null = no reading */
+  hingeAxis: 'upright' | 'level' | null;
+  /** where gravity stands: 'reading', 'pending', 'none' (build without the motion module), 'unavailable' (simulator) */
+  gravitySource: GravityState['kind'];
   isTabletop: boolean;
   isBook: boolean;
   isUnfolded: boolean;
@@ -36,26 +213,34 @@ export function useFoldablePosture(): {
 
   // Half-open needs a real fold, with a band between "fold" and "flat" so a phone held nearly flat doesn't flick
   // between layouts as the angle wobbles (Oliver 11 Dec: a tiny fold flashed the book journal on and off).
-  // Enter half-open at 150 degrees or less, leave it only above 165.
+  // Enter half-open at 170 degrees or less, leave it only above 176 (was 150/165; a shallow tent never counted, 12 Dec).
   const wasPartial = useRef(false);
   const knownAngle = hinge != null && typeof hinge.angle === 'number' && hinge.angle > 0;
   let partialNow = false;
   if (hinge && hinge.status !== 'closed') {
     // The system's own status wins (a real Duo can report partiallyOpen while the angle reading lags, Oliver 11 Dec:
-    // folding stopped working when only the angle was trusted). The angle band only adds a half-open reading the
-    // status hasn't caught up with yet, with a little hysteresis.
+    // folding stopped working when only the angle was trusted). The angle adds a fold the status doesn't call
+    // partiallyOpen (fullyOpen or unknown on a shallow tent, 12 Dec): anything from 15 to 170 degrees (held until 176, so
+    // a phone opened almost flat doesn't flick between layouts), or folded back past flat (over 190, either way round).
     partialNow =
       hinge.status === 'partiallyOpen' ||
-      (knownAngle && hinge.angle >= 45 && hinge.angle <= (wasPartial.current ? 165 : 150));
+      (knownAngle && ((hinge.angle >= 15 && hinge.angle <= (wasPartial.current ? 176 : 170)) || hinge.angle > 190));
   }
   wasPartial.current = partialNow;
+  // gravity decides tent vs book (see gravityAlongHinge); the sensor only runs while a hinge is open
+  const upright = useHingeUpright(Boolean(hinge && hinge.status !== 'closed'));
+  const hingeAxis = upright == null ? null : upright ? 'upright' : 'level';
 
   let posture: FoldablePosture = 'standard';
   if (hinge) {
     const partial = partialNow;
     if (hinge.status === 'closed' || (knownAngle && hinge.angle < 15)) {
       posture = 'closed';
+    } else if (partial && hingeAxis) {
+      // Gravity knows which way the hinge runs, whatever the window does (rotation lock keeps a tent landscape).
+      posture = hingeAxis === 'upright' ? 'book' : 'tabletop';
     } else if (partial) {
+      // No gravity reading (simulator, a build before 1.3.9): go by the window.
       // On book-style foldables (iPhone Duo, Galaxy Z Fold, Pixel Fold), the hinge runs
       // VERTICALLY in wide landscape/book orientation (width >= height -> book mode) and
       // HORIZONTALLY only when rotated sideways into laptop/clamshell pose (height > width -> tabletop).
@@ -95,6 +280,8 @@ export function useFoldablePosture(): {
   return {
     hinge,
     posture,
+    hingeAxis,
+    gravitySource: gravityKind(),
     isTabletop,
     isBook,
     isUnfolded,

@@ -18,7 +18,7 @@ import { alongRoute, distKm, smoothFlightPath } from '../lib/flightPath';
 import { applyLiveTimes, useLiveFlight } from '../lib/flightStatus';
 import { lightImpact } from '../lib/haptics';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
-import { useFoldablePosture } from '../lib/layout';
+import { gravityAlongHinge, useFoldablePosture, useHingeGravity } from '../lib/layout';
 import { onFlightBoard, onFlightBoardPreview, onTryBoardFeature, setFlightBoardOpen } from '../lib/flightBoard';
 import { computeStayOdds } from '../lib/scoring';
 import { useStayOdds } from '../lib/store';
@@ -434,6 +434,34 @@ function useDemoHotel(): boolean {
   return on;
 }
 
+/** "Stand your phone up as a tent" pill with what the hinge and gravity report, so a tent that isn't recognised can be
+ * read off the screen. Its own component: gravity updates ~3 times a second and only this pill should redraw. */
+function TentHint({ fold, win }: { fold: ReturnType<typeof useFoldablePosture>; win: { width: number; height: number } }) {
+  const hg = fold.hinge;
+  const win0 = win;
+  const grav = useHingeGravity(Boolean(hg && hg.status !== 'closed'));
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 120, alignItems: 'center', zIndex: 60 }}>
+      <View style={{ backgroundColor: 'rgba(12,10,8,0.92)', borderRadius: 999, paddingHorizontal: 20, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Ionicons name="triangle-outline" size={18} color="#FFB066" />
+        <View>
+          <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>Stand your phone up as a tent to open this</Text>
+          {/* what the hinge reports, so a tent that isn't recognised can be read off the screen (Oliver's Duo, 12 Dec) */}
+          <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12, marginTop: 2 }}>
+            {`Hinge ${hg ? `${Math.round(hg.angle)}° ${hg.status}` : 'none'} · ${Math.round(win0.width)}×${Math.round(win0.height)} · ${fold.posture ?? ''}`}
+          </Text>
+          {/* gravity in g (device axes) and the share along the hinge: over 0.6 = book, under 0.4 = tent (12 Dec) */}
+          <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12, marginTop: 1 }}>
+            {grav.kind === 'reading'
+              ? `Gravity x ${grav.x.toFixed(2)} y ${grav.y.toFixed(2)} z ${grav.z.toFixed(2)} · ${grav.orientation}° · along hinge ${(gravityAlongHinge(grav, win0.width > win0.height) ?? 0).toFixed(2)} · ${fold.hingeAxis ?? '?'}`
+              : `Gravity ${grav.kind}`}
+          </Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
 export default function TentFlightView() {
   const fold = useFoldablePosture();
   // tent / tabletop, and any half-open fold or a hinge folded back past flat: iPhone Duo stood up as a tent reported
@@ -444,7 +472,17 @@ export default function TentFlightView() {
   // Oliver 11 Dec (3): folding the open Duo inwards like a book went to the bedside clock and then the city board and
   // never reached the trip journal. Held like a book (screens facing you, hinge folded in) belongs to the journal on the
   // trip page; the boards are for the tent (folded back past flat) and the laptop-style tabletop.
-  const halfOpen = Boolean(hg && hg.status !== 'closed' && (fold.isTabletop || hg.angle > 190));
+  // Oliver 12 Dec (real Duo): a tent reports exactly like a book fold (partially open, under 180, window landscape; with
+  // rotation lock the window never turns), so that rule never opened the boards on his phone. Gravity now tells them
+  // apart in useFoldablePosture (hinge level = tent / tabletop, upright = book). With no gravity reading on a real phone
+  // (a build before 1.3.9, or the first moment) any fold opens the boards again, as on 11 Dec when it worked for him; the
+  // journal is still on the trip page under the board's ✕. The simulator has no motion sensor and keeps the window rule.
+  const noGravity = fold.gravitySource === 'none' || fold.gravitySource === 'pending' || (fold.gravitySource === 'reading' && !fold.hingeAxis);
+  const halfOpen = Boolean(
+    hg &&
+      hg.status !== 'closed' &&
+      (fold.isTabletop || (noGravity && (fold.isBook || hg.angle > 190)))
+  );
   const [forced, setForced] = useState(false);
   useEffect(() => onFlightBoard((o) => setForced(o)), []);
   const win0 = useWindowDimensions();
@@ -514,20 +552,7 @@ export default function TentFlightView() {
     }, 0);
   }
   if (tentHint && !(hinged && halfOpen)) {
-    return (
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 120, alignItems: 'center', zIndex: 60 }}>
-        <View style={{ backgroundColor: 'rgba(12,10,8,0.92)', borderRadius: 999, paddingHorizontal: 20, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Ionicons name="triangle-outline" size={18} color="#FFB066" />
-          <View>
-            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>Stand your phone up as a tent to open this</Text>
-            {/* what the hinge reports, so a tent that isn't recognised can be read off the screen (Oliver's Duo, 12 Dec) */}
-            <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12, marginTop: 2 }}>
-              {`Hinge ${hg ? `${Math.round(hg.angle)}° ${hg.status}` : 'none'} · ${Math.round(win0.width)}×${Math.round(win0.height)} · ${fold.posture ?? ''}`}
-            </Text>
-          </View>
-        </View>
-      </View>
-    );
+    return <TentHint fold={fold} win={win0} />;
   }
   if (aroundTry) {
     return <TentAroundBoard demoHotel startMode={aroundTry} onAside={() => setAroundTry(null)} onHide={() => setAroundTry(null)} />;
