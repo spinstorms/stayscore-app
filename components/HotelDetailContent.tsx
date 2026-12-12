@@ -100,12 +100,13 @@ function ScoreBar({
 }
 
 function RankScale({ title, r, onPress }: { title: string; r: RankEntry; onPress?: () => void }) {
-  const styles = useThemeColors().isDark ? darkStylesFor('hotel', lightStyles) : lightStyles;
+  const dark = useThemeColors().isDark;
+  const styles = dark ? darkStylesFor('hotel', lightStyles) : lightStyles;
   const pos = r.of <= 1 ? 0 : Math.round(((r.rank - 1) / (r.of - 1)) * 100);
   return (
     <Pressable style={{ marginTop: 12 }} onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined}>
       <Text style={styles.rankTitle}>
-        {title} <Text style={{ color: Colors.accent }}>{ordinal(r.rank)} of {r.of}</Text>
+        {title} {/* brighter teal at night: the day teal was hard to read on the dark card (QA 12 Dec 2026) */}<Text style={{ color: dark ? '#2DD4BF' : Colors.accent }}>{ordinal(r.rank)} of {r.of}</Text>
         {onPress ? <Text style={styles.rankMore}>{`  ${t('See all')} ${r.of} ›`}</Text> : null}
       </Text>
       <View style={styles.rankTrack}>
