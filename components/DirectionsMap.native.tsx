@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { t } from '../lib/i18n';
 import { boundsOf, type LatLng } from '../lib/roadTrip';
-import { appleCameraForView, cameraForView } from './map/types';
+import { appleCameraForView, cameraForView, mx, my } from './map/types';
 import { useMapSafeArea } from './map/useMapSafeArea';
 import { useAppleCameraFix } from './map/useAppleCameraFix';
 import { useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
@@ -53,11 +53,21 @@ export default function DirectionsMap({ from, to, line, destId, destBrand, destN
     // the logo plate sits above its point and is about 200 pt wide, so leave room at the top and on both sides for it
     // (Oliver 11 Dec: London's plate ran off the left edge under the close button)
     const cover = { top: 64 + coverTop, right: 100, bottom: 30, left: 100 };
-    const view = cameraForView(box, size.w, size.h, cover, 16);
+    const fitted = cameraForView(box, size.w, size.h, cover, 16);
+    // a short walk (140 yd to Taksin Bridge) zoomed in so far that the blue You pill sat on the hotel's plate (QA 12
+    // Dec): zoom out until the two are at least a plate's width apart on screen
+    let backOff = 0;
+    if (from) {
+      const world = 256 * Math.pow(2, fitted.zoom);
+      const gap = Math.hypot((mx(to.lng) - mx(from.lng)) * world, (my(to.lat) - my(from.lat)) * world);
+      const need = 140;
+      if (gap > 0.5 && gap < need) backOff = Math.min(4, Math.log2(need / gap));
+    }
+    const view = { ...fitted, zoom: fitted.zoom - backOff };
     if (!IOS) return view;
     // Apple Maps reads zoom differently from Google's tiles and fits inside its safe area: its zoom from that, and the
     // centre measured from the view (useAppleCameraFix then moves it to where MapKit really puts the middle)
-    return { ...view, zoom: appleCameraForView(box, size.w, size.h, cover, 16, safe).zoom };
+    return { ...view, zoom: appleCameraForView(box, size.w, size.h, cover, 16, safe).zoom - backOff };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey]);
   // the native map is only made once we know its real size, so its first camera already fits the route

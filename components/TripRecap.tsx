@@ -599,7 +599,9 @@ export function TripRecapModal({ visible, onClose, trip, data }: { visible: bool
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       {/* a page sheet leaves the status bar over the black strip above the sheet: white text there (Oliver 11 Dec) */}
       {visible && Platform.OS === 'ios' ? <StatusBar style="light" /> : null}
-      <View onLayout={(e) => setSheetW(e.nativeEvent.layout.width)} style={{ flex: 1, backgroundColor: isDark ? '#0A0908' : '#F1EAE1', paddingTop: sheetTop || 0 }}>
+      {/* an iPhone/iPad page sheet already starts below the status bar, so the window's top inset only added an empty
+          band above the header (QA 12 Dec, shot 20); Android's full-screen modal still needs it */}
+      <View onLayout={(e) => setSheetW(e.nativeEvent.layout.width)} style={{ flex: 1, backgroundColor: isDark ? '#0A0908' : '#F1EAE1', paddingTop: Platform.OS === 'ios' ? 0 : sheetTop || 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 18 + side.left, paddingRight: 18 + side.right, paddingTop: 16, paddingBottom: 10 }}>
           <View style={{ flex: 1 }}>
             <Text style={{ color: ORANGE, fontSize: 12, fontWeight: '900', letterSpacing: 1.2 }}>{t('TRIP RECAP')}</Text>

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Modal, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openExternalUrl } from '../lib/api';
@@ -53,6 +53,25 @@ export function GuideSheet() {
   }, []);
 
   const close = () => setOpen(false);
+  // the handle says it can be pulled down, so it can (QA 12 Dec: the Guide sheet wouldn't drag down)
+  const dragY = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (open) dragY.setValue(0);
+  }, [open, dragY]);
+  const pan = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_e, g) => g.dy > 8 && Math.abs(g.dy) > Math.abs(g.dx) * 1.4,
+      onPanResponderMove: (_e, g) => dragY.setValue(Math.max(0, g.dy)),
+      onPanResponderRelease: (_e, g) => {
+        if (g.dy > 110 || g.vy > 0.9) {
+          Animated.timing(dragY, { toValue: 900, duration: 200, useNativeDriver: true }).start(() => setOpen(false));
+        } else {
+          Animated.spring(dragY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start();
+        }
+      },
+      onPanResponderTerminate: () => Animated.spring(dragY, { toValue: 0, useNativeDriver: true }).start(),
+    })
+  ).current;
   // Opening the browser while this sheet is still sliding away leaves an invisible screen on iPhone
   // (the browser can't show over a closing sheet). So: close first, open the page once it's gone.
   const pendingUrl = useRef<string | null>(null);
@@ -171,7 +190,10 @@ export function GuideSheet() {
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={close} onDismiss={flushPending}>
       <Pressable accessibilityRole="button" style={styles.backdrop} onPress={close} accessibilityLabel={t('Close')} />
-      <View style={[styles.sheet, { backgroundColor: isDark ? dkTone('#1C1916') : '#FFFFFF', paddingBottom: insets.bottom + 16 }]}>
+      <Animated.View
+        {...pan.panHandlers}
+        style={[styles.sheet, { backgroundColor: isDark ? dkTone('#1C1916') : '#FFFFFF', paddingBottom: insets.bottom + 16, transform: [{ translateY: dragY }] }]}
+      >
         <View style={styles.handle} />
         <Text style={[styles.title, { color: colors.inkPrimary }]} accessibilityRole="header">
           {t('Guide')}
@@ -197,7 +219,7 @@ export function GuideSheet() {
           </Pressable>
         ))}
         {note ? <Text style={styles.note}>{note}</Text> : null}
-      </View>
+      </Animated.View>
     </Modal>
   );
 }

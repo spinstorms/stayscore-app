@@ -484,3 +484,4 @@ VIP perks list tidy-up (Maldives)
 2026-12-12 Hotel page: the hero photo is never repeated as the first thumbnail (any size of it, or the gallery photo our card photo was cut from).
 2026-12-12 Explore: after Return the results settle at once, so the first tap on the top result opens that hotel.
 2026-12-12 Countdowns agree: "Flight in 209 days" on the flip strip, "Trip starts in 210 days" on Home's trip card, "Departs in 209 days" on the Home flight card; Score of the day chip no longer sits on the hotel logo.
+2026-12-12 Guide sheet drags down to close; trip recap starts right under its header (no empty band); directions keep the You pill clear of the hotel's plate on short walks.
