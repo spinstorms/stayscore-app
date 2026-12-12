@@ -188,6 +188,8 @@ type Active = { leg: TransportLeg; tripId: string; preview?: boolean; demo?: Dem
 let lastFlightLeg: Active | null = null;
 /** the demo trip's flight, for the preview when there's no real flight yet */
 let demoFlightLeg: Active | null = null;
+/** the next real flight still to come, for the tent's "next trip" board when nothing is under way (12 Dec) */
+let nextFlightLeg: Active | null = null;
 
 function useActiveFlight(homeZone: string): Active | null {
   const [active, setActive] = useState<Active | null>(null);
@@ -199,6 +201,7 @@ function useActiveFlight(homeZone: string): Active | null {
           const meta: Record<string, any> = readTripMeta(raw);
           const now = Date.now();
           let best: (Active & { at: number }) | null = null;
+          let next: (Active & { at: number }) | null = null;
           for (const [tripId, m] of Object.entries(meta || {})) {
             const legs = [m?.arrivalLeg, ...Object.values(m?.legsByPair || {}), m?.departureLeg].filter(Boolean) as TransportLeg[];
             for (const leg of legs) {
@@ -209,11 +212,13 @@ function useActiveFlight(homeZone: string): Active | null {
               if (!dep) continue;
               const arr = lt.arrive?.getTime() ?? dep + 4 * 3600000;
               if (arr < now && now - arr < 7 * 86400000) lastFlightLeg = { leg, tripId };
+              if (dep > now && (!next || dep < next.at)) next = { leg, tripId, at: dep };
               // a little slack either side for delays (the live times move it later)
               if (now < dep - 3 * 3600000 || now > arr + 2 * 3600000) continue;
               if (!best || dep < best.at) best = { leg, tripId, at: dep };
             }
           }
+          nextFlightLeg = next ? { leg: next.leg, tripId: next.tripId } : null;
           // landed and away from the airport: the board moves on to the hotel (Around you near it) (Oliver 11 Dec)
           if (best) {
             const lt = legTimes(best.leg, homeZone);
@@ -562,6 +567,7 @@ export default function TentFlightView() {
     return (
       <TentAroundBoard
         demoHotel={demoHotel}
+        whenEmpty={isTabletop && !forced ? <TentNextTripBoard homeZone={homeZone} onHide={() => { lightImpact(); setHidden(key); }} onAside={() => setHidden(key)} /> : null}
         onPreview={lastFlightLeg ?? demoFlightLeg ? () => { lightImpact(); setPreview(previewOf((lastFlightLeg ?? demoFlightLeg)!)); } : undefined}
         onAside={() => setHidden(key)}
         onHide={() => {
@@ -587,7 +593,75 @@ export default function TentFlightView() {
   );
 }
 
-function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active; homeZone: string; onHide: () => void; onAside: () => void }) {
+/** Tent with no flight under way and not near a trip hotel (coordinator 12 Dec: "a tent should never show nothing"): the
+ *  flight board previewing the next flight (or the demo trip's), with a row to switch to Around the next hotel, its taxi
+ *  card or the bedside clock. ✕ closes it like the other boards. */
+function TentNextTripBoard({ homeZone, onHide, onAside }: { homeZone: string; onHide: () => void; onAside: () => void }) {
+  const { hotels, tripCollections } = useStayOdds();
+  const [mode, setModeRaw] = useState<'flight' | 'around' | 'taxi' | 'bedside'>('flight');
+  // a fresh board on every tap, so tapping Taxi card again after it fell back to the flight board tries again
+  const [nonce, setNonce] = useState(0);
+  const setMode = (m: 'flight' | 'around' | 'taxi' | 'bedside') => {
+    setNonce((n) => n + 1);
+    setModeRaw(m);
+  };
+  const src = nextFlightLeg ?? lastFlightLeg ?? demoFlightLeg;
+  const active = useMemo<Active>(() => {
+    if (src) return previewOf(src);
+    // no trip with a flight at all: the demo trip's flight
+    const today = new Date().toLocaleDateString('en-CA');
+    const leg = { mode: 'flight', carrier: 'TG 917', fromCode: 'LHR', toCode: 'BKK', seat: '11A', terminal: '2', aircraft: '777-300ER', date: today, departTime: '10:00' } as TransportLeg;
+    return previewOf({ tripId: SHOWCASE_ID, leg });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [src?.tripId, src?.leg.carrier, src?.leg.date]);
+  // the next trip's hotel: the next flight's trip, else the first trip with hotels, else the demo hotel
+  const hotel = useMemo(() => {
+    const trip = (src && tripCollections.find((t) => t.id === src.tripId)) || tripCollections.find((t) => t.hotelIds.length);
+    for (const id of [...(trip?.hotelIds ?? []), 'capella-bangkok']) {
+      const h = hotels.find((x) => x.id === id);
+      if (h) return h;
+    }
+    return null;
+  }, [src, tripCollections, hotels]);
+  const board = (
+    <TentFlightBoard
+      active={active}
+      homeZone={homeZone}
+      onHide={onHide}
+      onAside={onAside}
+      switchRow={
+        hotel
+          ? [
+              { k: 'around', icon: 'compass', label: `Around ${hotel.name.replace(/^The\s+/i, '')}`, on: () => setMode('around') },
+              { k: 'taxi', icon: 'car', label: 'Taxi card', on: () => setMode('taxi') },
+              { k: 'bed', icon: 'moon', label: 'Bedside clock', on: () => setMode('bedside') },
+            ]
+          : undefined
+      }
+    />
+  );
+  if (mode === 'flight' || !hotel) return board;
+  // Around / taxi / bedside at the next hotel; its "Flight board" action comes back here, and with no places
+  // there it falls back to the flight board rather than a blank screen
+  return (
+    <TentAroundBoard
+      key={`${mode}${nonce}`}
+      atHotelId={hotel.id}
+      startMode={mode === 'around' ? undefined : mode}
+      onPreview={() => {
+        lightImpact();
+        setMode('flight');
+      }}
+      onAside={onAside}
+      onHide={onHide}
+      whenEmpty={board}
+    />
+  );
+}
+
+type SwitchItem = { k: string; icon: React.ComponentProps<typeof Ionicons>['name']; label: string; on: () => void };
+
+function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow }: { active: Active; homeZone: string; onHide: () => void; onAside: () => void; switchRow?: SwitchItem[] }) {
   const { leg } = active;
   const { hotels, tripCollections } = useStayOdds();
   const insets = useSafeAreaInsets();
@@ -741,7 +815,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
     // the open part of the map: under the flight pill (and the landed pills), right of the control column, above the
     // bottom band and the chip that sits on it
     const cover = {
-      top: insets.top + (stage === 'landed' ? 108 : 62),
+      top: insets.top + (stage === 'landed' || switchRow?.length ? 108 : 62),
       left: insets.left + 74,
       right: insets.right + 20,
       bottom: Math.min(H * 0.62, (stripH || H * (H < 560 ? 0.45 : 0.3)) + chipRoom),
@@ -1051,6 +1125,17 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
             </Pressable>
           ) : null}
         </View>
+        {/* the tent's "next trip" board: switch to Around the next hotel, its taxi card or the bedside clock (12 Dec) */}
+        {switchRow?.length && stage !== 'landed' ? (
+          <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {switchRow.map((it) => (
+              <Pressable key={it.k} onPress={() => { lightImpact(); it.on(); }} accessibilityRole="button" accessibilityLabel={it.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(11,10,9,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+                <Ionicons name={it.icon} size={15} color="#FFFFFF" />
+                <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800', maxWidth: 220 }}>{it.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
         {stage === 'landed' ? (
           <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             {stay ? (
@@ -1233,7 +1318,7 @@ function isLodging(p: { name: string; about?: string | null; detail?: string | n
   return LODGING.test(p.name) || LODGING.test(p.about ?? '') || LODGING.test(p.detail ?? '');
 }
 
-function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: { onHide: () => void; onAside: () => void; onPreview?: () => void; demoHotel?: boolean; startMode?: 'taxi' | 'bedside' }) {
+function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atHotelId, whenEmpty }: { onHide: () => void; onAside: () => void; onPreview?: () => void; demoHotel?: boolean; startMode?: 'taxi' | 'bedside'; atHotelId?: string; whenEmpty?: React.ReactNode }) {
   const { hotels, tripCollections } = useStayOdds();
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
@@ -1243,6 +1328,8 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
   const [ctlH, setCtlH] = useState(0);
   const [sat, toggleSat] = useMapType();
   const [data, setData] = useState<{ here: { lat: number; lng: number }; stay: Hotel; list: AroundPlace[]; food: OsmPlace[]; wx: AroundWeather | null } | null>(null);
+  // looked and found nothing (not near a trip hotel, or no places there): show `whenEmpty` instead of a blank screen
+  const [empty, setEmpty] = useState(false);
   const tripKey = tripCollections.map((t) => t.id + t.hotelIds.join(',')).join('|');
   // only while the board is actually showing (it stays mounted, empty, when you're not near a trip hotel)
   useClearMapInset(Boolean(data));
@@ -1257,9 +1344,16 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
     let on = true;
     (async () => {
       // the demo hotel check-in puts you at Capella Bangkok, so Around you can be tried anywhere (Oliver 11 Dec)
-      const demoStay = demoHotel ? hotels.find((h) => h.id === 'capella-bangkok') : undefined;
+      const pinnedId = atHotelId ?? (demoHotel ? 'capella-bangkok' : undefined);
+      const demoStay = pinnedId ? hotels.find((h) => h.id === pinnedId) : undefined;
       const w = demoStay ? { here: { lat: demoStay.lat, lng: demoStay.lng }, stay: demoStay } : await whereOnTrip(tripCollections, hotels, true);
-      if (!w) return on && setData(null);
+      if (!w) {
+        if (on) {
+          setData(null);
+          setEmpty(true);
+        }
+        return;
+      }
       // Wikipedia landmarks + the weather first, then OpenStreetMap (sights with photos, food and drink) as soon as it
       // answers: the public map server can be slow, and the board mustn't wait for it (Oliver 11 Dec: "more")
       const ourNames = new Set(hotels.map((h) => h.name.toLowerCase()));
@@ -1267,6 +1361,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
       const wiki = wikiAll.filter((p) => !isLodging(p, ourNames));
       if (on) setData(wiki.length ? { here: w.here, stay: w.stay, list: wiki, food: [], wx: wxNow } : null);
       const osm = await osmAround(w.here);
+      if (on && !wiki.length && !osm.length) setEmpty(true);
       if (!on || !osm.length) return;
       const names = new Set(wiki.map((p) => p.name.toLowerCase()));
       const osmSights: AroundPlace[] = osm
@@ -1279,13 +1374,18 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
         .filter((p) => p.kind === 'food' || p.kind === 'cafe' || p.kind === 'drink')
         .sort((a, b) => (a.openNow === b.openNow ? a.km - b.km : a.openNow ? -1 : b.openNow ? 1 : a.km - b.km))
         .slice(0, 10);
-      if (list.length || food.length) setData({ here: w.here, stay: w.stay, list, food, wx: wxNow });
-    })().catch(() => undefined);
+      if (list.length || food.length) {
+        setEmpty(false);
+        setData({ here: w.here, stay: w.stay, list, food, wx: wxNow });
+      } else if (!wiki.length) setEmpty(true);
+    })().catch(() => {
+      if (on) setEmpty(true);
+    });
     return () => {
       on = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tripKey, hotels.length, demoHotel]);
+  }, [tripKey, hotels.length, demoHotel, atHotelId]);
   const pillItems: LogoPinItem[] = useMemo(() => (data ? data.list.map((p, i) => ({ id: `around:${p.id}`, name: '', pill: { text: String(i + 1), bg: CORAL } })) : []), [data]);
   const { icons: pills, factory } = useLogoPinIcons(pillItems, !IOS);
   const logoItems: LogoPinItem[] = useMemo(() => (data?.stay.brand ? [{ id: `tent:${data.stay.id}`, brand: data.stay.brand, name: data.stay.name }] : []), [data]);
@@ -1302,7 +1402,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode }: {
     const id = setInterval(() => setTick(Date.now()), 60_000);
     return () => clearInterval(id);
   }, []);
-  if (!data) return null;
+  if (!data) return empty && whenEmpty ? <>{whenEmpty}</> : null;
   const { here, stay, list, food, wx } = data;
   const logo = logos[`tent:${stay.id}`];
   const hotelZone = airportTimeZone(nearestAirport(stay.lat, stay.lng, 400)?.code) || Intl.DateTimeFormat().resolvedOptions().timeZone;
