@@ -71,10 +71,10 @@ export function StopRow({
             <View style={{ width: ph, height: ph, borderRadius: 12, backgroundColor: c.line }} />
           )}
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={{ color: c.ink, fontSize: compact ? 14.5 : 16, fontWeight: '800', letterSpacing: -0.2 }} numberOfLines={compact ? 1 : 2}>
+            <Text style={{ color: c.ink, fontSize: compact ? 14.5 : 16, fontWeight: '800', letterSpacing: -0.2 }} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
               {hotel.name}
             </Text>
-            <Text style={{ color: c.sub, fontSize: compact ? 12 : 13, fontWeight: '600', marginTop: 1 }} numberOfLines={1}>
+            <Text style={{ color: c.sub, fontSize: compact ? 12 : 13, fontWeight: '600', marginTop: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
               {when}
             </Text>
           </View>

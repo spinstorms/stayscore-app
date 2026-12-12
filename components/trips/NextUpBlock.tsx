@@ -152,7 +152,7 @@ export function NextUpBlock({
         <Text style={kicker} numberOfLines={1}>
           {inAir ? `${t('In the air').toUpperCase()}${f.leg.carrier ? ` · ${f.leg.carrier}` : ''}` : `${t('Next up').toUpperCase()} · ${t('Flight').toUpperCase()}`}
         </Text>
-        <Text style={title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+        <Text style={title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
           {route}
         </Text>
         {inAir ? (
@@ -241,7 +241,7 @@ export function NextUpBlock({
             ? `${t('Today').toUpperCase()} · ${t('Day {n} of {m}', { n: pick.day, m: pick.days }).toUpperCase()}`
             : `${t('Next up').toUpperCase()} · ${t('Check-in').toUpperCase()}`}
         </Text>
-        <Text style={[title, { color: ink }]} numberOfLines={2}>
+        <Text style={[title, { color: ink }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
           {h.name}
         </Text>
         <Text style={[sub, { color: subC }]} numberOfLines={2}>
