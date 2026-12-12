@@ -675,7 +675,9 @@ export function TripRouteMap({
       };
     }, [aimAtTrip])
   );
-  // the trip chip tapped again, or the theme changed (the map redraws its style and can lose the camera)
+  // the trip chip tapped again, the theme changed (the map redraws its style and can lose the camera), or the map
+  // changed size (a Duo or foldable opened or closed: the trip sat at the right edge until the chip was tapped)
+  const sizeKey = `${Math.round(mapSize.w / 40)}x${Math.round(mapSize.h / 40)}`;
   const refitFirst = useRef(true);
   useEffect(() => {
     if (refitFirst.current) {
@@ -688,7 +690,7 @@ export function TripRouteMap({
       clearTimeout(a);
       clearTimeout(b);
     };
-  }, [refitToken, isDark, aimAtTrip]);
+  }, [refitToken, isDark, sizeKey, aimAtTrip]);
 
   const polylineCoords = useMemo(
     () => geoStops.map((h) => ({ latitude: h.lat, longitude: h.lng })),

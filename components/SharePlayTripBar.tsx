@@ -62,14 +62,19 @@ export function SharePlayTripBar({ trip, cream = false, trailing = null }: { tri
     for (const h of hotels) m.set(h.id, h);
     return m;
   }, [hotels]);
+  // on a narrow sheet with a button beside it, the hint gets its own line under the pill
+  const [rowW, setRowW] = useState(0);
 
   if (!sp.supported) return trailing ? <View style={styles.trailingAlone}>{trailing}</View> : null;
   const s = sp.state;
 
   if (!s.active) {
     if (!trip || trip.id === SHOWCASE_TRIP_ID) return trailing ? <View style={styles.trailingAlone}>{trailing}</View> : null;
+    const hint = s.onCall ? t('Share this trip on your FaceTime call') : t('With FaceTime or Messages');
+    const narrow = Boolean(trailing) && rowW > 0 && rowW < 500;
     return (
-      <View style={styles.pillRow}>
+      <View>
+      <View style={styles.pillRow} onLayout={(e) => setRowW(Math.round(e.nativeEvent.layout.width))}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('Plan together with SharePlay')}
@@ -83,11 +88,17 @@ export function SharePlayTripBar({ trip, cream = false, trailing = null }: { tri
           <SharePlayGlyph size={15} color="#FFFFFF" />
           <Text style={styles.pillText}>{t('Plan together')}</Text>
         </Pressable>
-        {/* two lines on a narrow sheet (final test 12 Dec, Duo closed: "With…") */}
-        <Text style={[styles.pillHint, { color: c.sub, flexShrink: 1 }]} numberOfLines={2}>
-          {s.onCall ? t('Share this trip on your FaceTime call') : t('With FaceTime or Messages')}
-        </Text>
+        {/* final test 12 Dec, Duo closed: "With…" squeezed between the pill and Trip recap */}
+        {narrow ? null : (
+          <Text style={[styles.pillHint, { color: c.sub, flexShrink: 1 }]} numberOfLines={2}>
+            {hint}
+          </Text>
+        )}
         {trailing ? <View style={{ marginLeft: 'auto' }}>{trailing}</View> : null}
+      </View>
+      {narrow ? (
+        <Text style={[styles.pillHint, { color: c.sub, marginTop: -4, marginBottom: 8, paddingHorizontal: 4 }]}>{hint}</Text>
+      ) : null}
       </View>
     );
   }
