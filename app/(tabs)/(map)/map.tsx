@@ -46,6 +46,7 @@ import { resolveHotelPhotoSource } from '../../../lib/bundledMedia';
 import { Colors, Fonts, useThemeColors } from '../../../lib/theme';
 import type { Hotel } from '../../../lib/types';
 import { setMapBottomInset } from '../../../lib/widgetSync';
+import { MapKitSafeProbe, mapKitSafeArea } from '../../../components/map/MapKitSafeProbe';
 
 type MapScope = 'all' | 'visited' | 'saved' | AwardListId;
 const AWARD_SCOPES = AWARD_LISTS.map((l) => l.id) as string[];
@@ -139,6 +140,9 @@ export function WorldMapScreen() {
   const [aroundPlaces, setAroundPlaces] = useState<MapPlace[]>([]);
   const aroundListRef = useRef<NearPlace[]>([]);
   const [aroundCoverH, setAroundCoverH] = useState(0);
+  // where the folded "Around [hotel]" pill's top is (phones), and the screen's real safe area (MapKitSafeProbe)
+  const [aroundPillTop, setAroundPillTop] = useState<number | null>(null);
+  const [mkSafe, setMkSafe] = useState<{ top: number; bottom: number } | null>(() => mapKitSafeArea());
   const handleAroundPlaces = useCallback((stay: Hotel, list: NearPlace[]) => {
     aroundListRef.current = list;
     const pts = mapPlacesFor(list);
@@ -1077,6 +1081,27 @@ export function WorldMapScreen() {
     left: isSplitScreen ? (sheetVisible ? leftInset + 344 + 12 : leftInset) : shortLandscape && sheetVisible ? leftInset + DOCK_W + 12 : leftInset,
   };
 
+  // N39: Apple's Maps logo and Legal link (which must stay on show) sit just above the lowest of our own controls on
+  // the left: the stays sheet, the folded "Around [hotel]" pill above it, or the open Around sheet. MapKit adds the
+  // inset to the screen's own safe area, which on iPhone includes the tab bar (QA 12 Dec, shot 22: with the window's
+  // numbers Legal floated ~50 pt above the sheet, out over the map, beside the Around pill).
+  const phoneSheets = !isSplitScreen && !isTabletop;
+  const aroundPillShown = Boolean(around) && !aroundIsOpen && !aroundSide;
+  const legalTop = !phoneSheets
+    ? null
+    : Math.min(
+        aroundIsOpen && !aroundSide && aroundCoverH > 0 ? winH - aroundCoverH : winH,
+        !aroundIsOpen && sheetCover > 0 ? winH - sheetCover : winH,
+        aroundPillShown && aroundPillTop != null ? aroundPillTop : winH
+      );
+  const mkBottom = mkSafe?.bottom ?? insets.bottom;
+  const legalInset = legalTop == null || legalTop >= winH ? null : Math.max(0, Math.round(winH - legalTop - mkBottom + 2));
+  useEffect(() => {
+    if (legalInset == null) return;
+    mapInsetRef.current = legalInset;
+    setMapBottomInset(legalInset);
+  }, [legalInset]);
+
   const mapCanvas = (
     <View style={StyleSheet.absoluteFill}>
       {nativeMapAvailable ? (
@@ -1347,6 +1372,7 @@ export function WorldMapScreen() {
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
+      <MapKitSafeProbe onChange={setMkSafe} />
 
       {mapCanvas}
       {searchAreaPill}
@@ -1371,6 +1397,7 @@ export function WorldMapScreen() {
         ) : (
           <View
             pointerEvents="box-none"
+            onLayout={aroundSide ? undefined : (e) => setAroundPillTop(Math.round(e.nativeEvent.layout.y))}
             style={
               aroundSide
                 ? { position: 'absolute', zIndex: 26, top: topOffset, right: rightInset }
@@ -1657,9 +1684,7 @@ export function WorldMapScreen() {
                   : { bottom: mobileBottomOffset, left: leftInset, right: rightInset },
               ]}
               onLayout={(e) => {
-                // N39: keep Apple's Maps logo + Legal link 10 pt above the sheet (native, next build).
-                mapInsetRef.current = winH - e.nativeEvent.layout.y + 10;
-                setMapBottomInset(mapInsetRef.current);
+                // N39: Apple's Maps logo + Legal link sit just above the sheet (legalInset below)
                 setSheetCover(Math.round(winH - e.nativeEvent.layout.y));
               }}
             >
@@ -1724,8 +1749,6 @@ export function WorldMapScreen() {
           ) : (
             <Pressable accessibilityRole="button"
               onLayout={(e) => {
-                mapInsetRef.current = winH - e.nativeEvent.layout.y + 10;
-                setMapBottomInset(mapInsetRef.current);
                 setSheetCover(Math.round(winH - e.nativeEvent.layout.y));
               }}
               style={[styles.reopenTouchWrap, styles.reopenBottomPos, { bottom: mobileBottomOffset + 4 }]}

@@ -490,3 +490,4 @@ VIP perks list tidy-up (Maldives)
 2026-12-12 Map tab: hotels and their plates land in the open gap between the top bar and the sheet (MapKit centres above our sheet inset; now allowed for).
 2026-12-12 Explore: while new search results are worked out, the old cards fade so they don't look ready to tap.
 2026-12-12 Guide: on iPhone it is Apple's own sheet and drags down to close; from any tab it opens straight away on Home.
+2026-12-12 Map tab: hotel plates never overlap (the picked hotel keeps its plate, neighbours become a % pill or a count bubble), no plates under the top bar, and Apple's Maps / Legal mark sits just above the sheet or the Around pill.

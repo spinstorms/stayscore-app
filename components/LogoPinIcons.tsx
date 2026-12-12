@@ -201,6 +201,37 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
 }
 
 /**
+ * The on-screen size of a hotel's plate (without its shadow room), worked out the way Plate lays it out, so the map
+ * can tell two plates apart before their pictures exist: `w` wide, centred on the hotel, `up` points above it (the
+ * tip is the hotel's point). Used by the Explore map's overlap clustering (lib/mapCluster.ts).
+ */
+const plateBoxCache = new Map<string, { w: number; up: number; down: number }>();
+export function plateBoxFor(item: { id: string; brand?: string | null; name: string; pct?: number | null; selected?: boolean }): { w: number; up: number; down: number } {
+  const k = `${FULL_SIZE ? 1 : 0}|${item.id}|${item.brand || ''}|${item.pct ?? ''}|${item.selected ? 1 : 0}`;
+  const hit = plateBoxCache.get(k);
+  if (hit) return hit;
+  let box: { w: number; up: number; down: number };
+  if (!FULL_SIZE) {
+    box = { w: SQ, up: SQ, down: 0 };
+  } else {
+    const logo = brandLogoSource(item.brand, item.id, false);
+    const dims = logo ? Image.resolveAssetSource(logo) : null;
+    const ratio = dims && dims.height && dims.width ? dims.width / dims.height : 3;
+    const logoW = logo ? Math.min(ratio > 4.5 ? 160 : 120, ratio * 26) : 0;
+    // the name shows only without a logo: 14 pt heavy, up to 150 pt on two lines
+    const nameW = logo ? 0 : Math.min(150, shortName(item.name).length * 7.6);
+    // the % in 20 pt heavy: about 12.5 pt a digit and 17 for the sign
+    const pctW = item.pct != null ? String(item.pct).length * 12.5 + 17 : 0;
+    const parts = [logoW, nameW, pctW].filter((x) => x > 0);
+    const w = 8 + 11 + parts.reduce((a, b) => a + b, 0) + 6 * Math.max(0, parts.length - 1) + (item.selected ? 4 : 0);
+    box = { w: Math.round(w), up: 44 + TIP + (item.selected ? 4 : 0), down: 0 };
+  }
+  if (plateBoxCache.size > 2000) plateBoxCache.clear();
+  plateBoxCache.set(k, box);
+  return box;
+}
+
+/**
  * Pictures for the given pins. Returns the ready icons by id (from a shared cache) and an off-screen element to
  * render anywhere in the tree (it draws the plates still to be captured, a few at a time).
  */

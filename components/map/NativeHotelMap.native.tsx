@@ -5,10 +5,11 @@ import React, { forwardRef, useCallback, useImperativeHandle, useMemo, useRef, u
 import { Platform, StyleSheet, useWindowDimensions } from 'react-native';
 import { lightImpact } from '../../lib/haptics';
 import { useThemeColors } from '../../lib/theme';
-import { useLogoPinIcons, type LogoPinItem } from '../LogoPinIcons';
+import { plateBoxFor, useLogoPinIcons, type LogoPinItem } from '../LogoPinIcons';
 import { clusterHotels, type HotelClusterBubble, type HotelScorePin } from '../../lib/mapCluster';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppleCameraFix } from './useAppleCameraFix';
+import { mapKitSafeArea } from './MapKitSafeProbe';
 import { currentMapBottomInset } from '../../lib/widgetSync';
 import {
   appleCameraForView,
@@ -135,6 +136,8 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       Math.round((startCam.zoom ?? 2) * 2) / 2
     );
     const currentZoomRef = useRef<number>(startCam.zoom ?? 2);
+    // where the map last came to rest (MapKit's own centre), to tell which plates would sit under the top bar
+    const [restCam, setRestCam] = useState<{ lat: number; lng: number; zoom: number } | null>(null);
     // Visible area (padded, snapped to a coarse grid) so we only build pins near the screen.
     // Without this, zooming in turned all ~4,000 hotels into individual native annotations.
     const [viewBox, setViewBox] = useState<MapBounds | null>(() =>
@@ -195,7 +198,8 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     const forMapKit = useCallback(
       (lat: number, lng: number, zoom: number) => {
         if (!IOS) return { lat, lng };
-        const s = safeRef.current;
+        // the screen's own safe area (it has the tab bar), as MapKit sees it (MapKitSafeProbe)
+        const s = { ...safeRef.current, ...(mapKitSafeArea() ?? {}) };
         const dy = (s.top - s.bottom - currentMapBottomInset()) / 2;
         const dx = (s.left - s.right) / 2;
         const world = Math.max(320, Math.min(winW, winH)) * Math.pow(2, zoom);
@@ -281,24 +285,51 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     // screen points per degree for the overlap clustering: Apple's zoom fits a 360 / 2^zoom degree square into the
     // map (so it scales with the map's height), Google's is the 256-point tile zoom
     const degPerPx = IOS ? 360 / (Math.pow(2, quantizedZoom) * Math.max(320, Math.min(winW, winH))) : 360 / (256 * Math.pow(2, quantizedZoom));
+    // each hotel's own plate size (a 7:1 logo makes a 200 pt plate), so no two plates ever overlap; zoomed out the
+    // pins are the small % pills
+    const boxFor = useCallback(
+      (h: (typeof hotels)[number], selected: boolean) =>
+        quantizedZoom < 5
+          ? { w: 50, up: 14, down: 14 }
+          : plateBoxFor({ id: h.id, brand: h.brand, name: h.name, pct: resolveScore(h), selected }),
+      [quantizedZoom, resolveScore]
+    );
     const clusterItems = useMemo(
-      () => clusterHotels(hotels, quantizedZoom, resolvePinKind, resolveScore, selectedId, viewBox, degPerPx),
-      [hotels, quantizedZoom, resolvePinKind, resolveScore, selectedId, viewBox, degPerPx]
+      () => clusterHotels(hotels, quantizedZoom, resolvePinKind, resolveScore, selectedId, viewBox, degPerPx, boxFor),
+      [hotels, quantizedZoom, resolvePinKind, resolveScore, selectedId, viewBox, degPerPx, boxFor]
     );
 
     // Zoomed in, each hotel is a white plate with its brand logo, name and StayOdds % (the same look as the trip
     // maps), drawn by the map itself so it stays put. Zoomed out, or with many hotels on screen, the % pills stay.
-    const singles = clusterItems.filter((i): i is HotelScorePin => i.type === 'hotel');
+    // a hotel squeezed in beside the selected plate stays a small % pill (lib/mapCluster.ts)
+    const singles = clusterItems.filter((i): i is HotelScorePin => i.type === 'hotel' && !i.compact);
+    // QA 12 Dec (Around Capella Bangkok): hotels further north stood their plates under the see-through top bar. A
+    // plate that would reach under the bar stays the small % pill (the selected one too: its card is in the sheet).
+    const underTopBar = useMemo(() => {
+      const barBottom = coverInsets?.top ?? 0;
+      if (!restCam || !(barBottom > 0)) return null;
+      const world = IOS ? Math.max(320, Math.min(winW, winH)) * Math.pow(2, restCam.zoom) : 256 * Math.pow(2, restCam.zoom);
+      // MapKit's centre sits in the middle of its safe area; the view's middle is that much lower or higher
+      const s = { ...safeInsets, ...(mapKitSafeArea() ?? {}) };
+      const dy = IOS ? (s.top - s.bottom - currentMapBottomInset()) / 2 : 0;
+      const midY = my(restCam.lat) - dy / world;
+      return (it: HotelScorePin) => {
+        const y = winH / 2 + (my(it.lat) - midY) * world;
+        const up = plateBoxFor({ id: it.id, brand: it.hotel.brand, name: it.hotel.name, pct: it.scorePct }).up;
+        return y - up < barBottom;
+      };
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [restCam, coverInsets?.top, winW, winH, safeInsets.top, safeInsets.bottom]);
     const plateItems = useMemo<LogoPinItem[]>(() => {
       if (quantizedZoom < 5 || singles.length > 40) return [];
-      return singles.map((it) => {
+      return singles.filter((it) => !underTopBar?.(it)).map((it) => {
         // Apple HIG (Maps): "clearly identify elements that people select": the picked hotel's plate gets the
         // orange outline. Only that one plate is redrawn (the others come from the cache), and the hotel card opens
         // straight away without waiting for it.
         return { id: it.id, brand: it.hotel.brand, name: it.hotel.name, pct: it.scorePct, selected: it.id === selectedId };
       });
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [clusterItems, quantizedZoom, selectedId]);
+    }, [clusterItems, quantizedZoom, selectedId, underTopBar]);
     const { icons: plateIcons, factory: plateFactory } = useLogoPinIcons(plateItems, plateItems.length > 0);
 
     const clusterLookup = useMemo(() => {
@@ -387,6 +418,8 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         const qz = Math.round(z * 2) / 2;
         setQuantizedZoom((prev) => (prev === qz ? prev : qz));
         if (typeof e.coordinates?.latitude === 'number' && typeof e.coordinates?.longitude === 'number') {
+          const rest = { lat: e.coordinates.latitude, lng: e.coordinates.longitude, zoom: z };
+          setRestCam((prev) => (prev && prev.lat === rest.lat && prev.lng === rest.lng && prev.zoom === rest.zoom ? prev : rest));
           updateViewBox(e.coordinates.latitude, e.coordinates.longitude, z, e.latitudeDelta, e.longitudeDelta);
         }
         if (
