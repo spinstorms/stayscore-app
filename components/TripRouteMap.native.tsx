@@ -706,6 +706,8 @@ export function TripRouteMap({
         .map((j) => ({
           id: `flight:${j.id}`,
           coordinates: routePoint(j.from, j.to, 0.5),
+          from: j.from,
+          to: j.to,
           label: `✈ ${j.leg?.carrier || `${j.from.code || ''}→${j.to.code || ''}`}`,
         })),
     [journeys]
@@ -959,6 +961,8 @@ export function TripRouteMap({
   // Oliver 4 Dec (Trips globe, Bali): the flight labels and airport pins piled onto each other and onto the hotel
   // pins. With the live camera, each label is placed only where it doesn't cover a hotel pin or a label already
   // placed (hotel pins first, then airports, planes in the air, flight labels); zoom in and the rest appear.
+  // where each flight label really goes: slid along its own route when the middle is off screen or taken
+  const labelAt = new Map<string, { latitude: number; longitude: number }>();
   const hiddenIds = (() => {
     const out = new Set<string>();
     if (!liveCam || mapSize.w < 10) return out;
@@ -971,6 +975,12 @@ export function TripRouteMap({
     // Fly My Trip and Full Map count as taken too: on iPhone with the sheet at peek the EK 653 label sat under Fly My
     // Trip (QA 12 Dec)
     for (const bt of [btnBoxes.fly, btnBoxes.full]) if (bt) placed.push({ l: bt.x, r: bt.x + bt.w, t: bt.y, b: bt.y + bt.h });
+    // the flight clock laid over the map (not a strip under the pills, which coverTop already has): across a phone,
+    // a card in the top-right corner of a wide map (QA 12 Dec: LHR and TG917 showed through it)
+    if ((fullBleed || fillParent) && !glance && !pickedJourney && upcoming.length && !flipClockStrip && clockBox > 0) {
+      const ct = flipClockTop ?? safe.top + 178;
+      placed.push({ l: mapSize.w < 600 ? -1e5 : mapSize.w - 12 - rightInset - 230, r: 1e5, t: ct, b: ct + clockBox });
+    }
     const pillW = (text: string) => 18 + text.length * 7.6;
     const hits = (bx: Box) => placed.some((q) => bx.l < q.r + 4 && bx.r > q.l - 4 && bx.t < q.b + 3 && bx.b > q.t - 3);
     const pill = (lat: number, lng: number, text: string): Box | null => {
@@ -995,9 +1005,35 @@ export function TripRouteMap({
       if (hits(bx)) out.add(id);
       else placed.push(bx);
     };
-    for (const a of airportPins) tryPlace(`airport:${a.code}`, pill(a.lat, a.lng, glance ? a.code || '' : `✈ ${a.code}`));
+    // airport pills stand on their airport, so one that would run off the edge is left out rather than cut in half
+    const onScreen = (bx: Box | null) => !!bx && bx.l >= 4 && bx.r <= mapSize.w - 4 && bx.t >= 2 && bx.b <= mapSize.h - 2;
+    for (const a of airportPins) {
+      const bx = pill(a.lat, a.lng, glance ? a.code || '' : `✈ ${a.code}`);
+      if (!glance && bx && !onScreen(bx)) out.add(`airport:${a.code}`);
+      else tryPlace(`airport:${a.code}`, bx);
+    }
     for (const pl of livePlanes) tryPlace(pl.id, pill(pl.coordinates.latitude, pl.coordinates.longitude, pl.label));
-    if (!glance) for (const f of flightLabels) tryPlace(f.id, pill(f.coordinates.latitude, f.coordinates.longitude, f.label));
+    // flight labels: fully on screen with a clear gap round the others (QA 12 Dec, iPhone 17: EK 653 ran off the left
+    // edge and butted against TG917). Try the route's middle first, then slide along the route towards the screen;
+    // hidden only when nowhere on the line has room.
+    if (!glance) {
+      const W = mapSize.w;
+      const H = mapSize.h;
+      const gapHits = (bx: Box) => placed.some((q) => bx.l < q.r + 8 && bx.r > q.l - 8 && bx.t < q.b + 6 && bx.b > q.t - 6);
+      for (const f of flightLabels) {
+        let done = false;
+        for (const t of [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82]) {
+          const at = t === 0.5 ? f.coordinates : routePoint(f.from, f.to, t);
+          const bx = pill(at.latitude, at.longitude, f.label);
+          if (!bx || bx.l < 8 || bx.r > W - 8 || bx.t < 4 || bx.b > H - 4 || gapHits(bx)) continue;
+          placed.push(bx);
+          if (t !== 0.5) labelAt.set(f.id, at);
+          done = true;
+          break;
+        }
+        if (!done) out.add(f.id);
+      }
+    }
     return out;
   })();
   // N39: a small map (Home, the trip card) has no sheet over it, so Apple's logo goes back to its own bottom edge
@@ -1097,7 +1133,7 @@ export function TripRouteMap({
             })),
             ...(glance ? [] : flightLabels).filter((p) => !hiddenIds.has(p.id)).map((p) => ({
               id: p.id,
-              coordinates: p.coordinates,
+              coordinates: labelAt.get(p.id) ?? p.coordinates,
               text: p.label,
               backgroundColor: 'rgba(2,132,199,0.92)',
               textColor: '#FFFFFF',
@@ -1210,7 +1246,7 @@ export function TripRouteMap({
             })),
             ...(glance ? [] : flightLabels).filter((p) => !hiddenIds.has(p.id) && pillIcons[`pill:${p.id}`]).map((p) => ({
               id: p.id,
-              coordinates: p.coordinates,
+              coordinates: labelAt.get(p.id) ?? p.coordinates,
               title: p.label,
               icon: pillIcons[`pill:${p.id}`].ref,
               anchor: { x: 0.5, y: 0.5 },
