@@ -981,7 +981,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const googleRef = useRef<React.ComponentRef<typeof GoogleMaps.View>>(null);
   // + and − on the controls nudge the framing closer or further out; a new stage starts from the automatic framing
   const [zoomBias, setZoomBias] = useState(0);
-  useEffect(() => setZoomBias(0), [stage]);
+  // (and so does switching between the airport and the trip map: a + on the terminal kept the trip map too close)
+  useEffect(() => setZoomBias(0), [stage, showAirportMap]);
   const camera = useMemo(() => (baseCamera ? { ...baseCamera, zoom: Math.max(0.5, Math.min(18, baseCamera.zoom + zoomBias)) } : null), [baseCamera, zoomBias]);
   // the first camera the map is made with (set once, when the map's size is first known)
   const firstCam = useRef(camera);
@@ -995,7 +996,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
     move();
     // again once the map has settled: a move sent while MapKit is still loading tiles or changing map type is dropped
     // (the Airport map pill switches the map type, and its zoom to the terminal was lost at 500 ms, Oliver 11 Dec)
-    const ids = [500, 1200, 2200].map((ms) => setTimeout(move, ms));
+    const ids = [500, 1200, 2200, 3600].map((ms) => setTimeout(move, ms));
     return () => ids.forEach(clearTimeout);
   }, [camera?.coordinates.latitude, camera?.coordinates.longitude, camera?.zoom, sat, showAirportMap]);
 

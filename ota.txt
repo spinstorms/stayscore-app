@@ -586,3 +586,4 @@ Trips map: flight labels stay fully on screen (slid along their route, or left o
 2026-12-12 Folded Duo on its side: a world-wide trip keeps every hotel plate beside the panel (the Maldives plate no longer tucks under it), and plates close together share one plate instead of stacking
 2026-12-12 Trips: journey rows in the trip journal and the Next up flight line wrap instead of ending in '…'
 Boards | Journal switch on every folded screen with a one-time fold hint, See an example always in the journal, Around board fixes (places around the hotel, no cut text, pins apart, Maps logo clear), taxi card tight layout, Score of the day no broken words
+Flight board: Keflavík airport map on the terminal, the trip map back at its own framing
