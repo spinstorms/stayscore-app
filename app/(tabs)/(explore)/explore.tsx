@@ -4,7 +4,7 @@ import { countryFilter } from '../../../lib/countrySearch';
 import { pickRoadPhoto, ROAD_PHOTOS } from '../../../lib/roadPhotos';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Image } from '../../../components/SafeImage';
 import { ActivityIndicator, FlatList, Keyboard, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../lib/TText';
@@ -99,6 +99,11 @@ export function StayOddsHomeScreen() {
   const [feature, setFeature] = useState<VerifiedFeature>('all');
   const [selectedMonth, setSelectedMonth] = useState<number>(0);
   const [search, setSearch] = useState(initialQ);
+  // the list, suggestions and map area follow a deferred copy of the text: filtering 4,000+ hotels on every key
+  // made the screen fall behind the typing, the box and the list stopped agreeing, and a tap on the top result opened
+  // the card that had been there before (QA 12 Dec, shot 11). The box itself stays instant.
+  const listSearch = useDeferredValue(search);
+  const searchInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   useEffect(() => {
     if (typeof params.q === 'string' && params.q.trim()) {
       setSearch(params.q.trim());
@@ -205,8 +210,8 @@ export function StayOddsHomeScreen() {
     return new RegExp(`(^|[^\\p{L}\\p{N}])${esc}`, 'u').test(text);
   };
   const filtered = useMemo(() => {
-    // a country in the search shows that country only (Oliver 10 Dec); the rest of the words match as before
-    const cf = countryFilter(search, hotels);
+    // a country in the listSearch shows that country only (Oliver 10 Dec); the rest of the words match as before
+    const cf = countryFilter(listSearch, hotels);
     const q = cf.rest.trim().toLowerCase();
     // Greg (WhataHotel) 10 Dec: "hotels in Orlando", "Orlando Florida" and "Miami Florida" found nothing (the whole
     // phrase had to match). If the phrase doesn't match, every remaining word must start a word, filler words dropped;
@@ -273,7 +278,7 @@ export function StayOddsHomeScreen() {
           (b.verifiedGuest?.licensed?.reviewCount ?? 0) - (a.verifiedGuest?.licensed?.reviewCount ?? 0) ||
           a.name.localeCompare(b.name);
       });
-  }, [scopedHotels, region, feature, selectedMonth, search]);
+  }, [scopedHotels, region, feature, selectedMonth, listSearch]);
 
   // a new search starts at the top of the list (it used to stay wherever you had scrolled to)
   const listRef = useRef<FlatList<Hotel>>(null);
@@ -283,14 +288,14 @@ export function StayOddsHomeScreen() {
     // searching: bring the first (highest-scoring) result to the top of the screen, past the banner and filters
     // (Dec 2026: going to offset 0 left the results starting halfway down)
     // (also once the suggestions have folded away, which moves the results up; not just for tapping into the box)
-    const searchChanged = lastScrolledSearch.current !== search;
-    lastScrolledSearch.current = search;
+    const searchChanged = lastScrolledSearch.current !== listSearch;
+    lastScrolledSearch.current = listSearch;
     const submitted = submittedRef.current;
     submittedRef.current = false;
     // a drag that dismisses the keyboard keeps its place in the list
     if (!searchChanged && !submitted) return;
     const t = setTimeout(() => {
-      if (search.trim() && filtered.length) {
+      if (listSearch.trim() && filtered.length) {
         try {
           // iPhone: the list runs under the see-through navigation bar, so stop below it (the first result's name
           // was hidden under the bar after Return, QA 12 Dec 2026)
@@ -301,18 +306,18 @@ export function StayOddsHomeScreen() {
       } else {
         listRef.current?.scrollToOffset({ offset: 0, animated: false });
       }
-    }, searchFocused ? 120 : 0);
+    }, searchFocused ? 120 : 60);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, searchFocused]);
+  }, [listSearch, searchFocused]);
 
   // predictive search: "sing" offers Singapore (Oliver, 6 Dec 2026)
-  const suggestions = useMemo(() => (searchFocused ? suggestSearches(hotels, search) : []), [hotels, search, searchFocused]);
+  const suggestions = useMemo(() => (searchFocused ? suggestSearches(hotels, listSearch) : []), [hotels, listSearch, searchFocused]);
 
   // "Map of Singapore": the area the current search covers, so the map can open straight on it (Oliver, 6 Dec 2026)
   const androidBarSpace = useAndroidBarSpace();
   const searchArea = useMemo(() => {
-    const q = search.trim();
+    const q = listSearch.trim();
     if (q.length < 2) return null;
     let pts = filtered.filter((h) => Number.isFinite(h.lat) && Number.isFinite(h.lng) && (h.lat !== 0 || h.lng !== 0));
     if (!pts.length) return null;
@@ -327,7 +332,7 @@ export function StayOddsHomeScreen() {
     const lats = pts.map((h) => h.lat);
     const lngs = pts.map((h) => h.lng);
     return { label: q, bounds: [Math.min(...lats), Math.max(...lats), Math.min(...lngs), Math.max(...lngs)].map((x) => x.toFixed(4)).join(',') };
-  }, [search, filtered]);
+  }, [listSearch, filtered]);
   const openSearchOnMap = () => {
     if (!searchArea) return;
     lightImpact();
@@ -364,7 +369,7 @@ export function StayOddsHomeScreen() {
   // When a brand is selected/searched on unfolded Duo/Foldable screens, compute live Brand Insights
   // for the right pane so both halves reflect the chosen brand cleanly.
   const activeBrandInsights = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = listSearch.trim().toLowerCase();
     if (!q || filtered.length === 0) return null;
     const brandCounts = new Map<string, number>();
     for (const h of filtered) {
@@ -418,7 +423,7 @@ export function StayOddsHomeScreen() {
       awardTotal,
       slug: dominantBrand.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
     };
-  }, [search, filtered]);
+  }, [listSearch, filtered]);
 
   // Prefetch top visible Explore thumbnails so first-load cards render crisply without blank stalls
   useEffect(() => {
@@ -437,6 +442,8 @@ export function StayOddsHomeScreen() {
   );
 
   const handleOpenHotel = (h: Hotel) => {
+    // the results are still catching up with the box: this card is from the last search, so don't open it
+    if (listSearch !== search) return;
     lightImpact();
     if (isSplitScreen) {
       if (compareMode === 'picking' || compareMode === 'active') {
@@ -936,6 +943,7 @@ export function StayOddsHomeScreen() {
         >
           <Ionicons name="search" size={16} color={searchFocused ? '#E8501A' : '#6B6257'} />
           <TextInput
+            ref={searchInputRef}
             value={search}
             onChangeText={setSearch}
             onFocus={() => setSearchFocused(true)}
@@ -944,7 +952,10 @@ export function StayOddsHomeScreen() {
               if (blurTimer.current) clearTimeout(blurTimer.current);
               blurTimer.current = setTimeout(() => setSearchFocused(false), 180);
             }}
-            onSubmitEditing={() => {
+            onSubmitEditing={(e) => {
+              // the box's own text is the truth on Return, even if a change event is still on its way
+              const typed = e?.nativeEvent?.text ?? search;
+              if (typed !== search) setSearch(typed);
               // Return: put the list in its final place at once. The suggestions used to fold away 180 ms later and the
               // results scroll 120 ms after that, so the first tap on the top result landed while the list was still
               // moving and opened the card that had been under the finger (QA 12 Dec, shot 11).
@@ -953,7 +964,7 @@ export function StayOddsHomeScreen() {
               submittedRef.current = true;
               setSearchFocused(false);
               Keyboard.dismiss();
-              if (search.trim()) addRecentSearch(search);
+              if (typed.trim()) addRecentSearch(typed);
               if (askable) setAskOpen(true);
             }}
             placeholder={t('Search Maldives, Bali, Aman')}
@@ -966,6 +977,7 @@ export function StayOddsHomeScreen() {
               onPress={() => {
                 lightImpact();
                 setSearch('');
+                searchInputRef.current?.clear();
               }}
               hitSlop={8}
             >
