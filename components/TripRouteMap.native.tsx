@@ -311,6 +311,17 @@ export function TripRouteMap({
       const cam = cameraForView(bounds, mapSize.w, mapSize.h, { top: 58 + (logoPins ? 70 : 0), bottom: 58, left: logoPins ? 74 : 24, right: (logoPins ? 74 : 24) + (mapSize.w > coverRight + 200 ? coverRight : 0) }, 12);
       return IOS ? { ...cam, zoom: appleZoomFor(cam.zoom, mapSize.w, mapSize.h, cam.coordinates.latitude) } : cam;
     }
+    // a panel laid over the map's right side with nothing else on top or below (iPad Home: the flight and check-in panel,
+    // QA 12 Dec: Bali's "2–4" plate sat under it). The rough zoom + slide below misjudged how far a wide panel reaches,
+    // so fit the stops properly into the open part left of it, with room for the logo plates (~140 pt wide, ~76 pt tall)
+    if (logoPins && !hotelCards && !fullBleed && !fillParent && coverRight > 0 && !coverTop && !coverBottom && !single && mapSize.w > coverRight + 240 && mapSize.h > 220) {
+      const cam = cameraForView(bounds, mapSize.w, mapSize.h, { top: 58 + 70, bottom: 58, left: 74, right: coverRight + 74 }, 12);
+      // zoomed right out (a trip across half the world on a narrow map, iPad portrait) the globe can't shrink any further,
+      // and the slide away from the panel would turn the stops round the far side of it: keep the centre on the trip
+      const lng = Math.max(bounds.minLng, Math.min(bounds.maxLng, cam.coordinates.longitude));
+      const fitted = { ...cam, coordinates: { ...cam.coordinates, longitude: lng } };
+      return IOS ? { ...fitted, zoom: appleZoomFor(cam.zoom, mapSize.w, mapSize.h, cam.coordinates.latitude) } : fitted;
+    }
     const base = single ? { coordinates: { latitude: allPts[0].lat, longitude: allPts[0].lng }, zoom: 11 } : cameraFor(bounds);
     if (hotelCards && coverRight > 0 && mapSize.w > coverRight + 120) {
       // keep the stops in the open part of the map, left of the panel: zoom out to fit it, then slide the centre right
@@ -901,7 +912,7 @@ export function TripRouteMap({
         (fullBleed || fillParent) && { borderRadius: 0, borderWidth: 0 },
         clockAbove && { overflow: 'visible' },
       ]}
-      onLayout={cardsOn || fullBleed || fillParent || fitView ? (e) => {
+      onLayout={cardsOn || fullBleed || fillParent || fitView || (logoPins && coverRight > 0) ? (e) => {
         const { width, height: hh } = e.nativeEvent.layout;
         setMapSize((m) => (Math.abs(m.w - width) < 1 && Math.abs(m.h - hh) < 1 ? m : { w: width, h: hh }));
       } : undefined}

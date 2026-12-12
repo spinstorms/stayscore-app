@@ -496,3 +496,4 @@ VIP perks list tidy-up (Maldives)
 2026-12-12 Trips: + New Trip, Road trip and other trips' pills are dark glass in dark mode; Fly My Trip no longer sits under the tab bar with the sheet at full height.
 2026-12-12 Flight board: where you flew from stays on the map beside the controls, its label clear of the buttons.
 2026-12-12 Road trip map opens framed on the whole route (it showed half of Europe), with room for every logo plate; plates that would overlap make way: a night or Finish keeps its hotel's % on its pill, other hotels show as a small % pill.
+2026-12-12 iPad Home: the trip globe fits every stop's logo plate into the open map left of the flight and check-in panel.
