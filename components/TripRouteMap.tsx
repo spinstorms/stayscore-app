@@ -58,6 +58,12 @@ export interface TripRouteMapProps {
   coverPanel?: { w: number; h: number } | null;
   flipClockTop?: number;
   clockAbove?: boolean;
+  /** native only: the Trips screen's map, just the route and numbered pins (no plates, clock or flight labels) */
+  routeOnly?: boolean;
+  /** native only: change it to start (or stop) the 3D flyover from outside the map */
+  flyRequest?: number;
+  /** native only: the flyover started or stopped */
+  onTourChange?: (touring: boolean) => void;
 }
 
 /** Same shape as the native map's journeys (TripRouteMap.native.tsx). */

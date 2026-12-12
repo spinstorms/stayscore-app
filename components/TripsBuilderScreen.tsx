@@ -83,7 +83,15 @@ import { onShareReceived, takeSharedPayload } from '../lib/bookingImportNative';
 import { TripRouteMap } from './TripRouteMap';
 import { TripShareCardModal } from './TripShareCardModal';
 import { SharePlayTripBar } from './SharePlayTripBar';
-import { TripRecapButton } from './TripRecap';
+import { buildRecap, TripRecapButton, TripRecapModal } from './TripRecap';
+import { tripCardColors } from './trips/tripCardColors';
+import { TripLine } from './trips/TripLine';
+import { NextUpBlock, type NextUpFlight } from './trips/NextUpBlock';
+import { StopRow } from './trips/StopRow';
+import { StopControls } from './trips/StopControls';
+import { LegRow } from './trips/LegRow';
+import { TripActions } from './trips/TripActions';
+import { dayMonth, nightsLabel, stayRange } from './trips/tripFormat';
 import { addTripToCalendar, calendarAvailable } from '../lib/tripCalendar';
 import { askTripAlertsOnce, willAskTripAlerts } from '../lib/localNotifications';
 import { dkTone } from '../lib/appearance';
@@ -598,12 +606,14 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   );
   const hasTopMap = Boolean(!embedded && activeTrip && hasGeoStops);
   const { height: winH } = useWindowDimensions();
-  // iPad and other big screens: the trip sheet is a side panel about half the width, the map stays visible beside it
-  // a phone on its side (folded Duo in landscape): a side panel too, so the bottom sheet doesn't cover most of the
-  // globe and squeeze the plates between it and the chips (final test 12 Dec, fin-duo-02)
-  const landscapePhone = winW > winH && winH < 520 && winW >= 600 && !embedded;
-  const sidePanelW = winW >= 900 ? Math.min(680, Math.max(560, Math.round(winW * 0.46))) : landscapePhone ? Math.round(Math.min(420, Math.max(320, winW * 0.48))) : null;
-  const topMapHeight = Math.max(twoCol ? 360 : 335, insets.top + (twoCol ? 300 : 265));
+  // One card (approved design, 12 Dec 2026): a left side panel on iPad, the open Duo and any landscape or wide screen,
+  // a bottom sheet on a phone held upright
+  const landscapePhone = winW > winH && winH < 520 && winW >= 560 && !embedded;
+  const sideMode = !embedded && (winW >= 700 || landscapePhone);
+  const sidePanelW = !sideMode ? null : landscapePhone ? Math.round(Math.min(380, Math.max(300, winW * 0.47))) : Math.round(Math.min(440, Math.max(350, winW * 0.4)));
+  // a small screen (the folded Duo's cover screen either way up, a phone on its side, small phones): the card keeps to
+  // the trip line, Next up, the first stops and Fly My Trip; the rest scrolls, and the map gets the room
+  const compactCard = winH < 520 || (winW < 520 && winH < 760);
 
   const { isTabletop, isBook, foldGap } = useFoldablePosture();
   // book posture (foldable held open like a book): the trip journal, one day across two pages (TripBookView).
@@ -619,20 +629,15 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   }, [isTabletop]);
   const tripGlance = isTabletop && !glanceOff;
 
-  // True floating swipeable sheet over full-screen interactive 3D map (peek / mid / full)
-  // In Foldable Tabletop Mode (half-folded clamshell), lock the deck neatly below the horizontal hinge
-  // so the upper screen becomes a pure unobstructed 3D Fly My Trip cinema.
-  const peekH = 124;
-  /** the open band of map kept between the top cards and the sheet when the planner opens */
-  const MAP_BAND = 170;
-  // bottom of the search bar + trip pills (measured), and whether the flight clock strip sits under them
+  // the card's measured parts: the grab handle + trip line, Next up + the first stop, and the actions row. The phone's
+  // sheet rests at exactly those (trip line, Next up, first stop, actions), so the map keeps the rest of the screen
+  const [cardHeadH, setCardHeadH] = useState(0);
+  const [cardLeadH, setCardLeadH] = useState(0);
+  const [cardActH, setCardActH] = useState(0);
+  const peekH = cardHeadH && cardActH ? cardHeadH + cardActH : 124;
+  // bottom of the search bar (measured)
   const [topStackBottom, setTopStackBottom] = useState(0);
-  const [tripTitleW, setTripTitleW] = useState(0);
-  const [clockRoom, setClockRoom] = useState(false);
-  // a phone on its side: room under the side panel for Apple's Maps mark and Legal link, which must stay visible
-  // a side panel on a big screen (iPad landscape) leaves a strip under it for Apple's Maps mark and Legal link: pulled
-  // up tall, the panel covered them while the map beside it was still in view (QA 12 Dec, iPad 11 landscape)
-  const sheetBottomGap = Math.max(insets.bottom, barSpace, 10, landscapePhone ? 62 : 0, sidePanelW && !landscapePhone && !embedded ? insets.bottom + 34 : 0);
+  const sheetBottomGap = Math.max(insets.bottom, barSpace, 10);
   // the trip page's header and map are always dark: white status bar text while it's on screen, in light mode too
   // (Oliver 11 Dec, folded Duo: the clock was black on the dark header). On iPhone the root stack's "(tabs)" screen
   // decides the status bar (react-native-screens stops there: the native tab bar doesn't pass it on, and a
@@ -668,58 +673,36 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       return () => setScreenFocused(false);
     }, [])
   );
+  const midWant = cardHeadH && cardLeadH && cardActH ? cardHeadH + cardLeadH + 8 + cardActH : Math.round(winH * 0.48);
   const midH = isTabletop
     ? Math.max(240, Math.round(winH * 0.46) - Math.round(foldGap / 2))
-    : clockRoom && topStackBottom
-      ? // the sheet stops below the clock strip (about 66pt tall) leaving an open band of map (at least 170pt) for the
-        // stops' logo pins, so nothing opens under a card; on short screens (the folded Duo) the sheet gives way
-        Math.max(250, Math.min(Math.round(winH * (winW / winH >= 0.6 ? 0.64 : 0.54)), winH - sheetBottomGap - (topStackBottom + 6 + 66 + MAP_BAND)))
-      : Math.max(250, Math.min(430, Math.round(winH * 0.48), topStackBottom ? winH - sheetBottomGap - (topStackBottom + MAP_BAND) : 430));
-  // full: up to just under the toolbar (Import / More), counted from where the sheet really stands (above the tab bar);
-  // it used to ignore that and rose under the toolbar (Oliver 11 Dec, iPhone 17 Pro Max)
+    : Math.max(peekH + 60, Math.min(midWant, Math.round(winH * (compactCard ? 0.6 : 0.62))));
+  // full: up to just under the toolbar (Import / More), counted from where the sheet really stands (above the tab bar)
   const [pageH, setPageH] = useState(0);
-  // iPad's side panel stops under the search bar and trip pills (they were hidden under it, QA 12 Dec)
-  const fullH = Math.max(
-    // a phone on its side is under 420 pt tall: the floor pushed the side panel up over the trip pills
-    landscapePhone ? 160 : 420,
-    Math.round((pageH || winH) - sheetBottomGap - (sidePanelW && topStackBottom ? topStackBottom + 10 : Math.max(insets.top, 20) + 54)),
-  );
+  const fullH = Math.max(landscapePhone ? 160 : 420, Math.round((pageH || winH) - sheetBottomGap - (Math.max(insets.top, 20) + 54)));
   const [sheetSnap, setSheetSnap] = useState<'peek' | 'mid' | 'full'>('mid');
-  // the side panel's height as it stands (peek, mid or full), for Apple's Legal mark above it
-  const sidePanelInsetH = sheetSnap === 'peek' ? peekH : sheetSnap === 'full' ? fullH : Math.min(midH, fullH);
-  // the folded Duo's stacked page (same test as duoStack further down, which needs it before then)
-  const duoStackEarly = process.env.EXPO_OS === 'ios' && !twoCol && !sidePanelW && !embedded && (railInsets.right > 40 || railInsets.left > 40);
-  // N39: Apple's Maps logo + Legal link sit 10 pt above the trip sheet's lowest resting height (native, next build).
+  // the side panel: from level with the search bar to the foot of the page, full height, all of the trip in it
+  const topStackY = Math.max(insets.top, 12) + (process.env.EXPO_OS === 'ios' && twoCol ? 62 : twoCol ? 10 : landscapePhone ? 10 : 58);
+  const panelLeft = 10 + (embedded ? 0 : railInsets.left);
+  const panelH = Math.max(200, Math.round((pageH || winH) - topStackY - sheetBottomGap));
+  // Apple's Maps logo + Legal link: just above the bottom sheet's resting height; beside a side panel MapKit keeps the
+  // panel out of its safe area (the leading inset, sent by TripRouteMap), so they sit in the corner right of it
   useFocusEffect(
     useCallback(() => {
-      // the small embedded map (Home) has no sheet over it: Apple's logo stays at its own bottom edge
-      // a side panel (iPad, a phone on its side) stands in the bottom-left corner, over where Apple's mark goes: it goes
-      // just above the panel instead, in the open map (final check 12 Dec, iPad 11 landscape: no Maps logo or Legal)
-      // the bottom sheet the same way: at its peek height only, Apple's mark sat under the sheet whenever it stood at mid
-      // (iPad portrait, final check 12 Dec); at full there is no map to see, so the peek height stands
-      const sheetNow = sidePanelW ? sidePanelInsetH : sheetSnap === 'mid' ? Math.min(midH, fullH) : peekH;
-      // a phone on its side (folded Duo): the side panel runs nearly top to bottom, so lifting the mark over it put it
-      // under the trip pills; it sits in the strip under the panel instead
-      // a tall side panel (iPad landscape at full or mid): lifting the mark over it hit the 60% cap and left it under the
-      // panel, so it sits in the strip under the panel instead, like a phone on its side
-      // the folded Duo's stacked page: the map already has its own band between the header and the trip card, so a bottom
-      // inset the height of the card squeezed the trip into a sliver at the band's top, plates under the search bar and
-      // pills (Oliver's Duo 12 Dec 14:36)
-      if (hasTopMap && duoStackEarly && !tripGlance) {
+      if (!hasTopMap) {
         setMapBottomInset(0);
         return;
       }
-      if (hasTopMap && sidePanelW && !tripGlance && (winH < 520 || sheetNow > Math.round(winH * 0.6) - sheetBottomGap - 10)) {
+      if (sideMode && !tripGlance) {
         setMapBottomInset(0);
         return;
       }
-      // MapKit adds this to its own safe area, which already holds the tab bar and home indicator (sheetBottomGap): adding
-      // the gap again lifted Apple's mark ~85 pt above the sheet, and Fly My Trip with it, up against the flight bar
-      // (QA 12 Dec, iPhone 17). Only the sheet itself, and any gap beyond the map's own safe area, count.
+      const sheetNow = sheetSnap === 'mid' ? Math.min(midH, fullH) : peekH;
+      // MapKit adds this to its own safe area, which already holds the tab bar and home indicator
       const mkBottom = Platform.OS === 'ios' ? (mapKitSafeArea()?.bottom ?? insets.bottom) : 0;
       const gap = Math.max(0, sheetBottomGap - mkBottom);
-      setMapBottomInset(!hasTopMap || tripGlance ? (hasTopMap ? peekH + gap + 10 : 0) : Math.min(sheetNow, Math.round(winH * 0.6)) + gap + 10);
-    }, [hasTopMap, peekH, sheetBottomGap, sidePanelW, tripGlance, sidePanelInsetH, winH, sheetSnap, midH, fullH, insets.bottom, duoStackEarly])
+      setMapBottomInset(tripGlance ? peekH + gap + 10 : Math.min(sheetNow, Math.round(winH * 0.6)) + gap + 10);
+    }, [hasTopMap, peekH, sheetBottomGap, sideMode, tripGlance, winH, sheetSnap, midH, fullH, insets.bottom])
   );
   const sheetHeightAnim = useRef(new Animated.Value(midH)).current;
   const sheetHeightValRef = useRef(midH);
@@ -1885,406 +1868,326 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     ]);
   };
 
-  const renderTimeline = () => {
-    if (!activeTrip) return null;
-    if (!schedule.length) {
+  // ---------------- the one trip card (approved design, 12 Dec 2026) ----------------
+  const cc = tripCardColors(isDark);
+  const [openStop, setOpenStop] = useState<string | null>(null);
+  const [openLeg, setOpenLeg] = useState<string | null>(null);
+  const [touring, setTouring] = useState(false);
+  const [flyRequest, setFlyRequest] = useState(0);
+  const [addMenuOpen, setAddMenuOpen] = useState(false);
+  const [recapOpen, setRecapOpen] = useState(false);
+  const recapData = useMemo(() => buildRecap(schedule, activeMeta), [schedule, activeMeta]);
+  useEffect(() => {
+    setOpenStop(null);
+    setOpenLeg(null);
+  }, [activeTrip?.id]);
+  const openHotel = useCallback((h: Hotel) => router.push({ pathname: '/hotel/[id]', params: { id: baseHotelId(h.id) } }), [router]);
+
+  // the trip's flights for Next up, with their airports from the map's journeys
+  const nextUpFlights = useMemo<NextUpFlight[]>(
+    () =>
+      tripJourneys
+        .filter((j) => j.kind === 'flight' && j.leg && !j.estimated)
+        .map((j) => {
+          const es = j.editSlot as { slot?: 'arrival' | 'departure'; to?: Hotel } | undefined;
+          return {
+            id: j.id,
+            leg: j.leg as TransportLeg,
+            fromCode: j.from.code,
+            toCode: j.to.code,
+            progress: j.progress,
+            stayHotel: es?.slot === 'arrival' ? orderedStopHotels[0] ?? null : es?.to ?? null,
+          };
+        }),
+    [tripJourneys, orderedStopHotels]
+  );
+
+  /** Add flight: the first missing one (getting there, between stops, going home), else the flight there */
+  const addFlight = () => {
+    const stops = orderedStopHotels;
+    if (!stops.length) {
+      void openExternalUrl('https://www.google.com/travel/flights');
+      return;
+    }
+    if (!activeMeta.arrivalLeg) return openEndLegEditor('arrival');
+    for (let i = 0; i < stops.length - 1; i++) {
+      if (!activeMeta.legsByPair[legPairKey(stops[i].id, stops[i + 1].id)]) return openLegEditor(stops[i], stops[i + 1]);
+    }
+    if (!activeMeta.departureLeg) return openEndLegEditor('departure');
+    openEndLegEditor('arrival');
+  };
+
+  const tripMetaLine = `${formatFullDateIso(startDateIso).replace(/ /g, ' ')} · ${orderedStopHotels.length} ${orderedStopHotels.length === 1 ? t('stop') : t('stops')}${metaReady ? ` · ${totalNights} ${totalNights === 1 ? t('night') : t('nights')}` : ''}`;
+  const totalLine =
+    estimatedTotalLocal != null
+      ? `${fmtLocal(estimatedTotalLocal)} ${totalNote}`
+      : totalPending
+      ? t('Pricing your trip…')
+      : liveTriedNone
+      ? t('No live rooms')
+      : hasLiveCapable
+      ? t('Check prices')
+      : currency;
+
+  const renderTripLine = () =>
+    activeTrip ? (
+      <TripLine
+        name={activeTrip.name}
+        meta={tripMetaLine}
+        odds={avgOdds}
+        total={totalLine}
+        totalNote={estimatedTotalLocal != null ? 'price' : 'note'}
+        fetching={fetchingLive}
+        compact={compactCard}
+        c={cc}
+        onOpenSwitcher={() => {
+          setRenaming(null);
+          setSwitcherOpen(true);
+        }}
+        onTotalPress={() => {
+          if (hasLiveCapable) void fetchLiveRatesForTrip(true);
+          else setCurrencyMenuOpen(true);
+        }}
+      />
+    ) : null;
+
+  /** a slim row for the transport before the first stop, between two stops or after the last */
+  const renderLegRow = (key: string, slot: 'arrival' | 'departure' | 'pair', from: Hotel, to: Hotel | null) => {
+    const leg = slot === 'arrival' ? activeMeta.arrivalLeg : slot === 'departure' ? activeMeta.departureLeg : to ? activeMeta.legsByPair[legPairKey(from.id, to.id)] : undefined;
+    const onPress = slot === 'pair' && to ? () => openLegEditor(from, to) : () => openEndLegEditor(slot === 'departure' ? 'departure' : 'arrival');
+    const isAir = leg?.mode === 'flight' || leg?.mode === 'seaplane';
+    const modeObj = leg ? TRANSPORT_MODES.find((m) => m.key === leg.mode) : undefined;
+    const edge = slot === 'arrival' ? 'top' : slot === 'departure' ? 'bottom' : undefined;
+    if (!leg) {
+      const text =
+        slot === 'arrival'
+          ? t('+ Getting there · flight or boat to {place}', { place: shortPlace(from.location) || from.location })
+          : slot === 'departure'
+          ? t('+ Going home · from {place}', { place: shortPlace(from.location) || from.location })
+          : `${t('+ Add transport')} · ${shortPlace(from.location)} → ${shortPlace(to?.location)}`;
       return (
-        <View style={[styles.emptyStops, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}>
-          <Text style={[styles.emptyStopsTitle, { color: sc.ink }]}>No hotels added yet</Text>
-          <Text style={[styles.emptyStopsSub, { color: sc.sub }]}>
-            Tap "Add Hotels" to build your luxury route across all {fmtNum(hotels.length)} stays.
-          </Text>
-        </View>
+        <LegRow key={key} icon={slot === 'departure' ? 'home-outline' : 'add-circle-outline'} text={text} empty c={cc} compact={compactCard} onPress={onPress} edge={edge} />
       );
     }
-
-    const endLegCard = (slot: 'arrival' | 'departure') => {
-      const leg = slot === 'arrival' ? activeMeta.arrivalLeg : activeMeta.departureLeg;
-      const stop = slot === 'arrival' ? schedule[0]?.hotel : schedule[schedule.length - 1]?.hotel;
-      if (!stop) return null;
-      const modeObj = leg ? TRANSPORT_MODES.find((m) => m.key === leg.mode) : undefined;
-      const route = leg?.fromCode && leg?.toCode ? `${leg.fromCode} → ${leg.toCode}` : null;
-      const isFlightLeg = leg?.mode === 'flight' || leg?.mode === 'seaplane';
-      return (
-        <SwipeToDelete label={t('Remove')} enabled={Boolean(leg)} onDelete={() => swipeDeleteLeg(slot)}>
-        <Pressable
-          onPress={() => openEndLegEditor(slot)}
-          accessibilityRole="button"
-          style={[
-            styles.legCard,
-            isFlightLeg
-              ? { backgroundColor: 'transparent', borderColor: 'transparent', marginVertical: 4, paddingHorizontal: 0 }
-              : { backgroundColor: sc.pillBg, borderColor: leg ? sc.orange : sc.cardBorder, marginVertical: 6 },
-          ]}
-        >
-          <View style={[styles.legIconBadge, { backgroundColor: sc.cardBg, display: isFlightLeg ? 'none' : 'flex' }]}>
-            <Ionicons
-              name={((modeObj?.icon as keyof typeof Ionicons.glyphMap) || (slot === 'arrival' ? 'airplane-outline' : 'home-outline'))}
-              size={16}
-              color={sc.orange}
-            />
-          </View>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            {leg && modeObj ? (
-              <>
-                {leg.mode === 'flight' || leg.mode === 'seaplane' ? (
-                  // flights: one small label, then the Live-Activity-style card says the rest
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    <Text style={{ color: sc.orange, fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>
-                      {(slot === 'arrival' ? t('Getting there') : t('Going home')).toUpperCase()}
-                    </Text>
-                    {[leg.terminal ? `T${leg.terminal}` : null, leg.gate ? `${t('Gate')} ${leg.gate}` : null, leg.seat ? `${t('Seat')} ${leg.seat}` : null, leg.bookingRef ? `${t('Ref')} ${privateRef(leg.bookingRef, privHidden)}` : null]
-                      .filter(Boolean)
-                      .map((x) => (
-                        <View key={x as string} style={{ backgroundColor: sc.cardBg, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
-                          <Text style={{ color: sc.sub, fontSize: 11, fontWeight: '800' }}>{x}</Text>
-                        </View>
-                      ))}
-                    {leg.mode === 'flight' ? <AirlineBadge carrier={leg.carrier} height={20} /> : null}
-                    {leg.aircraft ? <AircraftBadge aircraft={leg.aircraft} height={20} /> : null}
-                  </View>
-                ) : (
-                  <>
-                <Text style={[styles.legTitle, { color: sc.ink }]} numberOfLines={1}>
-                  {slot === 'arrival' ? t('Getting there') : t('Going home')} · {[modeObj.label, leg.carrier, route].filter(Boolean).join(' · ')}
-                </Text>
-                <Text style={[styles.legMeta, { color: sc.sub }]} numberOfLines={1}>
-                  {[
-                    leg.date ? `${formatFullDateIso(leg.date)}${leg.departTime ? ` ${leg.departTime}${leg.arriveTime ? `–${leg.arriveTime}` : ''}` : ''}` : null,
-                    leg.duration || null,
-                    leg.terminal ? `T${leg.terminal}` : null,
-                    leg.seat ? `${t('Seat')} ${leg.seat}` : null,
-                    leg.aircraft ? aircraftName(leg.aircraft) : null,
-                    leg.bookingRef ? `${t('Ref')} ${privateRef(leg.bookingRef, privHidden)}` : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ') || t('Tap to add the time')}
-                </Text>
-                  </>
-                )}
-                {(() => {
-                  const lt = legTimes(leg, homeZone);
-                  if (leg.mode === 'flight' || leg.mode === 'seaplane')
-                    return (
-                      <>
-                        <FlightTimesStrip compact lt={lt} fromCode={leg.fromCode} toCode={leg.toCode} colors={stripColors} flight={leg.carrier} date={leg.date} stayHotel={stop} onPress={() => openEndLegEditor(slot)} />
-                        {/* the flight's details as a Wallet pass, like the stays' button (iPhone; not a boarding pass) */}
-                        {Platform.OS === 'ios' && flightCanBePass(leg) ? <FlightWalletButton leg={leg} style={{ marginTop: 10 }} /> : null}
-                      </>
-                    );
-                  const line = legTimesLine(lt);
-                  return line ? (
-                    <Text style={[styles.legMeta, { color: '#38BDF8', fontWeight: '700' }]} numberOfLines={1}>
-                      {line}
-                    </Text>
-                  ) : null;
-                })()}
-              </>
-            ) : (
-              <Text style={[styles.legAddTitle, { color: sc.deep }]} numberOfLines={1}>
-                {slot === 'arrival'
-                  ? t('+ Getting there · flight or boat to {place}', { place: stop.location })
-                  : t('+ Going home · from {place}', { place: stop.location })}
-              </Text>
-            )}
-          </View>
-          <Ionicons name="chevron-forward" size={15} color={sc.muted} />
-        </Pressable>
-        </SwipeToDelete>
-      );
-    };
-
+    const route =
+      leg.fromCode && leg.toCode ? `${leg.fromCode} → ${leg.toCode}` : slot === 'pair' && to ? `${shortPlace(from.location)} → ${shortPlace(to.location)}` : '';
+    const when = leg.date ? `${dayMonth(leg.date)}${leg.departTime ? ` ${leg.departTime}` : ''}` : '';
+    const text = [slot === 'arrival' ? t('Getting there') : slot === 'departure' ? t('Going home') : null, route, when].filter(Boolean).join(' · ');
+    const legKey = `${key}:${leg.carrier || ''}`;
+    const stayHotel = slot === 'arrival' ? from : slot === 'pair' ? to : null;
     return (
-      <View style={styles.timelineWrap}>
+      <SwipeToDelete key={key} label={t('Remove')} onDelete={() => swipeDeleteLeg(slot, from, to ?? undefined)}>
+        <LegRow
+          icon={(modeObj?.icon as string) || 'airplane-outline'}
+          code={leg.carrier || modeObj?.label}
+          text={text || t('Tap to add the time')}
+          c={cc}
+          compact={compactCard}
+          onPress={onPress}
+          edge={edge}
+          expanded={openLeg === legKey}
+          onToggle={isAir ? () => setOpenLeg((o) => (o === legKey ? null : legKey)) : undefined}
+        >
+          {isAir ? (
+            <>
+              <FlightTimesStrip
+                compact
+                lt={legTimes(leg, homeZone)}
+                fromCode={leg.fromCode}
+                toCode={leg.toCode}
+                colors={{ ink: cc.ink, sub: cc.sub, accent: cc.green, bg: cc.rowBg, border: cc.line }}
+                flight={leg.carrier}
+                date={leg.date}
+                stayHotel={stayHotel}
+                onPress={onPress}
+              />
+              {Platform.OS === 'ios' && flightCanBePass(leg) ? <FlightWalletButton leg={leg} style={{ marginTop: 8 }} /> : null}
+            </>
+          ) : null}
+        </LegRow>
+      </SwipeToDelete>
+    );
+  };
+
+  const renderStop = (item: (typeof schedule)[number], idx: number) => {
+    if (!activeTrip) return null;
+    const { hotel: h, nights, nightlyRate, stopCost } = item;
+    const odds = computeStayOdds(h).greatStayOdds;
+    const bestSeason = activeTrip.targetMonth ? isBestInMonth(h, activeTrip.targetMonth) : null;
+    const price =
+      item.isLive && item.liveRate
+        ? `Live · ${fmtLocal(item.liveRate.total)} (${nights}n · ${fmtLocal(item.liveRate.perNight)}/nt${item.liveRate.refundable ? ' · Refundable' : ''})`
+        : fetchingLive && h.nuiteeHotelId
+        ? t('Checking live price')
+        : stopCost != null && nightlyRate != null
+        ? `Est. ${fmtMoney(stopCost)} (${fmtMoney(nightlyRate)}/nt)`
+        : h.priceRange || `+ Set nightly rate (${curSymbol.trim()})`;
+    return (
+      <SwipeToDelete key={h.id} label={t('Remove')} onDelete={() => swipeDeleteStop(h)}>
+        <StopRow
+          num={item.stopNumber}
+          hotel={h}
+          when={`${stayRange(item.checkIn, item.checkOut)} · ${nightsLabel(nights)}`}
+          odds={odds}
+          c={cc}
+          compact={compactCard}
+          expanded={openStop === h.id}
+          onOpen={() => openHotel(h)}
+          onToggle={() => setOpenStop((o) => (o === h.id ? null : h.id))}
+        >
+          <StopControls
+            c={cc}
+            price={price}
+            priceLive={Boolean(item.isLive && item.liveRate)}
+            onPrice={() =>
+              setRateEditor({
+                hotel: h,
+                rate: item.isLive && item.liveRate ? String(item.liveRate.perNight) : nightlyRate != null ? String(convertFromUsd(nightlyRate, currency, fxRates)) : '',
+              })
+            }
+            season={
+              bestSeason !== null
+                ? { text: bestSeason ? '✓ Best Season' : '⚠ Off-Peak', tone: bestSeason ? 'ok' : 'warn' }
+                : { text: `Best: ${getBestMonths(h).shortLabel}`, tone: 'plain' }
+            }
+            nights={nights}
+            onNights={(d) => setNights(activeTrip.id, h.id, d)}
+            onStayAgain={() => stayAgain(activeTrip.id, h.id)}
+            onUp={idx > 0 ? () => moveStop(activeTrip.id, h.id, -1) : undefined}
+            onDown={idx < schedule.length - 1 ? () => moveStop(activeTrip.id, h.id, 1) : undefined}
+            onRemove={() => swipeDeleteStop(h)}
+            paid={
+              <PaidVsLive
+                tripId={activeTrip.id}
+                hotelId={h.id}
+                liveTotal={item.isLive && item.liveRate ? item.liveRate.total : null}
+                watch={h.nuiteeHotelId ? { hotelId: baseHotelId(h.id), hotelName: h.name, nuiteeId: h.nuiteeHotelId, checkIn: item.checkIn, checkOut: item.checkOut, currency } : undefined}
+                fmt={fmtLocal}
+                symbol={curSymbol}
+                colors={{ ink: cc.ink, sub: cc.sub, okBg: cc.okBg, okText: cc.okText, line: cc.line, deep: cc.deep }}
+              />
+            }
+            wallet={<WalletPassButton stay={{ hotel: h, checkIn: item.checkIn, checkOut: item.checkOut, tripName: activeTrip.name }} />}
+          />
+        </StopRow>
+      </SwipeToDelete>
+    );
+  };
+
+  /** dates, currency and travel month, under the stops */
+  const renderTripSettings = () =>
+    activeTrip ? (
+      <View style={[styles.metaBarRow, { marginTop: 12 }]}>
+        <View style={[styles.dateStepper, { backgroundColor: cc.btnBg, borderColor: cc.btnBorder }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('A day earlier')} onPress={() => shiftStartDate(activeTrip.id, -1)} style={styles.dateStepBtn} hitSlop={6}>
+            <Ionicons name="chevron-back" size={14} color={cc.deep} />
+          </Pressable>
+          <Pressable onPress={() => setStartPickerOpen(true)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('Pick the trip start date')}>
+            <Text style={[styles.dateStepText, { color: cc.ink, textDecorationLine: 'underline' }]}>{formatFullDateIso(startDateIso)}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('A day later')} onPress={() => shiftStartDate(activeTrip.id, 1)} style={styles.dateStepBtn} hitSlop={6}>
+            <Ionicons name="chevron-forward" size={14} color={cc.deep} />
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('A week later')} onPress={() => shiftStartDate(activeTrip.id, 7)} style={[styles.weekPill, { backgroundColor: cc.card }]}>
+            <Text style={[styles.weekPillText, { color: cc.deep }]}>+1w</Text>
+          </Pressable>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            lightImpact();
+            setCurrencyMenuOpen(true);
+          }}
+          style={[styles.statPill, { backgroundColor: cc.btnBg, borderColor: cc.btnBorder }]}
+        >
+          <Text style={[styles.statPillText, { color: cc.ink }]}>{TRIP_CURRENCIES.find((x) => x.code === currency)?.label || currency}</Text>
+          <Ionicons name="chevron-down" size={13} color={cc.muted} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            lightImpact();
+            setMonthMenuOpen(true);
+          }}
+          style={[styles.statPill, { backgroundColor: cc.btnBg, borderColor: cc.btnBorder }]}
+        >
+          <Text style={[styles.statPillText, { color: cc.ink }]}>{activeTrip.targetMonth ? getMonthShortName(activeTrip.targetMonth) : t('Month')}</Text>
+          <Ionicons name="chevron-down" size={13} color={cc.muted} />
+        </Pressable>
+      </View>
+    ) : null;
+
+  /** the card's scrolling middle: Next up, the stops with their transport, the trip's settings */
+  const renderCardBody = () => {
+    if (!activeTrip) return null;
+    const first = schedule[0];
+    return (
+      <>
+        <View
+          onLayout={(e) => {
+            const v = Math.round(e.nativeEvent.layout.height);
+            setCardLeadH((o) => (Math.abs(o - v) < 2 ? o : v));
+          }}
+        >
+          <NextUpBlock
+            tripId={activeTrip.id}
+            flights={nextUpFlights}
+            schedule={schedule}
+            compact={compactCard}
+            c={cc}
+            onOpenHotel={openHotel}
+            recap={<TripRecapButton trip={activeTrip} meta={activeMeta} schedule={schedule} part="card" />}
+          />
+          <View style={{ height: 10 }} />
+          {first ? (
+            <>
+              {renderLegRow('arrive', 'arrival', first.hotel, null)}
+              {renderStop(first, 0)}
+            </>
+          ) : (
+            <View style={[styles.emptyStops, { backgroundColor: cc.rowBg, borderColor: cc.line }]}>
+              <Text style={[styles.emptyStopsTitle, { color: cc.ink }]}>{t('No hotels added yet')}</Text>
+              <Text style={[styles.emptyStopsSub, { color: cc.sub }]}>{t('Tap Add to build your route across {n} stays.', { n: fmtNum(hotels.length) })}</Text>
+            </View>
+          )}
+        </View>
+        {schedule.slice(1).map((item, i) => (
+          <View key={item.hotel.id}>
+            {renderLegRow(`leg${i}`, 'pair', schedule[i].hotel, item.hotel)}
+            {renderStop(item, i + 1)}
+          </View>
+        ))}
+        {first ? renderLegRow('depart', 'departure', schedule[schedule.length - 1].hotel, null) : null}
+        {renderTripSettings()}
+        <View style={{ marginTop: 12 }}>
+          <SharePlayTripBar trip={activeTrip} cream={!isDark} />
+        </View>
         <FeatureTip
           id="trip_menu"
           icon="ellipsis-horizontal"
           pointer="none"
           title="Import bookings and plan together"
-          body="Tap ••• at the top of your trip to import a booking email, screenshot or calendar event, share the trip to edit together, or sync your devices."
+          body="Tap ••• on your trip card to import a booking email, screenshot or calendar event, share the trip to edit together, or sync your devices."
         />
-        {endLegCard('arrival')}
-        {schedule.map((item, idx) => {
-          const { hotel: h, stopNumber, nights, rangeLabel, nightlyRate, stopCost } = item;
-          const odds = computeStayOdds(h).greatStayOdds;
-          const bestMonths = getBestMonths(h);
-          const bestSeason = activeTrip.targetMonth ? isBestInMonth(h, activeTrip.targetMonth) : null;
-          const nextStop = schedule[idx + 1];
-          const pairKey = nextStop ? legPairKey(h.id, nextStop.hotel.id) : null;
-          const leg = pairKey ? activeMeta.legsByPair[pairKey] : undefined;
-          const distKm = nextStop ? distanceKmBetween(h, nextStop.hotel) : null;
-          const modeObj = leg ? TRANSPORT_MODES.find((m) => m.key === leg.mode) || TRANSPORT_MODES[0] : null;
-
-          return (
-            <View key={h.id}>
-              {/* Hotel Stop Card */}
-              <SwipeToDelete label={t('Remove')} onDelete={() => swipeDeleteStop(h)}>
-              <View style={[styles.stopCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder }]}>
-                <View style={styles.stopTopRow}>
-                  <View style={styles.stopBadgeGroup}>
-                    <View style={[styles.stopBadge, { backgroundColor: sc.orange }]}>
-                      <Text style={styles.stopBadgeText}>STOP {stopNumber}</Text>
-                    </View>
-                    <Text style={[styles.dateRangeText, { color: sc.deep }]}>
-                      {rangeLabel} · {nights}n
-                    </Text>
-                  </View>
-
-                  {bestSeason !== null ? (
-                    <View style={[styles.seasonBadge, { backgroundColor: bestSeason ? sc.okBg : sc.warnBg }]}>
-                      <Text style={[styles.seasonBadgeText, { color: bestSeason ? sc.okText : sc.warnText }]}>
-                        {bestSeason ? '✓ Best Season' : `⚠ Off-Peak`}
-                      </Text>
-                    </View>
-                  ) : (
-                    <Text style={[styles.bestMonthsHint, { color: sc.sub }]} numberOfLines={1}>
-                      Best: {bestMonths.shortLabel}
-                    </Text>
-                  )}
-                </View>
-
-                <Pressable accessibilityRole="button"
-                  onPress={() => {
-                    lightImpact();
-                    router.push({ pathname: '/hotel/[id]', params: { id: baseHotelId(h.id) } });
-                  }}
-                  style={styles.stopMain}
-                >
-                  {resolveHotelPhotoSource(h.id, h.thumbnail) ? (
-                    <Image source={resolveHotelPhotoSource(h.id, h.thumbnail)} style={styles.stopThumb} />
-                  ) : (
-                    <View style={[styles.stopThumb, { backgroundColor: sc.pillBg }]} />
-                  )}
-                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                    <Text style={[styles.stopName, { color: sc.ink }]} numberOfLines={2}>
-                      {h.name}
-                    </Text>
-                    <Text style={[styles.stopMeta, { color: sc.sub }]} numberOfLines={1}>
-                      {[h.location, h.country].filter(Boolean).join(", ")}
-                    </Text>
-                    <Pressable accessibilityRole="button"
-                      onPress={(e) => {
-                        e.stopPropagation?.();
-                        lightImpact();
-                        setRateEditor({
-                          hotel: h,
-                          rate:
-                            item.isLive && item.liveRate
-                              ? String(item.liveRate.perNight)
-                              : nightlyRate != null
-                              ? String(convertFromUsd(nightlyRate, currency, fxRates))
-                              : '',
-                        });
-                      }}
-                      style={styles.rateRow}
-                    >
-                      {item.isLive && item.liveRate ? (
-                        <View
-                          style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            backgroundColor: sc.okBg,
-                            borderRadius: 999,
-                            paddingHorizontal: 9,
-                            paddingVertical: 3,
-                            alignSelf: 'flex-start',
-                            flexShrink: 1,
-                          }}
-                        >
-                          <Text style={[styles.stopPrice, { color: sc.okText, flexShrink: 1 }]}>
-                            Live · {fmtLocal(item.liveRate.total)} ({nights}n · {fmtLocal(item.liveRate.perNight)}/nt
-                            {item.liveRate.refundable ? ' · Refundable' : ''})
-                          </Text>
-                        </View>
-                      ) : fetchingLive && h.nuiteeHotelId ? (
-                        <Text style={[styles.stopPrice, { color: sc.deep }]}>{t('Checking live price')}</Text>
-                      ) : (
-                        <Text style={[styles.stopPrice, { color: sc.deep }]}>
-                          {stopCost != null && nightlyRate != null
-                            ? `Est. ${fmtMoney(stopCost)} (${fmtMoney(nightlyRate)}/nt)`
-                            : h.priceRange || `+ Set nightly rate (${curSymbol.trim()})`}
-                        </Text>
-                      )}
-                      <Ionicons name="create-outline" size={12} color={sc.deep} />
-                    </Pressable>
-                    {/* What I paid vs today's live price (Oliver 11 Dec) */}
-                    {activeTrip ? (
-                      <PaidVsLive
-                        tripId={activeTrip.id}
-                        hotelId={h.id}
-                        liveTotal={item.isLive && item.liveRate ? item.liveRate.total : null}
-                        watch={h.nuiteeHotelId ? { hotelId: baseHotelId(h.id), hotelName: h.name, nuiteeId: h.nuiteeHotelId, checkIn: item.checkIn, checkOut: item.checkOut, currency } : undefined}
-                        fmt={fmtLocal}
-                        symbol={curSymbol}
-                        colors={{ ink: sc.ink, sub: sc.sub, okBg: sc.okBg, okText: sc.okText, line: sc.cardBorder, deep: sc.deep }}
-                      />
-                    ) : null}
-                  </View>
-                  <View style={styles.stopOddsBox}>
-                    <Text style={[styles.stopOddsNum, { color: sc.orange }]}>
-                      {odds != null ? `${odds}%` : '—'}
-                    </Text>
-                    <Text style={[styles.stopOddsLbl, { color: sc.deep }]}>STAYODDS</Text>
-                  </View>
-                </Pressable>
-
-                {/* 1.3.5: the stay as an Apple Wallet pass (iPhone builds with the Wallet module, dated stays only) */}
-                <WalletPassButton style={{ marginTop: 10, marginLeft: 12 }} stay={{ hotel: h, checkIn: item.checkIn, checkOut: item.checkOut, tripName: activeTrip.name }} />
-
-                {/* Nights stepper + Reorder + Remove */}
-                <View style={[styles.stopControls, { borderTopColor: sc.cardBorder }]}>
-                  <View style={[styles.stepper, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}>
-                    <Pressable accessibilityRole="button" onPress={() => setNights(activeTrip.id, h.id, -1)} style={styles.stepperBtn} hitSlop={6}>
-                      <Ionicons name="remove" size={15} color={sc.ink} />
-                    </Pressable>
-                    <Text style={[styles.stepperText, { color: sc.ink }]}>
-                      {nights} {nights === 1 ? 'night' : 'nights'}
-                    </Text>
-                    <Pressable accessibilityRole="button" onPress={() => setNights(activeTrip.id, h.id, 1)} style={styles.stepperBtn} hitSlop={6}>
-                      <Ionicons name="add" size={15} color={sc.ink} />
-                    </Pressable>
-                  </View>
-
-                  <View style={styles.reorderGroup}>
-                    <Pressable accessibilityRole="button"
-                      onPress={() => stayAgain(activeTrip.id, h.id)}
-                      style={[styles.miniBtn, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
-                      accessibilityLabel={`Stay at ${h.name} again later in the trip`}
-                      hitSlop={4}
-                    >
-                      <Ionicons name="repeat" size={15} color={sc.ink} />
-                    </Pressable>
-                    <Pressable accessibilityRole="button"
-                      onPress={() => moveStop(activeTrip.id, h.id, -1)}
-                      disabled={idx === 0}
-                      style={[
-                        styles.miniBtn,
-                        { backgroundColor: sc.pillBg, borderColor: sc.cardBorder, opacity: idx === 0 ? 0.35 : 1 },
-                      ]}
-                      accessibilityLabel="Move stop up"
-                    >
-                      <Ionicons name="chevron-up" size={15} color={sc.ink} />
-                    </Pressable>
-                    <Pressable accessibilityRole="button"
-                      onPress={() => moveStop(activeTrip.id, h.id, 1)}
-                      disabled={idx === schedule.length - 1}
-                      style={[
-                        styles.miniBtn,
-                        {
-                          backgroundColor: sc.pillBg,
-                          borderColor: sc.cardBorder,
-                          opacity: idx === schedule.length - 1 ? 0.35 : 1,
-                        },
-                      ]}
-                      accessibilityLabel="Move stop down"
-                    >
-                      <Ionicons name="chevron-down" size={15} color={sc.ink} />
-                    </Pressable>
-                    <Pressable accessibilityRole="button"
-                      onPress={() => {
-                        // same Undo as the swipe: the ✕ removed the stop with no way back (QA 12 Dec)
-                        swipeDeleteStop(h);
-                      }}
-                      style={[styles.miniBtn, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
-                      accessibilityLabel="Remove this stop from the trip"
-                    >
-                      <Ionicons name="close" size={15} color={sc.muted} />
-                    </Pressable>
-                  </View>
-                </View>
-              </View>
-              </SwipeToDelete>
-
-              {idx === 0 && schedule.length >= 2 ? (
-                <FeatureTip
-                  id="trip_stay_again"
-                  icon="repeat"
-                  pointer="none"
-                  title="Going back to the same hotel?"
-                  body="Tap ↻ on a stop to stay there again later in the trip, e.g. Bangkok before and after the islands."
-                />
-              ) : null}
-              {/* Transport Connector Leg between Stop i and Stop i+1 */}
-              {nextStop ? (
-                <View style={styles.connectorWrap}>
-                  <View style={[styles.connectorLine, { backgroundColor: sc.cardBorder }]} />
-                  <SwipeToDelete label={t('Remove')} enabled={Boolean(leg)} onDelete={() => swipeDeleteLeg('pair', h, nextStop.hotel)}>
-                  <Pressable accessibilityRole="button"
-                    onPress={() => openLegEditor(h, nextStop.hotel)}
-                    style={[
-                      styles.legCard,
-                      { backgroundColor: sc.pillBg, borderColor: leg ? sc.orange : sc.cardBorder },
-                    ]}
-                  >
-                    <View style={[styles.legIconBadge, { backgroundColor: sc.cardBg }]}>
-                      <Ionicons
-                        name={(modeObj?.icon as keyof typeof Ionicons.glyphMap) || 'airplane-outline'}
-                        size={16}
-                        color={sc.orange}
-                      />
-                    </View>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      {leg && modeObj ? (
-                        <>
-                          <Text style={[styles.legTitle, { color: sc.ink }]} numberOfLines={1}>
-                            {/* a flight reads as its route ("Flight · BKK → DPS"), not the hotels' street addresses */}
-                            {modeObj.label} ·{' '}
-                            {leg.mode === 'flight' && leg.fromCode && leg.toCode
-                              ? `${leg.fromCode} → ${leg.toCode}`
-                              : `${shortPlace(h.location)} → ${shortPlace(nextStop.hotel.location)}`}
-                          </Text>
-                          <Text style={[styles.legMeta, { color: sc.sub }]} numberOfLines={1}>
-                            {[
-                              leg.date ? `${formatFullDateIso(leg.date)}${leg.departTime ? ` ${leg.departTime}${leg.arriveTime ? `–${leg.arriveTime}` : ''}` : ''}` : null,
-                              distKm != null ? fmtRoadKm(distKm) : null,
-                              leg.duration,
-                              leg.carrier,
-                              leg.cost ? fmtMoney(leg.cost) : null,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ') || 'Tap to add flight / transfer details'}
-                          </Text>
-                          {(() => {
-                            const lt = legTimes(leg, homeZone);
-                            if (leg.mode === 'flight' || leg.mode === 'seaplane')
-                              return (
-                                <>
-                                  <FlightTimesStrip compact lt={lt} fromCode={leg.fromCode} toCode={leg.toCode} colors={stripColors} flight={leg.carrier} date={leg.date} stayHotel={nextStop.hotel} onPress={() => openLegEditor(h, nextStop.hotel)} />
-                                  {Platform.OS === 'ios' && flightCanBePass(leg) ? <FlightWalletButton leg={leg} style={{ marginTop: 10 }} /> : null}
-                                </>
-                              );
-                            const line = legTimesLine(lt);
-                            return line ? (
-                              <Text style={[styles.legMeta, { color: '#38BDF8', fontWeight: '700' }]} numberOfLines={1}>
-                                {line}
-                              </Text>
-                            ) : null;
-                          })()}
-                        </>
-                      ) : (
-                        <>
-                          <Text style={[styles.legAddTitle, { color: sc.deep }]} numberOfLines={1}>
-                            + Add transport · {h.location} → {nextStop.hotel.location}
-                          </Text>
-                          <Text style={[styles.legMeta, { color: sc.muted }]} numberOfLines={1}>
-                            {distKm != null ? `~${fmtRoadKm(distKm)} · ` : ''}Flight, seaplane, boat, train or transfer
-                          </Text>
-                        </>
-                      )}
-                    </View>
-                    <Ionicons name="chevron-forward" size={15} color={sc.muted} />
-                  </Pressable>
-                  </SwipeToDelete>
-                  <View style={[styles.connectorLine, { backgroundColor: sc.cardBorder }]} />
-                </View>
-              ) : null}
-            </View>
-          );
-        })}
-        {endLegCard('departure')}
-      </View>
+      </>
     );
   };
+
+  const renderCardActions = () =>
+    activeTrip ? (
+      <TripActions
+        c={cc}
+        compact={compactCard}
+        touring={touring}
+        canFly={hasTopMap && orderedStopHotels.length >= 2}
+        canShare={schedule.length > 0}
+        onAdd={() => setAddMenuOpen(true)}
+        onFly={() => setFlyRequest((n) => n + 1)}
+        onTogether={() => setSyncOpen(true)}
+        onShare={() => setShareCardOpen(true)}
+        onMore={() => setActionsMenuOpen(true)}
+      />
+    ) : null;
 
   const renderTripTabs = (floatingOverMap = false) => (
     <ScrollView
@@ -2399,302 +2302,6 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTrip?.id, schedule.length]);
 
-  const renderActiveTripBody = () => {
-    if (!activeTrip) return null;
-    return (
-      <>
-        <SharePlayTripBar trip={activeTrip} cream={creamSheet} trailing={<TripRecapButton trip={activeTrip} meta={activeMeta} schedule={schedule} part="pill" />} />
-        <TripRecapButton trip={activeTrip} meta={activeMeta} schedule={schedule} part="card" />
-        {embedded && hasGeoStops ? (
-          <TripRouteMap
-            refitToken={refitToken}
-            clockPending={!metaReady && activeTrip?.id === SHOWCASE_TRIP_ID}
-            stops={orderedStopHotels}
-            journeys={tripJourneys}
-            onEditJourney={(j) => {
-              const es = j.editSlot as { slot?: 'arrival' | 'departure'; from?: Hotel; to?: Hotel } | undefined;
-              if (es?.slot) openEndLegEditor(es.slot);
-              else if (es?.from && es?.to) openLegEditor(es.from, es.to);
-            }}
-            totalNights={totalNights}
-            estimatedTotal={estimatedTotal}
-            estimatedTotalLabel={estimatedTotalLocal != null ? fmtLocal(estimatedTotalLocal) : null}
-            avgOdds={avgOdds}
-            height={230}
-            logoPins
-            onSelectStop={(h) => router.push({ pathname: '/hotel/[id]', params: { id: baseHotelId(h.id) } })}
-            onOpenFullMap={handleOpenFullMap}
-          />
-        ) : null}
-
-        {/* Compact Hero Scoreboard: % StayOdds + Live Total */}
-        <View style={[styles.summaryCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder, padding: 10, gap: 8 }]}>
-          {/* Photo hero: the trip's hotels side by side, the trip score big, live total and each stop's score */}
-          <View style={{ height: 168, borderRadius: 18, overflow: 'hidden', backgroundColor: '#1D1916' }}>
-            <View style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>
-              {orderedStopHotels.slice(0, 4).map((h) => (
-                <Image key={h.id} source={resolveHotelPhotoSource(baseHotelId(h.id), h.thumbnail)} style={{ flex: 1, height: '100%' }} contentFit="cover" cachePolicy="memory-disk" />
-              ))}
-            </View>
-            <SmoothShade stops={[[0.00, 0.7], [0.17, 0.45], [0.33, 0.2], [0.50, 0.15], [0.67, 0.35], [0.83, 0.65], [1.00, 0.85]]} />
-            <View style={{ position: 'absolute', left: 14, top: 10 }}>
-              <Text style={{ color: '#FFB38F', fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>{t('TRIP STAYODDS')}</Text>
-              <Text style={{ color: '#FF8B5E', fontSize: 46, fontWeight: '900', letterSpacing: -1.5, lineHeight: 50 }}>{avgOdds != null ? `${avgOdds}%` : '—'}</Text>
-              <Text style={{ color: '#F4EDE3', fontSize: 12, fontWeight: '700' }} numberOfLines={1}>
-                {orderedStopHotels.length} {orderedStopHotels.length === 1 ? t('stop') : t('stops')}{metaReady ? ` · ${totalNights} ${totalNights === 1 ? t('night') : t('nights')}` : ''}
-              </Text>
-            </View>
-            <Pressable
-              onPress={() => {
-                lightImpact();
-                if (hasLiveCapable) fetchLiveRatesForTrip(true);
-                else setCurrencyMenuOpen(true);
-              }}
-              accessibilityRole="button"
-              style={{
-                position: 'absolute',
-                right: 12,
-                top: 12,
-                maxWidth: '50%',
-                backgroundColor: allLive ? 'rgba(16,185,129,0.92)' : liveCount > 0 ? 'rgba(13,120,90,0.9)' : 'rgba(20,18,16,0.82)',
-                borderRadius: 16,
-                paddingHorizontal: 12,
-                paddingVertical: 8,
-                alignItems: 'flex-end',
-              }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                {fetchingLive ? <ActivityIndicator size="small" color="#FFFFFF" /> : null}
-                <Private onDark off={estimatedTotalLocal == null}>
-                  <Text style={{ color: '#FFFFFF', fontSize: estimatedTotalLocal != null ? 22 : 15, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-                    {estimatedTotalLocal != null ? fmtLocalRaw(estimatedTotalLocal) : totalPending ? t('Pricing…') : liveTriedNone ? t('No live rooms') : hasLiveCapable ? t('Check prices') : t('No live prices')}
-                  </Text>
-                </Private>
-              </View>
-              {/* two lines rather than "Estimate · 1 of 3 live ·…" on a narrow card (final test 12 Dec, Duo closed) */}
-              <Text style={{ color: 'rgba(255,255,255,0.88)', fontSize: 11, fontWeight: '700', textAlign: 'right' }} numberOfLines={2}>
-                {fetchingLive || totalPending
-                  ? t('Checking live prices')
-                  : liveCount > 0
-                  ? allLive ? `${t('Live')} · ${currency}` : `${t('Estimate')} · ${t('{n} of {m} live', { n: liveCount, m: schedule.length })} · ${currency}`
-                  : estimatedTotalLocal != null
-                  ? // a price is shown: say what it is, quietly (final test 12 Dec: "For these dates · tap to retry" beside
-                    // £8,566 read like an error and wrapped on iPhone 17); the card can still be tapped to look again
-                    `${t('Estimate')} · ${currency}`
-                  : liveTriedNone
-                  ? t('Tap to try again')
-                  : hasLiveCapable
-                  ? t('Tap for live prices')
-                  : t("Book on the hotels' own sites")}
-              </Text>
-            </Pressable>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={{ position: 'absolute', left: 0, right: 0, bottom: 10 }}
-              contentContainerStyle={{ gap: 6, paddingHorizontal: 12 }}
-            >
-              {orderedStopHotels.map((h, i) => {
-                const o = computeStayOdds(h).greatStayOdds;
-                return (
-                  <View key={h.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(20,18,16,0.78)', borderRadius: 999, paddingVertical: 4, paddingLeft: 4, paddingRight: 10 }}>
-                    <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: '#E8501A', alignItems: 'center', justifyContent: 'center' }}>
-                      <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900' }}>{i + 1}</Text>
-                    </View>
-                    <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800', maxWidth: 170 }} numberOfLines={2}>
-                      {/* no "…" (Oliver 4 Dec, iPad): the name before its first comma, on up to two lines */}
-                      {h.name.split(/[,(—–]/)[0].trim()}
-                    </Text>
-                    {o != null ? <Text style={{ color: '#FF8B5E', fontSize: 12, fontWeight: '900' }}>{o}%</Text> : null}
-                  </View>
-                );
-              })}
-            </ScrollView>
-          </View>
-
-          {/* Compact Controls Row */}
-          <View style={styles.metaBarRow}>
-            <View style={[styles.dateStepper, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}>
-              <Pressable accessibilityRole="button" onPress={() => shiftStartDate(activeTrip.id, -1)} style={styles.dateStepBtn} hitSlop={6}>
-                <Ionicons name="chevron-back" size={14} color={sc.deep} />
-              </Pressable>
-              <Pressable onPress={() => setStartPickerOpen(true)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('Pick the trip start date')}>
-                <Text style={[styles.dateStepText, { color: sc.ink, textDecorationLine: 'underline' }]}>{formatFullDateIso(startDateIso)}</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" onPress={() => shiftStartDate(activeTrip.id, 1)} style={styles.dateStepBtn} hitSlop={6}>
-                <Ionicons name="chevron-forward" size={14} color={sc.deep} />
-              </Pressable>
-              <Pressable accessibilityRole="button"
-                onPress={() => shiftStartDate(activeTrip.id, 7)}
-                style={[styles.weekPill, { backgroundColor: sc.cardBg }]}
-              >
-                <Text style={[styles.weekPillText, { color: sc.deep }]}>+1w</Text>
-              </Pressable>
-            </View>
-
-            <Pressable accessibilityRole="button"
-              onPress={() => {
-                lightImpact();
-                setCurrencyMenuOpen(true);
-              }}
-              style={[styles.statPill, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
-            >
-              <Text style={[styles.statPillText, { color: sc.ink }]}>
-                {TRIP_CURRENCIES.find((c) => c.code === currency)?.label || currency}
-              </Text>
-              <Ionicons name="chevron-down" size={13} color={sc.muted} />
-            </Pressable>
-
-            <Pressable accessibilityRole="button"
-              onPress={() => {
-                lightImpact();
-                setMonthMenuOpen(true);
-              }}
-              style={[styles.statPill, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
-            >
-              <Text style={[styles.statPillText, { color: sc.ink }]}>
-                {activeTrip.targetMonth ? getMonthShortName(activeTrip.targetMonth) : 'Month'}
-              </Text>
-              <Ionicons name="chevron-down" size={13} color={sc.muted} />
-            </Pressable>
-          </View>
-
-          {/* Primary Action Bar: Big + Add Hotel & + Add Flight + Compact Share/More */}
-          <View style={[styles.actionRow, { gap: 8 }]}>
-            <Pressable accessibilityRole="button"
-              onPress={() => {
-                lightImpact();
-                setPickerSearch('');
-                setPickerOpen(true);
-              }}
-              accessibilityLabel={t('Add Hotel')}
-              style={[styles.primaryCta, { backgroundColor: sc.orange, flex: 1, flexDirection: 'row', gap: 5, paddingVertical: 10 }]}
-            >
-              <Ionicons name="add-circle" size={16} color="#FFFFFF" />
-              {/* Android has Import on this row too (five buttons), so the long labels were cut to "Add Hot…" (Oliver 9 Dec, Pixel Fold) */}
-              <Text style={styles.primaryCtaText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{Platform.OS === 'ios' ? t('Add Hotel') : t('Hotel')}</Text>
-            </Pressable>
-
-            <Pressable accessibilityRole="button"
-              onPress={() => {
-                lightImpact();
-                if (orderedStopHotels.length >= 2) {
-                  openLegEditor(orderedStopHotels[0], orderedStopHotels[1]);
-                } else {
-                  const dest = orderedStopHotels[0]?.location || orderedStopHotels[0]?.country || 'Bangkok';
-                  openExternalUrl(`https://www.google.com/travel/flights?q=Flights+to+${encodeURIComponent(dest)}`);
-                }
-              }}
-              accessibilityLabel={t('Add Flight')}
-              style={[
-                styles.primaryCta,
-                {
-                  // in dark mode a black button vanished into the dark sheet (final QA 12 Dec): a lifted warm grey with an edge
-                  backgroundColor: isDark && !creamSheet ? '#3A302A' : '#1B1A17',
-                  borderWidth: isDark && !creamSheet ? 1 : 0,
-                  borderColor: 'rgba(255,139,94,0.45)',
-                  flex: 1,
-                  flexDirection: 'row',
-                  gap: 5,
-                  paddingVertical: 10,
-                },
-              ]}
-            >
-              <Ionicons name="airplane" size={15} color="#FF8C5A" />
-              <Text style={styles.primaryCtaText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{Platform.OS === 'ios' ? t('Add Flight') : t('Flight')}</Text>
-            </Pressable>
-
-            {/* iPhone, iPad and Mac have Import on the toolbar button; Android has no toolbar, so it stays here */}
-            {Platform.OS !== 'ios' ? (
-            <Pressable accessibilityRole="button"
-              onPress={() => {
-                lightImpact();
-                setImportOpen(true);
-              }}
-              accessibilityLabel={t('Import bookings')}
-              style={[
-                styles.secondaryCta,
-                { backgroundColor: sc.pillBg, borderColor: sc.orange, paddingHorizontal: 11, flexDirection: 'row', gap: 4 },
-              ]}
-            >
-              <Ionicons name="download-outline" size={16} color={sc.orange} />
-              <Text style={{ color: sc.orange, fontWeight: '800', fontSize: 13 }}>{t('Import')}</Text>
-            </Pressable>
-            ) : null}
-
-            <Pressable accessibilityRole="button"
-              onPress={() => {
-                if (!schedule.length) return;
-                lightImpact();
-                setShareCardOpen(true);
-              }}
-              disabled={!schedule.length}
-              accessibilityLabel="Share Trip Card"
-              style={[
-                styles.secondaryCta,
-                {
-                  backgroundColor: sc.pillBg,
-                  borderColor: sc.cardBorder,
-                  opacity: schedule.length ? 1 : 0.45,
-                  paddingHorizontal: 11,
-                },
-              ]}
-            >
-              <Ionicons name="share-outline" size={16} color={sc.ink} />
-            </Pressable>
-
-            <Pressable accessibilityRole="button"
-              onPress={() => {
-                lightImpact();
-                setActionsMenuOpen(true);
-              }}
-              accessibilityLabel="More trip actions"
-              style={[
-                styles.secondaryCta,
-                { backgroundColor: sc.pillBg, borderColor: sc.cardBorder, paddingHorizontal: 11 },
-              ]}
-            >
-              <Ionicons name="ellipsis-horizontal" size={16} color={sc.ink} />
-            </Pressable>
-          </View>
-
-          {toast ? <Text style={[styles.toastText, { color: sc.deep }]}>✓ {toast}</Text> : null}
-        </View>
-
-        {renderTimeline()}
-      </>
-    );
-  };
-
-  // floating top stack on the trip map: search first, then the trip pills; the flip clock sits beside the pills
-  // (narrow screens) so the trip sheet doesn't cover it
-  const topStackY = Math.max(insets.top, 12) + (process.env.EXPO_OS === 'ios' && twoCol ? 62 : twoCol ? 10 : 58);
-  const hasFlightClock = tripJourneys.some((j) => j.kind === 'flight' && j.leg);
-  // phones and the folded Duo: the flight clock is a slim strip right under the trip pills (not a tall box beside them),
-  // and the trip sheet starts just below it, so neither covers the other
-  const clockBesidePills = false;
-  const clockStrip = hasFlightClock && !twoCol && !sidePanelW;
-  // Folded iPhone Duo (a system rail down one side, one column): a stacked page, not overlays. A solid header holds the
-  // search, trip pills and flight clock, the map sits in its own band between that header and the trip card, so no pin
-  // can end up under anything (Oliver 11 Dec, after several overlay fixes kept slipping)
-  const duoStack = process.env.EXPO_OS === 'ios' && !twoCol && !sidePanelW && !embedded && (railInsets.right > 40 || railInsets.left > 40);
-  const duoHeaderH = topStackBottom ? topStackBottom + (clockStrip ? 6 + 66 : 0) + 6 : 0;
-  // the trip title never breaks inside a word (Oliver's folded Duo 12 Dec 14:36: "Icel / and" in the side panel): on a
-  // narrow sheet the totals column gives up width, on a phone on its side the "2 trips" count goes (the pills above list
-  // every trip), and
-  // the title's size is chosen so its longest word fits the width it really has
-  const narrowSheet = (sidePanelW ?? winW - railInsets.left - railInsets.right - 20) < 440;
-  const titleFont = (() => {
-    const name = activeTrip?.name || '';
-    if (!tripTitleW || !name) return 0;
-    const longest = Math.max(1, ...name.split(/\s+/).map((w) => w.length));
-    const room = tripTitleW - 26 - (tripCollections.length > 1 && !landscapePhone ? 60 : 0);
-    return Math.max(13, Math.min(21, Math.floor(room / (longest * 0.66))));
-  })();
-  useEffect(() => {
-    setClockRoom(clockStrip);
-  }, [clockStrip]);
-
   if (bookJournal && activeTrip) {
     return (
       <View style={styles.root}>
@@ -2718,14 +2325,11 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       {hasTopMap && screenFocused ? <StatusBar style="light" /> : null}
       {hasTopMap && activeTrip ? (
         <View style={styles.root}>
-          {/* folded Duo: the solid header behind the search, pills and clock */}
-          {duoStack && !tripGlance && duoHeaderH ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: duoHeaderH, backgroundColor: '#05080D' }} /> : null}
-          {/* 1. Full-Screen 100% Interactive 3D Satellite Map behind the side rail and floating sheet; on the folded Duo,
-              a band between the header and the trip card */}
-          <View style={duoStack ? { position: 'absolute', top: duoHeaderH, left: 0, right: 0, bottom: tripGlance ? 0 : midH + sheetBottomGap } : StyleSheet.absoluteFill}>
+          {/* 1. The map: only the route and the stops' numbered pins (1, 2, 3, as on the card), fitted into the open part
+              beside or above the card */}
+          <View style={StyleSheet.absoluteFill}>
           <TripRouteMap
             refitToken={refitToken}
-            clockPending={!metaReady && activeTrip?.id === SHOWCASE_TRIP_ID}
             stops={orderedStopHotels}
             journeys={tripJourneys}
             onEditJourney={(j) => {
@@ -2739,36 +2343,21 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             avgOdds={avgOdds}
             fullBleed
             fillParent
-            logoPins={!tripGlance}
+            routeOnly={!tripGlance}
             glance={tripGlance}
+            flyRequest={flyRequest}
+            onTourChange={setTouring}
             rightInset={railInsets.right}
-            // pins and their cards stay left of the phone's own right-hand column too
-            coverRight={!sidePanelW && !twoCol ? railInsets.right : 0}
-            // a phone on its side (folded Duo in landscape): the clock is its small pill right under the trip pills (the big
-            // card sat over the pills and covered the only open map beside the panel, Oliver's Duo 12 Dec 14:36)
-            flipClockTop={duoStack && clockStrip ? -(66 + 6) : clockStrip && topStackBottom ? topStackBottom + 6 : landscapePhone && topStackBottom ? topStackBottom + 6 : topStackY + 56}
-            clockMini={landscapePhone}
-            flipClockStrip={clockStrip}
-            clockAbove={duoStack}
-            // the search bar and trip pills float over the map in every layout (wide and folded landscape too), so the
-            // pins always keep clear of them (Oliver 11 Dec: the EDITION pin was under the bar on the folded Duo)
-            coverTop={duoStack ? 0 : hasTopMap && topStackBottom ? topStackBottom + (clockStrip ? 6 + 66 : landscapePhone && hasFlightClock ? 6 + 36 : 0) + 8 : 0}
-            // beside a wide map the sheet stands in the bottom-left corner instead: the stops go above it or right of it
-            coverPanel={!duoStack && hasTopMap && sidePanelW && !tripGlance ? { w: sidePanelW + 10 + railInsets.left, h: (sheetSnap === 'peek' ? peekH : sheetSnap === 'full' ? fullH : Math.min(midH, fullH)) + sheetBottomGap + 8 } : null}
-            coverBottom={duoStack ? 0 : hasTopMap && !sidePanelW && !tripGlance ? (sheetSnap === 'peek' ? peekH : midH) + sheetBottomGap + 8 : 0}
-            // the stops refit into the open band above the sheet each time it settles at peek or mid (full hides the map,
-            // so the camera stays where mid left it; QA 12 Dec). iPad portrait has the same full-width sheet (only the
-            // side panel of a wide screen leaves the map's foot open), where Bali sat under it and Fly My Trip behind it
-            // Fly My Trip and Full Map sit just above the sheet, not behind it and the tab bar (Oliver 11 Dec, iPhone)
-            // QA 12 Dec: with the sheet at full height they dropped to 34 pt and sat under the tab bar; there they now tuck
-            // in just above the sheet's foot, behind the solid sheet, and come back with it at mid and peek
-            // beside the side sheet of a wide screen (open Duo, iPads) Fly My Trip sat behind the sheet: it goes just right of
-            // it, level with the sheet's foot (final QA 12 Dec)
-            flyLeft={!duoStack && sidePanelW && !tripGlance ? 10 + railInsets.left + sidePanelW + 12 : 14}
-            bottomInset={!duoStack && hasTopMap && !sidePanelW && !tripGlance ? (sheetSnap === 'full' ? 0 : sheetSnap === 'peek' ? peekH : midH) + sheetBottomGap + 12 : !duoStack && sidePanelW && !tripGlance ? sheetBottomGap : 34}
+            coverRight={!sideMode ? railInsets.right : 0}
+            coverTop={!tripGlance && topStackBottom ? topStackBottom + 8 : 0}
+            coverPanel={sideMode && !tripGlance && sidePanelW ? { w: panelLeft + sidePanelW + 10, h: panelH + sheetBottomGap } : null}
+            coverBottom={!sideMode && !tripGlance ? (sheetSnap === 'peek' ? peekH : Math.min(midH, fullH)) + sheetBottomGap + 8 : 0}
+            // the flyover's stop card sits just above the bottom sheet, or right of the side panel
+            flyLeft={sideMode && sidePanelW ? panelLeft + sidePanelW + 12 : 14}
+            bottomInset={!sideMode && !tripGlance ? (sheetSnap === 'full' ? Math.min(midH, fullH) : sheetSnap === 'peek' ? peekH : Math.min(midH, fullH)) + sheetBottomGap + 12 : sheetBottomGap}
             searchPins={mapSearchResults}
             focusHotel={mapFocusHotel}
-            onSelectStop={(h) => router.push({ pathname: '/hotel/[id]', params: { id: baseHotelId(h.id) } })}
+            onSelectStop={openHotel}
             onSelectSearchPin={(h) => {
               toggleHotelInCollection(activeTrip.id, h.id);
               setMapFocusHotel(null);
@@ -2780,21 +2369,29 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
 
           {!tripGlance ? (
           <>
-          {/* 2. Floating Top Overlay: Trip Selector Pills + Inline Map Search-to-Add */}
+          {/* the page's real height (above the tab bar), for the card's heights */}
           <View
-            pointerEvents={sheetSnap === 'full' && !sidePanelW ? 'none' : 'box-none'}
+            pointerEvents="none"
+            style={StyleSheet.absoluteFill}
+            onLayout={(e) => {
+              const h = Math.round(e.nativeEvent.layout.height);
+              setPageH((v) => (Math.abs(v - h) < 2 ? v : h));
+            }}
+          />
+          {/* 2. The shared top search (find a hotel or a price on the map and add it): across the top on a phone, right of
+              the side panel on wide screens */}
+          <View
+            pointerEvents={sheetSnap === 'full' && !sideMode ? 'none' : 'box-none'}
             style={[
               styles.floatingTopStack,
-              // the full sheet covers the search bar; the trip pills row is wider than the sheet, so its last pill peeked
-              // out at the sheet's edge (folded Duo, 11 Dec): hide the stack while the sheet is full
-              { top: topStackY, opacity: sheetSnap === 'full' && !sidePanelW ? 0 : 1 },
+              { top: topStackY, left: sideMode && sidePanelW ? panelLeft + sidePanelW + 12 : 0, opacity: sheetSnap === 'full' && !sideMode ? 0 : 1 },
             ]}
             onLayout={(e) => {
               const b = Math.round(e.nativeEvent.layout.y + e.nativeEvent.layout.height);
               setTopStackBottom((v) => (Math.abs(v - b) < 2 ? v : b));
             }}
           >
-            <View style={{ paddingLeft: padL, paddingRight: padR, marginBottom: 8 }}>
+            <View style={{ paddingLeft: sideMode ? 0 : padL, paddingRight: padR }}>
               <View style={[styles.mapSearchBar, styles.floatingPillShadow]} onLayout={(e) => setMapSearchW(e.nativeEvent.layout.width)}>
                 <Ionicons name="search" size={16} color="#E8501A" />
                 <TextInput
@@ -2817,6 +2414,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 ) : null}
                 {mapSearch.trim() ? (
                   <Pressable accessibilityRole="button"
+                    accessibilityLabel={t('Close')}
                     onPress={() => {
                       setMapSearch('');
                       setMapFocusHotel(null);
@@ -2876,210 +2474,64 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 </View>
               ) : null}
             </View>
-            {/* trip pills under the search; on narrow screens they stop short of the flip clock on the right */}
-            <View style={{ paddingRight: clockBesidePills ? 190 : 0 }}>{renderTripTabs(true)}</View>
           </View>
-          </>
-          ) : null}
 
-          {!tripGlance ? (
-          <>
-          {/* the page's real height (above the tab bar), for the sheet's full height */}
-          <View
-            pointerEvents="none"
-            style={StyleSheet.absoluteFill}
-            onLayout={(e) => {
-              const h = Math.round(e.nativeEvent.layout.height);
-              setPageH((v) => (Math.abs(v - h) < 2 ? v : h));
-            }}
-          />
-          {/* 3. TRUE Floating, Swipeable Liquid Glass Bottom Sheet (rounded on all 4 corners) */}
+          {/* 3. The one trip card: a bottom sheet on a phone held upright (rests about half up: trip line, Next up, the
+              first stop and the actions; drag up for all), a full-height side panel on wide screens */}
           <Animated.View
             style={[
               styles.floatingGlassSheet,
               {
-                height: sheetHeightAnim,
-                left: 10 + (embedded ? 0 : railInsets.left),
-                ...(sidePanelW ? { width: sidePanelW } : { right: 10 + (embedded ? 0 : railInsets.right) }),
-                bottom: sheetBottomGap,
-                backgroundColor: sheetBg,
-                borderColor: creamSheet ? 'rgba(232,80,26,0.28)' : 'rgba(255, 255, 255, 0.18)',
+                left: panelLeft,
+                backgroundColor: cc.card,
+                borderColor: cc.border,
               },
+              sideMode && sidePanelW
+                ? { width: sidePanelW, top: topStackY, height: panelH }
+                : { right: 10 + (embedded ? 0 : railInsets.right), bottom: sheetBottomGap, height: sheetHeightAnim },
             ]}
           >
-            {/* Draggable / Tappable Top Header & 3 Circular Glass Buttons */}
-            <View {...sheetPanResponder.panHandlers} style={styles.floatingSheetHandleZone}>
-              <Pressable accessibilityRole="button" onPress={cycleSheetSnap} hitSlop={10} style={styles.grabberHit}>
-                <View style={[styles.sheetGrabber, creamSheet && { backgroundColor: 'rgba(27,26,23,0.28)' }]} />
-              </Pressable>
-
-              <View style={styles.glassTripHeader}>
-                <Pressable
-                  onPress={() => {
-                    lightImpact();
-                    setRenaming(null);
-                    setSwitcherOpen(true);
-                  }}
-                  style={{ flex: 1, minWidth: 0 }}
-                  onLayout={(e) => {
-                    const w = Math.round(e.nativeEvent.layout.width);
-                    setTripTitleW((v) => (Math.abs(v - w) < 2 ? v : w));
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${activeTrip.name}. ${t('Switch, rename or add trips')}`}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Text style={[styles.glassTripTitle, { flexShrink: 1 }, titleFont ? { fontSize: titleFont } : null, creamSheet && { color: sc.ink }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>
-                      {activeTrip.name}
-                    </Text>
-                    <Ionicons name="chevron-down-circle" size={20} color={creamSheet ? sc.orange : 'rgba(255,255,255,0.8)'} />
-                    {tripCollections.length > 1 && !landscapePhone ? (
-                      <Text style={{ color: creamSheet ? sc.muted : 'rgba(255,255,255,0.7)', fontSize: 12, fontWeight: '800' }}>
-                        {tripCollections.length} {t('trips')}
-                      </Text>
-                    ) : null}
-                  </View>
-                  <Text style={[styles.glassTripSub, creamSheet && { color: sc.sub }]} numberOfLines={2}>
-                    {/* non-breaking spaces keep "16 nights" and "10 Jul 2027" whole when the line wraps (final test 12 Dec,
-                        iPhone 17: "nights" alone on the second line) */}
-                    {formatFullDateIso(startDateIso).replace(/ /g, '\u00A0')} · {orderedStopHotels.length}{'\u00A0'}
-                    {orderedStopHotels.length === 1 ? t('stop') : t('stops')}{metaReady ? ` · ${totalNights}\u00A0${totalNights === 1 ? t('night') : t('nights')}` : ''}
-                  </Text>
+            <View
+              {...(sideMode ? {} : sheetPanResponder.panHandlers)}
+              onLayout={(e) => {
+                const v = Math.round(e.nativeEvent.layout.height);
+                setCardHeadH((o) => (Math.abs(o - v) < 2 ? o : v));
+              }}
+              style={{ paddingHorizontal: compactCard ? 14 : 18, paddingTop: sideMode ? (compactCard ? 12 : 18) : 4, paddingBottom: compactCard ? 8 : 10 }}
+            >
+              {!sideMode ? (
+                <Pressable accessibilityRole="button" accessibilityLabel={t('Show more or less of the trip')} onPress={cycleSheetSnap} hitSlop={10} style={styles.grabberHit}>
+                  <View style={[styles.sheetGrabber, { backgroundColor: cc.grabber }]} />
                 </Pressable>
-                {/* a steady width, so the title never rewraps when the total arrives (retest 12 Dec) */}
-                <Pressable accessibilityRole="button" onPress={cycleSheetSnap} style={{ alignItems: 'flex-end', minWidth: narrowSheet ? 92 : 156 }}>
-                  <Text style={[styles.glassTripOdds, creamSheet && { color: sc.orange }]}>
-                    {avgOdds != null ? `${avgOdds}%` : '—'}
-                  </Text>
-                  <Text style={[styles.glassTripTotal, creamSheet && { color: '#15803D' }]}>
-                    {estimatedTotalLocal != null
-                      ? `${fmtLocal(estimatedTotalLocal)} ${totalNote}`
-                      : totalPending
-                      ? t('Pricing your trip…')
-                      : currency}
-                  </Text>
-                </Pressable>
-              </View>
+              ) : null}
+              {renderTripLine()}
             </View>
-
-            {/* Scrollable Pure-White Floating Cards inside the Sheet, or Compact Stop Strip in Peek Mode */}
-            {sheetSnap !== 'peek' ? (
-              <ScrollView
-                style={styles.floatingSheetScroll}
-                contentContainerStyle={styles.floatingSheetScrollContent}
-                showsVerticalScrollIndicator={false}
-                nestedScrollEnabled
-              >
-                {renderActiveTripBody()}
-              </ScrollView>
-            ) : (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 10, gap: 8, alignItems: 'center' }}
-              >
-                <Pressable accessibilityRole="button"
-                  onPress={() => {
-                    lightImpact();
-                    setPickerSearch('');
-                    setPickerOpen(true);
-                  }}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 4,
-                    backgroundColor: '#E8501A',
-                    borderRadius: 999,
-                    paddingHorizontal: 10,
-                    paddingVertical: 6,
-                  }}
-                >
-                  <Ionicons name="add" size={13} color="#FFFFFF" />
-                  <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>{t('Hotel')}</Text>
-                </Pressable>
-
-                <Pressable accessibilityRole="button"
-                  onPress={() => {
-                    lightImpact();
-                    if (orderedStopHotels.length >= 2) {
-                      openLegEditor(orderedStopHotels[0], orderedStopHotels[1]);
-                    } else {
-                      const dest = orderedStopHotels[0]?.location || orderedStopHotels[0]?.country || 'Bangkok';
-                      openExternalUrl(`https://www.google.com/travel/flights?q=Flights+to+${encodeURIComponent(dest)}`);
-                    }
-                  }}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 4,
-                    backgroundColor: creamSheet ? sc.cardBg : 'rgba(255,255,255,0.14)',
-                    borderWidth: 1,
-                    borderColor: creamSheet ? sc.cardBorder : 'rgba(255,255,255,0.2)',
-                    borderRadius: 999,
-                    paddingHorizontal: 10,
-                    paddingVertical: 6,
-                  }}
-                >
-                  <Ionicons name="airplane" size={12} color={creamSheet ? sc.deep : '#FF8C5A'} />
-                  <Text style={{ color: creamSheet ? sc.ink : '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>{t('Flight')}</Text>
-                </Pressable>
-                {Platform.OS !== 'ios' ? (
-                <Pressable accessibilityRole="button"
-                  onPress={() => {
-                    lightImpact();
-                    setImportOpen(true);
-                  }}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 4,
-                    backgroundColor: creamSheet ? sc.cardBg : 'rgba(255,255,255,0.14)',
-                    borderWidth: 1,
-                    borderColor: '#FF8C5A',
-                    borderRadius: 999,
-                    paddingHorizontal: 10,
-                    paddingVertical: 6,
-                  }}
-                  accessibilityLabel={t('Import bookings')}
-                >
-                  <Ionicons name="download-outline" size={12} color={creamSheet ? sc.deep : '#FF8C5A'} />
-                  <Text style={{ color: creamSheet ? sc.ink : '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>{t('Import')}</Text>
-                </Pressable>
-                ) : null}
-
-                {orderedStopHotels.map((h, idx) => {
-                  const odds = computeStayOdds(h).greatStayOdds;
-                  return (
-                    <Pressable accessibilityRole="button"
-                      key={h.id}
-                      onPress={() => {
-                        lightImpact();
-                        setMapFocusHotel(h);
-                      }}
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 6,
-                        backgroundColor: creamSheet ? sc.cardBg : 'rgba(255,255,255,0.10)',
-                        borderWidth: 1,
-                        borderColor: creamSheet ? sc.cardBorder : 'rgba(255,255,255,0.16)',
-                        borderRadius: 999,
-                        paddingHorizontal: 10,
-                        paddingVertical: 6,
-                      }}
-                    >
-                      <Text style={{ color: creamSheet ? sc.deep : '#FF8C5A', fontSize: 11, fontWeight: '900' }}>{idx + 1}</Text>
-                      <Text style={{ color: creamSheet ? sc.ink : '#FFFFFF', fontSize: 11.5, fontWeight: '700', maxWidth: 140 }} numberOfLines={1}>
-                        {h.name}
-                      </Text>
-                      {odds != null ? (
-                        <Text style={{ color: creamSheet ? sc.deep : '#FF8C5A', fontSize: 11, fontWeight: '900' }}>{odds}%</Text>
-                      ) : null}
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            )}
+            <ScrollView
+              style={styles.floatingSheetScroll}
+              contentContainerStyle={{ paddingHorizontal: compactCard ? 14 : 18, paddingBottom: 12 }}
+              showsVerticalScrollIndicator={false}
+              nestedScrollEnabled
+            >
+              {renderCardBody()}
+            </ScrollView>
+            <View
+              onLayout={(e) => {
+                const v = Math.round(e.nativeEvent.layout.height);
+                setCardActH((o) => (Math.abs(o - v) < 2 ? o : v));
+              }}
+              style={{ paddingHorizontal: compactCard ? 14 : 18, paddingTop: 8, paddingBottom: compactCard ? 12 : 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: cc.line, backgroundColor: cc.card }}
+            >
+              {renderCardActions()}
+            </View>
+            {toast ? (
+              <View pointerEvents="none" style={{ position: 'absolute', left: 14, right: 14, bottom: (cardActH || 60) + 6, alignItems: 'center' }}>
+                <View style={{ backgroundColor: isDark ? '#F5F2EC' : '#1B1A17', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8, maxWidth: '100%' }}>
+                  <Text style={{ color: isDark ? '#1B1A17' : '#FFFFFF', fontSize: 12.5, fontWeight: '800' }} numberOfLines={3}>
+                    ✓ {toast}
+                  </Text>
+                </View>
+              </View>
+            ) : null}
           </Animated.View>
           </>
           ) : null}
@@ -3165,7 +2617,13 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               </View>
             </View>
           ) : (
-            renderActiveTripBody()
+            // a trip with no places on the map yet: the same card, in the page
+            <View style={{ backgroundColor: cc.card, borderRadius: 24, borderWidth: 1, borderColor: cc.border, padding: 16, gap: 12 }}>
+              {renderTripLine()}
+              <View>{renderCardBody()}</View>
+              {renderCardActions()}
+              {toast ? <Text style={[styles.toastText, { color: cc.deep }]}>✓ {toast}</Text> : null}
+            </View>
           )}
         </ScrollView>
       )}
@@ -3330,6 +2788,19 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               accessibilityRole="button"
             >
               <Text style={styles.primaryCtaText}>+ {t('New trip')}</Text>
+            </Pressable>
+            {/* Road trip planner: hotels for every night of a drive (was a pill over the map) */}
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                setSwitcherOpen(false);
+                router.push('/road-trip' as never);
+              }}
+              style={[styles.secondaryCta, { backgroundColor: sc.cardBg, borderColor: sc.orange, marginTop: 8 }]}
+              accessibilityRole="button"
+            >
+              <Ionicons name="car-sport" size={16} color={sc.orange} />
+              <Text style={[styles.secondaryCtaText, { color: sc.orange, fontSize: 14 }]}>{t('Road trip')}</Text>
             </Pressable>
             {/* Demo trip and demo flight: hide them, bring them back, play the flight; the board opens once the sheet has gone */}
             <DemoControls compact onBeforeBoard={() => setSwitcherOpen(false)} />
@@ -3829,6 +3300,37 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         </Pressable>
       </Modal>
 
+      {/* Add: a hotel, a flight or bookings (the card's + Add) */}
+      <Modal visible={addMenuOpen && Boolean(activeTrip)} transparent animationType="fade" onRequestClose={() => setAddMenuOpen(false)}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} style={styles.modalBackdrop} onPress={() => setAddMenuOpen(false)}>
+          <Pressable style={[styles.modalCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder, gap: 10 }]} onPress={() => {}}>
+            <Text style={[styles.modalTitle, { color: sc.ink }]}>{t('Add to {name}', { name: activeTrip?.name || '' })}</Text>
+            {(
+              [
+                { icon: 'bed-outline', label: t('Add Hotel'), go: () => { setPickerSearch(''); setPickerOpen(true); } },
+                { icon: 'airplane-outline', label: t('Add Flight'), go: addFlight },
+                { icon: 'download-outline', label: t('Import bookings (email, screenshot, calendar)'), go: () => { setImportInitial(null); setImportOpen(true); } },
+              ] as const
+            ).map((it) => (
+              <Pressable
+                key={it.icon}
+                onPress={() => {
+                  lightImpact();
+                  setAddMenuOpen(false);
+                  setTimeout(it.go, 250);
+                }}
+                style={[styles.secondaryCta, { justifyContent: 'flex-start', paddingVertical: 13, backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
+                accessibilityRole="button"
+              >
+                <Ionicons name={it.icon} size={18} color={sc.orange} />
+                <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5, flexShrink: 1 }]}>{it.label}</Text>
+              </Pressable>
+            ))}
+          </Pressable>
+        </Pressable>
+      </Modal>
+      {activeTrip && recapData && recapOpen ? <TripRecapModal visible={recapOpen} onClose={() => setRecapOpen(false)} trip={activeTrip} data={recapData} /> : null}
+
       {/* Export & More Action Sheet Modal */}
       <Modal
         visible={actionsMenuOpen && Boolean(activeTrip)}
@@ -3853,6 +3355,32 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               accessibilityRole="button"
             >
               <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>{t('Rename trip · All my trips · New trip')}</Text>
+            </Pressable>
+
+            {recapData ? (
+              <Pressable
+                onPress={() => {
+                  setActionsMenuOpen(false);
+                  setTimeout(() => setRecapOpen(true), 250);
+                }}
+                style={[styles.secondaryCta, { justifyContent: 'flex-start', paddingVertical: 13, backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
+                accessibilityRole="button"
+              >
+                <Ionicons name="sparkles" size={16} color={sc.orange} />
+                <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>{t('Trip recap')}</Text>
+              </Pressable>
+            ) : null}
+
+            <Pressable
+              disabled={!schedule.length}
+              onPress={() => {
+                setActionsMenuOpen(false);
+                setTimeout(() => setShareCardOpen(true), 250);
+              }}
+              style={[styles.secondaryCta, { justifyContent: 'flex-start', paddingVertical: 13, backgroundColor: sc.pillBg, borderColor: sc.cardBorder, opacity: schedule.length ? 1 : 0.45 }]}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>{t('Share trip card')}</Text>
             </Pressable>
 
             <Pressable

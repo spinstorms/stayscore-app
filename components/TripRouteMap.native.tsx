@@ -92,6 +92,13 @@ export interface TripRouteMapProps {
   coverBottom?: number;
   /** a panel standing in the map's bottom-left corner (the trip sheet beside a wide map): its width and height */
   coverPanel?: { w: number; h: number } | null;
+  /** the Trips screen's map (one-card design, 12 Dec 2026): just the route and numbered pins 1, 2, 3 matching the
+   *  card's stops. No brand plates, airport or flight-number labels, flight clock or Fly My Trip button (it's on the card) */
+  routeOnly?: boolean;
+  /** change it to start (or stop) the 3D flyover from outside the map (the card's Fly My Trip) */
+  flyRequest?: number;
+  /** the flyover started or stopped */
+  onTourChange?: (touring: boolean) => void;
 }
 
 export interface TripJourneyPoint {
@@ -158,6 +165,9 @@ export function TripRouteMap({
   coverTop: coverTopProp = 0,
   coverBottom = 0,
   coverPanel = null,
+  routeOnly = false,
+  flyRequest = 0,
+  onTourChange,
 }: TripRouteMapProps) {
   // the flight strip / opened flight card can be taller than the room the screen reserved for it (folded Duo: big
   // digits + place names); measure it so hotel logo cards never sit underneath it (Oliver 9 Dec)
@@ -189,7 +199,10 @@ export function TripRouteMap({
   const { width: winWd, height: winHt } = useWindowDimensions();
   // only a side column: the folded Duo's sheet runs nearly the full width, and as a "left inset" it left MapKit a sliver
   // to centre in, so the trip sat up under the chips (12 Dec)
-  const leadingWant = IOS && (fillParent || fullBleed) && coverPanel && coverPanel.w > 0 && coverPanel.h > 0 && winHt >= 520 && winWd - coverPanel.w >= 360 ? Math.round(coverPanel.w) : 0;
+  // (the Trips card's own side panel on a phone on its side counts too: it leaves about half the screen open, and its
+  // width is counted from the screen's own safe edge, which MapKit already keeps clear, e.g. the folded Duo's rail)
+  const safeL = useSafeAreaInsets().left;
+  const leadingWant = IOS && (fillParent || fullBleed) && coverPanel && coverPanel.w > 0 && coverPanel.h > 0 && (routeOnly ? winWd - coverPanel.w >= 260 : winHt >= 520 && winWd - coverPanel.w >= 360) ? Math.max(0, Math.round(coverPanel.w - (routeOnly ? safeL : 0))) : 0;
   useFocusEffect(
     useCallback(() => {
       if (!IOS) return;
@@ -360,7 +373,7 @@ export function TripRouteMap({
     const minZoom = Math.log2(360 / room);
     return c.zoom >= minZoom ? c : { ...c, zoom: minZoom };
   };
-  const camera = useMemo(() => onGlobe(rawCamera()), [geoStops, geoSearchPins, focusHotel, bounds, journeys.length, hotelCards, logoPins, coverRight, coverTop, coverBottom, mapSize.w, mapSize.h, fitView, globeSpan, zoomFix, mkSafe, coverPanel?.w, coverPanel?.h, plateReach, btnBoxes.fly?.y, btnBoxes.fly?.x, legalInset, leadingInset]);
+  const camera = useMemo(() => onGlobe(rawCamera()), [geoStops, geoSearchPins, focusHotel, bounds, journeys.length, hotelCards, logoPins, coverRight, coverTop, coverBottom, mapSize.w, mapSize.h, fitView, globeSpan, zoomFix, mkSafe, coverPanel?.w, coverPanel?.h, plateReach, btnBoxes.fly?.y, btnBoxes.fly?.x, legalInset, leadingInset, routeOnly]);
   function rawCamera() {
     askedSpanRef.current = null;
     if (
@@ -437,7 +450,8 @@ export function TripRouteMap({
     // Framing every flight's airport too (London → Bali) centred the globe on India and pushed the Capella and St. Regis
     // plates off the right edge (QA 12 Dec, iPhone 17); the flights' lines still run off towards their airports.
     const stopPts = geoStops.filter((h) => Number.isFinite(h.lat as number) && Number.isFinite(h.lng as number));
-    if (logoPins && !hotelCards && (fullBleed || fillParent) && !geoSearchPins.length && stopPts.length >= 1 && (coverTop > 0 || coverBottom > 0) && mapSize.w > coverRight + 200 && mapSize.h > coverTop + coverBottom + 60) {
+    // (routeOnly: the same fit for the numbered pins, which are small; a side panel counts as cover too)
+    if ((logoPins || routeOnly) && !hotelCards && (fullBleed || fillParent) && !geoSearchPins.length && stopPts.length >= 1 && (coverTop > 0 || coverBottom > 0 || (routeOnly && !!coverPanel)) && mapSize.w > coverRight + 200 && mapSize.h > coverTop + coverBottom + 60) {
       const lats = stopPts.map((h) => h.lat as number);
       const lngs = stopPts.map((h) => h.lng as number);
       const sb = { minLat: Math.min(...lats), maxLat: Math.max(...lats), minLng: Math.min(...lngs), maxLng: Math.max(...lngs) };
@@ -463,13 +477,14 @@ export function TripRouteMap({
         };
         // 16 pt clear of the edge, not 6: a wide name plate (The Retreat Koh Chang, Duo closed landscape) touched the
         // screen's right edge (final check 12 Dec)
-        const pad = plateReach.side + 16;
+        const reach = routeOnly ? { side: 26, up: 24 } : plateReach;
+        const pad = reach.side + 16;
         // (the side safe area counts as covered: the open Duo's clock and button column runs down the right)
         // Fly My Trip stands just above the sheet: it counts as covered too (final test 12 Dec, iPhone 17: the W plate of
         // stop 5 sat under it). A point just above it keeps its plate (which rises above the point) clear of it.
         const flyB = btnBoxes.fly && (!coverPanel || btnBoxes.fly.x >= coverPanel.w) ? btnBoxes.fly : null;
         const flyCover = flyB ? Math.max(0, H - flyB.y + 6) : 0;
-        const base = { top: coverTop + plateReach.up + 8, bottom: Math.max(coverBottom + 14, flyCover), left: safe.left + pad, right: Math.max(coverRight, safe.right) + pad };
+        const base = { top: coverTop + reach.up + 8, bottom: Math.max(coverBottom + 14, flyCover), left: safe.left + pad, right: Math.max(coverRight, safe.right) + pad };
         // a sheet standing in the bottom-left corner (open Duo, iPad landscape): the stops go either above it or right of
         // it, whichever open box fits them closer (Oliver's open Duo: a Bangkok plate sat under the sheet)
         const boxes = coverPanel && coverPanel.w > 0 && coverPanel.h > 0
@@ -677,6 +692,23 @@ export function TripRouteMap({
     setTourIdx(0);
   }, [geoStops.length]);
 
+  // the card's Fly My Trip (routeOnly): each new request starts the flyover, or stops one that's running
+  const flyReqRef = useRef(flyRequest);
+  useEffect(() => {
+    if (flyReqRef.current === flyRequest) return;
+    flyReqRef.current = flyRequest;
+    if (tourIdx !== null) {
+      selectionTick();
+      stopTour(true);
+    } else startTour();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flyRequest]);
+  const touring = tourIdx !== null;
+  useEffect(() => {
+    onTourChange?.(touring);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [touring]);
+
   useEffect(() => {
     if (tourIdx === null) return;
     if (!geoStops.length || tourIdx >= geoStops.length) {
@@ -798,22 +830,28 @@ export function TripRouteMap({
       remountWanted.current = true;
     }
     const touring = remountWanted.current;
+    // an ordinary fold, unfold or turn keeps the map on screen and just aims at the trip again: the black cover and
+    // remount on every size change showed black for seconds (Oliver's Duo 12 Dec 15:14). Only a flyover that was running
+    // (MapKit stopped drawing after a fold mid-flyover) gets the rebuild, behind a short cover in the map's own colour
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    if (!touring) {
+      timers.push(setTimeout(aimAtTrip, 120));
+      timers.push(setTimeout(aimAtTrip, 700));
+      return () => timers.forEach(clearTimeout);
+    }
     veil.stopAnimation();
     veil.setValue(1);
-    const timers: ReturnType<typeof setTimeout>[] = [];
     timers.push(setTimeout(() => {
       if (!mountedRef.current) return;
-      if (touring) {
-        remountWanted.current = false;
-        setPropCam(cameraRef.current);
-        setMapEpoch((e) => e + 1);
-      }
-      timers.push(setTimeout(aimAtTrip, touring ? 250 : 0));
-      timers.push(setTimeout(aimAtTrip, 800));
+      remountWanted.current = false;
+      setPropCam(cameraRef.current);
+      setMapEpoch((e) => e + 1);
+      timers.push(setTimeout(aimAtTrip, 120));
+      timers.push(setTimeout(aimAtTrip, 700));
       timers.push(setTimeout(() => {
-        if (mountedRef.current) Animated.timing(veil, { toValue: 0, duration: 260, useNativeDriver: true }).start();
-      }, touring ? 1300 : 900));
-    }, 450));
+        if (mountedRef.current) Animated.timing(veil, { toValue: 0, duration: 120, useNativeDriver: true }).start();
+      }, 150));
+    }, 120));
     return () => {
       timers.forEach(clearTimeout);
       if (mountedRef.current) veil.setValue(0);
@@ -1162,6 +1200,7 @@ export function TripRouteMap({
     const known = odds.filter((x): x is number => x != null);
     const o = (known.length ? known[0] : null);
     const n = pinNumLabel(nums);
+    if (routeOnly) return n;
     if (glance || (cardsOn && liveCam)) return o != null ? `${o}%` : n;
     return o != null ? `${n} · ${o}%` : n;
   };
@@ -1229,7 +1268,7 @@ export function TripRouteMap({
     for (const bt of [btnBoxes.fly, btnBoxes.full]) if (bt) placed.push({ l: bt.x, r: bt.x + bt.w, t: bt.y, b: bt.y + bt.h });
     // the flight clock laid over the map (not a strip under the pills, which coverTop already has): across a phone,
     // a card in the top-right corner of a wide map (QA 12 Dec: LHR and TG917 showed through it)
-    if ((fullBleed || fillParent) && !glance && !pickedJourney && upcoming.length && !flipClockStrip && clockBox > 0) {
+    if ((fullBleed || fillParent) && !glance && !routeOnly && !pickedJourney && upcoming.length && !flipClockStrip && clockBox > 0) {
       const ct = flipClockTop ?? safe.top + 178;
       placed.push({ l: mapSize.w < 600 ? -1e5 : mapSize.w - 12 - rightInset - 230, r: 1e5, t: ct, b: ct + clockBox });
     }
@@ -1365,6 +1404,7 @@ export function TripRouteMap({
                     : nums.every((v, k) => k === 0 || v === nums[k - 1] + 1)
                       ? `${nums[0]}–${nums[nums.length - 1]}`
                       : nums.join(',');
+                if (routeOnly) return n;
                 if (glance || (cardsOn && liveCam)) return o != null ? `${o}%` : n;
                 return o != null ? `${n} · ${o}%` : n;
               })(),
@@ -1372,7 +1412,7 @@ export function TripRouteMap({
               textColor: '#FFFFFF',
               anchor: { x: 0.5, y: 0.5 },
             })),
-            ...airportPins.filter((p) => !hiddenIds.has(`airport:${p.code}`)).map((p) => ({
+            ...(routeOnly ? [] : airportPins).filter((p) => !hiddenIds.has(`airport:${p.code}`)).map((p) => ({
               id: `airport:${p.code}`,
               coordinates: { latitude: p.lat, longitude: p.lng },
               text: glance ? p.code : `✈ ${p.code}`,
@@ -1383,12 +1423,13 @@ export function TripRouteMap({
             ...livePlanes.filter((p) => !hiddenIds.has(p.id)).map((p) => ({
               id: p.id,
               coordinates: p.coordinates,
-              text: p.label,
+              // the route-only map keeps the plane in the air, without its label (the card's Next up has the numbers)
+              text: routeOnly ? '✈' : p.label,
               backgroundColor: '#0284C7',
               textColor: '#FFFFFF',
               anchor: { x: 0.5, y: 0.5 },
             })),
-            ...(glance ? [] : flightLabels).filter((p) => !hiddenIds.has(p.id)).map((p) => ({
+            ...(glance || routeOnly ? [] : flightLabels).filter((p) => !hiddenIds.has(p.id)).map((p) => ({
               id: p.id,
               coordinates: labelAt.get(p.id) ?? p.coordinates,
               text: p.label,
@@ -1489,7 +1530,7 @@ export function TripRouteMap({
                   zIndex: 20 + i,
                 };
               }),
-            ...airportPins.filter((p) => !hiddenIds.has(`airport:${p.code}`) && pillIcons[`airport:${p.code}`]).map((p) => ({
+            ...(routeOnly ? [] : airportPins).filter((p) => !hiddenIds.has(`airport:${p.code}`) && pillIcons[`airport:${p.code}`]).map((p) => ({
               id: `airport:${p.code}`,
               coordinates: { latitude: p.lat, longitude: p.lng },
               title: `✈ ${p.code}`,
@@ -1505,7 +1546,7 @@ export function TripRouteMap({
               anchor: { x: 0.5, y: 0.5 },
               zIndex: 30,
             })),
-            ...(glance ? [] : flightLabels).filter((p) => !hiddenIds.has(p.id) && pillIcons[`pill:${p.id}`]).map((p) => ({
+            ...(glance || routeOnly ? [] : flightLabels).filter((p) => !hiddenIds.has(p.id) && pillIcons[`pill:${p.id}`]).map((p) => ({
               id: p.id,
               coordinates: labelAt.get(p.id) ?? p.coordinates,
               title: p.label,
@@ -1554,12 +1595,12 @@ export function TripRouteMap({
       )}
       {IOS && (fullBleed || fillParent) ? (
         // covers the map (not the plates and buttons drawn after it) while it finds the trip again after a size change
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#000', opacity: veil }]} />
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: isDark ? '#0B1A2A' : '#9CC7E0', opacity: veil }]} />
       ) : null}
 
       {cardsOn ? renderHotelCards() : null}
       {IOS && (fullBleed || fillParent) ? <MapKitSafeProbe onChange={setMkSafe} /> : null}
-      {geoStops.length >= 2 && !glance ? (
+      {geoStops.length >= 2 && !glance && !routeOnly ? (
         <Pressable
           onPress={() => {
             if (tourIdx !== null) {
@@ -1689,7 +1730,7 @@ export function TripRouteMap({
         </View>
       ) : null}
       <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { opacity: panFade }]}>
-      {(fullBleed || fillParent) && !glance && !pickedJourney && upcoming.length && !flightsOpen ? (
+      {(fullBleed || fillParent) && !glance && !routeOnly && !pickedJourney && upcoming.length && !flightsOpen ? (
         <FlipClock
           lt={cur.lt}
           carrier={(cur.j.leg as TransportLeg).carrier}
@@ -1707,11 +1748,11 @@ export function TripRouteMap({
           onOpenCard={() => setFlightsOpen(true)}
         />
       ) : null}
-      {(fullBleed || fillParent) && !glance && !pickedJourney && !upcoming.length && clockPending && flipClockStrip && flipClockTop != null ? (
+      {(fullBleed || fillParent) && !glance && !routeOnly && !pickedJourney && !upcoming.length && clockPending && flipClockStrip && flipClockTop != null ? (
         // the strip's place, in its own dark glass, until the trip's flights have loaded
         <View pointerEvents="none" style={{ position: 'absolute', top: flipClockTop, left: 12, right: 12 + rightInset, height: lastStripH, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', backgroundColor: '#0E1014' }} />
       ) : null}
-      {(fullBleed || fillParent) && !glance && !pickedJourney && upcoming.length && flightsOpen ? (
+      {(fullBleed || fillParent) && !glance && !routeOnly && !pickedJourney && upcoming.length && flightsOpen ? (
         <Animated.View
           {...(flipClockStrip ? {} : cardDrag.panHandlers)}
           onLayout={flipClockStrip ? (e) => { const h = e.nativeEvent.layout.height; setClockBox((v) => (Math.abs(v - h) > 1 ? h : v)); } : undefined}
