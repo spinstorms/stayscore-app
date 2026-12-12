@@ -34812,5 +34812,18 @@
   "fa": "{a} تا {b}",
   "zh-Hans": "{a} 至 {b}",
   "ko": "{a}~{b}"
+ },
+ "Compare with {a} and {b}": {
+  "es": "Comparar con {a} y {b}",
+  "pt-BR": "Comparar com {a} e {b}",
+  "fr": "Comparer avec {a} et {b}",
+  "de": "Mit {a} und {b} vergleichen",
+  "it": "Confronta con {a} e {b}",
+  "ar": "قارن مع {a} و{b}",
+  "ja": "{a}と{b}を比較",
+  "id": "Bandingkan dengan {a} dan {b}",
+  "fa": "مقایسه با {a} و {b}",
+  "zh-Hans": "与{a}和{b}比较",
+  "ko": "{a}, {b}와 비교"
  }
 }
