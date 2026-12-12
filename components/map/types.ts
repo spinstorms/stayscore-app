@@ -58,6 +58,8 @@ export interface HotelMapProps {
   onPlacePress?: (id: string) => void;
   /** the hotel the map is about (the Around [hotel] stay): its plate always shows and everything else makes way */
   focusId?: string | null;
+  /** other things floating over the map (the "Search this area" pill), in screen points: pins keep out from under them */
+  avoidRects?: { x: number; y: number; w: number; h: number }[];
 }
 
 export interface MapPlace {

@@ -261,6 +261,9 @@ export function WorldMapScreen() {
   const [areaBounds, setAreaBounds] = useState<MapBounds | null>(null);
   const [pendingAreaBounds, setPendingAreaBounds] = useState<MapBounds | null>(null);
   const [showSearchArea, setShowSearchArea] = useState<boolean>(false);
+  // where the "Search this area" pill stands on screen: map pins keep out from under it, like the top bar
+  const [searchRect, setSearchRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const searchPillRef = useRef<React.ComponentRef<typeof View> | null>(null);
   const suppressAreaUntilRef = useRef<number>(Date.now() + 1800);
   const suppressAreaPrompt = useCallback(() => {
     suppressAreaUntilRef.current = Date.now() + 1400;
@@ -1152,6 +1155,7 @@ export function WorldMapScreen() {
           places={aroundIsOpen ? aroundPlaces : undefined}
           onPlacePress={handleAroundPlacePress}
           focusId={aroundIsOpen && around ? around.stay.id : null}
+          avoidRects={showSearchArea && searchRect ? [searchRect] : undefined}
         />
       ) : (
         <DotMap
@@ -1188,7 +1192,17 @@ export function WorldMapScreen() {
         }}
       >
         {showSearchArea ? (
-          <Pressable onPress={handleApplySearchArea} accessibilityRole="button" accessibilityLabel="Search this area">
+          <Pressable
+            ref={searchPillRef}
+            onLayout={() =>
+              searchPillRef.current?.measureInWindow((x, y, w, h) => {
+                if (w > 0 && h > 0) setSearchRect({ x, y, w, h });
+              })
+            }
+            onPress={handleApplySearchArea}
+            accessibilityRole="button"
+            accessibilityLabel="Search this area"
+          >
             <GlassSurface
               style={styles.reopenPillGlass}
               fallbackBackground="rgba(255, 250, 245, 0.94)"

@@ -99,6 +99,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       places,
       onPlacePress,
       focusId,
+      avoidRects,
     },
     ref
   ) {
@@ -353,6 +354,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       };
       // the open part of the map; the side edges only where a panel covers them (a pin cut by the screen's own edge
       // is normal on a map)
+      const rects = avoidRects ?? [];
       const band = {
         top: c.top,
         bottom: winH - c.bottom,
@@ -363,16 +365,20 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       const plateOut = (it: HotelScorePin) => {
         const { x, y } = at(it.lat, it.lng);
         const box = plateBoxFor({ id: it.id, brand: it.hotel.brand, name: it.hotel.name, pct: it.scorePct, selected: it.id === selectedId });
-        return y - box.up < band.top || y > band.bottom || x - box.w / 2 < band.left || x + box.w / 2 > band.right;
+        if (y - box.up < band.top || y > band.bottom || x - box.w / 2 < band.left || x + box.w / 2 > band.right) return true;
+        // the focused hotel's plate stays even under the "Search this area" pill (it is what the map is about)
+        if (it.id === anchorId) return false;
+        return rects.some((r) => x + box.w / 2 > r.x && x - box.w / 2 < r.x + r.w && y > r.y && y - box.up < r.y + r.h);
       };
       /** a pill or bubble centred on this point has its middle under a panel */
       const pinOut = (lat: number, lng: number) => {
         const { x, y } = at(lat, lng);
-        return y < band.top + 12 || y > band.bottom - 12 || x < band.left + 16 || x > band.right - 16;
+        if (y < band.top + 12 || y > band.bottom - 12 || x < band.left + 16 || x > band.right - 16) return true;
+        return rects.some((r) => x > r.x - 16 && x < r.x + r.w + 16 && y > r.y - 12 && y < r.y + r.h + 12);
       };
       return { plateOut, pinOut, at };
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [restCam, coverInsets?.top, coverInsets?.bottom, coverInsets?.left, coverInsets?.right, winW, winH, safeInsets.top, safeInsets.bottom, selectedId]);
+    }, [restCam, coverInsets?.top, coverInsets?.bottom, coverInsets?.left, coverInsets?.right, winW, winH, safeInsets.top, safeInsets.bottom, selectedId, anchorId, JSON.stringify(avoidRects ?? null)]);
     const plateItems = useMemo<LogoPinItem[]>(() => {
       if (quantizedZoom < 5) return [];
       const many = singles.length > 40;
