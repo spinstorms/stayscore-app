@@ -486,3 +486,4 @@ VIP perks list tidy-up (Maldives)
 2026-12-12 Countdowns agree: "Flight in 209 days" on the flip strip, "Trip starts in 210 days" on Home's trip card, "Departs in 209 days" on the Home flight card; Score of the day chip no longer sits on the hotel logo.
 2026-12-12 Guide sheet drags down to close; trip recap starts right under its header (no empty band); directions keep the You pill clear of the hotel's plate on short walks.
 2026-12-12 Explore search keeps the box and the results in step (filtering no longer lags the typing), so a tap on the top result opens that hotel; Return uses the box's own text.
+2026-12-12 Home: Score of the day hides the logo plate only when the tile is too short (no flicker); check-in card counts calendar days ("IN 210 DAYS"); Map tab only measures Apple's centre once the camera has landed.

@@ -328,7 +328,8 @@ export function CheckInCard({ hotels, trips, tripId, onOpen, fill = false, margi
   if (!hotel) return null;
   const odds = computeStayOdds(hotel).greatStayOdds;
   const d = start && /^\d{4}-\d{2}-\d{2}$/.test(start) ? `${Number(start.slice(8, 10))} ${MONTHS[Number(start.slice(5, 7)) - 1]}` : null;
-  const checkInDays = start && /^\d{4}-\d{2}-\d{2}$/.test(start) ? Math.ceil((new Date(`${start}T12:00:00`).getTime() - Date.now()) / 86400000) : null;
+  // calendar days, the same count as the trip card (noon + ceil said one more; QA 12 Dec)
+  const checkInDays = start && /^\d{4}-\d{2}-\d{2}$/.test(start) ? calendarDaysUntil(start) : null;
   return (
     <Pressable
     onPress={() => {
@@ -371,7 +372,7 @@ export function CheckInCard({ hotels, trips, tripId, onOpen, fill = false, margi
           </View>
         </View>
         {checkInDays != null && checkInDays >= 0 ? (
-          <Text style={{ color: '#FF8C5A', fontSize: 22, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{checkInDays === 0 ? t('TODAY') : `${t('IN')} ${untilLabel(checkInDays)}`}</Text>
+          <Text style={{ color: '#FF8C5A', fontSize: 22, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{checkInDays === 0 ? t('TODAY') : checkInDays === 1 ? t('TOMORROW') : `${t('IN')} ${checkInDays >= 365 ? untilLabel(checkInDays) : `${checkInDays} ${t('DAYS')}`}`}</Text>
         ) : null}
       </View>
     </View>

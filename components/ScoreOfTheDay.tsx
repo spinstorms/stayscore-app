@@ -259,15 +259,16 @@ function PhotoTile({
   // logo plate goes first (the name says the hotel), then the reviews box.
   const [tileH, setTileH] = useState(0);
   const [topH, setTopH] = useState(0);
-  const [botH, setBotH] = useState(0);
-  const plateRoom = (height > 270 ? 15 : 12) + 6;
-  const badgeRoom = badge ? 32 : 0;
-  const [hide, setHide] = useState({ plate: false, badge: false });
-  const fullBot = botH + (hide.plate ? plateRoom : 0) + (hide.badge ? badgeRoom : 0);
-  const gap = 8;
-  const hidePlate = Boolean(tileH && topH && botH) && topH + fullBot + gap > tileH - 24;
-  const hideBadge = hidePlate && topH + fullBot - plateRoom + gap > tileH - 24;
-  if (hidePlate !== hide.plate || hideBadge !== hide.badge) setHide({ plate: hidePlate, badge: hideBadge });
+  // the name block (always shown) is measured on its own, so what we hide never changes what we measure
+  const [nameH, setNameH] = useState(0);
+  const plateRoom = (height > 270 ? 15 : 12) + 8;
+  const badgeRoom = badge ? 36 : 0;
+  const free = tileH - 24 - 10 - topH; // room between the two blocks' edges, less a small gap
+  const measured = tileH > 0 && topH > 0 && nameH > 0;
+  const hide = {
+    plate: measured && nameH + plateRoom + badgeRoom > free,
+    badge: measured && nameH + badgeRoom > free,
+  };
   return (
     <Pressable
       onLayout={(e) => setTileH(Math.round(e.nativeEvent.layout.height))}
@@ -303,16 +304,18 @@ function PhotoTile({
         {gapHotel ? <GapChip hotel={gapHotel} /> : null}
       </View>
       {/* bottom: brand logo, name, then the reviews box, stacked so nothing covers the label or the name on narrow tiles */}
-      <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, gap: 6 }} onLayout={(e) => setBotH(Math.round(e.nativeEvent.layout.height))}>
+      <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, gap: 6 }}>
         {hide.plate ? null : <BrandPlate brand={brand} height={height > 270 ? 15 : 12} maxWidth={90} />}
-        <Text style={{ color: '#FFFFFF', fontSize: 15.5, fontWeight: '900' }} numberOfLines={2}>
-          {title}
-        </Text>
-        {sub ? (
-          <Text style={{ color: '#E5DED6', fontSize: 11.5, fontWeight: '600', marginTop: -4 }} numberOfLines={2}>
-            {sub}
+        <View style={{ gap: 2 }} onLayout={(e) => setNameH(Math.round(e.nativeEvent.layout.height))}>
+          <Text style={{ color: '#FFFFFF', fontSize: 15.5, fontWeight: '900' }} numberOfLines={2}>
+            {title}
           </Text>
-        ) : null}
+          {sub ? (
+            <Text style={{ color: '#E5DED6', fontSize: 11.5, fontWeight: '600' }} numberOfLines={2}>
+              {sub}
+            </Text>
+          ) : null}
+        </View>
         {badge && !hide.badge ? (
           <View style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 }}>
             <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>{badge}</Text>

@@ -357,7 +357,10 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         latitudeDelta?: number;
         longitudeDelta?: number;
       }) => {
-        if (IOS) fix.onCameraMove(e);
+        // only a camera that has landed where we aimed counts: Apple animates long moves (world to street), and a
+        // report from the middle of one read as a huge offset that threw every later camera off
+        const aim = lastAimRef.current;
+        if (IOS && aim && typeof e.zoom === 'number' && Math.abs(e.zoom - aim.zoom) < 0.15) fix.onCameraMove(e);
         const z = typeof e.zoom === 'number' && !Number.isNaN(e.zoom) ? e.zoom : currentZoomRef.current;
         currentZoomRef.current = z;
         const qz = Math.round(z * 2) / 2;
