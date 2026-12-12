@@ -625,7 +625,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   // bottom of the search bar + trip pills (measured), and whether the flight clock strip sits under them
   const [topStackBottom, setTopStackBottom] = useState(0);
   const [clockRoom, setClockRoom] = useState(false);
-  const sheetBottomGap = Math.max(insets.bottom, barSpace, 10);
+  // a phone on its side: room under the side panel for Apple's Maps mark and Legal link, which must stay visible
+  const sheetBottomGap = Math.max(insets.bottom, barSpace, 10, landscapePhone ? 62 : 0);
   // the trip page's header and map are always dark: white status bar text while it's on screen, in light mode too
   // (Oliver 11 Dec, folded Duo: the clock was black on the dark header). On iPhone the root stack's "(tabs)" screen
   // decides the status bar (react-native-screens stops there: the native tab bar doesn't pass it on, and a
@@ -673,7 +674,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const [pageH, setPageH] = useState(0);
   // iPad's side panel stops under the search bar and trip pills (they were hidden under it, QA 12 Dec)
   const fullH = Math.max(
-    420,
+    // a phone on its side is under 420 pt tall: the floor pushed the side panel up over the trip pills
+    landscapePhone ? 160 : 420,
     Math.round((pageH || winH) - sheetBottomGap - (sidePanelW && topStackBottom ? topStackBottom + 10 : Math.max(insets.top, 20) + 54)),
   );
   const [sheetSnap, setSheetSnap] = useState<'peek' | 'mid' | 'full'>('mid');
@@ -688,6 +690,12 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       // the bottom sheet the same way: at its peek height only, Apple's mark sat under the sheet whenever it stood at mid
       // (iPad portrait, final check 12 Dec); at full there is no map to see, so the peek height stands
       const sheetNow = sidePanelW ? sidePanelInsetH : sheetSnap === 'mid' ? Math.min(midH, fullH) : peekH;
+      // a phone on its side (folded Duo): the side panel runs nearly top to bottom, so lifting the mark over it put it
+      // under the trip pills; it sits in the strip under the panel instead
+      if (hasTopMap && sidePanelW && winH < 520 && !tripGlance) {
+        setMapBottomInset(0);
+        return;
+      }
       setMapBottomInset(!hasTopMap || tripGlance ? (hasTopMap ? peekH + sheetBottomGap + 10 : 0) : Math.min(sheetNow, Math.round(winH * 0.6)) + sheetBottomGap + 10);
     }, [hasTopMap, peekH, sheetBottomGap, sidePanelW, tripGlance, sidePanelInsetH, winH, sheetSnap, midH, fullH])
   );
@@ -2854,7 +2862,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 height: sheetHeightAnim,
                 left: 10 + (embedded ? 0 : railInsets.left),
                 ...(sidePanelW ? { width: sidePanelW } : { right: 10 + (embedded ? 0 : railInsets.right) }),
-                bottom: Math.max(insets.bottom, barSpace, 10),
+                bottom: sheetBottomGap,
                 backgroundColor: sheetBg,
                 borderColor: creamSheet ? 'rgba(232,80,26,0.28)' : 'rgba(255, 255, 255, 0.18)',
               },

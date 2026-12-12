@@ -627,8 +627,11 @@ function TentFlightBoard({ active, homeZone, onHide, onAside }: { active: Active
     const arrH = lt.arrive ? parseInt(formatInZone(lt.arrive, destZone).slice(0, 2), 10) : NaN;
     // on the flight's own date: the demo plays today (December, GMT) a flight booked for July (BST), and the line said
     // "7h ahead" beside clocks 6 h apart (final check 12 Dec, z-duo-02)
-    return jetLagPlan(homeZone, destZone, lt.depart ?? new Date(dep), Number.isFinite(arrH) ? arrH : null);
-  }, [destZone, homeZone, dep, lt.depart?.getTime(), lt.arrive?.getTime()]);
+    // the demo leg is moved to today, so take the zones on the trip's own flight date (the Home card's clocks do too)
+    const tripDate = active.demo ? demoFlightLeg?.leg.date : null;
+    const zoneAt = tripDate && /^\d{4}-\d{2}-\d{2}$/.test(tripDate) ? new Date(`${tripDate}T12:00:00Z`) : lt.depart ?? new Date(dep);
+    return jetLagPlan(homeZone, destZone, zoneAt, Number.isFinite(arrH) ? arrH : null);
+  }, [destZone, homeZone, dep, lt.depart?.getTime(), lt.arrive?.getTime(), active.demo]);
   const [taxi, setTaxi] = useState(false);
   // Airport map (after landing): close on the arrival terminal, standard map, indoor levels where the map has them.
   // Where we know the terminal (lib/airportTerminals) the landed board opens straight onto it at indoor zoom (Oliver

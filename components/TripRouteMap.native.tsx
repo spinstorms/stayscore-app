@@ -444,6 +444,13 @@ export function TripRouteMap({
         const boxes = coverPanel && coverPanel.w > 0 && coverPanel.h > 0
           ? [{ ...base, bottom: Math.max(base.bottom, coverPanel.h + 14) }, { ...base, left: coverPanel.w + pad }]
           : [base];
+        // a strip beside the panel narrower than both plates' reach (folded Duo on its side: the panel takes over half
+        // the width) is widened into the panel's side, where the nearer plate (often a narrow logo plate) still has room,
+        // rather than the far one running off the screen's edge (final check 12 Dec, The Retreat Koh Chang)
+        for (let i = 0; i < boxes.length; i++) {
+          const room = W - boxes[i].left - boxes[i].right;
+          if (room < 56) boxes[i] = { ...boxes[i], left: boxes[i].left - (56 - room) };
+        }
         // the widest the map can really show: onGlobe's widest region, and on iPhone and iPad the globe's smallest size
         const room = 2 * (90 - Math.min(80, Math.abs(midLat))) - 4;
         const widest = IOS ? Math.min(room, globeSpan && globeSpan.w === W && globeSpan.h === H ? globeSpan.span : room) : 300;
