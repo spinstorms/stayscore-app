@@ -7,6 +7,7 @@ import { isLatinScript, localLangFor, takeMeTo } from '../lib/localLanguage';
 import { localHotelName, type LocalName } from '../lib/travelExtras';
 import { t } from '../lib/i18n';
 import { Text } from '../lib/TText';
+import { BoardsJournalSwitch } from './BoardsJournalSwitch';
 import { isTranslateAvailable, translateMany, translateStatus } from '../lib/translate';
 import type { Hotel } from '../lib/types';
 import { useScreenBrightness } from '../lib/screenBrightness';
@@ -50,13 +51,40 @@ function fitWords(text: string, width: number, height: number, maxSize: number, 
   return { text: parts.map((x, i) => (i < parts.length - 1 ? `${x},` : x)).join('\n'), size: Math.floor(size) };
 }
 
+/** Words with spaces (Latin, Cyrillic, Greek...): the biggest size whose greedy word wrap fits the box. The text then
+ *  gets its real line height; adjustsFontSizeToFit kept the big size's line height after shrinking the letters, so an
+ *  Icelandic street broke into two lines with a gap the height of a line between them (Oliver's Duo 12 Dec). */
+function fitSpaced(text: string, width: number, height: number, maxSize: number, lineH: number, em = 0.58): number {
+  const words = text.split(/\s+/).filter(Boolean);
+  let size = maxSize;
+  for (let i = 0; i < 40; i++) {
+    const cw = em * size;
+    let lines = 1;
+    let used = 0;
+    let tooWide = false;
+    for (const w of words) {
+      const ww = w.length * cw;
+      if (ww > width) tooWide = true;
+      const add = used ? cw + ww : ww;
+      if (used + add > width) {
+        lines += 1;
+        used = ww;
+      } else used += add;
+    }
+    if (!tooWide && lines * size * lineH <= height) return Math.floor(size);
+    if (size < 16) return 16;
+    size *= 0.93;
+  }
+  return Math.floor(size);
+}
+
 /**
  * Taxi card (Oliver 11 Dec): turn the phone to the driver and they see where you're going, big, in their own language
  * in every country (Capella Bangkok in Thai, a Reykjavik hotel in Icelandic), with the street and district under it.
  * You see the English underneath. The local name and street come from the website's per-hotel table, else
  * OpenStreetMap once per hotel, then it works offline. "Please take me to" is hand-written for every language.
  */
-export function TaxiCard({ hotel, onClose, onJournal }: { hotel: Hotel; onClose: () => void; /** tent boards: go to the Trip journal */ onJournal?: () => void }) {
+export function TaxiCard({ hotel, onClose, modeSwitch }: { hotel: Hotel; onClose: () => void; /** folded: the Boards | Journal switch */ modeSwitch?: boolean }) {
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
   const [local, setLocal] = useState<LocalName | null | undefined>(undefined);
@@ -118,6 +146,10 @@ export function TaxiCard({ hotel, onClose, onJournal }: { hotel: Hotel; onClose:
   const nameShare = addrLeads ? 0.34 : 0.45;
   const nameFit = fitWords(localName ?? name, colW, sideBySide ? colH : colH * (local?.address ? nameShare : 1), headSize, 1.25);
   const addrFit = local?.address ? fitWords(local.address, colW, sideBySide ? colH : colH * (1 - nameShare), addrSize, 1.3) : null;
+  // spaced scripts: sizes worked out here, so the lines sit together and the words fill the room
+  const nameMax = addrLeads ? Math.round(headSize * 0.72) : headSize;
+  const nameSize = fitSpaced(localName ?? name, colW, sideBySide ? colH : colH * (local?.address ? nameShare : 1), nameMax, 1.2, 0.6);
+  const addrSpaced = local?.address ? fitSpaced(local.address, colW, sideBySide ? colH : colH * (1 - nameShare), Math.max(addrSize, sideBySide ? nameSize * 0.8 : addrSize), 1.25, 0.56) : addrSize;
   // what the speaker button reads to the driver, in their language when we have it
   const spoken = `${heading} ${localName ?? name}${local?.address ? `, ${local.address}` : ''}`;
 
@@ -139,7 +171,7 @@ export function TaxiCard({ hotel, onClose, onJournal }: { hotel: Hotel; onClose:
               {nameFit.text}
             </Text>
           ) : (
-            <Text style={{ flex: sideBySide ? 1 : undefined, color: '#000000', fontSize: addrLeads ? Math.round(headSize * 0.72) : headSize, fontWeight: '900', lineHeight: Math.round((addrLeads ? headSize * 0.72 : headSize) * 1.25) }} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.4} lineBreakStrategyIOS="standard">
+            <Text style={{ flex: sideBySide ? 1 : undefined, color: '#000000', fontSize: nameSize, fontWeight: '900', lineHeight: Math.round(nameSize * 1.2) }} lineBreakStrategyIOS="standard">
               {localName ?? name}
             </Text>
           )}
@@ -149,7 +181,7 @@ export function TaxiCard({ hotel, onClose, onJournal }: { hotel: Hotel; onClose:
                 {addrFit.text}
               </Text>
             ) : (
-              <Text style={{ flex: wide ? 1 : undefined, color: '#000000', fontSize: addrSize, fontWeight: '700', lineHeight: Math.round(addrSize * 1.3) }} numberOfLines={4} adjustsFontSizeToFit minimumFontScale={0.45} lineBreakStrategyIOS="standard">
+              <Text style={{ flex: wide ? 1 : undefined, color: '#000000', fontSize: addrSpaced, fontWeight: '700', lineHeight: Math.round(addrSpaced * 1.25) }} lineBreakStrategyIOS="standard">
                 {local.address}
               </Text>
             )
@@ -183,17 +215,10 @@ export function TaxiCard({ hotel, onClose, onJournal }: { hotel: Hotel; onClose:
       >
         <Ionicons name="close" size={24} color="#1B1A17" />
       </Pressable>
-      {onJournal ? (
-        <Pressable
-          onPress={onJournal}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={t('Trip journal')}
-          style={{ position: 'absolute', top: insets.top + 66, left: insets.left + 10, flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: '#F1ECE4' }}
-        >
-          <Ionicons name="book" size={18} color="#1B1A17" />
-          <Text style={{ color: '#1B1A17', fontSize: 14, fontWeight: '800' }}>{t('Trip journal')}</Text>
-        </Pressable>
+      {modeSwitch ? (
+        <View style={{ position: 'absolute', top: insets.top + 14, left: insets.left + 70 }}>
+          <BoardsJournalSwitch value="boards" tone="light" />
+        </View>
       ) : null}
     </View>
   );

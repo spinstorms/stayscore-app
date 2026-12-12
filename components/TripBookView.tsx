@@ -27,7 +27,8 @@ import { SmoothShade } from './SmoothShade';
 import { TripRouteMap, type TripJourney } from './TripRouteMap';
 import { router } from 'expo-router';
 import { SHOWCASE_ID } from '../lib/demoTrip';
-import { setJournalChoice, setJournalExampleFrom, useJournalExampleFrom } from '../lib/journalMode';
+import { setJournalExampleFrom, useJournalExampleFrom } from '../lib/journalMode';
+import { BoardsJournalSwitch, useFoldedNow } from './BoardsJournalSwitch';
 
 const ORANGE = '#E8501A';
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -132,9 +133,9 @@ export function TripBookView({
 }) {
   const { colors, isDark } = useThemeColors();
   const { width: W, height: H } = useWindowDimensions();
-  const { foldGap, safeEdges, isBook, isTabletop } = useFoldablePosture();
-  // folded (book or tent): a "Boards" button goes to the tent boards and stays there while the phone stays folded
-  const folded = isBook || isTabletop;
+  const { foldGap, safeEdges } = useFoldablePosture();
+  // folded (book or tent): the Boards | Journal switch, top left
+  const foldedNow = useFoldedNow();
   // "See an example": the example trip's journal, then back to the trip you came from (its plans are never copied)
   const exampleFrom = useJournalExampleFrom();
   const showingExample = tripId === SHOWCASE_ID && exampleFrom != null && exampleFrom !== SHOWCASE_ID;
@@ -178,8 +179,14 @@ export function TripBookView({
   const rightX = mid + gap;
   const rightW = Math.max(200, W - safeEdges.right - edge - rightX);
   const pageH = Math.max(260, H - top - bottom);
-  // the header's buttons (Example, Boards, Full trip) need about 250 pt beside the day line
-  const narrowHead = leftW < 470 && (folded || Boolean(onClose));
+  // the example trip's journal, from any trip (Oliver 12 Dec: "There's no demo journey, so I wanted to use it in the
+  // book mode"); its plans are only shown, never copied into this trip
+  const seeExample = () => {
+    if (!tripId) return;
+    lightImpact();
+    setJournalExampleFrom(tripId);
+    router.setParams({ trip: SHOWCASE_ID } as never);
+  };
 
   // page turn: the leading page swings about the spine to 90°, the day changes, the other page lands from 90°
   const leftTurn = useRef(new Animated.Value(0)).current;
@@ -356,32 +363,37 @@ export function TripBookView({
       <Animated.View style={[s.page, { left: leftX, top, width: leftW, height: pageH, backgroundColor: paper, borderColor: pageBorder, borderTopRightRadius: 6, borderBottomRightRadius: 6 }, leftStyle]}>
         {/* the photo grows to fill the page, so a quiet day isn't a card and a blank page (Oliver 11 Dec) */}
         <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 56 + 10, gap: 14, flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-          {/* a narrow page gives the buttons their own row, so the day line isn't cut to "DAY 1…" (QA 12 Dec, Duo) */}
-          {narrowHead ? (
+          {/* top left, as on every folded screen: the Boards | Journal switch (Oliver's Duo 12 Dec: "I'm a bit unsure of how
+              we swap between the different modes"); top right: an example journal any time, and the full trip */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 8, rowGap: 8 }}>
+            {foldedNow ? (
+              <BoardsJournalSwitch value="journal" tone={isDark ? 'dark' : 'light'} />
+            ) : (
+              <Text style={[s.kicker, { color: ORANGE, flex: 1, minWidth: 160 }]} numberOfLines={2}>
+                {t('Day {0} of {1}', { 0: idx + 1, 1: days.length }).toUpperCase()} · {tripName.toUpperCase()}
+              </Text>
+            )}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginLeft: 'auto' }}>
+              {showingExample ? <Text style={[s.exampleTag, { color: sub, borderColor: pageBorder }]}>{t('Example')}</Text> : null}
+              {!showingExample && plans.length > 0 && tripId && tripId !== SHOWCASE_ID ? (
+                <Pressable onPress={seeExample} hitSlop={8} accessibilityRole="button" style={[s.closeBtn, { borderColor: pageBorder }]}>
+                  <Ionicons name="sparkles-outline" size={15} color={ORANGE} />
+                  <Text style={{ color: ORANGE, fontSize: 13, fontWeight: '800' }}>{t('See an example')}</Text>
+                </Pressable>
+              ) : null}
+              {onClose ? (
+                <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Show the full trip')} style={[s.closeBtn, { borderColor: pageBorder }]}>
+                  <Ionicons name="list-outline" size={16} color={sub} />
+                  <Text style={{ color: sub, fontSize: 13, fontWeight: '800' }}>{t('Full trip')}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          </View>
+          {foldedNow ? (
             <Text style={[s.kicker, { color: ORANGE }]} numberOfLines={2}>
               {t('Day {0} of {1}', { 0: idx + 1, 1: days.length }).toUpperCase()} · {tripName.toUpperCase()}
             </Text>
           ) : null}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            {narrowHead ? null : (
-              <Text style={[s.kicker, { color: ORANGE, flex: 1 }]} numberOfLines={1}>
-                {t('Day {0} of {1}', { 0: idx + 1, 1: days.length }).toUpperCase()} · {tripName.toUpperCase()}
-              </Text>
-            )}
-            {showingExample ? <Text style={[s.exampleTag, { color: sub, borderColor: pageBorder }]}>{t('Example')}</Text> : null}
-            {folded ? (
-              <Pressable onPress={() => { lightImpact(); setJournalChoice('boards'); }} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Boards')} style={[s.closeBtn, { borderColor: pageBorder }]}>
-                <Ionicons name="grid-outline" size={15} color={sub} />
-                <Text style={{ color: sub, fontSize: 13, fontWeight: '800' }}>{t('Boards')}</Text>
-              </Pressable>
-            ) : null}
-            {onClose ? (
-              <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Show the full trip')} style={[s.closeBtn, { borderColor: pageBorder }]}>
-                <Ionicons name="list-outline" size={16} color={sub} />
-                <Text style={{ color: sub, fontSize: 13, fontWeight: '800' }}>{t('Full trip')}</Text>
-              </Pressable>
-            ) : null}
-          </View>
           <Text style={[s.date, { color: ink }]}>{longDate(day.date)}</Text>
           {showingExample ? (
             <Pressable
@@ -399,11 +411,7 @@ export function TripBookView({
             </Pressable>
           ) : !plans.length && tripId && tripId !== SHOWCASE_ID ? (
             <Pressable
-              onPress={() => {
-                lightImpact();
-                setJournalExampleFrom(tripId);
-                router.setParams({ trip: SHOWCASE_ID } as never);
-              }}
+              onPress={seeExample}
               accessibilityRole="button"
               style={[s.closeBtn, { borderColor: pageBorder, alignSelf: 'stretch', paddingVertical: 9, paddingHorizontal: 12, gap: 8 }]}
             >

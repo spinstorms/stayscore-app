@@ -261,6 +261,8 @@ function PhotoTile({
   const [tileW, setTileW] = useState(0);
   // a narrow column (Duo in tent mode, ~165 pt): name and chip get more lines rather than "Mandapa, a Ritz-Carlt…"
   const narrow = tileW > 0 && tileW < 230;
+  const longestWord = Math.max(4, ...title.split(/\s+/).map((w) => w.length));
+  const titleSize = tileW > 0 ? Math.max(11, Math.min(narrow ? 14 : 15.5, (tileW - 24) / (longestWord * 0.64))) : narrow ? 14 : 15.5;
   const [topH, setTopH] = useState(0);
   // the name block (always shown) is measured on its own, so what we hide never changes what we measure
   const [nameH, setNameH] = useState(0);
@@ -310,7 +312,9 @@ function PhotoTile({
       <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, gap: 6 }}>
         {hide.plate ? null : <BrandPlate brand={brand} height={height > 270 ? 15 : 12} maxWidth={90} />}
         <View style={{ gap: 2 }} onLayout={(e) => setNameH(Math.round(e.nativeEvent.layout.height))}>
-          <Text style={{ color: '#FFFFFF', fontSize: narrow ? 14 : 15.5, fontWeight: '900' }} numberOfLines={narrow ? 4 : 2}>
+          {/* never a word broken across lines ("Mandapa" / ", a Ritz-" on Oliver's open Duo, 12 Dec): the size comes down
+              until the longest word fits the tile */}
+          <Text style={{ color: '#FFFFFF', fontSize: titleSize, fontWeight: '900' }} numberOfLines={narrow ? 4 : 2}>
             {title}
           </Text>
           {sub ? (
@@ -321,7 +325,7 @@ function PhotoTile({
         </View>
         {badge && !hide.badge ? (
           <View style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>{badge}</Text>
+            <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{badge}</Text>
           </View>
         ) : null}
       </View>

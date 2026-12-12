@@ -73,7 +73,7 @@ import { flightDuration } from '../lib/bookingImport';
 import { HOME_ZONES, homeZoneLabel, legTimes, legTimesLine, setHomeTimeZone, useHomeTimeZone } from '../lib/homeTime';
 import { DateRangePicker } from './DateRangePicker';
 import { FeatureTip } from './FeatureTip';
-import { withShowcaseDemo } from '../lib/demoTrip';
+import { SHOWCASE_ID, withShowcaseDemo } from '../lib/demoTrip';
 import { DemoControls } from './DemoControls';
 import { autoLiveEnabled } from '../lib/liveSettings';
 import { AircraftBadge } from './AircraftBadge';
@@ -100,7 +100,7 @@ import { privateRef, privateText, usePrivacyFold } from '../lib/privacyFold';
 import { Private } from './Private';
 import { TripBookView } from './TripBookView';
 import { regionCurrency, setUserCurrency } from '../lib/deviceCurrency';
-import { journalWanted, setJournalChoice, useJournalChoice } from '../lib/journalMode';
+import { journalWanted, setJournalChoice, setJournalExampleFrom, useJournalChoice } from '../lib/journalMode';
 
 const TRIP_META_STORAGE_KEY = 'stayodds_trip_plan_meta_v2';
 const TRIP_CURRENCY_STORAGE_KEY = 'stayodds_trip_currency_v1';
@@ -3420,6 +3420,22 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               >
                 <Ionicons name="book-outline" size={16} color={sc.orange} />
                 <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>{t('Trip journal')}</Text>
+              </Pressable>
+            ) : null}
+            {activeTrip && activeTrip.id !== SHOWCASE_ID ? (
+              // the example trip's journal from any trip, plans shown, never copied (Oliver 12 Dec: "There's no demo journey")
+              <Pressable
+                onPress={() => {
+                  setActionsMenuOpen(false);
+                  setJournalExampleFrom(activeTrip.id);
+                  setJournalChoice('journal');
+                  router.setParams({ trip: SHOWCASE_ID } as never);
+                }}
+                style={[styles.secondaryCta, { justifyContent: 'flex-start', paddingVertical: 13, backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
+                accessibilityRole="button"
+              >
+                <Ionicons name="sparkles-outline" size={16} color={sc.orange} />
+                <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>{t('See an example journal')}</Text>
               </Pressable>
             ) : null}
 

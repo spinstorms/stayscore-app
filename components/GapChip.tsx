@@ -46,7 +46,7 @@ export function GapChip({ hotel, small, wrap }: { hotel: Hotel; small?: boolean;
   const c = TONE[g.tone];
   return (
     <View style={[st.chip, { backgroundColor: c.bg }, small && { paddingHorizontal: 7, paddingVertical: 2 }]} accessibilityLabel={g.text}>
-      <Text style={[st.txt, { color: c.fg }, small && { fontSize: 10.5 }]} numberOfLines={wrap ? 2 : 1}>
+      <Text style={[st.txt, { color: c.fg }, small && { fontSize: 10.5 }]} numberOfLines={wrap ? 3 : 1}>
         {c.mark} {g.text}
       </Text>
     </View>

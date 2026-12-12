@@ -35553,5 +35553,57 @@
   "fa": "هنوز برنامه‌ای برای این سفر نیست. ببینید یک سفر برنامه‌ریزی‌شده چه شکلی است.",
   "zh-Hans": "这次行程还没有计划。看看规划好的行程是什么样子。",
   "ko": "아직 이 여행의 계획이 없어요. 계획된 여행이 어떤 모습인지 보세요."
+ },
+ "Journal": {
+  "es": "Diario",
+  "pt-BR": "Diário",
+  "fr": "Carnet",
+  "de": "Tagebuch",
+  "it": "Diario",
+  "ar": "اليوميات",
+  "ja": "ジャーナル",
+  "id": "Jurnal",
+  "fa": "دفترچه",
+  "zh-Hans": "日志",
+  "ko": "여행 일지"
+ },
+ "Stand it up like a tent for boards, or open it like a book for your journal. Use the switch to change.": {
+  "es": "Ponlo de pie como una tienda para ver los paneles, o ábrelo como un libro para ver tu diario. Usa el selector para cambiar.",
+  "pt-BR": "Deixe em pé como uma tenda para ver os painéis, ou abra como um livro para ver seu diário. Use o seletor para trocar.",
+  "fr": "Posez-le en tente pour les panneaux, ou ouvrez-le comme un livre pour votre carnet. Utilisez le sélecteur pour changer.",
+  "de": "Stell es wie ein Zelt auf für die Tafeln, oder öffne es wie ein Buch für dein Tagebuch. Mit dem Schalter wechselst du.",
+  "it": "Mettilo in piedi come una tenda per i pannelli, o aprilo come un libro per il diario. Usa il selettore per cambiare.",
+  "ar": "اجعله واقفًا كالخيمة لعرض اللوحات، أو افتحه ككتاب ليومياتك. استخدم المفتاح للتبديل.",
+  "ja": "テントのように立てるとボード、本のように開くとジャーナルを表示します。切り替えはスイッチで。",
+  "id": "Berdirikan seperti tenda untuk papan, atau buka seperti buku untuk jurnalmu. Gunakan sakelar untuk berganti.",
+  "fa": "مثل چادر بایستانید تا تابلوها را ببینید، یا مثل کتاب باز کنید تا دفترچه سفرتان را ببینید. با کلید جابه‌جا شوید.",
+  "zh-Hans": "像帐篷一样立起来显示看板，像书一样打开显示旅行日志。用开关切换。",
+  "ko": "텐트처럼 세우면 보드, 책처럼 펼치면 여행 일지가 나와요. 스위치로 바꿀 수 있어요."
+ },
+ "Folded, StayOdds shows your boards. Use the switch for your trip journal.": {
+  "es": "Plegado, StayOdds muestra tus paneles. Usa el selector para ver tu diario de viaje.",
+  "pt-BR": "Dobrado, o StayOdds mostra seus painéis. Use o seletor para o diário da viagem.",
+  "fr": "Plié, StayOdds affiche vos panneaux. Utilisez le sélecteur pour votre carnet de voyage.",
+  "de": "Zusammengeklappt zeigt StayOdds deine Tafeln. Mit dem Schalter kommst du zum Reisetagebuch.",
+  "it": "Piegato, StayOdds mostra i pannelli. Usa il selettore per il diario di viaggio.",
+  "ar": "عند الطي يعرض StayOdds لوحاتك. استخدم المفتاح ليوميات رحلتك.",
+  "ja": "折りたたむとStayOddsはボードを表示します。旅行ジャーナルはスイッチで。",
+  "id": "Saat dilipat, StayOdds menampilkan papanmu. Gunakan sakelar untuk jurnal perjalanan.",
+  "fa": "وقتی تا شده، StayOdds تابلوهایتان را نشان می‌دهد. برای دفترچه سفر از کلید استفاده کنید.",
+  "zh-Hans": "折叠时，StayOdds 显示看板。用开关切换到旅行日志。",
+  "ko": "접으면 StayOdds가 보드를 보여줘요. 여행 일지는 스위치로 열 수 있어요."
+ },
+ "See an example journal": {
+  "es": "Ver un diario de ejemplo",
+  "pt-BR": "Ver um diário de exemplo",
+  "fr": "Voir un carnet d’exemple",
+  "de": "Beispiel-Tagebuch ansehen",
+  "it": "Vedi un diario di esempio",
+  "ar": "عرض يوميات نموذجية",
+  "ja": "ジャーナルの例を見る",
+  "id": "Lihat contoh jurnal",
+  "fa": "دیدن یک دفترچه نمونه",
+  "zh-Hans": "查看示例日志",
+  "ko": "여행 일지 예시 보기"
  }
 }
