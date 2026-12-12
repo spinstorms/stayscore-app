@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
-import { AROUND_CATEGORIES, aroundStay, fmtKm, mergeSets, osmSets, wikiSets, type AroundCategory, type AroundSets, type NearPlace } from '../lib/aroundYou';
+import { AROUND_CATEGORIES, aroundStay, mergeSets, osmSets, wikiSets, type AroundCategory, type AroundSets, type NearPlace } from '../lib/aroundYou';
+import { fmtNearKm } from '../lib/units';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { directionsToPlace } from '../lib/directionsSheet';
 import { lightImpact } from '../lib/haptics';
@@ -187,7 +188,7 @@ export function AroundHotelPanel({
                   directionsToPlace({ lat: p.lat, lng: p.lng, name: p.name, photo: p.photo, about: p.about });
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={`${p.name}, ${fmtKm(p.km)}. ${t('Directions')}`}
+                accessibilityLabel={`${p.name}, ${fmtNearKm(p.km)}. ${t('Directions')}`}
                 style={({ pressed }) => [s.row, pressed && { opacity: 0.7 }]}
               >
                 <View style={[s.tile, { backgroundColor: c.color }]}>
@@ -205,7 +206,7 @@ export function AroundHotelPanel({
                     {p.name}
                   </Text>
                   <Text style={s.about} numberOfLines={1}>
-                    {[p.about, t('{d} from the hotel', { d: fmtKm(p.km) })].filter(Boolean).join(' · ')}
+                    {[p.about, t('{d} from the hotel', { d: fmtNearKm(p.km) })].filter(Boolean).join(' · ')}
                   </Text>
                 </View>
                 <Ionicons name="navigate-circle" size={26} color="#FF8B5E" />

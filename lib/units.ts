@@ -50,3 +50,16 @@ export function fmtRoadKm(km: number): string {
   }
   return `${km < 10 ? km.toFixed(1) : Math.round(km).toLocaleString('en-GB')} km`;
 }
+
+/**
+ * A short walk or ride ("0.3 mi", "450 m") in the phone's unit, for places around a hotel. Miles never drop to
+ * yards (QA 12 Dec, final: "281 yd" in one row, "0.2 mi" in the next and km on other screens).
+ */
+export function fmtNearKm(km: number): string {
+  if (usesMiles()) {
+    const mi = km / 1.609344;
+    return `${mi < 10 ? Math.max(0.1, mi).toFixed(1) : Math.round(mi).toLocaleString('en-GB')} mi`;
+  }
+  if (km < 1) return `${Math.max(50, Math.round((km * 1000) / 50) * 50)} m`;
+  return `${km < 10 ? km.toFixed(1) : Math.round(km).toLocaleString('en-GB')} km`;
+}

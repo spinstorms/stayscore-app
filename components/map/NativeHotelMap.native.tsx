@@ -6,7 +6,7 @@ import { Platform, StyleSheet, useWindowDimensions } from 'react-native';
 import { lightImpact } from '../../lib/haptics';
 import { useThemeColors } from '../../lib/theme';
 import { plateBoxFor, useLogoPinIcons, type LogoPinItem } from '../LogoPinIcons';
-import { clusterHotels, type HotelClusterBubble, type HotelScorePin } from '../../lib/mapCluster';
+import { clusterHotels, mergeOnScreen, type HotelClusterBubble, type HotelScorePin } from '../../lib/mapCluster';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppleCameraFix } from './useAppleCameraFix';
 import { mapKitSafeArea } from './MapKitSafeProbe';
@@ -323,7 +323,7 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     // placed first and always shows; neighbours, bubbles and place pins make way (QA 12 Dec: Capella and St. Regis
     // were swallowed by a neighbour or a group pin)
     const anchorId = focusId ?? selectedId;
-    const clusterItems = useMemo(
+    const rawClusters = useMemo(
       () => clusterHotels(hotels, quantizedZoom, resolvePinKind, resolveScore, anchorId, viewBox, fitDegPerPx, boxFor),
       [hotels, quantizedZoom, resolvePinKind, resolveScore, anchorId, viewBox, fitDegPerPx, boxFor]
     );
@@ -331,11 +331,6 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
     // Zoomed in, each hotel is a white plate with its brand logo, name and StayOdds % (the same look as the trip
     // maps), drawn by the map itself so it stays put. Zoomed out, or with many hotels on screen, the % pills stay.
     // a hotel squeezed in beside the selected plate stays a small % pill (lib/mapCluster.ts)
-    const singles = clusterItems.filter((i): i is HotelScorePin => i.type === 'hotel' && !i.compact);
-    // QA 12 Dec (Around Capella Bangkok, Ritz-Carlton under the sheet): pins stood under the see-through top bar and
-    // slid under the bottom sheet. Once the map comes to rest, every pin is placed on screen: a plate that would reach
-    // under our panels stays the small % pill, and a pill, count bubble or place pin whose middle is under them is left
-    // off until the map moves again (the selected hotel's card is in the sheet anyway).
     const view = useMemo(() => {
       const c = coverInsets;
       if (!restCam || !c) return null;
@@ -361,9 +356,32 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
         left: c.left > 40 ? c.left : -Infinity,
         right: c.right > 40 ? winW - c.right : Infinity,
       };
+      // Zoomed out Apple Maps draws a globe (QA 12 Dec, final: pins piled up towards its rim): a point's screen spot is
+      // its orthographic projection about the camera's centre, and round the back of the globe it is not drawn
+      const globe = IOS && restCam.zoom < 5;
+      // the globe's screen radius (measured on the iPhone: ~1.1 x the flat map's scale at the equator)
+      const R = (1.1 * world) / (2 * Math.PI);
+      const rad = Math.PI / 180;
+      // The camera's centre is the middle of MapKit's safe area, dy above or below the view's middle; on a globe that
+      // offset is a turn of the Earth, not a shift: the latitude at the view's middle is found by turning back
+      const lat0 = restCam.lat * rad - Math.asin(Math.max(-1, Math.min(1, -dy / R)));
+      const project = (lat: number, lng: number) => {
+        if (!globe) return at(lat, lng);
+        const la = lat * rad;
+        const dl = (lng - restCam.lng) * rad;
+        const cosc = Math.sin(lat0) * Math.sin(la) + Math.cos(lat0) * Math.cos(la) * Math.cos(dl);
+        if (cosc < 0.08) return null;
+        return {
+          x: winW / 2 + dx + R * Math.cos(la) * Math.sin(dl),
+          // (and the disc sits a fifth of that offset lower, measured on the iPhone with the sheet up)
+          y: winH / 2 - 0.2 * dy - R * (Math.cos(lat0) * Math.sin(la) - Math.sin(lat0) * Math.cos(la) * Math.cos(dl)),
+        };
+      };
       /** a plate standing on this point would reach under a panel */
       const plateOut = (it: HotelScorePin) => {
-        const { x, y } = at(it.lat, it.lng);
+        const q = project(it.lat, it.lng);
+        if (!q) return true;
+        const { x, y } = q;
         const box = plateBoxFor({ id: it.id, brand: it.hotel.brand, name: it.hotel.name, pct: it.scorePct, selected: it.id === selectedId });
         if (y - box.up < band.top || y > band.bottom || x - box.w / 2 < band.left || x + box.w / 2 > band.right) return true;
         // the focused hotel's plate stays even under the "Search this area" pill (it is what the map is about)
@@ -372,13 +390,36 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
       };
       /** a pill or bubble centred on this point has its middle under a panel */
       const pinOut = (lat: number, lng: number) => {
-        const { x, y } = at(lat, lng);
+        const q = project(lat, lng);
+        if (!q) return true;
+        const { x, y } = q;
         if (y < band.top + 12 || y > band.bottom - 12 || x < band.left + 16 || x > band.right - 16) return true;
-        return rects.some((r) => x > r.x - 16 && x < r.x + r.w + 16 && y > r.y - 12 && y < r.y + r.h + 12);
+        // a whole pin clear of it (a "1 +3" pin is ~56 pt wide), not just its middle (QA 12 Dec, final)
+        return rects.some((r) => x > r.x - 32 && x < r.x + r.w + 32 && y > r.y - 15 && y < r.y + r.h + 15);
       };
-      return { plateOut, pinOut, at };
+      return { plateOut, pinOut, at, project };
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [restCam, coverInsets?.top, coverInsets?.bottom, coverInsets?.left, coverInsets?.right, winW, winH, safeInsets.top, safeInsets.bottom, selectedId, anchorId, JSON.stringify(avoidRects ?? null)]);
+    // last pass zoomed out and on the globe: nothing may touch on screen (lib/mapCluster.ts mergeOnScreen)
+    const clusterItems = useMemo(() => {
+      if (!view || quantizedZoom >= 6.5) return rawClusters;
+      return mergeOnScreen(
+        rawClusters,
+        view.project,
+        (it) =>
+          it.type === 'cluster'
+            ? { w: 18 + 9 * String(it.count).length, up: 17, down: 17 }
+            : quantizedZoom >= 5
+              ? plateBoxFor({ id: it.id, brand: it.hotel.brand, name: it.hotel.name, pct: it.scorePct, selected: it.id === anchorId })
+              : { w: 50, up: 14, down: 14 },
+        anchorId
+      );
+    }, [rawClusters, view, quantizedZoom, anchorId]);
+    const singles = clusterItems.filter((i): i is HotelScorePin => i.type === 'hotel' && !i.compact);
+    // QA 12 Dec (Around Capella Bangkok, Ritz-Carlton under the sheet): pins stood under the see-through top bar and
+    // slid under the bottom sheet. Once the map comes to rest, every pin is placed on screen: a plate that would reach
+    // under our panels stays the small % pill, and a pill, count bubble or place pin whose middle is under them is left
+    // off until the map moves again (the selected hotel's card is in the sheet anyway).
     const plateItems = useMemo<LogoPinItem[]>(() => {
       if (quantizedZoom < 5) return [];
       const many = singles.length > 40;

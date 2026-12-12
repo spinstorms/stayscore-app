@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { fmtNearKm } from './units';
 import { Linking, Platform } from 'react-native';
 import type { TripCollection } from './store';
 import type { Hotel } from './types';
@@ -114,14 +115,8 @@ export function openDirections(p: { lat: number; lng: number; name: string }) {
   void Linking.openURL(url).catch(() => undefined);
 }
 
-export const fmtKm = (km: number) => {
-  const miles = /^en-(GB|US)/.test(Intl.DateTimeFormat().resolvedOptions().locale || '');
-  if (miles) {
-    const mi = km * 0.621371;
-    return mi < 0.2 ? `${Math.round(mi * 1760)} yd` : `${mi < 10 ? mi.toFixed(1) : Math.round(mi)} mi`;
-  }
-  return km < 1 ? `${Math.round(km * 1000)} m` : `${km < 10 ? km.toFixed(1) : Math.round(km)} km`;
-};
+// the phone's unit setting, like Directions and Road trip (lib/units.ts); one rule for every place list
+export const fmtKm = (km: number) => fmtNearKm(km);
 
 // ---------------------------------------------------------------- categories (Map tab, Oliver 11 Dec)
 

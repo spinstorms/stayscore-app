@@ -15,13 +15,14 @@ const IOS = process.env.EXPO_OS === 'ios';
  * Collapses to a single compact menu icon whenever a Duo side rail is present so active
  * Live Activities (podcasts, timers, navigation) NEVER push the two rail pills into each other.
  */
-export function RailShortcuts() {
+export function RailShortcuts({ onDarkBackdrop = false }: { onDarkBackdrop?: boolean } = {}) {
   const router = useRouter();
   const { height, width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   // the round glass buttons drew a dark icon on grey glass at night (QA 12 Dec 2026): icons follow Light / Dark
   const { isDark } = useThemeColors();
-  const tint = isDark ? '#FFFFFF' : '#1B1A17';
+  // the Map tab's globe, space and satellite views stay dark in Light mode too: light icons there (QA 12 Dec, final)
+  const tint = isDark || onDarkBackdrop ? '#FFFFFF' : '#1B1A17';
   if (!IOS) return null;
 
   const hasDuoRail = insets.right > 40 || insets.left > 40;
@@ -93,11 +94,11 @@ export function RailShortcuts() {
   );
 }
 
-export function withRailShortcuts<P extends object>(Screen: React.ComponentType<P>) {
+export function withRailShortcuts<P extends object>(Screen: React.ComponentType<P>, opts?: { onDarkBackdrop?: boolean }) {
   function WithShortcuts(props: P) {
     return (
       <>
-        <RailShortcuts />
+        <RailShortcuts onDarkBackdrop={opts?.onDarkBackdrop} />
         <Screen {...props} />
       </>
     );

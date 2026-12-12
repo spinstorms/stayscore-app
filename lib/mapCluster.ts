@@ -304,3 +304,86 @@ function overlapClusters(
   if (sel) out.push({ type: 'hotel', id: sel.id, hotel: sel, lat: sel.lat, lng: sel.lng, scorePct: scoreFor(sel), kind: pinKind(sel) });
   return out;
 }
+
+/**
+ * Last pass for the zoomed-out map and the globe (QA 12 Dec, final: "609", "80" and "342" bubbles piled on each other
+ * on the iPad globe, "67%" sat on "73%" and the "4" and "27" bubbles on a "98%" pill). The grid groups hotels by
+ * fixed cells, so pins from neighbouring cells, or squeezed together towards the globe's rim, can still touch. Each
+ * pin is put on screen with `project` (null: round the back of the globe, left off); the selected one first, then the
+ * biggest bubbles and best scores. A pin that would touch one already placed joins it (two pins become one count
+ * bubble), so nothing ever overlaps; a pin touching the selected hotel's pin joins another neighbour or is left off.
+ */
+export function mergeOnScreen(
+  items: MapClusterItem[],
+  project: (lat: number, lng: number) => { x: number; y: number } | null,
+  boxOf: (it: MapClusterItem) => PinBox,
+  keepId: string | null
+): MapClusterItem[] {
+  type Placed = { it: MapClusterItem; x: number; y: number; box: PinBox; list: Hotel[] };
+  const bubbleBox = (n: number): PinBox => {
+    const w = 18 + 9 * String(n).length;
+    return { w, up: 17, down: 17 };
+  };
+  const touches = (a: Placed, b: { x: number; y: number; box: PinBox }) => {
+    if (Math.abs(b.x - a.x) >= (a.box.w + b.box.w) / 2 + GAP) return false;
+    // screen y grows downwards: a covers [y - up, y + down]
+    return b.y - b.box.up < a.y + a.box.down + GAP && b.y + b.box.down > a.y - a.box.up - GAP;
+  };
+  const weight = (it: MapClusterItem) => (it.type === 'cluster' ? 1000 + it.count : (it.scorePct ?? 0));
+  const order = [...items].sort((a, b) => (b.id === keepId ? 1 : 0) - (a.id === keepId ? 1 : 0) || weight(b) - weight(a));
+  const placed: Placed[] = [];
+  for (const it of order) {
+    const p = project(it.lat, it.lng);
+    if (!p) continue;
+    const box = boxOf(it);
+    const list = it.type === 'cluster' ? it.hotels : [it.hotel];
+    const me = { x: p.x, y: p.y, box };
+    const hit = placed.filter((o) => touches(o, me));
+    if (!hit.length || it.id === keepId) {
+      placed.push({ it, x: p.x, y: p.y, box, list });
+      continue;
+    }
+    const into = hit.find((o) => o.it.id !== keepId);
+    if (!into) continue;
+    into.list = into.list.concat(list);
+    const n = into.list.length;
+    const lead = into.it;
+    const bounds = boundsOf(into.list);
+    into.it = {
+      type: 'cluster',
+      id: `cluster:m:${lead.id}:${n}`,
+      count: n,
+      lat: lead.lat,
+      lng: lead.lng,
+      hasOurs: (lead.type === 'cluster' ? lead.hasOurs : lead.kind === 'ours') || (it.type === 'cluster' ? it.hasOurs : it.kind === 'ours'),
+      hasSaved: (lead.type === 'cluster' ? lead.hasSaved : lead.kind === 'saved') || (it.type === 'cluster' ? it.hasSaved : it.kind === 'saved'),
+      bounds,
+      hotels: into.list,
+    };
+    into.box = bubbleBox(n);
+  }
+  // a bubble that grew can now touch its neighbours: one more round settles it
+  const out: Placed[] = [];
+  for (const o of placed) {
+    const into = out.find((q) => q.it.id !== keepId && o.it.id !== keepId && touches(q, o));
+    if (!into) {
+      out.push(o);
+      continue;
+    }
+    into.list = into.list.concat(o.list);
+    const n = into.list.length;
+    into.it = {
+      type: 'cluster',
+      id: `cluster:m:${into.it.id}:${n}`,
+      count: n,
+      lat: into.it.lat,
+      lng: into.it.lng,
+      hasOurs: (into.it.type === 'cluster' ? into.it.hasOurs : into.it.kind === 'ours') || (o.it.type === 'cluster' ? o.it.hasOurs : o.it.kind === 'ours'),
+      hasSaved: (into.it.type === 'cluster' ? into.it.hasSaved : into.it.kind === 'saved') || (o.it.type === 'cluster' ? o.it.hasSaved : o.it.kind === 'saved'),
+      bounds: boundsOf(into.list),
+      hotels: into.list,
+    };
+    into.box = bubbleBox(n);
+  }
+  return out.map((o) => o.it);
+}

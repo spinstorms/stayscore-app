@@ -313,6 +313,15 @@ export function WorldMapScreen() {
     });
   }, [hotels, scope, shortlistSet, activeTripSet]);
 
+  // One count everywhere (QA 12 Dec: Explore said 4,294, the Map 4,196 or 4,216): with nothing filtered the Map
+  // shows the same total as Explore and the splash (every stay we have, the store's hotels list); filtered, the
+  // number of stays it plots
+  const mappableCount = useMemo(
+    () => hotels.filter((h) => typeof h.lat === 'number' && typeof h.lng === 'number' && (Math.abs(h.lat) >= 0.01 || Math.abs(h.lng) >= 0.01)).length,
+    [hotels]
+  );
+  const countOf = useCallback((n: number) => (n === mappableCount ? hotels.length : n), [mappableCount, hotels.length]);
+
   const awardMatched = useMemo(
     () => (activeTripSet ? scopeBase : applyAwardFilters(scopeBase, awards, awardMatch, dining)),
     [scopeBase, awards, awardMatch, dining, activeTripSet]
@@ -815,7 +824,7 @@ export function WorldMapScreen() {
 
         {(
           [
-            ['all', `All (${fmtNum(hotels.filter((h) => typeof h.lat === 'number' && typeof h.lng === 'number' && (Math.abs(h.lat) >= 0.01 || Math.abs(h.lng) >= 0.01)).length)})`],
+            ['all', `All (${fmtNum(hotels.length)})`],
             ['visited', 'Verified'],
             ['saved', `♥ ${shortlist.length}`],
           ] as const
@@ -1040,13 +1049,27 @@ export function WorldMapScreen() {
           .filter((h) => h.lat >= viewBounds.minLat && h.lat <= viewBounds.maxLat && h.lng >= viewBounds.minLng && h.lng <= viewBounds.maxLng)
           .sort((a, b) => (scoreFor(b) ?? 0) - (scoreFor(a) ?? 0))
       : null;
+  // zoomed out to the globe (QA 12 Dec, final: the iPad listed Koh Samui and Abu Dhabi over the Pacific): the list
+  // keeps to the side of the Earth you can see, best first
+  const globeList = useMemo(() => {
+    const cam = lastMapCamera;
+    if (inViewHotels || areaBounds || !cam || typeof cam.latitude !== 'number' || typeof cam.longitude !== 'number') return null;
+    const r = Math.PI / 180;
+    const lat0 = cam.latitude * r;
+    // how far round the globe you see: most of the hemisphere zoomed right out, less as it zooms in
+    // (55 degrees zoomed right out: the globe's rim, where pins crowd and the side sheet sits, is left out)
+    const reach = Math.cos(Math.min(55, 80 / Math.pow(2, Math.max(0, (cam.zoom ?? 1) - 2))) * r);
+    return visibleHotels
+      .filter((h) => Math.sin(lat0) * Math.sin(h.lat * r) + Math.cos(lat0) * Math.cos(h.lat * r) * Math.cos((h.lng - cam.longitude) * r) > reach)
+      .sort((a, b) => (scoreFor(b) ?? 0) - (scoreFor(a) ?? 0));
+  }, [inViewHotels, areaBounds, lastMapCamera, visibleHotels, scoreFor]);
   const renderStaysList = (maxHeight?: number) => (
     <ScrollView
       style={maxHeight ? { maxHeight } : { flex: 1 }}
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.staysListContent}
     >
-      {(inViewHotels ?? visibleHotels).slice(0, 60).map((hotel) => {
+      {(inViewHotels ?? globeList ?? visibleHotels).slice(0, 60).map((hotel) => {
         const active = selectedHotel?.id === hotel.id;
         const saved = shortlistSet.has(hotel.id);
         const isOurs = isVisitedProperty(hotel);
@@ -1091,12 +1114,36 @@ export function WorldMapScreen() {
   // phones: the stays sheet at the bottom (or the left dock in landscape); always the top bar and the right rail.
   const inView = inViewHotels ? inViewHotels.length : null;
   const headLabel = inView !== null ? t('This map area') : t(viewport.label);
-  const headCount = inView ?? visibleHotels.length;
+  const headCount = inView ?? countOf(visibleHotels.length);
   const aroundSide = isSplitScreen || shortLandscape;
   const aroundIsOpen = Boolean(around) && (aroundOpen ?? aroundSide);
   const AROUND_W = 340;
+
+  // The card and the map always agree (QA 12 Dec, final: the TA'AKTANA card over a map of Bangkok, the Moxy card
+  // behind Around Capella). With Around open the card is the Around hotel; otherwise, once the map has been still
+  // for a moment with the picked hotel out of sight, the best stay you can see becomes the card (no fly).
+  useEffect(() => {
+    if (!aroundIsOpen || !around) return;
+    if (selectedMapHotelId !== around.stay.id) {
+      setSelectedMapHotelId(around.stay.id);
+      scrollCarouselToHotel(around.stay.id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aroundIsOpen, around?.stay.id]);
+  const shownList = inViewHotels ?? globeList;
+  useEffect(() => {
+    if (aroundIsOpen || activeTripSet || !shownList || !shownList.length) return;
+    if (shownList.some((h) => h.id === selectedId)) return;
+    const timer = setTimeout(() => {
+      setSelectedMapHotelId(shownList[0].id);
+      scrollCarouselToHotel(shownList[0].id);
+    }, 1500);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shownList, selectedId, aroundIsOpen, activeTripSet]);
   const coverInsets = {
-    top: topOffset + (isSplitScreen ? 0 : 56),
+    // iPad / open Duo with the side sheet folded: the "This map area" pill stands top left (QA 12 Dec, final)
+    top: topOffset + (isSplitScreen ? (sheetVisible ? 0 : 44) : 56),
     right: rightInset + (aroundIsOpen && aroundSide ? AROUND_W + 12 : 0),
     // phones: the folded "Around [hotel]" pill above the sheet counts too, so pins and fits stay clear of it
     bottom: isSplitScreen || shortLandscape
@@ -1126,9 +1173,11 @@ export function WorldMapScreen() {
   const mkBottom = mkSafe?.bottom ?? insets.bottom;
   const legalInset = legalTop == null || legalTop >= winH ? null : Math.max(0, Math.round(winH - legalTop - mkBottom + 2));
   useEffect(() => {
-    if (legalInset == null) return;
-    mapInsetRef.current = legalInset;
-    setMapBottomInset(legalInset);
+    // side panels (iPad, open Duo): the mark goes back to the bottom corner (QA 12 Dec, final: the open Duo kept the
+    // folded phone's inset and showed it mid-screen)
+    const v = legalInset ?? 0;
+    mapInsetRef.current = v;
+    setMapBottomInset(v);
   }, [legalInset]);
 
   const mapCanvas = (
@@ -1185,8 +1234,10 @@ export function WorldMapScreen() {
               ? // the folded drawer's pill sits top left: go below it rather than over it
                 topOffset + (sheetVisible ? 0 : 52)
               : topOffset + 62,
-          left: 0,
-          right: aroundIsOpen && aroundSide ? rightInset + AROUND_W + 12 : 0,
+          // centred in the open map, never over the side sheet (QA 12 Dec, final: it sat on the sheet's Hide button)
+          left: isSplitScreen && sheetVisible ? leftInset + 344 + 12 : 0,
+          // and clear of the Around panel or its folded pill, both top right beside the map
+          right: around && aroundSide ? rightInset + AROUND_W + 12 : 0,
           alignItems: 'center',
           zIndex: 28,
         }}
@@ -1227,7 +1278,7 @@ export function WorldMapScreen() {
             >
               <Ionicons name="locate" size={14} color="#FFFFFF" />
               <Text style={styles.reopenPillText}>
-                {fmtNum(visibleHotels.length)} in this area
+                {fmtNum(countOf(visibleHotels.length))} in this area
               </Text>
               <Ionicons name="close-circle" size={15} color="rgba(255,255,255,0.9)" />
             </GlassSurface>
@@ -1271,7 +1322,7 @@ export function WorldMapScreen() {
             colorScheme="dark"
           >
             <Ionicons name="bed" size={13} color="#EA580C" />
-            <Text style={styles.reopenPillText}>{fmtNum(visibleHotels.length)} stays</Text>
+            <Text style={styles.reopenPillText}>{fmtNum(countOf(visibleHotels.length))} stays</Text>
             <Ionicons name="chevron-up" size={13} color="#FFFFFF" />
           </GlassSurface>
         </Pressable>
@@ -1295,7 +1346,7 @@ export function WorldMapScreen() {
           >
             <Ionicons name="bed" size={13} color="#EA580C" />
             <Text style={styles.reopenPillText}>
-              {areaBounds ? 'In this area' : t(viewport.label)} · {fmtNum(visibleHotels.length)} stays
+              {areaBounds ? 'In this area' : t(viewport.label)} · {fmtNum(countOf(visibleHotels.length))} stays
             </Text>
           </GlassSurface>
         </View>
@@ -1427,7 +1478,14 @@ export function WorldMapScreen() {
               setAroundOpen(false);
               setAroundPlaces([]);
             }}
-            maxListHeight={aroundSide ? undefined : Math.min(250, Math.round(winH * 0.3))}
+            // phones: the list gives way so at least ~220 pt of map stays open above the sheet for the hotel's plate and
+            // the place pins (QA 12 Dec, final: on the folded Duo the sheet took two thirds and hid them all); the
+            // hero, chips and footer take about 210 pt
+            maxListHeight={
+              aroundSide
+                ? undefined
+                : Math.max(108, Math.min(250, Math.round(winH * 0.3), winH - (topOffset + 56) - 220 - 210 - mobileBottomOffset))
+            }
             onLayout={aroundSide ? undefined : (e) => setAroundCoverH(Math.round(winH - e.nativeEvent.layout.y))}
             style={
               aroundSide
@@ -1466,7 +1524,9 @@ export function WorldMapScreen() {
               {
                 top: topOffset,
                 left: leftInset,
-                bottom: Math.max(insets.bottom, 14) + 8,
+                // ends just above Apple's "Maps · Legal" mark, which MapKit keeps bottom left (QA 12 Dec, final: it
+                // showed through the panel on the iPad)
+                bottom: Math.max(insets.bottom, 14) + 30,
               },
             ]}
           >
@@ -1754,7 +1814,7 @@ export function WorldMapScreen() {
                       color="#E2E8F0"
                     />
                     <Text style={styles.listToggleText}>
-                      {sheetExpanded ? 'Carousel' : `All ${fmtNum(visibleHotels.length)} Stays`}
+                      {sheetExpanded ? 'Carousel' : `All ${fmtNum(countOf(visibleHotels.length))} Stays`}
                     </Text>
                   </Pressable>
 
@@ -1807,7 +1867,7 @@ export function WorldMapScreen() {
               >
                 <Ionicons name="bed" size={15} color="#EA580C" />
                 <Text style={styles.reopenPillText}>
-                  {t(viewport.label)} · {fmtNum(visibleHotels.length)} stays
+                  {t(viewport.label)} · {fmtNum(countOf(visibleHotels.length))} stays
                 </Text>
               </GlassSurface>
             </Pressable>
@@ -2470,4 +2530,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default lazyTab(withRailShortcuts(WorldMapScreen));
+export default lazyTab(withRailShortcuts(WorldMapScreen, { onDarkBackdrop: true }));
