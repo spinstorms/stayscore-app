@@ -1323,7 +1323,6 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      {sleepCard}
       <View
         ref={frameRef}
         style={[StyleSheet.absoluteFill, { backgroundColor: '#0B0A09' }]}
@@ -1564,6 +1563,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
       ) : null}
       {taxi && stay ? <TaxiCard hotel={stay} onClose={() => setTaxi(false)} modeSwitch={foldedNow} /> : null}
       {sheet ? <PartnerSheet topic={sheet} options={partnerOptions(sheet, deals, partnerPlace)} onClose={() => setSheet(null)} /> : null}
+      {/* on top of the board: it sat under the board's opaque frame, so nobody saw it and the screen just slept (QA 13 Dec 2026) */}
+      {sleepCard}
       {pillFactory}
       {planeFactory}
       {logoFactory}

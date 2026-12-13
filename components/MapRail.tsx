@@ -25,7 +25,25 @@ export function railLayout(buttons: RailButton[], top: number, bottom: number): 
   const room = bottom - top;
   if (colH(buttons.length) <= room) return { shown: buttons, row: false, height: colH(buttons.length) };
   const must = buttons.filter((b) => !b.optional);
-  if (colH(must.length) <= room) return { shown: must, row: false, height: colH(must.length) };
+  if (colH(must.length) <= room) {
+    // optional buttons one at a time, in order, while they fit: the tent board's keep-screen-on toggle comes before
+    // zoom, and it vanished with zoom on the open Duo (QA 13 Dec 2026), when all of them went at once
+    const keep = new Set(must);
+    for (const b of buttons) {
+      if (!b.optional) continue;
+      if (colH(keep.size + 1) > room) break;
+      keep.add(b);
+    }
+    // zoom in and out come as a pair or not at all (a lone + looked broken)
+    const zin = buttons.find((b) => b.k === 'in');
+    const zout = buttons.find((b) => b.k === 'out');
+    if (zin && zout && keep.has(zin) !== keep.has(zout)) {
+      keep.delete(zin);
+      keep.delete(zout);
+    }
+    const shown = buttons.filter((b) => keep.has(b));
+    return { shown, row: false, height: colH(shown.length) };
+  }
   return { shown: must, row: true, height: RAIL_BTN + PAD * 2 };
 }
 
