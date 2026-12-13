@@ -38,8 +38,8 @@ def num(i):
 # Anything already in a build is working on the devices: don't "fix" it again, only new items need the next build.
 NOT_IN_IPHONE_41 = set()  # build 39 lacked N65-N70; build 40 has everything up to N75
 NOT_IN_ANDROID_7 = set()  # build 6 lacked N24-N70 and N56b; build 7 has everything up to N75
-LAST_BUILT_IOS = 92  # iOS 1.3.2 (51), released 11 Dec (N91/N92 are Android-only)
-LAST_BUILT_ANDROID = 92  # Android 1.3.3 of e22f8c5 (N91, N92; build 12 of a58f622 already had N76-N82), 11 Dec
+LAST_BUILT_IOS = 135  # iOS 1.3.9, live on the App Store 12 Dec (its commit 17f8b2f passes every item up to N135)
+LAST_BUILT_ANDROID = 135  # Android 1.3.9 (20) of 17f8b2f, closed testing 13 Dec
 
 
 def shipped(iid: str, plat: str) -> str:
@@ -47,11 +47,11 @@ def shipped(iid: str, plat: str) -> str:
     ios = iid not in NOT_IN_IPHONE_41 and n <= LAST_BUILT_IOS
     andr = iid not in NOT_IN_ANDROID_7 and n <= LAST_BUILT_ANDROID
     if plat.startswith('iPhone') and plat != 'iPhone + Android':
-        return '✓ in iPhone 1.3.2' if ios else '**new**'
+        return '✓ in iPhone 1.3.9' if ios else '**new**'
     if plat == 'Android':
-        return '✓ in Android 1.3.3' if andr else '**new for Android**'
+        return '✓ in Android 1.3.9' if andr else '**new for Android**'
     if ios and andr:
-        return '✓ in both builds'
+        return '✓ in both 1.3.9 builds'
     if ios:
         return '✓ iPhone build 41 · **new for Android**'
     return '**new**'
@@ -78,10 +78,18 @@ lines = [
     '',
     f'Made by `scripts/features-list.py` on {datetime.now(timezone.utc).strftime("%d %b %Y, %H:%M")} UTC from `scripts/verify-next-build.py`.',
     '✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.',
-    'Already built? = checked against the exact code of the builds on your devices (iPhone TestFlight 1.3.1 (41), Android internal testing 1.3.0 (7), local builds of fe5be9e / 0574643). Items marked ✓ there are working already and must not be redone; only **new** items need the next build.',
+    'Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people\'s hands already and must not be redone; only **new** items (and any ✗) are for the next build.',
     'Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.',
     '',
     f'**{sum(1 for v in status.values() if v == "✓")} of {len(status)} ready**' + ('' if all(v == '✓' for v in status.values()) else ' · items marked ✗ still need code'),
+    '',
+]
+todo = [it for it in sorted(items, key=lambda x: num(x[0])) if 'new' in shipped(it[0], platform(it[2])) or status.get(it[0]) != '✓']
+lines += ['## For the next build (' + str(len(todo)) + ')', '']
+lines += [f'- **{it[0]}** {"✓ code written" if status.get(it[0]) == "✓" else "✗ code still to write"} · {platform(it[2])}: {it[1]}' for it in todo] or ['- Nothing new yet.']
+lines += [
+    '',
+    '## Every item, with what is already built',
     '',
     '| # | Feature | Platform | Code | Already built? |',
     '|---|---|---|---|---|',

@@ -1105,7 +1105,8 @@ private struct JHeader: View {
   var body: some View {
     HStack(spacing: 7) {
       AirlinePlate(key: m.a.airlineLogoKey)
-      Text(route ? "\(m.flightNo) · \(m.a.fromCode ?? "") → \(m.a.toCode ?? "")" : m.flightNo)
+      // N136: no flight number saved -> just the route, never "· KEF → LHR" (Oliver 13 Dec)
+      Text(route ? [m.flightNo.isEmpty ? nil : m.flightNo, "\(m.a.fromCode ?? "") → \(m.a.toCode ?? "")"].compactMap { $0 }.joined(separator: " · ") : m.flightNo)
         .font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.75))
         .lineLimit(1).minimumScaleFactor(0.7)
       Spacer(minLength: 4)

@@ -29,6 +29,7 @@ export default function FlightTimesStrip({
   flight,
   date,
   stayHotel,
+  fromHotel,
   onPress,
 }: {
   lt: LegTimes;
@@ -41,6 +42,8 @@ export default function FlightTimesStrip({
   date?: string;
   /** the hotel this flight takes you to (share card photo) */
   stayHotel?: Hotel | null;
+  /** the hotel this flight takes you away from (trip share card on the flight home) */
+  fromHotel?: Hotel | null;
   /** the whole card opens the leg's editor (it used to take the tap and do nothing: only the › worked, QA 12 Dec) */
   onPress?: () => void;
 }) {
@@ -50,7 +53,7 @@ export default function FlightTimesStrip({
   // the card is its own dark Live-Activity-style panel now, so no extra frame around it
   return (
     <View style={{ marginTop: 8 }}>
-      <FlightPassCard lt={lt} carrier={flight} date={date} fromCode={fromCode} toCode={toCode} isDark={isDark} compact={compact} stayHotel={stayHotel} onPress={onPress} />
+      <FlightPassCard lt={lt} carrier={flight} date={date} fromCode={fromCode} toCode={toCode} isDark={isDark} compact={compact} stayHotel={stayHotel} fromHotel={fromHotel} onPress={onPress} />
     </View>
   );
 }

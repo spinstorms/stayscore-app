@@ -87,6 +87,7 @@ export default function FlightPassCard({
   compact,
   hideHeader,
   stayHotel,
+  fromHotel,
 }: {
   lt: LegTimes;
   carrier?: string;
@@ -101,6 +102,8 @@ export default function FlightPassCard({
   hideHeader?: boolean;
   /** the hotel this flight takes you to: the photo and the stay on the share card */
   stayHotel?: Hotel | null;
+  /** the hotel this flight takes you away from: the stay on the trip share card for the flight home */
+  fromHotel?: Hotel | null;
 }) {
   const [shareOpen, setShareOpen] = React.useState(false);
   // width of the times row: under ~260 pt each half is too narrow for "DEPARTS · UK TIME" on one line
@@ -296,7 +299,7 @@ export default function FlightPassCard({
         <FlightShareCardModal
           visible
           onClose={() => setShareOpen(false)}
-          info={{ lt, live: liveData, carrier, date, fromCode, toCode, stayHotel }}
+          info={{ lt, live: liveData, carrier, date, fromCode, toCode, stayHotel, fromHotel }}
         />
       ) : null}
     </Pressable>

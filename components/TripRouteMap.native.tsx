@@ -1919,6 +1919,7 @@ export function TripRouteMap({
                 isDark={isDark}
                 lt={curPlanned!.lt}
                 stayHotel={stayNear(cur.j.to)}
+                fromHotel={stayNear(cur.j.from)}
                 carrier={(cur.j.leg as TransportLeg).carrier}
                 date={(cur.j.leg as TransportLeg).date}
                 fromCode={cur.j.from.code}
@@ -1978,6 +1979,7 @@ export function TripRouteMap({
               flight={leg.carrier}
               date={leg.date}
               stayHotel={stayNear(pickedJourney.to)}
+              fromHotel={stayNear(pickedJourney.from)}
               colors={{ ink: sc.ink, sub: isDark ? '#C2B9AD' : '#4A443C', accent: isDark ? '#34C76F' : '#15803D', bg: isDark ? dkTone('#221E1B') : '#FAF6F0', border: sc.border }}
             />
             {[leg.terminal ? `Terminal ${leg.terminal}` : null, leg.seat ? `Seat ${leg.seat}` : null, leg.aircraft ? aircraftName(leg.aircraft) : null, leg.bookingRef ? `Ref ${leg.bookingRef}` : null].filter(Boolean).length ? (

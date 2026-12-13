@@ -1803,7 +1803,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 fromCity: lt.departPlace,
                 toCity: lt.arrivePlace,
                 departTime: leg.departTime,
-                arriveTime: leg.arriveTime,
+                // the worked-out landing, not a saved time the app already ignores as impossible (Oliver 13 Dec)
+                arriveTime: lt.arriveLocal?.split(' ')[0] || leg.arriveTime,
                 departAtMs: lt.depart?.getTime(),
                 arriveAtMs: lt.arrive && !lt.estimated ? lt.arrive.getTime() : undefined,
                 // no 'At home' tile when home and the destination share a clock (Reykjavik = UK in winter; Oliver 11 Dec)
@@ -1912,7 +1913,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       tripJourneys
         .filter((j) => j.kind === 'flight' && j.leg && !j.estimated)
         .map((j) => {
-          const es = j.editSlot as { slot?: 'arrival' | 'departure'; to?: Hotel } | undefined;
+          const es = j.editSlot as { slot?: 'arrival' | 'departure'; from?: Hotel; to?: Hotel } | undefined;
           return {
             id: j.id,
             leg: j.leg as TransportLeg,
@@ -1920,6 +1921,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             toCode: j.to.code,
             progress: j.progress,
             stayHotel: es?.slot === 'arrival' ? orderedStopHotels[0] ?? null : es?.to ?? null,
+            // the hotel you're leaving (the trip card on the flight home shows the stay you had)
+            fromHotel: es?.slot === 'departure' ? orderedStopHotels[orderedStopHotels.length - 1] ?? null : es?.from ?? null,
           };
         }),
     [tripJourneys, orderedStopHotels]
@@ -1998,6 +2001,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
     const text = [slot === 'arrival' ? t('Getting there') : slot === 'departure' ? t('Going home') : null, route, when].filter(Boolean).join(' · ');
     const legKey = `${key}:${leg.carrier || ''}`;
     const stayHotel = slot === 'arrival' ? from : slot === 'pair' ? to : null;
+    const fromHotel = slot === 'arrival' ? null : from;
     return (
       <SwipeToDelete key={key} label={t('Remove')} onDelete={() => swipeDeleteLeg(slot, from, to ?? undefined)}>
         <LegRow
@@ -2022,6 +2026,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 flight={leg.carrier}
                 date={leg.date}
                 stayHotel={stayHotel}
+                fromHotel={fromHotel}
                 onPress={onPress}
               />
               {Platform.OS === 'ios' && flightCanBePass(leg) ? <FlightWalletButton leg={leg} style={{ marginTop: 8 }} /> : null}

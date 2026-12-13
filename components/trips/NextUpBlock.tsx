@@ -31,6 +31,8 @@ export type NextUpFlight = {
   progress?: number;
   /** the stop it takes you to (photo on the flight's share card) */
   stayHotel?: Hotel | null;
+  /** the stop it takes you away from (the stay you had, on the trip share card) */
+  fromHotel?: Hotel | null;
 };
 
 type Pick =
@@ -208,6 +210,7 @@ export function NextUpBlock({
               toCode={f.toCode || f.leg.toCode}
               progress={f.progress}
               stayHotel={f.stayHotel ?? null}
+              fromHotel={f.fromHotel ?? null}
             />
             {Platform.OS === 'ios' && flightCanBePass(f.leg) ? <FlightWalletButton leg={f.leg} /> : null}
           </View>

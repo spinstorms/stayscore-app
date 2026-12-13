@@ -322,11 +322,15 @@ export async function addFlightToWallet(leg: TransportLeg): Promise<WalletResult
   const to = airportByCode(leg.toCode);
   const fromZone = airportTimeZone(leg.fromCode) || undefined;
   const toZone = airportTimeZone(leg.toCode) || undefined;
+  // the landing time the app shows (a saved time that's impossible for the route is ignored, Oliver 13 Dec: "10:40"
+  // for a 17:50 Reykjavik-London flight); required here: homeTime is a big module the pass code otherwise skips
+  const { legTimes } = require('./homeTime') as typeof import('./homeTime');
+  const arriveTime = legTimes(leg, deviceTimeZone()).arriveLocal?.split(' ')[0] || leg.arriveTime;
   // arrival the next day when it lands "earlier" than it left (overnight flights)
   let arriveDate = leg.date;
-  if (leg.departTime && leg.arriveTime && leg.date && fromZone && toZone) {
+  if (leg.departTime && arriveTime && leg.date && fromZone && toZone) {
     const d = localTimeToDate(leg.date, leg.departTime, fromZone);
-    const a = localTimeToDate(leg.date, leg.arriveTime, toZone);
+    const a = localTimeToDate(leg.date, arriveTime, toZone);
     if (d && a && a.getTime() <= d.getTime()) {
       const next = new Date(Date.parse(`${leg.date}T00:00:00Z`) + 86400000);
       arriveDate = next.toISOString().slice(0, 10);
@@ -341,7 +345,7 @@ export async function addFlightToWallet(leg: TransportLeg): Promise<WalletResult
     airlineName: prog?.airlineName,
     date: leg.date,
     departTime: leg.departTime,
-    arriveTime: leg.arriveTime,
+    arriveTime,
     arriveDate,
     from: leg.fromCode,
     to: leg.toCode,

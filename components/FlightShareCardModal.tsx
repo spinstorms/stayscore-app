@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useRef, useState } from 'react';
-import { ActivityIndicator, Image, Modal, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Image, type ImageSourcePropType, Modal, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import ViewShot from 'react-native-view-shot';
 import { Text } from '../lib/TText';
 import { airlineCode } from '../lib/aircraft';
 import { airportByCode } from '../lib/airports';
-import { buildPointsMapLayout } from '../lib/staticRouteMap';
+import { REGIONAL_PHOTO_ASSETS } from '../lib/regionalPhotoAssets';
+import { regionalKeyNear } from '../lib/regionalPhotos';
 import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import type { LiveFlight, LiveLegTimes } from '../lib/flightStatus';
@@ -24,8 +25,8 @@ import { cardSize } from './ShareCardV2';
  * The card is dark like the Live Activity, with the hotel you're flying to as the photo, the airline's own logo,
  * the route big, departure and landing in local time (the new time and "was" when it's late), terminal and gate,
  * and the stay with its StayOdds score. Pure JS (view-shot + share sheet are in every build), so it ships by OTA.
- * Three designs (Oliver 11 Dec): Trip (flight + hotel), Flight (just the flight, with the route drawn as an arc)
- * and Hotel (the stay full-bleed, with the arrival as one line).
+ * Three designs: Trip (the hotel full-bleed with the flight as a widget-style strip; Story, Square or Wide), Flight
+ * (one wide card like the flight widget, Oliver 13 Dec) and Hotel (the stay full-bleed, with the arrival as one line).
  */
 export type FlightCardStyle = 'trip' | 'flight' | 'hotel';
 
@@ -33,7 +34,6 @@ const INK = '#FFFFFF';
 const SUB = '#C9BFB3';
 const AMBER = '#FFB547';
 const CORAL = '#FF8B5E';
-const TILE = 'rgba(255,255,255,0.08)';
 
 export interface FlightShareInfo {
   lt: LiveLegTimes;
@@ -43,6 +43,8 @@ export interface FlightShareInfo {
   fromCode?: string;
   toCode?: string;
   stayHotel?: Hotel | null;
+  /** the hotel this flight takes you away from (on the way home: the stay you had) */
+  fromHotel?: Hotel | null;
 }
 
 function flightLabel(carrier?: string) {
@@ -79,7 +81,7 @@ export function flightShareText(info: FlightShareInfo): string {
   const gate = live?.depart.gate ? `, gate ${live.depart.gate}` : '';
   const late = lt.delayMin ? ` (${lt.delayMin} min late)` : '';
   const lines = [
-    `✈️ ${code} ${from} → ${to}${when ? `, ${when}` : ''}`,
+    `✈️ ${code ? `${code} ` : ''}${from} → ${to}${when ? `, ${when}` : ''}`,
     lt.cancelled ? 'This flight is cancelled.' : dep ? `Leaves ${dep}${late}${term}${gate}.` : '',
     !lt.cancelled && arr ? `Lands ${arr} ${to} time.` : '',
     info.stayHotel ? `Staying at ${info.stayHotel.name}.` : '',
@@ -97,268 +99,250 @@ function Was({ time, size }: { time: string; size: number }) {
   );
 }
 
-function FlightCardCanvas({ info, format, w }: { info: FlightShareInfo; format: ShareFormat; w: number }) {
-  const { W, H, u } = cardSize(format, w);
-  const wide = format === '16:9';
-  const story = format === '9:16';
-  const { lt, live, stayHotel } = info;
-  const airline = AIRLINE_LOGO_ASSETS[airlineCode(info.carrier)];
-  const photo = stayHotel ? resolveHotelPhotoSource(stayHotel.id, stayHotel.thumbnail) : undefined;
-  const score = stayHotel ? computeStayOdds(stayHotel).greatStayOdds : null;
-  const st = statusOf(info);
-  const dep = (lt.departLocal || '').split(' ')[0];
-  const [arr, arrDay] = (lt.arriveLocal || '').split(' ');
-  const pad = (wide ? 64 : story ? 64 : 56) * u;
-  const photoH = wide ? H : H * (story ? 0.46 : 0.42);
-  const panelW = wide ? W * 0.58 : W;
-  const big = (story ? 150 : wide ? 120 : 128) * u;
-  const time = (story ? 92 : wide ? 76 : 80) * u;
-  const label = (story ? 24 : 22) * u;
-  const tiles = [
-    live?.depart.terminal ? { k: 'TERMINAL', v: live.depart.terminal } : null,
-    live?.depart.gate ? { k: 'GATE', v: live.depart.gate } : null,
-    lt.durationLabel ? { k: 'FLIGHT', v: lt.durationLabel } : null,
-  ].filter((x): x is { k: string; v: string } => Boolean(x));
+/** The destination's own photo (Big Ben for London…), as on the widgets and Live Activity; else the stay's photo. */
+function destinationPhoto(info: FlightShareInfo): ImageSourcePropType | undefined {
+  const B = airportByCode(info.toCode);
+  const key = B ? regionalKeyNear(B.lat, B.lng) : null;
+  if (key && REGIONAL_PHOTO_ASSETS[key]) return REGIONAL_PHOTO_ASSETS[key];
+  const h = info.stayHotel;
+  return h ? (resolveHotelPhotoSource(h.id, h.thumbnail) as ImageSourcePropType | undefined) : undefined;
+}
 
+/** Dark wash over a photo, stronger at the edges so white type reads, lighter in the middle so the photo stays colourful. */
+function Wash({ strength = 1 }: { strength?: number }) {
+  // 16 thin steps per edge so the fade reads smooth (5 wide bands showed as stripes, sim check 13 Dec)
+  const steps = 16;
+  const band = (bottom: boolean, reach: number, alpha: number) =>
+    Array.from({ length: steps }, (_, i) => (
+      <View
+        key={`${bottom}${i}`}
+        style={{ position: 'absolute', left: 0, right: 0, [bottom ? 'bottom' : 'top']: 0, height: `${(reach * (steps - i)) / steps}%` as `${number}%`, backgroundColor: `rgba(8,8,10,${(alpha / steps) * strength})` }}
+      />
+    ));
   return (
-    <View style={{ width: W, height: H, backgroundColor: '#0B0A09', overflow: 'hidden' }}>
-      {/* the hotel you're flying to: top band (square/story) or the right side (wide), fading into the board */}
-      {photo ? (
-        <View style={wide ? { position: 'absolute', right: 0, top: 0, bottom: 0, width: W * 0.5 } : { position: 'absolute', left: 0, right: 0, top: 0, height: photoH }}>
-          <Image source={photo as never} style={StyleSheet.absoluteFill} resizeMode="cover" />
-          {[0.15, 0.35, 0.6, 0.85, 1].map((o, i, arr) => (
-            <View
-              key={i}
-              style={
-                wide
-                  ? { position: 'absolute', top: 0, bottom: 0, left: `${(i / arr.length) * 40}%` as `${number}%`, width: '40%', backgroundColor: `rgba(11,10,9,${0.95 - o * 0.9})`, opacity: 0.35 }
-                  : { position: 'absolute', left: 0, right: 0, bottom: `${(i / arr.length) * 45}%` as `${number}%`, height: '45%', backgroundColor: `rgba(11,10,9,${0.95 - o * 0.9})`, opacity: 0.35 }
-              }
-            />
-          ))}
-          {wide ? <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: 6 * u, backgroundColor: '#0B0A09' }} /> : null}
-        </View>
-      ) : null}
+    <>
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(8,8,10,${0.12 * strength})` }]} />
+      {band(false, 34, 0.55)}
+      {band(true, 62, 0.85)}
+    </>
+  );
+}
 
-      <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: panelW, padding: pad }}>
-        {/* airline plate and status */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <View style={{ backgroundColor: '#FFFFFF', borderRadius: 14 * u, paddingHorizontal: 18 * u, paddingVertical: 10 * u }}>
-            {airline ? (
-              <Image source={airline.src} style={{ height: 34 * u, width: Math.min(34 * u * airline.ratio, 300 * u) }} resizeMode="contain" />
-            ) : (
-              <Text style={{ color: '#1B1A17', fontSize: 30 * u, fontWeight: '900' }}>{flightLabel(info.carrier) || 'Flight'}</Text>
-            )}
-          </View>
-          <View style={{ backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, paddingHorizontal: 22 * u, paddingVertical: 10 * u, flexDirection: 'row', alignItems: 'center', gap: 10 * u }}>
-            <View style={{ width: 14 * u, height: 14 * u, borderRadius: 7 * u, backgroundColor: st.color }} />
-            <Text style={{ color: st.color, fontSize: 30 * u, fontWeight: '900' }}>{st.text}</Text>
-          </View>
-        </View>
-
-        {/* below the photo: route, times, tiles, the stay */}
-        <View style={{ flex: 1, justifyContent: wide ? 'space-evenly' : 'flex-end', gap: (story ? 44 : 30) * u, paddingTop: 24 * u }}>
-        <View>
-          <Text style={{ color: AMBER, fontSize: label, fontWeight: '900', letterSpacing: 2 * u }}>
-            {[flightLabel(info.carrier), whenLabel(info.date)].filter(Boolean).join('  ·  ').toUpperCase()}
-          </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 22 * u }}>
-            <Text style={{ color: INK, fontSize: big, fontWeight: '900', letterSpacing: -2 * u }}>{info.fromCode || '???'}</Text>
-            <Ionicons name="airplane" size={big * 0.5} color={CORAL} />
-            <Text style={{ color: INK, fontSize: big, fontWeight: '900', letterSpacing: -2 * u }}>{info.toCode || '???'}</Text>
-          </View>
-          <Text style={{ color: SUB, fontSize: 30 * u, fontWeight: '800' }} numberOfLines={1}>
-            {[lt.departPlace, lt.arrivePlace].filter(Boolean).join('  to  ')}
-          </Text>
-        </View>
-
-        {/* times, each airport's local time */}
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-          <View>
-            <Text style={{ color: lt.departWas ? AMBER : SUB, fontSize: label, fontWeight: '900', letterSpacing: 1.6 * u }}>{lt.departWas ? 'NEW TIME' : 'DEPARTS'}</Text>
-            <Text style={{ color: lt.departWas ? AMBER : INK, fontSize: time, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{dep || '--:--'}</Text>
-            {lt.departWas ? <Was time={lt.departWas} size={26 * u} /> : null}
-          </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <Text style={{ color: SUB, fontSize: label, fontWeight: '900', letterSpacing: 1.6 * u }}>{arrDay === '+1d' ? 'LANDS · NEXT DAY' : 'LANDS'}</Text>
-            <Text style={{ color: CORAL, fontSize: time, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{arr || '--:--'}</Text>
-            {lt.arriveWas ? <Was time={lt.arriveWas} size={26 * u} /> : <Text style={{ color: SUB, fontSize: 22 * u, fontWeight: '800' }}>local time</Text>}
-          </View>
-        </View>
-
-        {tiles.length ? (
-          <View style={{ flexDirection: 'row', gap: 16 * u }}>
-            {tiles.map((x) => (
-              <View key={x.k} style={{ flex: 1, backgroundColor: TILE, borderRadius: 22 * u, paddingVertical: 16 * u, paddingHorizontal: 20 * u }}>
-                <Text style={{ color: SUB, fontSize: 20 * u, fontWeight: '900', letterSpacing: 1.4 * u }}>{x.k}</Text>
-                <Text style={{ color: INK, fontSize: 40 * u, fontWeight: '900' }} numberOfLines={1}>{x.v}</Text>
-              </View>
-            ))}
-          </View>
-        ) : null}
-
-        {/* the stay, as on the Live Activity's hotel line */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 * u }}>
-          {photo ? (
-            <View style={{ width: 76 * u, height: 76 * u, borderRadius: 38 * u, borderWidth: 4 * u, borderColor: '#E8501A', padding: 3 * u }}>
-              <Image source={photo as never} style={{ flex: 1, borderRadius: 38 * u }} resizeMode="cover" />
-            </View>
-          ) : null}
-          <View style={{ flex: 1 }}>
-            {stayHotel ? (
-              <Text style={{ color: INK, fontSize: 30 * u, fontWeight: '800' }} numberOfLines={1}>
-                {stayHotel.name}
-                {score != null ? <Text style={{ color: CORAL, fontWeight: '900' }}>{`  ${score}%`}</Text> : null}
-              </Text>
-            ) : null}
-            <Text style={{ color: SUB, fontSize: 22 * u, fontWeight: '800', letterSpacing: 1.2 * u }}>STAYODDS.COM</Text>
-          </View>
-        </View>
-        </View>
+/** The dotted arc with the plane on it, from one airport code to the other (as on the flight widget). */
+function Arc({ width, u, color = '#FFFFFF', progress = 0.5 }: { width: number; u: number; color?: string; progress?: number }) {
+  const h = width * 0.12;
+  const n = Math.max(18, Math.round(width / (26 * u)));
+  const y = (t: number) => h - 4 * h * t * (1 - t);
+  const dot = 8 * u;
+  const plane = 64 * u;
+  const pt = Math.min(0.92, Math.max(0.08, progress));
+  const slope = (-4 * h * (1 - 2 * pt)) / width;
+  return (
+    <View style={{ width, height: h + plane / 2 }}>
+      {Array.from({ length: n + 1 }, (_, i) => i / n).map((t) => (
+        <View key={t} style={{ position: 'absolute', left: t * width - dot / 2, top: y(t) + plane / 4 - dot / 2, width: dot, height: dot, borderRadius: dot / 2, backgroundColor: color, opacity: t <= pt ? 0.95 : 0.55 }} />
+      ))}
+      <View style={{ position: 'absolute', right: -10 * u, top: h + plane / 4 - 10 * u, width: 20 * u, height: 20 * u, borderRadius: 10 * u, backgroundColor: color }} />
+      <View
+        style={{
+          position: 'absolute', left: pt * width - plane / 2, top: y(pt) + plane / 4 - plane / 2, width: plane, height: plane, borderRadius: plane / 2,
+          backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center',
+          transform: [{ rotate: `${(Math.atan(slope) * 180) / Math.PI}deg` }],
+        }}
+      >
+        <Ionicons name="airplane" size={38 * u} color={CORAL} />
       </View>
     </View>
   );
 }
 
+/** Airline logo on a white plate, else the flight number, else a plane. */
+function AirlinePlate({ carrier, u }: { carrier?: string; u: number }) {
+  const airline = AIRLINE_LOGO_ASSETS[airlineCode(carrier)];
+  const code = flightLabel(carrier);
+  if (!airline && !code) return <Ionicons name="airplane" size={52 * u} color="#FFFFFF" />;
+  return (
+    <View style={{ backgroundColor: '#FFFFFF', borderRadius: 14 * u, paddingHorizontal: 18 * u, paddingVertical: 10 * u }}>
+      {airline ? (
+        <Image source={airline.src} style={{ height: 36 * u, width: Math.min(36 * u * airline.ratio, 300 * u) }} resizeMode="contain" />
+      ) : (
+        <Text style={{ color: '#1B1A17', fontSize: 32 * u, fontWeight: '900' }}>{code}</Text>
+      )}
+    </View>
+  );
+}
+
+function StatusPill({ info, u }: { info: FlightShareInfo; u: number }) {
+  const st = statusOf(info);
+  // before the day there is no status yet (statusOf falls back to the date, already in the header)
+  if (!info.live && !info.lt.cancelled && !info.lt.delayMin) return null;
+  return (
+    <View style={{ backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: 3 * u, borderColor: st.color, borderRadius: 999, paddingHorizontal: 24 * u, paddingVertical: 10 * u, flexDirection: 'row', alignItems: 'center', gap: 12 * u }}>
+      <View style={{ width: 18 * u, height: 18 * u, borderRadius: 9 * u, backgroundColor: st.color }} />
+      <Text style={{ color: '#FFFFFF', fontSize: 34 * u, fontWeight: '900' }}>{st.text}</Text>
+    </View>
+  );
+}
+
+const shadow = { textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } } as const;
 
 /**
- * The route on a real map (Carto's free dark basemap, Oliver 11 Dec: "a physical map, not just a line"): the two
- * airports framed, a dotted curved flight path between them, the plane on it, and the airport codes.
+ * The flight card (Oliver 13 Dec: "a flight card which looks just like the widget would be fine, that's what Flighty
+ * does"): one wide size, in full colour on the destination photo, the two airport codes big with their times, the
+ * flight time between them, the dotted arc with the plane, terminal and gate. Nothing else.
  */
-function RouteMap({ width, height, u, from, to }: { width: number; height: number; u: number; from?: string; to?: string }) {
-  const A = airportByCode(from);
-  const B = airportByCode(to);
-  const layout = A && B ? buildPointsMapLayout([{ id: 'a', lat: A.lat, lng: A.lng }, { id: 'b', lat: B.lat, lng: B.lng }], width, height, 'dark', 0.6) : null;
-  if (!layout) return null;
-  const [pa, pb] = layout.points;
-  const dx = pb.x - pa.x, dy = pb.y - pa.y;
-  const dist = Math.hypot(dx, dy) || 1;
-  // curve toward the top of the map, like a flight path on a flat map
-  let nx = -dy / dist, ny = dx / dist;
-  if (ny > 0) { nx = -nx; ny = -ny; }
-  const lift = dist * 0.22;
-  const cp = { x: (pa.x + pb.x) / 2 + nx * lift, y: (pa.y + pb.y) / 2 + ny * lift };
-  const pt = (t: number) => ({
-    x: (1 - t) ** 2 * pa.x + 2 * (1 - t) * t * cp.x + t ** 2 * pb.x,
-    y: (1 - t) ** 2 * pa.y + 2 * (1 - t) * t * cp.y + t ** 2 * pb.y,
-  });
-  const n = Math.max(14, Math.round(dist / (16 * u)));
-  const dot = 7 * u;
-  const end = 24 * u;
-  const mid = pt(0.5);
-  const tan = { x: pb.x - pa.x, y: pb.y - pa.y };
-  const angle = (Math.atan2(tan.y, tan.x) * 180) / Math.PI;
-  const tag = (p: { x: number; y: number }, code: string, color: string) => (
-    <View key={code} style={{ position: 'absolute', left: p.x - 60 * u, top: p.y + 18 * u, width: 120 * u, alignItems: 'center' }}>
-      <View style={{ backgroundColor: 'rgba(11,10,9,0.75)', borderRadius: 10 * u, paddingHorizontal: 12 * u, paddingVertical: 4 * u }}>
-        <Text style={{ color, fontSize: 26 * u, fontWeight: '900', letterSpacing: 1.5 * u }}>{code}</Text>
-      </View>
-    </View>
-  );
+const FLIGHT_CARD_RATIO = 2;
+function FlightWidgetCanvas({ info, w }: { info: FlightShareInfo; w: number }) {
+  const W = w;
+  const H = w / FLIGHT_CARD_RATIO;
+  const u = w / 1920;
+  const { lt, live } = info;
+  const photo = destinationPhoto(info);
+  const dep = (lt.departLocal || '').split(' ')[0];
+  const [arr, arrDay] = (lt.arriveLocal || '').split(' ');
+  const pad = 80 * u;
+  const code = 190 * u;
+  const time = 86 * u;
+  const kicker = [flightLabel(info.carrier), whenLabel(info.date)].filter(Boolean).join('  ·  ').toUpperCase();
+  const term = live?.depart.terminal;
+  const gate = live?.depart.gate;
   return (
-    <View style={{ width, height, borderRadius: 28 * u, overflow: 'hidden', backgroundColor: '#1A1D21' }}>
-      {layout.tiles.map((t) => (
-        <Image key={t.key} source={{ uri: t.url }} style={{ position: 'absolute', left: t.left, top: t.top, width: t.size, height: t.size }} />
-      ))}
-      {Array.from({ length: n + 1 }, (_, i) => i / n).filter((t) => t > 0.04 && t < 0.96 && Math.abs(t - 0.5) > 0.07).map((t) => {
-        const p = pt(t);
-        return <View key={t} style={{ position: 'absolute', left: p.x - dot / 2, top: p.y - dot / 2, width: dot, height: dot, borderRadius: dot / 2, backgroundColor: CORAL }} />;
-      })}
-      {[pa, pb].map((p, i) => (
-        <View key={i} style={{ position: 'absolute', left: p.x - end / 2, top: p.y - end / 2, width: end, height: end, borderRadius: end / 2, borderWidth: 6 * u, borderColor: i ? INK : CORAL, backgroundColor: '#0B0A09' }} />
-      ))}
-      <View style={{ position: 'absolute', left: mid.x - 34 * u, top: mid.y - 34 * u, width: 68 * u, height: 68 * u, borderRadius: 34 * u, backgroundColor: CORAL, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: `${angle}deg` }] }}>
-        <Ionicons name="airplane" size={38 * u} color="#FFFFFF" />
+    <View style={{ width: W, height: H, backgroundColor: '#1E3A5F', overflow: 'hidden' }}>
+      {photo ? <Image source={photo} style={{ position: 'absolute', left: 0, top: 0, width: W, height: H }} resizeMode="cover" /> : null}
+      <Wash strength={photo ? 1 : 0.4} />
+      <View style={{ flex: 1, padding: pad, justifyContent: 'space-between' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 22 * u }}>
+            <AirlinePlate carrier={info.carrier} u={u} />
+            <StatusPill info={info} u={u} />
+          </View>
+          {kicker ? <Text style={[{ color: '#FFFFFF', fontSize: 34 * u, fontWeight: '900', letterSpacing: 2 * u }, shadow]}>{kicker}</Text> : null}
+        </View>
+        <View>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+            <View>
+              <Text style={[{ color: '#FFFFFF', fontSize: code, fontWeight: '900', letterSpacing: -4 * u, lineHeight: code * 1.02 }, shadow]}>{info.fromCode || '???'}</Text>
+              <Text style={[{ color: lt.departWas ? AMBER : CORAL, fontSize: time, fontWeight: '900', fontVariant: ['tabular-nums'] }, shadow]}>{dep || '--:--'}</Text>
+            </View>
+            <View style={{ alignItems: 'center', paddingBottom: 18 * u }}>
+              <Text style={[{ color: '#FFFFFF', fontSize: 108 * u, fontWeight: '900', fontVariant: ['tabular-nums'] }, shadow]}>{lt.durationLabel || whenLabel(info.date) || ''}</Text>
+              <Text style={[{ color: '#FFFFFF', fontSize: 34 * u, fontWeight: '800', opacity: 0.9 }, shadow]}>
+                {lt.cancelled ? 'cancelled' : lt.durationLabel ? 'flight time' : ''}
+              </Text>
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={[{ color: '#FFFFFF', fontSize: code, fontWeight: '900', letterSpacing: -4 * u, lineHeight: code * 1.02 }, shadow]}>{info.toCode || '???'}</Text>
+              <Text style={[{ color: CORAL, fontSize: time, fontWeight: '900', fontVariant: ['tabular-nums'] }, shadow]}>
+                {arr || '--:--'}
+                {arrDay === '+1d' ? <Text style={{ fontSize: 40 * u }}> +1</Text> : null}
+              </Text>
+            </View>
+          </View>
+          <View style={{ marginTop: 18 * u, paddingHorizontal: 30 * u }}>
+            <Arc width={W - pad * 2 - 60 * u} u={u} progress={0.06} />
+          </View>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={[{ color: '#FFFFFF', fontSize: 38 * u, fontWeight: '800', letterSpacing: 2 * u }, shadow]}>
+            {term ? <>{'TERMINAL '}<Text style={{ fontSize: 50 * u, fontWeight: '900' }}>{term}</Text></> : (lt.departPlace || '').toUpperCase()}
+          </Text>
+          <Text style={[{ color: 'rgba(255,255,255,0.85)', fontSize: 26 * u, fontWeight: '900', letterSpacing: 2 * u }, shadow]}>STAYODDS.COM</Text>
+          <Text style={[{ color: '#FFFFFF', fontSize: 38 * u, fontWeight: '800', letterSpacing: 2 * u }, shadow]}>
+            {gate ? <>{'GATE '}<Text style={{ fontSize: 50 * u, fontWeight: '900' }}>{gate}</Text></> : (lt.arrivePlace || '').toUpperCase()}
+          </Text>
+        </View>
       </View>
-      {from ? tag(pa, from, CORAL) : null}
-      {to ? tag(pb, to, INK) : null}
     </View>
   );
 }
 
-/** Just the flight: big route, the arc, the times and the airport details. No hotel. */
-function FlightOnlyCanvas({ info, format, w }: { info: FlightShareInfo; format: ShareFormat; w: number }) {
+/**
+ * The trip card (Oliver 13 Dec: the Trip story card came out black with no hotel on the flight home): the hotel
+ * you're flying to, or on the way home the one you stayed at, full-bleed with its brand, name and StayOdds score,
+ * and the flight as one widget-style strip underneath. With no hotel at all it's the destination photo, so it is
+ * never a blank card.
+ */
+function TripCardCanvas({ info, format, w }: { info: FlightShareInfo; format: ShareFormat; w: number }) {
   const { W, H, u } = cardSize(format, w);
-  const wide = format === '16:9';
   const story = format === '9:16';
-  const { lt, live } = info;
-  const airline = AIRLINE_LOGO_ASSETS[airlineCode(info.carrier)];
-  const st = statusOf(info);
+  const wide = format === '16:9';
+  const { lt } = info;
+  const goingHome = !info.stayHotel && !!info.fromHotel;
+  const h = info.stayHotel ?? info.fromHotel ?? null;
+  const photo = (h ? (resolveHotelPhotoSource(h.id, h.thumbnail) as ImageSourcePropType | undefined) : undefined) ?? destinationPhoto(info);
+  const score = h ? computeStayOdds(h).greatStayOdds : null;
   const dep = (lt.departLocal || '').split(' ')[0];
   const [arr, arrDay] = (lt.arriveLocal || '').split(' ');
-  const pad = (story ? 70 : 60) * u;
-  const label = (story ? 24 : 22) * u;
-  const time = (story ? 104 : wide ? 84 : 86) * u;
-  const tiles = [
-    live?.depart.terminal ? { k: 'TERMINAL', v: live.depart.terminal } : null,
-    live?.depart.gate ? { k: 'GATE', v: live.depart.gate } : null,
-    lt.durationLabel ? { k: 'FLIGHT TIME', v: lt.durationLabel } : null,
-    live?.arrive.baggage ? { k: 'BELT', v: live.arrive.baggage } : null,
-  ].filter((x): x is { k: string; v: string } => Boolean(x));
-  const arcW = wide ? W * 0.5 : W - pad * 2;
-  const arcH = (story ? 640 : wide ? 760 : 380) * u;
+  const pad = (story ? 72 : 60) * u;
+  const codeSize = (story ? 110 : wide ? 96 : 92) * u;
+  const timeSize = (story ? 58 : 52) * u;
+  const where = (h?.location || h?.country || lt.arrivePlace || '').toUpperCase();
+  const stayKicker = h ? (goingHome ? 'WHERE WE STAYED' : 'STAYING AT') : `FLYING TO ${(lt.arrivePlace || info.toCode || '').toUpperCase()}`;
+  const flightKicker = [goingHome ? 'FLYING HOME' : 'THE FLIGHT', flightLabel(info.carrier), whenLabel(info.date)].filter(Boolean).join('  ·  ').toUpperCase();
   return (
-    <View style={{ width: W, height: H, backgroundColor: '#0B1220', overflow: 'hidden', padding: pad }}>
-      {/* night-sky glow behind the arc */}
-      <View style={{ position: 'absolute', width: W * 1.2, height: W * 1.2, borderRadius: W * 0.6, left: -W * 0.1, top: -W * 0.75, backgroundColor: 'rgba(232,80,26,0.10)' }} />
-      <View style={{ position: 'absolute', width: W * 0.9, height: W * 0.9, borderRadius: W * 0.45, right: -W * 0.35, bottom: -W * 0.45, backgroundColor: 'rgba(56,189,248,0.08)' }} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={{ backgroundColor: '#FFFFFF', borderRadius: 14 * u, paddingHorizontal: 18 * u, paddingVertical: 10 * u }}>
-          {airline ? (
-            <Image source={airline.src} style={{ height: 34 * u, width: Math.min(34 * u * airline.ratio, 300 * u) }} resizeMode="contain" />
-          ) : (
-            <Text style={{ color: '#1B1A17', fontSize: 30 * u, fontWeight: '900' }}>{flightLabel(info.carrier) || 'Flight'}</Text>
-          )}
-        </View>
-        <View style={{ backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 999, paddingHorizontal: 22 * u, paddingVertical: 10 * u, flexDirection: 'row', alignItems: 'center', gap: 10 * u }}>
-          <View style={{ width: 14 * u, height: 14 * u, borderRadius: 7 * u, backgroundColor: st.color }} />
-          <Text style={{ color: st.color, fontSize: 30 * u, fontWeight: '900' }}>{st.text}</Text>
-        </View>
-      </View>
-      <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : 'stretch', justifyContent: 'space-evenly', gap: 20 * u }}>
-        <View style={{ flex: wide ? 1 : undefined, gap: 8 * u }}>
-          <Text style={{ color: AMBER, fontSize: label, fontWeight: '900', letterSpacing: 2 * u }}>
-            {[flightLabel(info.carrier), whenLabel(info.date)].filter(Boolean).join('  ·  ').toUpperCase()}
-          </Text>
-          <Text style={{ color: INK, fontSize: (story ? 76 : 64) * u, fontWeight: '900', lineHeight: (story ? 82 : 70) * u }} numberOfLines={2}>
-            {[lt.departPlace || info.fromCode, lt.arrivePlace || info.toCode].filter(Boolean).join(' to ')}
-          </Text>
-          {wide ? (
-            <View style={{ marginTop: 30 * u, flexDirection: 'row', gap: 60 * u }}>
-              <TimeBlock label={lt.departWas ? 'NEW TIME' : 'DEPARTS'} value={dep} was={lt.departWas} color={lt.departWas ? AMBER : INK} u={u} size={time} />
-              <TimeBlock label={arrDay === '+1d' ? 'LANDS · NEXT DAY' : 'LANDS'} value={arr} was={lt.arriveWas} color={CORAL} u={u} size={time} />
+    <View style={{ width: W, height: H, backgroundColor: '#1E3A5F', overflow: 'hidden' }}>
+      {photo ? <Image source={photo} style={{ position: 'absolute', left: 0, top: 0, width: W, height: H }} resizeMode="cover" /> : null}
+      <Wash strength={photo ? 1 : 0.4} />
+      <View style={{ flex: 1, padding: pad, justifyContent: 'space-between' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          {h?.brand ? <BrandPlate brand={h.brand} hotelId={h.id} height={46 * u} maxWidth={340 * u} /> : <AirlinePlate carrier={info.carrier} u={u} />}
+          {where ? (
+            <View style={{ backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 999, paddingHorizontal: 24 * u, paddingVertical: 10 * u }}>
+              <Text style={{ color: '#FFFFFF', fontSize: 28 * u, fontWeight: '900', letterSpacing: 1.6 * u }} numberOfLines={1}>{where}</Text>
             </View>
           ) : null}
         </View>
-        <RouteMap width={arcW} height={arcH} u={u} from={info.fromCode} to={info.toCode} />
-        {!wide ? (
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <TimeBlock label={lt.departWas ? 'NEW TIME' : 'DEPARTS'} value={dep} was={lt.departWas} color={lt.departWas ? AMBER : INK} u={u} size={time} />
-            <TimeBlock label={arrDay === '+1d' ? 'LANDS · NEXT DAY' : 'LANDS'} value={arr} was={lt.arriveWas} color={CORAL} u={u} size={time} right />
+        <View style={{ gap: (story ? 40 : 26) * u }}>
+          <View style={{ gap: 8 * u }}>
+            <Text style={[{ color: AMBER, fontSize: 28 * u, fontWeight: '900', letterSpacing: 2.4 * u }, shadow]}>{stayKicker}</Text>
+            {h ? (
+              <>
+                <Text style={[{ color: '#FFFFFF', fontSize: (story ? 80 : wide ? 70 : 66) * u, fontWeight: '900', lineHeight: (story ? 86 : 74) * u }, shadow]} numberOfLines={2}>{h.name}</Text>
+                {score != null ? (
+                  <Text style={[{ color: CORAL, fontSize: (story ? 96 : 80) * u, fontWeight: '900', letterSpacing: -2 * u }, shadow]}>
+                    {`${score}%`}
+                    <Text style={{ color: '#FFFFFF', fontSize: 26 * u, letterSpacing: 2 * u }}>{'  STAYODDS'}</Text>
+                  </Text>
+                ) : null}
+              </>
+            ) : (
+              <Text style={[{ color: '#FFFFFF', fontSize: (story ? 92 : 76) * u, fontWeight: '900', lineHeight: (story ? 98 : 82) * u }, shadow]} numberOfLines={2}>
+                {lt.arrivePlace || info.toCode}
+              </Text>
+            )}
           </View>
-        ) : null}
-      </View>
-      {tiles.length ? (
-        <View style={{ flexDirection: 'row', gap: 16 * u, marginBottom: 22 * u }}>
-          {tiles.map((x) => (
-            <View key={x.k} style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.07)', borderRadius: 22 * u, paddingVertical: 16 * u, paddingHorizontal: 20 * u }}>
-              <Text style={{ color: SUB, fontSize: 20 * u, fontWeight: '900', letterSpacing: 1.4 * u }} numberOfLines={1}>{x.k}</Text>
-              <Text style={{ color: INK, fontSize: 40 * u, fontWeight: '900' }} numberOfLines={1}>{x.v}</Text>
+          {/* the flight, as on the widget: codes, times, the arc */}
+          <View style={{ backgroundColor: 'rgba(10,10,12,0.62)', borderRadius: 34 * u, padding: 34 * u, gap: 10 * u }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={{ color: '#FFFFFF', fontSize: 24 * u, fontWeight: '900', letterSpacing: 2 * u, flex: 1 }} numberOfLines={1}>{flightKicker}</Text>
+              <StatusPill info={info} u={u * 0.72} />
             </View>
-          ))}
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+              <View>
+                <Text style={{ color: '#FFFFFF', fontSize: codeSize, fontWeight: '900', letterSpacing: -2 * u }}>{info.fromCode || '???'}</Text>
+                <Text style={{ color: CORAL, fontSize: timeSize, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{dep || '--:--'}</Text>
+              </View>
+              {lt.durationLabel ? (
+                <View style={{ alignItems: 'center', paddingBottom: 10 * u }}>
+                  <Text style={{ color: '#FFFFFF', fontSize: 44 * u, fontWeight: '900' }}>{lt.durationLabel}</Text>
+                  <Text style={{ color: SUB, fontSize: 22 * u, fontWeight: '800' }}>flight time</Text>
+                </View>
+              ) : null}
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text style={{ color: '#FFFFFF', fontSize: codeSize, fontWeight: '900', letterSpacing: -2 * u }}>{info.toCode || '???'}</Text>
+                <Text style={{ color: CORAL, fontSize: timeSize, fontWeight: '900', fontVariant: ['tabular-nums'] }}>
+                  {arr || '--:--'}
+                  {arrDay === '+1d' ? <Text style={{ fontSize: 26 * u }}> +1</Text> : null}
+                </Text>
+              </View>
+            </View>
+            <View style={{ paddingHorizontal: 20 * u }}>
+              <Arc width={W - pad * 2 - 108 * u} u={u * 0.8} progress={0.06} />
+            </View>
+          </View>
+          <Text style={[{ color: 'rgba(255,255,255,0.85)', fontSize: 24 * u, fontWeight: '900', letterSpacing: 2 * u }, shadow]}>LOCAL TIMES  ·  STAYODDS.COM</Text>
         </View>
-      ) : null}
-      <Text style={{ color: SUB, fontSize: 22 * u, fontWeight: '800', letterSpacing: 1.2 * u }}>LOCAL TIMES  ·  STAYODDS.COM</Text>
-    </View>
-  );
-}
-
-function TimeBlock({ label, value, was, color, u, size, right }: { label: string; value?: string; was?: string; color: string; u: number; size: number; right?: boolean }) {
-  return (
-    <View style={{ alignItems: right ? 'flex-end' : 'flex-start' }}>
-      <Text style={{ color: was ? AMBER : SUB, fontSize: 22 * u, fontWeight: '900', letterSpacing: 1.6 * u }}>{label}</Text>
-      <Text style={{ color, fontSize: size, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{value || '--:--'}</Text>
-      {was ? <Was time={was} size={26 * u} /> : null}
+      </View>
     </View>
   );
 }
@@ -422,8 +406,11 @@ export function FlightShareCardModal({ visible, onClose, info }: { visible: bool
   const [busy, setBusy] = useState(false);
   const shot = useRef<React.ComponentRef<typeof ViewShot>>(null);
   const sheetTop = useSheetTop();
-  const { width: winW } = useWindowDimensions();
-  const previewW = Math.min(winW - 36, format === '16:9' ? 560 : format === '9:16' ? 300 : 400);
+  const { width: winW, height: winH } = useWindowDimensions();
+  // the story card fits the space between the pickers and the buttons, so it never runs under them (Oliver 13 Dec:
+  // only the top of the Trip story showed, and it looked blank)
+  const storyW = Math.max(180, Math.min(300, ((winH - 440) * 9) / 16));
+  const previewW = Math.min(winW - 36, design === 'flight' ? 620 : format === '16:9' ? 560 : format === '9:16' ? storyW : 400);
   const title = `${flightLabel(info.carrier)} ${info.fromCode || ''} → ${info.toCode || ''}`.trim();
 
   const shareImage = async () => {
@@ -475,6 +462,7 @@ export function FlightShareCardModal({ visible, onClose, info }: { visible: bool
             </Pressable>
           ))}
         </View>
+        {design !== 'flight' ? (
         <View style={styles.formatRow}>
           {(['9:16', '1:1', '16:9'] as ShareFormat[]).map((f) => (
             <Pressable
@@ -490,15 +478,16 @@ export function FlightShareCardModal({ visible, onClose, info }: { visible: bool
             </Pressable>
           ))}
         </View>
+        ) : <View style={{ height: 12 }} />}
         <ScrollView contentContainerStyle={styles.previewWrap} showsVerticalScrollIndicator={false}>
           <View style={styles.shotFrame}>
-            <ViewShot ref={shot} options={{ format: 'jpg', quality: 0.92, result: 'tmpfile', width: format === '16:9' ? 1920 : 1080 }}>
+            <ViewShot ref={shot} options={{ format: 'jpg', quality: 0.92, result: 'tmpfile', width: design === 'flight' || format === '16:9' ? 1920 : 1080 }}>
               {design === 'flight' ? (
-                <FlightOnlyCanvas info={info} format={format} w={previewW} />
+                <FlightWidgetCanvas info={info} w={previewW} />
               ) : design === 'hotel' && info.stayHotel ? (
                 <HotelOnlyCanvas info={info} format={format} w={previewW} />
               ) : (
-                <FlightCardCanvas info={info} format={format} w={previewW} />
+                <TripCardCanvas info={info} format={format} w={previewW} />
               )}
             </ViewShot>
           </View>

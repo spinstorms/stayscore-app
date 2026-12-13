@@ -92,7 +92,9 @@ export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promis
       fromCity: lt.departPlace,
       toCity: lt.arrivePlace,
       departTime: leg.departTime,
-      arriveTime: leg.arriveTime,
+      // the landing time the app worked out, not the one saved: a booking email gave BA803 (17:50 Reykjavik) "10:40",
+      // which the app ignores (it shows 20:40) but the Lock Screen and island said "Lands 10:40" (Oliver 13 Dec)
+      arriveTime: lt.arriveLocal?.split(' ')[0] || leg.arriveTime,
       departAtMs: best.dep,
       arriveAtMs: best.arr,
       // no 'At home' tile when home and the destination share a clock (Reykjavik = UK in winter; Oliver 11 Dec)
