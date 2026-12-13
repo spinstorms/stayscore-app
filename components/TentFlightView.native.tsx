@@ -197,6 +197,8 @@ let lastFlightLeg: Active | null = null;
 let demoFlightLeg: Active | null = null;
 /** the next real flight still to come, for the tent's "next trip" board when nothing is under way (12 Dec) */
 let nextFlightLeg: Active | null = null;
+/** flights that land back where the trip started: no "get an eSIM" or welcome card for those (Oliver 13 Dec, KEF→LHR) */
+const homewardLegs = new WeakSet<TransportLeg>();
 
 function useActiveFlight(homeZone: string): Active | null {
   const [active, setActive] = useState<Active | null>(null);
@@ -211,7 +213,9 @@ function useActiveFlight(homeZone: string): Active | null {
           let next: (Active & { at: number }) | null = null;
           for (const [tripId, m] of Object.entries(meta || {})) {
             const legs = [m?.arrivalLeg, ...Object.values(m?.legsByPair || {}), m?.departureLeg].filter(Boolean) as TransportLeg[];
+            const startCode = String(legs.find((l) => l.mode === 'flight' && l.fromCode)?.fromCode || '').toUpperCase();
             for (const leg of legs) {
+              if (startCode && String(leg.toCode || '').toUpperCase() === startCode) homewardLegs.add(leg);
               if (leg.mode === 'flight' && leg.departTime && isDemoLeg(leg) && !demoFlightLeg) demoFlightLeg = { leg, tripId };
               if (leg.mode !== 'flight' || !leg.date || !leg.departTime || isDemoLeg(leg)) continue;
               const lt = legTimes(leg, homeZone);
@@ -1166,7 +1170,9 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const landedHour = parseInt((zoneNow(toZone) || '').slice(0, 2), 10);
   const jetLine = jet ? `Jet lag, ${jet.shiftHours}h ${jet.direction === 'east' ? 'ahead' : 'behind'}: ${stage === 'landed' ? jetLagFirstDayTip(jet.direction, Number.isFinite(landedHour) ? landedHour : null) : jet.onBoard}` : null;
   // the arrival card: plugs, money, tipping, emergency number, SIM, for the country you've just landed in
-  const arrivalAny = arrivalInfo(stay?.country, destZone);
+  // flying back to where the trip started, or landing in your own time zone: you're going home, so no eSIM or welcome card
+  const goingHome = homewardLegs.has(leg) || (!!destZone && destZone === homeZone);
+  const arrivalAny = goingHome ? null : arrivalInfo(stay?.country, destZone);
   const arrival = stage === 'landed' ? arrivalAny : null;
   const partnerPlace = { country: stay?.country ?? arrivalAny?.country ?? null, city: lt.arrivePlace || stay?.location || null };
   const looking = Math.abs(lookMs) >= 60000;
@@ -1360,7 +1366,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
             ) : null}
           </View>
         </View>
-      ) : stage === 'before' && partnerOptions('esim', deals, partnerPlace).length ? (
+      ) : stage === 'before' && !goingHome && partnerOptions('esim', deals, partnerPlace).length ? (
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: stripH + 10, alignItems: 'center' }} pointerEvents="box-none">
           <Pressable onPress={() => { lightImpact(); setSheet('esim'); }} accessibilityRole="button" accessibilityLabel="Get an eSIM before you fly" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: CORAL, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 }}>
             <Ionicons name="cellular" size={16} color="#FFFFFF" />
