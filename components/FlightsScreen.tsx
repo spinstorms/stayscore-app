@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Image, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import ViewShot from 'react-native-view-shot';
@@ -17,6 +17,7 @@ import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
 import { applyLiveTimes, cachedLiveFlight, useLiveFlight, type LiveFlight } from '../lib/flightStatus';
 import { legTimes, useHomeTimeZone, type LegTimes } from '../lib/homeTime';
 import { lightImpact } from '../lib/haptics';
+import { buildPointsMapLayout } from '../lib/staticRouteMap';
 import { Text } from '../lib/TText';
 import type { TransportLeg, TripPlanMeta } from '../lib/tripExport';
 import { AirlineBadge } from './AirlineBadge';
@@ -341,6 +342,76 @@ function useFlightActions(f: FlightItem, now: number) {
   return { openBoard, lockScreen, wallet, canWallet };
 }
 
+/** a small map over the top of the card with just the flight's line (Oliver 13 Dec: "a map above the card, even if
+ * it's just to show the flight lines"). Light map in light mode. Tap opens the trip in the planner. */
+function RouteMap({ f, width, height, progress, color, duration }: { f: FlightItem; width: number; height: number; progress: number | null; color: string; duration: string }) {
+  const { s, p: pal } = useFS();
+  const a = airportByCode(f.leg.fromCode);
+  const b = airportByCode(f.leg.toCode);
+  const layout = useMemo(
+    () => (a && b ? buildPointsMapLayout([{ id: 'a', lat: a.lat, lng: a.lng }, { id: 'b', lat: b.lat, lng: b.lng }], width, height, pal.dark ? 'dark' : 'voyager', 0.74) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [f.key, width, height, pal.dark]
+  );
+  const open = () => {
+    lightImpact();
+    router.push({ pathname: '/my-trips', params: { trip: f.tripId } } as never);
+  };
+  const bg = pal.dark ? '#15181C' : '#EEE7DD';
+  if (!layout || layout.points.length < 2) return null;
+  const [p, q] = layout.points;
+  const mx = (p.x + q.x) / 2;
+  const my = (p.y + q.y) / 2;
+  const len = Math.hypot(q.x - p.x, q.y - p.y);
+  const nx = -(q.y - p.y) / (len || 1);
+  const ny = (q.x - p.x) / (len || 1);
+  const bow = Math.min(50, len * 0.22) * (ny > 0 ? -1 : 1);
+  const cx = mx + nx * bow;
+  const cy = my + ny * bow;
+  const at = (t: number) => ({ x: (1 - t) ** 2 * p.x + 2 * (1 - t) * t * cx + t * t * q.x, y: (1 - t) ** 2 * p.y + 2 * (1 - t) * t * cy + t * t * q.y });
+  const n = Math.max(12, Math.floor(len / 7));
+  const dots = Array.from({ length: n - 1 }, (_, i) => ({ t: (i + 1) / n, ...at((i + 1) / n) }));
+  const plane = at(progress != null ? Math.max(0.03, Math.min(0.97, progress)) : 0.03);
+  const ahead = at(Math.min(1, (progress ?? 0.03) + 0.01));
+  const angle = (Math.atan2(ahead.y - plane.y, ahead.x - plane.x) * 180) / Math.PI;
+  return (
+    <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`Open ${f.tripName} in the trip planner`} style={{ width, height, overflow: 'hidden', backgroundColor: bg }}>
+      {layout.tiles.map((tl) => (
+        <Image key={tl.key} source={{ uri: tl.url }} style={{ position: 'absolute', left: tl.left, top: tl.top, width: tl.size, height: tl.size }} />
+      ))}
+      {dots.map((d, i) => (
+        <View key={i} style={{ position: 'absolute', left: d.x - 2.5, top: d.y - 2.5, width: 5, height: 5, borderRadius: 2.5, backgroundColor: progress != null && d.t <= progress ? color : pal.dark ? 'rgba(255,255,255,0.85)' : '#1B1A17' }} />
+      ))}
+      {[
+        { pt: p, code: f.leg.fromCode },
+        { pt: q, code: f.leg.toCode },
+      ].map(({ pt, code }) => (
+        <View key={code} style={{ position: 'absolute', left: pt.x - 28, top: pt.y - 32, width: 56, alignItems: 'center' }}>
+          <View style={s.mapPill}>
+            <Text style={s.mapPillText}>{code}</Text>
+          </View>
+          <View style={[s.mapDot, { borderColor: color }]} />
+        </View>
+      ))}
+      <View style={{ position: 'absolute', left: plane.x - 15, top: plane.y - 15, width: 30, height: 30, borderRadius: 15, backgroundColor: color, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' }}>
+        <Ionicons name="airplane" size={15} color="#FFFFFF" style={{ transform: [{ rotate: `${angle}deg` }] }} />
+      </View>
+      <View style={s.mapFoot}>
+        {duration ? (
+          <View style={s.mapChip}>
+            <Ionicons name="time-outline" size={13} color={pal.INK} />
+            <Text style={s.mapChipText}>{duration}</Text>
+          </View>
+        ) : <View />}
+        <View style={s.mapChip}>
+          <Ionicons name="map-outline" size={13} color={pal.INK} />
+          <Text style={s.mapChipText}>Open in trip planner</Text>
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
 function HeroCard({ f, width, mapH, now, noActions }: { f: FlightItem; width: number; mapH?: number; now: number; noActions?: boolean }) {
   const { s, p } = useFS();
   const live = useLiveFlight(f.leg.carrier, f.leg.date, f.lt.depart, f.lt.arrive);
@@ -368,6 +439,7 @@ function HeroCard({ f, width, mapH, now, noActions }: { f: FlightItem; width: nu
 
   return (
     <View style={[s.hero, { width }]}>
+      <RouteMap f={f} width={width} height={Math.round(Math.min(240, Math.max(170, width * 0.36)))} progress={progress} color={color} duration={lt.durationLabel || ''} />
       <View style={s.heroBody}>
         {/* who and when */}
         <View style={s.rowBetween}>
@@ -397,7 +469,6 @@ function HeroCard({ f, width, mapH, now, noActions }: { f: FlightItem; width: nu
         </View>
 
         {/* the route as a line, the plane along it in the air (no extra map: the trip planner has one) */}
-        <RouteArc width={width - 40} progress={progress} color={color} from={f.leg.fromCode || ''} to={f.leg.toCode || ''} duration={lt.durationLabel || ''} />
 
         <LegRow
           code={f.leg.fromCode || ''}
@@ -674,18 +745,61 @@ function LongestCard({ list, year, onOpen }: { list: FlightItem[]; year: number 
 }
 
 /** foldables only: the tent-mode flight board we already have, told the way Flighty tells it */
-function InFlightCard() {
-  const { s } = useFS();
+/** every flight feature in one place, so people find them (Oliver 13 Dec: "We want people to know about all the
+ * features"). Opened from the button beside the title. The foldable one leads on a Duo or foldable. */
+const FEATURES: { icon: keyof typeof Ionicons.glyphMap; title: string; body: string; tint: string; fold?: boolean; ios?: boolean }[] = [
+  { icon: 'tablet-landscape-outline', title: 'In-flight mode', body: 'Stand your phone half-open on the tray table and it becomes a live flight board: the plane on the map, the countdown and your hotel.', tint: '#0F766E', fold: true },
+  { icon: 'phone-portrait-outline', title: 'Lock Screen and Dynamic Island', body: 'A live countdown to take-off and landing, with your gate and the plane along its route.', tint: '#3B6CF0', ios: true },
+  { icon: 'grid-outline', title: 'Widgets', body: 'Your next flight and trip on the Home Screen and the Lock Screen.', tint: '#7C3AED' },
+  { icon: 'wallet-outline', title: 'Wallet pass', body: 'Put the flight in Apple Wallet. It shows up at the airport by itself.', tint: '#16A34A', ios: true },
+  { icon: 'tv-outline', title: 'Flight board', body: 'A full-screen departures board for your flight, with the flip clock.', tint: '#E8501A' },
+  { icon: 'mail-outline', title: 'Add from email, screenshot or calendar', body: 'Import a booking and the flight lands in your trip and here, with times in local and home time.', tint: '#C2410C' },
+  { icon: 'swap-vertical-outline', title: 'Connections', body: 'Time on the ground between flights, marked when it is tight or long.', tint: '#DC2626' },
+  { icon: 'globe-outline', title: 'Passport', body: 'Your flights for the year: miles, hours, airports and airlines, ready to share as a picture.', tint: '#B9400F' },
+];
+
+function FeaturesButton() {
+  const { s, p } = useFS();
+  const [open, setOpen] = useState(false);
   const { hinge } = useFoldablePosture();
-  if (!hinge) return null;
+  const list = FEATURES.filter((x) => !(x.ios && Platform.OS !== 'ios')).sort((a, b) => (hinge ? Number(!!b.fold) - Number(!!a.fold) : Number(!!a.fold) - Number(!!b.fold)));
   return (
-    <GlowCard base="#0F3B36" glowA="#2DD4BF" glowB="#06201D" style={{ marginTop: 12 }}>
-      <View style={s.tagPill}>
-        <Text style={s.tagText}>FOLDABLE EXCLUSIVE</Text>
-      </View>
-      <Text style={[s.logTitle, { marginTop: 10, letterSpacing: 0 }]}>In-flight mode</Text>
-      <Text style={s.logNote}>Stand your phone half-open on the tray table on the day you fly. It turns into a live flight board with the plane on the map, the countdown and your hotel.</Text>
-    </GlowCard>
+    <>
+      <Pressable onPress={() => { lightImpact(); setOpen(true); }} accessibilityRole="button" accessibilityLabel="What Flights can do" style={({ pressed }) => [s.featBtn, pressed && { opacity: 0.7 }]}>
+        <Ionicons name="sparkles" size={15} color={p.CORAL} />
+        <Text style={s.featBtnText}>What it can do</Text>
+      </Pressable>
+      <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
+        <View style={{ flex: 1, backgroundColor: p.BG }}>
+          <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
+            <View style={s.rowBetween}>
+              <Text style={[s.title, { fontSize: 30 }]}>What Flights can do</Text>
+              <Pressable onPress={() => setOpen(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} style={s.back}>
+                <Ionicons name="close" size={22} color={p.INK} />
+              </Pressable>
+            </View>
+            <View style={s.featGrid}>
+              {list.map((x) => (
+                <View key={x.title} style={s.featTile}>
+                  <View style={s.rowBetween}>
+                    <View style={[s.featIcon, { backgroundColor: `${x.tint}1A` }]}>
+                      <Ionicons name={x.icon} size={22} color={x.tint} />
+                    </View>
+                    {x.fold ? (
+                      <View style={[s.tagPill, { borderColor: x.tint }]}>
+                        <Text style={[s.tagText, { color: x.tint }]}>{hinge ? 'ON THIS PHONE' : 'FOLDABLES'}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  <Text style={s.featTitle}>{x.title}</Text>
+                  <Text style={s.featBody}>{x.body}</Text>
+                </View>
+              ))}
+            </View>
+          </ScrollView>
+        </View>
+      </Modal>
+    </>
   );
 }
 
@@ -778,7 +892,9 @@ export default function FlightsScreen() {
       <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} style={s.back}>
         <Ionicons name="chevron-back" size={22} color={p.INK} />
       </Pressable>
-      <Text style={s.title}>My Flights</Text>
+      <Text style={[s.title, { flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit>My Flights</Text>
+      <View style={{ flex: 1 }} />
+      <FeaturesButton />
     </View>
   );
 
@@ -846,7 +962,6 @@ export default function FlightsScreen() {
               <AddFlightBar />
               {empty}
               {lists}
-              <InFlightCard />
             </>
           ) : (
             log
@@ -874,7 +989,6 @@ export default function FlightsScreen() {
               </View>
             ) : null}
             {lists}
-            <InFlightCard />
           </>
         ) : (
           log
@@ -886,6 +1000,13 @@ export default function FlightsScreen() {
 
 function mk(p: Pal) {
   return StyleSheet.create({
+  featBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: p.CARD, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: p.LINE },
+  featBtnText: { color: p.INK, fontSize: 14, fontWeight: '800' },
+  featGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 18 },
+  featTile: { flexGrow: 1, flexBasis: 280, backgroundColor: p.CARD, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: p.LINE, gap: 6 },
+  featIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  featTitle: { color: p.INK, fontSize: 18, fontWeight: '900', marginTop: 6 },
+  featBody: { color: p.SUB, fontSize: 15, fontWeight: '600', lineHeight: 21 },
   seg: { flexDirection: 'row', backgroundColor: p.TILE, borderRadius: 14, padding: 4, marginBottom: 14 },
   segBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 10, borderRadius: 11 },
   segOn: { backgroundColor: p.CARD, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
@@ -977,9 +1098,12 @@ function mk(p: Pal) {
   rowStatus: { fontSize: 12.5, fontWeight: '800' },
   rowRoute: { color: p.INK, fontSize: 22, fontWeight: '900', letterSpacing: -0.5 },
   rowTimes: { color: p.SAND, fontSize: 15, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  mapPill: { backgroundColor: 'rgba(12,12,12,0.85)', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
-  mapPillText: { color: p.INK, fontSize: 12, fontWeight: '900', letterSpacing: 0.5 },
-  mapDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#FFFFFF', borderWidth: 2, marginTop: 4 },
+  mapPill: { backgroundColor: p.CARD, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3, borderWidth: 1, borderColor: p.LINE },
+  mapPillText: { color: p.INK, fontSize: 12.5, fontWeight: '900', letterSpacing: 0.5 },
+  mapDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: '#FFFFFF', borderWidth: 3, marginTop: 4 },
+  mapFoot: { position: 'absolute', left: 12, right: 12, bottom: 10, flexDirection: 'row', justifyContent: 'space-between' },
+  mapChip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: p.CARD, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: p.LINE },
+  mapChipText: { color: p.INK, fontSize: 12.5, fontWeight: '800' },
   mapFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 40, backgroundColor: 'rgba(23,21,19,0.35)' },
   empty: { alignItems: 'center', gap: 10, backgroundColor: p.CARD, borderRadius: 24, padding: 26, borderWidth: 1, borderColor: p.LINE },
   emptyTitle: { color: p.INK, fontSize: 20, fontWeight: '900' },
