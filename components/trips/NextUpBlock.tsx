@@ -123,7 +123,10 @@ export function NextUpBlock({
     const route = `${f.fromCode || f.leg.fromCode || ''} → ${f.toCode || f.leg.toCode || ''}`;
     const terminal = live?.depart.terminal || f.leg.terminal;
     const gate = live?.depart.gate || f.leg.gate;
-    const bits = [f.leg.carrier, terminal ? `T${terminal}` : null, gate ? `${t('Gate')} ${gate}` : t('Gate TBC')].filter(Boolean).join(' · ');
+    // no flight number = nothing to look the gate up with: say so instead of "Gate TBC" (Oliver 13 Dec, BA803 saved without one)
+    const bits = f.leg.carrier
+      ? [f.leg.carrier, terminal ? `T${terminal}` : null, gate ? `${t('Gate')} ${gate}` : t('Gate TBC')].filter(Boolean).join(' · ')
+      : t('Add the flight number to see the gate');
     const depTime = (lt.departLocal || '').split(' ')[0];
     let countdown = '';
     let left = '';
