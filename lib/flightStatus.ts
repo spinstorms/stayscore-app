@@ -117,6 +117,13 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
   return inflight[key];
 }
 
+/** The last live answer already saved for this flight (no network), or null. For widget snapshots built in sync code. */
+export function cachedLiveFlight(carrier?: string, date?: string): LiveFlight | null {
+  const flight = normaliseFlightNumber(carrier);
+  if (!mem || !flight || !date) return null;
+  return mem[`${flight}|${date}`]?.data ?? null;
+}
+
 export function useLiveFlight(carrier?: string, date?: string, depart?: Date, arrive?: Date): LiveFlight | null {
   const [live, setLive] = useState<LiveFlight | null>(null);
   const t = depart?.getTime();

@@ -198,7 +198,19 @@ type RawLeg = {
 };
 
 function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string, homeZone?: string): WidgetFlightSnapshot {
-  const lt = homeZone ? legTimes(leg, homeZone) : null;
+  const planned = homeZone ? legTimes(leg, homeZone) : null;
+  // a known delay moves the widget's take-off and landing too: the in-air widget started its "lands in" timer at the
+  // timetable time while BA803 sat at the gate 28 min late (Oliver 13 Dec). Saved answer only, no network here.
+  let lt = planned;
+  if (planned && (leg.mode === 'flight' || !leg.mode) && leg.carrier) {
+    try {
+      const fs = require('./flightStatus') as typeof import('./flightStatus');
+      const live = fs.cachedLiveFlight(leg.carrier, leg.date);
+      if (live) lt = fs.applyLiveTimes(planned, live);
+    } catch {
+      // keep the timetable
+    }
+  }
   const sl = checkStarlinkStatus(leg.mode === 'flight' ? leg.carrier : '');
   const label = { flight: 'Flight', seaplane: 'Seaplane', boat: 'Boat', train: 'Train', transfer: 'Transfer' }[leg.mode || 'flight'] || 'Transport';
   return {
