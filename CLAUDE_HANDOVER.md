@@ -1,5 +1,10 @@
 # START HERE — handover to Claude Code (3 Dec 2026, 18:40 UK)
 
+**13 Dec 2026 late: 1.4.0 built on the Mac and uploaded (iOS to TestFlight, Android to Play internal). NOT submitted for review: ask Oliver to confirm the design first.**
+In 1.4.0: N137 flight card starts by itself (push-to-start, iOS 17.2+, server rows in live-activity-push `register_start`), N140 moving plane on the Lock Screen (Apple's timer bar between pushes), N139 Pixel Fold rear display, plus everything before.
+iOS local build needs `EXPO_NO_CAPABILITY_SYNC=1` (EAS fails syncing the App Clip's ONDEMANDINSTALL_EXTENSIONS capability; it is already on at Apple).
+Over the air the same night: Flights tab (app/flights.tsx, components/FlightsScreen.tsx) opened from a plane button beside the trip map search, a Flights chip on Home flight cards and a tile in Trip options; Trip options is now an icon grid (press and hold for the description).
+
 ## ▶︎ START HERE (11 Dec 2026, 13:30 Reykjavik) — for Claude Code on Oliver's Mac
 Oliver flew BA800 LHR→KEF today and a cloud chat built a lot from his in-flight feedback. Everything below is on this branch
 (app-duo-foldables-and-website-parity). The JS work is already on phones as OTAs; the native work needs the next build.
