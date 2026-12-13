@@ -35618,5 +35618,57 @@
   "fa": "تابلوهای سفر",
   "zh-Hans": "旅行看板",
   "ko": "여행 보드"
+ },
+ "Keep the screen on?": {
+  "es": "¿Mantener la pantalla encendida?",
+  "pt-BR": "Manter a tela ligada?",
+  "fr": "Garder l’écran allumé ?",
+  "de": "Bildschirm anlassen?",
+  "it": "Tenere lo schermo acceso?",
+  "ar": "هل تريد إبقاء الشاشة مضاءة؟",
+  "ja": "画面をオンのままにしますか？",
+  "id": "Biarkan layar tetap menyala?",
+  "fa": "صفحه روشن بماند؟",
+  "zh-Hans": "保持屏幕常亮？",
+  "ko": "화면을 켜 둘까요?"
+ },
+ "The flight board keeps your screen on, which uses battery. With no answer, it lets the screen sleep in 2 minutes.": {
+  "es": "El panel del vuelo mantiene la pantalla encendida y eso gasta batería. Si no respondes, la pantalla se apagará en 2 minutos.",
+  "pt-BR": "O painel do voo mantém a tela ligada, o que gasta bateria. Sem resposta, a tela se apaga em 2 minutos.",
+  "fr": "Le tableau du vol garde l’écran allumé, ce qui consomme de la batterie. Sans réponse, l’écran se mettra en veille dans 2 minutes.",
+  "de": "Die Fluganzeige hält den Bildschirm an, das kostet Akku. Ohne Antwort geht der Bildschirm in 2 Minuten aus.",
+  "it": "Il pannello del volo tiene lo schermo acceso e consuma batteria. Senza risposta, lo schermo si spegnerà tra 2 minuti.",
+  "ar": "لوحة الرحلة تبقي الشاشة مضاءة، وهذا يستهلك البطارية. إن لم تُجب، ستنطفئ الشاشة خلال دقيقتين.",
+  "ja": "フライトボードは画面をオンのままにするため、バッテリーを消費します。応答がない場合、2分後に画面がスリープします。",
+  "id": "Papan penerbangan membuat layar tetap menyala dan itu memakai baterai. Jika tidak ada jawaban, layar akan tidur dalam 2 menit.",
+  "fa": "تابلوی پرواز صفحه را روشن نگه می‌دارد که باتری مصرف می‌کند. اگر پاسخی ندهید، صفحه تا ۲ دقیقه دیگر خاموش می‌شود.",
+  "zh-Hans": "航班面板会让屏幕保持常亮，这会耗电。如果没有回应，屏幕将在 2 分钟后休眠。",
+  "ko": "항공편 보드는 화면을 켜 두어 배터리를 사용합니다. 응답이 없으면 2분 후 화면이 꺼집니다."
+ },
+ "Let it sleep": {
+  "es": "Dejar que se apague",
+  "pt-BR": "Deixar apagar",
+  "fr": "Mettre en veille",
+  "de": "Ausgehen lassen",
+  "it": "Lascia spegnere",
+  "ar": "دعها تنطفئ",
+  "ja": "スリープさせる",
+  "id": "Biarkan tidur",
+  "fa": "بگذار خاموش شود",
+  "zh-Hans": "让它休眠",
+  "ko": "꺼지게 두기"
+ },
+ "Keep it on": {
+  "es": "Mantenerla encendida",
+  "pt-BR": "Manter ligada",
+  "fr": "Garder allumé",
+  "de": "Anlassen",
+  "it": "Tienilo acceso",
+  "ar": "أبقها مضاءة",
+  "ja": "オンのままにする",
+  "id": "Tetap menyala",
+  "fa": "روشن بماند",
+  "zh-Hans": "保持常亮",
+  "ko": "켜 두기"
  }
 }

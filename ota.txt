@@ -607,3 +607,4 @@ Tent mode: the flight map opens at where you are now, not part-way along
 Tent mode: saved map that works without internet, screen stays on, plane stands out from the line, line keeps moving
 Trip recap waits for the flight home to land; widgets use the saved delay after a restart; Lock Screen take-off time matches the widgets; arrival terminal shows T5
 Tent mode saved map, recap and widget fixes (map tiles in the code: updates are capped at 1,000 files)
+Tent mode asks every 45 min whether to keep the screen on (battery), with a screen-sleep button

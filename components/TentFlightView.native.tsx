@@ -829,8 +829,25 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const { hotels, tripCollections } = useStayOdds();
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
-  // the board stays on for the whole flight, like a seat-back screen, instead of locking with Auto-Lock
-  useKeepScreenOn(true);
+  // the board stays on for the flight, like a seat-back screen, instead of locking with Auto-Lock. Keeping the screen on
+  // drains the battery (Oliver 13 Dec), so every 45 minutes a card asks; with no answer in 2 minutes the screen goes
+  // back to the phone's own Auto-Lock. A rail button turns it on and off any time.
+  const [keepOn, setKeepOn] = useState(true);
+  const [askSleep, setAskSleep] = useState(false);
+  const lastAsk = useRef(Date.now());
+  useKeepScreenOn(keepOn);
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (keepOn && !askSleep && Date.now() - lastAsk.current > 45 * 60000) setAskSleep(true);
+    }, 30000);
+    return () => clearInterval(id);
+  }, [keepOn, askSleep]);
+  useEffect(() => {
+    if (!askSleep) return;
+    const id = setTimeout(() => { setAskSleep(false); setKeepOn(false); lastAsk.current = Date.now(); }, 120000);
+    return () => clearTimeout(id);
+  }, [askSleep]);
+  const answerSleep = (stayOn: boolean) => { lightImpact(); setAskSleep(false); setKeepOn(stayOn); lastAsk.current = Date.now(); };
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 15_000);
@@ -1227,6 +1244,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
     { k: 'sat', icon: sat ? 'map' : 'globe', label: sat ? 'Show the standard map' : 'Show the satellite map', onPress: toggleSat },
     { k: 'saved', icon: savedMap ? 'cloud-done-outline' : 'cloud-offline-outline', label: savedMap ? 'Show the live map' : 'Show the saved map (works without internet)', onPress: () => setSavedPick(!savedMap) },
     ...(rearOk ? [{ k: 'rear', icon: 'phone-portrait-outline', label: 'Show the board on the outer screen', onPress: () => { void startRearDisplay(); } }] : []),
+    { k: 'awake', icon: keepOn ? 'sunny' : 'moon', label: keepOn ? 'Let the screen sleep (saves battery)' : 'Keep the screen on', optional: true, onPress: () => { lightImpact(); setKeepOn((v) => !v); lastAsk.current = Date.now(); } },
     { k: 'follow', icon: follow ? 'contract' : 'locate', label: follow ? 'Show the whole route' : 'Follow the plane', onPress: () => setFollow((f) => !f) },
     { k: 'in', icon: 'add', size: 24, label: 'Zoom in', optional: true, onPress: () => setZoomBias((z) => Math.min(8, z + 1)) },
     { k: 'out', icon: 'remove', size: 24, label: 'Zoom out', optional: true, onPress: () => setZoomBias((z) => Math.max(-6, z - 1)) },
@@ -1283,8 +1301,29 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const mv = Math.round(progress * 500);
   const aheadLine = split.ahead.map((p) => ({ latitude: p.lat, longitude: p.lng }));
 
+  const sleepCard = askSleep ? (
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: insets.top + 70, alignItems: 'center', zIndex: 50 }}>
+      <View style={{ maxWidth: 420, marginHorizontal: 16, backgroundColor: 'rgba(20,19,17,0.94)', borderRadius: 18, padding: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Ionicons name="battery-half" size={20} color={CORAL} />
+          <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '900', flexShrink: 1 }}>{t('Keep the screen on?')}</Text>
+        </View>
+        <Text style={{ color: 'rgba(255,255,255,0.78)', fontSize: 14, marginTop: 4 }}>{t('The flight board keeps your screen on, which uses battery. With no answer, it lets the screen sleep in 2 minutes.')}</Text>
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+          <Pressable onPress={() => answerSleep(false)} accessibilityRole="button" style={{ flex: 1, backgroundColor: CORAL, borderRadius: 999, paddingVertical: 10, alignItems: 'center' }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }}>{t('Let it sleep')}</Text>
+          </Pressable>
+          <Pressable onPress={() => answerSleep(true)} accessibilityRole="button" style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 999, paddingVertical: 10, alignItems: 'center' }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '800' }}>{t('Keep it on')}</Text>
+          </Pressable>
+        </View>
+      </View>
+    </View>
+  ) : null;
+
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      {sleepCard}
       <View
         ref={frameRef}
         style={[StyleSheet.absoluteFill, { backgroundColor: '#0B0A09' }]}
