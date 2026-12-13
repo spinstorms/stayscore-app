@@ -65,7 +65,7 @@ object RearDisplay {
               session = s
               if (!answered) { answered = true; done(true) }
             }
-            override fun onContainerVisibilityChanged(isVisible: Boolean) {}
+            // (onContainerVisibilityChanged is on the presentation callback only, not this one: androidx.window 1.4.0)
             override fun onSessionEnded(t: Throwable?) {
               session = null
               if (!answered) { answered = true; done(false) }

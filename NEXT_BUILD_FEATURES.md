@@ -1,6 +1,6 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 13 Dec 2026, 20:56 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 13 Dec 2026, 22:41 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
