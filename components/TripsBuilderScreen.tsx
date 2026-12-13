@@ -1900,6 +1900,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const [flyRequest, setFlyRequest] = useState(0);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const [recapOpen, setRecapOpen] = useState(false);
+  const [menuHint, setMenuHint] = useState<string | null>(null);
   const recapData = useMemo(() => buildRecap(schedule, activeMeta), [schedule, activeMeta]);
   useEffect(() => {
     setOpenStop(null);
@@ -3417,231 +3418,95 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             style={[styles.modalCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder, paddingHorizontal: 0, paddingBottom: 0, maxHeight: winH - insets.top - insets.bottom - 40, overflow: 'hidden' }]}
             onPress={() => {}}
           >
-            <Text style={[styles.modalTitle, { color: sc.ink, paddingHorizontal: 20 }]}>{t('Export & trip options')}</Text>
+            <Text style={[styles.modalTitle, { color: sc.ink, paddingHorizontal: 20 }]}>{t('Trip options')}</Text>
             <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 20, paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
-
-            <Pressable
-              onPress={() => {
-                setActionsMenuOpen(false);
-                if (activeTrip) setRenaming({ id: activeTrip.id, name: activeTrip.name });
-                setSwitcherOpen(true);
-              }}
-              style={[styles.secondaryCta, { justifyContent: 'flex-start', paddingVertical: 13, backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
-              accessibilityRole="button"
-            >
-              <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>{t('Rename trip · All my trips · New trip')}</Text>
-            </Pressable>
-
-            {schedule.length ? (
-              // the day-by-day journal on any device, not only a Duo folded like a book (12 Dec)
-              <Pressable
-                onPress={() => {
-                  setActionsMenuOpen(false);
-                  setJournalChoice('journal');
-                }}
-                style={[styles.secondaryCta, { justifyContent: 'flex-start', paddingVertical: 13, backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
-                accessibilityRole="button"
-              >
-                <Ionicons name="book-outline" size={16} color={sc.orange} />
-                <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>{t('Trip journal')}</Text>
-              </Pressable>
-            ) : null}
-            <Pressable
-              // the boards (flight, Around, taxi card, bedside clock) on any device, not only a folded Duo (12 Dec)
-              onPress={() => {
-                setActionsMenuOpen(false);
-                openTravelBoards();
-              }}
-              style={[styles.secondaryCta, { justifyContent: 'flex-start', paddingVertical: 13, backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
-              accessibilityRole="button"
-            >
-              <Ionicons name="grid-outline" size={16} color={sc.orange} />
-              <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>{t('Travel boards')}</Text>
-            </Pressable>
-            {activeTrip && activeTrip.id !== SHOWCASE_ID ? (
-              // the example trip's journal from any trip, plans shown, never copied (Oliver 12 Dec: "There's no demo journey")
-              <Pressable
-                onPress={() => {
-                  setActionsMenuOpen(false);
-                  setJournalExampleFrom(activeTrip.id);
-                  setJournalChoice('journal');
-                  router.setParams({ trip: SHOWCASE_ID } as never);
-                }}
-                style={[styles.secondaryCta, { justifyContent: 'flex-start', paddingVertical: 13, backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
-                accessibilityRole="button"
-              >
-                <Ionicons name="sparkles-outline" size={16} color={sc.orange} />
-                <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>{t('See an example journal')}</Text>
-              </Pressable>
-            ) : null}
-
-            {recapData ? (
-              <Pressable
-                onPress={() => {
-                  setActionsMenuOpen(false);
-                  setTimeout(() => setRecapOpen(true), 250);
-                }}
-                style={[styles.secondaryCta, { justifyContent: 'flex-start', paddingVertical: 13, backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
-                accessibilityRole="button"
-              >
-                <Ionicons name="sparkles" size={16} color={sc.orange} />
-                <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>{t('Trip recap')}</Text>
-              </Pressable>
-            ) : null}
-
-            <Pressable
-              disabled={!schedule.length}
-              onPress={() => {
-                setActionsMenuOpen(false);
-                setTimeout(() => setShareCardOpen(true), 250);
-              }}
-              style={[styles.secondaryCta, { justifyContent: 'flex-start', paddingVertical: 13, backgroundColor: sc.pillBg, borderColor: sc.cardBorder, opacity: schedule.length ? 1 : 0.45 }]}
-              accessibilityRole="button"
-            >
-              <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>{t('Share trip card')}</Text>
-            </Pressable>
-
-            <Pressable
-              onPress={() => {
-                setActionsMenuOpen(false);
-                setSyncOpen(true);
-              }}
-              style={[
-                styles.secondaryCta,
-                { justifyContent: 'flex-start', paddingVertical: 13, backgroundColor: sc.pillBg, borderColor: sc.cardBorder },
-              ]}
-              accessibilityRole="button"
-            >
-              <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>
-                {t('Share to plan together · Sync my devices')}
-              </Text>
-            </Pressable>
-
-            <Pressable accessibilityRole="button"
-              onPress={() => {
-                setActionsMenuOpen(false);
-                setImportInitial(null);
-                setImportOpen(true);
-              }}
-              style={[
-                styles.secondaryCta,
-                { justifyContent: 'flex-start', paddingVertical: 13, backgroundColor: sc.pillBg, borderColor: sc.cardBorder },
-              ]}
-            >
-              <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>
-                {t('Import bookings (email, screenshot, calendar)')}
-              </Text>
-            </Pressable>
-
-            <Pressable accessibilityRole="button"
-              disabled={!schedule.length}
-              onPress={() => {
-                setActionsMenuOpen(false);
-                handleCalendarExport();
-              }}
-              style={[
-                styles.secondaryCta,
-                {
-                  justifyContent: 'flex-start',
-                  paddingVertical: 13,
-                  backgroundColor: sc.pillBg,
-                  borderColor: sc.cardBorder,
-                  opacity: schedule.length ? 1 : 0.45,
-                },
-              ]}
-            >
-              <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>
-                {calendarAvailable() ? t('Add to calendar') : t('Save to calendar (.ics)')}
-              </Text>
-            </Pressable>
-
-            {Platform.OS === 'ios' || Platform.OS === 'android' ? (
-              <Pressable accessibilityRole="button"
-                disabled={!schedule.length}
-                onPress={() => {
-                  setActionsMenuOpen(false);
-                  handleLiveCountdown();
-                }}
-                style={[
-                  styles.secondaryCta,
-                  {
-                    justifyContent: 'flex-start',
-                    paddingVertical: 13,
-                    backgroundColor: sc.pillBg,
-                    borderColor: sc.cardBorder,
-                    opacity: schedule.length ? 1 : 0.45,
-                  },
-                ]}
-              >
-                <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>
-                  {Platform.OS === 'ios' ? 'Check-in countdown on Lock Screen' : 'Check-in countdown notification'}
-                </Text>
-              </Pressable>
-            ) : null}
-
-            <Pressable accessibilityRole="button"
-              disabled={!schedule.length}
-              onPress={() => {
-                setActionsMenuOpen(false);
-                handleItineraryExport();
-              }}
-              style={[
-                styles.secondaryCta,
-                {
-                  justifyContent: 'flex-start',
-                  paddingVertical: 13,
-                  backgroundColor: sc.pillBg,
-                  borderColor: sc.cardBorder,
-                  opacity: schedule.length ? 1 : 0.45,
-                },
-              ]}
-            >
-              <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>
-                {t('Share text itinerary ({currency})', { currency })}
-              </Text>
-            </Pressable>
-
-            <Pressable accessibilityRole="button"
-              disabled={orderedStopHotels.length < 2}
-              onPress={() => {
-                setActionsMenuOpen(false);
-                handleCompareTrip();
-              }}
-              style={[
-                styles.secondaryCta,
-                {
-                  justifyContent: 'flex-start',
-                  paddingVertical: 13,
-                  backgroundColor: sc.pillBg,
-                  borderColor: sc.cardBorder,
-                  opacity: orderedStopHotels.length >= 2 ? 1 : 0.45,
-                },
-              ]}
-            >
-              <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5 }]}>
-                {t('Compare stops side by side')}
-              </Text>
-            </Pressable>
+            {/* icons, not a wall of text (Oliver 13 Dec: "would it be better to have them as icons instead of text and then
+                have the text drop down?"): a grid of tiles with short names; press and hold one for what it does */}
+            {(() => {
+              type Tile = { k: string; icon: keyof typeof Ionicons.glyphMap; label: string; hint: string; off?: boolean; run: () => void; delay?: boolean };
+              const none = !schedule.length;
+              const tiles: Tile[] = [
+                { k: 'trips', icon: 'albums-outline', label: t('My trips'), hint: t('Rename trip · All my trips · New trip'), run: () => { if (activeTrip) setRenaming({ id: activeTrip.id, name: activeTrip.name }); setSwitcherOpen(true); } },
+                { k: 'flights', icon: 'airplane-outline', label: t('Flights'), hint: t('Every flight in your trips, with live status, gate and the flight board'), run: () => router.push('/flights' as never) },
+                ...(schedule.length ? [{ k: 'journal', icon: 'book-outline' as const, label: t('Journal'), hint: t('Trip journal'), run: () => setJournalChoice('journal') }] : []),
+                { k: 'boards', icon: 'grid-outline', label: t('Boards'), hint: t('Travel boards'), run: () => openTravelBoards() },
+                ...(recapData ? [{ k: 'recap', icon: 'sparkles' as const, label: t('Recap'), hint: t('Trip recap'), run: () => setRecapOpen(true), delay: true }] : []),
+                { k: 'card', icon: 'image-outline', label: t('Share card'), hint: t('Share trip card'), off: none, run: () => setShareCardOpen(true), delay: true },
+                { k: 'together', icon: 'people-outline', label: t('Together'), hint: t('Share to plan together · Sync my devices'), run: () => setSyncOpen(true) },
+                { k: 'import', icon: 'mail-unread-outline', label: t('Import'), hint: t('Import bookings (email, screenshot, calendar)'), run: () => { setImportInitial(null); setImportOpen(true); } },
+                { k: 'calendar', icon: 'calendar-outline', label: t('Calendar'), hint: calendarAvailable() ? t('Add to calendar') : t('Save to calendar (.ics)'), off: none, run: () => handleCalendarExport() },
+                ...(Platform.OS === 'ios' || Platform.OS === 'android'
+                  ? [{ k: 'countdown', icon: (Platform.OS === 'ios' ? 'phone-portrait-outline' : 'notifications-outline') as keyof typeof Ionicons.glyphMap, label: t('Countdown'), hint: Platform.OS === 'ios' ? t('Check-in countdown on Lock Screen') : t('Check-in countdown notification'), off: none, run: () => handleLiveCountdown() }]
+                  : []),
+                { k: 'text', icon: 'document-text-outline', label: t('Itinerary'), hint: t('Share text itinerary ({currency})', { currency }), off: none, run: () => handleItineraryExport() },
+                { k: 'compare', icon: 'git-compare-outline', label: t('Compare'), hint: t('Compare stops side by side'), off: orderedStopHotels.length < 2, run: () => handleCompareTrip() },
+                ...(activeTrip && activeTrip.id !== SHOWCASE_ID
+                  ? [{ k: 'example', icon: 'sparkles-outline' as const, label: t('Example'), hint: t('See an example journal'), run: () => { setJournalExampleFrom(activeTrip.id); setJournalChoice('journal'); router.setParams({ trip: SHOWCASE_ID } as never); } }]
+                  : []),
+              ];
+              return (
+                <>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 10, justifyContent: 'space-between' }}>
+                    {tiles.map((x) => (
+                      <Pressable
+                        key={x.k}
+                        accessibilityRole="button"
+                        accessibilityLabel={x.hint}
+                        disabled={x.off}
+                        onPress={() => {
+                          lightImpact();
+                          setActionsMenuOpen(false);
+                          setMenuHint(null);
+                          if (x.delay) setTimeout(x.run, 250);
+                          else x.run();
+                        }}
+                        onLongPress={() => {
+                          lightImpact();
+                          setMenuHint(x.k);
+                        }}
+                        style={({ pressed }) => [
+                          {
+                            width: '31.5%',
+                            alignItems: 'center',
+                            gap: 7,
+                            paddingVertical: 14,
+                            paddingHorizontal: 6,
+                            borderRadius: 18,
+                            borderWidth: 1,
+                            backgroundColor: menuHint === x.k ? sc.orange + '1F' : sc.pillBg,
+                            borderColor: menuHint === x.k ? sc.orange : sc.cardBorder,
+                            opacity: x.off ? 0.4 : pressed ? 0.7 : 1,
+                          },
+                        ]}
+                      >
+                        <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: sc.orange + '1A' }}>
+                          <Ionicons name={x.icon} size={21} color={sc.orange} />
+                        </View>
+                        <Text style={{ color: sc.ink, fontSize: 13, fontWeight: '800', textAlign: 'center' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                          {x.label}
+                        </Text>
+                      </Pressable>
+                    ))}
+                    {Array.from({ length: (3 - (tiles.length % 3)) % 3 }, (_, i) => (
+                      <View key={`pad${i}`} style={{ width: '31.5%' }} />
+                    ))}
+                  </View>
+                  <Text style={{ color: sc.sub, fontSize: 13, fontWeight: '600', textAlign: 'center', minHeight: 18 }}>
+                    {menuHint ? tiles.find((x) => x.k === menuHint)?.hint : t('Press and hold a tile to see what it does')}
+                  </Text>
+                </>
+              );
+            })()}
 
             <Pressable accessibilityRole="button"
               onPress={() => {
                 setActionsMenuOpen(false);
                 if (activeTrip) handleDeleteTrip(activeTrip);
               }}
-              style={[
-                styles.secondaryCta,
-                {
-                  justifyContent: 'flex-start',
-                  paddingVertical: 13,
-                  backgroundColor: sc.pillBg,
-                  borderColor: sc.cardBorder,
-                },
-              ]}
+              style={[styles.secondaryCta, { justifyContent: 'center', paddingVertical: 12, backgroundColor: 'transparent', borderColor: 'rgba(220,38,38,0.35)' }]}
             >
-              <Ionicons name="trash-outline" size={18} color="#DC2626" />
-              <Text style={[styles.secondaryCtaText, { color: '#DC2626', fontSize: 14.5 }]}>
-                {t('Delete trip')}
-              </Text>
+              <Ionicons name="trash-outline" size={17} color="#DC2626" />
+              <Text style={[styles.secondaryCtaText, { color: '#DC2626', fontSize: 14.5 }]}>{t('Delete trip')}</Text>
             </Pressable>
             </ScrollView>
           </Pressable>

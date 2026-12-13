@@ -611,3 +611,4 @@ Tent mode asks every 45 min whether to keep the screen on (battery), with a scre
 2026-12-13 evening: flight board rail keeps the keep-screen-on button on the open Duo (zoom pair dropped together); "Keep the screen on?" card now drawn above the board
 2026-12-13 late: trip options card fits the screen (rounded top and bottom, options scroll)
 2026-12-13 late: Flights tab (all your flights, Flighty-style) from the trip planner's plane button and Home's flight cards
+2026-12-13 late: trip options as icon tiles (press and hold for what each does), Flights tile
