@@ -467,14 +467,27 @@ export function TripHome() {
 
   // trip start dates live in the Trip Planner's saved plan; soonest trip first, example trip only when you have none
   const [tripStarts, setTripStarts] = useState<Record<string, string>>({});
+  // the day each trip ends (start + its nights), so a trip you're on now comes first (Oliver 13 Dec: Japan in 301 days
+  // sat above Iceland while he was in Iceland, because a trip that had started went to the back)
+  const [tripEnds, setTripEnds] = useState<Record<string, string>>({});
   useEffect(() => {
     if (!focused) return;
     AsyncStorage.getItem('stayodds_trip_plan_meta_v2')
       .then((raw) => {
-        const meta = readTripMeta(raw) as Record<string, { startDate?: string }>;
+        const meta = readTripMeta(raw) as Record<string, { startDate?: string; order?: string[]; nightsByHotel?: Record<string, number> }>;
         const out: Record<string, string> = {};
-        for (const [id, m] of Object.entries(meta || {})) if (m?.startDate) out[id] = m.startDate;
+        const ends: Record<string, string> = {};
+        for (const [id, m] of Object.entries(meta || {})) {
+          if (!m?.startDate) continue;
+          out[id] = m.startDate;
+          const ids = m.order?.length ? m.order : tripCollections.find((c) => c.id === id)?.hotelIds ?? [];
+          const nights = ids.reduce((n, h) => n + (m.nightsByHotel?.[h] ?? 3), 0) || 3;
+          const end = new Date(`${m.startDate}T12:00:00Z`);
+          end.setUTCDate(end.getUTCDate() + nights);
+          ends[id] = end.toISOString().slice(0, 10);
+        }
         setTripStarts(out);
+        setTripEnds(ends);
       })
       .catch(() => {});
   }, [focused, tripCollections]);
@@ -484,12 +497,13 @@ export function TripHome() {
     const today = new Date().toISOString().slice(0, 10);
     const key = (id: string) => {
       const d = tripStarts[id];
-      return d && d >= today ? d : d ? `9${d}` : '99999';
+      if (d && d <= today && (tripEnds[id] ?? d) >= today) return `0${d}`; // under way now: first
+      return d && d >= today ? `1${d}` : d ? `9${d}` : '99999';
     };
     return [...list]
       .sort((x, y) => key(x.id).localeCompare(key(y.id)))
       .map((tr) => ({ trip: tr, start: tripStarts[tr.id] }));
-  }, [tripCollections, tripStarts]);
+  }, [tripCollections, tripStarts, tripEnds]);
 
   const bannerHeight = Math.max(twoCol ? 236 : 214, insets.top + (twoCol ? 180 : 164));
 

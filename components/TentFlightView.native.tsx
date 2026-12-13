@@ -687,6 +687,52 @@ function TentFlightViewInner() {
   );
 }
 
+/** The trip you're on now (start ≤ today ≤ start + its nights), else your soonest trip still to come; the demo trip
+ *  never counts. hotelId is tonight's stop (or the first stop of a trip still to come). */
+function useOwnTripNow(trips: { id: string; hotelIds: string[] }[]): { tripId: string; hotelId: string | null; under: boolean } | null {
+  const [own, setOwn] = useState<{ tripId: string; hotelId: string | null; under: boolean } | null>(null);
+  const sig = trips.map((t) => `${t.id}:${t.hotelIds.length}`).join(',');
+  useEffect(() => {
+    let on = true;
+    AsyncStorage.getItem('stayodds_trip_plan_meta_v2')
+      .then((raw) => {
+        const meta = readTripMeta(raw);
+        const today = new Date().toLocaleDateString('en-CA');
+        const dayMs = 86400000;
+        let best: { tripId: string; hotelId: string | null; under: boolean; at: string } | null = null;
+        for (const tr of trips) {
+          if (tr.id === SHOWCASE_ID || !tr.hotelIds.length) continue;
+          const m = meta[tr.id];
+          const start = m?.startDate;
+          if (!start) continue;
+          const order = m.order?.length ? m.order : tr.hotelIds;
+          const nights = order.map((h) => m.nightsByHotel?.[h] ?? 3);
+          const total = nights.reduce((a, b) => a + b, 0) || 3;
+          const day = Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${start}T12:00:00Z`)) / dayMs);
+          if (day > total) continue; // over (the day you fly home still counts)
+          let hotelId: string | null = order[0] ?? null;
+          if (day >= 0) {
+            let n = 0;
+            for (let i = 0; i < order.length; i++) {
+              n += nights[i];
+              hotelId = order[i];
+              if (day < n) break;
+            }
+          }
+          const cand = { tripId: tr.id, hotelId, under: day >= 0, at: day >= 0 ? `0${start}` : `1${start}` };
+          if (!best || cand.at < best.at) best = cand;
+        }
+        if (on) setOwn(best ? { tripId: best.tripId, hotelId: best.hotelId, under: best.under } : null);
+      })
+      .catch(() => undefined);
+    return () => {
+      on = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sig]);
+  return own;
+}
+
 /** Tent with no flight under way and not near a trip hotel (coordinator 12 Dec: "a tent should never show nothing"): the
  *  flight board previewing the next flight (or the demo trip's), with a row to switch to Around the next hotel, its taxi
  *  card or the bedside clock. ✕ closes it like the other boards. */
@@ -699,7 +745,19 @@ function TentNextTripBoard({ homeZone, onHide, onAside }: { homeZone: string; on
     setNonce((n) => n + 1);
     setModeRaw(m);
   };
-  const src = nextFlightLeg ?? lastFlightLeg ?? demoFlightLeg;
+  // your own trip comes before the demo (Oliver 13 Dec, Pixel in Iceland: the board showed the demo LHR→BKK flight and
+  // Japan's hotel, because the Iceland trip had no flight saved and Japan was first in the list)
+  const own = useOwnTripNow(tripCollections);
+  const ownFlight = own && [nextFlightLeg, lastFlightLeg].find((f) => f && f.tripId === own.tripId);
+  const src = own ? ownFlight || (!own.under ? nextFlightLeg : null) || null : nextFlightLeg ?? lastFlightLeg ?? demoFlightLeg;
+  // no flight on the trip you're on: open on Around its hotel (once), not a demo flight
+  const startedAround = useRef(false);
+  useEffect(() => {
+    if (own && !src && !startedAround.current) {
+      startedAround.current = true;
+      setModeRaw('around');
+    }
+  }, [own?.tripId, src]);
   const active = useMemo<Active>(() => {
     if (src) return previewOf(src);
     // no trip with a flight at all: the demo trip's flight
@@ -710,13 +768,13 @@ function TentNextTripBoard({ homeZone, onHide, onAside }: { homeZone: string; on
   }, [src?.tripId, src?.leg.carrier, src?.leg.date]);
   // the next trip's hotel: the next flight's trip, else the first trip with hotels, else the demo hotel
   const hotel = useMemo(() => {
-    const trip = (src && tripCollections.find((t) => t.id === src.tripId)) || tripCollections.find((t) => t.hotelIds.length);
-    for (const id of [...(trip?.hotelIds ?? []), 'capella-bangkok']) {
-      const h = hotels.find((x) => x.id === id);
+    const trip = (own && tripCollections.find((t) => t.id === own.tripId)) || (src && tripCollections.find((t) => t.id === src.tripId)) || tripCollections.find((t) => t.hotelIds.length);
+    for (const id of [...(own?.hotelId ? [own.hotelId] : []), ...(trip?.hotelIds ?? []), 'capella-bangkok']) {
+      const h = hotels.find((x) => x.id === id.split('~')[0]);
       if (h) return h;
     }
     return null;
-  }, [src, tripCollections, hotels]);
+  }, [own?.tripId, own?.hotelId, src, tripCollections, hotels]);
   const board = (
     <TentFlightBoard
       active={active}
