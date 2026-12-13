@@ -858,9 +858,16 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const hingeAngle = useFoldablePosture().hinge?.angle ?? null;
   const baseAngle = useRef<number | null>(null);
   const [, bumpBase] = useState(0);
+  // "now" is the hinge angle once the phone has settled into its stand, not the first reading while it was still
+  // being opened: the board opened some way into the flight and only folding back or Now reset it (Oliver 13 Dec,
+  // BA803). For 2.5 s after the board opens or the flight takes off, the base follows the hinge.
+  const settleUntil = useRef(Date.now() + 2500);
+  useEffect(() => {
+    if (stage === 'air') settleUntil.current = Date.now() + 2500;
+  }, [stage]);
   useEffect(() => {
     if (stage !== 'air') baseAngle.current = null;
-    else if (hingeAngle != null && baseAngle.current == null) {
+    else if (hingeAngle != null && (baseAngle.current == null || Date.now() < settleUntil.current)) {
       baseAngle.current = hingeAngle;
       bumpBase((x) => x + 1);
     }

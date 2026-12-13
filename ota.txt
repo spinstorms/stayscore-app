@@ -603,3 +603,4 @@ Flight Wallet pass: sends a photo of where you land (with its credit) for the pa
 Lock Screen: never 'Landed' before take-off; replaces an out-of-date flight card; delayed flights keep counting down
 Widgets: a delayed flight's in-air timer starts at the new departure time
 Wallet flight pass: live gate and new time, plus booking and aircraft on the front
+Tent mode: the flight map opens at where you are now, not part-way along
