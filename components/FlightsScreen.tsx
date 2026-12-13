@@ -281,29 +281,17 @@ function Tile({ label, value, accent, copy }: { label: string; value?: string | 
   );
 }
 
-function HeroCard({ f, width, mapH, now }: { f: FlightItem; width: number; mapH?: number; now: number }) {
-  const { s, p } = useFS();
+/** the flight's three actions, shared by the card and the Duo's side rail */
+function useFlightActions(f: FlightItem, now: number) {
   const live = useLiveFlight(f.leg.carrier, f.leg.date, f.lt.depart, f.lt.arrive);
   const lt = applyLiveTimes(f.lt, live);
   const dep = lt.depart?.getTime() ?? f.dep;
   const arrRaw = lt.arrive?.getTime();
   const arr = arrRaw && arrRaw > dep ? arrRaw : f.arr;
-  const item = { ...f, dep, arr };
-  const stage = stageOf(item, now, live);
-  const delay = delayOf(live);
-  const cancelled = live?.flightStatus === 'cancelled';
-  const color = flightStatusColor(delay, cancelled);
-  const progress = stage === 'air' ? Math.min(1, (now - dep) / (arr - dep)) : stage === 'landed' || stage === 'past' ? 1 : null;
-  const from = airportByCode(f.leg.fromCode);
-  const to = airportByCode(f.leg.toCode);
-  const miles = flightMiles(f.leg);
-  const d = dayParts(item);
+  const stage = stageOf({ ...f, dep, arr }, now, live);
   const gate = live?.depart.gate || (f.leg as TransportLeg & { gate?: string }).gate;
   const terminal = live?.depart.terminal || f.leg.terminal;
-  const belt = live?.arrive.baggage;
-  const goal = stage === 'air' ? arr : dep;
   const flightNo = (f.leg.carrier || '').toUpperCase();
-
   const openBoard = () => {
     lightImpact();
     setFlightBoardOpen(true);
@@ -347,6 +335,61 @@ function HeroCard({ f, width, mapH, now }: { f: FlightItem; width: number; mapH?
     if (r === 'error' || r === 'failed' || r === 'offline' || r === 'busy') Alert.alert('Wallet', 'The pass could not be made just now. Try again in a minute.');
   };
   const canWallet = Platform.OS === 'ios' && (require('../lib/walletPass') as typeof import('../lib/walletPass')).flightCanBePass(f.leg);
+
+  return { openBoard, lockScreen, wallet, canWallet };
+}
+
+/** iPhone Duo: the status bar runs down the right edge and leaves a tall empty strip under it. Put the flight's
+ * controls there, like an iOS side rail (Oliver 13 Dec: "We should use that space ... add iOS rail controls"),
+ * so the card no longer repeats them. Up and down step through your flights. */
+function FlightRail({ f, now, width, top, onPrev, onNext }: { f: FlightItem; now: number; width: number; top: number; onPrev: (() => void) | null; onNext: (() => void) | null }) {
+  const { s, p } = useFS();
+  const { openBoard, lockScreen, wallet, canWallet } = useFlightActions(f, now);
+  const Btn = ({ icon, label, color, onPress, off }: { icon: keyof typeof Ionicons.glyphMap; label: string; color: string; onPress: (() => void) | null; off?: boolean }) => (
+    <Pressable onPress={onPress ?? undefined} disabled={!onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [s.railBtn, pressed && { opacity: 0.7 }, off && { opacity: 0.3 }]}>
+      <View style={[s.railDot, { backgroundColor: color }]}>
+        <Ionicons name={icon} size={24} color={color === p.CARD ? p.INK : '#FFFFFF'} />
+      </View>
+      <Text style={s.railText} numberOfLines={1} adjustsFontSizeToFit>
+        {label}
+      </Text>
+    </Pressable>
+  );
+  return (
+    <View style={[s.rail, { width, top }]}>
+      <Btn icon="chevron-up" label="Earlier" color={p.CARD} onPress={onPrev} off={!onPrev} />
+      <Btn icon="tv-outline" label="Flight board" color="#E8501A" onPress={openBoard} />
+      <Btn icon="phone-portrait-outline" label="Lock Screen" color="#3B6CF0" onPress={() => void lockScreen()} />
+      {canWallet ? <Btn icon="wallet-outline" label="Wallet" color="#16A34A" onPress={() => void wallet()} /> : null}
+      <Btn icon="chevron-down" label="Later" color={p.CARD} onPress={onNext} off={!onNext} />
+    </View>
+  );
+}
+
+function HeroCard({ f, width, mapH, now, noActions }: { f: FlightItem; width: number; mapH?: number; now: number; noActions?: boolean }) {
+  const { s, p } = useFS();
+  const live = useLiveFlight(f.leg.carrier, f.leg.date, f.lt.depart, f.lt.arrive);
+  const lt = applyLiveTimes(f.lt, live);
+  const dep = lt.depart?.getTime() ?? f.dep;
+  const arrRaw = lt.arrive?.getTime();
+  const arr = arrRaw && arrRaw > dep ? arrRaw : f.arr;
+  const item = { ...f, dep, arr };
+  const stage = stageOf(item, now, live);
+  const delay = delayOf(live);
+  const cancelled = live?.flightStatus === 'cancelled';
+  const color = flightStatusColor(delay, cancelled);
+  const progress = stage === 'air' ? Math.min(1, (now - dep) / (arr - dep)) : stage === 'landed' || stage === 'past' ? 1 : null;
+  const from = airportByCode(f.leg.fromCode);
+  const to = airportByCode(f.leg.toCode);
+  const miles = flightMiles(f.leg);
+  const d = dayParts(item);
+  const gate = live?.depart.gate || (f.leg as TransportLeg & { gate?: string }).gate;
+  const terminal = live?.depart.terminal || f.leg.terminal;
+  const belt = live?.arrive.baggage;
+  const goal = stage === 'air' ? arr : dep;
+  const flightNo = (f.leg.carrier || '').toUpperCase();
+
+  const { openBoard, lockScreen, wallet, canWallet } = useFlightActions(f, now);
 
   return (
     <View style={[s.hero, { width }]}>
@@ -408,11 +451,11 @@ function HeroCard({ f, width, mapH, now }: { f: FlightItem; width: number; mapH?
           <Tile label="TIME CHANGE" value={lt.diffLabel && lt.diffLabel !== 'same time' ? lt.diffLabel : null} />
         </View>
 
-        <View style={s.actions}>
+        {noActions ? null : <View style={s.actions}>
           <Action icon="tv-outline" label="Flight board" onPress={openBoard} color="#E8501A" />
           <Action icon={Platform.OS === 'ios' ? 'phone-portrait-outline' : 'notifications-outline'} label={Platform.OS === 'ios' ? 'Lock Screen' : 'Live alert'} onPress={lockScreen} color="#3B6CF0" />
           {canWallet ? <Action icon="wallet-outline" label="Wallet" onPress={wallet} color="#16A34A" /> : null}
-        </View>
+        </View>}
         {f.demo ? <Text style={[s.small, { marginTop: 10 }]}>Example flight from the example trip. Add your own flights in Trips.</Text> : null}
       </View>
     </View>
@@ -793,9 +836,17 @@ export default function FlightsScreen() {
     </View>
   ) : null;
 
+  // the Duo's status bar strip on the right: wide enough for controls under the clock and signal
+  const sideRail = wide && rail.right >= 64 && !!hero;
+  const order = [...live, ...past.slice().reverse()].sort((a, b) => a.dep - b.dep);
+  const at = hero ? order.findIndex((x) => x.key === hero.key) : -1;
+  const prev = at > 0 ? () => setPick(order[at - 1].key) : null;
+  const next = at >= 0 && at < order.length - 1 ? () => setPick(order[at + 1].key) : null;
+
   if (wide) {
     return (
       <View style={{ flex: 1, backgroundColor: p.BG, flexDirection: 'row', paddingLeft: rail.left + pad, gap: pad }}>
+        {sideRail && hero ? <FlightRail f={hero} now={now} width={rail.right} top={Math.max(insets.top, 0) + 170} onPrev={prev} onNext={next} /> : null}
         <ScrollView style={{ width: leftW, flexGrow: 0 }} contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 40 }} showsVerticalScrollIndicator={false}>
           {header}
           <AddFlightBar />
@@ -804,7 +855,7 @@ export default function FlightsScreen() {
           {lists}
         </ScrollView>
         <ScrollView style={{ width: rightW, flexGrow: 0 }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }} showsVerticalScrollIndicator={false}>
-          {hero ? <HeroCard key={hero.key} f={hero} width={rightW} mapH={Math.max(260, Math.round(winH * 0.46))} now={now} /> : null}
+          {hero ? <HeroCard key={hero.key} f={hero} width={rightW} mapH={Math.max(260, Math.round(winH * 0.46))} now={now} noActions={sideRail} /> : null}
         </ScrollView>
       </View>
     );
@@ -830,6 +881,10 @@ export default function FlightsScreen() {
 
 function mk(p: Pal) {
   return StyleSheet.create({
+  rail: { position: 'absolute', right: 0, alignItems: 'center', gap: 18, zIndex: 5 },
+  railBtn: { alignItems: 'center', gap: 6, width: '100%', paddingHorizontal: 6 },
+  railDot: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: p.LINE, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
+  railText: { color: p.INK, fontSize: 13, fontWeight: '800' },
   logRoute: { color: 'rgba(255,255,255,0.7)', fontSize: 11.5, fontWeight: '900', letterSpacing: 1, marginBottom: 10 },
   logFoot: { color: 'rgba(255,255,255,0.55)', fontSize: 10.5, fontWeight: '900', letterSpacing: 1.4, marginTop: 18, fontFamily: MONO },
   tagPill: { alignSelf: 'flex-start', borderWidth: 1.5, borderColor: '#FCD34D', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
