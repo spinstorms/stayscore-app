@@ -23,7 +23,7 @@ export interface LiveFlight {
   arrive: { terminal: string | null; gate: string | null; baggage: string | null; delay: number | null; scheduled: string | null; estimated: string | null };
 }
 
-type Entry = { at: number; window: 'A' | 'B' | 'C' | 'D' | 'M' | 'E'; data: LiveFlight | null };
+type Entry = { at: number; window: 'A' | 'B' | 'C' | 'G' | 'D' | 'M' | 'E'; data: LiveFlight | null };
 let mem: Record<string, Entry> | null = null;
 const inflight: Record<string, Promise<LiveFlight | null>> = {};
 
@@ -75,7 +75,7 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
   const cache = await load();
   const key = `${flight}|${date}`;
   if (toGo > 8 * HOUR) return null;
-  // Four looks per flight, matching the server (Oliver 11 Dec): A 8 h-2 h, B 2 h-60 min, C last 60 min (the gate),
+  // Looks per flight, matching the server (Oliver 11/13 Dec): A 8 h-2 h, B 2 h-90 min, C 90-45 min (the gate), G last 45 min,
   // D 15-90 min after the timetable departure (took off, new landing time). Outside those, keep the last answer.
   const MIN = 60_000;
   // E (Oliver 11 Dec): from 10 min before landing to an hour after, for the baggage belt and arrival terminal.
@@ -86,10 +86,12 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
   const flown = arrive ? (Date.now() - depart.getTime()) / Math.max(1, arrive.getTime() - depart.getTime()) : null;
   const inM = !inE && flown != null && flown >= 0.4 && flown <= 0.6;
   if (!inE && !inM && (toGo <= -90 * MIN || (toGo <= 0 && toGo > -15 * MIN))) return cache[key]?.data ?? null;
-  const window: Entry['window'] = inE ? 'E' : inM ? 'M' : toGo > 2 * HOUR ? 'A' : toGo > 60 * MIN ? 'B' : toGo > 0 ? 'C' : 'D';
-  const order = { A: 0, B: 1, C: 2, D: 3, M: 4, E: 5 } as const;
+  // Gate looks earlier (Oliver 13 Dec): B 2 h-90 min, C 90-45 min (the gate), G last 45 min (again, only if no gate yet)
+  const window: Entry['window'] = inE ? 'E' : inM ? 'M' : toGo > 2 * HOUR ? 'A' : toGo > 90 * MIN ? 'B' : toGo > 45 * MIN ? 'C' : toGo > 0 ? 'G' : 'D';
+  const order = { A: 0, B: 1, C: 2, G: 3, D: 4, M: 5, E: 6 } as const;
   const hit = cache[key];
   if (hit && order[hit.window] >= order[window]) return hit.data;
+  if (hit && window === 'G' && hit.data?.depart?.gate) return hit.data;
   if (key in inflight) return inflight[key];
   inflight[key] = (async () => {
     try {

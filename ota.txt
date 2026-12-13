@@ -597,3 +597,4 @@ Trips on the folded Duo / short side-rail screens: one menu button above the tab
 Share cards: one wide full-colour flight card like the widget; trip card shows the hotel you stayed at on the flight home; Live Activity and Wallet use the worked-out landing time (13 Dec, also to older app versions)
 Flight board: no 'Get an eSIM' prompt or welcome card on a flight home (lands where the trip started, or in your own time zone)
 Home: the trip you're on now comes first; tent board: the trip you're on (its hotel, its flight), never the demo flight while you have your own trip
+Gate check from 90 min before departure, and again in the last 45 min if not out yet
