@@ -338,13 +338,30 @@ export async function addFlightToWallet(leg: TransportLeg): Promise<WalletResult
   }
   const prog = airlineProgrammeForCode(code);
   const status = prog ? (await airlineStatuses())[prog.id] : undefined;
+  // the day's live gate, terminal and new departure time when the app already has them (Oliver 13 Dec: the pass said
+  // 17:50 with no gate while BA803 was 28 min late from D32)
+  let live: import('./flightStatus').LiveFlight | null = null;
+  try {
+    live = (require('./flightStatus') as typeof import('./flightStatus')).cachedLiveFlight(leg.carrier, leg.date);
+  } catch {
+    live = null;
+  }
+  const late = live?.depart.delay && live.depart.delay >= 5 && leg.departTime ? Math.round(live.depart.delay) : 0;
+  const shifted = late
+    ? (() => {
+        const [h, m] = leg.departTime!.split(':').map(Number);
+        const t = (h * 60 + m + late) % 1440;
+        return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+      })()
+    : undefined;
   return requestAndAdd({
     kind: 'flight',
     flightNumber,
     airline: code,
     airlineName: prog?.airlineName,
     date: leg.date,
-    departTime: leg.departTime,
+    departTime: shifted || leg.departTime,
+    ...(shifted ? { departWas: leg.departTime } : {}),
     arriveTime,
     arriveDate,
     from: leg.fromCode,
@@ -355,8 +372,8 @@ export async function addFlightToWallet(leg: TransportLeg): Promise<WalletResult
     toZone,
     fromLat: from?.lat,
     fromLng: from?.lng,
-    terminal: leg.terminal,
-    gate: leg.gate,
+    terminal: live?.depart.terminal || leg.terminal,
+    gate: live?.depart.gate || leg.gate,
     seat: leg.seat,
     aircraft: leg.aircraft,
     duration: leg.duration,

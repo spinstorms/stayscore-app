@@ -451,6 +451,7 @@ export function normaliseFlight(body) {
       aircraft: clean(body.aircraft, 30),
       duration: clean(body.duration, 12),
       bookingRef: clean(body.bookingRef, 12),
+      departWas: clean(body.departWas, 5),
       programme: clean(body.programme, 50),
       tier: clean(body.tier, 40),
       number: clean(body.number, 30),
@@ -487,15 +488,21 @@ export function flightPassJson(f, opts) {
   if (f.seat) extras.push({ key: 'seat', label: 'SEAT', value: f.seat });
   if (f.terminal) extras.push({ key: 'terminal', label: 'TERMINAL', value: f.terminal });
   if (f.tier) extras.push({ key: 'status', label: (f.programme || 'STATUS').toUpperCase().slice(0, 18), value: f.tier });
+  // a second row under the photo, so the front isn't half empty (Oliver 13 Dec): the new time if late, the booking
+  // reference, the aircraft
+  const more = [];
+  if (f.departWas) more.push({ key: 'was', label: 'WAS', value: f.departWas });
+  if (f.bookingRef) more.push({ key: 'ref', label: 'BOOKING', value: f.bookingRef });
+  if (f.aircraft) more.push({ key: 'aircraft', label: 'AIRCRAFT', value: f.aircraft });
   let secondary;
   let auxiliary;
   if (opts.hasStrip) {
-    // one row of up to four under the photo
-    secondary = [...row, ...extras].slice(0, 4);
-    auxiliary = [];
+    // times under the photo, then gate, seat, terminal, booking and aircraft on a second row
+    secondary = row.slice(0, 4);
+    auxiliary = [...extras, ...more].slice(0, 4);
   } else {
     secondary = row;
-    auxiliary = extras.slice(0, 4);
+    auxiliary = [...extras, ...more].slice(0, 4);
   }
   for (const r of [secondary, auxiliary]) if (r.length > 1) r[r.length - 1].textAlignment = 'PKTextAlignmentRight';
   const onFront = new Set([...secondary, ...auxiliary].map((x) => x.key));
@@ -505,9 +512,9 @@ export function flightPassJson(f, opts) {
     { key: 'notBoarding', label: 'NOT A BOARDING PASS', value: `Your flight details from StayOdds. To board, use the boarding pass from ${f.airlineName || 'your airline'}.` },
     { key: 'route', label: 'ROUTE', value: [`${f.fromName || f.from} (${f.from})`, `${f.toName || f.to} (${f.to})`].join('\nto ') },
   ];
-  if (f.bookingRef) back.push({ key: 'ref', label: 'BOOKING REFERENCE', value: f.bookingRef });
+  if (f.bookingRef && !onFront.has('ref')) back.push({ key: 'refBack', label: 'BOOKING REFERENCE', value: f.bookingRef });
   for (const x of extras) if (!onFront.has(x.key)) back.push({ ...x, key: `${x.key}Back` });
-  if (f.aircraft) back.push({ key: 'aircraft', label: 'AIRCRAFT', value: f.aircraft });
+  if (f.aircraft && !onFront.has('aircraft')) back.push({ key: 'aircraftBack', label: 'AIRCRAFT', value: f.aircraft });
   if (duration) back.push({ key: 'durationBack', label: 'FLIGHT TIME', value: duration });
   back.push({ key: 'arrival', label: 'WHERE YOU LAND', value: `https://maps.apple.com/?q=${encodeURIComponent(f.toName || f.to)}`, attributedValue: `<a href="https://maps.apple.com/?q=${encodeURIComponent(f.toName || f.to)}">${f.toName || f.to} in Maps</a>` });
   if (f.programme && (f.tier || f.number)) {
