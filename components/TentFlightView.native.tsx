@@ -48,6 +48,9 @@ import { appleCameraForView, cameraForView, mx, my } from './map/types';
 import { useMapSafeArea } from './map/useMapSafeArea';
 import { useClearMapInset } from './map/useClearMapInset';
 import { setHeldMapInset } from '../lib/widgetSync';
+import { useKeepScreenOn } from '../lib/screenBrightness';
+import { useOnline } from '../lib/network';
+import { OfflineRouteMap } from './OfflineRouteMap';
 
 /**
  * Tent mode flight tracker (Oliver 11 Dec, "like Flighty"): stand the iPhone Duo / a foldable up half-folded on the
@@ -371,9 +374,11 @@ function usePlaneIcon(heading: number, bg: string, label: string): { icon: Image
   const factory = icon ? null : (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, zIndex: -1 }}>
       <View ref={ref} collapsable={false} style={{ padding: 4, alignSelf: 'flex-start', backgroundColor: 'transparent' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 26, minWidth: 26, paddingHorizontal: label ? 7 : 0, justifyContent: 'center', borderRadius: label ? 13 : 6, backgroundColor: bg, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 3 }}>
-          <Ionicons name="airplane" size={15} color="#FFFFFF" style={{ transform: [{ rotate: `${heading - 90}deg` }] }} />
-          {label ? <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }} numberOfLines={1}>{label}</Text> : null}
+        {/* white plate, plane in the flight colour, ring in the flight colour: the plane stands out from the flown line
+            in the same colour (Oliver 13 Dec: "orange line and orange plane meld into one") */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 28, minWidth: 28, paddingHorizontal: label ? 7 : 0, justifyContent: 'center', borderRadius: label ? 14 : 8, backgroundColor: '#FFFFFF', borderWidth: 2.5, borderColor: bg, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 4 }}>
+          <Ionicons name="airplane" size={16} color="#1B1A17" style={{ transform: [{ rotate: `${heading - 90}deg` }] }} />
+          {label ? <Text style={{ color: '#1B1A17', fontSize: 13, fontWeight: '800' }} numberOfLines={1}>{label}</Text> : null}
         </View>
       </View>
     </View>
@@ -824,6 +829,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const { hotels, tripCollections } = useStayOdds();
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
+  // the board stays on for the whole flight, like a seat-back screen, instead of locking with Auto-Lock
+  useKeepScreenOn(true);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 15_000);
@@ -832,6 +839,11 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
 
   const [sat, toggleSat] = useMapType();
   const [follow, setFollow] = useState(false);
+  // the saved map (components/OfflineRouteMap): shown by itself with no internet, or picked with the rail button when
+  // the plane's messaging Wi-Fi counts as online but won't load map tiles (Oliver 13 Dec)
+  const online = useOnline();
+  const [savedPick, setSavedPick] = useState<boolean | null>(null);
+  const savedMap = savedPick ?? !online;
   const planned = useMemo(() => legTimes(leg, homeZone), [leg, homeZone]);
   const realLive = useLiveFlight(active.preview || active.demo ? undefined : leg.carrier, leg.date, planned.depart, planned.arrive);
   const live: LiveFlight | null = active.demo
@@ -1192,6 +1204,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   // the shared rail (components/MapRail): its buttons, and how much of the top left it takes, so the pills sit beside it
   const flightRail: RailButton[] = [
     { k: 'sat', icon: sat ? 'map' : 'globe', label: sat ? 'Show the standard map' : 'Show the satellite map', onPress: toggleSat },
+    { k: 'saved', icon: savedMap ? 'cloud-done-outline' : 'cloud-offline-outline', label: savedMap ? 'Show the live map' : 'Show the saved map (works without internet)', onPress: () => setSavedPick(!savedMap) },
     { k: 'follow', icon: follow ? 'contract' : 'locate', label: follow ? 'Show the whole route' : 'Follow the plane', onPress: () => setFollow((f) => !f) },
     { k: 'in', icon: 'add', size: 24, label: 'Zoom in', optional: true, onPress: () => setZoomBias((z) => Math.min(8, z + 1)) },
     { k: 'out', icon: 'remove', size: 24, label: 'Zoom out', optional: true, onPress: () => setZoomBias((z) => Math.max(-6, z - 1)) },
@@ -1243,6 +1256,9 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const looking = Math.abs(lookMs) >= 60000;
   const lookChip = stage === 'air' && plane ? (looking ? `${lookMs > 0 ? `In ${hm(lookMs)}` : `${hm(-lookMs)} ago`} · ${overPlace(plane.lat, plane.lng)}` : `Now · ${overPlace(plane.lat, plane.lng)}`) : null;
   const flownLine = split.flown.map((p) => ({ latitude: p.lat, longitude: p.lng }));
+  // a new id every 0.2 % of the route: the maps keep an overlay with the same id as it was, so the line stood still
+  // while the plane moved (Oliver 13 Dec)
+  const mv = Math.round(progress * 500);
   const aheadLine = split.ahead.map((p) => ({ latitude: p.lat, longitude: p.lng }));
 
   return (
@@ -1268,11 +1284,11 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
                 ...(from ? [{ id: 'tent:from', coordinates: { latitude: from.lat, longitude: from.lng }, text: leg.fromCode || '', backgroundColor: '#15110F', textColor: '#FFFFFF' }] : []),
                 ...(to ? [{ id: 'tent:to', coordinates: { latitude: to.lat, longitude: to.lng }, text: leg.toCode || '', backgroundColor: CORAL, textColor: '#FFFFFF' }] : []),
                 ...(stay && logo ? [{ id: `logo:${stay.id}`, coordinates: { latitude: stay.lat, longitude: stay.lng }, text: '', icon: logo.ref, anchor: logo.anchor }] : []),
-                ...(plane && stage === 'air' ? [planeIcon ? { id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, text: '', icon: planeIcon } : { id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, text: '✈', backgroundColor: flightColor, textColor: '#FFFFFF' }] : []),
+                ...(plane && stage === 'air' ? [planeIcon ? { id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, text: '', icon: planeIcon } : { id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, text: '✈', backgroundColor: '#FFFFFF', textColor: '#1B1A17' }] : []),
               ] as never}
               polylines={[
-                ...(aheadLine.length >= 2 ? [{ id: 'tent:ahead', coordinates: aheadLine, color: 'rgba(255,255,255,0.75)', width: 3, contourStyle: 'GEODESIC' as never }] : []),
-                ...(flownLine.length >= 2 ? [{ id: 'tent:flown', coordinates: flownLine, color: flightColor, width: 5, contourStyle: 'GEODESIC' as never }] : []),
+                ...(aheadLine.length >= 2 ? [{ id: `tent:ahead:${mv}`, coordinates: aheadLine, color: 'rgba(255,255,255,0.75)', width: 3, contourStyle: 'GEODESIC' as never }] : []),
+                ...(flownLine.length >= 2 ? [{ id: `tent:flown:${mv}`, coordinates: flownLine, color: flightColor, width: 5, contourStyle: 'GEODESIC' as never }] : []),
               ]}
               properties={appleProps(sat && !showAirportMap, stage === 'landed')}
               uiSettings={{ compassEnabled: false, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false } as never}
@@ -1291,12 +1307,34 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
                 ...(plane && stage === 'air' && planeIcon ? [{ id: 'tent:plane', coordinates: { latitude: plane.lat, longitude: plane.lng }, icon: planeIcon, anchor: { x: 0.5, y: 0.5 }, zIndex: 30 }] : []),
               ] as never}
               polylines={[
-                ...(aheadLine.length >= 2 ? [{ id: 'tent:ahead', coordinates: aheadLine, color: 'rgba(255,255,255,0.75)', width: 5, geodesic: true }] : []),
-                ...(flownLine.length >= 2 ? [{ id: 'tent:flown', coordinates: flownLine, color: flightColor, width: 8, geodesic: true }] : []),
+                ...(aheadLine.length >= 2 ? [{ id: `tent:ahead:${mv}`, coordinates: aheadLine, color: 'rgba(255,255,255,0.75)', width: 5, geodesic: true }] : []),
+                ...(flownLine.length >= 2 ? [{ id: `tent:flown:${mv}`, coordinates: flownLine, color: flightColor, width: 8, geodesic: true }] : []),
               ]}
               uiSettings={{ compassEnabled: false, myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false, indoorLevelPickerEnabled: showAirportMap } as never}
             />
           )
+        ) : null}
+        {savedMap && from && to && mapSize.w > 0 && path.length >= 2 ? (
+          <OfflineRouteMap
+            width={mapSize.w}
+            height={mapSize.h}
+            cover={{
+              top: insets.top + (switchRow?.length ? 108 : 62) + (ownRow ? SWITCH_H + 8 : 0),
+              left: insets.left + 74,
+              right: insets.right + 20,
+              bottom: Math.max(0, Math.min(mapSize.h * 0.62, (stripH || mapSize.h * 0.3) + chipRoom, mapSize.h - 140)),
+            }}
+            path={path}
+            flown={stage === 'air' ? split.flown : []}
+            ahead={stage === 'air' && plane ? split.ahead : path}
+            plane={stage === 'air' ? plane : null}
+            heading={heading}
+            from={{ lat: from.lat, lng: from.lng }}
+            to={{ lat: to.lat, lng: to.lng }}
+            fromCode={String(leg.fromCode || '').toUpperCase()}
+            toCode={String(leg.toCode || '').toUpperCase()}
+            flightColor={flightColor}
+          />
         ) : null}
       </View>
 

@@ -80,3 +80,22 @@ export function useScreenBrightness(active: boolean, level: number, awake = true
     };
   }, [active, level, awake]);
 }
+
+/**
+ * While `active`: keep the screen from locking, brightness untouched. For the tent-mode flight board, which is meant to
+ * stay up like a seat-back screen for the whole flight (Oliver 13 Dec). Released on close or when the app leaves.
+ */
+export function useKeepScreenOn(active: boolean): void {
+  useEffect(() => {
+    if (!active || Platform.OS === 'web') return;
+    const K = keepAwake();
+    if (!K) return;
+    const tag = `stayodds-keepon-${++tagSeq}`;
+    K.activateKeepAwakeAsync(tag).catch(() => undefined);
+    return () => {
+      try {
+        K.deactivateKeepAwake(tag);
+      } catch {}
+    };
+  }, [active]);
+}
