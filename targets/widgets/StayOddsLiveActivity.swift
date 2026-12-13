@@ -215,11 +215,15 @@ private struct LiveModel {
     if let p = s.phase, !((p == "boarding" || p == "before") && (depart.map { $0 <= Date() } ?? false)) { return p }
     if a.mode == "stay" { return "stay" }
     guard isFlight else { return a.arrival == "drive" ? "drive" : "checkin" }
-    if context.isStale || (arrive.map { $0 < Date() } ?? false) { return "landed" }
+    // N140: stale no longer means landed when the landing time is known: in the air the card goes stale 15 minutes
+    // after the last update (no signal), which only swaps the moving plane for Apple's own timer bar
+    if arrive.map({ $0 < Date() }) ?? context.isStale { return "landed" }
     if let d = depart, d > Date(), d.timeIntervalSinceNow < 45 * 60 { return "boarding" }
     return beforeDeparture ? "before" : "air"
   }
   var isDemo: Bool { s.statusLabel.uppercased() == "DEMO" }
+  /** N140: an update (push or the app) came in the last 15 minutes, so the plane's place on the bar is right now */
+  var fresh: Bool { !context.isStale }
 
   // MARK: N84 journey helpers
   var flightNo: String { a.flightCode?.components(separatedBy: " · ").first ?? "" }
@@ -1166,18 +1170,18 @@ private struct JRoute: View {
         let p = max(0.04, min(0.96, m.progress))
         ZStack(alignment: .leading) {
           Capsule().fill(Color.white.opacity(0.16)).frame(height: 3)
-          // N94: in the air the bar is Apple's timer progress view, so it keeps moving between updates (it sat at the
-          // start all flight, Oliver 11 Dec); the plane rides at the last update's place
-          if !m.beforeDeparture, let d = m.depart, let r = m.arrive, r > d, r > Date() {
+          // N140 (Oliver 13 Dec: "why can't we put a plane which moves?"): a Live Activity can't move a picture by itself,
+          // only Apple's timer bar moves between updates. So: with signal (an update in the last 15 minutes, Supabase
+          // pushes every 5) the bar stops at the plane and the plane moves with each push; once updates stop (no Wi-Fi)
+          // the card goes stale and Apple's moving bar takes over with no plane left behind.
+          let inAir = !m.beforeDeparture && m.depart != nil && m.arrive != nil && m.arrive! > m.depart! && m.arrive! > Date()
+          if inAir && !m.fresh, let d = m.depart, let r = m.arrive {
             ProgressView(timerInterval: d...r, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
               .progressViewStyle(.linear).tint(m.statusColor).frame(height: 3)
           } else {
             Capsule().fill(m.statusColor).frame(width: g.size.width * p, height: 3)
           }
-          // N-next: a Live Activity can't move a picture between updates, so with no Wi-Fi in the air the plane sat near
-          // KEF while Apple's bar had filled to 75% (Oliver 13 Dec, BA803). On the moving bar the plane goes; the bar's
-          // own end is the plane's place. It stays on the still bar (before take-off, after landing).
-          if m.beforeDeparture || m.depart == nil || m.arrive == nil || !(m.arrive! > m.depart!) || m.arrive! <= Date() {
+          if !inAir || m.fresh {
             Image(systemName: "airplane").font(.system(size: 14, weight: .black)).foregroundStyle(m.statusColor)
               .shadow(color: m.statusColor.opacity(0.6), radius: 4)
               .offset(x: min(g.size.width - 16, max(0, g.size.width * p - 8)))

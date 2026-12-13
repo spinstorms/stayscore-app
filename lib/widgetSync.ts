@@ -1141,6 +1141,9 @@ async function registerLivePush(bridge: NativeBridge, payload: LiveActivityPaylo
           baggage: (p as { baggage?: string }).baggage ?? null,
           arriveTerminal: (p as { arriveTerminal?: string }).arriveTerminal ?? null,
           cancelled: Boolean((p as { cancelled?: boolean }).cancelled),
+          // N140: 1.4.0+ cards (they have the push-to-start function) go stale 15 minutes after a push to hand over to
+          // Apple's moving bar; older cards read stale as landed, so they keep the landing time
+          shortStale: typeof (bridge as { liveActivityPushToStartToken?: unknown }).liveActivityPushToStartToken === 'function',
         },
         departAt: p.departAtMs ?? null,
         arriveAt: p.arriveAtMs ?? null,

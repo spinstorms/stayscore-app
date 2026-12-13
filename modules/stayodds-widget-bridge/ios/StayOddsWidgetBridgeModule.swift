@@ -236,6 +236,20 @@ public class StayOddsWidgetBridgeModule: Module {
       // a side panel's inset left over from the last run would push the first map right until the app sends its own
       UserDefaults.standard.set(0, forKey: "stayodds_map_leading_inset")
       StayOddsWatchLink.shared.activate()
+      #if canImport(ActivityKit)
+      if #available(iOS 17.2, *) { StayOddsPushToStart.shared.watch() }
+      #endif
+    }
+
+    // N137: Apple's push-to-start token (hex) for flight cards, once iOS has given it; nil before that or below iOS 17.2
+    Function("liveActivityPushToStartToken") { () -> String? in
+      UserDefaults.standard.string(forKey: "stayodds_live_push_to_start_token")
+    }
+
+    // N137: where a card that Supabase started registers its own update token (the app may not be running then)
+    Function("setLivePushConfig") { (url: String, key: String) in
+      UserDefaults.standard.set(url, forKey: "stayodds_live_push_url")
+      UserDefaults.standard.set(key, forKey: "stayodds_live_push_key")
     }
 
     // MARK: best odds near you
@@ -441,7 +455,7 @@ public class StayOddsWidgetBridgeModule: Module {
           cancelled: payload["cancelled"] as? Bool
         )
         // a flight goes stale when it lands, which flips the card to "Welcome to …" even if the app isn't opened
-        let stale = date("arriveAtMs") ?? targetDate.addingTimeInterval(3600)
+        let stale = liveStaleDate(depart: date("departAtMs"), arrive: date("arriveAtMs"), target: targetDate)
         let content = ActivityContent(state: state, staleDate: stale)
         // N35: a push token, so Supabase can send the island a fresh "1h / 29m" every few minutes (Flighty-style);
         // falls back to no pushes if the app can't get one
@@ -491,7 +505,7 @@ public class StayOddsWidgetBridgeModule: Module {
         let alert: AlertConfiguration? = (payload["alertTitle"] as? String).map {
           AlertConfiguration(title: LocalizedStringResource(stringLiteral: $0), body: LocalizedStringResource(stringLiteral: (payload["alertBody"] as? String) ?? ""), sound: .default)
         }
-        await activity.update(ActivityContent(state: st, staleDate: st.arriveAt ?? st.targetDate.addingTimeInterval(3600)), alertConfiguration: alert)
+        await activity.update(ActivityContent(state: st, staleDate: liveStaleDate(depart: st.departAt, arrive: st.arriveAt, target: st.targetDate)), alertConfiguration: alert)
         return true
       }
       #endif
@@ -591,3 +605,80 @@ enum StayOddsSyncKeychain {
     return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
   }
 }
+
+/// N140: when the card counts as out of date. In the air that is 15 minutes after this update (the plane only moves with
+/// updates, so a stale card swaps it for Apple's moving timer bar); never later than landing, which flips it to "landed".
+func liveStaleDate(depart: Date?, arrive: Date?, target: Date) -> Date {
+  let land = arrive ?? target.addingTimeInterval(3600)
+  let soon = max(Date(), depart ?? Date()).addingTimeInterval(15 * 60)
+  return min(land, soon)
+}
+
+#if canImport(ActivityKit)
+/// N137 (Oliver 13 Dec, "like Flighty"): the flight card appears on the Lock Screen by itself on the travel day. iOS 17.2+
+/// gives a push-to-start token; the app hands it to Supabase with its upcoming flights, and about 12 hours before
+/// take-off Supabase sends a "start" push. When a card starts that way the app is woken briefly: this hands the new
+/// card's own update token to Supabase (so the 5-minute updates and the moving plane carry on) and ends any older card
+/// for the same flight, so there are never two.
+@available(iOS 17.2, *)
+final class StayOddsPushToStart {
+  static let shared = StayOddsPushToStart()
+  private var started = false
+  private var seen = Set<String>()
+
+  func watch() {
+    if started { return }
+    started = true
+    Task {
+      for await data in Activity<StayOddsTripAttributes>.pushToStartTokenUpdates {
+        UserDefaults.standard.set(data.map { String(format: "%02x", $0) }.joined(), forKey: "stayodds_live_push_to_start_token")
+      }
+    }
+    Task {
+      for await activity in Activity<StayOddsTripAttributes>.activityUpdates {
+        if seen.contains(activity.id) { continue }
+        seen.insert(activity.id)
+        let a = activity.attributes
+        guard a.mode == "flight" else { continue }
+        for other in Activity<StayOddsTripAttributes>.activities where other.id != activity.id
+          && other.attributes.mode == "flight" && other.attributes.fromCode == a.fromCode
+          && other.attributes.departTime == a.departTime && other.attributes.flightCode == a.flightCode {
+          await other.end(nil, dismissalPolicy: .immediate)
+        }
+        Task {
+          for await data in activity.pushTokenUpdates {
+            let hex = data.map { String(format: "%02x", $0) }.joined()
+            UserDefaults.standard.set(hex, forKey: "stayodds_live_push_token")
+            await register(token: hex, activity: activity)
+          }
+        }
+      }
+    }
+  }
+
+  private func register(token: String, activity: Activity<StayOddsTripAttributes>) async {
+    let d = UserDefaults.standard
+    guard let urlStr = d.string(forKey: "stayodds_live_push_url"), let url = URL(string: urlStr),
+          let key = d.string(forKey: "stayodds_live_push_key") else { return }
+    let st = activity.content.state
+    func ms(_ x: Date?) -> Any { x.map { $0.timeIntervalSince1970 * 1000 } ?? NSNull() }
+    var state: [String: Any] = ["subtitle": st.subtitle, "statusLabel": st.statusLabel, "hasStarlink": st.hasStarlink, "shortStale": true]
+    if let v = st.stayOdds { state["stayOdds"] = v }
+    if let v = st.homeArrive { state["homeArrive"] = v }
+    if let v = st.gate { state["gate"] = v }
+    let body: [String: Any] = [
+      "action": "register", "token": token, "state": state,
+      "departAt": ms(st.departAt), "arriveAt": ms(st.arriveAt), "targetAt": st.targetDate.timeIntervalSince1970 * 1000,
+      "flightCode": activity.attributes.flightCode ?? NSNull(),
+    ]
+    var req = URLRequest(url: url)
+    req.httpMethod = "POST"
+    req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    req.setValue(key, forHTTPHeaderField: "apikey")
+    req.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+    req.httpBody = try? JSONSerialization.data(withJSONObject: body)
+    _ = try? await URLSession.shared.data(for: req)
+  }
+}
+#endif
+
