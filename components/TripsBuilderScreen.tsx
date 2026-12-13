@@ -382,7 +382,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   };
 
   // Home's trip cards open the Trip Planner on that trip
-  const linkParams = useLocalSearchParams<{ trip?: string }>();
+  const linkParams = useLocalSearchParams<{ trip?: string; add?: string }>();
   useEffect(() => {
     const want = typeof linkParams.trip === 'string' ? linkParams.trip : '';
     if (want && tripCollections.some((c) => c.id === want)) {
@@ -390,6 +390,14 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       setSelectedTripId(want);
     }
   }, [linkParams.trip, tripCollections]);
+  // Flights' "Add a flight" opens the booking import here (13 Dec): email, screenshot or calendar
+  useEffect(() => {
+    if (linkParams.add !== 'flight') return;
+    setImportInitial(null);
+    setImportOpen(true);
+    router.setParams({ add: undefined } as never);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkParams.add]);
 
   // Trips in date order: the next one coming up first, then trips with no dates, then past trips (most recent first);
   // the example trip always last

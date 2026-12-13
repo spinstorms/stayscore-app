@@ -612,3 +612,4 @@ Tent mode asks every 45 min whether to keep the screen on (battery), with a scre
 2026-12-13 late: trip options card fits the screen (rounded top and bottom, options scroll)
 2026-12-13 late: Flights tab (all your flights, Flighty-style) from the trip planner's plane button and Home's flight cards
 2026-12-13 late: trip options as icon tiles (press and hold for what each does), Flights tile
+2026-12-13 late: Flights redesign: light/dark like the app, two columns, flight log card, Flighty-style list and card
