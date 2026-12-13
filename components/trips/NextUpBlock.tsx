@@ -119,7 +119,8 @@ export function NextUpBlock({
 
   if (f && planned) {
     const lt = applyLiveTimes(planned, live);
-    const inAir = pick.kind === 'air';
+    // still on the ground after a delay: keep counting down to the new departure, not flying (Oliver 13 Dec, BA803 28 min late)
+    const inAir = pick.kind === 'air' && !(lt.delayMin && !lt.tookOff && lt.depart && lt.depart.getTime() > now);
     const route = `${f.fromCode || f.leg.fromCode || ''} → ${f.toCode || f.leg.toCode || ''}`;
     const terminal = live?.depart.terminal || f.leg.terminal;
     const gate = live?.depart.gate || f.leg.gate;

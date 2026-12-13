@@ -600,3 +600,4 @@ Home: the trip you're on now comes first; tent board: the trip you're on (its ho
 Gate check from 90 min before departure, and again in the last 45 min if not out yet
 Trip card: a flight with no flight number asks for one instead of showing Gate TBC
 Flight Wallet pass: sends a photo of where you land (with its credit) for the pass's picture strip
+Lock Screen: never 'Landed' before take-off; replaces an out-of-date flight card; delayed flights keep counting down

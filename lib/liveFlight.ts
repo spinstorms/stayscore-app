@@ -48,7 +48,10 @@ export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promis
         const lt = legTimes(leg, home);
         const dep = lt.depart?.getTime();
         if (!dep) continue;
-        const arr = lt.arrive && !lt.estimated ? lt.arrive.getTime() : undefined;
+        // a landing time before take-off is a bad saved time (a booking email gave BA803 "10:40"): ignore it, or the
+        // Lock Screen says "Landed" before the flight leaves (Oliver 13 Dec at Keflavik)
+        const arrRaw = lt.arrive && !lt.estimated ? lt.arrive.getTime() : undefined;
+        const arr = arrRaw != null && arrRaw > dep ? arrRaw : undefined;
         if ((arr ?? dep + 3 * 3600000) < now) continue;
         if (!best || dep < best.dep) best = { leg, tripId, dep, arr, hotelId };
       }
@@ -59,7 +62,25 @@ export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promis
       // the Trips screen with that trip picked. Now any app open within 12 hours of a real flight starts it, once per
       // flight (only marked done once it really started), and never on top of one already showing.
       if (best.dep - now > 12 * 3600000) return false;
-      if (liveActivityRunningNow() === true) return false;
+      if (liveActivityRunningNow() === true) {
+        // replace a card that's out of date for this flight: started before its flight number was added, or stuck on
+        // "Landed" before take-off (Oliver 13 Dec: Lock Screen said "Landed 10:40" while BA803 was still at the gate)
+        const cur = JSON.parse((await AsyncStorage.getItem('stayodds_live_payload_v1').catch(() => null)) || 'null') as
+          | { mode?: string; flightNumber?: string; fromCode?: string; flightDate?: string; departAtMs?: number; arriveAtMs?: number; phase?: string | null }
+          | null;
+        const sameLeg = cur?.mode === 'flight' && cur.fromCode === best.leg.fromCode && cur.flightDate === best.leg.date;
+        const stale =
+          sameLeg &&
+          ((cur!.flightNumber || '') !== (best.leg.carrier || '') ||
+            (cur!.arriveAtMs != null && cur!.departAtMs != null && cur!.arriveAtMs <= cur!.departAtMs) ||
+            (cur!.phase === 'landed' && best.dep + 3600000 > now));
+        if (!stale) return false;
+        const { endTripLiveActivity } = require('./widgetSync') as typeof import('./widgetSync');
+        await endTripLiveActivity().catch(() => false);
+        const ok = await startNextFlightLive();
+        if (ok) await AsyncStorage.setItem(`liveFlightAuto:${best.leg.carrier || ''}:${best.leg.date || ''}:${best.leg.fromCode || ''}`, '1').catch(() => undefined);
+        return ok;
+      }
       const key = `liveFlightAuto:${best.leg.carrier || ''}:${best.leg.date || ''}:${best.leg.fromCode || ''}`;
       if (await AsyncStorage.getItem(key).catch(() => null)) return false;
       const ok = await startNextFlightLive();

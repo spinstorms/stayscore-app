@@ -1340,9 +1340,11 @@ export async function refreshLiveActivity(): Promise<void> {
     }
     const now = Date.now();
     const dep = p.departAtMs ?? now;
-    const arrive = p.arriveAtMs ?? p.targetTimestampMs;
+    // a landing time at or before take-off is a bad saved time: never call the flight landed before it leaves
+    const arrRaw = p.arriveAtMs ?? p.targetTimestampMs;
+    const arrive = arrRaw > dep ? arrRaw : dep + 3 * 3600000;
     let phase: string | null = null;
-    if (now >= arrive) phase = 'landed';
+    if (now >= arrive && now > dep) phase = 'landed';
     else if (now < dep && dep - now < 45 * 60000) phase = 'boarding';
     else if (now >= dep) phase = 'air';
     if (!phase || phase === p.phase) return;
