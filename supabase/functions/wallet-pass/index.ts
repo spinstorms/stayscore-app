@@ -193,7 +193,7 @@ Deno.serve(async (req) => {
     try {
       const out = body.kind === 'status'
         ? await kit.buildStatusCard(item, { signer: s, logoBytes: logo && isPngOrJpeg(logo) ? logo : null, ...ids })
-        : await kit.buildFlight(item, { signer: s, logoBytes: logo && isPngOrJpeg(logo) ? logo : null, ...ids });
+        : await kit.buildFlight(item, { signer: s, logoBytes: logo && isPngOrJpeg(logo) ? logo : null, photoBytes: item.photoUrls?.length ? await fetchPhoto(item.photoUrls) : null, ...ids });
       return reply(out);
     } catch (e) {
       console.error('wallet-pass build failed:', String(e?.message || e).slice(0, 300));

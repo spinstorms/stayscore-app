@@ -599,3 +599,4 @@ Flight board: no 'Get an eSIM' prompt or welcome card on a flight home (lands wh
 Home: the trip you're on now comes first; tent board: the trip you're on (its hotel, its flight), never the demo flight while you have your own trip
 Gate check from 90 min before departure, and again in the last 45 min if not out yet
 Trip card: a flight with no flight number asks for one instead of showing Gate TBC
+Flight Wallet pass: sends a photo of where you land (with its credit) for the pass's picture strip

@@ -455,6 +455,9 @@ export function normaliseFlight(body) {
       tier: clean(body.tier, 40),
       number: clean(body.number, 30),
       logoPng: typeof body.logoPng === 'string' && body.logoPng.length < 400_000 ? body.logoPng.replace(/^data:image\/png;base64,/, '').replace(/\s+/g, '') : '',
+      // a photo of where you're flying to, for the strip (Oliver 13 Dec: "add some images ... picture of the location")
+      photoUrls: (Array.isArray(body.photoUrls) ? body.photoUrls.slice(0, 3).map((u) => clean(u, 600)) : []).filter((u, i, a) => u && /^https:\/\/[^\s]+$/i.test(u) && a.indexOf(u) === i),
+      photoCredit: clean(body.photoCredit, 160),
     },
   };
 }
@@ -463,28 +466,55 @@ export function flightPassJson(f, opts) {
   const { ink: _i, wash: _w, ...theme } = THEMES.peach;
   const dep = f.departTime ? hotelTime(f.date, f.departTime, f.fromZone) : hotelTime(f.date, '00:00', f.fromZone);
   const arr = f.arriveTime ? hotelTime(f.arriveDate, f.arriveTime, f.toZone) : null;
-  const when = (key, label, value, timeKnown, align) => ({
-    key, label, value, dateStyle: 'PKDateStyleMedium', timeStyle: timeKnown ? 'PKDateStyleShort' : 'PKDateStyleNone', ignoresTimeZone: true, ...(align ? { textAlignment: align } : {}),
-  });
-  const secondary = [when('departs', `DEPARTS ${f.from}`, dep, Boolean(f.departTime))];
-  if (arr) secondary.push(when('arrives', `ARRIVES ${f.to}`, arr, true, 'PKTextAlignmentRight'));
-  const auxiliary = [];
-  if (f.terminal) auxiliary.push({ key: 'terminal', label: 'TERMINAL', value: f.terminal });
-  if (f.gate) auxiliary.push({ key: 'gate', label: 'GATE', value: f.gate });
-  if (f.seat) auxiliary.push({ key: 'seat', label: 'SEAT', value: f.seat });
-  if (f.tier) auxiliary.push({ key: 'status', label: (f.programme || 'STATUS').toUpperCase().slice(0, 18), value: f.tier });
-  if (auxiliary.length > 1) auxiliary[auxiliary.length - 1].textAlignment = 'PKTextAlignmentRight';
+  // times alone in the row: two full dates side by side ran into each other ("13 Dec 2026 at 17:5013 Dec 2026 at
+  // 20:50", Oliver's iPhone 13 Dec); the day goes above the route instead
+  const clock = (key, label, value, align) => ({ key, label, value, dateStyle: 'PKDateStyleNone', timeStyle: 'PKDateStyleShort', ignoresTimeZone: true, ...(align ? { textAlignment: align } : {}) });
+  let duration = f.duration;
+  if (!duration && arr && f.departTime) {
+    const mins = Math.round((Date.parse(arr) - Date.parse(dep)) / 60000);
+    if (mins > 20 && mins < 24 * 60) duration = `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, '0')}m`;
+  }
+  const nextDay = arr && f.arriveDate !== f.date;
+  const row = [];
+  if (f.departTime) row.push(clock('departs', `DEPARTS ${f.from}`, dep));
+  else row.push({ key: 'departs', label: 'DATE', value: dep, dateStyle: 'PKDateStyleMedium', timeStyle: 'PKDateStyleNone', ignoresTimeZone: true });
+  if (duration) row.push({ key: 'duration', label: 'FLIGHT TIME', value: duration, textAlignment: 'PKTextAlignmentCenter' });
+  if (arr) row.push(clock('arrives', nextDay ? `LANDS ${f.to} +1` : `LANDS ${f.to}`, arr));
+  // the first of gate, seat, terminal fills the row's last place; the rest go on a row of their own (no photo) or
+  // the back
+  const extras = [];
+  if (f.gate) extras.push({ key: 'gate', label: 'GATE', value: f.gate });
+  if (f.seat) extras.push({ key: 'seat', label: 'SEAT', value: f.seat });
+  if (f.terminal) extras.push({ key: 'terminal', label: 'TERMINAL', value: f.terminal });
+  if (f.tier) extras.push({ key: 'status', label: (f.programme || 'STATUS').toUpperCase().slice(0, 18), value: f.tier });
+  let secondary;
+  let auxiliary;
+  if (opts.hasStrip) {
+    // one row of up to four under the photo
+    secondary = [...row, ...extras].slice(0, 4);
+    auxiliary = [];
+  } else {
+    secondary = row;
+    auxiliary = extras.slice(0, 4);
+  }
+  for (const r of [secondary, auxiliary]) if (r.length > 1) r[r.length - 1].textAlignment = 'PKTextAlignmentRight';
+  const onFront = new Set([...secondary, ...auxiliary].map((x) => x.key));
+  const [yy, mm, dd] = f.date.split('-').map(Number);
+  const dayLabel = new Date(Date.UTC(yy, mm - 1, dd)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '').toUpperCase();
   const back = [
     { key: 'notBoarding', label: 'NOT A BOARDING PASS', value: `Your flight details from StayOdds. To board, use the boarding pass from ${f.airlineName || 'your airline'}.` },
     { key: 'route', label: 'ROUTE', value: [`${f.fromName || f.from} (${f.from})`, `${f.toName || f.to} (${f.to})`].join('\nto ') },
   ];
   if (f.bookingRef) back.push({ key: 'ref', label: 'BOOKING REFERENCE', value: f.bookingRef });
+  for (const x of extras) if (!onFront.has(x.key)) back.push({ ...x, key: `${x.key}Back` });
   if (f.aircraft) back.push({ key: 'aircraft', label: 'AIRCRAFT', value: f.aircraft });
-  if (f.duration) back.push({ key: 'duration', label: 'FLIGHT TIME', value: f.duration });
+  if (duration) back.push({ key: 'durationBack', label: 'FLIGHT TIME', value: duration });
+  back.push({ key: 'arrival', label: 'WHERE YOU LAND', value: `https://maps.apple.com/?q=${encodeURIComponent(f.toName || f.to)}`, attributedValue: `<a href="https://maps.apple.com/?q=${encodeURIComponent(f.toName || f.to)}">${f.toName || f.to} in Maps</a>` });
   if (f.programme && (f.tier || f.number)) {
     back.push({ key: 'loyalty', label: f.programme.toUpperCase(), value: [f.tier, f.number ? `Member number ${f.number}` : '', 'Added by you in StayOdds, for your own reference.'].filter(Boolean).join('\n') });
   }
   back.push({ key: 'times', label: 'TIMES', value: 'Local time at each airport. Check your airline for changes on the day.' });
+  if (opts.hasStrip && f.photoCredit) back.push({ key: 'photo', label: 'PHOTO', value: f.photoCredit });
   const pass = {
     formatVersion: 1,
     passTypeIdentifier: opts.passTypeIdentifier,
@@ -498,7 +528,8 @@ export function flightPassJson(f, opts) {
     expirationDate: hotelTime(f.arriveDate, '23:59', f.toZone),
     eventTicket: {
       headerFields: [{ key: 'flight', label: 'FLIGHT', value: f.flightNumber, textAlignment: 'PKTextAlignmentRight' }],
-      primaryFields: [{ key: 'route', label: [f.fromName, f.toName].filter(Boolean).length === 2 ? `${f.fromName} to ${f.toName}`.toUpperCase().slice(0, 40) : 'FLIGHT', value: `${f.from} → ${f.to}` }],
+      // with the photo: the day over the route ("SUN 13 DEC"), the airports' names are on the back
+      primaryFields: [{ key: 'route', label: opts.hasStrip ? dayLabel : [f.fromName, f.toName].filter(Boolean).length === 2 ? `${dayLabel} · ${f.fromName} to ${f.toName}`.toUpperCase().slice(0, 48) : dayLabel, value: `${f.from} → ${f.to}` }],
       secondaryFields: secondary,
       auxiliaryFields: auxiliary.slice(0, 4),
       backFields: back,
@@ -698,18 +729,21 @@ export function createPassKit(deps) {
   }
 
   /** A flight's details (eventTicket on peach, never a boarding pass): see flightPassJson. */
-  async function buildFlight(flight, { signer, logoBytes, passTypeIdentifier, teamIdentifier, appStoreId }) {
+  async function buildFlight(flight, { signer, logoBytes, photoBytes, passTypeIdentifier, teamIdentifier, appStoreId }) {
     const look = THEMES.peach;
     const { files, hasLogo } = baseFiles(logoBytes, look.ink, 'markLight');
+    const strip = stripFiles(photoBytes, look.wash);
+    if (strip) Object.assign(files, strip);
     const serialNumber = `flight-${(await sha1Hex(new TextEncoder().encode([flight.flightNumber, flight.date, flight.from, flight.to].join('|')))).slice(0, 24)}`;
     const pass = flightPassJson(flight, {
+      hasStrip: Boolean(strip),
       logoText: hasLogo ? null : flight.airlineName || flight.flightNumber,
       serialNumber,
       passTypeIdentifier: passTypeIdentifier || DEFAULTS.passTypeIdentifier,
       teamIdentifier: teamIdentifier || DEFAULTS.teamIdentifier,
       appStoreId: appStoreId === undefined ? DEFAULTS.appStoreId : appStoreId,
     });
-    return { pkpass: await pack(files, pass, signer), pass, serialNumber, hasLogo };
+    return { pkpass: await pack(files, pass, signer), files, pass, serialNumber, hasLogo, hasStrip: Boolean(strip) };
   }
 
   return { build, buildStatusCard, buildFlight, imaging: img };

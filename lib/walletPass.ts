@@ -363,5 +363,21 @@ export async function addFlightToWallet(leg: TransportLeg): Promise<WalletResult
     bookingRef: leg.bookingRef,
     ...(prog && status?.tier ? { programme: prog.programme, tier: status.tier, number: status.number } : {}),
     logoPng: await airlineLogoPng(code),
+    ...destinationPhoto(to?.lat, to?.lng),
   });
+}
+
+/** a photo of where the flight lands for the pass's strip (the same Commons pictures as the app's region photos), with
+ *  its credit for the back of the pass (Oliver 13 Dec: "add some images ... picture of the location") */
+function destinationPhoto(lat?: number | null, lng?: number | null): { photoUrls?: string[]; photoCredit?: string } {
+  try {
+    const { regionalKeyNear } = require('./regionalPhotos') as typeof import('./regionalPhotos');
+    const credits = require('./regionalPhotoCredits.json') as Record<string, { thumb?: string; author?: string; licence?: string; page?: string }>;
+    const key = regionalKeyNear(lat, lng);
+    const c = key ? credits[key] : undefined;
+    if (!c?.thumb) return {};
+    return { photoUrls: [c.thumb], photoCredit: [c.author, c.licence, 'Wikimedia Commons'].filter(Boolean).join(', ') };
+  } catch {
+    return {};
+  }
 }
