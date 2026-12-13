@@ -92,6 +92,25 @@ export function useTripList(hotels: Hotel[], trips: TripCollection[]): TripColle
  * "Share" on the Home flight cards: opens the same flight share card as the trip planner (Trip / Flight / Hotel
  * designs). Oliver 11 Dec: the Home card had no share button.
  */
+/** Flights (Oliver 13 Dec): next to Share on the Home flight cards, opens every flight in your trips */
+function FlightsChip() {
+  return (
+    <Pressable
+      onPress={() => {
+        lightImpact();
+        (require('expo-router') as typeof import('expo-router')).router.push('/flights' as never);
+      }}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={t('All flights')}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' }}
+    >
+      <Ionicons name="airplane" size={14} color="#FFFFFF" />
+      <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '900' }}>{t('Flights')}</Text>
+    </Pressable>
+  );
+}
+
 function ShareFlightChip({ leg, stayHotel, demo = false }: { leg: TransportLeg; stayHotel?: Hotel | null; demo?: boolean }) {
   const homeZone = useHomeTimeZone();
   const [open, setOpen] = useState(false);
@@ -187,6 +206,7 @@ export function NextFlightCard({ hotels, trips, onOpen, fill = false }: { hotels
                 {trip.name}
               </Text>
               {tripScore != null ? <Text style={{ color: '#FF8B5E', fontSize: 20, fontWeight: '900', marginRight: 10 }}>{tripScore}%</Text> : null}
+              <View style={{ marginRight: 8 }}><FlightsChip /></View>
               <ShareFlightChip leg={next.leg} stayHotel={cover ?? null} demo={next.demo} />
             </View>
           ) : null}
@@ -975,6 +995,7 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
           {tripScore != null ? <Text style={{ color: '#FF8B5E', fontSize: 14, fontWeight: '900' }}>{tripScore}%</Text> : null}
           {tripScore != null ? <Text style={{ color: '#C9BFB3', fontSize: 11, fontWeight: '900', letterSpacing: 0.6 }}> STAYODDS</Text> : null}
         </Text>
+        <FlightsChip />
         <ShareFlightChip leg={leg} stayHotel={photo ?? null} demo={demo} />
       </View>
     </Pressable>

@@ -2432,7 +2432,20 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             }}
           >
             <View style={{ paddingLeft: sideMode ? 0 : padL, paddingRight: padR }}>
-              <View style={[styles.mapSearchBar, styles.floatingPillShadow]} onLayout={(e) => setMapSearchW(e.nativeEvent.layout.width)}>
+              {/* Flights (Oliver 13 Dec): a plane on the top row opens every flight in your trips, Flighty-style */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('Flights')}
+                onPress={() => {
+                  lightImpact();
+                  router.push('/flights' as never);
+                }}
+                style={({ pressed }) => [styles.mapSearchBar, styles.floatingPillShadow, { width: 46, paddingHorizontal: 0, justifyContent: 'center', flexGrow: 0, flexShrink: 0 }, pressed && { opacity: 0.75 }]}
+              >
+                <Ionicons name="airplane" size={19} color="#FF8B5E" />
+              </Pressable>
+              <View style={[styles.mapSearchBar, styles.floatingPillShadow, { flex: 1 }]} onLayout={(e) => setMapSearchW(e.nativeEvent.layout.width)}>
                 <Ionicons name="search" size={16} color="#E8501A" />
                 <TextInput
                   value={mapSearch}
@@ -2464,6 +2477,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                     <Ionicons name="close-circle" size={18} color="rgba(255,255,255,0.75)" />
                   </Pressable>
                 ) : null}
+              </View>
               </View>
 
               {mapSearchResults.length > 0 ? (
