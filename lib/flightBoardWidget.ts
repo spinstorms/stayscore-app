@@ -104,7 +104,7 @@ export async function buildFlightBoard(hotel: (id?: string) => HotelBrief, photo
       terminal: '2',
       gate: demo.gate,
       seat: '11A',
-      arriveTerminal: demo.stage === 'landed' ? '1' : undefined,
+      arriveTerminal: demo.stage === 'landed' ? 'T1' : undefined,
       baggage: demo.baggage,
       delayMinutes: late,
       hotelName: h?.name ?? 'Capella Bangkok',
@@ -173,7 +173,8 @@ export async function buildFlightBoard(hotel: (id?: string) => HotelBrief, photo
     terminal: live?.depart.terminal || leg.terminal || undefined,
     gate: live?.depart.gate || (leg as TransportLeg & { gate?: string }).gate || undefined,
     seat: leg.seat || undefined,
-    arriveTerminal: live?.arrive.terminal || undefined,
+    // "ARRIVES 5" read oddly: a bare number is a terminal, so say T5 (Oliver 13 Dec)
+    arriveTerminal: live?.arrive.terminal ? (/^\d+[A-Z]?$/i.test(live.arrive.terminal.trim()) ? `T${live.arrive.terminal.trim()}` : live.arrive.terminal) : undefined,
     baggage: live?.arrive.baggage || undefined,
     delayMinutes: lt.delayMin || 0,
     cancelled: lt.cancelled || undefined,

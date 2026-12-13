@@ -159,6 +159,7 @@ ITEMS = [
     ('N87', 'Share cards can be saved to Photos on iPhone: Photos permission line + Apple share sheet with Save Image (was Save to Files only)', [('app.json', r'"NSPhotoLibraryAddUsageDescription"'), (BRIDGE, r'Function\("canSaveImageToPhotos"\)'), ('lib/shareImage.ts', r'canSaveImageToPhotos'), ('components/ShareCardModal.tsx', r'shareImageFile'), ('components/TripShareCardModal.tsx', r'shareImageFile')]),
     ('N88', 'Island flag ring fills like a clock from take-off to landing (was always a full circle since N85)', [(LA, r'struct FlagRingStroke'), (LA, r'overlay \{ FlagRingStroke')]),
     ('N89', 'Island ring: airline logo on white when the destination has no flag (was a plane icon); flags for every country ship by OTA', [(LA, r'N89 \(Oliver 10 Dec\): no flag'), ('lib/regionFlags.ts', r'export function flagForCountry')]),
+    ('N138', 'In-air Live Activity: no stranded plane on the moving bar (a Live Activity can\'t move a picture between pushes, so with no Wi-Fi the plane sat near the start while the bar filled, Oliver 13 Dec); landed widget row shows TERMINAL 5 when the app sends T5', [(LA, r'the bar\'s\s+// own end is the plane\'s place|own end is the plane\'s place'), ('targets/widgets/StayOddsWidgets.swift', r'the app now sends "T5"')]),
     ('N13', 'Store screenshots v3 + header ready to upload', [('promo-artwork/final-v3/app-store-header-3840x1646.png', None), ('promo-artwork/final-v3/iphone-6.9/1.png', None)]),
 ]
 

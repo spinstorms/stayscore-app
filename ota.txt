@@ -605,3 +605,4 @@ Widgets: a delayed flight's in-air timer starts at the new departure time
 Wallet flight pass: live gate and new time, plus booking and aircraft on the front
 Tent mode: the flight map opens at where you are now, not part-way along
 Tent mode: saved map that works without internet, screen stays on, plane stands out from the line, line keeps moving
+Trip recap waits for the flight home to land; widgets use the saved delay after a restart; Lock Screen take-off time matches the widgets; arrival terminal shows T5

@@ -1174,9 +1174,14 @@ private struct JRoute: View {
           } else {
             Capsule().fill(m.statusColor).frame(width: g.size.width * p, height: 3)
           }
-          Image(systemName: "airplane").font(.system(size: 14, weight: .black)).foregroundStyle(m.statusColor)
-            .shadow(color: m.statusColor.opacity(0.6), radius: 4)
-            .offset(x: min(g.size.width - 16, max(0, g.size.width * p - 8)))
+          // N-next: a Live Activity can't move a picture between updates, so with no Wi-Fi in the air the plane sat near
+          // KEF while Apple's bar had filled to 75% (Oliver 13 Dec, BA803). On the moving bar the plane goes; the bar's
+          // own end is the plane's place. It stays on the still bar (before take-off, after landing).
+          if m.beforeDeparture || m.depart == nil || m.arrive == nil || !(m.arrive! > m.depart!) || m.arrive! <= Date() {
+            Image(systemName: "airplane").font(.system(size: 14, weight: .black)).foregroundStyle(m.statusColor)
+              .shadow(color: m.statusColor.opacity(0.6), radius: 4)
+              .offset(x: min(g.size.width - 16, max(0, g.size.width * p - 8)))
+          }
         }
         .frame(height: 16).frame(maxHeight: .infinity, alignment: .center)
       }

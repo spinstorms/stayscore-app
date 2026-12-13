@@ -118,6 +118,11 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
 }
 
 /** The last live answer already saved for this flight (no network), or null. For widget snapshots built in sync code. */
+/** Read the saved answers from the phone before something synchronous needs cachedLiveFlight (the widgets) */
+export async function warmLiveFlightCache(): Promise<void> {
+  await load().catch(() => undefined);
+}
+
 export function cachedLiveFlight(carrier?: string, date?: string): LiveFlight | null {
   const flight = normaliseFlightNumber(carrier);
   if (!mem || !flight || !date) return null;

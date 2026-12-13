@@ -1,16 +1,17 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 13 Dec 2026, 11:29 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 13 Dec 2026, 20:54 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**134 of 135 ready** · items marked ✗ still need code
+**135 of 136 ready** · items marked ✗ still need code
 
-## For the next build (2)
+## For the next build (3)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✗ code still to write · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
+- **N138** ✓ code written · iPhone: In-air Live Activity: no stranded plane on the moving bar (a Live Activity can't move a picture between pushes, so with no Wi-Fi the plane sat near the start while the bar filled, Oliver 13 Dec); landed widget row shows TERMINAL 5 when the app sends T5
 
 ## Every item, with what is already built
 
@@ -151,6 +152,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N135 | Home screen widgets fixed and checked (1.3.9, Oliver 12 Dec): small flight board keeps the plane inside the arc, clear of "Flight tomorrow"; small trip shows "1 STOP" in full with a compact "1/2" flipper (or no arrows), plus the stop's logo and score on the trip; medium trip adds the next flight under one or two stops; trip widgets with no trip show the top shortlisted hotel on its own photo; medium flight board puts the hotel in the facts row (status pill no longer "..."), centres the live timer, no duplicate times/gate/LANDS, "Terminal 5" as 5, after landing the line gives belt and terminal; large trip and watchlist rows never cut or run out of their band; Drive widget heads with the hotel's brand logo; Near Me without location shows the user's shortlist (labelled as such, with "Turn on location for hotels near you"), never sample "Top hotel near you" rows | iPhone | ✓ | ✓ in iPhone 1.3.9 |
 | N136 | Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik) | iPhone | ✓ | **new** |
 | N137 | Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent | iPhone | ✗ | **new** |
+| N138 | In-air Live Activity: no stranded plane on the moving bar (a Live Activity can't move a picture between pushes, so with no Wi-Fi the plane sat near the start while the bar filled, Oliver 13 Dec); landed widget row shows TERMINAL 5 when the app sends T5 | iPhone | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

@@ -24,6 +24,8 @@ import { useSheetTop } from '../lib/useSheetTop';
 import { BrandPlate } from './BrandPlate';
 import { Image as Photo } from './SafeImage';
 import { SmoothShade } from './SmoothShade';
+import { homeFlightLanded } from '../lib/tripEnded';
+import { useHomeTimeZone } from '../lib/homeTime';
 
 /**
  * Trip recap (Oliver 11 Dec): when the last stay of a trip has ended, a recap to share when you get home. The trip
@@ -703,7 +705,23 @@ export function TripRecapButton({ trip, meta, schedule, part = 'auto' }: { trip:
   const data = useMemo(() => buildRecap(schedule, meta), [schedule, meta]);
   const [open, setOpen] = useState(false);
   const today = todayIso();
-  const ended = Boolean(data && data.end <= today);
+  const homeZone = useHomeTimeZone();
+  // the last check-out day isn't the end while the flight home is still in the air (Oliver 13 Dec): wait for the
+  // landing, the flight data or the phone at the arrival airport (lib/tripEnded.ts); checked again every minute
+  const [homeDone, setHomeDone] = useState<boolean | null>(null);
+  const dayOver = Boolean(data && data.end <= today);
+  useEffect(() => {
+    if (!dayOver) return;
+    let on = true;
+    const check = () => void homeFlightLanded(meta, homeZone).then((x) => on && setHomeDone(x)).catch(() => on && setHomeDone(true));
+    check();
+    const id = setInterval(check, 60000);
+    return () => {
+      on = false;
+      clearInterval(id);
+    };
+  }, [dayOver, meta, homeZone]);
+  const ended = dayOver && homeDone === true;
   const realDates = Boolean(meta.startDate || meta.arrivalLeg?.date);
 
   useEffect(() => {

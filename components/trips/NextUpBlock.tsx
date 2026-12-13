@@ -67,6 +67,12 @@ export function pickNextUp(flights: NextUpFlight[], schedule: ScheduledStop[], h
     return { kind: 'today', stop, day, days };
   }
   if (next) return { kind: 'flight', f: next.f };
+  // the flight home still on its way (no live position, e.g. offline in the air): keep showing it, not the recap,
+  // until 10 minutes before it lands (Oliver 13 Dec)
+  const homeward = flights
+    .map((f) => ({ f, lt: legTimes(f.leg, homeZone) }))
+    .find(({ lt }) => lt.depart && lt.arrive && lt.arrive.getTime() > lt.depart.getTime() && now < lt.arrive.getTime() - 10 * 60000 && now >= lt.depart.getTime());
+  if (homeward) return { kind: 'flight', f: homeward.f };
   if (end && today >= end) return { kind: 'after' };
   const first = schedule.find((s) => s.checkIn >= today);
   return first ? { kind: 'checkin', stop: first } : null;

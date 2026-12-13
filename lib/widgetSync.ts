@@ -245,6 +245,12 @@ function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string, homeZone?
 
 /** Every transport leg the user entered or imported for their next trip, in trip order. Nothing is invented. */
 async function readTripLegs(tripId: string | undefined, hotelIds: string[], byId: Map<string, Hotel>): Promise<WidgetFlightSnapshot[]> {
+  // the saved live times (delay, new landing) must be read before the legs are built: after a restart in the air the
+  // cache was still empty, so the big trip widget used the timetable and said LANDED at 20:50 with BA803 still
+  // flying to a 20:55 landing (Oliver 13 Dec)
+  try {
+    await (require('./flightStatus') as typeof import('./flightStatus')).warmLiveFlightCache();
+  } catch {}
   if (!tripId) return [];
   const home = await getHomeTimeZone().catch(() => undefined);
   try {
@@ -1298,7 +1304,11 @@ async function liveFlightChanges(p: LivePayload): Promise<{ changes: Partial<Liv
   const schedArr = p.schedArriveAtMs ?? p.arriveAtMs;
   const l = await fetchLiveFlight(p.flightNumber, p.flightDate, new Date(schedDep), schedArr ? new Date(schedArr) : undefined);
   if (!l) return null;
-  const delay = Math.max(0, Math.round(l.depart.delay ?? 0));
+  // the real take-off time when there is one, as on the trip card and the widgets (the Lock Screen said "left 18:18"
+  // while the widget said 18:27, Oliver 13 Dec)
+  const iso = (x: string | null | undefined) => (x && x.length >= 16 ? Date.UTC(+x.slice(0, 4), +x.slice(5, 7) - 1, +x.slice(8, 10), +x.slice(11, 13), +x.slice(14, 16)) / 60000 : null);
+  const actM = iso(l.depart.actual), schM = iso(l.depart.scheduled);
+  const delay = actM != null && schM != null ? Math.max(0, Math.round(actM - schM)) : Math.max(0, Math.round(l.depart.delay ?? 0));
   // the landing only moves when the flight data moves it: the Lock Screen counted to 10:58 while the island and the
   // card said 10:40 (Oliver 11 Dec, BA800 18 min late leaving)
   const arrDelay = Math.max(0, Math.round(l.arrive.delay ?? 0));
@@ -1306,13 +1316,13 @@ async function liveFlightChanges(p: LivePayload): Promise<{ changes: Partial<Liv
     schedDepartAtMs: schedDep,
     schedArriveAtMs: schedArr,
     delayMinutes: delay >= 5 ? delay : 0,
-    departNew: delay >= 5 ? apiClock(l.depart.estimated) || '' : '',
+    departNew: delay >= 5 ? apiClock(l.depart.actual || l.depart.estimated) || '' : '',
     arriveNew: arrDelay >= 5 && l.arrive.estimated && l.arrive.estimated !== l.arrive.scheduled ? apiClock(l.arrive.estimated) || '' : '',
     departAtMs: schedDep + (delay >= 5 ? delay * 60000 : 0),
     ...(schedArr ? { arriveAtMs: schedArr + (arrDelay >= 5 ? arrDelay * 60000 : 0) } : {}),
     ...(l.depart.gate ? { gate: l.depart.gate } : {}),
     ...(l.arrive.baggage ? { baggage: l.arrive.baggage } : {}),
-    ...(l.arrive.terminal ? { arriveTerminal: l.arrive.terminal } : {}),
+    ...(l.arrive.terminal ? { arriveTerminal: /^\d+[A-Z]?$/i.test(String(l.arrive.terminal).trim()) ? `T${String(l.arrive.terminal).trim()}` : l.arrive.terminal } : {}),
     cancelled: l.flightStatus === 'cancelled',
   };
   const changes: Partial<LivePayload> = {};

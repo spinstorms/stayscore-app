@@ -2287,7 +2287,11 @@ private extension WidgetFlightBoard {
     case .landed:
       out.append(("BELT", baggage.flatMap { $0.isEmpty ? nil : $0 } ?? "TBC"))
       // N135: "Terminal 5" ran to "Termin…" after the TERMINAL label
-      if let t = arriveTerminal, !t.isEmpty { out.append(("TERMINAL", t.replacingOccurrences(of: "Terminal ", with: ""))) }
+      // the app now sends "T5" (13 Dec): after the TERMINAL label show just "5"
+      if let t = arriveTerminal, !t.isEmpty {
+        let bare = t.replacingOccurrences(of: "Terminal ", with: "")
+        out.append(("TERMINAL", bare.hasPrefix("T") && bare.count <= 3 ? String(bare.dropFirst()) : bare))
+      }
     }
     return out
   }
