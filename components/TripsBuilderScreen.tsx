@@ -3397,11 +3397,14 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         onRequestClose={() => setActionsMenuOpen(false)}
       >
         <Pressable accessibilityRole="button" style={styles.modalBackdrop} onPress={() => setActionsMenuOpen(false)}>
+          {/* the list is taller than a phone in landscape or the open Duo: the card keeps its rounded top and bottom inside
+              the safe area and the options scroll (Oliver 13 Dec: "that card has no top and no bottom") */}
           <Pressable accessibilityRole="button"
-            style={[styles.modalCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder, gap: 10 }]}
+            style={[styles.modalCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder, paddingHorizontal: 0, paddingBottom: 0, maxHeight: winH - insets.top - insets.bottom - 40, overflow: 'hidden' }]}
             onPress={() => {}}
           >
-            <Text style={[styles.modalTitle, { color: sc.ink }]}>{t('Export & trip options')}</Text>
+            <Text style={[styles.modalTitle, { color: sc.ink, paddingHorizontal: 20 }]}>{t('Export & trip options')}</Text>
+            <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 20, paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
 
             <Pressable
               onPress={() => {
@@ -3626,6 +3629,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 {t('Delete trip')}
               </Text>
             </Pressable>
+            </ScrollView>
           </Pressable>
         </Pressable>
       </Modal>

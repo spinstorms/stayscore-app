@@ -609,3 +609,4 @@ Trip recap waits for the flight home to land; widgets use the saved delay after 
 Tent mode saved map, recap and widget fixes (map tiles in the code: updates are capped at 1,000 files)
 Tent mode asks every 45 min whether to keep the screen on (battery), with a screen-sleep button
 2026-12-13 evening: flight board rail keeps the keep-screen-on button on the open Duo (zoom pair dropped together); "Keep the screen on?" card now drawn above the board
+2026-12-13 late: trip options card fits the screen (rounded top and bottom, options scroll)
