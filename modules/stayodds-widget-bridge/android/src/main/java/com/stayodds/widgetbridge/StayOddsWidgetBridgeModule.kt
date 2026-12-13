@@ -76,6 +76,11 @@ class StayOddsWidgetBridgeModule : Module() {
 
     // ---- best odds near you ----
 
+    // N139: Pixel Fold tent mode, the flight board on the outer screen while the phone is open
+    AsyncFunction("rearDisplayStatus") { promise: Promise -> RearDisplay.status { promise.resolve(it) } }
+    AsyncFunction("startRearDisplay") { promise: Promise -> RearDisplay.start(appContext.currentActivity) { promise.resolve(it) } }
+    Function("stopRearDisplay") { RearDisplay.stop() }
+
     AsyncFunction("nearbyStatus") { ->
       val context = appContext.reactContext ?: return@AsyncFunction null
       mapOf(

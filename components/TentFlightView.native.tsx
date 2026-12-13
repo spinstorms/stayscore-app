@@ -47,7 +47,7 @@ import { terminalPoint } from '../lib/airportTerminals';
 import { appleCameraForView, cameraForView, mx, my } from './map/types';
 import { useMapSafeArea } from './map/useMapSafeArea';
 import { useClearMapInset } from './map/useClearMapInset';
-import { setHeldMapInset } from '../lib/widgetSync';
+import { setHeldMapInset, rearDisplayAvailable, startRearDisplay, stopRearDisplay } from '../lib/widgetSync';
 import { useKeepScreenOn } from '../lib/screenBrightness';
 import { useOnline } from '../lib/network';
 import { OfflineRouteMap } from './OfflineRouteMap';
@@ -867,7 +867,28 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   // the hinge as a time dial (Oliver 11 Dec): in the air, open the phone wider and the plane runs ahead along the route
   // (fold it back and it goes back towards take-off); the angle when the board opened is "now". About 50° of hinge
   // covers the rest of the flight. "Now" puts it back.
-  const hingeAngle = useFoldablePosture().hinge?.angle ?? null;
+  const foldNow = useFoldablePosture();
+  const hingeAngle = foldNow.hinge?.angle ?? null;
+  // N139 (Oliver 13 Dec, Pixel Fold): a phone that folds inwards lights its inside screen as soon as it opens a little,
+  // so the board ended up inside the tent. On the inside screen, half open, move the board to the outer screen
+  // (Android's rear display mode; the system asks to turn the phone round). Once per board, and a rail button.
+  const [rearOk, setRearOk] = useState(false);
+  const rearTried = useRef(false);
+  const halfOpen = foldNow.posture === 'tabletop' || foldNow.posture === 'book';
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    let on = true;
+    void rearDisplayAvailable().then((x) => {
+      if (!on) return;
+      setRearOk(x);
+      if (x && !rearTried.current && win.width >= 600 && (foldNow.isTabletop || halfOpen)) {
+        rearTried.current = true;
+        void startRearDisplay();
+      }
+    });
+    return () => { on = false; };
+  }, [foldNow.posture, foldNow.isTabletop, halfOpen, win.width]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { if (Platform.OS === 'android') stopRearDisplay(); }, []);
   const baseAngle = useRef<number | null>(null);
   const [, bumpBase] = useState(0);
   // "now" is the hinge angle once the phone has settled into its stand, not the first reading while it was still
@@ -1205,6 +1226,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const flightRail: RailButton[] = [
     { k: 'sat', icon: sat ? 'map' : 'globe', label: sat ? 'Show the standard map' : 'Show the satellite map', onPress: toggleSat },
     { k: 'saved', icon: savedMap ? 'cloud-done-outline' : 'cloud-offline-outline', label: savedMap ? 'Show the live map' : 'Show the saved map (works without internet)', onPress: () => setSavedPick(!savedMap) },
+    ...(rearOk ? [{ k: 'rear', icon: 'phone-portrait-outline', label: 'Show the board on the outer screen', onPress: () => { void startRearDisplay(); } }] : []),
     { k: 'follow', icon: follow ? 'contract' : 'locate', label: follow ? 'Show the whole route' : 'Follow the plane', onPress: () => setFollow((f) => !f) },
     { k: 'in', icon: 'add', size: 24, label: 'Zoom in', optional: true, onPress: () => setZoomBias((z) => Math.min(8, z + 1)) },
     { k: 'out', icon: 'remove', size: 24, label: 'Zoom out', optional: true, onPress: () => setZoomBias((z) => Math.max(-6, z - 1)) },

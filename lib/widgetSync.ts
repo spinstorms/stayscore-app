@@ -349,6 +349,10 @@ type NativeBridge = {
   endLiveActivity?: () => Promise<boolean>;
   indexSpotlight?: (hotelsJson: string) => Promise<number>;
   getMaterialYouPalette?: () => Promise<MaterialYouPalette | null>;
+  /** N139 (Android builds after 1.3.9): the app on a Pixel Fold's outer screen while it's open */
+  rearDisplayStatus?: () => Promise<'available' | 'active' | 'unavailable'>;
+  startRearDisplay?: () => Promise<boolean>;
+  stopRearDisplay?: () => void;
   startLiveFlightNotification?: (payload: Record<string, unknown>) => Promise<boolean>;
   /** replaces all StayOdds check-in reminders with this list (1.2.1+ builds) */
   scheduleReminders?: (json: string) => Promise<number>;
@@ -1415,6 +1419,33 @@ export async function endTripLiveActivity(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/** N139: can the app move to the outer screen now (Pixel Fold open)? false on builds without it and on other phones */
+export async function rearDisplayAvailable(): Promise<boolean> {
+  if (Platform.OS !== 'android') return false;
+  try {
+    const b = getNativeBridge();
+    return b?.rearDisplayStatus ? (await b.rearDisplayStatus()) === 'available' : false;
+  } catch {
+    return false;
+  }
+}
+
+/** N139: show the app on the outer screen (Android asks the person to flip the phone round) */
+export async function startRearDisplay(): Promise<boolean> {
+  try {
+    const b = getNativeBridge();
+    return b?.startRearDisplay ? await b.startRearDisplay() : false;
+  } catch {
+    return false;
+  }
+}
+
+export function stopRearDisplay(): void {
+  try {
+    getNativeBridge()?.stopRearDisplay?.();
+  } catch {}
 }
 
 export async function getMaterialYouPalette(): Promise<MaterialYouPalette | null> {
