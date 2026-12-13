@@ -66,7 +66,7 @@ export function OfflineRouteMap({
   const { scale, ox, oy, wrap } = frame;
   const tile = OFFLINE_TILE_PX * scale;
   // only the tiles on screen (and the world repeated to the east for routes over the date line)
-  const tiles: { key: string; src: number; left: number; top: number }[] = [];
+  const tiles: { key: string; src: { uri: string }; left: number; top: number }[] = [];
   const firstCol = Math.floor(-ox / tile);
   const lastCol = Math.floor((width - ox) / tile);
   const firstRow = Math.max(0, Math.floor(-oy / tile));

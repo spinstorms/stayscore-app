@@ -1,4 +1,4 @@
-# Builds assets/images/offline-map/t{x}_{y}.png, the saved map the tent-mode flight board shows with no internet.
+# Builds the tiles (then base64 into lib/offlineMapTiles.ts), the saved map the tent-mode flight board shows with no internet.
 # Input: Natural Earth ne_50m_land.geojson (public domain). Usage: python3 scripts/offline-map-tiles.py <land.geojson> <out dir>
 import json, math, sys
 from PIL import Image, ImageDraw, ImageFilter
@@ -34,6 +34,6 @@ for ty in range(N):
     img=Image.new('RGB',(T,T),SEA)
     img.paste(Image.new('RGB',(T,T),LAND),(0,0),m)
     img.paste(Image.new('RGB',(T,T),EDGE),(0,0),e)
-    img=img.quantize(colors=32)
+    img=img.quantize(colors=16)
     img.save(f'{out}/t{tx}_{ty}.png')
 print('done')
