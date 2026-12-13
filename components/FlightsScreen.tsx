@@ -33,6 +33,8 @@ const META_KEY = 'stayodds_trip_plan_meta_v2';
 const COLLECTIONS_KEYS = ['stayodds_trip_collections_v1', 'stayodds_trip_collections'];
 /** follows the app: cream and white in light mode like every other screen, warm dark at night (Oliver 13 Dec:
  * "Why is the flight card in dark mode when the rest of the app is in light mode?") */
+const IOS = process.env.EXPO_OS === 'ios';
+
 type Pal = { BG: string; CARD: string; LINE: string; INK: string; SUB: string; SAND: string; TILE: string; CORAL: string; DOT: string; dark: boolean };
 const LIGHT: Pal = { BG: '#FAF6F0', CARD: '#FFFFFF', LINE: '#ECE0D3', INK: '#1B1A17', SUB: '#6B6157', SAND: '#C2410C', TILE: '#F6EFE6', CORAL: '#E8501A', DOT: 'rgba(27,26,23,0.22)', dark: false };
 const DARK: Pal = { BG: '#14110F', CARD: '#1F1A17', LINE: 'rgba(255,255,255,0.08)', INK: '#FFFFFF', SUB: '#A9A097', SAND: '#E9D9C4', TILE: 'rgba(255,255,255,0.06)', CORAL: '#FF8B5E', DOT: 'rgba(255,255,255,0.28)', dark: true };
@@ -339,33 +341,6 @@ function useFlightActions(f: FlightItem, now: number) {
   return { openBoard, lockScreen, wallet, canWallet };
 }
 
-/** iPhone Duo: the status bar runs down the right edge and leaves a tall empty strip under it. Put the flight's
- * controls there, like an iOS side rail (Oliver 13 Dec: "We should use that space ... add iOS rail controls"),
- * so the card no longer repeats them. Up and down step through your flights. */
-function FlightRail({ f, now, width, top, onPrev, onNext }: { f: FlightItem; now: number; width: number; top: number; onPrev: (() => void) | null; onNext: (() => void) | null }) {
-  const { s, p } = useFS();
-  const { openBoard, lockScreen, wallet, canWallet } = useFlightActions(f, now);
-  const Btn = ({ icon, label, color, onPress, off }: { icon: keyof typeof Ionicons.glyphMap; label: string; color: string; onPress: (() => void) | null; off?: boolean }) => (
-    <Pressable onPress={onPress ?? undefined} disabled={!onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [s.railBtn, pressed && { opacity: 0.7 }, off && { opacity: 0.3 }]}>
-      <View style={[s.railDot, { backgroundColor: color }]}>
-        <Ionicons name={icon} size={24} color={color === p.CARD ? p.INK : '#FFFFFF'} />
-      </View>
-      <Text style={s.railText} numberOfLines={1} adjustsFontSizeToFit>
-        {label}
-      </Text>
-    </Pressable>
-  );
-  return (
-    <View style={[s.rail, { width, top }]}>
-      <Btn icon="chevron-up" label="Earlier" color={p.CARD} onPress={onPrev} off={!onPrev} />
-      <Btn icon="tv-outline" label="Flight board" color="#E8501A" onPress={openBoard} />
-      <Btn icon="phone-portrait-outline" label="Lock Screen" color="#3B6CF0" onPress={() => void lockScreen()} />
-      {canWallet ? <Btn icon="wallet-outline" label="Wallet" color="#16A34A" onPress={() => void wallet()} /> : null}
-      <Btn icon="chevron-down" label="Later" color={p.CARD} onPress={onNext} off={!onNext} />
-    </View>
-  );
-}
-
 function HeroCard({ f, width, mapH, now, noActions }: { f: FlightItem; width: number; mapH?: number; now: number; noActions?: boolean }) {
   const { s, p } = useFS();
   const live = useLiveFlight(f.leg.carrier, f.leg.date, f.lt.depart, f.lt.arrive);
@@ -452,9 +427,9 @@ function HeroCard({ f, width, mapH, now, noActions }: { f: FlightItem; width: nu
         </View>
 
         {noActions ? null : <View style={s.actions}>
-          <Action icon="tv-outline" label="Flight board" onPress={openBoard} color="#E8501A" />
-          <Action icon={Platform.OS === 'ios' ? 'phone-portrait-outline' : 'notifications-outline'} label={Platform.OS === 'ios' ? 'Lock Screen' : 'Live alert'} onPress={lockScreen} color="#3B6CF0" />
-          {canWallet ? <Action icon="wallet-outline" label="Wallet" onPress={wallet} color="#16A34A" /> : null}
+          <Action icon="tv-outline" label="Flight board" sub="Full screen" onPress={openBoard} />
+          <Action icon={Platform.OS === 'ios' ? 'phone-portrait-outline' : 'notifications-outline'} label={Platform.OS === 'ios' ? 'Lock Screen' : 'Live alert'} sub="Live countdown" onPress={() => void lockScreen()} />
+          {canWallet ? <Action icon="wallet-outline" label="Wallet" sub="Boarding pass" onPress={() => void wallet()} /> : null}
         </View>}
         {f.demo ? <Text style={[s.small, { marginTop: 10 }]}>Example flight from the example trip. Add your own flights in Trips.</Text> : null}
       </View>
@@ -462,14 +437,21 @@ function HeroCard({ f, width, mapH, now, noActions }: { f: FlightItem; width: nu
   );
 }
 
-function Action({ icon, label, onPress, color }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; color: string }) {
+/** a plain tile like Flighty's Booking Code and Seat: small dark icon, the name, one line of what it does */
+function Action({ icon, label, sub, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; sub: string; onPress: () => void }) {
   const { s, p } = useFS();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [s.action, pressed && { opacity: 0.7 }]}>
-      <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name={icon} size={19} color="#FFFFFF" />
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [s.action, pressed && { opacity: 0.6 }]}>
+      <View style={s.rowBetween}>
+        <Ionicons name={icon} size={22} color={p.INK} />
+        <Ionicons name="chevron-forward" size={16} color={p.SUB} />
       </View>
-      <Text style={s.actionText}>{label}</Text>
+      <Text style={s.actionText} numberOfLines={1}>
+        {label}
+      </Text>
+      <Text style={s.small} numberOfLines={1}>
+        {sub}
+      </Text>
     </Pressable>
   );
 }
@@ -753,12 +735,18 @@ export default function FlightsScreen() {
   const { s, p } = useFS();
   const insets = useSafeAreaInsets();
   const rail = useRailInsets({ rail: false });
+  const top = insets.top;
+  // iPhone Duo: the status bar runs down one side. Like Flighty's map, the flight card runs right up to that edge
+  // and starts just under the clock and signal, instead of leaving an empty strip (Oliver 13 Dec)
+  const sideBar = insets.right > 40 ? insets.right : 0;
   const { width: winW, height: winH } = useWindowDimensions();
   const home = useHomeTimeZone();
   const [flights, setFlights] = useState<FlightItem[] | null>(null);
   const [now, setNow] = useState(Date.now());
   const [pick, setPick] = useState<string | null>(null);
   const [yearPick, setYearPick] = useState<number | 'all' | null>(null);
+  // two views, like Flighty's My Flights and Passport tabs (Oliver 13 Dec: the list sat confusingly below the log)
+  const [tab, setTab] = useState<'flights' | 'passport'>('flights');
 
   const load = useCallback(() => {
     void loadAllFlights(home).then(setFlights).catch(() => setFlights([]));
@@ -775,7 +763,7 @@ export default function FlightsScreen() {
   const wide = avail >= 820;
   const pad = 16;
   const leftW = wide ? Math.round(Math.min(500, Math.max(360, avail * 0.42))) : avail - pad * 2;
-  const rightW = wide ? avail - leftW - pad * 3 : avail - pad * 2;
+  const rightW = wide ? avail - leftW - pad * 3 + sideBar : avail - pad * 2;
 
   const list = flights ?? [];
   const live = list.filter((f) => stageOf(f, now, cachedLiveFlight(f.leg.carrier, f.leg.date)) !== 'past');
@@ -831,31 +819,41 @@ export default function FlightsScreen() {
     <View style={{ gap: 12, marginTop: 18 }}>
       <YearChips years={years} year={year} onPick={setYearPick} />
       <LogCard list={list} year={year} now={now} />
-      <LongestCard list={list} year={year} onOpen={setPick} />
-      <InFlightCard />
+      <LongestCard list={list} year={year} onOpen={(k) => { setPick(k); setTab('flights'); }} />
     </View>
   ) : null;
 
-  // the Duo's status bar strip on the right: wide enough for controls under the clock and signal
-  const sideRail = wide && rail.right >= 64 && !!hero;
-  const order = [...live, ...past.slice().reverse()].sort((a, b) => a.dep - b.dep);
-  const at = hero ? order.findIndex((x) => x.key === hero.key) : -1;
-  const prev = at > 0 ? () => setPick(order[at - 1].key) : null;
-  const next = at >= 0 && at < order.length - 1 ? () => setPick(order[at + 1].key) : null;
+  const tabs = (
+    <View style={s.seg}>
+      {([['flights', 'Flights', 'airplane'], ['passport', 'Passport', 'globe-outline']] as const).map(([k, label, icon]) => (
+        <Pressable key={k} onPress={() => { lightImpact(); setTab(k); }} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} style={[s.segBtn, tab === k && s.segOn]}>
+          <Ionicons name={icon} size={17} color={tab === k ? p.INK : p.SUB} />
+          <Text style={[s.segText, tab === k && { color: p.INK }]}>{label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+
 
   if (wide) {
     return (
       <View style={{ flex: 1, backgroundColor: p.BG, flexDirection: 'row', paddingLeft: rail.left + pad, gap: pad }}>
-        {sideRail && hero ? <FlightRail f={hero} now={now} width={rail.right} top={Math.max(insets.top, 0) + 170} onPrev={prev} onNext={next} /> : null}
-        <ScrollView style={{ width: leftW, flexGrow: 0 }} contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 40 }} showsVerticalScrollIndicator={false}>
+        <ScrollView style={{ width: leftW, flexGrow: 0 }} contentContainerStyle={{ paddingTop: top + 8, paddingBottom: insets.bottom + 40 }} showsVerticalScrollIndicator={false}>
           {header}
-          <AddFlightBar />
-          {empty}
-          {log}
-          {lists}
+          {tabs}
+          {tab === 'flights' ? (
+            <>
+              <AddFlightBar />
+              {empty}
+              {lists}
+              <InFlightCard />
+            </>
+          ) : (
+            log
+          )}
         </ScrollView>
-        <ScrollView style={{ width: rightW, flexGrow: 0 }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }} showsVerticalScrollIndicator={false}>
-          {hero ? <HeroCard key={hero.key} f={hero} width={rightW} mapH={Math.max(260, Math.round(winH * 0.46))} now={now} noActions={sideRail} /> : null}
+        <ScrollView style={{ width: rightW, flexGrow: 0 }} contentContainerStyle={{ paddingTop: sideBar ? 150 : top + 12, paddingBottom: insets.bottom + 24 }} showsVerticalScrollIndicator={false}>
+          {hero ? <HeroCard key={hero.key} f={hero} width={rightW} mapH={Math.max(260, Math.round(winH * 0.46))} now={now} /> : null}
         </ScrollView>
       </View>
     );
@@ -863,17 +861,24 @@ export default function FlightsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: p.BG }}>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 40, paddingLeft: rail.left + pad, paddingRight: rail.right + pad }}>
+      <ScrollView contentContainerStyle={{ paddingTop: top + 8, paddingBottom: insets.bottom + 40, paddingLeft: rail.left + pad, paddingRight: rail.right + pad }}>
         {header}
-        <AddFlightBar />
-        {empty}
-        {hero ? (
-          <View style={{ marginTop: 16 }}>
-            <HeroCard key={hero.key} f={hero} width={rightW} mapH={Math.round(rightW * 0.55)} now={now} />
-          </View>
-        ) : null}
-        {log}
-        {lists}
+        {tabs}
+        {tab === 'flights' ? (
+          <>
+            <AddFlightBar />
+            {empty}
+            {hero ? (
+              <View style={{ marginTop: 16 }}>
+                <HeroCard key={hero.key} f={hero} width={rightW} mapH={Math.round(rightW * 0.55)} now={now} />
+              </View>
+            ) : null}
+            {lists}
+            <InFlightCard />
+          </>
+        ) : (
+          log
+        )}
       </ScrollView>
     </View>
   );
@@ -881,10 +886,10 @@ export default function FlightsScreen() {
 
 function mk(p: Pal) {
   return StyleSheet.create({
-  rail: { position: 'absolute', right: 0, alignItems: 'center', gap: 18, zIndex: 5 },
-  railBtn: { alignItems: 'center', gap: 6, width: '100%', paddingHorizontal: 6 },
-  railDot: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: p.LINE, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
-  railText: { color: p.INK, fontSize: 13, fontWeight: '800' },
+  seg: { flexDirection: 'row', backgroundColor: p.TILE, borderRadius: 14, padding: 4, marginBottom: 14 },
+  segBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 10, borderRadius: 11 },
+  segOn: { backgroundColor: p.CARD, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
+  segText: { color: p.SUB, fontSize: 15, fontWeight: '800' },
   logRoute: { color: 'rgba(255,255,255,0.7)', fontSize: 11.5, fontWeight: '900', letterSpacing: 1, marginBottom: 10 },
   logFoot: { color: 'rgba(255,255,255,0.55)', fontSize: 10.5, fontWeight: '900', letterSpacing: 1.4, marginTop: 18, fontFamily: MONO },
   tagPill: { alignSelf: 'flex-start', borderWidth: 1.5, borderColor: '#FCD34D', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
@@ -955,9 +960,9 @@ function mk(p: Pal) {
   tile: { backgroundColor: p.TILE, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, minWidth: '30%', flexGrow: 1 },
   tileLabel: { color: p.SUB, fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
   tileValue: { color: p.INK, fontSize: 20, fontWeight: '900', marginTop: 2 },
-  actions: { flexDirection: 'row', gap: 8, marginTop: 16 },
-  action: { flex: 1, alignItems: 'center', gap: 5, backgroundColor: p.TILE, borderRadius: 16, paddingVertical: 12, borderWidth: 1, borderColor: p.LINE },
-  actionText: { color: p.INK, fontSize: 12.5, fontWeight: '800' },
+  actions: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  action: { flex: 1, gap: 2, backgroundColor: p.CARD, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 11, borderWidth: 1, borderColor: p.LINE },
+  actionText: { color: p.INK, fontSize: 16, fontWeight: '800', marginTop: 8 },
   stats: { flexDirection: 'row', gap: 8, marginTop: 14 },
   stat: { flex: 1, backgroundColor: p.CARD, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 10, borderWidth: 1, borderColor: p.LINE },
   statValue: { color: p.CORAL, fontSize: 24, fontWeight: '900' },

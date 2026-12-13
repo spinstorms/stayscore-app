@@ -614,3 +614,4 @@ Tent mode asks every 45 min whether to keep the screen on (battery), with a scre
 2026-12-13 late: trip options as icon tiles (press and hold for what each does), Flights tile
 2026-12-13 late: Flights redesign: light/dark like the app, two columns, flight log card, Flighty-style list and card
 2026-12-13 late: Flights: Duo side rail controls under the status bar (earlier/later, flight board, Lock Screen, Wallet)
+2026-12-13 late: Flights: Flights and Passport tabs, no side buttons, card to the edge on the Duo, plain action tiles
