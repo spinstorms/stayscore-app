@@ -24,6 +24,9 @@ import type { TransportLeg, TripPlanMeta } from '../lib/tripExport';
 import { AirlineBadge } from './AirlineBadge';
 import PassportGlobe from './PassportGlobe';
 import FlightCardMap from './FlightCardMap';
+import { TripWeatherCard, type WeatherStop } from './trips/TripWeatherCard';
+import { tripCardColors } from './trips/tripCardColors';
+import type { Hotel } from '../lib/types';
 import { useStayWeather, weatherLine } from './StayWeather';
 import { FlightWalletButton } from './WalletPassButton';
 import { addFlightToWallet, flightCanBePass } from '../lib/walletPass';
@@ -598,6 +601,53 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat }: { f: FlightIt
 }
 
 /** a plain tile like Flighty's Booking Code and Seat: small dark icon, the name, one line of what it does */
+/** the trip's weather on the Flights screen: the stops come from the trip's own flights (you land in Bangkok on the
+ *  17th and fly on to Trat on the 20th), so it shows the same stops as the planner without leaving Flights */
+function FlightsWeather({ open, onClose, flights, tripId, tripName, padL, padR, top }: { open: boolean; onClose: () => void; flights: FlightItem[]; tripId: string; tripName: string; padL: number; padR: number; top: number }) {
+  const { p } = useFS();
+  const c = useMemo(() => tripCardColors(!!p.dark), [p.dark]);
+  const stops = useMemo<WeatherStop[]>(() => {
+    const iso = (ms: number) => {
+      const d = new Date(ms);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const fs = flights.filter((f) => f.tripId === tripId).sort((a, b) => a.dep - b.dep);
+    const out: WeatherStop[] = [];
+    fs.forEach((f, i) => {
+      const next = fs[i + 1];
+      if (!next && fs.length > 1) return; // the last flight takes you home
+      const ap = airportByCode(f.leg.toCode);
+      if (!ap) return;
+      const checkIn = iso(f.arr);
+      const checkOut = next ? next.leg.date || iso(next.dep) : iso(f.arr + 4 * 24 * 3600 * 1000);
+      if (checkOut <= checkIn) return;
+      const town = placeName(f.lt.arrivePlace, ap.name, ap.code);
+      const hotel = { id: `ap-${ap.code}-${checkIn}`, name: town, location: town, country: '', lat: ap.lat, lng: ap.lng } as unknown as Hotel;
+      out.push({ hotel, checkIn, checkOut });
+    });
+    return out;
+  }, [flights, tripId]);
+  return (
+    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'flex-start', paddingTop: Math.max(48, top + 24), paddingBottom: 18, paddingLeft: padL, paddingRight: padR }}>
+        <Pressable onPress={() => undefined} style={{ width: '100%', maxWidth: 560, maxHeight: '92%', borderRadius: 28, backgroundColor: c.card, borderWidth: 1, borderColor: c.border, overflow: 'hidden' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 18, gap: 10 }}>
+            <Text style={{ flex: 1, color: c.ink, fontSize: 24, fontWeight: '900' }} numberOfLines={2}>
+              {`Weather in ${tripName}`}
+            </Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} onPress={onClose} style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: c.rowBg }}>
+              <Ionicons name="close" size={20} color={c.ink} />
+            </Pressable>
+          </View>
+          <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 20 }}>
+            {stops.length ? <TripWeatherCard stops={stops} c={c} /> : <Text style={{ color: c.sub, fontSize: 16, marginTop: 14 }}>Add the trip's flights to see the weather where you land.</Text>}
+          </ScrollView>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
 /** a round control in the Flights rail */
 function RailButton({ icon, label, onPress, disabled, tint }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; disabled?: boolean; tint?: string }) {
   return (
@@ -1011,6 +1061,7 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
   );
   // narrow screens: both panels rest at one of two heights, low (the globe and the route show above) or up; drag the
   // handle or the card between them (Oliver 14 Dec: "drag the cards down so we can see the Earth")
+  const [wxOpen, setWxOpen] = useState(false);
   const walletImg = useImage(IOS ? require('../assets/rail/wallet-rail.png') : null);
   const sheetY = useRef(new Animated.Value(0)).current; // 0 up, peekRef.current low
   const peekRef = useRef(0);
@@ -1207,7 +1258,9 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
     const mapH = winH;
     const mapTop = !wide ? 0 : tab === 'passport' ? 0 : slide.interpolate({ inputRange: [0, 1], outputRange: [0, Math.round(openH / 2 - winH / 2)] });
     const box = wide
-      ? { x: winW / 2 - (openW - 48) / 2, y: winH / 2 - (openH - top - 40) / 2, w: openW - 48, h: Math.max(160, openH - top - 40) }
+      // the open screen's route fits the map you can see: right of the list, above the card and left of the rail
+      // (Oliver 14 Dec: Bangkok's tag was under the rail)
+      ? { x: winW / 2 - 60 - 380, y: winH / 2 - Math.round((openH - top - 40) * 0.75), w: 760, h: Math.max(200, Math.round((openH - top - 40) * 1.5)) }
       : { x: 24, y: top + 12, w: winW - 88, h: Math.max(160, listTop - top - 40) };
     const sheet = null;
     const sheetBottom = wide ? panelBottom : 34;
@@ -1218,10 +1271,11 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
       lightImpact();
       router.push({ pathname: '/my-trips', params: { trip: hero.tripId } } as never);
     };
+    // the weather opens here, over the globe (Oliver 14 Dec: going to the planner flashed white and took three steps)
     const openWeather = () => {
       if (!hero) return;
       lightImpact();
-      router.push({ pathname: '/my-trips', params: { trip: hero.tripId, weather: '1' } } as never);
+      setWxOpen(true);
     };
     // Wallet from the rail (Oliver 14 Dec: "maybe that becomes a fifth button along the side")
     const addWallet = () => {
@@ -1288,6 +1342,7 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
             </ScrollView>
           </Animated.View>
         )}
+        {hero ? <FlightsWeather open={wxOpen} onClose={() => setWxOpen(false)} flights={flights || []} tripId={hero.tripId} tripName={hero.tripName} padL={10 + (insets.left || 0)} padR={18 + (sideBar || 0) + (IOS ? 70 : 64)} top={insets.top} /> : null}
         {/* the same rail as the trip planner (Oliver 14 Dec: "make it look the same as the trip planner"): the
             system's own glass buttons on iPhone, Back first; a matching rail on Android */}
         {IOS ? (

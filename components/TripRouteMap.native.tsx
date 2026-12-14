@@ -819,7 +819,8 @@ export function TripRouteMap({
     if (last && last.key === key) {
       const span = 360 / 2 ** Math.max(0, zoom);
       const dLng = Math.abs(((lng - last.lng + 540) % 360) - 180);
-      if (Math.abs(zoom - last.zoom) < 0.4 && Math.abs(lat - last.lat) < span * 0.12 && dLng < span * 0.12) return;
+      // same stops: only move for a clearly different view (Oliver 14 Dec: "way too much zooming")
+      if (Math.abs(zoom - last.zoom) < 1.1 && Math.abs(lat - last.lat) < span * 0.3 && dLng < span * 0.3) return;
     }
     // same stops, new space: wait for the card to settle before moving (a drag sends many sizes)
     const wait = last && last.key === key ? 350 : 0;
