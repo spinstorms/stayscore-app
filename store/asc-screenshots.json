@@ -1,5 +1,5 @@
 {
-  "mode": "version",
+  "mode": "resubmit",
   "version": "1.4.1",
-  "textDir": "store/i18n-1.4.1"
+  "submit": true
 }
