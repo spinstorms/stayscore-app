@@ -631,3 +631,4 @@ Tent mode asks every 45 min whether to keep the screen on (battery), with a scre
 2026-12-14T02:34Z Weather: finished stays no longer show today's forecast; Flights says when a trip is over; folded weather panel wider
 2026-12-14T02:36Z Weather on Flights drawn in the screen (no sideways squash on the turned Duo, card stays open); planner weather pop-up can turn sideways
 2026-12-14T02:41Z Android Flights: map full screen (no black strip), route fits the visible map; list panel only as tall as its flights on open screens; Passport airports as navy plane tags, not red pins. Planner: dark-mode top buttons share one capsule
+2026-12-14T02:42Z Android Flights: Material 3 action buttons in Material You colours instead of the iPhone-style rail
