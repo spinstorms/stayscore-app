@@ -655,3 +655,4 @@ Tent mode asks every 45 min whether to keep the screen on (battery), with a scre
 2026-12-14T20:30:35Z iPad/Duo Flights: map stays full screen, globe never cut off when a card is open
 2026-12-14T20:33:53Z Weather: stay at a glance first, a photo of the place for every stop, tides for stays further off
 2026-12-14T21:13:52Z Search: Lapland, Arctic and the Nordics find hotels by where they are (Lapland showed Mexico)
+2026-12-14T21:30:25Z Search: Lapland leaves out Lofoten (Norway's Lapland is Troms and Finnmark)

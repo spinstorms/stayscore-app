@@ -5,15 +5,15 @@
  */
 import type { Hotel } from './types';
 
-type Area = { countries?: string[]; minLat?: number; maxLat?: number };
+type Area = { countries?: string[]; minLat?: number; maxLat?: number; /** Norway's Lapland is Troms and Finnmark, not Lofoten */ norwayMinLng?: number };
 
 const AREAS: Record<string, Area> = {
   // Finnish, Swedish and Norwegian Lapland: roughly everything above 65.5° N in the three countries
-  lapland: { countries: ['Finland', 'Sweden', 'Norway'], minLat: 65.5 },
+  lapland: { countries: ['Finland', 'Sweden', 'Norway'], minLat: 65.5, norwayMinLng: 17 },
   lappi: { countries: ['Finland'], minLat: 65.5 },
   'finnish lapland': { countries: ['Finland'], minLat: 65.5 },
   'swedish lapland': { countries: ['Sweden'], minLat: 65.5 },
-  'norwegian lapland': { countries: ['Norway'], minLat: 68 },
+  'norwegian lapland': { countries: ['Norway'], minLat: 68.5, norwayMinLng: 17 },
   arctic: { minLat: 66.3 },
   'arctic circle': { minLat: 66.3 },
   'the arctic': { minLat: 66.3 },
@@ -33,5 +33,8 @@ export function inArea(h: Hotel, a: Area): boolean {
   if ((a.minLat != null || a.maxLat != null) && !Number.isFinite(lat)) return false;
   if (a.minLat != null && lat < a.minLat) return false;
   if (a.maxLat != null && lat > a.maxLat) return false;
+  if (a.norwayMinLng != null && (h.country || '').toLowerCase() === 'norway') {
+    if (lat < 68.5 || !(Number(h.lng) >= a.norwayMinLng)) return false;
+  }
   return true;
 }
