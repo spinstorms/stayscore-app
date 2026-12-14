@@ -539,11 +539,11 @@ private struct DuoShortTrailing: View {
           // like "1h" over "29m". Whole days, rounded down; the app refreshes the island whenever it's opened
           let days = Int(left / 86400)
           VStack(spacing: -2) {
-            if let flag = m.a.destFlag, !flag.isEmpty { Text(flag).font(.system(size: 13)).lineLimit(1).fixedSize().padding(.bottom, 2) }
+            if let flag = m.a.destFlag, !flag.isEmpty { Text(flag).font(.system(size: 13)).lineLimit(1).fixedSize().padding(.bottom, 1) }
             Text("\(days)").font(.system(size: days >= 100 ? 14 : 19, weight: .black, design: .rounded)).foregroundStyle(.white)
               .lineLimit(1).minimumScaleFactor(0.6)
-            Text(days == 1 ? "DAY" : "DAYS").font(.system(size: 9, weight: .heavy, design: .rounded)).foregroundStyle(LiveBrand.sand)
-              .lineLimit(1).minimumScaleFactor(0.8).fixedSize()
+            Text(days == 1 ? "day" : "days").font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(LiveBrand.sand)
+              .lineLimit(1).minimumScaleFactor(0.8)
           }
         } else {
         VStack(spacing: 2) {

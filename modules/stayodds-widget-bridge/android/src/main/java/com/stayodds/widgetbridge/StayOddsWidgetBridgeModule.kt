@@ -431,7 +431,13 @@ class StayOddsWidgetBridgeModule : Module() {
         .setOnlyAlertOnce(true)
         .setContentIntent(pending)
         .setCategory(NotificationCompat.CATEGORY_REMINDER)
-      if (targetMs != null && targetMs > System.currentTimeMillis()) {
+      val leftMs = (targetMs ?: 0L) - System.currentTimeMillis()
+      if (targetMs != null && leftMs >= 24 * 3600 * 1000L) {
+        // a day or more out: "in 2 days" (a ticking clock read "49:12:03"), matching the iPhone (Oliver 14 Dec)
+        val d = (leftMs / (24 * 3600 * 1000L)).toInt()
+        builder.setShowWhen(false).setSubText((if (hasStarlink) "Starlink Wi-Fi airline" else "StayOdds trip") + " · " + (if (d == 1) "in 1 day" else "in $d days"))
+          .setTimeoutAfter(leftMs + 6 * 3600 * 1000L)
+      } else if (targetMs != null && targetMs > System.currentTimeMillis()) {
         builder.setWhen(targetMs).setShowWhen(true).setUsesChronometer(true)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) builder.setChronometerCountDown(true)
         builder.setTimeoutAfter(targetMs - System.currentTimeMillis() + 6 * 3600 * 1000L)
@@ -569,9 +575,16 @@ internal fun buildFlightProgressNotification(
     .setContentIntent(pending)
     .setCategory(android.app.Notification.CATEGORY_PROGRESS)
     .setStyle(style)
-  if (phase != "landed") {
+  val goalMs = if (phase == "before") departMs else arriveMs
+  val daysAway = ((goalMs - now) / (24 * 3600 * 1000L)).toInt()
+  if (phase != "landed" && daysAway >= 1) {
+    // a day or more out: "in 2 days", as the iPhone's island says it (Oliver 14 Dec: a ticking clock read "49:12:03")
+    b.setShowWhen(false)
+      .setSubText(listOfNotNull((payload["tripName"] as? String) ?: "StayOdds", if (daysAway == 1) "in 1 day" else "in $daysAway days").joinToString(" · "))
+      .setTimeoutAfter((arriveMs - now).coerceAtLeast(0) + 6 * 3600 * 1000L)
+  } else if (phase != "landed") {
     // counts down to take-off, then to landing
-    b.setWhen(if (phase == "before") departMs else arriveMs)
+    b.setWhen(goalMs)
       .setUsesChronometer(true)
       .setChronometerCountDown(true)
       .setShowWhen(true)
