@@ -3,7 +3,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useImage } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, BackHandler, Easing, Image, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, BackHandler, Easing, Image, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { addFamilyFlight, loadFamilyFlights, removeFamilyFlight } from '../lib/familyFlights';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import ViewShot from 'react-native-view-shot';
@@ -67,6 +68,9 @@ export interface FlightItem {
   lt: LegTimes;
   dep: number;
   arr: number;
+  /** a friend's or family member's flight (Family tab): their name */
+  who?: string;
+  familyId?: string;
 }
 
 function haversineMi(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
@@ -123,6 +127,20 @@ export async function loadAllFlights(homeZone: string): Promise<FlightItem[]> {
   }
   const own = out.filter((f) => !f.demo);
   return (own.length ? own : out).sort((a, b) => a.dep - b.dep);
+}
+
+/** friends' and family's flights (Family tab, lib/familyFlights.ts) */
+export async function loadFamilyFlightItems(homeZone: string): Promise<FlightItem[]> {
+  const out: FlightItem[] = [];
+  for (const leg of await loadFamilyFlights()) {
+    const lt = applyLiveTimes(legTimes(leg, homeZone), cachedLiveFlight(leg.carrier, leg.date));
+    const dep = lt.depart?.getTime();
+    if (!dep) continue;
+    const arrRaw = lt.arrive?.getTime();
+    const arr = arrRaw && arrRaw > dep ? arrRaw : dep + 3 * 60 * MIN;
+    out.push({ key: `fam-${leg.id}`, leg, tripId: '', tripName: `${leg.who}'s flight`, demo: false, lt, dep, arr, who: leg.who, familyId: leg.id });
+  }
+  return out.sort((a, b) => a.dep - b.dep);
 }
 
 type Stage = 'upcoming' | 'boarding' | 'air' | 'landed' | 'past';
@@ -389,7 +407,7 @@ function useFlightActions(f: FlightItem, now: number) {
     const r = await w.addFlightToWallet(f.leg).catch(() => 'failed' as const);
     if (r === 'error' || r === 'failed' || r === 'offline' || r === 'busy') Alert.alert('Wallet', 'The pass could not be made just now. Try again in a minute.');
   };
-  const canWallet = Platform.OS === 'ios' && (require('../lib/walletPass') as typeof import('../lib/walletPass')).flightCanBePass(f.leg);
+  const canWallet = !f.who && Platform.OS === 'ios' && (require('../lib/walletPass') as typeof import('../lib/walletPass')).flightCanBePass(f.leg);
 
   return { openBoard, lockScreen, wallet, canWallet };
 }
@@ -508,7 +526,7 @@ function RouteMap({ f, width, height, progress, color, duration }: { f: FlightIt
   );
 }
 
-function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeGap = 0 }: { f: FlightItem; /** room kept at the top right for an X drawn outside the card */ closeGap?: number; width: number; mapH?: number; now: number; noActions?: boolean; /** the card's own close button (Oliver 14 Dec: the X belongs to the card, not the globe) */ onClose?: () => void; /** the map is drawn behind the card, across the screen */ noMap?: boolean; /** inside a panel that already has the corners and edge */ flat?: boolean }) {
+function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeGap = 0, onRemoved }: { f: FlightItem; /** a family flight was removed */ onRemoved?: () => void; /** room kept at the top right for an X drawn outside the card */ closeGap?: number; width: number; mapH?: number; now: number; noActions?: boolean; /** the card's own close button (Oliver 14 Dec: the X belongs to the card, not the globe) */ onClose?: () => void; /** the map is drawn behind the card, across the screen */ noMap?: boolean; /** inside a panel that already has the corners and edge */ flat?: boolean }) {
   const { s, p } = useFS();
   const live = useLiveFlight(f.leg.carrier, f.leg.date, f.lt.depart, f.lt.arrive);
   const lt = applyLiveTimes(f.lt, live);
@@ -553,7 +571,7 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
             "look at how Flighty did it") */}
         <View style={[s.rowBetween, { alignItems: 'center', gap: 10, paddingRight: closeGap }]}>
           <Text style={[s.small, { flexShrink: 1 }]} numberOfLines={1}>
-            {[flightNo || 'Flight', `${d.wk} ${d.day} ${d.mon}`].join(' · ')}
+            {[f.who, flightNo || 'Flight', `${d.wk} ${d.day} ${d.mon}`].filter(Boolean).join(' · ')}
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <AirlineBadge carrier={f.leg.carrier} height={26} />
@@ -619,9 +637,9 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
         <View style={s.tiles}>
           {/* seat, plane and booking code always have a space, filled in from the flight's editor in the trip
               (Oliver 14 Dec: "there should be a space for it") */}
-          <Tile label="SEAT" value={f.leg.seat} empty="Add your seat" onAdd={editLeg} />
+          {f.who ? null : <Tile label="SEAT" value={f.leg.seat} empty="Add your seat" onAdd={editLeg} />}
           <Tile label="PLANE" value={f.leg.aircraft ? aircraftName(f.leg.aircraft) : null} empty={editLeg ? 'Add the plane' : 'Shown when known'} onAdd={editLeg} />
-          <Tile label="BOOKING CODE" value={f.leg.bookingRef} copy empty="Add the code" onAdd={editLeg} />
+          {f.who ? null : <Tile label="BOOKING CODE" value={f.leg.bookingRef} copy empty="Add the code" onAdd={editLeg} />}
           <Tile label={arrLine ? `WEATHER ON LANDING · ${arrLine.tag.toUpperCase()}` : 'WEATHER'} value={arrLine?.text} />
           <Tile label="TIME CHANGE" value={lt.diffLabel && lt.diffLabel !== 'same time' ? lt.diffLabel : null} />
         </View>
@@ -630,6 +648,21 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeG
           <Action icon="tv-outline" label="Flight board" sub="Full screen" onPress={openBoard} />
           <Action icon={Platform.OS === 'ios' ? 'phone-portrait-outline' : 'notifications-outline'} label={Platform.OS === 'ios' ? 'Lock Screen' : 'Live alert'} sub="Live countdown" onPress={() => void lockScreen()} />
         </View>}
+        {f.familyId && !noActions ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+              Alert.alert(`Stop following ${f.who}?`, `${flightNo || 'This flight'} comes off your Family flights and the widget.`, [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Remove', style: 'destructive', onPress: () => void removeFamilyFlight(f.familyId!).then(() => onRemoved?.()) },
+              ])
+            }
+            style={({ pressed }) => [{ marginTop: 14, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 14 }, pressed && { opacity: 0.6 }]}
+          >
+            <Ionicons name="trash-outline" size={16} color={p.SUB} />
+            <Text style={[s.small, { fontWeight: '800' }]}>Stop following this flight</Text>
+          </Pressable>
+        ) : null}
         {f.demo ? <Text style={[s.small, { marginTop: 10 }]}>Example flight from the example trip. Add your own flights in Trips.</Text> : null}
       </View>
     </View>
@@ -754,6 +787,8 @@ function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: number; 
           </Text>
         </View>
         <Text style={s.rowTitle} numberOfLines={1}>
+          {/* whose flight it is, first and in the Family colour (Family tab) */}
+          {f.who ? <Text style={{ color: '#0F766E' }}>{`${f.who}  `}</Text> : null}
           {title}
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
@@ -1008,6 +1043,105 @@ function AddFlightBar() {
   );
 }
 
+/** the Family tab's add button, the same as Add a flight */
+function AddFamilyBar({ onPress }: { onPress: () => void }) {
+  const { s, p } = useFS();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="Follow a friend's or family member's flight" style={({ pressed }) => [s.addBar, pressed && { opacity: 0.8 }]}>
+      <View style={[s.addPlus, { backgroundColor: '#0F766E' }]}>
+        <Ionicons name="person-add" size={18} color="#FFFFFF" />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={s.addTitle}>Follow someone's flight</Text>
+        <Text style={s.small} numberOfLines={1}>
+          Their name, flight number and date
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={p.SUB} />
+    </Pressable>
+  );
+}
+
+/** name, flight number and date; the route and times are looked up from the number (lib/familyFlights.ts) */
+function AddFamilySheet({ visible, onClose, onAdded }: { visible: boolean; onClose: () => void; onAdded: (id: string) => void }) {
+  const { s, p } = useFS();
+  const [who, setWho] = useState('');
+  const [flight, setFlight] = useState('');
+  const [date, setDate] = useState('');
+  const [time, setTime] = useState('');
+  const [needTime, setNeedTime] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const insets = useSafeAreaInsets();
+  const { height: winH } = useWindowDimensions();
+  const flightRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const dateRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const timeRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  useEffect(() => {
+    if (!visible) return;
+    setWho(''); setFlight(''); setDate(''); setTime(''); setNeedTime(false); setErr(null); setBusy(false);
+  }, [visible]);
+  const submit = async () => {
+    if (busy) return;
+    lightImpact();
+    setBusy(true);
+    setErr(null);
+    const r = await addFamilyFlight({ who, flight, date, time }).catch(() => ({ ok: false as const, reason: 'Something went wrong. Try again.' }));
+    setBusy(false);
+    if (r.ok) onAdded(r.flight.id);
+    else {
+      setErr(r.reason);
+      if (/time it leaves/.test(r.reason)) {
+        setNeedTime(true);
+        setTimeout(() => timeRef.current?.focus(), 100);
+      }
+    }
+  };
+  const input = [s.famInput, { color: p.INK, borderColor: p.LINE, backgroundColor: p.TILE }];
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
+      {/* pinned near the top so the keyboard never covers it or moves it about */}
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'flex-start', padding: 20, paddingTop: Math.max(insets.top + 12, Math.round(winH * 0.06)) }}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
+        <View style={[s.famSheet, { backgroundColor: p.CARD, borderColor: p.LINE }]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={[s.addPlus, { backgroundColor: '#0F766E' }]}>
+              <Ionicons name="people" size={18} color="#FFFFFF" />
+            </View>
+            <Text style={[s.emptyTitle, { flex: 1 }]}>Follow someone's flight</Text>
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} style={s.cardClose}>
+              <Ionicons name="close" size={20} color={p.INK} />
+            </Pressable>
+          </View>
+          <Text style={[s.small, { marginTop: 8 }]}>We find the route and times from the flight number. It shows in Family and on the Flight board widget.</Text>
+          <Text style={s.famLabel}>WHO</Text>
+          <TextInput value={who} onChangeText={setWho} placeholder="Mum, Sam, the in-laws" placeholderTextColor={p.SUB} autoCapitalize="words" autoFocus returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => flightRef.current?.focus()} style={input} />
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Text style={s.famLabel}>FLIGHT</Text>
+              <TextInput ref={flightRef} value={flight} onChangeText={setFlight} placeholder="BA 117" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => dateRef.current?.focus()} style={input} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.famLabel}>DATE</Text>
+              <TextInput ref={dateRef} value={date} onChangeText={setDate} placeholder="20 Dec" placeholderTextColor={p.SUB} autoCorrect={false} returnKeyType="go" onSubmitEditing={() => void submit()} style={input} />
+            </View>
+          </View>
+          {needTime ? (
+            <>
+              <Text style={s.famLabel}>LEAVES AT (LOCAL TIME)</Text>
+              <TextInput ref={timeRef} value={time} onChangeText={setTime} returnKeyType="go" onSubmitEditing={() => void submit()} placeholder="14:05" placeholderTextColor={p.SUB} keyboardType="numbers-and-punctuation" style={input} />
+            </>
+          ) : null}
+          {err ? <Text style={[s.small, { color: '#DC2626', marginTop: 10 }]}>{err}</Text> : null}
+          <Pressable onPress={() => void submit()} accessibilityRole="button" disabled={busy} style={({ pressed }) => [s.famGo, (pressed || busy) && { opacity: 0.75 }]}>
+            {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.famGoText}>Follow this flight</Text>}
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 function YearChips({ years, year, onPick }: { years: number[]; year: number | 'all'; onPick: (y: number | 'all') => void }) {
   const { s, p } = useFS();
   return (
@@ -1047,6 +1181,8 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
   const { width: winW, height: winH } = useWindowDimensions();
   const home = useHomeTimeZone();
   const [flights, setFlights] = useState<FlightItem[] | null>(null);
+  const [family, setFamily] = useState<FlightItem[] | null>(null);
+  const [addingFamily, setAddingFamily] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [pick, setPick] = useState<string | null>(null);
   // wide screens: the card only shows once you tap a flight, then slides away again (Oliver 14 Dec)
@@ -1122,10 +1258,12 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
   );
   const [yearPick, setYearPick] = useState<number | 'all' | null>(null);
   // two views, like Flighty's My Flights and Passport tabs (Oliver 13 Dec: the list sat confusingly below the log)
-  const [tab, setTab] = useState<'flights' | 'passport'>('flights');
+  // a third view for friends' and family's flights (Oliver 14 Dec)
+  const [tab, setTab] = useState<'flights' | 'family' | 'passport'>('flights');
 
   const load = useCallback(() => {
     void loadAllFlights(home).then(setFlights).catch(() => setFlights([]));
+    void loadFamilyFlightItems(home).then(setFamily).catch(() => setFamily([]));
   }, [home]);
   useEffect(() => {
     load();
@@ -1137,17 +1275,21 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
   // follows the flight, so the planner's flight buttons lead here)
   const opened = useRef(false);
   useEffect(() => {
-    if (opened.current || !openCarrier || !flights?.length) return;
+    if (opened.current || !openCarrier || !flights || !family) return;
     const norm = (v?: string) => (v || '').replace(/\s+/g, '').toUpperCase();
-    const hit = flights.find((f) => norm(f.leg.carrier) === norm(openCarrier) && (!openDate || f.leg.date === openDate));
+    const match = (f: FlightItem) => norm(f.leg.carrier) === norm(openCarrier) && (!openDate || f.leg.date === openDate);
+    // a family flight from the widget opens on the Family tab
+    const famHit = flights.find(match) ? null : family.find(match);
+    const hit = flights.find(match) ?? famHit;
     if (!hit) return;
     opened.current = true;
+    if (famHit) setTab('family');
     setPick(hit.key);
     showCard(true);
     setFly((n) => n + 1);
     // folded: start low, after the first layout has worked out how low that is
     setTimeout(() => peekRef.current && snapSheet(true), 50);
-  }, [flights, openCarrier, openDate, showCard, snapSheet]);
+  }, [flights, family, openCarrier, openDate, showCard, snapSheet]);
 
   const avail = winW - rail.left - rail.right;
   // wide screens (the open Duo, iPad, Fold, landscape): two columns that use the whole width (Oliver 13 Dec: "a huge
@@ -1157,7 +1299,8 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
   const leftW = wide ? Math.round(Math.min(500, Math.max(360, avail * 0.42))) : avail - pad * 2;
   const rightW = wide ? avail - leftW - pad * 3 + sideBar : avail - pad * 2;
 
-  const list = flights ?? [];
+  const mine = flights ?? [];
+  const list = tab === 'family' ? family ?? [] : mine;
   const live = list.filter((f) => stageOf(f, now, cachedLiveFlight(f.leg.carrier, f.leg.date)) !== 'past');
   const past = list.filter((f) => !live.includes(f)).reverse();
   const hero = list.find((f) => f.key === pick) ?? live[0] ?? past[0] ?? null;
@@ -1181,7 +1324,15 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
   );
 
   const empty =
-    flights && !list.length ? (
+    tab === 'family' ? (
+      family && !list.length ? (
+        <View style={[s.empty, { marginTop: 14 }]}>
+          <Ionicons name="people-outline" size={36} color={p.CORAL} />
+          <Text style={s.emptyTitle}>Follow someone's flight</Text>
+          <Text style={[s.small, { textAlign: 'center' }]}>Add a friend or family member's flight number and date. You'll see it here and on the Flight board widget with live status, gate and landing time.</Text>
+        </View>
+      ) : null
+    ) : flights && !list.length ? (
       <View style={s.empty}>
         <Ionicons name="airplane-outline" size={36} color={p.CORAL} />
         <Text style={s.emptyTitle}>No flights yet</Text>
@@ -1225,7 +1376,7 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
 
   const tabs = (
     <View style={s.seg}>
-      {([['flights', 'Flights', 'airplane'], ['passport', 'Passport', 'globe-outline']] as const).map(([k, label, icon]) => (
+      {([['flights', 'Flights', 'airplane'], ['family', 'Family', 'people'], ['passport', 'Passport', 'globe-outline']] as const).map(([k, label, icon]) => (
         <Pressable key={k} onPress={() => { lightImpact(); setTab(k); }} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} style={[s.segBtn, tab === k && s.segOn]}>
           <Ionicons name={icon} size={17} color={tab === k ? p.INK : p.SUB} />
           <Text style={[s.segText, tab === k && { color: p.INK }]}>{label}</Text>
@@ -1234,6 +1385,9 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
     </View>
   );
 
+
+  const addBar = tab === 'family' ? <AddFamilyBar onPress={() => { lightImpact(); setAddingFamily(true); }} /> : <AddFlightBar />;
+  const familySheet = <AddFamilySheet visible={addingFamily} onClose={() => setAddingFamily(false)} onAdded={(id) => { setAddingFamily(false); load(); setPick(`fam-${id}`); if (!WEB) { showCard(true); setFly((n) => n + 1); } }} />;
 
   // the map behind everything, edge to edge (Oliver 14 Dec: "the maps could go straight across the entire screen ...
   // the map should be on top and the card should be drawn over the top", like the trip planner)
@@ -1253,6 +1407,9 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
       <PassportGlobe flights={yearList} dark={p.dark} edge />
     ) : hero && heroA && heroB && !WEB ? (
       <FlightCardMap from={heroA} to={heroB} codes={hero ? [hero.leg.fromCode || '', hero.leg.toCode || ''] : undefined} dark={!!p.dark} width={winW} height={mapH} progress={heroProgress} color={heroColor} box={box} open={wide ? (IOS ? cardOpen : true) : false} fly={fly} north={north} flyLift={wide ? 0 : flyLift} flyZoomMin={wide ? 0 : 3.6} />
+    ) : !hero && !WEB && mine.length ? (
+      // no flight to show yet (an empty Family tab): your own globe, never a black screen
+      <PassportGlobe flights={mine} dark={p.dark} edge />
     ) : null;
 
   if (!WEB) {
@@ -1310,7 +1467,8 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
       lightImpact();
       // the trip's own stops, as the planner shows them (Oliver 14 Dec: from Flights it showed only Bangkok); worked
       // out from the flights only when the trip has no hotels with dates
-      const fromFlights = flightWeatherStops(flights || [], hero.tripId);
+      const fromFlights = flightWeatherStops(hero.who ? [hero] : flights || [], hero.tripId);
+      if (hero.who) return openTripWeather(hero.tripName, fromFlights);
       const trip = tripCollections.find((c) => c.id === hero.tripId);
       void AsyncStorage.getItem(META_KEY)
         .catch(() => null)
@@ -1345,6 +1503,7 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
     };
     return (
       <View style={{ flex: 1, backgroundColor: '#000' }}>
+        {familySheet}
         {/* a zoomed-out globe is always drawn in the middle of its map, so the map itself is moved: same size as the
             screen, its middle in the middle of the open space, so the globe is never under the list (Oliver 14 Dec) */}
         <Animated.View style={{ position: 'absolute', left: mapLeft, top: mapTop as never, width: winW, height: mapH, backgroundColor: '#000' }}>
@@ -1361,9 +1520,9 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
           <ScrollView style={wide ? { flexGrow: 0 } : null} contentContainerStyle={{ padding: 14, paddingRight: 14 + gutter, paddingBottom: wide ? 14 : 30 }} showsVerticalScrollIndicator={false}>
             {header}
             {tabs}
-            {tab === 'flights' ? (
+            {tab !== 'passport' ? (
               <>
-                <AddFlightBar />
+                {addBar}
                 {empty}
                 {lists}
               </>
@@ -1406,7 +1565,7 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
             ) : null}
             <ScrollView showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => (cardAtTop.current = e.nativeEvent.contentOffset.y <= 2)}>
               <View {...(wide ? pan : sheetPan).panHandlers}>
-                <HeroCard key={hero.key} f={hero} width={cardW - gutter} now={now} noMap flat onClose={sideBar ? undefined : () => showCard(false)} closeGap={sideBar ? Math.max(0, cardX + cardW - (winW - 48 - 24)) + 8 : 0} />
+                <HeroCard key={hero.key} f={hero} onRemoved={load} width={cardW - gutter} now={now} noMap flat onClose={sideBar ? undefined : () => showCard(false)} closeGap={sideBar ? Math.max(0, cardX + cardW - (winW - 48 - 24)) + 8 : 0} />
                 {wide ? null : <View style={{ height: 16 }} />}
               </View>
             </ScrollView>
@@ -1414,14 +1573,14 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
         )}
         {/* the same rail as the trip planner (Oliver 14 Dec: "make it look the same as the trip planner"): the
             system's own glass buttons on iPhone, Back first; a matching rail on Android */}
-        {IOS ? (
+        {!hero ? null : IOS ? (
           <Stack.Toolbar placement={wide ? "left" : "bottom"} tintColor="#FFFFFF">
             {/* the bottom toolbar keeps the system's own Back above it; the left one replaces it, so Back goes first */}
             {/* no Back on the open phone and no X here: the suitcase goes to the trip, a swipe from the edge goes back,
                 and the X lives on the card itself (Oliver 14 Dec) */}
-            <Stack.Toolbar.Button {...railBtn} iconRenderingMode="template" icon="suitcase" accessibilityLabel="Open this trip in the trip planner" onPress={openPlanner} />
+            {hero?.who ? null : <Stack.Toolbar.Button {...railBtn} iconRenderingMode="template" icon="suitcase" accessibilityLabel="Open this trip in the trip planner" onPress={openPlanner} />}
             <Stack.Toolbar.Button {...railBtn} iconRenderingMode="template" icon="cloud.sun" accessibilityLabel="Weather for this trip" onPress={openWeather} />
-            {hero && flightCanBePass(hero.leg) ? (
+            {hero && !hero.who && flightCanBePass(hero.leg) ? (
               wide || !walletImg ? (
                 <Stack.Toolbar.Button {...railBtn} iconRenderingMode="template" icon="wallet.pass" accessibilityLabel="Add this flight to Apple Wallet" onPress={addWallet} />
               ) : (
@@ -1438,9 +1597,9 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
           // the trip planner's own Android buttons: round dark pills in a row along the top, coloured icons (Oliver 14 Dec:
           // "they should look the same"); no Back here, the system back and the header arrow do that
           <View style={{ position: 'absolute', flexDirection: 'row', gap: 8, alignItems: 'center', top: insets.top + 12, right: 12 + (wide ? sideBar || 0 : 0) }}>
-            <Pill icon="briefcase" color="#FF8B5E" label="Open this trip in the trip planner" disabled={!hero} onPress={openPlanner} />
+            {hero?.who ? null : <Pill icon="briefcase" color="#FF8B5E" label="Open this trip in the trip planner" disabled={!hero} onPress={openPlanner} />}
             <Pill icon="partly-sunny" color="#F2A33A" label="Weather for this trip" disabled={!hero} onPress={openWeather} />
-            {hero && flightCanBePass(hero.leg) ? <Pill icon="wallet" color="#FFFFFF" label="Add this flight to Google Wallet" onPress={addWallet} /> : null}
+            {hero && !hero.who && flightCanBePass(hero.leg) ? <Pill icon="wallet" color="#FFFFFF" label="Add this flight to Google Wallet" onPress={addWallet} /> : null}
           </View>
         )}
       </View>
@@ -1450,6 +1609,7 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
   if (wide) {
     return (
       <View style={{ flex: 1, backgroundColor: p.BG, flexDirection: 'row', paddingLeft: rail.left + pad, gap: pad }}>
+        {familySheet}
         {tab === 'passport' ? (
           // the globe fills the whole right half, up to the edge and under the status bar, like Flighty's Passport
           <View style={{ position: 'absolute', top: 0, bottom: 0, right: 0, left: rail.left + pad + leftW + pad }}>
@@ -1459,9 +1619,9 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
         <ScrollView style={{ width: leftW, flexGrow: 0 }} contentContainerStyle={{ paddingTop: top + 8, paddingBottom: insets.bottom + 40 }} showsVerticalScrollIndicator={false}>
           {header}
           {tabs}
-          {tab === 'flights' ? (
+          {tab !== 'passport' ? (
             <>
-              <AddFlightBar />
+              {addBar}
               {empty}
               {lists}
             </>
@@ -1472,7 +1632,7 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
         {/* not drawn on Passport: an empty column here sat over the globe and took every touch (Oliver 14 Dec) */}
         {tab === 'passport' ? null : (
         <ScrollView style={{ width: rightW, flexGrow: 0 }} contentContainerStyle={{ paddingTop: sideBar ? 150 : top + 12, paddingBottom: insets.bottom + 24 }} showsVerticalScrollIndicator={false}>
-          {hero ? <HeroCard key={hero.key} f={hero} width={rightW} mapH={Math.max(260, Math.round(winH * 0.46))} now={now} /> : null}
+          {hero ? <HeroCard key={hero.key} f={hero} onRemoved={load} width={rightW} mapH={Math.max(260, Math.round(winH * 0.46))} now={now} /> : null}
         </ScrollView>
         )}
       </View>
@@ -1481,17 +1641,18 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
 
   return (
     <View style={{ flex: 1, backgroundColor: p.BG }}>
+      {familySheet}
       <ScrollView contentContainerStyle={{ paddingTop: top + 8, paddingBottom: insets.bottom + 40, paddingLeft: rail.left + pad, paddingRight: rail.right + pad }}>
         {header}
         {tabs}
-        {tab === 'flights' ? (
+        {tab !== 'passport' ? (
           <>
-            <AddFlightBar />
+            {addBar}
             {empty}
             {hero ? (
               WEB || !heroA || !heroB ? (
                 <View style={{ marginTop: 16 }}>
-                  <HeroCard key={hero.key} f={hero} width={rightW} mapH={Math.round(rightW * 0.55)} now={now} />
+                  <HeroCard key={hero.key} f={hero} onRemoved={load} width={rightW} mapH={Math.round(rightW * 0.55)} now={now} />
                 </View>
               ) : (
                 // phones: the map runs edge to edge across the screen and the card is drawn over its lower edge
@@ -1500,7 +1661,7 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
                     <FlightCardMap from={heroA} to={heroB} codes={hero ? [hero.leg.fromCode || '', hero.leg.toCode || ''] : undefined} width={winW} height={Math.round(winW * 0.78)} progress={heroProgress} color={heroColor} box={{ x: 20, y: 16, w: winW - 40, h: Math.round(winW * 0.78) - 70 }} />
                   </View>
                   <View style={{ marginTop: -44, paddingHorizontal: rail.left + pad }}>
-                    <HeroCard key={hero.key} f={hero} width={rightW} now={now} noMap />
+                    <HeroCard key={hero.key} f={hero} onRemoved={load} width={rightW} now={now} noMap />
                   </View>
                 </View>
               )
@@ -1575,6 +1736,11 @@ function mk(p: Pal) {
   addBar: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: p.CARD, borderRadius: 18, padding: 12, borderWidth: 1, borderColor: p.LINE },
   addPlus: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#E8501A', alignItems: 'center', justifyContent: 'center' },
   addTitle: { color: p.INK, fontSize: 14.5, fontWeight: '900' },
+  famSheet: { width: '100%', maxWidth: 460, borderRadius: 26, padding: 20, borderWidth: 1 },
+  famLabel: { color: p.SUB, fontSize: 11.5, fontWeight: '900', letterSpacing: 0.8, marginTop: 14, marginBottom: 6 },
+  famInput: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, fontWeight: '700' },
+  famGo: { marginTop: 18, backgroundColor: '#0F766E', borderRadius: 16, paddingVertical: 15, alignItems: 'center' },
+  famGoText: { color: '#FFFFFF', fontSize: 16, fontWeight: '900' },
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
   chipOn: { backgroundColor: p.CARD, borderWidth: 1, borderColor: p.LINE },
   chipText: { color: p.SUB, fontSize: 14.5, fontWeight: '800' },

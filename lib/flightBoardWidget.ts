@@ -12,6 +12,7 @@ import { demoFlightState, isDemoLeg, readTripMeta, SHOWCASE_DEMO_META } from './
 import { applyLiveTimes, fetchLiveFlight } from './flightStatus';
 import { getHomeTimeZone, legTimes } from './homeTime';
 import { regionalKeyNear } from './regionalPhotos';
+import { loadFamilyFlights } from './familyFlights';
 import type { TransportLeg } from './tripExport';
 
 export interface WidgetFlightBoard {
@@ -120,7 +121,7 @@ export async function buildFlightBoard(hotel: (id?: string) => HotelBrief, photo
   const meta = readTripMeta(await AsyncStorage.getItem(META_KEY).catch(() => null));
   const home = await getHomeTimeZone();
   const now = Date.now();
-  let best: { leg: TransportLeg; hotelId?: string; dep: number } | null = null;
+  let best: { leg: TransportLeg; hotelId?: string; dep: number; who?: string } | null = null;
   // the example trip's next flight (TG917 on the demo trip), used only when there's no real flight: the board stayed
   // on "Add a flight to a trip" while that trip and its Live Activity showed TG917 (QA 12 Dec 2026)
   let demoBest: { leg: TransportLeg; hotelId?: string; dep: number } | null = null;
@@ -143,6 +144,17 @@ export async function buildFlightBoard(hotel: (id?: string) => HotelBrief, photo
       }
       if (!best || dep < best.dep) best = { leg, hotelId, dep };
     }
+  }
+  // friends' and family's flights (Family tab) show like any other flight, their name where the hotel would be
+  // (Oliver 14 Dec: "it just shows up as a flight")
+  for (const leg of await loadFamilyFlights().catch(() => [])) {
+    if (!leg.date || !leg.departTime) continue;
+    const lt = legTimes(leg, home);
+    const dep = lt.depart?.getTime();
+    if (!dep) continue;
+    const arr = lt.arrive?.getTime() ?? dep + 4 * 3600000;
+    if (arr + 3 * 3600000 < now) continue;
+    if (!best || dep < best.dep) best = { leg, dep, who: leg.who };
   }
   const isDemo = !best && !!demoBest;
   best = best ?? demoBest;
@@ -178,12 +190,12 @@ export async function buildFlightBoard(hotel: (id?: string) => HotelBrief, photo
     baggage: live?.arrive.baggage || undefined,
     delayMinutes: lt.delayMin || 0,
     cancelled: lt.cancelled || undefined,
-    hotelName: h?.name,
+    hotelName: best.who ? `${best.who}'s flight` : h?.name,
     hotelLogoKey: h?.logoKey,
     stayOdds: h?.stayOdds ?? undefined,
     imageKey: photoKey(hid),
     regionKey: region(leg.toCode),
     demo: isDemo || undefined,
-    deepLink: 'stayodds://my-trips',
+    deepLink: best.who ? `stayodds://flights?carrier=${encodeURIComponent(leg.carrier || '')}&date=${leg.date}` : 'stayodds://my-trips',
   };
 }
