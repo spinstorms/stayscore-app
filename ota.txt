@@ -640,3 +640,4 @@ Tent mode asks every 45 min whether to keep the screen on (battery), with a scre
 2026-12-14 Weather: a full page like Apple Weather (sky, hourly, day bars, sunrise/sunset, UV, wind, feels like, rain, humidity, visibility, moon, labelled AI summary), from Flights and the planner
 2026-12-14 Weather page: sidebar on the chosen place's sky, hotel you stay at on each stop
 2026-12-14 Flights and Weather: white status bar (clock, signal, Wi-Fi) over the dark globe and sky in light mode
+2026-12-14 Weather page: X in the Duo's status rail, hotel logo and full name on each stop, words kept clear of the rail

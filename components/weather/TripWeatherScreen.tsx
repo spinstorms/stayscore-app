@@ -10,6 +10,8 @@ import { generate, useOnDeviceAI } from '../../lib/onDeviceAI';
 import { showTemp, todayIso, type DayWx } from '../../lib/packing';
 import { Text } from '../../lib/TText';
 import { useTempUnit } from '../../lib/temperature';
+import { brandLogoSource } from '../../lib/widgetSync';
+import { BrandPlate } from '../BrandPlate';
 import { useScreenStatusBar } from '../../lib/useScreenStatusBar';
 import { StatusBar } from 'expo-status-bar';
 import {
@@ -276,6 +278,11 @@ export default function TripWeatherScreen() {
   const sideW = wide ? Math.min(360, Math.round(width * 0.32)) : 0;
   const pageW = width - sideW;
 
+  // iPhone Duo: the status bar runs down one side; the X sits in that column under the clock and signal, where
+  // Flights keeps its buttons (Oliver 14 Dec: "the X should be on the rail side")
+  const { height } = useWindowDimensions();
+  const sideBar = insets.right > 40 ? insets.right : 0;
+  const closePos = sideBar ? { top: Math.round((height > width ? 0.29 : 0.2) * height) - 22, right: Math.round((sideBar - 44) / 2) } : { top: insets.top + 10, right: (insets.right || 0) + 16 };
   const closeBtn = (
     <Pressable
       onPress={close}
@@ -283,7 +290,7 @@ export default function TripWeatherScreen() {
       accessibilityLabel={t('Close')}
       hitSlop={10}
       style={({ pressed }) => ({
-        position: 'absolute', top: insets.top + 10, right: (insets.right || 0) + 16, zIndex: 20,
+        position: 'absolute', ...closePos, zIndex: 20,
         width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
         backgroundColor: 'rgba(20,24,40,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', opacity: pressed ? 0.7 : 1,
       })}
@@ -363,8 +370,21 @@ function SideSky({ detail }: { detail: StopDetail | null | undefined }) {
 }
 
 /** "Capella Bangkok" with a bed, under a place's name (Oliver 14 Dec: say where you're staying) */
-function StayingAt({ name, size = 14, center, lines = 2 }: { name?: string; size?: number; center?: boolean; lines?: number }) {
+function hasLogo(s: WxStopInput): boolean {
+  return !!(s.hotelId || s.brand) && !!brandLogoSource(s.brand, s.hotelId, true);
+}
+
+function StayingAt({ stop, size = 14, center, lines = 2 }: { stop: WxStopInput; size?: number; center?: boolean; lines?: number }) {
+  const name = stop.hotel;
   if (!name) return null;
+  if (hasLogo(stop)) {
+    return (
+      <View style={{ marginTop: 5, gap: 4, alignSelf: center ? 'center' : 'flex-start', maxWidth: '100%' }}>
+        <BrandPlate brand={stop.brand} hotelId={stop.hotelId} height={size} maxWidth={size * 6} />
+        <Text style={{ color: WHITE, fontSize: size, fontWeight: '700' }} numberOfLines={lines}>{name}</Text>
+      </View>
+    );
+  }
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 3, alignSelf: center ? 'center' : 'flex-start', maxWidth: '100%' }}>
       <Glyph sf="bed.double.fill" ion="bed" size={size - 1} color={WHITE} />
@@ -388,7 +408,7 @@ function StopCard({ stop, detail, selected, onPress }: { stop: WxStopInput; deta
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={{ color: WHITE, fontSize: 22, fontWeight: '800' }} numberOfLines={1}>{stop.name}</Text>
-            <StayingAt name={stop.hotel} />
+            <StayingAt stop={stop} />
             <Text style={{ color: SOFT, fontSize: 13.5, fontWeight: '600', marginTop: 2 }} numberOfLines={1}>{stayLabel(stop)}</Text>
           </View>
           <Text style={{ color: WHITE, fontSize: 44, fontWeight: '300', lineHeight: 50 }}>{h ? showTemp(h.temp, false) : '–'}</Text>
@@ -407,7 +427,9 @@ function StopPage({ stop, detail, width, wideLayout, title }: { stop: WxStopInpu
   const scrollY = useRef(new Animated.Value(0)).current;
   const hero = detail ? heroOf(detail) : null;
   const sky = skyFor(hero?.code ?? 1, hero?.isDay ?? false);
-  const contentW = Math.min(width - 32, 760);
+  // keep the words clear of the Duo's status column on the right; the sky still runs under it
+  const railR = insets.right > 40 ? insets.right : 0;
+  const contentW = Math.min(width - 32 - railR, 760);
   const heroFade = scrollY.interpolate({ inputRange: [0, 140], outputRange: [1, 0], extrapolate: 'clamp' });
   const heroLift = scrollY.interpolate({ inputRange: [0, 140], outputRange: [0, -30], extrapolate: 'clamp' });
   const compactIn = scrollY.interpolate({ inputRange: [110, 170], outputRange: [0, 1], extrapolate: 'clamp' });
@@ -419,23 +441,27 @@ function StopPage({ stop, detail, width, wideLayout, title }: { stop: WxStopInpu
       {/* the short line that takes the hero's place as you scroll, as Apple's does, over a band of sky so the cards
           slide under it */}
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + 84, zIndex: 4, opacity: compactIn }, grad(`linear-gradient(to bottom, ${sky.top} 0%, ${sky.top} 70%, rgba(0,0,0,0) 100%)`)]} />
-      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: insets.top + 8, left: 70, right: 70, zIndex: 5, alignItems: 'center', opacity: compactIn }}>
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: insets.top + 8, left: 70, right: 70 + railR, zIndex: 5, alignItems: 'center', opacity: compactIn }}>
         <Text style={{ color: WHITE, fontSize: 26, fontWeight: '600' }} numberOfLines={1}>{stop.name}</Text>
         {hero ? <Text style={{ color: SOFT, fontSize: 16, fontWeight: '600' }} numberOfLines={1}>{`${showTemp(hero.temp, false)}  |  ${t(words(hero.code, hero.isDay))}`}</Text> : null}
       </Animated.View>
       <Animated.ScrollView
         scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
-        contentContainerStyle={{ paddingTop: topPad, paddingBottom: insets.bottom + 70, alignItems: 'center' }}
+        contentContainerStyle={{ paddingTop: topPad, paddingBottom: insets.bottom + 70, paddingRight: railR, alignItems: 'center' }}
         showsVerticalScrollIndicator={false}
       >
         <Animated.View style={{ alignItems: 'center', paddingHorizontal: 24, marginBottom: 26, opacity: heroFade, transform: [{ translateY: heroLift }] }}>
           {!wideLayout && title ? <Text style={{ color: FAINT, fontSize: 13, fontWeight: '800', letterSpacing: 1.2 }} numberOfLines={1}>{title.toUpperCase()}</Text> : null}
           <Text style={{ color: WHITE, fontSize: 36, fontWeight: '500', marginTop: 2 }} numberOfLines={1}>{stop.name}</Text>
           {stop.hotel ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 6, marginBottom: 2, paddingHorizontal: 13, paddingVertical: 6, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', maxWidth: '100%' }}>
-              <Glyph sf="bed.double.fill" ion="bed" size={14} color={WHITE} />
-              <Text style={{ color: WHITE, fontSize: 15, fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>{t('Staying at {hotel}', { hotel: stop.hotel })}</Text>
+            // the hotel, on brand: its logo on a white plate and its whole name (Oliver 14 Dec: the name didn't fit)
+            <View style={{ alignItems: 'center', gap: 7, marginTop: 8, marginBottom: 4, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', maxWidth: '100%' }}>
+              {hasLogo(stop) ? <BrandPlate brand={stop.brand} hotelId={stop.hotelId} height={22} maxWidth={150} style={{ alignSelf: 'center' }} /> : null}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, maxWidth: '100%' }}>
+                {hasLogo(stop) ? null : <Glyph sf="bed.double.fill" ion="bed" size={14} color={WHITE} />}
+                <Text style={{ color: WHITE, fontSize: 16, fontWeight: '700', textAlign: 'center', flexShrink: 1 }} numberOfLines={2}>{stop.hotel}</Text>
+              </View>
             </View>
           ) : null}
           <Text style={{ color: SOFT, fontSize: 16, fontWeight: '600', marginTop: 2 }}>{stayLabel(stop)}</Text>
@@ -929,7 +955,7 @@ export function TripWeatherTeaser({ title, stops }: { title: string; stops: WxSt
             <View key={s.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={{ color: WHITE, fontSize: 19, fontWeight: '800' }} numberOfLines={1}>{s.name}</Text>
-                <StayingAt name={s.hotel} size={13} />
+                <StayingAt stop={s} size={13} />
                 <Text style={{ color: SOFT, fontSize: 13, fontWeight: '600' }} numberOfLines={1}>{`${stayLabel(s)} · ${t(words(h.code, h.isDay))}`}</Text>
               </View>
               <WxIcon code={h.code} isDay={h.isDay} size={26} />

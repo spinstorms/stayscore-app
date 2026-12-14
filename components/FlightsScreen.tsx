@@ -20,7 +20,7 @@ import { legTimes, useHomeTimeZone, type LegTimes } from '../lib/homeTime';
 import { lightImpact } from '../lib/haptics';
 import { buildPointsMapLayout } from '../lib/staticRouteMap';
 import { Text } from '../lib/TText';
-import { flightLegKey, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
+import { baseHotelId, flightLegKey, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
 import { AirlineBadge } from './AirlineBadge';
 import PassportGlobe from './PassportGlobe';
 import FlightCardMap from './FlightCardMap';
@@ -1318,7 +1318,11 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
           for (const st of stops) {
             const near = stays.filter((h) => h.hotel.lat != null && h.hotel.lng != null && Math.abs((h.hotel.lat as number) - st.lat) + Math.abs((h.hotel.lng as number) - st.lng) < 3);
             const stay = near.find((h) => h.checkIn <= st.checkIn && h.checkOut > st.checkIn) || near.find((h) => h.checkIn >= st.checkIn && h.checkIn < st.checkOut);
-            if (stay) st.hotel = stay.hotel.name;
+            if (stay) {
+              st.hotel = stay.hotel.name;
+              st.hotelId = baseHotelId(stay.hotel.id);
+              st.brand = stay.hotel.brand;
+            }
           }
         })
         .finally(() => openTripWeather(hero.tripName, stops));
