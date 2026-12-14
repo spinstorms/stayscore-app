@@ -1,5 +1,6 @@
 {
   "mode": "resubmit",
   "version": "1.4.1",
+  "clipFrom": "1.3.9",
   "submit": true
 }

@@ -142,6 +142,21 @@ async function main() {
       await api('PATCH', `/v1/appStoreVersions/${v.id}/relationships/build`, { data: { type: 'builds', id: b.id } });
       console.log('build attached', b.attributes.version);
     }
+    if (cfg.clipFrom) {  // a new version needs its App Clip card: copy it from cfg.clipFrom (the live version)
+      const have = (await api('GET', `/v1/appStoreVersions/${v.id}/appClipDefaultExperience`).catch(() => ({}))).data;
+      if (have) console.log('app clip card already set', have.id);
+      else {
+        const from = vers.find((x) => x.attributes.versionString === cfg.clipFrom);
+        const tpl = (await api('GET', `/v1/appStoreVersions/${from.id}/appClipDefaultExperience`)).data;
+        const clip = (await api('GET', `/v1/appClipDefaultExperiences/${tpl.id}/appClip`)).data;
+        const made = (await api('POST', '/v1/appClipDefaultExperiences', { data: { type: 'appClipDefaultExperiences', attributes: {}, relationships: {
+          appClip: { data: { type: 'appClips', id: clip.id } },
+          releaseWithAppStoreVersion: { data: { type: 'appStoreVersions', id: v.id } },
+          appClipDefaultExperienceTemplate: { data: { type: 'appClipDefaultExperiences', id: tpl.id } } } } })).data;
+        console.log('app clip card copied from', cfg.clipFrom, made.id);
+        await new Promise((r) => setTimeout(r, 10000));
+      }
+    }
     if (cfg.submit) {
       const open = subs.find((x) => x.attributes.state === 'READY_FOR_REVIEW');  // reuse a draft left by a failed run
       const rs = open || (await api('POST', '/v1/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: app.id } } } } })).data;
