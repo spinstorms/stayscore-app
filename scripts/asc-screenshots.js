@@ -34,7 +34,7 @@ async function api(method, p, body) {
     body: body ? JSON.stringify(body) : undefined,
   });
   const t = await r.text();
-  if (!r.ok) throw new Error(`${method} ${p} -> ${r.status} ${t.slice(0, 600)}`);
+  if (!r.ok) throw new Error(`${method} ${p} -> ${r.status} ${t.slice(0, 4000)}`);
   return t ? JSON.parse(t) : {};
 }
 
@@ -143,7 +143,9 @@ async function main() {
       console.log('build attached', b.attributes.version);
     }
     if (cfg.submit) {
-      const rs = (await api('POST', '/v1/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: app.id } } } } })).data;
+      const open = subs.find((x) => x.attributes.state === 'READY_FOR_REVIEW');  // reuse a draft left by a failed run
+      const rs = open || (await api('POST', '/v1/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: app.id } } } } })).data;
+      if (open) console.log('reusing draft submission', open.id);
       await api('POST', '/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: { data: { type: 'reviewSubmissions', id: rs.id } }, appStoreVersion: { data: { type: 'appStoreVersions', id: v.id } } } } });
       await api('PATCH', `/v1/reviewSubmissions/${rs.id}`, { data: { type: 'reviewSubmissions', id: rs.id, attributes: { submitted: true } } });
       console.log('submitted for review', rs.id);
@@ -242,7 +244,9 @@ async function main() {
       }
     }
     if (cfg.submit) {
-      const rs = (await api('POST', '/v1/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: app.id } } } } })).data;
+      const open = subs.find((x) => x.attributes.state === 'READY_FOR_REVIEW');  // reuse a draft left by a failed run
+      const rs = open || (await api('POST', '/v1/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: app.id } } } } })).data;
+      if (open) console.log('reusing draft submission', open.id);
       await api('POST', '/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: { data: { type: 'reviewSubmissions', id: rs.id } }, appStoreVersionExperimentV2: { data: { type: 'appStoreVersionExperiments', id: exp.id } } } } });
       await api('PATCH', `/v1/reviewSubmissions/${rs.id}`, { data: { type: 'reviewSubmissions', id: rs.id, attributes: { submitted: true } } });
       console.log('submitted for review', rs.id);
