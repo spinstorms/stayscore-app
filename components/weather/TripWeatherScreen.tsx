@@ -14,6 +14,10 @@ import { brandLogoSource } from '../../lib/widgetSync';
 import { BrandPlate } from '../BrandPlate';
 import { useScreenStatusBar } from '../../lib/useScreenStatusBar';
 import { StatusBar } from 'expo-status-bar';
+import { Image } from 'expo-image';
+import { sharpPhotoUri } from '../../lib/collections';
+import { resolveHotelPhotoSource } from '../../lib/bundledMedia';
+import { regionalPhotoForHotel } from '../../lib/regionalPhotos';
 import {
   clock, compassPoint, localNow, usesMiles, minutesOf, moonPhase, openTripWeather, showDistance, showSpeed, stopDetail, tripWeatherArgs,
   type DayDetail, type HourWx, type StopDetail, type WxStopInput,
@@ -30,10 +34,12 @@ import {
 
 const WHITE = '#FFFFFF';
 const SOFT = 'rgba(255,255,255,0.72)';
-const FAINT = 'rgba(255,255,255,0.5)';
+const FAINT = 'rgba(255,240,226,0.62)';
+/** StayOdds orange, for the little icons on each card: ours, not Apple's grey (Oliver 14 Dec: "it looks like Apple") */
+const ACCENT = '#FFB37E';
 const LINE = 'rgba(255,255,255,0.16)';
-const CARD = 'rgba(16,22,44,0.30)';
-const CARD_BORDER = 'rgba(255,255,255,0.10)';
+const CARD = 'rgba(16,22,44,0.40)';
+const CARD_BORDER = 'rgba(255,214,176,0.16)';
 const grad = (css: string) => ({ backgroundImage: css, experimental_backgroundImage: css }) as never;
 
 // ---------------------------------------------------------------- the sky and its icons
@@ -103,7 +109,7 @@ function WxIcon({ code, isDay = true, size = 26 }: { code: number; isDay?: boole
   return <SymbolView name={s.sf as never} type="multicolor" size={size} style={{ width: size + 6, height: size }} fallback={fb} />;
 }
 
-function Glyph({ sf, ion, size = 15, color = FAINT }: { sf: string; ion: keyof typeof Ionicons.glyphMap; size?: number; color?: string }) {
+function Glyph({ sf, ion, size = 15, color = ACCENT }: { sf: string; ion: keyof typeof Ionicons.glyphMap; size?: number; color?: string }) {
   const fb = <Ionicons name={ion} size={size} color={color} />;
   if (Platform.OS !== 'ios') return fb;
   return <SymbolView name={sf as never} size={size} tintColor={color} style={{ width: size + 3, height: size }} fallback={fb} />;
@@ -128,7 +134,7 @@ const STARS = Array.from({ length: 70 }, (_, i) => {
   return { x: r(1) * 100, y: r(2) * 70, s: r(3) > 0.85 ? 2.4 : r(3) > 0.5 ? 1.6 : 1.1, o: 0.35 + r(4) * 0.6 };
 });
 
-function SkyBackdrop({ sky }: { sky: Sky }) {
+function SkyBackdrop({ sky, under }: { sky: Sky; /** drawn over the sky's colour but under its clouds and stars (the hotel photo) */ under?: React.ReactNode }) {
   const drift = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const loop = Animated.loop(
@@ -150,6 +156,7 @@ function SkyBackdrop({ sky }: { sky: Sky }) {
   );
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: sky.top }, grad(`linear-gradient(to bottom, ${sky.top} 0%, ${sky.bottom} 100%)`)]}>
+      {under}
       {sky.stars > 0
         ? STARS.map((st, i) => (
             <View key={i} style={{ position: 'absolute', left: `${st.x}%`, top: `${st.y}%`, width: st.s, height: st.s, borderRadius: st.s, backgroundColor: WHITE, opacity: st.o * sky.stars }} />
@@ -373,6 +380,42 @@ function SideSky({ detail }: { detail: StopDetail | null | undefined }) {
   );
 }
 
+/** the hotel's own photo, the best one we have (the big official one first) */
+function stayPhoto(stop: WxStopInput) {
+  if (!stop.hotelId) return undefined;
+  try {
+    const sharp = sharpPhotoUri(stop.hotelId);
+    if (sharp) return { uri: sharp };
+    const own = resolveHotelPhotoSource(stop.hotelId, null);
+    // the country's stock photo is not this hotel: then the sky alone is better than someone else's boats
+    return own != null && own !== regionalPhotoForHotel(stop.hotelId) ? own : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** the top of each page: the hotel you stay at, fading down into that day's sky (Oliver 14 Dec: a design of our own,
+ *  with real photos; no other weather app has the hotel) */
+function mixHex(a: string, b: string, f: number): string {
+  const n = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+  return `#${[0, 1, 2].map((i) => Math.round(n(a, i) + (n(b, i) - n(a, i)) * Math.max(0, Math.min(1, f))).toString(16).padStart(2, '0')).join('')}`;
+}
+
+function HotelSky({ stop, sky, height, scrollY, pageH }: { stop: WxStopInput; sky: Sky; height: number; scrollY?: Animated.Value; pageH?: number }) {
+  const src = stayPhoto(stop);
+  // the sky behind runs from top to bottom colour, so the photo fades into the colour the sky has where it ends
+  const edge = pageH ? mixHex(sky.top, sky.bottom, height / pageH) : sky.top;
+  if (!src) return null;
+  // the photo stays put and the cards scroll over it: moved, its faded edge would no longer meet the sky's colour
+  const lift = scrollY ? scrollY.interpolate({ inputRange: [-200, 0], outputRange: [40, 0], extrapolate: 'clamp' }) : 0;
+  return (
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height, transform: [{ translateY: lift as never }] }}>
+      <Image source={src as never} style={StyleSheet.absoluteFill} contentFit="cover" transition={250} />
+      <View style={[StyleSheet.absoluteFill, grad(`linear-gradient(to bottom, rgba(10,12,24,0.45) 0%, rgba(10,12,24,0.10) 22%, rgba(10,12,24,0.18) 52%, ${edge}D9 80%, ${edge} 100%)`)]} />
+    </Animated.View>
+  );
+}
+
 /** "Capella Bangkok" with a bed, under a place's name (Oliver 14 Dec: say where you're staying) */
 function hasLogo(s: WxStopInput): boolean {
   return !!(s.hotelId || s.brand) && !!brandLogoSource(s.brand, s.hotelId, true);
@@ -408,6 +451,12 @@ function StopCard({ stop, detail, selected, onPress }: { stop: WxStopInput; deta
       style={({ pressed }) => ({ borderRadius: 22, overflow: 'hidden', borderWidth: selected ? 2 : 1, borderColor: selected ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.08)', opacity: pressed ? 0.8 : 1 })}
     >
       <SkyBackdrop sky={sky} />
+      {stayPhoto(stop) ? (
+        <>
+          <Image source={stayPhoto(stop) as never} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, grad(`linear-gradient(100deg, ${sky.top}F2 0%, ${sky.top}B3 45%, rgba(0,0,0,0.25) 100%)`)]} />
+        </>
+      ) : null}
       <View style={{ padding: 16, minHeight: 118, justifyContent: 'space-between' }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -428,6 +477,7 @@ function StopCard({ stop, detail, selected, onPress }: { stop: WxStopInput; deta
 
 function StopPage({ stop, detail, width, wideLayout, title }: { stop: WxStopInput; detail: StopDetail | null | undefined; width: number; wideLayout?: boolean; title?: string }) {
   const insets = useSafeAreaInsets();
+  const { height: pageH } = useWindowDimensions();
   const scrollY = useRef(new Animated.Value(0)).current;
   const hero = detail ? heroOf(detail) : null;
   const sky = skyFor(hero?.code ?? 1, hero?.isDay ?? false);
@@ -476,7 +526,7 @@ function StopPage({ stop, detail, width, wideLayout, title }: { stop: WxStopInpu
 
   return (
     <View style={{ width, flex: 1, overflow: 'hidden' }}>
-      <SkyBackdrop sky={sky} />
+      <SkyBackdrop sky={sky} under={twoCol ? null : <HotelSky stop={stop} sky={sky} height={Math.round(Math.min(640, Math.max(460, width * 1.05)))} scrollY={scrollY} pageH={pageH} />} />
       {/* the short line that takes the hero's place as you scroll, as Apple's does, over a band of sky so the cards
           slide under it */}
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + 84, zIndex: 4, opacity: twoCol ? 0 : compactIn }, grad(`linear-gradient(to bottom, ${sky.top} 0%, ${sky.top} 70%, rgba(0,0,0,0) 100%)`)]} />
@@ -493,9 +543,13 @@ function StopPage({ stop, detail, width, wideLayout, title }: { stop: WxStopInpu
         {twoCol ? (
           <>
             <View style={{ width: leftW, gap: 14 }}>
-              <View style={{ alignItems: 'center', paddingVertical: 10 }}>{heroBits}</View>
+              <View style={{ alignItems: 'center', paddingVertical: 10, borderRadius: 26, overflow: 'hidden' }}>
+                <HotelSky stop={stop} sky={sky} height={620} pageH={pageH} />
+                {heroBits}
+              </View>
               {detail ? <SummaryCard detail={detail} /> : null}
               {detail ? <HighlightsCard detail={detail} /> : null}
+              {detail ? <StayChart detail={detail} /> : null}
               {detail ? <DaysCard detail={detail} /> : null}
             </View>
             {detail ? (
@@ -515,6 +569,7 @@ function StopPage({ stop, detail, width, wideLayout, title }: { stop: WxStopInpu
           <View style={{ width: contentW, gap: 14 }}>
             <SummaryCard detail={detail} />
             <HighlightsCard detail={detail} />
+            <StayChart detail={detail} />
             <HourlyCard detail={detail} />
             <DaysCard detail={detail} />
             <Tiles detail={detail} width={contentW} />
@@ -806,6 +861,79 @@ function HighlightsCard({ detail }: { detail: StopDetail }) {
           <Text style={{ flex: 1, color: WHITE, fontSize: 16, fontWeight: '600', lineHeight: 21 }}>{l.text}</Text>
         </View>
       ))}
+    </Card>
+  );
+}
+
+/** the whole stay in one picture: the daytime high as a line, the night low under it, rain as bars and the
+ *  hours of sunshine as a band along the bottom (Oliver 14 Dec: a design of our own) */
+function StayChart({ detail }: { detail: StopDetail }) {
+  const unit = useTempUnit(); // eslint-disable-line @typescript-eslint/no-unused-vars
+  const [w, setW] = useState(0);
+  const days = detail.days.slice(0, 14);
+  if (days.length < 2) return null;
+  const H = 120;
+  const lo = Math.min(...days.map((d) => d.min));
+  const hi = Math.max(...days.map((d) => d.max));
+  const span = Math.max(1, hi - lo);
+  const colW = w / days.length;
+  // temperatures in the top lane, rain in its own lane under them, so nothing sits on anything else
+  const y = (c: number) => 24 + (1 - (c - lo) / span) * 46;
+  const pts = (key: 'max' | 'min') => days.map((d, i) => ({ x: colW * i + colW / 2, y: y(d[key]) }));
+  const seg = (a: { x: number; y: number }, b: { x: number; y: number }, color: string, thick: number, k: string) => {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.sqrt(dx * dx + dy * dy);
+    const ang = (Math.atan2(dy, dx) * 180) / Math.PI;
+    return <View key={k} style={{ position: 'absolute', left: (a.x + b.x) / 2 - len / 2, top: (a.y + b.y) / 2 - thick / 2, width: len, height: thick, borderRadius: thick, backgroundColor: color, transform: [{ rotate: `${ang}deg` }] }} />;
+  };
+  const his = pts('max');
+  const los = pts('min');
+  return (
+    <Card title={t('Your stay at a glance')} sf="chart.xyaxis.line" ion="analytics-outline">
+      <View style={{ height: H + 44 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+        {w > 0 ? (
+          <>
+            {/* rain, from the bottom */}
+            {days.map((d, i) => (
+              <View key={`r${d.date}`} style={{ position: 'absolute', left: colW * i + colW * 0.25, width: colW * 0.5, bottom: 48, height: Math.max(2, (d.rain / 100) * 26), borderTopLeftRadius: 5, borderTopRightRadius: 5, backgroundColor: d.rain >= 50 ? 'rgba(125,211,252,0.55)' : 'rgba(125,211,252,0.25)' }} />
+            ))}
+            {los.slice(1).map((p, i) => seg(los[i], p, 'rgba(147,197,253,0.85)', 2.5, `l${i}`))}
+            {his.slice(1).map((p, i) => seg(his[i], p, '#FF9F5A', 3.5, `h${i}`))}
+            {days.map((d, i) => (
+              <React.Fragment key={`p${d.date}`}>
+                <View style={{ position: 'absolute', left: his[i].x - 5, top: his[i].y - 5, width: 10, height: 10, borderRadius: 5, backgroundColor: '#FFFFFF', borderWidth: 2.5, borderColor: '#FF9F5A' }} />
+                <Text style={{ position: 'absolute', left: his[i].x - 22, width: 44, top: his[i].y - 24, textAlign: 'center', color: WHITE, fontSize: 13, fontWeight: '800' }}>{showTemp(d.max, false)}</Text>
+                <Text style={{ position: 'absolute', left: los[i].x - 22, width: 44, top: los[i].y + 6, textAlign: 'center', color: SOFT, fontSize: 11.5, fontWeight: '700' }}>{showTemp(d.min, false)}</Text>
+              </React.Fragment>
+            ))}
+            {/* sunshine band and the day names */}
+            {days.map((d, i) => {
+              const sunFrac = d.sunshine && d.daylight ? Math.min(1, d.sunshine / d.daylight) : d.rain >= 60 ? 0.25 : d.rain >= 30 ? 0.55 : 0.85;
+              return (
+                <View key={`d${d.date}`} style={{ position: 'absolute', left: colW * i, width: colW, bottom: 0, alignItems: 'center', gap: 4 }}>
+                  <View style={{ width: colW - 4, height: 5, borderRadius: 3, backgroundColor: `rgba(253,224,71,${(0.15 + sunFrac * 0.75).toFixed(2)})` }} />
+                  <WxIcon code={codeOf(d)} size={16} />
+                  <Text style={{ color: FAINT, fontSize: 11, fontWeight: '800' }} numberOfLines={1}>{new Date(`${d.date}T12:00:00Z`).toLocaleDateString(undefined, { weekday: colW < 40 ? 'narrow' : 'short', timeZone: 'UTC' })}</Text>
+                </View>
+              );
+            })}
+          </>
+        ) : null}
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 10 }}>
+        {[
+          { c: '#FF9F5A', l: t('Daytime high') },
+          { c: 'rgba(147,197,253,0.9)', l: t('Night low') },
+          { c: 'rgba(125,211,252,0.55)', l: t('Chance of rain') },
+          { c: 'rgba(253,224,71,0.85)', l: t('Sunshine') },
+        ].map((k) => (
+          <View key={k.l} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ width: 12, height: 6, borderRadius: 3, backgroundColor: k.c }} />
+            <Text style={{ color: SOFT, fontSize: 12, fontWeight: '700' }}>{k.l}</Text>
+          </View>
+        ))}
+      </View>
     </Card>
   );
 }

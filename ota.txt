@@ -646,3 +646,4 @@ Tent mode asks every 45 min whether to keep the screen on (battery), with a scre
 2026-12-14 Flights on iPad: the Passport and empty Family map reaches the left edge (no black strip on short routes)
 2026-12-14T19:01:19Z Weather: Highlights card (vs normal, best day, sea, air, rain in the next 2 hours), Temperature/Rain/Wind hourly views, Sea, Air quality and pollen, Sunshine and Golden hour tiles
 2026-12-14T19:10:05Z Weather: tides on the Sea tile, the sea first by the coast, small tiles only as tall as they need, rain bars per day
+2026-12-14T19:17:11Z Weather: the hotel's own photo at the top fading into the sky, StayOdds orange accents, a stay-at-a-glance chart
