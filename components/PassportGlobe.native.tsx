@@ -91,10 +91,11 @@ export default function PassportGlobe({ flights, dark, height, edge }: { flights
           key={`${cam.zoom}|${lines.map((l) => l.id).join("|")}`}
           style={StyleSheet.absoluteFill}
           cameraPosition={cam}
-          colorScheme={'DARK' as never}
-          properties={{ mapType: 'HYBRID' } as never}
+          // the trip planner's map on Android: Google's ordinary map in the app's light or dark (Oliver 14 Dec)
+          colorScheme={(dark ? 'DARK' : 'LIGHT') as never}
+          properties={{ mapType: 'NORMAL' } as never}
           markers={airports.filter(([code]) => tagIcons[`pp:ap:${code}`]).map(([code, p]) => ({ id: `pp:ap:${code}`, coordinates: { latitude: p.lat, longitude: p.lng }, title: code, icon: tagIcons[`pp:ap:${code}`].ref, anchor: { x: 0.5, y: 0.5 } })) as never}
-          polylines={lines.map((l) => ({ ...l, color: '#D6E6FF', width: 5, geodesic: true }))}
+          polylines={lines.map((l) => ({ ...l, color: dark ? '#D6E6FF' : 'rgba(11,59,92,0.75)', width: 5, geodesic: true }))}
           uiSettings={{ compassEnabled: false, myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false } as never}
         />
       )}

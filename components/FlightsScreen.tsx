@@ -1,6 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { loadMaterialYouPalette, type MaterialYouPalette } from '../lib/widgetSync';
+import { Ionicons } from '@expo/vector-icons';
 import { useImage } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -437,7 +436,7 @@ function RouteMap({ f, width, height, progress, color, duration }: { f: FlightIt
   if (!WEB && a && b) {
     return (
       <View style={{ width, height, overflow: 'hidden', backgroundColor: '#0B0F14' }}>
-        <FlightCardMap from={a} to={b} width={width} height={height} progress={progress} color={color} codes={[f.leg.fromCode || '', f.leg.toCode || '']} />
+        <FlightCardMap from={a} to={b} width={width} height={height} progress={progress} color={color} codes={[f.leg.fromCode || '', f.leg.toCode || '']} dark={!!pal.dark} />
         <View style={{ position: 'absolute', top: 14, left: 14 }} pointerEvents="none">
           <View style={s.mapPill}>
             <Text style={s.mapPillText}>{f.leg.fromCode} → {f.leg.toCode}</Text>
@@ -672,11 +671,8 @@ function FlightsWeather({ open, onClose, flights, tripId, tripName, padL, padR, 
 }
 
 /** a round control in the Flights rail */
-/** a Material 3 floating action button (56 dp, 16 dp corners, tonal container) for the Android Flights rail */
-function Fab({ icon, label, onPress, disabled, monet, dark }: { icon: keyof typeof MaterialCommunityIcons.glyphMap; label: string; onPress: () => void; disabled?: boolean; monet: MaterialYouPalette | null; dark: boolean }) {
-  // container and icon: the wallpaper's tonal pair when the phone has one, else StayOdds' own warm tones
-  const bg = dark ? '#3B2F29' : monet?.accentSoft ?? '#FFDBCF';
-  const fg = dark ? monet?.accentSoft ?? '#FFDBCF' : monet?.accentDark ?? '#3A1608';
+/** the trip planner's Android map button: a 46 point round dark pill with a coloured icon (TripsBuilderScreen top row) */
+function Pill({ icon, color, label, onPress, disabled }: { icon: keyof typeof Ionicons.glyphMap; color: string; label: string; onPress: () => void; disabled?: boolean }) {
   return (
     <Pressable
       onPress={() => {
@@ -687,10 +683,14 @@ function Fab({ icon, label, onPress, disabled, monet, dark }: { icon: keyof type
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}
-      android_ripple={{ color: 'rgba(0,0,0,0.12)', borderless: false }}
-      style={{ width: 56, height: 56, borderRadius: 16, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: bg, opacity: disabled ? 0.38 : 1, elevation: 3 }}
+      style={({ pressed }) => ({
+        width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center',
+        backgroundColor: 'rgba(26, 24, 22, 0.84)', borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.22)',
+        shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4,
+        opacity: disabled ? 0.4 : pressed ? 0.75 : 1,
+      })}
     >
-      <MaterialCommunityIcons name={icon} size={24} color={fg} />
+      <Ionicons name={icon} size={19} color={color} />
     </Pressable>
   );
 }
@@ -1089,16 +1089,6 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
   // narrow screens: both panels rest at one of two heights, low (the globe and the route show above) or up; drag the
   // handle or the card between them (Oliver 14 Dec: "drag the cards down so we can see the Earth")
   const [wxOpen, setWxOpen] = useState(false);
-  // Android 12+: the rail's buttons take the wallpaper's Material You colours, as the tab rail does
-  const [monet, setMonet] = useState<MaterialYouPalette | null>(null);
-  useEffect(() => {
-    if (IOS) return;
-    let alive = true;
-    loadMaterialYouPalette().then((m) => alive && setMonet(m)).catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, []);
   const walletImg = useImage(require('../assets/rail/wallet-rail.png'));
   const sheetY = useRef(new Animated.Value(0)).current; // 0 up, peekRef.current low
   const peekRef = useRef(0);
@@ -1260,7 +1250,7 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
     tab === 'passport' ? (
       <PassportGlobe flights={yearList} dark={p.dark} edge />
     ) : hero && heroA && heroB && !WEB ? (
-      <FlightCardMap from={heroA} to={heroB} codes={hero ? [hero.leg.fromCode || '', hero.leg.toCode || ''] : undefined} width={winW} height={mapH} progress={heroProgress} color={heroColor} box={box} open={wide ? (IOS ? cardOpen : true) : false} fly={fly} north={north} flyLift={wide ? 0 : flyLift} flyZoomMin={wide ? 0 : 3.6} />
+      <FlightCardMap from={heroA} to={heroB} codes={hero ? [hero.leg.fromCode || '', hero.leg.toCode || ''] : undefined} dark={!!p.dark} width={winW} height={mapH} progress={heroProgress} color={heroColor} box={box} open={wide ? (IOS ? cardOpen : true) : false} fly={fly} north={north} flyLift={wide ? 0 : flyLift} flyZoomMin={wide ? 0 : 3.6} />
     ) : null;
 
   if (!WEB) {
@@ -1410,11 +1400,13 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
           // Android: Material 3 floating action buttons in the phone's Material You colours, like the app's own tab
           // rail; no Back here (the system back and the header arrow do that). Oliver 14 Dec: the iPhone-style pill
           // didn't fit with Android
-          <View style={{ position: 'absolute', gap: 12, alignItems: 'center', ...(wide ? { right: 16 + (sideBar || 0), top: insets.top + 16 } : { right: 16, bottom: 34 }) }}>
-            {cardOpen ? <Fab icon="close" label="Close the flight" monet={monet} dark={!!p.dark} onPress={() => showCard(false)} /> : null}
-            <Fab icon="briefcase-outline" label="Open this trip in the trip planner" monet={monet} dark={!!p.dark} disabled={!hero} onPress={openPlanner} />
-            <Fab icon="weather-partly-cloudy" label="Weather for this trip" monet={monet} dark={!!p.dark} disabled={!hero} onPress={openWeather} />
-            {hero && flightCanBePass(hero.leg) ? <Fab icon="wallet-outline" label="Add this flight to Google Wallet" monet={monet} dark={!!p.dark} onPress={addWallet} /> : null}
+          // the trip planner's own Android buttons: round dark pills in a row along the top, coloured icons (Oliver 14 Dec:
+          // "they should look the same"); no Back here, the system back and the header arrow do that
+          <View style={{ position: 'absolute', flexDirection: 'row', gap: 8, alignItems: 'center', top: insets.top + 12, right: 12 + (wide ? sideBar || 0 : 0) }}>
+            {cardOpen ? <Pill icon="close" color="#FFFFFF" label="Close the flight" onPress={() => showCard(false)} /> : null}
+            <Pill icon="briefcase" color="#FF8B5E" label="Open this trip in the trip planner" disabled={!hero} onPress={openPlanner} />
+            <Pill icon="partly-sunny" color="#F2A33A" label="Weather for this trip" disabled={!hero} onPress={openWeather} />
+            {hero && flightCanBePass(hero.leg) ? <Pill icon="wallet" color="#FFFFFF" label="Add this flight to Google Wallet" onPress={addWallet} /> : null}
           </View>
         )}
       </View>
