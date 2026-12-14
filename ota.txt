@@ -639,3 +639,4 @@ Tent mode asks every 45 min whether to keep the screen on (battery), with a scre
 14 Dec 2026: Flights card: X on the card itself, no Back or gear on the rail; Seat, Plane and Booking code always have a space, empty ones open that flight's editor in the trip.
 2026-12-14 Weather: a full page like Apple Weather (sky, hourly, day bars, sunrise/sunset, UV, wind, feels like, rain, humidity, visibility, moon, labelled AI summary), from Flights and the planner
 2026-12-14 Weather page: sidebar on the chosen place's sky, hotel you stay at on each stop
+2026-12-14 Flights and Weather: white status bar (clock, signal, Wi-Fi) over the dark globe and sky in light mode

@@ -27,6 +27,9 @@ import FlightCardMap from './FlightCardMap';
 import { openTripWeather, type WxStopInput } from '../lib/weatherDetail';
 import { tripStartDate, tripStopDates } from '../lib/packing';
 import { useStayOdds } from '../lib/store';
+import { useScreenStatusBar } from '../lib/useScreenStatusBar';
+import { setStatusBarStyle } from 'expo-status-bar';
+import { useFocusEffect } from 'expo-router';
 import { tripCardColors } from './trips/tripCardColors';
 import type { Hotel } from '../lib/types';
 import { useStayWeather, weatherLine } from './StayWeather';
@@ -1022,6 +1025,17 @@ function YearChips({ years, year, onPick }: { years: number[]; year: number | 'a
 
 export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?: string; openDate?: string } = {}) {
   const { hotels: allHotels, tripCollections } = useStayOdds();
+  // the globe and space behind the status bar are always dark: white clock, signal and Wi-Fi, in light mode too
+  // (Oliver 14 Dec, folded Duo: only the green battery ring showed)
+  useScreenStatusBar('light');
+  const { isDark: darkTheme } = useThemeColors();
+  useFocusEffect(
+    useCallback(() => {
+      if (process.env.EXPO_OS !== 'android') return undefined;
+      setStatusBarStyle('light');
+      return () => setStatusBarStyle(darkTheme ? 'light' : 'dark');
+    }, [darkTheme])
+  );
   const { s, p } = useFS();
   const insets = useSafeAreaInsets();
   const rail = useRailInsets({ rail: false });

@@ -10,6 +10,8 @@ import { generate, useOnDeviceAI } from '../../lib/onDeviceAI';
 import { showTemp, todayIso, type DayWx } from '../../lib/packing';
 import { Text } from '../../lib/TText';
 import { useTempUnit } from '../../lib/temperature';
+import { useScreenStatusBar } from '../../lib/useScreenStatusBar';
+import { StatusBar } from 'expo-status-bar';
 import {
   clock, compassPoint, localNow, minutesOf, moonPhase, openTripWeather, showDistance, showSpeed, stopDetail, tripWeatherArgs,
   type DayDetail, type HourWx, type StopDetail, type WxStopInput,
@@ -249,6 +251,8 @@ export default function TripWeatherScreen() {
   const [details, setDetails] = useState<Record<string, StopDetail | null>>({});
   const [active, setActive] = useState(0);
   const listRef = useRef<FlatList<WxStopInput>>(null);
+  // the sky is dark enough everywhere for white status bar text
+  useScreenStatusBar('light');
 
   useEffect(() => {
     let live = true;
@@ -300,7 +304,8 @@ export default function TripWeatherScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: '#0C1230', flexDirection: 'row' }}>
-      <Stack.Screen options={{ headerShown: false, animation: 'fade', contentStyle: { backgroundColor: '#0C1230' } }} />
+      <Stack.Screen options={{ headerShown: false, animation: 'fade', statusBarStyle: 'light', contentStyle: { backgroundColor: '#0C1230' } }} />
+      <StatusBar style="light" />
       {wide ? (
         <View style={{ width: sideW, overflow: 'hidden', borderRightWidth: 1, borderRightColor: 'rgba(255,255,255,0.12)' }}>
           {/* the list sits on the chosen place's own sky, dimmed, as Apple's does (Oliver 14 Dec: plain black was dull) */}
