@@ -637,3 +637,4 @@ Tent mode asks every 45 min whether to keep the screen on (battery), with a scre
 14 Dec 2026: Score of the Day and big tiles use the full-size original of each hotel's card photo (outside, not the biggest gallery photo); open-phone hotel hero sharp; hotel page lists every channel Short of the hotel (hashtags matched) as a poster shelf with a full-screen player.
 14 Dec 2026: Settings from everywhere: ⋯ menu on every tab and in the trip planner, gear on iPad's toolbar and on the Flights rail, Android More sheet and Flights pills.
 14 Dec 2026: Flights card: X on the card itself, no Back or gear on the rail; Seat, Plane and Booking code always have a space, empty ones open that flight's editor in the trip.
+2026-12-14 Weather: a full page like Apple Weather (sky, hourly, day bars, sunrise/sunset, UV, wind, feels like, rain, humidity, visibility, moon, labelled AI summary), from Flights and the planner

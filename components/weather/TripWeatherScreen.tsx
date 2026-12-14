@@ -1,0 +1,907 @@
+import { Ionicons } from '@expo/vector-icons';
+import { SymbolView } from 'expo-symbols';
+import { router, Stack } from 'expo-router';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Easing, FlatList, Linking, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { lightImpact } from '../../lib/haptics';
+import { t } from '../../lib/i18n';
+import { generate, useOnDeviceAI } from '../../lib/onDeviceAI';
+import { showTemp, todayIso, type DayWx } from '../../lib/packing';
+import { Text } from '../../lib/TText';
+import { useTempUnit } from '../../lib/temperature';
+import {
+  clock, compassPoint, localNow, minutesOf, moonPhase, openTripWeather, showDistance, showSpeed, stopDetail, tripWeatherArgs,
+  type DayDetail, type HourWx, type StopDetail, type WxStopInput,
+} from '../../lib/weatherDetail';
+
+/**
+ * The trip's weather as a page of its own, laid out like Apple Weather (Oliver 14 Dec: "the weather card is very
+ * boring... make something that looks like Apple Weather; sunrise and sunset help with planning; make it clear we use
+ * AI"). One page per stop: a sky that matches the weather there (stars at night), the big temperature, a line written
+ * by the phone's own AI (labelled as such), each hour, each day of the stay with its temperature bar, then tiles for
+ * sunrise and sunset, UV, wind, feels like, rain, humidity, visibility and the moon. On a wide screen the stops sit in a
+ * list on the left, as Apple's do; on a phone you swipe between them.
+ */
+
+const WHITE = '#FFFFFF';
+const SOFT = 'rgba(255,255,255,0.72)';
+const FAINT = 'rgba(255,255,255,0.5)';
+const LINE = 'rgba(255,255,255,0.16)';
+const CARD = 'rgba(16,22,44,0.30)';
+const CARD_BORDER = 'rgba(255,255,255,0.10)';
+const grad = (css: string) => ({ backgroundImage: css, experimental_backgroundImage: css }) as never;
+
+// ---------------------------------------------------------------- the sky and its icons
+
+type Sky = { top: string; bottom: string; stars: number; clouds: number };
+
+/** an average of past years has no real sky, so its look comes from how often it rained on that date */
+function codeOf(d: Pick<DayWx, 'code' | 'rain' | 'typical'> & { mm?: number }): number {
+  if (!d.typical) {
+    // a drizzle code with no rain to speak of reads as "Drizzle" over a dry day: show the sky instead
+    const wetCode = (d.code >= 51 && d.code <= 67) || (d.code >= 80 && d.code <= 82);
+    if (wetCode && d.rain < 40 && (d.mm ?? 0) < 1) return 2;
+    return d.code;
+  }
+  if (d.code >= 95 && d.rain >= 50) return 95;
+  return d.rain >= 60 ? 61 : d.rain >= 35 ? 80 : d.rain >= 20 ? 2 : 1;
+}
+
+function skyFor(code: number, isDay: boolean): Sky {
+  const storm = code >= 95;
+  const rain = (code >= 51 && code <= 67) || (code >= 80 && code <= 82);
+  const snow = (code >= 71 && code <= 77) || code === 85 || code === 86;
+  const grey = code === 3 || code === 45 || code === 48;
+  if (!isDay) {
+    if (storm || rain) return { top: '#141826', bottom: '#2E3448', stars: 0, clouds: 3 };
+    if (grey) return { top: '#161B2E', bottom: '#353D58', stars: 0.25, clouds: 3 };
+    return { top: '#0C1230', bottom: '#33406E', stars: 1, clouds: code === 2 ? 2 : 1 };
+  }
+  if (storm) return { top: '#252A3C', bottom: '#525A73', stars: 0, clouds: 3 };
+  if (rain) return { top: '#3D4A5D', bottom: '#738296', stars: 0, clouds: 3 };
+  if (snow) return { top: '#7F95AD', bottom: '#C9D4E0', stars: 0, clouds: 3 };
+  if (grey) return { top: '#5F6F84', bottom: '#A2AFBE', stars: 0, clouds: 3 };
+  if (code === 2) return { top: '#3E7CC4', bottom: '#93BEE8', stars: 0, clouds: 2 };
+  return { top: '#2A78D6', bottom: '#86C0F2', stars: 0, clouds: 1 };
+}
+
+function words(code: number, isDay = true): string {
+  if (code >= 95) return 'Thunderstorms';
+  if (code === 85 || code === 86 || (code >= 71 && code <= 77)) return 'Snow';
+  if (code === 65 || code === 82) return 'Heavy rain';
+  if (code >= 80 && code <= 81) return 'Showers';
+  if (code >= 61 && code <= 67) return 'Rain';
+  if (code >= 51 && code <= 57) return 'Drizzle';
+  if (code === 45 || code === 48) return 'Fog';
+  if (code === 3) return 'Cloudy';
+  if (code === 2) return 'Partly cloudy';
+  if (code === 1) return isDay ? 'Mostly sunny' : 'Mostly clear';
+  return isDay ? 'Sunny' : 'Clear';
+}
+
+function symbolFor(code: number, isDay: boolean): { sf: string; ion: keyof typeof Ionicons.glyphMap; color: string } {
+  if (code >= 95) return { sf: 'cloud.bolt.rain.fill', ion: 'thunderstorm', color: '#C7D2FE' };
+  if (code === 85 || code === 86 || (code >= 71 && code <= 77)) return { sf: 'cloud.snow.fill', ion: 'snow', color: '#E0F2FE' };
+  if (code === 65 || code === 82) return { sf: 'cloud.heavyrain.fill', ion: 'rainy', color: '#7DD3FC' };
+  if (code >= 80 && code <= 81) return { sf: isDay ? 'cloud.sun.rain.fill' : 'cloud.moon.rain.fill', ion: 'rainy', color: '#7DD3FC' };
+  if ((code >= 51 && code <= 67)) return { sf: code <= 57 ? 'cloud.drizzle.fill' : 'cloud.rain.fill', ion: 'rainy', color: '#7DD3FC' };
+  if (code === 45 || code === 48) return { sf: 'cloud.fog.fill', ion: 'cloudy', color: '#E2E8F0' };
+  if (code === 3) return { sf: 'cloud.fill', ion: 'cloudy', color: '#E2E8F0' };
+  if (code === 2) return { sf: isDay ? 'cloud.sun.fill' : 'cloud.moon.fill', ion: isDay ? 'partly-sunny' : 'cloudy-night', color: isDay ? '#FCD34D' : '#E2E8F0' };
+  return { sf: isDay ? 'sun.max.fill' : 'moon.stars.fill', ion: isDay ? 'sunny' : 'moon', color: isDay ? '#FACC15' : '#F1F5F9' };
+}
+
+function WxIcon({ code, isDay = true, size = 26 }: { code: number; isDay?: boolean; size?: number }) {
+  const s = symbolFor(code, isDay);
+  const fb = <Ionicons name={s.ion} size={size} color={s.color} />;
+  if (Platform.OS !== 'ios') return fb;
+  return <SymbolView name={s.sf as never} type="multicolor" size={size} style={{ width: size + 6, height: size }} fallback={fb} />;
+}
+
+function Glyph({ sf, ion, size = 15, color = FAINT }: { sf: string; ion: keyof typeof Ionicons.glyphMap; size?: number; color?: string }) {
+  const fb = <Ionicons name={ion} size={size} color={color} />;
+  if (Platform.OS !== 'ios') return fb;
+  return <SymbolView name={sf as never} size={size} tintColor={color} style={{ width: size + 3, height: size }} fallback={fb} />;
+}
+
+/** temperature colours for the day bars, cool blue to hot orange */
+function heat(c: number): string {
+  if (c < 0) return '#93C5FD';
+  if (c < 8) return '#67E8F9';
+  if (c < 15) return '#5EEAD4';
+  if (c < 20) return '#A3E635';
+  if (c < 25) return '#FACC15';
+  if (c < 30) return '#FB923C';
+  return '#F97316';
+}
+
+const STARS = Array.from({ length: 70 }, (_, i) => {
+  const r = (n: number) => {
+    const x = Math.sin(i * 127.1 + n * 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  return { x: r(1) * 100, y: r(2) * 70, s: r(3) > 0.85 ? 2.4 : r(3) > 0.5 ? 1.6 : 1.1, o: 0.35 + r(4) * 0.6 };
+});
+
+function SkyBackdrop({ sky }: { sky: Sky }) {
+  const drift = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(drift, { toValue: 1, duration: 26000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(drift, { toValue: 0, duration: 26000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [drift]);
+  const tx = drift.interpolate({ inputRange: [0, 1], outputRange: [-36, 36] });
+  const cloud = (top: string, left: string, w: number, h: number, o: number, key: string) => (
+    <Animated.View
+      key={key}
+      pointerEvents="none"
+      style={[{ position: 'absolute', top: top as never, left: left as never, width: w, height: h, opacity: o, transform: [{ translateX: tx }] }, grad('radial-gradient(ellipse at center, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0.18) 40%, rgba(255,255,255,0) 70%)')]}
+    />
+  );
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: sky.top }, grad(`linear-gradient(to bottom, ${sky.top} 0%, ${sky.bottom} 100%)`)]}>
+      {sky.stars > 0
+        ? STARS.map((st, i) => (
+            <View key={i} style={{ position: 'absolute', left: `${st.x}%`, top: `${st.y}%`, width: st.s, height: st.s, borderRadius: st.s, backgroundColor: WHITE, opacity: st.o * sky.stars }} />
+          ))
+        : null}
+      {sky.clouds >= 1 ? cloud('6%', '-10%', 420, 160, 0.5, 'a') : null}
+      {sky.clouds >= 2 ? cloud('16%', '45%', 480, 180, 0.45, 'b') : null}
+      {sky.clouds >= 3 ? cloud('-2%', '25%', 560, 220, 0.6, 'c') : null}
+      {sky.clouds >= 3 ? cloud('30%', '-20%', 520, 200, 0.4, 'd') : null}
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------- what each stop shows
+
+type Hero = { temp: number; code: number; isDay: boolean; hi: number; lo: number; line: string };
+
+const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
+
+function stayLabel(s: WxStopInput): string {
+  const fmt = (iso: string, withMonth: boolean) =>
+    new Date(`${iso}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', ...(withMonth ? { month: 'short' } : {}), timeZone: 'UTC' });
+  return `${fmt(s.checkIn, s.checkIn.slice(0, 7) !== s.checkOut.slice(0, 7))} ${t('to')} ${fmt(s.checkOut, true)}`;
+}
+
+function heroOf(d: StopDetail): Hero {
+  const days = d.days;
+  const first = days[0];
+  if (d.underway && d.now) {
+    return { temp: d.now.temp, code: d.now.code, isDay: d.now.isDay, hi: first.max, lo: first.min, line: `${t('Now')} · ${clock(localNow(d.offsetSec))} ${t('local time')}` };
+  }
+  const kinds: Record<number, number> = {};
+  for (const x of days) kinds[codeOf(x)] = (kinds[codeOf(x)] || 0) + 1;
+  const code = Number(Object.entries(kinds).sort((a, b) => b[1] - a[1])[0][0]);
+  return {
+    temp: avg(days.map((x) => x.max)),
+    code,
+    isDay: true,
+    hi: Math.max(...days.map((x) => x.max)),
+    lo: Math.min(...days.map((x) => x.min)),
+    line: d.wx.typical ? t('Usual daytime high for your dates') : d.wx.mixed ? t('Daytime high, forecast then usual') : t('Forecast daytime high'),
+  };
+}
+
+function wetness(days: DayWx[]): string {
+  const n = Math.round(avg(days.map((x) => x.rain)) / 10);
+  if (days.some((x) => !x.typical && x.code >= 95)) return 'storms on some days';
+  return n <= 1 ? 'dry' : n <= 3 ? 'the odd shower' : n <= 6 ? 'rain on some days' : 'rain most days';
+}
+
+function feel(c: number): string {
+  if (c >= 30) return 'Hot';
+  if (c >= 24) return 'Warm';
+  if (c >= 16) return 'Mild';
+  if (c >= 8) return 'Cool';
+  return 'Cold';
+}
+
+function plainSummary(d: StopDetail): string {
+  const hi = avg(d.days.map((x) => x.max));
+  const lo = avg(d.days.map((x) => x.min));
+  const first = d.days[0];
+  const sun = first.sunrise && first.sunset ? ` The sun rises at ${clock(first.sunrise)} and sets at ${clock(first.sunset)}.` : '';
+  const wet = wetness(d.days);
+  const start = wet === 'dry' ? `${feel(hi)} and dry` : `${feel(hi)}, with ${wet}`;
+  return `${start}: highs around ${showTemp(hi, false)}, lows of ${showTemp(lo, false)}.${sun}`;
+}
+
+function factsFor(d: StopDetail): string {
+  const hi = avg(d.days.map((x) => x.max));
+  const lo = avg(d.days.map((x) => x.min));
+  const first = d.days[0];
+  const lines = [
+    `Place: ${d.input.name}`,
+    `Dates: ${stayLabel(d.input)}`,
+    `Kind of figures: ${d.wx.typical ? 'usual for these dates, a 10-year average' : d.wx.mixed ? 'forecast for the first days, then the usual' : 'forecast'}`,
+    `Daytime highs about ${showTemp(hi)}, night lows about ${showTemp(lo)}`,
+    `Rain: ${wetness(d.days)}`,
+    `UV at midday: up to ${Math.round(Math.max(...d.days.map((x) => x.uv)))}`,
+  ];
+  if (first.sunrise && first.sunset) lines.push(`Sunrise ${clock(first.sunrise)}, sunset ${clock(first.sunset)}`);
+  const windy = d.days.filter((x) => (x.wind || 0) >= 30).length;
+  if (windy) lines.push(`Windy on ${windy} day${windy > 1 ? 's' : ''}`);
+  const wettest = [...d.days].sort((a, b) => b.rain - a.rain)[0];
+  const driest = [...d.days].sort((a, b) => a.rain - b.rain)[0];
+  if (d.days.length > 1 && wettest.rain - driest.rain >= 25) {
+    const name = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' });
+    lines.push(`Driest day: ${name(driest.date)}; wettest day: ${name(wettest.date)}`);
+  }
+  return lines.join('\n');
+}
+
+// ---------------------------------------------------------------- the page
+
+export default function TripWeatherScreen() {
+  const args = useMemo(() => tripWeatherArgs(), []);
+  const stops = useMemo(() => args?.stops ?? [], [args]);
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  useTempUnit();
+  const [details, setDetails] = useState<Record<string, StopDetail | null>>({});
+  const [active, setActive] = useState(0);
+  const listRef = useRef<FlatList<WxStopInput>>(null);
+
+  useEffect(() => {
+    let live = true;
+    stops.forEach((s) =>
+      stopDetail(s)
+        .then((d) => live && setDetails((m) => ({ ...m, [s.key]: d })))
+        .catch(() => live && setDetails((m) => ({ ...m, [s.key]: null })))
+    );
+    return () => {
+      live = false;
+    };
+  }, [stops]);
+
+  const close = () => {
+    lightImpact();
+    if (router.canGoBack()) router.back();
+    else router.replace('/' as never);
+  };
+
+  const wide = width >= 760 && stops.length > 1;
+  const sideW = wide ? Math.min(360, Math.round(width * 0.32)) : 0;
+  const pageW = width - sideW;
+
+  const closeBtn = (
+    <Pressable
+      onPress={close}
+      accessibilityRole="button"
+      accessibilityLabel={t('Close')}
+      hitSlop={10}
+      style={({ pressed }) => ({
+        position: 'absolute', top: insets.top + 10, right: (insets.right || 0) + 16, zIndex: 20,
+        width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
+        backgroundColor: 'rgba(20,24,40,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <Ionicons name="close" size={22} color={WHITE} />
+    </Pressable>
+  );
+
+  if (!stops.length) {
+    return (
+      <View style={{ flex: 1, backgroundColor: '#0C1230', alignItems: 'center', justifyContent: 'center', padding: 30 }}>
+        <Stack.Screen options={{ headerShown: false, contentStyle: { backgroundColor: '#0C1230' } }} />
+        {closeBtn}
+        <Text style={{ color: WHITE, fontSize: 20, fontWeight: '700', textAlign: 'center' }}>{t('Add a hotel or a flight with dates to see the weather for your trip.')}</Text>
+      </View>
+    );
+  }
+
+  return (
+    <View style={{ flex: 1, backgroundColor: '#0C1230', flexDirection: 'row' }}>
+      <Stack.Screen options={{ headerShown: false, animation: 'fade', contentStyle: { backgroundColor: '#0C1230' } }} />
+      {wide ? (
+        <View style={{ width: sideW, backgroundColor: '#0B0F1E', borderRightWidth: 1, borderRightColor: 'rgba(255,255,255,0.08)' }}>
+          <ScrollView contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: insets.bottom + 20, paddingLeft: (insets.left || 0) + 14, paddingRight: 14, gap: 12 }}>
+            <Text style={{ color: WHITE, fontSize: 26, fontWeight: '800', marginBottom: 4, marginLeft: 4, marginRight: 4 }} numberOfLines={2}>
+              {args?.title || t('Weather')}
+            </Text>
+            {stops.map((s, i) => (
+              <StopCard key={s.key} stop={s} detail={details[s.key]} selected={i === active} onPress={() => { lightImpact(); setActive(i); }} />
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
+      <View style={{ flex: 1 }}>
+        {wide ? (
+          <StopPage key={stops[active].key} stop={stops[active]} detail={details[stops[active].key]} width={pageW} wideLayout title={args?.title} />
+        ) : (
+          <FlatList
+            ref={listRef}
+            data={stops}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            keyExtractor={(s) => s.key}
+            onMomentumScrollEnd={(e) => setActive(Math.round(e.nativeEvent.contentOffset.x / Math.max(1, pageW)))}
+            getItemLayout={(_, i) => ({ length: pageW, offset: pageW * i, index: i })}
+            renderItem={({ item }) => <StopPage stop={item} detail={details[item.key]} width={pageW} title={args?.title} />}
+          />
+        )}
+        {!wide && stops.length > 1 ? (
+          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 10, alignItems: 'center' }}>
+            <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, backgroundColor: 'rgba(10,14,30,0.55)' }}>
+              {stops.map((s, i) => (
+                <View key={s.key} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: i === active ? WHITE : 'rgba(255,255,255,0.35)' }} />
+              ))}
+            </View>
+          </View>
+        ) : null}
+        {closeBtn}
+      </View>
+    </View>
+  );
+}
+
+function StopCard({ stop, detail, selected, onPress }: { stop: WxStopInput; detail: StopDetail | null | undefined; selected: boolean; onPress: () => void }) {
+  const h = detail ? heroOf(detail) : null;
+  const sky = skyFor(h?.code ?? 1, h?.isDay ?? true);
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      style={({ pressed }) => ({ borderRadius: 22, overflow: 'hidden', borderWidth: selected ? 2 : 1, borderColor: selected ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.08)', opacity: pressed ? 0.8 : 1 })}
+    >
+      <SkyBackdrop sky={sky} />
+      <View style={{ padding: 16, minHeight: 118, justifyContent: 'space-between' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={{ color: WHITE, fontSize: 22, fontWeight: '800' }} numberOfLines={1}>{stop.name}</Text>
+            <Text style={{ color: SOFT, fontSize: 14, fontWeight: '600', marginTop: 2 }} numberOfLines={1}>{stayLabel(stop)}</Text>
+          </View>
+          <Text style={{ color: WHITE, fontSize: 44, fontWeight: '300', lineHeight: 50 }}>{h ? showTemp(h.temp, false) : '–'}</Text>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10 }}>
+          <Text style={{ flex: 1, color: SOFT, fontSize: 14, fontWeight: '600' }} numberOfLines={1}>{h ? t(words(h.code, h.isDay)) : detail === null ? t('No weather for these dates') : ''}</Text>
+          {h ? <Text style={{ color: WHITE, fontSize: 14, fontWeight: '700' }}>{`H:${showTemp(h.hi, false)}  L:${showTemp(h.lo, false)}`}</Text> : null}
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+function StopPage({ stop, detail, width, wideLayout, title }: { stop: WxStopInput; detail: StopDetail | null | undefined; width: number; wideLayout?: boolean; title?: string }) {
+  const insets = useSafeAreaInsets();
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const hero = detail ? heroOf(detail) : null;
+  const sky = skyFor(hero?.code ?? 1, hero?.isDay ?? false);
+  const contentW = Math.min(width - 32, 760);
+  const heroFade = scrollY.interpolate({ inputRange: [0, 140], outputRange: [1, 0], extrapolate: 'clamp' });
+  const heroLift = scrollY.interpolate({ inputRange: [0, 140], outputRange: [0, -30], extrapolate: 'clamp' });
+  const compactIn = scrollY.interpolate({ inputRange: [110, 170], outputRange: [0, 1], extrapolate: 'clamp' });
+  const topPad = insets.top + (wideLayout ? 30 : 56);
+
+  return (
+    <View style={{ width, flex: 1, overflow: 'hidden' }}>
+      <SkyBackdrop sky={sky} />
+      {/* the short line that takes the hero's place as you scroll, as Apple's does, over a band of sky so the cards
+          slide under it */}
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + 84, zIndex: 4, opacity: compactIn }, grad(`linear-gradient(to bottom, ${sky.top} 0%, ${sky.top} 70%, rgba(0,0,0,0) 100%)`)]} />
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: insets.top + 8, left: 70, right: 70, zIndex: 5, alignItems: 'center', opacity: compactIn }}>
+        <Text style={{ color: WHITE, fontSize: 26, fontWeight: '600' }} numberOfLines={1}>{stop.name}</Text>
+        {hero ? <Text style={{ color: SOFT, fontSize: 16, fontWeight: '600' }} numberOfLines={1}>{`${showTemp(hero.temp, false)}  |  ${t(words(hero.code, hero.isDay))}`}</Text> : null}
+      </Animated.View>
+      <Animated.ScrollView
+        scrollEventThrottle={16}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
+        contentContainerStyle={{ paddingTop: topPad, paddingBottom: insets.bottom + 70, alignItems: 'center' }}
+        showsVerticalScrollIndicator={false}
+      >
+        <Animated.View style={{ alignItems: 'center', paddingHorizontal: 24, marginBottom: 26, opacity: heroFade, transform: [{ translateY: heroLift }] }}>
+          {!wideLayout && title ? <Text style={{ color: FAINT, fontSize: 13, fontWeight: '800', letterSpacing: 1.2 }} numberOfLines={1}>{title.toUpperCase()}</Text> : null}
+          <Text style={{ color: WHITE, fontSize: 36, fontWeight: '500', marginTop: 2 }} numberOfLines={1}>{stop.name}</Text>
+          <Text style={{ color: SOFT, fontSize: 16, fontWeight: '600' }}>{stayLabel(stop)}</Text>
+          {hero ? (
+            <>
+              <Text style={{ color: WHITE, fontSize: 104, fontWeight: '200', lineHeight: 118, marginLeft: 22 }}>{showTemp(hero.temp, false)}</Text>
+              <Text style={{ color: WHITE, fontSize: 22, fontWeight: '600' }}>{t(words(hero.code, hero.isDay))}</Text>
+              <Text style={{ color: WHITE, fontSize: 20, fontWeight: '600', marginTop: 2 }}>{`H:${showTemp(hero.hi, false)}  L:${showTemp(hero.lo, false)}`}</Text>
+              <Text style={{ color: FAINT, fontSize: 13.5, fontWeight: '700', marginTop: 6 }}>{hero.line}</Text>
+            </>
+          ) : detail === null ? (
+            <Text style={{ color: SOFT, fontSize: 17, fontWeight: '600', marginTop: 30, textAlign: 'center' }}>{t('This stay is over or the weather is not available right now.')}</Text>
+          ) : (
+            <ActivityIndicator color={WHITE} style={{ marginTop: 50 }} />
+          )}
+        </Animated.View>
+        {detail ? (
+          <View style={{ width: contentW, gap: 14 }}>
+            <SummaryCard detail={detail} />
+            <HourlyCard detail={detail} />
+            <DaysCard detail={detail} />
+            <Tiles detail={detail} width={contentW} />
+            <Footer detail={detail} />
+          </View>
+        ) : null}
+      </Animated.ScrollView>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------- cards
+
+function Card({ children, title, sf, ion, right }: { children: React.ReactNode; title?: string; sf?: string; ion?: keyof typeof Ionicons.glyphMap; right?: React.ReactNode }) {
+  return (
+    <View style={{ borderRadius: 22, backgroundColor: CARD, borderWidth: 1, borderColor: CARD_BORDER, padding: 16, overflow: 'hidden' }}>
+      {title ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 10 }}>
+          {sf && ion ? <Glyph sf={sf} ion={ion} /> : null}
+          <Text style={{ flex: 1, color: FAINT, fontSize: 13, fontWeight: '800', letterSpacing: 0.8 }} numberOfLines={1}>{title.toUpperCase()}</Text>
+          {right}
+        </View>
+      ) : null}
+      {children}
+    </View>
+  );
+}
+
+/** the line at the top: the phone's own AI when it has one, clearly marked; otherwise a plain line from the figures */
+function SummaryCard({ detail }: { detail: StopDetail }) {
+  const ai = useOnDeviceAI();
+  const unit = useTempUnit();
+  const plain = useMemo(() => plainSummary(detail), [detail, unit]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [aiLine, setAiLine] = useState<string | null>(null);
+  const [writing, setWriting] = useState(false);
+  useEffect(() => {
+    if (!ai.available) return;
+    let live = true;
+    setWriting(true);
+    generate(
+      'You help someone plan their days on holiday from a weather summary. Write two short sentences in British English. Use only the facts given: never add a number, time, place or kind of weather that is not in them. Say what the days will feel like and give one practical tip for planning the day (for example when to be outside or what to pack). No dashes, no emoji, no greeting.',
+      factsFor(detail),
+      110,
+      0.3
+    )
+      .then((s) => {
+        const line = s.replace(/[—–]/g, ',').trim();
+        if (live && line && line.length < 320) setAiLine(line);
+      })
+      .catch(() => undefined)
+      .finally(() => live && setWriting(false));
+    return () => {
+      live = false;
+    };
+  }, [ai.available, detail, unit]);
+  const engine = ai.engine === 'apple-intelligence' ? 'Apple Intelligence' : ai.engine === 'gemini-nano' ? 'Gemini Nano' : '';
+  const isAi = !!aiLine;
+  return (
+    <View style={[{ borderRadius: 22, padding: 16, borderWidth: 1, borderColor: isAi ? 'rgba(196,181,253,0.45)' : CARD_BORDER, backgroundColor: CARD, overflow: 'hidden' }]}>
+      {isAi ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: 0.35 }, grad('linear-gradient(120deg, rgba(244,114,182,0.45) 0%, rgba(129,140,248,0.35) 50%, rgba(56,189,248,0.35) 100%)')]} /> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 8 }}>
+        {isAi || writing ? <Glyph sf="apple.intelligence" ion="sparkles" color="#E9D5FF" /> : <Glyph sf="text.alignleft" ion="reader-outline" />}
+        <Text style={{ flex: 1, color: isAi || writing ? '#F3E8FF' : FAINT, fontSize: 13, fontWeight: '800', letterSpacing: 0.8 }} numberOfLines={1}>
+          {isAi ? t('AI SUMMARY') : writing ? t('AI IS WRITING A SUMMARY…') : t('AT A GLANCE')}
+        </Text>
+        {isAi && engine ? (
+          <View style={{ paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.16)' }}>
+            <Text style={{ color: WHITE, fontSize: 11.5, fontWeight: '800' }}>{engine}</Text>
+          </View>
+        ) : null}
+      </View>
+      <Text style={{ color: WHITE, fontSize: 17, fontWeight: '600', lineHeight: 24 }}>{aiLine || plain}</Text>
+      {isAi ? (
+        <Text style={{ color: SOFT, fontSize: 12.5, fontWeight: '600', marginTop: 10, lineHeight: 17 }}>
+          {t('Written by AI on your phone, privately and for free, from the figures on this page. It does not forecast anything itself.')}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+type HourItem = { key: string; label: string; temp?: string; code?: number; isDay?: boolean; rain?: number; sun?: 'rise' | 'set'; bold?: boolean };
+
+function hourItems(d: StopDetail): { items: HourItem[]; caption: string } {
+  if (!d.hours.length) return { items: [], caption: '' };
+  let start: number;
+  let caption: string;
+  if (d.underway) {
+    const nowH = localNow(d.offsetSec).slice(0, 13);
+    start = Math.max(0, d.hours.findIndex((h) => h.time.slice(0, 13) >= nowH));
+    caption = t('Next 24 hours');
+  } else {
+    start = Math.max(0, d.hours.findIndex((h) => h.time.slice(11, 13) === '06'));
+    const day = new Date(`${d.hours[start].time.slice(0, 10)}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' });
+    caption = t('{day}, the day you arrive', { day });
+  }
+  const hrs: HourWx[] = d.hours.slice(start, start + 25);
+  const events = d.days.flatMap((x) => [
+    x.sunrise ? { at: x.sunrise, kind: 'rise' as const } : null,
+    x.sunset ? { at: x.sunset, kind: 'set' as const } : null,
+  ]).filter(Boolean) as { at: string; kind: 'rise' | 'set' }[];
+  const items: HourItem[] = [];
+  hrs.forEach((h, i) => {
+    items.push({ key: h.time, label: i === 0 && d.underway ? t('Now') : clock(h.time, true), temp: showTemp(h.temp, false), code: codeOf({ code: h.code, rain: h.rain, mm: h.rain >= 30 ? 1 : 0 }), isDay: h.isDay, rain: h.rain, bold: i === 0 && d.underway });
+    const hour = h.time.slice(0, 13);
+    for (const ev of events) if (ev.at.slice(0, 13) === hour && (i > 0 || !d.underway || ev.at >= localNow(d.offsetSec))) items.push({ key: `${ev.kind}${ev.at}`, label: clock(ev.at), sun: ev.kind, temp: ev.kind === 'rise' ? t('Sunrise') : t('Sunset') });
+  });
+  return { items, caption };
+}
+
+function HourlyCard({ detail }: { detail: StopDetail }) {
+  const unit = useTempUnit();
+  const { items, caption } = useMemo(() => hourItems(detail), [detail, unit]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!items.length) return null;
+  return (
+    <Card title={t('Hourly forecast')} sf="clock" ion="time-outline">
+      <Text style={{ color: SOFT, fontSize: 14, fontWeight: '600', marginTop: -4, marginBottom: 6 }}>{caption}</Text>
+      <View style={{ height: 1, backgroundColor: LINE, marginBottom: 10 }} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 4 }}>
+        {items.map((it) => (
+          <View key={it.key} style={{ width: it.sun ? 74 : 56, alignItems: 'center', gap: 8 }}>
+            <Text style={{ color: WHITE, fontSize: 15, fontWeight: it.bold || it.sun ? '800' : '600' }} numberOfLines={1}>{it.label}</Text>
+            <View style={{ height: 32, justifyContent: 'center' }}>
+              {it.sun ? (
+                Platform.OS === 'ios' ? (
+                  <SymbolView name={(it.sun === 'rise' ? 'sunrise.fill' : 'sunset.fill') as never} type="multicolor" size={26} style={{ width: 32, height: 26 }} />
+                ) : (
+                  <Ionicons name={it.sun === 'rise' ? 'sunny' : 'moon'} size={24} color="#FDBA74" />
+                )
+              ) : (
+                <WxIcon code={it.code ?? 1} isDay={it.isDay} size={26} />
+              )}
+            </View>
+            <Text style={{ color: (it.rain || 0) >= 20 && !it.sun ? '#7DD3FC' : 'transparent', fontSize: 12, fontWeight: '800', marginTop: -8 }}>{`${Math.round((it.rain || 0) / 10) * 10}%`}</Text>
+            <Text style={{ color: WHITE, fontSize: it.sun ? 13 : 18, fontWeight: '700' }} numberOfLines={1}>{it.temp}</Text>
+          </View>
+        ))}
+      </ScrollView>
+    </Card>
+  );
+}
+
+function DaysCard({ detail }: { detail: StopDetail }) {
+  const unit = useTempUnit(); // eslint-disable-line @typescript-eslint/no-unused-vars
+  const days = detail.days;
+  const lo = Math.min(...days.map((d) => d.min));
+  const hi = Math.max(...days.map((d) => d.max));
+  const span = Math.max(1, hi - lo);
+  const today = todayIso();
+  const title = days.length === 1 ? t('Your day') : t('Your {n} days', { n: String(days.length) });
+  return (
+    <Card title={title} sf="calendar" ion="calendar-outline" right={<Text style={{ color: FAINT, fontSize: 12.5, fontWeight: '700' }}>{detail.wx.typical ? t('usual for these dates') : detail.wx.mixed ? t('forecast, then usual') : t('forecast')}</Text>}>
+      {days.map((d, i) => {
+        const left = ((d.min - lo) / span) * 100;
+        const w = Math.max(6, ((d.max - d.min) / span) * 100);
+        const label = d.date === today && detail.underway ? t('Today') : new Date(`${d.date}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', timeZone: 'UTC' });
+        const nowDot = d.date === today && detail.now ? ((detail.now.temp - lo) / span) * 100 : null;
+        return (
+          <View key={d.date} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, borderTopWidth: i ? 1 : 0, borderTopColor: LINE }}>
+            <View style={{ width: 74 }}>
+              <Text style={{ color: WHITE, fontSize: 18, fontWeight: '700' }} numberOfLines={1}>{label}</Text>
+              {d.typical ? <Text style={{ color: FAINT, fontSize: 11, fontWeight: '700' }}>{t('usually')}</Text> : null}
+            </View>
+            <View style={{ width: 44, alignItems: 'center' }}>
+              <WxIcon code={codeOf(d)} size={24} />
+              {d.rain >= 20 ? <Text style={{ color: '#7DD3FC', fontSize: 11.5, fontWeight: '800' }}>{`${Math.round(d.rain / 10) * 10}%`}</Text> : null}
+            </View>
+            <Text style={{ color: FAINT, fontSize: 18, fontWeight: '700', width: 44, textAlign: 'right' }}>{showTemp(d.min, false)}</Text>
+            <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: 'rgba(0,0,0,0.25)', overflow: 'visible' }}>
+              <View style={[{ position: 'absolute', left: `${left}%`, width: `${Math.min(w, 100 - left)}%`, height: 6, borderRadius: 3, backgroundColor: heat(d.max) }, grad(`linear-gradient(to right, ${heat(d.min)}, ${heat(d.max)})`)]} />
+              {nowDot != null ? <View style={{ position: 'absolute', left: `${Math.max(0, Math.min(100, nowDot))}%`, top: -3, marginLeft: -6, width: 12, height: 12, borderRadius: 6, backgroundColor: WHITE, borderWidth: 2, borderColor: 'rgba(0,0,0,0.35)' }} /> : null}
+            </View>
+            <Text style={{ color: WHITE, fontSize: 18, fontWeight: '700', width: 44, textAlign: 'right' }}>{showTemp(d.max, false)}</Text>
+          </View>
+        );
+      })}
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------- tiles
+
+function Tile({ w, title, sf, ion, children, foot }: { w: number; title: string; sf: string; ion: keyof typeof Ionicons.glyphMap; children: React.ReactNode; foot?: string }) {
+  return (
+    <View style={{ width: w, minHeight: Math.max(170, w * 0.92), borderRadius: 22, backgroundColor: CARD, borderWidth: 1, borderColor: CARD_BORDER, padding: 15, overflow: 'hidden' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+        <Glyph sf={sf} ion={ion} size={14} />
+        <Text style={{ flex: 1, color: FAINT, fontSize: 12.5, fontWeight: '800', letterSpacing: 0.8 }} numberOfLines={1}>{title.toUpperCase()}</Text>
+      </View>
+      <View style={{ flex: 1 }}>{children}</View>
+      {foot ? <Text style={{ color: WHITE, fontSize: 14, fontWeight: '600', lineHeight: 19, marginTop: 8 }}>{foot}</Text> : null}
+    </View>
+  );
+}
+
+const Big = ({ children }: { children: React.ReactNode }) => <Text style={{ color: WHITE, fontSize: 34, fontWeight: '500' }} numberOfLines={1}>{children}</Text>;
+
+function Tiles({ detail, width }: { detail: StopDetail; width: number }) {
+  const unit = useTempUnit(); // eslint-disable-line @typescript-eslint/no-unused-vars
+  const cols = width >= 560 ? 3 : 2;
+  const gap = 12;
+  const w = Math.floor((width - gap * (cols - 1)) / cols);
+  const day: DayDetail = detail.days[0];
+  const nowStr = localNow(detail.offsetSec);
+  // the hour the tiles describe: now during the stay, else midday on the first day
+  const refHour = detail.hours.find((h) => h.time.slice(0, 13) === (detail.underway ? nowStr.slice(0, 13) : `${day.date}T12`));
+  const dayHours = detail.hours.filter((h) => h.time.slice(0, 10) === day.date);
+  const tiles: React.ReactNode[] = [];
+
+  // sunrise and sunset
+  if (day.sunrise && day.sunset) {
+    const rise = minutesOf(day.sunrise) ?? 360;
+    const set = minutesOf(day.sunset) ?? 1080;
+    const nowMin = detail.underway ? minutesOf(nowStr) : null;
+    const nextIsSet = nowMin != null && nowMin >= rise && nowMin < set;
+    const length = day.daylight ? Math.round(day.daylight / 60) : set - rise;
+    tiles.push(
+      <Tile key="sun" w={w} title={nextIsSet ? t('Sunset') : t('Sunrise')} sf={nextIsSet ? 'sunset.fill' : 'sunrise.fill'} ion="sunny-outline" foot={`${nextIsSet ? t('Sunrise') : t('Sunset')}: ${clock(nextIsSet ? day.sunrise : day.sunset)}\n${t('{h} h {m} min of daylight', { h: String(Math.floor(length / 60)), m: String(length % 60) })}`}>
+        <Big>{clock(nextIsSet ? day.sunset : day.sunrise)}</Big>
+        <SunCurve w={w - 30} rise={rise} set={set} now={nowMin} />
+      </Tile>
+    );
+  }
+
+  // UV
+  {
+    const uv = Math.round(detail.underway && refHour ? refHour.uv : day.uv);
+    const word = uv >= 11 ? 'Extreme' : uv >= 8 ? 'Very high' : uv >= 6 ? 'High' : uv >= 3 ? 'Moderate' : 'Low';
+    const strong = dayHours.filter((h) => h.uv >= 3);
+    const foot = strong.length
+      ? t('Use sun protection {a} to {b}.', { a: clock(strong[0].time), b: clock(`${strong[strong.length - 1].time.slice(0, 11)}${String(Number(strong[strong.length - 1].time.slice(11, 13)) + 1).padStart(2, '0')}:00`) })
+      : day.typical
+        ? t('Usually {w} at midday at this time of year.', { w: t(word.toLowerCase()) })
+        : day.uv >= 3 ? t('Use sun protection in the middle of the day.') : t('Low all day.');
+    tiles.push(
+      <Tile key="uv" w={w} title={t('UV index')} sf="sun.max.fill" ion="sunny-outline" foot={foot}>
+        <Big>{String(uv)}</Big>
+        <Text style={{ color: WHITE, fontSize: 20, fontWeight: '700', marginTop: -2 }}>{t(word)}</Text>
+        <View style={[{ height: 6, borderRadius: 3, marginTop: 14 }, grad('linear-gradient(to right, #4ADE80, #FACC15, #FB923C, #EF4444, #C026D3)')]}>
+          <View style={{ position: 'absolute', left: `${Math.min(100, (uv / 11) * 100)}%`, top: -3, marginLeft: -6, width: 12, height: 12, borderRadius: 6, backgroundColor: WHITE, borderWidth: 2, borderColor: 'rgba(0,0,0,0.3)' }} />
+        </View>
+      </Tile>
+    );
+  }
+
+  // wind
+  const wind = detail.underway && detail.now ? detail.now.wind : day.wind;
+  if (wind != null) {
+    const dir = detail.underway && detail.now ? detail.now.windDir : day.windDir ?? 0;
+    const gusts = detail.underway && detail.now ? detail.now.gusts : day.gusts ?? 0;
+    const sp = showSpeed(wind);
+    const g = showSpeed(gusts);
+    tiles.push(
+      <Tile key="wind" w={w} title={detail.underway ? t('Wind') : t('Strongest wind')} sf="wind" ion="flag-outline" foot={t('Gusts {n} {unit} from the {dir}', { n: g.n, unit: g.unit, dir: compassPoint(dir) })}>
+        <Compass size={Math.min(w - 50, 140)} dir={dir} n={sp.n} unit={sp.unit} />
+      </Tile>
+    );
+  }
+
+  // feels like
+  const feels = detail.underway && detail.now ? detail.now.feels : day.feelsMax;
+  if (feels != null) {
+    const actual = detail.underway && detail.now ? detail.now.temp : day.max;
+    const diff = feels - actual;
+    tiles.push(
+      <Tile key="feels" w={w} title={t('Feels like')} sf="thermometer.medium" ion="thermometer-outline" foot={diff >= 2 ? t('Humidity makes it feel warmer than it is.') : diff <= -2 ? t('The wind makes it feel cooler than it is.') : t('Similar to the actual temperature.')}>
+        <Big>{showTemp(feels, false)}</Big>
+        {!detail.underway ? <Text style={{ color: SOFT, fontSize: 13.5, fontWeight: '700' }}>{t('at the hottest part of the day')}</Text> : null}
+      </Tile>
+    );
+  }
+
+  // rain over the stay
+  {
+    const wet = detail.days.filter((d) => d.rain >= 50).length;
+    const mm = detail.days.reduce((a, d) => a + (d.mm || 0), 0);
+    const hasMm = detail.days.some((d) => d.mm != null);
+    tiles.push(
+      <Tile
+        key="rain"
+        w={w}
+        title={t('Rain')}
+        sf="drop.fill"
+        ion="water-outline"
+        foot={wet ? t('Likely on {n} of your {m} days.', { n: String(wet), m: String(detail.days.length) }) : t('Rain is unlikely while you are there.')}
+      >
+        <Big>{hasMm ? `${Math.round(mm)} mm` : `${Math.round(avg(detail.days.map((d) => d.rain)) / 10)} in 10`}</Big>
+        <Text style={{ color: SOFT, fontSize: 13.5, fontWeight: '700' }}>{hasMm ? t('expected over the forecast days') : t('days usually see rain')}</Text>
+      </Tile>
+    );
+  }
+
+  // humidity and visibility, from the hour the page describes
+  if (refHour) {
+    const hum = Math.round(detail.underway && detail.now ? detail.now.humidity : refHour.humidity);
+    tiles.push(
+      <Tile key="hum" w={w} title={t('Humidity')} sf="humidity" ion="water" foot={hum >= 75 && refHour.temp >= 24 ? t('Sticky. Light, loose clothes help.') : hum <= 35 ? t('Dry air. Drink plenty of water.') : t('Comfortable.')}>
+        <Big>{`${hum}%`}</Big>
+      </Tile>
+    );
+    if (refHour.visibility > 0) {
+      const km = refHour.visibility / 1000;
+      tiles.push(
+        <Tile key="vis" w={w} title={t('Visibility')} sf="eye.fill" ion="eye-outline" foot={km >= 10 ? t('Clear views.') : km >= 4 ? t('A little hazy.') : t('Poor visibility, perhaps fog.')}>
+          <Big>{showDistance(refHour.visibility)}</Big>
+        </Tile>
+      );
+    }
+  }
+
+  // the moon
+  {
+    const m = moonPhase(day.date);
+    const toFull = Math.round((((0.5 - m.frac) % 1) + 1) % 1 * 29.53);
+    const toNew = Math.round(((1 - m.frac) % 1) * 29.53);
+    const foot = m.name === 'Full moon' ? t('Bright, moonlit nights.') : m.name === 'New moon' ? t('Dark skies, best for stars.') : toFull <= toNew ? t('Full moon in {n} days.', { n: String(toFull) }) : t('New moon in {n} days, good for stars.', { n: String(toNew) });
+    tiles.push(
+      <Tile key="moon" w={w} title={t(m.name)} sf="moon.fill" ion="moon-outline" foot={foot}>
+        <View style={{ alignItems: 'center', justifyContent: 'center', flex: 1, paddingVertical: 4 }}>
+          <Moon size={Math.min(w - 70, 96)} frac={m.frac} lit={m.lit} />
+        </View>
+      </Tile>
+    );
+  }
+
+  // the usual for these dates, when the stay is too far off for a forecast
+  if (detail.wx.typical) {
+    tiles.push(
+      <Tile key="avg" w={w} title={t('Usual for these dates')} sf="chart.line.uptrend.xyaxis" ion="stats-chart-outline" foot={t('Average of the last {n} years at this spot.', { n: String(detail.wx.years || 10) })}>
+        <Big>{showTemp(avg(detail.days.map((d) => d.max)), false)}</Big>
+        <Text style={{ color: SOFT, fontSize: 13.5, fontWeight: '700' }}>{t('highs, with lows of {lo}', { lo: showTemp(avg(detail.days.map((d) => d.min)), false) })}</Text>
+      </Tile>
+    );
+  }
+
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>{tiles}</View>;
+}
+
+/** the sun's path through the day as Apple draws it: a wave of dots, bright above the horizon, with the sun on it now */
+function SunCurve({ w, rise, set, now }: { w: number; rise: number; set: number; now: number | null }) {
+  const h = 56;
+  const mid = h * 0.58;
+  const noon = (rise + set) / 2;
+  const dayHalf = (set - rise) / 2;
+  const y = (min: number) => {
+    // height above the horizon: 0 at sunrise and sunset, highest at noon, a gentle dip at night
+    const v = Math.cos(((min - noon) / 1440) * 2 * Math.PI) - Math.cos((dayHalf / 1440) * 2 * Math.PI);
+    return mid - v * (h * 0.62);
+  };
+  const N = 44;
+  return (
+    <View style={{ width: w, height: h, marginVertical: 8 }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, top: mid, height: 1, backgroundColor: 'rgba(255,255,255,0.35)' }} />
+      {Array.from({ length: N + 1 }, (_, i) => {
+        const min = (i / N) * 1440;
+        const yy = y(min);
+        const up = min > rise && min < set;
+        return <View key={i} style={{ position: 'absolute', left: (i / N) * w - 1.5, top: yy - 1.5, width: 3, height: 3, borderRadius: 2, backgroundColor: up ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.25)' }} />;
+      })}
+      {now != null ? <View style={{ position: 'absolute', left: (now / 1440) * w - 7, top: y(now) - 7, width: 14, height: 14, borderRadius: 7, backgroundColor: now > rise && now < set ? '#FDE68A' : 'rgba(255,255,255,0.4)', borderWidth: 2, borderColor: WHITE }} /> : null}
+    </View>
+  );
+}
+
+function Compass({ size, dir, n, unit }: { size: number; dir: number; n: string; unit: string }) {
+  const r = size / 2;
+  const ticks = 60;
+  const letter = (l: string, deg: number) => {
+    const a = (deg * Math.PI) / 180;
+    const rr = r - 18;
+    return <Text key={l} style={{ position: 'absolute', left: r + Math.sin(a) * rr - 6, top: r - Math.cos(a) * rr - 9, width: 12, textAlign: 'center', color: SOFT, fontSize: 12, fontWeight: '800' }}>{l}</Text>;
+  };
+  return (
+    <View style={{ alignSelf: 'center', width: size, height: size, marginTop: 2 }}>
+      {Array.from({ length: ticks }, (_, i) => (
+        <View key={i} style={{ position: 'absolute', left: r - 0.75, top: 0, width: 1.5, height: size, transform: [{ rotate: `${(i * 360) / ticks}deg` }] }}>
+          <View style={{ width: 1.5, height: i % 15 === 0 ? 9 : 6, backgroundColor: i % 15 === 0 ? WHITE : 'rgba(255,255,255,0.35)' }} />
+        </View>
+      ))}
+      {letter('N', 0)}
+      {letter('E', 90)}
+      {letter('S', 180)}
+      {letter('W', 270)}
+      {/* the arrow points where the wind blows to; Open-Meteo gives where it comes from */}
+      <View style={{ position: 'absolute', left: r - 8, top: 0, width: 16, height: size, alignItems: 'center', transform: [{ rotate: `${dir + 180}deg` }] }}>
+        <Ionicons name="caret-up" size={16} color={WHITE} style={{ marginTop: 10 }} />
+        <View style={{ width: 2.5, flex: 1, backgroundColor: WHITE, marginTop: -4 }} />
+        <View style={{ width: 9, height: 9, borderRadius: 5, borderWidth: 2, borderColor: WHITE, marginBottom: 10 }} />
+      </View>
+      <View style={{ position: 'absolute', left: r - 30, top: r - 26, width: 60, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1C2442' }}>
+        <Text style={{ color: WHITE, fontSize: 22, fontWeight: '800', lineHeight: 24 }}>{n}</Text>
+        <Text style={{ color: SOFT, fontSize: 11.5, fontWeight: '700' }}>{unit}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** the moon's shape: a lit disc with the shadow slid across it, from the right while waxing and from the left after */
+function Moon({ size, frac, lit }: { size: number; frac: number; lit: number }) {
+  const waxing = frac < 0.5;
+  const shift = Math.min(1.1, lit * 1.1) * size;
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: '#2A3047' }}>
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: '#E5E7EB' }, grad('radial-gradient(circle at 40% 35%, #F8FAFC 0%, #D1D5DB 60%, #9CA3AF 100%)')]} />
+      <View style={{ position: 'absolute', top: 0, width: size, height: size, borderRadius: size / 2, backgroundColor: '#1E2335', left: waxing ? -shift : shift, opacity: 0.94 }} />
+    </View>
+  );
+}
+
+function Footer({ detail }: { detail: StopDetail }) {
+  return (
+    <View style={{ alignItems: 'center', gap: 12, paddingVertical: 10 }}>
+      <Text style={{ color: FAINT, fontSize: 12.5, fontWeight: '600', textAlign: 'center', lineHeight: 18 }}>
+        {detail.wx.typical || detail.wx.mixed
+          ? t('Weather from Open-Meteo. Within 16 days it is the forecast; further off, the average of the last {n} years for these dates.', { n: String(detail.wx.years || 10) })
+          : t('Weather from Open-Meteo.')}
+      </Text>
+      <Pressable
+        onPress={() => {
+          lightImpact();
+          const web = `https://www.google.com/search?q=${encodeURIComponent(`weather ${detail.input.name}`)}`;
+          if (Platform.OS === 'ios') Linking.openURL('weather://').catch(() => Linking.openURL(web).catch(() => undefined));
+          else Linking.openURL(web).catch(() => undefined);
+        }}
+        accessibilityRole="link"
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 16, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.14)', opacity: pressed ? 0.7 : 1 })}
+      >
+        <Ionicons name="open-outline" size={15} color={WHITE} />
+        <Text style={{ color: WHITE, fontSize: 14, fontWeight: '700' }}>{Platform.OS === 'ios' ? t('More in Weather') : t('More weather for {city}', { city: detail.input.name })}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+/** the trip's weather in the planner: a small sky with each stop, which opens the full page (Oliver 14 Dec) */
+export function TripWeatherTeaser({ title, stops }: { title: string; stops: WxStopInput[] }) {
+  const [details, setDetails] = useState<Record<string, StopDetail | null>>({});
+  useTempUnit();
+  const sig = stops.map((s) => `${s.key}@${s.checkIn}-${s.checkOut}`).join('|');
+  useEffect(() => {
+    let live = true;
+    stops.forEach((s) => stopDetail(s).then((d) => live && setDetails((m) => ({ ...m, [s.key]: d }))).catch(() => undefined));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sig]);
+  const shown = stops.filter((s) => details[s.key]);
+  if (!shown.length) return null;
+  const firstHero = heroOf(details[shown[0].key] as StopDetail);
+  return (
+    <Pressable
+      onPress={() => {
+        lightImpact();
+        openTripWeather(title, shown);
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={t('Weather for your trip')}
+      accessibilityHint={t('Opens the full forecast')}
+      style={({ pressed }) => ({ marginTop: 14, borderRadius: 22, overflow: 'hidden', opacity: pressed ? 0.85 : 1 })}
+    >
+      <SkyBackdrop sky={skyFor(firstHero.code, firstHero.isDay)} />
+      <View style={{ padding: 16, gap: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Glyph sf="cloud.sun.fill" ion="partly-sunny" color={SOFT} />
+          <Text style={{ flex: 1, color: SOFT, fontSize: 13, fontWeight: '800', letterSpacing: 0.8 }} numberOfLines={1}>{t('WEATHER FOR YOUR TRIP')}</Text>
+          <Ionicons name="chevron-forward" size={18} color={WHITE} />
+        </View>
+        {shown.map((s) => {
+          const h = heroOf(details[s.key] as StopDetail);
+          return (
+            <View key={s.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ color: WHITE, fontSize: 19, fontWeight: '800' }} numberOfLines={1}>{s.name}</Text>
+                <Text style={{ color: SOFT, fontSize: 13, fontWeight: '600' }} numberOfLines={1}>{`${stayLabel(s)} · ${t(words(h.code, h.isDay))}`}</Text>
+              </View>
+              <WxIcon code={h.code} isDay={h.isDay} size={26} />
+              <Text style={{ color: WHITE, fontSize: 30, fontWeight: '300', width: 62, textAlign: 'right' }}>{showTemp(h.temp, false)}</Text>
+            </View>
+          );
+        })}
+        <Text style={{ color: SOFT, fontSize: 12.5, fontWeight: '700' }}>{t('Tap for each hour, sunrise and sunset, wind, UV and an AI summary')}</Text>
+      </View>
+    </Pressable>
+  );
+}

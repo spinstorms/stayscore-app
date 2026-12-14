@@ -24,7 +24,7 @@ import { flightLegKey, type TransportLeg, type TripPlanMeta } from '../lib/tripE
 import { AirlineBadge } from './AirlineBadge';
 import PassportGlobe from './PassportGlobe';
 import FlightCardMap from './FlightCardMap';
-import { TripWeatherCard, type WeatherStop } from './trips/TripWeatherCard';
+import { openTripWeather, type WxStopInput } from '../lib/weatherDetail';
 import { tripCardColors } from './trips/tripCardColors';
 import type { Hotel } from '../lib/types';
 import { useStayWeather, weatherLine } from './StayWeather';
@@ -631,73 +631,28 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose }: { f:
 }
 
 /** a plain tile like Flighty's Booking Code and Seat: small dark icon, the name, one line of what it does */
-/** the trip's weather on the Flights screen: the stops come from the trip's own flights (you land in Bangkok on the
- *  17th and fly on to Trat on the 20th), so it shows the same stops as the planner without leaving Flights */
-function FlightsWeather({ open, onClose, flights, tripId, tripName, padL, padR, top }: { open: boolean; onClose: () => void; flights: FlightItem[]; tripId: string; tripName: string; padL: number; padR: number; top: number }) {
-  const { p } = useFS();
-  const c = useMemo(() => tripCardColors(!!p.dark), [p.dark]);
-  const stops = useMemo<WeatherStop[]>(() => {
-    const iso = (ms: number) => {
-      const d = new Date(ms);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    };
-    const fs = flights.filter((f) => f.tripId === tripId).sort((a, b) => a.dep - b.dep);
-    const out: WeatherStop[] = [];
-    fs.forEach((f, i) => {
-      const next = fs[i + 1];
-      if (!next && fs.length > 1) return; // the last flight takes you home
-      const ap = airportByCode(f.leg.toCode);
-      if (!ap) return;
-      const checkIn = iso(f.arr);
-      const checkOut = next ? next.leg.date || iso(next.dep) : iso(f.arr + 4 * 24 * 3600 * 1000);
-      if (checkOut <= checkIn) return;
-      const town = placeName(f.lt.arrivePlace, ap.name, ap.code);
-      const hotel = { id: `ap-${ap.code}-${checkIn}`, name: town, location: town, country: '', lat: ap.lat, lng: ap.lng } as unknown as Hotel;
-      out.push({ hotel, checkIn, checkOut });
-    });
-    // only stays still to come or under way: a finished one has no weather ahead
-    const today = iso(Date.now());
-    return out.filter((st) => st.checkOut > today);
-  }, [flights, tripId]);
-  // Android's back button closes the panel first, as the pop-up did
-  useEffect(() => {
-    if (!open) return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      onClose();
-      return true;
-    });
-    return () => sub.remove();
-  }, [open, onClose]);
-  if (!open) return null;
-  return (
-    // drawn inside the Flights screen, not as a pop-up window: iOS shows pop-ups upright only, which turned the panel
-    // sideways and squashed it on the turned Duo and reset the card behind it (Oliver 14 Dec)
-    <View style={[StyleSheet.absoluteFill, { zIndex: 60, elevation: 60 }]} pointerEvents="box-none">
-      <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'flex-start', paddingTop: Math.max(48, top + 24), paddingBottom: 18, paddingLeft: padL, paddingRight: padR }}>
-        <Pressable onPress={() => undefined} style={{ width: '100%', maxWidth: 560, maxHeight: '92%', borderRadius: 28, backgroundColor: c.card, borderWidth: 1, borderColor: c.border, overflow: 'hidden' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 18, gap: 10 }}>
-            <Text style={{ flex: 1, color: c.ink, fontSize: 24, fontWeight: '900' }} numberOfLines={2}>
-              {`Weather in ${tripName}`}
-            </Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} onPress={onClose} style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: c.rowBg }}>
-              <Ionicons name="close" size={20} color={c.ink} />
-            </Pressable>
-          </View>
-          <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 20 }}>
-            {stops.length ? (
-              <TripWeatherCard stops={stops} c={c} />
-            ) : (
-              <Text style={{ color: c.sub, fontSize: 16, lineHeight: 22, marginTop: 14 }}>
-                {flights.some((f) => f.tripId === tripId && f.arr > Date.now() - 36e5)
-                  ? "Add the trip's flights to see the weather where you land."
-                  : 'This trip is over. Pick a flight that’s coming up to see its weather.'}
-              </Text>
-            )}
-          </ScrollView>
-        </Pressable>
-      </Pressable>
-    </View>
-  );
+/** the trip's weather stops, from the trip's own flights (you land in Bangkok on the 17th and fly on to Trat on the
+ *  20th), so the weather page shows the same stops as the planner */
+function flightWeatherStops(flights: FlightItem[], tripId: string): WxStopInput[] {
+  const iso = (ms: number) => {
+    const d = new Date(ms);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  const fs = flights.filter((f) => f.tripId === tripId).sort((a, b) => a.dep - b.dep);
+  const out: WxStopInput[] = [];
+  fs.forEach((f, i) => {
+    const next = fs[i + 1];
+    if (!next && fs.length > 1) return; // the last flight takes you home
+    const ap = airportByCode(f.leg.toCode);
+    if (!ap) return;
+    const checkIn = iso(f.arr);
+    const checkOut = next ? next.leg.date || iso(next.dep) : iso(f.arr + 4 * 24 * 3600 * 1000);
+    if (checkOut <= checkIn) return;
+    out.push({ key: `ap-${ap.code}-${checkIn}`, name: placeName(f.lt.arrivePlace, ap.name, ap.code), lat: ap.lat, lng: ap.lng, checkIn, checkOut });
+  });
+  // only stays still to come or under way: a finished one has no weather ahead
+  const today = iso(Date.now());
+  return out.filter((st) => st.checkOut > today);
 }
 
 /** a round control in the Flights rail */
@@ -1118,7 +1073,6 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
   );
   // narrow screens: both panels rest at one of two heights, low (the globe and the route show above) or up; drag the
   // handle or the card between them (Oliver 14 Dec: "drag the cards down so we can see the Earth")
-  const [wxOpen, setWxOpen] = useState(false);
   const walletImg = useImage(require('../assets/rail/wallet-rail.png'));
   const sheetY = useRef(new Animated.Value(0)).current; // 0 up, peekRef.current low
   const peekRef = useRef(0);
@@ -1332,11 +1286,11 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
       lightImpact();
       router.push({ pathname: '/my-trips', params: { trip: hero.tripId } } as never);
     };
-    // the weather opens here, over the globe (Oliver 14 Dec: going to the planner flashed white and took three steps)
+    // the weather is a full page like Apple Weather (Oliver 14 Dec: the panel over the globe was boring)
     const openWeather = () => {
       if (!hero) return;
       lightImpact();
-      setWxOpen(true);
+      openTripWeather(hero.tripName, flightWeatherStops(flights || [], hero.tripId));
     };
     // Wallet from the rail (Oliver 14 Dec: "maybe that becomes a fifth button along the side")
     const addWallet = () => {
@@ -1403,7 +1357,6 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
             </ScrollView>
           </Animated.View>
         )}
-        {hero ? <FlightsWeather open={wxOpen} onClose={() => setWxOpen(false)} flights={flights || []} tripId={hero.tripId} tripName={hero.tripName} padL={10 + (insets.left || 0)} padR={wide ? 18 + (sideBar || 0) + (IOS ? 70 : 64) : 10 + (insets.right || 0)} top={insets.top} /> : null}
         {/* the same rail as the trip planner (Oliver 14 Dec: "make it look the same as the trip planner"): the
             system's own glass buttons on iPhone, Back first; a matching rail on Android */}
         {IOS ? (

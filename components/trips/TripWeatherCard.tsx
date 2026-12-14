@@ -23,7 +23,7 @@ export type WeatherStop = { hotel: Hotel; checkIn: string; checkOut: string };
 type Row = { key: string; city: string; when: string; wx: StopWx };
 
 /** the town, as the planner names it: "Chao Phraya River, Bangkok, Thailand" is Bangkok, not the river */
-function townOf(h: Hotel): string {
+export function townOf(h: Hotel): string {
   const country = (h.country || '').trim().toLowerCase();
   // drop the country, then the town is the last part ("Chao Phraya River, Bangkok" is Bangkok)
   const parts = String(h.location || '').split(',').map((x) => x.trim()).filter((x) => x && x.toLowerCase() !== country);
@@ -277,4 +277,11 @@ export function TripWeatherCard({ stops, c, compact }: { stops: WeatherStop[]; c
       })}
     </View>
   );
+}
+
+/** the planner's stops as the full weather page wants them */
+export function weatherInputs(stops: WeatherStop[]): import('../../lib/weatherDetail').WxStopInput[] {
+  return stops
+    .filter((s) => s.hotel.lat != null && s.hotel.lng != null && s.checkIn && s.checkOut)
+    .map((s) => ({ key: `${s.hotel.id}@${s.checkIn}`, name: townOf(s.hotel), lat: s.hotel.lat as number, lng: s.hotel.lng as number, checkIn: s.checkIn, checkOut: s.checkOut }));
 }

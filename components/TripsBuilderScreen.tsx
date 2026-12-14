@@ -87,7 +87,9 @@ import { TripShareCardModal } from './TripShareCardModal';
 import { SharePlayTripBar } from './SharePlayTripBar';
 import { buildRecap, TripRecapButton, TripRecapModal } from './TripRecap';
 import { tripCardColors } from './trips/tripCardColors';
-import { TripWeatherCard } from './trips/TripWeatherCard';
+import { weatherInputs } from './trips/TripWeatherCard';
+import { TripWeatherTeaser } from './weather/TripWeatherScreen';
+import { openTripWeather } from '../lib/weatherDetail';
 import { TripLine } from './trips/TripLine';
 import { NextUpBlock, type NextUpFlight } from './trips/NextUpBlock';
 import { StopRow } from './trips/StopRow';
@@ -896,6 +898,15 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       ),
     [startDateIso, orderedStopHotels, activeMeta.nightsByHotel, activeMeta.rateByHotel, liveRates, currency, fxRates]
   );
+
+  // the weather is a full page of its own now, like Apple Weather (Oliver 14 Dec: the card was boring)
+  const weatherStops = useMemo(() => weatherInputs(schedule.map((it) => ({ hotel: it.hotel, checkIn: it.checkIn, checkOut: it.checkOut }))), [schedule]);
+  useEffect(() => {
+    if (!weatherOpen) return;
+    setWeatherOpen(false);
+    openTripWeather(activeTrip?.name || t('Weather'), weatherStops);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [weatherOpen]);
 
   // the flight / transfer from each stop to the next, for the book-mode journal
   const legsBetween = useMemo(
@@ -2263,7 +2274,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         ))}
         {first ? renderLegRow('depart', 'departure', schedule[schedule.length - 1].hotel, null) : null}
         {/* the whole trip's weather: forecast when close, else the usual for the dates (Oliver 14 Dec) */}
-        {first ? <TripWeatherCard stops={schedule.map((it) => ({ hotel: it.hotel, checkIn: it.checkIn, checkOut: it.checkOut }))} c={cc} compact={compactCard} /> : null}
+        {first ? <TripWeatherTeaser title={activeTrip?.name || t('Weather')} stops={weatherStops} /> : null}
         {renderTripSettings()}
         <View style={{ marginTop: 12 }}>
           <SharePlayTripBar trip={activeTrip} cream={!isDark} />
@@ -2994,35 +3005,6 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           avgOdds={avgOdds}
         />
       ) : null}
-
-      <Modal visible={weatherOpen} transparent animationType="fade" supportedOrientations={['portrait', 'landscape', 'landscape-left', 'landscape-right']} onRequestClose={() => setWeatherOpen(false)}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('Close')}
-          // keep clear of the rail and the Duo's side column, or its close button sits under them; pinned to the top so
-          // opening a stop's days grows it downwards instead of shifting the whole panel (Oliver 14 Dec)
-          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-start', alignItems: 'center', padding: 18, paddingTop: Math.max(48, insets.top + 24), paddingLeft: 18 + railInsets.left, paddingRight: 18 + railInsets.right }}
-          onPress={() => setWeatherOpen(false)}
-        >
-          <Pressable onPress={() => undefined} style={{ width: '100%', maxWidth: 560, maxHeight: '88%', borderRadius: 28, backgroundColor: cc.card, borderWidth: 1, borderColor: cc.border, overflow: 'hidden' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 18, gap: 10 }}>
-              <Text style={{ flex: 1, color: cc.ink, fontSize: 24, fontWeight: '900' }} numberOfLines={2}>
-                {activeTrip ? t('Weather in {trip}', { trip: activeTrip.name }) : t('Weather')}
-              </Text>
-              <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} hitSlop={10} onPress={() => setWeatherOpen(false)} style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: cc.rowBg }}>
-                <Ionicons name="close" size={20} color={cc.ink} />
-              </Pressable>
-            </View>
-            <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 20 }}>
-              {schedule.length ? (
-                <TripWeatherCard stops={schedule.map((it) => ({ hotel: it.hotel, checkIn: it.checkIn, checkOut: it.checkOut }))} c={cc} />
-              ) : (
-                <Text style={{ color: cc.sub, fontSize: 16, marginTop: 14 }}>{t('Add a hotel with dates to see the weather for your stay.')}</Text>
-              )}
-            </ScrollView>
-          </Pressable>
-        </Pressable>
-      </Modal>
 
       <Modal visible={zonePickerOpen} transparent animationType="fade" onRequestClose={() => setZonePickerOpen(false)}>
         <Pressable accessibilityRole="button" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 22 }} onPress={() => setZonePickerOpen(false)}>
