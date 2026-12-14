@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Google widget quality WS-2: rectangular widgets use the system corner radius (values-v31); 20dp before Android 12 -->
+  <dimen name="stayodds_widget_radius">20dp</dimen>
+</resources>

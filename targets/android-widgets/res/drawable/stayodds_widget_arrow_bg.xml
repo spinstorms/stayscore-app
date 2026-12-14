@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the arrow's visible circle stays 26dp while its touch target is 48dp (Google widget quality: 48x48 dp targets) -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+  android:inset="11dp"
+  android:drawable="@drawable/stayodds_widget_badge_bg" />

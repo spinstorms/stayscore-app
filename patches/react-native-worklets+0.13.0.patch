@@ -1,0 +1,124 @@
+diff --git a/node_modules/react-native-worklets/Common/cpp/worklets/Registries/WorkletRuntimeRegistry.h b/node_modules/react-native-worklets/Common/cpp/worklets/Registries/WorkletRuntimeRegistry.h
+index b7a5e2a..dbe84d1 100644
+--- a/node_modules/react-native-worklets/Common/cpp/worklets/Registries/WorkletRuntimeRegistry.h
++++ b/node_modules/react-native-worklets/Common/cpp/worklets/Registries/WorkletRuntimeRegistry.h
+@@ -24,13 +24,32 @@ class WorkletRuntimeRegistry {
+   }
+ 
+   static void unregisterRuntime(jsi::Runtime &runtime) {
+-    std::lock_guard<std::shared_mutex> lock(mutex_);
+-    registry_.erase(&runtime);
++    markRuntimeDead(&runtime);
+   }
+ 
+   friend class WorkletRuntimeCollector;
+ 
+  public:
++  // Backport of software-mansion/react-native-reanimated#10815 (the teardown
++  // part of #11073/#11140), see issue #11018.
++  //
++  // Marks a runtime as dead before it is torn down. The collector host object
++  // unregisters a runtime only when it is finalized, and during teardown the
++  // runtime can finalize other host objects / native states first (on Hermes
++  // possibly on its background SerialExecutor thread). Those objects may hold
++  // cached `jsi::Value`s of the same runtime, and running their destructors
++  // then crashes in `jsi::Value::~Value`. Call this before the runtime is
++  // destroyed (from its owner, or from module invalidation for the React
++  // Native runtime), so that `cleanupRuntimeAware` frees those values without
++  // calling into the runtime (the values are leaked instead).
++  static void markRuntimeDead(jsi::Runtime *runtime) {
++    if (runtime == nullptr) {
++      return;
++    }
++    std::lock_guard<std::shared_mutex> lock(mutex_);
++    registry_.erase(runtime);
++  }
++
+   template <typename TFn>
+   static void runWhileLocked(jsi::Runtime *runtime, TFn &&fn) {
+     react_native_assert(runtime != nullptr && "runtime is nullptr");
+diff --git a/node_modules/react-native-worklets/Common/cpp/worklets/WorkletRuntime/WorkletRuntime.cpp b/node_modules/react-native-worklets/Common/cpp/worklets/WorkletRuntime/WorkletRuntime.cpp
+index 9dab8c7..1668f51 100644
+--- a/node_modules/react-native-worklets/Common/cpp/worklets/WorkletRuntime/WorkletRuntime.cpp
++++ b/node_modules/react-native-worklets/Common/cpp/worklets/WorkletRuntime/WorkletRuntime.cpp
+@@ -2,6 +2,7 @@
+ #include <jsi/jsi.h>
+ #include <worklets/NativeModules/JSIWorkletsModuleProxy.h>
+ #include <worklets/Networking/NetworkingInstaller.h>
++#include <worklets/Registries/WorkletRuntimeRegistry.h>
+ #include <worklets/Tools/JSLogger.h>
+ #include <worklets/WorkletRuntime/RuntimeHolder.h>
+ #include <worklets/WorkletRuntime/ScriptLoader.h>
+@@ -103,6 +104,7 @@ WorkletRuntime::~WorkletRuntime() {
+     queue_->abortPending(abortToken());
+     queue_.reset();
+   }
++  WorkletRuntimeRegistry::markRuntimeDead(runtime_.get());
+ }
+ 
+ void WorkletRuntime::init(const std::shared_ptr<JSIWorkletsModuleProxy> &jsiWorkletsModuleProxy) {
+diff --git a/node_modules/react-native-worklets/Common/cpp/worklets/WorkletRuntime/WorkletRuntimeCollector.h b/node_modules/react-native-worklets/Common/cpp/worklets/WorkletRuntime/WorkletRuntimeCollector.h
+index 47d3b40..eca6755 100644
+--- a/node_modules/react-native-worklets/Common/cpp/worklets/WorkletRuntime/WorkletRuntimeCollector.h
++++ b/node_modules/react-native-worklets/Common/cpp/worklets/WorkletRuntime/WorkletRuntimeCollector.h
+@@ -13,6 +13,8 @@ class WorkletRuntimeCollector : public jsi::HostObject {
+   // `jsi::HostObject` into the global object. When worklet runtime is
+   // terminated, the object is garbage-collected, which runs the C++ destructor.
+   // In the destructor, we unregister the worklet runtime from the registry.
++  // Owners also mark the runtime as dead before they tear it down (see
++  // `WorkletRuntimeRegistry::markRuntimeDead`), so this is a fallback.
+ 
+  public:
+   explicit WorkletRuntimeCollector(jsi::Runtime &runtime) : runtime_(runtime) {
+diff --git a/node_modules/react-native-worklets/android/src/main/cpp/worklets/android/WorkletsModule.cpp b/node_modules/react-native-worklets/android/src/main/cpp/worklets/android/WorkletsModule.cpp
+index 76c9059..b9bd46e 100644
+--- a/node_modules/react-native-worklets/android/src/main/cpp/worklets/android/WorkletsModule.cpp
++++ b/node_modules/react-native-worklets/android/src/main/cpp/worklets/android/WorkletsModule.cpp
+@@ -1,3 +1,4 @@
++#include <worklets/Registries/WorkletRuntimeRegistry.h>
+ #include <worklets/Tools/JSScheduler.h>
+ #include <worklets/Tools/ScriptBuffer.h>
+ #include <worklets/WorkletRuntime/BundleModeConfig.h>
+@@ -95,6 +96,7 @@ std::function<bool()> WorkletsModule::getIsOnJSQueueThread() {
+ 
+ void WorkletsModule::invalidateCpp() {
+   rnRuntimeStatus_->setDead();
++  WorkletRuntimeRegistry::markRuntimeDead(rnRuntime_);
+   initializer_->invalidate();
+   initializer_.reset();
+   javaPart_.reset();
+diff --git a/node_modules/react-native-worklets/apple/worklets/apple/WorkletsModule.mm b/node_modules/react-native-worklets/apple/worklets/apple/WorkletsModule.mm
+index 3d14e10..897407d 100644
+--- a/node_modules/react-native-worklets/apple/worklets/apple/WorkletsModule.mm
++++ b/node_modules/react-native-worklets/apple/worklets/apple/WorkletsModule.mm
+@@ -1,4 +1,5 @@
+ #import <worklets/NativeModules/WorkletsModuleProxyInitializer.h>
++#import <worklets/Registries/WorkletRuntimeRegistry.h>
+ #import <worklets/Tools/JSScheduler.h>
+ #import <worklets/Tools/RNRuntimeStatus.h>
+ #import <worklets/Tools/SingleInstanceChecker.h>
+@@ -44,6 +45,7 @@ @implementation WorkletsModule {
+   std::shared_ptr<RNRuntimeStatus> rnRuntimeStatus_;
+   std::shared_ptr<WorkletsModuleProxyInitializer> initializer_;
+   std::shared_ptr<WorkletsModuleProxy> workletsModuleProxy_;
++  jsi::Runtime *rnRuntime_;
+ #ifndef NDEBUG
+   SingleInstanceChecker<WorkletsModule> singleInstanceChecker_;
+ #endif // NDEBUG
+@@ -92,6 +94,7 @@ - (void)initialize
+   AssertJavaScriptQueue();
+ 
+   jsi::Runtime &rnRuntime = *reinterpret_cast<facebook::jsi::Runtime *>(self.bridge.runtime);
++  rnRuntime_ = &rnRuntime;
+   workletsModuleProxy_ =
+       initializer_->finalize(rnRuntime, static_cast<bool>(bundleModeEnabled), [self makeBundleModeConfigLoader]);
+   return @YES;
+@@ -118,6 +121,8 @@ - (void)invalidate
+   if (rnRuntimeStatus_) {
+     rnRuntimeStatus_->setDead();
+   }
++  WorkletRuntimeRegistry::markRuntimeDead(rnRuntime_);
++  rnRuntime_ = nullptr;
+   if (initializer_) {
+     initializer_->invalidate();
+     initializer_.reset();

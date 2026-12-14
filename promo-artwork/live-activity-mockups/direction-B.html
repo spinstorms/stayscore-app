@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StayOdds flight Live Activity: three calmer directions</title>
+<style>
+  :root {
+    --bg: #0d0c0b; --card: #1a1715; --ink: #f6f1ec; --sub: #a89d93; --line: #2c2723;
+    --go: #34c76f; --warn: #ffa31a; --bad: #ff5147; --coral: #e8501a; --sky: #6cc4ff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #f3eee8; font-family: -apple-system, "SF Pro Display", "SF Pro Text", system-ui, sans-serif; color: var(--ink); padding: 40px 36px 50px; width: 1320px; }
+  h1 { color: #1d1916; font-size: 30px; font-weight: 800; letter-spacing: -0.5px; }
+  .lede { color: #6b625a; font-size: 15px; margin: 6px 0 26px; max-width: 900px; line-height: 1.45; }
+  .dir { margin-bottom: 34px; }
+  .dir h2 { color: #1d1916; font-size: 21px; font-weight: 800; letter-spacing: -0.3px; }
+  .dir h2 span { color: var(--coral); }
+  .dir p { color: #6b625a; font-size: 14px; margin: 3px 0 14px; max-width: 980px; line-height: 1.4; }
+  .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .stage { color: #8a8077; font-size: 11px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 6px; }
+  .la { background: var(--card); border-radius: 22px; padding: 14px 16px 13px; height: 158px; position: relative; overflow: hidden; box-shadow: 0 6px 18px rgba(30,20,10,.18); }
+  .mono { font-variant-numeric: tabular-nums; }
+  .top { display: flex; align-items: center; justify-content: space-between; }
+  .flt { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; color: var(--sub); }
+  .logo { background: #fff; color: #1d1916; border-radius: 6px; font-size: 9px; font-weight: 900; padding: 3px 5px; letter-spacing: .4px; }
+  .pill { font-size: 12px; font-weight: 800; padding: 4px 9px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; }
+  .pill i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; display: inline-block; }
+  .go { color: var(--go); background: rgba(52,199,111,.14); }
+  .warn { color: var(--warn); background: rgba(255,163,26,.14); }
+  .bad { color: var(--bad); background: rgba(255,81,71,.15); }
+  .sky { color: var(--sky); background: rgba(108,196,255,.13); }
+
+  /* A: two airports + one status line */
+  .A .codes { display: flex; align-items: flex-end; justify-content: space-between; margin-top: 12px; }
+  .A .code { font-size: 30px; font-weight: 800; letter-spacing: -0.5px; line-height: 1; }
+  .A .time { font-size: 14px; font-weight: 600; color: var(--sub); margin-top: 4px; }
+  .A .time b { color: var(--ink); font-weight: 700; }
+  .A .time s { color: #6f665e; }
+  .A .mid { flex: 1; margin: 0 12px 14px; height: 2px; background: var(--line); position: relative; border-radius: 2px; }
+  .A .mid em { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
+  .A .mid .plane { position: absolute; top: -8px; font-size: 13px; }
+  .A .foot { position: absolute; left: 16px; right: 16px; bottom: 12px; display: flex; gap: 16px; font-size: 12px; color: var(--sub); font-weight: 600; }
+  .A .foot b { color: var(--ink); font-size: 15px; font-weight: 800; display: block; margin-top: 1px; }
+
+  /* B: gate first */
+  .B .grid { display: grid; grid-template-columns: auto 1fr; gap: 0 16px; margin-top: 10px; align-items: end; }
+  .B .big { font-size: 46px; font-weight: 800; letter-spacing: -1.5px; line-height: .95; }
+  .B .lbl { font-size: 11px; font-weight: 800; letter-spacing: 1px; color: var(--sub); text-transform: uppercase; }
+  .B .side { font-size: 14px; color: var(--sub); line-height: 1.35; padding-bottom: 3px; }
+  .B .side b { color: var(--ink); }
+  .B .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; }
+  .B .sub2 { position: absolute; left: 16px; right: 16px; bottom: 14px; font-size: 12.5px; color: var(--sub); font-weight: 600; display: flex; justify-content: space-between; }
+
+  /* C: colour-edged, quiet */
+  .C { padding-left: 22px; }
+  .C .edge { position: absolute; left: 0; top: 0; bottom: 0; width: 6px; }
+  .C .line1 { font-size: 13px; font-weight: 700; color: var(--sub); display: flex; justify-content: space-between; }
+  .C .head { font-size: 25px; font-weight: 800; letter-spacing: -0.4px; margin-top: 8px; line-height: 1.1; }
+  .C .head small { font-size: 15px; font-weight: 600; color: var(--sub); letter-spacing: 0; }
+  .C .chips { position: absolute; left: 22px; right: 16px; bottom: 13px; display: flex; gap: 6px; }
+  .C .chip { background: #262220; border-radius: 9px; padding: 5px 8px; font-size: 11px; color: var(--sub); font-weight: 700; flex: 1; }
+  .C .chip b { display: block; color: var(--ink); font-size: 15px; font-weight: 800; margin-top: 1px; }
+
+  .island { margin-top: 10px; display: flex; gap: 10px; align-items: center; }
+  .di { background: #000; color: #fff; border-radius: 999px; height: 34px; padding: 0 14px; display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; }
+  .di .cam { width: 70px; }
+  .di .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .note { font-size: 12px; color: #8a8077; }
+  .legend { display: flex; gap: 18px; margin: -10px 0 26px; font-size: 13px; color: #4a423b; font-weight: 600; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+</style>
+<style>body{width:760px;padding:28px 24px}.row{grid-template-columns:repeat(2,1fr)!important;gap:22px 16px}.legend{flex-wrap:wrap;gap:8px 16px}.island{flex-wrap:wrap}.legend{margin:0 0 20px!important}</style></head>
+<body>
+  
+  
+  <div class="legend">
+    <span><i style="background:#34c76f"></i>On time / boarding</span>
+    <span><i style="background:#ffa31a"></i>Delayed up to 30 min</span>
+    <span><i style="background:#ff5147"></i>Delayed 30+ min, cancelled or gate closing</span>
+    <span><i style="background:#6cc4ff"></i>In the air / landed</span>
+  </div>
+
+  <!-- ===================== B ===================== -->
+  <div class="dir">
+    <h2><span>B</span> · The gate, big</h2>
+    <p>At the airport the only question is "where do I go and when". The gate (or the next key time) is the biggest thing on the card; everything else is one quiet line. A thin colour bar along the bottom carries the status.</p>
+    <div class="row">
+      <div>
+        <div class="stage">3 hours before</div>
+        <div class="la B">
+          <div class="top"><div class="flt"><span class="logo">THAI</span>TG917 · LHR → BKK</div><span class="pill go"><i></i>On time</span></div>
+          <div class="grid">
+            <div><div class="lbl">Departs</div><div class="big mono">21:35</div></div>
+            <div class="side">Terminal <b>2</b><br>Gate at about <b>20:35</b></div>
+          </div>
+          <div class="sub2"><span>Seat 11A</span><span class="mono">in 2h 58m</span></div>
+          <div class="bar" style="background:var(--go)"></div>
+        </div>
+      </div>
+      <div>
+        <div class="stage">Boarding</div>
+        <div class="la B">
+          <div class="top"><div class="flt"><span class="logo">THAI</span>TG917 · LHR → BKK</div><span class="pill go"><i></i>Boarding</span></div>
+          <div class="grid">
+            <div><div class="lbl">Gate</div><div class="big" style="color:var(--go)">B32</div></div>
+            <div class="side">Terminal <b>2</b><br>Closes <b class="mono">21:15</b></div>
+          </div>
+          <div class="sub2"><span>Seat 11A</span><span class="mono">departs 21:35</span></div>
+          <div class="bar" style="background:var(--go)"></div>
+        </div>
+      </div>
+      <div>
+        <div class="stage">Delayed</div>
+        <div class="la B">
+          <div class="top"><div class="flt"><span class="logo">THAI</span>TG917</div><span class="pill bad"><i></i>Delayed 45m</span></div>
+          <div class="grid">
+            <div><div class="lbl">New time</div><div class="big mono" style="color:var(--bad)">22:20</div></div>
+            <div class="side">Was <s>21:35</s><br>Gate <b>B32</b> · T2</div>
+          </div>
+          <div class="sub2"><span>Lands 16:40 +1</span><span class="mono">in 1h 05m</span></div>
+          <div class="bar" style="background:var(--bad)"></div>
+        </div>
+      </div>
+      <div>
+        <div class="stage">Landed</div>
+        <div class="la B">
+          <div class="top"><div class="flt"><span class="logo">THAI</span>TG917</div><span class="pill sky"><i></i>Landed 15:52</span></div>
+          <div class="grid">
+            <div><div class="lbl">Bags</div><div class="big" style="color:var(--sky)">Belt 7</div></div>
+            <div class="side">Terminal <b>1</b><br>8 min early</div>
+          </div>
+          <div class="sub2"><span>Capella Bangkok · 45 min</span><span class="mono">08:52 UK</span></div>
+          <div class="bar" style="background:var(--sky)"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  </body>
+</html>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Flight board widget: the destination photo darkened like the tent board, so the white type reads anywhere -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+  <gradient
+    android:angle="270"
+    android:startColor="#A6050506"
+    android:centerColor="#99050506"
+    android:endColor="#F0050506" />
+  <corners android:radius="@dimen/stayodds_widget_radius" />
+</shape>

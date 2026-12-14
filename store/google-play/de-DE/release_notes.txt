@@ -1,0 +1,7 @@
+Neu in StayOdds 1.3.0:
+• Sammlungen: Wasservillen, Safaris, Ski, Ryokans, Schlösser und mehr
+• Preisalarme für Hotels, die du beobachtest
+• Airline- und Flugzeuglogos bei deinen Flügen, Widgets, Live-Aktivität, Watch und CarPlay
+• Eine Demo-Reise mit Flug zum Ausprobieren, leicht aus- und wieder einblendbar
+• Schöne Reisezielfotos überall, auch auf der Apple Watch
+• Live-Flug unter Android 16, schnellerer Reise-Rundflug und Feinschliff

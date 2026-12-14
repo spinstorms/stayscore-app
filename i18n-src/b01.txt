@@ -1,0 +1,280 @@
+Top:
+Mejor:|Melhor:|Meilleur :|Top:|Migliore:|الأعلى:|トップ：|Teratas:|بهترین:|最高：|최고:
+Lowest:
+Más bajo:|Mais baixo:|Plus bas :|Niedrigster:|Più basso:|الأدنى:|最低：|Terendah:|پایین‌ترین:|最低：|최저:
+Add a Hotel Score widget for each hotel, then hold it › Edit Widget › Hotel to choose which one it shows.
+Añade un widget Hotel Score para cada hotel y mantenlo pulsado › Editar widget › Hotel para elegir cuál muestra.|Adicione um widget Hotel Score para cada hotel e pressione e segure › Editar widget › Hotel para escolher qual ele mostra.|Ajoutez un widget Hotel Score pour chaque hôtel, puis maintenez-le › Modifier le widget › Hôtel pour choisir celui qu'il affiche.|Füge für jedes Hotel ein Hotel-Score-Widget hinzu, halte es dann gedrückt › Widget bearbeiten › Hotel, um auszuwählen, welches es zeigt.|Aggiungi un widget Hotel Score per ogni hotel, poi tienilo premuto › Modifica widget › Hotel per scegliere quale mostrare.|أضف أداة Hotel Score لكل فندق، ثم اضغط عليها مطولًا › تعديل الأداة › الفندق لاختيار ما تعرضه.|ホテルごとにHotel Scoreウィジェットを追加し、長押し › ウィジェットを編集 › ホテルで表示するホテルを選びます。|Tambahkan widget Hotel Score untuk tiap hotel, lalu tahan › Edit Widget › Hotel untuk memilih yang ditampilkan.|برای هر هتل یک ویجت Hotel Score اضافه کنید، سپس آن را نگه دارید › ویرایش ویجت › هتل تا انتخاب کنید کدام را نشان دهد.|为每家酒店添加一个 Hotel Score 小组件，然后长按 › 编辑小组件 › 酒店，选择要显示的酒店。|호텔마다 Hotel Score 위젯을 추가한 뒤 길게 눌러 › 위젯 편집 › 호텔에서 표시할 호텔을 고르세요.
+Add the StayOdds hotel widget from your Home Screen; tap its arrows to switch between pinned hotels.
+Añade el widget de hoteles de StayOdds desde tu pantalla de inicio; toca sus flechas para cambiar entre los hoteles fijados.|Adicione o widget de hotéis do StayOdds pela tela de início; toque nas setas para alternar entre os hotéis fixados.|Ajoutez le widget d'hôtels StayOdds depuis votre écran d'accueil ; touchez ses flèches pour passer d'un hôtel épinglé à l'autre.|Füge das StayOdds-Hotel-Widget auf deinem Home-Bildschirm hinzu; tippe auf die Pfeile, um zwischen angehefteten Hotels zu wechseln.|Aggiungi il widget hotel di StayOdds dalla schermata Home; tocca le frecce per passare tra gli hotel fissati.|أضف أداة فنادق StayOdds من الشاشة الرئيسية؛ اضغط على أسهمها للتنقل بين الفنادق المثبّتة.|ホーム画面からStayOddsのホテルウィジェットを追加し、矢印をタップして固定したホテルを切り替えます。|Tambahkan widget hotel StayOdds dari Layar Utama; ketuk panahnya untuk berpindah antar hotel yang disematkan.|ویجت هتل StayOdds را از صفحه اصلی اضافه کنید؛ برای جابه‌جایی بین هتل‌های سنجاق‌شده روی فلش‌ها بزنید.|在主屏幕添加 StayOdds 酒店小组件，点按箭头即可在已固定的酒店之间切换。|홈 화면에서 StayOdds 호텔 위젯을 추가하고 화살표를 눌러 고정한 호텔을 전환하세요.
+Pinned to your widgets
+Fijado en tus widgets|Fixado nos seus widgets|Épinglé dans vos widgets|An deine Widgets angeheftet|Fissato nei tuoi widget|مثبّت في أدواتك|ウィジェットに固定済み|Disematkan ke widget Anda|به ویجت‌های شما سنجاق شد|已固定到小组件|위젯에 고정됨
+Pin to widget
+Fijar en widget|Fixar no widget|Épingler au widget|An Widget anheften|Fissa nel widget|تثبيت في الأداة|ウィジェットに固定|Sematkan ke widget|سنجاق به ویجت|固定到小组件|위젯에 고정
+is pinned.
+está fijado.|está fixado.|est épinglé.|ist angeheftet.|è fissato.|مثبّت.|を固定しました。|disematkan.|سنجاق شد.|已固定。|고정되었습니다.
+Pin
+Fijar|Fixar|Épingler|Anheften|Fissa|تثبيت|固定|Sematkan|سنجاق|固定|고정
+so it can have its own Hotel Score widget (up to 5 hotels).
+para que tenga su propio widget Hotel Score (hasta 5 hoteles).|para que ele tenha seu próprio widget Hotel Score (até 5 hotéis).|pour qu'il ait son propre widget Hotel Score (jusqu'à 5 hôtels).|damit es ein eigenes Hotel-Score-Widget bekommt (bis zu 5 Hotels).|così avrà il suo widget Hotel Score (fino a 5 hotel).|ليحصل على أداة Hotel Score خاصة به (حتى 5 فنادق).|専用のHotel Scoreウィジェットを使えます（最大5軒）。|agar punya widget Hotel Score sendiri (hingga 5 hotel).|تا ویجت Hotel Score خودش را داشته باشد (تا ۵ هتل).|让它拥有自己的 Hotel Score 小组件（最多 5 家）。|전용 Hotel Score 위젯을 쓸 수 있습니다(최대 5곳).
+Unpin
+Quitar|Desafixar|Désépingler|Lösen|Rimuovi|إلغاء التثبيت|固定を解除|Lepas sematan|برداشتن سنجاق|取消固定|고정 해제
+Cancel
+Cancelar|Cancelar|Annuler|Abbrechen|Annulla|إلغاء|キャンセル|Batal|لغو|取消|취소
+Guest scores still coming in
+Aún llegan puntuaciones de huéspedes|Notas de hóspedes ainda chegando|Notes des clients en cours d'arrivée|Gästebewertungen kommen noch|Punteggi degli ospiti in arrivo|درجات الضيوف ما زالت تصل|ゲストスコアを集計中|Skor tamu masih masuk|امتیاز مهمانان هنوز در حال دریافت است|住客评分仍在收集中|투숙객 점수 집계 중
+A great stay
+Una gran estancia|Uma ótima estadia|Un excellent séjour|Ein toller Aufenthalt|Un ottimo soggiorno|إقامة رائعة|素晴らしい滞在|Menginap yang luar biasa|اقامتی عالی|很棒的入住体验|훌륭한 숙박
+A very good stay
+Una estancia muy buena|Uma estadia muito boa|Un très bon séjour|Ein sehr guter Aufenthalt|Un soggiorno molto buono|إقامة جيدة جدًا|とても良い滞在|Menginap yang sangat baik|اقامتی بسیار خوب|非常好的入住体验|아주 좋은 숙박
+A good stay, with caveats
+Una buena estancia, con matices|Uma boa estadia, com ressalvas|Un bon séjour, avec des réserves|Ein guter Aufenthalt, mit Einschränkungen|Un buon soggiorno, con qualche riserva|إقامة جيدة مع بعض التحفظات|良い滞在（注意点あり）|Menginap yang baik, dengan catatan|اقامتی خوب، با چند ملاحظه|不错的入住体验，但有保留|좋은 숙박, 다만 유의점 있음
+Mixed reviews
+Opiniones dispares|Avaliações mistas|Avis partagés|Gemischte Bewertungen|Pareri contrastanti|آراء متباينة|評価は賛否両論|Ulasan beragam|نظرها متفاوت است|评价不一|평가가 엇갈림
+we did
+nosotros|nós|nous|wir|noi|نحن|私たち|kami|ما|我们|저희
+critics do
+la crítica|a crítica|les critiques|die Kritiker|la critica|النقاد|批評家|kritikus|منتقدان|评论家|평론가
+{0}, and guests agree with {1}.
+{0}, y los huéspedes coinciden con {1}.|{0}, e os hóspedes concordam com {1}.|{0}, et les clients sont d'accord avec {1}.|{0}, und die Gäste stimmen {1} zu.|{0}, e gli ospiti sono d'accordo con {1}.|{0}، ويتفق الضيوف مع {1}.|{0}。ゲストも{1}と同意見です。|{0}, dan tamu sependapat dengan {1}.|{0}، و مهمانان با {1} هم‌نظرند.|{0}，住客与{1}看法一致。|{0}. 투숙객도 {1}와(과) 같은 의견입니다.
+the critics
+la crítica|a crítica|les critiques|den Kritikern|la critica|النقاد|批評家|kritikus|منتقدان|评论家|평론가
+{0}, and guests like it even more than {1}.
+{0}, y a los huéspedes les gusta aún más que a {1}.|{0}, e os hóspedes gostam ainda mais do que {1}.|{0}, et les clients l'apprécient encore plus que {1}.|{0}, und den Gästen gefällt es noch besser als {1}.|{0}, e agli ospiti piace ancora più che a {1}.|{0}، ويحبه الضيوف أكثر من {1}.|{0}。ゲストは{1}以上に高く評価しています。|{0}, dan tamu menyukainya lebih dari {1}.|{0}، و مهمانان حتی بیشتر از {1} آن را پسندیده‌اند.|{0}，住客甚至比{1}更喜欢。|{0}. 투숙객은 {1}보다 더 좋아합니다.
+{0}, though guests rate it lower than {1}.
+{0}, aunque los huéspedes lo puntúan por debajo de {1}.|{0}, embora os hóspedes deem nota menor que {1}.|{0}, même si les clients le notent moins bien que {1}.|{0}, auch wenn die Gäste es schlechter bewerten als {1}.|{0}, anche se gli ospiti lo valutano meno di {1}.|{0}، لكن الضيوف يقيّمونه أقل من {1}.|{0}。ただしゲストの評価は{1}より低めです。|{0}, meski tamu menilainya lebih rendah dari {1}.|{0}، هرچند مهمانان امتیاز کمتری از {1} می‌دهند.|{0}，不过住客评分低于{1}。|{0}. 다만 투숙객은 {1}보다 낮게 평가합니다.
+{0} guests
+{0} huéspedes|{0} hóspedes|{0} clients|{0} Gäste|{0} ospiti|{0} ضيف|ゲスト{0}人|{0} tamu|{0} مهمان|{0} 位住客|투숙객 {0}명
+Show {0} on the map
+Ver {0} en el mapa|Ver {0} no mapa|Afficher {0} sur la carte|{0} auf der Karte zeigen|Mostra {0} sulla mappa|اعرض {0} على الخريطة|{0}を地図で表示|Tampilkan {0} di peta|نمایش {0} روی نقشه|在地图上显示 {0}|지도에서 {0} 보기
+Directions to {0}
+Cómo llegar a {0}|Rotas para {0}|Itinéraire vers {0}|Route zu {0}|Indicazioni per {0}|الاتجاهات إلى {0}|{0}への経路|Petunjuk arah ke {0}|مسیر به {0}|前往 {0} 的路线|{0} 길찾기
+Drive there
+Ir en coche|Ir de carro|Y aller en voiture|Hinfahren|Vai in auto|القيادة إلى هناك|車で行く|Berkendara ke sana|رانندگی تا آنجا|驾车前往|운전해서 가기
+Saved ({0})
+Guardados ({0})|Salvos ({0})|Enregistrés ({0})|Gespeichert ({0})|Salvati ({0})|المحفوظة ({0})|保存済み（{0}）|Tersimpan ({0})|ذخیره‌شده ({0})|已保存（{0}）|저장됨 ({0})
+Our short
+Nuestro short|Nosso short|Notre short|Unser Short|Il nostro short|مقطعنا القصير|私たちのショート動画|Video pendek kami|ویدیوی کوتاه ما|我们的短视频|저희 쇼츠
+Our filmed stay
+Nuestra estancia grabada|Nossa estadia filmada|Notre séjour filmé|Unser gefilmter Aufenthalt|Il nostro soggiorno filmato|إقامتنا المصوّرة|撮影した私たちの宿泊|Menginap kami yang difilmkan|اقامت فیلم‌برداری‌شده ما|我们拍摄的入住|저희가 촬영한 숙박
+StayOdds score {0} percent
+Puntuación StayOdds del {0} por ciento|Nota StayOdds de {0} por cento|Score StayOdds de {0} pour cent|StayOdds-Score {0} Prozent|Punteggio StayOdds {0} per cento|درجة StayOdds {0} بالمئة|StayOddsスコア {0}パーセント|Skor StayOdds {0} persen|امتیاز StayOdds {0} درصد|StayOdds 评分 百分之{0}|StayOdds 점수 {0}퍼센트
+StayOdds score not available yet
+Puntuación StayOdds aún no disponible|Nota StayOdds ainda indisponível|Score StayOdds pas encore disponible|StayOdds-Score noch nicht verfügbar|Punteggio StayOdds non ancora disponibile|درجة StayOdds غير متاحة بعد|StayOddsスコアはまだありません|Skor StayOdds belum tersedia|امتیاز StayOdds هنوز در دسترس نیست|暂无 StayOdds 评分|StayOdds 점수가 아직 없습니다
+StayOdds score
+Puntuación StayOdds|Nota StayOdds|Score StayOdds|StayOdds-Score|Punteggio StayOdds|درجة StayOdds|StayOddsスコア|Skor StayOdds|امتیاز StayOdds|StayOdds 评分|StayOdds 점수
+StayOdds Gap: {0} · Aligned
+Diferencia StayOdds: {0} · Coinciden|Diferença StayOdds: {0} · Alinhados|Écart StayOdds : {0} · Alignés|StayOdds-Abstand: {0} · Einig|Divario StayOdds: {0} · Allineati|فارق StayOdds: {0} · متوافق|StayOddsの差：{0} · 一致|Selisih StayOdds: {0} · Selaras|اختلاف StayOdds: {0} · هم‌سو|StayOdds 差距：{0} · 一致|StayOdds 차이: {0} · 일치
+StayOdds Gap: +{0} Guests
+Diferencia StayOdds: +{0} huéspedes|Diferença StayOdds: +{0} hóspedes|Écart StayOdds : +{0} clients|StayOdds-Abstand: +{0} Gäste|Divario StayOdds: +{0} ospiti|فارق StayOdds: +{0} للضيوف|StayOddsの差：ゲスト +{0}|Selisih StayOdds: +{0} tamu|اختلاف StayOdds: +{0} مهمانان|StayOdds 差距：住客 +{0}|StayOdds 차이: 투숙객 +{0}
+StayOdds Gap: -{0} vs Critics
+Diferencia StayOdds: -{0} frente a la crítica|Diferença StayOdds: -{0} vs. crítica|Écart StayOdds : -{0} vs critiques|StayOdds-Abstand: -{0} ggü. Kritikern|Divario StayOdds: -{0} rispetto alla critica|فارق StayOdds: -{0} مقابل النقاد|StayOddsの差：批評家比 -{0}|Selisih StayOdds: -{0} vs kritikus|اختلاف StayOdds: -{0} نسبت به منتقدان|StayOdds 差距：较评论家 -{0}|StayOdds 차이: 평론가 대비 -{0}
+· from {0}
+· desde {0}|· a partir de {0}|· dès {0}|· ab {0}|· da {0}|· من {0}|· {0}〜|· mulai {0}|· از {0}|· {0} 起|· {0}부터
+See it on the map
+Verlo en el mapa|Ver no mapa|Voir sur la carte|Auf der Karte ansehen|Vedi sulla mappa|شاهده على الخريطة|地図で見る|Lihat di peta|دیدن روی نقشه|在地图上查看|지도에서 보기
+Tap Map to jump to this hotel on the map, with the scores of every hotel around it.
+Toca Mapa para ir a este hotel en el mapa, con las puntuaciones de todos los hoteles de alrededor.|Toque em Mapa para ir a este hotel no mapa, com as notas de todos os hotéis ao redor.|Touchez Carte pour voir cet hôtel sur la carte, avec les scores de tous les hôtels autour.|Tippe auf Karte, um dieses Hotel auf der Karte zu sehen, mit den Scores aller Hotels in der Nähe.|Tocca Mappa per vedere questo hotel sulla mappa, con i punteggi di tutti gli hotel intorno.|اضغط على الخريطة للانتقال إلى هذا الفندق مع درجات كل الفنادق من حوله.|「地図」をタップすると、周辺の全ホテルのスコアとともにこのホテルを地図で表示します。|Ketuk Peta untuk melihat hotel ini di peta, beserta skor semua hotel di sekitarnya.|روی نقشه بزنید تا این هتل را همراه با امتیاز همه هتل‌های اطرافش روی نقشه ببینید.|点按“地图”即可在地图上查看这家酒店及周边所有酒店的评分。|지도를 누르면 주변 모든 호텔의 점수와 함께 이 호텔을 지도에서 볼 수 있습니다.
+Gap: {0} Aligned
+Diferencia: {0} · Coinciden|Diferença: {0} · Alinhados|Écart : {0} · Alignés|Abstand: {0} · Einig|Divario: {0} · Allineati|الفارق: {0} · متوافق|差：{0} · 一致|Selisih: {0} · Selaras|اختلاف: {0} · هم‌سو|差距：{0} · 一致|차이: {0} · 일치
+Gap: +{0} Guests
+Diferencia: +{0} huéspedes|Diferença: +{0} hóspedes|Écart : +{0} clients|Abstand: +{0} Gäste|Divario: +{0} ospiti|الفارق: +{0} للضيوف|差：ゲスト +{0}|Selisih: +{0} tamu|اختلاف: +{0} مهمانان|差距：住客 +{0}|차이: 투숙객 +{0}
+Gap: -{0} vs Critics
+Diferencia: -{0} frente a la crítica|Diferença: -{0} vs. crítica|Écart : -{0} vs critiques|Abstand: -{0} ggü. Kritikern|Divario: -{0} rispetto alla critica|الفارق: -{0} مقابل النقاد|差：批評家比 -{0}|Selisih: -{0} vs kritikus|اختلاف: -{0} نسبت به منتقدان|差距：较评论家 -{0}|차이: 평론가 대비 -{0}
+Picking…
+Eligiendo…|Escolhendo…|Sélection…|Auswahl…|Scelta…|جارٍ الاختيار…|選択中…|Memilih…|در حال انتخاب…|正在选择…|선택 중…
+Split Compare
+Comparar en paralelo|Comparar lado a lado|Comparaison côte à côte|Geteilter Vergleich|Confronto affiancato|مقارنة جنبًا إلى جنب|分割比較|Bandingkan berdampingan|مقایسه کنار هم|分屏对比|나란히 비교
+Our video review
+Nuestra reseña en vídeo|Nossa análise em vídeo|Notre avis vidéo|Unser Video-Review|La nostra video recensione|مراجعتنا بالفيديو|私たちの動画レビュー|Ulasan video kami|نقد ویدیویی ما|我们的视频评测|저희 영상 리뷰
+OPINION GAP • HYPE VS. REALITY
+DIFERENCIA DE OPINIÓN • EXPECTATIVA VS. REALIDAD|DIFERENÇA DE OPINIÃO • EXPECTATIVA VS. REALIDADE|ÉCART D'OPINION • RÉPUTATION VS RÉALITÉ|MEINUNGSABSTAND • HYPE VS. REALITÄT|DIVARIO DI OPINIONI • FAMA VS REALTÀ|فجوة الآراء • الضجة مقابل الواقع|評価の差 • 評判と実際|SELISIH PENDAPAT • HYPE VS. KENYATAAN|فاصله دیدگاه‌ها • هیاهو در برابر واقعیت|观点差距 • 名气与现实|평가 차이 • 명성 vs 현실
+Published Critics ({0})
+Crítica publicada ({0})|Crítica publicada ({0})|Critiques publiées ({0})|Veröffentlichte Kritiken ({0})|Critica pubblicata ({0})|النقاد المنشورة ({0})|公表された批評（{0}）|Kritikus terbitan ({0})|نقدهای منتشرشده ({0})|已发布的评论（{0}）|공개된 평론 ({0})
+Live Google Rating:
+Valoración actual en Google:|Avaliação atual no Google:|Note Google en direct :|Aktuelle Google-Bewertung:|Valutazione Google in tempo reale:|تقييم Google المباشر:|Googleの最新評価：|Rating Google terkini:|امتیاز لحظه‌ای Google:|Google 实时评分：|실시간 Google 평점:
+({0} reviews)
+({0} reseñas)|({0} avaliações)|({0} avis)|({0} Bewertungen)|({0} recensioni)|({0} مراجعة)|（レビュー{0}件）|({0} ulasan)|({0} نظر)|（{0} 条评价）|(리뷰 {0}개)
+Reviews are not verified by Google.
+Google no verifica las reseñas.|As avaliações não são verificadas pelo Google.|Les avis ne sont pas vérifiés par Google.|Bewertungen werden von Google nicht überprüft.|Le recensioni non sono verificate da Google.|لا تتحقق Google من المراجعات.|レビューはGoogleによって検証されていません。|Ulasan tidak diverifikasi oleh Google.|نظرها توسط Google تأیید نمی‌شوند.|评价未经 Google 验证。|리뷰는 Google에서 인증하지 않습니다.
+Powered by Google
+Con la tecnología de Google|Com tecnologia Google|Fourni par Google|Bereitgestellt von Google|Con tecnologia Google|مدعوم من Google|Powered by Google|Didukung oleh Google|قدرت‌گرفته از Google|由 Google 提供|Google 제공
+Check live guest reviews on Google Maps ↗
+Ver reseñas actuales en Google Maps ↗|Ver avaliações atuais no Google Maps ↗|Voir les avis récents sur Google Maps ↗|Aktuelle Gästebewertungen auf Google Maps ↗|Vedi le recensioni recenti su Google Maps ↗|اطّلع على مراجعات الضيوف على خرائط Google ↗|Googleマップで最新のレビューを見る ↗|Lihat ulasan tamu terkini di Google Maps ↗|دیدن نظرهای تازه مهمانان در Google Maps ↗|在 Google 地图查看最新住客评价 ↗|Google 지도에서 최신 투숙객 리뷰 보기 ↗
+Google Maps
+Google Maps|Google Maps|Google Maps|Google Maps|Google Maps|خرائط Google|Googleマップ|Google Maps|Google Maps|Google 地图|Google 지도
+Tripadvisor:
+Tripadvisor:|Tripadvisor:|Tripadvisor :|Tripadvisor:|Tripadvisor:|Tripadvisor:|Tripadvisor：|Tripadvisor:|Tripadvisor:|Tripadvisor：|Tripadvisor:
+from {0} reviews
+de {0} reseñas|de {0} avaliações|sur {0} avis|aus {0} Bewertungen|da {0} recensioni|من {0} مراجعة|レビュー{0}件より|dari {0} ulasan|از {0} نظر|基于 {0} 条评价|리뷰 {0}개 기준
+Source: Tripadvisor · shown for information, not counted in the score (under 20 reviews)
+Fuente: Tripadvisor · se muestra como información, no cuenta en la puntuación (menos de 20 reseñas)|Fonte: Tripadvisor · exibido para informação, não conta na nota (menos de 20 avaliações)|Source : Tripadvisor · affiché à titre indicatif, non pris en compte dans le score (moins de 20 avis)|Quelle: Tripadvisor · nur zur Info, zählt nicht zum Score (unter 20 Bewertungen)|Fonte: Tripadvisor · mostrato a titolo informativo, non conta nel punteggio (meno di 20 recensioni)|المصدر: Tripadvisor · للمعلومات فقط ولا يُحتسب في الدرجة (أقل من 20 مراجعة)|出典：Tripadvisor · 参考表示のみ、スコアには含みません（レビュー20件未満）|Sumber: Tripadvisor · hanya sebagai info, tidak dihitung dalam skor (di bawah 20 ulasan)|منبع: Tripadvisor · فقط برای اطلاع، در امتیاز حساب نمی‌شود (کمتر از ۲۰ نظر)|来源：Tripadvisor · 仅供参考，不计入评分（不足 20 条评价）|출처: Tripadvisor · 참고용이며 점수에 반영되지 않음(리뷰 20개 미만)
+Source: Tripadvisor
+Fuente: Tripadvisor|Fonte: Tripadvisor|Source : Tripadvisor|Quelle: Tripadvisor|Fonte: Tripadvisor|المصدر: Tripadvisor|出典：Tripadvisor|Sumber: Tripadvisor|منبع: Tripadvisor|来源：Tripadvisor|출처: Tripadvisor
+Read reviews ↗
+Leer reseñas ↗|Ler avaliações ↗|Lire les avis ↗|Bewertungen lesen ↗|Leggi le recensioni ↗|اقرأ المراجعات ↗|レビューを読む ↗|Baca ulasan ↗|خواندن نظرها ↗|阅读评价 ↗|리뷰 읽기 ↗
+Check guest reviews on Tripadvisor ↗
+Ver opiniones de huéspedes en Tripadvisor ↗|Ver avaliações no Tripadvisor ↗|Voir les avis clients sur Tripadvisor ↗|Gästebewertungen auf Tripadvisor ↗|Vedi le recensioni su Tripadvisor ↗|اطّلع على مراجعات الضيوف على Tripadvisor ↗|Tripadvisorでゲストのレビューを見る ↗|Lihat ulasan tamu di Tripadvisor ↗|دیدن نظرهای مهمانان در Tripadvisor ↗|在 Tripadvisor 查看住客评价 ↗|Tripadvisor에서 투숙객 리뷰 보기 ↗
+What I Liked & Where My Take Differs:
+Lo que me gustó y en qué discrepo:|O que gostei e onde minha opinião difere:|Ce que j'ai aimé et où mon avis diffère :|Was mir gefiel und wo ich anders urteile:|Cosa mi è piaciuto e dove la penso diversamente:|ما أعجبني وأين يختلف رأيي:|気に入った点と私の見解が異なる点：|Yang saya suka & di mana pendapat saya berbeda:|آنچه دوست داشتم و جایی که نظرم فرق دارد:|我喜欢的地方与我的不同看法：|좋았던 점과 제 생각이 다른 점:
+DIRECT VIDEO LINKS
+ENLACES DIRECTOS A VÍDEOS|LINKS DIRETOS DE VÍDEO|LIENS VIDÉO DIRECTS|DIREKTE VIDEO-LINKS|LINK VIDEO DIRETTI|روابط فيديو مباشرة|動画への直接リンク|TAUTAN VIDEO LANGSUNG|پیوندهای مستقیم ویدیو|视频直达链接|영상 바로가기
+Linked YouTube Video Reviews (
+Reseñas en vídeo de YouTube enlazadas (|Análises em vídeo do YouTube vinculadas (|Avis vidéo YouTube liés (|Verlinkte YouTube-Video-Reviews (|Video recensioni YouTube collegate (|مراجعات فيديو YouTube المرتبطة (|リンク済みYouTube動画レビュー（|Ulasan video YouTube tertaut (|نقدهای ویدیویی YouTube پیوندشده (|已链接的 YouTube 视频评测（|연결된 YouTube 영상 리뷰 (
+Unverified Score
+Puntuación sin verificar|Nota não verificada|Score non vérifié|Nicht verifizierter Score|Punteggio non verificato|درجة غير موثّقة|未確認のスコア|Skor belum terverifikasi|امتیاز تأییدنشده|未验证评分|미인증 점수
+No YouTube video reviews linked yet. Creators are never attributed without a direct YouTube link.
+Aún no hay reseñas en vídeo de YouTube enlazadas. Nunca atribuimos nada a un creador sin un enlace directo de YouTube.|Ainda não há análises em vídeo do YouTube vinculadas. Nunca atribuímos nada a criadores sem um link direto do YouTube.|Aucun avis vidéo YouTube lié pour l'instant. Nous n'attribuons jamais rien à un créateur sans lien YouTube direct.|Noch keine YouTube-Video-Reviews verlinkt. Wir nennen Creator nie ohne direkten YouTube-Link.|Nessuna video recensione YouTube collegata per ora. Non attribuiamo mai nulla ai creator senza un link diretto a YouTube.|لا توجد مراجعات فيديو على YouTube مرتبطة بعد. لا ننسب أي شيء لصانع محتوى دون رابط YouTube مباشر.|リンク済みのYouTube動画レビューはまだありません。YouTubeへの直接リンクがない限り、クリエイター名は表示しません。|Belum ada ulasan video YouTube tertaut. Kreator tidak pernah dicantumkan tanpa tautan YouTube langsung.|هنوز نقد ویدیویی YouTube پیوند نشده است. بدون پیوند مستقیم YouTube هیچ‌وقت چیزی را به سازنده‌ای نسبت نمی‌دهیم.|尚未链接 YouTube 视频评测。没有 YouTube 直达链接时，我们绝不标注创作者。|아직 연결된 YouTube 영상 리뷰가 없습니다. YouTube 직접 링크가 없으면 크리에이터를 표기하지 않습니다.
+Read more on TripAdvisor
+Leer más en Tripadvisor|Leia mais no Tripadvisor|En savoir plus sur Tripadvisor|Mehr auf Tripadvisor|Leggi di più su Tripadvisor|اقرأ المزيد على Tripadvisor|Tripadvisorで続きを読む|Baca selengkapnya di Tripadvisor|بیشتر در Tripadvisor|在 Tripadvisor 阅读更多|Tripadvisor에서 더 보기
+Our stay
+Nuestra estancia|Nossa estadia|Notre séjour|Unser Aufenthalt|Il nostro soggiorno|إقامتنا|私たちの宿泊|Menginap kami|اقامت ما|我们的入住|저희 숙박
+Gap
+Diferencia|Diferença|Écart|Abstand|Divario|الفارق|差|Selisih|اختلاف|差距|차이
+guest reviews rate it
+las reseñas de huéspedes le dan|as avaliações de hóspedes dão|les avis clients lui donnent|Gästebewertungen geben|le recensioni degli ospiti gli danno|تقيّمه مراجعات الضيوف|ゲストのレビュー評価|ulasan tamu menilainya|نظر مهمانان به آن|住客评价打分|투숙객 리뷰 평점
+· our filmed stay {0}
+· nuestra estancia grabada {0}|· nossa estadia filmada {0}|· notre séjour filmé {0}|· unser gefilmter Aufenthalt {0}|· il nostro soggiorno filmato {0}|· إقامتنا المصوّرة {0}|· 撮影した私たちの宿泊 {0}|· menginap kami yang difilmkan {0}|· اقامت فیلم‌برداری‌شده ما {0}|· 我们拍摄的入住 {0}|· 저희가 촬영한 숙박 {0}
+How is this StayOdds % calculated?
+¿Cómo se calcula este % StayOdds?|Como este % StayOdds é calculado?|Comment ce % StayOdds est-il calculé ?|Wie wird dieser StayOdds-% berechnet?|Come si calcola questa % StayOdds?|كيف تُحسب نسبة StayOdds هذه؟|このStayOdds %の算出方法は？|Bagaimana % StayOdds ini dihitung?|این درصد StayOdds چطور حساب می‌شود؟|这个 StayOdds % 是如何计算的？|이 StayOdds %는 어떻게 계산되나요?
+Zero double-counting:
+Sin contar nada dos veces:|Nada contado duas vezes:|Aucun double comptage :|Keine Doppelzählung:|Nessun doppio conteggio:|لا احتساب مزدوج:|二重カウントなし：|Tanpa penghitungan ganda:|هیچ موردی دو بار شمرده نمی‌شود:|绝不重复计算：|중복 집계 없음:
+StayOdds % is purely the weighted average of the independent numeric scores above — never inflated or adjusted by hidden bonuses.
+El % StayOdds es solo la media ponderada de las puntuaciones numéricas independientes de arriba; nunca se infla ni se ajusta con bonificaciones ocultas.|O % StayOdds é apenas a média ponderada das notas numéricas independentes acima — nunca inflado nem ajustado por bônus ocultos.|Le % StayOdds est uniquement la moyenne pondérée des scores numériques indépendants ci-dessus, jamais gonflée ni ajustée par des bonus cachés.|Der StayOdds-% ist rein der gewichtete Durchschnitt der unabhängigen Zahlenwerte oben – nie aufgebläht oder durch versteckte Boni angepasst.|La % StayOdds è solo la media ponderata dei punteggi numerici indipendenti qui sopra: mai gonfiata o corretta con bonus nascosti.|نسبة StayOdds هي فقط المتوسط المرجّح للدرجات الرقمية المستقلة أعلاه، ولا تُضخّم أو تُعدّل بمكافآت خفية.|StayOdds %は上記の独立した数値スコアの加重平均のみで、隠れたボーナスで水増し・調整することはありません。|% StayOdds murni rata-rata tertimbang dari skor angka independen di atas — tidak pernah dinaikkan atau diubah dengan bonus tersembunyi.|درصد StayOdds فقط میانگین وزنی امتیازهای عددی مستقل بالاست و هرگز با امتیاز پنهان بالا یا پایین نمی‌شود.|StayOdds % 只是上述独立数字评分的加权平均，绝不通过隐藏加分抬高或调整。|StayOdds %는 위의 독립적인 수치 점수의 가중 평균일 뿐이며, 숨은 가산점으로 부풀리거나 조정하지 않습니다.
+My Stay (/25):
+Mi estancia (/25):|Minha estadia (/25):|Mon séjour (/25) :|Mein Aufenthalt (/25):|Il mio soggiorno (/25):|إقامتي (/25):|私の宿泊（/25）：|Menginap saya (/25):|اقامت من (/25):|我的入住（/25）：|나의 숙박 (/25):
+Our 5-category stay score (Value, Rooms, Vibe, Food, Service — each out of 5, × 4 for 100%).
+Nuestra puntuación de estancia en 5 categorías (relación calidad-precio, habitaciones, ambiente, comida, servicio; cada una sobre 5, × 4 para el 100%).|Nossa nota de estadia em 5 categorias (custo-benefício, quartos, clima, comida, serviço — cada uma de 0 a 5, × 4 para 100%).|Notre score de séjour en 5 catégories (rapport qualité-prix, chambres, ambiance, cuisine, service — chacune sur 5, × 4 pour 100 %).|Unser Aufenthalts-Score in 5 Kategorien (Preis-Leistung, Zimmer, Atmosphäre, Essen, Service – je von 5, × 4 für 100 %).|Il nostro punteggio del soggiorno in 5 categorie (rapporto qualità-prezzo, camere, atmosfera, cibo, servizio: ognuna su 5, × 4 per il 100%).|درجتنا للإقامة في 5 فئات (القيمة، الغرف، الأجواء، الطعام، الخدمة — كل منها من 5، × 4 لتصبح 100%).|5項目の宿泊スコア（価値・客室・雰囲気・食事・サービス、各5点満点 × 4で100%）。|Skor menginap kami dalam 5 kategori (Nilai, Kamar, Suasana, Makanan, Layanan — masing-masing dari 5, × 4 untuk 100%).|امتیاز اقامت ما در ۵ دسته (ارزش، اتاق‌ها، حال‌وهوا، غذا، خدمات — هرکدام از ۵، × ۴ برای ۱۰۰٪).|我们的 5 项入住评分（性价比、客房、氛围、餐饮、服务——各 5 分，× 4 即为 100%）。|5개 항목 숙박 점수(가성비, 객실, 분위기, 음식, 서비스 — 각 5점 만점, × 4로 100%).
+Published Critics (/100):
+Crítica publicada (/100):|Crítica publicada (/100):|Critiques publiées (/100) :|Veröffentlichte Kritiken (/100):|Critica pubblicata (/100):|النقاد المنشورة (/100):|公表された批評（/100）：|Kritikus terbitan (/100):|نقدهای منتشرشده (/100):|已发布的评论（/100）：|공개된 평론 (/100):
+Only critics with a real numeric score. Comments-only reviews (like The Points Guy) and official awards are linked separately without invented numbers.
+Solo críticas con una puntuación numérica real. Las reseñas solo con comentarios (como The Points Guy) y los premios oficiales se enlazan aparte, sin inventar números.|Apenas críticas com nota numérica real. Análises só com comentários (como The Points Guy) e prêmios oficiais são vinculados à parte, sem números inventados.|Uniquement les critiques avec un vrai score chiffré. Les avis sans note (comme The Points Guy) et les distinctions officielles sont liés à part, sans chiffres inventés.|Nur Kritiken mit echter Punktzahl. Reine Textreviews (wie The Points Guy) und offizielle Auszeichnungen werden separat verlinkt, ohne erfundene Zahlen.|Solo critiche con un vero punteggio numerico. Le recensioni solo testuali (come The Points Guy) e i premi ufficiali sono collegati a parte, senza numeri inventati.|النقاد ذوو الدرجة الرقمية الحقيقية فقط. المراجعات النصية فقط (مثل The Points Guy) والجوائز الرسمية مرتبطة بشكل منفصل دون أرقام مختلقة.|実際の数値スコアがある批評のみ。コメントのみのレビュー（The Points Guyなど）や公式アワードは、数字を作らずに別途リンクしています。|Hanya kritikus dengan skor angka yang nyata. Ulasan tanpa skor (seperti The Points Guy) dan penghargaan resmi ditautkan terpisah tanpa angka karangan.|فقط منتقدانی که امتیاز عددی واقعی دارند. نقدهای فقط‌متنی (مثل The Points Guy) و جوایز رسمی جداگانه و بدون عدد ساختگی پیوند داده شده‌اند.|仅计入有真实数字评分的评论。仅有文字的评测（如 The Points Guy）和官方奖项单独链接，绝不编造数字。|실제 수치 점수가 있는 평론만 포함합니다. 코멘트만 있는 리뷰(예: The Points Guy)와 공식 수상은 숫자를 만들지 않고 따로 연결합니다.
+Guests:
+Huéspedes:|Hóspedes:|Clients :|Gäste:|Ospiti:|الضيوف:|ゲスト：|Tamu:|مهمانان:|住客：|투숙객:
+Every saved guest rating (Tripadvisor, Google and verified booking guests) as a % of its maximum, weighted by how many reviews each has.
+Cada valoración de huéspedes guardada (Tripadvisor, Google y huéspedes con reserva verificada) como % de su máximo, ponderada por su número de reseñas.|Cada avaliação de hóspedes salva (Tripadvisor, Google e hóspedes com reserva verificada) como % do máximo, ponderada pelo número de avaliações.|Chaque note client enregistrée (Tripadvisor, Google et clients à réservation vérifiée) en % de son maximum, pondérée par son nombre d'avis.|Jede gespeicherte Gästebewertung (Tripadvisor, Google und verifizierte Buchungsgäste) als % ihres Maximums, gewichtet nach Anzahl der Bewertungen.|Ogni valutazione degli ospiti salvata (Tripadvisor, Google e ospiti con prenotazione verificata) come % del suo massimo, ponderata per numero di recensioni.|كل تقييم محفوظ للضيوف (Tripadvisor وGoogle وضيوف الحجز الموثّق) كنسبة من حده الأقصى، مرجّحًا بعدد مراجعاته.|保存済みのゲスト評価（Tripadvisor、Google、予約確認済みゲスト）をそれぞれ満点に対する%にし、レビュー件数で重み付けします。|Setiap rating tamu yang tersimpan (Tripadvisor, Google, dan tamu pemesanan terverifikasi) sebagai % dari maksimumnya, ditimbang menurut jumlah ulasannya.|هر امتیاز ذخیره‌شده مهمانان (Tripadvisor، Google و مهمانان با رزرو تأییدشده) به‌صورت درصدی از حداکثرش، با وزن تعداد نظرهایش.|每项已保存的住客评分（Tripadvisor、Google 和已验证预订的住客）按其满分折算为 %，并按评价数量加权。|저장된 모든 투숙객 평점(Tripadvisor, Google, 예약 인증 투숙객)을 만점 대비 %로 바꾸고 리뷰 수에 따라 가중합니다.
+Fixed weights:
+Pesos fijos:|Pesos fixos:|Pondérations fixes :|Feste Gewichtung:|Pesi fissi:|أوزان ثابتة:|固定の重み：|Bobot tetap:|وزن‌های ثابت:|固定权重：|고정 가중치:
+40/30/30 (all three) • 55/45 (two with our stay) • 35/65 (Critics + Guests) • 100% (one numeric source).
+40/30/30 (las tres) • 55/45 (dos con nuestra estancia) • 35/65 (crítica + huéspedes) • 100% (una sola fuente numérica).|40/30/30 (as três) • 55/45 (duas com nossa estadia) • 35/65 (crítica + hóspedes) • 100% (uma fonte numérica).|40/30/30 (les trois) • 55/45 (deux avec notre séjour) • 35/65 (critiques + clients) • 100 % (une seule source chiffrée).|40/30/30 (alle drei) • 55/45 (zwei mit unserem Aufenthalt) • 35/65 (Kritiker + Gäste) • 100 % (eine Zahlenquelle).|40/30/30 (tutte e tre) • 55/45 (due con il nostro soggiorno) • 35/65 (critica + ospiti) • 100% (una sola fonte numerica).|40/30/30 (الثلاثة) • 55/45 (اثنان مع إقامتنا) • 35/65 (النقاد + الضيوف) • 100% (مصدر رقمي واحد).|40/30/30（3つすべて）• 55/45（私たちの宿泊を含む2つ）• 35/65（批評家＋ゲスト）• 100%（数値ソース1つ）。|40/30/30 (ketiganya) • 55/45 (dua dengan menginap kami) • 35/65 (kritikus + tamu) • 100% (satu sumber angka).|۴۰/۳۰/۳۰ (هر سه) • ۵۵/۴۵ (دو مورد با اقامت ما) • ۳۵/۶۵ (منتقدان + مهمانان) • ۱۰۰٪ (یک منبع عددی).|40/30/30（三项齐全）• 55/45（含我们入住的两项）• 35/65（评论家 + 住客）• 100%（单一数字来源）。|40/30/30(세 가지 모두) • 55/45(저희 숙박 포함 두 가지) • 35/65(평론가 + 투숙객) • 100%(수치 출처 하나).
+Against other StayOdds hotels nearby, and against hotels at a similar price. Left is the best-rated.
+Frente a otros hoteles StayOdds cercanos y a hoteles de precio similar. A la izquierda, el mejor valorado.|Em comparação com outros hotéis StayOdds próximos e com hotéis de preço parecido. À esquerda, o mais bem avaliado.|Face aux autres hôtels StayOdds proches et aux hôtels de prix similaire. À gauche, le mieux noté.|Im Vergleich zu anderen StayOdds-Hotels in der Nähe und zu Hotels mit ähnlichem Preis. Links das bestbewertete.|Rispetto ad altri hotel StayOdds vicini e a hotel di prezzo simile. A sinistra il più votato.|مقارنةً بفنادق StayOdds القريبة وبالفنادق ذات السعر المماثل. الأعلى تقييمًا على اليسار.|近くの他のStayOddsホテル、および同価格帯のホテルとの比較。左が最高評価です。|Dibandingkan hotel StayOdds lain di sekitar dan hotel dengan harga serupa. Kiri adalah yang terbaik.|در مقایسه با هتل‌های StayOdds نزدیک و هتل‌های هم‌قیمت. سمت چپ بهترین امتیاز است.|与附近其他 StayOdds 酒店及同价位酒店相比。最左侧评分最高。|주변의 다른 StayOdds 호텔, 그리고 비슷한 가격대 호텔과 비교합니다. 왼쪽이 최고 평점입니다.
+In {0}:
+En {0}:|Em {0}:|À {0} :|In {0}:|A {0}:|في {0}:|{0}では：|Di {0}:|در {0}:|在{0}：|{0}에서:
+At a similar price ({0} a night{1}):
+A un precio similar ({0} la noche{1}):|Com preço parecido ({0} por noite{1}):|À prix similaire ({0} la nuit{1}) :|Zu ähnlichem Preis ({0} pro Nacht{1}):|A prezzo simile ({0} a notte{1}):|بسعر مماثل ({0} لليلة{1}):|同価格帯（1泊{0}{1}）：|Dengan harga serupa ({0} semalam{1}):|با قیمت مشابه ({0} برای هر شب{1}):|同等价位（每晚 {0}{1}）：|비슷한 가격대 (1박 {0}{1}):
+in {0}
+en {0}|em {0}|à {0}|in {0}|a {0}|في {0}|{0}で|di {0}|در {0}|在{0}|{0}에서
+, worldwide
+, en todo el mundo|, no mundo todo|, dans le monde|, weltweit|, nel mondo|، حول العالم|、世界全体|, di seluruh dunia|، در سراسر جهان|，全球|, 전 세계
+How guests compare nearby
+Cómo se compara con los de alrededor según los huéspedes|Como os hóspedes comparam com os vizinhos|Comparaison des clients avec les hôtels voisins|So vergleichen Gäste die Umgebung|Il confronto degli ospiti con i vicini|كيف يقارنه الضيوف بما حوله|周辺とのゲスト評価比較|Perbandingan tamu di sekitar|مقایسه مهمانان با هتل‌های اطراف|住客评价与周边对比|주변 호텔과 투숙객 평가 비교
+(this hotel)
+(este hotel)|(este hotel)|(cet hôtel)|(dieses Hotel)|(questo hotel)|(هذا الفندق)|（このホテル）|(hotel ini)|(این هتل)|（本酒店）|(이 호텔)
+· {0} km
+· {0} km|· {0} km|· {0} km|· {0} km|· {0} km|· {0} كم|· {0} km|· {0} km|· {0} کیلومتر|· {0} 公里|· {0}km
+Guests rate these higher nearby
+Los huéspedes valoran mejor estos cercanos|Hóspedes avaliam melhor estes por perto|Les clients préfèrent ceux-ci, tout près|Diese in der Nähe bewerten Gäste höher|Gli ospiti preferiscono questi vicini|يقيّم الضيوف هذه الفنادق القريبة أعلى|近くでゲスト評価がより高いホテル|Tamu menilai yang di sekitar ini lebih tinggi|مهمانان به این‌های نزدیک امتیاز بالاتری داده‌اند|附近这些酒店住客评分更高|주변에서 투숙객 평가가 더 높은 곳
+Guests' top-rated hotel in
+El hotel mejor valorado por los huéspedes en|O hotel mais bem avaliado pelos hóspedes em|L'hôtel le mieux noté par les clients à|Das von Gästen bestbewertete Hotel in|L'hotel più votato dagli ospiti a|الفندق الأعلى تقييمًا من الضيوف في|ゲスト評価が最も高いホテル：|Hotel dengan nilai tamu tertinggi di|بهترین هتل از نظر مهمانان در|住客评分最高的酒店：|투숙객 평가 1위 호텔:
+TRANSPARENT WEIGHTING
+PONDERACIÓN TRANSPARENTE|PONDERAÇÃO TRANSPARENTE|PONDÉRATION TRANSPARENTE|TRANSPARENTE GEWICHTUNG|PESI TRASPARENTI|ترجيح شفاف|透明な重み付け|PEMBOBOTAN TRANSPARAN|وزن‌دهی شفاف|透明加权|투명한 가중치
+How This
+Cómo se pondera|Como este|Comment ce|Wie dieser|Come viene pesata|كيف تُرجَّح|この|Bagaimana|این|这个|이
+% Is Weighted
+este %|% é ponderado|% est pondéré|% gewichtet wird|questa %|هذه النسبة|%の重み付け|% ini ditimbang|درصد چطور وزن‌دهی می‌شود|% 如何加权|%의 가중 방식
+Unscored
+Sin puntuar|Sem nota|Non noté|Ohne Score|Senza punteggio|بلا درجة|スコアなし|Belum dinilai|بدون امتیاز|未评分|점수 없음
+Unverified
+Sin verificar|Não verificado|Non vérifié|Nicht verifiziert|Non verificato|غير موثّق|未確認|Belum terverifikasi|تأییدنشده|未验证|미인증
+Live…
+En directo…|Ao vivo…|En direct…|Live…|In tempo reale…|مباشر…|最新…|Langsung…|لحظه‌ای…|实时…|실시간…
+not counted: under 20 reviews
+no cuenta: menos de 20 reseñas|não conta: menos de 20 avaliações|non compté : moins de 20 avis|nicht gezählt: unter 20 Bewertungen|non conteggiato: meno di 20 recensioni|لا يُحتسب: أقل من 20 مراجعة|対象外：レビュー20件未満|tidak dihitung: di bawah 20 ulasan|حساب نمی‌شود: کمتر از ۲۰ نظر|不计入：不足 20 条评价|반영 안 됨: 리뷰 20개 미만
+Score Verification Transparency
+Transparencia en la verificación de puntuaciones|Transparência na verificação das notas|Transparence de la vérification des scores|Transparenz bei der Score-Prüfung|Trasparenza nella verifica dei punteggi|شفافية التحقق من الدرجات|スコア確認の透明性|Transparansi verifikasi skor|شفافیت در تأیید امتیازها|评分核实透明度|점수 검증 투명성
+awards a points/rating score in their linked review, but the exact figure could not be verified from published text or captions — marked “Score/points awarded — unable to verify exact figure” and excluded from numeric StayOdds calculations.
+otorga una puntuación en su reseña enlazada, pero la cifra exacta no se pudo verificar en el texto o los subtítulos publicados; se marca como “Puntuación otorgada — cifra exacta sin verificar” y no entra en los cálculos numéricos de StayOdds.|dá uma nota na análise vinculada, mas o número exato não pôde ser verificado no texto ou legendas publicados — marcado como “Nota atribuída — número exato não verificado” e excluído dos cálculos numéricos do StayOdds.|attribue une note dans son avis lié, mais le chiffre exact n'a pas pu être vérifié dans le texte ou les sous-titres publiés : marqué « Note attribuée — chiffre exact non vérifiable » et exclu des calculs chiffrés de StayOdds.|vergibt in der verlinkten Review eine Punktzahl, die genaue Zahl ließ sich aber nicht aus veröffentlichtem Text oder Untertiteln prüfen – markiert als „Punktzahl vergeben – genaue Zahl nicht prüfbar“ und aus den StayOdds-Berechnungen ausgeschlossen.|assegna un punteggio nella recensione collegata, ma la cifra esatta non è verificabile dal testo o dai sottotitoli pubblicati: indicato come “Punteggio assegnato — cifra esatta non verificabile” ed escluso dai calcoli numerici di StayOdds.|يمنح درجة في مراجعته المرتبطة، لكن تعذّر التحقق من الرقم الدقيق من النص أو التعليقات المنشورة، لذا وُضعت علامة “منح درجة — تعذّر التحقق من الرقم الدقيق” واستُبعدت من حسابات StayOdds الرقمية.|はリンク先のレビューで点数を付けていますが、公開された本文や字幕から正確な数字を確認できなかったため、「スコアあり — 正確な数字は未確認」と表示し、StayOddsの数値計算から除外しています。|memberi skor dalam ulasan tertautnya, tetapi angka pastinya tidak bisa diverifikasi dari teks atau teks video yang diterbitkan — ditandai “Skor diberikan — angka pasti tidak dapat diverifikasi” dan dikecualikan dari perhitungan angka StayOdds.|در نقد پیوندشده‌اش امتیاز داده، اما عدد دقیق از متن یا زیرنویس منتشرشده قابل تأیید نبود؛ با برچسب «امتیاز داده شده — عدد دقیق قابل تأیید نیست» مشخص شده و از محاسبات عددی StayOdds کنار گذاشته شده است.|在其链接的评测中给出了评分，但无法从已发布的文字或字幕核实确切数字，因此标注为“已评分——无法核实确切数字”，不计入 StayOdds 数字计算。|은(는) 연결된 리뷰에서 점수를 주었지만 공개된 글이나 자막으로 정확한 수치를 확인할 수 없어 “점수 부여됨 — 정확한 수치 확인 불가”로 표시하고 StayOdds 수치 계산에서 제외했습니다.
+TIER 1 • MY STAY SCORECARD
+NIVEL 1 • MI TARJETA DE PUNTUACIÓN|NÍVEL 1 • MEU PLACAR DA ESTADIA|NIVEAU 1 • MA FICHE DE SÉJOUR|STUFE 1 • MEINE AUFENTHALTS-SCORECARD|LIVELLO 1 • LA MIA SCHEDA DEL SOGGIORNO|المستوى 1 • بطاقة تقييم إقامتي|ティア1 • 私の宿泊スコアカード|TINGKAT 1 • KARTU SKOR MENGINAP SAYA|سطح ۱ • کارنامه اقامت من|第 1 级 • 我的入住评分卡|1단계 • 나의 숙박 스코어카드
+My Uncharted Scorecard
+Mi tarjeta Uncharted|Meu placar Uncharted|Ma fiche Uncharted|Meine Uncharted-Scorecard|La mia scheda Uncharted|بطاقة Uncharted الخاصة بي|私のUnchartedスコアカード|Kartu skor Uncharted saya|کارنامه Uncharted من|我的 Uncharted 评分卡|나의 Uncharted 스코어카드
+Value
+Relación calidad-precio|Custo-benefício|Rapport qualité-prix|Preis-Leistung|Rapporto qualità-prezzo|القيمة|コスパ|Nilai|ارزش|性价比|가성비
+Room Quality
+Calidad de la habitación|Qualidade do quarto|Qualité de la chambre|Zimmerqualität|Qualità della camera|جودة الغرفة|客室の質|Kualitas kamar|کیفیت اتاق|客房品质|객실 품질
+Vibe / Layout
+Ambiente / distribución|Clima / layout|Ambiance / agencement|Atmosphäre / Anlage|Atmosfera / disposizione|الأجواء / التصميم|雰囲気 / レイアウト|Suasana / tata letak|حال‌وهوا / چیدمان|氛围 / 布局|분위기 / 구조
+Food
+Comida|Comida|Cuisine|Essen|Cibo|الطعام|食事|Makanan|غذا|餐饮|음식
+Short Tour Preview (Unscored)
+Vista previa corta (sin puntuar)|Prévia curta (sem nota)|Courte visite (non notée)|Kurze Vorschau (ohne Score)|Breve anteprima (senza punteggio)|جولة قصيرة (بلا درجة)|短いツアー動画（スコアなし）|Pratinjau singkat (tanpa skor)|پیش‌نمایش کوتاه (بدون امتیاز)|短篇预览（未评分）|짧은 투어 미리보기(점수 없음)
+Filmed Stay Review (Qualitative Only)
+Reseña de estancia grabada (solo cualitativa)|Análise de estadia filmada (apenas qualitativa)|Avis de séjour filmé (qualitatif uniquement)|Gefilmter Aufenthalt (nur qualitativ)|Recensione del soggiorno filmato (solo qualitativa)|مراجعة إقامة مصوّرة (وصفية فقط)|撮影した宿泊レビュー（定性的評価のみ）|Ulasan menginap yang difilmkan (kualitatif saja)|نقد اقامت فیلم‌برداری‌شده (فقط کیفی)|拍摄入住评测（仅定性）|촬영한 숙박 리뷰(정성 평가만)
+Global Directory — Not Stayed Yet
+Directorio global — aún no nos hemos alojado|Diretório global — ainda não nos hospedamos|Annuaire mondial — pas encore séjourné|Weltverzeichnis – noch nicht übernachtet|Elenco globale — non ancora soggiornato|الدليل العالمي — لم نقم فيه بعد|グローバル一覧 — まだ宿泊していません|Direktori global — belum menginap|فهرست جهانی — هنوز اقامت نکرده‌ایم|全球目录——尚未入住|글로벌 목록 — 아직 숙박 전
+{0} filmed this property qualitatively without assigning a numeric scorecard — we never invent scores after the fact.
+{0} grabó este alojamiento de forma cualitativa sin asignar una puntuación numérica; nunca inventamos puntuaciones a posteriori.|{0} filmou esta propriedade de forma qualitativa, sem atribuir nota numérica — nunca inventamos notas depois.|{0} a filmé cet établissement de façon qualitative, sans note chiffrée ; nous n'inventons jamais de score après coup.|{0} hat dieses Haus qualitativ gefilmt, ohne Punkte zu vergeben – wir erfinden nie nachträglich Scores.|{0} ha filmato questa struttura in modo qualitativo, senza un punteggio numerico: non inventiamo mai punteggi a posteriori.|صوّر {0} هذا الفندق بشكل وصفي دون منح درجة رقمية، ونحن لا نختلق الدرجات لاحقًا أبدًا.|{0}はこの施設を数値スコアなしで定性的に撮影しました。後からスコアを作ることはありません。|{0} memfilmkan properti ini secara kualitatif tanpa skor angka — kami tak pernah mengarang skor belakangan.|{0} این اقامتگاه را به‌صورت کیفی و بدون امتیاز عددی فیلم‌برداری کرده است؛ ما هرگز بعداً امتیاز نمی‌سازیم.|{0} 以定性方式拍摄了这家酒店，未给出数字评分——我们绝不事后编造评分。|{0}은(는) 이 숙소를 수치 점수 없이 정성적으로 촬영했습니다. 나중에 점수를 만들어내지 않습니다.
+{0} has not filmed a first-hand stay at {1} yet.
+{0} aún no ha grabado una estancia propia en {1}.|{0} ainda não filmou uma estadia própria no {1}.|{0} n'a pas encore filmé de séjour à {1}.|{0} hat noch keinen eigenen Aufenthalt im {1} gefilmt.|{0} non ha ancora filmato un soggiorno di persona al {1}.|لم يصوّر {0} إقامة شخصية في {1} بعد.|{0}は{1}での宿泊をまだ撮影していません。|{0} belum memfilmkan pengalaman menginap langsung di {1}.|{0} هنوز اقامتی در {1} را فیلم‌برداری نکرده است.|{0} 尚未亲自拍摄 {1} 的入住体验。|{0}은(는) 아직 {1}에서 직접 숙박하며 촬영하지 않았습니다.
+DIRECTLY SOURCED
+DE FUENTE DIRECTA|FONTE DIRETA|SOURCE DIRECTE|DIREKT BELEGT|FONTE DIRETTA|من المصدر مباشرة|出典から直接|LANGSUNG DARI SUMBER|مستقیم از منبع|直接来源|출처 직접 확인
+Official Awards & Editorial Reviews (
+Premios oficiales y reseñas editoriales (|Prêmios oficiais e análises editoriais (|Distinctions officielles et avis éditoriaux (|Offizielle Auszeichnungen & Redaktionsreviews (|Premi ufficiali e recensioni editoriali (|الجوائز الرسمية والمراجعات التحريرية (|公式アワードと編集部レビュー（|Penghargaan resmi & ulasan redaksi (|جوایز رسمی و نقدهای تحریریه (|官方奖项与编辑评测（|공식 수상 & 에디터 리뷰 (
+Score awarded — unverified
+Puntuación otorgada — sin verificar|Nota atribuída — não verificada|Note attribuée — non vérifiée|Punktzahl vergeben – nicht verifiziert|Punteggio assegnato — non verificato|منح درجة — غير موثّقة|スコアあり — 未確認|Skor diberikan — belum terverifikasi|امتیاز داده شده — تأییدنشده|已评分——未验证|점수 부여됨 — 미인증
+Review ↗
+Reseña ↗|Análise ↗|Avis ↗|Review ↗|Recensione ↗|المراجعة ↗|レビュー ↗|Ulasan ↗|نقد ↗|评测 ↗|리뷰 ↗
+Review
+Reseña|Análise|Avis|Review|Recensione|مراجعة|レビュー|Ulasan|نقد|评测|리뷰
+Zero unlinked critic scores shown. Every editorial rating or official award requires a verified source URL.
+No mostramos ninguna puntuación de crítica sin enlace. Cada valoración editorial o premio oficial necesita una URL de origen verificada.|Nenhuma nota de crítica sem link é exibida. Toda avaliação editorial ou prêmio oficial exige uma URL de fonte verificada.|Aucun score de critique sans lien n'est affiché. Chaque note éditoriale ou distinction officielle nécessite une URL source vérifiée.|Keine unverlinkten Kritiker-Scores. Jede redaktionelle Bewertung oder Auszeichnung braucht eine geprüfte Quell-URL.|Nessun punteggio di critica senza link. Ogni valutazione editoriale o premio ufficiale richiede un URL di fonte verificato.|لا نعرض أي درجة نقدية دون رابط. كل تقييم تحريري أو جائزة رسمية يتطلب رابط مصدر موثّقًا.|リンクのない批評スコアは表示しません。編集部評価や公式アワードには、確認済みの出典URLが必要です。|Tidak ada skor kritikus tanpa tautan. Setiap rating redaksi atau penghargaan resmi wajib punya URL sumber terverifikasi.|هیچ امتیاز منتقدی بدون پیوند نشان داده نمی‌شود. هر امتیاز تحریریه یا جایزه رسمی به نشانی منبع تأییدشده نیاز دارد.|不展示任何无链接的评论家评分。每项编辑评分或官方奖项都需要经过核实的来源网址。|링크 없는 평론가 점수는 표시하지 않습니다. 모든 에디터 평점과 공식 수상에는 확인된 출처 URL이 필요합니다.
+AT A GLANCE
+DE UN VISTAZO|RESUMO|EN UN COUP D'ŒIL|AUF EINEN BLICK|IN BREVE|نظرة سريعة|ひと目でわかる|SEKILAS|در یک نگاه|概览|한눈에 보기
+From
+Desde|A partir de|Dès|Ab|Da|من|〜|Mulai|از|起|부터
+DRINKING WATER
+AGUA POTABLE|ÁGUA POTÁVEL|EAU POTABLE|TRINKWASSER|ACQUA POTABILE|مياه الشرب|飲料水|AIR MINUM|آب آشامیدنی|饮用水|식수
+Source: isthewaterfree.com
+Fuente: isthewaterfree.com|Fonte: isthewaterfree.com|Source : isthewaterfree.com|Quelle: isthewaterfree.com|Fonte: isthewaterfree.com|المصدر: isthewaterfree.com|出典：isthewaterfree.com|Sumber: isthewaterfree.com|منبع: isthewaterfree.com|来源：isthewaterfree.com|출처: isthewaterfree.com
+Guests say it isn't free
+Los huéspedes dicen que no es gratis|Hóspedes dizem que não é grátis|Les clients disent qu'elle n'est pas gratuite|Gäste sagen, es ist nicht kostenlos|Gli ospiti dicono che non è gratis|يقول الضيوف إنها ليست مجانية|ゲストによると無料ではない|Tamu bilang tidak gratis|مهمانان می‌گویند رایگان نیست|住客说不免费|투숙객: 무료 아님
+Guests report it free
+Los huéspedes dicen que es gratis|Hóspedes dizem que é grátis|Les clients la disent gratuite|Gäste berichten: kostenlos|Gli ospiti la segnalano gratis|يفيد الضيوف بأنها مجانية|ゲストによると無料|Tamu melaporkan gratis|مهمانان می‌گویند رایگان است|住客反馈免费|투숙객: 무료
+Mixed reports
+Opiniones mixtas|Relatos divergentes|Avis partagés|Gemischte Berichte|Segnalazioni contrastanti|بلاغات متباينة|報告はまちまち|Laporan beragam|گزارش‌های متفاوت|反馈不一|제보 엇갈림
+DINE AT THE HOTEL
+COMER EN EL HOTEL|COMER NO HOTEL|DÎNER À L'HÔTEL|ESSEN IM HOTEL|MANGIARE IN HOTEL|تناول الطعام في الفندق|ホテルで食事|BERSANTAP DI HOTEL|غذا خوردن در هتل|在酒店用餐|호텔에서 식사
+· MICHELIN Guide
+· Guía MICHELIN|· Guia MICHELIN|· Guide MICHELIN|· Guide MICHELIN|· Guida MICHELIN|· دليل MICHELIN|· ミシュランガイド|· Panduan MICHELIN|· راهنمای MICHELIN|· 米其林指南|· 미쉐린 가이드
+KEY HOTEL FACTS
+DATOS CLAVE DEL HOTEL|FATOS DO HOTEL|INFOS CLÉS DE L'HÔTEL|WICHTIGE HOTELFAKTEN|DATI CHIAVE DELL'HOTEL|حقائق أساسية عن الفندق|ホテルの基本情報|FAKTA UTAMA HOTEL|اطلاعات کلیدی هتل|酒店关键信息|호텔 핵심 정보
+Verified Specs & Decision Details
+Datos verificados y detalles para decidir|Especificações verificadas e detalhes para decidir|Caractéristiques vérifiées et détails utiles|Geprüfte Fakten & Entscheidungsdetails|Dati verificati e dettagli per decidere|مواصفات موثّقة وتفاصيل للقرار|確認済みの仕様と判断材料|Spesifikasi terverifikasi & detail keputusan|مشخصات تأییدشده و جزئیات تصمیم‌گیری|已核实的规格与决策细节|확인된 사양 & 결정에 필요한 정보
+Property Status & Works
+Estado del alojamiento y obras|Situação da propriedade e obras|État de l'établissement et travaux|Status & Bauarbeiten|Stato della struttura e lavori|حالة الفندق والأعمال|施設の状況と工事|Status properti & pekerjaan|وضعیت اقامتگاه و ساخت‌وساز|酒店状态与施工|숙소 상태 & 공사
+Operating / Closure Status:
+Estado de apertura / cierre:|Situação de funcionamento / fechamento:|Ouverture / fermeture :|Betriebs- / Schließungsstatus:|Stato di apertura / chiusura:|حالة التشغيل / الإغلاق:|営業 / 休業状況：|Status operasional / tutup:|وضعیت فعالیت / تعطیلی:|营业 / 关闭状态：|운영 / 휴업 상태:
+Renovations & Extensions:
+Reformas y ampliaciones:|Reformas e ampliações:|Rénovations et extensions :|Renovierungen & Erweiterungen:|Ristrutturazioni e ampliamenti:|التجديدات والتوسعات:|改装と増築：|Renovasi & perluasan:|بازسازی و توسعه:|翻新与扩建：|리노베이션 & 증축:
+Nearby Construction:
+Obras cercanas:|Obras próximas:|Travaux à proximité :|Baustellen in der Nähe:|Cantieri vicini:|أعمال بناء قريبة:|周辺の工事：|Konstruksi di sekitar:|ساخت‌وساز نزدیک:|周边施工：|주변 공사:
+No confirmed nearby construction listed.
+No hay obras cercanas confirmadas.|Nenhuma obra próxima confirmada.|Aucun chantier à proximité confirmé.|Keine bestätigten Baustellen in der Nähe.|Nessun cantiere vicino confermato.|لا توجد أعمال بناء قريبة مؤكدة.|確認された周辺工事はありません。|Tidak ada konstruksi di sekitar yang terkonfirmasi.|ساخت‌وساز تأییدشده‌ای در نزدیکی ثبت نشده است.|暂无已确认的周边施工。|확인된 주변 공사가 없습니다.
+Source:
+Fuente:|Fonte:|Source :|Quelle:|Fonte:|المصدر:|出典：|Sumber:|منبع:|来源：|출처:
+• Checked {0}
+• Revisado {0}|• Verificado {0}|• Vérifié {0}|• Geprüft {0}|• Verificato {0}|• تم التحقق {0}|• 確認日 {0}|• Dicek {0}|• بررسی‌شده {0}|• 核实于 {0}|• 확인 {0}
+View verified report ↗
+Ver informe verificado ↗|Ver relatório verificado ↗|Voir le rapport vérifié ↗|Geprüften Bericht ansehen ↗|Vedi il report verificato ↗|عرض التقرير الموثّق ↗|確認済みレポートを見る ↗|Lihat laporan terverifikasi ↗|دیدن گزارش تأییدشده ↗|查看已核实报告 ↗|확인된 보고서 보기 ↗
+No confirmed renovations, closures, or nearby works listed. StayOdds never invents renovation dates or construction notices.
+No hay reformas, cierres ni obras cercanas confirmados. StayOdds nunca inventa fechas de reforma ni avisos de obras.|Nenhuma reforma, fechamento ou obra próxima confirmada. O StayOdds nunca inventa datas de reforma ou avisos de obras.|Aucune rénovation, fermeture ou travaux à proximité confirmés. StayOdds n'invente jamais de dates de rénovation ni d'avis de travaux.|Keine bestätigten Renovierungen, Schließungen oder Baustellen. StayOdds erfindet nie Renovierungsdaten oder Bauhinweise.|Nessuna ristrutturazione, chiusura o cantiere vicino confermato. StayOdds non inventa mai date di lavori o avvisi di cantiere.|لا توجد تجديدات أو إغلاقات أو أعمال قريبة مؤكدة. لا يختلق StayOdds أبدًا مواعيد تجديد أو إشعارات بناء.|確認された改装・休業・周辺工事はありません。StayOddsが改装日や工事情報を作ることはありません。|Tidak ada renovasi, penutupan, atau pekerjaan di sekitar yang terkonfirmasi. StayOdds tak pernah mengarang tanggal renovasi atau pemberitahuan konstruksi.|بازسازی، تعطیلی یا ساخت‌وساز تأییدشده‌ای ثبت نشده است. StayOdds هرگز تاریخ بازسازی یا اطلاعیه ساخت‌وساز نمی‌سازد.|暂无已确认的翻新、关闭或周边施工。StayOdds 绝不编造翻新日期或施工通知。|확인된 리노베이션, 휴업, 주변 공사가 없습니다. StayOdds는 리노베이션 날짜나 공사 공지를 만들어내지 않습니다.
+HEAD-TO-HEAD MATCHUPS
+CARA A CARA|CONFRONTOS DIRETOS|FACE-À-FACE|DIREKTVERGLEICHE|SFIDE TESTA A TESTA|مواجهات مباشرة|直接対決|ADU LANGSUNG|رقابت رودررو|正面对决|정면 비교
+vs. Top Rivals
+frente a sus principales rivales|vs. principais rivais|vs principaux rivaux|vs. Top-Rivalen|vs principali rivali|مقابل أبرز المنافسين|vs 主なライバル|vs pesaing utama|در برابر رقبای اصلی|对比主要对手|vs 주요 경쟁 호텔
+Compare All 3 Side-by-Side →
+Comparar los 3 en paralelo →|Comparar os 3 lado a lado →|Comparer les 3 côte à côte →|Alle 3 nebeneinander vergleichen →|Confronta tutti e 3 affiancati →|قارن الثلاثة جنبًا إلى جنب ←|3軒を並べて比較 →|Bandingkan ketiganya berdampingan →|مقایسه هر ۳ کنار هم ←|三家并排对比 →|3곳 나란히 비교 →
+VIP Luxury Advisor Perks slot ready — complimentary breakfast, resort credit & upgrades coming soon.
+Espacio para ventajas VIP de asesor de lujo listo: desayuno gratis, crédito en el resort y mejoras muy pronto.|Espaço para vantagens VIP de consultor de luxo pronto — café da manhã cortesia, crédito no resort e upgrades em breve.|Emplacement avantages VIP de conseiller luxe prêt : petit-déjeuner offert, crédit sur place et surclassements bientôt.|VIP-Vorteile von Luxusberatern kommen bald – kostenloses Frühstück, Resort-Guthaben & Upgrades.|Spazio per i vantaggi VIP del consulente di lusso pronto: colazione inclusa, credito resort e upgrade in arrivo.|مساحة مزايا مستشار الفخامة VIP جاهزة — إفطار مجاني ورصيد في المنتجع وترقيات قريبًا.|VIPラグジュアリーアドバイザー特典の枠を準備中 — 朝食無料、リゾートクレジット、アップグレードを近日提供。|Slot keuntungan VIP penasihat mewah siap — sarapan gratis, kredit resor & upgrade segera hadir.|جایگاه مزایای VIP مشاور لوکس آماده است — صبحانه رایگان، اعتبار اقامتگاه و ارتقا به‌زودی.|VIP 奢华顾问礼遇位已就绪——免费早餐、度假村消费额度和升级即将推出。|VIP 럭셔리 어드바이저 혜택 준비 완료 — 무료 조식, 리조트 크레딧 & 업그레이드 곧 제공.
+From {0}
+Desde {0}|A partir de {0}|Dès {0}|Ab {0}|Da {0}|من {0}|{0}〜|Mulai {0}|از {0}|{0} 起|{0}부터

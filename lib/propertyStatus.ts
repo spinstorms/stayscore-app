@@ -167,7 +167,14 @@ function shortCriticSource(name = ''): string {
   if (/telegraph/i.test(s)) return 'Telegraph';
   if (/fat\s*voyage/i.test(s)) return 'Fat Voyage';
   if (/forbes/i.test(s)) return 'Forbes';
-  return s.length > 14 ? `${s.slice(0, 13)}…` : s;
+  if (s.length <= 14) return s;
+  // whole words only, never cut with "…": as many words as fit in 14 characters (at least the first word)
+  let out = '';
+  for (const w of s.split(/\s+/)) {
+    if (out && `${out} ${w}`.length > 14) break;
+    out = out ? `${out} ${w}` : w;
+  }
+  return out;
 }
 
 export function formatCriticSlot(odds: StayOddsResult): { compact: string; sub: string; full: string } {

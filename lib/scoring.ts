@@ -1,3 +1,6 @@
+import { gapBand } from './agreement';
+import { fmtNum } from './format';
+import { getTripadvisor } from './tripadvisor';
 import { Colors } from './theme';
 import type { EditorialRating, Hotel, LinkedYoutubeReview, OfficialAward } from './types';
 
@@ -170,6 +173,19 @@ export function getVerifiedGuestScore(
   const vg = hotel.verifiedGuest;
   if (!vg) return null;
 
+  if (vg.licensed && typeof vg.licensed.normalized100 === 'number' && vg.licensed.normalized100 > 0) {
+    const rc = typeof vg.licensed.reviewCount === 'number' ? vg.licensed.reviewCount : null;
+    return {
+      sourceName: vg.licensed.sourceName || 'Guest Reviews',
+      rating: vg.licensed.rating ?? Number((vg.licensed.normalized100 / 10).toFixed(1)),
+      scale: vg.licensed.scale || 10,
+      reviewCount: rc,
+      normalized100: dampenThinGuestScore(Math.round(vg.licensed.normalized100), rc),
+      verifiedAt: vg.licensed.verifiedAt || null,
+      attribution: vg.licensed.attribution || 'Verified Guest Score',
+    };
+  }
+
   if (vg.google && typeof vg.google.rating === 'number' && vg.google.rating > 0) {
     const rc = typeof vg.google.reviewCount === 'number' ? vg.google.reviewCount : null;
     return {
@@ -184,23 +200,27 @@ export function getVerifiedGuestScore(
     };
   }
 
-  if (vg.licensed && typeof vg.licensed.normalized100 === 'number' && vg.licensed.normalized100 > 0) {
-    const rc = typeof vg.licensed.reviewCount === 'number' ? vg.licensed.reviewCount : null;
-    return {
-      sourceName: vg.licensed.sourceName || 'Guest Reviews',
-      rating: vg.licensed.rating ?? Number((vg.licensed.normalized100 / 10).toFixed(1)),
-      scale: vg.licensed.scale || 10,
-      reviewCount: rc,
-      normalized100: dampenThinGuestScore(Math.round(vg.licensed.normalized100), rc),
-      verifiedAt: vg.licensed.verifiedAt || null,
-      attribution: vg.licensed.attribution || 'Verified Guest Score',
-    };
-  }
-
   return null;
 }
 
+// Scores are pure for a given hotel object, so work each one out once. Screens call this in
+// sorts and lists (1,300+ hotels), which made Compare slow to open.
+const oddsCache = new WeakMap<object, ReturnType<typeof computeStayOddsUncached>>();
 export function computeStayOdds(
+  hotel: Hotel,
+  liveGoogle?: Parameters<typeof computeStayOddsUncached>[1]
+): ReturnType<typeof computeStayOddsUncached> {
+  // a live Google rating changes the result, so that case isn't cached
+  if (liveGoogle) return computeStayOddsUncached(hotel, liveGoogle);
+  let o = oddsCache.get(hotel);
+  if (!o) {
+    o = computeStayOddsUncached(hotel);
+    oddsCache.set(hotel, o);
+  }
+  return o;
+}
+
+function computeStayOddsUncached(
   hotel: Hotel,
   liveGoogle?: { rating: number; reviewCount?: number | null; googleMapsUri?: string | null; fetchedAt?: string } | null
 ): StayOddsResult {
@@ -269,7 +289,7 @@ export function computeStayOdds(
   const evidenceParts: string[] = [];
   if (guest100 != null) {
     const rc = verifiedGuest && typeof verifiedGuest.reviewCount === 'number' ? verifiedGuest.reviewCount : 0;
-    evidenceParts.push(rc > 0 ? `${rc.toLocaleString('en-GB')} review${rc === 1 ? '' : 's'}` : 'guest reviews');
+    evidenceParts.push(rc > 0 ? `${fmtNum(rc)} review${rc === 1 ? '' : 's'}` : 'guest reviews');
   }
   if (critic100 != null && scoredEditorial.length) {
     evidenceParts.push(`${scoredEditorial.length} critic${scoredEditorial.length === 1 ? '' : 's'}`);
@@ -323,18 +343,18 @@ export function computeStayOdds(
     overallIndex = marketOdds;
     if (critic100 != null && guest100 != null) {
       weights = { firstHand: 0, market: 100, critics: 35, guests: 65 };
-      formulaSummary = 'Based on 2 sources: Critics (35%) + Guest Reviews (65%)';
+      formulaSummary = 'Critics & awards (35%) + guest scores combined (65%)';
     } else if (guest100 != null) {
       weights = { firstHand: 0, market: 100, critics: 0, guests: 100 };
-      statusBadge = '1 Data Source';
+      statusBadge = 'Guest scores combined';
       statusTone = 'teal';
       const gName = verifiedGuest?.sourceName || 'Guest Reviews';
-      formulaSummary = `Based on 1 source (${gName})`;
+      formulaSummary = `Guest scores combined (${gName})`;
     } else if (critic100 != null) {
       weights = { firstHand: 0, market: 100, critics: 100, guests: 0 };
-      statusBadge = '1 Data Source';
+      statusBadge = 'Critics & awards only';
       statusTone = 'slate';
-      formulaSummary = 'Based on 1 source (Published Critics)';
+      formulaSummary = 'Critics & awards only';
     }
   }
 
@@ -345,14 +365,19 @@ export function computeStayOdds(
       scoreTrack === 'verified' && founderVsMarketDelta != null
         ? Math.abs(founderVsMarketDelta)
         : Math.max(...activeScores) - Math.min(...activeScores);
-    if (spread100 <= 6) {
+    // same bands everywhere (lib/agreement.ts): 10+ points is a big gap, not "mostly aligned"
+    const band = gapBand(spread100);
+    if (band === 'agree') {
       statusBadge = 'Strong Agreement';
       statusTone = 'accent';
-    } else if (spread100 <= 12) {
+    } else if (band === 'close') {
       statusBadge = 'Mostly Aligned';
       statusTone = 'teal';
-    } else {
+    } else if (band === 'differ') {
       statusBadge = 'Opinions Differ';
+      statusTone = 'amber';
+    } else {
+      statusBadge = 'Big Gap';
       statusTone = 'amber';
     }
   }
@@ -371,35 +396,36 @@ export function computeStayOdds(
   const delta100 = left100 != null && right100 != null ? left100 - right100 : null;
 
   let headline = firstHand
-    ? 'The Uncharted Itinerary video stay leads here — compare directly with guest & critic consensus'
+    ? 'We filmed a stay here. Compare our score with guests and critics.'
     : unverifiedEditorial.length > 0 && scoredEditorial.length === 0
-    ? `${unverifiedEditorial.map((u) => u.sourceName).join(', ')} awards a score (unverified figure — excluded from numeric math)`
+    ? `${unverifiedEditorial.map((u) => u.sourceName).join(', ')} gives a score we couldn't verify, so it isn't counted`
     : officialAwards.length > 0
-    ? `Recognised with ${officialAwards.map((a) => a.label).join(' • ')}`
+    ? `Awards: ${officialAwards.map((a) => a.label).join(', ')}`
     : formulaSummary;
   if (delta100 != null) {
     const criticName =
       scoredEditorial.length === 1 && primaryCritic
         ? primaryCritic.sourceName
         : `${scoredEditorial.length} published critics`;
-    if (Math.abs(delta100) <= 5) {
+    const big = gapBand(delta100) === 'big' ? ': a big gap' : '';
+    if (gapBand(delta100) === 'agree') {
       headline = firstHand
-        ? `Tight agreement (${delta100 >= 0 ? `+${delta100}` : delta100} pts) — The Uncharted Itinerary matched consensus`
-        : `Tight agreement (${delta100 >= 0 ? `+${delta100}` : delta100} pts) — ${criticName} & real guests agree`;
-    } else if (delta100 > 5) {
+        ? `Our score and the guest score are within ${Math.abs(delta100)} points`
+        : `${criticName} and guests score it within ${Math.abs(delta100)} points`;
+    } else if (delta100 > 0) {
       headline = firstHand
-        ? `The Uncharted Itinerary rated this +${delta100} pts higher than consensus`
-        : `${criticName} rated this +${delta100} pts higher than real guests`;
+        ? `We scored it ${delta100} points higher than guests${big}`
+        : `${criticName} scored it ${delta100} points higher than guests${big}`;
     } else {
       headline = firstHand
-        ? `The Uncharted Itinerary rated this ${delta100} pts stricter than consensus — see what held it back`
-        : `Real guests rated this +${Math.abs(delta100)} pts higher than ${criticName}`;
+        ? `Guests scored it ${Math.abs(delta100)} points higher than we did${big}`
+        : `Guests scored it ${Math.abs(delta100)} points higher than ${criticName}${big}`;
     }
   }
 
   const opinionGap: OpinionGapModel = {
     mode: firstHand ? 'my_vs_guests' : 'critics_vs_guests',
-    title: firstHand ? 'The Uncharted Itinerary vs. Consensus' : 'Published Critics vs. Real Guests',
+    title: firstHand ? 'Our stay vs guests' : 'Critics vs guests',
     leftLabel: firstHand
       ? 'The Uncharted Itinerary (Video Stay)'
       : scoredEditorial.length === 1 && primaryCritic
@@ -510,7 +536,10 @@ export function getTonePalette(tone: StayOddsResult['statusTone']) {
   };
 }
 
-export function getTripAdvisorUrl(hotel: Pick<Hotel, 'name' | 'location' | 'country'>): string {
+export function getTripAdvisorUrl(hotel: Pick<Hotel, 'name' | 'location' | 'country'> & { id?: string }): string {
+  // the hotel's own Tripadvisor page when we have it saved, otherwise a search
+  const saved = getTripadvisor(hotel.id);
+  if (saved?.u) return saved.u;
   const query = `${hotel.name || ''} ${hotel.location || hotel.country || ''}`.trim();
   return `https://www.tripadvisor.com/Search?q=${encodeURIComponent(query)}&ssrc=h`;
 }

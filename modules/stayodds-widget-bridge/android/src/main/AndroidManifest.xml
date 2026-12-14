@@ -1,0 +1,45 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools">
+  <!-- ML Kit GenAI needs Android 8; the app still installs on older phones and simply hides the AI features there -->
+  <uses-sdk tools:overrideLibrary="com.google.mlkit.genai.prompt, com.google.mlkit.genai.common" />
+  <application>
+    <!-- best odds near you: geofence alerts, and re-adding the geofences after the phone restarts -->
+    <receiver
+      android:name="com.stayodds.widgetbridge.StayOddsGeofenceReceiver"
+      android:exported="false" />
+    <!-- N97: travel-day fences (left the arrival airport, reached the hotel) -->
+    <receiver
+      android:name="com.stayodds.widgetbridge.StayOddsTripFenceReceiver"
+      android:exported="false" />
+    <receiver
+      android:name="com.stayodds.widgetbridge.StayOddsBootReceiver"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+      </intent-filter>
+    </receiver>
+    <!-- check-in reminders: 3 days and 48 hours before each planned stay -->
+    <receiver
+      android:name="com.stayodds.widgetbridge.StayOddsCheckinReceiver"
+      android:exported="false" />
+    <!-- N92: moves the live flight notification on (plane position, Departs → Lands → Welcome) -->
+    <receiver
+      android:name="com.stayodds.widgetbridge.StayOddsLiveFlightReceiver"
+      android:exported="false" />
+    <!-- Quick Settings tile: best hotel near me -->
+    <service
+      android:name="com.stayodds.widgetbridge.StayOddsNearbyTile"
+      android:exported="true"
+      android:label="Best hotel near me"
+      android:icon="@android:drawable/ic_menu_mylocation"
+      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.service.quicksettings.ACTIVE_TILE"
+        android:value="false" />
+    </service>
+  </application>
+</manifest>

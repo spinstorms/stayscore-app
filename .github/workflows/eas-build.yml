@@ -15,7 +15,7 @@ on:
       profile:
         description: "Build profile"
         type: choice
-        options: [preview, production]
+        options: [preview, production, simulator, development]
         default: preview
       platform:
         description: "Platform"
@@ -33,6 +33,9 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      # Stops the build if anything on the next-build to-do list has no code yet (saves an EAS build)
+      - name: Next-build to-do check
+        run: python3 scripts/verify-next-build.py
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -42,9 +45,40 @@ jobs:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
       - run: npm ci
+      - name: Hotel data slot (pull from Supabase at most twice a day, to stay inside the free egress)
+        id: slot
+        run: echo "slot=$(date -u +%Y%m%d)-$(( 10#$(date -u +%H) / 12 ))" >> "$GITHUB_OUTPUT"
+      - name: Reuse this half-day's hotel data if another run already pulled it
+        id: datacache
+        uses: actions/cache@v4
+        with:
+          path: assets/data
+          key: hotel-data-${{ steps.slot.outputs.slot }}
+      - name: Bundle the latest hotel data (so the app opens with every hotel, even offline)
+        if: steps.datacache.outputs.cache-hit != 'true'
+        run: node scripts/snapshot-data.mjs
       - run: npx tsc --noEmit
       - name: Build
+        env:
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+          ASC_P8: ${{ secrets.EXPO_ASC_API_KEY_P8 }}
         run: |
+          # App Store Connect API key (Key ID + Issuer ID aren't secret; the .p8 is a repo secret) so EAS can
+          # create provisioning profiles for new targets (watch complications) in non-interactive CI builds.
+          if [ -n "$ASC_P8" ]; then
+            printf '%s\n' "$ASC_P8" > "$RUNNER_TEMP/AuthKey.p8"
+            export EXPO_ASC_API_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
+            export EXPO_ASC_KEY_ID=MRP6H63ULN
+            export EXPO_ASC_ISSUER_ID=69a6de86-ba6b-47e3-e053-5b8c7c11a4d1
+            export EXPO_APPLE_TEAM_ID=28FL3NRRMJ
+            export EXPO_APPLE_TEAM_TYPE=INDIVIDUAL
+            # App IDs and their App Group are set up in the developer portal; an API key can't link App Groups,
+            # so EAS only creates/uses the provisioning profiles and skips syncing capabilities.
+            export EXPO_NO_CAPABILITY_SYNC=1
+          fi
+          if [ -n "$GOOGLE_MAPS_API_KEY" ]; then
+            eas env:create --name GOOGLE_MAPS_API_KEY --value "$GOOGLE_MAPS_API_KEY" --environment preview --environment production --environment development --visibility secret --force --non-interactive || true
+          fi
           EXTRA=""
           if [ "${{ inputs.profile }}" = "production" ] && [ "${{ inputs.submit }}" = "true" ]; then EXTRA="--auto-submit"; fi
           eas build --profile ${{ inputs.profile }} --platform ${{ inputs.platform }} --non-interactive --no-wait $EXTRA

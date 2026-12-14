@@ -1,0 +1,137 @@
+import { AppleMaps, GoogleMaps } from 'expo-maps';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+import { smoothFlightPath } from '../lib/flightPath';
+import { appleZoomFor } from './map/types';
+
+type P = { lat: number; lng: number };
+
+/**
+ * The flight card's map: the same live satellite globe as the Passport (Oliver 14 Dec: the cream map should look like
+ * the actual globe), with the route in thin pale white and the part already flown in the status colour. You can drag,
+ * zoom and spin it (Oliver 14 Dec: keep it interactive); the trip planner opens from its own chip.
+ */
+export default function FlightCardMap({ from, to, width, height, progress, color, box, open, fly }: { from: P; to: P; width: number; height: number; progress: number | null; color: string; /** where on the map the route should sit (the full-screen map behind the Flights screen): x, y, w, h in points */ box?: { x: number; y: number; w: number; h: number }; /** false: the whole globe with the route on it (no card open) */ open?: boolean; /** bump to fly the camera along the route */ fly?: number }) {
+  const isOpen = open !== false;
+  const appleRef = useRef<any>(null);
+  const googleRef = useRef<any>(null);
+  const { path, cam, globeCam, flyZoom } = useMemo(() => {
+    const raw = smoothFlightPath(from, to);
+    // unwrap longitudes so a route over the date line doesn't span the whole world
+    const path: P[] = [];
+    for (const p of raw) {
+      const prev = path[path.length - 1];
+      let lng = p.lng;
+      if (prev) while (lng - prev.lng > 180) lng -= 360;
+      if (prev) while (lng - prev.lng < -180) lng += 360;
+      path.push({ lat: p.lat, lng });
+    }
+    const lats = path.map((p) => p.lat);
+    const lngs = path.map((p) => p.lng);
+    const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+    const minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
+    const cLat = (minLat + maxLat) / 2;
+    let cLng = (minLng + maxLng) / 2;
+    cLng = ((cLng + 540) % 360) - 180;
+    // the tile zoom that fits the route with room round it (the bottom chips take about 50 points)
+    const my = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, lat)) * Math.PI) / 360));
+    const bw = box ? box.w : width;
+    const bh = box ? box.h + 60 : height;
+    const fx = (bw * 0.62) / 256 / (Math.max(0.5, maxLng - minLng) / 360);
+    const fy = ((bh - 60) * 0.6) / 256 / (Math.max(0.005, my(maxLat) - my(minLat)) / (2 * Math.PI));
+    // full-screen map: a little further out, so the route has room round it (Oliver 14 Dec)
+    const tileZoom = Math.max(0.5, Math.min(9, Math.log2(Math.min(fx, fy)) - (box ? 0.6 : 0)));
+    // Apple Maps drops a region that reaches a pole and shows somewhere else (KEF to LHR showed Africa, Oliver's
+    // phone 14 Dec): the span stops 2 degrees short of the nearer pole
+    const poleSafe = Math.log2(360 / Math.min(359, 2 * (88 - Math.min(80, Math.abs(cLat)))));
+    const zoom = Platform.OS === 'ios' ? Math.max(poleSafe, appleZoomFor(tileZoom, width, height, cLat)) : tileZoom;
+    // no card open: the whole globe, turned to the route (Oliver 14 Dec: zoomed out until you open a flight)
+    const gLat = Math.max(-30, Math.min(30, cLat));
+    const globeCam = { coordinates: { latitude: gLat, longitude: cLng }, zoom: Platform.OS === 'ios' ? Math.log2(360 / Math.min(359, 2 * (88 - Math.abs(gLat)))) : 0.6 };
+    const flyZoom = zoom + 1.4;
+    if (!box) return { path, globeCam, flyZoom, cam: { coordinates: { latitude: cLat - (maxLat - minLat) * 0.05, longitude: cLng }, zoom } };
+    // move the camera so the route's middle lands in the middle of the box, not of the screen
+    const scale = 256 * Math.pow(2, tileZoom);
+    const dx = box.x + box.w / 2 - width / 2;
+    const dy = box.y + box.h / 2 - height / 2;
+    // zoomed out, Apple Maps draws a 3D globe no smaller than about 58% of the screen's height across its radius, so a
+    // point on screen moves far fewer degrees than the flat map's maths says (the flat sum turned LHR to BKK to Africa)
+    const flatDeg = 360 / scale;
+    const globeDeg = 180 / Math.PI / Math.max(scale / (2 * Math.PI), 0.58 * Math.min(width, height * 1.1));
+    const degPerPt = Math.min(flatDeg, globeDeg);
+    const camLng = cLng - dx * degPerPt;
+    const camLat = degPerPt < flatDeg ? cLat + dy * degPerPt : (Math.atan(Math.sinh(my(cLat) + (dy * 2 * Math.PI) / scale)) * 180) / Math.PI;
+    // the zoomed-out globe sits the route above the middle (LHR to BKK had London at the top edge): look a little north
+    const lift = degPerPt < flatDeg ? (maxLat - minLat) * 0.3 : 0;
+    return { path, globeCam, flyZoom, cam: { coordinates: { latitude: Math.max(-75, Math.min(75, camLat + lift)), longitude: ((camLng + 540) % 360) - 180 }, zoom } };
+  }, [from.lat, from.lng, to.lat, to.lng, width, height, box?.x, box?.y, box?.w, box?.h]);
+
+  const coords = path.map((p) => ({ latitude: p.lat, longitude: p.lng }));
+  const cut = progress != null ? Math.max(1, Math.round(progress * (coords.length - 1))) : 0;
+  const lines = [
+    { id: 'fc:all', coordinates: coords, color: 'rgba(235,243,255,0.9)', width: 3 },
+    ...(cut > 0 ? [{ id: 'fc:flown', coordinates: coords.slice(0, cut + 1), color, width: 4 }] : []),
+  ];
+  const ends = [from, to];
+  // one map per route, so opening and closing the card glides the camera instead of redrawing the map
+  const key = `${width}|${height}|${from.lat},${from.lng}|${to.lat},${to.lng}|${cut}`;
+  const target = isOpen ? cam : globeCam;
+  // a new route's map starts where the camera should be
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const firstCam = { current: useMemo(() => target, [key]) };
+  const move = (c: typeof cam) => {
+    if (Platform.OS === 'ios') Promise.resolve(appleRef.current?.setCameraPosition?.(c)).catch(() => {});
+    else Promise.resolve(googleRef.current?.setCameraPosition?.({ ...c, duration: 900 })).catch(() => {});
+  };
+  const flying = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => {
+    flying.current.forEach(clearTimeout);
+    flying.current = [];
+    // sent twice: Apple Maps drops a move made while it's still settling
+    move(target);
+    const t = setTimeout(() => move(target), 450);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, target.coordinates.latitude, target.coordinates.longitude, target.zoom]);
+  // fly the route: the camera follows the line from take-off to landing, then settles on the whole route
+  useEffect(() => {
+    if (!fly || !isOpen) return;
+    flying.current.forEach(clearTimeout);
+    const n = 7;
+    const steps = Array.from({ length: n }, (_, i) => path[Math.round((i / (n - 1)) * (path.length - 1))]);
+    flying.current = steps.map((pt, i) =>
+      setTimeout(() => move({ coordinates: { latitude: pt.lat, longitude: ((pt.lng + 540) % 360) - 180 }, zoom: flyZoom }), 700 + i * 850)
+    );
+    flying.current.push(setTimeout(() => move(cam), 700 + n * 850 + 300));
+    return () => flying.current.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fly]);
+  return (
+    <View style={{ width, height, backgroundColor: '#0B0F14' }}>
+      {Platform.OS === 'ios' ? (
+        <AppleMaps.View
+          key={key}
+          ref={appleRef}
+          style={StyleSheet.absoluteFill}
+          cameraPosition={firstCam.current}
+          colorScheme={'DARK' as never}
+          circles={ends.map((p, i) => ({ id: `fc:ap:${i}`, center: { latitude: p.lat, longitude: p.lng }, radius: 22000 * Math.max(1, 2 ** (4 - cam.zoom)), color: '#FFFFFF', lineColor: color, lineWidth: 2 }))}
+          polylines={lines.map((l) => ({ ...l, contourStyle: 'GEODESIC' as never }))}
+          properties={{ mapType: 'HYBRID', elevation: 'REALISTIC', pointsOfInterest: { including: [] } } as never}
+          uiSettings={{ compassEnabled: false, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false } as never}
+        />
+      ) : (
+        <GoogleMaps.View
+          key={key}
+          ref={googleRef}
+          style={StyleSheet.absoluteFill}
+          cameraPosition={firstCam.current}
+          properties={{ mapType: 'HYBRID' } as never}
+          polylines={lines.map((l) => ({ ...l, width: l.width * 2, geodesic: true }))}
+          markers={ends.map((p, i) => ({ id: `fc:ap:${i}`, coordinates: { latitude: p.lat, longitude: p.lng } })) as never}
+          uiSettings={{ compassEnabled: false, myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false } as never}
+        />
+      )}
+    </View>
+  );
+}

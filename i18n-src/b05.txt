@@ -1,0 +1,368 @@
+{0} vs {1} vs {2}
+{0} vs. {1} vs. {2}|{0} vs. {1} vs. {2}|{0} vs {1} vs {2}|{0} vs. {1} vs. {2}|{0} vs {1} vs {2}|{0} مقابل {1} مقابل {2}|{0} 対 {1} 対 {2}|{0} vs {1} vs {2}|{0} در برابر {1} در برابر {2}|{0} 对比 {1} 对比 {2}|{0} vs {1} vs {2}
+{0} vs {1}
+{0} vs. {1}|{0} vs. {1}|{0} vs {1}|{0} vs. {1}|{0} vs {1}|{0} مقابل {1}|{0} 対 {1}|{0} vs {1}|{0} در برابر {1}|{0} 对比 {1}|{0} vs {1}
+Compare {0} on StayOdds: {1}
+Compara {0} en StayOdds: {1}|Compare {0} no StayOdds: {1}|Comparez {0} sur StayOdds : {1}|{0} auf StayOdds vergleichen: {1}|Confronta {0} su StayOdds: {1}|قارن {0} على StayOdds: {1}|StayOddsで{0}を比較：{1}|Bandingkan {0} di StayOdds: {1}|مقایسه {0} در StayOdds: {1}|在 StayOdds 对比 {0}：{1}|StayOdds에서 {0} 비교: {1}
+Change Hotel {0}
+Cambiar hotel {0}|Trocar hotel {0}|Changer l'hôtel {0}|Hotel {0} ändern|Cambia hotel {0}|تغيير الفندق {0}|ホテル{0}を変更|Ganti hotel {0}|تغییر هتل {0}|更换酒店 {0}|호텔 {0} 변경
+★ LEADER
+★ LÍDER|★ LÍDER|★ EN TÊTE|★ SPITZE|★ IN TESTA|★ المتصدّر|★ リード|★ TERDEPAN|★ پیشتاز|★ 领先|★ 선두
+HOTEL {0} · Change
+HOTEL {0} · Cambiar|HOTEL {0} · Trocar|HÔTEL {0} · Changer|HOTEL {0} · Ändern|HOTEL {0} · Cambia|الفندق {0} · تغيير|ホテル{0} · 変更|HOTEL {0} · Ganti|هتل {0} · تغییر|酒店 {0} · 更换|호텔 {0} · 변경
+Tap to pick Hotel {0}
+Toca para elegir el hotel {0}|Toque para escolher o hotel {0}|Touchez pour choisir l'hôtel {0}|Tippe, um Hotel {0} zu wählen|Tocca per scegliere l'hotel {0}|اضغط لاختيار الفندق {0}|タップしてホテル{0}を選択|Ketuk untuk memilih hotel {0}|برای انتخاب هتل {0} بزنید|点按选择酒店 {0}|눌러서 호텔 {0} 선택
+Search {0}luxury hotels
+Busca entre {0}hoteles de lujo|Busque {0}hotéis de luxo|Rechercher parmi {0}hôtels de luxe|{0}Luxushotels durchsuchen|Cerca tra {0}hotel di lusso|ابحث في {0}فنادق فاخرة|{0}軒の高級ホテルを検索|Cari {0}hotel mewah|جست‌وجو در {0}هتل لوکس|搜索 {0}家豪华酒店|럭셔리 호텔 {0}곳 검색
+Higher StayOdds
+StayOdds más alto|StayOdds maior|StayOdds plus élevé|Höherer StayOdds|StayOdds più alto|StayOdds أعلى|StayOddsが高い|StayOdds lebih tinggi|StayOdds بالاتر|StayOdds 更高|StayOdds 더 높음
+PROPERTY STATUS & WORKS
+ESTADO DEL ALOJAMIENTO Y OBRAS|SITUAÇÃO E OBRAS|ÉTAT ET TRAVAUX|STATUS & BAUARBEITEN|STATO E LAVORI|حالة الفندق والأعمال|施設の状況と工事|STATUS PROPERTI & PEKERJAAN|وضعیت و ساخت‌وساز|酒店状态与施工|숙소 상태 & 공사
+Verified source ↗
+Fuente verificada ↗|Fonte verificada ↗|Source vérifiée ↗|Geprüfte Quelle ↗|Fonte verificata ↗|مصدر موثّق ↗|確認済みの出典 ↗|Sumber terverifikasi ↗|منبع تأییدشده ↗|已核实来源 ↗|확인된 출처 ↗
+StayOdds (Uncharted Verified)
+StayOdds (verificado por Uncharted)|StayOdds (verificado pela Uncharted)|StayOdds (vérifié par Uncharted)|StayOdds (von Uncharted geprüft)|StayOdds (verificato da Uncharted)|StayOdds (موثّق من Uncharted)|StayOdds（Uncharted確認済み）|StayOdds (diverifikasi Uncharted)|StayOdds (تأییدشده توسط Uncharted)|StayOdds（Uncharted 已验证）|StayOdds (Uncharted 인증)
+Live
+En directo|Ao vivo|En direct|Live|In tempo reale|مباشر|最新|Langsung|لحظه‌ای|实时|실시간
+Filmed (Unscored)
+Grabado (sin puntuar)|Filmado (sem nota)|Filmé (non noté)|Gefilmt (ohne Score)|Filmato (senza punteggio)|مصوَّر (بلا درجة)|撮影済み（スコアなし）|Difilmkan (tanpa skor)|فیلم‌برداری‌شده (بدون امتیاز)|已拍摄（未评分）|촬영함(점수 없음)
+Not Visited
+No visitado|Não visitado|Non visité|Nicht besucht|Non visitato|لم نزره|未訪問|Belum dikunjungi|بازدید نشده|未到访|방문 안 함
+Guest & Critic Consensus
+Consenso de huéspedes y crítica|Consenso de hóspedes e crítica|Consensus clients et critiques|Konsens von Gästen & Kritikern|Consenso di ospiti e critica|إجماع الضيوف والنقاد|ゲストと批評家の総合評価|Konsensus tamu & kritikus|اجماع مهمانان و منتقدان|住客与评论家综合评价|투숙객·평론가 종합 평가
+Critics / Other Reviews
+Crítica / otras reseñas|Crítica / outras análises|Critiques / autres avis|Kritiker / weitere Reviews|Critica / altre recensioni|النقاد / مراجعات أخرى|批評家 / その他のレビュー|Kritikus / ulasan lain|منتقدان / نقدهای دیگر|评论家 / 其他评测|평론가 / 기타 리뷰
+None listed
+Ninguno|Nenhum|Aucun|Keine|Nessuno|لا يوجد|なし|Tidak ada|موردی نیست|暂无|없음
+Guest Reviews
+Reseñas de huéspedes|Avaliações de hóspedes|Avis clients|Gästebewertungen|Recensioni degli ospiti|مراجعات الضيوف|ゲストのレビュー|Ulasan tamu|نظر مهمانان|住客评价|투숙객 리뷰
+Live Google
+Google en directo|Google ao vivo|Google en direct|Google live|Google in tempo reale|Google مباشر|Google最新|Google terkini|Google لحظه‌ای|Google 实时|실시간 Google
+Rooms & Villas
+Habitaciones y villas|Quartos e villas|Chambres et villas|Zimmer & Villen|Camere e ville|الغرف والفلل|客室とヴィラ|Kamar & vila|اتاق‌ها و ویلاها|客房与别墅|객실 & 빌라
+Service
+Servicio|Serviço|Service|Service|Servizio|الخدمة|サービス|Layanan|خدمات|服务|서비스
+Value for Money
+Relación calidad-precio|Custo-benefício|Rapport qualité-prix|Preis-Leistung|Rapporto qualità-prezzo|القيمة مقابل المال|コスパ|Nilai sepadan|ارزش در برابر قیمت|性价比|가성비
+Indicative Price Tier
+Nivel de precio orientativo|Faixa de preço indicativa|Niveau de prix indicatif|Preisklasse (Richtwert)|Fascia di prezzo indicativa|الفئة السعرية الإرشادية|価格帯の目安|Tingkat harga indikatif|سطح قیمت تقریبی|参考价格档位|참고 가격대
+How StayOdds % Is Calculated
+Cómo se calcula el % StayOdds|Como o % StayOdds é calculado|Comment le % StayOdds est calculé|So wird der StayOdds-% berechnet|Come si calcola la % StayOdds|كيف تُحسب نسبة StayOdds|StayOdds %の算出方法|Cara % StayOdds dihitung|درصد StayOdds چطور حساب می‌شود|StayOdds % 的计算方法|StayOdds % 계산 방법
+🛏️ First-Hand Room Tip
+🛏️ Consejo de habitación de primera mano|🛏️ Dica de quarto de quem ficou|🛏️ Conseil chambre de première main|🛏️ Zimmertipp aus erster Hand|🛏️ Consiglio sulla camera di prima mano|🛏️ نصيحة غرفة من تجربة مباشرة|🛏️ 実体験の客室アドバイス|🛏️ Tips kamar dari pengalaman langsung|🛏️ توصیه اتاق از تجربه مستقیم|🛏️ 亲身房型建议|🛏️ 직접 묵어본 객실 팁
+Verified Key Facts
+Datos clave verificados|Fatos verificados|Infos clés vérifiées|Geprüfte Fakten|Dati chiave verificati|حقائق أساسية موثّقة|確認済みの基本情報|Fakta utama terverifikasi|اطلاعات کلیدی تأییدشده|已核实关键信息|확인된 핵심 정보
+HEAD-TO-HEAD ARENA
+ARENA CARA A CARA|ARENA DE CONFRONTOS|ARÈNE FACE-À-FACE|DUELL-ARENA|ARENA TESTA A TESTA|ساحة المواجهة|直接対決アリーナ|ARENA ADU LANGSUNG|میدان رقابت رودررو|正面对决擂台|정면 대결 아레나
+Compare 3 Stays
+Compara 3 estancias|Compare 3 estadias|Comparer 3 séjours|3 Aufenthalte vergleichen|Confronta 3 soggiorni|قارن 3 إقامات|3軒を比較|Bandingkan 3 penginapan|مقایسه ۳ اقامت|对比 3 处住宿|숙소 3곳 비교
+Compare Luxury Stays
+Compara estancias de lujo|Compare estadias de luxo|Comparer des séjours de luxe|Luxusaufenthalte vergleichen|Confronta soggiorni di lusso|قارن إقامات فاخرة|高級ステイを比較|Bandingkan penginapan mewah|مقایسه اقامت‌های لوکس|对比豪华住宿|럭셔리 숙소 비교
+2 Hotels
+2 hoteles|2 hotéis|2 hôtels|2 Hotels|2 hotel|فندقان|2軒|2 hotel|۲ هتل|2 家酒店|호텔 2곳
+Swap hotels
+Intercambiar hoteles|Trocar hotéis|Échanger les hôtels|Hotels tauschen|Scambia hotel|تبديل الفندقين|ホテルを入れ替え|Tukar hotel|جابه‌جایی هتل‌ها|交换酒店|호텔 바꾸기
+Hide ▴
+Ocultar ▴|Ocultar ▴|Masquer ▴|Ausblenden ▴|Nascondi ▴|إخفاء ▴|閉じる ▴|Sembunyikan ▴|پنهان ▴|收起 ▴|숨기기 ▴
+Show ▾
+Mostrar ▾|Mostrar ▾|Afficher ▾|Anzeigen ▾|Mostra ▾|عرض ▾|表示 ▾|Tampilkan ▾|نمایش ▾|展开 ▾|보기 ▾
+pts ahead
+pts de ventaja|pts à frente|pts d'avance|Pkt. vorn|punti di vantaggio|نقطة تقدّم|ポイントリード|poin unggul|امتیاز جلوتر|分领先|점 앞섬
+★ STAYODDS PICK
+★ ELECCIÓN STAYODDS|★ ESCOLHA STAYODDS|★ CHOIX STAYODDS|★ STAYODDS-TIPP|★ SCELTA STAYODDS|★ اختيار STAYODDS|★ STAYODDSのおすすめ|★ PILIHAN STAYODDS|★ انتخاب STAYODDS|★ STAYODDS 之选|★ STAYODDS 추천
+★ CLOSE CALL
+★ MUY AJUSTADO|★ EMPATE TÉCNICO|★ TRÈS SERRÉ|★ KNAPPES RENNEN|★ TESTA A TESTA|★ منافسة متقاربة|★ 僅差|★ SANGAT TIPIS|★ رقابت نزدیک|★ 难分高下|★ 박빙
+Copy Link
+Copiar enlace|Copiar link|Copier le lien|Link kopieren|Copia link|نسخ الرابط|リンクをコピー|Salin tautan|کپی پیوند|复制链接|링크 복사
+INSIGHTS FOR THESE
+DATOS DE ESTOS HOTELES|INSIGHTS DESTES HOTÉIS|ANALYSES POUR CES HÔTELS|INSIGHTS ZU DIESEN|DATI SU QUESTI|رؤى حول هذه الفنادق|これらのインサイト|WAWASAN UNTUK INI|بینش درباره این‌ها|这些酒店的洞察|이 호텔들의 인사이트
+Worked out from the guest reviews, critics, our stays, awards, prices and seasons on StayOdds. Nothing is estimated.
+Calculado a partir de las reseñas de huéspedes, la crítica, nuestras estancias, premios, precios y temporadas en StayOdds. Nada es estimado.|Calculado a partir das avaliações de hóspedes, crítica, nossas estadias, prêmios, preços e temporadas no StayOdds. Nada é estimado.|Établi à partir des avis clients, des critiques, de nos séjours, des distinctions, des prix et des saisons sur StayOdds. Rien n'est estimé.|Ermittelt aus Gästebewertungen, Kritiken, unseren Aufenthalten, Auszeichnungen, Preisen und Saisons auf StayOdds. Nichts ist geschätzt.|Ricavato da recensioni degli ospiti, critica, nostri soggiorni, premi, prezzi e stagioni su StayOdds. Nulla è stimato.|مستخلص من مراجعات الضيوف والنقاد وإقاماتنا والجوائز والأسعار والمواسم على StayOdds. لا شيء تقديري.|StayOddsのゲストレビュー、批評、私たちの宿泊、アワード、料金、シーズンから算出。推定値は一切ありません。|Dihitung dari ulasan tamu, kritikus, menginap kami, penghargaan, harga, dan musim di StayOdds. Tidak ada yang diperkirakan.|بر پایه نظر مهمانان، منتقدان، اقامت‌های ما، جوایز، قیمت‌ها و فصل‌ها در StayOdds. هیچ چیز تخمینی نیست.|根据 StayOdds 上的住客评价、评论家、我们的入住、奖项、价格和季节得出，没有任何估算。|StayOdds의 투숙객 리뷰, 평론, 저희 숙박, 수상, 가격, 시즌을 바탕으로 산출했습니다. 추정치는 없습니다.
+Choose Hotel
+Elegir hotel|Escolher hotel|Choisir un hôtel|Hotel wählen|Scegli hotel|اختر فندقًا|ホテルを選択|Pilih hotel|انتخاب هتل|选择酒店|호텔 선택
+♥ Saved ({0})
+♥ Guardados ({0})|♥ Salvos ({0})|♥ Enregistrés ({0})|♥ Gespeichert ({0})|♥ Salvati ({0})|♥ المحفوظة ({0})|♥ 保存済み（{0}）|♥ Tersimpan ({0})|♥ ذخیره‌شده ({0})|♥ 已保存（{0}）|♥ 저장됨 ({0})
+No hotels matched “
+Ningún hotel coincide con «|Nenhum hotel corresponde a “|Aucun hôtel ne correspond à «|Keine Hotels passen zu „|Nessun hotel corrisponde a “|لا توجد فنادق مطابقة لـ«|「|Tidak ada hotel yang cocok dengan “|هیچ هتلی با «|没有与“|"
+”. Try clearing your search or switching tabs.
+». Prueba a borrar la búsqueda o cambiar de pestaña.|”. Tente limpar a busca ou trocar de aba.|». Effacez la recherche ou changez d'onglet.|“. Lösche die Suche oder wechsle den Tab.|”. Prova a cancellare la ricerca o a cambiare scheda.|». جرّب مسح البحث أو تبديل التبويب.|」に一致するホテルはありません。検索をクリアするかタブを切り替えてください。|”. Coba hapus pencarian atau ganti tab.|» مطابقت نداشت. جست‌وجو را پاک کنید یا زبانه را عوض کنید.|”匹配的酒店。请清除搜索或切换标签。|"와(과) 일치하는 호텔이 없습니다. 검색을 지우거나 탭을 바꿔 보세요.
+verified booking guests
+huéspedes con reserva verificada|hóspedes com reserva verificada|clients à réservation vérifiée|verifizierte Buchungsgäste|ospiti con prenotazione verificata|ضيوف بحجز موثّق|予約確認済みゲスト|tamu pemesanan terverifikasi|مهمانان با رزرو تأییدشده|已验证预订的住客|예약 인증 투숙객
+Critics {0}/100
+Crítica {0}/100|Crítica {0}/100|Critiques {0}/100|Kritiker {0}/100|Critica {0}/100|النقاد {0}/100|批評家 {0}/100|Kritikus {0}/100|منتقدان {0}/100|评论家 {0}/100|평론가 {0}/100
+of {0} in {1}
+de {0} en {1}|de {0} em {1}|sur {0} à {1}|von {0} in {1}|su {0} a {1}|من {0} في {1}|（{1}の{0}軒中）|dari {0} di {1}|از {0} در {1}|（{1} {0} 家中）|({1} {0}곳 중)
+of {0} {1} in {2}
+de {0} {1} en {2}|de {0} {1} em {2}|sur {0} {1} à {2}|von {0} {1} in {2}|su {0} {1} a {2}|من {0} {1} في {2}|（{2}の{1} {0}軒中）|dari {0} {1} di {2}|از {0} {1} در {2}|（{2} {0} 家{1}中）|({2} {1} {0}곳 중)
+· {0} reviews
+· {0} reseñas|· {0} avaliações|· {0} avis|· {0} Bewertungen|· {0} recensioni|· {0} مراجعة|· レビュー{0}件|· {0} ulasan|· {0} نظر|· {0} 条评价|· 리뷰 {0}개
+a night
+la noche|por noite|la nuit|pro Nacht|a notte|لليلة|1泊|per malam|برای هر شب|每晚|1박
+Guests {0}%
+Huéspedes {0}%|Hóspedes {0}%|Clients {0} %|Gäste {0} %|Ospiti {0}%|الضيوف {0}%|ゲスト {0}%|Tamu {0}%|مهمانان {0}%|住客 {0}%|투숙객 {0}%
+· {0} reviews, {1} sources
+· {0} reseñas, {1} fuentes|· {0} avaliações, {1} fontes|· {0} avis, {1} sources|· {0} Bewertungen, {1} Quellen|· {0} recensioni, {1} fonti|· {0} مراجعة، {1} مصادر|· レビュー{0}件、情報源{1}|· {0} ulasan, {1} sumber|· {0} نظر، {1} منبع|· {0} 条评价，{1} 个来源|· 리뷰 {0}개, 출처 {1}곳
+Built from {0} guest reviews ({1})
+Basado en {0} reseñas de huéspedes ({1})|Baseado em {0} avaliações de hóspedes ({1})|Fondé sur {0} avis clients ({1})|Basierend auf {0} Gästebewertungen ({1})|Basato su {0} recensioni degli ospiti ({1})|مبني على {0} مراجعة من الضيوف ({1})|ゲストのレビュー{0}件に基づく（{1}）|Berdasarkan {0} ulasan tamu ({1})|بر پایه {0} نظر مهمانان ({1})|基于 {0} 条住客评价（{1}）|투숙객 리뷰 {0}개 기준({1})
+Built from guest ratings on {0}
+Basado en valoraciones de huéspedes en {0}|Baseado em avaliações de hóspedes no {0}|Fondé sur les notes clients de {0}|Basierend auf Gästebewertungen auf {0}|Basato sulle valutazioni degli ospiti su {0}|مبني على تقييمات الضيوف على {0}|{0}のゲスト評価に基づく|Berdasarkan rating tamu di {0}|بر پایه امتیاز مهمانان در {0}|基于 {0} 上的住客评分|{0} 투숙객 평점 기준
+No guest ratings with enough reviews yet
+Aún no hay valoraciones con suficientes reseñas|Ainda não há avaliações com reviews suficientes|Pas encore de notes clients avec assez d'avis|Noch keine Gästebewertungen mit genug Reviews|Ancora nessuna valutazione con abbastanza recensioni|لا توجد تقييمات ضيوف بعدد كافٍ من المراجعات بعد|十分な件数のゲスト評価はまだありません|Belum ada rating tamu dengan ulasan yang cukup|هنوز امتیاز مهمانانی با نظر کافی نیست|尚无评价数量足够的住客评分|리뷰 수가 충분한 투숙객 평점이 아직 없습니다
+critics ({0})
+crítica ({0})|crítica ({0})|critiques ({0})|Kritiker ({0})|critica ({0})|النقاد ({0})|批評家（{0}）|kritikus ({0})|منتقدان ({0})|评论家（{0}）|평론가({0})
+our own stay
+nuestra propia estancia|nossa própria estadia|notre propre séjour|unser eigener Aufenthalt|il nostro soggiorno|إقامتنا الخاصة|私たち自身の宿泊|menginap kami sendiri|اقامت خود ما|我们自己的入住|저희의 숙박
+, plus {0}.
+, más {0}.|, mais {0}.|, plus {0}.|, plus {0}.|, più {0}.|، إضافة إلى {0}.|、さらに{0}。|, plus {0}.|، به‌علاوه {0}.|，另加{0}。|, 그리고 {0}.
+No published critic score yet
+Aún no hay puntuación de crítica publicada|Ainda sem nota publicada da crítica|Pas encore de score critique publié|Noch kein veröffentlichter Kritikerscore|Ancora nessun punteggio della critica pubblicato|لا توجد درجة منشورة من النقاد بعد|公表された批評スコアはまだありません|Belum ada skor kritikus terbitan|هنوز امتیاز منتشرشده‌ای از منتقدان نیست|暂无已发布的评论家评分|공개된 평론가 점수가 아직 없습니다
+we haven't stayed yet
+aún no nos hemos alojado|ainda não nos hospedamos|nous n'y avons pas encore séjourné|wir waren noch nicht dort|non ci abbiamo ancora soggiornato|لم نقم فيه بعد|私たちはまだ宿泊していません|kami belum menginap|ما هنوز اقامت نکرده‌ایم|我们尚未入住|저희는 아직 묵어보지 않았습니다
+We haven't stayed yet
+Aún no nos hemos alojado|Ainda não nos hospedamos|Nous n'y avons pas encore séjourné|Wir waren noch nicht dort|Non ci abbiamo ancora soggiornato|لم نقم فيه بعد|私たちはまだ宿泊していません|Kami belum menginap|ما هنوز اقامت نکرده‌ایم|我们尚未入住|저희는 아직 묵어보지 않았습니다
+No critic scores yet
+Aún no hay puntuaciones de crítica|Ainda sem notas da crítica|Pas encore de scores critiques|Noch keine Kritikerscores|Ancora nessun punteggio della critica|لا توجد درجات نقاد بعد|批評スコアはまだありません|Belum ada skor kritikus|هنوز امتیاز منتقدی نیست|暂无评论家评分|평론가 점수가 아직 없습니다
+we haven't stayed at these
+aún no nos hemos alojado en estos|ainda não ficamos nestes|nous n'avons pas encore séjourné dans ceux-ci|wir waren noch in keinem davon|non abbiamo ancora soggiornato in questi|لم نقم في هذه بعد|これらにはまだ宿泊していません|kami belum menginap di sini|ما هنوز در این‌ها اقامت نکرده‌ایم|我们尚未入住这些酒店|저희는 아직 이곳들에 묵어보지 않았습니다
+We haven't stayed at these
+Aún no nos hemos alojado en estos|Ainda não ficamos nestes|Nous n'avons pas encore séjourné dans ceux-ci|Wir waren noch in keinem davon|Non abbiamo ancora soggiornato in questi|لم نقم في هذه بعد|これらにはまだ宿泊していません|Kami belum menginap di sini|ما هنوز در این‌ها اقامت نکرده‌ایم|我们尚未入住这些酒店|저희는 아직 이곳들에 묵어보지 않았습니다
+{0} is {1}.
+{0} es {1}.|{0} é {1}.|{0} : {1}.|{0}: {1}.|{0} è {1}.|{0}: {1}.|{0}は{1}。|{0}: {1}.|{0}: {1}.|{0}：{1}。|{0}: {1}.
+Winner
+Ganador|Vencedor|Gagnant|Gewinner|Vincitore|الفائز|勝者|Pemenang|برنده|胜出|승자
+{0} wins, {1}% to {2}%
+Gana {0}, {1}% a {2}%|{0} vence, {1}% a {2}%|{0} l'emporte, {1} % contre {2} %|{0} gewinnt, {1} % zu {2} %|Vince {0}, {1}% a {2}%|يفوز {0} بنسبة {1}% مقابل {2}%|{0}の勝ち（{1}%対{2}%）|{0} menang, {1}% lawan {2}%|{0} برنده است، {1}% در برابر {2}%|{0} 胜出，{1}% 对 {2}%|{0} 승리, {1}% 대 {2}%
+{0} comes out on top at {1}%
+{0} queda primero con un {1}%|{0} fica em primeiro com {1}%|{0} arrive en tête avec {1} %|{0} liegt mit {1} % vorn|{0} è in testa con il {1}%|يتصدّر {0} بنسبة {1}%|{0}が{1}%でトップ|{0} unggul dengan {1}%|{0} با {1}% در صدر است|{0} 以 {1}% 位居榜首|{0}이(가) {1}%로 1위
+guests on {0} rate it {1} against {2}
+los huéspedes en {0} le dan {1} frente a {2}|os hóspedes no {0} dão {1} contra {2}|les clients sur {0} lui donnent {1} contre {2}|Gäste auf {0} geben {1} gegenüber {2}|gli ospiti su {0} gli danno {1} contro {2}|يقيّمه الضيوف على {0} بـ{1} مقابل {2}|{0}のゲスト評価は{1}（相手は{2}）|tamu di {0} menilainya {1} lawan {2}|مهمانان در {0} به آن {1} داده‌اند در برابر {2}|{0} 上的住客评分为 {1}，对方为 {2}|{0} 투숙객 평점 {1} 대 {2}
+guests rate it {0}% against {1}%
+los huéspedes le dan un {0}% frente a un {1}%|os hóspedes dão {0}% contra {1}%|les clients lui donnent {0} % contre {1} %|Gäste geben {0} % gegenüber {1} %|gli ospiti gli danno il {0}% contro il {1}%|يقيّمه الضيوف بـ{0}% مقابل {1}%|ゲスト評価は{0}%（相手は{1}%）|tamu menilainya {0}% lawan {1}%|مهمانان به آن {0}% داده‌اند در برابر {1}%|住客评分 {0}%，对方为 {1}%|투숙객 평점 {0}% 대 {1}%
+it has {0}
+tiene {0}|ele tem {0}|il a {0}|es hat {0}|ha {0}|لديه {0}|{0}あり|memiliki {0}|{0} دارد|它拥有{0}|{0} 보유
+critics back it ({0})
+la crítica lo respalda ({0})|a crítica o apoia ({0})|les critiques le soutiennent ({0})|Kritiker stehen dahinter ({0})|la critica lo sostiene ({0})|يدعمه النقاد ({0})|批評家も支持（{0}）|didukung kritikus ({0})|منتقدان از آن حمایت می‌کنند ({0})|评论家也认可（{0}）|평론가도 지지({0})
+we stayed and scored it {0}
+nos alojamos y le dimos {0}|ficamos lá e demos {0}|nous y avons séjourné et lui avons donné {0}|wir waren dort und gaben {0}|ci abbiamo soggiornato e gli abbiamo dato {0}|أقمنا فيه ومنحناه {0}|私たちは宿泊して{0}と評価|kami menginap dan memberinya {0}|ما آنجا اقامت کردیم و {0} دادیم|我们入住后打了 {0}|저희가 묵고 {0}점을 줬습니다
+{0} more reviews back it up
+lo respaldan {0} reseñas más|{0} avaliações a mais o confirmam|{0} avis de plus le confirment|{0} Bewertungen mehr stützen es|{0} recensioni in più lo confermano|تدعمه {0} مراجعة إضافية|レビューが{0}件多く裏付け|didukung {0} ulasan lebih banyak|{0} نظر بیشتر پشتیبان آن است|多出 {0} 条评价作支撑|리뷰 {0}개가 더 뒷받침
+The difference:
+La diferencia:|A diferença:|La différence :|Der Unterschied:|La differenza:|الفرق:|差は：|Perbedaannya:|تفاوت:|差别：|차이:
+{0} leads by
+{0} gana por|{0} lidera por|{0} mène de|{0} führt mit|{0} è avanti di|يتقدّم {0} بفارق|{0}のリード：|{0} unggul|{0} جلوتر است با|{0} 领先|{0} 앞섬:
+{0} point{1}
+{0} punto{1}|{0} ponto{1}|{0} point{1}|{0} Punkt(e)|{0} punto/i|{0} نقطة|{0}ポイント|{0} poin|{0} امتیاز|{0} 分|{0}점
+It's also £{0} a night cheaper.
+Además es £{0} más barato por noche.|Também é £{0} mais barato por noite.|Il est aussi moins cher de {0} £ la nuit.|Es ist außerdem {0} £ pro Nacht günstiger.|Costa anche {0} £ in meno a notte.|وهو أرخص أيضًا بـ£{0} لليلة.|しかも1泊£{0}安い。|Juga lebih murah £{0} per malam.|همچنین هر شب £{0} ارزان‌تر است.|而且每晚便宜 £{0}。|게다가 1박 £{0} 더 저렴합니다.
+It costs £{0} a night more.
+Cuesta £{0} más por noche.|Custa £{0} a mais por noite.|Il coûte {0} £ de plus par nuit.|Es kostet {0} £ mehr pro Nacht.|Costa {0} £ in più a notte.|وهو أغلى بـ£{0} لليلة.|1泊£{0}高い。|Harganya £{0} lebih mahal per malam.|هر شب £{0} گران‌تر است.|每晚贵 £{0}。|1박 £{0} 더 비쌉니다.
+A dead heat at {0}
+Empate exacto en {0}|Empate exato em {0}|Égalité parfaite à {0}|Gleichstand bei {0}|Pareggio perfetto a {0}|تعادل تام عند {0}|{0}で完全に同点|Seri sempurna di {0}|تساوی کامل در {0}|{0} 平分秋色|{0}로 완전 동점
+A three-way tie at {0}
+Triple empate en {0}|Empate triplo em {0}|Égalité à trois à {0}|Dreifacher Gleichstand bei {0}|Pareggio a tre a {0}|تعادل ثلاثي عند {0}|{0}で3軒が同点|Seri tiga arah di {0}|تساوی سه‌جانبه در {0}|{0} 三方并列|{0}로 세 곳 동점
+Two hotels share the top spot at {0}
+Dos hoteles comparten el primer puesto con {0}|Dois hotéis dividem o primeiro lugar com {0}|Deux hôtels partagent la première place à {0}|Zwei Hotels teilen sich Platz 1 mit {0}|Due hotel condividono il primo posto a {0}|فندقان يتشاركان المركز الأول عند {0}|2軒が{0}で首位タイ|Dua hotel berbagi posisi teratas di {0}|دو هتل با {0} در صدر مشترک‌اند|两家酒店以 {0} 并列第一|두 호텔이 {0}로 공동 1위
+Most reviewed
+Más reseñas|Mais avaliado|Le plus d'avis|Meiste Bewertungen|Più recensito|الأكثر مراجعة|レビュー最多|Ulasan terbanyak|بیشترین نظر|评价最多|리뷰 최다
+{0} has {1} more reviews behind it
+{0} tiene {1} reseñas más|{0} tem {1} avaliações a mais|{0} compte {1} avis de plus|{0} hat {1} Bewertungen mehr|{0} ha {1} recensioni in più|لدى {0} {1} مراجعة إضافية|{0}はレビューが{1}件多い|{0} punya {1} ulasan lebih banyak|{0} {1} نظر بیشتر دارد|{0} 多出 {1} 条评价|{0}은(는) 리뷰가 {1}개 더 많습니다
+{0} has the most reviews behind it
+{0} es el que más reseñas tiene|{0} tem mais avaliações|{0} compte le plus d'avis|{0} hat die meisten Bewertungen|{0} ha più recensioni|لدى {0} أكبر عدد من المراجعات|{0}がレビュー最多|{0} punya ulasan terbanyak|{0} بیشترین نظر را دارد|{0} 的评价最多|{0}의 리뷰가 가장 많습니다
+and costs {0} less a night
+y cuesta {0} menos por noche|e custa {0} a menos por noite|et coûte {0} de moins la nuit|und kostet {0} weniger pro Nacht|e costa {0} in meno a notte|ويكلّف {0} أقل لليلة|しかも1泊{0}安い|dan {0} lebih murah per malam|و هر شب {0} ارزان‌تر است|而且每晚便宜 {0}|게다가 1박 {0} 저렴
+and the lowest price
+y el precio más bajo|e o menor preço|et le prix le plus bas|und den niedrigsten Preis|e il prezzo più basso|وأقل سعر|しかも最安値|dan harga terendah|و کمترین قیمت|而且价格最低|게다가 최저가
+{0} is {1} a night cheaper
+{0} es {1} más barato por noche|{0} é {1} mais barato por noite|{0} est moins cher de {1} la nuit|{0} ist {1} pro Nacht günstiger|{0} costa {1} in meno a notte|{0} أرخص بـ{1} لليلة|{0}は1泊{1}安い|{0} lebih murah {1} per malam|{0} هر شب {1} ارزان‌تر است|{0} 每晚便宜 {1}|{0}이(가) 1박 {1} 저렴
+{0} has the lowest price
+{0} tiene el precio más bajo|{0} tem o menor preço|{0} a le prix le plus bas|{0} hat den niedrigsten Preis|{0} ha il prezzo più basso|{0} الأقل سعرًا|{0}が最安値|{0} paling murah|{0} کمترین قیمت را دارد|{0} 价格最低|{0}이(가) 최저가
+{0} also has {1}
+{0} además tiene {1}|{0} também tem {1}|{0} a aussi {1}|{0} hat außerdem {1}|{0} ha anche {1}|لدى {0} أيضًا {1}|{0}には{1}もあり|{0} juga punya {1}|{0} همچنین {1} دارد|{0} 还拥有{1}|{0}에는 {1}도 있습니다
+{0} score
+Puntuación {0}|Nota {0}|Score {0}|{0}-Score|Punteggio {0}|درجة {0}|{0}スコア|Skor {0}|امتیاز {0}|{0} 评分|{0} 점수
+Both
+Ambos|Ambos|Les deux|Beide|Entrambi|كلاهما|両方|Keduanya|هر دو|两者|둘 다
+All three
+Los tres|Os três|Les trois|Alle drei|Tutti e tre|الثلاثة|3つすべて|Ketiganya|هر سه|三者|세 곳 모두
+Compare every rating source side by side.
+Compara todas las fuentes de valoración en paralelo.|Compare todas as fontes de avaliação lado a lado.|Comparez toutes les sources de notes côte à côte.|Vergleiche alle Bewertungsquellen nebeneinander.|Confronta tutte le fonti di valutazione affiancate.|قارن كل مصادر التقييم جنبًا إلى جنب.|すべての評価ソースを並べて比較。|Bandingkan semua sumber rating berdampingan.|همه منابع امتیاز را کنار هم مقایسه کنید.|并排对比所有评分来源。|모든 평점 출처를 나란히 비교하세요.
+Boat / Ferry
+Barco / ferri|Barco / balsa|Bateau / ferry|Boot / Fähre|Barca / traghetto|قارب / عبّارة|船 / フェリー|Kapal / feri|قایق / کشتی|船 / 渡轮|배 / 페리
+Private Car
+Coche privado|Carro particular|Voiture privée|Privatwagen|Auto privata|سيارة خاصة|専用車|Mobil pribadi|خودروی شخصی|专车|전용 차량
+Best Season ✓
+Mejor temporada ✓|Melhor época ✓|Meilleure saison ✓|Beste Saison ✓|Stagione migliore ✓|أفضل موسم ✓|ベストシーズン ✓|Musim terbaik ✓|بهترین فصل ✓|最佳季节 ✓|최적 시즌 ✓
+Off-Peak (Best: {0})
+Temporada baja (mejor: {0})|Baixa temporada (melhor: {0})|Basse saison (meilleure : {0})|Nebensaison (beste: {0})|Bassa stagione (migliore: {0})|خارج الموسم (الأفضل: {0})|オフシーズン（ベスト：{0}）|Musim sepi (terbaik: {0})|خارج از فصل (بهترین: {0})|淡季（最佳：{0}）|비수기(최적: {0})
+Best Months: {0}
+Mejores meses: {0}|Melhores meses: {0}|Meilleurs mois : {0}|Beste Monate: {0}|Mesi migliori: {0}|أفضل الأشهر: {0}|ベストな月：{0}|Bulan terbaik: {0}|بهترین ماه‌ها: {0}|最佳月份：{0}|최적의 달: {0}
+StayOdds: {0}%
+StayOdds: {0}%|StayOdds: {0}%|StayOdds : {0} %|StayOdds: {0} %|StayOdds: {0}%|StayOdds: {0}%|StayOdds：{0}%|StayOdds: {0}%|StayOdds: {0}%|StayOdds：{0}%|StayOdds: {0}%
+Save {0} to Calendar
+Guardar {0} en el calendario|Salvar {0} na agenda|Enregistrer {0} dans le calendrier|{0} im Kalender speichern|Salva {0} nel calendario|احفظ {0} في التقويم|{0}をカレンダーに保存|Simpan {0} ke kalender|ذخیره {0} در تقویم|将 {0} 保存到日历|{0} 캘린더에 저장
+Manage trip shortlists
+Gestionar listas de viaje|Gerenciar listas de viagem|Gérer les listes de voyage|Reise-Merklisten verwalten|Gestisci le liste di viaggio|إدارة قوائم الرحلات المختصرة|トリップの候補リストを管理|Kelola daftar pilihan perjalanan|مدیریت فهرست‌های منتخب سفر|管理行程候选清单|여행 후보 목록 관리
+Save to shortlist
+Guardar en la lista|Salvar na lista|Ajouter à la liste|Zur Merkliste|Salva nella lista|حفظ في القائمة المختصرة|候補リストに保存|Simpan ke daftar pilihan|ذخیره در فهرست منتخب|加入候选清单|후보 목록에 저장
+Best Season ✓ {0}
+Mejor temporada ✓ {0}|Melhor época ✓ {0}|Meilleure saison ✓ {0}|Beste Saison ✓ {0}|Stagione migliore ✓ {0}|أفضل موسم ✓ {0}|ベストシーズン ✓ {0}|Musim terbaik ✓ {0}|بهترین فصل ✓ {0}|最佳季节 ✓ {0}|최적 시즌 ✓ {0}
+Off-Peak ⚠ {0}
+Temporada baja ⚠ {0}|Baixa temporada ⚠ {0}|Basse saison ⚠ {0}|Nebensaison ⚠ {0}|Bassa stagione ⚠ {0}|خارج الموسم ⚠ {0}|オフシーズン ⚠ {0}|Musim sepi ⚠ {0}|خارج از فصل ⚠ {0}|淡季 ⚠ {0}|비수기 ⚠ {0}
+VS B
+VS B|VS B|VS B|VS B|VS B|مقابل B|対 B|VS B|در برابر B|对比 B|VS B
+Watch our video of {0}
+Ver nuestro vídeo de {0}|Ver nosso vídeo do {0}|Voir notre vidéo de {0}|Unser Video zu {0} ansehen|Guarda il nostro video su {0}|شاهد الفيديو الخاص بنا عن {0}|{0}の動画を見る|Tonton video kami tentang {0}|ویدیوی ما از {0} را ببینید|观看我们关于 {0} 的视频|{0} 영상 보기
+Watch review
+Ver reseña|Ver análise|Voir l'avis|Review ansehen|Guarda la recensione|شاهد المراجعة|レビューを見る|Tonton ulasan|دیدن نقد|观看评测|리뷰 보기
+All ({0})
+Todos ({0})|Todos ({0})|Tous ({0})|Alle ({0})|Tutti ({0})|الكل ({0})|すべて（{0}）|Semua ({0})|همه ({0})|全部（{0}）|전체 ({0})
+Verified by us ({0})
+Verificados por nosotros ({0})|Verificados por nós ({0})|Vérifiés par nous ({0})|Von uns geprüft ({0})|Verificati da noi ({0})|موثّقة منا ({0})|私たちが確認（{0}）|Diverifikasi kami ({0})|تأییدشده توسط ما ({0})|我们已验证（{0}）|저희가 확인 ({0})
+Global directory ({0})
+Directorio global ({0})|Diretório global ({0})|Annuaire mondial ({0})|Weltverzeichnis ({0})|Elenco globale ({0})|الدليل العالمي ({0})|グローバル一覧（{0}）|Direktori global ({0})|فهرست جهانی ({0})|全球目录（{0}）|글로벌 목록 ({0})
+Shortlist ({0})
+Lista ({0})|Lista ({0})|Liste ({0})|Merkliste ({0})|Lista ({0})|القائمة المختصرة ({0})|候補リスト（{0}）|Daftar pilihan ({0})|فهرست منتخب ({0})|候选清单（{0}）|후보 목록 ({0})
+Best in {0}
+Lo mejor en {0}|Melhor em {0}|Le meilleur en {0}|Am besten im {0}|Il meglio a {0}|الأفضل في {0}|{0}がベスト|Terbaik di {0}|بهترین در {0}|{0} 最佳|{0} 최적
+Show
+Mostrar|Mostrar|Afficher|Anzeigen|Mostra|عرض|表示|Tampilkan|نمایش|显示|보기
+Awards and data
+Premios y datos|Prêmios e dados|Distinctions et données|Auszeichnungen und Daten|Premi e dati|الجوائز والبيانات|アワードとデータ|Penghargaan dan data|جوایز و داده‌ها|奖项与数据|수상 및 데이터
+Best month to go
+Mejor mes para ir|Melhor mês para ir|Meilleur mois pour y aller|Bester Reisemonat|Mese migliore per andare|أفضل شهر للذهاب|ベストな旅行月|Bulan terbaik untuk pergi|بهترین ماه برای رفتن|最佳出行月份|가기 좋은 달
+Any month
+Cualquier mes|Qualquer mês|N'importe quel mois|Beliebiger Monat|Qualsiasi mese|أي شهر|いつでも|Bulan apa saja|هر ماه|任意月份|아무 달
+More
+Más|Mais|Plus|Mehr|Altro|المزيد|もっと見る|Lainnya|بیشتر|更多|더 보기
+Trip Shortlists
+Listas de viaje|Listas de viagem|Listes de voyage|Reise-Merklisten|Liste di viaggio|قوائم الرحلات المختصرة|トリップの候補リスト|Daftar pilihan perjalanan|فهرست‌های منتخب سفر|行程候选清单|여행 후보 목록
+Request a resort
+Solicitar un resort|Sugerir um resort|Demander un resort|Resort vorschlagen|Richiedi un resort|اطلب منتجعًا|リゾートをリクエスト|Minta resor|درخواست استراحتگاه|申请收录度假村|리조트 요청
+Clear filters
+Borrar filtros|Limpar filtros|Effacer les filtres|Filter löschen|Cancella filtri|مسح عوامل التصفية|フィルターをクリア|Hapus filter|پاک کردن فیلترها|清除筛选|필터 지우기
+Tap any hotel below to compare with {0}
+Toca cualquier hotel de abajo para compararlo con {0}|Toque em qualquer hotel abaixo para comparar com {0}|Touchez un hôtel ci-dessous pour le comparer à {0}|Tippe auf ein Hotel unten, um es mit {0} zu vergleichen|Tocca un hotel qui sotto per confrontarlo con {0}|اضغط على أي فندق أدناه لمقارنته مع {0}|下のホテルをタップして{0}と比較|Ketuk hotel di bawah untuk membandingkan dengan {0}|روی هر هتل پایین بزنید تا با {0} مقایسه شود|点按下方任一酒店，与 {0} 对比|아래 호텔을 눌러 {0}와(과) 비교하세요
+Comparing {0} — tap another hotel to swap
+Comparando {0}: toca otro hotel para cambiarlo|Comparando {0} — toque em outro hotel para trocar|Comparaison de {0} — touchez un autre hôtel pour échanger|Vergleich mit {0} – tippe auf ein anderes Hotel zum Tauschen|Confronto con {0}: tocca un altro hotel per cambiarlo|مقارنة {0} — اضغط على فندق آخر للتبديل|{0}を比較中 — 別のホテルをタップで入れ替え|Membandingkan {0} — ketuk hotel lain untuk menukar|در حال مقایسه {0} — برای جابه‌جایی روی هتل دیگری بزنید|正在对比 {0}——点按其他酒店可替换|{0} 비교 중 — 다른 호텔을 눌러 바꾸기
+Done
+Listo|Concluído|Terminé|Fertig|Fine|تم|完了|Selesai|تمام|完成|완료
+LUXURY STAYS
+ESTANCIAS DE LUJO|ESTADIAS DE LUXO|SÉJOURS DE LUXE|LUXUSAUFENTHALTE|SOGGIORNI DI LUSSO|إقامات فاخرة|高級ステイ|PENGINAPAN MEWAH|اقامت‌های لوکس|豪华住宿|럭셔리 숙소
+All Saved (
+Todos los guardados (|Todos os salvos (|Tous les favoris (|Alle gespeicherten (|Tutti i salvati (|كل المحفوظة (|保存済みすべて（|Semua tersimpan (|همه ذخیره‌شده‌ها (|全部已保存（|저장한 모든 항목 (
+My StayOdds Shortlist
+Mi lista StayOdds|Minha lista StayOdds|Ma liste StayOdds|Meine StayOdds-Merkliste|La mia lista StayOdds|قائمتي المختصرة في StayOdds|マイStayOdds候補リスト|Daftar pilihan StayOdds saya|فهرست منتخب StayOdds من|我的 StayOdds 候选清单|나의 StayOdds 후보 목록
+Link Copied!
+¡Enlace copiado!|Link copiado!|Lien copié !|Link kopiert!|Link copiato!|تم نسخ الرابط!|リンクをコピーしました！|Tautan disalin!|پیوند کپی شد!|链接已复制！|링크 복사됨!
+Share Trip
+Compartir viaje|Compartilhar viagem|Partager le voyage|Reise teilen|Condividi viaggio|مشاركة الرحلة|トリップを共有|Bagikan perjalanan|اشتراک‌گذاری سفر|分享行程|여행 공유
+Trip Builder →
+Planificador de viajes →|Planejador de viagem →|Créateur de voyage →|Reiseplaner →|Pianificatore di viaggio →|مخطط الرحلات ←|トリッププランナー →|Perencana perjalanan →|برنامه‌ریز سفر ←|行程规划 →|여행 플래너 →
+☀ Any Month
+☀ Cualquier mes|☀ Qualquer mês|☀ N'importe quel mois|☀ Beliebiger Monat|☀ Qualsiasi mese|☀ أي شهر|☀ いつでも|☀ Bulan apa saja|☀ هر ماه|☀ 任意月份|☀ 아무 달
+Your Shortlist is empty
+Tu lista está vacía|Sua lista está vazia|Votre liste est vide|Deine Merkliste ist leer|La tua lista è vuota|قائمتك المختصرة فارغة|候補リストは空です|Daftar pilihan Anda kosong|فهرست منتخب شما خالی است|你的候选清单是空的|후보 목록이 비어 있습니다
+No resorts matched these filters
+Ningún resort coincide con estos filtros|Nenhum resort corresponde a estes filtros|Aucun resort ne correspond à ces filtres|Keine Resorts passen zu diesen Filtern|Nessun resort corrisponde a questi filtri|لا توجد منتجعات مطابقة لعوامل التصفية هذه|条件に合うリゾートはありません|Tidak ada resor yang cocok dengan filter ini|هیچ استراحتگاهی با این فیلترها مطابقت نداشت|没有符合筛选条件的度假村|이 필터에 맞는 리조트가 없습니다
+Tap the heart icon on any hotel card or breakdown page to organize trips right on your device.
+Toca el corazón en cualquier tarjeta o página de hotel para organizar viajes en tu dispositivo.|Toque no coração em qualquer cartão ou página de hotel para organizar viagens no seu aparelho.|Touchez le cœur sur une fiche ou page d'hôtel pour organiser vos voyages sur votre appareil.|Tippe auf das Herz auf einer Hotelkarte oder -seite, um Reisen direkt auf deinem Gerät zu planen.|Tocca il cuore su una scheda o pagina hotel per organizzare i viaggi sul tuo dispositivo.|اضغط على أيقونة القلب في أي بطاقة أو صفحة فندق لتنظيم رحلاتك على جهازك.|ホテルカードや詳細ページのハートをタップすると、端末上でトリップを整理できます。|Ketuk ikon hati di kartu atau halaman hotel mana pun untuk mengatur perjalanan di perangkat Anda.|روی قلبِ هر کارت یا صفحه هتل بزنید تا سفرها را روی دستگاهتان مرتب کنید.|点按任一酒店卡片或详情页上的爱心，即可在设备上整理行程。|호텔 카드나 상세 페이지의 하트를 눌러 기기에서 바로 여행을 정리하세요.
+Try switching back to All or clearing a filter pill.
+Prueba a volver a Todos o a quitar algún filtro.|Tente voltar para Todos ou remover um filtro.|Revenez à Tous ou retirez un filtre.|Wechsle zurück zu Alle oder entferne einen Filter.|Prova a tornare a Tutti o a togliere un filtro.|جرّب العودة إلى الكل أو إزالة أحد عوامل التصفية.|「すべて」に戻すか、フィルターを外してください。|Coba kembali ke Semua atau hapus salah satu filter.|به «همه» برگردید یا یکی از فیلترها را بردارید.|试试切回“全部”或清除某个筛选。|전체로 돌아가거나 필터를 하나 지워 보세요.
+Loading
+Cargando|Carregando|Chargement|Wird geladen|Caricamento|جارٍ التحميل|読み込み中|Memuat|در حال بارگذاری|正在加载|불러오는 중
+directory…
+directorio…|diretório…|annuaire…|Verzeichnis…|elenco…|الدليل…|一覧…|direktori…|فهرست…|目录…|목록…
+BRAND INSIGHTS ·
+DATOS DE MARCA ·|INSIGHTS DA MARCA ·|ANALYSES DE MARQUE ·|MARKEN-INSIGHTS ·|DATI DEL MARCHIO ·|رؤى العلامة ·|ブランドインサイト ·|WAWASAN MEREK ·|بینش برند ·|品牌洞察 ·|브랜드 인사이트 ·
+Brand Report →
+Informe de marca →|Relatório da marca →|Rapport de marque →|Markenbericht →|Report del marchio →|تقرير العلامة ←|ブランドレポート →|Laporan merek →|گزارش برند ←|品牌报告 →|브랜드 리포트 →
+AVG STAYODDS
+STAYODDS MEDIO|STAYODDS MÉDIO|STAYODDS MOYEN|Ø STAYODDS|STAYODDS MEDIO|متوسط STAYODDS|平均STAYODDS|RATA-RATA STAYODDS|میانگین STAYODDS|平均 STAYODDS|평균 STAYODDS
+3 MICHELIN Keys
+3 Llaves MICHELIN|3 Chaves MICHELIN|3 Clés MICHELIN|3 MICHELIN-Schlüssel|3 Chiavi MICHELIN|3 مفاتيح MICHELIN|MICHELIN 3キー|3 Kunci MICHELIN|۳ کلید MICHELIN|MICHELIN 三钥匙|MICHELIN 3키
+Maldives Overwater
+Maldivas sobre el agua|Maldivas sobre a água|Maldives sur pilotis|Malediven über dem Wasser|Maldive sull'acqua|المالديف فوق الماء|モルディブ水上|Maladewa di atas air|مالدیو روی آب|马尔代夫水上|몰디브 수상
+Maldives overwater villa
+Villa sobre el agua en Maldivas|Bangalô sobre a água nas Maldivas|Villa sur pilotis aux Maldives|Überwasservilla auf den Malediven|Villa sull'acqua alle Maldive|فيلا فوق الماء في المالديف|モルディブの水上ヴィラ|Vila di atas air Maladewa|ویلای روی آب مالدیو|马尔代夫水上别墅|몰디브 수상 빌라
+Best Value 5★
+Mejor relación calidad-precio 5★|Melhor custo-benefício 5★|Meilleur rapport qualité-prix 5★|Bester Wert 5★|Miglior rapporto qualità-prezzo 5★|أفضل قيمة 5★|コスパ最強の5つ星|Nilai terbaik 5★|بهترین ارزش ۵★|最超值五星|가성비 최고 5성
+Best value luxury hotel
+Hotel de lujo con mejor relación calidad-precio|Hotel de luxo com melhor custo-benefício|Hôtel de luxe au meilleur rapport qualité-prix|Luxushotel mit bestem Wert|Hotel di lusso più conveniente|أفضل فندق فاخر قيمة|最もお得な高級ホテル|Hotel mewah dengan nilai terbaik|به‌صرفه‌ترین هتل لوکس|最超值豪华酒店|가성비 최고 럭셔리 호텔
+Hidden Gems
+Joyas ocultas|Joias escondidas|Pépites cachées|Geheimtipps|Gioielli nascosti|جواهر مخفية|隠れた名宿|Permata tersembunyi|گنج‌های پنهان|小众宝藏|숨은 보석
+Winter sun in January
+Sol de invierno en enero|Sol de inverno em janeiro|Soleil d'hiver en janvier|Wintersonne im Januar|Sole d'inverno a gennaio|شمس الشتاء في يناير|1月の冬の太陽|Matahari musim dingin di bulan Januari|آفتاب زمستانی در ژانویه|一月冬日暖阳|1월 겨울 햇살
+Overwater villas & atolls
+Villas sobre el agua y atolones|Bangalôs sobre a água e atóis|Villas sur pilotis et atolls|Überwasservillen & Atolle|Ville sull'acqua e atolli|فلل فوق الماء وجزر مرجانية|水上ヴィラと環礁|Vila di atas air & atol|ویلاهای روی آب و آتول‌ها|水上别墅与环礁|수상 빌라 & 환초
+South Pacific lagoons
+Lagunas del Pacífico Sur|Lagoas do Pacífico Sul|Lagons du Pacifique Sud|Lagunen der Südsee|Lagune del Pacifico meridionale|بحيرات جنوب المحيط الهادئ|南太平洋のラグーン|Laguna Pasifik Selatan|تالاب‌های جنوب اقیانوس آرام|南太平洋潟湖|남태평양 라군
+Seychelles
+Seychelles|Seychelles|Seychelles|Seychellen|Seychelles|سيشل|セーシェル|Seychelles|سیشل|塞舌尔|세이셸
+Granite coves & private islands
+Calas de granito e islas privadas|Enseadas de granito e ilhas privadas|Criques de granit et îles privées|Granitbuchten & Privatinseln|Calette di granito e isole private|خلجان غرانيتية وجزر خاصة|花崗岩の入り江とプライベートアイランド|Teluk granit & pulau pribadi|خلیج‌های گرانیتی و جزیره‌های خصوصی|花岗岩海湾与私人岛屿|화강암 만 & 프라이빗 섬
+Clifftop resorts & jungle sanctuaries
+Resorts en acantilados y refugios en la selva|Resorts em falésias e refúgios na selva|Resorts à flanc de falaise et sanctuaires dans la jungle|Klippenresorts & Dschungel-Refugien|Resort sulle scogliere e rifugi nella giungla|منتجعات على المنحدرات وملاذات في الغابة|断崖のリゾートとジャングルの隠れ家|Resor di tebing & tempat persembunyian di hutan|استراحتگاه‌های بالای صخره و پناهگاه‌های جنگلی|悬崖度假村与丛林秘境|절벽 리조트 & 정글 안식처
+TOP RATED STAY
+ESTANCIA MEJOR VALORADA|ESTADIA MAIS BEM AVALIADA|SÉJOUR LE MIEUX NOTÉ|BESTBEWERTETER AUFENTHALT|SOGGIORNO PIÙ VOTATO|الإقامة الأعلى تقييمًا|最高評価のステイ|PENGINAPAN TERBAIK|بالاترین امتیاز اقامت|评分最高住宿|최고 평점 숙소
+DESTINATION SPOTLIGHT
+DESTINO DESTACADO|DESTINO EM DESTAQUE|DESTINATION À LA UNE|REISEZIEL IM FOKUS|DESTINAZIONE IN PRIMO PIANO|وجهة مميزة|注目の目的地|DESTINASI PILIHAN|مقصد ویژه|目的地聚焦|주목할 여행지
+Explore →
+Explorar →|Explorar →|Explorer →|Entdecken →|Esplora →|استكشف ←|見る →|Jelajahi →|کاوش ←|探索 →|둘러보기 →
+{0}, {1}. StayOdds score {2} percent
+{0}, {1}. Puntuación StayOdds del {2} por ciento|{0}, {1}. Nota StayOdds de {2} por cento|{0}, {1}. Score StayOdds de {2} pour cent|{0}, {1}. StayOdds-Score {2} Prozent|{0}, {1}. Punteggio StayOdds {2} per cento|{0}، {1}. درجة StayOdds {2} بالمئة|{0}、{1}。StayOddsスコア {2}パーセント|{0}, {1}. Skor StayOdds {2} persen|{0}، {1}. امتیاز StayOdds {2} درصد|{0}，{1}。StayOdds 评分 百分之{2}|{0}, {1}. StayOdds 점수 {2}퍼센트
+Aligned
+Coinciden|Alinhados|Alignés|Einig|Allineati|متوافق|一致|Selaras|هم‌سو|一致|일치
++{0} Guests
++{0} huéspedes|+{0} hóspedes|+{0} clients|+{0} Gäste|+{0} ospiti|+{0} للضيوف|ゲスト +{0}|+{0} tamu|+{0} مهمانان|住客 +{0}|투숙객 +{0}
+-{0} Gap
+-{0} de diferencia|-{0} de diferença|-{0} d'écart|-{0} Abstand|-{0} di divario|-{0} فارق|差 -{0}|-{0} selisih|-{0} اختلاف|差距 -{0}|차이 -{0}
+{0} · Top pick: {1}
+{0} · Mejor opción: {1}|{0} · Melhor escolha: {1}|{0} · Notre choix : {1}|{0} · Top-Tipp: {1}|{0} · Scelta top: {1}|{0} · الخيار الأفضل: {1}|{0} · イチオシ：{1}|{0} · Pilihan utama: {1}|{0} · انتخاب برتر: {1}|{0} · 首选：{1}|{0} · 추천: {1}
+Describe your trip in plain English
+Describe tu viaje con tus palabras|Descreva sua viagem com suas palavras|Décrivez votre voyage avec vos mots|Beschreibe deine Reise in eigenen Worten|Descrivi il tuo viaggio con parole tue|صف رحلتك بكلماتك|旅の希望を自由に入力|Jelaskan perjalanan Anda dengan bahasa sehari-hari|سفرتان را با زبان ساده توصیف کنید|用自己的话描述你的行程|원하는 여행을 자유롭게 적어보세요
+match, best first
+coincidencias, primero las mejores|resultados, melhores primeiro|correspondances, les meilleures d'abord|Treffer, beste zuerst|risultati, migliori prima|نتائج مطابقة، الأفضل أولًا|件ヒット（高評価順）|cocok, terbaik dulu|نتیجه، بهترین‌ها اول|个匹配，最佳优先|개 결과, 높은 순
+{0} stops
+{0} paradas|{0} paradas|{0} étapes|{0} Stopps|{0} tappe|{0} محطات|滞在先{0}か所|{0} pemberhentian|{0} توقف|{0} 站|일정 {0}곳
+What's new
+Novedades|Novidades|Nouveautés|Neuigkeiten|Novità|ما الجديد|新着情報|Yang baru|تازه‌ها|新内容|새로운 기능
+Suggest
+Sugerir|Sugerir|Suggérer|Vorschlagen|Suggerisci|اقتراح|提案|Sarankan|پیشنهاد|推荐|제안
+a hotel
+un hotel|um hotel|un hôtel|ein Hotel|un hotel|فندقًا|ホテル|hotel|یک هتل|一家酒店|호텔
+Ideas
+Ideas|Ideias|Idées|Ideen|Idee|أفكار|アイデア|Ide|ایده‌ها|灵感|아이디어
+Help
+Ayuda|Ajuda|Aide|Hilfe|Aiuto|المساعدة|ヘルプ|Bantuan|راهنما|帮助|도움말
+Top StayOdds right now
+Mejores StayOdds ahora|Melhores StayOdds agora|Meilleurs StayOdds du moment|Top-StayOdds gerade|I migliori StayOdds ora|أعلى StayOdds الآن|今のトップStayOdds|StayOdds teratas saat ini|بهترین StayOdds در حال حاضر|当前最高 StayOdds|지금 StayOdds 최고
+▶ FILMED
+▶ GRABADO|▶ FILMADO|▶ FILMÉ|▶ GEFILMT|▶ FILMATO|▶ مصوَّر|▶ 撮影済み|▶ DIFILMKAN|▶ فیلم‌برداری‌شده|▶ 已拍摄|▶ 촬영함
+Ask Siri for a score
+Pide una puntuación a Siri|Peça uma nota à Siri|Demandez un score à Siri|Frag Siri nach einem Score|Chiedi un punteggio a Siri|اطلب الدرجة من Siri|Siriにスコアを聞く|Tanya skor ke Siri|امتیاز را از Siri بپرسید|问 Siri 评分|Siri에게 점수 묻기
+Say "Hey Siri, what's a hotel's score in StayOdds" or "Show Bali hotels in StayOdds". More in Guide.
+Di «Oye Siri, ¿qué puntuación tiene un hotel en StayOdds?» o «Muestra hoteles de Bali en StayOdds». Más en la Guía.|Diga “E aí, Siri, qual é a nota de um hotel no StayOdds” ou “Mostre hotéis em Bali no StayOdds”. Mais no Guia.|Dites « Dis Siri, quel est le score d'un hôtel dans StayOdds » ou « Montre les hôtels de Bali dans StayOdds ». Plus dans le Guide.|Sag „Hey Siri, welchen Score hat ein Hotel in StayOdds“ oder „Zeig Bali-Hotels in StayOdds“. Mehr in der Anleitung.|Di' “Ehi Siri, qual è il punteggio di un hotel su StayOdds” o “Mostra gli hotel di Bali su StayOdds”. Altro nella Guida.|قل «يا Siri، ما درجة فندق في StayOdds» أو «اعرض فنادق بالي في StayOdds». المزيد في الدليل.|「Hey Siri、StayOddsでホテルのスコアは？」や「StayOddsでバリのホテルを表示」と話しかけてください。詳しくはガイドで。|Ucapkan “Hai Siri, berapa skor hotel di StayOdds” atau “Tampilkan hotel Bali di StayOdds”. Selengkapnya di Panduan.|بگویید «هی Siri، امتیاز یک هتل در StayOdds چند است» یا «هتل‌های بالی را در StayOdds نشان بده». بیشتر در راهنما.|说“嘿 Siri，StayOdds 里某酒店的评分是多少”或“在 StayOdds 显示巴厘岛酒店”。更多见指南。|"Siri야, StayOdds에서 호텔 점수 알려줘" 또는 "StayOdds에서 발리 호텔 보여줘"라고 말해 보세요. 자세한 내용은 가이드에서.
+Scores on your home screen
+Puntuaciones en tu pantalla de inicio|Notas na tela de início|Les scores sur votre écran d'accueil|Scores auf dem Home-Bildschirm|Punteggi nella schermata Home|الدرجات على شاشتك الرئيسية|ホーム画面でスコアを|Skor di Layar Utama Anda|امتیازها روی صفحه اصلی|主屏幕上看评分|홈 화면에서 점수 보기
+Long-press your home screen, tap Widgets and pick StayOdds, e.g. Best odds near you. More in Guide.
+Mantén pulsada la pantalla de inicio, toca Widgets y elige StayOdds, p. ej. Mejores opciones cerca. Más en la Guía.|Pressione e segure a tela de início, toque em Widgets e escolha StayOdds, ex.: Melhores perto de você. Mais no Guia.|Appuyez longuement sur l'écran d'accueil, touchez Widgets et choisissez StayOdds, ex. Meilleurs près de vous. Plus dans le Guide.|Halte den Home-Bildschirm gedrückt, tippe auf Widgets und wähle StayOdds, z. B. Beste in deiner Nähe. Mehr in der Anleitung.|Tieni premuta la schermata Home, tocca Widget e scegli StayOdds, ad es. I migliori vicino a te. Altro nella Guida.|اضغط مطولًا على الشاشة الرئيسية، ثم الأدوات واختر StayOdds، مثل «الأفضل بالقرب منك». المزيد في الدليل.|ホーム画面を長押しし、ウィジェットからStayOdds（例：近くのベスト）を選びます。詳しくはガイドで。|Tekan lama Layar Utama, ketuk Widget dan pilih StayOdds, mis. Terbaik di dekat Anda. Selengkapnya di Panduan.|صفحه اصلی را نگه دارید، روی ویجت‌ها بزنید و StayOdds را انتخاب کنید، مثلاً «بهترین‌های نزدیک شما». بیشتر در راهنما.|长按主屏幕，点按“小组件”并选择 StayOdds，例如“附近最佳”。更多见指南。|홈 화면을 길게 누르고 위젯에서 StayOdds(예: 내 주변 최고)를 고르세요. 자세한 내용은 가이드에서.
+Italy
+Italia|Itália|Italie|Italien|Italia|إيطاليا|イタリア|Italia|ایتالیا|意大利|이탈리아
+FILMED BY US · RECENT STAYS
+GRABADO POR NOSOTROS · ESTANCIAS RECIENTES|FILMADO POR NÓS · ESTADIAS RECENTES|FILMÉ PAR NOUS · SÉJOURS RÉCENTS|VON UNS GEFILMT · LETZTE AUFENTHALTE|FILMATO DA NOI · SOGGIORNI RECENTI|صوّرناه · إقامات حديثة|私たちが撮影 · 最近の宿泊|DIFILMKAN KAMI · MENGINAP TERBARU|فیلم‌برداری ما · اقامت‌های اخیر|我们拍摄 · 近期入住|저희가 촬영 · 최근 숙박
+Watch all
+Ver todo|Ver tudo|Tout voir|Alle ansehen|Guarda tutto|شاهد الكل|すべて見る|Tonton semua|دیدن همه|全部观看|모두 보기
+EXPLORE BY DESTINATION
+EXPLORA POR DESTINO|EXPLORE POR DESTINO|EXPLORER PAR DESTINATION|NACH REISEZIEL ENTDECKEN|ESPLORA PER DESTINAZIONE|استكشف حسب الوجهة|目的地から探す|JELAJAHI MENURUT DESTINASI|کاوش بر اساس مقصد|按目的地探索|여행지별 둘러보기
+Maldives
+Maldivas|Maldivas|Maldives|Malediven|Maldive|جزر المالديف|モルディブ|Maladewa|مالدیو|马尔代夫|몰디브
+Kyoto
+Kioto|Kyoto|Kyoto|Kyoto|Kyoto|كيوتو|京都|Kyoto|کیوتو|京都|교토
+Amalfi
+Amalfi|Amalfi|Amalfi|Amalfi|Amalfi|أمالفي|アマルフィ|Amalfi|آمالفی|阿马尔菲|아말피
+Bali
+Bali|Bali|Bali|Bali|Bali|بالي|バリ島|Bali|بالی|巴厘岛|발리
+Bora Bora
+Bora Bora|Bora Bora|Bora Bora|Bora Bora|Bora Bora|بورا بورا|ボラボラ島|Bora Bora|بورا بورا|波拉波拉岛|보라보라
+Swiss Alps
+Alpes suizos|Alpes Suíços|Alpes suisses|Schweizer Alpen|Alpi svizzere|جبال الألب السويسرية|スイスアルプス|Alpen Swiss|آلپ سوئیس|瑞士阿尔卑斯山|스위스 알프스

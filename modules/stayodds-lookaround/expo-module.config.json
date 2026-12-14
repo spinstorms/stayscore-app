@@ -1,0 +1,7 @@
+{
+  "platforms": ["apple"],
+  "apple": {
+    "modules": ["StayOddsLookAroundModule"],
+    "podspecPath": "StayOddsLookAround.podspec"
+  }
+}

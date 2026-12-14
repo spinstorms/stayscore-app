@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.stayodds.widgetbridge" >
+
+    <uses-sdk android:minSdkVersion="24" />
+
+    <application>
+
+        <!-- best odds near you: geofence alerts, and re-adding the geofences after the phone restarts -->
+        <receiver
+            android:name="com.stayodds.widgetbridge.StayOddsGeofenceReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="com.stayodds.widgetbridge.StayOddsBootReceiver"
+            android:exported="false" >
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <!-- check-in reminders: 3 days and 48 hours before each planned stay -->
+        <receiver
+            android:name="com.stayodds.widgetbridge.StayOddsCheckinReceiver"
+            android:exported="false" />
+        <!-- Quick Settings tile: best hotel near me -->
+        <service
+            android:name="com.stayodds.widgetbridge.StayOddsNearbyTile"
+            android:exported="true"
+            android:icon="@android:drawable/ic_menu_mylocation"
+            android:label="Best hotel near me"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" >
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.service.quicksettings.ACTIVE_TILE"
+                android:value="false" />
+        </service>
+    </application>
+
+</manifest>

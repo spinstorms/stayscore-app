@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StayOdds Dynamic Island: matching the new Lock Screen card</title>
+<style>
+  :root { --ink:#f6f1ec; --sub:#a89d93; --chip:#1f1c1a; --go:#34c76f; --warn:#ffa31a; --bad:#ff5147; --sky:#6cc4ff; --apricot:#ff9a62; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:#f3eee8; font-family:-apple-system,"SF Pro Display","SF Pro Text",system-ui,sans-serif; color:var(--ink); width:800px; padding:30px 26px 34px; }
+  h1 { color:#1d1916; font-size:25px; font-weight:800; letter-spacing:-.4px; }
+  .lede { color:#6b625a; font-size:14px; line-height:1.45; margin:6px 0 20px; }
+  .row { display:grid; grid-template-columns:150px 1fr; gap:14px; align-items:start; margin-bottom:22px; }
+  .stage { color:#1d1916; font-size:14px; font-weight:800; padding-top:4px; }
+  .stage small { display:block; color:#8a8077; font-size:12px; font-weight:600; margin-top:3px; line-height:1.35; }
+  .pair { display:flex; flex-direction:column; gap:10px; }
+  .mono { font-variant-numeric:tabular-nums; }
+  /* compact: the pill around the camera */
+  .compact { background:#000; border-radius:999px; height:40px; width:400px; padding:0 8px 0 7px; display:flex; align-items:center; }
+  .compact .cam { width:126px; flex:none; }
+  .compact .l, .compact .r { flex:1; display:flex; align-items:center; gap:7px; }
+  .compact .r { justify-content:flex-end; padding-right:6px; }
+  .plate { background:#fff; border-radius:7px; height:24px; padding:0 6px; display:flex; align-items:center; justify-content:center; flex:none; }
+  .plate img { height:14px; display:block; }
+  .ring { width:28px; height:28px; border-radius:50%; flex:none; padding:2.5px; }
+  .ring div { width:100%; height:100%; border-radius:50%; background:url(img/capella-bangkok.jpg) center/cover; }
+  .cv { font-size:17px; font-weight:800; letter-spacing:-.2px; }
+  .cs { font-size:12px; font-weight:700; color:var(--sub); }
+  /* expanded */
+  .exp { background:#000; border-radius:44px; width:400px; padding:16px 22px 16px; }
+  .top { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; color:var(--sub); white-space:nowrap; }
+  .top .plate { width:auto; padding:0 6px; height:22px; } .top .plate img { height:14px; }
+  .pill { margin-left:auto; font-size:12px; font-weight:800; padding:4px 9px; border-radius:999px; display:inline-flex; align-items:center; gap:5px; }
+  .pill i { width:7px; height:7px; border-radius:50%; background:currentColor; display:inline-block; }
+  .go{color:var(--go);background:rgba(52,199,111,.16)} .warn{color:var(--warn);background:rgba(255,163,26,.15)} .bad{color:var(--bad);background:rgba(255,81,71,.16)} .sky{color:var(--sky);background:rgba(108,196,255,.15)} .apr{color:var(--apricot);background:rgba(255,154,98,.15)}
+  .hero { display:flex; align-items:flex-end; gap:14px; margin-top:9px; }
+  .lbl { font-size:10.5px; font-weight:800; letter-spacing:1px; color:var(--sub); text-transform:uppercase; }
+  .big { font-size:38px; font-weight:800; letter-spacing:-1.2px; line-height:.95; }
+  .side { font-size:13px; color:var(--sub); line-height:1.35; padding-bottom:2px; } .side b { color:var(--ink); }
+  .side s { color:var(--sub); }
+  .chips { display:flex; gap:6px; margin-top:11px; }
+  .chip { background:var(--chip); border-radius:999px; height:24px; padding:0 10px; display:flex; align-items:center; gap:5px; font-size:11px; font-weight:700; color:var(--sub); white-space:nowrap; }
+  .chip b { color:var(--ink); font-size:14px; font-weight:800; }
+  .route { display:flex; align-items:flex-end; margin-top:9px; }
+  .code { font-size:26px; font-weight:800; letter-spacing:-.5px; line-height:1; }
+  .time { font-size:12.5px; font-weight:600; color:var(--sub); margin-top:3px; } .time b { color:var(--ink); }
+  .line { flex:1; margin:0 10px 13px; height:2px; background:#2c2723; position:relative; border-radius:2px; }
+  .line em { position:absolute; left:0; top:0; bottom:0; border-radius:2px; } .line span { position:absolute; top:-9px; font-size:14px; }
+  .hhead { display:flex; gap:12px; align-items:center; }
+  .thumb { width:58px; height:58px; border-radius:13px; background:url(img/capella-bangkok.jpg) center/cover; flex:none; }
+  .logo-w { height:30px; filter:brightness(0) invert(1); opacity:.92; }
+  .hname { font-size:18px; font-weight:800; letter-spacing:-.3px; margin-top:2px; }
+  .min { display:flex; gap:10px; align-items:center; margin-top:4px; color:#4a423b; font-size:13px; }
+  .mini { width:40px; height:40px; border-radius:50%; background:#000; display:flex; align-items:center; justify-content:center; }
+  .duo { display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap; }
+  .duo figure { display:flex; flex-direction:column; align-items:center; gap:6px; font-size:11.5px; color:#6b625a; font-weight:600; }
+  .vp { background:#000; border-radius:999px; width:46px; height:132px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:9px 0 11px; }
+  .vp .lg { width:30px; height:30px; border-radius:50%; background:#fff url(img/tg.png) center/78% no-repeat; padding:2px; box-shadow:0 0 0 2.5px var(--c); }
+  .vp .ph { width:30px; height:30px; border-radius:50%; background:url(img/capella-bangkok.jpg) center/cover; box-shadow:0 0 0 2.5px var(--apricot); }
+  .vp .cam { width:16px; height:16px; border-radius:50%; background:#111; }
+  .vp .v { font-size:15px; font-weight:800; line-height:1.02; text-align:center; font-variant-numeric:tabular-nums; }
+  .vp .v small { font-size:11px; opacity:.85; }
+  .how { margin-top:8px; color:#4a423b; font-size:13px; line-height:1.55; }
+  .how b { color:#1d1916; }
+</style>
+</head>
+<body>
+  <h1>Dynamic Island, in the new Lock Screen style</h1>
+  <p class="lede">The small pill and the held-open island now use the Lock Screen card's look: the airline logo on a white plate, the status colour, one big number for each stage, and slim chips underneath. The island has to stay black, so the colour comes from the big number and the pill, not an edge.</p>
+
+  <!-- BEFORE -->
+  <div class="row"><div class="stage">Before departure<small>green: on time</small></div><div class="pair">
+    <div class="compact"><div class="l"><div class="plate"><img src="img/tg.png"></div><span class="cs">TG917</span></div><div class="cam"></div><div class="r"><span class="cv mono" style="color:var(--go)">21:35</span></div></div>
+    <div class="exp">
+      <div class="top"><div class="plate"><img src="img/tg.png"></div>TG917 · LHR → BKK<span class="pill go"><i></i>On time</span></div>
+      <div class="hero"><div><div class="lbl">Departs</div><div class="big mono">21:35</div></div><div class="side">to Bangkok<br>in <b class="mono">2:57:58</b></div></div>
+      <div class="chips"><div class="chip">Terminal <b>2</b></div><div class="chip">Gate <b>—</b></div><div class="chip">Seat <b>11A</b></div></div>
+    </div>
+  </div></div>
+
+  <!-- BOARDING -->
+  <div class="row"><div class="stage">Boarding<small>the gate, big and green</small></div><div class="pair">
+    <div class="compact"><div class="l"><div class="plate"><img src="img/tg.png"></div><span class="cs">Gate</span></div><div class="cam"></div><div class="r"><span class="cv" style="color:var(--go)">B32</span></div></div>
+    <div class="exp">
+      <div class="top"><div class="plate"><img src="img/tg.png"></div>TG917 · LHR → BKK<span class="pill go"><i></i>Boarding</span></div>
+      <div class="hero"><div><div class="lbl">Gate</div><div class="big" style="color:var(--go)">B32</div></div><div class="side">Departs <b class="mono">21:35</b><br>in <b class="mono">24:58</b></div></div>
+      <div class="chips"><div class="chip">Terminal <b>2</b></div><div class="chip">Seat <b>11A</b></div><div class="chip">Lands <b class="mono">15:00</b></div></div>
+    </div>
+  </div></div>
+
+  <!-- DELAYED -->
+  <div class="row"><div class="stage">Delayed<small>amber under 30 min, red from 30 min or cancelled</small></div><div class="pair">
+    <div class="compact"><div class="l"><div class="plate"><img src="img/tg.png"></div><span class="cs" style="color:var(--bad)">+45m</span></div><div class="cam"></div><div class="r"><span class="cv mono" style="color:var(--bad)">22:20</span></div></div>
+    <div class="exp">
+      <div class="top"><div class="plate"><img src="img/tg.png"></div>TG917 · LHR → BKK<span class="pill bad"><i></i>Delayed 45m</span></div>
+      <div class="hero"><div><div class="lbl">New time</div><div class="big mono" style="color:var(--bad)">22:20</div></div><div class="side">was <s class="mono">21:35</s><br>in <b class="mono">1:04:58</b></div></div>
+      <div class="chips"><div class="chip">Terminal <b>2</b></div><div class="chip">Gate <b>B32</b></div><div class="chip">Lands <b class="mono" style="color:var(--bad)">15:45</b></div></div>
+    </div>
+  </div></div>
+
+  <!-- AIR -->
+  <div class="row"><div class="stage">In the air<small>blue, with the route line</small></div><div class="pair">
+    <div class="compact"><div class="l"><div class="plate"><img src="img/tg.png"></div><span class="cs">lands</span></div><div class="cam"></div><div class="r"><span class="cv mono" style="color:var(--sky)">1:28:30</span></div></div>
+    <div class="exp">
+      <div class="top"><div class="plate"><img src="img/tg.png"></div>TG917<span class="pill sky"><i></i>In the air</span></div>
+      <div class="route"><div><div class="code">LHR</div><div class="time">left <b class="mono">21:35</b></div></div><div class="line"><em style="width:30%;background:var(--sky)"></em><span style="left:27%;color:var(--sky)">✈︎</span></div><div style="text-align:right"><div class="code">BKK</div><div class="time">lands <b class="mono">15:00</b></div></div></div>
+      <div class="chips"><div class="chip">Lands in <b class="mono">1:28:30</b></div><div class="chip">At home <b class="mono">09:00</b></div><div class="chip">Hotel <b style="color:var(--apricot)">94%</b></div></div>
+    </div>
+  </div></div>
+
+  <!-- LANDED -->
+  <div class="row"><div class="stage">Landed<small>the baggage belt</small></div><div class="pair">
+    <div class="compact"><div class="l"><div class="plate"><img src="img/tg.png"></div><span class="cs">Belt</span></div><div class="cam"></div><div class="r"><span class="cv" style="color:var(--sky)">7</span></div></div>
+    <div class="exp">
+      <div class="top"><div class="plate"><img src="img/tg.png"></div>TG917 · LHR → BKK<span class="pill sky"><i></i>Landed</span></div>
+      <div class="hero"><div><div class="lbl">Bags</div><div class="big" style="color:var(--sky)">Belt 7</div></div><div class="side">Welcome to<br><b>Bangkok</b></div></div>
+      <div class="chips"><div class="chip">Terminal <b>1</b></div><div class="chip">Capella Bangkok <b style="color:var(--apricot)">94%</b></div></div>
+    </div>
+  </div></div>
+
+  <!-- HOTEL -->
+  <div class="row"><div class="stage">Hotel check-in<small>photo and logo, apricot; works with no flight</small></div><div class="pair">
+    <div class="compact"><div class="l"><div class="ring" style="background:var(--apricot)"><div></div></div><span class="cs">check-in</span></div><div class="cam"></div><div class="r"><span class="cv mono" style="color:var(--apricot)">2:29:59</span></div></div>
+    <div class="exp">
+      <div class="hhead"><div class="thumb"></div><div style="flex:1"><img class="logo-w" src="img/capella.png"><div class="hname">Capella Bangkok</div></div><span class="pill apr" style="align-self:flex-start"><i></i>94% StayOdds</span></div>
+      <div class="chips"><div class="chip">Check-in in <b class="mono">2:29:59</b></div><div class="chip">Stay <b>3 nights</b></div><div class="chip"><b>Bangkok</b></div></div>
+    </div>
+  </div></div>
+
+  <div class="row"><div class="stage">iPhone Duo<small>the same design, stacked: the island stands upright beside the camera, so the logo sits on top and the number below</small></div>
+    <div class="duo">
+      <figure><div class="vp" style="--c:var(--go)"><div class="lg"></div><div class="cam"></div><div class="v" style="color:var(--go)">21<br>35</div></div>Before</figure>
+      <figure><div class="vp" style="--c:var(--go)"><div class="lg"></div><div class="cam"></div><div class="v" style="color:var(--go)">B32</div></div>Boarding</figure>
+      <figure><div class="vp" style="--c:var(--bad)"><div class="lg"></div><div class="cam"></div><div class="v" style="color:var(--bad)">22<br>20</div></div>Delayed</figure>
+      <figure><div class="vp" style="--c:var(--sky)"><div class="lg"></div><div class="cam"></div><div class="v" style="color:var(--sky)">1<small>h</small><br>28<small>m</small></div></div>In the air</figure>
+      <figure><div class="vp" style="--c:var(--sky)"><div class="lg"></div><div class="cam"></div><div class="v" style="color:var(--sky)"><small>Belt</small><br>7</div></div>Landed</figure>
+      <figure><div class="vp"><div class="ph"></div><div class="cam"></div><div class="v" style="color:var(--apricot)">2<small>h</small><br>29<small>m</small></div></div>Hotel</figure>
+    </div>
+  </div>
+
+  <div class="row"><div class="stage">Smallest<small>when two apps share the island</small></div>
+    <div class="min"><div class="mini"><div class="ring" style="background:var(--go);width:30px;height:30px"><div style="background:#fff url(img/tg.png) center/70% no-repeat"></div></div></div>
+      <div class="mini"><div class="ring" style="background:var(--bad);width:30px;height:30px"><div style="background:#fff url(img/tg.png) center/70% no-repeat"></div></div></div>
+      <div class="mini"><div class="ring" style="background:var(--apricot);width:30px;height:30px"><div></div></div></div>
+      <span>The airline logo or hotel photo in a ring of the status colour.</span></div>
+  </div>
+
+  <p class="how"><b>What changes from today's island:</b> on every phone, the Duo included (no more flag there), the photo ring and Bangkok flip clock give way to the airline logo, and each stage leads with the one thing you need (departure time, gate, new time, time to landing, belt, check-in countdown) in its status colour. The held-open island is the Lock Screen card in black, without the tile boxes.</p>
+</body>
+</html>

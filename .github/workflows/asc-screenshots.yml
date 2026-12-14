@@ -1,0 +1,17 @@
+name: App Store screenshots (API, no build)
+on:
+  push:
+    branches: [app-duo-foldables-and-website-parity]
+    paths: [store/asc-screenshots.json, scripts/asc-screenshots.js]
+  workflow_dispatch:
+jobs:
+  screenshots:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node scripts/asc-screenshots.js
+        env:
+          ASC_P8: ${{ secrets.EXPO_ASC_API_KEY_P8 }}

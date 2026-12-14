@@ -1,0 +1,9 @@
+com.stayodds.widgetbridge.stayodds-widget-bridge-pngs-0 /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/build/generated/res/pngs/debug
+com.stayodds.widgetbridge.stayodds-widget-bridge-updated_navigation_xml-1 /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/build/generated/updated_navigation_xml/debug
+com.stayodds.widgetbridge.stayodds-widget-bridge-mergeDebugResources-2 /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/build/intermediates/incremental/debug/mergeDebugResources/merged.dir
+com.stayodds.widgetbridge.stayodds-widget-bridge-mergeDebugResources-3 /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/build/intermediates/incremental/debug/mergeDebugResources/stripped.dir
+com.stayodds.widgetbridge.stayodds-widget-bridge-debug-4 /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/build/intermediates/merged_res/debug/mergeDebugResources
+com.stayodds.widgetbridge.stayodds-widget-bridge-debug-5 /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/build/intermediates/packaged_res/debug/packageDebugResources
+com.stayodds.widgetbridge.stayodds-widget-bridge-debug-6 /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/debug/res
+com.stayodds.widgetbridge.stayodds-widget-bridge-main-7 /Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/res
+gradleHome-0 /Users/oliver/.gradle

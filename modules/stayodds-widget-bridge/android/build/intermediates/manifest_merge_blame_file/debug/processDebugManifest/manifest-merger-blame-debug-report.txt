@@ -1,0 +1,71 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.stayodds.widgetbridge" >
+4
+5    <uses-sdk android:minSdkVersion="24" />
+5-->INJECTED
+5-->INJECTED
+6
+7    <application>
+7-->/Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:2:3-33:17
+8
+9        <!-- best odds near you: geofence alerts, and re-adding the geofences after the phone restarts -->
+10        <receiver
+10-->/Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:4:5-6:34
+11            android:name="com.stayodds.widgetbridge.StayOddsGeofenceReceiver"
+11-->/Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:5:7-72
+12            android:exported="false" />
+12-->/Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:6:7-31
+13        <receiver
+13-->/Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:7:5-14:16
+14            android:name="com.stayodds.widgetbridge.StayOddsBootReceiver"
+14-->/Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:8:7-68
+15            android:exported="false" >
+15-->/Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:9:7-31
+16            <intent-filter>
+16-->/Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:10:7-13:23
+17                <action android:name="android.intent.action.BOOT_COMPLETED" />
+17-->/Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:11:9-71
+17-->/Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:11:17-68
+18                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+18-->/Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:12:9-76
+18-->/Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:12:17-73
+19            </intent-filter>
+20        </receiver>
+21        <!-- check-in reminders: 3 days and 48 hours before each planned stay -->
+22        <receiver
+22-->/Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:16:5-18:34
+23            android:name="com.stayodds.widgetbridge.StayOddsCheckinReceiver"
+23-->/Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:17:7-71
+24            android:exported="false" />
+24-->/Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:18:7-31
+25        <!-- Quick Settings tile: best hotel near me -->
+26        <service
+26-->/Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:20:5-32:15
+27            android:name="com.stayodds.widgetbridge.StayOddsNearbyTile"
+27-->/Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:21:7-66
+28            android:exported="true"
+28-->/Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:22:7-30
+29            android:icon="@android:drawable/ic_menu_mylocation"
+29-->/Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:24:7-58
+30            android:label="Best hotel near me"
+30-->/Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:23:7-41
+31            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" >
+31-->/Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:25:7-71
+32            <intent-filter>
+32-->/Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:26:7-28:23
+33                <action android:name="android.service.quicksettings.action.QS_TILE" />
+33-->/Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:27:9-79
+33-->/Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:27:17-76
+34            </intent-filter>
+35
+36            <meta-data
+36-->/Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:29:7-31:33
+37                android:name="android.service.quicksettings.ACTIVE_TILE"
+37-->/Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:30:9-65
+38                android:value="false" />
+38-->/Users/oliver/Documents/Claude/stayscore-app/modules/stayodds-widget-bridge/android/src/main/AndroidManifest.xml:31:9-30
+39        </service>
+40    </application>
+41
+42</manifest>

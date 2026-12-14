@@ -1,0 +1,36 @@
+name: Find sharper brand logos (review only)
+
+# Looks up each brand logo on Wikimedia Commons and uploads candidates + review sheets as an artifact.
+# Nothing in the app changes; reviewed logos are copied in by a separate commit.
+on:
+  push:
+    branches: [app-duo-foldables-and-website-parity]
+    paths: [logo-hires.txt, scripts/logos/find_hires_logos.py]
+  workflow_dispatch:
+    inputs:
+      slugs:
+        description: "Only these slugs (space separated); empty = all"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  find:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow && sudo apt-get install -y -q librsvg2-bin
+      - run: python scripts/logos/find_hires_logos.py ${{ github.event.inputs.slugs }}
+      - name: Put the candidates on the logo-candidates branch (review only, never merged)
+        run: |
+          cd logo-candidates
+          git init -q -b logo-candidates
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git add -A && git commit -qm "Logo candidates for review"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" logo-candidates

@@ -1,0 +1,62 @@
+diff --git a/supabase/functions/flight-status/index.ts b/supabase/functions/flight-status/index.ts
+index a189e67..64c08c5 100644
+--- a/supabase/functions/flight-status/index.ts
++++ b/supabase/functions/flight-status/index.ts
+@@ -1,9 +1,9 @@
+ // Supabase Edge Function: flight-status
+ // Day-of-flight status (gate, terminal, delay, estimated times) from Aviationstack's FREE plan.
+ // Guardrails (free plan = 100 requests a month, personal use):
+-//   1. Only answers from 8 h before departure until departure. Never before, never in flight.
+-//   2. At most 2 paid lookups per flight per day, shared by every device through flight_status_cache:
+-//        window A: 8 h → 2 h before departure, window B: last 2 h before departure.
++//   1. Only answers from 8 h before departure until 90 min after the timetable departure.
++//   2. At most 6 paid lookups per flight per day, shared by every device through flight_status_cache:
++//        A 8 h → 2 h before, B 2 h → 60 min, C last 60 min (gate), D 15–90 min after departure (in the air), M halfway through the flight, E 10 min before to 1 h after landing (belt).
+ //   3. Atomic monthly cap via try_consume_monthly_quota (AVIATIONSTACK_MONTHLY_CAP, default 90).
+ //   4. No key / cap reached / outside window → { status: "estimate" } and the app keeps its free estimate.
+ //   5. ?mode=schedule&flight=TG917 (asked only when someone types a flight number into a trip): the usual
+@@ -16,6 +16,7 @@ const CORS = {
+   "Access-Control-Allow-Methods": "GET, OPTIONS",
+ };
+ const SERVICE = "aviationstack";
++const MIN = 60_000;
+ const HOUR = 3600_000;
+ 
+ function json(payload: Record<string, unknown>, status = 200): Response {
+@@ -119,9 +120,24 @@ Deno.serve(async (req: Request) => {
+     const now = Date.now();
+     const toGo = departUtc - now;
+     if (toGo > 8 * HOUR) return json({ status: "estimate", reason: "too_early", opensAt: new Date(departUtc - 8 * HOUR).toISOString() });
+-    if (toGo <= 0) return json({ status: "estimate", reason: "departed" });
+-    const window = toGo > 2 * HOUR ? "A" : "B";
+-    const windowStart = window === "A" ? departUtc - 8 * HOUR : departUtc - 2 * HOUR;
++    // Four looks per flight (Oliver 11 Dec, happy to use more calls): A 8 h-2 h (times, terminal, any delay),
++    // B 2 h-60 min (fresh delay), C last 60 min (the gate), D 15-90 min after the timetable departure (took off,
++    // actual departure, new landing estimate). Each window answers once for every device.
++    // E: from 10 min before landing to 1 h after (baggage belt, arrival terminal), when the app sends arriveUtc
++    const arriveUtc = Date.parse(u.searchParams.get("arriveUtc") ?? "");
++    const toLand = isFinite(arriveUtc) ? arriveUtc - now : NaN;
++    const inE = isFinite(toLand) && toLand <= 10 * MIN && toLand > -60 * MIN;
++    // M: halfway through the flight (40-60% of the way), still on time or late? (Oliver 11 Dec)
++    const span = isFinite(arriveUtc) ? Math.max(1, arriveUtc - departUtc) : NaN;
++    const flown = isFinite(span) ? (now - departUtc) / span : NaN;
++    const inM = !inE && isFinite(flown) && flown >= 0.4 && flown <= 0.6;
++    if (!inE && !inM && toGo <= -90 * MIN) return json({ status: "estimate", reason: "departed" });
++    if (!inE && !inM && toGo <= 0 && toGo > -15 * MIN) return json({ status: "estimate", reason: "taxiing" });
++    const window = inE ? "E" : inM ? "M" : toGo > 2 * HOUR ? "A" : toGo > 60 * MIN ? "B" : toGo > 0 ? "C" : "D";
++    const windowStart = {
++      A: departUtc - 8 * HOUR, B: departUtc - 2 * HOUR, C: departUtc - 60 * MIN, D: departUtc + 15 * MIN,
++      M: departUtc + 0.4 * (isFinite(span) ? span : 0), E: (isFinite(arriveUtc) ? arriveUtc : departUtc) - 10 * MIN,
++    }[window];
+ 
+     const apiKey = Deno.env.get("AVIATIONSTACK_KEY");
+     const sbUrl = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/$/, "");
+@@ -137,7 +153,7 @@ Deno.serve(async (req: Request) => {
+         ? json({ status: "live", fetchedAt: cached.fetched_at, ...cached.payload })
+         : json({ status: "estimate", reason: "not_found" });
+     }
+-    if (cached && cached.lookups >= 2) {
++    if (cached && cached.lookups >= 6) {
+       return cached.payload ? json({ status: "live", fetchedAt: cached.fetched_at, ...cached.payload }) : json({ status: "estimate", reason: "not_found" });
+     }
+ 

@@ -1,0 +1,69 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Island at true size</title>
+<style>
+:root{--go:#34C759;--bad:#FF453A;--sky:#64B5FF;--apr:#FFA371}
+body{margin:0;background:#EFE8DF;font-family:-apple-system,system-ui;color:#2a2420;padding:14px 16px;width:420px}
+h2{font-size:13px;margin:14px 0 2px}p{font-size:9.5px;color:#6b625a;margin:0 0 8px;line-height:1.35}
+.st{font-size:8px;color:#6b625a;font-weight:600;text-align:center;margin-top:3px}
+/* iPhone 17 portrait: island 37pt tall, camera in the middle */
+.ip{display:flex;flex-direction:column;gap:7px}
+.cp{position:relative;background:#000;height:37px;width:232px;border-radius:19px;display:flex;align-items:center;justify-content:space-between;padding:0 10px 0 7px;box-sizing:border-box}
+.cam{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:11px;height:11px;border-radius:50%;background:#16161a}
+.fl{width:23px;height:23px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;line-height:1;box-shadow:0 0 0 2px var(--c);background:#1b1b1d;overflow:hidden}
+.v{font-weight:800;font-size:16px;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+.v small{font-size:11px;font-weight:700;opacity:.85}
+.lab{color:#ffffffa0;font-size:11px;font-weight:600;margin-right:4px}
+.cap{display:flex;align-items:center;gap:8px}.cap span{font-size:9px;color:#6b625a;font-weight:600;width:52px}
+/* Duo: upright island 37 x 65 pt */
+.duo{display:flex;gap:9px}
+.dp{background:#000;width:37px;height:65px;border-radius:19px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 0 7px;box-sizing:border-box}
+.dv{font-weight:800;font-size:12.5px;line-height:1.02;text-align:center;font-variant-numeric:tabular-nums}
+.dv small{font-size:9px;font-weight:700;opacity:.85}
+.mini{display:flex;gap:10px;align-items:center}
+.mn{width:30px;height:30px;border-radius:50%;background:#000;display:flex;align-items:center;justify-content:center}
+.ex{background:#000;border-radius:38px;width:371px;padding:12px 16px 14px;box-sizing:border-box;color:#fff;margin-bottom:8px}
+.hd{display:flex;align-items:center;gap:7px}
+.pl{background:#fff;border-radius:5px;padding:3px 5px;display:flex}.pl img{height:var(--h,13px)}
+.ht{font-size:12.5px;font-weight:700;color:#ffffffc0;flex:1;white-space:nowrap;overflow:hidden}
+.pill{font-size:11px;font-weight:800;padding:3px 8px;border-radius:99px;background:#64B5FF26;color:var(--sky)}
+.big{display:flex;justify-content:space-between;align-items:flex-end;margin-top:8px}
+.bl{font-size:9.5px;letter-spacing:.8px;font-weight:800;color:#ffffff90}.bv{font-size:30px;font-weight:900;color:var(--sky);line-height:1.05;font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:6px;margin-top:9px}.chip{background:#ffffff1a;border-radius:99px;padding:4px 9px;font-size:11px;font-weight:600;color:#ffffffa0}.chip b{color:#fff;margin-left:3px}
+.verdict{font-size:9.5px;font-weight:700;margin:-2px 0 10px}
+</style></head><body>
+<h2>Every island here is drawn at its real size</h2>
+<p>1 point on the phone = 1 point here. Pinch to zoom to see it the way you'd hold the phone. Same parts on both phones: the destination flag in a ring of the status colour, then one value in that colour. The iPhone puts them side by side, the Duo stacks them.</p>
+
+<h2>iPhone 17 (portrait): small island</h2>
+<div class="ip">
+<div class="cap"><span>Before</span><div class="cp"><div class="fl" style="--c:var(--go)">🇹🇭</div><div class="cam"></div><div class="v" style="color:var(--go)">2<small>h</small> 10<small>m</small></div></div></div>
+<div class="cap"><span>Boarding</span><div class="cp"><div class="fl" style="--c:var(--go)">🇹🇭</div><div class="cam"></div><div class="v" style="color:var(--go)"><small>Gate</small> B32</div></div></div>
+<div class="cap"><span>Delayed</span><div class="cp"><div class="fl" style="--c:var(--bad)">🇹🇭</div><div class="cam"></div><div class="v" style="color:var(--bad)"><small>Late</small> 45<small>m</small></div></div></div>
+<div class="cap"><span>In the air</span><div class="cp"><div class="fl" style="--c:var(--sky)">🇹🇭</div><div class="cam"></div><div class="v" style="color:var(--sky)">1<small>h</small> 28<small>m</small></div></div></div>
+<div class="cap"><span>Landed</span><div class="cp"><div class="fl" style="--c:var(--sky)">🇹🇭</div><div class="cam"></div><div class="v" style="color:var(--sky)"><small>Belt</small> 7</div></div></div>
+<div class="cap"><span>Hotel</span><div class="cp"><div class="fl" style="--c:var(--apr)">🇹🇭</div><div class="cam"></div><div class="v" style="color:var(--apr)">2<small>h</small> 29<small>m</small></div></div></div>
+</div>
+
+<h2>iPhone Duo: the same island, stood upright</h2>
+<div class="duo">
+<div><div class="dp"><div class="fl" style="--c:var(--go)">🇹🇭</div><div class="dv" style="color:var(--go)">2<small>h</small><br>10<small>m</small></div></div><div class="st">Before</div></div>
+<div><div class="dp"><div class="fl" style="--c:var(--go)">🇹🇭</div><div class="dv" style="color:var(--go)"><small>Gate</small><br>B32</div></div><div class="st">Board</div></div>
+<div><div class="dp"><div class="fl" style="--c:var(--bad)">🇹🇭</div><div class="dv" style="color:var(--bad)"><small>Late</small><br>45<small>m</small></div></div><div class="st">Delayed</div></div>
+<div><div class="dp"><div class="fl" style="--c:var(--sky)">🇹🇭</div><div class="dv" style="color:var(--sky)">1<small>h</small><br>28<small>m</small></div></div><div class="st">Air</div></div>
+<div><div class="dp"><div class="fl" style="--c:var(--sky)">🇹🇭</div><div class="dv" style="color:var(--sky)"><small>Belt</small><br>7</div></div><div class="st">Landed</div></div>
+<div><div class="dp"><div class="fl" style="--c:var(--apr)">🇹🇭</div><div class="dv" style="color:var(--apr)">2<small>h</small><br>29<small>m</small></div></div><div class="st">Hotel</div></div>
+</div>
+
+<h2>Smallest (two apps sharing the island), both phones</h2>
+<div class="mini"><div class="mn"><div class="fl" style="--c:var(--go)">🇹🇭</div></div><div class="mn"><div class="fl" style="--c:var(--bad)">🇹🇭</div></div><div class="mn"><div class="fl" style="--c:var(--sky)">🇹🇭</div></div><div class="mn"><div class="fl" style="--c:var(--apr)">🇹🇭</div></div></div>
+
+<h2>Held open (same size on both phones): do airline logos fit?</h2>
+<div class="ex"><div class="hd"><span class="pl"><img src="img/tg.png"></span><span class="ht">TG917 · LHR → BKK</span><span class="pill">In the air</span></div>
+<div class="big"><div><div class="bl">LANDS IN</div><div class="bv">1:28:30</div></div><div style="text-align:right;font-size:11px;color:#ffffffa0">Bangkok 15:00<br>Home 09:00</div></div>
+<div class="chips"><span class="chip">Seat<b>11A</b></span><span class="chip">Hotel<b style="color:var(--apr)">94%</b></span></div></div>
+<div class="verdict" style="color:#1f8a3b">Thai: readable at 13 pt. Logo stays.</div>
+<div class="ex"><div class="hd"><span class="pl"><img src="img/ba.png" style="height:10px"></span><span class="ht">BA9 · LHR → BKK</span><span class="pill">In the air</span></div><div class="big"><div><div class="bl">LANDS IN</div><div class="bv">1:28:30</div></div></div></div>
+<div class="verdict" style="color:#1f8a3b">British Airways: long but still readable here (100 pt wide).</div>
+<div class="ex"><div class="hd"><span class="pl"><img src="img/af.png" style="height:9px"></span><span class="ht">AF166 · CDG → BKK</span><span class="pill">In the air</span></div><div class="big"><div><div class="bl">LANDS IN</div><div class="bv">1:28:30</div></div></div></div>
+<div class="verdict" style="color:#1f8a3b">Air France: readable, capped at 100 pt wide so the route still fits.</div>
+<p>So: airline logos only where they're big enough, which is the held-open island and the Lock Screen. In the small island and the smallest circle they'd be unreadable, so those use the flag on every phone.</p>
+</body></html>

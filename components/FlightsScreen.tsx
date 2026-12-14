@@ -1,0 +1,1401 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Animated, Easing, Image, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Clipboard from 'expo-clipboard';
+import ViewShot from 'react-native-view-shot';
+import { useFoldablePosture, useRailInsets } from '../lib/layout';
+import { shareImageFile } from '../lib/shareImage';
+import { useThemeColors } from '../lib/theme';
+import { aircraftShort } from '../lib/aircraft';
+import { airportByCode, airportTimeZone, formatInZone } from '../lib/airports';
+import { isDemoLeg, readTripMeta } from '../lib/demoTrip';
+import { setFlightBoardOpen } from '../lib/flightBoard';
+import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
+import { applyLiveTimes, cachedLiveFlight, useLiveFlight, type LiveFlight } from '../lib/flightStatus';
+import { legTimes, useHomeTimeZone, type LegTimes } from '../lib/homeTime';
+import { lightImpact } from '../lib/haptics';
+import { buildPointsMapLayout } from '../lib/staticRouteMap';
+import { Text } from '../lib/TText';
+import type { TransportLeg, TripPlanMeta } from '../lib/tripExport';
+import { AirlineBadge } from './AirlineBadge';
+import PassportGlobe from './PassportGlobe';
+import FlightCardMap from './FlightCardMap';
+import { useStayWeather, weatherLine } from './StayWeather';
+import { FlightWalletButton } from './WalletPassButton';
+
+/**
+ * Flights (Oliver 13 Dec: "I want a flights tab ... look as much like Flighty as possible without looking like I'm
+ * stealing from Flighty", free on Android and iPhone). Every flight in your trips in one place: the next one as a big
+ * dark card (real map with the route, airline, status in the one flight colour, flip-style countdown, terminal, gate,
+ * seat, belt), then the rest coming up and the ones you've flown, with your year in the air. Each flight leads to the
+ * flight board, the Lock Screen card and Wallet. Pure JS: ships over the air.
+ */
+
+const META_KEY = 'stayodds_trip_plan_meta_v2';
+const COLLECTIONS_KEYS = ['stayodds_trip_collections_v1', 'stayodds_trip_collections'];
+/** follows the app: cream and white in light mode like every other screen, warm dark at night (Oliver 13 Dec:
+ * "Why is the flight card in dark mode when the rest of the app is in light mode?") */
+const IOS = process.env.EXPO_OS === 'ios';
+const WEB = process.env.EXPO_OS === 'web';
+
+type Pal = { BG: string; CARD: string; LINE: string; INK: string; SUB: string; SAND: string; TILE: string; CORAL: string; DOT: string; dark: boolean };
+const LIGHT: Pal = { BG: '#FAF6F0', CARD: '#FFFFFF', LINE: '#ECE0D3', INK: '#1B1A17', SUB: '#6B6157', SAND: '#C2410C', TILE: '#F6EFE6', CORAL: '#E8501A', DOT: 'rgba(27,26,23,0.22)', dark: false };
+const DARK: Pal = { BG: '#14110F', CARD: '#1F1A17', LINE: 'rgba(255,255,255,0.08)', INK: '#FFFFFF', SUB: '#A9A097', SAND: '#E9D9C4', TILE: 'rgba(255,255,255,0.06)', CORAL: '#FF8B5E', DOT: 'rgba(255,255,255,0.28)', dark: true };
+const MONO = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' });
+const MIN = 60000;
+
+export interface FlightItem {
+  key: string;
+  leg: TransportLeg;
+  tripId: string;
+  tripName: string;
+  demo: boolean;
+  lt: LegTimes;
+  dep: number;
+  arr: number;
+}
+
+function haversineMi(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const R = 3958.8;
+  const r = (d: number) => (d * Math.PI) / 180;
+  const dLat = r(b.lat - a.lat);
+  const dLng = r(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+export function flightMiles(leg: TransportLeg): number | null {
+  const a = airportByCode(leg.fromCode);
+  const b = airportByCode(leg.toCode);
+  return a && b ? Math.round(haversineMi(a, b)) : null;
+}
+
+/** every flight in every trip (the example trip's only when you have none of your own) */
+export async function loadAllFlights(homeZone: string): Promise<FlightItem[]> {
+  const raw = await AsyncStorage.getItem(META_KEY).catch(() => null);
+  const meta: Record<string, TripPlanMeta> = readTripMeta(raw);
+  let names: Record<string, string> = {};
+  for (const k of COLLECTIONS_KEYS) {
+    const c = await AsyncStorage.getItem(k).catch(() => null);
+    if (!c) continue;
+    try {
+      const arr = JSON.parse(c) as { id: string; name: string }[];
+      if (Array.isArray(arr)) names = Object.fromEntries(arr.map((x) => [x.id, x.name]));
+      break;
+    } catch {
+      // ignore
+    }
+  }
+  const out: FlightItem[] = [];
+  const seen = new Set<string>();
+  for (const [tripId, m] of Object.entries(meta)) {
+    const legs: TransportLeg[] = [
+      ...(m?.arrivalLeg ? [m.arrivalLeg] : []),
+      ...Object.values(m?.legsByPair || {}),
+      ...(m?.departureLeg ? [m.departureLeg] : []),
+    ];
+    for (const leg of legs) {
+      if (!leg || leg.mode !== 'flight' || !leg.fromCode || !leg.toCode) continue;
+      const lt = applyLiveTimes(legTimes(leg, homeZone), cachedLiveFlight(leg.carrier, leg.date));
+      const dep = lt.depart?.getTime();
+      if (!dep) continue;
+      const arrRaw = lt.arrive?.getTime();
+      const arr = arrRaw && arrRaw > dep ? arrRaw : dep + 3 * 60 * MIN;
+      const key = `${(leg.carrier || '').replace(/\s/g, '')}|${leg.date}|${leg.fromCode}|${leg.toCode}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ key, leg, tripId, tripName: names[tripId] || (isDemoLeg(leg) ? 'Example trip' : 'Your trip'), demo: isDemoLeg(leg), lt, dep, arr });
+    }
+  }
+  const own = out.filter((f) => !f.demo);
+  return (own.length ? own : out).sort((a, b) => a.dep - b.dep);
+}
+
+type Stage = 'upcoming' | 'boarding' | 'air' | 'landed' | 'past';
+function stageOf(f: FlightItem, now: number, live: LiveFlight | null): Stage {
+  if (live?.flightStatus === 'landed' || now >= f.arr) return now - f.arr > 6 * 60 * MIN ? 'past' : 'landed';
+  if (now >= f.dep) return 'air';
+  if (f.dep - now < 45 * MIN) return 'boarding';
+  return 'upcoming';
+}
+
+function delayOf(live: LiveFlight | null): number {
+  return Math.round(live?.depart.delay ?? 0);
+}
+
+function statusLabel(stage: Stage, delay: number, cancelled: boolean): string {
+  if (cancelled) return 'Cancelled';
+  if (stage === 'air') return 'In the air';
+  if (stage === 'landed' || stage === 'past') return 'Landed';
+  if (stage === 'boarding') return delay >= 5 ? `Boarding · ${delay}m late` : 'Boarding';
+  return delay >= 5 ? `Delayed ${delay}m` : 'On time';
+}
+
+/** after landing: how late it was, so "Landed" isn't said twice (Oliver's phone, 14 Dec) */
+function landedNote(live: { arrive: { delay: number | null } } | null, delay: number): string {
+  const late = live?.arrive.delay != null ? Math.round(live.arrive.delay) : delay;
+  return late >= 5 ? `${late >= 60 ? `${Math.floor(late / 60)}h ${String(late % 60).padStart(2, '0')}m` : `${late}m`} late` : 'On time';
+}
+
+function countdown(ms: number): string {
+  const m = Math.max(0, Math.round(ms / MIN));
+  const d = Math.floor(m / 1440);
+  const h = Math.floor((m % 1440) / 60);
+  const mm = m % 60;
+  if (d > 0) return `${d}d ${String(h).padStart(2, '0')}h`;
+  return `${String(h).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+}
+
+function dayParts(f: FlightItem): { mon: string; day: string; wk: string } {
+  const zone = airportTimeZone(f.leg.fromCode) || undefined;
+  const d = new Date(f.dep);
+  const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { ...o, timeZone: zone }).format(d);
+  return { mon: fmt({ month: 'short' }).toUpperCase(), day: fmt({ day: 'numeric' }), wk: fmt({ weekday: 'short' }).toUpperCase() };
+}
+
+function clock(at: number, code?: string): string {
+  const z = airportTimeZone(code);
+  return z ? formatInZone(new Date(at), z).split(' ')[0] : new Date(at).toTimeString().slice(0, 5);
+}
+
+/** split-flap style digits: each character on its own dark tile */
+function Flaps({ text, size = 30 }: { text: string; size?: number }) {
+  const { s, p } = useFS();
+  return (
+    <View style={{ flexDirection: 'row', gap: 3 }}>
+      {text.split('').map((ch, i) =>
+        ch === ' ' ? (
+          <View key={i} style={{ width: size * 0.28 }} />
+        ) : /[0-9]/.test(ch) ? (
+          <View key={i} style={[s.flap, { width: size * 0.78, height: size * 1.2, borderRadius: size * 0.16 }]}>
+            <View style={[s.flapSeam, { top: size * 0.6 }]} />
+            <Text style={{ color: p.SAND, fontFamily: MONO, fontWeight: '800', fontSize: size }}>{ch}</Text>
+          </View>
+        ) : (
+          <Text key={i} style={{ color: p.SUB, fontFamily: MONO, fontWeight: '800', fontSize: size * 0.7, alignSelf: 'center' }}>
+            {ch}
+          </Text>
+        )
+      )}
+    </View>
+  );
+}
+
+/** the route as a drawn arc between the two airports, the plane on it where the flight is now (no map tiles) */
+function RouteArc({ width, progress, color, from, to, duration }: { width: number; progress: number | null; color: string; from: string; to: string; duration: string }) {
+  const { s, p } = useFS();
+  const h = 92;
+  const pa = { x: 14, y: h - 18 };
+  const pb = { x: width - 14, y: h - 18 };
+  const c = { x: width / 2, y: -h * 0.55 };
+  const at = (t: number) => ({ x: (1 - t) ** 2 * pa.x + 2 * (1 - t) * t * c.x + t * t * pb.x, y: (1 - t) ** 2 * pa.y + 2 * (1 - t) * t * c.y + t * t * pb.y });
+  const n = Math.max(16, Math.floor(width / 12));
+  const dots = Array.from({ length: n - 1 }, (_, i) => ({ t: (i + 1) / n, ...at((i + 1) / n) }));
+  const t = progress ?? 0;
+  const plane = at(Math.max(0.03, Math.min(0.97, t)));
+  const ahead = at(Math.min(1, Math.max(0.03, t) + 0.01));
+  const angle = (Math.atan2(ahead.y - plane.y, ahead.x - plane.x) * 180) / Math.PI;
+  return (
+    <View style={{ width, height: h + 8, marginTop: 14 }}>
+      {dots.map((d, i) => (
+        <View key={i} style={{ position: 'absolute', left: d.x - 2.5, top: d.y - 2.5, width: 5, height: 5, borderRadius: 2.5, backgroundColor: progress != null && d.t <= t ? color : p.DOT }} />
+      ))}
+      {[pa, pb].map((pt, i) => (
+        <View key={i} style={{ position: 'absolute', left: pt.x - 7, top: pt.y - 7, width: 14, height: 14, borderRadius: 7, backgroundColor: i === 0 || (progress ?? 0) >= 1 ? color : p.BG, borderWidth: 3, borderColor: color }} />
+      ))}
+      <View style={{ position: 'absolute', left: plane.x - 17, top: plane.y - 17, width: 34, height: 34, borderRadius: 17, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name="airplane" size={18} color="#FFFFFF" style={{ transform: [{ rotate: `${angle}deg` }] }} />
+      </View>
+      <Text style={[s.arcCode, { left: 0 }]}>{from}</Text>
+      <Text style={[s.arcCode, { right: 0, textAlign: 'right' }]}>{to}</Text>
+      <Text style={[s.small, { position: 'absolute', left: 0, right: 0, top: h * 0.42, textAlign: 'center' }]}>{duration}</Text>
+    </View>
+  );
+}
+
+/** a city for the title: the leg's place unless it is only a country code like "UK", else the airport's name */
+function placeName(place?: string | null, airport?: string | null, code?: string | null): string {
+  if (place && place.length > 3) return place;
+  // airport names start with the city ("London Heathrow", "Bangkok Suvarnabhumi")
+  const first = (airport || '').split(/\s+/)[0];
+  return (first && first.length > 2 ? first : airport) || place || code || '';
+}
+
+/** one end of the flight, Flighty-like: airport, the time big in the flight's colour, the gate on a badge */
+function LegRow({ code, place, time, was, note, color, badge, sub, last, onPlace }: { code: string; place: string; time: string; was?: string | null; note: string; color: string; badge: { k: string; v: string } | null; sub?: string | null; last?: boolean; onPlace?: () => void }) {
+  const { s, p } = useFS();
+  return (
+    <View style={[s.leg, last && { borderBottomWidth: 0 }]}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        {/* the city opens the trip planner at this trip (Oliver 14 Dec: flights open Flights from the planner, and the
+            cities here open the planner) */}
+        <Pressable
+          onPress={onPlace ? () => { lightImpact(); onPlace(); } : undefined}
+          disabled={!onPlace}
+          accessibilityRole={onPlace ? 'button' : undefined}
+          accessibilityHint={onPlace ? 'Opens this trip in the trip planner' : undefined}
+          hitSlop={6}
+          style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', maxWidth: '100%' }, pressed && { opacity: 0.6 }]}
+        >
+          <Text style={[s.legPlace, { flexShrink: 1 }]} numberOfLines={1}>
+            <Text style={{ color: p.INK, fontWeight: '900' }}>{code}</Text>
+            {place ? `  ${place}` : ''}
+          </Text>
+          {onPlace ? <Ionicons name="chevron-forward" size={13} color={p.SUB} /> : null}
+        </Pressable>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+          <Text style={[s.legTime, { color }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+            {time}
+          </Text>
+          {was ? <Text style={s.was}>{was}</Text> : null}
+        </View>
+        <Text style={s.small} numberOfLines={1}>
+          {[note, sub].filter(Boolean).join(' · ')}
+        </Text>
+      </View>
+      {badge ? (
+        <View style={s.badge}>
+          <Text style={s.badgeK}>{badge.k}</Text>
+          <Text style={s.badgeV} numberOfLines={1} adjustsFontSizeToFit>
+            {badge.v}
+          </Text>
+        </View>
+      ) : (
+        <View style={[s.badge, { backgroundColor: p.TILE }]}>
+          <Text style={[s.badgeK, { color: p.SUB }]}>GATE</Text>
+          <Text style={[s.badgeV, { color: p.SUB, fontSize: 18 }]}>TBC</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+function Tile({ label, value, accent, copy }: { label: string; value?: string | null; accent?: string; copy?: boolean }) {
+  const { s, p } = useFS();
+  const [done, setDone] = useState(false);
+  if (!value) return null;
+  const body = (
+    <>
+      <View style={s.rowBetween}>
+        <Text style={s.tileLabel}>{label}</Text>
+        {copy ? <Text style={[s.tileLabel, { color: p.CORAL }]}>{done ? 'COPIED' : 'COPY'}</Text> : null}
+      </View>
+      <Text style={[s.tileValue, accent ? { color: accent } : null]} numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Text>
+    </>
+  );
+  return copy ? (
+    <Pressable
+      style={s.tile}
+      accessibilityRole="button"
+      accessibilityLabel={`Copy ${label.toLowerCase()} ${value}`}
+      onPress={() => {
+        lightImpact();
+        void Clipboard.setStringAsync(value).catch(() => undefined);
+        setDone(true);
+        setTimeout(() => setDone(false), 1800);
+      }}
+    >
+      {body}
+    </Pressable>
+  ) : (
+    <View style={s.tile}>{body}</View>
+  );
+}
+
+/** the flight's three actions, shared by the card and the Duo's side rail */
+function useFlightActions(f: FlightItem, now: number) {
+  const live = useLiveFlight(f.leg.carrier, f.leg.date, f.lt.depart, f.lt.arrive);
+  const lt = applyLiveTimes(f.lt, live);
+  const dep = lt.depart?.getTime() ?? f.dep;
+  const arrRaw = lt.arrive?.getTime();
+  const arr = arrRaw && arrRaw > dep ? arrRaw : f.arr;
+  const stage = stageOf({ ...f, dep, arr }, now, live);
+  const gate = live?.depart.gate || (f.leg as TransportLeg & { gate?: string }).gate;
+  const terminal = live?.depart.terminal || f.leg.terminal;
+  const flightNo = (f.leg.carrier || '').toUpperCase();
+  const openBoard = () => {
+    lightImpact();
+    setFlightBoardOpen(true);
+  };
+  const lockScreen = async () => {
+    lightImpact();
+    if (Platform.OS === 'ios') {
+      const { flightLivePayload } = require('../lib/liveFlight') as typeof import('../lib/liveFlight');
+      const { startTripLiveActivity, endTripLiveActivity, liveActivityRunningNow } = require('../lib/widgetSync') as typeof import('../lib/widgetSync');
+      const { getHomeTimeZone } = require('../lib/homeTime') as typeof import('../lib/homeTime');
+      if (liveActivityRunningNow() === true) await endTripLiveActivity().catch(() => false);
+      const ok = await startTripLiveActivity(await flightLivePayload(f.leg, f.tripName, undefined, dep, arrRaw && arrRaw > dep ? arrRaw : undefined, await getHomeTimeZone()));
+      Alert.alert(ok ? 'On your Lock Screen' : 'Live Activities are off', ok ? `${flightNo || 'Your flight'} ${f.leg.fromCode} → ${f.leg.toCode} is on your Lock Screen and in the Dynamic Island.` : 'Turn on Live Activities for StayOdds in Settings.');
+    } else {
+      const { startAndroidLiveFlightNotification } = require('../lib/widgetSync') as typeof import('../lib/widgetSync');
+      const ok = await startAndroidLiveFlightNotification({
+        title: `${f.leg.fromCode} → ${f.leg.toCode}`,
+        subtitle: lt.arriveLocal ? `Lands ${lt.arriveLocal}` : flightNo,
+        targetTimestampMs: stage === 'air' ? arr : dep,
+        flightCode: flightNo || undefined,
+        fromCode: f.leg.fromCode,
+        toCode: f.leg.toCode,
+        departTime: lt.departLocal,
+        arriveTime: lt.arriveLocal?.split(' ')[0],
+        departAtMs: dep,
+        arriveAtMs: arr,
+        toCity: lt.arrivePlace,
+        terminal: terminal || undefined,
+        gate: gate || undefined,
+        seat: f.leg.seat,
+        tripName: f.tripName,
+        statusLabel: 'FLIGHT',
+      }).catch(() => false);
+      Alert.alert(ok ? 'Live flight notification on' : 'Not available', ok ? 'Your flight is in your notifications with a live countdown.' : 'Allow notifications for StayOdds to see your flight there.');
+    }
+  };
+  const wallet = async () => {
+    lightImpact();
+    const w = require('../lib/walletPass') as typeof import('../lib/walletPass');
+    const r = await w.addFlightToWallet(f.leg).catch(() => 'failed' as const);
+    if (r === 'error' || r === 'failed' || r === 'offline' || r === 'busy') Alert.alert('Wallet', 'The pass could not be made just now. Try again in a minute.');
+  };
+  const canWallet = Platform.OS === 'ios' && (require('../lib/walletPass') as typeof import('../lib/walletPass')).flightCanBePass(f.leg);
+
+  return { openBoard, lockScreen, wallet, canWallet };
+}
+
+/** a small map over the top of the card with just the flight's line (Oliver 13 Dec: "a map above the card, even if
+ * it's just to show the flight lines"). Light map in light mode. Tap opens the trip in the planner. */
+function RouteMap({ f, width, height, progress, color, duration }: { f: FlightItem; width: number; height: number; progress: number | null; color: string; duration: string }) {
+  const { s, p: pal } = useFS();
+  const a = airportByCode(f.leg.fromCode);
+  const b = airportByCode(f.leg.toCode);
+  const layout = useMemo(
+    () => (a && b ? buildPointsMapLayout([{ id: 'a', lat: a.lat, lng: a.lng }, { id: 'b', lat: b.lat, lng: b.lng }], width, height, pal.dark ? 'dark' : 'voyager', 0.64) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [f.key, width, height, pal.dark]
+  );
+  const open = () => {
+    lightImpact();
+    router.push({ pathname: '/my-trips', params: { trip: f.tripId } } as never);
+  };
+  const bg = pal.dark ? '#15181C' : '#EEE7DD';
+  if (!layout || layout.points.length < 2) return null;
+  const [p, q] = layout.points;
+  const mx = (p.x + q.x) / 2;
+  const my = (p.y + q.y) / 2;
+  const len = Math.hypot(q.x - p.x, q.y - p.y);
+  const nx = -(q.y - p.y) / (len || 1);
+  const ny = (q.x - p.x) / (len || 1);
+  const bow = Math.min(50, len * 0.22) * (ny > 0 ? -1 : 1);
+  const cx = mx + nx * bow;
+  const cy = my + ny * bow;
+  const at = (t: number) => ({ x: (1 - t) ** 2 * p.x + 2 * (1 - t) * t * cx + t * t * q.x, y: (1 - t) ** 2 * p.y + 2 * (1 - t) * t * cy + t * t * q.y });
+  const n = Math.max(12, Math.floor(len / 7));
+  const dots = Array.from({ length: n - 1 }, (_, i) => ({ t: (i + 1) / n, ...at((i + 1) / n) }));
+  const plane = at(progress != null ? Math.max(0.03, Math.min(0.97, progress)) : 0.03);
+  const ahead = at(Math.min(1, (progress ?? 0.03) + 0.01));
+  const angle = (Math.atan2(ahead.y - plane.y, ahead.x - plane.x) * 180) / Math.PI;
+  const foot = (
+      <View style={s.mapFoot}>
+        {duration ? (
+          <View style={s.mapChip}>
+            <Ionicons name="time-outline" size={13} color={pal.INK} />
+            <Text style={s.mapChipText}>{duration}</Text>
+          </View>
+        ) : <View />}
+        <View style={s.mapChip}>
+          <Ionicons name="map-outline" size={13} color={pal.INK} />
+          <Text style={s.mapChipText}>Open in trip planner</Text>
+        </View>
+      </View>
+  );
+  // on the live map only the chips are buttons: the map itself can be dragged and zoomed (Oliver 14 Dec)
+  const liveFoot = (
+      <View style={s.mapFoot} pointerEvents="box-none">
+        {duration ? (
+          <View style={s.mapChip}>
+            <Ionicons name="time-outline" size={13} color={pal.INK} />
+            <Text style={s.mapChipText}>{duration}</Text>
+          </View>
+        ) : <View />}
+        <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`Open ${f.tripName} in the trip planner`} hitSlop={8} style={({ pressed }) => [s.mapChip, pressed && { opacity: 0.7 }]}>
+          <Ionicons name="map-outline" size={13} color={pal.INK} />
+          <Text style={s.mapChipText}>Open in trip planner</Text>
+          <Ionicons name="chevron-forward" size={12} color={pal.INK} />
+        </Pressable>
+      </View>
+  );
+  // phones: the live satellite map, like the Passport globe (Oliver 14 Dec); codes sit on the chips in a corner
+  if (!WEB && a && b) {
+    return (
+      <View style={{ width, height, overflow: 'hidden', backgroundColor: '#0B0F14' }}>
+        <FlightCardMap from={a} to={b} width={width} height={height} progress={progress} color={color} />
+        <View style={{ position: 'absolute', top: 14, left: 14 }} pointerEvents="none">
+          <View style={s.mapPill}>
+            <Text style={s.mapPillText}>{f.leg.fromCode} → {f.leg.toCode}</Text>
+          </View>
+        </View>
+        {liveFoot}
+      </View>
+    );
+  }
+  return (
+    <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`Open ${f.tripName} in the trip planner`} style={{ width, height, overflow: 'hidden', backgroundColor: bg }}>
+      {layout.tiles.map((tl) => (
+        <Image key={tl.key} source={{ uri: tl.url }} style={{ position: 'absolute', left: tl.left, top: tl.top, width: tl.size, height: tl.size }} />
+      ))}
+      {dots.map((d, i) => (
+        <View key={i} style={{ position: 'absolute', left: d.x - 2.5, top: d.y - 2.5, width: 5, height: 5, borderRadius: 2.5, backgroundColor: progress != null && d.t <= progress ? color : pal.dark ? 'rgba(255,255,255,0.85)' : '#1B1A17' }} />
+      ))}
+      {[
+        { pt: p, code: f.leg.fromCode },
+        { pt: q, code: f.leg.toCode },
+      ].map(({ pt, code }) => (
+        <View key={code} style={{ position: 'absolute', left: pt.x - 28, top: pt.y - 32, width: 56, alignItems: 'center' }}>
+          <View style={s.mapPill}>
+            <Text style={s.mapPillText}>{code}</Text>
+          </View>
+          <View style={[s.mapDot, { borderColor: color }]} />
+        </View>
+      ))}
+      <View style={{ position: 'absolute', left: plane.x - 15, top: plane.y - 15, width: 30, height: 30, borderRadius: 15, backgroundColor: color, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' }}>
+        <Ionicons name="airplane" size={15} color="#FFFFFF" style={{ transform: [{ rotate: `${angle}deg` }] }} />
+      </View>
+      <View style={s.mapFoot}>
+        {duration ? (
+          <View style={s.mapChip}>
+            <Ionicons name="time-outline" size={13} color={pal.INK} />
+            <Text style={s.mapChipText}>{duration}</Text>
+          </View>
+        ) : <View />}
+        <View style={s.mapChip}>
+          <Ionicons name="map-outline" size={13} color={pal.INK} />
+          <Text style={s.mapChipText}>Open in trip planner</Text>
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+function HeroCard({ f, width, mapH, now, noActions, noMap, flat }: { f: FlightItem; width: number; mapH?: number; now: number; noActions?: boolean; /** the map is drawn behind the card, across the screen */ noMap?: boolean; /** inside a panel that already has the corners and edge */ flat?: boolean }) {
+  const { s, p } = useFS();
+  const live = useLiveFlight(f.leg.carrier, f.leg.date, f.lt.depart, f.lt.arrive);
+  const lt = applyLiveTimes(f.lt, live);
+  const dep = lt.depart?.getTime() ?? f.dep;
+  const arrRaw = lt.arrive?.getTime();
+  const arr = arrRaw && arrRaw > dep ? arrRaw : f.arr;
+  const item = { ...f, dep, arr };
+  const stage = stageOf(item, now, live);
+  const delay = delayOf(live);
+  const cancelled = live?.flightStatus === 'cancelled';
+  const color = flightStatusColor(delay, cancelled);
+  const progress = stage === 'air' ? Math.min(1, (now - dep) / (arr - dep)) : stage === 'landed' || stage === 'past' ? 1 : null;
+  const from = airportByCode(f.leg.fromCode);
+  const to = airportByCode(f.leg.toCode);
+  const miles = flightMiles(f.leg);
+  const d = dayParts(item);
+  const gate = live?.depart.gate || (f.leg as TransportLeg & { gate?: string }).gate;
+  const terminal = live?.depart.terminal || f.leg.terminal;
+  const belt = live?.arrive.baggage;
+  const goal = stage === 'air' ? arr : dep;
+  const flightNo = (f.leg.carrier || '').toUpperCase();
+
+  const { openBoard, lockScreen, canWallet } = useFlightActions(f, now);
+  // the weather where you land, that day: forecast when it's close, else what that date is usually like (Oliver 14 Dec)
+  const arrDay = new Date(arr);
+  const arrIso = `${arrDay.getFullYear()}-${String(arrDay.getMonth() + 1).padStart(2, '0')}-${String(arrDay.getDate()).padStart(2, '0')}`;
+  const nextIso = (() => {
+    const n = new Date(arrDay.getFullYear(), arrDay.getMonth(), arrDay.getDate() + 1);
+    return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+  })();
+  const arrWx = useStayWeather(to?.lat, to?.lng, stage === 'past' ? undefined : arrIso, nextIso);
+  const arrLine = arrWx ? weatherLine(arrWx) : null;
+
+  return (
+    <View style={[s.hero, { width }, flat && { borderWidth: 0, borderRadius: 0 }]}>
+      {noMap ? null : <RouteMap f={f} width={width} height={Math.round(Math.min(WEB ? 240 : 340, Math.max(190, width * (WEB ? 0.36 : 0.46))))} progress={progress} color={color} duration={lt.durationLabel || ''} />}
+      <View style={s.heroBody}>
+        {noMap ? (
+          <View style={[s.rowBetween, { marginBottom: 14 }]}>
+            {lt.durationLabel ? (
+              <View style={s.mapChip}>
+                <Ionicons name="time-outline" size={13} color={p.INK} />
+                <Text style={s.mapChipText}>{lt.durationLabel}</Text>
+              </View>
+            ) : <View />}
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                router.push({ pathname: '/my-trips', params: { trip: f.tripId } } as never);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Open ${f.tripName} in the trip planner`}
+              hitSlop={8}
+              style={({ pressed }) => [s.mapChip, pressed && { opacity: 0.7 }]}
+            >
+              <Ionicons name="map-outline" size={13} color={p.INK} />
+              <Text style={s.mapChipText}>Open in trip planner</Text>
+              <Ionicons name="chevron-forward" size={12} color={p.INK} />
+            </Pressable>
+          </View>
+        ) : null}
+        {/* who and when */}
+        <View style={s.rowBetween}>
+          <View style={{ flexShrink: 1 }}>
+            <Text style={s.small} numberOfLines={1}>
+              {[flightNo || 'Flight', `${d.wk} ${d.day} ${d.mon}`, f.leg.aircraft ? aircraftShort(f.leg.aircraft) : null].filter(Boolean).join(' · ')}
+            </Text>
+            <Text style={s.heroTitle} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>
+              {placeName(lt.departPlace, from?.name, f.leg.fromCode) + ' to ' + placeName(lt.arrivePlace, to?.name, f.leg.toCode)}
+            </Text>
+          </View>
+          <AirlineBadge carrier={f.leg.carrier} height={30} />
+        </View>
+
+        {/* the one line that matters now, in the flight's colour (inspired by Flighty's status strip, our flip clock) */}
+        <View style={[s.banner, { backgroundColor: `${color}1F`, borderColor: `${color}55` }]}>
+          <View style={{ flexShrink: 1 }}>
+            <Text style={[s.bannerTitle, { color }]}>
+              {stage === 'air' ? 'Lands in' : stage === 'landed' || stage === 'past' ? 'Landed' : cancelled ? 'Cancelled' : 'Departs in'}
+            </Text>
+            <Text style={s.bannerSub} numberOfLines={1}>
+              {stage === 'landed' || stage === 'past' ? landedNote(live, delay) : statusLabel(stage, delay, cancelled)}
+              {stage === 'landed' && belt ? ` · bags on belt ${belt}` : ''}
+            </Text>
+          </View>
+          {stage !== 'past' && stage !== 'landed' && !cancelled ? <Flaps text={countdown(goal - now)} size={24} /> : <Text style={[s.bannerBig, { color }]}>{clock(arr, f.leg.toCode)}</Text>}
+        </View>
+
+        {/* Apple's own Add to Apple Wallet button, with the planner's note: flight details for the Lock Screen, never a
+            boarding pass. Right under the status so it's seen without scrolling (Oliver 14 Dec: "higher up") */}
+        {noActions || !canWallet ? null : <FlightWalletButton leg={f.leg} style={{ marginTop: 12, marginBottom: 2 }} />}
+
+        {/* the route as a line, the plane along it in the air (no extra map: the trip planner has one) */}
+
+        <LegRow
+          code={f.leg.fromCode || ''}
+          onPlace={!f.tripId ? undefined : () => router.push({ pathname: '/my-trips', params: { trip: f.tripId } } as never)}
+          place={from?.name || lt.departPlace || ''}
+          time={lt.departLocal || clock(dep, f.leg.fromCode)}
+          was={delay >= 5 && f.leg.departTime ? f.leg.departTime : null}
+          note={stage === 'upcoming' || stage === 'boarding' ? (delay >= 5 ? `${delay}m late` : 'On time') : 'Departed'}
+          color={color}
+          badge={gate ? { k: 'GATE', v: gate } : terminal ? { k: 'TERMINAL', v: terminal } : null}
+          sub={gate && terminal ? `Terminal ${terminal}` : null}
+        />
+        <LegRow
+          code={f.leg.toCode || ''}
+          onPlace={!f.tripId ? undefined : () => router.push({ pathname: '/my-trips', params: { trip: f.tripId } } as never)}
+          place={to?.name || lt.arrivePlace || ''}
+          time={lt.arriveLocal || clock(arr, f.leg.toCode)}
+          note={stage === 'landed' || stage === 'past' ? 'Arrived' : lt.arriveHome && lt.diffLabel !== 'same time' ? `${lt.arriveHome} at home` : 'Arrives'}
+          color={color}
+          badge={belt ? { k: 'BELT', v: belt } : live?.arrive.gate ? { k: 'GATE', v: live.arrive.gate } : null}
+          last
+        />
+        <View style={s.tiles}>
+          <Tile label="BOOKING CODE" value={f.leg.bookingRef} copy />
+          <Tile label="SEAT" value={f.leg.seat} />
+          <Tile label="DISTANCE" value={miles ? `${miles.toLocaleString('en-GB')} mi` : null} />
+          <Tile label="AIRCRAFT" value={f.leg.aircraft ? aircraftShort(f.leg.aircraft) : null} />
+          <Tile label={arrLine ? `WEATHER ON LANDING · ${arrLine.tag.toUpperCase()}` : 'WEATHER'} value={arrLine?.text} />
+          <Tile label="TIME CHANGE" value={lt.diffLabel && lt.diffLabel !== 'same time' ? lt.diffLabel : null} />
+        </View>
+
+        {noActions ? null : <View style={s.actions}>
+          <Action icon="tv-outline" label="Flight board" sub="Full screen" onPress={openBoard} />
+          <Action icon={Platform.OS === 'ios' ? 'phone-portrait-outline' : 'notifications-outline'} label={Platform.OS === 'ios' ? 'Lock Screen' : 'Live alert'} sub="Live countdown" onPress={() => void lockScreen()} />
+        </View>}
+        {f.demo ? <Text style={[s.small, { marginTop: 10 }]}>Example flight from the example trip. Add your own flights in Trips.</Text> : null}
+      </View>
+    </View>
+  );
+}
+
+/** a plain tile like Flighty's Booking Code and Seat: small dark icon, the name, one line of what it does */
+function Action({ icon, label, sub, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; sub: string; onPress: () => void }) {
+  const { s, p } = useFS();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [s.action, pressed && { opacity: 0.6 }]}>
+      <View style={s.rowBetween}>
+        <Ionicons name={icon} size={22} color={p.INK} />
+        <Ionicons name="chevron-forward" size={16} color={p.SUB} />
+      </View>
+      <Text style={s.actionText} numberOfLines={1}>
+        {label}
+      </Text>
+      <Text style={s.small} numberOfLines={1}>
+        {sub}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** how far off a flight is, as Flighty's list shows it: a big number and its unit */
+function until(f: FlightItem, now: number, stage: Stage): { n: string; unit: string } {
+  if (stage === 'air') return { n: '✈', unit: 'IN AIR' };
+  if (stage === 'landed') return { n: '✓', unit: 'LANDED' };
+  if (stage === 'past') {
+    const d = Math.round((now - f.arr) / 86400000);
+    return d < 1 ? { n: '✓', unit: 'TODAY' } : { n: String(d), unit: d === 1 ? 'DAY AGO' : 'DAYS AGO' };
+  }
+  const m = Math.max(0, Math.round((f.dep - now) / MIN));
+  if (m < 60) return { n: String(m), unit: 'MIN' };
+  if (m < 48 * 60) return { n: String(Math.floor(m / 60)), unit: Math.floor(m / 60) === 1 ? 'HOUR' : 'HOURS' };
+  const d = Math.floor(m / 1440);
+  return { n: String(d), unit: 'DAYS' };
+}
+
+function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: number; selected: boolean; onPress: () => void }) {
+  const { s, p } = useFS();
+  const live = cachedLiveFlight(f.leg.carrier, f.leg.date);
+  // the same live times as the card, so the list and the card never disagree (Oliver's phone, 14 Dec)
+  const rlt = applyLiveTimes(f.lt, live);
+  const stage = stageOf(f, now, live);
+  const delay = delayOf(live);
+  const cancelled = live?.flightStatus === 'cancelled';
+  const color = stage === 'past' ? p.SUB : flightStatusColor(delay, cancelled);
+  const d = dayParts(f);
+  const u = until(f, now, stage);
+  const from = airportByCode(f.leg.fromCode);
+  const to = airportByCode(f.leg.toCode);
+  const title = `${placeName(f.lt.departPlace, from?.name, f.leg.fromCode)} to ${placeName(f.lt.arrivePlace, to?.name, f.leg.toCode)}`;
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [s.row, selected && { borderColor: p.CORAL, borderWidth: 2 }, pressed && { opacity: 0.75 }, stage === 'past' && { opacity: 0.75 }]}>
+      <View style={s.until}>
+        <Text style={[s.untilN, (stage === 'air' || stage === 'landed') && { color }]} numberOfLines={1} adjustsFontSizeToFit>
+          {u.n}
+        </Text>
+        <Text style={s.untilU}>{u.unit}</Text>
+      </View>
+      <View style={{ flex: 1, gap: 4, minWidth: 0 }}>
+        <View style={s.rowBetween}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+            <AirlineBadge carrier={f.leg.carrier} height={18} />
+            <Text style={[s.small, { flexShrink: 1 }]} numberOfLines={1}>
+              {[(f.leg.carrier || 'Flight').toUpperCase(), `${d.wk.slice(0, 3)} ${d.day} ${d.mon}`].join(' · ')}
+            </Text>
+          </View>
+          <Text style={[s.rowStatus, { color, flexShrink: 0, marginLeft: 8 }]} numberOfLines={1}>
+            {stage === 'landed' || stage === 'past' ? landedNote(live, delay) : statusLabel(stage, delay, cancelled)}
+          </Text>
+        </View>
+        <Text style={s.rowTitle} numberOfLines={1}>
+          {title}
+        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+          <View style={s.timeChip}>
+            <Ionicons name="arrow-up-circle" size={15} color={color} />
+            <Text style={s.chipCode}>{f.leg.fromCode}</Text>
+            <Text style={[s.chipTime, { color }]}>{rlt.departLocal || clock(f.dep, f.leg.fromCode)}</Text>
+          </View>
+          <View style={s.timeChip}>
+            <Ionicons name="arrow-down-circle" size={15} color={color} />
+            <Text style={s.chipCode}>{f.leg.toCode}</Text>
+            <Text style={[s.chipTime, { color }]}>{rlt.arriveLocal || clock(f.arr, f.leg.toCode)}</Text>
+          </View>
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+/** time on the ground between two flights that meet at one airport (Flighty's connection line, made simple) */
+function Connection({ a, b }: { a: FlightItem; b: FlightItem }) {
+  const { s, p } = useFS();
+  const gap = b.dep - a.arr;
+  if (a.leg.toCode !== b.leg.fromCode || gap <= 0 || gap > 24 * 60 * MIN) return null;
+  const mins = Math.round(gap / MIN);
+  const tight = mins < 60;
+  const long = mins > 6 * 60;
+  const label = tight ? 'Tight connection' : long ? 'Long connection' : 'Connection';
+  return (
+    <View style={s.conn}>
+      <View style={[s.connLine, { backgroundColor: p.LINE }]} />
+      <Ionicons name="time-outline" size={14} color={tight ? '#DC2626' : p.SUB} />
+      <Text style={[s.small, { color: tight ? '#DC2626' : p.SUB }]}>
+        {hm(gap)} at {a.leg.toCode} · {label}
+      </Text>
+    </View>
+  );
+}
+
+/** a card with a soft two-colour glow, standing in for a gradient (no gradient library in the app) */
+function GlowCard({ base, glowA, glowB, children, style }: { base: string; glowA: string; glowB: string; children: React.ReactNode; style?: object }) {
+  const { s, p } = useFS();
+  return (
+    <View style={[s.glowCard, { backgroundColor: base }, style]}>
+      {/* soft glows: rings of falling strength, so the colour fades instead of ending in a hard circle */}
+      {Array.from({ length: 9 }, (_, i) => {
+        const d = 620 - i * 60;
+        return <View key={`a${i}`} pointerEvents="none" style={{ position: 'absolute', width: d, height: d, borderRadius: d / 2, backgroundColor: glowA, opacity: 0.09, top: -d / 2 + 10, right: -d / 2 + 30 }} />;
+      })}
+      {Array.from({ length: 8 }, (_, i) => {
+        const d = 560 - i * 60;
+        return <View key={`b${i}`} pointerEvents="none" style={{ position: 'absolute', width: d, height: d, borderRadius: d / 2, backgroundColor: glowB, opacity: 0.1, bottom: -d / 2 + 10, left: -d / 2 + 20 }} />;
+      })}
+      {children}
+    </View>
+  );
+}
+
+const EARTH_MI = 24901;
+function airlineOf(leg: TransportLeg): string {
+  return ((leg.carrier || '').toUpperCase().match(/^[A-Z0-9]{2}(?=\s?\d)/)?.[0] ?? (leg.carrier || '').toUpperCase().slice(0, 2)) || '';
+}
+function hm(ms: number): string {
+  const m = Math.round(ms / MIN);
+  const d = Math.floor(m / 1440);
+  const h = Math.floor((m % 1440) / 60);
+  return d > 0 ? `${d}d ${h}h` : `${h}h ${String(m % 60).padStart(2, '0')}m`;
+}
+
+/** your year in the air: flown and booked flights, distance, time aloft, airports and airlines */
+function LogCard({ list, year, now }: { list: FlightItem[]; year: number | 'all'; now: number }) {
+  const { s, p } = useFS();
+  const sel = list.filter((f) => year === 'all' || new Date(f.dep).getFullYear() === year);
+  const flown = sel.filter((f) => f.dep <= now).length;
+  const miles = sel.reduce((s, f) => s + (flightMiles(f.leg) ?? 0), 0);
+  const time = sel.reduce((s, f) => s + (f.arr - f.dep), 0);
+  const long = sel.filter((f) => f.arr - f.dep >= 6 * 60 * MIN).length;
+  const airports = new Set(sel.flatMap((f) => [f.leg.fromCode, f.leg.toCode]).filter(Boolean)).size;
+  const airlines = new Set(sel.map((f) => airlineOf(f.leg)).filter(Boolean)).size;
+  const laps = miles / EARTH_MI;
+  const shot = useRef<React.ComponentRef<typeof ViewShot>>(null);
+  // the airports in the order you flew them, like a stamp strip: LHR ✈ BKK ✈ DPS
+  const route: string[] = [];
+  for (const f of sel) {
+    if (route[route.length - 1] !== f.leg.fromCode) route.push(f.leg.fromCode || '');
+    route.push(f.leg.toCode || '');
+  }
+  const share = async () => {
+    lightImpact();
+    try {
+      const uri = await shot.current?.capture?.();
+      if (uri) await shareImageFile(uri, { title: 'My flight log', mimeType: 'image/png', UTI: 'public.png' });
+    } catch {
+      // nothing to share
+    }
+  };
+  return (
+    <ViewShot ref={shot} options={{ format: 'png', quality: 1 }}>
+    <GlowCard base="#B9400F" glowA="#FF9A5C" glowB="#5C1405">
+      <Text style={s.logRoute} numberOfLines={1}>
+        {route.filter(Boolean).join('  ✈  ')}
+      </Text>
+      <View style={s.rowBetween}>
+        <Text style={s.logTitle}>{year === 'all' ? 'ALL-TIME' : year} FLIGHT LOG</Text>
+        <Pressable onPress={share} hitSlop={10} accessibilityRole="button" accessibilityLabel="Share your flight log">
+          <Ionicons name="share-outline" size={22} color="#FFFFFF" />
+        </Pressable>
+      </View>
+      <Text style={s.logSub}>
+        {flown ? `${flown} FLOWN` : 'NOTHING FLOWN YET'} · {sel.length - flown} BOOKED
+      </Text>
+      <View style={s.logGrid}>
+        <View style={{ width: '42%' }}>
+          <Text style={s.logLabel}>FLIGHTS</Text>
+          <Text style={s.logBig}>{sel.length}</Text>
+          <Text style={s.logNote}>{long ? `${long} long haul` : 'all short haul'}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={s.logLabel}>DISTANCE</Text>
+          <Text style={s.logBig} numberOfLines={1} adjustsFontSizeToFit>
+            {miles.toLocaleString('en-GB')} mi
+          </Text>
+          <Text style={s.logNote}>{laps >= 0.1 ? `${laps.toFixed(1)}x around the world` : 'a short hop'}</Text>
+        </View>
+      </View>
+      <View style={[s.logGrid, { marginTop: 14 }]}>
+        <View style={{ width: '42%' }}>
+          <Text style={s.logLabel}>FLIGHT TIME</Text>
+          <Text style={s.logMid}>{hm(time)}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={s.logLabel}>AIRPORTS</Text>
+          <Text style={s.logMid}>{airports}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={s.logLabel}>AIRLINES</Text>
+          <Text style={s.logMid}>{airlines}</Text>
+        </View>
+      </View>
+      <Text style={s.logFoot}>STAYODDS · {sel.length} FLIGHTS · {airports} AIRPORTS</Text>
+    </GlowCard>
+    </ViewShot>
+  );
+}
+
+/** the longest flight in the year, on a deep blue card */
+function LongestCard({ list, year, onOpen }: { list: FlightItem[]; year: number | 'all'; onOpen: (k: string) => void }) {
+  const { s, p } = useFS();
+  const sel = list.filter((f) => year === 'all' || new Date(f.dep).getFullYear() === year);
+  const top = [...sel].sort((a, b) => b.arr - b.dep - (a.arr - a.dep))[0];
+  if (!top) return null;
+  const mi = flightMiles(top.leg);
+  return (
+    <Pressable onPress={() => onOpen(top.key)} accessibilityRole="button">
+      <GlowCard base="#1A2F6B" glowA="#4C7DFF" glowB="#0A1233">
+        <Text style={s.logBigger}>{hm(top.arr - top.dep)}</Text>
+        <Text style={s.longTitle}>your longest flight</Text>
+        <Text style={s.longNote} numberOfLines={1}>
+          {[`${top.leg.fromCode} → ${top.leg.toCode}`, (top.leg.carrier || '').toUpperCase(), mi ? `${mi.toLocaleString('en-GB')} mi` : null].filter(Boolean).join(' · ')}
+        </Text>
+        <View style={s.longBtn}>
+          <Text style={s.longBtnText}>Show this flight</Text>
+          <Ionicons name="chevron-forward" size={18} color="#FFFFFF" />
+        </View>
+      </GlowCard>
+    </Pressable>
+  );
+}
+
+/** foldables only: the tent-mode flight board we already have, told the way Flighty tells it */
+/** every flight feature in one place, so people find them (Oliver 13 Dec: "We want people to know about all the
+ * features"). Opened from the button beside the title. The foldable one leads on a Duo or foldable. */
+const FEATURES: { icon: keyof typeof Ionicons.glyphMap; title: string; body: string; tint: string; fold?: boolean; ios?: boolean }[] = [
+  { icon: 'tablet-landscape-outline', title: 'In-flight mode', body: 'Stand your phone half-open on the tray table and it becomes a live flight board: the plane on the map, the countdown and your hotel.', tint: '#0F766E', fold: true },
+  { icon: 'phone-portrait-outline', title: 'Lock Screen and Dynamic Island', body: 'A live countdown to take-off and landing, with your gate and the plane along its route.', tint: '#3B6CF0', ios: true },
+  { icon: 'grid-outline', title: 'Widgets', body: 'Your next flight and trip on the Home Screen and the Lock Screen.', tint: '#7C3AED' },
+  { icon: 'wallet-outline', title: 'Wallet pass', body: 'Put the flight in Apple Wallet. It shows up at the airport by itself.', tint: '#16A34A', ios: true },
+  { icon: 'tv-outline', title: 'Flight board', body: 'A full-screen departures board for your flight, with the flip clock.', tint: '#E8501A' },
+  { icon: 'mail-outline', title: 'Add from email, screenshot or calendar', body: 'Import a booking and the flight lands in your trip and here, with times in local and home time.', tint: '#C2410C' },
+  { icon: 'swap-vertical-outline', title: 'Connections', body: 'Time on the ground between flights, marked when it is tight or long.', tint: '#DC2626' },
+  { icon: 'globe-outline', title: 'Passport', body: 'Your flights for the year: miles, hours, airports and airlines, ready to share as a picture.', tint: '#B9400F' },
+];
+
+function FeaturesButton() {
+  const { s, p } = useFS();
+  const [open, setOpen] = useState(false);
+  const { hinge } = useFoldablePosture();
+  const list = FEATURES.filter((x) => !(x.ios && Platform.OS !== 'ios')).sort((a, b) => (hinge ? Number(!!b.fold) - Number(!!a.fold) : Number(!!a.fold) - Number(!!b.fold)));
+  return (
+    <>
+      <Pressable onPress={() => { lightImpact(); setOpen(true); }} accessibilityRole="button" accessibilityLabel="What Flights can do" style={({ pressed }) => [s.featBtn, pressed && { opacity: 0.7 }]}>
+        <Ionicons name="sparkles" size={15} color={p.CORAL} />
+        <Text style={s.featBtnText}>What it can do</Text>
+      </Pressable>
+      <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
+        <View style={{ flex: 1, backgroundColor: p.BG }}>
+          <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
+            <View style={s.rowBetween}>
+              <Text style={[s.title, { fontSize: 30 }]}>What Flights can do</Text>
+              <Pressable onPress={() => setOpen(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} style={s.back}>
+                <Ionicons name="close" size={22} color={p.INK} />
+              </Pressable>
+            </View>
+            <View style={s.featGrid}>
+              {list.map((x) => (
+                <View key={x.title} style={s.featTile}>
+                  <View style={s.rowBetween}>
+                    <View style={[s.featIcon, { backgroundColor: `${x.tint}1A` }]}>
+                      <Ionicons name={x.icon} size={22} color={x.tint} />
+                    </View>
+                    {x.fold ? (
+                      <View style={[s.tagPill, { borderColor: x.tint }]}>
+                        <Text style={[s.tagText, { color: x.tint }]}>{hinge ? 'ON THIS PHONE' : 'FOLDABLES'}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  <Text style={s.featTitle}>{x.title}</Text>
+                  <Text style={s.featBody}>{x.body}</Text>
+                </View>
+              ))}
+            </View>
+          </ScrollView>
+        </View>
+      </Modal>
+    </>
+  );
+}
+
+function AddFlightBar() {
+  const { s, p } = useFS();
+  return (
+    <Pressable
+      onPress={() => {
+        lightImpact();
+        router.push({ pathname: '/my-trips', params: { add: 'flight' } } as never);
+      }}
+      accessibilityRole="button"
+      accessibilityLabel="Add a flight"
+      style={({ pressed }) => [s.addBar, pressed && { opacity: 0.8 }]}
+    >
+      <View style={s.addPlus}>
+        <Ionicons name="add" size={20} color="#FFFFFF" />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={s.addTitle}>Add a flight</Text>
+        <Text style={s.small} numberOfLines={1}>
+          Booking email, screenshot or calendar
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={p.SUB} />
+    </Pressable>
+  );
+}
+
+function YearChips({ years, year, onPick }: { years: number[]; year: number | 'all'; onPick: (y: number | 'all') => void }) {
+  const { s, p } = useFS();
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+      {(['all', ...years] as (number | 'all')[]).map((y) => {
+        const on = y === year;
+        return (
+          <Pressable key={String(y)} onPress={() => onPick(y)} accessibilityRole="button" style={[s.chip, on && s.chipOn]}>
+            <Text style={[s.chipText, on && { color: p.INK }]}>{y === 'all' ? 'All time' : y}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?: string; openDate?: string } = {}) {
+  const { s, p } = useFS();
+  const insets = useSafeAreaInsets();
+  const rail = useRailInsets({ rail: false });
+  const top = insets.top;
+  // iPhone Duo: the status bar runs down one side. Like Flighty's map, the flight card runs right up to that edge
+  // and starts just under the clock and signal, instead of leaving an empty strip (Oliver 13 Dec)
+  const sideBar = insets.right > 40 ? insets.right : 0;
+  const { width: winW, height: winH } = useWindowDimensions();
+  const home = useHomeTimeZone();
+  const [flights, setFlights] = useState<FlightItem[] | null>(null);
+  const [now, setNow] = useState(Date.now());
+  const [pick, setPick] = useState<string | null>(null);
+  // wide screens: the card only shows once you tap a flight, then slides away again (Oliver 14 Dec)
+  const [cardOpen, setCardOpen] = useState(false);
+  const [fly, setFly] = useState(0);
+  const slide = useRef(new Animated.Value(0)).current; // 0 hidden, 1 open
+  const drag = useRef(new Animated.Value(0)).current;
+  const cardAtTop = useRef(true);
+  const showCard = useCallback(
+    (on: boolean) => {
+      setCardOpen(on);
+      Animated.timing(slide, { toValue: on ? 1 : 0, duration: on ? 420 : 300, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+      if (!on) drag.setValue(0);
+    },
+    [slide, drag]
+  );
+  const pickFlight = useCallback(
+    (k: string) => {
+      lightImpact();
+      // tapping the open flight again puts the card away
+      if (k === pick && cardOpen) return showCard(false);
+      setPick(k);
+      showCard(true);
+      setFly((n) => n + 1);
+    },
+    [pick, cardOpen, showCard]
+  );
+  // pull the card down to put it away
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_e, g) => cardAtTop.current && g.dy > 8 && Math.abs(g.dy) > Math.abs(g.dx) * 1.5,
+        onPanResponderMove: (_e, g) => drag.setValue(Math.max(0, g.dy)),
+        onPanResponderRelease: (_e, g) => {
+          if (g.dy > 90 || g.vy > 0.8) {
+            Animated.timing(drag, { toValue: 600, duration: 220, useNativeDriver: false }).start(() => showCard(false));
+          } else Animated.spring(drag, { toValue: 0, useNativeDriver: false }).start();
+        },
+      }),
+    [drag, showCard]
+  );
+  const [yearPick, setYearPick] = useState<number | 'all' | null>(null);
+  // two views, like Flighty's My Flights and Passport tabs (Oliver 13 Dec: the list sat confusingly below the log)
+  const [tab, setTab] = useState<'flights' | 'passport'>('flights');
+
+  const load = useCallback(() => {
+    void loadAllFlights(home).then(setFlights).catch(() => setFlights([]));
+  }, [home]);
+  useEffect(() => {
+    load();
+    const id = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(id);
+  }, [load]);
+
+  // opened from the trip planner for one flight: show that flight's card (Oliver 14 Dec: the planner plans, Flights
+  // follows the flight, so the planner's flight buttons lead here)
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || !openCarrier || !flights?.length) return;
+    const norm = (v?: string) => (v || '').replace(/\s+/g, '').toUpperCase();
+    const hit = flights.find((f) => norm(f.leg.carrier) === norm(openCarrier) && (!openDate || f.leg.date === openDate));
+    if (!hit) return;
+    opened.current = true;
+    setPick(hit.key);
+    showCard(true);
+    setFly((n) => n + 1);
+  }, [flights, openCarrier, openDate, showCard]);
+
+  const avail = winW - rail.left - rail.right;
+  // wide screens (the open Duo, iPad, Fold, landscape): two columns that use the whole width (Oliver 13 Dec: "a huge
+  // amount of black space at the side ... a waste of space")
+  const wide = avail >= 820;
+  const pad = 16;
+  const leftW = wide ? Math.round(Math.min(500, Math.max(360, avail * 0.42))) : avail - pad * 2;
+  const rightW = wide ? avail - leftW - pad * 3 + sideBar : avail - pad * 2;
+
+  const list = flights ?? [];
+  const live = list.filter((f) => stageOf(f, now, cachedLiveFlight(f.leg.carrier, f.leg.date)) !== 'past');
+  const past = list.filter((f) => !live.includes(f)).reverse();
+  const hero = list.find((f) => f.key === pick) ?? live[0] ?? past[0] ?? null;
+  const thisYear = new Date().getFullYear();
+  const flownYears = new Set(list.map((f) => new Date(f.dep).getFullYear()));
+  // this year is always there, flights or not (Oliver 13 Dec: someone using the app now expects 2026)
+  const years = [...new Set([...flownYears, thisYear])].sort((a, b) => b - a);
+  const year = yearPick ?? (flownYears.has(thisYear) || !hero ? thisYear : new Date(hero.dep).getFullYear());
+
+  const header = (
+    <View style={s.header}>
+      <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} style={s.back}>
+        <Ionicons name="chevron-back" size={22} color={p.INK} />
+      </Pressable>
+      <Text style={[s.title, { flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit>My Flights</Text>
+      <View style={{ flex: 1 }} />
+      <FeaturesButton />
+    </View>
+  );
+
+  const empty =
+    flights && !list.length ? (
+      <View style={s.empty}>
+        <Ionicons name="airplane-outline" size={36} color={p.CORAL} />
+        <Text style={s.emptyTitle}>No flights yet</Text>
+        <Text style={[s.small, { textAlign: 'center' }]}>Add a flight to a trip, or import a booking email, and it shows here with live status, gate and the flight board.</Text>
+      </View>
+    ) : null;
+
+  const lists = (
+    <>
+      {live.length ? (
+        <View style={{ marginTop: 22, gap: 10 }}>
+          <Text style={s.section}>COMING UP</Text>
+          {live.map((f, i) => (
+            <React.Fragment key={f.key}>
+              {i > 0 ? <Connection a={live[i - 1]} b={f} /> : null}
+              <FlightRow f={f} now={now} selected={hero?.key === f.key} onPress={() => (wide && !WEB ? pickFlight(f.key) : setPick(f.key))} />
+            </React.Fragment>
+          ))}
+        </View>
+      ) : null}
+      {past.length ? (
+        <View style={{ marginTop: 22, gap: 10 }}>
+          <Text style={s.section}>FLOWN</Text>
+          {past.map((f) => (
+            <FlightRow key={f.key} f={f} now={now} selected={hero?.key === f.key} onPress={() => (wide && !WEB ? pickFlight(f.key) : setPick(f.key))} />
+          ))}
+        </View>
+      ) : null}
+    </>
+  );
+
+  const log = list.length ? (
+    <View style={{ gap: 12, marginTop: 18 }}>
+      <YearChips years={years} year={year} onPick={setYearPick} />
+      <LogCard list={list} year={year} now={now} />
+      <LongestCard list={list} year={year} onOpen={(k) => { setPick(k); setTab('flights'); }} />
+    </View>
+  ) : null;
+
+  const yearList = year === 'all' ? list : list.filter((f) => new Date(f.dep).getFullYear() === year);
+
+  const tabs = (
+    <View style={s.seg}>
+      {([['flights', 'Flights', 'airplane'], ['passport', 'Passport', 'globe-outline']] as const).map(([k, label, icon]) => (
+        <Pressable key={k} onPress={() => { lightImpact(); setTab(k); }} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} style={[s.segBtn, tab === k && s.segOn]}>
+          <Ionicons name={icon} size={17} color={tab === k ? p.INK : p.SUB} />
+          <Text style={[s.segText, tab === k && { color: p.INK }]}>{label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+
+
+  // the map behind everything, edge to edge (Oliver 14 Dec: "the maps could go straight across the entire screen ...
+  // the map should be on top and the card should be drawn over the top", like the trip planner)
+  const heroA = hero ? airportByCode(hero.leg.fromCode) : null;
+  const heroB = hero ? airportByCode(hero.leg.toCode) : null;
+  const heroLive = hero ? cachedLiveFlight(hero.leg.carrier, hero.leg.date) : null;
+  const heroStage = hero ? stageOf(hero, now, heroLive) : 'upcoming';
+  const heroProgress = hero && heroStage === 'air' ? Math.min(1, (now - hero.dep) / (hero.arr - hero.dep)) : heroStage === 'landed' || heroStage === 'past' ? 1 : null;
+  const heroColor = flightStatusColor(delayOf(heroLive), heroLive?.flightStatus === 'cancelled');
+  const panelX = rail.left + pad;
+  const rightX = panelX + leftW + pad;
+  const cardTop = Math.round(winH * 0.5);
+  // the panels run nearly to the bottom edge, like the trip planner's card (Oliver 14 Dec: space left below them)
+  const panelBottom = Math.max(12, Math.round(insets.bottom * 0.35));
+  const backMap = (box: { x: number; y: number; w: number; h: number }) =>
+    tab === 'passport' ? (
+      <PassportGlobe flights={yearList} dark={p.dark} edge />
+    ) : hero && heroA && heroB && !WEB ? (
+      <FlightCardMap from={heroA} to={heroB} width={winW} height={winH} progress={heroProgress} color={heroColor} box={box} open={cardOpen} fly={fly} />
+    ) : null;
+
+  if (wide && !WEB) {
+    // the card runs to the right edge (below the clock, which sits in the top corner)
+    const sideW = winW - rightX - pad;
+    return (
+      <View style={{ flex: 1, backgroundColor: '#000' }}>
+        {/* a zoomed-out globe is always drawn in the middle of its map, so the map itself is moved: same size as the
+            screen, its middle in the middle of the open space beside the list (and above the card on Flights), so the
+            globe is never half under the list (Oliver 14 Dec) */}
+        {(() => {
+          const openW = winW - rightX;
+          const openH = tab === 'passport' ? winH : cardTop;
+          const left = Math.round(rightX + openW / 2 - winW / 2);
+          const topOff = Math.round(openH / 2 - winH / 2);
+          // the map rises with the card, so the route stays in the open space above it
+          const animTop = tab === 'passport' ? 0 : slide.interpolate({ inputRange: [0, 1], outputRange: [0, topOff] });
+          return (
+            <Animated.View style={{ position: 'absolute', left, top: animTop, width: winW, height: winH, backgroundColor: '#000' }}>
+              {backMap({ x: winW / 2 - (openW - 40) / 2, y: winH / 2 - (openH - top - 40) / 2, w: openW - 40, h: openH - top - 40 })}
+            </Animated.View>
+          );
+        })()}
+        {/* the list floats over the map on the left, like the trip planner's card */}
+        <View style={[s.panel, { position: 'absolute', left: panelX, top: top + 10, bottom: panelBottom, width: leftW }]}>
+          <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
+            {header}
+            {tabs}
+            {tab === 'flights' ? (
+              <>
+                <AddFlightBar />
+                {empty}
+                {lists}
+              </>
+            ) : (
+              log
+            )}
+          </ScrollView>
+        </View>
+        {/* the flight card slides up over the bottom half of the map; above it the map stays free to drag */}
+        {tab === 'passport' || !hero ? null : (
+          // a floating panel matching the list: same margins, corners and bottom edge, scrolling inside itself
+          // (Oliver 14 Dec: the card hanging off the bottom looked "weirdly off to the side")
+          <Animated.View
+            pointerEvents={cardOpen ? 'auto' : 'none'}
+            style={[
+              s.panel,
+              {
+                position: 'absolute', left: rightX, top: cardTop, bottom: panelBottom, width: sideW, backgroundColor: p.CARD,
+                opacity: slide,
+                transform: [{ translateY: Animated.add(slide.interpolate({ inputRange: [0, 1], outputRange: [winH - cardTop, 0] }), drag) }],
+              },
+            ]}
+          >
+            {/* the handle: pull down to put the card away, or tap the cross */}
+            <View {...pan.panHandlers} style={{ paddingTop: 8, paddingBottom: 2, alignItems: 'center' }}>
+              <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: p.LINE }} />
+              <Pressable onPress={() => showCard(false)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close the flight" style={[s.back, { position: 'absolute', right: 12, top: 6, width: 32, height: 32 }]}>
+                <Ionicons name="close" size={18} color={p.INK} />
+              </Pressable>
+            </View>
+            <ScrollView showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => (cardAtTop.current = e.nativeEvent.contentOffset.y <= 2)}>
+              <View {...pan.panHandlers}>
+                <HeroCard key={hero.key} f={hero} width={sideW} now={now} noMap flat />
+              </View>
+            </ScrollView>
+          </Animated.View>
+        )}
+      </View>
+    );
+  }
+
+  if (wide) {
+    return (
+      <View style={{ flex: 1, backgroundColor: p.BG, flexDirection: 'row', paddingLeft: rail.left + pad, gap: pad }}>
+        {tab === 'passport' ? (
+          // the globe fills the whole right half, up to the edge and under the status bar, like Flighty's Passport
+          <View style={{ position: 'absolute', top: 0, bottom: 0, right: 0, left: rail.left + pad + leftW + pad }}>
+            <PassportGlobe flights={yearList} dark={p.dark} edge />
+          </View>
+        ) : null}
+        <ScrollView style={{ width: leftW, flexGrow: 0 }} contentContainerStyle={{ paddingTop: top + 8, paddingBottom: insets.bottom + 40 }} showsVerticalScrollIndicator={false}>
+          {header}
+          {tabs}
+          {tab === 'flights' ? (
+            <>
+              <AddFlightBar />
+              {empty}
+              {lists}
+            </>
+          ) : (
+            log
+          )}
+        </ScrollView>
+        {/* not drawn on Passport: an empty column here sat over the globe and took every touch (Oliver 14 Dec) */}
+        {tab === 'passport' ? null : (
+        <ScrollView style={{ width: rightW, flexGrow: 0 }} contentContainerStyle={{ paddingTop: sideBar ? 150 : top + 12, paddingBottom: insets.bottom + 24 }} showsVerticalScrollIndicator={false}>
+          {hero ? <HeroCard key={hero.key} f={hero} width={rightW} mapH={Math.max(260, Math.round(winH * 0.46))} now={now} /> : null}
+        </ScrollView>
+        )}
+      </View>
+    );
+  }
+
+  return (
+    <View style={{ flex: 1, backgroundColor: p.BG }}>
+      <ScrollView contentContainerStyle={{ paddingTop: top + 8, paddingBottom: insets.bottom + 40, paddingLeft: rail.left + pad, paddingRight: rail.right + pad }}>
+        {header}
+        {tabs}
+        {tab === 'flights' ? (
+          <>
+            <AddFlightBar />
+            {empty}
+            {hero ? (
+              WEB || !heroA || !heroB ? (
+                <View style={{ marginTop: 16 }}>
+                  <HeroCard key={hero.key} f={hero} width={rightW} mapH={Math.round(rightW * 0.55)} now={now} />
+                </View>
+              ) : (
+                // phones: the map runs edge to edge across the screen and the card is drawn over its lower edge
+                <View style={{ marginTop: 16, marginHorizontal: -(rail.left + pad) }}>
+                  <View style={{ height: Math.round(winW * 0.78), overflow: 'hidden' }}>
+                    <FlightCardMap from={heroA} to={heroB} width={winW} height={Math.round(winW * 0.78)} progress={heroProgress} color={heroColor} box={{ x: 20, y: 16, w: winW - 40, h: Math.round(winW * 0.78) - 70 }} />
+                  </View>
+                  <View style={{ marginTop: -44, paddingHorizontal: rail.left + pad }}>
+                    <HeroCard key={hero.key} f={hero} width={rightW} now={now} noMap />
+                  </View>
+                </View>
+              )
+            ) : null}
+            {lists}
+          </>
+        ) : (
+          <>
+            <View style={{ marginTop: 4 }}>
+              <PassportGlobe flights={yearList} dark={p.dark} height={Math.round(Math.min(420, rightW * 0.9))} />
+            </View>
+            {log}
+          </>
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+function mk(p: Pal) {
+  return StyleSheet.create({
+  featBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: p.CARD, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: p.LINE },
+  featBtnText: { color: p.INK, fontSize: 14, fontWeight: '800' },
+  featGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 18 },
+  featTile: { flexGrow: 1, flexBasis: 280, backgroundColor: p.CARD, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: p.LINE, gap: 6 },
+  featIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  featTitle: { color: p.INK, fontSize: 18, fontWeight: '900', marginTop: 6 },
+  featBody: { color: p.SUB, fontSize: 15, fontWeight: '600', lineHeight: 21 },
+  seg: { flexDirection: 'row', backgroundColor: p.TILE, borderRadius: 14, padding: 4, marginBottom: 14 },
+  segBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 10, borderRadius: 11 },
+  segOn: { backgroundColor: p.CARD, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
+  segText: { color: p.SUB, fontSize: 15, fontWeight: '800' },
+  logRoute: { color: 'rgba(255,255,255,0.7)', fontSize: 11.5, fontWeight: '900', letterSpacing: 1, marginBottom: 10 },
+  logFoot: { color: 'rgba(255,255,255,0.55)', fontSize: 10.5, fontWeight: '900', letterSpacing: 1.4, marginTop: 18, fontFamily: MONO },
+  tagPill: { alignSelf: 'flex-start', borderWidth: 1.5, borderColor: '#FCD34D', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
+  tagText: { color: '#FCD34D', fontSize: 11, fontWeight: '900', letterSpacing: 1 },
+  until: { width: 58, alignItems: 'center', justifyContent: 'center' },
+  untilN: { color: p.INK, fontSize: 28, fontWeight: '900', letterSpacing: -0.5 },
+  untilU: { color: p.SUB, fontSize: 10, fontWeight: '900', letterSpacing: 0.8 },
+  rowTitle: { color: p.INK, fontSize: 18, fontWeight: '900', letterSpacing: -0.3 },
+  timeChip: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  chipCode: { color: p.SUB, fontSize: 14, fontWeight: '800' },
+  chipTime: { fontSize: 16, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  conn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 26, marginVertical: -2 },
+  connLine: { position: 'absolute', left: 42, top: -10, bottom: -10, width: 2 },
+  heroTitle: { color: p.INK, fontSize: 26, fontWeight: '900', letterSpacing: -0.6, marginTop: 2 },
+  banner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 16, borderRadius: 18, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12 },
+  bannerTitle: { fontSize: 18, fontWeight: '900' },
+  bannerSub: { color: p.INK, fontSize: 13.5, fontWeight: '700', marginTop: 2, opacity: 0.85 },
+  bannerBig: { fontSize: 26, fontWeight: '900' },
+  arcCode: { position: 'absolute', bottom: -4, color: p.SUB, fontSize: 12, fontWeight: '900', letterSpacing: 0.8 },
+  leg: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: p.LINE },
+  legPlace: { color: p.SUB, fontSize: 14.5, fontWeight: '700' },
+  legTime: { fontSize: 40, fontWeight: '900', letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  badge: { minWidth: 76, alignItems: 'center', backgroundColor: '#E8501A', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 8 },
+  badgeK: { color: 'rgba(255,255,255,0.85)', fontSize: 10.5, fontWeight: '900', letterSpacing: 1 },
+  badgeV: { color: '#FFFFFF', fontSize: 24, fontWeight: '900' },
+  glowCard: { borderRadius: 26, padding: 20, overflow: 'hidden' },
+  glow: { position: 'absolute', width: 340, height: 340, borderRadius: 170, opacity: 0.7 },
+  logTitle: { color: '#FFFFFF', fontSize: 20, fontWeight: '900', letterSpacing: 1.2 },
+  logSub: { color: 'rgba(255,255,255,0.78)', fontSize: 12.5, fontWeight: '800', letterSpacing: 1, marginTop: 4 },
+  logGrid: { flexDirection: 'row', gap: 12, marginTop: 18 },
+  logLabel: { color: 'rgba(255,255,255,0.75)', fontSize: 12, fontWeight: '800', letterSpacing: 1 },
+  logBig: { color: '#FFFFFF', fontSize: 40, fontWeight: '900', letterSpacing: -1 },
+  logMid: { color: '#FFFFFF', fontSize: 26, fontWeight: '900', letterSpacing: -0.5, marginTop: 2 },
+  logNote: { color: 'rgba(255,255,255,0.8)', fontSize: 13.5, fontWeight: '700' },
+  logBigger: { color: '#FFFFFF', fontSize: 52, fontWeight: '900', letterSpacing: -1.5 },
+  longTitle: { color: '#FFFFFF', fontSize: 20, fontWeight: '800', marginTop: -2 },
+  longNote: { color: 'rgba(214,226,255,0.85)', fontSize: 15, fontWeight: '700', marginTop: 4 },
+  longBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 16, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
+  longBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  addBar: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: p.CARD, borderRadius: 18, padding: 12, borderWidth: 1, borderColor: p.LINE },
+  addPlus: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#E8501A', alignItems: 'center', justifyContent: 'center' },
+  addTitle: { color: p.INK, fontSize: 16, fontWeight: '900' },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
+  chipOn: { backgroundColor: p.CARD, borderWidth: 1, borderColor: p.LINE },
+  chipText: { color: p.SUB, fontSize: 16, fontWeight: '800' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
+  back: { width: 38, height: 38, borderRadius: 19, backgroundColor: p.TILE, alignItems: 'center', justifyContent: 'center' },
+  title: { color: p.INK, fontSize: 40, fontWeight: '900', letterSpacing: -1.2 },
+  hero: { backgroundColor: p.CARD, borderRadius: 26, overflow: 'hidden', borderWidth: 1, borderColor: p.LINE },
+  panel: { backgroundColor: p.BG, borderRadius: 30, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.28, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
+  heroBody: { padding: 18 },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  flightNo: { color: p.INK, fontSize: 20, fontWeight: '900', letterSpacing: -0.3 },
+  small: { color: p.SUB, fontSize: 13, fontWeight: '600' },
+  statusPill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1, paddingHorizontal: 11, paddingVertical: 6 },
+  statusDot: { width: 8, height: 8, borderRadius: 4 },
+  statusText: { fontSize: 13.5, fontWeight: '800' },
+  code: { color: p.INK, fontSize: 44, fontWeight: '900', letterSpacing: -1.5 },
+  city: { color: p.SUB, fontSize: 14, fontWeight: '700', marginTop: -2 },
+  time: { color: p.INK, fontSize: 22, fontWeight: '800', marginTop: 6, fontVariant: ['tabular-nums'] },
+  was: { color: FLIGHT_COLORS.late, fontSize: 12.5, fontWeight: '700', textDecorationLine: 'line-through' },
+  bar: { height: 4, borderRadius: 2, backgroundColor: p.LINE, marginTop: 16, overflow: 'hidden' },
+  barFill: { height: 4, borderRadius: 2 },
+  countRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18, paddingTop: 16, borderTopWidth: 1, borderTopColor: p.LINE },
+  countLabel: { color: p.SUB, fontSize: 13, fontWeight: '800', letterSpacing: 1.2 },
+  flap: { backgroundColor: '#24201D', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  flapSeam: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: 'rgba(0,0,0,0.55)' },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
+  tile: { backgroundColor: p.TILE, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, minWidth: '30%', flexGrow: 1 },
+  tileLabel: { color: p.SUB, fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
+  tileValue: { color: p.INK, fontSize: 20, fontWeight: '900', marginTop: 2 },
+  actions: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  action: { flex: 1, gap: 2, backgroundColor: p.CARD, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 11, borderWidth: 1, borderColor: p.LINE },
+  actionText: { color: p.INK, fontSize: 16, fontWeight: '800', marginTop: 8 },
+  stats: { flexDirection: 'row', gap: 8, marginTop: 14 },
+  stat: { flex: 1, backgroundColor: p.CARD, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 10, borderWidth: 1, borderColor: p.LINE },
+  statValue: { color: p.CORAL, fontSize: 24, fontWeight: '900' },
+  statLabel: { color: p.SUB, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.8, marginTop: 2 },
+  section: { color: p.SUB, fontSize: 13, fontWeight: '900', letterSpacing: 1.4, marginLeft: 4 },
+  row: { flexDirection: 'row', gap: 14, backgroundColor: p.CARD, borderRadius: 20, padding: 14, borderWidth: 1, borderColor: p.LINE },
+  date: { width: 52, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(232,80,26,0.16)', borderRadius: 14, paddingVertical: 8 },
+  dateMon: { color: p.CORAL, fontSize: 11, fontWeight: '900', letterSpacing: 1 },
+  dateDay: { color: p.INK, fontSize: 24, fontWeight: '900', lineHeight: 28 },
+  dateWk: { color: p.SUB, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.8 },
+  rowFlight: { color: p.INK, fontSize: 15, fontWeight: '900' },
+  rowStatus: { fontSize: 12.5, fontWeight: '800' },
+  rowRoute: { color: p.INK, fontSize: 22, fontWeight: '900', letterSpacing: -0.5 },
+  rowTimes: { color: p.SAND, fontSize: 15, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  mapPill: { backgroundColor: p.CARD, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3, borderWidth: 1, borderColor: p.LINE },
+  mapPillText: { color: p.INK, fontSize: 12.5, fontWeight: '900', letterSpacing: 0.5 },
+  mapDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: '#FFFFFF', borderWidth: 3, marginTop: 4 },
+  mapFoot: { position: 'absolute', left: 12, right: 12, bottom: 10, flexDirection: 'row', justifyContent: 'space-between' },
+  mapChip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: p.CARD, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: p.LINE },
+  mapChipText: { color: p.INK, fontSize: 12.5, fontWeight: '800' },
+  mapFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 40, backgroundColor: 'rgba(23,21,19,0.35)' },
+  empty: { alignItems: 'center', gap: 10, backgroundColor: p.CARD, borderRadius: 24, padding: 26, borderWidth: 1, borderColor: p.LINE },
+  emptyTitle: { color: p.INK, fontSize: 20, fontWeight: '900' },
+  emptyBtn: { marginTop: 6, backgroundColor: p.CORAL, borderRadius: 999, paddingHorizontal: 18, paddingVertical: 10 },
+  emptyBtnText: { color: '#1B0F08', fontWeight: '900', fontSize: 14 },
+});
+}
+
+const STY = { light: mk(LIGHT), dark: mk(DARK) };
+function useFS() {
+  const { isDark } = useThemeColors();
+  return isDark ? { s: STY.dark, p: DARK } : { s: STY.light, p: LIGHT };
+}

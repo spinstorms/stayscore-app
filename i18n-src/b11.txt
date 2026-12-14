@@ -1,0 +1,248 @@
+No. {0} World's 50 Best Hotels
+N.º {0} World's 50 Best Hotels|Nº {0} World's 50 Best Hotels|N° {0} World's 50 Best Hotels|Nr. {0} World's 50 Best Hotels|N. {0} World's 50 Best Hotels|رقم {0} في World's 50 Best Hotels|World's 50 Best Hotels 第{0}位|No. {0} World's 50 Best Hotels|رتبه {0} در World's 50 Best Hotels|World's 50 Best Hotels 第 {0}|World's 50 Best Hotels {0}위
+World's 50 Best Hotels
+World's 50 Best Hotels|World's 50 Best Hotels|World's 50 Best Hotels|World's 50 Best Hotels|World's 50 Best Hotels|World's 50 Best Hotels|World's 50 Best Hotels|World's 50 Best Hotels|World's 50 Best Hotels|World's 50 Best Hotels|World's 50 Best Hotels
+Too close to call
+Demasiado igualado|Empate técnico|Trop serré pour trancher|Zu knapp für ein Urteil|Troppo vicini per decidere|متقاربة جدًا للحسم|甲乙つけがたい|Terlalu tipis untuk dipilih|برای انتخاب خیلی نزدیک است|难分高下|우열을 가리기 어려움
+Narrow pick: {0}
+Elección ajustada: {0}|Escolha apertada: {0}|Choix serré : {0}|Knappe Wahl: {0}|Scelta di misura: {0}|اختيار بفارق ضئيل: {0}|僅差で：{0}|Pilihan tipis: {0}|انتخاب با اختلاف کم: {0}|险胜：{0}|근소한 차이로: {0}
+StayOdds pick: {0}
+Elección StayOdds: {0}|Escolha StayOdds: {0}|Choix StayOdds : {0}|StayOdds-Tipp: {0}|Scelta StayOdds: {0}|اختيار StayOdds: {0}|StayOddsのおすすめ：{0}|Pilihan StayOdds: {0}|انتخاب StayOdds: {0}|StayOdds 之选：{0}|StayOdds 추천: {0}
+{0} share the same StayOdds score of {1}%. Choose on location, style and price.
+{0} comparten la misma puntuación StayOdds del {1}%. Elige por ubicación, estilo y precio.|{0} têm a mesma nota StayOdds de {1}%. Escolha por localização, estilo e preço.|{0} partagent le même score StayOdds de {1} %. Choisissez selon l'emplacement, le style et le prix.|{0} haben denselben StayOdds-Score von {1} %. Entscheide nach Lage, Stil und Preis.|{0} hanno lo stesso punteggio StayOdds del {1}%. Scegli in base a posizione, stile e prezzo.|يشترك {0} في درجة StayOdds نفسها {1}%. اختر حسب الموقع والطابع والسعر.|{0}はStayOddsスコアが同じ{1}%。立地・スタイル・価格で選びましょう。|{0} memiliki skor StayOdds yang sama, {1}%. Pilih berdasarkan lokasi, gaya, dan harga.|{0} امتیاز StayOdds یکسانی دارند: {1}%. بر اساس موقعیت، سبک و قیمت انتخاب کنید.|{0} 的 StayOdds 评分同为 {1}%。可按位置、风格和价格选择。|{0}의 StayOdds 점수는 {1}%로 같습니다. 위치, 스타일, 가격으로 고르세요.
+{0}% for {1}
+{0}% para {1}|{0}% para {1}|{0} % pour {1}|{0} % für {1}|{0}% per {1}|{0}% لـ{1}|{1}は{0}%|{0}% untuk {1}|{0}% برای {1}|{1} 为 {0}%|{1} {0}%
+Highest StayOdds score: {0}%{1}.
+Mayor puntuación StayOdds: {0}%{1}.|Maior nota StayOdds: {0}%{1}.|Meilleur score StayOdds : {0} %{1}.|Höchster StayOdds-Score: {0} %{1}.|Punteggio StayOdds più alto: {0}%{1}.|أعلى درجة StayOdds: {0}%{1}.|StayOddsスコア最高：{0}%{1}。|Skor StayOdds tertinggi: {0}%{1}.|بالاترین امتیاز StayOdds: {0}%{1}.|StayOdds 最高分：{0}%{1}。|최고 StayOdds 점수: {0}%{1}.
+, against {0}
+, frente a {0}|, contra {0}|, contre {0}|, gegenüber {0}|, contro {0}|، مقابل {0}|（相手は{0}）|, dibanding {0}|، در برابر {0}|，对比 {0}|, 상대는 {0}
+Guests rate it highest: {0}/100{1}, against {2}.
+Los huéspedes lo valoran más: {0}/100{1}, frente a {2}.|Os hóspedes dão a maior nota: {0}/100{1}, contra {2}.|Les clients le notent le mieux : {0}/100{1}, contre {2}.|Gäste bewerten es am höchsten: {0}/100{1}, gegenüber {2}.|Gli ospiti lo votano di più: {0}/100{1}, contro {2}.|يقيّمه الضيوف الأعلى: {0}/100{1}، مقابل {2}.|ゲスト評価が最も高い：{0}/100{1}（相手は{2}）。|Tamu menilainya tertinggi: {0}/100{1}, dibanding {2}.|مهمانان بالاترین امتیاز را می‌دهند: {0}/100{1}، در برابر {2}.|住客评分最高：{0}/100{1}，对比 {2}。|투숙객 평가 최고: {0}/100{1}, 상대는 {2}.
+{0}/100 for {1}
+{0}/100 para {1}|{0}/100 para {1}|{0}/100 pour {1}|{0}/100 für {1}|{0}/100 per {1}|{0}/100 لـ{1}|{1}は{0}/100|{0}/100 untuk {1}|{0}/100 برای {1}|{1} 为 {0}/100|{1} {0}/100
+Guests rate it {0}/100{1}.
+Los huéspedes le dan {0}/100{1}.|Os hóspedes dão {0}/100{1}.|Les clients lui donnent {0}/100{1}.|Gäste geben {0}/100{1}.|Gli ospiti gli danno {0}/100{1}.|يقيّمه الضيوف {0}/100{1}.|ゲスト評価は{0}/100{1}。|Tamu menilainya {0}/100{1}.|مهمانان به آن {0}/100{1} می‌دهند.|住客评分 {0}/100{1}。|투숙객 평점 {0}/100{1}.
+Published critics score it {0}/100 ({1} critic{2})
+La crítica publicada le da {0}/100 ({1} crítica/s)|A crítica publicada dá {0}/100 ({1} crítica/s)|Les critiques publiées lui donnent {0}/100 ({1} critique(s))|Veröffentlichte Kritiken geben {0}/100 ({1} Kritik(en))|La critica pubblicata gli dà {0}/100 ({1} critica/he)|يمنحه النقاد المنشورون {0}/100 ({1} ناقد)|公表された批評のスコアは{0}/100（{1}件）|Kritikus terbitan memberinya {0}/100 ({1} kritikus)|منتقدان منتشرشده به آن {0}/100 می‌دهند ({1} منتقد)|已发布评论评分 {0}/100（{1} 份）|공개 평론 점수 {0}/100 (평론 {1}개)
+, against {0}.
+, frente a {0}.|, contra {0}.|, contre {0}.|, gegenüber {0}.|, contro {0}.|، مقابل {0}.|（相手は{0}）。|, dibanding {0}.|، در برابر {0}.|，对比 {0}。|, 상대는 {0}.
+Recognised by {0}.
+Reconocido por {0}.|Reconhecido por {0}.|Distingué par {0}.|Ausgezeichnet von {0}.|Riconosciuto da {0}.|حاصل على تقدير {0}.|{0}に選出。|Diakui oleh {0}.|مورد تقدیر {0}.|获 {0} 认可。|{0} 선정.
+We stayed here and scored it {0}.
+Nos alojamos aquí y le dimos {0}.|Ficamos aqui e demos {0}.|Nous y avons séjourné et l'avons noté {0}.|Wir waren hier und gaben {0}.|Abbiamo soggiornato qui e gli abbiamo dato {0}.|أقمنا هنا ومنحناه {0}.|私たちはここに宿泊し{0}と評価しました。|Kami menginap di sini dan memberinya {0}.|ما اینجا اقامت کردیم و {0} دادیم.|我们入住过这里，评分 {0}。|저희가 묵고 {0}점을 줬습니다.
+{0} is listed as {1}, so it was left out.
+{0} figura como {1}, así que se ha excluido.|{0} consta como {1}, então ficou de fora.|{0} est indiqué comme {1}, il a donc été écarté.|{0} ist als {1} gelistet und wurde daher ausgelassen.|{0} risulta {1}, quindi è stato escluso.|{0} مدرج كـ{1}، لذا تم استبعاده.|{0}は{1}と記載されているため除外しました。|{0} tercatat sebagai {1}, jadi tidak disertakan.|{0} به‌عنوان {1} ثبت شده، پس کنار گذاشته شد.|{0} 被标注为{1}，因此已排除。|{0}은(는) {1}(으)로 표시되어 제외했습니다.
+guests rate it higher ({0}/100{1})
+los huéspedes lo puntúan más ({0}/100{1})|os hóspedes dão nota maior ({0}/100{1})|les clients le notent mieux ({0}/100{1})|Gäste bewerten es höher ({0}/100{1})|gli ospiti lo valutano di più ({0}/100{1})|يقيّمه الضيوف أعلى ({0}/100{1})|ゲスト評価が高い（{0}/100{1}）|tamu menilainya lebih tinggi ({0}/100{1})|مهمانان امتیاز بالاتری می‌دهند ({0}/100{1})|住客评分更高（{0}/100{1}）|투숙객 평가가 더 높음 ({0}/100{1})
+critics score it {0}/100
+la crítica le da {0}/100|a crítica dá {0}/100|les critiques lui donnent {0}/100|Kritiker geben {0}/100|la critica gli dà {0}/100|يمنحه النقاد {0}/100|批評家のスコアは{0}/100|kritikus memberinya {0}/100|منتقدان به آن {0}/100 می‌دهند|评论家评分 {0}/100|평론가 점수 {0}/100
+Consider {0} if that matters most: {1}.
+Valora {0} si eso es lo que más te importa: {1}.|Considere {0} se isso for o mais importante: {1}.|Pensez à {0} si c'est ce qui compte le plus : {1}.|Erwäge {0}, wenn dir das am wichtigsten ist: {1}.|Valuta {0} se è ciò che conta di più: {1}.|فكّر في {0} إن كان هذا الأهم لك: {1}.|それを最重視するなら{0}も検討を：{1}。|Pertimbangkan {0} jika itu yang terpenting: {1}.|اگر این برایتان مهم‌تر است، {0} را در نظر بگیرید: {1}.|如果这对你最重要，可以考虑 {0}：{1}。|그게 가장 중요하다면 {0}을(를) 고려하세요: {1}.
+The guest score for {0} rests on fewer than 100 reviews, so treat it as a guide.
+La puntuación de huéspedes de {0} se basa en menos de 100 reseñas, tómala como orientación.|A nota de hóspedes de {0} se baseia em menos de 100 avaliações, então use como referência.|Le score client de {0} repose sur moins de 100 avis : prenez-le comme une indication.|Der Gästescore für {0} basiert auf weniger als 100 Bewertungen, sieh ihn als Richtwert.|Il punteggio degli ospiti di {0} si basa su meno di 100 recensioni: prendilo come indicazione.|تعتمد درجة الضيوف لـ{0} على أقل من 100 مراجعة، فاعتبرها إرشادية.|{0}のゲストスコアはレビュー100件未満に基づくため、目安としてご覧ください。|Skor tamu untuk {0} berdasarkan kurang dari 100 ulasan, jadi jadikan sebagai panduan.|امتیاز مهمانان {0} بر پایه کمتر از ۱۰۰ نظر است، پس آن را راهنما بدانید.|{0} 的住客评分基于不足 100 条评价，仅供参考。|{0}의 투숙객 점수는 리뷰 100개 미만 기준이니 참고용으로 보세요.
+Nearby alerts use your location
+Las alertas cercanas usan tu ubicación|Os alertas próximos usam sua localização|Les alertes à proximité utilisent votre position|Hinweise in der Nähe nutzen deinen Standort|Gli avvisi nelle vicinanze usano la tua posizione|تستخدم التنبيهات القريبة موقعك|近くの通知は位置情報を使います|Peringatan sekitar memakai lokasi Anda|هشدارهای نزدیک از موقعیت شما استفاده می‌کنند|附近提醒会使用你的位置|주변 알림은 위치 정보를 사용합니다
+StayOdds collects location data to alert you when you pass a hotel scoring 85% or more, even when the app is closed or not in use. Your location stays on your phone and is never shared or sold. On the next screens, choose "Allow all the time".
+StayOdds recopila datos de ubicación para avisarte cuando pases por un hotel con un 85% o más, incluso con la app cerrada o sin usar. Tu ubicación se queda en tu teléfono y nunca se comparte ni se vende. En las siguientes pantallas, elige «Permitir todo el tiempo».|O StayOdds coleta dados de localização para avisar quando você passar por um hotel com 85% ou mais, mesmo com o app fechado ou sem uso. Sua localização fica no celular e nunca é compartilhada ou vendida. Nas próximas telas, escolha “Permitir o tempo todo”.|StayOdds collecte des données de localisation pour vous prévenir quand vous passez près d'un hôtel noté 85 % ou plus, même app fermée ou inutilisée. Votre position reste sur votre téléphone et n'est jamais partagée ni vendue. Sur les écrans suivants, choisissez « Toujours autoriser ».|StayOdds erfasst Standortdaten, um dich zu benachrichtigen, wenn du an einem Hotel mit 85 % oder mehr vorbeikommst – auch wenn die App geschlossen ist oder nicht genutzt wird. Dein Standort bleibt auf dem Handy und wird nie geteilt oder verkauft. Wähle auf den nächsten Bildschirmen „Immer zulassen“.|StayOdds raccoglie dati sulla posizione per avvisarti quando passi vicino a un hotel con l'85% o più, anche ad app chiusa o non in uso. La posizione resta sul telefono e non viene mai condivisa o venduta. Nelle prossime schermate scegli “Consenti sempre”.|يجمع StayOdds بيانات الموقع لتنبيهك عند مرورك بفندق درجته 85% أو أكثر، حتى عندما يكون التطبيق مغلقًا أو غير مستخدم. يبقى موقعك على هاتفك ولا يُشارك أو يُباع أبدًا. في الشاشات التالية، اختر «السماح طوال الوقت».|StayOddsは、スコア85%以上のホテルの近くを通ったときに通知するため、アプリを閉じている時や使っていない時も位置情報を収集します。位置情報は端末内にとどまり、共有や販売は一切しません。次の画面で「常に許可」を選んでください。|StayOdds mengumpulkan data lokasi untuk memberi tahu Anda saat melewati hotel dengan skor 85% atau lebih, bahkan saat aplikasi ditutup atau tidak dipakai. Lokasi Anda tetap di ponsel dan tidak pernah dibagikan atau dijual. Di layar berikutnya, pilih “Izinkan sepanjang waktu”.|StayOdds داده موقعیت را جمع می‌کند تا وقتی از کنار هتلی با امتیاز ۸۵٪ یا بیشتر رد می‌شوید، حتی وقتی برنامه بسته یا بی‌استفاده است، باخبرتان کند. موقعیت شما روی گوشی می‌ماند و هرگز به اشتراک گذاشته یا فروخته نمی‌شود. در صفحه‌های بعد «همیشه مجاز» را انتخاب کنید.|StayOdds 会收集位置数据，在你经过评分 85% 以上的酒店时提醒你，即使应用已关闭或未在使用。你的位置只保存在手机上，绝不会分享或出售。在接下来的页面中，请选择“始终允许”。|StayOdds는 앱이 닫혀 있거나 사용 중이 아닐 때도 점수 85% 이상 호텔을 지나면 알려드리기 위해 위치 데이터를 수집합니다. 위치 정보는 휴대폰에만 남으며 공유하거나 판매하지 않습니다. 다음 화면에서 '항상 허용'을 선택하세요.
+Not now
+Ahora no|Agora não|Pas maintenant|Nicht jetzt|Non ora|ليس الآن|今はしない|Nanti saja|الان نه|以后再说|나중에
+Continue
+Continuar|Continuar|Continuer|Weiter|Continua|متابعة|続ける|Lanjutkan|ادامه|继续|계속
+Best odds near you
+Mejores opciones cerca|Melhores perto de você|Les meilleurs près de vous|Beste Chancen in der Nähe|I migliori vicino a te|أفضل الخيارات بالقرب منك|近くのベスト|Peluang terbaik di dekat Anda|بهترین‌های نزدیک شما|附近最佳|내 주변 최고
+See the highest-scoring hotels around you. Your location stays on your phone.
+Ve los hoteles mejor puntuados a tu alrededor. Tu ubicación se queda en tu teléfono.|Veja os hotéis com melhor nota ao seu redor. Sua localização fica no seu celular.|Voyez les hôtels les mieux notés autour de vous. Votre position reste sur votre téléphone.|Sieh die bestbewerteten Hotels um dich herum. Dein Standort bleibt auf dem Handy.|Scopri gli hotel con punteggio più alto intorno a te. La posizione resta sul telefono.|شاهد الفنادق الأعلى درجة من حولك. يبقى موقعك على هاتفك.|周辺の高スコアのホテルを表示。位置情報は端末内にとどまります。|Lihat hotel dengan skor tertinggi di sekitar Anda. Lokasi Anda tetap di ponsel.|هتل‌های با بالاترین امتیاز اطرافتان را ببینید. موقعیت شما روی گوشی می‌ماند.|查看你周围评分最高的酒店。你的位置只保存在手机上。|주변 최고 점수 호텔을 보세요. 위치 정보는 휴대폰에만 남습니다.
+Top picks
+Mejores opciones|Melhores escolhas|Nos choix|Top-Tipps|Scelte top|أفضل الاختيارات|おすすめ|Pilihan utama|انتخاب‌های برتر|精选推荐|추천
+Near you
+Cerca de ti|Perto de você|Près de vous|In der Nähe|Vicino a te|بالقرب منك|近く|Di dekat Anda|نزدیک شما|你附近|내 주변
+Nearby alerts are on. Tap to turn off.
+Las alertas cercanas están activadas. Toca para desactivarlas.|Os alertas próximos estão ativados. Toque para desativar.|Les alertes à proximité sont activées. Touchez pour les désactiver.|Hinweise in der Nähe sind an. Tippe zum Ausschalten.|Gli avvisi nelle vicinanze sono attivi. Tocca per disattivarli.|التنبيهات القريبة مفعّلة. اضغط لإيقافها.|近くの通知はオンです。タップでオフ。|Peringatan sekitar aktif. Ketuk untuk menonaktifkan.|هشدارهای نزدیک روشن است. برای خاموش کردن بزنید.|附近提醒已开启，点按关闭。|주변 알림이 켜져 있습니다. 눌러서 끄기.
+Turn on nearby alerts
+Activar alertas cercanas|Ativar alertas próximos|Activer les alertes à proximité|Hinweise in der Nähe einschalten|Attiva avvisi nelle vicinanze|تفعيل التنبيهات القريبة|近くの通知をオン|Aktifkan peringatan sekitar|روشن کردن هشدارهای نزدیک|开启附近提醒|주변 알림 켜기
+Alerts
+Alertas|Alertas|Alertes|Hinweise|Avvisi|التنبيهات|通知|Peringatan|هشدارها|提醒|알림
+See the hotels near me on the map
+Ver en el mapa los hoteles cerca de mí|Ver no mapa os hotéis perto de mim|Voir sur la carte les hôtels près de moi|Hotels in meiner Nähe auf der Karte zeigen|Vedi sulla mappa gli hotel vicino a me|اعرض الفنادق القريبة مني على الخريطة|近くのホテルを地図で見る|Lihat hotel di dekat saya di peta|هتل‌های نزدیکم را روی نقشه ببینم|在地图上查看我附近的酒店|지도에서 내 주변 호텔 보기
+Turn on location to see the best odds near you
+Activa la ubicación para ver las mejores opciones cerca|Ative a localização para ver as melhores opções perto de você|Activez la localisation pour voir les meilleurs près de vous|Schalte den Standort ein, um die besten Hotels in der Nähe zu sehen|Attiva la posizione per vedere i migliori vicino a te|فعّل الموقع لرؤية أفضل الخيارات بالقرب منك|位置情報をオンにすると近くのベストを表示|Aktifkan lokasi untuk melihat peluang terbaik di dekat Anda|موقعیت را روشن کنید تا بهترین‌های نزدیکتان را ببینید|开启定位，查看你附近的最佳选择|위치를 켜면 내 주변 최고 호텔을 볼 수 있습니다
+Top pick
+Mejor opción|Melhor escolha|Notre choix|Top-Tipp|Scelta top|الخيار الأفضل|イチオシ|Pilihan utama|انتخاب برتر|首选|추천
+{0}, StayOdds score {1} percent, {2}
+{0}, puntuación StayOdds del {1} por ciento, {2}|{0}, nota StayOdds de {1} por cento, {2}|{0}, score StayOdds de {1} pour cent, {2}|{0}, StayOdds-Score {1} Prozent, {2}|{0}, punteggio StayOdds {1} per cento, {2}|{0}، درجة StayOdds {1} بالمئة، {2}|{0}、StayOddsスコア {1}パーセント、{2}|{0}, skor StayOdds {1} persen, {2}|{0}، امتیاز StayOdds {1} درصد، {2}|{0}，StayOdds 评分 百分之{1}，{2}|{0}, StayOdds 점수 {1}퍼센트, {2}
+{0}, StayOdds score {1} percent, {2} away
+{0}, puntuación StayOdds del {1} por ciento, a {2}|{0}, nota StayOdds de {1} por cento, a {2}|{0}, score StayOdds de {1} pour cent, à {2}|{0}, StayOdds-Score {1} Prozent, {2} entfernt|{0}, punteggio StayOdds {1} per cento, a {2}|{0}، درجة StayOdds {1} بالمئة، على بعد {2}|{0}、StayOddsスコア {1}パーセント、{2}先|{0}, skor StayOdds {1} persen, {2} jauhnya|{0}، امتیاز StayOdds {1} درصد، {2} فاصله|{0}，StayOdds 评分 百分之{1}，距离 {2}|{0}, StayOdds 점수 {1}퍼센트, {2} 거리
+Best nearby
+Lo mejor cerca|Melhores por perto|Les meilleurs à proximité|Am besten in der Nähe|I migliori vicini|الأفضل بالقرب|近くのベスト|Terbaik di sekitar|بهترین‌های نزدیک|附近最佳|주변 최고
+Nearby alerts
+Alertas cercanas|Alertas próximos|Alertes à proximité|Hinweise in der Nähe|Avvisi nelle vicinanze|التنبيهات القريبة|近くの通知|Peringatan sekitar|هشدارهای نزدیک|附近提醒|주변 알림
+A heads-up when you pass a hotel scoring 85%+. Choose "Always" when asked.
+Un aviso cuando pases por un hotel con un 85% o más. Elige «Siempre» cuando se te pida.|Um aviso quando você passar por um hotel com 85%+. Escolha “Sempre” quando perguntado.|Une alerte quand vous passez près d'un hôtel noté 85 %+. Choisissez « Toujours » quand on vous le demande.|Ein Hinweis, wenn du an einem Hotel mit 85 %+ vorbeikommst. Wähle bei der Frage „Immer“.|Un avviso quando passi vicino a un hotel con 85%+. Scegli “Sempre” quando richiesto.|تنبيه عند مرورك بفندق درجته 85% أو أكثر. اختر «دائمًا» عند السؤال.|スコア85%以上のホテルの近くを通ると通知。確認されたら「常に」を選んでください。|Pemberitahuan saat melewati hotel dengan skor 85%+. Pilih “Selalu” saat diminta.|وقتی از کنار هتلی با امتیاز ۸۵٪+ رد می‌شوید باخبر می‌شوید. وقتی پرسیده شد «همیشه» را انتخاب کنید.|经过评分 85% 以上的酒店时提醒你。被询问时请选择“始终”。|점수 85% 이상 호텔을 지나면 알려드립니다. 물으면 '항상'을 선택하세요.
+A heads-up when you pass a hotel scoring 85%+. Choose "Allow all the time" when asked.
+Un aviso cuando pases por un hotel con un 85% o más. Elige «Permitir todo el tiempo» cuando se te pida.|Um aviso quando você passar por um hotel com 85%+. Escolha “Permitir o tempo todo” quando perguntado.|Une alerte quand vous passez près d'un hôtel noté 85 %+. Choisissez « Toujours autoriser » quand on vous le demande.|Ein Hinweis, wenn du an einem Hotel mit 85 %+ vorbeikommst. Wähle bei der Frage „Immer zulassen“.|Un avviso quando passi vicino a un hotel con 85%+. Scegli “Consenti sempre” quando richiesto.|تنبيه عند مرورك بفندق درجته 85% أو أكثر. اختر «السماح طوال الوقت» عند السؤال.|スコア85%以上のホテルの近くを通ると通知。確認されたら「常に許可」を選んでください。|Pemberitahuan saat melewati hotel dengan skor 85%+. Pilih “Izinkan sepanjang waktu” saat diminta.|وقتی از کنار هتلی با امتیاز ۸۵٪+ رد می‌شوید باخبر می‌شوید. وقتی پرسیده شد «همیشه مجاز» را انتخاب کنید.|经过评分 85% 以上的酒店时提醒你。被询问时请选择“始终允许”。|점수 85% 이상 호텔을 지나면 알려드립니다. 물으면 '항상 허용'을 선택하세요.
+Lands in {0}
+Aterriza en {0}|Pousa em {0}|Atterrit dans {0}|Landet in {0}|Atterra tra {0}|يهبط خلال {0}|{0}後に着陸|Mendarat dalam {0}|فرود تا {0} دیگر|{0}后降落|{0} 후 도착
+{0}. Show the flight clock
+{0}. Ver el reloj del vuelo|{0}. Ver o relógio do voo|{0}. Afficher l'horloge du vol|{0}. Flug-Uhr anzeigen|{0}. Mostra l'orologio del volo|{0}. اعرض ساعة الرحلة|{0}。フライト時計を表示|{0}. Tampilkan jam penerbangan|{0}. نمایش ساعت پرواز|{0}。显示航班时钟|{0}. 비행 시계 보기
+{0} lands in {1}, at {2} {3} time{4}
+{0} aterriza en {1}, a las {2} hora de {3}{4}|{0} pousa em {1}, às {2} no horário de {3}{4}|{0} atterrit dans {1}, à {2} heure de {3}{4}|{0} landet in {1}, um {2} Uhr {3}-Zeit{4}|{0} atterra tra {1}, alle {2} ora di {3}{4}|تهبط {0} خلال {1}، في {2} بتوقيت {3}{4}|{0}は{1}後、{3}時間の{2}に着陸{4}|{0} mendarat dalam {1}, pukul {2} waktu {3}{4}|{0} تا {1} دیگر فرود می‌آید، ساعت {2} به وقت {3}{4}|{0} 将在 {1} 后降落，{3}时间 {2}{4}|{0}은(는) {1} 후 {3} 시간 {2}에 도착{4}
+Flight
+Vuelo|Voo|Vol|Flug|Volo|الرحلة|フライト|Penerbangan|پرواز|航班|항공편
+{0} lands at {1} {2} time{3}, {4}
+{0} aterriza a las {1} hora de {2}{3}, {4}|{0} pousa às {1} no horário de {2}{3}, {4}|{0} atterrit à {1} heure de {2}{3}, {4}|{0} landet um {1} Uhr {2}-Zeit{3}, {4}|{0} atterra alle {1} ora di {2}{3}, {4}|تهبط {0} في {1} بتوقيت {2}{3}، {4}|{0}は{2}時間の{1}に着陸{3}、{4}|{0} mendarat pukul {1} waktu {2}{3}, {4}|{0} ساعت {1} به وقت {2} فرود می‌آید{3}، {4}|{0} 于{2}时间 {1} 降落{3}，{4}|{0}은(는) {2} 시간 {1}에 도착{3}, {4}
+Show the full flight card
+Ver la tarjeta completa del vuelo|Ver o cartão completo do voo|Afficher la carte complète du vol|Ganze Flugkarte anzeigen|Mostra la scheda completa del volo|اعرض بطاقة الرحلة كاملة|フライトカード全体を表示|Tampilkan kartu penerbangan lengkap|نمایش کارت کامل پرواز|显示完整航班卡片|전체 항공편 카드 보기
+LANDS IN
+ATERRIZA EN|POUSA EM|ATTERRIT DANS|LANDET IN|ATTERRA TRA|يهبط خلال|着陸まで|MENDARAT DALAM|فرود تا|距降落|도착까지
+to landing
+para aterrizar|para pousar|avant l'atterrissage|bis zur Landung|all'atterraggio|حتى الهبوط|着陸まで|menuju pendaratan|تا فرود|距降落|도착까지
+Local
+Local|Local|Local|Ortszeit|Locale|محلي|現地|Lokal|محلی|当地|현지
+next day
+al día siguiente|no dia seguinte|le lendemain|am nächsten Tag|il giorno dopo|في اليوم التالي|翌日|hari berikutnya|روز بعد|次日|다음 날
+Make the flight clock smaller
+Hacer más pequeño el reloj del vuelo|Diminuir o relógio do voo|Réduire l'horloge du vol|Flug-Uhr verkleinern|Rimpicciolisci l'orologio del volo|تصغير ساعة الرحلة|フライト時計を小さくする|Perkecil jam penerbangan|کوچک کردن ساعت پرواز|缩小航班时钟|비행 시계 작게
+{0} lands in {1}, at {2} {3} time, {4} {5}
+{0} aterriza en {1}, a las {2} hora de {3}, {4} {5}|{0} pousa em {1}, às {2} no horário de {3}, {4} {5}|{0} atterrit dans {1}, à {2} heure de {3}, {4} {5}|{0} landet in {1}, um {2} Uhr {3}-Zeit, {4} {5}|{0} atterra tra {1}, alle {2} ora di {3}, {4} {5}|تهبط {0} خلال {1}، في {2} بتوقيت {3}، {4} {5}|{0}は{1}後、{3}時間の{2}に着陸、{4} {5}|{0} mendarat dalam {1}, pukul {2} waktu {3}, {4} {5}|{0} تا {1} دیگر فرود می‌آید، ساعت {2} به وقت {3}، {4} {5}|{0} 将在 {1} 后降落，{3}时间 {2}，{4} {5}|{0}은(는) {1} 후 {3} 시간 {2}에 도착, {4} {5}
+{0} lands at {1} {2} time, {3}{4}
+{0} aterriza a las {1} hora de {2}, {3}{4}|{0} pousa às {1} no horário de {2}, {3}{4}|{0} atterrit à {1} heure de {2}, {3}{4}|{0} landet um {1} Uhr {2}-Zeit, {3}{4}|{0} atterra alle {1} ora di {2}, {3}{4}|تهبط {0} في {1} بتوقيت {2}، {3}{4}|{0}は{2}時間の{1}に着陸、{3}{4}|{0} mendarat pukul {1} waktu {2}, {3}{4}|{0} ساعت {1} به وقت {2} فرود می‌آید، {3}{4}|{0} 于{2}时间 {1} 降落，{3}{4}|{0}은(는) {2} 시간 {1}에 도착, {3}{4}
+LANDS {0}
+ATERRIZA {0}|POUSA {0}|ATTERRIT {0}|LANDET {0}|ATTERRA {0}|يهبط {0}|着陸 {0}|MENDARAT {0}|فرود {0}|降落 {0}|도착 {0}
+day before
+el día anterior|no dia anterior|la veille|am Vortag|il giorno prima|في اليوم السابق|前日|hari sebelumnya|روز قبل|前一天|전날
+Lands {0}{1}
+Aterriza {0}{1}|Pousa {0}{1}|Atterrit {0}{1}|Landet {0}{1}|Atterra {0}{1}|يهبط {0}{1}|着陸 {0}{1}|Mendarat {0}{1}|فرود {0}{1}|降落 {0}{1}|도착 {0}{1}
+Home time at landing
+Hora de casa al aterrizar|Horário de casa no pouso|Heure de chez vous à l'arrivée|Heimatzeit bei der Landung|Ora di casa all'atterraggio|توقيت بلدك عند الهبوط|着陸時の自宅の時間|Waktu rumah saat mendarat|ساعت خانه هنگام فرود|降落时的家乡时间|도착 시 집 시간
+Home time · {0}
+Hora de casa · {0}|Horário de casa · {0}|Heure de chez vous · {0}|Heimatzeit · {0}|Ora di casa · {0}|توقيت بلدك · {0}|自宅の時間 · {0}|Waktu rumah · {0}|ساعت خانه · {0}|家乡时间 · {0}|집 시간 · {0}
+Full user guide
+Guía completa|Guia completo|Guide complet|Vollständige Anleitung|Guida completa|دليل المستخدم الكامل|ユーザーガイド|Panduan lengkap|راهنمای کامل|完整用户指南|전체 사용자 가이드
+Every feature, step by step
+Todas las funciones, paso a paso|Todos os recursos, passo a passo|Toutes les fonctionnalités, étape par étape|Jede Funktion, Schritt für Schritt|Ogni funzione, passo dopo passo|كل ميزة خطوة بخطوة|すべての機能をステップごとに|Semua fitur, langkah demi langkah|همه امکانات، گام‌به‌گام|所有功能，逐步讲解|모든 기능을 단계별로
+Siri, Shortcuts and Control Centre
+Siri, Atajos y Centro de control|Siri, Atalhos e Central de Controle|Siri, Raccourcis et Centre de contrôle|Siri, Kurzbefehle und Kontrollzentrum|Siri, Comandi rapidi e Centro di Controllo|Siri والاختصارات ومركز التحكم|Siri、ショートカット、コントロールセンター|Siri, Pintasan, dan Pusat Kontrol|Siri، میان‌برها و مرکز کنترل|Siri、快捷指令与控制中心|Siri, 단축어, 제어 센터
+What to say and how to set it up
+Qué decir y cómo configurarlo|O que dizer e como configurar|Quoi dire et comment configurer|Was du sagst und wie du es einrichtest|Cosa dire e come impostarlo|ماذا تقول وكيف تُعدّه|話しかけ方と設定方法|Apa yang diucapkan dan cara mengaturnya|چه بگویید و چطور تنظیمش کنید|该说什么以及如何设置|말하는 법과 설정 방법
+Widgets
+Widgets|Widgets|Widgets|Widgets|Widget|الأدوات|ウィジェット|Widget|ویجت‌ها|小组件|위젯
+Home Screen, Lock Screen, StandBy, CarPlay, Mac
+Pantalla de inicio, pantalla de bloqueo, StandBy, CarPlay, Mac|Tela de início, tela bloqueada, Em Espera, CarPlay, Mac|Écran d'accueil, écran verrouillé, En veille, CarPlay, Mac|Home-Bildschirm, Sperrbildschirm, StandBy, CarPlay, Mac|Schermata Home, schermata di blocco, StandBy, CarPlay, Mac|الشاشة الرئيسية، شاشة القفل، وضع الاستعداد، CarPlay، Mac|ホーム画面、ロック画面、スタンバイ、CarPlay、Mac|Layar Utama, Layar Kunci, StandBy, CarPlay, Mac|صفحه اصلی، صفحه قفل، StandBy، CarPlay، Mac|主屏幕、锁屏、待机显示、CarPlay、Mac|홈 화면, 잠금 화면, StandBy, CarPlay, Mac
+Add StayOdds to your home screen
+Añade StayOdds a tu pantalla de inicio|Adicione o StayOdds à tela de início|Ajoutez StayOdds à votre écran d'accueil|StayOdds zum Startbildschirm hinzufügen|Aggiungi StayOdds alla schermata Home|أضف StayOdds إلى شاشتك الرئيسية|StayOddsをホーム画面に追加|Tambahkan StayOdds ke layar utama|StayOdds را به صفحه اصلی اضافه کنید|将 StayOdds 添加到主屏幕|홈 화면에 StayOdds 추가
+Replay the welcome tour
+Repetir la bienvenida|Rever o tour de boas-vindas|Revoir la visite guidée|Willkommenstour erneut ansehen|Rivedi il tour di benvenuto|أعد تشغيل الجولة الترحيبية|ウェルカムツアーをもう一度|Putar ulang tur sambutan|پخش دوباره تور خوشامد|重看欢迎导览|환영 투어 다시 보기
+The three-screen introduction
+La introducción de tres pantallas|A introdução de três telas|L'introduction en trois écrans|Die Einführung in drei Bildschirmen|L'introduzione in tre schermate|المقدمة في ثلاث شاشات|3画面の紹介|Pengantar tiga layar|معرفی سه‌صفحه‌ای|三屏介绍|3화면 소개
+What's new in 1.2
+Novedades de la 1.2|Novidades da 1.2|Nouveautés de la 1.2|Neu in 1.2|Novità della 1.2|ما الجديد في 1.2|1.2の新機能|Yang baru di 1.2|تازه‌های ۱٫۲|1.2 新功能|1.2 새 기능
+The latest features, one screen each
+Las últimas funciones, una pantalla cada una|Os recursos mais recentes, uma tela cada|Les dernières fonctionnalités, un écran chacune|Die neuesten Funktionen, je ein Bildschirm|Le ultime funzioni, una schermata ciascuna|أحدث الميزات، شاشة لكل منها|最新機能を1画面ずつ|Fitur terbaru, satu layar per fitur|جدیدترین امکانات، هرکدام یک صفحه|最新功能，每屏一项|최신 기능을 화면별로
+Send feedback or a feature idea
+Envía comentarios o una idea|Envie feedback ou uma ideia|Envoyez un avis ou une idée|Feedback oder Idee senden|Invia un feedback o un'idea|أرسل ملاحظات أو فكرة ميزة|フィードバックや機能のアイデアを送る|Kirim masukan atau ide fitur|ارسال بازخورد یا ایده|发送反馈或功能建议|피드백이나 기능 아이디어 보내기
+It comes straight to us
+Nos llega directamente|Chega direto para nós|Cela nous parvient directement|Es landet direkt bei uns|Arriva direttamente a noi|يصلنا مباشرة|私たちに直接届きます|Langsung sampai ke kami|مستقیم به دست ما می‌رسد|直接发给我们|저희에게 바로 전달됩니다
+Show tips again
+Mostrar consejos otra vez|Mostrar dicas de novo|Réafficher les astuces|Tipps wieder anzeigen|Mostra di nuovo i suggerimenti|إظهار النصائح مجددًا|ヒントを再表示|Tampilkan tips lagi|نمایش دوباره نکته‌ها|再次显示提示|팁 다시 보기
+The little hints next to buttons come back
+Vuelven las pistas junto a los botones|As dicas ao lado dos botões voltam|Les petites astuces près des boutons reviennent|Die kleinen Hinweise neben Tasten kommen zurück|Tornano i piccoli suggerimenti accanto ai pulsanti|تعود التلميحات الصغيرة بجانب الأزرار|ボタン横の小さなヒントが再び表示されます|Petunjuk kecil di samping tombol muncul lagi|راهنماهای کوچک کنار دکمه‌ها برمی‌گردند|按钮旁的小提示会重新出现|버튼 옆 작은 힌트가 다시 나타납니다
+Tips are back. You will see them as you use the app.
+Los consejos han vuelto. Los verás mientras usas la app.|As dicas voltaram. Você vai vê-las enquanto usa o app.|Les astuces sont de retour. Vous les verrez en utilisant l'app.|Tipps sind zurück. Du siehst sie, während du die App nutzt.|I suggerimenti sono tornati. Li vedrai usando l'app.|عادت النصائح. ستراها أثناء استخدام التطبيق.|ヒントが戻りました。アプリを使うと表示されます。|Tips kembali. Anda akan melihatnya saat memakai aplikasi.|نکته‌ها برگشتند. هنگام استفاده از برنامه آن‌ها را می‌بینید.|提示已恢复，使用应用时会看到。|팁이 다시 켜졌습니다. 앱을 쓰면서 보게 됩니다.
+Photo credits
+Créditos de fotos|Créditos das fotos|Crédits photo|Bildnachweise|Crediti fotografici|حقوق الصور|写真クレジット|Kredit foto|اعتبار عکس‌ها|图片版权|사진 출처
+Destination photos from Wikimedia Commons photographers
+Fotos de destinos de fotógrafos de Wikimedia Commons|Fotos de destinos de fotógrafos do Wikimedia Commons|Photos de destinations par des photographes de Wikimedia Commons|Reisezielfotos von Wikimedia-Commons-Fotografen|Foto delle destinazioni di fotografi di Wikimedia Commons|صور الوجهات من مصوّري Wikimedia Commons|目的地の写真はWikimedia Commonsの写真家によるもの|Foto destinasi dari fotografer Wikimedia Commons|عکس مقصدها از عکاسان Wikimedia Commons|目的地照片来自 Wikimedia Commons 摄影师|여행지 사진은 Wikimedia Commons 사진가 제공
+Guide
+Guía|Guia|Guide|Anleitung|Guida|الدليل|ガイド|Panduan|راهنما|指南|가이드
+Maldives 2027
+Maldivas 2027|Maldivas 2027|Maldives 2027|Malediven 2027|Maldive 2027|المالديف 2027|モルディブ2027|Maladewa 2027|مالدیو ۲۰۲۷|马尔代夫 2027|몰디브 2027
+Japan & Vietnam
+Japón y Vietnam|Japão e Vietnã|Japon et Viêt Nam|Japan & Vietnam|Giappone e Vietnam|اليابان وفيتنام|日本とベトナム|Jepang & Vietnam|ژاپن و ویتنام|日本与越南|일본 & 베트남
+Europe Summer
+Verano en Europa|Verão na Europa|Été en Europe|Europa-Sommer|Estate in Europa|صيف أوروبا|ヨーロッパの夏|Musim panas Eropa|تابستان اروپا|欧洲之夏|유럽 여름
+Winter Sun
+Sol de invierno|Sol de inverno|Soleil d'hiver|Wintersonne|Sole d'inverno|شمس الشتاء|冬の太陽|Matahari musim dingin|آفتاب زمستانی|冬日暖阳|겨울 햇살
+TRIP SHORTLISTS
+LISTAS DE VIAJE|LISTAS DE VIAGEM|LISTES DE VOYAGE|REISE-MERKLISTEN|LISTE DI VIAGGIO|قوائم الرحلات المختصرة|トリップの候補リスト|DAFTAR PILIHAN PERJALANAN|فهرست‌های منتخب سفر|行程候选清单|여행 후보 목록
+Save {0}
+Guardar {0}|Salvar {0}|Enregistrer {0}|{0} speichern|Salva {0}|احفظ {0}|{0}を保存|Simpan {0}|ذخیره {0}|保存 {0}|{0} 저장
+Manage Trip Collections
+Gestionar colecciones de viajes|Gerenciar coleções de viagem|Gérer les collections de voyages|Reisesammlungen verwalten|Gestisci raccolte di viaggio|إدارة مجموعات الرحلات|トリップコレクションを管理|Kelola koleksi perjalanan|مدیریت مجموعه‌های سفر|管理行程合集|여행 컬렉션 관리
+Saved in your shortlist
+Guardado en tu lista|Salvo na sua lista|Enregistré dans votre liste|In deiner Merkliste gespeichert|Salvato nella tua lista|محفوظ في قائمتك المختصرة|候補リストに保存済み|Tersimpan di daftar pilihan|در فهرست منتخب شما ذخیره شد|已保存到候选清单|후보 목록에 저장됨
+Tap to save to All Saved
+Toca para guardar en Todos los guardados|Toque para salvar em Todos os salvos|Touchez pour enregistrer dans Tous les favoris|Tippe, um in Alle gespeicherten zu sichern|Tocca per salvare in Tutti i salvati|اضغط للحفظ في كل المحفوظة|タップして「保存済みすべて」に保存|Ketuk untuk menyimpan ke Semua tersimpan|برای ذخیره در همه ذخیره‌شده‌ها بزنید|点按保存到“全部已保存”|눌러서 저장한 모든 항목에 저장
+YOUR TRIPS
+TUS VIAJES|SUAS VIAGENS|VOS VOYAGES|DEINE REISEN|I TUOI VIAGGI|رحلاتك|あなたのトリップ|PERJALANAN ANDA|سفرهای شما|你的行程|내 여행
+· Target: {0}
+· Objetivo: {0}|· Meta: {0}|· Objectif : {0}|· Ziel: {0}|· Obiettivo: {0}|· الهدف: {0}|· 目標：{0}|· Target: {0}|· هدف: {0}|· 目标：{0}|· 목표: {0}
+Set target travel month for {0}
+Fijar mes de viaje para {0}|Definir mês da viagem para {0}|Définir le mois de voyage pour {0}|Reisemonat für {0} festlegen|Imposta il mese di viaggio per {0}|حدّد شهر السفر لـ{0}|{0}の旅行月を設定|Atur bulan perjalanan untuk {0}|تعیین ماه سفر برای {0}|设置 {0} 的出行月份|{0}의 여행 월 설정
+Share {0}
+Compartir {0}|Compartilhar {0}|Partager {0}|{0} teilen|Condividi {0}|شارك {0}|{0}を共有|Bagikan {0}|اشتراک {0}|分享 {0}|{0} 공유
+Delete {0}
+Eliminar {0}|Excluir {0}|Supprimer {0}|{0} löschen|Elimina {0}|حذف {0}|{0}を削除|Hapus {0}|حذف {0}|删除 {0}|{0} 삭제
+Any
+Cualquiera|Qualquer|Tous|Beliebig|Qualsiasi|أي|指定なし|Apa saja|هر|任意|전체
+CREATE A NEW TRIP
+CREAR UN VIAJE NUEVO|CRIAR NOVA VIAGEM|CRÉER UN NOUVEAU VOYAGE|NEUE REISE ERSTELLEN|CREA UN NUOVO VIAGGIO|إنشاء رحلة جديدة|新しいトリップを作成|BUAT PERJALANAN BARU|ساخت سفر جدید|新建行程|새 여행 만들기
+e.g. Maldives 2027, Japan & Vietnam…
+p. ej. Maldivas 2027, Japón y Vietnam…|ex.: Maldivas 2027, Japão e Vietnã…|ex. Maldives 2027, Japon et Viêt Nam…|z. B. Malediven 2027, Japan & Vietnam…|es. Maldive 2027, Giappone e Vietnam…|مثال: المالديف 2027، اليابان وفيتنام…|例：モルディブ2027、日本とベトナム…|mis. Maladewa 2027, Jepang & Vietnam…|مثلاً مالدیو ۲۰۲۷، ژاپن و ویتنام…|例如：马尔代夫 2027、日本与越南…|예: 몰디브 2027, 일본 & 베트남…
+Add
+Añadir|Adicionar|Ajouter|Hinzufügen|Aggiungi|إضافة|追加|Tambah|افزودن|添加|추가
+Target travel month (optional — shows Best Season ✓ badges)
+Mes de viaje previsto (opcional: muestra insignias ✓ de mejor temporada)|Mês da viagem (opcional — mostra selos ✓ de melhor época)|Mois de voyage visé (facultatif, affiche les badges ✓ Meilleure saison)|Geplanter Reisemonat (optional – zeigt ✓-Abzeichen für die beste Saison)|Mese di viaggio previsto (facoltativo: mostra i badge ✓ Stagione migliore)|شهر السفر المستهدف (اختياري — يُظهر شارات ✓ أفضل موسم)|旅行予定月（任意・ベストシーズン✓バッジを表示）|Bulan perjalanan (opsional — menampilkan lencana ✓ Musim terbaik)|ماه سفر (اختیاری — نشان ✓ بهترین فصل را نمایش می‌دهد)|计划出行月份（可选，会显示 ✓ 最佳季节标记）|여행 예정 월(선택 — ✓ 최적 시즌 배지 표시)
+partner site
+web asociada|site parceiro|site partenaire|Partnerseite|sito partner|موقع شريك|提携サイト|situs mitra|سایت همکار|合作网站|제휴 사이트
+Pick your own dates
+Elige tus fechas|Escolha suas datas|Choisissez vos dates|Wähle deine Daten|Scegli le tue date|اختر تواريخك|日程を選ぶ|Pilih tanggal Anda|تاریخ‌های خودتان را انتخاب کنید|选择你的日期|날짜 직접 고르기
+Pick any dates
+Elige cualquier fecha|Escolha qualquer data|Choisissez des dates|Beliebige Daten wählen|Scegli qualsiasi data|اختر أي تواريخ|任意の日程を選ぶ|Pilih tanggal mana pun|هر تاریخی را انتخاب کنید|选择任意日期|원하는 날짜 고르기
+Fewer adults
+Menos adultos|Menos adultos|Moins d'adultes|Weniger Erwachsene|Meno adulti|عدد أقل من البالغين|大人を減らす|Kurangi dewasa|بزرگسال کمتر|减少成人|성인 줄이기
+More adults
+Más adultos|Mais adultos|Plus d'adultes|Mehr Erwachsene|Più adulti|عدد أكبر من البالغين|大人を増やす|Tambah dewasa|بزرگسال بیشتر|增加成人|성인 늘리기
+Pick dates to see live prices here
+Elige fechas para ver aquí los precios actuales|Escolha datas para ver preços atuais aqui|Choisissez des dates pour voir les prix en direct ici|Wähle Daten, um hier Live-Preise zu sehen|Scegli le date per vedere qui i prezzi aggiornati|اختر التواريخ لرؤية الأسعار المباشرة هنا|日程を選ぶとここに最新料金を表示|Pilih tanggal untuk melihat harga terkini di sini|تاریخ انتخاب کنید تا قیمت لحظه‌ای اینجا نمایش داده شود|选择日期即可在此查看实时价格|날짜를 고르면 여기에 실시간 가격이 나옵니다
+Pick dates
+Elegir fechas|Escolher datas|Choisir des dates|Daten wählen|Scegli date|اختر التواريخ|日程を選ぶ|Pilih tanggal|انتخاب تاریخ|选择日期|날짜 고르기
+Live prices: pick your dates above and today's rooms and rates appear right here.
+Precios actuales: elige tus fechas arriba y aquí aparecerán las habitaciones y tarifas de hoy.|Preços atuais: escolha as datas acima e os quartos e tarifas de hoje aparecem aqui.|Prix en direct : choisissez vos dates ci-dessus et les chambres et tarifs du jour s'affichent ici.|Live-Preise: Wähle oben deine Daten, und die heutigen Zimmer und Preise erscheinen hier.|Prezzi in tempo reale: scegli le date qui sopra e qui compariranno le camere e le tariffe di oggi.|الأسعار المباشرة: اختر تواريخك أعلاه وستظهر غرف اليوم وأسعارها هنا.|最新料金：上で日程を選ぶと、本日の客室と料金がここに表示されます。|Harga terkini: pilih tanggal di atas dan kamar serta tarif hari ini muncul di sini.|قیمت لحظه‌ای: تاریخ‌ها را بالا انتخاب کنید تا اتاق‌ها و نرخ‌های امروز همین‌جا نمایش داده شوند.|实时价格：在上方选择日期，当天的房型和价格会显示在这里。|실시간 가격: 위에서 날짜를 고르면 오늘의 객실과 요금이 여기에 나옵니다.
+Live prices aren't available for this hotel yet. Pick dates and the buttons below open the partner sites on those dates.
+Aún no hay precios actuales para este hotel. Elige fechas y los botones de abajo abrirán las webs asociadas en esas fechas.|Ainda não há preços atuais para este hotel. Escolha datas e os botões abaixo abrem os sites parceiros nessas datas.|Pas encore de prix en direct pour cet hôtel. Choisissez des dates : les boutons ci-dessous ouvriront les sites partenaires à ces dates.|Für dieses Hotel gibt es noch keine Live-Preise. Wähle Daten, und die Tasten unten öffnen die Partnerseiten für diese Daten.|Prezzi in tempo reale non ancora disponibili per questo hotel. Scegli le date e i pulsanti qui sotto apriranno i siti partner su quelle date.|الأسعار المباشرة غير متاحة لهذا الفندق بعد. اختر التواريخ وستفتح الأزرار أدناه مواقع الشركاء على تلك التواريخ.|このホテルはまだ最新料金を取得できません。日程を選ぶと、下のボタンからその日程で提携サイトを開けます。|Harga terkini belum tersedia untuk hotel ini. Pilih tanggal dan tombol di bawah akan membuka situs mitra pada tanggal itu.|قیمت لحظه‌ای این هتل هنوز در دسترس نیست. تاریخ انتخاب کنید تا دکمه‌های پایین سایت‌های همکار را با همان تاریخ‌ها باز کنند.|这家酒店暂无实时价格。选择日期后，下方按钮会按该日期打开合作网站。|이 호텔은 아직 실시간 가격이 없습니다. 날짜를 고르면 아래 버튼이 그 날짜로 제휴 사이트를 엽니다.
+Alert me if this price drops
+Avísame si baja este precio|Avise se este preço cair|Prévenez-moi si ce prix baisse|Benachrichtige mich, wenn der Preis sinkt|Avvisami se il prezzo scende|نبّهني إذا انخفض هذا السعر|値下がりしたら通知|Beri tahu saya jika harga turun|اگر قیمت پایین آمد خبرم کن|降价时提醒我|가격이 내리면 알려주기
+Price alert on
+Alerta de precio activada|Alerta de preço ativado|Alerte prix activée|Preisalarm an|Avviso prezzo attivo|تنبيه السعر مفعّل|値下がり通知オン|Peringatan harga aktif|هشدار قیمت روشن|价格提醒已开启|가격 알림 켜짐
+down from
+desde|antes|au lieu de|statt|invece di|بدلًا من|値下がり前|turun dari|کاهش از|原价|기존
+Price alert on: we'll tell you if it drops
+Alerta de precio activada: te avisaremos si baja|Alerta de preço ativado: avisaremos se cair|Alerte prix activée : nous vous préviendrons s'il baisse|Preisalarm an: Wir sagen dir, wenn er sinkt|Avviso prezzo attivo: ti diremo se scende|تنبيه السعر مفعّل: سنخبرك إذا انخفض|値下がり通知オン：下がったらお知らせします|Peringatan harga aktif: kami akan memberi tahu jika turun|هشدار قیمت روشن است: اگر پایین آمد خبرتان می‌کنیم|价格提醒已开启：降价时会通知你|가격 알림 켜짐: 내리면 알려드립니다
+No live rooms returned for these dates. Try other dates or check prices below.
+No hay habitaciones para estas fechas. Prueba otras fechas o mira los precios abajo.|Nenhum quarto disponível nessas datas. Tente outras datas ou veja os preços abaixo.|Aucune chambre pour ces dates. Essayez d'autres dates ou consultez les prix ci-dessous.|Für diese Daten keine Zimmer. Versuche andere Daten oder prüfe die Preise unten.|Nessuna camera per queste date. Prova altre date o guarda i prezzi qui sotto.|لا توجد غرف لهذه التواريخ. جرّب تواريخ أخرى أو تحقق من الأسعار أدناه.|この日程の空室はありません。別の日程を試すか、下の料金を確認してください。|Tidak ada kamar untuk tanggal ini. Coba tanggal lain atau cek harga di bawah.|برای این تاریخ‌ها اتاقی نیست. تاریخ دیگری امتحان کنید یا قیمت‌های پایین را ببینید.|这些日期没有可订房间。请尝试其他日期或查看下方价格。|해당 날짜에 객실이 없습니다. 다른 날짜를 시도하거나 아래 가격을 확인하세요.
+Book on
+Reservar en|Reservar no|Réserver sur|Buchen bei|Prenota su|احجز على|予約：|Pesan di|رزرو در|预订于|예약:
+Check prices on
+Ver precios en|Ver preços no|Voir les prix sur|Preise prüfen bei|Vedi i prezzi su|تحقق من الأسعار على|料金を確認：|Cek harga di|بررسی قیمت در|查看价格：|가격 확인:
+Or see rooms on
+O ver habitaciones en|Ou ver quartos no|Ou voir les chambres sur|Oder Zimmer ansehen bei|Oppure vedi le camere su|أو اعرض الغرف على|または客室を見る：|Atau lihat kamar di|یا اتاق‌ها را ببینید در|或查看房间：|또는 객실 보기:
+See rooms on
+Ver habitaciones en|Ver quartos no|Voir les chambres sur|Zimmer ansehen bei|Vedi le camere su|اعرض الغرف على|客室を見る：|Lihat kamar di|دیدن اتاق‌ها در|查看房间：|객실 보기:
+Each site has its own rooms: if one is sold out for your dates, another may still have them.
+Cada web tiene sus propias habitaciones: si una está completa en tus fechas, otra puede tener disponibilidad.|Cada site tem seus quartos: se um estiver esgotado nas suas datas, outro ainda pode ter.|Chaque site a ses propres chambres : si l'un est complet à vos dates, un autre peut encore en avoir.|Jede Seite hat eigene Zimmer: Ist eine für deine Daten ausgebucht, hat eine andere vielleicht noch welche.|Ogni sito ha le sue camere: se uno è al completo per le tue date, un altro potrebbe averne ancora.|لكل موقع غرفه الخاصة: إذا نفدت في أحدها لتواريخك فقد تتوفر في آخر.|サイトごとに在庫が異なるため、ひとつが満室でも別のサイトで空いていることがあります。|Setiap situs punya kamar sendiri: jika satu habis untuk tanggal Anda, situs lain mungkin masih ada.|هر سایت اتاق‌های خودش را دارد: اگر یکی برای تاریخ‌های شما پر است، شاید دیگری هنوز داشته باشد.|各网站房源不同：一个网站订满，另一个可能还有房。|사이트마다 객실이 다릅니다. 한 곳이 매진이어도 다른 곳엔 남아 있을 수 있습니다.
+🛰 Starlink Wi-Fi across the fleet
+🛰 Wi-Fi Starlink en toda la flota|🛰 Wi-Fi Starlink em toda a frota|🛰 Wi-Fi Starlink sur toute la flotte|🛰 Starlink-WLAN in der ganzen Flotte|🛰 Wi-Fi Starlink su tutta la flotta|🛰 واي فاي Starlink على الأسطول كله|🛰 全機材でStarlink Wi-Fi|🛰 Wi-Fi Starlink di seluruh armada|🛰 وای‌فای Starlink در کل ناوگان|🛰 全机队配备 Starlink Wi-Fi|🛰 전 기종 Starlink Wi-Fi
+🛰 Starlink Wi-Fi on some aircraft
+🛰 Wi-Fi Starlink en algunos aviones|🛰 Wi-Fi Starlink em algumas aeronaves|🛰 Wi-Fi Starlink sur certains avions|🛰 Starlink-WLAN in einigen Flugzeugen|🛰 Wi-Fi Starlink su alcuni aerei|🛰 واي فاي Starlink على بعض الطائرات|🛰 一部の機材でStarlink Wi-Fi|🛰 Wi-Fi Starlink di sebagian pesawat|🛰 وای‌فای Starlink در برخی هواپیماها|🛰 部分飞机配备 Starlink Wi-Fi|🛰 일부 기종 Starlink Wi-Fi
+{0} has fitted Starlink Wi-Fi across its fleet. Check your aircraft before you fly.
+{0} ha instalado Wi-Fi Starlink en toda su flota. Revisa tu avión antes de volar.|A {0} instalou Wi-Fi Starlink em toda a frota. Confira sua aeronave antes de voar.|{0} a équipé toute sa flotte du Wi-Fi Starlink. Vérifiez votre appareil avant le vol.|{0} hat die ganze Flotte mit Starlink-WLAN ausgestattet. Prüfe dein Flugzeug vor dem Flug.|{0} ha installato il Wi-Fi Starlink su tutta la flotta. Controlla il tuo aereo prima del volo.|زوّدت {0} أسطولها كاملًا بواي فاي Starlink. تحقق من طائرتك قبل السفر.|{0}は全機材にStarlink Wi-Fiを搭載しました。搭乗前に機材をご確認ください。|{0} telah memasang Wi-Fi Starlink di seluruh armadanya. Periksa pesawat Anda sebelum terbang.|{0} وای‌فای Starlink را روی کل ناوگانش نصب کرده است. پیش از پرواز هواپیمایتان را بررسی کنید.|{0} 已为全机队装配 Starlink Wi-Fi。起飞前请确认机型。|{0}은(는) 전 기종에 Starlink Wi-Fi를 갖췄습니다. 탑승 전 기종을 확인하세요.
+{0} is adding Starlink Wi-Fi, so far on some aircraft only. Check your aircraft before you fly.
+{0} está instalando Wi-Fi Starlink, por ahora solo en algunos aviones. Revisa tu avión antes de volar.|A {0} está instalando Wi-Fi Starlink, por enquanto só em algumas aeronaves. Confira sua aeronave antes de voar.|{0} installe le Wi-Fi Starlink, pour l'instant sur certains avions seulement. Vérifiez votre appareil avant le vol.|{0} rüstet Starlink-WLAN nach, bisher nur in einigen Flugzeugen. Prüfe dein Flugzeug vor dem Flug.|{0} sta installando il Wi-Fi Starlink, finora solo su alcuni aerei. Controlla il tuo aereo prima del volo.|تضيف {0} واي فاي Starlink، حتى الآن على بعض الطائرات فقط. تحقق من طائرتك قبل السفر.|{0}はStarlink Wi-Fiを導入中で、現時点では一部の機材のみです。搭乗前に機材をご確認ください。|{0} sedang menambahkan Wi-Fi Starlink, sejauh ini hanya di sebagian pesawat. Periksa pesawat Anda sebelum terbang.|{0} در حال افزودن وای‌فای Starlink است، فعلاً فقط روی برخی هواپیماها. پیش از پرواز هواپیمایتان را بررسی کنید.|{0} 正在加装 Starlink Wi-Fi，目前仅部分飞机配备。起飞前请确认机型。|{0}은(는) Starlink Wi-Fi를 도입 중이며 아직 일부 기종에만 있습니다. 탑승 전 기종을 확인하세요.
+{0}. {1} {2} percent. {3}
+{0}. {1} {2} por ciento. {3}|{0}. {1} {2} por cento. {3}|{0}. {1} {2} pour cent. {3}|{0}. {1} {2} Prozent. {3}|{0}. {1} {2} per cento. {3}|{0}. {1} {2} بالمئة. {3}|{0}。{1} {2}パーセント。{3}|{0}. {1} {2} persen. {3}|{0}. {1} {2} درصد. {3}|{0}。{1} 百分之{2}。{3}|{0}. {1} {2}퍼센트. {3}
+Trip score
+Puntuación del viaje|Nota da viagem|Score du voyage|Reisescore|Punteggio del viaggio|درجة الرحلة|トリップスコア|Skor perjalanan|امتیاز سفر|行程评分|여행 점수
+Demo trip
+Viaje de demostración|Viagem demo|Voyage démo|Demo-Reise|Viaggio demo|رحلة تجريبية|デモトリップ|Perjalanan demo|سفر نمایشی|演示行程|데모 여행
+Your trip
+Tu viaje|Sua viagem|Votre voyage|Deine Reise|Il tuo viaggio|رحلتك|あなたのトリップ|Perjalanan Anda|سفر شما|你的行程|내 여행

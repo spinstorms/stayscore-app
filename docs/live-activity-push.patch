@@ -1,0 +1,16 @@
+diff --git a/supabase/functions/live-activity-push/index.ts b/supabase/functions/live-activity-push/index.ts
+index bd51e79..0ecc935 100644
+--- a/supabase/functions/live-activity-push/index.ts
++++ b/supabase/functions/live-activity-push/index.ts
+@@ -84,6 +84,11 @@ async function push(row: Row, jwt: string): Promise<number> {
+   if (arrive) contentState.arriveAt = swiftDate(arrive);
+   if (st.homeArrive) contentState.homeArrive = st.homeArrive;
+   if (st.gate) contentState.gate = st.gate;
++  // keep what the app last knew (delay, new times, belt, cancelled), so a push never puts the old times back
++  // (Oliver 11 Dec, BA800: the island and the Lock Screen disagreed after a push)
++  if (typeof st.delayMinutes === "number") contentState.delayMinutes = st.delayMinutes;
++  for (const k of ["departNew", "arriveNew", "baggage", "arriveTerminal"]) if (typeof st[k] === "string" && st[k]) contentState[k] = st[k];
++  if (st.cancelled === true) contentState.cancelled = true;
+   const aps: Record<string, unknown> = {
+     timestamp: Math.floor(now / 1000),
+     event: ending ? "end" : "update",

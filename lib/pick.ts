@@ -1,3 +1,4 @@
+import { fmtNum } from './format';
 import { getPropertyStatusMeta } from './propertyStatus';
 import type { computeStayOdds } from './scoring';
 import type { Hotel } from './types';
@@ -25,7 +26,7 @@ function awardLabels(h: Hotel): string[] {
 
 /** Which compared hotel to choose and why, written only from the scores, review counts and awards in the data. */
 export function buildStayOddsPick(entries: { hotel: Hotel; odds: Odds }[]): StayOddsPick | null {
-  const n = (v: number) => v.toLocaleString('en-GB');
+  const n = (v: number) => fmtNum(v);
   const rows = entries.map(({ hotel, odds }) => {
     const st = getPropertyStatusMeta(hotel);
     return {

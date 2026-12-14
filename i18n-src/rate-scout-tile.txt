@@ -1,0 +1,10 @@
+VIP perks, {0} less
+Ventajas VIP, {0} menos|Vantagens VIP, {0} a menos|Avantages VIP, {0} de moins|VIP-Vorteile, {0} günstiger|Vantaggi VIP, {0} in meno|مزايا VIP، أقل بـ {0}|VIP 特典、{0} お得|Fasilitas VIP, {0} lebih murah|مزایای VIP، {0} ارزان‌تر|VIP 礼遇，便宜 {0}|VIP 혜택, {0} 저렴
+VIP perks, {0} more
+Ventajas VIP, {0} más|Vantagens VIP, {0} a mais|Avantages VIP, {0} de plus|VIP-Vorteile, {0} teurer|Vantaggi VIP, {0} in più|مزايا VIP، أكثر بـ {0}|VIP 特典、+{0}|Fasilitas VIP, {0} lebih mahal|مزایای VIP، {0} گران‌تر|VIP 礼遇，贵 {0}|VIP 혜택, {0} 추가
+VIP perks, same price
+Ventajas VIP, mismo precio|Vantagens VIP, mesmo preço|Avantages VIP, même prix|VIP-Vorteile, gleicher Preis|Vantaggi VIP, stesso prezzo|مزايا VIP، بنفس السعر|VIP 特典、同じ料金|Fasilitas VIP, harga sama|مزایای VIP، همان قیمت|VIP 礼遇，价格相同|VIP 혜택, 같은 가격
+RATE SCOUT
+RATE SCOUT|RATE SCOUT|RATE SCOUT|RATE SCOUT|RATE SCOUT|RATE SCOUT|RATE SCOUT|RATE SCOUT|RATE SCOUT|RATE SCOUT|RATE SCOUT
+Checking prices
+Buscando precios|Verificando preços|Vérification des prix|Preise werden geprüft|Controllo dei prezzi|جارٍ التحقق من الأسعار|料金を確認中|Memeriksa harga|در حال بررسی قیمت‌ها|正在查询价格|가격 확인 중

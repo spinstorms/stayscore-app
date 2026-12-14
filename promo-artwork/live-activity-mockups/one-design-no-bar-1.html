@@ -1,0 +1,56 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+:root{--sand:#C9BFB3;--apricot:#FF8C5A;--go:#34C759;--bad:#FF453A;--sky:#5AB8FF;--peach:#FFB38F}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:440px;background:#1b1714;font-family:-apple-system,"SF Pro Display",system-ui;color:#fff;padding:14px 16px 24px}
+h1{font-size:17px;font-weight:800;margin:4px 0 2px}
+p.sub{font-size:12px;color:#bfae98;margin-bottom:14px;line-height:1.4}
+.stage{margin:0 0 24px}
+.cap{font-size:11px;font-weight:800;letter-spacing:.8px;color:var(--apricot);margin:0 0 6px}
+.lab{font-size:10.5px;color:#9d8f7d;margin:0 0 4px}
+.wall{background:url(img/wall.png) center/cover;border-radius:24px;padding:12px 6px;margin-bottom:10px}
+.lock{width:396px;margin:0 auto;border-radius:22px;padding:12px 14px 13px 16px;background:rgba(20,18,16,.86);box-shadow:0 0 0 1px rgba(255,255,255,.08) inset;position:relative;overflow:hidden}
+.lock.photo{background:none}
+.lock.photo:before{content:"";position:absolute;inset:-12px;background:url(img/capella-bangkok.jpg) center/cover;filter:blur(6px)}
+.lock.photo:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(20,18,16,.78),rgba(20,18,16,.35) 55%,rgba(20,18,16,.6))}
+.lock>*{position:relative;z-index:1}
+.isl{position:relative;width:408px;height:160px;background:#000;border-radius:44px;padding:8px 18px 10px 18px;overflow:hidden}
+.cam{position:absolute;left:50%;top:9px;width:122px;height:36px;margin-left:-61px;border-radius:18px;background:#000;box-shadow:inset 0 0 0 1px #151515}
+.top{display:flex;align-items:center;height:34px;gap:7px}
+.lock .top{height:auto;margin-bottom:4px}
+.plate{background:#fff;border-radius:6px;height:22px;padding:2px 5px;display:flex;align-items:center}
+.plate img{height:18px}
+.hdr{font-size:13px;font-weight:700;color:rgba(255,255,255,.75);white-space:nowrap}
+.demo{font-size:11px;font-weight:900;letter-spacing:.6px;color:var(--sand)}
+.sp{flex:1}
+.pill{font-size:12px;font-weight:800;border-radius:12px;padding:4px 9px;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.pill i{width:7px;height:7px;border-radius:4px;display:inline-block}
+.route{text-align:center;font-size:12.5px;font-weight:700;color:rgba(255,255,255,.75)}
+.hero{display:flex;align-items:flex-end;gap:14px;margin-top:2px}
+.hl{font-size:10.5px;font-weight:900;letter-spacing:.9px;color:var(--sand)}
+.hv{font-size:30px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.lock .hv{font-size:40px}
+.side{font-size:13px;font-weight:600;color:var(--sand);padding-bottom:3px;line-height:1.3}
+.lock .side{font-size:14px}
+.side b{color:#fff}
+.tiles{display:flex;gap:6px;margin-top:5px}
+.lock .tiles{margin-top:9px}
+.tile{flex:1;background:rgba(255,255,255,.09);border-radius:10px;padding:3px 9px 4px;min-width:0}
+.lock .tile{background:rgba(0,0,0,.28);box-shadow:0 0 0 1px rgba(255,255,255,.06) inset;padding:5px 10px 6px}
+.tile .l{font-size:10.5px;font-weight:600;color:var(--sand)}
+.tile .v{font-size:14.5px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.lock .tile .v{font-size:16px}
+.rt{display:flex;align-items:flex-end;gap:10px;margin-top:2px}
+.code{font-size:24px;font-weight:900;line-height:1}
+.lock .code{font-size:30px}
+.small{font-size:12px;font-weight:600;color:var(--sand)}
+.bar{flex:1;position:relative;height:16px;margin-bottom:12px}
+.bar:before{content:"";position:absolute;left:0;right:0;top:7px;height:3px;border-radius:2px;background:rgba(255,255,255,.16)}
+.bar span{position:absolute;left:0;top:7px;height:3px;border-radius:2px;background:var(--sky)}
+.bar em{position:absolute;top:-1px;font-style:normal;color:var(--sky);font-size:14px}
+.hotel{display:flex;gap:11px;align-items:center;margin-top:2px}
+.hotel img.ph{width:48px;height:48px;border-radius:12px;object-fit:cover;border:1px solid rgba(255,255,255,.18)}
+.lock .hotel img.ph{width:64px;height:64px;border-radius:14px}
+.hn{font-size:18px;font-weight:900}
+.lock .hn{font-size:19px}
+.logo{height:22px;filter:invert(1) brightness(2)}
+</style></head><body><h1>Lock Screen and Dynamic Island: one design (1/2)</h1><p class="sub">No colour bar on either. The status colour stays on the pill and the big number. Lock Screen and held-open island use the same header, big number and three tiles. True size, iPhone 17 Pro Max.</p><div class="stage"><div class="cap">1 · BEFORE DEPARTURE</div><div class="lab">Lock Screen</div><div class="wall"><div class="lock"><div class="top"><div class="plate"><img src="img/tg.png"></div><div class="hdr">TG917 · LHR → BKK</div><div class="sp"></div><div class="demo">DEMO</div><div class="pill" style="background:rgba(52,199,89,.17);color:var(--go)"><i style="background:var(--go)"></i>On time</div></div><div class="hero"><div><div class="hl">DEPARTS</div><div class="hv">21:35</div></div><div class="side">to <b>Bangkok</b><br>in <b>2:57:58</b></div></div><div class="tiles"><div class="tile"><div class="l">Terminal</div><div class="v">2</div></div><div class="tile"><div class="l">Gate</div><div class="v">—</div></div><div class="tile"><div class="l">Seat</div><div class="v">11A</div></div></div></div></div><div class="lab" style="margin-top:2px">Held open (Dynamic Island)</div><div class="isl"><div class="cam"></div><div class="top"><div class="plate"><img src="img/tg.png"></div><div class="sp"></div><div class="pill" style="background:rgba(52,199,89,.17);color:var(--go)"><i style="background:var(--go)"></i>On time</div></div><div class="route">TG917 · DEMO · LHR → BKK</div><div class="hero"><div><div class="hl">DEPARTS</div><div class="hv">21:35</div></div><div class="side">to <b>Bangkok</b><br>in <b>2:57:58</b></div></div><div class="tiles"><div class="tile"><div class="l">Terminal</div><div class="v">2</div></div><div class="tile"><div class="l">Gate</div><div class="v">—</div></div><div class="tile"><div class="l">Seat</div><div class="v">11A</div></div></div></div></div><div class="stage"><div class="cap">2 · BOARDING</div><div class="lab">Lock Screen</div><div class="wall"><div class="lock"><div class="top"><div class="plate"><img src="img/tg.png"></div><div class="hdr">TG917 · LHR → BKK</div><div class="sp"></div><div class="demo">DEMO</div><div class="pill" style="background:rgba(52,199,89,.17);color:var(--go)"><i style="background:var(--go)"></i>Boarding</div></div><div class="hero"><div><div class="hl">GATE</div><div class="hv" style="color:var(--go)">B32</div></div><div class="side">Departs <b>21:35</b><br>in <b>24:58</b></div></div><div class="tiles"><div class="tile"><div class="l">Terminal</div><div class="v">2</div></div><div class="tile"><div class="l">Seat</div><div class="v">11A</div></div><div class="tile"><div class="l">Lands</div><div class="v">15:00</div></div></div></div></div><div class="lab" style="margin-top:2px">Held open (Dynamic Island)</div><div class="isl"><div class="cam"></div><div class="top"><div class="plate"><img src="img/tg.png"></div><div class="sp"></div><div class="pill" style="background:rgba(52,199,89,.17);color:var(--go)"><i style="background:var(--go)"></i>Boarding</div></div><div class="route">TG917 · DEMO · LHR → BKK</div><div class="hero"><div><div class="hl">GATE</div><div class="hv" style="color:var(--go)">B32</div></div><div class="side">Departs <b>21:35</b><br>in <b>24:58</b></div></div><div class="tiles"><div class="tile"><div class="l">Terminal</div><div class="v">2</div></div><div class="tile"><div class="l">Seat</div><div class="v">11A</div></div><div class="tile"><div class="l">Lands</div><div class="v">15:00</div></div></div></div></div><div class="stage"><div class="cap">3 · DELAYED</div><div class="lab">Lock Screen</div><div class="wall"><div class="lock"><div class="top"><div class="plate"><img src="img/tg.png"></div><div class="hdr">TG917 · LHR → BKK</div><div class="sp"></div><div class="demo">DEMO</div><div class="pill" style="background:rgba(255,69,58,.17);color:var(--bad)"><i style="background:var(--bad)"></i>Delayed 45m</div></div><div class="hero"><div><div class="hl">NEW TIME</div><div class="hv" style="color:var(--bad)">22:20</div></div><div class="side">was <s>21:35</s><br>in <b>1:04:58</b></div></div><div class="tiles"><div class="tile"><div class="l">Terminal</div><div class="v">2</div></div><div class="tile"><div class="l">Gate</div><div class="v">B32</div></div><div class="tile"><div class="l">Lands</div><div class="v" style=color:var(--bad)>15:45</div></div></div></div></div><div class="lab" style="margin-top:2px">Held open (Dynamic Island)</div><div class="isl"><div class="cam"></div><div class="top"><div class="plate"><img src="img/tg.png"></div><div class="sp"></div><div class="pill" style="background:rgba(255,69,58,.17);color:var(--bad)"><i style="background:var(--bad)"></i>Delayed 45m</div></div><div class="route">TG917 · DEMO · LHR → BKK</div><div class="hero"><div><div class="hl">NEW TIME</div><div class="hv" style="color:var(--bad)">22:20</div></div><div class="side">was <s>21:35</s><br>in <b>1:04:58</b></div></div><div class="tiles"><div class="tile"><div class="l">Terminal</div><div class="v">2</div></div><div class="tile"><div class="l">Gate</div><div class="v">B32</div></div><div class="tile"><div class="l">Lands</div><div class="v" style=color:var(--bad)>15:45</div></div></div></div></div></body></html>

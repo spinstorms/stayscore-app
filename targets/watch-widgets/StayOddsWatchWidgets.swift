@@ -1,0 +1,821 @@
+import SwiftUI
+import UIKit
+import WidgetKit
+import ImageIO
+import AppIntents
+
+/// N57 (5 Dec): WidgetKit refuses to archive a complication whose images are bigger than a limit tied to the watch's
+/// screen (logged on the Ultra 49 mm simulator: "Widget archival failed due to image being too large - (640, 400),
+/// totalArea: 256000 > max 96857"). The reload then fails and the face and gallery keep Apple's grey placeholder:
+/// that is what build 37 showed on Oliver's Watch (bundled 640 x 400 destination photos; the N53 logos up to
+/// 600 x 180 break it too). Smaller watches allow less, so every image a complication draws is decoded here to a
+/// fixed pixel area that fits the smallest Apple Watch with room to spare: photos 36,000 px (240 x 150), logos
+/// 9,000 px. Decoded once and shared between the 13 timeline entries.
+enum WatchPhotos {
+  static let photoArea: Double = 36_000
+  static let logoArea: Double = 9_000
+  private static let cache = NSCache<NSString, UIImage>()
+
+  /// The image at `url`, scaled down (never up) so width x height stays under `maxArea` pixels
+  static func fitted(_ url: URL, maxArea: Double) -> UIImage? {
+    let id = "\(url.path)|\(Int(maxArea))" as NSString
+    if let hit = cache.object(forKey: id) { return hit }
+    guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+          let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
+          let w = (props[kCGImagePropertyPixelWidth] as? NSNumber)?.doubleValue,
+          let h = (props[kCGImagePropertyPixelHeight] as? NSNumber)?.doubleValue, w > 0, h > 0 else { return nil }
+    let scale = min(1, (maxArea / (w * h)).squareRoot())
+    // one pixel short of the limit, so rounding inside ImageIO can't tip it over
+    let maxSide = max(1, Int((max(w, h) * scale).rounded(.down)) - 1)
+    let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                 kCGImageSourceThumbnailMaxPixelSize: maxSide,
+                                 kCGImageSourceCreateThumbnailWithTransform: true,
+                                 kCGImageSourceShouldCacheImmediately: true]
+    guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
+    let img = UIImage(cgImage: cg)
+    cache.setObject(img, forKey: id)
+    return img
+  }
+
+  static func image(photoKey: String?, regionKey: String?) -> UIImage? {
+    var url: URL? = nil
+    if let k = photoKey, !k.isEmpty,
+       let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: stayOddsAppGroup) {
+      let u = base.appendingPathComponent("widget-images", isDirectory: true).appendingPathComponent("\(k).jpg")
+      if FileManager.default.fileExists(atPath: u.path) { url = u }
+    }
+    if url == nil, let r = regionKey, !r.isEmpty {
+      let k = r.replacingOccurrences(of: "-", with: "_")
+      url = Bundle.main.url(forResource: "region_\(k)", withExtension: "jpg") ?? Bundle.main.url(forResource: "widget_\(k)", withExtension: "jpg")
+    }
+    guard let url else { return nil }
+    return fitted(url, maxArea: photoArea)
+  }
+
+  /// A bundled brand or airline logo, kept under the logo budget
+  static func logo(_ key: String?) -> UIImage? {
+    guard let key, !key.isEmpty, let url = Bundle.main.url(forResource: key, withExtension: "png") else { return nil }
+    return fitted(url, maxArea: logoArea)
+  }
+}
+
+// Watch face complications. The Watch app saves the snapshot the iPhone sends into the Watch's App Group, and these
+// read it from there. Before the first sync they show a plain StayOdds mark, never sample data.
+
+private let orange = Color(red: 1.0, green: 0.549, blue: 0.353)
+
+struct WatchComplicationEntry: TimelineEntry {
+  let date: Date
+  let snapshot: StayOddsWidgetSnapshot?
+  /** Hotel score face: even slots show your next trip's hotel, odd ones the best hotel near you (Oliver 4 Dec) */
+  var slot: Int = 0
+  /** N65: the hotel chosen for this complication in the face editor; nil = automatic (next trip / near you) */
+  var pickedId: String? = nil
+}
+
+struct WatchComplicationProvider: TimelineProvider {
+  func placeholder(in context: Context) -> WatchComplicationEntry {
+    WatchComplicationEntry(date: Date(), snapshot: .placeholder)
+  }
+
+  func getSnapshot(in context: Context, completion: @escaping (WatchComplicationEntry) -> Void) {
+    let snap = SnapshotStore.loadIfSynced() ?? (context.isPreview ? .placeholder : nil)
+    completion(WatchComplicationEntry(date: Date(), snapshot: snap))
+  }
+
+  func getTimeline(in context: Context, completion: @escaping (Timeline<WatchComplicationEntry>) -> Void) {
+    let snap = SnapshotStore.loadIfSynced()
+    let now = Date()
+    var entries = [WatchComplicationEntry(date: now, snapshot: snap, slot: 0)]
+    // every half hour for 6 hours: countdowns tick over without the phone, and the Hotel score face swaps between
+    // your next trip's hotel and the best one near you
+    for i in 1...12 {
+      entries.append(WatchComplicationEntry(date: now.addingTimeInterval(Double(i) * 1800), snapshot: snap, slot: i))
+    }
+    // N95: swap exactly at take-off and at landing (flight -> in the air -> your hotel)
+    for d in [snap?.nextLeg?.departureDate, snap?.nextLeg?.arrivalDate].compactMap({ $0 }) where d > now && d < now.addingTimeInterval(6 * 3600) {
+      entries.append(WatchComplicationEntry(date: d, snapshot: snap, slot: entries.count))
+    }
+    entries.sort { $0.date < $1.date }
+    completion(Timeline(entries: entries, policy: .atEnd))
+  }
+}
+
+/// N3 + N6: in the Smart Stack (and on faces that show backgrounds) each complication sits on the hotel's own photo,
+/// darkened so the score reads; with no photo yet, the dark StayOdds card. On tinted faces Apple shows it see-through.
+struct ComplicationBackdrop: View {
+  let photoKey: String?
+  /** the destination's bundled photo when the hotel's own photo hasn't reached the Watch */
+  var regionKey: String? = nil
+  var body: some View {
+    ZStack {
+      Color(red: 0.078, green: 0.071, blue: 0.063)
+      if let img = WatchPhotos.image(photoKey: photoKey, regionKey: regionKey) {
+        // the photo fills the complication's own frame (not its own larger fill size), so a rounded clip shows
+        Color.clear
+          .overlay(Image(uiImage: img).resizable().scaledToFill())
+          .clipped()
+          .opacity(0.9)
+        // brighter photo: only a light shade behind the text so the hotel or destination shows clearly
+        LinearGradient(colors: [Color.black.opacity(0.45), Color.black.opacity(0.08), Color.black.opacity(0.5)], startPoint: .leading, endPoint: .trailing)
+      }
+    }
+  }
+}
+
+/// On the watch FACE Apple removes the container background (it shows only in the Smart Stack). On full-colour faces
+/// the rectangular complication still draws its own content in colour, so the photo goes in as content there.
+private struct FacePhoto: ViewModifier {
+  @Environment(\.showsWidgetContainerBackground) private var shows
+  @Environment(\.widgetRenderingMode) private var mode
+  @Environment(\.widgetFamily) private var family
+  let photoKey: String?
+  let regionKey: String?
+  func body(content: Content) -> some View {
+    if !shows && mode == .fullColor && family == .accessoryRectangular {
+      // N53 (Oliver 5 Dec): the photo ran square to the slot's edges and looked cut off at the sides, with the text
+      // right against them. Rounded like the Smart Stack card, filling the slot, with the logo and text 10 pt in from the
+      // sides and 6 pt from top and bottom so nothing sits under the rounded corners.
+      content
+        .padding(.horizontal, 10).padding(.vertical, 6)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .background(ComplicationBackdrop(photoKey: photoKey, regionKey: regionKey).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous)))
+    } else {
+      content
+    }
+  }
+}
+
+private extension View {
+  func facePhoto(photoKey: String?, regionKey: String?) -> some View {
+    modifier(FacePhoto(photoKey: photoKey, regionKey: regionKey))
+  }
+}
+
+/// The photo each complication uses: the next trip's first hotel, your top saved hotel, the nearest top hotel.
+private func photoKey(id: String?, imageKey: String?) -> String? {
+  if let k = imageKey, !k.isEmpty { return k }
+  guard let id = id else { return nil }
+  // same naming as the app's widgetImageKey(): h_<id with odd characters as _>
+  let safe = String(id.unicodeScalars.map { CharacterSet.alphanumerics.contains($0) || $0 == "-" || $0 == "_" ? Character($0) : "_" }.prefix(70))
+  return "h_\(safe)"
+}
+
+private func tripPhotoKey(_ s: StayOddsWidgetSnapshot?) -> String? {
+  guard let stop = s?.upcomingTrip?.stops.first else { return nil }
+  return photoKey(id: stop.id, imageKey: stop.imageKey)
+}
+
+private func pct(_ v: Int?) -> String { v.map { "\($0)%" } ?? "—" }
+
+/// N53: a detail line never ends in "…" (Oliver: no cut-offs anywhere). It shows the whole line if it fits, else
+/// drops its last " · " parts one by one ("Check-in 10 Jul · Grand Asia & Maldives" -> "Check-in 10 Jul").
+struct FitLine: View {
+  let text: String
+  var size: CGFloat = 11
+  var weight: Font.Weight = .regular
+  var body: some View {
+    let parts = text.components(separatedBy: " · ")
+    ViewThatFits(in: .horizontal) {
+      ForEach(Array((1...max(1, parts.count)).reversed()), id: \.self) { n in
+        Text(parts.prefix(n).joined(separator: " · ")).font(.system(size: size, weight: weight)).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+      }
+      Text(parts.first ?? text).font(.system(size: size, weight: weight)).lineLimit(1).minimumScaleFactor(0.7)
+    }
+  }
+}
+
+private func countdown(to date: Date?, from now: Date) -> String? {
+  guard let date = date else { return nil }
+  let secs = date.timeIntervalSince(now)
+  if secs <= 0 { return "now" }
+  let hours = Int(secs / 3600)
+  if hours < 1 { return "\(max(1, Int(secs / 60)))m" }
+  if hours < 48 { return "\(hours)h" }
+  return "\(hours / 24)d"
+}
+
+// MARK: - 1. Trip: days to go and the trip score
+
+struct TripComplicationView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: WatchComplicationEntry
+
+  var body: some View {
+    let trip = entry.snapshot?.upcomingTrip
+    let days = trip?.daysUntil
+    switch family {
+    case .accessoryRectangular:
+      VStack(alignment: .leading, spacing: 1) {
+        HStack {
+          Text("STAYODDS TRIP").font(.system(size: 11, weight: .heavy)).foregroundStyle(orange)
+          Spacer()
+          if let score = trip?.tripScore {
+            Text("\(score)%").font(.system(size: 12, weight: .black, design: .rounded))
+          }
+        }
+        Text(trip?.name ?? "Plan a trip").font(.system(size: 13, weight: .black)).lineLimit(1)
+        FitLine(text: days.map { "In \($0) days · \(trip?.stopCount ?? 0) stops" } ?? (trip == nil ? "Open StayOdds on iPhone" : "\(trip?.stopCount ?? 0) stops"), weight: .semibold)
+          .foregroundStyle(.secondary)
+      }
+    case .accessoryInline:
+      if let d = days {
+        Label("\(d)d · \(trip?.name ?? "StayOdds trip")", systemImage: "suitcase.rolling")
+      } else {
+        Label(trip?.name ?? "StayOdds", systemImage: "suitcase.rolling")
+      }
+    default:
+      ZStack {
+        AccessoryWidgetBackground()
+        VStack(spacing: 0) {
+          Text(days.map { "\($0)d" } ?? pct(trip?.tripScore))
+            .font(.system(size: 16, weight: .black, design: .rounded))
+            .minimumScaleFactor(0.6)
+          Text(days != nil ? "TRIP" : "SCORE").font(.system(size: 7.5, weight: .heavy))
+        }
+      }
+      .widgetLabel(trip?.tripScore.map { "Trip score \($0)%" } ?? trip?.name ?? "StayOdds")
+    }
+  }
+}
+
+struct TripComplication: Widget {
+  let kind = "StayOddsWatchTripCountdown"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: WatchComplicationProvider()) { entry in
+      TripComplicationView(entry: entry).facePhoto(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey) }
+    }
+    .configurationDisplayName("Trip countdown")
+    .description("See the days to your next trip and its StayOdds trip score.")
+    .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
+  }
+}
+
+// MARK: - 2. Hotel score: your top saved hotel
+
+/// The hotel the Hotel Score complication shows. Oliver 4 Dec: with two trips planned and nothing saved it said
+/// "Save a hotel" (the only fallback was a top-rated pick near the trip, and Iceland has none), so the order is:
+/// your top saved hotel, then the best-scoring hotel of your next trip, then the trip's top-rated pick, then the
+/// best near you. Only with none of those does it ask you to save one.
+struct HotelPick {
+  let id: String?
+  let name: String
+  let stayOdds: Int?
+  let detail: String
+  let imageKey: String?
+  let regionKey: String?
+  var logoKey: String? = nil
+
+  /// Your next trip's hotel first (the one you're staying in now, else the next check-in), swapping every half hour
+  /// with the best hotel near you; then your top saved hotel. "Save a hotel" only when there is nothing at all.
+  static func resolve(_ s: StayOddsWidgetSnapshot?, slot: Int = 0) -> HotelPick? {
+    guard let s else { return nil }
+    let trip = nextTripStop(s)
+    let near = s.nearby?.first.map { h in
+      HotelPick(id: h.id, name: h.name, stayOdds: h.stayOdds, detail: "Near you · \(h.location)", imageKey: h.imageKey, regionKey: h.regionKey, logoKey: h.logoKey)
+    }
+    if slot % 2 == 1, let near, near.id != trip?.id { return near }
+    if let trip { return trip }
+    if let near { return near }
+    if let h = s.shortlist.first {
+      return HotelPick(id: h.id, name: h.name, stayOdds: h.stayOdds, detail: scores(h), imageKey: h.imageKey, regionKey: h.regionKey, logoKey: h.logoKey)
+    }
+    if let h = s.upcomingTrip?.topRated {
+      return HotelPick(id: h.id, name: h.name, stayOdds: h.stayOdds, detail: scores(h), imageKey: h.imageKey, regionKey: h.regionKey, logoKey: h.logoKey)
+    }
+    return nil
+  }
+
+  private static func scores(_ h: WidgetHotelSnapshot) -> String {
+    if let g = h.guestScore, let c = h.criticScore { return "Guests \(g)% · Critics \(c)%" }
+    if let g = h.guestScore { return "Guests \(g)% · \(h.location)" }
+    if let c = h.criticScore { return "Critics \(c)% · \(h.location)" }
+    return h.location
+  }
+
+  /// The soonest trip that isn't over: the stop you're in now, else the next one (the Trip Planner's own order and
+  /// dates). Trips with no dates yet give their first stop.
+  static func nextTripStop(_ s: StayOddsWidgetSnapshot) -> HotelPick? {
+    let now = Date()
+    let cal = Calendar.current
+    let today = cal.startOfDay(for: now)
+    func day(_ iso: String?) -> Date? {
+      guard let p = iso?.split(separator: "-").compactMap({ Int($0) }), p.count == 3 else { return nil }
+      return cal.date(from: DateComponents(year: p[0], month: p[1], day: p[2]))
+    }
+    // each trip's stop still ahead; a trip you're on now sorts first, then by check-in, undated trips last
+    let candidates: [(trip: WidgetTripSnapshot, stop: WidgetTripStop, key: Date)] = s.allTrips.compactMap { trip in
+      let ahead = trip.stops.first { st in
+        guard let d = day(st.checkInISO), let end = cal.date(byAdding: .day, value: st.nights, to: d) else { return true }
+        return end > today
+      }
+      guard let st = ahead else { return nil }
+      let key = day(st.checkInISO).map { max($0, today) }
+        ?? trip.daysUntil.flatMap { cal.date(byAdding: .day, value: $0, to: today) } ?? .distantFuture
+      return (trip, st, key)
+    }
+    if let pick = candidates.min(by: { $0.key < $1.key }) {
+      let trip = pick.trip, st = pick.stop
+      let when: String
+      if let d = day(st.checkInISO) {
+        let days = cal.dateComponents([.day], from: today, to: d).day ?? 0
+        if days <= 0 { when = "Staying now" }
+        else if days == 1 { when = "Check-in tomorrow" }
+        else if days < 15 { when = "Check-in in \(days) days" }
+        else { when = "Check-in \(st.checkInLabel ?? "")" }
+      } else if let n = trip.daysUntil {
+        when = n == 0 ? "Today" : "In \(n) days"
+      } else {
+        when = st.location
+      }
+      return HotelPick(id: st.id, name: st.name, stayOdds: st.stayOdds,
+                       detail: "\(when) · \(trip.name)",
+                       imageKey: st.imageKey, regionKey: st.regionKey ?? trip.regionKey, logoKey: st.logoKey)
+    }
+    return nil
+  }
+
+  var photoKeyValue: String? { photoKey(id: id, imageKey: imageKey) }
+}
+
+struct HotelScoreComplicationView: View {
+  @Environment(\.widgetFamily) var family
+  @Environment(\.widgetRenderingMode) var renderingMode
+  let entry: WatchComplicationEntry
+
+  var body: some View {
+    let top = HotelPick.chosen(entry)
+    switch family {
+    case .accessoryRectangular:
+      VStack(alignment: .leading, spacing: 1) {
+        HStack {
+          // full-colour faces show the hotel's own brand logo (same files as the phone widgets), else the wordmark
+          if renderingMode == .fullColor, let logo = WatchPhotos.logo(top?.logoKey) {
+            // N53: 12 pt drew the hotel logo as a soft smudge; 16 pt keeps it sharp (sources are 46+ px tall = 2x)
+            BareMark(image: logo, height: 16, onPhoto: true, maxWidthFactor: 5)
+          } else {
+            Text("STAYODDS").font(.system(size: 11, weight: .heavy)).foregroundStyle(orange)
+          }
+          Spacer()
+          if let odds = top?.stayOdds {
+            Text("\(odds)%").font(.system(size: 13, weight: .black, design: .rounded))
+          }
+        }
+        Text(top?.name ?? (entry.snapshot == nil ? "Open StayOdds on iPhone" : "Save a hotel")).font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
+        FitLine(text: top?.detail ?? "Its score shows here")
+          .foregroundStyle(.secondary)
+      }
+    case .accessoryInline:
+      Label([top?.stayOdds.map { "\($0)%" }, top?.name ?? "StayOdds"].compactMap { $0 }.joined(separator: " "), systemImage: "star.fill")
+    default:
+      Gauge(value: Double(top?.stayOdds ?? 0), in: 0...100) {
+        Text("ODDS")
+      } currentValueLabel: {
+        Text(top?.stayOdds.map { "\($0)" } ?? "—").font(.system(size: 15, weight: .black, design: .rounded))
+      }
+      .gaugeStyle(.accessoryCircularCapacity)
+      .tint(orange)
+      .widgetLabel(top?.name ?? "StayOdds")
+    }
+  }
+}
+
+// MARK: N65 (Oliver 5 Dec): choose any hotel for the Hotel score complication, like the phone's Hotel Score widget.
+// watchOS has no parameter editor for complications, so each choice is offered as its own recommendation in the face
+// editor: "Next trip & near you" (automatic, as before), then your pinned hotels, trip hotels and saved hotels.
+
+struct WatchHotelEntity: AppEntity {
+  let id: String
+  let name: String
+  let location: String
+  static var typeDisplayRepresentation: TypeDisplayRepresentation = "Hotel"
+  static var defaultQuery = WatchHotelQuery()
+  var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)", subtitle: "\(location)") }
+}
+
+struct WatchHotelQuery: EntityQuery {
+  func entities(for identifiers: [String]) async throws -> [WatchHotelEntity] {
+    WatchHotelChoices.all().filter { identifiers.contains($0.id) }
+  }
+  func suggestedEntities() async throws -> [WatchHotelEntity] { WatchHotelChoices.all() }
+}
+
+enum WatchHotelChoices {
+  struct Choice { let id, name, location: String; let stayOdds: Int?; let imageKey, regionKey, logoKey: String? }
+  /// pinned hotels first, then the hotels on your trips, then the rest of your saved hotels and the best near you
+  static func hotels(_ s: StayOddsWidgetSnapshot?) -> [Choice] {
+    guard let s else { return [] }
+    func c(_ h: WidgetHotelSnapshot) -> Choice { Choice(id: h.id, name: h.name, location: h.location, stayOdds: h.stayOdds, imageKey: h.imageKey, regionKey: h.regionKey, logoKey: h.logoKey) }
+    func c(_ t: WidgetTripStop) -> Choice {
+      let base = t.id.components(separatedBy: "~r").first ?? t.id
+      return Choice(id: base, name: t.name, location: t.location, stayOdds: t.stayOdds, imageKey: t.imageKey, regionKey: t.regionKey, logoKey: t.logoKey)
+    }
+    let pinned = Set(s.pinnedIds ?? [])
+    let all: [Choice] = s.shortlist.filter { pinned.contains($0.id) }.map(c) + s.allTrips.flatMap { $0.stops.map(c) } + s.shortlist.map(c) + (s.nearby ?? []).map(c)
+    var seen = Set<String>()
+    return all.filter { seen.insert($0.id).inserted }
+  }
+  static func all() -> [WatchHotelEntity] {
+    hotels(SnapshotStore.loadIfSynced()).prefix(20).map { WatchHotelEntity(id: $0.id, name: $0.name, location: $0.location) }
+  }
+}
+
+struct WatchSelectHotelIntent: WidgetConfigurationIntent {
+  static var title: LocalizedStringResource = "Choose a hotel"
+  static var description = IntentDescription("Show one hotel's StayOdds score, or leave it empty for your next trip's hotel.")
+  @Parameter(title: "Hotel") var hotel: WatchHotelEntity?
+  init() {}
+  init(hotel: WatchHotelEntity?) { self.hotel = hotel }
+}
+
+struct WatchHotelProvider: AppIntentTimelineProvider {
+  func placeholder(in context: Context) -> WatchComplicationEntry { WatchComplicationEntry(date: Date(), snapshot: .placeholder) }
+  func snapshot(for configuration: WatchSelectHotelIntent, in context: Context) async -> WatchComplicationEntry {
+    WatchComplicationEntry(date: Date(), snapshot: SnapshotStore.loadIfSynced() ?? (context.isPreview ? .placeholder : nil), pickedId: configuration.hotel?.id)
+  }
+  func timeline(for configuration: WatchSelectHotelIntent, in context: Context) async -> Timeline<WatchComplicationEntry> {
+    let snap = SnapshotStore.loadIfSynced(); let now = Date()
+    let entries = (0...12).map { WatchComplicationEntry(date: now.addingTimeInterval(Double($0) * 1800), snapshot: snap, slot: $0, pickedId: configuration.hotel?.id) }
+    return Timeline(entries: entries, policy: .atEnd)
+  }
+  func recommendations() -> [AppIntentRecommendation<WatchSelectHotelIntent>] {
+    [AppIntentRecommendation(intent: WatchSelectHotelIntent(hotel: nil), description: "Next trip & near you")]
+      + WatchHotelChoices.all().prefix(12).map { AppIntentRecommendation(intent: WatchSelectHotelIntent(hotel: $0), description: Text($0.name)) }
+  }
+}
+
+extension HotelPick {
+  /// the hotel picked for this complication, else the automatic choice
+  static func chosen(_ entry: WatchComplicationEntry) -> HotelPick? {
+    if let id = entry.pickedId, let h = WatchHotelChoices.hotels(entry.snapshot).first(where: { $0.id == id }) {
+      return HotelPick(id: h.id, name: h.name, stayOdds: h.stayOdds, detail: h.location, imageKey: h.imageKey, regionKey: h.regionKey, logoKey: h.logoKey)
+    }
+    return resolve(entry.snapshot, slot: entry.slot)
+  }
+}
+
+struct HotelScoreComplication: Widget {
+  let kind = "StayOddsWatchPinnedHotel"
+  var body: some WidgetConfiguration {
+    AppIntentConfiguration(kind: kind, intent: WatchSelectHotelIntent.self, provider: WatchHotelProvider()) { entry in
+      let top = HotelPick.chosen(entry)
+      HotelScoreComplicationView(entry: entry).facePhoto(photoKey: top?.photoKeyValue, regionKey: top?.regionKey).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: top?.photoKeyValue, regionKey: top?.regionKey) }
+    }
+    .configurationDisplayName("Hotel score")
+    .description("See any hotel's StayOdds score, or your next trip's hotel swapping with the best near you.")
+    .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
+  }
+}
+
+// MARK: - 3. Next leg: flight, seaplane, boat, train or drive
+
+struct NextLegComplicationView: View {
+  @Environment(\.widgetFamily) var family
+  @Environment(\.widgetRenderingMode) var renderingMode
+  let entry: WatchComplicationEntry
+
+  var body: some View {
+    let leg = entry.snapshot?.nextLeg
+    let dep = leg?.departureDate, arr = leg?.arrivalDate
+    // N95: in the air, then the hotel once you've landed (like the folded trip planner)
+    if let d = dep, let a = arr, a > d, entry.date >= d, entry.date < a {
+      InFlightComplication(leg: leg!, depart: d, arrive: a)
+    } else if let a = arr, entry.date >= a, let stop = entry.snapshot?.upcomingTrip?.stops.first {
+      LandedHotelComplication(stop: stop, place: leg?.arrivePlace ?? leg?.toCode)
+    } else {
+      beforeView(leg: leg, left: countdown(to: dep, from: entry.date))
+    }
+  }
+
+  @ViewBuilder private func beforeView(leg: WidgetFlightSnapshot?, left: String?) -> some View {
+    switch family {
+    case .accessoryRectangular:
+      VStack(alignment: .leading, spacing: 1) {
+        HStack {
+          // full-colour faces show the airline's own logo; tinted faces keep the plain symbol
+          if renderingMode == .fullColor, let logo = WatchPhotos.logo(leg?.airlineLogoKey) {
+            Image(uiImage: logo).resizable().scaledToFit().frame(height: 10)
+              .padding(.horizontal, 4).padding(.vertical, 2).background(Capsule().fill(Color.white))
+          } else {
+            Image(systemName: leg?.symbolName ?? "airplane").font(.system(size: 11, weight: .bold)).foregroundStyle(orange)
+          }
+          Text(leg?.flightCode.isEmpty == false ? leg!.flightCode : (leg?.modeLabel.uppercased() ?? "NEXT LEG"))
+            .font(.system(size: 11, weight: .black))
+            .foregroundStyle(orange)
+            .lineLimit(1)
+          Spacer()
+          if let left = left {
+            Text(left).font(.system(size: 11, weight: .bold, design: .rounded))
+          }
+        }
+        Text(leg?.route ?? "Add travel in StayOdds").font(.system(size: 12.5, weight: .bold)).lineLimit(1)
+        FitLine(text: [leg?.dateLabel, leg?.departTime, leg?.seat.map { "Seat \($0)" }].compactMap { $0 }.joined(separator: " · "), weight: .semibold)
+          .foregroundStyle(.secondary)
+      }
+    case .accessoryInline:
+      Label("\(leg?.route ?? "StayOdds")\(left.map { " · \($0)" } ?? "")", systemImage: leg?.symbolName ?? "airplane")
+    default:
+      ZStack {
+        AccessoryWidgetBackground()
+        VStack(spacing: 1) {
+          Image(systemName: leg?.symbolName ?? "airplane").font(.system(size: 12, weight: .bold))
+          Text(left ?? "—").font(.system(size: 11, weight: .black, design: .rounded)).minimumScaleFactor(0.6)
+        }
+      }
+      .widgetLabel(leg?.route ?? "Next leg")
+    }
+  }
+}
+
+/// N95: in the air. The bar and ring are Apple's timer progress views, so they move on their own all flight.
+struct InFlightComplication: View {
+  @Environment(\.widgetFamily) var family
+  let leg: WidgetFlightSnapshot
+  let depart: Date
+  let arrive: Date
+  var body: some View {
+    switch family {
+    case .accessoryRectangular:
+      VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: 4) {
+          Image(systemName: "airplane").font(.system(size: 11, weight: .bold)).foregroundStyle(orange)
+          Text(leg.flightCode.isEmpty ? "IN THE AIR" : leg.flightCode).font(.system(size: 11, weight: .black)).foregroundStyle(orange).lineLimit(1)
+          Spacer(minLength: 2)
+          Text(timerInterval: Date()...max(Date(), arrive), countsDown: true).font(.system(size: 11, weight: .bold, design: .rounded)).monospacedDigit().multilineTextAlignment(.trailing).frame(maxWidth: 56)
+        }
+        Text("\(leg.fromCode ?? "") → \(leg.toCode ?? "")  lands \(leg.arriveLocal?.split(separator: " ").first.map(String.init) ?? "")").font(.system(size: 12.5, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
+        ProgressView(timerInterval: depart...arrive, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+          // the one flight colour (lib/flightColors.ts): green on time
+          .progressViewStyle(.linear).tint(Color(red: 0.204, green: 0.780, blue: 0.435))
+      }
+    case .accessoryInline:
+      Label("\(leg.flightCode) · lands \(leg.arriveLocal?.split(separator: " ").first.map(String.init) ?? "")", systemImage: "airplane")
+    case .accessoryCorner:
+      Image(systemName: "airplane").font(.system(size: 16, weight: .bold))
+        .widgetLabel { ProgressView(timerInterval: depart...arrive, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }.tint(orange) }
+    default:
+      ProgressView(timerInterval: depart...arrive, countsDown: false) {
+        Image(systemName: "airplane")
+      } currentValueLabel: {
+        Image(systemName: "airplane").font(.system(size: 13, weight: .bold))
+      }
+      .progressViewStyle(.circular).tint(orange)
+      .widgetLabel { Text(timerInterval: Date()...max(Date(), arrive), countsDown: true) }
+    }
+  }
+}
+
+/// N95: landed. Your hotel takes over: its name and StayOdds score on its own photo.
+struct LandedHotelComplication: View {
+  @Environment(\.widgetFamily) var family
+  let stop: WidgetTripStop
+  let place: String?
+  var body: some View {
+    switch family {
+    case .accessoryRectangular:
+      VStack(alignment: .leading, spacing: 1) {
+        Text(place.map { "WELCOME TO \($0.uppercased())" } ?? "YOUR HOTEL").font(.system(size: 10.5, weight: .black)).foregroundStyle(orange).lineLimit(1)
+        Text(stop.name).font(.system(size: 13, weight: .bold)).lineLimit(2).minimumScaleFactor(0.8)
+        Text(stop.stayOdds.map { "\($0)% StayOdds · \(stop.nights) night\(stop.nights == 1 ? "" : "s")" } ?? stop.location).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1)
+      }
+    case .accessoryInline:
+      Label("\(stop.name)\(stop.stayOdds.map { " · \($0)%" } ?? "")", systemImage: "bed.double.fill")
+    default:
+      ZStack {
+        AccessoryWidgetBackground()
+        VStack(spacing: 0) {
+          Image(systemName: "bed.double.fill").font(.system(size: 11, weight: .bold))
+          Text(stop.stayOdds.map { "\($0)" } ?? "—").font(.system(size: 15, weight: .black, design: .rounded))
+        }
+      }
+      .widgetLabel(stop.name)
+    }
+  }
+}
+
+struct NextLegComplication: Widget {
+  let kind = "StayOddsWatchFlightStarlink"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: WatchComplicationProvider()) { entry in
+      NextLegComplicationView(entry: entry).facePhoto(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey) }
+    }
+    .configurationDisplayName("Next leg")
+    .description("Count down to your next flight, seaplane, boat, train or drive.")
+    .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
+  }
+}
+
+// MARK: - 4. Best odds near you
+
+struct NearMeComplicationView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: WatchComplicationEntry
+
+  var body: some View {
+    let top = entry.snapshot?.nearby?.first
+    switch family {
+    case .accessoryRectangular:
+      VStack(alignment: .leading, spacing: 1) {
+        HStack {
+          Image(systemName: "location.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(orange)
+          Text("BEST NEAR YOU").font(.system(size: 11, weight: .heavy)).foregroundStyle(orange)
+          Spacer()
+          Text(pct(top?.stayOdds)).font(.system(size: 13, weight: .black, design: .rounded))
+        }
+        Text(top?.name ?? "Open StayOdds nearby").font(.system(size: 13, weight: .bold)).lineLimit(1)
+        Text(top.map { $0.location } ?? "Turn on location in StayOdds")
+          .font(.system(size: 11))
+          .foregroundStyle(.secondary)
+          .lineLimit(1)
+      }
+    case .accessoryInline:
+      Label("\(pct(top?.stayOdds)) \(top?.name ?? "Best near you")", systemImage: "location.fill")
+    default:
+      Gauge(value: Double(top?.stayOdds ?? 0), in: 0...100) {
+        Image(systemName: "location.fill")
+      } currentValueLabel: {
+        Text(top?.stayOdds.map { "\($0)" } ?? "—").font(.system(size: 15, weight: .black, design: .rounded))
+      }
+      .gaugeStyle(.accessoryCircularCapacity)
+      .tint(orange)
+      .widgetLabel(top?.name ?? "Best near you")
+    }
+  }
+}
+
+struct NearMeComplication: Widget {
+  let kind = "StayOddsWatchNearMe"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: WatchComplicationProvider()) { entry in
+      NearMeComplicationView(entry: entry).facePhoto(photoKey: photoKey(id: entry.snapshot?.nearby?.first?.id, imageKey: entry.snapshot?.nearby?.first?.imageKey), regionKey: entry.snapshot?.nearby?.first?.regionKey).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: photoKey(id: entry.snapshot?.nearby?.first?.id, imageKey: entry.snapshot?.nearby?.first?.imageKey), regionKey: entry.snapshot?.nearby?.first?.regionKey) }
+    }
+    .configurationDisplayName("Best near you")
+    .description("See the highest-scoring hotel near you.")
+    .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
+  }
+}
+
+// MARK: - 5. Taxi card (1.3.5): one tap to the hotel in the local language, ready for the driver
+
+/// The few taxi-card fields the complication needs from the iPhone's `watchExtras` (full model in StayOddsWatchApp.swift)
+private struct TaxiExtrasEnvelope: Decodable {
+  struct Stay: Decodable {
+    let hotelId: String
+    var localName: String? = nil
+  }
+  struct Extras: Decodable {
+    var stays: [Stay]? = nil
+  }
+  let watchExtras: Extras?
+}
+
+/// Tonight's stay (same rule as the Watch app's WatchStay.current) and its local-script name
+private enum TaxiStay {
+  static let iso: DateFormatter = {
+    let f = DateFormatter()
+    f.calendar = Calendar(identifier: .gregorian)
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.dateFormat = "yyyy-MM-dd"
+    return f
+  }()
+
+  static func current(_ s: StayOddsWidgetSnapshot?, at now: Date) -> WidgetTripStop? {
+    guard let t = s?.upcomingTrip, t.id != "trip_showcase_asia_maldives", !t.stops.isEmpty else { return nil }
+    let today = iso.string(from: now)
+    let cal = Calendar(identifier: .gregorian)
+    if let tonight = t.stops.first(where: { st in
+      guard let i = st.checkInISO, let d = iso.date(from: i), let o = cal.date(byAdding: .day, value: max(1, st.nights), to: d) else { return false }
+      return i <= today && today < iso.string(from: o)
+    }) { return tonight }
+    return t.stops.first(where: { ($0.checkInISO ?? "") > today }) ?? t.stops.first
+  }
+
+  /// true on a day you're staying at (or arriving at) one of the trip's hotels
+  static func onTrip(_ s: StayOddsWidgetSnapshot?, at now: Date) -> Bool {
+    guard let st = current(s, at: now), let i = st.checkInISO, let d = iso.date(from: i),
+          let o = Calendar(identifier: .gregorian).date(byAdding: .day, value: max(1, st.nights), to: d) else { return false }
+    let today = iso.string(from: now)
+    return i <= today && today <= iso.string(from: o)
+  }
+
+  static func localName(for id: String?) -> String? {
+    guard let id, let raw = UserDefaults(suiteName: stayOddsAppGroup)?.string(forKey: stayOddsSnapshotKey),
+          let data = raw.data(using: .utf8),
+          let env = try? JSONDecoder().decode(TaxiExtrasEnvelope.self, from: data) else { return nil }
+    return env.watchExtras?.stays?.first { $0.hotelId == id }?.localName.flatMap { $0.isEmpty ? nil : $0 }
+  }
+}
+
+struct TaxiEntry: TimelineEntry {
+  let date: Date
+  let stop: WidgetTripStop?
+  let localName: String?
+  let relevance: TimelineEntryRelevance?
+}
+
+struct TaxiProvider: TimelineProvider {
+  func placeholder(in context: Context) -> TaxiEntry {
+    TaxiEntry(date: Date(), stop: nil, localName: nil, relevance: nil)
+  }
+
+  private func entry(at date: Date, snap: StayOddsWidgetSnapshot?) -> TaxiEntry {
+    let stop = TaxiStay.current(snap, at: date)
+    // Smart Stack: high on the days you're at (or arriving at) a hotel, out of the way otherwise
+    let score: Float = stop == nil ? 0 : (TaxiStay.onTrip(snap, at: date) ? 60 : 5)
+    return TaxiEntry(date: date, stop: stop, localName: TaxiStay.localName(for: stop?.id), relevance: TimelineEntryRelevance(score: score))
+  }
+
+  func getSnapshot(in context: Context, completion: @escaping (TaxiEntry) -> Void) {
+    completion(entry(at: Date(), snap: SnapshotStore.loadIfSynced()))
+  }
+
+  func getTimeline(in context: Context, completion: @escaping (Timeline<TaxiEntry>) -> Void) {
+    let snap = SnapshotStore.loadIfSynced()
+    let now = Date()
+    var entries = [entry(at: now, snap: snap)]
+    // the hotel changes at midnight on a moving day
+    if let midnight = Calendar.current.nextDate(after: now, matching: DateComponents(hour: 0, minute: 1), matchingPolicy: .nextTime) {
+      entries.append(entry(at: midnight, snap: snap))
+    }
+    completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(6 * 3600))))
+  }
+}
+
+struct TaxiComplicationView: View {
+  @Environment(\.widgetFamily) var family
+  @Environment(\.showsWidgetContainerBackground) private var onCard
+  let entry: TaxiEntry
+
+  var body: some View {
+    let stop = entry.stop
+    switch family {
+    case .accessoryRectangular:
+      // in the Smart Stack it is a small white taxi card; on a face it takes the face's colours
+      let ink: Color = onCard ? .black : .primary
+      VStack(alignment: .leading, spacing: 1) {
+        HStack(spacing: 4) {
+          Image(systemName: "car.fill").font(.system(size: 10, weight: .bold))
+          Text("TAXI CARD").font(.system(size: 10.5, weight: .heavy))
+          Spacer(minLength: 2)
+          if let key = stop?.logoKey, let logo = WatchPhotos.logo(key) {
+            let aspect = logo.size.height > 0 ? max(0.2, logo.size.width / logo.size.height) : 3
+            let w = min(11 * aspect, 44)
+            Image(uiImage: logo).renderingMode(.template).resizable().scaledToFit()
+              .frame(width: w, height: w / aspect)
+              .foregroundStyle(ink.opacity(0.8))
+          }
+        }
+        .foregroundStyle(onCard ? Color(red: 0.898, green: 0.325, blue: 0.180) : orange)
+        Text(entry.localName ?? stop?.name ?? "Your hotel")
+          .font(.system(size: 16, weight: .heavy))
+          .foregroundStyle(ink)
+          .lineLimit(1)
+          .minimumScaleFactor(0.6)
+        Text(stop.map { entry.localName != nil ? $0.name : $0.location } ?? "Add a trip on iPhone")
+          .font(.system(size: 11, weight: .semibold))
+          .foregroundStyle(onCard ? Color.black.opacity(0.6) : .secondary)
+          .lineLimit(1)
+      }
+    case .accessoryInline:
+      Label(stop.map { "Taxi to \($0.name)" } ?? "Taxi card", systemImage: "car.fill")
+    case .accessoryCorner:
+      Image(systemName: "car.fill")
+        .font(.system(size: 20, weight: .bold))
+        .widgetLabel(stop?.name ?? "Taxi card")
+    default:
+      ZStack {
+        AccessoryWidgetBackground()
+        VStack(spacing: 0) {
+          Image(systemName: "car.fill").font(.system(size: 16, weight: .bold))
+          Text("TAXI").font(.system(size: 8, weight: .heavy))
+        }
+      }
+      .widgetLabel(stop?.name ?? "Taxi card")
+    }
+  }
+}
+
+struct TaxiCardComplication: Widget {
+  let kind = "StayOddsWatchTaxiCard"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: TaxiProvider()) { entry in
+      TaxiComplicationView(entry: entry)
+        .widgetURL(URL(string: "stayodds-watch://taxi"))
+        .containerBackground(for: .widget) { Color.white }
+    }
+    .configurationDisplayName("Taxi card")
+    .description("Show your hotel to a taxi driver in the local language, in one tap.")
+    .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
+  }
+}
+
+@main
+struct StayOddsWatchWidgetsBundle: WidgetBundle {
+  var body: some Widget {
+    TripComplication()
+    HotelScoreComplication()
+    NextLegComplication()
+    NearMeComplication()
+    TaxiCardComplication()
+  }
+}

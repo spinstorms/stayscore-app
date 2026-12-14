@@ -91,6 +91,8 @@ export interface HotelShort {
 }
 
 export interface Hotel {
+  /** extra photos of the hotel itself (website gallery), when there are any */
+  gallery?: string[];
   id: string;
   name: string;
   location: string;
@@ -107,6 +109,7 @@ export interface Hotel {
   coverageType: 'Full Review' | 'Short Tour' | 'Global Directory' | string;
   tier?: 'first_hand_verified' | 'short_preview' | 'global_directory' | string;
   googlePlaceId?: string | null;
+  nuiteeHotelId?: string | null;
   thumbnail: string;
   /** Credit line for openly licensed (Wikimedia Commons) photos. */
   photoCredit?: { text: string; url: string } | null;

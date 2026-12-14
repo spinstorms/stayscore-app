@@ -1,0 +1,39 @@
+import React, { forwardRef } from 'react';
+import { Text as RNText, TextInput as RNTextInput, type TextInputProps, type TextProps } from 'react-native';
+import { tr } from './i18n';
+
+/**
+ * The app's Text: the same as React Native's, but any English text inside it is shown in the chosen
+ * language (see tr() in lib/i18n.ts). Every screen imports Text from here, so nothing is left in English.
+ * Text pieces with numbers between them ("{n} reviews") are joined first so the whole phrase is translated.
+ */
+function translateChildren(children: React.ReactNode): React.ReactNode {
+  if (typeof children === 'string') return tr(children);
+  if (Array.isArray(children)) {
+    if (children.length > 1 && children.every((c) => typeof c === 'string' || typeof c === 'number')) {
+      const joined = children.join('');
+      const t = tr(joined);
+      if (t !== joined) return t;
+    }
+    return children.map((c) => (typeof c === 'string' ? tr(c) : c));
+  }
+  return children;
+}
+
+export const Text = forwardRef<React.ComponentRef<typeof RNText>, TextProps>(function Text(props, ref) {
+  const { children, accessibilityLabel, ...rest } = props;
+  return (
+    <RNText
+      ref={ref}
+      {...rest}
+      accessibilityLabel={typeof accessibilityLabel === 'string' ? tr(accessibilityLabel) : accessibilityLabel}
+    >
+      {translateChildren(children)}
+    </RNText>
+  );
+}) as unknown as typeof RNText;
+
+export const TextInput = forwardRef<React.ComponentRef<typeof RNTextInput>, TextInputProps>(function TextInput(props, ref) {
+  const { placeholder, ...rest } = props;
+  return <RNTextInput ref={ref} {...rest} placeholder={typeof placeholder === 'string' ? tr(placeholder) : placeholder} />;
+}) as unknown as typeof RNTextInput;
