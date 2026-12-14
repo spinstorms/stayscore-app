@@ -1187,7 +1187,8 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
   const [pick, setPick] = useState<string | null>(null);
   // wide screens: the card only shows once you tap a flight, then slides away again (Oliver 14 Dec)
   const [cardOpen, setCardOpen] = useState(false);
-  const [fly, setFly] = useState(0);
+  // Oliver 14 Dec: no zooming flight along the route when a flight opens (on any platform); the map shows the whole route
+  const fly = 0;
   const slide = useRef(new Animated.Value(0)).current; // 0 hidden, 1 open
   const drag = useRef(new Animated.Value(0)).current;
   const cardAtTop = useRef(true);
@@ -1207,7 +1208,6 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
       setPick(k);
       showCard(true);
       if (peekRef.current) snapSheet(true);
-      setFly((n) => n + 1);
     },
     [pick, cardOpen, showCard]
   );
@@ -1289,7 +1289,6 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
     if (famHit) setTab('family');
     setPick(hit.key);
     showCard(true);
-    setFly((n) => n + 1);
     // folded: start low, after the first layout has worked out how low that is
     setTimeout(() => peekRef.current && snapSheet(true), 50);
   }, [flights, family, openCarrier, openDate, showCard, snapSheet]);
@@ -1371,7 +1370,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
     <View style={{ gap: 12, marginTop: 18 }}>
       <YearChips years={years} year={year} onPick={setYearPick} />
       <LogCard list={list} year={year} now={now} />
-      <LongestCard list={list} year={year} onOpen={(k) => { setPick(k); setTab('flights'); if (!WEB) { showCard(true); setFly((n) => n + 1); } }} />
+      <LongestCard list={list} year={year} onOpen={(k) => { setPick(k); setTab('flights'); if (!WEB) { showCard(true); } }} />
     </View>
   ) : null;
 
@@ -1390,7 +1389,7 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
 
 
   const addBar = tab === 'family' ? <AddFamilyBar onPress={() => { lightImpact(); setAddingFamily(true); }} /> : <AddFlightBar />;
-  const familySheet = <AddFamilySheet visible={addingFamily} onClose={() => setAddingFamily(false)} onAdded={(id) => { setAddingFamily(false); load(); setPick(`fam-${id}`); if (!WEB) { showCard(true); setFly((n) => n + 1); } }} />;
+  const familySheet = <AddFamilySheet visible={addingFamily} onClose={() => setAddingFamily(false)} onAdded={(id) => { setAddingFamily(false); load(); setPick(`fam-${id}`); if (!WEB) { showCard(true); } }} />;
 
   // the map behind everything, edge to edge (Oliver 14 Dec: "the maps could go straight across the entire screen ...
   // the map should be on top and the card should be drawn over the top", like the trip planner)

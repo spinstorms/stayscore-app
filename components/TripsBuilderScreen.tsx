@@ -2296,7 +2296,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         c={cc}
         compact={compactCard}
         touring={touring}
-        canFly={hasTopMap && orderedStopHotels.length >= 2}
+        // Oliver 14 Dec: no zooming flyover in the trip planner (Fly My Trip removed)
+        canFly={false}
         canShare={schedule.length > 0}
         onAdd={() => setAddMenuOpen(true)}
         onFly={() => setFlyRequest((n) => n + 1)}
