@@ -159,6 +159,11 @@ export function orderedStopIds(hotelIds: string[], order: string[] | undefined):
   return [...custom, ...hotelIds.filter((id) => !custom.includes(id))];
 }
 
+/** one flight's id across screens: Flights opens the planner's editor on it (?edit=) */
+export function flightLegKey(leg: { carrier?: string; date?: string; fromCode?: string; toCode?: string }): string {
+  return `${(leg.carrier || '').replace(/\s/g, '')}|${leg.date}|${leg.fromCode}|${leg.toCode}`;
+}
+
 export function legPairKey(fromId: string, toId: string): string {
   return `${fromId}__${toId}`;
 }

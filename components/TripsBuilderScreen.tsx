@@ -44,6 +44,7 @@ import {
   baseHotelId,
   isRepeatStay,
   legPairKey,
+  flightLegKey,
   liveStopRateKey,
   orderedStopIds,
   REPEAT_STAY_SEP,
@@ -387,7 +388,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   };
 
   // Home's trip cards open the Trip Planner on that trip
-  const linkParams = useLocalSearchParams<{ trip?: string; add?: string; weather?: string }>();
+  const linkParams = useLocalSearchParams<{ trip?: string; add?: string; weather?: string; edit?: string }>();
   useEffect(() => {
     const want = typeof linkParams.trip === 'string' ? linkParams.trip : '';
     if (want && tripCollections.some((c) => c.id === want)) {
@@ -1383,6 +1384,29 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       base: existing,
     });
   };
+
+  // Flights' empty Seat, Plane and Booking code spaces open that flight's editor here (Oliver 14 Dec), once its trip shows
+  const editDone = useRef('');
+  useEffect(() => {
+    const want = typeof linkParams.edit === 'string' ? linkParams.edit : '';
+    if (!want || editDone.current === want || !activeTrip || activeTrip.id !== linkParams.trip) return;
+    const m = activeMeta;
+    const is = (l?: TransportLeg) => !!l && flightLegKey(l) === want;
+    let opened = false;
+    if (is(m.arrivalLeg)) { openEndLegEditor('arrival'); opened = true; }
+    else if (is(m.departureLeg)) { openEndLegEditor('departure'); opened = true; }
+    else {
+      const pair = Object.entries(m.legsByPair || {}).find(([, l]) => is(l));
+      const [a, b] = pair ? pair[0].split('__') : [];
+      const from = orderedStopHotels.find((h) => h.id === a);
+      const to = orderedStopHotels.find((h) => h.id === b);
+      if (from && to) { openLegEditor(from, to); opened = true; }
+    }
+    if (!opened) return;
+    editDone.current = want;
+    router.setParams({ edit: undefined } as never);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkParams.edit, linkParams.trip, activeTrip?.id, activeMeta, orderedStopHotels]);
 
   const saveLeg = (leg: TransportLeg) => {
     if (!activeTrip || !legEditor) return;

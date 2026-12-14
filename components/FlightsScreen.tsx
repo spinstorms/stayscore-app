@@ -10,7 +10,7 @@ import ViewShot from 'react-native-view-shot';
 import { useFoldablePosture, useRailInsets } from '../lib/layout';
 import { shareImageFile } from '../lib/shareImage';
 import { useThemeColors } from '../lib/theme';
-import { aircraftShort } from '../lib/aircraft';
+import { aircraftName } from '../lib/aircraft';
 import { airportByCode, airportTimeZone, formatInZone } from '../lib/airports';
 import { isDemoLeg, readTripMeta } from '../lib/demoTrip';
 import { setFlightBoardOpen } from '../lib/flightBoard';
@@ -20,7 +20,7 @@ import { legTimes, useHomeTimeZone, type LegTimes } from '../lib/homeTime';
 import { lightImpact } from '../lib/haptics';
 import { buildPointsMapLayout } from '../lib/staticRouteMap';
 import { Text } from '../lib/TText';
-import type { TransportLeg, TripPlanMeta } from '../lib/tripExport';
+import { flightLegKey, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
 import { AirlineBadge } from './AirlineBadge';
 import PassportGlobe from './PassportGlobe';
 import FlightCardMap from './FlightCardMap';
@@ -109,7 +109,7 @@ export async function loadAllFlights(homeZone: string): Promise<FlightItem[]> {
       if (!dep) continue;
       const arrRaw = lt.arrive?.getTime();
       const arr = arrRaw && arrRaw > dep ? arrRaw : dep + 3 * 60 * MIN;
-      const key = `${(leg.carrier || '').replace(/\s/g, '')}|${leg.date}|${leg.fromCode}|${leg.toCode}`;
+      const key = flightLegKey(leg);
       if (seen.has(key)) continue;
       seen.add(key);
       out.push({ key, leg, tripId, tripName: names[tripId] || (isDemoLeg(leg) ? 'Example trip' : 'Your trip'), demo: isDemoLeg(leg), lt, dep, arr });
@@ -278,10 +278,28 @@ function LegRow({ code, place, time, was, note, color, badge, sub, last, onPlace
   );
 }
 
-function Tile({ label, value, accent, copy }: { label: string; value?: string | null; accent?: string; copy?: boolean }) {
+function Tile({ label, value, accent, copy, empty, onAdd }: { label: string; value?: string | null; accent?: string; copy?: boolean; /** kept as a space when unknown (Oliver 14 Dec): this line shows instead, and a tap opens the flight to fill it in */ empty?: string; onAdd?: () => void }) {
   const { s, p } = useFS();
   const [done, setDone] = useState(false);
-  if (!value) return null;
+  if (!value) {
+    if (!empty) return null;
+    const inner = (
+      <>
+        <Text style={s.tileLabel}>{label}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
+          {onAdd ? <Ionicons name="add-circle" size={16} color={p.CORAL} /> : null}
+          <Text style={[s.tileEmpty, { color: onAdd ? p.CORAL : p.SUB }]} numberOfLines={1}>{empty}</Text>
+        </View>
+      </>
+    );
+    return onAdd ? (
+      <Pressable style={({ pressed }) => [s.tile, { opacity: pressed ? 0.7 : 1 }]} accessibilityRole="button" accessibilityLabel={empty} onPress={() => { lightImpact(); onAdd(); }}>
+        {inner}
+      </Pressable>
+    ) : (
+      <View style={s.tile}>{inner}</View>
+    );
+  }
   const body = (
     <>
       <View style={s.rowBetween}>
@@ -484,7 +502,7 @@ function RouteMap({ f, width, height, progress, color, duration }: { f: FlightIt
   );
 }
 
-function HeroCard({ f, width, mapH, now, noActions, noMap, flat }: { f: FlightItem; width: number; mapH?: number; now: number; noActions?: boolean; /** the map is drawn behind the card, across the screen */ noMap?: boolean; /** inside a panel that already has the corners and edge */ flat?: boolean }) {
+function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose }: { f: FlightItem; width: number; mapH?: number; now: number; noActions?: boolean; /** the card's own close button (Oliver 14 Dec: the X belongs to the card, not the globe) */ onClose?: () => void; /** the map is drawn behind the card, across the screen */ noMap?: boolean; /** inside a panel that already has the corners and edge */ flat?: boolean }) {
   const { s, p } = useFS();
   const live = useLiveFlight(f.leg.carrier, f.leg.date, f.lt.depart, f.lt.arrive);
   const lt = applyLiveTimes(f.lt, live);
@@ -506,6 +524,8 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat }: { f: FlightIt
   const belt = live?.arrive.baggage;
   const goal = stage === 'air' ? arr : dep;
   const flightNo = (f.leg.carrier || '').toUpperCase();
+  // opens this flight in the trip planner's flight editor (seat, plane, booking code); not for the example trip
+  const editLeg = f.demo || !f.tripId ? undefined : () => router.push({ pathname: '/my-trips', params: { trip: f.tripId, edit: flightLegKey(f.leg) } } as never);
 
   const { openBoard, lockScreen, canWallet } = useFlightActions(f, now);
   // the weather where you land, that day: forecast when it's close, else what that date is usually like (Oliver 14 Dec)
@@ -529,7 +549,14 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat }: { f: FlightIt
           <Text style={[s.small, { flexShrink: 1 }]} numberOfLines={1}>
             {[flightNo || 'Flight', `${d.wk} ${d.day} ${d.mon}`].join(' · ')}
           </Text>
-          <AirlineBadge carrier={f.leg.carrier} height={26} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <AirlineBadge carrier={f.leg.carrier} height={26} />
+            {onClose ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Close the flight" hitSlop={10} onPress={() => { lightImpact(); onClose(); }} style={({ pressed }) => [s.cardClose, { opacity: pressed ? 0.7 : 1 }]}>
+                <Ionicons name="close" size={20} color={p.INK} />
+              </Pressable>
+            ) : null}
+          </View>
         </View>
         <Text style={[s.heroTitle, { marginTop: 4 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
           {placeName(lt.departPlace, from?.name, f.leg.fromCode) + ' to ' + placeName(lt.arrivePlace, to?.name, f.leg.toCode)}
@@ -569,7 +596,7 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat }: { f: FlightIt
         {lt.durationLabel || miles ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, marginBottom: 2 }}>
             <Ionicons name="time-outline" size={15} color={p.SUB} />
-            <Text style={s.small}>{[lt.durationLabel, miles ? `${miles.toLocaleString('en-GB')} mi` : null, f.leg.aircraft ? aircraftShort(f.leg.aircraft) : null].filter(Boolean).join(' · ')}</Text>
+            <Text style={s.small}>{[lt.durationLabel, miles ? `${miles.toLocaleString('en-GB')} mi` : null].filter(Boolean).join(' · ')}</Text>
             <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: p.LINE, marginLeft: 6 }} />
           </View>
         ) : null}
@@ -584,8 +611,11 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat }: { f: FlightIt
           last
         />
         <View style={s.tiles}>
-          <Tile label="BOOKING CODE" value={f.leg.bookingRef} copy />
-          <Tile label="SEAT" value={f.leg.seat} />
+          {/* seat, plane and booking code always have a space, filled in from the flight's editor in the trip
+              (Oliver 14 Dec: "there should be a space for it") */}
+          <Tile label="SEAT" value={f.leg.seat} empty="Add your seat" onAdd={editLeg} />
+          <Tile label="PLANE" value={f.leg.aircraft ? aircraftName(f.leg.aircraft) : null} empty={editLeg ? 'Add the plane' : 'Shown when known'} onAdd={editLeg} />
+          <Tile label="BOOKING CODE" value={f.leg.bookingRef} copy empty="Add the code" onAdd={editLeg} />
           <Tile label={arrLine ? `WEATHER ON LANDING · ${arrLine.tag.toUpperCase()}` : 'WEATHER'} value={arrLine?.text} />
           <Tile label="TIME CHANGE" value={lt.diffLabel && lt.diffLabel !== 'same time' ? lt.diffLabel : null} />
         </View>
@@ -1364,11 +1394,10 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
             {/* the handle: pull down to put the card away, or tap the cross */}
             <View {...(wide ? pan : sheetPan).panHandlers} style={{ paddingTop: 8, paddingBottom: 2, alignItems: 'center' }}>
               <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: p.LINE }} />
-              {/* no X on the card: drag it down to put it away (Oliver 14 Dec); folded phones have the X on the rail */}
             </View>
             <ScrollView showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => (cardAtTop.current = e.nativeEvent.contentOffset.y <= 2)}>
               <View {...(wide ? pan : sheetPan).panHandlers}>
-                <HeroCard key={hero.key} f={hero} width={cardW - gutter} now={now} noMap flat />
+                <HeroCard key={hero.key} f={hero} width={cardW - gutter} now={now} noMap flat onClose={() => showCard(false)} />
                 {wide ? null : <View style={{ height: 16 }} />}
               </View>
             </ScrollView>
@@ -1380,10 +1409,8 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
         {IOS ? (
           <Stack.Toolbar placement={wide ? "left" : "bottom"} tintColor="#FFFFFF">
             {/* the bottom toolbar keeps the system's own Back above it; the left one replaces it, so Back goes first */}
-            {wide ? <Stack.Toolbar.Button {...railBtn} iconRenderingMode="template" icon="chevron.backward" accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /> : null}
-            {!wide && cardOpen ? <Stack.Toolbar.Button {...railBtn} iconRenderingMode="template" icon="xmark" accessibilityLabel="Close the flight" onPress={() => showCard(false)} /> : null}
-            {/* the X on its own, at the top of the column (Oliver 14 Dec: "a separate button ... not in the same group") */}
-            {!wide && cardOpen ? <Stack.Toolbar.Spacer /> : null}
+            {/* no Back on the open phone and no X here: the suitcase goes to the trip, a swipe from the edge goes back,
+                and the X lives on the card itself (Oliver 14 Dec) */}
             <Stack.Toolbar.Button {...railBtn} iconRenderingMode="template" icon="suitcase" accessibilityLabel="Open this trip in the trip planner" onPress={openPlanner} />
             <Stack.Toolbar.Button {...railBtn} iconRenderingMode="template" icon="cloud.sun" accessibilityLabel="Weather for this trip" onPress={openWeather} />
             {hero && flightCanBePass(hero.leg) ? (
@@ -1394,8 +1421,6 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
                 <Stack.Toolbar.Button {...railBtn} image={walletImg} iconRenderingMode="template" accessibilityLabel="Add this flight to Apple Wallet" onPress={addWallet} />
               )
             ) : null}
-            {/* Settings here too: °C/°F, home time and the flight countdown are all about flights (Oliver 14 Dec) */}
-            <Stack.Toolbar.Button {...railBtn} iconRenderingMode="template" icon="gearshape" accessibilityLabel="Settings" onPress={() => router.push('/settings' as never)} />
           </Stack.Toolbar>
         ) : (
           // Android: the same buttons as the iPhone's rail, folded or open (Oliver 14 Dec: parity)
@@ -1405,11 +1430,9 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
           // the trip planner's own Android buttons: round dark pills in a row along the top, coloured icons (Oliver 14 Dec:
           // "they should look the same"); no Back here, the system back and the header arrow do that
           <View style={{ position: 'absolute', flexDirection: 'row', gap: 8, alignItems: 'center', top: insets.top + 12, right: 12 + (wide ? sideBar || 0 : 0) }}>
-            {cardOpen ? <Pill icon="close" color="#FFFFFF" label="Close the flight" onPress={() => showCard(false)} /> : null}
             <Pill icon="briefcase" color="#FF8B5E" label="Open this trip in the trip planner" disabled={!hero} onPress={openPlanner} />
             <Pill icon="partly-sunny" color="#F2A33A" label="Weather for this trip" disabled={!hero} onPress={openWeather} />
             {hero && flightCanBePass(hero.leg) ? <Pill icon="wallet" color="#FFFFFF" label="Add this flight to Google Wallet" onPress={addWallet} /> : null}
-            <Pill icon="settings-outline" color="#FFFFFF" label="Settings" onPress={() => router.push('/settings' as never)} />
           </View>
         )}
       </View>
@@ -1571,8 +1594,10 @@ function mk(p: Pal) {
   flap: { backgroundColor: p.dark ? '#24201D' : '#FFFFFF', borderWidth: p.dark ? 0 : 1, borderColor: p.LINE, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   flapSeam: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: p.dark ? 'rgba(0,0,0,0.55)' : 'rgba(0,0,0,0.08)' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
+  cardClose: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: p.TILE },
   tile: { backgroundColor: p.TILE, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, minWidth: '30%', flexGrow: 1 },
   tileLabel: { color: p.SUB, fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
+  tileEmpty: { fontSize: 15, fontWeight: '800' },
   tileValue: { color: p.INK, fontSize: 17, fontWeight: '900', marginTop: 2 },
   actions: { flexDirection: 'row', gap: 8, marginTop: 8 },
   action: { flex: 1, gap: 2, backgroundColor: p.CARD, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 11, borderWidth: 1, borderColor: p.LINE },
