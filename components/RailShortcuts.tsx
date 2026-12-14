@@ -121,7 +121,9 @@ export function TripsToolbar({ onCommand }: { onCommand: (c: 'import' | 'trips' 
   const router = useRouter();
   const { isDark } = useThemeColors();
   const tint = isDark ? '#FFFFFF' : '#1B1A17';
-  const btn = isDark ? ({ variant: 'prominent', tintColor: DARK_CIRCLE } as const) : ({ tintColor: tint } as const);
+  // plain buttons share one glass capsule; dark mode drew each as its own filled circle (Oliver 14 Dec: the menu,
+  // Flights and weather "could be in the same bundle")
+  const btn = { tintColor: tint } as const;
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   // the Duo folded sideways stacks this pill and the system tab rail in one column: with both buttons they touched and

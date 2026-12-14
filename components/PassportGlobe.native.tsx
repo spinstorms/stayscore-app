@@ -5,6 +5,7 @@ import { airportByCode } from '../lib/airports';
 import { smoothFlightPath } from '../lib/flightPath';
 import { Text } from '../lib/TText';
 import type { FlightItem } from './FlightsScreen';
+import { useLogoPinIcons } from './LogoPinIcons';
 
 /**
  * Passport: a live globe with every route you've flown or booked (Oliver 13 Dec: "the other half of the screen should
@@ -58,6 +59,9 @@ export default function PassportGlobe({ flights, dark, height, edge }: { flights
     return { lines, airports: [...ap.entries()], cam: { coordinates: { latitude: cLat, longitude: lng }, zoom } };
   }, [flights]);
 
+  // Android: the planner's navy plane tags, not Google's red pins (Oliver 14 Dec, Pixel Fold)
+  const tagItems = useMemo(() => airports.map(([code]) => ({ id: `pp:ap:${code}`, name: '', pill: { text: `✈ ${code}`, bg: '#0B3B5C' } })), [airports]);
+  const { icons: tagIcons, factory: tagFactory } = useLogoPinIcons(tagItems, Platform.OS !== 'ios');
   const style = [styles.wrap, edge ? { flex: 1, borderRadius: 0 } : height ? { height } : { flex: 1 }];
   if (!airports.length) {
     return (
@@ -68,6 +72,7 @@ export default function PassportGlobe({ flights, dark, height, edge }: { flights
   }
   return (
     <View style={style}>
+      {tagFactory}
       {Platform.OS === 'ios' ? (
         <AppleMaps.View
           key={`${cam.zoom}|${lines.map((l) => l.id).join("|")}`}
@@ -88,7 +93,7 @@ export default function PassportGlobe({ flights, dark, height, edge }: { flights
           cameraPosition={cam}
           colorScheme={'DARK' as never}
           properties={{ mapType: 'HYBRID' } as never}
-          markers={airports.map(([code, p]) => ({ id: `pp:ap:${code}`, coordinates: { latitude: p.lat, longitude: p.lng }, title: code })) as never}
+          markers={airports.filter(([code]) => tagIcons[`pp:ap:${code}`]).map(([code, p]) => ({ id: `pp:ap:${code}`, coordinates: { latitude: p.lat, longitude: p.lng }, title: code, icon: tagIcons[`pp:ap:${code}`].ref, anchor: { x: 0.5, y: 0.5 } })) as never}
           polylines={lines.map((l) => ({ ...l, color: '#D6E6FF', width: 5, geodesic: true }))}
           uiSettings={{ compassEnabled: false, myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false } as never}
         />

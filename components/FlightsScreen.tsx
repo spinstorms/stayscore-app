@@ -1245,7 +1245,7 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
     tab === 'passport' ? (
       <PassportGlobe flights={yearList} dark={p.dark} edge />
     ) : hero && heroA && heroB && !WEB ? (
-      <FlightCardMap from={heroA} to={heroB} codes={hero ? [hero.leg.fromCode || '', hero.leg.toCode || ''] : undefined} width={winW} height={mapH} progress={heroProgress} color={heroColor} box={box} open={wide ? cardOpen : false} fly={fly} north={north} flyLift={wide ? 0 : flyLift} flyZoomMin={wide ? 0 : 3.6} />
+      <FlightCardMap from={heroA} to={heroB} codes={hero ? [hero.leg.fromCode || '', hero.leg.toCode || ''] : undefined} width={winW} height={mapH} progress={heroProgress} color={heroColor} box={box} open={wide ? (IOS ? cardOpen : true) : false} fly={fly} north={north} flyLift={wide ? 0 : flyLift} flyZoomMin={wide ? 0 : 3.6} />
     ) : null;
 
   if (!WEB) {
@@ -1271,15 +1271,19 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
     const openX = wide ? rightX : 0;
     const openW = wide ? winW - rightX : winW;
     const openH = wide ? (tab === 'passport' ? winH : cardTop) : listTop;
-    const mapLeft = Math.round(openX + openW / 2 - winW / 2);
+    // (Apple's globe is always drawn in the middle of its map, so on iPhone the map slides to centre it in the open space;
+    // Google's flat map fits the route itself, and sliding it left a black strip, Oliver's Pixel Fold 14 Dec)
+    const mapLeft = IOS ? Math.round(openX + openW / 2 - winW / 2) : 0;
     // narrow: always centred in the space above the panel (and under the clock); wide: rises with the card
     // narrow: the map is only as tall as the space above the panel (Apple's zoomed-out globe is never smaller than
     // about half its map's height, so a full-height map drew a globe too big for the space: Europe cut off at the top)
     // the globe fills the whole screen and the card sits over its lower half, with the route turned up into the part
     // you can see (Oliver 14 Dec, from Flighty's folded screen)
     const mapH = winH;
-    const mapTop = !wide ? 0 : tab === 'passport' ? 0 : slide.interpolate({ inputRange: [0, 1], outputRange: [0, Math.round(openH / 2 - winH / 2)] });
-    const box = wide
+    const mapTop = !wide || !IOS ? 0 : tab === 'passport' ? 0 : slide.interpolate({ inputRange: [0, 1], outputRange: [0, Math.round(openH / 2 - winH / 2)] });
+    // Android, open screens: the route fits the map you can see, right of the list, left of the rail and above the card
+    const droidBox = { x: rightX + 24, y: top + 24, w: Math.max(200, winW - rightX - 24 - 96), h: Math.max(160, (cardOpen ? cardTop : winH) - top - 64) };
+    const box = !IOS && wide ? droidBox : wide
       // the open screen's route fits the map you can see: right of the list, above the card and left of the rail
       // (Oliver 14 Dec: Bangkok's tag was under the rail)
       ? { x: winW / 2 - 60 - 380, y: winH / 2 - Math.round((openH - top - 40) * 0.75), w: 760, h: Math.max(200, Math.round((openH - top - 40) * 1.5)) }
@@ -1316,13 +1320,14 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
           {backMap(box, mapH, wide ? 0 : 14, Math.round(mapH / 2 - (listTop + peekRef.current) / 2))}
         </Animated.View>
         {/* the list floats over the map, like the trip planner's card */}
-        <Animated.View pointerEvents={cardOpen && !wide ? 'none' : 'auto'} style={[s.panel, sheet, { position: 'absolute', left: listX, top: listTop, bottom: sheetBottom, width: panelW }, wide ? null : { opacity: slide.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0, 0] }), transform: [{ translateY: sheetY }] }]}>
+        <Animated.View pointerEvents={cardOpen && !wide ? 'none' : 'auto'} style={[s.panel, sheet, wide ? { position: 'absolute', left: listX, top: listTop, maxHeight: winH - listTop - sheetBottom, width: panelW } : { position: 'absolute', left: listX, top: listTop, bottom: sheetBottom, width: panelW }, wide ? null : { opacity: slide.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0, 0] }), transform: [{ translateY: sheetY }] }]}>
           {wide ? null : (
             <View {...sheetPan.panHandlers} style={{ paddingTop: 8, paddingBottom: 4, alignItems: 'center' }}>
               <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: p.LINE }} />
             </View>
           )}
-          <ScrollView contentContainerStyle={{ padding: 14, paddingRight: 14 + gutter, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
+          {/* open screens: the panel is only as tall as its flights (Oliver 14 Dec: one flight left a huge empty panel) */}
+          <ScrollView style={wide ? { flexGrow: 0 } : null} contentContainerStyle={{ padding: 14, paddingRight: 14 + gutter, paddingBottom: wide ? 14 : 30 }} showsVerticalScrollIndicator={false}>
             {header}
             {tabs}
             {tab === 'flights' ? (
