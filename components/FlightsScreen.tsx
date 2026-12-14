@@ -22,6 +22,8 @@ import { Text } from '../lib/TText';
 import type { TransportLeg, TripPlanMeta } from '../lib/tripExport';
 import { AirlineBadge } from './AirlineBadge';
 import PassportGlobe from './PassportGlobe';
+import FlightCardMap from './FlightCardMap';
+import { useStayWeather, weatherLine } from './StayWeather';
 
 /**
  * Flights (Oliver 13 Dec: "I want a flights tab ... look as much like Flighty as possible without looking like I'm
@@ -36,6 +38,7 @@ const COLLECTIONS_KEYS = ['stayodds_trip_collections_v1', 'stayodds_trip_collect
 /** follows the app: cream and white in light mode like every other screen, warm dark at night (Oliver 13 Dec:
  * "Why is the flight card in dark mode when the rest of the app is in light mode?") */
 const IOS = process.env.EXPO_OS === 'ios';
+const WEB = process.env.EXPO_OS === 'web';
 
 type Pal = { BG: string; CARD: string; LINE: string; INK: string; SUB: string; SAND: string; TILE: string; CORAL: string; DOT: string; dark: boolean };
 const LIGHT: Pal = { BG: '#FAF6F0', CARD: '#FFFFFF', LINE: '#ECE0D3', INK: '#1B1A17', SUB: '#6B6157', SAND: '#C2410C', TILE: '#F6EFE6', CORAL: '#E8501A', DOT: 'rgba(27,26,23,0.22)', dark: false };
@@ -375,6 +378,34 @@ function RouteMap({ f, width, height, progress, color, duration }: { f: FlightIt
   const plane = at(progress != null ? Math.max(0.03, Math.min(0.97, progress)) : 0.03);
   const ahead = at(Math.min(1, (progress ?? 0.03) + 0.01));
   const angle = (Math.atan2(ahead.y - plane.y, ahead.x - plane.x) * 180) / Math.PI;
+  const foot = (
+      <View style={s.mapFoot}>
+        {duration ? (
+          <View style={s.mapChip}>
+            <Ionicons name="time-outline" size={13} color={pal.INK} />
+            <Text style={s.mapChipText}>{duration}</Text>
+          </View>
+        ) : <View />}
+        <View style={s.mapChip}>
+          <Ionicons name="map-outline" size={13} color={pal.INK} />
+          <Text style={s.mapChipText}>Open in trip planner</Text>
+        </View>
+      </View>
+  );
+  // phones: the live satellite map, like the Passport globe (Oliver 14 Dec); codes sit on the chips in a corner
+  if (!WEB && a && b) {
+    return (
+      <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`Open ${f.tripName} in the trip planner`} style={{ width, height, overflow: 'hidden', backgroundColor: '#0B0F14' }}>
+        <FlightCardMap from={a} to={b} width={width} height={height} progress={progress} color={color} />
+        <View style={{ position: 'absolute', top: 14, left: 14 }}>
+          <View style={s.mapPill}>
+            <Text style={s.mapPillText}>{f.leg.fromCode} → {f.leg.toCode}</Text>
+          </View>
+        </View>
+        {foot}
+      </Pressable>
+    );
+  }
   return (
     <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`Open ${f.tripName} in the trip planner`} style={{ width, height, overflow: 'hidden', backgroundColor: bg }}>
       {layout.tiles.map((tl) => (
@@ -437,10 +468,19 @@ function HeroCard({ f, width, mapH, now, noActions }: { f: FlightItem; width: nu
   const flightNo = (f.leg.carrier || '').toUpperCase();
 
   const { openBoard, lockScreen, wallet, canWallet } = useFlightActions(f, now);
+  // the weather where you land, that day: forecast when it's close, else what that date is usually like (Oliver 14 Dec)
+  const arrDay = new Date(arr);
+  const arrIso = `${arrDay.getFullYear()}-${String(arrDay.getMonth() + 1).padStart(2, '0')}-${String(arrDay.getDate()).padStart(2, '0')}`;
+  const nextIso = (() => {
+    const n = new Date(arrDay.getFullYear(), arrDay.getMonth(), arrDay.getDate() + 1);
+    return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+  })();
+  const arrWx = useStayWeather(to?.lat, to?.lng, stage === 'past' ? undefined : arrIso, nextIso);
+  const arrLine = arrWx ? weatherLine(arrWx) : null;
 
   return (
     <View style={[s.hero, { width }]}>
-      <RouteMap f={f} width={width} height={Math.round(Math.min(240, Math.max(170, width * 0.36)))} progress={progress} color={color} duration={lt.durationLabel || ''} />
+      <RouteMap f={f} width={width} height={Math.round(Math.min(WEB ? 240 : 340, Math.max(190, width * (WEB ? 0.36 : 0.46))))} progress={progress} color={color} duration={lt.durationLabel || ''} />
       <View style={s.heroBody}>
         {/* who and when */}
         <View style={s.rowBetween}>
@@ -495,6 +535,7 @@ function HeroCard({ f, width, mapH, now, noActions }: { f: FlightItem; width: nu
           <Tile label="SEAT" value={f.leg.seat} />
           <Tile label="DISTANCE" value={miles ? `${miles.toLocaleString('en-GB')} mi` : null} />
           <Tile label="AIRCRAFT" value={f.leg.aircraft ? aircraftShort(f.leg.aircraft) : null} />
+          <Tile label={arrLine ? `WEATHER ON LANDING · ${arrLine.tag.toUpperCase()}` : 'WEATHER'} value={arrLine?.text} />
           <Tile label="TIME CHANGE" value={lt.diffLabel && lt.diffLabel !== 'same time' ? lt.diffLabel : null} />
         </View>
 

@@ -2065,6 +2065,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           num={item.stopNumber}
           hotel={h}
           when={`${stayRange(item.checkIn, item.checkOut)} · ${nightsLabel(nights)}`}
+          checkIn={item.checkIn}
+          checkOut={item.checkOut}
           odds={odds}
           c={cc}
           compact={compactCard}
@@ -2443,6 +2445,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             <View style={{ paddingLeft: sideMode ? 0 : padL, paddingRight: padR }}>
               {/* Flights (Oliver 13 Dec): a plane on the top row opens every flight in your trips, Flighty-style */}
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              {/* on iPhone Flights is a rail button under the three dots instead (Oliver 14 Dec); Android keeps this */}
+              {process.env.EXPO_OS === 'ios' ? null : (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('Flights')}
@@ -2454,6 +2458,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               >
                 <Ionicons name="airplane" size={19} color="#FF8B5E" />
               </Pressable>
+              )}
               <View style={[styles.mapSearchBar, styles.floatingPillShadow, { flex: 1 }]} onLayout={(e) => setMapSearchW(e.nativeEvent.layout.width)}>
                 <Ionicons name="search" size={16} color="#E8501A" />
                 <TextInput

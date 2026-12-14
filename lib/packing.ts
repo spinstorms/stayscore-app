@@ -16,7 +16,9 @@ import type { Hotel } from './types';
  */
 
 const META_KEY = 'stayodds_trip_plan_meta_v2';
-const WX_KEY = 'stayodds_packing_wx_v1';
+const WX_KEY = 'stayodds_packing_wx_v2';
+/** past years averaged for dates past the forecast */
+const CLIMATE_YEARS = 10;
 const TICKS_KEY = 'stayodds_packing_ticks_v1';
 const FORECAST_TTL = 6 * 3600 * 1000;
 const TYPICAL_TTL = 30 * 24 * 3600 * 1000;
@@ -172,11 +174,17 @@ export interface DayWx {
   rain: number;
   uv: number;
   code: number;
+  /** an average of past years for this date, not a forecast */
+  typical?: boolean;
 }
 export interface StopWx {
   days: DayWx[];
-  /** last year's weather for the same dates (the stay is too far off for a forecast) */
+  /** every day is a 10-year average for those dates (the stay is too far off for a forecast) */
   typical: boolean;
+  /** forecast for the first days, averages after */
+  mixed?: boolean;
+  /** how many past years the averages come from */
+  years?: number;
 }
 
 async function cachedWx(cell: string): Promise<StopWx | undefined> {
@@ -225,7 +233,8 @@ export async function stopWeather(lat: number, lng: number, checkIn: string, che
   if (hit) return hit;
   const forecastEnd = addDaysIso(today, 15);
   try {
-    let out: StopWx | null = null;
+    const days: DayWx[] = [];
+    // 1. the real forecast for the days that are close enough (about 16 days out)
     if (from <= forecastEnd) {
       const to = lastDay < forecastEnd ? lastDay : forecastEnd;
       const url =
@@ -235,48 +244,71 @@ export async function stopWeather(lat: number, lng: number, checkIn: string, che
       const res = await fetch(url, { headers: UA });
       if (!res.ok) return null;
       const d = (await res.json())?.daily;
-      if (!d?.time?.length) return null;
-      out = {
-        typical: false,
-        days: (d.time as string[]).map((date, i) => ({
-          date,
-          max: num(d.temperature_2m_max?.[i]),
-          min: num(d.temperature_2m_min?.[i]),
-          rain: num(d.precipitation_probability_max?.[i]),
-          uv: num(d.uv_index_max?.[i]),
-          code: num(d.weather_code?.[i]),
-        })),
-      };
-    } else {
-      // the same dates a year (or more) ago, at most 14 days, from the free weather archive
-      let years = 1;
-      while (addDaysIso(lastDay, -365 * years) > addDaysIso(today, -7)) years++;
-      const shift = (iso: string) => `${Number(iso.slice(0, 4)) - years}${iso.slice(4)}`.replace(/-02-29$/, '-02-28');
-      const a = shift(from);
-      const bFull = shift(lastDay);
-      const b = daysBetween(a, bFull) > 13 ? addDaysIso(a, 13) : bFull;
-      const url =
-        `https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lng}` +
-        `&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code&timezone=auto&start_date=${a}&end_date=${b}`;
-      const res = await fetch(url, { headers: UA });
-      if (!res.ok) return null;
-      const d = (await res.json())?.daily;
-      if (!d?.time?.length) return null;
-      out = {
-        typical: true,
-        days: (d.time as string[]).map((date, i) => {
-          const mm = num(d.precipitation_sum?.[i]);
-          return {
+      if (d?.time?.length) {
+        (d.time as string[]).forEach((date, i) =>
+          days.push({
             date,
             max: num(d.temperature_2m_max?.[i]),
             min: num(d.temperature_2m_min?.[i]),
-            rain: mm >= 2 ? 80 : mm >= 0.5 ? 45 : 5,
-            uv: guessUv(lat, date),
+            rain: num(d.precipitation_probability_max?.[i]),
+            uv: num(d.uv_index_max?.[i]),
             code: num(d.weather_code?.[i]),
-          };
-        }),
-      };
+          })
+        );
+      }
     }
+    // 2. the rest of the stay: what those dates are usually like, from the last 10 years at the hotel (Oliver 14 Dec:
+    // copying last year's weather wasn't a prediction). One small archive call per year, at most 14 days each.
+    const restFrom = from > forecastEnd ? from : addDaysIso(forecastEnd, 1);
+    if (restFrom <= lastDay) {
+      const restTo = daysBetween(restFrom, lastDay) > 13 ? addDaysIso(restFrom, 13) : lastDay;
+      // the archive runs about a week behind, so the newest year used is the last one that has fully happened
+      let newest = 1;
+      while (addDaysIso(restTo, -365 * newest) > addDaysIso(today, -7)) newest++;
+      const years = Array.from({ length: CLIMATE_YEARS }, (_, i) => newest + i);
+      const shiftBy = (iso: string, y: number) => `${Number(iso.slice(0, 4)) - y}${iso.slice(4)}`.replace(/-02-29$/, '-02-28');
+      const runs = await Promise.all(
+        years.map(async (y) => {
+          try {
+            const url =
+              `https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lng}` +
+              `&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code&timezone=auto` +
+              `&start_date=${shiftBy(restFrom, y)}&end_date=${shiftBy(restTo, y)}`;
+            const res = await fetch(url, { headers: UA });
+            return res.ok ? (await res.json())?.daily ?? null : null;
+          } catch {
+            return null;
+          }
+        })
+      );
+      const got = runs.filter((d) => d?.time?.length);
+      if (got.length) {
+        const n = daysBetween(restFrom, restTo) + 1;
+        for (let i = 0; i < n; i++) {
+          const date = addDaysIso(restFrom, i);
+          const vals = got.map((d) => ({ max: d.temperature_2m_max?.[i], min: d.temperature_2m_min?.[i], mm: d.precipitation_sum?.[i], code: d.weather_code?.[i] })).filter((v) => typeof v.max === 'number');
+          if (!vals.length) continue;
+          const avg = (xs: number[]) => xs.reduce((x, y) => x + y, 0) / xs.length;
+          // the weather most years had that day (by kind, so one storm year doesn't make every day stormy)
+          const kinds: Record<number, number> = {};
+          for (const v of vals) kinds[num(v.code)] = (kinds[num(v.code)] || 0) + 1;
+          const code = Number(Object.entries(kinds).sort((x, y) => y[1] - x[1])[0][0]);
+          days.push({
+            date,
+            max: avg(vals.map((v) => num(v.max))),
+            min: avg(vals.map((v) => num(v.min))),
+            // share of years it rained (1 mm or more) on that date: a real chance of rain
+            rain: Math.round((100 * vals.filter((v) => num(v.mm) >= 1).length) / vals.length),
+            uv: guessUv(lat, date),
+            code,
+            typical: true,
+          });
+        }
+      }
+    }
+    const out: StopWx | null = days.length
+      ? { days, typical: days.every((d) => d.typical), mixed: days.some((d) => d.typical) && days.some((d) => !d.typical), years: CLIMATE_YEARS }
+      : null;
     if (out && out.days.length) {
       await rememberWx(cell, out);
       return out;

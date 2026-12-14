@@ -165,6 +165,8 @@ export function TripsToolbar({ onCommand }: { onCommand: (c: 'import' | 'trips' 
           {t('Guide')}
         </Stack.Toolbar.MenuAction>
       </Stack.Toolbar.Menu>
+      {/* Flights, under the three dots (Oliver 14 Dec: the little plane beside the search bar was easy to miss) */}
+      <Stack.Toolbar.Button {...btn} iconRenderingMode="template" icon="airplane" accessibilityLabel={t('Flights')} onPress={() => router.push('/flights' as never)} />
     </Stack.Toolbar>
   );
 }

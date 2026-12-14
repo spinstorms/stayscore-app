@@ -160,7 +160,7 @@ export function PackingCard({
                 {t('Lows of {lo}', { lo: showTemp(wx.coldest) })}
                 {wx.uvMax >= 3 ? ` · ${t('UV up to {n}', { n: Math.round(wx.uvMax) })}` : ''}
                 {' · '}
-                {wx.typical ? t('last year on your dates') : t('forecast for your dates')}
+                {wx.typical ? t('usual for your dates (10-year average)') : t('forecast for your dates')}
               </Text>
             </View>
           </View>

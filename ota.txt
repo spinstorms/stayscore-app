@@ -617,3 +617,4 @@ Tent mode asks every 45 min whether to keep the screen on (battery), with a scre
 2026-12-13 late: Flights: Flights and Passport tabs, no side buttons, card to the edge on the Duo, plain action tiles
 2026-12-13 late: Flights: route map on the flight card (opens the trip planner), What it can do sheet with every flight feature
 2026-12-14: Flights: Passport live globe of every route (fills the right half, can be moved), this year always listed, card map tighter
+2026-12-14: Weather for every hotel stay (forecast when close, else the 10-year average for those dates) and on landing; flight card map is the live satellite globe; Flights is a rail button under the three dots on iPhone

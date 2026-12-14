@@ -9,6 +9,7 @@ import { baseHotelId } from '../../lib/tripExport';
 import type { Hotel } from '../../lib/types';
 import { Image } from '../SafeImage';
 import type { TripCardColors } from './tripCardColors';
+import { StayWeatherLine, useStayWeather } from '../StayWeather';
 
 /** The numbered pin used on the map and in the card, so the two read as one (1, 2, 3…). */
 export function StopNumber({ n, size = 26 }: { n: number | string; size?: number }) {
@@ -35,6 +36,8 @@ export function StopRow({
   onOpen,
   onToggle,
   children,
+  checkIn,
+  checkOut,
 }: {
   num: number;
   hotel: Hotel;
@@ -48,7 +51,11 @@ export function StopRow({
   onToggle: () => void;
   /** the stop's controls, shown when expanded */
   children?: React.ReactNode;
+  /** the stay's dates (ISO), for its weather */
+  checkIn?: string;
+  checkOut?: string;
 }) {
+  const wx = useStayWeather(hotel.lat, hotel.lng, checkIn, checkOut);
   const photo = resolveHotelPhotoSource(baseHotelId(hotel.id), hotel.thumbnail);
   const ph = compact ? 40 : 52;
   return (
@@ -98,6 +105,12 @@ export function StopRow({
           <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={c.sub} />
         </Pressable>
       </View>
+      {/* the stay's weather, under the name and across to the score so it's never cut short (Oliver 14 Dec) */}
+      {wx ? (
+        <View style={{ paddingLeft: compact ? 80 : 102, marginTop: -4, paddingBottom: 4 }}>
+          <StayWeatherLine wx={wx} ink={c.ink} sub={c.sub} size={compact ? 12 : 13} />
+        </View>
+      ) : null}
       {expanded && children ? <View style={{ paddingLeft: compact ? 31 : 38, paddingBottom: 8 }}>{children}</View> : null}
     </View>
   );
