@@ -6,6 +6,7 @@ import { t } from '../../lib/i18n';
 import { generate } from '../../lib/onDeviceAI';
 import { cityOf, showTemp, stopWeather, type DayWx, type StopWx } from '../../lib/packing';
 import { Text } from '../../lib/TText';
+import { useTempUnit } from '../../lib/temperature';
 import type { Hotel } from '../../lib/types';
 import { stayRange } from './tripFormat';
 import type { TripCardColors } from './tripCardColors';
@@ -111,6 +112,8 @@ export function TripWeatherCard({ stops, c, compact }: { stops: WeatherStop[]; c
   // a stop opens into its days (Oliver 14 Dec: tap the place for the detail behind the overview)
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [aiLine, setAiLine] = useState<string | null>(null);
+  // re-render (and re-ask the AI line) when °C/°F changes in Settings
+  const unit = useTempUnit();
   const sig = stops.map((s) => `${s.hotel.id}@${s.checkIn}-${s.checkOut}`).join('|');
 
   useEffect(() => {
@@ -141,9 +144,10 @@ export function TripWeatherCard({ stops, c, compact }: { stops: WeatherStop[]; c
     let live = true;
     const facts = rows
       .map((r) => {
-        const hi = Math.round(avg(r.wx.days.map((d) => d.max)));
-        const lo = Math.round(avg(r.wx.days.map((d) => d.min)));
-        return `${r.city} (${r.when}): highs ${hi}°C, lows ${lo}°C, ${wetness(r.wx.days).text}, ${r.wx.typical ? 'usual for these dates' : 'forecast'}`;
+        // in the unit the person reads (Oliver 14 Dec: the AI line said °C on a Fahrenheit phone)
+        const hi = showTemp(avg(r.wx.days.map((d) => d.max)));
+        const lo = showTemp(avg(r.wx.days.map((d) => d.min)));
+        return `${r.city} (${r.when}): highs ${hi}, lows ${lo}, ${wetness(r.wx.days).text}, ${r.wx.typical ? 'usual for these dates' : 'forecast'}`;
       })
       .join('\n');
     generate(
@@ -160,7 +164,7 @@ export function TripWeatherCard({ stops, c, compact }: { stops: WeatherStop[]; c
     return () => {
       live = false;
     };
-  }, [rows]);
+  }, [rows, unit]);
 
   if (!rows || !rows.length) return null;
   const typical = rows.every((r) => r.wx.typical);
@@ -204,7 +208,7 @@ export function TripWeatherCard({ stops, c, compact }: { stops: WeatherStop[]; c
                 {r.city}
                 <Text style={{ color: c.sub, fontSize: 13, fontWeight: '700' }}>{`  ${r.when}`}</Text>
               </Text>
-              <Text style={{ color: c.ink, fontSize: big + 1, fontWeight: '900' }}>{`${showTemp(hi, false)}`}</Text>
+              <Text style={{ color: c.ink, fontSize: big + 1, fontWeight: '900' }}>{showTemp(hi)}</Text>
               <Text style={{ color: c.sub, fontSize: 14, fontWeight: '800' }}>{`${showTemp(lo, false)}`}</Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: compact ? 6 : 8, flexWrap: 'wrap' }}>

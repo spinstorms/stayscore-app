@@ -43,7 +43,7 @@ const WEIGHT: Record<string, number> = {
   'trip-recap': ACTIONS_NEEDED,
 };
 
-function appVersion(): string {
+export function appVersion(): string {
   return String(Constants.expoConfig?.version ?? Constants.nativeAppVersion ?? '0');
 }
 

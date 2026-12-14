@@ -749,13 +749,14 @@ export function TripHome() {
             <Text style={styles.ytTopPillText}>{t('Watch')}</Text>
           </Pressable>
 
+          {/* one Settings gear instead of separate appearance and language buttons (Oliver 14 Dec: "put it all in one place") */}
           <Pressable
             onPress={() => {
               lightImpact();
-              setLookOpen(true);
+              router.push('/settings' as never);
             }}
             accessibilityRole="button"
-            accessibilityLabel={t('Appearance')}
+            accessibilityLabel={t('Settings')}
             style={{
               alignItems: 'center',
               justifyContent: 'center',
@@ -765,34 +766,9 @@ export function TripHome() {
               backgroundColor: isDark ? dkTone('#251F1B') : '#FFFFFF',
               borderWidth: 1,
               borderColor: isDark ? dkTone('#3A312B') : '#E5D6C6',
-              marginRight: 6,
             }}
           >
-            <Ionicons name={look === 'light' ? 'sunny' : look === 'dark' ? 'moon' : look === 'midnight' ? 'moon-outline' : look === 'sunset' ? 'partly-sunny-outline' : 'contrast-outline'} size={15} color={colors.inkPrimary} />
-          </Pressable>
-          <Pressable
-            onPress={() => {
-              lightImpact();
-              setLangOpen(true);
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={t('Language')}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 5,
-              paddingHorizontal: 11,
-              paddingVertical: 7,
-              borderRadius: 999,
-              backgroundColor: isDark ? dkTone('#251F1B') : '#FFFFFF',
-              borderWidth: 1,
-              borderColor: isDark ? dkTone('#3A312B') : '#E5D6C6',
-            }}
-          >
-            <Ionicons name="globe-outline" size={15} color={colors.inkPrimary} />
-            <Text style={{ fontSize: 12, fontWeight: '800', color: colors.inkPrimary }}>
-              {getLanguage().split('-')[0].toUpperCase()}
-            </Text>
+            <Ionicons name="settings-outline" size={16} color={colors.inkPrimary} />
           </Pressable>
         </View>
       </View>
