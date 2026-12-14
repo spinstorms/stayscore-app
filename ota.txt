@@ -634,3 +634,4 @@ Tent mode asks every 45 min whether to keep the screen on (battery), with a scre
 2026-12-14T02:42Z Android Flights: Material 3 action buttons in Material You colours instead of the iPhone-style rail
 2026-12-14T02:45Z Android Flights and Passport match the planner: its round dark buttons in a row along the top, Google's ordinary map in light or dark
 14 Dec 2026: Settings screen (gear on Home): appearance, language, °C/°F (Automatic follows the phone), currency, home time, trip countdown, privacy fold, help. Flights text sizes match Trips. Weather AI line uses your unit.
+14 Dec 2026: Score of the Day and big tiles use the full-size original of each hotel's card photo (outside, not the biggest gallery photo); open-phone hotel hero sharp; hotel page lists every channel Short of the hotel (hashtags matched) as a poster shelf with a full-screen player.

@@ -6,7 +6,7 @@ import { FeatureTip } from './FeatureTip';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from './SafeImage';
 import { useRouter } from 'expo-router';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { recordHotelView } from '../lib/recentHotels';
 import { ActionSheetIOS, Alert, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../lib/TText';
@@ -16,7 +16,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { showDirections } from '../lib/directionsSheet';
 import { fetchLiveGoogleRating, getHotelVideoUrl, LiveGoogleRating, openExternalUrl } from '../lib/api';
 import { BRAND } from '../lib/brand';
-import { resolveHotelPhotoSource } from '../lib/bundledMedia';
+import { resolveHotelPhotoSource, sharpHotelPhoto } from '../lib/bundledMedia';
+import { sharpPhotoUri } from '../lib/collections';
 import {
   getBestMonths,
   getBrandCategories,
@@ -36,6 +37,8 @@ import type { Hotel } from '../lib/types';
 import { ShareCardModal } from './ShareCardModal';
 import { ShortlistModal } from './ShortlistModal';
 import { InlineVideo } from './video/InlineVideo';
+import { ShortsShelf } from './video/ShortsShelf';
+import { shortsForHotel } from '../lib/hotelShorts';
 import { WhenBox } from './WhenBox';
 import { GapPanel, gapInfo } from './GapChip';
 import { BrandPlate } from './BrandPlate';
@@ -170,7 +173,12 @@ export function HotelDetailContent({
     toggleShortlist,
     isShortlisted,
     getCollectionsForHotel,
+    hotels: allHotels,
+    shorts: channelShorts,
   } = useStayOdds();
+  // every Short of ours from this hotel, newest first (Oliver 14 Dec: 13 on the channel, one on the page)
+  const hotelShorts = useMemo(() => shortsForHotel(hotel, channelShorts, allHotels), [hotel, channelShorts, allHotels]);
+  const isShortTour = hotel.coverageType === 'Short Tour';
   const [liveGoogle, setLiveGoogle] = useState<LiveGoogleRating | null>(null);
   const ta = getTripadvisor(hotel.id);
   // "Full details below": jumps past the booking buttons to the StayOdds breakdown
@@ -634,14 +642,14 @@ export function HotelDetailContent({
           <LinkRow c={secC} icon="play-circle" iconColor={secC.orange} label={hotel.coverageType === 'Short Tour' ? t('Watch our short') : t('Watch our stay')} onPress={() => openExternalUrl(videoUrl)} last />
         ) : null}
       </Group>
-      {videoUrl && !tabletopSplit && !duoSpread ? (
+      {videoUrl && !isShortTour && !tabletopSplit && !duoSpread ? (
         <View style={{ marginTop: 10, borderRadius: 18, overflow: 'hidden' }}>
-          <InlineVideo
-            url={videoUrl}
-            aspect={hotel.coverageType === 'Short Tour' ? 9 / 16 : 16 / 9}
-            badge={hotel.coverageType === 'Short Tour' ? 'Our short' : 'Our video review'}
-            style={hotel.coverageType === 'Short Tour' ? { maxWidth: 300, alignSelf: 'center' } : undefined}
-          />
+          <InlineVideo url={videoUrl} aspect={16 / 9} badge="Our video review" />
+        </View>
+      ) : null}
+      {hotelShorts.length && !tabletopSplit && !duoSpread ? (
+        <View style={{ marginTop: 10 }}>
+          <ShortsShelf shorts={hotelShorts} ink={sc.ink} sub={sc.muted} card={sc.card} border={sc.border} posterW={140} />
         </View>
       ) : null}
     </>
@@ -722,7 +730,15 @@ export function HotelDetailContent({
               accessibilityLabel={`${hotel.name}, ${t('Photos')}`}
               style={styles.duoHeroWrap}
             >
-              <Image source={resolveHotelPhotoSource(hotel.id, hotel.thumbnail)} style={styles.duoHeroImg} contentFit="cover" cachePolicy="memory-disk" />
+              {/* the full-size original over the 800 px bundled copy: the tall open-phone column showed it soft (Oliver 14 Dec) */}
+              <Image
+                source={sharpHotelPhoto(hotel.id, hotel.thumbnail, sharpPhotoUri(hotel.id)).source}
+                placeholder={sharpHotelPhoto(hotel.id, hotel.thumbnail, sharpPhotoUri(hotel.id)).placeholder}
+                placeholderContentFit="cover"
+                style={styles.duoHeroImg}
+                contentFit="cover"
+                cachePolicy="memory-disk"
+              />
               {/* the StayOdds Gap sits in the Verdict card beside the photo here, so it isn't shown twice */}
               {allPhotos.length > 1 ? (
                 <View style={styles.photoCountPill}>
@@ -809,16 +825,13 @@ export function HotelDetailContent({
             ) : null}
 
             {/* our film sits under the score, so the photo column and this panel end level */}
-            {videoUrl ? (
+            {videoUrl && !isShortTour ? (
               <View style={[styles.scWhiteCard, { backgroundColor: sc.card, borderColor: sc.border, padding: 10 }]}>
-                <InlineVideo
-                  url={videoUrl}
-                  aspect={hotel.coverageType === 'Short Tour' ? 9 / 16 : 16 / 9}
-                  badge={hotel.coverageType === 'Short Tour' ? 'Our short' : 'Our filmed stay'}
-                  style={hotel.coverageType === 'Short Tour' ? { maxWidth: 260, alignSelf: 'center' } : undefined}
-                />
+                <InlineVideo url={videoUrl} aspect={16 / 9} badge="Our filmed stay" />
               </View>
             ) : null}
+            {/* a shelf of tall posters instead of one narrow player in a wide card (Oliver 14 Dec) */}
+            {hotelShorts.length ? <ShortsShelf shorts={hotelShorts} ink={sc.ink} sub={sc.muted} card={sc.card} border={sc.border} posterW={170} /> : null}
 
 
           </View>

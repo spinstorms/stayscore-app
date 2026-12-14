@@ -101,8 +101,19 @@ let sharp: Record<string, string> | null = null;
 /** The 1500 px+ official photo we found for a hotel (collection-photos.json), or null. */
 export function sharpPhotoUri(hotelId: string): string | null {
   collectionPhoto(hotelId, null);
-  return sharp?.[hotelId] ?? null;
+  // the full-size original of the hotel's own card photo first (Oliver 14 Dec: Score of the Day picked Park Hyatt
+  // Hadahaa's entrance because it was the biggest gallery photo, not the aerial view the card uses)
+  if (!hero) {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      hero = ((require('../assets/data/hero-photos.json') as { photos?: Record<string, string> }).photos ?? {}) as Record<string, string>;
+    } catch {
+      hero = {};
+    }
+  }
+  return hero[hotelId] ?? sharp?.[hotelId] ?? null;
 }
+let hero: Record<string, string> | null = null;
 
 export function collectionPhoto(hotelId: string, thumbnail?: string | null) {
   if (!sharp) {

@@ -14,7 +14,8 @@ export function YouTubeFrame({ id, start }: { id: string; start?: number }) {
   )}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></body></html>`;
   return (
     <WebView
-      style={StyleSheet.absoluteFill}
+      // black while YouTube loads, not a white flash (14 Dec)
+      style={[StyleSheet.absoluteFill, { backgroundColor: '#000' }]}
       source={{ html, baseUrl: 'https://stayodds.com' }}
       allowsInlineMediaPlayback
       allowsFullscreenVideo
