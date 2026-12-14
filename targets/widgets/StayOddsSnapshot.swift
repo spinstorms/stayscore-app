@@ -233,6 +233,114 @@ public struct WidgetFlightBoard: Codable, Hashable {
   }
 }
 
+/// N141: Trip weather widget (iPhone, Watch, Android): each stop of the next trip with its days' weather
+public struct WidgetWeatherDay: Codable, Hashable {
+  public let date: String
+  public let hi: Double
+  public let lo: Double
+  public let code: Int
+  public let rain: Int
+  public var usual: Bool? = nil
+}
+
+public struct WidgetWeatherStop: Codable, Identifiable, Hashable {
+  public let id: String
+  public let place: String
+  public var hotel: String? = nil
+  public var logoKey: String? = nil
+  public var imageKey: String? = nil
+  public var regionKey: String? = nil
+  public let dates: String
+  public let checkIn: String
+  public let checkOut: String
+  public let days: [WidgetWeatherDay]
+  public var sea: Double? = nil
+  public var deepLink: String? = nil
+}
+
+public struct WidgetTripWeather: Codable, Hashable {
+  public let tripName: String
+  public var fahrenheit: Bool? = nil
+  public let stops: [WidgetWeatherStop]
+  public var deepLink: String? = nil
+
+  /// the stop you're at today, else the next one still to come
+  public func current(_ now: Date = Date()) -> WidgetWeatherStop? {
+    let f = DateFormatter()
+    f.calendar = Calendar(identifier: .gregorian)
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.dateFormat = "yyyy-MM-dd"
+    let today = f.string(from: now)
+    return stops.first(where: { $0.checkIn <= today && $0.checkOut > today }) ?? stops.first(where: { $0.checkIn > today }) ?? stops.last
+  }
+
+  /// the days from today on (all of them before the stay starts)
+  public func daysAhead(_ s: WidgetWeatherStop, _ now: Date = Date()) -> [WidgetWeatherDay] {
+    let f = DateFormatter()
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.dateFormat = "yyyy-MM-dd"
+    let today = f.string(from: now)
+    let left = s.days.filter { $0.date >= today }
+    return left.isEmpty ? s.days : left
+  }
+
+  public func temp(_ c: Double) -> String {
+    let v = fahrenheit == true ? c * 9 / 5 + 32 : c
+    return "\(Int(v.rounded()))°"
+  }
+
+  public static let sample = WidgetTripWeather(
+    tripName: "Thailand",
+    stops: [
+      WidgetWeatherStop(id: "capella-bangkok", place: "Bangkok", hotel: "Capella Bangkok", dates: "Thu 17 to Sun 20 Dec", checkIn: "2026-12-17", checkOut: "2026-12-20",
+                        days: [WidgetWeatherDay(date: "2026-12-17", hi: 35, lo: 28, code: 61, rain: 80), WidgetWeatherDay(date: "2026-12-18", hi: 36, lo: 27, code: 2, rain: 40), WidgetWeatherDay(date: "2026-12-19", hi: 35, lo: 26, code: 2, rain: 50)]),
+      WidgetWeatherStop(id: "koh-chang", place: "Koh Chang", hotel: "The Retreat Koh Chang", dates: "Sun 20 to Wed 23 Dec", checkIn: "2026-12-20", checkOut: "2026-12-23",
+                        days: [WidgetWeatherDay(date: "2026-12-20", hi: 33, lo: 25, code: 0, rain: 5), WidgetWeatherDay(date: "2026-12-21", hi: 32, lo: 24, code: 1, rain: 10), WidgetWeatherDay(date: "2026-12-22", hi: 32, lo: 25, code: 0, rain: 5)], sea: 31)
+    ],
+    deepLink: "stayodds://trip-weather"
+  )
+}
+
+/// SF Symbol and words for a WMO weather code (as the app's weather page)
+public enum WxLook {
+  public static func symbol(_ code: Int) -> String {
+    if code >= 95 { return "cloud.bolt.rain.fill" }
+    if code == 85 || code == 86 || (code >= 71 && code <= 77) { return "cloud.snow.fill" }
+    if code == 65 || code == 82 { return "cloud.heavyrain.fill" }
+    if code >= 80 && code <= 81 { return "cloud.sun.rain.fill" }
+    if code >= 61 && code <= 67 { return "cloud.rain.fill" }
+    if code >= 51 && code <= 57 { return "cloud.drizzle.fill" }
+    if code == 45 || code == 48 { return "cloud.fog.fill" }
+    if code == 3 { return "cloud.fill" }
+    if code == 2 { return "cloud.sun.fill" }
+    return "sun.max.fill"
+  }
+  public static func words(_ code: Int) -> String {
+    if code >= 95 { return "Storms" }
+    if code == 85 || code == 86 || (code >= 71 && code <= 77) { return "Snow" }
+    if code == 65 || code == 82 { return "Heavy rain" }
+    if code >= 80 && code <= 81 { return "Showers" }
+    if code >= 61 && code <= 67 { return "Rain" }
+    if code >= 51 && code <= 57 { return "Drizzle" }
+    if code == 45 || code == 48 { return "Fog" }
+    if code == 3 { return "Cloudy" }
+    if code == 2 { return "Partly cloudy" }
+    if code == 1 { return "Mostly sunny" }
+    return "Sunny"
+  }
+  public static func dayLetter(_ iso: String) -> String {
+    let f = DateFormatter()
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.timeZone = TimeZone(identifier: "UTC")
+    f.dateFormat = "yyyy-MM-dd"
+    guard let d = f.date(from: iso) else { return "" }
+    let o = DateFormatter()
+    o.timeZone = TimeZone(identifier: "UTC")
+    o.dateFormat = "EEE"
+    return o.string(from: d)
+  }
+}
+
 public struct StayOddsWidgetSnapshot: Codable {
   public let updatedAt: Double
   public let upcomingTrip: WidgetTripSnapshot?
@@ -249,6 +357,8 @@ public struct StayOddsWidgetSnapshot: Codable {
   public var pinnedIds: [String]? = nil
   /// the next or current flight for the Flight board widget (1.3.5+)
   public var flightBoard: WidgetFlightBoard? = nil
+  /// the next trip's weather, stop by stop, for the Trip weather widget (1.4.2+)
+  public var tripWeather: WidgetTripWeather? = nil
 
   /// all trips to flip through: the list when the app sent one, else just the upcoming trip
   public var allTrips: [WidgetTripSnapshot] {

@@ -809,6 +809,63 @@ struct TaxiCardComplication: Widget {
   }
 }
 
+// MARK: - Trip weather (1.4.2): the weather at the hotel you're at, or the next one
+
+struct TripWeatherComplicationView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: WatchComplicationEntry
+
+  var body: some View {
+    let wx = entry.snapshot?.tripWeather
+    let stop = wx?.current(entry.date)
+    let day = (wx != nil && stop != nil) ? wx!.daysAhead(stop!, entry.date).first : nil
+    let sym = day.map { WxLook.symbol($0.code) } ?? "cloud.sun.fill"
+    switch family {
+    case .accessoryRectangular:
+      VStack(alignment: .leading, spacing: 1) {
+        HStack(spacing: 4) {
+          Image(systemName: sym).symbolRenderingMode(.multicolor)
+          Text(stop?.place ?? "Trip weather").font(.system(size: 14, weight: .black)).lineLimit(1)
+          Spacer(minLength: 2)
+          if let d = day, let wx { Text(wx.temp(d.hi)).font(.system(size: 16, weight: .black, design: .rounded)) }
+        }
+        if let d = day, let wx {
+          Text(WxLook.words(d.code)).font(.system(size: 12, weight: .semibold)).foregroundStyle(orange).lineLimit(1)
+          // the next days in one line: "Fri 36° Sat 35°"
+          let next = wx.daysAhead(stop!, entry.date).dropFirst().prefix(2).map { "\(WxLook.dayLetter($0.date)) \(wx.temp($0.hi))" }.joined(separator: "  ")
+          FitLine(text: next.isEmpty ? "H:\(wx.temp(d.hi)) L:\(wx.temp(d.lo))" : next, weight: .semibold).foregroundStyle(.secondary)
+        } else {
+          FitLine(text: "Open StayOdds on iPhone", weight: .semibold).foregroundStyle(.secondary)
+        }
+      }
+    case .accessoryInline:
+      Label("\(stop?.place ?? "Trip") \(day.flatMap { d in wx.map { $0.temp(d.hi) } } ?? "")", systemImage: sym)
+    default:
+      ZStack {
+        AccessoryWidgetBackground()
+        VStack(spacing: 0) {
+          Image(systemName: sym).symbolRenderingMode(.multicolor).font(.system(size: 13, weight: .semibold))
+          Text(day.flatMap { d in wx.map { $0.temp(d.hi) } } ?? "–").font(.system(size: 16, weight: .black, design: .rounded)).minimumScaleFactor(0.6)
+        }
+      }
+      .widgetLabel(stop?.place ?? "Trip weather")
+    }
+  }
+}
+
+struct TripWeatherComplication: Widget {
+  let kind = "StayOddsWatchTripWeather"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: WatchComplicationProvider()) { entry in
+      let stop = entry.snapshot?.tripWeather?.current(entry.date)
+      TripWeatherComplicationView(entry: entry).facePhoto(photoKey: stop?.imageKey, regionKey: stop?.regionKey).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: stop?.imageKey, regionKey: stop?.regionKey) }
+    }
+    .configurationDisplayName("Trip weather")
+    .description("See the weather at your hotel today, or at the next one on your trip.")
+    .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
+  }
+}
+
 @main
 struct StayOddsWatchWidgetsBundle: WidgetBundle {
   var body: some Widget {
@@ -817,5 +874,6 @@ struct StayOddsWatchWidgetsBundle: WidgetBundle {
     NextLegComplication()
     NearMeComplication()
     TaxiCardComplication()
+    TripWeatherComplication()
   }
 }

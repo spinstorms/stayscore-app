@@ -946,3 +946,124 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
     manager.updateAppWidget(id, views)
   }
 }
+
+
+/** 1.4.2 Trip weather: the stop you're at today (else the next one), its hotel, today's weather and the days to come */
+class TripWeatherWidgetProvider : AppWidgetProvider() {
+  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+    ids.forEach { render(context, manager, it) }
+  }
+
+  override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
+    render(context, manager, id)
+  }
+
+  private fun emoji(code: Int): String = when {
+    code >= 95 -> "⛈️"
+    code == 85 || code == 86 || code in 71..77 -> "❄️"
+    code in 80..82 -> "🌦️"
+    code in 51..67 -> "🌧️"
+    code == 45 || code == 48 -> "🌫️"
+    code == 3 -> "☁️"
+    code == 2 -> "⛅"
+    code == 1 -> "🌤️"
+    else -> "☀️"
+  }
+
+  private fun words(code: Int): String = when {
+    code >= 95 -> "Storms"
+    code == 85 || code == 86 || code in 71..77 -> "Snow"
+    code == 65 || code == 82 -> "Heavy rain"
+    code in 80..81 -> "Showers"
+    code in 61..67 -> "Rain"
+    code in 51..57 -> "Drizzle"
+    code == 45 || code == 48 -> "Fog"
+    code == 3 -> "Cloudy"
+    code == 2 -> "Partly cloudy"
+    code == 1 -> "Mostly sunny"
+    else -> "Sunny"
+  }
+
+  private fun dayName(iso: String): String = try {
+    val f = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+    val o = java.text.SimpleDateFormat("EEE", java.util.Locale.getDefault()).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+    o.format(f.parse(iso)!!)
+  } catch (_: Throwable) { "" }
+
+  private fun render(context: Context, manager: AppWidgetManager, id: Int) {
+    val options = manager.getAppWidgetOptions(id)
+    val widthDp = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0)?.takeIf { it > 0 }
+      ?: options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250) ?: 250
+    val views = RemoteViews(context.packageName, R.layout.stayodds_widget_weather)
+    val wx = readSnapshot(context)?.optJSONObject("tripWeather")
+    val stops = jsonList(wx?.optJSONArray("stops"))
+    val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+    val stop = stops.firstOrNull { it.optString("checkIn") <= today && it.optString("checkOut") > today }
+      ?: stops.firstOrNull { it.optString("checkIn") > today } ?: stops.lastOrNull()
+    views.setOnClickPendingIntent(R.id.wx_root, deepLinkPendingIntent(context, "stayodds://trip-weather", 141))
+    if (wx == null || stop == null) {
+      applyBackdrop(views, context, null, R.drawable.widget_neutral)
+      views.setTextViewText(R.id.wx_place, "Trip weather")
+      views.setTextViewText(R.id.wx_hotel, "Add a hotel with dates to a trip")
+      views.setTextViewText(R.id.wx_temp, "")
+      views.setTextViewText(R.id.wx_icon, "⛅")
+      views.setTextViewText(R.id.wx_words, "")
+      views.setTextViewText(R.id.wx_hilo, "Open StayOdds to plan one")
+      views.setViewVisibility(R.id.wx_logo, View.GONE)
+      views.setViewVisibility(R.id.wx_strip, View.GONE)
+      manager.updateAppWidget(id, views)
+      return
+    }
+    val f = wx.optBoolean("fahrenheit", false)
+    fun temp(c: Double): String = "${Math.round(if (f) c * 9 / 5 + 32 else c)}°"
+    val all = jsonList(stop.optJSONArray("days"))
+    val ahead = all.filter { it.optString("date") >= today }.ifEmpty { all }
+
+    applyBackdrop(views, context, stop.optString("imageKey").takeIf { it.isNotBlank() }, regionArtFor(context, stop.optString("regionKey").takeIf { it.isNotBlank() }, R.drawable.widget_neutral))
+    views.setTextViewText(R.id.wx_place, stop.optString("place"))
+    val logoKey = stop.optString("logoKey").takeIf { it.isNotBlank() }
+    val res = if (logoKey == null) 0 else context.resources.getIdentifier(logoKey, "drawable", context.packageName)
+    val plate = if (res != 0) logoPlate(context, res, 14f, 70f) else null
+    if (plate != null) views.setImageViewBitmap(R.id.wx_logo, plate)
+    views.setViewVisibility(R.id.wx_logo, if (plate != null) View.VISIBLE else View.GONE)
+    views.setTextViewText(R.id.wx_hotel, if (plate != null) stop.optString("dates") else listOf(stop.optString("hotel"), stop.optString("dates")).filter { it.isNotBlank() }.joinToString(" · "))
+
+    val d = ahead.firstOrNull()
+    if (d != null) {
+      views.setTextViewText(R.id.wx_temp, temp(d.optDouble("hi")))
+      views.setTextViewText(R.id.wx_icon, emoji(d.optInt("code")))
+      views.setTextViewText(R.id.wx_words, words(d.optInt("code")))
+      val sea = if (stop.has("sea")) "  ·  Sea ${temp(stop.optDouble("sea"))}" else ""
+      views.setTextViewText(R.id.wx_hilo, "H:${temp(d.optDouble("hi"))}  L:${temp(d.optDouble("lo"))}$sea")
+    }
+
+    // the days to come, when there's room for them
+    val showStrip = widthDp >= 230 && ahead.size > 1
+    views.setViewVisibility(R.id.wx_strip, if (showStrip) View.VISIBLE else View.GONE)
+    if (showStrip) {
+      val cols = listOf(
+        listOf(R.id.wx_d0, R.id.wx_d0_day, R.id.wx_d0_icon, R.id.wx_d0_rain, R.id.wx_d0_hi, R.id.wx_d0_lo),
+        listOf(R.id.wx_d1, R.id.wx_d1_day, R.id.wx_d1_icon, R.id.wx_d1_rain, R.id.wx_d1_hi, R.id.wx_d1_lo),
+        listOf(R.id.wx_d2, R.id.wx_d2_day, R.id.wx_d2_icon, R.id.wx_d2_rain, R.id.wx_d2_hi, R.id.wx_d2_lo),
+        listOf(R.id.wx_d3, R.id.wx_d3_day, R.id.wx_d3_icon, R.id.wx_d3_rain, R.id.wx_d3_hi, R.id.wx_d3_lo),
+        listOf(R.id.wx_d4, R.id.wx_d4_day, R.id.wx_d4_icon, R.id.wx_d4_rain, R.id.wx_d4_hi, R.id.wx_d4_lo),
+      )
+      val n = if (widthDp >= 300) 5 else 4
+      cols.forEachIndexed { i, c ->
+        val day = ahead.getOrNull(i)
+        if (day == null || i >= n) {
+          views.setViewVisibility(c[0], View.GONE)
+        } else {
+          views.setViewVisibility(c[0], View.VISIBLE)
+          views.setTextViewText(c[1], dayName(day.optString("date")))
+          views.setTextViewText(c[2], emoji(day.optInt("code")))
+          val rain = day.optInt("rain")
+          views.setTextViewText(c[3], if (rain >= 30) "${rain / 10 * 10}%" else " ")
+          views.setTextViewText(c[4], temp(day.optDouble("hi")))
+          views.setTextViewText(c[5], temp(day.optDouble("lo")))
+        }
+      }
+    }
+    manager.updateAppWidget(id, views)
+  }
+}

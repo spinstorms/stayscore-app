@@ -18,6 +18,8 @@ import type { TripCollection } from './store';
 import { getHomeTimeZone, legTimes } from './homeTime';
 import type { Hotel, VideoItem } from './types';
 import type { WidgetFlightBoard } from './flightBoardWidget';
+import { stopWeather } from './packing';
+import { usesFahrenheit } from './temperature';
 
 export const APP_GROUP_ID = 'group.com.stayodds.app';
 export const WIDGET_SNAPSHOT_KEY = 'stayodds_widget_snapshot_v1';
@@ -48,6 +50,108 @@ export interface WidgetTripStop extends WidgetVisual {
   lat?: number;
   lng?: number;
   deepLink?: string;
+}
+
+export interface WidgetWeatherDay { date: string; hi: number; lo: number; code: number; rain: number; usual?: boolean }
+export interface WidgetWeatherStop {
+  id: string;
+  place: string;
+  hotel?: string;
+  logoKey?: string;
+  imageKey?: string;
+  regionKey?: string;
+  dates: string;
+  checkIn: string;
+  checkOut: string;
+  days: WidgetWeatherDay[];
+  sea?: number;
+  deepLink?: string;
+}
+export interface WidgetTripWeather { tripName: string; fahrenheit?: boolean; stops: WidgetWeatherStop[]; deepLink?: string }
+
+/** what the weather page opens with when a widget is tapped (it has no trip handed to it then) */
+export const TRIP_WEATHER_LAST_KEY = 'stayodds_trip_weather_last_v1';
+
+function isoPlus(iso: string, n: number): string {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+function shortDates(a: string, b: string): string {
+  const f = (iso: string, month: boolean) => {
+    const d = new Date(`${iso}T12:00:00Z`);
+    const wd = d.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' });
+    const mo = d.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' });
+    return `${wd} ${d.getUTCDate()}${month ? ` ${mo}` : ''}`;
+  };
+  return `${f(a, a.slice(0, 7) !== b.slice(0, 7))} to ${f(b, true)}`;
+}
+
+/** the sea temperature near a stay in the next week (free Open-Meteo marine data; inland it has none) */
+async function seaNear(lat: number, lng: number, from: string, to: string): Promise<number | undefined> {
+  try {
+    const r = await fetch(`https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lng}&timezone=auto&start_date=${from}&end_date=${to}&hourly=sea_surface_temperature`);
+    if (!r.ok) return undefined;
+    const j = await r.json();
+    const v = ((j?.hourly?.sea_surface_temperature as (number | null)[]) || []).filter((x): x is number => typeof x === 'number');
+    return v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+let wxCache: { key: string; at: number; v: WidgetTripWeather | null } | null = null;
+
+/** The next trip's weather, stop by stop, for the Trip weather widget. Cached for 3 hours (the forecast changes
+ *  slowly, and Open-Meteo is free for us only within fair use). */
+async function tripWeatherFor(trip: WidgetTripSnapshot | null): Promise<WidgetTripWeather | null> {
+  if (!trip) return null;
+  const today = new Date().toISOString().slice(0, 10);
+  const stays = trip.stops
+    .filter((st) => st.checkInISO && typeof st.lat === 'number' && typeof st.lng === 'number' && st.nights > 0)
+    .map((st) => ({ st, checkIn: st.checkInISO as string, checkOut: isoPlus(st.checkInISO as string, st.nights) }))
+    .filter((x) => x.checkOut > today)
+    .slice(0, 5);
+  if (!stays.length) return null;
+  const key = JSON.stringify([trip.id, stays.map((x) => [x.st.id, x.checkIn, x.checkOut]), usesFahrenheit()]);
+  if (wxCache && wxCache.key === key && Date.now() - wxCache.at < 3 * 3600000) return wxCache.v;
+  const stops: WidgetWeatherStop[] = [];
+  for (const { st, checkIn, checkOut } of stays) {
+    const wx = await stopWeather(st.lat as number, st.lng as number, checkIn, checkOut).catch(() => null);
+    if (!wx?.days.length) continue;
+    const soon = checkIn <= isoPlus(today, 6);
+    const sea = soon ? await seaNear(st.lat as number, st.lng as number, checkIn < today ? today : checkIn, isoPlus(checkIn < today ? today : checkIn, 2)) : undefined;
+    stops.push({
+      id: st.id,
+      place: st.location || st.name,
+      hotel: st.name,
+      logoKey: st.logoKey,
+      imageKey: st.imageKey,
+      regionKey: st.regionKey,
+      dates: shortDates(checkIn, checkOut),
+      checkIn,
+      checkOut,
+      days: wx.days.slice(0, 14).map((d) => ({ date: d.date, hi: Math.round(d.max * 10) / 10, lo: Math.round(d.min * 10) / 10, code: d.code, rain: Math.round(d.rain), ...(d.typical ? { usual: true } : null) })),
+      ...(sea != null ? { sea } : null),
+      deepLink: 'stayodds://trip-weather',
+    });
+  }
+  const v = stops.length ? { tripName: trip.name, fahrenheit: usesFahrenheit(), stops, deepLink: 'stayodds://trip-weather' } : null;
+  wxCache = { key, at: Date.now(), v };
+  // the weather page opens on these when the widget is tapped
+  try {
+    await AsyncStorage.setItem(
+      TRIP_WEATHER_LAST_KEY,
+      JSON.stringify({
+        title: trip.name,
+        stops: stays.map(({ st, checkIn, checkOut }) => ({ key: `${st.id}-${checkIn}`, name: st.location || st.name, lat: st.lat, lng: st.lng, checkIn, checkOut, hotel: st.name, hotelId: baseHotelId(st.id), brand: st.brand })),
+      })
+    );
+  } catch {
+    // fine
+  }
+  return v;
 }
 
 export interface WidgetTripSnapshot {
@@ -159,6 +263,8 @@ export interface StayOddsWidgetSnapshot {
   trips?: WidgetTripSnapshot[];
   /** the next or current flight for the Flight board widget (1.3.5+, lib/flightBoardWidget.ts) */
   flightBoard?: WidgetFlightBoard | null;
+  /** 1.4.2 Trip weather widget (iPhone, Watch, Android) */
+  tripWeather?: WidgetTripWeather | null;
 }
 
 /** Same key the Trip Planner saves its plan under (components/TripsBuilderScreen.tsx). */
@@ -997,6 +1103,8 @@ export async function syncWidgetsAndWatch(args: {
     }
     // 1.3.5 Flight board widget: the next or current flight with live times, gate, belt and the hotel it goes to
     snapshot.flightBoard = await flightBoardFor(snapshot);
+    // 1.4.2 Trip weather widget: each stop of the next trip with its days' weather
+    snapshot.tripWeather = await tripWeatherFor(snapshot.upcomingTrip).catch(() => null);
     // the Watch's taxi card and bedside clock: tonight's hotel in the local script, its time zone and tomorrow's weather
     try {
       const watchExtras = await buildWatchExtras(snapshot.upcomingTrip);

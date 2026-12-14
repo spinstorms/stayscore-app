@@ -682,6 +682,7 @@ function withStayOddsAndroidWidgetManifest(config) {
         extraActions: [],
       },
       { name: '.widgets.FlightBoardWidgetProvider', label: 'StayOdds Flight board', resource: '@xml/widget_flight_board_info', extraActions: [] },
+      { name: '.widgets.TripWeatherWidgetProvider', label: 'StayOdds Trip weather', resource: '@xml/widget_trip_weather_info', extraActions: [] },
     ];
 
     for (const r of receivers) {

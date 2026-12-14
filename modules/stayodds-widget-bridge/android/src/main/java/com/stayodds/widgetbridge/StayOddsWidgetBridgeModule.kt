@@ -54,7 +54,8 @@ class StayOddsWidgetBridgeModule : Module() {
         "com.stayodds.app.widgets.NearMeWidgetProvider",
         "com.stayodds.app.widgets.DriveHotelWidgetProvider",
         // 1.3.5 Flight board widget
-        "com.stayodds.app.widgets.FlightBoardWidgetProvider"
+        "com.stayodds.app.widgets.FlightBoardWidgetProvider",
+        "com.stayodds.app.widgets.TripWeatherWidgetProvider"
       )
       for (className in providers) {
         try {

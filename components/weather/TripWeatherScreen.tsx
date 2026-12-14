@@ -16,6 +16,8 @@ import { useScreenStatusBar } from '../../lib/useScreenStatusBar';
 import { StatusBar } from 'expo-status-bar';
 import { Image } from 'expo-image';
 import { sharpPhotoUri } from '../../lib/collections';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { TRIP_WEATHER_LAST_KEY } from '../../lib/widgetSync';
 import { resolveHotelPhotoSource } from '../../lib/bundledMedia';
 import { regionalPhotoForHotel } from '../../lib/regionalPhotos';
 import {
@@ -256,7 +258,17 @@ function factsFor(d: StopDetail): string {
 // ---------------------------------------------------------------- the page
 
 export default function TripWeatherScreen() {
-  const args = useMemo(() => tripWeatherArgs(), []);
+  // opened from a widget there is no trip handed over: then the trip the widget shows (Oliver 14 Dec)
+  const [args, setArgs] = useState(() => tripWeatherArgs());
+  useEffect(() => {
+    if (args) return;
+    AsyncStorage.getItem(TRIP_WEATHER_LAST_KEY)
+      .then((raw) => {
+        const v = raw ? (JSON.parse(raw) as { title: string; stops: WxStopInput[] }) : null;
+        if (v?.stops?.length) setArgs(v);
+      })
+      .catch(() => undefined);
+  }, [args]);
   const stops = useMemo(() => args?.stops ?? [], [args]);
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();

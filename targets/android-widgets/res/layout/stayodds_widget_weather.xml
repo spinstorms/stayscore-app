@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1.4.2 Trip weather widget: the place and hotel (its logo) on the hotel's own photo, today's high and the sky, and the
+     days still to come at that stop (Oliver 14 Dec). The day strip hides when the widget is narrow. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/wx_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/stayodds_widget_bg"
+  android:clipToOutline="true">
+
+  <ImageView android:id="@+id/widget_bg_art" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="" android:scaleType="centerCrop" android:src="@drawable/widget_neutral" />
+  <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="" android:scaleType="fitXY" android:src="@drawable/stayodds_board_shade" />
+
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:padding="14dp">
+
+    <LinearLayout android:id="@+id/wx_left" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
+      <TextView android:id="@+id/wx_place" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="1" android:text="Bangkok" android:textColor="#FFFFFF" android:textSize="17sp" />
+      <ImageView android:id="@+id/wx_logo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:adjustViewBounds="true" android:contentDescription="Hotel" android:visibility="gone" />
+      <TextView android:id="@+id/wx_hotel" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="" android:textColor="#EBFFFFFF" android:textSize="12sp" />
+      <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+      <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView android:id="@+id/wx_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-light" android:includeFontPadding="false" android:text="35°" android:textColor="#FFFFFF" android:textSize="40sp" />
+        <TextView android:id="@+id/wx_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="🌧️" android:textSize="22sp" />
+      </LinearLayout>
+      <TextView android:id="@+id/wx_words" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="1" android:text="Drizzle" android:textColor="#FFFFFF" android:textSize="13sp" />
+      <TextView android:id="@+id/wx_hilo" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="H:36°  L:26°" android:textColor="#D9FFFFFF" android:textSize="12sp" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/wx_strip" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_gravity="center_vertical" android:layout_marginStart="10dp" android:layout_weight="1.6" android:background="@drawable/stayodds_widget_row_bg" android:orientation="horizontal" android:paddingTop="8dp" android:paddingBottom="8dp">
+      <LinearLayout android:id="@+id/wx_d0" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+        <TextView android:id="@+id/wx_d0_day" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:text="Thu" android:textColor="#D9FFFFFF" android:textSize="12sp" />
+        <TextView android:id="@+id/wx_d0_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="☀️" android:textSize="18sp" />
+        <TextView android:id="@+id/wx_d0_rain" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:text="" android:textColor="#7DD3FC" android:textSize="11sp" />
+        <TextView android:id="@+id/wx_d0_hi" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:text="35°" android:textColor="#FFFFFF" android:textSize="15sp" />
+        <TextView android:id="@+id/wx_d0_lo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:text="26°" android:textColor="#B3FFFFFF" android:textSize="12sp" />
+      </LinearLayout>
+      <LinearLayout android:id="@+id/wx_d1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+        <TextView android:id="@+id/wx_d1_day" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:text="Thu" android:textColor="#D9FFFFFF" android:textSize="12sp" />
+        <TextView android:id="@+id/wx_d1_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="☀️" android:textSize="18sp" />
+        <TextView android:id="@+id/wx_d1_rain" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:text="" android:textColor="#7DD3FC" android:textSize="11sp" />
+        <TextView android:id="@+id/wx_d1_hi" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:text="35°" android:textColor="#FFFFFF" android:textSize="15sp" />
+        <TextView android:id="@+id/wx_d1_lo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:text="26°" android:textColor="#B3FFFFFF" android:textSize="12sp" />
+      </LinearLayout>
+      <LinearLayout android:id="@+id/wx_d2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+        <TextView android:id="@+id/wx_d2_day" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:text="Thu" android:textColor="#D9FFFFFF" android:textSize="12sp" />
+        <TextView android:id="@+id/wx_d2_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="☀️" android:textSize="18sp" />
+        <TextView android:id="@+id/wx_d2_rain" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:text="" android:textColor="#7DD3FC" android:textSize="11sp" />
+        <TextView android:id="@+id/wx_d2_hi" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:text="35°" android:textColor="#FFFFFF" android:textSize="15sp" />
+        <TextView android:id="@+id/wx_d2_lo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:text="26°" android:textColor="#B3FFFFFF" android:textSize="12sp" />
+      </LinearLayout>
+      <LinearLayout android:id="@+id/wx_d3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+        <TextView android:id="@+id/wx_d3_day" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:text="Thu" android:textColor="#D9FFFFFF" android:textSize="12sp" />
+        <TextView android:id="@+id/wx_d3_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="☀️" android:textSize="18sp" />
+        <TextView android:id="@+id/wx_d3_rain" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:text="" android:textColor="#7DD3FC" android:textSize="11sp" />
+        <TextView android:id="@+id/wx_d3_hi" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:text="35°" android:textColor="#FFFFFF" android:textSize="15sp" />
+        <TextView android:id="@+id/wx_d3_lo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:text="26°" android:textColor="#B3FFFFFF" android:textSize="12sp" />
+      </LinearLayout>
+      <LinearLayout android:id="@+id/wx_d4" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+        <TextView android:id="@+id/wx_d4_day" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:text="Thu" android:textColor="#D9FFFFFF" android:textSize="12sp" />
+        <TextView android:id="@+id/wx_d4_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="☀️" android:textSize="18sp" />
+        <TextView android:id="@+id/wx_d4_rain" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:text="" android:textColor="#7DD3FC" android:textSize="11sp" />
+        <TextView android:id="@+id/wx_d4_hi" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:text="35°" android:textColor="#FFFFFF" android:textSize="15sp" />
+        <TextView android:id="@+id/wx_d4_lo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:text="26°" android:textColor="#B3FFFFFF" android:textSize="12sp" />
+      </LinearLayout>
+    </LinearLayout>
+  </LinearLayout>
+</FrameLayout>

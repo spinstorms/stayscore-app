@@ -2581,6 +2581,251 @@ struct FlightBoardWidget: Widget {
   }
 }
 
+// MARK: - Trip weather (1.4.2): the next trip's weather, stop by stop, on the hotel's own photo (Oliver 14 Dec)
+
+struct TripWeatherEntry: TimelineEntry {
+  let date: Date
+  let wx: WidgetTripWeather?
+}
+
+struct TripWeatherProvider: TimelineProvider {
+  func placeholder(in context: Context) -> TripWeatherEntry { TripWeatherEntry(date: Date(), wx: .sample) }
+  func getSnapshot(in context: Context, completion: @escaping (TripWeatherEntry) -> Void) {
+    completion(TripWeatherEntry(date: Date(), wx: SnapshotStore.loadIfSynced()?.tripWeather ?? (context.isPreview ? .sample : nil)))
+  }
+  func getTimeline(in context: Context, completion: @escaping (Timeline<TripWeatherEntry>) -> Void) {
+    let now = Date()
+    let wx = SnapshotStore.loadIfSynced()?.tripWeather
+    // a fresh entry at each midnight so "today" moves on with the app closed; the app sends new forecasts as it runs
+    let cal = Calendar.current
+    var entries = [TripWeatherEntry(date: now, wx: wx)]
+    var d = cal.startOfDay(for: now)
+    for _ in 0..<4 {
+      d = cal.date(byAdding: .day, value: 1, to: d) ?? d.addingTimeInterval(86400)
+      entries.append(TripWeatherEntry(date: d.addingTimeInterval(60), wx: wx))
+    }
+    completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(6 * 3600))))
+  }
+}
+
+private struct WxSymbol: View {
+  let code: Int
+  var size: CGFloat = 18
+  var body: some View {
+    Image(systemName: WxLook.symbol(code)).symbolRenderingMode(.multicolor).font(.system(size: size, weight: .semibold))
+  }
+}
+
+struct TripWeatherView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: TripWeatherEntry
+
+  var body: some View {
+    let wx = entry.wx
+    let stop = wx?.current(entry.date)
+    Group {
+      if let wx, let stop {
+        switch family {
+        case .accessoryRectangular: lockRect(wx, stop)
+        case .accessoryInline: lockInline(wx, stop)
+        case .accessoryCircular: lockCircle(wx, stop)
+        case .systemLarge: large(wx, stop)
+        case .systemMedium: medium(wx, stop)
+        default: small(wx, stop)
+        }
+      } else {
+        empty
+      }
+    }
+    .containerBackground(for: .widget) {
+      if family == .accessoryRectangular || family == .accessoryInline || family == .accessoryCircular {
+        AccessoryWidgetBackground()
+      } else {
+        PhotoBackdrop(imageKey: stop?.imageKey, regionKey: stop?.regionKey, topOpacity: 0.42, bottomOpacity: 0.9)
+      }
+    }
+    .widgetURL(URL(string: wx?.deepLink ?? "stayodds://trip-weather"))
+  }
+
+  private var empty: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      Image(systemName: "cloud.sun.fill").symbolRenderingMode(.multicolor).font(.system(size: 24))
+      Spacer(minLength: 0)
+      Text("Trip weather").font(.system(size: 17, weight: .black)).foregroundStyle(.white)
+      Text("Add a hotel with dates to a trip in StayOdds to see its weather here.")
+        .font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(3).minimumScaleFactor(0.8)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(14)
+  }
+
+  private func headline(_ wx: WidgetTripWeather, _ s: WidgetWeatherStop) -> (WidgetWeatherDay?, String) {
+    let d = wx.daysAhead(s, entry.date).first
+    return (d, d.map { WxLook.words($0.code) } ?? "")
+  }
+
+  /// the hotel: its logo on a white plate when we have one, else its name
+  @ViewBuilder private func hotelMark(_ s: WidgetWeatherStop, height: CGFloat) -> some View {
+    if let img = SharedArtwork.logo(s.logoKey) {
+      BareMark(image: img, height: height, maxWidthFactor: 4.2)
+    } else if let h = s.hotel {
+      HStack(spacing: 4) {
+        Image(systemName: "bed.double.fill").font(.system(size: height * 0.7, weight: .bold)).foregroundStyle(Brand.apricot)
+        Text(h).font(.system(size: height * 0.8, weight: .bold)).foregroundStyle(.white.opacity(0.92)).lineLimit(1).minimumScaleFactor(0.7)
+      }
+    }
+  }
+
+  private func small(_ wx: WidgetTripWeather, _ s: WidgetWeatherStop) -> some View {
+    let (d, words) = headline(wx, s)
+    return VStack(alignment: .leading, spacing: 2) {
+      HStack(alignment: .top) {
+        Text(s.place).font(.system(size: 17, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+        Spacer(minLength: 4)
+        if let d { WxSymbol(code: d.code, size: 20) }
+      }
+      hotelMark(s, height: 14)
+      Spacer(minLength: 0)
+      if let d {
+        Text(wx.temp(d.hi)).font(.system(size: 44, weight: .light, design: .rounded)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+        Text(words).font(.system(size: 13, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
+        Text("H:\(wx.temp(d.hi))  L:\(wx.temp(d.lo))").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
+      }
+    }
+    .padding(14)
+  }
+
+  /// the days still to come at this stop, or the next five
+  private func dayStrip(_ wx: WidgetTripWeather, _ s: WidgetWeatherStop, count: Int, big: Bool) -> some View {
+    let days = Array(wx.daysAhead(s, entry.date).prefix(count))
+    return HStack(spacing: 0) {
+      ForEach(days, id: \.date) { d in
+        VStack(spacing: big ? 5 : 3) {
+          Text(WxLook.dayLetter(d.date)).font(.system(size: 12, weight: .heavy)).foregroundStyle(.white.opacity(0.85))
+          WxSymbol(code: d.code, size: big ? 20 : 17).frame(height: big ? 24 : 20)
+          Text(d.rain >= 30 ? "\(d.rain / 10 * 10)%" : " ").font(.system(size: 11, weight: .heavy)).foregroundStyle(Color(red: 0.49, green: 0.83, blue: 0.99))
+          Text(wx.temp(d.hi)).font(.system(size: big ? 16 : 15, weight: .black)).foregroundStyle(.white)
+          Text(wx.temp(d.lo)).font(.system(size: 12, weight: .bold)).foregroundStyle(.white.opacity(0.7))
+        }
+        .frame(maxWidth: .infinity)
+      }
+    }
+  }
+
+  private func medium(_ wx: WidgetTripWeather, _ s: WidgetWeatherStop) -> some View {
+    let (d, words) = headline(wx, s)
+    return HStack(alignment: .center, spacing: 10) {
+      VStack(alignment: .leading, spacing: 2) {
+        Text(s.place).font(.system(size: 17, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+        hotelMark(s, height: 13)
+        Spacer(minLength: 0)
+        if let d {
+          Text(wx.temp(d.hi)).font(.system(size: 40, weight: .light, design: .rounded)).foregroundStyle(.white).lineLimit(1)
+          Text(words).font(.system(size: 12.5, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        Text(s.dates).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.7)
+      }
+      .frame(width: 118, alignment: .leading)
+      dayStrip(wx, s, count: 5, big: false)
+        .padding(.vertical, 8)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.black.opacity(0.28)))
+    }
+    .padding(14)
+  }
+
+  private func large(_ wx: WidgetTripWeather, _ s: WidgetWeatherStop) -> some View {
+    let (d, words) = headline(wx, s)
+    return VStack(alignment: .leading, spacing: 8) {
+      HStack(alignment: .top) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text(wx.tripName.uppercased()).font(.system(size: 11, weight: .heavy)).foregroundStyle(Brand.apricot).lineLimit(1)
+          Text(s.place).font(.system(size: 22, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+          hotelMark(s, height: 15)
+          Text(s.dates).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
+        }
+        Spacer(minLength: 6)
+        if let d {
+          VStack(alignment: .trailing, spacing: 0) {
+            Text(wx.temp(d.hi)).font(.system(size: 46, weight: .light, design: .rounded)).foregroundStyle(.white)
+            Text(words).font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+            if let sea = s.sea {
+              Label("Sea \(wx.temp(sea))", systemImage: "water.waves").font(.system(size: 12, weight: .bold)).foregroundStyle(Color(red: 0.49, green: 0.83, blue: 0.99))
+            }
+          }
+        }
+      }
+      dayStrip(wx, s, count: 6, big: true)
+        .padding(.vertical, 10)
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.black.opacity(0.3)))
+      // the rest of the trip, a line each
+      let rest = wx.stops.filter { $0.id != s.id && $0.checkOut > s.checkIn }.prefix(3)
+      if !rest.isEmpty {
+        VStack(spacing: 0) {
+          ForEach(Array(rest), id: \.id) { o in
+            let od = o.days.first
+            HStack(spacing: 8) {
+              VStack(alignment: .leading, spacing: 0) {
+                Text(o.place).font(.system(size: 14, weight: .black)).foregroundStyle(.white).lineLimit(1)
+                Text(o.dates).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
+              }
+              Spacer(minLength: 4)
+              if let od {
+                WxSymbol(code: od.code, size: 16)
+                Text("\(wx.temp(o.days.map { $0.hi }.max() ?? od.hi)) / \(wx.temp(o.days.map { $0.lo }.min() ?? od.lo))")
+                  .font(.system(size: 13, weight: .heavy)).foregroundStyle(.white).frame(minWidth: 70, alignment: .trailing)
+              }
+            }
+            .padding(.vertical, 6)
+          }
+        }
+      }
+      Spacer(minLength: 0)
+    }
+    .padding(16)
+  }
+
+  private func lockRect(_ wx: WidgetTripWeather, _ s: WidgetWeatherStop) -> some View {
+    let (d, words) = headline(wx, s)
+    return VStack(alignment: .leading, spacing: 1) {
+      HStack(spacing: 4) {
+        Image(systemName: d.map { WxLook.symbol($0.code) } ?? "cloud.sun.fill")
+        Text(s.place).font(.system(size: 14, weight: .black)).lineLimit(1)
+        Spacer(minLength: 2)
+        if let d { Text(wx.temp(d.hi)).font(.system(size: 15, weight: .black, design: .rounded)) }
+      }
+      Text(words).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+      if let d { Text("H:\(wx.temp(d.hi)) L:\(wx.temp(d.lo))\(d.rain >= 30 ? " · \(d.rain / 10 * 10)% rain" : "")").font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1) }
+    }
+  }
+
+  private func lockInline(_ wx: WidgetTripWeather, _ s: WidgetWeatherStop) -> some View {
+    let (d, _) = headline(wx, s)
+    return Label("\(s.place) \(d.map { wx.temp($0.hi) } ?? "")", systemImage: d.map { WxLook.symbol($0.code) } ?? "cloud.sun.fill")
+  }
+
+  private func lockCircle(_ wx: WidgetTripWeather, _ s: WidgetWeatherStop) -> some View {
+    let (d, _) = headline(wx, s)
+    return VStack(spacing: 1) {
+      Image(systemName: d.map { WxLook.symbol($0.code) } ?? "cloud.sun.fill").font(.system(size: 14, weight: .semibold))
+      Text(d.map { wx.temp($0.hi) } ?? "–").font(.system(size: 17, weight: .black, design: .rounded))
+    }
+  }
+}
+
+struct TripWeatherWidget: Widget {
+  let kind = "TripWeatherWidget"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: TripWeatherProvider()) { entry in
+      TripWeatherView(entry: entry)
+    }
+    .configurationDisplayName("Trip Weather")
+    .description("See the weather at each hotel on your next trip, day by day, on the hotel's own photo.")
+    .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline, .accessoryCircular])
+    .containerBackgroundRemovable(false)
+    .contentMarginsDisabled()
+  }
+}
+
 // MARK: - WidgetBundle Entry Point
 @main
 struct StayOddsWidgetBundle: WidgetBundle {
@@ -2594,6 +2839,7 @@ struct StayOddsWidgetBundle: WidgetBundle {
     HeadToHeadWidget()
     NextLegWidget()
     FlightBoardWidget()
+    TripWeatherWidget()
     TopPickWidget()
     NearMeWidget()
     DriveHotelWidget()
