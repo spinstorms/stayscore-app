@@ -641,3 +641,4 @@ Tent mode asks every 45 min whether to keep the screen on (battery), with a scre
 2026-12-14 Weather page: sidebar on the chosen place's sky, hotel you stay at on each stop
 2026-12-14 Flights and Weather: white status bar (clock, signal, Wi-Fi) over the dark globe and sky in light mode
 2026-12-14 Weather page: X in the Duo's status rail, hotel logo and full name on each stop, words kept clear of the rail
+2026-12-14 Flights: card X in line with the Duo rail; weather from Flights shows the whole trip; one place gets two columns on the open screen; dates read Sat 16 to Tue 19 Jan

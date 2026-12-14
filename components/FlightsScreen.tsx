@@ -25,6 +25,7 @@ import { AirlineBadge } from './AirlineBadge';
 import PassportGlobe from './PassportGlobe';
 import FlightCardMap from './FlightCardMap';
 import { openTripWeather, type WxStopInput } from '../lib/weatherDetail';
+import { weatherInputs } from './trips/TripWeatherCard';
 import { tripStartDate, tripStopDates } from '../lib/packing';
 import { useStayOdds } from '../lib/store';
 import { useScreenStatusBar } from '../lib/useScreenStatusBar';
@@ -507,7 +508,7 @@ function RouteMap({ f, width, height, progress, color, duration }: { f: FlightIt
   );
 }
 
-function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose }: { f: FlightItem; width: number; mapH?: number; now: number; noActions?: boolean; /** the card's own close button (Oliver 14 Dec: the X belongs to the card, not the globe) */ onClose?: () => void; /** the map is drawn behind the card, across the screen */ noMap?: boolean; /** inside a panel that already has the corners and edge */ flat?: boolean }) {
+function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose, closeGap = 0 }: { f: FlightItem; /** room kept at the top right for an X drawn outside the card */ closeGap?: number; width: number; mapH?: number; now: number; noActions?: boolean; /** the card's own close button (Oliver 14 Dec: the X belongs to the card, not the globe) */ onClose?: () => void; /** the map is drawn behind the card, across the screen */ noMap?: boolean; /** inside a panel that already has the corners and edge */ flat?: boolean }) {
   const { s, p } = useFS();
   const live = useLiveFlight(f.leg.carrier, f.leg.date, f.lt.depart, f.lt.arrive);
   const lt = applyLiveTimes(f.lt, live);
@@ -550,7 +551,7 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat, onClose }: { f:
         {/* who and when */}
         {/* like Flighty: the airline and date on one line, the route underneath on one line of its own (Oliver 14 Dec:
             "look at how Flighty did it") */}
-        <View style={[s.rowBetween, { alignItems: 'center', gap: 10 }]}>
+        <View style={[s.rowBetween, { alignItems: 'center', gap: 10, paddingRight: closeGap }]}>
           <Text style={[s.small, { flexShrink: 1 }]} numberOfLines={1}>
             {[flightNo || 'Flight', `${d.wk} ${d.day} ${d.mon}`].join(' · ')}
           </Text>
@@ -1307,15 +1308,19 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
     const openWeather = () => {
       if (!hero) return;
       lightImpact();
-      const stops = flightWeatherStops(flights || [], hero.tripId);
-      // name the hotel you stay at in each place, from the trip's own stops (Oliver 14 Dec: "staying at the Moxy")
+      // the trip's own stops, as the planner shows them (Oliver 14 Dec: from Flights it showed only Bangkok); worked
+      // out from the flights only when the trip has no hotels with dates
+      const fromFlights = flightWeatherStops(flights || [], hero.tripId);
       const trip = tripCollections.find((c) => c.id === hero.tripId);
       void AsyncStorage.getItem(META_KEY)
         .catch(() => null)
         .then((raw) => {
           const m = readTripMeta(raw)[hero.tripId];
           const stays = trip && m ? tripStopDates(trip, m, allHotels, tripStartDate(m)) : [];
-          for (const st of stops) {
+          const today = new Date().toISOString().slice(0, 10);
+          const fromTrip = weatherInputs(stays.filter((st) => st.checkOut > today).map((st) => ({ hotel: st.hotel, checkIn: st.checkIn, checkOut: st.checkOut })));
+          if (fromTrip.length) return fromTrip;
+          for (const st of fromFlights) {
             const near = stays.filter((h) => h.hotel.lat != null && h.hotel.lng != null && Math.abs((h.hotel.lat as number) - st.lat) + Math.abs((h.hotel.lng as number) - st.lng) < 3);
             const stay = near.find((h) => h.checkIn <= st.checkIn && h.checkOut > st.checkIn) || near.find((h) => h.checkIn >= st.checkIn && h.checkIn < st.checkOut);
             if (stay) {
@@ -1324,8 +1329,10 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
               st.brand = stay.hotel.brand;
             }
           }
+          return fromFlights;
         })
-        .finally(() => openTripWeather(hero.tripName, stops));
+        .catch(() => fromFlights)
+        .then((stops) => openTripWeather(hero.tripName, stops));
     };
     // Wallet from the rail (Oliver 14 Dec: "maybe that becomes a fifth button along the side")
     const addWallet = () => {
@@ -1384,9 +1391,22 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
             <View {...(wide ? pan : sheetPan).panHandlers} style={{ paddingTop: 8, paddingBottom: 2, alignItems: 'center' }}>
               <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: p.LINE }} />
             </View>
+            {/* iPhone Duo: the card's X stands in line with the rail's buttons, the same size, at the card's top
+                (Oliver 14 Dec: "in alignment with the others, the same size, not next to the airline logo") */}
+            {sideBar ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Close the flight"
+                hitSlop={8}
+                onPress={() => { lightImpact(); showCard(false); }}
+                style={({ pressed }) => ({ position: 'absolute', zIndex: 5, top: 14, left: winW - 48 - cardX - 24, width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: p.TILE, opacity: pressed ? 0.7 : 1 })}
+              >
+                <Ionicons name="close" size={22} color={p.INK} />
+              </Pressable>
+            ) : null}
             <ScrollView showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => (cardAtTop.current = e.nativeEvent.contentOffset.y <= 2)}>
               <View {...(wide ? pan : sheetPan).panHandlers}>
-                <HeroCard key={hero.key} f={hero} width={cardW - gutter} now={now} noMap flat onClose={() => showCard(false)} />
+                <HeroCard key={hero.key} f={hero} width={cardW - gutter} now={now} noMap flat onClose={sideBar ? undefined : () => showCard(false)} closeGap={sideBar ? Math.max(0, cardX + cardW - (winW - 48 - 24)) + 8 : 0} />
                 {wide ? null : <View style={{ height: 16 }} />}
               </View>
             </ScrollView>

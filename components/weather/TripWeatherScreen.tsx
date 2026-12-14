@@ -170,8 +170,12 @@ type Hero = { temp: number; code: number; isDay: boolean; hi: number; lo: number
 const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
 
 function stayLabel(s: WxStopInput): string {
-  const fmt = (iso: string, withMonth: boolean) =>
-    new Date(`${iso}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', ...(withMonth ? { month: 'short' } : {}), timeZone: 'UTC' });
+  // built from parts so it always reads "Sat 16 to Tue 19 Jan", never "Tue, Jan 19" (Oliver 14 Dec)
+  const fmt = (iso: string, withMonth: boolean) => {
+    const d = new Date(`${iso}T12:00:00Z`);
+    const part = (o: Intl.DateTimeFormatOptions) => d.toLocaleDateString(undefined, { ...o, timeZone: 'UTC' });
+    return [part({ weekday: 'short' }).replace(/[.,]/g, ''), String(d.getUTCDate()), withMonth ? part({ month: 'short' }).replace('.', '') : ''].filter(Boolean).join(' ');
+  };
   return `${fmt(s.checkIn, s.checkIn.slice(0, 7) !== s.checkOut.slice(0, 7))} ${t('to')} ${fmt(s.checkOut, true)}`;
 }
 
@@ -282,7 +286,7 @@ export default function TripWeatherScreen() {
   // Flights keeps its buttons (Oliver 14 Dec: "the X should be on the rail side")
   const { height } = useWindowDimensions();
   const sideBar = insets.right > 40 ? insets.right : 0;
-  const closePos = sideBar ? { top: Math.round((height > width ? 0.29 : 0.2) * height) - 22, right: Math.round((sideBar - 44) / 2) } : { top: insets.top + 10, right: (insets.right || 0) + 16 };
+  const closePos = sideBar ? { top: Math.round((height > width ? 0.29 : 0.2) * height) - 22, right: 48 - 22 } : { top: insets.top + 10, right: (insets.right || 0) + 16 };
   const closeBtn = (
     <Pressable
       onPress={close}
@@ -434,24 +438,14 @@ function StopPage({ stop, detail, width, wideLayout, title }: { stop: WxStopInpu
   const heroLift = scrollY.interpolate({ inputRange: [0, 140], outputRange: [0, -30], extrapolate: 'clamp' });
   const compactIn = scrollY.interpolate({ inputRange: [110, 170], outputRange: [0, 1], extrapolate: 'clamp' });
   const topPad = insets.top + (wideLayout ? 30 : 56);
+  // one place on the open screen: two columns, so nothing is stretched across the whole width (Oliver 14 Dec)
+  const twoCol = !wideLayout && width - railR >= 640;
+  const colGap = 18;
+  const leftW = twoCol ? Math.round((width - railR - 48 - colGap) * 0.44) : 0;
+  const rightW = twoCol ? width - railR - 48 - colGap - leftW : 0;
 
-  return (
-    <View style={{ width, flex: 1, overflow: 'hidden' }}>
-      <SkyBackdrop sky={sky} />
-      {/* the short line that takes the hero's place as you scroll, as Apple's does, over a band of sky so the cards
-          slide under it */}
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + 84, zIndex: 4, opacity: compactIn }, grad(`linear-gradient(to bottom, ${sky.top} 0%, ${sky.top} 70%, rgba(0,0,0,0) 100%)`)]} />
-      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: insets.top + 8, left: 70, right: 70 + railR, zIndex: 5, alignItems: 'center', opacity: compactIn }}>
-        <Text style={{ color: WHITE, fontSize: 26, fontWeight: '600' }} numberOfLines={1}>{stop.name}</Text>
-        {hero ? <Text style={{ color: SOFT, fontSize: 16, fontWeight: '600' }} numberOfLines={1}>{`${showTemp(hero.temp, false)}  |  ${t(words(hero.code, hero.isDay))}`}</Text> : null}
-      </Animated.View>
-      <Animated.ScrollView
-        scrollEventThrottle={16}
-        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
-        contentContainerStyle={{ paddingTop: topPad, paddingBottom: insets.bottom + 70, paddingRight: railR, alignItems: 'center' }}
-        showsVerticalScrollIndicator={false}
-      >
-        <Animated.View style={{ alignItems: 'center', paddingHorizontal: 24, marginBottom: 26, opacity: heroFade, transform: [{ translateY: heroLift }] }}>
+  const heroBits = (
+    <>
           {!wideLayout && title ? <Text style={{ color: FAINT, fontSize: 13, fontWeight: '800', letterSpacing: 1.2 }} numberOfLines={1}>{title.toUpperCase()}</Text> : null}
           <Text style={{ color: WHITE, fontSize: 36, fontWeight: '500', marginTop: 2 }} numberOfLines={1}>{stop.name}</Text>
           {stop.hotel ? (
@@ -477,6 +471,44 @@ function StopPage({ stop, detail, width, wideLayout, title }: { stop: WxStopInpu
           ) : (
             <ActivityIndicator color={WHITE} style={{ marginTop: 50 }} />
           )}
+    </>
+  );
+
+  return (
+    <View style={{ width, flex: 1, overflow: 'hidden' }}>
+      <SkyBackdrop sky={sky} />
+      {/* the short line that takes the hero's place as you scroll, as Apple's does, over a band of sky so the cards
+          slide under it */}
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + 84, zIndex: 4, opacity: twoCol ? 0 : compactIn }, grad(`linear-gradient(to bottom, ${sky.top} 0%, ${sky.top} 70%, rgba(0,0,0,0) 100%)`)]} />
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: insets.top + 8, left: 70, right: 70 + railR, zIndex: 5, alignItems: 'center', opacity: twoCol ? 0 : compactIn }}>
+        <Text style={{ color: WHITE, fontSize: 26, fontWeight: '600' }} numberOfLines={1}>{stop.name}</Text>
+        {hero ? <Text style={{ color: SOFT, fontSize: 16, fontWeight: '600' }} numberOfLines={1}>{`${showTemp(hero.temp, false)}  |  ${t(words(hero.code, hero.isDay))}`}</Text> : null}
+      </Animated.View>
+      <Animated.ScrollView
+        scrollEventThrottle={16}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
+        contentContainerStyle={twoCol ? { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 50, paddingLeft: 24, paddingRight: railR + 24, flexDirection: 'row', alignItems: 'flex-start', gap: colGap } : { paddingTop: topPad, paddingBottom: insets.bottom + 70, paddingRight: railR, alignItems: 'center' }}
+        showsVerticalScrollIndicator={false}
+      >
+        {twoCol ? (
+          <>
+            <View style={{ width: leftW, gap: 14 }}>
+              <View style={{ alignItems: 'center', paddingVertical: 10 }}>{heroBits}</View>
+              {detail ? <SummaryCard detail={detail} /> : null}
+              {detail ? <DaysCard detail={detail} /> : null}
+            </View>
+            {detail ? (
+              <View style={{ width: rightW, gap: 14 }}>
+                <HourlyCard detail={detail} />
+                <Tiles detail={detail} width={rightW} />
+                <Footer detail={detail} />
+              </View>
+            ) : null}
+          </>
+        ) : (
+        <>
+        <Animated.View style={{ alignItems: 'center', paddingHorizontal: 24, marginBottom: 26, opacity: heroFade, transform: [{ translateY: heroLift }] }}>
+          {heroBits}
         </Animated.View>
         {detail ? (
           <View style={{ width: contentW, gap: 14 }}>
@@ -487,6 +519,8 @@ function StopPage({ stop, detail, width, wideLayout, title }: { stop: WxStopInpu
             <Footer detail={detail} />
           </View>
         ) : null}
+        </>
+        )}
       </Animated.ScrollView>
     </View>
   );
