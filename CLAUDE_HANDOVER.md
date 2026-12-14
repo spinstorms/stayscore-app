@@ -1,5 +1,7 @@
 # START HERE — handover to Claude Code (3 Dec 2026, 18:40 UK)
 
+**14 Dec 2026: iOS 1.4.1 (build 66) SUBMITTED for App Review on Oliver's "submit it to Apple" (review submission a5d3eb40, Waiting for Review, automatic release). What's New in all 13 store languages (store/i18n-1.4.1). App Clip card copied from 1.3.9 (a new version needs one or Apple refuses with appClipDefaultExperience REQUIRED; scripts/asc-screenshots.js resubmit mode has "clipFrom"). Android 1.4.1 is on Play internal only. Google Wallet publishing still waits on Oliver: support phone, payments profile, then Request.**
+
 **14 Dec 2026: 1.4.1 built on the Mac (iOS and Android, from 3085c8c) and uploaded (iOS to TestFlight, Android to Play internal). NOT submitted for review. Native items: N141 (Duo island days) and N142 (Android "in N days"); everything else since 1.4.0 is OTA (Flights redesign, Google Wallet on Android, trip weather). iOS local builds need `EXPO_NO_CAPABILITY_SYNC=1`. 1.4.0 is in the OTA `for OLD` list.**
 
 **13 Dec 2026 late: 1.4.0 built on the Mac and uploaded (iOS to TestFlight, Android to Play internal). NOT submitted for review: ask Oliver to confirm the design first.**
