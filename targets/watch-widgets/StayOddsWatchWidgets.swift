@@ -1030,6 +1030,16 @@ private struct BoardStatus {
   let symbol: String
   init(_ b: WidgetFlightBoard, at now: Date) {
     if b.cancelled == true { words = "Cancelled"; color = boardRed; symbol = "xmark.octagon.fill"; return }
+    // a boat, seaplane, train or car (1.4.2: the board shows your next journey of any kind) in its own words and symbol
+    if !b.isFlight {
+      switch b.stage(at: now) {
+      case .landed: words = "Arrived"; color = boardGreen; symbol = "checkmark.circle.fill"
+      case .air: words = b.mode == "boat" ? "At sea" : b.mode == "seaplane" ? "In the air" : "On the way"; color = boardGreen; symbol = b.symbolName
+      case .boarding: words = b.mode == "train" ? "Leaving soon" : "Boarding"; color = orange; symbol = b.symbolName
+      case .before: words = "On time"; color = boardGreen; symbol = b.symbolName
+      }
+      return
+    }
     switch b.stage(at: now) {
     case .landed:
       words = b.baggage.map { "Landed · Belt \($0)" } ?? "Landed"; color = boardGreen; symbol = "airplane.arrival"
@@ -1071,7 +1081,7 @@ struct FlightBoardComplicationView: View {
             Image(uiImage: logo).resizable().scaledToFit().frame(height: 11)
               .padding(.horizontal, 4).padding(.vertical, 2).background(Capsule().fill(Color.white))
           } else {
-            Image(systemName: "airplane").font(.system(size: 11, weight: .bold)).foregroundStyle(orange)
+            Image(systemName: b.symbolName).font(.system(size: 11, weight: .bold)).foregroundStyle(orange)
           }
           Text(b.flightCode).font(.system(size: 11, weight: .black)).foregroundStyle(orange).lineLimit(1)
           Spacer(minLength: 2)
@@ -1091,12 +1101,12 @@ struct FlightBoardComplicationView: View {
     default:
       if stage == .air {
         ProgressView(timerInterval: b.departDate...b.arriveDate, countsDown: false) {
-          Image(systemName: "airplane")
+          Image(systemName: b.symbolName)
         } currentValueLabel: {
-          Image(systemName: "airplane").font(.system(size: 13, weight: .bold))
+          Image(systemName: b.symbolName).font(.system(size: 13, weight: .bold))
         }
         .progressViewStyle(.circular).tint(boardGreen)
-        .widgetLabel("\(b.flightCode) lands \(b.arriveTime ?? "")")
+        .widgetLabel("\(b.flightCode) \(b.isFlight ? "lands" : "arrives") \(b.arriveTime ?? "")")
       } else {
         ZStack {
           AccessoryWidgetBackground()

@@ -2260,10 +2260,17 @@ private extension WidgetFlightBoard {
       if let d = delayMinutes, d >= 5 { return "Delayed \(d)m" }
       return "On time"
     case .boarding:
+      if !isFlight { return mode == "train" ? "Leaving soon" : "Boarding soon" }
       if let g = gate, !g.isEmpty { return "Boarding · Gate \(g)" }
       return "Boarding soon"
-    case .air: return "In the air"
+    case .air:
+      switch mode ?? "flight" {
+      case "boat": return "At sea"
+      case "train", "transfer": return "On the way"
+      default: return "In the air"
+      }
     case .landed:
+      if !isFlight { return "Arrived" }
       if let belt = baggage, !belt.isEmpty { return "Landed · Belt \(belt)" }
       return "Landed"
     }
@@ -2272,6 +2279,11 @@ private extension WidgetFlightBoard {
   /// the facts under the line, by stage (the status already says boarding gate, delay and belt)
   func facts(_ stage: Stage) -> [(String, String)] {
     var out: [(String, String)] = []
+    // a boat, train or car has no gate or belt: its seat when booked, else nothing (the hotel fills the row)
+    if !isFlight {
+      if let s = seat, !s.isEmpty { out.append(("SEAT", s)) }
+      return out
+    }
     switch stage {
     case .before, .boarding:
       if let t = terminal, !t.isEmpty { out.append(("TERMINAL", t.replacingOccurrences(of: "Terminal ", with: ""))) }
@@ -2323,6 +2335,7 @@ private struct BoardTrack: View {
   let landed: Bool
   let color: Color
   /// the white plane disc; > 0 also keeps the line's ends and top that far inside the frame (small widget)
+  var symbol: String = "airplane"
   var plane: CGFloat = 20
   var contained: Bool = false
   var body: some View {
@@ -2336,6 +2349,7 @@ private struct BoardTrack: View {
       let at = path.trimmedPath(from: 0, to: t).currentPoint ?? CGPoint(x: rect.minX, y: rect.maxY)
       let back = path.trimmedPath(from: 0, to: max(0, t - 0.02)).currentPoint ?? at
       let angle = atan2(at.y - back.y, at.x - back.x)
+      let glyph = plane * (symbol == "airplane" ? 0.55 : 0.5)
       ZStack(alignment: .topLeading) {
         arc.stroke(Color.white.opacity(0.28), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [1, 5]))
         arc.trim(from: 0, to: landed ? 1 : t).stroke(color, style: StrokeStyle(lineWidth: 3, lineCap: .round))
@@ -2344,8 +2358,9 @@ private struct BoardTrack: View {
         if !landed {
           ZStack {
             Circle().fill(.white).frame(width: plane, height: plane).shadow(color: .black.opacity(0.4), radius: 2)
-            Image(systemName: "airplane").font(.system(size: plane * 0.55, weight: .black)).foregroundStyle(color)
-              .rotationEffect(.radians(angle))
+            // a plane points along the arc; a boat, train or car stays upright
+            Image(systemName: symbol).font(.system(size: glyph, weight: .black)).foregroundStyle(color)
+              .rotationEffect(.radians(symbol == "airplane" ? angle : 0))
           }
           .position(at)
         }
@@ -2389,7 +2404,7 @@ private struct BoardHero: View {
     Group {
       switch stage {
       case .landed:
-        Text("Landed")
+        Text(b.isFlight ? "Landed" : "Arrived")
       case .air:
         Text(timerInterval: now...max(now, b.arriveDate), countsDown: true)
       case .before, .boarding:
@@ -2415,7 +2430,8 @@ private struct BoardCode: View {
   var alignment: HorizontalAlignment = .leading
   var body: some View {
     VStack(alignment: alignment, spacing: 0) {
-      Text(code).font(.system(size: size, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+      // a place name ("KOH CHANG") for a boat or car shrinks further than an airport code
+      Text(code).font(.system(size: code.count > 4 ? size * 0.7 : size, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.5)
       HStack(spacing: 4) {
         if let w = was, !w.isEmpty {
           Text(w).font(.system(size: 11, weight: .bold)).strikethrough().foregroundStyle(BoardInk.sub)
@@ -2462,7 +2478,7 @@ struct FlightBoardView: View {
       if let img = SharedArtwork.logo(b.airlineLogoKey) {
         BareMark(image: img, height: compact ? 15 : 17, maxWidthFactor: compact ? 3.2 : 4.5)
       } else {
-        Image(systemName: "airplane").font(.system(size: 13, weight: .black)).foregroundStyle(ink)
+        Image(systemName: b.symbolName).font(.system(size: 13, weight: .black)).foregroundStyle(ink)
       }
       Text(b.flightCode).font(.system(size: compact ? 13 : 15, weight: .black)).foregroundStyle(.white).lineLimit(1).fixedSize()
       if !compact {
@@ -2490,7 +2506,7 @@ struct FlightBoardView: View {
   private func heroCaption(_ b: WidgetFlightBoard, _ stage: WidgetFlightBoard.Stage) -> String {
     switch stage {
     // N135: the day ("Sat 13 Dec") rather than "leaves 17:55", which repeated the time already under KEF
-    case .before, .boarding: return b.departDate.timeIntervalSince(entry.date) > 24 * 3600 ? b.departDate.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)) : "to take-off"
+    case .before, .boarding: return b.departDate.timeIntervalSince(entry.date) > 24 * 3600 ? b.departDate.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)) : (b.isFlight ? "to take-off" : "to departure")
     case .air: return "to \(b.toCity ?? b.toCode)"
     case .landed: return "in \(b.toCity ?? b.toCode)"
     }
@@ -2512,7 +2528,7 @@ struct FlightBoardView: View {
         .frame(maxWidth: .infinity)
         BoardCode(code: b.toCode, time: b.arriveTime, was: b.arriveWas, size: 30, alignment: .trailing)
       }
-      BoardTrack(progress: b.progress(at: entry.date), landed: stage == .landed, color: ink)
+      BoardTrack(progress: b.progress(at: entry.date), landed: stage == .landed, color: ink, symbol: b.symbolName)
         .frame(height: 20)
         .padding(.top, 5)
       Spacer(minLength: 4)
@@ -2541,13 +2557,13 @@ struct FlightBoardView: View {
       header(b, stage, compact: true)
       Spacer(minLength: 2)
       HStack(alignment: .firstTextBaseline, spacing: 0) {
-        Text(b.fromCode).font(.system(size: 22, weight: .black)).foregroundStyle(.white)
+        Text(b.fromCode).font(.system(size: b.fromCode.count > 4 ? 15 : 22, weight: .black)).foregroundStyle(.white)
         Spacer(minLength: 2)
-        Text(b.toCode).font(.system(size: 22, weight: .black)).foregroundStyle(.white)
+        Text(b.toCode).font(.system(size: b.toCode.count > 4 ? 15 : 22, weight: .black)).foregroundStyle(.white)
       }
-      .lineLimit(1).minimumScaleFactor(0.7)
+      .lineLimit(1).minimumScaleFactor(0.5)
       // N135: the whole line and plane inside their own 22 pt, clear of the codes above and the countdown below
-      BoardTrack(progress: b.progress(at: entry.date), landed: stage == .landed, color: ink, plane: 16, contained: true)
+      BoardTrack(progress: b.progress(at: entry.date), landed: stage == .landed, color: ink, symbol: b.symbolName, plane: 16, contained: true)
         .frame(height: 22)
         .padding(.top, 1)
       BoardHero(b: b, stage: stage, now: entry.date, size: 23)
@@ -2555,7 +2571,7 @@ struct FlightBoardView: View {
       HStack(spacing: 5) {
         Circle().fill(ink).frame(width: 7, height: 7)
         // N135: under the big "Landed", the line gives the belt and terminal rather than "Landed" again
-        Text(stage == .landed && b.cancelled != true ? landedLine(b) : b.statusText(stage))
+        Text(stage == .landed && b.cancelled != true && b.isFlight ? landedLine(b) : b.statusText(stage))
           .font(.system(size: 12, weight: .heavy)).foregroundStyle(.white.opacity(0.92))
           .lineLimit(1).minimumScaleFactor(0.7)
       }
@@ -2574,7 +2590,7 @@ struct FlightBoardWidget: Widget {
       FlightBoardView(entry: entry)
     }
     .configurationDisplayName("Flight Board")
-    .description("Follow your flight like a departures board: times, gate, delays, the plane on its way, your bags and your hotel's score.")
+    .description("Follow your next flight, seaplane, boat or train like a departures board: times, gate, delays, the journey on its way, your bags and your hotel's score.")
     .supportedFamilies([.systemSmall, .systemMedium])
     .containerBackgroundRemovable(false)
     .contentMarginsDisabled()

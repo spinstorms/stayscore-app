@@ -1013,11 +1013,11 @@ export async function unpinHotelFromWidget(hotelId: string): Promise<void> {
 }
 
 /** Short name, bundled brand logo key and StayOdds % of a hotel the app has loaded (for the Live Activity plate). */
-export function hotelBrief(id?: string): { name: string; logoKey?: string; stayOdds: number | null; country?: string } | null {
+export function hotelBrief(id?: string): { name: string; logoKey?: string; stayOdds: number | null; country?: string; city?: string } | null {
   if (!id || !lastArgs) return null;
   const h = lastArgs.hotels.find((x) => x.id === id);
   if (!h) return null;
-  return { name: h.name.split(/[,(—–]/)[0].trim(), logoKey: widgetLogoKey(h.brand, h.id), stayOdds: computeStayOdds(h).greatStayOdds ?? null, country: h.country || undefined };
+  return { name: h.name.split(/[,(—–]/)[0].trim(), logoKey: widgetLogoKey(h.brand, h.id), stayOdds: computeStayOdds(h).greatStayOdds ?? null, country: h.country || undefined, city: widgetCity(h.location, h.country) || undefined };
 }
 
 export function resyncWidgetsAndWatch(): void {

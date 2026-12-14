@@ -159,6 +159,8 @@ public struct WidgetFlightBoard: Codable, Hashable {
   public enum Stage { case before, boarding, air, landed }
 
   public let id: String
+  /// nil for a flight; seaplane, boat, train or transfer (1.4.2: the board shows your next journey of any kind)
+  public var mode: String? = nil
   public let flightCode: String
   public var airlineLogoKey: String? = nil
   public let fromCode: String
@@ -188,6 +190,17 @@ public struct WidgetFlightBoard: Codable, Hashable {
 
   public var departDate: Date { Date(timeIntervalSince1970: departEpochMs / 1000) }
   public var arriveDate: Date { Date(timeIntervalSince1970: arriveEpochMs / 1000) }
+  public var isFlight: Bool { mode == nil || mode == "flight" }
+  /// the vehicle on the line and in the header
+  public var symbolName: String {
+    switch mode ?? "flight" {
+    case "seaplane": return "airplane.circle"
+    case "boat": return "ferry"
+    case "train": return "tram"
+    case "transfer": return "car"
+    default: return "airplane"
+    }
+  }
   /// boarding shows for the last 45 minutes before the (live) departure
   public var boardingDate: Date { departDate.addingTimeInterval(-45 * 60) }
   /// the board keeps the flight for 3 hours after landing (the belt, then the hotel)

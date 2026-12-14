@@ -806,7 +806,7 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
   }
 
   /** The arc between the airports with the flown part in the flight colour and the plane on it (the tent board's curve). */
-  private fun track(context: Context, widthDp: Int, heightDp: Int, progress: Float, landed: Boolean, color: Int): Bitmap? {
+  private fun track(context: Context, widthDp: Int, heightDp: Int, progress: Float, landed: Boolean, color: Int, mode: String? = null): Bitmap? {
     return try {
       val d = context.resources.displayMetrics.density
       // at most 1000 px wide: sharp, and far under the RemoteViews bitmap limit
@@ -843,12 +843,19 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
         val r = 10f * scale
         val disc = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = 0xFFFFFFFF.toInt(); setShadowLayer(2f * scale, 0f, 0f, 0x66000000) }
         c.drawCircle(pos[0], pos[1], r, disc)
-        val plane = context.getDrawable(R.drawable.stayodds_plane)?.mutate()
+        // a plane points along the arc; a boat, train or car (1.4.2: the board shows any journey) stays upright
+        val vehicle = when (mode) {
+          "boat" -> R.drawable.stayodds_mode_boat
+          "train" -> R.drawable.stayodds_mode_train
+          "transfer" -> R.drawable.stayodds_mode_car
+          else -> R.drawable.stayodds_plane
+        }
+        val plane = context.getDrawable(vehicle)?.mutate()
         if (plane != null) {
           plane.setTint(color)
           val pr = (7f * scale).toInt()
           c.save()
-          c.rotate(Math.toDegrees(kotlin.math.atan2(tan[1].toDouble(), tan[0].toDouble())).toFloat(), pos[0], pos[1])
+          if (vehicle == R.drawable.stayodds_plane) c.rotate(Math.toDegrees(kotlin.math.atan2(tan[1].toDouble(), tan[0].toDouble())).toFloat(), pos[0], pos[1])
           plane.setBounds((pos[0] - pr).toInt(), (pos[1] - pr).toInt(), (pos[0] + pr).toInt(), (pos[1] + pr).toInt())
           plane.draw(c)
           c.restore()
@@ -873,7 +880,7 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
     if (b == null || arr + 180 * MIN < now) {
       applyBackdrop(views, context, null, R.drawable.widget_neutral)
       views.setTextViewText(R.id.fb_code, "Flight board")
-      views.setTextViewText(R.id.fb_status, "Add a flight to a trip and it shows here, live")
+      views.setTextViewText(R.id.fb_status, "Add a flight or transfer to a trip and it shows here, live")
       views.setTextViewText(R.id.fb_from, "")
       views.setTextViewText(R.id.fb_to, "")
       views.setTextViewText(R.id.fb_hero, "✈")
@@ -907,14 +914,17 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
       else -> ON_TIME
     }
     val toCity = s(b, "toCity") ?: s(b, "toCode") ?: ""
+    // nil for a flight; seaplane, boat, train or transfer
+    val mode = s(b, "mode")
+    val flight = mode == null || mode == "flight"
     val gate = s(b, "gate")
     val belt = s(b, "baggage")
     val status = when {
       cancelled -> "Cancelled"
       stage == "before" -> if (delay >= 5) "Delayed ${delay}m" else "On time"
-      stage == "boarding" -> if (gate != null) "Boarding · Gate $gate" else "Boarding soon"
-      stage == "air" -> "In the air"
-      else -> if (belt != null) "Landed · Belt $belt" else "Landed"
+      stage == "boarding" -> if (!flight) (if (mode == "train") "Leaving soon" else "Boarding soon") else if (gate != null) "Boarding · Gate $gate" else "Boarding soon"
+      stage == "air" -> when (mode) { "boat" -> "At sea"; "train", "transfer" -> "On the way"; else -> "In the air" }
+      else -> if (!flight) "Arrived" else if (belt != null) "Landed · Belt $belt" else "Landed"
     }
     val statusText = android.text.SpannableString("● ${if (b.optBoolean("demo", false)) "Demo · " else ""}$status").apply {
       setSpan(android.text.style.ForegroundColorSpan(color), 0, 1, 0)
@@ -947,10 +957,10 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
     views.setViewVisibility(R.id.fb_hero_timer, if (live) View.VISIBLE else View.GONE)
     views.setViewVisibility(R.id.fb_hero, if (live) View.GONE else View.VISIBLE)
     val days = ((dep - now) / (24 * 60 * MIN)).toInt()
-    views.setTextViewText(R.id.fb_hero, if (stage == "landed") "Landed" else if (days >= 1) "In $days ${if (days == 1) "day" else "days"}" else hm(target - now))
+    views.setTextViewText(R.id.fb_hero, if (stage == "landed") (if (flight) "Landed" else "Arrived") else if (days >= 1) "In $days ${if (days == 1) "day" else "days"}" else hm(target - now))
 
     val progress = if (arr > dep) ((now - dep).toFloat() / (arr - dep)).coerceIn(0f, 1f) else 0f
-    val trackBmp = track(context, maxOf(80, widthDp - if (small) 26 else 32), if (small) 20 else 26, progress, stage == "landed", color)
+    val trackBmp = track(context, maxOf(80, widthDp - if (small) 26 else 32), if (small) 20 else 26, progress, stage == "landed", color, mode)
     if (trackBmp != null) views.setImageViewBitmap(R.id.fb_track, trackBmp)
     views.setViewVisibility(R.id.fb_track, View.VISIBLE)
 
@@ -970,11 +980,15 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
       views.setTextViewText(R.id.fb_caption, when (stage) {
         "air" -> "to $toCity"
         "landed" -> "in $toCity"
-        else -> if (days >= 1) "leaves ${s(b, "departTime") ?: ""}" else "to take-off"
+        else -> if (days >= 1) "leaves ${s(b, "departTime") ?: ""}" else if (flight) "to take-off" else "to departure"
       })
       // the facts for the stage, labels small and grey, values big and white (the belt in the brand colour)
       val facts = mutableListOf<Pair<String, String>>()
-      when (stage) {
+      // a boat, train or car has no gate or belt: its seat when booked, then the hotel it takes you to
+      if (!flight) {
+        s(b, "seat")?.let { facts.add("SEAT" to it) }
+        if (stage == "landed") s(b, "hotelName")?.let { facts.add("NEXT" to it) }
+      } else when (stage) {
         "before", "boarding" -> {
           s(b, "terminal")?.let { facts.add("TERMINAL" to it.removePrefix("Terminal ")) }
           facts.add("GATE" to (gate ?: "TBC"))

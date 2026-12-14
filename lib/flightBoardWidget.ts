@@ -18,6 +18,9 @@ import type { TransportLeg } from './tripExport';
 export interface WidgetFlightBoard {
   /** "BA800|2026-12-11" (or "demo") */
   id: string;
+  /** flight, seaplane, boat, train or transfer: the board shows your next journey of any kind (1.4.2, Oliver 14 Dec:
+   *  the Flight Board and Next Flight or Transfer widgets should show the same thing, each in its own look) */
+  mode?: string;
   /** "BA 800" */
   flightCode: string;
   /** bundled airline_<iata> logo */
@@ -53,7 +56,7 @@ export interface WidgetFlightBoard {
   deepLink: string;
 }
 
-type HotelBrief = { name: string; logoKey?: string; stayOdds: number | null } | null;
+type HotelBrief = { name: string; logoKey?: string; stayOdds: number | null; city?: string } | null;
 
 const META_KEY = 'stayodds_trip_plan_meta_v2';
 const code = (carrier?: string) => (carrier || '').toUpperCase().replace(/\s+/g, '').replace(/^([A-Z0-9]{2})0*(\d)/, '$1 $2');
@@ -121,18 +124,22 @@ export async function buildFlightBoard(hotel: (id?: string) => HotelBrief, photo
   const meta = readTripMeta(await AsyncStorage.getItem(META_KEY).catch(() => null));
   const home = await getHomeTimeZone();
   const now = Date.now();
-  let best: { leg: TransportLeg; hotelId?: string; dep: number; who?: string } | null = null;
+  let best: { leg: TransportLeg; hotelId?: string; fromId?: string; dep: number; who?: string } | null = null;
   // the example trip's next flight (TG917 on the demo trip), used only when there's no real flight: the board stayed
   // on "Add a flight to a trip" while that trip and its Live Activity showed TG917 (QA 12 Dec 2026)
   let demoBest: { leg: TransportLeg; hotelId?: string; dep: number } | null = null;
   for (const m of Object.values(meta)) {
-    const legs: { leg?: TransportLeg; hotelId?: string }[] = [
-      { leg: m?.arrivalLeg, hotelId: m?.order?.[0] },
-      ...Object.entries(m?.legsByPair || {}).map(([k, leg]) => ({ leg, hotelId: k.split('__')[1] })),
-      { leg: m?.departureLeg },
+    const order = m?.order || [];
+    const legs: { leg?: TransportLeg; hotelId?: string; fromId?: string }[] = [
+      { leg: m?.arrivalLeg, hotelId: order[0] },
+      ...Object.entries(m?.legsByPair || {}).map(([k, leg]) => ({ leg, hotelId: k.split('__')[1], fromId: k.split('__')[0] })),
+      { leg: m?.departureLeg, fromId: order[order.length - 1] },
     ];
-    for (const { leg, hotelId } of legs) {
-      if (!leg || leg.mode !== 'flight' || !leg.date || !leg.departTime || !leg.fromCode || !leg.toCode) continue;
+    for (const { leg, hotelId, fromId } of legs) {
+      if (!leg || !leg.date || !leg.departTime) continue;
+      // a flight needs its airports; a boat, seaplane, train or car can go by the places it links
+      const isFlight = !leg.mode || leg.mode === 'flight';
+      if (isFlight && (!leg.fromCode || !leg.toCode)) continue;
       const lt = legTimes(leg, home);
       const dep = lt.depart?.getTime();
       if (!dep) continue;
@@ -142,7 +149,7 @@ export async function buildFlightBoard(hotel: (id?: string) => HotelBrief, photo
         if (!demoBest || dep < demoBest.dep) demoBest = { leg, hotelId, dep };
         continue;
       }
-      if (!best || dep < best.dep) best = { leg, hotelId, dep };
+      if (!best || dep < best.dep) best = { leg, hotelId, fromId, dep };
     }
   }
   // friends' and family's flights (Family tab) show like any other flight, their name where the hotel would be
@@ -160,22 +167,29 @@ export async function buildFlightBoard(hotel: (id?: string) => HotelBrief, photo
   best = best ?? demoBest;
   if (!best) return null;
   const { leg } = best;
+  const flight = !leg.mode || leg.mode === 'flight';
   const planned = legTimes(leg, home);
-  // the same cached, windowed lookup the tent board and the Home card use: no extra calls (never for the example trip)
-  const live = isDemo ? null : await fetchLiveFlight(leg.carrier, leg.date, planned.depart, planned.estimated ? undefined : planned.arrive).catch(() => null);
+  // the same cached, windowed lookup the tent board and the Home card use: no extra calls (never for the example trip,
+  // never for a boat or train)
+  const live = isDemo || !flight ? null : await fetchLiveFlight(leg.carrier, leg.date, planned.depart, planned.estimated ? undefined : planned.arrive).catch(() => null);
   const lt = applyLiveTimes(planned, live);
   const dep = lt.depart?.getTime() ?? best.dep;
   const arr = lt.arrive?.getTime() ?? dep + 4 * 3600000;
   const h = hotel(best.hotelId);
   const hid = best.hotelId?.split('~r')[0];
+  // a transfer with no codes is named by the places either end: the stop it leaves and the stop it takes you to
+  const fromPlace = lt.departPlace || hotel(best.fromId?.split('~r')[0])?.city;
+  const toPlace = lt.arrivePlace || h?.city;
+  const label = ({ seaplane: 'Seaplane', boat: 'Boat', train: 'Train', transfer: 'Transfer' } as Record<string, string>)[leg.mode || ''] || 'Flight';
   return {
-    id: `${(leg.carrier || '').replace(/\s+/g, '')}|${leg.date}`,
-    flightCode: code(leg.carrier),
-    airlineLogoKey: flightLogoKeys(leg.carrier, null, (c) => !!AIRLINE_LOGO_ASSETS[c]).airlineLogoKey,
-    fromCode: leg.fromCode!.toUpperCase(),
-    toCode: leg.toCode!.toUpperCase(),
-    fromCity: lt.departPlace,
-    toCity: lt.arrivePlace,
+    id: `${(leg.carrier || leg.mode || '').replace(/\s+/g, '')}|${leg.date}|${leg.departTime}`,
+    mode: flight ? undefined : leg.mode,
+    flightCode: flight ? code(leg.carrier) : (leg.carrier || '').trim() || label,
+    airlineLogoKey: flight ? flightLogoKeys(leg.carrier, null, (c) => !!AIRLINE_LOGO_ASSETS[c]).airlineLogoKey : undefined,
+    fromCode: (leg.fromCode || fromPlace || 'FROM').toUpperCase(),
+    toCode: (leg.toCode || toPlace || 'TO').toUpperCase(),
+    fromCity: fromPlace,
+    toCity: toPlace,
     departTime: lt.departLocal?.split(' ')[0] || leg.departTime,
     departWas: lt.departWas?.split(' ')[0],
     arriveTime: lt.arriveLocal?.split(' ')[0] || leg.arriveTime,
