@@ -116,7 +116,7 @@ export function isoForCountry(country?: string | null): string | undefined {
  * The trip to pack for: the soonest of your own trips starting in the next 7 days; when there isn't one, the example
  * trip (so the card can be seen working), unless it was hidden.
  */
-export async function packingTrip(trips: TripCollection[], hotels: Hotel[]): Promise<PackTrip | null> {
+export async function packingTrip(trips: TripCollection[], hotels: Hotel[], allowDemo = false): Promise<PackTrip | null> {
   if (!hotels.length) return null;
   const meta = await readAllTripMeta();
   const today = todayIso();
@@ -145,6 +145,9 @@ export async function packingTrip(trips: TripCollection[], hotels: Hotel[]): Pro
     const p = build(x.tr, x.start, false);
     if (p) return p;
   }
+  // the demo trip's packing list no longer fills Home (Oliver 14 Dec: Home was too busy, and a friend took the demo
+  // for a real trip); packing shows for your own trips starting soon
+  if (!allowDemo) return null;
   const demo = trips.find((tr) => tr.id === SHOWCASE_ID && tr.hotelIds.length);
   if (!demo || (await demoHidden())) return null;
   return build(demo, tripStartDate(meta[SHOWCASE_ID]) || '2027-07-10', true);

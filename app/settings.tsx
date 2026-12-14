@@ -4,6 +4,9 @@ import React, { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LiveActivitySwitch } from '../components/LiveActivitySwitch';
+import { DemoControls } from '../components/DemoControls';
+import { AITestCard } from '../components/AITestCard';
+import { openFeedback, openSuggestHotel } from '../components/SupportModals';
 import { GUIDE_URL, openWelcomeTour, openWhatsNew } from '../components/WelcomeTour';
 import { openExternalUrl } from '../lib/api';
 import { setAppearance, useAppearanceMode, type AppearanceMode } from '../lib/appearance';
@@ -187,6 +190,19 @@ export default function SettingsScreen() {
           </View>
         </Section>
 
+        {/* moved here from Home (Oliver 14 Dec: Home was too busy) */}
+        <Section title={t('Demo and new features')}>
+          <View style={{ padding: 12, gap: 10 }}>
+            <DemoControls />
+          </View>
+        </Section>
+
+        <Section title={t('AI on this device')}>
+          <View style={{ padding: 12, gap: 10 }}>
+            <AITestCard />
+          </View>
+        </Section>
+
         {foldable || Platform.OS === 'android' ? (
           <Section title={t('Privacy')}>
             <Row
@@ -229,6 +245,26 @@ export default function SettingsScreen() {
             onPress={() => {
               router.back();
               setTimeout(openWelcomeTour, 350);
+            }}
+            chevron="right"
+          />
+          <Row
+            icon="add-circle"
+            tint="#0F766E"
+            title={t('Suggest a hotel')}
+            onPress={() => {
+              router.back();
+              setTimeout(openSuggestHotel, 350);
+            }}
+            chevron="right"
+          />
+          <Row
+            icon="chatbubble-ellipses"
+            tint="#E8501A"
+            title={t('Feedback and ideas')}
+            onPress={() => {
+              router.back();
+              setTimeout(openFeedback, 350);
             }}
             chevron="right"
           />

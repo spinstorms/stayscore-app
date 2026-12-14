@@ -648,3 +648,4 @@ Tent mode asks every 45 min whether to keep the screen on (battery), with a scre
 2026-12-14T19:10:05Z Weather: tides on the Sea tile, the sea first by the coast, small tiles only as tall as they need, rain bars per day
 2026-12-14T19:17:11Z Weather: the hotel's own photo at the top fading into the sky, StayOdds orange accents, a stay-at-a-glance chart
 2026-12-14T19:22:52Z Trip weather data for the widgets, and the weather page opens on the widget's trip
+2026-12-14T19:28:35Z Simpler Home: no repeated films or trip cards, demo trip clearly labelled with Hide, set-up items moved to Settings

@@ -95,7 +95,9 @@ export function PackingCard({
   // a grid in a Duo pane (two columns) or an iPad-wide card (three): every item, grouped; phones keep the list
   const cols = cardW >= 1000 ? 4 : cardW >= 600 ? 3 : side && cardW >= 300 ? 2 : 1;
   const grid = cols > 1;
-  const shown = all || grid ? items : items.slice(0, FIRST_ROWS);
+  // wide screens used to show every item at once, a wall of 16 tiles on Home (Oliver 14 Dec: Home too busy): now the
+  // weather and progress, and the list one tap away
+  const shown = all ? items : grid ? [] : items.slice(0, FIRST_ROWS);
   // the card's 1 pt borders and the body's 14 pt padding come off first, and a point of slack, or the last cell wraps
   // (QA 12 Dec, iPad: three-column cells laid out two to a row with an empty right third)
   const cellW = grid ? Math.floor((cardW - 2 - 28 - (cols - 1) * 8 - 1) / cols) : 0;
@@ -288,7 +290,7 @@ export function PackingCard({
         )}
 
         <View style={s.footer}>
-          {!grid && items.length > FIRST_ROWS ? (
+          {grid || items.length > FIRST_ROWS ? (
             <Pressable
               onPress={() => {
                 lightImpact();

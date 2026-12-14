@@ -11,6 +11,7 @@ import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { demoFlightState, isDemoLeg, onDemoLiveChange, readTripMeta, type DemoFlightState } from '../lib/demoTrip';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
+import { DemoTripRibbon } from './DemoTripRibbon';
 import { computeStayOdds } from '../lib/scoring';
 import type { TripCollection } from '../lib/store';
 import { useThemeColors } from '../lib/theme';
@@ -269,6 +270,7 @@ export function TripMapTile({ hotels, trips, height, onOpen, flex = 1.55, childr
         onSelectStop={onOpen}
       />
       {children}
+      <DemoTripRibbon tripId={picked ? picked.id : home.trip?.id} floating />
     </View>
   );
 }

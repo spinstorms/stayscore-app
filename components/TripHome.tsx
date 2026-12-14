@@ -1,4 +1,3 @@
-import { AITestCard } from './AITestCard';
 import { TipBubble } from './TipBubble';
 import { useFlightSoon } from '../lib/tips';
 import { fmtNum, currentMonthName } from '../lib/format';
@@ -32,14 +31,12 @@ import { getLanguage, LANGUAGES, setLanguage, t, type Lang } from '../lib/i18n';
 import { setAppearance, useAppearanceMode } from '../lib/appearance';
 import { openStoreReviewPage } from '../lib/storeReview';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
-import { hasDetailedScore, RecentPickTile } from './ScoreOfTheDay';
+import { hasDetailedScore } from './ScoreOfTheDay';
 import { BrandPlate } from './BrandPlate';
 import { DemoLiveBanner } from './DemoLiveBanner';
 import { DuoHomeTop, PhoneHomeTop, WideHomeTop } from './WideHome';
 import { PriceDropCards } from './PriceDropCard';
 import { PackingCard } from './PackingCard';
-import { DemoControls } from './DemoControls';
-import { LiveActivitySwitch } from './LiveActivitySwitch';
 import { useRecentHotelViews } from '../lib/recentHotels';
 import { openWhatsNew, WelcomeTour } from './WelcomeTour';
 import { openFeedback, openSuggestHotel } from './SupportModals';
@@ -52,7 +49,6 @@ import { RateScoutHomeCard, RateScoutTile } from './RateScoutHomeCard';
 import { useOnDeviceAI } from '../lib/onDeviceAI';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SHOWCASE_TRIP_ID } from '../lib/store';
-import { TripSpotlightCarousel } from './TripSpotlightCarousel';
 import { CollectionsRow } from './CollectionsRow';
 import { ScoreMeta } from './GapChip';
 import { readTripMeta } from '../lib/demoTrip';
@@ -923,6 +919,7 @@ export function TripHome() {
             {!duoBook && (bigTablet || duoOpen || duoFolded) ? <RateScoutHomeCard hotels={hotels} trips={tripCollections} recentIds={recentViewIds} active={focused} onOpenHotel={open} side={bigTablet || duoOpen ? <AskHomeCard onAsk={openAsk} /> : undefined}  /* Duo too: alone the card stretched across the whole screen (Oliver, 10 Dec) */ /> : null}
             <CollectionsRow hotels={hotels} fit={bigTablet || duoOpen} />
             {/* Shortcuts as slim chips (Trips, YouTube, Guide, Brands, Insights…): navigation, so the scores stay the focus */}
+            {bigTablet ? null : (
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -1043,7 +1040,7 @@ export function TripHome() {
                   photo: require('../assets/images/hero/thumb-seychelles.jpg'),
                   onPress: () => router.push(routes.map() as never),
                 },
-              ].filter((item) => !bigTablet || ['whatsnew', 'suggest', 'feedback', 'guide'].includes(item.key)).map((item) => (
+              ].filter((item) => !bigTablet && ['brands', 'insights'].includes(item.key)).map((item) => (
                 <Pressable
                   key={item.key}
                   onPress={() => {
@@ -1078,6 +1075,7 @@ export function TripHome() {
                 </Pressable>
               ))}
             </ScrollView>
+            )}
             {/* (the trip box / live map now shows off the trip planner, so the separate globe button is gone) */}
             {/* Top StayOdds right now (second on Home, after the near-you scores and the score of the day) */}
             {topRatedHotels.length ? (
@@ -1212,37 +1210,10 @@ export function TripHome() {
 
             {/* Single Calm 2-Card Spotlight Pairing (Side-by-side on Duo/Tablet, stacked on Phone) */}
             <View style={twoCol ? styles.grid : { gap: 14 }}>
-              {/* Card 1: your trips, soonest first — swipe sideways when there's more than one */}
-              <View style={twoCol ? styles.cardHalf : { width: '100%' }}>
-                <TripSpotlightCarousel
-                  trips={upcomingTrips}
-                  hotels={hotels}
-                  fallbackHotel={topRatedHotels[0]?.hotel}
-                  height={twoCol && (duoOpen || duoFolded) ? 336 : undefined}
-                  onOpen={(tripId) => {
-                    lightImpact();
-                    router.push({ pathname: routes.trips() as never, params: tripId ? { trip: tripId } : {} } as never);
-                  }}
-                />
-              </View>
-
-              {/* Duo: the films sit near the top, so the second card is the hotel you last looked at
-                  (or the best match for your last search, or today's hidden gem) */}
-              {twoCol && (duoOpen || duoFolded) ? (
-                <View style={[styles.cardHalf, { flexDirection: 'row' }]}>
-                  <RecentPickTile
-                    hotels={hotels}
-                    recentIds={recentViewIds}
-                    lastSearch={recentSearches[0]}
-                    exclude={topRatedIds}
-                    onOpenHotel={open}
-                    height={336}
-                  />
-                </View>
-              ) : null}
+              {/* your trip is at the top of Home already, so no second trip card down here (Oliver 14 Dec: "too much doubling") */}
               {/* Card 2: The Uncharted Itinerary YouTube Spotlight (clean hotel photo or destination area photo, never busy YT thumbnail).
                   The Duo shows our newest films near the top instead, so not again down here. */}
-              {videos.length && !duoOpen && !duoFolded ? (() => {
+              {videos.length && !duoOpen && !duoFolded && !bigTablet ? (() => {
                 const v = videos[0];
                 const titleLower = (v.title || '').toLowerCase();
                 let matchedHotel =
@@ -1271,7 +1242,7 @@ export function TripHome() {
                       openExternalUrl(v.url);
                     }}
                     style={[
-                      twoCol ? styles.cardHalf : { width: '100%' },
+                      { width: '100%' },
                       {
                         minHeight: 280,
                         borderRadius: 24,
@@ -1364,129 +1335,8 @@ export function TripHome() {
               })() : null}
             </View>
 
-            {/* Large-Screen Bonus Sections (iPad / Unfolded Fold / macOS): Filmed Stays + Destination Jumpers */}
-            {twoCol ? (() => {
-              const filmedPicks = hotels
-                .filter((h) => h.visitedByUs && h.thumbnail)
-                .map((h) => ({ hotel: h, odds: computeStayOdds(h).greatStayOdds }))
-                .sort((a, b) => (b.odds ?? 0) - (a.odds ?? 0))
-                .slice(0, 3);
-              const destinations = [
-                { name: 'Maldives', photo: require('../assets/images/hero/thumb-maldives.jpg') },
-                { name: 'Bali', photo: require('../assets/images/hero/thumb-bali.jpg') },
-                { name: 'Bora Bora', photo: require('../assets/images/hero/thumb-bora-bora.jpg') },
-                { name: 'Seychelles', photo: require('../assets/images/hero/thumb-seychelles.jpg') },
-                // their own places (QA 12 Dec: Thailand showed Bali, Italy the Seychelles): Railay at Rayavadee, Ravello at Caruso
-                { name: 'Thailand', photo: require('../assets/card-photos/rayavadee-krabi.webp') },
-                { name: 'Italy', photo: require('../assets/card-photos/belmond-caruso-amalfi.webp') },
-              ];
-              return (
-                <View style={{ gap: 18, marginTop: 10 }}>
-                  {filmedPicks.length ? (
-                    <View style={{ gap: 10 }}>
-                      <View style={styles.rowBetween}>
-                        <Text style={[styles.eyebrow, { color: colors.inkSecondary }]}>{t('FILMED BY US · RECENT STAYS')}</Text>
-                        <Pressable accessibilityRole="button"
-                          onPress={() => {
-                            lightImpact();
-                            router.push(routes.watch() as never);
-                          }}
-                          hitSlop={8}
-                        >
-                          <Text style={[styles.seeAll, { color: colors.accent }]}>{t('Watch all')} →</Text>
-                        </Pressable>
-                      </View>
-                      <View style={{ flexDirection: 'row', gap: 12 }}>
-                        {filmedPicks.map(({ hotel: h, odds }) => (
-                          <Pressable accessibilityRole="button"
-                            key={h.id}
-                            onPress={() => open(h)}
-                            style={{
-                              flex: 1,
-                              height: 152,
-                              borderRadius: 20,
-                              overflow: 'hidden',
-                              backgroundColor: '#1D1916',
-                              padding: 12,
-                              justifyContent: 'space-between',
-                            }}
-                          >
-                            <ExpoImage
-                              source={resolveHotelPhotoSource(h.id, h.thumbnail)}
-                              style={StyleSheet.absoluteFill}
-                              contentFit="cover"
-                              cachePolicy="memory-disk"
-                            />
-                            <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.36)' }]} />
-                            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 2 }}>
-                              <View style={{ backgroundColor: 'rgba(20,18,16,0.78)', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                                <Ionicons name="play" size={10} color="#E8501A" />
-                                <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>{t('FILMED')}</Text>
-                              </View>
-                              {odds != null ? (
-                                <View style={{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>
-                                  <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '900' }}>{odds}%</Text>
-                                </View>
-                              ) : null}
-                            </View>
-                            <View style={{ zIndex: 2, backgroundColor: 'rgba(20,18,16,0.76)', borderRadius: 13, paddingHorizontal: 10, paddingVertical: 6 }}>
-                              <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>
-                                {h.name}
-                              </Text>
-                              <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 11, fontWeight: '600' }} numberOfLines={1}>
-                                {[h.location, h.country].filter(Boolean).join(", ")}
-                              </Text>
-                            </View>
-                          </Pressable>
-                        ))}
-                      </View>
-                    </View>
-                  ) : null}
-
-                  <View style={{ gap: 10 }}>
-                    <Text style={[styles.eyebrow, { color: colors.inkSecondary }]}>{t('EXPLORE BY DESTINATION')}</Text>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                      {destinations.map((dest) => (
-                        <Pressable accessibilityRole="button"
-                          key={dest.name}
-                          onPress={() => {
-                            lightImpact();
-                            router.push({ pathname: '/explore', params: { q: dest.name } } as never);
-                          }}
-                          style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: 8,
-                            paddingVertical: 6,
-                            paddingLeft: 6,
-                            paddingRight: 14,
-                            borderRadius: 999,
-                            backgroundColor: isDark ? dkTone('#241F1B') : '#FFFFFF',
-                            borderWidth: 1,
-                            borderColor: isDark ? dkTone('#383029') : '#E5D6C6',
-                          }}
-                        >
-                          <ExpoImage
-                            source={dest.photo}
-                            style={{ width: 28, height: 28, borderRadius: 14 }}
-                            contentFit="cover"
-                          />
-                          <Text style={{ fontSize: 13, fontWeight: '800', color: colors.inkPrimary }}>
-                            {dest.name}
-                          </Text>
-                        </Pressable>
-                      ))}
-                    </View>
-                  </View>
-                </View>
-              );
-            })() : null}
-            {/* Demo trip + demo flight: hide, bring back, play */}
-            <DemoControls />
-            {/* the on-device AI's status and a one-tap test, so a phone that says "not available" shows why */}
-            <AITestCard />
-            {/* Apple HIG: an in-app switch for the automatic Lock Screen trip countdown */}
-            <LiveActivitySwitch />
+            {/* the demo controls, the AI check, the Lock Screen switch and loyalty status are in Settings (the gear at the
+                top), so Home is for hotels and your trip (Oliver 14 Dec: "some of this stuff can go into the settings") */}
           </>
         )}
       </View>
