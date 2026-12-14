@@ -1,5 +1,6 @@
 import { fmtNum } from '../../../lib/format';
 import { fuzzyMatch } from '../../../lib/fuzzy';
+import { areaFor, inArea } from '../../../lib/placeAreas';
 import { countryFilter } from '../../../lib/countrySearch';
 import { pickRoadPhoto, ROAD_PHOTOS } from '../../../lib/roadPhotos';
 import { Ionicons } from '@expo/vector-icons';
@@ -233,6 +234,8 @@ export function StayOddsHomeScreen() {
         .filter(Boolean)
         .join(' ');
     };
+    // a region named by no hotel ("Lapland") goes by where the hotels are, never by typo matching
+    const area = q ? areaFor(q) : null;
     const pass = (fuzzy: boolean | 'words') => scopedHotels
       .filter((h) => {
         if (!cf.keep(h)) return false;
@@ -240,6 +243,7 @@ export function StayOddsHomeScreen() {
         if (activeFeat.id !== 'all' && !activeFeat.match(h)) return false;
         if (selectedMonth > 0 && !isBestInMonth(h, selectedMonth)) return false;
         if (!q) return true;
+        if (area) return inArea(h, area);
         // exact first; if nothing matches, forgive missing hyphens and small typos ("ritc cartlon maldives")
         if (fuzzy === 'words') {
           const text = textOf(h).toLowerCase();
