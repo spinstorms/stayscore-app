@@ -365,6 +365,8 @@ const MORE_ITEMS: { key: string; label: string; sub: string; ion: keyof typeof I
   { key: 'feedback', label: 'Feedback', sub: 'Feature ideas or something not working', ion: 'chatbubble-ellipses', colour: '#1F1A16', href: () => '', action: () => openFeedback() },
   // the Guide on every device: Home's shortcut chips, its only door, are hidden on big tablets (QA 12 Dec 2026)
   { key: 'guide', label: 'Guide', sub: 'How StayOdds works, the tours and tips again', ion: 'help-circle', colour: '#C2410C', href: () => '', action: () => openGuide() },
+  // everything you can change, in one place (Oliver 14 Dec)
+  { key: 'settings', label: 'Settings', sub: 'Look, language, °C or °F, currency, home time', ion: 'settings', colour: '#6B5BD6', href: () => '/settings' },
 ];
 
 const TAB_HREF: Record<string, string> = {

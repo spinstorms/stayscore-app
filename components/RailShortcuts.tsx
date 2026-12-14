@@ -67,6 +67,10 @@ export function RailShortcuts({ onDarkBackdrop = false }: { onDarkBackdrop?: boo
           <Stack.Toolbar.MenuAction icon="questionmark.circle" onPress={() => openGuide()}>
             {t('Guide')}
           </Stack.Toolbar.MenuAction>
+          {/* Settings from every tab, not only Home's gear (Oliver 14 Dec) */}
+          <Stack.Toolbar.MenuAction icon="gearshape" onPress={() => router.push('/settings' as never)}>
+            {t('Settings')}
+          </Stack.Toolbar.MenuAction>
         </Stack.Toolbar.Menu>
       </Stack.Toolbar>
     );
@@ -96,6 +100,7 @@ export function RailShortcuts({ onDarkBackdrop = false }: { onDarkBackdrop?: boo
       />
       {/* the Guide on iPad and other big screens, where Home's shortcut chips (its only door) are hidden (QA 12 Dec 2026) */}
       <Stack.Toolbar.Button {...btn} icon="questionmark.circle" accessibilityLabel={t('Guide')} onPress={() => openGuide()} />
+      <Stack.Toolbar.Button {...btn} icon="gearshape" accessibilityLabel={t('Settings')} onPress={() => router.push('/settings' as never)} />
     </Stack.Toolbar>
   );
 }
@@ -165,6 +170,9 @@ export function TripsToolbar({ onCommand }: { onCommand: (c: 'import' | 'trips' 
         </Stack.Toolbar.MenuAction>
         <Stack.Toolbar.MenuAction icon="questionmark.circle" onPress={() => openGuide()}>
           {t('Guide')}
+        </Stack.Toolbar.MenuAction>
+        <Stack.Toolbar.MenuAction icon="gearshape" onPress={() => router.push('/settings' as never)}>
+          {t('Settings')}
         </Stack.Toolbar.MenuAction>
       </Stack.Toolbar.Menu>
       {/* Flights, under the three dots (Oliver 14 Dec: the little plane beside the search bar was easy to miss) */}

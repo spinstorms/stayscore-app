@@ -1394,6 +1394,8 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
                 <Stack.Toolbar.Button {...railBtn} image={walletImg} iconRenderingMode="template" accessibilityLabel="Add this flight to Apple Wallet" onPress={addWallet} />
               )
             ) : null}
+            {/* Settings here too: °C/°F, home time and the flight countdown are all about flights (Oliver 14 Dec) */}
+            <Stack.Toolbar.Button {...railBtn} iconRenderingMode="template" icon="gearshape" accessibilityLabel="Settings" onPress={() => router.push('/settings' as never)} />
           </Stack.Toolbar>
         ) : (
           // Android: the same buttons as the iPhone's rail, folded or open (Oliver 14 Dec: parity)
@@ -1407,6 +1409,7 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
             <Pill icon="briefcase" color="#FF8B5E" label="Open this trip in the trip planner" disabled={!hero} onPress={openPlanner} />
             <Pill icon="partly-sunny" color="#F2A33A" label="Weather for this trip" disabled={!hero} onPress={openWeather} />
             {hero && flightCanBePass(hero.leg) ? <Pill icon="wallet" color="#FFFFFF" label="Add this flight to Google Wallet" onPress={addWallet} /> : null}
+            <Pill icon="settings-outline" color="#FFFFFF" label="Settings" onPress={() => router.push('/settings' as never)} />
           </View>
         )}
       </View>
