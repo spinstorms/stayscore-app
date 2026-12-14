@@ -5,6 +5,7 @@
 #   WALLET_PASS_P12           base64 .p12: Pass Type ID certificate pass.com.stayodds.app.stay + private key + Apple WWDR G4
 #   WALLET_PASS_P12_PASSWORD  its password
 #   SUPABASE_ACCESS_TOKEN     a Supabase personal access token (the same one uncharted-itinerary-live uses)
+#   GOOGLE_WALLET_SA_JSON     the stayodds-wallet service account's JSON key (Google Wallet on Android, 14 Dec 2026)
 # The certificate goes straight from GitHub's secrets to the function's secrets; it is never printed or written to the repo.
 # Free: Edge Functions are on the Supabase free plan; the function has no database or storage.
 name: Wallet pass service
@@ -66,6 +67,19 @@ jobs:
           echo "Supabase secrets answered $code"
           case "$code" in 200|201|204) ;; *) echo "::error::setting the function secrets failed (HTTP $code)"; exit 1;; esac
 
+      - name: Give the function the Google Wallet key
+        env:
+          GOOGLE_WALLET_SA_JSON: ${{ secrets.GOOGLE_WALLET_SA_JSON }}
+        run: |
+          if [ -z "$GOOGLE_WALLET_SA_JSON" ]; then echo "::warning::GOOGLE_WALLET_SA_JSON is missing, so Android gets no Google Wallet passes"; exit 0; fi
+          # as above: built by jq from the environment and sent on stdin, never on a command line or in the log
+          code=$(jq -n --arg sa "$GOOGLE_WALLET_SA_JSON" '[{name:"GOOGLE_WALLET_SA_JSON",value:$sa}]' \
+            | curl -s -o /dev/null -w '%{http_code}' -X POST \
+                -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
+                --data-binary @- "https://api.supabase.com/v1/projects/$PROJECT_REF/secrets")
+          echo "Supabase secrets answered $code"
+          case "$code" in 200|201|204) ;; *) echo "::error::setting the Google Wallet secret failed (HTTP $code)"; exit 1;; esac
+
       - name: Deploy wallet-pass
         run: supabase functions deploy wallet-pass --project-ref "$PROJECT_REF" --no-verify-jwt --use-api --yes
 
@@ -73,5 +87,5 @@ jobs:
         run: |
           sleep 5
           body=$(curl -s "https://$PROJECT_REF.supabase.co/functions/v1/wallet-pass")
-          echo "$body" | jq '{ok, signer, passTypeIdentifier, certificateValidUntil}'
+          echo "$body" | jq '{ok, signer, google, passTypeIdentifier, certificateValidUntil}'
           [ "$(echo "$body" | jq -r .ok)" = "true" ] || { echo "::error::the function is deployed but can't sign yet (see 'signer' above)"; exit 1; }

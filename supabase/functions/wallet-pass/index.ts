@@ -18,6 +18,7 @@ import forge from 'npm:node-forge@1.4.4';
 import * as fflate from 'npm:fflate@0.8.4';
 import jpeg from 'npm:jpeg-js@0.4.4';
 import { createPassKit, createSigner, normaliseFlight, normaliseInput, normaliseStatusCard, DEFAULTS } from './passkit.js';
+import { googleFlight, googleSaveUrl, googleSigner, googleStatus, googleStay } from './google.js';
 
 const kit = createPassKit({ forge, fflate, jpeg });
 
@@ -145,7 +146,14 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method === 'GET') {
     const s = getSigner();
+    let google = 'ready';
+    try {
+      await googleSigner(Deno.env.get('GOOGLE_WALLET_SA_JSON'));
+    } catch (e) {
+      google = String(e?.message || e);
+    }
     return json(200, {
+      google,
       ok: Boolean(s),
       signer: s ? 'ready' : signerError,
       passTypeIdentifier: s?.passTypeIdentifier ?? null,
@@ -166,6 +174,25 @@ Deno.serve(async (req) => {
     body = JSON.parse(text);
   } catch {
     return json(400, { error: 'Send the stay as JSON.' });
+  }
+  // Android (14 Dec 2026): a "Save to Google Wallet" link for the same stay, flight or status card
+  if (body?.wallet === 'google') {
+    const parsedG = body.kind === 'status' ? normaliseStatusCard(body) : body.kind === 'flight' ? normaliseFlight(body) : normaliseInput(body);
+    if (!parsedG.ok) return json(400, { error: parsedG.error });
+    let gs;
+    try {
+      gs = await googleSigner(Deno.env.get('GOOGLE_WALLET_SA_JSON'));
+    } catch (e) {
+      console.error('google wallet signer:', String(e?.message || e));
+      return json(503, { error: 'Google Wallet is not set up yet.' });
+    }
+    try {
+      const pass = body.kind === 'status' ? googleStatus(parsedG.card) : body.kind === 'flight' ? googleFlight(parsedG.flight) : googleStay(parsedG.stay);
+      return json(200, { saveUrl: await googleSaveUrl(gs, pass), id: pass.object.id });
+    } catch (e) {
+      console.error('google wallet failed:', String(e?.message || e).slice(0, 300));
+      return json(500, { error: "Couldn't make the pass just now." });
+    }
   }
   const s = getSigner();
   if (!s) {
