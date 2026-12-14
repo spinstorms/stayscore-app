@@ -5,6 +5,7 @@
  * app closed. Written into the widget snapshot as `flightBoard` by lib/widgetSync.ts.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
 import { flightLogoKeys } from './aircraft';
 import { AIRLINE_LOGO_ASSETS } from './airlineLogoAssets';
 import { airportByCode, airportTimeZone, formatInZone } from './airports';
@@ -77,6 +78,14 @@ const region = (airport?: string) => {
   return rk ? rk.replace(/-/g, '_') : undefined;
 };
 
+/** the installed app's own widgets draw boats, trains and cars from 1.4.2; on 1.4.1 and before (this code reaches
+ *  them over the air) a boat would show as a flight with a plane and "Gate TBC", so they keep flights only */
+function boardTakesTransfers(): boolean {
+  const v = String(Constants.nativeAppVersion ?? '0').split('.').map((n) => parseInt(n, 10) || 0);
+  const [a = 0, b = 0, c = 0] = v;
+  return a > 1 || (a === 1 && (b > 4 || (b === 4 && c >= 2)));
+}
+
 /**
  * The flight for the board: the demo flight while the flight demo plays, else the soonest real flight that hasn't
  * been on the ground for 3 hours yet (any trip). `hotel` gives the name, logo and score of a hotel by id;
@@ -140,6 +149,7 @@ export async function buildFlightBoard(hotel: (id?: string) => HotelBrief, photo
       // a flight needs its airports; a boat, seaplane, train or car can go by the places it links
       const isFlight = !leg.mode || leg.mode === 'flight';
       if (isFlight && (!leg.fromCode || !leg.toCode)) continue;
+      if (!isFlight && !boardTakesTransfers()) continue;
       const lt = legTimes(leg, home);
       const dep = lt.depart?.getTime();
       if (!dep) continue;
