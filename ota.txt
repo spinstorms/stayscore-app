@@ -644,3 +644,4 @@ Tent mode asks every 45 min whether to keep the screen on (battery), with a scre
 2026-12-14 Flights: card X in line with the Duo rail; weather from Flights shows the whole trip; one place gets two columns on the open screen; dates read Sat 16 to Tue 19 Jan
 2026-12-14 Flights: Family tab to follow friends' and family's flights (name, flight number, date; route and times looked up), shown on the Flight board widget with their name
 2026-12-14 Flights on iPad: the Passport and empty Family map reaches the left edge (no black strip on short routes)
+2026-12-14T19:01:19Z Weather: Highlights card (vs normal, best day, sea, air, rain in the next 2 hours), Temperature/Rain/Wind hourly views, Sea, Air quality and pollen, Sunshine and Golden hour tiles

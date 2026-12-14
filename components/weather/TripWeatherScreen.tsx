@@ -9,13 +9,13 @@ import { t } from '../../lib/i18n';
 import { generate, useOnDeviceAI } from '../../lib/onDeviceAI';
 import { showTemp, todayIso, type DayWx } from '../../lib/packing';
 import { Text } from '../../lib/TText';
-import { useTempUnit } from '../../lib/temperature';
+import { usesFahrenheit, useTempUnit } from '../../lib/temperature';
 import { brandLogoSource } from '../../lib/widgetSync';
 import { BrandPlate } from '../BrandPlate';
 import { useScreenStatusBar } from '../../lib/useScreenStatusBar';
 import { StatusBar } from 'expo-status-bar';
 import {
-  clock, compassPoint, localNow, minutesOf, moonPhase, openTripWeather, showDistance, showSpeed, stopDetail, tripWeatherArgs,
+  clock, compassPoint, localNow, usesMiles, minutesOf, moonPhase, openTripWeather, showDistance, showSpeed, stopDetail, tripWeatherArgs,
   type DayDetail, type HourWx, type StopDetail, type WxStopInput,
 } from '../../lib/weatherDetail';
 
@@ -495,6 +495,7 @@ function StopPage({ stop, detail, width, wideLayout, title }: { stop: WxStopInpu
             <View style={{ width: leftW, gap: 14 }}>
               <View style={{ alignItems: 'center', paddingVertical: 10 }}>{heroBits}</View>
               {detail ? <SummaryCard detail={detail} /> : null}
+              {detail ? <HighlightsCard detail={detail} /> : null}
               {detail ? <DaysCard detail={detail} /> : null}
             </View>
             {detail ? (
@@ -513,6 +514,7 @@ function StopPage({ stop, detail, width, wideLayout, title }: { stop: WxStopInpu
         {detail ? (
           <View style={{ width: contentW, gap: 14 }}>
             <SummaryCard detail={detail} />
+            <HighlightsCard detail={detail} />
             <HourlyCard detail={detail} />
             <DaysCard detail={detail} />
             <Tiles detail={detail} width={contentW} />
@@ -627,32 +629,181 @@ function hourItems(d: StopDetail): { items: HourItem[]; caption: string } {
 
 function HourlyCard({ detail }: { detail: StopDetail }) {
   const unit = useTempUnit();
+  const [view, setView] = useState<'temp' | 'rain' | 'wind'>('temp');
   const { items, caption } = useMemo(() => hourItems(detail), [detail, unit]); // eslint-disable-line react-hooks/exhaustive-deps
+  const byTime = useMemo(() => new Map(detail.hours.map((h) => [h.time, h])), [detail]);
   if (!items.length) return null;
+  const hourOf = (it: HourItem) => (it.sun ? undefined : byTime.get(it.key));
+  const shown = items.map(hourOf).filter(Boolean) as HourWx[];
+  const maxMm = Math.max(0.5, ...shown.map((h) => h.mm));
+  const views: { key: typeof view; label: string }[] = [
+    { key: 'temp', label: t('Temperature') },
+    { key: 'rain', label: t('Rain') },
+    { key: 'wind', label: t('Wind') },
+  ];
+  const totalMm = shown.reduce((a, h) => a + h.mm, 0);
+  const windy = shown.reduce((a, h) => (h.wind > a.wind ? h : a), shown[0] || ({ wind: 0, time: '' } as HourWx));
+  const sub =
+    view === 'rain'
+      ? totalMm >= 0.2 ? t('{n} mm over these hours', { n: totalMm >= 10 ? String(Math.round(totalMm)) : totalMm.toFixed(1) }) : t('No rain expected over these hours')
+      : view === 'wind' && windy?.time
+        ? t('Windiest around {time}, {n} {unit}', { time: clock(windy.time), ...showSpeed(windy.wind) })
+        : caption;
   return (
     <Card title={t('Hourly forecast')} sf="clock" ion="time-outline">
-      <Text style={{ color: SOFT, fontSize: 14, fontWeight: '600', marginTop: -4, marginBottom: 6 }}>{caption}</Text>
+      <View style={{ flexDirection: 'row', gap: 6, marginTop: -2, marginBottom: 10 }}>
+        {views.map((v) => (
+          <Pressable
+            key={v.key}
+            onPress={() => {
+              lightImpact();
+              setView(v.key);
+            }}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: view === v.key }}
+            style={{ paddingHorizontal: 13, paddingVertical: 6, borderRadius: 999, backgroundColor: view === v.key ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.12)' }}
+          >
+            <Text style={{ color: view === v.key ? '#1C2442' : WHITE, fontSize: 13.5, fontWeight: '800' }}>{v.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <Text style={{ color: SOFT, fontSize: 14, fontWeight: '600', marginBottom: 6 }} numberOfLines={1}>{sub}</Text>
       <View style={{ height: 1, backgroundColor: LINE, marginBottom: 10 }} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 4 }}>
-        {items.map((it) => (
-          <View key={it.key} style={{ width: it.sun ? 74 : 56, alignItems: 'center', gap: 8 }}>
-            <Text style={{ color: WHITE, fontSize: 15, fontWeight: it.bold || it.sun ? '800' : '600' }} numberOfLines={1}>{it.label}</Text>
-            <View style={{ height: 32, justifyContent: 'center' }}>
+        {items.map((it) => {
+          const h = hourOf(it);
+          return (
+            <View key={it.key} style={{ width: it.sun ? 74 : 56, alignItems: 'center', gap: 8 }}>
+              <Text style={{ color: WHITE, fontSize: 15, fontWeight: it.bold || it.sun ? '800' : '600' }} numberOfLines={1}>{it.label}</Text>
               {it.sun ? (
-                Platform.OS === 'ios' ? (
-                  <SymbolView name={(it.sun === 'rise' ? 'sunrise.fill' : 'sunset.fill') as never} type="multicolor" size={26} style={{ width: 32, height: 26 }} />
-                ) : (
-                  <Ionicons name={it.sun === 'rise' ? 'sunny' : 'moon'} size={24} color="#FDBA74" />
-                )
+                <>
+                  <View style={{ height: 32, justifyContent: 'center' }}>
+                    {Platform.OS === 'ios' ? (
+                      <SymbolView name={(it.sun === 'rise' ? 'sunrise.fill' : 'sunset.fill') as never} type="multicolor" size={26} style={{ width: 32, height: 26 }} />
+                    ) : (
+                      <Ionicons name={it.sun === 'rise' ? 'sunny' : 'moon'} size={24} color="#FDBA74" />
+                    )}
+                  </View>
+                  <Text style={{ color: 'transparent', fontSize: 12, marginTop: -8 }}>.</Text>
+                  <Text style={{ color: WHITE, fontSize: 13, fontWeight: '700' }} numberOfLines={1}>{it.temp}</Text>
+                </>
+              ) : view === 'rain' && h ? (
+                <>
+                  <View style={{ height: 44, width: 14, justifyContent: 'flex-end', borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.10)', overflow: 'hidden' }}>
+                    <View style={{ height: `${Math.max(h.mm > 0 ? 8 : 0, (h.mm / maxMm) * 100)}%`, backgroundColor: '#7DD3FC', borderRadius: 4 }} />
+                  </View>
+                  <Text style={{ color: h.rain >= 20 ? '#7DD3FC' : SOFT, fontSize: 15, fontWeight: '800' }}>{`${Math.round(h.rain / 10) * 10}%`}</Text>
+                  <Text style={{ color: SOFT, fontSize: 11.5, fontWeight: '700', marginTop: -6 }}>{h.mm >= 0.1 ? `${h.mm.toFixed(1)} mm` : ' '}</Text>
+                </>
+              ) : view === 'wind' && h ? (
+                <>
+                  <View style={{ height: 32, justifyContent: 'center', transform: [{ rotate: `${h.windDir + 180}deg` }] }}>
+                    <Ionicons name="navigate" size={20} color={WHITE} style={{ transform: [{ rotate: '-45deg' }] }} />
+                  </View>
+                  <Text style={{ color: WHITE, fontSize: 18, fontWeight: '700' }}>{showSpeed(h.wind).n}</Text>
+                  <Text style={{ color: SOFT, fontSize: 11.5, fontWeight: '700', marginTop: -8 }}>{showSpeed(h.wind).unit}</Text>
+                </>
               ) : (
-                <WxIcon code={it.code ?? 1} isDay={it.isDay} size={26} />
+                <>
+                  <View style={{ height: 32, justifyContent: 'center' }}>
+                    <WxIcon code={it.code ?? 1} isDay={it.isDay} size={26} />
+                  </View>
+                  <Text style={{ color: (it.rain || 0) >= 20 ? '#7DD3FC' : 'transparent', fontSize: 12, fontWeight: '800', marginTop: -8 }}>{`${Math.round((it.rain || 0) / 10) * 10}%`}</Text>
+                  <Text style={{ color: WHITE, fontSize: 18, fontWeight: '700' }} numberOfLines={1}>{it.temp}</Text>
+                </>
               )}
             </View>
-            <Text style={{ color: (it.rain || 0) >= 20 && !it.sun ? '#7DD3FC' : 'transparent', fontSize: 12, fontWeight: '800', marginTop: -8 }}>{`${Math.round((it.rain || 0) / 10) * 10}%`}</Text>
-            <Text style={{ color: WHITE, fontSize: it.sun ? 13 : 18, fontWeight: '700' }} numberOfLines={1}>{it.temp}</Text>
-          </View>
-        ))}
+          );
+        })}
       </ScrollView>
+    </Card>
+  );
+}
+
+/** a difference in degrees, in the phone's unit */
+function degDiff(c: number): string {
+  const n = Math.round(Math.abs(usesFahrenheit() ? c * 1.8 : c));
+  return `${n}°`;
+}
+const dayName = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', timeZone: 'UTC' });
+function airWord(a: { aqi: number; scale: 'eu' | 'us' }): { word: string; colour: string; frac: number } {
+  const steps = a.scale === 'eu' ? [20, 40, 60, 80, 100] : [50, 100, 150, 200, 300];
+  const words = ['Good', 'Fair', 'Moderate', 'Poor', 'Very poor', 'Hazardous'];
+  const colours = ['#4ADE80', '#A3E635', '#FACC15', '#FB923C', '#EF4444', '#C026D3'];
+  let i = steps.findIndex((x) => a.aqi <= x);
+  if (i < 0) i = 5;
+  return { word: words[i], colour: colours[i], frac: Math.min(1, a.aqi / steps[4]) };
+}
+
+/** the few things worth knowing first, picked from everything below (Oliver 14 Dec: "give even more information") */
+function HighlightsCard({ detail }: { detail: StopDetail }) {
+  const unit = useTempUnit();
+  const lines = useMemo(() => {
+    const out: { key: string; sf: string; ion: keyof typeof Ionicons.glyphMap; text: string }[] = [];
+    // rain in the next two hours, during the stay
+    if (detail.soon?.length) {
+      const nowT = localNow(detail.offsetSec);
+      const ahead = detail.soon.filter((x) => x.time >= nowT.slice(0, 14) + String(Math.floor(Number(nowT.slice(14, 16)) / 15) * 15).padStart(2, '0'));
+      const wetNow = (ahead[0]?.mm ?? 0) >= 0.1;
+      const firstWet = ahead.find((x) => x.mm >= 0.1);
+      const firstDry = ahead.find((x) => x.mm < 0.1);
+      out.push({
+        key: 'soon',
+        sf: 'cloud.rain.fill',
+        ion: 'rainy-outline',
+        text: wetNow
+          ? firstDry ? t('Raining now, easing off around {time}.', { time: clock(firstDry.time) }) : t('Rain for the next two hours.')
+          : firstWet ? t('Rain likely from around {time}.', { time: clock(firstWet.time) }) : t('No rain for the next two hours.'),
+      });
+    }
+    // warmer or cooler than usual
+    if (detail.normalMax != null) {
+      const fc = detail.days.filter((d) => !d.typical);
+      if (fc.length) {
+        const diff = avg(fc.map((d) => d.max)) - detail.normalMax;
+        out.push({
+          key: 'norm',
+          sf: 'thermometer.medium',
+          ion: 'thermometer-outline',
+          text: Math.abs(diff) < 1.5 ? t('About as warm as usual for these dates.') : diff > 0 ? t('{n} warmer than usual for these dates.', { n: degDiff(diff) }) : t('{n} cooler than usual for these dates.', { n: degDiff(diff) }),
+        });
+      }
+    }
+    // the best day to be outside: least rain, then warmest (for a stay of a few days)
+    if (detail.days.length >= 2) {
+      const best = [...detail.days].sort((a, b) => a.rain - b.rain || (a.mm ?? 0) - (b.mm ?? 0) || b.max - a.max)[0];
+      const worst = [...detail.days].sort((a, b) => b.rain - a.rain)[0];
+      if (worst.rain - best.rain >= 20)
+        out.push({ key: 'best', sf: 'sun.max.fill', ion: 'sunny-outline', text: t('{day} looks the best day to be outside, {temp} and the least rain.', { day: dayName(best.date), temp: showTemp(best.max, false) }) });
+      else if (best.rain < 30) out.push({ key: 'best', sf: 'sun.max.fill', ion: 'sunny-outline', text: t('Dry days all through your stay.') });
+    }
+    // the sea
+    if (detail.sea) {
+      const sea = detail.sea;
+      const word = sea.temp >= 26 ? t('warm for swimming') : sea.temp >= 21 ? t('fine for swimming') : sea.temp >= 17 ? t('fresh, a wetsuit helps') : t('cold for swimming');
+      const waves = sea.waves != null ? (sea.waves >= 2 ? t(', with big waves') : sea.waves < 0.8 ? t(', and calm') : '') : '';
+      out.push({ key: 'sea', sf: 'water.waves', ion: 'boat-outline', text: `${sea.usual ? t('The sea is usually {temp} then', { temp: showTemp(sea.temp, false) }) : t('The sea is {temp}', { temp: showTemp(sea.temp, false) })}: ${word}${waves}.` });
+    }
+    // the air, only when it's worth a mention
+    if (detail.air) {
+      const a = airWord(detail.air);
+      if (a.word !== 'Good' && a.word !== 'Fair') out.push({ key: 'air', sf: 'aqi.medium', ion: 'leaf-outline', text: t('Air quality is {w}. Take it easy outdoors on the worst days.', { w: t(a.word).toLowerCase() }) });
+      if (detail.air.pollen && (detail.air.pollen.level === 'High' || detail.air.pollen.level === 'Very high'))
+        out.push({ key: 'pollen', sf: 'allergens', ion: 'flower-outline', text: t('{level} {kind} pollen. Pack hay fever tablets.', { level: t(detail.air.pollen.level), kind: t(detail.air.pollen.kind) }) });
+    }
+    return out.slice(0, 4);
+  }, [detail, unit]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!lines.length) return null;
+  return (
+    <Card title={t('Highlights')} sf="star.fill" ion="star-outline">
+      {lines.map((l, i) => (
+        <View key={l.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9, borderTopWidth: i ? 1 : 0, borderTopColor: LINE }}>
+          <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)' }}>
+            <Glyph sf={l.sf} ion={l.ion} color={WHITE} />
+          </View>
+          <Text style={{ flex: 1, color: WHITE, fontSize: 16, fontWeight: '600', lineHeight: 21 }}>{l.text}</Text>
+        </View>
+      ))}
     </Card>
   );
 }
@@ -823,6 +974,74 @@ function Tiles({ detail, width }: { detail: StopDetail; width: number }) {
         </Tile>
       );
     }
+  }
+
+  // the sea
+  if (detail.sea) {
+    const sea = detail.sea;
+    const wv = sea.waves;
+    const wvStr = wv == null ? '' : usesMiles() ? `${Math.round(wv * 3.28)} ft` : `${wv.toFixed(1)} m`;
+    tiles.push(
+      <Tile
+        key="sea"
+        w={w}
+        title={t('Sea')}
+        sf="water.waves"
+        ion="boat-outline"
+        foot={wv != null ? (wv >= 2 ? t('Waves up to {h}: rough for swimming.', { h: wvStr }) : wv < 0.8 ? t('Waves under {h}: calm water.', { h: wvStr }) : t('Waves up to {h}.', { h: wvStr })) : undefined}
+      >
+        <Big>{showTemp(sea.temp, false)}</Big>
+        <Text style={{ color: SOFT, fontSize: 13.5, fontWeight: '700' }}>{sea.usual ? t('usual sea temperature then') : t('sea temperature')}</Text>
+      </Tile>
+    );
+  }
+
+  // the air and pollen
+  if (detail.air) {
+    const a = airWord(detail.air);
+    const p = detail.air.pollen;
+    tiles.push(
+      <Tile key="air" w={w} title={t('Air quality')} sf="aqi.medium" ion="leaf-outline" foot={p ? t('{level} {kind} pollen.', { level: t(p.level), kind: t(p.kind) }) : a.word === 'Good' || a.word === 'Fair' ? t('Fine for being outside.') : t('Sensitive groups should take it easy.')}>
+        <Big>{String(detail.air.aqi)}</Big>
+        <Text style={{ color: WHITE, fontSize: 20, fontWeight: '700', marginTop: -2 }}>{t(a.word)}</Text>
+        <View style={[{ height: 6, borderRadius: 3, marginTop: 14 }, grad('linear-gradient(to right, #4ADE80, #FACC15, #FB923C, #EF4444, #C026D3)')]}>
+          <View style={{ position: 'absolute', left: `${a.frac * 100}%`, top: -3, marginLeft: -6, width: 12, height: 12, borderRadius: 6, backgroundColor: WHITE, borderWidth: 2, borderColor: 'rgba(0,0,0,0.3)' }} />
+        </View>
+      </Tile>
+    );
+  }
+
+  // sunshine
+  {
+    const sunny = detail.days.filter((d) => d.sunshine != null);
+    if (sunny.length) {
+      const hrs = avg(sunny.map((d) => (d.sunshine as number) / 3600));
+      const ofDay = avg(sunny.map((d) => (d.daylight ? (d.sunshine as number) / d.daylight : 0)));
+      tiles.push(
+        <Tile key="sunshine" w={w} title={t('Sunshine')} sf="sun.max.fill" ion="sunny" foot={ofDay >= 0.7 ? t('Sunny for most of the day.') : ofDay >= 0.4 ? t('Sunny spells between the clouds.') : t('Mostly cloudy skies.')}>
+          <Big>{`${hrs.toFixed(hrs >= 10 ? 0 : 1)} h`}</Big>
+          <Text style={{ color: SOFT, fontSize: 13.5, fontWeight: '700' }}>{sunny.length > 1 ? t('of sun a day') : t('of sun')}</Text>
+          <View style={{ height: 6, borderRadius: 3, marginTop: 14, backgroundColor: 'rgba(0,0,0,0.25)' }}>
+            <View style={{ width: `${Math.min(100, ofDay * 100)}%`, height: 6, borderRadius: 3, backgroundColor: '#FDE68A' }} />
+          </View>
+        </Tile>
+      );
+    }
+  }
+
+  // golden hour: the soft light before sunset and after sunrise, for photos
+  if (day.sunrise && day.sunset) {
+    const rise = minutesOf(day.sunrise) ?? 360;
+    const set = minutesOf(day.sunset) ?? 1080;
+    // nearer the equator the sun drops faster, so the golden light is shorter
+    const len = Math.round(Math.max(25, Math.min(70, 25 + Math.abs(detail.input.lat) * 0.9)));
+    const hm = (m: number) => clock(`${day.date}T${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+    tiles.push(
+      <Tile key="golden" w={w} title={t('Golden hour')} sf="camera.fill" ion="camera-outline" foot={t('Morning: {a} to {b}', { a: hm(rise), b: hm(rise + len) })}>
+        <Big>{hm(set - len)}</Big>
+        <Text style={{ color: SOFT, fontSize: 13.5, fontWeight: '700' }}>{t('to {time}, the best light for photos', { time: hm(set) })}</Text>
+      </Tile>
+    );
   }
 
   // the moon

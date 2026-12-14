@@ -12,7 +12,7 @@ import { usesFahrenheit } from './temperature';
  */
 export type WxStopInput = { key: string; name: string; lat: number; lng: number; checkIn: string; checkOut: string; /** the hotel you stay at there */ hotel?: string; hotelId?: string; brand?: string };
 
-export type HourWx = { time: string; temp: number; code: number; rain: number; isDay: boolean; uv: number; humidity: number; visibility: number };
+export type HourWx = { time: string; temp: number; code: number; rain: number; isDay: boolean; uv: number; humidity: number; visibility: number; /** km/h */ wind: number; windDir: number; /** rain that hour, mm */ mm: number };
 export type DayDetail = DayWx & {
   sunrise?: string;
   sunset?: string;
@@ -25,7 +25,13 @@ export type DayDetail = DayWx & {
   feelsMax?: number;
   /** rain expected that day, mm */
   mm?: number;
+  /** seconds of sunshine */
+  sunshine?: number;
 };
+/** the sea off the hotel: none inland */
+export type SeaWx = { temp: number; /** highest waves over the stay, metres */ waves?: number; /** from last year's same dates, the stay being too far off */ usual: boolean };
+/** air quality over the next days: the European index in Europe, the US one elsewhere */
+export type AirWx = { aqi: number; scale: 'eu' | 'us'; /** the worst pollen, when there's enough to notice */ pollen?: { kind: string; level: 'Low' | 'Moderate' | 'High' | 'Very high' } };
 export type NowWx = { temp: number; feels: number; humidity: number; wind: number; gusts: number; windDir: number; code: number; isDay: boolean; time: string };
 export type StopDetail = {
   input: WxStopInput;
@@ -37,11 +43,97 @@ export type StopDetail = {
   offsetSec: number;
   /** the stay has started: the page shows the weather right now */
   underway: boolean;
+  sea?: SeaWx;
+  air?: AirWx;
+  /** rain over the next two hours in 15-minute steps, during the stay */
+  soon?: { time: string; mm: number }[];
+  /** the usual high for the forecast days, from the last five years, to say how they compare */
+  normalMax?: number;
 };
 
 const UA = { 'User-Agent': 'StayOdds/1.4 (travel app)', Accept: 'application/json' };
 const num = (v: unknown, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 const memo = new Map<string, { at: number; v: StopDetail | null }>();
+const lastYear = (iso: string, y = 1) => `${Number(iso.slice(0, 4)) - y}${iso.slice(4)}`.replace(/-02-29$/, '-02-28');
+const inEurope = (lat: number, lng: number) => lat > 34 && lat < 72 && lng > -25 && lng < 45;
+const getJson = async (url: string) => {
+  try {
+    const r = await fetch(url, { headers: UA });
+    return r.ok ? await r.json() : null;
+  } catch {
+    return null;
+  }
+};
+
+/** the sea temperature and waves off the hotel (Open-Meteo Marine): the forecast when close, else last year's same dates */
+async function seaFor(s: WxStopInput, from: string, last: string, today: string): Promise<SeaWx | undefined> {
+  const soon = from <= addDaysIso(today, 7);
+  const a = soon ? from : lastYear(from);
+  const lastIn = soon ? (last < addDaysIso(today, 7) ? last : addDaysIso(today, 7)) : lastYear(last);
+  const b = daysBetweenIso(a, lastIn) > 13 ? addDaysIso(a, 13) : lastIn;
+  const j = await getJson(
+    `https://marine-api.open-meteo.com/v1/marine?latitude=${s.lat}&longitude=${s.lng}&timezone=auto&start_date=${a}&end_date=${b}&hourly=sea_surface_temperature&daily=wave_height_max`
+  );
+  const temps = ((j?.hourly?.sea_surface_temperature as (number | null)[] | undefined) || []).filter((v): v is number => typeof v === 'number');
+  if (!temps.length) return undefined;
+  const waves = ((j?.daily?.wave_height_max as (number | null)[] | undefined) || []).filter((v): v is number => typeof v === 'number');
+  return { temp: temps.reduce((x, y) => x + y, 0) / temps.length, waves: waves.length ? Math.max(...waves) : undefined, usual: !soon };
+}
+
+/** air quality and pollen for a stay within the next five days (the air-quality forecast goes no further) */
+async function airFor(s: WxStopInput, from: string, last: string, today: string): Promise<AirWx | undefined> {
+  if (from > addDaysIso(today, 4)) return undefined;
+  const eu = inEurope(s.lat, s.lng);
+  const b = last < addDaysIso(today, 4) ? last : addDaysIso(today, 4);
+  const pollen = ['grass_pollen', 'birch_pollen', 'alder_pollen', 'olive_pollen', 'ragweed_pollen', 'mugwort_pollen'];
+  const j = await getJson(
+    `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${s.lat}&longitude=${s.lng}&timezone=auto&start_date=${from}&end_date=${b}` +
+      `&hourly=${eu ? `european_aqi,${pollen.join(',')}` : 'us_aqi'}`
+  );
+  const h = j?.hourly;
+  const vals = ((h?.[eu ? 'european_aqi' : 'us_aqi'] as (number | null)[] | undefined) || []).filter((v): v is number => typeof v === 'number');
+  if (!vals.length) return undefined;
+  // the usual day, not the one worst hour
+  const sorted = [...vals].sort((x, y) => x - y);
+  const aqi = Math.round(sorted[Math.floor(sorted.length * 0.75)]);
+  let worst: AirWx['pollen'];
+  if (eu) {
+    let top = 0;
+    let kind = '';
+    for (const k of pollen) {
+      const m = Math.max(0, ...(((h?.[k] as (number | null)[] | undefined) || []).filter((v): v is number => typeof v === 'number')));
+      if (m > top) {
+        top = m;
+        kind = k.replace('_pollen', '');
+      }
+    }
+    if (top >= 10) worst = { kind, level: top >= 200 ? 'Very high' : top >= 50 ? 'High' : top >= 20 ? 'Moderate' : 'Low' };
+  }
+  return { aqi, scale: eu ? 'eu' : 'us', pollen: worst };
+}
+
+/** the usual high on the forecast days: the same dates over the last five years */
+async function normalMaxFor(s: WxStopInput, a: string, b: string, today: string): Promise<number | undefined> {
+  let newest = 1;
+  while (lastYear(b, newest) > addDaysIso(today, -7)) newest++;
+  const runs = await Promise.all(
+    [0, 1, 2, 3, 4].map((i) =>
+      getJson(`https://archive-api.open-meteo.com/v1/archive?latitude=${s.lat}&longitude=${s.lng}&timezone=auto&start_date=${lastYear(a, newest + i)}&end_date=${lastYear(b, newest + i)}&daily=temperature_2m_max`)
+    )
+  );
+  const all = runs.flatMap((j) => ((j?.daily?.temperature_2m_max as (number | null)[] | undefined) || []).filter((v): v is number => typeof v === 'number'));
+  return all.length >= 5 ? all.reduce((x, y) => x + y, 0) / all.length : undefined;
+}
+
+/** rain over the next two hours, in 15-minute steps */
+async function soonFor(s: WxStopInput): Promise<{ time: string; mm: number }[] | undefined> {
+  const j = await getJson(`https://api.open-meteo.com/v1/forecast?latitude=${s.lat}&longitude=${s.lng}&timezone=auto&minutely_15=precipitation&forecast_minutely_15=12&past_minutely_15=1`);
+  const t = (j?.minutely_15?.time as string[] | undefined) || [];
+  const p = (j?.minutely_15?.precipitation as (number | null)[] | undefined) || [];
+  if (!t.length) return undefined;
+  return t.map((time, i) => ({ time, mm: num(p[i]) }));
+}
+const daysBetweenIso = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 864e5);
 
 export async function stopDetail(s: WxStopInput): Promise<StopDetail | null> {
   const key = `${s.lat.toFixed(2)},${s.lng.toFixed(2)},${s.checkIn},${s.checkOut}`;
@@ -64,8 +156,8 @@ export async function stopDetail(s: WxStopInput): Promise<StopDetail | null> {
       const to = last < forecastEnd ? last : forecastEnd;
       const url =
         `https://api.open-meteo.com/v1/forecast?latitude=${s.lat}&longitude=${s.lng}&timezone=auto&start_date=${from}&end_date=${to}` +
-        `&daily=sunrise,sunset,daylight_duration,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,apparent_temperature_max,precipitation_sum` +
-        `&hourly=temperature_2m,weather_code,precipitation_probability,is_day,uv_index,relative_humidity_2m,visibility` +
+        `&daily=sunrise,sunset,daylight_duration,sunshine_duration,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,apparent_temperature_max,precipitation_sum` +
+        `&hourly=temperature_2m,weather_code,precipitation_probability,is_day,uv_index,relative_humidity_2m,visibility,wind_speed_10m,wind_direction_10m,precipitation` +
         (underway ? `&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m,wind_gusts_10m` : '');
       const res = await fetch(url, { headers: UA });
       if (res.ok) {
@@ -83,6 +175,7 @@ export async function stopDetail(s: WxStopInput): Promise<StopDetail | null> {
           day.windDir = num(d.wind_direction_10m_dominant?.[i]);
           day.feelsMax = num(d.apparent_temperature_max?.[i]);
           day.mm = num(d.precipitation_sum?.[i]);
+          if (typeof d.sunshine_duration?.[i] === 'number') day.sunshine = d.sunshine_duration[i];
         });
         const h = j?.hourly;
         hours = ((h?.time as string[] | undefined) || []).map((time, i) => ({
@@ -94,6 +187,9 @@ export async function stopDetail(s: WxStopInput): Promise<StopDetail | null> {
           uv: num(h.uv_index?.[i]),
           humidity: num(h.relative_humidity_2m?.[i]),
           visibility: num(h.visibility?.[i]),
+          wind: num(h.wind_speed_10m?.[i]),
+          windDir: num(h.wind_direction_10m?.[i]),
+          mm: num(h.precipitation?.[i]),
         }));
         const c = j?.current;
         if (c && typeof c.temperature_2m === 'number') {
@@ -138,7 +234,15 @@ export async function stopDetail(s: WxStopInput): Promise<StopDetail | null> {
   } catch {
     // the averages alone still make a page
   }
-  const v: StopDetail = { input: s, wx, days, hours, now, offsetSec, underway };
+  // the extras, side by side; any that fail just leave their tile out
+  const fcTo = last < forecastEnd ? last : forecastEnd;
+  const [sea, air, soon, normalMax] = await Promise.all([
+    seaFor(s, from, last, today).catch(() => undefined),
+    airFor(s, from, last, today).catch(() => undefined),
+    underway ? soonFor(s).catch(() => undefined) : Promise.resolve(undefined),
+    from <= forecastEnd && !wx.typical ? normalMaxFor(s, from, fcTo, today).catch(() => undefined) : Promise.resolve(undefined),
+  ]);
+  const v: StopDetail = { input: s, wx, days, hours, now, offsetSec, underway, sea, air, soon, normalMax };
   memo.set(key, { at: Date.now(), v });
   return v;
 }
