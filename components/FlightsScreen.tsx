@@ -1405,11 +1405,11 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
   const cardTop = Math.round(winH * 0.5);
   // the panels run nearly to the bottom edge, like the trip planner's card (Oliver 14 Dec: space left below them)
   const panelBottom = Math.max(12, Math.round(insets.bottom * 0.35));
-  const backMap = (box: { x: number; y: number; w: number; h: number }, mapH = winH, north = 0, flyLift = 0, mapW = winW) =>
+  const backMap = (box: { x: number; y: number; w: number; h: number }, mapH = winH, north = 0, flyLift = 0, bleed?: { x: number; y: number }) =>
     tab === 'passport' ? (
       <PassportGlobe flights={yearList} dark={p.dark} edge />
     ) : hero && heroA && heroB && !WEB ? (
-      <FlightCardMap from={heroA} to={heroB} codes={hero ? [hero.leg.fromCode || '', hero.leg.toCode || ''] : undefined} dark={!!p.dark} width={mapW} height={mapH} progress={heroProgress} color={heroColor} box={box} open={wide ? (IOS ? cardOpen : true) : false} fly={fly} north={north} flyLift={wide ? 0 : flyLift} flyZoomMin={wide ? 0 : 3.6} />
+      <FlightCardMap from={heroA} to={heroB} codes={hero ? [hero.leg.fromCode || '', hero.leg.toCode || ''] : undefined} dark={!!p.dark} width={winW} height={mapH} progress={heroProgress} color={heroColor} box={box} open={wide ? (IOS ? cardOpen : true) : false} fly={fly} north={north} flyLift={wide ? 0 : flyLift} flyZoomMin={wide ? 0 : 3.6} bleed={bleed} />
     ) : !hero && !WEB && mine.length ? (
       // no flight to show yet (an empty Family tab): your own globe, never a black screen
       <PassportGlobe flights={mine} dark={p.dark} edge />
@@ -1454,10 +1454,12 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
     // the globe fills the whole screen and the card sits over its lower half, with the route turned up into the part
     // you can see (Oliver 14 Dec, from Flighty's folded screen)
     const mapH = winH;
-    const mapTop = !wide || !IOS || globeOnly || flatRoute ? 0 : slide.interpolate({ inputRange: [0, 1], outputRange: [0, Math.round(openH / 2 - winH / 2)] });
+    // the map no longer slides up when a card opens (Oliver's Duo 14 Dec, 20:15: the globe was cut where the moved map
+    // ended): it stays full height and the camera lifts the route into the space above the card
+    const mapTop = 0;
     // Android, open screens: the route fits the map you can see, right of the list, left of the rail and above the card
     const droidBox = { x: rightX + 24, y: top + 24, w: Math.max(200, winW - rightX - 24 - 96), h: Math.max(160, (cardOpen ? cardTop : winH) - top - 64) };
-    const box = (!IOS && wide) || flatRoute ? droidBox : wide
+    const box = (!IOS && wide) || flatRoute ? droidBox : IOS && wide && !globeOnly ? { x: droidBox.x - mapLeft - 30, y: droidBox.y - 40, w: Math.max(200, droidBox.w - 100), h: Math.max(140, droidBox.h - 40) } : wide
       // the open screen's route fits the map you can see: right of the list, above the card and left of the rail
       // (Oliver 14 Dec: Bangkok's tag was under the rail)
       ? { x: winW / 2 - 60 - 380, y: winH / 2 - Math.round((openH - top - 40) * 0.75), w: 760, h: Math.max(200, Math.round((openH - top - 40) * 1.5)) }
@@ -1524,7 +1526,9 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
             reads as the same space the globe floats in (a wider or taller map would make Apple draw the globe bigger) */}
         {IOS && wide && !flatRoute ? <StarField w={winW} h={winH} /> : null}
         <Animated.View style={{ position: 'absolute', left: globeOnly && mapLeft > 0 ? 0 : mapLeft, top: mapTop as never, width: globeOnly && mapLeft > 0 ? winW + 2 * mapLeft : winW, height: mapH, backgroundColor: IOS && wide && !flatRoute ? 'transparent' : '#000' }}>
-          {backMap(box, mapH, wide ? 0 : 14, Math.round(mapH / 2 - (listTop + peekRef.current) / 2))}
+          {/* Oliver's Duo 14 Dec, 20:15 ("the globe still has a crop on the side"): zoomed in, the globe is bigger than
+              the moved map and was cut where it ends; with a card open the map now runs past every edge of the screen */}
+          {backMap(box, mapH, wide ? 0 : 14, Math.round(mapH / 2 - (listTop + peekRef.current) / 2), IOS && wide && !flatRoute && !globeOnly ? { x: Math.abs(mapLeft), y: 0 } : undefined)}
         </Animated.View>
         {/* the list floats over the map, like the trip planner's card */}
         <Animated.View pointerEvents={cardOpen && !wide ? 'none' : 'auto'} style={[s.panel, sheet, wide ? { position: 'absolute', left: listX, top: listTop, maxHeight: winH - listTop - sheetBottom, width: panelW } : { position: 'absolute', left: listX, top: listTop, bottom: sheetBottom, width: panelW }, wide ? null : { opacity: slide.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0, 0] }), transform: [{ translateY: sheetY }] }]}>
