@@ -8,8 +8,8 @@ type P = { lat: number; lng: number };
 
 /**
  * The flight card's map: the same live satellite globe as the Passport (Oliver 14 Dec: the cream map should look like
- * the actual globe), with the route in thin pale white and the part already flown in the status colour. It doesn't
- * move under your finger: the card opens the trip planner when tapped, so touches go to the card above it.
+ * the actual globe), with the route in thin pale white and the part already flown in the status colour. You can drag,
+ * zoom and spin it (Oliver 14 Dec: keep it interactive); the trip planner opens from its own chip.
  */
 export default function FlightCardMap({ from, to, width, height, progress, color }: { from: P; to: P; width: number; height: number; progress: number | null; color: string }) {
   const { path, cam } = useMemo(() => {
@@ -49,7 +49,7 @@ export default function FlightCardMap({ from, to, width, height, progress, color
   const ends = [from, to];
   const key = `${width}|${height}|${cam.zoom.toFixed(2)}|${cut}`;
   return (
-    <View style={{ width, height, backgroundColor: '#0B0F14' }} pointerEvents="none">
+    <View style={{ width, height, backgroundColor: '#0B0F14' }}>
       {Platform.OS === 'ios' ? (
         <AppleMaps.View
           key={key}
@@ -69,7 +69,7 @@ export default function FlightCardMap({ from, to, width, height, progress, color
           properties={{ mapType: 'HYBRID' } as never}
           polylines={lines.map((l) => ({ ...l, width: l.width * 2, geodesic: true }))}
           markers={ends.map((p, i) => ({ id: `fc:ap:${i}`, coordinates: { latitude: p.lat, longitude: p.lng } })) as never}
-          uiSettings={{ compassEnabled: false, myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false, scrollGesturesEnabled: false, zoomGesturesEnabled: false, rotationGesturesEnabled: false, tiltGesturesEnabled: false } as never}
+          uiSettings={{ compassEnabled: false, myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false } as never}
         />
       )}
     </View>

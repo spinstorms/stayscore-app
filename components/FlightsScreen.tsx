@@ -392,18 +392,34 @@ function RouteMap({ f, width, height, progress, color, duration }: { f: FlightIt
         </View>
       </View>
   );
+  // on the live map only the chips are buttons: the map itself can be dragged and zoomed (Oliver 14 Dec)
+  const liveFoot = (
+      <View style={s.mapFoot} pointerEvents="box-none">
+        {duration ? (
+          <View style={s.mapChip}>
+            <Ionicons name="time-outline" size={13} color={pal.INK} />
+            <Text style={s.mapChipText}>{duration}</Text>
+          </View>
+        ) : <View />}
+        <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`Open ${f.tripName} in the trip planner`} hitSlop={8} style={({ pressed }) => [s.mapChip, pressed && { opacity: 0.7 }]}>
+          <Ionicons name="map-outline" size={13} color={pal.INK} />
+          <Text style={s.mapChipText}>Open in trip planner</Text>
+          <Ionicons name="chevron-forward" size={12} color={pal.INK} />
+        </Pressable>
+      </View>
+  );
   // phones: the live satellite map, like the Passport globe (Oliver 14 Dec); codes sit on the chips in a corner
   if (!WEB && a && b) {
     return (
-      <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`Open ${f.tripName} in the trip planner`} style={{ width, height, overflow: 'hidden', backgroundColor: '#0B0F14' }}>
+      <View style={{ width, height, overflow: 'hidden', backgroundColor: '#0B0F14' }}>
         <FlightCardMap from={a} to={b} width={width} height={height} progress={progress} color={color} />
-        <View style={{ position: 'absolute', top: 14, left: 14 }}>
+        <View style={{ position: 'absolute', top: 14, left: 14 }} pointerEvents="none">
           <View style={s.mapPill}>
             <Text style={s.mapPillText}>{f.leg.fromCode} → {f.leg.toCode}</Text>
           </View>
         </View>
-        {foot}
-      </Pressable>
+        {liveFoot}
+      </View>
     );
   }
   return (
