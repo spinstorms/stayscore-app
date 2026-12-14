@@ -21,6 +21,7 @@ import { buildPointsMapLayout } from '../lib/staticRouteMap';
 import { Text } from '../lib/TText';
 import type { TransportLeg, TripPlanMeta } from '../lib/tripExport';
 import { AirlineBadge } from './AirlineBadge';
+import PassportGlobe from './PassportGlobe';
 
 /**
  * Flights (Oliver 13 Dec: "I want a flights tab ... look as much like Flighty as possible without looking like I'm
@@ -349,7 +350,7 @@ function RouteMap({ f, width, height, progress, color, duration }: { f: FlightIt
   const a = airportByCode(f.leg.fromCode);
   const b = airportByCode(f.leg.toCode);
   const layout = useMemo(
-    () => (a && b ? buildPointsMapLayout([{ id: 'a', lat: a.lat, lng: a.lng }, { id: 'b', lat: b.lat, lng: b.lng }], width, height, pal.dark ? 'dark' : 'voyager', 0.74) : null),
+    () => (a && b ? buildPointsMapLayout([{ id: 'a', lat: a.lat, lng: a.lng }, { id: 'b', lat: b.lat, lng: b.lng }], width, height, pal.dark ? 'dark' : 'voyager', 0.64) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [f.key, width, height, pal.dark]
   );
@@ -883,9 +884,11 @@ export default function FlightsScreen() {
   const live = list.filter((f) => stageOf(f, now, cachedLiveFlight(f.leg.carrier, f.leg.date)) !== 'past');
   const past = list.filter((f) => !live.includes(f)).reverse();
   const hero = list.find((f) => f.key === pick) ?? live[0] ?? past[0] ?? null;
-  const years = [...new Set(list.map((f) => new Date(f.dep).getFullYear()))].sort((a, b) => b - a);
   const thisYear = new Date().getFullYear();
-  const year = yearPick ?? (years.includes(thisYear) ? thisYear : (hero ? new Date(hero.dep).getFullYear() : thisYear));
+  const flownYears = new Set(list.map((f) => new Date(f.dep).getFullYear()));
+  // this year is always there, flights or not (Oliver 13 Dec: someone using the app now expects 2026)
+  const years = [...new Set([...flownYears, thisYear])].sort((a, b) => b - a);
+  const year = yearPick ?? (flownYears.has(thisYear) || !hero ? thisYear : new Date(hero.dep).getFullYear());
 
   const header = (
     <View style={s.header}>
@@ -939,6 +942,8 @@ export default function FlightsScreen() {
     </View>
   ) : null;
 
+  const yearList = year === 'all' ? list : list.filter((f) => new Date(f.dep).getFullYear() === year);
+
   const tabs = (
     <View style={s.seg}>
       {([['flights', 'Flights', 'airplane'], ['passport', 'Passport', 'globe-outline']] as const).map(([k, label, icon]) => (
@@ -954,6 +959,12 @@ export default function FlightsScreen() {
   if (wide) {
     return (
       <View style={{ flex: 1, backgroundColor: p.BG, flexDirection: 'row', paddingLeft: rail.left + pad, gap: pad }}>
+        {tab === 'passport' ? (
+          // the globe fills the whole right half, up to the edge and under the status bar, like Flighty's Passport
+          <View style={{ position: 'absolute', top: 0, bottom: 0, right: 0, left: rail.left + pad + leftW + pad }}>
+            <PassportGlobe flights={yearList} dark={p.dark} edge />
+          </View>
+        ) : null}
         <ScrollView style={{ width: leftW, flexGrow: 0 }} contentContainerStyle={{ paddingTop: top + 8, paddingBottom: insets.bottom + 40 }} showsVerticalScrollIndicator={false}>
           {header}
           {tabs}
@@ -967,9 +978,12 @@ export default function FlightsScreen() {
             log
           )}
         </ScrollView>
+        {/* not drawn on Passport: an empty column here sat over the globe and took every touch (Oliver 14 Dec) */}
+        {tab === 'passport' ? null : (
         <ScrollView style={{ width: rightW, flexGrow: 0 }} contentContainerStyle={{ paddingTop: sideBar ? 150 : top + 12, paddingBottom: insets.bottom + 24 }} showsVerticalScrollIndicator={false}>
           {hero ? <HeroCard key={hero.key} f={hero} width={rightW} mapH={Math.max(260, Math.round(winH * 0.46))} now={now} /> : null}
         </ScrollView>
+        )}
       </View>
     );
   }
@@ -991,7 +1005,12 @@ export default function FlightsScreen() {
             {lists}
           </>
         ) : (
-          log
+          <>
+            <View style={{ marginTop: 4 }}>
+              <PassportGlobe flights={yearList} dark={p.dark} height={Math.round(Math.min(420, rightW * 0.9))} />
+            </View>
+            {log}
+          </>
         )}
       </ScrollView>
     </View>
