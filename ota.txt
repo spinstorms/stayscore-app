@@ -653,3 +653,4 @@ Tent mode asks every 45 min whether to keep the screen on (battery), with a scre
 2026-12-14T19:48:45Z Updates arrive faster: checks every time the app comes back, and opens straight into a downloaded update after 30 s away
 2026-12-14T20:11:19Z iPad/Duo Flights: stars behind a moved globe map, so long routes never show a black strip
 2026-12-14T20:30:35Z iPad/Duo Flights: map stays full screen, globe never cut off when a card is open
+2026-12-14T20:33:53Z Weather: stay at a glance first, a photo of the place for every stop, tides for stays further off

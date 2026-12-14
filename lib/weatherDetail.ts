@@ -37,6 +37,8 @@ export type SeaWx = {
   usual: boolean;
   /** the tide through the first day shown (today during the stay), metres against mean sea level: forecast only */
   tide?: { time: string; h: number }[];
+  /** the tide shown is today's, as a guide to the pattern there: the stay is too far off for its own tides */
+  tideGuide?: boolean;
 };
 /** air quality over the next days: the European index in Europe, the US one elsewhere */
 export type AirWx = { aqi: number; scale: 'eu' | 'us'; /** the worst pollen, when there's enough to notice */ pollen?: { kind: string; level: 'Low' | 'Moderate' | 'High' | 'Very high' } };
@@ -94,7 +96,20 @@ async function seaFor(s: WxStopInput, from: string, last: string, today: string)
     const pts = times.map((time, i) => ({ time, h: lv[i] })).filter((p): p is { time: string; h: number } => p.time.startsWith(day) && typeof p.h === 'number');
     if (pts.length >= 20 && Math.max(...pts.map((p) => p.h)) - Math.min(...pts.map((p) => p.h)) >= 0.05) tide = pts;
   }
-  return { temp: temps.reduce((x, y) => x + y, 0) / temps.length, waves: waves.length ? Math.max(...waves) : undefined, usual: !soon, tide };
+  // a stay further off still shows the tides there (Oliver 14 Dec: "where is the tide information when you're by the
+  // beach in Koh Samui?"): today's, as a guide to how high the water goes and how often, until its own week comes
+  let tideGuide = false;
+  if (!tide) {
+    const g = await getJson(`https://marine-api.open-meteo.com/v1/marine?latitude=${s.lat}&longitude=${s.lng}&timezone=auto&start_date=${today}&end_date=${today}&hourly=sea_level_height_msl`).catch(() => null);
+    const times = (g?.hourly?.time as string[] | undefined) || [];
+    const lv = (g?.hourly?.sea_level_height_msl as (number | null)[] | undefined) || [];
+    const pts = times.map((time, i) => ({ time, h: lv[i] })).filter((p): p is { time: string; h: number } => typeof p.h === 'number');
+    if (pts.length >= 20 && Math.max(...pts.map((p) => p.h)) - Math.min(...pts.map((p) => p.h)) >= 0.05) {
+      tide = pts;
+      tideGuide = true;
+    }
+  }
+  return { temp: temps.reduce((x, y) => x + y, 0) / temps.length, waves: waves.length ? Math.max(...waves) : undefined, usual: !soon, tide, tideGuide };
 }
 
 /** air quality and pollen for a stay within the next five days (the air-quality forecast goes no further) */

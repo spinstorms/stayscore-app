@@ -400,7 +400,9 @@ function stayPhoto(stop: WxStopInput) {
     if (sharp) return { uri: sharp };
     const own = resolveHotelPhotoSource(stop.hotelId, null);
     // the country's stock photo is not this hotel: then the sky alone is better than someone else's boats
-    return own != null && own !== regionalPhotoForHotel(stop.hotelId) ? own : undefined;
+    // no photo of the hotel itself: a real photo of the place (Oliver 14 Dec, Duo: "no updated weather design with the
+    // image of the hotel, just the old plain design" for stays without one)
+    return own ?? regionalPhotoForHotel(stop.hotelId) ?? undefined;
   } catch {
     return undefined;
   }
@@ -559,9 +561,9 @@ function StopPage({ stop, detail, width, wideLayout, title }: { stop: WxStopInpu
                 <HotelSky stop={stop} sky={sky} height={620} pageH={pageH} />
                 {heroBits}
               </View>
+              {detail ? <StayChart detail={detail} /> : null}
               {detail ? <SummaryCard detail={detail} /> : null}
               {detail ? <HighlightsCard detail={detail} /> : null}
-              {detail ? <StayChart detail={detail} /> : null}
               {detail ? <DaysCard detail={detail} /> : null}
             </View>
             {detail ? (
@@ -579,9 +581,10 @@ function StopPage({ stop, detail, width, wideLayout, title }: { stop: WxStopInpu
         </Animated.View>
         {detail ? (
           <View style={{ width: contentW, gap: 14 }}>
+            {/* your stay at a glance first (Oliver 14 Dec) */}
+            <StayChart detail={detail} />
             <SummaryCard detail={detail} />
             <HighlightsCard detail={detail} />
-            <StayChart detail={detail} />
             <HourlyCard detail={detail} />
             <DaysCard detail={detail} />
             <Tiles detail={detail} width={contentW} />
@@ -1033,13 +1036,14 @@ function Tiles({ detail, width }: { detail: StopDetail; width: number }) {
       const hi = turns.filter((x) => x.high).map((x) => clock(x.time));
       const lo = turns.filter((x) => !x.high).map((x) => clock(x.time));
       tideFoot = [hi.length ? t('High tide {t}', { t: hi.join(', ') }) : '', lo.length ? t('low {t}', { t: lo.join(', ') }) : ''].filter(Boolean).join(', ');
+      if (sea.tideGuide && tideFoot) tideFoot = t("Today's tides here, as a guide: {t}. Your own days' tides show a week before you arrive", { t: tideFoot.charAt(0).toLowerCase() + tideFoot.slice(1) });
     }
     const waveLine = wv != null ? (wv >= 2 ? t('Waves up to {h}: rough for swimming.', { h: wvStr }) : wv < 0.8 ? t('Waves under {h}: calm water.', { h: wvStr }) : t('Waves up to {h}.', { h: wvStr })) : '';
     tiles.push(
       <Tile key="sea" big={!!tide} w={w} title={t('Sea')} sf="water.waves" ion="boat-outline" foot={[tideFoot ? `${tideFoot}.` : '', waveLine].filter(Boolean).join('\n') || undefined}>
         <Big>{showTemp(sea.temp, false)}</Big>
         <Text style={{ color: SOFT, fontSize: 13.5, fontWeight: '700' }}>{sea.usual ? t('usual sea temperature then') : t('sea temperature')}</Text>
-        {tide ? <TideCurve w={w - 30} pts={tide} now={detail.underway ? localNow(detail.offsetSec) : null} /> : null}
+        {tide ? <TideCurve w={w - 30} pts={tide} now={detail.underway && !sea.tideGuide ? localNow(detail.offsetSec) : null} /> : null}
       </Tile>
     );
   }
