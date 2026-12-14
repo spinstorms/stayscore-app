@@ -62,8 +62,7 @@ import { bookingComSearchUrl, datedBookingUrl, exactDatesKey, isOwnSiteUrl } fro
 import { LivePriceBreakdown } from './LivePriceBreakdown';
 import { type Airport, airportByCode, airportsInText, homeAirportGuess, nearestAirport } from '../lib/airports';
 import { PaidVsLive } from './PaidVsLive';
-import { FlightWalletButton, WalletPassButton } from './WalletPassButton';
-import { flightCanBePass } from '../lib/walletPass';
+import { WalletPassButton } from './WalletPassButton';
 import FlightTimesStrip from './FlightTimesStrip';
 import LegEditorSheet, { type LegEditorSeed } from './LegEditorSheet';
 import SwipeToDelete from './SwipeToDelete';
@@ -2038,7 +2037,24 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 fromHotel={fromHotel}
                 onPress={onPress}
               />
-              {Platform.OS === 'ios' && flightCanBePass(leg) ? <FlightWalletButton leg={leg} style={{ marginTop: 8 }} /> : null}
+              {/* live status, gate, the board, Lock Screen and Wallet live on the flight's card in Flights; the planner
+                  keeps the planning details above (Oliver 14 Dec: one place for each job) */}
+              {leg.carrier ? (
+                <Pressable
+                  onPress={() => {
+                    lightImpact();
+                    router.push({ pathname: '/flights', params: { carrier: leg.carrier || '', date: leg.date || '' } } as never);
+                  }}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: cc.rowBg, borderWidth: 1, borderColor: cc.line }, pressed && { opacity: 0.7 }]}
+                >
+                  <Ionicons name="airplane" size={15} color="#E8501A" />
+                  <Text style={{ flex: 1, color: cc.ink, fontSize: 13.5, fontWeight: '800' }} numberOfLines={1}>
+                    {t('Live status, gate and Wallet in Flights')}
+                  </Text>
+                  <Ionicons name="chevron-forward" size={15} color={cc.sub} />
+                </Pressable>
+              ) : null}
             </>
           ) : null}
         </LegRow>

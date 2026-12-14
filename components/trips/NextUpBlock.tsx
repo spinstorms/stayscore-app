@@ -1,23 +1,20 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Text } from '../../lib/TText';
 import { resolveHotelPhotoSource } from '../../lib/bundledMedia';
 import { calendarDaysUntil, flightCountdown, flightInHours, tripCountdown } from '../../lib/countdown';
 import { sortPlans, useDayPlans } from '../../lib/dayPlans';
 import { flightStatusColor } from '../../lib/flightColors';
-import { setFlightBoardOpen } from '../../lib/flightBoard';
 import { applyLiveTimes, useLiveFlight } from '../../lib/flightStatus';
 import { lightImpact } from '../../lib/haptics';
 import { legTimes, useHomeTimeZone, type LegTimes } from '../../lib/homeTime';
 import { t } from '../../lib/i18n';
 import { baseHotelId, type ScheduledStop, type TransportLeg } from '../../lib/tripExport';
 import type { Hotel } from '../../lib/types';
-import { flightCanBePass } from '../../lib/walletPass';
-import FlightPassCard from '../FlightPassCard';
 import { Tiles } from '../FlipClock';
 import { Image } from '../SafeImage';
-import { FlightWalletButton } from '../WalletPassButton';
 import type { TripCardColors } from './tripCardColors';
 import { nightsLabel, stayRange } from './tripFormat';
 
@@ -112,8 +109,6 @@ export function NextUpBlock({
   const planned = useMemo(() => (f ? legTimes(f.leg, homeZone) : null), [f, homeZone]);
   const live = useLiveFlight(f?.leg.carrier, f?.leg.date, planned?.depart);
   const { plans } = useDayPlans(tripId);
-  const [open, setOpen] = useState(false);
-  useEffect(() => setOpen(false), [f?.id]);
 
   if (!pick) return null;
   if (pick.kind === 'after') return <>{recap}</>;
@@ -183,9 +178,12 @@ export function NextUpBlock({
         <Pressable
           onPress={() => {
             lightImpact();
-            setOpen((o) => !o);
+            // the planner plans, Flights follows the flight: this opens the flight's card there, with live status,
+            // gate, the board, Lock Screen and Wallet (Oliver 14 Dec: no button doing the same job in two places)
+            router.push({ pathname: '/flights', params: { carrier: f.leg.carrier || '', date: f.leg.date || '' } } as never);
           }}
           accessibilityRole="button"
+          accessibilityHint={t('Opens this flight in Flights')}
           accessibilityLabel={`${inAir ? t('In the air') : t('Next up')}: ${f.leg.carrier || ''} ${route}. ${inAir ? '' : `${depTime}, ${countdown}`}`}
           style={box}
         >
@@ -194,37 +192,11 @@ export function NextUpBlock({
             {lead}
             {tileBlock}
           </View>
-          {/* the full-screen flight board (the tent-mode view), as the map's flip clock had it */}
-          <Pressable
-            onPress={() => {
-              lightImpact();
-              setFlightBoardOpen(true);
-            }}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel={t('Open the full-screen flight board')}
-            style={{ position: 'absolute', top: 10, right: 12 }}
-          >
-            <Ionicons name="expand" size={14} color="rgba(255,255,255,0.7)" />
-          </Pressable>
-        </Pressable>
-        {open ? (
-          <View style={{ marginTop: 8, gap: 6 }}>
-            <FlightPassCard
-              compact
-              isDark={c.dark}
-              lt={planned}
-              carrier={f.leg.carrier}
-              date={f.leg.date}
-              fromCode={f.fromCode || f.leg.fromCode}
-              toCode={f.toCode || f.leg.toCode}
-              progress={f.progress}
-              stayHotel={f.stayHotel ?? null}
-              fromHotel={f.fromHotel ?? null}
-            />
-            {Platform.OS === 'ios' && flightCanBePass(f.leg) ? <FlightWalletButton leg={f.leg} /> : null}
+          {/* goes to the flight's card in Flights */}
+          <View style={{ position: 'absolute', top: 10, right: 12 }} pointerEvents="none">
+            <Ionicons name="chevron-forward" size={15} color="rgba(255,255,255,0.75)" />
           </View>
-        ) : null}
+        </Pressable>
       </View>
     );
   }

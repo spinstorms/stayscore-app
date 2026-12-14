@@ -24,6 +24,7 @@ import { AirlineBadge } from './AirlineBadge';
 import PassportGlobe from './PassportGlobe';
 import FlightCardMap from './FlightCardMap';
 import { useStayWeather, weatherLine } from './StayWeather';
+import { FlightWalletButton } from './WalletPassButton';
 
 /**
  * Flights (Oliver 13 Dec: "I want a flights tab ... look as much like Flighty as possible without looking like I'm
@@ -489,7 +490,7 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat }: { f: FlightIt
   const goal = stage === 'air' ? arr : dep;
   const flightNo = (f.leg.carrier || '').toUpperCase();
 
-  const { openBoard, lockScreen, wallet, canWallet } = useFlightActions(f, now);
+  const { openBoard, lockScreen, canWallet } = useFlightActions(f, now);
   // the weather where you land, that day: forecast when it's close, else what that date is usually like (Oliver 14 Dec)
   const arrDay = new Date(arr);
   const arrIso = `${arrDay.getFullYear()}-${String(arrDay.getMonth() + 1).padStart(2, '0')}-${String(arrDay.getDate()).padStart(2, '0')}`;
@@ -588,8 +589,10 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat }: { f: FlightIt
         {noActions ? null : <View style={s.actions}>
           <Action icon="tv-outline" label="Flight board" sub="Full screen" onPress={openBoard} />
           <Action icon={Platform.OS === 'ios' ? 'phone-portrait-outline' : 'notifications-outline'} label={Platform.OS === 'ios' ? 'Lock Screen' : 'Live alert'} sub="Live countdown" onPress={() => void lockScreen()} />
-          {canWallet ? <Action icon="wallet-outline" label="Wallet" sub="Boarding pass" onPress={() => void wallet()} /> : null}
         </View>}
+        {/* Apple's own Add to Apple Wallet button, as in the trip planner, with the same note: flight details for the
+            Lock Screen, never a boarding pass (the old tile said "Boarding pass") (Oliver 14 Dec) */}
+        {noActions || !canWallet ? null : <FlightWalletButton leg={f.leg} style={{ marginTop: 12 }} />}
         {f.demo ? <Text style={[s.small, { marginTop: 10 }]}>Example flight from the example trip. Add your own flights in Trips.</Text> : null}
       </View>
     </View>
@@ -935,7 +938,7 @@ function YearChips({ years, year, onPick }: { years: number[]; year: number | 'a
   );
 }
 
-export default function FlightsScreen() {
+export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?: string; openDate?: string } = {}) {
   const { s, p } = useFS();
   const insets = useSafeAreaInsets();
   const rail = useRailInsets({ rail: false });
@@ -999,6 +1002,20 @@ export default function FlightsScreen() {
     const id = setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(id);
   }, [load]);
+
+  // opened from the trip planner for one flight: show that flight's card (Oliver 14 Dec: the planner plans, Flights
+  // follows the flight, so the planner's flight buttons lead here)
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || !openCarrier || !flights?.length) return;
+    const norm = (v?: string) => (v || '').replace(/\s+/g, '').toUpperCase();
+    const hit = flights.find((f) => norm(f.leg.carrier) === norm(openCarrier) && (!openDate || f.leg.date === openDate));
+    if (!hit) return;
+    opened.current = true;
+    setPick(hit.key);
+    showCard(true);
+    setFly((n) => n + 1);
+  }, [flights, openCarrier, openDate, showCard]);
 
   const avail = winW - rail.left - rail.right;
   // wide screens (the open Duo, iPad, Fold, landscape): two columns that use the whole width (Oliver 13 Dec: "a huge
