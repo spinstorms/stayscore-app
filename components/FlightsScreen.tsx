@@ -433,7 +433,7 @@ function RouteMap({ f, width, height, progress, color, duration }: { f: FlightIt
   if (!WEB && a && b) {
     return (
       <View style={{ width, height, overflow: 'hidden', backgroundColor: '#0B0F14' }}>
-        <FlightCardMap from={a} to={b} width={width} height={height} progress={progress} color={color} />
+        <FlightCardMap from={a} to={b} width={width} height={height} progress={progress} color={color} codes={[f.leg.fromCode || '', f.leg.toCode || '']} />
         <View style={{ position: 'absolute', top: 14, left: 14 }} pointerEvents="none">
           <View style={s.mapPill}>
             <Text style={s.mapPillText}>{f.leg.fromCode} → {f.leg.toCode}</Text>
@@ -1172,7 +1172,7 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
     tab === 'passport' ? (
       <PassportGlobe flights={yearList} dark={p.dark} edge />
     ) : hero && heroA && heroB && !WEB ? (
-      <FlightCardMap from={heroA} to={heroB} width={winW} height={mapH} progress={heroProgress} color={heroColor} box={box} open={wide ? cardOpen : false} fly={fly} north={north} flyLift={wide ? 0 : flyLift} flyZoomMin={wide ? 0 : 3.6} />
+      <FlightCardMap from={heroA} to={heroB} codes={hero ? [hero.leg.fromCode || '', hero.leg.toCode || ''] : undefined} width={winW} height={mapH} progress={heroProgress} color={heroColor} box={box} open={wide ? cardOpen : false} fly={fly} north={north} flyLift={wide ? 0 : flyLift} flyZoomMin={wide ? 0 : 3.6} />
     ) : null;
 
   if (!WEB) {
@@ -1371,7 +1371,7 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
                 // phones: the map runs edge to edge across the screen and the card is drawn over its lower edge
                 <View style={{ marginTop: 16, marginHorizontal: -(rail.left + pad) }}>
                   <View style={{ height: Math.round(winW * 0.78), overflow: 'hidden' }}>
-                    <FlightCardMap from={heroA} to={heroB} width={winW} height={Math.round(winW * 0.78)} progress={heroProgress} color={heroColor} box={{ x: 20, y: 16, w: winW - 40, h: Math.round(winW * 0.78) - 70 }} />
+                    <FlightCardMap from={heroA} to={heroB} codes={hero ? [hero.leg.fromCode || '', hero.leg.toCode || ''] : undefined} width={winW} height={Math.round(winW * 0.78)} progress={heroProgress} color={heroColor} box={{ x: 20, y: 16, w: winW - 40, h: Math.round(winW * 0.78) - 70 }} />
                   </View>
                   <View style={{ marginTop: -44, paddingHorizontal: rail.left + pad }}>
                     <HeroCard key={hero.key} f={hero} width={rightW} now={now} noMap />

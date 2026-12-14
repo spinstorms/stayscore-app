@@ -625,3 +625,4 @@ Tent mode asks every 45 min whether to keep the screen on (battery), with a scre
 2026-12-14: Weather rail button (iPhone rail, Android bar) opens the trip's weather; tap a stop for each day (sky, rain chance, UV, high and low) and a link to the weather app; Next up arrow clear of the clock; Trat and other Thai airports; saved landing times kept for unknown airports
 2026-12-14T01:52Z Flights: full-screen globe, planner-style rail (planner, weather, Wallet), one card at a time, Flighty-style card layout; Google Wallet on Android; planner weather link fix
 2026-12-14T01:54Z Planner: map no longer zooms in and out as the card moves (waits for it to settle, skips tiny refits); weather panel pinned to the top
+2026-12-14T02:00Z Flights map: airports as the planner's navy plane tags instead of white circles

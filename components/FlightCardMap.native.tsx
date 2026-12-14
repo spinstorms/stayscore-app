@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { smoothFlightPath } from '../lib/flightPath';
 import { appleZoomFor } from './map/types';
+import { useLogoPinIcons } from './LogoPinIcons';
 
 type P = { lat: number; lng: number };
 
@@ -11,7 +12,7 @@ type P = { lat: number; lng: number };
  * the actual globe), with the route in thin pale white and the part already flown in the status colour. You can drag,
  * zoom and spin it (Oliver 14 Dec: keep it interactive); the trip planner opens from its own chip.
  */
-export default function FlightCardMap({ from, to, width, height, progress, color, box, open, fly, north = 0, flyLift = 0, flyZoomMin = 0 }: { from: P; to: P; width: number; height: number; progress: number | null; color: string; /** where on the map the route should sit (the full-screen map behind the Flights screen): x, y, w, h in points */ box?: { x: number; y: number; w: number; h: number }; /** false: the whole globe with the route on it (no card open) */ open?: boolean; /** bump to fly the camera along the route */ fly?: number; /** degrees to look further north when the whole globe shows (Apple tilts a short, wide map's globe south) */ north?: number; /** while flying, show each point this many points above the map's middle (the card covers the lower part) */ flyLift?: number; /** zoom in at least this far while flying */ flyZoomMin?: number }) {
+export default function FlightCardMap({ from, to, width, height, progress, color, box, open, fly, north = 0, flyLift = 0, flyZoomMin = 0, codes }: { from: P; to: P; width: number; height: number; progress: number | null; color: string; /** where on the map the route should sit (the full-screen map behind the Flights screen): x, y, w, h in points */ box?: { x: number; y: number; w: number; h: number }; /** false: the whole globe with the route on it (no card open) */ open?: boolean; /** bump to fly the camera along the route */ fly?: number; /** degrees to look further north when the whole globe shows (Apple tilts a short, wide map's globe south) */ north?: number; /** while flying, show each point this many points above the map's middle (the card covers the lower part) */ flyLift?: number; /** zoom in at least this far while flying */ flyZoomMin?: number; /** the two airports' codes, shown on the trip planner's navy tags */ codes?: [string, string] }) {
   const isOpen = open !== false;
   const appleRef = useRef<any>(null);
   const googleRef = useRef<any>(null);
@@ -118,8 +119,16 @@ export default function FlightCardMap({ from, to, width, height, progress, color
     return () => flying.current.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fly]);
+  // the airports as the trip planner draws them: a navy tag with a plane and the code (Oliver 14 Dec: the white circles
+  // looked odd, make it consistent with the planner)
+  const tags = ends.map((p, i) => ({ id: `fc:ap:${i}`, p, text: codes?.[i] ? `✈ ${codes[i]}` : '✈' }));
+  const tagItems = useMemo(() => tags.map((t) => ({ id: t.id, name: '', pill: { text: t.text, bg: '#0B3B5C' } })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [tags.map((t) => t.text).join('|')]);
+  const { icons: tagIcons, factory: tagFactory } = useLogoPinIcons(tagItems, Platform.OS !== 'ios');
   return (
     <View style={{ width, height, backgroundColor: '#0B0F14' }}>
+      {tagFactory}
       {Platform.OS === 'ios' ? (
         <AppleMaps.View
           key={key}
@@ -127,7 +136,7 @@ export default function FlightCardMap({ from, to, width, height, progress, color
           style={StyleSheet.absoluteFill}
           cameraPosition={firstCam.current}
           colorScheme={'DARK' as never}
-          circles={ends.map((p, i) => ({ id: `fc:ap:${i}`, center: { latitude: p.lat, longitude: p.lng }, radius: 22000 * Math.max(1, 2 ** (4 - cam.zoom)), color: '#FFFFFF', lineColor: color, lineWidth: 2 }))}
+          annotations={tags.map((t) => ({ id: t.id, coordinates: { latitude: t.p.lat, longitude: t.p.lng }, text: t.text, backgroundColor: '#0B3B5C', textColor: '#FFFFFF', anchor: { x: 0.5, y: 0.5 } })) as never}
           polylines={lines.map((l) => ({ ...l, contourStyle: 'GEODESIC' as never }))}
           properties={{ mapType: 'HYBRID', elevation: 'REALISTIC', pointsOfInterest: { including: [] } } as never}
           uiSettings={{ compassEnabled: false, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false } as never}
@@ -140,7 +149,7 @@ export default function FlightCardMap({ from, to, width, height, progress, color
           cameraPosition={firstCam.current}
           properties={{ mapType: 'HYBRID' } as never}
           polylines={lines.map((l) => ({ ...l, width: l.width * 2, geodesic: true }))}
-          markers={ends.map((p, i) => ({ id: `fc:ap:${i}`, coordinates: { latitude: p.lat, longitude: p.lng } })) as never}
+          markers={tags.filter((t) => tagIcons[t.id]).map((t) => ({ id: t.id, coordinates: { latitude: t.p.lat, longitude: t.p.lng }, title: t.text, icon: tagIcons[t.id].ref, anchor: { x: 0.5, y: 0.5 }, zIndex: 5 })) as never}
           uiSettings={{ compassEnabled: false, myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false } as never}
         />
       )}
