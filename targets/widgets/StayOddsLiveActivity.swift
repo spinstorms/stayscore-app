@@ -533,6 +533,19 @@ private struct DuoShortTrailing: View {
         // Oliver 4 Dec: the clock time now sits in the top slot (DuoShortClock, where the ring was) and this
         // slot carries the countdown alone. Without fresh pushes (offline in the air, the demo) it's the live
         // timer, as big as it fits: a live timer reserves room for its widest value, so it can't be bigger here
+        let left = goal.timeIntervalSinceNow
+        if left >= 24 * 3600 {
+          // days away (Oliver 14 Dec: "2 days" came out as "2…d" in the 30 pt slot): the number big over "DAYS",
+          // like "1h" over "29m". Whole days, rounded down; the app refreshes the island whenever it's opened
+          let days = Int(left / 86400)
+          VStack(spacing: -2) {
+            if let flag = m.a.destFlag, !flag.isEmpty { Text(flag).font(.system(size: 13)).lineLimit(1).fixedSize().padding(.bottom, 2) }
+            Text("\(days)").font(.system(size: days >= 100 ? 14 : 19, weight: .black, design: .rounded)).foregroundStyle(.white)
+              .lineLimit(1).minimumScaleFactor(0.6)
+            Text(days == 1 ? "DAY" : "DAYS").font(.system(size: 9, weight: .heavy, design: .rounded)).foregroundStyle(LiveBrand.sand)
+              .lineLimit(1).minimumScaleFactor(0.8).fixedSize()
+          }
+        } else {
         VStack(spacing: 2) {
           // the destination flag (Oliver 4 Dec: instead of the photo, which doesn't fit the Duo with the time)
           if let flag = m.a.destFlag, !flag.isEmpty { Text(flag).font(.system(size: 14)).lineLimit(1) }
@@ -543,6 +556,7 @@ private struct DuoShortTrailing: View {
           .font(.system(size: 17, weight: .black, design: .rounded)).foregroundStyle(.white)
           .multilineTextAlignment(.center)
           .lineLimit(1).minimumScaleFactor(0.3)
+        }
         }
       }
     }

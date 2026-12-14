@@ -1,19 +1,20 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 13 Dec 2026, 23:10 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 14 Dec 2026, 00:32 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**138 of 138 ready**
+**139 of 139 ready**
 
-## For the next build (5)
+## For the next build (6)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
 - **N138** ✓ code written · iPhone: In-air Live Activity: no stranded plane on the moving bar (a Live Activity can't move a picture between pushes, so with no Wi-Fi the plane sat near the start while the bar filled, Oliver 13 Dec); landed widget row shows TERMINAL 5 when the app sends T5
 - **N139** ✓ code written · Android: Pixel Fold tent mode: the flight board moves to the outer screen when the phone is half open on its inside screen (Android rear display mode, WindowAreaController), plus a rail button (Oliver 13 Dec)
 - **N140** ✓ code written · iPhone: iPhone: the plane on the Lock Screen flight card moves with each 5-minute update while the phone has signal; when updates stop (no Wi-Fi) the card hands over to Apple's own moving bar with no plane left behind (Oliver 13 Dec: "why can't we put a plane which moves?")
+- **N141** ✓ code written · iPhone: Duo narrow Dynamic Island: a countdown of a day or more shows the days big over DAYS (it read "2…d", Oliver 14 Dec)
 
 ## Every item, with what is already built
 
@@ -157,6 +158,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N138 | In-air Live Activity: no stranded plane on the moving bar (a Live Activity can't move a picture between pushes, so with no Wi-Fi the plane sat near the start while the bar filled, Oliver 13 Dec); landed widget row shows TERMINAL 5 when the app sends T5 | iPhone | ✓ | **new** |
 | N139 | Pixel Fold tent mode: the flight board moves to the outer screen when the phone is half open on its inside screen (Android rear display mode, WindowAreaController), plus a rail button (Oliver 13 Dec) | Android | ✓ | **new for Android** |
 | N140 | iPhone: the plane on the Lock Screen flight card moves with each 5-minute update while the phone has signal; when updates stop (no Wi-Fi) the card hands over to Apple's own moving bar with no plane left behind (Oliver 13 Dec: "why can't we put a plane which moves?") | iPhone | ✓ | **new** |
+| N141 | Duo narrow Dynamic Island: a countdown of a day or more shows the days big over DAYS (it read "2…d", Oliver 14 Dec) | iPhone | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 
