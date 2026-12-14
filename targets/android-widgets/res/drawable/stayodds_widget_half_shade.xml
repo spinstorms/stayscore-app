@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Head-to-head widget: each hotel's half of the photo darkened towards the bottom (no corners: the widget clips) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+  <gradient
+    android:angle="270"
+    android:startColor="#40050506"
+    android:centerColor="#66050506"
+    android:endColor="#E6050506" />
+</shape>

@@ -9,4 +9,10 @@
   <string name="widget_desc_drive">See your trip\'s hotel and its StayOdds score, with directions.</string>
   <string name="widget_desc_flight">Follow your flight like a departures board: times, gate, delays, the plane on its way, your bags and your hotel\'s score.</string>
   <string name="widget_desc_weather">See the weather at each hotel on your next trip, day by day, on the hotel\'s own photo.</string>
+  <string name="widget_desc_top_pick">See your highest-scoring saved hotel on its own photo, with its StayOdds score.</string>
+  <string name="widget_desc_next_leg">Count down to your next flight, seaplane, boat, train or transfer, with its times and route.</string>
+  <string name="widget_desc_head_to_head">See the two hotels you last compared and which one scores higher.</string>
+  <string name="widget_desc_passport">See your year in the air: flights, miles, hours, airports and times round the world.</string>
+  <string name="widget_desc_price_watch">Track the price of a hotel you\'re watching or have booked, and how much less it costs now.</string>
+  <string name="widget_desc_packing">Track your packing for the next trip: how much is packed and how many days are left.</string>
 </resources>

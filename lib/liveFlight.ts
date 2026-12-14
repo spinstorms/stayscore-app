@@ -212,7 +212,9 @@ export async function registerFlightPushToStart(): Promise<void> {
         const arr = arrRaw != null && arrRaw > dep ? arrRaw : undefined;
         const payload = await flightLivePayload(leg, names[tripId] || 'Your trip', hotelId, dep, arr, home);
         const { flagForCountry, flagForRegion } = require('./regionFlags') as typeof import('./regionFlags');
-        flights.push({ payload: { ...payload, destFlag: flagForCountry(payload.destCountry) ?? flagForRegion(payload.regionKey) } as LiveActivityPayload, departAt: dep, arriveAt: arr ?? null });
+        const { liveWeatherFor } = require('./widgetSync') as typeof import('./widgetSync');
+        // 1.4.2: the weather where it lands, so a card Apple starts by itself has it too
+        flights.push({ payload: { ...payload, ...(liveWeatherFor(payload) ?? {}), destFlag: flagForCountry(payload.destCountry) ?? flagForRegion(payload.regionKey) } as LiveActivityPayload, departAt: dep, arriveAt: arr ?? null });
       }
     }
     flights.sort((a, b) => a.departAt - b.departAt);

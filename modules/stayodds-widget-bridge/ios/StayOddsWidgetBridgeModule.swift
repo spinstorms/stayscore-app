@@ -452,7 +452,10 @@ public class StayOddsWidgetBridgeModule: Module {
           arriveNew: str("arriveNew"),
           baggage: str("baggage"),
           arriveTerminal: str("arriveTerminal"),
-          cancelled: payload["cancelled"] as? Bool
+          cancelled: payload["cancelled"] as? Bool,
+          wxTemp: str("wxTemp"),
+          wxSymbol: str("wxSymbol"),
+          wxWords: str("wxWords")
         )
         // a flight goes stale when it lands, which flips the card to "Welcome to …" even if the app isn't opened
         let stale = liveStaleDate(depart: date("departAtMs"), arrive: date("arriveAtMs"), target: targetDate)
@@ -502,6 +505,9 @@ public class StayOddsWidgetBridgeModule: Module {
         if let v = str("baggage") { st.baggage = v }
         if let v = str("arriveTerminal") { st.arriveTerminal = v }
         if let v = payload["cancelled"] as? Bool { st.cancelled = v }
+        if let v = str("wxTemp") { st.wxTemp = v }
+        if let v = str("wxSymbol") { st.wxSymbol = v }
+        if let v = str("wxWords") { st.wxWords = v }
         let alert: AlertConfiguration? = (payload["alertTitle"] as? String).map {
           AlertConfiguration(title: LocalizedStringResource(stringLiteral: $0), body: LocalizedStringResource(stringLiteral: (payload["alertBody"] as? String) ?? ""), sound: .default)
         }

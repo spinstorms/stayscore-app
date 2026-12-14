@@ -34,6 +34,13 @@ public struct StayOddsTripAttributes: ActivityAttributes {
     public var baggage: String?
     public var arriveTerminal: String?
     public var cancelled: Bool?
+    // 1.4.2 (Oliver 14 Dec: weather on the Live Activity): the weather where you land, or today's at the hotel
+    /** "31°" */
+    public var wxTemp: String?
+    /** an SF Symbol name, e.g. "cloud.sun.rain.fill" */
+    public var wxSymbol: String?
+    /** "Showers", "Sunny" */
+    public var wxWords: String?
 
     public init(
       subtitle: String,
@@ -55,7 +62,10 @@ public struct StayOddsTripAttributes: ActivityAttributes {
       arriveNew: String? = nil,
       baggage: String? = nil,
       arriveTerminal: String? = nil,
-      cancelled: Bool? = nil
+      cancelled: Bool? = nil,
+      wxTemp: String? = nil,
+      wxSymbol: String? = nil,
+      wxWords: String? = nil
     ) {
       self.subtitle = subtitle
       self.targetDate = targetDate
@@ -77,6 +87,9 @@ public struct StayOddsTripAttributes: ActivityAttributes {
       self.baggage = baggage
       self.arriveTerminal = arriveTerminal
       self.cancelled = cancelled
+      self.wxTemp = wxTemp
+      self.wxSymbol = wxSymbol
+      self.wxWords = wxWords
     }
   }
 

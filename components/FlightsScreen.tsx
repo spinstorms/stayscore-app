@@ -1158,7 +1158,7 @@ function YearChips({ years, year, onPick }: { years: number[]; year: number | 'a
   );
 }
 
-export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?: string; openDate?: string } = {}) {
+export default function FlightsScreen({ openCarrier, openDate, openTab }: { openCarrier?: string; openDate?: string; /** from the Passport widget / complication: stayodds://flights?tab=passport */ openTab?: 'family' | 'passport' } = {}) {
   const { hotels: allHotels, tripCollections } = useStayOdds();
   // the globe and space behind the status bar are always dark: white clock, signal and Wi-Fi, in light mode too
   // (Oliver 14 Dec, folded Duo: only the green battery ring showed)
@@ -1259,7 +1259,10 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
   const [yearPick, setYearPick] = useState<number | 'all' | null>(null);
   // two views, like Flighty's My Flights and Passport tabs (Oliver 13 Dec: the list sat confusingly below the log)
   // a third view for friends' and family's flights (Oliver 14 Dec)
-  const [tab, setTab] = useState<'flights' | 'family' | 'passport'>('flights');
+  const [tab, setTab] = useState<'flights' | 'family' | 'passport'>(openTab ?? 'flights');
+  useEffect(() => {
+    if (openTab) setTab(openTab);
+  }, [openTab]);
 
   const load = useCallback(() => {
     void loadAllFlights(home).then(setFlights).catch(() => setFlights([]));
@@ -1437,18 +1440,24 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
     const openH = wide ? (tab === 'passport' ? winH : cardTop) : listTop;
     // (Apple's globe is always drawn in the middle of its map, so on iPhone the map slides to centre it in the open space;
     // Google's flat map fits the route itself, and sliding it left a black strip, Oliver's Pixel Fold 14 Dec)
-    const mapLeft = IOS ? Math.round(openX + openW / 2 - winW / 2) : 0;
     const globeOnly = tab === 'passport' || !hero;
+    // Oliver's iPad 14 Dec (again): a short route (London to Reykjavik) is drawn on a flat map, which ends in a hard
+    // black edge once the map is moved; only a long route needs the globe moved (Apple always draws a zoomed-out globe
+    // in the middle of its map). A short one keeps a full-screen map that never moves, and the camera puts the route
+    // in the open space; the globe-only views (Passport, an empty Family tab) never slide up either.
+    const span = heroA && heroB ? Math.max(Math.abs(heroA.lat - heroB.lat), Math.min(Math.abs(heroA.lng - heroB.lng), 360 - Math.abs(heroA.lng - heroB.lng))) : 0;
+    const flatRoute = IOS && wide && !globeOnly && span > 0 && span < 40;
+    const mapLeft = IOS && !flatRoute ? Math.round(openX + openW / 2 - winW / 2) : 0;
     // narrow: always centred in the space above the panel (and under the clock); wide: rises with the card
     // narrow: the map is only as tall as the space above the panel (Apple's zoomed-out globe is never smaller than
     // about half its map's height, so a full-height map drew a globe too big for the space: Europe cut off at the top)
     // the globe fills the whole screen and the card sits over its lower half, with the route turned up into the part
     // you can see (Oliver 14 Dec, from Flighty's folded screen)
     const mapH = winH;
-    const mapTop = !wide || !IOS ? 0 : tab === 'passport' ? 0 : slide.interpolate({ inputRange: [0, 1], outputRange: [0, Math.round(openH / 2 - winH / 2)] });
+    const mapTop = !wide || !IOS || globeOnly || flatRoute ? 0 : slide.interpolate({ inputRange: [0, 1], outputRange: [0, Math.round(openH / 2 - winH / 2)] });
     // Android, open screens: the route fits the map you can see, right of the list, left of the rail and above the card
     const droidBox = { x: rightX + 24, y: top + 24, w: Math.max(200, winW - rightX - 24 - 96), h: Math.max(160, (cardOpen ? cardTop : winH) - top - 64) };
-    const box = !IOS && wide ? droidBox : wide
+    const box = (!IOS && wide) || flatRoute ? droidBox : wide
       // the open screen's route fits the map you can see: right of the list, above the card and left of the rail
       // (Oliver 14 Dec: Bangkok's tag was under the rail)
       ? { x: winW / 2 - 60 - 380, y: winH / 2 - Math.round((openH - top - 40) * 0.75), w: 760, h: Math.max(200, Math.round((openH - top - 40) * 1.5)) }

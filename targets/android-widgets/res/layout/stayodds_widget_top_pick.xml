@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1.4.2 Top pick widget: the best-scoring saved hotel on its own photo, its logo and its StayOdds % big; on a wide
+     widget the next saved hotels sit beside it as rows (score, name, logo). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/tp_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/stayodds_widget_bg"
+  android:clipToOutline="true">
+
+  <ImageView android:id="@+id/widget_bg_art" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="" android:scaleType="centerCrop" android:src="@drawable/widget_neutral" />
+  <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="" android:scaleType="fitXY" android:src="@drawable/stayodds_widget_scrim" />
+
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:padding="14dp">
+
+    <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
+      <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView android:id="@+id/tp_eyebrow" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="1" android:shadowColor="#99000000" android:shadowDy="1" android:shadowRadius="3" android:text="TOP PICK" android:textColor="#FF8C5A" android:textSize="11sp" />
+        <ImageView android:id="@+id/tp_logo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:adjustViewBounds="true" android:contentDescription="Hotel brand" android:visibility="gone" />
+      </LinearLayout>
+      <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+      <TextView android:id="@+id/tp_score" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:includeFontPadding="false" android:shadowColor="#99000000" android:shadowDy="1" android:shadowRadius="4" android:text="97%" android:textColor="#FF8C5A" android:textSize="40sp" />
+      <TextView android:id="@+id/tp_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="2" android:shadowColor="#99000000" android:shadowDy="1" android:shadowRadius="3" android:text="Capella Bangkok" android:textColor="#FFFFFF" android:textSize="16sp" />
+      <TextView android:id="@+id/tp_detail" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="2" android:shadowColor="#99000000" android:shadowDy="1" android:shadowRadius="3" android:text="Thailand · 3 MICHELIN Keys" android:textColor="#E6FFFFFF" android:textSize="12sp" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/tp_more" android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginStart="12dp" android:layout_weight="1.2" android:gravity="bottom" android:orientation="vertical" android:visibility="gone">
+      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:maxLines="1" android:shadowColor="#99000000" android:shadowDy="1" android:shadowRadius="3" android:text="ALSO SAVED" android:textColor="#D9FFFFFF" android:textSize="11sp" />
+      <LinearLayout android:id="@+id/tp_rows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+    </LinearLayout>
+  </LinearLayout>
+</FrameLayout>

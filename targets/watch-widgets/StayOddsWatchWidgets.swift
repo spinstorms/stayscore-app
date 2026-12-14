@@ -866,6 +866,583 @@ struct TripWeatherComplication: Widget {
   }
 }
 
+// MARK: - 1.4.2 complications: top pick, flight board, head to head, passport, price watch, packing
+// They share one provider whose placeholder is filled with each feature's sample data (the plain .placeholder snapshot
+// has no flight board, compare, passport, price watch or packing), so the face gallery never shows them empty.
+
+extension StayOddsWidgetSnapshot {
+  /// .placeholder plus every 1.4.2 sample, for gallery placeholders only (never once the iPhone has synced)
+  static var watchSample: StayOddsWidgetSnapshot {
+    var s = StayOddsWidgetSnapshot.placeholder
+    s.flightBoard = .sample
+    if s.shortlist.count >= 2 { s.compare = WidgetCompareSnapshot(a: s.shortlist[0], b: s.shortlist[1]) }
+    s.passport = .sample
+    s.priceWatch = .sample
+    s.packing = .sample
+    return s
+  }
+}
+
+struct WatchExtrasProvider: TimelineProvider {
+  func placeholder(in context: Context) -> WatchComplicationEntry {
+    WatchComplicationEntry(date: Date(), snapshot: .watchSample)
+  }
+
+  func getSnapshot(in context: Context, completion: @escaping (WatchComplicationEntry) -> Void) {
+    let snap = SnapshotStore.loadIfSynced() ?? (context.isPreview ? .watchSample : nil)
+    completion(WatchComplicationEntry(date: Date(), snapshot: snap))
+  }
+
+  func getTimeline(in context: Context, completion: @escaping (Timeline<WatchComplicationEntry>) -> Void) {
+    let snap = SnapshotStore.loadIfSynced()
+    let now = Date()
+    var entries = (0...12).map { WatchComplicationEntry(date: now.addingTimeInterval(Double($0) * 1800), snapshot: snap, slot: $0) }
+    // the flight board turns over exactly at boarding, take-off, landing and when it clears
+    if let b = snap?.flightBoard {
+      for d in [b.boardingDate, b.departDate, b.arriveDate, b.expiresDate] where d > now && d < now.addingTimeInterval(6 * 3600) {
+        entries.append(WatchComplicationEntry(date: d, snapshot: snap, slot: entries.count))
+      }
+    }
+    entries.sort { $0.date < $1.date }
+    completion(Timeline(entries: entries, policy: .atEnd))
+  }
+}
+
+/// "£7,349"; "£12k" when `short` and it's 10,000 or more
+private func money(_ symbol: String, _ v: Int, short: Bool = false) -> String {
+  if short && v >= 10_000 { return "\(symbol)\(Int((Double(v) / 1000).rounded()))k" }
+  let f = NumberFormatter()
+  f.numberStyle = .decimal
+  f.locale = Locale(identifier: "en_GB")
+  return symbol + (f.string(from: NSNumber(value: v)) ?? "\(v)")
+}
+
+/// "97%", or "-" with no score (no dashes beyond a hyphen in what the face shows)
+private func score(_ v: Int?) -> String { v.map { "\($0)%" } ?? "-" }
+
+/// "41,260"
+private func grouped(_ v: Int) -> String {
+  let f = NumberFormatter()
+  f.numberStyle = .decimal
+  f.locale = Locale(identifier: "en_GB")
+  return f.string(from: NSNumber(value: v)) ?? "\(v)"
+}
+
+/// "20 to 24 Jan" (or "28 Jan to 2 Feb") from two yyyy-MM-dd dates
+private func stayDates(_ inISO: String, _ outISO: String) -> String? {
+  let p = DateFormatter()
+  p.locale = Locale(identifier: "en_US_POSIX")
+  p.timeZone = TimeZone(identifier: "UTC")
+  p.dateFormat = "yyyy-MM-dd"
+  guard let a = p.date(from: inISO), let b = p.date(from: outISO) else { return nil }
+  let o = DateFormatter()
+  o.locale = Locale(identifier: "en_GB")
+  o.timeZone = TimeZone(identifier: "UTC")
+  o.dateFormat = "d MMM"
+  let cal = Calendar(identifier: .gregorian)
+  if cal.component(.month, from: a) == cal.component(.month, from: b) {
+    o.dateFormat = "d"
+    let first = o.string(from: a)
+    o.dateFormat = "d MMM"
+    return "\(first) to \(o.string(from: b))"
+  }
+  return "\(o.string(from: a)) to \(o.string(from: b))"
+}
+
+// MARK: Top pick: the best-scoring hotel on your shortlist
+
+private func topPick(_ s: StayOddsWidgetSnapshot?) -> WidgetHotelSnapshot? {
+  s?.shortlist.max { ($0.stayOdds ?? -1) < ($1.stayOdds ?? -1) }
+}
+
+struct TopPickComplicationView: View {
+  @Environment(\.widgetFamily) var family
+  @Environment(\.widgetRenderingMode) var renderingMode
+  let entry: WatchComplicationEntry
+
+  var body: some View {
+    let h = topPick(entry.snapshot)
+    switch family {
+    case .accessoryRectangular:
+      VStack(alignment: .leading, spacing: 1) {
+        HStack {
+          if renderingMode == .fullColor, let logo = WatchPhotos.logo(h?.logoKey) {
+            BareMark(image: logo, height: 16, onPhoto: true, maxWidthFactor: 5)
+          } else {
+            Image(systemName: "crown.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(orange)
+            Text("TOP PICK").font(.system(size: 11, weight: .heavy)).foregroundStyle(orange)
+          }
+          Spacer()
+          if let odds = h?.stayOdds {
+            Text("\(odds)%").font(.system(size: 13, weight: .black, design: .rounded)).widgetAccentable()
+          }
+        }
+        Text(h?.name ?? (entry.snapshot == nil ? "Open StayOdds on iPhone" : "Save a hotel")).font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
+        FitLine(text: h.map { [$0.location, $0.awardLabel].compactMap { $0 }.joined(separator: " · ") } ?? "Your best saved hotel shows here", weight: .semibold)
+          .foregroundStyle(.secondary)
+      }
+    case .accessoryInline:
+      Label(h.map { "\(score($0.stayOdds)) \($0.name)" } ?? "Top pick", systemImage: "crown.fill")
+    default:
+      Gauge(value: Double(h?.stayOdds ?? 0), in: 0...100) {
+        Image(systemName: "crown.fill")
+      } currentValueLabel: {
+        Text(h?.stayOdds.map { "\($0)" } ?? "-").font(.system(size: 15, weight: .black, design: .rounded))
+      }
+      .gaugeStyle(.accessoryCircularCapacity)
+      .tint(orange)
+      .widgetLabel(h?.name ?? "Top pick")
+    }
+  }
+}
+
+struct TopPickComplication: Widget {
+  let kind = "StayOddsWatchTopPick"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: WatchExtrasProvider()) { entry in
+      let h = topPick(entry.snapshot)
+      let key = photoKey(id: h?.id, imageKey: h?.imageKey)
+      TopPickComplicationView(entry: entry)
+        .widgetURL(URL(string: "stayodds-watch://shortlist"))
+        .facePhoto(photoKey: key, regionKey: h?.regionKey)
+        .containerBackground(for: .widget) { ComplicationBackdrop(photoKey: key, regionKey: h?.regionKey) }
+    }
+    .configurationDisplayName("Top pick")
+    .description("See the best-scoring hotel on your shortlist and its StayOdds score.")
+    .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
+  }
+}
+
+// MARK: Flight board: gate, delay and status of the next or current flight, as the tent board shows it
+
+private let boardGreen = Color(red: 0.204, green: 0.780, blue: 0.435)
+private let boardRed = Color(red: 1.0, green: 0.27, blue: 0.23)
+
+/// the board's flight while it is still on the board (until 3 h after landing)
+private func boardFlight(_ entry: WatchComplicationEntry) -> WidgetFlightBoard? {
+  guard let b = entry.snapshot?.flightBoard, entry.date < b.expiresDate else { return nil }
+  return b
+}
+
+private struct BoardStatus {
+  let words: String
+  let color: Color
+  let symbol: String
+  init(_ b: WidgetFlightBoard, at now: Date) {
+    if b.cancelled == true { words = "Cancelled"; color = boardRed; symbol = "xmark.octagon.fill"; return }
+    switch b.stage(at: now) {
+    case .landed:
+      words = b.baggage.map { "Landed · Belt \($0)" } ?? "Landed"; color = boardGreen; symbol = "airplane.arrival"
+    case .air:
+      words = "In the air"; color = boardGreen; symbol = "airplane"
+    case .boarding:
+      words = "Boarding"; color = orange; symbol = "figure.walk"
+    case .before:
+      if let d = b.delayMinutes, d >= 5 {
+        words = "Delayed \(d >= 60 ? "\(d / 60)h \(d % 60)m" : "\(d)m")"; color = orange; symbol = "clock.badge.exclamationmark"
+      } else {
+        words = "On time"; color = boardGreen; symbol = "airplane.departure"
+      }
+    }
+  }
+}
+
+struct FlightBoardComplicationView: View {
+  @Environment(\.widgetFamily) var family
+  @Environment(\.widgetRenderingMode) var renderingMode
+  let entry: WatchComplicationEntry
+
+  var body: some View {
+    if let b = boardFlight(entry) {
+      board(b, status: BoardStatus(b, at: entry.date))
+    } else {
+      empty
+    }
+  }
+
+  @ViewBuilder private func board(_ b: WidgetFlightBoard, status: BoardStatus) -> some View {
+    let stage = b.stage(at: entry.date)
+    let gate = b.gate.map { "Gate \($0)" }
+    switch family {
+    case .accessoryRectangular:
+      VStack(alignment: .leading, spacing: 1) {
+        HStack(spacing: 4) {
+          if renderingMode == .fullColor, let logo = WatchPhotos.logo(b.airlineLogoKey) {
+            Image(uiImage: logo).resizable().scaledToFit().frame(height: 11)
+              .padding(.horizontal, 4).padding(.vertical, 2).background(Capsule().fill(Color.white))
+          } else {
+            Image(systemName: "airplane").font(.system(size: 11, weight: .bold)).foregroundStyle(orange)
+          }
+          Text(b.flightCode).font(.system(size: 11, weight: .black)).foregroundStyle(orange).lineLimit(1)
+          Spacer(minLength: 2)
+          Text(status.words).font(.system(size: 11, weight: .heavy)).foregroundStyle(status.color).lineLimit(1).minimumScaleFactor(0.8).widgetAccentable()
+        }
+        Text("\(b.fromCode) \(b.departTime ?? "")  →  \(b.toCode) \(b.arriveTime ?? "")")
+          .font(.system(size: 13, weight: .bold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
+        if stage == .air {
+          ProgressView(timerInterval: b.departDate...b.arriveDate, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+            .progressViewStyle(.linear).tint(boardGreen)
+        } else {
+          FitLine(text: detail(b, stage: stage, gate: gate), weight: .semibold).foregroundStyle(.secondary)
+        }
+      }
+    case .accessoryInline:
+      Label("\(b.flightCode) · \(gate ?? status.words)", systemImage: status.symbol)
+    default:
+      if stage == .air {
+        ProgressView(timerInterval: b.departDate...b.arriveDate, countsDown: false) {
+          Image(systemName: "airplane")
+        } currentValueLabel: {
+          Image(systemName: "airplane").font(.system(size: 13, weight: .bold))
+        }
+        .progressViewStyle(.circular).tint(boardGreen)
+        .widgetLabel("\(b.flightCode) lands \(b.arriveTime ?? "")")
+      } else {
+        ZStack {
+          AccessoryWidgetBackground()
+          VStack(spacing: 0) {
+            Image(systemName: status.symbol).font(.system(size: 12, weight: .bold)).widgetAccentable()
+            Text(b.gate ?? countdown(to: b.departDate, from: entry.date) ?? "-")
+              .font(.system(size: 14, weight: .black, design: .rounded)).minimumScaleFactor(0.6).lineLimit(1)
+          }
+        }
+        .widgetLabel("\(b.flightCode) · \(status.words)")
+      }
+    }
+  }
+
+  private func detail(_ b: WidgetFlightBoard, stage: WidgetFlightBoard.Stage, gate: String?) -> String {
+    switch stage {
+    case .landed:
+      return [b.arriveTerminal.map { "Terminal \($0)" }, b.hotelName].compactMap { $0 }.joined(separator: " · ")
+    case .boarding, .before:
+      let left = countdown(to: b.departDate, from: entry.date).map { "Departs in \($0)" }
+      return [gate, b.terminal.map { "T\($0)" }, left, b.seat.map { "Seat \($0)" }].compactMap { $0 }.joined(separator: " · ")
+    case .air:
+      return ""
+    }
+  }
+
+  @ViewBuilder private var empty: some View {
+    switch family {
+    case .accessoryRectangular:
+      VStack(alignment: .leading, spacing: 1) {
+        HStack(spacing: 4) {
+          Image(systemName: "airplane").font(.system(size: 11, weight: .bold)).foregroundStyle(orange)
+          Text("FLIGHT BOARD").font(.system(size: 11, weight: .heavy)).foregroundStyle(orange)
+        }
+        Text("No flights today").font(.system(size: 13, weight: .bold)).lineLimit(1)
+        FitLine(text: entry.snapshot == nil ? "Open StayOdds on iPhone" : "Add a flight in StayOdds", weight: .semibold).foregroundStyle(.secondary)
+      }
+    case .accessoryInline:
+      Label("No flights today", systemImage: "airplane")
+    default:
+      ZStack {
+        AccessoryWidgetBackground()
+        Image(systemName: "airplane").font(.system(size: 18, weight: .bold))
+      }
+      .widgetLabel("Flight board")
+    }
+  }
+}
+
+struct FlightBoardComplication: Widget {
+  let kind = "StayOddsWatchFlightBoard"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: WatchExtrasProvider()) { entry in
+      let b = boardFlight(entry)
+      FlightBoardComplicationView(entry: entry)
+        .widgetURL(URL(string: "stayodds-watch://flights"))
+        .facePhoto(photoKey: b?.imageKey, regionKey: b?.regionKey)
+        .containerBackground(for: .widget) { ComplicationBackdrop(photoKey: b?.imageKey, regionKey: b?.regionKey) }
+    }
+    .configurationDisplayName("Flight board")
+    .description("Track your flight's gate, delays and status from boarding to the baggage belt.")
+    .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
+  }
+}
+
+// MARK: Head to head: the two hotels you last compared
+
+private func shortName(_ name: String) -> String {
+  var n = name
+  for p in ["The ", "Four Seasons Resort ", "Four Seasons "] where n.hasPrefix(p) && n.count > p.count + 3 { n = String(n.dropFirst(p.count)) }
+  return n.components(separatedBy: ",").first ?? n
+}
+
+struct CompareComplicationView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: WatchComplicationEntry
+
+  var body: some View {
+    let c = entry.snapshot?.compare
+    let sa = c?.a.stayOdds ?? 0, sb = c?.b.stayOdds ?? 0
+    // the winner leads; a tie keeps the order you compared them in and highlights neither
+    let first = c.map { sb > sa ? $0.b : $0.a }
+    let second = c.map { sb > sa ? $0.a : $0.b }
+    let tie = sa == sb
+    switch family {
+    case .accessoryRectangular:
+      VStack(alignment: .leading, spacing: 1) {
+        HStack(spacing: 4) {
+          Image(systemName: "scalemass.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(orange)
+          Text("HEAD TO HEAD").font(.system(size: 11, weight: .heavy)).foregroundStyle(orange)
+          Spacer(minLength: 2)
+          if c != nil && !tie { Text("+\(abs(sa - sb))").font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(.secondary) }
+        }
+        if let first, let second {
+          row(first, winner: !tie)
+          row(second, winner: false).foregroundStyle(.secondary)
+        } else {
+          Text("Compare two hotels").font(.system(size: 13, weight: .bold)).lineLimit(1)
+          FitLine(text: entry.snapshot == nil ? "Open StayOdds on iPhone" : "Tap Compare on any hotel", weight: .semibold).foregroundStyle(.secondary)
+        }
+      }
+    case .accessoryInline:
+      if let first, let second {
+        Label("\(shortName(first.name)) \(score(first.stayOdds)) v \(score(second.stayOdds))", systemImage: "scalemass.fill")
+      } else {
+        Label("Head to head", systemImage: "scalemass.fill")
+      }
+    default:
+      ZStack {
+        AccessoryWidgetBackground()
+        VStack(spacing: 0) {
+          Text(first?.stayOdds.map { "\($0)" } ?? "-").font(.system(size: 16, weight: .black, design: .rounded))
+            .foregroundStyle(tie ? Color.primary : orange).widgetAccentable()
+          Text(second.map { "v \($0.stayOdds.map { "\($0)" } ?? "-")" } ?? "v -").font(.system(size: 11, weight: .bold, design: .rounded))
+            .foregroundStyle(.secondary)
+        }
+      }
+      .widgetLabel(first.map { tie ? "Dead heat" : "\(shortName($0.name)) wins" } ?? "Head to head")
+    }
+  }
+
+  @ViewBuilder private func row(_ h: WidgetHotelSnapshot, winner: Bool) -> some View {
+    HStack(spacing: 3) {
+      if winner { Image(systemName: "crown.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(orange).widgetAccentable() }
+      Text(shortName(h.name)).font(.system(size: 12.5, weight: winner ? .bold : .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+      Spacer(minLength: 2)
+      Text(score(h.stayOdds)).font(.system(size: 13, weight: .black, design: .rounded))
+        .foregroundStyle(winner ? orange : Color.secondary)
+    }
+  }
+}
+
+struct CompareComplication: Widget {
+  let kind = "StayOddsWatchCompare"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: WatchExtrasProvider()) { entry in
+      let c = entry.snapshot?.compare
+      let win = c.map { ($0.b.stayOdds ?? 0) > ($0.a.stayOdds ?? 0) ? $0.b : $0.a }
+      let key = photoKey(id: win?.id, imageKey: win?.imageKey)
+      CompareComplicationView(entry: entry)
+        .widgetURL(URL(string: "stayodds-watch://shortlist"))
+        .facePhoto(photoKey: key, regionKey: win?.regionKey)
+        .containerBackground(for: .widget) { ComplicationBackdrop(photoKey: key, regionKey: win?.regionKey) }
+    }
+    .configurationDisplayName("Head to head")
+    .description("See the two hotels you last compared, their StayOdds scores and which one wins.")
+    .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
+  }
+}
+
+// MARK: Passport: your flights this year
+
+private func lapsText(_ laps: Double) -> String {
+  laps >= 10 ? "\(Int(laps.rounded()))" : String(format: "%.1f", laps)
+}
+
+struct PassportComplicationView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: WatchComplicationEntry
+
+  var body: some View {
+    let p = entry.snapshot?.passport
+    switch family {
+    case .accessoryRectangular:
+      VStack(alignment: .leading, spacing: 1) {
+        HStack(spacing: 4) {
+          Image(systemName: "globe.europe.africa.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(orange)
+          Text(p.map { "PASSPORT \(String($0.year))" } ?? "PASSPORT").font(.system(size: 11, weight: .heavy)).foregroundStyle(orange)
+          Spacer(minLength: 2)
+          if let p { Text("\(lapsText(p.laps))×").font(.system(size: 13, weight: .black, design: .rounded)).widgetAccentable() }
+        }
+        if let p {
+          Text("\(p.flights) flight\(p.flights == 1 ? "" : "s") · \(grouped(p.miles)) mi").font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
+          FitLine(text: "\(lapsText(p.laps)) laps of the world · \(p.hours) h · \(p.airports) airports", weight: .semibold).foregroundStyle(.secondary)
+        } else {
+          Text("Your year in flights").font(.system(size: 13, weight: .bold)).lineLimit(1)
+          FitLine(text: entry.snapshot == nil ? "Open StayOdds on iPhone" : "Add a flight in StayOdds", weight: .semibold).foregroundStyle(.secondary)
+        }
+      }
+    case .accessoryInline:
+      Label(p.map { "\($0.flights) flights · \(grouped($0.miles)) mi" } ?? "Passport", systemImage: "globe.europe.africa.fill")
+    default:
+      // the ring fills towards your next whole lap of the world (1.7 laps = a ring out of 2)
+      let laps = p?.laps ?? 0
+      Gauge(value: laps, in: 0...max(1, laps.rounded(.up))) {
+        Image(systemName: "globe.europe.africa.fill")
+      } currentValueLabel: {
+        Text(p.map { lapsText($0.laps) } ?? "-").font(.system(size: 15, weight: .black, design: .rounded))
+      }
+      .gaugeStyle(.accessoryCircularCapacity)
+      .tint(orange)
+      .widgetLabel(p.map { "\($0.flights) flights in \(String($0.year))" } ?? "Passport")
+    }
+  }
+}
+
+struct PassportComplication: Widget {
+  let kind = "StayOddsWatchPassport"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: WatchExtrasProvider()) { entry in
+      PassportComplicationView(entry: entry)
+        .widgetURL(URL(string: "stayodds-watch://flights"))
+        .containerBackground(for: .widget) { ComplicationBackdrop(photoKey: nil) }
+    }
+    .configurationDisplayName("Passport")
+    .description("Track your flights, miles and laps of the world this year.")
+    .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
+  }
+}
+
+// MARK: Price watch: what your watched or booked stay costs now, and what you've saved
+
+struct PriceWatchComplicationView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: WatchComplicationEntry
+
+  var body: some View {
+    let w = entry.snapshot?.priceWatch
+    let up = w.map { $0.total - ($0.dropFrom ?? $0.startTotal) } ?? 0
+    let change: String? = w.flatMap { w in
+      if w.saved > 0 { return "\(money(w.symbol, w.saved)) less" }
+      if up > 0 { return "\(money(w.symbol, up)) more" }
+      return nil
+    }
+    switch family {
+    case .accessoryRectangular:
+      VStack(alignment: .leading, spacing: 1) {
+        HStack(spacing: 4) {
+          Image(systemName: "tag.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(orange)
+          Text(w?.booked == true ? "BOOKED PRICE" : "PRICE WATCH").font(.system(size: 11, weight: .heavy)).foregroundStyle(orange)
+          Spacer(minLength: 2)
+          if let w { Text(money(w.symbol, w.total)).font(.system(size: 13, weight: .black, design: .rounded)) }
+        }
+        Text(w?.hotelName ?? "Watch a hotel's price").font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
+        if let w {
+          HStack(spacing: 4) {
+            if let change {
+              Text(change).font(.system(size: 11, weight: .heavy))
+                .foregroundStyle(w.saved > 0 ? boardGreen : boardRed).widgetAccentable()
+            }
+            FitLine(text: [change == nil ? "No change yet" : nil, stayDates(w.checkIn, w.checkOut)].compactMap { $0 }.joined(separator: " · "), weight: .semibold)
+              .foregroundStyle(.secondary)
+          }
+        } else {
+          FitLine(text: entry.snapshot == nil ? "Open StayOdds on iPhone" : "Tap Watch price on a hotel", weight: .semibold).foregroundStyle(.secondary)
+        }
+      }
+    case .accessoryInline:
+      Label(w.map { "\(money($0.symbol, $0.total))\(change.map { " · \($0)" } ?? "")" } ?? "Price watch", systemImage: "tag.fill")
+    default:
+      ZStack {
+        AccessoryWidgetBackground()
+        VStack(spacing: 0) {
+          Image(systemName: w == nil ? "tag.fill" : (w!.saved > 0 ? "arrow.down" : (up > 0 ? "arrow.up" : "tag.fill")))
+            .font(.system(size: 12, weight: .bold)).widgetAccentable()
+          Text(w.map { money($0.symbol, $0.saved > 0 ? $0.saved : $0.total, short: true) } ?? "-")
+            .font(.system(size: 14, weight: .black, design: .rounded)).minimumScaleFactor(0.5).lineLimit(1)
+        }
+      }
+      .widgetLabel(w.map { change ?? "\(money($0.symbol, $0.total)) now" } ?? "Price watch")
+    }
+  }
+}
+
+struct PriceWatchComplication: Widget {
+  let kind = "StayOddsWatchPriceWatch"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: WatchExtrasProvider()) { entry in
+      let w = entry.snapshot?.priceWatch
+      let key = photoKey(id: w?.hotelId, imageKey: nil)
+      PriceWatchComplicationView(entry: entry)
+        .widgetURL(URL(string: "stayodds-watch://shortlist"))
+        .facePhoto(photoKey: key, regionKey: nil)
+        .containerBackground(for: .widget) { ComplicationBackdrop(photoKey: key) }
+    }
+    .configurationDisplayName("Price watch")
+    .description("See what your watched or booked stay costs now and how much you've saved.")
+    .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
+  }
+}
+
+// MARK: Packing: how much is packed for your next trip
+
+private func whenWords(_ days: Int) -> String {
+  days <= 0 ? "today" : (days == 1 ? "tomorrow" : "in \(days) days")
+}
+
+struct PackingComplicationView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: WatchComplicationEntry
+
+  var body: some View {
+    let p = entry.snapshot?.packing
+    let all = p.map { $0.total > 0 && $0.done >= $0.total } ?? false
+    switch family {
+    case .accessoryRectangular:
+      VStack(alignment: .leading, spacing: 1) {
+        HStack(spacing: 4) {
+          Image(systemName: all ? "checkmark.seal.fill" : "suitcase.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(orange)
+          Text("PACKING").font(.system(size: 11, weight: .heavy)).foregroundStyle(orange)
+          Spacer(minLength: 2)
+          if let p { Text(whenWords(p.inDays)).font(.system(size: 11, weight: .bold, design: .rounded)) }
+        }
+        if let p {
+          Text(all ? "\(p.tripName) · all packed" : "\(p.tripName) · \(p.done) of \(p.total) packed").font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
+          Gauge(value: p.fraction) { EmptyView() }
+            .gaugeStyle(.accessoryLinearCapacity).tint(orange).widgetAccentable()
+        } else {
+          Text("Nothing to pack yet").font(.system(size: 13, weight: .bold)).lineLimit(1)
+          FitLine(text: entry.snapshot == nil ? "Open StayOdds on iPhone" : "Start a packing list for your trip", weight: .semibold).foregroundStyle(.secondary)
+        }
+      }
+    case .accessoryInline:
+      Label(p.map { all ? "\($0.tripName) all packed" : "\($0.done) of \($0.total) packed · \(whenWords($0.inDays))" } ?? "Packing", systemImage: "suitcase.fill")
+    default:
+      Gauge(value: p?.fraction ?? 0) {
+        Image(systemName: "suitcase.fill")
+      } currentValueLabel: {
+        if all {
+          Image(systemName: "checkmark").font(.system(size: 15, weight: .black))
+        } else {
+          Text(p.map { "\($0.done)/\($0.total)" } ?? "-").font(.system(size: 13, weight: .black, design: .rounded)).minimumScaleFactor(0.6)
+        }
+      }
+      .gaugeStyle(.accessoryCircularCapacity)
+      .tint(orange)
+      .widgetLabel(p.map { "\($0.tripName) \(whenWords($0.inDays))" } ?? "Packing")
+    }
+  }
+}
+
+struct PackingComplication: Widget {
+  let kind = "StayOddsWatchPacking"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: WatchExtrasProvider()) { entry in
+      PackingComplicationView(entry: entry)
+        .widgetURL(URL(string: "stayodds-watch://trips"))
+        .facePhoto(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey)
+        .containerBackground(for: .widget) { ComplicationBackdrop(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey) }
+    }
+    .configurationDisplayName("Packing")
+    .description("Track how much is packed for your next trip and how many days are left.")
+    .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
+  }
+}
+
 @main
 struct StayOddsWatchWidgetsBundle: WidgetBundle {
   var body: some Widget {
@@ -875,5 +1452,11 @@ struct StayOddsWatchWidgetsBundle: WidgetBundle {
     NearMeComplication()
     TaxiCardComplication()
     TripWeatherComplication()
+    TopPickComplication()
+    FlightBoardComplication()
+    CompareComplication()
+    PassportComplication()
+    PriceWatchComplication()
+    PackingComplication()
   }
 }

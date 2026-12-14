@@ -55,7 +55,14 @@ class StayOddsWidgetBridgeModule : Module() {
         "com.stayodds.app.widgets.DriveHotelWidgetProvider",
         // 1.3.5 Flight board widget
         "com.stayodds.app.widgets.FlightBoardWidgetProvider",
-        "com.stayodds.app.widgets.TripWeatherWidgetProvider"
+        "com.stayodds.app.widgets.TripWeatherWidgetProvider",
+        // 1.4.2 every feature has a widget on Android too
+        "com.stayodds.app.widgets.TopPickWidgetProvider",
+        "com.stayodds.app.widgets.NextLegWidgetProvider",
+        "com.stayodds.app.widgets.HeadToHeadWidgetProvider",
+        "com.stayodds.app.widgets.PassportWidgetProvider",
+        "com.stayodds.app.widgets.PriceWatchWidgetProvider",
+        "com.stayodds.app.widgets.PackingWidgetProvider"
       )
       for (className in providers) {
         try {

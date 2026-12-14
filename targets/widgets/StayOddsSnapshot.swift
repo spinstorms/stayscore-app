@@ -258,6 +258,52 @@ public struct WidgetWeatherStop: Codable, Identifiable, Hashable {
   public var deepLink: String? = nil
 }
 
+/// 1.4.2: your flights this year (lib/widgetExtras.ts)
+public struct WidgetPassport: Codable, Hashable {
+  public let year: Int
+  public let flights: Int
+  public let flown: Int
+  public let miles: Int
+  public let hours: Int
+  public let airports: Int
+  public let laps: Double
+  public let route: [String]
+
+  public static let sample = WidgetPassport(year: 2026, flights: 14, flown: 11, miles: 41260, hours: 92, airports: 9, laps: 1.7, route: ["LHR", "BKK", "DPS", "SIN", "MLE", "LHR"])
+}
+
+/// 1.4.2: a watched or booked stay's price (lib/widgetExtras.ts)
+public struct WidgetPriceWatch: Codable, Hashable {
+  public let hotelId: String
+  public let hotelName: String
+  public let checkIn: String
+  public let checkOut: String
+  public let symbol: String
+  public let total: Int
+  public let startTotal: Int
+  public var dropFrom: Int? = nil
+  public var booked: Bool? = nil
+
+  /// money saved against the start price (or the price paid), 0 when it went up
+  public var saved: Int { max(0, (dropFrom ?? startTotal) - total) }
+
+  public static let sample = WidgetPriceWatch(hotelId: "four-seasons-koh-samui", hotelName: "Four Seasons Resort Koh Samui", checkIn: "2027-01-20", checkOut: "2027-01-24", symbol: "£", total: 7349, startTotal: 7713, dropFrom: 7713, booked: false)
+}
+
+/// 1.4.2: packing for your next trip (lib/widgetExtras.ts)
+public struct WidgetPacking: Codable, Hashable {
+  public let tripId: String
+  public let tripName: String
+  public let done: Int
+  public let total: Int
+  public let inDays: Int
+  public let start: String
+
+  public var fraction: Double { total > 0 ? Double(done) / Double(total) : 0 }
+
+  public static let sample = WidgetPacking(tripId: "sample", tripName: "Thailand", done: 9, total: 16, inDays: 3, start: "2026-12-17")
+}
+
 public struct WidgetTripWeather: Codable, Hashable {
   public let tripName: String
   public var fahrenheit: Bool? = nil
@@ -359,6 +405,12 @@ public struct StayOddsWidgetSnapshot: Codable {
   public var flightBoard: WidgetFlightBoard? = nil
   /// the next trip's weather, stop by stop, for the Trip weather widget (1.4.2+)
   public var tripWeather: WidgetTripWeather? = nil
+  /// your flights this year, for the Passport widget and complication (1.4.2+)
+  public var passport: WidgetPassport? = nil
+  /// the watched or booked stay with news first, for the Price watch widget and complication (1.4.2+)
+  public var priceWatch: WidgetPriceWatch? = nil
+  /// your own trip starting soon and how much is packed, for the Packing widget and complication (1.4.2+)
+  public var packing: WidgetPacking? = nil
 
   /// all trips to flip through: the list when the app sent one, else just the upcoming trip
   public var allTrips: [WidgetTripSnapshot] {

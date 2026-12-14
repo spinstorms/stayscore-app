@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1.4.2 Head-to-head widget: the two hotels you last compared, each on its own photo with its logo, score and name;
+     the winner's score in apricot with "+6 pts ahead", a VS disc between them. On a narrow widget only the winner's
+     half shows, with the other hotel underneath ("VS The Sira 91%"), like the iPhone small widget. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/h2h_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/stayodds_widget_bg"
+  android:clipToOutline="true">
+
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal">
+
+    <FrameLayout android:id="@+id/h2h_a" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+      <ImageView android:id="@+id/h2h_a_art" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="" android:scaleType="centerCrop" android:src="@drawable/widget_neutral" />
+      <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="" android:scaleType="fitXY" android:src="@drawable/stayodds_widget_half_shade" />
+      <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="12dp">
+        <TextView android:id="@+id/h2h_eyebrow" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:maxLines="1" android:shadowColor="#99000000" android:shadowDy="1" android:shadowRadius="3" android:text="HEAD-TO-HEAD" android:textColor="#FF8C5A" android:textSize="11sp" android:visibility="gone" />
+        <ImageView android:id="@+id/h2h_a_logo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:adjustViewBounds="true" android:contentDescription="Hotel brand" android:visibility="gone" />
+        <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+        <TextView android:id="@+id/h2h_a_score" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:includeFontPadding="false" android:shadowColor="#99000000" android:shadowDy="1" android:shadowRadius="4" android:text="97%" android:textColor="#FF8C5A" android:textSize="28sp" />
+        <TextView android:id="@+id/h2h_a_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="2" android:shadowColor="#99000000" android:shadowDy="1" android:shadowRadius="3" android:text="Capella Bangkok" android:textColor="#FFFFFF" android:textSize="13sp" />
+        <TextView android:id="@+id/h2h_vs_line" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="2" android:shadowColor="#99000000" android:shadowDy="1" android:shadowRadius="3" android:text="VS The Sira, Lombok 96%" android:textColor="#D9FFFFFF" android:textSize="11sp" android:visibility="gone" />
+        <TextView android:id="@+id/h2h_a_lead" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:maxLines="1" android:shadowColor="#99000000" android:shadowDy="1" android:shadowRadius="3" android:text="+1 pts ahead" android:textColor="#FF8C5A" android:textSize="12sp" />
+      </LinearLayout>
+    </FrameLayout>
+
+    <View android:id="@+id/h2h_divider" android:layout_width="1dp" android:layout_height="match_parent" android:background="#40FFFFFF" />
+
+    <FrameLayout android:id="@+id/h2h_b" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+      <ImageView android:id="@+id/h2h_b_art" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="" android:scaleType="centerCrop" android:src="@drawable/widget_neutral" />
+      <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="" android:scaleType="fitXY" android:src="@drawable/stayodds_widget_half_shade" />
+      <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="12dp">
+        <ImageView android:id="@+id/h2h_b_logo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:adjustViewBounds="true" android:contentDescription="Hotel brand" android:visibility="gone" />
+        <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+        <TextView android:id="@+id/h2h_b_score" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:includeFontPadding="false" android:shadowColor="#99000000" android:shadowDy="1" android:shadowRadius="4" android:text="96%" android:textColor="#FFFFFF" android:textSize="28sp" />
+        <TextView android:id="@+id/h2h_b_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="2" android:shadowColor="#99000000" android:shadowDy="1" android:shadowRadius="3" android:text="The Sira, Lombok" android:textColor="#FFFFFF" android:textSize="13sp" />
+        <TextView android:id="@+id/h2h_b_lead" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:maxLines="1" android:shadowColor="#99000000" android:shadowDy="1" android:shadowRadius="3" android:text="" android:textColor="#FF8C5A" android:textSize="12sp" android:visibility="gone" />
+      </LinearLayout>
+    </FrameLayout>
+  </LinearLayout>
+
+  <TextView android:id="@+id/h2h_vs" android:layout_width="34dp" android:layout_height="34dp" android:layout_gravity="center" android:background="@drawable/stayodds_widget_vs_circle" android:fontFamily="sans-serif-black" android:gravity="center" android:text="VS" android:textColor="#FFFFFF" android:textSize="12sp" />
+</FrameLayout>

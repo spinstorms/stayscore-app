@@ -746,6 +746,12 @@ struct StayOddsWatchApp: App {
         switch url.host {
         case "taxi": page = .taxi
         case "bedside": page = .bedside
+        // 1.4.2 complications: Flight board, Passport and Price watch open Flights; Top pick and Head to head the
+        // shortlist; Packing the trips
+        case "flights": page = .flights
+        case "shortlist": page = .shortlist
+        case "trips": page = .trips
+        case "nearby": page = .nearby
         default: break
         }
       }

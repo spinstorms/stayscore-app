@@ -683,6 +683,12 @@ function withStayOddsAndroidWidgetManifest(config) {
       },
       { name: '.widgets.FlightBoardWidgetProvider', label: 'StayOdds Flight board', resource: '@xml/widget_flight_board_info', extraActions: [] },
       { name: '.widgets.TripWeatherWidgetProvider', label: 'StayOdds Trip weather', resource: '@xml/widget_trip_weather_info', extraActions: [] },
+      { name: '.widgets.TopPickWidgetProvider', label: 'StayOdds Top pick', resource: '@xml/widget_top_pick_info', extraActions: [] },
+      { name: '.widgets.NextLegWidgetProvider', label: 'StayOdds Next flight or transfer', resource: '@xml/widget_next_leg_info', extraActions: [] },
+      { name: '.widgets.HeadToHeadWidgetProvider', label: 'StayOdds Head-to-head', resource: '@xml/widget_head_to_head_info', extraActions: [] },
+      { name: '.widgets.PassportWidgetProvider', label: 'StayOdds Passport', resource: '@xml/widget_passport_info', extraActions: [] },
+      { name: '.widgets.PriceWatchWidgetProvider', label: 'StayOdds Price watch', resource: '@xml/widget_price_watch_info', extraActions: [] },
+      { name: '.widgets.PackingWidgetProvider', label: 'StayOdds Packing', resource: '@xml/widget_packing_info', extraActions: [] },
     ];
 
     for (const r of receivers) {

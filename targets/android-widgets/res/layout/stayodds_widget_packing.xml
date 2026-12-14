@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1.4.2 Packing widget: your next trip on its photo, "9 of 16 packed" with a bar in StayOdds orange and how many
+     days to go; wide or tall adds the percentage and what's left. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/pk_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/stayodds_widget_bg"
+  android:clipToOutline="true">
+
+  <ImageView android:id="@+id/widget_bg_art" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="" android:scaleType="centerCrop" android:src="@drawable/widget_neutral" />
+  <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="" android:scaleType="fitXY" android:src="@drawable/stayodds_board_shade" />
+
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="14dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+      <TextView android:id="@+id/pk_eyebrow" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="1" android:text="🧳 PACKING" android:textColor="#FF8C5A" android:textSize="11sp" />
+      <TextView android:id="@+id/pk_when" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:background="@drawable/stayodds_widget_badge_bg" android:fontFamily="sans-serif-black" android:maxLines="1" android:paddingLeft="8dp" android:paddingTop="2dp" android:paddingRight="8dp" android:paddingBottom="2dp" android:text="In 3 days" android:textColor="#FFFFFF" android:textSize="11sp" />
+    </LinearLayout>
+    <TextView android:id="@+id/pk_trip" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="2" android:text="Thailand" android:textColor="#FFFFFF" android:textSize="18sp" />
+
+    <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="bottom" android:orientation="horizontal">
+      <TextView android:id="@+id/pk_count" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="2" android:text="9 of 16 packed" android:textColor="#FFFFFF" android:textSize="15sp" />
+      <TextView android:id="@+id/pk_pct" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:fontFamily="sans-serif-black" android:includeFontPadding="false" android:text="56%" android:textColor="#FF8C5A" android:textSize="22sp" android:visibility="gone" />
+    </LinearLayout>
+    <ProgressBar android:id="@+id/pk_progress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="8dp" android:layout_marginTop="6dp" android:indeterminate="false" android:max="100" android:progress="56" android:progressDrawable="@drawable/stayodds_widget_progress" />
+    <TextView android:id="@+id/pk_left" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="7 things left to pack" android:textColor="#D9FFFFFF" android:textSize="12sp" android:visibility="gone" />
+  </LinearLayout>
+</FrameLayout>

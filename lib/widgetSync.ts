@@ -20,6 +20,7 @@ import type { Hotel, VideoItem } from './types';
 import type { WidgetFlightBoard } from './flightBoardWidget';
 import { stopWeather } from './packing';
 import { usesFahrenheit } from './temperature';
+import { packingFor, passportFor, priceWatchFor, type WidgetPacking, type WidgetPassport, type WidgetPriceWatch } from './widgetExtras';
 
 export const APP_GROUP_ID = 'group.com.stayodds.app';
 export const WIDGET_SNAPSHOT_KEY = 'stayodds_widget_snapshot_v1';
@@ -154,6 +155,44 @@ async function tripWeatherFor(trip: WidgetTripSnapshot | null): Promise<WidgetTr
   return v;
 }
 
+/** WMO weather code to an SF Symbol and words, as targets/widgets/StayOddsSnapshot.swift WxLook does */
+function wxLook(code: number): { symbol: string; words: string } {
+  if (code >= 95) return { symbol: 'cloud.bolt.rain.fill', words: 'Storms' };
+  if (code === 85 || code === 86 || (code >= 71 && code <= 77)) return { symbol: 'cloud.snow.fill', words: 'Snow' };
+  if (code === 65 || code === 82) return { symbol: 'cloud.heavyrain.fill', words: 'Heavy rain' };
+  if (code >= 80 && code <= 81) return { symbol: 'cloud.sun.rain.fill', words: 'Showers' };
+  if (code >= 61 && code <= 67) return { symbol: 'cloud.rain.fill', words: 'Rain' };
+  if (code >= 51 && code <= 57) return { symbol: 'cloud.drizzle.fill', words: 'Drizzle' };
+  if (code === 45 || code === 48) return { symbol: 'cloud.fog.fill', words: 'Fog' };
+  if (code === 3) return { symbol: 'cloud.fill', words: 'Cloudy' };
+  if (code === 2) return { symbol: 'cloud.sun.fill', words: 'Partly cloudy' };
+  if (code === 1) return { symbol: 'sun.max.fill', words: 'Mostly sunny' };
+  return { symbol: 'sun.max.fill', words: 'Sunny' };
+}
+
+/**
+ * 1.4.2 (Oliver 14 Dec: weather on the Live Activities): the weather for the Lock Screen card, from the trip weather
+ * the widgets already have (no extra lookups). A flight gets the weather where it lands on the day it lands; a hotel
+ * gets today's at the hotel. Nothing when the trip weather doesn't cover it.
+ */
+export function liveWeatherFor(p: { mode: string; title?: string; hotelName?: string; toCity?: string; arriveAtMs?: number; targetTimestampMs?: number }): { wxTemp: string; wxSymbol: string; wxWords: string } | null {
+  const tw = wxCache?.v;
+  if (!tw?.stops.length) return null;
+  const flight = p.mode === 'flight';
+  const day = new Date(flight ? p.arriveAtMs ?? p.targetTimestampMs ?? Date.now() : Date.now()).toISOString().slice(0, 10);
+  const norm = (x?: string) => (x || '').toLowerCase();
+  const hotel = norm(p.hotelName || (flight ? '' : p.title));
+  const stop =
+    (hotel ? tw.stops.find((st) => norm(st.hotel) === hotel || (norm(st.hotel).length > 4 && hotel.includes(norm(st.hotel)))) : undefined) ??
+    (flight ? tw.stops.find((st) => st.checkIn <= day && st.checkOut > day) ?? tw.stops.find((st) => st.checkIn >= day) : undefined) ??
+    (p.toCity ? tw.stops.find((st) => norm(st.place).includes(norm(p.toCity))) : undefined);
+  const d = stop?.days.find((x) => x.date === day) ?? (stop && !flight ? undefined : stop?.days[0]);
+  if (!d || d.usual) return null;
+  const hi = tw.fahrenheit ? d.hi * 9 / 5 + 32 : d.hi;
+  const look = wxLook(d.code);
+  return { wxTemp: `${Math.round(hi)}°`, wxSymbol: look.symbol, wxWords: look.words };
+}
+
 export interface WidgetTripSnapshot {
   id: string;
   name: string;
@@ -265,6 +304,12 @@ export interface StayOddsWidgetSnapshot {
   flightBoard?: WidgetFlightBoard | null;
   /** 1.4.2 Trip weather widget (iPhone, Watch, Android) */
   tripWeather?: WidgetTripWeather | null;
+  /** 1.4.2 Passport widget: your flights this year */
+  passport?: WidgetPassport | null;
+  /** 1.4.2 Price watch widget: the watched or booked stay with news first */
+  priceWatch?: WidgetPriceWatch | null;
+  /** 1.4.2 Packing widget: your own trip starting soon, how much is packed */
+  packing?: WidgetPacking | null;
 }
 
 /** Same key the Trip Planner saves its plan under (components/TripsBuilderScreen.tsx). */
@@ -414,6 +459,10 @@ export interface LiveActivityPayload {
   gate?: string;
   /** 1.3: how you get to the hotel ('none' = a plain check-in card with the hotel photo) */
   arrival?: 'flight' | 'drive' | 'none';
+  /** 1.4.2: the weather where you land / at the hotel today ("31°", an SF Symbol, "Showers") */
+  wxTemp?: string;
+  wxSymbol?: string;
+  wxWords?: string;
   /** 1.3.0 C+: the hotel the flight takes you to, for the plate on the Lock Screen and the island */
   hotelName?: string;
   hotelLogoKey?: string;
@@ -1105,6 +1154,10 @@ export async function syncWidgetsAndWatch(args: {
     snapshot.flightBoard = await flightBoardFor(snapshot);
     // 1.4.2 Trip weather widget: each stop of the next trip with its days' weather
     snapshot.tripWeather = await tripWeatherFor(snapshot.upcomingTrip).catch(() => null);
+    // 1.4.2 Passport, Price watch and Packing widgets
+    snapshot.passport = await passportFor(await getHomeTimeZone()).catch(() => null);
+    snapshot.priceWatch = await priceWatchFor().catch(() => null);
+    snapshot.packing = await packingFor(args.tripCollections, args.hotels).catch(() => null);
     // the Watch's taxi card and bedside clock: tonight's hotel in the local script, its time zone and tomorrow's weather
     try {
       const watchExtras = await buildWatchExtras(snapshot.upcomingTrip);
@@ -1249,6 +1302,9 @@ async function registerLivePush(bridge: NativeBridge, payload: LiveActivityPaylo
           baggage: (p as { baggage?: string }).baggage ?? null,
           arriveTerminal: (p as { arriveTerminal?: string }).arriveTerminal ?? null,
           cancelled: Boolean((p as { cancelled?: boolean }).cancelled),
+          wxTemp: (p as { wxTemp?: string }).wxTemp ?? null,
+          wxSymbol: (p as { wxSymbol?: string }).wxSymbol ?? null,
+          wxWords: (p as { wxWords?: string }).wxWords ?? null,
           // N140: 1.4.0+ cards (they have the push-to-start function) go stale 15 minutes after a push to hand over to
           // Apple's moving bar; older cards read stale as landed, so they keep the landing time
           shortStale: typeof (bridge as { liveActivityPushToStartToken?: unknown }).liveActivityPushToStartToken === 'function',
@@ -1274,6 +1330,11 @@ export async function startTripLiveActivity(payload: LiveActivityPayload): Promi
     // Screen and island blank (build 32, Oliver 4 Dec). Until a build sizes it down (liveActivityFitsPhotos), send
     // no saved photo and let the native side use the 640 px destination photo bundled with the app.
     const fits = typeof (bridge as { liveActivityFitsPhotos?: () => boolean }).liveActivityFitsPhotos === 'function';
+    // 1.4.2: the weather where you land, or today's at the hotel (older builds ignore these fields)
+    if (!(payload as { wxTemp?: string }).wxTemp) {
+      const wx = liveWeatherFor(payload);
+      if (wx) payload = { ...payload, ...wx };
+    }
     const ok = await bridge.startLiveActivity({
       ...payload,
       imageKey: fits || !payload.regionKey ? payload.imageKey : undefined,
@@ -1462,6 +1523,14 @@ export async function refreshLiveActivity(): Promise<void> {
     const raw = await AsyncStorage.getItem(LIVE_PAYLOAD_KEY);
     if (!raw) return;
     let p = JSON.parse(raw) as LivePayload;
+    // 1.4.2: keep the weather current (a new day at the hotel, a fresher forecast where you land)
+    const wx = liveWeatherFor(p);
+    if (wx && (wx.wxTemp !== p.wxTemp || wx.wxSymbol !== p.wxSymbol)) {
+      if (await bridge.updateLiveActivity(wx)) {
+        p = { ...p, ...wx };
+        await AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify(p));
+      }
+    }
     if (p.mode !== 'flight' || !p.departAtMs) return;
     // N84: live gate / delay / belt first, so the stage below uses the new departure time
     const live = await liveFlightChanges(p).catch(() => null);

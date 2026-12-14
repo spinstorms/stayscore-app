@@ -118,6 +118,8 @@ export async function startDemoLive(): Promise<boolean> {
       flightCode: 'TG917',
       mode: 'flight',
       deepLink: 'stayodds://trips',
+      // 1.4.2: the demo shows the weather on the Lock Screen too (a typical Bangkok day)
+      ...demoWeather(),
       statusLabel: 'DEMO',
       targetTimestampMs: target,
       // a pretend flight already 30 minutes in, so the plane is on its way along the path
@@ -238,6 +240,8 @@ export async function startDemoHotelLive(): Promise<boolean> {
     subtitle: 'Bangkok, Thailand',
     mode: 'checkin',
     deepLink: 'stayodds://hotel/capella-bangkok',
+      // 1.4.2: the demo shows the weather on the Lock Screen too (a typical Bangkok day)
+      ...demoWeather(),
     stayOdds: 94,
     statusLabel: 'CHECK-IN',
     targetTimestampMs: target,
@@ -449,3 +453,9 @@ export const SHOWCASE_DEMO_PLANS: DayPlan[] = [
   // home
   dp('2027-07-26', '06:30', 'Seaplane to Velana Airport', 'Velana International Airport', 4.1918, 73.529),
 ];
+
+/** a typical Bangkok day for the demo Lock Screen cards (1.4.2 weather on Live Activities) */
+function demoWeather(): { wxTemp: string; wxSymbol: string; wxWords: string } {
+  const { usesFahrenheit } = require('./temperature') as typeof import('./temperature');
+  return { wxTemp: usesFahrenheit() ? '90°' : '32°', wxSymbol: 'cloud.sun.fill', wxWords: 'Partly cloudy' };
+}

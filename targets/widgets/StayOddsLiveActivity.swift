@@ -196,6 +196,15 @@ private struct LiveModel {
   var a: StayOddsTripAttributes { context.attributes }
   var s: StayOddsTripAttributes.ContentState { context.state }
   var isFlight: Bool { a.mode == "flight" }
+  /// 1.4.2: the weather where you land / at the hotel today, as an icon and "31°"
+  var hasWx: Bool { s.wxTemp != nil }
+  var wxValue: Text {
+    Text(Image(systemName: s.wxSymbol ?? "cloud.sun.fill")).foregroundColor(LiveBrand.apricot) + Text(" \(s.wxTemp ?? "")").foregroundColor(.white)
+  }
+  /// "☀ 31° Sunny", for the line under a big hero value
+  var wxLine: Text {
+    wxValue.bold() + Text(s.wxWords.map { " \($0)" } ?? "")
+  }
   var depart: Date? { s.departAt }
   var arrive: Date? { s.arriveAt ?? (isFlight ? s.targetDate : nil) }
   var hasRoute: Bool { isFlight && a.fromCode != nil && a.toCode != nil }
@@ -1266,7 +1275,8 @@ private struct FlightJourneyLockScreen: View {
       } else {
         JHero("WELCOME TO", m.a.toCity ?? m.a.toCode ?? "", size: 34) {
           if !m.arriveClock.isEmpty { (Text("Landed ") + Text(m.arriveClock).foregroundColor(.white).bold()) }
-          if let t = m.s.arriveTerminal { (Text("Terminal ") + Text(t).foregroundColor(.white).bold()) }
+          if m.hasWx { m.wxLine }
+          else if let t = m.s.arriveTerminal { (Text("Terminal ") + Text(t).foregroundColor(.white).bold()) }
         }
       }
     } else if m.isDelayed {
@@ -1281,7 +1291,7 @@ private struct FlightJourneyLockScreen: View {
       }
     } else {
       JHero(m.phase == "boarding" ? "BOARDING · DEPARTS" : "DEPARTS", m.departClock.isEmpty ? "—" : m.departClock) {
-        if let city = m.a.toCity { (Text("to ") + Text(city).foregroundColor(.white).bold()) }
+        if let city = m.a.toCity { (Text("to ") + Text(city).foregroundColor(.white).bold() + (m.hasWx ? Text("  ") + m.wxValue.bold() : Text(""))) }
         HStack(spacing: 4) { Text("in"); JTimer(goal: departGoal).fontWeight(.bold) }
       }
     }
@@ -1291,7 +1301,8 @@ private struct FlightJourneyLockScreen: View {
     HStack(spacing: 6) {
       if m.phase == "air" {
         JTile("Lands in") { JTimer(goal: m.arrive ?? m.s.targetDate, width: 110) }
-        if let t = m.s.arriveTerminal { JTile("Arrival") { JText("T\(t)") } }
+        if m.hasWx { JTile(m.a.toCity ?? "Weather") { m.wxValue } }
+        else if let t = m.s.arriveTerminal { JTile("Arrival") { JText("T\(t)") } }
         else if let seat = m.a.seat { JTile("Seat") { JText(seat) } }
         if let home = m.homeClockIfDifferent { JTile("At home") { JText(home) } }
         else if let odds = m.s.stayOdds, let hotel = m.a.hotelName { JTile("Then") { JText("\(hotel.split(separator: " ").prefix(2).joined(separator: " ")) \(odds)%") } }
@@ -1349,7 +1360,8 @@ private struct HotelJourneyLockScreen: View {
         JTile("Check-in") { JText(LiveModel.clock(m.a.arriveTime).isEmpty ? HotelJourneyLockScreen.hm.string(from: m.s.targetDate) : LiveModel.clock(m.a.arriveTime)) }
         JTile("Stay") { JText("\(n) \(n == 1 ? "night" : "nights")") }
       }
-      if let place { JTile("Where") { JText(place) } }
+      if m.hasWx { JTile(place ?? "Today") { m.wxValue } }
+      else if let place { JTile("Where") { JText(place) } }
     }
   }
   var body: some View {

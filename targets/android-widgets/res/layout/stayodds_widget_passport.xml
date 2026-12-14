@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1.4.2 Passport widget: your year in the air on your next trip's destination photo: the miles big, times round the
+     world, and (wide) flights, hours, airports and how many flown, with the airports drawn as a route strip. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/pp_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/stayodds_widget_bg"
+  android:clipToOutline="true">
+
+  <ImageView android:id="@+id/widget_bg_art" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="" android:scaleType="centerCrop" android:src="@drawable/widget_neutral" />
+  <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="" android:scaleType="fitXY" android:src="@drawable/stayodds_board_shade" />
+
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="14dp">
+    <TextView android:id="@+id/pp_eyebrow" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="1" android:text="✈ 2026 IN THE AIR" android:textColor="#FFC45C" android:textSize="11sp" />
+
+    <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="bottom" android:orientation="horizontal">
+      <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/pp_miles" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:includeFontPadding="false" android:maxLines="1" android:text="41,260" android:textColor="#FFFFFF" android:textSize="32sp" />
+        <TextView android:id="@+id/pp_miles_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:text="miles flown" android:textColor="#D9FFFFFF" android:textSize="12sp" />
+        <TextView android:id="@+id/pp_laps" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="2" android:text="1.7 times round the world" android:textColor="#FF8C5A" android:textSize="12sp" />
+        <TextView android:id="@+id/pp_small_line" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="14 flights · 92 hours" android:textColor="#D9FFFFFF" android:textSize="11sp" android:visibility="gone" />
+      </LinearLayout>
+
+      <LinearLayout android:id="@+id/pp_stats" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:background="@drawable/stayodds_widget_row_bg" android:orientation="vertical" android:padding="8dp">
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+          <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="64dp" android:orientation="vertical">
+            <TextView android:id="@+id/pp_flights" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:text="14" android:textColor="#FFFFFF" android:textSize="18sp" />
+            <TextView android:id="@+id/pp_flights_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:text="flights" android:textColor="#BFFFFFFF" android:textSize="11sp" />
+          </LinearLayout>
+          <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:minWidth="64dp" android:orientation="vertical">
+            <TextView android:id="@+id/pp_hours" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:text="92" android:textColor="#FFFFFF" android:textSize="18sp" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:text="hours" android:textColor="#BFFFFFFF" android:textSize="11sp" />
+          </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:orientation="horizontal">
+          <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="64dp" android:orientation="vertical">
+            <TextView android:id="@+id/pp_airports" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:text="9" android:textColor="#FFFFFF" android:textSize="18sp" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:text="airports" android:textColor="#BFFFFFFF" android:textSize="11sp" />
+          </LinearLayout>
+          <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:minWidth="64dp" android:orientation="vertical">
+            <TextView android:id="@+id/pp_flown" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:text="11" android:textColor="#FFFFFF" android:textSize="18sp" />
+            <TextView android:id="@+id/pp_flown_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:text="flown" android:textColor="#BFFFFFFF" android:textSize="11sp" />
+          </LinearLayout>
+        </LinearLayout>
+      </LinearLayout>
+    </LinearLayout>
+
+    <ImageView android:id="@+id/pp_route" android:layout_width="match_parent" android:layout_height="34dp" android:layout_marginTop="8dp" android:contentDescription="Airports flown this year" android:scaleType="fitXY" android:visibility="gone" />
+  </LinearLayout>
+</FrameLayout>

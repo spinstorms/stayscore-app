@@ -2826,6 +2826,745 @@ struct TripWeatherWidget: Widget {
   }
 }
 
+// MARK: - Passport, Price watch and Packing (1.4.2, Oliver 14 Dec: "everything should have a widget and a complication")
+
+private enum Extras {
+  static func number(_ v: Int) -> String {
+    let f = NumberFormatter()
+    f.numberStyle = .decimal
+    f.locale = Locale(identifier: "en_GB")
+    f.maximumFractionDigits = 0
+    return f.string(from: NSNumber(value: v)) ?? "\(v)"
+  }
+  static func money(_ symbol: String, _ v: Int) -> String { symbol + number(v) }
+
+  /// "2027-01-20" as that day at local midnight
+  static func day(_ iso: String) -> Date? {
+    let f = DateFormatter()
+    f.calendar = Calendar(identifier: .gregorian)
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.timeZone = .current
+    f.dateFormat = "yyyy-MM-dd"
+    return f.date(from: iso)
+  }
+
+  /// "20 to 24 Jan", or "30 Jan to 2 Feb" across a month
+  static func range(_ a: String, _ b: String) -> String {
+    guard let d1 = day(a), let d2 = day(b) else { return "" }
+    let cal = Calendar.current
+    let f = DateFormatter()
+    f.locale = Locale(identifier: "en_GB")
+    f.dateFormat = "d MMM"
+    let end = f.string(from: d2)
+    if cal.component(.month, from: d1) == cal.component(.month, from: d2) && cal.component(.year, from: d1) == cal.component(.year, from: d2) {
+      return "\(cal.component(.day, from: d1)) to \(end)"
+    }
+    return "\(f.string(from: d1)) to \(end)"
+  }
+
+  static func nights(_ a: String, _ b: String) -> Int {
+    guard let d1 = day(a), let d2 = day(b) else { return 0 }
+    return max(0, Calendar.current.dateComponents([.day], from: d1, to: d2).day ?? 0)
+  }
+
+  /// "1.7 times round the world", "Once round the world", "40% of the way round the world"
+  static func laps(_ l: Double) -> String {
+    let r = (l * 10).rounded() / 10
+    if r < 0.95 { return "\(max(1, Int((l * 100).rounded())))% of the way round the world" }
+    if r < 1.05 { return "Once round the world" }
+    if r == r.rounded() { return "\(Int(r)) times round the world" }
+    return String(format: "%.1f times round the world", r)
+  }
+
+  /// the hotel's name before any comma ("The Sira, Lombok" → "The Sira")
+  static func shortName(_ n: String) -> String {
+    n.split(separator: ",").first.map { String($0).trimmingCharacters(in: .whitespaces) } ?? n
+  }
+
+  static func isAccessory(_ f: WidgetFamily) -> Bool {
+    f == .accessoryRectangular || f == .accessoryInline || f == .accessoryCircular
+  }
+
+  /// The destination photo for the last place flown to (bundled region_<key>.jpg), so the Passport widget sits on a
+  /// real picture of where the year took you.
+  static let airportRegion: [String: String] = [
+    "LHR": "united_kingdom", "LGW": "united_kingdom", "LCY": "united_kingdom", "STN": "united_kingdom", "MAN": "united_kingdom",
+    "EDI": "united_kingdom", "GLA": "united_kingdom", "BHX": "united_kingdom", "BRS": "united_kingdom", "LTN": "united_kingdom",
+    "DUB": "ireland", "SNN": "ireland", "CDG": "france", "ORY": "france", "NCE": "france", "LYS": "france",
+    "AMS": "netherlands", "BRU": "belgium", "FRA": "germany", "MUC": "germany", "BER": "germany", "ZRH": "switzerland",
+    "GVA": "switzerland", "VIE": "austria", "FCO": "italy", "MXP": "italy", "LIN": "italy", "VCE": "italy", "NAP": "italy",
+    "MAD": "spain", "BCN": "spain", "PMI": "spain", "AGP": "spain", "IBZ": "spain", "LIS": "portugal", "OPO": "portugal",
+    "FAO": "portugal", "ATH": "greece", "JTR": "greece", "JMK": "greece", "HER": "greece", "CPH": "denmark", "ARN": "sweden",
+    "OSL": "norway", "KEF": "iceland", "PRG": "czech_republic", "BUD": "hungary", "WAW": "poland", "KRK": "poland",
+    "DBV": "croatia", "SPU": "croatia", "TIV": "montenegro", "IST": "turkey", "SAW": "turkey", "AYT": "turkey",
+    "DXB": "united_arab_emirates", "AUH": "united_arab_emirates", "DOH": "qatar", "RUH": "saudi_arabia", "JED": "saudi_arabia",
+    "CAI": "egypt", "RAK": "morocco", "CMN": "morocco", "NBO": "kenya", "JRO": "tanzania", "ZNZ": "tanzania", "KGL": "rwanda",
+    "JNB": "south_africa", "CPT": "south_africa", "MUB": "botswana", "MRU": "mauritius", "SEZ": "seychelles", "MLE": "maldives",
+    "CMB": "sri_lanka", "DEL": "india", "BOM": "india", "GOI": "india", "PBH": "bhutan", "BKK": "thailand", "DMK": "thailand",
+    "HKT": "thailand", "USM": "thailand", "CNX": "thailand", "KBV": "thailand", "SIN": "singapore", "KUL": "malaysia",
+    "LGK": "malaysia", "DPS": "indonesia", "CGK": "indonesia", "LOP": "indonesia", "MNL": "philippines", "CEB": "philippines",
+    "SGN": "vietnam", "HAN": "vietnam", "DAD": "vietnam", "REP": "cambodia", "PNH": "cambodia", "HKG": "hong_kong",
+    "MFM": "macau", "TPE": "taiwan", "PEK": "china", "PVG": "china", "ICN": "south_korea", "HND": "japan", "NRT": "japan",
+    "KIX": "japan", "SYD": "australia", "MEL": "australia", "BNE": "australia", "PER": "australia", "AKL": "new_zealand",
+    "ZQN": "new_zealand", "PPT": "french_polynesia", "BOB": "french_polynesia", "JFK": "united_states", "EWR": "united_states",
+    "LAX": "united_states", "SFO": "united_states", "MIA": "united_states", "ORD": "united_states", "BOS": "united_states",
+    "HNL": "united_states", "LAS": "united_states", "YYZ": "canada", "YVR": "canada", "YUL": "canada", "MEX": "mexico",
+    "CUN": "mexico", "SJD": "mexico", "SJO": "costa_rica", "LIR": "costa_rica", "PUJ": "dominican_republic",
+    "MBJ": "jamaica", "KIN": "jamaica", "BGI": "caribbean", "ANU": "caribbean", "UVF": "caribbean", "GCM": "caribbean",
+    "NAS": "caribbean", "GRU": "brazil", "GIG": "brazil", "EZE": "argentina", "SCL": "chile", "LIM": "peru", "CUZ": "peru",
+    "BOG": "colombia", "CTG": "colombia", "MVD": "uruguay",
+  ]
+}
+
+/// A hotel's photo, place and logo for a widget that only knows its id: from the hotels the app already sent (shortlist,
+/// near you, trips, trip weather), else the app group photo and bundled hotel logo saved under the id.
+private struct HotelLook: Hashable {
+  var imageKey: String?
+  var regionKey: String?
+  var logoKey: String?
+  var deepLink: String
+
+  static func find(_ id: String, in snap: StayOddsWidgetSnapshot?) -> HotelLook {
+    let safe = String(id.map { $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" ? $0 : "_" }.prefix(70))
+    var look = HotelLook(imageKey: "h_\(safe)", regionKey: nil, logoKey: "logo_h_\(id.replacingOccurrences(of: "-", with: "_"))",
+                         deepLink: "stayodds://hotel/\(id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id)")
+    guard let snap else { return look }
+    let hotels = snap.shortlist + (snap.nearby ?? []) + snap.allTrips.compactMap { $0.topRated }
+    if let h = hotels.first(where: { $0.id == id }) {
+      look.imageKey = h.imageKey ?? look.imageKey
+      look.regionKey = h.regionKey
+      if h.logoKey != nil { look.logoKey = h.logoKey }
+      look.deepLink = h.deepLink
+    } else if let s = snap.allTrips.flatMap({ $0.stops }).first(where: { $0.id == id }) {
+      look.imageKey = s.imageKey ?? look.imageKey
+      look.regionKey = s.regionKey
+      if s.logoKey != nil { look.logoKey = s.logoKey }
+    } else if let s = snap.tripWeather?.stops.first(where: { $0.id == id }) {
+      look.imageKey = s.imageKey ?? look.imageKey
+      look.regionKey = s.regionKey
+      if s.logoKey != nil { look.logoKey = s.logoKey }
+    }
+    return look
+  }
+}
+
+/// No data yet: what it will show, and the one thing to do in the app to fill it.
+private struct ExtrasEmpty: View {
+  let family: WidgetFamily
+  let symbol: String
+  let title: String
+  let line: String
+  let short: String
+
+  var body: some View {
+    switch family {
+    case .accessoryInline:
+      Label(short, systemImage: symbol)
+    case .accessoryCircular:
+      Image(systemName: symbol).font(.system(size: 22, weight: .semibold))
+    case .accessoryRectangular:
+      VStack(alignment: .leading, spacing: 1) {
+        Label(title, systemImage: symbol).font(.system(size: 14, weight: .black)).lineLimit(1)
+        Text(line).font(.system(size: 12, weight: .semibold)).lineLimit(2).minimumScaleFactor(0.85)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    default:
+      VStack(alignment: .leading, spacing: 6) {
+        Image(systemName: symbol).font(.system(size: 24, weight: .bold)).foregroundStyle(Brand.apricot)
+        Spacer(minLength: 0)
+        Text(title).font(.system(size: 17, weight: .black)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8)
+        Text(line).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(3).minimumScaleFactor(0.8)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(14)
+      .cplusPanel()
+    }
+  }
+}
+
+// MARK: Passport: your year in the air
+
+struct PassportEntry: TimelineEntry {
+  let date: Date
+  let passport: WidgetPassport?
+  /// the picture behind it: the last place flown to, else the next trip's
+  var imageKey: String? = nil
+  var regionKey: String? = nil
+}
+
+struct PassportProvider: TimelineProvider {
+  static func entry(_ p: WidgetPassport?, _ snap: StayOddsWidgetSnapshot?) -> PassportEntry {
+    let home = p?.route.first
+    let away = p?.route.reversed().first(where: { $0 != home && Extras.airportRegion[$0] != nil })
+    if let a = away, let r = Extras.airportRegion[a] { return PassportEntry(date: Date(), passport: p, regionKey: r) }
+    let t = snap?.upcomingTrip
+    return PassportEntry(date: Date(), passport: p, imageKey: t?.imageKey, regionKey: t?.regionKey ?? "iceland")
+  }
+  func placeholder(in context: Context) -> PassportEntry { Self.entry(.sample, nil) }
+  func getSnapshot(in context: Context, completion: @escaping (PassportEntry) -> Void) {
+    let snap = SnapshotStore.loadIfSynced()
+    completion(Self.entry(snap?.passport ?? (context.isPreview ? .sample : nil), snap))
+  }
+  func getTimeline(in context: Context, completion: @escaping (Timeline<PassportEntry>) -> Void) {
+    let snap = SnapshotStore.loadIfSynced()
+    completion(Timeline(entries: [Self.entry(snap?.passport, snap)], policy: .after(Date().addingTimeInterval(6 * 3600))))
+  }
+}
+
+/// The route as passport stamps: LHR ✈ BKK ✈ DPS, as many as fit (always from the first airport, in order).
+private struct StampStrip: View {
+  let route: [String]
+  var size: CGFloat = 13
+
+  var body: some View {
+    ViewThatFits(in: .horizontal) {
+      ForEach(Array(candidates.enumerated()), id: \.offset) { _, codes in row(codes) }
+    }
+  }
+
+  private var candidates: [[String]] {
+    guard route.count > 2 else { return [route] }
+    return (2...route.count).reversed().map { Array(route.prefix($0)) }
+  }
+
+  private func row(_ codes: [String]) -> some View {
+    HStack(spacing: size * 0.32) {
+      ForEach(Array(codes.enumerated()), id: \.offset) { i, code in
+        if i > 0 {
+          Image(systemName: "airplane").font(.system(size: max(11, size * 0.8), weight: .bold)).foregroundStyle(.white.opacity(0.85))
+        }
+        Text(code)
+          .font(.system(size: size, weight: .black, design: .monospaced))
+          .foregroundStyle(Brand.apricot)
+          .padding(.horizontal, size * 0.36).padding(.vertical, size * 0.16)
+          .overlay(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).stroke(Brand.apricot, lineWidth: 1.5))
+          .rotationEffect(.degrees(i % 2 == 0 ? -4 : 3))
+          .fixedSize()
+      }
+    }
+    .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("Route: " + codes.joined(separator: ", "))
+  }
+}
+
+private struct PassportStat: View {
+  let value: String
+  let label: String
+  var big: Bool = false
+  var alignment: HorizontalAlignment = .leading
+  var body: some View {
+    VStack(alignment: alignment, spacing: 0) {
+      Text(value).font(.system(size: big ? 24 : 18, weight: .black, design: .rounded)).foregroundStyle(.white).monospacedDigit()
+      Text(label).font(.system(size: 11, weight: .heavy)).foregroundStyle(.white.opacity(0.75))
+    }
+    .lineLimit(1).minimumScaleFactor(0.7)
+  }
+}
+
+struct PassportView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: PassportEntry
+
+  var body: some View {
+    Group {
+      if let p = entry.passport {
+        switch family {
+        case .accessoryRectangular: lockRect(p)
+        case .accessoryInline: Label("\(Extras.laps(p.laps)) in \(String(p.year))", systemImage: "airplane")
+        case .accessoryCircular: lockCircle(p)
+        case .systemLarge: large(p)
+        case .systemMedium: medium(p)
+        default: small(p)
+        }
+      } else {
+        ExtrasEmpty(family: family, symbol: "globe.europe.africa.fill", title: "Your year in the air",
+                    line: "Add flights to a trip to see your year.", short: "Add flights to see your year")
+      }
+    }
+    .containerBackground(for: .widget) {
+      if Extras.isAccessory(family) {
+        AccessoryWidgetBackground()
+      } else {
+        PhotoBackdrop(imageKey: entry.imageKey, regionKey: entry.regionKey, topOpacity: 0.5, bottomOpacity: 0.9)
+      }
+    }
+    .widgetURL(URL(string: "stayodds://flights?tab=passport"))
+  }
+
+  private func header(_ p: WidgetPassport, long: Bool) -> some View {
+    Text(long ? "YOUR \(String(p.year)) IN THE AIR" : "\(String(p.year)) IN THE AIR")
+      .font(.system(size: long ? 12 : 11, weight: .heavy)).foregroundStyle(Brand.apricot).lineLimit(1)
+  }
+
+  private func small(_ p: WidgetPassport) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      header(p, long: false)
+      Spacer(minLength: 0)
+      Text(Extras.number(p.miles)).font(.system(size: 34, weight: .black, design: .rounded)).foregroundStyle(.white)
+        .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+      Text("miles, \(p.flights) flights").font(.system(size: 12, weight: .heavy)).foregroundStyle(.white.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.8)
+      Text(Extras.laps(p.laps)).font(.system(size: 13, weight: .bold)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8)
+      Spacer(minLength: 4)
+      StampStrip(route: p.route, size: 12)
+    }
+    .padding(14)
+    .cplusPanel()
+  }
+
+  private func medium(_ p: WidgetPassport) -> some View {
+    VStack(alignment: .leading, spacing: 6) {
+      HStack(alignment: .top, spacing: 10) {
+        VStack(alignment: .leading, spacing: 1) {
+          header(p, long: true)
+          Text(Extras.number(p.miles)).font(.system(size: 38, weight: .black, design: .rounded)).foregroundStyle(.white)
+            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+          Text("miles · \(Extras.laps(p.laps))").font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.92))
+            .lineLimit(2).minimumScaleFactor(0.8)
+        }
+        Spacer(minLength: 4)
+        VStack(alignment: .trailing, spacing: 5) {
+          PassportStat(value: "\(p.flights)", label: "FLIGHTS", alignment: .trailing)
+          PassportStat(value: "\(p.hours)", label: "HOURS", alignment: .trailing)
+          PassportStat(value: "\(p.airports)", label: "AIRPORTS", alignment: .trailing)
+        }
+      }
+      Spacer(minLength: 0)
+      StampStrip(route: p.route, size: 14)
+    }
+    .padding(14)
+    .cplusPanel()
+  }
+
+  private func large(_ p: WidgetPassport) -> some View {
+    VStack(alignment: .leading, spacing: 10) {
+      header(p, long: true)
+      VStack(alignment: .leading, spacing: 0) {
+        Text(Extras.number(p.miles)).font(.system(size: 56, weight: .black, design: .rounded)).foregroundStyle(.white)
+          .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+        Text("miles").font(.system(size: 15, weight: .heavy)).foregroundStyle(.white.opacity(0.85))
+      }
+      Label(Extras.laps(p.laps), systemImage: "globe.europe.africa.fill")
+        .font(.system(size: 17, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
+      Spacer(minLength: 0)
+      HStack(spacing: 0) {
+        PassportStat(value: "\(p.flights)", label: "FLIGHTS", big: true).frame(maxWidth: .infinity, alignment: .leading)
+        PassportStat(value: "\(p.flown)", label: "FLOWN", big: true).frame(maxWidth: .infinity, alignment: .leading)
+        PassportStat(value: "\(p.hours)", label: "HOURS", big: true).frame(maxWidth: .infinity, alignment: .leading)
+        PassportStat(value: "\(p.airports)", label: "AIRPORTS", big: true).frame(maxWidth: .infinity, alignment: .leading)
+      }
+      .padding(.horizontal, 14).padding(.vertical, 12)
+      .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.black.opacity(0.3)))
+      StampStrip(route: p.route, size: 17)
+        .padding(.top, 4)
+    }
+    .padding(16)
+    .cplusPanel()
+  }
+
+  private func lockRect(_ p: WidgetPassport) -> some View {
+    VStack(alignment: .leading, spacing: 1) {
+      Label("\(String(p.year)) in the air", systemImage: "airplane").font(.system(size: 14, weight: .black)).lineLimit(1)
+      Text("\(Extras.number(p.miles)) miles · \(p.flights) flights").font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+      Text(Extras.laps(p.laps)).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  private func lockCircle(_ p: WidgetPassport) -> some View {
+    Gauge(value: Double(min(p.flown, p.flights)), in: 0...Double(max(p.flights, 1))) {
+      Image(systemName: "airplane")
+    } currentValueLabel: {
+      Text("\(p.flown)").font(.system(size: 17, weight: .black, design: .rounded))
+    }
+    .gaugeStyle(.accessoryCircular)
+    .accessibilityLabel("\(p.flown) of \(p.flights) flights flown in \(String(p.year))")
+  }
+}
+
+struct PassportWidget: Widget {
+  let kind = "PassportWidget"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: PassportProvider()) { entry in
+      PassportView(entry: entry)
+    }
+    .configurationDisplayName("Passport")
+    .description("See your year in the air: flights, miles, hours, airports and how many times round the world.")
+    .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline, .accessoryCircular])
+    .containerBackgroundRemovable(false)
+    .contentMarginsDisabled()
+  }
+}
+
+// MARK: Price watch: the watched or booked stay's price now
+
+struct PriceWatchEntry: TimelineEntry {
+  let date: Date
+  let watch: WidgetPriceWatch?
+  fileprivate var look: HotelLook? = nil
+  /// with nothing watched: a hotel from the shortlist behind the empty state
+  var emptyImageKey: String? = nil
+  var emptyRegionKey: String? = nil
+}
+
+struct PriceWatchProvider: TimelineProvider {
+  static func entry(_ w: WidgetPriceWatch?, _ snap: StayOddsWidgetSnapshot?) -> PriceWatchEntry {
+    let first = snap?.shortlist.first
+    return PriceWatchEntry(date: Date(), watch: w, look: w.map { HotelLook.find($0.hotelId, in: snap) },
+                           emptyImageKey: first?.imageKey, emptyRegionKey: first?.regionKey ?? "maldives")
+  }
+  func placeholder(in context: Context) -> PriceWatchEntry { Self.entry(.sample, nil) }
+  func getSnapshot(in context: Context, completion: @escaping (PriceWatchEntry) -> Void) {
+    let snap = SnapshotStore.loadIfSynced()
+    completion(Self.entry(snap?.priceWatch ?? (context.isPreview ? .sample : nil), snap))
+  }
+  func getTimeline(in context: Context, completion: @escaping (Timeline<PriceWatchEntry>) -> Void) {
+    let snap = SnapshotStore.loadIfSynced()
+    completion(Timeline(entries: [Self.entry(snap?.priceWatch, snap)], policy: .after(Date().addingTimeInterval(6 * 3600))))
+  }
+}
+
+struct PriceWatchView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: PriceWatchEntry
+
+  var body: some View {
+    Group {
+      if let w = entry.watch {
+        switch family {
+        case .accessoryRectangular: lockRect(w)
+        case .accessoryInline: Label("\(Extras.money(w.symbol, w.total)) · \(Extras.shortName(w.hotelName))", systemImage: diff(w) > 0 ? "arrow.down.circle.fill" : "tag.fill")
+        case .systemMedium: medium(w)
+        default: small(w)
+        }
+      } else {
+        ExtrasEmpty(family: family, symbol: "tag.fill", title: "Price watch",
+                    line: "Watch a hotel's price for your dates in StayOdds and it shows here.", short: "Watch a hotel's price in StayOdds")
+      }
+    }
+    .containerBackground(for: .widget) {
+      if Extras.isAccessory(family) {
+        AccessoryWidgetBackground()
+      } else if entry.watch != nil {
+        PhotoBackdrop(imageKey: entry.look?.imageKey, regionKey: entry.look?.regionKey, topOpacity: 0.4, bottomOpacity: 0.9)
+      } else {
+        PhotoBackdrop(imageKey: entry.emptyImageKey, regionKey: entry.emptyRegionKey, topOpacity: 0.5, bottomOpacity: 0.92)
+      }
+    }
+    .widgetURL(URL(string: entry.look?.deepLink ?? "stayodds://watch"))
+  }
+
+  /// what it costs less (or more) than at the start, or than you paid
+  private func diff(_ w: WidgetPriceWatch) -> Int { w.startTotal - w.total }
+
+  private func savedLine(_ w: WidgetPriceWatch) -> String {
+    let d = diff(w)
+    let than = w.booked == true ? "you paid" : "when you started watching"
+    if d > 0 { return "\(Extras.money(w.symbol, d)) less than \(than)" }
+    if d < 0 { return "\(Extras.money(w.symbol, -d)) more than \(than)" }
+    return w.booked == true ? "The same as you paid" : "No change since you started watching"
+  }
+
+  private func shortSaved(_ w: WidgetPriceWatch) -> String {
+    let d = diff(w)
+    if d > 0 { return w.booked == true ? "\(Extras.money(w.symbol, d)) less than you paid" : "\(Extras.money(w.symbol, d)) down since you started" }
+    if d < 0 { return w.booked == true ? "\(Extras.money(w.symbol, -d)) more than you paid" : "\(Extras.money(w.symbol, -d)) up since you started" }
+    return "No change yet"
+  }
+
+  private func newLow(_ w: WidgetPriceWatch) -> Bool { (w.dropFrom ?? 0) > w.total }
+
+  @ViewBuilder private func badge(_ w: WidgetPriceWatch) -> some View {
+    if newLow(w) {
+      Text("NEW LOW").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
+        .padding(.horizontal, 7).padding(.vertical, 3)
+        .modifier(AccentSafeFill(color: Brand.coral, shape: .capsule))
+    } else if w.booked == true {
+      Text("BOOKED").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
+        .padding(.horizontal, 7).padding(.vertical, 3)
+        .background(Capsule().fill(Color.black.opacity(0.45)))
+    }
+  }
+
+  /// the hotel's logo on its white plate, else its name
+  @ViewBuilder private func mark(_ w: WidgetPriceWatch, height: CGFloat, nameSize: CGFloat) -> some View {
+    if SharedArtwork.logo(entry.look?.logoKey) != nil {
+      LogoPlate(logoKey: entry.look?.logoKey, height: height)
+    } else {
+      Text(Extras.shortName(w.hotelName)).font(.system(size: nameSize, weight: .black)).foregroundStyle(.white)
+        .lineLimit(2).minimumScaleFactor(0.75)
+    }
+  }
+
+  private func savedColour(_ w: WidgetPriceWatch) -> Color { diff(w) > 0 ? Brand.apricot : .white.opacity(0.85) }
+
+  private func small(_ w: WidgetPriceWatch) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      HStack(alignment: .top, spacing: 4) {
+        mark(w, height: 17, nameSize: 15)
+        Spacer(minLength: 2)
+        badge(w)
+      }
+      Spacer(minLength: 0)
+      Text(Extras.money(w.symbol, w.total)).font(.system(size: 30, weight: .black, design: .rounded)).foregroundStyle(.white)
+        .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+      Text(savedLine(w)).font(.system(size: 12, weight: .heavy)).foregroundStyle(savedColour(w)).lineLimit(2).minimumScaleFactor(0.8)
+      Text(Extras.range(w.checkIn, w.checkOut)).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+        .padding(.top, 2)
+    }
+    .padding(14)
+    .cplusPanel()
+  }
+
+  private func medium(_ w: WidgetPriceWatch) -> some View {
+    let n = Extras.nights(w.checkIn, w.checkOut)
+    return VStack(alignment: .leading, spacing: 0) {
+      HStack(alignment: .top, spacing: 6) {
+        if SharedArtwork.logo(entry.look?.logoKey) != nil { LogoPlate(logoKey: entry.look?.logoKey, height: 19) }
+        Spacer(minLength: 4)
+        badge(w)
+      }
+      Spacer(minLength: 4)
+      HStack(alignment: .bottom, spacing: 10) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text(w.hotelName).font(.system(size: 16, weight: .black)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.75)
+          Text(n > 0 ? "\(Extras.range(w.checkIn, w.checkOut)) · \(n) \(n == 1 ? "night" : "nights")" : Extras.range(w.checkIn, w.checkOut))
+            .font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        Spacer(minLength: 4)
+        VStack(alignment: .trailing, spacing: 1) {
+          Text(Extras.money(w.symbol, w.total)).font(.system(size: 34, weight: .black, design: .rounded)).foregroundStyle(.white)
+            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+          Text(savedLine(w)).font(.system(size: 12, weight: .heavy)).foregroundStyle(savedColour(w))
+            .multilineTextAlignment(.trailing).lineLimit(2).minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: 160, alignment: .trailing)
+      }
+    }
+    .padding(14)
+    .cplusPanel()
+  }
+
+  private func lockRect(_ w: WidgetPriceWatch) -> some View {
+    VStack(alignment: .leading, spacing: 1) {
+      HStack(spacing: 4) {
+        Image(systemName: diff(w) > 0 ? "arrow.down.circle.fill" : "tag.fill")
+        Text(Extras.shortName(w.hotelName)).font(.system(size: 14, weight: .black)).lineLimit(1)
+      }
+      Text("\(Extras.money(w.symbol, w.total)) · \(Extras.range(w.checkIn, w.checkOut))")
+        .font(.system(size: 13, weight: .heavy, design: .rounded)).lineLimit(1).minimumScaleFactor(0.8)
+      Text(shortSaved(w)).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+struct PriceWatchWidget: Widget {
+  let kind = "PriceWatchWidget"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: PriceWatchProvider()) { entry in
+      PriceWatchView(entry: entry)
+    }
+    .configurationDisplayName("Price Watch")
+    .description("Track the price of a hotel you're watching or have booked, and see how much it has dropped.")
+    .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
+    .containerBackgroundRemovable(false)
+    .contentMarginsDisabled()
+  }
+}
+
+// MARK: Packing: how much is packed for the trip starting soon
+
+struct PackingEntry: TimelineEntry {
+  let date: Date
+  let packing: WidgetPacking?
+  var imageKey: String? = nil
+  var regionKey: String? = nil
+  var logoKey: String? = nil
+  var deepLink: String = "stayodds://trips"
+
+  /// days to the trip from this entry's day (so it counts down with the app closed)
+  var days: Int {
+    guard let p = packing else { return 0 }
+    guard let start = Extras.day(p.start) else { return p.inDays }
+    let cal = Calendar.current
+    return cal.dateComponents([.day], from: cal.startOfDay(for: date), to: start).day ?? p.inDays
+  }
+}
+
+struct PackingProvider: TimelineProvider {
+  static func entry(_ p: WidgetPacking?, _ snap: StayOddsWidgetSnapshot?, at date: Date = Date()) -> PackingEntry {
+    let trip = p.flatMap { p in snap?.allTrips.first(where: { $0.id == p.tripId }) }
+    let stop = trip?.stops.first
+    return PackingEntry(date: date, packing: p,
+                        imageKey: trip?.imageKey ?? stop?.imageKey ?? (p == nil ? snap?.upcomingTrip?.imageKey : nil),
+                        regionKey: trip?.regionKey ?? stop?.regionKey ?? (p == nil ? snap?.upcomingTrip?.regionKey : nil) ?? "bali",
+                        logoKey: stop?.logoKey,
+                        deepLink: trip?.deepLink ?? "stayodds://trips")
+  }
+  func placeholder(in context: Context) -> PackingEntry { Self.entry(.sample, nil) }
+  func getSnapshot(in context: Context, completion: @escaping (PackingEntry) -> Void) {
+    let snap = SnapshotStore.loadIfSynced()
+    completion(Self.entry(snap?.packing ?? (context.isPreview ? .sample : nil), snap))
+  }
+  func getTimeline(in context: Context, completion: @escaping (Timeline<PackingEntry>) -> Void) {
+    let now = Date()
+    let snap = SnapshotStore.loadIfSynced()
+    // a fresh entry at each midnight so "in 3 days" counts down with the app closed
+    let cal = Calendar.current
+    var entries = [Self.entry(snap?.packing, snap, at: now)]
+    var d = cal.startOfDay(for: now)
+    for _ in 0..<4 {
+      d = cal.date(byAdding: .day, value: 1, to: d) ?? d.addingTimeInterval(86400)
+      entries.append(Self.entry(snap?.packing, snap, at: d.addingTimeInterval(60)))
+    }
+    completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(6 * 3600))))
+  }
+}
+
+/// The packing ring in StayOdds orange.
+private struct PackRing: View {
+  let fraction: Double
+  var lineWidth: CGFloat = 8
+  var body: some View {
+    ZStack {
+      Circle().stroke(Color.white.opacity(0.22), lineWidth: lineWidth)
+      Circle().trim(from: 0, to: max(0.001, min(1, fraction)))
+        .stroke(Brand.coral, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+        .rotationEffect(.degrees(-90))
+    }
+  }
+}
+
+struct PackingView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: PackingEntry
+
+  var body: some View {
+    Group {
+      if let p = entry.packing {
+        switch family {
+        case .accessoryRectangular: lockRect(p)
+        case .accessoryInline: Label("\(packedLine(p)) for \(p.tripName)", systemImage: "suitcase.fill")
+        case .accessoryCircular: lockCircle(p)
+        case .systemMedium: medium(p)
+        default: small(p)
+        }
+      } else {
+        ExtrasEmpty(family: family, symbol: "suitcase.fill", title: "Packing",
+                    line: "Plan a trip with dates in StayOdds and tick things off as you pack.", short: "Plan a trip to start packing")
+      }
+    }
+    .containerBackground(for: .widget) {
+      if Extras.isAccessory(family) {
+        AccessoryWidgetBackground()
+      } else {
+        PhotoBackdrop(imageKey: entry.imageKey, regionKey: entry.regionKey, topOpacity: 0.45, bottomOpacity: 0.9)
+      }
+    }
+    .widgetURL(URL(string: entry.deepLink))
+  }
+
+  private func packedLine(_ p: WidgetPacking) -> String {
+    p.total > 0 && p.done >= p.total ? "All \(p.total) packed" : "\(p.done) of \(p.total) packed"
+  }
+
+  private var when: String {
+    let d = entry.days
+    if d < 0 { return "On the trip now" }
+    if d == 0 { return "Trip starts today" }
+    if d == 1 { return "Trip starts tomorrow" }
+    return "In \(d) days"
+  }
+
+  private func small(_ p: WidgetPacking) -> some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Text(p.tripName).font(.system(size: 17, weight: .black)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.75)
+      Text(when).font(.system(size: 13, weight: .heavy)).foregroundStyle(Brand.apricot).lineLimit(1).minimumScaleFactor(0.8)
+      Spacer(minLength: 0)
+      HStack(alignment: .center, spacing: 10) {
+        ZStack {
+          PackRing(fraction: p.fraction, lineWidth: 7)
+          Image(systemName: p.done >= p.total && p.total > 0 ? "checkmark" : "suitcase.rolling.fill")
+            .font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
+        }
+        .frame(width: 52, height: 52)
+        VStack(alignment: .leading, spacing: 0) {
+          Text("\(p.done) of \(p.total)").font(.system(size: 20, weight: .black, design: .rounded)).foregroundStyle(.white)
+            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+          Text("packed").font(.system(size: 12, weight: .bold)).foregroundStyle(.white.opacity(0.85))
+        }
+      }
+    }
+    .padding(14)
+    .cplusPanel()
+  }
+
+  private func medium(_ p: WidgetPacking) -> some View {
+    let left = max(0, p.total - p.done)
+    return HStack(alignment: .center, spacing: 16) {
+      ZStack {
+        PackRing(fraction: p.fraction, lineWidth: 11)
+        VStack(spacing: 0) {
+          Text("\(p.done)").font(.system(size: 30, weight: .black, design: .rounded)).foregroundStyle(.white).monospacedDigit()
+          Text("of \(p.total)").font(.system(size: 12, weight: .heavy)).foregroundStyle(.white.opacity(0.8))
+        }
+      }
+      .frame(width: 104, height: 104)
+      VStack(alignment: .leading, spacing: 3) {
+        BrandLogoChip(logoKey: entry.logoKey, height: 17, maxWidthFactor: 4.5)
+        Spacer(minLength: 0)
+        Text(p.tripName).font(.system(size: 20, weight: .black)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.7)
+        Text(when).font(.system(size: 14, weight: .heavy)).foregroundStyle(Brand.apricot).lineLimit(1)
+        Text(left == 0 ? "Everything is packed" : "\(left) \(left == 1 ? "thing" : "things") left to pack")
+          .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.88)).lineLimit(1).minimumScaleFactor(0.8)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .padding(16)
+    .cplusPanel()
+  }
+
+  private func lockRect(_ p: WidgetPacking) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      HStack(spacing: 4) {
+        Image(systemName: "suitcase.fill")
+        Text(p.tripName).font(.system(size: 14, weight: .black)).lineLimit(1)
+        Spacer(minLength: 2)
+        Text(entry.days >= 2 ? "\(entry.days)d" : when).font(.system(size: 12, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.7)
+      }
+      Text(packedLine(p)).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+      ProgressView(value: p.fraction).progressViewStyle(.linear).tint(Brand.coral)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  private func lockCircle(_ p: WidgetPacking) -> some View {
+    Gauge(value: p.fraction) {
+      Image(systemName: "suitcase.fill")
+    } currentValueLabel: {
+      Text("\(p.done)/\(p.total)").font(.system(size: 13, weight: .black, design: .rounded)).minimumScaleFactor(0.6)
+    }
+    .gaugeStyle(.accessoryCircular)
+    .tint(Brand.coral)
+    .accessibilityLabel("\(packedLine(p)) for \(p.tripName)")
+  }
+}
+
+struct PackingWidget: Widget {
+  let kind = "PackingWidget"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: PackingProvider()) { entry in
+      PackingView(entry: entry)
+    }
+    .configurationDisplayName("Packing")
+    .description("Track your packing for the next trip: how much is in the case and how many days are left.")
+    .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
+    .containerBackgroundRemovable(false)
+    .contentMarginsDisabled()
+  }
+}
+
 // MARK: - WidgetBundle Entry Point
 @main
 struct StayOddsWidgetBundle: WidgetBundle {
@@ -2840,6 +3579,9 @@ struct StayOddsWidgetBundle: WidgetBundle {
     NextLegWidget()
     FlightBoardWidget()
     TripWeatherWidget()
+    PassportWidget()
+    PriceWatchWidget()
+    PackingWidget()
     TopPickWidget()
     NearMeWidget()
     DriveHotelWidget()

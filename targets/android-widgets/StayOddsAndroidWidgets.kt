@@ -53,25 +53,88 @@ internal fun isExpandedWidget(options: Bundle?): Boolean {
 
 /** Shows the hotel's photo (saved by the app in widget-images), else the bundled destination artwork. */
 internal fun applyBackdrop(views: RemoteViews, context: Context, imageKey: String?, fallbackRes: Int) {
-  if (!imageKey.isNullOrBlank()) {
-    try {
-      val file = File(File(context.filesDir, "widget-images"), "$imageKey.jpg")
-      if (file.exists()) {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(file.path, bounds)
-        var sample = 1
-        // keep the decoded photo at most ~1000 px wide/high: sharp, and well under the widget bitmap
-        // memory limit on small-screen phones (a too-large bitmap makes the launcher show "Can't load widget")
-        while (bounds.outWidth / sample > 1000 || bounds.outHeight / sample > 1000) sample *= 2
-        val bmp = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
-        if (bmp != null) {
-          views.setImageViewBitmap(R.id.widget_bg_art, bmp)
-          return
-        }
-      }
-    } catch (_: Throwable) {}
+  applyPhoto(views, R.id.widget_bg_art, context, imageKey, fallbackRes)
+}
+
+/** A hotel photo saved by the app (widget-images/<key>.jpg), decoded at most `maxPx` wide/high, else null. */
+internal fun loadWidgetPhoto(context: Context, imageKey: String?, maxPx: Int = 1000): Bitmap? {
+  if (imageKey.isNullOrBlank()) return null
+  return try {
+    val file = File(File(context.filesDir, "widget-images"), "$imageKey.jpg")
+    if (!file.exists()) return null
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(file.path, bounds)
+    var sample = 1
+    // keep the decoded photo at most ~1000 px wide/high: sharp, and well under the widget bitmap
+    // memory limit on small-screen phones (a too-large bitmap makes the launcher show "Can't load widget")
+    while (bounds.outWidth / sample > maxPx || bounds.outHeight / sample > maxPx) sample *= 2
+    BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
+  } catch (_: Throwable) {
+    null
   }
-  views.setImageViewResource(R.id.widget_bg_art, fallbackRes)
+}
+
+/** The photo into any ImageView of the widget (two hotels side by side use smaller copies), else the fallback art. */
+internal fun applyPhoto(views: RemoteViews, viewId: Int, context: Context, imageKey: String?, fallbackRes: Int, maxPx: Int = 1000) {
+  val bmp = loadWidgetPhoto(context, imageKey, maxPx)
+  if (bmp != null) views.setImageViewBitmap(viewId, bmp) else views.setImageViewResource(viewId, fallbackRes)
+}
+
+/** A bundled logo (logo_<slug>, logo_h_<id>, airline_<iata>) on its white plate, or null when the app has none. */
+internal fun logoPlateFor(context: Context, key: String?, heightDp: Float, maxWidthDp: Float): Bitmap? {
+  val res = if (key.isNullOrBlank()) 0 else context.resources.getIdentifier(key, "drawable", context.packageName)
+  return if (res != 0) logoPlate(context, res, heightDp, maxWidthDp) else null
+}
+
+/** A logo plate into an ImageView, hidden when there is no logo. */
+internal fun applyLogo(views: RemoteViews, viewId: Int, context: Context, key: String?, heightDp: Float, maxWidthDp: Float): Boolean {
+  val plate = logoPlateFor(context, key, heightDp, maxWidthDp)
+  if (plate != null) views.setImageViewBitmap(viewId, plate)
+  views.setViewVisibility(viewId, if (plate != null) View.VISIBLE else View.GONE)
+  return plate != null
+}
+
+/** The widget's width in dp (as the weather widget reads it). */
+internal fun widgetWidthDp(options: Bundle?): Int =
+  options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0)?.takeIf { it > 0 }
+    ?: options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250) ?: 250
+
+/** A string field, null when missing, blank or "null". */
+internal fun jstr(o: JSONObject?, k: String): String? =
+  o?.optString(k)?.takeIf { it.isNotBlank() && it != "null" }
+
+/** A number field (epoch ms and the like), null when missing. */
+internal fun jlong(o: JSONObject?, k: String): Long? {
+  if (o == null || !o.has(k) || o.isNull(k)) return null
+  val v = o.optDouble(k)
+  return if (v.isNaN()) null else v.toLong()
+}
+
+internal fun pctText(o: JSONObject?): String =
+  if (o != null && o.has("stayOdds") && !o.isNull("stayOdds")) "${o.optInt("stayOdds")}%" else ""
+
+/** "£7,349" */
+internal fun moneyText(symbol: String, amount: Int): String = symbol + String.format(java.util.Locale.UK, "%,d", amount)
+
+/** The file name the app saves a hotel's photo under (lib/widgetSync.ts widgetImageKey) */
+internal fun hotelImageKey(id: String?): String? =
+  id?.takeIf { it.isNotBlank() }?.let { "h_" + it.replace(Regex("[^A-Za-z0-9_-]"), "_").take(70) }
+
+/**
+ * The next leg still ahead, as the iPhone snapshot's `nextLeg`: a leg stays "next" until 3 h after it lands (or 1 h after
+ * it leaves when the landing time is unknown), soonest departure first; else the first leg with no time.
+ */
+internal fun nextLegOf(snap: JSONObject?, now: Long = System.currentTimeMillis()): JSONObject? {
+  if (snap == null) return null
+  val all = jsonList(if (snap.has("legs") && !snap.isNull("legs")) snap.optJSONArray("legs") else snap.optJSONArray("flights"))
+  val hour = 3_600_000L
+  val timed = all.filter { l ->
+    val arr = jlong(l, "arrivalEpochMs")
+    val dep = jlong(l, "departureEpochMs")
+    val until = if (arr != null) arr + 3 * hour else if (dep != null) dep + hour else Long.MIN_VALUE
+    until > now
+  }.sortedBy { jlong(it, "departureEpochMs") ?: Long.MAX_VALUE }
+  return timed.firstOrNull() ?: all.firstOrNull { jlong(it, "departureEpochMs") == null }
 }
 
 /** The widget's height in dp (portrait max height when the launcher gives it). */
@@ -1064,6 +1127,652 @@ class TripWeatherWidgetProvider : AppWidgetProvider() {
         }
       }
     }
+    manager.updateAppWidget(id, views)
+  }
+}
+
+private const val APRICOT_TEXT = 0xFFFF8C5A.toInt()
+private const val AMBER_TEXT = 0xFFFFC45C.toInt()
+private const val GREEN_TEXT = 0xFF34C76F.toInt()
+private const val WHITE_TEXT = 0xFFFFFFFF.toInt()
+
+/** 1.4.2 Top pick: your highest-scoring saved hotel on its own photo with its logo and StayOdds %; wide adds the runners-up */
+class TopPickWidgetProvider : AppWidgetProvider() {
+  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+    ids.forEach { render(context, manager, it, manager.getAppWidgetOptions(it)) }
+  }
+
+  override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
+    render(context, manager, id, newOptions)
+  }
+
+  private fun render(context: Context, manager: AppWidgetManager, id: Int, options: Bundle?) {
+    val views = RemoteViews(context.packageName, R.layout.stayodds_widget_top_pick)
+    val widthDp = widgetWidthDp(options)
+    val heightDp = widgetHeightDp(options)
+    val list = jsonList(readSnapshot(context)?.optJSONArray("shortlist"))
+    // the best score first (as the iPhone TopPick), ties keep the shortlist order
+    val ranked = list.sortedByDescending { if (it.isNull("stayOdds")) -1 else it.optInt("stayOdds", -1) }
+    val h = ranked.firstOrNull()
+    views.removeAllViews(R.id.tp_rows)
+    if (h == null) {
+      applyBackdrop(views, context, null, R.drawable.widget_neutral)
+      views.setViewVisibility(R.id.tp_logo, View.GONE)
+      views.setTextViewText(R.id.tp_score, "★")
+      views.setTextViewText(R.id.tp_name, "Your top pick")
+      views.setTextViewText(R.id.tp_detail, "Save a hotel in StayOdds and the best one shows here")
+      views.setViewVisibility(R.id.tp_detail, View.VISIBLE)
+      views.setViewVisibility(R.id.tp_more, View.GONE)
+      views.setOnClickPendingIntent(R.id.tp_root, deepLinkPendingIntent(context, "stayodds://explore", 161))
+      manager.updateAppWidget(id, views)
+      return
+    }
+    applyBackdrop(views, context, jstr(h, "imageKey"), regionArtFor(context, jstr(h, "regionKey"), R.drawable.widget_neutral))
+    applyLogo(views, R.id.tp_logo, context, jstr(h, "logoKey"), 16f, 76f)
+    val big = heightDp >= 200
+    views.setTextViewText(R.id.tp_score, pctText(h))
+    views.setTextViewTextSize(R.id.tp_score, TypedValue.COMPLEX_UNIT_SP, if (big) 52f else 40f)
+    views.setTextViewText(R.id.tp_name, h.optString("name"))
+    views.setTextViewTextSize(R.id.tp_name, TypedValue.COMPLEX_UNIT_SP, if (big) 19f else 16f)
+    // one reason line, as the pinned hotel widget: your stay, else an award, else the critics' score
+    val reason = jstr(h, "ourStay")?.let { "★ You stayed · $it" }
+      ?: jstr(h, "awardLabel")?.let { "🏅 $it" }
+      ?: if (!h.isNull("criticScore") && h.has("criticScore")) "Critics ${h.optInt("criticScore")}%" else null
+    val detail = listOfNotNull(jstr(h, "country"), if (widthDp >= 180 || big) reason else null).joinToString(" · ")
+    views.setTextViewText(R.id.tp_detail, detail)
+    views.setViewVisibility(R.id.tp_detail, if (detail.isNotEmpty()) View.VISIBLE else View.GONE)
+
+    // wide: the next saved hotels as rows beside the winner
+    val others = ranked.drop(1)
+    val rowsFit = maxOf(0, minOf(others.size, (heightDp - 28 - 18) / 44, 4))
+    val showMore = widthDp >= 250 && rowsFit > 0
+    views.setViewVisibility(R.id.tp_more, if (showMore) View.VISIBLE else View.GONE)
+    if (showMore) {
+      for (i in 0 until rowsFit) {
+        val o = others[i]
+        val row = RemoteViews(context.packageName, R.layout.stayodds_widget_row)
+        row.setTextViewText(R.id.row_pct, pctText(o))
+        row.setTextViewText(R.id.row_name, o.optString("name"))
+        row.setTextViewTextSize(R.id.row_name, TypedValue.COMPLEX_UNIT_SP, 13f)
+        row.setTextViewTextSize(R.id.row_pct, TypedValue.COMPLEX_UNIT_SP, 14f)
+        val plate = logoPlateFor(context, jstr(o, "logoKey"), 13f, 56f)
+        if (plate != null) {
+          row.setImageViewBitmap(R.id.row_logo, plate)
+          row.setViewVisibility(R.id.row_logo_plate, View.VISIBLE)
+        } else {
+          row.setViewVisibility(R.id.row_logo_plate, View.GONE)
+        }
+        jstr(o, "deepLink")?.let { row.setOnClickPendingIntent(R.id.row_root, deepLinkPendingIntent(context, it, 16100 + id * 8 + i)) }
+        views.addView(R.id.tp_rows, row)
+      }
+    }
+    val link = jstr(h, "deepLink") ?: "stayodds://hotel/${h.optString("id")}"
+    views.setOnClickPendingIntent(R.id.tp_root, deepLinkPendingIntent(context, link, 16000 + id))
+    manager.updateAppWidget(id, views)
+  }
+}
+
+/**
+ * 1.4.2 Next leg: the next flight, seaplane, boat, train or transfer (the iPhone NextLegWidget, same "next" rule):
+ * what and when, the route, the departure time, a countdown that ticks by itself, and in the air a lands-in timer and a
+ * bar. An alarm redraws it at take-off, landing and when the next leg takes over.
+ */
+class NextLegWidgetProvider : AppWidgetProvider() {
+  companion object {
+    private const val MIN = 60_000L
+    private const val DAY = 24 * 60 * MIN
+  }
+
+  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+    ids.forEach { render(context, manager, it) }
+    scheduleNext(context, ids)
+  }
+
+  override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
+    render(context, manager, id)
+  }
+
+  override fun onDisabled(context: Context) {
+    val am = context.getSystemService(Context.ALARM_SERVICE) as? android.app.AlarmManager ?: return
+    am.cancel(tickIntent(context, intArrayOf()))
+  }
+
+  private fun tickIntent(context: Context, ids: IntArray): PendingIntent {
+    val intent = Intent(context, NextLegWidgetProvider::class.java).apply {
+      action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+      putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+    }
+    return PendingIntent.getBroadcast(context, 7441, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+  }
+
+  /** Inexact alarm (no exact-alarm permission) at take-off, landing and 3 h after landing, at most 6 h apart. */
+  private fun scheduleNext(context: Context, ids: IntArray) {
+    val am = context.getSystemService(Context.ALARM_SERVICE) as? android.app.AlarmManager ?: return
+    val now = System.currentTimeMillis()
+    val leg = nextLegOf(readSnapshot(context), now)
+    if (leg == null || ids.isEmpty()) {
+      am.cancel(tickIntent(context, ids))
+      return
+    }
+    val dep = jlong(leg, "departureEpochMs")
+    val arr = jlong(leg, "arrivalEpochMs")
+    val marks = listOfNotNull(dep, arr, arr?.plus(181 * MIN), if (arr == null) dep?.plus(61 * MIN) else null).filter { it > now }
+    val next = (marks + (now + 6 * 60 * MIN)).minOrNull() ?: return
+    am.set(android.app.AlarmManager.RTC, next, tickIntent(context, ids))
+  }
+
+  private fun modeEmoji(mode: String?): String = when (mode) {
+    "seaplane" -> "🛩"
+    "boat" -> "⛴"
+    "train" -> "🚆"
+    "transfer" -> "🚗"
+    else -> "✈"
+  }
+
+  private fun modeLabel(mode: String?): String = when (mode) {
+    "seaplane" -> "Seaplane"
+    "boat" -> "Boat"
+    "train" -> "Train"
+    "transfer" -> "Transfer"
+    else -> "Flight"
+  }
+
+  /** "Lands 16:00 +1d Bangkok · 09:00 +1d UK" (the iPhone landingLine) */
+  private fun landingLine(leg: JSONObject): String? {
+    val local = jstr(leg, "arriveLocal") ?: return null
+    var s = "Lands $local"
+    jstr(leg, "arrivePlace")?.let { s += " $it" }
+    val home = jstr(leg, "arriveHome")
+    val name = jstr(leg, "homeName")
+    if (home != null && name != null && home != local) s += " · $home $name"
+    return s
+  }
+
+  private fun render(context: Context, manager: AppWidgetManager, id: Int) {
+    val options = manager.getAppWidgetOptions(id)
+    val widthDp = widgetWidthDp(options)
+    val heightDp = widgetHeightDp(options)
+    val small = widthDp < 230
+    val views = RemoteViews(context.packageName, R.layout.stayodds_widget_next_leg)
+    val snap = readSnapshot(context)
+    val now = System.currentTimeMillis()
+    val leg = nextLegOf(snap, now)
+    val trip = snap?.optJSONObject("upcomingTrip")
+    applyBackdrop(views, context, jstr(trip, "imageKey"), regionArtFor(context, jstr(trip, "regionKey"), R.drawable.widget_neutral))
+    views.setOnClickPendingIntent(R.id.nl_root, deepLinkPendingIntent(context, "stayodds://trips", 151))
+    views.setViewVisibility(R.id.nl_timer, View.GONE)
+    views.setViewVisibility(R.id.nl_progress, View.GONE)
+
+    if (leg == null) {
+      views.setTextViewText(R.id.nl_eyebrow, "✈ NEXT FLIGHT OR TRANSFER")
+      views.setViewVisibility(R.id.nl_airline, View.GONE)
+      views.setTextViewText(R.id.nl_route, "Nothing booked yet")
+      views.setTextViewTextSize(R.id.nl_route, TypedValue.COMPLEX_UNIT_SP, if (small) 16f else 20f)
+      views.setTextViewText(R.id.nl_landing, "Add a flight, boat or transfer to your trip and it shows here")
+      views.setViewVisibility(R.id.nl_landing, View.VISIBLE)
+      views.setViewVisibility(R.id.nl_dep_box, View.GONE)
+      views.setViewVisibility(R.id.nl_time_small, View.GONE)
+      views.setTextViewText(R.id.nl_facts, "")
+      views.setViewVisibility(R.id.nl_when, View.GONE)
+      manager.updateAppWidget(id, views)
+      return
+    }
+
+    val mode = jstr(leg, "mode")
+    val dep = jlong(leg, "departureEpochMs")
+    val arr = jlong(leg, "arrivalEpochMs")
+    val stage = when {
+      arr != null && now >= arr -> "landed"
+      dep != null && now >= dep -> if (arr != null) "air" else "gone"
+      else -> "before"
+    }
+    val code = jstr(leg, "flightCode")?.takeIf { it != modeLabel(mode) } ?: modeLabel(mode)
+    val tag = when (stage) {
+      "air" -> if (mode == null || mode == "flight" || mode == "seaplane") "In the air" else "On the way"
+      "landed" -> "Arrived"
+      else -> jstr(leg, "dateLabel")
+    }
+    views.setTextViewText(R.id.nl_eyebrow, "${modeEmoji(mode)} ${listOfNotNull(code, tag).joinToString(" · ").uppercase()}")
+    applyLogo(views, R.id.nl_airline, context, jstr(leg, "airlineLogoKey"), if (small) 14f else 16f, if (small) 60f else 80f)
+
+    val from = jstr(leg, "fromCode")
+    val to = jstr(leg, "toCode")
+    val route = jstr(leg, "route") ?: listOfNotNull(from, to).joinToString(" → ")
+    views.setTextViewText(R.id.nl_route, route)
+    views.setTextViewTextSize(R.id.nl_route, TypedValue.COMPLEX_UNIT_SP, if (small) 17f else if (heightDp >= 200) 26f else 22f)
+    val landing = landingLine(leg)
+    val showLanding = landing != null && (!small || heightDp >= 170)
+    views.setTextViewText(R.id.nl_landing, landing ?: "")
+    views.setViewVisibility(R.id.nl_landing, if (showLanding) View.VISIBLE else View.GONE)
+
+    val departTime = jstr(leg, "departTime")
+    views.setViewVisibility(R.id.nl_dep_box, if (!small && departTime != null && stage == "before") View.VISIBLE else View.GONE)
+    views.setTextViewText(R.id.nl_dep_time, departTime ?: "")
+    views.setViewVisibility(R.id.nl_time_small, if (small && departTime != null && stage == "before") View.VISIBLE else View.GONE)
+    views.setTextViewText(R.id.nl_time_small, departTime ?: "")
+
+    val facts = if (small) "" else listOfNotNull(
+      jstr(leg, "seat")?.let { "Seat $it" },
+      jstr(leg, "terminal")?.let { "T" + it.removePrefix("Terminal ").removePrefix("T") },
+      jstr(leg, "duration"),
+    ).joinToString("   ")
+    views.setTextViewText(R.id.nl_facts, facts)
+
+    // the countdown: words a day or more out, a ticking timer on the day, a lands-in timer and a bar in the air
+    var whenText: String? = null
+    when (stage) {
+      "before" -> if (dep != null) {
+        val days = ((dep - now) / DAY).toInt()
+        if (days >= 1) whenText = "In $days ${if (days == 1) "day" else "days"}"
+        else {
+          views.setChronometer(R.id.nl_timer, android.os.SystemClock.elapsedRealtime() + (dep - now), "in %s", true)
+          views.setChronometerCountDown(R.id.nl_timer, true)
+          views.setViewVisibility(R.id.nl_timer, View.VISIBLE)
+        }
+      }
+      "air" -> {
+        val a = arr ?: now
+        views.setChronometer(R.id.nl_timer, android.os.SystemClock.elapsedRealtime() + (a - now), "lands in %s", true)
+        views.setChronometerCountDown(R.id.nl_timer, true)
+        views.setViewVisibility(R.id.nl_timer, View.VISIBLE)
+        val d = dep ?: now
+        val p = if (a > d) (((now - d).toFloat() / (a - d)) * 1000).toInt().coerceIn(0, 1000) else 0
+        views.setProgressBar(R.id.nl_progress, 1000, p, false)
+        views.setViewVisibility(R.id.nl_progress, View.VISIBLE)
+      }
+      "landed" -> whenText = if (to != null) "Welcome to $to" else "Landed"
+      else -> whenText = "On the way"
+    }
+    views.setTextViewText(R.id.nl_when, whenText ?: "")
+    views.setViewVisibility(R.id.nl_when, if (whenText != null) View.VISIBLE else View.GONE)
+    manager.updateAppWidget(id, views)
+  }
+}
+
+/** 1.4.2 Head-to-head: the two hotels you last compared on their photos, the winner's score in apricot and its lead */
+class HeadToHeadWidgetProvider : AppWidgetProvider() {
+  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+    ids.forEach { render(context, manager, it) }
+  }
+
+  override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
+    render(context, manager, id)
+  }
+
+  private fun score(h: JSONObject): Int = if (h.isNull("stayOdds")) 0 else h.optInt("stayOdds", 0)
+
+  private fun render(context: Context, manager: AppWidgetManager, id: Int) {
+    val options = manager.getAppWidgetOptions(id)
+    val widthDp = widgetWidthDp(options)
+    val heightDp = widgetHeightDp(options)
+    val small = widthDp < 230
+    val views = RemoteViews(context.packageName, R.layout.stayodds_widget_head_to_head)
+    views.setOnClickPendingIntent(R.id.h2h_root, deepLinkPendingIntent(context, "stayodds://compare", 171))
+    val pair = readSnapshot(context)?.optJSONObject("compare")
+    val a = pair?.optJSONObject("a")
+    val b = pair?.optJSONObject("b")
+    if (a == null || b == null) {
+      views.setImageViewResource(R.id.h2h_a_art, R.drawable.widget_neutral)
+      views.setViewVisibility(R.id.h2h_eyebrow, View.VISIBLE)
+      views.setViewVisibility(R.id.h2h_a_logo, View.GONE)
+      views.setTextViewText(R.id.h2h_a_score, "VS")
+      views.setTextColor(R.id.h2h_a_score, APRICOT_TEXT)
+      views.setTextViewText(R.id.h2h_a_name, "Compare two hotels in StayOdds and the winner shows here")
+      views.setViewVisibility(R.id.h2h_vs_line, View.GONE)
+      views.setViewVisibility(R.id.h2h_a_lead, View.GONE)
+      views.setViewVisibility(R.id.h2h_divider, View.GONE)
+      views.setViewVisibility(R.id.h2h_b, View.GONE)
+      views.setViewVisibility(R.id.h2h_vs, View.GONE)
+      manager.updateAppWidget(id, views)
+      return
+    }
+    val aWins = score(a) >= score(b)
+    val lead = kotlin.math.abs(score(a) - score(b))
+    val leadText = if (lead > 0) "+$lead ${if (lead == 1) "pt" else "pts"} ahead" else "Level"
+    val big = heightDp >= 200
+    val scoreSp = if (big) 34f else 28f
+    val nameSp = if (big) 15f else 13f
+
+    if (small) {
+      // the winner's half only, with the other hotel underneath (iPhone small widget)
+      val win = if (aWins) a else b
+      val lose = if (aWins) b else a
+      applyPhoto(views, R.id.h2h_a_art, context, jstr(win, "imageKey"), regionArtFor(context, jstr(win, "regionKey"), R.drawable.widget_neutral))
+      views.setViewVisibility(R.id.h2h_eyebrow, View.VISIBLE)
+      views.setViewVisibility(R.id.h2h_a_logo, View.GONE)
+      views.setTextViewText(R.id.h2h_a_score, pctText(win))
+      views.setTextColor(R.id.h2h_a_score, APRICOT_TEXT)
+      views.setTextViewTextSize(R.id.h2h_a_score, TypedValue.COMPLEX_UNIT_SP, scoreSp)
+      views.setTextViewText(R.id.h2h_a_name, win.optString("name"))
+      views.setTextViewTextSize(R.id.h2h_a_name, TypedValue.COMPLEX_UNIT_SP, nameSp)
+      views.setTextViewText(R.id.h2h_vs_line, "VS ${lose.optString("name")} ${pctText(lose)}")
+      views.setViewVisibility(R.id.h2h_vs_line, View.VISIBLE)
+      views.setTextViewText(R.id.h2h_a_lead, leadText)
+      views.setViewVisibility(R.id.h2h_a_lead, if (lead > 0) View.VISIBLE else View.GONE)
+      views.setViewVisibility(R.id.h2h_divider, View.GONE)
+      views.setViewVisibility(R.id.h2h_b, View.GONE)
+      views.setViewVisibility(R.id.h2h_vs, View.GONE)
+      manager.updateAppWidget(id, views)
+      return
+    }
+
+    // two halves: smaller photo copies, so the pair stays well inside the widget bitmap limit
+    fun side(h: JSONObject, winner: Boolean, art: Int, logo: Int, scoreId: Int, nameId: Int, leadId: Int, half: Int, req: Int) {
+      applyPhoto(views, art, context, jstr(h, "imageKey"), regionArtFor(context, jstr(h, "regionKey"), R.drawable.widget_neutral), 700)
+      applyLogo(views, logo, context, jstr(h, "logoKey"), 16f, 72f)
+      views.setTextViewText(scoreId, pctText(h))
+      views.setTextColor(scoreId, if (winner) APRICOT_TEXT else WHITE_TEXT)
+      views.setTextViewTextSize(scoreId, TypedValue.COMPLEX_UNIT_SP, scoreSp)
+      views.setTextViewText(nameId, h.optString("name"))
+      views.setTextViewTextSize(nameId, TypedValue.COMPLEX_UNIT_SP, nameSp)
+      views.setTextViewText(leadId, leadText)
+      views.setViewVisibility(leadId, if (winner && lead > 0) View.VISIBLE else View.GONE)
+      // each half opens its own hotel
+      val link = jstr(h, "deepLink") ?: "stayodds://compare"
+      views.setOnClickPendingIntent(half, deepLinkPendingIntent(context, link, req))
+    }
+    views.setViewVisibility(R.id.h2h_eyebrow, View.GONE)
+    views.setViewVisibility(R.id.h2h_vs_line, View.GONE)
+    views.setViewVisibility(R.id.h2h_b, View.VISIBLE)
+    views.setViewVisibility(R.id.h2h_divider, View.VISIBLE)
+    views.setViewVisibility(R.id.h2h_vs, View.VISIBLE)
+    side(a, aWins, R.id.h2h_a_art, R.id.h2h_a_logo, R.id.h2h_a_score, R.id.h2h_a_name, R.id.h2h_a_lead, R.id.h2h_a, 17100 + id * 2)
+    side(b, !aWins, R.id.h2h_b_art, R.id.h2h_b_logo, R.id.h2h_b_score, R.id.h2h_b_name, R.id.h2h_b_lead, R.id.h2h_b, 17101 + id * 2)
+    views.setOnClickPendingIntent(R.id.h2h_vs, deepLinkPendingIntent(context, "stayodds://compare", 171))
+    manager.updateAppWidget(id, views)
+  }
+}
+
+/** 1.4.2 Passport: your year in the air: miles, times round the world, flights, hours, airports, the route flown */
+class PassportWidgetProvider : AppWidgetProvider() {
+  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+    ids.forEach { render(context, manager, it) }
+  }
+
+  override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
+    render(context, manager, id)
+  }
+
+  private fun num(n: Int): String = String.format(java.util.Locale.UK, "%,d", n)
+
+  private fun lapsText(laps: Double): String = when {
+    laps >= 1.0 -> "${if (laps % 1.0 == 0.0) laps.toInt().toString() else String.format(java.util.Locale.UK, "%.1f", laps)} ${if (laps == 1.0) "time" else "times"} round the world"
+    laps > 0.0 -> "${Math.round(laps * 100)}% of the way round the world"
+    else -> ""
+  }
+
+  /** The airports in the order flown as dots on an amber dashed line, each code underneath. */
+  private fun routeStrip(context: Context, codes: List<String>, widthDp: Int, heightDp: Int): Bitmap? {
+    if (codes.isEmpty()) return null
+    return try {
+      val d = context.resources.displayMetrics.density
+      val scale = minOf(d, 1000f / maxOf(1, widthDp))
+      val w = maxOf(40, (widthDp * scale).toInt())
+      val h = maxOf(20, (heightDp * scale).toInt())
+      val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+      val c = Canvas(out)
+      val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = WHITE_TEXT; textSize = 11f * scale * context.resources.configuration.fontScale.coerceAtLeast(1f)
+        typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.NORMAL)
+        textAlign = Paint.Align.CENTER
+      }
+      val pad = maxOf(text.measureText("WWW") / 2f + 2f * scale, 8f * scale)
+      val y = 8f * scale
+      val n = codes.size
+      val xs = if (n == 1) listOf(w / 2f) else (0 until n).map { pad + (w - 2 * pad) * it / (n - 1) }
+      if (n > 1) {
+        val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+          style = Paint.Style.STROKE; strokeWidth = 2f * scale; strokeCap = Paint.Cap.ROUND; color = AMBER_TEXT
+          pathEffect = android.graphics.DashPathEffect(floatArrayOf(4f * scale, 4f * scale), 0f)
+        }
+        c.drawLine(xs.first(), y, xs.last(), y, line)
+      }
+      val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = WHITE_TEXT }
+      val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE8501A.toInt() }
+      xs.forEachIndexed { i, x ->
+        c.drawCircle(x, y, 4.5f * scale, ring)
+        c.drawCircle(x, y, 2.5f * scale, dot)
+        c.drawText(codes[i], x, h - 2f * scale, text)
+      }
+      out
+    } catch (_: Throwable) {
+      null
+    }
+  }
+
+  private fun render(context: Context, manager: AppWidgetManager, id: Int) {
+    val options = manager.getAppWidgetOptions(id)
+    val widthDp = widgetWidthDp(options)
+    val heightDp = widgetHeightDp(options)
+    val small = widthDp < 230
+    val views = RemoteViews(context.packageName, R.layout.stayodds_widget_passport)
+    val snap = readSnapshot(context)
+    val p = snap?.optJSONObject("passport")
+    val trip = snap?.optJSONObject("upcomingTrip")
+    // your next trip's destination behind the numbers, else the plain brand colour
+    applyBackdrop(views, context, jstr(trip, "imageKey"), regionArtFor(context, jstr(trip, "regionKey"), R.drawable.widget_neutral))
+    views.setOnClickPendingIntent(R.id.pp_root, deepLinkPendingIntent(context, "stayodds://flights", 181))
+    val year = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+    if (p == null || p.optInt("flights", 0) <= 0) {
+      views.setTextViewText(R.id.pp_eyebrow, "✈ $year IN THE AIR")
+      views.setTextViewText(R.id.pp_miles, "0")
+      views.setTextViewText(R.id.pp_miles_label, "miles flown")
+      views.setTextViewText(R.id.pp_laps, "Add your flights in StayOdds and your year in the air shows here")
+      views.setViewVisibility(R.id.pp_small_line, View.GONE)
+      views.setViewVisibility(R.id.pp_stats, View.GONE)
+      views.setViewVisibility(R.id.pp_route, View.GONE)
+      manager.updateAppWidget(id, views)
+      return
+    }
+    val flights = p.optInt("flights")
+    val flown = p.optInt("flown")
+    val miles = p.optInt("miles")
+    val hours = p.optInt("hours")
+    views.setTextViewText(R.id.pp_eyebrow, "✈ ${p.optInt("year", year)} IN THE AIR")
+    views.setTextViewText(R.id.pp_miles, num(miles))
+    views.setTextViewTextSize(R.id.pp_miles, TypedValue.COMPLEX_UNIT_SP, if (heightDp >= 200) 40f else if (small) 28f else 32f)
+    views.setTextViewText(R.id.pp_miles_label, if (flown < flights) "miles this year" else "miles flown")
+    val laps = lapsText(p.optDouble("laps", 0.0))
+    views.setTextViewText(R.id.pp_laps, laps)
+    views.setViewVisibility(R.id.pp_laps, if (laps.isNotEmpty()) View.VISIBLE else View.GONE)
+
+    views.setViewVisibility(R.id.pp_small_line, if (small) View.VISIBLE else View.GONE)
+    views.setTextViewText(R.id.pp_small_line, "${num(flights)} ${if (flights == 1) "flight" else "flights"} · ${num(hours)} ${if (hours == 1) "hour" else "hours"}")
+    views.setViewVisibility(R.id.pp_stats, if (small) View.GONE else View.VISIBLE)
+    if (!small) {
+      views.setTextViewText(R.id.pp_flights, num(flights))
+      views.setTextViewText(R.id.pp_flights_label, if (flights == 1) "flight" else "flights")
+      views.setTextViewText(R.id.pp_hours, num(hours))
+      views.setTextViewText(R.id.pp_airports, num(p.optInt("airports")))
+      views.setTextViewText(R.id.pp_flown, if (flown < flights) "$flown/$flights" else num(flown))
+      views.setTextViewText(R.id.pp_flown_label, "flown")
+    }
+
+    // the route strip when there's room for it (wide, or a tall small widget)
+    val arr = p.optJSONArray("route")
+    val codes = if (arr == null) emptyList() else (0 until arr.length()).map { arr.optString(it) }.filter { it.isNotBlank() }
+    val maxCodes = maxOf(2, (widthDp - 28) / 38)
+    val shown = if (codes.size > maxCodes) codes.take(maxCodes) else codes
+    val showRoute = shown.size >= 2 && (!small || heightDp >= 170)
+    if (showRoute) {
+      val bmp = routeStrip(context, shown, maxOf(80, widthDp - 28), 34)
+      if (bmp != null) views.setImageViewBitmap(R.id.pp_route, bmp)
+      views.setViewVisibility(R.id.pp_route, if (bmp != null) View.VISIBLE else View.GONE)
+    } else {
+      views.setViewVisibility(R.id.pp_route, View.GONE)
+    }
+    manager.updateAppWidget(id, views)
+  }
+}
+
+/** 1.4.2 Price watch: a watched or booked stay's photo, today's price and how much less than when you started (or paid) */
+class PriceWatchWidgetProvider : AppWidgetProvider() {
+  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+    ids.forEach { render(context, manager, it) }
+  }
+
+  override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
+    render(context, manager, id)
+  }
+
+  /** "20 to 24 Jan · 4 nights", "30 Jan to 3 Feb" */
+  private fun datesText(checkIn: String?, checkOut: String?, withNights: Boolean): String {
+    return try {
+      val f = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+      val a = f.parse(checkIn ?: return "")!!
+      val b = f.parse(checkOut ?: return "")!!
+      val day = java.text.SimpleDateFormat("d", java.util.Locale.UK).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+      val dayMon = java.text.SimpleDateFormat("d MMM", java.util.Locale.UK).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+      val mon = java.text.SimpleDateFormat("MMM", java.util.Locale.UK)
+        .apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+      val span = if (mon.format(a) == mon.format(b)) "${day.format(a)} to ${dayMon.format(b)}" else "${dayMon.format(a)} to ${dayMon.format(b)}"
+      val nights = ((b.time - a.time) / 86_400_000L).toInt()
+      if (withNights && nights > 0) "$span · $nights ${if (nights == 1) "night" else "nights"}" else span
+    } catch (_: Throwable) {
+      ""
+    }
+  }
+
+  private fun render(context: Context, manager: AppWidgetManager, id: Int) {
+    val options = manager.getAppWidgetOptions(id)
+    val widthDp = widgetWidthDp(options)
+    val heightDp = widgetHeightDp(options)
+    val wide = widthDp >= 230
+    val views = RemoteViews(context.packageName, R.layout.stayodds_widget_price_watch)
+    val w = readSnapshot(context)?.optJSONObject("priceWatch")
+    val hotelId = jstr(w, "hotelId")
+    if (w == null || hotelId == null || w.optInt("total", 0) <= 0) {
+      applyBackdrop(views, context, null, R.drawable.widget_neutral)
+      views.setTextViewText(R.id.pw_eyebrow, "PRICE WATCH")
+      views.setViewVisibility(R.id.pw_logo, View.GONE)
+      views.setTextViewText(R.id.pw_name, "No prices watched yet")
+      views.setTextViewText(R.id.pw_dates, "")
+      views.setViewVisibility(R.id.pw_dates, View.GONE)
+      views.setTextViewText(R.id.pw_price, "£")
+      views.setViewVisibility(R.id.pw_was, View.GONE)
+      views.setTextViewText(R.id.pw_saving, "Watch a hotel's price in StayOdds and drops show here")
+      views.setTextColor(R.id.pw_saving, 0xD9FFFFFF.toInt())
+      views.setOnClickPendingIntent(R.id.pw_root, deepLinkPendingIntent(context, "stayodds://explore", 191))
+      manager.updateAppWidget(id, views)
+      return
+    }
+    val symbol = jstr(w, "symbol") ?: "£"
+    val total = w.optInt("total")
+    val start = w.optInt("startTotal")
+    val booked = w.optBoolean("booked", false)
+    val dropFrom = if (w.has("dropFrom") && !w.isNull("dropFrom")) w.optInt("dropFrom") else null
+    val photoKey = hotelImageKey(hotelId)
+    applyBackdrop(views, context, photoKey, R.drawable.widget_neutral)
+    val hasLogo = applyLogo(views, R.id.pw_logo, context, "logo_h_" + hotelId.replace('-', '_'), 15f, 70f)
+    views.setTextViewText(R.id.pw_eyebrow, when {
+      dropFrom != null && dropFrom > total -> "📉 NEW LOW"
+      booked -> "BOOKED · PRICE WATCH"
+      else -> "PRICE WATCH"
+    })
+    views.setTextViewText(R.id.pw_name, jstr(w, "hotelName") ?: "Your hotel")
+    views.setTextViewTextSize(R.id.pw_name, TypedValue.COMPLEX_UNIT_SP, if (heightDp >= 200) 17f else 15f)
+    // the name already says the hotel; with no logo there's room for both lines either way
+    views.setTextViewText(R.id.pw_dates, datesText(jstr(w, "checkIn"), jstr(w, "checkOut"), wide || hasLogo.not()))
+    views.setViewVisibility(R.id.pw_dates, View.VISIBLE)
+    views.setTextViewText(R.id.pw_price, moneyText(symbol, total))
+    views.setTextViewTextSize(R.id.pw_price, TypedValue.COMPLEX_UNIT_SP, if (heightDp >= 200) 34f else if (wide) 30f else 26f)
+
+    val diff = start - total
+    val against = if (booked) "than you paid" else "than when you started watching"
+    val (line, colour) = when {
+      diff > 0 -> "${moneyText(symbol, diff)} less $against" to GREEN_TEXT
+      diff < 0 -> "${moneyText(symbol, -diff)} more $against" to AMBER_TEXT
+      booked -> "The same as you paid" to 0xD9FFFFFF.toInt()
+      else -> "The same as when you started watching" to 0xD9FFFFFF.toInt()
+    }
+    views.setTextViewText(R.id.pw_saving, line)
+    views.setTextColor(R.id.pw_saving, colour)
+    // wide: the price it was before, crossed out
+    val was = if (dropFrom != null && dropFrom > total) dropFrom else if (diff > 0) start else null
+    if (wide && was != null) {
+      val s = "was ${moneyText(symbol, was)}"
+      views.setTextViewText(R.id.pw_was, android.text.SpannableString(s).apply {
+        setSpan(android.text.style.StrikethroughSpan(), 4, s.length, 0)
+      })
+      views.setViewVisibility(R.id.pw_was, View.VISIBLE)
+    } else {
+      views.setViewVisibility(R.id.pw_was, View.GONE)
+    }
+    views.setOnClickPendingIntent(R.id.pw_root, deepLinkPendingIntent(context, "stayodds://hotel/$hotelId", 19000 + id))
+    manager.updateAppWidget(id, views)
+  }
+}
+
+/** 1.4.2 Packing: your next trip, how much is packed (a bar in StayOdds orange) and how many days to go */
+class PackingWidgetProvider : AppWidgetProvider() {
+  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+    ids.forEach { render(context, manager, it) }
+  }
+
+  override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
+    render(context, manager, id)
+  }
+
+  /** days to the trip from its start date (so it moves on with the app closed), else the app's count */
+  private fun daysTo(start: String?, fallback: Int): Int {
+    return try {
+      val f = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+      val s = f.parse(start ?: return fallback)!!
+      val today = f.parse(f.format(java.util.Date()))!!
+      Math.round((s.time - today.time) / 86_400_000.0).toInt()
+    } catch (_: Throwable) {
+      fallback
+    }
+  }
+
+  private fun render(context: Context, manager: AppWidgetManager, id: Int) {
+    val options = manager.getAppWidgetOptions(id)
+    val widthDp = widgetWidthDp(options)
+    val heightDp = widgetHeightDp(options)
+    val views = RemoteViews(context.packageName, R.layout.stayodds_widget_packing)
+    val snap = readSnapshot(context)
+    val p = snap?.optJSONObject("packing")
+    views.setOnClickPendingIntent(R.id.pk_root, deepLinkPendingIntent(context, "stayodds://my-trips", 201))
+    if (p == null || p.optInt("total", 0) <= 0) {
+      applyBackdrop(views, context, null, R.drawable.widget_neutral)
+      views.setTextViewText(R.id.pk_trip, "Your next trip")
+      views.setViewVisibility(R.id.pk_when, View.GONE)
+      views.setTextViewText(R.id.pk_count, "Plan a trip in StayOdds and its packing list shows here")
+      views.setTextViewTextSize(R.id.pk_count, TypedValue.COMPLEX_UNIT_SP, 12f)
+      views.setViewVisibility(R.id.pk_pct, View.GONE)
+      views.setProgressBar(R.id.pk_progress, 100, 0, false)
+      views.setViewVisibility(R.id.pk_left, View.GONE)
+      manager.updateAppWidget(id, views)
+      return
+    }
+    // the trip's own photo when the snapshot carries it
+    val tripId = jstr(p, "tripId")
+    val trips = jsonList(snap?.optJSONArray("trips")) + listOfNotNull(snap?.optJSONObject("upcomingTrip"))
+    val trip = trips.firstOrNull { it.optString("id") == tripId }
+    applyBackdrop(views, context, jstr(trip, "imageKey"), regionArtFor(context, jstr(trip, "regionKey"), R.drawable.widget_neutral))
+
+    val done = p.optInt("done").coerceAtLeast(0)
+    val total = p.optInt("total")
+    val pct = (done * 100 / total).coerceIn(0, 100)
+    val days = daysTo(jstr(p, "start"), p.optInt("inDays"))
+    val whenText = when {
+      days <= 0 -> "Today"
+      days == 1 -> "Tomorrow"
+      else -> "In $days days"
+    }
+    views.setTextViewText(R.id.pk_when, whenText)
+    views.setViewVisibility(R.id.pk_when, View.VISIBLE)
+    views.setTextViewText(R.id.pk_trip, jstr(p, "tripName") ?: "Your trip")
+    views.setTextViewTextSize(R.id.pk_trip, TypedValue.COMPLEX_UNIT_SP, if (heightDp >= 200) 22f else 18f)
+    views.setTextViewText(R.id.pk_count, if (done >= total) "All $total packed ✓" else "$done of $total packed")
+    views.setTextViewTextSize(R.id.pk_count, TypedValue.COMPLEX_UNIT_SP, if (heightDp >= 200) 17f else 15f)
+    views.setProgressBar(R.id.pk_progress, 100, pct, false)
+    val roomy = widthDp >= 230 || heightDp >= 170
+    views.setTextViewText(R.id.pk_pct, "$pct%")
+    views.setViewVisibility(R.id.pk_pct, if (roomy) View.VISIBLE else View.GONE)
+    val left = total - done
+    views.setTextViewText(R.id.pk_left, if (left == 1) "1 thing left to pack" else "$left things left to pack")
+    views.setViewVisibility(R.id.pk_left, if (roomy && left > 0) View.VISIBLE else View.GONE)
     manager.updateAppWidget(id, views)
   }
 }
