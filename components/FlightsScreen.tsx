@@ -1405,11 +1405,11 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
   const cardTop = Math.round(winH * 0.5);
   // the panels run nearly to the bottom edge, like the trip planner's card (Oliver 14 Dec: space left below them)
   const panelBottom = Math.max(12, Math.round(insets.bottom * 0.35));
-  const backMap = (box: { x: number; y: number; w: number; h: number }, mapH = winH, north = 0, flyLift = 0) =>
+  const backMap = (box: { x: number; y: number; w: number; h: number }, mapH = winH, north = 0, flyLift = 0, mapW = winW) =>
     tab === 'passport' ? (
       <PassportGlobe flights={yearList} dark={p.dark} edge />
     ) : hero && heroA && heroB && !WEB ? (
-      <FlightCardMap from={heroA} to={heroB} codes={hero ? [hero.leg.fromCode || '', hero.leg.toCode || ''] : undefined} dark={!!p.dark} width={winW} height={mapH} progress={heroProgress} color={heroColor} box={box} open={wide ? (IOS ? cardOpen : true) : false} fly={fly} north={north} flyLift={wide ? 0 : flyLift} flyZoomMin={wide ? 0 : 3.6} />
+      <FlightCardMap from={heroA} to={heroB} codes={hero ? [hero.leg.fromCode || '', hero.leg.toCode || ''] : undefined} dark={!!p.dark} width={mapW} height={mapH} progress={heroProgress} color={heroColor} box={box} open={wide ? (IOS ? cardOpen : true) : false} fly={fly} north={north} flyLift={wide ? 0 : flyLift} flyZoomMin={wide ? 0 : 3.6} />
     ) : !hero && !WEB && mine.length ? (
       // no flight to show yet (an empty Family tab): your own globe, never a black screen
       <PassportGlobe flights={mine} dark={p.dark} edge />
@@ -1519,7 +1519,11 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
         {/* the passport map (Passport tab, or an empty Family tab) is widened instead of slid, so a short route's flat
             map still reaches the left edge with its middle in the open space (Oliver's iPad 14 Dec: a black strip down
             the left of London to Reykjavik) */}
-        <Animated.View style={{ position: 'absolute', left: globeOnly && mapLeft > 0 ? 0 : mapLeft, top: mapTop as never, width: globeOnly && mapLeft > 0 ? winW + 2 * mapLeft : winW, height: mapH, backgroundColor: '#000' }}>
+        {/* Oliver's iPad 14 Dec (again): a long route's map is moved so its globe sits in the open space, which left a
+            plain black strip down the left and along the bottom. Stars now fill whatever the moved map uncovers, so it
+            reads as the same space the globe floats in (a wider or taller map would make Apple draw the globe bigger) */}
+        {IOS && wide && !flatRoute ? <StarField w={winW} h={winH} /> : null}
+        <Animated.View style={{ position: 'absolute', left: globeOnly && mapLeft > 0 ? 0 : mapLeft, top: mapTop as never, width: globeOnly && mapLeft > 0 ? winW + 2 * mapLeft : winW, height: mapH, backgroundColor: IOS && wide && !flatRoute ? 'transparent' : '#000' }}>
           {backMap(box, mapH, wide ? 0 : 14, Math.round(mapH / 2 - (listTop + peekRef.current) / 2))}
         </Animated.View>
         {/* the list floats over the map, like the trip planner's card */}
@@ -1822,3 +1826,19 @@ function useFS() {
   const { isDark } = useThemeColors();
   return isDark ? { s: STY.dark, p: DARK } : { s: STY.light, p: LIGHT };
 }
+
+/** a still field of small stars, like the space round Apple's globe, behind a map that has been moved (iPad, Duo) */
+const StarField = React.memo(function StarField({ w, h }: { w: number; h: number }) {
+  const stars = React.useMemo(() => {
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    return Array.from({ length: Math.round((w * h) / 5200) }, (_, i) => ({ i, x: rnd() * w, y: rnd() * h, r: rnd() < 0.85 ? 1 : 1.6, o: 0.35 + rnd() * 0.55 }));
+  }, [w, h]);
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: w, height: h, backgroundColor: '#000' }}>
+      {stars.map((st) => (
+        <View key={st.i} style={{ position: 'absolute', left: st.x, top: st.y, width: st.r, height: st.r, borderRadius: st.r, backgroundColor: '#fff', opacity: st.o }} />
+      ))}
+    </View>
+  );
+});
