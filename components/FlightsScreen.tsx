@@ -625,7 +625,9 @@ function FlightsWeather({ open, onClose, flights, tripId, tripName, padL, padR, 
       const hotel = { id: `ap-${ap.code}-${checkIn}`, name: town, location: town, country: '', lat: ap.lat, lng: ap.lng } as unknown as Hotel;
       out.push({ hotel, checkIn, checkOut });
     });
-    return out;
+    // only stays still to come or under way: a finished one has no weather ahead
+    const today = iso(Date.now());
+    return out.filter((st) => st.checkOut > today);
   }, [flights, tripId]);
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
@@ -640,7 +642,15 @@ function FlightsWeather({ open, onClose, flights, tripId, tripName, padL, padR, 
             </Pressable>
           </View>
           <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 20 }}>
-            {stops.length ? <TripWeatherCard stops={stops} c={c} /> : <Text style={{ color: c.sub, fontSize: 16, marginTop: 14 }}>Add the trip's flights to see the weather where you land.</Text>}
+            {stops.length ? (
+              <TripWeatherCard stops={stops} c={c} />
+            ) : (
+              <Text style={{ color: c.sub, fontSize: 17, lineHeight: 24, marginTop: 14 }}>
+                {flights.some((f) => f.tripId === tripId && f.arr > Date.now() - 36e5)
+                  ? "Add the trip's flights to see the weather where you land."
+                  : 'This trip is over. Pick a flight that’s coming up to see its weather.'}
+              </Text>
+            )}
           </ScrollView>
         </Pressable>
       </Pressable>
@@ -1342,7 +1352,7 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
             </ScrollView>
           </Animated.View>
         )}
-        {hero ? <FlightsWeather open={wxOpen} onClose={() => setWxOpen(false)} flights={flights || []} tripId={hero.tripId} tripName={hero.tripName} padL={10 + (insets.left || 0)} padR={18 + (sideBar || 0) + (IOS ? 70 : 64)} top={insets.top} /> : null}
+        {hero ? <FlightsWeather open={wxOpen} onClose={() => setWxOpen(false)} flights={flights || []} tripId={hero.tripId} tripName={hero.tripName} padL={10 + (insets.left || 0)} padR={wide ? 18 + (sideBar || 0) + (IOS ? 70 : 64) : 10 + (insets.right || 0)} top={insets.top} /> : null}
         {/* the same rail as the trip planner (Oliver 14 Dec: "make it look the same as the trip planner"): the
             system's own glass buttons on iPhone, Back first; a matching rail on Android */}
         {IOS ? (

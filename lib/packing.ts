@@ -226,6 +226,8 @@ function guessUv(lat: number, iso: string): number {
 export async function stopWeather(lat: number, lng: number, checkIn: string, checkOut: string): Promise<StopWx | null> {
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
   const today = todayIso();
+  // a stay that's over has no weather to come (it showed today's forecast under 11 to 13 Dec, Oliver 14 Dec)
+  if (checkOut && addDaysIso(checkOut, -1) < today) return null;
   const from = checkIn < today ? today : checkIn;
   const lastDay = checkOut > from ? addDaysIso(checkOut, -1) : from;
   const cell = `${lat.toFixed(2)},${lng.toFixed(2)},${from},${lastDay}`;
