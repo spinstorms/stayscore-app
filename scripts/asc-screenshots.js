@@ -148,7 +148,7 @@ async function main() {
       else {
         const from = vers.find((x) => x.attributes.versionString === cfg.clipFrom);
         const tpl = (await api('GET', `/v1/appStoreVersions/${from.id}/appClipDefaultExperience`)).data;
-        const clip = (await api('GET', `/v1/appClipDefaultExperiences/${tpl.id}/appClip`)).data;
+        const clip = (await api('GET', `/v1/apps/${app.id}/appClips`)).data[0];
         const made = (await api('POST', '/v1/appClipDefaultExperiences', { data: { type: 'appClipDefaultExperiences', attributes: {}, relationships: {
           appClip: { data: { type: 'appClips', id: clip.id } },
           releaseWithAppStoreVersion: { data: { type: 'appStoreVersions', id: v.id } },
