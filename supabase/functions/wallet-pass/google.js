@@ -25,7 +25,11 @@ function dayText(ymd) {
 const str = (value) => ({ defaultValue: { language: 'en-GB', value: String(value) } });
 const img = (uri, alt) => ({ sourceUri: { uri }, contentDescription: str(alt) });
 /** a photo Google can show: JPEG through wsrv.nl, wide for the hero band */
-const hero = (url) => `https://wsrv.nl/?url=${encodeURIComponent(url)}&w=1032&h=336&fit=cover&a=attention&output=jpg&q=88`;
+const hero = (url) => `https://wsrv.nl/?url=${encodeURIComponent(url)}&w=1032&h=336&fit=cover&a=centre&output=jpg&q=88`;
+/** a field from the pass's details, for the rows on the front of the card */
+const field = (id) => ({ firstValue: { fields: [{ fieldPath: `object.textModulesData['${id}']` }] } });
+/** the front of the card: rows of two details, like the Apple pass's fields under the photo */
+const front = (pairs) => ({ cardTemplateOverride: { cardRowTemplateInfos: pairs.map(([a, b]) => ({ twoItems: { startItem: field(a), endItem: field(b) } })) } });
 /** ids: letters, digits, dot, dash and underscore only */
 const safeId = (s) => String(s).replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 120);
 
@@ -48,7 +52,7 @@ function zoned(ymd, hhmm, timeZone) {
 }
 
 function rows(list) {
-  return list.filter((r) => r && r.body).map((r, i) => ({ id: `r${i}`, header: r.header, body: String(r.body) }));
+  return list.filter((r) => r && r.body).map((r, i) => ({ id: r.id || `r${i}`, header: r.header, body: String(r.body) }));
 }
 
 /** a stay (normaliseInput's shape) as a generic object */
@@ -61,16 +65,18 @@ export function googleStay(stay, issuer = ISSUER_ID) {
     state: 'ACTIVE',
     hexBackgroundColor: PEACH,
     logo: img(LOGO, 'StayOdds'),
+    // the hotel's own logo across the top, as on the Apple pass
+    ...(stay.logoPaths?.[0] ? { wideLogo: img(`https://stayodds.com${stay.logoPaths[0]}`, stay.hotelName) } : {}),
     cardTitle: str(stay.tripName || 'StayOdds'),
     subheader: str(where || 'Your stay'),
     header: str(stay.hotelName),
     ...(stay.photoUrls?.[0] ? { heroImage: img(hero(stay.photoUrls[0]), stay.hotelName) } : {}),
     validTimeInterval: { start: { date: zoned(stay.checkIn, '00:00', stay.timeZone) }, end: { date: zoned(stay.checkOut, stay.checkOutTime, stay.timeZone) } },
     textModulesData: rows([
-      { header: 'Check in', body: `${dayText(stay.checkIn)}, from ${stay.checkInTime}` },
-      { header: 'Check out', body: `${dayText(stay.checkOut)}, by ${stay.checkOutTime}` },
-      { header: 'Nights', body: String(stay.nights) },
-      { header: 'StayOdds', body: stay.stayOdds != null ? `${stay.stayOdds}%` : '' },
+      { id: 'in', header: `Check in from ${stay.checkInTime}`, body: dayText(stay.checkIn) },
+      { id: 'out', header: `Check out by ${stay.checkOutTime}`, body: dayText(stay.checkOut) },
+      { id: 'nights', header: 'Nights', body: String(stay.nights) },
+      { id: 'odds', header: 'StayOdds', body: stay.stayOdds != null ? `${stay.stayOdds}%` : '' },
       { header: 'Booking ref', body: stay.bookingRef },
       { header: 'Room', body: stay.roomType },
       { header: 'Guests', body: stay.guests },
@@ -89,7 +95,8 @@ export function googleStay(stay, issuer = ISSUER_ID) {
       ],
     },
   };
-  return { classes: [{ id: `${issuer}.stayodds_stay` }], object };
+  const pairs = [['in', 'out'], stay.stayOdds != null ? ['nights', 'odds'] : null].filter(Boolean);
+  return { classes: [{ id: `${issuer}.stayodds_stay`, issuerName: 'StayOdds', hexBackgroundColor: PEACH, classTemplateInfo: front(pairs) }], object };
 }
 
 /** a flight (normaliseFlight's shape): its details, never a boarding pass */
@@ -110,11 +117,11 @@ export function googleFlight(f, issuer = ISSUER_ID) {
       end: { date: zoned(f.arriveDate || f.date, '23:59', f.toZone) },
     },
     textModulesData: rows([
-      { header: `Departs ${f.from}`, body: f.departTime ? `${f.departTime} local${f.departWas ? ` (was ${f.departWas})` : ''}` : dayText(f.date) },
-      { header: `Lands ${f.to}`, body: f.arriveTime ? `${f.arriveTime} local${f.arriveDate && f.arriveDate !== f.date ? `, ${dayText(f.arriveDate)}` : ''}` : '' },
-      { header: 'Terminal', body: f.terminal },
-      { header: 'Gate', body: f.gate },
-      { header: 'Seat', body: f.seat },
+      { id: 'dep', header: `Departs ${f.from}`, body: f.departTime ? `${f.departTime}${f.departWas ? ` (was ${f.departWas})` : ''}` : dayText(f.date) },
+      { id: 'arr', header: `Lands ${f.to}`, body: f.arriveTime ? `${f.arriveTime}${f.arriveDate && f.arriveDate !== f.date ? ' +1' : ''}` : 'TBC' },
+      { id: 'term', header: 'Terminal', body: f.terminal || 'TBC' },
+      { id: 'gate', header: 'Gate', body: f.gate || 'TBC' },
+      { id: 'seat', header: 'Seat', body: f.seat },
       { header: 'Booking ref', body: f.bookingRef },
       { header: 'Aircraft', body: f.aircraft },
       { header: 'Flight time', body: f.duration },
@@ -123,7 +130,7 @@ export function googleFlight(f, issuer = ISSUER_ID) {
     ]),
     linksModuleData: { uris: [{ id: 'app', uri: 'https://stayodds.com/', description: 'Made in StayOdds. Not a boarding pass.' }] },
   };
-  return { classes: [{ id: `${issuer}.stayodds_flight` }], object };
+  return { classes: [{ id: `${issuer}.stayodds_flight`, issuerName: 'StayOdds', hexBackgroundColor: PEACH, classTemplateInfo: front([['dep', 'arr'], ['term', 'gate']]) }], object };
 }
 
 /** the traveller's own airline status card */
@@ -204,8 +211,9 @@ async function store(signer, pass, fetcher) {
   const auth = { Authorization: `Bearer ${await accessToken(signer, fetcher)}`, 'Content-Type': 'application/json' };
   for (const c of pass.classes) {
     if (madeClasses.has(c.id)) continue;
-    const r = await fetcher(`${API}/genericClass`, { method: 'POST', headers: auth, body: JSON.stringify(c) });
-    if (!r.ok && r.status !== 409) throw new Error(`class ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    let r = await fetcher(`${API}/genericClass`, { method: 'POST', headers: auth, body: JSON.stringify(c) });
+    if (r.status === 409) r = await fetcher(`${API}/genericClass/${encodeURIComponent(c.id)}`, { method: 'PUT', headers: auth, body: JSON.stringify(c) });
+    if (!r.ok) throw new Error(`class ${r.status}: ${(await r.text()).slice(0, 200)}`);
     madeClasses.add(c.id);
   }
   let r = await fetcher(`${API}/genericObject`, { method: 'POST', headers: auth, body: JSON.stringify(pass.object) });
