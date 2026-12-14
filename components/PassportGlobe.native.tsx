@@ -48,9 +48,13 @@ export default function PassportGlobe({ flights, dark, height, edge }: { flights
     // that stays in one small region zooms in a little
     // (expo-maps on iPhone turns zoom into a square region of 360/2^zoom degrees, and MapKit drops a region that runs
     // past a pole, so the widest view is the largest span that stays clear of both poles at this latitude)
-    const cLat = Math.max(-25, Math.min(25, lat));
-    const widest = Math.log2(360 / Math.min(359, 2 * (89.5 - Math.abs(cLat)))) + 0.02;
-    const zoom = spread > 25 ? (Platform.OS === 'ios' ? widest : 0.5) : spread > 10 ? 2.5 : 3.5;
+    // far-flung routes: the whole globe, centred near the equator; a trip in one region (London and Reykjavik) is
+    // centred on itself. Apple Maps drops a region that reaches a pole (it then showed Antarctica, Oliver's phone
+    // 14 Dec), so the span always stops 6 degrees short of the nearer pole.
+    const cLat = spread > 25 ? Math.max(-25, Math.min(25, lat)) : Math.max(-70, Math.min(70, lat));
+    const widest = Math.log2(360 / Math.min(359, 2 * (84 - Math.abs(cLat))));
+    const want = spread > 25 ? (Platform.OS === 'ios' ? widest : 0.5) : spread > 10 ? 2.5 : 3.5;
+    const zoom = Platform.OS === 'ios' ? Math.max(want, widest) : want;
     return { lines, airports: [...ap.entries()], cam: { coordinates: { latitude: cLat, longitude: lng }, zoom } };
   }, [flights]);
 

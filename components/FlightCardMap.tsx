@@ -1,4 +1,4 @@
 /** web: the flight card keeps its static map (the live satellite map is native only) */
-export default function FlightCardMap(_: { from: { lat: number; lng: number }; to: { lat: number; lng: number }; width: number; height: number; progress: number | null; color: string }) {
+export default function FlightCardMap(_: { from: { lat: number; lng: number }; to: { lat: number; lng: number }; width: number; height: number; progress: number | null; color: string; box?: { x: number; y: number; w: number; h: number }; open?: boolean; fly?: number }) {
   return null;
 }

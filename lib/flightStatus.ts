@@ -250,18 +250,41 @@ export function applyLiveTimes(lt: LegTimes, l: LiveFlight | null): LiveLegTimes
   const dDelay = actualLate != null ? (actualLate >= 5 ? actualLate : 0) : l.depart.delay && l.depart.delay >= 5 ? Math.round(l.depart.delay) : 0;
   const aDelay = l.arrive.delay && l.arrive.delay >= 5 ? Math.round(l.arrive.delay) : 0;
   const out: LiveLegTimes = { ...lt, delayMin: dDelay, cancelled: false, tookOff: act != null || l.flightStatus === 'active' };
-  if (dDelay && lt.departLocal) {
-    out.departWas = lt.departLocal;
-    out.departLocal = shiftClock(lt.departLocal, dDelay);
-    out.departHome = shiftClock(lt.departHome, dDelay);
-    if (lt.depart) out.depart = new Date(lt.depart.getTime() + dDelay * 60000);
+  // move the trip's time to the flight data's own clock, never by the delay on top of it: a trip that already had the
+  // new time saved (BA803 13 Dec: 18:27 in the trip, 37 min late) showed 19:04 on the card (Oliver's phone, 14 Dec)
+  const clockOf = (iso: string | null) => (iso && iso.length >= 16 ? iso.slice(11, 16) : null);
+  const minsOf = (v?: string | null) => {
+    const m = v ? /^(\d{1,2}):(\d{2})/.exec(v.trim()) : null;
+    return m ? +m[1] * 60 + +m[2] : null;
+  };
+  const moveBy = (target: string | null, current?: string) => {
+    const a = minsOf(target), b = minsOf(current);
+    if (a == null || b == null) return 0;
+    let d = a - b;
+    if (d > 720) d -= 1440;
+    if (d < -720) d += 1440;
+    return d;
+  };
+  const depTarget = clockOf(l.depart.actual) ?? (dDelay ? clockOf(l.depart.estimated) ?? (clockOf(l.depart.scheduled) && shiftClock(clockOf(l.depart.scheduled)!, dDelay)) ?? null : null);
+  const dMove = depTarget ? moveBy(depTarget, lt.departLocal) : 0;
+  if (dMove && lt.departLocal) {
+    out.departLocal = shiftClock(lt.departLocal, dMove);
+    out.departHome = shiftClock(lt.departHome, dMove);
+    if (lt.depart) out.depart = new Date(lt.depart.getTime() + dMove * 60000);
   }
+  const depSched = clockOf(l.depart.scheduled) ?? lt.departLocal?.split(' ')[0];
+  if (dDelay && depSched && depSched !== out.departLocal?.split(' ')[0]) out.departWas = depSched;
   // landing only moves when the flight data says so (crews often make up a few minutes in the air)
-  if (aDelay && lt.arriveLocal && !lt.estimated) {
-    out.arriveWas = lt.arriveLocal.split(' ')[0];
-    out.arriveLocal = shiftClock(lt.arriveLocal, aDelay);
-    out.arriveHome = shiftClock(lt.arriveHome, aDelay);
-    if (lt.arrive) out.arrive = new Date(lt.arrive.getTime() + aDelay * 60000);
+  const arrSched = clockOf(l.arrive.scheduled);
+  const arrEst = clockOf(l.arrive.estimated);
+  const arrTarget = aDelay || (arrEst && arrSched && arrEst !== arrSched) ? arrEst ?? (arrSched && shiftClock(arrSched, aDelay)) ?? null : null;
+  const aMove = arrTarget && !lt.estimated ? moveBy(arrTarget, lt.arriveLocal) : 0;
+  if (aMove && lt.arriveLocal) {
+    out.arriveLocal = shiftClock(lt.arriveLocal, aMove);
+    out.arriveHome = shiftClock(lt.arriveHome, aMove);
+    if (lt.arrive) out.arrive = new Date(lt.arrive.getTime() + aMove * 60000);
   }
+  const arrWas = arrSched ?? lt.arriveLocal?.split(' ')[0];
+  if (arrTarget && arrWas && arrWas !== out.arriveLocal?.split(' ')[0]) out.arriveWas = arrWas;
   return out;
 }

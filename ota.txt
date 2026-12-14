@@ -619,3 +619,4 @@ Tent mode asks every 45 min whether to keep the screen on (battery), with a scre
 2026-12-14: Flights: Passport live globe of every route (fills the right half, can be moved), this year always listed, card map tighter
 2026-12-14: Weather for every hotel stay (forecast when close, else the 10-year average for those dates) and on landing; flight card map is the live satellite globe; Flights is a rail button under the three dots on iPhone
 2026-12-14: Flight card globe can be dragged, spun and zoomed; the trip planner opens from its chip
+2026-12-14: Flights: full-screen globe with floating list and card; card slides up when you tap a flight (zooms and flies the route), pull it down or tap the cross to put it away; globe and Passport framing fixed; list and card times agree; no doubled Landed

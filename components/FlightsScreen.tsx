@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Animated, Easing, Image, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import ViewShot from 'react-native-view-shot';
@@ -131,6 +131,12 @@ function statusLabel(stage: Stage, delay: number, cancelled: boolean): string {
   if (stage === 'landed' || stage === 'past') return 'Landed';
   if (stage === 'boarding') return delay >= 5 ? `Boarding · ${delay}m late` : 'Boarding';
   return delay >= 5 ? `Delayed ${delay}m` : 'On time';
+}
+
+/** after landing: how late it was, so "Landed" isn't said twice (Oliver's phone, 14 Dec) */
+function landedNote(live: { arrive: { delay: number | null } } | null, delay: number): string {
+  const late = live?.arrive.delay != null ? Math.round(live.arrive.delay) : delay;
+  return late >= 5 ? `${late >= 60 ? `${Math.floor(late / 60)}h ${String(late % 60).padStart(2, '0')}m` : `${late}m`} late` : 'On time';
 }
 
 function countdown(ms: number): string {
@@ -460,7 +466,7 @@ function RouteMap({ f, width, height, progress, color, duration }: { f: FlightIt
   );
 }
 
-function HeroCard({ f, width, mapH, now, noActions }: { f: FlightItem; width: number; mapH?: number; now: number; noActions?: boolean }) {
+function HeroCard({ f, width, mapH, now, noActions, noMap, flat }: { f: FlightItem; width: number; mapH?: number; now: number; noActions?: boolean; /** the map is drawn behind the card, across the screen */ noMap?: boolean; /** inside a panel that already has the corners and edge */ flat?: boolean }) {
   const { s, p } = useFS();
   const live = useLiveFlight(f.leg.carrier, f.leg.date, f.lt.depart, f.lt.arrive);
   const lt = applyLiveTimes(f.lt, live);
@@ -495,9 +501,33 @@ function HeroCard({ f, width, mapH, now, noActions }: { f: FlightItem; width: nu
   const arrLine = arrWx ? weatherLine(arrWx) : null;
 
   return (
-    <View style={[s.hero, { width }]}>
-      <RouteMap f={f} width={width} height={Math.round(Math.min(WEB ? 240 : 340, Math.max(190, width * (WEB ? 0.36 : 0.46))))} progress={progress} color={color} duration={lt.durationLabel || ''} />
+    <View style={[s.hero, { width }, flat && { borderWidth: 0, borderRadius: 0 }]}>
+      {noMap ? null : <RouteMap f={f} width={width} height={Math.round(Math.min(WEB ? 240 : 340, Math.max(190, width * (WEB ? 0.36 : 0.46))))} progress={progress} color={color} duration={lt.durationLabel || ''} />}
       <View style={s.heroBody}>
+        {noMap ? (
+          <View style={[s.rowBetween, { marginBottom: 14 }]}>
+            {lt.durationLabel ? (
+              <View style={s.mapChip}>
+                <Ionicons name="time-outline" size={13} color={p.INK} />
+                <Text style={s.mapChipText}>{lt.durationLabel}</Text>
+              </View>
+            ) : <View />}
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                router.push({ pathname: '/my-trips', params: { trip: f.tripId } } as never);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Open ${f.tripName} in the trip planner`}
+              hitSlop={8}
+              style={({ pressed }) => [s.mapChip, pressed && { opacity: 0.7 }]}
+            >
+              <Ionicons name="map-outline" size={13} color={p.INK} />
+              <Text style={s.mapChipText}>Open in trip planner</Text>
+              <Ionicons name="chevron-forward" size={12} color={p.INK} />
+            </Pressable>
+          </View>
+        ) : null}
         {/* who and when */}
         <View style={s.rowBetween}>
           <View style={{ flexShrink: 1 }}>
@@ -518,7 +548,7 @@ function HeroCard({ f, width, mapH, now, noActions }: { f: FlightItem; width: nu
               {stage === 'air' ? 'Lands in' : stage === 'landed' || stage === 'past' ? 'Landed' : cancelled ? 'Cancelled' : 'Departs in'}
             </Text>
             <Text style={s.bannerSub} numberOfLines={1}>
-              {statusLabel(stage, delay, cancelled)}
+              {stage === 'landed' || stage === 'past' ? landedNote(live, delay) : statusLabel(stage, delay, cancelled)}
               {stage === 'landed' && belt ? ` · bags on belt ${belt}` : ''}
             </Text>
           </View>
@@ -603,6 +633,8 @@ function until(f: FlightItem, now: number, stage: Stage): { n: string; unit: str
 function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: number; selected: boolean; onPress: () => void }) {
   const { s, p } = useFS();
   const live = cachedLiveFlight(f.leg.carrier, f.leg.date);
+  // the same live times as the card, so the list and the card never disagree (Oliver's phone, 14 Dec)
+  const rlt = applyLiveTimes(f.lt, live);
   const stage = stageOf(f, now, live);
   const delay = delayOf(live);
   const cancelled = live?.flightStatus === 'cancelled';
@@ -624,12 +656,12 @@ function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: number; 
         <View style={s.rowBetween}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
             <AirlineBadge carrier={f.leg.carrier} height={18} />
-            <Text style={s.small} numberOfLines={1}>
+            <Text style={[s.small, { flexShrink: 1 }]} numberOfLines={1}>
               {[(f.leg.carrier || 'Flight').toUpperCase(), `${d.wk.slice(0, 3)} ${d.day} ${d.mon}`].join(' · ')}
             </Text>
           </View>
-          <Text style={[s.rowStatus, { color }]} numberOfLines={1}>
-            {statusLabel(stage, delay, cancelled)}
+          <Text style={[s.rowStatus, { color, flexShrink: 0, marginLeft: 8 }]} numberOfLines={1}>
+            {stage === 'landed' || stage === 'past' ? landedNote(live, delay) : statusLabel(stage, delay, cancelled)}
           </Text>
         </View>
         <Text style={s.rowTitle} numberOfLines={1}>
@@ -639,12 +671,12 @@ function FlightRow({ f, now, selected, onPress }: { f: FlightItem; now: number; 
           <View style={s.timeChip}>
             <Ionicons name="arrow-up-circle" size={15} color={color} />
             <Text style={s.chipCode}>{f.leg.fromCode}</Text>
-            <Text style={[s.chipTime, { color }]}>{f.lt.departLocal || clock(f.dep, f.leg.fromCode)}</Text>
+            <Text style={[s.chipTime, { color }]}>{rlt.departLocal || clock(f.dep, f.leg.fromCode)}</Text>
           </View>
           <View style={s.timeChip}>
             <Ionicons name="arrow-down-circle" size={15} color={color} />
             <Text style={s.chipCode}>{f.leg.toCode}</Text>
-            <Text style={[s.chipTime, { color }]}>{f.lt.arriveLocal || clock(f.arr, f.leg.toCode)}</Text>
+            <Text style={[s.chipTime, { color }]}>{rlt.arriveLocal || clock(f.arr, f.leg.toCode)}</Text>
           </View>
         </View>
       </View>
@@ -916,6 +948,45 @@ export default function FlightsScreen() {
   const [flights, setFlights] = useState<FlightItem[] | null>(null);
   const [now, setNow] = useState(Date.now());
   const [pick, setPick] = useState<string | null>(null);
+  // wide screens: the card only shows once you tap a flight, then slides away again (Oliver 14 Dec)
+  const [cardOpen, setCardOpen] = useState(false);
+  const [fly, setFly] = useState(0);
+  const slide = useRef(new Animated.Value(0)).current; // 0 hidden, 1 open
+  const drag = useRef(new Animated.Value(0)).current;
+  const cardAtTop = useRef(true);
+  const showCard = useCallback(
+    (on: boolean) => {
+      setCardOpen(on);
+      Animated.timing(slide, { toValue: on ? 1 : 0, duration: on ? 420 : 300, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+      if (!on) drag.setValue(0);
+    },
+    [slide, drag]
+  );
+  const pickFlight = useCallback(
+    (k: string) => {
+      lightImpact();
+      // tapping the open flight again puts the card away
+      if (k === pick && cardOpen) return showCard(false);
+      setPick(k);
+      showCard(true);
+      setFly((n) => n + 1);
+    },
+    [pick, cardOpen, showCard]
+  );
+  // pull the card down to put it away
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_e, g) => cardAtTop.current && g.dy > 8 && Math.abs(g.dy) > Math.abs(g.dx) * 1.5,
+        onPanResponderMove: (_e, g) => drag.setValue(Math.max(0, g.dy)),
+        onPanResponderRelease: (_e, g) => {
+          if (g.dy > 90 || g.vy > 0.8) {
+            Animated.timing(drag, { toValue: 600, duration: 220, useNativeDriver: false }).start(() => showCard(false));
+          } else Animated.spring(drag, { toValue: 0, useNativeDriver: false }).start();
+        },
+      }),
+    [drag, showCard]
+  );
   const [yearPick, setYearPick] = useState<number | 'all' | null>(null);
   // two views, like Flighty's My Flights and Passport tabs (Oliver 13 Dec: the list sat confusingly below the log)
   const [tab, setTab] = useState<'flights' | 'passport'>('flights');
@@ -975,7 +1046,7 @@ export default function FlightsScreen() {
           {live.map((f, i) => (
             <React.Fragment key={f.key}>
               {i > 0 ? <Connection a={live[i - 1]} b={f} /> : null}
-              <FlightRow f={f} now={now} selected={hero?.key === f.key} onPress={() => setPick(f.key)} />
+              <FlightRow f={f} now={now} selected={hero?.key === f.key} onPress={() => (wide && !WEB ? pickFlight(f.key) : setPick(f.key))} />
             </React.Fragment>
           ))}
         </View>
@@ -984,7 +1055,7 @@ export default function FlightsScreen() {
         <View style={{ marginTop: 22, gap: 10 }}>
           <Text style={s.section}>FLOWN</Text>
           {past.map((f) => (
-            <FlightRow key={f.key} f={f} now={now} selected={hero?.key === f.key} onPress={() => setPick(f.key)} />
+            <FlightRow key={f.key} f={f} now={now} selected={hero?.key === f.key} onPress={() => (wide && !WEB ? pickFlight(f.key) : setPick(f.key))} />
           ))}
         </View>
       ) : null}
@@ -1012,6 +1083,96 @@ export default function FlightsScreen() {
     </View>
   );
 
+
+  // the map behind everything, edge to edge (Oliver 14 Dec: "the maps could go straight across the entire screen ...
+  // the map should be on top and the card should be drawn over the top", like the trip planner)
+  const heroA = hero ? airportByCode(hero.leg.fromCode) : null;
+  const heroB = hero ? airportByCode(hero.leg.toCode) : null;
+  const heroLive = hero ? cachedLiveFlight(hero.leg.carrier, hero.leg.date) : null;
+  const heroStage = hero ? stageOf(hero, now, heroLive) : 'upcoming';
+  const heroProgress = hero && heroStage === 'air' ? Math.min(1, (now - hero.dep) / (hero.arr - hero.dep)) : heroStage === 'landed' || heroStage === 'past' ? 1 : null;
+  const heroColor = flightStatusColor(delayOf(heroLive), heroLive?.flightStatus === 'cancelled');
+  const panelX = rail.left + pad;
+  const rightX = panelX + leftW + pad;
+  const cardTop = Math.round(winH * 0.5);
+  // the panels run nearly to the bottom edge, like the trip planner's card (Oliver 14 Dec: space left below them)
+  const panelBottom = Math.max(12, Math.round(insets.bottom * 0.35));
+  const backMap = (box: { x: number; y: number; w: number; h: number }) =>
+    tab === 'passport' ? (
+      <PassportGlobe flights={yearList} dark={p.dark} edge />
+    ) : hero && heroA && heroB && !WEB ? (
+      <FlightCardMap from={heroA} to={heroB} width={winW} height={winH} progress={heroProgress} color={heroColor} box={box} open={cardOpen} fly={fly} />
+    ) : null;
+
+  if (wide && !WEB) {
+    // the card runs to the right edge (below the clock, which sits in the top corner)
+    const sideW = winW - rightX - pad;
+    return (
+      <View style={{ flex: 1, backgroundColor: '#000' }}>
+        {/* a zoomed-out globe is always drawn in the middle of its map, so the map itself is moved: same size as the
+            screen, its middle in the middle of the open space beside the list (and above the card on Flights), so the
+            globe is never half under the list (Oliver 14 Dec) */}
+        {(() => {
+          const openW = winW - rightX;
+          const openH = tab === 'passport' ? winH : cardTop;
+          const left = Math.round(rightX + openW / 2 - winW / 2);
+          const topOff = Math.round(openH / 2 - winH / 2);
+          // the map rises with the card, so the route stays in the open space above it
+          const animTop = tab === 'passport' ? 0 : slide.interpolate({ inputRange: [0, 1], outputRange: [0, topOff] });
+          return (
+            <Animated.View style={{ position: 'absolute', left, top: animTop, width: winW, height: winH, backgroundColor: '#000' }}>
+              {backMap({ x: winW / 2 - (openW - 40) / 2, y: winH / 2 - (openH - top - 40) / 2, w: openW - 40, h: openH - top - 40 })}
+            </Animated.View>
+          );
+        })()}
+        {/* the list floats over the map on the left, like the trip planner's card */}
+        <View style={[s.panel, { position: 'absolute', left: panelX, top: top + 10, bottom: panelBottom, width: leftW }]}>
+          <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
+            {header}
+            {tabs}
+            {tab === 'flights' ? (
+              <>
+                <AddFlightBar />
+                {empty}
+                {lists}
+              </>
+            ) : (
+              log
+            )}
+          </ScrollView>
+        </View>
+        {/* the flight card slides up over the bottom half of the map; above it the map stays free to drag */}
+        {tab === 'passport' || !hero ? null : (
+          // a floating panel matching the list: same margins, corners and bottom edge, scrolling inside itself
+          // (Oliver 14 Dec: the card hanging off the bottom looked "weirdly off to the side")
+          <Animated.View
+            pointerEvents={cardOpen ? 'auto' : 'none'}
+            style={[
+              s.panel,
+              {
+                position: 'absolute', left: rightX, top: cardTop, bottom: panelBottom, width: sideW, backgroundColor: p.CARD,
+                opacity: slide,
+                transform: [{ translateY: Animated.add(slide.interpolate({ inputRange: [0, 1], outputRange: [winH - cardTop, 0] }), drag) }],
+              },
+            ]}
+          >
+            {/* the handle: pull down to put the card away, or tap the cross */}
+            <View {...pan.panHandlers} style={{ paddingTop: 8, paddingBottom: 2, alignItems: 'center' }}>
+              <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: p.LINE }} />
+              <Pressable onPress={() => showCard(false)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close the flight" style={[s.back, { position: 'absolute', right: 12, top: 6, width: 32, height: 32 }]}>
+                <Ionicons name="close" size={18} color={p.INK} />
+              </Pressable>
+            </View>
+            <ScrollView showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => (cardAtTop.current = e.nativeEvent.contentOffset.y <= 2)}>
+              <View {...pan.panHandlers}>
+                <HeroCard key={hero.key} f={hero} width={sideW} now={now} noMap flat />
+              </View>
+            </ScrollView>
+          </Animated.View>
+        )}
+      </View>
+    );
+  }
 
   if (wide) {
     return (
@@ -1055,9 +1216,21 @@ export default function FlightsScreen() {
             <AddFlightBar />
             {empty}
             {hero ? (
-              <View style={{ marginTop: 16 }}>
-                <HeroCard key={hero.key} f={hero} width={rightW} mapH={Math.round(rightW * 0.55)} now={now} />
-              </View>
+              WEB || !heroA || !heroB ? (
+                <View style={{ marginTop: 16 }}>
+                  <HeroCard key={hero.key} f={hero} width={rightW} mapH={Math.round(rightW * 0.55)} now={now} />
+                </View>
+              ) : (
+                // phones: the map runs edge to edge across the screen and the card is drawn over its lower edge
+                <View style={{ marginTop: 16, marginHorizontal: -(rail.left + pad) }}>
+                  <View style={{ height: Math.round(winW * 0.78), overflow: 'hidden' }}>
+                    <FlightCardMap from={heroA} to={heroB} width={winW} height={Math.round(winW * 0.78)} progress={heroProgress} color={heroColor} box={{ x: 20, y: 16, w: winW - 40, h: Math.round(winW * 0.78) - 70 }} />
+                  </View>
+                  <View style={{ marginTop: -44, paddingHorizontal: rail.left + pad }}>
+                    <HeroCard key={hero.key} f={hero} width={rightW} now={now} noMap />
+                  </View>
+                </View>
+              )
             ) : null}
             {lists}
           </>
@@ -1136,6 +1309,7 @@ function mk(p: Pal) {
   back: { width: 38, height: 38, borderRadius: 19, backgroundColor: p.TILE, alignItems: 'center', justifyContent: 'center' },
   title: { color: p.INK, fontSize: 40, fontWeight: '900', letterSpacing: -1.2 },
   hero: { backgroundColor: p.CARD, borderRadius: 26, overflow: 'hidden', borderWidth: 1, borderColor: p.LINE },
+  panel: { backgroundColor: p.BG, borderRadius: 30, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.28, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
   heroBody: { padding: 18 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   flightNo: { color: p.INK, fontSize: 20, fontWeight: '900', letterSpacing: -0.3 },
