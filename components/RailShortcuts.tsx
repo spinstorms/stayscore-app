@@ -117,7 +117,7 @@ export function withRailShortcuts<P extends object>(Screen: React.ComponentType<
  * Trips screen version of the shortcut button: the button itself imports bookings (the most
  * useful action there), and the menu beside it holds trips, sharing and the other pages.
  */
-export function TripsToolbar({ onCommand }: { onCommand: (c: 'import' | 'trips' | 'share') => void }) {
+export function TripsToolbar({ onCommand }: { onCommand: (c: 'import' | 'trips' | 'share' | 'weather') => void }) {
   const router = useRouter();
   const { isDark } = useThemeColors();
   const tint = isDark ? '#FFFFFF' : '#1B1A17';
@@ -167,6 +167,8 @@ export function TripsToolbar({ onCommand }: { onCommand: (c: 'import' | 'trips' 
       </Stack.Toolbar.Menu>
       {/* Flights, under the three dots (Oliver 14 Dec: the little plane beside the search bar was easy to miss) */}
       <Stack.Toolbar.Button {...btn} iconRenderingMode="template" icon="airplane" accessibilityLabel={t('Flights')} onPress={() => router.push('/flights' as never)} />
+      {/* the trip's weather, under Flights (Oliver 14 Dec: the card under the stops was too hidden) */}
+      <Stack.Toolbar.Button {...btn} iconRenderingMode="template" icon="cloud.sun" accessibilityLabel={t('Weather for your trip')} onPress={() => onCommand('weather')} />
     </Stack.Toolbar>
   );
 }

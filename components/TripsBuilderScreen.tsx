@@ -133,7 +133,7 @@ function shortPlace(loc?: string | null): string {
 }
 
 /** Commands from the Trips toolbar (the side / top button on iPhone, iPad and Mac). */
-export type TripsCommand = 'import' | 'trips' | 'share';
+export type TripsCommand = 'import' | 'trips' | 'share' | 'weather';
 const tripsCommandListeners = new Set<(c: TripsCommand) => void>();
 
 /** How far along a flight is right now (0–1), from its date and local departure/arrival times; undefined when not flying.
@@ -233,10 +233,15 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const setSwitcherOpen = useCallback((v: boolean) => (v ? switcherRef.current?.open() : switcherRef.current?.close()), []);
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   const [startPickerOpen, setStartPickerOpen] = useState(false);
+  // the trip's weather in its own panel, from the rail (Oliver 14 Dec: the card under the stops was too hidden)
+  const [weatherOpen, setWeatherOpen] = useState(false);
+  // leaving the planner (to Flights, say) closes it, so it never sits over another screen
+  useFocusEffect(useCallback(() => () => setWeatherOpen(false), []));
   useEffect(() => {
     const l = (c: TripsCommand) => {
       if (c === 'import') setImportOpen(true);
       else if (c === 'share') setSyncOpen(true);
+      else if (c === 'weather') setWeatherOpen(true);
       else {
         setRenaming(null);
         setSwitcherOpen(true);
@@ -2479,6 +2484,19 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
                 <Ionicons name="airplane" size={19} color="#FF8B5E" />
               </Pressable>
               )}
+              {process.env.EXPO_OS === 'ios' ? null : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('Weather for your trip')}
+                onPress={() => {
+                  lightImpact();
+                  setWeatherOpen(true);
+                }}
+                style={({ pressed }) => [styles.mapSearchBar, styles.floatingPillShadow, { width: 46, paddingHorizontal: 0, justifyContent: 'center', flexGrow: 0, flexShrink: 0 }, pressed && { opacity: 0.75 }]}
+              >
+                <Ionicons name="partly-sunny" size={19} color="#F2A33A" />
+              </Pressable>
+              )}
               <View style={[styles.mapSearchBar, styles.floatingPillShadow, { flex: 1 }]} onLayout={(e) => setMapSearchW(e.nativeEvent.layout.width)}>
                 <Ionicons name="search" size={16} color="#E8501A" />
                 <TextInput
@@ -2943,6 +2961,33 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           avgOdds={avgOdds}
         />
       ) : null}
+
+      <Modal visible={weatherOpen} transparent animationType="fade" onRequestClose={() => setWeatherOpen(false)}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('Close')}
+          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 18 }}
+          onPress={() => setWeatherOpen(false)}
+        >
+          <Pressable onPress={() => undefined} style={{ width: '100%', maxWidth: 560, maxHeight: '88%', borderRadius: 28, backgroundColor: cc.card, borderWidth: 1, borderColor: cc.border, overflow: 'hidden' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 18, gap: 10 }}>
+              <Text style={{ flex: 1, color: cc.ink, fontSize: 24, fontWeight: '900' }} numberOfLines={2}>
+                {activeTrip ? t('Weather in {trip}', { trip: activeTrip.name }) : t('Weather')}
+              </Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} hitSlop={10} onPress={() => setWeatherOpen(false)} style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: cc.rowBg }}>
+                <Ionicons name="close" size={20} color={cc.ink} />
+              </Pressable>
+            </View>
+            <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 20 }}>
+              {schedule.length ? (
+                <TripWeatherCard stops={schedule.map((it) => ({ hotel: it.hotel, checkIn: it.checkIn, checkOut: it.checkOut }))} c={cc} />
+              ) : (
+                <Text style={{ color: cc.sub, fontSize: 16, marginTop: 14 }}>{t('Add a hotel with dates to see the weather for your stay.')}</Text>
+              )}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <Modal visible={zonePickerOpen} transparent animationType="fade" onRequestClose={() => setZonePickerOpen(false)}>
         <Pressable accessibilityRole="button" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 22 }} onPress={() => setZonePickerOpen(false)}>

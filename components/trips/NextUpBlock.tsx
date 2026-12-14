@@ -158,6 +158,8 @@ export function NextUpBlock({
       <View style={{ flexShrink: 1, minWidth: 0, flex: 1 }}>
         <Text style={kicker} numberOfLines={1}>
           {inAir ? `${t('In the air').toUpperCase()}${f.leg.carrier ? ` · ${f.leg.carrier}` : ''}` : `${t('Next up').toUpperCase()} · ${t('Flight').toUpperCase()}`}
+          {/* opens the flight's card in Flights: the arrow sits after the label, clear of the clock (Oliver 14 Dec) */}
+          {'  ›'}
         </Text>
         <Text style={title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
           {route}
@@ -191,10 +193,6 @@ export function NextUpBlock({
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: compact ? 8 : 12 }}>
             {lead}
             {tileBlock}
-          </View>
-          {/* goes to the flight's card in Flights */}
-          <View style={{ position: 'absolute', top: 10, right: 12 }} pointerEvents="none">
-            <Ionicons name="chevron-forward" size={15} color="rgba(255,255,255,0.75)" />
           </View>
         </Pressable>
       </View>

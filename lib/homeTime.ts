@@ -131,11 +131,14 @@ export interface LegTimes {
 /** Short place for an airport. Asia/Makassar is nicknamed "Bali", which is wrong for Lombok (LOP), Labuan Bajo (LBJ)
  *  and the rest of central Indonesia, so those airports use their own name (QA 12 Dec 2026, iPad demo trip). */
 function placeForAirport(code: string | undefined, zone: string): string {
-  if (zone === 'Asia/Makassar' && code && code.trim().toUpperCase() !== 'DPS') {
-    const a = airportByCode(code);
-    if (a?.name) return a.name;
-  }
-  return zoneShortName(zone);
+  const zoneName = zoneShortName(zone);
+  const a = code ? airportByCode(code) : null;
+  // the time zone's city is only the right name when the airport is in it: Trat, Koh Samui and Phuket share
+  // Bangkok's zone (Oliver 14 Dec: a Trat flight read "Bangkok to Bangkok"), Lombok shares "Bali"'s
+  // only for zones named after a city: "UK" and "LA" stand for a country or a region, where the title works out the
+  // city itself ("London", not "London Heathrow")
+  if (a?.name && zoneName.length > 3 && !a.name.toLowerCase().includes(zoneName.toLowerCase())) return a.name;
+  return zoneName;
 }
 
 type LegLike = { date?: string; departTime?: string; arriveTime?: string; duration?: string; fromCode?: string; toCode?: string };
@@ -209,6 +212,11 @@ export function legTimes(leg: LegLike | undefined | null, homeZone: string): Leg
   if (toZ) {
     out.arriveLocal = formatInZone(arr, toZ, leg.date);
     out.arriveHHMM = formatInZone(arr, toZ);
+  } else if (leg.arriveTime) {
+    // an airport we have no time zone for: the landing time the traveller saved is already local, so show it as it
+    // is (Oliver 14 Dec: a 12:30 landing at Trat showed as 05:30, worked out in the wrong zone)
+    out.arriveLocal = leg.arriveTime;
+    out.arriveHHMM = leg.arriveTime;
   }
   if (!toZ || toZ !== homeZone) out.arriveHome = formatInZone(arr, homeZone, leg.date);
   return out;
