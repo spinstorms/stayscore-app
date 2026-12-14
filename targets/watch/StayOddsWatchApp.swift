@@ -389,7 +389,7 @@ struct TripsWatchView: View {
           }
         }
         // N148: last row, so it shows (empty state too) when the Crown reaches the end of the list
-        NextPagePill(title: "Flights", first: true, action: onNext).nextPageRow()
+        NextPagePill(title: "Travel", first: true, action: onNext).nextPageRow()
       }
       .navigationTitle("Trips")
     }
