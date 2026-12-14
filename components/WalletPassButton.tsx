@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Platform, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { Text } from '../lib/TText';
 import { useLoyaltyStatuses } from '../lib/loyalty';
-import { addFlightToWallet, addStayToWallet, canAddWalletPasses, flightCanBePass, stayHasDates, stayLoyalty, walletPassesSupported, type WalletResult, type WalletStay } from '../lib/walletPass';
+import { addFlightToWallet, addStayToWallet, canAddWalletPasses, flightCanBePass, googleWallet, stayHasDates, stayLoyalty, walletPassesSupported, type WalletResult, type WalletStay } from '../lib/walletPass';
 import { baseHotelId, type TransportLeg } from '../lib/tripExport';
 import { HotelStatusSheet } from './HotelStatusSheet';
 
@@ -44,7 +44,7 @@ export function WalletPassButton({
 
   useEffect(() => {
     let live = true;
-    if (Platform.OS === 'ios' && dated && walletPassesSupported()) {
+    if (dated && walletPassesSupported()) {
       void canAddWalletPasses().then((ok) => {
         if (live) setCan(ok);
       });
@@ -65,7 +65,7 @@ export function WalletPassButton({
     setBusy(false);
     const msg =
       r === 'added'
-        ? t('Added to Apple Wallet')
+        ? WALLET_ADDED()
         : r === 'exists'
         ? null
         : r === 'offline'
@@ -77,45 +77,17 @@ export function WalletPassButton({
     if (msg) AccessibilityInfo.announceForAccessibility?.(msg);
   };
 
-  const s = height / 40;
   return (
     <View style={[{ alignSelf: 'flex-start', gap: 4 }, style]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={t('Add to Apple Wallet')}
+        accessibilityLabel={WALLET_LABEL()}
         accessibilityHint={t('Adds this stay to Wallet with its dates, so it shows on your Lock Screen on check-in day.')}
         accessibilityState={{ busy }}
         onPress={onPress}
-        style={({ pressed }) => ({
-          height,
-          minWidth: 132 * s,
-          paddingLeft: 9 * s,
-          paddingRight: 12 * s,
-          borderRadius: 8 * s,
-          backgroundColor: '#000',
-          borderWidth: 1,
-          borderColor: '#A6A6A6',
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 8 * s,
-          opacity: pressed ? 0.75 : 1,
-        })}
+        style={({ pressed }) => [{ opacity: pressed ? 0.75 : 1 }]}
       >
-        {busy ? (
-          <View style={{ width: 26 * s, alignItems: 'center' }}>
-            <ActivityIndicator size="small" color="#fff" />
-          </View>
-        ) : (
-          <WalletGlyph size={26 * s} />
-        )}
-        <View>
-          <Text style={{ color: '#fff', fontSize: 10 * s, lineHeight: 12 * s, fontWeight: '500' }} maxFontSizeMultiplier={1.2}>
-            {t('Add to')}
-          </Text>
-          <Text style={{ color: '#fff', fontSize: 16 * s, lineHeight: 19 * s, fontWeight: '600', letterSpacing: -0.2 }} maxFontSizeMultiplier={1.2}>
-            Apple Wallet
-          </Text>
-        </View>
+        <WalletBadge height={height} busy={busy} />
       </Pressable>
       {note ? (
         <Text style={{ fontSize: 12, color: '#8E8E93' }} numberOfLines={2}>
@@ -193,6 +165,73 @@ function WalletGlyph({ size }: { size: number }) {
  * The same "Add to Apple Wallet" badge for any pass (airline status card, flight details). Draws nothing where
  * Wallet passes can't be added (Android, older builds, restricted phones).
  */
+const WALLET_LABEL = () => (googleWallet ? t('Add to Google Wallet') : t('Add to Apple Wallet'));
+// iPhone only: Android's Google Wallet says itself when the pass is saved
+const WALLET_ADDED = () => t('Added to Apple Wallet');
+
+/** Google Wallet's mark: four overlapping cards in Google's blue, red, yellow and green */
+function GoogleWalletGlyph({ size }: { size: number }) {
+  const bar = (top: number, color: string) => (
+    <View style={{ position: 'absolute', left: 0, right: 0, top: top * size, height: size * 0.36, borderRadius: size * 0.1, backgroundColor: color }} />
+  );
+  return (
+    <View style={{ width: size, height: size * 0.92 }} accessible={false}>
+      {bar(0, '#4285F4')}
+      {bar(0.18, '#EA4335')}
+      {bar(0.36, '#FBBC04')}
+      {bar(0.56, '#34A853')}
+    </View>
+  );
+}
+
+/** the button face: Apple's black "Add to Apple Wallet" on iPhone, Google's dark pill "Add to Google Wallet" on Android */
+function WalletBadge({ height, busy }: { height: number; busy: boolean }) {
+  const s = height / 40;
+  if (googleWallet) {
+    return (
+      <View style={{ height, paddingHorizontal: 16 * s, borderRadius: height / 2, backgroundColor: '#1F1F1F', borderWidth: 1, borderColor: '#747775', flexDirection: 'row', alignItems: 'center', gap: 10 * s }}>
+        {busy ? <ActivityIndicator size="small" color="#fff" /> : <GoogleWalletGlyph size={20 * s} />}
+        <Text style={{ color: '#fff', fontSize: 15 * s, fontWeight: '500', letterSpacing: 0.1 }} maxFontSizeMultiplier={1.2} numberOfLines={1}>
+          {t('Add to Google Wallet')}
+        </Text>
+      </View>
+    );
+  }
+  return (
+    <View
+      style={{
+        height,
+        minWidth: 132 * s,
+        paddingLeft: 9 * s,
+        paddingRight: 12 * s,
+        borderRadius: 8 * s,
+        backgroundColor: '#000',
+        borderWidth: 1,
+        borderColor: '#A6A6A6',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8 * s,
+      }}
+    >
+      {busy ? (
+        <View style={{ width: 26 * s, alignItems: 'center' }}>
+          <ActivityIndicator size="small" color="#fff" />
+        </View>
+      ) : (
+        <WalletGlyph size={26 * s} />
+      )}
+      <View>
+        <Text style={{ color: '#fff', fontSize: 10 * s, lineHeight: 12 * s, fontWeight: '500' }} maxFontSizeMultiplier={1.2}>
+          {t('Add to')}
+        </Text>
+        <Text style={{ color: '#fff', fontSize: 16 * s, lineHeight: 19 * s, fontWeight: '600', letterSpacing: -0.2 }} maxFontSizeMultiplier={1.2}>
+          Apple Wallet
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 export function AddToWalletButton({
   make,
   label,
@@ -210,7 +249,7 @@ export function AddToWalletButton({
   const [note, setNote] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    if (Platform.OS === 'ios' && walletPassesSupported()) {
+    if (walletPassesSupported()) {
       void canAddWalletPasses().then((ok) => {
         if (live) setCan(ok);
       });
@@ -229,7 +268,7 @@ export function AddToWalletButton({
     setBusy(false);
     const msg =
       r === 'added'
-        ? t('Added to Apple Wallet')
+        ? WALLET_ADDED()
         : r === 'offline'
         ? t("Couldn't reach StayOdds. Check your connection and try again.")
         : r === 'error' || r === 'invalid'
@@ -238,44 +277,16 @@ export function AddToWalletButton({
     setNote(msg);
     if (msg) AccessibilityInfo.announceForAccessibility?.(msg);
   };
-  const s = height / 40;
   return (
     <View style={[{ alignSelf: 'flex-start', gap: 4 }, style]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={label ? `${t('Add to Apple Wallet')}: ${label}` : t('Add to Apple Wallet')}
+        accessibilityLabel={label ? `${WALLET_LABEL()}: ${label}` : WALLET_LABEL()}
         accessibilityState={{ busy }}
         onPress={onPress}
-        style={({ pressed }) => ({
-          height,
-          minWidth: 132 * s,
-          paddingLeft: 9 * s,
-          paddingRight: 12 * s,
-          borderRadius: 8 * s,
-          backgroundColor: '#000',
-          borderWidth: 1,
-          borderColor: '#A6A6A6',
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 8 * s,
-          opacity: pressed ? 0.75 : 1,
-        })}
+        style={({ pressed }) => [{ opacity: pressed ? 0.75 : 1 }]}
       >
-        {busy ? (
-          <View style={{ width: 26 * s, alignItems: 'center' }}>
-            <ActivityIndicator size="small" color="#fff" />
-          </View>
-        ) : (
-          <WalletGlyph size={26 * s} />
-        )}
-        <View>
-          <Text style={{ color: '#fff', fontSize: 10 * s, lineHeight: 12 * s, fontWeight: '500' }} maxFontSizeMultiplier={1.2}>
-            {t('Add to')}
-          </Text>
-          <Text style={{ color: '#fff', fontSize: 16 * s, lineHeight: 19 * s, fontWeight: '600', letterSpacing: -0.2 }} maxFontSizeMultiplier={1.2}>
-            Apple Wallet
-          </Text>
-        </View>
+        <WalletBadge height={height} busy={busy} />
       </Pressable>
       {note ? (
         <Text style={{ fontSize: 12, color: '#8E8E93' }} numberOfLines={2}>

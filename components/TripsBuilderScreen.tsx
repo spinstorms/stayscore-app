@@ -387,7 +387,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   };
 
   // Home's trip cards open the Trip Planner on that trip
-  const linkParams = useLocalSearchParams<{ trip?: string; add?: string }>();
+  const linkParams = useLocalSearchParams<{ trip?: string; add?: string; weather?: string }>();
   useEffect(() => {
     const want = typeof linkParams.trip === 'string' ? linkParams.trip : '';
     if (want && tripCollections.some((c) => c.id === want)) {
@@ -395,6 +395,15 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       setSelectedTripId(want);
     }
   }, [linkParams.trip, tripCollections]);
+  // Flights' weather button opens the trip's weather here (14 Dec), once the trip is showing
+  useEffect(() => {
+    if (linkParams.weather !== '1') return;
+    // clearing the param re-runs this effect, so the timer must not be cancelled by that (it was: the button only
+    // opened the planner, Oliver 14 Dec)
+    setTimeout(() => setWeatherOpen(true), 500);
+    router.setParams({ weather: undefined } as never);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkParams.weather]);
   // Flights' "Add a flight" opens the booking import here (13 Dec): email, screenshot or calendar
   useEffect(() => {
     if (linkParams.add !== 'flight') return;
@@ -2966,7 +2975,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('Close')}
-          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 18 }}
+          // keep clear of the rail and the Duo's side column, or its close button sits under them (Oliver 14 Dec)
+          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 18, paddingLeft: 18 + railInsets.left, paddingRight: 18 + railInsets.right }}
           onPress={() => setWeatherOpen(false)}
         >
           <Pressable onPress={() => undefined} style={{ width: '100%', maxWidth: 560, maxHeight: '88%', borderRadius: 28, backgroundColor: cc.card, borderWidth: 1, borderColor: cc.border, overflow: 'hidden' }}>

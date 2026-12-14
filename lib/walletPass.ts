@@ -10,9 +10,11 @@
  * hands it to Apple's "Add to Wallet" sheet (modules/stayodds-wallet).
  *
  * iPhone only. Older builds (this JS reaches them over the air) have no StayOddsWallet module, so the button hides.
- * Android: Google Wallet needs a Google Wallet issuer account, which StayOdds doesn't have yet, so nothing shows.
+ * Android (14 Dec 2026): the same passes as Google Wallet passes. The function stores the pass with Google and sends
+ * back a "Save to Google Wallet" link, which opens Google Wallet (or the browser). No native code, so it reaches
+ * every Android build over the air.
  */
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { airportByCode, airportTimeZone, deviceTimeZone, localTimeToDate, nearestAirport } from './airports';
 import { AIRLINE_LOGO_ASSETS } from './airlineLogoAssets';
 import { airlineProgrammeForCode, airlineStatuses, allianceTierFor, type AirlineProgramme, type AirlineStatus } from './airlineStatus';
@@ -33,7 +35,11 @@ type NativeWallet = {
   addPass?: (base64: string) => Promise<string>;
 };
 
-export type WalletResult = 'added' | 'cancelled' | 'exists' | 'invalid' | 'busy' | 'unavailable' | 'error' | 'offline';
+/** 'opened': Android handed the pass to Google Wallet, which says itself whether it was saved */
+export type WalletResult = 'added' | 'cancelled' | 'exists' | 'invalid' | 'busy' | 'unavailable' | 'error' | 'offline' | 'opened';
+
+/** Android: passes go to Google Wallet through a link, no module needed */
+export const googleWallet = Platform.OS === 'android';
 
 const ENDPOINT = `${BRAND.supabaseUrl}/functions/v1/wallet-pass`;
 
@@ -51,8 +57,9 @@ function mod(): NativeWallet | null {
   return cached;
 }
 
-/** This build has the Wallet module (iPhone 1.3.5+). Android and older builds: false. */
+/** This build can add passes: iPhone 1.3.5+ (the Wallet module) and every Android build (Google Wallet). */
 export function walletPassesSupported(): boolean {
+  if (googleWallet) return true;
   const m = mod();
   return Boolean(m?.addPass && m?.canAddPasses);
 }
@@ -61,6 +68,7 @@ let canAdd: Promise<boolean> | null = null;
 /** The phone can add passes right now (Wallet there and not restricted). Asked once per session. */
 export function canAddWalletPasses(): Promise<boolean> {
   if (!walletPassesSupported()) return Promise.resolve(false);
+  if (googleWallet) return Promise.resolve(true);
   if (!canAdd) {
     canAdd = (mod()!.canAddPasses!() as Promise<boolean>).then(Boolean).catch(() => false);
   }
@@ -212,8 +220,7 @@ export function walletPassRequest(stay: WalletStay): Record<string, unknown> {
  * it). Never throws.
  */
 export async function addStayToWallet(stay: WalletStay): Promise<WalletResult> {
-  const m = mod();
-  if (!m?.addPass || !stayHasDates(stay.checkIn, stay.checkOut)) return 'unavailable';
+  if (!walletPassesSupported() || !stayHasDates(stay.checkIn, stay.checkOut)) return 'unavailable';
   // what the traveller imported for this stay, and the local-language address (both quick and optional)
   const id = baseHotelId(stay.hotel.id);
   const withTimeout = <T,>(p: Promise<T>, ms: number): Promise<T | null> =>
@@ -232,8 +239,9 @@ export async function addStayToWallet(stay: WalletStay): Promise<WalletResult> {
 /** Sends a pass request to the wallet-pass function and shows Apple's "Add to Wallet" sheet. Never throws. */
 async function requestAndAdd(body: Record<string, unknown>): Promise<WalletResult> {
   const m = mod();
-  if (!m?.addPass) return 'unavailable';
+  if (!googleWallet && !m?.addPass) return 'unavailable';
   let base64: string | undefined;
+  let saveUrl: string | undefined;
   try {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 25000);
@@ -246,15 +254,25 @@ async function requestAndAdd(body: Record<string, unknown>): Promise<WalletResul
         apikey: BRAND.supabasePublishableKey,
         Authorization: `Bearer ${BRAND.supabasePublishableKey}`,
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify(googleWallet ? { ...body, wallet: 'google' } : body),
     }).finally(() => clearTimeout(timer));
     if (!res.ok) return 'error';
-    const json = (await res.json()) as { pass?: string };
+    const json = (await res.json()) as { pass?: string; saveUrl?: string };
     base64 = json.pass;
+    saveUrl = json.saveUrl;
   } catch {
     return 'offline';
   }
-  if (!base64) return 'error';
+  if (googleWallet) {
+    if (!saveUrl || !saveUrl.startsWith('https://pay.google.com/')) return 'error';
+    try {
+      await Linking.openURL(saveUrl);
+      return 'opened';
+    } catch {
+      return 'error';
+    }
+  }
+  if (!base64 || !m?.addPass) return 'error';
   try {
     const r = await m.addPass(base64);
     return (['added', 'cancelled', 'exists', 'invalid', 'busy', 'unavailable'] as const).includes(r as never) ? (r as WalletResult) : 'error';

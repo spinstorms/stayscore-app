@@ -11,7 +11,7 @@ type P = { lat: number; lng: number };
  * the actual globe), with the route in thin pale white and the part already flown in the status colour. You can drag,
  * zoom and spin it (Oliver 14 Dec: keep it interactive); the trip planner opens from its own chip.
  */
-export default function FlightCardMap({ from, to, width, height, progress, color, box, open, fly }: { from: P; to: P; width: number; height: number; progress: number | null; color: string; /** where on the map the route should sit (the full-screen map behind the Flights screen): x, y, w, h in points */ box?: { x: number; y: number; w: number; h: number }; /** false: the whole globe with the route on it (no card open) */ open?: boolean; /** bump to fly the camera along the route */ fly?: number }) {
+export default function FlightCardMap({ from, to, width, height, progress, color, box, open, fly, north = 0, flyLift = 0, flyZoomMin = 0 }: { from: P; to: P; width: number; height: number; progress: number | null; color: string; /** where on the map the route should sit (the full-screen map behind the Flights screen): x, y, w, h in points */ box?: { x: number; y: number; w: number; h: number }; /** false: the whole globe with the route on it (no card open) */ open?: boolean; /** bump to fly the camera along the route */ fly?: number; /** degrees to look further north when the whole globe shows (Apple tilts a short, wide map's globe south) */ north?: number; /** while flying, show each point this many points above the map's middle (the card covers the lower part) */ flyLift?: number; /** zoom in at least this far while flying */ flyZoomMin?: number }) {
   const isOpen = open !== false;
   const appleRef = useRef<any>(null);
   const googleRef = useRef<any>(null);
@@ -37,8 +37,10 @@ export default function FlightCardMap({ from, to, width, height, progress, color
     const my = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, lat)) * Math.PI) / 360));
     const bw = box ? box.w : width;
     const bh = box ? box.h + 60 : height;
-    const fx = (bw * 0.62) / 256 / (Math.max(0.5, maxLng - minLng) / 360);
-    const fy = ((bh - 60) * 0.6) / 256 / (Math.max(0.005, my(maxLat) - my(minLat)) / (2 * Math.PI));
+    // the route fills about half the box either way, so both ends stay well clear of the list, the card and the edge
+    // (Oliver 14 Dec: Bangkok sat on the screen's edge, London under the card)
+    const fx = (bw * 0.5) / 256 / (Math.max(0.5, maxLng - minLng) / 360);
+    const fy = ((bh - 60) * 0.5) / 256 / (Math.max(0.005, my(maxLat) - my(minLat)) / (2 * Math.PI));
     // full-screen map: a little further out, so the route has room round it (Oliver 14 Dec)
     const tileZoom = Math.max(0.5, Math.min(9, Math.log2(Math.min(fx, fy)) - (box ? 0.6 : 0)));
     // Apple Maps drops a region that reaches a pole and shows somewhere else (KEF to LHR showed Africa, Oliver's
@@ -46,9 +48,10 @@ export default function FlightCardMap({ from, to, width, height, progress, color
     const poleSafe = Math.log2(360 / Math.min(359, 2 * (88 - Math.min(80, Math.abs(cLat)))));
     const zoom = Platform.OS === 'ios' ? Math.max(poleSafe, appleZoomFor(tileZoom, width, height, cLat)) : tileZoom;
     // no card open: the whole globe, turned to the route (Oliver 14 Dec: zoomed out until you open a flight)
-    const gLat = Math.max(-30, Math.min(30, cLat));
+    const gLat = Math.max(-75, Math.min(75, Math.max(-30, Math.min(30, cLat)) + north));
     const globeCam = { coordinates: { latitude: gLat, longitude: cLng }, zoom: Platform.OS === 'ios' ? Math.log2(360 / Math.min(359, 2 * (88 - Math.abs(gLat)))) : 0.6 };
-    const flyZoom = zoom + 1.4;
+    // following the line: closer in, but not so close the route runs off the screen (Oliver 14 Dec)
+    const flyZoom = zoom + 0.8;
     if (!box) return { path, globeCam, flyZoom, cam: { coordinates: { latitude: cLat - (maxLat - minLat) * 0.05, longitude: cLng }, zoom } };
     // move the camera so the route's middle lands in the middle of the box, not of the screen
     const scale = 256 * Math.pow(2, tileZoom);
@@ -62,9 +65,9 @@ export default function FlightCardMap({ from, to, width, height, progress, color
     const camLng = cLng - dx * degPerPt;
     const camLat = degPerPt < flatDeg ? cLat + dy * degPerPt : (Math.atan(Math.sinh(my(cLat) + (dy * 2 * Math.PI) / scale)) * 180) / Math.PI;
     // the zoomed-out globe sits the route above the middle (LHR to BKK had London at the top edge): look a little north
-    const lift = degPerPt < flatDeg ? (maxLat - minLat) * 0.3 : 0;
+    const lift = degPerPt < flatDeg ? (maxLat - minLat) * 0.3 + north : 0;
     return { path, globeCam, flyZoom, cam: { coordinates: { latitude: Math.max(-75, Math.min(75, camLat + lift)), longitude: ((camLng + 540) % 360) - 180 }, zoom } };
-  }, [from.lat, from.lng, to.lat, to.lng, width, height, box?.x, box?.y, box?.w, box?.h]);
+  }, [from.lat, from.lng, to.lat, to.lng, width, height, box?.x, box?.y, box?.w, box?.h, north]);
 
   const coords = path.map((p) => ({ latitude: p.lat, longitude: p.lng }));
   const cut = progress != null ? Math.max(1, Math.round(progress * (coords.length - 1))) : 0;
@@ -95,14 +98,23 @@ export default function FlightCardMap({ from, to, width, height, progress, color
   }, [isOpen, target.coordinates.latitude, target.coordinates.longitude, target.zoom]);
   // fly the route: the camera follows the line from take-off to landing, then settles on the whole route
   useEffect(() => {
-    if (!fly || !isOpen) return;
+    // the folded screen keeps the whole globe, but still flies the route when a flight opens (Oliver 14 Dec)
+    if (!fly) return;
     flying.current.forEach(clearTimeout);
     const n = 7;
     const steps = Array.from({ length: n }, (_, i) => path[Math.round((i / (n - 1)) * (path.length - 1))]);
+    const z = Math.max(flyZoom, flyZoomMin);
+    // aim south of the point so it shows flyLift points above the middle (Mercator, as the zoomed-in map is flat)
+    const aim = (lat: number) => {
+      if (!flyLift) return lat;
+      const m = Math.log(Math.tan(Math.PI / 4 + (Math.max(-80, Math.min(80, lat)) * Math.PI) / 360));
+      const m2 = m - (flyLift * 2 * Math.PI) / (256 * 2 ** z);
+      return Math.max(-80, Math.min(80, (Math.atan(Math.sinh(m2)) * 180) / Math.PI));
+    };
     flying.current = steps.map((pt, i) =>
-      setTimeout(() => move({ coordinates: { latitude: pt.lat, longitude: ((pt.lng + 540) % 360) - 180 }, zoom: flyZoom }), 700 + i * 850)
+      setTimeout(() => move({ coordinates: { latitude: aim(pt.lat), longitude: ((pt.lng + 540) % 360) - 180 }, zoom: z }), 700 + i * 850)
     );
-    flying.current.push(setTimeout(() => move(cam), 700 + n * 850 + 300));
+    flying.current.push(setTimeout(() => move(target), 700 + n * 850 + 300));
     return () => flying.current.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fly]);

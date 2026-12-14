@@ -12,7 +12,15 @@ export default function FlightsRoute() {
   const { carrier, date } = useLocalSearchParams<{ carrier?: string; date?: string }>();
   return (
     <>
-      <Stack.Screen options={{ headerShown: false, contentStyle: { backgroundColor: isDark ? '#14110F' : '#FAF6F0' } }} />
+      {/* iPhone: a see-through bar like the trip planner's, so its Back button and rail buttons float over the map
+          (Oliver 14 Dec: "make it look the same as the trip planner") */}
+      <Stack.Screen
+        options={
+          process.env.EXPO_OS === 'ios'
+            ? { headerShown: true, headerTransparent: true, headerStyle: { backgroundColor: 'transparent' }, scrollEdgeEffects: { top: 'hidden' }, title: '', headerTintColor: '#FFFFFF', headerShadowVisible: false, contentStyle: { backgroundColor: '#000' } }
+            : { headerShown: false, contentStyle: { backgroundColor: isDark ? '#14110F' : '#FAF6F0' } }
+        }
+      />
       <FlightsScreen openCarrier={carrier} openDate={date} />
     </>
   );
