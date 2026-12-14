@@ -2975,8 +2975,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('Close')}
-          // keep clear of the rail and the Duo's side column, or its close button sits under them (Oliver 14 Dec)
-          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 18, paddingLeft: 18 + railInsets.left, paddingRight: 18 + railInsets.right }}
+          // keep clear of the rail and the Duo's side column, or its close button sits under them; pinned to the top so
+          // opening a stop's days grows it downwards instead of shifting the whole panel (Oliver 14 Dec)
+          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-start', alignItems: 'center', padding: 18, paddingTop: Math.max(48, insets.top + 24), paddingLeft: 18 + railInsets.left, paddingRight: 18 + railInsets.right }}
           onPress={() => setWeatherOpen(false)}
         >
           <Pressable onPress={() => undefined} style={{ width: '100%', maxWidth: 560, maxHeight: '88%', borderRadius: 28, backgroundColor: cc.card, borderWidth: 1, borderColor: cc.border, overflow: 'hidden' }}>

@@ -804,29 +804,54 @@ export function TripRouteMap({
     };
   }, [tourIdx, geoStops.length, flyToStop, stopTour]);
 
+  // the last view sent for these stops: dragging the card or weather lines loading change the free space a little, and
+  // refitting each time made two nearby stops (Capella Bangkok, Ko Chang) zoom in and out (Oliver 14 Dec)
+  const sentCam = useRef<{ key: string; lat: number; lng: number; zoom: number } | null>(null);
   useEffect(() => {
     if (tourIdx !== null) return;
     if ((!geoStops.length && !geoSearchPins.length && !focusHotel) || !mountedRef.current) return;
-    progCamAt.current = Date.now() + 900;
-    try {
-      if (IOS) {
-        Promise.resolve(appleRef.current?.setCameraPosition(camera)).catch(() => {});
-      } else {
-        Promise.resolve(googleRef.current?.setCameraPosition({ ...camera, duration: 550 })).catch(() => {});
-      }
-    } catch {
-      // Ignore native view tag race on unmount
+    const key = `${stopKey}|${geoSearchPins.length}|${focusHotel?.id ?? ''}`;
+    const c = camera as { coordinates?: { latitude?: number; longitude?: number }; zoom?: number };
+    const lat = c.coordinates?.latitude ?? 0;
+    const lng = c.coordinates?.longitude ?? 0;
+    const zoom = c.zoom ?? 0;
+    const last = sentCam.current;
+    if (last && last.key === key) {
+      const span = 360 / 2 ** Math.max(0, zoom);
+      const dLng = Math.abs(((lng - last.lng + 540) % 360) - 180);
+      if (Math.abs(zoom - last.zoom) < 0.4 && Math.abs(lat - last.lat) < span * 0.12 && dLng < span * 0.12) return;
     }
+    // same stops, new space: wait for the card to settle before moving (a drag sends many sizes)
+    const wait = last && last.key === key ? 350 : 0;
+    const go = () => {
+      if (!mountedRef.current) return;
+      sentCam.current = { key, lat, lng, zoom };
+      progCamAt.current = Date.now() + 900;
+      try {
+        if (IOS) {
+          Promise.resolve(appleRef.current?.setCameraPosition(camera)).catch(() => {});
+        } else {
+          Promise.resolve(googleRef.current?.setCameraPosition({ ...camera, duration: 550 })).catch(() => {});
+        }
+      } catch {
+        // Ignore native view tag race on unmount
+      }
+    };
+    const first = wait ? setTimeout(go, wait) : (go(), null);
     // MapKit drops a move sent while the last one is still gliding (the fit changes again as the logo plates are drawn
     // and their real sizes come in), which left the map on the earlier camera: send it once more when that has landed
-    if (!IOS) return;
-    const again = setTimeout(() => {
-      if (!mountedRef.current) return;
-      try {
-        Promise.resolve(appleRef.current?.setCameraPosition(camera)).catch(() => {});
-      } catch {}
-    }, 900);
-    return () => clearTimeout(again);
+    const again = IOS
+      ? setTimeout(() => {
+          if (!mountedRef.current) return;
+          try {
+            Promise.resolve(appleRef.current?.setCameraPosition(camera)).catch(() => {});
+          } catch {}
+        }, 900 + wait)
+      : null;
+    return () => {
+      if (first) clearTimeout(first);
+      if (again) clearTimeout(again);
+    };
   }, [stopKey, camera, geoStops.length, geoSearchPins.length, focusHotel, tourIdx]);
 
   // the iPad's Trips tab builds its map while the tab is still hidden, and MapKit drops a camera move made off screen
