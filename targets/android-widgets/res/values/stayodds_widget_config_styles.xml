@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- N149 (Oliver 14 Dec): the widget chooser (StayOddsWidgetConfigActivity), StayOdds dark with no action bar -->
+  <style name="StayOddsWidgetConfigTheme" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/stayodds_widget_config_bg</item>
+    <item name="android:statusBarColor">@color/stayodds_widget_config_bg</item>
+    <item name="android:navigationBarColor">@color/stayodds_widget_config_bg</item>
+    <item name="android:colorAccent">#E8501A</item>
+    <item name="android:windowLightStatusBar">false</item>
+  </style>
+  <color name="stayodds_widget_config_bg">#141110</color>
+</resources>

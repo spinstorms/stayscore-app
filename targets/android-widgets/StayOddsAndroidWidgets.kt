@@ -208,6 +208,170 @@ internal fun fillHotelRows(context: Context, views: RemoteViews, items: List<JSO
 internal fun jsonList(arr: org.json.JSONArray?): List<JSONObject> =
   if (arr == null) emptyList() else (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
 
+// MARK: N149 (Oliver 14 Dec): long-press a widget, tap the pencil, choose what this one widget shows.
+// Each widget keeps choosing by itself ("automatic", as before 1.4.3) until you pick a trip, a hotel, two hotels or a
+// watched stay in StayOddsWidgetConfigActivity. The choice is kept per appWidgetId; the providers draw from
+// scopedSnapshot(context, id), a copy of the snapshot narrowed to that choice (same rules as the iPhone WidgetScope).
+
+private const val CHOICE_PREFS = "stayodds_widget_choices"
+
+/** N149 (Oliver 14 Dec): one widget's choice; all null/false means "automatic". */
+internal data class WidgetChoice(
+  val tripId: String? = null,
+  /** a hotel stop of a trip (Drive to your hotel): its trip becomes the trip and the stop goes first */
+  val stopId: String? = null,
+  /** only this trip's hotels in the shortlist (Top pick, Shortlist) */
+  val tripHotelsOnly: Boolean = false,
+  val compareA: String? = null,
+  val compareB: String? = null,
+  /** a watched stay, "hotelId|checkIn|checkOut" */
+  val watchKey: String? = null,
+) {
+  val isAutomatic: Boolean get() = this == WidgetChoice()
+}
+
+/** N149 (Oliver 14 Dec): what this widget was set to, automatic when nothing was chosen. */
+internal fun readWidgetChoice(context: Context, appWidgetId: Int): WidgetChoice {
+  val raw = context.getSharedPreferences(CHOICE_PREFS, Context.MODE_PRIVATE).getString("w_$appWidgetId", null)
+    ?: return WidgetChoice()
+  return try {
+    val o = JSONObject(raw)
+    WidgetChoice(
+      tripId = jstr(o, "tripId"),
+      stopId = jstr(o, "stopId"),
+      tripHotelsOnly = o.optBoolean("tripHotelsOnly", false),
+      compareA = jstr(o, "compareA"),
+      compareB = jstr(o, "compareB"),
+      watchKey = jstr(o, "watchKey"),
+    )
+  } catch (_: Throwable) {
+    WidgetChoice()
+  }
+}
+
+/** N149 (Oliver 14 Dec): keep one widget's choice (automatic removes it). */
+internal fun saveWidgetChoice(context: Context, appWidgetId: Int, choice: WidgetChoice) {
+  val edit = context.getSharedPreferences(CHOICE_PREFS, Context.MODE_PRIVATE).edit()
+  if (choice.isAutomatic) {
+    edit.remove("w_$appWidgetId")
+  } else {
+    val o = JSONObject()
+    choice.tripId?.let { o.put("tripId", it) }
+    choice.stopId?.let { o.put("stopId", it) }
+    if (choice.tripHotelsOnly) o.put("tripHotelsOnly", true)
+    choice.compareA?.let { o.put("compareA", it) }
+    choice.compareB?.let { o.put("compareB", it) }
+    choice.watchKey?.let { o.put("watchKey", it) }
+    edit.putString("w_$appWidgetId", o.toString())
+  }
+  edit.apply()
+}
+
+/** N149 (Oliver 14 Dec): forget the choices of removed widgets (called from each provider's onDeleted). */
+internal fun clearWidgetChoices(context: Context, appWidgetIds: IntArray) {
+  val edit = context.getSharedPreferences(CHOICE_PREFS, Context.MODE_PRIVATE).edit()
+  appWidgetIds.forEach { edit.remove("w_$it") }
+  edit.apply()
+}
+
+/** every trip: the list when the app sent one, else just the upcoming trip */
+internal fun allTripsOf(snap: JSONObject?): List<JSONObject> {
+  val list = jsonList(snap?.optJSONArray("trips"))
+  return if (list.isNotEmpty()) list else listOfNotNull(snap?.optJSONObject("upcomingTrip"))
+}
+
+/** N149: a watched stay's key, "hotelId|checkIn|checkOut" (as the iPhone WidgetPriceWatch.watchKey) */
+internal fun priceWatchKey(w: JSONObject): String =
+  "${w.optString("hotelId")}|${w.optString("checkIn")}|${w.optString("checkOut")}"
+
+/** N149: a trip's hotels as shortlist entries, in trip order (the iPhone onlyCurrentTrip); the shortlist when none. */
+internal fun tripHotelsAsShortlist(snap: JSONObject, trip: JSONObject): org.json.JSONArray {
+  val byId = jsonList(snap.optJSONArray("shortlist")).associateBy { it.optString("id") }
+  val seen = HashSet<String>()
+  val hotels = ArrayList<JSONObject>()
+  for (stop in jsonList(trip.optJSONArray("stops"))) {
+    val base = stop.optString("id").substringBefore("~r")
+    if (base.isBlank() || !seen.add(base)) continue
+    val known = byId[base]
+    if (known != null) {
+      hotels.add(known)
+      continue
+    }
+    val h = JSONObject(stop.toString())
+    h.put("id", base)
+    if (jstr(h, "deepLink") == null) h.put("deepLink", "stayodds://hotel/$base")
+    hotels.add(h)
+  }
+  return if (hotels.isEmpty()) (snap.optJSONArray("shortlist") ?: org.json.JSONArray()) else org.json.JSONArray(hotels)
+}
+
+/** N149 (Oliver 14 Dec): the snapshot as this widget was set up (automatic = the snapshot as it is). */
+internal fun scopedSnapshot(context: Context, appWidgetId: Int): JSONObject? {
+  val snap = readSnapshot(context) ?: return null
+  return try {
+    scopeSnapshot(snap, readWidgetChoice(context, appWidgetId))
+  } catch (_: Throwable) {
+    snap
+  }
+}
+
+/**
+ * N149 (Oliver 14 Dec): its trip in place of the next one (with that trip's journeys, board, weather and packing, and
+ * first in `trips`), its hotel stop first, only its trip's hotels, its two hotels to compare, its watched stay.
+ * Anything chosen that no longer exists falls back to automatic.
+ */
+internal fun scopeSnapshot(snap: JSONObject, s: WidgetChoice): JSONObject {
+  if (s.isAutomatic) return snap
+  val out = JSONObject(snap.toString())
+  val trips = allTripsOf(snap)
+  var tripId = s.tripId
+  if (s.stopId != null) {
+    trips.firstOrNull { t -> jsonList(t.optJSONArray("stops")).any { it.optString("id") == s.stopId } }
+      ?.let { tripId = it.optString("id") }
+  }
+  val id = tripId
+  val trip = if (id != null) trips.firstOrNull { it.optString("id") == id } else null
+  if (id != null && trip != null) {
+    val t = JSONObject(trip.toString())
+    if (s.stopId != null) {
+      val stops = jsonList(t.optJSONArray("stops"))
+      val chosen = stops.firstOrNull { it.optString("id") == s.stopId }
+      if (chosen != null) t.put("stops", org.json.JSONArray(listOf(chosen) + stops.filter { it !== chosen }))
+    }
+    val isNext = id == snap.optJSONObject("upcomingTrip")?.optString("id")
+    out.put("upcomingTrip", t)
+    val rest = jsonList(snap.optJSONArray("trips")).filter { it.optString("id") != id }
+    out.put("trips", org.json.JSONArray(listOf(t) + rest))
+    if (!isNext) {
+      val legs = snap.optJSONObject("legsByTrip")?.optJSONArray(id) ?: org.json.JSONArray()
+      out.put("legs", legs)
+      out.put("flights", org.json.JSONArray(jsonList(legs).filter { val m = jstr(it, "mode"); m == null || m == "flight" }))
+      for ((key, byTrip) in listOf(
+        "flightBoard" to "flightBoardByTrip",
+        "tripWeather" to "tripWeatherByTrip",
+        "packing" to "packingByTrip",
+      )) {
+        val v = snap.optJSONObject(byTrip)?.optJSONObject(id)
+        if (v != null) out.put(key, v) else out.remove(key)
+      }
+    }
+    if (s.tripHotelsOnly) out.put("shortlist", tripHotelsAsShortlist(snap, t))
+  }
+  val a = s.compareA
+  val b = s.compareB
+  if (a != null && b != null && a != b) {
+    val pool = jsonList(snap.optJSONArray("shortlist")) + trips.mapNotNull { it.optJSONObject("topRated") }
+    val ha = pool.firstOrNull { it.optString("id") == a }
+    val hb = pool.firstOrNull { it.optString("id") == b }
+    if (ha != null && hb != null) out.put("compare", JSONObject().put("a", ha).put("b", hb))
+  }
+  val k = s.watchKey
+  if (k != null) {
+    jsonList(snap.optJSONArray("priceWatches")).firstOrNull { priceWatchKey(it) == k }?.let { out.put("priceWatch", it) }
+  }
+  return out
+}
+
 /**
  * A brand logo on its white plate, drawn here as one bitmap (Oliver, 9 Dec 2026: on the Pixel Fold the plates were
  * rounded at the top and cut off at the bottom, and tall logos like Capella lost their lower half in the 14dp slot).
@@ -364,6 +528,11 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
     ids.forEach { render(context, manager, it, manager.getAppWidgetOptions(it)) }
   }
 
+  // N149 (Oliver 14 Dec): forget this widget's choice when it is removed
+  override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+    clearWidgetChoices(context, appWidgetIds)
+  }
+
   override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
     render(context, manager, id, newOptions)
   }
@@ -377,8 +546,11 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
     val views = RemoteViews(context.packageName, R.layout.stayodds_widget_card)
     views.removeAllViews(R.id.widget_rows)
     views.setViewVisibility(R.id.widget_rows, View.GONE)
-    val snap = readSnapshot(context)
-    val trips = allTrips(snap)
+    // N149 (Oliver 14 Dec): a widget set to one trip shows that trip, with no ‹ › flipper
+    val snap = scopedSnapshot(context, id)
+    val chosenTripId = readWidgetChoice(context, id).tripId
+    val everyTrip = allTrips(snap)
+    val trips = if (chosenTripId != null && everyTrip.firstOrNull()?.optString("id") == chosenTripId) everyTrip.take(1) else everyTrip
     val count = trips.size
     val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     val idx = if (count > 0) ((prefs.getInt(KEY_INDEX, 0) % count) + count) % count else 0
@@ -601,6 +773,11 @@ class ShortlistWatchlistWidgetProvider : AppWidgetProvider() {
     ids.forEach { render(context, manager, it, manager.getAppWidgetOptions(it)) }
   }
 
+  // N149 (Oliver 14 Dec): forget this widget's choice when it is removed
+  override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+    clearWidgetChoices(context, appWidgetIds)
+  }
+
   override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
     render(context, manager, id, newOptions)
   }
@@ -609,7 +786,7 @@ class ShortlistWatchlistWidgetProvider : AppWidgetProvider() {
     val views = RemoteViews(context.packageName, R.layout.stayodds_widget_card)
     views.removeAllViews(R.id.widget_rows)
     views.setViewVisibility(R.id.widget_rows, View.GONE)
-    val list = readSnapshot(context)?.optJSONArray("shortlist")
+    val list = scopedSnapshot(context, id)?.optJSONArray("shortlist") // N149 (Oliver 14 Dec): this widget's hotels
     val expanded = isExpandedWidget(options)
     val count = list?.length() ?: 0
     val maxRows = if (expanded) 5 else 3
@@ -684,6 +861,11 @@ class DriveHotelWidgetProvider : AppWidgetProvider() {
     ids.forEach { render(context, manager, it) }
   }
 
+  // N149 (Oliver 14 Dec): forget this widget's choice when it is removed
+  override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+    clearWidgetChoices(context, appWidgetIds)
+  }
+
   override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
     render(context, manager, id)
   }
@@ -702,12 +884,14 @@ class DriveHotelWidgetProvider : AppWidgetProvider() {
     val views = RemoteViews(context.packageName, R.layout.stayodds_widget_card)
     views.removeAllViews(R.id.widget_rows)
     views.setViewVisibility(R.id.widget_rows, View.GONE)
-    val trip = readSnapshot(context)?.optJSONObject("upcomingTrip")
+    // N149 (Oliver 14 Dec): the hotel chosen for this widget (its trip, that stop first), else the next stay
+    val trip = scopedSnapshot(context, id)?.optJSONObject("upcomingTrip")
     val stops = trip?.optJSONArray("stops")
+    val chosenStopId = readWidgetChoice(context, id).stopId
     // the next stay: the first stop whose check-in is today or later (else the first stop)
-    var stop: org.json.JSONObject? = null
+    var stop: org.json.JSONObject? = jsonList(stops).firstOrNull { chosenStopId != null && it.optString("id") == chosenStopId }
     val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
-    if (stops != null) {
+    if (stops != null && stop == null) {
       for (i in 0 until stops.length()) {
         val s = stops.getJSONObject(i)
         val iso = s.optString("checkInISO")
@@ -758,6 +942,11 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
     scheduleNext(context, ids)
   }
 
+  // N149 (Oliver 14 Dec): forget this widget's choice when it is removed
+  override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+    clearWidgetChoices(context, appWidgetIds)
+  }
+
   override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
     render(context, manager, id)
   }
@@ -778,18 +967,22 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
   /** Inexact alarm (no exact-alarm permission): every 5 min in the air, else at boarding, take-off, landing and the end. */
   private fun scheduleNext(context: Context, ids: IntArray) {
     val am = context.getSystemService(Context.ALARM_SERVICE) as? android.app.AlarmManager ?: return
-    val b = readSnapshot(context)?.optJSONObject("flightBoard")
+    // N149 (Oliver 14 Dec): each widget may follow a different trip's board; wake for the soonest of them
+    val boards = ids.toList().mapNotNull { scopedSnapshot(context, it)?.optJSONObject("flightBoard") }
     val now = System.currentTimeMillis()
-    if (b == null || ids.isEmpty()) {
+    if (boards.isEmpty() || ids.isEmpty()) {
       am.cancel(tickIntent(context, ids))
       return
     }
-    val dep = b.optDouble("departEpochMs", 0.0).toLong()
-    val arr = b.optDouble("arriveEpochMs", 0.0).toLong()
-    val marks = listOf(dep - 45 * MIN, dep, arr, arr + 180 * MIN).filter { it > now }
-    var next = marks.minOrNull() ?: return
-    if (now in dep until arr) next = minOf(next, now + 5 * MIN)
-    else if (dep - now in 1 until 24 * 60 * MIN) next = minOf(next, now + 30 * MIN)
+    val next = boards.mapNotNull { b ->
+      val dep = b.optDouble("departEpochMs", 0.0).toLong()
+      val arr = b.optDouble("arriveEpochMs", 0.0).toLong()
+      val marks = listOf(dep - 45 * MIN, dep, arr, arr + 180 * MIN).filter { it > now }
+      var n = marks.minOrNull() ?: return@mapNotNull null
+      if (now in dep until arr) n = minOf(n, now + 5 * MIN)
+      else if (dep - now in 1 until 24 * 60 * MIN) n = minOf(n, now + 30 * MIN)
+      n
+    }.minOrNull() ?: return
     am.set(android.app.AlarmManager.RTC, next, tickIntent(context, ids))
   }
 
@@ -874,7 +1067,7 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
     val small = widthDp < 230
     val views = RemoteViews(context.packageName, if (small) R.layout.stayodds_widget_flight_board_small else R.layout.stayodds_widget_flight_board)
     val now = System.currentTimeMillis()
-    val b = readSnapshot(context)?.optJSONObject("flightBoard")
+    val b = scopedSnapshot(context, id)?.optJSONObject("flightBoard") // N149 (Oliver 14 Dec): this widget's trip
     val dep = b?.optDouble("departEpochMs", 0.0)?.toLong() ?: 0L
     val arr = b?.optDouble("arriveEpochMs", 0.0)?.toLong() ?: 0L
     if (b == null || arr + 180 * MIN < now) {
@@ -1031,6 +1224,11 @@ class TripWeatherWidgetProvider : AppWidgetProvider() {
     ids.forEach { render(context, manager, it) }
   }
 
+  // N149 (Oliver 14 Dec): forget this widget's choice when it is removed
+  override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+    clearWidgetChoices(context, appWidgetIds)
+  }
+
   override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
     render(context, manager, id)
   }
@@ -1072,7 +1270,7 @@ class TripWeatherWidgetProvider : AppWidgetProvider() {
     val widthDp = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0)?.takeIf { it > 0 }
       ?: options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250) ?: 250
     val views = RemoteViews(context.packageName, R.layout.stayodds_widget_weather)
-    val wx = readSnapshot(context)?.optJSONObject("tripWeather")
+    val wx = scopedSnapshot(context, id)?.optJSONObject("tripWeather") // N149 (Oliver 14 Dec): this widget's trip
     val stops = jsonList(wx?.optJSONArray("stops"))
     val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
     val stop = stops.firstOrNull { it.optString("checkIn") <= today && it.optString("checkOut") > today }
@@ -1156,6 +1354,11 @@ class TopPickWidgetProvider : AppWidgetProvider() {
     ids.forEach { render(context, manager, it, manager.getAppWidgetOptions(it)) }
   }
 
+  // N149 (Oliver 14 Dec): forget this widget's choice when it is removed
+  override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+    clearWidgetChoices(context, appWidgetIds)
+  }
+
   override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
     render(context, manager, id, newOptions)
   }
@@ -1164,7 +1367,7 @@ class TopPickWidgetProvider : AppWidgetProvider() {
     val views = RemoteViews(context.packageName, R.layout.stayodds_widget_top_pick)
     val widthDp = widgetWidthDp(options)
     val heightDp = widgetHeightDp(options)
-    val list = jsonList(readSnapshot(context)?.optJSONArray("shortlist"))
+    val list = jsonList(scopedSnapshot(context, id)?.optJSONArray("shortlist")) // N149 (Oliver 14 Dec): this widget's hotels
     // the best score first (as the iPhone TopPick), ties keep the shortlist order
     val ranked = list.sortedByDescending { if (it.isNull("stayOdds")) -1 else it.optInt("stayOdds", -1) }
     val h = ranked.firstOrNull()
@@ -1242,6 +1445,11 @@ class NextLegWidgetProvider : AppWidgetProvider() {
     scheduleNext(context, ids)
   }
 
+  // N149 (Oliver 14 Dec): forget this widget's choice when it is removed
+  override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+    clearWidgetChoices(context, appWidgetIds)
+  }
+
   override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
     render(context, manager, id)
   }
@@ -1263,14 +1471,17 @@ class NextLegWidgetProvider : AppWidgetProvider() {
   private fun scheduleNext(context: Context, ids: IntArray) {
     val am = context.getSystemService(Context.ALARM_SERVICE) as? android.app.AlarmManager ?: return
     val now = System.currentTimeMillis()
-    val leg = nextLegOf(readSnapshot(context), now)
-    if (leg == null || ids.isEmpty()) {
+    // N149 (Oliver 14 Dec): each widget may follow a different trip; wake for the soonest of their legs
+    val legs = ids.toList().mapNotNull { nextLegOf(scopedSnapshot(context, it), now) }
+    if (legs.isEmpty() || ids.isEmpty()) {
       am.cancel(tickIntent(context, ids))
       return
     }
-    val dep = jlong(leg, "departureEpochMs")
-    val arr = jlong(leg, "arrivalEpochMs")
-    val marks = listOfNotNull(dep, arr, arr?.plus(181 * MIN), if (arr == null) dep?.plus(61 * MIN) else null).filter { it > now }
+    val marks = legs.flatMap { leg ->
+      val dep = jlong(leg, "departureEpochMs")
+      val arr = jlong(leg, "arrivalEpochMs")
+      listOfNotNull(dep, arr, arr?.plus(181 * MIN), if (arr == null) dep?.plus(61 * MIN) else null)
+    }.filter { it > now }
     val next = (marks + (now + 6 * 60 * MIN)).minOrNull() ?: return
     am.set(android.app.AlarmManager.RTC, next, tickIntent(context, ids))
   }
@@ -1308,7 +1519,7 @@ class NextLegWidgetProvider : AppWidgetProvider() {
     val heightDp = widgetHeightDp(options)
     val small = widthDp < 230
     val views = RemoteViews(context.packageName, R.layout.stayodds_widget_next_leg)
-    val snap = readSnapshot(context)
+    val snap = scopedSnapshot(context, id) // N149 (Oliver 14 Dec): this widget's trip
     val now = System.currentTimeMillis()
     val leg = nextLegOf(snap, now)
     val trip = snap?.optJSONObject("upcomingTrip")
@@ -1409,6 +1620,11 @@ class HeadToHeadWidgetProvider : AppWidgetProvider() {
     ids.forEach { render(context, manager, it) }
   }
 
+  // N149 (Oliver 14 Dec): forget this widget's choice when it is removed
+  override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+    clearWidgetChoices(context, appWidgetIds)
+  }
+
   override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
     render(context, manager, id)
   }
@@ -1422,7 +1638,7 @@ class HeadToHeadWidgetProvider : AppWidgetProvider() {
     val small = widthDp < 230
     val views = RemoteViews(context.packageName, R.layout.stayodds_widget_head_to_head)
     views.setOnClickPendingIntent(R.id.h2h_root, deepLinkPendingIntent(context, "stayodds://compare", 171))
-    val pair = readSnapshot(context)?.optJSONObject("compare")
+    val pair = scopedSnapshot(context, id)?.optJSONObject("compare") // N149 (Oliver 14 Dec): this widget's two hotels
     val a = pair?.optJSONObject("a")
     val b = pair?.optJSONObject("b")
     if (a == null || b == null) {
@@ -1625,6 +1841,11 @@ class PriceWatchWidgetProvider : AppWidgetProvider() {
     ids.forEach { render(context, manager, it) }
   }
 
+  // N149 (Oliver 14 Dec): forget this widget's choice when it is removed
+  override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+    clearWidgetChoices(context, appWidgetIds)
+  }
+
   override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
     render(context, manager, id)
   }
@@ -1653,7 +1874,7 @@ class PriceWatchWidgetProvider : AppWidgetProvider() {
     val heightDp = widgetHeightDp(options)
     val wide = widthDp >= 230
     val views = RemoteViews(context.packageName, R.layout.stayodds_widget_price_watch)
-    val w = readSnapshot(context)?.optJSONObject("priceWatch")
+    val w = scopedSnapshot(context, id)?.optJSONObject("priceWatch") // N149 (Oliver 14 Dec): this widget's watched stay
     val hotelId = jstr(w, "hotelId")
     if (w == null || hotelId == null || w.optInt("total", 0) <= 0) {
       applyBackdrop(views, context, null, R.drawable.widget_neutral)
@@ -1726,6 +1947,11 @@ class PackingWidgetProvider : AppWidgetProvider() {
     ids.forEach { render(context, manager, it) }
   }
 
+  // N149 (Oliver 14 Dec): forget this widget's choice when it is removed
+  override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+    clearWidgetChoices(context, appWidgetIds)
+  }
+
   override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
     render(context, manager, id)
   }
@@ -1747,7 +1973,7 @@ class PackingWidgetProvider : AppWidgetProvider() {
     val widthDp = widgetWidthDp(options)
     val heightDp = widgetHeightDp(options)
     val views = RemoteViews(context.packageName, R.layout.stayodds_widget_packing)
-    val snap = readSnapshot(context)
+    val snap = scopedSnapshot(context, id) // N149 (Oliver 14 Dec): this widget's trip
     val p = snap?.optJSONObject("packing")
     views.setOnClickPendingIntent(R.id.pk_root, deepLinkPendingIntent(context, "stayodds://my-trips", 201))
     if (p == null || p.optInt("total", 0) <= 0) {

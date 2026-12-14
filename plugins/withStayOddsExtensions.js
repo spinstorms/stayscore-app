@@ -536,9 +536,12 @@ function withStayOddsAndroidWidgetFiles(config) {
         'widgets'
       );
       fs.mkdirSync(ktDestDir, { recursive: true });
-      const ktSrc = path.join(srcRoot, 'StayOddsAndroidWidgets.kt');
-      if (fs.existsSync(ktSrc)) {
-        fs.copyFileSync(ktSrc, path.join(ktDestDir, 'StayOddsAndroidWidgets.kt'));
+      // every .kt file: the providers (StayOddsAndroidWidgets.kt) and, N149 (Oliver 14 Dec), the widget chooser
+      // (StayOddsWidgetConfigActivity.kt)
+      if (fs.existsSync(srcRoot)) {
+        for (const f of fs.readdirSync(srcRoot)) {
+          if (f.endsWith('.kt')) fs.copyFileSync(path.join(srcRoot, f), path.join(ktDestDir, f));
+        }
       }
 
       // Copy res/layout, res/drawable, res/xml
@@ -718,6 +721,26 @@ function withStayOddsAndroidWidgetManifest(config) {
           ],
         });
       }
+    }
+
+    // N149 (Oliver 14 Dec): long-press a widget, tap the pencil, choose what it shows. The launcher opens this with
+    // APPWIDGET_CONFIGURE (android:configure in the widget XMLs); it must be exported for the launcher to start it.
+    app.activity = app.activity || [];
+    const configName = '.widgets.StayOddsWidgetConfigActivity';
+    if (!app.activity.some((a) => a?.$?.['android:name'] === configName)) {
+      app.activity.push({
+        $: {
+          'android:name': configName,
+          'android:exported': 'true',
+          'android:label': 'StayOdds widget',
+          'android:theme': '@style/StayOddsWidgetConfigTheme',
+          'android:excludeFromRecents': 'true',
+          'android:taskAffinity': '',
+        },
+        'intent-filter': [
+          { action: [{ $: { 'android:name': 'android.appwidget.action.APPWIDGET_CONFIGURE' } }] },
+        ],
+      });
     }
     return mod;
   });
