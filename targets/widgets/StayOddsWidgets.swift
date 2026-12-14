@@ -338,6 +338,11 @@ struct TripCountdownEntry: TimelineEntry {
 func tripCountdownEntry(_ snap: StayOddsWidgetSnapshot) -> TripCountdownEntry {
   let all = snap.allTrips
   let saved = UserDefaults(suiteName: "group.com.stayodds.app")?.integer(forKey: "stayodds_widget_trip_idx") ?? 0
+  // N149: a widget set to one trip (Edit Widget) shows that trip, with no ‹ › flipper
+  if SnapshotStore.scope.tripId != nil, let trip = snap.upcomingTrip {
+    let rel = TimelineEntryRelevance(score: trip.isUrgent ? 100 : 25)
+    return TripCountdownEntry(date: Date(), trip: trip, relevance: rel, nextLeg: snap.nextLeg, index: 0, total: 1, idea: nil)
+  }
   let idx = all.isEmpty ? 0 : ((saved % all.count) + all.count) % all.count
   let trip = all.isEmpty ? snap.upcomingTrip : all[idx]
   let rel: TimelineEntryRelevance? = (trip?.isUrgent == true) ? TimelineEntryRelevance(score: 100) : TimelineEntryRelevance(score: 25)
@@ -766,7 +771,7 @@ struct TripCountdownWidgetView: View {
 struct TripCountdownWidget: Widget {
   let kind = "TripCountdownWidget"
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: kind, provider: TripCountdownProvider()) { entry in
+    AppIntentConfiguration(kind: kind, intent: TripChoiceIntent.self, provider: ScopedProvider<TripCountdownProvider, TripChoiceIntent>(base: TripCountdownProvider())) { entry in
       TripCountdownWidgetView(entry: entry)
     }
     .configurationDisplayName("Trip Countdown")
@@ -1283,7 +1288,7 @@ struct ShortlistWatchlistView: View {
 struct ShortlistWatchlistWidget: Widget {
   let kind = "ShortlistWatchlistWidget"
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: kind, provider: ShortlistProvider()) { entry in
+    AppIntentConfiguration(kind: kind, intent: HotelsFromIntent.self, provider: ScopedProvider<ShortlistProvider, HotelsFromIntent>(base: ShortlistProvider())) { entry in
       ShortlistWatchlistView(entry: entry)
     }
     .configurationDisplayName("Shortlist Watchlist")
@@ -1521,7 +1526,7 @@ struct HeadToHeadView: View {
 struct HeadToHeadWidget: Widget {
   let kind = "HeadToHeadWidget"
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: kind, provider: HeadToHeadProvider()) { entry in
+    AppIntentConfiguration(kind: kind, intent: CompareHotelsIntent.self, provider: ScopedProvider<HeadToHeadProvider, CompareHotelsIntent>(base: HeadToHeadProvider())) { entry in
       HeadToHeadView(entry: entry)
     }
     .configurationDisplayName("Head-to-Head")
@@ -1705,7 +1710,7 @@ private struct CPlusPanelIf: ViewModifier {
 struct NextLegWidget: Widget {
   let kind = "NextLegWidget"
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: kind, provider: NextLegProvider()) { entry in
+    AppIntentConfiguration(kind: kind, intent: TripChoiceIntent.self, provider: ScopedProvider<NextLegProvider, TripChoiceIntent>(base: NextLegProvider())) { entry in
       NextLegView(entry: entry)
     }
     .configurationDisplayName("Next Flight or Transfer")
@@ -1790,7 +1795,7 @@ struct TopPickView: View {
 struct TopPickWidget: Widget {
   let kind = "TopPickWidget"
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: kind, provider: TopPickProvider()) { entry in
+    AppIntentConfiguration(kind: kind, intent: HotelsFromIntent.self, provider: ScopedProvider<TopPickProvider, HotelsFromIntent>(base: TopPickProvider())) { entry in
       TopPickView(entry: entry)
     }
     .configurationDisplayName("Top Pick Score")
@@ -2173,7 +2178,7 @@ struct DriveHotelView: View {
 struct DriveHotelWidget: Widget {
   let kind = "DriveHotelWidget"
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: kind, provider: DriveHotelProvider()) { entry in
+    AppIntentConfiguration(kind: kind, intent: DriveHotelIntent.self, provider: ScopedProvider<DriveHotelProvider, DriveHotelIntent>(base: DriveHotelProvider())) { entry in
       DriveHotelView(entry: entry)
     }
     .configurationDisplayName("Drive to your hotel")
@@ -2586,7 +2591,7 @@ struct FlightBoardView: View {
 struct FlightBoardWidget: Widget {
   let kind = "FlightBoardWidget"
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: kind, provider: FlightBoardProvider()) { entry in
+    AppIntentConfiguration(kind: kind, intent: TripChoiceIntent.self, provider: ScopedProvider<FlightBoardProvider, TripChoiceIntent>(base: FlightBoardProvider())) { entry in
       FlightBoardView(entry: entry)
     }
     .configurationDisplayName("Flight Board")
@@ -2831,7 +2836,7 @@ struct TripWeatherView: View {
 struct TripWeatherWidget: Widget {
   let kind = "TripWeatherWidget"
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: kind, provider: TripWeatherProvider()) { entry in
+    AppIntentConfiguration(kind: kind, intent: TripChoiceIntent.self, provider: ScopedProvider<TripWeatherProvider, TripChoiceIntent>(base: TripWeatherProvider())) { entry in
       TripWeatherView(entry: entry)
     }
     .configurationDisplayName("Trip Weather")
@@ -3384,7 +3389,7 @@ struct PriceWatchView: View {
 struct PriceWatchWidget: Widget {
   let kind = "PriceWatchWidget"
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: kind, provider: PriceWatchProvider()) { entry in
+    AppIntentConfiguration(kind: kind, intent: WatchedStayIntent.self, provider: ScopedProvider<PriceWatchProvider, WatchedStayIntent>(base: PriceWatchProvider())) { entry in
       PriceWatchView(entry: entry)
     }
     .configurationDisplayName("Price Watch")
@@ -3576,7 +3581,7 @@ struct PackingView: View {
 struct PackingWidget: Widget {
   let kind = "PackingWidget"
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: kind, provider: PackingProvider()) { entry in
+    AppIntentConfiguration(kind: kind, intent: TripChoiceIntent.self, provider: ScopedProvider<PackingProvider, TripChoiceIntent>(base: PackingProvider())) { entry in
       PackingView(entry: entry)
     }
     .configurationDisplayName("Packing")
@@ -3585,6 +3590,224 @@ struct PackingWidget: Widget {
     .containerBackgroundRemovable(false)
     .contentMarginsDisabled()
   }
+}
+
+// MARK: - N149 (Oliver 14 Dec): long-press a widget, Edit Widget, choose what it shows
+//
+// Each widget keeps choosing by itself ("automatic", the default, as before 1.4.3) until you pick a trip, a hotel,
+// two hotels or a watched stay. The old providers are reused as they are: ScopedProvider runs them inside
+// SnapshotStore.$scope, so every snapshot they load is already narrowed to the choice.
+
+@available(iOS 17.0, *)
+protocol ScopedIntent: WidgetConfigurationIntent {
+  var widgetScope: WidgetScope { get }
+}
+
+@available(iOS 17.0, *)
+struct ScopedProvider<Base: TimelineProvider, Intent: ScopedIntent>: AppIntentTimelineProvider {
+  let base: Base
+  func placeholder(in context: Context) -> Base.Entry { base.placeholder(in: context) }
+  func snapshot(for configuration: Intent, in context: Context) async -> Base.Entry {
+    await withCheckedContinuation { c in
+      SnapshotStore.$scope.withValue(configuration.widgetScope) { base.getSnapshot(in: context) { c.resume(returning: $0) } }
+    }
+  }
+  func timeline(for configuration: Intent, in context: Context) async -> Timeline<Base.Entry> {
+    await withCheckedContinuation { c in
+      SnapshotStore.$scope.withValue(configuration.widgetScope) { base.getTimeline(in: context) { c.resume(returning: $0) } }
+    }
+  }
+}
+
+private let autoChoice = "auto"
+
+/// The raw snapshot, not narrowed, for listing what can be chosen
+private func choiceSnapshot() -> StayOddsWidgetSnapshot { SnapshotStore.$scope.withValue(WidgetScope()) { SnapshotStore.load() } }
+
+private func tripLine(_ t: WidgetTripSnapshot) -> String {
+  [t.startLabel, t.stopCount > 0 ? "\(t.stopCount) hotel\(t.stopCount == 1 ? "" : "s")" : nil].compactMap { $0 }.joined(separator: " · ")
+}
+
+// A trip
+
+@available(iOS 17.0, *)
+struct TripChoiceEntity: AppEntity {
+  static var typeDisplayRepresentation: TypeDisplayRepresentation = "Trip"
+  static var defaultQuery = TripChoiceQuery()
+  var id: String
+  var name: String
+  var detail: String
+  var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)", subtitle: "\(detail)") }
+  static let automatic = TripChoiceEntity(id: autoChoice, name: "Next trip", detail: "Changes by itself as your trips come up")
+}
+
+@available(iOS 17.0, *)
+struct TripChoiceQuery: EntityQuery {
+  func all() -> [TripChoiceEntity] {
+    [.automatic] + choiceSnapshot().allTrips.map { TripChoiceEntity(id: $0.id, name: $0.name, detail: tripLine($0)) }
+  }
+  func entities(for identifiers: [String]) async throws -> [TripChoiceEntity] { all().filter { identifiers.contains($0.id) } }
+  func suggestedEntities() async throws -> [TripChoiceEntity] { all() }
+  func defaultResult() async -> TripChoiceEntity? { .automatic }
+}
+
+@available(iOS 17.0, *)
+struct TripChoiceIntent: ScopedIntent {
+  static var title: LocalizedStringResource = "Choose Trip"
+  static var description = IntentDescription("Show your next trip, or always the same trip.")
+  @Parameter(title: "Trip")
+  var trip: TripChoiceEntity?
+  var widgetScope: WidgetScope { WidgetScope(tripId: trip.flatMap { $0.id == autoChoice ? nil : $0.id }) }
+}
+
+// Which hotels: the whole shortlist or one trip's (Top pick, Shortlist)
+
+@available(iOS 17.0, *)
+struct HotelsFromEntity: AppEntity {
+  static var typeDisplayRepresentation: TypeDisplayRepresentation = "Hotels"
+  static var defaultQuery = HotelsFromQuery()
+  var id: String
+  var name: String
+  var detail: String
+  var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)", subtitle: "\(detail)") }
+  static let automatic = HotelsFromEntity(id: autoChoice, name: "Your whole shortlist", detail: "Every hotel you've saved")
+}
+
+@available(iOS 17.0, *)
+struct HotelsFromQuery: EntityQuery {
+  func all() -> [HotelsFromEntity] {
+    [.automatic] + choiceSnapshot().allTrips.map { HotelsFromEntity(id: $0.id, name: $0.name, detail: "Only this trip's hotels") }
+  }
+  func entities(for identifiers: [String]) async throws -> [HotelsFromEntity] { all().filter { identifiers.contains($0.id) } }
+  func suggestedEntities() async throws -> [HotelsFromEntity] { all() }
+  func defaultResult() async -> HotelsFromEntity? { .automatic }
+}
+
+@available(iOS 17.0, *)
+struct HotelsFromIntent: ScopedIntent {
+  static var title: LocalizedStringResource = "Choose Hotels"
+  static var description = IntentDescription("Your whole shortlist, or only one trip's hotels.")
+  @Parameter(title: "Hotels")
+  var from: HotelsFromEntity?
+  var widgetScope: WidgetScope {
+    guard let id = from?.id, id != autoChoice else { return WidgetScope() }
+    return WidgetScope(tripId: id, tripHotelsOnly: true)
+  }
+}
+
+// A hotel of a trip (Drive to your hotel)
+
+@available(iOS 17.0, *)
+struct TripStopEntity: AppEntity {
+  static var typeDisplayRepresentation: TypeDisplayRepresentation = "Hotel"
+  static var defaultQuery = TripStopQuery()
+  var id: String
+  var name: String
+  var detail: String
+  var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)", subtitle: "\(detail)") }
+  static let automatic = TripStopEntity(id: autoChoice, name: "Your next hotel", detail: "Changes by itself as your trip goes on")
+}
+
+@available(iOS 17.0, *)
+struct TripStopQuery: EntityQuery {
+  func all() -> [TripStopEntity] {
+    var seen = Set<String>()
+    var out: [TripStopEntity] = [.automatic]
+    for t in choiceSnapshot().allTrips {
+      for st in t.stops where seen.insert(st.id).inserted {
+        out.append(TripStopEntity(id: st.id, name: st.name, detail: [st.location, t.name].filter { !$0.isEmpty }.joined(separator: " · ")))
+      }
+    }
+    return out
+  }
+  func entities(for identifiers: [String]) async throws -> [TripStopEntity] { all().filter { identifiers.contains($0.id) } }
+  func suggestedEntities() async throws -> [TripStopEntity] { all() }
+  func defaultResult() async -> TripStopEntity? { .automatic }
+}
+
+@available(iOS 17.0, *)
+struct DriveHotelIntent: ScopedIntent {
+  static var title: LocalizedStringResource = "Choose Hotel"
+  static var description = IntentDescription("Drive to your next hotel, or always the same one.")
+  @Parameter(title: "Hotel")
+  var hotel: TripStopEntity?
+  var widgetScope: WidgetScope { WidgetScope(stopId: hotel.flatMap { $0.id == autoChoice ? nil : $0.id }) }
+}
+
+// Two hotels (Head-to-Head)
+
+@available(iOS 17.0, *)
+struct CompareHotelEntity: AppEntity {
+  static var typeDisplayRepresentation: TypeDisplayRepresentation = "Hotel"
+  static var defaultQuery = CompareHotelQuery()
+  var id: String
+  var name: String
+  var detail: String
+  var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)", subtitle: "\(detail)") }
+  static let automatic = CompareHotelEntity(id: autoChoice, name: "Your last comparison", detail: "Follows Compare in the app")
+}
+
+@available(iOS 17.0, *)
+struct CompareHotelQuery: EntityQuery {
+  func all() -> [CompareHotelEntity] {
+    var seen = Set<String>()
+    var out: [CompareHotelEntity] = [.automatic]
+    for h in choiceSnapshot().shortlist where seen.insert(h.id).inserted {
+      out.append(CompareHotelEntity(id: h.id, name: h.name, detail: [h.stayOdds.map { "StayOdds \($0)" }, h.location].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")))
+    }
+    return out
+  }
+  func entities(for identifiers: [String]) async throws -> [CompareHotelEntity] { all().filter { identifiers.contains($0.id) } }
+  func suggestedEntities() async throws -> [CompareHotelEntity] { all() }
+  func defaultResult() async -> CompareHotelEntity? { .automatic }
+}
+
+@available(iOS 17.0, *)
+struct CompareHotelsIntent: ScopedIntent {
+  static var title: LocalizedStringResource = "Choose Hotels to Compare"
+  static var description = IntentDescription("Your last comparison, or two hotels from your shortlist.")
+  @Parameter(title: "First hotel")
+  var first: CompareHotelEntity?
+  @Parameter(title: "Second hotel")
+  var second: CompareHotelEntity?
+  var widgetScope: WidgetScope {
+    guard let a = first?.id, let b = second?.id, a != autoChoice, b != autoChoice else { return WidgetScope() }
+    return WidgetScope(compareA: a, compareB: b)
+  }
+}
+
+// A watched stay (Price watch)
+
+@available(iOS 17.0, *)
+struct WatchedStayEntity: AppEntity {
+  static var typeDisplayRepresentation: TypeDisplayRepresentation = "Watched price"
+  static var defaultQuery = WatchedStayQuery()
+  var id: String
+  var name: String
+  var detail: String
+  var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)", subtitle: "\(detail)") }
+  static let automatic = WatchedStayEntity(id: autoChoice, name: "Biggest news first", detail: "A new low, then your next booked stay")
+}
+
+@available(iOS 17.0, *)
+struct WatchedStayQuery: EntityQuery {
+  func all() -> [WatchedStayEntity] {
+    [.automatic] + (choiceSnapshot().priceWatches ?? []).map {
+      WatchedStayEntity(id: $0.watchKey, name: $0.hotelName, detail: [Extras.range($0.checkIn, $0.checkOut), $0.booked == true ? "Booked" : nil].compactMap { $0 }.joined(separator: " · "))
+    }
+  }
+  func entities(for identifiers: [String]) async throws -> [WatchedStayEntity] { all().filter { identifiers.contains($0.id) } }
+  func suggestedEntities() async throws -> [WatchedStayEntity] { all() }
+  func defaultResult() async -> WatchedStayEntity? { .automatic }
+}
+
+@available(iOS 17.0, *)
+struct WatchedStayIntent: ScopedIntent {
+  static var title: LocalizedStringResource = "Choose Watched Price"
+  static var description = IntentDescription("The biggest price news, or always the same hotel and dates.")
+  @Parameter(title: "Stay")
+  var stay: WatchedStayEntity?
+  var widgetScope: WidgetScope { WidgetScope(watchKey: stay.flatMap { $0.id == autoChoice ? nil : $0.id }) }
 }
 
 // MARK: - WidgetBundle Entry Point

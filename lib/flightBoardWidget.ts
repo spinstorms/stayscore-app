@@ -91,9 +91,14 @@ function boardTakesTransfers(): boolean {
  * been on the ground for 3 hours yet (any trip). `hotel` gives the name, logo and score of a hotel by id;
  * `photoKey` gives the saved photo's key for a hotel the widgets already have a photo of.
  */
-export async function buildFlightBoard(hotel: (id?: string) => HotelBrief, photoKey: (id?: string) => string | undefined): Promise<WidgetFlightBoard | null> {
+export async function buildFlightBoard(
+  hotel: (id?: string) => HotelBrief,
+  photoKey: (id?: string) => string | undefined,
+  /** N149: only this trip's journeys (a widget set to one trip with Edit Widget) */
+  onlyTrip?: string
+): Promise<WidgetFlightBoard | null> {
   const demo = await demoFlightState().catch(() => null);
-  if (demo) {
+  if (demo && (!onlyTrip || onlyTrip === 'trip_showcase_asia_maldives')) {
     const leg = SHOWCASE_DEMO_META.arrivalLeg!;
     const h = hotel('capella-bangkok');
     const dep = demo.departAtMs;
@@ -137,7 +142,8 @@ export async function buildFlightBoard(hotel: (id?: string) => HotelBrief, photo
   // the example trip's next flight (TG917 on the demo trip), used only when there's no real flight: the board stayed
   // on "Add a flight to a trip" while that trip and its Live Activity showed TG917 (QA 12 Dec 2026)
   let demoBest: { leg: TransportLeg; hotelId?: string; dep: number } | null = null;
-  for (const m of Object.values(meta)) {
+  for (const [tripId, m] of Object.entries(meta)) {
+    if (onlyTrip && tripId !== onlyTrip) continue;
     const order = m?.order || [];
     const legs: { leg?: TransportLeg; hotelId?: string; fromId?: string }[] = [
       { leg: m?.arrivalLeg, hotelId: order[0] },

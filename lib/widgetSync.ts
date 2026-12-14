@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { BRAND } from './brand';
 import { buildWatchExtras } from './watchExtras';
 import { flagForCountry, flagForRegion } from './regionFlags';
@@ -20,7 +21,7 @@ import type { Hotel, VideoItem } from './types';
 import type { WidgetFlightBoard } from './flightBoardWidget';
 import { stopWeather } from './packing';
 import { usesFahrenheit } from './temperature';
-import { packingFor, passportFor, priceWatchFor, type WidgetPacking, type WidgetPassport, type WidgetPriceWatch } from './widgetExtras';
+import { allWatchedPrices, packingFor, passportFor, priceWatchFor, type WidgetPacking, type WidgetPassport, type WidgetPriceWatch } from './widgetExtras';
 
 export const APP_GROUP_ID = 'group.com.stayodds.app';
 export const WIDGET_SNAPSHOT_KEY = 'stayodds_widget_snapshot_v1';
@@ -310,6 +311,20 @@ export interface StayOddsWidgetSnapshot {
   priceWatch?: WidgetPriceWatch | null;
   /** 1.4.2 Packing widget: your own trip starting soon, how much is packed */
   packing?: WidgetPacking | null;
+  /** N149 (1.4.3): the same per trip, so each widget can be set to one trip with Edit Widget (iPhone) or the pencil
+   * (Android); keyed by trip id. Older builds ignore them. */
+  legsByTrip?: Record<string, WidgetFlightSnapshot[]>;
+  flightBoardByTrip?: Record<string, WidgetFlightBoard | null>;
+  tripWeatherByTrip?: Record<string, WidgetTripWeather | null>;
+  packingByTrip?: Record<string, WidgetPacking | null>;
+  /** N149: every watched or booked stay, for a Price watch widget set to one of them */
+  priceWatches?: WidgetPriceWatch[];
+}
+
+/** N149: builds 1.4.3 and later let each widget be set to a trip, hotel or watched stay */
+function widgetsTakeChoices(): boolean {
+  const [a = 0, b = 0, c = 0] = String(Constants.nativeAppVersion ?? '0').split('.').map((n) => parseInt(n, 10) || 0);
+  return a > 1 || (a === 1 && (b > 4 || (b === 4 && c >= 3)));
 }
 
 /** Same key the Trip Planner saves its plan under (components/TripsBuilderScreen.tsx). */
@@ -1158,6 +1173,36 @@ export async function syncWidgetsAndWatch(args: {
     snapshot.passport = await passportFor(await getHomeTimeZone()).catch(() => null);
     snapshot.priceWatch = await priceWatchFor(args.tripCollections, args.hotels).catch(() => null);
     snapshot.packing = await packingFor(args.tripCollections, args.hotels).catch(() => null);
+    // N149: every trip's journeys, flight board, weather and packing, for widgets set to one trip (only on 1.4.3+,
+    // where Edit Widget and the Android pencil can choose a trip; a few small lists, the weather from the free forecast)
+    if (widgetsTakeChoices()) {
+      try {
+        const byId = new Map(args.hotels.map((h) => [h.id, h] as const));
+        const fb = require('./flightBoardWidget') as typeof import('./flightBoardWidget');
+        const legsByTrip: Record<string, WidgetFlightSnapshot[]> = {};
+        const boardByTrip: Record<string, WidgetFlightBoard | null> = {};
+        const weatherByTrip: Record<string, WidgetTripWeather | null> = {};
+        const packingByTrip: Record<string, WidgetPacking | null> = {};
+        for (const t of (snapshot.trips ?? []).slice(0, 8)) {
+          const trip = args.tripCollections.find((c) => c.id === t.id);
+          if (!trip) continue;
+          legsByTrip[t.id] = t.id === snapshot.upcomingTrip?.id && snapshot.legs ? snapshot.legs : await readTripLegs(trip.id, trip.hotelIds, byId);
+          const withPhoto = new Set<string>([...t.stops.map((s) => s.id), ...snapshot.shortlist.map((h) => h.id)]);
+          boardByTrip[t.id] = await fb
+            .buildFlightBoard(hotelBrief, (id) => (id && withPhoto.has(id) ? widgetImageKey(id) : undefined), t.id)
+            .catch(() => null);
+          weatherByTrip[t.id] = t.id === snapshot.upcomingTrip?.id ? (snapshot.tripWeather ?? null) : await tripWeatherFor(t).catch(() => null);
+          packingByTrip[t.id] = await packingFor(args.tripCollections, args.hotels, t.id).catch(() => null);
+        }
+        snapshot.legsByTrip = legsByTrip;
+        snapshot.flightBoardByTrip = boardByTrip;
+        snapshot.tripWeatherByTrip = weatherByTrip;
+        snapshot.packingByTrip = packingByTrip;
+        snapshot.priceWatches = await allWatchedPrices();
+      } catch {
+        // the widgets fall back to the next trip
+      }
+    }
     // the Watch's taxi card and bedside clock: tonight's hotel in the local script, its time zone and tomorrow's weather
     try {
       const watchExtras = await buildWatchExtras(snapshot.upcomingTrip);
@@ -1179,6 +1224,8 @@ export async function syncWidgetsAndWatch(args: {
         const byId = new Map(args.hotels.map((h) => [h.id, h] as const));
         const ids = new Set<string>();
         for (const st of snapshot.upcomingTrip?.stops ?? []) ids.add(st.id);
+        // N149: a widget can be set to any trip, so every trip's hotels get a photo
+        for (const t of snapshot.trips ?? []) for (const st of t.stops) ids.add(st.id);
         if (snapshot.upcomingTrip?.topRated) ids.add(snapshot.upcomingTrip.topRated.id);
         for (const h of snapshot.shortlist) ids.add(h.id);
         if (snapshot.compare) {

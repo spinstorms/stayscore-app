@@ -116,7 +116,7 @@ export function isoForCountry(country?: string | null): string | undefined {
  * The trip to pack for: the soonest of your own trips starting in the next 7 days; when there isn't one, the example
  * trip (so the card can be seen working), unless it was hidden.
  */
-export async function packingTrip(trips: TripCollection[], hotels: Hotel[], allowDemo = false): Promise<PackTrip | null> {
+export async function packingTrip(trips: TripCollection[], hotels: Hotel[], allowDemo = false, onlyTrip?: string): Promise<PackTrip | null> {
   if (!hotels.length) return null;
   const meta = await readAllTripMeta();
   const today = todayIso();
@@ -137,9 +137,9 @@ export async function packingTrip(trips: TripCollection[], hotels: Hotel[], allo
     };
   };
   const soon = trips
-    .filter((tr) => tr.id !== SHOWCASE_ID && tr.hotelIds.length)
+    .filter((tr) => tr.id !== SHOWCASE_ID && tr.hotelIds.length && (!onlyTrip || tr.id === onlyTrip))
     .map((tr) => ({ tr, start: tripStartDate(meta[tr.id]) }))
-    .filter((x) => x.start && x.start >= today && daysBetween(today, x.start) <= SOON_DAYS)
+    .filter((x) => x.start && x.start >= today && (Boolean(onlyTrip) || daysBetween(today, x.start) <= SOON_DAYS))
     .sort((a, b) => a.start.localeCompare(b.start));
   for (const x of soon) {
     const p = build(x.tr, x.start, false);

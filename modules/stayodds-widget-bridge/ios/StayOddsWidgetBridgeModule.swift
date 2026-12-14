@@ -46,9 +46,20 @@ final class StayOddsWatchLink: NSObject, WCSessionDelegate {
   }
 
   func send(_ json: String) {
+    let json = Self.forWatch(json)
     lock.lock(); pendingJson = json; lock.unlock()
     activate()
     flush()
+  }
+
+  /// N149: the per-trip copies are for the iPhone widgets set to one trip; the Watch doesn't use them, and leaving them
+  /// out keeps the Watch's copy small enough to be sent
+  static func forWatch(_ json: String) -> String {
+    guard let data = json.data(using: .utf8),
+          var obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return json }
+    for k in ["legsByTrip", "flightBoardByTrip", "tripWeatherByTrip", "packingByTrip", "priceWatches"] { obj.removeValue(forKey: k) }
+    guard let out = try? JSONSerialization.data(withJSONObject: obj), let str = String(data: out, encoding: .utf8) else { return json }
+    return str
   }
 
   private func flush() {

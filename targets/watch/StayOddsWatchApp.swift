@@ -359,6 +359,8 @@ struct TripDetailWatchView: View {
 
 struct TripsWatchView: View {
   @ObservedObject var store: WatchDataStore
+  /// N148: moves the TabView on to the Flights page (the next-page pill at the foot of the list)
+  var onNext: () -> Void = {}
 
   private func known(_ id: String) -> WidgetHotelSnapshot? {
     let s = store.snapshot
@@ -386,6 +388,8 @@ struct TripsWatchView: View {
             .listRowInsets(EdgeInsets())
           }
         }
+        // N148: last row, so it shows (empty state too) when the Crown reaches the end of the list
+        NextPagePill(title: "Flights", first: true, action: onNext).nextPageRow()
       }
       .navigationTitle("Trips")
     }
@@ -417,6 +421,8 @@ private struct NearbyRowPhoto: View {
 /// The best-scoring hotels near where StayOdds last saw you.
 struct NearbyWatchView: View {
   @ObservedObject var store: WatchDataStore
+  /// N148: moves the TabView on to the Shortlist page
+  var onNext: () -> Void = {}
 
   var body: some View {
     NavigationStack {
@@ -452,6 +458,8 @@ struct NearbyWatchView: View {
             .listRowBackground(NearbyRowPhoto(hotel: hotel, allowRegion: index == firstWithoutPhoto))
           }
         }
+        // N148: last row (empty state too); the Shortlist after this is the last page, so it has no pill
+        NextPagePill(title: "Shortlist", action: onNext).nextPageRow()
       }
       .navigationTitle("Near you")
     }
@@ -489,6 +497,8 @@ struct ShortlistWatchView: View {
 
 struct FlightsWatchView: View {
   @ObservedObject var store: WatchDataStore
+  /// N148: moves the TabView on to the Taxi card page
+  var onNext: () -> Void = {}
   @State private var timerRunning = false
   @State private var timerStart = Date()
   @State private var elapsedSeconds: Int = 0
@@ -612,6 +622,8 @@ struct FlightsWatchView: View {
             }
           }
         }
+        // N148: last row, outside the sections, so it reads as the way on rather than another leg
+        NextPagePill(title: "Taxi card", action: onNext).nextPageRow()
       }
       .navigationTitle("Travel")
     .userActivity("com.stayodds.app.flight", isActive: timerRunning) { activity in
@@ -725,6 +737,66 @@ enum WatchPage: Hashable {
   case trips, flights, taxi, bedside, nearby, shortlist
 }
 
+/// N148 (Oliver 14 Dec, option A of the mock-up): a small "Flights ⌄" pill at the foot of every page but the last.
+/// Nobody could tell the Watch app has six pages, and the Crown felt inconsistent: the long pages (Trips, Flights,
+/// Nearby) scroll their own list first and only then move on. As the last row of those lists the pill appears just as
+/// the Crown is about to change page, which explains it; on the fixed pages (taxi, bedside) it sits in the bottom safe
+/// area. Tapping it moves on too. "1 of 6 · " on the first page says how many there are. No permanent page marker of our
+/// own: watchOS already shows its page indicator beside the Crown while it turns, and .verticalPage has no setting to
+/// keep it up (.indexViewStyle only applies to the horizontal .page style), so a second marker would only clash with it.
+struct NextPagePill: View {
+  let title: String
+  /// the first page adds a dim "1 of 6 · "
+  var first: Bool = false
+  /// the bedside clock's own version: dim amber on near-black, so it never lights up a dark room
+  var bedside: Bool = false
+  /// hidden in Always On (bedside: the room is dark; taxi: the card goes white on black for the driver)
+  var hideInAlwaysOn: Bool = false
+  let action: () -> Void
+  @Environment(\.isLuminanceReduced) private var dim
+
+  var body: some View {
+    if !(hideInAlwaysOn && dim) {
+      let ink: Color = bedside ? bedsideAmber : .white
+      Button {
+        withAnimation(.easeInOut(duration: 0.35)) { action() }
+      } label: {
+        HStack(spacing: 0) {
+          if first {
+            Text("1 of 6 · ").foregroundStyle(ink.opacity(0.45))
+          }
+          Text(title).foregroundStyle(ink.opacity(bedside ? 0.8 : 0.92))
+          Image(systemName: "chevron.down")
+            .font(.system(size: 10, weight: .heavy))
+            .foregroundStyle(bedside ? bedsideAmber : apricot)
+            .padding(.leading, 5)
+        }
+        .font(.system(size: 12, weight: .semibold, design: .rounded))
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(Capsule().fill(bedside ? Color(red: 0.071, green: 0.047, blue: 0.024) : Color(red: 0.122, green: 0.122, blue: 0.133)))
+        .overlay(Capsule().strokeBorder(bedside ? bedsideAmber.opacity(0.2) : Color(white: 0.2), lineWidth: 1))
+        .opacity(bedside ? 0.55 : 1)
+        .contentShape(Capsule())
+      }
+      .buttonStyle(.plain)
+      .frame(maxWidth: .infinity)
+      .accessibilityLabel("Next page, \(title)")
+    }
+  }
+}
+
+extension View {
+  /// N148: the pill as a list's last row, with no row platter behind it
+  func nextPageRow() -> some View {
+    self
+      .listRowBackground(Color.clear)
+      .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 4, trailing: 0))
+  }
+}
+
 @main
 struct StayOddsWatchApp: App {
   @StateObject private var store = WatchDataStore()
@@ -732,12 +804,13 @@ struct StayOddsWatchApp: App {
 
   var body: some Scene {
     WindowGroup {
+      // N148: each page but the last gets a closure to the next one, for its next-page pill (the pill animates it)
       TabView(selection: $page) {
-        TripsWatchView(store: store).tag(WatchPage.trips)
-        FlightsWatchView(store: store).tag(WatchPage.flights)
-        TaxiCardPage(store: store).tag(WatchPage.taxi)
-        BedsideClockPage(store: store).tag(WatchPage.bedside)
-        NearbyWatchView(store: store).tag(WatchPage.nearby)
+        TripsWatchView(store: store, onNext: { page = .flights }).tag(WatchPage.trips)
+        FlightsWatchView(store: store, onNext: { page = .taxi }).tag(WatchPage.flights)
+        TaxiCardPage(store: store, onNext: { page = .bedside }).tag(WatchPage.taxi)
+        BedsideClockPage(store: store, onNext: { page = .nearby }).tag(WatchPage.bedside)
+        NearbyWatchView(store: store, onNext: { page = .shortlist }).tag(WatchPage.nearby)
         ShortlistWatchView(store: store).tag(WatchPage.shortlist)
       }
       .tabViewStyle(.verticalPage)
@@ -1102,6 +1175,8 @@ struct TaxiCardView: View {
 /// The Taxi page: tonight's hotel straight away, with a button to show another hotel of the trip.
 struct TaxiCardPage: View {
   @ObservedObject var store: WatchDataStore
+  /// N148: moves the TabView on to the Bedside clock page
+  var onNext: () -> Void = {}
   @Environment(\.isLuminanceReduced) private var dim
   @State private var pickedId: String? = nil
   @State private var choosing = false
@@ -1118,17 +1193,22 @@ struct TaxiCardPage: View {
             // 1.3.8: the "another hotel" button sits under the card, not in the toolbar. A toolbar item on
             // this page (NavigationStack inside the vertical-page TabView) hit a UINavigationBar layout
             // assertion and closed the app as soon as the page showed a trip with more than one hotel.
+            // N148: the next-page pill shares this bottom inset, so it never covers the card (the card's text just
+            // picks a size that fits above it) and turns with the screen when the wrist turns for the driver. Side by
+            // side with "Other hotels" when both fit, else stacked. Hidden in Always On / wrist down, so the driver
+            // sees only the card.
             .safeAreaInset(edge: .bottom, spacing: 2) {
-              if (trip?.stops.count ?? 0) > 1 {
-                Button { choosing = true } label: {
-                  Label("Other hotels", systemImage: "list.bullet")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(dim ? apricot : taxiCoral)
-                    .frame(maxWidth: .infinity)
+              let many = (trip?.stops.count ?? 0) > 1
+              let pill = NextPagePill(title: "Bedside clock", hideInAlwaysOn: true, action: onNext)
+              ViewThatFits(in: .horizontal) {
+                HStack(spacing: 4) {
+                  if many { otherHotelsButton }
+                  pill
                 }
-                .buttonStyle(.plain)
-                .padding(.vertical, 4)
-                .accessibilityLabel("Show another hotel")
+                VStack(spacing: 2) {
+                  if many { otherHotelsButton }
+                  pill
+                }
               }
             }
             .sheet(isPresented: $choosing) {
@@ -1161,6 +1241,11 @@ struct TaxiCardPage: View {
               .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
           }
           .padding(.horizontal, 6)
+          // N148: the empty state keeps the pill too
+          .frame(maxHeight: .infinity)
+          .safeAreaInset(edge: .bottom, spacing: 2) {
+            NextPagePill(title: "Bedside clock", hideInAlwaysOn: true, action: onNext)
+          }
         }
       }
       .containerBackground(bg, for: .navigation)
@@ -1172,6 +1257,20 @@ struct TaxiCardPage: View {
       activity.webpageURL = URL(string: "https://stayodds.com/hotel/\(stop.id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? stop.id)/")
       activity.isEligibleForHandoff = true
     }
+  }
+
+  /// "Other hotels" under the card (1.3.8), now its own view so it can sit beside the N148 pill
+  private var otherHotelsButton: some View {
+    Button { choosing = true } label: {
+      Label("Other hotels", systemImage: "list.bullet")
+        .font(.system(size: 12, weight: .semibold))
+        .foregroundStyle(dim ? apricot : taxiCoral)
+        .lineLimit(1)
+        .frame(maxWidth: .infinity)
+    }
+    .buttonStyle(.plain)
+    .padding(.vertical, 4)
+    .accessibilityLabel("Show another hotel")
   }
 }
 
@@ -1283,11 +1382,20 @@ extension WatchDataStore {
 /// light up the room.
 struct BedsideClockPage: View {
   @ObservedObject var store: WatchDataStore
+  /// N148: moves the TabView on to the Nearby page
+  var onNext: () -> Void = {}
   @Environment(\.isLuminanceReduced) private var dim
 
   var body: some View {
     // 1.3.8: a NavigationStack of its own, so hiding its bar really hides the system time (it repeated the big clock)
-    NavigationStack { clockFace }
+    NavigationStack {
+      clockFace
+        // N148: the pill in dim amber on near-black, pinned to the bottom and gone in Always On / Nightstand dimming,
+        // so it never lights up a dark room. Outside the clock's combined accessibility element, so it stays a button.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+          NextPagePill(title: "Nearby", bedside: true, hideInAlwaysOn: true, action: onNext)
+        }
+    }
       .containerBackground(Color.black, for: .tabView)
   }
 

@@ -153,21 +153,24 @@ export async function priceWatchFor(trips?: { id: string }[], hotels?: unknown[]
 }
 
 async function watchedPrice(): Promise<WidgetPriceWatch | null> {
+  return (await allWatchedPrices())[0] ?? null;
+}
+
+/** N149: every watched or booked stay still ahead, news first, so a widget can be set to one of them (Edit Widget) */
+export async function allWatchedPrices(): Promise<WidgetPriceWatch[]> {
   const raw = await AsyncStorage.getItem('stayodds_price_watch_v1').catch(() => null);
-  if (!raw) return null;
+  if (!raw) return [];
   let list: PriceWatch[] = [];
   try {
     list = JSON.parse(raw) as PriceWatch[];
   } catch {
-    return null;
+    return [];
   }
   const today = new Date().toISOString().slice(0, 10);
   list = list.filter((w) => w.checkIn >= today && w.lastTotal > 0);
-  if (!list.length) return null;
   const drop = (w: PriceWatch) => (w.dropFrom && w.dropFrom > w.lastTotal ? 1 : 0);
   list.sort((a, b) => drop(b) - drop(a) || Number(!!b.booked) - Number(!!a.booked) || a.checkIn.localeCompare(b.checkIn));
-  const w = list[0];
-  return {
+  return list.slice(0, 12).map((w) => ({
     hotelId: w.hotelId,
     hotelName: w.hotelName,
     checkIn: w.checkIn,
@@ -177,13 +180,13 @@ async function watchedPrice(): Promise<WidgetPriceWatch | null> {
     startTotal: Math.round(w.startTotal),
     dropFrom: drop(w) ? Math.round(w.dropFrom!) : undefined,
     booked: w.booked,
-  };
+  }));
 }
 
 /** your own trip starting within 14 days: how much is packed */
-export async function packingFor(trips: { id: string; hotelIds: string[] }[], hotels: unknown[]): Promise<WidgetPacking | null> {
+export async function packingFor(trips: { id: string; hotelIds: string[] }[], hotels: unknown[], onlyTrip?: string): Promise<WidgetPacking | null> {
   const { packingTrip, buildPackingList } = require('./packing') as typeof import('./packing');
-  const p = await packingTrip(trips as never, hotels as never);
+  const p = await packingTrip(trips as never, hotels as never, false, onlyTrip);
   if (!p || p.demo) return null;
   const ids = new Set(buildPackingList(p, null).map((i) => i.id));
   const done = (await loadTicks(p.trip.id)).filter((id) => ids.has(id)).length;

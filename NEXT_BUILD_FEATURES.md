@@ -1,14 +1,15 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 14 Dec 2026, 22:53 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 14 Dec 2026, 23:01 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**145 of 145 ready**
+**146 of 147 ready** · items marked ✗ still need code
 
-## For the next build (12)
+## For the next build (15)
 
+- **N130** ✗ code still to write · iPhone / Watch: Watch crash fix (QA 12 Dec, found before 1.3.8 shipped): the Taxi card's "Other hotels" button moved from the toolbar into the card (a toolbar item there closed the app whenever a trip had more than one hotel); bedside clock in its own NavigationStack with the demo trip (said "Add a trip"); Near you uses the country photo once only
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
 - **N138** ✓ code written · iPhone: In-air Live Activity: no stranded plane on the moving bar (a Live Activity can't move a picture between pushes, so with no Wi-Fi the plane sat near the start while the bar filled, Oliver 13 Dec); landed widget row shows TERMINAL 5 when the app sends T5
@@ -21,6 +22,8 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N145** ✓ code written · iPhone + Android: A widget and a complication for everything (Oliver 14 Dec): iPhone Passport, Price watch and Packing widgets; Watch Top pick, Flight board, Head to head, Passport, Price watch and Packing complications (and their links open the right Watch page); Android Top pick, Next leg, Head to head, Passport, Price watch and Packing widgets
 - **N146** ✓ code written · iPhone + Android: Flight Board shows your next journey of any kind (Oliver 14 Dec: it and Next Flight or Transfer showed the same flight; now both follow the same next flight, seaplane, boat, train or car, each in its own look): iPhone and Android boards and the Watch complication
 - **N147** ✓ code written · iPhone + Android: Price watch widget is never empty when you have a trip (Oliver 14 Dec: it "doesn't seem to do anything"): with nothing watched it shows your next stay's live price as NEXT STAY with "Tap to watch", on iPhone, Lock Screen, Apple Watch and Android (the live price is looked up at most once a day)
+- **N148** ✓ code written · iPhone / Watch: Watch app: every page but the last ends with a small "next page" pill naming the screen below ("1 of 6 · Flights ⌄" on Trips, dim amber on the bedside clock, hidden in Always On); tap it to jump there (Oliver 14 Dec, option A of the mock-up: it wasn't clear there were six screens)
+- **N149** ✓ code written · iPhone: Long-press any widget to choose what it shows (Oliver 14 Dec): iPhone Edit Widget picks a trip (Trip countdown, Next flight or transfer, Flight board, Trip weather, Packing), a hotel (Drive), the whole shortlist or one trip's hotels (Top pick, Shortlist), two hotels (Head-to-Head) or a watched stay (Price watch); automatic stays the default; the app sends every trip's data (1.4.3+)
 
 ## Every item, with what is already built
 
@@ -153,7 +156,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N127 | Watch QA (12 Dec): flight card "Departs in"/"Lands in" in white with a shadow on a darker fade; Taxi card uses the demo trip when it is the only trip (said "Add a trip" while the demo showed); bedside clock hides the system time that repeated the big clock; Near you rows on the hotel photo (else its country photo); Emirates as its wide wordmark on the Watch flight card and widgets (assets/flight-logos/airline_ek.png, was a tiny red square) | iPhone / Watch | ✓ | ✓ in iPhone 1.3.9 |
 | N128 | Permission texts device-neutral: location (and calendar) data "stays on your device", not "phone" (iPad QA 12 Dec), in app.json and all 11 InfoPlist locales | Both | ✓ | ✓ in both 1.3.9 builds |
 | N129 | Widget countdown agrees with the app (QA 12 Dec): flight widgets say "Flight in 209 days" in calendar days to the flight's day, whole days under a year (said "In 7 months"); the trip Lock Screen widget says "Trip starts in 210 days" | iPhone | ✓ | ✓ in iPhone 1.3.9 |
-| N130 | Watch crash fix (QA 12 Dec, found before 1.3.8 shipped): the Taxi card's "Other hotels" button moved from the toolbar into the card (a toolbar item there closed the app whenever a trip had more than one hotel); bedside clock in its own NavigationStack with the demo trip (said "Add a trip"); Near you uses the country photo once only | iPhone / Watch | ✓ | ✓ in iPhone 1.3.9 |
+| N130 | Watch crash fix (QA 12 Dec, found before 1.3.8 shipped): the Taxi card's "Other hotels" button moved from the toolbar into the card (a toolbar item there closed the app whenever a trip had more than one hotel); bedside clock in its own NavigationStack with the demo trip (said "Add a trip"); Near you uses the country photo once only | iPhone / Watch | ✗ | ✓ in iPhone 1.3.9 |
 | N131 | Native map keeps its camera (1.3.9): expo-maps remembers where its camera last came to rest and puts it back when the map appears again on MapKit's default view (the Americas) after a tab switch; the cameraPosition nudge in TripRouteMap stays as a fallback (a plain @StateObject was tried and broke every ref camera move) | Both | ✓ | ✓ in both 1.3.9 builds |
 | N132 | Map centred right of the side panel (1.3.9): iPad landscape and the open Duo tell the native map how wide the full-height side panel on the left is (safeAreaPadding .leading), so MapKit centres the globe and fly-tos in the open part and keeps Apple's logo + Legal beside the panel; 0 on phones and portrait sheets | iPhone | ✓ | ✓ in iPhone 1.3.9 |
 | N133 | Rotation crash fix (Trip planner crash, 1.3.2 (51)): expo-modules-core attaches a SwiftUI view's hosting controller one run-loop tick after it moves window, so a map moving during a rotation no longer changes UIKit's child controller list mid-walk ("collection was mutated while being enumerated") | Both | ✓ | ✓ in both 1.3.9 builds |
@@ -171,6 +174,8 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N145 | A widget and a complication for everything (Oliver 14 Dec): iPhone Passport, Price watch and Packing widgets; Watch Top pick, Flight board, Head to head, Passport, Price watch and Packing complications (and their links open the right Watch page); Android Top pick, Next leg, Head to head, Passport, Price watch and Packing widgets | iPhone + Android | ✓ | **new** |
 | N146 | Flight Board shows your next journey of any kind (Oliver 14 Dec: it and Next Flight or Transfer showed the same flight; now both follow the same next flight, seaplane, boat, train or car, each in its own look): iPhone and Android boards and the Watch complication | iPhone + Android | ✓ | **new** |
 | N147 | Price watch widget is never empty when you have a trip (Oliver 14 Dec: it "doesn't seem to do anything"): with nothing watched it shows your next stay's live price as NEXT STAY with "Tap to watch", on iPhone, Lock Screen, Apple Watch and Android (the live price is looked up at most once a day) | iPhone + Android | ✓ | **new** |
+| N148 | Watch app: every page but the last ends with a small "next page" pill naming the screen below ("1 of 6 · Flights ⌄" on Trips, dim amber on the bedside clock, hidden in Always On); tap it to jump there (Oliver 14 Dec, option A of the mock-up: it wasn't clear there were six screens) | iPhone / Watch | ✓ | **new** |
+| N149 | Long-press any widget to choose what it shows (Oliver 14 Dec): iPhone Edit Widget picks a trip (Trip countdown, Next flight or transfer, Flight board, Trip weather, Packing), a hotel (Drive), the whole shortlist or one trip's hotels (Top pick, Shortlist), two hotels (Head-to-Head) or a watched stay (Price watch); automatic stays the default; the app sends every trip's data (1.4.3+) | iPhone | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

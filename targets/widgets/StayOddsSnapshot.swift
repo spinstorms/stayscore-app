@@ -405,10 +405,10 @@ public enum WxLook {
 
 public struct StayOddsWidgetSnapshot: Codable {
   public let updatedAt: Double
-  public let upcomingTrip: WidgetTripSnapshot?
+  public var upcomingTrip: WidgetTripSnapshot?
   public let shortlist: [WidgetHotelSnapshot]
   public let latestFilm: WidgetFilmSnapshot?
-  public let flights: [WidgetFlightSnapshot]?
+  public var flights: [WidgetFlightSnapshot]?
   public var legs: [WidgetFlightSnapshot]? = nil
   public var compare: WidgetCompareSnapshot? = nil
   /// top-scoring hotels near the user's last known position (1.2.0+)
@@ -427,6 +427,13 @@ public struct StayOddsWidgetSnapshot: Codable {
   public var priceWatch: WidgetPriceWatch? = nil
   /// your own trip starting soon and how much is packed, for the Packing widget and complication (1.4.2+)
   public var packing: WidgetPacking? = nil
+  /// N149 (1.4.3): the same per trip, keyed by trip id, for widgets set to one trip (Edit Widget)
+  public var legsByTrip: [String: [WidgetFlightSnapshot]]? = nil
+  public var flightBoardByTrip: [String: WidgetFlightBoard?]? = nil
+  public var tripWeatherByTrip: [String: WidgetTripWeather?]? = nil
+  public var packingByTrip: [String: WidgetPacking?]? = nil
+  /// N149: every watched or booked stay, news first
+  public var priceWatches: [WidgetPriceWatch]? = nil
 
   /// all trips to flip through: the list when the app sent one, else just the upcoming trip
   public var allTrips: [WidgetTripSnapshot] {
@@ -530,8 +537,13 @@ public enum SnapshotStore {
   }
 
   static func applyFocus(_ snap: StayOddsWidgetSnapshot) -> StayOddsWidgetSnapshot {
-    travelFocusOn ? snap.onlyCurrentTrip() : snap
+    let s = snap.scoped(scope)
+    return travelFocusOn && scope.tripId == nil ? s.onlyCurrentTrip() : s
   }
+
+  /// N149: what the widget being drawn was set to with Edit Widget (a trip, a hotel, two hotels, a watched stay). The
+  /// widget's provider draws inside `SnapshotStore.$scope.withValue(...)`, so every load() below sees only that.
+  @TaskLocal public static var scope = WidgetScope()
 
   public static func load() -> StayOddsWidgetSnapshot {
     guard
@@ -546,7 +558,70 @@ public enum SnapshotStore {
   }
 }
 
+/// N149: one widget's choices from Edit Widget; nil everywhere means "automatic", as before 1.4.3
+public struct WidgetScope: Sendable {
+  public var tripId: String? = nil
+  /// a hotel stop of a trip (Drive to your hotel): its trip becomes the trip and the stop goes first
+  public var stopId: String? = nil
+  /// only this trip's hotels in the shortlist (Top pick, Shortlist)
+  public var tripHotelsOnly = false
+  public var compareA: String? = nil
+  public var compareB: String? = nil
+  /// a watched stay, "hotelId|checkIn|checkOut"
+  public var watchKey: String? = nil
+  public init(tripId: String? = nil, stopId: String? = nil, tripHotelsOnly: Bool = false, compareA: String? = nil, compareB: String? = nil, watchKey: String? = nil) {
+    self.tripId = tripId; self.stopId = stopId; self.tripHotelsOnly = tripHotelsOnly
+    self.compareA = compareA; self.compareB = compareB; self.watchKey = watchKey
+  }
+}
+
+extension WidgetPriceWatch {
+  public var watchKey: String { "\(hotelId)|\(checkIn)|\(checkOut)" }
+}
+
 extension StayOddsWidgetSnapshot {
+  /// N149: this snapshot as one widget was set up: its trip in place of the next one (with that trip's journeys,
+  /// board, weather and packing), its two hotels to compare, its watched stay
+  public func scoped(_ s: WidgetScope) -> StayOddsWidgetSnapshot {
+    var snap = self
+    var tripId = s.tripId
+    if let stopId = s.stopId, let t = allTrips.first(where: { $0.stops.contains(where: { $0.id == stopId }) }) {
+      tripId = t.id
+    }
+    if let id = tripId, let trip = allTrips.first(where: { $0.id == id }) {
+      var t = trip
+      if let stopId = s.stopId, let i = t.stops.firstIndex(where: { $0.id == stopId }) {
+        var stops = t.stops
+        let stop = stops.remove(at: i)
+        t = WidgetTripSnapshot(id: t.id, name: t.name, targetMonth: t.targetMonth, daysUntil: t.daysUntil, isUrgent: t.isUrgent,
+                               stopCount: t.stopCount, stops: [stop] + stops, deepLink: t.deepLink, tripScore: t.tripScore,
+                               regionKey: t.regionKey, imageKey: t.imageKey, topRated: t.topRated, startLabel: t.startLabel)
+      }
+      let isNext = id == upcomingTrip?.id
+      snap.upcomingTrip = t
+      snap.trips = [t] + (trips ?? []).filter { $0.id != id }
+      if !isNext {
+        let legs = legsByTrip?[id] ?? []
+        snap.legs = legs
+        snap.flights = legs.filter { $0.mode == nil || $0.mode == "flight" }
+        snap.flightBoard = flightBoardByTrip?[id] ?? nil
+        snap.tripWeather = tripWeatherByTrip?[id] ?? nil
+        snap.packing = packingByTrip?[id] ?? nil
+      }
+      if s.tripHotelsOnly { snap = snap.onlyCurrentTrip() }
+    }
+    if let a = s.compareA, let b = s.compareB, a != b {
+      let pool = shortlist + allTrips.flatMap { $0.topRated.map { [$0] } ?? [] }
+      if let ha = pool.first(where: { $0.id == a }), let hb = pool.first(where: { $0.id == b }) {
+        snap.compare = WidgetCompareSnapshot(a: ha, b: hb)
+      }
+    }
+    if let k = s.watchKey, let w = priceWatches?.first(where: { $0.watchKey == k }) {
+      snap.priceWatch = w
+    }
+    return snap
+  }
+
   /// Only the current trip and its hotels, in trip order (Travel Focus). Unchanged when there is no trip.
   public func onlyCurrentTrip() -> StayOddsWidgetSnapshot {
     guard let trip = upcomingTrip ?? trips?.first else { return self }
