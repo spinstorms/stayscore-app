@@ -1,5 +1,7 @@
 # START HERE — handover to Claude Code (3 Dec 2026, 18:40 UK)
 
+**14 Dec 2026: 1.4.1 built on the Mac (iOS and Android, from 3085c8c) and uploaded (iOS to TestFlight, Android to Play internal). NOT submitted for review. Native items: N141 (Duo island days) and N142 (Android "in N days"); everything else since 1.4.0 is OTA (Flights redesign, Google Wallet on Android, trip weather). iOS local builds need `EXPO_NO_CAPABILITY_SYNC=1`. 1.4.0 is in the OTA `for OLD` list.**
+
 **13 Dec 2026 late: 1.4.0 built on the Mac and uploaded (iOS to TestFlight, Android to Play internal). NOT submitted for review: ask Oliver to confirm the design first.**
 In 1.4.0: N137 flight card starts by itself (push-to-start, iOS 17.2+, server rows in live-activity-push `register_start`), N140 moving plane on the Lock Screen (Apple's timer bar between pushes), N139 Pixel Fold rear display, plus everything before.
 iOS local build needs `EXPO_NO_CAPABILITY_SYNC=1` (EAS fails syncing the App Clip's ONDEMANDINSTALL_EXTENSIONS capability; it is already on at Apple).
