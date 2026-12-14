@@ -25,6 +25,8 @@ import { AirlineBadge } from './AirlineBadge';
 import PassportGlobe from './PassportGlobe';
 import FlightCardMap from './FlightCardMap';
 import { openTripWeather, type WxStopInput } from '../lib/weatherDetail';
+import { tripStartDate, tripStopDates } from '../lib/packing';
+import { useStayOdds } from '../lib/store';
 import { tripCardColors } from './trips/tripCardColors';
 import type { Hotel } from '../lib/types';
 import { useStayWeather, weatherLine } from './StayWeather';
@@ -1019,6 +1021,7 @@ function YearChips({ years, year, onPick }: { years: number[]; year: number | 'a
 }
 
 export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?: string; openDate?: string } = {}) {
+  const { hotels: allHotels, tripCollections } = useStayOdds();
   const { s, p } = useFS();
   const insets = useSafeAreaInsets();
   const rail = useRailInsets({ rail: false });
@@ -1290,7 +1293,21 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
     const openWeather = () => {
       if (!hero) return;
       lightImpact();
-      openTripWeather(hero.tripName, flightWeatherStops(flights || [], hero.tripId));
+      const stops = flightWeatherStops(flights || [], hero.tripId);
+      // name the hotel you stay at in each place, from the trip's own stops (Oliver 14 Dec: "staying at the Moxy")
+      const trip = tripCollections.find((c) => c.id === hero.tripId);
+      void AsyncStorage.getItem(META_KEY)
+        .catch(() => null)
+        .then((raw) => {
+          const m = readTripMeta(raw)[hero.tripId];
+          const stays = trip && m ? tripStopDates(trip, m, allHotels, tripStartDate(m)) : [];
+          for (const st of stops) {
+            const near = stays.filter((h) => h.hotel.lat != null && h.hotel.lng != null && Math.abs((h.hotel.lat as number) - st.lat) + Math.abs((h.hotel.lng as number) - st.lng) < 3);
+            const stay = near.find((h) => h.checkIn <= st.checkIn && h.checkOut > st.checkIn) || near.find((h) => h.checkIn >= st.checkIn && h.checkIn < st.checkOut);
+            if (stay) st.hotel = stay.hotel.name;
+          }
+        })
+        .finally(() => openTripWeather(hero.tripName, stops));
     };
     // Wallet from the rail (Oliver 14 Dec: "maybe that becomes a fifth button along the side")
     const addWallet = () => {

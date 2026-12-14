@@ -219,7 +219,7 @@ function factsFor(d: StopDetail): string {
   const lo = avg(d.days.map((x) => x.min));
   const first = d.days[0];
   const lines = [
-    `Place: ${d.input.name}`,
+    `Place: ${d.input.name}${d.input.hotel ? ` (staying at ${d.input.hotel})` : ''}`,
     `Dates: ${stayLabel(d.input)}`,
     `Kind of figures: ${d.wx.typical ? 'usual for these dates, a 10-year average' : d.wx.mixed ? 'forecast for the first days, then the usual' : 'forecast'}`,
     `Daytime highs about ${showTemp(hi)}, night lows about ${showTemp(lo)}`,
@@ -302,7 +302,9 @@ export default function TripWeatherScreen() {
     <View style={{ flex: 1, backgroundColor: '#0C1230', flexDirection: 'row' }}>
       <Stack.Screen options={{ headerShown: false, animation: 'fade', contentStyle: { backgroundColor: '#0C1230' } }} />
       {wide ? (
-        <View style={{ width: sideW, backgroundColor: '#0B0F1E', borderRightWidth: 1, borderRightColor: 'rgba(255,255,255,0.08)' }}>
+        <View style={{ width: sideW, overflow: 'hidden', borderRightWidth: 1, borderRightColor: 'rgba(255,255,255,0.12)' }}>
+          {/* the list sits on the chosen place's own sky, dimmed, as Apple's does (Oliver 14 Dec: plain black was dull) */}
+          <SideSky detail={details[stops[active].key]} />
           <ScrollView contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: insets.bottom + 20, paddingLeft: (insets.left || 0) + 14, paddingRight: 14, gap: 12 }}>
             <Text style={{ color: WHITE, fontSize: 26, fontWeight: '800', marginBottom: 4, marginLeft: 4, marginRight: 4 }} numberOfLines={2}>
               {args?.title || t('Weather')}
@@ -344,6 +346,28 @@ export default function TripWeatherScreen() {
   );
 }
 
+function SideSky({ detail }: { detail: StopDetail | null | undefined }) {
+  const h = detail ? heroOf(detail) : null;
+  const sky = skyFor(h?.code ?? 1, h?.isDay ?? false);
+  return (
+    <>
+      <SkyBackdrop sky={sky} />
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, grad('linear-gradient(to bottom, rgba(6,10,26,0.42) 0%, rgba(6,10,26,0.30) 50%, rgba(6,10,26,0.48) 100%)')]} />
+    </>
+  );
+}
+
+/** "Capella Bangkok" with a bed, under a place's name (Oliver 14 Dec: say where you're staying) */
+function StayingAt({ name, size = 14, center, lines = 2 }: { name?: string; size?: number; center?: boolean; lines?: number }) {
+  if (!name) return null;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 3, alignSelf: center ? 'center' : 'flex-start', maxWidth: '100%' }}>
+      <Glyph sf="bed.double.fill" ion="bed" size={size - 1} color={WHITE} />
+      <Text style={{ color: WHITE, fontSize: size, fontWeight: '700', flexShrink: 1 }} numberOfLines={lines}>{name}</Text>
+    </View>
+  );
+}
+
 function StopCard({ stop, detail, selected, onPress }: { stop: WxStopInput; detail: StopDetail | null | undefined; selected: boolean; onPress: () => void }) {
   const h = detail ? heroOf(detail) : null;
   const sky = skyFor(h?.code ?? 1, h?.isDay ?? true);
@@ -359,7 +383,8 @@ function StopCard({ stop, detail, selected, onPress }: { stop: WxStopInput; deta
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={{ color: WHITE, fontSize: 22, fontWeight: '800' }} numberOfLines={1}>{stop.name}</Text>
-            <Text style={{ color: SOFT, fontSize: 14, fontWeight: '600', marginTop: 2 }} numberOfLines={1}>{stayLabel(stop)}</Text>
+            <StayingAt name={stop.hotel} />
+            <Text style={{ color: SOFT, fontSize: 13.5, fontWeight: '600', marginTop: 2 }} numberOfLines={1}>{stayLabel(stop)}</Text>
           </View>
           <Text style={{ color: WHITE, fontSize: 44, fontWeight: '300', lineHeight: 50 }}>{h ? showTemp(h.temp, false) : '–'}</Text>
         </View>
@@ -402,7 +427,13 @@ function StopPage({ stop, detail, width, wideLayout, title }: { stop: WxStopInpu
         <Animated.View style={{ alignItems: 'center', paddingHorizontal: 24, marginBottom: 26, opacity: heroFade, transform: [{ translateY: heroLift }] }}>
           {!wideLayout && title ? <Text style={{ color: FAINT, fontSize: 13, fontWeight: '800', letterSpacing: 1.2 }} numberOfLines={1}>{title.toUpperCase()}</Text> : null}
           <Text style={{ color: WHITE, fontSize: 36, fontWeight: '500', marginTop: 2 }} numberOfLines={1}>{stop.name}</Text>
-          <Text style={{ color: SOFT, fontSize: 16, fontWeight: '600' }}>{stayLabel(stop)}</Text>
+          {stop.hotel ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 6, marginBottom: 2, paddingHorizontal: 13, paddingVertical: 6, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', maxWidth: '100%' }}>
+              <Glyph sf="bed.double.fill" ion="bed" size={14} color={WHITE} />
+              <Text style={{ color: WHITE, fontSize: 15, fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>{t('Staying at {hotel}', { hotel: stop.hotel })}</Text>
+            </View>
+          ) : null}
+          <Text style={{ color: SOFT, fontSize: 16, fontWeight: '600', marginTop: 2 }}>{stayLabel(stop)}</Text>
           {hero ? (
             <>
               <Text style={{ color: WHITE, fontSize: 104, fontWeight: '200', lineHeight: 118, marginLeft: 22 }}>{showTemp(hero.temp, false)}</Text>
@@ -893,6 +924,7 @@ export function TripWeatherTeaser({ title, stops }: { title: string; stops: WxSt
             <View key={s.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={{ color: WHITE, fontSize: 19, fontWeight: '800' }} numberOfLines={1}>{s.name}</Text>
+                <StayingAt name={s.hotel} size={13} />
                 <Text style={{ color: SOFT, fontSize: 13, fontWeight: '600' }} numberOfLines={1}>{`${stayLabel(s)} · ${t(words(h.code, h.isDay))}`}</Text>
               </View>
               <WxIcon code={h.code} isDay={h.isDay} size={26} />

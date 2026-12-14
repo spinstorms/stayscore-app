@@ -283,5 +283,5 @@ export function TripWeatherCard({ stops, c, compact }: { stops: WeatherStop[]; c
 export function weatherInputs(stops: WeatherStop[]): import('../../lib/weatherDetail').WxStopInput[] {
   return stops
     .filter((s) => s.hotel.lat != null && s.hotel.lng != null && s.checkIn && s.checkOut)
-    .map((s) => ({ key: `${s.hotel.id}@${s.checkIn}`, name: townOf(s.hotel), lat: s.hotel.lat as number, lng: s.hotel.lng as number, checkIn: s.checkIn, checkOut: s.checkOut }));
+    .map((s) => ({ key: `${s.hotel.id}@${s.checkIn}`, name: townOf(s.hotel), lat: s.hotel.lat as number, lng: s.hotel.lng as number, checkIn: s.checkIn, checkOut: s.checkOut, hotel: s.hotel.name }));
 }
