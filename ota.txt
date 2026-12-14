@@ -650,3 +650,4 @@ Tent mode asks every 45 min whether to keep the screen on (battery), with a scre
 2026-12-14T19:22:52Z Trip weather data for the widgets, and the weather page opens on the widget's trip
 2026-12-14T19:28:35Z Simpler Home: no repeated films or trip cards, demo trip clearly labelled with Hide, set-up items moved to Settings
 2026-12-14T19:46:06Z iPad Flights map reaches every edge on short routes, Back label, Passport link; data for the new widgets and the Live Activity weather (shows from 1.4.2)
+2026-12-14T19:48:45Z Updates arrive faster: checks every time the app comes back, and opens straight into a downloaded update after 30 s away

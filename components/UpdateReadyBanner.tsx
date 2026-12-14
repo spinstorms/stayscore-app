@@ -9,7 +9,11 @@ import { Text } from '../lib/TText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lightImpact } from '../lib/haptics';
 
-const CHECK_EVERY_MS = 30 * 60 * 1000;
+// Oliver 14 Dec: "I don't have these new designs on any of my devices" (updates go out every few minutes, so a
+// 30-minute wait between checks kept phones on older versions): check each time the app comes back, at most every 2 min
+const CHECK_EVERY_MS = 2 * 60 * 1000;
+/** away at least this long: an update that has finished downloading is switched to straight away on return */
+const AWAY_RELOAD_MS = 30 * 1000;
 
 /**
  * StayOdds downloads design and data updates in the background. Until now they only showed after the app was
@@ -21,6 +25,8 @@ export function UpdateReadyBanner() {
   const { isUpdatePending } = Updates.useUpdates();
   const [hidden, setHidden] = useState(false);
   const lastCheck = useRef(0);
+  const pendingRef = useRef(false);
+  pendingRef.current = isUpdatePending;
 
   // N97: travel-day fences (leave the airport, reach the hotel) kept up to date with the trips; builds without the
   // native part skip it
@@ -55,8 +61,19 @@ export function UpdateReadyBanner() {
     };
     // the launch check already runs by itself (ON_LOAD); count it so the first resume doesn't repeat it at once
     lastCheck.current = Date.now();
+    let leftAt = 0;
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') void check();
+      if (s === 'background') leftAt = Date.now();
+      if (s !== 'active') return;
+      // back after a while with a newer version already downloaded: open straight into it (nothing on screen is lost
+      // that the app doesn't restore, and people otherwise kept seeing the old look)
+      const away = leftAt ? Date.now() - leftAt : 0;
+      leftAt = 0;
+      if (away >= AWAY_RELOAD_MS && pendingRef.current) {
+        void Updates.reloadAsync().catch(() => undefined);
+        return;
+      }
+      void check();
     });
     return () => sub.remove();
   }, []);
