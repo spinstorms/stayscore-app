@@ -621,3 +621,4 @@ Tent mode asks every 45 min whether to keep the screen on (battery), with a scre
 2026-12-14: Flight card globe can be dragged, spun and zoomed; the trip planner opens from its chip
 2026-12-14: Flights: full-screen globe with floating list and card; card slides up when you tap a flight (zooms and flies the route), pull it down or tap the cross to put it away; globe and Passport framing fixed; list and card times agree; no doubled Landed
 2026-12-14: Planner plans, Flights follows: Next up flight and flight rows open the flight's card in Flights; Apple's Add to Apple Wallet button on the Flights card
+2026-12-14: Trip weather card in the planner (forecast or 10-year average, on-device AI summary when the phone has it); planner flights open Flights, Flights cities open the planner; Wallet button higher on the Flights card

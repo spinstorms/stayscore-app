@@ -86,6 +86,7 @@ import { TripShareCardModal } from './TripShareCardModal';
 import { SharePlayTripBar } from './SharePlayTripBar';
 import { buildRecap, TripRecapButton, TripRecapModal } from './TripRecap';
 import { tripCardColors } from './trips/tripCardColors';
+import { TripWeatherCard } from './trips/TripWeatherCard';
 import { TripLine } from './trips/TripLine';
 import { NextUpBlock, type NextUpFlight } from './trips/NextUpBlock';
 import { StopRow } from './trips/StopRow';
@@ -2018,7 +2019,9 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           text={text || t('Tap to add the time')}
           c={cc}
           compact={compactCard}
-          onPress={onPress}
+          // a flight with a number opens in Flights (live status, gate, Wallet); editing is in its opened row
+          // (Oliver 14 Dec: flights stay in the planner but open Flights; cities in Flights open the planner)
+          onPress={leg.mode === 'flight' && leg.carrier ? () => router.push({ pathname: '/flights', params: { carrier: leg.carrier || '', date: leg.date || '' } } as never) : onPress}
           edge={edge}
           expanded={openLeg === legKey}
           onToggle={isAir ? () => setOpenLeg((o) => (o === legKey ? null : legKey)) : undefined}
@@ -2039,22 +2042,21 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
               />
               {/* live status, gate, the board, Lock Screen and Wallet live on the flight's card in Flights; the planner
                   keeps the planning details above (Oliver 14 Dec: one place for each job) */}
-              {leg.carrier ? (
-                <Pressable
-                  onPress={() => {
-                    lightImpact();
-                    router.push({ pathname: '/flights', params: { carrier: leg.carrier || '', date: leg.date || '' } } as never);
-                  }}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: cc.rowBg, borderWidth: 1, borderColor: cc.line }, pressed && { opacity: 0.7 }]}
-                >
-                  <Ionicons name="airplane" size={15} color="#E8501A" />
-                  <Text style={{ flex: 1, color: cc.ink, fontSize: 13.5, fontWeight: '800' }} numberOfLines={1}>
-                    {t('Live status, gate and Wallet in Flights')}
-                  </Text>
-                  <Ionicons name="chevron-forward" size={15} color={cc.sub} />
-                </Pressable>
-              ) : null}
+              {/* the row itself opens Flights, so changing the flight lives here */}
+              <Pressable
+                onPress={() => {
+                  lightImpact();
+                  onPress();
+                }}
+                accessibilityRole="button"
+                style={({ pressed }) => [{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: cc.rowBg, borderWidth: 1, borderColor: cc.line }, pressed && { opacity: 0.7 }]}
+              >
+                <Ionicons name="create-outline" size={15} color={cc.ink} />
+                <Text style={{ flex: 1, color: cc.ink, fontSize: 13.5, fontWeight: '800' }} numberOfLines={1}>
+                  {t('Change this flight')}
+                </Text>
+                <Ionicons name="chevron-forward" size={15} color={cc.sub} />
+              </Pressable>
             </>
           ) : null}
         </LegRow>
@@ -2222,6 +2224,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           </View>
         ))}
         {first ? renderLegRow('depart', 'departure', schedule[schedule.length - 1].hotel, null) : null}
+        {/* the whole trip's weather: forecast when close, else the usual for the dates (Oliver 14 Dec) */}
+        {first ? <TripWeatherCard stops={schedule.map((it) => ({ hotel: it.hotel, checkIn: it.checkIn, checkOut: it.checkOut }))} c={cc} compact={compactCard} /> : null}
         {renderTripSettings()}
         <View style={{ marginTop: 12 }}>
           <SharePlayTripBar trip={activeTrip} cream={!isDark} />

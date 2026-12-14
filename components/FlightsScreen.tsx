@@ -225,15 +225,27 @@ function placeName(place?: string | null, airport?: string | null, code?: string
 }
 
 /** one end of the flight, Flighty-like: airport, the time big in the flight's colour, the gate on a badge */
-function LegRow({ code, place, time, was, note, color, badge, sub, last }: { code: string; place: string; time: string; was?: string | null; note: string; color: string; badge: { k: string; v: string } | null; sub?: string | null; last?: boolean }) {
+function LegRow({ code, place, time, was, note, color, badge, sub, last, onPlace }: { code: string; place: string; time: string; was?: string | null; note: string; color: string; badge: { k: string; v: string } | null; sub?: string | null; last?: boolean; onPlace?: () => void }) {
   const { s, p } = useFS();
   return (
     <View style={[s.leg, last && { borderBottomWidth: 0 }]}>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={s.legPlace} numberOfLines={1}>
-          <Text style={{ color: p.INK, fontWeight: '900' }}>{code}</Text>
-          {place ? `  ${place}` : ''}
-        </Text>
+        {/* the city opens the trip planner at this trip (Oliver 14 Dec: flights open Flights from the planner, and the
+            cities here open the planner) */}
+        <Pressable
+          onPress={onPlace ? () => { lightImpact(); onPlace(); } : undefined}
+          disabled={!onPlace}
+          accessibilityRole={onPlace ? 'button' : undefined}
+          accessibilityHint={onPlace ? 'Opens this trip in the trip planner' : undefined}
+          hitSlop={6}
+          style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', maxWidth: '100%' }, pressed && { opacity: 0.6 }]}
+        >
+          <Text style={[s.legPlace, { flexShrink: 1 }]} numberOfLines={1}>
+            <Text style={{ color: p.INK, fontWeight: '900' }}>{code}</Text>
+            {place ? `  ${place}` : ''}
+          </Text>
+          {onPlace ? <Ionicons name="chevron-forward" size={13} color={p.SUB} /> : null}
+        </Pressable>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
           <Text style={[s.legTime, { color }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
             {time}
@@ -556,10 +568,15 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat }: { f: FlightIt
           {stage !== 'past' && stage !== 'landed' && !cancelled ? <Flaps text={countdown(goal - now)} size={24} /> : <Text style={[s.bannerBig, { color }]}>{clock(arr, f.leg.toCode)}</Text>}
         </View>
 
+        {/* Apple's own Add to Apple Wallet button, with the planner's note: flight details for the Lock Screen, never a
+            boarding pass. Right under the status so it's seen without scrolling (Oliver 14 Dec: "higher up") */}
+        {noActions || !canWallet ? null : <FlightWalletButton leg={f.leg} style={{ marginTop: 12, marginBottom: 2 }} />}
+
         {/* the route as a line, the plane along it in the air (no extra map: the trip planner has one) */}
 
         <LegRow
           code={f.leg.fromCode || ''}
+          onPlace={!f.tripId ? undefined : () => router.push({ pathname: '/my-trips', params: { trip: f.tripId } } as never)}
           place={from?.name || lt.departPlace || ''}
           time={lt.departLocal || clock(dep, f.leg.fromCode)}
           was={delay >= 5 && f.leg.departTime ? f.leg.departTime : null}
@@ -570,6 +587,7 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat }: { f: FlightIt
         />
         <LegRow
           code={f.leg.toCode || ''}
+          onPlace={!f.tripId ? undefined : () => router.push({ pathname: '/my-trips', params: { trip: f.tripId } } as never)}
           place={to?.name || lt.arrivePlace || ''}
           time={lt.arriveLocal || clock(arr, f.leg.toCode)}
           note={stage === 'landed' || stage === 'past' ? 'Arrived' : lt.arriveHome && lt.diffLabel !== 'same time' ? `${lt.arriveHome} at home` : 'Arrives'}
@@ -590,9 +608,6 @@ function HeroCard({ f, width, mapH, now, noActions, noMap, flat }: { f: FlightIt
           <Action icon="tv-outline" label="Flight board" sub="Full screen" onPress={openBoard} />
           <Action icon={Platform.OS === 'ios' ? 'phone-portrait-outline' : 'notifications-outline'} label={Platform.OS === 'ios' ? 'Lock Screen' : 'Live alert'} sub="Live countdown" onPress={() => void lockScreen()} />
         </View>}
-        {/* Apple's own Add to Apple Wallet button, as in the trip planner, with the same note: flight details for the
-            Lock Screen, never a boarding pass (the old tile said "Boarding pass") (Oliver 14 Dec) */}
-        {noActions || !canWallet ? null : <FlightWalletButton leg={f.leg} style={{ marginTop: 12 }} />}
         {f.demo ? <Text style={[s.small, { marginTop: 10 }]}>Example flight from the example trip. Add your own flights in Trips.</Text> : null}
       </View>
     </View>
