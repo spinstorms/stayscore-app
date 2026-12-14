@@ -629,3 +629,4 @@ Tent mode asks every 45 min whether to keep the screen on (battery), with a scre
 2026-12-14T02:13Z Flights: trip weather opens on the Flights screen (no jump to the planner); open Duo route nudged away from the rail. Planner map only moves for a clearly different view
 2026-12-14T02:29Z Android: Flights crashed on open (Wallet rail image loader given null); fixed
 2026-12-14T02:34Z Weather: finished stays no longer show today's forecast; Flights says when a trip is over; folded weather panel wider
+2026-12-14T02:36Z Weather on Flights drawn in the screen (no sideways squash on the turned Duo, card stays open); planner weather pop-up can turn sideways

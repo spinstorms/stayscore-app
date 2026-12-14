@@ -2971,7 +2971,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         />
       ) : null}
 
-      <Modal visible={weatherOpen} transparent animationType="fade" onRequestClose={() => setWeatherOpen(false)}>
+      <Modal visible={weatherOpen} transparent animationType="fade" supportedOrientations={['portrait', 'landscape', 'landscape-left', 'landscape-right']} onRequestClose={() => setWeatherOpen(false)}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('Close')}

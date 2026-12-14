@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useImage } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, Easing, Image, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Animated, BackHandler, Easing, Image, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import ViewShot from 'react-native-view-shot';
@@ -629,8 +629,20 @@ function FlightsWeather({ open, onClose, flights, tripId, tripName, padL, padR, 
     const today = iso(Date.now());
     return out.filter((st) => st.checkOut > today);
   }, [flights, tripId]);
+  // Android's back button closes the panel first, as the pop-up did
+  useEffect(() => {
+    if (!open) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      onClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [open, onClose]);
+  if (!open) return null;
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
+    // drawn inside the Flights screen, not as a pop-up window: iOS shows pop-ups upright only, which turned the panel
+    // sideways and squashed it on the turned Duo and reset the card behind it (Oliver 14 Dec)
+    <View style={[StyleSheet.absoluteFill, { zIndex: 60, elevation: 60 }]} pointerEvents="box-none">
       <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'flex-start', paddingTop: Math.max(48, top + 24), paddingBottom: 18, paddingLeft: padL, paddingRight: padR }}>
         <Pressable onPress={() => undefined} style={{ width: '100%', maxWidth: 560, maxHeight: '92%', borderRadius: 28, backgroundColor: c.card, borderWidth: 1, borderColor: c.border, overflow: 'hidden' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 18, gap: 10 }}>
@@ -654,7 +666,7 @@ function FlightsWeather({ open, onClose, flights, tripId, tripName, padL, padR, 
           </ScrollView>
         </Pressable>
       </Pressable>
-    </Modal>
+    </View>
   );
 }
 
