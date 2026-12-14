@@ -29,7 +29,15 @@ export type DayDetail = DayWx & {
   sunshine?: number;
 };
 /** the sea off the hotel: none inland */
-export type SeaWx = { temp: number; /** highest waves over the stay, metres */ waves?: number; /** from last year's same dates, the stay being too far off */ usual: boolean };
+export type SeaWx = {
+  temp: number;
+  /** highest waves over the stay, metres */
+  waves?: number;
+  /** from last year's same dates, the stay being too far off */
+  usual: boolean;
+  /** the tide through the first day shown (today during the stay), metres against mean sea level: forecast only */
+  tide?: { time: string; h: number }[];
+};
 /** air quality over the next days: the European index in Europe, the US one elsewhere */
 export type AirWx = { aqi: number; scale: 'eu' | 'us'; /** the worst pollen, when there's enough to notice */ pollen?: { kind: string; level: 'Low' | 'Moderate' | 'High' | 'Very high' } };
 export type NowWx = { temp: number; feels: number; humidity: number; wind: number; gusts: number; windDir: number; code: number; isDay: boolean; time: string };
@@ -72,12 +80,21 @@ async function seaFor(s: WxStopInput, from: string, last: string, today: string)
   const lastIn = soon ? (last < addDaysIso(today, 7) ? last : addDaysIso(today, 7)) : lastYear(last);
   const b = daysBetweenIso(a, lastIn) > 13 ? addDaysIso(a, 13) : lastIn;
   const j = await getJson(
-    `https://marine-api.open-meteo.com/v1/marine?latitude=${s.lat}&longitude=${s.lng}&timezone=auto&start_date=${a}&end_date=${b}&hourly=sea_surface_temperature&daily=wave_height_max`
+    `https://marine-api.open-meteo.com/v1/marine?latitude=${s.lat}&longitude=${s.lng}&timezone=auto&start_date=${a}&end_date=${b}&hourly=sea_surface_temperature${soon ? ',sea_level_height_msl' : ''}&daily=wave_height_max`
   );
   const temps = ((j?.hourly?.sea_surface_temperature as (number | null)[] | undefined) || []).filter((v): v is number => typeof v === 'number');
   if (!temps.length) return undefined;
   const waves = ((j?.daily?.wave_height_max as (number | null)[] | undefined) || []).filter((v): v is number => typeof v === 'number');
-  return { temp: temps.reduce((x, y) => x + y, 0) / temps.length, waves: waves.length ? Math.max(...waves) : undefined, usual: !soon };
+  // tides can't be carried over from last year (they follow the moon), so only within the forecast
+  let tide: SeaWx['tide'];
+  if (soon) {
+    const times = (j?.hourly?.time as string[] | undefined) || [];
+    const lv = (j?.hourly?.sea_level_height_msl as (number | null)[] | undefined) || [];
+    const day = (from < today ? today : from).slice(0, 10);
+    const pts = times.map((time, i) => ({ time, h: lv[i] })).filter((p): p is { time: string; h: number } => p.time.startsWith(day) && typeof p.h === 'number');
+    if (pts.length >= 20 && Math.max(...pts.map((p) => p.h)) - Math.min(...pts.map((p) => p.h)) >= 0.05) tide = pts;
+  }
+  return { temp: temps.reduce((x, y) => x + y, 0) / temps.length, waves: waves.length ? Math.max(...waves) : undefined, usual: !soon, tide };
 }
 
 /** air quality and pollen for a stay within the next five days (the air-quality forecast goes no further) */

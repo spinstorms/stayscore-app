@@ -740,6 +740,15 @@ function HighlightsCard({ detail }: { detail: StopDetail }) {
   const unit = useTempUnit();
   const lines = useMemo(() => {
     const out: { key: string; sf: string; ion: keyof typeof Ionicons.glyphMap; text: string }[] = [];
+    const seaLine = () => {
+      if (!detail.sea) return;
+      const sea = detail.sea;
+      const word = sea.temp >= 26 ? t('warm for swimming') : sea.temp >= 21 ? t('fine for swimming') : sea.temp >= 17 ? t('fresh, a wetsuit helps') : t('cold for swimming');
+      const waves = sea.waves != null ? (sea.waves >= 2 ? t(', with big waves') : sea.waves < 0.8 ? t(', and calm') : '') : '';
+      out.push({ key: 'sea', sf: 'water.waves', ion: 'boat-outline', text: `${sea.usual ? t('The sea is usually {temp} then', { temp: showTemp(sea.temp, false) }) : t('The sea is {temp}', { temp: showTemp(sea.temp, false) })}: ${word}${waves}.` });
+    };
+    // by the sea, the sea comes first (Oliver 14 Dec)
+    seaLine();
     // rain in the next two hours, during the stay
     if (detail.soon?.length) {
       const nowT = localNow(detail.offsetSec);
@@ -776,13 +785,6 @@ function HighlightsCard({ detail }: { detail: StopDetail }) {
       if (worst.rain - best.rain >= 20)
         out.push({ key: 'best', sf: 'sun.max.fill', ion: 'sunny-outline', text: t('{day} looks the best day to be outside, {temp} and the least rain.', { day: dayName(best.date), temp: showTemp(best.max, false) }) });
       else if (best.rain < 30) out.push({ key: 'best', sf: 'sun.max.fill', ion: 'sunny-outline', text: t('Dry days all through your stay.') });
-    }
-    // the sea
-    if (detail.sea) {
-      const sea = detail.sea;
-      const word = sea.temp >= 26 ? t('warm for swimming') : sea.temp >= 21 ? t('fine for swimming') : sea.temp >= 17 ? t('fresh, a wetsuit helps') : t('cold for swimming');
-      const waves = sea.waves != null ? (sea.waves >= 2 ? t(', with big waves') : sea.waves < 0.8 ? t(', and calm') : '') : '';
-      out.push({ key: 'sea', sf: 'water.waves', ion: 'boat-outline', text: `${sea.usual ? t('The sea is usually {temp} then', { temp: showTemp(sea.temp, false) }) : t('The sea is {temp}', { temp: showTemp(sea.temp, false) })}: ${word}${waves}.` });
     }
     // the air, only when it's worth a mention
     if (detail.air) {
@@ -848,9 +850,9 @@ function DaysCard({ detail }: { detail: StopDetail }) {
 
 // ---------------------------------------------------------------- tiles
 
-function Tile({ w, title, sf, ion, children, foot }: { w: number; title: string; sf: string; ion: keyof typeof Ionicons.glyphMap; children: React.ReactNode; foot?: string }) {
+function Tile({ w, title, sf, ion, children, foot, big }: { w: number; title: string; sf: string; ion: keyof typeof Ionicons.glyphMap; children: React.ReactNode; foot?: string; /** a square tile, for the ones with a picture; the rest take only the room they need (Oliver 14 Dec: lots of empty space) */ big?: boolean }) {
   return (
-    <View style={{ width: w, minHeight: Math.max(170, w * 0.92), borderRadius: 22, backgroundColor: CARD, borderWidth: 1, borderColor: CARD_BORDER, padding: 15, overflow: 'hidden' }}>
+    <View style={{ width: w, minHeight: big ? Math.max(170, w * 0.92) : 0, borderRadius: 22, backgroundColor: CARD, borderWidth: 1, borderColor: CARD_BORDER, padding: 15, overflow: 'hidden' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
         <Glyph sf={sf} ion={ion} size={14} />
         <Text style={{ flex: 1, color: FAINT, fontSize: 12.5, fontWeight: '800', letterSpacing: 0.8 }} numberOfLines={1}>{title.toUpperCase()}</Text>
@@ -875,6 +877,33 @@ function Tiles({ detail, width }: { detail: StopDetail; width: number }) {
   const dayHours = detail.hours.filter((h) => h.time.slice(0, 10) === day.date);
   const tiles: React.ReactNode[] = [];
 
+  // the sea first: by the coast (an island in the Maldives, say) it matters more than anything (Oliver 14 Dec)
+  if (detail.sea) {
+    const sea = detail.sea;
+    const wv = sea.waves;
+    const wvStr = wv == null ? '' : usesMiles() ? `${Math.round(wv * 3.28)} ft` : `${wv.toFixed(1)} m`;
+    const tide = sea.tide;
+    let tideFoot = '';
+    if (tide) {
+      const turns: { time: string; high: boolean }[] = [];
+      for (let k = 1; k < tide.length - 1; k++) {
+        if (tide[k].h > tide[k - 1].h && tide[k].h >= tide[k + 1].h) turns.push({ time: tide[k].time, high: true });
+        if (tide[k].h < tide[k - 1].h && tide[k].h <= tide[k + 1].h) turns.push({ time: tide[k].time, high: false });
+      }
+      const hi = turns.filter((x) => x.high).map((x) => clock(x.time));
+      const lo = turns.filter((x) => !x.high).map((x) => clock(x.time));
+      tideFoot = [hi.length ? t('High tide {t}', { t: hi.join(', ') }) : '', lo.length ? t('low {t}', { t: lo.join(', ') }) : ''].filter(Boolean).join(', ');
+    }
+    const waveLine = wv != null ? (wv >= 2 ? t('Waves up to {h}: rough for swimming.', { h: wvStr }) : wv < 0.8 ? t('Waves under {h}: calm water.', { h: wvStr }) : t('Waves up to {h}.', { h: wvStr })) : '';
+    tiles.push(
+      <Tile key="sea" big={!!tide} w={w} title={t('Sea')} sf="water.waves" ion="boat-outline" foot={[tideFoot ? `${tideFoot}.` : '', waveLine].filter(Boolean).join('\n') || undefined}>
+        <Big>{showTemp(sea.temp, false)}</Big>
+        <Text style={{ color: SOFT, fontSize: 13.5, fontWeight: '700' }}>{sea.usual ? t('usual sea temperature then') : t('sea temperature')}</Text>
+        {tide ? <TideCurve w={w - 30} pts={tide} now={detail.underway ? localNow(detail.offsetSec) : null} /> : null}
+      </Tile>
+    );
+  }
+
   // sunrise and sunset
   if (day.sunrise && day.sunset) {
     const rise = minutesOf(day.sunrise) ?? 360;
@@ -883,7 +912,7 @@ function Tiles({ detail, width }: { detail: StopDetail; width: number }) {
     const nextIsSet = nowMin != null && nowMin >= rise && nowMin < set;
     const length = day.daylight ? Math.round(day.daylight / 60) : set - rise;
     tiles.push(
-      <Tile key="sun" w={w} title={nextIsSet ? t('Sunset') : t('Sunrise')} sf={nextIsSet ? 'sunset.fill' : 'sunrise.fill'} ion="sunny-outline" foot={`${nextIsSet ? t('Sunrise') : t('Sunset')}: ${clock(nextIsSet ? day.sunrise : day.sunset)}\n${t('{h} h {m} min of daylight', { h: String(Math.floor(length / 60)), m: String(length % 60) })}`}>
+      <Tile key="sun" big w={w} title={nextIsSet ? t('Sunset') : t('Sunrise')} sf={nextIsSet ? 'sunset.fill' : 'sunrise.fill'} ion="sunny-outline" foot={`${nextIsSet ? t('Sunrise') : t('Sunset')}: ${clock(nextIsSet ? day.sunrise : day.sunset)}\n${t('{h} h {m} min of daylight', { h: String(Math.floor(length / 60)), m: String(length % 60) })}`}>
         <Big>{clock(nextIsSet ? day.sunset : day.sunrise)}</Big>
         <SunCurve w={w - 30} rise={rise} set={set} now={nowMin} />
       </Tile>
@@ -919,7 +948,7 @@ function Tiles({ detail, width }: { detail: StopDetail; width: number }) {
     const sp = showSpeed(wind);
     const g = showSpeed(gusts);
     tiles.push(
-      <Tile key="wind" w={w} title={detail.underway ? t('Wind') : t('Strongest wind')} sf="wind" ion="flag-outline" foot={t('Gusts {n} {unit} from the {dir}', { n: g.n, unit: g.unit, dir: compassPoint(dir) })}>
+      <Tile key="wind" big w={w} title={detail.underway ? t('Wind') : t('Strongest wind')} sf="wind" ion="flag-outline" foot={t('Gusts {n} {unit} from the {dir}', { n: g.n, unit: g.unit, dir: compassPoint(dir) })}>
         <Compass size={Math.min(w - 50, 140)} dir={dir} n={sp.n} unit={sp.unit} />
       </Tile>
     );
@@ -954,6 +983,16 @@ function Tiles({ detail, width }: { detail: StopDetail; width: number }) {
       >
         <Big>{hasMm ? `${Math.round(mm)} mm` : `${Math.round(avg(detail.days.map((d) => d.rain)) / 10)} in 10`}</Big>
         <Text style={{ color: SOFT, fontSize: 13.5, fontWeight: '700' }}>{hasMm ? t('expected over the forecast days') : t('days usually see rain')}</Text>
+        {detail.days.length > 1 ? (
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 38, marginTop: 10 }}>
+            {detail.days.slice(0, 14).map((d) => (
+              <View key={d.date} style={{ flex: 1, alignItems: 'center', gap: 3 }}>
+                <View style={{ width: '70%', height: Math.max(3, (d.rain / 100) * 26), borderRadius: 3, backgroundColor: d.rain >= 50 ? '#7DD3FC' : 'rgba(125,211,252,0.45)' }} />
+                <Text style={{ color: FAINT, fontSize: 10, fontWeight: '800' }}>{new Date(`${d.date}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'narrow', timeZone: 'UTC' })}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
       </Tile>
     );
   }
@@ -974,26 +1013,6 @@ function Tiles({ detail, width }: { detail: StopDetail; width: number }) {
         </Tile>
       );
     }
-  }
-
-  // the sea
-  if (detail.sea) {
-    const sea = detail.sea;
-    const wv = sea.waves;
-    const wvStr = wv == null ? '' : usesMiles() ? `${Math.round(wv * 3.28)} ft` : `${wv.toFixed(1)} m`;
-    tiles.push(
-      <Tile
-        key="sea"
-        w={w}
-        title={t('Sea')}
-        sf="water.waves"
-        ion="boat-outline"
-        foot={wv != null ? (wv >= 2 ? t('Waves up to {h}: rough for swimming.', { h: wvStr }) : wv < 0.8 ? t('Waves under {h}: calm water.', { h: wvStr }) : t('Waves up to {h}.', { h: wvStr })) : undefined}
-      >
-        <Big>{showTemp(sea.temp, false)}</Big>
-        <Text style={{ color: SOFT, fontSize: 13.5, fontWeight: '700' }}>{sea.usual ? t('usual sea temperature then') : t('sea temperature')}</Text>
-      </Tile>
-    );
   }
 
   // the air and pollen
@@ -1051,7 +1070,7 @@ function Tiles({ detail, width }: { detail: StopDetail; width: number }) {
     const toNew = Math.round(((1 - m.frac) % 1) * 29.53);
     const foot = m.name === 'Full moon' ? t('Bright, moonlit nights.') : m.name === 'New moon' ? t('Dark skies, best for stars.') : toFull <= toNew ? t('Full moon in {n} days.', { n: String(toFull) }) : t('New moon in {n} days, good for stars.', { n: String(toNew) });
     tiles.push(
-      <Tile key="moon" w={w} title={t(m.name)} sf="moon.fill" ion="moon-outline" foot={foot}>
+      <Tile key="moon" big w={w} title={t(m.name)} sf="moon.fill" ion="moon-outline" foot={foot}>
         <View style={{ alignItems: 'center', justifyContent: 'center', flex: 1, paddingVertical: 4 }}>
           <Moon size={Math.min(w - 70, 96)} frac={m.frac} lit={m.lit} />
         </View>
@@ -1069,7 +1088,32 @@ function Tiles({ detail, width }: { detail: StopDetail; width: number }) {
     );
   }
 
+  // the square tiles with pictures together, then the small ones in pairs, so no tile sits half empty
+  const order = ['sea', 'sun', 'wind', 'moon', 'uv', 'air', 'rain', 'sunshine', 'golden', 'feels', 'hum', 'vis', 'avg'];
+  const rank = (n: React.ReactNode) => {
+    const k = String((n as React.ReactElement)?.key ?? '');
+    const i = order.indexOf(k);
+    return i < 0 ? 99 : i;
+  };
+  tiles.sort((a, b) => rank(a) - rank(b));
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>{tiles}</View>;
+}
+
+/** the tide through one day: a filled wave, the water rising to high tide and falling to low */
+function TideCurve({ w, pts, now }: { w: number; pts: { time: string; h: number }[]; now: string | null }) {
+  const h = 46;
+  const lo = Math.min(...pts.map((p) => p.h));
+  const hi = Math.max(...pts.map((p) => p.h));
+  const span = Math.max(0.05, hi - lo);
+  const step = w / Math.max(1, pts.length - 1);
+  const nowIdx = now ? pts.findIndex((p) => p.time.slice(0, 13) === now.slice(0, 13)) : -1;
+  return (
+    <View style={{ width: w, height: h, marginTop: 10, flexDirection: 'row', alignItems: 'flex-end' }}>
+      {pts.map((p, i) => (
+        <View key={p.time} style={{ width: step, height: 6 + ((p.h - lo) / span) * (h - 8), backgroundColor: i === nowIdx ? '#FFFFFF' : 'rgba(125,211,252,0.55)', borderTopLeftRadius: 3, borderTopRightRadius: 3, marginRight: i < pts.length - 1 ? 0 : 0 }} />
+      ))}
+    </View>
+  );
 }
 
 /** the sun's path through the day as Apple draws it: a wave of dots, bright above the horizon, with the sun on it now */
