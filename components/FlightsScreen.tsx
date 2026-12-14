@@ -1438,6 +1438,7 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
     // (Apple's globe is always drawn in the middle of its map, so on iPhone the map slides to centre it in the open space;
     // Google's flat map fits the route itself, and sliding it left a black strip, Oliver's Pixel Fold 14 Dec)
     const mapLeft = IOS ? Math.round(openX + openW / 2 - winW / 2) : 0;
+    const globeOnly = tab === 'passport' || !hero;
     // narrow: always centred in the space above the panel (and under the clock); wide: rises with the card
     // narrow: the map is only as tall as the space above the panel (Apple's zoomed-out globe is never smaller than
     // about half its map's height, so a full-height map drew a globe too big for the space: Europe cut off at the top)
@@ -1506,7 +1507,10 @@ export default function FlightsScreen({ openCarrier, openDate }: { openCarrier?:
         {familySheet}
         {/* a zoomed-out globe is always drawn in the middle of its map, so the map itself is moved: same size as the
             screen, its middle in the middle of the open space, so the globe is never under the list (Oliver 14 Dec) */}
-        <Animated.View style={{ position: 'absolute', left: mapLeft, top: mapTop as never, width: winW, height: mapH, backgroundColor: '#000' }}>
+        {/* the passport map (Passport tab, or an empty Family tab) is widened instead of slid, so a short route's flat
+            map still reaches the left edge with its middle in the open space (Oliver's iPad 14 Dec: a black strip down
+            the left of London to Reykjavik) */}
+        <Animated.View style={{ position: 'absolute', left: globeOnly && mapLeft > 0 ? 0 : mapLeft, top: mapTop as never, width: globeOnly && mapLeft > 0 ? winW + 2 * mapLeft : winW, height: mapH, backgroundColor: '#000' }}>
           {backMap(box, mapH, wide ? 0 : 14, Math.round(mapH / 2 - (listTop + peekRef.current) / 2))}
         </Animated.View>
         {/* the list floats over the map, like the trip planner's card */}
