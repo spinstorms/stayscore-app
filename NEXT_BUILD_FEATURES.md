@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 14 Dec 2026, 20:57 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 14 Dec 2026, 22:53 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**144 of 144 ready**
+**145 of 145 ready**
 
-## For the next build (11)
+## For the next build (12)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -20,6 +20,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N144** ✓ code written · iPhone: Weather on the Live Activities: the flight card shows the weather where you land (before take-off, in the air, after landing), the hotel card today's weather at the hotel; Supabase pushes keep it (Oliver 14 Dec)
 - **N145** ✓ code written · iPhone + Android: A widget and a complication for everything (Oliver 14 Dec): iPhone Passport, Price watch and Packing widgets; Watch Top pick, Flight board, Head to head, Passport, Price watch and Packing complications (and their links open the right Watch page); Android Top pick, Next leg, Head to head, Passport, Price watch and Packing widgets
 - **N146** ✓ code written · iPhone + Android: Flight Board shows your next journey of any kind (Oliver 14 Dec: it and Next Flight or Transfer showed the same flight; now both follow the same next flight, seaplane, boat, train or car, each in its own look): iPhone and Android boards and the Watch complication
+- **N147** ✓ code written · iPhone + Android: Price watch widget is never empty when you have a trip (Oliver 14 Dec: it "doesn't seem to do anything"): with nothing watched it shows your next stay's live price as NEXT STAY with "Tap to watch", on iPhone, Lock Screen, Apple Watch and Android (the live price is looked up at most once a day)
 
 ## Every item, with what is already built
 
@@ -169,6 +170,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N144 | Weather on the Live Activities: the flight card shows the weather where you land (before take-off, in the air, after landing), the hotel card today's weather at the hotel; Supabase pushes keep it (Oliver 14 Dec) | iPhone | ✓ | **new** |
 | N145 | A widget and a complication for everything (Oliver 14 Dec): iPhone Passport, Price watch and Packing widgets; Watch Top pick, Flight board, Head to head, Passport, Price watch and Packing complications (and their links open the right Watch page); Android Top pick, Next leg, Head to head, Passport, Price watch and Packing widgets | iPhone + Android | ✓ | **new** |
 | N146 | Flight Board shows your next journey of any kind (Oliver 14 Dec: it and Next Flight or Transfer showed the same flight; now both follow the same next flight, seaplane, boat, train or car, each in its own look): iPhone and Android boards and the Watch complication | iPhone + Android | ✓ | **new** |
+| N147 | Price watch widget is never empty when you have a trip (Oliver 14 Dec: it "doesn't seem to do anything"): with nothing watched it shows your next stay's live price as NEXT STAY with "Tap to watch", on iPhone, Lock Screen, Apple Watch and Android (the live price is looked up at most once a day) | iPhone + Android | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

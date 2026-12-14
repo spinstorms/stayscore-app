@@ -1674,11 +1674,13 @@ class PriceWatchWidgetProvider : AppWidgetProvider() {
     val total = w.optInt("total")
     val start = w.optInt("startTotal")
     val booked = w.optBoolean("booked", false)
+    val suggest = w.optBoolean("suggest", false)
     val dropFrom = if (w.has("dropFrom") && !w.isNull("dropFrom")) w.optInt("dropFrom") else null
     val photoKey = hotelImageKey(hotelId)
     applyBackdrop(views, context, photoKey, R.drawable.widget_neutral)
     val hasLogo = applyLogo(views, R.id.pw_logo, context, "logo_h_" + hotelId.replace('-', '_'), 15f, 70f)
     views.setTextViewText(R.id.pw_eyebrow, when {
+      suggest -> "NEXT STAY · PRICE TODAY"
       dropFrom != null && dropFrom > total -> "📉 NEW LOW"
       booked -> "BOOKED · PRICE WATCH"
       else -> "PRICE WATCH"
@@ -1694,6 +1696,7 @@ class PriceWatchWidgetProvider : AppWidgetProvider() {
     val diff = start - total
     val against = if (booked) "than you paid" else "than when you started watching"
     val (line, colour) = when {
+      suggest -> "Tap to watch this price" to 0xD9FFFFFF.toInt()
       diff > 0 -> "${moneyText(symbol, diff)} less $against" to GREEN_TEXT
       diff < 0 -> "${moneyText(symbol, -diff)} more $against" to AMBER_TEXT
       booked -> "The same as you paid" to 0xD9FFFFFF.toInt()
@@ -1702,7 +1705,7 @@ class PriceWatchWidgetProvider : AppWidgetProvider() {
     views.setTextViewText(R.id.pw_saving, line)
     views.setTextColor(R.id.pw_saving, colour)
     // wide: the price it was before, crossed out
-    val was = if (dropFrom != null && dropFrom > total) dropFrom else if (diff > 0) start else null
+    val was = if (suggest) null else if (dropFrom != null && dropFrom > total) dropFrom else if (diff > 0) start else null
     if (wide && was != null) {
       val s = "was ${moneyText(symbol, was)}"
       views.setTextViewText(R.id.pw_was, android.text.SpannableString(s).apply {

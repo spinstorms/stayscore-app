@@ -1156,7 +1156,7 @@ export async function syncWidgetsAndWatch(args: {
     snapshot.tripWeather = await tripWeatherFor(snapshot.upcomingTrip).catch(() => null);
     // 1.4.2 Passport, Price watch and Packing widgets
     snapshot.passport = await passportFor(await getHomeTimeZone()).catch(() => null);
-    snapshot.priceWatch = await priceWatchFor().catch(() => null);
+    snapshot.priceWatch = await priceWatchFor(args.tripCollections, args.hotels).catch(() => null);
     snapshot.packing = await packingFor(args.tripCollections, args.hotels).catch(() => null);
     // the Watch's taxi card and bedside clock: tonight's hotel in the local script, its time zone and tomorrow's weather
     try {

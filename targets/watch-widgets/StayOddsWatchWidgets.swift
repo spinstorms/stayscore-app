@@ -1336,7 +1336,7 @@ struct PriceWatchComplicationView: View {
       VStack(alignment: .leading, spacing: 1) {
         HStack(spacing: 4) {
           Image(systemName: "tag.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(orange)
-          Text(w?.booked == true ? "BOOKED PRICE" : "PRICE WATCH").font(.system(size: 11, weight: .heavy)).foregroundStyle(orange)
+          Text(w?.isSuggestion == true ? "NEXT STAY" : (w?.booked == true ? "BOOKED PRICE" : "PRICE WATCH")).font(.system(size: 11, weight: .heavy)).foregroundStyle(orange)
           Spacer(minLength: 2)
           if let w { Text(money(w.symbol, w.total)).font(.system(size: 13, weight: .black, design: .rounded)) }
         }
@@ -1347,7 +1347,7 @@ struct PriceWatchComplicationView: View {
               Text(change).font(.system(size: 11, weight: .heavy))
                 .foregroundStyle(w.saved > 0 ? boardGreen : boardRed).widgetAccentable()
             }
-            FitLine(text: [change == nil ? "No change yet" : nil, stayDates(w.checkIn, w.checkOut)].compactMap { $0 }.joined(separator: " · "), weight: .semibold)
+            FitLine(text: [w.isSuggestion ? "Tap to watch" : (change == nil ? "No change yet" : nil), stayDates(w.checkIn, w.checkOut)].compactMap { $0 }.joined(separator: " · "), weight: .semibold)
               .foregroundStyle(.secondary)
           }
         } else {
@@ -1366,7 +1366,7 @@ struct PriceWatchComplicationView: View {
             .font(.system(size: 14, weight: .black, design: .rounded)).minimumScaleFactor(0.5).lineLimit(1)
         }
       }
-      .widgetLabel(w.map { change ?? "\(money($0.symbol, $0.total)) now" } ?? "Price watch")
+      .widgetLabel(w.map { $0.isSuggestion ? "\(shortName($0.hotelName)) · tap to watch" : (change ?? "\(money($0.symbol, $0.total)) now") } ?? "Price watch")
     }
   }
 }

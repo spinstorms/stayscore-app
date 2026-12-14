@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
 import type { PriceWatch } from './priceWatch';
 import { getCurrencySymbol, type TripCurrencyCode } from './tripExport';
 import { loadTicks } from './packing';
@@ -33,6 +34,8 @@ export interface WidgetPriceWatch {
   /** the price before today's drop, when there is a new low */
   dropFrom?: number;
   booked?: boolean;
+  /** 1.4.3: not watched yet; the next stay's live price, shown with "Tap to watch" */
+  suggest?: boolean;
 }
 export interface WidgetPacking {
   tripId: string;
@@ -75,8 +78,81 @@ export async function passportFor(homeZone: string): Promise<WidgetPassport | nu
   };
 }
 
-/** the watched stay with news first (a new low), then the soonest booked stay, then the soonest watch */
-export async function priceWatchFor(): Promise<WidgetPriceWatch | null> {
+/**
+ * 1.4.3 (Oliver 14 Dec: the empty Price watch widget "doesn't seem to do anything"): with nothing watched, the widget
+ * shows the next stay of your trips and its live price, marked as a suggestion ("Tap to watch"). Builds before 1.4.3
+ * can't mark it, so they keep the empty state.
+ */
+function widgetTakesSuggestion(): boolean {
+  const [a = 0, b = 0, c = 0] = String(Constants.nativeAppVersion ?? '0').split('.').map((n) => parseInt(n, 10) || 0);
+  return a > 1 || (a === 1 && (b > 4 || (b === 4 && c >= 3)));
+}
+
+const SUGGEST_KEY = 'stayodds_price_suggest_v1';
+
+/** the next stay (check-in after today) of any trip, at a hotel we can price, with its live total: looked up at most
+ * once a day (the live price service has a daily allowance) */
+async function nextStayPrice(trips: { id: string }[], hotels: unknown[]): Promise<WidgetPriceWatch | null> {
+  const { tripStartDate, tripStopDates } = require('./packing') as typeof import('./packing');
+  const { baseHotelId, fetchLiveStopRate, getCachedLiveStopRate } = require('./tripExport') as typeof import('./tripExport');
+  const { userCurrency } = require('./deviceCurrency') as typeof import('./deviceCurrency');
+  let meta: Record<string, unknown> = {};
+  try {
+    meta = JSON.parse((await AsyncStorage.getItem('stayodds_trip_plan_meta_v2')) || '{}');
+  } catch {
+    return null;
+  }
+  const d = new Date();
+  const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  type Stop = { stopId: string; checkIn: string; checkOut: string; hotel: { name: string; nuiteeHotelId?: string | null } };
+  let next: Stop | null = null;
+  for (const trip of trips) {
+    const m = meta[trip.id] as never;
+    const start = tripStartDate(m);
+    if (!start) continue;
+    for (const s of tripStopDates(trip as never, m, hotels as never, start) as Stop[]) {
+      if (s.checkIn <= today || !s.hotel?.nuiteeHotelId) continue;
+      if (!next || s.checkIn < next.checkIn) next = s;
+    }
+  }
+  if (!next) return null;
+  const currency = (await userCurrency()) as TripCurrencyCode;
+  const key = `${next.hotel.nuiteeHotelId}|${next.checkIn}|${next.checkOut}|${currency}`;
+  let total: number | null = null;
+  try {
+    const c = JSON.parse((await AsyncStorage.getItem(SUGGEST_KEY)) || 'null') as { key: string; total: number; at: number } | null;
+    if (c && c.key === key && Date.now() - c.at < 24 * 3600 * 1000) total = c.total;
+  } catch {
+    /* look it up again */
+  }
+  if (total == null) {
+    const cached = getCachedLiveStopRate(next.hotel.nuiteeHotelId, next.checkIn, next.checkOut, currency);
+    const rate = cached !== undefined ? cached : await fetchLiveStopRate(next.hotel.nuiteeHotelId!, next.checkIn, next.checkOut, currency).catch(() => null);
+    if (!rate || !(rate.total > 0)) return null;
+    total = Math.round(rate.total);
+    await AsyncStorage.setItem(SUGGEST_KEY, JSON.stringify({ key, total, at: Date.now() })).catch(() => undefined);
+  }
+  return {
+    hotelId: baseHotelId(next.stopId),
+    hotelName: next.hotel.name,
+    checkIn: next.checkIn,
+    checkOut: next.checkOut,
+    symbol: getCurrencySymbol(currency),
+    total,
+    startTotal: total,
+    suggest: true,
+  };
+}
+
+/** the watched stay with news first (a new low), then the soonest booked stay, then the soonest watch; with none,
+ * the next stay's live price as a suggestion (1.4.3 and later) */
+export async function priceWatchFor(trips?: { id: string }[], hotels?: unknown[]): Promise<WidgetPriceWatch | null> {
+  const watched = await watchedPrice();
+  if (watched || !trips?.length || !hotels?.length || !widgetTakesSuggestion()) return watched;
+  return nextStayPrice(trips, hotels).catch(() => null);
+}
+
+async function watchedPrice(): Promise<WidgetPriceWatch | null> {
   const raw = await AsyncStorage.getItem('stayodds_price_watch_v1').catch(() => null);
   if (!raw) return null;
   let list: PriceWatch[] = [];

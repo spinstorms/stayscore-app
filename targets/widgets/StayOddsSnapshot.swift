@@ -296,6 +296,9 @@ public struct WidgetPriceWatch: Codable, Hashable {
   public let startTotal: Int
   public var dropFrom: Int? = nil
   public var booked: Bool? = nil
+  /// 1.4.3: not watched yet: the next stay's live price, offered with "Tap to watch"
+  public var suggest: Bool? = nil
+  public var isSuggestion: Bool { suggest == true }
 
   /// money saved against the start price (or the price paid), 0 when it went up
   public var saved: Int { max(0, (dropFrom ?? startTotal) - total) }

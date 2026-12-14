@@ -3274,6 +3274,7 @@ struct PriceWatchView: View {
   private func diff(_ w: WidgetPriceWatch) -> Int { w.startTotal - w.total }
 
   private func savedLine(_ w: WidgetPriceWatch) -> String {
+    if w.isSuggestion { return "Your next stay's price today. Tap to watch it" }
     let d = diff(w)
     let than = w.booked == true ? "you paid" : "when you started watching"
     if d > 0 { return "\(Extras.money(w.symbol, d)) less than \(than)" }
@@ -3282,6 +3283,7 @@ struct PriceWatchView: View {
   }
 
   private func shortSaved(_ w: WidgetPriceWatch) -> String {
+    if w.isSuggestion { return "Tap to watch" }
     let d = diff(w)
     if d > 0 { return w.booked == true ? "\(Extras.money(w.symbol, d)) less than you paid" : "\(Extras.money(w.symbol, d)) down since you started" }
     if d < 0 { return w.booked == true ? "\(Extras.money(w.symbol, -d)) more than you paid" : "\(Extras.money(w.symbol, -d)) up since you started" }
@@ -3291,7 +3293,11 @@ struct PriceWatchView: View {
   private func newLow(_ w: WidgetPriceWatch) -> Bool { (w.dropFrom ?? 0) > w.total }
 
   @ViewBuilder private func badge(_ w: WidgetPriceWatch) -> some View {
-    if newLow(w) {
+    if w.isSuggestion {
+      Text("NEXT STAY").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
+        .padding(.horizontal, 7).padding(.vertical, 3)
+        .background(Capsule().fill(Color.black.opacity(0.45)))
+    } else if newLow(w) {
       Text("NEW LOW").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
         .padding(.horizontal, 7).padding(.vertical, 3)
         .modifier(AccentSafeFill(color: Brand.coral, shape: .capsule))
@@ -3312,7 +3318,7 @@ struct PriceWatchView: View {
     }
   }
 
-  private func savedColour(_ w: WidgetPriceWatch) -> Color { diff(w) > 0 ? Brand.apricot : .white.opacity(0.85) }
+  private func savedColour(_ w: WidgetPriceWatch) -> Color { !w.isSuggestion && diff(w) > 0 ? Brand.apricot : .white.opacity(0.85) }
 
   private func small(_ w: WidgetPriceWatch) -> some View {
     VStack(alignment: .leading, spacing: 2) {
