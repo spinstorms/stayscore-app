@@ -4,6 +4,8 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { smoothFlightPath } from '../lib/flightPath';
 import { appleZoomFor } from './map/types';
 import { useLogoPinIcons } from './LogoPinIcons';
+import { airportCountry } from '../lib/airports';
+import { countryName, flagEmoji } from '../lib/regionFlags';
 
 type P = { lat: number; lng: number };
 
@@ -126,9 +128,27 @@ export default function FlightCardMap({ from, to, width, height, progress, color
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [tags.map((t) => t.text).join('|')]);
   const { icons: tagIcons, factory: tagFactory } = useLogoPinIcons(tagItems, Platform.OS !== 'ios');
+  // the country you leave and the one you land in, as round flags with their names under the airports (Oliver 15 Dec:
+  // "I wanted the flags on the flights"); a domestic flight shows its one flag once, where you land
+  const flagEnds = useMemo(() => {
+    const out: { id: string; p: P; iso: string }[] = [];
+    const isos = (codes || []).map((c) => airportCountry(c) || null);
+    ends.forEach((p, i) => {
+      const iso = isos[i];
+      if (!iso || (i === 0 && isos[1] === iso)) return;
+      out.push({ id: `fc:fl:${i}:${iso}`, p, iso });
+    });
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [(codes || []).join('|'), ends.map((e) => `${e.lat},${e.lng}`).join('|')]);
+  const flagItems = useMemo(() => flagEnds.map((f) => ({ id: f.id, name: '', flag: { iso: f.iso, emoji: flagEmoji(f.iso), label: countryName(f.iso) } })), [flagEnds]);
+  const { icons: flagIcons, factory: flagFactory } = useLogoPinIcons(flagItems);
+  // (hung under the airport tag: the flag's top a little below the airport)
+  const flagMarks = flagEnds.filter((f) => flagIcons[f.id]).map((f) => ({ id: f.id, coordinates: { latitude: f.p.lat, longitude: f.p.lng }, title: countryName(f.iso), text: '', icon: flagIcons[f.id].ref, anchor: { x: 0.5, y: -0.12 } }));
   return (
     <View style={{ width, height, backgroundColor: '#0B0F14' }}>
       {tagFactory}
+      {flagFactory}
       {Platform.OS === 'ios' ? (
         <AppleMaps.View
           key={key}
@@ -136,7 +156,9 @@ export default function FlightCardMap({ from, to, width, height, progress, color
           style={bleed && isOpen ? { position: 'absolute', left: -bleed.x, top: -bleed.y, width: width + 2 * bleed.x, height: height + 2 * bleed.y } : StyleSheet.absoluteFill}
           cameraPosition={firstCam.current}
           colorScheme={'DARK' as never}
-          annotations={tags.map((t) => ({ id: t.id, coordinates: { latitude: t.p.lat, longitude: t.p.lng }, text: t.text, backgroundColor: '#0B3B5C', textColor: '#FFFFFF', anchor: { x: 0.5, y: 0.5 } })) as never}
+          // (without a markers list Apple's map drew no annotations at all: the airport tags never showed either)
+          markers={[]}
+          annotations={[...flagMarks, ...tags.map((t) => ({ id: t.id, coordinates: { latitude: t.p.lat, longitude: t.p.lng }, text: t.text, backgroundColor: '#0B3B5C', textColor: '#FFFFFF', anchor: { x: 0.5, y: 0.5 } }))] as never}
           polylines={lines.map((l) => ({ ...l, contourStyle: 'GEODESIC' as never }))}
           properties={{ mapType: 'HYBRID', elevation: 'REALISTIC', pointsOfInterest: { including: [] } } as never}
           uiSettings={{ compassEnabled: false, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false } as never}
@@ -151,7 +173,7 @@ export default function FlightCardMap({ from, to, width, height, progress, color
           colorScheme={(dark ? 'DARK' : 'LIGHT') as never}
           properties={{ mapType: 'NORMAL' } as never}
           polylines={lines.map((l) => ({ ...l, color: dark ? l.color : l.id === 'fc:all' ? 'rgba(11,59,92,0.75)' : l.color, width: l.width * 2, geodesic: true }))}
-          markers={tags.filter((t) => tagIcons[t.id]).map((t) => ({ id: t.id, coordinates: { latitude: t.p.lat, longitude: t.p.lng }, title: t.text, icon: tagIcons[t.id].ref, anchor: { x: 0.5, y: 0.5 }, zIndex: 5 })) as never}
+          markers={[...flagMarks.map((f) => ({ ...f, zIndex: 4 })), ...tags.filter((t) => tagIcons[t.id]).map((t) => ({ id: t.id, coordinates: { latitude: t.p.lat, longitude: t.p.lng }, title: t.text, icon: tagIcons[t.id].ref, anchor: { x: 0.5, y: 0.5 }, zIndex: 5 }))] as never}
           uiSettings={{ compassEnabled: false, myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false } as never}
         />
       )}

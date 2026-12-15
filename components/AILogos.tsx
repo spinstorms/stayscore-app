@@ -18,6 +18,8 @@ export type AIApp = {
   logoDark?: { uri: string };
   /** where to add a connector */
   openUrl: string;
+  /** true when openUrl already carries StayOdds' name and address (Claude's install link), so one tap is all it takes */
+  prefilled?: boolean;
   /** who can add one, in a few words */
   who: string;
   steps: string[];
@@ -28,13 +30,15 @@ export const AI_APPS: AIApp[] = [
     key: 'claude',
     name: 'Claude',
     logo: { uri: L.claude },
-    openUrl: 'https://claude.ai/customize/connectors',
-    who: 'Every plan, including Free',
+    // Claude's own install link opens "Add custom connector" with the name and address filled in (claude.com docs,
+    // "Custom connector install link", checked 15 Dec 2026): the person only checks it and taps Add
+    openUrl: `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=StayOdds&connectorUrl=${encodeURIComponent(STAYODDS_MCP_URL)}`,
+    prefilled: true,
+    who: 'One tap · every plan, including Free',
     steps: [
-      'Tap Copy address below, then Open Claude.',
-      'In Connectors, tap Add, then Add custom connector.',
-      'Name it StayOdds, paste the address and tap Add. No sign-in is needed.',
-      'Start a chat and ask about any hotel. It works in the Claude app on your phone too.',
+      'Tap Connect. Claude opens with StayOdds already filled in.',
+      'Sign in if Claude asks, check the name and address, then tap Add.',
+      'Start a chat and ask about any hotel. It then works in the Claude app on your phone too.',
     ],
   },
   {
@@ -45,7 +49,7 @@ export const AI_APPS: AIApp[] = [
     openUrl: 'https://chatgpt.com/plugins',
     who: 'Plus, Pro, Business and Enterprise, on the web',
     steps: [
-      'Tap Copy address below, then Open ChatGPT (on a computer is easiest).',
+      'Tap Connect: the address is copied and ChatGPT opens (on a computer is easiest).',
       'On Plus or Pro, first turn on Developer mode in Settings, Security.',
       'In Plugins, tap +, then Add custom MCP server.',
       'Name it StayOdds, paste the address, choose No authentication and tap Create.',
@@ -58,7 +62,7 @@ export const AI_APPS: AIApp[] = [
     openUrl: 'https://gemini.google.com/',
     who: 'Personal Google accounts in the US, on a computer',
     steps: [
-      'Tap Copy address below. On a computer, open gemini.google.com.',
+      'Tap Connect to copy the address. On a computer, open gemini.google.com.',
       'Go to Settings, Connected apps, Custom apps, then Add a custom app.',
       'Paste the address and tap Next.',
       'In any chat, type @StayOdds and ask your question. It then works in the Gemini app too.',
@@ -72,7 +76,7 @@ export const AI_APPS: AIApp[] = [
     openUrl: 'https://grok.com/connectors',
     who: 'Grok on the web',
     steps: [
-      'Tap Copy address below, then Open Grok.',
+      'Tap Connect: the address is copied and Grok opens.',
       'In Connectors, tap New connector, then Custom.',
       'Name it StayOdds, paste the address and save. No sign-in is needed.',
       'Ask Grok about any hotel and it checks StayOdds.',

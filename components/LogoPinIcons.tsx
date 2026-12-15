@@ -28,6 +28,9 @@ export type LogoPinItem = {
   pill?: { text: string; bg: string };
   /** a round country flag with its name under it (Passport and trip maps, like Tripsy's visited countries; Oliver 15 Dec) */
   flag?: { iso: string; emoji: string; label: string };
+  /** a small round country flag inside the hotel's plate, next to its number (trip maps across countries; Oliver 15 Dec:
+   * "put the flags next to the hotel logos... combine it into one logo") */
+  badge?: string | null;
   /** a smaller plate for small maps (folded Duo, a phone on its side): number, a smaller logo and a smaller % */
   compact?: boolean;
 };
@@ -83,7 +86,7 @@ function trimCache() {
   }
 }
 const keyOf = (i: LogoPinItem) =>
-  [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0, i.pill ? `${i.pill.text}~${i.pill.bg}` : '', i.flag ? `f2:${i.flag.iso}~${i.flag.label}` : '', i.compact ? 'c' : ''].join('|');
+  [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0, i.pill ? `${i.pill.text}~${i.pill.bg}` : '', i.flag ? `f2:${i.flag.iso}~${i.flag.label}` : '', i.badge ? `b:${i.badge}` : '', i.compact ? 'c' : ''].join('|');
 
 function shortName(name: string): string {
   // never cut with "…": the plate shows the full first part of the name on up to two lines
@@ -104,7 +107,8 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
   const logoW = logo ? Math.min(maxW, ratio * maxH) : 0;
   const logoH = logo ? logoW / ratio : 0;
   const [laidOut, setLaidOut] = useState<{ w: number; h: number } | null>(null);
-  const flagImg = item.flag ? FLAG_IMAGES[item.flag.iso.toUpperCase()] : undefined;
+  const flagIso = item.flag ? item.flag.iso : item.badge && FULL_SIZE && !item.pill ? item.badge : null;
+  const flagImg = flagIso ? FLAG_IMAGES[flagIso.toUpperCase()] : undefined;
   // a flag picture is captured only once it has drawn
   const [flagDrawn, setFlagDrawn] = useState(!flagImg);
   const [logoDone, setLogoDone] = useState(!logo);
@@ -241,6 +245,11 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
         {item.num ? (
           <View style={[styles.num, cp && styles.numCp]}>
             <Text style={[styles.numText, cp && { fontSize: 11.5 }]}>{item.num}</Text>
+          </View>
+        ) : null}
+        {item.badge && flagImg ? (
+          <View style={[styles.badge, cp && styles.badgeCp]}>
+            <Image source={{ uri: flagImg }} style={StyleSheet.absoluteFill} onLoad={() => setFlagDrawn(true)} onError={() => setFlagDrawn(true)} />
           </View>
         ) : null}
         {logo && (logoShown || !logoDone) ? (
@@ -393,6 +402,8 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 4,
   },
+  badge: { width: 24, height: 24, borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(0,0,0,0.12)', backgroundColor: '#EEE' },
+  badgeCp: { width: 19, height: 19, borderRadius: 9.5 },
   num: { minWidth: 24, height: 24, paddingHorizontal: 5, borderRadius: 12, backgroundColor: '#E8501A', alignItems: 'center', justifyContent: 'center' },
   numText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
   plateCp: { minHeight: 32, gap: 4, paddingVertical: 3, paddingLeft: 5, paddingRight: 7, borderRadius: 10 },

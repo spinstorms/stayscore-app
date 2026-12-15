@@ -808,6 +808,26 @@ export function TripRouteMap({
   // the last view sent for these stops: dragging the card or weather lines loading change the free space a little, and
   // refitting each time made two nearby stops (Capella Bangkok, Ko Chang) zoom in and out (Oliver 14 Dec)
   const sentCam = useRef<{ key: string; lat: number; lng: number; zoom: number } | null>(null);
+  // no zooming when a trip opens (Oliver 15 Dec, open Duo: the map started on the whole world, then glided in to
+  // Thailand). The big trip map waits under a cover in the colour of space until its first move has landed, and a
+  // switch to another trip does the same, so the trip simply appears
+  const bigMap = Boolean(fullBleed || fillParent);
+  const landCover = useRef(new Animated.Value(bigMap ? 1 : 0)).current;
+  const landTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const uncoverAfter = (ms: number) => {
+    if (landTimer.current) clearTimeout(landTimer.current);
+    landTimer.current = setTimeout(() => {
+      if (mountedRef.current) Animated.timing(landCover, { toValue: 0, duration: 260, useNativeDriver: true }).start();
+    }, ms);
+  };
+  useEffect(() => {
+    if (!bigMap) return;
+    uncoverAfter(3200); // never stay covered, whatever happens
+    return () => {
+      if (landTimer.current) clearTimeout(landTimer.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     if (tourIdx !== null) return;
     if ((!geoStops.length && !geoSearchPins.length && !focusHotel) || !mountedRef.current) return;
@@ -825,8 +845,14 @@ export function TripRouteMap({
     }
     // same stops, new space: wait for the card to settle before moving (a drag sends many sizes)
     const wait = last && last.key === key ? 350 : 0;
+    const newTrip = bigMap && (!last || last.key !== key);
+    if (newTrip && last) {
+      landCover.stopAnimation();
+      landCover.setValue(1);
+    }
     const go = () => {
       if (!mountedRef.current) return;
+      if (newTrip) uncoverAfter(IOS ? 1250 : 700);
       sentCam.current = { key, lat, lng, zoom };
       progCamAt.current = Date.now() + 900;
       try {
@@ -1298,16 +1324,18 @@ export function TripRouteMap({
 
   const pinNumLabel = (nums: number[]) =>
     nums.length === 1 ? String(nums[0]) : nums.every((v, k) => k === 0 || v === nums[k - 1] + 1) ? `${nums[0]}–${nums[nums.length - 1]}` : nums.join(',');
+  // a trip across countries puts each country's flag inside its hotels' plates (one picture, not a flag pin as well)
+  const multiCountry = useMemo(() => new Set(stops.map((h) => isoForCountry(h.country)).filter(Boolean)).size >= 2, [stops]);
   const logoPinItems = useMemo<LogoPinItem[]>(
     () =>
       platesOn
         ? stopPins.map(({ h, nums, odds }) => {
             const known = odds.filter((x): x is number => x != null);
-            return { id: h.id, brand: h.brand, name: h.name, pct: (known.length ? known[0] : null), num: pinNumLabel(nums), compact: compactPlates };
+            return { id: h.id, brand: h.brand, name: h.name, pct: (known.length ? known[0] : null), num: pinNumLabel(nums), compact: compactPlates, badge: multiCountry ? isoForCountry(h.country) : null };
           })
         : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [platesOn, compactPlates, stopPins]
+    [platesOn, compactPlates, stopPins, multiCountry]
   );
   const { icons: logoIcons, factory: logoFactory } = useLogoPinIcons(logoPinItems, platesOn);
   // Android: Google Maps has no text markers (iPhone draws these pills as text annotations), so without a picture every
@@ -1350,7 +1378,8 @@ export function TripRouteMap({
     }
     return [...by.entries()].map(([iso, c]) => ({ iso, lat: c.lat / c.n, lng: c.lng / c.n }));
   }, [stops]);
-  const flagsOn = !glance && tripCountries.length > 0 && (tripCountries.length >= 2 ? shownZoom == null || shownZoom < 7 : shownZoom != null && shownZoom < 5);
+  // (the separate flag pins under the plates were too much on a trip map, Oliver 15 Dec: the flag now sits in the plate)
+  const flagsOn: boolean = false;
   const flagItems = useMemo<LogoPinItem[]>(
     () => tripCountries.map((c) => ({ id: `flag:${c.iso}`, name: '', flag: { iso: c.iso, emoji: flagEmoji(c.iso), label: countryName(c.iso) } })),
     [tripCountries]
@@ -1761,6 +1790,7 @@ export function TripRouteMap({
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: isDark ? '#0B1A2A' : '#9CC7E0', opacity: veil }]} />
       ) : null}
 
+      {bigMap ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#000000', opacity: landCover }]} /> : null}
       {cardsOn ? renderHotelCards() : null}
       {IOS && (fullBleed || fillParent) ? <MapKitSafeProbe onChange={setMkSafe} /> : null}
       {geoStops.length >= 2 && !glance && !routeOnly ? (

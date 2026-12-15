@@ -41,6 +41,18 @@ export default function ConnectAIScreen() {
     setTimeout(() => setCopied((x) => (x === what ? null : x)), 2200);
   };
 
+  // one tap: Claude opens already filled in; the others get the address copied first, then open where it's pasted
+  const connect = async (a: AIApp) => {
+    lightImpact();
+    if (!a.prefilled) {
+      await Clipboard.setStringAsync(STAYODDS_MCP_URL);
+      setCopied(a.key);
+      setTimeout(() => setCopied((x) => (x === a.key ? null : x)), 4000);
+      await new Promise((r) => setTimeout(r, 600));
+    }
+    void openExternalUrl(a.openUrl);
+  };
+
   const Button = ({ label, icon, filled, onPress }: { label: string; icon?: string; filled?: boolean; onPress: () => void }) => (
     <Pressable
       onPress={onPress}
@@ -84,7 +96,7 @@ export default function ConnectAIScreen() {
           {t('Plan with your favourite AI assistant and it checks StayOdds for you: the scores, guest and critic ratings, prices and what guests say about every hotel.')}
         </Text>
 
-        <SettingsGroup title={t('AI assistants')} footer={t('Tap an assistant for its steps. StayOdds also has free AI built in: Ask StayOdds on Home.')}>
+        <SettingsGroup title={t('AI assistants')} footer={t('Tap Connect. Claude opens with StayOdds filled in; for the others the address is copied for you to paste. StayOdds also has free AI built in: Ask StayOdds on Home.')}>
           {AI_APPS.flatMap((a) => {
             const on = open === a.key;
             const rows = [
@@ -98,6 +110,17 @@ export default function ConnectAIScreen() {
                   setOpen(on ? null : a.key);
                 }}
                 chevron={on ? 'collapse' : 'expand'}
+                right={
+                  <Pressable
+                    onPress={() => void connect(a)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('Connect {0}', { 0: a.name })}
+                    hitSlop={6}
+                    style={({ pressed }) => [st.pill, { backgroundColor: accent }, pressed && { opacity: 0.75 }]}
+                  >
+                    <Text style={st.pillText}>{copied === a.key ? t('Copied') : t('Connect')}</Text>
+                  </Pressable>
+                }
               />,
             ];
             if (on) {
@@ -112,8 +135,8 @@ export default function ConnectAIScreen() {
                     </View>
                   ))}
                   <View style={st.btns}>
-                    <Button filled label={copied === a.key ? t('Copied') : t('Copy address')} onPress={() => void copy(STAYODDS_MCP_URL, a.key)} />
-                    <Button label={t('Open {0}', { 0: a.name })} onPress={() => void openExternalUrl(a.openUrl)} />
+                    <Button filled label={a.prefilled ? t('Add to {0}', { 0: a.name }) : copied === a.key ? t('Address copied, opening…') : t('Connect {0}', { 0: a.name })} onPress={() => void connect(a)} />
+                    {a.prefilled ? null : <Button label={copied === `${a.key}:c` ? t('Copied') : t('Copy address')} onPress={() => void copy(STAYODDS_MCP_URL, `${a.key}:c`)} />}
                   </View>
                 </View>
               );
@@ -148,6 +171,8 @@ export default function ConnectAIScreen() {
 }
 
 const st = StyleSheet.create({
+  pill: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, marginLeft: 8 },
+  pillText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   intro: { fontSize: 17, lineHeight: 23, marginHorizontal: 4 },
   steps: { paddingLeft: 56, paddingRight: 16, paddingTop: 4, paddingBottom: 16, gap: 12 },
   step: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },

@@ -13,6 +13,8 @@ import { useStayOdds } from '../lib/store';
 import { aiSelfTest, useOnDeviceAI } from '../lib/onDeviceAI';
 import { openFeedback, openSuggestHotel } from './SupportModals';
 import { dkTone } from '../lib/appearance';
+import { router } from 'expo-router';
+import { AILogoRow } from './AILogos';
 
 // v2 (3 Dec 2026): the score-first welcome, shown once to everyone, existing users too
 const SEEN_KEY = 'stayodds_welcome_tour_v2';
@@ -21,9 +23,11 @@ const WHATS_NEW_KEY = 'stayodds_whats_new_1_4_v1';
 // 9 Dec 2026: one page on the on-device AI, shown once to people who already saw the welcome (new users get it inside it)
 // v2 (9 Dec 2026): the AI page plus the new Rate Scout + VIP perks page, shown once to everyone
 const AI_KEY = 'stayodds_ai_intro_v2';
+// Connect your AI (Oliver 15 Dec 2026): shown once on its own to people who already saw the 1.4 pages
+const CONNECT_KEY = 'stayodds_connect_ai_v1';
 
 /** Opens the "What's new" tour from anywhere (the Home shortcut uses it). */
-const openListeners = new Set<(mode: 'welcome' | 'new' | 'ai' | 'scout' | 'tour') => void>();
+const openListeners = new Set<(mode: 'welcome' | 'new' | 'ai' | 'scout' | 'tour' | 'connect') => void>();
 export function openWhatsNew() {
   openListeners.forEach((l) => l('new'));
 }
@@ -60,6 +64,15 @@ const AI_SLIDE: { icon: IonName; big: string; title: string; body: string; ai: t
   ai: true,
 };
 
+/** Connect your AI: ChatGPT, Claude, Gemini and Grok can check StayOdds (Oliver 15 Dec 2026, from Tripsy's start-up). */
+const CONNECT_SLIDE: { icon: IonName; big: string; title: string; body: string; ai?: true; connect: true } = {
+  icon: 'link',
+  big: 'Connect AI',
+  title: 'Use StayOdds in ChatGPT, Claude, Gemini or Grok',
+  body: 'Connect StayOdds to the AI assistant you already use, then ask it things like "best hotels in Bali for a honeymoon". It checks StayOdds scores, prices and what guests say. Claude takes one tap; the others take a minute.',
+  connect: true,
+};
+
 /** Rate Scout: cheapest dates from both price sources, and the VIP perks rate pushed first. */
 const SCOUT_SLIDE: { icon: IonName; big: string; title: string; body: string; ai?: true } = {
   icon: 'pricetags',
@@ -88,6 +101,7 @@ const SLIDES: { icon: IonName; big: string; title: string; body: string; ai?: tr
     body: 'Build a multi-stop trip on a 3D globe with hotels, flights and transfers, live prices for every night and the weather at each stop. Every flight lands in your Passport, and the trip stays on your Lock Screen, Watch and in the car.',
   },
   AI_SLIDE,
+  CONNECT_SLIDE,
   SCOUT_SLIDE,
   {
     icon: 'navigate',
@@ -99,7 +113,8 @@ const SLIDES: { icon: IonName; big: string; title: string; body: string; ai?: tr
 
 
 /** New in 1.4: shown once to everyone who already had the app, and from Home's What's new. */
-const NEW_14: { icon: IonName; big: string; title: string; body: string; ai?: true }[] = [
+const NEW_14: { icon: IonName; big: string; title: string; body: string; ai?: true; connect?: true }[] = [
+  CONNECT_SLIDE,
   {
     icon: 'airplane',
     big: 'Flights',
@@ -223,7 +238,7 @@ export function WelcomeTour() {
   const { colors, isDark } = useThemeColors();
   const insets = useSafeAreaInsets();
   const [visible, setVisible] = useState(false);
-  const [mode, setMode] = useState<'welcome' | 'new' | 'ai' | 'scout' | 'tour'>('welcome');
+  const [mode, setMode] = useState<'welcome' | 'new' | 'ai' | 'scout' | 'tour' | 'connect'>('welcome');
   const [aiOverride, setAiOverride] = useState<ReturnType<typeof useOnDeviceAI> | null>(null);
   const aiLive = useOnDeviceAI();
   const ai = aiOverride || aiLive;
@@ -243,8 +258,8 @@ export function WelcomeTour() {
   useEffect(() => {
     if (Platform.OS === 'web') return;
     let alive = true;
-    Promise.all([AsyncStorage.getItem(SEEN_KEY), AsyncStorage.getItem(WHATS_NEW_KEY), AsyncStorage.getItem(AI_KEY)])
-      .then(([welcome, whatsNew, aiSeen]) => {
+    Promise.all([AsyncStorage.getItem(SEEN_KEY), AsyncStorage.getItem(WHATS_NEW_KEY), AsyncStorage.getItem(AI_KEY), AsyncStorage.getItem(CONNECT_KEY)])
+      .then(([welcome, whatsNew, aiSeen, connectSeen]) => {
         if (!alive) return;
         if (!welcome) {
           // brand-new: the short welcome (it includes the AI page); "What's new" stays on Home for later
@@ -252,16 +267,21 @@ export function WelcomeTour() {
           setVisible(true);
           void AsyncStorage.setItem(WHATS_NEW_KEY, 'skip').catch(() => undefined);
           void AsyncStorage.setItem(AI_KEY, 'welcome').catch(() => undefined);
+          void AsyncStorage.setItem(CONNECT_KEY, 'welcome').catch(() => undefined);
         } else if (!whatsNew) {
+          void AsyncStorage.setItem(CONNECT_KEY, 'new').catch(() => undefined);
           setMode('new');
           setVisible(true);
         } else if (!aiSeen) {
           setMode('ai');
           setVisible(true);
+        } else if (!connectSeen) {
+          setMode('connect');
+          setVisible(true);
         }
       })
       .catch(() => undefined);
-    const open = (m: 'welcome' | 'new' | 'ai' | 'scout' | 'tour') => {
+    const open = (m: 'welcome' | 'new' | 'ai' | 'scout' | 'tour' | 'connect') => {
       setMode(m);
       setIndex(0);
       setVisible(true);
@@ -273,7 +293,7 @@ export function WelcomeTour() {
     };
   }, []);
 
-  const slides = mode === 'welcome' ? SLIDES : mode === 'ai' ? [AI_SLIDE, SCOUT_SLIDE] : mode === 'scout' ? [SCOUT_SLIDE] : mode === 'tour' ? [...NEW_14, AI_SLIDE, SCOUT_SLIDE, ...WHATS_NEW] : NEW_14;
+  const slides = mode === 'welcome' ? SLIDES : mode === 'ai' ? [AI_SLIDE, SCOUT_SLIDE] : mode === 'scout' ? [SCOUT_SLIDE] : mode === 'connect' ? [CONNECT_SLIDE] : mode === 'tour' ? [...NEW_14, AI_SLIDE, SCOUT_SLIDE, ...WHATS_NEW] : NEW_14;
   // open the guide only once the tour has gone (a browser can't show over a closing modal on iPhone)
   const pendingGuide = useRef(false);
   const flushGuide = () => {
@@ -286,7 +306,7 @@ export function WelcomeTour() {
     lightImpact();
     setVisible(false);
     setIndex(0);
-    void AsyncStorage.setItem(mode === 'welcome' ? SEEN_KEY : mode === 'ai' || mode === 'scout' ? AI_KEY : WHATS_NEW_KEY, String(Date.now())).catch(() => undefined);
+    void AsyncStorage.setItem(mode === 'welcome' ? SEEN_KEY : mode === 'ai' || mode === 'scout' ? AI_KEY : mode === 'connect' ? CONNECT_KEY : WHATS_NEW_KEY, String(Date.now())).catch(() => undefined);
     if (askLocation) void requestLocation();
   };
 
@@ -321,6 +341,21 @@ export function WelcomeTour() {
           <ScrollView style={styles.bodyScroll} contentContainerStyle={{ flexGrow: 0 }} showsVerticalScrollIndicator={false} bounces={false}>
             <Text style={[styles.body, { color: colors.inkSecondary }]}>{t(slide.body).replace('{count}', countLabel)}</Text>
           </ScrollView>
+          {'connect' in slide && slide.connect ? (
+            <View style={{ alignItems: 'center', gap: 14, marginTop: 14 }}>
+              <AILogoRow size={30} style={{ gap: 12 }} />
+              <Pressable
+                onPress={() => {
+                  void finish(false);
+                  setTimeout(() => router.push('/connect-ai' as never), 450);
+                }}
+                accessibilityRole="button"
+                style={({ pressed }) => [{ backgroundColor: '#E8501A', borderRadius: 999, paddingHorizontal: 22, paddingVertical: 11 }, pressed && { opacity: 0.8 }]}
+              >
+                <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>{t('Connect your AI')}</Text>
+              </Pressable>
+            </View>
+          ) : null}
           {slide.ai ? (
             <>
             <Pressable
