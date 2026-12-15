@@ -288,3 +288,47 @@ export function applyLiveTimes(lt: LegTimes, l: LiveFlight | null): LiveLegTimes
   if (arrTarget && arrWas && arrWas !== out.arriveLocal?.split(' ')[0]) out.arriveWas = arrWas;
   return out;
 }
+
+export interface RouteFlight {
+  flight: string;
+  airline: string | null;
+  departTime: string;
+  arriveTime: string;
+  /** arrival is this many days after departure (local dates) */
+  days: number;
+  aircraft?: string | null;
+}
+const ROUTE_KEY = 'stayodds_flight_routes_by_airports_v1';
+
+/**
+ * Every flight on a route (LHR → BKK) with its usual local times, so you pick yours instead of typing it
+ * (Oliver 15 Dec 2026). One shared lookup per route on the server, kept 60 days, and kept 30 days on the phone.
+ * Times are the usual ones; not every flight runs every day, so the app says to check against the booking.
+ */
+export async function fetchRouteFlights(from?: string | null, to?: string | null): Promise<RouteFlight[] | null> {
+  const a = (from || '').trim().toUpperCase();
+  const b = (to || '').trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(a) || !/^[A-Z]{3}$/.test(b) || a === b) return null;
+  const key = `${a}${b}`;
+  let local: Record<string, { at: number; f: RouteFlight[] | null }> = {};
+  try {
+    local = JSON.parse((await AsyncStorage.getItem(ROUTE_KEY)) || '{}') || {};
+  } catch {}
+  const hit = local[key];
+  if (hit && Date.now() - hit.at < (hit.f?.length ? 30 * 24 : 6) * HOUR) return hit.f;
+  try {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 10000);
+    const r = await fetch(`${URL_BASE}?mode=route&from=${a}&to=${b}`, { ...AUTH, signal: ctl.signal }).finally(() => clearTimeout(timer));
+    const j = r.ok ? await r.json() : null;
+    if (!j) return null;
+    const f: RouteFlight[] | null = j.status === 'route' && Array.isArray(j.flights) && j.flights.length ? j.flights : null;
+    if (f || j.reason === 'not_found') {
+      local[key] = { at: Date.now(), f };
+      AsyncStorage.setItem(ROUTE_KEY, JSON.stringify(local)).catch(() => {});
+    }
+    return f;
+  } catch {
+    return null;
+  }
+}

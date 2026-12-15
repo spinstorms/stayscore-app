@@ -5,7 +5,8 @@ import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, Sc
 import { Text, TextInput } from '../lib/TText';
 import { airportByCode, estimateFlightMinutes } from '../lib/airports';
 import { lookupFlightRoute, normaliseFlightNumber } from '../lib/flightLookup';
-import { fetchFlightSchedule } from '../lib/flightStatus';
+import { fetchFlightSchedule, fetchRouteFlights, type RouteFlight } from '../lib/flightStatus';
+import { AirlineBadge } from './AirlineBadge';
 import { isDemoFlight, isDemoLeg } from '../lib/demoTrip';
 import { HOME_ZONES, homeZoneLabel, legTimes, parseDurationMinutes } from '../lib/homeTime';
 import { lightImpact } from '../lib/haptics';
@@ -293,6 +294,47 @@ export default function LegEditorSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flightNo, flying]);
 
+  /**
+   * Both airports typed and no flight yet: list the flights on that route with their usual times, so you pick
+   * yours instead of guessing (Oliver 15 Dec 2026). One shared, cached lookup per route.
+   */
+  const [routeFlights, setRouteFlights] = useState<RouteFlight[] | null>(null);
+  const [routeBusy, setRouteBusy] = useState(false);
+  const routeKey = f && f.mode === 'flight' && airportByCode(f.fromCode) && airportByCode(f.toCode) && f.fromCode.toUpperCase() !== f.toCode.toUpperCase()
+    ? `${f.fromCode.toUpperCase()}${f.toCode.toUpperCase()}`
+    : null;
+  const liveRoute = useRef<string | null>(null);
+  liveRoute.current = routeKey;
+  const demoFlight = Boolean(f && isDemoLeg(f as never) && isDemoFlight(f.carrier, normDate(f.date)));
+  useEffect(() => {
+    setRouteFlights(null);
+    if (!routeKey || demoFlight) return;
+    const tm = setTimeout(async () => {
+      setRouteBusy(true);
+      const list = await fetchRouteFlights(routeKey.slice(0, 3), routeKey.slice(3));
+      setRouteBusy(false);
+      if (liveRoute.current === routeKey) setRouteFlights(list);
+    }, 600);
+    return () => clearTimeout(tm);
+  }, [routeKey, demoFlight]);
+  const pickRouteFlight = (x: RouteFlight) => {
+    lightImpact();
+    guessed.current = false;
+    setSchedOffer(null);
+    setF((cur) =>
+      cur
+        ? {
+            ...cur,
+            carrier: `${x.flight.slice(0, 2)} ${x.flight.slice(2)}`,
+            departTime: x.departTime,
+            arriveTime: x.arriveTime,
+            aircraft: cur.aircraft || (x.aircraft ? aircraftName(x.aircraft) : cur.aircraft),
+          }
+        : cur
+    );
+    setRouteNote(t('Usual times for {flight} filled in. Not every flight runs every day: check against your booking.', { flight: `${x.flight.slice(0, 2)} ${x.flight.slice(2)}` }));
+  };
+
   // live preview: typed arrival wins, then flight length, then a typical time for the distance
   // a different airline's flight as the example each time (Oliver 10 Dec: always "BA 800" read as if only BA worked)
   const [flightExample] = useState(() => FLIGHT_EXAMPLES[Math.floor(Math.random() * FLIGHT_EXAMPLES.length)]);
@@ -426,6 +468,51 @@ export default function LegEditorSheet({
                     </React.Fragment>
                   );
                 })}
+              </View>
+            ) : null}
+
+            {flying && routeKey && (routeBusy || (routeFlights && (!flightNo || routeFlights.some((x) => x.flight === flightNo)))) ? (
+              <View style={{ gap: 6 }}>
+                {label(t('Flights on this route'))}
+                {routeBusy && !routeFlights ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 }}>
+                    <ActivityIndicator size="small" color={c.orange} />
+                    <Text style={{ color: c.sub, fontSize: 13 }}>{t('Finding flights…')}</Text>
+                  </View>
+                ) : null}
+                {(routeFlights || []).map((x) => {
+                  const picked = x.flight === flightNo;
+                  return (
+                    <Pressable
+                      key={x.flight}
+                      onPress={() => pickRouteFlight(x)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: picked }}
+                      accessibilityLabel={`${x.airline || ''} ${x.flight}, ${x.departTime} to ${x.arriveTime}`}
+                      style={[
+                        styles.routeRow,
+                        { backgroundColor: picked ? c.orange + '14' : c.pillBg, borderColor: picked ? c.orange : c.cardBorder },
+                      ]}
+                    >
+                      <View style={{ width: 120, alignItems: 'flex-start', overflow: 'hidden' }}>
+                        <AirlineBadge carrier={x.flight} height={24} />
+                      </View>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={{ color: c.ink, fontSize: 16, fontWeight: '900' }} numberOfLines={1}>
+                          {x.departTime} → {x.arriveTime}
+                          {x.days > 0 ? <Text style={{ color: c.orange, fontSize: 12, fontWeight: '900' }}>{` +${x.days}`}</Text> : null}
+                        </Text>
+                        <Text style={{ color: c.sub, fontSize: 12 }} numberOfLines={1}>
+                          {[`${x.flight.slice(0, 2)} ${x.flight.slice(2)}`, x.airline, x.aircraft ? aircraftName(x.aircraft) : null].filter(Boolean).join(' · ')}
+                        </Text>
+                      </View>
+                      <Ionicons name={picked ? 'checkmark-circle' : 'add-circle-outline'} size={22} color={c.orange} />
+                    </Pressable>
+                  );
+                })}
+                {routeFlights ? (
+                  <Text style={{ color: c.muted, fontSize: 11 }}>{t('Usual times, local at each airport. Tap yours, or type the flight number.')}</Text>
+                ) : null}
               </View>
             ) : null}
 
@@ -651,6 +738,7 @@ const styles = StyleSheet.create({
   input: { borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, fontWeight: '700' },
   chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1 },
   zoneChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
+  routeRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10 },
   smallBtn: { paddingHorizontal: 16, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   moreRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4 },
   save: { flex: 1, borderRadius: 16, paddingVertical: 15, alignItems: 'center' },

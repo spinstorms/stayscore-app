@@ -670,3 +670,4 @@ Folded Duo Weather: Back in the system side rail, 15 Dec 2026
 Connect AI: Gemini and ChatGPT Set up sends the link, address and clicks to your computer, 15 Dec 2026
 Trips opens on the full planner (journal from its tile), Rate Scout no-prices card filled, Android sets up Gemini/ChatGPT in Chrome, 15 Dec 2026
 2026-12-15T19:44Z Hotel data refreshes when you come back to the app (new photos showed only after a restart)
+2026-12-15T23:27Z Flight form lists the flights on your route (airline logo, usual times) to pick from; calendar dimming fills the iPad screen (no dark band)

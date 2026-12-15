@@ -90,7 +90,10 @@ export function DateRangePicker({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityRole="button" style={styles.backdrop} onPress={onClose} accessibilityLabel={t('Close')} />
+      {/* the dimming fills the whole screen behind the sheet: as a strip above it, the bright gap beside the narrower
+          iPad sheet showed as a dark band across the screen (Oliver, iPad, 15 Dec 2026) */}
+      <View style={styles.backdrop}>
+      <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Close')} />
       <View style={[styles.sheet, { backgroundColor: bg, paddingBottom: insets.bottom + 14 }]}>
         <View style={styles.head}>
           <Text style={[styles.title, { color: colors.inkPrimary }]}>{title || t('Your dates')}</Text>
@@ -179,12 +182,13 @@ export function DateRangePicker({
           <Text style={styles.doneText}>{start && end ? (single ? t('Use this date') : t('Use these dates')) : single ? t('Pick a date') : t('Pick check-in and check-out')}</Text>
         </Pressable>
       </View>
+      </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
   sheet: { borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 18, maxWidth: 560, width: '100%', alignSelf: 'center' },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: 20, fontWeight: '900' },

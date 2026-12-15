@@ -209,7 +209,9 @@ export function GuideSheet() {
       onDismiss={flushPending}
       {...(IOS_SHEET ? { presentationStyle: 'pageSheet' as const } : { transparent: true })}
     >
-      {IOS_SHEET ? null : <Pressable accessibilityRole="button" style={styles.backdrop} onPress={close} accessibilityLabel={t('Close')} />}
+      {/* dimming behind the whole sheet, not only above it (a bright gap beside a narrower sheet looks like a band) */}
+      <View style={IOS_SHEET ? { flex: 1 } : styles.backdrop}>
+      {IOS_SHEET ? null : <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel={t('Close')} />}
       <Animated.View
         {...(IOS_SHEET ? {} : pan.panHandlers)}
         style={[
@@ -244,12 +246,13 @@ export function GuideSheet() {
         ))}
         {note ? <Text style={styles.note}>{note}</Text> : null}
       </Animated.View>
+      </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
   sheet: { borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 18, paddingTop: 10, maxWidth: 620, width: '100%', alignSelf: 'center' },
   handle: { width: 40, height: 5, borderRadius: 3, backgroundColor: '#D6C6B8', alignSelf: 'center', marginBottom: 10 },
   title: { fontSize: 22, fontWeight: '900', marginBottom: 6 },
