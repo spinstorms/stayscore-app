@@ -143,8 +143,9 @@ export function RateScoutHomeCard({
 
   const card = (
     <View style={[s.card, dk?.card, side ? s.cardBeside : null]}>
-      <Pressable onPress={() => onOpenHotel(h)} accessibilityRole="button" accessibilityLabel={`${t('Rate Scout')}: ${h.name}`}>
-        <View style={s.hero}>
+      {/* no prices beside Ask StayOdds: the photo takes the spare height instead of a big empty white box (Oliver 15 Dec, Pixel Fold) */}
+      <Pressable onPress={() => onOpenHotel(h)} accessibilityRole="button" accessibilityLabel={`${t('Rate Scout')}: ${h.name}`} style={noPrices && side ? { flex: 1 } : undefined}>
+        <View style={[s.hero, noPrices && side ? { flex: 1, minHeight: 120 } : null]}>
           {photo ? <ExpoImage source={photo as any} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
           <View style={s.shade} />
           <View style={s.kicker}>
@@ -162,10 +163,23 @@ export function RateScoutHomeCard({
       </Pressable>
       <View style={s.body}>
         {noPrices ? (
-          <View style={s.loading}>
-            <Ionicons name="calendar-outline" size={18} color={ACCENT} />
-            <Text style={[s.muted, dk?.muted]}>{t('Tap for live prices')}</Text>
-          </View>
+          <>
+            <View style={s.loading}>
+              <Ionicons name="calendar-clear-outline" size={20} color={ACCENT} />
+              <Text style={[s.noneHead, dk?.ink]}>{t('No live prices in the next few weeks')}</Text>
+            </View>
+            <Text style={[s.muted, dk?.muted]}>{t('Nothing bookable came back for a 4-night stay. Try other dates, more nights or the whole season.')}</Text>
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                onOpenHotel(h);
+              }}
+              style={s.btn}
+              accessibilityRole="button"
+            >
+              <Text style={s.btnTxt}>{t('Try other dates')}</Text>
+            </Pressable>
+          </>
         ) : res.state !== 'ok' || !best ? (
           <View style={s.loading}>
             <ActivityIndicator color={ACCENT} />
@@ -258,6 +272,7 @@ const s = StyleSheet.create({
   body: { padding: 14, gap: 6 },
   loading: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
   muted: { fontSize: 14, color: '#8A7D70', flexShrink: 1 },
+  noneHead: { fontSize: 16, fontWeight: '700', color: '#1F1A16', flexShrink: 1 },
   row: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   dates: { fontSize: 19, fontWeight: '700', color: '#1B1A17' },
   price: { fontSize: 24, fontWeight: '800', color: '#0F7A5C' },

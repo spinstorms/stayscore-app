@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import React from 'react';
-import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, View, type StyleProp, type ViewStyle } from 'react-native';
 import { AI_LOGO_IMAGES as L } from '../lib/aiLogoImages';
 import { useThemeColors } from '../lib/theme';
 
@@ -25,6 +25,8 @@ export type AIApp = {
   computer?: boolean;
   /** the clicks, as plain lines for that message (the address goes in where {url} is) */
   shareSteps?: string[];
+  /** steps on Android, where Chrome adds the connector right on the phone */
+  androidSteps?: string[];
   /** who can add one, in a few words */
   who: string;
   steps: string[];
@@ -53,12 +55,17 @@ export const AI_APPS: AIApp[] = [
     logoDark: { uri: L.chatgpt_dark },
     openUrl: 'https://chatgpt.com/plugins',
     computer: true,
-    who: 'Plus, Pro, Business and Enterprise · set up on a computer',
+    who: Platform.OS === 'ios' ? 'Plus, Pro, Business and Enterprise · set up on a computer' : 'Plus, Pro, Business and Enterprise · set up in Chrome',
     steps: [
       'Tap Send to my computer and send it to yourself (AirDrop, Mail or Messages). It has the link and the address.',
       'On the computer, open the link. On Plus or Pro, first turn on Developer mode in Settings, Security.',
       'In Plugins, click +, then Add custom MCP server. Name it StayOdds, paste the address, choose No authentication, then Create.',
       'Ask ChatGPT about any hotel. It then works in the ChatGPT app on your phone too.',
+    ],
+    androidSteps: [
+      'Tap Connect: the address is copied and ChatGPT opens in Chrome.',
+      'On Plus or Pro, first turn on Developer mode in Settings, Security.',
+      'In Plugins, tap +, then Add custom MCP server. Name it StayOdds, paste the address, choose No authentication, then Create.',
     ],
     shareSteps: [
       'On Plus or Pro, first turn on Developer mode: Settings, Security.',
@@ -75,13 +82,19 @@ export const AI_APPS: AIApp[] = [
     // can only be added on the web, then work in the phone app too (checked 15 Dec 2026)
     openUrl: 'https://gemini.google.com/customize/connectors',
     computer: true,
-    who: 'Personal Google accounts · set up on a computer',
+    who: Platform.OS === 'ios' ? 'Personal Google accounts · set up on a computer' : 'Personal Google accounts · set up in Chrome',
     steps: [
       'Tap Send to my computer and send it to yourself (AirDrop, Mail or Messages). It has the link and the address.',
       'On the computer, open the link. It goes straight to Gemini’s Connectors page.',
       'Click + Custom, paste the StayOdds address and click Next.',
       'Tick the box, click Connect, then Accept and continue. StayOdds needs no sign-in.',
       'In any chat, type @StayOdds and ask. It then works in the Gemini app on your phone too.',
+    ],
+    androidSteps: [
+      'Tap Connect: the address is copied and Gemini’s Connectors page opens in Chrome.',
+      'Tap + Custom, paste the address and tap Next.',
+      'Tick the box, tap Connect, then Accept and continue. StayOdds needs no sign-in.',
+      'In any chat, type @StayOdds and ask. It then works in the Gemini app too.',
     ],
     shareSteps: [
       'Click + Custom and paste: {url}',

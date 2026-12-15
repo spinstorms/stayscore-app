@@ -50,6 +50,8 @@ export default function ConnectAIScreen() {
       t('Add StayOdds to {0} (about a minute):', { 0: a.name }),
       `1. ${t('Open')} ${a.openUrl}`,
       ...lines,
+      '',
+      `${t('Step by step, with a copy button:')} https://stayodds.com/connect/#${a.key}`,
     ].join('\n');
     void Share.share({ message, title: t('Add StayOdds to {0}', { 0: a.name }) });
   };
@@ -58,8 +60,10 @@ export default function ConnectAIScreen() {
   // the address copied first, then opens where it's pasted
   const connect = async (a: AIApp) => {
     lightImpact();
-    if (a.computer) {
-      // one tap: the steps open and the share sheet comes up with the link, the address and the clicks
+    // iPhone: the Gemini and ChatGPT apps can't add a connector and their links open the apps, so one tap opens the
+    // steps and the share sheet (to a computer). Android: Chrome adds it right on the phone (Oliver did, 15 Dec), so it
+    // copies the address and opens the page like Grok
+    if (a.computer && IOS) {
       setOpen(a.key);
       sendToComputer(a);
       return;
@@ -116,7 +120,7 @@ export default function ConnectAIScreen() {
           {t('Plan with your favourite AI assistant and it checks StayOdds for you: the scores, guest and critic ratings, prices and what guests say about every hotel.')}
         </Text>
 
-        <SettingsGroup title={t('AI assistants')} footer={t('Claude opens with StayOdds filled in. Gemini and ChatGPT are set up once on a computer: StayOdds sends you the link and the address. StayOdds also has free AI built in: Ask StayOdds on Home.')}>
+        <SettingsGroup title={t('AI assistants')} footer={IOS ? t('Claude opens with StayOdds filled in. Gemini and ChatGPT are set up once on a computer: StayOdds sends you the link and the address. StayOdds also has free AI built in: Ask StayOdds on Home.') : t('Claude opens with StayOdds filled in. For the others the address is copied and the page opens in your browser: paste it there. StayOdds also has free AI built in: Ask StayOdds on Home.')}>
           {AI_APPS.flatMap((a) => {
             const on = open === a.key;
             const rows = [
@@ -138,7 +142,7 @@ export default function ConnectAIScreen() {
                     hitSlop={6}
                     style={({ pressed }) => [st.pill, { backgroundColor: accent }, pressed && { opacity: 0.75 }]}
                   >
-                    <Text style={st.pillText}>{copied === a.key ? t('Copied') : a.computer ? t('Set up') : t('Connect')}</Text>
+                    <Text style={st.pillText}>{copied === a.key ? t('Copied') : a.computer && IOS ? t('Set up') : t('Connect')}</Text>
                   </Pressable>
                 }
               />,
@@ -146,14 +150,14 @@ export default function ConnectAIScreen() {
             if (on) {
               rows.push(
                 <View key={`${a.key}:steps`} style={[st.steps, { backgroundColor: c.cell }, !IOS && { borderRadius: 5 }]}>
-                  {a.computer ? (
+                  {a.computer && IOS ? (
                     <View style={[st.callout, { backgroundColor: isDark ? '#3A2418' : '#FFF1E8' }]}>
                       <Text style={[st.calloutText, { color: c.label }]}>
                         {t('{0} only adds apps on a computer. Send yourself the link, add StayOdds there once, and it works in the {1} app on your phone too.', { 0: a.name, 1: a.name })}
                       </Text>
                     </View>
                   ) : null}
-                  {a.steps.map((s, i) => (
+                  {(IOS || !a.androidSteps ? a.steps : a.androidSteps).map((s, i) => (
                     <View key={i} style={st.step}>
                       <View style={[st.num, { backgroundColor: isDark ? '#3A2418' : '#FFF1E8' }]}>
                         <Text style={[st.numText, { color: accent }]}>{i + 1}</Text>
@@ -162,7 +166,7 @@ export default function ConnectAIScreen() {
                     </View>
                   ))}
                   <View style={st.btns}>
-                    {a.computer ? (
+                    {a.computer && IOS ? (
                       <>
                         <Button filled label={t('Send to my computer')} onPress={() => sendToComputer(a)} />
                         <Button label={copied === `${a.key}:c` ? t('Copied') : t('Copy address')} onPress={() => void copy(STAYODDS_MCP_URL, `${a.key}:c`)} />
@@ -170,9 +174,9 @@ export default function ConnectAIScreen() {
                     ) : (
                     <Button filled label={a.prefilled ? t('Add to {0}', { 0: a.name }) : copied === a.key ? t('Address copied, opening…') : t('Connect {0}', { 0: a.name })} onPress={() => void connect(a)} />
                     )}
-                    {a.prefilled || a.computer ? null : <Button label={copied === `${a.key}:c` ? t('Copied') : t('Copy address')} onPress={() => void copy(STAYODDS_MCP_URL, `${a.key}:c`)} />}
+                    {a.prefilled || (a.computer && IOS) ? null : <Button label={copied === `${a.key}:c` ? t('Copied') : t('Copy address')} onPress={() => void copy(STAYODDS_MCP_URL, `${a.key}:c`)} />}
                   </View>
-                  {a.computer ? (
+                  {a.computer && IOS ? (
                     <Pressable onPress={() => { lightImpact(); void openExternalUrl(a.openUrl); }} accessibilityRole="link" hitSlop={8}>
                       <Text style={{ color: accent, fontSize: 15, fontWeight: '600' }}>{t('On a computer or iPad now? Open {0}', { 0: a.name })}</Text>
                     </Pressable>
