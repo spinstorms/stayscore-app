@@ -306,24 +306,19 @@ export default function TripWeatherScreen() {
   const { height } = useWindowDimensions();
   const sideBar = insets.right > 40 ? insets.right : 0;
   const closePos = { top: insets.top + 10, right: (insets.right || 0) + 16 };
-  // folded Duo: a Back button at the top left, clear of the side column, where a taller island (two Live Activities)
-  // covered the X (Oliver 15 Dec: "could do with a back button on the weather when folded")
-  const closeBtn = sideBar ? (
-    <Pressable
-      onPress={close}
-      accessibilityRole="button"
-      accessibilityLabel={t('Back')}
-      hitSlop={10}
-      style={({ pressed }) => ({
-        position: 'absolute', top: insets.top + 12, left: (insets.left || 0) + 12, zIndex: 20,
-        flexDirection: 'row', alignItems: 'center', gap: 2, height: 40, paddingLeft: 8, paddingRight: 14, borderRadius: 20,
-        backgroundColor: 'rgba(20,24,40,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', opacity: pressed ? 0.7 : 1,
-      })}
-    >
-      <Ionicons name="chevron-back" size={22} color={WHITE} />
-      <Text style={{ color: WHITE, fontSize: 16, fontWeight: '600' }}>{t('Back')}</Text>
-    </Pressable>
-  ) : (
+  // folded Duo: Back sits in the system's own side rail (a native toolbar button), the same spot Trips' menu uses, so a
+  // taller island just moves it with the rail (Oliver 15 Dec: "put the back button on the iOS rail ... don't add buttons
+  // in other places when there is a space for it built into system")
+  const railBack = sideBar && Platform.OS === 'ios';
+  const screenOpts = railBack
+    ? { headerShown: true, headerTransparent: true, headerStyle: { backgroundColor: 'transparent' }, headerTitle: '', headerBackVisible: false, headerShadowVisible: false }
+    : { headerShown: false };
+  const railToolbar = railBack ? (
+    <Stack.Toolbar placement="left" tintColor={WHITE}>
+      <Stack.Toolbar.Button icon="chevron.backward" iconRenderingMode="template" tintColor={WHITE} accessibilityLabel={t('Back')} onPress={close} />
+    </Stack.Toolbar>
+  ) : null;
+  const closeBtn = railBack ? railToolbar : (
     <Pressable
       onPress={close}
       accessibilityRole="button"
@@ -342,7 +337,7 @@ export default function TripWeatherScreen() {
   if (!stops.length) {
     return (
       <View style={{ flex: 1, backgroundColor: '#0C1230', alignItems: 'center', justifyContent: 'center', padding: 30 }}>
-        <Stack.Screen options={{ headerShown: false, contentStyle: { backgroundColor: '#0C1230' } }} />
+        <Stack.Screen options={{ ...screenOpts, contentStyle: { backgroundColor: '#0C1230' } }} />
         {closeBtn}
         <Text style={{ color: WHITE, fontSize: 20, fontWeight: '700', textAlign: 'center' }}>{t('Add a hotel or a flight with dates to see the weather for your trip.')}</Text>
       </View>
@@ -351,7 +346,7 @@ export default function TripWeatherScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: '#0C1230', flexDirection: 'row' }}>
-      <Stack.Screen options={{ headerShown: false, animation: 'fade', statusBarStyle: 'light', contentStyle: { backgroundColor: '#0C1230' } }} />
+      <Stack.Screen options={{ ...screenOpts, animation: 'fade', statusBarStyle: 'light', contentStyle: { backgroundColor: '#0C1230' } }} />
       <StatusBar style="light" />
       {wide ? (
         <View style={{ width: sideW, overflow: 'hidden', borderRightWidth: 1, borderRightColor: 'rgba(255,255,255,0.12)' }}>
