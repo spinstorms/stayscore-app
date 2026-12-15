@@ -660,3 +660,4 @@ Tent mode asks every 45 min whether to keep the screen on (battery), with a scre
 2026-12-15T00:09:45Z Lapland and Moxy Tromsø: new guest scores, press reviews and 19 Arctic hotel logos (ICEHOTEL, Levin Iglut, Octola, Wilderness Hotels and more)
 2026-12-15T00:40:34Z Flights on iPhone: the list and flight card fill the width (an empty strip was kept for side buttons that sit at the bottom)
 Round country flags with names on the Passport globe and trip maps (Tripsy style), 15 Dec 2026
+What's new brought up to 1.4 (Flights, Passport, flags, weather, Lock Screen, widgets, Lapland), shown once; Guide's Feature tour shows everything, 15 Dec 2026

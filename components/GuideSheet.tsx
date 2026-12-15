@@ -9,7 +9,7 @@ import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { useThemeColors } from '../lib/theme';
 import { resetFeatureTips } from './FeatureTip';
-import { GUIDE_URL, openAIIntro, openScoutIntro, openWelcomeTour, openWhatsNew } from './WelcomeTour';
+import { GUIDE_URL, openAIIntro, openFeatureTour, openScoutIntro, openWelcomeTour } from './WelcomeTour';
 import { openFeedback, openSuggestHotel } from './SupportModals';
 import { dkTone } from '../lib/appearance';
 
@@ -162,7 +162,7 @@ export function GuideSheet() {
       sub: 'The main features, one screen each',
       run: () => {
         close();
-        setTimeout(openWhatsNew, 350);
+        setTimeout(openFeatureTour, 350);
       },
     },
     {

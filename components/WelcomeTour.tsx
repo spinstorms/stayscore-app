@@ -16,17 +16,22 @@ import { dkTone } from '../lib/appearance';
 
 // v2 (3 Dec 2026): the score-first welcome, shown once to everyone, existing users too
 const SEEN_KEY = 'stayodds_welcome_tour_v2';
-const WHATS_NEW_KEY = 'stayodds_whats_new_1_2_v1';
+// 1.4 (15 Dec 2026): the Flights, Passport, weather and widget pages, shown once to everyone who had the app before
+const WHATS_NEW_KEY = 'stayodds_whats_new_1_4_v1';
 // 9 Dec 2026: one page on the on-device AI, shown once to people who already saw the welcome (new users get it inside it)
 // v2 (9 Dec 2026): the AI page plus the new Rate Scout + VIP perks page, shown once to everyone
 const AI_KEY = 'stayodds_ai_intro_v2';
 
 /** Opens the "What's new" tour from anywhere (the Home shortcut uses it). */
-const openListeners = new Set<(mode: 'welcome' | 'new' | 'ai' | 'scout') => void>();
+const openListeners = new Set<(mode: 'welcome' | 'new' | 'ai' | 'scout' | 'tour') => void>();
 export function openWhatsNew() {
   openListeners.forEach((l) => l('new'));
 }
 /** Replays the three-screen welcome tour (from the Guide menu). */
+/** Every feature, newest first (the Guide's Feature tour). */
+export function openFeatureTour() {
+  openListeners.forEach((l) => l('tour'));
+}
 export function openWelcomeTour() {
   openListeners.forEach((l) => l('welcome'));
 }
@@ -80,7 +85,7 @@ const SLIDES: { icon: IonName; big: string; title: string; body: string; ai?: tr
     icon: 'airplane',
     big: 'Trip 92%',
     title: 'Then plan the whole trip',
-    body: 'Build a multi-stop trip on a 3D globe with hotels, flights and transfers, live prices for every night, and keep it on your Lock Screen, Watch and in the car.',
+    body: 'Build a multi-stop trip on a 3D globe with hotels, flights and transfers, live prices for every night and the weather at each stop. Every flight lands in your Passport, and the trip stays on your Lock Screen, Watch and in the car.',
   },
   AI_SLIDE,
   SCOUT_SLIDE,
@@ -93,7 +98,57 @@ const SLIDES: { icon: IonName; big: string; title: string; body: string; ai?: tr
 ];
 
 
-/** Every 1.2 feature and how to use it. Shown once to people who already had the app, and from Home any time. */
+/** New in 1.4: shown once to everyone who already had the app, and from Home's What's new. */
+const NEW_14: { icon: IonName; big: string; title: string; body: string; ai?: true }[] = [
+  {
+    icon: 'airplane',
+    big: 'Flights',
+    title: 'All your flights in one place',
+    body: 'Tap the plane at the top of Trips. Every flight from your trips sits on a live globe, with a countdown, the gate when it is known and the weather where you land. Tap a flight to jump to its trip and hotel, and back again.',
+  },
+  {
+    icon: 'earth',
+    big: 'Passport',
+    title: 'Your year on a globe',
+    body: "In Flights, tap Passport. The year's routes are drawn on the globe with a round flag for every country, plus your miles, hours in the air, airports and airlines. Tap the share button to send your flight log.",
+  },
+  {
+    icon: 'flag',
+    big: 'Flags',
+    title: 'Country flags on your trip',
+    body: 'Zoom out on a trip map and each country on the trip shows its flag and name under its hotels, so a trip like Bangkok, Bali and the Maldives reads at a glance.',
+  },
+  {
+    icon: 'partly-sunny',
+    big: 'Weather',
+    title: 'Weather for every stop',
+    body: 'Tap the weather button at the top of Trips for the forecast at each stop, with a day-by-day view. Further ahead, you get what the weather is usually like for those dates.',
+  },
+  ...(IS_IOS
+    ? [
+        {
+          icon: 'phone-portrait' as IonName,
+          big: 'Live',
+          title: 'Your flight on the Lock Screen',
+          body: "On the day you fly, a Lock Screen card starts by itself, with the plane moving along the route and the weather where you land. Before then, the Dynamic Island counts down the days. Your hotel's card shows today's weather too.",
+        },
+        {
+          icon: 'apps' as IonName,
+          big: 'Widgets',
+          title: 'New widgets you can set up',
+          body: 'New widgets for trip weather, Passport, Price watch and Packing. Touch and hold any StayOdds widget, tap Edit Widget and choose which trip or hotel it shows. Apple Watch has more complications, and each Watch page names the one below it.',
+        },
+      ]
+    : []),
+  {
+    icon: 'snow',
+    big: 'Lapland',
+    title: 'Northern Lights hotels',
+    body: 'Glass igloos, treehouses and ice hotels in Finnish, Swedish and Norwegian Lapland, scored from guest reviews, critics and YouTube creators who stayed. Search "Lapland" in Explore.',
+  },
+];
+
+/** The 1.2 features and how to use them (the end of the Guide's Feature tour). */
 const WHATS_NEW: { icon: IonName; big: string; title: string; body: string; ai?: true }[] = [
   {
     icon: 'navigate',
@@ -168,7 +223,7 @@ export function WelcomeTour() {
   const { colors, isDark } = useThemeColors();
   const insets = useSafeAreaInsets();
   const [visible, setVisible] = useState(false);
-  const [mode, setMode] = useState<'welcome' | 'new' | 'ai' | 'scout'>('welcome');
+  const [mode, setMode] = useState<'welcome' | 'new' | 'ai' | 'scout' | 'tour'>('welcome');
   const [aiOverride, setAiOverride] = useState<ReturnType<typeof useOnDeviceAI> | null>(null);
   const aiLive = useOnDeviceAI();
   const ai = aiOverride || aiLive;
@@ -206,7 +261,7 @@ export function WelcomeTour() {
         }
       })
       .catch(() => undefined);
-    const open = (m: 'welcome' | 'new' | 'ai' | 'scout') => {
+    const open = (m: 'welcome' | 'new' | 'ai' | 'scout' | 'tour') => {
       setMode(m);
       setIndex(0);
       setVisible(true);
@@ -218,7 +273,7 @@ export function WelcomeTour() {
     };
   }, []);
 
-  const slides = mode === 'welcome' ? SLIDES : mode === 'ai' ? [AI_SLIDE, SCOUT_SLIDE] : mode === 'scout' ? [SCOUT_SLIDE] : WHATS_NEW;
+  const slides = mode === 'welcome' ? SLIDES : mode === 'ai' ? [AI_SLIDE, SCOUT_SLIDE] : mode === 'scout' ? [SCOUT_SLIDE] : mode === 'tour' ? [...NEW_14, AI_SLIDE, SCOUT_SLIDE, ...WHATS_NEW] : NEW_14;
   // open the guide only once the tour has gone (a browser can't show over a closing modal on iPhone)
   const pendingGuide = useRef(false);
   const flushGuide = () => {
