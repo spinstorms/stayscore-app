@@ -14,6 +14,7 @@ import { openExternalUrl } from '../lib/api';
 import { t } from '../lib/i18n';
 import { TRANSPORT_MODES, type TransportLeg, type TransportMode } from '../lib/tripExport';
 import FlightTimesStrip from './FlightTimesStrip';
+import { DateRangePicker } from './DateRangePicker';
 import { FlightWalletButton } from './WalletPassButton';
 
 export interface LegForm {
@@ -188,6 +189,7 @@ export default function LegEditorSheet({
   const [zonesOpen, setZonesOpen] = useState(false);
   const [routeNote, setRouteNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [dateOpen, setDateOpen] = useState(false);
   const guessed = useRef(false);
 
   useEffect(() => {
@@ -358,6 +360,48 @@ export default function LegEditorSheet({
         ? t('About {d} for this distance', { d: fmtMins(preview.est) })
         : '';
 
+  // the flight number box: first for ferries and trains; for flights it comes after the list of flights on the route
+  const whichFlight = f ? (
+            <View style={{ gap: 6 }}>
+              {label(flying ? t('Flight number (filled in when you pick a flight)') : t('Operator (optional)'))}
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <TextInput
+                  value={f.carrier}
+                  onChangeText={(v) => set({ carrier: v })}
+                  placeholder={flying ? `e.g. ${flightExample}` : t('e.g. Lomprayah ferry')}
+                  placeholderTextColor={c.muted}
+                  autoCapitalize={flying ? 'characters' : 'words'}
+                  autoCorrect={false}
+                  style={[...inputStyle, { flex: 1, fontSize: 17, fontWeight: '800' }]}
+                />
+                {flying && flightNo ? (
+                  <Pressable
+                    onPress={() => void findRoute(true)}
+                    style={[styles.smallBtn, { backgroundColor: c.orange }]}
+                    accessibilityRole="button"
+                  >
+                    {busy ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 13 }}>{t('Find')}</Text>}
+                  </Pressable>
+                ) : null}
+              </View>
+              {routeNote ? <Text style={{ color: c.sub, fontSize: 12 }}>{routeNote}</Text> : null}
+              {schedOffer ? (
+                <Pressable
+                  onPress={() => {
+                    set({ departTime: schedOffer.departTime, arriveTime: schedOffer.arriveTime });
+                    setSchedOffer(null);
+                  }}
+                  style={{ alignSelf: 'flex-start', backgroundColor: c.pillBg, borderColor: c.cardBorder, borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}
+                  accessibilityRole="button"
+                >
+                  <Text style={{ color: c.orange, fontWeight: '900', fontSize: 13 }}>
+                    {t('Use {dep} → {arr}', { dep: schedOffer.departTime, arr: schedOffer.arriveTime })}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+  ) : null;
+
   return (
     <Modal visible transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
@@ -399,46 +443,7 @@ export default function LegEditorSheet({
               })}
             </ScrollView>
 
-            {/* 2. which flight */}
-            <View style={{ gap: 6 }}>
-              {label(flying ? t('Flight number') : t('Operator (optional)'))}
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <TextInput
-                  value={f.carrier}
-                  onChangeText={(v) => set({ carrier: v })}
-                  placeholder={flying ? `e.g. ${flightExample}` : t('e.g. Lomprayah ferry')}
-                  placeholderTextColor={c.muted}
-                  autoCapitalize={flying ? 'characters' : 'words'}
-                  autoCorrect={false}
-                  style={[...inputStyle, { flex: 1, fontSize: 17, fontWeight: '800' }]}
-                />
-                {flying && flightNo ? (
-                  <Pressable
-                    onPress={() => void findRoute(true)}
-                    style={[styles.smallBtn, { backgroundColor: c.orange }]}
-                    accessibilityRole="button"
-                  >
-                    {busy ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 13 }}>{t('Find')}</Text>}
-                  </Pressable>
-                ) : null}
-              </View>
-              {routeNote ? <Text style={{ color: c.sub, fontSize: 12 }}>{routeNote}</Text> : null}
-              {schedOffer ? (
-                <Pressable
-                  onPress={() => {
-                    set({ departTime: schedOffer.departTime, arriveTime: schedOffer.arriveTime });
-                    setSchedOffer(null);
-                  }}
-                  style={{ alignSelf: 'flex-start', backgroundColor: c.pillBg, borderColor: c.cardBorder, borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}
-                  accessibilityRole="button"
-                >
-                  <Text style={{ color: c.orange, fontWeight: '900', fontSize: 13 }}>
-                    {t('Use {dep} → {arr}', { dep: schedOffer.departTime, arr: schedOffer.arriveTime })}
-                  </Text>
-                </Pressable>
-              ) : null}
-            </View>
-
+            {flying ? null : whichFlight}
             {flying ? (
               <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
                 {(['fromCode', 'toCode'] as const).map((k, i) => {
@@ -468,6 +473,27 @@ export default function LegEditorSheet({
                     </React.Fragment>
                   );
                 })}
+              </View>
+            ) : null}
+
+            {/* flights: where from, where to, which day, then pick the flight (Oliver 15 Dec 2026) */}
+            {flying ? (
+              <View style={{ gap: 6 }}>
+                {label(t('Date'))}
+                <Pressable
+                  onPress={() => setDateOpen(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Date')}
+                  style={[...inputStyle, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}
+                >
+                  <Ionicons name="calendar-outline" size={18} color={c.orange} />
+                  <Text style={{ color: normDate(f.date) ? c.ink : c.muted, fontSize: 17, fontWeight: '800', flex: 1 }}>
+                    {normDate(f.date)
+                      ? new Date(`${normDate(f.date)}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+                      : t('Pick the day you fly')}
+                  </Text>
+                  <Ionicons name="chevron-down" size={16} color={c.muted} />
+                </Pressable>
               </View>
             ) : null}
 
@@ -516,10 +542,13 @@ export default function LegEditorSheet({
               </View>
             ) : null}
 
+            {flying ? whichFlight : null}
+
             {/* 3. when (local times at each end) */}
             <View style={{ gap: 6 }}>
-              {label(flying ? t('When (local time at each airport)') : t('When'))}
+              {label(flying ? t('Times (local at each airport)') : t('When'))}
               <View style={{ flexDirection: 'row', gap: 8 }}>
+                {flying ? null : (
                 <View style={{ flex: 1.3, gap: 3 }}>
                   <Text style={[styles.mini, { color: c.muted }]}>{t('Date')}</Text>
                   <TextInput
@@ -532,6 +561,7 @@ export default function LegEditorSheet({
                     style={inputStyle}
                   />
                 </View>
+                )}
                 <View style={{ flex: 1, gap: 3 }}>
                   <Text style={[styles.mini, { color: c.muted }]}>{t('Departs')}</Text>
                   <TextInput
@@ -712,6 +742,20 @@ export default function LegEditorSheet({
           </View>
         </View>
       </KeyboardAvoidingView>
+      {f ? (
+        <DateRangePicker
+          single
+          title={t('Flight date')}
+          visible={dateOpen}
+          checkin={normDate(f.date) || undefined}
+          checkout={normDate(f.date) || undefined}
+          onClose={() => setDateOpen(false)}
+          onDone={(d) => {
+            setDateOpen(false);
+            set({ date: d });
+          }}
+        />
+      ) : null}
     </Modal>
   );
 }
