@@ -136,7 +136,7 @@ let lastVersionCheck = 0;
  * Bandwidth-light freshness: a few-byte file on the website says when the hotel data really changed
  * (new pins, photos, scores). Only then is the full directory downloaded again; otherwise the saved copy stays.
  */
-async function refreshIfDataChanged(current: StayOddsPayload): Promise<void> {
+async function refreshIfDataChanged(current?: StayOddsPayload): Promise<void> {
   if (Date.now() - lastVersionCheck < 30 * 60 * 1000) return;
   lastVersionCheck = Date.now();
   try {
@@ -147,18 +147,29 @@ async function refreshIfDataChanged(current: StayOddsPayload): Promise<void> {
     if (seen === v) return;
     if (inFlightDirectoryFetch) return;
     inFlightDirectoryFetch = fetchStayOddsDataFromNetwork()
-      .catch(() => current)
+      .catch((e) => {
+        if (current) return current;
+        throw e;
+      })
       .finally(() => {
         inFlightDirectoryFetch = null;
       });
     const fresh = await inFlightDirectoryFetch;
-    if (fresh !== current) {
+    if (fresh && fresh !== current && fresh.hotels?.length) {
       await AsyncStorage.setItem(DATA_VERSION_KEY, v);
       backgroundRefreshListeners.forEach((l) => l(fresh));
     }
   } catch {
     // keep the saved copy
   }
+}
+/**
+ * Coming back to the app: iOS and Android keep StayOdds open in the background for hours, and the data was only
+ * checked at a cold start, so a phone opened before a photo fix kept the old placeholder cards all day (Oliver,
+ * 15 Dec 2026, Christmas in Lapland). Same light check as above, at most every 30 minutes.
+ */
+export function checkForNewerData(): void {
+  void refreshIfDataChanged();
 }
 /** Called when a quiet background refresh brings newer data (so open screens update without a restart). */
 export function onBackgroundRefresh(l: (d: StayOddsPayload) => void): () => void {

@@ -4,7 +4,8 @@ import { noteGoodMoment } from './nearby';
 import { noteLocalChange, startSync } from './sync';
 import { Image } from 'expo-image';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { fetchStayOddsData, loadBundledSnapshot, loadCachedDataWithMeta, onBackgroundRefresh } from './api';
+import { checkForNewerData, fetchStayOddsData, loadBundledSnapshot, loadCachedDataWithMeta, onBackgroundRefresh } from './api';
+import { AppState } from 'react-native';
 import { lightImpact } from './haptics';
 import type { AffiliateDeal, Hotel, VideoItem } from './types';
 import { syncWidgetsAndWatch } from './widgetSync';
@@ -128,6 +129,14 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
       }),
     []
   );
+
+  // back from the background: look for newer hotel data (photos, pins, scores) without needing a restart
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') checkForNewerData();
+    });
+    return () => sub.remove();
+  }, []);
 
   const hydrate = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
