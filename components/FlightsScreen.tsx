@@ -1427,7 +1427,9 @@ export default function FlightsScreen({ openCarrier, openDate, openTab }: { open
     // narrow, like Flighty folded: the panel runs nearly edge to edge and the rail's buttons sit in a gutter inside its
     // right side, which the text stays out of, so nothing overlaps until the card is dragged (Oliver 14 Dec)
     const panelW = wide ? leftW : winW - 22;
-    const gutter = wide ? 0 : IOS ? 58 : 62;
+    // iPhone: only the Duo (status bar down one side) puts the toolbar's buttons in a column on the right; every other
+    // iPhone has them along the bottom, so a gutter there left an empty strip down the list and card (15 Dec, iPhone 17 Pro)
+    const gutter = wide ? 0 : IOS ? (sideBar ? 58 : 0) : 62;
     // the low resting place: the panel's top about two thirds of the way down
     peekRef.current = wide ? 0 : Math.max(0, Math.round(winH * 0.64 - listTop));
     const cardX = wide ? rightX : 11;
