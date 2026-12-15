@@ -1,11 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Stack, router } from 'expo-router';
 import React, { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { AILogoRow } from '../components/AILogos';
+import { ORANGE, SettingsGroup, SettingsItem, useSettingsPalette } from '../components/SettingsList';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LiveActivitySwitch } from '../components/LiveActivitySwitch';
-import { DemoControls } from '../components/DemoControls';
-import { AITestCard } from '../components/AITestCard';
 import { openFeedback, openSuggestHotel } from '../components/SupportModals';
 import { GUIDE_URL, openWelcomeTour, openWhatsNew } from '../components/WelcomeTour';
 import { openExternalUrl } from '../lib/api';
@@ -25,190 +23,135 @@ import { useThemeColors } from '../lib/theme';
  * Settings: everything you can change, in one place (Oliver 14 Dec 2026: "there's so much stuff going on... put it all
  * in one place"). Opened from the gear at the top of Home. Each option still works where it lived before (the trip
  * planner's currency and home time menus), and both places change the same saved choice.
+ * 15 Dec 2026 redo (Oliver, from Tripsy): looks like the phone's own Settings (Apple on iPhone, Material 3 on Android),
+ * with Connect your AI at the top. The bigger panels (Lock Screen, on-device AI, demo) moved to their own pages.
  */
 export default function SettingsScreen() {
-  const { colors, isDark } = useThemeColors();
+  const { isDark } = useThemeColors();
+  const c = useSettingsPalette();
   const insets = useSafeAreaInsets();
   const look = useAppearanceMode();
   const lang = useLanguage();
-  const unit = useTempUnit();
+  useTempUnit();
   const [tempChoice, setTempChoiceState] = useState<TempChoice>(getTempChoice());
   const currency = useUserCurrency();
   const homeZone = useHomeTimeZone();
   const fold = usePrivacyFold();
-  const [open, setOpen] = useState<'lang' | 'cur' | 'zone' | null>(null);
-
-  const card = { backgroundColor: isDark ? '#221D19' : '#FFFFFF', borderColor: isDark ? '#3A3029' : '#EADCCB' };
-  const line = isDark ? '#3A3029' : '#EFE3D5';
-  const toggle = (k: 'lang' | 'cur' | 'zone') => {
+  const [open, setOpen] = useState<'look' | 'temp' | 'lang' | 'cur' | 'zone' | null>(null);
+  const toggle = (k: NonNullable<typeof open>) => {
     lightImpact();
     setOpen((o) => (o === k ? null : k));
   };
+  const pick = <T,>(fn: (v: T) => void) => (v: T) => {
+    lightImpact();
+    fn(v);
+    setOpen(null);
+  };
+  const back = (fn: () => void) => () => {
+    router.back();
+    setTimeout(fn, 350);
+  };
+  const more = (p: 'trips' | 'ai' | 'demo') => () => router.push({ pathname: '/settings-more', params: { p } } as never);
 
-  const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
-    <View style={{ gap: 8 }}>
-      <Text style={[st.section, { color: colors.inkMuted }]}>{title.toUpperCase()}</Text>
-      <View style={[st.card, card]}>{children}</View>
-    </View>
-  );
-  const Icon = ({ name, tint }: { name: keyof typeof Ionicons.glyphMap; tint: string }) => (
-    <View style={[st.icon, { backgroundColor: tint }]}>
-      <Ionicons name={name} size={17} color="#FFFFFF" />
-    </View>
-  );
-  const Row = (p: { icon: keyof typeof Ionicons.glyphMap; tint: string; title: string; value?: string; sub?: string; onPress?: () => void; right?: React.ReactNode; first?: boolean; chevron?: 'down' | 'up' | 'open' | 'right' }) => (
-    <Pressable
-      onPress={p.onPress}
-      disabled={!p.onPress}
-      accessibilityRole={p.onPress ? 'button' : undefined}
-      accessibilityLabel={p.value ? `${p.title}, ${p.value}` : p.title}
-      style={({ pressed }) => [st.row, !p.first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: line }, pressed && { opacity: 0.6 }]}
-    >
-      <Icon name={p.icon} tint={p.tint} />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={[st.title, { color: colors.inkPrimary }]} numberOfLines={1}>{p.title}</Text>
-        {p.sub ? <Text style={[st.sub, { color: colors.inkMuted }]}>{p.sub}</Text> : null}
-      </View>
-      {p.value ? <Text style={[st.value, { color: colors.inkMuted }]} numberOfLines={1}>{p.value}</Text> : null}
-      {p.right}
-      {p.chevron ? (
-        <Ionicons
-          name={p.chevron === 'open' ? 'open-outline' : p.chevron === 'down' ? 'chevron-down' : p.chevron === 'up' ? 'chevron-up' : 'chevron-forward'}
-          size={16}
-          color={colors.inkMuted}
-        />
-      ) : null}
-    </Pressable>
-  );
-  // a row of choices, like iOS' segmented control, sized for thumbs
-  const Choices = <T extends string>({ items, value, onPick }: { items: { k: T; label: string; icon?: keyof typeof Ionicons.glyphMap }[]; value: T; onPick: (k: T) => void }) => (
-    <View style={st.choices}>
-      {items.map((o) => {
-        const on = o.k === value;
-        return (
-          <Pressable
-            key={o.k}
-            onPress={() => {
-              lightImpact();
-              onPick(o.k);
-            }}
-            accessibilityRole="button"
-            accessibilityState={{ selected: on }}
-            style={[st.choice, { borderColor: on ? '#E8501A' : line, backgroundColor: on ? (isDark ? '#3A2418' : '#FFF1E8') : 'transparent' }]}
-          >
-            {o.icon ? <Ionicons name={o.icon} size={15} color={on ? '#E8501A' : colors.inkSecondary} /> : null}
-            <Text style={[st.choiceText, { color: on ? '#E8501A' : colors.inkPrimary }]} numberOfLines={1}>{o.label}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-  const List = <T extends string>({ items, value, onPick }: { items: { k: T; label: string }[]; value: T; onPick: (k: T) => void }) => (
-    <View style={{ paddingHorizontal: 14, paddingBottom: 12, gap: 6 }}>
-      {items.map((o) => {
-        const on = o.k === value;
-        return (
-          <Pressable
-            key={o.k}
-            onPress={() => {
-              lightImpact();
-              onPick(o.k);
-              setOpen(null);
-            }}
-            accessibilityRole="button"
-            accessibilityState={{ selected: on }}
-            style={[st.listRow, { borderColor: on ? '#E8501A' : line, backgroundColor: on ? (isDark ? '#3A2418' : '#FFF1E8') : 'transparent' }]}
-          >
-            <Text style={[st.listText, { color: colors.inkPrimary }, on && { fontWeight: '800' }]} numberOfLines={1}>{o.label}</Text>
-            {on ? <Ionicons name="checkmark" size={17} color="#E8501A" /> : null}
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-
-  const langName = LANGUAGES.find((l) => l.code === lang)?.name ?? 'English';
-  const curLabel = TRIP_CURRENCIES.find((c) => c.code === currency)?.label ?? currency;
+  const LOOKS: { k: AppearanceMode; label: string }[] = [
+    { k: 'system', label: t('Automatic') },
+    { k: 'light', label: t('Light') },
+    { k: 'dark', label: t('Dark') },
+    { k: 'midnight', label: t('Midnight') },
+    { k: 'sunset', label: t('Sunset') },
+  ];
   const phoneUnit = phoneUsesFahrenheit() ? '°F' : '°C';
+  const TEMPS: { k: TempChoice; label: string }[] = [
+    { k: 'auto', label: t('Automatic ({0})', { 0: phoneUnit }) },
+    { k: 'C', label: t('Celsius') },
+    { k: 'F', label: t('Fahrenheit') },
+  ];
+  const langName = LANGUAGES.find((l) => l.code === lang)?.name ?? 'English';
+  const curLabel = TRIP_CURRENCIES.find((x) => x.code === currency)?.label ?? currency;
   const foldable = Boolean(fold.hinge);
+  const exp = (k: NonNullable<typeof open>) => (open === k ? 'collapse' : 'expand') as 'collapse' | 'expand';
 
   return (
     <>
-      <Stack.Screen options={{ title: t('Settings'), headerShown: true, headerLargeTitle: false, headerBackTitle: t('Back'), headerTintColor: colors.inkPrimary, headerStyle: { backgroundColor: colors.sand }, headerShadowVisible: false, contentStyle: { backgroundColor: colors.sand } }} />
+      <Stack.Screen
+        options={{
+          title: t('Settings'),
+          headerShown: true,
+          headerLargeTitle: Platform.OS === 'ios',
+          headerBackTitle: t('Back'),
+          headerTintColor: Platform.OS === 'ios' ? ORANGE : c.label,
+          headerStyle: { backgroundColor: c.bg },
+          headerLargeStyle: { backgroundColor: c.bg },
+          headerTitleStyle: { color: c.label },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: c.bg },
+        }}
+      />
       <ScrollView
-        style={{ flex: 1, backgroundColor: colors.sand }}
-        contentContainerStyle={{ padding: 16, paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingBottom: insets.bottom + 40, gap: 22, maxWidth: 720, width: '100%', alignSelf: 'center' }}
+        style={{ flex: 1, backgroundColor: c.bg }}
         contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={{ paddingHorizontal: 16, paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingTop: 8, paddingBottom: insets.bottom + 40, gap: Platform.OS === 'ios' ? 30 : 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}
       >
-        <Section title={t('Look and language')}>
-          <Row first icon="contrast" tint="#6B5BD6" title={t('Appearance')} />
-          <Choices<AppearanceMode>
-            value={look}
-            onPick={(m) => setAppearance(m)}
-            items={[
-              { k: 'system', label: t('Automatic'), icon: 'contrast-outline' },
-              { k: 'light', label: t('Light'), icon: 'sunny' },
-              { k: 'dark', label: t('Dark'), icon: 'moon' },
-              { k: 'midnight', label: t('Midnight'), icon: 'moon-outline' },
-              { k: 'sunset', label: t('Sunset'), icon: 'partly-sunny-outline' },
-            ]}
-          />
-          <Row icon="language" tint="#2E86DE" title={t('Language')} value={langName} onPress={() => toggle('lang')} chevron={open === 'lang' ? 'up' : 'down'} />
-          {open === 'lang' ? <List<Lang> value={lang} onPick={(l) => setLanguage(l)} items={LANGUAGES.map((l) => ({ k: l.code as Lang, label: l.name }))} /> : null}
-        </Section>
-
-        <Section title={t('Units')}>
-          <Row
-            first
-            icon="thermometer"
-            tint="#F2A33A"
-            title={t('Temperature')}
-            sub={tempChoice === 'auto' ? t('Follows your phone ({0})', { 0: phoneUnit }) : undefined}
-            value={`°${unit}`}
-          />
-          <Choices<TempChoice>
-            value={tempChoice}
-            onPick={(k) => {
-              setTempChoice(k);
-              setTempChoiceState(k);
-            }}
-            items={[
-              { k: 'auto', label: t('Automatic') },
-              { k: 'C', label: t('Celsius') },
-              { k: 'F', label: t('Fahrenheit') },
-            ]}
-          />
-          <Row icon="cash" tint="#1E9E6A" title={t('Currency')} sub={t('Prices across the app')} value={curLabel} onPress={() => toggle('cur')} chevron={open === 'cur' ? 'up' : 'down'} />
-          {open === 'cur' ? <List<TripCurrencyCode> value={currency} onPick={(c) => setUserCurrency(c)} items={TRIP_CURRENCIES.map((c) => ({ k: c.code, label: c.label }))} /> : null}
-          <Row icon="time" tint="#0B3B5C" title={t('Home time zone')} sub={t('For flight times back home')} value={homeZoneLabel(homeZone)} onPress={() => toggle('zone')} chevron={open === 'zone' ? 'up' : 'down'} />
-          {open === 'zone' ? <List<string> value={homeZone} onPick={(z) => void setHomeTimeZone(z)} items={HOME_ZONES.map((z) => ({ k: z.zone, label: z.label }))} /> : null}
-        </Section>
-
-        <Section title={t('Trips and flights')}>
-          <View style={{ padding: 12, gap: 10 }}>
-            <LiveActivitySwitch />
+        {/* Connect your AI: StayOdds inside ChatGPT, Claude and the rest (Oliver 15 Dec: "easy to connect them and find out what they do") */}
+        <Pressable
+          onPress={() => router.push('/connect-ai' as never)}
+          accessibilityRole="button"
+          accessibilityLabel={t('Connect your AI')}
+          android_ripple={{ color: c.pressed }}
+          style={({ pressed }) => [st.hero, { backgroundColor: c.cell, borderRadius: Platform.OS === 'ios' ? 26 : 28 }, pressed && Platform.OS === 'ios' && { backgroundColor: c.pressed }]}
+        >
+          <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+            <Text style={[st.heroTitle, { color: c.label }]}>{t('Connect your AI')}</Text>
+            <Text style={[st.heroBody, { color: c.secondary }]}>{t('Ask ChatGPT, Claude and other assistants about any StayOdds hotel: scores, prices and what guests say.')}</Text>
+            <AILogoRow size={30} style={{ marginTop: 10 }} />
+            <Text style={[st.heroLink, { color: isDark ? '#FF7A45' : ORANGE }]}>{t('Set it up in a minute')}</Text>
           </View>
-        </Section>
+        </Pressable>
 
-        {/* moved here from Home (Oliver 14 Dec: Home was too busy) */}
-        <Section title={t('Demo and new features')}>
-          <View style={{ padding: 12, gap: 10 }}>
-            <DemoControls />
-          </View>
-        </Section>
+        <SettingsGroup title={t('General')}>
+          <SettingsItem ion="contrast-outline" md="contrast" title={t('Appearance')} value={LOOKS.find((l) => l.k === look)?.label} onPress={() => toggle('look')} chevron={exp('look')} />
+          {open === 'look' ? LOOKS.map((o) => <SettingsItem key={o.k} option title={o.label} checked={o.k === look} onPress={() => pick<AppearanceMode>(setAppearance)(o.k)} />) : null}
+          <SettingsItem ion="language-outline" md="translate" title={t('Language')} value={langName} onPress={() => toggle('lang')} chevron={exp('lang')} />
+          {open === 'lang' ? LANGUAGES.map((l) => <SettingsItem key={l.code} option title={l.name} checked={l.code === lang} onPress={() => pick<Lang>(setLanguage)(l.code as Lang)} />) : null}
+        </SettingsGroup>
 
-        <Section title={t('AI on this device')}>
-          <View style={{ padding: 12, gap: 10 }}>
-            <AITestCard />
-          </View>
-        </Section>
+        <SettingsGroup title={t('Units')}>
+          <SettingsItem ion="thermometer-outline" md="device-thermostat" title={t('Temperature')} value={TEMPS.find((x) => x.k === tempChoice)?.label} onPress={() => toggle('temp')} chevron={exp('temp')} />
+          {open === 'temp'
+            ? TEMPS.map((o) => (
+                <SettingsItem
+                  key={o.k}
+                  option
+                  title={o.label}
+                  checked={o.k === tempChoice}
+                  onPress={() =>
+                    pick<TempChoice>((v) => {
+                      setTempChoice(v);
+                      setTempChoiceState(v);
+                    })(o.k)
+                  }
+                />
+              ))
+            : null}
+          <SettingsItem ion="cash-outline" md="payments" title={t('Currency')} value={curLabel} onPress={() => toggle('cur')} chevron={exp('cur')} />
+          {open === 'cur' ? TRIP_CURRENCIES.map((x) => <SettingsItem key={x.code} option title={x.label} checked={x.code === currency} onPress={() => pick<TripCurrencyCode>(setUserCurrency)(x.code)} />) : null}
+          <SettingsItem ion="time-outline" md="schedule" title={t('Home time zone')} sub={t('For flight times back home')} value={homeZoneLabel(homeZone)} onPress={() => toggle('zone')} chevron={exp('zone')} />
+          {open === 'zone' ? HOME_ZONES.map((z) => <SettingsItem key={z.zone} option title={z.label} checked={z.zone === homeZone} onPress={() => pick<string>((v) => void setHomeTimeZone(v))(z.zone)} />) : null}
+        </SettingsGroup>
 
-        {foldable || Platform.OS === 'android' ? (
-          <Section title={t('Privacy')}>
-            <Row
-              first
-              icon="eye-off"
-              tint="#7A6A5C"
+        <SettingsGroup title={t('Trips and flights')}>
+          <SettingsItem
+            ion="phone-portrait-outline"
+            md="smartphone"
+            title={Platform.OS === 'ios' ? t('Lock Screen and Dynamic Island') : t('Trip countdown')}
+            sub={t('Flight and check-in countdowns, hotel loyalty status')}
+            onPress={more('trips')}
+            chevron="right"
+          />
+          {foldable || Platform.OS === 'android' ? (
+            <SettingsItem
+              ion="eye-off-outline"
+              md="visibility-off"
               title={t('Privacy fold')}
               sub={t('Hides prices and booking references while a foldable is only partly open')}
               right={
@@ -218,78 +161,53 @@ export default function SettingsScreen() {
                     lightImpact();
                     setPrivacyFoldEnabled(v);
                   }}
-                  trackColor={{ true: '#E8501A', false: undefined }}
+                  trackColor={{ true: Platform.OS === 'ios' ? '#34C759' : '#A33A0F', false: undefined }}
                   accessibilityLabel={t('Privacy fold')}
                 />
               }
             />
-          </Section>
-        ) : null}
+          ) : null}
+        </SettingsGroup>
 
-        <Section title={t('Help')}>
-          <Row first icon="book" tint="#E8501A" title={t('StayOdds guide')} onPress={() => void openExternalUrl(GUIDE_URL)} chevron="open" />
-          <Row
-            icon="sparkles"
-            tint="#C2410C"
-            title={t("What's new")}
-            onPress={() => {
-              router.back();
-              setTimeout(openWhatsNew, 350);
-            }}
+        <SettingsGroup title={t('AI')}>
+          <SettingsItem ion="sparkles-outline" md="auto-awesome" title={t('Connect your AI')} sub={t('ChatGPT, Claude, Gemini and more')} onPress={() => router.push('/connect-ai' as never)} chevron="right" />
+          <SettingsItem
+            ion="hardware-chip-outline"
+            md="memory"
+            title={t('AI on this phone')}
+            sub={Platform.OS === 'ios' ? t('Apple Intelligence: free and private') : t('Gemini Nano: free and private')}
+            onPress={more('ai')}
             chevron="right"
           />
-          <Row
-            icon="play-circle"
-            tint="#6B5BD6"
-            title={t('Welcome tour')}
-            onPress={() => {
-              router.back();
-              setTimeout(openWelcomeTour, 350);
-            }}
-            chevron="right"
-          />
-          <Row
-            icon="add-circle"
-            tint="#0F766E"
-            title={t('Suggest a hotel')}
-            onPress={() => {
-              router.back();
-              setTimeout(openSuggestHotel, 350);
-            }}
-            chevron="right"
-          />
-          <Row
-            icon="chatbubble-ellipses"
-            tint="#E8501A"
-            title={t('Feedback and ideas')}
-            onPress={() => {
-              router.back();
-              setTimeout(openFeedback, 350);
-            }}
-            chevron="right"
-          />
-          <Row icon="star" tint="#F2A33A" title={t('Rate StayOdds')} sub={Platform.OS === 'android' ? t('Opens Google Play') : t('Opens the App Store')} onPress={() => void openStoreReviewPage()} chevron="open" />
-          <Row icon="mail" tint="#2E86DE" title={t('Contact us')} onPress={() => void openExternalUrl('mailto:hello@uncharteditinerary.com?subject=StayOdds')} chevron="open" />
-        </Section>
+        </SettingsGroup>
 
-        <Text style={[st.foot, { color: colors.inkMuted }]}>{`StayOdds ${appVersion()}`}</Text>
+        <SettingsGroup title={t('Help centre')}>
+          <SettingsItem ion="book-outline" md="menu-book" title={t('StayOdds guide')} onPress={() => void openExternalUrl(GUIDE_URL)} chevron="open" />
+          <SettingsItem ion="sparkles-outline" md="new-releases" title={t("What's new")} onPress={back(openWhatsNew)} chevron="right" />
+          <SettingsItem ion="play-circle-outline" md="play-circle-outline" title={t('Welcome tour')} onPress={back(openWelcomeTour)} chevron="right" />
+          <SettingsItem ion="flask-outline" md="science" title={t('Demo and try-outs')} onPress={more('demo')} chevron="right" />
+          <SettingsItem ion="add-circle-outline" md="add-circle-outline" title={t('Suggest a hotel')} onPress={back(openSuggestHotel)} chevron="right" />
+          <SettingsItem ion="chatbubble-ellipses-outline" md="chat-bubble-outline" title={t('Feedback and ideas')} onPress={back(openFeedback)} chevron="right" />
+          <SettingsItem ion="star-outline" md="star-outline" title={t('Rate StayOdds')} onPress={() => void openStoreReviewPage()} chevron="open" />
+          <SettingsItem ion="mail-outline" md="mail-outline" title={t('Contact us')} onPress={() => void openExternalUrl('mailto:hello@uncharteditinerary.com?subject=StayOdds')} chevron="open" />
+        </SettingsGroup>
+
+        <SettingsGroup title={t('About')}>
+          <SettingsItem ion="globe-outline" md="public" title={t('StayOdds website')} onPress={() => void openExternalUrl('https://stayodds.com/')} chevron="open" />
+          <SettingsItem ion="document-text-outline" md="description" title={t('Terms of use')} onPress={() => void openExternalUrl('https://stayodds.com/terms/')} chevron="open" />
+          <SettingsItem ion="hand-left-outline" md="privacy-tip" title={t('Privacy policy')} onPress={() => void openExternalUrl('https://stayodds.com/privacy/')} chevron="open" />
+        </SettingsGroup>
+
+        <Text style={[st.foot, { color: c.secondary }]}>{`StayOdds ${appVersion()}`}</Text>
       </ScrollView>
     </>
   );
 }
 
 const st = StyleSheet.create({
-  section: { fontSize: 12, fontWeight: '800', letterSpacing: 1, marginLeft: 4 },
-  card: { borderRadius: 18, borderWidth: 1, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12, minHeight: 54 },
-  icon: { width: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 16, fontWeight: '700' },
-  sub: { fontSize: 13, marginTop: 2, lineHeight: 17 },
-  value: { fontSize: 15, fontWeight: '600', maxWidth: 170 },
-  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 14, paddingBottom: 14 },
-  choice: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 999, paddingHorizontal: 13, minHeight: 38 },
-  choiceText: { fontSize: 14, fontWeight: '700' },
-  listRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, minHeight: 44 },
-  listText: { fontSize: 15, flex: 1 },
+  hero: { flexDirection: 'row', padding: 20, overflow: 'hidden' },
+  heroTitle: { fontSize: 22, fontWeight: '700', letterSpacing: -0.4 },
+  heroBody: { fontSize: 16, lineHeight: 21 },
+  heroLink: { fontSize: 17, fontWeight: '600', marginTop: 12 },
   foot: { textAlign: 'center', fontSize: 13 },
 });

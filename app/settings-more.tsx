@@ -1,0 +1,57 @@
+import { Stack, useLocalSearchParams } from 'expo-router';
+import React from 'react';
+import { Platform, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AITestCard } from '../components/AITestCard';
+import { DemoControls } from '../components/DemoControls';
+import { LiveActivitySwitch } from '../components/LiveActivitySwitch';
+import { ORANGE, useSettingsPalette } from '../components/SettingsList';
+import { t } from '../lib/i18n';
+import { Text } from '../lib/TText';
+
+/**
+ * The bigger Settings panels on their own pages (15 Dec 2026 Settings redo), so the main list stays a plain list like
+ * the phone's own Settings: Lock Screen countdowns and loyalty status, the on-device AI check, and the demo try-outs.
+ */
+export default function SettingsMoreScreen() {
+  const { p } = useLocalSearchParams<{ p?: string }>();
+  const c = useSettingsPalette();
+  const insets = useSafeAreaInsets();
+  const IOS = Platform.OS === 'ios';
+  const page =
+    p === 'ai'
+      ? { title: t('AI on this phone'), intro: IOS ? t('Ask StayOdds runs on your iPhone with Apple Intelligence: free, private and with no internet needed.') : t('Ask StayOdds runs on your phone with Gemini Nano: free and private.'), body: <AITestCard /> }
+      : p === 'demo'
+        ? { title: t('Demo and try-outs'), intro: t('See the newest features with a sample trip, without changing your own.'), body: <DemoControls /> }
+        : { title: IOS ? t('Lock Screen') : t('Trip countdown'), intro: t('Countdowns to your flights and check-ins, and your hotel loyalty status.'), body: <LiveActivitySwitch /> };
+  return (
+    <>
+      <Stack.Screen
+        options={{
+          title: page.title,
+          headerShown: true,
+          headerLargeTitle: false,
+          // (a pushed page's native large title didn't draw: the page draws its own, Apple size)
+          headerTitle: IOS ? '' : undefined,
+          headerTransparent: false,
+          headerBackTitle: t('Settings'),
+          headerTintColor: IOS ? ORANGE : c.label,
+          headerStyle: { backgroundColor: c.bg },
+          headerLargeStyle: { backgroundColor: c.bg },
+          headerTitleStyle: { color: c.label },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: c.bg },
+        }}
+      />
+      <ScrollView
+        style={{ flex: 1, backgroundColor: c.bg }}
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={{ padding: 16, paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingBottom: insets.bottom + 40, gap: 16, maxWidth: 720, width: '100%', alignSelf: 'center' }}
+      >
+        {IOS ? <Text style={{ fontSize: 34, fontWeight: '700', letterSpacing: 0.4, color: c.label, marginHorizontal: 4, marginBottom: -6 }}>{page.title}</Text> : null}
+        <Text style={{ fontSize: 17, lineHeight: 23, color: c.secondary, marginHorizontal: 4 }}>{page.intro}</Text>
+        <View style={{ backgroundColor: c.cell, borderRadius: IOS ? 26 : 28, padding: 12, gap: 10 }}>{page.body}</View>
+      </ScrollView>
+    </>
+  );
+}

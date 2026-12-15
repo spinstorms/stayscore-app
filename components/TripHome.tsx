@@ -39,6 +39,7 @@ import { PriceDropCards } from './PriceDropCard';
 import { PackingCard } from './PackingCard';
 import { useRecentHotelViews } from '../lib/recentHotels';
 import { openWhatsNew, WelcomeTour } from './WelcomeTour';
+import { AILogoRow } from './AILogos';
 import { openFeedback, openSuggestHotel } from './SupportModals';
 import { FeatureTip } from './FeatureTip';
 import { GuideSheet, openGuide } from './GuideSheet';
@@ -966,13 +967,25 @@ export function TripHome() {
                 {
                   key: 'whatsnew',
                   label: t("What's new"),
-                  sub: '1.2',
+                  sub: '1.4',
                   ring: '#E8501A',
                   icon: 'sparkles' as const,
                   bg: '#E8501A',
                   iconColor: '#FFFFFF',
                   photo: null,
                   onPress: () => openWhatsNew(),
+                },
+                // StayOdds inside ChatGPT, Claude, Gemini and Grok (Oliver 15 Dec 2026, from Tripsy's home screen)
+                {
+                  key: 'connectai',
+                  label: t('Connect AI'),
+                  sub: t('ChatGPT, Claude'),
+                  ring: '#1F1A16',
+                  icon: 'sparkles' as const,
+                  bg: '#1F1A16',
+                  iconColor: '#FFFFFF',
+                  photo: null,
+                  onPress: () => router.push('/connect-ai' as never),
                 },
                 {
                   key: 'suggest',
@@ -1040,7 +1053,7 @@ export function TripHome() {
                   photo: require('../assets/images/hero/thumb-seychelles.jpg'),
                   onPress: () => router.push(routes.map() as never),
                 },
-              ].filter((item) => !bigTablet && ['brands', 'insights'].includes(item.key)).map((item) => (
+              ].filter((item) => !bigTablet && ['brands', 'insights', 'connectai'].includes(item.key)).map((item) => (
                 <Pressable
                   key={item.key}
                   onPress={() => {
@@ -1064,11 +1077,16 @@ export function TripHome() {
                     overflow: 'hidden',
                   }}
                 >
+                  {item.key === 'connectai' ? (
+                    // the AI marks themselves, so it reads as "works with ChatGPT, Claude..." at a glance
+                    <AILogoRow size={17} style={{ gap: 5, paddingLeft: 6 }} />
+                  ) : (
                   <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: item.bg, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
                     {item.photo ? <ExpoImage source={item.photo} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
                     {item.photo ? <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(18, 15, 13, 0.3)' }]} /> : null}
                     <Ionicons name={item.icon} size={14} color={item.iconColor} />
                   </View>
+                  )}
                   <Text style={{ fontSize: 13, fontWeight: '800', color: colors.inkPrimary }} numberOfLines={1}>
                     {item.label}
                   </Text>
