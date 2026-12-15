@@ -1,4 +1,5 @@
 {
-  "mode": "status",
-  "versions": 2
+  "mode": "version",
+  "version": "1.4.3",
+  "textDir": "store/i18n-1.4.3"
 }
