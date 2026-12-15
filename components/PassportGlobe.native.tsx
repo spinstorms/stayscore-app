@@ -1,7 +1,8 @@
 import { AppleMaps, GoogleMaps } from 'expo-maps';
 import React, { useMemo } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import { airportByCode } from '../lib/airports';
+import { airportByCode, airportCountry } from '../lib/airports';
+import { countryName, flagEmoji } from '../lib/regionFlags';
 import { smoothFlightPath } from '../lib/flightPath';
 import { Text } from '../lib/TText';
 import type { FlightItem } from './FlightsScreen';
@@ -59,9 +60,31 @@ export default function PassportGlobe({ flights, dark, height, edge }: { flights
     return { lines, airports: [...ap.entries()], cam: { coordinates: { latitude: cLat, longitude: lng }, zoom } };
   }, [flights]);
 
-  // Android: the planner's navy plane tags, not Google's red pins (Oliver 14 Dec, Pixel Fold)
-  const tagItems = useMemo(() => airports.map(([code]) => ({ id: `pp:ap:${code}`, name: '', pill: { text: `✈ ${code}`, bg: '#0B3B5C' } })), [airports]);
-  const { icons: tagIcons, factory: tagFactory } = useLogoPinIcons(tagItems, Platform.OS !== 'ios');
+  // one round flag per country you flew to or from, in the middle of its airports, with the country's name under it
+  // (Oliver 15 Dec, from Tripsy's visited-countries globe)
+  const countries = useMemo(() => {
+    const by = new Map<string, { lat: number; lng: number; n: number }>();
+    for (const [code, p] of airports) {
+      const iso = airportCountry(code);
+      if (!iso) continue;
+      const c = by.get(iso) || { lat: 0, lng: 0, n: 0 };
+      c.lat += p.lat; c.lng += p.lng; c.n += 1;
+      by.set(iso, c);
+    }
+    return [...by.entries()].map(([iso, c]) => ({ iso, lat: c.lat / c.n, lng: c.lng / c.n }));
+  }, [airports]);
+  // Android: the planner's navy plane tags, not Google's red pins (Oliver 14 Dec, Pixel Fold); the flags on both
+  const tagItems = useMemo(
+    () => [
+      ...(Platform.OS !== 'ios' ? airports.map(([code]) => ({ id: `pp:ap:${code}`, name: '', pill: { text: `✈ ${code}`, bg: '#0B3B5C' } })) : []),
+      ...countries.map((c) => ({ id: `pp:fl:${c.iso}`, name: '', flag: { iso: c.iso, emoji: flagEmoji(c.iso), label: countryName(c.iso) } })),
+    ],
+    [airports, countries],
+  );
+  const { icons: tagIcons, factory: tagFactory } = useLogoPinIcons(tagItems);
+  const flagMarkers = countries
+    .filter((c) => tagIcons[`pp:fl:${c.iso}`])
+    .map((c) => { const ic = tagIcons[`pp:fl:${c.iso}`]; return { id: `pp:fl:${c.iso}`, coordinates: { latitude: c.lat, longitude: c.lng }, title: countryName(c.iso), icon: ic.ref, anchor: ic.anchor }; });
   const style = [styles.wrap, edge ? { flex: 1, borderRadius: 0 } : height ? { height } : { flex: 1 }];
   if (!airports.length) {
     return (
@@ -80,6 +103,8 @@ export default function PassportGlobe({ flights, dark, height, edge }: { flights
           cameraPosition={cam}
           colorScheme={'DARK' as never}
           markers={[]}
+          // Apple's map takes pictures as annotations (markers draw its own red pin)
+          annotations={flagMarkers.map((m) => ({ id: m.id, coordinates: m.coordinates, text: '', icon: m.icon, anchor: m.anchor })) as never}
           // thin pale arcs and small dots, calm on the satellite globe (no code labels crowding Asia)
           circles={airports.map(([code, p]) => ({ id: `pp:ap:${code}`, center: { latitude: p.lat, longitude: p.lng }, radius: 55000, color: '#9CC8FF', lineColor: '#FFFFFF', lineWidth: 1.5 }))}
           polylines={lines.map((l) => ({ ...l, color: 'rgba(214,230,255,0.92)', width: 2.5, contourStyle: 'GEODESIC' as never }))}
@@ -94,7 +119,7 @@ export default function PassportGlobe({ flights, dark, height, edge }: { flights
           // the trip planner's map on Android: Google's ordinary map in the app's light or dark (Oliver 14 Dec)
           colorScheme={(dark ? 'DARK' : 'LIGHT') as never}
           properties={{ mapType: 'NORMAL' } as never}
-          markers={airports.filter(([code]) => tagIcons[`pp:ap:${code}`]).map(([code, p]) => ({ id: `pp:ap:${code}`, coordinates: { latitude: p.lat, longitude: p.lng }, title: code, icon: tagIcons[`pp:ap:${code}`].ref, anchor: { x: 0.5, y: 0.5 } })) as never}
+          markers={[...airports.filter(([code]) => tagIcons[`pp:ap:${code}`]).map(([code, p]) => ({ id: `pp:ap:${code}`, coordinates: { latitude: p.lat, longitude: p.lng }, title: code, icon: tagIcons[`pp:ap:${code}`].ref, anchor: { x: 0.5, y: 0.5 } })), ...flagMarkers] as never}
           polylines={lines.map((l) => ({ ...l, color: dark ? '#D6E6FF' : 'rgba(11,59,92,0.75)', width: 5, geodesic: true }))}
           uiSettings={{ compassEnabled: false, myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false } as never}
         />

@@ -22,6 +22,7 @@ import { brandLogoSource, currentMapBottomInset, currentMapLeadingInset, hotelLo
 import { MapKitSafeProbe, mapKitSafeArea } from './map/MapKitSafeProbe';
 import { useFocusEffect } from 'expo-router';
 import { plateBoxFor, useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
+import { countryName, flagEmoji, isoForCountry } from '../lib/regionFlags';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import { applyLiveTimes, useLiveFlight } from '../lib/flightStatus';
 import type { TransportLeg } from '../lib/tripExport';
@@ -1335,6 +1336,30 @@ export function TripRouteMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stopPins, airportPins, livePlanes, flightLabels, glance, cardsOn, liveCam, geoPlanPins.map((p) => `${p.id}:${p.num}`).join('|')]);
   const { icons: pillIcons, factory: pillFactory } = useLogoPinIcons(pillItems, !IOS || geoPlanPins.length > 0);
+  // a round flag for each country on the trip, hanging under its stops with the country's name (Oliver 15 Dec, from
+  // Tripsy's visited-countries globe). Only when the map is out far enough to see whole countries: a trip across
+  // countries shows them from the start, a one-country trip once you zoom out; never in the half-folded glance view
+  const tripCountries = useMemo(() => {
+    const by = new Map<string, { lat: number; lng: number; n: number }>();
+    for (const h of stops) {
+      const iso = isoForCountry(h.country);
+      if (!iso || h.lat == null || h.lng == null) continue;
+      const c = by.get(iso) || { lat: 0, lng: 0, n: 0 };
+      c.lat += h.lat; c.lng += h.lng; c.n += 1;
+      by.set(iso, c);
+    }
+    return [...by.entries()].map(([iso, c]) => ({ iso, lat: c.lat / c.n, lng: c.lng / c.n }));
+  }, [stops]);
+  const flagsOn = !glance && tripCountries.length > 0 && (tripCountries.length >= 2 ? shownZoom == null || shownZoom < 7 : shownZoom != null && shownZoom < 5);
+  const flagItems = useMemo<LogoPinItem[]>(
+    () => tripCountries.map((c) => ({ id: `flag:${c.iso}`, name: '', flag: { iso: c.iso, emoji: flagEmoji(c.iso), label: countryName(c.iso) } })),
+    [tripCountries]
+  );
+  const { icons: flagIcons, factory: flagFactory } = useLogoPinIcons(flagItems);
+  // (the flag's top at the stops' middle, so it hangs under the hotel plates, whose tips point at the hotel)
+  const flagMarks = flagsOn
+    ? tripCountries.filter((c) => flagIcons[`flag:${c.iso}`]).map((c) => ({ id: `flag:${c.iso}`, coordinates: { latitude: c.lat, longitude: c.lng }, title: countryName(c.iso), text: '', icon: flagIcons[`flag:${c.iso}`].ref, anchor: { x: 0.5, y: 0 } }))
+    : [];
   // A hotel with a brand logo isn't put on the map until its logo picture is ready (up to 2.5 s), so the map draws
   // the logo pin first time. Apple Maps kept the quick "1" pill it drew first and ignored the swap (Oliver, 6 Dec).
   // the full-screen trip map flies in to the trip when it opens: its stop plates wait until it has arrived, instead of
@@ -1503,6 +1528,7 @@ export function TripRouteMap({
       {/* map-pin plates are drawn here, behind the map (on screen so the capture always works), then captured */}
       {logoFactory}
       {pillFactory}
+      {flagFactory}
       {IOS ? (
         <AppleMaps.View
           key={`trip-map:${mapEpoch}`}
@@ -1514,6 +1540,7 @@ export function TripRouteMap({
           {...(cardsOn || fullBleed || fillParent ? { onCameraMove: camMove } : {})}
           markers={[]}
           annotations={[
+            ...flagMarks,
             // the logo pin gets its own id: the map keeps a pin drawn once per id, so swapping the quick "1" pill for
             // the logo under the same id left the first trip showing just "1" until you switched trips (Oliver, 6 Dec)
             ...stopPins.filter((pin) => !flyingIn && !cardedIds.has(pin.h.id) && !waitingForLogo(pin.h)).map(({ h, nums, odds }) => logoIcons[h.id] ? {
@@ -1650,6 +1677,7 @@ export function TripRouteMap({
           colorScheme={isDark ? ('DARK' as never) : ('LIGHT' as never)}
           {...(cardsOn || fullBleed || fillParent ? { onCameraMove: camMove } : {})}
           markers={[
+            ...flagMarks.map(({ text: _t, ...m }) => m),
             // grouped like iPhone (stops on top of each other share one pin), logo plate first, else the orange pill
             ...stopPins
               .filter(({ h }) => !flyingIn && !cardedIds.has(h.id) && !waitingForLogo(h) && (logoIcons[h.id] || pillIcons[`stop:${h.id}`]))

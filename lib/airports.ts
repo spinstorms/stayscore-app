@@ -340,6 +340,20 @@ export function airportTimeZone(code?: string | null): string | null {
   return TZ[c] ?? EXTRA[c]?.tz ?? null;
 }
 
+/** The airport's country (two-letter code) from its time zone, for the Passport's round flags (Oliver 15 Dec). */
+const TZ_COUNTRY: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(COUNTRY_TZ).map(([iso, tz]) => [tz, iso])),
+  'Atlantic/Madeira': 'PT', 'Asia/Vientiane': 'LA', 'Asia/Makassar': 'ID', 'Asia/Jakarta': 'ID', 'Asia/Kathmandu': 'NP',
+  'Asia/Thimphu': 'BT', 'Australia/Sydney': 'AU', 'Australia/Melbourne': 'AU', 'Australia/Brisbane': 'AU', 'Australia/Perth': 'AU',
+  'America/New_York': 'US', 'America/Chicago': 'US', 'America/Denver': 'US', 'America/Los_Angeles': 'US', 'Pacific/Honolulu': 'US',
+  'America/Toronto': 'CA', 'America/Vancouver': 'CA', 'America/Mexico_City': 'MX', 'America/Cancun': 'MX', 'America/Mazatlan': 'MX',
+  'America/Antigua': 'AG', 'America/St_Lucia': 'LC', 'America/Lower_Princes': 'SX', 'America/Santo_Domingo': 'DO', 'America/Sao_Paulo': 'BR',
+};
+export function airportCountry(code?: string | null): string | null {
+  const tz = airportTimeZone(code);
+  return tz ? TZ_COUNTRY[tz] ?? null : null;
+}
+
 /** The phone's own time zone (e.g. Europe/London); used as "home" unless the user picks another. */
 export function deviceTimeZone(): string {
   try {

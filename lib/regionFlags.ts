@@ -83,3 +83,34 @@ export function flagForCountry(country?: string | null): string | undefined {
   if (!iso) return undefined;
   return String.fromCodePoint(...[...iso].map((ch) => 0x1f1e6 + ch.charCodeAt(0) - 65));
 }
+
+/** "Iceland" or "IS" -> "IS" */
+export function isoForCountry(country?: string | null): string | undefined {
+  if (!country) return undefined;
+  const c = country.trim();
+  return /^[A-Z]{2}$/.test(c) ? c : COUNTRY[norm(c)];
+}
+
+/** the country's own name where this file also lists a place in it (ID is listed as Bali too) */
+const NAME: Record<string, string> = {
+  ID: 'Indonesia', GB: 'United Kingdom', US: 'United States', PF: 'French Polynesia', AE: 'United Arab Emirates', TZ: 'Tanzania',
+  BS: 'Bahamas', AG: 'Antigua and Barbuda', CZ: 'Czechia', KR: 'South Korea', TR: 'Türkiye', MO: 'Macau', BL: 'St Barths',
+  KN: 'St Kitts and Nevis', LC: 'St Lucia', MF: 'St Martin', VC: 'St Vincent', TC: 'Turks and Caicos', VG: 'British Virgin Islands',
+  VI: 'US Virgin Islands', CV: 'Cape Verde', CI: "Côte d'Ivoire", CD: 'DR Congo', TL: 'Timor-Leste', BQ: 'Bonaire',
+};
+
+/** "GB" -> "United Kingdom": the system's own country names, else the name this file knows the code by. */
+export function countryName(iso: string): string {
+  try {
+    const n = new (Intl as unknown as { DisplayNames: new (l: string[], o: { type: string }) => { of: (c: string) => string | undefined } }).DisplayNames(['en'], { type: 'region' }).of(iso);
+    if (n && n !== iso) return n;
+  } catch { /* older engines: fall through */ }
+  if (NAME[iso]) return NAME[iso];
+  const k = Object.keys(COUNTRY).find((x) => COUNTRY[x] === iso && x.length > 3);
+  return k ? k.split('_').map((w) => (w === 'and' || w === 'of' ? w : w[0].toUpperCase() + w.slice(1))).join(' ') : iso;
+}
+
+/** the flag emoji for a two-letter country code */
+export function flagEmoji(iso: string): string {
+  return String.fromCodePoint(...[...iso.toUpperCase()].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+}

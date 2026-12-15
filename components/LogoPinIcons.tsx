@@ -5,6 +5,7 @@ import { Text } from '../lib/TText';
 import { captureRef } from 'react-native-view-shot';
 import { brandLogoSource, faintLogoTint } from '../lib/widgetSync';
 import { FAINT_LOGO_TINT, LIGHT_LOGOS } from './BrandPlate';
+import { FLAG_IMAGES } from '../lib/flagImages';
 
 /**
  * Map pins as white plates (hotel brand logo, name, StayOdds %) that the MAP itself places, so they stay glued to
@@ -25,6 +26,8 @@ export type LogoPinItem = {
   /** a plain coloured pill instead of a hotel plate (Android airports, planes, flight labels: Google Maps has no
    * text markers, so without a picture they showed its default red pin; iPhone draws these as text annotations) */
   pill?: { text: string; bg: string };
+  /** a round country flag with its name under it (Passport and trip maps, like Tripsy's visited countries; Oliver 15 Dec) */
+  flag?: { iso: string; emoji: string; label: string };
   /** a smaller plate for small maps (folded Duo, a phone on its side): number, a smaller logo and a smaller % */
   compact?: boolean;
 };
@@ -54,6 +57,7 @@ const FULL_SIZE: boolean = (() => {
 /** the native view instance (newer React Native types View as a function component) */
 type ViewRef = React.ComponentRef<typeof View>;
 const SQ = 50;
+const FLAG = 44;
 const TIP = 6;
 const cache = new Map<string, LogoPinIcon>();
 const fails = new Map<string, number>();
@@ -79,7 +83,7 @@ function trimCache() {
   }
 }
 const keyOf = (i: LogoPinItem) =>
-  [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0, i.pill ? `${i.pill.text}~${i.pill.bg}` : '', i.compact ? 'c' : ''].join('|');
+  [FULL_SIZE ? 'w2' : 's3', i.id, i.brand || '', i.pct ?? '', i.num ?? '', i.showName ? 1 : 0, i.selected ? 1 : 0, i.pill ? `${i.pill.text}~${i.pill.bg}` : '', i.flag ? `f2:${i.flag.iso}~${i.flag.label}` : '', i.compact ? 'c' : ''].join('|');
 
 function shortName(name: string): string {
   // never cut with "…": the plate shows the full first part of the name on up to two lines
@@ -100,6 +104,9 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
   const logoW = logo ? Math.min(maxW, ratio * maxH) : 0;
   const logoH = logo ? logoW / ratio : 0;
   const [laidOut, setLaidOut] = useState<{ w: number; h: number } | null>(null);
+  const flagImg = item.flag ? FLAG_IMAGES[item.flag.iso.toUpperCase()] : undefined;
+  // a flag picture is captured only once it has drawn
+  const [flagDrawn, setFlagDrawn] = useState(!flagImg);
   const [logoDone, setLogoDone] = useState(!logo);
   // Oliver 7 Dec: the first trip's pin again came out without its logo. The hotel logos are now inline pictures
   // (decoded on first use), and the 800 ms safety net captured the plate before the cold logo was painted. So the
@@ -130,7 +137,7 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
   useEffect(() => {
-    if (fired.current || !laidOut || !logoDone) return;
+    if (fired.current || !laidOut || !logoDone || !flagDrawn) return;
     // the logo has been displayed (expo-image onDisplay); wait a few frames so it is painted before the capture
     // (60 ms sometimes caught the plate before its logo, Dec 2026)
     const t = setTimeout(() => {
@@ -139,7 +146,7 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
       onReadyRef.current(ref.current, laidOut.w, laidOut.h, !!logo && !!decoded);
     }, logo ? 220 : 60);
     return () => clearTimeout(t);
-  }, [laidOut, logoDone, logo, decoded]);
+  }, [laidOut, logoDone, logo, decoded, flagDrawn]);
   // the logo drawn only once it has been decoded; until then (or if it failed) the plate carries the name instead
   const logoShown = !!logo && !!decoded;
   const showName = item.showName || !logo || (logoDone && !decoded);
@@ -159,6 +166,31 @@ function Plate({ item, onReady }: { item: LogoPinItem; onReady: (view: ViewRef, 
       <ExpoImage source={decoded} style={{ width: w, height: h }} contentFit="contain" transition={0} onDisplay={() => setLogoDone(true)} onError={() => setLogoDone(true)} />
     );
   const bg = '#FFFFFF';
+  if (item.flag) {
+    // a round flag in a white ring, the country's name under it with a dark outline so it reads on any map
+    return (
+      <View
+        ref={ref}
+        collapsable={false}
+        style={styles.flagWrap}
+        onLayout={(e) => {
+          const { width: w, height: h } = e.nativeEvent.layout;
+          setLaidOut((o) => (o && Math.abs(o.w - w) < 0.5 && Math.abs(o.h - h) < 0.5 ? o : { w, h }));
+        }}
+      >
+        <View style={styles.flagRing}>
+          <View style={styles.flagDisc}>
+            {flagImg ? (
+              <Image source={{ uri: flagImg }} style={StyleSheet.absoluteFill} onLoad={() => setFlagDrawn(true)} onError={() => setFlagDrawn(true)} />
+            ) : (
+              <Text style={styles.flagEmoji} allowFontScaling={false}>{item.flag.emoji}</Text>
+            )}
+          </View>
+        </View>
+        <Text style={styles.flagLabel} numberOfLines={1} allowFontScaling={false}>{item.flag.label}</Text>
+      </View>
+    );
+  }
   if (item.pill) {
     return (
       <View
@@ -282,7 +314,7 @@ export function useLogoPinIcons(items: LogoPinItem[], enabled = true): { icons: 
       const fallback = !item.pill && !withLogo && !!brandLogoSource(item.brand, item.id, false);
       retryDue.delete(k);
       // a retry that still has no logo keeps the name plate already on the map
-      if (!(fallback && cache.get(k))) cache.set(k, { ref: img, anchor: item.pill ? { x: 0.5, y: 0.5 } : { x: 0.5, y: FULL_SIZE && h > 0 ? Math.min(1, (h - PAD) / h) : 1 }, w, h, fallback });
+      if (!(fallback && cache.get(k))) cache.set(k, { ref: img, anchor: item.flag ? { x: 0.5, y: h > 0 ? (PAD + FLAG / 2) / h : 0.3 } : item.pill ? { x: 0.5, y: 0.5 } : { x: 0.5, y: FULL_SIZE && h > 0 ? Math.min(1, (h - PAD) / h) : 1 }, w, h, fallback });
       if (fallback) {
         const n = (nameRetries.get(k) || 0) + 1;
         nameRetries.set(k, n);
@@ -371,6 +403,15 @@ const styles = StyleSheet.create({
   logoBox: { height: 30, justifyContent: 'center' },
   name: { color: '#1B1A17', fontSize: 14, lineHeight: 16, fontWeight: '900', letterSpacing: -0.2, maxWidth: 150, flexShrink: 1 },
   pct: { color: '#E8501A', fontSize: 20, fontWeight: '900', letterSpacing: -0.5 },
+  flagWrap: { padding: PAD, alignItems: 'center', alignSelf: 'flex-start', backgroundColor: 'transparent' },
+  flagRing: { width: FLAG, height: FLAG, borderRadius: FLAG / 2, backgroundColor: '#FFFFFF', padding: 3, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
+  flagDisc: { flex: 1, borderRadius: FLAG / 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#E9E2D8' },
+  // an emoji flag is a rectangle: drawn big and centred, the circle crops it to a round flag
+  flagEmoji: { fontSize: Platform.OS === 'ios' ? 48 : 44, lineHeight: Platform.OS === 'ios' ? 56 : 52, textAlign: 'center', width: 70, marginTop: Platform.OS === 'ios' ? 2 : 0 },
+  flagLabel: {
+    marginTop: 3, color: '#FFFFFF', fontSize: 15, fontWeight: '900', letterSpacing: -0.2, maxWidth: 160,
+    textShadowColor: 'rgba(0,0,0,0.95)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 0 },
+  },
   pillWrap: { padding: 4, alignSelf: 'flex-start', backgroundColor: 'transparent' },
   pill: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 3 },
   pillText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
