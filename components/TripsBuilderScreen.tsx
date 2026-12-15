@@ -23,6 +23,7 @@ import { fmtRoadKm } from '../lib/units';
 import { getBestMonths, getMonthShortName, isBestInMonth } from '../lib/insights';
 import { useAdaptiveLayout, useAndroidBarSpace, useFoldablePosture, useRailInsets } from '../lib/layout';
 import { computeStayOdds } from '../lib/scoring';
+import { TripCover } from './TripCover';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { SHOWCASE_TRIP_ID, useStayOdds, type TripCollection } from '../lib/store';
 import { useThemeColors } from '../lib/theme';
@@ -226,6 +227,8 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
 
   // Share image modal
   const [shareCardOpen, setShareCardOpen] = useState(false);
+  // the trip's cover, like Tripsy's trip page (Oliver 15 Dec 2026): tap the trip's name
+  const [coverOpen, setCoverOpen] = useState(false);
 
   // Compact dropdown modals (Currency, Month, Export/More)
   const [currencyMenuOpen, setCurrencyMenuOpen] = useState(false);
@@ -2028,6 +2031,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           setRenaming(null);
           setSwitcherOpen(true);
         }}
+        onOpenCover={() => setCoverOpen(true)}
         onTotalPress={() => {
           if (hasLiveCapable) void fetchLiveRatesForTrip(true);
           else setCurrencyMenuOpen(true);
@@ -2993,6 +2997,23 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       />
 
       {activeTrip && schedule.length > 0 ? (
+        <>
+          <TripCover
+            visible={coverOpen}
+            onClose={() => setCoverOpen(false)}
+            name={activeTrip.name}
+            stops={schedule.map((it) => ({ hotel: it.hotel, nights: it.nights, checkIn: it.checkIn, odds: computeStayOdds(it.hotel).greatStayOdds ?? null }))}
+            homeAirport={homeCode()}
+            odds={avgOdds}
+            total={totalLine}
+            flights={[activeMeta.arrivalLeg, activeMeta.departureLeg, ...Object.values(activeMeta.legsByPair || {})].filter((l) => l && (l.mode === 'flight' || l.mode === 'seaplane')).length}
+            onSwitch={() => { setCoverOpen(false); setRenaming(null); setTimeout(() => setSwitcherOpen(true), 350); }}
+            onAddHotel={() => { setCoverOpen(false); setPickerSearch(''); setTimeout(() => setPickerOpen(true), 350); }}
+            onFlights={() => { setCoverOpen(false); setTimeout(() => router.push('/flights' as never), 350); }}
+            onWeather={() => { setCoverOpen(false); setTimeout(() => openTripWeather(activeTrip.name, weatherStops), 350); }}
+            onShare={() => { setCoverOpen(false); setTimeout(() => setShareCardOpen(true), 350); }}
+            onStop={(h) => { setCoverOpen(false); setTimeout(() => openHotel(h), 350); }}
+          />
         <TripShareCardModal
           visible={shareCardOpen}
           onClose={() => setShareCardOpen(false)}
@@ -3005,6 +3026,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
           estimatedTotalLabel={estimatedTotalLocal != null ? fmtLocal(estimatedTotalLocal) : null}
           avgOdds={avgOdds}
         />
+        </>
       ) : null}
 
       <Modal visible={zonePickerOpen} transparent animationType="fade" onRequestClose={() => setZonePickerOpen(false)}>

@@ -22,6 +22,7 @@ export function TripLine({
   compact,
   c,
   onOpenSwitcher,
+  onOpenCover,
   onTotalPress,
 }: {
   name: string;
@@ -35,6 +36,8 @@ export function TripLine({
   compact: boolean;
   c: TripCardColors;
   onOpenSwitcher: () => void;
+  /** tap the name: the trip's cover (Tripsy style); the orange arrow still opens the switcher */
+  onOpenCover?: () => void;
   onTotalPress: () => void;
 }) {
   const [w, setW] = useState(0);
@@ -47,7 +50,7 @@ export function TripLine({
       <Pressable
         onPress={() => {
           lightImpact();
-          onOpenSwitcher();
+          (onOpenCover ?? onOpenSwitcher)();
         }}
         onLayout={(e) => {
           const nw = Math.round(e.nativeEvent.layout.width);
@@ -55,15 +58,24 @@ export function TripLine({
         }}
         style={{ flex: 1, minWidth: 0 }}
         accessibilityRole="button"
-        accessibilityLabel={`${name}. ${t('Switch, rename or add trips')}`}
+        accessibilityLabel={onOpenCover ? `${name}. ${t('Open the trip cover')}` : `${name}. ${t('Switch, rename or add trips')}`}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
           <Text style={{ color: c.ink, fontSize: font, fontWeight: '900', letterSpacing: -0.4, flexShrink: 1 }} numberOfLines={2}>
             {name}
           </Text>
-          <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: c.orange, alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable
+            onPress={() => {
+              lightImpact();
+              onOpenSwitcher();
+            }}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={t('Switch, rename or add trips')}
+            style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: c.orange, alignItems: 'center', justifyContent: 'center' }}
+          >
             <Ionicons name="chevron-down" size={14} color="#FFFFFF" />
-          </View>
+          </Pressable>
         </View>
         <Text style={{ color: c.sub, fontSize: compact ? 12.5 : 13.5, fontWeight: '600', marginTop: 2 }} numberOfLines={2}>
           {meta}

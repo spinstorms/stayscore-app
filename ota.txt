@@ -663,3 +663,4 @@ Round country flags with names on the Passport globe and trip maps (Tripsy style
 What's new brought up to 1.4 (Flights, Passport, flags, weather, Lock Screen, widgets, Lapland), shown once; Guide's Feature tour shows everything, 15 Dec 2026
 Settings redone in Apple / Material 3 style; Connect your AI page (Claude, ChatGPT, Gemini, Grok) with Home pill and shortcut, 15 Dec 2026
 AI logos inline so the update stays under 1,000 files, 15 Dec 2026
+Trip cover (Tripsy style): tap a trip's name, 15 Dec 2026
