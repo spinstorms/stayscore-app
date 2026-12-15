@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import React from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { AI_LOGO_IMAGES as L } from '../lib/aiLogoImages';
 import { useThemeColors } from '../lib/theme';
 
 /**
@@ -13,8 +14,8 @@ export const STAYODDS_MCP_URL = 'https://yfupehkygkkccybefuam.supabase.co/functi
 export type AIApp = {
   key: 'claude' | 'chatgpt' | 'gemini' | 'grok';
   name: string;
-  logo: number;
-  logoDark?: number;
+  logo: { uri: string };
+  logoDark?: { uri: string };
   /** where to add a connector */
   openUrl: string;
   /** who can add one, in a few words */
@@ -26,7 +27,7 @@ export const AI_APPS: AIApp[] = [
   {
     key: 'claude',
     name: 'Claude',
-    logo: require('../assets/ai-logos/claude.png'),
+    logo: { uri: L.claude },
     openUrl: 'https://claude.ai/customize/connectors',
     who: 'Every plan, including Free',
     steps: [
@@ -39,8 +40,8 @@ export const AI_APPS: AIApp[] = [
   {
     key: 'chatgpt',
     name: 'ChatGPT',
-    logo: require('../assets/ai-logos/chatgpt.png'),
-    logoDark: require('../assets/ai-logos/chatgpt-dark.png'),
+    logo: { uri: L.chatgpt },
+    logoDark: { uri: L.chatgpt_dark },
     openUrl: 'https://chatgpt.com/plugins',
     who: 'Plus, Pro, Business and Enterprise, on the web',
     steps: [
@@ -53,7 +54,7 @@ export const AI_APPS: AIApp[] = [
   {
     key: 'gemini',
     name: 'Gemini',
-    logo: require('../assets/ai-logos/gemini.png'),
+    logo: { uri: L.gemini },
     openUrl: 'https://gemini.google.com/',
     who: 'Personal Google accounts in the US, on a computer',
     steps: [
@@ -66,8 +67,8 @@ export const AI_APPS: AIApp[] = [
   {
     key: 'grok',
     name: 'Grok',
-    logo: require('../assets/ai-logos/grok.png'),
-    logoDark: require('../assets/ai-logos/grok-dark.png'),
+    logo: { uri: L.grok },
+    logoDark: { uri: L.grok_dark },
     openUrl: 'https://grok.com/connectors',
     who: 'Grok on the web',
     steps: [
