@@ -305,8 +305,25 @@ export default function TripWeatherScreen() {
   // Flights keeps its buttons (Oliver 14 Dec: "the X should be on the rail side")
   const { height } = useWindowDimensions();
   const sideBar = insets.right > 40 ? insets.right : 0;
-  const closePos = sideBar ? { top: Math.round((height > width ? 0.29 : 0.2) * height) - 22, right: 48 - 22 } : { top: insets.top + 10, right: (insets.right || 0) + 16 };
-  const closeBtn = (
+  const closePos = { top: insets.top + 10, right: (insets.right || 0) + 16 };
+  // folded Duo: a Back button at the top left, clear of the side column, where a taller island (two Live Activities)
+  // covered the X (Oliver 15 Dec: "could do with a back button on the weather when folded")
+  const closeBtn = sideBar ? (
+    <Pressable
+      onPress={close}
+      accessibilityRole="button"
+      accessibilityLabel={t('Back')}
+      hitSlop={10}
+      style={({ pressed }) => ({
+        position: 'absolute', top: insets.top + 12, left: (insets.left || 0) + 12, zIndex: 20,
+        flexDirection: 'row', alignItems: 'center', gap: 2, height: 40, paddingLeft: 8, paddingRight: 14, borderRadius: 20,
+        backgroundColor: 'rgba(20,24,40,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <Ionicons name="chevron-back" size={22} color={WHITE} />
+      <Text style={{ color: WHITE, fontSize: 16, fontWeight: '600' }}>{t('Back')}</Text>
+    </Pressable>
+  ) : (
     <Pressable
       onPress={close}
       accessibilityRole="button"

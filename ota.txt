@@ -665,3 +665,4 @@ Settings redone in Apple / Material 3 style; Connect your AI page (Claude, ChatG
 AI logos inline so the update stays under 1,000 files, 15 Dec 2026
 Trip cover (Tripsy style): tap a trip's name, 15 Dec 2026
 One-tap Add to Claude, Connect AI at start-up, no zoom-in on trips, flags inside trip plates and on flights, 15 Dec 2026
+Folded Duo: Trips buttons in one menu (no overlap with Live Activities), Back on Weather, 15 Dec 2026
