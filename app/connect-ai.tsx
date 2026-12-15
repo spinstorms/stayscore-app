@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { Stack } from 'expo-router';
 import React, { useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AI_APPS, AILogo, STAYODDS_MCP_URL, type AIApp } from '../components/AILogos';
 import { ORANGE, SettingsGroup, SettingsItem, useSettingsPalette } from '../components/SettingsList';
@@ -41,9 +41,29 @@ export default function ConnectAIScreen() {
     setTimeout(() => setCopied((x) => (x === what ? null : x)), 2200);
   };
 
-  // one tap: Claude opens already filled in; the others get the address copied first, then open where it's pasted
+  // Gemini and ChatGPT only add connectors on a computer: one tap sends the person everything they need there (Oliver
+  // 15 Dec: "Gemini links just to the normal page ... I'd have no idea what to do with Gemini")
+  const sendToComputer = (a: AIApp) => {
+    lightImpact();
+    const lines = (a.shareSteps ?? []).map((l, i) => `${i + 2}. ${t(l).replace('{url}', STAYODDS_MCP_URL)}`);
+    const message = [
+      t('Add StayOdds to {0} (about a minute):', { 0: a.name }),
+      `1. ${t('Open')} ${a.openUrl}`,
+      ...lines,
+    ].join('\n');
+    void Share.share({ message, title: t('Add StayOdds to {0}', { 0: a.name }) });
+  };
+
+  // one tap: Claude opens already filled in; Gemini and ChatGPT open their steps (set up on a computer); Grok gets
+  // the address copied first, then opens where it's pasted
   const connect = async (a: AIApp) => {
     lightImpact();
+    if (a.computer) {
+      // one tap: the steps open and the share sheet comes up with the link, the address and the clicks
+      setOpen(a.key);
+      sendToComputer(a);
+      return;
+    }
     if (!a.prefilled) {
       await Clipboard.setStringAsync(STAYODDS_MCP_URL);
       setCopied(a.key);
@@ -96,7 +116,7 @@ export default function ConnectAIScreen() {
           {t('Plan with your favourite AI assistant and it checks StayOdds for you: the scores, guest and critic ratings, prices and what guests say about every hotel.')}
         </Text>
 
-        <SettingsGroup title={t('AI assistants')} footer={t('Tap Connect. Claude opens with StayOdds filled in; for the others the address is copied for you to paste. StayOdds also has free AI built in: Ask StayOdds on Home.')}>
+        <SettingsGroup title={t('AI assistants')} footer={t('Claude opens with StayOdds filled in. Gemini and ChatGPT are set up once on a computer: StayOdds sends you the link and the address. StayOdds also has free AI built in: Ask StayOdds on Home.')}>
           {AI_APPS.flatMap((a) => {
             const on = open === a.key;
             const rows = [
@@ -118,7 +138,7 @@ export default function ConnectAIScreen() {
                     hitSlop={6}
                     style={({ pressed }) => [st.pill, { backgroundColor: accent }, pressed && { opacity: 0.75 }]}
                   >
-                    <Text style={st.pillText}>{copied === a.key ? t('Copied') : t('Connect')}</Text>
+                    <Text style={st.pillText}>{copied === a.key ? t('Copied') : a.computer ? t('Set up') : t('Connect')}</Text>
                   </Pressable>
                 }
               />,
@@ -126,6 +146,13 @@ export default function ConnectAIScreen() {
             if (on) {
               rows.push(
                 <View key={`${a.key}:steps`} style={[st.steps, { backgroundColor: c.cell }, !IOS && { borderRadius: 5 }]}>
+                  {a.computer ? (
+                    <View style={[st.callout, { backgroundColor: isDark ? '#3A2418' : '#FFF1E8' }]}>
+                      <Text style={[st.calloutText, { color: c.label }]}>
+                        {t('{0} only adds apps on a computer. Send yourself the link, add StayOdds there once, and it works in the {1} app on your phone too.', { 0: a.name, 1: a.name })}
+                      </Text>
+                    </View>
+                  ) : null}
                   {a.steps.map((s, i) => (
                     <View key={i} style={st.step}>
                       <View style={[st.num, { backgroundColor: isDark ? '#3A2418' : '#FFF1E8' }]}>
@@ -135,9 +162,21 @@ export default function ConnectAIScreen() {
                     </View>
                   ))}
                   <View style={st.btns}>
+                    {a.computer ? (
+                      <>
+                        <Button filled label={t('Send to my computer')} onPress={() => sendToComputer(a)} />
+                        <Button label={copied === `${a.key}:c` ? t('Copied') : t('Copy address')} onPress={() => void copy(STAYODDS_MCP_URL, `${a.key}:c`)} />
+                      </>
+                    ) : (
                     <Button filled label={a.prefilled ? t('Add to {0}', { 0: a.name }) : copied === a.key ? t('Address copied, opening…') : t('Connect {0}', { 0: a.name })} onPress={() => void connect(a)} />
-                    {a.prefilled ? null : <Button label={copied === `${a.key}:c` ? t('Copied') : t('Copy address')} onPress={() => void copy(STAYODDS_MCP_URL, `${a.key}:c`)} />}
+                    )}
+                    {a.prefilled || a.computer ? null : <Button label={copied === `${a.key}:c` ? t('Copied') : t('Copy address')} onPress={() => void copy(STAYODDS_MCP_URL, `${a.key}:c`)} />}
                   </View>
+                  {a.computer ? (
+                    <Pressable onPress={() => { lightImpact(); void openExternalUrl(a.openUrl); }} accessibilityRole="link" hitSlop={8}>
+                      <Text style={{ color: accent, fontSize: 15, fontWeight: '600' }}>{t('On a computer or iPad now? Open {0}', { 0: a.name })}</Text>
+                    </Pressable>
+                  ) : null}
                 </View>
               );
             }
@@ -182,5 +221,7 @@ const st = StyleSheet.create({
   btns: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 4 },
   btn: { borderRadius: 999, paddingHorizontal: 18, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   btnText: { fontSize: 16, fontWeight: '600' },
+  callout: { borderRadius: 12, padding: 12 },
+  calloutText: { fontSize: 15, lineHeight: 20 },
   note: { fontSize: 13, lineHeight: 18, marginHorizontal: 20 },
 });

@@ -20,6 +20,11 @@ export type AIApp = {
   openUrl: string;
   /** true when openUrl already carries StayOdds' name and address (Claude's install link), so one tap is all it takes */
   prefilled?: boolean;
+  /** only adds connectors on a computer (Gemini, ChatGPT's Developer mode): the app sends the person a ready-made
+   *  message with the link, the address and the clicks instead of opening a page they can't use on the phone */
+  computer?: boolean;
+  /** the clicks, as plain lines for that message (the address goes in where {url} is) */
+  shareSteps?: string[];
   /** who can add one, in a few words */
   who: string;
   steps: string[];
@@ -47,25 +52,41 @@ export const AI_APPS: AIApp[] = [
     logo: { uri: L.chatgpt },
     logoDark: { uri: L.chatgpt_dark },
     openUrl: 'https://chatgpt.com/plugins',
-    who: 'Plus, Pro, Business and Enterprise, on the web',
+    computer: true,
+    who: 'Plus, Pro, Business and Enterprise · set up on a computer',
     steps: [
-      'Tap Connect: the address is copied and ChatGPT opens (on a computer is easiest).',
-      'On Plus or Pro, first turn on Developer mode in Settings, Security.',
-      'In Plugins, tap +, then Add custom MCP server.',
-      'Name it StayOdds, paste the address, choose No authentication and tap Create.',
+      'Tap Send to my computer and send it to yourself (AirDrop, Mail or Messages). It has the link and the address.',
+      'On the computer, open the link. On Plus or Pro, first turn on Developer mode in Settings, Security.',
+      'In Plugins, click +, then Add custom MCP server. Name it StayOdds, paste the address, choose No authentication, then Create.',
+      'Ask ChatGPT about any hotel. It then works in the ChatGPT app on your phone too.',
+    ],
+    shareSteps: [
+      'On Plus or Pro, first turn on Developer mode: Settings, Security.',
+      'In Plugins, click +, then Add custom MCP server.',
+      'Name: StayOdds. Address: {url}',
+      'Choose No authentication, then Create.',
     ],
   },
   {
     key: 'gemini',
     name: 'Gemini',
     logo: { uri: L.gemini },
-    openUrl: 'https://gemini.google.com/',
-    who: 'Personal Google accounts in the US, on a computer',
+    // Gemini's own Connectors page (Customize, Connectors). It has no link that fills in the address, and custom apps
+    // can only be added on the web, then work in the phone app too (checked 15 Dec 2026)
+    openUrl: 'https://gemini.google.com/customize/connectors',
+    computer: true,
+    who: 'Personal Google accounts · set up on a computer',
     steps: [
-      'Tap Connect to copy the address. On a computer, open gemini.google.com.',
-      'Go to Settings, Connected apps, Custom apps, then Add a custom app.',
-      'Paste the address and tap Next.',
-      'In any chat, type @StayOdds and ask your question. It then works in the Gemini app too.',
+      'Tap Send to my computer and send it to yourself (AirDrop, Mail or Messages). It has the link and the address.',
+      'On the computer, open the link. It goes straight to Gemini’s Connectors page.',
+      'Click + Custom, paste the StayOdds address and click Next.',
+      'Tick the box, click Connect, then Accept and continue. StayOdds needs no sign-in.',
+      'In any chat, type @StayOdds and ask. It then works in the Gemini app on your phone too.',
+    ],
+    shareSteps: [
+      'Click + Custom and paste: {url}',
+      'Click Next, tick the box, click Connect, then Accept and continue.',
+      'In any chat, type @StayOdds and ask about a hotel.',
     ],
   },
   {

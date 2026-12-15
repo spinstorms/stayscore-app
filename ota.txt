@@ -667,3 +667,4 @@ Trip cover (Tripsy style): tap a trip's name, 15 Dec 2026
 One-tap Add to Claude, Connect AI at start-up, no zoom-in on trips, flags inside trip plates and on flights, 15 Dec 2026
 Folded Duo: Trips buttons in one menu (no overlap with Live Activities), Back on Weather, 15 Dec 2026
 Folded Duo Weather: Back in the system side rail, 15 Dec 2026
+Connect AI: Gemini and ChatGPT Set up sends the link, address and clicks to your computer, 15 Dec 2026
