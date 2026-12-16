@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 16 Dec 2026, 17:43 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 16 Dec 2026, 21:17 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**158 of 158 ready**
+**159 of 159 ready**
 
-## For the next build (25)
+## For the next build (26)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -34,6 +34,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N157** ✓ code written · Both: Plan it like Oliver (Oliver 16 Dec): say where and how long, get a route built only from hotels Oliver stayed in and filmed, with scores and his review videos, and make it a trip in one tap
 - **N158** ✓ code written · Both: Higher or Lower (Oliver 16 Dec): a hotel guessing game with real photos and logos, streaks and a best score, from Settings and under Score of the day
 - **N159** ✓ code written · iPhone: StandBy fix (Oliver 16 Dec): photo widgets no longer fade to white in StandBy or on a tinted Home Screen; the dark shade is drawn as a picture so tinted StandBy keeps it dark, and in StandBy at night there is no backdrop at all
+- **N160** ✓ code written · Both: Play tidy-up (16 Dec): Android no longer asks for SYSTEM_ALERT_WINDOW (draw over other apps) or WRITE_SETTINGS (system settings); StayOdds uses neither, and Play reviewers question them
 
 ## Every item, with what is already built
 
@@ -197,6 +198,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N157 | Plan it like Oliver (Oliver 16 Dec): say where and how long, get a route built only from hotels Oliver stayed in and filmed, with scores and his review videos, and make it a trip in one tap | Both | ✓ | **new** |
 | N158 | Higher or Lower (Oliver 16 Dec): a hotel guessing game with real photos and logos, streaks and a best score, from Settings and under Score of the day | Both | ✓ | **new** |
 | N159 | StandBy fix (Oliver 16 Dec): photo widgets no longer fade to white in StandBy or on a tinted Home Screen; the dark shade is drawn as a picture so tinted StandBy keeps it dark, and in StandBy at night there is no backdrop at all | iPhone | ✓ | **new** |
+| N160 | Play tidy-up (16 Dec): Android no longer asks for SYSTEM_ALERT_WINDOW (draw over other apps) or WRITE_SETTINGS (system settings); StayOdds uses neither, and Play reviewers question them | Both | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 
