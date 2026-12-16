@@ -146,18 +146,15 @@ export function colPills(F: CardFacts, max: number): Pill[] {
   return p.slice(0, max);
 }
 export function builtFrom(F: CardFacts): string {
-  let s: string;
+  let s = '';
   if (F.reviews) s = `Built from ${num(F.reviews)} guest reviews (${F.g.map((x) => srcName(x[0])).join(', ')})`;
   else if (F.g.length) s = `Built from guest ratings on ${F.g.map((x) => srcName(x[0])).join(', ')}`;
-  else s = 'No guest ratings with enough reviews yet';
   const extra: string[] = [];
   if (F.crit.length) extra.push(`critics (${F.crit.slice(0, 2).join(', ')})`);
   if (F.ours) extra.push('our own stay');
+  // Oliver 16 Dec: say what the score is built from, never who hasn't reviewed it yet
+  if (!s) return extra.length ? `Built from ${extra.join(' and ')}.` : '';
   s += extra.length ? `, plus ${extra.join(' and ')}.` : '.';
-  const missing: string[] = [];
-  if (!F.crit.length) missing.push('No published critic score yet');
-  if (!F.visited) missing.push(missing.length ? "we haven't stayed yet" : "We haven't stayed yet");
-  if (missing.length) s += ` ${missing.join(', and ')}.`;
   return s;
 }
 
@@ -174,9 +171,6 @@ export function verdictFor(list: CardFacts[]): Verdict {
   const closed = list.filter((e) => e.closed);
   const anyCrit = list.some((e) => e.crit.length);
   const anyVisit = list.some((e) => e.visited);
-  const tail: string[] = [];
-  if (!anyCrit) tail.push('No critic scores yet');
-  if (!anyVisit) tail.push(tail.length ? "we haven't stayed at these" : "We haven't stayed at these");
   if (closed.length) out.runs.push({ t: `${closed[0].name} is ${closed[0].closed}. ` });
   const top = scored[0];
   const second = scored[1];
@@ -238,6 +232,5 @@ export function verdictFor(list: CardFacts[]): Verdict {
     out.title = list.map((e) => e.name).join(' vs ');
     out.runs.push({ t: 'Compare every rating source side by side.' });
   }
-  if (tail.length) out.runs.push({ t: ` ${tail.join(', and ')}.`, muted: true });
   return out;
 }

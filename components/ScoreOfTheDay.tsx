@@ -74,9 +74,10 @@ export function ScoreOfTheDay({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h:
   const names = sourceNames(h).map((n) => (n === 'Verified booking guests' ? t('booking guests') : n));
   const guests = g
     ? `${Number(g.rating).toFixed(1)}/10${g.reviewCount ? ` · ${fmtNum(Number(g.reviewCount))} ${t('reviews')}` : ''}\n${names.join(' · ')}`
-    : '—';
-  const critics = (h.officialAwards ?? []).slice(0, 2).map((a) => a.label).filter(Boolean).join(' · ') || t('Not on the critics’ lists yet');
-  const ours = h.visitedByUs ? t('Stayed & filmed') : t('Not stayed yet');
+    : '';
+  // Oliver 16 Dec: only show what someone actually said; a side with nothing to say is left out, never "not yet"
+  const critics = (h.officialAwards ?? []).slice(0, 2).map((a) => a.label).filter(Boolean).join(' · ');
+  const ours = h.visitedByUs ? t('Stayed & filmed') : '';
   const android = Platform.OS === 'android';
   const ink = isDark ? '#F5EDE2' : android ? '#2B160C' : '#141210';
   const sub = isDark ? '#C9BFB3' : android ? '#5C4033' : '#5E554B';
@@ -123,7 +124,7 @@ export function ScoreOfTheDay({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h:
             { k: t('Guests'), v: guests },
             { k: t('Critics'), v: critics },
             { k: t('Our stay'), v: ours },
-          ].map((r) => (
+          ].filter((r) => r.v).map((r) => (
             <View key={r.k} style={styles.row}>
               <Text style={[styles.rowKey, { color: sub }]}>{r.k}</Text>
               <Text style={[styles.rowVal, { color: ink }]} numberOfLines={2}>

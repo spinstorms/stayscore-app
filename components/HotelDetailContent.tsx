@@ -1296,6 +1296,7 @@ export function HotelDetailContent({
           ) : null}
         </View>
       ) : null}
+      {o.officialAwards.length + o.editorialRatings.length + o.youtubeReviews.length > 0 ? (
       <Group title={t('Critics and awards')} c={secC}>
         {o.officialAwards.map((aw, idx) => (
           <LinkRow key={`aw-${aw.label}-${idx}`} c={secC} icon="ribbon-outline" iconColor="#B45309" label={`${aw.label}${aw.year && !String(aw.label).includes(String(aw.year)) ? ` (${aw.year})` : ''}`} body={aw.awardBody || undefined} external onPress={aw.sourceUrl ? () => openExternalUrl(aw.sourceUrl) : undefined} />
@@ -1328,10 +1329,8 @@ export function HotelDetailContent({
           .map((yt, idx) => (
           <LinkRow key={`yt-${yt.creatorName}-${idx}`} c={secC} icon="logo-youtube" iconColor="#DC2626" label={`${yt.creatorName}${yt.sentiment ? ` · ${yt.sentiment}` : ''}`} body={yt.takeaway || undefined} right={isScoreUnverified(yt) ? t('Score unverified') : undefined} external onPress={() => openExternalUrl(yt.sourceUrl)} />
         ))}
-        {o.officialAwards.length + o.editorialRatings.length + o.youtubeReviews.length === 0 ? (
-          <TextRow c={secC} muted last text={t('No critic reviews or awards with a source link yet. We only show ones we can link to.')} />
-        ) : null}
       </Group>
+      ) : null}
       <View style={{ marginTop: 22, marginBottom: 2, paddingHorizontal: 4 }}>
         <Text style={[styles.groupHead, { color: sc.ink }]} accessibilityRole="header">{t('Plan your stay')}</Text>
       </View>
