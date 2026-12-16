@@ -43,8 +43,10 @@ const WEIGHT: Record<string, number> = {
   'trip-recap': ACTIONS_NEEDED,
 };
 
+/** The installed app's own version (the one in TestFlight / the store). expoConfig.version comes with each
+ *  over-the-air update, so an older install showed the newest number (Oliver 16 Dec: Settings said 1.4.5 on 1.4.3). */
 export function appVersion(): string {
-  return String(Constants.expoConfig?.version ?? Constants.nativeAppVersion ?? '0');
+  return String(Constants.nativeAppVersion ?? Constants.expoConfig?.version ?? '0');
 }
 
 async function load(): Promise<ReviewState> {

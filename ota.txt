@@ -674,3 +674,4 @@ Trips opens on the full planner (journal from its tile), Rate Scout no-prices ca
 2026-12-15T23:35Z Adding a flight: pick the airports and the day, then tap your flight from the list; number and times fill in
 2026-12-16T18:35Z Plan it like Uncharted Itinerary (was 'like Oliver', says 'we'); 194 new phrases translated into all 11 languages
 2026-12-16T19:29Z Make a widget: Your widgets at the top with an Edit button; 'Editing <name>' and a New button while changing one
+2026-12-16T19:51Z Settings shows the installed app version (was the over-the-air number, so 1.4.3 showed as 1.4.5)
