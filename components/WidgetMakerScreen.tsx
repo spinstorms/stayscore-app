@@ -1,0 +1,477 @@
+import { Ionicons } from '@expo/vector-icons';
+import Constants from 'expo-constants';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BrandPlate } from './BrandPlate';
+import { Image } from './SafeImage';
+import { ORANGE } from './SettingsList';
+import { lightImpact, selectionTick } from '../lib/haptics';
+import { t } from '../lib/i18n';
+import { useOnDeviceAI } from '../lib/onDeviceAI';
+import { useStayOdds } from '../lib/store';
+import { Text, TextInput } from '../lib/TText';
+import { useThemeColors } from '../lib/theme';
+import type { Hotel } from '../lib/types';
+import {
+  ACCENTS,
+  BLOCKS,
+  deleteRecipe,
+  defaultBlocks,
+  fitBlocks,
+  loadRecipes,
+  makerSuggestions,
+  newRecipeId,
+  recipeFromText,
+  saveRecipe,
+  type MakerContext,
+  type WidgetBlock,
+  type WidgetCustom,
+  type WidgetRecipe,
+  type WidgetSubject,
+} from '../lib/widgetMaker';
+import { previewCustomWidget, widgetPhotoUrl } from '../lib/widgetSync';
+
+/** N152: My Widget is in the app from 1.4.4 (iPhone, iPad and Android) */
+export function widgetMakerAvailable(): boolean {
+  if (Platform.OS === 'web') return false;
+  const [a = 0, b = 0, c = 0] = String(Constants.nativeAppVersion ?? '0').split('.').map((n) => parseInt(n, 10) || 0);
+  return a > 1 || (a === 1 && (b > 4 || (b === 4 && c >= 4)));
+}
+
+type Size = 'small' | 'medium' | 'large';
+const IOS = Platform.OS === 'ios';
+const SF_TO_ION: Record<string, keyof typeof Ionicons.glyphMap> = {
+  'airplane.departure': 'airplane',
+  'star.fill': 'star',
+  'tag.fill': 'pricetag',
+  'bag.fill': 'bag-check',
+  'key.fill': 'key',
+  'sun.horizon.fill': 'sunny',
+  'sun.max.fill': 'sunny',
+  'cloud.sun.fill': 'partly-sunny',
+  'cloud.fill': 'cloud',
+  'cloud.fog.fill': 'cloud',
+  'cloud.drizzle.fill': 'rainy',
+  'cloud.rain.fill': 'rainy',
+  'cloud.heavyrain.fill': 'rainy',
+  'cloud.snow.fill': 'snow',
+  'cloud.bolt.rain.fill': 'thunderstorm',
+  suitcase: 'briefcase',
+  sparkles: 'sparkles',
+};
+const ACCENT_DEEP: Record<string, string> = { coral: '#1D1916', navy: '#0D1A3D', gold: '#382908', sea: '#052E38', forest: '#0D2E1A', plum: '#2E123D' };
+
+function accentColour(w: WidgetCustom): string {
+  if (w.look === 'light') return ORANGE;
+  return ACCENTS.find((a) => a.id === w.accent)?.colour ?? '#FF8C5A';
+}
+
+function heroValue(tile: { value: string; countdownMs?: number }): string {
+  if (!tile.countdownMs) return tile.value;
+  const ms = tile.countdownMs - Date.now();
+  if (ms <= 0) return tile.value;
+  if (ms > 36 * 3600000) return `${Math.ceil(ms / 86400000)} days`;
+  const h = Math.floor(ms / 3600000);
+  const m = Math.floor((ms % 3600000) / 60000);
+  return `${h} hr ${m} min`;
+}
+
+/** The made widget drawn the way the Home Screen will draw it (targets/widgets/StayOddsWidgets.swift MyWidgetView). */
+function WidgetPreview({ w, size, hotelsById, width }: { w: WidgetCustom; size: Size; hotelsById: Map<string, Hotel>; width: number }) {
+  const light = w.look === 'light';
+  const photo = (w.look ?? 'photo') === 'photo';
+  const ink = light ? '#000' : '#fff';
+  const accent = accentColour(w);
+  const hero = w.hero ?? w.tiles[0];
+  const tiles = w.hero ? w.tiles : w.tiles.slice(1);
+  const ph = w.photoHotelId ? hotelsById.get(w.photoHotelId) : undefined;
+  const uri = ph ? widgetPhotoUrl(ph) : null;
+  const unit = width / 360;
+  const box = size === 'small' ? { width: 170 * unit, height: 170 * unit } : size === 'medium' ? { width: 360 * unit, height: 170 * unit } : { width: 360 * unit, height: 378 * unit };
+  const shadow = light ? null : styles.textShadow;
+  const logoHotel = w.logoKey && ph ? ph : undefined;
+
+  const tileView = (tl: NonNullable<typeof hero>, i: number, big = 17) => (
+    <View key={i} style={{ flex: 1, minWidth: 0 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        {tl.symbol ? <Ionicons name={SF_TO_ION[tl.symbol] ?? 'ellipse'} size={11} color={accent} /> : null}
+        <Text numberOfLines={1} style={[styles.tileLabel, { color: light ? 'rgba(0,0,0,0.55)' : 'rgba(255,255,255,0.78)' }]}>{tl.label.toUpperCase()}</Text>
+      </View>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.tileValue, { color: ink, fontSize: big * unit }, shadow]}>{heroValue(tl)}</Text>
+      {tl.detail ? <Text numberOfLines={1} style={[styles.tileDetail, { color: light ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.82)' }]}>{tl.detail}</Text> : null}
+    </View>
+  );
+
+  const heroView = (fs: number) =>
+    hero ? (
+      <View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          {hero.symbol ? <Ionicons name={SF_TO_ION[hero.symbol] ?? 'ellipse'} size={12} color={accent} /> : null}
+          <Text numberOfLines={1} style={[styles.tileLabel, { color: light ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.8)', fontSize: 11 }]}>{hero.label.toUpperCase()}</Text>
+        </View>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.heroValue, { color: ink, fontSize: fs * unit }, shadow]}>{heroValue(hero)}</Text>
+        {hero.detail ? <Text numberOfLines={1} style={[styles.tileDetail, { color: light ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.85)', fontSize: 12 }]}>{hero.detail}</Text> : null}
+      </View>
+    ) : null;
+
+  return (
+    <View style={[styles.widget, box, { backgroundColor: light ? '#FAF6F0' : ACCENT_DEEP[w.accent ?? 'coral'] ?? '#1D1916' }]}>
+      {photo && uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+      {photo ? (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundImage: 'linear-gradient(to bottom, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.12) 42%, rgba(0,0,0,0.9) 100%)' } as never]} />
+      ) : !light ? (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundImage: `linear-gradient(135deg, ${ACCENT_DEEP[w.accent ?? 'coral'] ?? '#1D1916'} 0%, #000 100%)` } as never]} />
+      ) : null}
+      <View style={{ flex: 1, padding: 14 * unit, gap: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+          <View style={{ flex: 1, gap: 3 }}>
+            {logoHotel ? <BrandPlate brand={logoHotel.brand} hotelId={logoHotel.id} height={15} maxWidth={90} bare={!photo} /> : null}
+            <Text numberOfLines={2} style={[styles.title, { color: ink }, shadow]}>{w.title}</Text>
+          </View>
+          {size !== 'small' && w.subtitle ? (
+            <Text numberOfLines={2} style={[styles.subtitle, { color: light ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.85)' }, shadow]}>{w.subtitle}</Text>
+          ) : null}
+        </View>
+        <View style={{ flex: 1 }} />
+        {size === 'small' ? (
+          <>
+            {heroView(30)}
+            {tiles[0] ? (
+              <Text numberOfLines={1} style={[styles.smallLine, { color: light ? 'rgba(0,0,0,0.8)' : 'rgba(255,255,255,0.92)' }, shadow]}>
+                {tiles[0].label} {tiles[0].value}
+              </Text>
+            ) : null}
+          </>
+        ) : size === 'medium' ? (
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
+            <View style={{ flex: 1.3, minWidth: 0 }}>{heroView(32)}</View>
+            {tiles.slice(0, 2).map((tl, i) => tileView(tl, i))}
+          </View>
+        ) : (
+          <View style={{ gap: 10 }}>
+            {heroView(40)}
+            {tiles.length ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 10 }}>
+                {tiles.slice(0, 4).map((tl, i) => (
+                  <View key={i} style={{ width: '50%', paddingRight: 8, flexDirection: 'row' }}>
+                    {tileView(tl, i, 18)}
+                  </View>
+                ))}
+              </View>
+            ) : null}
+            {(w.rows ?? []).slice(0, tiles.length > 2 ? 2 : 3).map((r, i) => {
+              const h = r.hotelId ? hotelsById.get(r.hotelId) : undefined;
+              const ru = h ? widgetPhotoUrl(h) : null;
+              return (
+                <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <View style={styles.rowThumb}>{ru ? <Image source={{ uri: ru }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}</View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text numberOfLines={1} style={[styles.rowTitle, { color: ink }]}>{r.title}</Text>
+                    {r.detail ? <Text numberOfLines={1} style={[styles.tileDetail, { color: light ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.8)' }]}>{r.detail}</Text> : null}
+                  </View>
+                  <Text style={[styles.rowValue, { color: accent }]}>{r.value}</Text>
+                </View>
+              );
+            })}
+          </View>
+        )}
+      </View>
+    </View>
+  );
+}
+
+function Chip({ label, on, onPress, icon, dark, number }: { label: string; on: boolean; onPress: () => void; icon?: keyof typeof Ionicons.glyphMap; dark: boolean; number?: number }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: on }}
+      style={[styles.chip, { backgroundColor: on ? ORANGE : dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)', borderColor: on ? ORANGE : dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)' }]}
+    >
+      {number ? (
+        <View style={styles.chipNumber}>
+          <Text style={styles.chipNumberText}>{number}</Text>
+        </View>
+      ) : icon ? (
+        <Ionicons name={icon} size={15} color={on ? '#fff' : dark ? '#fff' : '#1D1916'} />
+      ) : null}
+      <Text style={[styles.chipText, { color: on ? '#fff' : dark ? '#fff' : '#1D1916' }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export default function WidgetMakerScreen() {
+  const { isDark } = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const { width: winW } = useWindowDimensions();
+  const ai = useOnDeviceAI();
+  const { hotels, shortlist, tripCollections } = useStayOdds();
+  const { edit } = useLocalSearchParams<{ edit?: string }>();
+  const bg = isDark ? '#14110F' : '#FAF6F0';
+  const card = isDark ? '#1F1B18' : '#FFFFFF';
+  const label = isDark ? '#FFFFFF' : '#1D1916';
+  const secondary = isDark ? 'rgba(255,255,255,0.65)' : 'rgba(29,25,22,0.62)';
+  const accent = isDark ? '#FF7A45' : ORANGE;
+
+  const hotelsById = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
+  const ctx: MakerContext = useMemo(() => {
+    const tripHotelIds = tripCollections.flatMap((t) => t.hotelIds);
+    const ids = [...new Set([...tripHotelIds, ...shortlist])];
+    return {
+      trips: tripCollections.map((t) => ({ id: t.id, name: t.name, hotels: t.hotelIds })),
+      hotels: ids.map((id) => hotelsById.get(id)).filter((h): h is Hotel => Boolean(h)).map((h) => ({ id: h.id, name: h.name })),
+    };
+  }, [tripCollections, shortlist, hotelsById]);
+
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [recipe, setRecipe] = useState<WidgetRecipe | null>(null);
+  const [saved, setSaved] = useState<WidgetRecipe[]>([]);
+  const [size, setSize] = useState<Size>('medium');
+  const [justSaved, setJustSaved] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+
+  const reload = useCallback(() => {
+    void loadRecipes().then((list) => {
+      setSaved(list);
+      if (edit && !recipe) {
+        const r = list.find((x) => x.id === edit);
+        if (r) setRecipe(r);
+      }
+    });
+  }, [edit, recipe]);
+  useEffect(reload, [reload]);
+
+  const preview = useMemo(() => (recipe ? previewCustomWidget(recipe) : null), [recipe]);
+
+  const make = async (words: string) => {
+    const q = words.trim();
+    if (!q) return;
+    lightImpact();
+    setBusy(true);
+    setJustSaved(false);
+    try {
+      const { recipe: r, usedAI } = await recipeFromText(q, ctx, recipe);
+      setRecipe(r);
+      setText('');
+      setNote(usedAI ? null : ai.available ? t('Made from your words. Change anything below.') : t('Pick what it shows below.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const change = (patch: Partial<WidgetRecipe>) => {
+    selectionTick();
+    setJustSaved(false);
+    setRecipe((r) => {
+      const base: WidgetRecipe = r ?? { id: newRecipeId(), name: ctx.trips[0]?.name ?? t('My widget'), subject: { kind: 'trip' }, blocks: defaultBlocks({ kind: 'trip' }), look: 'photo', accent: 'coral', created: Date.now() };
+      const next = { ...base, ...patch };
+      return { ...next, blocks: fitBlocks(next.subject, next.blocks) };
+    });
+  };
+
+  const toggleBlock = (b: WidgetBlock) => {
+    if (!recipe) return change({ blocks: [b] });
+    const has = recipe.blocks.includes(b);
+    change({ blocks: has ? recipe.blocks.filter((x) => x !== b) : [...recipe.blocks, b] });
+  };
+
+  const setSubject = (s: WidgetSubject, name: string) => {
+    change({ subject: s, name, blocks: recipe?.blocks.length ? recipe.blocks : defaultBlocks(s) });
+  };
+
+  const save = async () => {
+    if (!recipe) return;
+    lightImpact();
+    await saveRecipe(recipe);
+    setJustSaved(true);
+    reload();
+  };
+
+  const subjects: { s: WidgetSubject; name: string; key: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+    { s: { kind: 'trip' }, name: t('Next trip'), key: 'next', icon: 'airplane-outline' },
+    ...ctx.trips.slice(0, 8).map((tr) => ({ s: { kind: 'trip', tripId: tr.id } as WidgetSubject, name: tr.name, key: `t-${tr.id}`, icon: 'map-outline' as const })),
+    ...ctx.hotels.slice(0, 10).map((h) => ({ s: { kind: 'hotel', hotelId: h.id } as WidgetSubject, name: h.name, key: `h-${h.id}`, icon: 'bed-outline' as const })),
+    { s: { kind: 'shortlist' }, name: t('My shortlist'), key: 'shortlist', icon: 'heart-outline' },
+  ];
+  const subjectKey = (s?: WidgetSubject) => (!s ? '' : s.kind === 'shortlist' ? 'shortlist' : s.kind === 'hotel' ? `h-${s.hotelId}` : s.tripId ? `t-${s.tripId}` : 'next');
+
+  const previewW = Math.min(winW - 32 - insets.left - insets.right, 420);
+
+  return (
+    <>
+      <Stack.Screen options={{ title: t('Make a widget'), headerShown: true, headerBackTitle: t('Back'), headerTintColor: IOS ? ORANGE : label, headerStyle: { backgroundColor: bg }, headerTitleStyle: { color: label }, headerShadowVisible: false, contentStyle: { backgroundColor: bg } }} />
+      <ScrollView
+        style={{ flex: 1, backgroundColor: bg }}
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ padding: 16, paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingBottom: insets.bottom + 40, gap: 18, maxWidth: 720, width: '100%', alignSelf: 'center' }}
+      >
+        <View style={[styles.askCard, { backgroundColor: card }]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Ionicons name="sparkles" size={18} color={accent} />
+            <Text style={[styles.h2, { color: label }]}>{recipe ? t('Change it') : t('What should it show?')}</Text>
+          </View>
+          <Text style={[styles.body, { color: secondary }]}>
+            {recipe
+              ? t('Say what to change, like "make it dark" or "add the weather".')
+              : ai.available
+                ? t('Say it in your own words. The AI on your phone builds it from your trips and hotels: free, private and nothing made up.')
+                : t('Say it in your own words, or pick below. StayOdds builds it from your trips and hotels.')}
+          </Text>
+          <View style={[styles.inputRow, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }]}>
+            <TextInput
+              value={text}
+              onChangeText={setText}
+              placeholder={recipe ? t('Make the photo darker…') : t('Countdown to Thailand with the weather…')}
+              placeholderTextColor={secondary}
+              style={[styles.input, { color: label }]}
+              returnKeyType="go"
+              onSubmitEditing={() => void make(text)}
+              multiline={false}
+            />
+            <Pressable onPress={() => void make(text)} disabled={busy || !text.trim()} accessibilityRole="button" accessibilityLabel={t('Make it')} style={[styles.goBtn, { backgroundColor: text.trim() ? ORANGE : isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)' }]}>
+              {busy ? <ActivityIndicator color="#fff" size="small" /> : <Ionicons name="arrow-up" size={20} color="#fff" />}
+            </Pressable>
+          </View>
+          {!recipe ? (
+            <View style={{ gap: 8 }}>
+              {makerSuggestions(ctx).map((s) => (
+                <Pressable key={s} onPress={() => void make(s)} style={({ pressed }) => [styles.suggestion, { borderColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)' }, pressed && { opacity: 0.6 }]}>
+                  <Ionicons name="sparkles-outline" size={14} color={accent} />
+                  <Text style={[styles.suggestionText, { color: label }]}>{s}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+          {note ? <Text style={[styles.small, { color: secondary }]}>{note}</Text> : null}
+        </View>
+
+        {recipe ? (
+          <>
+            <View style={{ alignItems: 'center', gap: 12 }}>
+              <View style={[styles.segment, { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)' }]}>
+                {(['small', 'medium', 'large'] as Size[]).map((s) => (
+                  <Pressable key={s} onPress={() => { selectionTick(); setSize(s); }} style={[styles.segmentItem, size === s && { backgroundColor: isDark ? '#3A3430' : '#fff' }]}>
+                    <Text style={[styles.segmentText, { color: label }]}>{s === 'small' ? t('Small') : s === 'medium' ? t('Medium') : t('Large')}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              {preview ? (
+                <WidgetPreview w={preview} size={size} hotelsById={hotelsById} width={previewW} />
+              ) : (
+                <Text style={[styles.body, { color: secondary }]}>{t('The preview shows once StayOdds has loaded your trips.')}</Text>
+              )}
+            </View>
+
+            <View style={[styles.askCard, { backgroundColor: card }]}>
+              <Text style={[styles.h3, { color: label }]}>{t('About')}</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                {subjects.map((x) => (
+                  <Chip key={x.key} label={x.name} icon={x.icon} on={subjectKey(recipe.subject) === x.key} onPress={() => setSubject(x.s, x.name)} dark={isDark} />
+                ))}
+              </ScrollView>
+              <Text style={[styles.h3, { color: label }]}>{t('Shows')}</Text>
+              <View style={styles.wrap}>
+                {BLOCKS.filter((b) => fitBlocks(recipe.subject, [b.id]).includes(b.id) || recipe.blocks.includes(b.id)).map((b) => {
+                  const i = recipe.blocks.indexOf(b.id);
+                  return <Chip key={b.id} label={t(b.label)} icon={b.icon as keyof typeof Ionicons.glyphMap} on={i >= 0} number={i >= 0 ? i + 1 : undefined} onPress={() => toggleBlock(b.id)} dark={isDark} />;
+                })}
+              </View>
+              <Text style={[styles.small, { color: secondary }]}>{t('Number 1 is the big one. Up to four.')}</Text>
+              <Text style={[styles.h3, { color: label }]}>{t('Look')}</Text>
+              <View style={styles.wrap}>
+                {(['photo', 'dark', 'light'] as const).map((l) => (
+                  <Chip key={l} label={l === 'photo' ? t('Photo') : l === 'dark' ? t('Dark') : t('Light')} icon={l === 'photo' ? 'image-outline' : l === 'dark' ? 'moon-outline' : 'sunny-outline'} on={recipe.look === l} onPress={() => change({ look: l })} dark={isDark} />
+                ))}
+              </View>
+              <View style={{ flexDirection: 'row', gap: 12, paddingTop: 4 }}>
+                {ACCENTS.map((a) => (
+                  <Pressable key={a.id} onPress={() => change({ accent: a.id })} accessibilityRole="button" accessibilityLabel={a.id} style={[styles.swatch, { backgroundColor: a.colour, borderColor: recipe.accent === a.id ? label : 'transparent' }]} />
+                ))}
+              </View>
+              <Text style={[styles.h3, { color: label }]}>{t('Name')}</Text>
+              <TextInput value={recipe.name} onChangeText={(name) => change({ name: name.slice(0, 30) })} style={[styles.nameInput, { color: label, backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }]} />
+            </View>
+
+            <Pressable onPress={() => void save()} accessibilityRole="button" style={({ pressed }) => [styles.saveBtn, pressed && { opacity: 0.85 }]}>
+              <Ionicons name={justSaved ? 'checkmark-circle' : 'add-circle'} size={20} color="#fff" />
+              <Text style={styles.saveText}>{justSaved ? t('Saved to My Widget') : saved.some((x) => x.id === recipe.id) ? t('Save changes') : t('Add to My Widget')}</Text>
+            </Pressable>
+            {justSaved ? (
+              <View style={[styles.askCard, { backgroundColor: card }]}>
+                <Text style={[styles.h3, { color: label }]}>{t('Put it on your Home Screen')}</Text>
+                <Text style={[styles.body, { color: secondary }]}>
+                  {IOS
+                    ? t('Touch and hold your Home Screen, tap Edit, then Add Widget. Find StayOdds and choose My Widget. It shows your newest one; to pick another, touch and hold the widget and tap Edit Widget.')
+                    : t('Touch and hold your home screen, tap Widgets, find StayOdds and drag My Widget out. To pick another of yours, touch and hold it and tap the pencil.')}
+                </Text>
+              </View>
+            ) : null}
+            <Pressable onPress={() => { setRecipe(null); setJustSaved(false); setNote(null); }} style={{ alignSelf: 'center', padding: 8 }}>
+              <Text style={[styles.link, { color: accent }]}>{t('Start a new one')}</Text>
+            </Pressable>
+          </>
+        ) : null}
+
+        {saved.length ? (
+          <View style={[styles.askCard, { backgroundColor: card }]}>
+            <Text style={[styles.h3, { color: label }]}>{t('Your widgets')}</Text>
+            {saved.map((r) => (
+              <View key={r.id} style={styles.savedRow}>
+                <Pressable style={{ flex: 1, minWidth: 0 }} onPress={() => { selectionTick(); setRecipe(r); setJustSaved(false); }}>
+                  <Text numberOfLines={1} style={[styles.rowTitle, { color: label, fontSize: 15 }]}>{r.name}</Text>
+                  <Text numberOfLines={1} style={[styles.small, { color: secondary }]}>{r.blocks.map((b) => t(BLOCKS.find((x) => x.id === b)?.label ?? b)).join(' · ')}</Text>
+                </Pressable>
+                <Pressable onPress={() => { lightImpact(); void deleteRecipe(r.id).then(reload); if (recipe?.id === r.id) setRecipe(null); }} accessibilityRole="button" accessibilityLabel={t('Remove')} hitSlop={10}>
+                  <Ionicons name="trash-outline" size={20} color={secondary} />
+                </Pressable>
+              </View>
+            ))}
+          </View>
+        ) : null}
+      </ScrollView>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  askCard: { borderRadius: 22, padding: 16, gap: 12 },
+  h2: { fontSize: 19, fontWeight: '800' },
+  h3: { fontSize: 15, fontWeight: '800', marginTop: 2 },
+  body: { fontSize: 15, lineHeight: 21 },
+  small: { fontSize: 13, lineHeight: 18 },
+  link: { fontSize: 15, fontWeight: '700' },
+  inputRow: { flexDirection: 'row', alignItems: 'center', borderRadius: 16, paddingLeft: 14, paddingRight: 6, minHeight: 52 },
+  input: { flex: 1, fontSize: 16, paddingVertical: 12 },
+  goBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  suggestion: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10 },
+  suggestionText: { fontSize: 14, fontWeight: '600', flex: 1 },
+  segment: { flexDirection: 'row', borderRadius: 12, padding: 3 },
+  segmentItem: { paddingHorizontal: 16, paddingVertical: 7, borderRadius: 9 },
+  segmentText: { fontSize: 14, fontWeight: '700' },
+  widget: { borderRadius: 24, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+  textShadow: { textShadowColor: 'rgba(0,0,0,0.55)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
+  title: { fontSize: 15, fontWeight: '900' },
+  subtitle: { fontSize: 11, fontWeight: '600', textAlign: 'right', maxWidth: 140 },
+  tileLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.4 },
+  tileValue: { fontWeight: '900', fontVariant: ['tabular-nums'] },
+  tileDetail: { fontSize: 11, fontWeight: '600' },
+  heroValue: { fontWeight: '900', fontVariant: ['tabular-nums'] },
+  smallLine: { fontSize: 12, fontWeight: '800' },
+  rowThumb: { width: 34, height: 34, borderRadius: 7, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.15)' },
+  rowTitle: { fontSize: 13, fontWeight: '800' },
+  rowValue: { fontSize: 15, fontWeight: '900' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 18, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8 },
+  chipText: { fontSize: 14, fontWeight: '700' },
+  chipNumber: { width: 18, height: 18, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center' },
+  chipNumberText: { color: '#fff', fontSize: 11, fontWeight: '900' },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  swatch: { width: 32, height: 32, borderRadius: 16, borderWidth: 3 },
+  nameInput: { fontSize: 16, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
+  saveBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: ORANGE, borderRadius: 18, paddingVertical: 15 },
+  saveText: { color: '#fff', fontSize: 17, fontWeight: '800' },
+  savedRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 },
+});

@@ -62,7 +62,9 @@ class StayOddsWidgetBridgeModule : Module() {
         "com.stayodds.app.widgets.HeadToHeadWidgetProvider",
         "com.stayodds.app.widgets.PassportWidgetProvider",
         "com.stayodds.app.widgets.PriceWatchWidgetProvider",
-        "com.stayodds.app.widgets.PackingWidgetProvider"
+        "com.stayodds.app.widgets.PackingWidgetProvider",
+        // N152 My Widget
+        "com.stayodds.app.widgets.MyWidgetProvider"
       )
       for (className in providers) {
         try {

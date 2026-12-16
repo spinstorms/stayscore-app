@@ -1,0 +1,525 @@
+/**
+ * N152 Make a widget (Oliver 16 Dec 2026: "create widgets based on the information in the app").
+ *
+ * Home Screen widgets can't run code they are sent (Apple and Google only let them draw with what the app ships), so
+ * a made widget is a RECIPE: what it's about (a trip, a hotel or the shortlist), which blocks it shows and its look.
+ * The phone's own AI (Apple Intelligence / Gemini Nano, free and private) turns a sentence into the recipe; phones
+ * without it get the same recipe from simple word matching, and anyone can change it with taps.
+ *
+ * Every value comes from StayOdds data at sync time (resolveCustomWidgets, called from lib/widgetSync.ts): the AI
+ * only chooses blocks, it never writes a number. The finished cards go to the widgets as snapshot.customWidgets and
+ * the "My Widget" widget draws one (iPhone, iPad, Lock Screen, Android).
+ */
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { generate, aiStatus } from './onDeviceAI';
+import { computeStayOdds } from './scoring';
+import type { Hotel } from './types';
+import type { WidgetFlightSnapshot, WidgetTripSnapshot, WidgetHotelSnapshot, WidgetTripWeather } from './widgetSync';
+import type { WidgetPacking, WidgetPriceWatch } from './widgetExtras';
+
+export const WIDGET_RECIPES_KEY = 'stayodds_widget_recipes_v1';
+
+export type WidgetBlock = 'countdown' | 'score' | 'flight' | 'weather' | 'price' | 'packing' | 'checkin' | 'stops' | 'shortlist';
+export type WidgetAccent = 'coral' | 'navy' | 'gold' | 'sea' | 'forest' | 'plum';
+export type WidgetLook = 'photo' | 'dark' | 'light';
+export type WidgetSubject = { kind: 'trip'; tripId?: string } | { kind: 'hotel'; hotelId: string } | { kind: 'shortlist' };
+
+export interface WidgetRecipe {
+  id: string;
+  name: string;
+  subject: WidgetSubject;
+  /** in order; the first is the big one */
+  blocks: WidgetBlock[];
+  look: WidgetLook;
+  accent: WidgetAccent;
+  /** what the user asked for, kept so "make it darker" can change it */
+  prompt?: string;
+  created: number;
+}
+
+export const BLOCKS: { id: WidgetBlock; label: string; icon: string; words: RegExp }[] = [
+  { id: 'countdown', label: 'Countdown', icon: 'hourglass-outline', words: /count ?down|days? (to|until|left)|how long|when do i (go|leave)|until/i },
+  { id: 'flight', label: 'Next flight', icon: 'airplane-outline', words: /flight|fly|plane|gate|depart|take ?off|airport/i },
+  { id: 'weather', label: 'Weather', icon: 'partly-sunny-outline', words: /weather|temperature|sun|rain|forecast|hot|warm/i },
+  { id: 'score', label: 'StayOdds score', icon: 'star-outline', words: /score|odds|rating|rated|how good/i },
+  { id: 'price', label: 'Price', icon: 'pricetag-outline', words: /price|cost|rate|cheap|deal|£|\$|€|money/i },
+  { id: 'packing', label: 'Packing', icon: 'bag-check-outline', words: /pack|suitcase|luggage|list/i },
+  { id: 'checkin', label: 'Check-in', icon: 'key-outline', words: /check.?in|arriv/i },
+  { id: 'stops', label: 'Trip hotels', icon: 'bed-outline', words: /hotels on|each hotel|stops|itinerary|every hotel|all (the )?hotels/i },
+  { id: 'shortlist', label: 'Shortlist', icon: 'heart-outline', words: /shortlist|saved|favourite|favorite|wish ?list/i },
+];
+
+export const ACCENTS: { id: WidgetAccent; colour: string }[] = [
+  { id: 'coral', colour: '#FF8C5A' },
+  { id: 'navy', colour: '#6B99FA' },
+  { id: 'gold', colour: '#FFC45C' },
+  { id: 'sea', colour: '#4DD9D9' },
+  { id: 'forest', colour: '#73D980' },
+  { id: 'plum', colour: '#DB8CFA' },
+];
+
+// ---------- saved recipes ----------
+
+export async function loadRecipes(): Promise<WidgetRecipe[]> {
+  try {
+    const raw = await AsyncStorage.getItem(WIDGET_RECIPES_KEY);
+    const list = raw ? (JSON.parse(raw) as WidgetRecipe[]) : [];
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+/** the newest first; the widgets get the change at once */
+export async function saveRecipe(r: WidgetRecipe): Promise<void> {
+  const list = (await loadRecipes()).filter((x) => x.id !== r.id);
+  await AsyncStorage.setItem(WIDGET_RECIPES_KEY, JSON.stringify([r, ...list].slice(0, 20)));
+  resync();
+}
+
+export async function deleteRecipe(id: string): Promise<void> {
+  const list = (await loadRecipes()).filter((x) => x.id !== id);
+  await AsyncStorage.setItem(WIDGET_RECIPES_KEY, JSON.stringify(list));
+  resync();
+}
+
+function resync(): void {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    (require('./widgetSync') as typeof import('./widgetSync')).resyncWidgetsAndWatch();
+  } catch {
+    // the next sync picks it up
+  }
+}
+
+export function newRecipeId(): string {
+  return `w${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+}
+
+// ---------- from a sentence ----------
+
+export interface MakerContext {
+  trips: { id: string; name: string; hotels: string[] }[];
+  /** shortlist and trip hotels, best known first */
+  hotels: { id: string; name: string }[];
+}
+
+const SUGGESTIONS = [
+  'Countdown to my next trip with the weather there',
+  'My next flight and the hotel I land at',
+  'The price of my next stay and its score',
+  'How much I have packed for my trip',
+];
+export function makerSuggestions(ctx: MakerContext): string[] {
+  const first = ctx.trips[0]?.name;
+  const hotel = ctx.hotels[0]?.name;
+  const out = [...SUGGESTIONS];
+  if (first) out[0] = `Countdown to ${first} with the weather there`;
+  if (hotel) out[2] = `${hotel}: price and score`;
+  return out;
+}
+
+function norm(s: string): string {
+  return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/** the hotel or trip the sentence names, by its words (no AI) */
+function findNamed(text: string, ctx: MakerContext): WidgetSubject | null {
+  const t = ` ${norm(text)} `;
+  let best: { s: WidgetSubject; score: number } | null = null;
+  const consider = (s: WidgetSubject, name: string) => {
+    const words = norm(name).split(' ').filter((w) => w.length > 2 && !['the', 'hotel', 'resort', 'and', 'spa', 'trip'].includes(w));
+    if (!words.length) return;
+    const hit = words.filter((w) => t.includes(` ${w} `)).length / words.length;
+    if (hit >= 0.5 && (!best || hit > best.score)) best = { s, score: hit };
+  };
+  for (const tr of ctx.trips) consider({ kind: 'trip', tripId: tr.id }, tr.name);
+  for (const h of ctx.hotels) consider({ kind: 'hotel', hotelId: h.id }, h.name);
+  return best ? (best as { s: WidgetSubject }).s : null;
+}
+
+/** a recipe from the words alone: phones without on-device AI, and a safety net when the AI answer doesn't parse */
+export function plainRecipe(text: string, ctx: MakerContext, base?: WidgetRecipe | null): WidgetRecipe {
+  const found = BLOCKS.filter((b) => b.words.test(text)).map((b) => b.id);
+  const subject: WidgetSubject =
+    findNamed(text, ctx) ??
+    (found.includes('shortlist') ? { kind: 'shortlist' } : base?.subject ?? (ctx.trips.length ? { kind: 'trip' } : ctx.hotels[0] ? { kind: 'hotel', hotelId: ctx.hotels[0].id } : { kind: 'shortlist' }));
+  let blocks = found.length ? found : base?.blocks ?? defaultBlocks(subject);
+  blocks = fitBlocks(subject, blocks);
+  const look: WidgetLook = /\b(dark|black|night)\b/i.test(text) ? 'dark' : /\b(light|white|bright|clean)\b/i.test(text) ? 'light' : /photo|picture|image/i.test(text) ? 'photo' : base?.look ?? 'photo';
+  const accent = (ACCENTS.find((a) => new RegExp(`\\b${a.id}\\b`, 'i').test(text))?.id ??
+    (/\b(orange|red)\b/i.test(text) ? 'coral' : /\b(blue)\b/i.test(text) ? 'navy' : /\b(yellow|amber)\b/i.test(text) ? 'gold' : /\b(green)\b/i.test(text) ? 'forest' : /\b(purple|pink)\b/i.test(text) ? 'plum' : /\b(teal|turquoise|aqua)\b/i.test(text) ? 'sea' : base?.accent ?? 'coral')) as WidgetAccent;
+  return {
+    id: base?.id ?? newRecipeId(),
+    name: base?.name ?? nameFor(subject, ctx),
+    subject,
+    blocks,
+    look,
+    accent,
+    prompt: text,
+    created: base?.created ?? Date.now(),
+  };
+}
+
+export function defaultBlocks(s: WidgetSubject): WidgetBlock[] {
+  if (s.kind === 'shortlist') return ['shortlist', 'score'];
+  if (s.kind === 'hotel') return ['score', 'price', 'checkin'];
+  return ['countdown', 'flight', 'weather', 'score'];
+}
+
+/** keep what makes sense for the subject, no repeats, at most four */
+export function fitBlocks(s: WidgetSubject, blocks: WidgetBlock[]): WidgetBlock[] {
+  const ok = (b: WidgetBlock) => (s.kind === 'shortlist' ? ['shortlist', 'score', 'price'].includes(b) : s.kind === 'hotel' ? b !== 'stops' && b !== 'shortlist' && b !== 'packing' : b !== 'shortlist');
+  const out = [...new Set(blocks)].filter(ok).slice(0, 4);
+  return out.length ? out : defaultBlocks(s);
+}
+
+function nameFor(s: WidgetSubject, ctx: MakerContext): string {
+  if (s.kind === 'shortlist') return 'My shortlist';
+  if (s.kind === 'hotel') return ctx.hotels.find((h) => h.id === s.hotelId)?.name ?? 'Hotel';
+  return (s.tripId ? ctx.trips.find((t) => t.id === s.tripId)?.name : null) ?? 'Next trip';
+}
+
+/**
+ * The phone's AI reads the sentence (and the widget being changed, for "make it darker") and answers with a recipe.
+ * It only picks from the lists it is given; anything it gets wrong falls back to the words.
+ */
+export async function recipeFromText(text: string, ctx: MakerContext, base?: WidgetRecipe | null): Promise<{ recipe: WidgetRecipe; usedAI: boolean }> {
+  const plain = plainRecipe(text, ctx, base);
+  const s = await aiStatus().catch(() => null);
+  if (!s?.available) return { recipe: plain, usedAI: false };
+  const trips = ctx.trips.slice(0, 12).map((t, i) => `T${i + 1}: ${t.name}`).join('\n');
+  const hotels = ctx.hotels.slice(0, 30).map((h, i) => `H${i + 1}: ${h.name}`).join('\n');
+  const instructions =
+    'You design a small phone widget for a hotel app. Reply with ONE line of JSON and nothing else, in this shape: ' +
+    '{"subject":"T1"|"H3"|"next"|"shortlist","blocks":["countdown"],"look":"photo","accent":"coral","name":"short name"}. ' +
+    'subject: a trip (T number), a hotel (H number), "next" for the next trip, or "shortlist". ' +
+    'blocks, most important first, at most 4, only from: countdown (days to the trip or stay), flight (next flight), ' +
+    'weather, score (StayOdds score), price (live price), packing, checkin, stops (the trip\'s hotels), shortlist (saved hotels). ' +
+    'look: photo, dark or light. accent: coral, navy, gold, sea, forest or plum. name: 1 to 3 words. ' +
+    'Pick only what the request asks for. Never add anything else.';
+  const prompt =
+    (trips ? `Trips:\n${trips}\n` : 'No trips.\n') +
+    (hotels ? `Hotels:\n${hotels}\n` : '') +
+    (base ? `The widget now: ${JSON.stringify({ subject: subjectCode(base.subject, ctx), blocks: base.blocks, look: base.look, accent: base.accent, name: base.name })}\nChange it as asked.\n` : '') +
+    `Request: ${text}`;
+  try {
+    const out = await generate(instructions, prompt, 160, 0.2);
+    const m = out.match(/\{[\s\S]*\}/);
+    if (!m) return { recipe: plain, usedAI: false };
+    const j = JSON.parse(m[0]) as { subject?: string; blocks?: string[]; look?: string; accent?: string; name?: string };
+    const subject = subjectFrom(String(j.subject ?? ''), ctx) ?? plain.subject;
+    const blocks = fitBlocks(subject, (j.blocks ?? []).filter((b): b is WidgetBlock => BLOCKS.some((x) => x.id === b)));
+    const look = (['photo', 'dark', 'light'] as const).find((l) => l === j.look) ?? plain.look;
+    const accent = ACCENTS.find((a) => a.id === j.accent)?.id ?? plain.accent;
+    const name = typeof j.name === 'string' && j.name.trim() && j.name.length <= 30 ? j.name.trim() : base?.name ?? nameFor(subject, ctx);
+    return { recipe: { ...plain, subject, blocks, look, accent, name }, usedAI: true };
+  } catch {
+    return { recipe: plain, usedAI: false };
+  }
+}
+
+function subjectCode(s: WidgetSubject, ctx: MakerContext): string {
+  if (s.kind === 'shortlist') return 'shortlist';
+  if (s.kind === 'hotel') {
+    const i = ctx.hotels.findIndex((h) => h.id === s.hotelId);
+    return i >= 0 ? `H${i + 1}` : 'next';
+  }
+  const i = s.tripId ? ctx.trips.findIndex((t) => t.id === s.tripId) : -1;
+  return i >= 0 ? `T${i + 1}` : 'next';
+}
+
+function subjectFrom(code: string, ctx: MakerContext): WidgetSubject | null {
+  const c = code.trim().toUpperCase();
+  if (c === 'SHORTLIST') return { kind: 'shortlist' };
+  if (c === 'NEXT') return { kind: 'trip' };
+  const t = c.match(/^T(\d+)$/);
+  if (t) {
+    const trip = ctx.trips[parseInt(t[1], 10) - 1];
+    return trip ? { kind: 'trip', tripId: trip.id } : null;
+  }
+  const h = c.match(/^H(\d+)$/);
+  if (h) {
+    const hotel = ctx.hotels[parseInt(h[1], 10) - 1];
+    return hotel ? { kind: 'hotel', hotelId: hotel.id } : null;
+  }
+  return null;
+}
+
+// ---------- recipe to finished card (sync time) ----------
+
+export interface CustomTile {
+  label: string;
+  value: string;
+  symbol?: string;
+  detail?: string;
+  countdownMs?: number;
+  airlineLogoKey?: string;
+}
+export interface CustomRow {
+  /** for the in-app preview only (the widgets ignore it) */
+  hotelId?: string;
+  title: string;
+  value: string;
+  detail?: string;
+  imageKey?: string;
+  regionKey?: string;
+  logoKey?: string;
+}
+/** the same fields as WidgetCustom in targets/widgets/StayOddsSnapshot.swift */
+export interface WidgetCustom {
+  id: string;
+  name: string;
+  title: string;
+  subtitle?: string;
+  imageKey?: string;
+  regionKey?: string;
+  logoKey?: string;
+  accent?: WidgetAccent;
+  look?: WidgetLook;
+  hero?: CustomTile;
+  tiles: CustomTile[];
+  rows?: CustomRow[];
+  deepLink?: string;
+  relevance?: number;
+  /** for the in-app preview only: whose photo is behind it */
+  photoHotelId?: string;
+}
+
+export interface ResolveData {
+  trips: WidgetTripSnapshot[];
+  shortlist: WidgetHotelSnapshot[];
+  legsByTrip: Record<string, WidgetFlightSnapshot[]>;
+  weatherByTrip: Record<string, WidgetTripWeather | null>;
+  packingByTrip: Record<string, WidgetPacking | null>;
+  priceWatches: WidgetPriceWatch[];
+  hotelsById: Map<string, Hotel>;
+  /** a hotel's picture and logo keys (lib/widgetSync.ts) */
+  visual: (h: Hotel) => { imageKey?: string; regionKey?: string; logoKey?: string };
+}
+
+const DAY = 86400000;
+
+function isoDay(ms: number): string {
+  const d = new Date(ms);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function localMidnight(iso: string): number {
+  const [y, m, d] = iso.slice(0, 10).split('-').map((n) => parseInt(n, 10));
+  return new Date(y, (m || 1) - 1, d || 1).getTime();
+}
+
+function shortDate(iso: string): string {
+  const d = new Date(localMidnight(iso));
+  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+function money(symbol: string, v: number): string {
+  return `${symbol}${Math.round(v).toLocaleString('en-GB')}`;
+}
+
+/** WMO weather code to words and an SF Symbol (the same groups as the widgets' WxLook) */
+export function wxLook(code: number): { words: string; symbol: string } {
+  if (code === 0) return { words: 'Sunny', symbol: 'sun.max.fill' };
+  if (code <= 2) return { words: 'Mostly sunny', symbol: 'cloud.sun.fill' };
+  if (code === 3) return { words: 'Cloudy', symbol: 'cloud.fill' };
+  if (code <= 48) return { words: 'Fog', symbol: 'cloud.fog.fill' };
+  if (code <= 57) return { words: 'Drizzle', symbol: 'cloud.drizzle.fill' };
+  if (code <= 67) return { words: 'Rain', symbol: 'cloud.rain.fill' };
+  if (code <= 77) return { words: 'Snow', symbol: 'cloud.snow.fill' };
+  if (code <= 82) return { words: 'Showers', symbol: 'cloud.heavyrain.fill' };
+  if (code <= 86) return { words: 'Snow showers', symbol: 'cloud.snow.fill' };
+  return { words: 'Storms', symbol: 'cloud.bolt.rain.fill' };
+}
+
+function tripWindow(t: WidgetTripSnapshot): { start: number | null; end: number | null } {
+  const stops = t.stops.filter((s) => s.checkInISO);
+  if (!stops.length) return { start: null, end: null };
+  const start = Math.min(...stops.map((s) => localMidnight(s.checkInISO!)));
+  const end = Math.max(...stops.map((s) => localMidnight(s.checkInISO!) + (s.nights || 0) * DAY));
+  return { start, end };
+}
+
+function weatherTile(wx: WidgetTripWeather | null | undefined, hotelId?: string): CustomTile | null {
+  if (!wx?.stops?.length) return null;
+  const today = isoDay(Date.now());
+  const stop = (hotelId && wx.stops.find((s) => s.id === hotelId)) || wx.stops.find((s) => s.checkOut >= today) || wx.stops[0];
+  const day = stop.days.find((d) => d.date === today) ?? stop.days[0];
+  if (!day) return null;
+  const f = Boolean(wx.fahrenheit);
+  const temp = Math.round(f ? day.hi * 9 / 5 + 32 : day.hi);
+  const look = wxLook(day.code);
+  return { label: day.date === today ? `Weather in ${stop.place}` : `${stop.place} on ${shortDate(day.date).split(' ').slice(0, 1).join('')}`, value: `${temp}° ${look.words}`, symbol: look.symbol, detail: day.usual ? 'Usual for the time of year' : day.rain >= 30 ? `${day.rain}% chance of rain` : undefined };
+}
+
+function flightTile(legs: WidgetFlightSnapshot[] | undefined, asHero: boolean): CustomTile | null {
+  const now = Date.now();
+  const next = (legs ?? []).find((l) => (l.mode ?? 'flight') === 'flight' && (l.departureEpochMs ?? 0) > now - 3 * 3600000);
+  if (!next) return null;
+  const when = next.dateLabel && next.departTime ? `${next.dateLabel} · ${next.departTime}` : next.departTime ?? next.dateLabel;
+  return {
+    label: 'Next flight',
+    value: asHero && next.departureEpochMs ? next.flightCode : [next.flightCode, next.departTime].filter(Boolean).join(' · '),
+    symbol: 'airplane.departure',
+    detail: [next.route, asHero ? when : null].filter(Boolean).join(' · ') || undefined,
+    countdownMs: asHero && next.departureEpochMs && next.departureEpochMs > now ? next.departureEpochMs : undefined,
+    airlineLogoKey: next.airlineLogoKey,
+  };
+}
+
+function priceTile(watches: WidgetPriceWatch[], hotelIds: string[]): CustomTile | null {
+  const w = watches.find((p) => hotelIds.includes(p.hotelId));
+  if (!w) return null;
+  const diff = (w.dropFrom ?? w.startTotal) - w.total;
+  return {
+    label: w.booked ? 'Price today' : 'Best price',
+    value: money(w.symbol, w.total),
+    symbol: 'tag.fill',
+    detail: diff > 0 ? `${money(w.symbol, diff)} ${w.booked ? 'less than you paid' : 'down'}` : w.hotelName.split(',')[0],
+  };
+}
+
+/** Every saved recipe as a finished card, filled from today's data. Blocks with nothing to show are left out. */
+export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): WidgetCustom[] {
+  const now = Date.now();
+  const out: WidgetCustom[] = [];
+  for (const r of recipes) {
+    try {
+      const tiles: CustomTile[] = [];
+      let rows: CustomRow[] | undefined;
+      let relevance = 10;
+      const base: Omit<WidgetCustom, 'tiles'> = { id: r.id, name: r.name, title: r.name, accent: r.accent, look: r.look };
+
+      if (r.subject.kind === 'trip') {
+        const tripId = r.subject.tripId;
+        const t = (tripId ? d.trips.find((x) => x.id === tripId) : null) ?? d.trips[0];
+        if (!t) {
+          out.push({ ...base, title: r.name, subtitle: 'Add a trip in StayOdds', tiles: [{ label: 'Trip', value: 'No trip yet', symbol: 'suitcase' }], deepLink: 'stayodds://trips' });
+          continue;
+        }
+        const first = t.stops[0];
+        const { start, end } = tripWindow(t);
+        base.title = r.name || t.name;
+        base.subtitle = [t.startLabel, t.stopCount ? `${t.stopCount} hotel${t.stopCount === 1 ? '' : 's'}` : null].filter(Boolean).join(' · ') || undefined;
+        base.imageKey = first?.imageKey ?? t.imageKey;
+        base.photoHotelId = first?.id;
+        base.regionKey = first?.regionKey ?? t.regionKey;
+        base.logoKey = t.stops.length === 1 ? first?.logoKey : undefined;
+        base.deepLink = t.deepLink;
+        if (start && start - now < 2 * DAY && (end ?? 0) > now) relevance = 80;
+        else if (start && start <= now && (end ?? 0) > now) relevance = 50;
+        for (const b of r.blocks) {
+          const hero = tiles.length === 0;
+          if (b === 'countdown') {
+            if (start && start > now) tiles.push({ label: 'Trip starts', value: `${Math.ceil((start - now) / DAY)} days`, symbol: 'airplane.departure', countdownMs: start, detail: shortDate(isoDay(start)) });
+            else if (start && end && end > now) {
+              const day = Math.floor((now - start) / DAY) + 1;
+              const total = Math.round((end - start) / DAY);
+              tiles.push({ label: 'On your trip', value: `Day ${day} of ${total}`, symbol: 'sun.horizon.fill' });
+            }
+          } else if (b === 'flight') {
+            const ft = flightTile(d.legsByTrip[t.id], hero);
+            if (ft) {
+              tiles.push(ft);
+              if (ft.countdownMs && ft.countdownMs - now < 8 * 3600000) relevance = 100;
+            }
+          } else if (b === 'weather') {
+            const wt = weatherTile(d.weatherByTrip[t.id]);
+            if (wt) tiles.push(wt);
+          } else if (b === 'score') {
+            const best = [...t.stops].filter((s) => s.stayOdds != null).sort((a, c) => (c.stayOdds ?? 0) - (a.stayOdds ?? 0))[0];
+            const v = t.tripScore ?? best?.stayOdds;
+            if (v != null) tiles.push({ label: t.stops.length > 1 ? 'Trip StayOdds' : 'StayOdds', value: `${v}%`, symbol: 'star.fill', detail: t.stops.length > 1 ? best?.name : undefined });
+          } else if (b === 'price') {
+            const pt = priceTile(d.priceWatches, t.stops.map((s) => s.id));
+            if (pt) tiles.push(pt);
+          } else if (b === 'packing') {
+            const p = d.packingByTrip[t.id];
+            if (p && p.total > 0) tiles.push({ label: 'Packed', value: `${p.done} of ${p.total}`, symbol: 'bag.fill', detail: p.done >= p.total ? 'All packed' : `${p.total - p.done} to go` });
+          } else if (b === 'checkin') {
+            const today = isoDay(now);
+            const s = t.stops.find((x) => x.checkInISO && x.checkInISO >= today);
+            if (s?.checkInISO) tiles.push({ label: 'Next check-in', value: shortDate(s.checkInISO), symbol: 'key.fill', detail: s.name, countdownMs: hero ? localMidnight(s.checkInISO) + 15 * 3600000 : undefined });
+          } else if (b === 'stops') {
+            rows = t.stops.slice(0, 4).map((s) => ({
+              hotelId: s.id,
+              title: s.name,
+              value: s.stayOdds != null ? `${s.stayOdds}%` : '',
+              detail: [s.checkInLabel, s.nights ? `${s.nights} night${s.nights === 1 ? '' : 's'}` : null].filter(Boolean).join(' · ') || s.location,
+              imageKey: s.imageKey,
+              regionKey: s.regionKey,
+              logoKey: s.logoKey,
+            }));
+          }
+        }
+      } else if (r.subject.kind === 'hotel') {
+        const hid = r.subject.hotelId;
+        const h = d.hotelsById.get(hid);
+        if (!h) continue;
+        const v = d.visual(h);
+        base.title = r.name || h.name;
+        base.subtitle = [h.location, h.country].filter(Boolean).join(', ');
+        base.imageKey = v.imageKey;
+        base.regionKey = v.regionKey;
+        base.logoKey = v.logoKey;
+        base.photoHotelId = h.id;
+        base.deepLink = `stayodds://hotel/${encodeURIComponent(h.id)}`;
+        const trip = d.trips.find((t) => t.stops.some((s) => s.id === hid));
+        const stop = trip?.stops.find((s) => s.id === hid);
+        for (const b of r.blocks) {
+          const hero = tiles.length === 0;
+          if (b === 'score') {
+            const s = computeStayOdds(h).greatStayOdds;
+            if (typeof s === 'number') tiles.push({ label: 'StayOdds', value: `${Math.round(s)}%`, symbol: 'star.fill', detail: 'Chance of a great stay' });
+          } else if (b === 'price') {
+            const pt = priceTile(d.priceWatches, [hid]);
+            if (pt) tiles.push(pt);
+          } else if ((b === 'countdown' || b === 'checkin') && stop?.checkInISO) {
+            const at = localMidnight(stop.checkInISO) + 15 * 3600000;
+            if (at > now) {
+              tiles.push({ label: 'Check in', value: shortDate(stop.checkInISO), symbol: 'key.fill', detail: stop.nights ? `${stop.nights} night${stop.nights === 1 ? '' : 's'}` : undefined, countdownMs: hero || b === 'countdown' ? at : undefined });
+              if (at - now < 2 * DAY) relevance = 80;
+            }
+          } else if (b === 'weather' && trip) {
+            const wt = weatherTile(d.weatherByTrip[trip.id], hid);
+            if (wt) tiles.push(wt);
+          } else if (b === 'flight' && trip) {
+            const ft = flightTile(d.legsByTrip[trip.id], hero);
+            if (ft) tiles.push(ft);
+          }
+        }
+      } else {
+        base.title = r.name || 'My shortlist';
+        const list = d.shortlist.slice(0, 4);
+        base.subtitle = `${d.shortlist.length} saved hotel${d.shortlist.length === 1 ? '' : 's'}`;
+        base.imageKey = list[0]?.imageKey;
+        base.photoHotelId = list[0]?.id;
+        base.regionKey = list[0]?.regionKey;
+        base.deepLink = 'stayodds://compare';
+        for (const b of r.blocks) {
+          if (b === 'score' && list[0]) tiles.push({ label: 'Top pick', value: list[0].stayOdds != null ? `${list[0].stayOdds}%` : list[0].name, symbol: 'star.fill', detail: list[0].name });
+          else if (b === 'price') {
+            const pt = priceTile(d.priceWatches, d.shortlist.map((h) => h.id));
+            if (pt) tiles.push(pt);
+          } else if (b === 'shortlist') {
+            rows = list.map((h) => ({ hotelId: h.id, title: h.name, value: h.stayOdds != null ? `${h.stayOdds}%` : '', detail: [h.location, h.country].filter(Boolean).join(', '), imageKey: h.imageKey, regionKey: h.regionKey, logoKey: h.logoKey }));
+          }
+        }
+      }
+      if (!tiles.length && !rows?.length) tiles.push({ label: 'StayOdds', value: 'Nothing yet', symbol: 'sparkles', detail: 'Add dates, flights or a price watch' });
+      // the first tile is the big one; the rest sit beside or under it
+      const [hero, ...rest] = tiles;
+      out.push({ ...base, hero: hero ?? undefined, tiles: rest, rows: rows?.length ? rows : undefined, relevance });
+    } catch {
+      // one broken recipe never stops the others
+    }
+  }
+  return out;
+}
+
+/** the hotels a made widget shows, so lib/widgetSync.ts saves their photos for the widgets */
+export function recipeHotelIds(recipes: WidgetRecipe[]): string[] {
+  return recipes.flatMap((r) => (r.subject.kind === 'hotel' ? [r.subject.hotelId] : []));
+}

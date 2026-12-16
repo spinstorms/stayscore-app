@@ -403,6 +403,57 @@ public enum WxLook {
   }
 }
 
+/// N152 (1.4.4): a widget the user made in the app ("Make a widget", lib/widgetMaker.ts). The phone's own AI (or
+/// the user's taps) chose the blocks; the app filled every value from StayOdds data, so the widget only draws it.
+public struct WidgetCustomTile: Codable, Hashable {
+  public let label: String
+  public let value: String
+  public var symbol: String? = nil
+  public var detail: String? = nil
+  /// a moment to count down to (ms), drawn live by the widget instead of `value`
+  public var countdownMs: Double? = nil
+  public var airlineLogoKey: String? = nil
+}
+
+public struct WidgetCustomRow: Codable, Hashable {
+  public let title: String
+  public let value: String
+  public var detail: String? = nil
+  public var imageKey: String? = nil
+  public var regionKey: String? = nil
+  public var logoKey: String? = nil
+}
+
+public struct WidgetCustom: Codable, Hashable, Identifiable {
+  public let id: String
+  /// the name the user gave it (Edit Widget lists it)
+  public let name: String
+  public let title: String
+  public var subtitle: String? = nil
+  public var imageKey: String? = nil
+  public var regionKey: String? = nil
+  public var logoKey: String? = nil
+  /// coral | navy | gold | sea | forest | plum
+  public var accent: String? = nil
+  /// photo | dark | light
+  public var look: String? = nil
+  public var hero: WidgetCustomTile? = nil
+  public let tiles: [WidgetCustomTile]
+  public var rows: [WidgetCustomRow]? = nil
+  public var deepLink: String? = nil
+  /// 0 to 100: how much it matters today, for the Smart Stack (travel day high)
+  public var relevance: Double? = nil
+
+  public static let sample = WidgetCustom(
+    id: "sample", name: "Koh Samui", title: "Koh Samui", subtitle: "Four Seasons Resort · 20 to 24 Jan",
+    imageKey: nil, regionKey: "thailand", logoKey: "logo_four_seasons", accent: "coral", look: "photo",
+    hero: WidgetCustomTile(label: "Trip starts", value: "in 35 days", symbol: "airplane.departure"),
+    tiles: [WidgetCustomTile(label: "StayOdds", value: "94%", symbol: "star.fill"),
+            WidgetCustomTile(label: "Weather", value: "31° Sunny", symbol: "sun.max.fill"),
+            WidgetCustomTile(label: "Best price", value: "£7,349", symbol: "tag.fill")],
+    rows: nil, deepLink: "stayodds://trips")
+}
+
 public struct StayOddsWidgetSnapshot: Codable {
   public let updatedAt: Double
   public var upcomingTrip: WidgetTripSnapshot?
@@ -434,6 +485,8 @@ public struct StayOddsWidgetSnapshot: Codable {
   public var packingByTrip: [String: WidgetPacking?]? = nil
   /// N149: every watched or booked stay, news first
   public var priceWatches: [WidgetPriceWatch]? = nil
+  /// N152: widgets the user made in the app
+  public var customWidgets: [WidgetCustom]? = nil
 
   /// all trips to flip through: the list when the app sent one, else just the upcoming trip
   public var allTrips: [WidgetTripSnapshot] {

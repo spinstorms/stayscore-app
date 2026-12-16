@@ -211,6 +211,15 @@
                   }
                 },
                 {
+                  "targetName": "StayOddsMessages",
+                  "bundleIdentifier": "com.stayodds.app.messages",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.com.stayodds.app"
+                    ]
+                  }
+                },
+                {
                   "targetName": "StayOddsClip",
                   "bundleIdentifier": "com.stayodds.app.Clip",
                   "entitlements": {

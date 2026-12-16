@@ -27,6 +27,7 @@ import {
 } from '../lib/insights';
 import { formatPersonalScore, FOLD_DIVISION_BAND, useFoldablePosture } from '../lib/layout';
 import { lightImpact } from '../lib/haptics';
+import { makeHotelPostcard, postcardAvailable } from '../lib/postcard';
 import { routes } from '../lib/nav';
 import { Alternative, HotelExtras, HotelRanks, NearbyHotel, loadGuestRanks, ordinal, RankEntry } from '../lib/ranks';
 import { getPropertyStatusMeta } from '../lib/propertyStatus';
@@ -586,6 +587,8 @@ export function HotelDetailContent({
     acts.push({ label: t('Compare with another hotel'), run: () => { pushToCompare(hotel.id); router.push('/compare'); } });
     acts.push({ label: t('Pin to widget'), run: () => void pinToWidget() });
     acts.push({ label: t('Insights'), run: () => router.push(routes.insights() as never) });
+    // N154: Apple's Image Playground draws a postcard from the hotel's photo (iPhones with Apple Intelligence)
+    if (postcardAvailable()) acts.push({ label: t('Make a postcard'), run: () => void makeHotelPostcard(hotel) });
     if (Platform.OS === 'ios') {
       ActionSheetIOS.showActionSheetWithOptions(
         { options: [...acts.map((a) => a.label), t('Cancel')], cancelButtonIndex: acts.length, title: hotel.name },

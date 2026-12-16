@@ -39,7 +39,7 @@ import org.json.JSONObject
  * backing out still adds the widget, set to automatic.
  */
 class StayOddsWidgetConfigActivity : Activity() {
-  private enum class Kind { TRIP, STOP, HOTELS, COMPARE, WATCH, NONE }
+  private enum class Kind { TRIP, STOP, HOTELS, COMPARE, WATCH, CUSTOM, NONE }
 
   /** one row in the list: a title, a dim second line, a photo, and what choosing it saves */
   private class Option(
@@ -143,6 +143,7 @@ class StayOddsWidgetConfigActivity : Activity() {
     "TopPickWidgetProvider", "ShortlistWatchlistWidgetProvider" -> Kind.HOTELS
     "HeadToHeadWidgetProvider" -> Kind.COMPARE
     "PriceWatchWidgetProvider" -> Kind.WATCH
+    "MyWidgetProvider" -> Kind.CUSTOM
     else -> Kind.NONE
   }
 
@@ -221,6 +222,20 @@ class StayOddsWidgetConfigActivity : Activity() {
                 regionKey = jstr(w, "regionKey"), selected = current.watchKey == key)
             },
           emptyNote = if (watches.isEmpty()) "Watch a hotel's price in StayOdds and it shows here." else null,
+        )
+      }
+      Kind.CUSTOM -> {
+        val made = jsonList(snap?.optJSONArray("customWidgets"))
+        render(
+          "Choose your widget",
+          "Show the newest widget you made, or always the same one.",
+          listOf(Option("Your newest widget", "The last one you made in StayOdds", WidgetChoice(), automatic = true, selected = current.customId == null)) +
+            made.map { m ->
+              Option(jstr(m, "name") ?: "My widget", jstr(m, "subtitle") ?: (jstr(m, "title") ?: ""),
+                WidgetChoice(customId = m.optString("id")), imageKey = jstr(m, "imageKey"), regionKey = jstr(m, "regionKey"),
+                selected = current.customId == m.optString("id"))
+            },
+          emptyNote = if (made.isEmpty()) "Open StayOdds, tap Make a widget and say what you want to see." else null,
         )
       }
       Kind.NONE -> finish()

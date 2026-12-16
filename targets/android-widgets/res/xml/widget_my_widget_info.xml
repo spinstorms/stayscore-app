@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- N152 My Widget: long-press, pencil: choose which of your made widgets it shows (StayOddsWidgetConfigActivity) -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+  android:configure="com.stayodds.app.widgets.StayOddsWidgetConfigActivity"
+  android:widgetFeatures="reconfigurable|configuration_optional"
+  android:initialLayout="@layout/stayodds_widget_custom"
+  android:previewLayout="@layout/stayodds_widget_custom"
+  android:minWidth="250dp"
+  android:minHeight="110dp"
+  android:minResizeWidth="110dp"
+  android:minResizeHeight="90dp"
+  android:targetCellWidth="4"
+  android:targetCellHeight="2"
+  android:resizeMode="horizontal|vertical"
+  android:updatePeriodMillis="1800000"
+  android:description="@string/widget_desc_my_widget"
+  android:widgetCategory="home_screen" />

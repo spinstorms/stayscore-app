@@ -13,6 +13,8 @@ const WIDGET_BUNDLE_ID = 'com.stayodds.app.widgets';
 const WATCH_BUNDLE_ID = 'com.stayodds.app.watchkitapp';
 const WATCH_WIDGETS_BUNDLE_ID = 'com.stayodds.app.watchkitapp.widgets';
 const SHARE_BUNDLE_ID = 'com.stayodds.app.share';
+// N150 (Oliver 16 Dec): StayOdds in the Messages app drawer, a group-chat hotel vote (targets/messages)
+const MESSAGES_BUNDLE_ID = 'com.stayodds.app.messages';
 // App Clip (app 1.3.5): opens from stayodds.com hotel links, QR codes and NFC tags. Registered by Oliver with the
 // parent com.stayodds.app; its entitlements are in targets/clip/StayOddsClip.entitlements and app.json appExtensions.
 const CLIP_BUNDLE_ID = 'com.stayodds.app.Clip';
@@ -110,6 +112,13 @@ const REGION_PHOTO_FILES = fs.existsSync(REGION_PHOTO_DIR)
   : [];
 WIDGET_ARTWORK_FILES.push(...REGION_PHOTO_FILES);
 
+// N150: the iMessage app's resources: brand logos (logo_<slug>.png) and the brand-name -> logo map it matches hotel
+// names against (the catalogue it searches has no brand field)
+const MESSAGES_ARTWORK_FILES = [
+  ...BRAND_LOGO_FILES,
+  ...(fs.existsSync(path.join(BRAND_LOGO_DIR, 'map.json')) ? [{ src: ['assets', 'brand-logos', 'map.json'], dest: 'brand-map.json' }] : []),
+];
+
 const WATCH_ARTWORK_FILES = [
   { src: ['assets', 'images', 'stayodds-logo-white.png'], dest: 'stayodds-logo-white.png' },
   { src: ['targets', 'artwork', 'widget_maldives.jpg'], dest: 'widget_maldives.jpg' },
@@ -186,6 +195,19 @@ function withStayOddsIosFiles(config) {
 
       // 2c. Share extension (Share › StayOdds)
       copyDirRecursive(path.join(projectRoot, 'targets', 'share'), path.join(iosRoot, 'StayOddsShare'));
+
+      // 2c+. N150 iMessage app (hotel vote): sources, the shared StayOddsSnapshot.swift (shortlist, trips, cached
+      // photos), its asset catalog (iMessage App Icon, StayOdds key) and the brand logos with their name map. Each
+      // hotel's own logo is read from the widgets extension next to it in the app, so it isn't bundled twice.
+      const messagesDest = path.join(iosRoot, 'StayOddsMessages');
+      copyDirRecursive(path.join(projectRoot, 'targets', 'messages'), messagesDest);
+      if (fs.existsSync(sharedSnap)) {
+        fs.copyFileSync(sharedSnap, path.join(messagesDest, 'StayOddsSnapshot.swift'));
+      }
+      for (const f of MESSAGES_ARTWORK_FILES) {
+        const from = path.join(projectRoot, ...f.src);
+        if (fs.existsSync(from)) fs.copyFileSync(from, path.join(messagesDest, f.dest));
+      }
 
       // 2d. App Clip (plain SwiftUI, no React Native): sources + an asset catalog with the app icon and the StayOdds mark
       const clipDest = path.join(iosRoot, 'StayOddsClip');
@@ -471,6 +493,49 @@ function withStayOddsXcodeTargets(config) {
       });
     }
 
+    // 3b. N150 iMessage app: a Messages extension (hotel vote), embedded in the app's PlugIns like the share extension
+    if (!xcodeProject.pbxTargetByName('StayOddsMessages')) {
+      const messagesTarget = xcodeProject.addTarget('StayOddsMessages', 'app_extension', 'StayOddsMessages', MESSAGES_BUNDLE_ID);
+      // the xcode library only knows the plain app-extension type; Messages needs its own (as Xcode's iMessage template)
+      const nativeTargets = xcodeProject.pbxNativeTargetSection();
+      if (nativeTargets[messagesTarget.uuid]) {
+        nativeTargets[messagesTarget.uuid].productType = '"com.apple.product-type.app-extension.messages"';
+      }
+      const messagesGroup = xcodeProject.addPbxGroup([], 'StayOddsMessages', 'StayOddsMessages');
+      xcodeProject.addToPbxGroup(messagesGroup.uuid, xcodeProject.getFirstProject().firstProject.mainGroup);
+      xcodeProject.addBuildPhase(
+        [
+          'StayOddsMessages/StayOddsSnapshot.swift',
+          'StayOddsMessages/HotelVote.swift',
+          'StayOddsMessages/HotelVoteViews.swift',
+          'StayOddsMessages/MessagesViewController.swift',
+        ],
+        'PBXSourcesBuildPhase',
+        'Sources',
+        messagesTarget.uuid
+      );
+      xcodeProject.addBuildPhase([], 'PBXFrameworksBuildPhase', 'Frameworks', messagesTarget.uuid);
+      xcodeProject.addBuildPhase(
+        ['StayOddsMessages/Assets.xcassets', ...MESSAGES_ARTWORK_FILES.map((f) => `StayOddsMessages/${f.dest}`)],
+        'PBXResourcesBuildPhase',
+        'Resources',
+        messagesTarget.uuid
+      );
+      configureTargetBuildSettings(xcodeProject, 'StayOddsMessages', {
+        PRODUCT_BUNDLE_IDENTIFIER: `"${MESSAGES_BUNDLE_ID}"`,
+        INFOPLIST_FILE: '"StayOddsMessages/Info.plist"',
+        CODE_SIGN_ENTITLEMENTS: '"StayOddsMessages/StayOddsMessages.entitlements"',
+        ASSETCATALOG_COMPILER_APPICON_NAME: '"iMessage App Icon"',
+        IPHONEOS_DEPLOYMENT_TARGET: '17.0',
+        SWIFT_VERSION: '5.0',
+        TARGETED_DEVICE_FAMILY: '"1,2"',
+        GENERATE_INFOPLIST_FILE: 'NO',
+        APPLICATION_EXTENSION_API_ONLY: 'YES',
+        MARKETING_VERSION: marketingVersion,
+        CURRENT_PROJECT_VERSION: '1',
+      });
+    }
+
     // 4. App Clip: an on-demand-install-capable app embedded in the main app at StayOdds.app/AppClips/
     if (!xcodeProject.pbxTargetByName('StayOddsClip')) {
       // 'application' adds the target and makes the main app depend on it; no embed phase is made for that type
@@ -692,6 +757,7 @@ function withStayOddsAndroidWidgetManifest(config) {
       { name: '.widgets.PassportWidgetProvider', label: 'StayOdds Passport', resource: '@xml/widget_passport_info', extraActions: [] },
       { name: '.widgets.PriceWatchWidgetProvider', label: 'StayOdds Price watch', resource: '@xml/widget_price_watch_info', extraActions: [] },
       { name: '.widgets.PackingWidgetProvider', label: 'StayOdds Packing', resource: '@xml/widget_packing_info', extraActions: [] },
+      { name: '.widgets.MyWidgetProvider', label: 'StayOdds My Widget', resource: '@xml/widget_my_widget_info', extraActions: [] },
     ];
 
     for (const r of receivers) {

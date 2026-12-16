@@ -14,5 +14,6 @@
   <string name="widget_desc_head_to_head">See the two hotels you last compared and which one scores higher.</string>
   <string name="widget_desc_passport">See your year in the air: flights, miles, hours, airports and times round the world.</string>
   <string name="widget_desc_price_watch">Track the price of a hotel you\'re watching or have booked, and how much less it costs now.</string>
+  <string name="widget_desc_my_widget">Show a widget you made in StayOdds: say what you want and the app builds it from your trips and hotels.</string>
   <string name="widget_desc_packing">Track your packing for the next trip: how much is packed and how many days are left.</string>
 </resources>

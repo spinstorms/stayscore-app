@@ -3830,6 +3830,7 @@ struct StayOddsWidgetBundle: WidgetBundle {
     TopPickWidget()
     NearMeWidget()
     DriveHotelWidget()
+    MyWidget()
     #if canImport(ActivityKit)
     // N96: iOS 18 gets the version with the Apple Watch (small) layout; one of the two, never both
     // N96: the Live Activity with the Apple Watch (small) layout, iOS 18 and later. The widget list can't take if/else
@@ -3885,5 +3886,446 @@ struct InAirLegView: View {
       Text(landed ? (leg.landingLine ?? leg.flightCode) : "\(leg.flightCode) · \(leg.route)")
         .font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.7)
     }
+  }
+}
+
+// MARK: - N152 My Widget: widgets the user makes in the app (lib/widgetMaker.ts)
+// The phone's AI (or the user's taps) picks the blocks; the app fills every value from StayOdds data and sends the
+// finished card in snapshot.customWidgets. Widgets can't run code they're sent, so this one only draws: a photo or
+// colour backdrop, the hotel's logo, a big hero value (often a live countdown) and up to four tiles or rows.
+
+private enum CustomLook {
+  static func accent(_ name: String?) -> Color {
+    switch name {
+    case "navy": return Color(red: 0.42, green: 0.60, blue: 0.98)
+    case "gold": return Brand.amber
+    case "sea": return Color(red: 0.30, green: 0.85, blue: 0.85)
+    case "forest": return Color(red: 0.45, green: 0.85, blue: 0.50)
+    case "plum": return Color(red: 0.86, green: 0.55, blue: 0.98)
+    default: return Brand.apricot
+    }
+  }
+  /// the backdrop colour for the "dark" look, a deep shade of the accent
+  static func deep(_ name: String?) -> Color {
+    switch name {
+    case "navy": return Color(red: 0.05, green: 0.10, blue: 0.24)
+    case "gold": return Color(red: 0.22, green: 0.16, blue: 0.05)
+    case "sea": return Color(red: 0.02, green: 0.18, blue: 0.22)
+    case "forest": return Color(red: 0.05, green: 0.18, blue: 0.10)
+    case "plum": return Color(red: 0.18, green: 0.07, blue: 0.24)
+    default: return Brand.espresso
+    }
+  }
+}
+
+struct MyWidgetEntry: TimelineEntry {
+  let date: Date
+  let widget: WidgetCustom?
+  let relevance: TimelineEntryRelevance?
+  /// nothing made yet: invite the user to make one
+  var noneMade = false
+}
+
+@available(iOS 17.0, *)
+struct MyWidgetEntity: AppEntity {
+  static var typeDisplayRepresentation: TypeDisplayRepresentation = "Your widget"
+  static var defaultQuery = MyWidgetQuery()
+  var id: String
+  var name: String
+  var detail: String
+  var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)", subtitle: "\(detail)") }
+}
+
+@available(iOS 17.0, *)
+struct MyWidgetQuery: EntityQuery {
+  func all() -> [MyWidgetEntity] {
+    (SnapshotStore.load().customWidgets ?? []).map { MyWidgetEntity(id: $0.id, name: $0.name, detail: $0.subtitle ?? $0.title) }
+  }
+  func entities(for identifiers: [String]) async throws -> [MyWidgetEntity] { all().filter { identifiers.contains($0.id) } }
+  func suggestedEntities() async throws -> [MyWidgetEntity] { all() }
+  /// a newly added My Widget takes the newest one you made
+  func defaultResult() async -> MyWidgetEntity? { all().first }
+}
+
+@available(iOS 17.0, *)
+struct MyWidgetIntent: WidgetConfigurationIntent {
+  static var title: LocalizedStringResource = "Choose Widget"
+  static var description = IntentDescription("Pick one of the widgets you made in StayOdds.")
+  @Parameter(title: "Widget")
+  var widget: MyWidgetEntity?
+}
+
+@available(iOS 17.0, *)
+struct MyWidgetProvider: AppIntentTimelineProvider {
+  private func entry(_ c: MyWidgetIntent, preview: Bool) -> MyWidgetEntry {
+    let all = SnapshotStore.loadIfSynced()?.customWidgets ?? []
+    let w = all.first(where: { $0.id == c.widget?.id }) ?? all.first
+    if w == nil && preview { return MyWidgetEntry(date: Date(), widget: .sample, relevance: nil) }
+    let rel = w?.relevance.map { TimelineEntryRelevance(score: Float($0)) }
+    return MyWidgetEntry(date: Date(), widget: w, relevance: rel, noneMade: w == nil)
+  }
+  func placeholder(in context: Context) -> MyWidgetEntry { MyWidgetEntry(date: Date(), widget: .sample, relevance: nil) }
+  func snapshot(for configuration: MyWidgetIntent, in context: Context) async -> MyWidgetEntry { entry(configuration, preview: context.isPreview) }
+  func timeline(for configuration: MyWidgetIntent, in context: Context) async -> Timeline<MyWidgetEntry> {
+    // countdowns tick by themselves (Text(date, style:)); the app refreshes the values when they change
+    Timeline(entries: [entry(configuration, preview: false)], policy: .after(Date().addingTimeInterval(3 * 3600)))
+  }
+}
+
+private struct CustomHeroValue: View {
+  let tile: WidgetCustomTile
+  let size: CGFloat
+  var body: some View {
+    if let ms = tile.countdownMs {
+      let d = Date(timeIntervalSince1970: ms / 1000)
+      if d.timeIntervalSinceNow > 36 * 3600 {
+        let days = Int(ceil(d.timeIntervalSinceNow / 86400))
+        Text("\(days) days").font(.system(size: size, weight: .black, design: .rounded)).monospacedDigit()
+          .lineLimit(1).minimumScaleFactor(0.5)
+      } else if d.timeIntervalSinceNow > 0 {
+        Text(d, style: .relative).font(.system(size: size * 0.8, weight: .black, design: .rounded)).monospacedDigit()
+          .lineLimit(1).minimumScaleFactor(0.5).frame(maxWidth: .infinity, alignment: .leading)
+      } else {
+        Text(tile.value).font(.system(size: size, weight: .black, design: .rounded)).lineLimit(1).minimumScaleFactor(0.5)
+      }
+    } else {
+      Text(tile.value).font(.system(size: size, weight: .black, design: .rounded)).monospacedDigit()
+        .lineLimit(1).minimumScaleFactor(0.5)
+    }
+  }
+}
+
+private struct CustomTileView: View {
+  let tile: WidgetCustomTile
+  let accent: Color
+  let light: Bool
+  var valueSize: CGFloat = 17
+  var body: some View {
+    VStack(alignment: .leading, spacing: 2) {
+      HStack(spacing: 4) {
+        if let k = tile.airlineLogoKey, let img = SharedArtwork.logo(k) {
+          BareMark(image: img, height: 11, onPhoto: !light, maxWidthFactor: 3)
+        } else if let s = tile.symbol {
+          Image(systemName: s).font(.system(size: 11, weight: .bold)).foregroundStyle(accent)
+        }
+        Text(tile.label.uppercased()).font(.system(size: 11, weight: .heavy)).kerning(0.4)
+          .foregroundStyle(light ? Color.black.opacity(0.55) : .white.opacity(0.75)).lineLimit(1)
+      }
+      CustomHeroValue(tile: tile, size: valueSize)
+        .foregroundStyle(light ? Color.black : .white)
+      if let d = tile.detail, !d.isEmpty {
+        Text(d).font(.system(size: 11, weight: .semibold)).foregroundStyle(light ? Color.black.opacity(0.6) : .white.opacity(0.8))
+          .lineLimit(1).minimumScaleFactor(0.8)
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+private struct CustomRowView: View {
+  let row: WidgetCustomRow
+  let accent: Color
+  let light: Bool
+  var body: some View {
+    HStack(spacing: 8) {
+      ZStack {
+        RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.white.opacity(0.15))
+        if let img = SharedArtwork.picture(imageKey: row.imageKey, regionKey: row.regionKey) {
+          Color.clear.overlay(Image(uiImage: img).resizable().keepColoursWhenTinted().aspectRatio(contentMode: .fill)).clipped()
+        }
+      }
+      .frame(width: 34, height: 34)
+      .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+      VStack(alignment: .leading, spacing: 1) {
+        if SharedArtwork.logo(row.logoKey) != nil {
+          BrandLogoChip(logoKey: row.logoKey, height: 12, onPhoto: !light, maxWidthFactor: 5)
+        }
+        Text(row.title).font(.system(size: 13, weight: .heavy)).foregroundStyle(light ? Color.black : .white).lineLimit(1)
+        if let d = row.detail, !d.isEmpty {
+          Text(d).font(.system(size: 11, weight: .semibold)).foregroundStyle(light ? Color.black.opacity(0.6) : .white.opacity(0.78)).lineLimit(1)
+        }
+      }
+      Spacer(minLength: 4)
+      Text(row.value).font(.system(size: 15, weight: .black, design: .rounded)).foregroundStyle(accent).monospacedDigit().lineLimit(1)
+    }
+  }
+}
+
+struct MyWidgetView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: MyWidgetEntry
+
+  private var w: WidgetCustom { entry.widget ?? .sample }
+  private var light: Bool { w.look == "light" }
+  private var photo: Bool { (w.look ?? "photo") == "photo" }
+  private var accent: Color { light ? Brand.coral : CustomLook.accent(w.accent) }
+  private var ink: Color { light ? .black : .white }
+  private var heroTile: WidgetCustomTile? { w.hero ?? w.tiles.first }
+  private var otherTiles: [WidgetCustomTile] { w.hero == nil ? Array(w.tiles.dropFirst()) : w.tiles }
+
+  var body: some View {
+    Group {
+      if entry.noneMade {
+        ExtrasEmpty(family: family, symbol: "wand.and.stars", title: "Make your own widget",
+                    line: "Open StayOdds, tap Make a widget and say what you want to see.", short: "Make a widget in StayOdds")
+      } else {
+        switch family {
+        case .accessoryRectangular: lockRect
+        case .accessoryInline: inline
+        case .systemMedium: medium
+        case .systemLarge: large
+        case .systemExtraLarge: extraLarge
+        default: small
+        }
+      }
+    }
+    .containerBackground(for: .widget) {
+      if Extras.isAccessory(family) {
+        AccessoryWidgetBackground()
+      } else if entry.noneMade {
+        PhotoBackdrop(imageKey: nil, regionKey: "maldives", topOpacity: 0.5, bottomOpacity: 0.92)
+      } else if photo {
+        PhotoBackdrop(imageKey: w.imageKey, regionKey: w.regionKey, topOpacity: 0.42, bottomOpacity: 0.9)
+      } else if light {
+        LinearGradient(colors: [Brand.sand, Color.white], startPoint: .top, endPoint: .bottom)
+      } else {
+        LinearGradient(colors: [CustomLook.deep(w.accent), Color.black], startPoint: .topLeading, endPoint: .bottomTrailing)
+      }
+    }
+    .widgetURL(URL(string: entry.noneMade ? "stayodds://widget-maker" : (w.deepLink ?? "stayodds://")))
+  }
+
+  @ViewBuilder private var header: some View {
+    HStack(alignment: .top, spacing: 6) {
+      VStack(alignment: .leading, spacing: 3) {
+        if SharedArtwork.logo(w.logoKey) != nil {
+          if photo { LogoPlate(logoKey: w.logoKey, height: 15) } else { BrandLogoChip(logoKey: w.logoKey, height: 15, onPhoto: !light) }
+        }
+        Text(w.title).font(.system(size: 15, weight: .black)).foregroundStyle(ink).lineLimit(2).minimumScaleFactor(0.75)
+      }
+      Spacer(minLength: 0)
+    }
+  }
+
+  private func heroBlock(_ size: CGFloat) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      if let h = heroTile {
+        HStack(spacing: 4) {
+          if let s = h.symbol { Image(systemName: s).font(.system(size: 12, weight: .bold)).foregroundStyle(accent) }
+          Text(h.label.uppercased()).font(.system(size: 11, weight: .heavy)).kerning(0.4).foregroundStyle(ink.opacity(0.75)).lineLimit(1)
+        }
+        CustomHeroValue(tile: h, size: size).foregroundStyle(ink)
+        if let d = h.detail, !d.isEmpty {
+          Text(d).font(.system(size: 12, weight: .semibold)).foregroundStyle(ink.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.8)
+        }
+      }
+    }
+  }
+
+  private var small: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      header
+      Spacer(minLength: 0)
+      heroBlock(30)
+      if let t = otherTiles.first {
+        HStack(spacing: 4) {
+          if let s = t.symbol { Image(systemName: s).font(.system(size: 11, weight: .bold)).foregroundStyle(accent) }
+          Text("\(t.label) \(t.value)").font(.system(size: 12, weight: .heavy)).foregroundStyle(ink.opacity(0.9)).lineLimit(1).minimumScaleFactor(0.75)
+        }
+      }
+    }
+    .padding(14)
+    .modifier(CustomShadow(on: !light))
+  }
+
+  private var medium: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      HStack(alignment: .top) {
+        header
+        if let sub = w.subtitle {
+          Text(sub).font(.system(size: 11, weight: .semibold)).foregroundStyle(ink.opacity(0.8)).lineLimit(2)
+            .multilineTextAlignment(.trailing).frame(maxWidth: 130, alignment: .trailing)
+        }
+      }
+      Spacer(minLength: 0)
+      HStack(alignment: .bottom, spacing: 10) {
+        heroBlock(32).frame(maxWidth: .infinity, alignment: .leading)
+        ForEach(Array(otherTiles.prefix(2).enumerated()), id: \.offset) { _, t in
+          CustomTileView(tile: t, accent: accent, light: light, valueSize: 17)
+        }
+      }
+    }
+    .padding(14)
+    .modifier(CustomShadow(on: !light))
+  }
+
+  private var large: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      header
+      if let sub = w.subtitle {
+        Text(sub).font(.system(size: 12, weight: .semibold)).foregroundStyle(ink.opacity(0.82)).lineLimit(1)
+      }
+      Spacer(minLength: 0)
+      heroBlock(40)
+      if !otherTiles.isEmpty {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], alignment: .leading, spacing: 10) {
+          ForEach(Array(otherTiles.prefix(4).enumerated()), id: \.offset) { _, t in
+            CustomTileView(tile: t, accent: accent, light: light, valueSize: 18)
+          }
+        }
+      }
+      if let rows = w.rows, !rows.isEmpty {
+        VStack(spacing: 6) {
+          ForEach(Array(rows.prefix(otherTiles.count > 2 ? 2 : 3).enumerated()), id: \.offset) { _, r in
+            CustomRowView(row: r, accent: accent, light: light)
+          }
+        }
+      }
+    }
+    .padding(16)
+    .modifier(CustomShadow(on: !light))
+  }
+
+  /// iPad: the photo on the left, everything else beside it
+  private var extraLarge: some View {
+    HStack(spacing: 0) {
+      ZStack(alignment: .bottomLeading) {
+        PhotoBackdrop(imageKey: w.imageKey, regionKey: w.regionKey, topOpacity: 0.3, bottomOpacity: 0.85)
+        VStack(alignment: .leading, spacing: 6) {
+          if SharedArtwork.logo(w.logoKey) != nil { LogoPlate(logoKey: w.logoKey, height: 22) }
+          Text(w.title).font(.system(size: 26, weight: .black)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.7)
+          if let sub = w.subtitle { Text(sub).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(2) }
+          if let h = heroTile {
+            CustomHeroValue(tile: h, size: 48).foregroundStyle(.white).padding(.top, 4)
+            Text(h.label).font(.system(size: 13, weight: .heavy)).foregroundStyle(CustomLook.accent(w.accent))
+          }
+        }
+        .padding(20)
+        .modifier(CustomShadow(on: true))
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .clipped()
+      VStack(alignment: .leading, spacing: 14) {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], alignment: .leading, spacing: 14) {
+          ForEach(Array(otherTiles.prefix(4).enumerated()), id: \.offset) { _, t in
+            CustomTileView(tile: t, accent: accent, light: light, valueSize: 22)
+          }
+        }
+        if let rows = w.rows, !rows.isEmpty {
+          VStack(spacing: 8) {
+            ForEach(Array(rows.prefix(4).enumerated()), id: \.offset) { _, r in CustomRowView(row: r, accent: accent, light: light) }
+          }
+        }
+        Spacer(minLength: 0)
+      }
+      .padding(20)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      .background(light ? AnyShapeStyle(Brand.sand) : AnyShapeStyle(CustomLook.deep(w.accent).opacity(photo ? 0.92 : 0.0)))
+    }
+  }
+
+  private var lockRect: some View {
+    VStack(alignment: .leading, spacing: 1) {
+      Text(w.title).font(.system(size: 14, weight: .black)).lineLimit(1)
+      if let h = heroTile {
+        HStack(spacing: 4) {
+          if let s = h.symbol { Image(systemName: s) }
+          CustomHeroValue(tile: h, size: 15)
+        }
+        .font(.system(size: 13, weight: .heavy))
+      }
+      if let t = otherTiles.first {
+        Text("\(t.label) \(t.value)").font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1)
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  @ViewBuilder private var inline: some View {
+    if let h = heroTile, let ms = h.countdownMs, Date(timeIntervalSince1970: ms / 1000) > Date() {
+      Label { Text("\(w.title) ") + Text(Date(timeIntervalSince1970: ms / 1000), style: .relative) } icon: { Image(systemName: h.symbol ?? "sparkles") }
+    } else {
+      Label("\(w.title) · \(heroTile?.value ?? "")", systemImage: heroTile?.symbol ?? "sparkles")
+    }
+  }
+}
+
+private struct CustomShadow: ViewModifier {
+  let on: Bool
+  func body(content: Content) -> some View {
+    if on { content.cplusPanel() } else { content }
+  }
+}
+
+@available(iOS 17.0, *)
+struct MyWidget: Widget {
+  let kind = "MyWidget"
+  var body: some WidgetConfiguration {
+    AppIntentConfiguration(kind: kind, intent: MyWidgetIntent.self, provider: MyWidgetProvider()) { entry in
+      MyWidgetView(entry: entry)
+    }
+    .configurationDisplayName("My Widget")
+    .description("Show a widget you made in StayOdds: say what you want to see and the app builds it from your trips and hotels.")
+    .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge, .accessoryRectangular, .accessoryInline])
+    .containerBackgroundRemovable(false)
+    .contentMarginsDisabled()
+  }
+}
+
+// MARK: - N153 Smart Stack: each travel widget tells iOS how much it matters right now, so the stack turns to the
+// Flight Board on the way to the airport, Drive on arrival day and Packing in the last days before you go.
+private enum Relevance {
+  /// 100 from 6 h before a moment until `after` hours past it, 60 within two days, 25 within a week, else 5
+  static func around(_ date: Date?, after: Double = 3) -> TimelineEntryRelevance {
+    guard let d = date else { return TimelineEntryRelevance(score: 5) }
+    let h = d.timeIntervalSinceNow / 3600
+    if h <= 6 && h >= -after { return TimelineEntryRelevance(score: 100, duration: max(60, (h + after) * 3600)) }
+    if h > 0 && h <= 48 { return TimelineEntryRelevance(score: 60) }
+    if h > 0 && h <= 168 { return TimelineEntryRelevance(score: 25) }
+    return TimelineEntryRelevance(score: 5)
+  }
+  static func today(_ iso: String?) -> Bool {
+    guard let iso = iso, iso.count >= 10 else { return false }
+    let f = DateFormatter()
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.dateFormat = "yyyy-MM-dd"
+    return f.string(from: Date()) == String(iso.prefix(10))
+  }
+}
+
+extension NextLegEntry {
+  var relevance: TimelineEntryRelevance? { Relevance.around(leg?.departureEpochMs.map { Date(timeIntervalSince1970: $0 / 1000) }) }
+}
+
+extension FlightBoardEntry {
+  var relevance: TimelineEntryRelevance? {
+    guard let b = board, !sample, b.demo != true else { return TimelineEntryRelevance(score: 5) }
+    // the whole journey counts: from 6 h before take-off until 3 h after landing
+    let hoursToGo = b.departDate.timeIntervalSinceNow / 3600
+    if hoursToGo <= 6 && b.arriveDate.timeIntervalSinceNow > -3 * 3600 { return TimelineEntryRelevance(score: 100) }
+    return Relevance.around(b.departDate)
+  }
+}
+
+extension DriveHotelEntry {
+  var relevance: TimelineEntryRelevance? { TimelineEntryRelevance(score: Relevance.today(stop?.checkInISO) ? 90 : 5) }
+}
+
+extension TripWeatherEntry {
+  var relevance: TimelineEntryRelevance? {
+    guard let stop = wx?.current() else { return TimelineEntryRelevance(score: 5) }
+    // mornings while you're away, and the days just before you go
+    if Relevance.today(stop.checkIn) { return TimelineEntryRelevance(score: 70) }
+    let hour = Calendar.current.component(.hour, from: Date())
+    let away = (Extras.day(stop.checkIn) ?? .distantFuture) <= Date() && (Extras.day(stop.checkOut) ?? .distantPast) >= Date()
+    if away { return TimelineEntryRelevance(score: hour >= 6 && hour < 11 ? 60 : 30) }
+    return TimelineEntryRelevance(score: 10)
+  }
+}
+
+extension PackingEntry {
+  var relevance: TimelineEntryRelevance? {
+    guard let p = packing, p.done < p.total else { return TimelineEntryRelevance(score: 5) }
+    return TimelineEntryRelevance(score: p.inDays <= 1 ? 80 : p.inDays <= 3 ? 50 : 10)
   }
 }

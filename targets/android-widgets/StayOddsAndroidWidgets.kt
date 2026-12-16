@@ -226,6 +226,8 @@ internal data class WidgetChoice(
   val compareB: String? = null,
   /** a watched stay, "hotelId|checkIn|checkOut" */
   val watchKey: String? = null,
+  /** N152 My Widget: which made widget (id from snapshot.customWidgets) */
+  val customId: String? = null,
 ) {
   val isAutomatic: Boolean get() = this == WidgetChoice()
 }
@@ -243,6 +245,7 @@ internal fun readWidgetChoice(context: Context, appWidgetId: Int): WidgetChoice 
       compareA = jstr(o, "compareA"),
       compareB = jstr(o, "compareB"),
       watchKey = jstr(o, "watchKey"),
+      customId = jstr(o, "customId"),
     )
   } catch (_: Throwable) {
     WidgetChoice()
@@ -262,6 +265,7 @@ internal fun saveWidgetChoice(context: Context, appWidgetId: Int, choice: Widget
     choice.compareA?.let { o.put("compareA", it) }
     choice.compareB?.let { o.put("compareB", it) }
     choice.watchKey?.let { o.put("watchKey", it) }
+    choice.customId?.let { o.put("customId", it) }
     edit.putString("w_$appWidgetId", o.toString())
   }
   edit.apply()
@@ -2016,6 +2020,173 @@ class PackingWidgetProvider : AppWidgetProvider() {
     val left = total - done
     views.setTextViewText(R.id.pk_left, if (left == 1) "1 thing left to pack" else "$left things left to pack")
     views.setViewVisibility(R.id.pk_left, if (roomy && left > 0) View.VISIBLE else View.GONE)
+    manager.updateAppWidget(id, views)
+  }
+}
+
+
+// MARK: N152 My Widget: widgets the user made in the app (lib/widgetMaker.ts). The app filled every value; this only
+// draws the finished card from snapshot.customWidgets (the same card the iPhone's MyWidgetView draws).
+class MyWidgetProvider : AppWidgetProvider() {
+  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+    ids.forEach { render(context, manager, it) }
+  }
+
+  override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+    clearWidgetChoices(context, appWidgetIds)
+  }
+
+  override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
+    render(context, manager, id)
+  }
+
+  private fun accent(name: String?): Int = when (name) {
+    "navy" -> 0xFF6B99FA.toInt()
+    "gold" -> 0xFFFFC45C.toInt()
+    "sea" -> 0xFF4DD9D9.toInt()
+    "forest" -> 0xFF73D980.toInt()
+    "plum" -> 0xFFDB8CFA.toInt()
+    else -> 0xFFFF8C5A.toInt()
+  }
+
+  private fun deep(name: String?): Int = when (name) {
+    "navy" -> 0xFF0D1A3D.toInt()
+    "gold" -> 0xFF382908.toInt()
+    "sea" -> 0xFF052E38.toInt()
+    "forest" -> 0xFF0D2E1A.toInt()
+    "plum" -> 0xFF2E123D.toInt()
+    else -> 0xFF1D1916.toInt()
+  }
+
+  /** a tile's value, with a countdown worked out now so it moves on with the app closed */
+  private fun valueOf(t: JSONObject?): String {
+    val v = jstr(t, "value") ?: ""
+    val ms = t?.optDouble("countdownMs", Double.NaN) ?: Double.NaN
+    if (ms.isNaN()) return v
+    val left = ms.toLong() - System.currentTimeMillis()
+    if (left <= 0) return v
+    if (left > 36 * 3_600_000L) return "${Math.ceil(left / 86_400_000.0).toInt()} days"
+    val h = left / 3_600_000L
+    val m = (left % 3_600_000L) / 60_000L
+    return if (h > 0) "$h hr $m min" else "$m min"
+  }
+
+  private fun render(context: Context, manager: AppWidgetManager, id: Int) {
+    val options = manager.getAppWidgetOptions(id)
+    val widthDp = widgetWidthDp(options)
+    val heightDp = widgetHeightDp(options)
+    val views = RemoteViews(context.packageName, R.layout.stayodds_widget_custom)
+    val snap = readSnapshot(context)
+    val all = jsonList(snap?.optJSONArray("customWidgets"))
+    val choice = readWidgetChoice(context, id)
+    val w = all.firstOrNull { it.optString("id") == choice.customId } ?: all.firstOrNull()
+    if (w == null) {
+      applyBackdrop(views, context, null, regionArtFor(context, "maldives", R.drawable.widget_neutral))
+      views.setTextViewText(R.id.cw_title, "Make your own widget")
+      views.setTextViewText(R.id.cw_hero_label, "MY WIDGET")
+      views.setTextViewText(R.id.cw_hero_value, "Say what you want")
+      views.setTextViewText(R.id.cw_hero_detail, "Open StayOdds, tap Make a widget")
+      views.setViewVisibility(R.id.cw_hero_detail, View.VISIBLE)
+      views.setOnClickPendingIntent(R.id.cw_root, deepLinkPendingIntent(context, "stayodds://widget-maker", 260))
+      manager.updateAppWidget(id, views)
+      return
+    }
+    val look = jstr(w, "look") ?: "photo"
+    val light = look == "light"
+    val acc = if (light) 0xFFE8501A.toInt() else accent(jstr(w, "accent"))
+    val ink = if (light) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
+    val soft = if (light) 0x99000000.toInt() else 0xD9FFFFFF.toInt()
+    views.setOnClickPendingIntent(R.id.cw_root, deepLinkPendingIntent(context, jstr(w, "deepLink") ?: "stayodds://", 260 + (id % 1000)))
+
+    if (look == "photo") {
+      applyBackdrop(views, context, jstr(w, "imageKey"), regionArtFor(context, jstr(w, "regionKey"), R.drawable.widget_neutral))
+      views.setViewVisibility(R.id.cw_shade, View.VISIBLE)
+    } else {
+      val bmp = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888)
+      bmp.eraseColor(if (light) 0xFFFAF6F0.toInt() else deep(jstr(w, "accent")))
+      views.setImageViewBitmap(R.id.widget_bg_art, bmp)
+      views.setViewVisibility(R.id.cw_shade, View.GONE)
+    }
+    val hasLogo = look == "photo" && applyLogo(views, R.id.cw_logo, context, jstr(w, "logoKey"), 15f, 90f)
+    views.setViewVisibility(R.id.cw_logo, if (hasLogo) View.VISIBLE else View.GONE)
+    views.setTextViewText(R.id.cw_title, jstr(w, "title") ?: jstr(w, "name") ?: "My widget")
+    views.setTextColor(R.id.cw_title, ink)
+    val roomy = widthDp >= 230
+    val tall = heightDp >= 200
+    val sub = jstr(w, "subtitle")
+    views.setTextViewText(R.id.cw_sub, sub ?: "")
+    views.setTextColor(R.id.cw_sub, soft)
+    views.setViewVisibility(R.id.cw_sub, if (roomy && sub != null) View.VISIBLE else View.GONE)
+
+    val tiles = jsonList(w.optJSONArray("tiles"))
+    val hero = w.optJSONObject("hero") ?: tiles.firstOrNull()
+    val rest = if (w.has("hero")) tiles else tiles.drop(1)
+    views.setTextViewText(R.id.cw_hero_label, (jstr(hero, "label") ?: "").uppercase())
+    views.setTextColor(R.id.cw_hero_label, acc)
+    views.setTextViewText(R.id.cw_hero_value, valueOf(hero))
+    views.setTextColor(R.id.cw_hero_value, ink)
+    val hd = jstr(hero, "detail")
+    views.setTextViewText(R.id.cw_hero_detail, hd ?: "")
+    views.setTextColor(R.id.cw_hero_detail, soft)
+    views.setViewVisibility(R.id.cw_hero_detail, if (hd != null) View.VISIBLE else View.GONE)
+
+    // wide: two blocks beside the big one; narrow: one short line under it; tall: a third block and the hotels
+    val t1 = rest.getOrNull(0)
+    val t2 = rest.getOrNull(1)
+    if (roomy && t1 != null) {
+      views.setViewVisibility(R.id.cw_side, View.VISIBLE)
+      views.setViewVisibility(R.id.cw_small_line, View.GONE)
+      views.setTextViewText(R.id.cw_t1_label, (jstr(t1, "label") ?: "").uppercase())
+      views.setTextColor(R.id.cw_t1_label, acc)
+      views.setTextViewText(R.id.cw_t1_value, valueOf(t1))
+      views.setTextColor(R.id.cw_t1_value, ink)
+      val show2 = t2 != null
+      views.setViewVisibility(R.id.cw_t2_label, if (show2) View.VISIBLE else View.GONE)
+      views.setViewVisibility(R.id.cw_t2_value, if (show2) View.VISIBLE else View.GONE)
+      if (t2 != null) {
+        views.setTextViewText(R.id.cw_t2_label, (jstr(t2, "label") ?: "").uppercase())
+        views.setTextColor(R.id.cw_t2_label, acc)
+        views.setTextViewText(R.id.cw_t2_value, valueOf(t2))
+        views.setTextColor(R.id.cw_t2_value, ink)
+      }
+    } else {
+      views.setViewVisibility(R.id.cw_side, View.GONE)
+      views.setViewVisibility(R.id.cw_small_line, if (t1 != null) View.VISIBLE else View.GONE)
+      if (t1 != null) {
+        views.setTextViewText(R.id.cw_small_line, "${jstr(t1, "label") ?: ""} ${valueOf(t1)}")
+        views.setTextColor(R.id.cw_small_line, ink)
+      }
+    }
+    val t3 = rest.getOrNull(2)
+    views.setViewVisibility(R.id.cw_t3, if (tall && roomy && t3 != null) View.VISIBLE else View.GONE)
+    if (t3 != null) {
+      views.setTextViewText(R.id.cw_t3, "${jstr(t3, "label") ?: ""}  ${valueOf(t3)}")
+      views.setTextColor(R.id.cw_t3, ink)
+    }
+
+    val rows = jsonList(w.optJSONArray("rows"))
+    val rowIds = listOf(
+      listOf(R.id.cw_r1, R.id.cw_r1_photo, R.id.cw_r1_title, R.id.cw_r1_detail, R.id.cw_r1_value),
+      listOf(R.id.cw_r2, R.id.cw_r2_photo, R.id.cw_r2_title, R.id.cw_r2_detail, R.id.cw_r2_value),
+      listOf(R.id.cw_r3, R.id.cw_r3_photo, R.id.cw_r3_title, R.id.cw_r3_detail, R.id.cw_r3_value),
+    )
+    val showRows = tall && rows.isNotEmpty()
+    views.setViewVisibility(R.id.cw_rows, if (showRows) View.VISIBLE else View.GONE)
+    rowIds.forEachIndexed { i, ids ->
+      val r = rows.getOrNull(i)
+      if (!showRows || r == null) {
+        views.setViewVisibility(ids[0], View.GONE)
+      } else {
+        views.setViewVisibility(ids[0], View.VISIBLE)
+        applyPhoto(views, ids[1], context, jstr(r, "imageKey"), regionArtFor(context, jstr(r, "regionKey"), R.drawable.widget_neutral), 200)
+        views.setTextViewText(ids[2], jstr(r, "title") ?: "")
+        views.setTextColor(ids[2], ink)
+        views.setTextViewText(ids[3], jstr(r, "detail") ?: "")
+        views.setTextColor(ids[3], soft)
+        views.setTextViewText(ids[4], jstr(r, "value") ?: "")
+        views.setTextColor(ids[4], acc)
+      }
+    }
     manager.updateAppWidget(id, views)
   }
 }

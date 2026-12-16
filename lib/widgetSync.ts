@@ -319,6 +319,8 @@ export interface StayOddsWidgetSnapshot {
   packingByTrip?: Record<string, WidgetPacking | null>;
   /** N149: every watched or booked stay, for a Price watch widget set to one of them */
   priceWatches?: WidgetPriceWatch[];
+  /** N152 (1.4.4): widgets the user made with Make a widget (lib/widgetMaker.ts), finished from today's data */
+  customWidgets?: import('./widgetMaker').WidgetCustom[];
 }
 
 /** N149: builds 1.4.3 and later let each widget be set to a trip, hotel or watched stay */
@@ -750,7 +752,7 @@ export function widgetName(name: string): string {
   return short.length >= 3 ? short : name;
 }
 
-function visualFor(h: Hotel): WidgetVisual {
+export function visualFor(h: Hotel): WidgetVisual {
   return {
     // a photo key only when the hotel has a photo of its own; otherwise the widgets, Watch, CarPlay and Live Activities
     // fall to its country's or region's bundled photo, never another hotel's or a stand-in beach (Oliver 4 Dec)
@@ -1035,6 +1037,19 @@ export function hotelBrief(id?: string): { name: string; logoKey?: string; stayO
   return { name: h.name.split(/[,(—–]/)[0].trim(), logoKey: widgetLogoKey(h.brand, h.id), stayOdds: computeStayOdds(h).greatStayOdds ?? null, country: h.country || undefined, city: widgetCity(h.location, h.country) || undefined };
 }
 
+let lastResolveData: import('./widgetMaker').ResolveData | null = null;
+/** N152: a made widget as it will look, from the data of the last widget sync (Make a widget's live preview) */
+export function previewCustomWidget(r: import('./widgetMaker').WidgetRecipe): import('./widgetMaker').WidgetCustom | null {
+  if (!lastResolveData) return null;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const maker = require('./widgetMaker') as typeof import('./widgetMaker');
+    return maker.resolveCustomWidgets([r], lastResolveData)[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function resyncWidgetsAndWatch(): void {
   if (lastArgs) void syncWidgetsAndWatch(lastArgs);
 }
@@ -1203,6 +1218,31 @@ export async function syncWidgetsAndWatch(args: {
         // the widgets fall back to the next trip
       }
     }
+    // N152: widgets made in the app, every value filled from the data above (the AI only chose the blocks)
+    let madeHotelIds: string[] = [];
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const maker = require('./widgetMaker') as typeof import('./widgetMaker');
+      const recipes = await maker.loadRecipes();
+      madeHotelIds = maker.recipeHotelIds(recipes);
+      const nextId = snapshot.upcomingTrip?.id;
+      {
+        lastResolveData = {
+          // the example trip isn't in `trips` (no reminders for it), but a widget may still be made about it
+          trips: [...(snapshot.trips ?? []), ...(snapshot.upcomingTrip && !(snapshot.trips ?? []).some((x) => x.id === snapshot.upcomingTrip!.id) ? [snapshot.upcomingTrip] : [])],
+          shortlist: snapshot.shortlist,
+          legsByTrip: { ...(snapshot.legsByTrip ?? {}), ...(nextId && snapshot.legs ? { [nextId]: snapshot.legs } : {}) },
+          weatherByTrip: { ...(snapshot.tripWeatherByTrip ?? {}), ...(nextId ? { [nextId]: snapshot.tripWeather ?? null } : {}) },
+          packingByTrip: { ...(snapshot.packingByTrip ?? {}), ...(snapshot.packing ? { [snapshot.packing.tripId]: snapshot.packing } : {}) },
+          priceWatches: snapshot.priceWatches ?? (snapshot.priceWatch ? [snapshot.priceWatch] : []),
+          hotelsById: new Map(args.hotels.map((h) => [h.id, h] as const)),
+          visual: visualFor,
+        };
+        if (recipes.length) snapshot.customWidgets = maker.resolveCustomWidgets(recipes, lastResolveData);
+      }
+    } catch {
+      // the other widgets carry on
+    }
     // the Watch's taxi card and bedside clock: tonight's hotel in the local script, its time zone and tomorrow's weather
     try {
       const watchExtras = await buildWatchExtras(snapshot.upcomingTrip);
@@ -1234,6 +1274,7 @@ export async function syncWidgetsAndWatch(args: {
         }
         if (snapshot.latestFilm?.hotelId) ids.add(snapshot.latestFilm.hotelId);
         for (const n of snapshot.nearby ?? []) ids.add(n.id);
+        for (const id of madeHotelIds) ids.add(id);
         // the Near Me widget ranks hotels itself (top 3 within the first radius holding 3), so cache those too
         if (here) for (const n of findNearby(args.hotels, here, 3, 3)) ids.add(n.hotel.id);
         const hotelsForPhotos = [...ids].map((id) => byId.get(id)).filter((h): h is Hotel => Boolean(h));
@@ -1262,6 +1303,9 @@ export async function syncWidgetsAndWatch(args: {
           l: h.location,
           c: h.country,
           s: computeStayOdds(h).greatStayOdds,
+          // N151: brand and a short line for Siri / Apple Intelligence ("the hotel with overwater villas")
+          ...(h.brand ? { b: h.brand } : null),
+          ...((h.standout || h.verdict) ? { d: String(h.standout || h.verdict).replace(/\s+/g, ' ').trim().slice(0, 160) } : null),
           // coordinates for the Near Me widget and nearby alerts
           ...(typeof h.lat === 'number' && typeof h.lng === 'number' && !(h.lat === 0 && h.lng === 0)
             ? { a: Math.round(h.lat * 1e5) / 1e5, o: Math.round(h.lng * 1e5) / 1e5 }

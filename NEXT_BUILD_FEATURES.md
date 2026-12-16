@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 14 Dec 2026, 23:06 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 16 Dec 2026, 01:43 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**148 of 148 ready**
+**153 of 153 ready**
 
-## For the next build (15)
+## For the next build (20)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -21,9 +21,14 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N145** ✓ code written · iPhone + Android: A widget and a complication for everything (Oliver 14 Dec): iPhone Passport, Price watch and Packing widgets; Watch Top pick, Flight board, Head to head, Passport, Price watch and Packing complications (and their links open the right Watch page); Android Top pick, Next leg, Head to head, Passport, Price watch and Packing widgets
 - **N146** ✓ code written · iPhone + Android: Flight Board shows your next journey of any kind (Oliver 14 Dec: it and Next Flight or Transfer showed the same flight; now both follow the same next flight, seaplane, boat, train or car, each in its own look): iPhone and Android boards and the Watch complication
 - **N147** ✓ code written · iPhone + Android: Price watch widget is never empty when you have a trip (Oliver 14 Dec: it "doesn't seem to do anything"): with nothing watched it shows your next stay's live price as NEXT STAY with "Tap to watch", on iPhone, Lock Screen, Apple Watch and Android (the live price is looked up at most once a day)
-- **N148** ✓ code written · iPhone / Watch: Watch app: every page but the last ends with a small "next page" pill naming the screen below ("1 of 6 · Flights ⌄" on Trips, dim amber on the bedside clock, hidden in Always On); tap it to jump there (Oliver 14 Dec, option A of the mock-up: it wasn't clear there were six screens)
+- **N148** ✓ code written · iPhone / Watch: Watch app: every page but the last ends with a small "next page" pill naming the screen below ("1 of 6 · Travel ⌄" on Trips, dim amber on the bedside clock, hidden in Always On); tap it to jump there (Oliver 14 Dec, option A of the mock-up: it wasn't clear there were six screens)
 - **N149** ✓ code written · iPhone: Long-press any widget to choose what it shows (Oliver 14 Dec): iPhone Edit Widget picks a trip (Trip countdown, Next flight or transfer, Flight board, Trip weather, Packing), a hotel (Drive), the whole shortlist or one trip's hotels (Top pick, Shortlist), two hotels (Head-to-Head) or a watched stay (Price watch); automatic stays the default; the app sends every trip's data (1.4.3+)
 - **N149b** ✓ code written · Android: Android: long-press a widget and tap the pencil to choose what it shows, the same choices as the iPhone (trip, hotel, whole shortlist or one trip, two hotels, watched stay); a dark StayOdds chooser with hotel photos (Oliver 14 Dec)
+- **N150** ✓ code written · iPhone: iMessage app: pick 2 to 4 hotels and send a vote to a group chat; everyone taps their favourite and the bubble shows the leader (Oliver 16 Dec)
+- **N151** ✓ code written · iPhone: Siri and Shortcuts answers show live cards with buttons (flight, trip, hotel score), and hotels are in Spotlight's Apple Intelligence index (Oliver 16 Dec)
+- **N152** ✓ code written · iPhone + Android: Make a widget (Oliver 16 Dec): say what you want on your Home Screen and the phone's own AI picks the blocks (countdown, flight, weather, score, price, packing, check-in, trip hotels, shortlist); every value comes from StayOdds data. New My Widget on iPhone (small to extra large on iPad, Lock Screen) and Android, with a chooser for which one; Make a widget in Settings
+- **N153** ✓ code written · iPhone: Smart Stack picks the right widget by itself (Oliver 16 Dec): Flight Board and Next flight from 6 hours before take-off, Drive on arrival day, Trip weather in the mornings while away, Packing in the last days before you go
+- **N154** ✓ code written · iPhone: Make a postcard (Oliver 16 Dec): on iPhones with Apple Intelligence, a hotel's More menu opens Apple's Image Playground with the hotel's photo to draw an illustrated postcard, then shares it
 
 ## Every item, with what is already built
 
@@ -174,9 +179,14 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N145 | A widget and a complication for everything (Oliver 14 Dec): iPhone Passport, Price watch and Packing widgets; Watch Top pick, Flight board, Head to head, Passport, Price watch and Packing complications (and their links open the right Watch page); Android Top pick, Next leg, Head to head, Passport, Price watch and Packing widgets | iPhone + Android | ✓ | **new** |
 | N146 | Flight Board shows your next journey of any kind (Oliver 14 Dec: it and Next Flight or Transfer showed the same flight; now both follow the same next flight, seaplane, boat, train or car, each in its own look): iPhone and Android boards and the Watch complication | iPhone + Android | ✓ | **new** |
 | N147 | Price watch widget is never empty when you have a trip (Oliver 14 Dec: it "doesn't seem to do anything"): with nothing watched it shows your next stay's live price as NEXT STAY with "Tap to watch", on iPhone, Lock Screen, Apple Watch and Android (the live price is looked up at most once a day) | iPhone + Android | ✓ | **new** |
-| N148 | Watch app: every page but the last ends with a small "next page" pill naming the screen below ("1 of 6 · Flights ⌄" on Trips, dim amber on the bedside clock, hidden in Always On); tap it to jump there (Oliver 14 Dec, option A of the mock-up: it wasn't clear there were six screens) | iPhone / Watch | ✓ | **new** |
+| N148 | Watch app: every page but the last ends with a small "next page" pill naming the screen below ("1 of 6 · Travel ⌄" on Trips, dim amber on the bedside clock, hidden in Always On); tap it to jump there (Oliver 14 Dec, option A of the mock-up: it wasn't clear there were six screens) | iPhone / Watch | ✓ | **new** |
 | N149 | Long-press any widget to choose what it shows (Oliver 14 Dec): iPhone Edit Widget picks a trip (Trip countdown, Next flight or transfer, Flight board, Trip weather, Packing), a hotel (Drive), the whole shortlist or one trip's hotels (Top pick, Shortlist), two hotels (Head-to-Head) or a watched stay (Price watch); automatic stays the default; the app sends every trip's data (1.4.3+) | iPhone | ✓ | **new** |
 | N149b | Android: long-press a widget and tap the pencil to choose what it shows, the same choices as the iPhone (trip, hotel, whole shortlist or one trip, two hotels, watched stay); a dark StayOdds chooser with hotel photos (Oliver 14 Dec) | Android | ✓ | **new for Android** |
+| N150 | iMessage app: pick 2 to 4 hotels and send a vote to a group chat; everyone taps their favourite and the bubble shows the leader (Oliver 16 Dec) | iPhone | ✓ | **new** |
+| N151 | Siri and Shortcuts answers show live cards with buttons (flight, trip, hotel score), and hotels are in Spotlight's Apple Intelligence index (Oliver 16 Dec) | iPhone | ✓ | **new** |
+| N152 | Make a widget (Oliver 16 Dec): say what you want on your Home Screen and the phone's own AI picks the blocks (countdown, flight, weather, score, price, packing, check-in, trip hotels, shortlist); every value comes from StayOdds data. New My Widget on iPhone (small to extra large on iPad, Lock Screen) and Android, with a chooser for which one; Make a widget in Settings | iPhone + Android | ✓ | **new** |
+| N153 | Smart Stack picks the right widget by itself (Oliver 16 Dec): Flight Board and Next flight from 6 hours before take-off, Drive on arrival day, Trip weather in the mornings while away, Packing in the last days before you go | iPhone | ✓ | **new** |
+| N154 | Make a postcard (Oliver 16 Dec): on iPhones with Apple Intelligence, a hotel's More menu opens Apple's Image Playground with the hotel's photo to draw an illustrated postcard, then shares it | iPhone | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

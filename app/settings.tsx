@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { AILogoRow } from '../components/AILogos';
 import { ORANGE, SettingsGroup, SettingsItem, useSettingsPalette } from '../components/SettingsList';
+import { widgetMakerAvailable } from '../components/WidgetMakerScreen';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openFeedback, openSuggestHotel } from '../components/SupportModals';
 import { GUIDE_URL, openWelcomeTour, openWhatsNew } from '../components/WelcomeTour';
@@ -170,6 +171,9 @@ export default function SettingsScreen() {
         </SettingsGroup>
 
         <SettingsGroup title={t('AI')}>
+          {widgetMakerAvailable() ? (
+            <SettingsItem ion="color-wand-outline" md="widgets" title={t('Make a widget')} sub={t('Say what you want on your Home Screen')} onPress={() => router.push('/widget-maker' as never)} chevron="right" />
+          ) : null}
           <SettingsItem ion="sparkles-outline" md="auto-awesome" title={t('Connect your AI')} sub={t('ChatGPT, Claude, Gemini and more')} onPress={() => router.push('/connect-ai' as never)} chevron="right" />
           <SettingsItem
             ion="hardware-chip-outline"

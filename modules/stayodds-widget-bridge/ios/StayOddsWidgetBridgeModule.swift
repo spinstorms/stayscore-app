@@ -337,6 +337,26 @@ public class StayOddsWidgetBridgeModule: Module {
       try await StayOddsOnDeviceAI.generate(instructions: instructions, prompt: prompt, maxTokens: maxTokens, temperature: temperature)
     }
 
+    // MARK: Image Playground postcard (N154, iOS 18.1+ with Apple Intelligence)
+
+    Function("imagePlaygroundAvailable") { () -> Bool in
+      StayOddsImagePlayground.available()
+    }
+
+    AsyncFunction("makePlaygroundImage") { (concepts: [String], photoPath: String?, promise: Promise) in
+      // fetch the hotel photo off the main thread, then open Apple's sheet
+      DispatchQueue.global(qos: .userInitiated).async {
+        let local = photoPath.flatMap { p -> String? in
+          guard p.hasPrefix("http"), let u = URL(string: p), let d = try? Data(contentsOf: u) else { return p }
+          let f = FileManager.default.temporaryDirectory.appendingPathComponent("stayodds-postcard-source.jpg")
+          return (try? d.write(to: f)) != nil ? f.path : nil
+        }
+        DispatchQueue.main.async {
+          StayOddsImagePlayground.make(concepts: concepts, photoPath: local) { url in promise.resolve(url) }
+        }
+      }
+    }
+
     AsyncFunction("requestReview") { () -> Bool in
       StayOddsNearby.shared.requestReview()
       return true
