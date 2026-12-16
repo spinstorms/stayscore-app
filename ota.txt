@@ -678,3 +678,4 @@ Trips opens on the full planner (journal from its tile), Rate Scout no-prices ca
 2026-12-16T19:54Z Version checks read the installed version (nativeAppVersion is gone in expo-constants 58, so every gate was off): Make a widget shows on 1.4.4+, widget trip/hotel choices and price suggestions on 1.4.3+, boats/trains on the Flight Board on 1.4.2+
 2026-12-16T21:29Z Make a widget: turning off the last block no longer switches all the others on (none = just the photo); pick which hotel's photo goes behind it; the AI and the words understand 'make the hotels/cards bigger', 'use the photo of X as the background' and 'colourful'
 - Your bags: the AirTag steps now say Find My only makes the airline link once the bag is away from you (Apple's guide; next to you it only offers sharing with a person), in all 12 languages
+- Hotel page: the More row says 'Compare, widget, postcard' on iPhones that can make an Image Playground postcard, so the postcard is easier to find

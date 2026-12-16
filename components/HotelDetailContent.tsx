@@ -1339,7 +1339,7 @@ export function HotelDetailContent({
       {hasCoords ? <LookAroundCard hotel={hotel} c={secC} /> : null}
       <Group c={secC} tight>
         {/* Show on map is the Map tile at the top; More no longer offers Directions (QA 12 Dec 2026) */}
-        <LinkRow c={secC} icon="ellipsis-horizontal-circle-outline" label={t('More')} right={t('Compare, widget, insights')} onPress={openMore} last />
+        <LinkRow c={secC} icon="ellipsis-horizontal-circle-outline" label={t('More')} right={postcardAvailable() ? t('Compare, widget, postcard') : t('Compare, widget, insights')} onPress={openMore} last />
       </Group>
       {/* Pre-Loaded Head-to-Head Rival Matchups */}
       {(() => {
