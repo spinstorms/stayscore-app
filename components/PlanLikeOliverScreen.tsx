@@ -244,7 +244,7 @@ function PlanView({ plan, asked, colours: c, wide, onHotel }: { plan: OliverPlan
           {where ? t('We haven’t filmed a stay in {0} yet', { 0: where }) : t('Which places?')}
         </Text>
         <Text style={[s.body, { color: c.secondary, textAlign: 'center' }]}>
-          {where ? t('Try another country or island. The ideas above are all places he has stayed.') : t('Name a country, island or city, like Bali, Maldives or Japan.')}
+          {where ? t('Try another country or island. The ideas above are all places we have stayed.') : t('Name a country, island or city, like Bali, Maldives or Japan.')}
         </Text>
       </View>
     );
