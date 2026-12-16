@@ -21,7 +21,9 @@ export const WIDGET_RECIPES_KEY = 'stayodds_widget_recipes_v1';
 
 export type WidgetBlock = 'countdown' | 'score' | 'flight' | 'weather' | 'price' | 'packing' | 'checkin' | 'stops' | 'shortlist';
 export type WidgetAccent = 'coral' | 'navy' | 'gold' | 'sea' | 'forest' | 'plum';
-export type WidgetLook = 'photo' | 'dark' | 'light';
+export type WidgetLook = 'photo' | 'dark' | 'light' | 'colour';
+/** how a widget's hotels look: big photo cards, or a list with small pictures (1.4.6 widgets draw the cards) */
+export type WidgetHotelSize = 'big' | 'list';
 export type WidgetSubject = { kind: 'trip'; tripId?: string } | { kind: 'hotel'; hotelId: string } | { kind: 'shortlist' };
 
 export interface WidgetRecipe {
@@ -32,6 +34,10 @@ export interface WidgetRecipe {
   blocks: WidgetBlock[];
   look: WidgetLook;
   accent: WidgetAccent;
+  /** the hotels as big photo cards or a list; unset = big when the hotels are the first thing it shows */
+  hotelSize?: WidgetHotelSize;
+  /** whose photo is the background (any of the user's hotels); unset = the trip's first hotel */
+  backgroundHotelId?: string;
   /** what the user asked for, kept so "make it darker" can change it */
   prompt?: string;
   created: number;
@@ -45,7 +51,7 @@ export const BLOCKS: { id: WidgetBlock; label: string; icon: string; words: RegE
   { id: 'price', label: 'Price', icon: 'pricetag-outline', words: /price|cost|rate|cheap|deal|£|\$|€|money/i },
   { id: 'packing', label: 'Packing', icon: 'bag-check-outline', words: /pack|suitcase|luggage|list/i },
   { id: 'checkin', label: 'Check-in', icon: 'key-outline', words: /check.?in|arriv/i },
-  { id: 'stops', label: 'Trip hotels', icon: 'bed-outline', words: /hotels on|each hotel|stops|itinerary|every hotel|all (the )?hotels/i },
+  { id: 'stops', label: 'Trip hotels', icon: 'bed-outline', words: /hotels on|each hotel|stops|itinerary|every hotel|all (the )?hotels|\b(trip|my|the) (hotel )?cards\b|\bthe hotels\b/i },
   { id: 'shortlist', label: 'Shortlist', icon: 'heart-outline', words: /shortlist|saved|favourite|favorite|wish ?list/i },
 ];
 
@@ -141,12 +147,18 @@ function findNamed(text: string, ctx: MakerContext): WidgetSubject | null {
 /** a recipe from the words alone: phones without on-device AI, and a safety net when the AI answer doesn't parse */
 export function plainRecipe(text: string, ctx: MakerContext, base?: WidgetRecipe | null): WidgetRecipe {
   const found = BLOCKS.filter((b) => b.words.test(text)).map((b) => b.id);
+  const named = /background|backdrop|behind|photo of|picture of/i.test(text) && base ? null : findNamed(text, ctx);
   const subject: WidgetSubject =
-    findNamed(text, ctx) ??
+    named ??
     (found.includes('shortlist') ? { kind: 'shortlist' } : base?.subject ?? (ctx.trips.length ? { kind: 'trip' } : ctx.hotels[0] ? { kind: 'hotel', hotelId: ctx.hotels[0].id } : { kind: 'shortlist' }));
-  let blocks = found.length ? found : base?.blocks ?? defaultBlocks(subject);
-  blocks = fitBlocks(subject, blocks);
-  const look: WidgetLook = /\b(dark|black|night)\b/i.test(text) ? 'dark' : /\b(light|white|bright|clean)\b/i.test(text) ? 'light' : /photo|picture|image/i.test(text) ? 'photo' : base?.look ?? 'photo';
+  let blocks = found.length ? (base && !/\b(only|just)\b/i.test(text) ? [...base.blocks, ...found.filter((b) => !base.blocks.includes(b))] : found) : base?.blocks ?? defaultBlocks(subject);
+  // "make the hotels / cards bigger" on a widget without them: put the hotels in
+  if (/\b(big|bigger|large|larger|huge)\b/i.test(text) && /hotel|card/i.test(text) && !blocks.some(isHotelsBlock)) blocks = [subject.kind === 'shortlist' ? 'shortlist' : 'stops', ...blocks];
+  blocks = fitBlocks(subject, blocks, Boolean(base));
+  const look: WidgetLook = /\b(dark|black|night)\b/i.test(text) ? 'dark' : /\b(light|white|clean)\b/i.test(text) ? 'light' : /\b(colou?r(ful)?|bright|vivid|bold)\b/i.test(text) ? 'colour' : /photo|picture|image/i.test(text) ? 'photo' : base?.look ?? 'photo';
+  const hotelSize: WidgetHotelSize | undefined = /\b(big|bigger|large|larger|huge|giant|full)\b/i.test(text) ? 'big' : /\b(small|smaller|compact|list|tiny)\b/i.test(text) ? 'list' : base?.hotelSize;
+  const bgNamed = /background|backdrop|behind|photo of|picture of/i.test(text) ? findNamed(text, { trips: [], hotels: ctx.hotels }) : null;
+  const backgroundHotelId = bgNamed?.kind === 'hotel' ? bgNamed.hotelId : base?.backgroundHotelId;
   const accent = (ACCENTS.find((a) => new RegExp(`\\b${a.id}\\b`, 'i').test(text))?.id ??
     (/\b(orange|red)\b/i.test(text) ? 'coral' : /\b(blue)\b/i.test(text) ? 'navy' : /\b(yellow|amber)\b/i.test(text) ? 'gold' : /\b(green)\b/i.test(text) ? 'forest' : /\b(purple|pink)\b/i.test(text) ? 'plum' : /\b(teal|turquoise|aqua)\b/i.test(text) ? 'sea' : base?.accent ?? 'coral')) as WidgetAccent;
   return {
@@ -156,6 +168,8 @@ export function plainRecipe(text: string, ctx: MakerContext, base?: WidgetRecipe
     blocks,
     look,
     accent,
+    hotelSize,
+    backgroundHotelId,
     prompt: text,
     created: base?.created ?? Date.now(),
   };
@@ -167,11 +181,25 @@ export function defaultBlocks(s: WidgetSubject): WidgetBlock[] {
   return ['countdown', 'flight', 'weather', 'score'];
 }
 
-/** keep what makes sense for the subject, no repeats, at most four */
-export function fitBlocks(s: WidgetSubject, blocks: WidgetBlock[]): WidgetBlock[] {
+/**
+ * keep what makes sense for the subject, no repeats, at most four. With keepEmpty an empty list stays empty: the
+ * widget is just the photo and its name (Oliver 16 Dec: turning off the last block used to switch all the others on).
+ */
+export function fitBlocks(s: WidgetSubject, blocks: WidgetBlock[], keepEmpty = false): WidgetBlock[] {
   const ok = (b: WidgetBlock) => (s.kind === 'shortlist' ? ['shortlist', 'score', 'price'].includes(b) : s.kind === 'hotel' ? b !== 'stops' && b !== 'shortlist' && b !== 'packing' : b !== 'shortlist');
   const out = [...new Set(blocks)].filter(ok).slice(0, 4);
-  return out.length ? out : defaultBlocks(s);
+  return out.length || keepEmpty ? out : defaultBlocks(s);
+}
+
+/** the blocks that are the hotels themselves */
+export function isHotelsBlock(b: WidgetBlock): boolean {
+  return b === 'stops' || b === 'shortlist';
+}
+
+/** big photo cards unless the user asked for a list, or the hotels come after something else */
+export function hotelsAsCards(r: Pick<WidgetRecipe, 'blocks' | 'hotelSize'>): boolean {
+  if (r.hotelSize) return r.hotelSize === 'big';
+  return r.blocks.length > 0 && isHotelsBlock(r.blocks[0]);
 }
 
 function nameFor(s: WidgetSubject, ctx: MakerContext): string {
@@ -192,28 +220,36 @@ export async function recipeFromText(text: string, ctx: MakerContext, base?: Wid
   const hotels = ctx.hotels.slice(0, 30).map((h, i) => `H${i + 1}: ${h.name}`).join('\n');
   const instructions =
     'You design a small phone widget for a hotel app. Reply with ONE line of JSON and nothing else, in this shape: ' +
-    '{"subject":"T1"|"H3"|"next"|"shortlist","blocks":["countdown"],"look":"photo","accent":"coral","name":"short name"}. ' +
+    '{"subject":"T1"|"H3"|"next"|"shortlist","blocks":["countdown"],"look":"photo","accent":"coral","hotels":"big","background":"H2","name":"short name"}. ' +
     'subject: a trip (T number), a hotel (H number), "next" for the next trip, or "shortlist". ' +
     'blocks, most important first, at most 4, only from: countdown (days to the trip or stay), flight (next flight), ' +
     'weather, score (StayOdds score), price (live price), packing, checkin, stops (the trip\'s hotels), shortlist (saved hotels). ' +
-    'look: photo, dark or light. accent: coral, navy, gold, sea, forest or plum. name: 1 to 3 words. ' +
-    'Pick only what the request asks for. Never add anything else.';
+    'look: photo, dark, light or colour (a bright background in the accent colour). accent: coral, navy, gold, sea, forest or plum. ' +
+    'hotels: "big" (large photo cards, for "make the hotels/cards bigger") or "list" (small rows). ' +
+    'background: the hotel (H number) whose photo goes behind it, only if asked; leave it out otherwise. ' +
+    'blocks may be [] for just the photo and the name. name: 1 to 3 words. ' +
+    'Keep everything the request does not mention as it is now. Pick only what the request asks for. Never add anything else.';
   const prompt =
     (trips ? `Trips:\n${trips}\n` : 'No trips.\n') +
     (hotels ? `Hotels:\n${hotels}\n` : '') +
-    (base ? `The widget now: ${JSON.stringify({ subject: subjectCode(base.subject, ctx), blocks: base.blocks, look: base.look, accent: base.accent, name: base.name })}\nChange it as asked.\n` : '') +
+    (base ? `The widget now: ${JSON.stringify({ subject: subjectCode(base.subject, ctx), blocks: base.blocks, look: base.look, accent: base.accent, hotels: base.hotelSize ?? (hotelsAsCards(base) ? 'big' : 'list'), background: base.backgroundHotelId ? subjectCode({ kind: 'hotel', hotelId: base.backgroundHotelId }, ctx) : undefined, name: base.name })}\nChange it as asked.\n` : '') +
     `Request: ${text}`;
   try {
     const out = await generate(instructions, prompt, 160, 0.2);
     const m = out.match(/\{[\s\S]*\}/);
     if (!m) return { recipe: plain, usedAI: false };
-    const j = JSON.parse(m[0]) as { subject?: string; blocks?: string[]; look?: string; accent?: string; name?: string };
+    const j = JSON.parse(m[0]) as { subject?: string; blocks?: string[]; look?: string; accent?: string; name?: string; hotels?: string; background?: string };
     const subject = subjectFrom(String(j.subject ?? ''), ctx) ?? plain.subject;
-    const blocks = fitBlocks(subject, (j.blocks ?? []).filter((b): b is WidgetBlock => BLOCKS.some((x) => x.id === b)));
-    const look = (['photo', 'dark', 'light'] as const).find((l) => l === j.look) ?? plain.look;
+    const asked = (j.blocks ?? []).filter((b): b is WidgetBlock => BLOCKS.some((x) => x.id === b));
+    // [] is "just the photo" only when changing a widget that had blocks, or when the words asked for no blocks
+    const blocks = Array.isArray(j.blocks) && j.blocks.length === 0 && base ? [] : fitBlocks(subject, asked.length ? asked : plain.blocks);
+    const look = (['photo', 'dark', 'light', 'colour'] as const).find((l) => l === j.look) ?? plain.look;
     const accent = ACCENTS.find((a) => a.id === j.accent)?.id ?? plain.accent;
+    const hotelSize = j.hotels === 'big' || j.hotels === 'list' ? j.hotels : plain.hotelSize;
+    const bg = j.background ? subjectFrom(String(j.background), ctx) : null;
+    const backgroundHotelId = bg?.kind === 'hotel' ? bg.hotelId : plain.backgroundHotelId;
     const name = typeof j.name === 'string' && j.name.trim() && j.name.length <= 30 ? j.name.trim() : base?.name ?? nameFor(subject, ctx);
-    return { recipe: { ...plain, subject, blocks, look, accent, name }, usedAI: true };
+    return { recipe: { ...plain, subject, blocks, look, accent, hotelSize, backgroundHotelId, name }, usedAI: true };
   } catch {
     return { recipe: plain, usedAI: false };
   }
@@ -277,6 +313,8 @@ export interface WidgetCustom {
   logoKey?: string;
   accent?: WidgetAccent;
   look?: WidgetLook;
+  /** 'cards': the hotels as big photo cards, on every size (1.4.6 widgets; older ones show the list on Large) */
+  rowStyle?: 'cards' | 'list';
   hero?: CustomTile;
   tiles: CustomTile[];
   rows?: CustomRow[];
@@ -390,7 +428,7 @@ export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): W
       const tiles: CustomTile[] = [];
       let rows: CustomRow[] | undefined;
       let relevance = 10;
-      const base: Omit<WidgetCustom, 'tiles'> = { id: r.id, name: r.name, title: r.name, accent: r.accent, look: r.look };
+      const base: Omit<WidgetCustom, 'tiles'> = { id: r.id, name: r.name, title: r.name, accent: r.accent, look: r.look, rowStyle: hotelsAsCards(r) ? 'cards' : 'list' };
 
       if (r.subject.kind === 'trip') {
         const tripId = r.subject.tripId;
@@ -508,7 +546,18 @@ export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): W
           }
         }
       }
-      if (!tiles.length && !rows?.length) tiles.push({ label: 'StayOdds', value: 'Nothing yet', symbol: 'sparkles', detail: 'Add dates, flights or a price watch' });
+      // the photo the user chose goes behind it, whatever it is about
+      const bgHotel = r.backgroundHotelId ? d.hotelsById.get(r.backgroundHotelId) : undefined;
+      if (bgHotel) {
+        const v = d.visual(bgHotel);
+        if (v.imageKey || v.regionKey) {
+          base.imageKey = v.imageKey;
+          base.regionKey = v.regionKey ?? base.regionKey;
+          base.photoHotelId = bgHotel.id;
+        }
+      }
+      // no blocks at all is just the photo and its name; blocks with nothing to show yet say so
+      if (!tiles.length && !rows?.length && r.blocks.length) tiles.push({ label: 'StayOdds', value: 'Nothing yet', symbol: 'sparkles', detail: 'Add dates, flights or a price watch' });
       // the first tile is the big one; the rest sit beside or under it
       const [hero, ...rest] = tiles;
       out.push({ ...base, hero: hero ?? undefined, tiles: rest, rows: rows?.length ? rows : undefined, relevance });
@@ -521,5 +570,5 @@ export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): W
 
 /** the hotels a made widget shows, so lib/widgetSync.ts saves their photos for the widgets */
 export function recipeHotelIds(recipes: WidgetRecipe[]): string[] {
-  return recipes.flatMap((r) => (r.subject.kind === 'hotel' ? [r.subject.hotelId] : []));
+  return recipes.flatMap((r) => [...(r.subject.kind === 'hotel' ? [r.subject.hotelId] : []), ...(r.backgroundHotelId ? [r.backgroundHotelId] : [])]);
 }

@@ -2049,6 +2049,16 @@ class MyWidgetProvider : AppWidgetProvider() {
     else -> 0xFFFF8C5A.toInt()
   }
 
+  /** 1.4.6 the "colour" look: a bright shade of the accent, washed into its deep shade */
+  private fun bright(name: String?): Int = when (name) {
+    "navy" -> 0xFF2F5FD0.toInt()
+    "gold" -> 0xFFD9941A.toInt()
+    "sea" -> 0xFF13A3A8.toInt()
+    "forest" -> 0xFF2E9E4A.toInt()
+    "plum" -> 0xFF9B3FC9.toInt()
+    else -> 0xFFE8501A.toInt()
+  }
+
   private fun deep(name: String?): Int = when (name) {
     "navy" -> 0xFF0D1A3D.toInt()
     "gold" -> 0xFF382908.toInt()
@@ -2102,8 +2112,16 @@ class MyWidgetProvider : AppWidgetProvider() {
       applyBackdrop(views, context, jstr(w, "imageKey"), regionArtFor(context, jstr(w, "regionKey"), R.drawable.widget_neutral))
       views.setViewVisibility(R.id.cw_shade, View.VISIBLE)
     } else {
-      val bmp = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888)
-      bmp.eraseColor(if (light) 0xFFFAF6F0.toInt() else deep(jstr(w, "accent")))
+      val bmp: Bitmap
+      if (look == "colour") {
+        bmp = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+        val paint = android.graphics.Paint()
+        paint.shader = android.graphics.LinearGradient(0f, 0f, 64f, 64f, bright(jstr(w, "accent")), deep(jstr(w, "accent")), android.graphics.Shader.TileMode.CLAMP)
+        android.graphics.Canvas(bmp).drawRect(0f, 0f, 64f, 64f, paint)
+      } else {
+        bmp = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888)
+        bmp.eraseColor(if (light) 0xFFFAF6F0.toInt() else deep(jstr(w, "accent")))
+      }
       views.setImageViewBitmap(R.id.widget_bg_art, bmp)
       views.setViewVisibility(R.id.cw_shade, View.GONE)
     }
@@ -2165,16 +2183,61 @@ class MyWidgetProvider : AppWidgetProvider() {
     }
 
     val rows = jsonList(w.optJSONArray("rows"))
+    // 1.4.6: the hotels as big photo cards, on every size
+    val cards = jstr(w, "rowStyle") == "cards" && rows.isNotEmpty()
+    val noHero = hero == null
+    views.setViewVisibility(R.id.cw_cards, if (cards) View.VISIBLE else View.GONE)
+    views.setViewVisibility(R.id.cw_gap, if (cards) View.GONE else View.VISIBLE)
+    views.setViewVisibility(R.id.cw_hero_box, if (cards || noHero) View.GONE else View.VISIBLE)
+    if (cards) {
+      views.setViewVisibility(R.id.cw_side, View.GONE)
+      views.setViewVisibility(R.id.cw_small_line, View.GONE)
+      views.setViewVisibility(R.id.cw_t3, View.GONE)
+      val line = if (hero == null) null else listOfNotNull("${jstr(hero, "label") ?: ""} ${valueOf(hero)}", t1?.let { "${jstr(it, "label") ?: ""} ${valueOf(it)}" }).joinToString("  ·  ")
+      views.setTextViewText(R.id.cw_summary, line ?: "")
+      views.setTextColor(R.id.cw_summary, ink)
+      views.setViewVisibility(R.id.cw_summary, if (line != null && roomy) View.VISIBLE else View.GONE)
+      // wide and tall: two rows of two; wide: three in a row; narrow: one above the other
+      val a = listOf(R.id.cw_ca1, R.id.cw_ca2, R.id.cw_ca3)
+      val b = listOf(R.id.cw_cb1, R.id.cw_cb2)
+      val photo = listOf(R.id.cw_ca1_photo, R.id.cw_ca2_photo, R.id.cw_ca3_photo, R.id.cw_cb1_photo, R.id.cw_cb2_photo)
+      val title = listOf(R.id.cw_ca1_title, R.id.cw_ca2_title, R.id.cw_ca3_title, R.id.cw_cb1_title, R.id.cw_cb2_title)
+      val value = listOf(R.id.cw_ca1_value, R.id.cw_ca2_value, R.id.cw_ca3_value, R.id.cw_cb1_value, R.id.cw_cb2_value)
+      val slots: List<Int?> = when {
+        roomy && tall && rows.size > 2 -> listOf(0, 1, null, 2, 3)
+        roomy -> listOf(0, 1, 2, null, null)
+        else -> listOf(0, null, null, 1, null)
+      }
+      (a + b).forEachIndexed { i, cardId ->
+        val r = slots[i]?.let { rows.getOrNull(it) }
+        if (r == null) {
+          views.setViewVisibility(cardId, View.GONE)
+        } else {
+          views.setViewVisibility(cardId, View.VISIBLE)
+          applyPhoto(views, photo[i], context, jstr(r, "imageKey"), regionArtFor(context, jstr(r, "regionKey"), R.drawable.widget_neutral), 500)
+          views.setTextViewText(title[i], jstr(r, "title") ?: "")
+          views.setFloat(title[i], "setTextSize", if (roomy && rows.size <= 2 && tall) 17f else 13f)
+          val v = jstr(r, "value") ?: ""
+          views.setTextViewText(value[i], v)
+          views.setTextColor(value[i], acc)
+          views.setViewVisibility(value[i], if (v.isNotEmpty()) View.VISIBLE else View.GONE)
+        }
+      }
+      views.setViewVisibility(R.id.cw_cards_b, if (slots.drop(3).any { it != null && rows.getOrNull(it) != null }) View.VISIBLE else View.GONE)
+    } else {
+      views.setViewVisibility(R.id.cw_summary, View.GONE)
+    }
     val rowIds = listOf(
       listOf(R.id.cw_r1, R.id.cw_r1_photo, R.id.cw_r1_title, R.id.cw_r1_detail, R.id.cw_r1_value),
       listOf(R.id.cw_r2, R.id.cw_r2_photo, R.id.cw_r2_title, R.id.cw_r2_detail, R.id.cw_r2_value),
       listOf(R.id.cw_r3, R.id.cw_r3_photo, R.id.cw_r3_title, R.id.cw_r3_detail, R.id.cw_r3_value),
     )
-    val showRows = tall && rows.isNotEmpty()
+    // the list: on a tall widget under the blocks; on any size when the hotels are all it shows
+    val showRows = !cards && (tall || noHero) && rows.isNotEmpty()
     views.setViewVisibility(R.id.cw_rows, if (showRows) View.VISIBLE else View.GONE)
     rowIds.forEachIndexed { i, ids ->
       val r = rows.getOrNull(i)
-      if (!showRows || r == null) {
+      if (!showRows || r == null || (!tall && i >= 2)) {
         views.setViewVisibility(ids[0], View.GONE)
       } else {
         views.setViewVisibility(ids[0], View.VISIBLE)

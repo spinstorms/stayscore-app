@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import { atLeastVersion } from '../lib/nativeVersion';
-import Constants from 'expo-constants';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -21,6 +20,8 @@ import {
   deleteRecipe,
   defaultBlocks,
   fitBlocks,
+  hotelsAsCards,
+  isHotelsBlock,
   loadRecipes,
   makerSuggestions,
   newRecipeId,
@@ -41,6 +42,8 @@ export function widgetMakerAvailable(): boolean {
 }
 
 type Size = 'small' | 'medium' | 'large';
+/** the Home Screen widgets draw hotel cards and the Colour look from 1.4.6; older builds keep the list and the dark look */
+const CARDS_READY = atLeastVersion(1, 4, 6);
 const IOS = Platform.OS === 'ios';
 const SF_TO_ION: Record<string, keyof typeof Ionicons.glyphMap> = {
   'airplane.departure': 'airplane',
@@ -62,6 +65,29 @@ const SF_TO_ION: Record<string, keyof typeof Ionicons.glyphMap> = {
   sparkles: 'sparkles',
 };
 const ACCENT_DEEP: Record<string, string> = { coral: '#1D1916', navy: '#0D1A3D', gold: '#382908', sea: '#052E38', forest: '#0D2E1A', plum: '#2E123D' };
+/** the Colour look: a bright wash of the accent into its deep shade (StayOddsWidgets.swift CustomLook.bright) */
+const ACCENT_BRIGHT: Record<string, string> = { coral: '#E8501A', navy: '#2F5FD0', gold: '#D9941A', sea: '#13A3A8', forest: '#2E9E4A', plum: '#9B3FC9' };
+
+/** a hotel as a big photo card: its picture, name and score (the 1.4.6 widgets draw the same) */
+function HotelCard({ r, hotelsById, accent, unit, nameSize = 13 }: { r: NonNullable<WidgetCustom['rows']>[number]; hotelsById: Map<string, Hotel>; accent: string; unit: number; nameSize?: number }) {
+  const h = r.hotelId ? hotelsById.get(r.hotelId) : undefined;
+  const uri = h ? widgetPhotoUrl(h) : null;
+  return (
+    <View style={{ flex: 1, minWidth: 0, borderRadius: 14 * unit, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.15)' }}>
+      {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundImage: 'linear-gradient(to bottom, rgba(0,0,0,0) 35%, rgba(0,0,0,0.85) 100%)' } as never]} />
+      {r.value ? (
+        <View style={{ position: 'absolute', top: 6, right: 6, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 }}>
+          <Text style={{ color: accent, fontSize: 12, fontWeight: '900' }}>{r.value}</Text>
+        </View>
+      ) : null}
+      <View style={{ flex: 1, justifyContent: 'flex-end', padding: 8 }}>
+        {h && r.logoKey ? <BrandPlate brand={h.brand} hotelId={h.id} height={11} maxWidth={70} /> : null}
+        <Text numberOfLines={2} style={[{ color: '#fff', fontSize: nameSize * unit, fontWeight: '900' }, styles.textShadow]}>{r.title}</Text>
+      </View>
+    </View>
+  );
+}
 
 function accentColour(w: WidgetCustom): string {
   if (w.look === 'light') return ORANGE;
@@ -82,6 +108,9 @@ function heroValue(tile: { value: string; countdownMs?: number }): string {
 function WidgetPreview({ w, size, hotelsById, width }: { w: WidgetCustom; size: Size; hotelsById: Map<string, Hotel>; width: number }) {
   const light = w.look === 'light';
   const photo = (w.look ?? 'photo') === 'photo';
+  const colour = w.look === 'colour';
+  const rows = w.rows ?? [];
+  const cards = CARDS_READY && w.rowStyle === 'cards' && rows.length > 0;
   const ink = light ? '#000' : '#fff';
   const accent = accentColour(w);
   const hero = w.hero ?? w.tiles[0];
@@ -117,10 +146,12 @@ function WidgetPreview({ w, size, hotelsById, width }: { w: WidgetCustom; size: 
     ) : null;
 
   return (
-    <View style={[styles.widget, box, { backgroundColor: light ? '#FAF6F0' : ACCENT_DEEP[w.accent ?? 'coral'] ?? '#1D1916' }]}>
+    <View style={[styles.widget, box, { backgroundColor: light ? '#FAF6F0' : colour ? ACCENT_BRIGHT[w.accent ?? 'coral'] ?? ORANGE : ACCENT_DEEP[w.accent ?? 'coral'] ?? '#1D1916' }]}>
       {photo && uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
       {photo ? (
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundImage: 'linear-gradient(to bottom, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.12) 42%, rgba(0,0,0,0.9) 100%)' } as never]} />
+      ) : colour ? (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundImage: `linear-gradient(135deg, ${ACCENT_BRIGHT[w.accent ?? 'coral'] ?? ORANGE} 0%, ${ACCENT_DEEP[w.accent ?? 'coral'] ?? '#1D1916'} 100%)` } as never]} />
       ) : !light ? (
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundImage: `linear-gradient(135deg, ${ACCENT_DEEP[w.accent ?? 'coral'] ?? '#1D1916'} 0%, #000 100%)` } as never]} />
       ) : null}
@@ -134,8 +165,46 @@ function WidgetPreview({ w, size, hotelsById, width }: { w: WidgetCustom; size: 
             <Text numberOfLines={2} style={[styles.subtitle, { color: light ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.85)' }, shadow]}>{w.subtitle}</Text>
           ) : null}
         </View>
-        <View style={{ flex: 1 }} />
-        {size === 'small' ? (
+        {cards ? (
+          <View style={{ flex: 1, gap: 6 * unit }}>
+            {hero && size !== 'small' ? (
+              <Text numberOfLines={1} style={[styles.smallLine, { color: light ? 'rgba(0,0,0,0.8)' : 'rgba(255,255,255,0.92)' }, shadow]}>
+                {hero.label} {heroValue(hero)}
+                {tiles[0] ? `  ·  ${tiles[0].label} ${tiles[0].value}` : ''}
+              </Text>
+            ) : null}
+            {size === 'large' && rows.length > 2 ? (
+              <>
+                <View style={{ flex: 1, flexDirection: 'row', gap: 8 * unit }}>
+                  {rows.slice(0, 2).map((r, i) => <HotelCard key={i} r={r} hotelsById={hotelsById} accent={accent} unit={unit} nameSize={15} />)}
+                </View>
+                <View style={{ flex: 1, flexDirection: 'row', gap: 8 * unit }}>
+                  {rows.slice(2, 4).map((r, i) => <HotelCard key={i} r={r} hotelsById={hotelsById} accent={accent} unit={unit} nameSize={15} />)}
+                </View>
+              </>
+            ) : (
+              <View style={{ flex: 1, flexDirection: size === 'small' ? 'column' : 'row', gap: 8 * unit }}>
+                {rows.slice(0, size === 'small' ? 2 : 3).map((r, i) => <HotelCard key={i} r={r} hotelsById={hotelsById} accent={accent} unit={unit} nameSize={size === 'large' ? 17 : 13} />)}
+              </View>
+            )}
+          </View>
+        ) : null}
+        {!cards ? <View style={{ flex: 1 }} /> : null}
+        {cards ? null : !hero && rows.length && size !== 'large' ? (
+          <View style={{ gap: 6 }}>
+            {rows.slice(0, size === 'small' ? 3 : 2).map((r, i) => {
+              const h = r.hotelId ? hotelsById.get(r.hotelId) : undefined;
+              const ru = h ? widgetPhotoUrl(h) : null;
+              return (
+                <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  {size !== 'small' ? <View style={styles.rowThumb}>{ru ? <Image source={{ uri: ru }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}</View> : null}
+                  <Text numberOfLines={1} style={[styles.rowTitle, { color: ink, flex: 1 }, shadow]}>{r.title}</Text>
+                  <Text style={[styles.rowValue, { color: accent, fontSize: 13 }]}>{r.value}</Text>
+                </View>
+              );
+            })}
+          </View>
+        ) : size === 'small' ? (
           <>
             {heroView(30)}
             {tiles[0] ? (
@@ -256,7 +325,9 @@ export default function WidgetMakerScreen() {
     setBusy(true);
     setJustSaved(false);
     try {
-      const { recipe: r, usedAI } = await recipeFromText(q, ctx, recipe);
+      const { recipe: made, usedAI } = await recipeFromText(q, ctx, recipe);
+      // before 1.4.6 the widgets have no Colour look or hotel cards: keep to what the Home Screen can draw
+      const r: WidgetRecipe = CARDS_READY ? made : { ...made, look: made.look === 'colour' ? 'dark' : made.look };
       setRecipe(r);
       setText('');
       setNote(usedAI ? null : ai.available ? t('Made from your words. Change anything below.') : t('Pick what it shows below.'));
@@ -271,7 +342,7 @@ export default function WidgetMakerScreen() {
     setRecipe((r) => {
       const base: WidgetRecipe = r ?? { id: newRecipeId(), name: ctx.trips[0]?.name ?? t('My widget'), subject: { kind: 'trip' }, blocks: defaultBlocks({ kind: 'trip' }), look: 'photo', accent: 'coral', created: Date.now() };
       const next = { ...base, ...patch };
-      return { ...next, blocks: fitBlocks(next.subject, next.blocks) };
+      return { ...next, blocks: fitBlocks(next.subject, next.blocks, true) };
     });
   };
 
@@ -303,6 +374,14 @@ export default function WidgetMakerScreen() {
 
   const previewW = Math.min(winW - 32 - insets.left - insets.right, 420);
 
+  /** photos to put behind it: this trip's hotels first, then the user's other trip and shortlist hotels */
+  const bgChoices = useMemo(() => {
+    const s = recipe?.subject;
+    const own = !s ? [] : s.kind === 'hotel' ? [s.hotelId] : s.kind === 'shortlist' ? shortlist : (s.tripId ? tripCollections.find((x) => x.id === s.tripId) : tripCollections[0])?.hotelIds ?? [];
+    const ids = [...new Set([...own, ...ctx.hotels.map((h) => h.id)])];
+    return ids.map((id) => hotelsById.get(id)).filter((h): h is Hotel => Boolean(h && widgetPhotoUrl(h))).slice(0, 16);
+  }, [recipe?.subject, shortlist, tripCollections, ctx.hotels, hotelsById]);
+
   const isSaved = Boolean(recipe && saved.some((x) => x.id === recipe.id));
   /** Your widgets: at the top when nothing is open, so a made widget is easy to find and change again */
   const savedList = saved.length ? (
@@ -318,7 +397,7 @@ export default function WidgetMakerScreen() {
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text numberOfLines={1} style={[styles.rowTitle, { color: label, fontSize: 15 }]}>{r.name}</Text>
-                <Text numberOfLines={1} style={[styles.small, { color: secondary }]}>{r.blocks.map((b) => t(BLOCKS.find((x) => x.id === b)?.label ?? b)).join(' · ')}</Text>
+                <Text numberOfLines={1} style={[styles.small, { color: secondary }]}>{r.blocks.length ? r.blocks.map((b) => t(BLOCKS.find((x) => x.id === b)?.label ?? b)).join(' · ') : t('Just the photo')}</Text>
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, backgroundColor: open ? accent : isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)' }}>
                 <Ionicons name={open ? 'checkmark' : 'pencil'} size={13} color={open ? '#fff' : accent} />
@@ -422,13 +501,46 @@ export default function WidgetMakerScreen() {
                   return <Chip key={b.id} label={t(b.label)} icon={b.icon as keyof typeof Ionicons.glyphMap} on={i >= 0} number={i >= 0 ? i + 1 : undefined} onPress={() => toggleBlock(b.id)} dark={isDark} />;
                 })}
               </View>
-              <Text style={[styles.small, { color: secondary }]}>{t('Number 1 is the big one. Up to four.')}</Text>
+              <Text style={[styles.small, { color: secondary }]}>{t('Number 1 is the big one. Up to four, or none for just the photo.')}</Text>
+              {CARDS_READY && recipe.blocks.some(isHotelsBlock) ? (
+                <>
+                  <Text style={[styles.h3, { color: label }]}>{t('Hotels')}</Text>
+                  <View style={styles.wrap}>
+                    <Chip label={t('Big photos')} icon="images-outline" on={hotelsAsCards(recipe)} onPress={() => change({ hotelSize: 'big' })} dark={isDark} />
+                    <Chip label={t('List')} icon="list-outline" on={!hotelsAsCards(recipe)} onPress={() => change({ hotelSize: 'list' })} dark={isDark} />
+                  </View>
+                </>
+              ) : null}
               <Text style={[styles.h3, { color: label }]}>{t('Look')}</Text>
               <View style={styles.wrap}>
-                {(['photo', 'dark', 'light'] as const).map((l) => (
-                  <Chip key={l} label={l === 'photo' ? t('Photo') : l === 'dark' ? t('Dark') : t('Light')} icon={l === 'photo' ? 'image-outline' : l === 'dark' ? 'moon-outline' : 'sunny-outline'} on={recipe.look === l} onPress={() => change({ look: l })} dark={isDark} />
+                {(CARDS_READY ? (['photo', 'colour', 'dark', 'light'] as const) : (['photo', 'dark', 'light'] as const)).map((l) => (
+                  <Chip key={l} label={l === 'photo' ? t('Photo') : l === 'colour' ? t('Colour') : l === 'dark' ? t('Dark') : t('Light')} icon={l === 'photo' ? 'image-outline' : l === 'colour' ? 'color-palette-outline' : l === 'dark' ? 'moon-outline' : 'sunny-outline'} on={recipe.look === l} onPress={() => change({ look: l })} dark={isDark} />
                 ))}
               </View>
+              {recipe.look === 'photo' && bgChoices.length > 1 ? (
+                <>
+                  <Text style={[styles.h3, { color: label }]}>{t('Background')}</Text>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+                    {bgChoices.map((h) => {
+                      const on = (recipe.backgroundHotelId ?? preview?.photoHotelId) === h.id;
+                      const uri = widgetPhotoUrl(h);
+                      return (
+                        <Pressable key={h.id} onPress={() => change({ backgroundHotelId: h.id })} accessibilityRole="button" accessibilityLabel={h.name} accessibilityState={{ selected: on }} style={{ width: 92, gap: 4 }}>
+                          <View style={[styles.bgThumb, { borderColor: on ? ORANGE : 'transparent' }]}>
+                            {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+                            {on ? (
+                              <View style={styles.bgTick}>
+                                <Ionicons name="checkmark" size={13} color="#fff" />
+                              </View>
+                            ) : null}
+                          </View>
+                          <Text numberOfLines={1} style={[styles.small, { color: on ? label : secondary, fontWeight: on ? '700' : '500' }]}>{h.name}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </ScrollView>
+                </>
+              ) : null}
               <View style={{ flexDirection: 'row', gap: 12, paddingTop: 4 }}>
                 {ACCENTS.map((a) => (
                   <Pressable key={a.id} onPress={() => change({ accent: a.id })} accessibilityRole="button" accessibilityLabel={a.id} style={[styles.swatch, { backgroundColor: a.colour, borderColor: recipe.accent === a.id ? label : 'transparent' }]} />
@@ -501,4 +613,6 @@ const styles = StyleSheet.create({
   saveBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: ORANGE, borderRadius: 18, paddingVertical: 15 },
   saveText: { color: '#fff', fontSize: 17, fontWeight: '800' },
   savedRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 },
+  bgThumb: { width: 92, height: 62, borderRadius: 12, overflow: 'hidden', borderWidth: 3, backgroundColor: 'rgba(0,0,0,0.1)' },
+  bgTick: { position: 'absolute', top: 4, right: 4, width: 20, height: 20, borderRadius: 10, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
 });

@@ -3944,6 +3944,17 @@ private enum CustomLook {
     default: return Brand.apricot
     }
   }
+  /// 1.4.6 the "colour" look: a bright shade of the accent, washed into its deep shade
+  static func bright(_ name: String?) -> Color {
+    switch name {
+    case "navy": return Color(red: 0.18, green: 0.37, blue: 0.82)
+    case "gold": return Color(red: 0.85, green: 0.58, blue: 0.10)
+    case "sea": return Color(red: 0.07, green: 0.64, blue: 0.66)
+    case "forest": return Color(red: 0.18, green: 0.62, blue: 0.29)
+    case "plum": return Color(red: 0.61, green: 0.25, blue: 0.79)
+    default: return Brand.coral
+    }
+  }
   /// the backdrop colour for the "dark" look, a deep shade of the accent
   static func deep(_ name: String?) -> Color {
     switch name {
@@ -4090,6 +4101,40 @@ private struct CustomRowView: View {
   }
 }
 
+/// 1.4.6 (Oliver 16 Dec: "it'd be nice if you could make the hotels bigger"): a hotel as a big photo card, its
+/// name and logo on the picture and the score in the corner.
+private struct CustomHotelCard: View {
+  let row: WidgetCustomRow
+  let accent: Color
+  var nameSize: CGFloat = 13
+  var body: some View {
+    ZStack(alignment: .bottomLeading) {
+      Color.white.opacity(0.12)
+      if let img = SharedArtwork.picture(imageKey: row.imageKey, regionKey: row.regionKey) {
+        Color.clear.overlay(Image(uiImage: img).resizable().keepColoursWhenTinted().aspectRatio(contentMode: .fill)).clipped()
+      }
+      LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: UnitPoint(x: 0.5, y: 0.35), endPoint: .bottom)
+      VStack(alignment: .leading, spacing: 2) {
+        if SharedArtwork.logo(row.logoKey) != nil {
+          BrandLogoChip(logoKey: row.logoKey, height: 11, onPhoto: true, maxWidthFactor: 5)
+        }
+        Text(row.title).font(.system(size: nameSize, weight: .black)).foregroundStyle(.white)
+          .lineLimit(2).minimumScaleFactor(0.75).shadow(color: .black.opacity(0.5), radius: 2, y: 1)
+      }
+      .padding(8)
+    }
+    .overlay(alignment: .topTrailing) {
+      if !row.value.isEmpty {
+        Text(row.value).font(.system(size: 12, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(accent)
+          .padding(.horizontal, 7).padding(.vertical, 2)
+          .background(Capsule().fill(.black.opacity(0.55)))
+          .padding(6)
+      }
+    }
+    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+  }
+}
+
 struct MyWidgetView: View {
   @Environment(\.widgetFamily) var family
   @Environment(\.widgetRenderingMode) private var renderingMode
@@ -4102,6 +4147,10 @@ struct MyWidgetView: View {
   private var ink: Color { light ? .black : .white }
   private var heroTile: WidgetCustomTile? { w.hero ?? w.tiles.first }
   private var otherTiles: [WidgetCustomTile] { w.hero == nil ? Array(w.tiles.dropFirst()) : w.tiles }
+  private var rows: [WidgetCustomRow] { w.rows ?? [] }
+  /// the hotels as big photo cards (1.4.6)
+  private var cards: Bool { w.rowStyle == "cards" && !rows.isEmpty }
+  private var colour: Bool { w.look == "colour" }
 
   var body: some View {
     Group {
@@ -4130,6 +4179,8 @@ struct MyWidgetView: View {
         Color.clear
       } else if light {
         LinearGradient(colors: [Brand.sand, Color.white], startPoint: .top, endPoint: .bottom)
+      } else if colour {
+        LinearGradient(colors: [CustomLook.bright(w.accent), CustomLook.deep(w.accent)], startPoint: .topLeading, endPoint: .bottomTrailing)
       } else {
         LinearGradient(colors: [CustomLook.deep(w.accent), Color.black], startPoint: .topLeading, endPoint: .bottomTrailing)
       }
@@ -4164,10 +4215,62 @@ struct MyWidgetView: View {
     }
   }
 
+  /// the big block (and the next) on one line, above the hotel cards
+  @ViewBuilder private var summaryLine: some View {
+    if let h = heroTile {
+      HStack(spacing: 4) {
+        if let s = h.symbol { Image(systemName: s).font(.system(size: 11, weight: .bold)).foregroundStyle(accent) }
+        Text(otherTiles.first.map { "\(h.label) \(h.value)  ·  \($0.label) \($0.value)" } ?? "\(h.label) \(h.value)")
+          .font(.system(size: 12, weight: .heavy)).foregroundStyle(ink.opacity(0.92)).lineLimit(1).minimumScaleFactor(0.75)
+      }
+    }
+  }
+
+  private func cardRow(_ list: ArraySlice<WidgetCustomRow>, nameSize: CGFloat) -> some View {
+    HStack(spacing: 8) {
+      ForEach(Array(list.enumerated()), id: \.offset) { _, r in CustomHotelCard(row: r, accent: accent, nameSize: nameSize) }
+    }
+    .frame(maxHeight: .infinity)
+  }
+
+  /// the hotels as a short list without the big block: names and scores
+  private func compactRows(_ n: Int, thumbs: Bool) -> some View {
+    VStack(alignment: .leading, spacing: 6) {
+      ForEach(Array(rows.prefix(n).enumerated()), id: \.offset) { _, r in
+        if thumbs {
+          CustomRowView(row: r, accent: accent, light: light)
+        } else {
+          HStack(spacing: 6) {
+            Text(r.title).font(.system(size: 13, weight: .heavy)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.8)
+            Spacer(minLength: 2)
+            Text(r.value).font(.system(size: 13, weight: .black, design: .rounded)).foregroundStyle(accent).monospacedDigit()
+          }
+        }
+      }
+    }
+  }
+
   private var small: some View {
     VStack(alignment: .leading, spacing: 4) {
       header
-      Spacer(minLength: 0)
+      if cards {
+        VStack(spacing: 6) {
+          ForEach(Array(rows.prefix(2).enumerated()), id: \.offset) { _, r in CustomHotelCard(row: r, accent: accent, nameSize: 12) }
+        }
+        .frame(maxHeight: .infinity)
+      } else if heroTile == nil && !rows.isEmpty {
+        Spacer(minLength: 0)
+        compactRows(3, thumbs: false)
+      } else {
+        Spacer(minLength: 0)
+        smallBottom
+      }
+    }
+    .padding(14)
+    .modifier(CustomShadow(on: !light))
+  }
+
+  @ViewBuilder private var smallBottom: some View {
       heroBlock(30)
       if let t = otherTiles.first {
         HStack(spacing: 4) {
@@ -4175,12 +4278,33 @@ struct MyWidgetView: View {
           Text("\(t.label) \(t.value)").font(.system(size: 12, weight: .heavy)).foregroundStyle(ink.opacity(0.9)).lineLimit(1).minimumScaleFactor(0.75)
         }
       }
-    }
-    .padding(14)
-    .modifier(CustomShadow(on: !light))
   }
 
   private var medium: some View {
+    if cards {
+      return AnyView(VStack(alignment: .leading, spacing: 6) {
+        HStack(alignment: .firstTextBaseline) {
+          header
+          summaryLine.frame(maxWidth: 170, alignment: .trailing)
+        }
+        cardRow(rows.prefix(3), nameSize: 13)
+      }
+      .padding(14)
+      .modifier(CustomShadow(on: !light)))
+    }
+    if heroTile == nil && !rows.isEmpty {
+      return AnyView(VStack(alignment: .leading, spacing: 6) {
+        header
+        Spacer(minLength: 0)
+        compactRows(2, thumbs: true)
+      }
+      .padding(14)
+      .modifier(CustomShadow(on: !light)))
+    }
+    return AnyView(mediumTiles)
+  }
+
+  private var mediumTiles: some View {
     VStack(alignment: .leading, spacing: 6) {
       HStack(alignment: .top) {
         header
@@ -4202,6 +4326,27 @@ struct MyWidgetView: View {
   }
 
   private var large: some View {
+    if cards {
+      return AnyView(VStack(alignment: .leading, spacing: 8) {
+        header
+        if let sub = w.subtitle {
+          Text(sub).font(.system(size: 12, weight: .semibold)).foregroundStyle(ink.opacity(0.82)).lineLimit(1)
+        }
+        summaryLine
+        if rows.count > 2 {
+          cardRow(rows.prefix(2), nameSize: 15)
+          cardRow(rows.dropFirst(2).prefix(2), nameSize: 15)
+        } else {
+          cardRow(rows.prefix(2), nameSize: 18)
+        }
+      }
+      .padding(16)
+      .modifier(CustomShadow(on: !light)))
+    }
+    return AnyView(largeTiles)
+  }
+
+  private var largeTiles: some View {
     VStack(alignment: .leading, spacing: 8) {
       header
       if let sub = w.subtitle {

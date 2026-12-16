@@ -443,6 +443,8 @@ public struct WidgetCustom: Codable, Hashable, Identifiable {
   public var deepLink: String? = nil
   /// 0 to 100: how much it matters today, for the Smart Stack (travel day high)
   public var relevance: Double? = nil
+  /// 1.4.6: "cards" draws the hotels as big photo cards on every size; "list" (or unset) as rows
+  public var rowStyle: String? = nil
 
   public static let sample = WidgetCustom(
     id: "sample", name: "Koh Samui", title: "Koh Samui", subtitle: "Four Seasons Resort · 20 to 24 Jan",
