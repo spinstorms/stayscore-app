@@ -116,7 +116,7 @@ export function TripBagsCard({
         t('Add a share link first'),
         Platform.OS === 'android'
           ? t('In Find Hub, open your tracker and share its location if it offers a link. Copy the link, then tap the bag here and paste it in.')
-          : t('In Find My, open Items, tap the bag, then Share Item Location (iOS 18.2 or later). Copy the link, then tap the bag here and paste it in. The link lasts 7 days, or until the bag is back with you.')
+          : t("Find My only makes this link once the bag is away from you, for example when it doesn't come off the carousel. Then in Find My, open Items, tap the bag, open its menu and choose Share Item Location. Copy the link, tap the bag here and paste it in. The link lasts 7 days, or until the bag is back with you.")
       );
       return;
     }
@@ -520,7 +520,7 @@ function BagForm({
               {linkError ? <Text style={{ color: c.warnText, fontSize: 13.5, marginTop: 6, fontWeight: '600' }}>{linkError}</Text> : null}
               <Text style={{ color: c.sub, fontSize: 13.5, lineHeight: 19, marginTop: 8 }}>
                 {tracker === 'airtag'
-                  ? t('In Find My, open Items, tap the bag, then Share Item Location (iOS 18.2 or later). Anyone with the link can see where the bag is, so only send it to the airline. It lasts 7 days, or until the bag is back with you.')
+                  ? t("Find My only offers Share Item Location once the bag is away from you, so make the link if the bag goes missing: Items, tap the bag, open its menu, then Share Item Location. Anyone with the link can see where the bag is, so only send it to the airline. It lasts 7 days, or until the bag is back with you.")
                   : t('If your tracker app offers a location link, paste it here to send to the airline.')}
               </Text>
             </>

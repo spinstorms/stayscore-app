@@ -5,7 +5,9 @@
  * item is, and Google's Find Hub has no public API. So StayOdds never sees the tag. What it can do:
  * - open Find My (findmy://items) or Find Hub, where the bag's location really is;
  * - keep the bag's "Share Item Location" link (iOS 18.2+: Find My makes a link anyone can open, for airlines; it
- *   lasts 7 days or until the bag is back with you) and share it with the flight number and route;
+ *   lasts 7 days or until the bag is back with you) and share it with the flight number and route. Apple's guide
+ *   ("Share location of a lost item"): Find My only offers it once the item is away from the sharing device; next to
+ *   you it only offers sharing with a person (Oliver found this 16 Dec), so the link is made when a bag goes missing;
  * - remind the traveller 20 minutes after landing to check the bags made it (a local notification, no server).
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
