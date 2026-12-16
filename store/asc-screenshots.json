@@ -1,10 +1,5 @@
 {
-  "mode": "version",
+  "mode": "resubmit",
   "version": "1.4.6",
-  "build": "73",
-  "sets": {
-    "IMESSAGE_APP_IPHONE_67": "promo-artwork/real-dec16-146/imessage-iphone",
-    "IMESSAGE_APP_IPAD_PRO_3GEN_129": "promo-artwork/real-dec16-146/imessage-ipad"
-  },
-  "setLocales": ["en-GB", "en-US"]
+  "submit": true
 }
