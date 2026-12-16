@@ -25,11 +25,18 @@ private struct StayOddsLogoMark: View {
 }
 
 private struct ResortArtworkBackdrop: View {
+  @Environment(\.widgetRenderingMode) private var mode
   let imageName: String
   var topOpacity: Double = 0.38
   var bottomOpacity: Double = 0.84
 
   var body: some View {
+    // StandBy at night (and other vibrant places) turns every dark shade into light: the photo's black fade showed
+    // as a white wash over the bottom of the widget (Oliver 16 Dec). There, draw no backdrop at all.
+    if mode == .vibrant { Color.clear } else { backdrop }
+  }
+
+  private var backdrop: some View {
     ZStack {
       Brand.espresso
       if let uiImg = loadBundleUIImage(imageName, ext: "jpg") {
@@ -38,15 +45,19 @@ private struct ResortArtworkBackdrop: View {
           .keepColoursWhenTinted()
           .aspectRatio(contentMode: .fill)
       }
-      LinearGradient(
-        colors: [
-          Color.black.opacity(topOpacity),
-          Color.black.opacity(0.42),
-          Color.black.opacity(bottomOpacity),
-        ],
-        startPoint: .top,
-        endPoint: .bottom
-      )
+      // tinted (accented) mode paints every non-photo layer in the tint colour, so this black shade would come out
+      // as a white wash; the photo keeps its colours there, so leave the shade off (Oliver 16 Dec, StandBy)
+      if mode == .fullColor {
+        LinearGradient(
+          colors: [
+            Color.black.opacity(topOpacity),
+            Color.black.opacity(0.42),
+            Color.black.opacity(bottomOpacity),
+          ],
+          startPoint: .top,
+          endPoint: .bottom
+        )
+      }
     }
   }
 }
@@ -59,8 +70,15 @@ private struct PhotoBackdrop: View {
   var fallback: String? = nil
   var topOpacity: Double = 0.30
   var bottomOpacity: Double = 0.86
+  @Environment(\.widgetRenderingMode) private var mode
 
   var body: some View {
+    // StandBy at night (and other vibrant places) turns every dark shade into light: the photo's black fade showed
+    // as a white wash over the bottom of the widget (Oliver 16 Dec). There, draw no backdrop at all.
+    if mode == .vibrant { Color.clear } else { backdrop }
+  }
+
+  private var backdrop: some View {
     ZStack {
       Brand.espresso
       if let img = SharedArtwork.picture(imageKey: imageKey, regionKey: regionKey, fallback: fallback) {
@@ -88,12 +106,15 @@ private struct PhotoBackdrop: View {
           .mask(LinearGradient(stops: [.init(color: .clear, location: 0.38), .init(color: .black, location: 0.72)], startPoint: .top, endPoint: .bottom))
       }
       // as in the mock-ups: shade at the top and bottom where the text sits, the photo left clear through the middle
-      LinearGradient(
-        stops: [.init(color: .black.opacity(topOpacity), location: 0), .init(color: .black.opacity(0.12), location: 0.42),
-                .init(color: .black.opacity(bottomOpacity), location: 1)],
-        startPoint: .top,
-        endPoint: .bottom
-      )
+      // tinted (accented) mode paints this shade in the tint colour (a white wash), so only in full colour
+      if mode == .fullColor {
+        LinearGradient(
+          stops: [.init(color: .black.opacity(topOpacity), location: 0), .init(color: .black.opacity(0.12), location: 0.42),
+                  .init(color: .black.opacity(bottomOpacity), location: 1)],
+          startPoint: .top,
+          endPoint: .bottom
+        )
+      }
     }
   }
 }
@@ -4053,6 +4074,7 @@ private struct CustomRowView: View {
 
 struct MyWidgetView: View {
   @Environment(\.widgetFamily) var family
+  @Environment(\.widgetRenderingMode) private var renderingMode
   let entry: MyWidgetEntry
 
   private var w: WidgetCustom { entry.widget ?? .sample }
@@ -4086,6 +4108,8 @@ struct MyWidgetView: View {
         PhotoBackdrop(imageKey: nil, regionKey: "maldives", topOpacity: 0.5, bottomOpacity: 0.92)
       } else if photo {
         PhotoBackdrop(imageKey: w.imageKey, regionKey: w.regionKey, topOpacity: 0.42, bottomOpacity: 0.9)
+      } else if renderingMode == .vibrant {
+        Color.clear
       } else if light {
         LinearGradient(colors: [Brand.sand, Color.white], startPoint: .top, endPoint: .bottom)
       } else {
