@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { atLeastVersion } from './nativeVersion';
 import { BRAND } from './brand';
 import { buildWatchExtras } from './watchExtras';
 import { flagForCountry, flagForRegion } from './regionFlags';
@@ -325,8 +326,7 @@ export interface StayOddsWidgetSnapshot {
 
 /** N149: builds 1.4.3 and later let each widget be set to a trip, hotel or watched stay */
 function widgetsTakeChoices(): boolean {
-  const [a = 0, b = 0, c = 0] = String(Constants.nativeAppVersion ?? '0').split('.').map((n) => parseInt(n, 10) || 0);
-  return a > 1 || (a === 1 && (b > 4 || (b === 4 && c >= 3)));
+  return atLeastVersion(1, 4, 3);
 }
 
 /** Same key the Trip Planner saves its plan under (components/TripsBuilderScreen.tsx). */

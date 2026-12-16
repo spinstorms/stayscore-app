@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { atLeastVersion } from './nativeVersion';
 import Constants from 'expo-constants';
 import type { PriceWatch } from './priceWatch';
 import { getCurrencySymbol, type TripCurrencyCode } from './tripExport';
@@ -84,8 +85,7 @@ export async function passportFor(homeZone: string): Promise<WidgetPassport | nu
  * can't mark it, so they keep the empty state.
  */
 function widgetTakesSuggestion(): boolean {
-  const [a = 0, b = 0, c = 0] = String(Constants.nativeAppVersion ?? '0').split('.').map((n) => parseInt(n, 10) || 0);
-  return a > 1 || (a === 1 && (b > 4 || (b === 4 && c >= 3)));
+  return atLeastVersion(1, 4, 3);
 }
 
 const SUGGEST_KEY = 'stayodds_price_suggest_v1';

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { atLeastVersion } from '../lib/nativeVersion';
 import Constants from 'expo-constants';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -36,8 +37,7 @@ import { previewCustomWidget, widgetPhotoUrl } from '../lib/widgetSync';
 /** N152: My Widget is in the app from 1.4.4 (iPhone, iPad and Android) */
 export function widgetMakerAvailable(): boolean {
   if (Platform.OS === 'web') return false;
-  const [a = 0, b = 0, c = 0] = String(Constants.nativeAppVersion ?? '0').split('.').map((n) => parseInt(n, 10) || 0);
-  return a > 1 || (a === 1 && (b > 4 || (b === 4 && c >= 4)));
+  return atLeastVersion(1, 4, 4);
 }
 
 type Size = 'small' | 'medium' | 'large';

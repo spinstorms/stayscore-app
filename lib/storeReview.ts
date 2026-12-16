@@ -12,6 +12,7 @@
  * AppStore.requestReview(in:) (iOS 16+), Android uses Play In-App Review. Builds without it simply never ask.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { nativeVersion } from './nativeVersion';
 import Constants from 'expo-constants';
 import { Linking, Platform } from 'react-native';
 
@@ -46,7 +47,7 @@ const WEIGHT: Record<string, number> = {
 /** The installed app's own version (the one in TestFlight / the store). expoConfig.version comes with each
  *  over-the-air update, so an older install showed the newest number (Oliver 16 Dec: Settings said 1.4.5 on 1.4.3). */
 export function appVersion(): string {
-  return String(Constants.nativeAppVersion ?? Constants.expoConfig?.version ?? '0');
+  return nativeVersion();
 }
 
 async function load(): Promise<ReviewState> {
