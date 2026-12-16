@@ -156,6 +156,16 @@ function withStayOddsIosFiles(config) {
         fs.copyFileSync(intentsSrc, path.join(appDir, 'StayOddsAppIntents.swift'));
       }
 
+      // 0b. N163 iOS 27.3 app skills: Skills.skillsbundle (one SKILL.md per skill) goes in the app target's Copy Bundle
+      // Resources, where Xcode compiles it into the App Intents metadata. Copied fresh so a removed skill goes too.
+      const skillsSrc = path.join(projectRoot, 'targets', 'app', 'Skills.skillsbundle');
+      if (fs.existsSync(skillsSrc)) {
+        const appDir = path.join(iosRoot, mod.modRequest.projectName || 'StayOdds');
+        const skillsDest = path.join(appDir, 'Skills.skillsbundle');
+        fs.rmSync(skillsDest, { recursive: true, force: true });
+        copyDirRecursive(skillsSrc, skillsDest);
+      }
+
       // 1. Copy iOS WidgetKit extension sources + logos + resort artwork
       const widgetsSrc = path.join(projectRoot, 'targets', 'widgets');
       const widgetsDest = path.join(iosRoot, 'StayOddsWidgets');
@@ -317,6 +327,28 @@ function withStayOddsXcodeTargets(config) {
         groupName: appName,
         project: xcodeProject,
       });
+    }
+
+    // 0b. N163 app skills bundle in the main app's Copy Bundle Resources (a bundle in no build phase ships no skills,
+    // and Xcode says nothing). The file type tells Xcode to run its skills compiler on it.
+    const skillsPath = `${appName}/Skills.skillsbundle`;
+    if (fs.existsSync(path.join(mod.modRequest.projectRoot, 'targets', 'app', 'Skills.skillsbundle')) && !xcodeProject.hasFile(skillsPath)) {
+      IOSConfig.XcodeUtils.addResourceFileToGroup({
+        filepath: skillsPath,
+        groupName: appName,
+        isBuildFile: true,
+        project: xcodeProject,
+        targetUuid: mainTarget.uuid,
+      });
+    }
+    const refs = xcodeProject.pbxFileReferenceSection();
+    for (const key of Object.keys(refs)) {
+      const ref = refs[key];
+      if (ref && typeof ref === 'object' && String(ref.path || '').replace(/"/g, '') === skillsPath) {
+        ref.lastKnownFileType = 'wrapper.skillsbundle';
+        delete ref.explicitFileType;
+        delete ref.fileEncoding;
+      }
     }
 
     // 1. Add StayOddsWidgets (app_extension) target if not present

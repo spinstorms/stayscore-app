@@ -185,6 +185,8 @@ ITEMS = [
     ('N160', 'Play tidy-up (16 Dec): Android no longer asks for SYSTEM_ALERT_WINDOW (draw over other apps) or WRITE_SETTINGS (system settings); StayOdds uses neither, and Play reviewers question them', [('app.json', r'"android\.permission\.SYSTEM_ALERT_WINDOW"'), ('app.json', r'"android\.permission\.WRITE_SETTINGS"')]),
     ('N161', 'My Widget hotels as big photo cards (Oliver 16 Dec: "make the hotels bigger", "on the small and medium widget it doesn\'t show the hotels"): cards on every size on iPhone and Android, the hotel list on small and medium when it is all the widget shows', [('targets/widgets/StayOddsWidgets.swift', r'private struct CustomHotelCard: View'), ('targets/widgets/StayOddsSnapshot.swift', r'public var rowStyle: String\?'), ('targets/android-widgets/StayOddsAndroidWidgets.kt', r'jstr\(w, "rowStyle"\) == "cards"'), ('targets/android-widgets/res/layout/stayodds_widget_custom.xml', r'@\+id/cw_cards_b')]),
     ('N162', 'My Widget Colour background (Oliver 16 Dec: "nice if you could change the background"): a bright wash of the accent colour on iPhone and Android (the photo choice ships over the air)', [('targets/widgets/StayOddsWidgets.swift', r'static func bright\(_ name: String\?\) -> Color'), ('targets/android-widgets/StayOddsAndroidWidgets.kt', r'private fun bright\(name: String\?\): Int')]),
+    ('N163', 'iOS 27.3 Siri AI tools (Oliver 16 Dec: "update stuff to fit the new version"): every App Shortcut action is a tool on 27.3 with descriptions for the model, hotels show their branded card, and two new 27.3 actions, Check Hotel Prices (the model fills in the stay dates) and Compare Two Hotels', [('targets/app/StayOddsAppIntents.swift', r'extension HotelScoreIntent: ToolIntent'), ('targets/app/StayOddsAppIntents.swift', r'extension StartTripLiveActivityIntent: ToolIntent'), ('targets/app/StayOddsAppIntents.swift', r'extension AskStayOddsIntent: ToolIntent'), ('targets/app/StayOddsAppIntents.swift', r'extension StayOddsHotelEntity: SnippetRepresentableEntity'), ('targets/app/StayOddsAppIntents.swift', r'@AppEntity\(\.generable\)'), ('targets/app/StayOddsAppIntents.swift', r'struct CheckHotelPricesIntent'), ('targets/app/StayOddsAppIntents.swift', r'struct CompareHotelsIntent')]),
+    ('N164', 'iOS 27.3 app skills (choose a hotel, hotel prices, on the trip) in Skills.skillsbundle, copied into the app target\'s Copy Bundle Resources by the config plugin', [('targets/app/Skills.skillsbundle/Skills/choose-a-hotel/SKILL.md', r'\nname: choose-a-hotel\n'), ('targets/app/Skills.skillsbundle/Skills/hotel-prices/SKILL.md', r'\nname: hotel-prices\n'), ('targets/app/Skills.skillsbundle/Skills/trip-day/SKILL.md', r'\nname: trip-day\n'), ('plugins/withStayOddsExtensions.js', r"lastKnownFileType = 'wrapper\.skillsbundle'")]),
     ('N13', 'Store screenshots v3 + header ready to upload', [('promo-artwork/final-v3/app-store-header-3840x1646.png', None), ('promo-artwork/final-v3/iphone-6.9/1.png', None)]),
 ]
 
@@ -326,6 +328,26 @@ def platform_rules():
                 if re.search(r'\bsiri\b', lit, re.I):
                     siri.append(f'{f.name}:{n}')
     out.append(('Apple 90626: no App Intent text says "Siri"', not siri, ', '.join(siri[:5])))
+    # iOS 27.3 (developer.apple.com "Orchestrating complex actions with app skills" and Xcode's skills reference):
+    # name 1-64 lowercase letters, digits and hyphens matching its folder, only name and description in the front
+    # matter, description one line up to 1,024 characters, body up to 10,000 and not empty; no "Siri" either.
+    bad = []
+    for md in sorted((ROOT / 'targets/app/Skills.skillsbundle/Skills').glob('*/SKILL.md')):
+        m = re.match(r'---\n(.*?)\n---\n(.*)', md.read_text(), re.S)
+        if not m:
+            bad.append(f'{md.parent.name}: no front matter'); continue
+        fields = dict(l.split(':', 1) for l in m.group(1).splitlines() if ':' in l)
+        name, desc, body = fields.get('name', '').strip(), fields.get('description', '').strip(), m.group(2).strip()
+        if set(fields) != {'name', 'description'}: bad.append(f'{md.parent.name}: fields {sorted(fields)}')
+        if name != md.parent.name or not re.fullmatch(r'[a-z0-9](?:[a-z0-9]|-(?!-)){0,62}[a-z0-9]?', name): bad.append(f'{md.parent.name}: name')
+        if not desc or len(desc) > 1024: bad.append(f'{md.parent.name}: description {len(desc)}')
+        if not body or len(body) > 10000: bad.append(f'{md.parent.name}: body {len(body)}')
+        if re.search(r'\bsiri\b', md.read_text(), re.I): bad.append(f'{md.parent.name}: says Siri')
+    out.append(('Apple 27.3: app skills valid (name, description, body)', not bad, ', '.join(bad[:4])))
+    # Apple (Xcode 27.3 tool reference): an app can have at most 40 tools, or metadata extraction fails the build.
+    intents = (ROOT / 'targets/app/StayOddsAppIntents.swift').read_text()
+    tools = len(re.findall(r'extension \w+: ToolIntent', intents)) + len(re.findall(r'@AppIntent\(\.tool', intents))
+    out.append(('Apple 27.3: 40 tools at most', 0 < tools <= 40, f'{tools} tools'))
     return out
 
 

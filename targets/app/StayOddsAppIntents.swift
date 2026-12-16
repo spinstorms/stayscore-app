@@ -233,11 +233,13 @@ struct StayOddsPlaceQuery: EntityStringQuery {
 @available(iOS 16.4, *)
 struct HotelScoreIntent: AppIntent, ForegroundContinuableIntent {
   static var title: LocalizedStringResource = "Get a Hotel's StayOdds Score"
-  static var description = IntentDescription("Hear a hotel's StayOdds score, built from guest reviews, critics, awards and our own stays.")
+  static var description = IntentDescription("Says a hotel's StayOdds score out of 100 and shows its card. The score is built from guest reviews, critics, awards and our own stays.", searchKeywords: ["rating", "review", "how good", "score", "worth it"])
   static var openAppWhenRun: Bool = false
 
-  @Parameter(title: "Hotel", requestValueDialog: "Which hotel?")
+  @Parameter(title: "Hotel", description: "The hotel to look up, by its name", requestValueDialog: "Which hotel?")
   var hotel: StayOddsHotelEntity
+
+  static var parameterSummary: some ParameterSummary { Summary("Get the StayOdds score for \(\.$hotel)") }
 
   func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
     if hotel.id.hasPrefix(stayOddsSearchPrefix) {
@@ -264,11 +266,13 @@ struct HotelScoreIntent: AppIntent, ForegroundContinuableIntent {
 @available(iOS 16.4, *)
 struct TopHotelsInPlaceIntent: AppIntent, ForegroundContinuableIntent {
   static var title: LocalizedStringResource = "Best Hotels in a Destination"
-  static var description = IntentDescription("Hear the best-scoring StayOdds hotels in a country or town.")
+  static var description = IntentDescription("Says the three best-scoring StayOdds hotels in a country or town, without opening the app.", searchKeywords: ["best hotel", "top hotels", "where to stay", "recommend"])
   static var openAppWhenRun: Bool = false
 
-  @Parameter(title: "Destination", requestValueDialog: "Which country or town?")
+  @Parameter(title: "Destination", description: "A country or town that has StayOdds hotels, such as Bali or Iceland", requestValueDialog: "Which country or town?")
   var place: StayOddsPlaceEntity
+
+  static var parameterSummary: some ParameterSummary { Summary("Best StayOdds hotels in \(\.$place)") }
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
     let key = place.id
@@ -291,11 +295,13 @@ struct TopHotelsInPlaceIntent: AppIntent, ForegroundContinuableIntent {
 @available(iOS 16.4, *)
 struct ShowDestinationHotelsIntent: AppIntent {
   static var title: LocalizedStringResource = "Show Hotels in a Destination"
-  static var description = IntentDescription("Open StayOdds on the best-scoring hotels in a destination.")
+  static var description = IntentDescription("Opens StayOdds on every hotel it scores in a country or town, best first, to browse them in the app.", searchKeywords: ["browse", "show me", "list"])
   static var openAppWhenRun: Bool = true
 
-  @Parameter(title: "Destination", requestValueDialog: "Which country or town?")
+  @Parameter(title: "Destination", description: "A country or town that has StayOdds hotels, such as Bali or Iceland", requestValueDialog: "Which country or town?")
   var place: StayOddsPlaceEntity
+
+  static var parameterSummary: some ParameterSummary { Summary("Show \(\.$place) hotels in StayOdds") }
 
   @MainActor
   func perform() async throws -> some IntentResult {
@@ -311,11 +317,13 @@ struct ShowDestinationHotelsIntent: AppIntent {
 @available(iOS 16.4, *)
 struct AskStayOddsIntent: AppIntent {
   static var title: LocalizedStringResource = "Ask StayOdds"
-  static var description = IntentDescription("Describe the stay you want and StayOdds finds matching hotels from its scores.")
+  static var description = IntentDescription("Opens Ask StayOdds with a description of the stay someone wants, and the app's on-device AI picks matching hotels from StayOdds scores with a reason for each. Use when the request describes a kind of stay rather than naming a hotel or a place.", searchKeywords: ["find me", "romantic", "quiet", "family", "honeymoon", "beach"])
   static var openAppWhenRun: Bool = true
 
-  @Parameter(title: "Request", requestValueDialog: "What kind of stay are you looking for?")
+  @Parameter(title: "Request", description: "The stay in plain words, with any place, dates, budget or who is travelling, such as quiet beach hotel for two in May", requestValueDialog: "What kind of stay are you looking for?")
   var request: String
+
+  static var parameterSummary: some ParameterSummary { Summary("Ask StayOdds for \(\.$request)") }
 
   @MainActor
   func perform() async throws -> some IntentResult {
@@ -330,7 +338,7 @@ struct AskStayOddsIntent: AppIntent {
 @available(iOS 16.4, *)
 struct CheckNextTripIntent: AppIntent {
   static var title: LocalizedStringResource = "Check My Next StayOdds Trip"
-  static var description = IntentDescription("See your next StayOdds trip: dates, stops and hotel scores.")
+  static var description = IntentDescription("Shows the person's next StayOdds trip: how many days until it starts, its stops and hotel scores, or the next flight's live times and gate when a journey is close.", searchKeywords: ["my trip", "my flight", "when do I leave", "itinerary", "holiday"])
   static var openAppWhenRun: Bool = false
 
   func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
@@ -349,7 +357,7 @@ struct CheckNextTripIntent: AppIntent {
 @available(iOS 16.4, *)
 struct CheckTopShortlistIntent: AppIntent {
   static var title: LocalizedStringResource = "Check My Top StayOdds Hotel"
-  static var description = IntentDescription("See the highest-scoring hotel on your StayOdds shortlist.")
+  static var description = IntentDescription("Shows the highest-scoring hotel the person saved to their StayOdds shortlist.", searchKeywords: ["saved", "favourite", "shortlist", "wishlist"])
   static var openAppWhenRun: Bool = false
 
   func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
@@ -409,7 +417,7 @@ struct StayOddsCarError: Error, CustomLocalizedStringResourceConvertible {
 @available(iOS 16.4, *)
 struct BestHotelNearMeIntent: AppIntent, ForegroundContinuableIntent {
   static var title: LocalizedStringResource = "Best StayOdds Hotel Near Me"
-  static var description = IntentDescription("Hear the best-scoring hotel around you, then get driving directions in Maps.")
+  static var description = IntentDescription("Finds the best-scoring StayOdds hotel within 150 kilometres of the person's last known location and offers driving directions in Maps.", searchKeywords: ["nearby", "around here", "close to me"])
   static var openAppWhenRun: Bool = false
 
   func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
@@ -454,11 +462,13 @@ struct BestHotelNearMeIntent: AppIntent, ForegroundContinuableIntent {
 @available(iOS 16.4, *)
 struct DirectionsToHotelIntent: AppIntent, ForegroundContinuableIntent {
   static var title: LocalizedStringResource = "Directions to a StayOdds Hotel"
-  static var description = IntentDescription("Get driving directions to a hotel in Maps.")
+  static var description = IntentDescription("Opens driving directions in Maps to a hotel the person names.", searchKeywords: ["navigate", "take me to", "route", "how do I get to"])
   static var openAppWhenRun: Bool = false
 
-  @Parameter(title: "Hotel", requestValueDialog: "Which hotel?")
+  @Parameter(title: "Hotel", description: "The hotel to drive to, by its name", requestValueDialog: "Which hotel?")
   var hotel: StayOddsHotelEntity
+
+  static var parameterSummary: some ParameterSummary { Summary("Directions to \(\.$hotel)") }
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
     guard let h = HotelCatalog.all().first(where: { $0.id == hotel.id }), let a = h.a, let o = h.o else {
@@ -476,7 +486,7 @@ struct DirectionsToHotelIntent: AppIntent, ForegroundContinuableIntent {
 @available(iOS 16.4, *)
 struct DriveToMyHotelIntent: AppIntent, ForegroundContinuableIntent {
   static var title: LocalizedStringResource = "Drive to My StayOdds Hotel"
-  static var description = IntentDescription("Directions to the hotel on your next StayOdds trip.")
+  static var description = IntentDescription("Opens driving directions in Maps to the first hotel on the person's next StayOdds trip, without naming it.", searchKeywords: ["take me to my hotel", "navigate to my hotel"])
   static var openAppWhenRun: Bool = false
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -509,7 +519,7 @@ struct DriveToMyHotelIntent: AppIntent, ForegroundContinuableIntent {
 @available(iOS 16.4, *)
 struct StartTripLiveActivityIntent: AppIntent {
   static var title: LocalizedStringResource = "Start My Trip on the Lock Screen"
-  static var description = IntentDescription("Show your next StayOdds flight on the Lock Screen and in the Dynamic Island.")
+  static var description = IntentDescription("Puts the next flight from the person's StayOdds trip on the Lock Screen and in the Dynamic Island as a Live Activity, with times, gate and a countdown.", searchKeywords: ["live activity", "track my flight", "lock screen"])
   static var openAppWhenRun: Bool = true
 
   @MainActor
@@ -1834,6 +1844,134 @@ struct StayOddsVisualSearchIntent: AppIntent {
     let query = best?.n ?? lines.first(where: { HotelCatalog.words($0).count >= 2 }) ?? "hotels"
     await openStayOddsSearch(query)
     return .result()
+  }
+}
+#endif
+// MARK: - N163 iOS 27.3: StayOdds actions as tools Siri's model can choose, fill in and chain (Apple's "Bringing custom
+// actions and content to Siri"). Existing actions get a gated ToolIntent conformance, so iOS 16.4 to 27.2 keep them
+// exactly as before in Shortcuts, Spotlight and App Shortcuts. Adding any tool hides App Shortcuts from Siri's spoken
+// phrases on 27.3, so every App Shortcut's action is a tool here. Apple turns tools on only for development builds and
+// internal TestFlight testers during the developer preview; elsewhere the system ignores them, so this is safe to ship.
+#if !os(watchOS) && !os(tvOS)
+@available(iOS 27.3, *) extension HotelScoreIntent: ToolIntent {}
+@available(iOS 27.3, *) extension TopHotelsInPlaceIntent: ToolIntent {}
+@available(iOS 27.3, *) extension ShowDestinationHotelsIntent: ToolIntent {}
+@available(iOS 27.3, *) extension AskStayOddsIntent: ToolIntent {}
+@available(iOS 27.3, *) extension CheckNextTripIntent: ToolIntent {}
+@available(iOS 27.3, *) extension CheckTopShortlistIntent: ToolIntent {}
+@available(iOS 27.3, *) extension BestHotelNearMeIntent: ToolIntent {}
+@available(iOS 27.3, *) extension DirectionsToHotelIntent: ToolIntent {}
+@available(iOS 27.3, *) extension DriveToMyHotelIntent: ToolIntent {}
+@available(iOS 27.3, *) extension StartTripLiveActivityIntent: ToolIntent {}
+@available(iOS 27.3, *) extension OpenStayOddsHotelIntent: ToolIntent {}
+
+/// A hotel the model reads gets its branded card (photo, logo, score) instead of a plain title and subtitle, in
+/// answers and in the conversation transcript. Built from saved photos and logos only, so it's ready synchronously.
+@available(iOS 27.3, *)
+extension StayOddsHotelEntity: SnippetRepresentableEntity {
+  static var snippet: some EntitySnippetContent<StayOddsHotelEntity> {
+    CardSnippet(supportedFamilies: [.standard]) { hotel, _ in
+      SiriHotelCardView(card: SiriHotelModel.make(hotel), actions: EmptyView())
+    }
+  }
+}
+
+/// Stay dates the model writes straight from the request ("four nights from 20 January"), with no lookup.
+@available(iOS 27.3, *)
+@AppEntity(.generable)
+struct StayOddsStayDates: TransientAppEntity {
+  static var typeDisplayRepresentation: TypeDisplayRepresentation = "Stay Dates"
+
+  @Property(title: "Check-in Date", description: "The day the guest arrives at the hotel. Today or later.")
+  var checkIn: Date
+
+  @Property(title: "Nights", description: "How many nights the guest stays, a whole number from 1 to 30, such as 4")
+  var nights: Int
+
+  init() {
+    checkIn = Calendar.current.startOfDay(for: .now)
+    nights = 1
+  }
+
+  var displayRepresentation: DisplayRepresentation {
+    let n = max(1, nights)
+    return DisplayRepresentation(title: "\(checkIn.formatted(date: .abbreviated, time: .omitted)), \(n) \(n == 1 ? "night" : "nights")")
+  }
+}
+
+@available(iOS 27.3, *)
+@AppIntent(.tool)
+struct CheckHotelPricesIntent {
+  static var title: LocalizedStringResource = "Check Hotel Prices"
+  static var description = IntentDescription("Opens a hotel in StayOdds on its Prices tab for the stay dates, with live rates side by side, including a perks rate with breakfast and hotel credit where one is offered.", searchKeywords: ["price", "rate", "how much", "cost", "availability", "book", "deal"])
+  static var openAppWhenRun: Bool = true
+
+  @Parameter(title: "Hotel", description: "The hotel to price, by its name")
+  var hotel: StayOddsHotelEntity
+
+  @Parameter(title: "Stay Dates", description: "The check-in day and the number of nights")
+  var dates: StayOddsStayDates
+
+  static var parameterSummary: some ParameterSummary { Summary("Check prices at \(\.$hotel) for \(\.$dates)") }
+
+  @MainActor
+  func perform() async throws -> some IntentResult & ReturnsValue<StayOddsHotelEntity> {
+    guard !hotel.id.hasPrefix(stayOddsSearchPrefix) else {
+      throw StayOddsCarError(message: "That hotel isn't in StayOdds yet, so there are no prices to check. Try its full name.")
+    }
+    let cal = Calendar.current
+    let start = cal.startOfDay(for: dates.checkIn)
+    guard start >= cal.startOfDay(for: .now) else {
+      throw StayOddsCarError(message: "Those dates have passed. Choose a check-in date from today on.")
+    }
+    let nights = max(1, min(30, dates.nights))
+    let end = cal.date(byAdding: .day, value: nights, to: start) ?? start
+    let f = DateFormatter()
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.dateFormat = "yyyy-MM-dd"
+    let id = hotel.id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? hotel.id
+    if let url = URL(string: "stayodds://hotel/\(id)?when=\(f.string(from: start))_\(f.string(from: end))") {
+      await UIApplication.shared.open(url)
+    }
+    return .result(value: hotel)
+  }
+}
+
+@available(iOS 27.3, *)
+@AppIntent(.tool)
+struct CompareHotelsIntent {
+  static var title: LocalizedStringResource = "Compare Two Hotels"
+  static var description = IntentDescription("Says which of two hotels has the higher StayOdds score, then opens them side by side in StayOdds on Compare.", searchKeywords: ["versus", "vs", "which is better", "difference between"])
+  static var openAppWhenRun: Bool = false
+
+  @Parameter(title: "First Hotel", description: "One of the two hotels, by its name")
+  var first: StayOddsHotelEntity
+
+  @Parameter(title: "Second Hotel", description: "The other hotel, by its name")
+  var second: StayOddsHotelEntity
+
+  static var parameterSummary: some ParameterSummary { Summary("Compare \(\.$first) with \(\.$second)") }
+
+  func perform() async throws -> some IntentResult & ReturnsValue<[StayOddsHotelEntity]> & ProvidesDialog & OpensIntent {
+    for h in [first, second] where h.id.hasPrefix(stayOddsSearchPrefix) {
+      throw StayOddsCarError(message: "I couldn't find \(h.name) in StayOdds. Try its full name.")
+    }
+    guard first.id != second.id else {
+      throw StayOddsCarError(message: "That's the same hotel twice. Name two different hotels to compare.")
+    }
+    let said: String
+    switch (first.score, second.score) {
+    case let (a?, b?) where a == b:
+      said = "\(first.name) and \(second.name) both score \(a) percent on StayOdds."
+    case let (a?, b?):
+      let (win, lose, w, l) = a > b ? (first.name, second.name, a, b) : (second.name, first.name, b, a)
+      said = "\(win) scores \(w) percent on StayOdds, ahead of \(lose) on \(l)."
+    default:
+      said = "Here are \(first.name) and \(second.name) side by side."
+    }
+    let q = { (s: String) in s.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? s }
+    let open = StayOddsOpenLinkIntent(link: "stayodds://compare?a=\(q(first.id))&b=\(q(second.id))")
+    return .result(value: [first, second], opensIntent: open, dialog: "\(said)")
   }
 }
 #endif
