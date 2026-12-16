@@ -2,7 +2,7 @@
   "expo": {
     "name": "StayOdds",
     "slug": "stayodds",
-    "version": "1.4.3",
+    "version": "1.4.4",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "stayodds",
@@ -65,7 +65,10 @@
           "com.stayodds.app.trip"
         ],
         "NSSupportsLiveActivitiesFrequentUpdates": true,
-        "UIStatusBarStyle": "UIStatusBarStyleLightContent"
+        "UIStatusBarStyle": "UIStatusBarStyleLightContent",
+        "LSApplicationQueriesSchemes": [
+          "findmy"
+        ]
       },
       "icon": {
         "light": "./assets/images/icon.png",

@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 16 Dec 2026, 01:43 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 16 Dec 2026, 01:56 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**153 of 153 ready**
+**157 of 157 ready**
 
-## For the next build (20)
+## For the next build (24)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -29,6 +29,10 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N152** ✓ code written · iPhone + Android: Make a widget (Oliver 16 Dec): say what you want on your Home Screen and the phone's own AI picks the blocks (countdown, flight, weather, score, price, packing, check-in, trip hotels, shortlist); every value comes from StayOdds data. New My Widget on iPhone (small to extra large on iPad, Lock Screen) and Android, with a chooser for which one; Make a widget in Settings
 - **N153** ✓ code written · iPhone: Smart Stack picks the right widget by itself (Oliver 16 Dec): Flight Board and Next flight from 6 hours before take-off, Drive on arrival day, Trip weather in the mornings while away, Packing in the last days before you go
 - **N154** ✓ code written · iPhone: Make a postcard (Oliver 16 Dec): on iPhones with Apple Intelligence, a hotel's More menu opens Apple's Image Playground with the hotel's photo to draw an illustrated postcard, then shares it
+- **N155** ✓ code written · Both: Your bags (Oliver 16 Dec): save each bag and its AirTag or Google tracker on a trip, open Find My or Find Hub in one tap, send the Find My share link to the airline with the flight number, and a reminder 20 minutes after landing to check your bags made it
+- **N156** ✓ code written · Both: Why this score? (Oliver 16 Dec): a card on every hotel page saying in plain words why the score is what it is, from the real figures; written by the phone's own AI when it can, every number checked against the data
+- **N157** ✓ code written · Both: Plan it like Oliver (Oliver 16 Dec): say where and how long, get a route built only from hotels Oliver stayed in and filmed, with scores and his review videos, and make it a trip in one tap
+- **N158** ✓ code written · Both: Higher or Lower (Oliver 16 Dec): a hotel guessing game with real photos and logos, streaks and a best score, from Settings and under Score of the day
 
 ## Every item, with what is already built
 
@@ -187,6 +191,10 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N152 | Make a widget (Oliver 16 Dec): say what you want on your Home Screen and the phone's own AI picks the blocks (countdown, flight, weather, score, price, packing, check-in, trip hotels, shortlist); every value comes from StayOdds data. New My Widget on iPhone (small to extra large on iPad, Lock Screen) and Android, with a chooser for which one; Make a widget in Settings | iPhone + Android | ✓ | **new** |
 | N153 | Smart Stack picks the right widget by itself (Oliver 16 Dec): Flight Board and Next flight from 6 hours before take-off, Drive on arrival day, Trip weather in the mornings while away, Packing in the last days before you go | iPhone | ✓ | **new** |
 | N154 | Make a postcard (Oliver 16 Dec): on iPhones with Apple Intelligence, a hotel's More menu opens Apple's Image Playground with the hotel's photo to draw an illustrated postcard, then shares it | iPhone | ✓ | **new** |
+| N155 | Your bags (Oliver 16 Dec): save each bag and its AirTag or Google tracker on a trip, open Find My or Find Hub in one tap, send the Find My share link to the airline with the flight number, and a reminder 20 minutes after landing to check your bags made it | Both | ✓ | **new** |
+| N156 | Why this score? (Oliver 16 Dec): a card on every hotel page saying in plain words why the score is what it is, from the real figures; written by the phone's own AI when it can, every number checked against the data | Both | ✓ | **new** |
+| N157 | Plan it like Oliver (Oliver 16 Dec): say where and how long, get a route built only from hotels Oliver stayed in and filmed, with scores and his review videos, and make it a trip in one tap | Both | ✓ | **new** |
+| N158 | Higher or Lower (Oliver 16 Dec): a hotel guessing game with real photos and logos, streaks and a best score, from Settings and under Score of the day | Both | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

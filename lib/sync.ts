@@ -210,6 +210,11 @@ async function readMeta(): Promise<Record<string, unknown>> {
   }
 }
 
+/** Tell open screens (the trip planner) that the saved trip plan changed outside them, so they reload it. */
+export function notifyMetaChanged() {
+  metaListeners.forEach((l) => l());
+}
+
 async function writeMeta(meta: Record<string, unknown>) {
   await AsyncStorage.setItem(TRIP_META_KEY, JSON.stringify(meta)).catch(() => undefined);
   metaListeners.forEach((l) => l());

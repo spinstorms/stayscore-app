@@ -55,6 +55,7 @@ import { getTripadvisor } from '../lib/tripadvisor';
 import { dkTone } from '../lib/appearance';
 import { noteGoodMoment } from '../lib/nearby';
 import { AIInsightCard } from './AIInsightCard';
+import { WhyThisScore } from './WhyThisScore';
 
 const formatTaDate = (d: string) => {
   const x = new Date(d);
@@ -811,6 +812,8 @@ export function HotelDetailContent({
             </View>
 
             {verdictBarCard}
+
+            <WhyThisScore hotel={hotel} odds={o} c={secC} />
 
             {quickActionBar}
 

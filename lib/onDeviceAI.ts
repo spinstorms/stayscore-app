@@ -864,3 +864,52 @@ export async function priceDropLine(hotelName: string, oldPrice: string, newPric
     return fallback;
   }
 }
+
+// ---------- "Why this score?" on the hotel page ----------
+
+/** Every number in a text, without thousands commas or a trailing ".0" ("1,924" → "1924", "4.0" → "4"). */
+const numbersIn = (s: string) => (s.match(/\d[\d,]*(?:\.\d+)?/g) || []).map((x) => x.replace(/,/g, '').replace(/\.0+$/, ''));
+
+/**
+ * Three short lines on why a hotel's StayOdds score is what it is: what it is built from, what stops it going higher
+ * and what stops it going lower. `scoreFacts` holds the figures behind the score and a plain version of the three lines
+ * (components/WhyThisScore.tsx builds both from computeStayOdds). The model only rewords them: any number in its answer
+ * that isn't in the facts, or anything other than three lines, returns null and the screen keeps the plain version.
+ */
+export async function whyThisScoreAI(h: Hotel, scoreFacts: string): Promise<string[] | null> {
+  try {
+    if (!(await aiStatus()).available) return null;
+    const facts = `SCORE FACTS\n${scoreFacts}\n\nHOTEL FACTS\n${await factSheetFull(h)}`;
+    const out = await Promise.race([
+      generate(
+        RULES(
+          'Write exactly three lines numbered "1.", "2." and "3.", each one short plain sentence of at most 26 words. ' +
+            'Line 1: what the StayOdds score is built from. Line 2: what stops it scoring higher. Line 3: what stops it scoring lower. ' +
+            'Quote figures exactly as given in the facts and never work out a new number. No dashes, no headings, nothing else.'
+        ),
+        `Explain this hotel's StayOdds score to a traveller, rewording the plain version in the score facts.\n\n${facts}`,
+        240,
+        0.2
+      ),
+      new Promise<string>((_, rej) => setTimeout(() => rej(new Error('timeout')), 20000)),
+    ]);
+    const raw = String(out || '').split(/\n+/).map((l) => l.trim()).filter(Boolean);
+    const numbered = raw.filter((l) => /^(?:line\s*)?[123][.):]/i.test(l));
+    const lines = (numbered.length === 3 ? numbered : raw)
+      .map((l) =>
+        l
+          .replace(/^(?:line\s*)?[123][.):]\s*/i, '')
+          .replace(/^[•*-]\s*/, '')
+          .replace(/\*\*/g, '')
+          .replace(/\s*[—–]\s*/g, ', ')
+          .trim()
+      )
+      .filter(Boolean);
+    if (lines.length !== 3 || lines.some((l) => l.length > 240)) return null;
+    const known = new Set(numbersIn(facts));
+    if (lines.some((l) => numbersIn(l).some((x) => !known.has(x)))) return null;
+    return lines;
+  } catch {
+    return null;
+  }
+}

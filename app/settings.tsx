@@ -174,6 +174,8 @@ export default function SettingsScreen() {
           {widgetMakerAvailable() ? (
             <SettingsItem ion="color-wand-outline" md="widgets" title={t('Make a widget')} sub={t('Say what you want on your Home Screen')} onPress={() => router.push('/widget-maker' as never)} chevron="right" />
           ) : null}
+          <SettingsItem ion="map-outline" md="route" title={t('Plan it like Oliver')} sub={t('A route from hotels Oliver stayed in and filmed')} onPress={() => router.push('/plan-like-oliver' as never)} chevron="right" />
+          <SettingsItem ion="game-controller-outline" md="sports-esports" title={t('Higher or Lower')} sub={t('Guess which hotel scores higher')} onPress={() => router.push('/higher-lower' as never)} chevron="right" />
           <SettingsItem ion="sparkles-outline" md="auto-awesome" title={t('Connect your AI')} sub={t('ChatGPT, Claude, Gemini and more')} onPress={() => router.push('/connect-ai' as never)} chevron="right" />
           <SettingsItem
             ion="hardware-chip-outline"

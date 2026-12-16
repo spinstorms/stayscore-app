@@ -90,6 +90,7 @@ import { buildRecap, TripRecapButton, TripRecapModal } from './TripRecap';
 import { tripCardColors } from './trips/tripCardColors';
 import { weatherInputs } from './trips/TripWeatherCard';
 import { TripWeatherTeaser } from './weather/TripWeatherScreen';
+import { TripBagsCard } from './TripBagsCard';
 import { openTripWeather } from '../lib/weatherDetail';
 import { TripLine } from './trips/TripLine';
 import { NextUpBlock, type NextUpFlight } from './trips/NextUpBlock';
@@ -2279,6 +2280,7 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
         {first ? renderLegRow('depart', 'departure', schedule[schedule.length - 1].hotel, null) : null}
         {/* the whole trip's weather: forecast when close, else the usual for the dates (Oliver 14 Dec) */}
         {first ? <TripWeatherTeaser title={activeTrip?.name || t('Weather')} stops={weatherStops} /> : null}
+        {first && activeTrip ? <TripBagsCard tripId={activeTrip.id} flights={nextUpFlights} c={cc} compact={compactCard} /> : null}
         {renderTripSettings()}
         <View style={{ marginTop: 12 }}>
           <SharePlayTripBar trip={activeTrip} cream={!isDark} />

@@ -133,6 +133,18 @@ export function ScoreOfTheDay({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h:
           ))}
         </View>
       </Pressable>
+      <Pressable
+        onPress={() => {
+          lightImpact();
+          // eslint-disable-next-line @typescript-eslint/no-require-imports
+          (require('expo-router') as typeof import('expo-router')).router.push('/higher-lower' as never);
+        }}
+        accessibilityRole="button"
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 10, paddingVertical: 12, borderRadius: 18, backgroundColor: isDark ? dkTone('#3B2A22') : '#FFDBC9' }}
+      >
+        <Text style={{ fontSize: 16 }}>🎲</Text>
+        <Text style={{ color: isDark ? '#FFE9DE' : '#8A3A14', fontSize: 15, fontWeight: '800' }}>{t('Play Higher or Lower')}</Text>
+      </Pressable>
     </View>
   );
 }

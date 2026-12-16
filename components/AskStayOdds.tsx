@@ -12,6 +12,7 @@ import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { askSearch, queryToFilters, whyEachFits, askAllShownPlace } from '../lib/onDeviceAI';
+import { nightsFromWords } from '../lib/planLikeOliver';
 import { computeStayOdds } from '../lib/scoring';
 import { useStayOdds } from '../lib/store';
 import { Text } from '../lib/TText';
@@ -125,6 +126,14 @@ export function AskStayOdds({ query, visible, onClose }: { query: string; visibl
             );
           })}
           {state === 'done' && results.length ? <Text style={[s.note, { color: sub }]}>{t('Picked and ranked from StayOdds scores. Written on your device.')}</Text> : null}
+          {/* a whole trip ("a week in Thailand"): offer a route of Oliver's own stays */}
+          {state !== 'busy' && nightsFromWords(query) != null ? (
+            <Pressable onPress={() => { lightImpact(); onClose(); router.push({ pathname: '/plan-like-oliver', params: { q: query.trim() } } as never); }} style={[s.card, { backgroundColor: '#E8501A', borderColor: '#E8501A', alignItems: 'center', padding: 14 }]}>
+              <Ionicons name="map" size={22} color="#fff" />
+              <View style={{ flex: 1 }}><Text style={[s.name, { color: '#fff' }]}>{t('Plan it like Oliver')}</Text><Text style={[s.loc, { color: 'rgba(255,255,255,0.9)' }]}>{t('A route of hotels Oliver stayed in and filmed')}</Text></View>
+              <Ionicons name="chevron-forward" size={20} color="#fff" />
+            </Pressable>
+          ) : null}
         </ScrollView>
       </SheetBox>
     </Modal>
