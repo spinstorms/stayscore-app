@@ -125,7 +125,7 @@ export default function PlanLikeOliverScreen() {
     <>
       <Stack.Screen
         options={{
-          title: t('Plan it like Oliver'),
+          title: t('Plan it like Uncharted Itinerary'),
           headerShown: true,
           headerBackTitle: t('Back'),
           headerTintColor: IOS ? ORANGE : label,
@@ -152,13 +152,13 @@ export default function PlanLikeOliverScreen() {
             <View style={s.heroTop}>
               <View style={s.heroBadge}>
                 <Ionicons name="videocam" size={14} color="#fff" />
-                <Text style={s.heroBadgeText}>{t('{0} hotels Oliver filmed', { 0: mine.length })}</Text>
+                <Text style={s.heroBadgeText}>{t('{0} hotels we filmed', { 0: mine.length })}</Text>
               </View>
               {heroHotel ? <BrandPlate brand={heroHotel.brand} hotelId={heroHotel.id} height={16} maxWidth={90} /> : null}
             </View>
             <View style={s.heroBottom}>
-              <Text style={s.heroTitle}>{t('Plan it like Oliver')}</Text>
-              <Text style={s.heroSub}>{t('A route made only of hotels Oliver has stayed in and reviewed on film himself.')}</Text>
+              <Text style={s.heroTitle}>{t('Plan it like Uncharted Itinerary')}</Text>
+              <Text style={s.heroSub}>{t('A route made only of hotels Uncharted Itinerary stayed in and reviewed on film.')}</Text>
             </View>
           </View>
 
@@ -241,7 +241,7 @@ function PlanView({ plan, asked, colours: c, wide, onHotel }: { plan: OliverPlan
       <View style={[s.askCard, { backgroundColor: c.card, borderColor: c.hairline, alignItems: 'center', paddingVertical: 28 }]}>
         <Ionicons name="compass-outline" size={34} color={c.accent} />
         <Text style={[s.h2, { color: c.label, textAlign: 'center' }]}>
-          {where ? t('Oliver hasn’t filmed a stay in {0} yet', { 0: where }) : t('Which places?')}
+          {where ? t('We haven’t filmed a stay in {0} yet', { 0: where }) : t('Which places?')}
         </Text>
         <Text style={[s.body, { color: c.secondary, textAlign: 'center' }]}>
           {where ? t('Try another country or island. The ideas above are all places he has stayed.') : t('Name a country, island or city, like Bali, Maldives or Japan.')}
@@ -253,7 +253,7 @@ function PlanView({ plan, asked, colours: c, wide, onHotel }: { plan: OliverPlan
   return (
     <View style={{ gap: 16 }}>
       <View style={{ gap: 4 }}>
-        <Text style={[s.kicker, { color: c.accent }]}>{t('Oliver’s route')}</Text>
+        <Text style={[s.kicker, { color: c.accent }]}>{t('Uncharted Itinerary’s route')}</Text>
         <Text style={[s.planTitle, { color: c.label }]}>{plan.title}</Text>
         <Text style={[s.body, { color: c.secondary }]}>
           {[nightsLabel(plan.totalNights), `${plan.stops.length} ${plan.stops.length === 1 ? t('stop') : t('stops')}`, places.length > 1 ? places.join(' · ') : '']
@@ -363,7 +363,7 @@ function StopCard({ stop, index, last, c, wide, month, onHotel }: { stop: PlanSt
               </View>
               <View style={[s.pill, { backgroundColor: c.chipBg }]}>
                 <Ionicons name="checkmark-done" size={14} color={c.accent} />
-                <Text style={[s.pillText, { color: c.accent }]}>{t('Oliver stayed here')}</Text>
+                <Text style={[s.pillText, { color: c.accent }]}>{t('We stayed here')}</Text>
               </View>
               {month && stop.goodMonth != null ? (
                 <View style={[s.pill, { backgroundColor: stop.goodMonth ? 'rgba(46,160,110,0.14)' : 'rgba(200,140,20,0.14)' }]}>
