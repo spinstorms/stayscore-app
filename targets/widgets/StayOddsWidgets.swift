@@ -24,6 +24,40 @@ private struct StayOddsLogoMark: View {
   var body: some View { EmptyView() }
 }
 
+/// A black top-to-bottom shade drawn as an image. In tinted (accented) rendering, which StandBy uses, iOS repaints
+/// every shape and colour layer in the tint colour, so a black LinearGradient became a white wash over the photo;
+/// images marked full colour keep their colours, so this stays dark exactly like it is on the normal Home Screen.
+private struct ShadeImage: View {
+  /// (location 0...1, black opacity)
+  let stops: [(Double, Double)]
+
+  var body: some View {
+    Image(uiImage: ShadeImage.render(stops))
+      .resizable()
+      .keepColoursWhenTinted()
+  }
+
+  private static var cache: [String: UIImage] = [:]
+
+  static func render(_ stops: [(Double, Double)]) -> UIImage {
+    let key = stops.map { "\($0.0):\($0.1)" }.joined(separator: ",")
+    if let hit = cache[key] { return hit }
+    let size = CGSize(width: 4, height: 256)
+    let fmt = UIGraphicsImageRendererFormat.default()
+    fmt.scale = 1
+    fmt.opaque = false
+    let img = UIGraphicsImageRenderer(size: size, format: fmt).image { ctx in
+      let colors = stops.map { UIColor.black.withAlphaComponent($0.1).cgColor } as CFArray
+      let locs = stops.map { CGFloat($0.0) }
+      if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: locs) {
+        ctx.cgContext.drawLinearGradient(g, start: .zero, end: CGPoint(x: 0, y: size.height), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+      }
+    }
+    cache[key] = img
+    return img
+  }
+}
+
 private struct ResortArtworkBackdrop: View {
   @Environment(\.widgetRenderingMode) private var mode
   let imageName: String
@@ -45,19 +79,9 @@ private struct ResortArtworkBackdrop: View {
           .keepColoursWhenTinted()
           .aspectRatio(contentMode: .fill)
       }
-      // tinted (accented) mode paints every non-photo layer in the tint colour, so this black shade would come out
-      // as a white wash; the photo keeps its colours there, so leave the shade off (Oliver 16 Dec, StandBy)
-      if mode == .fullColor {
-        LinearGradient(
-          colors: [
-            Color.black.opacity(topOpacity),
-            Color.black.opacity(0.42),
-            Color.black.opacity(bottomOpacity),
-          ],
-          startPoint: .top,
-          endPoint: .bottom
-        )
-      }
+      // drawn as a picture, so tinted mode (StandBy, tinted Home Screens) keeps it dark like the photo instead of
+      // repainting it white (Oliver 16 Dec, StandBy screenshot)
+      ShadeImage(stops: [(0, topOpacity), (0.5, 0.42), (1, bottomOpacity)])
     }
   }
 }
@@ -106,15 +130,9 @@ private struct PhotoBackdrop: View {
           .mask(LinearGradient(stops: [.init(color: .clear, location: 0.38), .init(color: .black, location: 0.72)], startPoint: .top, endPoint: .bottom))
       }
       // as in the mock-ups: shade at the top and bottom where the text sits, the photo left clear through the middle
-      // tinted (accented) mode paints this shade in the tint colour (a white wash), so only in full colour
-      if mode == .fullColor {
-        LinearGradient(
-          stops: [.init(color: .black.opacity(topOpacity), location: 0), .init(color: .black.opacity(0.12), location: 0.42),
-                  .init(color: .black.opacity(bottomOpacity), location: 1)],
-          startPoint: .top,
-          endPoint: .bottom
-        )
-      }
+      // drawn as a picture, so tinted mode (StandBy, tinted Home Screens) keeps it dark like the photo instead of
+      // repainting it as a white wash (Oliver 16 Dec, StandBy screenshot of Head-to-Head)
+      ShadeImage(stops: [(0, topOpacity), (0.42, 0.12), (1, bottomOpacity)])
     }
   }
 }

@@ -181,7 +181,7 @@ ITEMS = [
     ('N156', 'Why this score? (Oliver 16 Dec): a card on every hotel page saying in plain words why the score is what it is, from the real figures; written by the phone\'s own AI when it can, every number checked against the data', [('components/WhyThisScore.tsx', r'export function WhyThisScore'), ('components/HotelDetailContent.tsx', r'<WhyThisScore '), ('lib/onDeviceAI.ts', r'whyThisScoreAI')]),
     ('N157', 'Plan it like Oliver (Oliver 16 Dec): say where and how long, get a route built only from hotels Oliver stayed in and filmed, with scores and his review videos, and make it a trip in one tap', [('lib/planLikeOliver.ts', r'export async function savePlanMeta'), ('components/PlanLikeOliverScreen.tsx', r'Plan it like Oliver|Oliver'), ('app/plan-like-oliver.tsx', r'.'), ('app/settings.tsx', r'/plan-like-oliver')]),
     ('N158', 'Higher or Lower (Oliver 16 Dec): a hotel guessing game with real photos and logos, streaks and a best score, from Settings and under Score of the day', [('lib/higherLower.ts', r'stayodds_higher_lower_best_v1'), ('components/HigherLowerScreen.tsx', r'.'), ('app/higher-lower.tsx', r'.'), ('components/ScoreOfTheDay.tsx', r'/higher-lower')]),
-    ('N159', 'StandBy fix (Oliver 16 Dec): photo widgets no longer fade to white in StandBy or on a tinted Home Screen; the dark shade is only drawn in full colour, and in StandBy at night there is no backdrop at all', [('targets/widgets/StayOddsWidgets.swift', r'if mode == \.vibrant \{ Color\.clear \} else \{ backdrop \}'), ('targets/widgets/StayOddsWidgets.swift', r'only in full colour')]),
+    ('N159', 'StandBy fix (Oliver 16 Dec): photo widgets no longer fade to white in StandBy or on a tinted Home Screen; the dark shade is drawn as a picture so tinted StandBy keeps it dark, and in StandBy at night there is no backdrop at all', [('targets/widgets/StayOddsWidgets.swift', r'if mode == \.vibrant \{ Color\.clear \} else \{ backdrop \}'), ('targets/widgets/StayOddsWidgets.swift', r'private struct ShadeImage: View')]),
     ('N13', 'Store screenshots v3 + header ready to upload', [('promo-artwork/final-v3/app-store-header-3840x1646.png', None), ('promo-artwork/final-v3/iphone-6.9/1.png', None)]),
 ]
 
@@ -312,6 +312,17 @@ def platform_rules():
             for a, b in re.findall(r'\.font\(\.system\(size: [^,?]+\? *(\d+(?:\.\d+)?) *: *(\d+(?:\.\d+)?)', t):
                 small_ios += (float(a) < 11) + (float(b) < 11)
     out.append(('Apple: widget and Live Activity text 11 pt or larger (one 9.5 pt island countdown allowed)', small_ios <= 1, f'{small_ios} fixed sizes under 11 pt'))
+    # Apple upload check 90626 "Invalid Siri Support" (rejected 1.4.4 build 70, 16 Dec): an App Intent's title,
+    # description, phrases or dialogs may not say "Siri" (or "Apple"). Scan every string literal in every Swift file
+    # under targets/ and modules/*/ios, ignoring comments.
+    siri = []
+    for f in list((ROOT / 'targets').rglob('*.swift')) + list((ROOT / 'modules').glob('*/ios/**/*.swift')):
+        for n, line in enumerate(f.read_text().splitlines(), 1):
+            code = line.split('//')[0]
+            for lit in re.findall(r'"((?:[^"\\]|\\.)*)"', code):
+                if re.search(r'\bsiri\b', lit, re.I):
+                    siri.append(f'{f.name}:{n}')
+    out.append(('Apple 90626: no App Intent text says "Siri"', not siri, ', '.join(siri[:5])))
     return out
 
 

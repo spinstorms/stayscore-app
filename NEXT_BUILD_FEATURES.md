@@ -1,6 +1,6 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 16 Dec 2026, 17:05 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 16 Dec 2026, 17:43 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
@@ -33,7 +33,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N156** ✓ code written · Both: Why this score? (Oliver 16 Dec): a card on every hotel page saying in plain words why the score is what it is, from the real figures; written by the phone's own AI when it can, every number checked against the data
 - **N157** ✓ code written · Both: Plan it like Oliver (Oliver 16 Dec): say where and how long, get a route built only from hotels Oliver stayed in and filmed, with scores and his review videos, and make it a trip in one tap
 - **N158** ✓ code written · Both: Higher or Lower (Oliver 16 Dec): a hotel guessing game with real photos and logos, streaks and a best score, from Settings and under Score of the day
-- **N159** ✓ code written · iPhone: StandBy fix (Oliver 16 Dec): photo widgets no longer fade to white in StandBy or on a tinted Home Screen; the dark shade is only drawn in full colour, and in StandBy at night there is no backdrop at all
+- **N159** ✓ code written · iPhone: StandBy fix (Oliver 16 Dec): photo widgets no longer fade to white in StandBy or on a tinted Home Screen; the dark shade is drawn as a picture so tinted StandBy keeps it dark, and in StandBy at night there is no backdrop at all
 
 ## Every item, with what is already built
 
@@ -196,7 +196,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N156 | Why this score? (Oliver 16 Dec): a card on every hotel page saying in plain words why the score is what it is, from the real figures; written by the phone's own AI when it can, every number checked against the data | Both | ✓ | **new** |
 | N157 | Plan it like Oliver (Oliver 16 Dec): say where and how long, get a route built only from hotels Oliver stayed in and filmed, with scores and his review videos, and make it a trip in one tap | Both | ✓ | **new** |
 | N158 | Higher or Lower (Oliver 16 Dec): a hotel guessing game with real photos and logos, streaks and a best score, from Settings and under Score of the day | Both | ✓ | **new** |
-| N159 | StandBy fix (Oliver 16 Dec): photo widgets no longer fade to white in StandBy or on a tinted Home Screen; the dark shade is only drawn in full colour, and in StandBy at night there is no backdrop at all | iPhone | ✓ | **new** |
+| N159 | StandBy fix (Oliver 16 Dec): photo widgets no longer fade to white in StandBy or on a tinted Home Screen; the dark shade is drawn as a picture so tinted StandBy keeps it dark, and in StandBy at night there is no backdrop at all | iPhone | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 
