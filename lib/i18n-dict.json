@@ -38192,5 +38192,70 @@
   "fa": "مسیری از هتل‌هایی که در آن‌ها ماندیم و فیلم گرفتیم",
   "zh-Hans": "我们住过并拍过的酒店路线",
   "ko": "저희가 묵고 촬영한 호텔 루트"
+ },
+ "Edit {0}": {
+  "es": "Editar {0}",
+  "pt-BR": "Editar {0}",
+  "fr": "Modifier {0}",
+  "de": "{0} bearbeiten",
+  "it": "Modifica {0}",
+  "ar": "تعديل {0}",
+  "ja": "{0}を編集",
+  "id": "Edit {0}",
+  "fa": "ویرایش {0}",
+  "zh-Hans": "编辑{0}",
+  "ko": "{0} 편집"
+ },
+ "Editing": {
+  "es": "Editando",
+  "pt-BR": "Editando",
+  "fr": "En cours",
+  "de": "Wird bearbeitet",
+  "it": "In modifica",
+  "ar": "قيد التعديل",
+  "ja": "編集中",
+  "id": "Sedang diedit",
+  "fa": "در حال ویرایش",
+  "zh-Hans": "编辑中",
+  "ko": "편집 중"
+ },
+ "Editing {0}": {
+  "es": "Editando {0}",
+  "pt-BR": "Editando {0}",
+  "fr": "Modifier {0}",
+  "de": "{0} bearbeiten",
+  "it": "Modifica di {0}",
+  "ar": "تعديل {0}",
+  "ja": "{0}を編集中",
+  "id": "Mengedit {0}",
+  "fa": "ویرایش {0}",
+  "zh-Hans": "正在编辑{0}",
+  "ko": "{0} 편집 중"
+ },
+ "Make a new one": {
+  "es": "Crea uno nuevo",
+  "pt-BR": "Crie um novo",
+  "fr": "En créer un nouveau",
+  "de": "Neues erstellen",
+  "it": "Creane uno nuovo",
+  "ar": "أنشئ واحدًا جديدًا",
+  "ja": "新しく作る",
+  "id": "Buat yang baru",
+  "fa": "یک مورد جدید بسازید",
+  "zh-Hans": "新建一个",
+  "ko": "새로 만들기"
+ },
+ "New widget": {
+  "es": "Nuevo widget",
+  "pt-BR": "Novo widget",
+  "fr": "Nouveau widget",
+  "de": "Neues Widget",
+  "it": "Nuovo widget",
+  "ar": "أداة جديدة",
+  "ja": "新しいウィジェット",
+  "id": "Widget baru",
+  "fa": "ویجت جدید",
+  "zh-Hans": "新小组件",
+  "ko": "새 위젯"
  }
 }

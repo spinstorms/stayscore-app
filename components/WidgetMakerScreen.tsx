@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandPlate } from './BrandPlate';
@@ -232,6 +232,9 @@ export default function WidgetMakerScreen() {
   const [size, setSize] = useState<Size>('medium');
   const [justSaved, setJustSaved] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  /** open a saved widget to change it, and bring the editor into view (Oliver 16 Dec: "is there any way to edit it?") */
+  const openSaved = (r: WidgetRecipe) => { selectionTick(); setRecipe(r); setJustSaved(false); setText(''); scrollRef.current?.scrollTo({ y: 0, animated: true }); };
 
   const reload = useCallback(() => {
     void loadRecipes().then((list) => {
@@ -300,19 +303,58 @@ export default function WidgetMakerScreen() {
 
   const previewW = Math.min(winW - 32 - insets.left - insets.right, 420);
 
+  const isSaved = Boolean(recipe && saved.some((x) => x.id === recipe.id));
+  /** Your widgets: at the top when nothing is open, so a made widget is easy to find and change again */
+  const savedList = saved.length ? (
+    <View style={[styles.askCard, { backgroundColor: card }]}>
+      <Text style={[styles.h3, { color: label }]}>{t('Your widgets')}</Text>
+      {saved.map((r) => {
+        const open = recipe?.id === r.id;
+        return (
+          <View key={r.id} style={styles.savedRow}>
+            <Pressable style={({ pressed }) => [{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && { opacity: 0.6 }]} onPress={() => openSaved(r)} accessibilityRole="button" accessibilityLabel={t('Edit {0}', { 0: r.name })}>
+              <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: ACCENTS.find((a) => a.id === r.accent)?.colour ?? ORANGE, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="apps" size={17} color="#fff" />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text numberOfLines={1} style={[styles.rowTitle, { color: label, fontSize: 15 }]}>{r.name}</Text>
+                <Text numberOfLines={1} style={[styles.small, { color: secondary }]}>{r.blocks.map((b) => t(BLOCKS.find((x) => x.id === b)?.label ?? b)).join(' · ')}</Text>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, backgroundColor: open ? accent : isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)' }}>
+                <Ionicons name={open ? 'checkmark' : 'pencil'} size={13} color={open ? '#fff' : accent} />
+                <Text style={{ fontSize: 13, fontWeight: '700', color: open ? '#fff' : accent }}>{open ? t('Editing') : t('Edit')}</Text>
+              </View>
+            </Pressable>
+            <Pressable onPress={() => { lightImpact(); void deleteRecipe(r.id).then(reload); if (recipe?.id === r.id) setRecipe(null); }} accessibilityRole="button" accessibilityLabel={t('Remove')} hitSlop={10}>
+              <Ionicons name="trash-outline" size={20} color={secondary} />
+            </Pressable>
+          </View>
+        );
+      })}
+    </View>
+  ) : null;
+
   return (
     <>
       <Stack.Screen options={{ title: t('Make a widget'), headerShown: true, headerBackTitle: t('Back'), headerTintColor: IOS ? ORANGE : label, headerStyle: { backgroundColor: bg }, headerTitleStyle: { color: label }, headerShadowVisible: false, contentStyle: { backgroundColor: bg } }} />
       <ScrollView
+        ref={scrollRef}
         style={{ flex: 1, backgroundColor: bg }}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 16, paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingBottom: insets.bottom + 40, gap: 18, maxWidth: 720, width: '100%', alignSelf: 'center' }}
       >
+        {!recipe ? savedList : null}
         <View style={[styles.askCard, { backgroundColor: card }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Ionicons name="sparkles" size={18} color={accent} />
-            <Text style={[styles.h2, { color: label }]}>{recipe ? t('Change it') : t('What should it show?')}</Text>
+            <Text numberOfLines={1} style={[styles.h2, { color: label, flex: 1 }]}>{recipe ? (isSaved ? t('Editing {0}', { 0: recipe.name }) : t('Change it')) : saved.length ? t('Make a new one') : t('What should it show?')}</Text>
+            {recipe ? (
+              <Pressable onPress={() => { selectionTick(); setRecipe(null); setJustSaved(false); setText(''); }} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('New widget')} style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                <Ionicons name="add" size={16} color={accent} />
+                <Text style={{ fontSize: 14, fontWeight: '700', color: accent }}>{t('New')}</Text>
+              </Pressable>
+            ) : null}
           </View>
           <Text style={[styles.body, { color: secondary }]}>
             {recipe
@@ -416,22 +458,7 @@ export default function WidgetMakerScreen() {
           </>
         ) : null}
 
-        {saved.length ? (
-          <View style={[styles.askCard, { backgroundColor: card }]}>
-            <Text style={[styles.h3, { color: label }]}>{t('Your widgets')}</Text>
-            {saved.map((r) => (
-              <View key={r.id} style={styles.savedRow}>
-                <Pressable style={{ flex: 1, minWidth: 0 }} onPress={() => { selectionTick(); setRecipe(r); setJustSaved(false); }}>
-                  <Text numberOfLines={1} style={[styles.rowTitle, { color: label, fontSize: 15 }]}>{r.name}</Text>
-                  <Text numberOfLines={1} style={[styles.small, { color: secondary }]}>{r.blocks.map((b) => t(BLOCKS.find((x) => x.id === b)?.label ?? b)).join(' · ')}</Text>
-                </Pressable>
-                <Pressable onPress={() => { lightImpact(); void deleteRecipe(r.id).then(reload); if (recipe?.id === r.id) setRecipe(null); }} accessibilityRole="button" accessibilityLabel={t('Remove')} hitSlop={10}>
-                  <Ionicons name="trash-outline" size={20} color={secondary} />
-                </Pressable>
-              </View>
-            ))}
-          </View>
-        ) : null}
+        {recipe ? savedList : null}
       </ScrollView>
     </>
   );
