@@ -680,3 +680,4 @@ Trips opens on the full planner (journal from its tile), Rate Scout no-prices ca
 - Your bags: the AirTag steps now say Find My only makes the airline link once the bag is away from you (Apple's guide; next to you it only offers sharing with a person), in all 12 languages
 - Hotel page: the More row says 'Compare, widget, postcard' on iPhones that can make an Image Playground postcard, so the postcard is easier to find
 - Hotel page, Score of the Day and share cards only show what someone actually said: no more 'not on the critics' lists yet', 'not stayed yet', 'no critic reviews yet' or 'we haven't stayed yet' lines, and the Critics section is hidden when a hotel has none
+2026-12-16T22:40:36Z Everything StayOdds can do: one page listing every feature, from Settings and the Guide

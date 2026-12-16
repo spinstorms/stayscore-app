@@ -101,6 +101,16 @@ export function GuideSheet() {
 
   const rows: { icon: IonName; title: string; sub: string; run: () => void }[] = [
     {
+      // Oliver 16 Dec: every feature in one list, each a tap away
+      icon: 'grid-outline',
+      title: 'Everything StayOdds can do',
+      sub: 'Every feature, one tap away',
+      run: () => {
+        close();
+        setTimeout(() => router.push('/features' as never), Platform.OS === 'ios' ? 500 : 350);
+      },
+    },
+    {
       icon: 'book-outline',
       title: 'Full user guide',
       sub: 'Every feature, step by step',

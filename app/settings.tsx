@@ -188,6 +188,7 @@ export default function SettingsScreen() {
         </SettingsGroup>
 
         <SettingsGroup title={t('Help centre')}>
+          <SettingsItem ion="grid-outline" md="apps" title={t('Everything StayOdds can do')} sub={t('Every feature, one tap away')} onPress={() => router.push('/features' as never)} chevron="right" />
           <SettingsItem ion="book-outline" md="menu-book" title={t('StayOdds guide')} onPress={() => void openExternalUrl(GUIDE_URL)} chevron="open" />
           <SettingsItem ion="sparkles-outline" md="new-releases" title={t("What's new")} onPress={back(openWhatsNew)} chevron="right" />
           <SettingsItem ion="play-circle-outline" md="play-circle-outline" title={t('Welcome tour')} onPress={back(openWelcomeTour)} chevron="right" />

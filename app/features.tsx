@@ -1,0 +1,189 @@
+import { Stack, router } from 'expo-router';
+import React from 'react';
+import { Alert, Platform, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ORANGE, SettingsGroup, SettingsItem, useSettingsPalette } from '../components/SettingsList';
+import { openTravelBoards } from '../components/TravelBoardsButton';
+import { queueTripsCommand } from '../components/TripsBuilderScreen';
+import { widgetMakerAvailable } from '../components/WidgetMakerScreen';
+import { lightImpact } from '../lib/haptics';
+import { t } from '../lib/i18n';
+import { postcardAvailable } from '../lib/postcard';
+import { Text } from '../lib/TText';
+
+/**
+ * Everything StayOdds can do, on one page (Oliver 16 Dec 2026: "any feature that we have, I should be able to access.
+ * I think there's lots of features which are hidden"). Every row opens the feature, or, for the ones that live
+ * outside the app (widgets, StandBy, Siri, Messages, the Watch), says exactly where to find it. Reached from Settings
+ * and the Guide on Home. Add a row here whenever a feature ships.
+ */
+const IOS = Platform.OS === 'ios';
+
+type Row = { ion: string; md: string; title: string; sub: string; go?: () => void; how?: string; open?: boolean };
+
+const push = (path: string) => () => router.push(path as never);
+/** the trip planner listens for these once it's on screen */
+const planner = (c: 'import' | 'weather' | 'share') => () => {
+  // the planner opens the panel as soon as it's on screen
+  queueTripsCommand(c);
+  router.push('/my-trips' as never);
+};
+
+function sections(): { title: string; rows: Row[] }[] {
+  return [
+    {
+      title: t('Find a hotel'),
+      rows: [
+        { ion: 'search-outline', md: 'search', title: t('Explore'), sub: t('Every hotel with its StayOdds score, sorted and filtered'), go: push('/explore') },
+        {
+          ion: 'sparkles-outline',
+          md: 'auto-awesome',
+          title: t('Ask StayOdds'),
+          sub: t('Describe a stay and on-device AI picks real hotels'),
+          go: push('/explore'),
+          how: t('In Explore, type a sentence in the search box, like "quiet beach hotel for two in May", then tap Ask StayOdds.'),
+        },
+        { ion: 'map-outline', md: 'map', title: t('Map'), sub: t('Hotels around you and anywhere in the world'), go: push('/map') },
+        { ion: 'git-compare-outline', md: 'compare-arrows', title: t('Compare'), sub: t('Two or three hotels side by side'), go: push('/compare') },
+        { ion: 'albums-outline', md: 'collections-bookmark', title: t('Collections'), sub: t('Hand-picked lists, from honeymoons to the Northern Lights'), go: push('/collections') },
+        { ion: 'ribbon-outline', md: 'emoji-events', title: t('Award lists'), sub: t('The hotels on the big critics’ lists'), go: push('/awards') },
+        { ion: 'pricetags-outline', md: 'sell', title: t('Luxury Brands'), sub: t('Every hotel from each brand'), go: push('/brands') },
+        { ion: 'chatbubbles-outline', md: 'forum', title: t('Guest insights'), sub: t('What guests praise and complain about'), go: push('/guest-insights') },
+        { ion: 'trophy-outline', md: 'military-tech', title: t('Score of the Day'), sub: t('One hotel a day on Home, and why it scores'), go: () => router.navigate('/' as never) },
+      ],
+    },
+    {
+      title: t('Prices'),
+      rows: [
+        {
+          ion: 'pulse-outline',
+          md: 'query-stats',
+          title: t('Rate Scout'),
+          sub: t('The cheapest dates at a hotel over the next six weeks'),
+          go: push('/explore'),
+          how: t('Open any hotel and scroll to Rate Scout. Pick the next six weeks or the season, and it lists the cheapest stays first. It shows on hotels with live prices.'),
+        },
+        { ion: 'flash-outline', md: 'local-offer', title: t('Deals'), sub: t('Offers and perks for your trip'), go: push('/deals') },
+        { ion: 'calendar-outline', md: 'event', title: t('Holiday dates'), sub: t('School and bank holidays, when prices jump'), go: push('/holidays') },
+      ],
+    },
+    {
+      title: t('Trips'),
+      rows: [
+        { ion: 'airplane-outline', md: 'flight', title: t('My trips'), sub: t('Plan stops, dates and hotels'), go: push('/my-trips') },
+        { ion: 'download-outline', md: 'download', title: t('Import a booking'), sub: t('Paste a confirmation email or a screenshot'), go: planner('import') },
+        { ion: 'partly-sunny-outline', md: 'wb-sunny', title: t('Trip weather'), sub: t('The forecast for every stop'), go: planner('weather') },
+        { ion: 'people-outline', md: 'group', title: t('Share a trip'), sub: t('Plan together with friends and family'), go: planner('share') },
+        { ion: 'briefcase-outline', md: 'luggage', title: t('Your bags'), sub: t('Your bags and their trackers, with a reminder when you land'), go: push('/trip-bags') },
+        { ion: 'time-outline', md: 'flight-takeoff', title: t('Flight Board'), sub: t('Live times, gate and a countdown for your flights'), go: push('/flights') },
+        { ion: 'phone-portrait-outline', md: 'smartphone', title: IOS ? t('Lock Screen and Dynamic Island') : t('Trip countdown'), sub: t('Flight and check-in countdowns, hotel loyalty status'), go: push('/settings-more?p=trips') },
+        { ion: 'navigate-outline', md: 'route', title: t('Plan it like Uncharted Itinerary'), sub: t('A route from hotels we stayed in and filmed'), go: push('/plan-like-oliver') },
+        { ion: 'car-outline', md: 'directions-car', title: t('Road trip'), sub: t('Hotels along a drive'), go: push('/road-trip') },
+        { ion: 'images-outline', md: 'photo-library', title: t('Travel boards'), sub: t('Your trip in photos and notes'), go: () => { router.navigate('/' as never); setTimeout(openTravelBoards, 400); } },
+      ],
+    },
+    {
+      title: IOS ? t('On your iPhone') : t('On your phone'),
+      rows: [
+        ...(widgetMakerAvailable() ? [{ ion: 'color-wand-outline', md: 'widgets', title: t('Make a widget'), sub: t('Say what you want on your Home Screen'), go: push('/widget-maker') }] : []),
+        {
+          ion: 'apps-outline',
+          md: 'widgets',
+          title: t('Home Screen widgets'),
+          sub: t('Your trip, flight and shortlist at a glance'),
+          how: IOS
+            ? t('Touch and hold an empty part of the Home Screen, tap Edit, then Add Widget, and choose StayOdds. The Lock Screen has StayOdds widgets too.')
+            : t('Touch and hold an empty part of the Home Screen, tap Widgets, then find StayOdds.'),
+        },
+        ...(IOS
+          ? [
+              { ion: 'moon-outline', md: 'bedtime', title: t('StandBy'), sub: t('Your trip on the bedside clock'), how: t('Add a StayOdds widget, then charge your iPhone on its side with the screen locked. Swipe up on a widget in StandBy to pick StayOdds.') },
+              {
+                ion: 'mic-outline',
+                md: 'mic',
+                title: t('Voice and Shortcuts'),
+                sub: t('Ask for a hotel’s score, your next trip or directions'),
+                how: t('Say things like "What\'s the StayOdds score for Capella Bangkok?", "Check my next StayOdds trip" or "Drive to my StayOdds hotel". They are in the Shortcuts app and the Action button too.'),
+              },
+              { ion: 'chatbubble-ellipses-outline', md: 'chat', title: t('Hotel vote in Messages'), sub: t('Let friends vote on which hotel to book'), how: t('In a Messages chat, tap +, choose StayOdds, then pick the hotels to vote on.') },
+              { ion: 'watch-outline', md: 'watch', title: t('Apple Watch'), sub: t('Your trip and flight timer on your wrist'), how: t('Open the Watch app on your iPhone and install StayOdds under Available Apps. Add the StayOdds complication to a watch face.') },
+              { ion: 'camera-outline', md: 'photo-camera', title: t('Visual Intelligence'), sub: t('Point your camera at a hotel to see its score'), how: t('Press and hold the Camera Control (or use the Visual Intelligence button), point at a hotel or its sign, then tap Search and choose StayOdds.') },
+            ]
+          : []),
+        ...(postcardAvailable()
+          ? [{ ion: 'brush-outline', md: 'brush', title: t('Make a postcard'), sub: t('Image Playground draws a postcard of a hotel'), go: push('/explore'), how: t('Open any hotel, tap More at the bottom of its page, then Make a postcard.') }]
+          : []),
+      ],
+    },
+    {
+      title: t('AI'),
+      rows: [
+        { ion: 'hardware-chip-outline', md: 'memory', title: t('AI on this phone'), sub: IOS ? t('Apple Intelligence: free and private') : t('Gemini Nano: free and private'), go: push('/settings-more?p=ai') },
+        { ion: 'sparkles-outline', md: 'auto-awesome', title: t('Connect your AI'), sub: t('ChatGPT, Claude, Gemini and more'), go: push('/connect-ai') },
+      ],
+    },
+    {
+      title: t('Watch and play'),
+      rows: [
+        { ion: 'play-circle-outline', md: 'play-circle-outline', title: t('Uncharted Itinerary videos'), sub: t('Our hotel stays, filmed and scored'), go: push('/videos') },
+        { ion: 'game-controller-outline', md: 'sports-esports', title: t('Higher or Lower'), sub: t('Guess which hotel scores higher'), go: push('/higher-lower') },
+        { ion: 'flask-outline', md: 'science', title: t('Demo and try-outs'), sub: t('See the newest features with a sample trip'), go: push('/settings-more?p=demo') },
+      ],
+    },
+  ];
+}
+
+export default function FeaturesScreen() {
+  const c = useSettingsPalette();
+  const insets = useSafeAreaInsets();
+  const run = (r: Row) => () => {
+    lightImpact();
+    if (r.how && r.go) {
+      Alert.alert(r.title, r.how, [
+        { text: t('Cancel'), style: 'cancel' },
+        { text: t('Open'), onPress: r.go },
+      ]);
+    } else if (r.how) {
+      Alert.alert(r.title, r.how);
+    } else {
+      r.go?.();
+    }
+  };
+  return (
+    <>
+      <Stack.Screen
+        options={{
+          title: t('Everything StayOdds can do'),
+          headerShown: true,
+          headerLargeTitle: false,
+          headerTitle: IOS ? '' : undefined,
+          headerTransparent: false,
+          headerTintColor: IOS ? ORANGE : c.label,
+          headerBackButtonDisplayMode: 'minimal',
+          headerStyle: { backgroundColor: c.bg },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: c.bg },
+        }}
+      />
+      <ScrollView
+        style={{ flex: 1, backgroundColor: c.bg }}
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={{ padding: 16, paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingBottom: insets.bottom + 40, gap: 6, maxWidth: 720, width: '100%', alignSelf: 'center' }}
+      >
+        {IOS ? <Text style={{ fontSize: 34, fontWeight: '700', letterSpacing: 0.4, color: c.label, marginHorizontal: 4 }}>{t('Everything StayOdds can do')}</Text> : null}
+        <Text style={{ fontSize: 17, lineHeight: 23, color: c.secondary, marginHorizontal: 4, marginBottom: 6 }}>
+          {t('Tap any feature to open it. The ones outside the app say where to find them.')}
+        </Text>
+        {sections().map((s) => (
+          <View key={s.title}>
+            <SettingsGroup title={s.title}>
+              {s.rows.map((r, i) => (
+                <SettingsItem key={r.title} ion={r.ion as never} md={r.md as never} title={r.title} sub={r.sub} first={i === 0} last={i === s.rows.length - 1} onPress={run(r)} chevron={r.go ? 'right' : 'open'} />
+              ))}
+            </SettingsGroup>
+          </View>
+        ))}
+      </ScrollView>
+    </>
+  );
+}

@@ -140,6 +140,8 @@ function shortPlace(loc?: string | null): string {
 /** Commands from the Trips toolbar (the side / top button on iPhone, iPad and Mac). */
 export type TripsCommand = 'import' | 'trips' | 'share' | 'weather';
 const tripsCommandListeners = new Set<(c: TripsCommand) => void>();
+/** a command sent before the planner was on screen (the features page opens it, then asks): run once it mounts */
+let pendingTripsCommand: { c: TripsCommand; at: number } | null = null;
 
 /** How far along a flight is right now (0–1), from its date and local departure/arrival times; undefined when not flying.
  * Local times are turned into UTC roughly from each airport's longitude (no network lookup). */
@@ -166,6 +168,11 @@ function flightProgress(leg: TransportLeg, fromLng: number, toLng: number, now: 
 
 export function sendTripsCommand(c: TripsCommand) {
   tripsCommandListeners.forEach((l) => l(c));
+}
+
+/** opens the planner's import, weather, share or trips panel even when the planner isn't mounted yet */
+export function queueTripsCommand(c: TripsCommand) {
+  pendingTripsCommand = { c, at: Date.now() };
 }
 
 export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
@@ -244,6 +251,16 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
   const [weatherOpen, setWeatherOpen] = useState(false);
   // leaving the planner (to Flights, say) closes it, so it never sits over another screen
   useFocusEffect(useCallback(() => () => setWeatherOpen(false), []));
+  // a panel asked for from another screen (the features page): open it once the planner is on screen
+  useFocusEffect(
+    useCallback(() => {
+      const p = pendingTripsCommand;
+      pendingTripsCommand = null;
+      if (!p || Date.now() - p.at > 15000) return;
+      const id = setTimeout(() => sendTripsCommand(p.c), 450);
+      return () => clearTimeout(id);
+    }, [])
+  );
   useEffect(() => {
     const l = (c: TripsCommand) => {
       if (c === 'import') setImportOpen(true);
