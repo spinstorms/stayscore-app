@@ -1029,6 +1029,9 @@ export function HotelDetailContent({
 
       {/* Hotel page sections (Dec 2026 redesign): one scroll of Apple-style grouped lists — no tabs, nothing removed */}
       {/* Ask StayOdds (on-device AI) right under the score card (Oliver approved the mock-up 10 Dec) */}
+      {/* street-level look at the entrance (Apple Look Around / Google Street View), first thing under the scores
+          (Oliver 16 Dec: "such a cool feature"); takes no room where there's no imagery */}
+      {hasCoords ? <LookAroundCard hotel={hotel} c={secC} /> : null}
       <AIInsightCard hotel={hotel} c={secC} part="ask" />
       {o.firstHand ? ourStayGroup : guestGroup}
       {(hotel.standout || hotel.watchOut) && !takeawaysInVerdict ? (
@@ -1334,8 +1337,6 @@ export function HotelDetailContent({
       <View style={{ marginTop: 22, marginBottom: 2, paddingHorizontal: 4 }}>
         <Text style={[styles.groupHead, { color: sc.ink }]} accessibilityRole="header">{t('Plan your stay')}</Text>
       </View>
-      {/* 1.3.4: street-level look at the entrance (Apple Look Around / Google Street View); takes no room without imagery */}
-      {hasCoords ? <LookAroundCard hotel={hotel} c={secC} /> : null}
       <Group c={secC} tight>
         {/* Show on map is the Map tile at the top; More no longer offers Directions (QA 12 Dec 2026) */}
         <LinkRow c={secC} icon="ellipsis-horizontal-circle-outline" label={t('More')} right={postcardAvailable() ? t('Compare, widget, postcard') : t('Compare, widget, insights')} onPress={openMore} last />
