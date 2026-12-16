@@ -240,7 +240,11 @@ export async function recipeFromText(text: string, ctx: MakerContext, base?: Wid
     if (!m) return { recipe: plain, usedAI: false };
     const j = JSON.parse(m[0]) as { subject?: string; blocks?: string[]; look?: string; accent?: string; name?: string; hotels?: string; background?: string };
     const subject = subjectFrom(String(j.subject ?? ''), ctx) ?? plain.subject;
-    const asked = (j.blocks ?? []).filter((b): b is WidgetBlock => BLOCKS.some((x) => x.id === b));
+    const aiAsked = (j.blocks ?? []).filter((b): b is WidgetBlock => BLOCKS.some((x) => x.id === b));
+    // a new widget keeps what the words plainly ask for, even when the AI leaves it out ("countdown with the weather" came back without the weather, 16 Dec)
+    const negated = /\b(no|not|without|remove|drop|hide|lose|except)\b/i.test(text);
+    const wordsAsked = !base && !negated && aiAsked.length ? BLOCKS.filter((b) => b.words.test(text)).map((b) => b.id).filter((b) => !aiAsked.includes(b)) : [];
+    const asked = [...aiAsked, ...wordsAsked];
     // [] is "just the photo" only when changing a widget that had blocks, or when the words asked for no blocks
     const blocks = Array.isArray(j.blocks) && j.blocks.length === 0 && base ? [] : fitBlocks(subject, asked.length ? asked : plain.blocks);
     const look = (['photo', 'dark', 'light', 'colour'] as const).find((l) => l === j.look) ?? plain.look;

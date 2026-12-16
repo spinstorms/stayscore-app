@@ -682,3 +682,4 @@ Trips opens on the full planner (journal from its tile), Rate Scout no-prices ca
 - Hotel page, Score of the Day and share cards only show what someone actually said: no more 'not on the critics' lists yet', 'not stayed yet', 'no critic reviews yet' or 'we haven't stayed yet' lines, and the Critics section is hidden when a hotel has none
 2026-12-16T22:40:36Z Everything StayOdds can do: one page listing every feature, from Settings and the Guide
 2026-12-16T22:41:40Z Hotel page: See the entrance before you arrive moved up, first under the scores
+2026-12-16 23:25 Make a widget keeps what the sentence asks for (countdown with the weather now shows the weather)
