@@ -1502,7 +1502,7 @@ private struct SiriHotelCardView<Actions: View>: View {
 @available(iOS 16.4, *)
 struct StayOddsOpenLinkIntent: AppIntent {
   static var title: LocalizedStringResource = "Open in StayOdds"
-  static var description = IntentDescription("Opens a StayOdds page from a Siri card.")
+  static var description = IntentDescription("Opens the hotel, trip or flight this card shows in StayOdds.")
   static var openAppWhenRun: Bool = true
   static var isDiscoverable: Bool = false
 
