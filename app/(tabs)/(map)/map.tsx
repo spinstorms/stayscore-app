@@ -1338,6 +1338,20 @@ export function WorldMapScreen() {
   const headCount = inView ?? countOf(visibleHotels.length);
   const aroundSide = isSplitScreen || shortLandscape;
   const aroundIsOpen = Boolean(around) && (aroundOpen ?? (aroundSide && aroundAutoOpen));
+  // the folded "Around Moxy Tromsø" pill only while that hotel is on (or just off) the map you're looking at
+  // (Oliver 17 Dec 2026: it showed over Rovaniemi because Tromsø was his next trip)
+  const aroundNear = (() => {
+    const vb = pendingAreaBounds ?? fullBounds ?? boundsOfCamera(lastMapCamera) ?? areaBounds;
+    if (!around || !vb) return true;
+    const { lat, lng } = around.stay;
+    if (typeof lat !== 'number' || typeof lng !== 'number') return true;
+    const padLat = Math.max(0.3, (vb.maxLat - vb.minLat) * 0.25);
+    const padLng = Math.max(0.3, (vb.maxLng - vb.minLng) * 0.25);
+    const inLng = vb.maxLng >= vb.minLng
+      ? lng >= vb.minLng - padLng && lng <= vb.maxLng + padLng
+      : lng >= vb.minLng - padLng || lng <= vb.maxLng + padLng;
+    return lat >= vb.minLat - padLat && lat <= vb.maxLat + padLat && inLng;
+  })();
   // phones with the Around sheet up: the map is about that hotel, and the "Search this area" pill took most of the strip
   // of map left above the sheet (final check 12 Dec, closed Duo: Capella fitted under the sheet, only place pins above)
   const searchPillOn = showSearchArea && !(aroundIsOpen && !aroundSide);
@@ -1426,7 +1440,7 @@ export function WorldMapScreen() {
   // (a phone on its side keeps the mark in its bottom corner, the dock ending above it as on the iPad: an inset
   // the height of the dock moved the whole map up each time it opened or closed; final check 12 Dec, z-duo-01)
   const phoneSheets = !isSplitScreen && !isTabletop && !shortLandscape;
-  const aroundPillShown = Boolean(around) && !aroundIsOpen && !aroundSide;
+  const aroundPillShown = Boolean(around) && aroundNear && !aroundIsOpen && !aroundSide;
   const legalTop = !phoneSheets
     ? null
     : Math.min(
@@ -1843,7 +1857,7 @@ export function WorldMapScreen() {
       {mapCanvas}
       {searchAreaPill}
 
-      {around ? (
+      {around && (aroundIsOpen || aroundNear) ? (
         aroundIsOpen ? (
           <AroundHotelPanel
             around={around}
