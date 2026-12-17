@@ -82,12 +82,16 @@ def framed():
     jobs = [("duo-half-open-flight-board", DUO, 900), ("duo-open-hotel", DUO, 900), ("duo-why-score", DUO, 900),
             ("duo-closed-lookaround", DUO_CLOSED, 1300), ("widget-maker", PHONE, 1400), ("2-hotel-vote-card", PHONE, 1400),
             ("1-hotel-vote-pick", PHONE, 1400), ("hotel-page", PHONE, 1400), ("iphone17-home", BASE17, 1400),
-            ("iphone18pro-lookaround", P18, 1400), ("iphone18promax-features", P18MAX, 1400)]
+            ("iphone18pro-lookaround", P18, 1400), ("iphone18promax-features", P18MAX, 1400),
+            ("search-prices", PHONE, 1400)]
     for name, bz, h in jobs:
         dev = compose(bz, Image.open(SRC / f"{name}.png")); s = h / dev.height
         dev = dev.resize((int(dev.width * s), h), Image.LANCZOS)
         card = Image.new("RGB", (dev.width + 160, h + 160), (250, 236, 226))
         old.put(card, dev, 80, 60, 30, 110)
+        # full size for the press page's "Full size" links
+        big = HERE / "shots-full"; big.mkdir(exist_ok=True)
+        card.save(big / f"{name}.jpg", quality=88, optimize=True, progressive=True)
         card.thumbnail((900, 900), Image.LANCZOS)
         card.save(out / f"{name}.jpg", quality=86, optimize=True, progressive=True)
 

@@ -10,7 +10,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 d = json.loads((HERE / "emails.json").read_text(encoding="utf-8"))
-ORDER = ["duo-closed-lookaround", "duo-open-hotel", "duo-half-open-flight-board", "duo-why-score", "iphone17-home", "widget-maker",
+ORDER = ["duo-closed-lookaround", "duo-open-hotel", "duo-half-open-flight-board", "duo-why-score", "search-prices", "iphone17-home", "widget-maker",
          "2-hotel-vote-card", "1-hotel-vote-pick", "hotel-page", "iphone18pro-lookaround", "iphone18promax-features"]
 shots = [HERE / "shots" / f"{n}.jpg" for n in ORDER if (HERE / "shots" / f"{n}.jpg").exists()]
 
