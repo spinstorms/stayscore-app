@@ -703,6 +703,7 @@ export function WorldMapScreen() {
   React.useEffect(() => {
     const id = params.hotel ? String(params.hotel) : '';
     if (!id) return;
+    explicitAimRef.current = Date.now();
     setMapFocus(id);
     // Around stays as you left it only for that same hotel
     if (aroundRef.current && aroundRef.current.stay.id !== id) setAroundOpen((o) => (o ? false : o));
@@ -718,10 +719,15 @@ export function WorldMapScreen() {
   }, [params.hotel, params.t]);
   // Opened from a Listings search ("Map of Singapore"): fly to the area the search covers (Oliver, 6 Dec 2026)
   const pendingPickRef = useRef<string | null>(null);
+  // when the map was last opened on something (an area, a hotel): your own location doesn't take the map back home
+  // afterwards (Oliver 17 Dec: "Map of Rovaniemi" from Home stayed on Chertsey; the first GPS fix landed after the fly)
+  const explicitAimRef = useRef(0);
   const applyPendingPick = () => {
     const pick = pendingPickRef.current;
-    if (!pick || !hotels.some((h) => h.id === pick)) return;
+    if (!pick || !hotels.length) return;
     pendingPickRef.current = null;
+    // a hotel with no place on the map: the best stay in view becomes the card instead of the world's first hotel
+    if (!scopeBase.some((h) => h.id === pick)) return;
     setLeadId(pick);
     setSelectedMapHotelId(pick);
     setTimeout(() => scrollCarouselToHotel(pick), 300);
@@ -734,6 +740,7 @@ export function WorldMapScreen() {
     const b = params.bounds ? String(params.bounds).split(',').map(Number) : [];
     if (b.length !== 4 || b.some((x) => !Number.isFinite(x))) return;
     const [minLat, maxLat, minLng, maxLng] = b;
+    explicitAimRef.current = Date.now();
     const focusId = params.pick ? String(params.pick) : 'area';
     setMapFocus(focusId);
     if (aroundRef.current && aroundRef.current.stay.id !== focusId) setAroundOpen((o) => (o ? false : o));
@@ -778,6 +785,7 @@ export function WorldMapScreen() {
       const go = (here: { lat: number; lng: number }, wait: number) => {
         // staying somewhere (Around [hotel] is up): the map is about that hotel, so don't fly off or open the drawer
         if (aroundRef.current) return null;
+        if (explicitAimRef.current) return null;
         const best = findNearby(hotels, here, 1)[0];
         if (!best) return null;
         setShowUserLocation(true);
@@ -1392,7 +1400,12 @@ export function WorldMapScreen() {
   const coverInsets = {
     // iPad / open Duo with the side sheet folded: the "This map area" pill stands top left (QA 12 Dec, final)
     // phones: the "Search this area" pill under the header covers the map too, so fits land below it
-    top: topOffset + (isSplitScreen ? (sheetVisible ? 0 : 44) : searchPillOn ? 104 : 56),
+    // and below the "Prices for your dates" row, which stands under the header on every map (Oliver 17 Dec, Duo:
+    // "Map of Rovaniemi" put the Rovaniemi hotels right behind that row, so none of them showed)
+    top: Math.max(
+      topOffset + (isSplitScreen ? (sheetVisible ? 0 : 44) : searchPillOn ? 104 : 56),
+      priceRect && !activeTripSet && !aroundIsOpen ? priceRect.y + priceRect.h + 6 : 0
+    ),
     right: rightInset + (aroundIsOpen && aroundSide ? AROUND_W + 12 : 0),
     // phones: the folded "Around [hotel]" pill above the sheet counts too, so pins and fits stay clear of it
     bottom: isSplitScreen || shortLandscape

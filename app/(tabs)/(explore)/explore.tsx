@@ -379,7 +379,9 @@ export function StayOddsHomeScreen() {
     if (!searchArea) return;
     lightImpact();
     // the top result comes along so the map opens on its card, not whichever hotel was picked before (QA 12 Dec, final)
-    const pick = filtered.find((h) => Number.isFinite(h.lat) && Number.isFinite(h.lng))?.id;
+    // a hotel the map can plot (a missing position comes through as 0,0: Beana Laponia, Oliver 17 Dec, opened the map
+    // on the Four Seasons Koh Samui card instead)
+    const pick = filtered.find((h) => Number.isFinite(h.lat) && Number.isFinite(h.lng) && (Math.abs(h.lat) > 0.01 || Math.abs(h.lng) > 0.01))?.id;
     router.navigate({ pathname: '/map', params: { bounds: searchArea.bounds, area: searchArea.label, ...(pick ? { pick } : {}), t: String(Date.now()) } } as never);
   };
   const mapButtonBottom =

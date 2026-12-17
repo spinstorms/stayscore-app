@@ -340,7 +340,9 @@ export const NativeHotelMap = forwardRef<NativeHotelMapHandle, HotelMapProps>(
           // a whole city out and every place pin piles up (QA 12 Dec); the hotel sits mid-box, so its plate fits
           const strip = winH - c0.top - c0.bottom < 280;
           const cover = strip
-            ? { top: c0.top + 14, right: c0.right + 30, bottom: c0.bottom + 12, left: c0.left + 30 }
+            ? // a pin's middle must stand 12 pt clear of the panels to be drawn at all, so the fit keeps a pill's height
+              // clear of them (Oliver 17 Dec, folded Duo: "Map of Rovaniemi" put every hotel on the top edge, hidden)
+              { top: c0.top + 30, right: c0.right + 30, bottom: c0.bottom + 26, left: c0.left + 30 }
             : { top: c0.top + 76, right: c0.right + 70, bottom: c0.bottom + 26, left: c0.left + 70 };
           aimedAtRef.current = Date.now();
           // iPhone always uses Apple's own zoom (Google's tile zoom showed Apple maps ~1.7x too close, pushing the
