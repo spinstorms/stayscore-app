@@ -1237,6 +1237,7 @@ export async function syncWidgetsAndWatch(args: {
           priceWatches: snapshot.priceWatches ?? (snapshot.priceWatch ? [snapshot.priceWatch] : []),
           hotelsById: new Map(args.hotels.map((h) => [h.id, h] as const)),
           visual: visualFor,
+          here: await getLastLocation().catch(() => null),
         };
         if (recipes.length) snapshot.customWidgets = maker.resolveCustomWidgets(recipes, lastResolveData);
       }

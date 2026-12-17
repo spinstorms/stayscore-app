@@ -13,6 +13,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { generate, aiStatus } from './onDeviceAI';
 import { computeStayOdds } from './scoring';
+import { airportByCode, airportCountry, airportTimeZone } from './airports';
 import type { Hotel } from './types';
 import type { WidgetFlightSnapshot, WidgetTripSnapshot, WidgetHotelSnapshot, WidgetTripWeather } from './widgetSync';
 import type { WidgetPacking, WidgetPriceWatch } from './widgetExtras';
@@ -340,6 +341,58 @@ export interface ResolveData {
   hotelsById: Map<string, Hotel>;
   /** a hotel's picture and logo keys (lib/widgetSync.ts) */
   visual: (h: Hotel) => { imageKey?: string; regionKey?: string; logoKey?: string };
+  /** the last place StayOdds saw the phone, for the drive to the airport (null without location) */
+  here?: { lat: number; lng: number } | null;
+}
+
+/**
+ * When to leave for the trip's first flight (Oliver 17 Dec 2026: "Trip starts 3 hr" counted to midnight, not to when
+ * you actually travel). Be at the airport 3 h before a long-haul flight (6 h+), 1 h 30 before a domestic one and 2 h
+ * before the rest, as airlines advise; then the drive from the phone's last known place: road distance about 1.3x the
+ * straight line at 45 km/h plus 10 min, rounded up to 5 min. No drive when the phone is over 250 km away (not leaving
+ * from there yet) or already at the airport.
+ */
+export function airportLeaveBy(
+  leg: WidgetFlightSnapshot,
+  here?: { lat: number; lng: number } | null
+): { leaveMs: number; atAirportMs: number; bufferMin: number; driveMin: number | null } | null {
+  const dep = leg.departureEpochMs;
+  if (!dep) return null;
+  const hm = /(\d+)\s*h/i.exec(leg.duration ?? '');
+  const hours = hm ? Number(hm[1]) : leg.arrivalEpochMs ? (leg.arrivalEpochMs - dep) / 3600000 : 0;
+  const fromC = airportCountry(leg.fromCode);
+  const toC = airportCountry(leg.toCode);
+  const bufferMin = hours >= 6 ? 180 : fromC && toC && fromC === toC ? 90 : 120;
+  const atAirportMs = dep - bufferMin * 60000;
+  let driveMin: number | null = null;
+  const ap = airportByCode(leg.fromCode);
+  if (here && ap) {
+    const R = 6371;
+    const dLat = ((ap.lat - here.lat) * Math.PI) / 180;
+    const dLng = ((ap.lng - here.lng) * Math.PI) / 180;
+    const x = Math.sin(dLat / 2) ** 2 + Math.cos((here.lat * Math.PI) / 180) * Math.cos((ap.lat * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+    const km = 2 * R * Math.asin(Math.sqrt(x));
+    if (km <= 3) driveMin = 0;
+    else if (km <= 250) driveMin = Math.ceil(((km * 1.3) / 45) * 60 / 5) * 5 + 10;
+  }
+  return { leaveMs: atAirportMs - (driveMin ?? 0) * 60000, atAirportMs, bufferMin, driveMin };
+}
+
+function clockAt(ms: number, airportCode?: string): string {
+  try {
+    const tz = airportTimeZone(airportCode) ?? undefined;
+    return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: tz }).format(new Date(ms));
+  } catch {
+    const d = new Date(ms);
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+}
+
+function driveWords(min: number): string {
+  if (min < 60) return `${min} min drive`;
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return m ? `${h} hr ${m} min drive` : `${h} hr drive`;
 }
 
 const DAY = 86400000;
@@ -460,7 +513,26 @@ export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): W
         for (const b of r.blocks) {
           const hero = tiles.length === 0;
           if (b === 'countdown') {
-            if (start && start > now) tiles.push({ label: 'Trip starts', value: `${Math.ceil((start - now) / DAY)} days`, symbol: 'airplane.departure', countdownMs: start, detail: shortDate(isoDay(start)) });
+            // the trip's first flight, if it leaves around the start: count to when you need to set off for it
+            const firstFlight = (d.legsByTrip[t.id] ?? []).find(
+              (l) => (l.mode ?? 'flight') === 'flight' && (l.departureEpochMs ?? 0) > now && (!start || (l.departureEpochMs ?? 0) < start + 2 * DAY)
+            );
+            const leave = firstFlight ? airportLeaveBy(firstFlight, d.here) : null;
+            if (firstFlight && leave && leave.leaveMs > now) {
+              const atAirport = `${firstFlight.fromCode ?? 'Airport'} by ${clockAt(leave.atAirportMs, firstFlight.fromCode)}`;
+              tiles.push({
+                label: leave.driveMin ? 'Leave for the airport' : 'Be at the airport',
+                value: leave.leaveMs - now > 36 * 3600000 ? `${Math.ceil((leave.leaveMs - now) / DAY)} days` : clockAt(leave.leaveMs, firstFlight.fromCode),
+                symbol: leave.driveMin ? 'car.fill' : 'airplane.departure',
+                countdownMs: leave.leaveMs,
+                detail: [leave.driveMin ? atAirport : `${firstFlight.flightCode} · ${firstFlight.departTime ?? ''}`.trim(), leave.driveMin ? driveWords(leave.driveMin) : null].filter(Boolean).join(' · '),
+              });
+              if (leave.leaveMs - now < 8 * 3600000) relevance = 100;
+            } else if (firstFlight && firstFlight.departureEpochMs && firstFlight.departureEpochMs > now) {
+              // past the time to leave: count to take-off instead
+              tiles.push({ label: 'Flight leaves', value: firstFlight.flightCode, symbol: 'airplane.departure', countdownMs: firstFlight.departureEpochMs, detail: [firstFlight.route, firstFlight.departTime].filter(Boolean).join(' · ') });
+              relevance = 100;
+            } else if (start && start > now) tiles.push({ label: 'Trip starts', value: `${Math.ceil((start - now) / DAY)} days`, symbol: 'airplane.departure', countdownMs: start, detail: shortDate(isoDay(start)) });
             else if (start && end && end > now) {
               const day = Math.floor((now - start) / DAY) + 1;
               const total = Math.round((end - start) / DAY);

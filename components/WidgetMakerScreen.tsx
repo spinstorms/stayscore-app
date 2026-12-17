@@ -50,6 +50,7 @@ const SMALL_PHOTOS_READY = atLeastVersion(1, 4, 7);
 const IOS = Platform.OS === 'ios';
 const SF_TO_ION: Record<string, keyof typeof Ionicons.glyphMap> = {
   'airplane.departure': 'airplane',
+  'car.fill': 'car',
   'star.fill': 'star',
   'tag.fill': 'pricetag',
   'bag.fill': 'bag-check',
