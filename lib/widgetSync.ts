@@ -734,6 +734,56 @@ export function widgetPhotoUrl(h: Hotel): string | null {
 }
 
 /**
+ * The watch's copy of a hotel photo: the same source as the widgets' (the site's card photo, else the hotel's own
+ * gallery or thumbnail), asked for at about 800 px wide rather than 1400, since a watch never shows more than 454 px.
+ */
+export function watchPhotoUrl(h: Hotel): string | null {
+  const url = widgetPhotoUrl(h);
+  if (!url) return null;
+  return url
+    .replace(/=w\d+-h\d+(-[a-z-]+)?$/i, '=w800-h600$1')
+    .replace(/([?&])w=1400(?=&|$)/, '$1w=800')
+    .replace(/([?&])width=1400(?=&|$)/, '$1width=800');
+}
+
+/**
+ * Wear OS watch photos: every object in the snapshot with an `imageKey` (trip stops, trips, shortlist, nearby,
+ * compare, top-rated, flight board, trip weather stops, made widgets) gets `photoUrl` beside it. Only hotels that have
+ * a photo of their own have an imageKey, so the watch never shows another hotel's photo; with no photo it draws the
+ * destination's bundled picture or the dark StayOdds card.
+ */
+function addWatchPhotoUrls(snapshot: StayOddsWidgetSnapshot, hotels: Hotel[]): void {
+  const byKey = new Map<string, Hotel>();
+  for (const h of hotels) byKey.set(widgetImageKey(h.id), h);
+  const urls = new Map<string, string | null>();
+  const seen = new Set<object>();
+  const walk = (v: unknown, depth: number): void => {
+    if (!v || typeof v !== 'object' || depth > 8 || seen.has(v as object)) return;
+    seen.add(v as object);
+    if (Array.isArray(v)) {
+      for (const x of v) walk(x, depth + 1);
+      return;
+    }
+    const o = v as Record<string, unknown>;
+    const key = o.imageKey;
+    if (typeof key === 'string' && key && o.photoUrl === undefined) {
+      if (!urls.has(key)) {
+        const h = byKey.get(key);
+        urls.set(key, h ? watchPhotoUrl(h) : null);
+      }
+      const url = urls.get(key);
+      if (url) o.photoUrl = url;
+    }
+    for (const k of Object.keys(o)) if (k !== 'watchExtras') walk(o[k], depth + 1);
+  };
+  try {
+    walk(snapshot, 0);
+  } catch {
+    // the watch falls back to the destination's picture
+  }
+}
+
+/**
  * Widgets have one short line for the place: just the town or city ("Chao Phraya River, Bangkok" → "Bangkok"),
  * and nothing when that is the country itself (Singapore), so the line reads "Bangkok, Thailand" (Oliver 4 Dec).
  */
@@ -1291,6 +1341,9 @@ export async function syncWidgetsAndWatch(args: {
     } catch {
       // the Watch fetches what it lacks itself
     }
+    // Wear OS 1.4.9 watch: the hotel photos' web addresses, so the watch downloads them itself (the phone build sends it
+    // only this JSON). A new optional field; iOS and older builds ignore it.
+    addWatchPhotoUrls(snapshot, args.hotels);
     const json = JSON.stringify(snapshot);
     const hash = JSON.stringify({ ...snapshot, updatedAt: 0 });
     const bridge = getNativeBridge();
