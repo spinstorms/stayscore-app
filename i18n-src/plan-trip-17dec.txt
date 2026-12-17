@@ -1,0 +1,4 @@
+Plan a trip
+Planear un viaje|Planejar uma viagem|Planifier un voyage|Reise planen|Pianifica un viaggio|خطط لرحلة|旅行を計画|Rencanakan perjalanan|برنامه‌ریزی سفر|规划行程|여행 계획하기
+Plan a trip from a sentence
+Planea un viaje con una frase|Planeje uma viagem com uma frase|Planifiez un voyage en une phrase|Reise mit einem Satz planen|Pianifica un viaggio con una frase|خطط لرحلة بجملة واحدة|ひと言で旅行を計画|Rencanakan perjalanan dari satu kalimat|برنامه‌ریزی سفر با یک جمله|一句话规划行程|한 문장으로 여행 계획하기

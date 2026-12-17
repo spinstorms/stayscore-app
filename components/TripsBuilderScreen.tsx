@@ -2408,6 +2408,29 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
       >
         <Text style={[styles.newTripBtnText, { color: sc.orange }]}>+ {t('New Trip')}</Text>
       </Pressable>
+      {/* plan a whole trip from a sentence ("a week in Thailand in March"); it was only in Settings and Ask (Oliver 17 Dec 2026) */}
+      <Pressable accessibilityRole="button"
+        accessibilityLabel={t('Plan a trip')}
+        onPress={() => {
+          lightImpact();
+          router.push('/plan-like-oliver' as never);
+        }}
+        style={[
+          styles.newTripBtn,
+          {
+            backgroundColor: floatingOverMap
+              ? isDark
+                ? 'rgba(28, 26, 24, 0.94)'
+                : 'rgba(251, 247, 242, 0.97)'
+              : sc.pillBg,
+            borderColor: sc.orange,
+          },
+          floatingOverMap && styles.floatingPillShadow,
+        ]}
+      >
+        <Ionicons name="sparkles" size={15} color={sc.orange} />
+        <Text style={[styles.newTripBtnText, { color: sc.orange }]}>{t('Plan a trip')}</Text>
+      </Pressable>
       {/* Road trip planner: hotels for every night of a drive */}
       <Pressable accessibilityRole="button"
         accessibilityLabel={t('Road trip')}
@@ -2993,6 +3016,19 @@ export function TripsBuilderScreen({ embedded }: { embedded?: boolean } = {}) {
             >
               <Ionicons name="car-sport" size={16} color={sc.orange} />
               <Text style={[styles.secondaryCtaText, { color: sc.orange, fontSize: 14 }]}>{t('Road trip')}</Text>
+            </Pressable>
+            {/* plan a whole trip from a sentence */}
+            <Pressable
+              onPress={() => {
+                lightImpact();
+                setSwitcherOpen(false);
+                router.push('/plan-like-oliver' as never);
+              }}
+              style={[styles.secondaryCta, { backgroundColor: sc.cardBg, borderColor: sc.orange, marginTop: 8 }]}
+              accessibilityRole="button"
+            >
+              <Ionicons name="sparkles" size={16} color={sc.orange} />
+              <Text style={[styles.secondaryCtaText, { color: sc.orange, fontSize: 14 }]}>{t('Plan a trip from a sentence')}</Text>
             </Pressable>
             {/* Demo trip and demo flight: hide them, bring them back, play the flight; the board opens once the sheet has gone */}
             <DemoControls compact onBeforeBoard={() => setSwitcherOpen(false)} />

@@ -39557,5 +39557,31 @@
   "fa": "روشنایی روز در تمام شب.",
   "zh-Hans": "整夜都是白天。",
   "ko": "밤새 환해요."
+ },
+ "Plan a trip": {
+  "es": "Planear un viaje",
+  "pt-BR": "Planejar uma viagem",
+  "fr": "Planifier un voyage",
+  "de": "Reise planen",
+  "it": "Pianifica un viaggio",
+  "ar": "خطط لرحلة",
+  "ja": "旅行を計画",
+  "id": "Rencanakan perjalanan",
+  "fa": "برنامه‌ریزی سفر",
+  "zh-Hans": "规划行程",
+  "ko": "여행 계획하기"
+ },
+ "Plan a trip from a sentence": {
+  "es": "Planea un viaje con una frase",
+  "pt-BR": "Planeje uma viagem com uma frase",
+  "fr": "Planifiez un voyage en une phrase",
+  "de": "Reise mit einem Satz planen",
+  "it": "Pianifica un viaggio con una frase",
+  "ar": "خطط لرحلة بجملة واحدة",
+  "ja": "ひと言で旅行を計画",
+  "id": "Rencanakan perjalanan dari satu kalimat",
+  "fa": "برنامه‌ریزی سفر با یک جمله",
+  "zh-Hans": "一句话规划行程",
+  "ko": "한 문장으로 여행 계획하기"
  }
 }

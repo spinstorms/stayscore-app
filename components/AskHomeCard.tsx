@@ -5,6 +5,7 @@
  */
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
+import { router } from 'expo-router';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { t } from '../lib/i18n';
 import { useOnDeviceAI } from '../lib/onDeviceAI';
@@ -42,6 +43,19 @@ export function AskHomeCard({ onAsk }: { onAsk: (q: string) => void }) {
               <Ionicons name="arrow-forward" size={14} color="#fff" />
             </Pressable>
           ))}
+          {/* a whole trip from one sentence goes straight to the planner (Oliver 17 Dec 2026: "I don't even know where that is") */}
+          <Pressable
+            onPress={() => router.push({ pathname: '/plan-like-oliver', params: { q: t('A week in Thailand in March') } } as never)}
+            style={({ pressed }) => [s.chip, { backgroundColor: '#E8501A', borderColor: '#E8501A' }, pressed && { opacity: 0.7 }]}
+            accessibilityRole="button"
+            accessibilityLabel={t('Plan a trip')}
+          >
+            <Ionicons name="map" size={15} color="#fff" />
+            <Text style={[s.chipText, { flex: 1 }]} numberOfLines={1}>
+              {t('Plan a trip')}: “{t('A week in Thailand in March')}”
+            </Text>
+            <Ionicons name="arrow-forward" size={14} color="#fff" />
+          </Pressable>
         </View>
       </View>
     </View>
